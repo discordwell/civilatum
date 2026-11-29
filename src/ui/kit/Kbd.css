@@ -1,0 +1,28 @@
+.k-kbd {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--game-ink);
+  color: var(--game-night);
+  box-shadow: 0 2px 0 var(--game-lamp-deep);
+  font-family: var(--font-game);
+  font-size: 12px;
+  font-weight: 850;
+  font-stretch: 110%;
+  font-style: normal;
+  font-variation-settings: normal;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: middle;
+  user-select: none;
+}
+.k-kbd-sm { min-width: 16px; height: 16px; padding: 0 3px; border-radius: 4px; font-size: 10px; box-shadow: 0 1px 0 var(--game-lamp-deep); }
+.k-kbd-lg { min-width: 26px; height: 26px; padding: 0 7px; border-radius: 8px; font-size: 13px; }
+.k-kbd-word { font-stretch: 100%; font-weight: 800; }
+.k-kbd-sm.k-kbd-word { font-size: 9px; padding: 0 4px; }
+.k-kbd-invert { background: var(--game-night); color: var(--game-lamp); box-shadow: none; }

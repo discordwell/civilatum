@@ -1,0 +1,12 @@
+node_modules
+dist
+.worktrees
+.drafts
+.audit
+*.log
+.DS_Store
+.shots
+deploy/deploy.env
+deploy/*.local
+claudepad.md
+oldpad.md

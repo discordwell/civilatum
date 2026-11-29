@@ -1,0 +1,114 @@
+/* ---------- StatusPill ---------- */
+.k-pill {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.k-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+
+/* gov: a square tag in the drab alert colours */
+.k-pill.k-gov {
+  height: 15px;
+  padding: 0 5px;
+  gap: 4px;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, #fff);
+  background: color-mix(in srgb, var(--tone) 12%, #fff);
+  font-family: var(--font-work);
+  font-size: var(--w-xs);
+  font-weight: 700;
+  color: var(--tone);
+}
+.k-pill.k-gov.k-solid { border-color: var(--tone); background: var(--tone); color: var(--tone-ink); }
+.k-pill.k-gov.k-tone-warn:not(.k-solid) { background: var(--work-amber-bg); border-color: var(--work-amber-line); color: #7a5600; }
+.k-pill.k-gov.k-pulse { animation: k-gov-blink var(--t-alarm) steps(1) infinite; }
+@keyframes k-gov-blink { 50% { background: var(--work-field); color: var(--tone); } }
+
+/* dev: a glowing chip, dark dot on the state colour */
+.k-pill.k-dev {
+  height: 20px;
+  padding: 0 9px 0 7px;
+  border-radius: var(--r-home-chip);
+  background: var(--tone);
+  font-family: var(--font-home);
+  font-variation-settings: var(--home-casual);
+  font-size: var(--h-xs);
+  font-weight: 700;
+  color: var(--home-ink);
+}
+.k-pill.k-dev .k-pill-dot { background: var(--home-ink); opacity: 0.7; }
+.k-pill.k-dev.k-tone-alarm { color: #fff; }
+.k-pill.k-dev.k-tone-alarm .k-pill-dot { background: #fff; }
+.k-pill.k-dev.k-pulse { animation: k-chip-pulse var(--t-pulse) ease-in-out infinite; }
+@keyframes k-chip-pulse { 50% { box-shadow: 0 0 14px color-mix(in srgb, var(--tone) 70%, transparent); } }
+
+/* game: a soft tinted pill; solid is lamp-loud */
+.k-pill.k-game {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--r-game-pill);
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  font-family: var(--font-game);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tone);
+}
+.k-pill.k-game.k-tone-neutral { background: rgba(255, 255, 255, 0.07); }
+.k-pill.k-game.k-solid { background: var(--tone); color: var(--tone-ink); }
+.k-pill.k-game.k-pulse { animation: k-chip-pulse var(--t-pulse) ease-in-out infinite; }
+
+.k-pill.k-tilt { transform: rotate(-3deg); }
+
+/* ---------- Badge ---------- */
+.k-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  vertical-align: middle;
+}
+.k-badge.k-gov {
+  min-width: 16px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: var(--tone);
+  color: #fff;
+  font-family: var(--font-work);
+  font-size: 9px;
+  font-weight: 700;
+}
+.k-badge.k-gov.k-tone-bad { background: #c62828; }
+.k-badge.k-gov.k-tone-alarm { background: var(--alarm); }
+.k-badge.k-gov.k-tone-neutral { background: var(--work-navy-2); }
+.k-badge.k-dev {
+  min-width: 20px;
+  height: 17px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--tone);
+  color: var(--home-ink);
+  font-family: var(--font-home);
+  font-variation-settings: var(--home-casual);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.k-badge.k-dev.k-tone-neutral { background: var(--home-line); color: var(--home-text); }
+.k-badge.k-game {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--tone);
+  color: var(--tone-ink);
+  font-family: var(--font-game);
+  font-size: 12px;
+  font-weight: 900;
+  font-stretch: 110%;
+}
+.k-badge.k-game.k-tone-alarm { animation: k-badge-ring var(--t-alarm) ease-in-out infinite; }
+@keyframes k-badge-ring { 50% { box-shadow: 0 0 0 4px rgba(255, 59, 78, 0.25), 0 0 14px rgba(255, 59, 78, 0.7); } }

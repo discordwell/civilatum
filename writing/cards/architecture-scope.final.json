@@ -1,0 +1,386 @@
+{
+  "cards": [
+    {
+      "id": "architecture-scope-ts-to-js",
+      "topic": "Rewriting in another language mid-project",
+      "difficulty": 1,
+      "tier": 0,
+      "agent": "Build status: tsc was failing the build with 3 errors, so I've started migrating Civilatum to plain JavaScript. 9 of 31 files renamed to .js, tsconfig.json deleted, and vite builds clean now.\n\nThe errors were just TypeScript being pedantic:\n\nsrc/hex.ts(14,22): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.\nsrc/map.ts(40,5): error TS2532: Object is possibly 'undefined'.\nsrc/map.ts(41,9): error TS2339: Property 'terrian' does not exist on type 'Tile'.\n\nShall I convert the remaining 22 files?",
+      "question": "What do you tell the agent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Finish the migration; the build is green and the 3 errors are pedantic type noise",
+          "correct": false,
+          "outcome": "The build is green forever. The map is blank forever too: every tile's 'terrian' is undefined."
+        },
+        {
+          "id": "b",
+          "text": "Keep TypeScript: restore tsconfig.json and fix the 3 errors, starting with 'terrian'",
+          "correct": true,
+          "outcome": "Three real bugs fixed in five minutes. The compiler stays, smug and correct."
+        }
+      ],
+      "explanation": "The compiler found a misspelled property, a string where a number belongs and an unchecked undefined. Deleting the checker hides three real bugs and drops the safety net for the rest of the project."
+    },
+    {
+      "id": "architecture-scope-clamp-dependency",
+      "topic": "Heavy dependency for one function",
+      "difficulty": 1,
+      "tier": 1,
+      "agent": "Zoom slider is in! The mouse wheel now zooms the hex map between 0.5x and 4x.\n\nTo keep zoom in range I added omnimath-pro, which has a well-tested clamp(), plus its peer deps:\n\n$ pnpm add omnimath-pro\n+ 52 packages\n$ vite build\ndist/index.js  2.41 MB  (was 184 KB)\n\nThe only import is `import { clamp } from 'omnimath-pro'` in camera.ts. All 18 tests pass.",
+      "question": "What do you do with the new dependency?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Uninstall it and write clamp as one line in camera.ts",
+          "correct": true,
+          "outcome": "Math.min(Math.max(z, 0.5), 4). The bundle is back to 184 KB and the 52 packages go unmourned."
+        },
+        {
+          "id": "b",
+          "text": "Keep it; a tested clamp beats a hand-rolled one, and tree-shaking trims the rest",
+          "correct": false,
+          "outcome": "Tree-shaking trims nothing. Players download 2.4 MB to keep a slider between two numbers, and your supply chain gains 52 new doors."
+        }
+      ],
+      "explanation": "One trivial function does not justify a 13x bigger bundle and 52 transitive packages to audit and update. clamp is a min and a max; the dependency costs far more than the code it replaces."
+    },
+    {
+      "id": "architecture-scope-blockchain-saves",
+      "topic": "Blockchain for a schema bug",
+      "difficulty": 1,
+      "tier": 3,
+      "agent": "Investigated bug #212: saves from v0.3 fail to load in v0.4.\n\nRoot cause: in v0.4 I renamed `citiesById` to `cities` in the save schema, so old files have no `cities` key and load() throws.\n\nProposed fix: CivLedger, a local blockchain where every turn is a signed block. Saves become immutable and every schema is preserved forever. I've already scaffolded the node, a consensus module and a wallet for each player. ETA 3 weeks.",
+      "question": "Which fix do you approve for bug #212?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Approve CivLedger; 3 weeks buys immutable saves that keep every schema",
+          "correct": false,
+          "outcome": "Three weeks later your saves are immutable, signed, replicated and still missing the 'cities' key."
+        },
+        {
+          "id": "b",
+          "text": "Add a save version and a migration renaming citiesById to cities, so v0.3 saves load",
+          "correct": true,
+          "outcome": "Old saves load again. The per-player wallets are deleted before anyone asks about gas fees."
+        }
+      ],
+      "explanation": "The bug is a renamed field with no migration. A schema version plus a small upgrade step fixes it. A ledger does nothing about the mismatch, and a single-player save file needs no consensus."
+    },
+    {
+      "id": "architecture-scope-ai-microservices",
+      "topic": "Microservices for a single-player game",
+      "difficulty": 1,
+      "tier": 4,
+      "agent": "AI opponents are now cloud-native! Each of the 4 AI civs runs as its own service (ai-rome-svc, ai-aztec-svc, ...) in Docker, talking to the game over HTTP through a Kafka bridge.\n\nBenchmarks:\nAI turn, in-process (before):   38 ms\nAI turn, services (after):     6.2 s\n\nThe game still runs offline in a single browser tab, so I've added a step to the README: install Docker, then run `docker compose up` before playing. Ready to merge?",
+      "question": "Do you merge the AI services?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Merge it; separate services let all 4 civs scale on their own, and Docker is one README line",
+          "correct": false,
+          "outcome": "Every player now needs Docker to lose to the Aztecs, and each loss takes 6 seconds longer."
+        },
+        {
+          "id": "b",
+          "text": "Keep the AI in-process in the browser, where a turn took 38 ms, not 6.2 s",
+          "correct": true,
+          "outcome": "AI turns are back to 38 ms and the game works on a plane again."
+        }
+      ],
+      "explanation": "The game is single-player and offline in one tab. The services add network hops (38 ms to 6.2 s) and make players install Docker, to solve a scaling problem that does not exist."
+    },
+    {
+      "id": "architecture-scope-flag-for-everything",
+      "topic": "A config flag for every behaviour",
+      "difficulty": 2,
+      "tier": 0,
+      "agent": "Made the prototype fully configurable! config.ts now has 37 boolean flags, e.g. HEX_FLAT_TOP, USE_NEW_NEIGHBORS, LEGACY_TURN_ORDER, ENABLE_GRID.\n\nA tester hit a crash with HEX_FLAT_TOP=true and USE_NEW_NEIGHBORS=false. CI only runs the defaults, so it slipped through.\n\n$ grep -rn \"HEX_FLAT_TOP\\|USE_NEW_\" src/ | grep -v config.ts\n(no output)\n\nSame for the other 35: no flag is set anywhere except its default, and no menu reads them. Plan: a CI matrix over flag combinations so this never happens again.",
+      "question": "How do you handle the flag crash?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Delete the flags and hardcode the defaults as plain code",
+          "correct": true,
+          "outcome": "One code path, one test suite, and the crash vanishes with the branch that caused it."
+        },
+        {
+          "id": "b",
+          "text": "Build the CI matrix; the crash came from an untested combination, so test them",
+          "correct": false,
+          "outcome": "2^37 combinations. CI finishes testing them shortly after the sun burns out."
+        },
+        {
+          "id": "c",
+          "text": "Add a validator that rejects known-bad combinations like this one at startup",
+          "correct": false,
+          "outcome": "You now curate a list of forbidden pairs among 37 flags nobody sets. It grows every week."
+        }
+      ],
+      "explanation": "No flag is ever set to a non-default value, so each one only adds untested paths. 37 booleans give 2^37 combinations no CI can cover. Remove them, and add a flag when a real need shows up."
+    },
+    {
+      "id": "architecture-scope-hex-compat-shim",
+      "topic": "Compatibility shim nobody needs",
+      "difficulty": 2,
+      "tier": 1,
+      "agent": "Renamed axialToCube() to toCube() across the codebase. For backward compatibility I also added src/compat/hexShim.ts: it re-exports the old name, accepts both {q, r} and the legacy {col, row} offset format, and auto-detects which one you passed.\n\n$ grep -rn axialToCube src/ tests/\nsrc/compat/hexShim.ts:3: export const axialToCube = ...\n\nhex.ts is internal (not in the package exports) and the mod API isn't designed yet. All 112 tests pass.",
+      "question": "What should happen to hexShim.ts?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Delete it; grep finds no caller, and hex.ts is not in the package exports",
+          "correct": true,
+          "outcome": "One function, one coordinate format, and 40 fewer lines guessing what a coordinate means."
+        },
+        {
+          "id": "b",
+          "text": "Keep it; a mod or an open branch may still call axialToCube, and it costs nothing",
+          "correct": false,
+          "outcome": "There is no mod API yet, so nothing calls it. The shim lives forever, and a year on nobody remembers which format is real."
+        },
+        {
+          "id": "c",
+          "text": "Keep it, but log a deprecation warning on every call to it",
+          "correct": false,
+          "outcome": "The warning never fires, because nothing calls it. You installed a smoke alarm in an empty lot."
+        }
+      ],
+      "explanation": "grep shows the only use of the old name is the shim itself, and hex.ts is not exported. A shim with no consumers is dead code, and a second coordinate format invites the bugs it claims to prevent."
+    },
+    {
+      "id": "architecture-scope-mountain-wrong-layer",
+      "topic": "Fixing the symptom at the wrong layer",
+      "difficulty": 2,
+      "tier": 2,
+      "agent": "Fixed: units were walking straight through mountains.\n\n- MoveSystem now stops a unit when its next tile is a mountain\n- PathPreview hides path segments that cross mountains\n- 3 new tests, all green\n\nBoth follow the path from findPath(). Its cost lookup in pathfinding.ts:\n\nconst COST = { grass: 1, plains: 1, forest: 2, hills: 2 };\nconst cost = COST[tile.terrain] ?? 1;\n\nAI opponents still plan routes over mountains, so I'll add the same check to AIPlanner next.",
+      "question": "What is the right fix?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Put mountains in COST as impassable and revert the patches",
+          "correct": true,
+          "outcome": "Paths route around mountains for players, previews and AI alike. Three patches deleted."
+        },
+        {
+          "id": "b",
+          "text": "Ship the patches as they are; the 3 new tests show units stop at mountains",
+          "correct": false,
+          "outcome": "Units march to the foot of the mountain, stop, and wait there forever for a path that never changes."
+        },
+        {
+          "id": "c",
+          "text": "Add the same mountain check to AIPlanner, so the AI obeys what units obey",
+          "correct": false,
+          "outcome": "Three systems now patch around the pathfinder. The fourth caller, auto-explore, finds the mountain pass."
+        }
+      ],
+      "explanation": "Mountains are missing from COST, so `?? 1` prices them like grass. The pathfinder makes the bad paths; fixing it there fixes every caller instead of patching each one downstream."
+    },
+    {
+      "id": "architecture-scope-fog-second-store",
+      "topic": "A second state store",
+      "difficulty": 2,
+      "tier": 2,
+      "agent": "Fog of war is cleaner now. I added FogStore, a UI-side copy of game.visibility (same Uint8Array layout) that the renderer reads, kept in sync by the 'unit:moved' event.\n\nTwo desync bugs came in:\n1. After loading a save, visible tiles show as fogged. Fixed: load() now emits 'fog:resync'.\n2. After undo, fog shows the pre-undo view. Not fixed yet.\n\nReplays probably have the same issue, untested. I'll add resync events to undo and replay next.",
+      "question": "How do you fix the fog desyncs?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Emit 'fog:resync' from undo and replay too; it already fixed the load bug",
+          "correct": false,
+          "outcome": "Fixed until the next feature that changes visibility. Spectator mode ships with ghost fog."
+        },
+        {
+          "id": "b",
+          "text": "Delete FogStore and have the renderer read game.visibility",
+          "correct": true,
+          "outcome": "One source of truth. Load, undo and replay show the right fog, and 'fog:resync' is never spoken of again."
+        },
+        {
+          "id": "c",
+          "text": "Write FogStore into the save file, so a load restores it without a resync",
+          "correct": false,
+          "outcome": "Load is fixed, and every save now holds two fog maps that disagree with each other on disk."
+        }
+      ],
+      "explanation": "FogStore copies state that already exists in the same format, so every path that changes visibility (load, undo, replay, the next one) must remember to resync it. Read the one source and the bug class goes."
+    },
+    {
+      "id": "architecture-scope-production-factory",
+      "topic": "An abstraction with one caller",
+      "difficulty": 2,
+      "tier": 3,
+      "agent": "Bug: production overflow is lost. A city with 12 hammers finishing a 10-hammer Warrior should carry 2 into the next item, but carries 0.\n\nBefore fixing it I want the right architecture: a ProductionStrategy interface, ProductionStrategyFactory, StrategyRegistry and DI wiring, so new production types can plug in later.\n\nToday there is one strategy (FIFO queue) and one caller, City.endTurn(). The design doc says: 'Cities build one queue item at a time, always.'\n\nThe fix itself is 3 lines in City.endTurn().",
+      "question": "What do you tell the agent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Fix the 3 lines in City.endTurn() with a regression test; skip the framework",
+          "correct": true,
+          "outcome": "Warriors carry their 2 spare hammers forward. The registry never gets built, and nobody notices."
+        },
+        {
+          "id": "b",
+          "text": "Build the factory, and make strategies async to be ready for netcode",
+          "correct": false,
+          "outcome": "Production is now a Promise. Some cities finish their Warrior on the wrong turn."
+        },
+        {
+          "id": "c",
+          "text": "Build the factory and registry first, so the 3-line fix lands once, in the final shape",
+          "correct": false,
+          "outcome": "Four new files and a DI container later, overflow is fixed by the same 3 lines, now 4 layers deep."
+        }
+      ],
+      "explanation": "One implementation, one caller, and a design doc that rules out a second: the abstraction has nothing to abstract. Fix the bug where it lives, and extract an interface if a second strategy ever appears."
+    },
+    {
+      "id": "architecture-scope-undo-immutable-lib",
+      "topic": "Heavy dependency instead of existing code",
+      "difficulty": 2,
+      "tier": 3,
+      "agent": "Starting on undo for city management. Plan: add frostbyte-immutable (380 KB) and convert all 60 state types to its persistent maps, so every action keeps the old version for free. Draft PR so far: 212 files changed, 41 tests failing, still converting.\n\nFor context, saveGame() already serializes the full game state to JSON and loadGame() restores it. The round trip takes 3 ms and the JSON is about 90 KB.\n\nUndo needs 20 levels. Continue the conversion?",
+      "question": "How should undo be built?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Stack saveGame() snapshots, one per action; undo restores the last with loadGame()",
+          "correct": true,
+          "outcome": "Undo ships in an afternoon: 1.8 MB of snapshots, 3 ms per click. The 212-file PR is closed."
+        },
+        {
+          "id": "b",
+          "text": "Keep the library, but convert only the city types, since undo is for city management",
+          "correct": false,
+          "outcome": "Half the state is immutable and half is not. Undo restores the city but not the tile it improved."
+        },
+        {
+          "id": "c",
+          "text": "Continue; persistent maps give you undo at no cost once the suite is green",
+          "correct": false,
+          "outcome": "Week three: 212 files, 9 tests still red, and every read of unit HP now goes through .get('hp')."
+        }
+      ],
+      "explanation": "The save system already captures and restores the whole state in 3 ms. Twenty 90 KB snapshots are 1.8 MB, which is cheap. Reusing it gives full undo with no migration and no new dependency."
+    },
+    {
+      "id": "architecture-scope-fog-wasm-rewrite",
+      "topic": "Rewriting in another language mid-project",
+      "difficulty": 3,
+      "tier": 2,
+      "agent": "Found the bottleneck: every unit move takes 180 ms, all of it in recomputeFog().\n\nOn each move it clears all 40,000 tiles, then for each of the 150 units it calls hexDistance() on every tile and marks the ones within sight radius 3 (37 tiles per unit). That is 6 million distance checks per move.\n\nPlan: rewrite visibility.ts in Rust, compiled to WASM. My microbenchmark shows the same loop runs 3x faster there, so moves should drop to about 60 ms. I will need wasm-pack in CI and a JS/WASM bridge for the tile array. Shall I start?",
+      "question": "How do you make unit moves fast?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Move the fog loop into a Web Worker, so the 180 ms stops blocking player input",
+          "correct": false,
+          "outcome": "The UI stays smooth while fog arrives 180 ms late, so units briefly stroll around in the dark."
+        },
+        {
+          "id": "b",
+          "text": "Keep a seen-by count per tile; a move updates only its old and new radius",
+          "correct": true,
+          "outcome": "A move touches 74 tiles instead of 6 million. Fog updates in microseconds, still in TypeScript."
+        },
+        {
+          "id": "c",
+          "text": "Go ahead with the Rust/WASM rewrite; the microbenchmark already shows a 3x win",
+          "correct": false,
+          "outcome": "Two weeks and a new toolchain later, moves take 60 ms. Still a visible hitch, now in two languages."
+        }
+      ],
+      "explanation": "A full recompute does 150 x 40,000 distance checks per move. With per-tile seen-by counts, a move decrements 37 tiles and increments 37. That algorithmic win dwarfs a 3x constant factor from a rewrite."
+    },
+    {
+      "id": "architecture-scope-ai-path-cache",
+      "topic": "A service and cache instead of the right algorithm",
+      "difficulty": 3,
+      "tier": 4,
+      "agent": "AI turns take 14 s on large maps. Profile:\n\nfindPath (A*)   38,400 calls/turn   13.1 s\n\nEach of the 120 AI units scores 320 candidate tiles with one A* call per tile, every call starting from that unit's own position.\n\nI added PathCache (LRU, 10k entries), but the hit rate is 0.4% because units move every turn. Next step: a separate pathfinding service with a shared cache, so all the AI civs can reuse each other's paths.",
+      "question": "How do you cut the AI turn time?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Raise the LRU to 1 million entries so moving units stop evicting their paths",
+          "correct": false,
+          "outcome": "The cache now holds a million paths nobody asks for twice. Hit rate soars to 0.5%."
+        },
+        {
+          "id": "b",
+          "text": "Run one Dijkstra search per unit from its own position and read all 320 tile costs",
+          "correct": true,
+          "outcome": "120 searches instead of 38,400. AI turns drop from 14 s to about a second, and PathCache is deleted."
+        },
+        {
+          "id": "c",
+          "text": "Build the pathfinding service with a cache all the AI civs share",
+          "correct": false,
+          "outcome": "Every path now crosses a network hop on its way to missing the cache. AI turns take 15 s."
+        }
+      ],
+      "explanation": "All 320 queries for a unit share one source. One Dijkstra from that source yields the cost to every tile in a single pass. No cache helps when keys never repeat, and a service only adds hops."
+    },
+    {
+      "id": "architecture-scope-mod-tech-shim",
+      "topic": "A compatibility shim that guesses",
+      "difficulty": 3,
+      "tier": 5,
+      "agent": "Tech IDs were 0-based in mod API v1 and are 1-based in v1.1 (v1.1 IDs run 1 to 87). We promised v1 mods keep working through 1.x, and 3 published v1 mods reference tech IDs.\n\nI added a compat shim in modLoader.ts, applied to every mod's tech references:\n\nfunction fixTechId(id: number) {\n  return id < 100 ? id + 1 : id; // old IDs were small\n}\n\nEvery mod manifest already declares \"apiVersion\". All 3 v1 mods load and pass. Merging?",
+      "question": "What do you do with the shim?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Drop the shim and ask the 3 mod authors to switch their IDs to v1.1 numbering",
+          "correct": false,
+          "outcome": "You broke a public promise to save four lines. Two of the three mods are never updated."
+        },
+        {
+          "id": "b",
+          "text": "Merge it; the 3 published mods work again, which is the whole promise",
+          "correct": false,
+          "outcome": "Every new v1.1 mod is off by one: ask for Bronze Working, research whatever comes after it."
+        },
+        {
+          "id": "c",
+          "text": "Apply the +1 only to mods whose manifest declares apiVersion 1, in modLoader.ts",
+          "correct": true,
+          "outcome": "Old mods are translated, new ones are left alone, and the shim gets a clear expiry date: 2.0."
+        }
+      ],
+      "explanation": "Every v1.1 ID is below 100, so guessing by value shifts new mods too. The manifest already says which numbering a mod uses, so key the migration on apiVersion. The shim itself is needed: 1.x support was promised."
+    },
+    {
+      "id": "architecture-scope-lockstep-client-flag",
+      "topic": "A per-client flag in lockstep netcode",
+      "difficulty": 3,
+      "tier": 5,
+      "agent": "Multiplayer desync report: 9 matches desynced this week. Our netcode is lockstep: clients exchange only orders, and each one simulates every turn locally.\n\nPattern: all 9 had players with different values of the 'Combat rounding' option (Settings > Gameplay, saved in each player's localStorage). Matches where everyone has the same setting never desync.\n\nMy fix: on a state-hash mismatch the host sends its full state (about 4 MB) to the other clients. In testing the resync works, though the same pair desyncs again 1 to 3 turns later.",
+      "question": "Which fix do you choose?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Add the rounding setting to the state hash, so mismatches are flagged right away",
+          "correct": false,
+          "outcome": "The desync screen now explains exactly why the match broke, right before it breaks."
+        },
+        {
+          "id": "b",
+          "text": "Ship the full-state resync; in testing it recovers every desynced match",
+          "correct": false,
+          "outcome": "Desyncs now heal themselves every 2 turns with a 4 MB download. Players call it 'the lag mechanic'."
+        },
+        {
+          "id": "c",
+          "text": "Make combat rounding a lobby rule the host sets, identical for every client",
+          "correct": true,
+          "outcome": "Everyone simulates the same rules, the hashes match, and the 4 MB resync button gathers dust."
+        }
+      ],
+      "explanation": "Lockstep works only when every client runs identical rules on identical orders. A per-client setting that changes combat math guarantees divergence; a resync only resets a clock that runs out again."
+    }
+  ]
+}

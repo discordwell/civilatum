@@ -1,0 +1,9 @@
+/* The rooms gallery: 1440 x 900 panels, a 60 px strip where the HUD goes over each 840 px room. */
+.rg { width: 1440px; background: #0e0b16; font-family: var(--font-game); color: var(--game-ink); }
+.rg-panel { width: 1440px; height: 900px; }
+.rg-head { height: 60px; display: flex; align-items: center; gap: 18px; padding: 0 24px; background: #1d1729; box-shadow: inset 0 -1px 0 var(--game-line); }
+.rg-head b { font-size: 24px; font-weight: 880; font-style: italic; font-stretch: 118%; }
+.rg-head span { font-size: 14px; font-weight: 650; color: var(--game-dim); }
+.rg-head .rg-spots { margin-left: auto; font-variant-numeric: tabular-nums; white-space: pre; }
+.rg-head .rg-cam { color: var(--game-lamp); }
+.rg .rg-tag { font-family: var(--font-game); font-size: 11px; font-weight: 800; fill: var(--game-ink); }

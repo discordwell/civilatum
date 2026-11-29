@@ -1,0 +1,54 @@
+.k-delta { color: var(--tone); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.k-num { position: relative; display: inline-block; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.k-num-v { display: inline-block; transform-origin: 50% 65%; }
+.k-num-bump { animation: k-bump 460ms var(--ease-snap); }
+@keyframes k-bump {
+  0% { transform: scale(1.24) rotate(-2deg); text-shadow: 0 0 18px var(--tone); }
+  100% { transform: none; text-shadow: none; }
+}
+
+.k-pop {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 78%;
+  pointer-events: none;
+  white-space: nowrap;
+  font-family: var(--font-game);
+  font-size: max(13px, 0.62em);
+  font-weight: 880;
+  font-style: italic;
+  font-stretch: 112%;
+  line-height: 1;
+  color: var(--tone);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55), 0 0 12px color-mix(in srgb, var(--tone) 55%, transparent);
+  opacity: 0;
+  animation: k-pop-above var(--t-pop) var(--ease-out) forwards;
+}
+.k-pop-big { font-size: max(17px, 0.86em); }
+.k-pop-below { bottom: auto; top: 78%; animation-name: k-pop-below; }
+.k-pop-right { left: 100%; bottom: auto; top: 50%; margin-left: 6px; animation-name: k-pop-right; }
+
+@keyframes k-pop-above {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.6); }
+  14% { opacity: 1; transform: translate(-50%, -3px) scale(1.18); }
+  30% { opacity: 1; transform: translate(-50%, -7px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -28px); }
+}
+@keyframes k-pop-below {
+  0% { opacity: 0; transform: translate(-50%, -8px) scale(0.6); }
+  14% { opacity: 1; transform: translate(-50%, 3px) scale(1.18); }
+  30% { opacity: 1; transform: translate(-50%, 7px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 26px); }
+}
+@keyframes k-pop-right {
+  0% { opacity: 0; transform: translate(-6px, -50%) scale(0.6); }
+  14% { opacity: 1; transform: translate(2px, -50%) scale(1.18); }
+  30% { opacity: 1; transform: translate(4px, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(4px, -150%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-pop { animation: none; opacity: 1; transform: translate(-50%, -6px); }
+  .k-pop-right { transform: translate(4px, -50%); }
+}

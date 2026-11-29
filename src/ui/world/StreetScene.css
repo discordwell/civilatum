@@ -1,0 +1,42 @@
+/* The street: stacked layers in a 1440 x 840 view. The camera moves the layers with transforms only. */
+.st { position: relative; width: 1440px; height: 840px; overflow: hidden; background: #0e0b16; user-select: none; }
+.st-sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.st-layer { position: absolute; left: 0; top: 0; display: block; max-width: none; overflow: visible; will-change: transform; }
+.st-light { mix-blend-mode: screen; pointer-events: none; }
+.st-glow { mix-blend-mode: screen; }
+
+/* ---------- writing on the street ---------- */
+.st text { font-family: var(--font-game); }
+.st .st-t-halcyon { font-weight: 900; font-style: italic; font-stretch: 118%; font-size: 17px; letter-spacing: 0.06em; fill: #e9c77a; }
+.st .st-t-bodega { font-weight: 900; font-style: italic; font-stretch: 120%; font-size: 26px; fill: #f2d79a; }
+.st .st-t-hours { font-family: var(--font-game); font-weight: 900; font-size: 13px; letter-spacing: 0.08em; fill: #ffd166; }
+.st .st-t-road { font-weight: 900; font-size: 10.5px; fill: #1e1622; }
+.st .st-t-plate { font-family: var(--font-work); font-weight: 800; font-size: 11.5px; fill: #1e1622; }
+.st .st-t-tiny { font-family: var(--font-work); font-weight: 700; font-size: 8.5px; fill: #3a2419; }
+.st .st-t-flyer { font-weight: 900; font-size: 11.5px; fill: #1e1622; }
+.st .st-t-note { font-family: var(--font-home); font-variation-settings: var(--home-casual); font-size: 9px; font-weight: 800; fill: #3a2419; }
+.st .st-t-flyer-sm { font-family: var(--font-work); font-weight: 800; font-size: 9px; fill: #1e1622; }
+.st .st-t-fence { font-weight: 900; font-size: 10.5px; fill: #1e1622; }
+.st .st-t-label { font-family: var(--font-work); font-weight: 900; font-size: 6.4px; fill: #b3261e; }
+.st .st-t-price { font-family: var(--font-home); font-variation-settings: var(--home-casual); font-weight: 800; font-size: 10px; fill: #b3261e; }
+.st .st-t-neon { font-weight: 900; font-stretch: 110%; font-size: 22px; fill: #ff8fb0; filter: drop-shadow(0 0 4px #ff5d8f); }
+.st .st-t-ice { font-weight: 900; font-style: italic; font-stretch: 120%; font-size: 26px; fill: #2f6fcf; }
+
+/* ---------- small life ---------- */
+.st-tail, .st-cat-head { transform-box: fill-box; }
+.st-clouds { animation: st-drift 140s linear infinite alternate; }
+@keyframes st-drift { to { transform: translateX(-160px); } }
+.st-blink { animation: st-blink 1.4s steps(1) infinite; }
+@keyframes st-blink { 50% { opacity: 0.15; } }
+.st-flicker { animation: st-flicker 6s steps(1) infinite; }
+@keyframes st-flicker { 0%, 40%, 43%, 100% { opacity: 1; } 41%, 42.5% { opacity: 0.35; } }
+.st-violet { animation: st-violet 3.2s ease-in-out infinite; }
+@keyframes st-violet { 50% { opacity: 0.55; } }
+.st-tail { transform-origin: 100% 0; animation: st-tail 2.6s ease-in-out infinite; }
+@keyframes st-tail { 50% { transform: rotate(16deg); } }
+.st-cat-head { transform-origin: 30% 100%; animation: st-cat 7s ease-in-out infinite; }
+@keyframes st-cat { 0%, 70%, 100% { transform: rotate(0); } 78%, 92% { transform: rotate(-10deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .st *, .st *::before { animation: none !important; }
+}

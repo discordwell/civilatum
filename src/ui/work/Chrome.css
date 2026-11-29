@@ -1,0 +1,87 @@
+/* ---------- the desktop ---------- */
+.wd {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--ws-right) - var(--ws-chat-w) - 10px)) var(--ws-chat-w);
+  grid-template-rows: 50px minmax(0, 1fr) var(--ws-bottom);
+  grid-template-areas:
+    "top  top    top"
+    "mail soc    soc"
+    "mail notice chat";
+  gap: 8px 10px;
+  padding: 8px 10px 10px;
+  background:
+    radial-gradient(900px 500px at 70% 40%, rgba(255, 255, 255, 0.06), transparent 70%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 9px),
+    var(--work-wallpaper);
+}
+.wd > .k-govwin { position: relative; z-index: 1; }
+.wd-note { position: absolute; z-index: 0; color: rgba(255, 255, 255, 0.55); font-size: 10px; line-height: 1.45; pointer-events: none; user-select: none; }
+.wd-note b { color: rgba(255, 255, 255, 0.82); font-weight: 600; }
+.wd-tl { top: 10px; left: 12px; max-width: 250px; }
+.wd-tr { top: 8px; right: 14px; font-variant-numeric: tabular-nums; }
+.wd-tr span { display: inline-block; width: 70px; color: rgba(255, 255, 255, 0.4); }
+
+/* ---------- agency notice ---------- */
+.wd-notice { grid-area: notice; z-index: 2; }
+.wd-nb {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+  padding: 10px 10px 8px;
+  font-size: var(--w-sm);
+  line-height: 1.35;
+  color: #2b2b2b;
+  overflow: hidden;
+}
+.wd-warn { display: flex; gap: 8px; align-items: flex-start; }
+.wd-warn svg { flex: none; width: 26px; height: 24px; }
+.wd-nb small { font-size: var(--w-xs); color: var(--work-grey); }
+.wd-chk { position: relative; display: flex; gap: 6px; align-items: flex-start; font-size: var(--w-xs); color: #2b2b2b; cursor: pointer; user-select: none; }
+.wd-chk input { position: absolute; opacity: 0; pointer-events: none; }
+.wd-box { position: relative; flex: none; width: 11px; height: 11px; margin-top: 1px; background: #fff; border: 1px solid #7d7462; box-shadow: inset 1px 1px 0 #c9c1ae; }
+.wd-chk input:checked + .wd-box::after { content: ""; position: absolute; left: 2px; top: 0; width: 4px; height: 7px; border: solid #1f1f1f; border-width: 0 2px 2px 0; transform: rotate(40deg); }
+.wd-btns { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+
+/* ---------- taskbar ---------- */
+.wt {
+  flex: none;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 8px 0 4px;
+  background: var(--work-taskbar);
+  border-top: 1px solid var(--work-navy-2);
+  color: #dfe5f0;
+  font-size: var(--w-sm);
+  white-space: nowrap;
+}
+.wt button { font-family: var(--font-work); font-size: var(--w-sm); cursor: default; }
+.wt-start { height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; background: var(--work-navy-2); border: 1px solid #45639a; color: #fff; font-weight: 700; }
+.wt-start:active { background: var(--work-navy); }
+.wt-task { height: 26px; min-width: 112px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 8px; background: var(--work-task); border: 1px solid #2a4068; color: #dfe5f0; text-align: left; }
+.wt-task.wt-on { background: var(--work-task-on); border-color: #5b78ad; }
+.wt-task-label { flex: 1; }
+.wt-tray { margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; font-size: var(--w-xs); color: #b9c4d8; overflow: hidden; }
+.wt-tray b { color: #fff; font-weight: 600; }
+.wt-tray > * { flex: none; }
+.wt-tray > .wt-managed, .wt-tray > .wt-pw { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wt-pw { color: #ffd36b; }
+.wt-clock { text-align: right; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.wt-presence { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px 0 6px; background: #13254a; border: 1px solid #2a4068; color: #dfe5f0; font-variant-numeric: tabular-nums; }
+.wt-presence i { width: 9px; height: 9px; border-radius: 50%; background: #3fa34d; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.wt-presence small { color: #9fb0cc; font-size: var(--w-xxs); }
+.wt-presence.wt-away { background: #4a3a0c; border-color: #8a6a12; color: #ffe08a; }
+.wt-presence.wt-away i { background: #f2b01e; box-shadow: inset 0 0 0 2px #4a3a0c, 0 0 0 1px #f2b01e; }
+.wt-presence.wt-away b { color: #fff3c4; }
+.wt-home { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px 0 6px; border: 1px dashed #4b5f86; color: #c9d1e0; }
+.wt-home i { width: 8px; height: 8px; border-radius: 50%; background: #7aa57c; }
+.wt-home.wt-home-wants { border-color: var(--home-lilac); color: #e4dcff; }
+.wt-home.wt-home-wants i { background: var(--home-lilac); }
+.wt-home.wt-home-bad { border-color: var(--home-coral); color: #ffd0de; }
+.wt-home.wt-home-bad i { background: var(--home-coral); animation: wc-dot 0.7s steps(1) infinite; }

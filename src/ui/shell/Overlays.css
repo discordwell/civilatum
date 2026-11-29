@@ -1,0 +1,159 @@
+@keyframes ov-fade-in { from { opacity: 0; } }
+@keyframes ov-rise { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+
+/* ---------- pause ---------- */
+.ov-pause {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--z-modal) + 10);
+  display: grid;
+  place-items: center;
+  background: rgb(14, 9, 20);
+  font-family: var(--font-game);
+  color: var(--game-ink);
+  animation: ov-fade-in 0.18s ease-out;
+}
+.ov-pause-card {
+  width: 880px;
+  padding: 30px 36px 28px;
+  border-radius: var(--r-game-panel);
+  background: var(--game-night);
+  box-shadow: 0 0 0 1px var(--game-line), 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+.ov-pause-head h2 { font-size: 64px; font-weight: 900; font-style: italic; font-stretch: 122%; line-height: 0.95; letter-spacing: -0.01em; color: var(--game-lamp); }
+.ov-pause-head p { margin-top: 8px; font-size: 16px; font-weight: 600; color: var(--game-dim); }
+.ov-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; margin: 24px 0 0; }
+.ov-control { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 12px; }
+.ov-control dt { display: flex; gap: 5px; justify-content: flex-end; }
+.ov-control dd { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.25; color: var(--game-ink); }
+.ov-pause-mouse { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--game-line); font-size: 13px; font-weight: 550; color: var(--game-dim); }
+.ov-pause-acts { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
+
+/* ---------- era fanfare ---------- */
+.ov-fanfare {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--z-toast) + 5);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  background: radial-gradient(60% 70% at 50% 48%, rgba(29, 23, 41, 0.86), rgba(14, 9, 20, 0.6));
+  font-family: var(--font-game);
+  color: var(--game-ink);
+  animation: ov-fanfare-out 0.5s ease-in calc(var(--fanfare) - 0.5s) forwards, ov-fade-in 0.25s ease-out;
+}
+@keyframes ov-fanfare-out { to { opacity: 0; } }
+.ov-rays {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 1900px;
+  height: 1900px;
+  margin: -950px 0 0 -950px;
+  background: repeating-conic-gradient(from 0deg, rgba(180, 155, 255, 0.16) 0deg 7deg, transparent 7deg 18deg);
+  mask-image: radial-gradient(closest-side, #000 20%, transparent 70%);
+  -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent 70%);
+  animation: ov-spin 24s linear infinite;
+}
+@keyframes ov-spin { to { transform: rotate(360deg); } }
+.ov-confetti { position: absolute; inset: 0; pointer-events: none; }
+.ov-confetti i {
+  position: absolute;
+  top: -40px;
+  clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%);
+  animation-name: ov-fall;
+  animation-timing-function: cubic-bezier(0.3, 0.1, 0.6, 1);
+  animation-fill-mode: both;
+}
+@keyframes ov-fall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(var(--drift), 980px) rotate(var(--spin)); opacity: 0; }
+}
+.ov-fanfare-card { position: relative; width: 100%; padding: 0 60px; text-align: center; }
+.ov-fanfare-kicker { font-size: 18px; font-weight: 750; color: var(--game-dim); animation: ov-rise 0.4s var(--ease-snap) 0.05s both; }
+.ov-era {
+  margin-top: 4px;
+  /* the longest era still fits the stage: Anybody at this width runs about 0.8em a letter */
+  font-size: min(132px, calc(1180px / (var(--chars) * 0.8)));
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 125%;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  color: var(--meter-tier);
+  text-shadow: 0 6px 0 #3b2a6b, 0 0 60px rgba(180, 155, 255, 0.55);
+  transform: skewX(var(--skew-game));
+  animation: ov-slam 0.6s var(--ease-snap) both;
+}
+@keyframes ov-slam {
+  0% { opacity: 0; transform: skewX(var(--skew-game)) scale(2.4); filter: blur(10px); }
+  55% { opacity: 1; transform: skewX(var(--skew-game)) scale(0.94); filter: none; }
+  100% { transform: skewX(var(--skew-game)); }
+}
+.ov-tier-name { margin-top: 10px; font-size: 30px; font-weight: 850; font-style: italic; font-stretch: 112%; color: var(--game-ink); animation: ov-rise 0.4s var(--ease-snap) 0.25s both; }
+.ov-fanfare-line {
+  max-width: 34em;
+  margin: 14px auto 0;
+  font-family: var(--font-home);
+  font-variation-settings: var(--home-casual);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--game-ink);
+  animation: ov-rise 0.4s var(--ease-snap) 0.4s both;
+}
+.ov-bonus {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 26px;
+  padding: 12px 30px;
+  border-radius: 8px;
+  background: linear-gradient(100deg, var(--game-lamp), #ffd27a);
+  box-shadow: 0 5px 0 var(--game-lamp-deep), 0 0 46px rgba(255, 181, 71, 0.5);
+  color: var(--game-night);
+  transform: skewX(var(--skew-game));
+  animation: ov-stamp 0.5s var(--ease-snap) 0.6s both;
+}
+.ov-bonus b { font-size: 30px; font-weight: 900; font-style: italic; font-stretch: 115%; line-height: 1; }
+.ov-bonus span { font-size: 13px; font-weight: 700; }
+@keyframes ov-stamp {
+  0% { opacity: 0; transform: skewX(var(--skew-game)) scale(0.4) rotate(-8deg); }
+  70% { opacity: 1; transform: skewX(var(--skew-game)) scale(1.08) rotate(1deg); }
+  100% { transform: skewX(var(--skew-game)); }
+}
+.ov-fanfare-hint { margin-top: 24px; font-size: 13px; font-weight: 600; color: var(--game-dim); animation: ov-fade-in 0.4s 1s both; }
+.ov-fanfare-fuse {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 100%;
+  background: var(--meter-tier);
+  box-shadow: 0 0 12px var(--meter-tier);
+  transform-origin: left;
+  animation: ov-fuse var(--fanfare) linear both;
+}
+@keyframes ov-fuse { to { transform: scaleX(0); } }
+
+/* ---------- flashes from the side an event came from ---------- */
+.ov-flash {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--z-glow) + 8);
+  pointer-events: none;
+  opacity: 0;
+  animation: ov-flash 650ms var(--ease-out);
+}
+.ov-bad { --fc: 255 90 54; }
+.ov-alarm { --fc: 255 59 78; }
+.ov-good { --fc: 67 209 143; }
+.ov-hype { --fc: 180 155 255; }
+.ov-from-work { background: radial-gradient(70% 90% at 0% 50%, rgb(var(--fc) / 0.55), transparent 70%); }
+.ov-from-home { background: radial-gradient(70% 90% at 100% 50%, rgb(var(--fc) / 0.55), transparent 70%); }
+.ov-from-center { background: radial-gradient(80% 80% at 50% 50%, transparent 30%, rgb(var(--fc) / 0.45)); }
+.ov-alarm.ov-flash { box-shadow: inset 0 0 0 6px rgb(var(--fc) / 0.8); }
+@keyframes ov-flash { 0% { opacity: 1; } 100% { opacity: 0; } }

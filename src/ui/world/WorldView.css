@@ -1,0 +1,227 @@
+/* The walkable world (WorldView.tsx): the place's drawing, you in it, the click targets over its spots, the prompt at
+   your spot, and what opens where you stand. The view is 1440 x 840; .wv-over is the drawing's px slid by the camera. */
+.wv { position: relative; overflow: hidden; background: #1a1218; user-select: none; }
+/* Under the lifted world while you talk: the place's own floor, so its edge never shows. */
+.wv-hallway { background: #4a1f28; }
+.wv-lobby { background: #5d4a36; }
+.wv-roof { background: #3a3640; }
+.wv-laundry { background: #4a4650; }
+.wv-street { background: #2e2c38; }
+.wv-world { position: absolute; inset: 0; transition: transform 0.36s var(--ease-out); }
+.wv-world > .bw, .wv-world > .st { position: absolute; inset: 0; }
+.wv-over { position: absolute; left: 0; top: 0; width: 0; height: 840px; z-index: 4; }
+.wv-paused * { animation-play-state: paused !important; }
+
+/* the apartment: one screen, the actors over the drawing at its scale; sitting down zooms into the laptop's screen */
+.wv-room { position: absolute; inset: 0; transform: scale(1); transition: transform 0.3s ease-in, opacity 0.3s ease-in; }
+.wv-room-sit { transform: translate(var(--tx), var(--ty)) scale(var(--k)); opacity: 0.4; }
+.wv-actors { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+/* you: a new place (through a door, off the stairs) and you come into it */
+.wv-you { transition: transform 0.25s var(--ease-out); animation: wv-arrive 0.24s ease-out; }
+@keyframes wv-arrive { from { opacity: 0; } }
+.wv-moving .wv-you { transition: none; }
+.wv-body { transform-box: fill-box; transform-origin: 50% 100%; }
+/* Through a door in the back wall: you step into it, a little smaller and higher as you go in, and gone. */
+.wv-through .wv-body { animation: wv-through var(--door) ease-in forwards; }
+@keyframes wv-through { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-28px) scale(0.86); filter: brightness(0.6); } }
+.wv-climb { animation: wv-climb var(--climb) linear forwards; }
+@keyframes wv-climb {
+  0% { transform: translate(var(--x0), var(--y0)); opacity: 1; }
+  14% { transform: translate(var(--x1), var(--y1)); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--x2), var(--y2)); opacity: 0; }
+}
+
+/* the spots: the object itself is the button */
+.wv-hit {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--t-blip), box-shadow var(--t-blip);
+}
+.wv-hit:hover:not(:disabled) { background: rgba(255, 242, 220, 0.06); box-shadow: inset 0 0 0 2px rgba(255, 181, 71, 0.6), 0 0 26px rgba(255, 181, 71, 0.18); }
+.wv-hit:disabled { cursor: default; pointer-events: none; }
+
+/* the prompt: a key and at most two words, over the spot */
+.wv-prompt {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  animation: wv-pop 0.18s var(--ease-snap);
+}
+.wv-prompt-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px 5px 5px;
+  border-radius: var(--r-game-pill);
+  background: rgba(29, 23, 41, 0.92);
+  box-shadow: 0 0 0 2px var(--game-lamp), 0 8px 20px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+.wv-prompt-line b { font-size: 17px; font-weight: 820; font-stretch: 108%; color: var(--game-ink); }
+@keyframes wv-pop { from { opacity: 0; transform: translate(-50%, calc(-100% + 6px)); } }
+
+/* a door's state, and from the reveal, where you stand with them */
+.wv-mark { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; transform: translateX(-50%); pointer-events: none; white-space: nowrap; }
+.wv-mark .k-pill { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45); }
+.wv-mark .k-pill small { font-weight: 650; opacity: 0.85; }
+.wv-friend { display: inline-flex; align-items: center; gap: 3px; padding: 4px 6px; border-radius: 99px; background: rgba(20, 14, 30, 0.82); box-shadow: 0 0 0 1px var(--game-line); }
+.wv-friend i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(183, 166, 196, 0.6); }
+.wv-friend i.on { background: var(--game-lamp); box-shadow: 0 0 6px rgba(255, 181, 71, 0.55); }
+.wv-friend b { font-size: 11px; font-weight: 850; color: var(--alarm); padding: 0 2px; }
+.wv-friend-warm i.on { background: #ffd166; }
+.wv-friend-ready i.on { background: var(--meter-security); box-shadow: 0 0 6px rgba(67, 209, 143, 0.6); }
+.wv-friend-cold { box-shadow: 0 0 0 1.5px var(--alarm); }
+
+/* your hands busy: the seconds, on you */
+.wv-busy { position: absolute; z-index: 3; display: grid; place-items: center; width: 54px; height: 54px; transform: translate(-50%, -100%); pointer-events: none; }
+.wv-busy i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--game-lamp) calc(var(--done) * 360deg), rgba(29, 23, 41, 0.85) 0); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
+.wv-busy i::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(29, 23, 41, 0.95); }
+.wv-busy b { position: relative; font-size: 15px; font-weight: 850; font-variant-numeric: tabular-nums; color: var(--game-ink); }
+
+/* a neighbour in your doorway, saying their piece */
+.wv-bubble {
+  position: absolute;
+  z-index: 8;
+  width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 14px;
+  border-radius: 18px;
+  background: #fff8e6;
+  color: #2a1d16;
+  box-shadow: 0 0 0 2px var(--game-lamp), 0 16px 36px rgba(0, 0, 0, 0.5);
+  animation: wv-say 0.24s var(--ease-snap);
+}
+.wv-bubble::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 64px;
+  border: 14px solid transparent;
+  border-right-color: #fff8e6;
+  border-left: 0;
+}
+.wv-bubble-who { font-family: var(--font-game); font-size: 13px; font-weight: 850; color: #8a5a32; }
+.wv-bubble-said { font-family: var(--font-home); font-variation-settings: var(--home-casual); font-size: 18px; line-height: 1.3; font-weight: 650; }
+.wv-bubble-acts { display: flex; flex-direction: column; gap: 6px; }
+.wv-bubble .k-choice { background: var(--game-night); }
+@keyframes wv-say { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+
+/* the errand you owe, pinned top left; your stomach, bottom left */
+.wv-errand {
+  position: absolute;
+  left: 22px;
+  top: 18px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 14px 9px;
+  background: #ffe066;
+  color: #3a2a00;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25), 0 8px 18px rgba(0, 0, 0, 0.35);
+  transform: rotate(-2deg);
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.wv-errand:hover:not(:disabled) { transform: rotate(-2deg) translateY(-2px); }
+.wv-errand:disabled { cursor: default; }
+.wv-errand b { font-family: var(--font-home); font-variation-settings: var(--home-casual); font-size: 17px; font-weight: 800; }
+.wv-errand span { font-size: 12.5px; font-weight: 700; color: #6b5200; }
+.wv-hunger {
+  position: absolute;
+  left: 22px;
+  bottom: 18px;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: auto 120px;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  padding: 8px 12px;
+  border-radius: var(--r-game-pill);
+  background: var(--game-glass);
+  box-shadow: 0 0 0 1px var(--game-line), 0 8px 20px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.wv-hunger > span:first-child { font-size: 14px; font-weight: 860; font-style: italic; font-stretch: 110%; }
+.wv-hunger-bad { box-shadow: 0 0 0 2px var(--alarm), 0 0 22px rgba(255, 59, 78, 0.35); }
+.wv-food { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 750; color: var(--game-lamp); font-variant-numeric: tabular-nums; }
+.rm-word-good { color: var(--meter-security); }
+.rm-word-warn { color: var(--game-lamp); }
+.rm-word-bad { color: var(--alarm); }
+.rm-scooter { width: 18px; height: 12px; flex: none; background: var(--game-lamp); clip-path: polygon(0 40%, 55% 40%, 70% 0, 85% 0, 100% 60%, 100% 100%, 0 100%); }
+
+/* the conversation, under the lifted world */
+.wv-deck { position: absolute; left: 24px; right: 24px; bottom: 16px; height: 300px; z-index: 7; }
+
+/* what opens: the fridge, the phone, the bed, a shop's counter */
+.rm-pop { position: absolute; z-index: 9; animation: rm-pop-in 0.22s var(--ease-snap); }
+@keyframes rm-pop-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+.rm-pop-panel { flex: 1; min-width: 0; max-height: 100%; overflow: hidden; box-shadow: 0 0 0 2px var(--game-lamp), 0 18px 40px rgba(20, 8, 20, 0.6) !important; }
+.rm-pop .k-panel.rm-pop-panel { background: var(--game-night); }
+.rm-pop-panel > .k-panel-body { overflow-y: auto; margin-right: -8px; padding-right: 8px; }
+.rm-pop-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--game-ink);
+  font-size: 18px;
+  line-height: 1;
+}
+.rm-pop-x:hover { background: rgba(255, 181, 71, 0.2); }
+.rm-pop .k-panel-head { padding-right: 34px; }
+.rm-pop-fridge { left: 610px; top: 120px; width: 420px; max-height: 470px; display: flex; }
+.rm-pop-phone { right: 24px; bottom: 76px; width: 440px; max-height: 640px; display: flex; }
+.rm-pop-bed { right: 40px; top: 228px; width: 300px; }
+.rm-pop-shop { top: 96px; width: 460px; max-height: 520px; display: flex; }
+
+.rm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rm-item { display: flex; align-items: center; gap: 12px; padding: 9px 10px 9px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--game-line); }
+.rm-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.rm-item-main b { font-size: 14.5px; font-weight: 760; line-height: 1.2; }
+.rm-item-main small { font-size: 11.5px; font-weight: 500; line-height: 1.3; color: var(--game-dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rm-item-name { display: flex; align-items: center; gap: 7px; }
+.rm-facts { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11.5px; font-weight: 650; color: var(--game-dim); }
+.rm-good { color: var(--meter-security); }
+.rm-buy { display: flex; gap: 6px; flex: none; }
+.rm-list-tight .rm-item { padding-top: 7px; padding-bottom: 7px; }
+.rm-phone-sec + .rm-phone-sec { margin-top: 14px; }
+.rm-phone-sec h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: 13px; font-weight: 750; color: var(--game-dim); }
+.rm-eta { margin-left: auto; color: var(--game-lamp); font-weight: 800; font-variant-numeric: tabular-nums; }
+/* (user, 2026-11-29) Your boss's last texts: a messages thread in the phone's sans, grey incoming bubbles, oldest
+   first, the newest at the bottom as on a phone (shell/BossText.css draws the same texts arriving). */
+.rm-texts-title { font-weight: 550; }
+.rm-thread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-family: var(--font-work); }
+.rm-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.rm-text time { padding-left: 12px; font-size: 10.5px; font-weight: 600; color: var(--game-dim); font-variant-numeric: tabular-nums; }
+.rm-text p { max-width: 88%; margin: 0; padding: 7px 12px 8px; border-radius: 16px 16px 16px 5px; background: #3d3c4a; font-size: 13px; line-height: 1.32; color: #f1f0f6; }
+.rm-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 4px 0; }
+.rm-empty p { font-size: 13px; font-weight: 550; color: var(--game-dim); line-height: 1.4; }
+.rm-bed-acts { display: flex; gap: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wv-world, .wv-room, .wv-you { transition: none; }
+  .wv-you { animation: none; }
+  .wv-prompt, .wv-bubble, .rm-pop { animation: none; }
+}

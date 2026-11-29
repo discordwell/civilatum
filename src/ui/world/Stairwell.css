@@ -1,0 +1,15 @@
+/* The stairwell's type matches the hallway doors' (world/HallwayScene.css: hw-svg-unit, hw-svg-sign, hw-svg-tiny). */
+.sw { display: block; overflow: visible; }
+.sw text { font-family: var(--font-work); }
+.sw .sw-t-unit { font-family: var(--font-game); font-weight: 900; font-size: 10px; letter-spacing: 0.04em; fill: #3a2419; }
+.sw .sw-t-dir { font-family: var(--font-game); font-weight: 900; font-size: 9px; letter-spacing: 0.02em; fill: #e9c77a; }
+.sw .sw-t-dir.sw-t-lit { fill: #ffd166; filter: drop-shadow(0 0 3px #ffb547); }
+.sw .sw-t-head { font-weight: 800; font-size: 7px; fill: #fff; }
+.sw .sw-t-big { font-family: var(--font-game); font-weight: 900; font-size: 12px; fill: #b3261e; }
+.sw .sw-t-tiny { font-size: 5.6px; font-weight: 600; fill: #333; }
+.sw-dim { opacity: 0.55; }
+.sw-glow { filter: drop-shadow(0 0 4px #ffb547); animation: sw-glow 1.2s ease-in-out infinite; }
+@keyframes sw-glow { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) {
+  .sw-glow { animation: none; }
+}

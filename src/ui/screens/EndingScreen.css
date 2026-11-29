@@ -1,0 +1,109 @@
+.sc-ending {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 44px 432px 60px;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.sc-ending > * { position: relative; z-index: 1; }
+.sc-ending > .sc-back { position: absolute; inset: 0; z-index: 0; }
+.sc-lost .sc-back-scrim {
+  background:
+    linear-gradient(90deg, rgba(24, 18, 34, 0.98) 0%, rgba(24, 18, 34, 0.94) 48%, rgba(24, 18, 34, 0.55) 70%, rgba(24, 18, 34, 0.25) 100%),
+    radial-gradient(140% 90% at 70% 40%, transparent 50%, rgba(14, 11, 22, 0.8) 100%);
+}
+
+/* ---------- the verdict ---------- */
+.sc-end-main { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.sc-end-kicker {
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 800;
+  background: rgba(67, 209, 143, 0.16);
+  color: var(--meter-security);
+  box-shadow: inset 0 0 0 1px rgba(67, 209, 143, 0.5);
+}
+.sc-lost .sc-end-kicker { background: rgba(255, 90, 54, 0.14); color: #ff8466; box-shadow: inset 0 0 0 1px rgba(255, 90, 54, 0.45); }
+.sc-end-title {
+  margin-top: 14px;
+  max-width: 15ch;
+  font-size: 84px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 116%;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--game-lamp);
+  text-shadow: 0 3px 0 var(--game-lamp-deep), 0 6px 0 #7c3a14, 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 80px rgba(255, 181, 71, 0.25);
+}
+.sc-end-title.sc-long { max-width: 20ch; font-size: 60px; }
+.sc-lost .sc-end-title { color: var(--game-ink); text-shadow: 0 3px 0 #5b4a6b, 0 6px 0 #33283f, 0 18px 40px rgba(0, 0, 0, 0.55); }
+.sc-end-text { max-width: 54ch; margin-top: 20px; font-size: 18px; font-weight: 600; line-height: 1.4; color: var(--game-ink); }
+/* What actually ended the run, said plainly under the joke. */
+.sc-end-cause { max-width: 62ch; margin-top: 14px; padding: 2px 0 2px 12px; border-left: 3px solid #ff8466; font-size: 15px; font-weight: 700; line-height: 1.4; color: #ffc2b2; }
+
+.sc-end-days { display: flex; align-items: flex-end; gap: 12px; margin-top: 26px; }
+.sc-end-days > b { font-size: 112px; font-stretch: 118%; line-height: 0.78; color: var(--game-ink); }
+.sc-won .sc-end-days > b { color: var(--meter-security); text-shadow: 0 0 40px rgba(67, 209, 143, 0.4); }
+.sc-end-days > span { display: flex; flex-direction: column; gap: 4px; padding-bottom: 2px; font-size: 30px; font-weight: 880; font-style: italic; font-stretch: 112%; line-height: 1; }
+.sc-end-days small { font-size: 14px; font-weight: 650; font-style: normal; font-stretch: 100%; color: var(--game-dim); }
+
+.sc-end-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 24px 0 0; padding: 14px 0 0; list-style: none; border-top: 1px solid var(--game-line); }
+.sc-end-stats li { display: flex; flex-direction: column; gap: 3px; min-width: 80px; }
+.sc-end-stats b { font-size: 30px; color: var(--game-ink); }
+.sc-end-stats b small { font-size: 16px; color: var(--game-dim); }
+.sc-end-stats span { font-size: 12px; font-weight: 600; color: var(--game-dim); }
+
+.sc-end-best { margin-top: 18px; font-size: 14px; font-weight: 700; color: var(--game-dim); }
+.sc-end-best.sc-new { color: var(--game-lamp); }
+
+.sc-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; max-width: 760px; }
+.sc-share-line {
+  flex: 1 1 520px;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--home-ink);
+  box-shadow: inset 0 0 0 1px var(--home-line);
+  font-family: var(--font-home);
+  font-variation-settings: var(--home-mono);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--home-text);
+  user-select: all;
+}
+.sc-share small { flex-basis: 100%; font-size: 12px; color: var(--game-neg); }
+
+.sc-again { display: flex; align-items: center; gap: 22px; margin-top: 34px; }
+.sc-again .k-btn.k-game.k-lg { height: 60px; min-width: 250px; font-size: 26px; }
+
+/* ---------- the paperwork ---------- */
+.sc-sf50 {
+  grid-column: 4;
+  grid-row: 2;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 16px;
+  background: var(--work-paper);
+  color: var(--work-ink);
+  font-family: var(--font-work);
+  transform: rotate(1.4deg);
+  --stamp-paper: var(--work-paper);
+}
+.sc-sf50-banner { padding: 3px 0; background: var(--work-classified); color: #fff; font-size: var(--w-xxs); font-weight: 700; letter-spacing: 0.06em; text-align: center; }
+.sc-sf50 header { display: flex; flex-direction: column; gap: 2px; padding: 14px 20px 12px; border-bottom: 2px solid var(--work-navy); }
+.sc-sf50 header span { font-size: var(--w-xs); color: var(--work-grey); }
+.sc-sf50 header b { font-size: 19px; font-weight: 800; color: var(--work-navy); letter-spacing: -0.01em; }
+.sc-sf50 dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 0 20px; }
+.sc-sf50 dl > div { padding: 8px 10px 9px 0; border-bottom: 1px solid var(--work-rule-soft); min-width: 0; }
+.sc-sf50 dl > div:nth-child(2n of :not(.sc-wide)) { padding-left: 10px; border-left: 1px solid var(--work-rule-soft); }
+.sc-sf50 .sc-wide { grid-column: 1 / -1; }
+.sc-sf50 dt { font-size: var(--w-xxs); color: var(--work-grey); }
+.sc-sf50 dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--work-ink-strong); }
+.sc-sf50 .sc-remarks dd { font-size: 12px; font-weight: 400; line-height: 1.45; }
+.sc-sf50-stamp { display: flex; justify-content: center; padding: 18px 0 8px; font-size: 46px; }
+.sc-sf50 footer { display: flex; align-items: flex-end; gap: 12px; margin: 6px 20px 0; padding-top: 4px; border-top: 1px solid var(--work-ink); font-size: var(--w-xxs); color: var(--work-grey); }
+.sc-sf50 footer svg { width: 120px; height: 28px; margin: -24px 0 0 -4px; overflow: visible; }
+.sc-sf50 footer path { fill: none; stroke: #23357a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sc-end-days small { color: var(--meter-tier); }

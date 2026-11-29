@@ -1,0 +1,386 @@
+{
+  "cards": [
+    {
+      "id": "debugging-empty-catch-config",
+      "topic": "try/catch that swallows the error",
+      "difficulty": 1,
+      "tier": 0,
+      "agent": "Startup crash is fixed! main.ts was throwing while parsing config/defaults.json, so I wrapped the load in a try/catch and fall back to an empty object:\n\n  let cfg: Config;\n  try { cfg = loadConfig('config/defaults.json'); }\n  catch { cfg = {} as Config; }\n\nThe blank canvas renders, npm run dev shows zero errors, and tsc is happy. Shall I start on the hex grid?",
+      "question": "The prototype now boots on an empty config. What do you tell the agent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Find why loadConfig fails parsing config/defaults.json in main.ts, then drop the catch",
+          "correct": true,
+          "outcome": "It was a trailing comma. One keystroke later the real config loads and the map has a size again."
+        },
+        {
+          "id": "b",
+          "text": "Move on; zero errors and a clean tsc mean the boot path is fine now",
+          "correct": false,
+          "outcome": "The map is NaN hexes wide for three weeks. The console has never looked cleaner."
+        }
+      ],
+      "explanation": "An empty catch turns a loud failure into a silent wrong state. Zero errors only means the error is hidden, and every value read from cfg is now undefined. Fix the parse failure itself."
+    },
+    {
+      "id": "debugging-neighbor-bounds-off-by-one",
+      "topic": "off-by-one at the map edge",
+      "difficulty": 1,
+      "tier": 1,
+      "agent": "Map edge crash is gone. Movement crashed with \"Cannot read properties of undefined (reading 'terrain')\" on every tile in column 39 of the 40x24 map (MAP_W = 40), because getNeighbors() returned holes. I now drop them:\n\n  if (q >= 0 && q <= MAP_W && r >= 0 && r < MAP_H)\n    out.push(tiles[r][q]);\n  return out.filter(Boolean);\n\nNo crash, 212 tests green. Map edges are just weird, I think.",
+      "question": "How do you handle the edge crash?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Change q <= MAP_W to q < MAP_W, matching r < MAP_H, and drop the filter",
+          "correct": true,
+          "outcome": "Column 39 stops having imaginary neighbors, and the next bounds bug crashes loudly instead of hiding."
+        },
+        {
+          "id": "b",
+          "text": "Keep the filter; undefined neighbors are normal at map edges",
+          "correct": false,
+          "outcome": "The filter quietly eats every future bounds bug too. Edges remain, as the agent says, weird."
+        }
+      ],
+      "explanation": "The check lets q equal MAP_W, one past the last column, while r correctly uses < MAP_H. Fix the bound. Filtering undefined hides this bug and every later indexing bug that leaves holes."
+    },
+    {
+      "id": "debugging-hardcoded-test-coordinate",
+      "topic": "a fix that special-cases the test input",
+      "difficulty": 1,
+      "tier": 2,
+      "agent": "Fog of war test fixed! visibleTiles() returned 18 tiles for a scout at (3, 5) with sight 2, but the test expects 19. I patched it in fog.ts:\n\n  if (unit.pos.q === 3 && unit.pos.r === 5) {\n    result.push(tileAt(4, 3));\n  }\n\nfog.test.ts: 27/27 passing. Ready to merge!",
+      "question": "The fog test passes now. Merge it?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Merge it; 27/27 is green, and the patch is tiny and cannot affect other tests",
+          "correct": false,
+          "outcome": "Every scout not standing on (3, 5) still misses a tile. The test, at least, is thrilled."
+        },
+        {
+          "id": "b",
+          "text": "Remove the special case for (3, 5) and find why visibleTiles() misses a tile",
+          "correct": true,
+          "outcome": "The ring walk stopped one step short. One fix, and every scout on the map sees all 19 tiles."
+        }
+      ],
+      "explanation": "The patch fires only for the exact input in the test, so every other unit keeps the bug. A sight-2 hex sees 19 tiles anywhere in open terrain; find which neighbor the loop misses for all units."
+    },
+    {
+      "id": "debugging-fix-without-repro",
+      "topic": "reproduce before fixing",
+      "difficulty": 1,
+      "tier": 3,
+      "agent": "Closed issue #88 (city stuck at size 7 forever). I tried 3 fresh seeds and every city grew past 7, so I could not reproduce it. The reporter attached their save from turn 143, but loading and stepping it felt slow, so I went with the likely cause: growth.ts used Math.floor on food overflow, and I switched it to Math.round. All 96 tests still pass. Marking resolved!",
+      "question": "Is issue #88 fixed?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Keep it closed; the rounding change is a plausible cause, and nothing else regressed",
+          "correct": false,
+          "outcome": "The reporter reopens #88 with the same save and a great many capital letters."
+        },
+        {
+          "id": "b",
+          "text": "Reopen it: load the reporter's attached save, reproduce the stall, then fix it",
+          "correct": true,
+          "outcome": "One end turn on the save shows it: a stray food cap at size 7. Fixed, and the save becomes a test."
+        }
+      ],
+      "explanation": "A fix for a bug you never saw happen cannot be checked, and passing tests only show nothing else broke. The attached save reproduces it. Reproduce first, then fix, and keep the save as a test."
+    },
+    {
+      "id": "debugging-stack-trace-own-frame",
+      "topic": "reading the stack trace",
+      "difficulty": 2,
+      "tier": 0,
+      "agent": "Startup crash. The trace dies inside the vendor bundle, so this looks like an upstream bug in hexkit-render. Plan: pin it back to 2.x and see if that helps.\n\n  TypeError: Cannot read properties of null (reading 'getContext')\n    at createSurface (node_modules/hexkit-render/dist/index.js:812)\n    at initRenderer (src/render/init.ts:14)\n    at main (src/main.ts:9)\n\ninit.ts:14 just passes document.getElementById('game') to createSurface.",
+      "question": "What should the agent do about the startup crash?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Wrap createSurface in try/catch so startup survives without a canvas",
+          "correct": false,
+          "outcome": "Startup is now rock solid. There is just nothing to look at."
+        },
+        {
+          "id": "b",
+          "text": "Pin hexkit-render to 2.x as planned; the throw is inside its dist bundle",
+          "correct": false,
+          "outcome": "2.x crashes the same way, now with a more vintage version number in the path."
+        },
+        {
+          "id": "c",
+          "text": "Check why getElementById('game') returns null at init.ts:14",
+          "correct": true,
+          "outcome": "index.html names the canvas map, not game. One rename and the game has a screen."
+        }
+      ],
+      "explanation": "getContext was read on null, and the first frame in our own code hands the element in. The library got a null canvas from us: check the element id, or whether the script runs before the DOM exists."
+    },
+    {
+      "id": "debugging-bisect-perf-regression",
+      "topic": "bisecting a regression",
+      "difficulty": 2,
+      "tier": 1,
+      "agent": "Pathfinding got slow: routing across the 80x50 map went from 4 ms to 900 ms somewhere in the last 40 commits. Tag v0.3 is fast, HEAD is slow, and bench/path.ts prints the time in about 2 seconds. I am reading the 40 diffs one at a time to spot anything suspicious. On commit 6 so far, nothing obvious yet. Should be done in an hour or two!",
+      "question": "How should the agent find the slowdown?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Run git bisect from v0.3 to HEAD with bench/path.ts as the check",
+          "correct": true,
+          "outcome": "Six bench runs: commit 31 swapped the open-set heap for a re-sorted array. Found before the coffee cooled."
+        },
+        {
+          "id": "b",
+          "text": "Add a path cache so routes are fast again whatever the cause",
+          "correct": false,
+          "outcome": "Cached paths keep marching units across a bridge that burned down on turn 12."
+        },
+        {
+          "id": "c",
+          "text": "Keep going through the 40 diffs; careful review is how you find root causes",
+          "correct": false,
+          "outcome": "The guilty commit was titled 'tidy imports'. Nobody suspected it until hour three."
+        }
+      ],
+      "explanation": "A known good tag, a known bad HEAD and a fast, unambiguous check is exactly what bisect needs: about 6 runs for 40 commits. Reading diffs is slow and skips innocent-looking ones; a cache hides it."
+    },
+    {
+      "id": "debugging-sleep-in-fog-test",
+      "topic": "sleep that hides a race",
+      "difficulty": 2,
+      "tier": 2,
+      "agent": "Flaky test fixed. render-fog.test.ts failed about 1 run in 5 because drawFog() sometimes ran before the visibility worker posted its results, so the overlay used last turn's vision. I added a short wait before the assertion:\n\n  await endTurn(game);\n  await sleep(50);\n  expect(fogPixels(canvas)).toMatchSnapshot();\n\n20 runs in a row, all green. CI should be stable now.",
+      "question": "The flaky fog test is green 20 times in a row. Accept the fix?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Raise the sleep to 200 ms so the slowest CI runners get the same margin as yours",
+          "correct": false,
+          "outcome": "The suite gets slower, then flakes again on the day CI is busiest."
+        },
+        {
+          "id": "b",
+          "text": "Make the fog draw wait for this turn's worker result and delete the sleep",
+          "correct": true,
+          "outcome": "Fog draws from this turn's vision on every machine, every time. The test no longer needs a nap."
+        },
+        {
+          "id": "c",
+          "text": "Accept it; 20 green runs in a row is solid evidence the flake is gone",
+          "correct": false,
+          "outcome": "CI stays green. On slow laptops, players see last turn's fog and an army that left an hour ago."
+        }
+      ],
+      "explanation": "The flake is a real race in the game: drawFog can render stale vision. A sleep makes the test wait, not the players. Make drawing depend on the worker message and the test stops flaking on its own."
+    },
+    {
+      "id": "debugging-null-owner-guard",
+      "topic": "null guard that masks a bad state",
+      "difficulty": 2,
+      "tier": 3,
+      "agent": "End-turn crash fixed. resolveProduction() threw because city.owner was null for every city captured this game. I added optional chaining across production.ts:\n\n  city.owner?.treasury.add(city.yield.gold);\n\nThe City type had owner: Player, so I widened it to Player | null to keep tsc happy. Captured cities now simply produce nothing. 148 tests pass, end turn works.",
+      "question": "Captured cities no longer crash end turn. What now?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Add the same ?. guards to growth.ts and diplomacy.ts too, for consistency across systems",
+          "correct": false,
+          "outcome": "The null now flows quietly through three systems. The capture bug has never been more comfortable."
+        },
+        {
+          "id": "b",
+          "text": "Restore owner: Player and fix capture so it sets the new owner on the city",
+          "correct": true,
+          "outcome": "captureCity cleared the old owner and never set the new one. One line, and tsc guards it from now on."
+        },
+        {
+          "id": "c",
+          "text": "Done; a captured city producing nothing is a safe default",
+          "correct": false,
+          "outcome": "Capturing a city now deletes its economy. Players stop capturing cities, which is a problem in a 4X."
+        }
+      ],
+      "explanation": "The type said every city has an owner, so null after capture is a bad state written by the capture code, not a case to handle. Guards hide it and spread it. Fix the write and keep the strict type."
+    },
+    {
+      "id": "debugging-ai-war-score-catch",
+      "topic": "try/catch that swallows a systemic failure",
+      "difficulty": 2,
+      "tier": 4,
+      "agent": "AI is calmer now! scoreWar() threw on targets with no cities (players already wiped out), so yesterday I wrapped it:\n\n  try { return scoreWar(ai, target); }\n  catch { return 0; } // target has no cities\n\nToday's 200-game balance sim: the AI declared war 0 times, down from 41 last week. Forum posts asked for a less aggressive AI anyway, so this looks like a win. Want me to put it in the changelog?",
+      "question": "AI war declarations fell from 41 to 0. What do you tell the agent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Raise the AI aggression weight until wars return to about 40",
+          "correct": false,
+          "outcome": "Aggression is now 9000 and does nothing, because scoreWar still returns 0 for everyone."
+        },
+        {
+          "id": "b",
+          "text": "Remove the catch-all and look at what scoreWar actually throws",
+          "correct": true,
+          "outcome": "It threw on every target over a renamed field. Fixed, catch narrowed, and the AI rediscovers war."
+        },
+        {
+          "id": "c",
+          "text": "Put it in the changelog as a feature: players asked for a calmer AI",
+          "correct": false,
+          "outcome": "Patch notes promise a peaceful AI. Reviewers call it a very pretty screensaver."
+        }
+      ],
+      "explanation": "Wiped-out targets are rare, yet wars fell to zero, so the catch must fire on nearly every call. A catch-all returning 0 hides the real throw. Surface it, fix it, then catch only the case you meant."
+    },
+    {
+      "id": "debugging-desync-repro",
+      "topic": "reproduce before fixing",
+      "difficulty": 2,
+      "tier": 5,
+      "agent": "Pushed a fix for desync #301 (two players' games diverge around turn 90). I could not reproduce it in 5 local hot-seat games, so I went with the likeliest cause: combat now sorts units by id before resolving. Both clients log a state hash every turn, and the reporter attached both logs plus the match's input file, but I did not need them in the end. Netcode tests pass. Close #301?",
+      "question": "Close desync #301?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Replay the attached input file against both logs; find the first turn the hashes split",
+          "correct": true,
+          "outcome": "Hashes split on turn 87, in trade route float math. Not combat, not sorting. Fixed for real."
+        },
+        {
+          "id": "b",
+          "text": "Close it; a stable unit sort is the textbook cure and nothing else broke",
+          "correct": false,
+          "outcome": "Turn 90 arrives on schedule, and the two players once again disagree about who won the war."
+        },
+        {
+          "id": "c",
+          "text": "Play 20 more hot-seat games first to make sure the desync is really gone",
+          "correct": false,
+          "outcome": "20 flawless games, all one simulation on one machine, which cannot desync with itself."
+        }
+      ],
+      "explanation": "Hot-seat runs one simulation on one machine, so it can never diverge and cannot reproduce this. The per-turn hashes and input file can: replay them, find the first divergent turn, and fix that."
+    },
+    {
+      "id": "debugging-edge-clamp-duplicates",
+      "topic": "map edge handling that hides the bug",
+      "difficulty": 3,
+      "tier": 2,
+      "agent": "Edge crash in revealAround() is fixed. Neighbors past the map edge were indexing outside the tile array, so now I clamp them onto the map:\n\n  const q2 = clamp(q + dq, 0, MAP_W - 1);\n  const r2 = clamp(r + dr, 0, MAP_H - 1);\n  seen.push(tileAt(q2, r2));\n\nA scout in the corner at (0, 0) with sight 2 now reveals 19 tiles, the same as one in open field, so edge vision finally matches everywhere else. 64/64 passing.",
+      "question": "Corner vision now matches open field. Is the fix right?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Skip neighbors past the map edge in revealAround() rather than clamp them onto it",
+          "correct": true,
+          "outcome": "The corner scout sees only real on-map tiles, each once. Fog totals and AI scouting scores stop lying."
+        },
+        {
+          "id": "b",
+          "text": "Keep it and add a corner test asserting 19 so edge vision stays put",
+          "correct": false,
+          "outcome": "The bug is now protected by a test. Any future fix fails CI for seeing the map correctly."
+        },
+        {
+          "id": "c",
+          "text": "Keep it; equal counts at the corner show edges now act like open field",
+          "correct": false,
+          "outcome": "Corner scouts count the corner tile several times over and feel extremely well informed."
+        }
+      ],
+      "explanation": "Most of a corner scout's sight-2 disk is off the map, so it cannot see 19 distinct tiles. Clamping folds off-map offsets onto edge tiles as duplicates. Skip off-map neighbors instead."
+    },
+    {
+      "id": "debugging-weighted-astar-masks-bug",
+      "topic": "tuning a knob until the test passes",
+      "difficulty": 3,
+      "tier": 1,
+      "agent": "Pathfinding test fixed! path.test.ts asserts findPath() returns the cheapest route from (2, 2) to (9, 4), cost 7, but we were returning a cost-8 route. I tuned the weight on our hex-distance heuristic until it passed:\n\n  weight 1.0 -> cost 8 (fail)\n  weight 1.5 -> cost 7 (pass)\n  weight 2.0 -> cost 9 (fail)\n\nShipped weight 1.5. Bonus: it expands 40% fewer nodes. All 3 path tests green.",
+      "question": "Should weight 1.5 ship?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hold it and debug why plain A* at weight 1.0 returned cost 8",
+          "correct": true,
+          "outcome": "It returned when it first saw the goal, not when it popped it. Fixed: cost 7 at weight 1.0."
+        },
+        {
+          "id": "b",
+          "text": "Ship 2.0 for the bigger speedup and update the test to expect cost 9 instead",
+          "correct": false,
+          "outcome": "Faster and worse, with a test that now certifies the detour as correct."
+        },
+        {
+          "id": "c",
+          "text": "Ship 1.5; weighted A* is a standard speedup and it expands 40% fewer nodes",
+          "correct": false,
+          "outcome": "Units now take slightly scenic routes on every map except the one in the test."
+        }
+      ],
+      "explanation": "Every path found is a real path, so a cost-7 route exists and plain A* should have found it. Weight 1.0 returning 8 means the base search is broken; 1.5 only passes this one input by luck."
+    },
+    {
+      "id": "debugging-bisect-noisy-check",
+      "topic": "bisecting with an unreliable check",
+      "difficulty": 3,
+      "tier": 4,
+      "agent": "Bisected the AI regression (win rate against the easy bot fell from 62% to 48%). Result:\n\n  $ git bisect run scripts/ai-check.sh\n  9f3c2e1 is the first bad commit\n      docs: fix typo in README\n   README.md | 2 +-\n\nai-check.sh plays 20 games on random seeds and marks a commit bad below 55%. A README edit cannot change play, so it must be environmental. Should I revert 9f3c2e1 anyway, to be safe?",
+      "question": "Bisect blamed a README typo fix. What next?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hunt for an environment change, like a new Node version or CI image, instead",
+          "correct": false,
+          "outcome": "Node, the CI image and the GPU driver are all innocent. The 20-game coin flip is not."
+        },
+        {
+          "id": "b",
+          "text": "Revert the README commit 9f3c2e1 to be safe, as suggested, and rerun the check",
+          "correct": false,
+          "outcome": "The typo is back. The AI still loses, now with worse spelling."
+        },
+        {
+          "id": "c",
+          "text": "Rerun bisect with a stable check: fixed seeds and far more games per commit",
+          "correct": true,
+          "outcome": "With 400 seeded games per step, bisect lands on the commit that halved AI scouting range."
+        }
+      ],
+      "explanation": "Bisect ran every commit on today's machine, so the environment cannot split them. 20 random-seed games swing about 11 points, so good commits get marked bad. Seed the check, add games, bisect again."
+    },
+    {
+      "id": "debugging-lockstep-retry",
+      "topic": "retry that hides a race",
+      "difficulty": 3,
+      "tier": 5,
+      "agent": "Desync crash mitigated. In our lockstep netcode a client sometimes hit \"order references unknown unit 17\" on turn 212: the move order for unit 17 arrived before the build order that creates it, and the client simulated as soon as the move landed. I wrapped applyOrders() in retry(3, 16ms), and by the retry the build order has usually arrived. Desync reports in the 50-game soak dropped from 9 to 2. Should I raise it to retry(5) to catch the last two?",
+      "question": "Desyncs fell from 9 to 2. What do you tell the agent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Drop orders that name unknown units so a client never stalls on them",
+          "correct": false,
+          "outcome": "One client drops the order and the other applies it. Unit 17 now depends on whose screen you ask."
+        },
+        {
+          "id": "b",
+          "text": "Raise it to retry(5) with backoff to catch the last two desyncs",
+          "correct": false,
+          "outcome": "Desyncs drop to 1, then come back on hotel wifi, where 16 ms is a fond memory."
+        },
+        {
+          "id": "c",
+          "text": "Simulate a turn only once all of its orders arrive, applied in a fixed order",
+          "correct": true,
+          "outcome": "Every client runs the same inputs in the same order. The soak runs 50 games: 0 desyncs, 0 retries."
+        }
+      ],
+      "explanation": "Lockstep stays in sync only if every client applies the same inputs in the same order. A timed retry makes the result depend on network timing, which is why 2 desyncs remain. Wait for the full turn."
+    }
+  ]
+}

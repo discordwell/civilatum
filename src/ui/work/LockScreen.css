@@ -1,0 +1,127 @@
+/* (user, 2026-11-27) The lock screen. (user, 2026-11-28) You get back in with a code from your phone: a padlock and
+   four boxes on government navy, and the phone held up beside them with the code as big as the phone allows.
+   Opaque: nothing of the desktop shows behind it. */
+.ws-locked { background: radial-gradient(120% 90% at 30% 40%, #1c3360 0%, #0d1b36 60%, #08122a 100%); }
+.wl {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  align-items: center;
+  padding: 0 84px 0 64px;
+  color: #e9eef8;
+  user-select: none;
+}
+.wl-clock {
+  position: absolute;
+  left: 36px;
+  top: 22px;
+  font-size: 46px;
+  font-weight: 250;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #9fb1d4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the entry: padlock over four boxes, the key caps under them */
+.wl-entry { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.wl-lock { color: #c9d4ea; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.5)); }
+.wl-boxes { display: flex; gap: 18px; }
+.wl-box {
+  width: 96px;
+  height: 120px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: #0a1530;
+  box-shadow: inset 0 0 0 2px #3b5487, 0 10px 24px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-work);
+  font-size: 72px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.wl-box-on { background: #16295a; box-shadow: inset 0 0 0 2px #8fb0ee, 0 10px 24px rgba(0, 0, 0, 0.35); }
+.wl-box-next { box-shadow: inset 0 0 0 3px #ffd166, 0 0 26px rgba(255, 209, 102, 0.25); }
+.wl-box-next::after { content: ""; width: 4px; height: 64px; background: #ffd166; animation: wl-caret 1s steps(2) infinite; }
+@keyframes wl-caret { 50% { opacity: 0; } }
+/* a wrong digit: the boxes shake and flash red, then fade back to themselves within --wrong (LockScreen WRONG_MS) */
+.wl-wrong { animation: wl-shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+.wl-wrong .wl-box { animation: wl-red var(--wrong) ease-in; }
+@keyframes wl-red { 0%, 50% { box-shadow: inset 0 0 0 3px #ff5a5f, 0 10px 24px rgba(0, 0, 0, 0.35); } }
+@keyframes wl-shake {
+  20%, 60% { transform: translateX(-14px); }
+  40%, 80% { transform: translateX(14px); }
+}
+.wl-keys { display: flex; align-items: center; gap: 8px; color: #6f82a8; opacity: 0.45; transition: opacity 0.2s; }
+.wl-keys-live { opacity: 1; }
+.wl-keys i { font-style: normal; font-weight: 700; }
+
+/* the phone, held up to the right of the boxes */
+.wl-phone {
+  justify-self: center;
+  width: 250px;
+  height: 470px;
+  padding: 12px;
+  border-radius: 38px;
+  background: linear-gradient(150deg, #2b2a33, #121117);
+  box-shadow: 0 0 0 2px #3a3944, 0 28px 60px rgba(0, 0, 0, 0.6);
+  transform: rotate(4deg) translateY(18px);
+}
+.wl-phone-buzz { animation: wl-buzz 0.42s steps(6) 1; }
+@keyframes wl-buzz {
+  0%, 100% { transform: rotate(4deg) translateY(18px); }
+  17%, 50%, 83% { transform: rotate(2.6deg) translate(-5px, 18px); }
+  33%, 67% { transform: rotate(5.4deg) translate(5px, 18px); }
+}
+.wl-phone-screen {
+  position: relative;
+  height: 100%;
+  border-radius: 28px;
+  background: #050509;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.wl-phone-buzz .wl-phone-screen { background: radial-gradient(90% 60% at 50% 45%, #233a6e 0%, #0b0f1f 75%); }
+.wl-phone-notch { position: absolute; top: 10px; left: 50%; width: 70px; height: 18px; margin-left: -35px; border-radius: 10px; background: #000; }
+
+.wl-text {
+  width: calc(100% - 22px);
+  padding: 14px 10px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: wl-text-in 0.25s var(--ease-out, ease-out);
+}
+@keyframes wl-text-in { from { transform: translateY(-30px); opacity: 0; } }
+.wl-text small { align-self: flex-start; padding-left: 6px; font-size: 13px; font-weight: 600; color: #b9c3dc; }
+.wl-code { display: flex; gap: 2px; }
+.wl-code button {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font-family: var(--font-work);
+  font-size: 66px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  cursor: pointer;
+}
+.wl-code button:hover { color: #ffd166; }
+
+.wl-dots { display: flex; gap: 10px; }
+.wl-dots i { width: 12px; height: 12px; border-radius: 50%; background: #4a5470; animation: wl-dot 0.9s ease-in-out infinite; }
+.wl-dots i:nth-child(2) { animation-delay: 0.15s; }
+.wl-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes wl-dot { 50% { background: #c9d4ea; transform: translateY(-4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-phone-buzz, .wl-wrong, .wl-text { animation: none; }
+}

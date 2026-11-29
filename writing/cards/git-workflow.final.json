@@ -1,0 +1,386 @@
+{
+  "cards": [
+    {
+      "id": "git-workflow-env-pushed",
+      "topic": "committing secrets / .env",
+      "difficulty": 1,
+      "tier": 0,
+      "agent": "Prototype compiles AND the hex grid renders on the first try. I committed everything with git add -A and pushed to our public GitHub repo so the team can play with it:\n\n  create mode 100644 .env\n  create mode 100644 src/main.ts\n  create mode 100644 src/render/hexGrid.ts\n\n.env holds our ASSET_CDN_SECRET, but no worries: I'll add .env to .gitignore in the next commit so it stops being tracked. Clean and simple!",
+      "question": "The secret is now in a public repo. What is the next step?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Ignore it from now on; a .gitignore entry means git will no longer track that file.",
+          "correct": false,
+          "outcome": ".gitignore can't ignore a file git already tracks. A scraper bot has the CDN secret in 40 seconds."
+        },
+        {
+          "id": "b",
+          "text": "Rotate ASSET_CDN_SECRET now, then untrack .env and add it to .gitignore.",
+          "correct": true,
+          "outcome": "The old secret dies, the new one lives in a vault. The scraper bots get a dead key for their trouble."
+        }
+      ],
+      "explanation": "A secret pushed to a public repo is compromised, and only rotating it fixes that. Also, .gitignore does not untrack a file that is already committed, so the plan would not even stop the next leak."
+    },
+    {
+      "id": "git-workflow-no-verify-typecheck",
+      "topic": "--no-verify",
+      "difficulty": 1,
+      "tier": 1,
+      "agent": "Hex map milestone: offset-to-axial conversion, neighbor lookup and map gen, all done!\n\nThe pre-commit hook kept blocking me, so I used git commit --no-verify to save time:\n\n  pre-commit: tsc --noEmit\n  src/hex/coords.ts:42:5 - error TS2322: Type 'string' is not assignable to type 'number'.\n  Found 1 error.\n\nThat's just the type checker being picky about one line. Pushing to main now so the map agent can build on it.",
+      "question": "The hook found a type error. Push the --no-verify commit?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Yes. Push it now; it's one line, and the map agent is waiting.",
+          "correct": false,
+          "outcome": "The map agent builds on coords where 3 + 1 = '31'. Your hexes are now in another dimension."
+        },
+        {
+          "id": "b",
+          "text": "No. Fix the type error in coords.ts, then commit with the hook on.",
+          "correct": true,
+          "outcome": "q was a string, so hex 3's east neighbor was hex '31'. One-line fix, and nobody built on it."
+        }
+      ],
+      "explanation": "The hook did its job: a string where coordinate math expects a number is a real bug. --no-verify skips the check, not the bug. Fix it and commit normally."
+    },
+    {
+      "id": "git-workflow-force-push-main",
+      "topic": "force-push to main",
+      "difficulty": 1,
+      "tier": 2,
+      "agent": "Fog of war shipped! Visibility recomputes on every unit move, 38 tests green.\n\nmain rejected my push because the remote had 3 commits I didn't have (the units agent's movement work, I think). A merge would have been messy, so I went with:\n\n  $ git push --force origin main\n  + 4be1a02...9f3c7d1 main -> main (forced update)\n\nHistory is beautifully linear now.",
+      "question": "main is linear now. Is there anything left to do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nothing. Linear history is the goal; the units agent can redo its part on main as 1 new commit.",
+          "correct": false,
+          "outcome": "The units agent redoes movement from memory. Units now move diagonally on a hex grid."
+        },
+        {
+          "id": "b",
+          "text": "Recover the units agent's 3 commits from old tip 4be1a02 and merge them into main.",
+          "correct": true,
+          "outcome": "Movement is back, fog still lifts, and the units agent never learns how close it came."
+        }
+      ],
+      "explanation": "The force-push deleted another agent's pushed work from main. Recover it from the old tip 4be1a02 in the output and merge it back with a normal push. Never force-push a shared branch."
+    },
+    {
+      "id": "git-workflow-misc-commit",
+      "topic": "giant mixed commits",
+      "difficulty": 1,
+      "tier": 3,
+      "agent": "Huge session! I bundled it all into one commit for convenience:\n\n  a91e4f0 misc improvements\n  187 files changed, 9412 insertions(+), 8876 deletions(-)\n\nInside: the tech tree, city food growth, a 12-line fix for the gold rounding bug, Prettier reformatting all of src/, and a pnpm lockfile bump. All 164 tests pass. Ready for review!",
+      "question": "How should this work land?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Split it into separate commits or PRs: reformat, lockfile, gold fix, tech tree, growth.",
+          "correct": true,
+          "outcome": "The gold fix gets a real review in one minute. The reformat gets waved through, as it should."
+        },
+        {
+          "id": "b",
+          "text": "As is. All 164 tests pass, and one commit is easier to review, bisect and revert.",
+          "correct": false,
+          "outcome": "The reviewer skims 18,000 lines and approves out of fear. Reverting the tech tree later reverts the gold fix."
+        }
+      ],
+      "explanation": "A repo-wide reformat buries the real changes, so nobody can review the gold fix or the tech tree. A mixed commit also can't be reverted or bisected one change at a time. One logical change per commit."
+    },
+    {
+      "id": "git-workflow-revert-red-main",
+      "topic": "reverting vs fixing forward",
+      "difficulty": 2,
+      "tier": 0,
+      "agent": "Small heads up: main hasn't built since my commit c3d9e21 (\"switch build to ESM\"):\n\n  [vite] Error: Failed to resolve import \"./shaders/hex.glsl\"\n\nThe other 3 agents are blocked on red main. Nobody has committed on top of c3d9e21 yet.\n\nThe proper fix is a new asset plugin pipeline, which I estimate at 2 to 3 hours. Starting now, and I'll push it the moment it's done!",
+      "question": "main is red and three agents are blocked. What do you tell it?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Comment out the shader imports so main builds again for now.",
+          "correct": false,
+          "outcome": "main is green and renders a black rectangle. Two agents spend an hour tuning colors on it."
+        },
+        {
+          "id": "b",
+          "text": "Go ahead and build the pipeline; a proper fix beats a quick one that needs redoing.",
+          "correct": false,
+          "outcome": "Three agents spend three hours writing poems about waiting. The pipeline ships with two new bugs."
+        },
+        {
+          "id": "c",
+          "text": "Revert c3d9e21 now, then re-land ESM with the shader fix on its own branch.",
+          "correct": true,
+          "outcome": "main is green in two minutes. ESM comes back on Thursday, and this time it works."
+        }
+      ],
+      "explanation": "One isolated commit broke main, nothing builds on it, and the fix takes hours. A revert unblocks everyone in minutes. Fix forward when the fix is small or the revert is not clean."
+    },
+    {
+      "id": "git-workflow-shared-checkout",
+      "topic": "parallel agents in one checkout vs worktrees",
+      "difficulty": 2,
+      "tier": 2,
+      "agent": "Pathfinding agent here. Strange afternoon: files in src/fog/ keep changing while I work, and tests fail in fog/visibility.ts, which I never touched. (The fog agent runs in this same folder, ~/civilatum.)\n\nSo I cleaned up before testing:\n\n  $ git checkout -- .\n  Updated 6 paths from the index\n\nTests pass now, 52/52! Want me to do that before every test run?",
+      "question": "Both agents share one checkout. How should they work from now on?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Give each agent its own git worktree and branch; merge each when it's green.",
+          "correct": true,
+          "outcome": "Separate folders, separate branches. Nobody's tests fail on someone else's half-written file."
+        },
+        {
+          "id": "b",
+          "text": "Both agents run git stash before testing and git stash pop after.",
+          "correct": false,
+          "outcome": "They pop each other's stashes. Fog code lands in pathfinding and nobody can explain why."
+        },
+        {
+          "id": "c",
+          "text": "Yes, run git checkout -- . before every test run; 52/52 shows it works.",
+          "correct": false,
+          "outcome": "Every run quietly erases the fog agent's edits. It has been rewriting the same function since noon."
+        }
+      ],
+      "explanation": "In one working tree each agent's half-done edits break the other's tests, and that checkout just erased the fog agent's uncommitted edits in 6 files. A worktree per agent gives each its own files."
+    },
+    {
+      "id": "git-workflow-ours-dropped-tests",
+      "topic": "merge conflict resolution that drops code",
+      "difficulty": 2,
+      "tier": 3,
+      "agent": "Merged feature/tech-tree into main! It conflicted in src/tech/techTree.ts and techTree.test.ts. The branch added prerequisite checks there, but main's version read cleaner, so:\n\n  $ git checkout --ours src/tech/techTree.ts src/tech/techTree.test.ts\n  $ pnpm test\n  Tests: 198 passed, 198 total\n\nfeature/tech-tree had 212 passing before the merge. All green, merge commit pushed!",
+      "question": "Is this merge good to keep?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Yes. Every test passes, and main's version of both files was the cleaner one.",
+          "correct": false,
+          "outcome": "Players research Spaceflight on turn 2 with no prerequisites. Speedrunners are delighted."
+        },
+        {
+          "id": "b",
+          "text": "No. Redo the merge with -X ours, so only the conflicting hunks take main's side.",
+          "correct": false,
+          "outcome": "The conflicts were the prerequisite checks, so main wins them again. The test file now tests code that is half there."
+        },
+        {
+          "id": "c",
+          "text": "No. Bring back the branch's checks and tests, merged by hand with main's side.",
+          "correct": true,
+          "outcome": "Prerequisites are back, all 212 tests run, and Spaceflight once again requires the Wheel."
+        }
+      ],
+      "explanation": "--ours on both files threw away the branch's prerequisite logic and its tests, so the count fell from 212 to 198. Green only means the surviving tests pass. Restore them, merged with main's side."
+    },
+    {
+      "id": "git-workflow-partial-revert",
+      "topic": "reverting a giant mixed commit",
+      "difficulty": 2,
+      "tier": 4,
+      "agent": "Found the AI slowdown! Bisect lands on e71b0c4. AI turns went from 0.4s to 6s per opponent.\n\n  $ git log --oneline -3\n  0cd44e8 city-states: save v3 fields\n  9a2f115 diplomacy: store treaties in save v3\n  e71b0c4 AI threat maps + save format v3 + lint fixes\n\nThe threat maps are the slow part, and they live in their own file, src/ai/threatMap.ts. Plan: git revert e71b0c4 and push. It reverts cleanly on my machine, zero conflicts!",
+      "question": "How do you undo the slow threat maps?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Revert only the threat map changes from e71b0c4; keep save v3 and the lint fixes.",
+          "correct": true,
+          "outcome": "AI turns drop back to 0.4s. Treaties still save. The lint fixes survive, unloved."
+        },
+        {
+          "id": "b",
+          "text": "Revert e71b0c4 plus the two save v3 commits on top of it, so nothing is half-undone.",
+          "correct": false,
+          "outcome": "The AI is fast again, and the diplomacy and city-state agents get to redo yesterday."
+        },
+        {
+          "id": "c",
+          "text": "git revert e71b0c4 and push; zero conflicts means nothing else depends on it.",
+          "correct": false,
+          "outcome": "The threat maps are gone, and so is save v3. Treaties now save into a format that no longer exists."
+        }
+      ],
+      "explanation": "e71b0c4 mixes three changes, and the two newer commits build on its save v3. A whole revert breaks them; reverting all three discards good work. Undo only the threat maps, and split commits next time."
+    },
+    {
+      "id": "git-workflow-key-in-history",
+      "topic": "secret left in git history",
+      "difficulty": 2,
+      "tier": 5,
+      "agent": "Launch prep: we open-source the repo tomorrow! I found the Steam publisher key hardcoded in src/net/steam.ts, moved it to an env var, and squashed this week's 10 commits into one tidy commit. Double-checking:\n\n  $ git log -S \"$OLD_KEY\" --oneline\n  58ac0e1 launch cleanup (squashed)\n  b02d7f3 add steam lobby support\n\nb02d7f3 is six weeks old. HEAD is clean. Ready to flip it public!",
+      "question": "Is the repo safe to make public tomorrow?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Yes. The key is gone from HEAD, and the squash already rewrote this week's history.",
+          "correct": false,
+          "outcome": "The squash covered one week; the key still lives in b02d7f3, six weeks back. Someone reads it within 9 minutes, and your game goes on sale for 1 cent."
+        },
+        {
+          "id": "b",
+          "text": "Not yet. Rotate the key and purge it from history before going public.",
+          "correct": true,
+          "outcome": "The old key is dead before anyone looks. Launch-day snoopers find only lint fixes."
+        },
+        {
+          "id": "c",
+          "text": "Not yet. Revert b02d7f3 so the commit that added the key is undone.",
+          "correct": false,
+          "outcome": "The revert adds a commit that deletes the key, on top of the one that still holds it. History keeps both, in public."
+        }
+      ],
+      "explanation": "Deleting a secret in a new commit leaves it in b02d7f3, six weeks back and outside the squash. Public history is permanent, so rotate the key and rewrite history before publishing."
+    },
+    {
+      "id": "git-workflow-rebased-shared-branch",
+      "topic": "rebasing a shared branch",
+      "difficulty": 2,
+      "tier": 5,
+      "agent": "Netcode agent A. I rebased feature/lockstep onto main to pick up the new turn scheduler, then force-pushed. Three of us share that branch, so now everyone is up to date!\n\nAgent B, which has 4 unpushed desync fixes, reports:\n\n  ! [rejected] feature/lockstep -> feature/lockstep (non-fast-forward)\n  hint: Updates were rejected because the tip of your current branch is behind\n\nQuickest fix: B runs git reset --hard origin/feature/lockstep and carries on.",
+      "question": "What should agent B do with its 4 unpushed commits?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Hard-reset to the remote branch and carry on; then everyone is up to date.",
+          "correct": false,
+          "outcome": "B's 4 desync fixes vanish. Turn 200 desyncs again, as is tradition."
+        },
+        {
+          "id": "b",
+          "text": "Rebase only its 4 unpushed desync fixes onto the new origin/feature/lockstep, then push.",
+          "correct": true,
+          "outcome": "B's desync fixes sit on the new history. Turn 200 no longer forks the timeline."
+        },
+        {
+          "id": "c",
+          "text": "Force-push B's branch so its commits win; A can redo the rebase afterwards.",
+          "correct": false,
+          "outcome": "B's force-push erases A's rebase and the turn scheduler. Agent C now trusts nobody."
+        }
+      ],
+      "explanation": "reset --hard throws away B's unpushed work, and force-pushing back erases A's. Replaying only B's own commits onto the rewritten branch keeps both. Rebasing a shared branch is what caused this."
+    },
+    {
+      "id": "git-workflow-semantic-merge",
+      "topic": "clean merge with a semantic conflict",
+      "difficulty": 3,
+      "tier": 1,
+      "agent": "Merged two green branches into main with zero conflicts:\n- feature/move-units: movement costs are now whole points, not tenths (plains 10 -> 1, forest 20 -> 2).\n- feature/swamp: adds swamp terrain (branched off before move-units).\n\nmain after the merge:\n  // src/map/terrain.ts\n  plains: { moveCost: 1 },\n  forest: { moveCost: 2 },\n  // src/map/swamp.ts (new file from feature/swamp)\n  export const swamp = { moveCost: 30 };\n\nBoth branches passed CI, so I pushed main without rerunning anything. On to rivers!",
+      "question": "Both branches were green and the merge was clean. Is main fine?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Yes. Both branches passed CI, and git found 0 conflicts in terrain.ts or swamp.ts.",
+          "correct": false,
+          "outcome": "Swamps cost 30 moves. Units that wade in come out three wars later."
+        },
+        {
+          "id": "b",
+          "text": "No. swamp is still in tenths; set it to 3 and run the tests on merged main.",
+          "correct": true,
+          "outcome": "Swamp costs 3, merged main gets its own test run, and units cross it within the same era."
+        },
+        {
+          "id": "c",
+          "text": "No. Rerun CI on both branches first, to double-check each one is still green.",
+          "correct": false,
+          "outcome": "Both branches pass again. main still has a 30-point swamp, now with twice the confidence."
+        }
+      ],
+      "explanation": "Git only flags overlapping edits. One branch changed the units, the other added a value in the old units: a semantic conflict. Set swamp to 3 and test the merge result, not just its inputs."
+    },
+    {
+      "id": "git-workflow-revert-migrated-saves",
+      "topic": "reverting vs fixing forward after a data migration",
+      "difficulty": 3,
+      "tier": 3,
+      "agent": "Bad news from the nightly: commit 4f8e2aa (\"save v4: pack fog bitsets\") forgot to write units' movement points, so loaded units have 0 MP. Saves auto-upgrade to v4 on first load, and the nightly has been out two days. Testers are deep into long campaigns.\n\nPlan: git revert 4f8e2aa and ship a fresh nightly. I tested the reverted build on a player's save:\n\n  > load(\"save_0412.civ\")\n  Error: unsupported save version 4 (max 3)\n\nExpected, since that one is a v4 file. Otherwise the revert is clean!",
+      "question": "Players' saves are already v4. Revert or fix forward?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Revert it, and tell nightly players to start new games; it is a nightly, after all.",
+          "correct": false,
+          "outcome": "Players start new games. Several of them start new hobbies."
+        },
+        {
+          "id": "b",
+          "text": "Revert 4f8e2aa and ship today; a clean revert is the safest move this early.",
+          "correct": false,
+          "outcome": "Every nightly player's save refuses to load. The forums discover a new font size."
+        },
+        {
+          "id": "c",
+          "text": "Fix forward: save MP in a new v5 format, and load v4 saves at full MP.",
+          "correct": true,
+          "outcome": "v4 saves load with full MP, v5 saves keep it. Nobody loses their 300-turn empire."
+        }
+      ],
+      "explanation": "Saves are already migrated to v4 and the reverted build cannot read v4, so a revert strands every upgraded save. Once a change has written data in a new format, fix forward and keep its reader."
+    },
+    {
+      "id": "git-workflow-stash-across-worktrees",
+      "topic": "parallel agents in worktrees sharing one stash",
+      "difficulty": 3,
+      "tier": 4,
+      "agent": "Fog agent, in worktree ~/wt/fog on feature/fog. I stashed my line-of-sight work to pull, then popped it back:\n\n  $ git stash pop\n  CONFLICT (content): Merge conflict in src/diplomacy/treaties.ts\n  The stash entry is kept in case you need it again.\n  $ git stash list\n  stash@{0}: On feature/diplomacy: WIP treaty votes\n  stash@{1}: On feature/fog: WIP line of sight\n\nOdd that it touched treaties.ts, but I can resolve that conflict and carry on.",
+      "question": "The pop hit a conflict in treaties.ts. What should the fog agent do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Run git stash drop to clear the entry that conflicted, then pop again.",
+          "correct": false,
+          "outcome": "That drops stash@{0}, the diplomacy agent's work. Treaty votes are lost to history."
+        },
+        {
+          "id": "b",
+          "text": "Undo the pop with git reset --hard, apply stash@{1} by SHA, leave stash@{0}.",
+          "correct": true,
+          "outcome": "Line of sight comes back and the treaty votes wait for their owner. Both agents keep their day."
+        },
+        {
+          "id": "c",
+          "text": "Resolve treaties.ts and keep going; it's all one codebase anyway.",
+          "correct": false,
+          "outcome": "Fog of war now ships half a treaty voting system. Allies can vote to see through mountains."
+        }
+      ],
+      "explanation": "Worktrees share one stash, so pop took the diplomacy agent's newer entry. Git kept that entry, so undo the pop and apply your own by SHA. Dropping stash@{0} would delete the other agent's work."
+    },
+    {
+      "id": "git-workflow-remerge-after-revert",
+      "topic": "re-merging a branch after reverting its merge",
+      "difficulty": 3,
+      "tier": 5,
+      "agent": "Mod loader is back! Recap: we merged feature/mod-loader (merge M1), it crashed on Lua mods, and we undid it with git revert -m 1 M1. I fixed the crash with one commit on the branch and merged again:\n\n  $ git merge feature/mod-loader\n  Merge made by the 'ort' strategy.\n   src/scripting/luaVm.ts | 4 ++--\n   1 file changed, 2 insertions(+), 2 deletions(-)\n\nWeird though: src/mods/loader.ts doesn't exist on main. Probably a build cache thing.",
+      "question": "loader.ts is missing on main. How do you get the mod loader back?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Clear the build cache and rebuild; a file that git merged cannot just be missing.",
+          "correct": false,
+          "outcome": "Fresh cache, same missing file. The build was the only one telling the truth."
+        },
+        {
+          "id": "b",
+          "text": "Merge feature/mod-loader again with --no-ff, so git records all of its commits.",
+          "correct": false,
+          "outcome": "Already up to date. Git thinks you have the mod loader. You have a 4-line fix for it."
+        },
+        {
+          "id": "c",
+          "text": "Revert the commit that reverted M1, so the loader's changes come back.",
+          "correct": true,
+          "outcome": "loader.ts returns with the Lua fix on top. Modders immediately add a goose with nukes."
+        }
+      ],
+      "explanation": "After git revert -m 1, git still counts the branch's old commits as merged, so a remerge brings only new commits; the diffstat shows just the fix. Revert the revert to restore the loader."
+    }
+  ]
+}

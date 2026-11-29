@@ -1,0 +1,23 @@
+/* The walkable hallway: the hallway's door and wall type (as hallway/HallwayView.css had it), at the building's scale. */
+.hs text { font-family: var(--font-work); }
+.hs .hw-svg-unit { font-family: var(--font-game); font-weight: 900; font-size: 12px; }
+.hs .hw-svg-plate { font-weight: 800; font-size: 9px; letter-spacing: 0.02em; }
+.hs .hw-svg-mat { font-family: var(--font-game); font-weight: 800; font-size: 7.6px; letter-spacing: 0.05em; }
+.hs .hw-svg-tiny { font-size: 6px; font-weight: 600; }
+.hs .hw-svg-sign { font-size: 7.2px; font-weight: 800; }
+.hs .hw-svg-notice { font-size: 11px; font-weight: 800; fill: #3a2419; }
+.hs .hw-svg-small { font-size: 9.5px; fill: #5b3b2c; }
+.hs .hw-svg-exit { font-family: var(--font-game); font-weight: 900; font-stretch: 120%; font-size: 16px; fill: #6cff9e; }
+.hs .hw-door-art { display: block; overflow: visible; }
+
+.hw-flicker { animation: hw-flicker 7s steps(1) infinite; }
+@keyframes hw-flicker { 0%, 61%, 64%, 66%, 100% { opacity: 1; } 62%, 65% { opacity: 0.25; } 63% { opacity: 0.7; } }
+.hw-rec { animation: hw-blink 1.6s steps(1) infinite; }
+@keyframes hw-blink { 50% { opacity: 0.15; } }
+.hw-leak { animation: hw-breathe 2.6s ease-in-out infinite; }
+@keyframes hw-breathe { 50% { opacity: 0.18; } }
+.hs .hw-door-ring { stroke: var(--game-lamp); stroke-width: 3; filter: drop-shadow(0 0 5px var(--game-lamp)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-flicker, .hw-rec, .hw-leak { animation: none; }
+}

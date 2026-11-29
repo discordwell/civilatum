@@ -1,0 +1,9 @@
+/* Boxes `?only=<part>` draws a part in: the same size and place it gets in the game. */
+.app-stage, .app-fill { position: absolute; inset: 0; }
+.app-hud { position: absolute; top: 0; left: 0; right: 0; height: var(--hud-h); z-index: var(--z-hud); }
+.app-view { position: absolute; top: var(--hud-h); left: 0; right: 0; height: var(--view-h); }
+
+/* Lights out at the end of a day: black, then the night summary fades up. */
+.app-lights-out { position: absolute; inset: 0; z-index: calc(var(--z-modal) + 20); background: #08060c; pointer-events: none; animation: app-lights-out 1.1s ease-in 0.15s forwards; }
+@keyframes app-lights-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .app-lights-out { animation-duration: 0.3s; animation-delay: 0s; } }

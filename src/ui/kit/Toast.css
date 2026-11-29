@@ -1,0 +1,93 @@
+/* A toast never takes a click meant for a control under it; only its own dismiss button, when it has one, does. */
+.k-toasts { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.k-toast { pointer-events: none; }
+.k-toast .k-winbtn, .k-toast .k-toast-x { pointer-events: auto; }
+.k-toast { position: relative; max-width: 340px; transition: opacity 0.4s ease-in, transform 0.4s ease-in; }
+.k-toast.k-leaving { opacity: 0; transform: translateX(14px); }
+.k-toast-body { display: flex; align-items: flex-start; gap: 8px; }
+.k-toast-text { min-width: 0; }
+.k-toast-dot { flex: none; width: 8px; height: 8px; margin-top: 0.4em; border-radius: 50%; background: var(--tone); box-shadow: 0 0 10px var(--tone); }
+.k-toast-x { flex: none; margin: -2px -4px 0 auto; padding: 0 4px; border: 0; background: none; color: inherit; opacity: 0.6; font-size: 15px; line-height: 1; }
+.k-toast-x:hover { opacity: 1; }
+
+/* gov: a form letter that appears without ceremony */
+.k-toast.k-gov {
+  width: 260px;
+  background: var(--work-beige);
+  box-shadow: var(--work-window);
+  font-family: var(--font-work);
+  font-size: var(--w-sm);
+  line-height: 1.35;
+  color: var(--work-ink-strong);
+  animation: k-gov-appear 0.24s steps(2, jump-none);
+}
+@keyframes k-gov-appear { from { opacity: 0; } }
+.k-toast.k-gov .k-toast-title {
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 0 6px;
+  background: linear-gradient(180deg, var(--work-navy-2), var(--work-navy));
+  color: #fff;
+  font-size: var(--w-xs);
+  font-weight: 600;
+}
+.k-toast.k-gov .k-toast-title .k-winbtn { width: 14px; height: 12px; }
+.k-toast.k-gov .k-toast-body { padding: 8px 10px 9px 8px; }
+.k-toast-icon { flex: none; width: 20px; height: 18px; background-repeat: no-repeat; background-size: contain; }
+.k-icon-warn { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 24'%3E%3Cpath d='M13 1.5 25 22.5H1z' fill='%23f2c230' stroke='%237a5a00' stroke-width='1.2'/%3E%3Cpath d='M13 8v7.5' stroke='%232b2b2b' stroke-width='2.4'/%3E%3Ccircle cx='13' cy='18.7' r='1.4' fill='%232b2b2b'/%3E%3C/svg%3E"); }
+.k-icon-info { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10.5' fill='%232f4a7a' stroke='%231b2f55'/%3E%3Ccircle cx='12' cy='7' r='1.6' fill='%23fff'/%3E%3Cpath d='M12 10.5v7.5' stroke='%23fff' stroke-width='2.6'/%3E%3C/svg%3E"); }
+.k-toast.k-gov.k-leaving { transform: none; transition-timing-function: steps(2, jump-none); }
+
+/* dev: a glowing notifier in the agent's voice */
+.k-toast.k-dev {
+  padding: 9px 12px 9px 11px;
+  border-radius: var(--r-home-card);
+  background: var(--home-pane-solid);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 65%, transparent), 0 0 26px color-mix(in srgb, var(--tone) 25%, transparent), 0 10px 24px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-home);
+  font-variation-settings: var(--home-casual);
+  font-size: var(--h-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--home-text);
+  animation: k-toast-in 0.38s var(--ease-snap);
+}
+
+/* game: glass with a lit edge; hype is a leaning lamp-amber banner */
+.k-toast.k-game {
+  padding: 10px 16px 10px 13px;
+  border-radius: var(--r-game-card);
+  background: var(--game-glass);
+  box-shadow: inset 3px 0 0 var(--tone), 0 0 0 1px var(--game-line), 0 10px 26px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-game);
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.25;
+  color: var(--game-ink);
+  animation: k-toast-in 0.38s var(--ease-snap);
+}
+.k-toast.k-game .k-toast-dot { display: none; }
+.k-toast.k-game.k-tone-hype {
+  padding: 11px 22px;
+  border-radius: 6px;
+  background: linear-gradient(100deg, var(--game-lamp), #ffd27a);
+  box-shadow: 0 4px 0 var(--game-lamp-deep), 0 0 36px rgba(255, 181, 71, 0.45);
+  transform: skewX(var(--skew-game));
+  font-size: 19px;
+  font-weight: 880;
+  font-style: italic;
+  font-stretch: 112%;
+  color: var(--game-night);
+  animation: k-hype-in 0.5s var(--ease-snap);
+}
+.k-toast.k-game.k-tone-hype .k-toast-body { transform: skewX(calc(-1 * var(--skew-game))); }
+.k-toast.k-game.k-tone-hype.k-leaving { transform: skewX(var(--skew-game)) translateX(14px); }
+
+@keyframes k-toast-in { from { opacity: 0; transform: translateY(10px) scale(0.92); } }
+@keyframes k-hype-in {
+  0% { opacity: 0; transform: skewX(var(--skew-game)) scale(0.6) rotate(-4deg); }
+  60% { opacity: 1; transform: skewX(var(--skew-game)) scale(1.08) rotate(1deg); }
+  100% { transform: skewX(var(--skew-game)); }
+}

@@ -1,0 +1,67 @@
+/* A knock at your door: a game-layer strip across the top of whatever you are looking at. The shell steps the view
+   back while it is up (DayScreen.css, --knock), so the strip sits in a band of its own and covers nothing you can
+   click: no meeting bar, no SOC header, no fridge or phone menu, no button. It jolts when it arrives and again
+   every few seconds. Laid out to fit the band: the who and what on the left, the answers in a row on the right. */
+.dp {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-modal);
+  pointer-events: none;
+}
+.dp-card {
+  position: absolute;
+  top: 6px;
+  left: 16px;
+  right: 16px;
+  height: calc(var(--knock-band) - 14px);
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr) 44px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "head opts ring" "foot opts ring";
+  column-gap: 16px;
+  row-gap: 6px;
+  padding: 9px 14px 9px 12px;
+  border-radius: var(--r-game-panel);
+  background: var(--game-night);
+  box-shadow: 0 0 0 2px var(--game-lamp), 0 0 36px rgba(255, 181, 71, 0.28), 0 20px 50px rgba(0, 0, 0, 0.6);
+  font-family: var(--font-game);
+  color: var(--game-ink);
+  overflow: hidden;
+  pointer-events: auto;
+  animation: dp-drop 0.3s var(--ease-snap), dp-knock 4s 0.3s ease-in-out infinite;
+}
+.dp-card.dp-urgent { box-shadow: 0 0 0 2px var(--alarm), 0 0 40px rgba(255, 59, 78, 0.4), 0 20px 50px rgba(0, 0, 0, 0.6); }
+@keyframes dp-drop { from { transform: translateY(-30px); opacity: 0; } }
+@keyframes dp-knock {
+  0%, 12%, 100% { transform: none; }
+  2% { transform: translate(-3px, -2px) rotate(-0.4deg); }
+  4% { transform: translate(3px, 0) rotate(0.3deg); }
+  7% { transform: translate(-3px, -2px) rotate(-0.4deg); }
+  9% { transform: translate(2px, 0) rotate(0.2deg); }
+}
+
+.dp-head { grid-area: head; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; min-width: 0; }
+.dp-face {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--room, #ffcf85) 55%, #2a1d47), #2a1d47 75%);
+  box-shadow: inset 0 0 0 1px var(--game-line);
+}
+.dp-face svg { position: absolute; left: -11px; top: -9px; width: 66px; max-width: none; height: auto; }
+.dp-who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.dp-who b { font-size: 21px; font-weight: 900; font-style: italic; font-stretch: 118%; line-height: 1; color: var(--game-lamp); }
+.dp-urgent .dp-who b { color: var(--alarm); }
+.dp-who span { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dp-ring { grid-area: ring; align-self: center; }
+
+.dp-options { grid-area: opts; align-self: center; display: flex; justify-content: flex-end; gap: 8px; min-width: 0; }
+.dp-options .k-choice { flex: 0 1 300px; min-width: 0; min-height: 0; padding-top: 5px; padding-bottom: 5px; font-size: 13.5px; }
+.dp-options .k-choice .k-choice-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dp-options .k-choice:not(:has(.k-kbd)) { grid-template-columns: minmax(0, 1fr); padding-left: 12px; }
+.dp-options .k-choice:not(:has(.k-kbd)) .k-choice-detail { grid-column: 1; }
+.dp-effect { color: var(--tone); font-weight: 700; }
+.dp-foot { grid-area: foot; align-self: center; display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 11.5px; font-weight: 650; color: var(--game-dim); }
+.dp-threat { color: #ff9a7a; }

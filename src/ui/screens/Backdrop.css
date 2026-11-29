@@ -1,0 +1,21 @@
+.sc-back { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.sc-hexfield { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-back-preview { position: absolute; inset: 0; }
+.sc-back-preview > * { width: 100%; height: 100%; }
+.sc-back-muted .sc-back-preview, .sc-back-muted .sc-hexfield { filter: grayscale(0.75) brightness(0.7); }
+/* The default scrim keeps the left side readable and lets the game glow on the right. */
+.sc-back-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(29, 23, 41, 0.97) 0%, rgba(29, 23, 41, 0.93) 40%, rgba(29, 23, 41, 0.45) 62%, rgba(29, 23, 41, 0.05) 82%),
+    linear-gradient(0deg, rgba(20, 15, 30, 0.97) 0%, rgba(20, 15, 30, 0.92) 22%, rgba(20, 15, 30, 0) 40%),
+    radial-gradient(140% 90% at 70% 40%, transparent 55%, rgba(14, 11, 22, 0.7) 100%);
+}
+/* The ending's text column runs wider than the title's: keep the bright map out from under its stats. */
+.sc-back-wide .sc-back-scrim {
+  background:
+    linear-gradient(90deg, rgba(29, 23, 41, 0.97) 0%, rgba(29, 23, 41, 0.95) 54%, rgba(29, 23, 41, 0.5) 70%, rgba(29, 23, 41, 0.08) 88%),
+    linear-gradient(0deg, rgba(20, 15, 30, 0.97) 0%, rgba(20, 15, 30, 0.92) 22%, rgba(20, 15, 30, 0) 40%),
+    radial-gradient(140% 90% at 70% 40%, transparent 55%, rgba(14, 11, 22, 0.7) 100%);
+}

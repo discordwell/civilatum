@@ -1,0 +1,624 @@
+# Civilatum: balance
+
+This page records the numbers the balance pass settled on, the rules it added, what the balance bot (`src/bot/`)
+does with them, and what the adversarial playtest that followed found and fixed ("Exploit hunt"). The tables in
+"Results", "Exploit hunt" and "The lock" are from the build of 2026-11-29 (commit `5983f40`). That build has three
+changes the earlier tables did not: the walkable building (every trip takes time by distance, `src/sim/world.ts`),
+the neighbours as friends (drop-ins, errands and the reveal), and the economy pass ("The neighbours pay"). The
+before-and-after tables in "After the browser playtest", "The lock" and "The neighbours pay" record those passes
+and stay as they were measured. The design and the user's rules are in `docs/DESIGN.md`.
+
+## Reproduce
+
+Each batch below is 30 seeds (1-30) with a 25-day limit and runs in a few seconds on 8 worker threads.
+
+```sh
+P=expert,average,novice,slacker,dutiful,afk,sleeper,no-research,max-agents,autonomous-only,autonomous-early,card-sharp,coin-flip
+pnpm bot -- --profile $P --seeds 30 --maxDays 25 --card                     # standard
+pnpm bot -- --profile $P --seeds 30 --maxDays 25 --card --realism vibes
+pnpm bot -- --profile $P --seeds 30 --maxDays 25 --card --realism staff
+
+# Opsec: the expert without private repo, commit accounts, timestamp laundering and talking points.
+pnpm bot -- --profile expert --seeds 30 --maxDays 25 --card --order claude-md,more-ram,status-line,second-email,prompt-library,coffee,git-worktrees,plan-mode,mouse-jiggler,notification-hooks,skip-permissions,phish-filter,orchestrator,llc,bigger-model,early-access,subagents,account-router,closet-rack,agent-swarm,auto-reply,voice-dictation,spot-instances,decision-records,merch,issue-templates,ai-notetaker,hooks,standing-desk,meal-prep,cross-alerts,soc-playbook,delegate-deputy,fleet-dashboard,wishlist-campaign,launch-trailer
+
+# The exploit probes (each is the expert with one degenerate habit; see "Exploit hunt").
+X=pause-scummer,card-chainer,card-killer,kill-blocked,hybrid-auto,away-autonomy,recruiter,lazy,meeting-skipper,email-ignorer,deny-all,energy-drinker
+pnpm bot -- --profile $X --seeds 30 --maxDays 25 --card
+pnpm bot -- --profile $X --seeds 30 --maxDays 25 --card --realism staff
+# Permissions without skip-permissions: the expert order with skip-permissions taken out.
+pnpm bot -- --profile expert,deny-all,kill-blocked --seeds 30 --maxDays 25 --card --order claude-md,more-ram,status-line,second-email,prompt-library,coffee,git-worktrees,plan-mode,mouse-jiggler,notification-hooks,phish-filter,orchestrator,private-repo,llc,bigger-model,early-access,subagents,commit-accounts,account-router,closet-rack,agent-swarm,auto-reply,voice-dictation,spot-instances,decision-records,merch,issue-templates,ai-notetaker,hooks,standing-desk,meal-prep,cross-alerts,soc-playbook,delegate-deputy,fleet-dashboard,wishlist-campaign,talking-points,timestamp-laundering,launch-trailer
+
+# The neighbours (see "The neighbours pay"): helping, ignoring, and never asking anyone for an account.
+pnpm bot -- --profile expert,average,helper,ignorer,latecomer,norecruit --seeds 30 --maxDays 25 --card
+
+# One game, day by day: where the fleet's time and money go, and where job security goes.
+npx tsx scripts/balance/fleet-trace.ts expert 1 10
+npx tsx scripts/balance/security-trace.ts slacker 1 4
+
+# Day 1's floor (see "The first day and your boss"): a wasted day 1, then day 2 by each profile, for each floor.
+npx tsx scripts/balance/first-day.ts 30 expert,average,novice 10,15,20,25,30
+
+# How often the work laptop's lock bites: sign-ins per day over 30 games.
+npx tsx scripts/balance/sign-ins.ts standard expert,average,novice
+npx tsx scripts/balance/sign-ins.ts staff expert,average
+```
+
+`--card` prints the scorecard in `src/bot/scorecard.ts`. Its first line gives the outcomes and the median day of
+a win and of a loss, with the range in brackets. Then it gives the following:
+
+- the median day and real minute each tier was reached;
+- the real minutes and days spent in each tier;
+- the first day: the second tier 1 landed, the tier at bedtime, the first purchase, security, and whether a phish
+  started the breach;
+- money, pay, revenue, usage and agents for days 1 to 8;
+- the first neighbour recruited and the first cloud box;
+- the reveal: in how many games and on which day, how many people would then have said yes at once, how many doors
+  were shut against you, and the most neighbour accounts held at once;
+- heat, breach, security, the share of time at the work laptop, and missed items for days 1 to 8;
+- your boss's texts: how many a game, in how many games, the first one's day, by kind, and in how many games one
+  put you on a performance improvement plan.
+
+## Results
+
+Standard realism, 30 games each. "Won day" is the median in-game day of the win, with the range in brackets. The
+tier numbers count tier 6 as shipping. Rows that moved a lot say which change moved them.
+
+| Profile | Outcomes | Won day | Lost day | What it shows |
+|---|---|---|---|---|
+| expert | 30 won | 9 (8-10) | - | Tiers on days 1, 1, 2, 3, 7 and 9: 1.0, 1.8, 4.3, 9.1, 19.4 and 18.6 real minutes each, 54.9 minutes to ship. Meets the lock 0.4 times on day 1 and 0.1 on day 2. |
+| average | 30 won | 15 (14-18) | - | 1.3, 2.3, 6.3, 14.7, 34.3 and 39.7 minutes a tier, 99.2 to ship. No losses. About one sign-in a day until the jiggler. Two days slower than on 2026-11-28: the walk and the friends put it at day 17, and the economy pass brought it back to 15 ("The neighbours pay"). |
+| novice | 30 fired | - | 7 (3-25) | Tier 1 on day 1, tier 2 on day 3, tier 3 on day 9 (13 of 30 reach it). Day 1 ends at security 62. A day slower to tier 2 than before the walk, which made each turn between the laptops 1.82 s (was 0.35 s; inferred, not isolated). |
+| slacker | 30 fired | - | 2 (2-2) | Rushes the jiggler, never looks at work: the misses compound all the same. Day 1 holds it at the floor (20) on a performance improvement plan, and day 2 fires it (user, 2026-11-29; "The first day and your boss"). |
+| dutiful | 30 timeout | - | - | Never fired (security 94 on day 1, then 100), never ships (tier 0). |
+| afk | 24 breach, 6 fired | - | 3 (3-3) | Breach meter 51 after day 2, 100 on day 3. |
+| sleeper | 30 won | 16 (13-20) | - | Bed at 5 PM costs 7 days (was 4). With fewer evening hours it holds at most 2 neighbour accounts, where the expert holds 6: the economy pass moved it. |
+| no-research | 17 won, 13 timeout | 25 (24-25) | - | Holds one account at Closed Beta, never meets the reveal, and spends 13 days in the last tier. It won all 30 on day 14 on 2026-11-28, and on day 20 just before the economy pass. |
+| max-agents | 22 timeout, 4 fired, 4 breach | - | 14.5 (10-21) | Never ships. Six cloud boxes ($180 a day) raise the money it keeps back above the money it has, so it never buys research, and overage at 5x usage takes the rest. It won all 30 on day 18 on 2026-11-28 and none just before the economy pass, so the walk or the friends did it; this rerun did not isolate which. |
+| autonomous-only | 29 won, 1 timeout | 17 (15-18) | - | Autonomous after the reviewer agent: wins with no prompting, but usage-bound, with 8 days in tier 4. |
+| autonomous-early | 30 fired | - | 8.5 (6-24) | Autonomous before any mitigation: drowns in slop and heat (82 on day 4, a congressional letter on day 5 in all 30). |
+| card-sharp | 30 won | 9 (8-10) | - | Realism probe, below. |
+| coin-flip | 30 won | 10 (9-10) | - | Realism probe, below. |
+
+### Realism modes
+
+Real minutes to ship, median of 30:
+
+| Profile | vibes | standard | staff |
+|---|---|---|---|
+| expert (card accuracy 0.92 / 0.82 / 0.70 by difficulty) | 60.1 (d10) | 54.9 (d9) | 47.6 (d8) |
+| card-sharp (0.97 / 0.95 / 0.92) | 58.9 (d10) | 53.1 (d9) | **43.0 (d7)** |
+| coin-flip (0.5) | 58.8 (d10) | 60.1 (d10) | **69.2 (d11)** |
+| average (0.80 / 0.65 / 0.50) | 109.5 (d17) | 99.2 (d15) | 110.5 (d17) |
+
+Staff mode is 27% faster than vibes for a sharp eye and 18% slower for a coin flip. The coin flip on staff ships
+20 minutes sooner than on 2026-11-28 (89.3). The economy pass moved it: tiers 4 and 5 need 2400 work, where they
+needed 3850, so a weak eye has fewer late cards to get wrong (inferred, not isolated). Vibes is now the slowest
+mode for the expert, 5 minutes behind standard; the rerun does not say why. The deck is 140 cards. In 28 of them
+the agent's own plan is the right answer, so "the agent is always wrong" is no longer a way to answer unread.
+
+### One game, day by day
+
+The expert on seed 1 (`fleet-trace.ts expert 1 10`). "Working" is the mean number of agents working, "limited" the
+mean number out of usage. Money is at bedtime. It ships on day 10.
+
+| Day | Tier | Working | Limited | Output/s | Accounts | Accounts spent | Research bought | Money |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 2 | 1.85 | 0 | 0.92 | 1 | 0 | 3 | $471 |
+| 2 | 3 | 1.98 | 0 | 1.07 | 1 | 0 | 4 | $518 |
+| 3 | 3 | 1.56 | 0 | 0.84 | 1 | 0 | 4 | $486 |
+| 4 | 4 | 0.99 | 0.14 | 0.65 | 1 | 1 | 2 | $568 |
+| 5 | 4 | 1.26 | 0.91 | 0.78 | 3 own, 4 neighbours' | 3 | 2 | $572 |
+| 6 | 4 | 2.26 | 0.06 | 1.28 | 7 | 6 | 0 | $789 |
+| 7 | 5 | 2.02 | 0.25 | 1.58 | 8 | 7 | 1 | $893 |
+| 8 | 5 | 1.98 | 0.23 | 1.70 | 8 | 8 | 1 | $1116 |
+| 9 | 5 | 0.85 | 0 | 0.73 | 9 | 1 | 1 | $1073 |
+
+Tier 4 on day 4 is where the 5x usage starts: the one account runs dry, and output falls to 0.65 a second. The
+reveal and the neighbours' accounts on day 5 bring it back, and output on days 6 to 8 is the game's highest. Sales
+are $95 a night from day 4 and $445 by day 8.
+
+The slacker on seed 1 (`security-trace.ts slacker 1 4`) shows Away at 9:50 and has the jiggler at 10:51. Day 1
+stops it at the floor, 20: of the 60 security that day took, skipped meetings took 33, unanswered pings 13.4, missed
+emails 7.4 and showing Away 6.2. It would have been fired at 16:39, as before the floor. On day 2 it is fired at
+12:44.
+
+### Against the targets
+
+1. **Pace: partly met.** The expert is on pace and the average is not.
+   - The expert wins on day 9 (8-10) in standard, 10 (9-11) in vibes and 8 (7-10) in staff.
+   - The average wins on day 15 (14-18), 17 (15-19) in vibes and 17 (13-22) in staff, two to four days past
+     day 13. It never loses.
+   - The novice is fired in all 30 games. It reaches tier 2 on day 3 and tier 3 on day 9 in 13 of 30 games.
+   - Each tier takes longer than the one before for the average. For the expert, tier 5 (18.6 minutes) is now
+     shorter than tier 4 (19.4): the economy pass cut tier 5's need from 2600 to 1400.
+   - The expert's longest stay in a tier is a median of 3 days and a maximum of 4, in tier 4.
+2. **The first day: met.** For the average:
+   - tier 1 at 80 s;
+   - tier 2 at bedtime;
+   - a first purchase at 8 s;
+   - security 83 at bedtime (70 at the lowest).
+   No breach starts on day 1: the hackers arrive on day 2, whatever was clicked (13 of 30 average players click a
+   day-1 phish and pay for it in security only).
+3. **Both laptops: met.**
+   - The slacker is fired on day 2 (the jiggler no longer softens a day away; day 1 cannot fire anyone), and the afk
+     player loses on day 3.
+   - The dutiful player is never fired and never ships.
+   - The work laptop locks past the Away grace (user, 2026-11-27; "The lock"). The expert meets it 0.4 times on
+     day 1 and 0.1 on day 2, the average about once a day until the mouse jiggler.
+   - The user's rule holds in `src/sim/integration.test.ts` (12 of 12 pass on this build):
+     - 5 in-game minutes away costs nothing;
+     - an hour away costs a few points, which the afternoon wins back;
+     - a work day away with the breach on ends the run or leaves security under 10;
+     - with the mouse jiggler, the same day away still costs over 40 security or the job;
+     - each opsec upgrade cuts the heat that work-hours commits raise, and evening commits raise none.
+4. **No dominant degenerate strategy: partly met.**
+   - max-agents never ships: it never buys research.
+   - autonomous-early drowns.
+   - autonomous-only wins on day 17, bound by usage.
+   - no-research wins 17 of 30, on day 25, and the sleeper needs 16 days.
+   - The gap: the lazy probe ("Exploit hunt") ships 3.9 minutes before the expert on standard and 1.8 on staff, on
+     the same day. Each turn to the work laptop is now a walk, and lazy makes fewer of them.
+5. **The economy: mostly met.** These parts hold:
+   - **The first days are tight.** On day 1 the expert's Max 20x upgrade ($24 a night) leaves money for three
+     research projects by bedtime.
+   - **Pay rewards the work.** An A pays $420, a C pays $280.
+   - **Revenue arrives on time, cloud boxes later for the expert.** From tier 4, wishlists pay about $95 a night,
+     and the expert earns $245 on day 7 and $445 on day 8 with the early-access page. The average rents its first
+     cloud box on day 2 in all 30 games. The expert rents one in only 12 of 30, on day 3.5: from tier 4 the money
+     goes to accounts.
+   - **Nobody competent goes broke.** No profile ends broke. The expert's lowest money is about $430.
+
+   **The hallway: met, from tier 4** (economy pass, see "The neighbours pay"). Your own three accounts run dry at
+   Closed Beta, on day 4 to 6, and from then the neighbours are the way past them: an expert who recruits nobody
+   ships a week later (day 16). It still pays only from tier 4, not tiers 2-3: the reveal must wait for the third
+   identity.
+6. **Escalation: partly met.**
+   - **Work load ramps.** The expert spends 29% of the day at the work laptop on day 1 and 43% on day 8. The
+     average goes from 32% to 53%.
+   - **Heat ramps less than before.** It climbs to 54 by day 8 for the expert with opsec, where it reached about
+     80 on 2026-11-28. The rerun does not isolate which change moved it.
+   - **Opsec works but does not pay.** Without it the expert's heat is 56 on day 6 and 79 on day 8, and 1 game of
+     30 gets a congressional letter, on day 9. With it, no game gets a letter. The expert without opsec ships
+     2.0 minutes sooner, on the same day 9.
+   - **The congressional letter almost never comes.** On 2026-11-28 it landed on day 7 in all 30 games without
+     opsec. Now the expert without opsec stays under the letter's heat of 100 in 29 of 30 games, so the letter is
+     no longer part of a competent game.
+   - **The breach never touches an attentive player.** The meter stays at 0 for the expert and the average. It
+     ends only neglect.
+
+## Exploit hunt
+
+The adversarial playtest after the balance pass reran every table above (each reproduced exactly) and then
+played the expert with one degenerate habit at a time (`Profile.quirks`, probes listed in `src/bot/README.md`).
+Standard realism, 30 seeds, 25 days, rerun on the build of 2026-11-29; real minutes to ship, median day in brackets.
+The expert is 54.9 (d9) on standard and 47.6 (d8) on staff.
+
+| Probe | Standard | Staff | What it shows |
+|---|---|---|---|
+| pause-scummer | 46.7 (d8) | 36.1 (d6) | Pausing to read is the strongest habit there is, and still never under 6 days. |
+| deny-all | 55.2 (d9) | 47.2 (d8) | Fixed. Without skip-permissions it ships in 59.9 against the expert's 57.2. Before the fix, pressing N unread beat reading (50.8 vs 52.6). |
+| card-killer | 59.0 (d10) | 69.3 (d11) | Fixed. On staff it is the coin flip (69.2). Before the fix, closing an agent that raised a card dodged it, 54.9 on staff against the coin flip's 83.7. |
+| kill-blocked | 54.9 (d9) | 46.6 (d8) | Fixed with card-killer: a pane waiting on an answer cannot be closed. |
+| card-chainer | 55.3 (d9) | 43.0 (d7) | Re-prompting on top of a card's run gets more cards and ships no sooner than the card-sharp (43.0). |
+| hybrid-auto | 59.5 (d10) | 57.0 (d9) | Long-running mode for a player who re-prompts anyway burns 1.5x usage for nothing. |
+| away-autonomy | 63.3 (d10) | 64.2 (d11) | Toggling it on only while at work is worse still. |
+| recruiter | 59.0 (d10) | 56.8 (d9) | Recruiting every neighbour as early as it can costs 4 minutes on standard. It misses 3 or 4 work items a day on days 2 to 5, where the expert misses 0 or 1. |
+| lazy | 51.0 (d9) | 45.8 (d8) | Now faster than the expert: 3.9 minutes on standard and 1.8 on staff, on the same day. It was 1.2 minutes slower on 2026-11-28. The walk moved it: a turn between the laptops takes 1.82 s (was 0.35 s), and lazy turns less. Its heat reaches 74 by day 8, but security stays at 100. |
+| meeting-skipper | 57.2 (d9) | 51.2 (d8) | Never joining a meeting costs about two minutes on standard: never fired, but no A bonus. |
+| email-ignorer | fired d7 | fired d7 | The inbox is not optional. |
+| energy-drinker | 56.4 (d9) | 49.4 (d8) | Faster typing is not what limits the expert. |
+
+The four exploits the playtest fixed, each with a regression test:
+
+- **Denying every permission prompt unread** (`agents.test.ts`). A denied safe command cost only 30% of the
+  remaining run, which the next prompt restarts anyway. A denied safe command now also leaves 4 slop
+  (`AGENT_TUNING.denySafeSlop`, half a wrong card). Tried first and rejected: stopping the agent, and burning 8,
+  15 or 25 usage; blanket denial still won with each.
+- **Closing a pane that asked a question** (`agents.test.ts`). Closing an agent that waited on a permission
+  prompt or a decision card and opening a fresh one dodged both for free. `agents/kill` is now refused while
+  an agent is `blocked` or `deciding` (`STATUS_RULES.closeRefusal`, `canClose`).
+- **Signal posts told apart by their author** (user rule; `feed.test.ts`). 25 of the 36 signal authors never
+  wrote an ordinary post, so the handle, name and avatar marked a live emergency without reading it, and the
+  likes were always a neutral post's. Every signal post now comes from one of the feed's regular voices and
+  rolls the likes that author's ordinary posts get.
+- **A day away behind the mouse jiggler** (user rule; `integration.test.ts`). The compounding of misses keyed on
+  the status dot, which the jiggler keeps green, so a whole work day away under the breach cost about 20
+  security of 100: you could sit in the hallway all day. Misses now compound while you are off the work laptop
+  past the grace, whatever the dot shows; the jiggler still stops the Away drain and the faster pings.
+
+Also checked and found sound: flipping plans all day gives one plan's usage and one bill
+(`compute.scenario.test.ts`); nothing lands while paused, in any system; delegation stops at its daily limit;
+sleeping at 5 PM sharp costs 7 days (was 4; see "Results"). A 30-day soak in each realism mode
+(`src/bot/soak.*.test.ts`: the average player on 10 seeds, the dutiful one for all 30 days) finds nothing
+non-finite, no timer below zero, every list within its bound, and a game saved on day 4 replays identically from
+the live game's inputs. The soaks and `compute.scenario.test.ts` pass on the build of 2026-11-29.
+
+## After the browser playtest (2026-11-28)
+
+Eight testers played the game in a browser, three teams fixed what they found, and the decision deck was rebuilt.
+Every table on this page was rerun afterwards; the tables below record that rerun. What changed in the rules the
+bots play by:
+
+- A phish handed to the deputy is a wrong call (`WORK.email.wrong`), and still uses up a delegation.
+- Every email carries a reply text (decoys for the kinds that want no reply), so sending a reply to the wrong
+  email costs the typing as well as the wrong call.
+- A compromised system is never less urgent than the probe it fell from (`incidentUrgency` 1, was 0.75).
+- A waiting agent cannot be closed even while it is offline or out of usage.
+- The deck is 140 cards (was 112). The 112 were rewritten so the right answer is not the longest option (it was
+  in 64% of them, now in 36% of the deck, against 39% by chance), and 28 new cards have the agent's own plan as
+  the right answer. Two blind solvers picked the marked answer on all 28.
+- Toasts, key gates, saves and layout changed nothing a bot can see.
+
+Against the tables from before (the lock's "After" column below and the first edition of the realism table):
+
+| Profile | Before | After |
+|---|---|---|
+| expert, standard | 30 won, d8 (8-9), 51.0 min | 30 won, d9 (8-9), 52.7 min |
+| average, standard | 30 won, d13 (12-15), 86.0 min | 30 won, d13 (13-14), 87.8 min |
+| novice, standard | 29 fired, 1 timeout, ended d8.5 (4-25) | 29 fired, 1 timeout, ended d8 (3-25) |
+| expert, vibes / staff | d9 (8-10) / d8 (7-10) | d9 (8-9) / d8 (7-10) |
+| average, vibes / staff | d13 (12-15) / d15 (13-20) | d14 (13-16) / d16 (13-19) |
+| coin-flip, staff | 85.2 min (d13) | 89.3 min (d14) |
+| card-sharp, staff | 42.5 min (d7) | 42.4 min (d7) |
+
+- **Targets still met.** The expert ships on day 8 or 9 in every mode and the average on day 13 on standard.
+  Nobody who won now loses. The expert's median moved from day 8 to day 9 on 1.7 more minutes: 19 of its 30
+  games now run into day 9.
+- **Staff got a little slower for a weak eye.** A coin flip is four minutes slower and the average a day slower;
+  the card-sharp is unmoved. The bots answer by difficulty, not by reading, so this is the deck's mix and new
+  dice, not the agent-right cards as such (inferred, not isolated).
+- **The lock bites as before** (`npx tsx scripts/balance/sign-ins.ts standard`): the expert never signs in; the
+  average signs in on 11%, 9%, 5% and 2% of its turns to work on days 1 to 4 and never after; the novice on 38%,
+  40%, 27% and 5%.
+
+## The lock (user rule, 2026-11-27)
+
+"The alerts that you get on your work computer are better: they're easier and you don't have to parse anything.
+But [the feed] has the advantage that you don't have to get up and get back in. You don't have to change
+positions." Before this rule, turning to the work laptop cost 0.35 s and its light at the home laptop's edge
+already said how urgent work was, so the feed's signal posts were never worth reading. Now showing Away (25 s off
+the work laptop in work hours, never with the mouse jiggler) locks it: dark and silent from everywhere else unless
+cross-laptop alerts are researched. Since the code rule (user, 2026-11-28), sitting back down shows a lock screen:
+a 4-digit code reaches your phone `WORK.presence.codeSec` (1.0 s) after you sit, and you are in on its last digit.
+`docs/DESIGN.md` ("The lock") has the whole rule.
+
+The before-and-after table below was measured when the lock came in, with a fixed wait in place of the code.
+
+`pnpm bot -- --profile expert,average,novice,slacker,dutiful --realism standard --seeds 30 --maxDays 25`, before
+(the commit before the lock) and after:
+
+| Profile | Before | After |
+|---|---|---|
+| expert | 30 won, d8 (8-9) | 30 won, d8 (8-9): the same 30 games |
+| average | 30 won, d13 (12-14) | 30 won, d13 (12-15) |
+| novice | 24 fired, 6 timeout, ended d13 (5-25) | 29 fired, 1 timeout, ended d8.5 (4-25) |
+| slacker | 30 fired, d1 (1-2) | 30 fired, d1 (1-2) |
+| dutiful | 30 timeout | 30 timeout |
+
+Vibes and staff, expert and average (won day, median and range): vibes 9 (8-10) and 13 (12-15) before and after;
+staff 8 (7-10) for the expert before and after, and 15.5 (13-18) before, 15 (13-20) after, for the average.
+
+How often the lock bites: sign-ins over all turns to the work laptop, per game and day, mean of 30 games
+(`npx tsx scripts/balance/sign-ins.ts standard` and `staff`; the day table's `sign-ins` column gives the
+medians). Rerun on the build of 2026-11-29, with the code.
+
+| Day | 1 | 2 | 3 | 4 | 5 on |
+|---|---|---|---|---|---|
+| expert, standard | 0.4 of 15 (2%) | 0.1 of 19 (1%) | 0 of 21 | 0 of 20 | 0 |
+| expert, staff | 0.2 of 15 (1%) | 0.1 of 20 (1%) | 0 of 20 | 0 of 22 | 0 |
+| average, standard | 1.4 of 11 (12%) | 1.2 of 12 (10%) | 0.9 of 12 (7%) | 0.4 of 12 (4%) | 0 |
+| average, staff | 1.4 of 11 (13%) | 1.4 of 11 (12%) | 1.2 of 11 (11%) | 0.5 of 11 (5%) | 0 |
+| novice, standard | 2.6 of 6 (41%) | 2.3 of 6 (41%) | 2.1 of 6 (35%) | 0.2 of 7 (3%) | 0 |
+
+What it shows:
+
+- **An attentive player hardly notices it.** The expert's glow brings it back well inside the 25 s grace, and its
+  clock (`attention.presenceSec`, 18 s) would anyway. It now meets the lock about once in three games on day 1,
+  where it never did on 2026-11-28. The walk and the friends moved it: a trip to the door or an errand can keep it
+  away past the grace (inferred, not isolated). The average's habit is 22 s (24 before the walk, which adds 1.5 s
+  to the way back), so only its tunnel vision and long tasks lock it out.
+- **Long absences cost.** The novice checks on work every 35 s: before the jiggler, over a third of its returns are
+  sign-ins, and between 25 and 35 s it is blind to a ringing meeting. When the lock came in, the novice ended day 1
+  8 security lower and was fired about four days sooner. It was not winning before.
+- **The mouse jiggler ends it.** No profile signs in from day 5 on: every one has researched the jiggler by then,
+  and the work laptop never locks after it. So the lock (and the feed's edge over the glow) lasts the first three
+  or four days. The rule says the jiggler keeps the laptop unlocked; this is what that costs the rule.
+- No profile needed a new habit for the code: every one already goes back by the clock without reading any light.
+- When the lock came in, the exploit probes on standard finished as before, to the day; lazy, the probe that stays
+  off work longest, shipped in 52.0 minutes against 52.1.
+
+## The neighbours pay (economy pass, 2026-11-29)
+
+(user, 2026-11-28) "it's not stated that he has to care about his neighbors at the beginning but eventually he does
+in order to get more Claude accounts because you're limited and the only way is to get other people."
+
+Before this pass the friendship rules worked and the economy defeated them. Your own three accounts (2,400 usage a
+day on Max 20x) fed any fleet a player could keep busy: the expert peaked at about 1,900 a day, the reveal fired in 1
+game of 30, and an expert who recruited nobody also shipped on day 9. Helping with knocks only cost time, so the
+player who ignored every one shipped a day before the one who helped.
+
+What changed, and why:
+
+- **From Closed Beta every agent-second burns five times the usage** (`TierDef.usageMult`, `compute/usagePerSec`). It
+  is the one big lever: the late game now needs about 6,000 usage a day for the two or three agents a quick player
+  keeps busy. Your own accounts run dry at tier 4, on day 4 to 6, which is the reveal. Tiers 0 to 3 are untouched, so
+  the first days play as before.
+- **Tiers 4 and 5 need less work** (1000 and 1400, were 1250 and 2600), so a player whose neighbours feed the fleet
+  ships when the expert and the average did before.
+- **Max 20x costs $24 a day** (was $38). Usage is now most of the late game's bill, and at $38 the average could not
+  pay for the accounts its fleet needed and research too. Pro and Max 5x are unchanged, so the first day's choices
+  are as before.
+- **An errand earns +4** (was +2). Drop-ins take turns, so by the reveal each neighbour has knocked about once: with +2
+  nobody a helper had helped could say yes at once (0 of 30 games with two such people; +3 gave 9 of 30). With +4 the
+  three easiest-going do after one errand, and anyone after two (26 of 30).
+- **Three drop-ins a day** (were two; fix pass). At two, by the reveal three of the twelve had never knocked, so a
+  player who ignored every knock still had three doors (1-6) to pitch at, recruited from them, and shipped with the
+  helper. At three everyone has knocked by the reveal, the ignorer has 11 or 12 doors shut, and helping pays. 2.5 a
+  day gave 2 days in the median too, but only +2.3 on average.
+- **A recruit's demands come once per 250 s per point of friendship** (were every 100-170 s for all of them, shortened
+  by a quarter per extra recruit). Close friends ask rarely, so five neighbour accounts cost less than they save.
+- **An ignored knock stays at -2.** With world.md's -1 an ignored door is still open, and a player who ignored every
+  knock reached the reveal with no door shut.
+
+Standard realism, 30 seeds, 25 days, the bot changes below included. Real minutes to ship in brackets. "Before" is
+the base of the pass; "after" is after its fix pass (the ignorer row is the ignorer of the brief, which ignores every
+knock all game).
+
+| Profile | Before | After |
+|---|---|---|
+| expert | d9 (9-10), 57.9 min; reveal 1/30 | d9 (8-10), 54.9 min; reveal 30/30 on day 5 (4-6) |
+| average | d17 (15-18), 109.2 min; reveal 0/30 | d15 (14-18), 99.2 min; reveal 30/30 on day 6.5 (6-11), 25 by day 7 |
+| norecruit (expert, never asks) | d9 (9-10), 58.2 min | d16 (14-17), 85.9 min |
+| expert asking at most two | - | d10 (10-11), 58.3 min |
+| expert asking at most five | - | d9 (8-10), 55.2 min |
+| helper | d10 (9-11), 63.0 min | d10 (9-10), 58.1 min |
+| ignorer | d9 (8-10), 56.4 min | d13.5 (10-17), 73.4 min |
+| latecomer (ignores until the reveal, then helps) | - | d10 (9-11), 59.1 min |
+| novice | 30 fired, d8 (4-24) | 30 fired, d7 (3-25) |
+| slacker | 30 fired on day 1 | 30 fired on day 1 |
+
+Against this pass's targets:
+
+1. **Your own accounts run out mid-game: met.** The expert runs dry on day 5 (4-6), the average on day 6.5, in 25
+   games of 30 by day 7. Never on day 1 or 2.
+2. **Neighbours are the way past it: met.** The expert who asks nobody ships 7 days later. With overage on it ships
+   on day 11 (9-12): overage is no way round them.
+3. **Helping pays: met.** The ignorer ships 4 days after the helper (paired by seed, median 4), 15 minutes later. It
+   reaches the reveal with 11 or 12 doors shut and gets 0 to 2 accounts all game.
+4. **Friends are not a tax: met.** An expert that stops at five neighbour accounts ships a day (3.8 minutes) before
+   one that stops at two.
+5. **The "Oh no" is a moment: met.** At the reveal the expert has 2 people who would say yes at once (2-3), in 30 of
+   30 games two or more; the helper 2 (1-4), in 26 of 30. The latecomer, which ignores every knock until the reveal
+   and then helps, has 10 to 12 doors shut at it, gets its third account 1 to 3 days later (2 in the median, the
+   helper 1), and ships with the helper.
+6. **Pace: met for the expert, at the edge for the average.** The expert ships on day 9 (8-10) in standard, 10
+   (9-11) in vibes and 8 (7-10) in staff. The average ships on day 15 (14-18), 17 (15-19) in vibes and 17 (13-22) in
+   staff, each sooner than before this pass but above BALANCE's day 13. The third drop-in costs the average about
+   two minutes against the pass before its fix.
+
+What it costs elsewhere: the no-research probe holds one account at Closed Beta, never meets the reveal (it needs all
+three identities), and wins 17 of 30 games, on day 24 or 25, where it won 30 of 30 on day 20 before the pass. The
+tier-up now says that usage burns 5x, but the reveal's trigger is a friendship rule this pass leaves alone.
+max-agents, already 0 of 30 before the pass, now ends 4 games in a breach and 4 fired (were 1 fired) with the third
+drop-in.
+
+The bot plays the new economy (`src/bot/policies.ts`):
+
+- It asks a neighbour for an account only after the reveal: until then nothing has told it they have one.
+- Out of usage with every identity it may open already open, it buys the next one (Second Email, the LLC) before
+  anything else in its order.
+- It learns how busy it keeps its agents, day by day, instead of assuming 75%, and plans usage with that.
+- "Short of usage" now means its meters ran out today or all but ran out yesterday with nothing bought since. Before,
+  a day that ran out kept it buying usage the next day too.
+- A recruit costs it rent plus a Pro in the bank, not four days of a Pro in spare money. In work hours, with the work
+  laptop quiet, it will walk 20 s for a friend who says yes at once.
+- It answers a demand with a grudge only when the friendship can spare it, since a grudge now brings the next demand
+  sooner.
+- The expert and the average recruit as many neighbours as they need (were two and one). New probes: `norecruit`,
+  the expert never asking anyone; `latecomer`, the expert ignoring every knock until the reveal and helping with every
+  one after it. The `ignorer` ignores every knock all game, as the brief defines it.
+- It plans the day's usage to the hour it goes to bed, not the clock's bedtime: the sleeper (bed at 5 PM) rationed for
+  hours it would sleep through, ran one agent from Closed Beta, and timed out in 16 of 30 games. Now it wins 30 of 30
+  on day 16 (13-20).
+- With overage on, it moves an agent off an account that hit its limit onto one with usage left, instead of paying
+  overage for it, and counts itself short once every account is spent. Before, the expert with overage paid about $390
+  a night at Closed Beta with half its usage unspent and shipped on day 14.
+
+## The first day and your boss (user, 2026-11-29)
+
+"I think a bit of a grace period on the first day is fine but if you're not doing your job, you get fired. ... maybe
+just for the first day". Then, of the warning: "so let's make the threats less of an unmistakeable thing. When I got
+fired it was a fucking surprise, ..., so it gets to be a bit of a surprise for the player as well. They get a text
+message from their boss at every threshold, with the final one being a notification that they've been put on a
+performance improvement plan." `docs/DESIGN.md` ("Job security, heat and snark") has both rules.
+
+**The floor.** On day 1 nothing takes job security below `JOB_TUNING.firstDayFloor`. To pick it, `first-day.ts`
+plays a day 1 out in the hallway (never at a laptop, so it ends at the floor), then day 2 on by each profile, 30 seeds:
+
+| Floor | Away again on day 2 | Expert fired d2 / by d4 | Average fired d2 / by d4 | Novice fired d2 / by d4 |
+|---|---|---|---|---|
+| 10 | fired 30/30, median 10:48 AM | 0 / 0 | 1 / 7 | 23 / 28 |
+| 15 | fired 30/30, 11:24 AM | 0 / 0 | 1 / 4 | 18 / 28 |
+| **20** | fired 30/30, 11:50 AM | 0 / 0 | 0 / 1 | 11 / 28 |
+| 25 | fired 30/30, 12:12 PM | 0 / 0 | 0 / 0 | 5 / 27 |
+| 30 | fired 30/30, 12:24 PM | 0 / 0 | 0 / 0 | 2 / 26 |
+
+At 20 a second day away still ends before lunch, and a player who works day 2 is not fired for day 1 (the average
+ends day 2 at 24). Below 20 a wasted day 1 starts firing the average; above it a second wasted day lasts past noon.
+
+**The texts.** Four rungs, `JOB_TUNING.boss`: 60, 45 and 30, then the performance improvement plan (PIP) at 20, the
+floor, so a wasted day 1 ends on it. A fall past several rungs texts each, 8 s apart, and the nightly review's fall
+texts that night. A rung texts again only 10 above it, and the PIP ends at 40. The words come from
+the run's dice without moving them (`pickQuiet`), so the texts change no outcome.
+
+`pnpm bot -- --profile expert,average,novice,slacker,helper,ignorer --realism standard --seeds 30 --maxDays 25 --card`,
+before (the build of 2026-11-29, commit `c0f2eeb`) and after:
+
+| Profile | Before | After | Boss texts a game | Put on a PIP |
+|---|---|---|---|---|
+| expert | 30 won, d9 (8-10) | the same 30 games | 0 | 0/30 |
+| average | 30 won, d15 (14-18) | the same 30 games | 0.1 (2 games, from day 3.5) | 0/30 |
+| novice | 30 fired, d7 (3-25) | the same 30 games | 4.4 (from day 2) | 30/30 |
+| slacker | 30 fired, d1 (1-1) | 30 fired, d2 (2-2) | 4 (day 1, one at each rung) | 30/30 |
+| helper | 30 won, d10 (9-10) | the same 30 games | 0 | 0/30 |
+| ignorer | 30 won, d13.5 (10-17) | the same 30 games | 0 | 0/30 |
+
+- **Only the slacker moved.** Day 1 holds it at 20 and day 2 fires it. Every other profile plays the same 30 games
+  to the same tables: none of them reaches the floor on day 1, and the texts move no dice.
+- **The expert never hears from the boss**, nor do the helper and the ignorer. The average hears from her in 2
+  games of 30, at 60 and 45 only. The novice, which loses, hears at every rung on its way down and is on a PIP in
+  every game before it is fired. The slacker hears once at each rung on day 1, in every game. When a single
+  compounded miss took it past two rungs at once, only the deeper one used to text, and 9 games of 30 had no text
+  at 30. Now each rung it passes texts in turn.
+
+## Final numbers
+
+### The tower (`content/tiers.ts`)
+
+| Tier | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| need | 35 | 90 | 230 | 560 | 1000 | 1400 |
+| bedtime bonus (min) | 0 | 40 | 85 | 140 | 220 | 300 |
+| usage per agent-second (`usageMult`) | 1 | 1 | 1 | 1 | 5 | 5 |
+
+Tiers 4 and 5 needed 1250 and 2600 before the economy pass; their usage multiplier was 1.
+
+### Agents
+
+| Value | Number |
+|---|---|
+| `multiAgentFalloff` (base) | 0.6 |
+| Falloff added by git worktrees (T1), the orchestrator (T2) and swarm orchestration (T5) | +0.1 each |
+| `decisionBonus` (base) | 0.75 |
+| Decision bonus with decision records | 1.0 |
+| Staff `rightBonus` | +0.25 |
+| Staff `wrongSlop` | 30 |
+| Bigger model (T3) | output x1.6, usage x1.5 |
+| Subagents (T4) | output x1.35, usage x1.15 |
+| Drift floor (base) | -0.8 |
+| Drift floor with the reviewer agent | +0.3 |
+| Autonomous usage | x1.5 |
+
+### Compute (`content/plans.ts`)
+
+| Plan | Pro | Max 5x | Max 20x |
+|---|---|---|---|
+| usage per day | 150 | 400 | 800 |
+| price per day | $5 | $18 | $24 (was $38) |
+
+Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max 20x's price per unit.
+
+### Neighbours (`NEIGHBOR_TUNING`, `sim/systems/neighbors`)
+
+| Value | Number |
+|---|---|
+| An errand done (`errandDone`) | +4 (was +2) |
+| A drop-in nobody answered (`askIgnored`) | -2 (kept; world.md says -1) |
+| Drop-ins a day | 3 (world.md says about two; see "The neighbours pay") |
+| First demand after the first recruit | 120 s |
+| Each recruit's demands (`demandEverySec`) | once per 250 s per point of friendship, at least one (was every 100-170 s for all, divided by 1 + 0.25 per recruit past the first) |
+| Gap jitter (`demandJitter`) | ±25% |
+
+### Research (`content/upgrades.ts`)
+
+- Costs run from $30-80 at tier 0 to $450-850 at tier 5.
+- `agentWork` is about 11% of the tier's need through tier 3, and 13-23% at tiers 4 and 5 (unchanged, while
+  their needs fell).
+- The orchestrator moved from tier 3 to tier 2.
+- Early access costs $350 and earns $200 a night.
+
+### Money
+
+| Value | Number |
+|---|---|
+| Start money | $300 |
+| Rent and utilities | $75 a day |
+| Salary | $280 a day |
+| Bonus for an A | $140 |
+| Bonus for a B | $70 |
+| Wishlist payout | $0.15 a night |
+
+### Work (`sim/systems/work/tuning.ts`)
+
+| Item | Arrives every | Right | Wrong | Missed |
+|---|---|---|---|---|
+| Email | 17-31 s | +0.3 to +0.9 | -1.5 | -0.5 x urgency |
+| Ping | 35-62 s | +0.25 to +0.75 | -1.5 | -1.3 |
+| Meeting | 2-3 a day | - | - | skipped -2.5 |
+| Callout | in meetings | +0.25 to +0.75 | - | -2 |
+
+- The Away drain is 0.2/s.
+- At the locked work laptop, the 4-digit code reaches your phone 1.0 s after you sit (`WORK.presence.codeSec`,
+  `codeDigits`).
+- Work load grows 15% a day and stops at 3x day 1.
+- Job security starts at 80.
+- A D costs 3 security and an F costs 6.
+
+### The breach (`sim/systems/incident/tuning.ts`)
+
+- The meter gains 0.07/s for each compromised system.
+- Each compromised system drains security 0.012/s.
+- The hackers probe 20% faster each day after day 2.
+
+### Feed and job
+
+- Each open issue drags output 2.5%, up to 20%.
+- Commit heat is 0.035 per visible unit, unchanged.
+- Day 1's floor (`JOB_TUNING.firstDayFloor`) is 20.
+- Your boss texts at 60, 45 and 30, and puts you on a performance improvement plan at 20 (`JOB_TUNING.boss`). A rung
+  texts again 10 above it; the plan ends at 40. A fall past several rungs texts each, 8 s apart.
+
+## Rule changes
+
+These are rules, not just numbers. Each is also written into `docs/DESIGN.md`.
+
+- **A card never follows a card** (`agents/lifecycle.ts`, `Agent.cardRun`). A run that a decision card started
+  ends in a plain stop that asks for a prompt. Without it, right calls in staff mode chained cards forever and
+  typing left the game.
+- **Staff pays more for right calls** (`REALISM_RULES.rightBonus`). It also charges more for wrong ones, with 30
+  slop for a wrong call. That makes card accuracy matter in both directions.
+- **Work load stops growing at 3x day 1** (`WORK.maxLoadGrowth`). Uncapped growth fired even the dutiful player
+  by day 22.
+- **The hackers speed up each day** (`INCIDENT_TUNING.dailyProbeSpeedup`). This keeps the SOC busy in late days.
+- **Autonomous agents burn 1.5x usage** (`AGENT_TUNING.autonomousUsageMult`). Also, **the reviewer agent lifts
+  the drift floor above zero** (`MOD_LIMITS.driftFloor` now allows up to 0.5). Together these make long-running
+  mode strong but expensive once it is mitigated.
+- **A denied safe command leaves slop** (playtest, `AGENT_TUNING.denySafeSlop`).
+- **An agent waiting on you keeps its pane** (playtest, `STATUS_RULES.closeRefusal`).
+- **Misses compound while you are away, whatever the jiggler shows** (playtest, `work/shared.ts` `isAway`).
+- **Signal posts come from the regular voices and roll their author's likes** (playtest, `content/feed.ts`,
+  `feed/posts.ts` `likesCategory`).
+- **Showing Away locks the work laptop** (user, 2026-11-27; `work/presence.ts` `workLocked`, `sitDownAtWork`).
+  It goes dark and silent from everywhere else, and getting back in takes the code texted to your phone (user,
+  2026-11-28).
+- **From Closed Beta an agent-second burns five times the usage** (economy pass; `TierDef.usageMult`,
+  `compute/usagePerSec`). Your own accounts run out there, and neighbours' accounts are the way past them.
+- **Each recruit demands at its own pace, rarer the closer you are** (economy pass; `demandEverySec`, `demandRate`).
+- **Day 1 cannot fire you** (user, 2026-11-29; `job/index.ts securityFloor`). Security stops at 20 on day 1; from
+  day 2 every rule fires you as before.
+- **Your boss texts you as the job slips, the last text a PIP** (user, 2026-11-29; `job/boss.ts`, `content/boss.ts`,
+  `ui/shell/BossText`). The only warning: nothing texts below the PIP.
+
+## The bot, changed
+
+Some profiles were failing for reasons in the bot, which would have misled the tuning. These fixes are in
+`src/bot/policies.ts`:
+
+- **Research staffing.** The bot now points a running agent at new research. Before, it waited for an idle
+  agent, so research sat unstaffed for minutes. There is a regression test.
+- **Research during holds.** An offline or limited agent no longer counts as staffing research.
+- **Cloud boxes.** The bot rents as many boxes as it can afford. Before, it rented all or nothing. It keeps them
+  for the day, since they are billed at the day's peak.
+- **Plans.** The bot upgrades a plan when usage cannot feed the fleet. Before, it waited until it ran out, and
+  its own rationing meant that never happened.
+- **Fleet size.** The bot runs an agent only when the multi-agent falloff leaves it at least 25-30% of one agent's
+  output (`worthShare`). The fleet cap is 10 for the expert and 6 for the average.
+- **Callouts.** The expert closes callouts while heat is under 75.
+- **Recruiting.** The expert recruits neighbours once it is account-capped and short of usage: up to two at
+  first, and as many as it needs since the economy pass.
+- **Build orders.** A new `expert` order buys the multipliers first, and `balanced` is reordered by unlock tier.
+- **Rush purchases.** The slacker rushes the mouse jiggler (the new `spend.rush`), with a regression test.
+- **Autonomy probes.** `autonomous-only` used to walk away for good, so it was fired by the job rather than by
+  autonomy. It now goes autonomous after the mitigations. `autonomous-early` probes autonomy without them.
+- **Staff mode.** A player with sharp card accuracy lets runs end in staff mode to take cards. New probes
+  `card-sharp` and `coin-flip` test this.

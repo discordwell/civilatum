@@ -1,0 +1,44 @@
+/* Reset and page base. The page itself never scrolls: the game is a fixed stage scaled to the window. */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root { margin: 0; height: 100%; }
+html { color-scheme: dark; background: var(--letterbox); }
+body {
+  overflow: hidden;
+  background: var(--letterbox);
+  color: var(--game-ink);
+  font-family: var(--font-game);
+  font-size: var(--g-sm);
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis-weight: none;
+}
+
+h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ul, ol { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+img, svg { max-width: 100%; }
+code, kbd, samp, pre { font-family: var(--font-home); font-variation-settings: var(--home-mono); }
+
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--game-lamp); outline-offset: 2px; }
+::selection { background: var(--game-lamp); color: var(--game-night); }
+
+/* Scrollbars belong to the world they are in. The government gets chunky beige ones. */
+.k-gov ::-webkit-scrollbar, .k-gov::-webkit-scrollbar { width: 16px; height: 16px; background: var(--work-beige-2); }
+.k-gov ::-webkit-scrollbar-thumb, .k-gov::-webkit-scrollbar-thumb { background: var(--work-beige); box-shadow: var(--work-bevel); border: 1px solid var(--work-rule); }
+.k-gov ::-webkit-scrollbar-button:single-button, .k-gov::-webkit-scrollbar-button:single-button { display: block; height: 16px; width: 16px; background: var(--work-beige); box-shadow: var(--work-bevel); }
+.k-dev, .k-game { scrollbar-width: thin; }
+.k-dev { scrollbar-color: var(--home-line) transparent; }
+.k-game { scrollbar-color: var(--game-line) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

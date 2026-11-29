@@ -1,0 +1,168 @@
+/* ---------- calendar strip ---------- */
+.wc-cal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--work-beige);
+  box-shadow: var(--work-window);
+  user-select: none;
+}
+.wc-cal-head {
+  flex: none;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 7px;
+  background: linear-gradient(180deg, var(--work-navy-2), var(--work-navy));
+  color: #fff;
+  font-size: var(--w-xs);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.wc-cal-head b { font-weight: 600; }
+.wc-cal-ico { flex: none; width: 11px; height: 11px; border: 1px solid rgba(255, 255, 255, 0.75); border-top-width: 3px; background: rgba(255, 255, 255, 0.15); }
+.wc-cal-day { color: #b9c6de; }
+.wc-cal-next { margin-left: auto; min-width: 0; color: #dfe5f0; overflow: hidden; text-overflow: ellipsis; }
+.wc-cal-next b { color: #fff; }
+
+.wc-track {
+  position: relative;
+  flex: 1;
+  margin: 2px 3px 3px;
+  background: var(--work-paper);
+  box-shadow: inset 1px 1px 0 #9e937c, inset -1px -1px 0 #fff;
+  overflow: hidden;
+}
+.wc-hr { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--work-rule-soft); }
+.wc-hr small { position: absolute; left: 2px; bottom: 0; font-size: 8.5px; line-height: 1; color: #8d8676; font-variant-numeric: tabular-nums; }
+.wc-mtg {
+  position: absolute;
+  top: 2px;
+  height: 15px;
+  margin-left: 1px;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  border-left: 3px solid var(--work-navy-2);
+  background: #dbe4f3;
+  color: var(--work-navy);
+  font-size: var(--w-xxs);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.wc-mtg b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.wc-mtg.wc-m-joined { border-left-color: var(--work-green); background: #d8ead6; color: #1f4d22; }
+.wc-mtg.wc-m-ringing { border-left-color: #7d150f; background: var(--work-red); color: #fff; animation: wc-blink var(--t-alarm) steps(1) infinite; }
+.wc-mtg.wc-m-over { border-left-color: #a59d8d; background: #e6e2d8; color: #77736b; }
+.wc-mtg.wc-m-over b { font-weight: 600; }
+.wc-mtg.wc-m-skipped { border-left-color: var(--work-red); background: repeating-linear-gradient(135deg, #f3c6c2 0 4px, #fbe5e3 4px 8px); color: var(--work-red); }
+@keyframes wc-blink { 50% { background: #e9a39d; } }
+.wc-now { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--work-red); z-index: 2; }
+.wc-now::before { content: ""; position: absolute; top: 0; left: -3px; border: 4px solid transparent; border-top: 5px solid var(--work-red); }
+.wc-now.wc-now-late { background: repeating-linear-gradient(180deg, var(--work-red) 0 3px, transparent 3px 5px); }
+
+/* in a call: the slim bar takes the strip's title row */
+.wc-slim {
+  flex: none;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 7px 0 4px;
+  background: var(--work-call);
+  color: var(--work-call-dim);
+  font-size: var(--w-xs);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.wc-slim-title { min-width: 0; color: var(--work-call-ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.wc-live { display: inline-flex; align-items: center; gap: 4px; padding: 0 5px; height: 13px; background: var(--alarm); color: #fff; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.wc-live i { width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: wc-dot 1.2s steps(1) infinite; }
+@keyframes wc-dot { 50% { opacity: 0.2; } }
+.wc-muted { display: inline-flex; align-items: center; gap: 4px; color: #ff9aa2; }
+.wc-slim .wc-mic { width: 12px; height: 12px; }
+.wc-slim-warn { margin-left: auto; color: #ffd36b; }
+
+/* ---------- call bars ---------- */
+.wc-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px 0 12px;
+  background: var(--work-call);
+  color: var(--work-call-ink);
+  box-shadow: 0 0 0 1px #0a1222, 0 0 0 3px var(--alarm), 0 0 26px rgba(255, 59, 78, 0.55), 3px 3px 0 3px rgba(0, 0, 0, 0.35);
+  animation: wc-ring var(--t-alarm) ease-in-out infinite;
+}
+@keyframes wc-ring {
+  50% { box-shadow: 0 0 0 1px #0a1222, 0 0 0 3px rgba(255, 59, 78, 0.4), 0 0 8px rgba(255, 59, 78, 0.2), 3px 3px 0 3px rgba(0, 0, 0, 0.35); }
+}
+.wc-meta { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; font-size: var(--w-xs); line-height: 1.25; color: var(--work-call-dim); white-space: nowrap; }
+.wc-meta > * { overflow: hidden; text-overflow: ellipsis; }
+.wc-meta b { color: #fff; font-size: var(--w-md); font-weight: 600; }
+.wc-rec { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: #e53935; }
+
+/* ringing */
+.wc-ringing { height: 50px; animation-duration: calc(var(--t-alarm) * (1 - 0.45 * var(--hurry, 0))); }
+.wc-phone { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--alarm); color: #fff; animation: wc-shake 0.5s ease-in-out infinite; }
+.wc-phone svg { width: 17px; height: 17px; }
+@keyframes wc-shake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } }
+.wc-ringing .wc-meta { flex: 1; }
+.wc-ring { flex: none; width: 150px; display: flex; flex-direction: column; gap: 3px; font-size: var(--w-xs); color: var(--work-call-dim); }
+.wc-ring b { font-family: var(--font-game); font-size: 15px; font-weight: 850; font-stretch: 110%; font-style: italic; color: #ff6b77; font-variant-numeric: tabular-nums; }
+.wc-ring i { position: relative; display: block; height: 4px; background: #2e3a55; }
+.wc-ring i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 100%); background: var(--alarm); transition: width 0.2s linear; }
+.wc-ring small { font-size: var(--w-xxs); }
+/* Join is a game-layer slab on purpose: the thing a panicking player has to find. */
+.wc-join.k-btn.k-game.k-lg { height: 38px; margin-right: 4px; padding: 0 22px; }
+
+/* called on: as tall as the strip it stands in (.ws-top), so it never runs into the windows below */
+.wc-callout { height: 50px; animation: wc-ring var(--t-alarm) ease-in-out infinite, wc-slam 0.28s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes wc-slam { from { transform: scale(1.08); opacity: 0.2; } }
+.wc-meta-dark { width: 168px; flex: none; }
+.wc-called { flex: 1; min-width: 0; padding-left: 12px; border-left: 1px solid #2e3a55; display: flex; flex-direction: column; line-height: 1.25; }
+.wc-called b {
+  font-family: var(--font-game);
+  font-size: 19px;
+  font-weight: 880;
+  font-style: italic;
+  font-stretch: 115%;
+  line-height: 1.05;
+  color: #ff6b77;
+  text-shadow: 0 0 14px rgba(255, 59, 78, 0.55);
+}
+.wc-called span { font-size: var(--w-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wc-q { color: #e7ebf3; }
+.wc-bluff { color: var(--game-lamp); font-size: var(--w-xs) !important; }
+.wc-unmute {
+  position: relative;
+  flex: none;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 4px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: #e8edf6;
+  color: #10203d;
+  font-family: var(--font-work);
+  font-size: 15px;
+  font-weight: 800;
+  overflow: hidden;
+  cursor: pointer;
+}
+.wc-unmute:hover { background: #fff; }
+.wc-unmute:active { transform: translateY(1px); }
+.wc-unmute .wc-mic { width: 18px; height: 18px; }
+.wc-t { min-width: 34px; font-family: var(--font-game); font-weight: 860; font-style: italic; font-stretch: 108%; color: var(--work-red); font-variant-numeric: tabular-nums; }
+.wc-fuse { position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--v) * 100%); background: var(--alarm); transition: width 0.2s linear; }
+
+.wc-pop { left: 50%; top: 30px; }

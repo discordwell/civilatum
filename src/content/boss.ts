@@ -1,0 +1,75 @@
+// (user, 2026-11-29) "so let's make the threats less of an unmistakeable thing. When I got fired it was a fucking
+// surprise, so it gets to be a bit of a surprise for the player as well. They get a text message from their boss at
+// every threshold, with the final one being a notification that they've been put on a performance improvement plan."
+// Your boss texting your personal phone as job security falls through each rung (sim job/boss.ts): one line, a dozen
+// words at most, deadpan. The last rung is the performance improvement plan; nothing comes after it.
+import type { BossTextKind } from '../sim/types'
+import type { BossLinesDef } from './types'
+
+/** Your boss: the Deputy Secretary the bureau's mail already names (content/work.ts), on her own phone this time. */
+export const BOSS = { name: 'Harriet Tolliver', title: 'Deputy Secretary', initials: 'HT' }
+
+export const BOSS_TEXTS: Record<BossTextKind, BossLinesDef> = {
+  noticed: {
+    first: [
+      'Quick check-in. IT says your laptop has been idle since breakfast.',
+      'Saw your status. Bold choice.',
+      'Noticed some things today. Probably nothing. Writing them down anyway.',
+      'Friendly reminder: the work laptop counts as work.',
+      'The Secretary asked who our CIO is. I said you, tentatively.',
+    ],
+    again: [
+      'Remember the plan? The plan remembers you.',
+      'Seeing old patterns. HR kept your folder warm.',
+      'Noticing things again. My notes app has a section now.',
+    ],
+  },
+  concerned: {
+    first: [
+      "Let's find fifteen minutes. Not today. Soon. Ominously soon.",
+      "HR asked how you're doing. I said 'great question.'",
+      'Your name came up in a meeting. Not the good meeting.',
+      'Added a recurring 1:1 to your calendar. No agenda. On purpose.',
+    ],
+    again: [
+      'This is starting to feel familiar. I hate familiar.',
+      'HR asked if we should bookmark the plan template. Should we?',
+    ],
+  },
+  talk: {
+    first: [
+      'We need to talk. HR will also be talking.',
+      "I've started a document about you. It has a table of contents.",
+      'Please stop by tomorrow. Bring your badge, while it works.',
+      "Legal asked if you have a personal email. Unrelated, I'm sure.",
+      "Don't worry about the meeting I just scheduled. Worry about the attendees.",
+    ],
+    again: [
+      'Same document as last time. I added a chapter.',
+      "We're back to talking, aren't we. HR brought snacks last time.",
+    ],
+  },
+  pip: {
+    first: [
+      "Effective today, you're on a performance improvement plan. Sign page four.",
+      "HR sent your performance improvement plan. Initial where it says 'regret.'",
+      "You're on a performance improvement plan. Ninety days. I'm optimistic-ish.",
+      'Performance improvement plan attached. The PDF is not 508 compliant.',
+    ],
+    again: [
+      'Back on a performance improvement plan. HR reused the PDF.',
+      'Performance improvement plan, round two. I kept your signature on file.',
+    ],
+  },
+  offPip: {
+    first: [
+      "You're off the performance improvement plan. Don't make me reopen it.",
+      "Performance improvement plan closed. You've been upgraded to 'monitored.'",
+      'Off the performance improvement plan. HR had already made a binder.',
+    ],
+    again: [
+      'Off the plan again. HR is printing you a punch card.',
+      "Plan closed, again. Let's not make this a quarterly tradition.",
+    ],
+  },
+}

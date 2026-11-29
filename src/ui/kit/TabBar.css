@@ -1,0 +1,72 @@
+.k-tabs { display: flex; align-items: flex-end; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.k-tabs::-webkit-scrollbar { display: none; }
+.k-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin: 0;
+  border: 0;
+  white-space: nowrap;
+  user-select: none;
+}
+.k-tab:disabled { cursor: default; opacity: 0.45; }
+.k-tabs-aside { margin-left: auto; align-self: center; white-space: nowrap; }
+
+/* gov: property-sheet tabs. The selected one is taller and joins the page below it. */
+.k-tabs.k-gov { gap: 0; height: 24px; padding: 0 4px; border-bottom: 1px solid var(--work-rule); }
+.k-tabs.k-gov .k-tab {
+  height: 20px;
+  gap: 5px;
+  margin-right: -1px;
+  padding: 0 10px;
+  border: 1px solid var(--work-rule);
+  border-bottom: 0;
+  background: var(--work-beige-2);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.7);
+  font-family: var(--font-work);
+  font-size: var(--w-sm);
+  color: var(--work-ink);
+}
+.k-tabs.k-gov .k-tab:hover:not(:disabled) { color: var(--work-link); }
+.k-tabs.k-gov .k-tab.k-on { z-index: 1; height: 23px; margin-bottom: -1px; background: var(--work-paper); box-shadow: inset 1px 1px 0 #fff; font-weight: 700; color: var(--work-ink-strong); }
+.k-tabs.k-gov .k-tabs-aside { font-family: var(--font-work); font-size: var(--w-xs); color: var(--work-grey); padding-right: 4px; }
+
+/* dev: drawer tabs with a lilac underline */
+.k-tabs.k-dev { gap: 4px; height: 40px; padding: 0 12px; border-bottom: 1px solid var(--home-line); }
+.k-tabs.k-dev .k-tab {
+  height: 32px;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  font-family: var(--font-home);
+  font-variation-settings: var(--home-casual);
+  font-size: var(--h-md);
+  font-weight: 700;
+  color: var(--home-dim);
+  transition: color var(--t-blip), background-color var(--t-blip);
+}
+.k-tabs.k-dev .k-tab:hover:not(:disabled) { color: var(--home-text); background: rgba(255, 255, 255, 0.03); }
+.k-tabs.k-dev .k-tab.k-on { background: var(--home-pane-2); color: var(--home-text); box-shadow: 0 -2px 0 var(--home-lilac) inset; }
+.k-tabs.k-dev .k-tabs-aside { font-family: var(--font-home); font-variation-settings: var(--home-casual); font-size: var(--h-xs); color: var(--home-dim); }
+
+/* game: a row of pills, the current one lamp-lit */
+.k-tabs.k-game { gap: 6px; align-items: center; }
+.k-tabs.k-game .k-tab {
+  height: 34px;
+  gap: 7px;
+  padding: 0 14px;
+  border-radius: var(--r-game-pill);
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px var(--game-line);
+  font-family: var(--font-game);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--game-dim);
+  transition: color var(--t-blip), background-color var(--t-blip);
+}
+.k-tabs.k-game .k-tab:has(.k-kbd) { padding-left: 6px; }
+.k-tabs.k-game .k-tab:hover:not(:disabled) { color: var(--game-ink); }
+.k-tabs.k-game .k-tab.k-on { background: var(--game-lamp); color: var(--game-night); box-shadow: none; }
+.k-tabs.k-game .k-tabs-aside { font-size: 12px; color: var(--game-dim); }

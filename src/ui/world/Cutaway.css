@@ -1,0 +1,16 @@
+/* The building's cutaway in the HUD (Cutaway.tsx): flat bands in the hallway's brick and brass. */
+.cw { display: block; flex: none; overflow: visible; }
+.cw-band { fill: #4a3352; stroke: #2b2433; stroke-width: 0.8; cursor: pointer; transition: fill var(--t-blip); }
+.cw-roof { fill: #3a4a6a; }
+.cw-lobby { fill: #6b4532; }
+.cw-basement { fill: #3a3a44; }
+.cw-street { fill: #5a5866; }
+.cw-band:hover { fill: #7a5a8a; }
+.cw-here { stroke: var(--game-lamp); stroke-width: 1.2; }
+.cw-you { fill: var(--game-lamp); stroke: #1d1729; stroke-width: 1; filter: drop-shadow(0 0 2px rgba(255, 181, 71, 0.9)); }
+.cw-errand { fill: #ffe066; stroke: #1d1729; stroke-width: 1; cursor: pointer; filter: drop-shadow(0 0 2px rgba(255, 224, 102, 0.9)); }
+.cw-knock { fill: none; stroke: var(--alarm); stroke-width: 2.2; cursor: pointer; animation: cw-ring var(--t-alarm) ease-in-out infinite; }
+@keyframes cw-ring { 50% { stroke-opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .cw-knock { animation: none; }
+}

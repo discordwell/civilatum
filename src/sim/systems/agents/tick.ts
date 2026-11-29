@@ -1,0 +1,110 @@
+// One sim step for the fleet: usage, output, momentum, drift and the interruptions they roll.
+import type { Agent, GameState } from '../../types'
+import { chancePerSec } from '../../rng'
+import { clamp } from '../../util'
+import { assignAccount, drawUsage, usagePerSec } from '../compute'
+import { issueDrag } from '../feed'
+import { addOutput, cleanSlop } from '../project'
+import { contributeAgentWork, upgradeDef } from '../upgrades'
+import { accountLabel, becomeLimited, endRun, goOffRails, raisePermission, resume, switchAccount, syncSlots } from './lifecycle'
+import { say, streamLines } from './terminal'
+import { AGENT_TUNING as T, STATUS_RULES } from './tuning'
+
+/**
+ * Burn this tick's usage, moving to another account first when autoSwitchAccounts allows it. The pane says so
+ * whenever the account changed, including when compute switched it inside drawUsage.
+ */
+function drawFor(s: GameState, a: Agent, units: number): boolean {
+  const before = a.accountId
+  const drew = drawUsage(s, a, units) || (s.mods.autoSwitchAccounts && assignAccount(s, a) && drawUsage(s, a, units))
+  if (drew && a.accountId !== before) say(a, `Switched to ${accountLabel(s, a.accountId)}.`, 'dim')
+  return drew
+}
+
+/**
+ * A limited agent goes back to work the moment it can draw usage again: overage turned on, a bigger plan, or (with
+ * autoSwitchAccounts) another account. True when this tick's usage is already drawn.
+ */
+function retryLimited(s: GameState, a: Agent, units: number): boolean {
+  if (a.resumeTo && STATUS_RULES[a.resumeTo].active) {
+    if (!drawFor(s, a, units)) return false
+    resume(s, a)
+    return true
+  }
+  if (s.mods.autoSwitchAccounts) switchAccount(s, a) // nothing to draw for: it goes back to waiting for a prompt
+  return false
+}
+
+function backToGame(a: Agent, why: string): void {
+  a.target = { kind: 'game' }
+  say(a, `${why} Back on the game.`, 'dim')
+}
+
+/** Send output where the agent is aimed. Negative output is slop whatever the target. */
+function deliver(s: GameState, a: Agent, units: number): void {
+  if (units <= 0) {
+    if (units < 0) addOutput(s, units, a)
+    return
+  }
+  const t = a.target
+  switch (t.kind) {
+    case 'game':
+      return addOutput(s, units, a)
+    case 'refactor':
+      if (s.project.slop > 0) return cleanSlop(s, units)
+      backToGame(a, 'No slop left to refactor.')
+      return addOutput(s, units, a)
+    case 'upgrade': {
+      const used = contributeAgentWork(s, t.id, units)
+      if (used >= units) return
+      backToGame(a, `My part of ${upgradeDef(t.id)?.name ?? 'that research'} is done.`)
+      return addOutput(s, units - used, a)
+    }
+  }
+}
+
+function advanceRun(s: GameState, a: Agent, dt: number): void {
+  const m = s.mods
+  if (a.runTotal > 0) a.momentum -= ((1 - T.momentumEndShare) * a.momentumStart * dt) / a.runTotal
+  a.runLeft -= dt
+  if (a.runLeft <= 0) return endRun(s, a)
+  if (!m.skipPermissionsUnlocked && chancePerSec(s, m.permissionRate / T.permissionMeanSec, dt)) raisePermission(s, a)
+}
+
+function advanceDrift(s: GameState, a: Agent, dt: number): void {
+  const m = s.mods
+  a.momentum = Math.max(m.driftFloor, a.momentum - T.driftPerSec * m.driftRate * dt)
+  a.drift = a.momentum < 0 && m.driftFloor < 0 ? clamp(a.momentum / m.driftFloor, 0, 1) : 0
+  if (a.drift > 0 && chancePerSec(s, T.offRailsPerSec * a.drift * m.offRailsRate, dt)) goOffRails(s, a)
+}
+
+export function tickAgents(s: GameState, dt: number): void {
+  syncSlots(s)
+  const m = s.mods
+  const focus = 1 - issueDrag(s)
+  const perSec = usagePerSec(s)
+  let concurrent = 0 // agents already producing this tick, in list order
+  for (const a of s.agents.list) {
+    a.rate = 0
+    if (a.status === 'offline') continue
+    a.sincePrompt += dt
+    if (a.status === 'blocked' && a.permission) a.permission.waited += dt
+    if (a.status === 'deciding' && a.decision) a.decision.waited += dt
+    const units = perSec * (a.autonomous ? T.autonomousUsageMult : 1) * dt
+    const drawn = a.status === 'limited' && retryLimited(s, a, units)
+    if (STATUS_RULES[a.status].active) {
+      if (!drawn && !drawFor(s, a, units)) {
+        becomeLimited(s, a)
+        continue
+      }
+      const efficiency = m.multiAgentFalloff ** concurrent
+      concurrent += 1
+      a.rate = m.agentBaseRate * m.modelMult * a.momentum * efficiency * focus
+      a.totalOutput += a.rate * dt
+      deliver(s, a, a.rate * dt)
+      if (a.status === 'working') advanceRun(s, a, dt)
+      else advanceDrift(s, a, dt)
+    }
+    streamLines(s, a, dt)
+  }
+}

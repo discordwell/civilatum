@@ -1,0 +1,172 @@
+/*
+  CIVILATUM / TWO WORLDS design tokens, from the art mock tokens.css plus the values the mock pages
+  use inline. Three layers share one stage and never borrow from each other:
+    --game-*  the player's layer: HUD, bedroom, hallway, end screens, anything outside a laptop screen
+    --work-*  the work laptop: a drab government desktop, square, beige and navy, tiny grey type
+    --home-*  the home laptop: a glowing developer terminal, soft panes, phosphor accents
+  Fonts are self-hosted (@fontsource-variable, imported by theme/index.ts):
+    Anybody      game layer. Wide, heavy, italic numerals for hype.
+    Public Sans  work laptop. The government's own UI face, set small and grey.
+    Recursive    home laptop. MONO=1 for terminals, CASL=1 for agent chatter and cards.
+*/
+
+/* Anybody draws + ± × − → as tiny operators. Game deltas need them big, so those code points come from
+   Public Sans (self-hosted, so the static build makes no font requests). */
+@font-face {
+  font-family: "Game Signs";
+  src: url("@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap; /* never hide text while the font loads */
+  unicode-range: U+002B, U+00B1, U+00D7, U+2212, U+2192;
+}
+
+:root {
+  /* ---------- stage: the game is drawn on one fixed board that the shell scales to the window ---------- */
+  --stage-w: 1440px;
+  --stage-h: 900px;
+  --hud-h: 60px;
+  --view-h: calc(var(--stage-h) - var(--hud-h)); /* the area under the HUD where a view draws */
+  --letterbox: #0e0b16;                          /* around the stage when the window is the wrong shape */
+
+  /* ---------- game layer: the person in the room ---------- */
+  --game-night: #1d1729;          /* HUD glass, deepest room shadow */
+  --game-plum: #2d2240;           /* bedroom wall */
+  --game-plum-lit: #463254;       /* wall where the lamp reaches */
+  --game-lamp: #ffb547;           /* primary game accent: desk-lamp amber; money, keys, focus rings */
+  --game-lamp-deep: #e0892a;
+  --game-ink: #fff2dc;            /* text on dark game surfaces */
+  --game-dim: #b7a6c4;            /* secondary text on dark game surfaces */
+  --game-line: rgba(255, 242, 220, 0.14);
+  --game-glass: rgba(29, 23, 41, 0.92); /* panels and hotspot bubbles over the room */
+  --game-neg: #ff9a7a;            /* a falling number in the HUD */
+  --meter-security: #43d18f;      /* job security: lanyard green */
+  --meter-security-low: #ff8a3d;
+  --meter-heat: #ff5a36;          /* public heat: flame */
+  --meter-heat-hot: #ffd23f;
+  --meter-tier: #b49bff;          /* Civilatum tier progress borrows the home lilac on purpose */
+  --alarm: #ff3b4e;               /* anything ringing right now, in any layer */
+
+  /* ---------- work laptop: government desktop ---------- */
+  --work-wallpaper: #23395d;
+  --work-navy: #1b2f55;           /* title bars, primary buttons */
+  --work-navy-2: #2f4a7a;
+  --work-beige: #e4ddcc;          /* window chrome, toolbars */
+  --work-beige-2: #d4cab3;        /* pressed chrome, headers */
+  --work-paper: #fbfaf6;          /* content wells */
+  --work-field: #ffffff;          /* text fields, chat */
+  --work-rule: #b5ab96;
+  --work-rule-soft: #d9d2c2;
+  --work-ink: #3d3d3d;
+  --work-ink-strong: #1f1f1f;
+  --work-grey: #6b6b6b;           /* the tiny grey type */
+  --work-disabled: #a59d8d;
+  --work-link: #0050d8;
+  --work-red: #b3261e;
+  --work-red-bg: #f9dcd8;
+  --work-red-line: #d9827b;
+  --work-amber: #b87800;
+  --work-amber-bg: #fff1c9;
+  --work-amber-line: #e0c27a;
+  --work-phish: #8a4b00;          /* EXTERNAL tags, Report phish */
+  --work-green: #2e7d32;
+  --work-classified: #007a33;     /* classification banner bar */
+  --work-select: #c9d8ef;
+  --work-select-line: #7f98c4;
+  --work-chat-title: #3b4f78;     /* Liaison Messenger title bar */
+  --work-call: #18233a;           /* Conferral meeting bar */
+  --work-call-ink: #e7ebf3;
+  --work-call-dim: #9ea9bf;
+  --work-taskbar: #0f1d38;
+  --work-task: #1a2b4d;
+  --work-task-on: #2f4a7a;
+
+  /* ---------- home laptop: dev terminals ---------- */
+  --home-ink: #120f26;            /* desktop behind the panes */
+  --home-pane: rgba(28, 23, 56, 0.74);
+  --home-pane-solid: #1c1738;
+  --home-pane-2: #241e4a;
+  --home-line: #3b3274;
+  --home-text: #ebe7ff;
+  --home-dim: #8f87c4;
+  --home-mint: #7cf5c8;           /* agent working */
+  --home-amber: #ffd166;          /* agent waiting: "Should I proceed?" */
+  --home-coral: #ff5d8f;          /* agent off the rails, limit hit */
+  --home-lilac: #b49bff;          /* agent identity, opsec research */
+  --home-sky: #6ccbff;            /* links, usage, cloud */
+  --home-tmux: #0b0919;           /* tmux status line */
+  /* the GitHub issue page inside the home laptop */
+  --gh-bg: #0d1117;
+  --gh-line: #30363d;
+  --gh-text: #e6edf3;
+  --gh-dim: #8b949e;
+  --gh-closed: #8957e5;
+
+  /* ---------- room and hallway illustration ---------- */
+  --room-wood: #7a5238;
+  --room-wood-dark: #4a2f22;
+  --room-floor: #231a2b;
+  --room-sky: #18264f;
+  --room-sky-low: #33447e;
+  --room-moon: #fff1c9;
+  --room-work-glow: #d6e6ff;      /* cold fluorescent spill from the work laptop */
+  --room-home-glow: #9c7bff;      /* violet spill from the home laptop */
+  --hall-wall: #c9a46a;
+  --hall-wall-dark: #a9824b;
+  --hall-carpet: #7a2e3a;
+  --hall-door: #5b3b2c;
+
+  /* ---------- type ---------- */
+  --font-game: "Game Signs", "Anybody Variable", "Anybody", "Arial Narrow", system-ui, sans-serif;
+  --font-work: "Public Sans Variable", "Public Sans", "Segoe UI", Arial, sans-serif;
+  --font-home: "Recursive Variable", "Recursive", ui-monospace, Menlo, monospace;
+  --home-mono: "MONO" 1, "CASL" 0;     /* font-variation-settings for terminal text */
+  --home-casual: "MONO" 0, "CASL" 1;   /* agent voice, cards, headings */
+  /* game scale (px) */
+  --g-xs: 11px; --g-sm: 13px; --g-md: 16px; --g-lg: 22px; --g-xl: 30px; --g-xxl: 44px;
+  /* work scale: deliberately tiny */
+  --w-xxs: 9px; --w-xs: 10px; --w-sm: 11px; --w-md: 12px; --w-lg: 14px;
+  /* home scale */
+  --h-xs: 11px; --h-sm: 12.5px; --h-md: 14px; --h-lg: 18px; --h-xl: 24px;
+
+  /* ---------- shape ---------- */
+  --r-work: 0px;                  /* government windows are square */
+  --r-work-btn: 2px;
+  --r-home-pane: 14px;
+  --r-home-chip: 999px;
+  --r-home-card: 12px;
+  --r-home-btn: 8px;
+  --r-game-pill: 999px;
+  --r-game-panel: 20px;
+  --r-game-card: 12px;
+  --skew-game: -12deg;            /* HUD meters and game buttons lean forward */
+
+  /* ---------- depth ---------- */
+  --work-bevel: inset 1px 1px 0 #fff, inset -1px -1px 0 #9e937c;
+  --work-bevel-in: inset 1px 1px 0 #9e937c, inset -1px -1px 0 #fff;
+  --work-window: 0 0 0 1px #0e1a33, 3px 3px 0 rgba(10, 18, 36, 0.35);
+  --home-glow-mint: 0 0 0 1px rgba(124, 245, 200, 0.55), 0 0 28px rgba(124, 245, 200, 0.22);
+  --home-glow-amber: 0 0 0 1px rgba(255, 209, 102, 0.6), 0 0 28px rgba(255, 209, 102, 0.22);
+  --home-glow-coral: 0 0 0 1px rgba(255, 93, 143, 0.65), 0 0 32px rgba(255, 93, 143, 0.3);
+  --game-hud-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --game-float: 0 0 0 1px var(--game-line), 0 8px 20px rgba(0, 0, 0, 0.4);
+
+  /* ---------- layers inside the stage ---------- */
+  --z-view: 1;
+  --z-glow: 40;                   /* the other laptop's peripheral light */
+  --z-hud: 50;
+  --z-toast: 60;
+  --z-modal: 70;                  /* pause, demand popup */
+
+  /* ---------- motion ---------- */
+  --t-blip: 120ms;                /* button press, key tap */
+  --t-swap: 260ms;                /* looking from one laptop to the other */
+  --t-pop: 900ms;                 /* a number change floating off */
+  --t-pulse: 1.4s;                /* peripheral glow, waiting agents */
+  --t-alarm: 0.7s;                /* anything ringing */
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.25, 1.25);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-pulse: 0s; --t-alarm: 0s; --t-swap: 0s; --t-pop: 0s; }
+}

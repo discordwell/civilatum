@@ -1,0 +1,75 @@
+.day {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--game-night);
+  /* While a neighbour knocks, the view steps back to this scale, toward its bottom centre, which frees a band
+     this tall across its top for the knock (hallway/DemandPopup) to sit in without covering anything. */
+  --knock: 0.85;
+  --knock-band: calc(var(--view-h) * (1 - var(--knock)));
+}
+.day-hud { position: absolute; z-index: var(--z-hud); top: 0; left: 0; right: 0; height: var(--hud-h); }
+.day-view { position: absolute; z-index: var(--z-view); top: var(--hud-h); left: 0; right: 0; height: var(--view-h); }
+.day-view > .vp { transform-origin: 50% 100%; transition: transform 0.28s var(--ease-out); }
+.day > .ov-flash { top: var(--hud-h); }
+
+/* Toasts the shell draws (see shellToastSides): a laptop draws its own side's toasts, the shell the rest, each in a
+   place clear of anything you click (and a toast never takes a click; see kit Toast.css).
+   - On a laptop, the room's and the other laptop's (cross-laptop alerts) show their newest toast in a small slot
+     over decoration: on the work laptop the wallpaper either side of the meeting ribbon, on the home laptop the
+     top of the game preview (on the Feed tab, the foot of the account rail).
+   - In the room, the room's on the wall over the desk, work's on the wall left of the poster, home's in the bottom
+     right corner, all clear of the room's hotspots and the busy card.
+   - Out of your apartment (the hallway and the rest of the building, the street), the room's under the HUD, one
+     line each; the laptops' only with cross-laptop alerts, one each in the top corners.
+   Each stack carries its transform origin at the view's bottom centre (--ox, --oy, in its own box), so it can
+   step back with the view when a neighbour knocks (below). */
+.day-toasts { position: absolute; z-index: var(--z-toast); max-width: 360px; transform-origin: var(--ox, 50%) var(--oy, 100%); transition: transform 0.28s var(--ease-out); }
+.day-toasts-room { top: calc(var(--hud-h) + 66px); left: 50%; transform: translateX(-50%); align-items: center; max-width: 560px; --ox: 50%; --oy: calc(var(--view-h) - 66px); }
+
+/* laptop slots and the hallway wall: one toast, two lines, compact (the room's work stack is compact too, to stay
+   clear of the fridge menu under it) */
+:is(.day-toasts-in-work, .day-toasts-in-home, :is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street):not(.day-toasts-room)) { width: 262px; max-width: none; align-items: stretch; }
+:is(.day-toasts-in-work, .day-toasts-in-home, :is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street):not(.day-toasts-room)) > .k-toast:not(:last-child) { display: none; }
+:is(.day-toasts-in-work, .day-toasts-in-home, :is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street):not(.day-toasts-room), .day-toasts-in-room.day-toasts-work) > .k-toast { width: 100%; max-width: none; font-size: 12.5px; line-height: 1.3; }
+:is(.day-toasts-in-work, .day-toasts-in-home, :is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street):not(.day-toasts-room), .day-toasts-in-room.day-toasts-work) > .k-toast:is(.k-dev, .k-game) { padding: 7px 10px; }
+:is(.day-toasts-in-work, .day-toasts-in-home, :is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street):not(.day-toasts-room), .day-toasts-in-room.day-toasts-work) > .k-toast.k-gov { font-size: var(--w-xs); }
+:is(.day-toasts-in-work, .day-toasts-in-home, :is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street):not(.day-toasts-room), .day-toasts-in-room.day-toasts-work) > .k-toast.k-gov .k-toast-title { height: 15px; }
+:is(.day-toasts-in-work, .day-toasts-in-home, :is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street):not(.day-toasts-room), .day-toasts-in-room.day-toasts-work) > .k-toast.k-gov .k-toast-body { padding: 5px 8px 6px 6px; }
+:is(.day-toasts-in-work, .day-toasts-in-home, :is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street):not(.day-toasts-room), .day-toasts-in-room.day-toasts-work) .k-toast-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+.day-toasts-in-work.day-toasts-room { left: 40px; top: calc(var(--hud-h) + 36px); transform: none; --ox: 680px; --oy: calc(var(--view-h) - 36px); }
+.day-toasts-in-work.day-toasts-home { right: 78px; top: calc(var(--hud-h) + 36px); --ox: calc(100% + 78px - 720px); --oy: calc(var(--view-h) - 36px); }
+.day-toasts-in-home.day-toasts-work { right: 178px; top: calc(var(--hud-h) + 88px); --ox: calc(100% + 178px - 720px); --oy: calc(var(--view-h) - 88px); }
+.day-toasts-in-home.day-toasts-room { left: auto; right: 178px; top: calc(var(--hud-h) + 150px); transform: none; --ox: calc(100% + 178px - 720px); --oy: calc(var(--view-h) - 150px); }
+/* The Feed tab covers the game preview with the GitHub issues; there the slots sit at the foot of the account rail. */
+.day:has(.ft-root) .day-toasts-in-home { left: 106px; right: auto; top: auto; width: 224px; transform: none; --ox: 614px; }
+.day:has(.ft-root) .day-toasts-in-home.day-toasts-room { bottom: 106px; --oy: calc(100% + 106px); }
+.day:has(.ft-root) .day-toasts-in-home.day-toasts-work { bottom: 172px; --oy: calc(100% + 172px); }
+.day-toasts-in-room.day-toasts-room { left: 580px; transform: none; align-items: flex-start; max-width: 480px; --ox: 140px; }
+.day-toasts-in-room.day-toasts-work { left: 290px; top: calc(var(--hud-h) + 68px); width: 262px; align-items: stretch; --ox: 430px; --oy: calc(var(--view-h) - 68px); }
+.day-toasts-in-room.day-toasts-home { right: 24px; bottom: 40px; align-items: flex-end; --ox: calc(100% + 24px - 720px); --oy: calc(100% + 40px); }
+:is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street).day-toasts-work { left: 24px; top: calc(var(--hud-h) + 100px); --ox: 696px; --oy: calc(var(--view-h) - 100px); }
+:is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street).day-toasts-home { right: 24px; top: calc(var(--hud-h) + 70px); --ox: calc(100% + 24px - 720px); --oy: calc(var(--view-h) - 70px); }
+/* The room's, out of your apartment: under the HUD, clear of the errand's note, one line each. */
+:is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street).day-toasts-room { left: 620px; top: calc(var(--hud-h) + 56px); width: 520px; max-width: none; gap: 4px; transform: none; --ox: 100px; --oy: calc(var(--view-h) - 56px); }
+.day :is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street).day-toasts-room > .k-toast { max-width: 100%; padding: 4px 12px; font-size: 12.5px; line-height: 1.25; }
+:is(.day-toasts-in-hallway, .day-toasts-in-roof, .day-toasts-in-lobby, .day-toasts-in-laundry, .day-toasts-in-street).day-toasts-room .k-toast-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* A neighbour at the door can interrupt any view. The view and the toasts over it step back (each toast stack
+   toward the view's bottom centre, its --ox/--oy) and the knock takes the band that frees across the top. */
+.day-demand { position: absolute; z-index: var(--z-modal); inset: var(--hud-h) 0 0 0; pointer-events: none; }
+.day:has(.day-demand .dp) .day-view > .vp,
+.day:has(.day-demand .dp) .day-toasts { transform: scale(var(--knock)); }
+@media (prefers-reduced-motion: reduce) {
+  .day-view > .vp, .day-toasts { transition: none; }
+}
+
+/* Paused: both laptops, the toasts, the neighbour at the door and a text from your boss are hidden, not dimmed. A
+   pause that left an email or a decision card readable would be free thinking time, the strongest habit the balance
+   bot found. */
+.day.is-paused .day-view,
+.day.is-paused .day-toasts,
+.day.is-paused .day-demand,
+.day.is-paused .bt { visibility: hidden; }

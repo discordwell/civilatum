@@ -1,0 +1,98 @@
+/* Shared by the four screens outside the running day. They are game-layer scenes: plum night, lamp amber,
+   Anybody. Props from the two laptops (gov forms, dev panes) sit on them like objects on a desk. */
+.sc-screen {
+  /* materials that only exist on these screens */
+  --sc-paper: #f6f1e4;
+  --sc-paper-edge: #d8cdb4;
+  --sc-paper-ink: #2a2520;
+  --sc-paper-dim: #6f665a;
+  --sc-news: #ebe4d3;
+  --sc-news-ink: #1e1a16;
+  --sc-sticky: #ffe27a;
+  --sc-sticky-ink: #3b3112;
+  --sc-desk-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 2px 0 rgba(0, 0, 0, 0.12), 0 22px 40px rgba(10, 4, 18, 0.55);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--game-night);
+  color: var(--game-ink);
+  font-family: var(--font-game);
+  font-size: var(--g-sm);
+  line-height: 1.35;
+}
+
+/* a small heading inside a game-layer block: bold, italic, sentence case */
+.sc-screen h2 {
+  font-size: 18px;
+  font-weight: 850;
+  font-style: italic;
+  font-stretch: 112%;
+  line-height: 1.1;
+}
+
+/* the big italic numerals of the game layer */
+.sc-num {
+  font-family: var(--font-game);
+  font-weight: 880;
+  font-style: italic;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 0.95;
+}
+
+/* A sheet of paper lying on the desk. */
+.sc-paper {
+  position: relative;
+  background: var(--sc-paper);
+  color: var(--sc-paper-ink);
+  box-shadow: var(--sc-desk-shadow);
+}
+
+/* The post-it every desk has. */
+.sc-sticky {
+  position: relative;
+  padding: 16px 18px 18px;
+  background: linear-gradient(180deg, #fff0a6 0%, var(--sc-sticky) 18%, #f7d660 100%);
+  color: var(--sc-sticky-ink);
+  font-family: var(--font-home);
+  font-variation-settings: var(--home-casual);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.32;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 14px 22px rgba(10, 4, 18, 0.45);
+  transform: rotate(-1.6deg);
+}
+.sc-sticky::before {
+  /* a strip of tape */
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 72px;
+  height: 20px;
+  margin-left: -36px;
+  background: rgba(255, 255, 255, 0.42);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  transform: rotate(3deg);
+}
+.sc-sticky b { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 800; opacity: 0.7; }
+
+/* string lights along the top edge of a night scene, like the bedroom */
+.sc-lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 70px;
+  pointer-events: none;
+}
+.sc-lights path { fill: none; stroke: rgba(255, 242, 220, 0.18); stroke-width: 1.5; }
+.sc-lights circle { fill: #ffd58a; filter: drop-shadow(0 0 6px rgba(255, 181, 71, 0.9)); }
+
+/* Until a screen takes keys (useScreenKeys waits out the player's typing), the key caps on its buttons sit dark
+   and flat; they light up the moment a key would act. Clicks work all along. */
+.sc-screen button .k-kbd { transition: opacity 260ms ease-out, filter 260ms ease-out; }
+.sc-keys-wait button .k-kbd { opacity: 0.28; filter: saturate(0); }

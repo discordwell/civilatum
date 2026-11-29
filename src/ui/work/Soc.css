@@ -1,0 +1,115 @@
+/* ---------- Watchfloor SOC Console ---------- */
+.wsoc { grid-area: soc; min-height: 0; }
+.wsoc-body { background: var(--work-beige); }
+.wsoc-holding { color: var(--work-navy); font-weight: 700; animation: wc-dot 1s steps(1) infinite; }
+.wsoc-costing { color: var(--work-red); font-weight: 700; }
+.wsoc-body { position: relative; }
+
+.wsoc-inc {
+  flex: none;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  background: var(--work-beige-2);
+  border-bottom: 1px solid var(--work-rule);
+  font-size: var(--w-xs);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.wsoc-sev { flex: none; padding: 1px 5px; background: var(--work-red); color: #fff; font-weight: 700; }
+.wsoc-clear { flex: none; padding: 1px 5px; background: var(--work-green); color: #fff; font-weight: 700; }
+.wsoc-stage { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--work-ink); }
+.wsoc-stage b { color: var(--work-red); }
+.wsoc-adv { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--work-grey); }
+.wsoc-adv b { color: var(--work-ink-strong); letter-spacing: 0.04em; text-transform: uppercase; }
+.wsoc-calm .wsoc-adv b { text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+.wsoc-breach { flex: none; padding: 7px 10px 9px; background: var(--work-paper); border-bottom: 1px solid var(--work-rule); }
+.wsoc-top { display: flex; align-items: flex-end; gap: 12px; }
+.wsoc-big { font-size: 34px; font-weight: 800; line-height: 0.9; letter-spacing: -0.02em; color: var(--work-red); font-variant-numeric: tabular-nums; }
+.wsoc-big.wsoc-big-ok { color: var(--work-green); }
+.wsoc-lbl { font-size: var(--w-sm); font-weight: 600; color: var(--work-ink); }
+.wsoc-lbl small { display: block; font-size: var(--w-xs); font-weight: 400; color: var(--work-grey); }
+.wsoc-rate { margin-left: auto; text-align: right; font-size: var(--w-xs); line-height: 1.45; color: var(--work-grey); white-space: nowrap; }
+.wsoc-rate b { color: var(--work-red); }
+.wsoc-rate em { font-style: normal; font-weight: 700; color: var(--work-green); }
+.wsoc-meter.k-meter { margin-top: 15px; }
+.wsoc-meter .k-meter-mark:last-child { border-left-style: solid; border-left-color: var(--work-red); }
+
+/* the sixteen systems */
+.wsoc-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 4px;
+  padding: 6px;
+}
+.wsoc-sys {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 5px 6px 6px;
+  background: #f3f1ea;
+  border: 1px solid var(--work-rule-soft);
+  animation: wsoc-change 0.45s steps(3, jump-none);
+}
+@keyframes wsoc-change { from { outline: 2px solid var(--work-navy-2); outline-offset: -2px; } }
+.wsoc-head { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.wsoc-head > b { flex: 1 1 auto; min-width: 0; font-size: 10px; font-weight: 700; line-height: 12px; letter-spacing: -0.005em; color: #2b2b2b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wsoc-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #7aa57c; }
+.wsoc-t { flex: none; font-family: var(--font-game); font-size: 12px; font-weight: 860; font-style: italic; font-stretch: 105%; line-height: 12px; color: #7a5600; font-variant-numeric: tabular-nums; }
+.wsoc-row { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 18px; }
+.wsoc-st { flex: 1 1 auto; min-width: 0; font-size: var(--w-xxs); letter-spacing: -0.01em; line-height: 18px; color: var(--work-grey); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.wsoc-row > .wsoc-btn.k-btn { flex: 1 1 auto; width: auto; min-width: 0; }
+.wsoc-sys .wsoc-btn.k-btn.k-gov { height: 19px; padding: 0 4px; font-size: var(--w-xs); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* probed: amber, with its clock beside the button and a fuse along the bottom that burns down */
+.wsoc-probed { background: var(--work-amber-bg); border-color: var(--work-amber-line); }
+.wsoc-probed .wsoc-dot { background: var(--work-amber); }
+.wsoc-fuse { position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--left) * 100%); background: var(--work-amber); transition: width 0.2s linear; }
+.wsoc-hurry { border-color: var(--work-red); }
+.wsoc-hurry .wsoc-t { color: var(--work-red); }
+.wsoc-hurry .wsoc-fuse { background: var(--work-red); }
+/* The probe that falls first: red rail and a clock that blinks faster as it runs out. */
+.wsoc-sys.w-next { z-index: 1; border-color: var(--work-red); box-shadow: inset 0 0 0 1px var(--work-red), 0 0 0 2px rgba(255, 59, 78, calc(0.45 + 0.55 * var(--hurry))), 0 0 calc(6px + 14px * var(--hurry)) rgba(255, 59, 78, 0.55); }
+.wsoc-sys.w-next .wsoc-t { color: var(--work-red); font-size: 13px; animation: w-pulse calc(1.2s - 0.8s * var(--hurry)) steps(2, jump-none) infinite; }
+
+/* compromised: the breach meter climbs while any is, so it stays loud until you isolate it */
+.wsoc-compromised { background: repeating-linear-gradient(135deg, #f6cdc8 0 6px, #f1bcb6 6px 12px); border-color: var(--work-red); box-shadow: inset 0 0 0 1px var(--work-red); }
+.wsoc-compromised .wsoc-head > b { color: #7d150f; }
+.wsoc-compromised .wsoc-dot { background: var(--work-red); box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.25); animation: wc-dot 0.8s steps(1) infinite; }
+.wsoc-compromised .wsoc-btn.k-btn.k-gov:not(:disabled) { background: var(--work-red); border-color: #7d150f; color: #fff; }
+
+.wsoc-isolated { background: repeating-linear-gradient(135deg, #e1e6ef 0 5px, #d3dae7 5px 10px); border-color: #a9b6cc; }
+.wsoc-isolated .wsoc-dot { background: var(--work-navy-2); }
+.wsoc-isolated .wsoc-st { color: var(--work-navy); font-weight: 600; }
+.wsoc-isolated .wsoc-fuse { background: var(--work-navy-2); }
+
+/* holding a containment: the caption and seconds on a bar that fills */
+.wsoc-working { border-color: var(--work-navy-2); box-shadow: inset 0 0 0 1px var(--work-navy-2); }
+.wsoc-prog { padding: 0 3px; background: linear-gradient(90deg, rgba(47, 74, 122, 0.22) calc(var(--v) * 100%), rgba(255, 255, 255, 0.5) 0); box-shadow: inset 0 0 0 1px rgba(47, 74, 122, 0.35); }
+.wsoc-prog .wsoc-st { color: var(--work-navy); font-weight: 700; }
+.wsoc-prog small { flex: none; font-size: var(--w-xxs); font-weight: 700; color: var(--work-navy); font-variant-numeric: tabular-nums; }
+.wsoc-sys .wpop { left: 50%; top: 50%; z-index: 4; padding: 2px 5px 3px; font-size: 11px; font-stretch: 100%; }
+
+/* Before a probe lands, the console warms: a glow that rises with incident.warning. */
+.wsoc.wsoc-warned .wsoc-grid { box-shadow: inset 0 0 0 2px rgba(242, 176, 30, calc(0.9 * var(--soc-warn))), inset 0 0 calc(40px * var(--soc-warn)) rgba(242, 176, 30, calc(0.6 * var(--soc-warn))); }
+
+/* the alert log */
+.wsoc-log { flex: none; height: 70px; display: flex; flex-direction: column; margin: 0 6px 6px; background: var(--work-field); border: 1px solid var(--work-rule); box-shadow: inset 1px 1px 0 #c9c1ae; }
+.wsoc-log-head { flex: none; height: 16px; display: flex; align-items: center; justify-content: space-between; padding: 0 6px; background: var(--work-beige-2); border-bottom: 1px solid var(--work-rule-soft); font-size: var(--w-xxs); color: var(--work-grey); }
+.wsoc-log-head b { color: var(--work-ink); font-size: var(--w-xs); }
+.wsoc-log ol { flex: 1; min-height: 0; margin: 0; padding: 2px 0; list-style: none; overflow: hidden; }
+.wsoc-log li { display: flex; gap: 8px; padding: 1px 6px; font-size: var(--w-xs); line-height: 1.35; color: var(--work-ink); white-space: nowrap; }
+.wsoc-log li time { flex: none; width: 54px; color: var(--work-grey); font-variant-numeric: tabular-nums; }
+.wsoc-log li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wsoc-log li.wsoc-new { background: var(--work-amber-bg); animation: wsoc-new 0.6s steps(2, jump-none) 2; }
+@keyframes wsoc-new { 50% { background: transparent; } }

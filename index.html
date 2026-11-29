@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#1d1729" />
+    <title>Civilatum</title>
+    <meta name="description" content="A parody game. You are a government CIO. Your bureau is being hacked. On the other laptop, a fleet of Claude agents is building your hex strategy game. Ship it before you are fired." />
+    <!-- Link previews. The site is released at discordwell.com/civilatum/; a preview image needs an absolute URL. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Civilatum: one more turn, one more breach" />
+    <meta property="og:description" content="A parody game. Two laptops, one pair of eyes. Ship your vibe-coded strategy game in as few days as you can without getting fired." />
+    <meta property="og:url" content="https://discordwell.com/civilatum/" />
+    <meta property="og:image" content="https://discordwell.com/civilatum/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 28 9v14l-12 7L4 23V9z' fill='%23ffb547' stroke='%231d1729' stroke-width='2'/%3E%3Cpath d='M16 9l6 3.5v7L16 23l-6-3.5v-7z' fill='%231d1729'/%3E%3C/svg%3E" />
+    <style>
+      html, body { margin: 0; background: #0e0b16; }
+      /* Shown while the game downloads; React replaces it. System fonts only: the game's are not here yet. */
+      .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 16px; text-align: center; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .boot b { font-size: clamp(40px, 9vw, 88px); font-weight: 900; font-style: italic; letter-spacing: 0.02em; text-transform: uppercase; color: #ffb547; text-shadow: 0 3px 0 #b8641c; }
+      .boot span { font-size: 15px; font-weight: 600; color: #b3a6c4; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot" role="status">
+        <b>Civilatum</b>
+        <span>Booting two laptops. The government one is installing updates.</span>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

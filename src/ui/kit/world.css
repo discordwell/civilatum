@@ -1,0 +1,59 @@
+/* Tone palettes per world. A component root carries `k-<world>` and maybe `k-tone-<tone>`, which sets
+   `--tone` (the color) and `--tone-ink` (text that sits on a solid fill of it). The game palette is also the
+   default on :root, so a tone used outside any world still has a color. */
+:root, .k-game {
+  --k-neutral: var(--game-dim);
+  --k-good: var(--meter-security);
+  --k-warn: var(--game-lamp);
+  --k-bad: var(--meter-heat);
+  --k-info: #8fc7ff;
+  --k-hype: var(--meter-tier);
+  --k-alarm: var(--alarm);
+  --k-ink-on: var(--game-night);
+  --k-surface: var(--game-night);
+}
+.k-gov {
+  --k-neutral: var(--work-grey);
+  --k-good: var(--work-green);
+  --k-warn: var(--work-amber);
+  --k-bad: var(--work-red);
+  --k-info: var(--work-link);
+  --k-hype: var(--work-navy-2);
+  --k-alarm: var(--work-red);
+  --k-ink-on: #fff;
+  --k-surface: var(--work-beige);
+}
+.k-dev {
+  --k-neutral: var(--home-dim);
+  --k-good: var(--home-mint);
+  --k-warn: var(--home-amber);
+  --k-bad: var(--home-coral);
+  --k-info: var(--home-sky);
+  --k-hype: var(--home-lilac);
+  --k-alarm: var(--alarm);
+  --k-ink-on: var(--home-ink);
+  --k-surface: var(--home-pane-solid);
+}
+
+.k-tone-neutral { --tone: var(--k-neutral); }
+.k-tone-good { --tone: var(--k-good); }
+.k-tone-warn { --tone: var(--k-warn); }
+.k-tone-bad { --tone: var(--k-bad); }
+.k-tone-info { --tone: var(--k-info); }
+.k-tone-hype { --tone: var(--k-hype); }
+.k-tone-alarm { --tone: var(--k-alarm); }
+[class*="k-tone-"] { --tone-ink: var(--k-ink-on); }
+.k-gov.k-tone-warn, .k-gov.k-tone-neutral { --tone-ink: #fff; }
+.k-dev.k-tone-alarm, .k-game.k-tone-alarm { --tone-ink: #fff; }
+
+/* WorldScope: text inside inherits the world's type. */
+.k-world { display: contents; }
+.k-world.k-world-fill { display: block; width: 100%; height: 100%; }
+.k-world.k-gov { font-family: var(--font-work); font-size: var(--w-sm); line-height: 1.3; color: var(--work-ink); }
+.k-world.k-dev { font-family: var(--font-home); font-variation-settings: var(--home-mono); font-size: var(--h-sm); line-height: 1.45; color: var(--home-text); }
+.k-world.k-game { font-family: var(--font-game); font-size: var(--g-sm); line-height: 1.35; color: var(--game-ink); }
+
+/* Handy text classes for the agent voice on the home laptop and game-layer numerals anywhere. */
+.k-casual { font-variation-settings: var(--home-casual); }
+.k-mono { font-family: var(--font-home); font-variation-settings: var(--home-mono); }
+.k-hype-num { font-family: var(--font-game); font-weight: 860; font-style: italic; font-stretch: 108%; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }

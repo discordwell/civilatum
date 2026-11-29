@@ -1,0 +1,301 @@
+import { describe, expect, it } from 'vitest'
+import { createGame } from '../../sim/core'
+import type { Email, GameState, Meeting, Ping } from '../../sim/types'
+import type { WorkKey } from './model'
+import {
+  EMAIL_ACTIONS,
+  ENTER_CALLED_ON,
+  actionEnabled,
+  awayLabel,
+  cycleSelection,
+  dueLabel,
+  enterTarget,
+  foldCount,
+  frontPing,
+  liveMeeting,
+  HURRY_SEC,
+  nextHurt,
+  nextMark,
+  pickSelection,
+  replyView,
+  routeWorkKey,
+  sortInbox,
+  speedWord,
+} from './model'
+
+const key = (k: string, over: Partial<WorkKey> = {}): WorkKey => ({
+  key: k,
+  shift: false,
+  repeat: false,
+  typing: k.length === 1 && !/[0-9]/.test(k),
+  digit: /^[1-9]$/.test(k) ? Number(k) : 0,
+  ...over,
+})
+
+function email(id: string, over: Partial<Email> = {}): Email {
+  return {
+    id,
+    contentId: id,
+    fromName: 'Someone',
+    fromAddress: 'someone@treasury.example',
+    subject: `Subject ${id}`,
+    body: 'Body.',
+    kind: 'approval',
+    correct: 'approve',
+    replyText: 'Noted. Holding for the next sync, pending review.',
+    replyTyped: 0,
+    urgency: 2,
+    timeLeft: 40,
+    timeTotal: 50,
+    state: 'open',
+    ...over,
+  }
+}
+function ping(id: string, timeLeft: number): Ping {
+  return {
+    id,
+    contentId: id,
+    fromName: 'Boss',
+    fromRole: 'Chief of Staff',
+    text: 'you there?',
+    replies: [
+      { text: 'a', good: true },
+      { text: 'b', good: false },
+      { text: 'c', good: false },
+    ],
+    timeLeft,
+    timeTotal: 25,
+    state: 'open',
+  }
+}
+function meeting(id: string, over: Partial<Meeting> = {}): Meeting {
+  return { id, contentId: id, title: id, organizer: 'Org', startMin: 600, endMin: 660, state: 'scheduled', ringLeft: 0, callout: null, calloutsLeft: 1, pendingCallouts: [], nextCalloutIn: 0, ...over }
+}
+
+/** A real new game on the work laptop with an inbox, two pings and a calendar of our own. */
+function work(): GameState {
+  const s = createGame(7)
+  s.clock.phase = 'day'
+  s.player.view = 'work'
+  s.work.emails = [
+    email('e4', { timeLeft: 60, timeTotal: 75 }),
+    email('e3', { timeLeft: 30 }),
+    email('e2', { timeLeft: 20, kind: 'phish', correct: 'report' }),
+    email('e1', { timeLeft: 9, kind: 'reply', correct: 'reply', replyText: 'Go with "aware of reports".', replyTyped: 14 }),
+  ]
+  s.work.pings = [ping('p2', 20), ping('p1', 11)] // newest first
+  s.work.meetings = [meeting('m1', { state: 'over' }), meeting('m2', { state: 'joined' }), meeting('m3', { startMin: 900, endMin: 930 })]
+  return s
+}
+const sorted = (s: GameState) => sortInbox(s.work.emails, s.clock.elapsedSec, new Map())
+const focus = (selectedId: string | null, frontPingId: string | null = null) => ({ selectedId, frontPingId })
+
+describe('the inbox', () => {
+  it('sorts by deadline and keeps a resolved email in place while its stamp shows', () => {
+    const s = work()
+    const memo = new Map<string, number>()
+    expect(sortInbox(s.work.emails, 10, memo).map((e) => e.id)).toEqual(['e1', 'e2', 'e3', 'e4'])
+    // e2 is handled: the sim sets its linger timer, which is shorter than e1's deadline.
+    const e2 = s.work.emails.find((e) => e.id === 'e2')!
+    e2.state = 'done'
+    e2.timeLeft = 3
+    expect(sortInbox(s.work.emails, 11, memo).map((e) => e.id)).toEqual(['e1', 'e2', 'e3', 'e4'])
+  })
+
+  it('keeps the selection while it is open, then falls to the most urgent open email', () => {
+    const s = work()
+    const list = sorted(s)
+    expect(pickSelection(list, null)).toBe('e1')
+    expect(pickSelection(list, 'e3')).toBe('e3')
+    s.work.emails.find((e) => e.id === 'e3')!.state = 'wrong'
+    expect(pickSelection(list, 'e3')).toBe('e1')
+    expect(pickSelection([], 'e3')).toBeNull()
+  })
+
+  it('cycles open emails with Tab and Shift+Tab, wrapping and skipping resolved ones', () => {
+    const s = work()
+    s.work.emails.find((e) => e.id === 'e2')!.state = 'done'
+    const list = sorted(s)
+    expect(cycleSelection(list, 'e1', 1)).toBe('e3')
+    expect(cycleSelection(list, 'e4', 1)).toBe('e1')
+    expect(cycleSelection(list, 'e1', -1)).toBe('e4')
+  })
+
+  it('offers the same actions on every kind of email, so the buttons never give the answer away', () => {
+    const s = work()
+    const enabledSets = s.work.emails.map((e) => EMAIL_ACTIONS.filter((a) => actionEnabled({ ...e, replyTyped: 0 }, a, 1)).join(','))
+    expect(new Set(enabledSets).size).toBe(1)
+    expect(enabledSets[0]).toBe('approve,deny,delegate,report,archive')
+  })
+
+  it("fills the reply field from the sim's own reply on every kind of email, so mashing never tells the kinds apart", () => {
+    const s = work()
+    const real = s.work.emails.find((e) => e.id === 'e1')!
+    const phish = s.work.emails.find((e) => e.id === 'e2')!
+    expect(replyView({ ...real, replyTyped: 0 }).started).toBe(false)
+    expect(replyView(phish).started).toBe(false)
+    const a = replyView({ ...real, replyTyped: 6 })
+    const b = replyView({ ...phish, replyTyped: 6 })
+    expect(a.typed).toBe(real.replyText.slice(0, 6))
+    expect(b.typed).toBe(phish.replyText.slice(0, 6))
+    expect(b.started && !b.complete).toBe(true)
+    // A finished reply unlocks Reply on any email, which the sim then grades like any other action.
+    expect(actionEnabled({ ...phish, replyTyped: phish.replyText.length }, 'reply', 1)).toBe(true)
+    expect(actionEnabled({ ...phish, replyTyped: phish.replyText.length - 1 }, 'reply', 1)).toBe(false)
+  })
+
+  it('enables Reply only once the reply is fully typed, and Delegate only with delegations left', () => {
+    const e = { ...work().work.emails.find((x) => x.id === 'e1')! }
+    expect(actionEnabled(e, 'reply', 1)).toBe(false)
+    e.replyTyped = e.replyText.length
+    expect(actionEnabled(e, 'reply', 1)).toBe(true)
+    expect(actionEnabled(e, 'delegate', 0)).toBe(false)
+    expect(actionEnabled({ ...e, state: 'done' }, 'archive', 1)).toBe(false)
+  })
+
+  it('reads deadlines and time away in in-game minutes', () => {
+    expect(dueLabel(9)).toBe('Due in 18 min')
+    expect(dueLabel(37.5)).toBe('Due in 1 hr 15 min')
+    expect(dueLabel(30)).toBe('Due in 1 hr')
+    expect(dueLabel(0)).toBe('Overdue')
+    expect(awayLabel(25)).toBe('50 min')
+    expect(awayLabel(35)).toBe('1 hr 10 min')
+  })
+})
+
+describe('pings and meetings', () => {
+  it('puts the ping that runs out first in front unless you brought another forward', () => {
+    const s = work()
+    expect(frontPing(s.work.pings, null)?.id).toBe('p1')
+    expect(frontPing(s.work.pings, 'p2')?.id).toBe('p2')
+    s.work.pings.find((p) => p.id === 'p1')!.state = 'done'
+    expect(frontPing(s.work.pings, 'p1')?.id).toBe('p2')
+  })
+
+  it('lets a callout beat a ringing call beat a joined one', () => {
+    const s = work()
+    const joined = s.work.meetings[1]!
+    joined.callout = { question: 'q', bluff: 'b', timeLeft: 4, timeTotal: 7 }
+    expect(liveMeeting(s.work.meetings)?.kind).toBe('callout')
+    joined.callout = null
+    expect(liveMeeting(s.work.meetings)?.kind).toBe('joined')
+    s.work.meetings[2]!.state = 'ringing'
+    expect(liveMeeting(s.work.meetings)?.kind).toBe('ringing')
+  })
+})
+
+describe('the work toast stack', () => {
+  // Heights as the work laptop measured them in play (day 2, 10:19): two phish tells, a wrong call, a skipped
+  // meeting, in a 236 px corner with 4 px gaps. Open, the oldest headline was pushed off the top.
+  const burst = [85, 98, 65, 52]
+  const height = (open: readonly number[], n: number, bar: number, gap: number) => open.reduce((a, h, i) => a + (i < n ? bar : h), 0) + gap * (open.length - 1)
+
+  it('folds the oldest to a title bar until all of them fit, so every headline shows', () => {
+    const n = foldCount(burst, 236, 15, 4)
+    expect(n).toBe(2)
+    expect(height(burst, n, 15, 4)).toBeLessThanOrEqual(236)
+    expect(height(burst, n - 1, 15, 4)).toBeGreaterThan(236)
+  })
+
+  it('folds nothing while they fit, and never the newest', () => {
+    expect(foldCount([52, 65], 236, 15, 4)).toBe(0)
+    expect(foldCount([300], 236, 15, 4)).toBe(0)
+    expect(foldCount([120, 120, 120, 200], 236, 15, 4)).toBe(3)
+  })
+})
+
+describe('what hurts next', () => {
+  it('picks the countdown that runs out first across mail, chat, calls and the SOC, skipping the system you are containing', () => {
+    const s = work()
+    expect(nextHurt(s)).toEqual({ key: 'email:e1', left: 9 })
+    s.incident.nodes[3]!.state = 'probed'
+    s.incident.nodes[3]!.timer = 5
+    expect(nextHurt(s)?.key).toBe(`node:${s.incident.nodes[3]!.id}`)
+    s.incident.containing = { nodeId: s.incident.nodes[3]!.id, remaining: 1, total: 1.5 }
+    expect(nextHurt(s)?.key).toBe('email:e1')
+    s.work.meetings[2]!.state = 'ringing'
+    s.work.meetings[2]!.ringLeft = 3
+    expect(nextHurt(s)).toEqual({ key: 'call:m3', left: 3 })
+  })
+
+  it('marks the next thing only in its last seconds, louder as it runs out', () => {
+    const s = work()
+    for (const e of s.work.emails) e.timeLeft = HURRY_SEC + 5
+    s.work.pings = []
+    expect(nextMark(s)).toBeNull()
+    s.work.emails[0]!.timeLeft = HURRY_SEC * 0.8
+    const early = nextMark(s)!
+    s.work.emails[0]!.timeLeft = HURRY_SEC * 0.2
+    const late = nextMark(s)!
+    expect(early.key).toBe('email:e4')
+    expect(late.hurry).toBeGreaterThan(early.hurry)
+    expect(late.hurry).toBeLessThanOrEqual(1)
+  })
+
+  it('words a quick answer as fast and a last-second one as just in time', () => {
+    expect(speedWord(0.9)).toBe('Fast')
+    expect(speedWord(0.4)).toBe('On time')
+    expect(speedWord(0.05)).toBe('Just in time')
+  })
+})
+
+describe('keys on the work laptop', () => {
+  it('Space unmutes when you are called on, and types otherwise', () => {
+    const called = work()
+    called.work.meetings[1]!.callout = { question: 'q', bluff: 'b', timeLeft: 4, timeTotal: 7 }
+    expect(routeWorkKey(called, focus('e1', 'p1'), sorted(called), key(' '))).toEqual({ type: 'work/answerCallout', meetingId: 'm2' })
+    const calm = work()
+    expect(routeWorkKey(calm, focus('e1', 'p1'), sorted(calm), key(' '))).toEqual({ type: 'work/typeReply', emailId: 'e1', keys: 1 })
+  })
+
+  it('letters type one key at a time into the selected email, and a held-down key does not count', () => {
+    const s = work()
+    expect(routeWorkKey(s, focus('e3'), sorted(s), key('j'))).toEqual({ type: 'work/typeReply', emailId: 'e3', keys: 1 })
+    expect(routeWorkKey(s, focus('e3'), sorted(s), key('j', { repeat: true }))).toBe('eat')
+    expect(routeWorkKey(s, focus(null), [], key('j'))).toBeNull()
+  })
+
+  it('Enter sends a finished reply, else joins a ringing call, even with a reply half written', () => {
+    const s = work()
+    const list = sorted(s)
+    const e1 = s.work.emails.find((e) => e.id === 'e1')!
+    s.work.meetings[2]!.state = 'ringing'
+    // e1 has 14 characters typed: an unfinished reply cannot be sent, so Enter answers the call.
+    expect(routeWorkKey(s, focus('e1'), list, key('Enter'))).toEqual({ type: 'work/joinMeeting', meetingId: 'm3' })
+    expect(enterTarget(s, e1)).toBe('join')
+    // On an email with nothing typed, the same.
+    expect(routeWorkKey(s, focus('e3'), list, key('Enter'))).toEqual({ type: 'work/joinMeeting', meetingId: 'm3' })
+    // A finished reply wins.
+    e1.replyTyped = e1.replyText.length
+    expect(routeWorkKey(s, focus('e1'), list, key('Enter'))).toEqual({ type: 'work/email', emailId: 'e1', action: 'reply' })
+    expect(enterTarget(s, e1)).toBe('reply')
+  })
+
+  it('Enter with nothing to send or join is refused out loud: the sim says to finish the reply, or the screen says there is nothing', () => {
+    const s = work()
+    const list = sorted(s)
+    // No call ringing, e1 half written: the reply goes to the sim, which says "Finish typing the reply first."
+    expect(routeWorkKey(s, focus('e1'), list, key('Enter'))).toEqual({ type: 'work/email', emailId: 'e1', action: 'reply' })
+    expect(enterTarget(s, s.work.emails.find((e) => e.id === 'e1')!)).toBeNull()
+    // An empty inbox and no call: refused with a line to show.
+    s.work.emails = []
+    const r = routeWorkKey(s, focus(null), [], key('Enter'))
+    expect(r).toMatchObject({ refuse: expect.stringMatching(/\w/) })
+    // Called on with nothing to send: the line says so and points at Space, not "nobody is calling".
+    s.work.meetings[1]!.callout = { question: 'q', bluff: 'b', timeLeft: 4, timeTotal: 7 }
+    const called = routeWorkKey(s, focus(null), [], key('Enter'))
+    expect(called).toEqual({ refuse: ENTER_CALLED_ON })
+    expect(ENTER_CALLED_ON).toMatch(/called on/)
+    expect(ENTER_CALLED_ON).toMatch(/Space/)
+  })
+
+  it('digits answer the ping in front, and Tab moves the selection', () => {
+    const s = work()
+    const list = sorted(s)
+    expect(routeWorkKey(s, focus('e1', 'p1'), list, key('3'))).toEqual({ type: 'work/ping', pingId: 'p1', reply: 2 })
+    expect(routeWorkKey(s, focus('e1', 'p1'), list, key('4'))).toBeNull()
+    expect(routeWorkKey(s, focus('e1'), list, key('1'))).toBe('deny')
+    expect(routeWorkKey(s, focus('e1'), list, key('Tab'))).toEqual({ select: 'e2' })
+    expect(routeWorkKey(s, focus('e1'), list, key('Tab', { shift: true }))).toEqual({ select: 'e4' })
+  })
+})

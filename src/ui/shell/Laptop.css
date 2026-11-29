@@ -1,0 +1,130 @@
+/* A laptop up close. The other laptop sits off to one side: its side gets a dark margin for its light. */
+.lap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 60% at 50% 110%, rgba(122, 82, 56, 0.35), transparent 70%),
+    var(--game-night);
+  --peri: 156 123 255;
+  --peri-a: 0.2;
+  --peri-pulse: 1.4s;
+}
+
+.lap-bezel {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 30px;
+  right: 30px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #0c0a12;
+  transition: box-shadow 0.4s ease;
+}
+.lap-other-right .lap-bezel {
+  left: 24px;
+  right: 66px;
+  box-shadow: 0 0 0 1px #2a2433, inset 0 0 0 1px #1b1722, 3px 0 0 rgb(var(--peri) / var(--peri-a)), 18px 0 46px rgb(var(--peri) / calc(var(--peri-a) * 0.5));
+}
+.lap-other-left .lap-bezel {
+  left: 66px;
+  right: 24px;
+  box-shadow: 0 0 0 1px #2a2433, inset 0 0 0 1px #1b1722, -3px 0 0 rgb(var(--peri) / var(--peri-a)), -18px 0 46px rgb(var(--peri) / calc(var(--peri-a) * 0.5));
+}
+.lap-screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 6px; isolation: isolate; }
+.lap-work .lap-screen { background: var(--work-wallpaper); }
+.lap-home .lap-screen { background: var(--home-ink); }
+
+/* the other laptop's light on the dark margin: light, not UI */
+.lap-peri {
+  position: absolute;
+  z-index: var(--z-glow);
+  top: 0;
+  bottom: 0;
+  width: 150px;
+  pointer-events: none;
+  opacity: 0.8;
+}
+.lap-peri-right { right: 0; background: radial-gradient(120px 560px at 100% 50%, rgb(var(--peri) / var(--peri-a)) 0%, transparent 100%); }
+.lap-peri-left { left: 0; background: radial-gradient(120px 560px at 0% 50%, rgb(var(--peri) / var(--peri-a)) 0%, transparent 100%); }
+.lap:not(.lap-glow-calm):not(.lap-glow-locked) .lap-peri { animation: lap-pulse var(--peri-pulse) ease-in-out infinite; }
+@keyframes lap-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+/* the tab in the margin: the way back to the other laptop for the mouse */
+.lap-tab {
+  position: absolute;
+  z-index: calc(var(--z-glow) + 5);
+  top: 50%;
+  width: 48px;
+  max-height: calc(100% - 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--game-night);
+  box-shadow: 0 0 0 1px rgb(var(--peri) / 0.75), 0 0 24px rgb(var(--peri) / var(--peri-a));
+  color: var(--game-ink);
+  font-family: var(--font-game);
+  transform: translateY(-50%);
+  transition: transform var(--t-blip) var(--ease-out), box-shadow 0.3s;
+}
+.lap-tab-right { right: 8px; }
+.lap-tab-left { left: 8px; }
+.lap-tab:hover { box-shadow: 0 0 0 2px rgb(var(--peri) / 1), 0 0 34px rgb(var(--peri) / 0.7); }
+.lap-tab-right:hover { transform: translate(-3px, -50%); }
+.lap-tab-left:hover { transform: translate(3px, -50%); }
+/* (user, 2026-11-28) a first-time cue: the arrow toward a laptop you have never looked at pulses until you have been at it once */
+.lap-tab-cue .k-kbd { animation: lap-cue 1s ease-in-out infinite; }
+@keyframes lap-cue { 50% { transform: scale(1.3); box-shadow: 0 2px 0 var(--game-lamp-deep), 0 0 0 5px rgba(255, 181, 71, 0.4), 0 0 22px var(--game-lamp); } }
+@media (prefers-reduced-motion: reduce) { .lap-tab-cue .k-kbd { animation: none; outline: 3px solid var(--game-lamp); outline-offset: 2px; } }
+.lap-tab:active { transform: translateY(-50%) scale(0.97); }
+
+.lap-tab-name, .lap-alert-text {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font-stretch: 110%;
+}
+.lap-tab-left .lap-tab-name, .lap-tab-left .lap-alert-text { transform: rotate(180deg); }
+.lap-tab-name { font-size: 13px; font-weight: 800; }
+
+/* (user, 2026-11-27) a locked work laptop: a small padlock and the word, steady, in lock-screen grey */
+.lap-locked { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #9aa3b8; }
+.lap-tab-left .lap-locked { flex-direction: column-reverse; }
+.lap-locked-text { writing-mode: vertical-rl; white-space: nowrap; font-size: 12px; font-weight: 750; letter-spacing: 0.04em; font-stretch: 110%; }
+.lap-tab-left .lap-locked-text { transform: rotate(180deg); }
+
+.lap-lamp {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgb(var(--peri));
+  box-shadow: 0 0 12px rgb(var(--peri));
+  animation: lap-pulse var(--peri-pulse) ease-in-out infinite;
+}
+
+.lap-alerts { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 0; overflow: hidden; }
+.lap-alert { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; color: var(--c); }
+.lap-tab-left .lap-alert { flex-direction: column-reverse; }
+.lap-alert-text { font-size: 12px; font-weight: 750; overflow: hidden; text-overflow: ellipsis; }
+.lap-pip {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--game-night);
+  font-size: 12px;
+  font-weight: 900;
+  font-style: normal;
+}
+.lap-alert-alarm { --c: var(--alarm); }
+.lap-alert-alarm .lap-pip { color: #fff; animation: lap-pulse var(--t-alarm) ease-in-out infinite; }
+.lap-alert-bad { --c: var(--home-coral); }
+.lap-alert-warn { --c: var(--home-amber); }

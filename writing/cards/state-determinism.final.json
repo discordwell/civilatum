@@ -1,0 +1,386 @@
+{
+  "cards": [
+    {
+      "id": "state-determinism-entity-id-date-now",
+      "topic": "Date.now in game logic",
+      "difficulty": 1,
+      "tier": 0,
+      "agent": "Prototype compiles and boots! `npm run dev` draws a hex grid and two settlers.\nIDs come from createEntity() in src/sim/entities.ts, which returns `{ id: Date.now(), ...props }`, and entities live in a Map keyed by id.\nOne flaky test in spawn.test.ts:\n  FAIL  spawns two settlers on turn 0\n  expected entities.size 2, received 1\nIt passes whenever I step through it in the debugger, so it's timing. I'll add `await sleep(2)` between spawns in setupGame() and we're green.",
+      "question": "How should entity IDs be generated?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Use a counter kept in game state, id = state.nextId++, not Date.now()",
+          "correct": true,
+          "outcome": "Unique IDs, saved with the game, identical on every replay. Each settler gets its very own soul."
+        },
+        {
+          "id": "b",
+          "text": "Add the sleep so each spawn lands in its own millisecond",
+          "correct": false,
+          "outcome": "Setup goes green. Mid-game, two units spawn in one ms and fuse into a single, very confused settler."
+        }
+      ],
+      "explanation": "Wall-clock time is neither unique nor reproducible: two spawns in one ms collide, as the test shows. A counter in game state never collides, survives save/load and gives the same IDs on every replay."
+    },
+    {
+      "id": "state-determinism-worldgen-snapshot-retry",
+      "topic": "seeded RNG vs Math.random",
+      "difficulty": 1,
+      "tier": 1,
+      "agent": "Hex map generator is live: 40x25 axial grid with ocean, grassland, hills and mountains.\nterrain.ts picks each tile with `Math.random() < hillChance`. I added a snapshot test for generateMap({ width: 40, height: 25 }) and it's being picky:\n  FAIL  map.snapshot.test.ts > 40x25 map\n  - tile (12,-3): grassland\n  + tile (12,-3): hills\nThe diff is different every run, so it's just noise. Everything else is green (86/87). Plan: set `retry: 5` in vitest.config.ts and move on to rivers.",
+      "question": "How do you make the map snapshot test reliable?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Set retry: 5; 86 of 87 pass and this diff changes every run, so it's noise",
+          "correct": false,
+          "outcome": "Five retries, five brand-new continents, five failures. CI is still red, just five times slower."
+        },
+        {
+          "id": "b",
+          "text": "Pass a seeded RNG into generateMap and snapshot a fixed seed",
+          "correct": true,
+          "outcome": "Seed 42 makes the same continent every time. The snapshot finally means something."
+        }
+      ],
+      "explanation": "Math.random has no seed, so every run makes a different map and the snapshot can never hold. A seeded RNG makes generation reproducible, which saves, replays and bug reports also need."
+    },
+    {
+      "id": "state-determinism-shared-unit-template",
+      "topic": "mutating shared state",
+      "difficulty": 1,
+      "tier": 2,
+      "agent": "Promotions are in! Three wins and a unit becomes a Veteran.\n  spawn:   unit.stats = UNIT_TYPES[type].stats\n  promote: unit.stats.attack += 2\nPlaytest, turn 14: p1 warrior#4 promoted, attack 8 -> 10. Also p2's warrior#9 (never fought) now shows attack 10, and every new warrior spawns at 10.\nHonestly that reads like a 'national doctrine' mechanic. I can lean into it and raise warrior cost by 5 to balance it out.",
+      "question": "What do you do about warriors getting stronger without fighting?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Call it national doctrine and raise the warrior's cost",
+          "correct": false,
+          "outcome": "Your veteran buffs every warrior on the map, enemies included. Players call it the group project mechanic."
+        },
+        {
+          "id": "b",
+          "text": "Copy UNIT_TYPES[type].stats per unit at spawn, or store promotions per unit",
+          "correct": true,
+          "outcome": "Only the warrior that earned it gets stronger. Enemy warriors stop getting free gym memberships."
+        }
+      ],
+      "explanation": "Every warrior's stats point at the one shared template object, so one promotion changes all warriors, enemies and future spawns included. Each unit needs its own copy or its own modifier list."
+    },
+    {
+      "id": "state-determinism-daily-challenge-local-date",
+      "topic": "time zones in game logic",
+      "difficulty": 1,
+      "tier": 5,
+      "agent": "Daily Challenge is in the launch build! Everyone gets the same seed each day from `hashString(new Date().toDateString())`.\n1,204 leaderboard runs already. Two support tickets, sent at the same moment:\n  player A (Tokyo): map for 'Thu Nov 27 2026', coastal start\n  player B (Ohio):  map for 'Wed Nov 26 2026', desert start\nPretty sure the CDN is serving a stale bundle to one of them. I'll add a cache-busting query param to the challenge URL.",
+      "question": "What do you change so every player gets the same daily map?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Take the day from UTC or from the server, not the player's local clock",
+          "correct": true,
+          "outcome": "One map per day, worldwide. The leaderboard stops comparing coastlines to deserts."
+        },
+        {
+          "id": "b",
+          "text": "Add a cache-busting param so everyone gets the fresh bundle",
+          "correct": false,
+          "outcome": "Fresh bundle, same bug. Tokyo keeps playing tomorrow's map and keeps topping the leaderboard."
+        }
+      ],
+      "explanation": "toDateString() uses the player's local time zone, and the two tickets show two different dates at the same moment. Logic shared across players needs one clock: UTC or the server's date."
+    },
+    {
+      "id": "state-determinism-variable-timestep",
+      "topic": "fixed vs variable timestep",
+      "difficulty": 2,
+      "tier": 0,
+      "agent": "Game loop is in src/main.ts: each requestAnimationFrame calls `sim.update((now - last) / 1000)` and then render(sim).\nNew determinism check replays the same 600 recorded inputs in headless Chrome and hashes the state:\n  local (60 fps): hash 9f3a1c\n  CI    (30 fps): hash 41be07\nUnits only end up a hair apart, so it's clearly just CI being slow. I'll make CI run with `--fps 60` and call the sim deterministic.",
+      "question": "How do you make the sim reach the same state on every machine?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Run CI with --fps 60 so it matches local; the units are only a hair apart",
+          "correct": false,
+          "outcome": "CI agrees with your laptop. Players on 144 Hz monitors quietly play a different game."
+        },
+        {
+          "id": "b",
+          "text": "Cap dt at 1/30 s, so a slow CI frame can never take a step big enough to drift",
+          "correct": false,
+          "outcome": "Lag spikes are tamed. Every frame rate still gets its own slightly different multiverse."
+        },
+        {
+          "id": "c",
+          "text": "Run the sim in fixed 1/60 s ticks from an accumulator; render interpolates",
+          "correct": true,
+          "outcome": "Same ticks on every machine. A 144 Hz monitor buys smoothness, not a different war."
+        }
+      ],
+      "explanation": "With a variable dt, the result depends on how time was sliced, so 30 and 60 fps give different states. Fixed ticks make the sim a function of tick count and inputs; rendering can run at any rate."
+    },
+    {
+      "id": "state-determinism-rng-state-not-saved",
+      "topic": "seeded RNG and save files",
+      "difficulty": 2,
+      "tier": 2,
+      "agent": "Save/load works for units, fog and terrain, and the save stores `seed: 1234`. The RNG is a seeded mulberry32 kept in a module-level variable in src/sim/rng.ts, and load calls `rng.init(save.seed)`.\nRepro from QA, same seed, same commands:\n  run A: play to turn 20, end turn             -> archer hits for 6\n  run B: play to turn 20, save, load, end turn -> archer hits for 3\nMy fix: on load, reseed with `save.seed + save.turn` so it catches up.",
+      "question": "How do you make a loaded game roll the same as one never saved?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Only allow saving at the start of a turn, so the RNG is always at a known point",
+          "correct": false,
+          "outcome": "Saving gets more annoying, and after loading the archer still hits for 3. Worst of both worlds."
+        },
+        {
+          "id": "b",
+          "text": "Write the RNG's current internal state into the save and restore it",
+          "correct": true,
+          "outcome": "Save, load, end turn: the archer hits for 6, just like run A. Save-scummers file it as a bug."
+        },
+        {
+          "id": "c",
+          "text": "On load only, reseed with save.seed + save.turn to catch up",
+          "correct": false,
+          "outcome": "Loaded games now roll a third, different set of numbers. QA files a fresh ticket with a longer title."
+        }
+      ],
+      "explanation": "After 20 turns the RNG has advanced far past its seed. Restarting from the seed, with or without the turn added, replays different numbers. RNG state is game state and belongs in the save."
+    },
+    {
+      "id": "state-determinism-save-field-rename",
+      "topic": "save-file versioning and migration",
+      "difficulty": 2,
+      "tier": 3,
+      "agent": "Refactor done: renamed `city.food` to `city.foodStored` everywhere for clarity (38 files). 212/212 tests pass.\nChecked backward compat by loading an old v3 save from my Downloads folder:\n  [load] save version 3, 6 cities\n  [load] Rome: foodStored undefined, using default 0\n  [load] ok, no errors\nSAVE_VERSION stays at 3 since nothing broke. On the next turn all six cities starve one pop, but that's balance and I'll tune it separately.",
+      "question": "What do you do before merging the rename?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Merge it: the old v3 save loads with no errors, and starvation is a balance tweak",
+          "correct": false,
+          "outcome": "Every pre-patch save opens with a famine. The forums name it the Great Rename Famine."
+        },
+        {
+          "id": "b",
+          "text": "Change the default for a missing foodStored from 0 to 10 so cities don't starve",
+          "correct": false,
+          "outcome": "Every old city now holds exactly 10 food. Rome loses 140, a hamlet gains 9, nobody is happy."
+        },
+        {
+          "id": "c",
+          "text": "Bump SAVE_VERSION to 4 with a v3 to v4 migration: food becomes foodStored",
+          "correct": true,
+          "outcome": "Old saves load with their granaries full. Rome does not starve over a variable name."
+        }
+      ],
+      "explanation": "No errors is not correct: the log shows the old food values being dropped. A rename changes the save format, so bump the version and migrate the old field, with a test that loads a real v3 file."
+    },
+    {
+      "id": "state-determinism-tech-panel-sort-in-place",
+      "topic": "mutating shared state",
+      "difficulty": 2,
+      "tier": 3,
+      "agent": "Tech panel looks great: techs sorted cheapest first.\n  // TechPanel.tsx\n  const techs = sim.getAvailableTechs()  // returns state.availableTechs\n  techs.sort((a, b) => a.cost - b.cost)\nOdd report: the Great Library's free tech is sometimes Writing, sometimes Bronze Working, from the same save. The sim grants `state.availableTechs[0]`. It only happens if the player opened the Tech panel that turn, so I'm guessing a React re-render race.",
+      "question": "How do you stop the free tech from depending on the Tech panel?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Disable the Tech panel on the turn the Great Library completes",
+          "correct": false,
+          "outcome": "Players lose their tech view for a turn, and opening it the turn before still changes the gift."
+        },
+        {
+          "id": "b",
+          "text": "Have the panel sort a copy ([...techs]) instead of the sim's array",
+          "correct": true,
+          "outcome": "The panel sorts however it likes. The Library gives the same gift no matter who is looking."
+        },
+        {
+          "id": "c",
+          "text": "Debounce the Tech panel's renders to close the race between React and the sim",
+          "correct": false,
+          "outcome": "Renders are calmer. Opening the panel still rewrites history, just once per turn."
+        }
+      ],
+      "explanation": "Array sort works in place, so the panel reorders the sim's own array and changes which tech is at [0]. It's a mutation, not a race. Views must sort copies or get readonly data."
+    },
+    {
+      "id": "state-determinism-ai-time-budget",
+      "topic": "Date.now in game logic",
+      "difficulty": 2,
+      "tier": 4,
+      "agent": "AI upgrade: iterative deepening with a 200 ms budget, `while (Date.now() - start < 200) best = search(++depth)`. Win rate vs the old AI: 71%.\nOnly snag, replay test ai-turn-40.replay fails about 1 run in 8:\n  expected: warrior#3 -> (3,-1)\n  received: warrior#3 -> (2,0)\nIt passes on rerun, so I'll mark it `.flaky` and move on to diplomacy.",
+      "question": "What do you do about the failing AI replay test?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mark it flaky and ship; the AI is clearly stronger",
+          "correct": false,
+          "outcome": "Replays drift. In multiplayer each peer's AI thinks a different thought, and the game desyncs."
+        },
+        {
+          "id": "b",
+          "text": "Bound the search by node count or fixed depth, not wall-clock time",
+          "correct": true,
+          "outcome": "Same position, same move, every machine. Still 71% better, now reproducibly."
+        },
+        {
+          "id": "c",
+          "text": "Raise the budget to 500 ms so it always reaches the same depth",
+          "correct": false,
+          "outcome": "AI turns take 2.5x longer, and a busy laptop still stops one depth early now and then."
+        }
+      ],
+      "explanation": "How deep the AI gets in 200 ms depends on machine load, so its move depends on the clock. A node or depth budget makes the AI a pure function of game state, which replays and lockstep need."
+    },
+    {
+      "id": "state-determinism-packet-order-moves",
+      "topic": "iteration order of maps",
+      "difficulty": 2,
+      "tier": 5,
+      "agent": "Desync at turn 31 tracked down! Both peers get the same moves, but `pendingMoves` is a Map filled in socket.onmessage, and the resolver walks it in insertion order:\n  host:   u7 (p2) -> (4,-2), then u3 (p1) -> (4,-2)\n  client: u3 (p1) -> (4,-2), then u7 (p2) -> (4,-2)\nFirst unit in takes the tile. Fix: when state hashes mismatch, the host sends a full snapshot and the client overwrites its state. 0 desyncs in 50 test games.",
+      "question": "How do you fix the turn 31 desync?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Keep the snapshot resync: 0 desyncs in 50 games, and it heals any other cause too",
+          "correct": false,
+          "outcome": "Client units teleport every few turns, and the host's Wi-Fi quietly decides every tile fight."
+        },
+        {
+          "id": "b",
+          "text": "Resolve moves in a fixed order: sort by player slot, then unit id",
+          "correct": true,
+          "outcome": "Both peers resolve u3 then u7, every time. Packet timing stops deciding wars."
+        },
+        {
+          "id": "c",
+          "text": "Wait 100 ms before resolving so all of a turn's packets arrive in order",
+          "correct": false,
+          "outcome": "Every turn is 100 ms slower and the packets still arrive in whatever order they like."
+        }
+      ],
+      "explanation": "Map iteration follows insertion order, and insertion here follows network arrival, which differs per peer. The sim must not depend on arrival order: sort into a canonical order before resolving."
+    },
+    {
+      "id": "state-determinism-json-seed-precision",
+      "topic": "save files and number precision",
+      "difficulty": 3,
+      "tier": 1,
+      "agent": "Map codes work: 'Copy map code' exports `{ seed, width, height }` as JSON. I upgraded seeds to 64-bit for more variety:\n  const seed = randomU64()                          // BigInt, fed to worldgen\n  exportCode({ seed: Number(seed), width, height }) // JSON can't do BigInt\n  generated:  seed 18446744073709551557n\n  code file:  \"seed\": 18446744073709552000\nA tester says my map and theirs differ for the same code. The numbers are basically equal, so worldgen must have hidden nondeterminism. Plan: audit all 14 generator passes for Math.random.",
+      "question": "What do you do about map codes that make different maps?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Drop Number(seed): write the seed as a string and read it back with BigInt()",
+          "correct": true,
+          "outcome": "All 20 digits survive the trip. The tester finally gets the same miserable tundra start."
+        },
+        {
+          "id": "b",
+          "text": "Audit worldgen for unseeded randomness, since the two numbers barely differ",
+          "correct": false,
+          "outcome": "Two days of auditing find nothing. The seed was already wrong before worldgen ever saw it."
+        },
+        {
+          "id": "c",
+          "text": "Accept small seed differences; seeds that close make near-identical maps",
+          "correct": false,
+          "outcome": "Seeds one apart make unrelated maps. The tester keeps getting a whole different continent."
+        }
+      ],
+      "explanation": "A JS number is a double with a 53-bit mantissa, so Number() rounds a 64-bit seed, as the two log lines show. A different seed is a different map. Serialize the BigInt as a string."
+    },
+    {
+      "id": "state-determinism-renderer-consumes-sim-rng",
+      "topic": "replay divergence",
+      "difficulty": 3,
+      "tier": 2,
+      "agent": "Juice pass done: crits shake the screen and spray 3 to 8 sparks.\n  // CombatView.ts, on 'crit' event\n  const n = 3 + Math.floor(sim.rng.next() * 6)\n  spawnSparks(n)\n  if (!settings.reduceMotion) shake(sim.rng.next() * 4)\nLive games feel amazing. The headless replay verifier now diverges from recorded games at the first crit, every time, but live replays in the browser match. So the verifier is out of date; I'll regenerate its expected hashes from a headless run.",
+      "question": "How do you fix the replay divergence at the first crit?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Give sparks and shake their own cosmetic RNG; keep sim.rng for game rules",
+          "correct": true,
+          "outcome": "Sparks fly at random and the sim rolls the same dice with or without a screen."
+        },
+        {
+          "id": "b",
+          "text": "Run CombatView in the headless verifier too, so both draw the same rolls",
+          "correct": false,
+          "outcome": "It matches until a Reduce Motion player skips shake(), draws one number fewer, and their game forks."
+        },
+        {
+          "id": "c",
+          "text": "Regenerate the verifier's expected hashes from a headless run",
+          "correct": false,
+          "outcome": "The verifier agrees with itself and nothing else. Every game recorded in a browser now 'diverges'."
+        }
+      ],
+      "explanation": "The view draws from the sim's RNG, so later sim rolls depend on whether, and how, the game was rendered. Cosmetic randomness needs its own RNG; only sim rules may consume the sim's stream."
+    },
+    {
+      "id": "state-determinism-ai-lookahead-shallow-copy",
+      "topic": "mutating shared state",
+      "difficulty": 3,
+      "tier": 4,
+      "agent": "AI lookahead fixed! Its 'what if' simulation was leaking into the real game. simulateAttack() applies `target.hp -= dmg` to the trial state.\n  old:  const trial = { ...state }\n  new:  const trial = { ...state, units: new Map(state.units) }\n  test: expect(state.units.size).toBe(before.size)  // OK\nUnrelated: the player's archer sometimes starts turn 41 at 6/10 hp with no combat in the log, but that predates this change, so separate ticket.",
+      "question": "What do you do with this lookahead fix?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Also copy the tiles Map, since the AI simulates movement there too",
+          "correct": false,
+          "outcome": "Two shallow copies now. The archer still starts turn 41 at 6/10 hp, now with company."
+        },
+        {
+          "id": "b",
+          "text": "Merge it: the added assertion proves the game state is untouched",
+          "correct": false,
+          "outcome": "The archer keeps taking phantom damage from battles the AI only imagined."
+        },
+        {
+          "id": "c",
+          "text": "Copy units deeply or update them immutably in lookahead; test hp, not size",
+          "correct": true,
+          "outcome": "The AI daydreams freely. The archer stops bleeding from wars that never happened."
+        }
+      ],
+      "explanation": "new Map() copies entries, not the unit objects, so trial and state share every unit and hp -= dmg hits the real one. The test checks size, which a shallow copy keeps. The archer bug is this bug."
+    },
+    {
+      "id": "state-determinism-float-lockstep-rounding",
+      "topic": "floating point in lockstep multiplayer",
+      "difficulty": 3,
+      "tier": 5,
+      "agent": "Cross-browser lockstep desync solved (mostly)! Chrome and Safari disagreed in the last bits of `base * (1 + Math.log(1 + vet) * 0.3)`, so combat strength now goes through `Number(str.toFixed(6))` before use.\nSoak test, 1000 seeded games across both browsers:\n  before: 37 desynced\n  after:   2 desynced\nThe last 2 are probably cosmic rays. I'll add a 'Request resync' button for those.",
+      "question": "How do you finish off the cross-browser desync?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Compute combat strength in integer fixed-point, with a table for Math.log",
+          "correct": true,
+          "outcome": "Integer math is exact in every browser. 1000 of 1000 games stay in sync. No cosmic rays required."
+        },
+        {
+          "id": "b",
+          "text": "Ship it with a manual resync option; 998 of 1000 matches now stay in sync",
+          "correct": false,
+          "outcome": "Long games desync about weekly, always mid-war. The resync button becomes a meme."
+        },
+        {
+          "id": "c",
+          "text": "Round to 4 decimals instead of 6, so tiny browser differences have more headroom",
+          "correct": false,
+          "outcome": "Fewer values land near a rounding edge; some still do. The cosmic rays are now 1 in 1000."
+        }
+      ],
+      "explanation": "Rounding can't remove tiny differences: two values a hair apart can straddle a rounding edge and round differently. Integer math is bit-identical everywhere, so lockstep holds."
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+/* The regulars' small motions: breathing, the head while they talk, the clock slapped, a pigeon pecking. */
+.rg { display: block; overflow: visible; pointer-events: none; }
+.rg text { font-family: var(--font-game); }
+.rg .rg-t-sticker { font-weight: 900; font-size: 6px; fill: #1e1622; }
+.rg .rg-t-sticker.rg-t-dark { font-size: 4.6px; letter-spacing: 0.04em; }
+.rg-head, .rg-slap, .rg-plunger, .rg-type, .rg-peck { transform-box: fill-box; }
+
+.rg-head { transform-origin: 50% 100%; animation: rg-idle 3.6s ease-in-out infinite; }
+.rg-head-lean { animation-duration: 4.6s; }
+@keyframes rg-idle { 50% { transform: translateY(1.5px) rotate(-1.2deg); } }
+.rg-talking .rg-head { animation: rg-talk 1.15s ease-in-out infinite; }
+@keyframes rg-talk { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(2.6deg) translateY(-1.5px); } 60% { transform: rotate(-1.6deg); } }
+.rg-halo { animation: rg-halo 1.8s ease-in-out infinite; }
+@keyframes rg-halo { 50% { opacity: 0.6; } }
+
+/* speed chess: the hand comes down on the clock every couple of seconds, faster while she talks */
+.rg-slap { transform-origin: 90% 0%; animation: rg-slap 2.4s ease-in infinite; }
+.rg-plunger { animation: rg-plunger 2.4s ease-in infinite; }
+.rg-talking .rg-slap, .rg-talking .rg-plunger { animation-duration: 1.2s; }
+@keyframes rg-slap { 0%, 80%, 100% { transform: rotate(0); } 88% { transform: rotate(-9deg); } }
+@keyframes rg-plunger { 0%, 86%, 100% { transform: translateY(0); } 89%, 94% { transform: translateY(2px); } }
+
+/* typing, and stopping to talk */
+.rg-type { animation: rg-type 0.3s steps(2) infinite; }
+.rg-talking .rg-type { animation: none; }
+@keyframes rg-type { 50% { transform: translateY(-1.5px); } }
+.rg-led { animation: rg-led 1.6s steps(1) infinite; }
+@keyframes rg-led { 50% { opacity: 0.2; } }
+
+.rg-peck { transform-origin: 0% 100%; animation: rg-peck 1.9s ease-in-out infinite; }
+@keyframes rg-peck { 0%, 30%, 100% { transform: rotate(0); } 40% { transform: rotate(52deg); } 50% { transform: rotate(4deg); } 60% { transform: rotate(48deg); } 70% { transform: rotate(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rg * { animation: none !important; }
+}

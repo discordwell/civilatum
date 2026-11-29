@@ -1,0 +1,98 @@
+// Shapes of the static content tables. Runtime copies of these live in GameState (see sim/types.ts).
+import type { EmailAction, EmailKind, PingReply, PlanId, PostCategory, SpotId } from '../sim/types'
+
+export interface TierDef {
+  tier: number
+  era: string // 'Ancient'
+  name: string // 'It Compiles'
+  need: number // output units to reach the NEXT tier (0 for the final tier)
+  fanfare: string
+  previewNote: string
+  bedtimeBonusMin: number // inspiration: extra minutes awake at this tier
+  usageMult: number // usage an agent burns per second at this tier, times mods.usagePerOutput: a bigger codebase is more to read
+}
+export interface PlanDef { id: PlanId; name: string; cap: number; pricePerDay: number }
+export interface SelfAccountDef { label: string; note: string } // one of the player's own accounts
+// hunger: points restored. eatSec: seconds away from the keyboard eating it. delivery: ordered, not kept in the
+// fridge. buzzSec: seconds of caffeine that make you type faster.
+export interface FoodDef { id: string; name: string; price: number; blurb: string; hunger: number; eatSec: number; delivery: boolean; buzzSec?: number }
+
+export interface DecisionOption { id: string; text: string; correct: boolean; outcome: string }
+export interface DecisionCard {
+  id: string
+  topic: string
+  difficulty: 1 | 2 | 3
+  tier: number
+  agent: string // the agent's message, with \n line breaks
+  question: string
+  options: DecisionOption[]
+  explanation: string
+}
+export interface OffRailsDef { id: string; title: string; description: string; severity: 1 | 2 | 3; effect: 'slop' | 'lostProgress' | 'heat' | 'money' | 'usage' | 'jobSecurity' }
+export interface PermissionDef { command: string; risky: boolean }
+
+export interface EmailDef {
+  id: string
+  from: { name: string; address: string }
+  subject: string
+  body: string
+  kind: EmailKind
+  correct: Exclude<EmailAction, 'delegate'>
+  replyText?: string
+  urgency: 1 | 2 | 3
+  minDay: number
+  tags: string[]
+  heatMin?: number // only arrives once job.heatStage >= this (press and Congress mail follows heat, not the calendar)
+  tell?: string // phish only: the giveaway, shown after a wrong action so players learn
+}
+export interface PersonDef { id: string; name: string; role: string }
+/**
+ * Your boss's texts of one kind (sim BossTextKind): `first` until you have been put on a performance improvement plan,
+ * `again` once you have. Each is one line of a dozen words at most.
+ */
+export interface BossLinesDef { first: string[]; again: string[] }
+export interface PingDef { id: string; from: string; text: string; replies: PingReply[]; urgency: 1 | 2 | 3; context: 'any' | 'incident' | 'heat' | 'away' | 'meeting' }
+export interface MeetingDef { id: string; title: string; organizer: string; durationMin: 30 | 60; minDay: number; context?: 'any' | 'incident' | 'heat'; callouts: { question: string; bluff: string }[] }
+
+/** A line you can say at their door: `friendship` is how far it moves the one number (sim NeighborState.friendship). */
+export interface PitchDef { id: string; text: string; response: string; friendship: number }
+export interface DemandDef { text: string; options: { text: string; effect: 'money' | 'time' | 'loseAccount' | 'friendship' }[] }
+
+/**
+ * Where an errand is done: a spot of the building (the mailboxes, the roof's planters, the laundry room's washers,
+ * the vending machine, the bodega's window), their own door or spot, or right here in your doorway.
+ */
+export type ErrandAt = 'yours' | 'theirs' | 'mail' | 'roof' | 'laundry' | 'vending' | 'bodega'
+/** A drop-in: a neighbour knocks on your door with an ask, and an errand for a "Sure" (content/asks.ts). */
+export interface AskDef {
+  id: string
+  who: string // the neighbour's id
+  text: string // what they ask, in your doorway
+  errand: { at: ErrandAt; do: string; seconds: number } // `do`: the errand spot's prompt, at most two words
+  yes: string // their reply to "Sure"
+  thanks: string // once it is done
+  no: string // their reply to "Not now"
+  ignored: string // the note under your door when nobody answered
+}
+export interface NeighborDef {
+  id: string
+  name: string
+  unit: string
+  archetype: string
+  bio: string
+  doorKnock: string[]
+  difficulty: 1 | 2 | 3
+  pitches: PitchDef[]
+  favor: { ask: string; seconds: number; doneLine: string }
+  agreeLine: string
+  refuseLine: string
+  laterDemands: DemandDef[]
+}
+/** A regular: a neighbour found at a spot of the world instead of behind a hallway door (sim/world.ts). */
+export interface RegularDef extends NeighborDef {
+  at: SpotId
+}
+
+export interface PostDef { id: string; handle: string; name: string; text: string; category: PostCategory; heatStage?: number; minTier?: number; about?: 'breach' | 'boss' | 'meeting' | 'press' }
+export interface IssueDef { id: string; title: string; body: string; kind: 'troll' | 'callout' | 'real-bug' | 'feature-request'; closingComment: string }
+export interface HeadlineDef { id: string; outlet: string; text: string; trigger: 'heat-low' | 'heat-mid' | 'heat-high' | 'breach-contained' | 'breach-worse' | 'tier-up' | 'fired' | 'won' | 'quiet-day' }

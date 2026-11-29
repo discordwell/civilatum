@@ -1,0 +1,764 @@
+// The job, driven the way the game drives it: createGame, dispatch, step. Assertions are what a player sees:
+// the inbox, the chat, the calendar, job security moving, today's grade tally and the events behind the sounds.
+import { describe, expect, it } from 'vitest'
+import { createGame, dispatch, drainOutbox, step } from '../../core'
+import { viewTripSec } from '../../world'
+import { TICK_SEC, WORK_END_MIN } from '../../types'
+import type { Action, Email, GameEvent, GameState } from '../../types'
+import { EMAILS, MEETINGS, PEOPLE, PINGS } from '../../../content/work'
+import { typingFactor } from '../economy'
+import { ACTION_NAME, REASON, WORK, wantedLine, workUrgency } from '.'
+import { BOSS_PERSON_ID } from './pings'
+import { sleepNow } from '../../testkit'
+
+const DESK_TO_BED = viewTripSec('work', 'home') // the walk across the room, and the sit
+
+type Ev<T extends GameEvent['type']> = Extract<GameEvent, { type: T }>
+const TOL = TICK_SEC * 1.5 // arrivals land on tick boundaries
+
+function newDay(seed: number): GameState {
+  const s = createGame(seed)
+  dispatch(s, { type: 'clock/startDay' })
+  drainOutbox(s)
+  return s
+}
+
+/** Sleep through days until it is the morning of `day`, then start it. */
+function startDayN(s: GameState, day: number): void {
+  while (s.clock.day < day) {
+    if (s.clock.phase === 'brief') dispatch(s, { type: 'clock/startDay' })
+    sleepNow(s)
+    dispatch(s, { type: 'clock/nextDay' })
+  }
+  dispatch(s, { type: 'clock/startDay' })
+  drainOutbox(s)
+}
+
+function play(s: GameState, seconds: number, seen: GameEvent[] = []): GameEvent[] {
+  const ticks = Math.round(seconds / TICK_SEC)
+  for (let i = 0; i < ticks; i++) {
+    step(s, TICK_SEC)
+    seen.push(...drainOutbox(s))
+  }
+  return seen
+}
+
+function playUntil(s: GameState, done: () => boolean, maxSec = 400, seen: GameEvent[] = []): GameEvent[] {
+  for (let t = 0; t < maxSec && !done(); t += TICK_SEC) {
+    step(s, TICK_SEC)
+    seen.push(...drainOutbox(s))
+  }
+  expect(done()).toBe(true)
+  return seen
+}
+
+/** Real seconds into the day at which each event of `type` fired. */
+function timesOf(s: GameState, type: GameEvent['type'], seconds: number): number[] {
+  const at: number[] = []
+  for (let i = 0; i < Math.round(seconds / TICK_SEC); i++) {
+    step(s, TICK_SEC)
+    for (const ev of drainOutbox(s)) if (ev.type === type) at.push(s.clock.elapsedSec)
+  }
+  return at
+}
+
+const gaps = (t: number[]): number[] => t.slice(1).map((x, i) => x - t[i]!)
+
+function act(s: GameState, a: Action): GameEvent[] {
+  dispatch(s, a)
+  return drainOutbox(s)
+}
+
+function lookAt(s: GameState, view: 'work' | 'home'): void {
+  dispatch(s, { type: 'player/look', view })
+  play(s, DESK_TO_BED + 0.1) // the walk across the room
+}
+
+const of = <T extends GameEvent['type']>(events: GameEvent[], type: T): Ev<T>[] => events.filter((e): e is Ev<T> => e.type === type)
+/** (user, 2026-11-27) Response time is the grade: a reward or grade weight for an answer with `left` of `total` to go. */
+const byShare = ([late, prompt]: readonly [number, number], item: { timeLeft: number; timeTotal: number }): number =>
+  late + (prompt - late) * Math.min(1, Math.max(0, item.timeLeft / item.timeTotal))
+const securityFor = (events: GameEvent[], reason: string): number =>
+  of(events, 'security').filter((e) => e.reason === reason).reduce((sum, e) => sum + e.delta, 0)
+
+const openEmail = (s: GameState, ok: (e: Email) => boolean = () => true): Email | undefined =>
+  s.work.emails.find((e) => e.state === 'open' && ok(e))
+const emailDef = (contentId: string) => EMAILS.find((d) => d.id === contentId)!
+const pingContext = (contentId: string) => PINGS.find((d) => d.id === contentId)!.context
+
+describe('email', () => {
+  it('arrives every 14-26 s in work hours, and far more rarely after 5 PM', () => {
+    const s = newDay(3)
+    s.mods.autoReplyChance = 1 // nothing expires into a penalty; only arrivals matter here
+    const workHours = timesOf(s, 'emailArrived', 240)
+    expect(workHours[0]).toBeCloseTo(WORK.email.firstInSec, 0)
+    for (const g of gaps(workHours)) {
+      expect(g).toBeGreaterThanOrEqual(WORK.email.gapSec[0] - TOL)
+      expect(g).toBeLessThanOrEqual(WORK.email.gapSec[1] + TOL)
+    }
+    expect(s.clock.minute).toBeGreaterThanOrEqual(WORK_END_MIN)
+
+    s.clock.bedtime = 23 * 60
+    const evening = timesOf(s, 'emailArrived', 240)
+    expect(evening.length).toBeLessThanOrEqual(5)
+    for (const g of gaps(evening)) expect(g).toBeGreaterThanOrEqual(WORK.email.gapSec[0] * WORK.afterHoursSlowdown - TOL)
+  })
+
+  it('gives each email a time limit by urgency (35 / 50 / 75 s), times mods.emailTimeMult', () => {
+    expect(WORK.email.secByUrgency[3]).toBeLessThan(WORK.email.secByUrgency[2])
+    expect(WORK.email.secByUrgency[2]).toBeLessThan(WORK.email.secByUrgency[1])
+    const s = createGame(4)
+    startDayN(s, 6) // the early days hold no urgent mail
+    s.incident.active = true
+    s.mods.workLoad = 20
+    s.mods.emailTimeMult = 1.5
+    play(s, 30)
+    const urgencies = new Set(s.work.emails.map((e) => e.urgency))
+    expect(urgencies.size).toBe(3)
+    for (const e of s.work.emails) {
+      expect(e.timeTotal).toBeCloseTo(WORK.email.secByUrgency[e.urgency] * 1.5)
+      expect(e.urgency).toBe(emailDef(e.contentId).urgency)
+    }
+  })
+
+  it('fills a reply by mash-typing, and sends it only once it is all typed', () => {
+    const s = newDay(5)
+    s.mods.workLoad = 20
+    s.mods.typingMult = 1.5
+    playUntil(s, () => openEmail(s, (e) => e.kind === 'reply') !== undefined)
+    const e = openEmail(s, (x) => x.kind === 'reply')!
+    const perKey = s.mods.replyCharsPerKey * s.mods.typingMult * typingFactor(s)
+
+    act(s, { type: 'work/typeReply', emailId: e.id, keys: 2 })
+    expect(e.replyTyped).toBeCloseTo(2 * perKey)
+    const early = act(s, { type: 'work/email', emailId: e.id, action: 'reply' })
+    expect(e.state).toBe('open')
+    expect(of(early, 'emailHandled')).toHaveLength(0)
+
+    act(s, { type: 'work/typeReply', emailId: e.id, keys: 500 })
+    expect(e.replyTyped).toBe(e.replyText.length)
+    const handled = s.job.today.handled
+    const reward = byShare(WORK.email.right, e)
+    const weight = byShare(WORK.promptWeight, e)
+    const sent = act(s, { type: 'work/email', emailId: e.id, action: 'reply' })
+    expect(e.state).toBe('done')
+    expect(securityFor(sent, REASON.emailRight)).toBeCloseTo(reward)
+    expect(s.job.today.handled).toBeCloseTo(handled + weight)
+    expect(of(sent, 'emailHandled')[0]).toMatchObject({ emailId: e.id, correct: true, action: 'reply' })
+  })
+
+  it('gives every email a reply of its own that fills the same way, so mashing never tells you its kind', () => {
+    const s = newDay(5)
+    s.mods.workLoad = 20
+    playUntil(s, () => (['reply', 'approval', 'fyi'] as const).every((k) => openEmail(s, (e) => e.kind === k) !== undefined))
+    const perKey = s.mods.replyCharsPerKey * s.mods.typingMult * typingFactor(s)
+    const texts = new Set<string>()
+    for (const e of s.work.emails.filter((x) => x.state === 'open')) {
+      expect(e.replyText.length, e.contentId).toBeGreaterThanOrEqual(30)
+      texts.add(e.replyText)
+      act(s, { type: 'work/typeReply', emailId: e.id, keys: 2 })
+      expect(e.replyTyped, e.kind).toBeCloseTo(2 * perKey)
+    }
+    expect(texts.size).toBe(s.work.emails.filter((x) => x.state === 'open').length)
+
+    // Reply waits for the whole reply on every kind, and a typed reply to an email that wanted something else is a wrong call.
+    const other = openEmail(s, (e) => e.kind === 'approval')!
+    const early = act(s, { type: 'work/email', emailId: other.id, action: 'reply' })
+    expect(other.state).toBe('open')
+    expect(of(early, 'emailHandled')).toHaveLength(0)
+    expect(s.toasts.map((t) => t.text)).toContain('Finish typing the reply first.')
+    act(s, { type: 'work/typeReply', emailId: other.id, keys: 500 })
+    const sent = act(s, { type: 'work/email', emailId: other.id, action: 'reply' })
+    expect(other.state).toBe('wrong')
+    expect(of(sent, 'emailHandled')[0]).toMatchObject({ correct: false, action: 'reply' })
+  })
+
+  it('types slower when hangry', () => {
+    const s = newDay(5)
+    s.mods.workLoad = 20
+    playUntil(s, () => openEmail(s, (e) => e.kind === 'reply') !== undefined)
+    const e = openEmail(s, (x) => x.kind === 'reply')!
+    s.economy.hunger = 10
+    expect(typingFactor(s)).toBeLessThan(1)
+    act(s, { type: 'work/typeReply', emailId: e.id, keys: 1 })
+    expect(e.replyTyped).toBeCloseTo(s.mods.replyCharsPerKey * s.mods.typingMult * typingFactor(s))
+    expect(e.replyTyped).toBeLessThan(s.mods.replyCharsPerKey * s.mods.typingMult)
+  })
+
+  it('scores the call: the right action gains 0.3 to 0.9 by how much of its clock was left, a wrong one costs 2', () => {
+    const s = newDay(6)
+    s.mods.workLoad = 20
+    const decidable = (e: Email) => e.kind === 'approval' || e.kind === 'fyi'
+    playUntil(s, () => s.work.emails.filter((e) => e.state === 'open' && decidable(e)).length >= 2)
+    const [good, bad] = s.work.emails.filter((e) => e.state === 'open' && decidable(e))
+    const before = { ...s.job.today }
+
+    const [reward, weight] = [byShare(WORK.email.right, good!), byShare(WORK.promptWeight, good!)]
+    expect(reward).toBeGreaterThan(WORK.email.right[0])
+    const right = act(s, { type: 'work/email', emailId: good!.id, action: good!.correct })
+    expect(good!.state).toBe('done')
+    expect(securityFor(right, REASON.emailRight)).toBeCloseTo(reward)
+
+    const wrongAction = bad!.correct === 'archive' ? 'approve' : 'archive'
+    const wrong = act(s, { type: 'work/email', emailId: bad!.id, action: wrongAction })
+    expect(bad!.state).toBe('wrong')
+    expect(securityFor(wrong, REASON.emailWrong)).toBeCloseTo(WORK.email.wrong)
+    expect(of(wrong, 'emailHandled')[0]).toMatchObject({ correct: false, action: wrongAction })
+    expect(s.job.today.handled).toBeCloseTo(before.handled + weight)
+    expect(s.job.today.fumbled).toBe(before.fumbled + 1)
+    // The toast says what was right, so a wrong call teaches the rule.
+    expect(s.toasts.at(-1)!.text).toBe(`Wrong call on "${bad!.subject}". It wanted ${ACTION_NAME[bad!.correct]}.`)
+  })
+
+  it('names the right action on every wrong call, a reply included', () => {
+    expect(wantedLine('reply')).toBe('It wanted a reply.')
+    expect(wantedLine('approve')).toBe('It wanted Approve.')
+    expect(wantedLine('report')).toBe('It wanted Report phish.')
+  })
+
+  it('raises phishClicked when a phish gets anything but report', () => {
+    const s = newDay(7)
+    s.mods.workLoad = 20
+    playUntil(s, () => s.work.emails.filter((e) => e.state === 'open' && e.kind === 'phish').length >= 3)
+    const [reported, archived, replied] = s.work.emails.filter((e) => e.state === 'open' && e.kind === 'phish')
+
+    const ok = act(s, { type: 'work/email', emailId: reported!.id, action: 'report' })
+    expect(reported!.state).toBe('done')
+    expect(of(ok, 'phishClicked')).toHaveLength(0)
+
+    const clicked = act(s, { type: 'work/email', emailId: archived!.id, action: 'archive' })
+    expect(archived!.state).toBe('wrong')
+    expect(of(clicked, 'phishClicked')).toEqual([{ type: 'phishClicked', emailId: archived!.id }])
+
+    act(s, { type: 'work/typeReply', emailId: replied!.id, keys: 500 })
+    const answered = act(s, { type: 'work/email', emailId: replied!.id, action: 'reply' })
+    expect(of(answered, 'phishClicked')).toEqual([{ type: 'phishClicked', emailId: replied!.id }])
+  })
+
+  it('scores a delegated phish as a wrong call: the deputy clicks it, nothing is earned and it counts as fumbled', () => {
+    const s = newDay(8)
+    s.mods.workLoad = 20
+    playUntil(s, () => openEmail(s, (e) => e.kind === 'phish') !== undefined)
+    const phish = openEmail(s, (e) => e.kind === 'phish')!
+    const before = { ...s.job.today }
+    const security = s.job.security
+    const deputy = act(s, { type: 'work/email', emailId: phish.id, action: 'delegate' })
+    expect(phish.state).toBe('wrong')
+    expect(of(deputy, 'phishClicked')).toEqual([{ type: 'phishClicked', emailId: phish.id }])
+    expect(of(deputy, 'emailHandled')[0]).toMatchObject({ correct: false, action: 'delegate' })
+    expect(securityFor(deputy, REASON.emailDelegated)).toBe(0)
+    expect(securityFor(deputy, REASON.deputyPhished)).toBeCloseTo(WORK.email.wrong)
+    expect(s.job.security).toBeCloseTo(security + WORK.email.wrong)
+    expect(s.job.today.handled).toBe(before.handled)
+    expect(s.job.today.fumbled).toBe(before.fumbled + 1)
+    expect(s.work.delegationsLeft).toBe(s.mods.delegationsPerDay - 1)
+  })
+
+  it('accepts delegation, up to mods.delegationsPerDay a day, and the deputy clicks any phish', () => {
+    const s = newDay(8)
+    s.mods.workLoad = 20
+    expect(s.work.delegationsLeft).toBe(s.mods.delegationsPerDay)
+    playUntil(s, () => s.work.emails.filter((e) => e.state === 'open' && e.kind !== 'phish').length >= 2)
+    const [first, second] = s.work.emails.filter((e) => e.state === 'open' && e.kind !== 'phish')
+
+    for (let i = 0; i < s.mods.delegationsPerDay - 1; i++) {
+      const extra = openEmail(s, (e) => e !== first && e !== second)!
+      act(s, { type: 'work/email', emailId: extra.id, action: 'delegate' })
+    }
+    const handled = s.job.today.handled
+    const [reward, weight] = [byShare(WORK.email.right, first!), byShare(WORK.promptWeight, first!)]
+    const used = act(s, { type: 'work/email', emailId: first!.id, action: 'delegate' })
+    expect(first!.state).toBe('done')
+    expect(securityFor(used, REASON.emailDelegated)).toBeCloseTo(reward)
+    expect(of(used, 'emailHandled')[0]).toMatchObject({ correct: true, action: 'delegate' })
+    expect(s.job.today.handled).toBeCloseTo(handled + weight)
+    expect(s.work.delegationsLeft).toBe(0)
+
+    const refused = act(s, { type: 'work/email', emailId: second!.id, action: 'delegate' })
+    expect(second!.state).toBe('open')
+    expect(of(refused, 'emailHandled')).toHaveLength(0)
+
+    startDayN(s, 2)
+    expect(s.work.delegationsLeft).toBe(s.mods.delegationsPerDay)
+    s.mods.workLoad = 20
+    playUntil(s, () => openEmail(s, (e) => e.kind === 'phish') !== undefined)
+    const phish = openEmail(s, (e) => e.kind === 'phish')!
+    const deputy = act(s, { type: 'work/email', emailId: phish.id, action: 'delegate' })
+    expect(phish.state).toBe('wrong')
+    expect(of(deputy, 'phishClicked')).toEqual([{ type: 'phishClicked', emailId: phish.id }])
+  })
+
+  it('costs 1.5 x urgency when an email runs out, unless the auto-reply catches it', () => {
+    const s = newDay(9)
+    playUntil(s, () => s.work.emails.length > 0)
+    const e = s.work.emails[0]!
+    playUntil(s, () => e.timeLeft <= TICK_SEC)
+    const missed = s.job.today.missed
+    const ev = play(s, TICK_SEC * 2)
+    expect(e.state).toBe('missed')
+    // Another email can run out in the same instant; each one costs 1.5 x its own urgency.
+    const gone = of(ev, 'emailMissed').map((m) => s.work.emails.find((x) => x.id === m.emailId)!)
+    expect(gone).toContain(e)
+    const cost = gone.reduce((sum, x) => sum + WORK.email.missedPerUrgency * x.urgency, 0)
+    expect(securityFor(ev, REASON.emailMissed)).toBeCloseTo(cost)
+    expect(s.job.today.missed).toBeGreaterThanOrEqual(missed + gone.length * WORK.gradeWeight.email)
+    play(s, WORK.email.lingerSec + TICK_SEC)
+    expect(s.work.emails).not.toContain(e)
+
+    s.mods.autoReplyChance = 1
+    playUntil(s, () => openEmail(s) !== undefined)
+    const caught = openEmail(s)!
+    playUntil(s, () => caught.timeLeft <= TICK_SEC)
+    const late = play(s, TICK_SEC * 2)
+    expect(caught.state).toBe('done')
+    expect(securityFor(late, REASON.emailMissed)).toBe(0)
+    expect(of(late, 'emailHandled')[0]).toMatchObject({ emailId: caught.id, correct: true })
+  })
+
+  it('ignores work actions unless your hands are on the work laptop', () => {
+    const s = newDay(10)
+    playUntil(s, () => openEmail(s) !== undefined)
+    const e = openEmail(s)!
+    dispatch(s, { type: 'player/look', view: 'home' })
+    act(s, { type: 'work/email', emailId: e.id, action: e.correct === 'reply' ? 'delegate' : e.correct })
+    play(s, DESK_TO_BED + 0.1)
+    act(s, { type: 'work/email', emailId: e.id, action: 'delegate' })
+    act(s, { type: 'work/typeReply', emailId: e.id, keys: 10 })
+    expect(e.state).toBe('open')
+    expect(e.replyTyped).toBe(0)
+
+    dispatch(s, { type: 'player/look', view: 'work' })
+    act(s, { type: 'work/email', emailId: e.id, action: 'delegate' }) // still walking
+    expect(e.state).toBe('open')
+    play(s, DESK_TO_BED + 0.1)
+    act(s, { type: 'work/email', emailId: e.id, action: 'delegate' })
+    expect(e.state).toBe('done')
+  })
+
+  it('holds mail back until its minDay, and incident mail until the hackers are in', () => {
+    const s = newDay(11)
+    s.mods.workLoad = 30
+    s.incident.active = false
+    const day1 = of(play(s, 14), 'emailArrived').map((ev) => emailDef(s.work.emails.find((e) => e.id === ev.emailId)!.contentId))
+    expect(day1.length).toBeGreaterThan(5)
+    for (const d of day1) expect(d.minDay).toBe(1)
+
+    startDayN(s, 5)
+    s.mods.workLoad = 30
+    s.incident.active = false
+    const arrived = (sec: number) =>
+      of(play(s, sec), 'emailArrived').map((ev) => emailDef(s.work.emails.find((e) => e.id === ev.emailId)!.contentId))
+    const quiet = arrived(14)
+    for (const d of quiet) {
+      expect(d.minDay).toBeLessThanOrEqual(5)
+      expect(d.tags).not.toContain('incident')
+    }
+    expect(quiet.some((d) => d.minDay > 1)).toBe(true)
+
+    s.incident.active = true
+    expect(arrived(14).some((d) => d.tags.includes('incident'))).toBe(true)
+  })
+
+  it('names the attackers the incident picked', () => {
+    const s = createGame(12)
+    startDayN(s, 6)
+    s.incident.active = true
+    s.incident.attacker = 'Lukewarm Ferret'
+    s.mods.workLoad = 40
+    const named = (e: Email) => JSON.stringify(emailDef(e.contentId)).includes('{attacker')
+    playUntil(s, () => s.work.emails.some(named), 200)
+    const e = s.work.emails.find(named)!
+    const text = [e.fromName, e.fromAddress, e.subject, e.body, e.replyText].join(' ')
+    expect(text).toMatch(/Lukewarm Ferret|lukewarm-ferret/)
+    expect(text).not.toContain('{')
+  })
+})
+
+describe('pings', () => {
+  it('arrive every 30-55 s and give 18-28 s to answer, by urgency', () => {
+    const s = newDay(13)
+    s.mods.autoReplyChance = 1
+    const seen: GameEvent[] = []
+    const at: number[] = []
+    for (let i = 0; i < 2400; i++) {
+      step(s, TICK_SEC)
+      for (const ev of drainOutbox(s)) {
+        seen.push(ev)
+        if (ev.type !== 'pingArrived') continue
+        at.push(s.clock.elapsedSec)
+        const p = s.work.pings.find((x) => x.id === ev.pingId)!
+        const def = PINGS.find((d) => d.id === p.contentId)!
+        expect(p.timeTotal).toBeCloseTo(WORK.ping.secByUrgency[def.urgency] * s.mods.pingTimeMult)
+        expect(p.timeTotal).toBeGreaterThanOrEqual(18)
+        expect(p.timeTotal).toBeLessThanOrEqual(28)
+        expect(p.fromName).toBe(PEOPLE.find((x) => x.id === def.from)!.name)
+        expect([...p.replies].sort((a, b) => a.text.localeCompare(b.text))).toEqual([...def.replies].sort((a, b) => a.text.localeCompare(b.text)))
+      }
+    }
+    expect(at[0]).toBeCloseTo(WORK.ping.firstInSec, 0)
+    expect(at.length).toBeGreaterThanOrEqual(4)
+    for (const g of gaps(at)) {
+      expect(g).toBeGreaterThanOrEqual(WORK.ping.gapSec[0] - TOL)
+      expect(g).toBeLessThanOrEqual(WORK.ping.gapSec[1] + TOL)
+    }
+  })
+
+  it('scores replies: good +0.25 to +0.75 by the clock left, bad -2, missed -3 unless the auto-reply catches it', () => {
+    const s = newDay(14)
+    s.mods.workLoad = 20
+    playUntil(s, () => s.work.pings.filter((p) => p.state === 'open').length >= 3)
+    const [a, b, c] = s.work.pings.filter((p) => p.state === 'open')
+    const before = { ...s.job.today }
+
+    const [reward, weight] = [byShare(WORK.ping.good, a!), byShare(WORK.promptWeight, a!)]
+    const good = act(s, { type: 'work/ping', pingId: a!.id, reply: a!.replies.findIndex((r) => r.good) })
+    expect(a!.state).toBe('done')
+    expect(securityFor(good, REASON.pingGood)).toBeCloseTo(reward)
+    expect(of(good, 'pingHandled')[0]).toMatchObject({ pingId: a!.id, good: true })
+
+    const bad = act(s, { type: 'work/ping', pingId: b!.id, reply: b!.replies.findIndex((r) => !r.good) })
+    expect(b!.state).toBe('wrong')
+    expect(securityFor(bad, REASON.pingBad)).toBeCloseTo(WORK.ping.bad)
+    expect(s.job.today.handled).toBeCloseTo(before.handled + weight)
+    expect(s.job.today.fumbled).toBe(before.fumbled + 1)
+
+    playUntil(s, () => c!.timeLeft <= TICK_SEC)
+    const late = play(s, TICK_SEC * 2)
+    expect(c!.state).toBe('missed')
+    expect(of(late, 'pingMissed').map((e) => e.pingId)).toContain(c!.id)
+    expect(securityFor(late, REASON.pingMissed)).toBeCloseTo(WORK.ping.missed * of(late, 'pingMissed').length)
+
+    s.mods.autoReplyChance = 1
+    const d = s.work.pings.find((p) => p.state === 'open')!
+    playUntil(s, () => d.timeLeft <= TICK_SEC)
+    const caught = play(s, TICK_SEC * 2)
+    expect(d.state).toBe('done')
+    expect(securityFor(caught, REASON.pingMissed)).toBe(0)
+  })
+
+  describe('fit the moment', () => {
+    /** The context of every ping that lands in the next `sec`, read as it lands. */
+    const contextsIn = (s: GameState, sec: number) => {
+      const out: string[] = []
+      for (let i = 0; i < Math.round(sec / TICK_SEC); i++) {
+        step(s, TICK_SEC)
+        for (const ev of of(drainOutbox(s), 'pingArrived')) out.push(pingContext(s.work.pings.find((p) => p.id === ev.pingId)!.contentId))
+      }
+      return out
+    }
+    const busy = (seed: number) => {
+      const s = newDay(seed)
+      s.mods.workLoad = 40
+      s.mods.autoReplyChance = 1
+      play(s, WORK.ping.firstInSec)
+      return s
+    }
+
+    it('sends only everyday pings on a quiet day', () => {
+      const s = busy(15)
+      const quiet = contextsIn(s, 10)
+      expect(quiet.length).toBeGreaterThan(5)
+      expect(new Set(quiet)).toEqual(new Set(['any']))
+    })
+
+    it('sends incident pings only while the hackers are in', () => {
+      const s = busy(16)
+      expect(contextsIn(s, 10)).not.toContain('incident')
+      s.incident.active = true
+      expect(contextsIn(s, 25)).toContain('incident')
+    })
+
+    it('sends heat pings once heat reaches stage 1', () => {
+      const s = busy(17)
+      expect(contextsIn(s, 10)).not.toContain('heat')
+      s.job.heat = 25
+      s.job.heatStage = 1
+      expect(contextsIn(s, 60)).toContain('heat')
+    })
+
+    it('sends "you there?" pings while you show Away', () => {
+      const s = busy(18)
+      expect(contextsIn(s, 10)).not.toContain('away')
+      lookAt(s, 'home')
+      play(s, s.mods.awayGraceSec)
+      expect(s.work.presence).toBe('away')
+      expect(contextsIn(s, 20)).toContain('away')
+    })
+
+    it('sends meeting pings while you are in a meeting', () => {
+      let seed = 19
+      while (!newDay(seed).work.meetings.some((x) => x.endMin - x.startMin === 60)) seed++
+      const s = busy(seed)
+      const m = s.work.meetings.find((x) => x.endMin - x.startMin === 60)!
+      expect(contextsIn(s, 5)).not.toContain('meeting')
+      playUntil(s, () => m.state === 'ringing')
+      act(s, { type: 'work/joinMeeting', meetingId: m.id })
+      expect(contextsIn(s, 25)).toContain('meeting')
+    })
+  })
+})
+
+describe('presence', () => {
+  it('shows Away after awayGraceSec off the work laptop in work hours, and drains security 0.04/s', () => {
+    const s = newDay(20)
+    s.mods.autoReplyChance = 1
+    dispatch(s, { type: 'player/look', view: 'home' })
+    play(s, s.mods.awayGraceSec - 1)
+    expect(s.work.presence).toBe('active')
+    const turned = play(s, 2)
+    expect(s.work.presence).toBe('away')
+    expect(of(turned, 'presence')).toEqual([{ type: 'presence', presence: 'away' }])
+
+    const drained = play(s, 10)
+    expect(securityFor(drained, REASON.away)).toBeCloseTo(-WORK.presence.awayDrainPerSec * 10, 1)
+
+    // Away locked the laptop (user, 2026-11-27): you show Away until you are back in, on the last digit of the code
+    // texted to your phone (user, 2026-11-28).
+    dispatch(s, { type: 'player/look', view: 'work' })
+    play(s, DESK_TO_BED + WORK.presence.codeSec + 0.2)
+    expect(s.work.presence).toBe('away')
+    const code = s.work.signin!.code
+    for (const d of code) dispatch(s, { type: 'work/codeDigit', digit: Number(d) })
+    const back = play(s, 1)
+    expect(s.work.presence).toBe('active')
+    expect(of(back, 'presence')).toEqual([{ type: 'presence', presence: 'active' }])
+    expect(securityFor(play(s, 5), REASON.away)).toBe(0)
+  })
+
+  it('brings pings 50% faster while Away', () => {
+    expect(WORK.ping.awaySpeedup).toBeGreaterThan(1)
+    const s = newDay(21)
+    s.mods.autoReplyChance = 1
+    dispatch(s, { type: 'player/look', view: 'home' })
+    play(s, s.mods.awayGraceSec + 1)
+    expect(s.work.presence).toBe('away')
+    const awayFrom = s.clock.elapsedSec + WORK.ping.gapSec[1] // the gap drawn before you left has run out by then
+    const at = timesOf(s, 'pingArrived', 210).filter((t) => t >= awayFrom)
+    expect(at.length).toBeGreaterThanOrEqual(4)
+    for (const g of gaps(at)) {
+      expect(g).toBeGreaterThanOrEqual(WORK.ping.gapSec[0] / WORK.ping.awaySpeedup - TOL)
+      expect(g).toBeLessThanOrEqual(WORK.ping.gapSec[1] / WORK.ping.awaySpeedup + TOL)
+    }
+  })
+
+  it('stays Active with the mouse jiggler, and after work hours', () => {
+    const s = newDay(22)
+    s.mods.autoReplyChance = 1
+    s.mods.autoPresence = true
+    dispatch(s, { type: 'player/look', view: 'home' })
+    const jiggled = play(s, 40)
+    expect(s.work.presence).toBe('active')
+    expect(securityFor(jiggled, REASON.away)).toBe(0)
+
+    s.mods.autoPresence = false
+    s.clock.bedtime = 23 * 60
+    playUntil(s, () => s.clock.minute >= WORK_END_MIN + 2)
+    expect(s.work.presence).toBe('active')
+    const evening = play(s, 40)
+    expect(s.work.presence).toBe('active')
+    expect(securityFor(evening, REASON.away)).toBe(0)
+  })
+})
+
+describe('meetings', () => {
+  it('puts two or three meetings on the calendar at the brief, inside work hours, none overlapping', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const s = createGame(seed)
+      expect(s.clock.phase).toBe('brief')
+      const ms = s.work.meetings
+      expect(ms.length).toBeGreaterThanOrEqual(2)
+      expect(ms.length).toBeLessThanOrEqual(3)
+      ms.forEach((m, i) => {
+        const def = MEETINGS.find((d) => d.id === m.contentId)!
+        expect(m.state).toBe('scheduled')
+        expect(def.minDay).toBe(1)
+        expect(m.title).toBe(def.title)
+        expect(m.organizer).toBe(PEOPLE.find((p) => p.id === def.organizer)!.name)
+        expect(m.endMin - m.startMin).toBe(def.durationMin)
+        expect(m.startMin).toBeGreaterThan(9 * 60)
+        expect(m.endMin).toBeLessThanOrEqual(WORK_END_MIN)
+        expect(m.calloutsLeft).toBeGreaterThanOrEqual(1)
+        expect(m.pendingCallouts).toHaveLength(m.calloutsLeft)
+        if (i > 0) expect(m.startMin).toBeGreaterThanOrEqual(ms[i - 1]!.endMin)
+      })
+    }
+  })
+
+  it('books later meetings only from their minDay', () => {
+    const s = createGame(26)
+    startDayN(s, 6)
+    for (const m of s.work.meetings) expect(MEETINGS.find((d) => d.id === m.contentId)!.minDay).toBeLessThanOrEqual(6)
+    const later = new Set<number>()
+    for (let day = 7; day <= 16; day++) {
+      startDayN(s, day)
+      for (const m of s.work.meetings) later.add(MEETINGS.find((d) => d.id === m.contentId)!.minDay)
+    }
+    expect([...later].some((d) => d > 1)).toBe(true)
+  })
+
+  it('rings at its start for 12 s; letting it ring out skips it for -6', () => {
+    const s = newDay(27)
+    s.mods.autoReplyChance = 1
+    const m = s.work.meetings[0]!
+    const rang = playUntil(s, () => m.state === 'ringing')
+    expect(s.clock.minute).toBeGreaterThanOrEqual(m.startMin)
+    expect(s.clock.minute).toBeLessThan(m.startMin + 1)
+    expect(of(rang, 'meetingRinging').map((e) => e.meetingId)).toContain(m.id)
+    expect(workUrgency(s)).toBe(1)
+
+    const missed = s.job.today.missed
+    const start = s.clock.elapsedSec
+    const skipped = playUntil(s, () => m.state !== 'ringing')
+    expect(m.state).toBe('skipped')
+    expect(s.clock.elapsedSec - start).toBeCloseTo(WORK.meeting.ringSec, 0)
+    expect(of(skipped, 'meetingSkipped')).toEqual([{ type: 'meetingSkipped', meetingId: m.id }])
+    expect(securityFor(skipped, REASON.meetingSkipped)).toBeCloseTo(WORK.meeting.skipped)
+    expect(s.job.today.missed).toBeGreaterThanOrEqual(missed + WORK.gradeWeight.meetingSkipped)
+  })
+
+  /** A fresh day whose first meeting has at least two callouts coming. */
+  function dayWithTalkativeMeeting() {
+    for (let seed = 30; seed < 90; seed++) {
+      const s = newDay(seed)
+      const m = s.work.meetings.find((x) => x.calloutsLeft >= 2)
+      if (m) {
+        s.mods.autoReplyChance = 1
+        return { s, m }
+      }
+    }
+    throw new Error('no seed gave a meeting with two callouts')
+  }
+
+  it('calls on you while joined: 7 s to click the bluff, free to look away in between', () => {
+    const { s, m } = dayWithTalkativeMeeting()
+    playUntil(s, () => m.state === 'ringing')
+    const joined = act(s, { type: 'work/joinMeeting', meetingId: m.id })
+    expect(m.state).toBe('joined')
+    expect(of(joined, 'meetingJoined')).toEqual([{ type: 'meetingJoined', meetingId: m.id }])
+
+    lookAt(s, 'home')
+    const called = playUntil(s, () => m.callout !== null, 60)
+    expect(of(called, 'calledOn')).toEqual([{ type: 'calledOn', meetingId: m.id }])
+    expect(securityFor(called, REASON.calloutMissed)).toBe(0)
+    expect(m.callout!.timeTotal).toBe(WORK.meeting.calloutSec)
+    expect(workUrgency(s)).toBe(1)
+
+    act(s, { type: 'work/answerCallout', meetingId: m.id }) // from the home laptop: nothing happens
+    expect(m.callout).not.toBeNull()
+    lookAt(s, 'work')
+    const handled = s.job.today.handled
+    const [reward, weight] = [byShare(WORK.meeting.calloutAnswered, m.callout!), byShare(WORK.promptWeight, m.callout!)]
+    const answered = act(s, { type: 'work/answerCallout', meetingId: m.id })
+    expect(m.callout).toBeNull()
+    expect(of(answered, 'calloutAnswered')).toEqual([{ type: 'calloutAnswered', meetingId: m.id, auto: false }])
+    expect(securityFor(answered, REASON.calloutAnswered)).toBeCloseTo(reward)
+    expect(s.job.today.handled).toBeCloseTo(handled + WORK.gradeWeight.callout * weight)
+
+    playUntil(s, () => m.callout !== null, 60)
+    const silent = playUntil(s, () => m.callout === null, 10)
+    expect(of(silent, 'calloutMissed')).toEqual([{ type: 'calloutMissed', meetingId: m.id }])
+    expect(securityFor(silent, REASON.calloutMissed)).toBeCloseTo(WORK.meeting.calloutMissed)
+
+    playUntil(s, () => m.state === 'over', 60)
+    expect(s.clock.minute).toBeGreaterThanOrEqual(m.endMin)
+  })
+
+  it('lets the AI notetaker answer a callout you miss, at mods.calloutAutoChance', () => {
+    const { s, m } = dayWithTalkativeMeeting()
+    s.mods.calloutAutoChance = 1
+    playUntil(s, () => m.state === 'ringing')
+    act(s, { type: 'work/joinMeeting', meetingId: m.id })
+    playUntil(s, () => m.callout !== null, 60)
+    const ev = playUntil(s, () => m.callout === null, 10)
+    expect(of(ev, 'calloutAnswered')).toEqual([{ type: 'calloutAnswered', meetingId: m.id, auto: true }])
+    expect(of(ev, 'calloutMissed')).toHaveLength(0)
+    expect(securityFor(ev, REASON.calloutMissed)).toBe(0)
+  })
+})
+
+describe('work load', () => {
+  it('grows loadGrowthPerDay a day: mail on day 5 comes (1 + growth)^4 times as fast as on day 1', () => {
+    const s = createGame(31)
+    startDayN(s, 5)
+    s.mods.autoReplyChance = 1
+    const load = s.mods.workLoad * (1 + WORK.loadGrowthPerDay) ** 4
+    expect(load).toBeLessThan(WORK.maxLoadGrowth) // still on the ramp
+    const at = timesOf(s, 'emailArrived', 200)
+    expect(at.length).toBeGreaterThan(200 / (WORK.email.gapSec[1] / load))
+    for (const g of gaps(at)) {
+      expect(g).toBeGreaterThanOrEqual(WORK.email.gapSec[0] / load - TOL)
+      expect(g).toBeLessThanOrEqual(WORK.email.gapSec[1] / load + TOL)
+    }
+  })
+
+  it('stops growing at maxLoadGrowth times day 1: late days are frantic, but a full-time job stays doable', () => {
+    const s = createGame(32)
+    startDayN(s, 20)
+    s.mods.autoReplyChance = 1
+    const load = s.mods.workLoad * WORK.maxLoadGrowth
+    expect((1 + WORK.loadGrowthPerDay) ** 19).toBeGreaterThan(WORK.maxLoadGrowth)
+    for (const g of gaps(timesOf(s, 'emailArrived', 150))) {
+      expect(g).toBeGreaterThanOrEqual(WORK.email.gapSec[0] / load - TOL)
+      expect(g).toBeLessThanOrEqual(WORK.email.gapSec[1] / load + TOL)
+    }
+  })
+})
+
+describe('urgency', () => {
+  it('is calm before anything lands and rises as work waits', () => {
+    const s = newDay(32)
+    expect(workUrgency(s)).toBe(0)
+    playUntil(s, () => s.work.emails.length > 0)
+    const fresh = workUrgency(s)
+    expect(fresh).toBeGreaterThan(0)
+    expect(fresh).toBeLessThan(1)
+    const e = s.work.emails[0]!
+    playUntil(s, () => e.timeLeft < e.timeTotal / 4)
+    expect(workUrgency(s)).toBeGreaterThan(fresh)
+  })
+})
+
+describe('content', () => {
+  it('gives every email one right action you can work out from it', () => {
+    const rightFor = { reply: ['reply'], approval: ['approve', 'deny'], fyi: ['archive'], phish: ['report'] }
+    for (const e of EMAILS) {
+      expect(rightFor[e.kind]).toContain(e.correct)
+      if (e.kind === 'reply') expect(e.replyText?.length).toBeGreaterThan(0)
+      expect(e.minDay).toBeGreaterThanOrEqual(1)
+    }
+  })
+
+  it('gives every ping three replies, at least one good and one bad, from someone in the cast', () => {
+    const cast = new Set(PEOPLE.map((p) => p.id))
+    for (const p of PINGS) {
+      expect(p.replies).toHaveLength(3)
+      expect(p.replies.some((r) => r.good)).toBe(true)
+      expect(p.replies.some((r) => !r.good)).toBe(true)
+      expect(cast.has(p.from)).toBe(true)
+    }
+    for (const m of MEETINGS) {
+      expect(cast.has(m.organizer)).toBe(true)
+      expect(m.callouts.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('has the front office in the cast, sending ordinary pings, so the feed can post about the boss', () => {
+    // Regression: the regenerated cast renamed the Chief of Staff's id and isBossPing silently matched no one.
+    expect(PEOPLE.map((p) => p.id)).toContain(BOSS_PERSON_ID)
+    expect(PINGS.filter((p) => p.from === BOSS_PERSON_ID && p.context === 'any').length).toBeGreaterThan(0)
+  })
+
+  it('uses each content id once, since emails, pings and meetings share one seen list', () => {
+    const ids = [...EMAILS, ...PINGS, ...MEETINGS].map((x) => x.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('names the attackers only where the hackers are already in', () => {
+    const named = (x: unknown) => JSON.stringify(x).includes('{attacker')
+    for (const e of EMAILS.filter(named)) expect(e.tags).toContain('incident')
+    for (const p of PINGS.filter(named)) expect(p.context).toBe('incident')
+    for (const m of MEETINGS.filter(named)) expect(m.minDay).toBeGreaterThanOrEqual(3)
+    const tokens = JSON.stringify([EMAILS, PINGS, MEETINGS]).match(/\{[a-zA-Z]+\}/g) ?? []
+    expect(new Set(tokens)).toEqual(new Set(['{attacker}', '{attackerSlug}']))
+  })
+})

@@ -1,0 +1,30 @@
+# Civilatum under example.com/civilatum/: a static build in its own folder, routed by its own file.
+# Installed by scripts/deploy.sh as its own file in a folder the main Caddyfile imports (CADDY_ROUTE), so the main
+# site's config stays untouched.
+# Caddy merges site blocks of one host and matches the longer path first. It warns that a path in a site address
+# is deprecated (2.11): the replacement is a `handle_path /civilatum/*` block inside the main site's own file.
+example.com/civilatum, www.example.com/civilatum {
+	redir * /civilatum/ 308
+}
+example.com/civilatum/*, www.example.com/civilatum/* {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Vite content-hashes everything under assets/: cache for a year.
+	@hashed path /civilatum/assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	# index.html names the new hashes after each build: always revalidate.
+	@page path /civilatum/ /civilatum/index.html
+	header @page Cache-Control "no-cache"
+
+	root * /opt/civilatum/site
+	uri strip_prefix /civilatum
+	file_server
+}

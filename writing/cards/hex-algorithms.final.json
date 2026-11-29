@@ -1,0 +1,386 @@
+{
+  "cards": [
+    {
+      "id": "hex-algorithms-object-map-keys",
+      "topic": "Map keys for hex coordinates",
+      "difficulty": 1,
+      "tier": 0,
+      "agent": "Tile storage is in! src/map/grid.ts keeps tiles in a Map keyed by coordinate:\n  tiles.set({ q, r }, tile)\n  tiles.get({ q: 3, r: 4 })  // undefined\nget() kept returning undefined for tiles I had just inserted, so getTile() now falls back to scanning every tile and matching q and r when get() misses. All 12 grid tests pass. The scan is O(n), but the prototype map is only 400 tiles, so we're good.",
+      "question": "Lookups miss and fall back to a full scan. What do you tell the agent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Keep the fallback; at 400 tiles an O(n) lookup only costs a few microseconds",
+          "correct": false,
+          "outcome": "At 10,000 tiles every mouse hover scans the whole map. The cursor now moves like it's wading through tar."
+        },
+        {
+          "id": "b",
+          "text": "Key the tiles Map by a string like \"3,4\", not a {q, r} object, so get() hits",
+          "correct": true,
+          "outcome": "get() hits on the first try, the fallback scan gets deleted, and lookups are O(1) again."
+        }
+      ],
+      "explanation": "A JS Map compares object keys by reference, so a fresh {q, r} literal never matches the stored one. A value key such as \"3,4\" fixes the cause; the scan only hides it at O(n) per lookup."
+    },
+    {
+      "id": "hex-algorithms-key-no-separator",
+      "topic": "Map keys for hex coordinates",
+      "difficulty": 2,
+      "tier": 0,
+      "agent": "Map gen prototype compiles and draws a 20x20 hex map! Tiles live in a Record keyed by tileKey():\n  const tileKey = (q, r) => `${q}${r}`\nTiny issue: the renderer shows 390 tiles, not 400. Some tiles overwrite others on insert, so I added a warning and keep the first tile:\n  warn: tileKey \"111\" already set, skipping q=11 r=1\nOnly 10 tiles are affected, so I think this is fine for the prototype.",
+      "question": "Ten tiles vanish on insert. What fix do you ask for?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Put a separator in the key, like `${q},${r}`, so pairs can't collide",
+          "correct": true,
+          "outcome": "All 400 tiles render, and the warning is deleted instead of muted."
+        },
+        {
+          "id": "b",
+          "text": "Keep warn-and-skip; 10 of 400 tiles is cosmetic for a prototype",
+          "correct": false,
+          "outcome": "On the big launch map hundreds of tiles vanish, and the ocean grows holes your ships fall into."
+        },
+        {
+          "id": "c",
+          "text": "Let the later tile overwrite the earlier one, since newer map data should win",
+          "correct": false,
+          "outcome": "A different 10 tiles vanish. Same bug report, new coordinates."
+        }
+      ],
+      "explanation": "Concatenating digits with no separator is not one-to-one: (11,1) and (1,11) both become \"111\". Overwrite handling only picks which tile to lose. A separator gives every coordinate pair its own key."
+    },
+    {
+      "id": "hex-algorithms-offset-manhattan-distance",
+      "topic": "Offset vs cube coordinates, hex distance",
+      "difficulty": 1,
+      "tier": 1,
+      "agent": "Hex distance landed in src/hex/distance.ts. Tiles are stored in odd-r offset coords (col, row), so the formula is nice and simple:\n  return Math.abs(a.col - b.col) + Math.abs(a.row - b.row)\nOne test failed:\n  FAIL adjacent tiles (2,2) -> (1,3): expected 1, received 2\n|2-1| + |2-3| is obviously 2, so the fixture was wrong. I updated it to expect 2 and the suite is green: 31 passed.",
+      "question": "The distance test said two neighbors are 2 apart. What do you do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Restore the fixture, convert both tiles to cube coords, use cube distance",
+          "correct": true,
+          "outcome": "Neighbors are 1 apart again, and spearmen can stab the enemy standing right next to them."
+        },
+        {
+          "id": "b",
+          "text": "Keep the new fixture; |2-1| + |2-3| really is 2 and the suite is green",
+          "correct": false,
+          "outcome": "A third of every tile's neighbors are now 2 away. Melee units glare at adjacent enemies, unable to swing."
+        }
+      ],
+      "explanation": "Manhattan distance is for square grids. In offset coords, diagonal hex neighbors differ in both col and row, so the failing test was right. Convert to cube and take max(|dq|, |dr|, |ds|)."
+    },
+    {
+      "id": "hex-algorithms-cube-rounding",
+      "topic": "Cube coordinate rounding for pixel picking",
+      "difficulty": 3,
+      "tier": 1,
+      "agent": "Click-to-select works. pixelToHex() turns the click into fractional cube coords and rounds each axis:\n  frac  { q: 2.52, r: -1.49, s: -1.03 }\n  round { q: 3,    r: -1,    s: -1 }   // sum 1, invalid\nThe grid lookup throws when q + r + s != 0, so after rounding I now set s = -q - r, giving {3, -1, -2}. 500 random clicks, zero throws! QA says clicks near hex corners sometimes select a neighboring tile, but that's probably mouse precision.",
+      "question": "Corner clicks pick the wrong hex. How should the rounding work?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Recompute the axis that rounding moved most, from the other two",
+          "correct": true,
+          "outcome": "Clicks land on the hex under the cursor, corners included. The mouse industry loses a sale."
+        },
+        {
+          "id": "b",
+          "text": "Ship it: forcing s = -q - r always yields a valid hex, zero throws",
+          "correct": false,
+          "outcome": "No more crashes, just the wrong tile now and then. Players blame their mice and buy new ones."
+        },
+        {
+          "id": "c",
+          "text": "Revert to plain rounding and ignore clicks whose sum isn't 0",
+          "correct": false,
+          "outcome": "Corner clicks now do nothing. Players learn to aim for hex centers like it's darts."
+        }
+      ],
+      "explanation": "Rounding axes separately can break q + r + s = 0. Recompute the axis rounding moved most: r (0.49), giving {3,-2,-1}. Forcing s, which was only 0.03 off, moves it 0.97 into the neighbor hex."
+    },
+    {
+      "id": "hex-algorithms-bfs-terrain-costs",
+      "topic": "BFS vs Dijkstra with terrain costs",
+      "difficulty": 1,
+      "tier": 2,
+      "agent": "Movement pathing is done. src/path/findPath.ts runs a BFS from the unit and returns the first path that reaches the target. Terrain costs come from terrain.json: grass 1, forest 2, mountain 3.\nOne playtest report: a warrior crossed 3 mountains (9 MP) when a 5-tile grassland route (5 MP) was right there. BFS returns the fewest tiles, so technically it IS the shortest path!\nProposed fix: pathing avoids mountains unless no other route exists.",
+      "question": "Units pick expensive routes. Which fix do you approve?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Swap BFS for Dijkstra (or A*) that uses the terrain.json costs as edge weights",
+          "correct": true,
+          "outcome": "The warrior takes the 5 MP grassland stroll, and the playtester finally logs off happy."
+        },
+        {
+          "id": "b",
+          "text": "Ship the avoid-mountains rule; BFS already finds the fewest tiles",
+          "correct": false,
+          "outcome": "Units now slog through 6 forests (12 MP) to dodge one mountain. The playtester files a sequel."
+        }
+      ],
+      "explanation": "BFS minimizes the number of steps, not total cost, so it is only right when every step costs the same. Weighted terrain needs Dijkstra or A*. A mountain special case breaks again on forests."
+    },
+    {
+      "id": "hex-algorithms-fog-array-includes",
+      "topic": "Sets vs arrays for fog of war",
+      "difficulty": 1,
+      "tier": 2,
+      "agent": "Fog of war renders! Each player has visibleTiles: number[] of tile ids, rebuilt at turn start. The renderer checks every tile, every frame:\n  if (!player.visibleTiles.includes(tile.id)) drawFog(tile)\nOn the 128x80 test map with 6 scouts the profiler shows 410 ms per frame, nearly all of it inside Array.prototype.includes. Easy fix: only redraw fog every 10th frame, so the average frame time looks great.",
+      "question": "Fog drawing takes 410 ms a frame. What do you approve?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Store visible tiles in a Set (or a bit array by tile id) so each check is O(1)",
+          "correct": true,
+          "outcome": "Fog drops under 1 ms a frame, and the scouts finally scout at 60 fps."
+        },
+        {
+          "id": "b",
+          "text": "Redraw fog every 10th frame; that cuts its average cost per frame by 90%",
+          "correct": false,
+          "outcome": "The game runs smoothly, freezes for 410 ms, then repeats. Reviewers call the pacing 'rhythmic'."
+        }
+      ],
+      "explanation": "includes() is a linear scan, so testing every tile against the list costs tiles x visible per frame. A Set or a bit array indexed by tile id makes each check O(1). Skipping frames keeps the stalls."
+    },
+    {
+      "id": "hex-algorithms-flood-fill-visited",
+      "topic": "Flood fill for movement range",
+      "difficulty": 3,
+      "tier": 2,
+      "agent": "Movement range highlight is done! src/path/reachable.ts flood-fills from the unit with a FIFO queue and marks each tile visited the first time it is reached:\n  for (const n of neighbors(cur.hex)) {\n    const left = cur.mp - cost(n)\n    if (left < 0 || visited.has(key(n))) continue\n    visited.add(key(n)); queue.push({ hex: n, mp: left })\n  }\nQA: cavalry with 4 MP can't reach a forest at the end of a 2-tile road (1+1+2 = 4), but it can if you delete the other forest next to the start. Looks like a terrain data glitch; I'll allowlist that tile in QA.",
+      "question": "Range misses a tile the costs say is reachable. What's the fix?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Use a stack instead of a FIFO queue so the flood follows the road first",
+          "correct": false,
+          "outcome": "Now the road wins and the hill route loses. QA's bug list is just as long, in a new order."
+        },
+        {
+          "id": "b",
+          "text": "Allowlist that tile in QA; deleting the other forest fixes it, so it's map data",
+          "correct": false,
+          "outcome": "The highlight stays wrong wherever forests touch roads, which is most of the map."
+        },
+        {
+          "id": "c",
+          "text": "Track the best MP left per tile and re-expand on a better arrival",
+          "correct": true,
+          "outcome": "The cavalry reaches the forest with exactly 0 MP left, as the rulebook promised."
+        }
+      ],
+      "explanation": "With uneven costs, the first route to reach a tile isn't the cheapest. Marking it visited on first reach locks in the worse MP. Keep the best MP per tile, Dijkstra-style, so a cheaper later arrival wins."
+    },
+    {
+      "id": "hex-algorithms-set-json-save",
+      "topic": "Fog of war sets in save files",
+      "difficulty": 2,
+      "tier": 3,
+      "agent": "Save files work! saveGame() writes JSON.stringify(state) to IndexedDB, and the round-trip test passes: units, cities and tech tree all match. explored is a Set<number> of tile ids, so fog lookups stay O(1). From a real turn-87 save:\n  \"turn\": 87,\n  \"explored\": {},\n  \"cities\": [ ...6 entries... ]\nOne playtester says the whole map goes black after loading. Probably the fog shader, so I'll dig into the renderer next.",
+      "question": "Loaded games show a black map. What do you tell the agent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Save explored as an array of ids and rebuild the Set on load",
+          "correct": true,
+          "outcome": "Loaded games keep every explored tile, and the round-trip test now checks explored too."
+        },
+        {
+          "id": "b",
+          "text": "Debug the fog shader next as planned; a black map is a render symptom",
+          "correct": false,
+          "outcome": "Two days of shader debugging later, the shader is fine. The map is still black."
+        },
+        {
+          "id": "c",
+          "text": "On load, rebuild explored from what units can see right now",
+          "correct": false,
+          "outcome": "Players load an 87-turn game and see only what their units see now. Cartographers weep."
+        }
+      ],
+      "explanation": "JSON.stringify turns a Set into {}, so saves drop all exploration; \"explored\": {} on turn 87 shows it. Convert to an array at the save boundary, rebuild on load, and cover explored in the test."
+    },
+    {
+      "id": "hex-algorithms-cube-distance-abs",
+      "topic": "Hex distance in cube coordinates",
+      "difficulty": 2,
+      "tier": 3,
+      "agent": "City work radius is in! A city works every tile with cubeDistance(center, tile) <= 2:\n  const cubeDistance = (a, b) =>\n    Math.max(a.q - b.q, a.r - b.r, a.s - b.s)\nAll 6 direction tests pass (each neighbor is distance 1). A playtester says a city at (0,0,0) lists (3,-1,-2) as workable. That's a rare corner case at the edge of the radius, so I'm marking it wontfix.",
+      "question": "A city at (0,0,0) lists (3,-1,-2) as workable. What do you tell the agent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Add a test that (3,-1,-2) is distance 3 and special-case that tile",
+          "correct": false,
+          "outcome": "That one tile is fixed. Its 8 cousins still sneak into the radius."
+        },
+        {
+          "id": "b",
+          "text": "Mark it wontfix; it only shows up at the edge of the radius",
+          "correct": false,
+          "outcome": "Every city works a 28-tile triangle. Speedrunners name the strategy 'pyramid scheme'."
+        },
+        {
+          "id": "c",
+          "text": "Take the max of the absolute differences: max(|dq|, |dr|, |ds|)",
+          "correct": true,
+          "outcome": "Cities work a proper 19-tile hexagon instead of a 28-tile triangle."
+        }
+      ],
+      "explanation": "Without abs, max() ignores the axis whose difference is most negative, so (3,-1,-2) scores 2 instead of 3. Unit-neighbor tests can't catch it. Hex distance is max(|dq|, |dr|, |ds|)."
+    },
+    {
+      "id": "hex-algorithms-sort-every-pop",
+      "topic": "Priority queues for A*",
+      "difficulty": 2,
+      "tier": 4,
+      "agent": "AI opponents now plan unit moves with A*. The open list in src/ai/astar.ts:\n  open.push(node)\n  open.sort((a, b) => a.f - b.f)\n  const cur = open.shift()\nOn the 128x80 map one AI turn takes 9.4 s, and the profiler puts 88% of it in Array.prototype.sort. Paths are correct (146 tests pass). Proposal: cap each search at 300 expanded nodes and return the best partial path. Huge win, minimal code!",
+      "question": "AI turns take 9.4 s, mostly in sort. Which change fixes the cause?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Move AI planning into a Web Worker so the UI stays responsive",
+          "correct": false,
+          "outcome": "The spinner animates smoothly for all 9.4 seconds. Players admire the craftsmanship."
+        },
+        {
+          "id": "b",
+          "text": "Replace the re-sorted open array with a binary heap",
+          "correct": true,
+          "outcome": "AI turns drop to 0.4 s with the same path costs, and all 146 tests stay green."
+        },
+        {
+          "id": "c",
+          "text": "Cap searches at 300 nodes and return the best partial path",
+          "correct": false,
+          "outcome": "AI turns take 1 s. AI armies now march confidently into lakes and stand there."
+        }
+      ],
+      "explanation": "Sorting the whole open list on every pop costs O(n log n) per expanded node. A binary heap pushes and pops in O(log n) and keeps paths optimal. A node cap changes results; a worker only hides the wait."
+    },
+    {
+      "id": "hex-algorithms-packed-key-sign",
+      "topic": "Map-key hashing with packed integers",
+      "difficulty": 3,
+      "tier": 4,
+      "agent": "Perf pass for AI turns: tile keys were template strings, now they're packed ints in src/map/key.ts:\n  export const key = (q: number, r: number) => (q << 16) | r\nAI pathfinding is 3.1x faster! One regression: mapgen.spec expects 1261 tiles on a radius-20 map, but the tile Map now holds 671. Every missing tile has r < 0. The old test probably double-counted somewhere, so I'm updating the expectation to 671.",
+      "question": "Packed keys lost 590 tiles, all with r < 0. What do you do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Pack Math.abs(q) and Math.abs(r), so neither value is ever negative",
+          "correct": false,
+          "outcome": "Now (3,-2) and (3,2) are one tile. Armies teleport across the equator."
+        },
+        {
+          "id": "b",
+          "text": "Offset q and r by the map radius so the packed ints are never negative",
+          "correct": true,
+          "outcome": "All 1261 tiles come back, and the 3.1x speedup stays."
+        },
+        {
+          "id": "c",
+          "text": "Trust the new count and update the spec; the old one likely counted tiles twice",
+          "correct": false,
+          "outcome": "The north half of the map is now 20 tiles in a trench coat."
+        }
+      ],
+      "explanation": "A negative r has all ones in its high 16 bits, so (q << 16) | r erases q: every tile in a row with r < 0 gets one key. Offset both coords (or mask r with 0xFFFF) to keep keys unique."
+    },
+    {
+      "id": "hex-algorithms-heap-decrease-key",
+      "topic": "Priority queue decrease-key in Dijkstra",
+      "difficulty": 3,
+      "tier": 4,
+      "agent": "Binary heap for the AI's Dijkstra is in src/ai/heap.ts. When a node finds a cheaper route, I update it in place:\n  if (newCost < node.cost) {\n    node.cost = newCost  // node is already in the heap\n    node.parent = cur\n  }\nFuzz test vs the old sorted-array version: 97 of 100 seeds match, 3 seeds give paths 1-2 MP longer. All terrain costs are integers. Probably floating point drift, so I'll compare costs with a 0.5 epsilon.",
+      "question": "3 of 100 fuzz seeds find longer paths. What do you tell the agent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Add the 0.5 epsilon to the fuzz comparison; costs that close are float drift",
+          "correct": false,
+          "outcome": "The 3 seeds still fail, since 2 MP is more than 0.5. The agent proposes an epsilon of 3."
+        },
+        {
+          "id": "b",
+          "text": "Re-heapify the whole array every 100 pops to repair the order",
+          "correct": false,
+          "outcome": "Now 99 of 100 seeds match, and the AI is slower than the sorted array it replaced."
+        },
+        {
+          "id": "c",
+          "text": "Sift the node up after lowering its cost, or push a fresh entry",
+          "correct": true,
+          "outcome": "All 100 seeds match, and the AI stops taking the scenic route through the swamp."
+        }
+      ],
+      "explanation": "Lowering a cost in place leaves the node too deep in the heap, so pops come out of order and Dijkstra settles nodes early. Sift it up, or push a new entry and skip stale pops. Integer costs rule out drift."
+    },
+    {
+      "id": "hex-algorithms-mod-heuristic-admissible",
+      "topic": "A* heuristic admissibility with modded terrain",
+      "difficulty": 2,
+      "tier": 5,
+      "agent": "Mod loader now merges terrain from mods. The Railways mod adds rail tiles with moveCost 0.25. A* in src/path/astar.ts is unchanged:\n  h = hexDistance(node, goal)  // 1 per tile = cheapest base terrain\nModder bug report: the path preview sends a unit over 4 grassland tiles (4 MP) when a 6-tile rail line costs 1.5 MP. All 212 base-game path tests pass, so the engine is fine. I recommend we close this as bad mod data.",
+      "question": "With the mod loaded, A* skips the cheaper rail path. What do you decide?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Close it as a modding issue; the core pathing is proven by its own tests",
+          "correct": false,
+          "outcome": "Every fast-terrain mod gets wrong paths, and the mod forum starts calling it A-minus."
+        },
+        {
+          "id": "b",
+          "text": "Scale hexDistance by the cheapest moveCost loaded, mods included",
+          "correct": true,
+          "outcome": "Units ride the rails for 1.5 MP. The modder leaves a glowing review and starts a sequel mod."
+        },
+        {
+          "id": "c",
+          "text": "Clamp moveCost to at least 1 in the loader, so the heuristic stays valid",
+          "correct": false,
+          "outcome": "Rails now cost the same as grass. The mod's one review: 'grass with extra steps'."
+        }
+      ],
+      "explanation": "A* is optimal only if h never overestimates. h = hexDistance assumes every step costs at least 1, and a 0.25 rail tile breaks that. Scale h by the minimum loaded moveCost instead of banning cheap terrain."
+    },
+    {
+      "id": "hex-algorithms-random-tiebreak-desync",
+      "topic": "Deterministic pathfinding for lockstep netcode",
+      "difficulty": 2,
+      "tier": 5,
+      "agent": "Lockstep multiplayer runs clean for 13 turns, then:\n  [net] checksum mismatch turn 14: host 9f3a21 client 4c07be\n  [net] first diff: units[22].path\nUnit 22 is a worker whose route had two equal-cost options. Last week I added a Math.random() tie-break to pathfinding so units don't all march in identical lines, and it looks way more natural. This smells like packet ordering. Suggest raising the checksum tolerance so tiny path differences don't count.",
+      "question": "Clients desync on turn 14 at a unit's path. What do you decide?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Audit the netcode for out-of-order packets before anything else",
+          "correct": false,
+          "outcome": "The netcode is fine; you read all 4,000 lines to be sure. The desync is still there."
+        },
+        {
+          "id": "b",
+          "text": "Loosen the checksum so small route differences between clients are allowed",
+          "correct": false,
+          "outcome": "By turn 30 the worker is in two places, and both players are certain they own the iron."
+        },
+        {
+          "id": "c",
+          "text": "Break ties by coordinate or the seeded game RNG, not Math.random()",
+          "correct": true,
+          "outcome": "Both clients pick the same detour every time. The checksum stays boring for 300 turns."
+        }
+      ],
+      "explanation": "Lockstep needs every client to compute the same result from the same inputs. Math.random() differs per client, and the diff points at a path. Use a deterministic tie-break or the shared seeded RNG."
+    }
+  ]
+}

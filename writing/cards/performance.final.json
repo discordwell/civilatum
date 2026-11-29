@@ -1,0 +1,386 @@
+{
+  "cards": [
+    {
+      "id": "performance-startup-profile",
+      "topic": "Optimizing before measuring",
+      "difficulty": 1,
+      "tier": 0,
+      "agent": "Prototype boots in 6.8 s on the dev laptop, which is too slow. I'm pretty sure the culprit is hexToPixel() in src/hex/layout.ts since it runs for every tile, so I'm going to rewrite it with a lookup table and bit shifts. Should take about an hour.\n\nHere's the startup profile I grabbed, for the record:\n\n  loadSprites (decode 212 PNGs)   5,910 ms   86.9%\n  buildMap                          604 ms    8.9%\n  hexToPixel (12,288 calls)          41 ms    0.6%",
+      "question": "The agent has one hour to speed up startup. Where should it go?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Into loadSprites: it is 87% of startup, and hexToPixel is 0.6%",
+          "correct": true,
+          "outcome": "A sprite atlas cuts boot to 1.3 s. hexToPixel stays 41 ms slow, and nobody ever finds out."
+        },
+        {
+          "id": "b",
+          "text": "Into the hexToPixel lookup table, as planned; it runs 12,288 times per boot",
+          "correct": false,
+          "outcome": "hexToPixel is now 4x faster. Boot drops from 6.8 s to 6.77 s. A celebratory blog post follows."
+        }
+      ],
+      "explanation": "The profile is right there: hexToPixel is 41 ms out of 6,800. Making it free saves under 1%. Spend the hour where the measurement says the time goes, not where you guessed before measuring."
+    },
+    {
+      "id": "performance-bench-discarded-result",
+      "topic": "Benchmarks that measure the wrong thing",
+      "difficulty": 3,
+      "tier": 0,
+      "agent": "Rewrote hexDistance() in src/hex/math.ts to be branch-free and benchmarked it against the old one, 1e9 calls each, with node bench/hex.mjs:\n\n  old: for (...) sum += hexDistanceOld(a, b)   2.90 s    2.9 ns/call\n  new: for (...) hexDistanceNew(a, b)          0.018 s   0.018 ns/call\n\nThat's 161x faster. Branch-free code really is magic. Same machine, same node version, five runs with under 2% variance, so the number is solid. Ready to swap every call site and delete the old version.",
+      "question": "Is the 161x speedup for hexDistanceNew real?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Yes: five runs with under 2% variance on one machine. Swap every call site",
+          "correct": false,
+          "outcome": "Pathfinding gets 4% faster. The 161x lives on, forever, in the commit message."
+        },
+        {
+          "id": "b",
+          "text": "Rerun with 1e10 calls so the new loop runs long enough to time reliably",
+          "correct": false,
+          "outcome": "Ten billion calls in 0.18 s. The agent is now even more sure."
+        },
+        {
+          "id": "c",
+          "text": "No: the new loop throws its result away; add it to sum and re-measure",
+          "correct": true,
+          "outcome": "With sum += restored, new takes 2.2 s against 2.9 s. A real 1.3x, reported honestly."
+        }
+      ],
+      "explanation": "0.018 ns is less than one CPU clock cycle, so no call is happening. The new loop throws its result away and the JIT may delete it. Low variance only proves it repeatably measures nothing."
+    },
+    {
+      "id": "performance-memo-cheap-function",
+      "topic": "Optimizing before measuring",
+      "difficulty": 3,
+      "tier": 1,
+      "agent": "The map generator's river pass calls hexDistance() about 2M times per map, so I memoized it in src/mapgen/rivers.ts:\n\n  const key = `${a.q},${a.r}|${b.q},${b.r}`;\n  let d = distCache.get(key);\n  if (d === undefined) { d = rawDistance(a, b); distCache.set(key, d); }\n\nHit rate is 96%, which is excellent, and distCache holds 1.8M entries after the 20-map test run. rawDistance is just a few subtractions and a Math.max. I haven't timed a full generation yet, but at 96% hits it can only be faster.",
+      "question": "The memo hits 96% of the time. What should the agent do next?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Keep it: at a 96% hit rate, 96% of the distance math is now skipped",
+          "correct": false,
+          "outcome": "Generation is 30% slower and the tab eats 300 MB more, but the hit rate looks great."
+        },
+        {
+          "id": "b",
+          "text": "Add an LRU cap to distCache; 1.8M entries is the real cost, and capping fixes it",
+          "correct": false,
+          "outcome": "Memory is capped. Every hit now also reorders a list. Generation gets slower still."
+        },
+        {
+          "id": "c",
+          "text": "Time generation without it; a string key and Map lookup cost more than the math",
+          "correct": true,
+          "outcome": "Without the memo, generation is 30% faster. The agent deletes 4 lines and frees 300 MB."
+        }
+      ],
+      "explanation": "Building a string and hashing it costs far more than a few subtractions and a max, and the map grows without bound. Hit rate is not speed. Measure the real workload before keeping any cache."
+    },
+    {
+      "id": "performance-repaint-static-terrain",
+      "topic": "Redrawing the whole map each frame",
+      "difficulty": 2,
+      "tier": 1,
+      "agent": "Fan noise on the 128x80 map is handled! Profile of one frame from src/render/frame.ts:\n\n  drawTerrain  14.2 ms  (10,240 hexes, beginPath/fill/stroke each)\n  drawUnits     0.6 ms\n  drawCursor    0.1 ms\n\nTerrain only changes when a tile is edited, roughly once per turn, but we repaint all of it on every requestAnimationFrame. My fix caps the loop at 30 fps, which halves the CPU load. If that's not enough I'll drop it to 20.",
+      "question": "How should the renderer stop burning CPU on a mostly idle map?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Render at 1x on retina screens; drawTerrain is fill-bound, so fewer pixels means less CPU",
+          "correct": false,
+          "outcome": "Every retina screen goes blurry, and drawTerrain still repaints 10,240 hexes a frame."
+        },
+        {
+          "id": "b",
+          "text": "Paint terrain once to an offscreen canvas, repaint on edits, blit it each frame",
+          "correct": true,
+          "outcome": "Frames drop to about 1 ms at a full 60 fps. The fan, confused, turns itself off."
+        },
+        {
+          "id": "c",
+          "text": "Cap the loop at 20 fps as proposed; 30 fps already halved the CPU load",
+          "correct": false,
+          "outcome": "The fan quiets down. Panning now feels like scrolling a PDF over dial-up."
+        }
+      ],
+      "explanation": "Terrain is 95% of each frame and almost never changes. Paint it once to an offscreen layer, repaint only on edits, and draw just units and cursor live. A frame cap only makes the waste rarer."
+    },
+    {
+      "id": "performance-render-loop-garbage",
+      "topic": "Allocation in the render loop",
+      "difficulty": 1,
+      "tier": 2,
+      "agent": "Units render smoothly except for a hitch about once a second. The performance panel shows a 21 ms GC pause every ~45 frames and 0.6 MB allocated per frame, all from drawUnits() in src/render/units.ts, which runs this for all 2,000 units every frame:\n\n  const sprites = units.map(u => ({ ...u, screen: toScreen(u.pos) }));\n\nGarbage collection is the browser's job, not ours, so my plan is to hide the hitch by dropping a frame whenever one runs long.",
+      "question": "How should the unit renderer get rid of the hitch?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Skip long frames to hide the hitch; GC is the runtime's business here, not ours",
+          "correct": false,
+          "outcome": "The hitch is now a stutter, on purpose. QA files it as a feature request."
+        },
+        {
+          "id": "b",
+          "text": "Stop allocating in drawUnits(): reuse one buffer of screen positions per frame",
+          "correct": true,
+          "outcome": "Per-frame garbage drops to near zero. The collector has nothing to do, and the hitch is gone."
+        }
+      ],
+      "explanation": "The GC pauses come from 0.6 MB of throwaway objects built every frame. Reuse a preallocated buffer and update it in place, and the collector has nothing to pause for."
+    },
+    {
+      "id": "performance-fog-includes-scan",
+      "topic": "Accidental O(n^2)",
+      "difficulty": 2,
+      "tier": 2,
+      "agent": "Fog of war gets sluggish late game on the huge map. updateFog() in src/sim/fog.ts takes 0.4 ms on turn 1 (300 tiles revealed) and 47 ms on turn 150 (36,000 revealed). The core loop:\n\n  for (const key of visibleNow) {\n    if (!revealed.includes(key)) revealed.push(key);\n  }\n\nvisibleNow is about 400 tiles every turn, so the loop does the same amount of work each turn. My guess is GC pressure from all the key strings. Plan: intern and pool them.",
+      "question": "Why does updateFog get slower as the game goes on?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Late game reveals more tiles; update fog every third turn to spread the cost",
+          "correct": false,
+          "outcome": "Fog is now three turns stale. Enemy armies pop out of the mist next to your capital."
+        },
+        {
+          "id": "b",
+          "text": "GC pressure from the key strings; pool them, since the loop's work is flat",
+          "correct": false,
+          "outcome": "The strings are pooled and interned. Turn 150 now takes 46 ms."
+        },
+        {
+          "id": "c",
+          "text": "includes() scans the whole revealed list per check; make revealed a Set",
+          "correct": true,
+          "outcome": "Turn 150 fog takes 0.3 ms. The string-pool branch is quietly deleted."
+        }
+      ],
+      "explanation": "The loop runs 400 times, but each includes() scans the whole revealed list, which keeps growing. Cost is visible x revealed. A Set makes each check constant time, so the cost stays flat."
+    },
+    {
+      "id": "performance-memo-mutable-unit",
+      "topic": "Memoization keyed on mutable objects",
+      "difficulty": 2,
+      "tier": 2,
+      "agent": "Movement range highlighting was 9 ms per click, so I memoized it in src/sim/movement.ts:\n\n  const rangeMemo = new WeakMap<Unit, Hex[]>();\n\nmoveRange(u) only reads u.pos, u.movesLeft and the terrain. Units are long-lived objects, and moveUnit() just updates u.pos and u.movesLeft in place. Repeat clicks now take 0.01 ms, and WeakMap drops entries when a unit dies, so no leaks. QA says a moved unit sometimes highlights where it could go from its old spot, but that smells like a UI re-render bug to me.",
+      "question": "QA sees move ranges from a unit's old spot. Where is the bug?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The UI layer: force a full re-render after every move so stale highlights clear",
+          "correct": false,
+          "outcome": "The UI now re-renders the same wrong highlight, faster and more often."
+        },
+        {
+          "id": "b",
+          "text": "The memo: moveUnit mutates its key, so store pos and movesLeft with each entry",
+          "correct": true,
+          "outcome": "Highlights follow the unit again, repeat clicks still take 0.01 ms, and QA closes the ticket."
+        },
+        {
+          "id": "c",
+          "text": "WeakMap eviction: switch to a Map so live entries are never lost to GC",
+          "correct": false,
+          "outcome": "Stale ranges now outlive their units. A dead spearman's range haunts hex (14, 9)."
+        }
+      ],
+      "explanation": "The range depends on pos and movesLeft, but the key is the unit object, and moveUnit edits it in place, so the key never changes. Store those inputs with each entry and recompute when they differ."
+    },
+    {
+      "id": "performance-bench-one-query",
+      "topic": "Benchmarks that measure the wrong thing",
+      "difficulty": 2,
+      "tier": 1,
+      "agent": "Added a path cache to findPath() in src/path/astar.ts and the benchmark is wild:\n\n  $ pnpm bench path\n  findPath(hex(2,3), hex(40,22)) x 10,000\n  before: 1,830 ms   after: 4 ms   (457x)\n\nFor context, the move preview calls findPath from the selected hex to whatever hex the cursor is over, every time the cursor enters a new hex. A speedup this big should carry straight over to that. Want me to merge it and put 457x in the changelog?",
+      "question": "The path cache benchmarks at 457x. What should the agent do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Rerun with 100,000 iterations to tighten the error bars before merging",
+          "correct": false,
+          "outcome": "Same 457x, now with very tight error bars around the wrong number."
+        },
+        {
+          "id": "b",
+          "text": "Merge it; 457x on a real findPath call is worth a changelog line",
+          "correct": false,
+          "outcome": "Players notice nothing. The changelog promises a 457x speedup that nobody can find."
+        },
+        {
+          "id": "c",
+          "text": "Re-bench with recorded preview queries: a new goal hex every time the cursor moves",
+          "correct": true,
+          "outcome": "Real-session speedup: 1.1x. The cache is cut and the changelog stays honest."
+        }
+      ],
+      "explanation": "The bench repeats one query, so the cache hits 9,999 times in 10,000. The preview asks for a new goal on almost every call, which rarely hits. It measured the cache, not pathfinding."
+    },
+    {
+      "id": "performance-yield-cache-stale",
+      "topic": "Caches with no invalidation",
+      "difficulty": 1,
+      "tier": 3,
+      "agent": "City screen is snappy now. I cache each city's yields the first time they're computed, in src/sim/cityYields.ts:\n\n  if (!yieldCache.has(city.id)) yieldCache.set(city.id, computeYields(city));\n  return yieldCache.get(city.id)!;\n\nHit rate is 100% after turn 1. One open report: a player's capital still shows +2 food after they built a Granary and started working a new farm tile. Probably a rounding issue in the number formatter, so I'll look there next.",
+      "question": "Why does the capital still show +2 food?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A rounding bug; the cache hits 100%, so fix the number formatter next",
+          "correct": false,
+          "outcome": "The screen now shows +2.00 food. The player builds a second Granary out of spite."
+        },
+        {
+          "id": "b",
+          "text": "The cache is never cleared; drop a city's entry when its buildings or tiles change",
+          "correct": true,
+          "outcome": "The Granary finally counts. Food jumps the moment it finishes, and the city screen stays snappy."
+        }
+      ],
+      "explanation": "Yields depend on buildings and worked tiles, but each entry is written once and never cleared. A 100% hit rate after turn 1 is the tell: nothing is ever recomputed. Invalidate when inputs change."
+    },
+    {
+      "id": "performance-spread-accumulator",
+      "topic": "Accidental O(n^2)",
+      "difficulty": 3,
+      "tier": 3,
+      "agent": "Rewrote computeBorders() in src/sim/borders.ts in a clean immutable style:\n\n  const owned = tiles.reduce(\n    (acc, t) => (ownerOf(t) === civ ? [...acc, t] : acc),\n    [] as Tile[]);\n\nOn the huge map it takes 3 ms at 1k owned tiles, 41 ms at 4k and 650 ms at 16k. The reduce visits each tile once, so it's linear; the jump at 16k must be GC kicking in. Next step is an object pool for Tile.",
+      "question": "What makes computeBorders slow for big civs?",
+      "options": [
+        {
+          "id": "a",
+          "text": "[...acc, t] copies the array on every match, so it's O(n^2); push instead",
+          "correct": true,
+          "outcome": "16k tiles now take 1 ms. The code is a bit less pretty and much less quadratic."
+        },
+        {
+          "id": "b",
+          "text": "GC kicking in at 16k tiles; the reduce is linear, so add the Tile object pool",
+          "correct": false,
+          "outcome": "Tiles are pooled. Borders still take 650 ms, now with extra bookkeeping."
+        },
+        {
+          "id": "c",
+          "text": "Huge empires are rare; cap civ territory at 8k tiles, below the slow zone",
+          "correct": false,
+          "outcome": "Empires stop growing at 8k tiles. Players name it the Great Wall of Performance."
+        }
+      ],
+      "explanation": "Each 4x in owned tiles costs 14 to 16x in time, from 1k on, not just at 16k: quadratic. Spreading acc copies every tile found so far on each match. Push into one array, or use filter."
+    },
+    {
+      "id": "performance-ai-profile-ignored",
+      "topic": "Optimizing before measuring",
+      "difficulty": 2,
+      "tier": 4,
+      "agent": "AI turns take 7.9 s on a large map, so I've started porting the evaluator in src/ai/minimax.ts to Rust/WASM. Profile of one AI turn, for reference:\n\n  cloneState  JSON.parse(JSON.stringify(state))  5,620 ms  71%\n  evaluate    scorePosition()                     1,410 ms  18%\n  genMoves                                          610 ms   8%\n\ncloneState runs once per candidate move so the search can try moves without corrupting the real game. The WASM port should take about two days.",
+      "question": "AI turns take 7.9 s. What should the agent do first?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Finish the WASM port of the evaluator; it runs at every node of the search",
+          "correct": false,
+          "outcome": "Two days later, scorePosition is 3x faster and AI turns take 7 s."
+        },
+        {
+          "id": "b",
+          "text": "Stop deep-cloning: apply and undo each candidate move on one state",
+          "correct": true,
+          "outcome": "AI turns drop to 2.4 s by lunch. The Rust branch becomes a weekend hobby."
+        },
+        {
+          "id": "c",
+          "text": "Cut the search depth from 3 to 2, so the AI clones and scores far fewer states",
+          "correct": false,
+          "outcome": "Turns take 1.1 s. The AI now marches settlers into barbarian camps with total confidence."
+        }
+      ],
+      "explanation": "71% of the turn is the JSON round-trip clone, not evaluation; an infinitely fast evaluator saves only 18%. Fix the measured hot spot first by making and unmaking moves in place."
+    },
+    {
+      "id": "performance-alpha-beta-mismatch",
+      "topic": "A speedup that comes from skipping the work",
+      "difficulty": 3,
+      "tier": 4,
+      "agent": "Added alpha-beta pruning to the AI search in src/ai/minimax.ts (plain alpha-beta, no transposition table). Regression suite, 200 positions at depth 4:\n\n  avg time:               6.1 s -> 0.38 s  (16x)\n  root score == minimax:  169/200\n  best move == minimax:   162/200\n\nThe 31 score mismatches are all within 5%, which makes sense since alpha-beta visits moves in a different order. I think it's ready to replace minimax.",
+      "question": "Should alpha-beta replace minimax now?",
+      "options": [
+        {
+          "id": "a",
+          "text": "No: alpha-beta's root score must equal minimax's; 31 misses mean bad pruning",
+          "correct": true,
+          "outcome": "A flipped bound gets fixed. Still 11x faster, and all 200 scores match."
+        },
+        {
+          "id": "b",
+          "text": "Yes, after loosening the suite to a 5% score tolerance",
+          "correct": false,
+          "outcome": "The suite goes green. The pruning bug now carries a signed permission slip."
+        },
+        {
+          "id": "c",
+          "text": "Yes: a different search order explains small score differences",
+          "correct": false,
+          "outcome": "The AI is now 16x faster at missing its best move in 15% of positions."
+        }
+      ],
+      "explanation": "Alpha-beta only skips branches that cannot change the result, so its root score equals minimax's exactly; only the chosen move may differ, on ties. Any score mismatch means it is pruning real work."
+    },
+    {
+      "id": "performance-skipped-combat",
+      "topic": "A speedup that comes from skipping the work",
+      "difficulty": 1,
+      "tier": 5,
+      "agent": "Big win on the multiplayer server: end-of-turn resolution on the 8-player benchmark save went from 910 ms to 31 ms after I swapped the combat loop's guard for a dirty-flag check in server/turn.ts. Server log, same save, before and after:\n\n  before: [turn 87] moves 412, combats resolved 37, cities grew 9\n  after:  [turn 87] moves 412, combats resolved 0, cities grew 9\n\nAll 230 server tests pass. Shall I deploy it to the beta shard?",
+      "question": "End-of-turn is 29x faster. Deploy it to the beta shard?",
+      "options": [
+        {
+          "id": "a",
+          "text": "No: combats resolved fell from 37 to 0, so the speedup is skipped work",
+          "correct": true,
+          "outcome": "Attacks never set the dirty flag. Fixed at 140 ms, and armies can die again."
+        },
+        {
+          "id": "b",
+          "text": "Yes: all 230 tests are green, and movement and growth match the old run",
+          "correct": false,
+          "outcome": "Beta players discover immortality. A 40-turn world war ends with zero casualties."
+        }
+      ],
+      "explanation": "Same save, same 412 moves, yet 37 combats became 0. The time saved is the combat that no longer happens. Find why the flag skips them, and add a test that checks combat results."
+    },
+    {
+      "id": "performance-empty-snapshot",
+      "topic": "A speedup that comes from skipping the work",
+      "difficulty": 2,
+      "tier": 5,
+      "agent": "Rejoin snapshots are way faster since I moved units, cities and players from arrays to Maps keyed by id. Snapshot of the 8-player test game, from server/snapshot.ts:\n\n  size: 4.1 MB -> 38 KB    encode: 210 ms -> 6 ms\n  {\"turn\":87,\"seed\":9137,\"map\":[...],\"units\":{},\"cities\":{},\"players\":{}}\n\n108x smaller, so rejoining players should load instantly. I haven't tried a real rejoin since the lobby is down, but encode is still just JSON.stringify(state), so nothing else changed.",
+      "question": "Snapshots are 108x smaller. What now?",
+      "options": [
+        {
+          "id": "a",
+          "text": "units, cities and players came out {}: serialize the Maps and add a round-trip test",
+          "correct": true,
+          "outcome": "Snapshots grow back to 3.9 MB, and rejoining players find their empires right where they left them."
+        },
+        {
+          "id": "b",
+          "text": "Ship it: the encoder is the same as before, so only the size changed",
+          "correct": false,
+          "outcome": "Rejoining players load instantly into a world with no units, no cities and no players."
+        },
+        {
+          "id": "c",
+          "text": "Gzip it as well, to get the snapshot under 10 KB for players on mobile",
+          "correct": false,
+          "outcome": "The empty world compresses to 61 bytes. A new studio record."
+        }
+      ],
+      "explanation": "JSON.stringify writes a Map as {}, so units, cities and players vanished, which is why it got small and fast. Convert the Maps to entry arrays, and test that load(save(s)) equals s."
+    }
+  ]
+}

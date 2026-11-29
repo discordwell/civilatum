@@ -1,0 +1,182 @@
+// Words the screens use: realism modes, grade remarks, status words, the share line and the morning tip.
+// Pure functions of the state, so they are unit-tested.
+import { TIERS } from '../../content/tiers'
+import { REALISM_RULES } from '../../sim/systems/agents/tuning'
+import { ECONOMY, isHangry } from '../../sim/systems/economy'
+import { INCIDENT_TUNING } from '../../sim/systems/incident'
+import { BASE_MODS } from '../../sim/systems/upgrades'
+import type { Ending, GameState, IncidentState, Realism } from '../../sim/types'
+import { fmtClock } from '../../sim/util'
+import type { WinRecord } from './save'
+
+export interface RealismCopy {
+  id: Realism
+  key: string
+  name: string
+  label: string // at most four words
+  /** How many of ten prompts you type end in a decision card: the rule the sim runs, drawn as ten marks. A card's
+   * own run never ends in another card (agents/lifecycle endRun), so the share is of the runs a typed prompt starts. */
+  cardsIn10: number
+}
+
+const cardsIn10 = (r: Realism) => Math.round(REALISM_RULES[r].cardChance * 10)
+
+// (user, 2026-11-28) "Too many words. Having words at the beginning makes it hard." A mode is its name and a label
+// of at most four words; the ten marks under it show how often a prompt ends in a decision.
+export const REALISM_COPY: readonly RealismCopy[] = [
+  { id: 'vibes', key: '1', name: 'Vibes', label: 'Just mash', cardsIn10: cardsIn10('vibes') },
+  { id: 'standard', key: '2', name: 'Standard', label: 'Some real decisions', cardsIn10: cardsIn10('standard') },
+  { id: 'staff', key: '3', name: 'Staff Engineer', label: 'A decision every prompt', cardsIn10: cardsIn10('staff') },
+]
+
+export function realismCopy(r: Realism): RealismCopy {
+  return REALISM_COPY.find((m) => m.id === r) ?? REALISM_COPY[1]!
+}
+
+/** 'C+' -> 'C'. Anything that is not a letter grade reads as no grade yet. */
+export function gradeLetter(grade: string): 'A' | 'B' | 'C' | 'D' | 'F' | null {
+  const g = grade.trim().charAt(0).toUpperCase()
+  return g === 'A' || g === 'B' || g === 'C' || g === 'D' || g === 'F' ? g : null
+}
+
+export function gradeTone(grade: string): 'good' | 'warn' | 'bad' | 'neutral' {
+  const g = gradeLetter(grade)
+  return g === 'A' || g === 'B' ? 'good' : g === 'C' ? 'warn' : g === 'D' || g === 'F' ? 'bad' : 'neutral'
+}
+
+const GRADE_REMARK: Record<'A' | 'B' | 'C' | 'D' | 'F', string> = {
+  A: 'Your boss used the word "dependable." Out loud. Bonus approved.',
+  B: 'Solid. Nobody asked where you were. Small bonus.',
+  C: 'Fine. Your boss sighed in a way that felt specific.',
+  D: 'Your boss booked a "quick sync." Job security took a hit.',
+  F: 'HR placed a calendar hold called "Conversation." Job security took a big hit.',
+}
+
+export function gradeRemark(grade: string): string {
+  const g = gradeLetter(grade)
+  return g ? GRADE_REMARK[g] : 'No review yet. Day one. Optimism is high.'
+}
+
+export function securityWord(security: number): string {
+  return security >= 70 ? 'Solid' : security >= 45 ? 'Shaky' : security >= 20 ? 'Precarious' : 'Clinging on'
+}
+
+const HEAT_WORDS = ['Nobody is looking', 'Group chats', 'Pundits', 'Front page', 'Congress']
+export function heatWord(stage: number): string {
+  return HEAT_WORDS[Math.max(0, Math.min(HEAT_WORDS.length - 1, Math.round(stage)))]!
+}
+
+/** The breach meter's status word. Stage 0 of an active breach is the hackers inside and quiet, which a bare
+ * "Stage 0" next to 0% never said. */
+export function breachWord(inc: Pick<IncidentState, 'active' | 'stage' | 'publicKnown'>): string {
+  if (!inc.active) return 'Quiet'
+  return (inc.stage <= 0 ? 'Hackers in' : `Stage ${inc.stage}`) + (inc.publicKnown ? ', public' : '')
+}
+
+/** Tier bar widths: every tier bar shows that later tiers take longer (art rule 7). */
+export const TIER_WEIGHTS = [3, 5, 8, 12, 17, 23, 30]
+
+/** 'Medieval Era' for a tier, clamped to the table. */
+export function eraOf(tier: number): string {
+  return TIERS[Math.max(0, Math.min(TIERS.length - 1, tier))]!.era
+}
+
+const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
+
+/** The ending's line about this mode's record: only what is true, and only a record this browser kept; none without one. */
+export function bestText(realism: Realism, runDays: number, record: WinRecord | null, bestDays: number | undefined): string {
+  const mode = realismCopy(realism).name
+  switch (record?.kind) {
+    case 'first':
+      return `Your first ship on ${mode}. That is the record now.`
+    case 'faster':
+      return `New fastest ship on ${mode}. The old record was ${days(record.prevDays)}.`
+    case 'tied':
+      return `Ties your fastest on ${mode}: ${days(record.days)}. The record stands.`
+    case 'slower':
+      return `Your fastest on ${mode} is still ${days(record.days)}. This run took ${days(runDays)}.`
+    case 'unsaved':
+      return 'This browser keeps no records.'
+  }
+  if (bestDays) return `Your fastest ship on ${mode} is ${days(bestDays)}.`
+  return '' // no record to speak of, so no line
+}
+
+/** The title's Continue button, and the screen it opens. */
+export function continueCopy(info: { day: number; phase: 'brief' | 'summary' }): { button: string; opens: string } {
+  return info.phase === 'summary'
+    ? { button: `Continue night ${info.day}`, opens: `Opens the day ${info.day} night report, groceries and all` }
+    : { button: `Continue day ${info.day}`, opens: `Opens the day ${info.day} morning brief` }
+}
+
+/** Where the game lives. The trailing slash matters: hosts that serve index.html at the bare path without
+ * redirecting break its relative asset URLs, and the page comes up blank. */
+export const GAME_URL = 'discordwell.com/civilatum/'
+
+/** The line a player pastes into a group chat. Keep "I shipped Civilatum in N days without getting fired". */
+export function shareLine(ending: Ending, realism: Realism, tier: number): string {
+  const mode = realismCopy(realism).name
+  const era = eraOf(tier)
+  switch (ending.kind) {
+    case 'won':
+      return `I shipped Civilatum in ${days(ending.days)} without getting fired. ${mode} mode${ending.rank ? `, rank ${ending.rank}` : ''}. ${GAME_URL}`
+    case 'fired':
+      return `I got fired on day ${ending.days} of vibe-coding Civilatum on government time. It made it to the ${era}. ${GAME_URL}`
+    case 'breach':
+      return `The hackers took the whole bureau on day ${ending.days} while I vibe-coded Civilatum. It made it to the ${era}. ${GAME_URL}`
+    case 'broke':
+      return `I went broke on day ${ending.days} paying for Claude to build Civilatum. It made it to the ${era}. ${GAME_URL}`
+  }
+}
+
+interface Tip {
+  when?: (s: GameState) => boolean
+  text: string // at most nine words
+  urgent?: boolean // about this morning's trouble: the first urgent tip that fits wins outright
+}
+
+const HACKERS_AT = fmtClock(INCIDENT_TUNING.startMinute).replace(':00 ', ' ')
+
+const hungry = (s: GameState) => s.economy.hunger < ECONOMY.hangryBelow + 15
+const fridgeEmpty = (s: GameState) => !Object.values(s.economy.fridge).some((n) => n > 0)
+
+// (user, 2026-11-28) "Too many words." The brief keeps one tip, at most nine words.
+// Urgent tips are in order of urgency and the first that fits wins. Otherwise the day number picks among the
+// general tips that fit, so a tip holds for the morning.
+export const TIPS: readonly Tip[] = [
+  // (user, 2026-11-27) The lock, in one line on the first morning, where the brief once explained the two laptops.
+  { urgent: true, when: (s) => s.clock.day === 1 && !s.mods.autoPresence, text: `Leave work ${BASE_MODS.awayGraceSec} s and it locks.` },
+  {
+    urgent: true,
+    when: (s) => s.clock.day === INCIDENT_TUNING.startDay && !s.incident.active,
+    text: `Hackers arrive today around ${HACKERS_AT}. Watch the SOC.`,
+  },
+  { urgent: true, when: (s) => s.job.security < 40, text: 'Job security is low. Answer pings before prompts.' },
+  { urgent: true, when: (s) => s.incident.nodes.some((n) => n.state === 'compromised'), text: 'Compromised systems drain job security. Contain first.' },
+  // Below the hangry line typing slows down: the tip says so, since the hunger number alone does not.
+  { urgent: true, when: (s) => isHangry(s) && fridgeEmpty(s), text: 'Starving, fridge empty. Order delivery from the room.' },
+  { urgent: true, when: (s) => isHangry(s), text: 'Starving: typing is slow. Eat from the fridge.' },
+  { urgent: true, when: (s) => hungry(s) && fridgeEmpty(s), text: 'Hungry, fridge empty. Order delivery from the room.' },
+  { urgent: true, when: (s) => hungry(s), text: 'Getting hungry. The fridge is one arrow key away.' },
+  { urgent: true, when: (s) => s.job.heat >= 60, text: 'Heat is high. Code after 5, or research opsec.' },
+  { urgent: true, when: (s) => s.economy.money < 120, text: 'Money is tight. Cloud boxes bill at day end.' },
+  { urgent: true, when: (s) => s.project.slop >= 40, text: 'Slop taxes everything. Point an agent at refactor.' },
+
+  { when: (s) => s.realism === 'staff', text: 'Staff Engineer: the answer is always in the card.' },
+  { text: 'Left: the job. Right: the dream. Down: snacks.' },
+  { text: 'Longer prompts are better. Fill the bar, then Enter.' },
+  { text: 'Re-prompt a working agent to restart its run.' },
+  { text: `Each extra agent is worth less. The third: ${Math.round(BASE_MODS.multiAgentFalloff ** 2 * 100)}%.` },
+  // The feed is noise with signal in it, not an early alert (user, 2026-11-27).
+  { text: 'News about your bureau hides in the feed.' },
+  // (user, 2026-11-27) "[the feed] has the advantage that you don't have to get up and get back in."
+  { when: (s) => !s.mods.autoPresence, text: 'Work locked? The feed still has news.' },
+  { text: 'Meetings only need you when your name is called.' },
+]
+
+export function morningTip(s: GameState): string {
+  const urgent = TIPS.find((t) => t.urgent && t.when?.(s))
+  if (urgent) return urgent.text
+  const pool = TIPS.filter((t) => !t.urgent && (t.when?.(s) ?? true))
+  return pool[(s.clock.day - 1) % pool.length]!.text
+}

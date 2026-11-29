@@ -1,0 +1,51 @@
+/* Drawn in window pixels over the letterboxed stage, so it reads on a phone. Game layer: plum night, lamp amber. */
+.wide-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(14, 11, 22, 0.9);
+  color: var(--game-ink);
+  font-family: var(--font-game);
+}
+.wide-notice-card {
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  padding: 24px 22px 22px;
+  border-radius: var(--r-game-panel);
+  background: var(--game-night);
+  box-shadow: var(--game-float), 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+.wide-notice-mark {
+  display: block;
+  font-size: 34px;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 118%;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--game-lamp);
+  text-shadow: 0 2px 0 var(--game-lamp-deep);
+}
+.wide-notice h1 { margin-top: 14px; font-size: 21px; font-weight: 850; font-style: italic; font-stretch: 110%; line-height: 1.15; }
+.wide-notice p { margin-top: 10px; font-size: 15px; font-weight: 550; line-height: 1.45; color: var(--game-dim); }
+.wide-notice p + p { color: var(--game-ink); }
+.wide-notice-go {
+  margin-top: 18px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--game-lamp);
+  color: var(--game-night);
+  font-size: 17px;
+  font-weight: 850;
+  font-style: italic;
+  box-shadow: 0 3px 0 var(--game-lamp-deep);
+}
+.wide-notice-go:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--game-lamp-deep); }

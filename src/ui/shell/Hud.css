@@ -1,0 +1,137 @@
+/* The HUD: dark glass across the top of the stage, one cell per number, then where you are looking. */
+.hud {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 80px 156px 168px 160px 160px minmax(0, 1fr) auto; /* money is wide enough for its pop on the right */
+  align-items: stretch;
+  padding: 0 12px 0 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%), var(--game-night);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.6);
+  box-shadow: var(--game-hud-shadow);
+  font-family: var(--font-game);
+  color: var(--game-ink);
+  user-select: none;
+}
+
+.hud-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 14px;
+  border-right: 1px solid var(--game-line);
+}
+.hud-cell:first-child { padding-left: 0; }
+
+.hud-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--g-xs);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--game-dim);
+  white-space: nowrap;
+}
+.hud-label b { color: var(--game-ink); font-weight: 750; }
+.hud-label-stack { flex-direction: column; gap: 2px; }
+
+.hud-num {
+  font-size: 26px;
+  font-weight: 860;
+  font-style: italic;
+  font-stretch: 108%;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.hud-num-sm { font-size: 21px; }
+.hud-num-xs { font-size: 16px; }
+.hud-row { display: flex; align-items: baseline; gap: 5px; }
+.hud-unit { font-size: 14px; font-weight: 750; font-style: italic; color: var(--game-dim); }
+.hud-sub { display: flex; align-items: baseline; gap: 6px; margin-top: 3px; font-size: 10.5px; font-weight: 500; color: var(--game-dim); white-space: nowrap; }
+.hud-sub .k-delta { font-weight: 750; }
+.hud-sub-num { color: var(--game-ink); font-weight: 800; font-style: italic; font-stretch: 108%; min-width: 1.6em; }
+.hud-neg { color: var(--game-neg); font-weight: 700; }
+
+/* day */
+.hud-day { flex-direction: row; align-items: center; gap: 8px; }
+.hud-day .hud-num { font-size: 34px; }
+
+/* clock and today's bar: the striped end is bedtime bonus from inspiration */
+.hud-daybar {
+  position: relative;
+  display: block;
+  height: 7px;
+  margin-top: 5px;
+  background: rgba(255, 255, 255, 0.09);
+  transform: skewX(var(--skew-game));
+}
+.hud-daybar-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--now) * 100%); background: var(--game-ink); transition: width 0.25s linear; }
+.hud-daybar-bonus {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: calc((1 - var(--bonus)) * 100%);
+  background: repeating-linear-gradient(90deg, var(--meter-tier) 0 3px, transparent 3px 5px);
+  opacity: 0.9;
+  mix-blend-mode: screen;
+  transition: width 0.8s var(--ease-out);
+}
+.hud-daybar-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: calc(var(--work-end) * 100%);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--game-lamp);
+  box-shadow: 0 0 6px var(--game-lamp);
+  transition: left 0.8s var(--ease-out); /* a tier up pushes bedtime out: 5 PM slides left */
+}
+
+/* meters */
+.hud-meter-cell .k-meter { margin-top: 6px; }
+.hud-word { font-weight: 750; color: var(--game-ink); }
+.hud-word-warn { color: var(--meter-security-low); }
+.hud-word-bad, .hud-word-hot { color: #ff8466; }
+.hud-sec-bad .k-meter .k-meter-fill { animation: hud-throb var(--t-alarm) ease-in-out infinite; }
+@keyframes hud-throb { 50% { opacity: 0.55; } }
+
+/* tier */
+.hud-tier-head { display: flex; align-items: baseline; gap: 7px; min-width: 0; margin-top: 1px; white-space: nowrap; }
+.hud-era { flex: none; font-size: 18px; font-weight: 850; font-style: italic; font-stretch: 112%; line-height: 1; color: var(--meter-tier); }
+.hud-tier-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 500; color: var(--game-ink); }
+.hud-tier .k-seg { margin-top: 6px; }
+
+/* where you are looking */
+.hud-look { flex-direction: row; align-items: center; justify-content: flex-end; gap: 5px; padding-right: 0; padding-left: 12px; border-right: 0; }
+.hud-look-btn .k-btn-label { display: inline-flex; align-items: center; gap: 6px; overflow: visible; }
+.hud-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.hud-dot-wants { --c: var(--home-amber); }
+.hud-dot-bad { --c: var(--home-coral); }
+.hud-dot-alarm { --c: var(--alarm); animation: hud-throb var(--t-alarm) ease-in-out infinite; }
+.k-on .hud-dot { box-shadow: 0 0 0 2px var(--game-night); }
+.hud-sep { width: 1px; height: 26px; margin: 0 3px; background: var(--game-line); }
+.k-btn.k-game.hud-icon-btn { padding: 0 8px; }
+.hud-icon-btn svg { display: block; }
+.k-btn.k-game.hud-pause-btn:has(.k-kbd) { padding: 0 10px 0 6px; }
+
+/* a flash over a cell when its number moves (a bad move also shakes it, see JoltCell) */
+.hud-jolt {
+  position: absolute;
+  inset: 4px 2px;
+  border-radius: 8px;
+  pointer-events: none;
+  background: radial-gradient(closest-side, var(--c), transparent);
+  opacity: 0;
+  animation: hud-jolt 700ms var(--ease-out);
+}
+.hud-jolt-good { --c: rgba(67, 209, 143, 0.45); }
+.hud-jolt-bad { --c: rgba(255, 59, 78, 0.55); }
+.hud-jolt-hype { --c: rgba(180, 155, 255, 0.6); }
+@keyframes hud-jolt { 0% { opacity: 1; } 100% { opacity: 0; } }

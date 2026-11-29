@@ -1,0 +1,118 @@
+// The home laptop as a player sees it: rendered from the state, the way the shell draws it.
+import { renderToStaticMarkup } from 'react-dom/server'
+import { CARDS } from '../../content/cards'
+import { describe, expect, it } from 'vitest'
+import { createGame, dispatch } from '../../sim/core'
+import type { GameState, HomeTab } from '../../sim/types'
+import { toast } from '../../sim/util'
+import { loadState } from '../store'
+import { HomeScreen } from './HomeScreen'
+import { FleetStrip } from './agents/FleetStrip'
+import { progressNumbers, UsagePanel } from './agents/SidePanels'
+import { CloudTab } from './tabs/CloudTab'
+import { ResearchTab } from './tabs/ResearchTab'
+
+function atHome(tab: HomeTab = 'agents'): GameState {
+  const s = createGame(3, 'standard')
+  dispatch(s, { type: 'clock/startDay' })
+  dispatch(s, { type: 'player/look', view: 'home' })
+  if (tab !== 'agents') dispatch(s, { type: 'player/homeTab', tab })
+  loadState(s)
+  return s
+}
+
+describe('home toasts', () => {
+  // Regression (first-timer and home-fleet playtests): the shell leaves each laptop's toasts to its screen, and the
+  // home screen drew none, so a short prompt, a refused close, research started and the cause of a job-security drop
+  // all failed silently while you looked at the home laptop.
+  it('draws the home side toasts on every tab, the full-screen feed included, newest last', () => {
+    for (const tab of ['agents', 'research', 'cloud', 'feed'] as const) {
+      const s = atHome(tab)
+      toast(s, 'first home note', 'info', 'home')
+      toast(s, 'a work note', 'info', 'work')
+      toast(s, 'second home note', 'bad', 'home')
+      const html = renderToStaticMarkup(<HomeScreen />)
+      expect(html, tab).toContain('first home note')
+      expect(html.indexOf('first home note'), tab).toBeLessThan(html.indexOf('second home note'))
+      expect(html, tab).not.toContain('a work note')
+    }
+  })
+
+  // Regression (fix verifier): on the full-screen feed the toasts sat over the top of the issues column, hiding its
+  // open count, the output notice and the first issue's title.
+  it('on the full-screen feed sit in the rail under your account, never over the timeline or the issues', () => {
+    const s = atHome('feed')
+    toast(s, 'a home note', 'info', 'home')
+    const html = renderToStaticMarkup(<HomeScreen />)
+    const note = html.indexOf('a home note')
+    expect(note).toBeGreaterThan(html.indexOf('class="ft-rail"'))
+    expect(note).toBeLessThan(html.indexOf('class="ft-timeline"'))
+  })
+
+  // Regression (fix verifier): over a decision card the toasts stacked above it in the same centred column, so each
+  // one that came or went moved the options 20 to 50 px, and a click aimed at option 2 landed on option 1.
+  it('over a decision card sit in the space above it, which an equal space below balances, so the card never moves', () => {
+    const s = atHome()
+    const a = s.agents.list[0]!
+    a.status = 'deciding'
+    a.decision = { cardId: CARDS[0]!.id, waited: 0 }
+    toast(s, 'a home note', 'info', 'home')
+    const html = renderToStaticMarkup(<HomeScreen />)
+    const above = html.indexOf('class="do-above"')
+    expect(above).toBeGreaterThan(-1)
+    expect(html.indexOf('a home note')).toBeGreaterThan(above)
+    expect(html.indexOf('a home note')).toBeLessThan(html.indexOf('class="do-card'))
+    expect(html.indexOf('class="do-below"')).toBeGreaterThan(html.indexOf('class="do-card'))
+  })
+})
+
+describe('the next Claude account', () => {
+  // Regression (home-fleet playtest): the usage panel said "acct 2 needs a neighbour, go knock" while the Cloud tab
+  // said research gets you one. Both give the Cloud tab's route now.
+  it('is offered the same way by the usage panel and the Cloud tab', () => {
+    const s = atHome('cloud')
+    const usage = renderToStaticMarkup(<UsagePanel s={s} />)
+    const cloud = renderToStaticMarkup(<CloudTab />)
+    expect(cloud).toContain('Second Email')
+    expect(usage).toContain('Second Email')
+    expect(usage).not.toContain('neighbour')
+    s.mods.maxSelfAccounts = 2
+    expect(renderToStaticMarkup(<UsagePanel s={s} />)).toContain('+ add account')
+  })
+})
+
+describe('progress numbers', () => {
+  // Regression (home-fleet playtest): the preview read "35 / 35 to the Classical Era" at 34.6, before the tier.
+  it('never show a full bar before the tier is reached', () => {
+    expect(progressNumbers(34.6, 35)).toBe('34 / 35')
+    expect(progressNumbers(89.7, 90)).toBe('89 / 90')
+    expect(progressNumbers(35, 35)).toBe('35 / 35')
+    expect(progressNumbers(1249.99, 1250)).toBe('1,249 / 1,250')
+  })
+
+  // Regression (home-fleet playtest): a research card weighted clicks and agent units into one percentage, so 4 of
+  // 7 clicks with no agent work read 12%. It shows the two honest numbers instead.
+  it('of a research are your steps and the agent work, never one weighted percentage', () => {
+    const s = atHome('research')
+    s.upgrades.active = [{ id: 'llc', humanDone: 4, agentDone: 0, cooldown: 0 }]
+    const html = renderToStaticMarkup(<ResearchTab />)
+    expect(html).toContain('4/7')
+    expect(html).toContain('0/25')
+    expect(html).not.toMatch(/>\d+%</)
+  })
+})
+
+describe('the fleet strip', () => {
+  // Regression (fix verifier): its chip said "on its own" in info blue while its summary counted that agent in
+  // "1 need you". An agent on its own needs nobody; one off the rails, making slop, does.
+  it('counts an agent on its own as busy, and one off the rails as needing you', () => {
+    const s = atHome()
+    s.mods.agentVisibility = 3
+    const a = s.agents.list[0]!
+    a.status = 'drifting'
+    a.momentum = 0.12
+    expect(renderToStaticMarkup(<FleetStrip s={s} />)).toContain('all busy')
+    a.momentum = -0.1
+    expect(renderToStaticMarkup(<FleetStrip s={s} />)).toContain('1 need you')
+  })
+})

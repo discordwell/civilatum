@@ -1,0 +1,339 @@
+// Correspondence: the inbox sorted by deadline. The selected email opens in place with its body, a reply field
+// that fills as you mash, and the same six actions on every email. Resolved mail is stamped, then leaves.
+import { useLayoutEffect, useRef } from 'react'
+import type { CSSProperties } from 'react'
+import { ACTION_NAME, wantedLine } from '../../sim/systems/work'
+import type { Email, EmailAction, GameState } from '../../sim/types'
+import { fmtClock } from '../../sim/util'
+import { Button, DeadlineBar, GovWindow, HoldButton, Kbd, Meter, ToolbarSep, cx, deadlineTone } from '../kit'
+import { DONE_STAMP, INBOX_STATUS, MAIL_APP, MAIL_TIP, OLD_MAIL, STAMP_SUB, TOOLBAR_JOKES } from './copy'
+import type { Did, WorkMemory } from './memory'
+import { EMAIL_ACTIONS, actionEnabled, arrivedAt, dueLabel, pickBy } from './model'
+import type { Next, ReplyView } from './model'
+import { PopTag } from './PopTag'
+import './Inbox.css'
+
+interface InboxProps {
+  s: GameState
+  sorted: Email[]
+  selectedId: string | null
+  onSelect: (id: string) => void
+  onType: (e: Email) => void
+  onAct: (e: Email, action: EmailAction) => void
+  memory: WorkMemory
+  reply: ReplyView | null // the selected email's reply field
+  mash: number
+  enterTo: 'reply' | 'join' | null
+  next: Next
+  raised: boolean
+  status: string | null
+  joke: (text: string) => void
+}
+
+const VARIANT: Partial<Record<EmailAction, 'primary' | 'danger' | 'warn'>> = { reply: 'primary', deny: 'danger', report: 'warn' }
+
+export function Inbox({ s, sorted, selectedId, onSelect, onType, onAct, memory, reply, mash, enterTo, next, raised, status, joke }: InboxProps) {
+  const open = sorted.filter((e) => e.state === 'open')
+  const urgent = open.filter((e) => e.timeLeft < 30).length
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // Keep the selected email in view. Set scrollTop by hand: scrollIntoView would also scroll the stage.
+  useLayoutEffect(() => {
+    const list = listRef.current
+    const row = list?.querySelector<HTMLElement>('[data-sel="1"]')
+    if (!list || !row) return
+    const top = row.offsetTop - list.offsetTop
+    if (top - 20 < list.scrollTop) list.scrollTop = top - 22
+    else if (top + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + row.offsetHeight - list.clientHeight + 4
+  }, [selectedId])
+
+  const tool = (label: string, primary?: boolean) => (
+    <Button variant={primary ? 'primary' : 'default'} onClick={() => joke(TOOLBAR_JOKES[label] ?? '')}>
+      {label}
+    </Button>
+  )
+
+  return (
+    <GovWindow
+      className={cx('wi', raised && 'wd-raised')}
+      title={`Inbox (${open.length}) - ${MAIL_APP}`}
+      toolbar={
+        <>
+          {tool('New message', true)}
+          <ToolbarSep />
+          {tool('Reply all')}
+          {tool('Forward')}
+          <ToolbarSep />
+          {tool('Delete')}
+          {tool('Move to')}
+          {tool('Records hold')}
+          <button type="button" className="wi-search" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => joke(TOOLBAR_JOKES.Search!)}>
+            Search Inbox (FOIA-discoverable)
+          </button>
+        </>
+      }
+      status={
+        status ? (
+          <span className="wi-statusjoke">{status}</span>
+        ) : (
+          <>
+            <span>Connected</span>
+            <span>Items: {Math.round(1904 + s.job.today.handled + s.job.today.fumbled).toLocaleString('en-US')}</span>
+            <span>
+              Delegations left today: <b>{s.work.delegationsLeft}</b>
+            </span>
+            <span>{pickBy(INBOX_STATUS, String(s.clock.day))}</span>
+          </>
+        )
+      }
+      bodyClassName="wi-body"
+    >
+      <nav className="wi-folders" aria-label="Folders">
+        <div className="wi-on">
+          Inbox <small>{open.length || ''}</small>
+        </div>
+        <div>
+          Drafts <small>4</small>
+        </div>
+        <div>Sent</div>
+        <div>Deleted</div>
+        <div className="wi-grp">Records</div>
+        <div>Litigation hold</div>
+        <div>
+          FOIA pending <small>2</small>
+        </div>
+        <div>
+          Congressional <small>{s.job.heatStage || ''}</small>
+        </div>
+        <div className="wi-quota">
+          Mailbox 97% full
+          <i />
+        </div>
+      </nav>
+      <div className="wi-list">
+        <div className="wi-head">
+          <b>Inbox</b>
+          <span>
+            {open.length} open{urgent > 0 ? `, ${urgent} due within the hour` : ''}
+          </span>
+          <span className="wi-sort">
+            Sort: due soonest
+            <span className="wi-tabhint">
+              <Kbd k="Tab" size="sm" /> next
+            </span>
+          </span>
+        </div>
+        <div className="wi-tip">
+          <b>MailTip</b> {MAIL_TIP}
+        </div>
+        <div className="wi-rows" ref={listRef}>
+          {sorted.length === 0 && (
+            <div className="wi-empty">
+              <b>Inbox zero.</b>
+              <span>This has never happened before. Take a screenshot for your performance review.</span>
+            </div>
+          )}
+          {sorted.length > 0 && <div className="wi-group">Due today</div>}
+          {sorted.map((e) => (
+            <Row
+              key={e.id}
+              e={e}
+              s={s}
+              selected={e.id === selectedId}
+              unread={!memory.read.has(e.id)}
+              memory={memory}
+              reply={e.id === selectedId ? reply : null}
+              hurry={next?.key === `email:${e.id}` ? next.hurry : null}
+              onSelect={onSelect}
+              onType={onType}
+              onAct={onAct}
+              mash={mash}
+              enterTo={enterTo}
+            />
+          ))}
+          <div className="wi-group">Older</div>
+          {OLD_MAIL.map((m) => (
+            <article key={m.subject} className="wi-row wi-old" aria-disabled="true">
+              <span className="wi-flag" />
+              <div className="wi-main">
+                <div className="wi-l1">
+                  <span className="wi-from">{m.from}</span>
+                  <span className="wi-when">{m.when}</span>
+                </div>
+                <div className="wi-subj">{m.subject}</div>
+                <div className="wi-l3">
+                  <span className="k-deadline k-gov wi-deadline">
+                    <Meter value={m.share} size="sm" tone="neutral" striped={m.overdue} label="Deadline" />
+                    <span className="k-deadline-label">{m.due}</span>
+                  </span>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </GovWindow>
+  )
+}
+
+interface RowProps {
+  e: Email
+  s: GameState
+  selected: boolean
+  unread: boolean
+  memory: WorkMemory
+  reply: ReplyView | null
+  hurry: number | null // set when this email is the next thing that will hurt you
+  onSelect: (id: string) => void
+  onType: (e: Email) => void
+  onAct: (e: Email, action: EmailAction) => void
+  mash: number
+  enterTo: 'reply' | 'join' | null
+}
+
+function Row({ e, s, selected, unread, memory, reply, hurry, onSelect, onType, onAct, mash, enterTo }: RowProps) {
+  const isOpen = e.state === 'open'
+  const tone = isOpen ? deadlineTone(e.timeLeft, e.timeTotal) : null
+  const arrived = arrivedAt(s.clock.minute, isOpen ? e.timeLeft : 0, isOpen ? e.timeTotal : 0)
+  const sel = selected && isOpen
+  const used = isOpen && e.timeTotal > 0 ? Math.max(0, Math.min(1, 1 - e.timeLeft / e.timeTotal)) : 0
+  // A resolved email fades over the last moments of its linger.
+  const style = (isOpen ? { ['--urg' as string]: used.toFixed(3), ['--hurry' as string]: hurry ?? 0 } : { opacity: Math.max(0.15, Math.min(1, e.timeLeft / 0.7)) }) as CSSProperties
+  const pop = memory.pops.get(`email:${e.id}`)
+  return (
+    <article
+      className={cx('wi-row', tone === 'bad' && 'wi-urgent', tone === 'warn' && 'wi-soon', sel && 'wi-sel', unread && isOpen && 'wi-unread', !isOpen && `wi-res wi-${e.state}`, hurry !== null && 'w-next')}
+      data-email={e.id}
+      data-sel={sel ? '1' : undefined}
+      style={style}
+      onMouseDown={(ev) => ev.preventDefault()}
+      onClick={() => isOpen && !selected && onSelect(e.id)}
+    >
+      <span className="wi-flag" />
+      <div className="wi-main">
+        <div className="wi-l1">
+          <span className="wi-from">{e.fromName}</span>
+          {e.urgency === 3 && (
+            <span className="wi-imp" title="High importance">
+              !
+            </span>
+          )}
+          <span className="wi-when">{fmtClock(arrived)}</span>
+        </div>
+        <div className="wi-subj">{e.subject}</div>
+        {sel && (
+          <>
+            <div className="wi-addr">
+              <span className="wi-addr-k">From</span>
+              <Address address={e.fromAddress} />
+              <span className="wi-cc">to me; cc 14 others</span>
+            </div>
+            <p className="wi-preview">
+              {e.body}
+              {e.urgency === 3 && <span> Sent from a government mobile device</span>}
+            </p>
+          </>
+        )}
+        {isOpen && (
+          <div className="wi-l3">
+            <DeadlineBar className="wi-deadline" timeLeft={e.timeLeft} timeTotal={e.timeTotal} label={dueLabel(e.timeLeft)} />
+          </div>
+        )}
+        {sel && reply && <Compose e={e} reply={reply} mash={mash} onType={onType} />}
+        {sel && (
+          <div className="wi-acts">
+            {EMAIL_ACTIONS.map((a) => {
+              const on = actionEnabled(e, a, s.work.delegationsLeft)
+              return (
+                <Button
+                  key={a}
+                  variant={VARIANT[a] ?? 'default'}
+                  disabled={!on}
+                  keyHint={a === 'reply' && enterTo !== 'join' ? 'Enter' : undefined}
+                  title={a === 'reply' && !on ? 'Type the reply first' : a === 'delegate' && !on ? 'Your deputy has stopped answering for today' : undefined}
+                  onClick={() => onAct(e, a)}
+                >
+                  {a === 'delegate' ? `Delegate (${s.work.delegationsLeft} left)` : ACTION_NAME[a]}
+                </Button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+      {!isOpen && <Stamp e={e} did={memory.did.get(e.id)} />}
+      {pop && <PopTag pop={pop} now={s.clock.elapsedSec} className="wi-pop" />}
+    </article>
+  )
+}
+
+/**
+ * The sender's address in a monospace face with the domain set apart, the same way on every email: look-alike
+ * domains (rn for m, 1 or I for l) are a fair test of reading, and nothing here says which ones are fake.
+ */
+function Address({ address }: { address: string }) {
+  const at = address.lastIndexOf('@')
+  return (
+    <code className="wi-mono" title={address}>
+      {at >= 0 ? (
+        <>
+          <span className="wi-user">{address.slice(0, at + 1)}</span>
+          <b className="wi-domain">{address.slice(at + 1)}</b>
+        </>
+      ) : (
+        address
+      )}
+    </code>
+  )
+}
+
+function Compose({ e, reply: r, mash, onType }: { e: Email; reply: ReplyView; mash: number; onType: (e: Email) => void }) {
+  return (
+    <div className="wi-compose">
+      <div className={cx('wi-field', r.started && 'wi-typing', r.complete && 'wi-complete')}>
+        <span className="wi-to">
+          To: {e.fromName}
+          <span className="wi-mash" key={mash} aria-hidden="true" />
+        </span>
+        <p className="wi-text">
+          {r.started ? r.typed : null}
+          {!r.complete && <i className="wi-caret" />}
+          {!r.started && <span className="wi-ph">Mash any keys to write your reply</span>}
+          {r.complete && <span className="wi-ready">Ready to send</span>}
+        </p>
+        {r.started && <Meter className="wi-progress" value={r.share} size="sm" tone={r.complete ? 'good' : 'info'} label="Reply written" />}
+      </div>
+      <HoldButton className="wi-hold" onFire={() => onType(e)} rate={8} title="Hold to type with the mouse">
+        Hold to type
+      </HoldButton>
+    </div>
+  )
+}
+
+function Stamp({ e, did }: { e: Email; did: Did | undefined }) {
+  let word: string
+  let sub: string
+  let tone: 'good' | 'bad' | 'missed'
+  if (did?.phish) {
+    word = did.action === 'delegate' ? 'Deputy clicked it' : 'You clicked it'
+    sub = pickBy(STAMP_SUB.phish, e.id)
+    tone = 'bad'
+  } else if (e.state === 'done') {
+    word = did ? DONE_STAMP[did.action] : 'Auto-replied'
+    sub = pickBy(STAMP_SUB.done, e.id)
+    tone = 'good'
+  } else if (e.state === 'wrong') {
+    word = 'Wrong call'
+    sub = wantedLine(e.correct)
+    tone = 'bad'
+  } else {
+    word = 'Missed'
+    sub = pickBy(STAMP_SUB.missed, e.id)
+    tone = 'missed'
+  }
+  return (
+    <span className={`wi-stamp wi-stamp-${tone}`} role="status">
+      <b>{word}</b>
+      <small>{sub}</small>
+    </span>
+  )
+}

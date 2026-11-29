@@ -1,0 +1,108 @@
+/* The work laptop's screen: two classification banners around a desktop and a taskbar. Rule 1 of the art
+   direction: keep it ugly. Square, beige and navy, 11px grey type, no glow except where the game layer
+   (keys, countdowns, the call-on alarm) breaks through on purpose. */
+.ws {
+  --ws-right: 584px; /* the SOC column */
+  --ws-chat-w: 326px;
+  --ws-bottom: 236px; /* the notice and messenger row */
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--work-wallpaper);
+  font-family: var(--font-work);
+  font-size: var(--w-sm);
+  line-height: 1.3;
+  color: var(--work-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ws-classif {
+  flex: none;
+  height: 16px;
+  background: var(--work-classified);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  user-select: none;
+}
+.ws-top {
+  grid-area: top;
+  position: relative;
+  z-index: 6;
+  justify-self: center;
+  width: min(760px, 100%);
+  height: 50px;
+}
+/* The work laptop's own toasts take the agency notice's corner (decoration) while any are up, so they cover
+   nothing you act on. Compact, newest at the bottom. When four do not fit open, the oldest fold to a title bar
+   with their headline in it, like minimised windows (WorkToasts). */
+.ws-toasts {
+  grid-area: notice;
+  z-index: 2;
+  min-height: 0;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 4px;
+  overflow: hidden;
+}
+.ws-toasts > .k-toast.k-gov { flex: none; width: 100%; max-width: none; font-size: var(--w-xs); line-height: 1.3; }
+.ws-toasts > .k-toast.k-gov .k-toast-title { height: 15px; }
+.ws-toasts > .k-toast.k-gov .k-toast-body { gap: 6px; padding: 5px 8px 6px 6px; }
+.ws-toasts > .k-toast.k-gov .k-toast-icon { width: 16px; height: 14px; }
+.ws-toasts > .ws-toast-folded .k-toast-body { display: none; }
+.ws-toasts > .ws-toast-folded .k-toast-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-tell { display: block; margin-top: 3px; padding: 2px 5px; background: #fff6c8; border-left: 3px solid var(--work-amber); font-weight: 700; }
+
+/* Called on in a meeting: the whole screen rings until you unmute. */
+.ws.ws-called::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 3px var(--alarm), inset 0 0 70px rgba(255, 59, 78, 0.38);
+  animation: ws-alarm var(--t-alarm) ease-in-out infinite;
+}
+@keyframes ws-alarm {
+  50% { box-shadow: inset 0 0 0 3px rgba(255, 59, 78, 0.45), inset 0 0 26px rgba(255, 59, 78, 0.15); }
+}
+
+/* The next thing that will hurt you blinks; the blink speeds up as --hurry (0..1) climbs. */
+@keyframes w-pulse { 50% { opacity: 0.35; } }
+
+/* (user, 2026-11-27) Response time is the grade: the pop over an item you just answered, "Fast +0.9". */
+.wpop {
+  position: absolute;
+  z-index: 8;
+  padding: 2px 8px 3px;
+  border-radius: 2px;
+  font-family: var(--font-game);
+  font-size: 17px;
+  font-weight: 880;
+  font-style: italic;
+  font-stretch: 112%;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: wpop 1.8s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.wpop-good { background: #1e6b2a; color: #eaffe6; box-shadow: 0 0 0 2px #fff, 0 6px 16px rgba(30, 107, 42, 0.45); }
+.wpop-bad { background: var(--work-red); color: #fff; box-shadow: 0 0 0 2px #fff, 0 6px 16px rgba(179, 38, 30, 0.45); }
+@keyframes wpop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+  12% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  70% { opacity: 1; transform: translate(-50%, -110%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -160%) scale(0.96); }
+}
+
+/* A window brought forward from the taskbar flashes its frame once. */
+.wd-raised { animation: wd-raise 0.5s steps(2, jump-none) 2; }
+@keyframes wd-raise { 50% { outline: 2px dotted #fff; outline-offset: 1px; } }

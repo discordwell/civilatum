@@ -1,0 +1,22 @@
+/* The view area: a laptop's screen or the world, and the hand-over between them. Sitting down, the room has already
+   zoomed into the laptop (world/WorldView.css .wv-room-sit) and the screen lights up over it; standing up, the room
+   opens back out of the screen (--ox, --oy: the screen's middle in the room; --tx, --ty: what brings it to the
+   middle of the view; --k: how far in it was). */
+.vp { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--game-night); }
+.vp-layer { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; }
+.vp-enter { z-index: 2; }
+.vp-exit { z-index: 1; pointer-events: none; }
+
+.vp-sit .vp-enter { animation: vp-light var(--hand) ease-out both; }
+.vp-sit .vp-exit { opacity: 0; transition: opacity 0.12s; }
+.vp-stand .vp-enter { transform-origin: var(--ox) var(--oy); animation: vp-open var(--hand) var(--ease-out) both; }
+.vp-stand .vp-exit { animation: vp-dim var(--hand) ease-in both; }
+
+@keyframes vp-light { from { opacity: 0; transform: scale(1.04); } }
+@keyframes vp-open { from { transform: translate(var(--tx), var(--ty)) scale(var(--k)); opacity: 0.3; } }
+@keyframes vp-dim { to { opacity: 0; transform: scale(0.94); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .vp-exit { display: none; }
+  .vp-enter { animation: none !important; }
+}
