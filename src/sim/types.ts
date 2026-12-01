@@ -303,12 +303,11 @@ export interface UpgradeDef {
   category: UpgradeCategory
   tier: number // project tier that unlocks it
   cost: number // money, paid when you start it
-  humanSteps: number // clicks of your own attention (each has a short cooldown)
   agentWork: number // output units an agent must spend on it
   requires: string[]
   mods: ModDelta[]
 }
-export interface Research { id: string; humanDone: number; agentDone: number; cooldown: number }
+export interface Research { id: string; agentDone: number }
 export interface UpgradesState {
   owned: string[]
   active: Research[]
@@ -558,7 +557,6 @@ export type Action =
   | { type: 'compute/rentCloud'; boxes: number } // absolute count
   | { type: 'compute/setOverage'; on: boolean }
   | { type: 'upgrades/buy'; id: string }
-  | { type: 'upgrades/step'; id: string } // one click of your own attention
   | { type: 'feed/read' }
   | { type: 'feed/closeIssue'; issueId: string } // cite the Code of Conduct
   | { type: 'feed/fixIssue'; issueId: string }

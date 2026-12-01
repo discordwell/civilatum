@@ -39,13 +39,11 @@ function workTheHome(s: GameState): void {
   // A bigger plan once there is money for it, so the fleet is not out of usage by lunch.
   const main = s.compute.accounts[0]
   if (main && main.plan === 'pro' && s.economy.money > 300) return dispatch(s, { type: 'compute/setPlan', accountId: main.id, plan: 'max5' })
-  // Research: buy the first upgrade it can afford, click on what is in research, aim an agent at it.
+  // Research: buy the first upgrade it can afford and aim an agent at it.
   if (s.player.homeTab !== 'research') return dispatch(s, { type: 'player/homeTab', tab: 'research' })
   const buy = UPGRADES.find((u) => upgradeStatus(s, u) === 'available' && u.cost <= s.economy.money - 150)
   if (buy) return dispatch(s, { type: 'upgrades/buy', id: buy.id })
-  const r = s.upgrades.active.find((x) => x.cooldown <= 0 && researchLeft(x).human > 0)
-  if (r) return dispatch(s, { type: 'upgrades/step', id: r.id })
-  const needsWork = s.upgrades.active.find((x) => researchLeft(x).agent > 0)
+  const needsWork = s.upgrades.active.find((x) => researchLeft(x) > 0)
   const free = agents.find((a) => a.target.kind === 'game' && a.status === 'working')
   if (needsWork && free && !agents.some((a) => a.target.kind === 'upgrade' && a.target.id === needsWork.id)) {
     return dispatch(s, { type: 'agents/setTarget', agentId: free.id, target: { kind: 'upgrade', id: needsWork.id } })

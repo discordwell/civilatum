@@ -43,7 +43,7 @@ describe('upgrades', () => {
     }
   })
 
-  it('costs more, takes more clicks and more agent work as the tiers climb', () => {
+  it('costs more and takes more agent work as the tiers climb', () => {
     const cost = (t: number) => atTier(t).map((u) => u.cost)
     expect(Math.min(...cost(0))).toBeGreaterThanOrEqual(30)
     expect(Math.max(...cost(0))).toBeLessThanOrEqual(80)
@@ -52,8 +52,6 @@ describe('upgrades', () => {
     for (let t = 0; t < FINAL_TIER; t++) {
       expect(atTier(t).length, `tier ${t}`).toBeGreaterThan(0)
       for (const u of atTier(t)) {
-        expect(u.humanSteps, u.id).toBeGreaterThanOrEqual(3)
-        expect(u.humanSteps, u.id).toBeLessThanOrEqual(12)
         // About 11% of the tier's need; tiers 4 and 5 need less work than they did (each unit of it costs more usage), so
         // their research is up to a quarter of it.
         expect(u.agentWork / TIERS[t]!.need, u.id).toBeGreaterThanOrEqual(0.1)
@@ -62,7 +60,6 @@ describe('upgrades', () => {
       if (t > 0) {
         const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
         expect(avg(cost(t))).toBeGreaterThan(avg(cost(t - 1)))
-        expect(avg(atTier(t).map((u) => u.humanSteps))).toBeGreaterThan(avg(atTier(t - 1).map((u) => u.humanSteps)))
       }
     }
   })

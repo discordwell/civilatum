@@ -90,15 +90,15 @@ describe('progress numbers', () => {
     expect(progressNumbers(1249.99, 1250)).toBe('1,249 / 1,250')
   })
 
-  // Regression (home-fleet playtest): a research card weighted clicks and agent units into one percentage, so 4 of
-  // 7 clicks with no agent work read 12%. It shows the two honest numbers instead.
-  it('of a research are your steps and the agent work, never one weighted percentage', () => {
+  // (user, 2026-11-30) "requiring manual clicks on research options doesn't add much. It's also somewhat
+  // confusing." A research in progress shows the agent work, and asks you for nothing but an agent.
+  it('of a research is the agent work alone: no steps, no step button', () => {
     const s = atHome('research')
-    s.upgrades.active = [{ id: 'llc', humanDone: 4, agentDone: 0, cooldown: 0 }]
+    s.upgrades.active = [{ id: 'llc', agentDone: 7 }]
     const html = renderToStaticMarkup(<ResearchTab />)
-    expect(html).toContain('4/7')
-    expect(html).toContain('0/25')
-    expect(html).not.toMatch(/>\d+%</)
+    expect(html).toContain('7<small>/25</small>')
+    expect(html).toContain('Needs an agent')
+    expect(html).not.toMatch(/next step|rt-step/i)
   })
 })
 

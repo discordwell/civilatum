@@ -377,7 +377,7 @@ describe('the balance bot', () => {
       expect(events.some((e) => e.ev.type === 'signIn' && e.ev.step === 'wrong'), profile.name).toBe(false)
       expect(result.stats.violations).toBe(0)
       const day = result.days[0]!
-      expect(day.handled, profile.name).toBeGreaterThan(12)
+      expect(day.handled, profile.name).toBeGreaterThan(10) // a working day
       if (profile === late) expect(day.signIns).toBeGreaterThanOrEqual(3)
       // Its own sense of time at the work laptop leaves the sign-ins out, as the sim's neglect clock does.
       expect(Math.abs(player!.workHoursSec.work - player!.s.job.today.secAtWork)).toBeLessThan(1)

@@ -374,7 +374,6 @@ const SHOP_FOOD = 'delivery_burrito' // what the bot buys at the bodega window: 
 const SHOP_MIN_SEC = 40 // real seconds of evening a walk to the bodega for dinner needs, there and back
 const RAMEN_FIRST = ['ramen', 'microwave_lasagna', 'cold_pizza', 'protein_bar'] as const
 const URGENT_WORK = ALERT.callout | ALERT.meeting | ALERT.probe
-const WAIT = 'wait' as const
 const PRETYPE_BURST_SEC = 1 // typing ahead goes in bursts this long, with a look around between them
 const SOON_WORK = ALERT.ping | ALERT.email | ALERT.compromised | ALERT.away
 const CARD_SKILL_TO_WAIT = 0.75 // mean card accuracy at which a player lets runs end in staff mode to get cards
@@ -567,7 +566,6 @@ export class PriorityPolicy implements Brain {
 
     // Chores, each on its own tab.
     const chore = this.chore(p)
-    if (chore === WAIT) return null
     if (chore) return chore
 
     if (tab !== 'agents') return p.tab('agents')
@@ -759,7 +757,7 @@ export class PriorityPolicy implements Brain {
   /** An open research that still needs agent work and has no agent on it. */
   private unstaffedResearch(s: GameState): string | null {
     for (const r of s.upgrades.active) {
-      if (researchLeft(r).agent <= 0) continue
+      if (researchLeft(r) <= 0) continue
       // An agent without a machine or without usage does no research: it does not count as staffing it.
       if (!s.agents.list.some((a) => a.target.kind === 'upgrade' && a.target.id === r.id && a.status !== 'offline' && a.status !== 'limited')) return r.id
     }
@@ -779,24 +777,16 @@ export class PriorityPolicy implements Brain {
   }
 
   private nothingToRun(s: GameState): boolean {
-    if (s.upgrades.active.some((r) => researchLeft(r).human > 0)) return false
     if (s.compute.overage && s.economy.money > 0) return false
     return usageLeft(s) <= 0 && !s.agents.list.some((a) => a.status === 'working' || a.status === 'drifting')
   }
 
   // ---------- chores ----------
 
-  /** The next chore on the home laptop: research clicks, the cloud tab, buying research, the feed, food, the
-   * hallway. WAIT: stay put (a research click is cooling down). */
-  private chore(p: Player): Task | typeof WAIT | null {
+  /** The next chore on the home laptop: the cloud tab, buying research, the feed, food, the hallway. */
+  private chore(p: Player): Task | null {
     const s = p.s
     const tab = s.player.homeTab
-
-    const step = s.upgrades.active.find((r) => researchLeft(r).human > 0)
-    if (step) {
-      if (tab !== 'research') return p.tab('research')
-      return step.cooldown > 0 ? WAIT : p.task1('research', { type: 'upgrades/step', id: step.id })
-    }
 
     const cloud = this.cloudAction(s)
     if (cloud) return tab === 'cloud' ? p.task1('cloud', cloud) : p.tab('cloud')

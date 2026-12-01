@@ -23,7 +23,7 @@ function home(panes: number, tab: HomeTab = 'agents'): { s: GameState; list: Age
   for (let i = 1; i < panes; i++) dispatch(s, { type: 'agents/spawn' })
   expect(s.agents.list).toHaveLength(panes)
   s.player.focusAgentId = s.agents.list[0]!.id
-  s.upgrades.active = [{ id: 'status-line', humanDone: 0, agentDone: 0, cooldown: 0 }]
+  s.upgrades.active = [{ id: 'status-line', agentDone: 0 }]
   s.player.homeTab = tab
   return { s, list: s.agents.list }
 }
@@ -50,14 +50,14 @@ describe('a decision card on the home laptop', () => {
     expect(homeKey(j, s, key('0'), 1000 + ARM_MS)).toEqual({ do: 'decide', agent: list[0], pick: 'punt' })
   })
 
-  it('never answers a player still pressing 1 for research: each early key holds the card off', () => {
+  it('never answers a player still pressing 1: each early key holds the card off', () => {
     const { s, list } = home(1, 'research')
     decides(list[0]!)
     const j = createJuice()
     noteShown(j, s, 0)
     for (let t = 250; t <= 5000; t += 250) {
       const k = pressHomeKey(j, s, key('1'), t)
-      expect(k, `at ${t} ms`).toEqual({ do: 'wait' }) // never a research step either: the card covers Research
+      expect(k, `at ${t} ms`).toEqual({ do: 'wait' })
     }
     expect(homeKey(j, s, key('1'), 5000 + REPRESS_MS - 1).do).toBe('wait')
     expect(homeKey(j, s, key('1'), 5000 + REPRESS_MS).do).toBe('decide')
@@ -84,9 +84,9 @@ describe('a decision card on the home laptop', () => {
     expect(pressHomeKey(j, s, key('y'), 700)).toMatchObject({ do: 'permission', agent: list[0], allow: true })
   })
 
-  // Regression (staff-cards playtest): after "decide later", Research digits did nothing while that pane had focus,
-  // because the Research tab asked the sim whether the agent was deciding and ignored the card being put off.
-  it('gives the digits back to Research once put off, though the agent still waits on it', () => {
+  // Regression (staff-cards playtest): after "decide later", the card still took the digits while that pane had focus,
+  // because the key router asked the sim whether the agent was deciding and ignored the card being put off.
+  it('lets go of the digits once put off, though the agent still waits on it', () => {
     const { s, list } = home(1, 'research')
     decides(list[0]!)
     const j = createJuice()
@@ -95,8 +95,7 @@ describe('a decision card on the home laptop', () => {
     deferCard(j, list[0]!)
     expect(cardUp(j, s)).toBeNull()
     expect(list[0]!.status).toBe('deciding')
-    expect(homeKey(j, s, key('1'), 5000)).toEqual({ do: 'step', research: s.upgrades.active[0] })
-    expect(homeKey(j, s, key('2'), 5000)).toEqual({ do: 'pass' }) // no second research
+    expect(homeKey(j, s, key('1'), 5000)).toEqual({ do: 'pass' }) // research takes no clicks (user, 2026-11-30)
   })
 
   // Regression (staff-cards playtest): "decide later [Tab]" needed the mouse. With one pane Tab left the card up;

@@ -67,7 +67,7 @@ export function busyState(seed = 7): GameState {
 
   // Owned upgrades first: they explain what follows (a second account of your own, a third laptop slot that with
   // one cloud box runs four agents, long-running mode for claude-3).
-  s.upgrades = { owned: ['status-line', 'issue-templates', 'second-email', 'more-ram', 'long-running'], active: [{ id: 'claude-md', humanDone: 2, agentDone: 9, cooldown: 0 }, { id: 'private-repo', humanDone: 4, agentDone: 11, cooldown: 0 }], doneToday: ['issue-templates'] }
+  s.upgrades = { owned: ['status-line', 'issue-templates', 'second-email', 'more-ram', 'long-running'], active: [{ id: 'claude-md', agentDone: 3 }, { id: 'private-repo', agentDone: 7 }], doneToday: ['issue-templates'] }
   recomputeMods(s)
 
   addAccount(s, 'self', SELF_ACCOUNTS[1]!.label, 'max5', SELF_ACCOUNTS[1]!.note)

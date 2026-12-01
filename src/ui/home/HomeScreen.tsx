@@ -14,7 +14,7 @@ import { getState, useGame } from '../store'
 import { AgentPane } from './agents/AgentPane'
 import { DecisionOverlay } from './agents/DecisionOverlay'
 import { FleetStrip } from './agents/FleetStrip'
-import { answer, decide, mash, openTab, send, stepResearch, tap } from './agents/hands'
+import { answer, decide, mash, openTab, send, tap } from './agents/hands'
 import { BACK_KEY, pressHomeKey } from './agents/homeKeys'
 import { ChainBadge } from './agents/Arcade'
 import { armed, cardUp, deferCard, homeJuice, juiceFrame, liveBroke, liveResult, paneJuice, reopenCard } from './agents/juice'
@@ -95,9 +95,6 @@ export function HomeScreen() {
         return true
       case 'decide':
         decide(k.agent, k.pick)
-        return true
-      case 'step':
-        stepResearch(k.research)
         return true
       case 'permission':
         answer(k.agent, k.allow)

@@ -622,7 +622,7 @@ describe('targets', () => {
     g.act({ type: 'agents/setTarget', agentId: g.agent.id, target: { kind: 'upgrade', id: def.id } })
     expect(g.agent.target).toEqual({ kind: 'game' }) // not in research yet
 
-    g.s.upgrades.active = [{ id: def.id, humanDone: 0, agentDone: 0, cooldown: 0 }]
+    g.s.upgrades.active = [{ id: def.id, agentDone: 0 }]
     g.act({ type: 'agents/setTarget', agentId: g.agent.id, target: { kind: 'upgrade', id: def.id } })
     expect(g.agent.target).toEqual({ kind: 'upgrade', id: def.id })
     g.prompt()
@@ -632,6 +632,7 @@ describe('targets', () => {
 
     g.s.upgrades.active[0]!.agentDone = def.agentWork - 0.01
     g.step()
+    expect(g.s.upgrades.owned).toContain(def.id)
     expect(g.agent.target).toEqual({ kind: 'game' })
     expect(g.agent.lines.some((l) => l.text.includes(def.name))).toBe(true)
     g.act({ type: 'agents/setTarget', agentId: g.agent.id, target: { kind: 'upgrade', id: other.id } })

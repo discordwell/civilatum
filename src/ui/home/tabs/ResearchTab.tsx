@@ -1,6 +1,7 @@
 // The Research tab on the home laptop: the incremental half of the game. Upgrades sit on a shelf, research in
-// progress pinned first. Starting one costs money; finishing it takes your clicks (keys 1-3 step the projects in
-// research) and an agent's output. The sim owns every rule; this only reads state and sends actions.
+// progress pinned first. Starting one costs money; finishing it takes an agent's output (user, 2026-11-30:
+// "requiring manual clicks on research options doesn't add much. It's also somewhat confusing."). The sim owns
+// every rule; this only reads state and sends actions.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { UPGRADES } from '../../../content/upgrades'
@@ -8,20 +9,17 @@ import { TIERS } from '../../../content/tiers'
 import type { Agent, GameState, Research, UpgradeDef } from '../../../sim/types'
 import { fmtMoney } from '../../../sim/util'
 import { sfx } from '../../audio'
-import { Badge, Button, Kbd, Meter, SegmentedMeter, StatusPill, WorldScope, cx } from '../../kit'
+import { Badge, Button, Meter, StatusPill, WorldScope, cx } from '../../kit'
 import { act, useGame } from '../../store'
-import { stepResearch } from '../agents/hands'
 import { statusView } from '../agents/model'
-import { stepLabel } from './copy'
 import {
   CATEGORIES,
   MAX_ACTIVE,
-  STEP_COOLDOWN_SEC,
   canAssign,
   categoryLabel,
   isOnResearch,
   researchLeft,
-  researchNeeds,
+  researchNeed,
   researchShelf,
   startableCount,
   upgradeDef,
@@ -38,9 +36,6 @@ export function ResearchTab() {
   const [filter, setFilter] = useState<CategoryFilter>('all')
   const juice = useResearchJuice(s)
   const shelf = useWheelToScrollX<HTMLDivElement>()
-
-  // Digits step the projects in research: the home laptop's one key router (agents/homeKeys.ts) sends them here
-  // while this tab is open and no decision card is up.
 
   useEffect(() => {
     shelf.current?.scrollTo({ left: 0 })
@@ -78,18 +73,6 @@ export function ResearchTab() {
             <span>
               {active} of {MAX_ACTIVE} in research
             </span>
-            {active > 0 && (
-              <span className="rt-keys">
-                <Kbd k="1" size="sm" />
-                {active > 1 && (
-                  <>
-                    to
-                    <Kbd k={String(active)} size="sm" />
-                  </>
-                )}
-                does the next step
-              </span>
-            )}
           </div>
         </div>
 
@@ -122,7 +105,7 @@ function FilterChip({ id, label, value, onPick, count }: { id: CategoryFilter; l
 
 function ShelfItem({ s, card, started, ownedDivider, children }: { s: GameState; card: Card; started: boolean; ownedDivider: boolean; children?: ReactNode }) {
   const { def, state } = card
-  if (state.kind === 'researching') return <ActiveCard s={s} def={def} research={state.research} slot={state.slot} started={started} />
+  if (state.kind === 'researching') return <ActiveCard s={s} def={def} research={state.research} started={started} />
   return (
     <>
       {children}
@@ -171,9 +154,6 @@ function ShopCard({ s, def, state }: { s: GameState; def: UpgradeDef; state: Car
         <p className="rt-flavor">{def.flavor}</p>
         <p className="rt-fx">{def.effect}</p>
         <div className="rt-bars">
-          <span>You</span>
-          <SegmentedMeter segments={def.humanSteps} filled={0} tone="warn" size="sm" label="Your steps" />
-          <span className="rt-v">{def.humanSteps} steps</span>
           <span>Agent</span>
           <Meter value={0} tone="good" size="sm" label="Agent work" />
           <span className="rt-v">{def.agentWork} units</span>
@@ -235,74 +215,33 @@ function BuyButton({ def, state }: { def: UpgradeDef; state: CardState }) {
 
 // ---------- a project in research ----------
 
-function ActiveCard({ s, def, research, slot, started }: { s: GameState; def: UpgradeDef; research: Research; slot: number; started: boolean }) {
-  const left = researchLeft(research)
+function ActiveCard({ s, def, research, started }: { s: GameState; def: UpgradeDef; research: Research; started: boolean }) {
   const [picking, setPicking] = useState(false)
-  const pops = usePlusOnes(research.humanDone)
-  const cd = Math.min(1, Math.max(0, research.cooldown / STEP_COOLDOWN_SEC))
-  const needs = researchNeeds(s, research)
-  const noAgent = needs.some((n) => n.kind === 'agent')
+  const noAgent = researchNeed(s, research)?.kind === 'agent'
+  const done = Math.floor(Math.min(research.agentDone, def.agentWork))
   const openPicker = (on: boolean) => {
     sfx(on ? 'open' : 'close', 'home')
     setPicking(on)
   }
 
   return (
-    <article
-      className={cx('rt-card', 'rt-active', `rt-cat-${def.category}`, started && 'rt-started', noAgent && 'rt-noagent', left.agent > 0 && left.human <= 0 && 'rt-waiting')}
-      aria-label={`${def.name}, in research`}
-    >
+    <article className={cx('rt-card', 'rt-active', `rt-cat-${def.category}`, started && 'rt-started', noAgent && 'rt-noagent')} aria-label={`${def.name}, in research`}>
       <header className="rt-top">
-        <Kbd k={String(slot + 1)} size="sm" />
-        <StatusPill tone={noAgent ? 'warn' : 'good'} pulse={left.human > 0 || noAgent}>
+        <StatusPill tone={noAgent ? 'warn' : 'good'} pulse={noAgent}>
           in research
         </StatusPill>
       </header>
       <h3 className="rt-name">{def.name}</h3>
       <p className="rt-fx">{def.effect}</p>
-      <div className="rt-bars">
-        <span>You</span>
-        <SegmentedMeter segments={def.humanSteps} filled={Math.min(research.humanDone, def.humanSteps)} tone="warn" size="sm" label="Your steps" />
-        <span className="rt-v">
-          {Math.min(research.humanDone, def.humanSteps)}/{def.humanSteps}
+      <div className="rt-work">
+        <span className="rt-work-n">
+          {done}
+          <small>/{def.agentWork}</small>
         </span>
-        <span>Agent</span>
-        <Meter value={def.agentWork > 0 ? research.agentDone / def.agentWork : 1} tone="good" size="sm" label="Agent work" />
-        <span className="rt-v">
-          {Math.floor(Math.min(research.agentDone, def.agentWork))}/{def.agentWork}
-        </span>
+        <Meter value={def.agentWork > 0 ? research.agentDone / def.agentWork : 1} tone={noAgent ? 'warn' : 'good'} label="Agent work" />
       </div>
 
       <NeedsLine s={s} def={def} research={research} onPick={() => openPicker(true)} />
-
-      <div className="rt-stepwrap">
-        {left.human > 0 ? (
-          <>
-            <Button
-              variant="primary"
-              size="lg"
-              block
-              keyHint={String(slot + 1)}
-              className={cx('rt-step', cd > 0 && 'rt-cooling')}
-              aria-disabled={cd > 0}
-              onClick={() => stepResearch(research)}
-            >
-              <span className="rt-step-cd" style={{ '--cd': cd } as CSSProperties} aria-hidden="true" />
-              Do the next step
-            </Button>
-            <span className="rt-next">next: {stepLabel(def.id, research.humanDone)}</span>
-          </>
-        ) : (
-          <div className="rt-yourpart">
-            <b>Your part is done.</b> {left.agent > 0 ? 'The rest is agent work.' : 'Wrapping up.'}
-          </div>
-        )}
-        {pops.map((p) => (
-          <span key={p} className="rt-plus" aria-hidden="true">
-            +1
-          </span>
-        ))}
-      </div>
 
       {picking && <AgentPicker s={s} def={def} onClose={() => openPicker(false)} />}
     </article>
@@ -311,10 +250,9 @@ function ActiveCard({ s, def, research, slot, started }: { s: GameState; def: Up
 
 /**
  * What the research still needs, in plain words. "Needs an agent" is the loudest thing on the card: a new player
- * clicks the steps, never points an agent at it, and waits forever.
+ * who never points an agent at it waits forever.
  */
 function NeedsLine({ s, def, research, onPick }: { s: GameState; def: UpgradeDef; research: Research; onPick: () => void }) {
-  const left = researchLeft(research)
   const vis = s.mods.agentVisibility
   const on = s.agents.list.filter((a) => isOnResearch(a, def.id))
   const quick = s.agents.list.filter((a) => !isOnResearch(a, def.id) && canAssign(a.status)).sort((a, b) => quickRank(a) - quickRank(b))[0]
@@ -322,7 +260,7 @@ function NeedsLine({ s, def, research, onPick }: { s: GameState; def: UpgradeDef
     sfx('click', 'home')
     act({ type: 'agents/setTarget', agentId: a.id, target: { kind: 'upgrade', id: def.id } })
   }
-  if (left.agent <= 0) return <div className="rt-need rt-need-done">Agent work done</div>
+  if (researchLeft(research) <= 0) return <div className="rt-need rt-need-done">Agent work done</div>
   if (on.length === 0) {
     return (
       <div className="rt-need rt-need-agent" role="status">
@@ -556,31 +494,6 @@ function useResearchJuice(s: GameState): { done: string[]; started: string[] } {
     }
   }, [])
   return { done, started }
-}
-
-/** One "+1" per step you take, each floating off for 700 ms. */
-function usePlusOnes(count: number): number[] {
-  const prev = useRef(count)
-  const [pops, setPops] = useState<number[]>([])
-  const timers = useRef(new Set<number>())
-  useEffect(() => {
-    const grew = count > prev.current
-    prev.current = count
-    if (!grew) return
-    setPops((p) => [...p.slice(-2), count])
-    const t = window.setTimeout(() => {
-      timers.current.delete(t)
-      setPops((p) => p.filter((x) => x !== count))
-    }, 700)
-    timers.current.add(t)
-  }, [count])
-  useEffect(() => {
-    const t = timers.current
-    return () => {
-      for (const id of t) window.clearTimeout(id)
-    }
-  }, [])
-  return pops
 }
 
 /** A horizontal shelf that a normal mouse wheel scrolls sideways. */

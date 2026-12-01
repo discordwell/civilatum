@@ -177,36 +177,20 @@ describe('agents and research', () => {
     dispatch(s, { type: 'agents/send', agentId: id })
   }
 
-  it('an agent whose research has absorbed all the agent work it needs goes back to the game with the rest', () => {
-    const s = researching()
-    const [a] = s.agents.list
-    prompt(s, a!.id)
-    expect(a!.status).toBe('working')
-    const need = upgradeDef('status-line')!.agentWork
-    playUntil(s, (st) => st.upgrades.active[0]!.agentDone >= need, undefined, 120)
-    playUntil(s, () => a!.target.kind === 'game', undefined, 2)
-    expect(a!.target).toEqual({ kind: 'game' })
-    expect(s.upgrades.active[0]!.agentDone).toBe(need) // the work beyond it went to the game
-    expect(s.project.totalOutput).toBeGreaterThanOrEqual(0)
-  })
-
-  it('when research completes, every agent still aimed at it goes back to the game, idle ones included', () => {
+  // (user, 2026-11-30) "requiring manual clicks on research options doesn't add much": no clicks, only agent work.
+  it('research is done the moment its agent work is in, and every agent aimed at it goes back to the game', () => {
     const s = researching()
     const [worker, idle] = s.agents.list
     prompt(s, worker!.id)
-    playUntil(s, (st) => st.upgrades.active[0]!.agentDone >= 12, undefined, 120)
-    expect(idle!.status).toBe('idle')
-    expect(idle!.target).toEqual({ kind: 'upgrade', id: 'status-line' })
-    const ev: GameEvent[] = []
-    for (let i = 0; i < 3; i++) {
-      dispatch(s, { type: 'upgrades/step', id: 'status-line' })
-      ev.push(...playUntil(s, (st) => (st.upgrades.active[0]?.cooldown ?? 0) <= 0, undefined, 3))
-    }
+    expect(worker!.status).toBe('working')
+    const ev = playUntil(s, (st) => st.upgrades.owned.includes('status-line'), undefined, 120)
     ev.push(...drainOutbox(s))
-    expect(s.upgrades.owned).toContain('status-line')
+    expect(s.upgrades.active).toEqual([])
     expect(s.mods.agentVisibility).toBe(1)
     expect(ev.some((e) => e.type === 'upgradeDone' && e.id === 'status-line')).toBe(true)
+    expect(idle!.status).toBe('idle')
     expect(s.agents.list.map((a) => a.target)).toEqual([{ kind: 'game' }, { kind: 'game' }])
+    expect(s.project.totalOutput).toBeGreaterThanOrEqual(0)
   })
 })
 
