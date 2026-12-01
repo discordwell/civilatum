@@ -164,9 +164,12 @@ export const TIPS: readonly Tip[] = [
 
   { when: (s) => s.realism === 'staff', text: 'Staff Engineer: the answer is always in the card.' },
   { text: 'Left: the job. Right: the dream. Down: snacks.' },
-  { text: 'Longer prompts are better. Fill the bar, then Enter.' },
-  { text: 'Re-prompt a working agent to restart its run.' },
-  { text: `Each extra agent is worth less. The third: ${Math.round(BASE_MODS.multiAgentFalloff ** 2 * 100)}%.` },
+  // (user, 2026-11-30) "if I give a prompt to my agent mid-stream, I'm going to get more bang for my buck than if I had
+  // written twice as much in my initial prompt."
+  { text: 'Short prompts go nearly as far as long ones.' },
+  { text: 'Wrong turn? A short prompt steers it back.' },
+  { text: 'Each message makes a busy agent re-read its context.' },
+  { text: `Agents on one job: the third makes ${Math.round(BASE_MODS.multiAgentFalloff ** 2 * 100)}%.` },
   // The feed is noise with signal in it, not an early alert (user, 2026-11-27).
   { text: 'News about your bureau hides in the feed.' },
   // (user, 2026-11-27) "[the feed] has the advantage that you don't have to get up and get back in."
