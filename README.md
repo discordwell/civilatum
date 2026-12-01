@@ -24,7 +24,7 @@ Useful URLs while developing:
 | `?only=<part>&fixture=<name>` | Renders one UI part alone. |
 
 In the browser console, `civ.getState()`, `civ.act(action)`, `civ.newGame(realism, seed, input)`,
-`civ.loadState(state, input)`, `civ.inputMode()` and `civ.timeScale()` read and drive the running game.
+`civ.loadState(state, input)`, `civ.inputMode()`, `civ.timeScale()` and `civ.simRate()` (the scale, a little less while an early tick is repaid) read and drive the running game.
 
 ## Check it
 
