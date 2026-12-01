@@ -102,10 +102,12 @@ export interface Profile extends Human {
     quality: number // share of fullPromptChars typed before sending
     pretype: boolean // type the next prompt into a working agent's draft while waiting
     // Agents whose streams it follows, first in the list: one pair of eyes (user, 2026-11-30: "If you're carefully
-    // watching the CoT"). It steers only these. With `workflows`, once the orchestrator hands long-running agents new
-    // tasks, the rest run long-running (user: "ultimately to complete quickly you need to [use them]").
+    // watching the CoT"). It steers only these.
     watch: number
-    workflows: boolean
+    // Once the orchestrator hands long-running agents new tasks, and while usage is not short, which agents run
+    // long-running (user, 2026-11-30: "ultimately to complete quickly you need to [use them]"): the ones it does not
+    // watch, all of them (it still steers the ones it watches), or none.
+    workflows: 'unwatched' | 'all' | false
     maxAgents: number | 'all' // most agents it keeps working ('all': every slot, whatever the usage)
     worthShare: number // never runs an agent whose share of output (multiAgentFalloff^(n-1)) is below this
     refactorAt: number // slop at which one agent is pointed at refactoring (Infinity: never)
@@ -191,7 +193,7 @@ const EXPERT: Profile = {
   skills: { email: 0.95, phish: 0.9, ping: 0.95, cards: [0.92, 0.82, 0.7], permission: 0.95, pitch: 0.85, issue: 0.9, steer: 0.9 },
   views: { work: true, home: true },
   idle: false,
-  prompt: { quality: 1, pretype: true, watch: 2, workflows: true, maxAgents: 10, worthShare: 0.25, refactorAt: 15 },
+  prompt: { quality: 1, pretype: true, watch: 2, workflows: 'all', maxAgents: 10, worthShare: 0.25, refactorAt: 15 },
   attention: { workGlowNow: 2, workGlowSoon: 1, homeGlowGo: 1, homeCheckSec: 8, presenceSec: 18, tunnel: { chance: 0, sec: 0 }, neglectGuard: true },
   cardPuntChance: 0,
   spend: { order: BUILD_ORDERS.expert, reserveDays: 1.5, maxResearch: 2, plans: true, cloud: 'need', overage: false, recruits: PEOPLE.length },
@@ -213,7 +215,7 @@ const AVERAGE: Profile = {
   skills: { email: 0.85, phish: 0.7, ping: 0.85, cards: [0.8, 0.65, 0.5], permission: 0.8, pitch: 0.6, issue: 0.75, steer: 0.6 },
   views: { work: true, home: true },
   idle: false,
-  prompt: { quality: 0.8, pretype: false, watch: 2, workflows: true, maxAgents: 6, worthShare: 0.3, refactorAt: 30 },
+  prompt: { quality: 0.8, pretype: false, watch: 2, workflows: 'unwatched', maxAgents: 6, worthShare: 0.3, refactorAt: 30 },
   // presenceSec 22 (24 before the walk): the 1.5 s walk back would land the old habit past the 25 s grace every time.
   attention: { workGlowNow: 3, workGlowSoon: 2, homeGlowGo: 2, homeCheckSec: 15, presenceSec: 22, tunnel: { chance: 0.12, sec: 15 }, neglectGuard: false },
   cardPuntChance: 0.1,
@@ -634,7 +636,7 @@ export class PriorityPolicy implements Brain {
     const f = s.mods.multiAgentFalloff
     const fw = this.usesWorkflows(s) ? Math.min(0.95, f + s.mods.workflowFalloff) : f
     let n = 1
-    while (n < cap && (n < this.profile.prompt.watch ? f : fw) ** n >= this.profile.prompt.worthShare) n++
+    while (n < cap && (this.runsLong(n) ? fw : f) ** n >= this.profile.prompt.worthShare) n++
     return n
   }
 
@@ -643,7 +645,13 @@ export class PriorityPolicy implements Brain {
    * more usage for its output (user, 2026-11-30: "those are less efficient per token"), so not while usage runs short.
    */
   private usesWorkflows(s: GameState): boolean {
-    return s.mods.orchestrated && this.profile.prompt.workflows && !this.ranShort(s)
+    return s.mods.orchestrated && this.profile.prompt.workflows !== false && !this.ranShort(s)
+  }
+
+  /** Whether the agent at place `i` among those with a machine runs long-running while workflows are in use. */
+  private runsLong(i: number): boolean {
+    const w = this.profile.prompt.workflows
+    return w === 'all' || (w === 'unwatched' && i >= this.profile.prompt.watch)
   }
 
   /** Add the time since the last look to today's tally of agents working against agents that could be. */
@@ -752,7 +760,7 @@ export class PriorityPolicy implements Brain {
       let held = 0
       for (const a of list) {
         if (a.status === 'offline') continue
-        const auto = workflows && held++ >= this.profile.prompt.watch
+        const auto = workflows && this.runsLong(held++)
         if (a.autonomous !== auto && p.noticesAgent(a)) return p.task1('autonomous', { type: 'agents/setAutonomous', agentId: a.id, on: auto })
       }
     }
