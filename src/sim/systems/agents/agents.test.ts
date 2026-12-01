@@ -5,13 +5,15 @@ import { createGame, dispatch, drainOutbox, step } from '../../core'
 import { viewTripSec } from '../../world'
 import { TICK_SEC } from '../../types'
 import type { Action, Agent, AgentStatus, GameEvent, GameState, Issue, Realism } from '../../types'
-import { DRIFT_LINES, ERAS, IDLE_QUESTIONS, OFF_RAILS, WORKING_LINES } from '../../../content/chatter'
+import { DRIFT_LINES, ERAS, IDLE_QUESTIONS, OFF_RAILS, PROMPTS, WORKING_LINES, WRONG_TURNS } from '../../../content/chatter'
 import { UPGRADES } from '../../../content/upgrades'
 import { addAccount, agentSlots } from '../compute'
 import { typingFactor } from '../economy'
 import { issueDrag } from '../feed'
 import { adjustSecurity } from '../job'
-import { AGENT_TUNING, REALISM_RULES, agentsUrgency, canClose, currentCard } from '.'
+import { AGENT_TUNING, REALISM_RULES, agentEfficiency, agentsUrgency, canClose, currentCard, promptQuality } from '.'
+import { takeTurn } from './lifecycle'
+import { recomputeMods } from '../upgrades'
 import { skipToEvening } from '../../testkit'
 
 const DESK_TO_BED = viewTripSec('work', 'home') // the walk across the room, and the sit
@@ -36,6 +38,7 @@ class Session {
   constructor(realism: Realism = 'vibes', seed = 1) {
     this.s = createGame(seed, realism)
     this.s.mods.permissionRate = 0 // tests about permission prompts turn them back on
+    this.s.mods.wrongTurnRate = 0 // and tests about wrong turns, wrong turns
     this.s.mods.dropInRate = 0 // the agents on their own: nobody knocks on your door
     this.act({ type: 'clock/startDay' })
     this.act({ type: 'player/look', view: 'home' })
@@ -139,7 +142,7 @@ describe('prompting', () => {
     const chars = sent.length
     expect(chars).toBeGreaterThanOrEqual(g.s.mods.minPromptChars)
     g.act({ type: 'agents/send', agentId: g.agent.id })
-    const quality = chars / g.s.mods.fullPromptChars
+    const quality = promptQuality(g.s, chars)
     expect(g.agent.status).toBe('working')
     expect(g.agent.momentum).toBeCloseTo(g.s.mods.promptBoost * (0.4 + 0.6 * quality))
     expect(g.agent.runLeft).toBe(g.s.mods.runLengthSec)
@@ -204,20 +207,11 @@ describe('runs and momentum', () => {
     expect(g.agent.rate).toBe(0)
   })
 
-  it('restarts the run at full momentum when you re-prompt a working agent', () => {
-    const g = new Session()
-    g.prompt()
-    g.run(12)
-    const tired = g.agent.momentum
-    g.prompt()
-    expect(g.agent.runLeft).toBe(g.s.mods.runLengthSec)
-    expect(g.agent.momentum).toBeCloseTo(g.s.mods.promptBoost)
-    expect(g.agent.momentum).toBeGreaterThan(tired)
-  })
-
-  it('makes the second working agent worth falloff and the third falloff squared, in list order', () => {
+  // (user, 2026-11-30) "for multiple agents working on the same task--there's a penalty, but you can mitigate it"
+  it('makes the second agent on a target worth falloff and the third falloff squared, in list order', () => {
     const g = new Session()
     g.s.compute.cloudBoxes = 1
+    g.s.project.slop = 50 // something to refactor
     const a = g.agent
     const b = g.spawn()
     const c = g.spawn()
@@ -228,10 +222,44 @@ describe('runs and momentum', () => {
     expect(b.rate / a.rate).toBeCloseTo(f, 6)
     expect(c.rate / a.rate).toBeCloseTo(f * f, 6)
 
-    // With the first agent stopped, the second is the first concurrent one and works at full efficiency.
+    // On another target, the third is the only one there and works at full efficiency.
+    g.act({ type: 'agents/setTarget', agentId: c.id, target: { kind: 'refactor' } })
+    g.step()
+    expect(c.rate / a.rate).toBeCloseTo(1, 6)
+    expect(b.rate / a.rate).toBeCloseTo(f, 6)
+
+    // With the first agent stopped, the second is the first on the game and works at full efficiency.
     g.act({ type: 'agents/kill', agentId: a.id })
     g.step()
-    expect(c.rate / b.rate).toBeCloseTo(f, 6)
+    expect(c.rate / b.rate).toBeCloseTo(1, 6)
+  })
+
+  it('pays the same-target penalty in efficiency, which git worktrees and the orchestrator soften', () => {
+    const fleetEff = (owned: string[]) => {
+      const g = new Session()
+      g.s.compute.cloudBoxes = 1
+      g.s.compute.accounts[0]!.cap = 1e9
+      g.s.upgrades.owned = owned
+      recomputeMods(g.s)
+      g.s.mods.permissionRate = 0
+      g.s.mods.wrongTurnRate = 0
+      g.spawn()
+      g.spawn()
+      for (const x of g.s.agents.list) g.prompt(x)
+      g.run(5)
+      return g.s.agents.effOut / g.s.agents.effUse
+    }
+    const alone = (() => {
+      const g = new Session()
+      g.prompt()
+      g.run(5)
+      return g.s.agents.effOut / g.s.agents.effUse
+    })()
+    const three = fleetEff([])
+    const mitigated = fleetEff(['git-worktrees', 'orchestrator'])
+    expect(three).toBeLessThan(alone * 0.7)
+    expect(mitigated).toBeGreaterThan(three * 1.15)
+    expect(mitigated).toBeLessThan(alone)
   })
 
   it('loses output to open GitHub issues', () => {
@@ -245,6 +273,116 @@ describe('runs and momentum', () => {
     }
     expect(distracted.agent.rate / clean.agent.rate).toBeCloseTo(1 - issueDrag(distracted.s), 6)
     expect(issueDrag(distracted.s)).toBeGreaterThan(0)
+  })
+})
+
+// (user, 2026-11-30) "If you're slamming more prompts into the agent, it doesn't always help. I would like it to be more
+// like real-life programming. ... if I give a prompt to my agent mid-stream, I'm going to get more bang for my buck than
+// if I had written twice as much in my initial prompt."
+describe('prompting like real programming', () => {
+  /** A fresh session with a prompt of exactly `chars` corpus characters sent. */
+  function sent(chars: number, seed = 1): Session {
+    const g = new Session('vibes', seed)
+    g.s.compute.accounts[0]!.cap = 1e9
+    g.agent.draft = PROMPTS.join(' ').slice(0, chars)
+    g.act({ type: 'agents/send', agentId: g.agent.id })
+    expect(g.agent.status).toBe('working')
+    return g
+  }
+  /** Send a short message of `chars` characters to a working agent. */
+  function message(g: Session, chars = 24): void {
+    g.agent.draft = PROMPTS.join(' ').slice(0, chars)
+    g.act({ type: 'agents/send', agentId: g.agent.id })
+  }
+  const outputOfRun = (g: Session): number => {
+    g.runUntil(() => g.agent.status === 'idle')
+    return g.agent.totalOutput
+  }
+
+  it('gives diminishing returns on prompt length: writing twice as much buys little', () => {
+    const momentum = (chars: number) => sent(chars).agent.momentum
+    expect(momentum(45) / momentum(24)).toBeGreaterThan(momentum(90) / momentum(45)) // each doubling buys less
+    expect(momentum(90) / momentum(45)).toBeLessThan(1.15) // twice as long, under 15% better
+    expect(momentum(500)).toBeCloseTo(momentum(90)) // past a full prompt, nothing
+  })
+
+  it('takes a wrong turn at most once a run, says so in the stream, and lands it when nobody steers', () => {
+    const g = sent(90)
+    g.s.mods.wrongTurnRate = 1000
+    g.step()
+    const course = g.agent.course!
+    const def = WRONG_TURNS.find((w) => w.id === course.turnId)!
+    expect(g.agent.lines.at(-1)).toEqual({ text: def.turn, tone: 'warn' })
+    expect(g.of('wrongTurn').map((e) => e.stage)).toEqual(['taken'])
+    g.step()
+    expect(g.agent.rate / g.agent.momentum).toBeCloseTo(AGENT_TUNING.offCourseShare, 2)
+    g.run(AGENT_TUNING.turnLandSec - 1)
+    expect(g.agent.lines.filter((l) => def.follow.includes(l.text)).every((l) => l.tone === 'warn')).toBe(true)
+    expect(g.agent.lines.some((l) => def.follow.includes(l.text))).toBe(true)
+    const momentum = g.agent.momentum
+    const used = g.s.compute.accounts[0]!.used
+    const slop = g.s.project.slop
+    g.run(1.1)
+    expect(g.agent.course).toBeNull()
+    expect(g.agent.lines.some((l) => l.text === def.landed && l.tone === 'bad')).toBe(true)
+    expect(g.agent.momentum).toBeLessThan(momentum * (AGENT_TUNING.turnLandMomentum + 0.01))
+    expect(g.s.compute.accounts[0]!.used - used).toBeGreaterThan(AGENT_TUNING.turnLandUsageSec)
+    expect(g.s.project.slop - slop).toBe(def.effect === 'slop' ? AGENT_TUNING.turnLandSlop : 0)
+    expect(g.of('wrongTurn').map((e) => e.stage)).toEqual(['taken', 'landed'])
+    g.run(5)
+    expect(g.of('wrongTurn')).toHaveLength(2) // one a run
+  })
+
+  it('pays a short steer at a wrong turn more than a first prompt twice as long', () => {
+    const short = sent(45)
+    const long = sent(90)
+    for (const g of [short, long]) {
+      g.run(6)
+      takeTurn(g.s, g.agent)
+      g.run(1.5) // the time it takes to see it and type
+    }
+    message(short, 24)
+    expect(short.of('promptSent').at(-1)?.kind).toBe('steer')
+    expect(short.agent.lines.some((l) => l.tone === 'good' && WRONG_TURNS.some((w) => w.steered === l.text))).toBe(true)
+    const steered = outputOfRun(short)
+    const wordy = outputOfRun(long)
+    expect(steered).toBeGreaterThan(wordy * 1.25)
+    expect(agentEfficiency(short.s, short.agent)!).toBeGreaterThan(agentEfficiency(long.s, long.agent)!)
+  })
+
+  it('gains little from a message to an agent on course', () => {
+    const left = sent(90)
+    const nudged = sent(90)
+    nudged.run(6)
+    message(nudged, 24)
+    expect(nudged.of('promptSent').at(-1)?.kind).toBe('nudge')
+    expect(nudged.agent.runLeft).toBeLessThan(nudged.s.mods.runLengthSec - 5) // the run goes on: no restart
+    const gain = outputOfRun(nudged) / outputOfRun(left)
+    expect(gain).toBeGreaterThan(0.98)
+    expect(gain).toBeLessThan(1.06)
+  })
+
+  it('makes slamming cost: every message on top of the last re-reads longer and gains nothing', () => {
+    const left = sent(90)
+    const slammed = sent(90)
+    const used0 = slammed.s.compute.accounts[0]!.used
+    while (slammed.agent.status === 'working') {
+      message(slammed, 24)
+      slammed.run(1)
+    }
+    expect(slammed.of('promptSent').filter((e) => e.kind === 'slam').length).toBeGreaterThan(10)
+    expect(slammed.agent.lines.some((l) => l.tone === 'dim' && /re-read|reading|top|context/i.test(l.text))).toBe(true)
+    expect(slammed.agent.totalOutput).toBeLessThan(outputOfRun(left) * 0.4)
+    expect(slammed.s.compute.accounts[0]!.used - used0).toBeGreaterThan(left.s.mods.runLengthSec * 0.9) // the usage burned all the same
+  })
+
+  it('starts a fresh run, not a message, when the agent has stopped', () => {
+    const g = sent(90)
+    g.runUntil(() => g.agent.status === 'idle')
+    message(g, 60)
+    expect(g.of('promptSent').at(-1)?.kind).toBe('start')
+    expect(g.agent.runLeft).toBe(g.s.mods.runLengthSec)
+    expect(g.agent.interrupts).toBe(0)
   })
 })
 
@@ -862,6 +1000,7 @@ describe('determinism', () => {
     const [a, b] = [new Session('standard', 9), new Session('standard', 9)]
     for (const g of [a, b]) {
       g.s.mods.permissionRate = 1
+      g.s.mods.wrongTurnRate = 1
       g.spawn()
       for (const x of g.s.agents.list) g.prompt(x)
       g.run(90)

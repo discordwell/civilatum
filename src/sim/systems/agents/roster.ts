@@ -1,9 +1,10 @@
 // The panes themselves, and what the rest of the game asks about them.
 import type { Agent, GameState } from '../../types'
+import { TIERS } from '../../../content/tiers'
 import type { DecisionCard } from '../../../content/types'
 import { clamp } from '../../util'
 import { cardById } from './deck'
-import { STATUS_RULES, URGENCY_PER_EXTRA_NEEDY } from './tuning'
+import { AGENT_TUNING as T, STATUS_RULES, URGENCY_PER_EXTRA_NEEDY } from './tuning'
 
 export const AGENT_NAMES = ['claude-1', 'claude-2', 'claude-3', 'claude-4', 'claude-5', 'claude-6', 'claude-7', 'claude-8', 'claude-9', 'claude-10', 'claude-11', 'claude-12']
 
@@ -29,6 +30,12 @@ export function makeAgent(s: GameState): Agent {
     decision: null,
     lastOutcome: '',
     cardRun: false,
+    course: null,
+    turned: false,
+    interrupts: 0,
+    rereadLeft: 0,
+    effOut: 0,
+    effUse: 0,
     lines: [{ text: 'Welcome back. What are we building?', tone: 'dim' }],
     rate: 0,
     totalOutput: 0,
@@ -36,6 +43,33 @@ export function makeAgent(s: GameState): Agent {
     resumeTo: null,
   }
 }
+
+/** Count output and usage toward an agent's efficiency and the fleet's. */
+export function noteEff(s: GameState, a: Agent, out: number, use: number): void {
+  a.effOut += out
+  a.effUse += use
+  s.agents.effOut += out
+  s.agents.effUse += use
+  s.agents.outToday += out
+  s.agents.usedToday += use
+}
+
+/** Output per usage unit of a lone agent on the base model over a full prompt's run, on course: 100% efficiency. */
+const EFF_REF = (1 + T.momentumEndShare) / 2
+
+/**
+ * Output per usage unit, against a lone agent's full prompt run on the base model: 1 is 100%. The tier's usage factor
+ * is taken out, so the number says how you run your agents, not how big the codebase is. Null before any usage.
+ */
+export function efficiency(s: GameState, out: number, use: number): number | null {
+  if (!(use > 1e-6)) return null
+  return ((out / use) * (TIERS[s.project.tier]?.usageMult ?? 1)) / EFF_REF
+}
+
+/** An agent's efficiency over the last moments (AGENT_TUNING.effWindowSec), or null before it has used anything. */
+export const agentEfficiency = (s: GameState, a: Agent): number | null => efficiency(s, a.effOut, a.effUse)
+/** The fleet's efficiency over the last moments. */
+export const fleetEfficiency = (s: GameState): number | null => efficiency(s, s.agents.effOut, s.agents.effUse)
 
 /** Agents producing output right now (working or drifting). */
 export function activeAgents(s: GameState): Agent[] {
@@ -59,9 +93,18 @@ export function currentCard(a: Agent): DecisionCard | undefined {
   return a.decision ? cardById(a.decision.cardId) : undefined
 }
 
+/**
+ * 0..1: how good a prompt of `chars` characters is. Each character adds less than the last (AGENT_TUNING.promptCurve),
+ * and a prompt of fullPromptChars or more is as good as a prompt gets.
+ */
+export function promptQuality(s: GameState, chars: number): number {
+  const x = Math.min(1, Math.max(0, chars / s.mods.fullPromptChars))
+  return (1 - Math.exp(-T.promptCurve * x)) / (1 - Math.exp(-T.promptCurve))
+}
+
 /** 0..1: how good the prompt in the draft would be if sent now. */
 export function draftQuality(s: GameState, a: Agent): number {
-  return Math.min(1, a.draft.length / s.mods.fullPromptChars)
+  return promptQuality(s, a.draft.length)
 }
 
 /**

@@ -1,7 +1,7 @@
 // What each terminal pane says. At agentVisibility 0 the last line is all the player has, so every status change
 // goes through setStatus, which will not change a status without the line that explains it.
 import type { Agent, AgentStatus, GameState, TermLine } from '../../types'
-import { DRIFT_LINES, ERAS, IDLE_QUESTIONS, WORKING_LINES, type Era } from '../../../content/chatter'
+import { DRIFT_LINES, ERAS, IDLE_QUESTIONS, WORKING_LINES, WRONG_TURNS, type Era } from '../../../content/chatter'
 import { chance, pick, randRange } from '../../rng'
 import { emit } from '../../util'
 import { cardById } from './deck'
@@ -87,12 +87,26 @@ function driftBand(drift: number): keyof typeof DRIFT_LINES {
   return drift >= T.driftSevere ? 'severe' : drift >= T.driftMedium ? 'medium' : 'mild'
 }
 
-/** Working agents narrate the current era's work; drifting ones narrate their detours, worse as they drift. */
+/** The line a working agent on a wrong turn streams next: further down that path, never the same line twice running. */
+function followLine(a: Agent, turnId: string): string | null {
+  const follow = WRONG_TURNS.find((w) => w.id === turnId)?.follow ?? []
+  const last = a.lines.at(-1)?.text
+  return follow.find((l) => l !== last) ?? null
+}
+
+/**
+ * Working agents narrate the current era's work, and an agent on a wrong turn its way down it, in the warning colour
+ * its turn came in: at agentVisibility 0 that is how you see it. Drifting ones narrate their detours, worse as they drift.
+ */
 export function streamLines(s: GameState, a: Agent, dt: number): void {
   if (a.status !== 'working' && a.status !== 'drifting') return
   a.lineIn -= dt
   if (a.lineIn > 0) return
-  if (a.status === 'working') {
+  const follow = a.status === 'working' && a.course ? followLine(a, a.course.turnId) : null
+  if (follow) {
+    say(a, follow, 'warn')
+    a.lineIn = randRange(s, T.lineGapWork[0], T.lineGapWork[1])
+  } else if (a.status === 'working') {
     say(a, pick(s, WORKING_LINES[eraFor(s.project.tier)]), 'out')
     a.lineIn = randRange(s, T.lineGapWork[0], T.lineGapWork[1])
   } else {

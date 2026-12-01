@@ -9,22 +9,25 @@
 import type { System } from '../../types'
 import { handleAgentAction } from './actions'
 import { accountLost, researchDone, resume } from './lifecycle'
-import { makeAgent } from './roster'
+import { efficiency, makeAgent } from './roster'
 import { say } from './terminal'
 import { tickAgents } from './tick'
 
-export { AGENT_NAMES, activeAgents, agentsUrgency, canClose, canSend, closeRefusal, currentCard, draftQuality, makeAgent, offRails } from './roster'
+export { AGENT_NAMES, activeAgents, agentEfficiency, agentsUrgency, canClose, canSend, closeRefusal, currentCard, draftQuality, efficiency, fleetEfficiency, makeAgent, offRails, promptQuality } from './roster'
+export { turnDef } from './lifecycle'
 export { AGENT_TUNING, REALISM_RULES } from './tuning'
 
 export const agentsSystem: System = {
   id: 'agents',
   init(s) {
-    s.agents = { list: [], nextId: 1, seenCards: [], seenPrompts: 0, offRailsToday: 0 }
+    s.agents = { list: [], nextId: 1, seenCards: [], seenPrompts: 0, offRailsToday: 0, effOut: 0, effUse: 0, outToday: 0, usedToday: 0 }
     s.agents.list.push(makeAgent(s))
     s.player.focusAgentId = s.agents.list[0]!.id
   },
   onDayStart(s) {
     s.agents.offRailsToday = 0
+    s.agents.outToday = 0
+    s.agents.usedToday = 0
     for (const a of s.agents.list) {
       if (a.status !== 'limited') continue
       say(a, 'Usage reset overnight.', 'dim')
@@ -40,5 +43,7 @@ export const agentsSystem: System = {
   onDayEnd(s, summary) {
     const n = s.agents.offRailsToday
     if (n > 0) summary.notes.push({ label: `Agents went off the rails ${n} time${n === 1 ? '' : 's'}`, tone: 'bad' })
+    const eff = efficiency(s, s.agents.outToday, s.agents.usedToday)
+    if (s.mods.effMeter && eff !== null) summary.notes.push({ label: `Fleet efficiency today: ${Math.round(eff * 100)}%`, tone: 'neutral' })
   },
 }

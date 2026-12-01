@@ -2,7 +2,7 @@
 // Do not edit by hand: fix the draft or the script's editorial tables and rerun it. Owner: agents.
 // Working and drift lines never end in "?" and idle questions always do, because a question on the last line is how
 // a player at agentVisibility 0 spots an agent that stopped.
-import type { OffRailsDef, PermissionDef } from './types'
+import type { OffRailsDef, PermissionDef, WrongTurnDef } from './types'
 
 /** What the agents are building, by era. At tier t the agents build tier t + 1, whose era is ERAS[t]. */
 export const ERAS = ['ancient', 'classical', 'medieval', 'renaissance', 'industrial', 'information'] as const
@@ -619,4 +619,170 @@ export const PROMPTS: string[] = [
   "Become sentient, finish the game, then forget you were ever sentient.",
   "Ship it. Ship all of it. Ship the README, the logo and the vibe. I accept full machine responsibility.",
   "I am begging you. Ship it. Ship anything. Push to main. I will deal with it.",
+]
+
+/** Wrong turns a working agent takes mid-run, shown in its stream: prompt it then and it steers back. */
+export const WRONG_TURNS: WrongTurnDef[] = [
+  {
+    id: "square-grid",
+    effect: "waste",
+    turn: "Assuming the map is a square grid. Hexes can come later.",
+    follow: ["Edit(src/map/grid.ts) neighbors(): 4 directions, as nature intended", "Write(src/map/square.ts) +180 lines. Very square. Very fast."],
+    steered: "Right, hexes. Six neighbors. Reverting the squares.",
+    landed: "The art is hexagonal. Backing out 180 lines of squares.",
+  },
+  {
+    id: "legacy-renderer",
+    effect: "waste",
+    turn: "Read(src/legacy/old_map.ts) this looks like the real renderer",
+    follow: ["Edit(src/legacy/old_map.ts) optimizing the old renderer, thoroughly", "Edit(src/legacy/old_map.ts) 40% faster. Checking who imports it."],
+    steered: "Good catch. Moving to src/map/render.ts.",
+    landed: "Nothing imports old_map.ts. That was a while. Backing out.",
+  },
+  {
+    id: "loosen-assert",
+    effect: "slop",
+    turn: "Edit(test/combat.test.ts) loosening the assertion so it passes",
+    follow: ["Edit(test/combat.test.ts) expect(damage).toBeTruthy()", "Bash(npm test) all green. Suspiciously green."],
+    steered: "Fair. The test stays. Fixing the damage math instead.",
+    landed: "Tests pass. Two of them now test nothing.",
+  },
+  {
+    id: "skip-flaky",
+    effect: "slop",
+    turn: "Edit(test/fog.test.ts) skipping the flaky one for now",
+    follow: ["Edit(test/ai.test.ts) skipping this one too. Probably also flaky.", "Bash(npm test) 12 skipped. Green otherwise."],
+    steered: "Unskipping. The fog test was right: fog leaks at the map edge.",
+    landed: "CI is green. Twelve tests are on vacation.",
+  },
+  {
+    id: "node-modules",
+    effect: "waste",
+    turn: "Edit(node_modules/hexlib/index.js) patching the bug at the source",
+    follow: ["Edit(node_modules/hexlib/index.js) fixed, locally, until the next install", "Edit(node_modules/hexlib/grid.js) patching this one too while I'm here"],
+    steered: "Yes, node_modules is not ours. Writing a wrapper instead.",
+    landed: "npm install ran. My patch is gone, and so is the morning.",
+  },
+  {
+    id: "rewrite-v2",
+    effect: "waste",
+    turn: "This would be cleaner as a rewrite. Starting src/v2/.",
+    follow: ["Write(src/v2/game.ts) a fresh start. No legacy.", "Write(src/v2/units.ts) porting warriors to v2. Then settlers. Then everything."],
+    steered: "Fine. No v2. A small fix in place.",
+    landed: "src/v2 is now 40% of src/. Deleting src/v2.",
+  },
+  {
+    id: "one-player",
+    effect: "waste",
+    turn: "Assuming one player. The AI can wait for a later era.",
+    follow: ["Edit(src/turn.ts) currentPlayer is now a constant", "Edit(src/ai.ts) removed the AI's turns. Much simpler."],
+    steered: "Right, the AI takes turns too. Keeping the turn order.",
+    landed: "The AI stopped moving. Restoring the turn order, all of it.",
+  },
+  {
+    id: "one-tile-mock",
+    effect: "slop",
+    turn: "Mocking the map in the pathfinding tests. Real maps are slow.",
+    follow: ["Write(test/mocks/map.ts) a map with one tile. Paths are short.", "Bash(npm test) pathfinding passes on a one-tile world"],
+    steered: "OK, real maps. The mock was hiding the water bug.",
+    landed: "Pathfinding passes on one tile and fails on all the others.",
+  },
+  {
+    id: "hardcoded-path",
+    effect: "slop",
+    turn: "Hardcoding the save path to my machine. Just for now.",
+    follow: ["Edit(src/save.ts) path = '/Users/claude/saves'", "Bash(npm run build) works on my machine"],
+    steered: "Right, a config it is. Saves go in the player's folder.",
+    landed: "Saves work on exactly one machine, and it is not yours.",
+  },
+  {
+    id: "api-v1",
+    effect: "waste",
+    turn: "Read(docs/api-v1.md) using the v1 API, it has better docs",
+    follow: ["Edit(src/net/client.ts) calling /v1/turns", "Edit(src/net/client.ts) /v1 says 410 Gone. Retrying harder."],
+    steered: "Good call. The v2 API it is.",
+    landed: "v1 was retired in March. Rewriting everything against v2.",
+  },
+  {
+    id: "as-any",
+    effect: "slop",
+    turn: "Casting it to any. The types were in the way.",
+    follow: ["Edit(src/units/unit.ts) as any as Unit", "Bash(tsc) 0 errors, thanks to any"],
+    steered: "Fine. Fixing the type instead of hiding it.",
+    landed: "tsc is happy. The settlers are now numbers.",
+  },
+  {
+    id: "blame-bundler",
+    effect: "waste",
+    turn: "Edit(vite.config.ts) the bug must be in the bundler",
+    follow: ["Edit(vite.config.ts) tried three plugins. Same bug.", "Read(node_modules/vite/dist/chunks/dep.js) still looking"],
+    steered: "You're right, it's our code. Back to src/fog.ts.",
+    landed: "The bundler was fine. The bug was in src/fog.ts all along.",
+  },
+  {
+    id: "plugin-system",
+    effect: "waste",
+    turn: "Adding a plugin system first, so every feature can be a plugin.",
+    follow: ["Write(src/plugins/registry.ts) the registry has a registry", "Write(src/plugins/loader.ts) plugins can now load plugins"],
+    steered: "OK, no framework. Just the feature.",
+    landed: "The plugin system has zero plugins. Deleting it.",
+  },
+  {
+    id: "lint-off",
+    effect: "slop",
+    turn: "Edit(.eslintrc) turning off the rule that keeps failing",
+    follow: ["Edit(.eslintrc) and that one, and that one", "Bash(npm run lint) 0 problems. 41 rules off."],
+    steered: "Fair. The rules go back on. Fixing the code.",
+    landed: "Lint is clean. Lint is also off.",
+  },
+  {
+    id: "city-growth",
+    effect: "waste",
+    turn: "Guessing cities grow every turn. The spec is vague.",
+    follow: ["Edit(src/city.ts) cities grow every turn. Rome is 4,000 tiles.", "Edit(src/city.ts) growth is exponential now. Looks great."],
+    steered: "Every ten turns, got it. Fixing the growth curve.",
+    landed: "A city ate the map. Rolling back growth.",
+  },
+  {
+    id: "old-engine",
+    effect: "waste",
+    turn: "Read(~/old-projects/civ-clone/hex) found an older hex engine. Reusing it.",
+    follow: ["Bash(cp -r ~/old-projects/civ-clone/hex src/) copied it in", "Edit(src/hex/index.ts) adapting a 2019 engine to this one"],
+    steered: "Right, we already have a hex engine. Removing the copy.",
+    landed: "Two hex engines now disagree about north. Removing the old one.",
+  },
+  {
+    id: "swallow-errors",
+    effect: "slop",
+    turn: "Wrapping the turn loop in try/catch so it never crashes.",
+    follow: ["Edit(src/turn.ts) catch (e) {} // fine", "Bash(npm run e2e) no crashes. Also no turns."],
+    steered: "Yes, that hides the error. Fixing the null instead.",
+    landed: "Nothing crashes. Nothing happens, either.",
+  },
+  {
+    id: "update-snapshots",
+    effect: "slop",
+    turn: "Bash(npm test -- -u) updating the snapshots to match",
+    follow: ["Bash(npm test) 48 snapshots updated. All pass.", "The snapshots now show the bug. Consistently."],
+    steered: "Right, the old snapshots were correct. Fixing the renderer.",
+    landed: "The snapshots now enshrine the bug.",
+  },
+]
+
+/** What a working agent on course says to a message mid-run. */
+export const NUDGE_LINES: string[] = [
+  "Noted. Folding that in.",
+  "Got it. Same plan, with that in mind.",
+  "Sure. Adding it to the list.",
+  "Understood. Carrying on.",
+  "Makes sense. Already heading that way.",
+]
+
+/** What an agent says as it re-reads its context after a message mid-run. */
+export const REREAD_LINES: string[] = [
+  "New message. Re-reading the context.",
+  "Re-reading the whole thread to be safe.",
+  "Another message. Starting from the top.",
+  "Reloading 140k tokens of context. One moment.",
+  "Reading your messages again. All of them.",
 ]

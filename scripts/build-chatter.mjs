@@ -14,6 +14,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ERAS = ['ancient', 'classical', 'medieval', 'renaissance', 'industrial', 'information']
 const BANDS = ['mild', 'medium', 'severe']
 const EFFECTS = ['slop', 'lostProgress', 'heat', 'money', 'usage', 'jobSecurity']
+const TURN_EFFECTS = ['waste', 'slop']
 const MIN_PROMPT_CHARS = 24 // BASE_MODS.minPromptChars: a corpus prompt alone must be sendable
 const CLASSIC = 'Should I proceed?'
 
@@ -100,7 +101,26 @@ export function curate(d) {
     else offRails.push({ id: o.id, title: o.title, description: o.description, severity: o.severity, effect })
   }
 
-  const streamed = [...ERAS.flatMap((e) => working[e]), ...BANDS.flatMap((b) => drift[b]), ...offRails.map((o) => o.description)]
+  const turns = []
+  for (const w of d.wrongTurns ?? []) {
+    const ok = w?.id && w.turn && Array.isArray(w.follow) && w.follow.length > 0 && w.steered && w.landed
+    if (!ok) problems.push(`wrong turn ${JSON.stringify(w?.id)} needs an id, a turn, follow lines, steered and landed`)
+    else if (!TURN_EFFECTS.includes(w.effect)) problems.push(`wrong turn ${w.id} has effect ${w.effect}`)
+    else if (turns.some((x) => x.id === w.id)) problems.push(`wrong turn id ${w.id} repeats`)
+    else turns.push({ id: w.id, turn: style(w.turn), follow: w.follow.map(style), steered: w.steered, landed: w.landed, effect: w.effect })
+  }
+  if (turns.length === 0) problems.push('wrongTurns is empty')
+  const nudges = lines(d.nudges, 'nudges')
+  const rereads = lines(d.rereads, 'rereads')
+
+  const streamed = [
+    ...ERAS.flatMap((e) => working[e]),
+    ...BANDS.flatMap((b) => drift[b]),
+    ...offRails.map((o) => o.description),
+    ...turns.flatMap((w) => [w.turn, ...w.follow, w.steered, w.landed]),
+    ...nudges,
+    ...rereads,
+  ]
   for (const line of streamed) if (line.endsWith('?')) problems.push(`a busy agent's line ends in "?": ${line}`)
   for (const line of idle) if (!line.endsWith('?')) problems.push(`an idle question does not end in "?": ${line}`)
   for (const p of prompts) if (p.length < MIN_PROMPT_CHARS) problems.push(`prompt is shorter than ${MIN_PROMPT_CHARS} chars: ${p}`)
@@ -108,7 +128,11 @@ export function curate(d) {
   if (offRails.length === 0) problems.push('offRails is empty')
 
   const stale = [...DROP, ...REWRITE.keys()].filter((line) => !used.has(line))
-  return { tables: { working, tasks, idle, permissions, drift, offRails, limits, prompts }, problems, stale }
+  // A player reads a wrong turn off the stream, so no wrong-turn line may also be an ordinary working line.
+  const ordinary = new Set(ERAS.flatMap((e) => working[e]))
+  for (const w of turns) for (const line of [w.turn, ...w.follow]) if (ordinary.has(line)) problems.push(`wrong turn ${w.id} repeats a working line: ${line}`)
+
+  return { tables: { working, tasks, idle, permissions, drift, offRails, limits, prompts, turns, nudges, rereads }, problems, stale }
 }
 
 const list = (items, indent = '') => `[\n${items.map((x) => `${indent}  ${JSON.stringify(x)},\n`).join('')}${indent}]`
@@ -116,6 +140,9 @@ const record = (obj) => `{\n${Object.entries(obj).map(([k, v]) => `  ${k}: ${lis
 
 function render(t, source) {
   const perm = t.permissions.map((p) => `  { command: ${JSON.stringify(p.command)}, risky: ${p.risky} },\n`).join('')
+  const turns = t.turns
+    .map((w) => `  {\n    id: ${JSON.stringify(w.id)},\n    effect: ${JSON.stringify(w.effect)},\n    turn: ${JSON.stringify(w.turn)},\n    follow: [${w.follow.map((x) => JSON.stringify(x)).join(', ')}],\n    steered: ${JSON.stringify(w.steered)},\n    landed: ${JSON.stringify(w.landed)},\n  },\n`)
+    .join('')
   const off = t.offRails
     .map((o) => `  { id: ${JSON.stringify(o.id)}, title: ${JSON.stringify(o.title)}, description: ${JSON.stringify(o.description)}, severity: ${o.severity}, effect: ${JSON.stringify(o.effect)} },\n`)
     .join('')
@@ -123,7 +150,7 @@ function render(t, source) {
 // Do not edit by hand: fix the draft or the script's editorial tables and rerun it. Owner: agents.
 // Working and drift lines never end in "?" and idle questions always do, because a question on the last line is how
 // a player at agentVisibility 0 spots an agent that stopped.
-import type { OffRailsDef, PermissionDef } from './types'
+import type { OffRailsDef, PermissionDef, WrongTurnDef } from './types'
 
 /** What the agents are building, by era. At tier t the agents build tier t + 1, whose era is ERAS[t]. */
 export const ERAS = ${JSON.stringify(ERAS).replaceAll('"', "'").replaceAll(',', ', ')} as const
@@ -154,6 +181,16 @@ export const LIMIT_MESSAGES: string[] = ${list(t.limits)}
 
 /** The prompt corpus, read in order: each keystroke types the next few characters. */
 export const PROMPTS: string[] = ${list(t.prompts)}
+
+/** Wrong turns a working agent takes mid-run, shown in its stream: prompt it then and it steers back. */
+export const WRONG_TURNS: WrongTurnDef[] = [
+${turns}]
+
+/** What a working agent on course says to a message mid-run. */
+export const NUDGE_LINES: string[] = ${list(t.nudges)}
+
+/** What an agent says as it re-reads its context after a message mid-run. */
+export const REREAD_LINES: string[] = ${list(t.rereads)}
 `
 }
 
@@ -176,7 +213,8 @@ function main() {
   console.log(
     `wrote ${relative(process.cwd(), out)}: ${count(tables.working)} working, ${count(tables.tasks)} tasks, ${tables.idle.length} idle, ` +
       `${tables.permissions.length} permissions (${tables.permissions.filter((p) => p.risky).length} risky), ${count(tables.drift)} drift, ` +
-      `${tables.offRails.length} off-rails, ${tables.limits.length} limits, ${tables.prompts.length} prompts`,
+      `${tables.offRails.length} off-rails, ${tables.limits.length} limits, ${tables.prompts.length} prompts, ` +
+      `${tables.turns.length} wrong turns, ${tables.nudges.length} nudges, ${tables.rereads.length} rereads`,
   )
 }
 

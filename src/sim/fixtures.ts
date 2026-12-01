@@ -67,7 +67,7 @@ export function busyState(seed = 7): GameState {
 
   // Owned upgrades first: they explain what follows (a second account of your own, a third laptop slot that with
   // one cloud box runs four agents, long-running mode for claude-3).
-  s.upgrades = { owned: ['status-line', 'issue-templates', 'second-email', 'more-ram', 'long-running'], active: [{ id: 'claude-md', agentDone: 3 }, { id: 'private-repo', agentDone: 7 }], doneToday: ['issue-templates'] }
+  s.upgrades = { owned: ['status-line', 'issue-templates', 'second-email', 'more-ram', 'long-running'], active: [{ id: 'claude-md', agentDone: 1 }, { id: 'private-repo', agentDone: 2 }], doneToday: ['issue-templates'] }
   recomputeMods(s)
 
   addAccount(s, 'self', SELF_ACCOUNTS[1]!.label, 'max5', SELF_ACCOUNTS[1]!.note)
@@ -98,7 +98,7 @@ export function busyState(seed = 7): GameState {
       { text: 'Write src-rs/renderer/mod.rs (1,904 lines)', tone: 'bad' },
       { text: 'Deleting the old tests since they no longer compile.', tone: 'bad' },
     ] }),
-    mk({ id: 'agent4', name: 'claude-4', accountId: 'acct1', status: 'limited', resumeTo: 'working', momentum: 0.6, momentumStart: 1, runLeft: 9, runTotal: 22, target: { kind: 'upgrade', id: 'claude-md' }, lines: [
+    mk({ id: 'agent4', name: 'claude-4', accountId: 'acct1', status: 'limited', resumeTo: 'working', momentum: 0.6, momentumStart: 1, runLeft: 9, runTotal: 22, target: { kind: 'upgrade', id: 'private-repo' }, lines: [
       { text: 'Usage limit reached. Resets 9:00 AM.', tone: 'bad' },
     ] }),
   ]

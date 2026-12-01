@@ -30,6 +30,13 @@ export interface DecisionCard {
 }
 export interface OffRailsDef { id: string; title: string; description: string; severity: 1 | 2 | 3; effect: 'slop' | 'lostProgress' | 'heat' | 'money' | 'usage' | 'jobSecurity' }
 export interface PermissionDef { command: string; risky: boolean }
+/**
+ * A wrong turn a working agent can take mid-run (user, 2026-11-30: "if I give a prompt to my agent mid-stream, I'm
+ * going to get more bang for my buck than if I had written twice as much in my initial prompt"). `turn` is the line
+ * where it goes wrong, `follow` the lines it streams down the wrong path, `steered` its answer when you prompt it
+ * back, `landed` what it says when nobody does. `effect`: what landing costs, wasted work or slop (a faked test).
+ */
+export interface WrongTurnDef { id: string; turn: string; follow: string[]; steered: string; landed: string; effect: 'waste' | 'slop' }
 
 export interface EmailDef {
   id: string

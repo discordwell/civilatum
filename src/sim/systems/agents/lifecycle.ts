@@ -1,20 +1,22 @@
 // Every status transition an agent can make, each with the line that explains it.
 //
-//   idle --prompt--> working --run ends--> idle | deciding | drifting (autonomous)
+//   idle --prompt--> working --run ends--> idle | deciding | drifting (autonomous) | working (orchestrated)
+//   working --wrong turn--> working, off course --prompt (steer) | lands--> working, on course
 //   working --permission--> blocked --y/n--> working
 //   deciding --decide/punt--> working          drifting --reset--> idle, --prompt--> working
 //   working | drifting --account spent--> limited --switch / morning--> back
 //   any --no machine slot--> offline --slot frees--> back
-import type { Agent, AgentStatus, GameState, TermLine } from '../../types'
+import type { Agent, AgentStatus, GameState, PromptKind, TermLine } from '../../types'
 import type { DecisionCard, DecisionOption, OffRailsDef } from '../../../content/types'
-import { LIMIT_MESSAGES, OFF_RAILS, PERMISSIONS, TASKS } from '../../../content/chatter'
+import { LIMIT_MESSAGES, NUDGE_LINES, OFF_RAILS, PERMISSIONS, REREAD_LINES, TASKS, WRONG_TURNS } from '../../../content/chatter'
 import { chance, pick } from '../../rng'
 import { emit, toast } from '../../util'
-import { agentSlots, assignAccount, burnUsage } from '../compute'
+import { agentSlots, assignAccount, burnUsage, usagePerSec } from '../compute'
 import { charge } from '../economy'
 import { adjustHeat, adjustSecurity } from '../job'
 import { addSlop, loseProgress, tierNeed } from '../project'
 import { puntPick, rollCard } from './deck'
+import { noteEff, promptQuality } from './roster'
 import { LIMITED_LINE, OFFLINE_LINE, decisionText, eraFor, idleQuestion, note, permissionText, restoreLine, say, setStatus } from './terminal'
 import { AGENT_TUNING as T, OFF_RAILS_COST, REALISM_RULES, STATUS_RULES } from './tuning'
 
@@ -30,21 +32,101 @@ export function startRun(s: GameState, a: Agent, momentum: number, seconds: numb
   a.runTotal = seconds
   a.sincePrompt = 0
   a.drift = 0
+  a.course = null
+  a.turned = false
+  a.rereadLeft = 0
   setStatus(s, a, 'working', line)
 }
 
-/** Send the draft. Re-prompting a working agent restarts its run and never lowers its momentum: attention always helps. */
+/**
+ * Send the draft. To an agent that is not working it starts a run; to a working one it is a message mid-run.
+ * (user, 2026-11-30) "If you're slamming more prompts into the agent, it doesn't always help. I would like it to be
+ * more like real-life programming."
+ */
 export function sendPrompt(s: GameState, a: Agent): void {
   const m = s.mods
-  const quality = Math.min(1, a.draft.length / m.fullPromptChars)
-  const momentum = m.promptBoost * (T.promptFloorShare + (1 - T.promptFloorShare) * quality)
+  const quality = promptQuality(s, a.draft.length)
   say(a, `> ${a.draft}`, 'user')
   a.draft = ''
   a.draftGoal = ''
   s.stats.prompts += 1
+  if (a.status === 'working') return message(s, a, quality)
+  const momentum = m.promptBoost * (T.promptFloorShare + (1 - T.promptFloorShare) * quality)
   const task = pick(s, TASKS[eraFor(s.project.tier)])
-  startRun(s, a, a.status === 'working' ? Math.max(momentum, a.momentum) : momentum, m.runLengthSec, { text: `On it: ${task}.`, tone: 'out' })
-  emit(s, { type: 'promptSent', agentId: a.id, quality })
+  startRun(s, a, momentum, m.runLengthSec, { text: `On it: ${task}.`, tone: 'out' })
+  emit(s, { type: 'promptSent', agentId: a.id, quality, kind: 'start' })
+}
+
+/** The run's momentum starts again from `momentum` and falls over what is left of the run, as a fresh run's does. */
+function restartDecay(a: Agent, momentum: number): void {
+  a.momentum = momentum
+  a.momentumStart = momentum
+  a.runTotal = Math.max(a.runLeft, 1e-6)
+}
+
+/**
+ * A message to a working agent. Sent while its stream shows a wrong turn, it steers it back, worth more than a longer
+ * first prompt would have been. Sent to an agent on course, it adds a little, and only when nothing came in a while.
+ * Either way it interrupts: the agent re-reads its context, longer the more messages it has had lately, so slamming
+ * prompts costs. (user, 2026-11-30) "if I give a prompt to my agent mid-stream, I'm going to get more bang for my buck
+ * than if I had written twice as much in my initial prompt."
+ */
+function message(s: GameState, a: Agent, quality: number): void {
+  const quiet = a.interrupts < T.nudgeQuietBelow
+  a.interrupts = Math.min(a.interrupts + 1, T.rereadMaxSec / T.rereadSec)
+  a.rereadLeft = Math.min(T.rereadMaxSec, T.rereadSec * a.interrupts)
+  if (!quiet) say(a, pick(s, REREAD_LINES), 'dim')
+  const course = a.course
+  let kind: PromptKind = 'nudge'
+  if (course) {
+    kind = 'steer'
+    a.course = null
+    restartDecay(a, Math.max(a.momentum, s.mods.promptBoost * T.steerBoost))
+    setStatus(s, a, 'working', { text: turnDef(course.turnId)?.steered ?? 'Right. Changing course.', tone: 'good' })
+    emit(s, { type: 'wrongTurn', agentId: a.id, turnId: course.turnId, stage: 'steered' })
+  } else {
+    kind = quiet ? 'nudge' : 'slam'
+    if (quiet) a.momentum += s.mods.promptBoost * T.nudgeBoost
+    setStatus(s, a, 'working', { text: pick(s, NUDGE_LINES), tone: 'dim' })
+  }
+  a.lineIn = Math.max(a.lineIn, a.rereadLeft)
+  emit(s, { type: 'promptSent', agentId: a.id, quality, kind })
+}
+
+const TURNS_BY_ID = new Map(WRONG_TURNS.map((w) => [w.id, w]))
+export const turnDef = (id: string) => TURNS_BY_ID.get(id)
+
+/** The run takes its wrong turn: the stream says so, and from here most of its output goes the wrong way. */
+export function takeTurn(s: GameState, a: Agent): void {
+  const def = pick(s, WRONG_TURNS)
+  a.course = { turnId: def.id, sec: 0 }
+  a.turned = true
+  say(a, def.turn, 'warn')
+  a.lineIn = T.statusLinePause
+  emit(s, { type: 'wrongTurn', agentId: a.id, turnId: def.id, stage: 'taken' })
+}
+
+/** Nobody steered it: the agent finds out the hard way. It backs out (momentum lost, context re-read) or fakes a test (slop). */
+export function landTurn(s: GameState, a: Agent): void {
+  const course = a.course
+  if (!course) return
+  a.course = null
+  const def = turnDef(course.turnId)
+  a.momentum *= T.turnLandMomentum
+  a.momentumStart *= T.turnLandMomentum
+  const reread = T.turnLandUsageSec * usagePerSec(s) * (a.autonomous ? s.mods.workflowUsageMult : 1)
+  burnUsage(s, a.accountId, reread)
+  noteEff(s, a, 0, reread)
+  if (def?.effect === 'slop') addSlop(s, T.turnLandSlop)
+  say(a, def?.landed ?? 'That was the wrong way. Backing out.', 'bad')
+  a.lineIn = T.statusLinePause
+  emit(s, { type: 'wrongTurn', agentId: a.id, turnId: course.turnId, stage: 'landed' })
+}
+
+/** An orchestrator hands a long-running agent past its run its next task: a new run, softer than one you prompt. */
+export function nextTicket(s: GameState, a: Agent): void {
+  const task = pick(s, TASKS[eraFor(s.project.tier)])
+  startRun(s, a, s.mods.promptBoost * T.ticketShare, s.mods.runLengthSec, { text: `Orchestrator: next ticket. ${task}.`, tone: 'out' })
 }
 
 export function stopIdle(s: GameState, a: Agent, text: string): void {
@@ -62,12 +144,14 @@ export function stopIdle(s: GameState, a: Agent, text: string): void {
  * staff mode, where every other stop raises a card, keeps you typing.
  */
 export function endRun(s: GameState, a: Agent): void {
+  landTurn(s, a)
   a.runLeft = 0
   const mayCard = !a.cardRun
   a.cardRun = false
   if (a.autonomous) {
     const card = mayCard ? rollCard(s, false) : null
     if (card) return resolveDecision(s, a, card, puntPick(s, card), 'silent')
+    if (s.mods.orchestrated) return nextTicket(s, a)
     return setStatus(s, a, 'drifting', { text: 'Run done. No new instructions, so I will keep going on my own.', tone: 'warn' })
   }
   const card = mayCard ? rollCard(s, true) : null

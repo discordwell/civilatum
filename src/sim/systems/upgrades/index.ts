@@ -20,6 +20,9 @@ export const BASE_MODS: Mods = {
   fullPromptChars: 90,
   charsPerKey: 3,
   autonomousUnlocked: false,
+  workflowUsageMult: 1.5,
+  orchestrated: false,
+  wrongTurnRate: 1,
   driftRate: 1,
   driftFloor: -0.8,
   offRailsRate: 1,
@@ -32,6 +35,7 @@ export const BASE_MODS: Mods = {
   slopTax: 0.6,
   slopDecay: 0,
   agentVisibility: 0,
+  effMeter: false,
   crossAlerts: false,
   feedRadar: 0,
   localSlots: 2,
@@ -78,6 +82,7 @@ const MOD_LIMITS: Partial<Record<NumericMod, readonly [number, number]>> = {
   slopTax: [0, 1],
   agentVisibility: [0, 3],
   driftFloor: [-1, 0.5], // above zero, a drifting agent coasts on instead of making slop
+  workflowUsageMult: [1, 3], // a workflow never burns less than a steered agent
 }
 
 export function upgradeDef(id: string): UpgradeDef | undefined {

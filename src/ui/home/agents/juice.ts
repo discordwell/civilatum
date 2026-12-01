@@ -10,7 +10,7 @@ import { focusedAgent, permissionTarget } from './model'
 
 /** An agent left idle this long breaks the chain (seconds of sim time, which runs at real speed). */
 export const CHAIN_IDLE_SEC = 4
-/** A prompt at this quality or better is a full send: it bursts and can extend the chain. */
+/** A prompt at this quality or better is a full send: it bursts. */
 export const FULL_SEND = 1
 export const STAMP_MS = 4200
 export const BURST_MS = 900
@@ -49,7 +49,6 @@ export interface Pop extends Flash {
 export type Pick = { optionId: string } | 'punt'
 
 interface Sent {
-  wasWorking: boolean
   rate: number
   runLeft: number
 }
@@ -127,7 +126,7 @@ export function breakChain(j: Juice, now: number): void {
 
 /** Remember how an agent stood just before you hit Enter on it, so the landing can be judged and measured. */
 export function noteSend(j: Juice, a: Agent): void {
-  j.sent.set(a.id, { wasWorking: a.status === 'working', rate: a.rate, runLeft: a.runLeft })
+  j.sent.set(a.id, { rate: a.rate, runLeft: a.runLeft })
 }
 
 /** You are typing into this agent: it is not being neglected. */
@@ -148,12 +147,18 @@ export function juiceEvent(j: Juice, ev: GameEvent, s: GameState, now: number): 
       j.pins.delete(ev.agentId)
       j.idleSince.delete(ev.agentId)
       j.pending.set(ev.agentId, { rate: before?.rate ?? 0, runLeft: before?.runLeft ?? 0, simAt: s.clock.elapsedSec })
-      if (ev.quality >= FULL_SEND) {
+      // (user, 2026-11-30) "if I give a prompt to my agent mid-stream, I'm going to get more bang for my buck": a steer
+      // off a wrong turn is the play, whatever its length, and slamming a working agent breaks the chain.
+      if (ev.kind === 'steer') {
         j.bursts.set(ev.agentId, { id: ++j.seq, at: now })
-        if (before?.wasWorking) grow(j)
-      }
+        grow(j)
+      } else if (ev.kind === 'slam') breakChain(j, now)
+      else if (ev.kind === 'start' && ev.quality >= FULL_SEND) j.bursts.set(ev.agentId, { id: ++j.seq, at: now })
       return
     }
+    case 'wrongTurn':
+      if (ev.stage === 'landed') breakChain(j, now) // you missed it
+      return
     case 'decisionMade': {
       const picked = j.picks.get(ev.agentId)
       j.picks.delete(ev.agentId)
@@ -213,9 +218,10 @@ export function juiceFrame(j: Juice, s: GameState, now: number): void {
     else if (t - since > CHAIN_IDLE_SEC && j.chain > 0) breakChain(j, now)
   }
   for (const [id, p] of j.pending) {
-    if (t <= p.simAt) continue
-    j.pending.delete(id)
     const a = s.agents.list.find((x) => x.id === id)
+    // A message mid-run lands once the agent has re-read its context.
+    if (t <= p.simAt || (a && a.status === 'working' && a.rereadLeft > 0)) continue
+    j.pending.delete(id)
     const text = a?.status === 'working' && landingText(s, a, p)
     if (text) j.pops.set(id, { id: ++j.seq, at: now, text })
   }
