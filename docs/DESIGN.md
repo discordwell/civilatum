@@ -22,8 +22,8 @@ Or you type the words themselves, and the whole game runs slower to match (see "
 - A day runs in real time: 2 in-game minutes per real second. It starts at 9:00 AM. Work hours end at 5:00 PM.
   Bedtime starts at 6:00 PM and moves later with every tier of Civilatum you reach (inspiration) and some upgrades.
   A day is about 4.5 real minutes at tier 0 and about 7 at tier 5 (bedtime 11:00 PM). docs/BALANCE.md has the
-  numbers the balance bot settled on and what each kind of player does with them. In type mode all of it runs 1.7
-  times slower: about 0.83 real seconds an in-game minute, about 7.5 real minutes a tier-0 day (see "Type mode").
+  numbers the balance bot settled on and what each kind of player does with them. In type mode all of it runs 1.66
+  times slower: 0.83 real seconds an in-game minute, about 7.5 real minutes a tier-0 day (see "Type mode").
 - Phases: `brief` (morning: today's meetings, yesterday's grade) -> `day` -> `summary` (report card, money,
   headlines, groceries) -> next `brief`. The run ends `won` or `lost`. You can go to bed early (`clock/sleep`, at
   the bed) from 5:00 PM; in work hours it is refused with a toast. Away from the bed it walks you there first, and
@@ -160,17 +160,21 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
     Shift+Up and Shift+Down check like selecting text, from the email you leave to the one you land on; a Shift
     move back against the run unchecks what that run checked (Shift+Up takes back a Shift+Down too far) and never
     checks anything, so an email that arrives inside the run is not checked by stepping onto it.
-  - In the mail app: letters and space type the selected email's reply; Enter sends a finished reply (Respond),
-    else joins a ringing meeting, else sends the unfinished reply so the sim says "Finish typing the reply first.";
-    Backspace or Delete archives the checked emails, else the selected one, once no letter has been typed for
-    600 ms. When those include the email whose reply you have started, it archives nothing and says "Backspace keeps
-    a reply you started. Shift+Backspace archives."; Shift+Backspace (or Shift+Delete) archives them anyway. Checked
-    emails other than the one you are writing go by plain Backspace. A digit with chat waiting says "Chat is in
-    Slacker. Tab switches."
-  - In Slacker: 1-3 answer the conversation in front; Enter joins a ringing meeting (else it says the replies are on
-    the digits); a letter says the same while a conversation is in front, else buzzes, and Backspace buzzes. The work
-    laptop's one-line replies (a refused key, a desktop joke) show there as a Slackerbot note "Only visible to you",
-    where the mail app has its status bar. Each line stays in the app it was said in: Tab leaves it behind.
+  - In the mail app: letters and space type the selected email's reply; Enter sends a finished reply (Respond), else
+    joins a ringing meeting, else sends the unfinished reply so the sim says "Finish typing the reply first.";
+    Backspace or Delete archives the checked emails, else the selected one, once no letter has been typed for 600 ms.
+    An email that comes up by itself (the one before ran out, was taken or archived) takes Backspace and Enter only
+    after 600 ms on screen (`work/model SHOWN_ARM_MS`), as a card at home does: one that came up while Slacker was in
+    front counts from when you Tab back, and the Respond and Archive caps light when the keys work. When those include
+    the email whose reply you have started, it archives nothing and says "Backspace keeps a reply you started.
+    Shift+Backspace archives."; Shift+Backspace (or Shift+Delete) archives them anyway. Checked emails other than the
+    one you are writing go by plain Backspace. A digit with chat waiting says "Chat is in Slacker. Tab switches."
+  - In Slacker: 1-3 answer the conversation in front. It stays in front until answered or run out, so a new message
+    waits in the list; one that comes up by itself takes digits after 600 ms, and its reply caps light then. Enter
+    joins a ringing meeting (else it says the replies are on the digits); a letter says the same while a conversation
+    is in front, else buzzes, and Backspace says archiving is in mail. The work laptop's one-line replies (a refused
+    key, a desktop joke) show there as a Slackerbot note "Only visible to you", where the mail app has its status bar.
+    Each line stays in the app it was said in: Tab leaves it behind.
   - Either app: Space unmutes you when you are called on in a meeting; with nothing to send while you are called
     on, Enter says "Nothing to send. You were called on, though: Space unmutes."
 - Letters and space are typing: mashing, or in type mode the next letter of the text (see "Type mode" below). Enter
@@ -330,7 +334,8 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
     the title and the ending is the bare preview (`hud={false}`): no HUD, no city names, no diplomacy bubble.
   - The brief: the day, tonight's bedtime, the saved notice (an icon and a word), the calendar, four meters (a
     name, a status word, a number and a bar; the breach's is "Quiet", "Hackers in" at stage 0, then "Stage N", and
-    adds "public" once the press has it, with the SOC grid of sixteen systems under it), money and hunger, yesterday's
+    adds "public" once the press has it, with the SOC grid of sixteen systems under it), money and how fed you are
+    ("Fed 80%": "Hunger 80" read as nearly starving), yesterday's
     grade as a stamp on a card labelled "Grade" (a dashed "?" before the first review), one tip of at most nine
     words, and Clock in. Day 1's tip is the lock; a hangry morning's tip says typing is slow.
   - The night summary and the ending keep their data (the grade, the remarks, the ledger, the headlines, the
@@ -391,7 +396,9 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   a full prompt's output per usage; 90 characters and the wrong turn missed make 49%). To an agent on course it is a
   **nudge**: momentum + `promptBoost * 0.06` (`nudgeBoost`), only when no message came in the last while. Every
   message **interrupts**: the agent re-reads its context for `rereadSec * interrupts` (1 s each, at most 6), burning
-  usage and making nothing, and interrupts fade at one per 10 s (`interruptFadeSec`). A message on top of the last
+  usage and making nothing, and interrupts fade at one per 20 s (`interruptFadeSec`), so a message on a timer that
+  never slams comes at most every 20 s and catches at most 2 wrong turns in 5: prompting blind never pays like
+  reading the stream (at 10 s it caught 4 in 5, for 70% of a reader's gain). A message on top of the last
   one is a **slam**: it gains nothing and re-reads longer, and its last line is the re-read ("Another message.
   Starting from the top."), never an acknowledgement. A prompt every
   2 s keeps an agent at about a fifth of its output. So watching closely pays, with a lot of waiting, and slamming

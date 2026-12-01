@@ -40,6 +40,35 @@ export function pickSelection(sorted: readonly Email[], currentId: string | null
   return sorted.find((e) => e.state === 'open')?.id ?? null
 }
 
+/**
+ * What the keys act on, the selected email or Slacker's conversation in front, and when it came there by itself
+ * (performance.now()): -Infinity when you put it there with an arrow or a click.
+ */
+export interface Shown {
+  id: string | null
+  at: number
+}
+
+/**
+ * How long something that came to the front by itself waits before Backspace, Enter or a digit acts on it, as the home
+ * laptop's answer keys wait for a card (ui/home/agents/juice ARM_MS). (Rules play-test, round 3) The email you had runs
+ * out, the deputy or the auto-reply takes it, or you archive it, and the next comes up under the key you are pressing:
+ * a second Backspace 250 ms after the first archived an ask nobody had opened, as a wrong call.
+ */
+export const SHOWN_ARM_MS = 600
+
+/** Whether keys that act on what is in front unread may: it has been there SHOWN_ARM_MS, or you put it there. */
+export const settled = (shown: Shown, now: number): boolean => now - shown.at >= SHOWN_ARM_MS
+
+/**
+ * The selection now (pickSelection): the same email keeps its time, another came up by itself, at `now`. Only while the
+ * mail is in front: one that changed while Slacker was comes up when you Tab back.
+ */
+export function showSelection(sorted: readonly Email[], picked: Shown, now: number): Shown {
+  const id = pickSelection(sorted, picked.id)
+  return id === picked.id ? picked : { id, at: now }
+}
+
 /** The open email below (dir 1) or above (dir -1) the current one, as the arrows move it: it stops at either end. */
 export function moveSelection(sorted: readonly Email[], currentId: string | null, dir: 1 | -1): string | null {
   const open = sorted.filter((e) => e.state === 'open')
@@ -170,13 +199,22 @@ export function arrivedAt(nowMin: number, timeLeft: number, timeTotal: number): 
 
 // ---------- pings ----------
 
-/**
- * The ping in front: the one you brought forward while it is open, else the one that runs out first. A new ping
- * waits in the strip instead of pushing the one you are reading out of the way.
- */
+/** The ping in front: the one you brought forward while it is open, else the one that runs out first. */
 export function frontPing(pings: readonly Ping[], focusedId: string | null): Ping | null {
   const open = pings.filter((p) => p.state === 'open')
   return open.find((p) => p.id === focusedId) ?? open.reduce<Ping | null>((a, p) => (a === null || p.timeLeft < a.timeLeft ? p : a), null)
+}
+
+/**
+ * Slacker's conversation in front while you look at Slacker: it stays until it is answered or runs out, so a new ping
+ * waits in the list instead of pushing the one you are reading out of the way. (Rules play-test, round 3) With none
+ * brought forward the pane showed whichever ping ran out first, every frame, and a new one with a shorter clock took
+ * the pane and the digit meant for the one being read. One that comes up by itself does so at `now`. Only while
+ * Slacker is in front, as showSelection.
+ */
+export function showPing(pings: readonly Ping[], focus: Shown, now: number): Shown {
+  const id = frontPing(pings, focus.id)?.id ?? null
+  return id === focus.id ? focus : { id, at: now }
 }
 
 // ---------- meetings ----------
@@ -273,6 +311,7 @@ export interface WorkKey {
   typing: boolean // a letter, space or punctuation with no modifier (shell/keys.ts isTypingKey)
   digit: number // 1..9, else 0
   armed: boolean // no letter typed for ARCHIVE_ARM_MS: Backspace may archive
+  settled: boolean // what is in front did not come there by itself in the last SHOWN_ARM_MS (settled)
 }
 
 export interface WorkFocus {
@@ -298,6 +337,8 @@ export const ENTER_CALLED_ON = 'Nothing to send. You were called on, though: Spa
 export const CHAT_IN_SLACKER = 'Chat is in Slacker. Tab switches.'
 /** Enter in Slacker with no call to join: its replies are on the digits. */
 export const SLACKER_DIGITS = 'Slacker replies are on 1, 2 and 3.'
+/** Backspace in Slacker: archiving is the mail app's. */
+export const SLACKER_BACKSPACE = 'Archiving is in mail. Tab switches.'
 /**
  * Backspace on a reply you have started (keepsReply). It names a key, not a button: with emails checked there are two
  * Archive buttons, and the one by the reply archives only that email (checker, 2026-12-01).
@@ -321,7 +362,8 @@ export function chatQueue(pings: readonly Ping[]): Ping[] {
  * - an Action to send,
  * - { select } to move the email selection (Up / Down; with Shift, checking like a text selection: shiftCheck),
  * - { ping } to bring a Slacker conversation forward (Up / Down),
- * - 'eat' to swallow the key without doing anything (held-down repeats, Space with nothing to type into),
+ * - 'eat' to swallow the key without doing anything (held-down repeats, Space with nothing to type into, Backspace,
+ *   Enter or a digit on what came to the front by itself less than SHOWN_ARM_MS ago),
  * - { refuse } for a key with nothing to do here: a line for the screen to show,
  * - 'deny' for a key that means something here but has nothing to do now,
  * - null when the key is not ours.
@@ -330,7 +372,7 @@ export function chatQueue(pings: readonly Ping[]): Ping[] {
  * Mail: letters type into the selected email; Enter sends a finished reply, else the unfinished one so the sim says
  * to finish it; Backspace or Delete archives the checked emails, else the selected one, but leaves them all when they
  * include a reply you have started (keepsReply), where Shift+Backspace archives anyway.
- * Slacker: digits answer the conversation in front; a letter says so.
+ * Slacker: digits answer the conversation in front; a letter says so, and so does Backspace.
  */
 export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Email[], k: WorkKey): WorkKeyResult {
   const live = liveMeeting(s.work.meetings)
@@ -364,14 +406,15 @@ export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Em
   if (k.key === 'Enter') {
     if (k.repeat) return 'eat'
     if (enterTarget(s, sel) === 'join') return { type: 'work/joinMeeting', meetingId: live!.meeting.id }
-    if (mail && sel) return { type: 'work/respond', emailId: sel.id } // finished, or the sim says to finish it
+    if (mail && sel) return k.settled ? { type: 'work/respond', emailId: sel.id } : 'eat' // finished, or the sim says to finish it
     if (live?.kind === 'callout') return { refuse: ENTER_CALLED_ON }
     return { refuse: mail ? ENTER_NOTHING : SLACKER_DIGITS }
   }
 
   if (k.key === 'Backspace' || k.key === 'Delete') {
-    if (k.repeat || !k.armed) return 'eat'
-    if (!mail) return 'deny'
+    if (k.repeat) return 'eat'
+    if (!mail) return { refuse: SLACKER_BACKSPACE }
+    if (!k.armed || !k.settled) return 'eat'
     const ids = archiveTargets(sorted, focus.checked, focus.selectedId)
     if (ids.length === 0) return 'deny'
     if (!k.shift && keepsReply(ids, sel, focus.keyed ?? null)) return { refuse: REPLY_STARTED }
@@ -382,7 +425,7 @@ export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Em
     if (k.repeat) return 'eat'
     if (mail) return s.work.pings.some((p) => p.state === 'open') && k.digit <= 3 ? { refuse: CHAT_IN_SLACKER } : k.digit <= 3 ? 'deny' : null
     const ping = frontPingOpen(s, focus)
-    if (ping && k.digit <= ping.replies.length) return { type: 'work/ping', pingId: ping.id, reply: k.digit - 1 }
+    if (ping && k.digit <= ping.replies.length) return k.settled ? { type: 'work/ping', pingId: ping.id, reply: k.digit - 1 } : 'eat'
     return k.digit <= 3 ? 'deny' : null
   }
   return null

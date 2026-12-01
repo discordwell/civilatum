@@ -115,6 +115,8 @@
 .wv-bubble-said { font-family: var(--font-home); font-variation-settings: var(--home-casual); font-size: 18px; line-height: 1.3; font-weight: 650; }
 .wv-bubble-acts { display: flex; flex-direction: column; gap: 6px; }
 .wv-bubble .k-choice { background: var(--game-night); }
+/* the kit's hover tint is see-through: over the cream bubble it left cream ink on cream (first-time play-test, round 3) */
+.wv-bubble .k-choice.k-game:hover:not(:disabled), .wv-bubble .k-choice.k-game.k-on { background: color-mix(in srgb, var(--game-lamp) 12%, var(--game-night)); }
 @keyframes wv-say { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
 
 /* the errand you owe, pinned top left; your stomach, bottom left */

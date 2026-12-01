@@ -37,6 +37,7 @@ interface InboxProps {
   reply: ReplyView | null // the selected email's reply field
   mash: number
   enterTo: 'respond' | 'join' | null
+  arming: boolean // the selected email came up by itself just now: Enter and Backspace wait (model settled)
   next: Next
   raised: boolean
   status: string | null
@@ -52,7 +53,7 @@ export function leftLabel(timeLeftSec: number): string {
   return min % 60 === 0 ? `${h} hr left` : `${h} hr ${min % 60} min left`
 }
 
-export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck, onClearChecks, onSort, onType, onRespond, onArchive, memory, reply, mash, enterTo, next, raised, status, joke }: InboxProps) {
+export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck, onClearChecks, onSort, onType, onRespond, onArchive, memory, reply, mash, enterTo, arming, next, raised, status, joke }: InboxProps) {
   const open = sorted.filter((e) => e.state === 'open')
   const urgent = open.filter((e) => e.timeLeft * SIM_MIN_PER_SEC < 60).length
   const marked = open.filter((e) => checked.has(e.id)).map((e) => e.id)
@@ -77,7 +78,7 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
 
   return (
     <GovWindow
-      className={cx('wi', raised && 'wd-raised')}
+      className={cx('wi', raised && 'wd-raised', arming && 'is-arming')}
       title={`Inbox (${open.length}) - ${MAIL_APP}`}
       toolbar={
         <>
@@ -158,8 +159,10 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
               <Kbd k="ArrowUp" size="sm" />
               <Kbd k="ArrowDown" size="sm" />
             </span>
+            {/* Shift with the arrows, not Shift alone: "shift check" read as a key that checks (first-time play-test, round 3) */}
             <span className="wi-tabhint" title="Shift with the arrows checks emails; back the way you came unchecks them">
-              <Kbd k="Shift" size="sm" /> check
+              <Kbd k="Shift" size="sm" />+<Kbd k="ArrowUp" size="sm" />
+              <Kbd k="ArrowDown" size="sm" /> check
             </span>
           </span>
         </div>

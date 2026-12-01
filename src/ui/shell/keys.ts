@@ -71,7 +71,7 @@ export function lookAt(view: View): void {
 }
 
 /**
- * A walk or a trip just started (or turned): you move at the sim's next tick, which typing the words can be 0.9 s
+ * A walk or a trip just started (or turned): you move at the sim's next tick, which typing the words can be 0.17 s
  * away, so the store takes it now (store quicken). Pressed with nowhere to go, nothing.
  */
 function setOff(): void {

@@ -786,3 +786,12 @@ export const REREAD_LINES: string[] = [
   "Reloading 140k tokens of context. One moment.",
   "Reading your messages again. All of them.",
 ]
+
+/** Lines a working agent aimed at research streams instead of the game's, {name} the research. */
+export const RESEARCH_LINES: string[] = [
+  "WebSearch(\"{name}\") 2 results, both of them our own issues",
+  "Read(docs/research/notes.md) what we know about {name}: one heading",
+  "Write(docs/research/notes.md) +48 lines on {name}, 3 of them citations",
+  "Thinking... {name} is a config flag and a lot of confidence",
+  "Bash(npm run prototype) {name}, first draft, compiles on the second try",
+]

@@ -465,6 +465,50 @@ describe('prompting like real programming', () => {
     expect(gain).toBeLessThan(1.06)
   })
 
+  // Regression (rules play-test, round 3): every message steered an agent off course, and a message every 10 s had faded
+  // by the next, so a short prompt on a 10 s timer, sent without reading the stream, caught 80% of wrong turns for a
+  // nudge's price: 70% of what reading and steering 3 s after a turn gained over sending one prompt and waiting.
+  it('pays reading the stream more than prompting blind on a timer, at any rhythm', () => {
+    type Hands = (a: Agent, sinceMessage: number) => boolean
+    /** Output per usage of one agent over a whole day at `tier`: a full prompt at every stop, and a message when `hands` say. */
+    const efficiency = (tier: number, hands: Hands): number => {
+      let out = 0
+      let use = 0
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        const g = new Session('vibes', seed)
+        g.s.mods.wrongTurnRate = 1
+        g.s.project.tier = tier
+        g.s.compute.accounts[0]!.cap = 1e9
+        let last = -Infinity
+        while (g.s.clock.phase === 'day') {
+          const a = g.agent
+          if (a.status === 'idle') {
+            a.draft = PROMPTS.join(' ').slice(0, 90)
+            g.act({ type: 'agents/send', agentId: a.id })
+          } else if (a.status === 'working' && hands(a, g.s.clock.elapsedSec - last)) {
+            last = g.s.clock.elapsedSec
+            message(g, 24)
+          }
+          g.step()
+        }
+        out += g.agent.totalOutput
+        use += g.s.agents.usedToday
+      }
+      return out / use
+    }
+    const reader = (react: number): Hands => (a) => a.course !== null && a.course.sec >= react
+    const blind = (every: number): Hands => (_, since) => since >= every
+    for (const tier of [0, 4]) {
+      const waits = efficiency(tier, () => false)
+      const reads = efficiency(tier, reader(3))
+      expect(reads).toBeGreaterThan(waits * 1.2)
+      for (const every of [5, 8, 10, 12, 15, 20, 25, 30]) {
+        const gain = (efficiency(tier, blind(every)) - waits) / (reads - waits)
+        expect(gain, `tier ${tier}, a message every ${every} s`).toBeLessThan(0.5)
+      }
+    }
+  })
+
   it('makes slamming cost: every message on top of the last re-reads longer and gains nothing', () => {
     const left = sent(90)
     const slammed = sent(90)
@@ -1047,6 +1091,21 @@ describe('targets', () => {
     expect(g.agent.lines.some((l) => l.text.includes(def.name))).toBe(true)
     g.act({ type: 'agents/setTarget', agentId: g.agent.id, target: { kind: 'upgrade', id: other.id } })
     expect(g.agent.target).toEqual({ kind: 'game' })
+  })
+
+  // Regression (first-time play-test, round 3): an agent on Token Meter streamed the game's work ("city founded"), so a
+  // player could not tell from its stream that it was researching.
+  it('says in its stream that it is researching, and what', () => {
+    const g = new Session()
+    const def = UPGRADES.reduce((a, b) => (b.agentWork > a.agentWork ? b : a))
+    g.s.upgrades.active = [{ id: def.id, agentDone: 0 }]
+    g.act({ type: 'agents/setTarget', agentId: g.agent.id, target: { kind: 'upgrade', id: def.id } })
+    g.prompt()
+    g.run(12)
+    expect(g.agent.target).toEqual({ kind: 'upgrade', id: def.id })
+    const streamed = g.agent.lines.filter((l) => l.tone === 'out')
+    expect(streamed.length).toBeGreaterThan(2)
+    for (const l of streamed) expect(l.text).toContain(def.name)
   })
 })
 

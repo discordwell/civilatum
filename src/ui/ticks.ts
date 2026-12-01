@@ -1,6 +1,6 @@
 // When the store steps the sim. The sim only moves in fixed ticks of TICK_SEC, and the store takes as many a real
-// second as the input mode's scale allows: ten mashing, about one typing the words (typing/pace.ts). Anything that
-// waits on a tick, a walk you just set off above all, waits up to one real tick: 0.1 s mashing, 0.9 s typing. So a
+// second as the input mode's scale allows: ten mashing, six typing the words (typing/pace.ts). Anything that waits
+// on a tick, a walk you just set off above all, waits up to one real tick: 0.1 s mashing, 0.17 s typing. So a
 // walk set off when the next tick is further away than a mashing tick takes it at once, and the sim runs a little
 // slower after it until the time it took early is paid back: the clock keeps its pace, and a walk starts on the press.
 // Pure, so the pace is unit-tested.

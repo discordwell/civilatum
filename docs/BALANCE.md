@@ -647,7 +647,7 @@ momentum: the expert re-prompted every agent with 5 s left (`rePromptSec`, now g
 | A wrong turn lands (`turnLandSec`, `turnLandMomentum`, `turnLandUsageSec`, `turnLandSlop`) | - | 8 s; keeps 65% momentum; 4 s of usage; 3 slop if a faked test | 0.75 momentum made missing one cheap. |
 | A steer (`steerBoost`) | - | momentum 1.15x a full prompt's | Worth more than any first prompt; 1.3 changed no finish day. |
 | A nudge (`nudgeBoost`) | - | +0.06x, only when no message came in the last while | "gains little" |
-| Interruption (`rereadSec`, `rereadMaxSec`, `interruptFadeSec`) | - | 1 s a message stacked, at most 6, fading at 1 per 10 s | Slamming costs. |
+| Interruption (`rereadSec`, `rereadMaxSec`, `interruptFadeSec`) | - | 1 s a message stacked, at most 6, fading at 1 per 20 s (was 10 s until the play-test fix round) | Slamming costs, and so does prompting blind on a timer. |
 | Same-target penalty | falloff across every working agent | per target | "multiple agents working on the same task" |
 | Git Worktrees / Orchestrator / Swarm falloff | +0.1 each, every agent | +0.1 / +0.2 / +0.1, every agent | The orchestrator splits the work of the agents it runs. The pass first gave the orchestrator's and the swarm's to long-running agents only, in a falloff of their own; the fix round below gave them to every agent and removed it. |
 | Long-running usage (`workflowUsageMult`) | 1.5 (`AGENT_TUNING.autonomousUsageMult`) | 1.4; Prompt Caching -0.2, Swarm -0.1 | Workflows less efficient per token; research softens it, never below 1. |
@@ -695,8 +695,8 @@ Against the brief's targets:
 3. **Steering pays: met in minutes, not in days.** The expert that never steers ships 2.5 minutes later, the same day,
    and misses 83 wrong turns a game to the expert's 48 (the orchestrator catches the rest). One run, played out
    (`prompting.ts`): a 45-character prompt and a 24-character steer 1.5 s after a wrong turn make 102% of a full
-   prompt's output per usage; 90 characters and the wrong turn missed make 49%; a nudge every 10 s 97%; a prompt every
-   2 s 21%.
+   prompt's output per usage; 90 characters and the wrong turn missed make 49%; a nudge every 20 s 98%; a message every
+   10 s 96%; slammed every 2 s 20% (with interrupts fading at 1 per 20 s since the play-test fix round).
 4. **Efficiency matters: partly met.** The expert's fleet runs 5 to 17 points above the average's on days 2 to 5 (80,
    71, 80, 79 against 69, 66, 63, 63) and level with it from day 6, when it spends efficiency on workflows for speed:
    noworkflow stays at 74-83%. The steering expert holds 10 neighbour accounts at most, the non-steering one 11: fewer,
@@ -891,7 +891,7 @@ was 1 before the recheck of round 3.
 | Off course (`offCourseShare`) / lands after (`turnLandSec`) | 15% of output / 8 s |
 | A landed wrong turn | momentum x0.65, 4 s of usage, 3 slop for a faked test |
 | Steer (`steerBoost`) / nudge (`nudgeBoost`) | momentum 1.15x a full prompt / +0.06x |
-| Re-read after a message mid-run | 1 s per stacked message, at most 6, fading 1 per 10 s |
+| Re-read after a message mid-run | 1 s per stacked message, at most 6, fading 1 per 20 s |
 | Orchestrator ticket (`ticketShare`) / catches a wrong turn at | a full prompt / 4 s |
 | `decisionBonus` (base) | 0.75 |
 | Decision bonus with decision records | 1.0 |

@@ -209,7 +209,8 @@ function StatusRows() {
       <div className="sc-wallet">
         <b className="sc-num">{fmtMoney(s.economy.money)}</b>
         <span>
-          Hunger <b className={hunger < ECONOMY.hangryBelow ? 'k-tone-bad' : hunger < ECONOMY.hangryBelow + 20 ? 'k-tone-warn' : ''}>{hunger}</b>
+          {/* "Fed", not "Hunger": "Hunger 80" read as nearly starving, when 100 is full (first-time play-test, round 3) */}
+          Fed <b className={hunger < ECONOMY.hangryBelow ? 'k-tone-bad' : hunger < ECONOMY.hangryBelow + 20 ? 'k-tone-warn' : ''}>{hunger}%</b>
         </span>
       </div>
     </>

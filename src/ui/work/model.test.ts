@@ -8,6 +8,8 @@ import {
   CHAT_IN_SLACKER,
   ENTER_CALLED_ON,
   REPLY_STARTED,
+  SHOWN_ARM_MS,
+  SLACKER_BACKSPACE,
   SLACKER_DIGITS,
   actionEnabled,
   archiveTargets,
@@ -26,7 +28,10 @@ import {
   pickSelection,
   replyView,
   routeWorkKey,
+  settled,
   shiftCheck,
+  showPing,
+  showSelection,
   sortInbox,
   speedWord,
 } from './model'
@@ -38,6 +43,7 @@ const key = (k: string, over: Partial<WorkKey> = {}): WorkKey => ({
   typing: k.length === 1 && !/[0-9]/.test(k),
   digit: /^[1-9]$/.test(k) ? Number(k) : 0,
   armed: true,
+  settled: true,
   ...over,
 })
 
@@ -199,6 +205,27 @@ describe('pings and meetings', () => {
     expect(frontPing(s.work.pings, 'p1')?.id).toBe('p2')
   })
 
+  // Regression (rules play-test, round 3): with no conversation brought forward, the pane showed whichever ping ran out
+  // first, every frame, so a new ping with a shorter clock took the pane, and the digit meant for the one being read
+  // answered it unread.
+  it('keeps the conversation you are reading in front when a ping with a shorter clock arrives', () => {
+    const s = work()
+    s.work.pings = [ping('p17', 22.4)]
+    let shown = showPing(s.work.pings, { id: null, at: -Infinity }, 1000)
+    expect(shown).toEqual({ id: 'p17', at: 1000 })
+    s.work.pings.unshift(ping('p21', 21))
+    shown = showPing(s.work.pings, shown, 5000)
+    expect(shown.id).toBe('p17')
+    // Answered, it gives the pane to the next, which came up by itself: the digits wait for it.
+    s.work.pings.find((p) => p.id === 'p17')!.state = 'done'
+    shown = showPing(s.work.pings, shown, 9000)
+    expect(shown).toEqual({ id: 'p21', at: 9000 })
+    s.work.app = 'chat'
+    const at = (now: number) => routeWorkKey(s, focus(null, shown.id), sorted(s), key('1', { settled: settled(shown, now) }))
+    expect(at(9000 + 250)).toBe('eat')
+    expect(at(9000 + SHOWN_ARM_MS)).toEqual({ type: 'work/ping', pingId: 'p21', reply: 0 })
+  })
+
   it('lets a callout beat a ringing call beat a joined one', () => {
     const s = work()
     const joined = s.work.meetings[1]!
@@ -275,6 +302,28 @@ describe('keys on the work laptop', () => {
     expect(routeWorkKey(calm, focus('e1', 'p1'), sorted(calm), key(' '))).toEqual({ type: 'work/typeReply', emailId: 'e1', keys: 1 })
   })
 
+  // Regression (rules play-test, round 3): the selected email ran out, or was archived by the first of two quick
+  // Backspaces, and the selection moved to the next most urgent email under the key: Backspace archived an ask nobody
+  // had opened, a wrong call. What comes up by itself waits SHOWN_ARM_MS for Backspace and Enter, as a card does at home.
+  it('holds Backspace and Enter off an email that came up by itself until it has been shown a moment', () => {
+    const s = work()
+    s.work.emails = [email('e12', { kind: 'fyi', timeLeft: 0.4 }), email('e18')]
+    let picked = showSelection(sorted(s), { id: 'e12', at: -Infinity }, 1000) // you picked e12
+    expect(picked).toEqual({ id: 'e12', at: -Infinity })
+    s.work.emails[0]!.state = 'missed'
+    picked = showSelection(sorted(s), picked, 2000)
+    expect(picked).toEqual({ id: 'e18', at: 2000 })
+    const press = (k: string, now: number) => routeWorkKey(s, focus(picked.id), sorted(s), key(k, { settled: settled(picked, now) }))
+    expect(press('Backspace', 2250)).toBe('eat')
+    expect(press('j', 2250)).toEqual({ type: 'work/typeReply', emailId: 'e18', keys: 1 }) // typing is harmless
+    expect(press('Backspace', 2000 + SHOWN_ARM_MS)).toEqual({ type: 'work/archive', emailIds: ['e18'] })
+    s.work.emails[1]!.replyTyped = 99 // written earlier: Enter would send it
+    expect(press('Enter', 2250)).toBe('eat')
+    expect(press('Enter', 2000 + SHOWN_ARM_MS)).toEqual({ type: 'work/respond', emailId: 'e18' })
+    // An email you move to yourself is yours at once.
+    expect(settled({ id: 'e18', at: -Infinity }, 0)).toBe(true)
+  })
+
   it('letters type one key at a time into the selected email, and a held-down key does not count', () => {
     const s = work()
     expect(routeWorkKey(s, focus('e3'), sorted(s), key('j'))).toEqual({ type: 'work/typeReply', emailId: 'e3', keys: 1 })
@@ -345,7 +394,7 @@ describe('keys on the work laptop', () => {
     // A letter with a conversation in front says where its replies are; with none it only buzzes.
     expect(routeWorkKey(s, focus('e1', 'p1'), list, key('j'))).toEqual({ refuse: SLACKER_DIGITS })
     expect(routeWorkKey(s, focus('e1', null), list, key('j'))).toBe('deny')
-    expect(routeWorkKey(s, focus('e1', 'p1'), list, key('Backspace'))).toBe('deny')
+    expect(routeWorkKey(s, focus('e1', 'p1'), list, key('Backspace'))).toEqual({ refuse: SLACKER_BACKSPACE })
     expect(routeWorkKey(s, focus('e1', 'p1'), list, key('Enter'))).toEqual({ refuse: SLACKER_DIGITS })
     s.work.meetings[2]!.state = 'ringing'
     expect(routeWorkKey(s, focus('e1', 'p1'), list, key('Enter'))).toEqual({ type: 'work/joinMeeting', meetingId: 'm3' })

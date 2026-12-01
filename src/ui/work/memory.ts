@@ -2,7 +2,7 @@
 // unmounts while you look elsewhere). View state only: which email is open, which are checked, what you picked.
 // The sim holds every rule and every number; nothing here changes the game.
 import type { GameState } from '../../sim/types'
-import type { CheckTrail, InboxSort } from './model'
+import type { CheckTrail, InboxSort, Shown } from './model'
 
 /** A pop over an item you just dealt with: how fast you were and what it did to your job security. */
 export interface Pop {
@@ -18,8 +18,8 @@ export interface Preview {
 }
 
 export interface WorkMemory {
-  pickedId: string | null // the email you have open
-  focusPingId: string | null // a Slacker conversation you brought forward
+  picked: Shown // the email you have open (model showSelection)
+  focus: Shown // the Slacker conversation in front, brought forward or come up while you looked (model showPing)
   sortKeys: Map<string, number> // email id -> its place in the inbox (see sortInbox)
   sort: InboxSort // (user, 2026-11-30) "I should be able to organize my work": due soonest by default
   checked: Set<string> // emails checked for one Archive of the lot
@@ -46,7 +46,7 @@ const memories = new WeakMap<GameState, WorkMemory>()
 export function memoryOf(s: GameState): WorkMemory {
   let m = memories.get(s)
   if (!m) {
-    m = { pickedId: null, focusPingId: null, sortKeys: new Map(), sort: 'due', checked: new Set(), trail: null, typedAt: -Infinity, preview: null, read: new Set(), chosen: new Map(), holdLeft: new Map(), pops: new Map(), notice: { index: 0, checked: false, page: -1 } }
+    m = { picked: { id: null, at: -Infinity }, focus: { id: null, at: -Infinity }, sortKeys: new Map(), sort: 'due', checked: new Set(), trail: null, typedAt: -Infinity, preview: null, read: new Set(), chosen: new Map(), holdLeft: new Map(), pops: new Map(), notice: { index: 0, checked: false, page: -1 } }
     memories.set(s, m)
   }
   return m
