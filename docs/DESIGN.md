@@ -155,13 +155,16 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   - Tab (or Shift+Tab) switches between the mail app and Slacker.
   - Up and Down move through the inbox, or Slacker's conversations; held, they keep moving. They never stand you up
     at the unlocked work laptop (Right walks you off it); at its lock screen they do, as at the home laptop.
-    Shift+Up and Shift+Down check the email you leave and the one you land on.
+    Shift+Up and Shift+Down check like selecting text, from the email you leave to the one you land on; going back
+    the way you came unchecks what that run checked (Shift+Up takes back a Shift+Down too far).
   - In the mail app: letters and space type the selected email's reply; Enter sends a finished reply (Respond),
     else joins a ringing meeting, else sends the unfinished reply so the sim says "Finish typing the reply first.";
     Backspace or Delete archives the checked emails, else the selected one, once no letter has been typed for
-    600 ms. A digit with chat waiting says "Chat is in Slacker. Tab switches."
+    600 ms; never from inside a reply you have started, where it says "Backspace keeps a reply you started. Click
+    Archive." A digit with chat waiting says "Chat is in Slacker. Tab switches."
   - In Slacker: 1-3 answer the conversation in front; Enter joins a ringing meeting (else it says the replies are on
-    the digits); letters and Backspace buzz.
+    the digits); letters and Backspace buzz. The work laptop's one-line replies (a refused key, a desktop joke) show
+    there as a Slackerbot note "Only visible to you", where the mail app has its status bar.
   - Either app: Space unmutes you when you are called on in a meeting; with nothing to send while you are called
     on, Enter says "Nothing to send. You were called on, though: Space unmutes."
 - Letters and space are typing (mashing). Enter sends the prompt at home. Tab cycles focus between the terminals at
@@ -403,10 +406,11 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
     be dealt with in a sitting (user, 2026-11-30: "Emails should have a longer timer and can be batched"). Missed:
     -1.25 x urgency (was -0.5: few emails run out now, so each costs more).
   - **Your deputy** answers `mods.delegationsPerDay` emails a day on its own (1, 3 with Delegate to Deputy): in work
-    hours, each email you have left open past half its clock (`WORK.email.deputyAtShare`), the one closest to running
-    out first. It answers right, for the reward at that share, except a phish, which it cannot spot: it clicks it,
-    with every phish consequence ("Your deputy clicked the phish"). Its answers do not end your streak of misses. The
-    Delegate and Report phish buttons are gone.
+    hours, each email whose clock runs out that the auto-reply did not catch. It answers right, for the reward at the
+    buzzer, except a phish, which it cannot spot: it clicks it, with every phish consequence ("Your deputy clicked the
+    phish"). Its answers do not end your streak of misses. Mail you deal with before its clock ends never reaches it,
+    so letting mail collect for a sitting costs nothing (until 2026-12-01 it stepped in at half an email's clock, and
+    so clicked a batcher's phish on about a third of days). The Delegate and Report phish buttons are gone.
   - Press and Congress mail (`heatMin`) waits until the heat stage reaches it. The phish filter (`mods.phishFilter`)
     is the chance an arriving phish is quarantined before it reaches the inbox.
 - **Organize your work** (user, 2026-11-30): "I should be able to organize my work." The inbox is a list worked in
@@ -414,7 +418,9 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   the sort shows newest first) with the due time on each row ("Due 2:40 PM") and the time left under it. Check
   several (a click on their boxes, Shift+click on a row, or Shift with Up and Down) and archive them in one action:
   Backspace or Delete, or the Archive N button over the list (`work/archive { emailIds }`). Backspace archives only
-  once no letter has been typed for 600 ms (`ARCHIVE_ARM_MS`), so a mash never archives by a stray key. Responding
+  once no letter has been typed for 600 ms (`ARCHIVE_ARM_MS`), so a mash never archives by a stray key, and never
+  from inside a reply you have started: the field looks like a text box, where Backspace fixes a typo, so there the
+  Archive button loses its key cap and Archive is a click. Responding
   stays one email at a time. The MailTip line says only "Not every email wants a reply."
 - **Slacker** (user, 2026-11-30): "Office messages should be more noticeable. Maybe like a second tab, 'Slacker'
   (slack reference) that you have to switch to." Chat is a second app on the work laptop, beside the mail app: one of
