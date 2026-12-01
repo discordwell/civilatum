@@ -156,8 +156,8 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   work; Shift+Tab goes back). With a decision card up, Tab puts it off ("decide later") and moves on; Enter on
   that pane brings it back.
 - Digits 1-3 choose an option: ping replies, decision cards, neighbour pitches, the knock band's door (wherever you
-  stand; on a laptop you click it: 1 walks you to your door and opens it), your answer in the doorway, a step of the
-  research in that slot (Research tab), food in the open fridge, phone or shop. 0 on a decision card is "you decide".
+  stand; on a laptop you click it: 1 walks you to your door and opens it), your answer in the doorway, food in the
+  open fridge, phone or shop. 0 on a decision card is "you decide".
 - Y / N answer the focused agent's permission prompt, else the only agent asking. With several asking and the
   focused one not, or with a decision card up (it hides the other panes' prompts), they do nothing. While any
   agent asks, Y and N never type.
@@ -254,22 +254,70 @@ Numbers are starting values. The balance bot tunes them. Durations are real seco
 
 Each agent is a terminal pane. Status: `idle | working | drifting | blocked | deciding | limited | offline`.
 
-- **Prompting.** Focus a pane and mash. Each keystroke adds `charsPerKey * typingMult` characters of the next
-  prompt from the corpus. Enter sends once the draft has `minPromptChars` (24). Quality = draft length /
-  `fullPromptChars` (90), capped at 1. Sending sets momentum = `promptBoost * (0.4 + 0.6 * quality)` and starts a
-  run of `runLengthSec` (22).
-- **Momentum.** Over the run it falls linearly from its start to 30% of it. Output per second =
-  `agentBaseRate * modelMult * momentum * efficiency`, where the nth concurrently working agent (in list order)
-  has efficiency `multiAgentFalloff^(n-1)` (0.6: the second agent is worth 60%, the third about a third). Git
-  worktrees, the orchestrator and swarm orchestration each add 0.1, so a fleet earns its size as you research.
-  Re-prompting a working agent restarts its run at full momentum, so attention always helps.
+- **Prompting like real programming** (user, 2026-11-30): "If you're slamming more prompts into the agent, it
+  doesn't always help. I would like it to be more like real-life programming. If you're carefully watching the CoT
+  and prompting a lot you're going to get some increase in efficiency but there's a lot of waiting. Like, if I give a
+  prompt to my agent mid-stream, I'm going to get more bang for my buck than if I had written twice as much in my
+  initial prompt."
+- **The first prompt.** Focus a pane and mash. Each keystroke adds `charsPerKey * typingMult` characters of the next
+  prompt from the corpus. Enter sends once the draft has `minPromptChars` (24). Each character is worth less than
+  the last: quality = (1 - e^(-3x)) / (1 - e^(-3)) with x = length / `fullPromptChars` (90), capped at 1
+  (`AGENT_TUNING.promptCurve`). Writing twice as much buys little: 45 characters give 0.89 of a full prompt's
+  momentum, 24 characters 0.75. Sending to an agent that is not working sets momentum = `promptBoost * (0.4 + 0.6 *
+  quality)` and starts a run of `runLengthSec` (22).
+- **Momentum.** Over the run it falls linearly from its start to 45% of it (`momentumEndShare`; 30% while a
+  re-prompt still restarted a run). Output per second = `agentBaseRate * modelMult * momentum * share`, where the
+  nth agent producing on the same target this tick (the game, refactoring, or one research), in list order, has
+  share `multiAgentFalloff^(n-1)` (0.6: the second agent on the game is worth 60%, the third about a third; an agent
+  alone on a research or on refactoring keeps all of its output). Git worktrees adds 0.1 for every agent. The
+  long-running agents an orchestrator runs add `workflowFalloff` on top (see "Workflows").
+- **Wrong turns.** A working agent takes a wrong turn about once every 25 working seconds
+  (`AGENT_TUNING.turnPerSec`, times `mods.wrongTurnRate`), at most once a run: a bad assumption, a wrong file, a test
+  it is about to fake (`WRONG_TURNS`, written in `writing/work/agent-chatter.final.json`). Its stream says so at
+  agent visibility 0, the way a stop says so: the turn line, and then its way down the wrong path, in the warning
+  colour among the ordinary lines. The Status Line (visibility 1) adds an "off course" chip and counts it in the
+  menu bar and the fleet strip; at visibility 2 it chimes like drift. Off course, only 15% of its output counts
+  (`offCourseShare`). After 8 s (`turnLandSec`) the wrong turn lands: the agent finds out the hard way, keeps 65%
+  of its momentum (`turnLandMomentum`), re-reads 4 s of usage at once (`turnLandUsageSec`), and a faked test leaves 3
+  slop (`turnLandSlop`).
+- **A prompt mid-run** never restarts the run. To an agent off course it is a **steer**: the agent answers in its
+  stream ("Right, hexes. Six neighbors."), its momentum goes to `promptBoost * 1.15` (`steerBoost`), more than any
+  first prompt gives, and falls over the rest of the run. A short steer is worth more than a first prompt twice as
+  long (`scripts/balance/prompting.ts`: 45 characters and a 24-character steer 1.5 s after a wrong turn make 104% of
+  a full prompt's output per usage; 90 characters and the wrong turn missed make 54%). To an agent on course it is a
+  **nudge**: momentum + `promptBoost * 0.06` (`nudgeBoost`), only when no message came in the last while. Every
+  message **interrupts**: the agent re-reads its context for `rereadSec * interrupts` (1 s each, at most 6), burning
+  usage and making nothing, and interrupts fade at one per 10 s (`interruptFadeSec`). A message on top of the last
+  one is a **slam**: it gains nothing and re-reads longer ("Another message. Starting from the top."). A prompt every
+  2 s keeps an agent at about a quarter of its output. So watching closely pays, with a lot of waiting, and slamming
+  costs. The bot's `slammer` probe re-prompts every working agent as fast as it can.
+- **Efficiency** is output per usage unit (user, 2026-11-30: "there should be an 'agent efficiency' metric (I can do
+  research to see it)"). Every agent keeps its recent output and usage, fading over about 20 s (`effWindowSec`), and
+  so does the fleet, and both count the day (`AgentsState.outToday`, `usedToday`). Usage is counted without the
+  tier's factor, so the number says how you run your agents, not how big the codebase is. 100% is a lone agent's
+  full prompt run on course on the base model (`agents/roster efficiency`). Steering, few agents on one target, and
+  no workflows raise it; missed wrong turns, slams, crowding one target and workflows lower it. Research shows it:
+  Token Meter (tier 0) puts each agent's efficiency in its pane header and the fleet's in the menu bar, and the night
+  summary says the day's. Before it, the terminal is all you get.
 - **When the run ends.** A normal agent stops: status `idle`, last line "Should I proceed?" (or a decision card,
-  see below). An **autonomous** agent (long-running mode, researched) never stops. Its momentum keeps falling by
+  see below). An **autonomous** agent (long-running mode, researched) never stops. With the orchestrator it gets its
+  next task (see "Workflows"); without it, its momentum keeps falling by
   `0.03 * driftRate` per second through zero down to `driftFloor` (-0.8; the reviewer agent lifts it to +0.3,
   so a mitigated autonomous agent coasts on at 30% momentum instead of making slop). Negative momentum is negative output:
   slop. `drift` (0..1) is how far below zero it is. While drifting it rolls **off-the-rails incidents** at
   `0.02 * drift * offRailsRate` per second: slop, lost progress, heat, money, usage or job security, scaled by the
   incident's severity (see `OffRailsDef`). `agents/reset` (`git reset --hard`) returns a drifting agent to idle.
+- **Workflows** (user, 2026-11-30): "When you get workflows, those are less efficient per token. Similarly for
+  multiple agents working on the same task--there's a penalty, but you can mitigate it, and ultimately to complete
+  quickly you need to [use them]." Long-running agents are the workflows. They burn `mods.workflowUsageMult` (1.4)
+  times a steered agent's usage. The Orchestrator Agent (tier 2, needs Long-Running Mode and Git Worktrees) hands
+  one past its run a new ticket, a run as strong as a full prompt (`ticketShare`), instead of letting it drift;
+  catches its wrong turns after 4 s (`orchestratorCatchSec`), later than an attentive player; and lets the
+  long-running agents it runs keep 20 more points in parallel (`workflowFalloff`). Swarm Orchestration adds 10 more
+  points and cuts the usage to 1.3x, Prompt Caching (tier 3) cuts it by 0.2x more: research softens the cost, never
+  below a steered agent's. They run without you: the bot's expert hands every agent to the orchestrator once it has
+  one (steering the two whose streams it follows) and ships 1.1 real minutes sooner than without workflows, on
+  more neighbours' usage (docs/BALANCE.md).
 - **Permission prompts.** A working agent raises one about every 45 s (`permissionRate`), status `blocked`, run
   paused. Allow a safe one: carry on. Deny a safe one: lose 30% of the remaining run, and the agent hacks around
   it: slop +4 (balance rule: the shorter run alone was wiped by the next prompt, so pressing N on every prompt
@@ -301,16 +349,19 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   `upgrade:<id>` (output becomes that research's agent work).
 - **Usage.** Each second an agent works or drifts it burns `usagePerOutput` usage units from its account, times the
   tier's `usageMult` (`compute/usagePerSec`): 1 through tier 3, 5 from Closed Beta (tier 4) on, where the codebase is
-  big enough that every run reads a lot of it (an autonomous agent burns 1.5 times that: long-running mode is strong
-  but expensive). When the
+  big enough that every run reads a lot of it (a long-running agent burns `workflowUsageMult` times that, 1.4 at
+  first: workflows are less efficient per token). A re-read after a message mid-run burns usage and makes nothing.
+  When the
   account is spent the agent is `limited` until you click switch account (or `autoSwitchAccounts`), or until the
   morning reset. With overage on, a spent agent keeps going at $0.25 per usage unit, charged a whole dollar at a
   time as it runs.
 - **Slots.** `agentSlots = localSlots (2) + cloudBoxes`. `agents/spawn` adds a pane while there is a free slot.
   Agents beyond the slots are `offline`.
 - **Visibility is researched.** `mods.agentVisibility`: 0 = raw terminals only, you read the last line to know
-  what an agent is doing (the sim always makes the last line say it); 1 = a status light per pane; 2 = momentum
-  bar, run timer, a chime when one stops, a drift warning; 3 = a fleet strip visible from every home tab.
+  what an agent is doing (the sim always makes the last line say it, and a wrong turn shows in the stream); 1 = a
+  status light per pane ("off course" and "re-reading" among them); 2 = momentum bar, run timer, a chime when one
+  stops, a drift warning (and a wrong turn), what a prompt bought popping off the header; 3 = a fleet strip visible
+  from every home tab. `mods.effMeter` (Token Meter) shows efficiency, per pane and for the fleet.
   `mods.crossAlerts` shows labelled home alerts on the work laptop and the reverse.
 - From visibility 1 the menu bar counts agents working, waiting on you and out of usage; at 0 it shows only the
   pane count. At any level it counts the agents offline for want of a slot and, when no account can pay, says
@@ -355,16 +406,18 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 
 ### Research
 
-- An upgrade costs money up front, then needs **your attention** (`humanSteps` clicks, 1.2 s cooldown between
-  clicks, only on the home laptop's Research tab) **and Claude attention** (`agentWork` output units from an agent
-  targeted at it). Done when both are full: `owned`, `recomputeMods`, emit `upgradeDone`. Gated by tier and
+- An upgrade costs money up front, then needs **Claude attention**: `agentWork` output units from an agent targeted
+  at it. Done when that is full: `owned`, `recomputeMods`, emit `upgradeDone`. (user, 2026-11-30) "requiring manual
+  clicks on research options doesn't add much. It's also somewhat confusing.": your clicks (`humanSteps`) went, and
+  the Research tab shows a research in progress as its agent work and the agent on it. Gated by tier and
   `requires`. Up to 3 in research at once. Costs run $30-80 at tier 0 to $450-850 at tier 5; `agentWork` is about
   11% of the tier's need through tier 3 (13-23% at tiers 4 and 5, whose needs fell), so research slows the tower
   without stalling it.
 - About 40 upgrades. Required lines: prompt quality (CLAUDE.md, snippets, voice dictation), run length, multi-agent
-  efficiency (git worktrees, orchestrator), long-running mode and its mitigations (test suite, hooks, reviewer
-  agent), skip-permissions, bigger models (more output, more usage), **visibility** (status line, notification
-  hooks, fleet dashboard, cross-laptop alerts, feed keyword alerts), compute (RAM, cheaper cloud, account router),
+  efficiency (git worktrees for every agent; the orchestrator and swarm for the long-running agents they run),
+  long-running mode and its mitigations (test suite, hooks, reviewer agent), workflows' usage (prompt caching,
+  swarm), skip-permissions, bigger models (more output, more usage), **visibility** (status line, notification
+  hooks, fleet dashboard, token meter, cross-laptop alerts, feed keyword alerts), compute (RAM, cheaper cloud, account router),
   accounts (second email, LLC), **opsec** (private GitHub repo, multiple commit accounts, commit-timestamp
   laundering, issue templates), work automation (mouse jiggler, auto-reply, AI notetaker, delegate to deputy,
   phish filter), life (coffee, standing desk, meal prep), revenue (early-access page, wishlists). The feed's tags
