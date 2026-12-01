@@ -255,7 +255,8 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   until that time is paid back, and never more than 3 ticks (`MAX_OWED`) ahead, so the clock keeps its pace. Each
   step is drawn over the tick it was taken at, so the slower ticks show as a slower start, never a stall; the room
   coming on screen as you get up draws your step out of the chair. Measured: the first move 2-17 ms after the arrow
-  (drawn 35-50 ms), and 0.1112 sim seconds a real second over a minute of 20 starts and 30 quiet seconds after.
+  (drawn 35-50 ms), up to 0.1 s when the next tick was that close anyway; 0.1111 sim seconds a real second over 53
+  s of 20 walk starts and the 30 quiet seconds after, and 4.500 real seconds an in-game minute in a quiet stretch.
 - What the scale does not count: mashing is about 8% of an average player's real time (the same script). Everything
   else (reading, walking, reacting) gets 9 times more real time too, so a typed day is easier than a mashed one at
   everything but typing. The scale is the typing ratio, as asked; one that kept the whole day's demand level (typing
