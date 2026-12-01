@@ -186,24 +186,51 @@ describe('Y and N', () => {
     expect(homeKey(j, s, key('y'), t + ARM_MS)).toMatchObject({ do: 'permission', agent: list[1], allow: true })
   })
 
-  // (user, 2026-11-30) "type the words instead of keyboard mashing": the words need every letter, so in type mode a Y
-  // or an N that is the prompt's next letter types it, whoever asks; any other Y or N answers, armed, as ever.
-  it('type in type mode when they are the next letter of the focused prompt, and answer otherwise', () => {
+  // (user, 2026-11-30) "type the words instead of keyboard mashing". Regression (round 3 check, type mode): Y and N
+  // typed when they were the prompt's next letter and answered otherwise, so N pressed to deny typed an "n", and a
+  // slipped N after a pause denied a safe command (+4 slop). Typing the words, 1 allows and 2 denies; letters type.
+  it('are letters in type mode, where 1 allows and 2 denies', () => {
     const { s, list } = home(2)
-    asks(list[1]!)
+    asks(list[0]!)
     const j = createJuice()
     noteShown(j, s, 0)
     const words = { mode: 'type' as const, marked: false }
     const a = list[0]!
-    a.draftGoal = 'Yes, and no.'
-    a.draft = ''
-    expect(homeKey(j, s, key('y'), ARM_MS, words)).toMatchObject({ do: 'type', agent: a })
-    expect(homeKey(j, s, key('n'), ARM_MS, words)).toMatchObject({ do: 'permission', agent: list[1], allow: false })
-    a.draft = 'Yes, a'
-    expect(homeKey(j, s, key('N'), ARM_MS, words)).toMatchObject({ do: 'type', agent: a })
-    expect(homeKey(j, s, key('y'), ARM_MS, words)).toMatchObject({ do: 'permission', agent: list[1], allow: true })
-    // Mashing, they answer and never type, next letter or not.
-    expect(homeKey(j, s, key('n'), ARM_MS)).toMatchObject({ do: 'permission', agent: list[1] })
+    a.draftGoal = 'Add a hex grid with axial coordinates'
+    a.draft = 'Add a hex grid with axial coordi'
+    // The next letter is n: N types it and the prompt still asks.
+    expect(homeKey(j, s, key('n'), ARM_MS, words)).toMatchObject({ do: 'type', agent: a })
+    // The next letter is n and the typist slips a Y after a pause: a typo, never an answer.
+    expect(homeKey(j, s, key('y'), 5000, words)).toMatchObject({ do: 'type', agent: a })
+    expect(homeKey(j, s, key('N', { shiftKey: true }), 5000, words)).toMatchObject({ do: 'type', agent: a })
+    expect(homeKey(j, s, key('2'), 5000, words)).toMatchObject({ do: 'permission', agent: a, allow: false })
+    expect(homeKey(j, s, key('1'), 5000, words)).toMatchObject({ do: 'permission', agent: a, allow: true })
+    // Another agent asking: the same keys reach it from the focused pane.
+    a.status = 'idle'
+    a.permission = null
+    asks(list[1]!)
+    noteShown(j, s, 6000)
+    expect(homeKey(j, s, key('1'), 6000 + ARM_MS, words)).toMatchObject({ do: 'permission', agent: list[1], allow: true })
+    expect(homeKey(j, s, key('n'), 6000 + ARM_MS, words)).toMatchObject({ do: 'type', agent: a })
+    // Mashing, Y and N answer and never type, and 1 and 2 are nothing here.
+    expect(homeKey(j, s, key('n'), 6000 + ARM_MS)).toMatchObject({ do: 'permission', agent: list[1], allow: false })
+    expect(homeKey(j, s, key('1'), 6000 + ARM_MS)).toEqual({ do: 'pass' })
+  })
+
+  it('in type mode, 1 and 2 wait to arm like Y and N, and a card still owns the digits', () => {
+    const { s, list } = home(2)
+    asks(list[1]!)
+    const j = createJuice()
+    const words = { mode: 'type' as const, marked: false }
+    noteShown(j, s, 0)
+    expect(pressHomeKey(j, s, key('2'), 100, words)).toEqual({ do: 'wait' })
+    // A letter typed holds them off, as ever.
+    expect(pressHomeKey(j, s, key('a'), ARM_MS + 400, words)).toMatchObject({ do: 'type' })
+    expect(homeKey(j, s, key('2'), ARM_MS + 500, words)).toEqual({ do: 'wait' })
+    expect(homeKey(j, s, key('2'), 2 * ARM_MS + 400, words)).toMatchObject({ do: 'permission', agent: list[1], allow: false })
+    decides(list[0]!)
+    noteShown(j, s, 5000)
+    expect(homeKey(j, s, key('1'), 5000 + ARM_MS, words)).toEqual({ do: 'decide', agent: list[0], pick: { optionId: CARD.options[0]!.id } })
   })
 
   it("wait for a prompt that just came up, the focused pane's own included", () => {

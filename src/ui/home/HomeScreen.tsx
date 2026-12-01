@@ -17,7 +17,7 @@ import { AgentPane } from './agents/AgentPane'
 import { DecisionOverlay } from './agents/DecisionOverlay'
 import { FleetStrip } from './agents/FleetStrip'
 import { answer, decide, mash, openTab, send, tap, typeWord } from './agents/hands'
-import { BACK_KEY, pressHomeKey } from './agents/homeKeys'
+import { ANSWER_KEYS, BACK_KEY, pressHomeKey } from './agents/homeKeys'
 import { ChainBadge } from './agents/Arcade'
 import { armed, cardUp, deferCard, homeJuice, juiceFrame, liveBroke, liveResult, paneJuice, reopenCard } from './agents/juice'
 import { fleetLine, focusedAgent, gridLayout, isSpent, permissionHint, permissionTarget, slotUse, statusView } from './agents/model'
@@ -300,8 +300,8 @@ function HomeTabs({ s }: { s: GameState }) {
               <Kbd k="Tab" size="sm" /> next pane
             </span>
             <span>
-              <Kbd k="y" size="sm" />
-              <Kbd k="n" size="sm" /> {permissionHint(s)}
+              <Kbd k={ANSWER_KEYS[inputMode()].allow} size="sm" />
+              <Kbd k={ANSWER_KEYS[inputMode()].deny} size="sm" /> {permissionHint(s)}
             </span>
             <span>
               <Kbd k="1" size="sm" />-<Kbd k="3" size="sm" /> decide

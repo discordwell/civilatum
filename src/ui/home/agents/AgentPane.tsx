@@ -21,6 +21,7 @@ import { inputMode } from '../../store'
 import { handOn, typedPrompt, typingRatio, useHands } from '../../typing/hands'
 import { TypeAhead } from '../../typing/TypeAhead'
 import { answer, mash, openTab, send, tap } from './hands'
+import { ANSWER_KEYS } from './homeKeys'
 import { LandingPop, OffRailsStamp, SendBurst } from './Arcade'
 import type { OutcomePin, PaneJuice } from './juice'
 import { accountTag, isSpent, momentumScale, sameTarget, statusView, switchBlock, targetLabel } from './model'
@@ -40,7 +41,8 @@ export interface AgentPaneProps {
   s: GameState
   agent: Agent
   focused: boolean
-  /** Y and N answer this agent's permission prompt (see permissionTarget): lit once armed, null for another's. */
+  /** The answer keys (homeKeys ANSWER_KEYS) answer this agent's permission prompt (see permissionTarget): lit once
+   * armed, null for another's. */
   yn: 'armed' | 'arming' | null
   /** Index in the list, for the tmux-style window number. */
   index: number
@@ -77,7 +79,7 @@ export function AgentPane({ s, agent: a, focused, yn, index, juice, onOpenCard, 
       header={<PaneHead s={s} a={a} index={index} juice={juice} menu={menu} onMenu={toggleMenu} />}
     >
       {vis >= 2 && a.status !== 'offline' && <StatsStrip s={s} a={a} />}
-      <TermLines lines={a.lines} account={s.compute.accounts.find((x) => x.id === a.accountId)?.label ?? 'none'} />
+      <TermLines lines={a.lines} account={s.compute.accounts.find((x) => x.id === a.accountId)?.label ?? 'none'} keys={ANSWER_KEYS[inputMode()]} />
       {a.status === 'blocked' && a.permission && <PermissionBox a={a} yn={yn} />}
       {a.status === 'deciding' && a.decision && <DecisionPlate a={a} focused={focused} onOpen={() => onOpenCard(a.id)} />}
       {pin && a.lastOutcome && a.status !== 'deciding' && (
@@ -251,17 +253,17 @@ function KillButton({ a }: { a: Agent }) {
 
 function PermissionBox({ a, yn }: { a: Agent; yn: 'armed' | 'arming' | null }) {
   const p = a.permission!
-  const keys = yn !== null
+  const keys = yn !== null ? ANSWER_KEYS[inputMode()] : null
   return (
     <div className={cx('ap-perm', yn === 'arming' && 'is-arming')} onClick={(e) => e.stopPropagation()}>
       <div className="ap-perm-q">
         Allow <code>{p.command}</code>?
       </div>
       <div className="ap-perm-yn">
-        <Button size="sm" keyHint={keys ? 'y' : undefined} onClick={() => answer(a, true)}>
+        <Button size="sm" keyHint={keys?.allow} onClick={() => answer(a, true)}>
           allow
         </Button>
-        <Button size="sm" keyHint={keys ? 'n' : undefined} onClick={() => answer(a, false)}>
+        <Button size="sm" keyHint={keys?.deny} onClick={() => answer(a, false)}>
           deny
         </Button>
         <span className="ap-perm-hint">judge it by the command</span>

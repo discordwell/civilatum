@@ -51,12 +51,6 @@ export function cursorAt(text: string, at: number): number {
   return nextKeyed(keyedChars(text), at)
 }
 
-/** Is `key` the letter (or space) the cursor rests on? Y and N type rather than answer when they are. */
-export function isNextKey(text: string, at: number, key: string): boolean {
-  const next = text[cursorAt(text, at)]
-  return next !== undefined && typesText(key) && (key === ' ' ? SPACE.test(next) : fold(key) === fold(next))
-}
-
 /** A character a key can type: a letter or a space. */
 export function typesText(key: string): boolean {
   return key.length === 1 && (LETTER.test(key) || key === ' ')

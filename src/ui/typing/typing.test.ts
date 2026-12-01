@@ -7,7 +7,7 @@ import { DECOY_REPLIES } from '../../content/work-decoys'
 import { createGame } from '../../sim/core'
 import { BASE_MODS } from '../../sim/systems/upgrades'
 import { clearMark, handOn, marked, resetHands, typeKey, typingRatio } from './hands'
-import { completesTo, cursorAt, isNextKey, keyedChars, pressKey } from './model'
+import { completesTo, cursorAt, keyedChars, pressKey } from './model'
 import type { KeyResult } from './model'
 import { MASH_KEYS_PER_SEC, PROMPT_KEY_SHARE, TYPED_KEYS_PER_CHAR, TYPIST_WPM, mashCharsPerSec, timeScaleOf, typeTimeScale, typedCharsPerSec } from './pace'
 
@@ -69,12 +69,6 @@ describe('a key in type mode', () => {
   it('says when nothing is left, and a text of only punctuation goes in on any letter', () => {
     expect(pressKey('Ok.', 3, 'a')).toEqual({ kind: 'done' })
     expect(pressKey('...', 0, 'a')).toMatchObject({ kind: 'right', to: 3 })
-  })
-
-  it('tells Y and N from an answer: they type only as the next letter', () => {
-    expect(isNextKey('yes', 0, 'Y')).toBe(true)
-    expect(isNextKey('yes', 1, 'y')).toBe(false)
-    expect(isNextKey('a b', 1, ' ')).toBe(true)
   })
 })
 

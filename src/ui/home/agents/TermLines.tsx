@@ -3,9 +3,21 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { TermLine } from '../../../sim/types'
 import { cx } from '../../kit'
+import type { AnswerKeys } from './homeKeys'
 import { isQuestion, parseToolLine } from './model'
 
-function Line({ line, last }: { line: TermLine; last: boolean }) {
+/**
+ * A line as the pane prints it. The sim writes a permission prompt `[y/n]` and the answer `> y` or `> n`; typing the
+ * words they are answered with other keys (homeKeys ANSWER_KEYS), and the terminal names those.
+ */
+export function termText(line: TermLine, keys: AnswerKeys): string {
+  if (line.tone === 'warn') return line.text.replace(/\[y\/n\]$/, `[${keys.allow}/${keys.deny}]`)
+  if (line.tone === 'user' && (line.text === '> y' || line.text === '> n')) return `> ${line.text === '> y' ? keys.allow : keys.deny}`
+  return line.text
+}
+
+function Line({ line: raw, last, keys }: { line: TermLine; last: boolean; keys: AnswerKeys }) {
+  const line = { ...raw, text: termText(raw, keys) }
   const cls = cx('tl', `tl-${line.tone}`, last && 'tl-last', last && line.tone === 'warn' && isQuestion(line.text) && 'tl-ask')
   if (line.tone === 'user') return <div className={cls}>{line.text.replace(/^>\s?/, '')}</div>
   const tool = line.tone === 'out' || line.tone === 'good' || line.tone === 'bad' ? parseToolLine(line.text) : null
@@ -21,7 +33,7 @@ function Line({ line, last }: { line: TermLine; last: boolean }) {
 }
 
 /** Keeps the newest line in view unless the player has scrolled up to read. */
-export function TermLines({ lines, account }: { lines: TermLine[]; account: string }) {
+export function TermLines({ lines, account, keys }: { lines: TermLine[]; account: string; keys: AnswerKeys }) {
   const ref = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
   const tail = lines.length > 0 ? lines[lines.length - 1]!.text : ''
@@ -54,7 +66,7 @@ export function TermLines({ lines, account }: { lines: TermLine[]; account: stri
         <span>login: {account}</span>
       </div>
       {lines.map((l, i) => (
-        <Line key={i} line={l} last={i === lines.length - 1} />
+        <Line key={i} line={l} last={i === lines.length - 1} keys={keys} />
       ))}
     </div>
   )

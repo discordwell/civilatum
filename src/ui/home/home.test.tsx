@@ -243,4 +243,22 @@ describe('typing the words', () => {
     expect(ahead.startsWith(a.draft)).toBe(true) // what it showed is what typing wrote
     loadState(s, 'mash')
   })
+
+  // Regression (round 3 check): the permission prompt said y and n in type mode, where those letters type.
+  it('names 1 and 2 on a permission prompt, in its box and in the terminal', () => {
+    const s = atHome()
+    const a = s.agents.list[0]!
+    a.status = 'blocked'
+    a.permission = { command: 'npm test', risky: false, waited: 0 }
+    a.lines = [...a.lines, { text: 'Allow Bash(npm test)? [y/n]', tone: 'warn' }]
+    const pane = () => renderToStaticMarkup(<AgentPane s={s} agent={a} focused yn="armed" index={0} juice={{}} onOpenCard={() => {}} />)
+    loadState(s, 'type')
+    const typed = pane()
+    expect(typed).toContain('Allow Bash(npm test)? [1/2]')
+    expect(typed).not.toContain('[y/n]')
+    expect(typed).toMatch(/allow<\/span><kbd[^>]*>1<\/kbd>/)
+    expect(typed).toMatch(/deny<\/span><kbd[^>]*>2<\/kbd>/)
+    loadState(s, 'mash')
+    expect(pane()).toContain('Allow Bash(npm test)? [y/n]')
+  })
 })

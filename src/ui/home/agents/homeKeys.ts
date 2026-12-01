@@ -1,10 +1,9 @@
 // What each key does on the home laptop, as a pure function of the state, so the whole key map is unit-tested.
-// HomeScreen runs the answer. One router for every key: a decision card that is up owns the digits; Y and N answer
-// whoever is asking; letters type into the focused pane. A card or a permission
-// prompt takes its keys only once it is armed (juice ARM_MS), so a key meant for something else never answers it.
+// HomeScreen runs the answer. One router for every key: a decision card that is up owns the digits; the answer keys
+// (Y and N, or 1 and 2 typing the words) answer whoever is asking; letters type into the focused pane. A card or a
+// permission prompt takes its keys only once it is armed (juice ARM_MS), so a key meant for something else never
+// answers it.
 import type { Agent, GameState, HomeTab } from '../../../sim/types'
-import { typedPrompt } from '../../typing/hands'
-import { isNextKey } from '../../typing/model'
 import type { InputMode } from '../../typing/model'
 import { armed, cardUp, holdKeys, liveResult } from './juice'
 import type { Juice, Pick as CardPick } from './juice'
@@ -27,7 +26,7 @@ export type HomeKey =
   | { do: 'pass' }
   /** Used up with no effect (a held key, a card still arming); `deny` buzzes. */
   | { do: 'swallow'; deny?: boolean }
-  /** A card's digit or a permission's Y or N while it is still arming: it holds the keys off a little longer. */
+  /** A card's digit or a permission's answer key while it is still arming: it holds the keys off a little longer. */
   | { do: 'wait' }
   | { do: 'tab'; to: HomeTab }
   | { do: 'focus'; dir: 1 | -1 }
@@ -57,6 +56,26 @@ export interface Typing {
   marked: boolean
 }
 const MASHING: Typing = { mode: 'mash', marked: false }
+
+export interface AnswerKeys {
+  allow: string
+  deny: string
+}
+/**
+ * The keys that allow and deny a permission prompt. Mashing they are Y and N. (user, 2026-11-30: "type the words")
+ * Typing the words every letter is the text's, so a letter that also answered would either answer when you meant to
+ * type it or type when you meant to answer; there they are 1 and 2, as digits choose and never type.
+ */
+export const ANSWER_KEYS: Record<InputMode, AnswerKeys> = {
+  mash: { allow: 'y', deny: 'n' },
+  type: { allow: '1', deny: '2' },
+}
+
+/** True for the allow key, false for the deny key, null for any other key, in `mode`. */
+function answerOf(key: string, mode: InputMode): boolean | null {
+  const k = key.toLowerCase()
+  return k === ANSWER_KEYS[mode].allow ? true : k === ANSWER_KEYS[mode].deny ? false : null
+}
 
 /** What the key `e` does on the home laptop right now. `now` is performance.now(), for the card's arming. */
 export function homeKey(j: Juice, s: GameState, e: KeyPress, now: number, typing: Typing = MASHING): HomeKey {
@@ -88,18 +107,15 @@ export function homeKey(j: Juice, s: GameState, e: KeyPress, now: number, typing
   // The outcome of your last call is on screen: Enter puts it away, typing puts it away and types.
   const shown = liveResult(j, now)
   const closeResult = shown !== null && shown.agentId === a.id && a.status !== 'deciding' && !e.repeat
-  // While any agent asks for permission, Y and N answer it and never type. A card covers every pane's prompt, and a
-  // prompt that just came up, or that you are typing past, waits to arm: a stray Y while mashing answers nothing.
-  // Typing the words, a Y or an N that is the prompt's next letter types it: the words need every letter.
-  if (/^[yn]$/i.test(e.key) && plain) {
-    const ask = permissionTarget(s)
-    const next = typing.mode === 'type' && !card && a.status !== 'deciding' && isNextKey(typedPrompt(s, a).text, a.draft.length, e.key)
-    if (ask.asking > 0 && !next) {
-      if (e.repeat || card) return SWALLOW
-      if (!ask.agent) return { do: 'swallow', deny: true }
-      if (!armed(j, s, now)) return { do: 'wait' }
-      return { do: 'permission', agent: ask.agent, allow: e.key.toLowerCase() === 'y', closeResult }
-    }
+  // While any agent asks for permission, its answer keys answer it and never type. A card covers every pane's prompt,
+  // and a prompt that just came up, or that you are typing past, waits to arm: a stray Y while mashing answers nothing.
+  const allow = plain ? answerOf(e.key, typing.mode) : null
+  const ask = allow !== null ? permissionTarget(s) : null
+  if (allow !== null && ask && ask.asking > 0) {
+    if (e.repeat || card) return SWALLOW
+    if (!ask.agent) return { do: 'swallow', deny: true }
+    if (!armed(j, s, now)) return { do: 'wait' }
+    return { do: 'permission', agent: ask.agent, allow, closeResult }
   }
   if (e.key === 'Enter') {
     if (e.repeat) return SWALLOW

@@ -88,7 +88,8 @@ export function focusedAgent(s: GameState): Agent | null {
 
 /**
  * The agent Y and N answer: the focused one when it asks for permission, else the only one asking. With several
- * asking and the focused one not, none: the keys wait for you to Tab to one. While anyone asks, Y and N never type.
+ * asking and the focused one not, none: the keys wait for you to Tab to one. While anyone asks, Y and N never type
+ * (typing the words the answer keys are 1 and 2: homeKeys ANSWER_KEYS).
  */
 export function permissionTarget(s: GameState): { agent: Agent | null; asking: number } {
   const asking = s.agents.list.filter((a) => a.status === 'blocked' && a.permission !== null)

@@ -182,13 +182,13 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   open fridge, phone or shop. 0 on a decision card is "you decide".
 - Y / N answer the focused agent's permission prompt, else the only agent asking. With several asking and the
   focused one not, or with a decision card up (it hides the other panes' prompts), they do nothing. While any
-  agent asks, Y and N never type, except in type mode as the focused prompt's next letter (the words need every
-  letter); there any other Y or N answers, armed, as ever.
+  agent asks, Y and N never type. In type mode 1 (allow) and 2 (deny) do all of this instead, and Y and N are
+  letters like any other (`ANSWER_KEYS`, `ui/home/agents/homeKeys.ts`; see "Type mode").
 - **Answer keys arm** (`ARM_MS`, 600 ms, `ui/home/agents/juice.ts`): a decision card takes digits and 0, and a
-  permission prompt Y and N, only once it has been on screen 600 ms with no letter typed for 600 ms. An answer
-  key pressed too soon is never typed and holds the keys off 300 ms more (`REPRESS_MS`): mashing never answers,
-  and pressing again because nothing happened does. The wait starts again when Y and N move to another prompt.
-  The card's option numbers and the y and n caps light up when armed. Clicks always count.
+  permission prompt its answer keys, only once it has been on screen 600 ms with no letter typed for 600 ms. An
+  answer key pressed too soon is never typed and holds the keys off 300 ms more (`REPRESS_MS`): mashing never
+  answers, and pressing again because nothing happened does. The wait starts again when the answer keys move to
+  another prompt. The card's option numbers and the answer keys' caps light up when armed. Clicks always count.
 - In the apartment F walks you to the fridge and opens it. Anywhere you stand P opens the phone and Z the bed (Enter
   walks you to the bed and the day ends when you get there; before 5 PM the sim says no). T talks to Gus at the
   bodega's window, where Up is the shop's. On a visit, 1-3 pitch, L walks off, Enter does the favor or says goodbye
@@ -199,8 +199,9 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   and lets go of the arrows: you come back to the pause screen.
   Everything is also clickable. A hold-to-type button exists for mouse-only play (mash mode only: it mashes).
 - The pause screen's CONTROLS list says the run's input mode: "Type (mash)", or in type mode "Type the words. Case
-  and punctuation are free", "Finish an underlined word" on Space and "Clear a typo" on Backspace, and under the
-  list "Typing the words: the day runs 9 times slower." (`shell/Overlays.tsx controls`).
+  and punctuation are free", "Finish an underlined word" on Space, "Clear a typo" on Backspace, 1 and 2 on "Allow,
+  deny a command", and under the list "Typing the words: the day runs 9 times slower." (`shell/Overlays.tsx
+  controls`).
 
 ### Type mode
 
@@ -220,6 +221,13 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   for one space between two words. Everything else fills itself in as the cursor reaches it: punctuation, digits
   (digits choose options and never type: chat replies, shop, sign-in code and decisions keep them), symbols, a second
   space. A punctuation key, or a space at the start of a word, is harmless: nothing goes in and nothing is marked.
+- **Permission prompts take 1 and 2.** Typing the words, every letter is the text's: Y and N that also answered
+  would answer when a typist meant to type them, or type when they meant to answer (the first build did both: N
+  pressed to deny typed an "n", and an N slipped after a pause denied a safe command). So 1 allows and 2 denies, as
+  digits choose; they arm like any answer key, and a decision card that is up keeps the digits. The prompt's box,
+  the tab bar, the pause screen and the terminal (its `[y/n]` and the answer echoed after it,
+  `home/agents/TermLines termText`) name 1 and 2. The text's own digits fill themselves in, and a digit pressed in
+  the flow of typing is held off by the arming.
 - **A wrong key** buzzes small (the `typo` sound, not the refusal's `deny`), and is drawn struck through in red at
   the cursor, the letter it missed red, until a right key or Backspace takes it away. Backspace with a typo marked
   only clears the mark: it closes no tab and archives no email. Nothing typed is ever lost.

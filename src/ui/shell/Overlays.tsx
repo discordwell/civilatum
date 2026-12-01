@@ -46,7 +46,8 @@ function controls(mode: InputMode): Control[] {
     { keys: ['Shift', 'Backspace'], what: 'Archive a reply you started' },
     { keys: ['1', '2', '3'], what: 'Pick. Slacker replies' },
     { keys: ['0'], what: 'The agent decides' },
-    { keys: ['Y', 'N'], what: 'Allow, deny' },
+    // Typing the words a letter is the text's, so 1 and 2 answer (home/agents/homeKeys ANSWER_KEYS).
+    { keys: words ? ['1', '2'] : ['Y', 'N'], what: words ? 'Allow, deny a command' : 'Allow, deny' },
     { keys: ['F', 'P', 'Z'], what: 'Fridge, phone, sleep' },
     { keys: ['T'], what: 'Talk (bodega)' },
     { keys: ['L'], what: 'Walk off' },
