@@ -12,7 +12,7 @@ import { fmtClock } from '../../sim/util'
 import { Button, DeadlineBar, GovWindow, HoldButton, Kbd, Meter, ToolbarSep, cx, deadlineTone } from '../kit'
 import { DONE_STAMP, INBOX_STATUS, MAIL_APP, MAIL_TIP, OLD_MAIL, STAMP_SUB, TOOLBAR_JOKES } from './copy'
 import type { WorkMemory } from './memory'
-import { EMAIL_ACTIONS, actionEnabled, dueAt, pickBy } from './model'
+import { EMAIL_ACTIONS, actionEnabled, dueAt, keepsReply, pickBy } from './model'
 import type { InboxSort, Next, ReplyView } from './model'
 import { PopTag } from './PopTag'
 import './Inbox.css'
@@ -53,6 +53,7 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
   const open = sorted.filter((e) => e.state === 'open')
   const urgent = open.filter((e) => e.timeLeft * SIM_MIN_PER_SEC < 60).length
   const marked = open.filter((e) => checked.has(e.id)).map((e) => e.id)
+  const selected = open.find((e) => e.id === selectedId) ?? null
   const listRef = useRef<HTMLDivElement>(null)
 
   // Keep the selected email in view. Set scrollTop by hand: scrollIntoView would also scroll the stage.
@@ -131,7 +132,7 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
           {marked.length > 0 ? (
             <>
               <b>{marked.length} checked</b>
-              <Button variant="primary" keyHint={reply?.started ? undefined : 'Backspace'} onClick={() => onArchive(marked)}>
+              <Button variant="primary" keyHint={keepsReply(marked, selected) ? undefined : 'Backspace'} onClick={() => onArchive(marked)}>
                 Archive {marked.length}
               </Button>
               <button type="button" className="wi-clear" onMouseDown={(e) => e.preventDefault()} onClick={onClearChecks} tabIndex={-1}>
@@ -232,7 +233,7 @@ interface RowProps {
   onArchive: (ids: string[]) => void
   mash: number
   enterTo: 'respond' | 'join' | null
-  batch: boolean // emails are checked: Backspace archives those, not this one (and none from a reply you started)
+  batch: boolean // emails are checked: Backspace archives those, not this one alone
 }
 
 function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, onCheck, onType, onRespond, onArchive, mash, enterTo, batch }: RowProps) {
@@ -308,7 +309,7 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
                 key={a}
                 variant={a === 'respond' ? 'primary' : 'default'}
                 disabled={!actionEnabled(e, a)}
-                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : batch || reply?.started ? undefined : 'Backspace'}
+                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : batch || keepsReply([e.id], e) ? undefined : 'Backspace'}
                 title={a === 'respond' && !actionEnabled(e, a) ? 'Type the reply first' : undefined}
                 onClick={() => (a === 'respond' ? onRespond(e) : onArchive([e.id]))}
               >

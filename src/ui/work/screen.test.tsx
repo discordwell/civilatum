@@ -85,6 +85,21 @@ describe('the inbox teaches the rule', () => {
     expect(markup).toContain('<b>2 checked</b>')
     expect(buttons(markup)).toContain('Archive 2⌫')
   })
+
+  it('keeps the ⌫ on Archive N while you write another reply, and drops it when the reply is among the checked', () => {
+    const s = atWork()
+    for (let i = 0; i < 400 && s.work.emails.filter((e) => e.state === 'open').length < 3; i++) step(s, TICK_SEC)
+    const m = memoryOf(s)
+    html() // picks the selection
+    const sel = m.pickedId!
+    dispatch(s, { type: 'work/typeReply', emailId: sel, keys: 1 })
+    const others = s.work.emails.filter((e) => e.state === 'open' && e.id !== sel).map((e) => e.id)
+    m.checked = new Set(others.slice(0, 2))
+    expect(buttons(html())).toContain('Archive 2⌫')
+    m.checked = new Set([sel, others[0]!])
+    expect(buttons(html())).toContain('Archive 2')
+    expect(buttons(html())).not.toContain('Archive 2⌫')
+  })
 })
 
 describe('Slacker (user, 2026-11-30)', () => {

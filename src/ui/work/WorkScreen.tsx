@@ -101,7 +101,7 @@ function WorkLaptop() {
     [flash.set],
   )
   const [jolt, setJolt] = useState(0)
-  const jokes = useJokes()
+  const jokes = useJokes<WorkApp>()
   const rate = useBreachRate(s.incident.breach, s.clock.elapsedSec)
 
   // Sitting down to unread chat: its preview shows again, so coming back to the laptop never hides a message.
@@ -160,7 +160,7 @@ function WorkLaptop() {
   // Every move but a Shift+arrow, every click on a box and every archive ends a Shift+arrow run (model shiftCheck).
   const select = useCallback(
     (id: string | null, run?: CheckRun) => {
-      m.trail = run?.trail ?? []
+      m.trail = run ? run.trail : null
       if (run) m.checked = new Set(run.checked)
       if (id === m.pickedId && !run) return
       m.pickedId = id
@@ -173,7 +173,7 @@ function WorkLaptop() {
     (id: string) => {
       if (m.checked.has(id)) m.checked.delete(id)
       else m.checked.add(id)
-      m.trail = []
+      m.trail = null
       sfx('click', 'work')
       redraw()
     },
@@ -181,7 +181,7 @@ function WorkLaptop() {
   )
   const clearChecks = useCallback(() => {
     m.checked.clear()
-    m.trail = []
+    m.trail = null
     sfx('close', 'work')
     redraw()
   }, [m])
@@ -230,7 +230,7 @@ function WorkLaptop() {
       const shares = new Map(s.work.emails.filter((e) => ids.includes(e.id)).map((e) => [e.id, share(e.timeLeft, e.timeTotal)] as const))
       if (!popEmails(send({ type: 'work/archive', emailIds: [...ids] }), shares)) return sfx('deny', 'work')
       for (const id of ids) m.checked.delete(id)
-      m.trail = []
+      m.trail = null
       sfx('click', 'work')
       redraw()
     },
@@ -297,7 +297,7 @@ function WorkLaptop() {
   const joke = useCallback(
     (text: string) => {
       sfx('deny', 'work') // every decorative button is a bureaucratic no
-      jokes.say(text)
+      jokes.say(text, getState().work.app)
     },
     [jokes.say],
   )
@@ -377,11 +377,11 @@ function WorkLaptop() {
             enterTo={enterTo}
             next={next}
             raised={flash.on === 'mail'}
-            status={jokes.line}
+            status={jokes.line?.where === 'mail' ? jokes.line.text : null}
             joke={joke}
           />
         ) : (
-          <Slacker s={s} front={front} queue={queue} memory={m} next={next} onAnswer={answerPing} onFocus={focusPing} away={away} raised={flash.on === 'chat'} note={jokes.line} />
+          <Slacker s={s} front={front} queue={queue} memory={m} next={next} onAnswer={answerPing} onFocus={focusPing} away={away} raised={flash.on === 'chat'} note={jokes.line?.where === 'chat' ? jokes.line.text : null} />
         )}
         <Soc s={s} rate={rate} raised={flash.on === 'soc'} next={next} pops={m.pops} onContain={contain} onRestore={restore} />
         {app === 'mail' ? (

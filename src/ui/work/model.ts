@@ -50,40 +50,51 @@ export function moveSelection(sorted: readonly Email[], currentId: string | null
 }
 
 /**
- * A run of Shift+arrow moves, oldest first: each email it passed over, and whether the run checked it (false when it
- * was checked already). Any other move, click or archive ends the run.
+ * A run of Shift+arrow moves: the way it went first, the email it left the selection on, and each email it passed
+ * over, oldest first, with whether the run checked it (false when it was checked already). Null when no run is under
+ * way: any other move, click or archive ends one.
  */
-export type CheckTrail = readonly { id: string; added: boolean }[]
+export interface CheckTrail {
+  dir: 1 | -1
+  at: string
+  steps: readonly { id: string; added: boolean }[]
+}
 
 /** What a Shift+arrow leaves checked, and the run so far. */
 export interface CheckRun {
   checked: ReadonlySet<string>
-  trail: CheckTrail
+  trail: CheckTrail | null
 }
 
 /**
- * Shift+Up and Shift+Down check like selecting text: from the email you leave to the one you land on. Going back the
- * way you came unchecks what this run checked, so Shift+Up undoes a Shift+Down that went one too far, and going back
- * to where the run began unchecks it all. Emails checked before the run stay checked.
+ * Shift+Up and Shift+Down check like selecting text: from the email you leave to the one you land on. A move against
+ * the run's way is a step back: it unchecks the email you leave if this run checked it, so Shift+Up undoes a
+ * Shift+Down that went one too far, and landing back where the run began unchecks it all. A step back never checks
+ * anything, so an email that arrived in the middle of the run is never checked by stepping onto it. Emails checked
+ * before the run stay checked.
  */
-export function shiftCheck(checked: ReadonlySet<string>, trail: CheckTrail, from: string, to: string): CheckRun {
+export function shiftCheck(checked: ReadonlySet<string>, trail: CheckTrail | null, from: string, to: string, dir: 1 | -1): CheckRun {
   const out = new Set(checked)
   if (from === to) return { checked: out, trail }
-  const run = trail.at(-1)?.id === from ? [...trail] : []
-  if (run.length >= 2 && run.at(-2)!.id === to) {
-    const last = run.pop()!
-    if (last.added) out.delete(last.id)
-    if (run.length === 1) {
-      const first = run.pop()!
-      if (first.added) out.delete(first.id)
-    }
-    return { checked: out, trail: run }
+  const run = trail?.at === from ? trail : null
+  const steps = run ? [...run.steps] : []
+  const undo = (step: { id: string; added: boolean }) => {
+    if (step.added) out.delete(step.id)
   }
-  for (const id of run.length === 0 ? [from, to] : [to]) {
-    run.push({ id, added: !out.has(id) })
+  if (run && dir !== run.dir) {
+    if (steps.at(-1)?.id === from) undo(steps.pop()!)
+    if (steps.length <= 1 && (steps.length === 0 || steps[0]!.id === to)) {
+      steps.forEach(undo)
+      return { checked: out, trail: null }
+    }
+    return { checked: out, trail: { ...run, at: to, steps } }
+  }
+  for (const id of [from, to]) {
+    if (steps.at(-1)?.id === id) continue
+    steps.push({ id, added: !out.has(id) })
     out.add(id)
   }
-  return { checked: out, trail: run }
+  return { checked: out, trail: { dir: run?.dir ?? dir, at: to, steps } }
 }
 
 /**
@@ -94,6 +105,15 @@ export function archiveTargets(sorted: readonly Email[], checked: ReadonlySet<st
   const marked = sorted.filter((e) => e.state === 'open' && checked.has(e.id)).map((e) => e.id)
   if (marked.length > 0) return marked
   return sorted.some((e) => e.id === selectedId && e.state === 'open') ? [selectedId!] : []
+}
+
+/**
+ * Whether Backspace leaves `ids` alone because they include the email you are writing a reply to: the field looks like
+ * a text box, where Backspace fixes a typo, so it never throws that reply away. Shift+Backspace and the Archive
+ * buttons still archive it. Other checked emails go as usual.
+ */
+export function keepsReply(ids: readonly string[], sel: Email | null): boolean {
+  return sel !== null && sel.state === 'open' && ids.includes(sel.id) && replyView(sel).started
 }
 
 export interface ReplyView {
@@ -257,7 +277,7 @@ export interface WorkFocus {
   selectedId: string | null
   frontPingId: string | null
   checked: ReadonlySet<string> // emails checked for one Archive of the lot
-  trail: CheckTrail // the Shift+arrow run so far
+  trail: CheckTrail | null // the Shift+arrow run under way
 }
 
 /**
@@ -276,10 +296,10 @@ export const CHAT_IN_SLACKER = 'Chat is in Slacker. Tab switches.'
 /** Enter in Slacker with no call to join: its replies are on the digits. */
 export const SLACKER_DIGITS = 'Slacker replies are on 1, 2 and 3.'
 /**
- * Backspace in a reply you have started: the field looks like a text box, so Backspace there never throws the email
- * away. Archive is the button (or check it and archive the lot from another email).
+ * Backspace on a reply you have started (keepsReply). It names a key, not a button: with emails checked there are two
+ * Archive buttons, and the one by the reply archives only that email (checker, 2026-12-01).
  */
-export const REPLY_STARTED = 'Backspace keeps a reply you started. Click Archive.'
+export const REPLY_STARTED = 'Backspace keeps a reply you started. Shift+Backspace archives.'
 
 /**
  * How long after the last letter typed Backspace may archive (the home laptop's answer keys arm the same way,
@@ -305,9 +325,9 @@ export function chatQueue(pings: readonly Ping[]): Ping[] {
  * Both apps: Tab switches between mail and Slacker; Space unmutes when you are called on; Enter joins a ringing call
  * when there is no finished reply to send.
  * Mail: letters type into the selected email; Enter sends a finished reply, else the unfinished one so the sim says
- * to finish it; Backspace or Delete archives the checked emails, else the selected one, but never from inside a
- * reply you have started.
- * Slacker: digits answer the conversation in front.
+ * to finish it; Backspace or Delete archives the checked emails, else the selected one, but leaves them all when they
+ * include a reply you have started (keepsReply), where Shift+Backspace archives anyway.
+ * Slacker: digits answer the conversation in front; a letter says so.
  */
 export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Email[], k: WorkKey): WorkKeyResult {
   const live = liveMeeting(s.work.meetings)
@@ -328,12 +348,12 @@ export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Em
     }
     const next = moveSelection(sorted, focus.selectedId, dir)
     if (next === null) return k.repeat ? 'eat' : 'deny'
-    return k.shift ? { select: next, run: shiftCheck(focus.checked, focus.trail, sel?.id ?? next, next) } : { select: next }
+    return k.shift ? { select: next, run: shiftCheck(focus.checked, focus.trail, sel?.id ?? next, next, dir) } : { select: next }
   }
 
   if (k.typing) {
     if (k.repeat) return 'eat' // holding a key down is not mashing
-    if (!mail) return 'deny'
+    if (!mail) return frontPingOpen(s, focus) ? { refuse: SLACKER_DIGITS } : 'deny'
     if (sel) return { type: 'work/typeReply', emailId: sel.id, keys: 1 }
     return k.key === ' ' ? 'eat' : null
   }
@@ -349,19 +369,25 @@ export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Em
   if (k.key === 'Backspace' || k.key === 'Delete') {
     if (k.repeat || !k.armed) return 'eat'
     if (!mail) return 'deny'
-    if (sel && replyView(sel).started) return { refuse: REPLY_STARTED }
     const ids = archiveTargets(sorted, focus.checked, focus.selectedId)
-    return ids.length > 0 ? { type: 'work/archive', emailIds: ids } : 'deny'
+    if (ids.length === 0) return 'deny'
+    if (!k.shift && keepsReply(ids, sel)) return { refuse: REPLY_STARTED }
+    return { type: 'work/archive', emailIds: ids }
   }
 
   if (k.digit > 0) {
     if (k.repeat) return 'eat'
     if (mail) return s.work.pings.some((p) => p.state === 'open') && k.digit <= 3 ? { refuse: CHAT_IN_SLACKER } : k.digit <= 3 ? 'deny' : null
-    const ping = s.work.pings.find((p) => p.id === focus.frontPingId && p.state === 'open')
+    const ping = frontPingOpen(s, focus)
     if (ping && k.digit <= ping.replies.length) return { type: 'work/ping', pingId: ping.id, reply: k.digit - 1 }
     return k.digit <= 3 ? 'deny' : null
   }
   return null
+}
+
+/** The Slacker conversation in front, while it waits for an answer. */
+function frontPingOpen(s: GameState, focus: WorkFocus): Ping | null {
+  return s.work.pings.find((p) => p.id === focus.frontPingId && p.state === 'open') ?? null
 }
 
 /**
