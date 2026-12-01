@@ -391,7 +391,9 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   a full prompt's output per usage; 90 characters and the wrong turn missed make 49%). To an agent on course it is a
   **nudge**: momentum + `promptBoost * 0.06` (`nudgeBoost`), only when no message came in the last while. Every
   message **interrupts**: the agent re-reads its context for `rereadSec * interrupts` (1 s each, at most 6), burning
-  usage and making nothing, and interrupts fade at one per 10 s (`interruptFadeSec`). A message on top of the last
+  usage and making nothing, and interrupts fade at one per 20 s (`interruptFadeSec`), so a message on a timer that
+  never slams comes at most every 20 s and catches at most 2 wrong turns in 5: prompting blind never pays like
+  reading the stream (at 10 s it caught 4 in 5, for 70% of a reader's gain). A message on top of the last
   one is a **slam**: it gains nothing and re-reads longer, and its last line is the re-read ("Another message.
   Starting from the top."), never an acknowledgement. A prompt every
   2 s keeps an agent at about a fifth of its output. So watching closely pays, with a lot of waiting, and slamming

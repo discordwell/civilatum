@@ -41,7 +41,12 @@ export const AGENT_TUNING = {
   /** Every message to a working agent interrupts it: it re-reads rereadSec * interrupts, capped. They fade at 1 per fade. */
   rereadSec: 1,
   rereadMaxSec: 6,
-  interruptFadeSec: 10,
+  /**
+   * 20 (was 10): a message on a timer that never slams comes at most every 20 s, and catches at most 2 wrong turns in 5
+   * (they land at turnLandSec, 8 s), so prompting blind never pays like reading the stream. At 10 s a blind rhythm
+   * caught 4 in 5 and made 70% of a reader's gain (rules play-test, round 3).
+   */
+  interruptFadeSec: 20,
   /** A nudge gains anything only while the interrupts it found were under this. */
   nudgeQuietBelow: 0.5,
   /** A working agent raises a permission prompt about this often, divided by mods.permissionRate. */

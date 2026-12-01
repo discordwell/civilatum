@@ -49,7 +49,8 @@ const rows: [string, { out: number; eff: number }][] = [
   ['45 chars, wrong turn at 6 s, steered 1.5 s later', play(45, steerAt(1.5))],
   ['45 chars, wrong turn at 6 s, steered 5 s later', play(45, steerAt(5))],
   ['90 chars, a nudge at 6 s', play(90, (t, send) => t === 6 && send(24))],
-  ['90 chars, a nudge every 10 s', play(90, (t, send) => t > 0 && t % 10 === 0 && send(24))],
+  ['90 chars, a nudge every 20 s', play(90, (t, send) => t > 0 && t % 20 === 0 && send(24))],
+  ['90 chars, a message every 10 s', play(90, (t, send) => t > 0 && t % 10 === 0 && send(24))],
   ['90 chars, slammed every 2 s', play(90, (t, send) => t > 0 && t % 2 === 0 && send(24))],
 ]
 for (const [label, r] of rows) console.log(`${label.padEnd(48)} output ${r.out.toFixed(2).padStart(6)}   efficiency ${(r.eff * 100).toFixed(0).padStart(4)}%`)
