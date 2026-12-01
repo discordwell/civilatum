@@ -15,6 +15,9 @@ import type { WorkMemory } from './memory'
 import { EMAIL_ACTIONS, actionEnabled, dueAt, keepsReply, pickBy } from './model'
 import type { InboxSort, Next, ReplyView } from './model'
 import { PopTag } from './PopTag'
+import { inputMode } from '../store'
+import { handOn, keyedOn, typedReply, typingRatio, useHands } from '../typing/hands'
+import { TypeAhead } from '../typing/TypeAhead'
 import './Inbox.css'
 
 interface InboxProps {
@@ -132,7 +135,7 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
           {marked.length > 0 ? (
             <>
               <b>{marked.length} checked</b>
-              <Button variant="primary" keyHint={keepsReply(marked, selected) ? undefined : 'Backspace'} onClick={() => onArchive(marked)}>
+              <Button variant="primary" keyHint={keepsReply(marked, selected, typedOn()) ? undefined : 'Backspace'} onClick={() => onArchive(marked)}>
                 Archive {marked.length}
               </Button>
               <button type="button" className="wi-clear" onMouseDown={(e) => e.preventDefault()} onClick={onClearChecks} tabIndex={-1}>
@@ -301,7 +304,7 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
             <DeadlineBar className="wi-deadline" timeLeft={e.timeLeft} timeTotal={e.timeTotal} label={leftLabel(e.timeLeft)} />
           </div>
         )}
-        {sel && reply && <Compose e={e} reply={reply} mash={mash} onType={onType} />}
+        {sel && reply && <Compose s={s} e={e} reply={reply} mash={mash} onType={onType} />}
         {sel && (
           <div className="wi-acts">
             {EMAIL_ACTIONS.map((a) => (
@@ -309,7 +312,7 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
                 key={a}
                 variant={a === 'respond' ? 'primary' : 'default'}
                 disabled={!actionEnabled(e, a)}
-                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : batch || keepsReply([e.id], e) ? undefined : 'Backspace'}
+                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : batch || keepsReply([e.id], e, typedOn()) ? undefined : 'Backspace'}
                 title={a === 'respond' && !actionEnabled(e, a) ? 'Type the reply first' : undefined}
                 onClick={() => (a === 'respond' ? onRespond(e) : onArchive([e.id]))}
               >
@@ -345,7 +348,18 @@ function Address({ address }: { address: string }) {
   )
 }
 
-function Compose({ e, reply: r, mash, onType }: { e: Email; reply: ReplyView; mash: number; onType: (e: Email) => void }) {
+/** Type mode: the email last typed on, whose reply Backspace keeps (model keepsReply). */
+const typedOn = (): string | null => (inputMode() === 'type' ? keyedOn('work') : null)
+
+/**
+ * The reply field. Mashing fills it with the reply as you go. Typing the words (user, 2026-11-30: "type the words
+ * instead of keyboard mashing"), the whole reply is there to type, its next letter boxed, and there is no hold button.
+ */
+function Compose({ s, e, reply: r, mash, onType }: { s: GameState; e: Email; reply: ReplyView; mash: number; onType: (e: Email) => void }) {
+  useHands()
+  const words = inputMode() === 'type'
+  const ahead = words ? typedReply(e) : null
+  const hand = ahead ? handOn('work', e.id, ahead.at) : null
   return (
     <div className="wi-compose">
       <div className={cx('wi-field', r.started && 'wi-typing', r.complete && 'wi-complete')}>
@@ -355,15 +369,18 @@ function Compose({ e, reply: r, mash, onType }: { e: Email; reply: ReplyView; ma
         </span>
         <p className="wi-text">
           {r.started ? r.typed : null}
-          {!r.complete && <i className="wi-caret" />}
-          {!r.started && <span className="wi-ph">Mash any keys to write your reply</span>}
+          {!r.complete && !words && <i className="wi-caret" />}
+          {!r.started && !words && <span className="wi-ph">Mash any keys to write your reply</span>}
+          {ahead && hand && !r.complete && <TypeAhead className="wi-ahead" text={ahead.text} at={ahead.at} credit={hand.credit} ratio={typingRatio(s, 'work')} mark={hand.mark} fumble={hand.fumble} />}
           {r.complete && <span className="wi-ready">Ready to send</span>}
         </p>
         {r.started && <Meter className="wi-progress" value={r.share} size="sm" tone={r.complete ? 'good' : 'info'} label="Reply written" />}
       </div>
-      <HoldButton className="wi-hold" onFire={() => onType(e)} rate={8} title="Hold to type with the mouse">
-        Hold to type
-      </HoldButton>
+      {!words && (
+        <HoldButton className="wi-hold" onFire={() => onType(e)} rate={8} title="Hold to type with the mouse">
+          Hold to type
+        </HoldButton>
+      )}
     </div>
   )
 }

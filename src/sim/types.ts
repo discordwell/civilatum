@@ -571,6 +571,7 @@ export type Action =
   | { type: 'player/focusAgent'; agentId: string | null }
   // work laptop (need view 'work')
   | { type: 'work/typeReply'; emailId: string; keys: number }
+  | { type: 'work/typeReplyText'; emailId: string; chars: number } // type mode: characters typed one for one
   | { type: 'work/respond'; emailId: string } // send the typed reply (one email at a time)
   | { type: 'work/archive'; emailIds: string[] } // archive one email or several at once
   | { type: 'work/app'; app: WorkApp } // bring mail or Slacker to the front
@@ -584,6 +585,7 @@ export type Action =
   | { type: 'agents/spawn' }
   | { type: 'agents/kill'; agentId: string }
   | { type: 'agents/type'; agentId: string; keys: number }
+  | { type: 'agents/typeText'; agentId: string; chars: number } // type mode: characters typed one for one, no dice
   | { type: 'agents/send'; agentId: string }
   | { type: 'agents/permission'; agentId: string; allow: boolean }
   | { type: 'agents/decide'; agentId: string; optionId: string }

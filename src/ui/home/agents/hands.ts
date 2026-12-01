@@ -4,6 +4,7 @@ import { canSend, currentCard } from '../../../sim/systems/agents'
 import type { Action, Agent, GameState, HomeTab } from '../../../sim/types'
 import { sfx } from '../../audio'
 import { act } from '../../store'
+import { typeKey, typedPrompt, typingRatio } from '../../typing/hands'
 import { homeJuice, noteSend, notePick, noteTyping } from './juice'
 import type { Pick } from './juice'
 
@@ -12,6 +13,30 @@ export function mash(s: GameState, a: Agent, keys = 1): void {
   sfx('key', 'home')
   noteTyping(homeJuice(), s, a.id)
   act({ type: 'agents/type', agentId: a.id, keys })
+}
+
+/**
+ * (user, 2026-11-30) "type the words instead of keyboard mashing": one key of type mode into an agent's prompt. Only
+ * the next letter types (typing/model pressKey); a wrong one buzzes small and is marked, and the draft keeps all it had.
+ */
+export function typeWord(s: GameState, a: Agent, key: string): void {
+  const { text, at } = typedPrompt(s, a)
+  const r = typeKey('home', a.id, text, at, key, typingRatio(s, 'home'))
+  noteTyping(homeJuice(), s, a.id)
+  switch (r.kind) {
+    case 'right':
+    case 'complete':
+      sfx('key', 'home')
+      act({ type: 'agents/typeText', agentId: a.id, chars: r.to - at })
+      return
+    case 'fumble':
+      return sfx('key', 'home')
+    case 'wrong':
+    case 'done':
+      return sfx('typo', 'home')
+    case 'harmless':
+      return
+  }
 }
 
 /** Enter: send the draft. A refusal still goes to the sim, which says why. */

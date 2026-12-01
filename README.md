@@ -19,11 +19,12 @@ Useful URLs while developing:
 |---|---|
 | `?seed=<n>` | Pins the dice, so a run can be replayed. |
 | `?realism=vibes\|standard\|staff` | Starts in that mode. |
+| `?input=mash\|type` | Preselects the input mode on the title; with `?fixture=`, opens the fixture in it. |
 | `?fixture=busy\|brief\|summary\|won\|lost\|hallway\|room\|street\|lobby\|roof\|laundry` | Opens a hand-built state with every panel filled. |
 | `?only=<part>&fixture=<name>` | Renders one UI part alone. |
 
-In the browser console, `civ.getState()`, `civ.act(action)`, `civ.newGame(realism, seed)` and `civ.loadState(state)`
-read and drive the running game.
+In the browser console, `civ.getState()`, `civ.act(action)`, `civ.newGame(realism, seed, input)`,
+`civ.loadState(state, input)`, `civ.inputMode()`, `civ.timeScale()` and `civ.simRate()` (the scale, a little less while an early tick is repaid) read and drive the running game.
 
 ## Check it
 

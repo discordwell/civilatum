@@ -81,6 +81,20 @@ describe('word budget', () => {
     expect(words.length, words.join(' ')).toBeLessThanOrEqual(TITLE_WORDS)
     expect(words.join(' ')).toContain('One more turn. One more breach.')
     expect(words.join(' ')).toContain('Start on Standard')
+    // (user, 2026-11-30) "type the words instead of keyboard mashing": two input modes, a word each.
+    expect(words.join(' ')).toContain('M Mash T Type')
+  })
+
+  it('picks the input mode a browser last picked, beside the realism modes, with its own records', () => {
+    const picked = () => renderToStaticMarkup(<TitleScreen onStart={() => {}} />).match(/aria-checked="true" class="sc-input[^"]*"[^>]*>[\s\S]*?sc-input-name">(\w+)</)?.[1]
+    expect(picked()).toBe('Mash')
+    localStorage.setItem('civilatum/input', '"type"')
+    expect(picked()).toBe('Type')
+    localStorage.setItem('civilatum/best', JSON.stringify({ standard: { days: 12, rank: 'GS-12', seed: 1, at: 0 } }))
+    localStorage.setItem('civilatum/best/type', JSON.stringify({ standard: { days: 19, rank: 'GS-9', seed: 2, at: 0 } }))
+    expect(renderToStaticMarkup(<TitleScreen onStart={() => {}} />)).toContain('Best 19 days')
+    localStorage.setItem('civilatum/input', '"mash"')
+    expect(renderToStaticMarkup(<TitleScreen onStart={() => {}} />)).toContain('Best 12 days')
   })
 
   it('keeps the brief to a few words outside the calendar, on the first morning and later ones', () => {

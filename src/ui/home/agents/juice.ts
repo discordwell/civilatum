@@ -286,9 +286,9 @@ export function liveBroke(j: Juice, now: number): (Flash & { n: number }) | null
 // ---------- the decision card on screen, and the keys that answer ----------
 
 /**
- * What answers to keys (a card's digits, a permission prompt's Y and N) ignores them this long after it comes up,
- * and this long after any letter typed, so a key meant for something else (the prompt you are writing) never
- * answers it unread. Clicks always count.
+ * What answers to keys (a card's digits, a permission prompt's Y and N, or 1 and 2 typing the words) ignores them
+ * this long after it comes up, and this long after any letter typed, so a key meant for something else (the prompt
+ * you are writing) never answers it unread. Clicks always count.
  */
 export const ARM_MS = 600
 /**

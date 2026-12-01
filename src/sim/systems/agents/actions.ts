@@ -19,14 +19,27 @@ function nextPrompt(s: GameState): string {
   return PROMPTS[s.agents.seenPrompts++ % PROMPTS.length]!
 }
 
+/** Prompt characters one mashed keystroke types: charsPerKey * typingMult * typingFactor. */
+export function promptCharsPerKey(s: GameState): number {
+  return s.mods.charsPerKey * s.mods.typingMult * typingFactor(s)
+}
+
 /**
- * Each keystroke types charsPerKey * typingMult * typingFactor characters of the corpus. A fractional share rounds
- * up by chance so hangry typing is slower on average without losing whole keys. Once the draft has reached full
- * quality, typing stops at the end of the current prompt; before that the next prompt is appended.
+ * Each keystroke types promptCharsPerKey characters of the corpus. A fractional share rounds up by chance so hangry
+ * typing is slower on average without losing whole keys.
  */
 function typeInto(s: GameState, a: Agent, keys: number): void {
-  const want = Math.max(0, keys) * s.mods.charsPerKey * s.mods.typingMult * typingFactor(s)
-  let n = Math.floor(want) + (want % 1 > 0 && chance(s, want % 1) ? 1 : 0)
+  const want = Math.max(0, keys) * promptCharsPerKey(s)
+  typeChars(s, a, Math.floor(want) + (want % 1 > 0 && chance(s, want % 1) ? 1 : 0))
+}
+
+/**
+ * Type exactly `n` characters of the corpus into the draft. Once the draft has reached full quality, typing stops at
+ * the end of the current prompt; before that the next prompt is appended. (user, 2026-11-30: "type the words") Type
+ * mode sends the characters the player typed one for one (agents/typeText), with no dice.
+ */
+function typeChars(s: GameState, a: Agent, chars: number): void {
+  let n = Math.floor(chars)
   while (n > 0) {
     if (a.draft.length >= a.draftGoal.length) {
       if (a.draft.length >= s.mods.fullPromptChars) return
@@ -36,6 +49,20 @@ function typeInto(s: GameState, a: Agent, keys: number): void {
     a.draft = a.draftGoal.slice(0, a.draft.length + take)
     n -= take
   }
+}
+
+/**
+ * The text the draft grows into from where it stands: the rest of its prompt and the prompts typing would add after
+ * it, up to full quality, as typeChars adds them. Pure: type mode shows it as the text to type.
+ */
+export function promptAhead(s: GameState, a: Agent): string {
+  let goal = a.draftGoal
+  let seen = s.agents.seenPrompts
+  while (goal.length < s.mods.fullPromptChars) {
+    const next = PROMPTS[seen++ % PROMPTS.length]!
+    goal = goal ? `${goal} ${next}` : next
+  }
+  return goal.slice(a.draft.length)
 }
 
 function targetName(t: AgentTarget): string {
@@ -128,6 +155,9 @@ function apply(s: GameState, action: AgentAction): void {
       return kill(s, a)
     case 'agents/type':
       if (a.status !== 'offline') typeInto(s, a, action.keys)
+      return
+    case 'agents/typeText':
+      if (a.status !== 'offline' && action.chars > 0) typeChars(s, a, action.chars)
       return
     case 'agents/send':
       return send(s, a)

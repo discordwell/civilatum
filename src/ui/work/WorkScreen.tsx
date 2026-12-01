@@ -10,7 +10,8 @@ import type { Action, Email, GameEvent, SystemNode, Toast as SimToast, View, Wor
 import { sfx } from '../audio'
 import { Toast, cx, fmtTimer, signed } from '../kit'
 import { digitOf, isTypingKey, useViewKeys } from '../shell/keys'
-import { act, getState, onEvents, useGame } from '../store'
+import { act, getState, inputMode, onEvents, useGame } from '../store'
+import { clearMark, keyedOn, marked, typeKey, typedReply, typingRatio } from '../typing/hands'
 import { Conferral } from './Conferral'
 import { LockScreen } from './LockScreen'
 import { Desktop, Taskbar } from './Chrome'
@@ -200,6 +201,25 @@ function WorkLaptop() {
     },
     [s, m],
   )
+  /**
+   * (user, 2026-11-30) "type the words instead of keyboard mashing": one key of type mode into the email's reply. Only
+   * the next letter types; a wrong one buzzes small and is marked; the reply keeps all it had.
+   */
+  const typeWords = useCallback(
+    (e: Email, key: string) => {
+      if (!canUse(s, 'work') || e.state !== 'open') return
+      m.typedAt = performance.now()
+      const { text, at } = typedReply(e)
+      const r = typeKey('work', e.id, text, at, key, typingRatio(s, 'work'))
+      if (r.kind === 'right' || r.kind === 'complete') {
+        sfx('key', 'work')
+        act({ type: 'work/typeReplyText', emailId: e.id, chars: r.to - at })
+        setMash((n) => n + 1)
+      } else if (r.kind === 'fumble') sfx('key', 'work')
+      else if (r.kind === 'wrong' || r.kind === 'done') sfx('typo', 'work')
+    },
+    [s, m],
+  )
   /** Pop each email a respond or an archive settled: how fast, and what it did to job security. */
   const popEmails = useCallback(
     (evs: readonly GameEvent[], shares: ReadonlyMap<string, number>): boolean => {
@@ -303,7 +323,13 @@ function WorkLaptop() {
   )
 
   useViewKeys('work', (e) => {
-    const r = routeWorkKey(s, { selectedId, frontPingId: front?.id ?? null, checked: m.checked, trail: m.trail }, sorted, {
+    // Typing the words, Backspace after a typo takes the mark away, as in any editor, and archives nothing.
+    if ((e.key === 'Backspace' || e.key === 'Delete') && app === 'mail' && selected && inputMode() === 'type' && marked('work', selected.id, typedReply(selected).at)) {
+      if (!e.repeat) clearMark('work', selected.id)
+      return true
+    }
+    const keyed = inputMode() === 'type' ? keyedOn('work') : null
+    const r = routeWorkKey(s, { selectedId, frontPingId: front?.id ?? null, checked: m.checked, trail: m.trail, keyed }, sorted, {
       key: e.key,
       shift: e.shiftKey,
       repeat: e.repeat,
@@ -331,7 +357,8 @@ function WorkLaptop() {
     }
     if (r.type === 'work/typeReply') {
       const email = sorted.find((x) => x.id === r.emailId)
-      if (email) typeInto(email)
+      if (email && inputMode() === 'type') typeWords(email, e.key)
+      else if (email) typeInto(email)
     } else if (r.type === 'work/respond') {
       const email = sorted.find((x) => x.id === r.emailId)
       if (email) respondTo(email)

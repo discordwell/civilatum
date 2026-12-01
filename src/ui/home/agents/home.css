@@ -323,6 +323,12 @@
 .ap-typed { color: var(--home-text); }
 .ap-placeholder { color: var(--home-dim); font-variation-settings: var(--home-casual); font-style: italic; }
 .ap-ghost { color: var(--home-dim); opacity: 0.45; }
+/* (user, 2026-11-30) "type the words": the text to type reads brighter than the mashing ghost; its next letter, boxed,
+   is the cursor, so the caret steps aside */
+.ap-draft-words .ap-caret { width: 0; margin: 0; visibility: hidden; }
+.ap-ahead { color: var(--home-text); }
+.ap-ahead .tt-rest { color: var(--home-dim); opacity: 0.85; }
+.ap-ahead .tt-next:not(.tt-wrong):not(.tt-fumble) { color: var(--home-text); background: color-mix(in srgb, var(--home-lilac) 30%, transparent); box-shadow: inset 0 -2px 0 var(--game-lamp); }
 .ap-caret { display: inline-block; width: 8px; height: 15px; margin: 0 1px; vertical-align: -3px; background: var(--game-lamp); animation: ap-blink 1s steps(1) infinite; }
 @keyframes ap-blink { 50% { opacity: 0; } }
 .ap-prompt-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
@@ -411,6 +417,9 @@
   .ap-prompt { margin: 0 6px 4px; padding: 4px 7px 5px; }
   .ap-draft { max-height: 1.45em; white-space: nowrap; text-overflow: ellipsis; }
   .ap-ghost { display: none; }
+  /* typing the words on one line, the next words matter: what is typed steps aside */
+  .ap-draft-words .ap-typed { display: none; }
+  .ap-draft-words .tt { white-space: nowrap; }
   .ap-prompt-row { margin-top: 4px; }
   .ap-perm, .ap-decide { margin: 0 6px 4px; padding: 4px 8px; }
   .ap-perm-yn { margin-top: 3px; }

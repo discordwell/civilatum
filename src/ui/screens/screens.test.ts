@@ -6,14 +6,14 @@ import { fixtureState } from '../../sim/fixtures'
 import { ECONOMY, FOOD_LABEL } from '../../sim/systems/economy'
 import { TICK_SEC, WORK_END_MIN } from '../../sim/types'
 import type { Ending, GameState, Meeting } from '../../sim/types'
-import { urlRealism } from '../store'
+import { getState, inputMode, loadState, newGame, timeScale, urlInput, urlRealism } from '../store'
 import { calendarRange, layoutMeetings } from './calendar'
 import { REALISM_RULES } from '../../sim/systems/agents/tuning'
-import { REALISM_COPY, bestText, breachWord, continueCopy, eraOf, gradeLetter, morningTip, shareLine } from './copy'
+import { REALISM_COPY, bestText, breachWord, continueCopy, eraOf, goButtons, gradeLetter, morningTip, realismLabel, shareLine } from './copy'
 import { KEY_GATES, keyGate } from './hooks'
 import type { KeyGate } from './hooks'
 import { ledgerRows, progressPct, progressUnits, tierPosition, tierPositionBefore } from './ledger'
-import { clearSave, endTrial, failTrial, hasLooked, loadSavedGame, markLooked, readBest, readSave, recordWin, saveGame, stateShape, writeRealismPref } from './save'
+import { clearSave, endTrial, failTrial, hasLooked, loadSavedGame, markLooked, readBest, readInputPref, readSave, recordWin, saveGame, stateShape, writeInputPref, writeRealismPref } from './save'
 
 function memoryStorage(): Storage {
   const m = new Map<string, string>()
@@ -76,9 +76,40 @@ describe('save file', () => {
     const read = readSave()
     expect(read.ok).toBe(true)
     if (!read.ok) return
-    expect(read.info).toEqual({ day: 3, realism: 'staff', tier: 0, money: 123, savedAt: 1000, phase: 'brief' })
+    expect(read.info).toEqual({ day: 3, realism: 'staff', input: 'mash', tier: 0, money: 123, savedAt: 1000, phase: 'brief' })
     expect(read.state.seed).toBe(42)
     expect(read.state.clock.day).toBe(3)
+  })
+
+  // (user, 2026-11-30) "I'd like to try a system where you have to type the words instead of keyboard mashing--slow the
+  // game progression down proportionately."
+  it('remembers the input mode a run is played in, and Continue plays on in it', () => {
+    newGame('standard', 7, 'type')
+    expect(saveGame(getState(), 0)).toBe(true)
+    newGame('vibes', 8, 'mash') // the title, after: a new run on mash
+    expect(inputMode()).toBe('mash')
+    const read = readSave()
+    expect(read.ok && read.info.input).toBe('type')
+    expect(loadSavedGame()).toBe(true)
+    expect(inputMode()).toBe('type')
+    expect(getState().seed).toBe(7)
+    expect(timeScale()).toBeLessThan(1)
+
+    // A save written before there were input modes was mashed.
+    const file = JSON.parse(localStorage.getItem('civilatum/save')!)
+    delete file.info.input
+    localStorage.setItem('civilatum/save', JSON.stringify(file))
+    const old = readSave()
+    expect(old.ok && old.info.input).toBe('mash')
+    expect(loadSavedGame()).toBe(true)
+    expect(inputMode()).toBe('mash')
+    expect(timeScale()).toBe(1)
+
+    file.info.input = 'dictate'
+    localStorage.setItem('civilatum/save', JSON.stringify(file))
+    expect(readSave()).toEqual({ ok: false, reason: 'corrupt' })
+    endTrial()
+    loadState(createGame(1), 'mash')
   })
 
   it('does not save a finished run, and clears', () => {
@@ -314,14 +345,17 @@ describe('dev pages', () => {
     saveGame(createGame(4), 0)
     recordWin('standard', 9, 'GS-15', 4, 0)
     writeRealismPref('staff')
-    const snapshot = () => ['civilatum/save', 'civilatum/best', 'civilatum/realism', 'civilatum/looked'].map((k) => localStorage.getItem(k))
+    writeInputPref('type')
+    const snapshot = () => ['civilatum/save', 'civilatum/best', 'civilatum/best/type', 'civilatum/realism', 'civilatum/input', 'civilatum/looked'].map((k) => localStorage.getItem(k))
     const before = snapshot()
     for (const search of ['?fixture=won', '?fixture=lost&seed=3', '?only=summary&fixture=summary', '?only=kit']) {
       vi.stubGlobal('location', { search })
       clearSave()
       expect(saveGame(fixtureState('summary'))).toBeNull()
       expect(recordWin('standard', 2, 'SES', 1, 0)).toEqual({ kind: 'unsaved' })
+      expect(recordWin('standard', 2, 'SES', 1, 0, 'type')).toEqual({ kind: 'unsaved' })
       writeRealismPref('vibes')
+      writeInputPref('mash')
       markLooked('home')
     }
     vi.stubGlobal('location', { search: '' })
@@ -341,9 +375,59 @@ describe('?realism=', () => {
   })
 })
 
+// Regression (round 3 check): with a mash save, T then Enter continued in mash, and Vibes said "Just mash" beside a
+// picked Type. Each button names its mode when the pick and the save differ.
+describe('the title with an input mode picked', () => {
+  it('names the mode of Continue and of New run when they differ', () => {
+    const info = { day: 3, phase: 'brief' as const, input: 'mash' as const }
+    expect(goButtons(info, 'mash', 'standard')).toEqual({ resume: 'Continue day 3', fresh: 'New run on Standard' })
+    expect(goButtons(info, 'type', 'standard')).toEqual({ resume: 'Continue mashed', fresh: 'New typed run on Standard' })
+    expect(goButtons({ ...info, input: 'type' }, 'mash', 'vibes')).toEqual({ resume: 'Continue typed', fresh: 'New mashed run on Vibes' })
+  })
+
+  it('says Vibes is just typing when typing is picked', () => {
+    const vibes = REALISM_COPY.find((m) => m.id === 'vibes')!
+    expect(realismLabel(vibes, 'mash')).toBe('Just mash')
+    expect(realismLabel(vibes, 'type')).toBe('Just type')
+    for (const m of REALISM_COPY.filter((m) => m.id !== 'vibes')) expect(realismLabel(m, 'type')).toBe(m.label)
+  })
+})
+
+describe('?input=', () => {
+  it('reads only a real input mode', () => {
+    expect(urlInput(new URLSearchParams('?input=type'))).toBe('type')
+    expect(urlInput(new URLSearchParams('?realism=staff&input=mash'))).toBe('mash')
+    expect(urlInput(new URLSearchParams('?input=voice'))).toBeNull()
+    expect(urlInput(new URLSearchParams(''))).toBeNull()
+  })
+})
+
 describe('best scores', () => {
   beforeEach(() => vi.stubGlobal('localStorage', memoryStorage()))
   afterEach(() => vi.unstubAllGlobals())
+
+  // (user, 2026-11-30) "type the words ... slow the game progression down proportionately": score is still days, and a
+  // typed run's record is its own. Mash keeps the key it always had, so records set before type mode stand.
+  it('keeps the records of each input mode apart', () => {
+    localStorage.setItem('civilatum/best', JSON.stringify({ standard: { days: 12, rank: 'GS-12', seed: 1, at: 0 } }))
+    expect(readBest('mash').standard?.days).toBe(12)
+    expect(readBest('type')).toEqual({})
+    expect(recordWin('standard', 15, 'GS-9', 2, 0, 'type')).toEqual({ kind: 'first' })
+    expect(recordWin('standard', 13, 'GS-10', 3, 0, 'type')).toEqual({ kind: 'faster', prevDays: 15 })
+    expect(recordWin('standard', 14, 'GS-10', 4, 0, 'mash')).toEqual({ kind: 'slower', days: 12 })
+    expect(readBest('type').standard?.days).toBe(13)
+    expect(readBest().standard?.days).toBe(12)
+    expect(bestText('standard', 13, { kind: 'faster', prevDays: 15 }, 13, 'type')).toBe('New fastest ship on Standard (typed). The old record was 15 days.')
+    expect(shareLine({ kind: 'won', title: '', text: '', days: 13, rank: 'GS-10' }, 'standard', 6, 'type')).toContain('Standard (typed) mode')
+  })
+
+  it('remembers the input mode picked last, as it does the realism mode', () => {
+    expect(readInputPref()).toBeNull()
+    writeInputPref('type')
+    expect(readInputPref()).toBe('type')
+    localStorage.setItem('civilatum/input', '"voice"')
+    expect(readInputPref()).toBeNull()
+  })
 
   it('keeps the fastest win per mode', () => {
     expect(recordWin('standard', 14, 'GS-11', 1, 0)).toEqual({ kind: 'first' })

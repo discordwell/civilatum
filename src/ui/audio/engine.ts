@@ -3,7 +3,7 @@
 // initAudio() or while muted. buildGraph() is shared with the offline level check.
 import { useSyncExternalStore } from 'react'
 import type { GameEvent, GameState } from '../../sim/types'
-import { getState, onEvents } from '../store'
+import { getState, onEvents, simRate } from '../store'
 import { cuesFor, memoryFrom, mergeBatch, ringHeard } from './cues'
 import type { Cue, CueMemory } from './cues'
 import { LAPTOP_PAN, listenerOf, mixFor, musicInputsOf, targetIntensity } from './mix'
@@ -270,7 +270,7 @@ function duckMusic(level: number, t: number, len: number): void {
 }
 
 /** Sounds the UI plays directly (sim events are handled inside the audio module through onEvents). */
-export type SfxName = 'key' | 'send' | 'click' | 'deny' | 'step' | 'door' | 'stairs' | 'open' | 'close'
+export type SfxName = 'key' | 'send' | 'click' | 'deny' | 'typo' | 'step' | 'door' | 'stairs' | 'open' | 'close'
 
 let footCount = 0
 /** Play a UI sound, panned to the side it belongs to. Does nothing before initAudio or while muted. */
@@ -397,7 +397,8 @@ function pumpTicks(s: GameState, now: number): void {
     tick.on = true
     tick.next = now + 0.3 // after the "called on" sting
   }
-  const fast = callout !== null && callout.timeLeft < 2.5
+  // The last 2.5 real seconds tick twice as fast: the sim's timeLeft runs slower typing the words (store simRate).
+  const fast = callout !== null && callout.timeLeft / simRate() < 2.5
   while (tick.next < now + LOOKAHEAD) {
     SOUNDS.tick.play({ ctx: ctx!, dest: g!.sides.work }, tick.next, { n: tick.n++ })
     tick.next += fast ? 0.25 : 0.5

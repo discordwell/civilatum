@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import type { Ending, GameState } from '../../sim/types'
 import { sfx } from '../audio'
 import { Button, Stage, cx } from '../kit'
-import { useGame } from '../store'
+import { inputMode, useGame } from '../store'
 import { GameBackdrop } from './Backdrop'
 import { bestText, eraOf, shareLine } from './copy'
 import { KEY_GATES, stepAt, useScreenKeys, useTimeline } from './hooks'
@@ -62,7 +62,7 @@ async function copyText(text: string): Promise<boolean> {
 // record of it would read as a tie with itself.
 const recorded = new WeakMap<GameState, WinRecord>()
 function recordOnce(s: GameState, ending: Ending): WinRecord {
-  const r = recorded.get(s) ?? recordWin(s.realism, ending.days, ending.rank, s.seed)
+  const r = recorded.get(s) ?? recordWin(s.realism, ending.days, ending.rank, s.seed, Date.now(), inputMode())
   recorded.set(s, r)
   return r
 }
@@ -79,15 +79,15 @@ function EndingView({ onPlayAgain }: { onPlayAgain: () => void }) {
   const won = ending.kind === 'won'
   const v = VERDICT[ending.kind]
   const [record] = useState<WinRecord | null>(() => (won ? recordOnce(s, ending) : null))
-  const [best] = useState(() => readBest()[s.realism])
+  const [best] = useState(() => readBest(inputMode())[s.realism])
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
   const { t } = useTimeline(1600)
 
   // A finished run has nothing to continue.
   useEffect(() => clearSave(), [])
 
-  const line = shareLine(ending, s.realism, s.project.tier)
-  const bestLine = bestText(s.realism, ending.days, record, best?.days)
+  const line = shareLine(ending, s.realism, s.project.tier, inputMode())
+  const bestLine = bestText(s.realism, ending.days, record, best?.days, inputMode())
   const copy = () => {
     sfx('click', 'center')
     void copyText(line).then((ok) => {

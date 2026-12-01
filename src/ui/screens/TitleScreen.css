@@ -39,8 +39,9 @@
   color: var(--game-ink);
 }
 
-/* ---------- realism: three keys to pick from ---------- */
-.sc-modes { grid-column: 2 / 4; grid-row: 4; display: grid; grid-template-columns: repeat(3, minmax(232px, auto)); justify-content: start; gap: 14px; }
+/* ---------- realism: three keys to pick from; beside them, mash or type ---------- */
+.sc-pick { grid-column: 2 / 4; grid-row: 4; display: flex; align-items: stretch; gap: 14px; }
+.sc-modes { display: grid; grid-template-columns: repeat(3, minmax(232px, auto)); justify-content: start; gap: 14px; }
 .sc-mode {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -77,6 +78,35 @@
 .sc-mode-cards i.sc-card-on { width: 10px; height: 10px; background: var(--home-sky); box-shadow: 0 0 8px rgba(124, 200, 255, 0.7); }
 .sc-mode.sc-on .sc-mode-cards i.sc-card-on { background: var(--game-lamp); box-shadow: 0 0 9px rgba(255, 181, 71, 0.8); }
 .sc-mode-best { grid-column: 1 / -1; font-size: 12.5px; font-weight: 750; color: var(--meter-security); }
+
+/* (user, 2026-11-30) "type the words instead of keyboard mashing": two smaller keys stacked beside the modes */
+.sc-inputs { display: flex; flex-direction: column; gap: 8px; min-width: 150px; }
+.sc-input {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-game-card);
+  background-color: rgba(31, 24, 44, 0.9);
+  backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 0 1px var(--game-line);
+  text-align: left;
+  color: var(--game-dim);
+  transition: box-shadow var(--t-blip), background-color var(--t-blip);
+}
+.sc-input:hover { background-image: linear-gradient(rgba(255, 181, 71, 0.08), rgba(255, 181, 71, 0.08)); box-shadow: inset 0 0 0 1px rgba(255, 181, 71, 0.55); }
+.sc-input.sc-on {
+  background-image: linear-gradient(180deg, rgba(255, 181, 71, 0.18), rgba(255, 181, 71, 0.05));
+  box-shadow: inset 0 0 0 2px var(--game-lamp), 0 10px 26px rgba(255, 181, 71, 0.16);
+  color: var(--game-ink);
+}
+.sc-input .k-kbd { min-width: 30px; height: 30px; border-radius: 8px; font-size: 15px; }
+.sc-input-name { font-size: 20px; font-weight: 880; font-style: italic; font-stretch: 114%; line-height: 1; }
+.sc-input.sc-on .sc-input-name { color: var(--game-lamp); }
+.sc-snail { margin-left: auto; color: var(--game-dim); }
+.sc-input.sc-on .sc-snail { color: var(--game-lamp); }
 
 /* ---------- start ---------- */
 .sc-title-go { grid-column: 2; grid-row: 6; display: flex; align-items: center; gap: 22px; }
@@ -115,11 +145,5 @@
 .sc-keys .k-kbd { min-width: 32px; height: 32px; border-radius: 9px; font-size: 16px; }
 .sc-keys .k-kbd-word { font-size: 13px; padding: 0 8px; }
 .sc-key-lock { width: 15px; height: 17px; margin-left: -1px; color: var(--game-dim); }
-
-/* the mashed keys sit at different depths, like fingers on them */
-.sc-key-mash { gap: 4px; }
-.sc-key-mash .k-kbd:nth-child(2) { transform: translateY(3px); box-shadow: 0 0 0 var(--game-lamp-deep); }
-.sc-key-mash .k-kbd:nth-child(3) { transform: translateY(1px); box-shadow: 0 1px 0 var(--game-lamp-deep); }
-.sc-key-mash > span { margin-left: 8px; }
 
 .sc-disclaimer { grid-column: 2 / 4; grid-row: 9; align-self: start; font-size: 11.5px; font-weight: 550; color: rgba(183, 166, 196, 0.75); }

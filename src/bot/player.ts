@@ -204,7 +204,7 @@ export function canTake(s: GameState, a: Action): boolean {
   if (a.type === 'work/codeDigit') return atLockScreen(s) // the one key the lock screen takes
   // (user, 2026-11-30) Chat is answered only in Slacker, and mail worked only in the mail app.
   if (a.type === 'work/ping') return canUseApp(s, 'chat')
-  if (a.type === 'work/typeReply' || a.type === 'work/respond' || a.type === 'work/archive') return canUseApp(s, 'mail')
+  if (a.type === 'work/typeReply' || a.type === 'work/typeReplyText' || a.type === 'work/respond' || a.type === 'work/archive') return canUseApp(s, 'mail')
   const place = actionPlace(a)
   if (!place) return canTakeHere(s, a)
   if (!canUse(s, place.view)) return false

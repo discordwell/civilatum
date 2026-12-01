@@ -4,7 +4,7 @@
 import type { GameState, System, WorkApp } from '../../types'
 import { canUse, clamp } from '../../util'
 import { WORK } from './tuning'
-import { archive, respond, tickEmails, typeReply } from './emails'
+import { archive, respond, tickEmails, typeReply, typeReplyText } from './emails'
 import { replyToPing, scheduleNextPing, tickPings } from './pings'
 import { tickPresence, tickSignIn, typeCodeDigit } from './presence'
 import { answerCallout, joinMeeting, planDay, tickMeetings } from './meetings'
@@ -12,7 +12,7 @@ import { answerCallout, joinMeeting, planDay, tickMeetings } from './meetings'
 export { WORK } from './tuning'
 export { REASON } from './shared'
 export { isBossPing } from './pings'
-export { ACTION_NAME, EMAIL_WANTS, wantedLine } from './emails'
+export { ACTION_NAME, EMAIL_WANTS, replyPerKey, wantedLine } from './emails'
 export { atLockScreen, sitDownAtWork, workLocked, workSilent } from './presence'
 
 // An item with no time at all (emailTimeMult or pingTimeMult at 0) is already at the top.
@@ -68,6 +68,9 @@ export const workSystem: System = {
     switch (a.type) {
       case 'work/typeReply':
         if (canUseApp(s, 'mail')) typeReply(s, a.emailId, a.keys)
+        return true
+      case 'work/typeReplyText':
+        if (canUseApp(s, 'mail')) typeReplyText(s, a.emailId, a.chars)
         return true
       case 'work/respond':
         if (canUseApp(s, 'mail')) respond(s, a.emailId)

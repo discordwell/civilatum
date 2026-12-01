@@ -11,7 +11,7 @@ import { addAccount, agentSlots, usagePerSec } from '../compute'
 import { typingFactor } from '../economy'
 import { issueDrag } from '../feed'
 import { adjustSecurity } from '../job'
-import { AGENT_TUNING, REALISM_RULES, agentEfficiency, agentsUrgency, canClose, currentCard, promptQuality } from '.'
+import { AGENT_TUNING, REALISM_RULES, agentEfficiency, agentsUrgency, canClose, currentCard, promptAhead, promptQuality } from '.'
 import { takeTurn } from './lifecycle'
 import { recomputeMods } from '../upgrades'
 import { holdWorkStill, skipToEvening } from '../../testkit'
@@ -170,6 +170,25 @@ describe('prompting', () => {
     expect(hangry.agent.draft.length).toBeLessThan(fed.agent.draft.length)
     const expected = 10 * hangry.s.mods.charsPerKey * hangry.s.mods.typingMult * typingFactor(hangry.s)
     expect(Math.abs(hangry.agent.draft.length - expected)).toBeLessThanOrEqual(1)
+  })
+
+  // (user, 2026-11-30) "I'd like to try a system where you have to type the words instead of keyboard mashing."
+  it('types exactly the characters type mode sends, into the text promptAhead showed, with no dice', () => {
+    const g = new Session()
+    g.s.economy.hunger = 5 // hangry changes what a mashed key types, never a typed character
+    const ahead = promptAhead(g.s, g.agent)
+    expect(ahead.length).toBeGreaterThanOrEqual(g.s.mods.fullPromptChars)
+    const dice = g.s.rng
+    for (let i = 0; i < ahead.length + 20; i++) g.act({ type: 'agents/typeText', agentId: g.agent.id, chars: 1 })
+    expect(g.s.rng).toBe(dice)
+    expect(g.agent.draft).toBe(ahead) // every prompt it appended on the way is the one promptAhead promised
+    expect(promptAhead(g.s, g.agent)).toBe('')
+
+    g.act({ type: 'agents/send', agentId: g.agent.id })
+    const next = promptAhead(g.s, g.agent)
+    g.act({ type: 'agents/typeText', agentId: g.agent.id, chars: 7 })
+    expect(g.agent.draft).toBe(next.slice(0, 7))
+    expect(promptAhead(g.s, g.agent)).toBe(next.slice(7))
   })
 
   it('only reaches the agents from the home laptop', () => {

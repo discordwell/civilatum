@@ -7,6 +7,8 @@ import { INCIDENT_TUNING } from '../../sim/systems/incident'
 import { BASE_MODS } from '../../sim/systems/upgrades'
 import type { Ending, GameState, IncidentState, Realism } from '../../sim/types'
 import { fmtClock } from '../../sim/util'
+import type { InputMode } from '../typing/model'
+import { timeScaleOf } from '../typing/pace'
 import type { WinRecord } from './save'
 
 export interface RealismCopy {
@@ -14,6 +16,8 @@ export interface RealismCopy {
   key: string
   name: string
   label: string // at most four words
+  /** The label typing the words, where it differs: Vibes is "Just mash" or "Just type". */
+  typed?: string
   /** How many of ten prompts you type end in a decision card: the rule the sim runs, drawn as ten marks. A card's
    * own run never ends in another card (agents/lifecycle endRun), so the share is of the runs a typed prompt starts. */
   cardsIn10: number
@@ -24,13 +28,44 @@ const cardsIn10 = (r: Realism) => Math.round(REALISM_RULES[r].cardChance * 10)
 // (user, 2026-11-28) "Too many words. Having words at the beginning makes it hard." A mode is its name and a label
 // of at most four words; the ten marks under it show how often a prompt ends in a decision.
 export const REALISM_COPY: readonly RealismCopy[] = [
-  { id: 'vibes', key: '1', name: 'Vibes', label: 'Just mash', cardsIn10: cardsIn10('vibes') },
+  { id: 'vibes', key: '1', name: 'Vibes', label: 'Just mash', typed: 'Just type', cardsIn10: cardsIn10('vibes') },
   { id: 'standard', key: '2', name: 'Standard', label: 'Some real decisions', cardsIn10: cardsIn10('standard') },
   { id: 'staff', key: '3', name: 'Staff Engineer', label: 'A decision every prompt', cardsIn10: cardsIn10('staff') },
 ]
 
 export function realismCopy(r: Realism): RealismCopy {
   return REALISM_COPY.find((m) => m.id === r) ?? REALISM_COPY[1]!
+}
+
+/** A realism mode's label for the input mode picked beside it. */
+export function realismLabel(m: RealismCopy, input: InputMode): string {
+  return input === 'type' ? (m.typed ?? m.label) : m.label
+}
+
+export interface InputCopy {
+  id: InputMode
+  key: string
+  name: string // one word (user, 2026-11-28: "Too many words.")
+  past: string // how a run was played: "Standard, typed"
+  /** How many times slower the day runs than mashing: 1 for mash. */
+  slower: number
+}
+
+// (user, 2026-11-30) "I'd like to try a system where you have to type the words instead of keyboard mashing--slow the
+// game progression down proportionately." Two input modes beside the realism modes, a word each.
+export const INPUT_COPY: readonly InputCopy[] = [
+  { id: 'mash', key: 'M', name: 'Mash', past: 'mashed', slower: 1 },
+  { id: 'type', key: 'T', name: 'Type', past: 'typed', slower: Math.round(10 / timeScaleOf('type')) / 10 },
+]
+
+export function inputCopy(m: InputMode): InputCopy {
+  return INPUT_COPY.find((c) => c.id === m) ?? INPUT_COPY[0]!
+}
+
+/** The realism mode's name, and how it was played when that was typing: "Standard", "Standard (typed)". */
+function modeName(realism: Realism, input: InputMode): string {
+  const name = realismCopy(realism).name
+  return input === 'mash' ? name : `${name} (${inputCopy(input).past})`
 }
 
 /** 'C+' -> 'C'. Anything that is not a letter grade reads as no grade yet. */
@@ -84,8 +119,8 @@ export function eraOf(tier: number): string {
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 
 /** The ending's line about this mode's record: only what is true, and only a record this browser kept; none without one. */
-export function bestText(realism: Realism, runDays: number, record: WinRecord | null, bestDays: number | undefined): string {
-  const mode = realismCopy(realism).name
+export function bestText(realism: Realism, runDays: number, record: WinRecord | null, bestDays: number | undefined, input: InputMode = 'mash'): string {
+  const mode = modeName(realism, input)
   switch (record?.kind) {
     case 'first':
       return `Your first ship on ${mode}. That is the record now.`
@@ -109,13 +144,24 @@ export function continueCopy(info: { day: number; phase: 'brief' | 'summary' }):
     : { button: `Continue day ${info.day}`, opens: `Opens the day ${info.day} morning brief` }
 }
 
+/**
+ * The title's two buttons with a save: Continue plays on in the save's input mode, whatever is picked, and New run
+ * starts in the picked one. When the two differ, each names its mode, so Enter after picking the other is no surprise:
+ * "Continue mashed" (the note under it still says which day it opens), "New typed run on Standard".
+ */
+export function goButtons(info: { day: number; phase: 'brief' | 'summary'; input: InputMode }, picked: InputMode, realism: Realism): { resume: string; fresh: string } {
+  const name = realismCopy(realism).name
+  if (info.input === picked) return { resume: continueCopy(info).button, fresh: `New run on ${name}` }
+  return { resume: `Continue ${inputCopy(info.input).past}`, fresh: `New ${inputCopy(picked).past} run on ${name}` }
+}
+
 /** Where the game lives. The trailing slash matters: hosts that serve index.html at the bare path without
  * redirecting break its relative asset URLs, and the page comes up blank. */
 export const GAME_URL = 'discordwell.com/civilatum/'
 
 /** The line a player pastes into a group chat. Keep "I shipped Civilatum in N days without getting fired". */
-export function shareLine(ending: Ending, realism: Realism, tier: number): string {
-  const mode = realismCopy(realism).name
+export function shareLine(ending: Ending, realism: Realism, tier: number, input: InputMode = 'mash'): string {
+  const mode = modeName(realism, input)
   const era = eraOf(tier)
   switch (ending.kind) {
     case 'won':
