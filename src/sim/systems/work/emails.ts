@@ -148,12 +148,23 @@ function openEmail(s: GameState, emailId: string): Email | undefined {
   return s.work.emails.find((e) => e.id === emailId && e.state === 'open')
 }
 
-/** Mash-typing a reply, into any email: each key fills replyCharsPerKey x typingMult x typingFactor characters. */
+/** Reply characters one mashed keystroke fills: replyCharsPerKey x typingMult x typingFactor. */
+export function replyPerKey(s: GameState): number {
+  return s.mods.replyCharsPerKey * s.mods.typingMult * typingFactor(s)
+}
+
+/** Mash-typing a reply, into any email: each key fills replyPerKey characters. */
 export function typeReply(s: GameState, emailId: string, keys: number): void {
   const e = openEmail(s, emailId)
   if (!e || !(keys > 0)) return // also turns away NaN, which would unlock Enter
-  const perKey = s.mods.replyCharsPerKey * s.mods.typingMult * typingFactor(s)
-  e.replyTyped = Math.min(e.replyText.length, e.replyTyped + keys * perKey)
+  e.replyTyped = Math.min(e.replyText.length, e.replyTyped + keys * replyPerKey(s))
+}
+
+/** (user, 2026-11-30: "type the words") Type mode: `chars` characters of the reply, typed one for one. */
+export function typeReplyText(s: GameState, emailId: string, chars: number): void {
+  const e = openEmail(s, emailId)
+  if (!e || !(chars > 0)) return
+  e.replyTyped = Math.min(e.replyText.length, e.replyTyped + Math.floor(chars))
 }
 
 /** Send the typed reply. Responding stays one email at a time, and the whole reply must be typed. */

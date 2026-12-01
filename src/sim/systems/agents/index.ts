@@ -15,6 +15,7 @@ import { tickAgents } from './tick'
 
 export { AGENT_NAMES, activeAgents, agentEfficiency, agentsUrgency, canClose, canSend, closeRefusal, currentCard, draftQuality, efficiency, fleetEfficiency, inWorkflow, makeAgent, offRails, promptQuality, sameTargetShare } from './roster'
 export { turnDef } from './lifecycle'
+export { promptAhead, promptCharsPerKey } from './actions'
 export { streamShowsTurn } from './terminal'
 export { AGENT_TUNING, REALISM_RULES } from './tuning'
 

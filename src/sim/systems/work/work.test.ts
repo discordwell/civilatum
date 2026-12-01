@@ -148,6 +148,21 @@ describe('email', () => {
     expect(of(sent, 'emailHandled')[0]).toMatchObject({ emailId: e.id, result: 'right', action: 'respond', by: 'you' })
   })
 
+  // (user, 2026-11-30) "I'd like to try a system where you have to type the words instead of keyboard mashing."
+  it('fills a reply one character for each character type mode sends, hangry or not', () => {
+    const s = newDay(5)
+    s.mods.workLoad = 20
+    s.economy.hunger = 5
+    playUntil(s, () => openEmail(s, (e) => e.kind === 'ask') !== undefined)
+    const e = openEmail(s, (x) => x.kind === 'ask')!
+    act(s, { type: 'work/typeReplyText', emailId: e.id, chars: 3 })
+    expect(e.replyTyped).toBe(3)
+    for (let i = 0; i < e.replyText.length; i++) act(s, { type: 'work/typeReplyText', emailId: e.id, chars: 1 })
+    expect(e.replyTyped).toBe(e.replyText.length)
+    act(s, { type: 'work/respond', emailId: e.id })
+    expect(e.state).toBe('done')
+  })
+
   it('gives every email a reply of its own that fills the same way, so mashing never tells you its kind', () => {
     const s = newDay(5)
     s.mods.workLoad = 20
