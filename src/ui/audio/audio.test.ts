@@ -110,6 +110,21 @@ describe('which events make which sounds', () => {
     expect(hear(s, status('limited', 'idle'))).toEqual([])
   })
 
+  // (user, 2026-11-30) The stream shows a wrong turn at any visibility; the hooks' chime only makes it easier to catch.
+  it('sounds a wrong turn only once the hooks chime, and your steer like a right call', () => {
+    const s = busyState()
+    const turn = (stage: 'taken' | 'steered' | 'caught' | 'landed') => ({ type: 'wrongTurn', agentId: 'agent1', turnId: 'square-grid', stage }) as const
+    for (const vis of [0, 1]) {
+      s.mods.agentVisibility = vis
+      expect(hear(s, turn('taken'))).toEqual([])
+    }
+    s.mods.agentVisibility = 2
+    expect(ids(hear(s, turn('taken')))).toEqual(['drift'])
+    expect(ids(hear(s, turn('steered')))).toEqual(['decisionRight'])
+    expect(hear(s, turn('caught'))).toEqual([])
+    expect(hear(s, turn('landed'))).toEqual([])
+  })
+
   it('always sounds a permission prompt, whatever the visibility', () => {
     const s = busyState()
     s.mods.agentVisibility = 0
