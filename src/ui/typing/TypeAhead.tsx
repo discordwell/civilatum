@@ -1,7 +1,7 @@
-// Type mode's text to type (user, 2026-11-30: "type the words instead of keyboard mashing"), drawn after the caret of
-// a prompt or a reply: the next letter in a box, a wrong key marked on it in red until a right key or Backspace, a
-// hungry fumble as a wobble, and the rest of a word Space would finish for you underlined. The screen draws what is
-// typed; this draws what is not.
+// Type mode's text to type (user, 2026-11-30: "type the words instead of keyboard mashing"), drawn after what a prompt
+// or a reply has typed: the next letter in a box (it is the cursor), a wrong key struck through in red before it until
+// a right key or Backspace, a hungry fumble as a wobble, and the rest of a word Space would finish for you underlined.
+// The screen draws what is typed; this draws what is not.
 import { cx } from '../kit'
 import { completesTo, cursorAt } from './model'
 import type { Mark } from './hands'
@@ -34,11 +34,15 @@ export function TypeAhead({ text, at, credit, ratio, mark, fumble, max = 120, cl
   return (
     <span className={cx('tt', className)}>
       {filled && <span className="tt-rest">{filled}</span>}
+      {mark && (
+        <s key={mark.n} className="tt-typo">
+          {mark.key === ' ' ? '␣' : mark.key}
+        </s>
+      )}
       {next && (
         <span
           key={mark ? `m${mark.n}` : fumble !== null ? `f${fumble}` : 'n'}
           className={cx('tt-next', next === ' ' && 'tt-space', mark && 'tt-wrong', !mark && fumble !== null && 'tt-fumble', done !== null && 'tt-finish')}
-          data-typed={mark?.key}
         >
           {next}
         </span>

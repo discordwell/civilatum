@@ -366,7 +366,7 @@ function Compose({ s, e, reply: r, mash, onType }: { s: GameState; e: Email; rep
         </span>
         <p className="wi-text">
           {r.started ? r.typed : null}
-          {!r.complete && <i className="wi-caret" />}
+          {!r.complete && !words && <i className="wi-caret" />}
           {!r.started && !words && <span className="wi-ph">Mash any keys to write your reply</span>}
           {ahead && hand && !r.complete && <TypeAhead className="wi-ahead" text={ahead.text} at={ahead.at} credit={hand.credit} ratio={typingRatio(s, 'work')} mark={hand.mark} fumble={hand.fumble} />}
           {r.complete && <span className="wi-ready">Ready to send</span>}

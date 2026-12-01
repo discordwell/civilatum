@@ -8,6 +8,7 @@ export const INPUT_MODES: readonly InputMode[] = ['mash', 'type']
 export const isInputMode = (x: unknown): x is InputMode => x === 'mash' || x === 'type'
 
 const LETTER = /\p{L}/u
+const EPS = 1e-9
 const SPACE = /\s/
 
 /** A letter as a typist means it: lower case, accents off. "É" and "e" are the same key. */
@@ -106,7 +107,8 @@ export function pressKey(text: string, at: number, key: string, credit = 0, rati
   const q = nextKeyed(keyed, at)
   const land = (to: number, cost: number, kind: 'right' | 'complete' = 'right'): KeyResult => {
     const bank = credit + ratio
-    return bank < cost ? { kind: 'fumble', credit: bank } : { kind, to, credit: bank - cost }
+    // A hair of slack: 0.4 + 0.6 is 0.9999999999999999 in floating point, and must still pay for a letter.
+    return bank < cost - EPS ? { kind: 'fumble', credit: bank } : { kind, to, credit: Math.max(0, bank - cost) }
   }
   if (q >= text.length) return at < text.length && typesText(key) ? land(text.length, 1) : { kind: 'done' }
   if (!typesText(key)) return { kind: 'harmless' }
@@ -114,7 +116,7 @@ export function pressKey(text: string, at: number, key: string, credit = 0, rati
   if (key === ' ') {
     if (SPACE.test(want)) return land(nextKeyed(keyed, q + 1), 1)
     const rest = restOfWord(text, at)
-    if (rest && credit + ratio >= rest.keys) return land(rest.to, rest.keys, 'complete')
+    if (rest && credit + ratio >= rest.keys - EPS) return land(rest.to, rest.keys, 'complete')
     return rest ? { kind: 'wrong' } : { kind: 'harmless' } // a space at the start of a word is one too many
   }
   if (LETTER.test(want) && fold(key) === fold(want)) return land(nextKeyed(keyed, q + 1), 1)
@@ -124,5 +126,5 @@ export function pressKey(text: string, at: number, key: string, credit = 0, rati
 /** Where the letters a Space would finish for you now end (the cursor to there), or null when it would not. */
 export function completesTo(text: string, at: number, credit: number, ratio: number): number | null {
   const rest = restOfWord(text, at)
-  return rest && credit + ratio >= rest.keys ? rest.end : null
+  return rest && credit + ratio >= rest.keys - EPS ? rest.end : null
 }

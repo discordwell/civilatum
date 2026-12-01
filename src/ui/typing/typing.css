@@ -9,31 +9,16 @@
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
 .tt-next.tt-space { padding: 0 0.12em; }
-/* A wrong key: the letter it missed goes red and shakes, with the key you pressed over it, until a right key or
+/* A wrong key: struck through in red where it was typed, the letter it missed red and shaking, until a right key or
    Backspace. */
+.tt-typo { display: inline-block; color: #ff4f66; text-decoration: line-through 2px; animation: tt-shake 0.2s ease-out; }
 .tt-next.tt-wrong {
   color: #ff4f66;
   background: rgba(255, 79, 102, 0.22);
   box-shadow: inset 0 -2px 0 #ff4f66;
-  animation: tt-shake 0.2s ease-out;
-}
-.tt-next.tt-wrong::after {
-  content: attr(data-typed);
-  position: absolute;
-  left: 50%;
-  bottom: 88%;
-  transform: translateX(-50%);
-  padding: 0 3px;
-  border-radius: 3px;
-  font-size: 0.72em;
-  line-height: 1.2;
-  font-weight: 700;
-  color: #fff;
-  background: #e8354d;
-  pointer-events: none;
 }
 /* Hangry: the right key, and nothing went in. */
-.tt-next.tt-fumble { color: #e9a23b; box-shadow: inset 0 -2px 0 #e9a23b; animation: tt-wobble 0.26s ease-out; }
+.tt-next.tt-fumble { display: inline-block; color: #e9a23b; background: rgba(233, 162, 59, 0.25); box-shadow: inset 0 -2px 0 #e9a23b; animation: tt-wobble 0.26s ease-out; }
 /* The rest of a word Space would finish for you. */
 .tt-finish { text-decoration: underline dotted; text-underline-offset: 3px; opacity: 0.9; }
 .tt-space-hint { margin-left: 1px; font-size: 0.82em; opacity: 0.85; }
@@ -48,5 +33,5 @@
   40% { transform: translateY(2px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tt-next.tt-wrong, .tt-next.tt-fumble { animation: none; }
+  .tt-typo, .tt-next.tt-fumble { animation: none; }
 }

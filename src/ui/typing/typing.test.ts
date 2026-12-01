@@ -99,6 +99,8 @@ describe('typing speed in type mode', () => {
     expect(keysFor('abcdefghij', 0.6)).toBe(17) // 10 / 0.6, rounded up: 2 of every 5 right keys fumble
     expect(pressKey('ab', 0, 'a', 0, 0.6)).toEqual({ kind: 'fumble', credit: 0.6 })
     expect(pressKey('ab', 0, 'a', 0.6, 0.6)).toMatchObject({ kind: 'right', to: 1 })
+    // Regression (browser check): 1.4 - 1 + 0.6 is 0.9999999999999999, and fumbled a key that had paid in full.
+    expect(pressKey('ab', 0, 'a', 1.4 - 1, 0.6)).toMatchObject({ kind: 'right', to: 1 })
   })
 
   it('finishes a word on Space once research has banked its other letters', () => {
