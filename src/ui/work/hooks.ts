@@ -2,12 +2,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SIM_MIN_PER_SEC } from '../../sim/types'
 
-/** A bureaucratic reply that sits in the inbox status bar for a few seconds after you click a decorative button. */
-export function useJokes(): { line: string | null; say: (text: string) => void } {
-  const [line, setLine] = useState<string | null>(null)
+/**
+ * A bureaucratic reply that shows for a few seconds after you click a decorative button or press a key with nothing
+ * to do: in the inbox status bar, or as a Slackerbot note while Slacker is in front. `where` is the app it was said
+ * in, so a line about the mail app never follows you into Slacker, or the other way.
+ */
+export function useJokes<W>(): { line: { text: string; where: W } | null; say: (text: string, where: W) => void } {
+  const [line, setLine] = useState<{ text: string; where: W } | null>(null)
   const timer = useRef<number | null>(null)
-  const say = useCallback((text: string) => {
-    setLine(text)
+  const say = useCallback((text: string, where: W) => {
+    setLine({ text, where })
     if (timer.current !== null) window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setLine(null), 4200)
   }, [])

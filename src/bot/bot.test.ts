@@ -96,11 +96,14 @@ describe('the balance bot', () => {
     for (const { t, ev } of events) if (ev.type === 'emailArrived') arrived.set(ev.emailId, t)
     let answered = 0
     for (const a of actions) {
-      if (a.action.type !== 'work/email' || a.action.action === 'delegate') continue
-      const t0 = arrived.get(a.action.emailId)
-      if (t0 === undefined) continue
-      answered++
-      expect(a.t - t0).toBeGreaterThanOrEqual(limits.reactionSec + limits.read.email - 0.11)
+      // An archive is one action for every email read and judged to want it (user, 2026-11-30); each was read first.
+      const ids = a.action.type === 'work/respond' ? [a.action.emailId] : a.action.type === 'work/archive' ? a.action.emailIds : []
+      for (const id of ids) {
+        const t0 = arrived.get(id)
+        if (t0 === undefined) continue
+        answered++
+        expect(a.t - t0).toBeGreaterThanOrEqual(limits.reactionSec + limits.read.email - 0.11)
+      }
     }
     expect(answered).toBeGreaterThan(10)
   })
@@ -112,14 +115,16 @@ describe('the balance bot', () => {
         skills: { email: skill, phish: skill, ping: skill, cards: [skill, skill, skill], permission: skill, pitch: skill, issue: skill },
       }
       const { events } = watched(human, 2, 1)
-      const verdicts = events.flatMap(({ ev }) => (ev.type === 'emailHandled' && ev.action !== 'delegate') || ev.type === 'pingHandled' ? [ev.type === 'emailHandled' ? ev.correct : ev.good] : [])
+      // A response nobody needed is not a verdict either way: it only cost the typing (user, 2026-11-30).
+      const verdicts = events.flatMap(({ ev }) => (ev.type === 'emailHandled' && ev.by === 'you' && ev.result !== 'unneeded') || ev.type === 'pingHandled' ? [ev.type === 'emailHandled' ? ev.result === 'right' : ev.good] : [])
       return { right: verdicts.filter(Boolean).length, wrong: verdicts.filter((v) => !v).length }
     }
     const perfect = graded(1)
     const hopeless = graded(0)
-    expect(perfect.right).toBeGreaterThan(15)
+    // One day of mail and chat: rarer since Slacker (user, 2026-11-30), so a dozen verdicts or so.
+    expect(perfect.right).toBeGreaterThan(10)
     expect(perfect.wrong).toBe(0)
-    expect(hopeless.wrong).toBeGreaterThan(15)
+    expect(hopeless.wrong).toBeGreaterThan(10)
     expect(hopeless.right).toBe(0)
   })
 

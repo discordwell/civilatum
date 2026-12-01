@@ -66,7 +66,7 @@ The exploit probes each play the expert with one degenerate habit (`Profile.quir
 | `recruiter` | Recruits every neighbour and regular it can, as early as it can. |
 | `lazy` | Turns to work only for a blazing glow or to stay Active, and ignores the neglect rule. |
 | `meeting-skipper` | Never joins a meeting. |
-| `email-ignorer` | Never answers an email. |
+| `email-ignorer` | Never answers an email (the deputy still answers some). |
 | `energy-drinker` | Keeps an energy-drink buzz going all day. |
 
 In staff mode a player whose mean card accuracy is at least 0.75 lets runs end to take the cards (it stops
@@ -94,7 +94,7 @@ bedtime, or at the ending.
 | `accts` | Claude accounts held. |
 | `usage/cap` | Usage spent today over today's cap across every account. |
 | `work`, `home`, `room`, `hall`, `out` | Share of the day in each place: the two laptops, standing in the apartment, the hallway, and `out` past it (the roof, the lobby, the laundry room, the street). A trip counts toward the place it ends at. |
-| `handled`, `fumbled`, `missed` | Today's graded work items (meetings skipped count double). |
+| `handled`, `fumbled`, `missed` | Today's graded work items (meetings skipped count double; a response nobody needed counts in none). |
 | `sign-ins` | Walks to the work laptop that met the lock screen, over all walks to it (median of each). |
 | `upg` | Upgrades owned. |
 
@@ -155,16 +155,23 @@ and the median day finished. The last line is the order in which the first seed 
   (`WORK.presence.codeSec` later). The bot waits for the text, reads it a `reactionSec` after it lands, and types
   its four digits at `keysPerSec` (`work/codeDigit`, `Player.typeCode`). Its eyes do not count the lock screen as
   time at work (nor does the sim's neglect clock).
-- **What it does not read.** The right email action, whether an email is a phish, the good ping reply, the
-  right card option, whether a command is risky, what a pitch is worth and what an issue really is. The
-  `judge*` methods resolve each of these with a roll against the profile's `skills`. Decision-card accuracy is
-  set per difficulty.
+- **What it does not read.** What an email wants (Respond or Archive), whether it is a phish, the good ping reply,
+  the right card option, whether a command is risky, what a pitch is worth and what an issue really is. The
+  `judge*` methods resolve each of these with a roll against the profile's `skills`: a phish is spotted with
+  `skills.phish` (else answered), the rest read with `skills.email`. Decision-card accuracy is set per difficulty.
+- **Mail and Slacker** (user, 2026-11-30). The work laptop shows one app at a time (`work.app`): every switch is an
+  action and a reaction time for the eyes to land (`Player.toApp`), so a ping costs a switch to Slacker and, later,
+  one back. It hears and sees a ping from the mail app (the badge, the sound, the preview), but answers it only in
+  Slacker. It reads its mail most pressing first: an email judged to want a response is typed and sent at once; one
+  judged to want Archive waits in its memory (`toArchive`) for one Archive of the lot, once nothing unread is left or
+  one of them is within 8 s of running out. The deputy answers on its own only what runs out.
 - **Hands.** A task is a list of steps: `read`, `act`, `mash`, `hold` (a containment) and `look`. Nothing lands
   while the player is walking, eating or doing a favor.
 
 ## Known gaps
 
-- The bot does not use delegation cleverly. It delegates the most pressing email when three items are open.
+- The bot never leaves an email for the deputy on purpose, and never responds to an FYI it knows wants Archive
+  (it only does so when its judgement fails).
 - It never posts to the feed beyond screenshots, never fixes real bugs (citing the Code of Conduct is free), and
   never uses coffee or energy drinks.
 - It never uses the vending machine, and never walks the world with the held arrow: every move is a goTo.

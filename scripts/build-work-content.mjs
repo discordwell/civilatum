@@ -20,8 +20,12 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DRAFTS = ['emails.final.json', 'pings-meetings.final.json']
 
-// Enums from content/types.ts and sim/types.ts.
+// The drafts' kinds and the one right action each was written for.
 const RIGHT_ACTIONS = { reply: ['reply'], approval: ['approve', 'deny'], fyi: ['archive'], phish: ['report'] }
+// (user, 2026-11-30) "Approve/deny/reply/archive/phish = confusing. Respond or archive." The game's kinds (sim/types.ts
+// EmailKind): mail that wanted a reply, an approval or a denial is an `ask` and wants a response; FYIs and phish want
+// Archive.
+const GAME_KIND = { reply: 'ask', approval: 'ask', fyi: 'fyi', phish: 'phish' }
 const TAGS = ['it', 'incident', 'hr', 'budget', 'congress', 'press', 'legal', 'vendor', 'facilities']
 const URGENCIES = [1, 2, 3]
 const PING_CONTEXTS = ['any', 'incident', 'heat', 'away', 'meeting']
@@ -52,8 +56,9 @@ const LEN = {
 
 // ---- Editorial tables ----------------------------------------------------------------------------------------
 
-// The drafts' "Squawk for Government" shares its name with the feed site, Squawk.
-const CHAT_APP_RENAME = new Map([['Squawk for Government', 'Confab for Government']])
+// The drafts' "Squawk for Government" shares its name with the feed site, Squawk; the chat app is Slacker.
+// (user, 2026-11-30) "Maybe like a second tab, 'Slacker' (slack reference) that you have to switch to."
+const CHAT_APP_RENAME = new Map([['Squawk for Government', 'Slacker']])
 
 // Colleagues renamed because a neighbour already has the name.
 const PERSON_RENAME = new Map([['Dana Whitcombe', 'Marcia Fendle']])
@@ -68,6 +73,29 @@ const TEXT_EDITS = [
   { id: 'phish-rate-your-breach', field: 'from.address', from: 'velvet-ransom', to: '{attackerSlug}' },
   { id: 'phish-rate-your-breach', field: 'body', from: 'Velvet Ransom', to: '{attacker}' },
 ]
+
+// (user, 2026-11-30) An approval is now answered by responding, so each carries the reply that makes the drafts' call:
+// the approve or the deny is in its words. Every approval needs one; an entry for anything else is a problem.
+const APPROVAL_REPLIES = new Map([
+  ['renew-antivirus-no-change', 'Approved. Renew it as is. Boring is the dream.'],
+  ['leave-request-two-days', 'Approved. Enjoy the two days. Do not check email.'],
+  ['travel-blockchain-synergy-maui', 'Denied. Synergize from your desks, please.'],
+  ['gaming-gpus-for-spreadsheets', 'No. The spreadsheets will lag with dignity.'],
+  ['require-mfa-admin-accounts', 'Yes. Today. Retire admin/admin with full honors.'],
+  ['domain-admin-for-new-intern', 'No. The intern gets a stapler and our trust.'],
+  ['take-bfc-payments-offline', 'GO. Take them offline now. I will brief upstairs.'],
+  ['vendor-breach-notice-72h', 'Approved. Send it now, well before hour 71.'],
+  ['vendor-disable-logging', 'Absolutely not. Logging stays on. Note who asked.'],
+  ['hacker-proof-usb-stick', 'Denied. We have skull stickers at home.'],
+  ['activate-forensics-retainer', 'Approved. Let them do forensics. That is the deal.'],
+  ['soc-overtime-and-pizza', 'Approved. Make it two pizzas. Morale is a control.'],
+  ['claude-autoreply-all-cio-email', 'No. Delete the draft to the Secretary. All of it.'],
+  ['expense-claude-credits-civilatum', 'Withdrawn. I will cover that one myself. Quietly.'],
+  ['reset-every-admin-password', 'Approved. Reset them all tonight. Kick them out.'],
+  ['delete-civilatum-repo', 'No. Litigation hold. Nobody touches the repo.'],
+  ['civilatum-poster-at-hearing', 'No. The poster stays home, laminated or not.'],
+  ['bring-bfc-back-online', 'Approved. Flip the switch, and watch it closely.'],
+])
 
 // Tags removed. Mail tagged `incident` waits until the breach is live; this one is the day-1 "probably nothing" that
 // comes before it.
@@ -183,6 +211,10 @@ export function curate(emailDraft, pingDraft, cast) {
     else stale.push(`tag drop: ${d.id} has no tag "${d.tag}"`)
   }
   for (const id of MEETING_LATER.keys()) if (!meetings.some((m) => m?.id === id)) stale.push(`meeting day: no meeting "${id}"`)
+  for (const id of APPROVAL_REPLIES.keys()) {
+    const e = emails.find((x) => x?.id === id)
+    if (e?.kind !== 'approval') bad(`approval reply "${id}"`, e ? `is for a ${e.kind} email` : 'matches no email')
+  }
 
   // The cast.
   text(chatAppName, 'chatAppName', 'name', LEN.chatApp)
@@ -226,6 +258,10 @@ export function curate(emailDraft, pingDraft, cast) {
     oneOf(e.correct, where, 'correct', RIGHT_ACTIONS[e.kind] ?? [])
     if (e.kind === 'reply') text(e.replyText, where, 'replyText', LEN.replyText)
     else if (e.replyText !== undefined) bad(where, `a ${e.kind} email has replyText`)
+    if (e.kind === 'approval') {
+      if (APPROVAL_REPLIES.has(e.id)) text(APPROVAL_REPLIES.get(e.id), where, 'approval reply', LEN.replyText)
+      else bad(where, 'is an approval with no entry in APPROVAL_REPLIES')
+    }
     oneOf(e.urgency, where, 'urgency', URGENCIES)
     if (!Number.isInteger(e.minDay) || e.minDay < 1) bad(where, `minDay is ${e.minDay}`)
     if (!Array.isArray(e.tags) || e.tags.length === 0) bad(where, 'has no tags')
@@ -297,7 +333,14 @@ export function curate(emailDraft, pingDraft, cast) {
   const ids = [...emails, ...pings, ...meetings].map((x) => x?.id)
   for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) bad('ids', `"${id}" is used more than once`)
 
-  return { tables: { chatAppName, people, emails, pings, meetings }, problems, stale }
+  // The game's kinds: an approval becomes an ask with its reply from APPROVAL_REPLIES; the drafts' `correct` goes.
+  const shipped = emails.map(({ correct: _correct, ...e }) => ({
+    ...e,
+    kind: GAME_KIND[e.kind],
+    ...(e.kind === 'approval' ? { replyText: APPROVAL_REPLIES.get(e.id) } : {}),
+  }))
+
+  return { tables: { chatAppName, people, emails: shipped, pings, meetings }, problems, stale }
 }
 
 // ---- Rendering ---------------------------------------------------------------------------------------------------
@@ -313,7 +356,6 @@ const renderEmail = (e) =>
     ['subject', q(e.subject)],
     ['body', q(e.body)],
     ['kind', q(e.kind)],
-    ['correct', q(e.correct)],
     ['replyText', e.replyText === undefined ? undefined : q(e.replyText)],
     ['urgency', e.urgency],
     ['minDay', e.minDay],

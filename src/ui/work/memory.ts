@@ -1,27 +1,32 @@
 // What the work laptop remembers about the run between frames and across a swivel away and back (the screen
-// unmounts while you look elsewhere). View state only: which email is open, what you did.
+// unmounts while you look elsewhere). View state only: which email is open, which are checked, what you picked.
 // The sim holds every rule and every number; nothing here changes the game.
-import type { EmailAction, GameState } from '../../sim/types'
+import type { GameState } from '../../sim/types'
+import type { CheckTrail, InboxSort } from './model'
 
 /** A pop over an item you just dealt with: how fast you were and what it did to your job security. */
 export interface Pop {
   text: string
-  tone: 'good' | 'bad'
+  tone: 'good' | 'bad' | 'info'
   at: number // clock.elapsedSec when it happened
 }
 
-/** What you did to an email, read off the sim's events when you did it. */
-export interface Did {
-  action: EmailAction
-  phish: boolean // the sim raised phishClicked: you (or your deputy) clicked it
+/** (user, 2026-11-30) Slacker's preview of a message that arrived while mail was in front. */
+export interface Preview {
+  pingId: string
+  at: number // clock.elapsedSec it arrived (or you sat down to it)
 }
 
 export interface WorkMemory {
   pickedId: string | null // the email you have open
-  focusPingId: string | null // a ping you brought forward
+  focusPingId: string | null // a Slacker conversation you brought forward
   sortKeys: Map<string, number> // email id -> its place in the inbox (see sortInbox)
+  sort: InboxSort // (user, 2026-11-30) "I should be able to organize my work": due soonest by default
+  checked: Set<string> // emails checked for one Archive of the lot
+  trail: CheckTrail | null // the Shift+arrow run that checked them, so going back unchecks (model shiftCheck)
+  typedAt: number // performance.now() of the last letter typed into an email: Backspace archives once it is armed
+  preview: Preview | null
   read: Set<string> // emails you have opened
-  did: Map<string, Did> // email id -> what you did to it
   chosen: Map<string, number> // ping id -> the reply you picked
   holdLeft: Map<string, number> // node id -> seconds a probe had left when you started containing it
   pops: Map<string, Pop> // 'email:<id>' | 'ping:<id>' | 'call:<meetingId>' | 'node:<id>' -> its pop
@@ -41,7 +46,7 @@ const memories = new WeakMap<GameState, WorkMemory>()
 export function memoryOf(s: GameState): WorkMemory {
   let m = memories.get(s)
   if (!m) {
-    m = { pickedId: null, focusPingId: null, sortKeys: new Map(), read: new Set(), did: new Map(), chosen: new Map(), holdLeft: new Map(), pops: new Map(), notice: { index: 0, checked: false, page: -1 } }
+    m = { pickedId: null, focusPingId: null, sortKeys: new Map(), sort: 'due', checked: new Set(), trail: null, typedAt: -Infinity, preview: null, read: new Set(), chosen: new Map(), holdLeft: new Map(), pops: new Map(), notice: { index: 0, checked: false, page: -1 } }
     memories.set(s, m)
   }
   return m
@@ -50,13 +55,19 @@ export function memoryOf(s: GameState): WorkMemory {
 /** Forget items that have left the screen, so a long run does not grow the maps without end. */
 export function forget(m: WorkMemory, s: GameState): void {
   for (const [key, pop] of m.pops) if (s.clock.elapsedSec - pop.at > 5 || s.clock.elapsedSec < pop.at) m.pops.delete(key)
-  if (m.read.size + m.did.size + m.chosen.size + m.holdLeft.size < 96) return
+  const isOpen = (id: string) => s.work.emails.some((e) => e.id === id && e.state === 'open')
+  for (const id of m.checked) if (!isOpen(id)) m.checked.delete(id)
+  if (m.trail && !m.trail.steps.every((step) => isOpen(step.id))) {
+    const steps = m.trail.steps.filter((step) => isOpen(step.id))
+    m.trail = steps.length > 0 ? { ...m.trail, steps } : null
+  }
+  if (m.read.size + m.chosen.size + m.holdLeft.size < 96) return
   const live = new Set<string>()
   for (const e of s.work.emails) live.add(e.id)
   for (const p of s.work.pings) live.add(p.id)
   for (const n of s.incident.nodes) if (n.state === 'probed') live.add(n.id)
   for (const id of m.read) if (!live.has(id)) m.read.delete(id)
-  for (const map of [m.did, m.chosen, m.sortKeys, m.holdLeft]) for (const id of map.keys()) if (!live.has(id)) map.delete(id)
+  for (const map of [m.chosen, m.sortKeys, m.holdLeft]) for (const id of map.keys()) if (!live.has(id)) map.delete(id)
 }
 
 /** The newest pop whose key starts with `prefix` ('ping:', 'call:'), for panels that show one at a time. */

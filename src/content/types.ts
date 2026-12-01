@@ -1,5 +1,5 @@
 // Shapes of the static content tables. Runtime copies of these live in GameState (see sim/types.ts).
-import type { EmailAction, EmailKind, PingReply, PlanId, PostCategory, SpotId } from '../sim/types'
+import type { EmailKind, PingReply, PlanId, PostCategory, SpotId } from '../sim/types'
 
 export interface TierDef {
   tier: number
@@ -36,9 +36,8 @@ export interface EmailDef {
   from: { name: string; address: string }
   subject: string
   body: string
-  kind: EmailKind
-  correct: Exclude<EmailAction, 'delegate'>
-  replyText?: string
+  kind: EmailKind // what it wants follows from it (sim work EMAIL_WANTS): an ask a response, the rest Archive
+  replyText?: string // an ask's own reply; the others take a decoy (work-decoys.ts)
   urgency: 1 | 2 | 3
   minDay: number
   tags: string[]

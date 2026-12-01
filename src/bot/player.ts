@@ -10,15 +10,15 @@
 //     A locked work laptop (you show Away; user, 2026-11-27) throws no glow at all: only the labelled alerts get
 //     through, and sitting back down at it shows its lock screen until you type the code texted to your phone
 //     (user, 2026-11-28): no eyes on the laptop meanwhile.
-// Hidden truths (the right action on an email, whether it is a phish, the good ping reply, the right decision-card
+// Hidden truths (what an email wants, whether it is a phish, the good ping reply, the right decision-card
 // option, whether a command is risky, what a pitch is worth, what an issue really is) are read only inside the
 // judge* methods, which roll the profile's skill: that roll is the human working it out, right or wrong.
 import { dispatch } from '../sim/core'
 import { TICK_SEC } from '../sim/types'
-import type { Action, Agent, Email, EmailAction, GameEvent, GameState, HomeTab, Issue, Ping, SpotId, View } from '../sim/types'
+import type { Action, Agent, Email, EmailAction, GameEvent, GameState, HomeTab, Issue, Ping, SpotId, View, WorkApp } from '../sim/types'
 import type { DecisionCard, DecisionOption, PitchDef } from '../content/types'
 import { canUse, canUseAt, isLookingAt, isWorkHours, standingIn } from '../sim/util'
-import { atLockScreen, workLocked, workUrgency } from '../sim/systems/work'
+import { EMAIL_WANTS, atLockScreen, canUseApp, workLocked, workUrgency } from '../sim/systems/work'
 import { incidentUrgency } from '../sim/systems/incident'
 import { agentsUrgency } from '../sim/systems/agents'
 import { canTakeDelivery } from '../sim/systems/economy'
@@ -45,8 +45,8 @@ export interface HumanLimits {
 
 /** Chance of getting a judgement right. These stand in for everything the bot may not read. */
 export interface Skills {
-  email: number // the right action on an ordinary email
-  phish: number // spotting a phish (and not crying phish on a real one)
+  email: number // the right action on an ordinary email: Respond to an ask, Archive an FYI
+  phish: number // spotting a phish (and archiving it instead of answering it)
   ping: number // a good quick reply
   cards: readonly [d1: number, d2: number, d3: number] // the right option on a decision card, by difficulty
   permission: number // telling a risky command from a safe one
@@ -201,6 +201,9 @@ function canTakeHere(s: GameState, a: Action): boolean {
 /** True when a person in this state could take the action: hands on its laptop and tab, or there for the world's. */
 export function canTake(s: GameState, a: Action): boolean {
   if (a.type === 'work/codeDigit') return atLockScreen(s) // the one key the lock screen takes
+  // (user, 2026-11-30) Chat is answered only in Slacker, and mail worked only in the mail app.
+  if (a.type === 'work/ping') return canUseApp(s, 'chat')
+  if (a.type === 'work/typeReply' || a.type === 'work/respond' || a.type === 'work/archive') return canUseApp(s, 'mail')
   const place = actionPlace(a)
   if (!place) return canTakeHere(s, a)
   if (!canUse(s, place.view)) return false
@@ -242,15 +245,6 @@ export class BotRng {
 const RING = 128 // ticks of signal history: reaction times up to 12.7 s
 const LOOK_SLACK_SEC = 3 // a trip that has not landed this long after the map says it should (the sim refused it) is given up
 const MASH_TIMEOUT_SEC = 30 // typing that never gets there (the sim stopped taking keys) is given up after this
-const PHISH_FALLS: readonly EmailAction[] = ['approve', 'reply', 'archive'] // what a fooled human does with a phish
-const WRONG_CALL: Record<Exclude<EmailAction, 'delegate'>, readonly EmailAction[]> = {
-  reply: ['archive', 'approve'],
-  approve: ['deny'],
-  deny: ['approve'],
-  archive: ['reply', 'approve'],
-  report: ['archive'],
-}
-const FALSE_ALARM_SHARE = 0.3 // of the ordinary emails a human gets wrong, the share they report as phish
 
 export interface ActionRecord {
   t: number // bot seconds since the run began
@@ -654,8 +648,23 @@ export class Player {
     return this.task1(`tab ${tab}`, { type: 'player/homeTab', tab })
   }
 
-  /** Read an email, work out what it wants (skill), type the reply if that is the call, and act. */
-  email(e: Email): Task {
+  /**
+   * (user, 2026-11-30) The work laptop shows one app at a time: bring `app` to the front (one click or Tab) and let
+   * the eyes land on it. Nothing when it is in front already.
+   */
+  private toApp(app: WorkApp): Step[] {
+    if (this.s.work.app === app) return []
+    return [
+      { kind: 'act', action: { type: 'work/app', app } },
+      { kind: 'read', sec: this.limits.reactionSec },
+    ]
+  }
+
+  /**
+   * Read an email and work out what it wants (skill). A response is typed and sent at once; an email judged to want
+   * Archive goes to `toArchive` instead, so the player archives a run of them in one action (archive()).
+   */
+  email(e: Email, toArchive: (emailId: string) => void): Task {
     const s = this.s
     let choice: EmailAction | null = null
     const decided = (): EmailAction => (choice ??= this.judgeEmail(e))
@@ -664,23 +673,34 @@ export class Player {
       label: 'email',
       valid: open,
       steps: [
+        ...this.toApp('mail'),
         { kind: 'read', sec: this.limits.read.email },
-        { kind: 'mash', done: () => decided() !== 'reply' || e.replyTyped >= e.replyText.length, key: (keys) => ({ type: 'work/typeReply', emailId: e.id, keys }) },
-        { kind: 'act', action: () => ({ type: 'work/email', emailId: e.id, action: decided() }) },
+        { kind: 'mash', done: () => decided() !== 'respond' || e.replyTyped >= e.replyText.length, key: (keys) => ({ type: 'work/typeReply', emailId: e.id, keys }) },
+        {
+          kind: 'act',
+          action: () => {
+            if (decided() === 'respond') return { type: 'work/respond', emailId: e.id }
+            toArchive(e.id)
+            return null // no hands yet: the archive waits for the batch
+          },
+        },
       ],
     }
   }
 
-  /** Hand an email to the deputy. Always accepted, limited per day. */
-  delegate(e: Email): Task {
-    return this.task1('delegate', { type: 'work/email', emailId: e.id, action: 'delegate' }, () => e.state === 'open')
+  /** Archive every email read and judged to want it, in one action. */
+  archive(emails: readonly Email[]): Task {
+    const ids = emails.map((e) => e.id)
+    return { label: 'archive', valid: always, steps: [...this.toApp('mail'), { kind: 'act', action: { type: 'work/archive', emailIds: ids } }] }
   }
 
+  /** Switch to Slacker if need be, read the ping and answer it (skill). */
   ping(ping: Ping): Task {
     return {
       label: 'ping',
       valid: () => ping.state === 'open' && this.s.work.pings.includes(ping),
       steps: [
+        ...this.toApp('chat'),
         { kind: 'read', sec: this.limits.read.ping },
         { kind: 'act', action: () => ({ type: 'work/ping', pingId: ping.id, reply: this.judgePing(ping) }) },
       ],
@@ -743,12 +763,12 @@ export class Player {
 
   // ---------- judgement: the only place hidden truths are read ----------
 
+  /** Respond or Archive: a phish is spotted with the phish skill (else answered), the rest read with the email skill. */
   judgeEmail(e: Email): EmailAction {
     const sk = this.skills
-    if (e.kind === 'phish') return this.rng.chance(sk.phish) ? 'report' : this.rng.pick(PHISH_FALLS)
-    if (this.rng.chance(sk.email)) return e.correct
-    if (this.rng.chance(FALSE_ALARM_SHARE * (1 - sk.phish))) return 'report'
-    return this.rng.pick(WRONG_CALL[e.correct])
+    const wants = EMAIL_WANTS[e.kind]
+    const right = this.rng.chance(e.kind === 'phish' ? sk.phish : sk.email)
+    return right ? wants : wants === 'respond' ? 'archive' : 'respond'
   }
 
   judgePing(p: Ping): number {

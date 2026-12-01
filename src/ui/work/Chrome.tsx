@@ -4,10 +4,11 @@ import { useReducer } from 'react'
 import type { ReactNode } from 'react'
 import { offRails } from '../../sim/systems/agents'
 import { fmtClock } from '../../sim/util'
-import type { GameState } from '../../sim/types'
+import type { GameState, WorkApp } from '../../sim/types'
 import { sfx } from '../audio'
 import { Badge, Button, GovWindow } from '../kit'
-import { CALL_APP, NOTICES, RULES_PAGES } from './copy'
+import { CALL_APP, CHAT_APP, NOTICES, RULES_PAGES } from './copy'
+import { Hammock } from './Slacker'
 import { memoryOf } from './memory'
 import type { NoticeState } from './memory'
 import type { LiveMeeting } from './model'
@@ -146,16 +147,23 @@ function AgencyNotice({ joke, at }: { joke: (t: string) => void; at: NoticeState
 
 export type TaskId = 'mail' | 'soc' | 'chat' | 'call' | 'time'
 
-export function Taskbar({ s, live, raised, onRaise, joke }: { s: GameState; live: LiveMeeting | null; raised: TaskId; onRaise: (t: TaskId) => void; joke: (t: string) => void }) {
+/**
+ * The taskbar. Correspondence and Slacker are the two apps that share the big window (user, 2026-11-30: "a second
+ * tab, 'Slacker' ... that you have to switch to"): a click brings one to the front. Slacker's button carries its
+ * unread badge and flashes while messages wait behind the mail. The SOC and the call bar are always on the desktop:
+ * their buttons only flash their window.
+ */
+export function Taskbar({ s, live, raised, onRaise, onApp, joke }: { s: GameState; live: LiveMeeting | null; raised: TaskId | null; onRaise: (t: TaskId) => void; onApp: (app: WorkApp) => void; joke: (t: string) => void }) {
   const openMail = s.work.emails.filter((e) => e.state === 'open').length
   const hot = s.incident.nodes.filter((n) => n.state === 'probed' || n.state === 'compromised').length
   const openPings = s.work.pings.filter((p) => p.state === 'open').length
+  const app = s.work.app
   const away = s.work.presence === 'away'
   const jiggler = s.mods.autoPresence
   const date = dateOf(s.clock.day)
   const expires = Math.max(1, 9 - ((s.clock.day * 3) % 9))
-  const task = (id: TaskId, label: string, badge: ReactNode) => (
-    <button type="button" className={`wt-task${raised === id ? ' wt-on' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={() => onRaise(id)} tabIndex={-1}>
+  const task = (id: TaskId, label: ReactNode, badge: ReactNode, on: boolean, click: () => void, extra?: string) => (
+    <button type="button" className={`wt-task${on ? ' wt-on' : ''}${extra ? ` ${extra}` : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={click} tabIndex={-1} data-task={id}>
       <span className="wt-task-label">{label}</span>
       {badge}
     </button>
@@ -171,10 +179,20 @@ export function Taskbar({ s, live, raised, onRaise, joke }: { s: GameState; live
         </svg>
         Start
       </button>
-      {task('mail', 'Correspondence', <Badge world="gov">{openMail}</Badge>)}
-      {task('soc', 'Watchfloor', <Badge world="gov">{hot}</Badge>)}
-      {task('chat', 'Liaison', <Badge world="gov">{openPings}</Badge>)}
-      {task('call', CALL_APP, live ? <Badge world="gov" tone="alarm">{live.kind === 'joined' ? 'LIVE' : live.kind === 'ringing' ? 'RING' : 'YOU'}</Badge> : null)}
+      {task('mail', 'Correspondence', <Badge world="gov">{openMail}</Badge>, app === 'mail', () => onApp('mail'))}
+      {task(
+        'chat',
+        <>
+          <Hammock size={13} />
+          {CHAT_APP}
+        </>,
+        <Badge world="gov" tone="alarm">{openPings}</Badge>,
+        app === 'chat',
+        () => onApp('chat'),
+        `wt-slacker${app !== 'chat' && openPings > 0 ? ' wt-flash' : ''}`,
+      )}
+      {task('soc', 'Watchfloor', <Badge world="gov">{hot}</Badge>, raised === 'soc', () => onRaise('soc'))}
+      {task('call', CALL_APP, live ? <Badge world="gov" tone="alarm">{live.kind === 'joined' ? 'LIVE' : live.kind === 'ringing' ? 'RING' : 'YOU'}</Badge> : null, raised === 'call', () => onRaise('call'))}
       <button type="button" className="wt-task" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => joke(`Timecard certified: 8.0 hours worked today. It is ${fmtClock(s.clock.minute)}.`)}>
         <span className="wt-task-label">Timecard</span>
       </button>

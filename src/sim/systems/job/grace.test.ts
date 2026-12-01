@@ -21,12 +21,14 @@ function game(seed: number, day = 1): GameState {
 }
 /** Never sits at a laptop: out in the hallway all day. */
 const wanderer = (s: GameState) => lookAt(s, 'hallway')
-/** At the work laptop, clicking every phish (anything but Report) and answering nothing else. */
+/** At the work laptop, answering every phish (anything but Archive) and nothing else. */
 const phishClicker = (s: GameState) => {
   lookAt(s, 'work')
   if (!canUse(s, 'work')) return
   const phish = s.work.emails.find((e) => e.state === 'open' && e.kind === 'phish')
-  if (phish) dispatch(s, { type: 'work/email', emailId: phish.id, action: 'archive' })
+  if (!phish) return
+  dispatch(s, { type: 'work/typeReply', emailId: phish.id, keys: 500 })
+  dispatch(s, { type: 'work/respond', emailId: phish.id })
 }
 /** The breach on day 1, which the hackers never start on their own: three systems fall at once (all sixteen would
  * take the meter to 100 in a minute and a half, which ends the run as a breach, not a firing). */

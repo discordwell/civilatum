@@ -35,13 +35,9 @@ const STATUS: Record<AgentStatus, { label: string; tone: Tone }> = {
   limited: { label: 'usage limit', tone: 'bad' },
   offline: { label: 'offline', tone: 'neutral' },
 }
-const ACTIONS: Record<string, EmailAction[]> = {
-  reply: ['reply', 'delegate'],
-  approval: ['approve', 'deny', 'delegate'],
-  fyi: ['archive'],
-  phish: ['report', 'archive'],
-}
-const ACTION_LABEL: Record<EmailAction, string> = { reply: 'Reply', approve: 'Approve', deny: 'Deny', archive: 'Archive', report: 'Report phish', delegate: 'Delegate' }
+// (user, 2026-11-30) "Respond or archive."
+const ACTIONS: EmailAction[] = ['respond', 'archive']
+const ACTION_LABEL: Record<EmailAction, string> = { respond: 'Respond', archive: 'Archive' }
 
 export function KitStageDemo() {
   const s = useGame()
@@ -118,7 +114,7 @@ export function KitStageDemo() {
                   <Button>Records hold</Button>
                 </>
               }
-              status={<><span>Connected</span><span>Delegations left: {s.work.delegationsLeft}</span><span>All mail is a federal record.</span></>}
+              status={<><span>Connected</span><span>Deputy: {s.work.deputyLeft} left today</span><span>All mail is a federal record.</span></>}
             >
               <div className="sd-mail">
                 {s.work.emails.map((m) => (
@@ -130,12 +126,12 @@ export function KitStageDemo() {
                     <div className="sd-row-foot">
                       <DeadlineBar timeLeft={m.timeLeft} timeTotal={m.timeTotal} label style={{ width: 220 }} />
                       <span className="sd-acts">
-                        {ACTIONS[m.kind]!.map((a, i) => (
-                          <Button key={a} size="sm" variant={i === 0 && a === 'reply' ? 'primary' : a === 'deny' ? 'danger' : a === 'report' ? 'warn' : 'default'} disabled={a === 'delegate' && s.work.delegationsLeft <= 0} onClick={() => act({ type: 'work/email', emailId: m.id, action: a })}>
+                        {ACTIONS.map((a) => (
+                          <Button key={a} size="sm" variant={a === 'respond' ? 'primary' : 'default'} onClick={() => act(a === 'respond' ? { type: 'work/respond', emailId: m.id } : { type: 'work/archive', emailIds: [m.id] })}>
                             {ACTION_LABEL[a]}
                           </Button>
                         ))}
-                        {m.kind === 'reply' && (
+                        {m.kind === 'ask' && (
                           <HoldButton size="sm" onFire={() => act({ type: 'work/typeReply', emailId: m.id, keys: 1 })}>
                             Hold to type
                           </HoldButton>
@@ -147,7 +143,7 @@ export function KitStageDemo() {
               </div>
             </GovWindow>
             {ping && (
-              <GovWindow className="sd-chat" title="Liaison Messenger" ring="warn">
+              <GovWindow className="sd-chat" title="Slacker" ring="warn">
                 <div className="sd-chat-body">
                   <div className="sd-chat-head">
                     <div>

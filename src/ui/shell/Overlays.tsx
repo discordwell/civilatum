@@ -21,15 +21,20 @@ const CONTROLS: { keys: string[]; what: string }[] = [
   { keys: ['ArrowLeft', 'ArrowRight'], what: 'Walk (hold)' },
   { keys: ['ArrowUp'], what: 'Use' },
   { keys: ['ArrowDown'], what: 'Downstairs. Stand up' },
+  // (user, 2026-11-30) "I should be able to organize my work": at the work laptop the arrows move through the list.
+  { keys: ['ArrowUp', 'ArrowDown'], what: 'At work: next email. Shift checks, back unchecks' },
   // (user, 2026-11-27) The lock, in one line. (user, 2026-11-28) "it could be until you get a code."
   { keys: ['0', '9'], what: `Unlock work (code on phone; locks after ${BASE_MODS.awayGraceSec} s away)` },
   { keys: ['A', 'Space'], what: 'Type (mash)' },
-  { keys: ['Enter'], what: 'Send. Join a call' },
+  { keys: ['Enter'], what: 'Send. Respond. Join a call' },
   { keys: ['Space'], what: 'Unmute' },
-  { keys: ['Tab'], what: 'Next terminal or email' },
+  // (user, 2026-11-30) "Respond or archive." "a second tab, 'Slacker' ... that you have to switch to."
+  { keys: ['Tab'], what: 'Next terminal. Mail or Slacker' },
   { keys: ['[', ']'], what: 'Home tabs' },
-  { keys: ['Backspace'], what: 'Back to terminals' },
-  { keys: ['1', '2', '3'], what: 'Pick' },
+  { keys: ['Backspace'], what: 'Back to terminals. Archive' },
+  // Backspace keeps a reply you have started (ui/work/model keepsReply); Shift archives it anyway.
+  { keys: ['Shift', 'Backspace'], what: 'Archive a reply you started' },
+  { keys: ['1', '2', '3'], what: 'Pick. Slacker replies' },
   { keys: ['0'], what: 'The agent decides' },
   { keys: ['Y', 'N'], what: 'Allow, deny' },
   { keys: ['F', 'P', 'Z'], what: 'Fridge, phone, sleep' },

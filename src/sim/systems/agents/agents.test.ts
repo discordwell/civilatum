@@ -12,7 +12,7 @@ import { typingFactor } from '../economy'
 import { issueDrag } from '../feed'
 import { adjustSecurity } from '../job'
 import { AGENT_TUNING, REALISM_RULES, agentsUrgency, canClose, currentCard } from '.'
-import { skipToEvening } from '../../testkit'
+import { holdWorkStill, skipToEvening } from '../../testkit'
 
 const DESK_TO_BED = viewTripSec('work', 'home') // the walk across the room, and the sit
 
@@ -261,6 +261,7 @@ describe('decision cards', () => {
     const g = new Session('standard')
     g.s.clock.day = 2
     g.s.mods.runLengthSec = 1
+    holdWorkStill(g.s) // the agents' own dice: no mail, so no phish for anyone to click and no hackers let in
     const cards = collectStops(g, 80)
     expect(cards.length / 80).toBeGreaterThan(0.15)
     expect(cards.length / 80).toBeLessThan(0.45)

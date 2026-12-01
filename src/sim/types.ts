@@ -110,8 +110,15 @@ export interface BossState {
 }
 
 // ---------- work laptop (owner: work) ----------
-export type EmailKind = 'reply' | 'approval' | 'fyi' | 'phish'
-export type EmailAction = 'reply' | 'approve' | 'deny' | 'archive' | 'report' | 'delegate'
+/**
+ * (user, 2026-11-30) "Approve/deny/reply/archive/phish = confusing. Respond or archive. Responding to something you
+ * should have archived costs little but time." What an email wants: an `ask` wants a response; an `fyi` and a `phish`
+ * want Archive, and responding to a phish is engaging with it.
+ */
+export type EmailKind = 'ask' | 'fyi' | 'phish'
+export type EmailAction = 'respond' | 'archive'
+/** Who acted on an email: you, your deputy on its own (mods.delegationsPerDay a day), or the auto-reply at the buzzer. */
+export type EmailHand = 'you' | 'deputy' | 'auto'
 export interface Email {
   id: string
   contentId: string
@@ -120,14 +127,16 @@ export interface Email {
   subject: string
   body: string
   kind: EmailKind
-  correct: Exclude<EmailAction, 'delegate'>
-  replyText: string // what you type to reply: every kind has one (a decoy on emails that want something else)
+  replyText: string // what you type to respond: every kind has one (a decoy on emails that want Archive)
   replyTyped: number // chars typed so far
   urgency: 1 | 2 | 3
   timeLeft: number // seconds until it counts as missed; once resolved, seconds until it drops off the list
   timeTotal: number
-  state: 'open' | 'done' | 'wrong' | 'missed'
+  state: 'open' | 'done' | 'wrong' | 'missed' // done: the right call, or a response nobody needed (no credit)
+  handled: { by: EmailHand; action: EmailAction } | null // what was done to it, once anyone acted; null while open or missed
 }
+/** (user, 2026-11-30) Chat lives in its own app, Slacker: the work laptop shows mail or chat, one at a time. */
+export type WorkApp = 'mail' | 'chat'
 export interface PingReply { text: string; good: boolean; leak?: boolean } // leak: a bad reply that gives away your agent habit (adds heat)
 export interface Ping {
   id: string
@@ -161,12 +170,13 @@ export interface WorkState {
   meetings: Meeting[] // today's calendar, known at the morning brief
   presence: 'active' | 'away'
   awaySec: number // seconds since you last looked at the work laptop
-  delegationsLeft: number
+  app: WorkApp // the app in front on the work laptop: mail is worked only in mail, chat answered only in Slacker
+  deputyLeft: number // emails your deputy will still answer on its own today (mods.delegationsPerDay each morning)
   nextEmailIn: number
   nextPingIn: number
   nextPingUrgency: 1 | 2 | 3 // the urgency of the ping on its way, drawn when the last one landed
   seenContent: string[] // content ids already used this run
-  missStreak: number // items missed in a row while you are away from the work laptop; each costs 25% more than the last
+  missStreak: number // items missed in a row while you are away from the work laptop; each costs WORK.awayMissGrowth (35%) more than the last
   signin: SignIn | null // sat down at the locked work laptop: its lock screen, until the code is typed (work/presence.ts)
 }
 /** (user, 2026-11-28) "it locks and you have to sit down and unlock it ... until you get a code." */
@@ -534,8 +544,10 @@ export type Action =
   | { type: 'player/focusAgent'; agentId: string | null }
   // work laptop (need view 'work')
   | { type: 'work/typeReply'; emailId: string; keys: number }
-  | { type: 'work/email'; emailId: string; action: EmailAction }
-  | { type: 'work/ping'; pingId: string; reply: number }
+  | { type: 'work/respond'; emailId: string } // send the typed reply (one email at a time)
+  | { type: 'work/archive'; emailIds: string[] } // archive one email or several at once
+  | { type: 'work/app'; app: WorkApp } // bring mail or Slacker to the front
+  | { type: 'work/ping'; pingId: string; reply: number } // in Slacker
   | { type: 'work/joinMeeting'; meetingId: string }
   | { type: 'work/answerCallout'; meetingId: string }
   | { type: 'work/codeDigit'; digit: number } // one key typed at the lock screen (0-9)
@@ -584,7 +596,7 @@ export type GameEvent =
   | { type: 'dayEnd'; day: number }
   | { type: 'workHoursEnd' }
   | { type: 'emailArrived'; emailId: string; urgency: number }
-  | { type: 'emailHandled'; emailId: string; correct: boolean; action: EmailAction }
+  | { type: 'emailHandled'; emailId: string; action: EmailAction; by: EmailHand; result: 'right' | 'wrong' | 'unneeded' } // unneeded: a response to mail that wanted Archive
   | { type: 'emailMissed'; emailId: string }
   | { type: 'phishClicked'; emailId: string }
   | { type: 'pingArrived'; pingId: string }

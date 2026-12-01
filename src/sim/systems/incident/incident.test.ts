@@ -551,6 +551,7 @@ describe('the story leaks', () => {
     quiet.clock.day = T.startDay + T.leakAfterDays + 3
     incidentSystem.onDayStart!(quiet)
     dispatch(quiet, { type: 'clock/startDay' })
+    quiet.work.deputyLeft = 0 // and your deputy, left alone with the inbox, never clicks a phish to let them in
     while (quiet.clock.phase === 'day' && quiet.clock.minute < T.leakMinute + 60) step(quiet, TICK_SEC)
     expect(quiet.incident.publicKnown).toBe(false)
   })

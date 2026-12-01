@@ -5,10 +5,10 @@
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, drainOutbox, step } from '../../core'
 import { DAY_START_MIN, SIM_MIN_PER_SEC, TICK_SEC, WORK_END_MIN } from '../../types'
-import type { Action, EmailAction, GameEvent, GameState, Mods, Realism, View } from '../../types'
+import type { Action, GameEvent, GameState, Mods, Realism, View, WorkApp } from '../../types'
 import { canUse, endGame, isLookingAt, isWorkHours } from '../../util'
 import { EMAILS, MEETINGS, PINGS } from '../../../content/work'
-import { REASON, WORK, workUrgency } from '.'
+import { EMAIL_WANTS, REASON, WORK, workUrgency } from '.'
 import { MAX_TOASTS, settled, sleepNow, startDay, typeTheCode } from '../../testkit'
 import { JOB_TUNING } from '../job'
 import { isMoving } from '../../player'
@@ -76,12 +76,15 @@ function clerkAct(s: GameState): void {
   if (called) return dispatch(s, { type: 'work/answerCallout', meetingId: called.id })
   const ringing = w.meetings.find((m) => m.state === 'ringing')
   if (ringing) return dispatch(s, { type: 'work/joinMeeting', meetingId: ringing.id })
+  // (user, 2026-11-30) Chat in Slacker, mail in the mail app: a switch is one action.
   const ping = w.pings.filter((p) => p.state === 'open').sort((a, b) => a.timeLeft - b.timeLeft)[0]
-  if (ping) return dispatch(s, { type: 'work/ping', pingId: ping.id, reply: ping.replies.findIndex((r) => r.good) })
+  if (ping) return dispatch(s, w.app === 'chat' ? { type: 'work/ping', pingId: ping.id, reply: ping.replies.findIndex((r) => r.good) } : { type: 'work/app', app: 'chat' })
   const email = w.emails.filter((e) => e.state === 'open').sort((a, b) => a.timeLeft - b.timeLeft)[0]
   if (!email) return
-  if (email.kind === 'reply' && email.replyTyped < email.replyText.length) return dispatch(s, { type: 'work/typeReply', emailId: email.id, keys: 1 })
-  dispatch(s, { type: 'work/email', emailId: email.id, action: email.correct })
+  if (w.app !== 'mail') return dispatch(s, { type: 'work/app', app: 'mail' })
+  if (EMAIL_WANTS[email.kind] === 'archive') return dispatch(s, { type: 'work/archive', emailIds: [email.id] })
+  if (email.replyTyped < email.replyText.length) return dispatch(s, { type: 'work/typeReply', emailId: email.id, keys: 1 })
+  dispatch(s, { type: 'work/respond', emailId: email.id })
 }
 const clerk: Player = (s) => {
   look(s, 'work')
@@ -147,7 +150,9 @@ function checkWork(s: GameState, bound = { emails: 40, pings: 15 }): void {
     if (m.startMin < M.firstStartMin || m.endMin > M.lastEndMin) fail(s, `meeting ${m.startMin}-${m.endMin}`)
     if (i > 0 && m.startMin < w.meetings[i - 1]!.endMin) fail(s, 'meetings overlap or are out of order')
   })
-  if (w.delegationsLeft < 0 || w.delegationsLeft > Math.max(0, s.mods.delegationsPerDay)) fail(s, `delegationsLeft ${w.delegationsLeft}`)
+  if (w.deputyLeft < 0 || w.deputyLeft > Math.max(0, s.mods.delegationsPerDay)) fail(s, `deputyLeft ${w.deputyLeft}`)
+  if (w.app !== 'mail' && w.app !== 'chat') fail(s, `app ${w.app}`)
+  for (const e of w.emails) if ((e.state === 'open' || e.state === 'missed') !== (e.handled === null)) fail(s, `email ${e.state} handled ${JSON.stringify(e.handled)}`)
   if (s.clock.phase === 'day' && !(w.nextEmailIn > 0 && w.nextPingIn > 0)) fail(s, `arrival timers ${w.nextEmailIn} ${w.nextPingIn}`)
   if (w.presence === 'away' && (!isWorkHours(s) || s.mods.autoPresence || isLookingAt(s, 'work') || w.awaySec < s.mods.awayGraceSec)) fail(s, 'Away when you should not be')
   if (new Set(w.seenContent).size !== w.seenContent.length) fail(s, 'seenContent repeats')
@@ -169,7 +174,8 @@ function resolutionLedger() {
           once(s, ev.emailId)
           const e = s.work.emails.find((x) => x.id === ev.emailId)
           // (the auto-reply answers without typing)
-          if (ev.action === 'reply' && s.mods.autoReplyChance === 0 && e && e.replyTyped < e.replyText.length) fail(s, 'reply sent half-typed')
+          if (ev.action === 'respond' && ev.by === 'you' && e && e.replyTyped < e.replyText.length) fail(s, 'reply sent half-typed')
+          if (ev.by === 'deputy' && e && e.timeLeft > 0 && e.state === 'open') fail(s, 'the deputy left it open')
           break
         }
         case 'emailMissed':
@@ -211,7 +217,7 @@ describe('a whole day at the work laptop', () => {
     const pings = of(ev, 'pingHandled')
     const callouts = of(ev, 'calloutAnswered')
     expect(emails.length).toBeGreaterThan(8)
-    expect(emails.every((e) => e.correct && e.action !== 'delegate')).toBe(true)
+    expect(emails.every((e) => e.result === 'right' && e.by === 'you')).toBe(true)
     expect(emails.length).toBe(of(ev, 'emailArrived').length - s.work.emails.filter((e) => e.state === 'open').length)
     expect(pings.length).toBeGreaterThan(3)
     expect(pings.every((p) => p.good)).toBe(true)
@@ -260,7 +266,11 @@ describe('a whole day at the work laptop', () => {
     playWhile(fresh, () => fresh.clock.minute < fresh.clock.bedtime - 1)
     expect(fresh.ending?.kind).toBe('fired')
     expect(fresh.clock.minute).toBeLessThan(WORK_END_MIN)
-    for (const t of ['emailHandled', 'pingHandled', 'meetingJoined', 'calledOn'] as const) expect(of(ev, t)).toEqual([])
+    for (const t of ['pingHandled', 'meetingJoined', 'calledOn'] as const) expect(of(ev, t)).toEqual([])
+    // Only your deputy answered anything: mail whose clock ran out, mods.delegationsPerDay of it.
+    const deputy = of(ev, 'emailHandled')
+    expect(deputy.every((e) => e.by === 'deputy')).toBe(true)
+    expect(deputy.length).toBeLessThanOrEqual(s.mods.delegationsPerDay)
     // Away 25 s in, and drained every second from then on.
     const presence = at.filter((x) => x.ev.type === 'presence' && x.minute < WORK_END_MIN)
     expect(presence.map((x) => x.ev)).toEqual([{ type: 'presence', presence: 'away' }])
@@ -272,12 +282,12 @@ describe('a whole day at the work laptop', () => {
     // Every email and ping whose clock ran out was missed, and every meeting rang out.
     const urgencyOf = new Map(of(ev, 'emailArrived').map((e) => [e.emailId, e.urgency]))
     const missed = of(ev, 'emailMissed')
-    expect(missed.length).toBe(urgencyOf.size - s.work.emails.filter((e) => e.state === 'open').length)
+    expect(missed.length).toBe(urgencyOf.size - s.work.emails.filter((e) => e.state === 'open').length - deputy.length)
     const pingsMissed = of(ev, 'pingMissed').length
     expect(pingsMissed).toBe(of(ev, 'pingArrived').length - s.work.pings.filter((p) => p.state === 'open').length)
     expect(of(ev, 'meetingSkipped')).toHaveLength(meetings.filter((m) => m.state === 'skipped').length)
     expect(meetings.every((m) => m.state === 'skipped' || m.state === 'scheduled' || m.state === 'ringing')).toBe(true)
-    // (user, 2026-11-27) Neglect compounds: each item missed in a row while Away costs 25% more than the last.
+    // (user, 2026-11-27) Neglect compounds: each item missed in a row while Away costs awayMissGrowth more than the last.
     // Each miss's security event comes just before it (the firing, if it fired you, in between); `employed` sets
     // security to 50 every tick, so the cost a single miss can show is capped there.
     let away = false
@@ -290,7 +300,8 @@ describe('a whole day at the work laptop', () => {
       if (base === null) return
       const paid = at.slice(0, i).reverse().find((y) => y.ev.type === 'security')!.ev
       const cost = base * (away ? Math.pow(1 + WORK.awayMissGrowth, streak) : 1)
-      expect(paid.type === 'security' ? paid.delta : NaN).toBeCloseTo(Math.max(cost, -50), 0)
+      // (user, 2026-11-29) and day 1 stops at its floor, so one miss can take no more than the way down to it.
+      expect(paid.type === 'security' ? paid.delta : NaN).toBeCloseTo(Math.max(cost, JOB_TUNING.firstDayFloor - 50), 0)
       if (away) {
         streak++
         if (streak > 1) compounded++
@@ -298,10 +309,10 @@ describe('a whole day at the work laptop', () => {
     })
     expect(compounded).toBeGreaterThan(5)
     expect(s.job.today).toMatchObject({
-      handled: 0,
-      fumbled: 0,
+      fumbled: deputy.filter((e) => e.result === 'wrong').length,
       missed: missed.length + pingsMissed + of(ev, 'meetingSkipped').length * WORK.gradeWeight.meetingSkipped,
     })
+    expect(s.job.today.handled).toBeLessThanOrEqual(deputy.filter((e) => e.result === 'right').length)
   })
 
   it('a meeting joined in its last moment of ringing still runs, its callouts squeezed into what is left', () => {
@@ -338,19 +349,19 @@ describe('your hands must be on the work laptop', () => {
       const s = startedGame(seed)
       s.mods.workLoad = 8
       const lasting = (x: { state: string; timeLeft: number }) => x.state === 'open' && x.timeLeft > 8
-      playWhile(s, () => !(s.work.meetings[0]!.state === 'ringing' && s.work.pings.some(lasting) && s.work.emails.some((e) => lasting(e) && e.kind === 'reply') && s.work.emails.some((e) => lasting(e) && e.kind !== 'reply')), employed)
+      playWhile(s, () => !(s.work.meetings[0]!.state === 'ringing' && s.work.pings.some(lasting) && s.work.emails.some((e) => lasting(e) && e.kind === 'ask') && s.work.emails.some((e) => lasting(e) && e.kind !== 'ask')), employed)
       if (s.work.meetings[0]!.state === 'ringing' && s.work.meetings[0]!.ringLeft > 10) return s
     }
     throw new Error('no seed gave a busy morning')
   }
   function attempts(s: GameState): Action[] {
-    const reply = s.work.emails.find((e) => e.state === 'open' && e.kind === 'reply')!
-    const other = s.work.emails.find((e) => e.state === 'open' && e.kind !== 'reply')!
+    const reply = s.work.emails.find((e) => e.state === 'open' && e.kind === 'ask')!
+    const other = s.work.emails.find((e) => e.state === 'open' && e.kind !== 'ask')!
     const ping = s.work.pings.find((p) => p.state === 'open')!
     return [
       { type: 'work/typeReply', emailId: reply.id, keys: 5 },
-      { type: 'work/email', emailId: other.id, action: other.correct },
-      { type: 'work/email', emailId: reply.id, action: 'delegate' },
+      { type: 'work/archive', emailIds: [other.id] },
+      { type: 'work/app', app: 'chat' },
       { type: 'work/ping', pingId: ping.id, reply: 0 },
       { type: 'work/joinMeeting', meetingId: s.work.meetings[0]!.id },
     ]
@@ -360,7 +371,8 @@ describe('your hands must be on the work laptop', () => {
       emails: s.work.emails.map((e) => [e.id, e.state, e.replyTyped]),
       pings: s.work.pings.map((p) => [p.id, p.state]),
       meetings: s.work.meetings.map((m) => [m.id, m.state]),
-      delegationsLeft: s.work.delegationsLeft,
+      app: s.work.app,
+      deputyLeft: s.work.deputyLeft,
       today: s.job.today,
       security: s.job.security,
     })
@@ -376,7 +388,8 @@ describe('your hands must be on the work laptop', () => {
   it('lands every action from the work laptop', () => {
     const s = busyMorning()
     const ev = attempts(s).flatMap((a) => act(s, a))
-    expect(of(ev, 'emailHandled')).toHaveLength(2)
+    expect(of(ev, 'emailHandled')).toHaveLength(1)
+    expect(s.work.emails.find((e) => e.kind === 'ask' && e.replyTyped > 0)).toBeDefined()
     expect(of(ev, 'pingHandled')).toHaveLength(1)
     expect(of(ev, 'meetingJoined')).toHaveLength(1)
   })
@@ -428,18 +441,22 @@ describe('each item counts once', () => {
   it('scores a double-click once and ignores clicks on lingering, unknown or out-of-range items', () => {
     const s = startedGame(500)
     s.mods.workLoad = 10
-    playWhile(s, () => !(s.work.emails.some((e) => e.state === 'open' && e.kind === 'reply') && s.work.emails.some((e) => e.state === 'open' && e.kind !== 'reply') && s.work.pings.filter((p) => p.state === 'open').length >= 1), employed)
-    const e = s.work.emails.find((x) => x.state === 'open' && x.kind !== 'reply')!
-    const first = act(s, { type: 'work/email', emailId: e.id, action: e.correct })
+    playWhile(s, () => !(s.work.emails.some((e) => e.state === 'open' && e.kind === 'ask') && s.work.emails.some((e) => e.state === 'open' && e.kind !== 'ask') && s.work.pings.filter((p) => p.state === 'open').length >= 1), employed)
+    const e = s.work.emails.find((x) => x.state === 'open' && x.kind !== 'ask')!
+    const first = act(s, { type: 'work/archive', emailIds: [e.id] })
     const again = [
-      ...act(s, { type: 'work/email', emailId: e.id, action: e.correct }),
-      ...act(s, { type: 'work/email', emailId: e.id, action: 'delegate' }),
-      ...act(s, { type: 'work/email', emailId: 'email-none', action: 'report' }),
+      ...act(s, { type: 'work/archive', emailIds: [e.id, e.id] }),
+      ...act(s, { type: 'work/respond', emailId: e.id }),
+      ...act(s, { type: 'work/archive', emailIds: ['email-none'] }),
+      ...act(s, { type: 'work/archive', emailIds: [] }),
+      ...act(s, { type: 'work/archive', emailIds: 'nonsense' as unknown as string[] }),
+      ...act(s, { type: 'work/app', app: 'files' as unknown as 'mail' }),
     ]
     expect(of(first, 'emailHandled')).toHaveLength(1)
     expect(again).toEqual([])
-    expect(s.work.delegationsLeft).toBe(s.mods.delegationsPerDay)
+    expect(s.work.app).toBe('mail')
 
+    act(s, { type: 'work/app', app: 'chat' })
     const p = s.work.pings.find((x) => x.state === 'open')!
     for (const reply of [-1, 3, 1.5, Number.NaN]) expect(act(s, { type: 'work/ping', pingId: p.id, reply })).toEqual([])
     expect(p.state).toBe('open')
@@ -449,13 +466,14 @@ describe('each item counts once', () => {
     expect(act(s, { type: 'work/ping', pingId: p.id, reply: bad })).toEqual([])
     expect(p.state).toBe('done')
 
-    const r = s.work.emails.find((x) => x.state === 'open' && x.kind === 'reply')!
+    act(s, { type: 'work/app', app: 'mail' })
+    const r = s.work.emails.find((x) => x.state === 'open' && x.kind === 'ask')!
     for (const keys of [0, -4, Number.NaN]) act(s, { type: 'work/typeReply', emailId: r.id, keys })
     expect(r.replyTyped).toBe(0)
-    expect(act(s, { type: 'work/email', emailId: r.id, action: 'reply' }).filter((x) => x.type === 'emailHandled')).toEqual([])
+    expect(act(s, { type: 'work/respond', emailId: r.id }).filter((x) => x.type === 'emailHandled')).toEqual([])
     act(s, { type: 'work/typeReply', emailId: r.id, keys: Number.POSITIVE_INFINITY })
     expect(r.replyTyped).toBe(r.replyText.length)
-    expect(of(act(s, { type: 'work/email', emailId: r.id, action: 'reply' }), 'emailHandled')).toHaveLength(1)
+    expect(of(act(s, { type: 'work/respond', emailId: r.id }), 'emailHandled')).toHaveLength(1)
   })
 
   it('joins once and answers each callout once', () => {
@@ -501,10 +519,10 @@ describe('time', () => {
     while (!s.work.meetings.some((m) => m.calloutsLeft >= 1 && m.startMin <= 15 * 60)) s = startedGame(++seed)
     s.mods.workLoad = 4
     const m = s.work.meetings.find((x) => x.calloutsLeft >= 1)!
-    // Day 1: delegate one email, join a meeting, and go to bed early with the callout hanging and the inbox full.
-    playWhile(s, () => !s.work.emails.some((e) => e.state === 'open'), employed)
-    act(s, { type: 'work/email', emailId: s.work.emails.find((e) => e.state === 'open')!.id, action: 'delegate' })
-    expect(s.work.delegationsLeft).toBe(s.mods.delegationsPerDay - 1)
+    // Day 1: let the deputy answer one email, switch to Slacker, join a meeting, and go to bed early with the callout
+    // hanging and the inbox full.
+    playWhile(s, () => s.work.deputyLeft === s.mods.delegationsPerDay && m.state === 'scheduled', employed)
+    act(s, { type: 'work/app', app: 'chat' })
     playWhile(s, () => m.state !== 'ringing', employed)
     act(s, { type: 'work/joinMeeting', meetingId: m.id })
     playWhile(s, () => m.callout === null, employed)
@@ -516,7 +534,7 @@ describe('time', () => {
     for (const t of PROBLEMS) expect(of(night, t)).toEqual([])
     expect(workSecurity(night)).toBe(0)
     expect(s.clock).toMatchObject({ day: 2, phase: 'brief' })
-    expect(s.work).toMatchObject({ emails: [], pings: [], presence: 'active', awaySec: 0, delegationsLeft: s.mods.delegationsPerDay })
+    expect(s.work).toMatchObject({ emails: [], pings: [], presence: 'active', awaySec: 0, app: 'mail', deputyLeft: s.mods.delegationsPerDay })
     expect(s.work.meetings.length).toBeGreaterThanOrEqual(2)
     expect(s.work.meetings.every((x) => x.state === 'scheduled' && x.callout === null && x.calloutsLeft >= 1)).toBe(true)
     expect(s.work.meetings.some((x) => yesterday.includes(x.contentId))).toBe(false)
@@ -538,6 +556,7 @@ describe('time', () => {
     // At the work laptop the whole day but never in a meeting, so the kinds of ping that fit stay put.
     const stay: Player = (x) => {
       employed(x)
+      x.work.app = 'chat'
       const p = x.work.pings.find((q) => q.state === 'open')
       if (p) dispatch(x, { type: 'work/ping', pingId: p.id, reply: p.replies.findIndex((r) => r.good) })
     }
@@ -570,7 +589,7 @@ describe('mods at their extremes', () => {
   function dayWith(seed: number, mods: Partial<Mods>, player: Player, bound?: { emails: number; pings: number }) {
     const s = startedGame(seed)
     Object.assign(s.mods, mods)
-    s.work.delegationsLeft = s.mods.delegationsPerDay // the allowance this morning would have handed out
+    s.work.deputyLeft = s.mods.delegationsPerDay // the allowance this morning would have handed out
     const ledger = resolutionLedger()
     const ev = playWhile(s, () => true, player, (e) => {
       ledger(s, e)
@@ -591,8 +610,10 @@ describe('mods at their extremes', () => {
 
   it('no time to answer: everything expires at once, and the glow stays a number', () => {
     const { s, ev } = dayWith(900, { emailTimeMult: 0, pingTimeMult: 0 }, stare)
-    // Only an item that lands on the very last tick of the day is still open.
-    expect(of(ev, 'emailMissed').length).toBe(of(ev, 'emailArrived').length - s.work.emails.filter((e) => e.state === 'open').length)
+    // Only an item that lands on the very last tick of the day is still open. Your deputy answers one as it runs out.
+    const byDeputy = of(ev, 'emailHandled').filter((e) => e.by === 'deputy').length
+    expect(byDeputy).toBe(s.mods.delegationsPerDay)
+    expect(of(ev, 'emailMissed').length).toBe(of(ev, 'emailArrived').length - byDeputy - s.work.emails.filter((e) => e.state === 'open').length)
     expect(of(ev, 'pingMissed').length).toBe(of(ev, 'pingArrived').length - s.work.pings.filter((p) => p.state === 'open').length)
     expect(of(ev, 'emailMissed').length).toBeGreaterThan(8)
   })
@@ -639,11 +660,11 @@ describe('mods at their extremes', () => {
       look(s, ringing ? 'work' : 'home')
       if (ringing && !typeTheCode(s) && canUse(s, 'work')) dispatch(s, { type: 'work/joinMeeting', meetingId: ringing.id })
     }
-    const { s, ev } = dayWith(906, { autoReplyChance: 1, calloutAutoChance: 1 }, joinAndWander)
+    const { s, ev } = dayWith(906, { autoReplyChance: 1, calloutAutoChance: 1, delegationsPerDay: 0 }, joinAndWander)
     for (const t of PROBLEMS) expect(of(ev, t)).toEqual([])
     expect(of(ev, 'calloutAnswered').length).toBeGreaterThan(0)
     expect(of(ev, 'calloutAnswered').every((c) => c.auto)).toBe(true)
-    expect(of(ev, 'emailHandled').every((e) => e.correct)).toBe(true)
+    expect(of(ev, 'emailHandled').every((e) => e.result === 'right')).toBe(true)
     const moved = of(ev, 'security').filter((e) => WORK_REASONS.has(e.reason))
     expect(new Set(moved.map((e) => e.reason))).toEqual(new Set([REASON.away]))
     expect(s.summary!.notes).toContainEqual({ label: `Meetings attended: ${s.work.meetings.length} of ${s.work.meetings.length}`, tone: 'good' })
@@ -651,33 +672,28 @@ describe('mods at their extremes', () => {
 
   it('no typing speed: a reply can never be sent', () => {
     const { s, ev } = dayWith(907, { replyCharsPerKey: 0 }, juggler)
-    expect(of(ev, 'emailHandled').filter((e) => e.action === 'reply')).toEqual([])
+    expect(of(ev, 'emailHandled').filter((e) => e.action === 'respond' && e.by === 'you')).toEqual([])
     expect(s.work.emails.every((e) => e.replyTyped === 0)).toBe(true)
   })
 
   it('a million characters a key: one key finishes any reply, and never more than the reply', () => {
     const { ev } = dayWith(908, { replyCharsPerKey: 1e6 }, juggler)
-    expect(of(ev, 'emailHandled').filter((e) => e.action === 'reply').length).toBeGreaterThan(0)
+    expect(of(ev, 'emailHandled').filter((e) => e.action === 'respond' && e.by === 'you').length).toBeGreaterThan(0)
   })
 
-  it.each([
-    [0, 0],
-    [1000, Infinity],
-  ])('%d delegations a day: the deputy takes %d', (perDay, cap) => {
-    const delegator: Player = (s) => {
+  it.each([0, 1000])('%d deputy answers a day: the deputy takes that many of the mail that runs out, at most', (perDay) => {
+    const away: Player = (s) => {
       employed(s)
-      look(s, 'work')
-      const e = s.work.emails.find((x) => x.state === 'open')
-      if (e && canUse(s, 'work')) dispatch(s, { type: 'work/email', emailId: e.id, action: 'delegate' })
+      look(s, 'home') // nobody at the work laptop: the deputy has the inbox to itself
     }
-    const { s, ev } = dayWith(909, { delegationsPerDay: perDay }, delegator)
-    const delegated = of(ev, 'emailHandled').filter((e) => e.action === 'delegate')
-    expect(delegated.length).toBe(Math.min(cap, of(ev, 'emailArrived').length - s.work.emails.filter((e) => e.state === 'open').length - of(ev, 'emailMissed').length))
-    if (perDay === 0) expect(delegated).toEqual([])
-    else expect(delegated.length).toBeGreaterThan(8)
-    expect(s.work.delegationsLeft).toBe(perDay - delegated.length)
-    // Delegated the moment each arrived: the top of the reward, for all but the phish the deputy clicked.
-    expect(workSecurity(ev, REASON.emailDelegated)).toBeCloseTo(WORK.email.right[1] * delegated.filter((e) => e.correct).length, 0)
+    const { s, ev } = dayWith(909, { delegationsPerDay: perDay, phishFilter: 1 }, away)
+    const byDeputy = of(ev, 'emailHandled').filter((e) => e.by === 'deputy')
+    if (perDay === 0) expect(byDeputy).toEqual([])
+    else expect(byDeputy.length).toBeGreaterThan(2) // all the mail that ran out in work hours
+    expect(s.work.deputyLeft).toBe(perDay - byDeputy.length)
+    // Every one right (the filter took the phish), each as its clock ran out: the reward at the buzzer.
+    expect(byDeputy.every((e) => e.result === 'right')).toBe(true)
+    expect(workSecurity(ev, REASON.emailDelegated)).toBeCloseTo(WORK.email.right[0] * byDeputy.length, 0)
   })
 })
 
@@ -696,7 +712,7 @@ describe('a long run', () => {
   }
 
   it('survives a random monkey for many days: no throw, no NaN, no negative clocks, nothing unbounded', () => {
-    const ACTIONS: EmailAction[] = ['reply', 'approve', 'deny', 'archive', 'report', 'delegate']
+    const APPS: WorkApp[] = ['mail', 'chat']
     const VIEWS: View[] = ['work', 'work', 'work', 'home', 'home', 'room', 'hallway']
     let days = 0
     let games = 0
@@ -718,7 +734,9 @@ describe('a long run', () => {
         const meetingId = any([...w.meetings.map((m) => m.id), 'meet-0'])
         const actions: Action[] = [
           { type: 'work/typeReply', emailId, keys: any([1, 1, 1, 2, 3, 0, -2, Number.NaN, 1e9]) },
-          { type: 'work/email', emailId, action: any(ACTIONS) },
+          { type: 'work/respond', emailId },
+          { type: 'work/archive', emailIds: any([[emailId], [emailId, any(w.emails.map((e) => e.id))], []]) },
+          { type: 'work/app', app: any(APPS) },
           { type: 'work/ping', pingId, reply: any([0, 1, 2, 0, 1, 2, -1, 3, 1.5, Number.NaN]) },
           { type: 'work/joinMeeting', meetingId },
           { type: 'work/answerCallout', meetingId },

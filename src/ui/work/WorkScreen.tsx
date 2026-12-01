@@ -1,25 +1,26 @@
-// The work laptop: a painfully accurate government desktop. Mail, chat pings, the meeting bar and the SOC
-// console, between two classification banners and above a taskbar. It fills its parent; the shell draws the
+// The work laptop: a painfully accurate government desktop. Mail or Slacker (one app in front at a time; user,
+// 2026-11-30), the meeting bar and the SOC console, between two classification banners and above a taskbar. It fills its parent; the shell draws the
 // bezel and the other laptop's glow around it, and this screen draws the work laptop's own toasts. The sim owns
 // every rule: this screen reads useGame(), sends act(), and keeps only view state (WorkMemory).
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { INCIDENT_TUNING } from '../../sim/systems/incident'
 import { workLocked } from '../../sim/systems/work'
 import { canUse, isLookingAt } from '../../sim/util'
-import type { Action, Email, EmailAction, GameEvent, SystemNode, Toast as SimToast, View } from '../../sim/types'
+import type { Action, Email, GameEvent, SystemNode, Toast as SimToast, View, WorkApp } from '../../sim/types'
 import { sfx } from '../audio'
 import { Toast, cx, fmtTimer, signed } from '../kit'
 import { digitOf, isTypingKey, useViewKeys } from '../shell/keys'
-import { act, onEvents, useGame } from '../store'
+import { act, getState, onEvents, useGame } from '../store'
 import { Conferral } from './Conferral'
 import { LockScreen } from './LockScreen'
 import { Desktop, Taskbar } from './Chrome'
 import type { TaskId } from './Chrome'
 import { Inbox } from './Inbox'
-import { Messenger } from './Messenger'
+import { MailDock, PREVIEW_SEC, Slacker, SlackerDock } from './Slacker'
 import { forget, memoryOf } from './memory'
 import type { Pop } from './memory'
-import { enterTarget, foldCount, frontPing, liveMeeting, nextMark, pickSelection, replyView, routeWorkKey, sortInbox, speedWord } from './model'
+import type { CheckRun } from './model'
+import { ARCHIVE_ARM_MS, chatQueue, enterTarget, foldCount, frontPing, liveMeeting, nextMark, pickSelection, replyView, routeWorkKey, sortInbox, speedWord } from './model'
 import { Soc } from './Soc'
 import { useBreachRate, useFlash, useJokes } from './hooks'
 import './WorkScreen.css'
@@ -52,6 +53,26 @@ function answerPop(evs: readonly GameEvent[], shareLeft: number, right: boolean,
 
 const share = (left: number, total: number) => (total > 0 ? Math.max(0, Math.min(1, left / total)) : 0)
 
+/**
+ * The job-security change each emailHandled among `evs` brought, in order: the sim settles one email after another,
+ * each one's security events just before its emailHandled, so a batch archive splits cleanly.
+ */
+function perEmail(evs: readonly GameEvent[]): { ev: Extract<GameEvent, { type: 'emailHandled' }>; phish: boolean; sec: GameEvent[] }[] {
+  const out: { ev: Extract<GameEvent, { type: 'emailHandled' }>; phish: boolean; sec: GameEvent[] }[] = []
+  let sec: GameEvent[] = []
+  for (const ev of evs) {
+    if (ev.type === 'security') sec.push(ev)
+    else if (ev.type === 'emailHandled') {
+      out.push({ ev, phish: false, sec })
+      sec = []
+    } else if (ev.type === 'phishClicked') {
+      const last = out.at(-1)
+      if (last && last.ev.emailId === ev.emailId) last.phish = true
+    }
+  }
+  return out
+}
+
 function WorkLaptop() {
   const s = useGame()
   const m = memoryOf(s)
@@ -59,27 +80,36 @@ function WorkLaptop() {
   const [, redraw] = useReducer((n: number) => n + 1, 0)
 
   // ---- view state ----
-  const sorted = sortInbox(s.work.emails, s.clock.elapsedSec, m.sortKeys)
+  const app = s.work.app
+  const sorted = sortInbox(s.work.emails, s.clock.elapsedSec, m.sortKeys, m.sort)
   const selectedId = pickSelection(sorted, m.pickedId)
   m.pickedId = selectedId
-  if (selectedId) m.read.add(selectedId)
+  if (selectedId && app === 'mail') m.read.add(selectedId)
   const selected = sorted.find((e) => e.id === selectedId) ?? null
+  const queue = chatQueue(s.work.pings)
   const front = frontPing(s.work.pings, m.focusPingId)
+  // (user, 2026-11-30) A message that arrives while the mail is in front shows a brief preview in Slacker's corner.
+  const preview = app === 'mail' && m.preview && s.clock.elapsedSec - m.preview.at <= PREVIEW_SEC ? (queue.find((p) => p.id === m.preview!.pingId) ?? null) : null
 
   const [mash, setMash] = useState(0) // keystrokes into the selected email, for the field's flicker
-  const [task, setTask] = useState<TaskId>('mail')
   const flash = useFlash<TaskId>()
   const raise = useCallback(
     (id: TaskId) => {
       sfx('open', 'work')
-      setTask(id)
       flash.set(id)
     },
     [flash.set],
   )
   const [jolt, setJolt] = useState(0)
-  const jokes = useJokes()
+  const jokes = useJokes<WorkApp>()
   const rate = useBreachRate(s.incident.breach, s.clock.elapsedSec)
+
+  // Sitting down to unread chat: its preview shows again, so coming back to the laptop never hides a message.
+  useEffect(() => {
+    const st = getState()
+    const first = chatQueue(st.work.pings)[0]
+    if (first && st.work.app === 'mail') memoryOf(st).preview = { pingId: first.id, at: st.clock.elapsedSec }
+  }, [])
 
   // Events the sim raises while one of our own actions runs (dispatch delivers them before act() returns).
   const heard = useRef<GameEvent[] | null>(null)
@@ -88,6 +118,7 @@ function WorkLaptop() {
       onEvents((ev, st) => {
         heard.current?.push(ev)
         if (ev.type === 'calledOn') setJolt((n) => n + 1)
+        else if (ev.type === 'pingArrived') memoryOf(st).preview = { pingId: ev.pingId, at: st.clock.elapsedSec }
         else if (ev.type === 'nodeContained') {
           // A containment finishes on a tick, not on a click. A blocked probe's pop reads the probe's clock from
           // when you started holding (it stands still while you hold); an isolated system just says so.
@@ -112,36 +143,98 @@ function WorkLaptop() {
   }, [])
 
   // ---- actions ----
+  const switchApp = useCallback(
+    (to: WorkApp, pingId: string | null = null) => {
+      if (pingId) m.focusPingId = pingId
+      if (to === s.work.app) {
+        if (pingId) redraw()
+        return
+      }
+      send({ type: 'work/app', app: to })
+      sfx(getState().work.app === to ? 'open' : 'deny', 'work')
+      flash.set(to === 'mail' ? 'mail' : 'chat')
+      redraw()
+    },
+    [s, m, send, flash.set],
+  )
+  // Every move but a Shift+arrow, every click on a box and every archive ends a Shift+arrow run (model shiftCheck).
   const select = useCallback(
-    (id: string | null) => {
-      if (id === m.pickedId) return
+    (id: string | null, run?: CheckRun) => {
+      m.trail = run ? run.trail : null
+      if (run) m.checked = new Set(run.checked)
+      if (id === m.pickedId && !run) return
       m.pickedId = id
       if (id) sfx('open', 'work')
       redraw()
     },
     [m],
   )
+  const toggleCheck = useCallback(
+    (id: string) => {
+      if (m.checked.has(id)) m.checked.delete(id)
+      else m.checked.add(id)
+      m.trail = null
+      sfx('click', 'work')
+      redraw()
+    },
+    [m],
+  )
+  const clearChecks = useCallback(() => {
+    m.checked.clear()
+    m.trail = null
+    sfx('close', 'work')
+    redraw()
+  }, [m])
+  const toggleSort = useCallback(() => {
+    m.sort = m.sort === 'due' ? 'newest' : 'due'
+    sfx('click', 'work')
+    redraw()
+  }, [m])
   const typeInto = useCallback(
     (e: Email) => {
       if (!canUse(s, 'work') || e.state !== 'open') return
       sfx('key', 'work')
+      m.typedAt = performance.now()
       act({ type: 'work/typeReply', emailId: e.id, keys: 1 })
       setMash((n) => n + 1)
     },
-    [s],
+    [s, m],
   )
-  const actOn = useCallback(
-    (e: Email, action: EmailAction) => {
-      const left = share(e.timeLeft, e.timeTotal)
-      const evs = send({ type: 'work/email', emailId: e.id, action })
-      const handled = evs.find((ev) => ev.type === 'emailHandled')
-      if (!handled || handled.type !== 'emailHandled') return sfx('deny', 'work')
-      const phish = evs.some((ev) => ev.type === 'phishClicked')
-      m.did.set(e.id, { action, phish })
-      sfx(action === 'reply' ? 'send' : 'click', 'work')
-      m.pops.set(`email:${e.id}`, phish ? { text: 'Phished', tone: 'bad', at: s.clock.elapsedSec } : answerPop(evs, left, handled.correct, 'Wrong call', s.clock.elapsedSec))
+  /** Pop each email a respond or an archive settled: how fast, and what it did to job security. */
+  const popEmails = useCallback(
+    (evs: readonly GameEvent[], shares: ReadonlyMap<string, number>): boolean => {
+      const done = perEmail(evs)
+      for (const { ev, phish, sec } of done) {
+        const left = shares.get(ev.emailId) ?? 0
+        const pop: Pop = phish
+          ? { text: 'Phished', tone: 'bad', at: s.clock.elapsedSec }
+          : ev.result === 'unneeded'
+            ? { text: 'Not needed', tone: 'info', at: s.clock.elapsedSec }
+            : answerPop(sec, left, ev.result === 'right', 'Wrong call', s.clock.elapsedSec)
+        m.pops.set(`email:${ev.emailId}`, pop)
+      }
+      return done.length > 0
     },
-    [s, m, send],
+    [s, m],
+  )
+  const respondTo = useCallback(
+    (e: Email) => {
+      const shares = new Map([[e.id, share(e.timeLeft, e.timeTotal)]])
+      if (!popEmails(send({ type: 'work/respond', emailId: e.id }), shares)) return sfx('deny', 'work')
+      sfx('send', 'work')
+    },
+    [send, popEmails],
+  )
+  const archiveIds = useCallback(
+    (ids: readonly string[]) => {
+      const shares = new Map(s.work.emails.filter((e) => ids.includes(e.id)).map((e) => [e.id, share(e.timeLeft, e.timeTotal)] as const))
+      if (!popEmails(send({ type: 'work/archive', emailIds: [...ids] }), shares)) return sfx('deny', 'work')
+      for (const id of ids) m.checked.delete(id)
+      m.trail = null
+      sfx('click', 'work')
+      redraw()
+    },
+    [s, m, send, popEmails],
   )
   const answerPing = useCallback(
     (pingId: string, reply: number) => {
@@ -204,18 +297,19 @@ function WorkLaptop() {
   const joke = useCallback(
     (text: string) => {
       sfx('deny', 'work') // every decorative button is a bureaucratic no
-      jokes.say(text)
+      jokes.say(text, getState().work.app)
     },
     [jokes.say],
   )
 
   useViewKeys('work', (e) => {
-    const r = routeWorkKey(s, { selectedId, frontPingId: front?.id ?? null }, sorted, {
+    const r = routeWorkKey(s, { selectedId, frontPingId: front?.id ?? null, checked: m.checked, trail: m.trail }, sorted, {
       key: e.key,
       shift: e.shiftKey,
       repeat: e.repeat,
       typing: isTypingKey(e),
       digit: digitOf(e),
+      armed: performance.now() - m.typedAt >= ARCHIVE_ARM_MS,
     })
     if (r === null) return false
     if (r === 'eat') return true
@@ -228,16 +322,22 @@ function WorkLaptop() {
       return true
     }
     if ('select' in r) {
-      select(r.select)
+      select(r.select, r.run)
+      return true
+    }
+    if ('ping' in r) {
+      focusPing(r.ping)
       return true
     }
     if (r.type === 'work/typeReply') {
       const email = sorted.find((x) => x.id === r.emailId)
       if (email) typeInto(email)
-    } else if (r.type === 'work/email') {
+    } else if (r.type === 'work/respond') {
       const email = sorted.find((x) => x.id === r.emailId)
-      if (email) actOn(email, r.action)
-    } else if (r.type === 'work/ping') answerPing(r.pingId, r.reply)
+      if (email) respondTo(email)
+    } else if (r.type === 'work/archive') archiveIds(r.emailIds)
+    else if (r.type === 'work/app') switchApp(r.app)
+    else if (r.type === 'work/ping') answerPing(r.pingId, r.reply)
     else if (r.type === 'work/joinMeeting') joinCall(r.meetingId)
     else if (r.type === 'work/answerCallout') answerCall(r.meetingId)
     else act(r)
@@ -251,32 +351,46 @@ function WorkLaptop() {
   const workToasts = s.toasts.filter((t) => t.side === 'work')
 
   return (
-    <div className={`ws${live?.kind === 'callout' ? ' ws-called' : ''}`} data-view="work">
+    <div className={`ws${live?.kind === 'callout' ? ' ws-called' : ''}`} data-view="work" data-app={app}>
       <div className="ws-classif">UNCLASSIFIED // FOR OFFICIAL USE ONLY</div>
       <Desktop s={s} joke={joke} notices={workToasts.length > 0 ? <WorkToasts toasts={workToasts} /> : null}>
         <div className="ws-top">
           <Conferral s={s} live={live} enterTo={enterTo} jolt={jolt} next={next} pops={m.pops} onJoin={joinCall} onAnswer={answerCall} />
         </div>
-        <Inbox
-          s={s}
-          sorted={sorted}
-          selectedId={selectedId}
-          onSelect={select}
-          onType={typeInto}
-          onAct={actOn}
-          memory={m}
-          reply={selected ? replyView(selected) : null}
-          mash={mash}
-          enterTo={enterTo}
-          next={next}
-          raised={flash.on === 'mail'}
-          status={jokes.line}
-          joke={joke}
-        />
+        {app === 'mail' ? (
+          <Inbox
+            s={s}
+            sorted={sorted}
+            selectedId={selectedId}
+            checked={m.checked}
+            sort={m.sort}
+            onSelect={select}
+            onCheck={toggleCheck}
+            onClearChecks={clearChecks}
+            onSort={toggleSort}
+            onType={typeInto}
+            onRespond={respondTo}
+            onArchive={archiveIds}
+            memory={m}
+            reply={selected ? replyView(selected) : null}
+            mash={mash}
+            enterTo={enterTo}
+            next={next}
+            raised={flash.on === 'mail'}
+            status={jokes.line?.where === 'mail' ? jokes.line.text : null}
+            joke={joke}
+          />
+        ) : (
+          <Slacker s={s} front={front} queue={queue} memory={m} next={next} onAnswer={answerPing} onFocus={focusPing} away={away} raised={flash.on === 'chat'} note={jokes.line?.where === 'chat' ? jokes.line.text : null} />
+        )}
         <Soc s={s} rate={rate} raised={flash.on === 'soc'} next={next} pops={m.pops} onContain={contain} onRestore={restore} />
-        <Messenger s={s} front={front} memory={m} next={next} onAnswer={answerPing} onFocus={focusPing} away={away} raised={flash.on === 'chat'} />
+        {app === 'mail' ? (
+          <SlackerDock queue={queue} preview={preview} next={next} onOpen={(id) => switchApp('chat', id)} />
+        ) : (
+          <MailDock s={s} open={sorted.filter((e) => e.state === 'open')} onOpen={() => switchApp('mail')} />
+        )}
       </Desktop>
-      <Taskbar s={s} live={live} raised={task} onRaise={raise} joke={joke} />
+      <Taskbar s={s} live={live} raised={flash.on} onRaise={raise} onApp={switchApp} joke={joke} />
       <div className="ws-classif">{s.incident.publicKnown ? 'UNCLASSIFIED // ALSO ON THE NEWS' : 'UNCLASSIFIED // FOR OFFICIAL USE ONLY'}</div>
     </div>
   )

@@ -247,7 +247,8 @@ describe('event juice', () => {
   it('flashes and shakes for what went wrong, and stays quiet for what went right', () => {
     expect(fxFor({ type: 'nodeCompromised', nodeId: 'n1' })).toEqual({ from: 'work', tone: 'alarm', shake: 2 })
     expect(fxFor({ type: 'agentOffRails', agentId: 'a', contentId: 'c', title: 't', severity: 3 })?.shake).toBe(3)
-    expect(fxFor({ type: 'emailHandled', emailId: 'e', correct: true, action: 'reply' })).toBeNull()
-    expect(fxFor({ type: 'emailHandled', emailId: 'e', correct: false, action: 'approve' })?.tone).toBe('bad')
+    expect(fxFor({ type: 'emailHandled', emailId: 'e', action: 'respond', by: 'you', result: 'right' })).toBeNull()
+    expect(fxFor({ type: 'emailHandled', emailId: 'e', action: 'respond', by: 'you', result: 'unneeded' })).toBeNull()
+    expect(fxFor({ type: 'emailHandled', emailId: 'e', action: 'archive', by: 'you', result: 'wrong' })?.tone).toBe('bad')
   })
 })

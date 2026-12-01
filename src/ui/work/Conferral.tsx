@@ -17,7 +17,7 @@ import './Conferral.css'
 interface ConferralProps {
   s: GameState
   live: LiveMeeting | null
-  enterTo: 'reply' | 'join' | null
+  enterTo: 'respond' | 'join' | null
   jolt: number
   next: Next
   pops: ReadonlyMap<string, Pop>

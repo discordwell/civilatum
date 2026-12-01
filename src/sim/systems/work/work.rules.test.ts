@@ -16,8 +16,8 @@ import { REASON, WORK } from '.'
 const { TEST_EMAILS, TEST_PINGS, TEST_MEETINGS } = vi.hoisted(() => {
   const callouts = [{ question: 'CIO?', bluff: 'Yes.' }]
   const TEST_EMAILS: EmailDef[] = [
-    { id: 't-press', from: { name: 'Test Reporter', address: 'desk@ledger.example' }, subject: 'Test: comment on the commits?', body: 'A test press email.', kind: 'fyi', correct: 'archive', urgency: 1, minDay: 1, tags: ['press'], heatMin: 2 },
-    { id: 't-phish', from: { name: 'Badge Office', address: 'verify@badge-verify.example' }, subject: 'Test: verify your badge', body: 'A test phish.', kind: 'phish', correct: 'report', urgency: 2, minDay: 1, tags: ['it'], tell: 'the sender is badge-verify.example' },
+    { id: 't-press', from: { name: 'Test Reporter', address: 'desk@ledger.example' }, subject: 'Test: comment on the commits?', body: 'A test press email.', kind: 'fyi', urgency: 1, minDay: 1, tags: ['press'], heatMin: 2 },
+    { id: 't-phish', from: { name: 'Badge Office', address: 'verify@badge-verify.example' }, subject: 'Test: verify your badge', body: 'A test phish.', kind: 'phish', urgency: 2, minDay: 1, tags: ['it'], tell: 'the sender is badge-verify.example' },
   ]
   const TEST_PINGS: PingDef[] = [
     { id: 't-leak', from: 'cos', text: 'Test: what are you working on?', replies: [{ text: 'Mostly the agents.', good: false, leak: true }, { text: 'The modernization plan.', good: true }, { text: 'Stuff.', good: false }], urgency: 2, context: 'any' },
@@ -73,24 +73,24 @@ describe('response time is the grade (user, 2026-11-27)', () => {
   it('a right answer earns more the sooner it comes: +0.9 at once, less as its clock runs down', () => {
     const s = newDay(31, 20)
     s.job.security = 50 // room to rise
-    const decidable = (e: Email) => e.state === 'open' && (e.kind === 'approval' || e.kind === 'fyi')
+    const decidable = (e: Email) => e.state === 'open' && e.kind === 'fyi'
     play(s, (st) => st.work.emails.some((e) => decidable(e) && e.timeLeft >= e.timeTotal - TICK_SEC))
     const fresh = s.work.emails.find((e) => decidable(e) && e.timeLeft >= e.timeTotal - TICK_SEC)!
-    const quick = securityFor(act(s, { type: 'work/email', emailId: fresh.id, action: fresh.correct }), REASON.emailRight)
+    const quick = securityFor(act(s, { type: 'work/archive', emailIds: [fresh.id] }), REASON.emailRight)
     expect(quick).toBeGreaterThan(WORK.email.right[1] - 0.01)
 
     play(s, (st) => st.work.emails.some((e) => decidable(e) && e.timeLeft < e.timeTotal / 4))
     const stale = s.work.emails.find((e) => decidable(e) && e.timeLeft < e.timeTotal / 4)!
     const share = stale.timeLeft / stale.timeTotal
     const handled = s.job.today.handled
-    const slow = securityFor(act(s, { type: 'work/email', emailId: stale.id, action: stale.correct }), REASON.emailRight)
+    const slow = securityFor(act(s, { type: 'work/archive', emailIds: [stale.id] }), REASON.emailRight)
     expect(slow).toBeCloseTo(WORK.email.right[0] + (WORK.email.right[1] - WORK.email.right[0]) * share)
     expect(slow).toBeLessThan(quick - 0.4)
     // ...and it counts for less of an item in today's grade.
     expect(s.job.today.handled - handled).toBeCloseTo(WORK.promptWeight[0] + (WORK.promptWeight[1] - WORK.promptWeight[0]) * share)
   })
 
-  it('misses in a row while Away cost 25% more each; handling something ends the streak; a miss while Active costs the base', () => {
+  it('misses in a row while Away cost awayMissGrowth more each; handling something ends the streak; a miss while Active costs the base', () => {
     const s = newDay(32, 6)
     s.job.security = 100
     dispatch(s, { type: 'player/look', view: 'home' })
@@ -108,6 +108,7 @@ describe('response time is the grade (user, 2026-11-27)', () => {
     dispatch(s, { type: 'player/look', view: 'work' })
     play(s, (st) => !typeTheCode(st) && canUse(st, 'work') && st.work.pings.some((p) => p.state === 'open'))
     const p = s.work.pings.find((x) => x.state === 'open')!
+    act(s, { type: 'work/app', app: 'chat' })
     act(s, { type: 'work/ping', pingId: p.id, reply: p.replies.findIndex((r) => r.good) })
     expect(s.work.missStreak).toBe(0)
 
@@ -147,7 +148,8 @@ describe('optional content fields', () => {
     const s = newDay(42, 30)
     play(s, (st) => st.work.emails.some((e) => e.contentId === 't-phish' && e.state === 'open'), 240)
     const e = s.work.emails.find((x) => x.contentId === 't-phish' && x.state === 'open')!
-    const ev = act(s, { type: 'work/email', emailId: e.id, action: 'archive' })
+    act(s, { type: 'work/typeReply', emailId: e.id, keys: 500 })
+    const ev = act(s, { type: 'work/respond', emailId: e.id })
     expect(of(ev, 'phishClicked')).toHaveLength(1)
     expect(s.toasts.map((t) => t.text)).toContainEqual(expect.stringContaining('The tell: the sender is badge-verify.example'))
   })
@@ -157,6 +159,7 @@ describe('optional content fields', () => {
     s.mods.heatDecay = 0
     const ping: Ping = { id: 'ping-t', contentId: 't-leak', fromName: 'Chief', fromRole: '', text: 'Test', replies: TEST_PINGS[0]!.replies.map((r) => ({ ...r })), timeLeft: 20, timeTotal: 20, state: 'open' }
     s.work.pings.unshift(ping)
+    s.work.app = 'chat'
     const ev = act(s, { type: 'work/ping', pingId: ping.id, reply: 0 })
     expect(securityFor(ev, REASON.pingBad)).toBeCloseTo(WORK.ping.bad)
     expect(s.job.heat).toBeCloseTo(WORK.ping.leakHeat)
@@ -165,6 +168,7 @@ describe('optional content fields', () => {
     const plain = newDay(43, 0)
     plain.mods.heatDecay = 0
     plain.work.pings.unshift({ ...ping, replies: ping.replies.map((r) => ({ ...r })) })
+    plain.work.app = 'chat'
     act(plain, { type: 'work/ping', pingId: ping.id, reply: 2 }) // bad, no leak
     expect(plain.job.heat).toBe(0)
 

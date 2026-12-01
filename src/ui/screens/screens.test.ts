@@ -45,11 +45,13 @@ function play(s: GameState, sec: number): void {
       const mail = w.emails.find((e) => e.state === 'open')
       const ring = w.meetings.find((m) => m.state === 'ringing')
       const call = w.meetings.find((m) => m.state === 'joined' && m.callout)
-      if (ping) dispatch(s, { type: 'work/ping', pingId: ping.id, reply: Math.max(0, ping.replies.findIndex((r) => r.good)) })
+      if (ping) dispatch(s, s.work.app === 'chat' ? { type: 'work/ping', pingId: ping.id, reply: Math.max(0, ping.replies.findIndex((r) => r.good)) } : { type: 'work/app', app: 'chat' })
       else if (ring) dispatch(s, { type: 'work/joinMeeting', meetingId: ring.id })
       else if (call) dispatch(s, { type: 'work/answerCallout', meetingId: call.id })
-      else if (mail && mail.correct === 'reply' && mail.replyTyped < mail.replyText.length) dispatch(s, { type: 'work/typeReply', emailId: mail.id, keys: 2 })
-      else if (mail) dispatch(s, { type: 'work/email', emailId: mail.id, action: mail.correct })
+      else if (mail && s.work.app !== 'mail') dispatch(s, { type: 'work/app', app: 'mail' })
+      else if (mail && mail.kind !== 'ask') dispatch(s, { type: 'work/archive', emailIds: [mail.id] })
+      else if (mail && mail.replyTyped < mail.replyText.length) dispatch(s, { type: 'work/typeReply', emailId: mail.id, keys: 2 })
+      else if (mail) dispatch(s, { type: 'work/respond', emailId: mail.id })
     } else {
       if (s.player.view !== 'home') dispatch(s, { type: 'player/look', view: 'home' })
       const a = s.agents.list[0]

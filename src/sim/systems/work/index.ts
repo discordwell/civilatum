@@ -1,10 +1,10 @@
 // The job on the work laptop: email, chat pings, presence and meetings (docs/DESIGN.md, "The job").
 // Numbers live in ./tuning (WORK); text in content/work.ts. Every reward and penalty goes through
 // job.adjustSecurity and job.recordWork (see ./shared settle).
-import type { GameState, System } from '../../types'
+import type { GameState, System, WorkApp } from '../../types'
 import { canUse, clamp } from '../../util'
 import { WORK } from './tuning'
-import { actOnEmail, tickEmails, typeReply } from './emails'
+import { archive, respond, tickEmails, typeReply } from './emails'
 import { replyToPing, scheduleNextPing, tickPings } from './pings'
 import { tickPresence, tickSignIn, typeCodeDigit } from './presence'
 import { answerCallout, joinMeeting, planDay, tickMeetings } from './meetings'
@@ -12,7 +12,7 @@ import { answerCallout, joinMeeting, planDay, tickMeetings } from './meetings'
 export { WORK } from './tuning'
 export { REASON } from './shared'
 export { isBossPing } from './pings'
-export { ACTION_NAME, wantedLine } from './emails'
+export { ACTION_NAME, EMAIL_WANTS, wantedLine } from './emails'
 export { atLockScreen, sitDownAtWork, workLocked, workSilent } from './presence'
 
 // An item with no time at all (emailTimeMult or pingTimeMult at 0) is already at the top.
@@ -29,10 +29,18 @@ export function workUrgency(s: GameState): number {
   return clamp(u, 0, 1)
 }
 
+/**
+ * (user, 2026-11-30) "Maybe like a second tab, 'Slacker' (slack reference) that you have to switch to." Your hands on
+ * the work laptop with `app` in front: mail is worked only in the mail app, chat answered only in Slacker.
+ */
+export function canUseApp(s: GameState, app: WorkApp): boolean {
+  return canUse(s, 'work') && s.work.app === app
+}
+
 export const workSystem: System = {
   id: 'work',
   init(s) {
-    s.work = { emails: [], pings: [], meetings: [], presence: 'active', awaySec: 0, delegationsLeft: 0, nextEmailIn: 0, nextPingIn: 0, nextPingUrgency: 2, seenContent: [], missStreak: 0, signin: null }
+    s.work = { emails: [], pings: [], meetings: [], presence: 'active', awaySec: 0, app: 'mail', deputyLeft: 0, nextEmailIn: 0, nextPingIn: 0, nextPingUrgency: 2, seenContent: [], missStreak: 0, signin: null }
   },
   onDayStart(s) {
     const w = s.work
@@ -43,7 +51,8 @@ export const workSystem: System = {
     w.awaySec = 0
     w.missStreak = 0
     w.signin = null
-    w.delegationsLeft = s.mods.delegationsPerDay
+    w.app = 'mail'
+    w.deputyLeft = s.mods.delegationsPerDay
     w.meetings = planDay(s) // before the first ping is promised, so yesterday's meeting is not "the moment"
     w.nextEmailIn = WORK.email.firstInSec
     scheduleNextPing(s, WORK.ping.firstInSec)
@@ -58,13 +67,19 @@ export const workSystem: System = {
   handle(s, a) {
     switch (a.type) {
       case 'work/typeReply':
-        if (canUse(s, 'work')) typeReply(s, a.emailId, a.keys)
+        if (canUseApp(s, 'mail')) typeReply(s, a.emailId, a.keys)
         return true
-      case 'work/email':
-        if (canUse(s, 'work')) actOnEmail(s, a.emailId, a.action)
+      case 'work/respond':
+        if (canUseApp(s, 'mail')) respond(s, a.emailId)
+        return true
+      case 'work/archive':
+        if (canUseApp(s, 'mail') && Array.isArray(a.emailIds)) archive(s, a.emailIds)
+        return true
+      case 'work/app':
+        if (canUse(s, 'work') && (a.app === 'mail' || a.app === 'chat')) s.work.app = a.app
         return true
       case 'work/ping':
-        if (canUse(s, 'work')) replyToPing(s, a.pingId, a.reply)
+        if (canUseApp(s, 'chat')) replyToPing(s, a.pingId, a.reply)
         return true
       case 'work/joinMeeting':
         if (canUse(s, 'work')) joinMeeting(s, a.meetingId)

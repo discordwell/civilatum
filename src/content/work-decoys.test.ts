@@ -1,5 +1,5 @@
-// Every email has a reply of its own, so mashing never tells you what kind of email it is: reply emails carry
-// replyText (work.ts), every other email a decoy (work-decoys.ts), and the two read about the same length.
+// Every email has a reply of its own, so mashing never tells you what kind of email it is: asks carry replyText
+// (work.ts), FYIs and phish a decoy (work-decoys.ts), and the two read about the same length.
 import { describe, expect, it } from 'vitest'
 import { EMAILS } from './work'
 import { DECOY_REPLIES } from './work-decoys'
@@ -16,7 +16,7 @@ describe('every email has exactly one reply text', () => {
     const own = e.replyText !== undefined && e.replyText.length > 0
     const decoy = Object.hasOwn(DECOY_REPLIES, e.id)
     expect(own !== decoy, own ? 'a reply email with a decoy too' : 'no reply text from either source').toBe(true)
-    expect(own).toBe(e.kind === 'reply')
+    expect(own).toBe(e.kind === 'ask')
   })
 
   it('has no decoy for an email that does not exist', () => {

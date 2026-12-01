@@ -131,17 +131,17 @@ function Specimens() {
   const rows: Row[] = [
     {
       name: 'Button',
-      use: '<Button variant="primary" keyHint="R" onClick={…}>Reply</Button>',
+      use: '<Button variant="primary" keyHint="Enter" onClick={…}>Respond</Button>',
       govTitle: 'Button Standards Viewer - FIPS Mode',
       gov: (
         <>
           <Line>
-            <Button variant="primary" keyHint="R" onClick={press('gov Reply')}>Reply</Button>
-            <Button onClick={press('gov Approve')}>Approve</Button>
-            <Button variant="danger" onClick={press('gov Deny')}>Deny</Button>
-            <Button variant="warn">Report phish</Button>
+            <Button variant="primary" keyHint="Enter" onClick={press('gov Respond')}>Respond</Button>
+            <Button keyHint="Backspace" onClick={press('gov Archive')}>Archive</Button>
+            <Button variant="danger" onClick={press('gov Recall')}>Recall message</Button>
+            <Button variant="warn">Join call</Button>
             <Button variant="good">Mark resolved</Button>
-            <Button disabled>Delegate</Button>
+            <Button disabled>Send</Button>
           </Line>
           <Line>
             <Button size="sm">Archive</Button>
@@ -238,7 +238,7 @@ function Specimens() {
     {
       name: 'Choice',
       use: '<Choice k="1" label="On it." detail={<Delta value={6} suffix=" security" />} onClick={…} />',
-      govTitle: 'Liaison Messenger',
+      govTitle: 'Slacker',
       gov: (
         <div className="g-stack g-stack-tight">
           <Choice k="1" label="On it. Numbers in 10." detail={<Delta value={6} suffix=" security" />} selected={pick === 1} onClick={() => setPick(1)} />
@@ -340,7 +340,7 @@ function Specimens() {
     {
       name: 'CountdownRing',
       use: '<CountdownRing timeLeft={ping.timeLeft} timeTotal={ping.timeTotal} />',
-      govTitle: 'Liaison Messenger - Gail Throckmorton',
+      govTitle: 'Slacker - Gail Throckmorton',
       gov: (
         <Line>
           <CountdownRing timeLeft={left(25)} timeTotal={25} />

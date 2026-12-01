@@ -471,6 +471,53 @@ before (the build of 2026-11-29, commit `c0f2eeb`) and after:
   compounded miss took it past two rungs at once, only the deeper one used to text, and 9 games of 30 had no text
   at 30. Now each rung it passes texts in turn.
 
+## Respond or archive, and Slacker (user, 2026-11-30)
+
+"Approve/deny/reply/archive/phish = confusing. Respond or archive." "Emails should have a longer timer and can be
+batched. Office messages should be more noticeable. Maybe like a second tab, 'Slacker'." `docs/DESIGN.md` ("The job")
+has the rules. What they cost a player, and the numbers picked with the bot:
+
+- **An approval now takes typing.** It used to be one click; it is a response now, typed like any other (about 1.3 s
+  for the average).
+- **Chat costs a switch.** Answering a ping means Tab to Slacker and, later, Tab back to the mail: an action and a
+  reaction time each way (the bot pays both, `Player.toApp`). For the average that is about 1.7 s a ping, and it was
+  the biggest cost of the change: before the retune the average shipped 3 days later (day 18), of which a switch with
+  no reaction time won back 2.
+- **So pings are rarer and weigh more**: every 42-75 s (was 35-62), 21-31 s to answer (+3 s for the switch), missed -2
+  (was -1.3). **Mail is a little rarer** (every 19-35 s, was 17-31), with clocks of 65 / 90 / 120 s by urgency (was
+  35 / 50 / 75): two to four in-game hours, so it can collect for a sitting.
+- **The rule of 2026-11-27 still holds** (`src/sim/integration.test.ts`, 12 of 12). With long clocks only two to four
+  emails run out in a day away (five to seven before), so a day away held too few misses to cost the job: on the
+  first retune, with the jiggler, the cheapest seed lost 24 security of the 40 the rule wants. Missed mail costs
+  -1.25 x urgency (was -0.5), and neglect compounds 35% a miss (was 25%). An attentive player misses almost nothing,
+  so neither touches them. Probe: `npx tsx` of a script that plays `day2` of the integration test under each tuning
+  (an hour away: mean loss 2.9, at least 2 in 5 of 8 seeds; a day away: fired on seeds 1-4; with the jiggler: every
+  seed loses at least 45, or the job in 2 of 24).
+- **The deputy answers on its own.** One email a day at base (three with Delegate to Deputy), as its clock runs out,
+  so it never touches mail a player deals with in time, however long they let it collect. It clicks a phish: a
+  slacker's deputy can start the breach. (It stepped in at half an email's clock until 2026-12-01; a player batching
+  every 2 in-game hours then handed it a phish on about a third of days.)
+
+`pnpm bot -- --profile expert,average,novice,slacker,helper,ignorer --realism standard --seeds 30 --maxDays 25 --card`,
+before (the build of 2026-11-29) and after:
+
+| Profile | Before | After |
+|---|---|---|
+| expert | 30 won, d9 (8-10), 54.9 min; work 29% on day 1 | 30 won, d9 (8-10), 55.2 min; work 29% on day 1 |
+| average | 30 won, d15 (14-18), 99.2 min; work 32% on day 1 | 30 won, d16 (14-19), 100.9 min; work 33% on day 1 |
+| novice | 30 fired, d7 (3-25) | 20 fired, 10 timeout, ended d9.5 (3-24) |
+| slacker | 30 fired, d2 | 30 fired, d2 |
+| helper | 30 won, d10 (9-10) | 30 won, d10 (9-10) |
+| ignorer | 30 won, d13.5 (10-17) | 30 won, d13.5 (10-17) |
+
+- **The expert and the helper did not move**, nor did the ignorer. Their day-1 work share holds at 29-31%.
+- **The average is 1.7 minutes slower**, a day on the median: the switches and the typed approvals, which the
+  rarer mail and chat only partly pay back. Its day-1 work share is 33% (was 32%).
+- **The novice lasts longer**: 10 of 30 games run to day 25 without a firing. Long mail clocks forgive its slow
+  reading (it misses 3-5 items a day, as before, but fewer of them are mail), and the dearer misses do not make up
+  for it. It still never ships.
+- **The slacker is fired on day 2**, as the rule wants.
+
 ## Final numbers
 
 ### The tower (`content/tiers.ts`)
@@ -540,13 +587,17 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 
 ### Work (`sim/systems/work/tuning.ts`)
 
-| Item | Arrives every | Right | Wrong | Missed |
-|---|---|---|---|---|
-| Email | 17-31 s | +0.3 to +0.9 | -1.5 | -0.5 x urgency |
-| Ping | 35-62 s | +0.25 to +0.75 | -1.5 | -1.3 |
-| Meeting | 2-3 a day | - | - | skipped -2.5 |
-| Callout | in meetings | +0.25 to +0.75 | - | -2 |
+| Item | Arrives every | Clock | Right | Wrong | Missed |
+|---|---|---|---|---|---|
+| Email | 19-35 s | 65 / 90 / 120 s by urgency | +0.3 to +0.9 | -1.5 | -1.25 x urgency |
+| Ping | 42-75 s | 21 / 26 / 31 s by urgency | +0.25 to +0.75 | -1.5 | -2 |
+| Meeting | 2-3 a day | rings 12 s | - | - | skipped -2.5 |
+| Callout | in meetings | 7 s | +0.25 to +0.75 | - | -2 |
 
+- A response to mail that wanted Archive costs nothing and earns nothing; to a phish it is a wrong call.
+- Your deputy answers `mods.delegationsPerDay` emails a day (1 at base), each as its clock runs out (after the
+  auto-reply's roll), in work hours.
+- Each item missed in a row while away costs 35% more than the last (`WORK.awayMissGrowth`).
 - The Away drain is 0.2/s.
 - At the locked work laptop, the 4-digit code reaches your phone 1.0 s after you sit (`WORK.presence.codeSec`,
   `codeDigits`).
@@ -598,6 +649,14 @@ These are rules, not just numbers. Each is also written into `docs/DESIGN.md`.
   day 2 every rule fires you as before.
 - **Your boss texts you as the job slips, the last text a PIP** (user, 2026-11-29; `job/boss.ts`, `content/boss.ts`,
   `ui/shell/BossText`). The only warning: nothing texts below the PIP.
+- **Respond or archive** (user, 2026-11-30; `work/emails.ts`). Two actions on an email; a response nobody needed costs
+  only the typing, a response to a phish is a click. Archive takes several at once (`work/archive`).
+- **The deputy answers on its own** (user, 2026-11-30; `work/emails.ts expire`). No Delegate button: it answers
+  mail whose clock runs out, and clicks a phish.
+- **Chat lives in Slacker** (user, 2026-11-30; `work.app`, `work/app`). Mail is worked only in the mail app and chat
+  answered only there, so each ping costs a switch.
+- **Misses compound 35% while away** (was 25%), with missed mail at -1.25 x urgency: the longer mail clocks leave
+  fewer misses in a day away, and the rule of 2026-11-27 still has to hold.
 
 ## The bot, changed
 
@@ -622,3 +681,6 @@ Some profiles were failing for reasons in the bot, which would have misled the t
   autonomy. It now goes autonomous after the mitigations. `autonomous-early` probes autonomy without them.
 - **Staff mode.** A player with sharp card accuracy lets runs end in staff mode to take cards. New probes
   `card-sharp` and `coin-flip` test this.
+- **Mail and Slacker** (2026-11-30). The bot judges Respond or Archive by skill, archives a run of emails in one
+  action, and pays an action and a reaction time for every switch between the mail app and Slacker. It no longer
+  delegates: the deputy acts on its own.

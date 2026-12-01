@@ -16,24 +16,31 @@ export const WORK = {
 
   email: {
     firstInSec: 6,
-    gapSec: [17, 31] as Range,
-    secByUrgency: { 1: 75, 2: 50, 3: 35 } as Record<Urgency, number>,
+    gapSec: [19, 35] as Range, // a little rarer than before Respond (2026-11-30): an approval now takes typing too
+    // (user, 2026-11-30) "Emails should have a longer timer and can be batched." Two to four in-game hours (was 70 to
+    // 150 minutes), so mail can collect and be dealt with in a sitting; the reward still scales with the clock left.
+    secByUrgency: { 1: 120, 2: 90, 3: 65 } as Record<Urgency, number>,
     right: [0.3, 0.9] as Reward,
     wrong: -1.5,
-    missedPerUrgency: -0.5,
+    // With long clocks few emails run out in a day away, so each one that does costs more (was -0.5): the user's rule
+    // of 2026-11-27 (a work day away gets you fired) holds on fewer, dearer misses.
+    missedPerUrgency: -1.25,
     lingerSec: 3, // a resolved email stays on the list this long
   },
 
   ping: {
     firstInSec: 16,
-    gapSec: [35, 62] as Range,
-    secByUrgency: { 1: 28, 2: 23, 3: 18 } as Record<Urgency, number>,
+    // (user, 2026-11-30) "Office messages should be more noticeable. Maybe like a second tab, 'Slacker' ... that you
+    // have to switch to." Each message now costs a switch there and back, so they come rarer (was 35-62 s) and weigh
+    // more (missed below), and their clocks allow for the switch (+3 s each).
+    gapSec: [42, 75] as Range,
+    secByUrgency: { 1: 31, 2: 26, 3: 21 } as Record<Urgency, number>,
     urgencyOdds: { 1: 1, 2: 2, 3: 1.5 } as Record<Urgency, number>,
     awaySpeedup: 1.5, // pings come 50% faster while you show Away
     good: [0.25, 0.75] as Reward,
     leakHeat: 2, // a bad reply that gives away your agent habit
     bad: -1.5,
-    missed: -1.3,
+    missed: -2, // was -1.3, with pings a fifth rarer
     lingerSec: 3,
     // Relative odds of each kind of ping, among the kinds that fit the moment. `heat` is per heat stage.
     contextOdds: { any: 3, incident: 2, heat: 1, away: 4, meeting: 3 } as Record<PingDef['context'], number>,
@@ -71,8 +78,9 @@ export const WORK = {
 
   // (user, 2026-11-27) Neglect compounds: each item missed in a row while you are Away costs this share more
   // than the last. Handling anything resets the streak. Away means off the work laptop past the grace, whether or
-  // not the mouse jiggler keeps your status dot green (shared.isAway).
-  awayMissGrowth: 0.25,
+  // not the mouse jiggler keeps your status dot green (shared.isAway). 35% since the longer mail clocks of
+  // 2026-11-30 (was 25%): a day away holds fewer misses, and still has to cost the job.
+  awayMissGrowth: 0.35,
 
   urgency: {
     away: 0.3,
@@ -80,3 +88,4 @@ export const WORK = {
     email: { 1: [0.05, 0.5], 2: [0.1, 0.7], 3: [0.2, 0.9] } as Record<Urgency, Ramp>,
   },
 }
+

@@ -83,7 +83,7 @@ describe('which events make which sounds', () => {
   it('pans every sound to where it happens: work left, home right, the game in the middle', () => {
     const s = signedIn()
     expect(hear(s, { type: 'emailArrived', emailId: 'e1', urgency: 3 })).toEqual([{ id: 'mail', side: 'work', p: { n: 3 } }])
-    expect(hear(s, { type: 'emailHandled', emailId: 'e1', correct: false, action: 'archive' })[0]!.side).toBe('work')
+    expect(hear(s, { type: 'emailHandled', emailId: 'e1', action: 'archive', by: 'you', result: 'wrong' })[0]!.side).toBe('work')
     expect(hear(s, { type: 'nodeCompromised', nodeId: 'n1' })[0]!.side).toBe('work')
     expect(hear(s, { type: 'promptSent', agentId: 'agent1', quality: 0.9 })[0]!.side).toBe('home')
     expect(hear(s, { type: 'usageLimit', accountId: 'acct1' })[0]!.side).toBe('home')

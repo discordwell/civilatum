@@ -2,18 +2,17 @@
 // Game text (emails, pings, meetings, alerts) comes from the sim; this file is only the desktop around it.
 import type { EmailAction } from '../../sim/types'
 
-/** The rubber stamp on an email once it is dealt with, by what you did. */
+/** The rubber stamp on an email once it is dealt with, by what was done to it. */
 export const DONE_STAMP: Record<EmailAction, string> = {
-  reply: 'Sent',
-  approve: 'Approved',
-  deny: 'Denied',
-  delegate: 'Delegated',
-  report: 'Reported',
+  respond: 'Sent',
   archive: 'Archived',
 }
 
 export const STAMP_SUB = {
   done: ['Entered into the record', 'Filed in triplicate', 'Nobody will read this', 'Retained for 75 years'],
+  // (user, 2026-11-30) "Responding to something you should have archived costs little but time."
+  unneeded: ['Nobody needed that', 'Filed with the other nods', 'They did not read it either'],
+  deputy: ['On your behalf, sort of', 'Signed with your name', 'It cc\'d the whole bureau'],
   missed: ['Noted in your file', 'They have escalated', 'Auto-flagged: unresponsive'],
   phish: ['Security has been notified', 'You will be retrained', 'Mandatory training assigned'],
 }
@@ -23,8 +22,6 @@ export const TOOLBAR_JOKES: Record<string, string> = {
   'New message': 'New messages require Form OCIO-12 (Request to Correspond). Form requested.',
   'Reply all': 'Reply all is disabled after the Incident of 2019.',
   Forward: 'Forwarding is a records event. A records officer will contact you.',
-  Delete: 'All mail is a federal record. Nothing can be deleted. Ever.',
-  'Move to': 'Folder permissions are under review (since 2021).',
   'Records hold': 'This mailbox is already on 14 records holds.',
   Search: 'Search is FOIA-discoverable. So is this message.',
 }
@@ -87,13 +84,32 @@ export const RULES_PAGES = [
   'Section 12.1. Acknowledging these rules constitutes having read them.',
 ]
 
-/** People in the messenger's contact list when nobody is pinging you. Fictional, every one. */
+/** People in Slacker's direct messages when nobody is pinging you. Fictional, every one. */
 export const CONTACTS = [
   { name: 'Deputy Secretary (Office)', status: 'In a meeting', tone: 'busy' },
-  { name: 'Your deputy', status: 'Do not disturb (delegated)', tone: 'busy' },
+  { name: 'Your deputy', status: 'Answering your mail', tone: 'busy' },
   { name: 'IT Service Desk', status: 'Away since 2019', tone: 'away' },
   { name: 'Records Officer', status: 'Watching', tone: 'on' },
 ] as const
+
+/**
+ * (user, 2026-11-30) "Maybe like a second tab, 'Slacker' (slack reference) that you have to switch to." Slacker's
+ * chrome: the workspace and the channels nobody reads. Its look nods to a well-known team chat app without its logo,
+ * colours or name: the mark is a hammock.
+ */
+export const SLACKER = {
+  workspace: 'Treasury OCIO',
+  plan: 'FedRAMP Moderate (pending)',
+  search: 'Search Treasury OCIO (discoverable)',
+  channels: ['all-hands-mandatory-ish', 'incident-bridge', 'records-retention', 'cafeteria-feedback', 'random-but-approved'],
+  composer: 'Replies are on 1, 2 and 3',
+  caughtUp: 'You are all caught up.',
+  caughtUpSub: 'Enjoy it. Someone is typing.',
+  suggested: 'Suggested replies',
+  toAnswer: 'to answer',
+  bot: 'Slackerbot', // says the work laptop's one-line replies while Slacker is in front
+  onlyYou: 'Only visible to you',
+} as const
 
 /** Mail from before the run that nobody will ever answer, under "Older". Not game items: no actions, no clock. */
 export const OLD_MAIL = [
@@ -104,8 +120,11 @@ export const OLD_MAIL = [
   { from: 'Parking Services', when: 'Last Thu', subject: 'Your parking permit has been reassigned to the space heater in B-12', due: 'No action possible', share: 0 },
 ]
 
-/** Said once, over the list: the keys mash a reply into every email, and most do not want one. */
-export const MAIL_TIP = 'Not every email wants a reply. Read it, then Reply, Approve, Deny, Report phish or Archive.'
+/**
+ * Said once, over the list. (user, 2026-11-28) "Too many words." (user, 2026-11-30) "Respond or archive": a few words,
+ * since the keys mash a reply into every email and some do not want one.
+ */
+export const MAIL_TIP = 'Not every email wants a reply.'
 
 /** The status bar under the inbox. */
 export const INBOX_STATUS = ['All mail is a federal record.', 'Mailbox 97% full.', 'FIPS mode: on. Fun mode: off.']
@@ -127,7 +146,8 @@ export const SOC_QUIET = {
 
 /** What the meeting bar calls the room. */
 export const CALL_APP = 'Conferral'
-export const CHAT_APP = 'Liaison Messenger'
+// (user, 2026-11-30) "Maybe like a second tab, 'Slacker' (slack reference)."
+export const CHAT_APP = 'Slacker'
 export const MAIL_APP = 'Correspondence Web Access - FIPS Mode'
 export const SOC_APP = 'Watchfloor SOC Console 4.2'
 
