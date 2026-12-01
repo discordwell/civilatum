@@ -65,6 +65,32 @@ function watched(profile: Profile, seed: number, maxDays: number) {
 }
 
 describe('the balance bot', () => {
+  // (user, 2026-11-30) "If you're carefully watching the CoT and prompting a lot you're going to get some increase in
+  // efficiency but there's a lot of waiting."
+  it('steers a wrong turn it reads in a stream it watches, no sooner than a person could, and leaves agents on course alone', () => {
+    const { events } = watched(PROFILES.expert, 3, 2)
+    const taken = new Map<string, number>()
+    const sent = { steer: 0, other: 0 }
+    for (const { t, ev } of events) {
+      if (ev.type === 'wrongTurn' && ev.stage === 'taken') taken.set(ev.agentId, t)
+      if (ev.type !== 'promptSent' || ev.kind === 'start') continue
+      if (ev.kind !== 'steer') sent.other++
+      else {
+        sent.steer++
+        expect(t - taken.get(ev.agentId)!).toBeGreaterThanOrEqual(PROFILES.expert.limits.reactionSec - 1e-6)
+      }
+    }
+    expect(sent.steer).toBeGreaterThan(5)
+    expect(sent.other).toBeLessThanOrEqual(sent.steer / 10) // a turn that landed or was caught while it typed
+    const blind = watched({ ...PROFILES.expert, skills: { ...PROFILES.expert.skills, steer: 0 } }, 3, 2)
+    expect(blind.events.filter(({ ev }) => ev.type === 'promptSent' && ev.kind !== 'start')).toEqual([])
+  })
+
+  it('slams working agents when it plays the slammer', () => {
+    const { events } = watched(PROFILES.slammer, 3, 1)
+    expect(events.filter(({ ev }) => ev.type === 'promptSent' && ev.kind === 'slam').length).toBeGreaterThan(20)
+  })
+
   it('only acts on the view (and home tab) its hands are on', () => {
     for (const name of ['expert', 'average', 'max-agents'] as const) {
       const { actions, result } = watched(PROFILES[name], 3, 3)
