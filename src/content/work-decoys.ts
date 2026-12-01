@@ -1,29 +1,11 @@
-// The reply you mash into an email that does not want one. Every email in work.ts has a reply of its own: a
-// reply email its replyText, every other email (approvals, FYIs, phish) one here, keyed by email id. They answer
-// the email and run about as long as the real ones, so mashing a few keys never tells you what kind of email it
-// is; sending one is still the wrong call. An approval gets a decision put off, an FYI a nod, a phish the reply a
-// hurried person sends before reading it twice. Typed out in full they still read like real replies: they end the
-// same way (never a question) and never hand anything over. Everyone here is fictional. Owner: work.
+// The reply you mash into an email that wants Archive. Every email in work.ts has a reply of its own: an ask its
+// replyText, every other email (FYIs, phish) one here, keyed by email id. They answer the email and run about as long
+// as the real ones, so mashing a few keys never tells you what kind of email it is. (user, 2026-11-30) "Responding to
+// something you should have archived costs little but time": sending one to an FYI costs only the typing, and sending
+// one to a phish is engaging with it. An FYI gets a nod, a phish the reply a hurried person sends before reading it
+// twice. Typed out in full they still read like real replies: they end the same way (never a question) and never
+// hand anything over. Everyone here is fictional. Owner: work.
 export const DECOY_REPLIES: Record<string, string> = {
-  // approvals
-  "renew-antivirus-no-change": "Let me sit with this. Nothing here needs haste.",
-  "leave-request-two-days": "A complete form. Suspicious. Reviewing it twice.",
-  "travel-blockchain-synergy-maui": "Circling back once the agenda is less TBD.",
-  "gaming-gpus-for-spreadsheets": "Need a spec sheet on the lights before I decide.",
-  "require-mfa-admin-accounts": "Holding for the next CAB. Stop saying admin/admin.",
-  "domain-admin-for-new-intern": "Let me meet the intern first. Ideally before lunch.",
-  "take-bfc-payments-offline": "Need ten minutes. Get me the blast radius in writing.",
-  "vendor-breach-notice-72h": "Reading it now. Hour 70 is technically fine.",
-  "vendor-disable-logging": "Ask the vendor to put 'for speed' in writing. Holding.",
-  "hacker-proof-usb-stick": "Sending the sticker to Procurement for a second look.",
-  "activate-forensics-retainer": "Checking what 'some forensics' means. Stand by.",
-  "soc-overtime-and-pizza": "Pizza count under review. The overtime too, I suppose.",
-  "claude-autoreply-all-cio-email": "Let me read its draft first. The whole 'lol' of it.",
-  "expense-claude-credits-civilatum": "Hold this one. I need to find the receipt. And myself.",
-  "reset-every-admin-password": "Checking who is on call overnight before I sign.",
-  "delete-civilatum-repo": "Do nothing to the repo until I call you. By phone.",
-  "civilatum-poster-at-hearing": "Please send a photo of the poster. I'll decide after.",
-  "bring-bfc-back-online": "Hold the switch one hour. I want a third audit.",
   // FYIs
   "fax-employee-of-the-month": "Well deserved. Please convey my regards to B-12.",
   "elevator-3-since-2019": "Thanks for the update. Elevator 3 is in my thoughts.",

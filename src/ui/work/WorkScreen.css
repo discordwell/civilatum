@@ -96,6 +96,8 @@
 }
 .wpop-good { background: #1e6b2a; color: #eaffe6; box-shadow: 0 0 0 2px #fff, 0 6px 16px rgba(30, 107, 42, 0.45); }
 .wpop-bad { background: var(--work-red); color: #fff; box-shadow: 0 0 0 2px #fff, 0 6px 16px rgba(179, 38, 30, 0.45); }
+/* (user, 2026-11-30) A response nobody needed: it cost the typing and nothing else. */
+.wpop-info { background: #5b6170; color: #fff; box-shadow: 0 0 0 2px #fff, 0 6px 16px rgba(40, 44, 56, 0.35); }
 @keyframes wpop {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
   12% { opacity: 1; transform: translate(-50%, -50%) scale(1); }

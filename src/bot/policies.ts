@@ -395,6 +395,7 @@ export class PriorityPolicy implements Brain {
   private ranOutAtCap = Infinity // the day's usage cap when it last ran out: more than that, and it has been seen to
   private readonly notCallouts = new Set<string>() // issues read and judged fine to close
   private readonly keepOpen = new Set<string>() // issues read and judged callouts, left open
+  private readonly toArchive = new Set<string>() // emails read and judged to want Archive, waiting for one Archive of the lot
   private flippedAt = Infinity // when the away-autonomy habit last turned long-running mode on
   private knockRolled: { knock: object; help: boolean } | null = null // the drop-in at the door: helping with it or not
   // How busy this player keeps its agents, learned day by day: the share of their time with a machine and usage that
@@ -407,6 +408,7 @@ export class PriorityPolicy implements Brain {
   }
 
   onDayStart(p: Player): void {
+    this.toArchive.clear()
     const b = this.busyToday
     if (b.held > 60) this.busyShare = Math.min(0.9, Math.max(0.35, (this.busyShare + b.working / b.held) / 2))
     b.at = p.now
@@ -488,9 +490,11 @@ export class PriorityPolicy implements Brain {
       if (probed) return p.contain(probed.id)
     }
 
-    // Mail and chat, whichever runs out first.
+    // Mail and chat, whichever runs out first. (user, 2026-11-30) Mail read and judged to want Archive waits in
+    // `toArchive` for one Archive of the lot, once nothing unread is left or one of them is about to run out.
+    const toArchive = w.emails.filter((e) => e.state === 'open' && this.toArchive.has(e.id))
     let email: Email | null = null
-    for (const e of w.emails) if (e.state === 'open' && !q.ignoreEmail && p.notices('work', e.id) && (!email || e.timeLeft < email.timeLeft)) email = e
+    for (const e of w.emails) if (e.state === 'open' && !q.ignoreEmail && !this.toArchive.has(e.id) && p.notices('work', e.id) && (!email || e.timeLeft < email.timeLeft)) email = e
     let ping = null
     for (const x of w.pings) if (x.state === 'open' && p.notices('work', x.id) && (!ping || x.timeLeft < ping.timeLeft)) ping = x
     const itemLeft = Math.min(email?.timeLeft ?? Infinity, ping?.timeLeft ?? Infinity)
@@ -499,14 +503,8 @@ export class PriorityPolicy implements Brain {
       for (const n of inc.nodes) if (n.state === 'compromised' && p.notices('work', n.id)) return p.contain(n.id)
     }
     if (ping && ping.timeLeft <= (email?.timeLeft ?? Infinity)) return p.ping(ping)
-    if (email) {
-      // Snowed under: hand the most pressing email to the deputy, unread.
-      let open = ping ? 1 : 0
-      for (const e of w.emails) if (e.state === 'open') open++
-      if (q.ignoreEmail) open = 0
-      if (w.delegationsLeft > 0 && open >= 3) return p.delegate(email)
-      return p.email(email)
-    }
+    if (toArchive.length > 0 && (!email || toArchive.some((e) => e.timeLeft <= IMMINENT_SEC))) return p.archive(toArchive)
+    if (email) return p.email(email, (id) => this.toArchive.add(id))
     if (!inc.containing) {
       for (const n of inc.nodes) if (n.state === 'compromised' && p.notices('work', n.id)) return p.contain(n.id)
       for (const n of inc.nodes) {

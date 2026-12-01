@@ -15,7 +15,7 @@ import { UPGRADES } from '../content/upgrades'
 import { EMAILS, MEETINGS, PINGS } from '../content/work'
 import { FEED_TUNING } from './systems/feed'
 import { RESEARCH_TUNING } from './systems/upgrades'
-import { atLockScreen } from './systems/work'
+import { EMAIL_WANTS, atLockScreen } from './systems/work'
 import { headingTo } from './player'
 import { SEAT_SPOT, spot } from './world'
 
@@ -157,8 +157,8 @@ export function typeTheCode(s: GameState): boolean {
 /**
  * A dutiful official at the work laptop: one action per tick, the most urgent first. Types the code at the lock
  * screen. Joins a ringing meeting,
- * answers a callout, gives the good reply to a ping, types and sends replies, makes the right call on the rest
- * of the mail, and holds a containment on the SOC's most urgent tile. Does nothing unless the work laptop is in
+ * answers a callout, gives the good reply to a ping in Slacker, types and sends the replies asks want, archives the
+ * rest of the mail, and holds a containment on the SOC's most urgent tile. Does nothing unless the work laptop is in
  * hand. `keysPerTick` is how fast it mashes a reply.
  */
 export function workTheJob(s: GameState, keysPerTick = 3): void {
@@ -171,12 +171,18 @@ export function workTheJob(s: GameState, keysPerTick = 3): void {
   const inc = s.incident
   const probed = inc.nodes.filter((n) => n.state === 'probed').sort((a, b) => a.timer - b.timer)[0]
   if (!inc.containing && probed && probed.timer < 8) return dispatch(s, { type: 'incident/contain', nodeId: probed.id })
+  // (user, 2026-11-30) Chat is answered in Slacker and mail worked in the mail app: a switch is one action.
   const ping = w.pings.find((p) => p.state === 'open')
-  if (ping) return dispatch(s, { type: 'work/ping', pingId: ping.id, reply: Math.max(0, ping.replies.findIndex((r) => r.good)) })
+  if (ping) {
+    if (w.app !== 'chat') return dispatch(s, { type: 'work/app', app: 'chat' })
+    return dispatch(s, { type: 'work/ping', pingId: ping.id, reply: Math.max(0, ping.replies.findIndex((r) => r.good)) })
+  }
   const email = w.emails.filter((e) => e.state === 'open').sort((a, b) => a.timeLeft - b.timeLeft)[0]
   if (email) {
-    if (email.kind === 'reply' && email.replyTyped < email.replyText.length) return dispatch(s, { type: 'work/typeReply', emailId: email.id, keys: keysPerTick })
-    return dispatch(s, { type: 'work/email', emailId: email.id, action: email.correct })
+    if (w.app !== 'mail') return dispatch(s, { type: 'work/app', app: 'mail' })
+    if (EMAIL_WANTS[email.kind] === 'archive') return dispatch(s, { type: 'work/archive', emailIds: [email.id] })
+    if (email.replyTyped < email.replyText.length) return dispatch(s, { type: 'work/typeReply', emailId: email.id, keys: keysPerTick })
+    return dispatch(s, { type: 'work/respond', emailId: email.id })
   }
   if (inc.containing) return
   const hot = probed ?? inc.nodes.find((n) => n.state === 'compromised')

@@ -10,7 +10,7 @@ import { WORK } from './tuning'
 /** Why job security moved. The job unit shows these in toasts and the day summary. */
 export const REASON = {
   emailRight: 'Email handled',
-  emailDelegated: 'Email delegated',
+  emailDelegated: 'Your deputy answered an email',
   deputyPhished: 'Your deputy clicked a phish',
   emailWrong: 'Wrong call on an email',
   emailMissed: 'Missed an email',
@@ -36,18 +36,19 @@ const lerp = ([late, prompt]: readonly [number, number], share: number): number 
 
 /**
  * (user, 2026-11-27) Response time is the grade: a right answer earns `reward` scaled by the share of its clock
- * left, and counts toward the grade by the same share. Handling anything ends a streak of misses.
+ * left, and counts toward the grade by the same share. Handling anything yourself ends a streak of misses; your
+ * deputy answering for you (`yours` false) does not, since you are still not there.
  */
-export function settleRight(s: GameState, reward: readonly [number, number], share: number, reason: string, weight: number): void {
-  s.work.missStreak = 0
+export function settleRight(s: GameState, reward: readonly [number, number], share: number, reason: string, weight: number, yours = true): void {
+  if (yours) s.work.missStreak = 0
   const security = lerp(reward, share)
   if (security !== 0) adjustSecurity(s, security, reason)
   recordWork(s, 'handled', weight * lerp(WORK.promptWeight, share))
 }
 
-/** A wrong answer: you were there, so the streak of misses ends. */
-export function settleWrong(s: GameState, security: number, reason: string, weight: number): void {
-  s.work.missStreak = 0
+/** A wrong answer: you were there, so the streak of misses ends (not when it was your deputy's, `yours` false). */
+export function settleWrong(s: GameState, security: number, reason: string, weight: number, yours = true): void {
+  if (yours) s.work.missStreak = 0
   adjustSecurity(s, security, reason)
   recordWork(s, 'fumbled', weight)
 }

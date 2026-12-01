@@ -1,15 +1,19 @@
-// Correspondence: the inbox sorted by deadline. The selected email opens in place with its body, a reply field
-// that fills as you mash, and the same six actions on every email. Resolved mail is stamped, then leaves.
+// Correspondence: the inbox, sorted by when each email is due (or newest first). The selected email opens in place
+// with its body, a reply field that fills as you mash, and the same two actions on every email: Respond and Archive.
+// Check several (a click on their boxes, or Shift with the arrows) to archive them in one go. Resolved mail is
+// stamped, then leaves. (user, 2026-11-30) "I should be able to organize my work and email has a few too many
+// options. Approve/deny/reply/archive/phish = confusing. Respond or archive."
 import { useLayoutEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
-import { ACTION_NAME, wantedLine } from '../../sim/systems/work'
-import type { Email, EmailAction, GameState } from '../../sim/types'
+import { ACTION_NAME, EMAIL_WANTS, wantedLine } from '../../sim/systems/work'
+import type { Email, GameState } from '../../sim/types'
+import { SIM_MIN_PER_SEC } from '../../sim/types'
 import { fmtClock } from '../../sim/util'
 import { Button, DeadlineBar, GovWindow, HoldButton, Kbd, Meter, ToolbarSep, cx, deadlineTone } from '../kit'
 import { DONE_STAMP, INBOX_STATUS, MAIL_APP, MAIL_TIP, OLD_MAIL, STAMP_SUB, TOOLBAR_JOKES } from './copy'
-import type { Did, WorkMemory } from './memory'
-import { EMAIL_ACTIONS, actionEnabled, arrivedAt, dueLabel, pickBy } from './model'
-import type { Next, ReplyView } from './model'
+import type { WorkMemory } from './memory'
+import { EMAIL_ACTIONS, actionEnabled, dueAt, pickBy } from './model'
+import type { InboxSort, Next, ReplyView } from './model'
 import { PopTag } from './PopTag'
 import './Inbox.css'
 
@@ -17,24 +21,38 @@ interface InboxProps {
   s: GameState
   sorted: Email[]
   selectedId: string | null
+  checked: ReadonlySet<string>
+  sort: InboxSort
   onSelect: (id: string) => void
+  onCheck: (id: string) => void // toggle one email's box
+  onClearChecks: () => void
+  onSort: () => void
   onType: (e: Email) => void
-  onAct: (e: Email, action: EmailAction) => void
+  onRespond: (e: Email) => void
+  onArchive: (ids: string[]) => void
   memory: WorkMemory
   reply: ReplyView | null // the selected email's reply field
   mash: number
-  enterTo: 'reply' | 'join' | null
+  enterTo: 'respond' | 'join' | null
   next: Next
   raised: boolean
   status: string | null
   joke: (text: string) => void
 }
 
-const VARIANT: Partial<Record<EmailAction, 'primary' | 'danger' | 'warn'>> = { reply: 'primary', deny: 'danger', report: 'warn' }
+/** Minutes left on a deadline, as the bar under an email says it: "42 min left", "1 hr 5 min left", "Overdue". */
+export function leftLabel(timeLeftSec: number): string {
+  if (timeLeftSec <= 0) return 'Overdue'
+  const min = Math.ceil(timeLeftSec * SIM_MIN_PER_SEC)
+  if (min < 60) return `${min} min left`
+  const h = Math.floor(min / 60)
+  return min % 60 === 0 ? `${h} hr left` : `${h} hr ${min % 60} min left`
+}
 
-export function Inbox({ s, sorted, selectedId, onSelect, onType, onAct, memory, reply, mash, enterTo, next, raised, status, joke }: InboxProps) {
+export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck, onClearChecks, onSort, onType, onRespond, onArchive, memory, reply, mash, enterTo, next, raised, status, joke }: InboxProps) {
   const open = sorted.filter((e) => e.state === 'open')
-  const urgent = open.filter((e) => e.timeLeft < 30).length
+  const urgent = open.filter((e) => e.timeLeft * SIM_MIN_PER_SEC < 60).length
+  const marked = open.filter((e) => checked.has(e.id)).map((e) => e.id)
   const listRef = useRef<HTMLDivElement>(null)
 
   // Keep the selected email in view. Set scrollTop by hand: scrollIntoView would also scroll the stage.
@@ -64,8 +82,6 @@ export function Inbox({ s, sorted, selectedId, onSelect, onType, onAct, memory, 
           {tool('Reply all')}
           {tool('Forward')}
           <ToolbarSep />
-          {tool('Delete')}
-          {tool('Move to')}
           {tool('Records hold')}
           <button type="button" className="wi-search" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => joke(TOOLBAR_JOKES.Search!)}>
             Search Inbox (FOIA-discoverable)
@@ -79,8 +95,8 @@ export function Inbox({ s, sorted, selectedId, onSelect, onType, onAct, memory, 
           <>
             <span>Connected</span>
             <span>Items: {Math.round(1904 + s.job.today.handled + s.job.today.fumbled).toLocaleString('en-US')}</span>
-            <span>
-              Delegations left today: <b>{s.work.delegationsLeft}</b>
+            <span title="Your deputy answers mail you leave open past half its clock. It cannot spot a phish.">
+              Deputy answers <b>{s.work.deputyLeft}</b> more today
             </span>
             <span>{pickBy(INBOX_STATUS, String(s.clock.day))}</span>
           </>
@@ -111,15 +127,35 @@ export function Inbox({ s, sorted, selectedId, onSelect, onType, onAct, memory, 
         </div>
       </nav>
       <div className="wi-list">
-        <div className="wi-head">
-          <b>Inbox</b>
-          <span>
-            {open.length} open{urgent > 0 ? `, ${urgent} due within the hour` : ''}
-          </span>
+        <div className={cx('wi-head', marked.length > 0 && 'wi-head-checked')}>
+          {marked.length > 0 ? (
+            <>
+              <b>{marked.length} checked</b>
+              <Button variant="primary" keyHint="Backspace" onClick={() => onArchive(marked)}>
+                Archive {marked.length}
+              </Button>
+              <button type="button" className="wi-clear" onMouseDown={(e) => e.preventDefault()} onClick={onClearChecks} tabIndex={-1}>
+                Clear
+              </button>
+            </>
+          ) : (
+            <>
+              <b>Inbox</b>
+              <span>
+                {open.length} open{urgent > 0 ? `, ${urgent} due within the hour` : ''}
+              </span>
+            </>
+          )}
           <span className="wi-sort">
-            Sort: due soonest
+            <button type="button" className="wi-sortby" title="Change the sort" onMouseDown={(e) => e.preventDefault()} onClick={onSort} tabIndex={-1}>
+              {sort === 'due' ? 'Due soonest' : 'Newest first'} ▾
+            </button>
             <span className="wi-tabhint">
-              <Kbd k="Tab" size="sm" /> next
+              <Kbd k="ArrowUp" size="sm" />
+              <Kbd k="ArrowDown" size="sm" />
+            </span>
+            <span className="wi-tabhint" title="Shift with the arrows checks emails">
+              <Kbd k="Shift" size="sm" /> check
             </span>
           </span>
         </div>
@@ -140,13 +176,16 @@ export function Inbox({ s, sorted, selectedId, onSelect, onType, onAct, memory, 
               e={e}
               s={s}
               selected={e.id === selectedId}
+              checked={checked.has(e.id)}
               unread={!memory.read.has(e.id)}
               memory={memory}
               reply={e.id === selectedId ? reply : null}
               hurry={next?.key === `email:${e.id}` ? next.hurry : null}
               onSelect={onSelect}
+              onCheck={onCheck}
               onType={onType}
-              onAct={onAct}
+              onRespond={onRespond}
+              onArchive={onArchive}
               mash={mash}
               enterTo={enterTo}
             />
@@ -154,7 +193,7 @@ export function Inbox({ s, sorted, selectedId, onSelect, onType, onAct, memory, 
           <div className="wi-group">Older</div>
           {OLD_MAIL.map((m) => (
             <article key={m.subject} className="wi-row wi-old" aria-disabled="true">
-              <span className="wi-flag" />
+              <span className="wi-check" aria-hidden="true" />
               <div className="wi-main">
                 <div className="wi-l1">
                   <span className="wi-from">{m.from}</span>
@@ -180,21 +219,23 @@ interface RowProps {
   e: Email
   s: GameState
   selected: boolean
+  checked: boolean
   unread: boolean
   memory: WorkMemory
   reply: ReplyView | null
   hurry: number | null // set when this email is the next thing that will hurt you
   onSelect: (id: string) => void
+  onCheck: (id: string) => void
   onType: (e: Email) => void
-  onAct: (e: Email, action: EmailAction) => void
+  onRespond: (e: Email) => void
+  onArchive: (ids: string[]) => void
   mash: number
-  enterTo: 'reply' | 'join' | null
+  enterTo: 'respond' | 'join' | null
 }
 
-function Row({ e, s, selected, unread, memory, reply, hurry, onSelect, onType, onAct, mash, enterTo }: RowProps) {
+function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, onCheck, onType, onRespond, onArchive, mash, enterTo }: RowProps) {
   const isOpen = e.state === 'open'
   const tone = isOpen ? deadlineTone(e.timeLeft, e.timeTotal) : null
-  const arrived = arrivedAt(s.clock.minute, isOpen ? e.timeLeft : 0, isOpen ? e.timeTotal : 0)
   const sel = selected && isOpen
   const used = isOpen && e.timeTotal > 0 ? Math.max(0, Math.min(1, 1 - e.timeLeft / e.timeTotal)) : 0
   // A resolved email fades over the last moments of its linger.
@@ -202,14 +243,32 @@ function Row({ e, s, selected, unread, memory, reply, hurry, onSelect, onType, o
   const pop = memory.pops.get(`email:${e.id}`)
   return (
     <article
-      className={cx('wi-row', tone === 'bad' && 'wi-urgent', tone === 'warn' && 'wi-soon', sel && 'wi-sel', unread && isOpen && 'wi-unread', !isOpen && `wi-res wi-${e.state}`, hurry !== null && 'w-next')}
+      className={cx('wi-row', tone === 'bad' && 'wi-urgent', tone === 'warn' && 'wi-soon', sel && 'wi-sel', checked && isOpen && 'wi-checked', unread && isOpen && 'wi-unread', !isOpen && `wi-res wi-${e.state}`, hurry !== null && 'w-next')}
       data-email={e.id}
       data-sel={sel ? '1' : undefined}
       style={style}
       onMouseDown={(ev) => ev.preventDefault()}
-      onClick={() => isOpen && !selected && onSelect(e.id)}
+      onClick={(ev) => {
+        if (!isOpen) return
+        if (ev.shiftKey) onCheck(e.id) // Shift+click checks it, like Shift with the arrows
+        else if (!selected) onSelect(e.id)
+      }}
     >
       <span className="wi-flag" />
+      <button
+        type="button"
+        className={cx('wi-check', checked && 'wi-check-on')}
+        role="checkbox"
+        aria-checked={checked}
+        aria-label={`Check "${e.subject}"`}
+        disabled={!isOpen}
+        tabIndex={-1}
+        onMouseDown={(ev) => ev.preventDefault()}
+        onClick={(ev) => {
+          ev.stopPropagation()
+          if (isOpen) onCheck(e.id)
+        }}
+      />
       <div className="wi-main">
         <div className="wi-l1">
           <span className="wi-from">{e.fromName}</span>
@@ -218,7 +277,7 @@ function Row({ e, s, selected, unread, memory, reply, hurry, onSelect, onType, o
               !
             </span>
           )}
-          <span className="wi-when">{fmtClock(arrived)}</span>
+          {isOpen && <span className="wi-when">Due {fmtClock(dueAt(s.clock.minute, e.timeLeft))}</span>}
         </div>
         <div className="wi-subj">{e.subject}</div>
         {sel && (
@@ -236,31 +295,28 @@ function Row({ e, s, selected, unread, memory, reply, hurry, onSelect, onType, o
         )}
         {isOpen && (
           <div className="wi-l3">
-            <DeadlineBar className="wi-deadline" timeLeft={e.timeLeft} timeTotal={e.timeTotal} label={dueLabel(e.timeLeft)} />
+            <DeadlineBar className="wi-deadline" timeLeft={e.timeLeft} timeTotal={e.timeTotal} label={leftLabel(e.timeLeft)} />
           </div>
         )}
         {sel && reply && <Compose e={e} reply={reply} mash={mash} onType={onType} />}
         {sel && (
           <div className="wi-acts">
-            {EMAIL_ACTIONS.map((a) => {
-              const on = actionEnabled(e, a, s.work.delegationsLeft)
-              return (
-                <Button
-                  key={a}
-                  variant={VARIANT[a] ?? 'default'}
-                  disabled={!on}
-                  keyHint={a === 'reply' && enterTo !== 'join' ? 'Enter' : undefined}
-                  title={a === 'reply' && !on ? 'Type the reply first' : a === 'delegate' && !on ? 'Your deputy has stopped answering for today' : undefined}
-                  onClick={() => onAct(e, a)}
-                >
-                  {a === 'delegate' ? `Delegate (${s.work.delegationsLeft} left)` : ACTION_NAME[a]}
-                </Button>
-              )
-            })}
+            {EMAIL_ACTIONS.map((a) => (
+              <Button
+                key={a}
+                variant={a === 'respond' ? 'primary' : 'default'}
+                disabled={!actionEnabled(e, a)}
+                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : 'Backspace'}
+                title={a === 'respond' && !actionEnabled(e, a) ? 'Type the reply first' : undefined}
+                onClick={() => (a === 'respond' ? onRespond(e) : onArchive([e.id]))}
+              >
+                {ACTION_NAME[a]}
+              </Button>
+            ))}
           </div>
         )}
       </div>
-      {!isOpen && <Stamp e={e} did={memory.did.get(e.id)} />}
+      {!isOpen && <Stamp e={e} />}
       {pop && <PopTag pop={pop} now={s.clock.elapsedSec} className="wi-pop" />}
     </article>
   )
@@ -309,26 +365,40 @@ function Compose({ e, reply: r, mash, onType }: { e: Email; reply: ReplyView; ma
   )
 }
 
-function Stamp({ e, did }: { e: Email; did: Did | undefined }) {
+/** The rubber stamp on a resolved email: what was done to it, and by whom. */
+function Stamp({ e }: { e: Email }) {
+  const h = e.handled
   let word: string
   let sub: string
-  let tone: 'good' | 'bad' | 'missed'
-  if (did?.phish) {
-    word = did.action === 'delegate' ? 'Deputy clicked it' : 'You clicked it'
-    sub = pickBy(STAMP_SUB.phish, e.id)
-    tone = 'bad'
-  } else if (e.state === 'done') {
-    word = did ? DONE_STAMP[did.action] : 'Auto-replied'
-    sub = pickBy(STAMP_SUB.done, e.id)
-    tone = 'good'
-  } else if (e.state === 'wrong') {
-    word = 'Wrong call'
-    sub = wantedLine(e.correct)
-    tone = 'bad'
-  } else {
+  let tone: 'good' | 'bad' | 'missed' | 'info'
+  if (e.state === 'missed' || !h) {
     word = 'Missed'
     sub = pickBy(STAMP_SUB.missed, e.id)
     tone = 'missed'
+  } else if (e.kind === 'phish' && h.action === 'respond') {
+    word = h.by === 'deputy' ? 'Deputy clicked it' : 'You clicked it'
+    sub = pickBy(STAMP_SUB.phish, e.id)
+    tone = 'bad'
+  } else if (e.state === 'wrong') {
+    word = 'Wrong call'
+    sub = wantedLine(e.kind)
+    tone = 'bad'
+  } else if (h.by === 'auto') {
+    word = 'Auto-replied'
+    sub = pickBy(STAMP_SUB.done, e.id)
+    tone = 'good'
+  } else if (h.by === 'deputy') {
+    word = 'Deputy answered'
+    sub = pickBy(STAMP_SUB.deputy, e.id)
+    tone = 'good'
+  } else if (h.action !== EMAIL_WANTS[e.kind]) {
+    word = DONE_STAMP[h.action] // (user, 2026-11-30) a response nobody needed: it only cost the typing
+    sub = pickBy(STAMP_SUB.unneeded, e.id)
+    tone = 'info'
+  } else {
+    word = DONE_STAMP[h.action]
+    sub = pickBy(STAMP_SUB.done, e.id)
+    tone = 'good'
   }
   return (
     <span className={`wi-stamp wi-stamp-${tone}`} role="status">

@@ -4,10 +4,15 @@ import type { Email, GameState, Meeting, Ping } from '../../sim/types'
 import type { WorkKey } from './model'
 import {
   EMAIL_ACTIONS,
+  ARCHIVE_ARM_MS,
+  CHAT_IN_SLACKER,
   ENTER_CALLED_ON,
+  SLACKER_DIGITS,
   actionEnabled,
+  archiveTargets,
   awayLabel,
-  cycleSelection,
+  chatQueue,
+  moveSelection,
   dueLabel,
   enterTarget,
   foldCount,
@@ -29,6 +34,7 @@ const key = (k: string, over: Partial<WorkKey> = {}): WorkKey => ({
   repeat: false,
   typing: k.length === 1 && !/[0-9]/.test(k),
   digit: /^[1-9]$/.test(k) ? Number(k) : 0,
+  armed: true,
   ...over,
 })
 
@@ -40,14 +46,14 @@ function email(id: string, over: Partial<Email> = {}): Email {
     fromAddress: 'someone@treasury.example',
     subject: `Subject ${id}`,
     body: 'Body.',
-    kind: 'approval',
-    correct: 'approve',
+    kind: 'ask',
     replyText: 'Noted. Holding for the next sync, pending review.',
     replyTyped: 0,
     urgency: 2,
     timeLeft: 40,
     timeTotal: 50,
     state: 'open',
+    handled: null,
     ...over,
   }
 }
@@ -80,15 +86,15 @@ function work(): GameState {
   s.work.emails = [
     email('e4', { timeLeft: 60, timeTotal: 75 }),
     email('e3', { timeLeft: 30 }),
-    email('e2', { timeLeft: 20, kind: 'phish', correct: 'report' }),
-    email('e1', { timeLeft: 9, kind: 'reply', correct: 'reply', replyText: 'Go with "aware of reports".', replyTyped: 14 }),
+    email('e2', { timeLeft: 20, kind: 'phish' }),
+    email('e1', { timeLeft: 9, replyText: 'Go with "aware of reports".', replyTyped: 14 }),
   ]
   s.work.pings = [ping('p2', 20), ping('p1', 11)] // newest first
   s.work.meetings = [meeting('m1', { state: 'over' }), meeting('m2', { state: 'joined' }), meeting('m3', { startMin: 900, endMin: 930 })]
   return s
 }
 const sorted = (s: GameState) => sortInbox(s.work.emails, s.clock.elapsedSec, new Map())
-const focus = (selectedId: string | null, frontPingId: string | null = null) => ({ selectedId, frontPingId })
+const focus = (selectedId: string | null, frontPingId: string | null = null, checked: string[] = []) => ({ selectedId, frontPingId, checked: new Set(checked) })
 
 describe('the inbox', () => {
   it('sorts by deadline and keeps a resolved email in place while its stamp shows', () => {
@@ -112,20 +118,39 @@ describe('the inbox', () => {
     expect(pickSelection([], 'e3')).toBeNull()
   })
 
-  it('cycles open emails with Tab and Shift+Tab, wrapping and skipping resolved ones', () => {
+  it('moves through open emails with the arrows, stopping at either end and skipping resolved ones', () => {
     const s = work()
     s.work.emails.find((e) => e.id === 'e2')!.state = 'done'
     const list = sorted(s)
-    expect(cycleSelection(list, 'e1', 1)).toBe('e3')
-    expect(cycleSelection(list, 'e4', 1)).toBe('e1')
-    expect(cycleSelection(list, 'e1', -1)).toBe('e4')
+    expect(moveSelection(list, 'e1', 1)).toBe('e3')
+    expect(moveSelection(list, 'e4', 1)).toBe('e4')
+    expect(moveSelection(list, 'e1', -1)).toBe('e1')
+    expect(moveSelection(list, null, -1)).toBe('e4')
+    expect(moveSelection([], null, 1)).toBeNull()
   })
 
-  it('offers the same actions on every kind of email, so the buttons never give the answer away', () => {
+  it('(user, 2026-11-30) sorts by when each is due by default, or newest first', () => {
     const s = work()
-    const enabledSets = s.work.emails.map((e) => EMAIL_ACTIONS.filter((a) => actionEnabled({ ...e, replyTyped: 0 }, a, 1)).join(','))
+    expect(sortInbox(s.work.emails, 0, new Map(), 'due').map((e) => e.id)).toEqual(['e1', 'e2', 'e3', 'e4'])
+    // Arrival is the deadline less the whole clock: e4 (60 of 75 left) came 15 s ago, e1 (9 of 50) 41 s ago.
+    expect(sortInbox(s.work.emails, 0, new Map(), 'newest').map((e) => e.id)).toEqual(['e4', 'e3', 'e2', 'e1'])
+  })
+
+  it('(user, 2026-11-30) archives the checked emails in one go, else the one you have open', () => {
+    const s = work()
+    const list = sorted(s)
+    expect(archiveTargets(list, new Set(['e3', 'e1', 'gone']), 'e4')).toEqual(['e1', 'e3'])
+    expect(archiveTargets(list, new Set(), 'e4')).toEqual(['e4'])
+    s.work.emails.find((e) => e.id === 'e4')!.state = 'done'
+    expect(archiveTargets(list, new Set(), 'e4')).toEqual([])
+  })
+
+  it('offers the same two actions on every kind of email, so the buttons never give the answer away', () => {
+    const s = work()
+    const enabledSets = s.work.emails.map((e) => EMAIL_ACTIONS.filter((a) => actionEnabled({ ...e, replyTyped: 0 }, a)).join(','))
     expect(new Set(enabledSets).size).toBe(1)
-    expect(enabledSets[0]).toBe('approve,deny,delegate,report,archive')
+    expect(EMAIL_ACTIONS).toEqual(['respond', 'archive'])
+    expect(enabledSets[0]).toBe('archive')
   })
 
   it("fills the reply field from the sim's own reply on every kind of email, so mashing never tells the kinds apart", () => {
@@ -139,18 +164,17 @@ describe('the inbox', () => {
     expect(a.typed).toBe(real.replyText.slice(0, 6))
     expect(b.typed).toBe(phish.replyText.slice(0, 6))
     expect(b.started && !b.complete).toBe(true)
-    // A finished reply unlocks Reply on any email, which the sim then grades like any other action.
-    expect(actionEnabled({ ...phish, replyTyped: phish.replyText.length }, 'reply', 1)).toBe(true)
-    expect(actionEnabled({ ...phish, replyTyped: phish.replyText.length - 1 }, 'reply', 1)).toBe(false)
+    // A finished reply unlocks Respond on any email, which the sim then grades like any other action.
+    expect(actionEnabled({ ...phish, replyTyped: phish.replyText.length }, 'respond')).toBe(true)
+    expect(actionEnabled({ ...phish, replyTyped: phish.replyText.length - 1 }, 'respond')).toBe(false)
   })
 
-  it('enables Reply only once the reply is fully typed, and Delegate only with delegations left', () => {
+  it('enables Respond only once the reply is fully typed, and nothing on a resolved email', () => {
     const e = { ...work().work.emails.find((x) => x.id === 'e1')! }
-    expect(actionEnabled(e, 'reply', 1)).toBe(false)
+    expect(actionEnabled(e, 'respond')).toBe(false)
     e.replyTyped = e.replyText.length
-    expect(actionEnabled(e, 'reply', 1)).toBe(true)
-    expect(actionEnabled(e, 'delegate', 0)).toBe(false)
-    expect(actionEnabled({ ...e, state: 'done' }, 'archive', 1)).toBe(false)
+    expect(actionEnabled(e, 'respond')).toBe(true)
+    expect(actionEnabled({ ...e, state: 'done' }, 'archive')).toBe(false)
   })
 
   it('reads deadlines and time away in in-game minutes', () => {
@@ -267,15 +291,15 @@ describe('keys on the work laptop', () => {
     expect(routeWorkKey(s, focus('e3'), list, key('Enter'))).toEqual({ type: 'work/joinMeeting', meetingId: 'm3' })
     // A finished reply wins.
     e1.replyTyped = e1.replyText.length
-    expect(routeWorkKey(s, focus('e1'), list, key('Enter'))).toEqual({ type: 'work/email', emailId: 'e1', action: 'reply' })
-    expect(enterTarget(s, e1)).toBe('reply')
+    expect(routeWorkKey(s, focus('e1'), list, key('Enter'))).toEqual({ type: 'work/respond', emailId: 'e1' })
+    expect(enterTarget(s, e1)).toBe('respond')
   })
 
   it('Enter with nothing to send or join is refused out loud: the sim says to finish the reply, or the screen says there is nothing', () => {
     const s = work()
     const list = sorted(s)
     // No call ringing, e1 half written: the reply goes to the sim, which says "Finish typing the reply first."
-    expect(routeWorkKey(s, focus('e1'), list, key('Enter'))).toEqual({ type: 'work/email', emailId: 'e1', action: 'reply' })
+    expect(routeWorkKey(s, focus('e1'), list, key('Enter'))).toEqual({ type: 'work/respond', emailId: 'e1' })
     expect(enterTarget(s, s.work.emails.find((e) => e.id === 'e1')!)).toBeNull()
     // An empty inbox and no call: refused with a line to show.
     s.work.emails = []
@@ -289,13 +313,64 @@ describe('keys on the work laptop', () => {
     expect(ENTER_CALLED_ON).toMatch(/Space/)
   })
 
-  it('digits answer the ping in front, and Tab moves the selection', () => {
+  it('(user, 2026-11-30) Tab switches between mail and Slacker, either way', () => {
+    const s = work()
+    expect(routeWorkKey(s, focus('e1'), sorted(s), key('Tab'))).toEqual({ type: 'work/app', app: 'chat' })
+    expect(routeWorkKey(s, focus('e1'), sorted(s), key('Tab', { shift: true }))).toEqual({ type: 'work/app', app: 'chat' })
+    expect(routeWorkKey(s, focus('e1'), sorted(s), key('Tab', { repeat: true }))).toBe('eat')
+    s.work.app = 'chat'
+    expect(routeWorkKey(s, focus('e1'), sorted(s), key('Tab'))).toEqual({ type: 'work/app', app: 'mail' })
+  })
+
+  it('(user, 2026-11-30) answers chat with digits only in Slacker; in the mail app a digit says where chat went', () => {
     const s = work()
     const list = sorted(s)
+    expect(routeWorkKey(s, focus('e1', 'p1'), list, key('3'))).toEqual({ refuse: CHAT_IN_SLACKER })
+    s.work.app = 'chat'
     expect(routeWorkKey(s, focus('e1', 'p1'), list, key('3'))).toEqual({ type: 'work/ping', pingId: 'p1', reply: 2 })
     expect(routeWorkKey(s, focus('e1', 'p1'), list, key('4'))).toBeNull()
     expect(routeWorkKey(s, focus('e1'), list, key('1'))).toBe('deny')
-    expect(routeWorkKey(s, focus('e1'), list, key('Tab'))).toEqual({ select: 'e2' })
-    expect(routeWorkKey(s, focus('e1'), list, key('Tab', { shift: true }))).toEqual({ select: 'e4' })
+    s.work.pings = []
+    s.work.app = 'mail'
+    expect(routeWorkKey(s, focus('e1'), list, key('1'))).toBe('deny')
+  })
+
+  it('(user, 2026-11-30) in Slacker letters, Backspace and Enter do no mail; Enter still joins a call', () => {
+    const s = work()
+    s.work.app = 'chat'
+    const list = sorted(s)
+    expect(routeWorkKey(s, focus('e1', 'p1'), list, key('j'))).toBe('deny')
+    expect(routeWorkKey(s, focus('e1', 'p1'), list, key('Backspace'))).toBe('deny')
+    expect(routeWorkKey(s, focus('e1', 'p1'), list, key('Enter'))).toEqual({ refuse: SLACKER_DIGITS })
+    s.work.meetings[2]!.state = 'ringing'
+    expect(routeWorkKey(s, focus('e1', 'p1'), list, key('Enter'))).toEqual({ type: 'work/joinMeeting', meetingId: 'm3' })
+  })
+
+  it('(user, 2026-11-30) the arrows move the selection, and with Shift check the emails on the way', () => {
+    const s = work()
+    const list = sorted(s)
+    expect(routeWorkKey(s, focus('e1'), list, key('ArrowDown'))).toEqual({ select: 'e2' })
+    expect(routeWorkKey(s, focus('e2'), list, key('ArrowUp'))).toEqual({ select: 'e1' })
+    expect(routeWorkKey(s, focus('e1'), list, key('ArrowDown', { shift: true }))).toEqual({ select: 'e2', check: ['e1', 'e2'] })
+    expect(routeWorkKey(s, focus('e4'), list, key('ArrowDown', { shift: true }))).toEqual({ select: 'e4', check: ['e4'] })
+    expect(routeWorkKey(s, focus(null), [], key('ArrowDown'))).toBe('deny')
+    // In Slacker they step through the conversations, the one that runs out first on top.
+    s.work.app = 'chat'
+    expect(chatQueue(s.work.pings).map((p) => p.id)).toEqual(['p1', 'p2'])
+    expect(routeWorkKey(s, focus('e1', 'p1'), list, key('ArrowDown'))).toEqual({ ping: 'p2' })
+    expect(routeWorkKey(s, focus('e1', 'p2'), list, key('ArrowDown'))).toEqual({ ping: 'p2' })
+    expect(routeWorkKey(s, focus('e1', 'p2'), list, key('ArrowUp'))).toEqual({ ping: 'p1' })
+  })
+
+  it('(user, 2026-11-30) Backspace archives the checked emails, else the open one, but never mid-mash', () => {
+    const s = work()
+    const list = sorted(s)
+    expect(routeWorkKey(s, focus('e3'), list, key('Backspace'))).toEqual({ type: 'work/archive', emailIds: ['e3'] })
+    expect(routeWorkKey(s, focus('e3', null, ['e4', 'e2']), list, key('Delete'))).toEqual({ type: 'work/archive', emailIds: ['e2', 'e4'] })
+    // A Backspace hit while mashing a reply is eaten: it never archives by accident.
+    expect(routeWorkKey(s, focus('e3'), list, key('Backspace', { armed: false }))).toBe('eat')
+    expect(routeWorkKey(s, focus('e3'), list, key('Backspace', { repeat: true }))).toBe('eat')
+    expect(routeWorkKey(s, focus(null), [], key('Backspace'))).toBe('deny')
+    expect(ARCHIVE_ARM_MS).toBeGreaterThanOrEqual(500)
   })
 })

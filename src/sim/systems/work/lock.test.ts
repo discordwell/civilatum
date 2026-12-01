@@ -87,8 +87,9 @@ describe('the work laptop locks when you show Away', () => {
     expect(atLockScreen(s)).toBe(true)
     const tries = (st: GameState): Action[] => [
       { type: 'work/typeReply', emailId: email.id, keys: 5 },
-      { type: 'work/email', emailId: email.id, action: email.correct },
-      { type: 'work/email', emailId: email.id, action: 'delegate' },
+      { type: 'work/archive', emailIds: [email.id] },
+      { type: 'work/respond', emailId: email.id },
+      { type: 'work/app', app: 'chat' },
       ...st.work.pings.filter((p) => p.state === 'open').map((p): Action => ({ type: 'work/ping', pingId: p.id, reply: 0 })),
       ...st.work.meetings.map((m): Action => ({ type: 'work/joinMeeting', meetingId: m.id })),
     ]
@@ -104,6 +105,7 @@ describe('the work laptop locks when you show Away', () => {
     expect(s.work.presence).toBe('away')
     expect(canUse(s, 'work')).toBe(false)
     expect(email).toMatchObject({ state: 'open', replyTyped: 0 })
+    expect(s.work.app).toBe('mail')
     expect(s.work.pings.every((p) => p.state === 'open' || p.state === 'missed')).toBe(true)
 
     // The last digit: in. The laptop is yours, and you show Active at once.
@@ -111,8 +113,8 @@ describe('the work laptop locks when you show Away', () => {
     expect(s.work.signin).toBeNull()
     expect(s.work.presence).toBe('active')
     expect(workLocked(s)).toBe(false)
-    dispatch(s, { type: 'work/email', emailId: email.id, action: 'delegate' })
-    expect(email.state).toBe('done')
+    dispatch(s, { type: 'work/archive', emailIds: [email.id] })
+    expect(email.state).not.toBe('open')
   })
 
   it('takes every digit before the code arrives as wrong', () => {

@@ -238,7 +238,7 @@ function Specimens() {
     {
       name: 'Choice',
       use: '<Choice k="1" label="On it." detail={<Delta value={6} suffix=" security" />} onClick={…} />',
-      govTitle: 'Liaison Messenger',
+      govTitle: 'Slacker',
       gov: (
         <div className="g-stack g-stack-tight">
           <Choice k="1" label="On it. Numbers in 10." detail={<Delta value={6} suffix=" security" />} selected={pick === 1} onClick={() => setPick(1)} />
@@ -340,7 +340,7 @@ function Specimens() {
     {
       name: 'CountdownRing',
       use: '<CountdownRing timeLeft={ping.timeLeft} timeTotal={ping.timeTotal} />',
-      govTitle: 'Liaison Messenger - Gail Throckmorton',
+      govTitle: 'Slacker - Gail Throckmorton',
       gov: (
         <Line>
           <CountdownRing timeLeft={left(25)} timeTotal={25} />

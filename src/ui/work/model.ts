@@ -6,12 +6,19 @@ import type { Action, Email, EmailAction, GameState, Meeting, Ping } from '../..
 // ---------- inbox ----------
 
 /**
- * The inbox sorted by deadline, soonest first. The key is the absolute deadline (seconds played today plus
- * time left), which holds still while an email is open. `memo` remembers each email's key while it is open, so
- * a resolved email keeps its place while its result stamp shows, instead of jumping by its linger timer.
+ * How the inbox is sorted. (user, 2026-11-30) "I should be able to organize my work": by when each is due (the
+ * default), or newest first.
  */
-export function sortInbox(emails: readonly Email[], elapsedSec: number, memo: Map<string, number>): Email[] {
-  const key = (e: Email): number => {
+export type InboxSort = 'due' | 'newest'
+
+/**
+ * The inbox sorted by deadline, soonest first, or newest first. The key is the absolute deadline (seconds played
+ * today plus time left), which holds still while an email is open, or its arrival (deadline less its whole clock).
+ * `memo` remembers each email's deadline while it is open, so a resolved email keeps its place while its result
+ * stamp shows, instead of jumping by its linger timer.
+ */
+export function sortInbox(emails: readonly Email[], elapsedSec: number, memo: Map<string, number>, by: InboxSort = 'due'): Email[] {
+  const due = (e: Email): number => {
     if (e.state === 'open') {
       const k = elapsedSec + e.timeLeft
       memo.set(e.id, k)
@@ -19,6 +26,7 @@ export function sortInbox(emails: readonly Email[], elapsedSec: number, memo: Ma
     }
     return memo.get(e.id) ?? elapsedSec + e.timeLeft
   }
+  const key = by === 'due' ? due : (e: Email) => -(due(e) - e.timeTotal)
   const keyed = emails.map((e) => [key(e), e] as const)
   keyed.sort((a, b) => a[0] - b[0] || (a[1].id < b[1].id ? -1 : 1))
   // Forget emails that have left the inbox.
@@ -32,13 +40,23 @@ export function pickSelection(sorted: readonly Email[], currentId: string | null
   return sorted.find((e) => e.state === 'open')?.id ?? null
 }
 
-/** The next (dir 1) or previous (dir -1) open email after the current one, wrapping. */
-export function cycleSelection(sorted: readonly Email[], currentId: string | null, dir: 1 | -1): string | null {
+/** The open email below (dir 1) or above (dir -1) the current one, as the arrows move it: it stops at either end. */
+export function moveSelection(sorted: readonly Email[], currentId: string | null, dir: 1 | -1): string | null {
   const open = sorted.filter((e) => e.state === 'open')
   if (open.length === 0) return null
   const i = open.findIndex((e) => e.id === currentId)
   if (i < 0) return open[dir === 1 ? 0 : open.length - 1]!.id
-  return open[(i + dir + open.length) % open.length]!.id
+  return open[Math.max(0, Math.min(open.length - 1, i + dir))]!.id
+}
+
+/**
+ * (user, 2026-11-30) "I should be able to organize my work." What Archive takes: every open email you checked, else
+ * the one you have open. Several go in one action.
+ */
+export function archiveTargets(sorted: readonly Email[], checked: ReadonlySet<string>, selectedId: string | null): string[] {
+  const marked = sorted.filter((e) => e.state === 'open' && checked.has(e.id)).map((e) => e.id)
+  if (marked.length > 0) return marked
+  return sorted.some((e) => e.id === selectedId && e.state === 'open') ? [selectedId!] : []
 }
 
 export interface ReplyView {
@@ -59,15 +77,21 @@ export function replyView(e: Email): ReplyView {
   return { text, typed: text.slice(0, n), started: n > 0, complete: e.replyTyped >= text.length, share: text.length > 0 ? n / text.length : 1 }
 }
 
-/** The six things you can do to an email, in toolbar order. Every email offers all six, so the set never hints. */
-export const EMAIL_ACTIONS: readonly EmailAction[] = ['reply', 'approve', 'deny', 'delegate', 'report', 'archive']
+/**
+ * (user, 2026-11-30) "Respond or archive." The two things you can do to an email, in toolbar order. Every email offers
+ * both, so the set never hints.
+ */
+export const EMAIL_ACTIONS: readonly EmailAction[] = ['respond', 'archive']
 
 /** Whether an action's button is live. Depends only on what you have done, never on what kind of email it is. */
-export function actionEnabled(e: Email, action: EmailAction, delegationsLeft: number): boolean {
+export function actionEnabled(e: Email, action: EmailAction): boolean {
   if (e.state !== 'open') return false
-  if (action === 'reply') return replyView(e).complete
-  if (action === 'delegate') return delegationsLeft > 0
-  return true
+  return action === 'archive' || replyView(e).complete
+}
+
+/** The in-game minute an open email is due: "due 2:40 PM" on its row, for a player planning a sitting. */
+export function dueAt(nowMin: number, timeLeftSec: number): number {
+  return nowMin + Math.max(0, timeLeftSec) * SIM_MIN_PER_SEC
 }
 
 /** "Due in 42 min", "Due in 1 hr 15 min", "Overdue". Deadlines read in in-game minutes, like a real calendar. */
@@ -189,43 +213,83 @@ export interface WorkKey {
   repeat: boolean
   typing: boolean // a letter, space or punctuation with no modifier (shell/keys.ts isTypingKey)
   digit: number // 1..9, else 0
+  armed: boolean // no letter typed for ARCHIVE_ARM_MS: Backspace may archive
 }
 
 export interface WorkFocus {
   selectedId: string | null
   frontPingId: string | null
+  checked: ReadonlySet<string> // emails checked for one Archive of the lot
 }
 
-/** What a key on the work laptop does. 'deny' is a key that means something here but has nothing to do now. */
-export type WorkKeyResult = Action | { select: string | null } | { refuse: string } | 'eat' | 'deny' | null
+/**
+ * What a key on the work laptop does. 'deny' is a key that means something here but has nothing to do now.
+ * { select } moves the email selection, checking `check` on the way (Shift+arrow); { ping } brings a Slacker
+ * conversation forward.
+ */
+export type WorkKeyResult = Action | { select: string | null; check?: string[] } | { ping: string } | { refuse: string } | 'eat' | 'deny' | null
 
 /** What Enter says when there is no email to answer and no call to take. */
 export const ENTER_NOTHING = 'Nothing to send. The inbox is empty and nobody is calling. Savor it.'
 /** The same while you are called on in a meeting: someone is waiting, and Enter is not how you answer them. */
 export const ENTER_CALLED_ON = 'Nothing to send. You were called on, though: Space unmutes.'
+/** (user, 2026-11-30) A digit in the mail app while chat waits: chat is answered in Slacker. */
+export const CHAT_IN_SLACKER = 'Chat is in Slacker. Tab switches.'
+/** Enter in Slacker with no call to join: its replies are on the digits. */
+export const SLACKER_DIGITS = 'Slacker replies are on 1, 2 and 3.'
 
 /**
- * What a key does on the work laptop:
+ * How long after the last letter typed Backspace may archive (the home laptop's answer keys arm the same way,
+ * ui/home/agents/juice ARM_MS): mashing a reply never archives the email by a stray Backspace.
+ */
+export const ARCHIVE_ARM_MS = 600
+
+/** The Slacker conversations with a message waiting, the one that runs out first on top. */
+export function chatQueue(pings: readonly Ping[]): Ping[] {
+  return pings.filter((p) => p.state === 'open').sort((a, b) => a.timeLeft - b.timeLeft || (a.id < b.id ? -1 : 1))
+}
+
+/**
+ * What a key does on the work laptop, by the app in front (user, 2026-11-30: "Respond or archive", "Slacker ... that
+ * you have to switch to"):
  * - an Action to send,
- * - { select } to move the email selection (Tab / Shift+Tab),
+ * - { select } to move the email selection (Up / Down; with Shift, checking both emails on the way),
+ * - { ping } to bring a Slacker conversation forward (Up / Down),
  * - 'eat' to swallow the key without doing anything (held-down repeats, Space with nothing to type into),
- * - { refuse } for Enter with nothing to send or join: a line for the screen to show,
- * - 'deny' for a digit with no ping to answer,
+ * - { refuse } for a key with nothing to do here: a line for the screen to show,
+ * - 'deny' for a key that means something here but has nothing to do now,
  * - null when the key is not ours.
- * Space unmutes when you are called on and types otherwise. Letters type into the selected email. Enter sends
- * a finished reply, else joins a ringing call, else sends the selected email's unfinished reply anyway so the sim
- * says to finish it. Digits answer the ping in front.
+ * Both apps: Tab switches between mail and Slacker; Space unmutes when you are called on; Enter joins a ringing call
+ * when there is no finished reply to send.
+ * Mail: letters type into the selected email; Enter sends a finished reply, else the unfinished one so the sim says
+ * to finish it; Backspace or Delete archives the checked emails, else the selected one.
+ * Slacker: digits answer the conversation in front.
  */
 export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Email[], k: WorkKey): WorkKeyResult {
   const live = liveMeeting(s.work.meetings)
+  const mail = s.work.app === 'mail'
   const sel = sorted.find((e) => e.id === focus.selectedId && e.state === 'open') ?? null
 
-  if (k.key === 'Tab') return { select: cycleSelection(sorted, focus.selectedId, k.shift ? -1 : 1) }
+  if (k.key === 'Tab') return k.repeat ? 'eat' : { type: 'work/app', app: mail ? 'chat' : 'mail' }
 
   if (k.key === ' ' && live?.kind === 'callout') return k.repeat ? 'eat' : { type: 'work/answerCallout', meetingId: live.meeting.id }
 
+  if (k.key === 'ArrowUp' || k.key === 'ArrowDown') {
+    const dir = k.key === 'ArrowUp' ? -1 : 1
+    if (!mail) {
+      const queue = chatQueue(s.work.pings)
+      if (queue.length === 0) return k.repeat ? 'eat' : 'deny'
+      const i = queue.findIndex((p) => p.id === focus.frontPingId)
+      return { ping: queue[Math.max(0, Math.min(queue.length - 1, (i < 0 ? 0 : i + dir)))]!.id }
+    }
+    const next = moveSelection(sorted, focus.selectedId, dir)
+    if (next === null) return k.repeat ? 'eat' : 'deny'
+    return k.shift ? { select: next, check: [...new Set([sel?.id ?? next, next])] } : { select: next }
+  }
+
   if (k.typing) {
     if (k.repeat) return 'eat' // holding a key down is not mashing
+    if (!mail) return 'deny'
     if (sel) return { type: 'work/typeReply', emailId: sel.id, keys: 1 }
     return k.key === ' ' ? 'eat' : null
   }
@@ -233,12 +297,21 @@ export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Em
   if (k.key === 'Enter') {
     if (k.repeat) return 'eat'
     if (enterTarget(s, sel) === 'join') return { type: 'work/joinMeeting', meetingId: live!.meeting.id }
-    if (sel) return { type: 'work/email', emailId: sel.id, action: 'reply' } // finished, or the sim says to finish it
-    return { refuse: live?.kind === 'callout' ? ENTER_CALLED_ON : ENTER_NOTHING }
+    if (mail && sel) return { type: 'work/respond', emailId: sel.id } // finished, or the sim says to finish it
+    if (live?.kind === 'callout') return { refuse: ENTER_CALLED_ON }
+    return { refuse: mail ? ENTER_NOTHING : SLACKER_DIGITS }
+  }
+
+  if (k.key === 'Backspace' || k.key === 'Delete') {
+    if (k.repeat || !k.armed) return 'eat'
+    if (!mail) return 'deny'
+    const ids = archiveTargets(sorted, focus.checked, focus.selectedId)
+    return ids.length > 0 ? { type: 'work/archive', emailIds: ids } : 'deny'
   }
 
   if (k.digit > 0) {
     if (k.repeat) return 'eat'
+    if (mail) return s.work.pings.some((p) => p.state === 'open') && k.digit <= 3 ? { refuse: CHAT_IN_SLACKER } : k.digit <= 3 ? 'deny' : null
     const ping = s.work.pings.find((p) => p.id === focus.frontPingId && p.state === 'open')
     if (ping && k.digit <= ping.replies.length) return { type: 'work/ping', pingId: ping.id, reply: k.digit - 1 }
     return k.digit <= 3 ? 'deny' : null
@@ -247,11 +320,11 @@ export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Em
 }
 
 /**
- * Which call to action Enter is bound to right now, for drawing the ↵ cap in the right place: a finished reply,
- * else a ringing call (an unfinished reply cannot be sent anyway), else nothing it can do.
+ * Which call to action Enter is bound to right now, for drawing the ↵ cap in the right place: a finished reply in the
+ * mail app, else a ringing call (an unfinished reply cannot be sent anyway), else nothing it can do.
  */
-export function enterTarget(s: GameState, sel: Email | null): 'reply' | 'join' | null {
-  if (sel && sel.state === 'open' && replyView(sel).complete) return 'reply'
+export function enterTarget(s: GameState, sel: Email | null): 'respond' | 'join' | null {
+  if (s.work.app === 'mail' && sel && sel.state === 'open' && replyView(sel).complete) return 'respond'
   return liveMeeting(s.work.meetings)?.kind === 'ringing' ? 'join' : null
 }
 
