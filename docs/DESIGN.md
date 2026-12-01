@@ -142,20 +142,32 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   a favour) walks on. They stand
   you up from a laptop; the arrow into the laptop you sit at does nothing, quietly. Walking into the desk or the bed
   sits you down. Up uses the spot you stand at (`player/use`): a door, the stairs up, a knock or a talk, the fridge,
-  a shop, an errand. Down takes the stairs down (`player/use { way: -1 }`). At a laptop Up and Down stand you up. On
+  a shop, an errand. Down takes the stairs down (`player/use { way: -1 }`). At the home laptop (and the work laptop's
+  lock screen) Up and Down stand you up; at the unlocked work laptop they are its list's (below). On
   a trip a click started, any arrow stops it. Away from any spot, with someone knocking (and you on no visit), Up
   walks you to your door and opens it. A key that can do nothing buzzes. At the locked work laptop's lock screen the
   digits 0-9 type the code your phone shows; an arrow walks you away from it.
 - A click on anything in the world walks you there by the shortest route and uses it (`player/goTo`); so does a
   click on the HUD's cutaway, and on the errand's note. The HUD's Work, Room and Home and the laptops' edge tabs go to that laptop or stand
   you up (`player/look`).
-- Letters and space are typing (mashing). Enter sends the prompt at home. At work Enter sends a finished reply,
-  else joins a ringing meeting, else sends the unfinished reply so the sim says "Finish typing the reply first.";
-  with nothing to send while you are called on it says "Nothing to send. You were called on, though: Space
-  unmutes." Space unmutes you when you are called on in a meeting. Tab cycles focus (terminals at home, emails at
-  work; Shift+Tab goes back). With a decision card up, Tab puts it off ("decide later") and moves on; Enter on
-  that pane brings it back.
-- Digits 1-3 choose an option: ping replies, decision cards, neighbour pitches, the knock band's door (wherever you
+- **The work laptop's keys** (user, 2026-11-30: "Respond or archive", "I should be able to organize my work", "a second
+  tab, 'Slacker' ... that you have to switch to"), `ui/work/model.ts routeWorkKey`:
+  - Tab (or Shift+Tab) switches between the mail app and Slacker.
+  - Up and Down move through the inbox, or Slacker's conversations; held, they keep moving. They never stand you up
+    at the unlocked work laptop (Right walks you off it); at its lock screen they do, as at the home laptop.
+    Shift+Up and Shift+Down check the email you leave and the one you land on.
+  - In the mail app: letters and space type the selected email's reply; Enter sends a finished reply (Respond),
+    else joins a ringing meeting, else sends the unfinished reply so the sim says "Finish typing the reply first.";
+    Backspace or Delete archives the checked emails, else the selected one, once no letter has been typed for
+    600 ms. A digit with chat waiting says "Chat is in Slacker. Tab switches."
+  - In Slacker: 1-3 answer the conversation in front; Enter joins a ringing meeting (else it says the replies are on
+    the digits); letters and Backspace buzz.
+  - Either app: Space unmutes you when you are called on in a meeting; with nothing to send while you are called
+    on, Enter says "Nothing to send. You were called on, though: Space unmutes."
+- Letters and space are typing (mashing). Enter sends the prompt at home. Tab cycles focus between the terminals at
+  home (Shift+Tab goes back). With a decision card up, Tab puts it off ("decide later") and moves on; Enter on that
+  pane brings it back.
+- Digits 1-3 choose an option: Slacker replies, decision cards, neighbour pitches, the knock band's door (wherever you
   stand; on a laptop you click it: 1 walks you to your door and opens it), your answer in the doorway, a step of the
   research in that slot (Research tab), food in the open fridge, phone or shop. 0 on a decision card is "you decide".
 - Y / N answer the focused agent's permission prompt, else the only agent asking. With several asking and the
@@ -170,7 +182,7 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   walks you to the bed and the day ends when you get there; before 5 PM the sim says no). T talks to Gus at the
   bodega's window, where Up is the shop's. On a visit, 1-3 pitch, L walks off, Enter does the favor or says goodbye
   once they answer.
-- On the home laptop `[` and `]` step through the tabs and Backspace closes the open tab.
+- On the home laptop `[` and `]` step through the tabs and Backspace closes the open tab. (At work Backspace archives.)
 - Esc shuts a panel open over the world (the fridge, the phone, the bed, a shop); otherwise it pauses and lists
   these keys. Standing, Tab does nothing, so the focus never walks into the HUD. A hidden tab pauses a running day
   and lets go of the arrows: you come back to the pause screen.
@@ -373,21 +385,54 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 
 ### The job (work laptop)
 
-- **Email.** Arrives every 17-31 s in work hours (rarely after). Each has a kind and one correct action: `reply`
-  (mash-type the canned reply, then Enter), `approve` / `deny` (decidable from the body), `archive` (fyi),
-  `report` (phish). Every email has a reply text to type, its own for a `reply` email and a decoy from
-  `content/work-decoys.ts` for every other kind, so typing never tells you the kind. A decoy never ends in a
-  question or hands over a secret, and a phish's reads as a busy person's ordinary reply. Reply needs the whole
-  text typed on any email; a typed reply sent to an email that wants something else is a wrong call. The inbox's
-  MailTip line says not every email wants a reply. `delegate` is limited per day and accepted on every kind but a
-  phish: the deputy clicks that, a wrong call that uses up a delegation and keeps every phish consequence. Time
-  limit by urgency: 35 / 50 / 75 s. Right: security +0.3 to +0.9 by the share of its clock left. Wrong: -1.5, and
-  the toast and stamp name the right action ("It wanted Approve."). Missed: -0.5 * urgency. Acting on a
-  phish with anything but `report` also emits `phishClicked`, which feeds the breach (from day 2: day 1 stays
-  quiet, so there it only costs job security), and the toast names the phish's tell. Press and Congress mail (`heatMin`) waits until the heat stage reaches it. The phish filter
-  (`mods.phishFilter`) is the chance an arriving phish is quarantined before it reaches the inbox.
-- **Pings.** Every 35-62 s, 18-28 s to answer with one of three quick replies. Good +0.25 to +0.75 by the clock
-  left, bad -1.5, missed -1.3. A bad reply that gives away your agent habit (`leak`) also adds heat +2.
+- **Email** (user, 2026-11-30): "email has a few too many options. Approve/deny/reply/archive/phish = confusing.
+  Respond or archive. Responding to something you should have archived costs little but time." Arrives every 19-35 s
+  in work hours (rarely after). Each email has a kind (`ask`, `fyi`, `phish`) and one of two actions: **Respond**
+  (mash-type the canned reply, then Enter) or **Archive**. An ask (what the writers drafted as reply, approve or
+  deny mail) wants a response; an FYI and a phish want Archive. Every email has a reply text to type, its own for an
+  ask (an approval's reply makes the drafts' call: "Approved. Renew it as is.") and a decoy from
+  `content/work-decoys.ts` for the others, so typing never tells you the kind. A decoy never ends in a question or
+  hands over a secret, and a phish's reads as a busy person's ordinary reply. Respond needs the whole text typed.
+  - Right (Respond to an ask, Archive an FYI or a phish): security +0.3 to +0.9 by the share of its clock left.
+  - A response to an FYI costs nothing and earns nothing: only the time it took to type (the stamp says "Sent",
+    in grey).
+  - A response to a phish is engaging with it: a wrong call (-1.5) that emits `phishClicked`, which feeds the breach
+    (from day 2: day 1 stays quiet, so there it only costs job security), and the toast names the phish's tell.
+  - Archiving an ask is a wrong call: -1.5, and the toast and stamp say "It wanted a response."
+  - Time limit by urgency: 65 / 90 / 120 s (two to four in-game hours; was 35 / 50 / 75 s), so mail can collect and
+    be dealt with in a sitting (user, 2026-11-30: "Emails should have a longer timer and can be batched"). Missed:
+    -1.25 x urgency (was -0.5: few emails run out now, so each costs more).
+  - **Your deputy** answers `mods.delegationsPerDay` emails a day on its own (1, 3 with Delegate to Deputy): in work
+    hours, each email you have left open past half its clock (`WORK.email.deputyAtShare`), the one closest to running
+    out first. It answers right, for the reward at that share, except a phish, which it cannot spot: it clicks it,
+    with every phish consequence ("Your deputy clicked the phish"). Its answers do not end your streak of misses. The
+    Delegate and Report phish buttons are gone.
+  - Press and Congress mail (`heatMin`) waits until the heat stage reaches it. The phish filter (`mods.phishFilter`)
+    is the chance an arriving phish is quarantined before it reaches the inbox.
+- **Organize your work** (user, 2026-11-30): "I should be able to organize my work." The inbox is a list worked in
+  any order: Up and Down (or a click) move the selection; it sorts by when each email is due (the default; a click on
+  the sort shows newest first) with the due time on each row ("Due 2:40 PM") and the time left under it. Check
+  several (a click on their boxes, Shift+click on a row, or Shift with Up and Down) and archive them in one action:
+  Backspace or Delete, or the Archive N button over the list (`work/archive { emailIds }`). Backspace archives only
+  once no letter has been typed for 600 ms (`ARCHIVE_ARM_MS`), so a mash never archives by a stray key. Responding
+  stays one email at a time. The MailTip line says only "Not every email wants a reply."
+- **Slacker** (user, 2026-11-30): "Office messages should be more noticeable. Maybe like a second tab, 'Slacker'
+  (slack reference) that you have to switch to." Chat is a second app on the work laptop, beside the mail app: one of
+  them fills the big window at a time (`work.app`, `work/app`). Tab (or the taskbar's Correspondence and Slacker
+  buttons) switches. Mail is worked only in the mail app and chat answered only in Slacker; the call bar and the SOC
+  stay on the desktop in both. Each morning starts in the mail app.
+  - Its arrivals are hard to miss from anywhere on the work laptop: a sound of its own (a double knock on wood), a
+    red unread badge on its taskbar button, which flashes mustard while messages wait behind the mail, and Slacker's
+    corner of the desktop, which previews each new message for 5 s of play (and again when you sit back down to
+    unread chat), then lists who is waiting with their clocks. A click there opens that conversation. In Slacker the
+    same corner shows the mail app's: how many emails are open and when the next is due.
+  - In Slacker each waiting ping is a direct message with its own clock; Up and Down step through them, the one in
+    front takes 1-3. From the mail app a digit says "Chat is in Slacker. Tab switches."
+  - Its look nods to a well-known team chat app (a dark sidebar of channels and direct messages, a white message
+    pane, a composer) without its logo, colours or name: the sidebar is agency green and the mark a hammock.
+- **Pings.** Every 42-75 s (was 35-62 s: each now costs a switch there and back), 21-31 s to answer with one of three
+  quick replies (+3 s for the switch). Good +0.25 to +0.75 by the clock left, bad -1.5, missed -2. A bad reply that
+  gives away your agent habit (`leak`) also adds heat +2.
 - **Presence.** After `awayGraceSec` (25) without looking at the work laptop in work hours you show Away: pings
   come 50% faster, some are "you there?", and security drains 0.2/s. The mouse jiggler keeps you showing Active,
   which stops all three, but it answers nothing (see below).
@@ -427,7 +472,8 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   time to respond, and faster is better. Away for 5 in-game minutes: nothing happens. Away for an hour: a
   problem (you show Away, items start timing out). Away for a whole day while something is happening: you are
   probably fired. So rewards scale with how much of the timer was left (right answer: security +0.3 to +0.9),
-  and neglect compounds: each item missed in a row while Away costs 25% more than the last.
+  and neglect compounds: each item missed in a row while Away costs 35% more than the last (25% until the longer
+  mail clocks of 2026-11-30, which leave fewer misses in a day away).
 - How the sim does it: a right answer counts in the grade from half an item (at the buzzer) to a whole one (at
   once), and so does a probe blocked on the SOC. Handling anything (or joining a meeting) ends a streak of misses;
   a miss while you are at the work laptop, or off it for less than the grace, costs its base price. With the 25 s

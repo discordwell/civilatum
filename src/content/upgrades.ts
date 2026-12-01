@@ -227,7 +227,7 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'delegate-deputy', name: 'Delegate to Deputy', category: 'work', tier: 3, cost: 200, humanSteps: 6, agentWork: 58, requires: [],
     flavor: 'Incident command moved to your deputy via a calendar invite titled "FYI." The deputy started a group chat.',
-    effect: 'You can hand 2 more emails a day to your deputy.',
+    effect: 'Your deputy answers 2 more emails a day for you.', // (user, 2026-11-30) the Delegate button went
     mods: [{ key: 'delegationsPerDay', op: 'add', value: 2 }],
   },
   {
