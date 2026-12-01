@@ -15,13 +15,15 @@ internet gets snarkier. The player should be laughing and slightly panicking.
 
 The verb of the game is **typing**: you mash the keyboard to write prompts on the home laptop and replies on the
 work laptop (each keystroke fills several characters of a canned text). Everything else is one click or one key.
+Or you type the words themselves, and the whole game runs slower to match (see "Type mode").
 
 ## The loop
 
 - A day runs in real time: 2 in-game minutes per real second. It starts at 9:00 AM. Work hours end at 5:00 PM.
   Bedtime starts at 6:00 PM and moves later with every tier of Civilatum you reach (inspiration) and some upgrades.
   A day is about 4.5 real minutes at tier 0 and about 7 at tier 5 (bedtime 11:00 PM). docs/BALANCE.md has the
-  numbers the balance bot settled on and what each kind of player does with them.
+  numbers the balance bot settled on and what each kind of player does with them. In type mode all of it runs 9
+  times slower: 4.5 real seconds an in-game minute, about 40 real minutes a tier-0 day (see "Type mode").
 - Phases: `brief` (morning: today's meetings, yesterday's grade) -> `day` -> `summary` (report card, money,
   headlines, groceries) -> next `brief`. The run ends `won` or `lost`. You can go to bed early (`clock/sleep`, at
   the bed) from 5:00 PM; in work hours it is refused with a toast. Away from the bed it walks you there first, and
@@ -171,7 +173,8 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
     where the mail app has its status bar. Each line stays in the app it was said in: Tab leaves it behind.
   - Either app: Space unmutes you when you are called on in a meeting; with nothing to send while you are called
     on, Enter says "Nothing to send. You were called on, though: Space unmutes."
-- Letters and space are typing (mashing). Enter sends the prompt at home. Tab cycles focus between the terminals at
+- Letters and space are typing: mashing, or in type mode the next letter of the text (see "Type mode" below). Enter
+  sends the prompt at home. Tab cycles focus between the terminals at
   home (Shift+Tab goes back). With a decision card up, Tab puts it off ("decide later") and moves on; Enter on that
   pane brings it back.
 - Digits 1-3 choose an option: Slacker replies, decision cards, neighbour pitches, the knock band's door (wherever you
@@ -179,7 +182,8 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   open fridge, phone or shop. 0 on a decision card is "you decide".
 - Y / N answer the focused agent's permission prompt, else the only agent asking. With several asking and the
   focused one not, or with a decision card up (it hides the other panes' prompts), they do nothing. While any
-  agent asks, Y and N never type.
+  agent asks, Y and N never type, except in type mode as the focused prompt's next letter (the words need every
+  letter); there any other Y or N answers, armed, as ever.
 - **Answer keys arm** (`ARM_MS`, 600 ms, `ui/home/agents/juice.ts`): a decision card takes digits and 0, and a
   permission prompt Y and N, only once it has been on screen 600 ms with no letter typed for 600 ms. An answer
   key pressed too soon is never typed and holds the keys off 300 ms more (`REPRESS_MS`): mashing never answers,
@@ -193,7 +197,53 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
 - Esc shuts a panel open over the world (the fridge, the phone, the bed, a shop); otherwise it pauses and lists
   these keys. Standing, Tab does nothing, so the focus never walks into the HUD. A hidden tab pauses a running day
   and lets go of the arrows: you come back to the pause screen.
-  Everything is also clickable. A hold-to-type button exists for mouse-only play.
+  Everything is also clickable. A hold-to-type button exists for mouse-only play (mash mode only: it mashes).
+- The pause screen's CONTROLS list says the run's input mode: "Type (mash)", or in type mode "Type the words. Case
+  and punctuation are free", "Finish an underlined word" on Space and "Clear a typo" on Backspace, and under the
+  list "Typing the words: the day runs 9 times slower." (`shell/Overlays.tsx controls`).
+
+### Type mode
+
+(user, 2026-11-30) "I'd like to try a system where you have to type the words instead of keyboard mashing--slow the
+game progression down proportionately." An input mode the player picks on the title beside the realism mode: **Mash**
+(as ever) or **Type**. The run keeps it (`store.ts inputMode`, outside `GameState`, so the sim and its saves' shape
+never know); the save keeps it beside the state. The rules of a key are `ui/typing/model.ts`, the little state they
+leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
+
+- **The text to type.** Every prompt, steer and email response shows its text after what is typed: a prompt's from
+  its first letter (the draft, then `agents promptAhead`: the rest of its prompt and the prompts typing would append,
+  up to full quality, as mashing reveals them), a reply's whole canned text. The next letter is boxed and is the
+  cursor. It is the same corpus mashing reveals, so the game reads the same.
+- **One key, one character.** Only the right next character advances the text, and the screen sends the sim exactly
+  what it typed (`agents/typeText`, `work/typeReplyText`: characters one for one, no dice).
+- **Forgiving** (`keyedChars`): a key is needed for each letter, in either case and with or without its accent, and
+  for one space between two words. Everything else fills itself in as the cursor reaches it: punctuation, digits
+  (digits choose options and never type: chat replies, shop, sign-in code and decisions keep them), symbols, a second
+  space. A punctuation key, or a space at the start of a word, is harmless: nothing goes in and nothing is marked.
+- **A wrong key** buzzes small (the `typo` sound, not the refusal's `deny`), and is drawn struck through in red at
+  the cursor, the letter it missed red, until a right key or Backspace takes it away. Backspace with a typo marked
+  only clears the mark: it closes no tab and archives no email. Nothing typed is ever lost.
+- **Typing speed** (what research, coffee and hunger do to a masher's keys they do to a typist's): each right key
+  earns `promptCharsPerKey / charsPerKey` (home) or `replyPerKey / replyCharsPerKey` (work) characters against the
+  base, banked between keys. Below 1 (hangry: 0.6) a right key the bank cannot pay for **fumbles**: nothing goes in
+  and the letter wobbles amber, two keys in five. Above 1 (Prompt Snippets, Voice Prompting, coffee) the bank fills,
+  and once it covers the rest of a word you have started, that rest is underlined with a ␣: Space finishes it and its
+  space. A typist who ignores it loses nothing. At the base speed nothing banks and Space never finishes a word.
+- **The pace** (`ui/typing/pace.ts`): the store steps the sim `TICK_SEC` as ever, fewer times a real second. The
+  scale is the typed characters a second over the mashed ones: a typist at 40 words a minute (200 keystrokes a
+  minute) presses 0.947 keys a character (punctuation fills in), 3.52 characters a second; a masher at 9 keys a
+  second (the balance bot's average player) gets 3 characters a key in prompts and 4 in replies, with 48% of the
+  keys going into prompts over a whole game: 31.6 characters a second. Scale 0.111: the clock, every timer, the agents,
+  the walk, everything runs 9 times slower, so a typed day asks the same typing of a player as a mashed one, only
+  longer in real time. `scripts/balance/typing-pace.ts` measures the inputs again. Measured in the browser: 0.50 real
+  seconds an in-game minute mashing, 4.4-4.6 typing; the desk to the bed 16.7 real seconds. The drawn walk, doors
+  and stairs follow the slower tick (`world/body.ts tickMs`, `WorldView`).
+- What the scale does not count: mashing is about 8% of an average player's real time (the same script). Everything
+  else (reading, walking, reacting) gets 9 times more real time too, so a typed day is easier than a mashed one at
+  everything but typing. The scale is the typing ratio, as asked; one that kept the whole day's demand level (typing
+  9 times slower for 8% of the day) would be about 0.6.
+- Saves remember the mode and Continue plays on in it, whatever the title has picked. Score is still days, and the
+  records are kept per input mode (below).
 
 ### Toasts
 
@@ -222,8 +272,14 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   are out of the Tab order, so Enter there always sleeps.
 - The run saves at the morning brief, when the night summary opens and after each grocery purchase
   (`ui/screens/save.ts`). The title's Continue says what it opens ("Continue night N": "Opens the day N night
-  report, groceries and all. Saved ..."); a summary save reopens that night. `?realism=` in a link preselects that
-  mode on the title over the browser's last pick; other values are ignored.
+  report, groceries and all. Saved ..."); a summary save reopens that night, its note says the realism mode and how
+  it was played ("Standard, typed, Ancient Era, $300"). `?realism=` in a link preselects that mode on the title over
+  the browser's last pick, and `?input=mash|type` the input mode; other values are ignored.
+- The save's info block carries the run's input mode (`SaveInfo.input`); a save from before there were input modes
+  reads as mash. Loading continues in the save's mode.
+- **Records per input mode**: the best win on each realism mode is kept for each input mode, mash at
+  `civilatum/best` (the key it always had, so older records stand) and type at `civilatum/best/type`. The title
+  shows the picked input mode's records; the ending and the share line name a typed run's mode "Standard (typed)".
 - A save carries `SAVE_VERSION` (4) and a hash of the shape of this build's reference states: a fresh game, the
   summary fixture with every list and nullable field filled in, and the hallway fixture. Any `GameState` change
   retires old saves without a bump: "Your save is from another version of the game and can't be continued." A
@@ -243,10 +299,12 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   budget, counted by `screens.render.test.tsx` on everything a player can read: the title at most 45 words for a
   first-time visitor (the logo aside), the morning brief at most 45 outside the calendar window on any morning. The
   laptops have none: the job's clutter is the job.
-  - The title: the logo, the tagline, the three modes (picked with 1-3: a name, a label of at most four words, and
-    ten marks lit for how many of ten typed prompts end in a decision card, from `REALISM_RULES.cardChance`), Start
-    or Continue, the best time on a mode once there is one, a strip of keys with a word or three each (the work key
-    wears a padlock: it locks), and "A parody. Everyone in it is fictional." No pitch, no how-to. The map behind
+  - The title: the logo, the tagline, the three modes (picked with 1-3: a name, a label of at most four words, and ten
+    marks lit for how many of ten typed prompts end in a decision card, from `REALISM_RULES.cardChance`), beside them
+    the two input modes stacked (picked with M and T: a word each, "Mash" and "Type", Type with a snail for the slower
+    day; remembered like the realism mode, `civilatum/input`), Start or Continue, the best time on a mode once there is
+    one, a strip of keys with a word or three each (the work key wears a padlock: it locks; the strip has no typing
+    keys, the input modes name them), and "A parody. Everyone in it is fictional." No pitch, no how-to. The map behind
     the title and the ending is the bare preview (`hud={false}`): no HUD, no city names, no diplomacy bubble.
   - The brief: the day, tonight's bedtime, the saved notice (an icon and a word), the calendar, four meters (a
     name, a status word, a number and a bar; the breach's is "Quiet", "Hackers in" at stage 0, then "Stage N", and
@@ -278,12 +336,12 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   and prompting a lot you're going to get some increase in efficiency but there's a lot of waiting. Like, if I give a
   prompt to my agent mid-stream, I'm going to get more bang for my buck than if I had written twice as much in my
   initial prompt."
-- **The first prompt.** Focus a pane and mash. Each keystroke adds `charsPerKey * typingMult` characters of the next
-  prompt from the corpus. Enter sends once the draft has `minPromptChars` (24). Each character is worth less than
-  the last: quality = (1 - e^(-3x)) / (1 - e^(-3)) with x = length / `fullPromptChars` (90), capped at 1
-  (`AGENT_TUNING.promptCurve`). Writing twice as much buys little: 45 characters give 0.89 of a full prompt's
-  momentum, 24 characters 0.75. Sending to an agent that is not working sets momentum = `promptBoost * (0.4 + 0.6 *
-  quality)` and starts a run of `runLengthSec` (22).
+- **The first prompt.** Focus a pane and mash (or type the words: "Type mode"). Each keystroke adds `charsPerKey *
+  typingMult` characters of the next prompt from the corpus. Enter sends once the draft has `minPromptChars` (24). Each
+  character is worth less than the last: quality = (1 - e^(-3x)) / (1 - e^(-3)) with x = length / `fullPromptChars`
+  (90), capped at 1 (`AGENT_TUNING.promptCurve`). Writing twice as much buys little: 45 characters give 0.89 of a full
+  prompt's momentum, 24 characters 0.75. Sending to an agent that is not working sets momentum = `promptBoost * (0.4 +
+  0.6 * quality)` and starts a run of `runLengthSec` (22).
 - **Momentum.** Over the run it falls linearly from its start to 45% of it (`momentumEndShare`; 30% while a
   re-prompt still restarted a run). Output per second = `agentBaseRate * modelMult * momentum * share`, where the
   nth agent producing on the same target this tick (the game, refactoring, or one research), in list order, has
@@ -467,14 +525,14 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 
 ### The job (work laptop)
 
-- **Email** (user, 2026-11-30): "email has a few too many options. Approve/deny/reply/archive/phish = confusing.
-  Respond or archive. Responding to something you should have archived costs little but time." Arrives every 19-35 s
-  in work hours (rarely after). Each email has a kind (`ask`, `fyi`, `phish`) and one of two actions: **Respond**
-  (mash-type the canned reply, then Enter) or **Archive**. An ask (what the writers drafted as reply, approve or
-  deny mail) wants a response; an FYI and a phish want Archive. Every email has a reply text to type, its own for an
+- **Email** (user, 2026-11-30): "email has a few too many options. Approve/deny/reply/archive/phish = confusing. Respond
+  or archive. Responding to something you should have archived costs little but time." Arrives every 19-35 s in work
+  hours (rarely after). Each email has a kind (`ask`, `fyi`, `phish`) and one of two actions: **Respond** (mash-type the
+  canned reply, or type it in type mode, then Enter) or **Archive**. An ask (what the writers drafted as reply, approve
+  or deny mail) wants a response; an FYI and a phish want Archive. Every email has a reply text to type, its own for an
   ask (an approval's reply makes the drafts' call: "Approved. Renew it as is.") and a decoy from
-  `content/work-decoys.ts` for the others, so typing never tells you the kind. A decoy never ends in a question or
-  hands over a secret, and a phish's reads as a busy person's ordinary reply. Respond needs the whole text typed.
+  `content/work-decoys.ts` for the others, so typing never tells you the kind. A decoy never ends in a question or hands
+  over a secret, and a phish's reads as a busy person's ordinary reply. Respond needs the whole text typed.
   - Right (Respond to an ask, Archive an FYI or a phish): security +0.3 to +0.9 by the share of its clock left.
   - A response to an FYI costs nothing and earns nothing: only the time it took to type (the stamp says "Sent",
     in grey).
@@ -802,6 +860,7 @@ these people.'"
 | ui-hallway | `ui/hallway/` |
 | ui-world | `ui/world/` |
 | ui-screens | `ui/screens/` |
+| typing | `ui/typing/` (type mode: its keys, hands, text to type and pace) |
 | ui-audio | `ui/audio/` |
 | ui-preview | `ui/preview/` |
 
