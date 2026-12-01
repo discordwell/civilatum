@@ -247,8 +247,8 @@ describe('runs and momentum', () => {
     const a = g.agent
     const b = g.spawn()
     const c = g.spawn()
-    g.act({ type: 'agents/setAutonomous', agentId: c.id, on: true })
     for (const x of [a, b, c]) g.prompt(x)
+    g.act({ type: 'agents/setAutonomous', agentId: c.id, on: true })
     g.run(AGENT_TUNING.coldReadSec + TICK_SEC)
     const f = g.s.mods.multiAgentFalloff
     expect(b.rate / a.rate).toBeCloseTo(f, 6)
@@ -717,6 +717,32 @@ describe('long-running mode', () => {
     late.s.mods.orchestrated = true
     late.step()
     expect(late.agent.status).toBe('working')
+  })
+
+  // Regression (checker, round 3 recheck): long-running mode turned on for an agent that had stopped said "I will not
+  // stop to ask", and the pane went on waiting on you with the orchestrator in, until you prompted it.
+  it('turned on for a stopped agent, does what its line says: the orchestrator hands it a ticket, or it asks for a task', () => {
+    const g = new Session()
+    g.s.mods.autonomousUnlocked = true
+    g.act({ type: 'agents/setAutonomous', agentId: g.agent.id, on: true })
+    expect(g.agent.status).toBe('idle')
+    expect(g.agent.lines.at(-2)?.text).toBe('Long-running mode on. Give me a task and I will not stop to ask.')
+    expect(IDLE_QUESTIONS).toContain(g.lastLine()) // still waiting on you, and saying so
+
+    const o = new Session()
+    o.s.upgrades.owned = ['long-running', 'git-worktrees', 'orchestrator']
+    recomputeMods(o.s)
+    o.act({ type: 'agents/setAutonomous', agentId: o.agent.id, on: true })
+    expect(o.agent.status).toBe('working')
+    expect(o.agent.runFrom).toBe('ticket')
+    expect(o.lastLine()).toMatch(/^Orchestrator: next ticket\./)
+    expect(o.s.stats.prompts).toBe(0)
+    // A pane you just opened reads the codebase first, ticket or prompt: closing and reopening never skips the read.
+    const fresh = o.spawn()
+    o.act({ type: 'agents/setAutonomous', agentId: fresh.id, on: true })
+    expect(fresh.status).toBe('working')
+    expect(fresh.rereadLeft).toBe(AGENT_TUNING.coldReadSec)
+    expect(o.lastLine(fresh)).toMatch(/reading the codebase/)
   })
 
   it('keeps going past the run, falls through zero to the floor, and turns its output into slop', () => {

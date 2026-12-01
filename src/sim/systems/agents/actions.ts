@@ -8,7 +8,7 @@ import { agentSlots, assignAccount } from '../compute'
 import { typingFactor } from '../economy'
 import { upgradeDef } from '../upgrades'
 import { cardById, puntPick } from './deck'
-import { answerPermission, resolveDecision, sendPrompt, stopIdle, switchAccount, type DecidedBy } from './lifecycle'
+import { answerPermission, nextTicket, resolveDecision, sendPrompt, stopIdle, switchAccount, type DecidedBy } from './lifecycle'
 import { closeRefusal, makeAgent } from './roster'
 import { note, say } from './terminal'
 import { STATUS_RULES } from './tuning'
@@ -94,9 +94,16 @@ function setAutonomous(s: GameState, a: Agent, on: boolean): void {
   }
   if (a.autonomous === on) return
   a.autonomous = on
-  const ticket = !on && a.runFrom === 'ticket' && a.runLeft > 0 // the orchestrator's to its end (inWorkflow)
-  note(a, on ? 'Long-running mode on. I will not stop to ask.' : ticket ? 'Long-running mode off after this ticket.' : 'Long-running mode off. I will stop and ask.', 'dim')
-  if (on) return
+  if (on) {
+    // A stopped agent does not wait for you once it runs long: the orchestrator hands it its next ticket at once.
+    // Without one there is nothing to go on yet, and the line says so.
+    if (a.status === 'idle' && !s.mods.orchestrated) return note(a, 'Long-running mode on. Give me a task and I will not stop to ask.', 'dim')
+    note(a, 'Long-running mode on. I will not stop to ask.', 'dim')
+    if (a.status === 'idle') nextTicket(s, a)
+    return
+  }
+  const ticket = a.runFrom === 'ticket' && a.runLeft > 0 // the orchestrator's to its end (inWorkflow)
+  note(a, ticket ? 'Long-running mode off after this ticket.' : 'Long-running mode off. I will stop and ask.', 'dim')
   if (a.status === 'drifting') stopIdle(s, a, 'Stopped. Should I proceed?')
   if (a.resumeTo === 'drifting') a.resumeTo = 'idle'
 }

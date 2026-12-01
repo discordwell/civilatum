@@ -37,6 +37,7 @@ export function startRun(s: GameState, a: Agent, momentum: number, seconds: numb
   a.turned = false
   a.rereadLeft = 0
   setStatus(s, a, 'working', line)
+  if (a.cold) readCodebase(a)
 }
 
 /**
@@ -55,14 +56,14 @@ export function sendPrompt(s: GameState, a: Agent): void {
   const momentum = m.promptBoost * (T.promptFloorShare + (1 - T.promptFloorShare) * quality)
   const task = pick(s, TASKS[eraFor(s.project.tier)])
   startRun(s, a, momentum, m.runLengthSec, { text: `On it: ${task}.`, tone: 'out' })
-  if (a.cold) readCodebase(a)
   emit(s, { type: 'promptSent', agentId: a.id, quality, kind: 'start' })
 }
 
 /**
- * A new session reads the codebase before it builds: the first coldReadSec of its first run burn usage and make
- * nothing, as a re-read does. (Balance rule) Without it, closing a working pane and opening a fresh one restarted the
- * run at full momentum, the re-prompt trick that messages mid-run no longer allow.
+ * A new session reads the codebase before it builds: the first coldReadSec of its first run, a prompt's or an
+ * orchestrator's ticket, burn usage and make nothing, as a re-read does. (Balance rule) Without it, closing a working
+ * pane and opening a fresh one restarted the run at full momentum, the re-prompt trick that messages mid-run no
+ * longer allow.
  */
 function readCodebase(a: Agent): void {
   a.cold = false

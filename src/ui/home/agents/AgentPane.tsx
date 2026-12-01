@@ -132,7 +132,7 @@ function PaneHead({ s, a, index, juice, menu, onMenu }: { s: GameState; a: Agent
       {inWorkflow(a) && (
         <span
           className="ap-auto"
-          title={a.autonomous ? 'Long-running mode: never stops to ask, drifts instead' : "The orchestrator's ticket: long-running until it ends"}
+          title={a.autonomous ? `Long-running mode: never stops to ask, ${s.mods.orchestrated ? 'takes the next ticket' : 'drifts'} instead` : "The orchestrator's ticket: long-running until it ends"}
         >
           ∞
         </span>
@@ -372,7 +372,7 @@ function Toolbar({ s, a, menu, onMenu }: { s: GameState; a: Agent; menu: boolean
           className="ap-extra"
           active={a.autonomous}
           onClick={() => tap({ type: 'agents/setAutonomous', agentId: a.id, on: !a.autonomous })}
-          title="Long-running mode: the agent never stops to ask. It drifts instead."
+          title={`Long-running mode: the agent never stops to ask. ${s.mods.orchestrated ? 'The orchestrator hands it the next ticket' : 'It drifts'} instead.`}
         >
           ∞ long-running {a.autonomous ? 'on' : 'off'}
         </Button>
@@ -455,7 +455,7 @@ function AgentMenu({ s, a, onClose }: { s: GameState; a: Agent; onClose: () => v
           onClick={() => tap({ type: 'agents/setAutonomous', agentId: a.id, on: !a.autonomous })}
         >
           <b>∞ Long-running mode: {a.autonomous ? 'on' : 'off'}</b>
-          <small>never stops to ask; drifts off the rails instead</small>
+          <small>never stops to ask; {s.mods.orchestrated ? 'takes the next ticket' : 'drifts off the rails'} instead</small>
         </button>
       )}
     </div>
