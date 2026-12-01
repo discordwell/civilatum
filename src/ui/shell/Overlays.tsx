@@ -27,7 +27,7 @@ function controls(mode: InputMode): Control[] {
     { keys: ['ArrowUp'], what: 'Use' },
     { keys: ['ArrowDown'], what: 'Downstairs. Stand up' },
     // (user, 2026-11-30) "I should be able to organize my work": at the work laptop the arrows move through the list.
-    { keys: ['ArrowUp', 'ArrowDown'], what: 'At work: next email. Shift checks, back unchecks' },
+    { keys: ['ArrowUp', 'ArrowDown'], what: 'At work: next email or chat. Shift checks, back unchecks' },
     // (user, 2026-11-27) The lock, in one line. (user, 2026-11-28) "it could be until you get a code."
     { keys: ['0', '9'], what: `Unlock work (code on phone; locks after ${BASE_MODS.awayGraceSec} s away)` },
     ...(words

@@ -417,7 +417,7 @@ function Groceries({ s, onBuy }: { s: GameState; onBuy: (id: string) => void }) 
         </span>
       </header>
       <p className="sc-shop-hunger">
-        Hunger <b className={hunger < ECONOMY.hangryBelow ? 'sc-neg' : hunger < ECONOMY.hangryBelow + 20 ? 'sc-warn' : ''}>{hunger}</b>
+        Fed <b className={hunger < ECONOMY.hangryBelow ? 'sc-neg' : hunger < ECONOMY.hangryBelow + 20 ? 'sc-warn' : ''}>{hunger}%</b>
       </p>
       <ul className="sc-shop-list">
         {SHELF.map((f, i) => {

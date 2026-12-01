@@ -68,8 +68,8 @@ export function WideNotice() {
         <b className="wide-notice-mark">Civilatum</b>
         <h1 id="wide-notice-title">Two laptops do not fit on this screen.</h1>
         <p>
-          The game is a desk with two laptops on it and a keyboard you mash. At this size its print is smaller than the
-          footnotes in a procurement manual.
+          The game is a desk with two laptops on it and a keyboard you type on. At this size its print is smaller than
+          the footnotes in a procurement manual.
         </p>
         <p>{FIX[problem]}</p>
         <button type="button" className="wide-notice-go" onClick={playAnyway}>

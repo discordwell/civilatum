@@ -28,7 +28,8 @@ export const WON_ENDINGS: EndingText[] = [
 
 export const FIRED_ENDINGS: EndingText[] = [
   { title: 'Unmuted', text: 'Called on in the all-hands, you unmuted and said "Yes, proceed, and add tests." To 300 people.' },
-  { title: 'Wrong Window', text: 'Your boss sent 41 pings. Your agents sent 41 "Should I proceed?" You answered the wrong 41.' },
+  // No counts: a fixed "41" sat above the run's real numbers and read as a wrong count (first-time play-test, round 3).
+  { title: 'Wrong Window', text: 'Your boss pinged "you there?" Your agent asked "Should I proceed?" You told your boss to proceed.' },
   { title: 'Resignation Accepted', text: 'Your auto-reply answered the front office\'s "WHERE ARE YOU" with "Thank you for your message." Your resignation was accepted. You did not submit one.' },
   { title: 'Position Automated', text: 'Your status reports got so good that leadership made the agent writing them Acting CIO. It does not need a mouse jiggler.' },
   { title: 'Ratioed by Congress', text: 'A subcommittee put your commit graph on a poster board. 84% of it fell in business hours. Separation is effective on adjournment.', when: 'highHeat' },

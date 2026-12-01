@@ -158,8 +158,10 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
               <Kbd k="ArrowUp" size="sm" />
               <Kbd k="ArrowDown" size="sm" />
             </span>
+            {/* Shift with the arrows, not Shift alone: "shift check" read as a key that checks (first-time play-test, round 3) */}
             <span className="wi-tabhint" title="Shift with the arrows checks emails; back the way you came unchecks them">
-              <Kbd k="Shift" size="sm" /> check
+              <Kbd k="Shift" size="sm" />+<Kbd k="ArrowUp" size="sm" />
+              <Kbd k="ArrowDown" size="sm" /> check
             </span>
           </span>
         </div>

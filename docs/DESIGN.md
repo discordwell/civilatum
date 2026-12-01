@@ -22,8 +22,8 @@ Or you type the words themselves, and the whole game runs slower to match (see "
 - A day runs in real time: 2 in-game minutes per real second. It starts at 9:00 AM. Work hours end at 5:00 PM.
   Bedtime starts at 6:00 PM and moves later with every tier of Civilatum you reach (inspiration) and some upgrades.
   A day is about 4.5 real minutes at tier 0 and about 7 at tier 5 (bedtime 11:00 PM). docs/BALANCE.md has the
-  numbers the balance bot settled on and what each kind of player does with them. In type mode all of it runs 9
-  times slower: 4.5 real seconds an in-game minute, about 40 real minutes a tier-0 day (see "Type mode").
+  numbers the balance bot settled on and what each kind of player does with them. In type mode all of it runs 1.66
+  times slower: 0.83 real seconds an in-game minute, about 7.5 real minutes a tier-0 day (see "Type mode").
 - Phases: `brief` (morning: today's meetings, yesterday's grade) -> `day` -> `summary` (report card, money,
   headlines, groceries) -> next `brief`. The run ends `won` or `lost`. You can go to bed early (`clock/sleep`, at
   the bed) from 5:00 PM; in work hours it is refused with a toast. Away from the bed it walks you there first, and
@@ -333,7 +333,8 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
     the title and the ending is the bare preview (`hud={false}`): no HUD, no city names, no diplomacy bubble.
   - The brief: the day, tonight's bedtime, the saved notice (an icon and a word), the calendar, four meters (a
     name, a status word, a number and a bar; the breach's is "Quiet", "Hackers in" at stage 0, then "Stage N", and
-    adds "public" once the press has it, with the SOC grid of sixteen systems under it), money and hunger, yesterday's
+    adds "public" once the press has it, with the SOC grid of sixteen systems under it), money and how fed you are
+    ("Fed 80%": "Hunger 80" read as nearly starving), yesterday's
     grade as a stamp on a card labelled "Grade" (a dashed "?" before the first review), one tip of at most nine
     words, and Clock in. Day 1's tip is the lock; a hangry morning's tip says typing is slow.
   - The night summary and the ending keep their data (the grade, the remarks, the ledger, the headlines, the
