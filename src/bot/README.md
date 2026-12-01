@@ -33,8 +33,8 @@ it never shifts the sim's random stream. A 20-game, 40-day batch takes about 2-5
 
 | Profile | Plays |
 |---|---|
-| `expert` | Fast, accurate, good priorities. Buys research in the `expert` build order (multipliers first), upgrades plans when usage cannot feed the fleet, runs no agent worth under 25% of one (`worthShare`), buys the next identity (Second Email, the LLC) first whenever it runs out with every account it may open open, recruits as many neighbours as it needs once the reveal has fired and it is short (a friend who says yes at once first, then the friendliest, then the nearest; a regular only after 5 PM or once the hallway has nobody left), eats, refactors slop, closes callouts below heat 75. Goes to the door for every drop-in once the work laptop is quiet, says Sure to the errands it can fold into its day (16 s at most, there and back: its own doorway and the hallway's doors) and Not now to the rest. |
-| `average` | Slower and less accurate. Waits for agents to stop before prompting. Sometimes tunnel-visions on the home laptop. `balanced` build order. Helps with about half the drop-ins, whenever it hears them, any errand the day still has room for; ignores the rest. Recruits as the expert does, once the reveal has fired. |
+| `expert` | Fast, accurate, good priorities. Buys research in the `expert` build order (multipliers first), upgrades plans when usage cannot feed the fleet, runs no agent worth under 25% of one (`worthShare`), buys the next identity (Second Email, the LLC) first whenever it runs out with every account it may open open, recruits as many neighbours as it needs once the reveal has fired and it is short (a friend who says yes at once first, then the friendliest, then the nearest; a regular only after 5 PM or once the hallway has nobody left), eats, refactors slop, closes callouts below heat 75. Steers the wrong turns it reads in the two streams it watches (`skills.steer` 0.9) and hands every agent to the orchestrator once it has one. Goes to the door for every drop-in once the work laptop is quiet, says Sure to the errands it can fold into its day (16 s at most, there and back: its own doorway and the hallway's doors) and Not now to the rest. |
+| `average` | Slower and less accurate. Waits for agents to stop before prompting, and steers less (`skills.steer` 0.6). Hands the agents it does not watch to the orchestrator. Sometimes tunnel-visions on the home laptop. `balanced` build order. Helps with about half the drop-ins, whenever it hears them, any errand the day still has room for; ignores the rest. Recruits as the expert does, once the reveal has fired. |
 | `novice` | Slow, often wrong, short prompts, punts cards, buys the cheapest research, never upgrades a plan. Ignores every drop-in. |
 | `slacker` | The expert, but it never looks at the work laptop. It rushes the mouse jiggler, then work automation. |
 | `dutiful` | The expert, but it never looks at the home laptop. |
@@ -49,6 +49,9 @@ it never shifts the sim's random stream. A 20-game, 40-day batch takes about 2-5
 | `autonomous-only` | The expert until long-running mode and its mitigations (test suite, hooks, reviewer agent) are in, then every agent runs autonomous: prompted once, never re-prompted or reset. |
 | `autonomous-early` | The same, but autonomous the moment long-running mode is researched, before any mitigation. |
 | `card-sharp` | The expert, right on almost every decision card (the realism probe). |
+| `slammer` | The expert, re-prompting every working agent as fast as it can (user, 2026-11-30: "slamming more prompts"). |
+| `nosteer` | The expert, never steering an agent off a wrong turn (`skills.steer` 0). |
+| `noworkflow` | The expert with no long-running mode, orchestrator, prompt caching or swarm. |
 | `coin-flip` | The expert, but a coin flip on every decision card (the realism probe). |
 
 The exploit probes each play the expert with one degenerate habit (`Profile.quirks`); `docs/BALANCE.md`
@@ -155,6 +158,15 @@ and the median day finished. The last line is the order in which the first seed 
   (`WORK.presence.codeSec` later). The bot waits for the text, reads it a `reactionSec` after it lands, and types
   its four digits at `keysPerSec` (`work/codeDigit`, `Player.typeCode`). Its eyes do not count the lock screen as
   time at work (nor does the sim's neglect clock).
+- **Steering** (user, 2026-11-30). It reads a wrong turn off an agent's stream (`streamShowsTurn`), only in the first
+  `prompt.watch` panes (one pair of eyes), a reaction and a pane's reading after it shows (`Player.seesTurn`); whether
+  it takes the line for a wrong turn is `judgeTurn`, a roll of `skills.steer` once per wrong turn. Then it sends a
+  short prompt, or the draft it typed ahead. It never re-prompts a working agent otherwise: it types the next prompt
+  ahead and sends it at the stop.
+- **Workflows** (`prompt.workflows`). Once the orchestrator hands long-running agents new tasks and usage is not
+  short, it runs its agents long-running: all of them ('all', the expert, still steering the ones it watches) or the
+  ones it does not watch ('unwatched', the average). A card-sharp player on staff does not: a long-running agent punts
+  each stop's card. Nor does it buy the workflow research there. It plans usage with the workflow's 1.4x.
 - **What it does not read.** What an email wants (Respond or Archive), whether it is a phish, the good ping reply,
   the right card option, whether a command is risky, what a pitch is worth and what an issue really is. The
   `judge*` methods resolve each of these with a roll against the profile's `skills`: a phish is spotted with

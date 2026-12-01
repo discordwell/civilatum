@@ -5,7 +5,7 @@ import { TICK_SEC } from '../../types'
 import type { GameEvent, GameState, HomeTab } from '../../types'
 import { UPGRADES } from '../../../content/upgrades'
 import { addOutput } from '../project'
-import { BASE_MODS, RESEARCH_TUNING, contributeAgentWork, recomputeMods, upgradeDef, upgradeStatus } from '.'
+import { BASE_MODS, contributeAgentWork, recomputeMods, upgradeDef, upgradeStatus } from '.'
 import { sleepNow } from '../../testkit'
 
 const DESK_TO_BED = viewTripSec('work', 'home') // the walk across the room, and the sit
@@ -28,15 +28,7 @@ function eventsOf<T extends GameEvent['type']>(s: GameState, type: T): Extract<G
   return drainOutbox(s).filter((e): e is Extract<GameEvent, { type: T }> => e.type === type)
 }
 const buy = (s: GameState, id: string) => dispatch(s, { type: 'upgrades/buy', id })
-const click = (s: GameState, id: string) => dispatch(s, { type: 'upgrades/step', id })
 const researching = (s: GameState) => s.upgrades.active.map((r) => r.id)
-/** Every click a research needs, waiting out the cooldown between them. */
-function clickThrough(s: GameState, id: string) {
-  for (let i = 0; i < upgradeDef(id)!.humanSteps; i++) {
-    click(s, id)
-    run(s, RESEARCH_TUNING.stepCooldownSec)
-  }
-}
 
 describe('buying research', () => {
   it('pays the cost up front and starts the research', () => {
@@ -99,30 +91,6 @@ describe('buying research', () => {
 })
 
 describe('doing research', () => {
-  it('takes clicks on the Research tab, one per cooldown', () => {
-    const s = newDay()
-    sitAtHome(s)
-    buy(s, 'claude-md')
-    const r = () => s.upgrades.active[0]!
-
-    click(s, 'claude-md')
-    click(s, 'claude-md')
-    expect(r().humanDone).toBe(1)
-
-    run(s, 1.0)
-    click(s, 'claude-md')
-    expect(r().humanDone).toBe(1)
-
-    run(s, 0.3)
-    click(s, 'claude-md')
-    expect(r().humanDone).toBe(2)
-
-    run(s, RESEARCH_TUNING.stepCooldownSec)
-    dispatch(s, { type: 'player/homeTab', tab: 'agents' })
-    click(s, 'claude-md')
-    expect(r().humanDone).toBe(2)
-  })
-
   it('takes agent work, absorbing only what is still needed', () => {
     const s = newDay()
     sitAtHome(s)
@@ -135,29 +103,23 @@ describe('doing research', () => {
     expect(contributeAgentWork(s, 'coffee', 5)).toBe(0) // not in research
   })
 
-  it('finishes only when both your clicks and the agent work are in', () => {
+  // (user, 2026-11-30) "requiring manual clicks on research options doesn't add much": the agent work finishes it.
+  it('finishes the moment the agent work is in', () => {
     const s = newDay()
     sitAtHome(s)
     buy(s, 'claude-md')
-    contributeAgentWork(s, 'claude-md', upgradeDef('claude-md')!.agentWork)
+    contributeAgentWork(s, 'claude-md', upgradeDef('claude-md')!.agentWork - 0.5)
     expect(researching(s)).toEqual(['claude-md'])
     expect(s.mods.fullPromptChars).toBe(BASE_MODS.fullPromptChars)
     drainOutbox(s)
 
-    clickThrough(s, 'claude-md')
+    contributeAgentWork(s, 'claude-md', 0.5)
+    run(s, TICK_SEC)
     expect(researching(s)).toEqual([])
     expect(s.upgrades.owned).toContain('claude-md')
     expect(s.mods.fullPromptChars).toBeCloseTo(BASE_MODS.fullPromptChars * 0.75)
     expect(eventsOf(s, 'upgradeDone')).toEqual([{ type: 'upgradeDone', id: 'claude-md' }])
     expect(upgradeStatus(s, upgradeDef('claude-md')!)).toBe('owned')
-
-    buy(s, 'status-line') // the other way round: your clicks first, then the agent
-    clickThrough(s, 'status-line')
-    expect(researching(s)).toEqual(['status-line'])
-    expect(s.mods.agentVisibility).toBe(0)
-    contributeAgentWork(s, 'status-line', upgradeDef('status-line')!.agentWork)
-    expect(researching(s)).toEqual([])
-    expect(s.mods.agentVisibility).toBe(1)
   })
 
   it('makes tonight longer the moment a bedtime upgrade lands', () => {
@@ -166,7 +128,7 @@ describe('doing research', () => {
     const bedtime = s.clock.bedtime
     buy(s, 'coffee')
     contributeAgentWork(s, 'coffee', upgradeDef('coffee')!.agentWork)
-    clickThrough(s, 'coffee')
+    run(s, TICK_SEC)
     expect(s.clock.bedtime).toBe(bedtime + 30)
   })
 
@@ -184,7 +146,6 @@ describe('doing research', () => {
     buy(s, 'coffee')
     buy(s, 'status-line')
     contributeAgentWork(s, 'coffee', upgradeDef('coffee')!.agentWork)
-    clickThrough(s, 'coffee')
     sleepNow(s)
     const labels = s.summary!.notes.map((n) => n.label)
     expect(labels).toContain('Research done: Coffee')
@@ -204,9 +165,9 @@ describe('mods', () => {
 
     expect(a.mods).toEqual(b.mods)
     expect(a.mods.charsPerKey).toBeCloseTo((BASE_MODS.charsPerKey + 1) * 1.5)
-    const falloffAdds = ['git-worktrees', 'orchestrator', 'agent-swarm'].flatMap((id) => upgradeDef(id)!.mods.filter((d) => d.key === 'multiAgentFalloff').map((d) => d.value as number))
-    expect(falloffAdds).toHaveLength(3)
-    expect(a.mods.multiAgentFalloff).toBeCloseTo(BASE_MODS.multiAgentFalloff + falloffAdds.reduce((x, y) => x + y, 0))
+    const adds = ['git-worktrees', 'orchestrator', 'agent-swarm'].flatMap((id) => upgradeDef(id)!.mods.filter((d) => d.key === 'multiAgentFalloff').map((d) => d.value as number))
+    expect(adds).toHaveLength(3) // every agent's, steered or long-running: a workflow never keeps more of a shared target
+    expect(a.mods.multiAgentFalloff).toBeCloseTo(Math.min(0.95, BASE_MODS.multiAgentFalloff + adds.reduce((x, y) => x + y, 0)))
     expect(a.mods.agentVisibility).toBe(3)
     expect(a.mods.commitVisibility).toBeCloseTo(0.5 * 0.6)
   })

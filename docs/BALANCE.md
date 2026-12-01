@@ -6,7 +6,9 @@ does with them, and what the adversarial playtest that followed found and fixed 
 changes the earlier tables did not: the walkable building (every trip takes time by distance, `src/sim/world.ts`),
 the neighbours as friends (drop-ins, errands and the reveal), and the economy pass ("The neighbours pay"). The
 before-and-after tables in "After the browser playtest", "The lock" and "The neighbours pay" record those passes
-and stay as they were measured. The design and the user's rules are in `docs/DESIGN.md`.
+and stay as they were measured. "Prompting like real programming" records the round-3 agents pass of 2026-11-30 (no
+research clicks, wrong turns and steering, workflows, efficiency) and its two rounds of fixes, measured on its own
+branch before the other units of the round merged; the tables above it predate it. The design and the user's rules are in `docs/DESIGN.md`.
 
 ## Reproduce
 
@@ -27,6 +29,11 @@ pnpm bot -- --profile $X --seeds 30 --maxDays 25 --card
 pnpm bot -- --profile $X --seeds 30 --maxDays 25 --card --realism staff
 # Permissions without skip-permissions: the expert order with skip-permissions taken out.
 pnpm bot -- --profile expert,deny-all,kill-blocked --seeds 30 --maxDays 25 --card --order claude-md,more-ram,status-line,second-email,prompt-library,coffee,git-worktrees,plan-mode,mouse-jiggler,notification-hooks,phish-filter,orchestrator,private-repo,llc,bigger-model,early-access,subagents,commit-accounts,account-router,closet-rack,agent-swarm,auto-reply,voice-dictation,spot-instances,decision-records,merch,issue-templates,ai-notetaker,hooks,standing-desk,meal-prep,cross-alerts,soc-playbook,delegate-deputy,fleet-dashboard,wishlist-campaign,talking-points,timestamp-laundering,launch-trailer
+
+# Prompting like real programming (see that section): slamming, never steering, no workflows.
+pnpm bot -- --profile expert,average,novice,slacker,helper,ignorer --seeds 30 --maxDays 25 --card
+pnpm bot -- --profile slammer,nosteer,noworkflow,autonomous-only,card-chainer,hybrid-auto,away-autonomy --seeds 30 --maxDays 25 --card
+npx tsx scripts/balance/prompting.ts   # one 22 s run played eight ways: prompt length, a steer, a nudge, slamming
 
 # The neighbours (see "The neighbours pay"): helping, ignoring, and never asking anyone for an account.
 pnpm bot -- --profile expert,average,helper,ignorer,latecomer,norecruit --seeds 30 --maxDays 25 --card
@@ -518,6 +525,247 @@ before (the build of 2026-11-29) and after:
   for it. It still never ships.
 - **The slacker is fired on day 2**, as the rule wants.
 
+## Prompting like real programming (agents pass, 2026-11-30)
+
+The owner, after playing the live game: "If you're slamming more prompts into the agent, it doesn't always help. I
+would like it to be more like real-life programming. If you're carefully watching the CoT and prompting a lot you're
+going to get some increase in efficiency but there's a lot of waiting. Like, if I give a prompt to my agent
+mid-stream, I'm going to get more bang for my buck than if I had written twice as much in my initial prompt. So there
+should be an 'agent efficiency' metric (I can do research to see it)." And: "When you get workflows, those are less
+efficient per token. Similarly for multiple agents working on the same task--there's a penalty, but you can mitigate
+it, and ultimately to complete quickly you need to [use them]." And: "requiring manual clicks on research options
+doesn't add much." `docs/DESIGN.md` ("Agents") has the rules.
+
+Before this pass a prompt's strength was its length, and re-prompting a working agent restarted its run at full
+momentum: the expert re-prompted every agent with 5 s left (`rePromptSec`, now gone), so its agents never ran below
+46% momentum. What changed, and why:
+
+| Value | Before | After | Why |
+|---|---|---|---|
+| Prompt quality | length / 90, linear | (1 - e^(-3x)) / (1 - e^(-3)), `promptCurve` 3 | Twice as long buys little: 45 to 90 characters is +12% momentum (was +43%). |
+| A prompt to a working agent | restarts the run, momentum never lower | steer, nudge or slam; never restarts | Slamming paid. |
+| `momentumEndShare` | 0.3 | 0.45 | With no restart, a run you let finish carries more. At 0.3 the ignorer, bound by usage all late game, shipped on day 18 (was 13.5). |
+| Wrong turns (`turnPerSec`) | - | 1 / 25 s working, one a run | Something to watch for. |
+| Off course (`offCourseShare`) | - | 15% of output counts | 0.2 left the expert that never steers a day ahead of the expert. |
+| A wrong turn lands (`turnLandSec`, `turnLandMomentum`, `turnLandUsageSec`, `turnLandSlop`) | - | 8 s; keeps 65% momentum; 4 s of usage; 3 slop if a faked test | 0.75 momentum made missing one cheap. |
+| A steer (`steerBoost`) | - | momentum 1.15x a full prompt's | Worth more than any first prompt; 1.3 changed no finish day. |
+| A nudge (`nudgeBoost`) | - | +0.06x, only when no message came in the last while | "gains little" |
+| Interruption (`rereadSec`, `rereadMaxSec`, `interruptFadeSec`) | - | 1 s a message stacked, at most 6, fading at 1 per 10 s | Slamming costs. |
+| Same-target penalty | falloff across every working agent | per target | "multiple agents working on the same task" |
+| Git Worktrees / Orchestrator / Swarm falloff | +0.1 each, every agent | +0.1 / +0.2 / +0.1, every agent | The orchestrator splits the work of the agents it runs. The pass first gave the orchestrator's and the swarm's to long-running agents only, in a falloff of their own; the fix round below gave them to every agent and removed it. |
+| Long-running usage (`workflowUsageMult`) | 1.5 (`AGENT_TUNING.autonomousUsageMult`) | 1.4; Prompt Caching -0.2, Swarm -0.1 | Workflows less efficient per token; research softens it, never below 1. |
+| Orchestrator | +0.1 falloff | a new ticket (as strong as a full prompt, `ticketShare` 1) instead of drift, catches its agents' wrong turns at 4 s; needs Long-Running Mode | Workflows run without you. A ticket at 0.75 lost to steering on every probe. |
+| Swarm Orchestration `agentWork` | 317 | 160 | Its falloff then helped only long-running agents (every agent since the fix round); at 317 it cost more than it bought. |
+| Research | your clicks (`humanSteps`) and agent work | agent work | No clicks. |
+| New research | - | Token Meter (tier 0, $50, 4 units): efficiency on; Prompt Caching (tier 3, $230, 62 units) | The metric is researched; workflows get cheaper. |
+
+Standard realism, 30 seeds, 25 days. "Before" is the build this round started from (commit `7814849`), "after" the
+end of this pass (`.drafts` of the unit: `bot-before-*.txt`, `bot-after-*.txt`). Real minutes to ship in brackets.
+
+| Profile | Before | After |
+|---|---|---|
+| expert | 30 won, d9 (8-10), 54.9 min | 30 won, d9 (9-11), 52.8 min |
+| average | 30 won, d15 (14-18), 99.2 min | 30 won, d14 (11-15), 86.8 min |
+| novice | 30 fired, d7 (3-25) | 29 fired, 1 timeout, d7 (3-16) |
+| slacker | 30 fired, d2 | 30 fired, d2 |
+| helper | 30 won, d10 (9-10) | 30 won, d9 (9-10), 53.7 min |
+| ignorer | 30 won, d13.5 (10-17) | 30 won, d15 (11-18), 81.2 min |
+| expert, vibes / staff | d10 (9-11), 60.1 / d8 (7-10), 47.6 | d9 (9-10), 55.5 / d9 (8-10), 52.4 |
+| average, vibes / staff | d17 (15-19) / d17 (13-22) | d14 (13-15) / 29 won, 1 fired, d16 (14-20) |
+
+The probes, standard, after:
+
+| Probe | Ships | Efficiency d1..8 | Wrong turns a game: steered / caught / missed | Most neighbour accounts |
+|---|---|---|---|---|
+| expert | d9 (9-11), 52.8 min | 67 80 71 80 79 65 61 60% | 44 / 50.5 / 47.5 | 10 (8-12) |
+| average | d14 (11-15), 86.8 min | 62 69 66 63 63 67 60 60% | 26 / 49 / 111.5 | 6 (4-8) |
+| nosteer (never steers) | d9 (9-10), 55.3 min | 59 70 62 63 66 62 59 60% | 0 / 65.5 / 82.5 | 11 (6-12) |
+| slammer (re-prompts every working agent as fast as it can) | d10 (9-14), 59.2 min | 54 63 60 58 50 55 54 56% | 44.5 / 52 / 38, and 476 slams | 11 (10-12) |
+| noworkflow (no long-running mode, orchestrator, caching or swarm) | d9 (8-10), 53.9 min | 68 81 73 81 83 74 77 83% | 44 / 0 / 73 | 7 (6-8) |
+| hybrid-auto | d9 (8-10), 52.6 min | 67 80 74 85 78 64 62 61% | 43.5 / 49 / 44.5 | 9.5 (8-12) |
+| away-autonomy | d9 (9-10), 55.4 min | 67 81 71 71 58 57 62 59% | 41 / 54 / 57 | 11 (8-12) |
+| autonomous-only | 29 won, 1 timeout, d11 (11-12), 63.3 min | 79 68 68 70 34 28 26 26% | 20 / 58 / 33 | 10 (0-12) |
+| card-chainer | d10 (9-12), 59.4 min | 67 66 62 60 62 59 56 58% | 40 / 49 / 47; its re-prompts on a card run are now slams (492 a game) | 11 (9-12) |
+
+Against the brief's targets:
+
+1. **Pace: met.** The expert ships on day 9 in every mode (52.8, 55.5 and 52.4 minutes), the average on day 14 in
+   standard and vibes and day 16 on staff (one staff average of 30 is fired, on day 12). Removing the research clicks
+   and the prompt curve sped up the average by 12 minutes; the curve gives a short prompt more than it used to.
+2. **Slamming does worse than the expert: met.** 59.2 minutes against 52.8, efficiency in the 50s. A message on top of
+   the last one gains nothing and re-reads longer; the old card-chainer exploit (re-prompting a card's run for another
+   card) is now a slammer and ships a day late.
+3. **Steering pays: met in minutes, not in days.** The expert that never steers ships 2.5 minutes later, the same day,
+   and misses 83 wrong turns a game to the expert's 48 (the orchestrator catches the rest). One run, played out
+   (`prompting.ts`): a 45-character prompt and a 24-character steer 1.5 s after a wrong turn make 102% of a full
+   prompt's output per usage; 90 characters and the wrong turn missed make 49%; a nudge every 10 s 97%; a prompt every
+   2 s 21%.
+4. **Efficiency matters: partly met.** The expert's fleet runs 5 to 17 points above the average's on days 2 to 5 (80,
+   71, 80, 79 against 69, 66, 63, 63) and level with it from day 6, when it spends efficiency on workflows for speed:
+   noworkflow stays at 74-83%. The steering expert holds 10 neighbour accounts at most, the non-steering one 11: fewer,
+   by one.
+5. **Workflows: not met** (see the fix round below for the measured reason; met after the recheck). The expert's best line uses them (every agent long-running once the orchestrator is in,
+   steering the two it watches): 52.8 minutes against 54.5 handing over only the unwatched agents and 53.9 for
+   noworkflow, the same median day. What holds workflows back is the economy: from Closed Beta usage, not attention, bounds the late fleet at
+   about three agents, and a workflow burns 1.4x usage for the same output. Workflows turn neighbours' usage into
+   speed (the expert holds 10 neighbour accounts, noworkflow 7); a cheaper way to buy usage late would make them pay.
+   On staff a card-sharp player keeps its agents off workflows: a long-running agent punts each stop's card unread.
+
+What it costs elsewhere: the ignorer, bound by usage all late game, ships on day 15 (was 13.5), so helping now pays
+6 days instead of 4. Staff no longer beats standard for the expert (52.4 against 52.8 minutes; it was 47.6 against
+54.9): steering and cards compete for the same attention, and the bot steers less on staff (33.5 a game against 44).
+
+### Fix round, after the independent check
+
+An independent check of the pass found four ways round the rules and one picture that lied. Each is fixed at its
+cause and has a regression test; `.drafts/check/exploits.ts` of the unit measures them (one agent or a fleet, 600 s,
+12 seeds, vibes).
+
+| Found | Cause | Fix | Before | After |
+|---|---|---|---|---|
+| Closing a working pane and opening a fresh agent restarted the run at full momentum: the re-prompt trick, three clicks longer | A new agent started cold for free | A new pane reads the codebase first (`coldReadSec` 3 s of usage, no output); a message never cuts a read short | kill and reopen every 10 s: 251 output, 112% efficiency, against 221 and 97% for reading the stream and steering | 175 and 78%; every 6 s, 130 and 60% |
+| Long-running on for a run's last tick and off once the ticket started: every ticket at a steered agent's usage | The 1.4x was charged per tick of the mode, the ticket paid at the run's end | A ticket is the orchestrator's to its end (`Agent.runFrom`, `inWorkflow`) | 221 output for 314 usage (97%), as typing every prompt | 221 for 429 (71%), as leaving the mode on |
+| With two agents or more on a target, a workflow made more per token than the same agents steered | The orchestrator's +0.2 and the swarm's +0.1 falloff went to long-running agents only | Both go to every agent (`sameTargetShare`) | 4 agents, late research: steered 62%, workflows 82% | steered 90%, workflows 81% |
+| The Cloud tab's same-target bars disagreed with the sim | It drew `multiAgentFalloff^i`, the sim gave workflows their own share | One function for both (`sameTargetShare`) | sim 100 90 81%, bars 100 70 49% | both 100 90 81% |
+| A slam's last line was an acknowledgement; at visibility 0 with Token Meter, "+100%" popped beside "99%" | `message` wrote the nudge line last; the pop rendered at any visibility | A slam ends on its re-read; pops from visibility 2 only, and say "output" | | |
+
+Standard realism, 30 seeds, 25 days, the pass's end (`d58ef74`) and after this round (`.drafts/bot-fix-*.txt`):
+
+| Profile | Pass's end | Fix round |
+|---|---|---|
+| expert | d9 (9-11), 52.8 min | d9 (8-9), 52.5 min |
+| average | d14 (11-15), 86.8 min | d14 (12-15), 86.6 min |
+| novice | 29 fired, 1 timeout, d7 (3-16) | 30 fired, d7 (3-17) |
+| slacker | 30 fired, d2 | 30 fired, d2 |
+| helper | d9 (9-10), 53.7 min | d9 (9-10), 53.9 min |
+| ignorer | d15 (11-18), 81.2 min | d15 (10-19), 77.1 min |
+| expert, vibes / staff | d9, 55.5 / d9 (8-10), 52.4 | d9 (9-10), 54.8 / d9 (8-11), 49.5 |
+| average, vibes / staff | d14 / 29 won, 1 fired, d16 | d14 (12-15) / 30 won, d16 (14-19) |
+| slammer / nosteer / noworkflow | d10, 59.2 / d9, 55.3 / d9, 53.9 | d10, 59.9 / d9, 54.5 / d9, 54.3 |
+
+Fleet efficiency, standard, days 1-8: expert 75 80 74 81 81 63 60 62%, average 63 67 64 64 65 64 64 61%.
+
+**Workflows: still not met, and why** (the recheck below found the cause and met it). Per seed, noworkflow ships earlier than the expert in 3 games and later in 2,
+mean day 8.93 against 8.97, 53.9 against 52.1 mean minutes. Measured with `.drafts/exp2.ts` of the unit (30 seeds):
+
+- Workflows pay where they are used. The expert never running an agent long-running, on the same research, ships
+  later in 5 games and earlier in none (mean day 9.13, 54.9 minutes).
+- Workflows and steering stand in for each other. Without workflows, never steering costs a day (mean day 10.03,
+  59.6 minutes, later in 29 games of 30); with them, 2.5 minutes (nosteer, mean day 9.20). The expert does both and
+  gets the most of one.
+- What caps them is usage. With every plan holding ten times the usage, the expert ships in 39.8 minutes against 44.9
+  for noworkflow. As it is, the expert holds about 11 of the 12 neighbours' accounts and pays for its workflows' usage in
+  their plans: it buys the Bigger Model in 21 games of 30 and the early-access page in none, where noworkflow buys
+  both in all 30. Even at 1.1x usage the gap is 4 minutes, the same median day.
+
+So "a profile without workflows cannot match the expert's finish day" needs late usage a fast player can buy at a
+price (cheaper overage or more accounts than the 12 neighbours), an economy change outside this unit. Making
+workflows as efficient as a steered agent would break "less efficient per token".
+
+### Recheck: from Closed Beta, wrong turns come twice as often (2026-12-01)
+
+The second check found the workflow target still missed, and that reading of its cause was half right. Usage does
+cap the late game, but a player who steers by hand had a way round attention that workflows could not beat: in
+tier 5 the expert without workflows kept 1.8 agents working (0.9 more stood waiting for a prompt) and made 1.74
+units a second, Bigger Model's 1.6x output standing in for the agents it could not watch; the expert kept 2.5
+long-running agents working (0.8 more out of usage) and made the same 1.74. Workflows trade usage for attention, and
+in the late game attention was not short. (`.drafts/r4/probe.ts` of the unit: agent time per tier by state, 30
+seeds.)
+
+**The rule** (`TierDef.turnMult`, `agents/tick.ts`): from Closed Beta, the tier where every agent-second burns 5x the
+usage, a working agent takes wrong turns twice as often. A big codebase has more wrong ways to go: almost every run
+of 31 s takes one (about 92%, was 71%), and with three or four agents there are more streams than one person can watch.
+The orchestrator catches the turns of the agents it runs, so a workflow keeps its output; the agents you prompt and
+do not watch lose theirs. The tier-up toast says it: "The codebase is big now: every agent burns 5x the usage and
+takes wrong turns 2x as often." Tiers 0 to 3 are unchanged, so the first days play as before.
+
+| Tier 5, 30 seeds | Wrong turns x1 (before) | x2 (after) |
+|---|---|---|
+| expert: minutes in tier 4 / tier 5 | 20.1 / 15.1 | 20.9 / 15.9 |
+| expert: output a second in tier 5, efficiency | 1.74, 61% | 1.72, 61% |
+| noworkflow: minutes in tier 4 / tier 5 | 20.0 / 17.1 | 21.4 / 19.6 |
+| noworkflow: output a second in tier 5, efficiency | 1.74, 79% | 1.54, 72% |
+
+The multiplier, swept with `.drafts/exp2.ts` (30 seeds, standard; noworkflow against the expert per seed):
+
+| Change | Expert, mean minutes | noworkflow | noworkflow earlier / same / later |
+|---|---|---|---|
+| none | 52.1 | 53.9 | 3 / 25 / 2 |
+| wrong turns x1.5 from Closed Beta | 52.9 | 56.2 | 1 / 21 / 8 |
+| **wrong turns x2 from Closed Beta** | 53.4 | 57.9 | 1 / 10 / 19 |
+| x1.5 at tier 3 too, x2 after | 54.2 | 59.0 | 1 / 12 / 17 |
+| wrong turns x1.5 at every tier | 53.8 | 57.5 | 1 / 14 / 15 |
+| an orchestrator's ticket at a steer's strength (`ticketShare` 1.15) | 50.8 | 53.9 | 2 / 23 / 5 |
+| the orchestrator catches at 2 s | 51.6 | 53.9 | 3 / 24 / 3 |
+| workflow usage 1.2x | 51.0 | 53.9 | 2 / 25 / 3 |
+
+Making workflows stronger or cheaper helped the expert and left noworkflow on its day; only making attention scarce
+late separated them. x2 at Closed Beta does it with the least change to the early game.
+
+**Staff mode.** A player who reads its cards well waits for each stop's card on staff and never runs an agent
+long-running (a long-running agent punts every card unread; with workflows forced on, the staff expert ships in 58.2
+minutes against 53.5, medians). The bot still bought the workflow research, for nothing. It now skips it when it will
+not use it (`policies.ts nextBuy`): the staff expert ships in 50.4 minutes, where it took 53.5 with the new rule and
+49.5 before it. On staff the expert's best line has no workflows, so the workflow target is a standard and vibes target.
+
+**Long-running mode on a stopped agent** (low finding). It said "I will not stop to ask" and went on waiting until you
+prompted it, the orchestrator in or not. Now the orchestrator hands it its next ticket at once, a fresh pane reading
+the codebase first as for a prompt, and without the orchestrator it says "Long-running mode on. Give me a task and I
+will not stop to ask." above its question. The pane's long-running hints say "takes the next ticket" once the
+orchestrator is in, where they said "drifts".
+
+Standard realism, 30 seeds, 25 days: the fix round (`30ae01d`) and this recheck (`.drafts/r4/final-*.txt` of the
+unit). Real minutes to ship in brackets.
+
+| Profile | Fix round | Recheck |
+|---|---|---|
+| expert | d9 (8-9), 52.5 min | d9 (9-11), 53.1 min |
+| average | d14 (12-15), 86.6 min | d14 (13-15), 87.3 min |
+| novice | 30 fired, d7 (3-17) | 30 fired, d7 (3-17) |
+| slacker | 30 fired, d2 | 30 fired, d2 |
+| helper | d9 (9-10), 53.9 min | d9 (9-10), 54.4 min |
+| ignorer | d15 (10-19), 77.1 min | d16 (11-19), 86.7 min |
+| expert, vibes / staff | d9 (9-10), 54.8 / d9 (8-11), 49.5 | d9 (9-10), 55.6 / d9 (8-10), 50.4 |
+| average, vibes / staff | d14 (12-15) / d16 (14-19) | d14 (12-15), 88.5 / d17 (15-20), 107.7 |
+| slammer | d10, 59.9 min | d10 (9-13), 60.4 min |
+| nosteer | d9, 54.5 min | d9 (9-12), 55.5 min |
+| noworkflow | d9 (8-10), 54.3 min | **d10 (9-10), 57.9 min** |
+| autonomous-only | 29 won, 1 timeout, d12 (10-12), 64.1 min | 29 won, 1 timeout, d12 (11-12), 64.6 min |
+| card-chainer / hybrid-auto / away-autonomy | d10, 59.6 / d9, 52.9 / d9, 53.6 | d10, 60.2 / d9, 54.1 / d9, 55.4 |
+
+Against the brief's targets, per seed (`pnpm bot -- --profile expert,noworkflow,nosteer,slammer --seeds 30 --maxDays
+25 --json`):
+
+1. **Workflows: met.** noworkflow ships later than the expert in 20 games of 30 and earlier in 1, on day 10 against
+   9 in the median (mean day 9.67 against 9.07, 57.9 minutes against 53.5). On vibes (`exp2.ts`), later in 25 and
+   earlier in none.
+   `src/bot/workflows.test.ts` holds it on seeds 1-8.
+2. **Steering: met.** nosteer is later in 10 games and earlier in 1 (mean day 9.40, 56.1 minutes); the slammer later
+   in 28 (10.27, 61.0).
+3. **A player who steers needs fewer neighbour accounts: met, measured as need.** Both the expert and nosteer recruit
+   every neighbour they can (10.8 and 10.7 at most), since the bot recruits for the fleet it means to run and usage a
+   second does not depend on steering, so "held" cannot show it. Capped at a number of neighbour accounts:
+
+   | Neighbour accounts at most | expert (steers) | nosteer |
+   |---|---|---|
+   | 4 | d10, 57.1 min | d11, 63.0 min |
+   | 6 | d9 (mean 9.40), 53.8 min | d10 (mean 10.13), 58.1 min |
+   | 8 | - | d10 (mean 9.70), 56.7 min |
+   | as many as it needs | d9 (mean 9.07), 53.5 min, 10.8 held | d9 (mean 9.40), 56.1 min, 10.7 held |
+
+   The expert with 6 ships as soon as with all of them, and sooner than nosteer with all of them.
+4. **Efficiency: met over the game, level on days 6-8.** The expert's whole game runs at 66% against the average's
+   59%, and its tiers 4 and 5 at 63% against 57% (nosteer 61% and 59%, noworkflow 72% and 71%). By day, the expert is
+   10-14 points ahead on days 1-5 (75 80 74 77 76% against 63 67 64 64 63%) and level on days 6-8 (62 58 61% against
+   59 58 57%), because those days compare the expert's tier 5, every agent a workflow, with the average's tier 4. A fast
+   finish spends efficiency on workflows, as the owner's words say; the brief's "clearly higher" and "a fast finish
+   needs workflows" pull against each other there.
+
+What it costs elsewhere: the expert ships 0.6 minutes later in standard (the same day), and players without the
+orchestrator pay most. The ignorer, bound by usage and with no workflows, ships on day 16 (was 15), so helping now
+pays 7 days. The average on staff ships on day 17 (was 16; it was 17 before this round). Staff's expert, without the
+workflow research it never used, is within a minute of where it was.
+
 ## Final numbers
 
 ### The tower (`content/tiers.ts`)
@@ -527,15 +775,27 @@ before (the build of 2026-11-29) and after:
 | need | 35 | 90 | 230 | 560 | 1000 | 1400 |
 | bedtime bonus (min) | 0 | 40 | 85 | 140 | 220 | 300 |
 | usage per agent-second (`usageMult`) | 1 | 1 | 1 | 1 | 5 | 5 |
+| wrong turns (`turnMult`) | 1 | 1 | 1 | 1 | 2 | 2 |
 
-Tiers 4 and 5 needed 1250 and 2600 before the economy pass; their usage multiplier was 1.
+Tiers 4 and 5 needed 1250 and 2600 before the economy pass; their usage multiplier was 1. Their wrong-turn multiplier
+was 1 before the recheck of round 3.
 
 ### Agents
 
 | Value | Number |
 |---|---|
-| `multiAgentFalloff` (base) | 0.6 |
-| Falloff added by git worktrees (T1), the orchestrator (T2) and swarm orchestration (T5) | +0.1 each |
+| Prompt quality curve (`promptCurve`) | 3: (1 - e^(-3x)) / (1 - e^(-3)), x = length / 90 |
+| Momentum at a run's end (`momentumEndShare`) | 45% of its start (was 30%) |
+| `multiAgentFalloff` (base), per target | 0.6 |
+| Falloff added by git worktrees (T1), every agent | +0.1 |
+| Falloff added by the orchestrator (T2) and swarm orchestration (T5), every agent (up to 0.95) | +0.2, +0.1 |
+| A new pane's first read of the codebase (`coldReadSec`) | 3 s of usage, no output |
+| Wrong turns (`turnPerSec`), one a run | 1 per 25 working seconds; from Closed Beta 1 per 12.5 (`TierDef.turnMult` 2) |
+| Off course (`offCourseShare`) / lands after (`turnLandSec`) | 15% of output / 8 s |
+| A landed wrong turn | momentum x0.65, 4 s of usage, 3 slop for a faked test |
+| Steer (`steerBoost`) / nudge (`nudgeBoost`) | momentum 1.15x a full prompt / +0.06x |
+| Re-read after a message mid-run | 1 s per stacked message, at most 6, fading 1 per 10 s |
+| Orchestrator ticket (`ticketShare`) / catches a wrong turn at | a full prompt / 4 s |
 | `decisionBonus` (base) | 0.75 |
 | Decision bonus with decision records | 1.0 |
 | Staff `rightBonus` | +0.25 |
@@ -544,7 +804,7 @@ Tiers 4 and 5 needed 1250 and 2600 before the economy pass; their usage multipli
 | Subagents (T4) | output x1.35, usage x1.15 |
 | Drift floor (base) | -0.8 |
 | Drift floor with the reviewer agent | +0.3 |
-| Autonomous usage | x1.5 |
+| Long-running usage (`workflowUsageMult`) | x1.4 (was x1.5); Prompt Caching -0.2, Swarm -0.1 |
 
 ### Compute (`content/plans.ts`)
 
@@ -568,6 +828,9 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 
 ### Research (`content/upgrades.ts`)
 
+- Research is money, then agent work: no clicks (user, 2026-11-30).
+- Token Meter (tier 0, $50, 4 units) shows efficiency. Prompt Caching (tier 3, $230, 62 units) cuts workflow usage.
+  The orchestrator needs Long-Running Mode. Swarm Orchestration's agent work is 160 (was 317).
 - Costs run from $30-80 at tier 0 to $450-850 at tier 5.
 - `agentWork` is about 11% of the tier's need through tier 3, and 13-23% at tiers 4 and 5 (unchanged, while
   their needs fell).
@@ -623,7 +886,7 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 
 These are rules, not just numbers. Each is also written into `docs/DESIGN.md`.
 
-- **A card never follows a card** (`agents/lifecycle.ts`, `Agent.cardRun`). A run that a decision card started
+- **A card never follows a card** (`agents/lifecycle.ts`, `Agent.runFrom`). A run that a decision card started
   ends in a plain stop that asks for a prompt. Without it, right calls in staff mode chained cards forever and
   typing left the game.
 - **Staff pays more for right calls** (`REALISM_RULES.rightBonus`). It also charges more for wrong ones, with 30
@@ -657,8 +920,45 @@ These are rules, not just numbers. Each is also written into `docs/DESIGN.md`.
   answered only there, so each ping costs a switch.
 - **Misses compound 35% while away** (was 25%), with missed mail at -1.25 x urgency: the longer mail clocks leave
   fewer misses in a day away, and the rule of 2026-11-27 still has to hold.
+- **A prompt to a working agent never restarts its run** (user, 2026-11-30; `agents/lifecycle.ts` `message`). It
+  steers an agent off a wrong turn, nudges one on course, and re-reads every time; a message on top of the last is a
+  slam.
+- **A run takes at most one wrong turn, shown in its stream** (user, 2026-11-30; `takeTurn`, `landTurn`,
+  `terminal.ts streamShowsTurn`).
+- **The same-target penalty is per target, and the same for every agent** (user, 2026-11-30; `agents/roster.ts
+  sameTargetShare`, which the Cloud tab draws): research raises it for steered agents and workflows alike, so a
+  workflow never makes more per token than the same agents steered.
+- **A new pane reads the codebase first** (`agents/lifecycle.ts readCodebase`, `coldReadSec`): closing a working pane
+  and opening a fresh one must not restart the run for free.
+- **A ticket is the orchestrator's to its end** (`Agent.runFrom`, `agents/roster.ts inWorkflow`): it burns the
+  workflow's usage even with long-running mode turned off on it.
+- **Research takes no clicks** (user, 2026-11-30; `upgrades/index.ts`).
+- **From Closed Beta a working agent takes wrong turns twice as often** (recheck of round 3; `TierDef.turnMult`,
+  `agents/tick.ts`): the big codebase has more wrong ways to go, more streams want watching than one person can, and
+  the orchestrator's catch earns the workflow's usage. Without it, a player without workflows shipped on the expert's
+  day.
+- **Long-running mode on a stopped agent starts it** (recheck of round 3; `agents/actions.ts setAutonomous`): the
+  orchestrator hands it its next ticket, a new pane reading the codebase first; without the orchestrator the agent
+  asks for a task.
 
 ## The bot, changed
+
+Round 3, agents pass (user, 2026-11-30; `src/bot/policies.ts`, `player.ts`):
+
+- **It steers.** It reads a wrong turn off the stream (`streamShowsTurn`: the newest wrong-turn line among the last six
+  is the turn or a line down its path), only in the panes it watches (`prompt.watch`, 2: one pair of eyes), a
+  reaction and a pane's reading after it shows (`Player.seesTurn`), takes it for one with `skills.steer` (expert 0.9,
+  average 0.6, novice 0.3), and sends a short prompt, or the draft it typed ahead.
+- **It never re-prompts a working agent** (`rePromptSec` is gone): it types the next prompt ahead and sends it at
+  the stop.
+- **Workflows where they pay** (`prompt.workflows`): once the orchestrator is in and usage is not short, the expert
+  runs every agent long-running ('all'), the average the ones it does not watch ('unwatched'); a card-sharp player on
+  staff, none. It plans usage with the workflow's cost.
+- **No research clicks.**
+- **New probes:** `slammer`, `nosteer`, `noworkflow`. The scorecard prints the fleet's efficiency by day and the wrong
+  turns steered, caught and missed a game.
+- **No research it will not use** (recheck): a player who waits for cards on staff, and so never runs an agent
+  long-running, skips long-running mode, the orchestrator, prompt caching, swarm and the reviewer agent.
 
 Some profiles were failing for reasons in the bot, which would have misled the tuning. These fixes are in
 `src/bot/policies.ts`:

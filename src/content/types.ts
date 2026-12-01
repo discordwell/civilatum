@@ -10,6 +10,7 @@ export interface TierDef {
   previewNote: string
   bedtimeBonusMin: number // inspiration: extra minutes awake at this tier
   usageMult: number // usage an agent burns per second at this tier, times mods.usagePerOutput: a bigger codebase is more to read
+  turnMult: number // how often a working agent takes a wrong turn at this tier, times AGENT_TUNING.turnPerSec: more ways to go wrong
 }
 export interface PlanDef { id: PlanId; name: string; cap: number; pricePerDay: number }
 export interface SelfAccountDef { label: string; note: string } // one of the player's own accounts
@@ -30,6 +31,13 @@ export interface DecisionCard {
 }
 export interface OffRailsDef { id: string; title: string; description: string; severity: 1 | 2 | 3; effect: 'slop' | 'lostProgress' | 'heat' | 'money' | 'usage' | 'jobSecurity' }
 export interface PermissionDef { command: string; risky: boolean }
+/**
+ * A wrong turn a working agent can take mid-run (user, 2026-11-30: "if I give a prompt to my agent mid-stream, I'm
+ * going to get more bang for my buck than if I had written twice as much in my initial prompt"). `turn` is the line
+ * where it goes wrong, `follow` the lines it streams down the wrong path, `steered` its answer when you prompt it
+ * back, `landed` what it says when nobody does. `effect`: what landing costs, wasted work or slop (a faked test).
+ */
+export interface WrongTurnDef { id: string; turn: string; follow: string[]; steered: string; landed: string; effect: 'waste' | 'slop' }
 
 export interface EmailDef {
   id: string

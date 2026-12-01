@@ -1,6 +1,6 @@
 // What the Research tab shows for each upgrade, derived from the state. Pure, so it is unit-tested.
-// Every rule comes from the upgrades system: upgradeStatus decides what a card can do, researchLeft what an
-// active research still needs, RESEARCH_TUNING how many can run and how long a step cools down.
+// Every rule comes from the upgrades system: upgradeStatus decides what a card can do, researchLeft the agent work
+// an active research still needs, RESEARCH_TUNING how many can run.
 import type { Agent, GameState, Mods, Research, UpgradeCategory, UpgradeDef } from '../../../sim/types'
 import { UPGRADES } from '../../../content/upgrades'
 import { TIERS } from '../../../content/tiers'
@@ -8,7 +8,6 @@ import { RESEARCH_TUNING, recomputeMods, researchLeft, upgradeDef, upgradeStatus
 
 export { researchLeft, upgradeDef }
 export const MAX_ACTIVE = RESEARCH_TUNING.maxActive
-export const STEP_COOLDOWN_SEC = RESEARCH_TUNING.stepCooldownSec
 
 export type CardState =
   | { kind: 'researching'; research: Research; slot: number }
@@ -47,7 +46,7 @@ export function cardState(s: GameState, def: UpgradeDef): CardState {
 
 // A requirement that names an upgrade the content no longer has still reads as something.
 function stubDef(id: string): UpgradeDef {
-  return { id, name: id, flavor: '', effect: '', category: 'agents', tier: 0, cost: 0, humanSteps: 0, agentWork: 0, requires: [], mods: [] }
+  return { id, name: id, flavor: '', effect: '', category: 'agents', tier: 0, cost: 0, agentWork: 0, requires: [], mods: [] }
 }
 
 const RANK: Record<CardState['kind'], number> = { researching: 0, available: 1, queueFull: 1, unaffordable: 2, needs: 3, tierLocked: 4, owned: 5 }
@@ -112,11 +111,6 @@ export function startableCount(s: GameState, filter: CategoryFilter): number {
   return UPGRADES.filter((d) => (filter === 'all' || d.category === filter) && upgradeStatus(s, d) === 'available').length
 }
 
-/** The research a digit key steps: 1 = the first project in research. */
-export function researchForDigit(s: GameState, digit: number): Research | null {
-  return s.upgrades.active[digit - 1] ?? null
-}
-
 /** An agent can be pointed at research while it is idle or working. */
 export function canAssign(status: string): boolean {
   return status === 'idle' || status === 'working'
@@ -125,20 +119,16 @@ export function canAssign(status: string): boolean {
 export const isOnResearch = (a: Agent, id: string): boolean => a.target.kind === 'upgrade' && a.target.id === id
 
 /**
- * What an active research is waiting for, in plain words, most urgent first. Empty when nothing: it is about to
- * finish. 'agent' means no agent targets it, the thing a new player most often misses.
+ * What an active research is waiting for, or null when nothing: it is about to finish. 'agent' means no agent
+ * targets it, the thing a new player most often misses.
  */
-export type Need = { kind: 'steps'; n: number } | { kind: 'agent' } | { kind: 'agentWork'; units: number; agents: number }
+export type Need = { kind: 'agent' } | { kind: 'agentWork'; units: number; agents: number }
 
-export function researchNeeds(s: GameState, r: Research): Need[] {
+export function researchNeed(s: GameState, r: Research): Need | null {
   const left = researchLeft(r)
-  const out: Need[] = []
-  if (left.agent > 0) {
-    const agents = s.agents.list.filter((a) => isOnResearch(a, r.id)).length
-    out.push(agents === 0 ? { kind: 'agent' } : { kind: 'agentWork', units: Math.ceil(left.agent), agents })
-  }
-  if (left.human > 0) out.push({ kind: 'steps', n: left.human })
-  return out
+  if (left <= 0) return null
+  const agents = s.agents.list.filter((a) => isOnResearch(a, r.id)).length
+  return agents === 0 ? { kind: 'agent' } : { kind: 'agentWork', units: Math.ceil(left), agents }
 }
 
 // ---------- what a finished research changed ----------
@@ -148,7 +138,8 @@ const MOD_WORDS: Partial<Record<keyof Mods, { label: string; fmt: (v: number) =>
   agentBaseRate: { label: 'Agent output', fmt: (v) => `${fmtNum(v)}/s` },
   promptBoost: { label: 'Prompt boost', fmt: (v) => `×${fmtNum(v)}` },
   runLengthSec: { label: 'Run length', fmt: (v) => `${fmtNum(v)}s` },
-  multiAgentFalloff: { label: 'Second agent worth', fmt: pct },
+  multiAgentFalloff: { label: 'Second agent on a target worth', fmt: pct },
+  workflowUsageMult: { label: 'Long-running usage', fmt: (v) => `×${fmtNum(v)}` },
   minPromptChars: { label: 'Chars to send', fmt: (v) => fmtNum(v) },
   fullPromptChars: { label: 'Chars for a full prompt', fmt: (v) => fmtNum(v) },
   charsPerKey: { label: 'Chars per key', fmt: (v) => fmtNum(v) },
@@ -189,6 +180,8 @@ const MOD_WORDS: Partial<Record<keyof Mods, { label: string; fmt: (v: number) =>
 }
 const BOOL_WORDS: Partial<Record<keyof Mods, string>> = {
   autonomousUnlocked: 'Long-running mode unlocked',
+  orchestrated: 'Long-running agents get new tasks',
+  effMeter: 'Efficiency on every pane',
   skipPermissionsUnlocked: 'Skip-permissions unlocked',
   crossAlerts: 'Labelled alerts across laptops',
   autoSwitchAccounts: 'Agents switch accounts on their own',

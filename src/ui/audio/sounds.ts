@@ -516,7 +516,7 @@ const TABLE = {
   },
   drift: {
     label: 'Drifting',
-    when: 'An autonomous agent goes past its run (agentVisibility 2+)',
+    when: 'An autonomous agent goes past its run, or a working one takes a wrong turn (agentVisibility 2+)',
     side: 'home',
     gap: 0.4,
     play: (o, t) => {

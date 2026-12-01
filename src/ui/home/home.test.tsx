@@ -1,12 +1,18 @@
 // The home laptop as a player sees it: rendered from the state, the way the shell draws it.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { CARDS } from '../../content/cards'
+import { WRONG_TURNS } from '../../content/chatter'
+import { AGENT_TUNING } from '../../sim/systems/agents'
+import { recomputeMods } from '../../sim/systems/upgrades'
 import { describe, expect, it } from 'vitest'
-import { createGame, dispatch } from '../../sim/core'
+import { createGame, dispatch, step } from '../../sim/core'
+import { TICK_SEC } from '../../sim/types'
+import { viewTripSec } from '../../sim/world'
 import type { GameState, HomeTab } from '../../sim/types'
 import { toast } from '../../sim/util'
 import { loadState } from '../store'
 import { HomeScreen } from './HomeScreen'
+import { AgentPane } from './agents/AgentPane'
 import { FleetStrip } from './agents/FleetStrip'
 import { progressNumbers, UsagePanel } from './agents/SidePanels'
 import { CloudTab } from './tabs/CloudTab'
@@ -81,6 +87,35 @@ describe('the next Claude account', () => {
   })
 })
 
+describe('the cloud tab', () => {
+  // Regression (checker, round 3): the bars drew multiAgentFalloff^i while the sim gave the orchestrator's long-running
+  // agents a share of their own, so three of them made 100% 90% 81% under bars of 100% 70% 49%.
+  it('draws the same-target shares the sim gives, workflows included', () => {
+    const s = atHome('cloud')
+    s.upgrades.owned = ['long-running', 'git-worktrees', 'orchestrator']
+    recomputeMods(s)
+    s.mods.permissionRate = 0
+    s.mods.wrongTurnRate = 0
+    s.compute.cloudBoxes = 2
+    s.compute.accounts[0]!.cap = 1e9
+    for (let t = 0; t < viewTripSec('work', 'home') + 0.2; t += TICK_SEC) step(s, TICK_SEC) // the walk to the home laptop
+    dispatch(s, { type: 'agents/spawn' })
+    dispatch(s, { type: 'agents/spawn' })
+    for (const a of s.agents.list) {
+      dispatch(s, { type: 'agents/setAutonomous', agentId: a.id, on: true })
+      dispatch(s, { type: 'agents/type', agentId: a.id, keys: 40 })
+      dispatch(s, { type: 'agents/send', agentId: a.id })
+    }
+    for (let t = 0; t < AGENT_TUNING.coldReadSec + 0.2; t += TICK_SEC) step(s, TICK_SEC)
+    const [first, ...rest] = s.agents.list
+    const sim = [first!, ...rest].map((a) => `${Math.round((a.rate / first!.rate) * 100)}%`)
+    const html = renderToStaticMarkup(<CloudTab />)
+    const bars = [...html.matchAll(/<em>(\d+)%<\/em>/g)].map((m) => `${m[1]}%`)
+    expect(bars.slice(0, 3)).toEqual(sim)
+    expect([...html.matchAll(/ct-fo ct-fo-on/g)]).toHaveLength(3)
+  })
+})
+
 describe('progress numbers', () => {
   // Regression (home-fleet playtest): the preview read "35 / 35 to the Classical Era" at 34.6, before the tier.
   it('never show a full bar before the tier is reached', () => {
@@ -90,15 +125,15 @@ describe('progress numbers', () => {
     expect(progressNumbers(1249.99, 1250)).toBe('1,249 / 1,250')
   })
 
-  // Regression (home-fleet playtest): a research card weighted clicks and agent units into one percentage, so 4 of
-  // 7 clicks with no agent work read 12%. It shows the two honest numbers instead.
-  it('of a research are your steps and the agent work, never one weighted percentage', () => {
+  // (user, 2026-11-30) "requiring manual clicks on research options doesn't add much. It's also somewhat
+  // confusing." A research in progress shows the agent work, and asks you for nothing but an agent.
+  it('of a research is the agent work alone: no steps, no step button', () => {
     const s = atHome('research')
-    s.upgrades.active = [{ id: 'llc', humanDone: 4, agentDone: 0, cooldown: 0 }]
+    s.upgrades.active = [{ id: 'llc', agentDone: 7 }]
     const html = renderToStaticMarkup(<ResearchTab />)
-    expect(html).toContain('4/7')
-    expect(html).toContain('0/25')
-    expect(html).not.toMatch(/>\d+%</)
+    expect(html).toContain('7<small>/25</small>')
+    expect(html).toContain('Needs an agent')
+    expect(html).not.toMatch(/next step|rt-step/i)
   })
 })
 
@@ -114,5 +149,82 @@ describe('the fleet strip', () => {
     expect(renderToStaticMarkup(<FleetStrip s={s} />)).toContain('all busy')
     a.momentum = -0.1
     expect(renderToStaticMarkup(<FleetStrip s={s} />)).toContain('1 need you')
+  })
+})
+
+// (user, 2026-11-30) "If you're carefully watching the CoT and prompting a lot you're going to get some increase in
+// efficiency ... So there should be an 'agent efficiency' metric (I can do research to see it)."
+describe('prompting like real programming', () => {
+  /** At the home laptop with the first agent working, on a wrong turn its stream shows. */
+  function offCourse(): GameState {
+    const s = atHome()
+    const a = s.agents.list[0]!
+    Object.assign(a, { status: 'working', momentum: 0.8, momentumStart: 1, runLeft: 12, runTotal: 22 })
+    const w = WRONG_TURNS[0]!
+    a.course = { turnId: w.id, sec: 1 }
+    a.lines.push({ text: w.turn, tone: 'warn' }, { text: w.follow[0]!, tone: 'warn' })
+    return s
+  }
+
+  it('shows a wrong turn in the stream, in the warning colour, with no status line at all', () => {
+    const s = offCourse()
+    expect(s.mods.agentVisibility).toBe(0)
+    const html = renderToStaticMarkup(<HomeScreen />)
+    const w = WRONG_TURNS[0]!
+    expect(html).toMatch(new RegExp(`class="tl tl-warn[^"]*">${w.turn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
+    expect(html).not.toContain('off course') // no chip, no count: only the stream says it
+    s.mods.agentVisibility = 1
+    expect(renderToStaticMarkup(<HomeScreen />)).toContain('off course') // the status line says it louder
+  })
+
+  it('shows no efficiency before Token Meter, and the agent\'s and the fleet\'s after it', () => {
+    const s = offCourse()
+    s.agents.list[0]!.effOut = 3
+    s.agents.list[0]!.effUse = 4
+    s.agents.effOut = 3
+    s.agents.effUse = 4
+    s.mods.agentVisibility = 2
+    const before = renderToStaticMarkup(<HomeScreen />)
+    expect(before).not.toContain('hs-eff')
+    expect(before).not.toMatch(/class="ap-eff[^"]*">\d/)
+    s.upgrades.owned.push('token-meter')
+    recomputeMods(s)
+    const after = renderToStaticMarkup(<HomeScreen />)
+    const pct = Math.round((3 / 4 / ((1 + AGENT_TUNING.momentumEndShare) / 2)) * 100)
+    expect(after).toMatch(new RegExp(`class="ap-eff[^"]*"[^>]*>${pct}<small>%</small>`))
+    expect(after).toContain(`eff <b>${pct}%</b>`)
+  })
+
+  it('keeps the long-running mark on an agent while it finishes an orchestrator ticket with the mode turned off', () => {
+    const s = offCourse()
+    const a = s.agents.list[0]!
+    const mark = () => /class="ap-auto"/.test(renderToStaticMarkup(<HomeScreen />))
+    expect(mark()).toBe(false)
+    a.runFrom = 'ticket' // still burning the workflow's usage (inWorkflow)
+    expect(mark()).toBe(true)
+    a.runLeft = 0
+    expect(mark()).toBe(false)
+  })
+
+  // Regression (checker, round 3): with Token Meter at visibility 0 the "+100%" a prompt bought popped inside the
+  // efficiency number ("99%+100%"): two measures side by side, and a pop that belongs to visibility 2.
+  it('pops what a prompt bought only from visibility 2', () => {
+    const s = offCourse()
+    s.upgrades.owned.push('token-meter')
+    recomputeMods(s)
+    const a = s.agents.list[0]!
+    a.effOut = 3
+    a.effUse = 4
+    const pane = () =>
+      renderToStaticMarkup(
+        <AgentPane s={s} agent={a} focused yn={null} index={1} juice={{ pop: { id: 1, at: 0, text: '+18% output' } }} onOpenCard={() => {}} />,
+      )
+    for (const vis of [0, 1]) {
+      s.mods.agentVisibility = vis
+      expect(pane(), `visibility ${vis}`).not.toContain('+18% output')
+      expect(pane(), `visibility ${vis}`).toMatch(/class="ap-eff[^"]*"[^>]*>\d+<small>%<\/small><\/span>/) // the meter alone
+    }
+    s.mods.agentVisibility = 2
+    expect(pane()).toContain('+18% output')
   })
 })

@@ -20,7 +20,7 @@ import type { DecisionCard, DecisionOption, PitchDef } from '../content/types'
 import { canUse, canUseAt, isLookingAt, isWorkHours, standingIn } from '../sim/util'
 import { EMAIL_WANTS, atLockScreen, canUseApp, workLocked, workUrgency } from '../sim/systems/work'
 import { incidentUrgency } from '../sim/systems/incident'
-import { agentsUrgency } from '../sim/systems/agents'
+import { agentsUrgency, streamShowsTurn } from '../sim/systems/agents'
 import { canTakeDelivery } from '../sim/systems/economy'
 import { atNeighbor, atYourDoor } from '../sim/systems/neighbors'
 import { tripLeftSec } from '../sim/player'
@@ -52,6 +52,7 @@ export interface Skills {
   permission: number // telling a risky command from a safe one
   pitch: number // the best pitch on offer, or the least costly answer to a demand
   issue: number // telling a callout from the other issues
+  steer: number // reading a wrong turn in an agent's stream for what it is (user, 2026-11-30)
 }
 
 export interface Human {
@@ -344,6 +345,9 @@ export class Player {
         case 'agentStatus':
           this.changedAt.set(ev.agentId, this.now)
           break
+        case 'wrongTurn': // the pane changed: it takes reading again
+          if (ev.stage === 'taken') this.changedAt.set(ev.agentId, this.now)
+          break
         case 'neighborKnock':
           this.changedAt.set(KNOCK_KEY, this.now)
           break
@@ -403,6 +407,14 @@ export class Player {
     const changed = this.changedAt.get(a.id) ?? -Infinity
     const panes = changed > this.panesLanded ? 1 : this.s.agents.list.length
     return this.now + 1e-9 >= Math.max(this.panesLanded, changed) + this.limits.reactionSec + panes * this.paneReadSec()
+  }
+
+  /**
+   * True once you have read the pane since its wrong turn showed up and the stream still shows it (user, 2026-11-30:
+   * "If you're carefully watching the CoT"). Whether you take it for a wrong turn is judgeTurn's roll.
+   */
+  seesTurn(a: Agent): boolean {
+    return this.panesVisible && streamShowsTurn(a) && this.noticesAgent(a)
   }
 
   noticesCallout(meetingId: string): boolean {
@@ -788,6 +800,11 @@ export class Player {
   }
 
   /** True to allow the command. */
+  /** Is that line in the stream a wrong turn? A roll of the steer skill, once per wrong turn (the policy remembers). */
+  judgeTurn(): boolean {
+    return this.rng.chance(this.skills.steer)
+  }
+
   judgePermission(risky: boolean): boolean {
     const seesRisk = this.rng.chance(this.skills.permission) ? risky : !risky
     return !seesRisk

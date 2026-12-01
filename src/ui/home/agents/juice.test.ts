@@ -5,6 +5,7 @@ import { canUse } from '../../../sim/util'
 import { holdOthersStill } from '../../../sim/testkit'
 import { TICK_SEC } from '../../../sim/types'
 import { currentCard } from '../../../sim/systems/agents'
+import { WRONG_TURNS } from '../../../content/chatter'
 import type { Action, Agent, GameState, Realism } from '../../../sim/types'
 import { CHAIN_IDLE_SEC, createJuice, juiceEvent, juiceFrame, notePick, noteSend, noteTyping, paneJuice } from './juice'
 import type { Juice } from './juice'
@@ -17,6 +18,7 @@ class Home {
   constructor(realism: Realism = 'vibes') {
     this.s = createGame(11, realism)
     this.s.mods.skipPermissionsUnlocked = true // no permission prompt may block a scripted prompt
+    this.s.mods.wrongTurnRate = 0 // the wrong turns these tests steer, they put there themselves
     holdOthersStill(this.s) // these tests never turn to the work laptop: the job must not fire them mid-scenario
     this.act({ type: 'clock/startDay' })
     this.act({ type: 'player/look', view: 'home' })
@@ -53,6 +55,11 @@ class Home {
     noteSend(this.j, this.a)
     this.act({ type: 'agents/send', agentId: this.a.id })
   }
+  /** Put the working agent on a wrong turn, as its stream would show it, and steer it back with a short prompt. */
+  steer(): void {
+    this.a.course = { turnId: WRONG_TURNS[0]!.id, sec: 0 }
+    this.prompt(0.3)
+  }
 }
 
 describe('home juice against the sim', () => {
@@ -63,7 +70,7 @@ describe('home juice against the sim', () => {
     expect(paneJuice(h.j, h.a.id, h.now).pop).toBeUndefined()
     h.run(TICK_SEC)
     const pop = paneJuice(h.j, h.a.id, h.now).pop
-    expect(pop?.text).toBe(`+${Math.round((h.a.rate / h.s.mods.agentBaseRate) * 100)}%`)
+    expect(pop?.text).toBe(`+${Math.round((h.a.rate / h.s.mods.agentBaseRate) * 100)}% output`)
   })
 
   it('does not burst on a short prompt', () => {
@@ -73,26 +80,64 @@ describe('home juice against the sim', () => {
     expect(paneJuice(h.j, h.a.id, h.now).burst).toBeUndefined()
   })
 
-  it('chains full prompts sent while the agent is still working, not prompts that wake an idle one', () => {
+  // (user, 2026-11-30) "if I give a prompt to my agent mid-stream, I'm going to get more bang for my buck than if I had
+  // written twice as much in my initial prompt." The chain counts steers, not prompts.
+  it('chains steers off a wrong turn, short ones too, not prompts that wake an idle agent or nudge one on course', () => {
     const h = new Home()
     h.prompt(1)
     expect(h.j.chain).toBe(0)
     h.run(2)
+    h.prompt(1) // on course: a nudge
+    expect(h.a.status).toBe('working')
+    expect(h.j.chain).toBe(0)
+    h.run(TICK_SEC * 15)
+    h.steer()
+    expect(paneJuice(h.j, h.a.id, h.now).burst).toBeDefined()
+    h.run(2)
+    h.steer()
+    expect(h.j.chain).toBe(2)
+  })
+
+  it('pops what a steer bought once the agent has re-read its context', () => {
+    const h = new Home()
     h.prompt(1)
     h.run(2)
-    h.prompt(1)
-    expect(h.j.chain).toBe(2)
+    h.steer()
+    h.run(TICK_SEC)
+    expect(paneJuice(h.j, h.a.id, h.now).pop).toBeUndefined() // still re-reading
+    h.run(1.2)
+    expect(paneJuice(h.j, h.a.id, h.now).pop?.text).toMatch(/^\+\d+% output$/)
+  })
+
+  it('breaks the chain when you slam a working agent, or miss its wrong turn', () => {
+    const slammed = new Home()
+    slammed.prompt(1)
+    slammed.run(1)
+    slammed.steer()
+    expect(slammed.j.chain).toBe(1)
+    slammed.prompt(0.3) // a second message on top of the first: it is still re-reading
+    expect(slammed.j.chain).toBe(0)
+
+    const missed = new Home()
+    missed.prompt(1)
+    missed.run(1)
+    missed.steer()
+    missed.run(2)
+    missed.a.course = { turnId: WRONG_TURNS[1]!.id, sec: 0 }
+    missed.run(10)
+    expect(missed.a.course).toBeNull()
+    expect(missed.j.chain).toBe(0)
   })
 
   it('breaks the chain when an agent sits idle past the grace, and says what was lost', () => {
     const h = new Home()
     h.prompt(1)
     for (let i = 0; i < 3; i++) {
-      h.run(1)
-      h.prompt(1)
+      h.run(1.5)
+      h.steer()
     }
     expect(h.j.chain).toBe(3)
-    h.run(h.s.mods.runLengthSec + 1)
+    while (h.a.status === 'working') h.run(TICK_SEC)
     expect(h.a.status).toBe('idle')
     expect(h.j.chain).toBe(3)
     h.run(CHAIN_IDLE_SEC + 0.5)
@@ -103,11 +148,11 @@ describe('home juice against the sim', () => {
   it('keeps the chain while you type into an idle agent', () => {
     const h = new Home()
     h.prompt(1)
-    h.run(1)
-    h.prompt(1)
-    h.run(1)
-    h.prompt(1)
-    h.run(h.s.mods.runLengthSec + 1)
+    h.run(1.5)
+    h.steer()
+    h.run(1.5)
+    h.steer()
+    while (h.a.status === 'working') h.run(TICK_SEC)
     for (let t = 0; t < CHAIN_IDLE_SEC * 2; t += 1) {
       h.run(1)
       noteTyping(h.j, h.s, h.a.id)
@@ -119,10 +164,10 @@ describe('home juice against the sim', () => {
   it('stamps the pane and breaks the chain when an agent goes off the rails', () => {
     const h = new Home()
     h.prompt(1)
-    h.run(1)
-    h.prompt(1)
-    h.run(1)
-    h.prompt(1)
+    h.run(1.5)
+    h.steer()
+    h.run(1.5)
+    h.steer()
     expect(h.j.chain).toBe(2)
     juiceEvent(h.j, { type: 'agentOffRails', agentId: h.a.id, contentId: 'x', title: 'Rewrote combat in Rust', severity: 2 }, h.s, h.now)
     expect(paneJuice(h.j, h.a.id, h.now).stamp?.title).toBe('Rewrote combat in Rust')
@@ -133,7 +178,7 @@ describe('home juice against the sim', () => {
     const h = new Home()
     h.prompt(1)
     h.run(1)
-    h.prompt(1)
+    h.steer()
     expect(h.j.chain).toBe(1)
     juiceFrame(h.j, createGame(12), h.now)
     expect(h.j.chain).toBe(0)

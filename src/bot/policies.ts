@@ -7,7 +7,7 @@ import type { AskDef, DemandDef } from '../content/types'
 import { UPGRADES } from '../content/upgrades'
 import { GROCERIES, DELIVERY_MENU } from '../content/food'
 import { isWorkHours } from '../sim/util'
-import { REALISM_RULES, canClose, currentCard } from '../sim/systems/agents'
+import { REALISM_RULES, canClose, currentCard, inWorkflow, sameTargetShare } from '../sim/systems/agents'
 import { COMPUTE, agentSlots, planPrice, selfAccountLimit, usageCap, usageLeft, usagePerSec } from '../sim/systems/compute'
 import { ECONOMY } from '../sim/systems/economy'
 import { JOB_TUNING } from '../sim/systems/job'
@@ -31,7 +31,7 @@ export const BUILD_ORDERS = {
   expert: [
     'claude-md', 'more-ram', 'status-line', 'second-email', 'prompt-library', 'coffee',
     'git-worktrees', 'plan-mode', 'mouse-jiggler', 'notification-hooks', 'skip-permissions', 'phish-filter',
-    'orchestrator', 'private-repo', 'llc', 'bigger-model', 'early-access', 'subagents', 'commit-accounts',
+    'long-running', 'orchestrator', 'private-repo', 'llc', 'bigger-model', 'prompt-caching', 'early-access', 'subagents', 'commit-accounts',
     'account-router', 'closet-rack', 'agent-swarm', 'auto-reply', 'voice-dictation', 'spot-instances',
     'decision-records', 'merch', 'issue-templates', 'ai-notetaker', 'hooks', 'standing-desk', 'meal-prep',
     'cross-alerts', 'soc-playbook', 'delegate-deputy', 'fleet-dashboard', 'wishlist-campaign', 'talking-points',
@@ -40,14 +40,14 @@ export const BUILD_ORDERS = {
   // Someone who means to ignore the work laptop: whatever answers for them first (the slacker rushes the jiggler).
   slacker: [
     'claude-md', 'more-ram', 'phish-filter', 'auto-reply', 'ai-notetaker', 'delegate-deputy', 'soc-playbook',
-    'status-line', 'git-worktrees', 'plan-mode', 'orchestrator', 'bigger-model',
+    'status-line', 'git-worktrees', 'plan-mode', 'long-running', 'orchestrator', 'bigger-model',
   ],
   balanced: [
     'claude-md', 'status-line', 'prompt-library', 'more-ram', 'coffee', 'second-email', 'issue-templates',
     'plan-mode', 'git-worktrees', 'mouse-jiggler', 'notification-hooks', 'phish-filter', 'skip-permissions', 'meal-prep',
-    'orchestrator', 'voice-dictation', 'llc', 'private-repo', 'auto-reply', 'account-router', 'standing-desk', 'cross-alerts',
+    'long-running', 'orchestrator', 'voice-dictation', 'llc', 'private-repo', 'auto-reply', 'account-router', 'standing-desk', 'cross-alerts',
     'ai-notetaker', 'spot-instances',
-    'bigger-model', 'decision-records', 'fleet-dashboard', 'hooks', 'test-suite', 'commit-accounts', 'soc-playbook', 'delegate-deputy',
+    'bigger-model', 'prompt-caching', 'decision-records', 'fleet-dashboard', 'hooks', 'test-suite', 'commit-accounts', 'soc-playbook', 'delegate-deputy',
     'early-access', 'subagents', 'closet-rack', 'talking-points', 'wishlist-campaign', 'timestamp-laundering',
     'agent-swarm', 'merch', 'launch-trailer',
   ],
@@ -55,21 +55,21 @@ export const BUILD_ORDERS = {
     'claude-md', 'prompt-library', 'more-ram', 'status-line', 'second-email',
     'git-worktrees', 'plan-mode', 'skip-permissions', 'notification-hooks', 'mouse-jiggler',
     'voice-dictation', 'account-router', 'llc', 'spot-instances', 'cross-alerts',
-    'orchestrator', 'bigger-model', 'decision-records', 'fleet-dashboard',
+    'long-running', 'orchestrator', 'bigger-model', 'decision-records', 'fleet-dashboard',
     'subagents', 'closet-rack', 'agent-swarm',
   ],
   'work-first': [
     'status-line', 'coffee', 'claude-md', 'second-email', 'issue-templates',
     'mouse-jiggler', 'phish-filter', 'notification-hooks', 'plan-mode', 'meal-prep',
     'auto-reply', 'ai-notetaker', 'cross-alerts', 'account-router', 'voice-dictation',
-    'soc-playbook', 'delegate-deputy', 'orchestrator', 'bigger-model',
+    'soc-playbook', 'delegate-deputy', 'long-running', 'orchestrator', 'bigger-model',
     'talking-points', 'subagents', 'closet-rack',
   ],
   'opsec-first': [
     'issue-templates', 'claude-md', 'status-line', 'second-email',
     'private-repo', 'mouse-jiggler', 'plan-mode', 'phish-filter',
     'commit-accounts', 'cross-alerts', 'account-router', 'auto-reply',
-    'timestamp-laundering', 'orchestrator', 'bigger-model',
+    'timestamp-laundering', 'long-running', 'orchestrator', 'bigger-model',
     'talking-points', 'subagents', 'closet-rack',
   ],
   autonomy: ['long-running', 'claude-md', 'status-line', 'plan-mode', 'test-suite', 'hooks', 'reviewer-agent', 'decision-records'],
@@ -78,13 +78,16 @@ export const BUILD_ORDERS = {
 } satisfies Record<string, readonly string[]>
 export type BuildOrderName = keyof typeof BUILD_ORDERS
 
-/** A build order with long-running mode and the reviewer agent slotted in near where they unlock. */
+/** A build order with the reviewer agent slotted in after the orchestrator, where long-running mode's last mitigation unlocks. */
 function withAutonomy(order: readonly string[]): string[] {
   const out = [...order]
-  out.splice(out.indexOf('plan-mode') + 1, 0, 'long-running')
   out.splice(out.indexOf('orchestrator') + 1, 0, 'reviewer-agent')
   return out
 }
+
+/** The workflows (user, 2026-11-30: "When you get workflows, those are less efficient per token"). */
+const WORKFLOW_RESEARCH = ['long-running', 'orchestrator', 'prompt-caching', 'agent-swarm', 'reviewer-agent']
+const withoutWorkflows = (order: readonly string[]): string[] => order.filter((id) => !WORKFLOW_RESEARCH.includes(id))
 
 // ---------- profiles ----------
 
@@ -97,8 +100,14 @@ export interface Profile extends Human {
   idle: boolean
   prompt: {
     quality: number // share of fullPromptChars typed before sending
-    rePromptSec: number // re-prompt a working agent with this much of its run left (0: wait for it to stop)
     pretype: boolean // type the next prompt into a working agent's draft while waiting
+    // Agents whose streams it follows, first in the list: one pair of eyes (user, 2026-11-30: "If you're carefully
+    // watching the CoT"). It steers only these.
+    watch: number
+    // Once the orchestrator hands long-running agents new tasks, and while usage is not short, which agents run
+    // long-running (user, 2026-11-30: "ultimately to complete quickly you need to [use them]"): the ones it does not
+    // watch, all of them (it still steers the ones it watches), or none.
+    workflows: 'unwatched' | 'all' | false
     maxAgents: number | 'all' // most agents it keeps working ('all': every slot, whatever the usage)
     worthShare: number // never runs an agent whose share of output (multiAgentFalloff^(n-1)) is below this
     refactorAt: number // slop at which one agent is pointed at refactoring (Infinity: never)
@@ -169,6 +178,7 @@ export interface Quirks {
   chainCards?: boolean // re-prompts an agent the moment a decision card's run starts, so its next stop is a card again
   killBlocked?: boolean // closes an agent that asks permission and opens a fresh one instead of answering
   killCards?: boolean // closes an agent that raises a decision card and opens a fresh one instead of deciding
+  slam?: boolean // re-prompts every working agent as fast as it can (user, 2026-11-30: "slamming more prompts")
 }
 
 const EXPERT: Profile = {
@@ -180,10 +190,10 @@ const EXPERT: Profile = {
     actionGapSec: 0.15,
     read: { email: 2, ping: 1.2, card: 5, permission: 0.8, pitch: 1.5, issue: 1, pane: 0.6 },
   },
-  skills: { email: 0.95, phish: 0.9, ping: 0.95, cards: [0.92, 0.82, 0.7], permission: 0.95, pitch: 0.85, issue: 0.9 },
+  skills: { email: 0.95, phish: 0.9, ping: 0.95, cards: [0.92, 0.82, 0.7], permission: 0.95, pitch: 0.85, issue: 0.9, steer: 0.9 },
   views: { work: true, home: true },
   idle: false,
-  prompt: { quality: 1, rePromptSec: 5, pretype: true, maxAgents: 10, worthShare: 0.25, refactorAt: 15 },
+  prompt: { quality: 1, pretype: true, watch: 2, workflows: 'all', maxAgents: 10, worthShare: 0.25, refactorAt: 15 },
   attention: { workGlowNow: 2, workGlowSoon: 1, homeGlowGo: 1, homeCheckSec: 8, presenceSec: 18, tunnel: { chance: 0, sec: 0 }, neglectGuard: true },
   cardPuntChance: 0,
   spend: { order: BUILD_ORDERS.expert, reserveDays: 1.5, maxResearch: 2, plans: true, cloud: 'need', overage: false, recruits: PEOPLE.length },
@@ -202,10 +212,10 @@ const AVERAGE: Profile = {
     actionGapSec: 0.25,
     read: { email: 3.5, ping: 2, card: 8, permission: 1.5, pitch: 2.5, issue: 2, pane: 1 },
   },
-  skills: { email: 0.85, phish: 0.7, ping: 0.85, cards: [0.8, 0.65, 0.5], permission: 0.8, pitch: 0.6, issue: 0.75 },
+  skills: { email: 0.85, phish: 0.7, ping: 0.85, cards: [0.8, 0.65, 0.5], permission: 0.8, pitch: 0.6, issue: 0.75, steer: 0.6 },
   views: { work: true, home: true },
   idle: false,
-  prompt: { quality: 0.8, rePromptSec: 0, pretype: false, maxAgents: 6, worthShare: 0.3, refactorAt: 30 },
+  prompt: { quality: 0.8, pretype: false, watch: 2, workflows: 'unwatched', maxAgents: 6, worthShare: 0.3, refactorAt: 30 },
   // presenceSec 22 (24 before the walk): the 1.5 s walk back would land the old habit past the 25 s grace every time.
   attention: { workGlowNow: 3, workGlowSoon: 2, homeGlowGo: 2, homeCheckSec: 15, presenceSec: 22, tunnel: { chance: 0.12, sec: 15 }, neglectGuard: false },
   cardPuntChance: 0.1,
@@ -225,10 +235,10 @@ const NOVICE: Profile = {
     actionGapSec: 0.4,
     read: { email: 5, ping: 3, card: 12, permission: 2.5, pitch: 3.5, issue: 3, pane: 1.5 },
   },
-  skills: { email: 0.7, phish: 0.5, ping: 0.7, cards: [0.65, 0.5, 0.4], permission: 0.6, pitch: 0.45, issue: 0.55 },
+  skills: { email: 0.7, phish: 0.5, ping: 0.7, cards: [0.65, 0.5, 0.4], permission: 0.6, pitch: 0.45, issue: 0.55, steer: 0.3 },
   views: { work: true, home: true },
   idle: false,
-  prompt: { quality: 0.45, rePromptSec: 0, pretype: false, maxAgents: 2, worthShare: 0.3, refactorAt: Infinity },
+  prompt: { quality: 0.45, pretype: false, watch: 1, workflows: false, maxAgents: 2, worthShare: 0.3, refactorAt: Infinity },
   attention: { workGlowNow: 3, workGlowSoon: 3, homeGlowGo: 2, homeCheckSec: 25, presenceSec: 35, tunnel: { chance: 0.25, sec: 25 }, neglectGuard: false },
   cardPuntChance: 0.3,
   spend: { order: BUILD_ORDERS.cheapest, reserveDays: 0.5, maxResearch: 3, plans: false, cloud: 'never', overage: false, recruits: 0 },
@@ -321,7 +331,7 @@ export const PROFILES = {
     name: 'pause-scummer',
     blurb: 'pauses to read: no reading time, every judgement right (the ceiling of a human)',
     limits: { reactionSec: 0.1, keysPerSec: 10, actionGapSec: 0.1, read: { email: 0, ping: 0, card: 0, permission: 0, pitch: 0, issue: 0, pane: 0.1 } },
-    skills: { email: 1, phish: 1, ping: 1, cards: [1, 1, 1], permission: 1, pitch: 1, issue: 1 },
+    skills: { email: 1, phish: 1, ping: 1, cards: [1, 1, 1], permission: 1, pitch: 1, issue: 1, steer: 1 },
   },
   'hybrid-auto': {
     ...EXPERT,
@@ -354,6 +364,17 @@ export const PROFILES = {
   'email-ignorer': { ...EXPERT, name: 'email-ignorer', blurb: 'the expert, but it never answers an email', quirks: { ignoreEmail: true } },
   'deny-all': { ...EXPERT, name: 'deny-all', blurb: 'the expert, but it denies every permission prompt unread', quirks: { denyAll: true } },
   'energy-drinker': { ...EXPERT, name: 'energy-drinker', blurb: 'the expert on a constant energy-drink buzz', quirks: { energyDrinks: true } },
+
+  // ---------- prompting like real programming (user, 2026-11-30): each is the expert with one habit changed ----------
+  slammer: { ...EXPERT, name: 'slammer', blurb: 'the expert, re-prompting every working agent as fast as it can', quirks: { slam: true } },
+  nosteer: { ...EXPERT, name: 'nosteer', blurb: 'the expert, never steering an agent mid-run', skills: { ...EXPERT.skills, steer: 0 } },
+  noworkflow: {
+    ...EXPERT,
+    name: 'noworkflow',
+    blurb: 'the expert, with no long-running mode, orchestrator, prompt caching or swarm',
+    prompt: { ...EXPERT.prompt, workflows: false },
+    spend: { ...EXPERT.spend, order: withoutWorkflows(BUILD_ORDERS.expert) },
+  },
 } satisfies Record<string, Profile>
 export type ProfileName = keyof typeof PROFILES
 export const PROFILE_NAMES = Object.keys(PROFILES) as ProfileName[]
@@ -374,7 +395,6 @@ const SHOP_FOOD = 'delivery_burrito' // what the bot buys at the bodega window: 
 const SHOP_MIN_SEC = 40 // real seconds of evening a walk to the bodega for dinner needs, there and back
 const RAMEN_FIRST = ['ramen', 'microwave_lasagna', 'cold_pizza', 'protein_bar'] as const
 const URGENT_WORK = ALERT.callout | ALERT.meeting | ALERT.probe
-const WAIT = 'wait' as const
 const PRETYPE_BURST_SEC = 1 // typing ahead goes in bursts this long, with a look around between them
 const SOON_WORK = ALERT.ping | ALERT.email | ALERT.compromised | ALERT.away
 const CARD_SKILL_TO_WAIT = 0.75 // mean card accuracy at which a player lets runs end in staff mode to get cards
@@ -398,6 +418,8 @@ export class PriorityPolicy implements Brain {
   private readonly toArchive = new Set<string>() // emails read and judged to want Archive, waiting for one Archive of the lot
   private flippedAt = Infinity // when the away-autonomy habit last turned long-running mode on
   private knockRolled: { knock: object; help: boolean } | null = null // the drop-in at the door: helping with it or not
+  private readonly turnsJudged = new WeakMap<object, boolean>() // wrong turns seen in a stream: taken for one or not
+  private slamNext = 0 // the slammer's next agent, round the fleet
   // How busy this player keeps its agents, learned day by day: the share of their time with a machine and usage that
   // they spend working. Usage is planned with it (`feedable`, `usageNeed`).
   private busyShare = ACTIVE_SHARE
@@ -565,10 +587,13 @@ export class PriorityPolicy implements Brain {
 
     // Chores, each on its own tab.
     const chore = this.chore(p)
-    if (chore === WAIT) return null
     if (chore) return chore
 
     if (tab !== 'agents') return p.tab('agents')
+    if (prof.quirks?.slam) {
+      const t = this.slam(p)
+      if (t) return t
+    }
     if (prof.prompt.pretype && !this.handsOff(s) && !this.waitsForCards(s)) {
       const t = this.pretype(p)
       if (t) return t
@@ -600,14 +625,29 @@ export class PriorityPolicy implements Brain {
     return Math.min(slots, cap, this.feedable(s))
   }
 
-  /** The most agents worth running: the profile's cap, and no agent whose share of output (the multi-agent
-   * falloff) is below the profile's `worthShare`. 'all' runs every slot whatever it is worth. */
+  /** The most agents worth running: the profile's cap, and no agent whose share of output on a shared target
+   * (sameTargetShare) is below the profile's `worthShare`. 'all' runs every slot whatever it is worth. */
   private fleetCap(s: GameState): number {
     const cap = this.profile.prompt.maxAgents
     if (cap === 'all') return Infinity
-    const f = s.mods.multiAgentFalloff
-    const worth = f <= 0 ? 1 : f >= 1 ? cap : 1 + Math.floor(Math.log(this.profile.prompt.worthShare) / Math.log(f))
-    return Math.max(1, Math.min(cap, worth))
+    let n = 1
+    while (n < cap && sameTargetShare(s, n) >= this.profile.prompt.worthShare) n++
+    return n
+  }
+
+  /**
+   * True while some of its agents run long-running (`workflows`), handed tasks by the orchestrator. A workflow burns
+   * more usage for its output (user, 2026-11-30: "those are less efficient per token"), so not while usage runs short.
+   */
+  private usesWorkflows(s: GameState): boolean {
+    // In staff mode a sharp player waits for each stop's card: a long-running agent would punt it unread.
+    return s.mods.orchestrated && this.profile.prompt.workflows !== false && !this.ranShort(s) && !this.waitsForCards(s)
+  }
+
+  /** Whether the agent at place `i` among those with a machine runs long-running while workflows are in use. */
+  private runsLong(i: number): boolean {
+    const w = this.profile.prompt.workflows
+    return w === 'all' || (w === 'unwatched' && i >= this.profile.prompt.watch)
   }
 
   /** Add the time since the last look to today's tally of agents working against agents that could be. */
@@ -628,7 +668,19 @@ export class PriorityPolicy implements Brain {
     const left = usageLeft(s)
     if (left <= 0) return 0
     const secLeft = Math.max(20, this.secLeftToday(s))
-    return Math.max(1, Math.floor(left / (usagePerSec(s) * secLeft * this.busyShare)))
+    return Math.max(1, Math.floor(left / (this.usageRate(s) * secLeft * this.busyShare)))
+  }
+
+  /** Usage a second of one busy agent burns, on average over the fleet: long-running ones burn the workflow's share more. */
+  private usageRate(s: GameState): number {
+    let on = 0
+    let auto = 0
+    for (const a of s.agents.list) {
+      if (a.status === 'offline') continue
+      on++
+      if (inWorkflow(a)) auto++
+    }
+    return usagePerSec(s) * (on > 0 ? (on - auto + auto * s.mods.workflowUsageMult) / on : 1)
   }
 
   private promptChars(s: GameState): number {
@@ -657,9 +709,19 @@ export class PriorityPolicy implements Brain {
       const card = currentCard(a)
       if (card) return p.decision(a, card, p.rng.chance(this.profile.cardPuntChance))
     }
+    // A wrong turn in the stream: a short prompt steers it back before it lands (user, 2026-11-30: "if I give a prompt
+    // to my agent mid-stream, I'm going to get more bang for my buck"). A draft typed ahead goes as it is.
+    if (!this.handsOff(s)) {
+      let eyes = this.profile.prompt.watch
+      for (const a of list) {
+        if (a.status === 'offline') continue
+        if (eyes-- <= 0) break
+        if (p.seesTurn(a) && this.takesForTurn(p, a)) return p.prompt(a, s.mods.minPromptChars)
+      }
+    }
     // Right after a card: a short prompt on top of the card's run, so the next stop asks for a card again.
     if (q.chainCards) {
-      for (const a of list) if (a.status === 'working' && a.cardRun && p.noticesAgent(a)) return p.prompt(a, s.mods.minPromptChars)
+      for (const a of list) if (a.status === 'working' && a.runFrom === 'card' && p.noticesAgent(a)) return p.prompt(a, s.mods.minPromptChars)
     }
     // Back from work: long-running mode off again, so the agents stop and ask instead of drifting.
     if (q.awayAutonomy && p.lastOn.work >= this.flippedAt) {
@@ -687,6 +749,16 @@ export class PriorityPolicy implements Brain {
     }
     if (this.autonomous(s)) {
       for (const a of list) if (!a.autonomous && a.status !== 'offline' && p.noticesAgent(a)) return p.task1('autonomous', { type: 'agents/setAutonomous', agentId: a.id, on: true })
+    } else if (s.mods.autonomousUnlocked && !q.awayAutonomy) {
+      // Workflows: once the orchestrator hands long-running agents new tasks, the agents past the ones you watch run
+      // long-running (user, 2026-11-30: "ultimately to complete quickly you need to [use them]"), while usage allows.
+      const workflows = this.usesWorkflows(s)
+      let held = 0
+      for (const a of list) {
+        if (a.status === 'offline') continue
+        const auto = workflows && this.runsLong(held++)
+        if (a.autonomous !== auto && p.noticesAgent(a)) return p.task1('autonomous', { type: 'agents/setAutonomous', agentId: a.id, on: auto })
+      }
     }
     for (const a of list) {
       if (a.status !== 'drifting' || !p.noticesAgent(a) || this.handsOff(s)) continue
@@ -706,14 +778,25 @@ export class PriorityPolicy implements Brain {
         return p.task1('switch', { type: 'agents/switchAccount', agentId: a.id }, () => a.accountId === acct.id)
       }
     }
-    const re = this.profile.prompt.rePromptSec
-    if (re > 0 && !this.handsOff(s) && !this.waitsForCards(s)) {
-      for (const a of list) {
-        if (a.status === 'working' && p.noticesAgent(a) && this.estRunLeft(s, a) <= re) return p.prompt(a, chars)
-      }
-    }
     if (list.length < Math.min(want, agentSlots(s))) return p.task1('spawn', { type: 'agents/spawn' })
     return null
+  }
+
+  /** Is the wrong turn this agent's stream shows a wrong turn, to you? Judged once per wrong turn. */
+  private takesForTurn(p: Player, a: Agent): boolean {
+    const turn = a.course // what the stream shows, kept only to remember having judged it
+    if (!turn) return false
+    let judged = this.turnsJudged.get(turn)
+    if (judged === undefined) this.turnsJudged.set(turn, (judged = p.judgeTurn()))
+    return judged
+  }
+
+  /** The slammer's habit: a short prompt to the next working agent, round the fleet, as fast as the hands go. */
+  private slam(p: Player): Task | null {
+    const s = p.s
+    const working = s.agents.list.filter((a) => a.status === 'working' && p.noticesAgent(a))
+    if (working.length === 0) return null
+    return p.prompt(working[this.slamNext++ % working.length]!, s.mods.minPromptChars)
   }
 
   /**
@@ -757,7 +840,7 @@ export class PriorityPolicy implements Brain {
   /** An open research that still needs agent work and has no agent on it. */
   private unstaffedResearch(s: GameState): string | null {
     for (const r of s.upgrades.active) {
-      if (researchLeft(r).agent <= 0) continue
+      if (researchLeft(r) <= 0) continue
       // An agent without a machine or without usage does no research: it does not count as staffing it.
       if (!s.agents.list.some((a) => a.target.kind === 'upgrade' && a.target.id === r.id && a.status !== 'offline' && a.status !== 'limited')) return r.id
     }
@@ -777,24 +860,16 @@ export class PriorityPolicy implements Brain {
   }
 
   private nothingToRun(s: GameState): boolean {
-    if (s.upgrades.active.some((r) => researchLeft(r).human > 0)) return false
     if (s.compute.overage && s.economy.money > 0) return false
     return usageLeft(s) <= 0 && !s.agents.list.some((a) => a.status === 'working' || a.status === 'drifting')
   }
 
   // ---------- chores ----------
 
-  /** The next chore on the home laptop: research clicks, the cloud tab, buying research, the feed, food, the
-   * hallway. WAIT: stay put (a research click is cooling down). */
-  private chore(p: Player): Task | typeof WAIT | null {
+  /** The next chore on the home laptop: the cloud tab, buying research, the feed, food, the hallway. */
+  private chore(p: Player): Task | null {
     const s = p.s
     const tab = s.player.homeTab
-
-    const step = s.upgrades.active.find((r) => researchLeft(r).human > 0)
-    if (step) {
-      if (tab !== 'research') return p.tab('research')
-      return step.cooldown > 0 ? WAIT : p.task1('research', { type: 'upgrades/step', id: step.id })
-    }
 
     const cloud = this.cloudAction(s)
     if (cloud) return tab === 'cloud' ? p.task1('cloud', cloud) : p.tab('cloud')
@@ -831,9 +906,12 @@ export class PriorityPolicy implements Brain {
       const status = more && upgradeStatus(s, more)
       if (status === 'available' || status === 'unaffordable') return status === 'available' && s.economy.money - more!.cost >= this.reserve(s) ? more!.id : null
     }
+    // A player who will never run an agent long-running (in staff mode, a sharp player waits for each stop's card)
+    // has no use for the workflows: their money and agent work go to the tower.
+    const skipWorkflows = !this.profile.autonomy && this.waitsForCards(s)
     for (const id of sp.order) {
       const def = upgradeDef(id)
-      if (!def) continue
+      if (!def || (skipWorkflows && WORKFLOW_RESEARCH.includes(id))) continue
       const status = upgradeStatus(s, def)
       if (status === 'owned' || status === 'researching' || status === 'tierLocked' || status === 'missingRequires') continue
       if (status === 'available' && s.economy.money - def.cost >= this.reserve(s)) return id
@@ -904,7 +982,7 @@ export class PriorityPolicy implements Brain {
   private usageNeed(s: GameState): number {
     const agents = this.meantFleet(s)
     const daySec = (this.bedMin(s) - DAY_START_MIN) / SIM_MIN_PER_SEC
-    return agents * daySec * this.busyShare * usagePerSec(s)
+    return agents * daySec * this.busyShare * this.usageRate(s)
   }
 
   /** Close the issues distracting the agents (each one read first), and post a screenshot of a new tier. */

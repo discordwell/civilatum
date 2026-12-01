@@ -64,60 +64,24 @@ function researchFleet(rate: number, money?: number) {
     for (const r of s.upgrades.active) units -= contributeAgentWork(s, r.id, units)
   }
 }
-const click = (se: Session, id: string) => act(se, { type: 'upgrades/step', id })
 const ofType = <T extends GameEvent['type']>(se: Session, type: T) => se.events.filter((e): e is Extract<GameEvent, { type: T }> => e.type === type)
 
-describe('clicking research', () => {
-  it('gives a player mashing the button one click every 1.2 s', () => {
+// (user, 2026-11-30) "requiring manual clicks on research options doesn't add much. It's also somewhat confusing."
+describe('research without clicks', () => {
+  it('is money, then agent work: nothing else from you, and the agent work alone finishes it', () => {
     const se = newSession()
     act(se, { type: 'clock/startDay' })
     sitAtHome(se)
     act(se, { type: 'upgrades/buy', id: 'more-ram' })
+    expect(se.toasts.at(-1)).toBe(`Researching More RAM. Point an agent at it: ${upgradeDef('more-ram')!.agentWork} units of work.`)
     const r = se.s.upgrades.active[0]!
-    const landed: number[] = []
-    click(se, 'more-ram')
-    landed.push(se.s.clock.elapsedSec)
-    play(se, 6, (x) => {
-      const before = r.humanDone
-      click(x, 'more-ram')
-      if (r.humanDone > before) landed.push(x.s.clock.elapsedSec)
-    })
-    expect(r.humanDone).toBe(upgradeDef('more-ram')!.humanSteps)
-    expect(landed.length).toBe(4)
-    for (let i = 1; i < landed.length; i++) expect(landed[i]! - landed[i - 1]!).toBeCloseTo(RESEARCH_TUNING.stepCooldownSec, 6)
-    expect(r.cooldown).toBe(0)
-  })
-
-  it('freezes the cooldown while paused and refuses clicks while away or turning', () => {
-    const se = newSession()
-    const { s } = se
-    act(se, { type: 'clock/startDay' })
-    sitAtHome(se)
-    act(se, { type: 'upgrades/buy', id: 'prompt-library' })
-    const r = s.upgrades.active[0]!
-    click(se, 'prompt-library')
-    play(se, 0.6)
-    act(se, { type: 'clock/pause', paused: true })
-    for (let i = 0; i < 20; i++) {
-      step(s, TICK_SEC)
-      click(se, 'prompt-library')
-    }
-    expect(r.humanDone).toBe(1)
-    expect(r.cooldown).toBeCloseTo(0.6, 6)
-
-    act(se, { type: 'clock/pause', paused: false })
-    play(se, 1)
-    expect(r.cooldown).toBe(0)
-    act(se, { type: 'player/look', view: 'work' })
-    click(se, 'prompt-library')
-    play(se, DESK_TO_BED + 0.1)
-    click(se, 'prompt-library')
-    act(se, { type: 'player/look', view: 'home' })
-    click(se, 'prompt-library') // still walking back
-    expect(r.humanDone).toBe(1)
-    play(se, DESK_TO_BED + 0.1)
-    click(se, 'prompt-library')
-    expect(r.humanDone).toBe(2)
+    researchFleet(1)
+    play(se, upgradeDef('more-ram')!.agentWork - 1)
+    expect(se.s.upgrades.owned).toEqual([])
+    expect(r.agentDone).toBeCloseTo(upgradeDef('more-ram')!.agentWork - 1, 6)
+    play(se, 1.2)
+    expect(se.s.upgrades.owned).toEqual(['more-ram'])
+    expect(ofType(se, 'upgradeDone')).toEqual([{ type: 'upgradeDone', id: 'more-ram' }])
   })
 })
 
@@ -134,12 +98,12 @@ describe('a research queue', () => {
     const cost = (id: string) => upgradeDef(id)!.cost
     expect(s.economy.money).toBe(ECONOMY.startMoney - cost('status-line') - cost('coffee') - cost('second-email'))
 
-    researchFleet(2)
-    play(se, 30, (x) => click(x, 'coffee'))
-    expect(s.upgrades.owned).toEqual(['coffee'])
+    researchFleet(2) // the work goes to the first in research that still needs it
+    play(se, upgradeDef('status-line')!.agentWork / 2 + 0.2)
+    expect(s.upgrades.owned).toEqual(['status-line'])
     expect(upgradeStatus(s, upgradeDef('claude-md')!)).toBe('available')
     act(se, { type: 'upgrades/buy', id: 'claude-md' })
-    expect(s.upgrades.active.map((r) => r.id)).toEqual(['status-line', 'second-email', 'claude-md'])
+    expect(s.upgrades.active.map((r) => r.id)).toEqual(['coffee', 'second-email', 'claude-md'])
     expect(s.economy.money).toBe(ECONOMY.startMoney - cost('status-line') - cost('coffee') - cost('second-email') - cost('claude-md'))
   })
 
@@ -149,7 +113,7 @@ describe('a research queue', () => {
     sitAtHome(se)
     act(se, { type: 'upgrades/buy', id: 'coffee' })
     researchFleet(1)
-    play(se, 2000, (x) => click(x, 'coffee'))
+    play(se, 2000)
     expect(ofType(se, 'upgradeDone')).toEqual([{ type: 'upgradeDone', id: 'coffee' }])
     expect(se.s.clock.phase).toBe('summary')
     expect(se.s.clock.minute).toBeGreaterThanOrEqual(BASE_BEDTIME_MIN + 30)
@@ -159,7 +123,7 @@ describe('a research queue', () => {
 })
 
 describe('the whole tree', () => {
-  it('can be researched through buy, clicks and agent work, tier by tier, over the days it takes', () => {
+  it('can be researched through buy and agent work, tier by tier, over the days it takes', () => {
     const se = newSession()
     const { s } = se
     researchFleet(100, 100_000)
@@ -177,7 +141,6 @@ describe('the whole tree', () => {
       step(s, TICK_SEC)
       collect(se)
       for (const def of UPGRADES) if (upgradeStatus(s, def) === 'available') act(se, { type: 'upgrades/buy', id: def.id })
-      for (const r of [...s.upgrades.active]) click(se, r.id)
       const stuck = s.upgrades.active.length === 0 && UPGRADES.every((u) => upgradeStatus(s, u) !== 'available')
       if (stuck && s.project.tier < finalTier) addOutput(s, tierNeed(s) - s.project.progress, null)
     }

@@ -11,11 +11,10 @@ import { TICK_SEC } from '../../../sim/types'
 import { canUse } from '../../../sim/util'
 import { recomputeMods } from '../../../sim/systems/upgrades'
 import type { GameState, Issue, Post, UpgradeDef } from '../../../sim/types'
-import { stepLabel } from './copy'
 import { addAccountState, tonightsBill, usageState } from './cloudModel'
 import { PostItem } from './FeedTab'
 import { alerts, fmtAge, fmtCount, initials, jobTag, lastReadId, screenshotState, sortedIssues, timeline } from './feedModel'
-import { MAX_ACTIVE, cardState, researchCards, researchForDigit, researchNeeds, researchShelf, whatChanged } from './researchModel'
+import { MAX_ACTIVE, cardState, researchCards, researchNeed, researchShelf, whatChanged } from './researchModel'
 import type { CardState } from './researchModel'
 
 const game = (): GameState => createGame(1, 'standard')
@@ -32,7 +31,6 @@ const def = (patch: Partial<UpgradeDef>): UpgradeDef => ({
   category: 'agents',
   tier: 0,
   cost: 50,
-  humanSteps: 3,
   agentWork: 10,
   requires: [],
   mods: [],
@@ -47,7 +45,7 @@ describe('research card state', () => {
     // tier lock beats a missing requirement and the money
     expect(cardState(s, def({ tier: 2, requires: ['nope'] })).kind).toBe('tierLocked')
     // a missing requirement beats a full queue and the money
-    s.upgrades.active = Array.from({ length: MAX_ACTIVE }, (_, i) => ({ id: `r${i}`, humanDone: 0, agentDone: 0, cooldown: 0 }))
+    s.upgrades.active = Array.from({ length: MAX_ACTIVE }, (_, i) => ({ id: `r${i}`, agentDone: 0 }))
     expect(cardState(s, def({ requires: ['nope'] })).kind).toBe('needs')
     // a full queue beats the money
     expect(cardState(s, def({})).kind).toBe('queueFull')
@@ -62,8 +60,8 @@ describe('research card state', () => {
     expect(cardState(s, def({ tier: 9 })).kind).toBe('owned')
     s.upgrades.owned = []
     s.upgrades.active = [
-      { id: 'y', humanDone: 0, agentDone: 0, cooldown: 0 },
-      { id: 'x', humanDone: 1, agentDone: 2, cooldown: 0 },
+      { id: 'y', agentDone: 0 },
+      { id: 'x', agentDone: 2 },
     ]
     const st = cardState(s, def({ tier: 9 }))
     expect(st.kind).toBe('researching')
@@ -84,7 +82,7 @@ describe('research shelf', () => {
     s.economy.money = 45
     const ids = researchCards(s, 'all').map((c) => c.def.id)
     s.upgrades.owned = ids.slice(-1)
-    s.upgrades.active = ids.slice(0, 1).map((id) => ({ id, humanDone: 0, agentDone: 0, cooldown: 0 }))
+    s.upgrades.active = ids.slice(0, 1).map((id) => ({ id, agentDone: 0 }))
     const ranks = researchCards(s, 'all').map((c) => RANK[c.state.kind])
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b))
     expect(researchCards(s, 'all')[0]!.state.kind).toBe('researching')
@@ -92,7 +90,7 @@ describe('research shelf', () => {
   it('keeps research in progress on the shelf whatever the category filter', () => {
     const s = game()
     const first = researchCards(s, 'all')[0]!.def
-    s.upgrades.active = [{ id: first.id, humanDone: 0, agentDone: 0, cooldown: 0 }]
+    s.upgrades.active = [{ id: first.id, agentDone: 0 }]
     const other = first.category === 'revenue' ? 'agents' : 'revenue'
     expect(researchCards(s, other).map((c) => c.def.id)).toContain(first.id)
   })
@@ -107,19 +105,6 @@ describe('research shelf', () => {
     expect(elsewhere.every((d) => d.category !== 'life')).toBe(true)
     expect(researchShelf(s, 'all').elsewhere).toEqual([])
   })
-  it('maps digit keys to research slots', () => {
-    const s = game()
-    s.upgrades.active = [
-      { id: 'a', humanDone: 0, agentDone: 0, cooldown: 0 },
-      { id: 'b', humanDone: 0, agentDone: 0, cooldown: 0 },
-    ]
-    expect(researchForDigit(s, 2)?.id).toBe('b')
-    expect(researchForDigit(s, MAX_ACTIVE)).toBeNull()
-  })
-  it('gives every step of a project a stable label', () => {
-    expect(stepLabel('claude-md', 2)).toBe(stepLabel('claude-md', 2))
-    expect(new Set([0, 1, 2, 3].map((i) => stepLabel('claude-md', i))).size).toBeGreaterThan(1)
-  })
 })
 
 describe('what an active research needs', () => {
@@ -128,11 +113,10 @@ describe('what an active research needs', () => {
     s.player.view = 'home' // sat at the home laptop, the walk skipped
     dispatch(s, { type: 'upgrades/buy', id: 'status-line' })
     const r = s.upgrades.active[0]!
-    expect(researchNeeds(s, r).map((n) => n.kind)).toEqual(['agent', 'steps'])
+    expect(researchNeed(s, r)).toEqual({ kind: 'agent' })
     const agent = s.agents.list[0]!
     agent.target = { kind: 'upgrade', id: 'status-line' }
-    r.humanDone = 99
-    expect(researchNeeds(s, r)).toEqual([{ kind: 'agentWork', units: UPGRADES.find((u) => u.id === 'status-line')!.agentWork, agents: 1 }])
+    expect(researchNeed(s, r)).toEqual({ kind: 'agentWork', units: UPGRADES.find((u) => u.id === 'status-line')!.agentWork, agents: 1 })
   })
   it('shows what a finished research changed, from the sim mods', () => {
     const s = game()

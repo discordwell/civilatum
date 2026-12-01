@@ -101,17 +101,18 @@ describe('tiers', () => {
     expect(s.toasts.some((t) => t.text.includes(TIERS[2]!.era) && t.tone === 'hype')).toBe(true)
   })
 
-  it('says so when a tier makes every agent-second burn more usage, and only then', () => {
+  it('says so when a tier makes every agent-second burn more usage and take more wrong turns, and only then', () => {
     // Regression (economy check, 2026-11-29): Closed Beta's 5x burn was in no toast, tier text or meter.
     const burns = (tier: number) => {
       const s = newDay()
       s.project.tier = tier - 1
       addOutput(s, TIERS[tier - 1]!.need, null)
       run(s, TICK_SEC)
-      return s.toasts.filter((t) => t.text.includes('burns')).map((t) => t.text)
+      return s.toasts.filter((t) => t.text.includes('codebase is big')).map((t) => t.text)
     }
     const at = TIERS.findIndex((t, i) => i > 0 && t.usageMult > TIERS[i - 1]!.usageMult)
-    expect(burns(at)).toEqual([`The codebase is big now: every agent burns ${TIERS[at]!.usageMult}x the usage.`])
+    expect(TIERS[at]!.turnMult).toBeGreaterThan(TIERS[at - 1]!.turnMult) // the same tier: a big codebase is both
+    expect(burns(at)).toEqual([`The codebase is big now: every agent burns ${TIERS[at]!.usageMult}x the usage and takes wrong turns ${TIERS[at]!.turnMult}x as often.`])
     expect(burns(at - 1)).toEqual([])
     expect(burns(at + 1)).toEqual([])
   })

@@ -3,6 +3,7 @@
 // Research or Cloud above it. The feed takes over the whole screen.
 import { useEffect } from 'react'
 import { agentSlots } from '../../sim/systems/compute'
+import { fleetEfficiency } from '../../sim/systems/agents'
 import { DAY_START_MIN } from '../../sim/types'
 import type { GameState, HomeTab } from '../../sim/types'
 import { clamp, fmtClock } from '../../sim/util'
@@ -14,7 +15,7 @@ import { getState, useGame } from '../store'
 import { AgentPane } from './agents/AgentPane'
 import { DecisionOverlay } from './agents/DecisionOverlay'
 import { FleetStrip } from './agents/FleetStrip'
-import { answer, decide, mash, openTab, send, stepResearch, tap } from './agents/hands'
+import { answer, decide, mash, openTab, send, tap } from './agents/hands'
 import { BACK_KEY, pressHomeKey } from './agents/homeKeys'
 import { ChainBadge } from './agents/Arcade'
 import { armed, cardUp, deferCard, homeJuice, juiceFrame, liveBroke, liveResult, paneJuice, reopenCard } from './agents/juice'
@@ -95,9 +96,6 @@ export function HomeScreen() {
         return true
       case 'decide':
         decide(k.agent, k.pick)
-        return true
-      case 'step':
-        stepResearch(k.research)
         return true
       case 'permission':
         answer(k.agent, k.allow)
@@ -232,6 +230,7 @@ function MenuBar({ s }: { s: GameState }) {
       <b>civilatum</b>
       <span className="hs-branch">main</span>
       <span className="hs-fleet">{fleetLine(s)}</span>
+      {s.mods.effMeter && <FleetEff s={s} />}
       <span className={cx('hs-repo', pub === 'public' && 'is-public')}>repo: {pub}</span>
       {vis === 0 && s.player.homeTab !== 'feed' && <span className="hs-novis">no status line installed: read the last line of each terminal</span>}
       <span className="hs-menu-r">
@@ -240,6 +239,17 @@ function MenuBar({ s }: { s: GameState }) {
         <span>{fmtClock(s.clock.minute)}</span>
       </span>
     </div>
+  )
+}
+
+/** Token Meter: the fleet's efficiency, output per usage unit over the last moments (user, 2026-11-30). */
+function FleetEff({ s }: { s: GameState }) {
+  const eff = fleetEfficiency(s)
+  const pct = eff === null ? null : Math.round(eff * 100)
+  return (
+    <span className={cx('hs-eff', pct !== null && pct >= 90 && 'is-good', pct !== null && pct < 60 && 'is-bad')} title="Fleet efficiency: output per usage unit. 100% is a full prompt, on course, alone.">
+      eff <b>{pct === null ? '–' : `${pct}%`}</b>
+    </span>
   )
 }
 

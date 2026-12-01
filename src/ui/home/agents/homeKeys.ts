@@ -1,9 +1,8 @@
 // What each key does on the home laptop, as a pure function of the state, so the whole key map is unit-tested.
-// HomeScreen runs the answer. One router for every key: a decision card that is up owns the digits, otherwise
-// they step research; Y and N answer whoever is asking; letters type into the focused pane. A card or a permission
+// HomeScreen runs the answer. One router for every key: a decision card that is up owns the digits; Y and N answer
+// whoever is asking; letters type into the focused pane. A card or a permission
 // prompt takes its keys only once it is armed (juice ARM_MS), so a key meant for something else never answers it.
-import type { Agent, GameState, HomeTab, Research } from '../../../sim/types'
-import { researchForDigit } from '../tabs/researchModel'
+import type { Agent, GameState, HomeTab } from '../../../sim/types'
 import { armed, cardUp, holdKeys, liveResult } from './juice'
 import type { Juice, Pick as CardPick } from './juice'
 import { focusedAgent, permissionTarget } from './model'
@@ -33,7 +32,6 @@ export type HomeKey =
   | { do: 'later'; dir: 1 | -1 }
   | { do: 'reopen'; agent: Agent }
   | { do: 'decide'; agent: Agent; pick: CardPick }
-  | { do: 'step'; research: Research }
   | { do: 'permission'; agent: Agent; allow: boolean; closeResult: boolean }
   | { do: 'closeResult' }
   | { do: 'send'; agent: Agent }
@@ -69,10 +67,6 @@ export function homeKey(j: Juice, s: GameState, e: KeyPress, now: number): HomeK
     const option = card.card.options[digit - 1]
     if (e.repeat || (digit > 0 && !option)) return SWALLOW
     return { do: 'decide', agent: card.agent, pick: option ? { optionId: option.id } : 'punt' }
-  }
-  if (digit > 0 && open === 'research') {
-    const r = researchForDigit(s, digit)
-    return !r ? PASS : e.repeat ? SWALLOW : { do: 'step', research: r }
   }
   // The outcome of your last call is on screen: Enter puts it away, typing puts it away and types.
   const shown = liveResult(j, now)

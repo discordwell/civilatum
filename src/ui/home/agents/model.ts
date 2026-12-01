@@ -53,15 +53,26 @@ const STATUS_VIEW: Record<AgentStatus, StatusView> = {
 }
 /** A long-running agent past its run whose output is still positive: on its own, not yet making slop. */
 const ON_ITS_OWN: StatusView = { label: 'on its own', short: 'on own', tone: 'info' }
+/** A working agent on a wrong turn its stream shows (user, 2026-11-30): a short prompt now steers it back. */
+const OFF_COURSE: StatusView = { label: 'off course', short: 'off course', tone: 'warn', pulse: true }
+/** A working agent re-reading its context after a message mid-run: it makes nothing for a moment. */
+const REREADING: StatusView = { label: 're-reading', short: 're-read', tone: 'info' }
 
 
 /**
  * What an agent's status looks like once the Status Line is researched (mods.agentVisibility >= 1). A drifting agent
- * is off the rails (red, crooked) only once its output has gone negative, which is when it starts making slop.
+ * is off the rails (red, crooked) only once its output has gone negative, which is when it starts making slop. A
+ * working one on a wrong turn is off course: the stream says so at any visibility, the chip only says it louder.
  */
 export function statusView(a: Agent): StatusView {
-  return a.status === 'drifting' && !offRails(a) ? ON_ITS_OWN : STATUS_VIEW[a.status]
+  if (a.status === 'drifting' && !offRails(a)) return ON_ITS_OWN
+  if (a.status === 'working' && a.course) return OFF_COURSE
+  if (a.status === 'working' && a.rereadLeft > 0) return REREADING
+  return STATUS_VIEW[a.status]
 }
+
+/** A working agent on a wrong turn. */
+export const offCourse = (a: Agent): boolean => a.status === 'working' && a.course !== null
 
 /** Machine slots in use, and agents the sim has put offline for want of one. */
 export function slotUse(agents: readonly Agent[]): { used: number; offline: number } {
@@ -121,10 +132,12 @@ export function fleetLine(s: GameState): string {
   else if (on > 0 && s.mods.agentVisibility < 1) parts.push(`${agentsWord(on)} open`)
   else if (on > 0) {
     const wild = list.filter(offRails).length
-    const working = count('working', 'drifting') - wild
+    const lost = list.filter(offCourse).length
+    const working = count('working', 'drifting') - wild - lost
     const waiting = count('idle', 'blocked', 'deciding')
     const limited = count('limited')
     parts.push(working > 0 ? `${working} working` : 'none working')
+    if (lost > 0) parts.push(`${lost} off course`)
     if (wild > 0) parts.push(`${wild} off the rails`)
     if (waiting > 0) parts.push(`${waiting} waiting on you`)
     if (limited > 0) parts.push(`${limited} out of usage`)
@@ -141,9 +154,9 @@ export function switchBlock(s: GameState, a: Agent): string | null {
   return null
 }
 
-/** Agents that need the player: waiting on you, out of usage, or off the rails. */
+/** Agents that need the player: waiting on you, out of usage, off course or off the rails. */
 export function needsYou(a: Agent): boolean {
-  return a.status === 'idle' || a.status === 'blocked' || a.status === 'deciding' || a.status === 'limited' || offRails(a)
+  return a.status === 'idle' || a.status === 'blocked' || a.status === 'deciding' || a.status === 'limited' || offRails(a) || offCourse(a)
 }
 
 // ---------- numbers ----------

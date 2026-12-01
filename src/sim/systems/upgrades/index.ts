@@ -1,5 +1,5 @@
-// Research: buy an upgrade, give it your attention on the Research tab and an agent's output, and it becomes
-// owned. Owned upgrades are the only source of state.mods (recomputeMods); other systems read mods, never this list.
+// Research: buy an upgrade, point an agent's output at it, and it becomes owned (user, 2026-11-30: "requiring manual
+// clicks on research options doesn't add much. It's also somewhat confusing.": your clicks went). Owned upgrades are the only source of state.mods (recomputeMods); other systems read mods, never this list.
 import type { DaySummary, GameState, Mods, Research, System, UpgradeDef } from '../../types'
 import { UPGRADES } from '../../../content/upgrades'
 import { TIERS } from '../../../content/tiers'
@@ -9,7 +9,6 @@ import { recordCommits } from '../project'
 
 export const RESEARCH_TUNING = {
   maxActive: 3, // upgrades in research at once
-  stepCooldownSec: 1.2, // between two clicks of your attention on the same research
 }
 
 export const BASE_MODS: Mods = {
@@ -21,6 +20,9 @@ export const BASE_MODS: Mods = {
   fullPromptChars: 90,
   charsPerKey: 3,
   autonomousUnlocked: false,
+  workflowUsageMult: 1.4,
+  orchestrated: false,
+  wrongTurnRate: 1,
   driftRate: 1,
   driftFloor: -0.8,
   offRailsRate: 1,
@@ -33,6 +35,7 @@ export const BASE_MODS: Mods = {
   slopTax: 0.6,
   slopDecay: 0,
   agentVisibility: 0,
+  effMeter: false,
   crossAlerts: false,
   feedRadar: 0,
   localSlots: 2,
@@ -79,6 +82,7 @@ const MOD_LIMITS: Partial<Record<NumericMod, readonly [number, number]>> = {
   slopTax: [0, 1],
   agentVisibility: [0, 3],
   driftFloor: [-1, 0.5], // above zero, a drifting agent coasts on instead of making slop
+  workflowUsageMult: [1, 3], // a workflow never burns less than a steered agent
 }
 
 export function upgradeDef(id: string): UpgradeDef | undefined {
@@ -116,11 +120,10 @@ const REFUSAL: Record<Exclude<UpgradeStatus, 'available'>, (def: UpgradeDef) => 
   unaffordable: (d) => `${d.name} costs $${d.cost}. You cannot afford it.`,
 }
 
-/** What an active research still needs. */
-export function researchLeft(r: Research): { human: number; agent: number } {
+/** The agent work an active research still needs. */
+export function researchLeft(r: Research): number {
   const def = upgradeDef(r.id)
-  if (!def) return { human: 0, agent: 0 }
-  return { human: Math.max(0, def.humanSteps - r.humanDone), agent: Math.max(0, def.agentWork - r.agentDone) }
+  return def ? Math.max(0, def.agentWork - r.agentDone) : 0
 }
 
 /**
@@ -154,7 +157,7 @@ export function recomputeMods(s: GameState): void {
 export function contributeAgentWork(s: GameState, id: string, units: number): number {
   const r = researchOf(s, id)
   if (!r || !Number.isFinite(units) || units <= 0) return 0 // NaN work from a buggy caller must not finish research
-  const used = Math.min(units, researchLeft(r).agent)
+  const used = Math.min(units, researchLeft(r))
   if (used <= 0) return 0
   r.agentDone += used
   recordCommits(s, used) // research work lands in the repo like any other commit
@@ -163,8 +166,7 @@ export function contributeAgentWork(s: GameState, id: string, units: number): nu
 }
 
 function completeIfDone(s: GameState, r: Research): void {
-  const left = researchLeft(r)
-  if (left.human > 0 || left.agent > 0) return
+  if (researchLeft(r) > 0) return
   const def = upgradeDef(r.id)!
   s.upgrades.active = s.upgrades.active.filter((x) => x !== r)
   s.upgrades.owned.push(r.id)
@@ -180,18 +182,8 @@ function buy(s: GameState, id: string): void {
   const status = upgradeStatus(s, def)
   if (status !== 'available') return toast(s, REFUSAL[status](def), 'bad', 'home')
   if (!spend(s, def.cost, `Research: ${def.name}`)) return toast(s, REFUSAL.unaffordable(def), 'bad', 'home')
-  s.upgrades.active.push({ id, humanDone: 0, agentDone: 0, cooldown: 0 })
-  toast(s, `Researching ${def.name}. It needs ${def.humanSteps} clicks from you and ${def.agentWork} units from an agent.`, 'info', 'home')
-}
-
-/** One click of your own attention. Only lands on the Research tab, and once per cooldown. */
-function stepResearch(s: GameState, id: string): void {
-  if (s.player.homeTab !== 'research') return
-  const r = researchOf(s, id)
-  if (!r || r.cooldown > 0 || researchLeft(r).human <= 0) return
-  r.humanDone += 1
-  r.cooldown = RESEARCH_TUNING.stepCooldownSec
-  completeIfDone(s, r)
+  s.upgrades.active.push({ id, agentDone: 0 })
+  toast(s, `Researching ${def.name}. Point an agent at it: ${def.agentWork} units of work.`, 'info', 'home')
 }
 
 function daySummaryLines(s: GameState, summary: DaySummary): void {
@@ -209,15 +201,9 @@ export const upgradesSystem: System = {
   onDayStart(s) {
     s.upgrades.doneToday = []
   },
-  tick(s, dt) {
-    // The epsilon keeps a 1.2 s cooldown at 12 ticks of 0.1 s instead of 13 from float drift.
-    for (const r of s.upgrades.active) if (r.cooldown > 0) r.cooldown = r.cooldown - dt > 1e-9 ? r.cooldown - dt : 0
-  },
   handle(s, a) {
-    if (a.type !== 'upgrades/buy' && a.type !== 'upgrades/step') return false
-    if (!canUse(s, 'home')) return true
-    if (a.type === 'upgrades/buy') buy(s, a.id)
-    else stepResearch(s, a.id)
+    if (a.type !== 'upgrades/buy') return false
+    if (canUse(s, 'home')) buy(s, a.id)
     return true
   },
   onEvent(s, ev) {

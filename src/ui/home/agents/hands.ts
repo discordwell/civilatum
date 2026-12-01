@@ -1,8 +1,7 @@
 // The player's hands on the home laptop: every action a key or a click takes, with its sound and the juice it
 // needs to remember. Keys and buttons both call these, so a click and a keystroke never feel different.
 import { canSend, currentCard } from '../../../sim/systems/agents'
-import { researchLeft } from '../../../sim/systems/upgrades'
-import type { Action, Agent, GameState, HomeTab, Research } from '../../../sim/types'
+import type { Action, Agent, GameState, HomeTab } from '../../../sim/types'
 import { sfx } from '../../audio'
 import { act } from '../../store'
 import { homeJuice, noteSend, notePick, noteTyping } from './juice'
@@ -37,16 +36,6 @@ export function decide(a: Agent, pick: Pick): void {
   sfx('click', 'home')
   notePick(homeJuice(), a.id, pick, card)
   act(pick === 'punt' ? { type: 'agents/punt', agentId: a.id } : { type: 'agents/decide', agentId: a.id, optionId: pick.optionId })
-}
-
-/** One step of your attention on a research, or a refusal sound while it cools down. */
-export function stepResearch(r: Research): void {
-  if (r.cooldown > 0 || researchLeft(r).human <= 0) {
-    sfx('deny', 'home')
-    return
-  }
-  sfx('click', 'home')
-  act({ type: 'upgrades/step', id: r.id })
 }
 
 /** Any other button on the home laptop. */

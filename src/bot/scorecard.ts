@@ -63,6 +63,13 @@ export function scorecard(name: string, results: readonly GameResult[]): string 
     const xs = results.flatMap((r) => (r.days[i] ? [r.days[i]!] : []))
     return xs.length ? `${f0(med(xs.map((d) => d.usageSpent)))}/${f0(med(xs.map((d) => d.usageCap)))}` : '-'
   }).join(' ')}   agents d1..8: ${byDay((d) => d.agentsRunning * 10).split(' ').map((x) => (x === '-' ? x : f1(Number(x) / 10))).join(' ')}`)
+  // (user, 2026-11-30) "there should be an 'agent efficiency' metric": the fleet's output per usage unit, and the wrong
+  // turns behind it, a game: steered by you, caught by the orchestrator, missed.
+  const turnsAGame = (k: (d: GameResult['days'][number]) => number) => f1(med(results.map((r) => r.days.reduce((n, d) => n + k(d), 0))))
+  out.push(
+    `  efficiency d1..8: ${byDay((d) => d.efficiency)}%   wrong turns a game: steered ${turnsAGame((d) => d.steered)}` +
+      `  caught ${turnsAGame((d) => d.caught)}  missed ${turnsAGame((d) => d.landed)}   slams a game ${turnsAGame((d) => d.slams)}`,
+  )
   const recruit = results.flatMap((r) => (r.milestones.recruitDays.length ? [r.milestones.recruitDays[0]!] : []))
   const recruitTier = results.flatMap((r) => {
     const d = r.milestones.recruitDays[0]

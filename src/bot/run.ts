@@ -2,11 +2,12 @@
 // condenses a batch into the numbers the balance pass reads.
 import { createGame, dispatch, step } from '../sim/core'
 import { TICK_SEC } from '../sim/types'
-import type { BossTextKind, Ending, GameState, Realism, View } from '../sim/types'
+import type { BossTextKind, Ending, GameEvent, GameState, Realism, View } from '../sim/types'
 import { TIERS } from '../content/tiers'
 import { headingTo } from '../sim/player'
 import { VIEW_IDS, inApartment, perView } from '../sim/world'
 import { NEIGHBOR_TUNING, friendshipToAsk, neighborDef, recruitedCount } from '../sim/systems/neighbors'
+import { efficiency } from '../sim/systems/agents'
 import { Player } from './player'
 import { PriorityPolicy, type Profile } from './policies'
 
@@ -43,6 +44,11 @@ export interface DayRecord {
   cloudBoxes: number // rented at day end
   revenue: number // Civilatum sales tonight
   salary: number // pay and bonus tonight
+  efficiency: number // the fleet's output per usage unit today, in percent (agents/roster efficiency)
+  steered: number // wrong turns you steered today (user, 2026-11-30)
+  caught: number // wrong turns the orchestrator caught
+  landed: number // wrong turns nobody caught
+  slams: number // messages that found a working agent still re-reading the last one
 }
 
 /** When the run hit the moments the balance targets talk about. `sec` is real seconds played since the start. */
@@ -98,6 +104,7 @@ class DayTally {
   signIns = 0
   workReturns = 0
   private lastView: View = 'work'
+  private turns = { steered: 0, caught: 0, landed: 0, slams: 0 }
   private signingIn = false
   readonly views: Record<View, number> = perView()
 
@@ -110,6 +117,12 @@ class DayTally {
     const signingIn = s.work.signin !== null
     if (signingIn && !this.signingIn) this.signIns += 1
     this.signingIn = signingIn
+  }
+
+  /** Count the day's wrong turns and slams. */
+  event(ev: GameEvent): void {
+    if (ev.type === 'wrongTurn' && ev.stage !== 'taken') this.turns[ev.stage] += 1
+    else if (ev.type === 'promptSent' && ev.kind === 'slam') this.turns.slams += 1
   }
 
   record(s: GameState): DayRecord {
@@ -145,7 +158,10 @@ class DayTally {
       cloudBoxes: s.compute.cloudBoxes,
       revenue: s.project.revenueToday,
       salary: (s.summary?.money ?? []).filter((m) => /salary|bonus/i.test(m.label)).reduce((sum, m) => sum + (m.amount ?? 0), 0),
+      efficiency: Math.round((efficiency(s.agents.outToday, s.agents.usedToday) ?? 0) * 100),
+      ...this.turns,
     }
+    this.turns = { steered: 0, caught: 0, landed: 0, slams: 0 }
     this.ticks = 0
     this.activeSum = 0
     this.signIns = 0
@@ -211,6 +227,7 @@ export function runGame(o: RunOptions): GameResult {
   const ms: Milestones = { tiers: [], firstBuy: null, incidentDay: null, phishClicks: [], congressDays: [], recruitDays: [], firstCloudDay: null, reveal: null, mostRecruits: 0, bossTexts: [] }
   const watch = (sec: number): void => {
     for (const ev of s.outbox) {
+      tally.event(ev)
       if (ev.type === 'upgradeDone') done.push({ id: ev.id, day: s.clock.day })
       else if (ev.type === 'tierUp') ms.tiers.push({ tier: ev.tier, day: s.clock.day, sec })
       else if (ev.type === 'incidentStarted') ms.incidentDay ??= s.clock.day

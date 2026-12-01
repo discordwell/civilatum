@@ -107,6 +107,11 @@ function eventCues(ev: GameEvent, s: GameState, mem: CueMemory): Cue[] {
       return agentStatusCues(ev, s)
     case 'agentOffRails':
       return [cue('offRails', { n: ev.severity })]
+    // A wrong turn sounds like drift once the hooks chime (agentVisibility 2): research makes it easier to spot, never
+    // necessary (user, 2026-11-30). Your steer rings like a right call.
+    case 'wrongTurn':
+      if (ev.stage === 'taken') return s.mods.agentVisibility >= 2 ? [cue('drift')] : []
+      return ev.stage === 'steered' ? [cue('decisionRight', { v: 0.7 })] : []
     case 'decisionMade': {
       // An autonomous agent punts its own cards without asking you, and without a sound.
       const agent = s.agents.list.find((a) => a.id === ev.agentId)

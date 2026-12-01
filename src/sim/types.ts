@@ -216,6 +216,17 @@ export type AgentStatus =
   | 'deciding' // waiting on a decision card
   | 'limited' // its account hit the usage limit
   | 'offline' // no machine slot for it
+/**
+ * What a sent prompt did: started a run, steered a working agent off a wrong turn, nudged one on course, or slammed
+ * one still re-reading the last message (it gains nothing and re-reads longer).
+ */
+export type PromptKind = 'start' | 'steer' | 'nudge' | 'slam'
+/**
+ * Who started the run: your prompt, a decision card, or the orchestrator's ticket. A card's run ends in a plain stop (a
+ * card never follows a card); a ticket's run is a workflow's to its end, and burns the workflow's usage
+ * (lifecycle `inWorkflow`) even with long-running mode turned off part way.
+ */
+export type RunFrom = 'prompt' | 'card' | 'ticket'
 export type AgentTarget = { kind: 'game' } | { kind: 'refactor' } | { kind: 'upgrade'; id: string }
 export interface TermLine { text: string; tone: 'out' | 'good' | 'warn' | 'bad' | 'user' | 'dim' }
 export interface Agent {
@@ -225,7 +236,7 @@ export interface Agent {
   status: AgentStatus
   target: AgentTarget
   momentum: number // 0..~1.6 output multiplier from the last prompt; decays over the run
-  momentumStart: number // momentum the current run started at; it falls linearly to 30% of this
+  momentumStart: number // momentum the current run started at; it falls linearly to AGENT_TUNING.momentumEndShare of this
   runLeft: number // seconds of productive run left
   runTotal: number
   sincePrompt: number // seconds
@@ -236,7 +247,16 @@ export interface Agent {
   permission: { command: string; risky: boolean; waited: number } | null
   decision: { cardId: string; waited: number } | null
   lastOutcome: string // one-line result of the last decision, shown in the pane
-  cardRun: boolean // this run came from a decision card, so it ends in a plain stop: a card never follows a card
+  runFrom: RunFrom // who started this run
+  cold: boolean // a new session that has not read the codebase yet: its first prompt starts with the read
+  // (user, 2026-11-30) "if I give a prompt to my agent mid-stream, I'm going to get more bang for my buck than if I
+  // had written twice as much in my initial prompt." A run can take one wrong turn, which shows in its stream.
+  course: { turnId: string; sec: number } | null // the wrong turn it is on, nobody has steered it back yet: seconds since
+  turned: boolean // this run took its wrong turn already
+  interrupts: number // messages sent it mid-run, fading (AGENT_TUNING.interruptFadeSec); each makes it re-read more
+  rereadLeft: number // seconds re-reading its context after a message mid-run: it burns usage and makes nothing
+  effOut: number // its recent output and usage, each fading (AGENT_TUNING.effWindowSec): efficiency is their ratio
+  effUse: number
   lines: TermLine[] // recent terminal output, capped
   rate: number // current signed output units per second
   totalOutput: number
@@ -249,6 +269,10 @@ export interface AgentsState {
   seenCards: string[] // decision cards already shown this run
   seenPrompts: number // index into the prompt corpus
   offRailsToday: number
+  effOut: number // the fleet's recent output and usage, fading like each agent's
+  effUse: number
+  outToday: number // the fleet's output and usage since this morning
+  usedToday: number
 }
 
 // ---------- compute (owner: compute) ----------
@@ -313,12 +337,11 @@ export interface UpgradeDef {
   category: UpgradeCategory
   tier: number // project tier that unlocks it
   cost: number // money, paid when you start it
-  humanSteps: number // clicks of your own attention (each has a short cooldown)
   agentWork: number // output units an agent must spend on it
   requires: string[]
   mods: ModDelta[]
 }
-export interface Research { id: string; humanDone: number; agentDone: number; cooldown: number }
+export interface Research { id: string; agentDone: number }
 export interface UpgradesState {
   owned: string[]
   active: Research[]
@@ -331,11 +354,14 @@ export interface Mods {
   agentBaseRate: number // output units/sec at momentum 1
   promptBoost: number // momentum given by a full-quality prompt
   runLengthSec: number // how long a prompt keeps an agent productive
-  multiAgentFalloff: number // efficiency of the nth concurrent agent = falloff^(n-1)
+  multiAgentFalloff: number // output share of the nth active agent on the same target = falloff^(n-1)
   minPromptChars: number
   fullPromptChars: number
   charsPerKey: number // prompt chars per keystroke
   autonomousUnlocked: boolean // long-running mode
+  workflowUsageMult: number // usage a long-running agent burns, times a steered one's: workflows are less efficient
+  orchestrated: boolean // a long-running agent past its run gets its next task from an orchestrator instead of drifting
+  wrongTurnRate: number // multiplier on how often a working agent takes a wrong turn; 0 = never
   driftRate: number // how fast an autonomous agent goes off the rails
   driftFloor: number // most negative momentum a drifting agent reaches
   offRailsRate: number // multiplier on off-the-rails incidents
@@ -349,6 +375,7 @@ export interface Mods {
   slopDecay: number // slop removed per second (tests, CI)
   // visibility: what the terminals tell you without reading them
   agentVisibility: number // 0 raw terminals, 1 status lights, 2 momentum bars and chimes, 3 fleet dashboard
+  effMeter: boolean // each pane and the fleet show their efficiency, output per usage unit
   crossAlerts: boolean // the laptop you are not looking at shows a labelled alert instead of a glow
   feedRadar: number // 0..1 chance a feed post about a live work emergency is tagged so it stands out
   // compute
@@ -570,7 +597,6 @@ export type Action =
   | { type: 'compute/rentCloud'; boxes: number } // absolute count
   | { type: 'compute/setOverage'; on: boolean }
   | { type: 'upgrades/buy'; id: string }
-  | { type: 'upgrades/step'; id: string } // one click of your own attention
   | { type: 'feed/read' }
   | { type: 'feed/closeIssue'; issueId: string } // cite the Code of Conduct
   | { type: 'feed/fixIssue'; issueId: string }
@@ -616,7 +642,10 @@ export type GameEvent =
   | { type: 'nodeContained'; nodeId: string }
   | { type: 'breachStage'; stage: number }
   | { type: 'breachPublic' }
-  | { type: 'promptSent'; agentId: string; quality: number }
+  // kind: a new run, a steer back off a wrong turn, or a nudge to an agent on course (user, 2026-11-30)
+  | { type: 'promptSent'; agentId: string; quality: number; kind: PromptKind }
+  // steered by you, caught by the orchestrator (a long-running agent it runs), or landed: nobody caught it
+  | { type: 'wrongTurn'; agentId: string; turnId: string; stage: 'taken' | 'steered' | 'caught' | 'landed' }
   | { type: 'agentStatus'; agentId: string; status: AgentStatus; from: AgentStatus }
   | { type: 'agentOffRails'; agentId: string; contentId: string; title: string; severity: number }
   | { type: 'decisionMade'; agentId: string; cardId: string; correct: boolean; punted: boolean }

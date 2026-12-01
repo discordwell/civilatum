@@ -40,7 +40,7 @@ describe('a locked work laptop (user, 2026-11-27)', () => {
     s.work.meetings[2]!.state = 'ringing'
     for (const ev of work) expect(hear(s, ev), ev.type).toEqual([])
     expect(ringHeard(s)).toBeUndefined()
-    expect(ids(hear(s, { type: 'promptSent', agentId: 'agent1', quality: 1 }))).toEqual(['promptSpin']) // home is not locked
+    expect(ids(hear(s, { type: 'promptSent', agentId: 'agent1', quality: 1, kind: 'start' }))).toEqual(['promptSpin']) // home is not locked
     s.mods.crossAlerts = true
     for (const ev of work) expect(hear(s, ev).length, ev.type).toBeGreaterThan(0)
     expect(ringHeard(s)?.id).toBe('m3')
@@ -85,7 +85,7 @@ describe('which events make which sounds', () => {
     expect(hear(s, { type: 'emailArrived', emailId: 'e1', urgency: 3 })).toEqual([{ id: 'mail', side: 'work', p: { n: 3 } }])
     expect(hear(s, { type: 'emailHandled', emailId: 'e1', action: 'archive', by: 'you', result: 'wrong' })[0]!.side).toBe('work')
     expect(hear(s, { type: 'nodeCompromised', nodeId: 'n1' })[0]!.side).toBe('work')
-    expect(hear(s, { type: 'promptSent', agentId: 'agent1', quality: 0.9 })[0]!.side).toBe('home')
+    expect(hear(s, { type: 'promptSent', agentId: 'agent1', quality: 0.9, kind: 'start' })[0]!.side).toBe('home')
     expect(hear(s, { type: 'usageLimit', accountId: 'acct1' })[0]!.side).toBe('home')
     expect(hear(s, { type: 'tierUp', tier: 4 })).toEqual([{ id: 'tierUp', side: 'center', p: { n: 4 } }])
     // A neighbour at your door has to be heard from any view, the hallway included.
@@ -108,6 +108,21 @@ describe('which events make which sounds', () => {
     expect(hear(s, status('working', 'idle', 'agent3'))[0]!.p).toEqual({ n: 2 })
     // Going idle from a reset or a usage limit is not "stopping".
     expect(hear(s, status('limited', 'idle'))).toEqual([])
+  })
+
+  // (user, 2026-11-30) The stream shows a wrong turn at any visibility; the hooks' chime only makes it easier to catch.
+  it('sounds a wrong turn only once the hooks chime, and your steer like a right call', () => {
+    const s = busyState()
+    const turn = (stage: 'taken' | 'steered' | 'caught' | 'landed') => ({ type: 'wrongTurn', agentId: 'agent1', turnId: 'square-grid', stage }) as const
+    for (const vis of [0, 1]) {
+      s.mods.agentVisibility = vis
+      expect(hear(s, turn('taken'))).toEqual([])
+    }
+    s.mods.agentVisibility = 2
+    expect(ids(hear(s, turn('taken')))).toEqual(['drift'])
+    expect(ids(hear(s, turn('steered')))).toEqual(['decisionRight'])
+    expect(hear(s, turn('caught'))).toEqual([])
+    expect(hear(s, turn('landed'))).toEqual([])
   })
 
   it('always sounds a permission prompt, whatever the visibility', () => {

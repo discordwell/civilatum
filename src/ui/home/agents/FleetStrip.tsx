@@ -8,7 +8,7 @@ import { momentumScale, needsYou, statusView } from './model'
 function shortState(a: Agent): string {
   switch (a.status) {
     case 'working':
-      return fmtTimer(a.runLeft)
+      return a.course ? 'off course' : fmtTimer(a.runLeft)
     case 'idle':
       return 'waiting'
     case 'blocked':

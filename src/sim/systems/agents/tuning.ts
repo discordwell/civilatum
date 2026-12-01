@@ -5,10 +5,45 @@ import type { OffRailsDef } from '../../../content/types'
 import { clamp } from '../../util'
 
 export const AGENT_TUNING = {
-  /** A run's momentum falls linearly to this share of where it started. */
-  momentumEndShare: 0.3,
+  /**
+   * A run's momentum falls linearly to this share of where it started. 0.45 (was 0.3): re-prompting a working agent
+   * no longer restarts its run (user, 2026-11-30), so a run you let finish must carry more of the output.
+   */
+  momentumEndShare: 0.45,
   /** Prompt momentum = promptBoost * (floor + (1 - floor) * quality). */
   promptFloorShare: 0.4,
+  /**
+   * How fast quality saturates with length: quality = (1 - e^(-k x)) / (1 - e^(-k)), x = length / fullPromptChars.
+   * (user, 2026-11-30) "if I give a prompt to my agent mid-stream, I'm going to get more bang for my buck than if I had
+   * written twice as much in my initial prompt": at k 3, a prompt twice as long as half a full one is worth 12% more.
+   */
+  promptCurve: 3,
+  /** A working agent takes a wrong turn this often per second, times mods.wrongTurnRate and the tier's turnMult: at most one a run. */
+  turnPerSec: 1 / 25,
+  /** Share of its output an agent on a wrong turn still makes count. */
+  offCourseShare: 0.15,
+  /** Seconds on a wrong turn before it lands: the agent finds out the hard way. */
+  turnLandSec: 8,
+  /** A wrong turn that lands keeps this share of the momentum, and re-reads this many seconds of usage at once. */
+  turnLandMomentum: 0.65,
+  turnLandUsageSec: 4,
+  /** Slop a faked test leaves when its wrong turn lands. */
+  turnLandSlop: 3,
+  /** A steer off a wrong turn: momentum = promptBoost * steerBoost, falling over the rest of the run. */
+  steerBoost: 1.15,
+  /** A message to a working agent on course: momentum + promptBoost * nudgeBoost, if none came in the last while. */
+  nudgeBoost: 0.06,
+  /**
+   * A new pane's first run starts by reading the codebase this long: usage burns, nothing gets made. Closing a working
+   * pane and opening a fresh one is then worth less than letting the run go (balance rule).
+   */
+  coldReadSec: 3,
+  /** Every message to a working agent interrupts it: it re-reads rereadSec * interrupts, capped. They fade at 1 per fade. */
+  rereadSec: 1,
+  rereadMaxSec: 6,
+  interruptFadeSec: 10,
+  /** A nudge gains anything only while the interrupts it found were under this. */
+  nudgeQuietBelow: 0.5,
   /** A working agent raises a permission prompt about this often, divided by mods.permissionRate. */
   permissionMeanSec: 45,
   /** Share of the remaining run lost by denying a safe command. */
@@ -21,8 +56,6 @@ export const AGENT_TUNING = {
   allowRiskyIncidentChance: 0.5,
   /** Momentum an agent past its run loses per second, times mods.driftRate. */
   driftPerSec: 0.03,
-  /** An autonomous agent burns this many times the usage of one you prompt: long-running mode is expensive. */
-  autonomousUsageMult: 1.5,
   /** Off-the-rails incidents per second at drift 1, times mods.offRailsRate. */
   offRailsPerSec: 0.02,
   /** A wrong decision buys a run this share of runLengthSec, at this momentum. */
@@ -36,6 +69,16 @@ export const AGENT_TUNING = {
   /** A status line stays the last line at least this long before chatter resumes. */
   statusLinePause: 1.6,
   maxLines: 40,
+  /**
+   * An orchestrator's ticket for a long-running agent past its run starts it at this share of promptBoost. As good as
+   * a full prompt: a workflow costs its usage (mods.workflowUsageMult) and the wrong turns it catches late, not its
+   * prompts.
+   */
+  ticketShare: 1,
+  /** The orchestrator catches a wrong turn of a long-running agent it runs after this long, and sets it back on its ticket. */
+  orchestratorCatchSec: 4,
+  /** Efficiency is measured over about this many seconds: older output and usage fade. */
+  effWindowSec: 20,
   /** Drift at or above these picks the medium and severe drift lines. */
   driftMedium: 0.34,
   driftSevere: 0.67,

@@ -116,8 +116,7 @@ function violations(s: GameState): string[] {
     const def = upgradeDef(r.id)
     must(!!def, `unknown research ${r.id}`)
     if (!def) continue
-    must(r.cooldown >= 0 && r.cooldown <= RESEARCH_TUNING.stepCooldownSec, `${r.id} cooldown ${r.cooldown}`)
-    must(Number.isFinite(r.agentDone) && r.humanDone <= def.humanSteps && r.agentDone <= def.agentWork + 1e-9, `${r.id} overfilled`)
+    must(Number.isFinite(r.agentDone) && r.agentDone <= def.agentWork + 1e-9, `${r.id} overfilled`)
     must(!u.owned.includes(r.id), `${r.id} owned and in research`)
   }
   must(new Set(u.owned).size === u.owned.length, 'owned twice')
@@ -146,10 +145,7 @@ describe('a scripted first day', () => {
     const RATE = 0.4
     expect(RATE * 290).toBeLessThan(TIERS[0]!.need + TIERS[1]!.need)
     hire(se, () => RATE)
-    const mashResearch = (x: Session) => {
-      for (const r of [...x.s.upgrades.active]) act(x, { type: 'upgrades/step', id: r.id })
-    }
-    play(se, 1000, mashResearch) // until bedtime ends the day
+    play(se, 1000) // until bedtime ends the day
     const s = se.s
 
     // the research landed, once each, and its mods are live
@@ -192,7 +188,7 @@ describe('a scripted first day', () => {
 })
 
 describe('actions from the wrong place or time', () => {
-  /** Tier 1 reached, CLAUDE.md in research with no clicks, sitting at the Research tab. */
+  /** Tier 1 reached, CLAUDE.md in research with no agent work yet, sitting at the Research tab. */
   function ready(): Session {
     const se = newSession()
     act(se, { type: 'clock/startDay' })
@@ -221,24 +217,19 @@ describe('actions from the wrong place or time', () => {
       const wishlists = s.project.wishlists
       const events = se.events.length
       act(se, { type: 'upgrades/buy', id: 'coffee' })
-      act(se, { type: 'upgrades/step', id: 'claude-md' })
       act(se, { type: 'feed/postScreenshot' })
 
       expect(s.economy.money).toBe(money)
       expect(s.upgrades.active.map((r) => r.id)).toEqual(['claude-md'])
-      expect(s.upgrades.active[0]!.humanDone).toBe(0)
       expect(s.project.wishlists).toBe(wishlists)
       expect(canPostScreenshot(s)).toBe(true)
       expect(se.events.slice(events)).toEqual([]) // not even a refusal toast
     })
   }
 
-  it('takes research clicks only on the Research tab, but buys and posts from any home tab', () => {
+  it('buys and posts from any home tab', () => {
     const se = ready()
     act(se, { type: 'player/homeTab', tab: 'agents' })
-    act(se, { type: 'upgrades/step', id: 'claude-md' })
-    expect(se.s.upgrades.active[0]!.humanDone).toBe(0)
-
     act(se, { type: 'upgrades/buy', id: 'coffee' })
     act(se, { type: 'feed/postScreenshot' })
     expect(se.s.upgrades.active.map((r) => r.id)).toEqual(['claude-md', 'coffee'])
@@ -275,16 +266,9 @@ describe('day rollover', () => {
     act(se, { type: 'clock/startDay' })
     sitAtHome(se, 'research')
     act(se, { type: 'upgrades/buy', id: 'more-ram' })
-    act(se, { type: 'upgrades/step', id: 'more-ram' })
-    play(se, RESEARCH_TUNING.stepCooldownSec)
-    act(se, { type: 'upgrades/step', id: 'more-ram' })
     const ramWork = upgradeDef('more-ram')!.agentWork - 1 // all but one unit, so it carries over
     contributeAgentWork(s, 'more-ram', ramWork)
     act(se, { type: 'upgrades/buy', id: 'coffee' }) // finished today
-    for (let i = 0; i < 3; i++) {
-      act(se, { type: 'upgrades/step', id: 'coffee' })
-      play(se, RESEARCH_TUNING.stepCooldownSec)
-    }
     contributeAgentWork(s, 'coffee', 10)
     addOutput(s, 100, null)
     loseProgress(s, 3)
@@ -296,7 +280,7 @@ describe('day rollover', () => {
     act(se, { type: 'clock/nextDay' })
 
     expect(s.clock.day).toBe(2)
-    expect(s.upgrades.active).toEqual([{ id: 'more-ram', humanDone: 2, agentDone: ramWork, cooldown: expect.any(Number) }])
+    expect(s.upgrades.active).toEqual([{ id: 'more-ram', agentDone: ramWork }])
     expect(s.upgrades.doneToday).toEqual([])
     expect(s.project).toMatchObject({ tier: 1, wishlists: 25, lastScreenshotTier: 1, outputToday: 0, wishlistsToday: 0, lostToday: 0, screenshotsToday: 0, revenueToday: 0 })
     expect(s.project.progress).toBeCloseTo(100 - TIERS[0]!.need - 3) // 100 pushed, tier 0 filled, 3 lost
@@ -307,11 +291,6 @@ describe('day rollover', () => {
     expect(ofType(se, 'screenshotPosted').length).toBe(1)
     expect(se.toasts.at(-1)).toBe('You already posted this tier. Reach the next one first.')
 
-    for (let i = 0; i < 4; i++) {
-      act(se, { type: 'upgrades/step', id: 'more-ram' }) // the first may still wait out last night's cooldown
-      play(se, RESEARCH_TUNING.stepCooldownSec)
-    }
-    expect(s.upgrades.active[0]!.humanDone).toBe(4)
     contributeAgentWork(s, 'more-ram', 100)
     play(se, 0.1)
     expect(s.upgrades.owned).toEqual(['coffee', 'more-ram'])
@@ -459,10 +438,6 @@ describe('bad numbers from another unit', () => {
     act(se, { type: 'clock/startDay' })
     sitAtHome(se, 'research')
     act(se, { type: 'upgrades/buy', id: 'claude-md' })
-    for (let i = 0; i < 3; i++) {
-      act(se, { type: 'upgrades/step', id: 'claude-md' })
-      play(se, RESEARCH_TUNING.stepCooldownSec)
-    }
     addOutput(s, 40, null)
     addSlop(s, 10)
     const before = JSON.stringify({ project: s.project, upgrades: s.upgrades })
@@ -475,14 +450,14 @@ describe('bad numbers from another unit', () => {
       expect(contributeAgentWork(s, 'claude-md', bad)).toBe(0)
     }
     expect(JSON.stringify({ project: s.project, upgrades: s.upgrades })).toBe(before)
-    expect(s.upgrades.active.map((r) => r.id)).toEqual(['claude-md']) // the clicks are in, but no agent work yet
+    expect(s.upgrades.active.map((r) => r.id)).toEqual(['claude-md']) // no agent work yet
     play(se, 3)
     checkInvariants(s)
   })
 })
 
 describe('a long run', () => {
-  /** A player who sits at the Research tab: buys the cheapest research, mashes every research, posts each tier. */
+  /** A player who sits at the Research tab: buys the cheapest research and posts each tier. */
   function playerTurn(se: Session) {
     const s = se.s
     if (s.clock.phase === 'brief') return act(se, { type: 'clock/startDay' })
@@ -494,7 +469,6 @@ describe('a long run', () => {
     for (const def of [...UPGRADES].sort((a, b) => a.cost - b.cost)) {
       if (upgradeStatus(s, def) === 'available') act(se, { type: 'upgrades/buy', id: def.id })
     }
-    for (const r of [...s.upgrades.active]) act(se, { type: 'upgrades/step', id: r.id })
     if (canPostScreenshot(s)) act(se, { type: 'feed/postScreenshot' })
   }
   /** Agents that mostly work, drift into slop for 3 s in every 40, refactor when slop builds and now and then wreck progress. */
