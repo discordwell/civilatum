@@ -83,13 +83,20 @@ function WorkLaptop() {
   // ---- view state ----
   const app = s.work.app
   const sorted = sortInbox(s.work.emails, s.clock.elapsedSec, m.sortKeys, m.sort)
-  m.picked = showSelection(sorted, m.picked, performance.now())
+  const now = performance.now()
+  // Each app's front item comes up by itself only while you see it: an email that replaced yours while Slacker was in
+  // front comes up when you Tab back, and waits SHOWN_ARM_MS from then. (Rules re-check, round 3) It came up unseen,
+  // and the Backspace you meant for the email you had left archived it.
+  if (app === 'mail') m.picked = showSelection(sorted, m.picked, now)
   const selectedId = m.picked.id
   if (selectedId && app === 'mail') m.read.add(selectedId)
   const selected = sorted.find((e) => e.id === selectedId) ?? null
   const queue = chatQueue(s.work.pings)
-  if (app === 'chat') m.focus = showPing(s.work.pings, m.focus, performance.now())
+  if (app === 'chat') m.focus = showPing(s.work.pings, m.focus, now)
   const front = frontPing(s.work.pings, m.focus.id)
+  // The keys that act on the front item unread (Enter, Backspace, Slacker's digits) light when they would act on it,
+  // as a card's option numbers do at home.
+  const keysLit = settled(app === 'mail' ? m.picked : m.focus, now)
   // (user, 2026-11-30) A message that arrives while the mail is in front shows a brief preview in Slacker's corner.
   const preview = app === 'mail' && m.preview && s.clock.elapsedSec - m.preview.at <= PREVIEW_SEC ? (queue.find((p) => p.id === m.preview!.pingId) ?? null) : null
 
@@ -405,13 +412,14 @@ function WorkLaptop() {
             reply={selected ? replyView(selected) : null}
             mash={mash}
             enterTo={enterTo}
+            arming={!keysLit}
             next={next}
             raised={flash.on === 'mail'}
             status={jokes.line?.where === 'mail' ? jokes.line.text : null}
             joke={joke}
           />
         ) : (
-          <Slacker s={s} front={front} queue={queue} memory={m} next={next} onAnswer={answerPing} onFocus={focusPing} away={away} raised={flash.on === 'chat'} note={jokes.line?.where === 'chat' ? jokes.line.text : null} />
+          <Slacker s={s} front={front} queue={queue} memory={m} next={next} onAnswer={answerPing} onFocus={focusPing} arming={!keysLit} away={away} raised={flash.on === 'chat'} note={jokes.line?.where === 'chat' ? jokes.line.text : null} />
         )}
         <Soc s={s} rate={rate} raised={flash.on === 'soc'} next={next} pops={m.pops} onContain={contain} onRestore={restore} />
         {app === 'mail' ? (

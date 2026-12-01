@@ -60,7 +60,10 @@ export const SHOWN_ARM_MS = 600
 /** Whether keys that act on what is in front unread may: it has been there SHOWN_ARM_MS, or you put it there. */
 export const settled = (shown: Shown, now: number): boolean => now - shown.at >= SHOWN_ARM_MS
 
-/** The selection now (pickSelection): the same email keeps its time, another came up by itself, at `now`. */
+/**
+ * The selection now (pickSelection): the same email keeps its time, another came up by itself, at `now`. Only while the
+ * mail is in front: one that changed while Slacker was comes up when you Tab back.
+ */
 export function showSelection(sorted: readonly Email[], picked: Shown, now: number): Shown {
   const id = pickSelection(sorted, picked.id)
   return id === picked.id ? picked : { id, at: now }
@@ -206,7 +209,8 @@ export function frontPing(pings: readonly Ping[], focusedId: string | null): Pin
  * Slacker's conversation in front while you look at Slacker: it stays until it is answered or runs out, so a new ping
  * waits in the list instead of pushing the one you are reading out of the way. (Rules play-test, round 3) With none
  * brought forward the pane showed whichever ping ran out first, every frame, and a new one with a shorter clock took
- * the pane and the digit meant for the one being read. One that comes up by itself does so at `now`.
+ * the pane and the digit meant for the one being read. One that comes up by itself does so at `now`. Only while
+ * Slacker is in front, as showSelection.
  */
 export function showPing(pings: readonly Ping[], focus: Shown, now: number): Shown {
   const id = frontPing(pings, focus.id)?.id ?? null

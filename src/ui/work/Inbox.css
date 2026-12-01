@@ -173,6 +173,10 @@
 
 .wi-acts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .wi-acts .k-btn.k-gov { height: 22px; padding: 0 9px; }
+/* Arming, as on a card at home: an email that came up by itself takes Enter and Backspace a moment later, and their
+   caps light then. */
+.wi-acts .k-kbd, .wi-head-checked .k-kbd { transition: opacity 0.18s ease-out, filter 0.18s ease-out; }
+.wi.is-arming .wi-acts .k-kbd, .wi.is-arming .wi-head-checked .k-kbd { opacity: 0.28; filter: grayscale(1); }
 
 /* resolved: stamped, tinted, gone in a moment */
 .wi-res { animation: none; }

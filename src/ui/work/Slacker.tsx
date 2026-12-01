@@ -41,12 +41,13 @@ interface SlackerProps {
   next: Next
   onAnswer: (pingId: string, reply: number) => void
   onFocus: (pingId: string) => void
+  arming: boolean // the conversation in front came up by itself just now: its digits wait (model settled)
   away: boolean
   raised: boolean
   note: string | null // the work laptop's one-line reply (a refused key, a desktop joke), which mail shows in its status bar
 }
 
-export function Slacker({ s, front, queue, memory, next, onAnswer, onFocus, away, raised, note }: SlackerProps) {
+export function Slacker({ s, front, queue, memory, next, onAnswer, onFocus, arming, away, raised, note }: SlackerProps) {
   const pop = latestPop(memory.pops, 'ping:')
   const resolved = s.work.pings.filter((p) => p.state !== 'open')
   // With nothing open, the last answered ping stays on screen with its result until it leaves.
@@ -106,7 +107,7 @@ export function Slacker({ s, front, queue, memory, next, onAnswer, onFocus, away
         </nav>
         <main className="sk-main">
           {lastWord && <Receipt p={lastWord} chosen={memory.chosen.get(lastWord.id)} />}
-          {shown ? <Conversation key={shown.id} s={s} p={shown} chosen={memory.chosen.get(shown.id)} onAnswer={onAnswer} /> : <CaughtUp />}
+          {shown ? <Conversation key={shown.id} s={s} p={shown} chosen={memory.chosen.get(shown.id)} arming={arming} onAnswer={onAnswer} /> : <CaughtUp />}
           {pop && <PopTag key={pop.at} pop={pop} now={s.clock.elapsedSec} className="sk-pop" />}
           {note && (
             <div key={note} className="sk-note" role="status">
@@ -122,7 +123,7 @@ export function Slacker({ s, front, queue, memory, next, onAnswer, onFocus, away
   )
 }
 
-function Conversation({ s, p, chosen, onAnswer }: { s: GameState; p: Ping; chosen: number | undefined; onAnswer: (pingId: string, reply: number) => void }) {
+function Conversation({ s, p, chosen, arming, onAnswer }: { s: GameState; p: Ping; chosen: number | undefined; arming: boolean; onAnswer: (pingId: string, reply: number) => void }) {
   const isOpen = p.state === 'open'
   const sent = !isOpen && chosen !== undefined ? p.replies[chosen] : undefined
   return (
@@ -142,7 +143,7 @@ function Conversation({ s, p, chosen, onAnswer }: { s: GameState; p: Ping; chose
           </Message>
         )}
       </div>
-      <div className="sk-replies">
+      <div className={cx('sk-replies', arming && 'is-arming')}>
         <span className="sk-sugg">{SLACKER.suggested}</span>
         {p.replies.map((r, i) => (
           <button

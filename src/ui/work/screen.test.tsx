@@ -1,13 +1,13 @@
 // The work laptop as markup: what the screen says, rendered from a real game the way the shell renders it.
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createGame, dispatch, step } from '../../sim/core'
 import { TICK_SEC } from '../../sim/types'
 import type { GameState } from '../../sim/types'
 import { loadState } from '../store'
 import { MAIL_TIP, NOTICES } from './copy'
 import { memoryOf } from './memory'
-import { SLACKER_DIGITS, chatQueue, frontPing } from './model'
+import { SHOWN_ARM_MS, SLACKER_DIGITS, chatQueue, frontPing } from './model'
 import { Slacker } from './Slacker'
 import { WorkScreen } from './WorkScreen'
 
@@ -142,9 +142,47 @@ describe('Slacker (user, 2026-11-30)', () => {
     const s = chatWaiting()
     dispatch(s, { type: 'work/app', app: 'chat' })
     const slacker = (note: string | null) =>
-      renderToStaticMarkup(<Slacker s={s} front={frontPing(s.work.pings, null)} queue={chatQueue(s.work.pings)} memory={memoryOf(s)} next={null} onAnswer={() => {}} onFocus={() => {}} away={false} raised={false} note={note} />)
+      renderToStaticMarkup(<Slacker s={s} front={frontPing(s.work.pings, null)} queue={chatQueue(s.work.pings)} memory={memoryOf(s)} next={null} onAnswer={() => {}} onFocus={() => {}} arming={false} away={false} raised={false} note={note} />)
     expect(slacker(SLACKER_DIGITS)).toMatch(/class="sk-note" role="status">[\s\S]*Slackerbot[\s\S]*Slacker replies are on 1, 2 and 3\./)
     expect(slacker(null)).not.toContain('sk-note')
+  })
+})
+
+describe('what comes up by itself waits a moment for the keys that act on it unread', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+  /** Whether the mail app's Enter and Backspace caps, or Slacker's digit caps, are unlit (model settled). */
+  const mailArming = (markup: string): boolean => /class="k-govwin k-gov wi[^"]*\bis-arming\b/.test(markup)
+  const slackerArming = (markup: string): boolean => markup.includes('class="sk-replies is-arming"')
+
+  // (Rules re-check, round 3) The email you had ran out while Slacker was in front, and the one after it came up
+  // unseen: a Backspace 200 ms after Tab back archived it, an ask, as a wrong call.
+  it('counts an email that replaced yours while Slacker was in front from when you Tab back to it', () => {
+    const s = atWork()
+    for (let i = 0; i < 400 && !s.work.pings.some((p) => p.state === 'open'); i++) step(s, TICK_SEC)
+    let now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    html()
+    const left = memoryOf(s).picked.id!
+    now = 5000
+    expect(mailArming(html())).toBe(false) // on screen for a while: its keys are lit
+    dispatch(s, { type: 'work/app', app: 'chat' })
+    now = 6000
+    expect(slackerArming(html())).toBe(true) // Slacker's front conversation came up just now
+    now = 6000 + SHOWN_ARM_MS
+    expect(slackerArming(html())).toBe(false)
+    const e = s.work.emails.find((x) => x.id === left)!
+    e.timeLeft = TICK_SEC / 2
+    step(s, TICK_SEC)
+    expect(e.state).toBe('missed')
+    now = 6800
+    html() // Slacker is still in front: the next email has not come up yet
+    dispatch(s, { type: 'work/app', app: 'mail' })
+    now = 7700
+    expect(mailArming(html())).toBe(true) // and Enter and Backspace wait with them (model settled)
+    now = 7700 + SHOWN_ARM_MS
+    expect(mailArming(html())).toBe(false)
   })
 })
 

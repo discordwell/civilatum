@@ -125,6 +125,9 @@
 .sk-reply:disabled { opacity: 0.55; }
 .sk-reply.sk-reply-right { opacity: 1; border-color: #1f7a45; background: #e3f3e9; }
 .sk-reply.sk-reply-wrong { opacity: 1; border-color: var(--sk-badge); background: #fbe4e1; }
+/* Arming: a conversation that came up by itself takes its digits a moment later, and their caps light then. */
+.sk-reply .k-kbd { transition: opacity 0.18s ease-out, filter 0.18s ease-out; }
+.sk-replies.is-arming .k-kbd { opacity: 0.28; filter: grayscale(1); }
 .sk-composer { flex: none; display: flex; align-items: center; gap: 10px; margin: 0 16px 12px; height: 34px; padding: 0 12px; border: 1px solid #c9d3ce; border-radius: 8px; color: #9aa5a0; font-size: 13px; }
 .sk-composer span { margin-left: auto; font-size: 11px; color: var(--sk-dim); }
 
