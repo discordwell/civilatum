@@ -908,9 +908,12 @@ export class PriorityPolicy implements Brain {
       const status = more && upgradeStatus(s, more)
       if (status === 'available' || status === 'unaffordable') return status === 'available' && s.economy.money - more!.cost >= this.reserve(s) ? more!.id : null
     }
+    // A player who will never run an agent long-running (in staff mode, a sharp player waits for each stop's card)
+    // has no use for the workflows: their money and agent work go to the tower.
+    const skipWorkflows = !this.profile.autonomy && this.waitsForCards(s)
     for (const id of sp.order) {
       const def = upgradeDef(id)
-      if (!def) continue
+      if (!def || (skipWorkflows && WORKFLOW_RESEARCH.includes(id))) continue
       const status = upgradeStatus(s, def)
       if (status === 'owned' || status === 'researching' || status === 'tierLocked' || status === 'missingRequires') continue
       if (status === 'available' && s.economy.money - def.cost >= this.reserve(s)) return id

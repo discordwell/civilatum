@@ -10,6 +10,7 @@ export interface TierDef {
   previewNote: string
   bedtimeBonusMin: number // inspiration: extra minutes awake at this tier
   usageMult: number // usage an agent burns per second at this tier, times mods.usagePerOutput: a bigger codebase is more to read
+  turnMult: number // how often a working agent takes a wrong turn at this tier, times AGENT_TUNING.turnPerSec: more ways to go wrong
 }
 export interface PlanDef { id: PlanId; name: string; cap: number; pricePerDay: number }
 export interface SelfAccountDef { label: string; note: string } // one of the player's own accounts

@@ -1,6 +1,7 @@
 // One sim step for the fleet: usage, output, momentum, drift and the interruptions they roll.
 import type { Agent, AgentTarget, GameState } from '../../types'
 import { chancePerSec } from '../../rng'
+import { TIERS } from '../../../content/tiers'
 import { clamp } from '../../util'
 import { assignAccount, drawUsage, usagePerSec } from '../compute'
 import { issueDrag } from '../feed'
@@ -64,6 +65,16 @@ function deliver(s: GameState, a: Agent, units: number): void {
   }
 }
 
+/**
+ * How often a working agent takes a wrong turn now. The big codebase of the late tiers has more wrong ways to go
+ * (TierDef.turnMult), more than one person can watch for: (user, 2026-11-30) "If you're carefully watching the CoT
+ * and prompting a lot you're going to get some increase in efficiency but there's a lot of waiting", and of
+ * workflows, "ultimately to complete quickly you need to [use them]". The orchestrator watches the agents it runs.
+ */
+function turnRate(s: GameState): number {
+  return T.turnPerSec * s.mods.wrongTurnRate * (TIERS[s.project.tier]?.turnMult ?? 1)
+}
+
 function advanceRun(s: GameState, a: Agent, dt: number): void {
   const m = s.mods
   if (a.runTotal > 0) a.momentum -= ((1 - T.momentumEndShare) * a.momentumStart * dt) / a.runTotal
@@ -73,7 +84,7 @@ function advanceRun(s: GameState, a: Agent, dt: number): void {
     a.course.sec += dt
     if (m.orchestrated && inWorkflow(a) && a.course.sec >= T.orchestratorCatchSec) catchTurn(s, a)
     else if (a.course.sec >= T.turnLandSec) landTurn(s, a)
-  } else if (!a.turned && a.rereadLeft <= 0 && m.wrongTurnRate > 0 && chancePerSec(s, T.turnPerSec * m.wrongTurnRate, dt)) {
+  } else if (!a.turned && a.rereadLeft <= 0 && m.wrongTurnRate > 0 && chancePerSec(s, turnRate(s), dt)) {
     return takeTurn(s, a)
   }
   if (!m.skipPermissionsUnlocked && chancePerSec(s, m.permissionRate / T.permissionMeanSec, dt)) raisePermission(s, a)

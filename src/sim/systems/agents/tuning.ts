@@ -18,7 +18,7 @@ export const AGENT_TUNING = {
    * written twice as much in my initial prompt": at k 3, a prompt twice as long as half a full one is worth 12% more.
    */
   promptCurve: 3,
-  /** A working agent takes a wrong turn this often per second, times mods.wrongTurnRate: at most one a run. */
+  /** A working agent takes a wrong turn this often per second, times mods.wrongTurnRate and the tier's turnMult: at most one a run. */
   turnPerSec: 1 / 25,
   /** Share of its output an agent on a wrong turn still makes count. */
   offCourseShare: 0.15,

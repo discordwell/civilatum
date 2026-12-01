@@ -385,6 +385,38 @@ describe('prompting like real programming', () => {
     expect(g.of('wrongTurn')).toHaveLength(2) // one a run
   })
 
+  // (Recheck of round 3) A big codebase has more wrong ways to go: from Closed Beta, as usage goes 5x, wrong turns come
+  // twice as often, so nobody watches every stream and the orchestrator's catch is worth its usage.
+  it('takes wrong turns more often in the tiers where the codebase is big (TierDef.turnMult)', () => {
+    /** Share of 1 s runs that took a wrong turn, over a whole day at the home laptop on each of four seeds. */
+    const share = (tier: number) => {
+      let runs = 0
+      let turns = 0
+      for (const seed of [1, 2, 3, 4]) {
+        const g = new Session('vibes', seed)
+        g.s.project.tier = tier
+        g.s.mods.wrongTurnRate = 3 // often enough to count in a day; the tiers keep their ratio
+        g.s.mods.runLengthSec = 1
+        g.s.compute.accounts[0]!.cap = 1e9
+        while (g.s.clock.phase === 'day') {
+          if (g.agent.status === 'idle') g.prompt()
+          g.step()
+        }
+        runs += g.of('promptSent').length
+        turns += g.of('wrongTurn').filter((e) => e.stage === 'taken').length
+      }
+      return turns / runs
+    }
+    const big = TIERS.findIndex((t) => t.turnMult > 1)
+    expect(big).toBe(TIERS.findIndex((t) => t.usageMult > 1)) // the same tier: a big codebase is both
+    const k = TIERS[big]!.turnMult
+    const r = AGENT_TUNING.turnPerSec * 3
+    const want = (1 - Math.exp(-r * k)) / (1 - Math.exp(-r)) // per run of 1 s, at most one turn a run
+    const ratio = share(big) / share(big - 1)
+    expect(ratio).toBeGreaterThan(want * 0.8)
+    expect(ratio).toBeLessThan(want * 1.2)
+  })
+
   it('pays a short steer at a wrong turn more than a first prompt twice as long', () => {
     const short = sent(45)
     const long = sent(90)

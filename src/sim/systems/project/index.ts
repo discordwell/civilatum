@@ -105,8 +105,13 @@ function climbTiers(s: GameState): void {
     const longer = to.bedtimeBonusMin - from.bedtimeBonusMin
     toast(s, `${to.era} reached: ${to.name}.${longer > 0 ? ` Tonight just got ${longer} minutes longer.` : ''}`, 'hype', 'home')
     if (p.tier === PROJECT_TUNING.revenueMinTier) toast(s, 'Civilatum can make money now. Strangers will pay for this.', 'hype', 'home')
-    // The one place the game says that usage got dearer (content/tiers.ts usageMult): Closed Beta's 5x.
-    if (to.usageMult > from.usageMult) toast(s, `The codebase is big now: every agent burns ${to.usageMult}x the usage.`, 'bad', 'home')
+    // The one place the game says the codebase got big (content/tiers.ts usageMult and turnMult): Closed Beta's 5x
+    // usage and twice the wrong turns.
+    const bigger = [
+      to.usageMult > from.usageMult ? `burns ${to.usageMult}x the usage` : '',
+      to.turnMult > from.turnMult ? `takes wrong turns ${to.turnMult}x as often` : '',
+    ].filter(Boolean)
+    if (bigger.length > 0) toast(s, `The codebase is big now: every agent ${bigger.join(' and ')}.`, 'bad', 'home')
   }
   if (p.tier >= FINAL_TIER) {
     p.progress = 0

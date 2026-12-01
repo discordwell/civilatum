@@ -166,7 +166,7 @@ and the median day finished. The last line is the order in which the first seed 
 - **Workflows** (`prompt.workflows`). Once the orchestrator hands long-running agents new tasks and usage is not
   short, it runs its agents long-running: all of them ('all', the expert, still steering the ones it watches) or the
   ones it does not watch ('unwatched', the average). A card-sharp player on staff does not: a long-running agent punts
-  each stop's card. It plans usage with the workflow's 1.4x.
+  each stop's card. Nor does it buy the workflow research there. It plans usage with the workflow's 1.4x.
 - **What it does not read.** The right email action, whether an email is a phish, the good ping reply, the
   right card option, whether a command is risky, what a pitch is worth and what an issue really is. The
   `judge*` methods resolve each of these with a roll against the profile's `skills`. Decision-card accuracy is
