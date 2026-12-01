@@ -207,7 +207,7 @@ function CaughtUp() {
  * the unread count, a brief preview of a message that just arrived (PREVIEW_SEC), and who is waiting with how long.
  * A click opens Slacker on that conversation; Tab opens it on the most pressing one. You cannot answer from here.
  */
-export function SlackerDock({ s, queue, preview, next, onOpen }: { s: GameState; queue: readonly Ping[]; preview: Ping | null; next: Next; onOpen: (pingId: string | null) => void }) {
+export function SlackerDock({ queue, preview, next, onOpen }: { queue: readonly Ping[]; preview: Ping | null; next: Next; onOpen: (pingId: string | null) => void }) {
   const waiting = queue.filter((p) => p !== preview)
   const shownWaiting = waiting.slice(0, preview ? 1 : 3)
   const urgent = queue.some((p) => hot(p) || (hurryOf(next, p) ?? 0) >= 0.4)

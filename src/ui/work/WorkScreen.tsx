@@ -379,7 +379,7 @@ function WorkLaptop() {
         )}
         <Soc s={s} rate={rate} raised={flash.on === 'soc'} next={next} pops={m.pops} onContain={contain} onRestore={restore} />
         {app === 'mail' ? (
-          <SlackerDock s={s} queue={queue} preview={preview} next={next} onOpen={(id) => switchApp('chat', id)} />
+          <SlackerDock queue={queue} preview={preview} next={next} onOpen={(id) => switchApp('chat', id)} />
         ) : (
           <MailDock s={s} open={sorted.filter((e) => e.state === 'open')} onOpen={() => switchApp('mail')} />
         )}
