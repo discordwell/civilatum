@@ -2,7 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SIM_MIN_PER_SEC } from '../../sim/types'
 
-/** A bureaucratic reply that sits in the inbox status bar for a few seconds after you click a decorative button. */
+/**
+ * A bureaucratic reply that shows for a few seconds after you click a decorative button or press a key with nothing
+ * to do: in the inbox status bar, or as a Slackerbot note while Slacker is in front.
+ */
 export function useJokes(): { line: string | null; say: (text: string) => void } {
   const [line, setLine] = useState<string | null>(null)
   const timer = useRef<number | null>(null)

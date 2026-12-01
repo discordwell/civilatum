@@ -19,6 +19,7 @@ import { Inbox } from './Inbox'
 import { MailDock, PREVIEW_SEC, Slacker, SlackerDock } from './Slacker'
 import { forget, memoryOf } from './memory'
 import type { Pop } from './memory'
+import type { CheckRun } from './model'
 import { ARCHIVE_ARM_MS, chatQueue, enterTarget, foldCount, frontPing, liveMeeting, nextMark, pickSelection, replyView, routeWorkKey, sortInbox, speedWord } from './model'
 import { Soc } from './Soc'
 import { useBreachRate, useFlash, useJokes } from './hooks'
@@ -156,10 +157,12 @@ function WorkLaptop() {
     },
     [s, m, send, flash.set],
   )
+  // Every move but a Shift+arrow, every click on a box and every archive ends a Shift+arrow run (model shiftCheck).
   const select = useCallback(
-    (id: string | null, check: readonly string[] = []) => {
-      for (const c of check) m.checked.add(c)
-      if (id === m.pickedId && check.length === 0) return
+    (id: string | null, run?: CheckRun) => {
+      m.trail = run?.trail ?? []
+      if (run) m.checked = new Set(run.checked)
+      if (id === m.pickedId && !run) return
       m.pickedId = id
       if (id) sfx('open', 'work')
       redraw()
@@ -170,6 +173,7 @@ function WorkLaptop() {
     (id: string) => {
       if (m.checked.has(id)) m.checked.delete(id)
       else m.checked.add(id)
+      m.trail = []
       sfx('click', 'work')
       redraw()
     },
@@ -177,6 +181,7 @@ function WorkLaptop() {
   )
   const clearChecks = useCallback(() => {
     m.checked.clear()
+    m.trail = []
     sfx('close', 'work')
     redraw()
   }, [m])
@@ -225,6 +230,7 @@ function WorkLaptop() {
       const shares = new Map(s.work.emails.filter((e) => ids.includes(e.id)).map((e) => [e.id, share(e.timeLeft, e.timeTotal)] as const))
       if (!popEmails(send({ type: 'work/archive', emailIds: [...ids] }), shares)) return sfx('deny', 'work')
       for (const id of ids) m.checked.delete(id)
+      m.trail = []
       sfx('click', 'work')
       redraw()
     },
@@ -297,7 +303,7 @@ function WorkLaptop() {
   )
 
   useViewKeys('work', (e) => {
-    const r = routeWorkKey(s, { selectedId, frontPingId: front?.id ?? null, checked: m.checked }, sorted, {
+    const r = routeWorkKey(s, { selectedId, frontPingId: front?.id ?? null, checked: m.checked, trail: m.trail }, sorted, {
       key: e.key,
       shift: e.shiftKey,
       repeat: e.repeat,
@@ -316,7 +322,7 @@ function WorkLaptop() {
       return true
     }
     if ('select' in r) {
-      select(r.select, r.check)
+      select(r.select, r.run)
       return true
     }
     if ('ping' in r) {
@@ -375,7 +381,7 @@ function WorkLaptop() {
             joke={joke}
           />
         ) : (
-          <Slacker s={s} front={front} queue={queue} memory={m} next={next} onAnswer={answerPing} onFocus={focusPing} away={away} raised={flash.on === 'chat'} />
+          <Slacker s={s} front={front} queue={queue} memory={m} next={next} onAnswer={answerPing} onFocus={focusPing} away={away} raised={flash.on === 'chat'} note={jokes.line} />
         )}
         <Soc s={s} rate={rate} raised={flash.on === 'soc'} next={next} pops={m.pops} onContain={contain} onRestore={restore} />
         {app === 'mail' ? (

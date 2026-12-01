@@ -7,6 +7,8 @@ import type { GameState } from '../../sim/types'
 import { loadState } from '../store'
 import { MAIL_TIP, NOTICES } from './copy'
 import { memoryOf } from './memory'
+import { SLACKER_DIGITS, chatQueue, frontPing } from './model'
+import { Slacker } from './Slacker'
 import { WorkScreen } from './WorkScreen'
 
 function atWork(seed = 4): GameState {
@@ -38,6 +40,17 @@ describe('the inbox teaches the rule', () => {
     const acts = buttons(open.slice(0, open.indexOf('</div>') + 6))
     expect(acts).toEqual(['Respond↵', 'Archive⌫'])
     for (const gone of ['Approve', 'Deny', 'Delegate', 'Report phish']) expect(buttons(markup)).not.toContain(gone)
+  })
+
+  it('drops the Backspace cap from Archive once you start a reply: Backspace there keeps the reply', () => {
+    const s = atWork()
+    const acts = (markup: string) => {
+      const open = markup.slice(markup.indexOf('class="wi-acts"'))
+      return buttons(open.slice(0, open.indexOf('</div>') + 6))
+    }
+    expect(acts(html())).toEqual(['Respond↵', 'Archive⌫'])
+    dispatch(s, { type: 'work/typeReply', emailId: memoryOf(s).pickedId!, keys: 1 })
+    expect(acts(html())).toEqual(['Respond↵', 'Archive'])
   })
 
   it('shows when each email is due, on its row', () => {
@@ -107,6 +120,16 @@ describe('Slacker (user, 2026-11-30)', () => {
     expect(count(markup, 'class="sk-reply"')).toBe(3)
     expect(markup).not.toContain('class="wi-acts"') // no mail here
     expect(markup).toContain('Correspondence') // the mail app's corner
+  })
+
+  // Slacker drew none of the work laptop's one-line replies, so a refused key there only buzzed (checker, 2026-12-01).
+  it("says the work laptop's one-line replies too, as Slackerbot", () => {
+    const s = chatWaiting()
+    dispatch(s, { type: 'work/app', app: 'chat' })
+    const slacker = (note: string | null) =>
+      renderToStaticMarkup(<Slacker s={s} front={frontPing(s.work.pings, null)} queue={chatQueue(s.work.pings)} memory={memoryOf(s)} next={null} onAnswer={() => {}} onFocus={() => {}} away={false} raised={false} note={note} />)
+    expect(slacker(SLACKER_DIGITS)).toMatch(/class="sk-note" role="status">[\s\S]*Slackerbot[\s\S]*Slacker replies are on 1, 2 and 3\./)
+    expect(slacker(null)).not.toContain('sk-note')
   })
 })
 

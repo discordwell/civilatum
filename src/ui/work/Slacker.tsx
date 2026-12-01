@@ -43,9 +43,10 @@ interface SlackerProps {
   onFocus: (pingId: string) => void
   away: boolean
   raised: boolean
+  note: string | null // the work laptop's one-line reply (a refused key, a desktop joke), which mail shows in its status bar
 }
 
-export function Slacker({ s, front, queue, memory, next, onAnswer, onFocus, away, raised }: SlackerProps) {
+export function Slacker({ s, front, queue, memory, next, onAnswer, onFocus, away, raised, note }: SlackerProps) {
   const pop = latestPop(memory.pops, 'ping:')
   const resolved = s.work.pings.filter((p) => p.state !== 'open')
   // With nothing open, the last answered ping stays on screen with its result until it leaves.
@@ -107,6 +108,14 @@ export function Slacker({ s, front, queue, memory, next, onAnswer, onFocus, away
           {lastWord && <Receipt p={lastWord} chosen={memory.chosen.get(lastWord.id)} />}
           {shown ? <Conversation key={shown.id} s={s} p={shown} chosen={memory.chosen.get(shown.id)} onAnswer={onAnswer} /> : <CaughtUp />}
           {pop && <PopTag key={pop.at} pop={pop} now={s.clock.elapsedSec} className="sk-pop" />}
+          {note && (
+            <div key={note} className="sk-note" role="status">
+              <Hammock size={14} />
+              <b>{SLACKER.bot}</b>
+              <span>{note}</span>
+              <small>{SLACKER.onlyYou}</small>
+            </div>
+          )}
         </main>
       </div>
     </section>

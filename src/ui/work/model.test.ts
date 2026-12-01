@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createGame } from '../../sim/core'
 import type { Email, GameState, Meeting, Ping } from '../../sim/types'
-import type { WorkKey } from './model'
+import type { CheckTrail, WorkKey } from './model'
 import {
   EMAIL_ACTIONS,
   ARCHIVE_ARM_MS,
   CHAT_IN_SLACKER,
   ENTER_CALLED_ON,
+  REPLY_STARTED,
   SLACKER_DIGITS,
   actionEnabled,
   archiveTargets,
@@ -24,6 +25,7 @@ import {
   pickSelection,
   replyView,
   routeWorkKey,
+  shiftCheck,
   sortInbox,
   speedWord,
 } from './model'
@@ -94,7 +96,7 @@ function work(): GameState {
   return s
 }
 const sorted = (s: GameState) => sortInbox(s.work.emails, s.clock.elapsedSec, new Map())
-const focus = (selectedId: string | null, frontPingId: string | null = null, checked: string[] = []) => ({ selectedId, frontPingId, checked: new Set(checked) })
+const focus = (selectedId: string | null, frontPingId: string | null = null, checked: string[] = [], trail: CheckTrail = []) => ({ selectedId, frontPingId, checked: new Set(checked), trail })
 
 describe('the inbox', () => {
   it('sorts by deadline and keeps a resolved email in place while its stamp shows', () => {
@@ -351,8 +353,8 @@ describe('keys on the work laptop', () => {
     const list = sorted(s)
     expect(routeWorkKey(s, focus('e1'), list, key('ArrowDown'))).toEqual({ select: 'e2' })
     expect(routeWorkKey(s, focus('e2'), list, key('ArrowUp'))).toEqual({ select: 'e1' })
-    expect(routeWorkKey(s, focus('e1'), list, key('ArrowDown', { shift: true }))).toEqual({ select: 'e2', check: ['e1', 'e2'] })
-    expect(routeWorkKey(s, focus('e4'), list, key('ArrowDown', { shift: true }))).toEqual({ select: 'e4', check: ['e4'] })
+    expect(routeWorkKey(s, focus('e1'), list, key('ArrowDown', { shift: true }))).toMatchObject({ select: 'e2', run: { checked: new Set(['e1', 'e2']) } })
+    expect(routeWorkKey(s, focus('e4'), list, key('ArrowDown', { shift: true }))).toMatchObject({ select: 'e4', run: { checked: new Set() } })
     expect(routeWorkKey(s, focus(null), [], key('ArrowDown'))).toBe('deny')
     // In Slacker they step through the conversations, the one that runs out first on top.
     s.work.app = 'chat'
@@ -360,6 +362,58 @@ describe('keys on the work laptop', () => {
     expect(routeWorkKey(s, focus('e1', 'p1'), list, key('ArrowDown'))).toEqual({ ping: 'p2' })
     expect(routeWorkKey(s, focus('e1', 'p2'), list, key('ArrowDown'))).toEqual({ ping: 'p2' })
     expect(routeWorkKey(s, focus('e1', 'p2'), list, key('ArrowUp'))).toEqual({ ping: 'p1' })
+  })
+
+  // A keyboard player who went one row too far could not take it back: Shift+Up only added checks, and Backspace
+  // then archived the extra email too, a wrong call on an ask (checker, 2026-12-01).
+  it('(user, 2026-11-30) Shift+Up takes back a Shift+Down that went one too far, like selecting text', () => {
+    const s = work()
+    const list = sorted(s) // e1 e2 e3 e4, due soonest first
+    let checked = new Set<string>()
+    let trail: CheckTrail = []
+    let at = 'e1'
+    const shift = (dir: 'ArrowUp' | 'ArrowDown') => {
+      const r = routeWorkKey(s, focus(at, null, [...checked], trail), list, key(dir, { shift: true }))
+      if (!r || typeof r !== 'object' || !('select' in r) || !r.run) throw new Error(`no Shift move: ${JSON.stringify(r)}`)
+      at = r.select!
+      checked = new Set(r.run.checked)
+      trail = r.run.trail
+      return [...checked].sort()
+    }
+    expect(shift('ArrowDown')).toEqual(['e1', 'e2'])
+    expect(shift('ArrowDown')).toEqual(['e1', 'e2', 'e3']) // one too far
+    expect(shift('ArrowUp')).toEqual(['e1', 'e2']) // taken back
+    expect(at).toBe('e2')
+    expect(routeWorkKey(s, focus(at, null, [...checked], trail), list, key('Backspace'))).toEqual({ type: 'work/archive', emailIds: ['e1', 'e2'] })
+    expect(shift('ArrowUp')).toEqual([]) // back where the run began: nothing checked
+    expect(shift('ArrowDown')).toEqual(['e1', 'e2']) // and it starts again from here
+  })
+
+  it('keeps emails checked before a Shift run when the run backs over them', () => {
+    // e3 was clicked; a run from e2 down over it and back leaves it checked, and unchecks only what the run added.
+    let r = shiftCheck(new Set(['e3']), [], 'e2', 'e3')
+    expect([...r.checked].sort()).toEqual(['e2', 'e3'])
+    r = shiftCheck(r.checked, r.trail, 'e3', 'e4')
+    expect([...r.checked].sort()).toEqual(['e2', 'e3', 'e4'])
+    r = shiftCheck(r.checked, r.trail, 'e4', 'e3')
+    r = shiftCheck(r.checked, r.trail, 'e3', 'e2')
+    expect([...r.checked]).toEqual(['e3'])
+    // A move that is not the way back (another plain move came in between) starts a new run instead.
+    r = shiftCheck(new Set(['e1', 'e2']), [{ id: 'e1', added: true }, { id: 'e2', added: true }], 'e4', 'e3')
+    expect([...r.checked].sort()).toEqual(['e1', 'e2', 'e3', 'e4'])
+  })
+
+  // Backspace is the key for fixing a typo, and the reply field looks like a text box: a deliberate Backspace after a
+  // pause archived the ask being answered, a wrong call (checker, 2026-12-01).
+  it('never archives from inside a reply you have started; it says Archive is a click', () => {
+    const s = work()
+    const list = sorted(s)
+    expect(s.work.emails.find((e) => e.id === 'e1')!.replyTyped).toBeGreaterThan(0)
+    expect(routeWorkKey(s, focus('e1'), list, key('Backspace'))).toEqual({ refuse: REPLY_STARTED })
+    expect(routeWorkKey(s, focus('e1'), list, key('Delete'))).toEqual({ refuse: REPLY_STARTED })
+    expect(routeWorkKey(s, focus('e1', null, ['e3', 'e4']), list, key('Backspace'))).toEqual({ refuse: REPLY_STARTED })
+    // From an email with no reply begun, the checked ones (the started one among them) still go in one key.
+    expect(routeWorkKey(s, focus('e3', null, ['e1', 'e3']), list, key('Backspace'))).toEqual({ type: 'work/archive', emailIds: ['e1', 'e3'] })
   })
 
   it('(user, 2026-11-30) Backspace archives the checked emails, else the open one, but never mid-mash', () => {

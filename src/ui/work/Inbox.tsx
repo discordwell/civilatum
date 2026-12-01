@@ -95,7 +95,7 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
           <>
             <span>Connected</span>
             <span>Items: {Math.round(1904 + s.job.today.handled + s.job.today.fumbled).toLocaleString('en-US')}</span>
-            <span title="Your deputy answers mail you leave open past half its clock. It cannot spot a phish.">
+            <span title="Your deputy answers mail whose clock runs out. It cannot spot a phish.">
               Deputy answers <b>{s.work.deputyLeft}</b> more today
             </span>
             <span>{pickBy(INBOX_STATUS, String(s.clock.day))}</span>
@@ -131,7 +131,7 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
           {marked.length > 0 ? (
             <>
               <b>{marked.length} checked</b>
-              <Button variant="primary" keyHint="Backspace" onClick={() => onArchive(marked)}>
+              <Button variant="primary" keyHint={reply?.started ? undefined : 'Backspace'} onClick={() => onArchive(marked)}>
                 Archive {marked.length}
               </Button>
               <button type="button" className="wi-clear" onMouseDown={(e) => e.preventDefault()} onClick={onClearChecks} tabIndex={-1}>
@@ -154,7 +154,7 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
               <Kbd k="ArrowUp" size="sm" />
               <Kbd k="ArrowDown" size="sm" />
             </span>
-            <span className="wi-tabhint" title="Shift with the arrows checks emails">
+            <span className="wi-tabhint" title="Shift with the arrows checks emails; back the way you came unchecks them">
               <Kbd k="Shift" size="sm" /> check
             </span>
           </span>
@@ -232,7 +232,7 @@ interface RowProps {
   onArchive: (ids: string[]) => void
   mash: number
   enterTo: 'respond' | 'join' | null
-  batch: boolean // emails are checked: Backspace archives those, not this one
+  batch: boolean // emails are checked: Backspace archives those, not this one (and none from a reply you started)
 }
 
 function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, onCheck, onType, onRespond, onArchive, mash, enterTo, batch }: RowProps) {
@@ -308,7 +308,7 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
                 key={a}
                 variant={a === 'respond' ? 'primary' : 'default'}
                 disabled={!actionEnabled(e, a)}
-                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : batch ? undefined : 'Backspace'}
+                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : batch || reply?.started ? undefined : 'Backspace'}
                 title={a === 'respond' && !actionEnabled(e, a) ? 'Type the reply first' : undefined}
                 onClick={() => (a === 'respond' ? onRespond(e) : onArchive([e.id]))}
               >

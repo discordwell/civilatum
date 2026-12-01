@@ -107,6 +107,8 @@ export const SLACKER = {
   caughtUpSub: 'Enjoy it. Someone is typing.',
   suggested: 'Suggested replies',
   toAnswer: 'to answer',
+  bot: 'Slackerbot', // says the work laptop's one-line replies while Slacker is in front
+  onlyYou: 'Only visible to you',
 } as const
 
 /** Mail from before the run that nobody will ever answer, under "Older". Not game items: no actions, no clock. */
