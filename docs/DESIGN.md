@@ -275,7 +275,10 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   workflow sharing a target made more per token than the same agents steered.
 - **Wrong turns.** A working agent takes a wrong turn about once every 25 working seconds
   (`AGENT_TUNING.turnPerSec`, times `mods.wrongTurnRate`), at most once a run: a bad assumption, a wrong file, a test
-  it is about to fake (`WRONG_TURNS`, written in `writing/work/agent-chatter.final.json`). Its stream says so at
+  it is about to fake (`WRONG_TURNS`, written in `writing/work/agent-chatter.final.json`). From Closed Beta it takes
+  them twice as often (`TierDef.turnMult`; balance rule): the codebase that burns 5x the usage has more wrong ways to
+  go, almost every run takes one, and there are more streams to watch than one person can, which is where the
+  orchestrator earns its usage (see "Workflows"). Its stream says so at
   agent visibility 0, the way a stop says so: the turn line, and then its way down the wrong path, in the warning
   colour among the ordinary lines. The Status Line (visibility 1) adds an "off course" chip and counts it in the
   menu bar and the fleet strip; at visibility 2 it chimes like drift. Off course, only 15% of its output counts
@@ -322,9 +325,13 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   ticket."). Without the rule, turning the mode on for a run's last moment and off once the ticket started got every
   ticket at a steered agent's usage. Swarm Orchestration cuts the usage to 1.3x, Prompt Caching (tier 3) by 0.2x
   more: research softens the cost, never below a steered agent's, and a workflow never keeps more of a shared target
-  than a steered agent. They run without you, and they stand in for watching: the bot's expert that never steers
-  ships about a day sooner with workflows than without them, while the expert that steers gains about 2 real minutes
-  from them (docs/BALANCE.md).
+  than a steered agent. They run without you, and they stand in for watching. From Closed Beta, where wrong turns
+  come twice as often, a fast finish needs them: the bot's expert without workflows ships later in 20 games of 30
+  and earlier in 1, on day 10 against 9 in the median (docs/BALANCE.md, "Recheck"). In staff mode a player who
+  reads its cards well keeps its agents off workflows, since a long-running agent punts every card unread.
+  Long-running mode turned on for an agent that has stopped takes the orchestrator's next ticket at once; with no
+  orchestrator the agent says it needs a task first ("Long-running mode on. Give me a task and I will not stop to
+  ask."), since it has nothing to go on.
 - **Permission prompts.** A working agent raises one about every 45 s (`permissionRate`), status `blocked`, run
   paused. Allow a safe one: carry on. Deny a safe one: lose 30% of the remaining run, and the agent hacks around
   it: slop +4 (balance rule: the shorter run alone was wiped by the next prompt, so pressing N on every prompt
@@ -396,9 +403,10 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   neighbour's account is one more plan you pay for, up to 800 more a day. Five of them carry a quick player's
   fleet through the last two tiers, two do not, and with none the last two tiers take about twice as long.
   Overage ($0.25 a unit, eight times a Max 20x's price per unit) and bigger plans soften it but cannot replace
-  them. The tier-up says so once: "The codebase is big now: every agent burns 5x the usage." (project system,
-  whenever a tier's `usageMult` is higher than the last). The Research tab's "Usage per second" line still shows
-  `usagePerOutput` without the tier's factor (a UI fix, outside the economy pass).
+  them. The tier-up says so once: "The codebase is big now: every agent burns 5x the usage and takes wrong turns 2x
+  as often." (project system, whenever a tier's `usageMult` or `turnMult` is higher than the last). The Research
+  tab's "Usage per second" line still shows `usagePerOutput` without the tier's factor (a UI fix, outside the
+  economy pass).
 - Cloud boxes: `compute/rentCloud` sets how many you rent today, `cloudBoxCost` ($30) each per day, billed at day
   end for the peak count of the day. Each is one more agent slot.
 - The Cloud tab's "Tonight's bill" is what leaves the account at bedtime. Overage already charged during the day
@@ -408,7 +416,8 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 
 - Tiers 0 to 6 in `content/tiers.ts`: 35, 90, 230, 560, 1000 and 1400 units (about 2.1-2.6x the last through
   tier 3; the later tiers lean on a fleet that grows with research, and tiers 4 and 5 need fewer units because each
-  one costs five times the usage: see "Compute and accounts"). Positive output becomes progress after
+  one costs five times the usage: see "Compute and accounts"; their agents also take wrong turns twice as often,
+  `turnMult`, see "Agents"). Positive output becomes progress after
   the slop tax: kept = units * (1 - `slopTax` * slop/100). Reaching a tier emits `tierUp`, extends tonight's
   bedtime at once, unlocks research, and from tier 4 can earn money. Reaching tier 6 wins.
 - Slop (0..100) comes from drifting agents and wrong decisions. `refactor` agents remove it; `slopDecay` from
