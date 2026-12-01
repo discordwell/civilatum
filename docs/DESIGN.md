@@ -269,8 +269,10 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   re-prompt still restarted a run). Output per second = `agentBaseRate * modelMult * momentum * share`, where the
   nth agent producing on the same target this tick (the game, refactoring, or one research), in list order, has
   share `multiAgentFalloff^(n-1)` (0.6: the second agent on the game is worth 60%, the third about a third; an agent
-  alone on a research or on refactoring keeps all of its output). Git worktrees adds 0.1 for every agent. The
-  long-running agents an orchestrator runs add `workflowFalloff` on top (see "Workflows").
+  alone on a research or on refactoring keeps all of its output). Git Worktrees adds 0.1, the Orchestrator 0.2 and
+  Swarm Orchestration 0.1, up to 0.95, for every agent alike, steered or long-running (`agents/roster
+  sameTargetShare`; the Cloud tab draws the same shares). Before a fix round it was long-running agents only, and a
+  workflow sharing a target made more per token than the same agents steered.
 - **Wrong turns.** A working agent takes a wrong turn about once every 25 working seconds
   (`AGENT_TUNING.turnPerSec`, times `mods.wrongTurnRate`), at most once a run: a bad assumption, a wrong file, a test
   it is about to fake (`WRONG_TURNS`, written in `writing/work/agent-chatter.final.json`). Its stream says so at
@@ -283,19 +285,21 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 - **A prompt mid-run** never restarts the run. To an agent off course it is a **steer**: the agent answers in its
   stream ("Right, hexes. Six neighbors."), its momentum goes to `promptBoost * 1.15` (`steerBoost`), more than any
   first prompt gives, and falls over the rest of the run. A short steer is worth more than a first prompt twice as
-  long (`scripts/balance/prompting.ts`: 45 characters and a 24-character steer 1.5 s after a wrong turn make 104% of
-  a full prompt's output per usage; 90 characters and the wrong turn missed make 54%). To an agent on course it is a
+  long (`scripts/balance/prompting.ts`: 45 characters and a 24-character steer 1.5 s after a wrong turn make 102% of
+  a full prompt's output per usage; 90 characters and the wrong turn missed make 49%). To an agent on course it is a
   **nudge**: momentum + `promptBoost * 0.06` (`nudgeBoost`), only when no message came in the last while. Every
   message **interrupts**: the agent re-reads its context for `rereadSec * interrupts` (1 s each, at most 6), burning
   usage and making nothing, and interrupts fade at one per 10 s (`interruptFadeSec`). A message on top of the last
-  one is a **slam**: it gains nothing and re-reads longer ("Another message. Starting from the top."). A prompt every
-  2 s keeps an agent at about a quarter of its output. So watching closely pays, with a lot of waiting, and slamming
+  one is a **slam**: it gains nothing and re-reads longer, and its last line is the re-read ("Another message.
+  Starting from the top."), never an acknowledgement. A prompt every
+  2 s keeps an agent at about a fifth of its output. So watching closely pays, with a lot of waiting, and slamming
   costs. The bot's `slammer` probe re-prompts every working agent as fast as it can.
 - **Efficiency** is output per usage unit (user, 2026-11-30: "there should be an 'agent efficiency' metric (I can do
   research to see it)"). Every agent keeps its recent output and usage, fading over about 20 s (`effWindowSec`), and
   so does the fleet, and both count the day (`AgentsState.outToday`, `usedToday`). Usage is counted without the
   tier's factor, so the number says how you run your agents, not how big the codebase is. 100% is a lone agent's
-  full prompt run on course on the base model (`agents/roster efficiency`). Steering, few agents on one target, and
+  full prompt run on course on the base model (`agents/roster efficiency`): a fresh run reads above it and a run near
+  its end below, and a new pane reads 0% while it reads the codebase. Steering, few agents on one target, and
   no workflows raise it; missed wrong turns, slams, crowding one target and workflows lower it. Research shows it:
   Token Meter (tier 0) puts each agent's efficiency in its pane header and the fleet's in the menu bar, and the night
   summary says the day's. Before it, the terminal is all you get.
@@ -311,13 +315,16 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   multiple agents working on the same task--there's a penalty, but you can mitigate it, and ultimately to complete
   quickly you need to [use them]." Long-running agents are the workflows. They burn `mods.workflowUsageMult` (1.4)
   times a steered agent's usage. The Orchestrator Agent (tier 2, needs Long-Running Mode and Git Worktrees) hands
-  one past its run a new ticket, a run as strong as a full prompt (`ticketShare`), instead of letting it drift;
-  catches its wrong turns after 4 s (`orchestratorCatchSec`), later than an attentive player; and lets the
-  long-running agents it runs keep 20 more points in parallel (`workflowFalloff`). Swarm Orchestration adds 10 more
-  points and cuts the usage to 1.3x, Prompt Caching (tier 3) cuts it by 0.2x more: research softens the cost, never
-  below a steered agent's. They run without you: the bot's expert hands every agent to the orchestrator once it has
-  one (steering the two whose streams it follows) and ships 1.1 real minutes sooner than without workflows, on
-  more neighbours' usage (docs/BALANCE.md).
+  one past its run a new ticket, a run as strong as a full prompt (`ticketShare`), instead of letting it drift, and
+  catches its wrong turns after 4 s (`orchestratorCatchSec`), later than an attentive player. **A ticket is the
+  orchestrator's to its end** (balance rule, `Agent.runFrom`, `agents/roster inWorkflow`): it burns the workflow's
+  usage and gets the catch even if you turn long-running mode off on it ("Long-running mode off after this
+  ticket."). Without the rule, turning the mode on for a run's last moment and off once the ticket started got every
+  ticket at a steered agent's usage. Swarm Orchestration cuts the usage to 1.3x, Prompt Caching (tier 3) by 0.2x
+  more: research softens the cost, never below a steered agent's, and a workflow never keeps more of a shared target
+  than a steered agent. They run without you, and they stand in for watching: the bot's expert that never steers
+  ships about a day sooner with workflows than without them, while the expert that steers gains about 2 real minutes
+  from them (docs/BALANCE.md).
 - **Permission prompts.** A working agent raises one about every 45 s (`permissionRate`), status `blocked`, run
   paused. Allow a safe one: carry on. Deny a safe one: lose 30% of the remaining run, and the agent hacks around
   it: slop +4 (balance rule: the shorter run alone was wiped by the next prompt, so pressing N on every prompt
@@ -357,10 +364,16 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   time as it runs.
 - **Slots.** `agentSlots = localSlots (2) + cloudBoxes`. `agents/spawn` adds a pane while there is a free slot.
   Agents beyond the slots are `offline`.
+- **A new pane is a new session** (balance rule): its first prompt starts with "New session: reading the codebase
+  first." and 3 s of reading (`coldReadSec`), burning usage and making nothing, as a re-read does; a message never
+  cuts a read short. The first pane of the game is the session you left last night and needs no read. Without the
+  rule, closing a working pane and opening a fresh one restarted the run at full momentum: every 10 s, 13% more than
+  reading the stream and steering. With it, the same habit makes 21% less.
 - **Visibility is researched.** `mods.agentVisibility`: 0 = raw terminals only, you read the last line to know
   what an agent is doing (the sim always makes the last line say it, and a wrong turn shows in the stream); 1 = a
   status light per pane ("off course" and "re-reading" among them); 2 = momentum bar, run timer, a chime when one
-  stops, a drift warning (and a wrong turn), what a prompt bought popping off the header; 3 = a fleet strip visible
+  stops, a drift warning (and a wrong turn), what a prompt bought popping off the header ("+18% output"; nothing
+  pops below 2, so Token Meter's number stands alone); 3 = a fleet strip visible
   from every home tab. `mods.effMeter` (Token Meter) shows efficiency, per pane and for the fleet.
   `mods.crossAlerts` shows labelled home alerts on the work laptop and the reverse.
 - From visibility 1 the menu bar counts agents working, waiting on you and out of usage; at 0 it shows only the
@@ -414,7 +427,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   11% of the tier's need through tier 3 (13-23% at tiers 4 and 5, whose needs fell), so research slows the tower
   without stalling it.
 - About 40 upgrades. Required lines: prompt quality (CLAUDE.md, snippets, voice dictation), run length, multi-agent
-  efficiency (git worktrees for every agent; the orchestrator and swarm for the long-running agents they run),
+  efficiency (git worktrees, the orchestrator and swarm, for every agent),
   long-running mode and its mitigations (test suite, hooks, reviewer agent), workflows' usage (prompt caching,
   swarm), skip-permissions, bigger models (more output, more usage), **visibility** (status line, notification
   hooks, fleet dashboard, token meter, cross-laptop alerts, feed keyword alerts), compute (RAM, cheaper cloud, account router),
