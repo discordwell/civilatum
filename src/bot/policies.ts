@@ -641,11 +641,12 @@ export class PriorityPolicy implements Brain {
   }
 
   /**
-   * True while the agents past the ones it watches run long-running, handed tasks by the orchestrator. A workflow burns
+   * True while some of its agents run long-running (`workflows`), handed tasks by the orchestrator. A workflow burns
    * more usage for its output (user, 2026-11-30: "those are less efficient per token"), so not while usage runs short.
    */
   private usesWorkflows(s: GameState): boolean {
-    return s.mods.orchestrated && this.profile.prompt.workflows !== false && !this.ranShort(s)
+    // In staff mode a sharp player waits for each stop's card: a long-running agent would punt it unread.
+    return s.mods.orchestrated && this.profile.prompt.workflows !== false && !this.ranShort(s) && !this.waitsForCards(s)
   }
 
   /** Whether the agent at place `i` among those with a machine runs long-running while workflows are in use. */
