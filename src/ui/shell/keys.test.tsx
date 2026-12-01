@@ -11,7 +11,7 @@ import { spot, spotsIn } from '../../sim/world'
 import { sfx } from '../audio'
 import { getState, loadState, onEvents } from '../store'
 import { WorldView } from '../world/WorldView'
-import { addEscape, onKeyDown, onKeyUp, walkTo } from './keys'
+import { addEscape, addViewKeys, onKeyDown, onKeyUp, walkTo } from './keys'
 
 vi.mock('../audio', async (original) => ({ ...(await original<typeof import('../audio')>()), sfx: vi.fn() }))
 
@@ -167,13 +167,29 @@ describe('Up and Down, by place', () => {
     expect(buzzes()).toBe(2)
   })
 
-  it('Down away from the stairs buzzes, and at a laptop it stands you up', () => {
+  it('Down away from the stairs buzzes, and at the home laptop it stands you up', () => {
     at('lobby/mail')
     down('ArrowDown')
     expect(buzzes()).toBe(1)
-    const s = at('work')
+    const s = at('home')
     down('ArrowDown')
     expect(s.player.view).toBe('room')
+    expect(buzzes()).toBe(1)
+  })
+
+  it('(user, 2026-11-30) leaves Up and Down at the unlocked work laptop to its list: they never stand you up there', () => {
+    const s = at('work')
+    const seen: string[] = []
+    const off = addViewKeys('work', { current: (e) => (seen.push(e.key), true) })
+    down('ArrowDown')
+    down('ArrowUp')
+    down('ArrowDown', true) // held, the list keeps moving
+    off()
+    expect(seen).toEqual(['ArrowDown', 'ArrowUp', 'ArrowDown'])
+    expect(s.player.view).toBe('work')
+    // With nothing there to take them, they buzz and still leave you seated.
+    down('ArrowUp')
+    expect(s.player.view).toBe('work')
     expect(buzzes()).toBe(1)
   })
 

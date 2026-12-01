@@ -1,6 +1,7 @@
 // One global keyboard listener. The arrows are your body's (user, 2026-11-28: "You're like an actual avatar and you
 // walk around your apartment"): Left and Right walk while held and stop when let go, Up uses the spot you stand at,
-// Down takes the stairs down, and at a laptop Up and Down stand you up. Each view registers what the other keys do
+// Down takes the stairs down, and at the home laptop (or the work laptop's lock screen) Up and Down stand you up. At
+// the unlocked work laptop Up and Down are its list's (user, 2026-11-30). Each view registers what the other keys do
 // while it is the one in front of you. A key that can do nothing buzzes.
 import { useEffect, useRef } from 'react'
 import { atLockScreen } from '../../sim/systems/work'
@@ -232,6 +233,14 @@ export function onKeyDown(e: KeyboardEvent): void {
   // button and sends you off somewhere. At a laptop it is that laptop's key.
   if (e.key === 'Tab' && !isSeat(s.player.view)) {
     e.preventDefault()
+    return
+  }
+  // (user, 2026-11-30) "I should be able to organize my work": sat at the unlocked work laptop, Up and Down move
+  // through the inbox or Slacker's conversations (held, they keep moving). Left and Right still walk you away.
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && canUse(s, 'work')) {
+    e.preventDefault()
+    for (const h of handlers.get('work') ?? []) if (h.current(e)) return
+    if (!e.repeat) sfx('deny')
     return
   }
   const dir = DIR[e.key]
