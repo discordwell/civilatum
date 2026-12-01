@@ -45,6 +45,10 @@ export interface Stamp extends Flash {
 export interface Pop extends Flash {
   text: string
 }
+/** The burst of a send: a full first prompt, or a steer back off a wrong turn. */
+export interface Burst extends Flash {
+  word: string
+}
 
 export type Pick = { optionId: string } | 'punt'
 
@@ -69,7 +73,7 @@ export interface Juice {
   broke: (Flash & { n: number }) | null
   pins: Map<string, OutcomePin>
   stamps: Map<string, Stamp>
-  bursts: Map<string, Flash>
+  bursts: Map<string, Burst>
   pops: Map<string, Pop>
   result: DecisionResult | null
   /** Sim time each idle agent went idle (or was last typed into). */
@@ -150,10 +154,13 @@ export function juiceEvent(j: Juice, ev: GameEvent, s: GameState, now: number): 
       // (user, 2026-11-30) "if I give a prompt to my agent mid-stream, I'm going to get more bang for my buck": a steer
       // off a wrong turn is the play, whatever its length, and slamming a working agent breaks the chain.
       if (ev.kind === 'steer') {
-        j.bursts.set(ev.agentId, { id: ++j.seq, at: now })
+        j.bursts.set(ev.agentId, { id: ++j.seq, at: now, word: 'STEERED' })
         grow(j)
-      } else if (ev.kind === 'slam') breakChain(j, now)
-      else if (ev.kind === 'start' && ev.quality >= FULL_SEND) j.bursts.set(ev.agentId, { id: ++j.seq, at: now })
+      } else if (ev.kind === 'slam') {
+        j.pending.delete(ev.agentId) // nothing to measure: it gained nothing, and says why
+        j.pops.set(ev.agentId, { id: ++j.seq, at: now, text: '⟲ re-reading' })
+        breakChain(j, now)
+      } else if (ev.kind === 'start' && ev.quality >= FULL_SEND) j.bursts.set(ev.agentId, { id: ++j.seq, at: now, word: 'FULL SEND' })
       return
     }
     case 'wrongTurn':
@@ -235,11 +242,6 @@ function landingText(s: GameState, a: Agent, p: Pending): string | null {
   return sec >= 1 ? `+${sec}s` : null
 }
 
-/** Output per second as a share of agentBaseRate: "+184%" while it builds, "−37%" while it makes slop. */
-export function efficiencyPct(s: GameState, a: Agent): number {
-  return Math.round((a.rate / Math.max(1e-9, s.mods.agentBaseRate)) * 100)
-}
-
 /** How loud the chain is: 0 hidden, then 1 to 4 as it grows. */
 export function chainLevel(n: number): 0 | 1 | 2 | 3 | 4 {
   if (n < 2) return 0
@@ -255,7 +257,7 @@ export const CHAIN_WORDS = ['', '', 'cooking', '10x engineer', 'ship it'] as con
 export interface PaneJuice {
   pin?: OutcomePin
   stamp?: Stamp
-  burst?: Flash
+  burst?: Burst
   pop?: Pop
 }
 

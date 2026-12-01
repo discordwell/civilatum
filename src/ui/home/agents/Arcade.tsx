@@ -2,7 +2,7 @@
 // the number a landed prompt pops. Each piece is keyed by its flash id, so its animation plays once.
 import { cx } from '../../kit'
 import { CHAIN_WORDS, chainLevel } from './juice'
-import type { Flash, Pop, Stamp } from './juice'
+import type { Burst, Flash, Pop, Stamp } from './juice'
 
 /** CHAIN xN: good prompts and right calls in a row. Louder the longer it runs; a break shows what was lost. */
 export function ChainBadge({ n, bump, broke }: { n: number; bump: number; broke: (Flash & { n: number }) | null }) {
@@ -37,7 +37,7 @@ export function OffRailsStamp({ stamp }: { stamp: Stamp }) {
 const SPARKS = Array.from({ length: 12 }, (_, i) => i)
 
 /** Enter on a full-quality prompt: a ring and sparks out of the prompt box, and the pane flashes. */
-export function SendBurst({ burst }: { burst: Flash }) {
+export function SendBurst({ burst }: { burst: Burst }) {
   return (
     <div key={burst.id} className="hj-burst" aria-hidden="true">
       <i className="hj-burst-flash" />
@@ -45,7 +45,7 @@ export function SendBurst({ burst }: { burst: Flash }) {
       {SPARKS.map((i) => (
         <i key={i} className="hj-spark" style={{ ['--a' as string]: `${i * 30 + 8}deg` }} />
       ))}
-      <b className="hj-burst-word">FULL SEND</b>
+      <b className="hj-burst-word">{burst.word}</b>
     </div>
   )
 }

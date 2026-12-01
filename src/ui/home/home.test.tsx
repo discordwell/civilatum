@@ -1,6 +1,9 @@
 // The home laptop as a player sees it: rendered from the state, the way the shell draws it.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { CARDS } from '../../content/cards'
+import { WRONG_TURNS } from '../../content/chatter'
+import { AGENT_TUNING } from '../../sim/systems/agents'
+import { recomputeMods } from '../../sim/systems/upgrades'
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch } from '../../sim/core'
 import type { GameState, HomeTab } from '../../sim/types'
@@ -114,5 +117,49 @@ describe('the fleet strip', () => {
     expect(renderToStaticMarkup(<FleetStrip s={s} />)).toContain('all busy')
     a.momentum = -0.1
     expect(renderToStaticMarkup(<FleetStrip s={s} />)).toContain('1 need you')
+  })
+})
+
+// (user, 2026-11-30) "If you're carefully watching the CoT and prompting a lot you're going to get some increase in
+// efficiency ... So there should be an 'agent efficiency' metric (I can do research to see it)."
+describe('prompting like real programming', () => {
+  /** At the home laptop with the first agent working, on a wrong turn its stream shows. */
+  function offCourse(): GameState {
+    const s = atHome()
+    const a = s.agents.list[0]!
+    Object.assign(a, { status: 'working', momentum: 0.8, momentumStart: 1, runLeft: 12, runTotal: 22 })
+    const w = WRONG_TURNS[0]!
+    a.course = { turnId: w.id, sec: 1 }
+    a.lines.push({ text: w.turn, tone: 'warn' }, { text: w.follow[0]!, tone: 'warn' })
+    return s
+  }
+
+  it('shows a wrong turn in the stream, in the warning colour, with no status line at all', () => {
+    const s = offCourse()
+    expect(s.mods.agentVisibility).toBe(0)
+    const html = renderToStaticMarkup(<HomeScreen />)
+    const w = WRONG_TURNS[0]!
+    expect(html).toMatch(new RegExp(`class="tl tl-warn[^"]*">${w.turn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
+    expect(html).not.toContain('off course') // no chip, no count: only the stream says it
+    s.mods.agentVisibility = 1
+    expect(renderToStaticMarkup(<HomeScreen />)).toContain('off course') // the status line says it louder
+  })
+
+  it('shows no efficiency before Token Meter, and the agent\'s and the fleet\'s after it', () => {
+    const s = offCourse()
+    s.agents.list[0]!.effOut = 3
+    s.agents.list[0]!.effUse = 4
+    s.agents.effOut = 3
+    s.agents.effUse = 4
+    s.mods.agentVisibility = 2
+    const before = renderToStaticMarkup(<HomeScreen />)
+    expect(before).not.toContain('hs-eff')
+    expect(before).not.toMatch(/class="ap-eff[^"]*">\d/)
+    s.upgrades.owned.push('token-meter')
+    recomputeMods(s)
+    const after = renderToStaticMarkup(<HomeScreen />)
+    const pct = Math.round((3 / 4 / ((1 + AGENT_TUNING.momentumEndShare) / 2)) * 100)
+    expect(after).toMatch(new RegExp(`class="ap-eff[^"]*"[^>]*>${pct}<small>%</small>`))
+    expect(after).toContain(`eff <b>${pct}%</b>`)
   })
 })
