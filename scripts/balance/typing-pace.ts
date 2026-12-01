@@ -12,6 +12,7 @@ import { EMAILS } from '../../src/content/work'
 import { DECOY_REPLIES } from '../../src/content/work-decoys'
 import { PROFILES } from '../../src/bot/policies'
 import { runGame } from '../../src/bot/run'
+import { TICK_SEC } from '../../src/sim/types'
 import { keyedChars } from '../../src/ui/typing/model'
 import { MASH_KEYS_PER_SEC, TYPIST_WPM, typeTimeScale } from '../../src/ui/typing/pace'
 
@@ -20,7 +21,6 @@ const days = Number(process.argv[3] ?? 30) // whole games: the average player sh
 
 let promptKeys = 0
 let replyKeys = 0
-let mashSec = 0
 let playSec = 0
 const profile = PROFILES.average
 for (let seed = 1; seed <= seeds; seed++) {
@@ -36,9 +36,9 @@ for (let seed = 1; seed <= seeds; seed++) {
       }
     },
   })
-  playSec += r.ticks * 0.1
+  playSec += r.ticks * TICK_SEC
 }
-mashSec = (promptKeys + replyKeys) / profile.limits.keysPerSec
+const mashSec = (promptKeys + replyKeys) / profile.limits.keysPerSec
 
 /** Keys a typist presses for each character of a text, in type mode. */
 function keysPerChar(texts: readonly string[]): number {
