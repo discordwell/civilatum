@@ -22,8 +22,8 @@ Or you type the words themselves, and the whole game runs slower to match (see "
 - A day runs in real time: 2 in-game minutes per real second. It starts at 9:00 AM. Work hours end at 5:00 PM.
   Bedtime starts at 6:00 PM and moves later with every tier of Civilatum you reach (inspiration) and some upgrades.
   A day is about 4.5 real minutes at tier 0 and about 7 at tier 5 (bedtime 11:00 PM). docs/BALANCE.md has the
-  numbers the balance bot settled on and what each kind of player does with them. In type mode all of it runs 9
-  times slower: 4.5 real seconds an in-game minute, about 40 real minutes a tier-0 day (see "Type mode").
+  numbers the balance bot settled on and what each kind of player does with them. In type mode all of it runs 1.7
+  times slower: about 0.83 real seconds an in-game minute, about 7.5 real minutes a tier-0 day (see "Type mode").
 - Phases: `brief` (morning: today's meetings, yesterday's grade) -> `day` -> `summary` (report card, money,
   headlines, groceries) -> next `brief`. The run ends `won` or `lost`. You can go to bed early (`clock/sleep`, at
   the bed) from 5:00 PM; in work hours it is refused with a toast. Away from the bed it walks you there first, and
@@ -425,9 +425,11 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   ticket at a steered agent's usage. Swarm Orchestration cuts the usage to 1.3x, Prompt Caching (tier 3) by 0.2x
   more: research softens the cost, never below a steered agent's, and a workflow never keeps more of a shared target
   than a steered agent. They run without you, and they stand in for watching. From Closed Beta, where wrong turns
-  come twice as often, a fast finish needs them: the bot's expert without workflows ships later in 20 games of 30
-  and earlier in 1, on day 10 against 9 in the median (docs/BALANCE.md, "Recheck"). In staff mode a player who
-  reads its cards well keeps its agents off workflows, since a long-running agent punts every card unread.
+  come twice as often, a fast finish needs them: the bot's expert without workflows ships later in 11 games of 30
+  and earlier in none, 4.7 real minutes later in the median, on the same median day 9 (docs/BALANCE.md, "Against
+  the targets"; on the agents branch, before the work laptop's round 3 merged, later in 20 and on day 10). In staff
+  mode a player who reads its cards well keeps its agents off workflows, since a long-running agent punts every card
+  unread.
   Long-running mode turned on for an agent that has stopped takes the orchestrator's next ticket at once; with no
   orchestrator the agent says it needs a task first ("Long-running mode on. Give me a task and I will not stop to
   ask."), since it has nothing to go on.
@@ -531,9 +533,9 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   at it. Done when that is full: `owned`, `recomputeMods`, emit `upgradeDone`. (user, 2026-11-30) "requiring manual
   clicks on research options doesn't add much. It's also somewhat confusing.": your clicks (`humanSteps`) went, and
   the Research tab shows a research in progress as its agent work and the agent on it. Gated by tier and
-  `requires`. Up to 3 in research at once. Costs run $30-80 at tier 0 to $450-850 at tier 5; `agentWork` is about
-  11% of the tier's need through tier 3 (13-23% at tiers 4 and 5, whose needs fell), so research slows the tower
-  without stalling it.
+  `requires`. Up to 3 in research at once. Costs run $30-80 at tier 0 to $450-830 at tier 5; `agentWork` is about
+  11% of the tier's need through tier 3 (13-15% at tier 4 and 11-20% at tier 5, whose needs fell), so research slows
+  the tower without stalling it.
 - About 40 upgrades. Required lines: prompt quality (CLAUDE.md, snippets, voice dictation), run length, multi-agent
   efficiency (git worktrees, the orchestrator and swarm, for every agent),
   long-running mode and its mitigations (test suite, hooks, reviewer agent), workflows' usage (prompt caching,

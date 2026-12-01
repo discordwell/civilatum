@@ -2,13 +2,15 @@
 
 This page records the numbers the balance pass settled on, the rules it added, what the balance bot (`src/bot/`)
 does with them, and what the adversarial playtest that followed found and fixed ("Exploit hunt"). The tables in
-"Results", "Exploit hunt" and "The lock" are from the build of 2026-11-29 (commit `5983f40`). That build has three
-changes the earlier tables did not: the walkable building (every trip takes time by distance, `src/sim/world.ts`),
-the neighbours as friends (drop-ins, errands and the reveal), and the economy pass ("The neighbours pay"). The
-before-and-after tables in "After the browser playtest", "The lock" and "The neighbours pay" record those passes
-and stay as they were measured. "Prompting like real programming" records the round-3 agents pass of 2026-11-30 (no
-research clicks, wrong turns and steering, workflows, efficiency) and its two rounds of fixes, measured on its own
-branch before the other units of the round merged; the tables above it predate it. The design and the user's rules are in `docs/DESIGN.md`.
+"Results" are from the merged build of round 3, 2026-12-01 (commit `4671a75`): the work laptop's Respond or Archive
+and Slacker, the agents pass (no research clicks, wrong turns and steering, workflows, efficiency) and type mode, which
+the bot does not use. The tables in "Exploit hunt" and "The lock" are from the build of 2026-11-29 (commit
+`5983f40`). That build has three changes the earlier tables did not: the walkable building (every trip takes time by
+distance, `src/sim/world.ts`), the neighbours as friends (drop-ins, errands and the reveal), and the economy pass ("The
+neighbours pay"). The before-and-after tables in "After the browser playtest", "The lock", "The neighbours pay",
+"Respond or archive, and Slacker" and "Prompting like real programming" record those passes and stay as they were
+measured; the two round-3 units each measured on their own branch, before the other merged. The design and the user's
+rules are in `docs/DESIGN.md`.
 
 ## Reproduce
 
@@ -20,8 +22,11 @@ pnpm bot -- --profile $P --seeds 30 --maxDays 25 --card                     # st
 pnpm bot -- --profile $P --seeds 30 --maxDays 25 --card --realism vibes
 pnpm bot -- --profile $P --seeds 30 --maxDays 25 --card --realism staff
 
-# Opsec: the expert without private repo, commit accounts, timestamp laundering and talking points.
-pnpm bot -- --profile expert --seeds 30 --maxDays 25 --card --order claude-md,more-ram,status-line,second-email,prompt-library,coffee,git-worktrees,plan-mode,mouse-jiggler,notification-hooks,skip-permissions,phish-filter,orchestrator,llc,bigger-model,early-access,subagents,account-router,closet-rack,agent-swarm,auto-reply,voice-dictation,spot-instances,decision-records,merch,issue-templates,ai-notetaker,hooks,standing-desk,meal-prep,cross-alerts,soc-playbook,delegate-deputy,fleet-dashboard,wishlist-campaign,launch-trailer
+# Opsec: the expert's order without private repo, commit accounts, timestamp laundering and talking points. (Until
+# 2026-12-01 this list also lacked Long-Running Mode and Prompt Caching, which round 3 added to the expert's order: the
+# orchestrator needs Long-Running Mode, so on this build the old list measures no workflows as well as no opsec: 57.3
+# minutes, against 52.3 for this one.)
+pnpm bot -- --profile expert --seeds 30 --maxDays 25 --card --order claude-md,more-ram,status-line,second-email,prompt-library,coffee,git-worktrees,plan-mode,mouse-jiggler,notification-hooks,skip-permissions,phish-filter,long-running,orchestrator,llc,bigger-model,prompt-caching,early-access,subagents,account-router,closet-rack,agent-swarm,auto-reply,voice-dictation,spot-instances,decision-records,merch,issue-templates,ai-notetaker,hooks,standing-desk,meal-prep,cross-alerts,soc-playbook,delegate-deputy,fleet-dashboard,wishlist-campaign,launch-trailer
 
 # The exploit probes (each is the expert with one degenerate habit; see "Exploit hunt").
 X=pause-scummer,card-chainer,card-killer,kill-blocked,hybrid-auto,away-autonomy,recruiter,lazy,meeting-skipper,email-ignorer,deny-all,energy-drinker
@@ -34,6 +39,12 @@ pnpm bot -- --profile expert,deny-all,kill-blocked --seeds 30 --maxDays 25 --car
 pnpm bot -- --profile expert,average,novice,slacker,helper,ignorer --seeds 30 --maxDays 25 --card
 pnpm bot -- --profile slammer,nosteer,noworkflow,autonomous-only,card-chainer,hybrid-auto,away-autonomy --seeds 30 --maxDays 25 --card
 npx tsx scripts/balance/prompting.ts   # one 22 s run played eight ways: prompt length, a steer, a nudge, slamming
+# Per seed against the expert ("Round 3's probes"): each mode, and lazy on staff ("Against the targets").
+pnpm bot -- --profile expert,noworkflow,nosteer,slammer --seeds 30 --maxDays 25 --json   # and --realism vibes, staff
+pnpm bot -- --profile expert,lazy --seeds 30 --maxDays 25 --json --realism staff
+# Efficiency by tier and the neighbour-account caps come from the agents unit's .drafts/r4/probe.ts and .drafts/exp2.ts:
+#   SEEDS=30 npx tsx .drafts/r4/probe.ts '{}' expert average nosteer noworkflow
+#   SEEDS=30 npx tsx .drafts/exp2.ts '{}' expert 'e6=expert:{"spend":{"recruits":6}}' nosteer 'n6=nosteer:{"spend":{"recruits":6}}'   # and 4 and 8 the same way
 
 # The neighbours (see "The neighbours pay"): helping, ignoring, and never asking anyone for an account.
 pnpm bot -- --profile expert,average,helper,ignorer,latecomer,norecruit --seeds 30 --maxDays 25 --card
@@ -67,24 +78,27 @@ a win and of a loss, with the range in brackets. Then it gives the following:
 
 ## Results
 
-Standard realism, 30 games each. "Won day" is the median in-game day of the win, with the range in brackets. The
-tier numbers count tier 6 as shipping. Rows that moved a lot say which change moved them.
+Standard realism, 30 games each, on the merged build of round 3 (2026-12-01, commit `4671a75`). "Won day" is the
+median in-game day of the win, with the range in brackets. The tier numbers count tier 6 as shipping. "Before round 3"
+is the table this one replaces, from the build of 2026-11-29. Rows that moved a lot say which change moved them: the
+round-3 sections ("Respond or archive, and Slacker", "Prompting like real programming") measured each unit on its own
+branch, and where they do not explain a move, the row says the rerun does not isolate it.
 
 | Profile | Outcomes | Won day | Lost day | What it shows |
 |---|---|---|---|---|
-| expert | 30 won | 9 (8-10) | - | Tiers on days 1, 1, 2, 3, 7 and 9: 1.0, 1.8, 4.3, 9.1, 19.4 and 18.6 real minutes each, 54.9 minutes to ship. Meets the lock 0.4 times on day 1 and 0.1 on day 2. |
-| average | 30 won | 15 (14-18) | - | 1.3, 2.3, 6.3, 14.7, 34.3 and 39.7 minutes a tier, 99.2 to ship. No losses. About one sign-in a day until the jiggler. Two days slower than on 2026-11-28: the walk and the friends put it at day 17, and the economy pass brought it back to 15 ("The neighbours pay"). |
-| novice | 30 fired | - | 7 (3-25) | Tier 1 on day 1, tier 2 on day 3, tier 3 on day 9 (13 of 30 reach it). Day 1 ends at security 62. A day slower to tier 2 than before the walk, which made each turn between the laptops 1.82 s (was 0.35 s; inferred, not isolated). |
+| expert | 30 won | 9 (9-10) | - | Tiers on days 1, 1, 2, 3, 7 and 9: 1.0, 2.1, 4.5, 9.1, 21.1 and 14.7 real minutes each, 52.6 minutes to ship (54.9 before round 3). Meets the lock 0.1 times on day 1 and 0.2 on day 2. |
+| average | 30 won | 14 (13-19) | - | 1.2, 2.2, 6.5, 15.1, 35.3 and 30.7 minutes a tier, 89.6 to ship. No losses. About one sign-in a day until the jiggler. A day and 9.6 minutes sooner than before round 3 (day 15, 99.2): the agents pass gave it 12 minutes on its branch (no research clicks, and a short prompt worth more), and Respond and Slacker took back 1.7 on theirs. |
+| novice | 27 fired, 3 timeout | - | 12 (3-24) | Tier 1 on day 1, tier 2 on day 3, tier 3 on day 11 (9 of 30 reach it). Day 1 ends at security 63. It is fired five days later than before round 3 (day 7, all 30): the long mail clocks forgive its slow reading (on the work branch 10 of 30 ran to day 25). It still never ships. |
 | slacker | 30 fired | - | 2 (2-2) | Rushes the jiggler, never looks at work: the misses compound all the same. Day 1 holds it at the floor (20) on a performance improvement plan, and day 2 fires it (user, 2026-11-29; "The first day and your boss"). |
 | dutiful | 30 timeout | - | - | Never fired (security 94 on day 1, then 100), never ships (tier 0). |
-| afk | 24 breach, 6 fired | - | 3 (3-3) | Breach meter 51 after day 2, 100 on day 3. |
-| sleeper | 30 won | 16 (13-20) | - | Bed at 5 PM costs 7 days (was 4). With fewer evening hours it holds at most 2 neighbour accounts, where the expert holds 6: the economy pass moved it. |
-| no-research | 17 won, 13 timeout | 25 (24-25) | - | Holds one account at Closed Beta, never meets the reveal, and spends 13 days in the last tier. It won all 30 on day 14 on 2026-11-28, and on day 20 just before the economy pass. |
-| max-agents | 22 timeout, 4 fired, 4 breach | - | 14.5 (10-21) | Never ships. Six cloud boxes ($180 a day) raise the money it keeps back above the money it has, so it never buys research, and overage at 5x usage takes the rest. It won all 30 on day 18 on 2026-11-28 and none just before the economy pass, so the walk or the friends did it; this rerun did not isolate which. |
-| autonomous-only | 29 won, 1 timeout | 17 (15-18) | - | Autonomous after the reviewer agent: wins with no prompting, but usage-bound, with 8 days in tier 4. |
-| autonomous-early | 30 fired | - | 8.5 (6-24) | Autonomous before any mitigation: drowns in slop and heat (82 on day 4, a congressional letter on day 5 in all 30). |
-| card-sharp | 30 won | 9 (8-10) | - | Realism probe, below. |
-| coin-flip | 30 won | 10 (9-10) | - | Realism probe, below. |
+| afk | 26 fired, 4 breach | - | 3 (2-3) | Breach meter 54 after day 2 and 83 on day 3, but the job goes first in 26 games (6 before round 3, when the breach ended 24): since Respond or Archive, missed mail costs -1.25 x urgency and neglect compounds 35% a miss. |
+| sleeper | 30 won | 15 (14-20) | - | Bed at 5 PM costs 6 days (7 before round 3), 57.2 minutes to ship. With fewer evening hours it holds at most 2 neighbour accounts, where the expert holds 11. |
+| no-research | 30 timeout | - | - | Never ships: one account and never the reveal, tier 4 on day 4, 12 days there, tier 5 on day 16. Before round 3 it won 17 of 30, on day 25. The rerun does not isolate which change did it; the recheck of round 3 says players without the orchestrator pay most for the doubled wrong turns from Closed Beta, and no-research has none. |
+| max-agents | 23 timeout, 3 fired, 4 breach | - | 14 (9-20) | Never ships: 13 of 30 reach tier 5, on day 18. Six cloud boxes ($180 a day) raise the money it keeps back above the money it has, so it never buys research, and overage at 5x usage takes the rest. |
+| autonomous-only | 30 won | 11 (11-13) | - | Autonomous after the reviewer agent: wins with no prompting in 63.4 minutes, with 6 days in tier 4. Six days sooner than before round 3 (day 17, 29 of 30): the agents pass did it (day 11 to 12 on its branch), with the orchestrator's tickets as strong as a full prompt and the workflow's usage at 1.4x (was 1.5x). |
+| autonomous-early | 30 fired | - | 6.5 (5-11) | Autonomous before any mitigation: drowns in slop and heat (82 on day 4, a congressional letter on day 4 in 29 of 30). Its fleet's efficiency is negative from day 2: drifting agents unmake work. Fired two days sooner than before round 3 (day 8.5); the rerun does not isolate why. |
+| card-sharp | 30 won | 9 (9-10) | - | Realism probe, below. |
+| coin-flip | 30 won | 9 (9-10) | - | Realism probe, below. |
 
 ### Realism modes
 
@@ -92,67 +106,105 @@ Real minutes to ship, median of 30:
 
 | Profile | vibes | standard | staff |
 |---|---|---|---|
-| expert (card accuracy 0.92 / 0.82 / 0.70 by difficulty) | 60.1 (d10) | 54.9 (d9) | 47.6 (d8) |
-| card-sharp (0.97 / 0.95 / 0.92) | 58.9 (d10) | 53.1 (d9) | **43.0 (d7)** |
-| coin-flip (0.5) | 58.8 (d10) | 60.1 (d10) | **69.2 (d11)** |
-| average (0.80 / 0.65 / 0.50) | 109.5 (d17) | 99.2 (d15) | 110.5 (d17) |
+| expert (card accuracy 0.92 / 0.82 / 0.70 by difficulty) | 55.0 (d9) | 52.6 (d9) | 51.7 (d9) |
+| card-sharp (0.97 / 0.95 / 0.92) | 55.3 (d9) | 53.0 (d9) | **46.9 (d8)** |
+| coin-flip (0.5) | 55.1 (d9) | 54.9 (d9) | **71.1 (d12)**, 29 won, 1 breach |
+| average (0.80 / 0.65 / 0.50) | 90.3 (d14) | 89.6 (d14) | 109.6 (d17) |
 
-Staff mode is 27% faster than vibes for a sharp eye and 18% slower for a coin flip. The coin flip on staff ships
-20 minutes sooner than on 2026-11-28 (89.3). The economy pass moved it: tiers 4 and 5 need 2400 work, where they
-needed 3850, so a weak eye has fewer late cards to get wrong (inferred, not isolated). Vibes is now the slowest
-mode for the expert, 5 minutes behind standard; the rerun does not say why. The deck is 140 cards. In 28 of them
-the agent's own plan is the right answer, so "the agent is always wrong" is no longer a way to answer unread.
+Staff mode is 15% faster than vibes for a sharp eye and 29% slower for a coin flip (27% and 18% before round 3). Both
+moved because vibes got faster and staff did not: the expert, the card-sharp and the coin flip ship 3.6 to 5.1 minutes
+sooner on vibes than before round 3, and the average 19 minutes and three days sooner (day 14, was 17), as on the
+agents branch. On staff the card-sharp is 3.9 minutes slower than before round 3 (43.0) and the coin flip 1.9 (69.2).
+The agents pass explains the sharp eye: steering and cards compete for the same attention, and a player who reads its
+cards keeps its agents off workflows on staff (the expert on staff took 47.6 minutes before the pass, 50.4 after it on
+its branch, 51.7 merged). The rerun does not isolate the coin flip's. A coin flip on staff now loses a game, to the
+breach, on day 11. Vibes is still the slowest mode for the expert, 2.4 minutes behind standard (5 before round 3). The
+deck is 140 cards. In 28 of them the agent's own plan is the right answer, so "the agent is always wrong" is no longer
+a way to answer unread.
+
+### Round 3's probes
+
+Standard realism, 30 games each. "Earlier / same / later" compares each game with the expert's on the same seed
+(`--json`). Efficiency is the fleet's output per usage unit by day, median of 30.
+
+| Profile | Ships | Earlier / same / later | Efficiency d1..8 | Wrong turns a game: steered / caught / missed | Most neighbour accounts |
+|---|---|---|---|---|---|
+| expert | d9 (9-10), 52.6 min | - | 74 80 73 77 76 61 60 60% | 46 / 73 / 48.5 | 11 (8-12) |
+| nosteer (never steers) | d9 (9-12), 55.9 min | 0 / 19 / 11 | 62 69 63 58 61 58 58 59% | 0 / 99 / 83.5 | 11 (7-12) |
+| slammer (re-prompts every working agent as fast as it can) | d10 (9-11), 59.8 min | 0 / 4 / 26 | 52 64 59 55 47 54 50 54% | 51 / 78 / 43, and 504 slams | 12 (10-12) |
+| noworkflow (no long-running mode, orchestrator, caching or swarm) | d9 (9-10), 57.3 min | 0 / 19 / 11 | 77 79 70 78 78 66 69 71% | 56 / 0 / 98 | 7 (5-8) |
+| average | d14 (13-19), 89.6 min | - | 61 70 62 61 61 61 59 59% | 28 / 70.5 / 129 | 6 (4-9) |
+
+On vibes (the expert 55.0 minutes, day 9) noworkflow is earlier / same / later in 0 / 6 / 24 games (63.5 minutes, day
+10), nosteer in 0 / 10 / 20 (58.7, day 10) and the slammer in 0 / 5 / 25 (62.3, day 10). On staff (the expert 51.7,
+day 9) noworkflow is in 7 / 17 / 6 (50.8, day 9), nosteer in 1 / 11 / 18 (57.0, day 10) and the slammer in 0 / 6 / 24
+(60.2, day 10). The helper ships on day 9 (9-10) in 54.6 minutes and the ignorer on day 16.5 (12-19) in 90.1.
+
+Against the agents branch's last table ("Recheck"): the expert 53.1 minutes, now 52.6; nosteer 55.5, now 55.9; the
+slammer 60.4, now 59.8; noworkflow day 10 and 57.9, now day 9 and 57.3; autonomous-only day 12 and 64.6, now day 11
+and 63.4; the ignorer day 16 and 86.7, now day 16.5 and 90.1. The work unit is the only change between those runs and
+these: type mode does not touch the bot, and the scorecards of the nine round-3 profiles are the same line for line
+before and after it merged. Which part of the work unit moved noworkflow a day, the rerun does not isolate.
 
 ### One game, day by day
 
 The expert on seed 1 (`fleet-trace.ts expert 1 10`). "Working" is the mean number of agents working, "limited" the
-mean number out of usage. Money is at bedtime. It ships on day 10.
+mean number out of usage. "Research done" counts the projects finished that day. Money is at bedtime. It ships on day
+9.
 
-| Day | Tier | Working | Limited | Output/s | Accounts | Accounts spent | Research bought | Money |
+| Day | Tier | Working | Limited | Output/s | Accounts | Accounts spent | Research done | Money |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 2 | 1.85 | 0 | 0.92 | 1 | 0 | 3 | $471 |
-| 2 | 3 | 1.98 | 0 | 1.07 | 1 | 0 | 4 | $518 |
-| 3 | 3 | 1.56 | 0 | 0.84 | 1 | 0 | 4 | $486 |
-| 4 | 4 | 0.99 | 0.14 | 0.65 | 1 | 1 | 2 | $568 |
-| 5 | 4 | 1.26 | 0.91 | 0.78 | 3 own, 4 neighbours' | 3 | 2 | $572 |
-| 6 | 4 | 2.26 | 0.06 | 1.28 | 7 | 6 | 0 | $789 |
-| 7 | 5 | 2.02 | 0.25 | 1.58 | 8 | 7 | 1 | $893 |
-| 8 | 5 | 1.98 | 0.23 | 1.70 | 8 | 8 | 1 | $1116 |
-| 9 | 5 | 0.85 | 0 | 0.73 | 9 | 1 | 1 | $1073 |
+| 1 | 2 | 1.21 | 0 | 0.68 | 1 | 1 | 3 | $477 |
+| 2 | 3 | 2.05 | 0 | 1.37 | 2 | 0 | 4 | $506 |
+| 3 | 4 | 2.44 | 0.01 | 1.16 | 2 | 1 | 3 | $595 |
+| 4 | 4 | 1.05 | 0.10 | 0.66 | 2 | 2 | 3 | $643 |
+| 5 | 4 | 1.36 | 0.10 | 0.75 | 3 own, 3 neighbours' | 3 | 1 | $728 |
+| 6 | 4 | 1.69 | 2.02 | 0.89 | 3 own, 8 neighbours' | 6 | 2 | $540 |
+| 7 | 5 | 2.94 | 0.82 | 1.69 | 3 own, 10 neighbours' | 10 | 0 | $867 |
+| 8 | 5 | 3.43 | 0.57 | 2.17 | 3 own, 11 neighbours' | 13 | 0 | $1041 |
 
-Tier 4 on day 4 is where the 5x usage starts: the one account runs dry, and output falls to 0.65 a second. The
-reveal and the neighbours' accounts on day 5 bring it back, and output on days 6 to 8 is the game's highest. Sales
-are $95 a night from day 4 and $445 by day 8.
+Day 1 runs a Max 5x account dry (400 of 400); before round 3 the expert took Max 20x on day 1, and the agents branch
+shows the same Max 5x. Tier 4 on day 3 is where the 5x usage starts: on day 4 both accounts are spent, an agent sits
+offline without its cloud box, and output falls to 0.66 a second. The reveal on day 5 brings the neighbours, 3 accounts
+that day and 8 by the end of day 6, when two agents stand out of usage for most of the day. With 10 and 11 neighbours'
+accounts on days 7 and 8 output is the game's highest, 1.69 and 2.17 a second, and no research is bought after day 6:
+the money goes to accounts. Sales are $95 a night from day 3 and $245 from day 7.
 
-The slacker on seed 1 (`security-trace.ts slacker 1 4`) shows Away at 9:50 and has the jiggler at 10:51. Day 1
-stops it at the floor, 20: of the 60 security that day took, skipped meetings took 33, unanswered pings 13.4, missed
-emails 7.4 and showing Away 6.2. It would have been fired at 16:39, as before the floor. On day 2 it is fired at
-12:44.
+The slacker on seed 1 (`security-trace.ts slacker 1 4`) shows Away at 9:50 and has the jiggler at 10:54. Day 1
+stops it at the floor, 20: of the 60 security that day took, skipped meetings took 29.4, unanswered pings 13.7, missed
+emails 10.6 and showing Away 6.6 (the deputy gave 0.3 back). With the floor set to 0 the same trace fires it at 15:12
+(16:39 before round 3: missed mail costs more since Respond or Archive). On day 2 it is fired at 13:49 (12:44 before).
 
 ### Against the targets
 
-1. **Pace: partly met.** The expert is on pace and the average is not.
-   - The expert wins on day 9 (8-10) in standard, 10 (9-11) in vibes and 8 (7-10) in staff.
-   - The average wins on day 15 (14-18), 17 (15-19) in vibes and 17 (13-22) in staff, two to four days past
-     day 13. It never loses.
-   - The novice is fired in all 30 games. It reaches tier 2 on day 3 and tier 3 on day 9 in 13 of 30 games.
-   - Each tier takes longer than the one before for the average. For the expert, tier 5 (18.6 minutes) is now
-     shorter than tier 4 (19.4): the economy pass cut tier 5's need from 2600 to 1400.
-   - The expert's longest stay in a tier is a median of 3 days and a maximum of 4, in tier 4.
+1. **Pace: met for the expert; for the average on standard and vibes, not on staff.** The targets are the expert on
+   about day 9 (8-10) and the average on day 13 to 15.
+   - The expert wins on day 9 (9-10) in standard, 9 (9-10) in vibes and 9 (8-10) in staff.
+   - The average wins on day 14 (13-19) in standard and in vibes, and 17 (14-19) in staff. It never loses. Its range
+     runs to day 19 in every mode.
+   - The novice is fired in 27 games of 30 and lasts the 25 days in 3. It reaches tier 2 on day 3, and tier 3 on day
+     11 in 9 of 30 games.
+   - Through tier 4 each tier takes longer than the one before. Tier 5 (need 1400) is shorter than tier 4, for the
+     expert (14.7 minutes against 21.1) and now for the average too (30.7 against 35.3).
+   - The expert's longest stay in a tier is a median of 4 days and a maximum of 4, in tier 4 (3 and 4 before round 3).
 2. **The first day: met.** For the average:
-   - tier 1 at 80 s;
-   - tier 2 at bedtime;
+   - tier 1 at 73 s;
+   - tier 2 at bedtime, in all 30 games;
    - a first purchase at 8 s;
-   - security 83 at bedtime (70 at the lowest).
-   No breach starts on day 1: the hackers arrive on day 2, whatever was clicked (13 of 30 average players click a
+   - security 81 at bedtime (65 at the lowest).
+   No breach starts on day 1: the hackers arrive on day 2, whatever was clicked (11 of 30 average players click a
    day-1 phish and pay for it in security only).
 3. **Both laptops: met.**
-   - The slacker is fired on day 2 (the jiggler no longer softens a day away; day 1 cannot fire anyone), and the afk
-     player loses on day 3.
+   - The slacker is fired on day 2 in all 30 games (the jiggler no longer softens a day away; day 1 cannot fire
+     anyone), and the afk player loses on day 3 (2-3).
    - The dutiful player is never fired and never ships.
-   - The work laptop locks past the Away grace (user, 2026-11-27; "The lock"). The expert meets it 0.4 times on
-     day 1 and 0.1 on day 2, the average about once a day until the mouse jiggler.
-   - The user's rule holds in `src/sim/integration.test.ts` (12 of 12 pass on this build):
+   - Day 1 at the work laptop holds after Respond and Slacker: 29% of the day for the expert and 33% for the average
+     (29% and 32% before round 3).
+   - The work laptop locks past the Away grace (user, 2026-11-27; "The lock"). The expert meets it 0.1 times on
+     day 1 and 0.2 on day 2. The average meets it 1.2, 1.1, 1.0 and 0.3 times on days 1 to 4, of about 11 turns to the
+     work laptop a day, and never after the mouse jiggler (`sign-ins.ts standard`).
+   - The user's rule holds in `src/sim/integration.test.ts` (11 of 11 pass on this build; the agents pass made two
+     research tests one):
      - 5 in-game minutes away costs nothing;
      - an hour away costs a few points, which the afternoon wins back;
      - a work day away with the breach on ends the run or leaves security under 10;
@@ -160,38 +212,83 @@ emails 7.4 and showing Away 6.2. It would have been fired at 16:39, as before th
      - each opsec upgrade cuts the heat that work-hours commits raise, and evening commits raise none.
 4. **No dominant degenerate strategy: partly met.**
    - max-agents never ships: it never buys research.
-   - autonomous-early drowns.
-   - autonomous-only wins on day 17, bound by usage.
-   - no-research wins 17 of 30, on day 25, and the sleeper needs 16 days.
-   - The gap: the lazy probe ("Exploit hunt") ships 3.9 minutes before the expert on standard and 1.8 on staff, on
-     the same day. Each turn to the work laptop is now a walk, and lazy makes fewer of them.
+   - autonomous-early drowns, fired on day 6.5.
+   - autonomous-only wins on day 11, two days after the expert.
+   - no-research never ships, and the sleeper needs 15 days.
+   - Slamming loses: the slammer ships on day 10 in 59.8 minutes, and the card-chainer, whose re-prompts on a card's
+     run are slams, on day 10 in 60.7.
+   - The gap: on staff the lazy probe ("Exploit hunt") ships on day 8 (7-9) in 48.2 minutes, against the expert's
+     day 9 (8-10) and 51.7. It is earlier in 16 games of 30 and later in 4. Before round 3 it was 1.8 minutes ahead,
+     on the same day. On standard it is now level with the expert (52.9 minutes against 52.6, earlier in 2 games and
+     later in 1), where it was 3.9 minutes ahead. The expert on staff is 4.1 minutes slower than before round 3 (2.8
+     of them on the agents branch, where steering and cards compete for the same attention) and lazy 2.4; the rerun
+     does not isolate why lazy lost less.
 5. **The economy: mostly met.** These parts hold:
-   - **The first days are tight.** On day 1 the expert's Max 20x upgrade ($24 a night) leaves money for three
-     research projects by bedtime.
-   - **Pay rewards the work.** An A pays $420, a C pays $280.
-   - **Revenue arrives on time, cloud boxes later for the expert.** From tier 4, wishlists pay about $95 a night,
-     and the expert earns $245 on day 7 and $445 on day 8 with the early-access page. The average rents its first
-     cloud box on day 2 in all 30 games. The expert rents one in only 12 of 30, on day 3.5: from tier 4 the money
-     goes to accounts.
-   - **Nobody competent goes broke.** No profile ends broke. The expert's lowest money is about $430.
+   - **The first days are tight.** On day 1 the expert takes Max 5x ($18 a night) and spends all 400 of its usage,
+     and three research projects ($150) are all it buys. It moves to Max 20x on day 2.
+   - **Pay rewards the work.** An A pays $420, a B $350, a C $280.
+   - **Revenue arrives on time, cloud boxes later for the expert.** From tier 4, wishlists pay $95 a night, and the
+     expert earns $170 on day 7 and $245 on day 8 as sales grow. It no longer buys the early-access page (0 of 30;
+     $445 on day 8 before round 3): the fix round of the agents pass found its money going to its workflows' usage in
+     the neighbours' plans, and noworkflow, which buys the page in all 30, earns $445 on day 8. The average rents its
+     first cloud box on day 1 in all 30 games. The expert rents one in 20 of 30, on day 5 (12 of 30, on day 3.5,
+     before round 3; 21 of 30, on day 6, on the agents branch).
+   - **Nobody competent goes broke.** No profile ends broke in any mode. The expert's lowest money is about $471.
 
    **The hallway: met, from tier 4** (economy pass, see "The neighbours pay"). Your own three accounts run dry at
-   Closed Beta, on day 4 to 6, and from then the neighbours are the way past them: an expert who recruits nobody
-   ships a week later (day 16). It still pays only from tier 4, not tiers 2-3: the reveal must wait for the third
-   identity.
+   Closed Beta, and the reveal comes on day 5 (4-6) for the expert and 6.5 (6-8) for the average. From then the
+   neighbours are the way past them: an expert who recruits nobody (`norecruit`) ships on day 18 (16-19) in 99.6
+   minutes, 9 days after the expert (7 before round 3). The ignorer, which shuts every door, ships 7.5 days after the
+   helper. It still pays only from tier 4, not tiers 2-3: the reveal must wait for the third identity.
 6. **Escalation: partly met.**
-   - **Work load ramps.** The expert spends 29% of the day at the work laptop on day 1 and 43% on day 8. The
-     average goes from 32% to 53%.
-   - **Heat ramps less than before.** It climbs to 54 by day 8 for the expert with opsec, where it reached about
-     80 on 2026-11-28. The rerun does not isolate which change moved it.
-   - **Opsec works but does not pay.** Without it the expert's heat is 56 on day 6 and 79 on day 8, and 1 game of
-     30 gets a congressional letter, on day 9. With it, no game gets a letter. The expert without opsec ships
-     2.0 minutes sooner, on the same day 9.
-   - **The congressional letter almost never comes.** On 2026-11-28 it landed on day 7 in all 30 games without
-     opsec. Now the expert without opsec stays under the letter's heat of 100 in 29 of 30 games, so the letter is
-     no longer part of a competent game.
-   - **The breach never touches an attentive player.** The meter stays at 0 for the expert and the average. It
-     ends only neglect.
+   - **Work load ramps.** The expert spends 29% of the day at the work laptop on day 1 and 45% on day 8. The
+     average goes from 33% to 56%.
+   - **Heat ramps less than on 2026-11-28.** It climbs to 57 by day 8 for the expert with opsec (54 before round 3,
+     about 80 on 2026-11-28).
+   - **Opsec works but does not pay.** Without it (the expert's order without the private repo, commit accounts,
+     talking points and timestamp laundering) the expert's heat is 58 on day 6 and 83 on day 8, and 15 games of 30
+     get a congressional letter, on day 8. With it, no game does. The expert without opsec ships 0.3 minutes sooner
+     (52.3), on the same day 9, earlier in 1 game and later in 2.
+   - **The congressional letter is back for a player without opsec.** Before round 3 it came in 1 game of 30
+     without opsec; now it comes in half of them. hybrid-auto and away-autonomy, with opsec, get one in 5 games of 30,
+     on day 9. The rerun does not isolate which change brought it back.
+   - **The breach never touches an attentive player.** The meter's median stays at 0 for the average every day, and
+     for the expert on every day but day 7 (2). It ends only neglect. The expert misses 2 to 4 work items a day on
+     days 6 to 8, where it missed 0 or 1 before round 3; the agents pass moved it (3 to 6 on its branch).
+7. **Slamming does worse than the expert: met.** (user, 2026-11-30) "If you're slamming more prompts into the agent,
+   it doesn't always help." The slammer ships on day 10 (9-11) in 59.8 minutes, later than the expert in 26 games of
+   30 and earlier in none, its fleet at 47-64% efficiency where the expert's runs at 60-80%. On vibes it is later in
+   25 games, on staff in 24.
+8. **Never steering does worse than steering well: met.** nosteer ships on day 9 (9-12) in 55.9 minutes, later than
+   the expert in 11 games of 30 and earlier in none (mean day 9.47 against 9.03), and misses 83.5 wrong turns a game
+   to the expert's 48.5. On vibes it is later in 20 games, on staff in 18 (earlier in 1).
+9. **Efficiency matters: partly met.**
+   - **Clearly higher than the average's: early and over the game, not late.** The expert's fleet runs 10 to 16 points
+     above the average's on days 1 to 5 (74 80 73 77 76% against 61 70 62 61 61%) and level on days 6 to 8 (61 60 60%
+     against 61 59 59%), when every agent of the expert's tier 5 is a workflow. Over the whole game it runs at 66%
+     against 61%, and in tiers 4 and 5 at 63% against 60% (nosteer 61% and 60%, noworkflow 72% and 72%; the agents
+     unit's `.drafts/r4/probe.ts`, 30 seeds). On the agents branch it was 66% against 59% and 63% against 57%: the
+     average gained 2 or 3 points with the work unit, and the rerun does not isolate why.
+   - **A player who steers needs fewer neighbour accounts: met, measured as need.** Both the expert and nosteer
+     recruit every neighbour they can (10.9 and 10.6 at most), so the accounts held cannot show it. Capped at a number
+     of neighbour accounts (the agents unit's `.drafts/exp2.ts`, 30 seeds):
+
+     | Neighbour accounts at most | expert (steers) | nosteer |
+     |---|---|---|
+     | 4 | d10 (mean 10.13), 56.9 min | d11 (mean 11.20), 61.7 min |
+     | 6 | d9 (mean 9.40), 53.9 min | d10 (mean 10.30), 58.3 min |
+     | 8 | d9 (mean 9.23), 53.4 min | d10 (mean 9.73), 56.1 min |
+     | as many as it needs | d9 (mean 9.03), 52.6 min, 10.9 held | d9 (mean 9.47), 55.9 min, 10.6 held |
+
+     The expert with 6 ships as soon as nosteer with all it wants (mean day 9.40 against 9.47, 2 minutes sooner);
+     nosteer with 6 ships a day later.
+10. **Workflows: partly met** (met on the agents branch). A profile without them never beats the expert's finish day
+    but often matches it: noworkflow ships earlier in no game of 30 and later in 11, on the same median day 9 (mean
+    9.40 against 9.03, 57.3 minutes against 52.6). On the agents branch it shipped on day 10, later in 20 games and
+    earlier in 1; the work unit is the only change since, and the rerun does not isolate which part of it. On vibes it
+    is later in 24 games and earlier in none (day 10 against 9). On staff the expert's best line has no workflows (a
+    player who reads its cards keeps its agents off them), and noworkflow is level with it. `src/bot/workflows.test.ts`
+    (seeds 1-8: never earlier, a quarter of a day and 2 minutes later on the mean) still passes.
 
 ## Exploit hunt
 
@@ -831,9 +928,10 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 - Research is money, then agent work: no clicks (user, 2026-11-30).
 - Token Meter (tier 0, $50, 4 units) shows efficiency. Prompt Caching (tier 3, $230, 62 units) cuts workflow usage.
   The orchestrator needs Long-Running Mode. Swarm Orchestration's agent work is 160 (was 317).
-- Costs run from $30-80 at tier 0 to $450-850 at tier 5.
-- `agentWork` is about 11% of the tier's need through tier 3, and 13-23% at tiers 4 and 5 (unchanged, while
-  their needs fell).
+- Costs run from $30-80 at tier 0 to $450-830 at tier 5.
+- `agentWork` is about 11% of the tier's need through tier 3 (10-16%), 13-15% at tier 4 and 11-20% at tier 5. It
+  stayed when tiers 4 and 5 needed less; Swarm Orchestration's cut from 317 to 160 (round 3) took tier 5's top from
+  23% to 20%.
 - The orchestrator moved from tier 3 to tier 2.
 - Early access costs $350 and earns $200 a night.
 
@@ -894,9 +992,10 @@ These are rules, not just numbers. Each is also written into `docs/DESIGN.md`.
 - **Work load stops growing at 3x day 1** (`WORK.maxLoadGrowth`). Uncapped growth fired even the dutiful player
   by day 22.
 - **The hackers speed up each day** (`INCIDENT_TUNING.dailyProbeSpeedup`). This keeps the SOC busy in late days.
-- **Autonomous agents burn 1.5x usage** (`AGENT_TUNING.autonomousUsageMult`). Also, **the reviewer agent lifts
-  the drift floor above zero** (`MOD_LIMITS.driftFloor` now allows up to 0.5). Together these make long-running
-  mode strong but expensive once it is mitigated.
+- **Autonomous agents burn more usage**: 1.4x since round 3 (`mods.workflowUsageMult`, softened by Prompt Caching and
+  Swarm; it was 1.5x, `AGENT_TUNING.autonomousUsageMult`). Also, **the reviewer agent lifts the drift floor above
+  zero** (`MOD_LIMITS.driftFloor` now allows up to 0.5). Together these make long-running mode strong but expensive
+  once it is mitigated.
 - **A denied safe command leaves slop** (playtest, `AGENT_TUNING.denySafeSlop`).
 - **An agent waiting on you keeps its pane** (playtest, `STATUS_RULES.closeRefusal`).
 - **Misses compound while you are away, whatever the jiggler shows** (playtest, `work/shared.ts` `isAway`).
