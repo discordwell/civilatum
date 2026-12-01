@@ -49,7 +49,7 @@ describe('the inbox teaches the rule', () => {
       return buttons(open.slice(0, open.indexOf('</div>') + 6))
     }
     expect(acts(html())).toEqual(['Respond↵', 'Archive⌫'])
-    dispatch(s, { type: 'work/typeReply', emailId: memoryOf(s).pickedId!, keys: 1 })
+    dispatch(s, { type: 'work/typeReply', emailId: memoryOf(s).picked.id!, keys: 1 })
     expect(acts(html())).toEqual(['Respond↵', 'Archive'])
   })
 
@@ -91,7 +91,7 @@ describe('the inbox teaches the rule', () => {
     for (let i = 0; i < 400 && s.work.emails.filter((e) => e.state === 'open').length < 3; i++) step(s, TICK_SEC)
     const m = memoryOf(s)
     html() // picks the selection
-    const sel = m.pickedId!
+    const sel = m.picked.id!
     dispatch(s, { type: 'work/typeReply', emailId: sel, keys: 1 })
     const others = s.work.emails.filter((e) => e.state === 'open' && e.id !== sel).map((e) => e.id)
     m.checked = new Set(others.slice(0, 2))
@@ -195,7 +195,7 @@ describe('typing the words', () => {
     const s = atWork()
     loadState(s, 'type')
     let markup = html()
-    const e = s.work.emails.find((x) => x.id === memoryOf(s).pickedId)!
+    const e = s.work.emails.find((x) => x.id === memoryOf(s).picked.id)!
     expect(markup).toContain('class="tt wi-ahead"')
     expect(markup).not.toContain('Mash any keys')
     expect(markup).not.toContain('Hold to type')

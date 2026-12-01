@@ -21,7 +21,7 @@ import { MailDock, PREVIEW_SEC, Slacker, SlackerDock } from './Slacker'
 import { forget, memoryOf } from './memory'
 import type { Pop } from './memory'
 import type { CheckRun } from './model'
-import { ARCHIVE_ARM_MS, chatQueue, enterTarget, foldCount, frontPing, liveMeeting, nextMark, pickSelection, replyView, routeWorkKey, sortInbox, speedWord } from './model'
+import { ARCHIVE_ARM_MS, chatQueue, enterTarget, foldCount, frontPing, liveMeeting, nextMark, replyView, routeWorkKey, settled, showPing, showSelection, sortInbox, speedWord } from './model'
 import { Soc } from './Soc'
 import { useBreachRate, useFlash, useJokes } from './hooks'
 import './WorkScreen.css'
@@ -83,12 +83,13 @@ function WorkLaptop() {
   // ---- view state ----
   const app = s.work.app
   const sorted = sortInbox(s.work.emails, s.clock.elapsedSec, m.sortKeys, m.sort)
-  const selectedId = pickSelection(sorted, m.pickedId)
-  m.pickedId = selectedId
+  m.picked = showSelection(sorted, m.picked, performance.now())
+  const selectedId = m.picked.id
   if (selectedId && app === 'mail') m.read.add(selectedId)
   const selected = sorted.find((e) => e.id === selectedId) ?? null
   const queue = chatQueue(s.work.pings)
-  const front = frontPing(s.work.pings, m.focusPingId)
+  if (app === 'chat') m.focus = showPing(s.work.pings, m.focus, performance.now())
+  const front = frontPing(s.work.pings, m.focus.id)
   // (user, 2026-11-30) A message that arrives while the mail is in front shows a brief preview in Slacker's corner.
   const preview = app === 'mail' && m.preview && s.clock.elapsedSec - m.preview.at <= PREVIEW_SEC ? (queue.find((p) => p.id === m.preview!.pingId) ?? null) : null
 
@@ -146,7 +147,7 @@ function WorkLaptop() {
   // ---- actions ----
   const switchApp = useCallback(
     (to: WorkApp, pingId: string | null = null) => {
-      if (pingId) m.focusPingId = pingId
+      if (pingId) m.focus = { id: pingId, at: -Infinity }
       if (to === s.work.app) {
         if (pingId) redraw()
         return
@@ -163,8 +164,8 @@ function WorkLaptop() {
     (id: string | null, run?: CheckRun) => {
       m.trail = run ? run.trail : null
       if (run) m.checked = new Set(run.checked)
-      if (id === m.pickedId && !run) return
-      m.pickedId = id
+      if (id === m.picked.id && !run) return
+      m.picked = { id, at: -Infinity }
       if (id) sfx('open', 'work')
       redraw()
     },
@@ -273,7 +274,7 @@ function WorkLaptop() {
   const focusPing = useCallback(
     (pingId: string | null) => {
       sfx('open', 'work')
-      m.focusPingId = pingId
+      m.focus = { id: pingId, at: -Infinity }
       redraw()
     },
     [m],
@@ -336,6 +337,7 @@ function WorkLaptop() {
       typing: isTypingKey(e),
       digit: digitOf(e),
       armed: performance.now() - m.typedAt >= ARCHIVE_ARM_MS,
+      settled: settled(app === 'mail' ? m.picked : m.focus, performance.now()),
     })
     if (r === null) return false
     if (r === 'eat') return true

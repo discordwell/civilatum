@@ -163,12 +163,15 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   - In the mail app: letters and space type the selected email's reply; Enter sends a finished reply (Respond),
     else joins a ringing meeting, else sends the unfinished reply so the sim says "Finish typing the reply first.";
     Backspace or Delete archives the checked emails, else the selected one, once no letter has been typed for
-    600 ms. When those include the email whose reply you have started, it archives nothing and says "Backspace keeps
+    600 ms. An email that comes up by itself (the one before ran out, was taken or archived) takes Backspace and
+    Enter only after 600 ms on screen (`work/model SHOWN_ARM_MS`), as a card at home does. When those include the email whose reply you have started, it archives nothing and says "Backspace keeps
     a reply you started. Shift+Backspace archives."; Shift+Backspace (or Shift+Delete) archives them anyway. Checked
     emails other than the one you are writing go by plain Backspace. A digit with chat waiting says "Chat is in
     Slacker. Tab switches."
-  - In Slacker: 1-3 answer the conversation in front; Enter joins a ringing meeting (else it says the replies are on
-    the digits); a letter says the same while a conversation is in front, else buzzes, and Backspace buzzes. The work
+  - In Slacker: 1-3 answer the conversation in front. It stays in front until answered or run out, so a new message
+    waits in the list; one that comes up by itself takes digits after 600 ms. Enter joins a ringing meeting (else it
+    says the replies are on the digits); a letter says the same while a conversation is in front, else buzzes, and
+    Backspace says archiving is in mail. The work
     laptop's one-line replies (a refused key, a desktop joke) show there as a Slackerbot note "Only visible to you",
     where the mail app has its status bar. Each line stays in the app it was said in: Tab leaves it behind.
   - Either app: Space unmutes you when you are called on in a meeting; with nothing to send while you are called
