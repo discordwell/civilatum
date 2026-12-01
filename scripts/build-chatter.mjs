@@ -112,6 +112,8 @@ export function curate(d) {
   if (turns.length === 0) problems.push('wrongTurns is empty')
   const nudges = lines(d.nudges, 'nudges')
   const rereads = lines(d.rereads, 'rereads')
+  const research = lines(d.research, 'research')
+  for (const line of research) if (!line.includes('{name}')) problems.push(`a research line names no research ({name}): ${line}`)
 
   const streamed = [
     ...ERAS.flatMap((e) => working[e]),
@@ -120,6 +122,7 @@ export function curate(d) {
     ...turns.flatMap((w) => [w.turn, ...w.follow, w.steered, w.landed]),
     ...nudges,
     ...rereads,
+    ...research,
   ]
   for (const line of streamed) if (line.endsWith('?')) problems.push(`a busy agent's line ends in "?": ${line}`)
   for (const line of idle) if (!line.endsWith('?')) problems.push(`an idle question does not end in "?": ${line}`)
@@ -132,7 +135,7 @@ export function curate(d) {
   const ordinary = new Set(ERAS.flatMap((e) => working[e]))
   for (const w of turns) for (const line of [w.turn, ...w.follow]) if (ordinary.has(line)) problems.push(`wrong turn ${w.id} repeats a working line: ${line}`)
 
-  return { tables: { working, tasks, idle, permissions, drift, offRails, limits, prompts, turns, nudges, rereads }, problems, stale }
+  return { tables: { working, tasks, idle, permissions, drift, offRails, limits, prompts, turns, nudges, rereads, research }, problems, stale }
 }
 
 const list = (items, indent = '') => `[\n${items.map((x) => `${indent}  ${JSON.stringify(x)},\n`).join('')}${indent}]`
@@ -191,6 +194,9 @@ export const NUDGE_LINES: string[] = ${list(t.nudges)}
 
 /** What an agent says as it re-reads its context after a message mid-run. */
 export const REREAD_LINES: string[] = ${list(t.rereads)}
+
+/** Lines a working agent aimed at research streams instead of the game's, {name} the research. */
+export const RESEARCH_LINES: string[] = ${list(t.research)}
 `
 }
 
@@ -214,7 +220,7 @@ function main() {
     `wrote ${relative(process.cwd(), out)}: ${count(tables.working)} working, ${count(tables.tasks)} tasks, ${tables.idle.length} idle, ` +
       `${tables.permissions.length} permissions (${tables.permissions.filter((p) => p.risky).length} risky), ${count(tables.drift)} drift, ` +
       `${tables.offRails.length} off-rails, ${tables.limits.length} limits, ${tables.prompts.length} prompts, ` +
-      `${tables.turns.length} wrong turns, ${tables.nudges.length} nudges, ${tables.rereads.length} rereads`,
+      `${tables.turns.length} wrong turns, ${tables.nudges.length} nudges, ${tables.rereads.length} rereads, ${tables.research.length} research`,
   )
 }
 

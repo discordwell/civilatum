@@ -1092,6 +1092,21 @@ describe('targets', () => {
     g.act({ type: 'agents/setTarget', agentId: g.agent.id, target: { kind: 'upgrade', id: other.id } })
     expect(g.agent.target).toEqual({ kind: 'game' })
   })
+
+  // Regression (first-time play-test, round 3): an agent on Token Meter streamed the game's work ("city founded"), so a
+  // player could not tell from its stream that it was researching.
+  it('says in its stream that it is researching, and what', () => {
+    const g = new Session()
+    const def = UPGRADES.reduce((a, b) => (b.agentWork > a.agentWork ? b : a))
+    g.s.upgrades.active = [{ id: def.id, agentDone: 0 }]
+    g.act({ type: 'agents/setTarget', agentId: g.agent.id, target: { kind: 'upgrade', id: def.id } })
+    g.prompt()
+    g.run(12)
+    expect(g.agent.target).toEqual({ kind: 'upgrade', id: def.id })
+    const streamed = g.agent.lines.filter((l) => l.tone === 'out')
+    expect(streamed.length).toBeGreaterThan(2)
+    for (const l of streamed) expect(l.text).toContain(def.name)
+  })
 })
 
 describe('usage and accounts', () => {

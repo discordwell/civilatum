@@ -1,9 +1,10 @@
 // What each terminal pane says. At agentVisibility 0 the last line is all the player has, so every status change
 // goes through setStatus, which will not change a status without the line that explains it.
 import type { Agent, AgentStatus, GameState, TermLine } from '../../types'
-import { DRIFT_LINES, ERAS, IDLE_QUESTIONS, WORKING_LINES, WRONG_TURNS, type Era } from '../../../content/chatter'
+import { DRIFT_LINES, ERAS, IDLE_QUESTIONS, RESEARCH_LINES, WORKING_LINES, WRONG_TURNS, type Era } from '../../../content/chatter'
 import { chance, pick, randRange } from '../../rng'
 import { emit } from '../../util'
+import { upgradeDef } from '../upgrades'
 import { cardById } from './deck'
 import { AGENT_TUNING as T } from './tuning'
 
@@ -116,6 +117,16 @@ function followLine(a: Agent, turnId: string): string | null {
 }
 
 /**
+ * What a working agent narrates: the era's work on the game, or the research it is aimed at, by name, so its stream
+ * says it is researching (first-time play-test, round 3: an agent on Token Meter streamed "city founded").
+ */
+function workingLine(s: GameState, a: Agent): string {
+  const t = a.target
+  if (t.kind === 'upgrade') return pick(s, RESEARCH_LINES).replaceAll('{name}', upgradeDef(t.id)?.name ?? 'the research')
+  return pick(s, WORKING_LINES[eraFor(s.project.tier)])
+}
+
+/**
  * Working agents narrate the current era's work, and an agent on a wrong turn its way down it, in the warning colour
  * its turn came in: at agentVisibility 0 that is how you see it. Drifting ones narrate their detours, worse as they drift.
  */
@@ -128,7 +139,7 @@ export function streamLines(s: GameState, a: Agent, dt: number): void {
     say(a, follow, 'warn')
     a.lineIn = randRange(s, T.lineGapWork[0], T.lineGapWork[1])
   } else if (a.status === 'working') {
-    say(a, pick(s, WORKING_LINES[eraFor(s.project.tier)]), 'out')
+    say(a, workingLine(s, a), 'out')
     a.lineIn = randRange(s, T.lineGapWork[0], T.lineGapWork[1])
   } else {
     const band = driftBand(a.drift)

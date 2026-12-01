@@ -16,6 +16,7 @@ import { agentSlots, assignAccount, burnUsage, usagePerSec } from '../compute'
 import { charge } from '../economy'
 import { adjustHeat, adjustSecurity } from '../job'
 import { addSlop, loseProgress, tierNeed } from '../project'
+import { upgradeDef } from '../upgrades'
 import { puntPick, rollCard } from './deck'
 import { inWorkflow, noteEff, promptQuality } from './roster'
 import { CAUGHT_LINE, LIMITED_LINE, OFFLINE_LINE, decisionText, eraFor, idleQuestion, note, permissionText, restoreLine, say, setStatus } from './terminal'
@@ -55,7 +56,8 @@ export function sendPrompt(s: GameState, a: Agent): void {
   if (a.status === 'working') return message(s, a, quality)
   const momentum = m.promptBoost * (T.promptFloorShare + (1 - T.promptFloorShare) * quality)
   const task = pick(s, TASKS[eraFor(s.project.tier)])
-  startRun(s, a, momentum, m.runLengthSec, { text: `On it: ${task}.`, tone: 'out' })
+  const on = a.target.kind === 'upgrade' ? `${upgradeDef(a.target.id)?.name ?? 'the'} research` : task
+  startRun(s, a, momentum, m.runLengthSec, { text: `On it: ${on}.`, tone: 'out' })
   emit(s, { type: 'promptSent', agentId: a.id, quality, kind: 'start' })
 }
 
