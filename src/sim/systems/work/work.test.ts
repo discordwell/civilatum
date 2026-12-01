@@ -87,7 +87,7 @@ const emailDef = (contentId: string) => EMAILS.find((d) => d.id === contentId)!
 const pingContext = (contentId: string) => PINGS.find((d) => d.id === contentId)!.context
 
 describe('email', () => {
-  it('arrives every 14-26 s in work hours, and far more rarely after 5 PM', () => {
+  it('arrives every WORK.email.gapSec seconds in work hours, and far more rarely after 5 PM', () => {
     const s = newDay(3)
     s.mods.autoReplyChance = 1 // nothing expires into a penalty; only arrivals matter here
     const workHours = timesOf(s, 'emailArrived', 240)
@@ -271,32 +271,35 @@ describe('email', () => {
     expect(tell.length).toBeGreaterThan(0)
   })
 
-  it('lets the deputy answer mail left past half its clock on its own, mods.delegationsPerDay a day, right but for a phish', () => {
+  it('lets the deputy answer mail whose clock runs out, mods.delegationsPerDay a day, right but for a phish', () => {
     const s = newDay(8)
     s.mods.delegationsPerDay = 2
     startDayN(s, 2) // the morning hands the deputy its day's answers
     expect(s.work.deputyLeft).toBe(2)
+    s.mods.autoReplyChance = 0
     s.mods.workLoad = 3
     playUntil(s, () => openEmail(s, (e) => e.kind !== 'phish') !== undefined)
     const e = openEmail(s, (x) => x.kind !== 'phish')!
     s.mods.workLoad = 0 // nothing else arrives to take the deputy's answers first
     act(s, { type: 'work/archive', emailIds: s.work.emails.filter((x) => x !== e && x.state === 'open').map((x) => x.id) })
-    // Untouched before half its clock...
-    playUntil(s, () => e.timeLeft <= e.timeTotal * WORK.email.deputyAtShare + TICK_SEC * 2)
+    // Untouched for its whole clock, so mail can wait for a sitting...
+    playUntil(s, () => e.timeLeft <= TICK_SEC * 2)
     expect(e.state).toBe('open')
     const handled = s.job.today.handled
     const evs = play(s, TICK_SEC * 4)
-    // ...then answered right, with no action of yours.
+    // ...then answered right as it runs out, with no action of yours, for the reward at the buzzer.
     expect(e.state).toBe('done')
     expect(e.handled).toEqual({ by: 'deputy', action: EMAIL_WANTS[e.kind] })
     expect(of(evs, 'emailHandled').find((x) => x.emailId === e.id)).toMatchObject({ result: 'right', by: 'deputy' })
-    expect(securityFor(evs, REASON.emailDelegated)).toBeGreaterThan(0)
+    expect(of(evs, 'emailMissed')).toEqual([])
+    expect(securityFor(evs, REASON.emailDelegated)).toBeCloseTo(WORK.email.right[0])
     expect(s.job.today.handled).toBeGreaterThan(handled)
     expect(s.work.deputyLeft).toBe(1)
     expect(s.toasts.map((t) => t.text)).toContain(`Your deputy answered "${e.subject}"`)
 
     // It cannot spot a phish: it clicks it, with every consequence.
     startDayN(s, 3)
+    s.mods.autoReplyChance = 0
     s.mods.workLoad = 20
     s.mods.phishFilter = 0
     playUntil(s, () => openEmail(s, (x) => x.kind === 'phish') !== undefined)
@@ -311,14 +314,31 @@ describe('email', () => {
     expect(s.toasts.some((t) => t.text.startsWith(`Your deputy clicked the phish: "${phish.subject}"`))).toBe(true)
   })
 
+  it('the deputy leaves mail you are typing a reply into alone while its clock runs (checker, 2026-12-01)', () => {
+    const s = newDay(8)
+    s.mods.workLoad = 3
+    s.work.deputyLeft = 3
+    playUntil(s, () => openEmail(s, (e) => e.kind === 'ask') !== undefined)
+    const e = openEmail(s, (x) => x.kind === 'ask')!
+    s.mods.workLoad = 0
+    // Type a little each second for most of its clock: the deputy never takes it out from under you.
+    while (e.timeLeft > 3) {
+      act(s, { type: 'work/typeReply', emailId: e.id, keys: 1 })
+      play(s, 1)
+    }
+    expect(e.state).toBe('open')
+    expect(s.work.deputyLeft).toBe(3)
+  })
+
   it('keeps the deputy to work hours', () => {
     const s = newDay(8)
+    s.clock.bedtime = 23 * 60 // long clocks: let the evening run
     s.mods.workLoad = 3
     s.work.deputyLeft = 0
     playUntil(s, () => s.clock.minute >= WORK_END_MIN)
     s.work.deputyLeft = 5
-    const evs = play(s, 15)
-    expect(s.work.emails.some((e) => e.state === 'open' && e.timeLeft < e.timeTotal * WORK.email.deputyAtShare)).toBe(true)
+    const evs = play(s, Math.max(...Object.values(WORK.email.secByUrgency)) + 1) // every email open at 5 PM runs out
+    expect(of(evs, 'emailMissed').length).toBeGreaterThan(0)
     expect(of(evs, 'emailHandled').filter((e) => e.by === 'deputy')).toEqual([])
     expect(s.work.deputyLeft).toBe(5)
   })
@@ -327,16 +347,27 @@ describe('email', () => {
     const s = newDay(8)
     s.mods.workLoad = 20
     s.work.deputyLeft = 1
-    s.mods.autoReplyChance = 1 // whatever the deputy leaves answers itself at the buzzer
-    const seen = play(s, 80)
+    const seen = play(s, 200)
     const byDeputy = of(seen, 'emailHandled').filter((e) => e.by === 'deputy')
     expect(byDeputy).toHaveLength(1)
+    expect(of(seen, 'emailMissed').length).toBeGreaterThan(1) // after it, mail runs out
     expect(s.work.deputyLeft).toBe(0)
     startDayN(s, 2)
     expect(s.work.deputyLeft).toBe(s.mods.delegationsPerDay)
   })
 
-  it('costs 0.5 x urgency when an email runs out, unless the auto-reply catches it', () => {
+  it('lets the auto-reply catch mail before the deputy spends an answer on it', () => {
+    const s = newDay(8)
+    s.mods.workLoad = 20
+    s.mods.autoReplyChance = 1
+    s.work.deputyLeft = 2
+    const seen = play(s, 200)
+    expect(of(seen, 'emailHandled').filter((e) => e.by === 'auto').length).toBeGreaterThan(1)
+    expect(of(seen, 'emailHandled').filter((e) => e.by === 'deputy')).toEqual([])
+    expect(s.work.deputyLeft).toBe(2)
+  })
+
+  it('costs WORK.email.missedPerUrgency x urgency when an email runs out, unless the auto-reply catches it', () => {
     const s = newDay(9)
     s.work.deputyLeft = 0
     s.clock.bedtime = 23 * 60 // long clocks: let the evening run
@@ -347,7 +378,7 @@ describe('email', () => {
     const ev = play(s, TICK_SEC * 2)
     expect(e.state).toBe('missed')
     expect(e.handled).toBeNull()
-    // Another email can run out in the same instant; each one costs 0.5 x its own urgency.
+    // Another email can run out in the same instant; each one costs missedPerUrgency x its own urgency.
     const gone = of(ev, 'emailMissed').map((m) => s.work.emails.find((x) => x.id === m.emailId)!)
     expect(gone).toContain(e)
     const cost = gone.reduce((sum, x) => sum + WORK.email.missedPerUrgency * x.urgency, 0)
@@ -417,14 +448,19 @@ describe('email', () => {
     expect(s.work.app).toBe('mail')
   })
 
-  it('(user, 2026-11-30) gives mail time to be batched: working it once every 60 s misses none', () => {
-    for (const seed of [21, 22, 23]) {
+  // The deputy used to step in at half an email's clock, so a player who let mail collect for a sitting every 2
+  // in-game hours handed it a phish to click on about a third of days (checker, 2026-12-01). It now only answers mail
+  // whose clock runs out.
+  it('(user, 2026-11-30) gives mail time to be batched: working it once every 60 s misses none, and the deputy never steps in', () => {
+    for (const seed of [21, 22, 23, 1, 2, 3, 4, 5]) {
       const s = createGame(seed)
       startDayN(s, 4)
       s.mods.dropInRate = 0
       s.incident.active = false
       s.mods.probeRate = 0
-      s.work.deputyLeft = 0
+      s.mods.phishFilter = 0
+      s.mods.delegationsPerDay = 3 // Delegate to Deputy
+      s.work.deputyLeft = 3
       const seen: GameEvent[] = []
       let nextSitting = 60
       while (s.clock.minute < WORK_END_MIN - 30) {
@@ -442,6 +478,9 @@ describe('email', () => {
       }
       expect(of(seen, 'emailArrived').length).toBeGreaterThan(10)
       expect(of(seen, 'emailMissed')).toEqual([])
+      expect(of(seen, 'emailHandled').filter((e) => e.by === 'deputy')).toEqual([])
+      expect(of(seen, 'phishClicked')).toEqual([])
+      expect(s.work.deputyLeft).toBe(3)
     }
   })
 

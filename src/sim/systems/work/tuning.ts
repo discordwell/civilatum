@@ -26,7 +26,6 @@ export const WORK = {
     // of 2026-11-27 (a work day away gets you fired) holds on fewer, dearer misses.
     missedPerUrgency: -1.25,
     lingerSec: 3, // a resolved email stays on the list this long
-    deputyAtShare: 0.5, // your deputy answers on its own mail left open past this share of its clock
   },
 
   ping: {

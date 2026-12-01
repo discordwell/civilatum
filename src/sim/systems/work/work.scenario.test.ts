@@ -267,7 +267,7 @@ describe('a whole day at the work laptop', () => {
     expect(fresh.ending?.kind).toBe('fired')
     expect(fresh.clock.minute).toBeLessThan(WORK_END_MIN)
     for (const t of ['pingHandled', 'meetingJoined', 'calledOn'] as const) expect(of(ev, t)).toEqual([])
-    // Only your deputy answered anything: mail left past half its clock, mods.delegationsPerDay of it.
+    // Only your deputy answered anything: mail whose clock ran out, mods.delegationsPerDay of it.
     const deputy = of(ev, 'emailHandled')
     expect(deputy.every((e) => e.by === 'deputy')).toBe(true)
     expect(deputy.length).toBeLessThanOrEqual(s.mods.delegationsPerDay)
@@ -610,8 +610,10 @@ describe('mods at their extremes', () => {
 
   it('no time to answer: everything expires at once, and the glow stays a number', () => {
     const { s, ev } = dayWith(900, { emailTimeMult: 0, pingTimeMult: 0 }, stare)
-    // Only an item that lands on the very last tick of the day is still open.
-    expect(of(ev, 'emailMissed').length).toBe(of(ev, 'emailArrived').length - s.work.emails.filter((e) => e.state === 'open').length)
+    // Only an item that lands on the very last tick of the day is still open. Your deputy answers one as it runs out.
+    const byDeputy = of(ev, 'emailHandled').filter((e) => e.by === 'deputy').length
+    expect(byDeputy).toBe(s.mods.delegationsPerDay)
+    expect(of(ev, 'emailMissed').length).toBe(of(ev, 'emailArrived').length - byDeputy - s.work.emails.filter((e) => e.state === 'open').length)
     expect(of(ev, 'pingMissed').length).toBe(of(ev, 'pingArrived').length - s.work.pings.filter((p) => p.state === 'open').length)
     expect(of(ev, 'emailMissed').length).toBeGreaterThan(8)
   })
@@ -679,7 +681,7 @@ describe('mods at their extremes', () => {
     expect(of(ev, 'emailHandled').filter((e) => e.action === 'respond' && e.by === 'you').length).toBeGreaterThan(0)
   })
 
-  it.each([0, 1000])('%d deputy answers a day: the deputy takes that many of the mail left past half its clock, at most', (perDay) => {
+  it.each([0, 1000])('%d deputy answers a day: the deputy takes that many of the mail that runs out, at most', (perDay) => {
     const away: Player = (s) => {
       employed(s)
       look(s, 'home') // nobody at the work laptop: the deputy has the inbox to itself
@@ -687,12 +689,11 @@ describe('mods at their extremes', () => {
     const { s, ev } = dayWith(909, { delegationsPerDay: perDay, phishFilter: 1 }, away)
     const byDeputy = of(ev, 'emailHandled').filter((e) => e.by === 'deputy')
     if (perDay === 0) expect(byDeputy).toEqual([])
-    else expect(byDeputy.length).toBeGreaterThan(4)
+    else expect(byDeputy.length).toBeGreaterThan(2) // all the mail that ran out in work hours
     expect(s.work.deputyLeft).toBe(perDay - byDeputy.length)
-    // Every one right (the filter took the phish), each at about half its clock: the middle of the reward.
+    // Every one right (the filter took the phish), each as its clock ran out: the reward at the buzzer.
     expect(byDeputy.every((e) => e.result === 'right')).toBe(true)
-    const mid = WORK.email.right[0] + (WORK.email.right[1] - WORK.email.right[0]) * WORK.email.deputyAtShare
-    expect(workSecurity(ev, REASON.emailDelegated)).toBeCloseTo(mid * byDeputy.length, 0)
+    expect(workSecurity(ev, REASON.emailDelegated)).toBeCloseTo(WORK.email.right[0] * byDeputy.length, 0)
   })
 })
 

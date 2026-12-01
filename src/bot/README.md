@@ -164,7 +164,7 @@ and the median day finished. The last line is the order in which the first seed 
   one back. It hears and sees a ping from the mail app (the badge, the sound, the preview), but answers it only in
   Slacker. It reads its mail most pressing first: an email judged to want a response is typed and sent at once; one
   judged to want Archive waits in its memory (`toArchive`) for one Archive of the lot, once nothing unread is left or
-  one of them is within 8 s of running out. It leaves the rest to the deputy, which answers on its own.
+  one of them is within 8 s of running out. The deputy answers on its own only what runs out.
 - **Hands.** A task is a list of steps: `read`, `act`, `mash`, `hold` (a containment) and `look`. Nothing lands
   while the player is walking, eating or doing a favor.
 

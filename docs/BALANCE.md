@@ -493,9 +493,10 @@ has the rules. What they cost a player, and the numbers picked with the bot:
   so neither touches them. Probe: `npx tsx` of a script that plays `day2` of the integration test under each tuning
   (an hour away: mean loss 2.9, at least 2 in 5 of 8 seeds; a day away: fired on seeds 1-4; with the jiggler: every
   seed loses at least 45, or the job in 2 of 24).
-- **The deputy answers on its own.** One email a day at base (three with Delegate to Deputy), the first left past half
-  its clock, so it seldom touches an attentive player's mail. It clicks a phish: a slacker's deputy can start the
-  breach.
+- **The deputy answers on its own.** One email a day at base (three with Delegate to Deputy), as its clock runs out,
+  so it never touches mail a player deals with in time, however long they let it collect. It clicks a phish: a
+  slacker's deputy can start the breach. (It stepped in at half an email's clock until 2026-12-01; a player batching
+  every 2 in-game hours then handed it a phish on about a third of days.)
 
 `pnpm bot -- --profile expert,average,novice,slacker,helper,ignorer --realism standard --seeds 30 --maxDays 25 --card`,
 before (the build of 2026-11-29) and after:
@@ -594,8 +595,8 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 | Callout | in meetings | 7 s | +0.25 to +0.75 | - | -2 |
 
 - A response to mail that wanted Archive costs nothing and earns nothing; to a phish it is a wrong call.
-- Your deputy answers `mods.delegationsPerDay` emails a day (1 at base), each left past half its clock
-  (`WORK.email.deputyAtShare` 0.5), in work hours.
+- Your deputy answers `mods.delegationsPerDay` emails a day (1 at base), each as its clock runs out (after the
+  auto-reply's roll), in work hours.
 - Each item missed in a row while away costs 35% more than the last (`WORK.awayMissGrowth`).
 - The Away drain is 0.2/s.
 - At the locked work laptop, the 4-digit code reaches your phone 1.0 s after you sit (`WORK.presence.codeSec`,
@@ -650,8 +651,8 @@ These are rules, not just numbers. Each is also written into `docs/DESIGN.md`.
   `ui/shell/BossText`). The only warning: nothing texts below the PIP.
 - **Respond or archive** (user, 2026-11-30; `work/emails.ts`). Two actions on an email; a response nobody needed costs
   only the typing, a response to a phish is a click. Archive takes several at once (`work/archive`).
-- **The deputy answers on its own** (user, 2026-11-30; `work/emails.ts tickDeputy`). No Delegate button: it answers
-  mail left past half its clock, and clicks a phish.
+- **The deputy answers on its own** (user, 2026-11-30; `work/emails.ts expire`). No Delegate button: it answers
+  mail whose clock runs out, and clicks a phish.
 - **Chat lives in Slacker** (user, 2026-11-30; `work.app`, `work/app`). Mail is worked only in the mail app and chat
   answered only there, so each ping costs a switch.
 - **Misses compound 35% while away** (was 25%), with missed mail at -1.25 x urgency: the longer mail clocks leave

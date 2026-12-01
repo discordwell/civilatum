@@ -176,7 +176,7 @@ export interface WorkState {
   nextPingIn: number
   nextPingUrgency: 1 | 2 | 3 // the urgency of the ping on its way, drawn when the last one landed
   seenContent: string[] // content ids already used this run
-  missStreak: number // items missed in a row while you are away from the work laptop; each costs 25% more than the last
+  missStreak: number // items missed in a row while you are away from the work laptop; each costs WORK.awayMissGrowth (35%) more than the last
   signin: SignIn | null // sat down at the locked work laptop: its lock screen, until the code is typed (work/presence.ts)
 }
 /** (user, 2026-11-28) "it locks and you have to sit down and unlock it ... until you get a code." */

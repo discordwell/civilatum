@@ -7,8 +7,9 @@
 //   fyi   --respond--> done    (no cost and no credit: only the time it took to type)
 //   phish --archive--> done
 //   phish --respond--> wrong   (-1.5, and phishClicked, which feeds the breach: you engaged with it)
-//   open  --deputy---> done    (deputyLeft a day, on mail left open past half its clock); on a phish it clicks: wrong
-//   open  --time runs out--> missed (-0.5 x urgency, compounding while Away), or done when the auto-reply catches it
+//   open  --time runs out--> done when the auto-reply catches it; else your deputy answers it (deputyLeft a day, in
+//                            work hours), right but for a phish, which it clicks: wrong; else missed (-1.25 x urgency,
+//                            compounding while Away)
 // The phish filter (mods.phishFilter) quarantines some phish before they reach the inbox.
 import type { Email, EmailAction, EmailHand, EmailKind, GameState } from '../../types'
 import type { EmailDef } from '../../../content/types'
@@ -83,6 +84,12 @@ function phishClicked(s: GameState, e: Email, who: string): void {
   toast(s, `${who} clicked the phish: "${e.subject}"${tell ? `. The tell: ${fillText(s, tell)}` : ''}`, 'bad', 'work')
 }
 
+/**
+ * An email's clock ran out. The auto-reply may catch it; else your deputy answers it, mods.delegationsPerDay a day in
+ * work hours, right except a phish, which it cannot spot: it clicks it, with every consequence of a phish. Mail you
+ * deal with before its clock runs out never reaches the deputy, however long you let it collect (user, 2026-11-30:
+ * "Emails should have a longer timer and can be batched").
+ */
 function expire(s: GameState, e: Email): void {
   if (chance(s, s.mods.autoReplyChance)) {
     const action = EMAIL_WANTS[e.kind]
@@ -90,6 +97,11 @@ function expire(s: GameState, e: Email): void {
     settleAuto(s, WORK.gradeWeight.email)
     emit(s, { type: 'emailHandled', emailId: e.id, action, by: 'auto', result: 'right' })
     toast(s, `Auto-reply handled "${e.subject}"`, 'good', 'work')
+    return
+  }
+  if (s.work.deputyLeft > 0 && isWorkHours(s)) {
+    s.work.deputyLeft -= 1
+    settle(s, e, e.kind === 'phish' ? 'respond' : EMAIL_WANTS[e.kind], 'deputy')
     return
   }
   close(s, e, 'missed')
@@ -118,31 +130,12 @@ function settle(s: GameState, e: Email, action: EmailAction, by: Exclude<EmailHa
   else if (by === 'deputy') toast(s, `Your deputy answered "${e.subject}"`, 'good', 'work')
 }
 
-/**
- * The deputy answers mail on its own: mods.delegationsPerDay emails a day, in work hours, each one you have left open
- * past half its clock (the one closest to running out first). It answers right, except a phish, which it cannot spot:
- * it clicks it, with every consequence of a phish. Answering a phish yourself first keeps it out of the deputy's hands.
- */
-function tickDeputy(s: GameState): void {
-  const w = s.work
-  if (w.deputyLeft <= 0 || !isWorkHours(s)) return
-  let pick: Email | null = null
-  for (const e of w.emails) {
-    if (e.state !== 'open' || shareLeft(e.timeLeft, e.timeTotal) > W.deputyAtShare) continue
-    if (!pick || e.timeLeft < pick.timeLeft) pick = e
-  }
-  if (!pick) return
-  w.deputyLeft -= 1
-  settle(s, pick, pick.kind === 'phish' ? 'respond' : EMAIL_WANTS[pick.kind], 'deputy')
-}
-
 export function tickEmails(s: GameState, dt: number): void {
   const w = s.work
   for (const e of w.emails) {
     e.timeLeft -= dt
     if (e.state === 'open' && e.timeLeft <= 0) expire(s, e)
   }
-  tickDeputy(s)
   w.emails = w.emails.filter((e) => e.state === 'open' || e.timeLeft > 0)
   w.nextEmailIn -= dt
   if (w.nextEmailIn <= 0) {
