@@ -234,10 +234,13 @@ export function juiceFrame(j: Juice, s: GameState, now: number): void {
   }
 }
 
-/** "+18%" of a fresh agent's output gained, or the run time bought when the output barely moved. */
+/**
+ * "+18% output": a fresh agent's output gained, or the run time bought when the output barely moved. It says output
+ * because it pops off the efficiency number once Token Meter shows one, and the two are different measures.
+ */
 function landingText(s: GameState, a: Agent, p: Pending): string | null {
   const pct = Math.round(((a.rate - p.rate) / Math.max(1e-9, s.mods.agentBaseRate)) * 100)
-  if (pct >= 1) return `+${pct}%`
+  if (pct >= 1) return `+${pct}% output`
   const sec = Math.round(a.runLeft - p.runLeft)
   return sec >= 1 ? `+${sec}s` : null
 }

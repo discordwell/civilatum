@@ -213,7 +213,7 @@ describe('damaged and outdated saves', () => {
     expect(changed((x) => ((x.feed.radarWarned = x.feed.signaled), delete x.feed.signaled))).not.toBe(base)
     expect(changed((x) => delete x.work.missStreak)).not.toBe(base)
     expect(changed((x) => (x.work.missStreak = '0'))).not.toBe(base)
-    expect(changed((x) => (x.agents.list[0].cardRun = undefined))).not.toBe(base)
+    expect(changed((x) => (x.agents.list[0].runFrom = undefined))).not.toBe(base)
   })
 
   it('refuses the earlier build\'s save as old, and the same damage under a current header as corrupt', () => {

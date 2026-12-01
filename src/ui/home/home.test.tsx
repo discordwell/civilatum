@@ -5,11 +5,14 @@ import { WRONG_TURNS } from '../../content/chatter'
 import { AGENT_TUNING } from '../../sim/systems/agents'
 import { recomputeMods } from '../../sim/systems/upgrades'
 import { describe, expect, it } from 'vitest'
-import { createGame, dispatch } from '../../sim/core'
+import { createGame, dispatch, step } from '../../sim/core'
+import { TICK_SEC } from '../../sim/types'
+import { viewTripSec } from '../../sim/world'
 import type { GameState, HomeTab } from '../../sim/types'
 import { toast } from '../../sim/util'
 import { loadState } from '../store'
 import { HomeScreen } from './HomeScreen'
+import { AgentPane } from './agents/AgentPane'
 import { FleetStrip } from './agents/FleetStrip'
 import { progressNumbers, UsagePanel } from './agents/SidePanels'
 import { CloudTab } from './tabs/CloudTab'
@@ -81,6 +84,35 @@ describe('the next Claude account', () => {
     expect(usage).not.toContain('neighbour')
     s.mods.maxSelfAccounts = 2
     expect(renderToStaticMarkup(<UsagePanel s={s} />)).toContain('+ add account')
+  })
+})
+
+describe('the cloud tab', () => {
+  // Regression (checker, round 3): the bars drew multiAgentFalloff^i while the sim gave the orchestrator's long-running
+  // agents a share of their own, so three of them made 100% 90% 81% under bars of 100% 70% 49%.
+  it('draws the same-target shares the sim gives, workflows included', () => {
+    const s = atHome('cloud')
+    s.upgrades.owned = ['long-running', 'git-worktrees', 'orchestrator']
+    recomputeMods(s)
+    s.mods.permissionRate = 0
+    s.mods.wrongTurnRate = 0
+    s.compute.cloudBoxes = 2
+    s.compute.accounts[0]!.cap = 1e9
+    for (let t = 0; t < viewTripSec('work', 'home') + 0.2; t += TICK_SEC) step(s, TICK_SEC) // the walk to the home laptop
+    dispatch(s, { type: 'agents/spawn' })
+    dispatch(s, { type: 'agents/spawn' })
+    for (const a of s.agents.list) {
+      dispatch(s, { type: 'agents/setAutonomous', agentId: a.id, on: true })
+      dispatch(s, { type: 'agents/type', agentId: a.id, keys: 40 })
+      dispatch(s, { type: 'agents/send', agentId: a.id })
+    }
+    for (let t = 0; t < AGENT_TUNING.coldReadSec + 0.2; t += TICK_SEC) step(s, TICK_SEC)
+    const [first, ...rest] = s.agents.list
+    const sim = [first!, ...rest].map((a) => `${Math.round((a.rate / first!.rate) * 100)}%`)
+    const html = renderToStaticMarkup(<CloudTab />)
+    const bars = [...html.matchAll(/<em>(\d+)%<\/em>/g)].map((m) => `${m[1]}%`)
+    expect(bars.slice(0, 3)).toEqual(sim)
+    expect([...html.matchAll(/ct-fo ct-fo-on/g)]).toHaveLength(3)
   })
 })
 
@@ -161,5 +193,38 @@ describe('prompting like real programming', () => {
     const pct = Math.round((3 / 4 / ((1 + AGENT_TUNING.momentumEndShare) / 2)) * 100)
     expect(after).toMatch(new RegExp(`class="ap-eff[^"]*"[^>]*>${pct}<small>%</small>`))
     expect(after).toContain(`eff <b>${pct}%</b>`)
+  })
+
+  it('keeps the long-running mark on an agent while it finishes an orchestrator ticket with the mode turned off', () => {
+    const s = offCourse()
+    const a = s.agents.list[0]!
+    const mark = () => /class="ap-auto"/.test(renderToStaticMarkup(<HomeScreen />))
+    expect(mark()).toBe(false)
+    a.runFrom = 'ticket' // still burning the workflow's usage (inWorkflow)
+    expect(mark()).toBe(true)
+    a.runLeft = 0
+    expect(mark()).toBe(false)
+  })
+
+  // Regression (checker, round 3): with Token Meter at visibility 0 the "+100%" a prompt bought popped inside the
+  // efficiency number ("99%+100%"): two measures side by side, and a pop that belongs to visibility 2.
+  it('pops what a prompt bought only from visibility 2', () => {
+    const s = offCourse()
+    s.upgrades.owned.push('token-meter')
+    recomputeMods(s)
+    const a = s.agents.list[0]!
+    a.effOut = 3
+    a.effUse = 4
+    const pane = () =>
+      renderToStaticMarkup(
+        <AgentPane s={s} agent={a} focused yn={null} index={1} juice={{ pop: { id: 1, at: 0, text: '+18% output' } }} onOpenCard={() => {}} />,
+      )
+    for (const vis of [0, 1]) {
+      s.mods.agentVisibility = vis
+      expect(pane(), `visibility ${vis}`).not.toContain('+18% output')
+      expect(pane(), `visibility ${vis}`).toMatch(/class="ap-eff[^"]*"[^>]*>\d+<small>%<\/small><\/span>/) // the meter alone
+    }
+    s.mods.agentVisibility = 2
+    expect(pane()).toContain('+18% output')
   })
 })

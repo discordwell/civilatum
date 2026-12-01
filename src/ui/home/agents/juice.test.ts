@@ -70,7 +70,7 @@ describe('home juice against the sim', () => {
     expect(paneJuice(h.j, h.a.id, h.now).pop).toBeUndefined()
     h.run(TICK_SEC)
     const pop = paneJuice(h.j, h.a.id, h.now).pop
-    expect(pop?.text).toBe(`+${Math.round((h.a.rate / h.s.mods.agentBaseRate) * 100)}%`)
+    expect(pop?.text).toBe(`+${Math.round((h.a.rate / h.s.mods.agentBaseRate) * 100)}% output`)
   })
 
   it('does not burst on a short prompt', () => {
@@ -106,7 +106,7 @@ describe('home juice against the sim', () => {
     h.run(TICK_SEC)
     expect(paneJuice(h.j, h.a.id, h.now).pop).toBeUndefined() // still re-reading
     h.run(1.2)
-    expect(paneJuice(h.j, h.a.id, h.now).pop?.text).toMatch(/^\+\d+%$/)
+    expect(paneJuice(h.j, h.a.id, h.now).pop?.text).toMatch(/^\+\d+% output$/)
   })
 
   it('breaks the chain when you slam a working agent, or miss its wrong turn', () => {

@@ -33,6 +33,11 @@ export const AGENT_TUNING = {
   steerBoost: 1.15,
   /** A message to a working agent on course: momentum + promptBoost * nudgeBoost, if none came in the last while. */
   nudgeBoost: 0.06,
+  /**
+   * A new pane's first run starts by reading the codebase this long: usage burns, nothing gets made. Closing a working
+   * pane and opening a fresh one is then worth less than letting the run go (balance rule).
+   */
+  coldReadSec: 3,
   /** Every message to a working agent interrupts it: it re-reads rereadSec * interrupts, capped. They fade at 1 per fade. */
   rereadSec: 1,
   rereadMaxSec: 6,

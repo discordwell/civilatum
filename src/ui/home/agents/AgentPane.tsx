@@ -9,7 +9,7 @@
 // "there should be an 'agent efficiency' metric (I can do research to see it)").
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { agentEfficiency, canSend, closeRefusal, currentCard, draftQuality } from '../../../sim/systems/agents'
+import { agentEfficiency, canSend, closeRefusal, currentCard, draftQuality, inWorkflow } from '../../../sim/systems/agents'
 import { agentSlots } from '../../../sim/systems/compute'
 import { upgradeDef } from '../../../sim/systems/upgrades'
 import { DAY_START_MIN } from '../../../sim/types'
@@ -129,13 +129,16 @@ function PaneHead({ s, a, index, juice, menu, onMenu }: { s: GameState; a: Agent
       <span className={cx('ap-acct', acct && isSpent(acct) && 'is-spent')} title={acct ? `${acct.label}${isSpent(acct) ? ': spent' : ''}` : 'No account'}>
         {accountTag(s, a.accountId)}
       </span>
-      {a.autonomous && (
-        <span className="ap-auto" title="Long-running mode: never stops to ask, drifts instead">
+      {inWorkflow(a) && (
+        <span
+          className="ap-auto"
+          title={a.autonomous ? 'Long-running mode: never stops to ask, drifts instead' : "The orchestrator's ticket: long-running until it ends"}
+        >
           ∞
         </span>
       )}
       <span className="ap-head-gap" />
-      {(vis >= 2 || s.mods.effMeter) && a.status !== 'offline' && <Efficiency s={s} a={a} juice={juice} />}
+      {(vis >= 2 || s.mods.effMeter) && a.status !== 'offline' && <Efficiency s={s} a={a} pop={vis >= 2 ? juice.pop : undefined} />}
       <KillButton a={a} />
     </>
   )
@@ -162,9 +165,10 @@ function timerText(a: Agent): string {
 
 /**
  * With Token Meter: the agent's efficiency, big, as output per usage unit over the last moments (100% is a full prompt
- * on course, alone). At visibility 2, what a prompt bought pops off it, or off an empty spot before Token Meter.
+ * on course, alone). At visibility 2, what a prompt bought pops off it ("+18% output"), or off an empty spot before
+ * Token Meter. Below visibility 2 nothing pops: the meter is the only number.
  */
-function Efficiency({ s, a, juice }: { s: GameState; a: Agent; juice: PaneJuice }) {
+function Efficiency({ s, a, pop }: { s: GameState; a: Agent; pop: PaneJuice['pop'] }) {
   const eff = s.mods.effMeter ? agentEfficiency(a) : null
   const pct = eff === null ? null : Math.round(eff * 100)
   return (
@@ -178,7 +182,7 @@ function Efficiency({ s, a, juice }: { s: GameState; a: Agent; juice: PaneJuice 
           <small>%</small>
         </>
       )}
-      {juice.pop && <LandingPop pop={juice.pop} />}
+      {pop && <LandingPop pop={pop} />}
     </span>
   )
 }

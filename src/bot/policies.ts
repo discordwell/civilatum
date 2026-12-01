@@ -7,7 +7,7 @@ import type { AskDef, DemandDef } from '../content/types'
 import { UPGRADES } from '../content/upgrades'
 import { GROCERIES, DELIVERY_MENU } from '../content/food'
 import { isWorkHours } from '../sim/util'
-import { REALISM_RULES, canClose, currentCard } from '../sim/systems/agents'
+import { REALISM_RULES, canClose, currentCard, inWorkflow, sameTargetShare } from '../sim/systems/agents'
 import { COMPUTE, agentSlots, planPrice, selfAccountLimit, usageCap, usageLeft, usagePerSec } from '../sim/systems/compute'
 import { ECONOMY } from '../sim/systems/economy'
 import { JOB_TUNING } from '../sim/systems/job'
@@ -627,16 +627,13 @@ export class PriorityPolicy implements Brain {
     return Math.min(slots, cap, this.feedable(s))
   }
 
-  /** The most agents worth running: the profile's cap, and no agent whose share of output (the multi-agent
-   * falloff) is below the profile's `worthShare`. Past the agents it watches, once the orchestrator runs them, the
-   * long-running ones keep more (mods.workflowFalloff). 'all' runs every slot whatever it is worth. */
+  /** The most agents worth running: the profile's cap, and no agent whose share of output on a shared target
+   * (sameTargetShare) is below the profile's `worthShare`. 'all' runs every slot whatever it is worth. */
   private fleetCap(s: GameState): number {
     const cap = this.profile.prompt.maxAgents
     if (cap === 'all') return Infinity
-    const f = s.mods.multiAgentFalloff
-    const fw = this.usesWorkflows(s) ? Math.min(0.95, f + s.mods.workflowFalloff) : f
     let n = 1
-    while (n < cap && (this.runsLong(n) ? fw : f) ** n >= this.profile.prompt.worthShare) n++
+    while (n < cap && sameTargetShare(s, n) >= this.profile.prompt.worthShare) n++
     return n
   }
 
@@ -683,7 +680,7 @@ export class PriorityPolicy implements Brain {
     for (const a of s.agents.list) {
       if (a.status === 'offline') continue
       on++
-      if (a.autonomous) auto++
+      if (inWorkflow(a)) auto++
     }
     return usagePerSec(s) * (on > 0 ? (on - auto + auto * s.mods.workflowUsageMult) / on : 1)
   }
@@ -726,7 +723,7 @@ export class PriorityPolicy implements Brain {
     }
     // Right after a card: a short prompt on top of the card's run, so the next stop asks for a card again.
     if (q.chainCards) {
-      for (const a of list) if (a.status === 'working' && a.cardRun && p.noticesAgent(a)) return p.prompt(a, s.mods.minPromptChars)
+      for (const a of list) if (a.status === 'working' && a.runFrom === 'card' && p.noticesAgent(a)) return p.prompt(a, s.mods.minPromptChars)
     }
     // Back from work: long-running mode off again, so the agents stop and ask instead of drifting.
     if (q.awayAutonomy && p.lastOn.work >= this.flippedAt) {

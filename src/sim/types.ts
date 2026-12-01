@@ -211,6 +211,12 @@ export type AgentStatus =
  * one still re-reading the last message (it gains nothing and re-reads longer).
  */
 export type PromptKind = 'start' | 'steer' | 'nudge' | 'slam'
+/**
+ * Who started the run: your prompt, a decision card, or the orchestrator's ticket. A card's run ends in a plain stop (a
+ * card never follows a card); a ticket's run is a workflow's to its end, and burns the workflow's usage
+ * (lifecycle `inWorkflow`) even with long-running mode turned off part way.
+ */
+export type RunFrom = 'prompt' | 'card' | 'ticket'
 export type AgentTarget = { kind: 'game' } | { kind: 'refactor' } | { kind: 'upgrade'; id: string }
 export interface TermLine { text: string; tone: 'out' | 'good' | 'warn' | 'bad' | 'user' | 'dim' }
 export interface Agent {
@@ -220,7 +226,7 @@ export interface Agent {
   status: AgentStatus
   target: AgentTarget
   momentum: number // 0..~1.6 output multiplier from the last prompt; decays over the run
-  momentumStart: number // momentum the current run started at; it falls linearly to 30% of this
+  momentumStart: number // momentum the current run started at; it falls linearly to AGENT_TUNING.momentumEndShare of this
   runLeft: number // seconds of productive run left
   runTotal: number
   sincePrompt: number // seconds
@@ -231,7 +237,8 @@ export interface Agent {
   permission: { command: string; risky: boolean; waited: number } | null
   decision: { cardId: string; waited: number } | null
   lastOutcome: string // one-line result of the last decision, shown in the pane
-  cardRun: boolean // this run came from a decision card, so it ends in a plain stop: a card never follows a card
+  runFrom: RunFrom // who started this run
+  cold: boolean // a new session that has not read the codebase yet: its first prompt starts with the read
   // (user, 2026-11-30) "if I give a prompt to my agent mid-stream, I'm going to get more bang for my buck than if I
   // had written twice as much in my initial prompt." A run can take one wrong turn, which shows in its stream.
   course: { turnId: string; sec: number } | null // the wrong turn it is on, nobody has steered it back yet: seconds since
@@ -343,7 +350,6 @@ export interface Mods {
   charsPerKey: number // prompt chars per keystroke
   autonomousUnlocked: boolean // long-running mode
   workflowUsageMult: number // usage a long-running agent burns, times a steered one's: workflows are less efficient
-  workflowFalloff: number // added to multiAgentFalloff for long-running agents: an orchestrator splits the work
   orchestrated: boolean // a long-running agent past its run gets its next task from an orchestrator instead of drifting
   wrongTurnRate: number // multiplier on how often a working agent takes a wrong turn; 0 = never
   driftRate: number // how fast an autonomous agent goes off the rails

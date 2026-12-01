@@ -196,11 +196,13 @@ export const UPGRADES: UpgradeDef[] = [
 
   {
     // (user, 2026-11-30) "When you get workflows, those are less efficient per token. ... ultimately to complete
-    // quickly you need to [use them]": a long-running agent goes on with a new ticket instead of drifting.
+    // quickly you need to [use them]": a long-running agent goes on with a new ticket instead of drifting. Its split
+    // of the work helps every agent on a target, steered or not, so a workflow never makes more per token than the
+    // same agent steered.
     id: 'orchestrator', name: 'Orchestrator Agent', category: 'agents', tier: 2, cost: 240, agentWork: 37, requires: ['git-worktrees', 'long-running'],
     flavor: 'One agent now hands out tickets to the others. It has started scheduling standups.',
-    effect: 'Long-running agents get a new task instead of drifting, and keep 20 points more in parallel.',
-    mods: [{ key: 'orchestrated', op: 'set', value: true }, { key: 'workflowFalloff', op: 'add', value: 0.2 }],
+    effect: 'Long-running agents get a new task instead of drifting. Agents in parallel keep 20 points more.',
+    mods: [{ key: 'orchestrated', op: 'set', value: true }, { key: 'multiAgentFalloff', op: 'add', value: 0.2 }],
   },
 
   // ---------- tier 3: The AI Fights Back ----------
@@ -289,8 +291,8 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'agent-swarm', name: 'Swarm Orchestration', category: 'agents', tier: 5, cost: 830, agentWork: 160, requires: ['orchestrator'],
     flavor: 'One agent now manages forty. You manage the one. The fan noise is now load-bearing.',
-    effect: 'Long-running agents keep 10 points more in parallel and burn 0.1x less usage. +1 slot.',
-    mods: [{ key: 'workflowFalloff', op: 'add', value: 0.1 }, { key: 'workflowUsageMult', op: 'add', value: -0.1 }, { key: 'localSlots', op: 'add', value: 1 }],
+    effect: 'Agents in parallel keep 10 points more, long-running ones burn 0.1x less usage, and +1 slot.',
+    mods: [{ key: 'multiAgentFalloff', op: 'add', value: 0.1 }, { key: 'workflowUsageMult', op: 'add', value: -0.1 }, { key: 'localSlots', op: 'add', value: 1 }],
   },
   {
     id: 'launch-trailer', name: 'Launch Trailer', category: 'revenue', tier: 5, cost: 540, agentWork: 275, requires: ['wishlist-campaign'],

@@ -13,7 +13,7 @@ import { efficiency, makeAgent } from './roster'
 import { say } from './terminal'
 import { tickAgents } from './tick'
 
-export { AGENT_NAMES, activeAgents, agentEfficiency, agentsUrgency, canClose, canSend, closeRefusal, currentCard, draftQuality, efficiency, fleetEfficiency, makeAgent, offRails, promptQuality } from './roster'
+export { AGENT_NAMES, activeAgents, agentEfficiency, agentsUrgency, canClose, canSend, closeRefusal, currentCard, draftQuality, efficiency, fleetEfficiency, inWorkflow, makeAgent, offRails, promptQuality, sameTargetShare } from './roster'
 export { turnDef } from './lifecycle'
 export { streamShowsTurn } from './terminal'
 export { AGENT_TUNING, REALISM_RULES } from './tuning'

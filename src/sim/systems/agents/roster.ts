@@ -8,7 +8,11 @@ import { AGENT_TUNING as T, STATUS_RULES, URGENCY_PER_EXTRA_NEEDY } from './tuni
 
 export const AGENT_NAMES = ['claude-1', 'claude-2', 'claude-3', 'claude-4', 'claude-5', 'claude-6', 'claude-7', 'claude-8', 'claude-9', 'claude-10', 'claude-11', 'claude-12']
 
-export function makeAgent(s: GameState): Agent {
+/**
+ * A pane. A cold one is a new session (a pane you opened): it has not read the codebase, so its first prompt starts
+ * with the read (AGENT_TUNING.coldReadSec). The first pane of the game is the session you left last night.
+ */
+export function makeAgent(s: GameState, cold = false): Agent {
   const n = s.agents.nextId++
   const taken = new Set(s.agents.list.map((a) => a.name))
   return {
@@ -29,14 +33,15 @@ export function makeAgent(s: GameState): Agent {
     permission: null,
     decision: null,
     lastOutcome: '',
-    cardRun: false,
+    runFrom: 'prompt',
+    cold,
     course: null,
     turned: false,
     interrupts: 0,
     rereadLeft: 0,
     effOut: 0,
     effUse: 0,
-    lines: [{ text: 'Welcome back. What are we building?', tone: 'dim' }],
+    lines: [{ text: cold ? 'New session. What are we building?' : 'Welcome back. What are we building?', tone: 'dim' }],
     rate: 0,
     totalOutput: 0,
     lineIn: 1,
@@ -73,6 +78,25 @@ export function efficiency(out: number, use: number): number | null {
 export const agentEfficiency = (a: Agent): number | null => efficiency(a.effOut, a.effUse)
 /** The fleet's efficiency over the last moments. */
 export const fleetEfficiency = (s: GameState): number | null => efficiency(s.agents.effOut, s.agents.effUse)
+
+/**
+ * True while the agent runs as a workflow: long-running mode is on, or it is on an orchestrator's ticket, which stays
+ * the orchestrator's to its end even with long-running mode turned off part way. A workflow burns
+ * mods.workflowUsageMult times the usage and the orchestrator catches its wrong turns. (user, 2026-11-30) "When you
+ * get workflows, those are less efficient per token."
+ */
+export function inWorkflow(a: Agent): boolean {
+  return a.autonomous || (a.runFrom === 'ticket' && a.runLeft > 0)
+}
+
+/**
+ * The share of its output the agent producing on a target after `before` others keeps:
+ * multiAgentFalloff^before, the same for a steered agent and a workflow. (user, 2026-11-30) "for multiple agents
+ * working on the same task--there's a penalty, but you can mitigate it"
+ */
+export function sameTargetShare(s: GameState, before: number): number {
+  return s.mods.multiAgentFalloff ** before
+}
 
 /** Agents producing output right now (working or drifting). */
 export function activeAgents(s: GameState): Agent[] {

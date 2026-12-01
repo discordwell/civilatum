@@ -140,7 +140,6 @@ const MOD_WORDS: Partial<Record<keyof Mods, { label: string; fmt: (v: number) =>
   runLengthSec: { label: 'Run length', fmt: (v) => `${fmtNum(v)}s` },
   multiAgentFalloff: { label: 'Second agent on a target worth', fmt: pct },
   workflowUsageMult: { label: 'Long-running usage', fmt: (v) => `×${fmtNum(v)}` },
-  workflowFalloff: { label: 'Long-running agents keep, in parallel', fmt: (v) => `+${pct(v)}` },
   minPromptChars: { label: 'Chars to send', fmt: (v) => fmtNum(v) },
   fullPromptChars: { label: 'Chars for a full prompt', fmt: (v) => fmtNum(v) },
   charsPerKey: { label: 'Chars per key', fmt: (v) => fmtNum(v) },

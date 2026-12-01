@@ -1,12 +1,13 @@
 // Every status transition an agent can make, each with the line that explains it.
 //
 //   idle --prompt--> working --run ends--> idle | deciding | drifting (autonomous) | working (orchestrated)
+//   a new pane's first prompt: working, reading the codebase first
 //   working --wrong turn--> working, off course --prompt (steer) | lands--> working, on course
 //   working --permission--> blocked --y/n--> working
 //   deciding --decide/punt--> working          drifting --reset--> idle, --prompt--> working
 //   working | drifting --account spent--> limited --switch / morning--> back
 //   any --no machine slot--> offline --slot frees--> back
-import type { Agent, AgentStatus, GameState, PromptKind, TermLine } from '../../types'
+import type { Agent, AgentStatus, GameState, PromptKind, RunFrom, TermLine } from '../../types'
 import type { DecisionCard, DecisionOption, OffRailsDef } from '../../../content/types'
 import { LIMIT_MESSAGES, NUDGE_LINES, OFF_RAILS, PERMISSIONS, REREAD_LINES, TASKS, WRONG_TURNS } from '../../../content/chatter'
 import { chance, pick } from '../../rng'
@@ -16,7 +17,7 @@ import { charge } from '../economy'
 import { adjustHeat, adjustSecurity } from '../job'
 import { addSlop, loseProgress, tierNeed } from '../project'
 import { puntPick, rollCard } from './deck'
-import { noteEff, promptQuality } from './roster'
+import { inWorkflow, noteEff, promptQuality } from './roster'
 import { CAUGHT_LINE, LIMITED_LINE, OFFLINE_LINE, decisionText, eraFor, idleQuestion, note, permissionText, restoreLine, say, setStatus } from './terminal'
 import { AGENT_TUNING as T, OFF_RAILS_COST, REALISM_RULES, STATUS_RULES } from './tuning'
 
@@ -24,8 +25,8 @@ export function accountLabel(s: GameState, accountId: string | null): string {
   return s.compute.accounts.find((x) => x.id === accountId)?.label ?? 'no account'
 }
 
-export function startRun(s: GameState, a: Agent, momentum: number, seconds: number, line: TermLine, fromCard = false): void {
-  a.cardRun = fromCard
+export function startRun(s: GameState, a: Agent, momentum: number, seconds: number, line: TermLine, from: RunFrom = 'prompt'): void {
+  a.runFrom = from
   a.momentum = momentum
   a.momentumStart = momentum
   a.runLeft = seconds
@@ -54,7 +55,20 @@ export function sendPrompt(s: GameState, a: Agent): void {
   const momentum = m.promptBoost * (T.promptFloorShare + (1 - T.promptFloorShare) * quality)
   const task = pick(s, TASKS[eraFor(s.project.tier)])
   startRun(s, a, momentum, m.runLengthSec, { text: `On it: ${task}.`, tone: 'out' })
+  if (a.cold) readCodebase(a)
   emit(s, { type: 'promptSent', agentId: a.id, quality, kind: 'start' })
+}
+
+/**
+ * A new session reads the codebase before it builds: the first coldReadSec of its first run burn usage and make
+ * nothing, as a re-read does. (Balance rule) Without it, closing a working pane and opening a fresh one restarted the
+ * run at full momentum, the re-prompt trick that messages mid-run no longer allow.
+ */
+function readCodebase(a: Agent): void {
+  a.cold = false
+  a.rereadLeft = T.coldReadSec
+  say(a, 'New session: reading the codebase first.', 'dim')
+  a.lineIn = Math.max(a.lineIn, a.rereadLeft)
 }
 
 /** The run's momentum starts again from `momentum` and falls over what is left of the run, as a fresh run's does. */
@@ -74,9 +88,10 @@ function restartDecay(a: Agent, momentum: number): void {
 function message(s: GameState, a: Agent, quality: number): void {
   const quiet = a.interrupts < T.nudgeQuietBelow
   a.interrupts = Math.min(a.interrupts + 1, T.rereadMaxSec / T.rereadSec)
-  a.rereadLeft = Math.min(T.rereadMaxSec, T.rereadSec * a.interrupts)
-  if (!quiet) say(a, pick(s, REREAD_LINES), 'dim')
+  // A message never cuts short a read under way, a new pane's first read among them.
+  a.rereadLeft = Math.max(a.rereadLeft, Math.min(T.rereadMaxSec, T.rereadSec * a.interrupts))
   const course = a.course
+  if (course && !quiet) say(a, pick(s, REREAD_LINES), 'dim')
   let kind: PromptKind = 'nudge'
   if (course) {
     kind = 'steer'
@@ -87,7 +102,8 @@ function message(s: GameState, a: Agent, quality: number): void {
   } else {
     kind = quiet ? 'nudge' : 'slam'
     if (quiet) a.momentum += s.mods.promptBoost * T.nudgeBoost
-    setStatus(s, a, 'working', { text: pick(s, NUDGE_LINES), tone: 'dim' })
+    // A slam's last line is the re-read it costs, never an acknowledgement: at visibility 0 the text is all you get.
+    setStatus(s, a, 'working', { text: pick(s, quiet ? NUDGE_LINES : REREAD_LINES), tone: 'dim' })
   }
   a.lineIn = Math.max(a.lineIn, a.rereadLeft)
   emit(s, { type: 'promptSent', agentId: a.id, quality, kind })
@@ -114,7 +130,7 @@ export function landTurn(s: GameState, a: Agent): void {
   const def = turnDef(course.turnId)
   a.momentum *= T.turnLandMomentum
   a.momentumStart *= T.turnLandMomentum
-  const reread = T.turnLandUsageSec * usagePerSec(s) * (a.autonomous ? s.mods.workflowUsageMult : 1)
+  const reread = T.turnLandUsageSec * usagePerSec(s) * (inWorkflow(a) ? s.mods.workflowUsageMult : 1)
   burnUsage(s, a.accountId, reread)
   noteEff(s, a, 0, reread)
   if (def?.effect === 'slop') addSlop(s, T.turnLandSlop)
@@ -134,10 +150,14 @@ export function catchTurn(s: GameState, a: Agent): void {
   emit(s, { type: 'wrongTurn', agentId: a.id, turnId: course.turnId, stage: 'caught' })
 }
 
-/** An orchestrator hands a long-running agent past its run its next task: a new run, as a full prompt of yours would. */
+/**
+ * An orchestrator hands a long-running agent past its run its next task: a new run, as a full prompt of yours would.
+ * The ticket is the orchestrator's to its end (`inWorkflow`): turning long-running mode off on it does not make it
+ * a steered agent's run.
+ */
 export function nextTicket(s: GameState, a: Agent): void {
   const task = pick(s, TASKS[eraFor(s.project.tier)])
-  startRun(s, a, s.mods.promptBoost * T.ticketShare, s.mods.runLengthSec, { text: `Orchestrator: next ticket. ${task}.`, tone: 'out' })
+  startRun(s, a, s.mods.promptBoost * T.ticketShare, s.mods.runLengthSec, { text: `Orchestrator: next ticket. ${task}.`, tone: 'out' }, 'ticket')
 }
 
 export function stopIdle(s: GameState, a: Agent, text: string): void {
@@ -157,8 +177,7 @@ export function stopIdle(s: GameState, a: Agent, text: string): void {
 export function endRun(s: GameState, a: Agent): void {
   landTurn(s, a)
   a.runLeft = 0
-  const mayCard = !a.cardRun
-  a.cardRun = false
+  const mayCard = a.runFrom !== 'card'
   if (a.autonomous) {
     const card = mayCard ? rollCard(s, false) : null
     if (card) return resolveDecision(s, a, card, puntPick(s, card), 'silent')
@@ -194,13 +213,13 @@ export function resolveDecision(s: GameState, a: Agent, card: DecisionCard, opti
   if (option.correct) {
     s.stats.decisionsRight += 1
     const bonus = 1 + m.decisionBonus + REALISM_RULES[s.realism].rightBonus
-    startRun(s, a, m.promptBoost * bonus, m.runLengthSec * bonus, { text: 'Good call. Running with it.', tone: 'good' }, true)
+    startRun(s, a, m.promptBoost * bonus, m.runLengthSec * bonus, { text: 'Good call. Running with it.', tone: 'good' }, 'card')
   } else {
     s.stats.decisionsWrong += 1
     const slop = REALISM_RULES[s.realism].wrongSlop
     addSlop(s, slop)
     if (by !== 'silent') say(a, card.explanation, 'dim')
-    startRun(s, a, T.wrongMomentum, m.runLengthSec * T.wrongRunShare, { text: `That cost us: +${slop} slop. Carrying on, slower.`, tone: 'bad' }, true)
+    startRun(s, a, T.wrongMomentum, m.runLengthSec * T.wrongRunShare, { text: `That cost us: +${slop} slop. Carrying on, slower.`, tone: 'bad' }, 'card')
   }
   emit(s, { type: 'decisionMade', agentId: a.id, cardId: card.id, correct: option.correct, punted: by !== 'player' })
 }

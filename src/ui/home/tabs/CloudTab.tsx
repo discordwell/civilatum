@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react'
 import { PLANS } from '../../../content/plans'
 import { PEOPLE } from '../../../content/neighbors'
 import type { Account, GameState, PlanId } from '../../../sim/types'
+import { sameTargetShare } from '../../../sim/systems/agents'
 import { fmtMoney } from '../../../sim/util'
 import { sfx } from '../../audio'
 import { Button, Kbd, Meter, StatusPill, WorldScope, cx } from '../../kit'
@@ -305,11 +306,11 @@ function Machines({ s }: { s: GameState }) {
 }
 
 /**
- * How much each extra agent on the same target adds: the nth one runs at falloff^(n-1) (user, 2026-11-30: "for multiple
- * agents working on the same task--there's a penalty"). Lit: the ones working on the game now.
+ * How much each extra agent on the same target adds: the sim's own sameTargetShare, the same for steered agents and
+ * workflows (user, 2026-11-30: "for multiple agents working on the same task--there's a penalty"). Lit: the ones
+ * working on the game now.
  */
 function Falloff({ s, slotsTotal }: { s: GameState; slotsTotal: number }) {
-  const f = Math.max(0, Math.min(1, s.mods.multiAgentFalloff))
   const working = s.agents.list.filter((a) => (a.status === 'working' || a.status === 'drifting') && a.target.kind === 'game').length
   const n = Math.min(8, Math.max(3, slotsTotal, working))
   return (
@@ -317,7 +318,7 @@ function Falloff({ s, slotsTotal }: { s: GameState; slotsTotal: number }) {
       <span className="ct-falloff-label">Each agent on the same target makes less</span>
       <div className="ct-falloff-bars">
         {Array.from({ length: n }, (_, i) => {
-          const eff = f ** i
+          const eff = sameTargetShare(s, i)
           return (
             <span key={i} className={cx('ct-fo', i < working && 'ct-fo-on')} style={{ '--h': eff } as CSSProperties}>
               <i />

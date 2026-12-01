@@ -5,9 +5,9 @@ import { createGame, dispatch, drainOutbox, step } from '../../core'
 import { viewTripSec } from '../../world'
 import { TICK_SEC } from '../../types'
 import type { Action, Agent, AgentStatus, GameEvent, GameState, Issue, Realism } from '../../types'
-import { DRIFT_LINES, ERAS, IDLE_QUESTIONS, OFF_RAILS, PROMPTS, WORKING_LINES, WRONG_TURNS } from '../../../content/chatter'
+import { DRIFT_LINES, ERAS, IDLE_QUESTIONS, NUDGE_LINES, OFF_RAILS, PROMPTS, REREAD_LINES, WORKING_LINES, WRONG_TURNS } from '../../../content/chatter'
 import { UPGRADES } from '../../../content/upgrades'
-import { addAccount, agentSlots } from '../compute'
+import { addAccount, agentSlots, usagePerSec } from '../compute'
 import { typingFactor } from '../economy'
 import { issueDrag } from '../feed'
 import { adjustSecurity } from '../job'
@@ -218,7 +218,7 @@ describe('runs and momentum', () => {
     const c = g.spawn()
     expect(g.s.agents.list).toHaveLength(3)
     for (const x of [a, b, c]) g.prompt(x)
-    g.step()
+    g.run(AGENT_TUNING.coldReadSec + TICK_SEC) // the new panes read the codebase first
     const f = g.s.mods.multiAgentFalloff
     expect(b.rate / a.rate).toBeCloseTo(f, 6)
     expect(c.rate / a.rate).toBeCloseTo(f * f, 6)
@@ -235,7 +235,7 @@ describe('runs and momentum', () => {
     expect(c.rate / b.rate).toBeCloseTo(1, 6)
   })
 
-  it('lets the orchestrator split the work between the long-running agents it runs', () => {
+  it('lets the orchestrator split the work for every agent on a target, steered or long-running alike', () => {
     const g = new Session()
     g.s.compute.cloudBoxes = 1
     g.s.compute.accounts[0]!.cap = 1e9
@@ -243,15 +243,44 @@ describe('runs and momentum', () => {
     recomputeMods(g.s)
     g.s.mods.permissionRate = 0
     g.s.mods.wrongTurnRate = 0
+    expect(g.s.mods.multiAgentFalloff).toBeCloseTo(0.9)
     const a = g.agent
     const b = g.spawn()
     const c = g.spawn()
     g.act({ type: 'agents/setAutonomous', agentId: c.id, on: true })
     for (const x of [a, b, c]) g.prompt(x)
-    g.step()
+    g.run(AGENT_TUNING.coldReadSec + TICK_SEC)
     const f = g.s.mods.multiAgentFalloff
     expect(b.rate / a.rate).toBeCloseTo(f, 6)
-    expect(c.rate / a.rate).toBeCloseTo((f + g.s.mods.workflowFalloff) ** 2, 6) // third on the game, kept by the orchestrator
+    expect(c.rate / a.rate).toBeCloseTo(f ** 2, 6) // third on the game: long-running keeps no more than steered
+  })
+
+  // Regression (checker, round 3): the orchestrator and the swarm raised the same-target share of long-running agents
+  // only, to 0.95 against 0.7, so with two agents or more on one target a workflow made more per token than the same
+  // agents steered. (user, 2026-11-30) "When you get workflows, those are less efficient per token."
+  it('never lets a workflow make more per token than the same agents steered, however many share a target', () => {
+    const LATE = ['long-running', 'git-worktrees', 'orchestrator', 'prompt-caching', 'agent-swarm']
+    const fleetEff = (n: number, workflow: boolean): number => {
+      const g = new Session()
+      g.s.upgrades.owned = [...LATE]
+      recomputeMods(g.s)
+      g.s.mods.permissionRate = 0
+      g.s.mods.wrongTurnRate = 0
+      g.s.compute.cloudBoxes = 4
+      g.s.compute.accounts[0]!.cap = 1e9
+      for (let i = 1; i < n; i++) g.spawn()
+      for (const a of g.s.agents.list) {
+        if (workflow) g.act({ type: 'agents/setAutonomous', agentId: a.id, on: true })
+        g.prompt(a)
+      }
+      for (let t = 0; t < 120; t += TICK_SEC) {
+        for (const a of g.s.agents.list) if (a.status === 'idle') g.prompt(a) // steered: a full prompt at every stop
+        g.step()
+      }
+      if (workflow) expect(g.s.agents.list.every((a) => a.lines.some((l) => l.text.startsWith('Orchestrator: next ticket.')))).toBe(true)
+      return g.s.agents.effOut / g.s.agents.effUse
+    }
+    for (const n of [1, 2, 4]) expect(fleetEff(n, true), `${n} agents`).toBeLessThan(fleetEff(n, false))
   })
 
   it('pays the same-target penalty in efficiency, which git worktrees and the orchestrator soften', () => {
@@ -266,6 +295,9 @@ describe('runs and momentum', () => {
       g.spawn()
       g.spawn()
       for (const x of g.s.agents.list) g.prompt(x)
+      g.run(AGENT_TUNING.coldReadSec) // the new panes read the codebase first
+      g.s.agents.effOut = 0
+      g.s.agents.effUse = 0
       g.run(5)
       return g.s.agents.effOut / g.s.agents.effUse
     }
@@ -392,8 +424,63 @@ describe('prompting like real programming', () => {
     }
     expect(slammed.of('promptSent').filter((e) => e.kind === 'slam').length).toBeGreaterThan(10)
     expect(slammed.agent.lines.some((l) => l.tone === 'dim' && /re-read|reading|top|context/i.test(l.text))).toBe(true)
+    // Regression (checker, round 3): a slam ended on an acknowledgement ("Sure. Adding it to the list."), so at
+    // visibility 0 it read as accepted. Its last line is the re-read it costs.
+    const after = sent(90)
+    after.run(2)
+    message(after, 24)
+    message(after, 24)
+    expect(after.of('promptSent').at(-1)?.kind).toBe('slam')
+    expect(REREAD_LINES).toContain(after.lastLine())
+    expect(NUDGE_LINES).not.toContain(after.lastLine())
     expect(slammed.agent.totalOutput).toBeLessThan(outputOfRun(left) * 0.4)
     expect(slammed.s.compute.accounts[0]!.used - used0).toBeGreaterThan(left.s.mods.runLengthSec * 0.9) // the usage burned all the same
+  })
+
+  // Regression (checker, round 3): a message no longer restarted a run, but closing the pane and opening a fresh agent
+  // did, at full momentum: killing and reopening every 10 s made 13% more than reading the stream and steering.
+  it('makes a new pane read the codebase first, so closing a working pane and opening a fresh one never pays', () => {
+    const g = new Session()
+    g.s.compute.accounts[0]!.cap = 1e9
+    const b = g.spawn()
+    expect(b.lines.at(-1)!.text).toMatch(/^New session/)
+    g.prompt(b)
+    expect(g.lastLine(b)).toMatch(/reading the codebase/)
+    const used = g.s.compute.accounts[0]!.used
+    g.run(AGENT_TUNING.coldReadSec - TICK_SEC)
+    expect(b.totalOutput).toBe(0) // it reads, and makes nothing
+    expect(g.s.compute.accounts[0]!.used - used).toBeGreaterThan(AGENT_TUNING.coldReadSec * 0.9) // the usage burns
+    g.run(2 * TICK_SEC)
+    expect(b.rate).toBeGreaterThan(0)
+    g.runUntil(() => b.status === 'idle')
+    g.prompt(b)
+    expect(b.rereadLeft).toBe(0) // once a session has read it, it knows the codebase
+    expect(g.agent.lines.some((l) => /reading the codebase/.test(l.text))).toBe(false) // the pane you left last night knows it too
+
+    /** Output of one agent over 300 s: full prompts at every stop, and with `every`, closed and reopened that often. */
+    const output = (every: number | null, runMult = 1): number => {
+      const h = new Session()
+      h.s.mods.runLengthSec *= runMult
+      h.s.compute.accounts[0]!.cap = 1e9
+      let made = 0
+      let born = 0
+      for (let t = 0; t < 300; t += TICK_SEC) {
+        const a = h.agent
+        if (every !== null && a.status === 'working' && t - born >= every) {
+          made += a.totalOutput
+          h.act({ type: 'agents/kill', agentId: a.id })
+          h.spawn()
+          born = t
+        }
+        if (h.agent.status === 'idle') h.prompt(h.agent)
+        h.step()
+      }
+      return made + h.agent.totalOutput
+    }
+    for (const runMult of [1, 1.4]) {
+      const letRun = output(null, runMult)
+      for (const every of [4, 6, 10, 15, 20]) expect(output(every, runMult), `every ${every} s, runs x${runMult}`).toBeLessThan(letRun)
+    }
   })
 
   it('starts a fresh run, not a message, when the agent has stopped', () => {
@@ -565,6 +652,46 @@ describe('long-running mode', () => {
     expect(workflow.eff).toBeLessThan(steered.eff * 0.75)
     expect(run(true, ['prompt-caching']).used / steered.used).toBeCloseTo(1.2, 1)
     expect(run(true, ['prompt-caching', 'git-worktrees', 'orchestrator', 'agent-swarm']).used / steered.used).toBeCloseTo(1.1, 1)
+  })
+
+  // Regression (checker, round 3): the 1.4x was charged per tick while long-running mode was on, and the orchestrator's
+  // ticket paid out at the run's end, so turning the mode on for the last tick and off once the ticket started got
+  // every ticket at a steered agent's usage: a workflow with no cost.
+  it('burns the workflow usage for a whole ticket, even with long-running mode turned off on it', () => {
+    const play = (toggle: boolean) => {
+      const g = new Session()
+      g.s.upgrades.owned = ['long-running', 'git-worktrees', 'orchestrator']
+      recomputeMods(g.s)
+      g.s.mods.permissionRate = 0
+      g.s.mods.wrongTurnRate = 0
+      g.s.compute.accounts[0]!.cap = 1e9
+      const a = g.agent
+      g.prompt()
+      const used0 = g.s.compute.accounts[0]!.used
+      let tickets = 0
+      for (let t = 0; t < 200; t += TICK_SEC) {
+        if (toggle && a.status === 'working') {
+          const ticket = a.runFrom === 'ticket'
+          if (!ticket && !a.autonomous && a.runLeft <= TICK_SEC * 1.5) g.act({ type: 'agents/setAutonomous', agentId: a.id, on: true })
+          if (ticket && a.autonomous) {
+            tickets += 1
+            g.act({ type: 'agents/setAutonomous', agentId: a.id, on: false })
+            expect(g.lastLine()).toMatch(/after this ticket/)
+            const before = g.s.compute.accounts[0]!.used
+            g.step()
+            expect((g.s.compute.accounts[0]!.used - before) / TICK_SEC).toBeCloseTo(g.s.mods.workflowUsageMult * usagePerSec(g.s), 6)
+          }
+        }
+        if (a.status === 'idle') g.prompt()
+        g.step()
+      }
+      return { out: a.totalOutput, used: g.s.compute.accounts[0]!.used - used0, tickets }
+    }
+    const typed = play(false)
+    const toggled = play(true)
+    expect(toggled.tickets).toBeGreaterThan(3)
+    // Every other run is the orchestrator's ticket at the workflow's usage: per token, worse than typing every prompt.
+    expect(toggled.out / toggled.used).toBeLessThan((typed.out / typed.used) * 0.92)
   })
 
   it('gets its next task from the orchestrator instead of drifting', () => {

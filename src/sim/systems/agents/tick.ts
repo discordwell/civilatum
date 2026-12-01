@@ -7,7 +7,7 @@ import { issueDrag } from '../feed'
 import { addOutput, cleanSlop } from '../project'
 import { contributeAgentWork, upgradeDef } from '../upgrades'
 import { accountLabel, becomeLimited, catchTurn, endRun, goOffRails, landTurn, nextTicket, raisePermission, resume, switchAccount, syncSlots, takeTurn } from './lifecycle'
-import { noteEff } from './roster'
+import { inWorkflow, noteEff, sameTargetShare } from './roster'
 import { say, streamLines } from './terminal'
 import { AGENT_TUNING as T, STATUS_RULES } from './tuning'
 
@@ -71,7 +71,7 @@ function advanceRun(s: GameState, a: Agent, dt: number): void {
   if (a.runLeft <= 0) return endRun(s, a)
   if (a.course) {
     a.course.sec += dt
-    if (a.autonomous && m.orchestrated && a.course.sec >= T.orchestratorCatchSec) catchTurn(s, a)
+    if (m.orchestrated && inWorkflow(a) && a.course.sec >= T.orchestratorCatchSec) catchTurn(s, a)
     else if (a.course.sec >= T.turnLandSec) landTurn(s, a)
   } else if (!a.turned && a.rereadLeft <= 0 && m.wrongTurnRate > 0 && chancePerSec(s, T.turnPerSec * m.wrongTurnRate, dt)) {
     return takeTurn(s, a)
@@ -98,8 +98,7 @@ export function tickAgents(s: GameState, dt: number): void {
   s.agents.effOut *= fade
   s.agents.effUse *= fade
   // (user, 2026-11-30) "for multiple agents working on the same task--there's a penalty, but you can mitigate it":
-  // the nth agent producing on a target this tick, in list order, keeps falloff^(n-1) of its output. A long-running
-  // agent's falloff gains mods.workflowFalloff: the orchestrator splits the work between the agents it runs.
+  // the nth agent producing on a target this tick, in list order, keeps falloff^(n-1) of its output (sameTargetShare).
   const onTarget = new Map<string, number>()
   for (const a of s.agents.list) {
     a.rate = 0
@@ -111,7 +110,7 @@ export function tickAgents(s: GameState, dt: number): void {
     if (a.status === 'blocked' && a.permission) a.permission.waited += dt
     if (a.status === 'deciding' && a.decision) a.decision.waited += dt
     // (user, 2026-11-30) "When you get workflows, those are less efficient per token."
-    const units = perSec * (a.autonomous ? m.workflowUsageMult : 1) * dt
+    const units = perSec * (inWorkflow(a) ? m.workflowUsageMult : 1) * dt
     const drawn = a.status === 'limited' && retryLimited(s, a, units)
     if (STATUS_RULES[a.status].active) {
       if (!drawn && !drawFor(s, a, units)) {
@@ -121,7 +120,7 @@ export function tickAgents(s: GameState, dt: number): void {
       const key = targetKey(a.target)
       const before = onTarget.get(key) ?? 0
       onTarget.set(key, before + 1)
-      const share = Math.min(0.95, m.multiAgentFalloff + (a.autonomous ? m.workflowFalloff : 0)) ** before
+      const share = sameTargetShare(s, before)
       // The epsilon keeps a 1 s re-read at 10 ticks of 0.1 s instead of 11 from float drift.
       if (a.rereadLeft > 0) a.rereadLeft = a.rereadLeft - dt > 1e-9 ? a.rereadLeft - dt : 0
       const course = a.rereadLeft > 0 ? 0 : a.course ? T.offCourseShare : 1
