@@ -11,7 +11,7 @@ import { canUse } from '../../sim/util'
 import { isSeat } from '../../sim/world'
 import type { GameState, SpotId, View } from '../../sim/types'
 import { sfx } from '../audio'
-import { act, getState, onEvents, onPublish } from '../store'
+import { act, getState, onEvents, onPublish, quicken } from '../store'
 import { promptFor, promptKey } from '../world/places'
 
 type Handler = (e: KeyboardEvent) => boolean | void
@@ -67,6 +67,16 @@ export function lookAt(view: View): void {
   act({ type: 'player/look', view })
   const now = getState().player
   if (view !== bound && now.view === was.view && now.busy === was.busy && now.goTo === was.goTo) sfx('deny')
+  else setOff()
+}
+
+/**
+ * A walk or a trip just started (or turned): you move at the sim's next tick, which typing the words can be 0.9 s
+ * away, so the store takes it now (store quicken). Pressed with nowhere to go, nothing.
+ */
+function setOff(): void {
+  const p = getState().player
+  if (p.walk !== 0 || p.goTo !== null) quicken()
 }
 
 /**
@@ -79,6 +89,7 @@ export function answerTheDoor(): boolean {
   if (!k || k.open || visiting(s)) return false
   sfx('click')
   act({ type: 'player/goTo', spot: yourDoorFrom(s) })
+  setOff()
   return true
 }
 
@@ -131,6 +142,7 @@ function press(dir: Dir): void {
   act({ type: 'player/walk', dir })
   pressedAt = { state: s, at: s.clock.elapsedSec, dir }
   if (getState().player.walk !== dir && !intoSeat) sfx('deny')
+  else setOff()
 }
 
 function release(dir: Dir): void {
@@ -196,6 +208,7 @@ function up(): void {
 export function walkTo(spot: SpotId, use = true): void {
   sfx('click')
   act({ type: 'player/goTo', spot, ...(use ? {} : { use: false }) })
+  setOff()
 }
 
 /** T, standing at a shop whose keeper is a regular: talk to him (the bodega: Up is the shop's, T is Gus's). */

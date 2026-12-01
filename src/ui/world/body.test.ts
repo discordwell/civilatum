@@ -5,6 +5,8 @@ import { createGame, dispatch, step } from '../../sim/core'
 import { holdOthersStill } from '../../sim/testkit'
 import { TICK_SEC } from '../../sim/types'
 import { WALK_SPEED } from '../../sim/world'
+import { advance, newTicks, rateOf, takeEarly } from '../ticks'
+import { timeScaleOf } from '../typing/pace'
 import { followStep, startFollow } from './body'
 import type { Follow } from './body'
 
@@ -44,6 +46,55 @@ describe('the drawn body', () => {
     expect(f.body.x).toBeCloseTo(s.player.x, 6)
     expect(Math.max(...drawn)).toBeLessThanOrEqual(s.player.x + 1e-9)
     expect(f.body.facing).toBe(1)
+  })
+
+  // Regression (round 3 check): typing the words, an arrow waited up to 0.93 s for the sim's next tick. The store now
+  // takes that tick on the press and runs a little slower after it (ui/ticks.ts); the body must start on the press
+  // and run on without a stall through the longer ticks.
+  it('typing the words, starts on the press and runs on without a stall while the early tick is repaid', () => {
+    const scale = timeScaleOf('type')
+    for (const pressAt of [3, 31, 50]) {
+      const s = standing()
+      const ticks = newTicks()
+      const tickMs = () => (TICK_SEC * 1000) / rateOf(ticks, scale)
+      let f: Follow = startFollow(s, 0, tickMs())
+      const drawn: number[] = []
+      const release = pressAt + 60 * 6
+      for (let frame = 0; frame < release + 120; frame++) {
+        const now = frame * (1000 / 60)
+        for (let n = advance(ticks, 1 / 60, scale); n > 0; n--) step(s, TICK_SEC)
+        if (frame === pressAt) {
+          dispatch(s, { type: 'player/walk', dir: 1 })
+          if (takeEarly(ticks, scale)) step(s, TICK_SEC) // store quicken
+        }
+        if (frame === release) dispatch(s, { type: 'player/walk', dir: 0 })
+        f = followStep(f, s, now, tickMs())
+        drawn.push(f.body.x)
+      }
+      // Moving within a mashing tick of the press (0.1 s, 6 frames), at once when the next tick was further off.
+      const first = drawn.findIndex((x, i) => i > pressAt && x > 20)
+      expect(first - pressAt, `pressed at frame ${pressAt}`).toBeLessThanOrEqual(7)
+      for (let i = first; i < release; i++) expect(drawn[i]! - drawn[i - 1]!, `frame ${i}`).toBeGreaterThan(0)
+      for (let i = 1; i < drawn.length; i++) expect(drawn[i]!).toBeGreaterThanOrEqual(drawn[i - 1]! - 1e-9)
+      expect(f.body.x).toBeCloseTo(s.player.x, 6)
+      expect(f.body.moving).toBe(false)
+    }
+  })
+
+  it('up from a laptop and on the way, walks out of the chair rather than appearing a step out of it', () => {
+    const s = standing()
+    s.player.view = 'work'
+    s.player.x = 12
+    dispatch(s, { type: 'player/walk', dir: 1 })
+    step(s, TICK_SEC)
+    expect(s.player.view).toBe('room')
+    let f = startFollow(s, 0)
+    expect(f.body).toMatchObject({ x: 12, moving: true, facing: 1 })
+    f = followStep(f, s, 50)
+    expect(f.body.x).toBeCloseTo(12 + (s.player.x - 12) / 2, 6)
+    // Standing still there, it is just where the sim has you.
+    dispatch(s, { type: 'player/walk', dir: 0 })
+    expect(startFollow(s, 0).body).toMatchObject({ x: s.player.x, moving: false })
   })
 
   it('is there at once through a door, and faces the laptop it sits at', () => {

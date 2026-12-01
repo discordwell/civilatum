@@ -10,6 +10,7 @@ import { isInputMode } from './typing/model'
 import type { InputMode } from './typing/model'
 import { timeScaleOf } from './typing/pace'
 import { resetHands } from './typing/hands'
+import { advance, newTicks, rateOf, takeEarly } from './ticks'
 
 let version = 0
 const listeners = new Set<() => void>()
@@ -50,6 +51,8 @@ export function isDevSession(q = query()): boolean {
 // game progression down proportionately." The run's input mode: the sim never knows it. It sets how fast the frame
 // loop steps the sim (timeScale) and what a letter does on the laptops. A save keeps it beside the state.
 let input: InputMode = 'mash'
+/** When the frame loop steps the sim next (ticks.ts). */
+let ticks = newTicks()
 
 function boot(): GameState {
   const q = query()
@@ -80,6 +83,19 @@ export function inputMode(): InputMode {
 export function timeScale(): number {
   return timeScaleOf(input)
 }
+/** Sim seconds per real second right now: timeScale, a little less while the sim repays a tick it took early. */
+export function simRate(): number {
+  return rateOf(ticks, timeScale())
+}
+/**
+ * You just set off (a walk, a trip): take the sim's next tick now if it is further off than a mashing tick (typing the
+ * words, up to 0.9 s), so you move on the press. The ticks after it repay the time (ticks.ts): the clock keeps its pace.
+ */
+export function quicken(): void {
+  if (state.clock.phase !== 'day' || state.clock.paused || !takeEarly(ticks, timeScale())) return
+  step(state, TICK_SEC)
+  publish()
+}
 export function act(action: Action): void {
   dispatch(state, action)
   publish()
@@ -87,6 +103,7 @@ export function act(action: Action): void {
 export function newGame(realism: Realism, seed = pickSeed(query()), mode: InputMode = 'mash'): void {
   state = createGame(seed, realism)
   input = mode
+  ticks = newTicks()
   resetHands()
   publish()
 }
@@ -94,6 +111,7 @@ export function newGame(realism: Realism, seed = pickSeed(query()), mode: InputM
 export function loadState(s: GameState, mode: InputMode = input): void {
   state = s
   input = mode
+  ticks = newTicks()
   resetHands()
   publish()
 }
@@ -121,18 +139,13 @@ export function useGame(): GameState {
 }
 
 let last = 0
-let acc = 0
 function frame(now: number): void {
   const dt = Math.min(0.25, (now - last) / 1000) // a backgrounded tab does not fast-forward
   last = now
-  acc += dt * timeScale() // the sim always steps TICK_SEC; type mode takes fewer steps a second
-  let stepped = false
-  while (acc >= TICK_SEC) {
-    step(state, TICK_SEC)
-    acc -= TICK_SEC
-    stepped = true
-  }
-  if (stepped) publish()
+  // The sim always steps TICK_SEC; type mode takes fewer steps a second (ticks.ts).
+  const due = advance(ticks, dt, timeScale())
+  for (let i = 0; i < due; i++) step(state, TICK_SEC)
+  if (due > 0) publish()
   requestAnimationFrame(frame)
 }
 export function startTicker(): void {
@@ -155,5 +168,5 @@ export function pauseDay(): void {
 
 // Handy in the console and for end-to-end tests.
 if (typeof window !== 'undefined') {
-  Object.assign(window, { civ: { getState, act, newGame, loadState, inputMode, timeScale } })
+  Object.assign(window, { civ: { getState, act, newGame, loadState, inputMode, timeScale, simRate } })
 }

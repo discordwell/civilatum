@@ -246,6 +246,14 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   longer in real time. `scripts/balance/typing-pace.ts` measures the inputs again. Measured in the browser: 0.50 real
   seconds an in-game minute mashing, 4.4-4.6 typing; the desk to the bed 16.7 real seconds. The drawn walk, doors
   and stairs follow the slower tick (`world/body.ts tickMs`, `WorldView`).
+- **Setting off on the press** (`ui/ticks.ts`, store `quicken`): the sim moves you only at its ticks, 0.9 real s
+  apart typing the words, so an arrow waited up to 0.93 s before you moved (mashing at most 0.13 s). A walk or a
+  trip you set off (an arrow, a click on a spot, a laptop's edge tab) now takes the next tick at once when it is
+  further off than a mashing tick, which mashing it never is; the sim then runs at 75% of the scale (`REPAY_SHARE`)
+  until that time is paid back, and never more than 3 ticks (`MAX_OWED`) ahead, so the clock keeps its pace. Each
+  step is drawn over the tick it was taken at, so the slower ticks show as a slower start, never a stall; the room
+  coming on screen as you get up draws your step out of the chair. Measured: the first move 2-17 ms after the arrow
+  (drawn 35-50 ms), and 0.1112 sim seconds a real second over a minute of 20 starts and 30 quiet seconds after.
 - What the scale does not count: mashing is about 8% of an average player's real time (the same script). Everything
   else (reading, walking, reacting) gets 9 times more real time too, so a typed day is easier than a mashed one at
   everything but typing. The scale is the typing ratio, as asked; one that kept the whole day's demand level (typing
@@ -873,5 +881,5 @@ these people.'"
 | ui-preview | `ui/preview/` |
 
 `sim/types.ts`, `sim/core.ts`, `sim/util.ts`, `sim/rng.ts`, `sim/fixtures.ts`, `content/types.ts` and
-`ui/store.ts` are shared by every system. If a system needs a field, an action or an event that they lack, add
+`ui/store.ts` (with `ui/ticks.ts`, when it steps the sim) are shared by every system. If a system needs a field, an action or an event that they lack, add
 it with the smallest additive edit and keep every existing name.

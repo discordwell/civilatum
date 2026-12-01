@@ -2,13 +2,14 @@
 // (TICK_SEC, 5 paces at a walk); drawn as is, you would hop. Each new position is reached over one tick from where
 // you are drawn, so the run is steady at the sim's own speed, a tick behind it, and never overshoots a stop. A change
 // of place (a door, the stairs) is not smoothed: you are there. In type mode the sim's ticks come further apart in real
-// time (store timeScale), and the run is that much slower: the follower and the footsteps go by the real tick.
+// time (store simRate), and the run is that much slower: the follower and the footsteps go by the real tick, each step
+// drawn over the tick it was taken at, so a tick that runs longer (ui/ticks.ts) never shows as a hop or a stall.
 import { useEffect, useRef, useState } from 'react'
 import { TICK_SEC } from '../../sim/types'
 import type { GameState, Place } from '../../sim/types'
-import { placeOf } from '../../sim/world'
+import { placeOf, spotsIn } from '../../sim/world'
 import { sfx } from '../audio'
-import { getState, timeScale } from '../store'
+import { getState, simRate } from '../store'
 import { avatarCycleSec } from './gait'
 import { SCALE, pxPerSec } from './places'
 import { WALK_SPEED } from '../../sim/world'
@@ -25,17 +26,18 @@ export interface Body {
 /** What the follower keeps between frames. */
 export interface Follow {
   body: Body
-  /** Where the last step started and ends, and when it was seen (ms). */
+  /** Where the last step started and ends, when it was seen, and how long it is drawn over (ms). */
   from: number
   to: number
   at: number
+  dur: number
 }
 
 const TICK_MS = TICK_SEC * 1000
 /** A stop shorter than this between two ticks is not a stop: the run keeps playing. */
 const STILL_MS = 70
-/** Real ms between two of the sim's ticks: TICK_MS mashing, longer typing the words. */
-export const tickMs = (): number => TICK_MS / timeScale()
+/** Real ms between two of the sim's ticks now: TICK_MS mashing, longer typing the words. */
+export const tickMs = (): number => TICK_MS / simRate()
 
 /** Where you face at a seat: the desk is to your left, the home laptop to the right of the bed. */
 function seatFacing(s: GameState): 1 | -1 | null {
@@ -43,37 +45,52 @@ function seatFacing(s: GameState): 1 | -1 | null {
   return v === 'work' ? -1 : v === 'home' ? 1 : null
 }
 
+/**
+ * Where the drawn body starts when the world comes on screen. Up from a laptop and on your way, the sim's first tick
+ * has already taken you a step out of the chair: start from the chair and walk that step, rather than hop it and
+ * stand still until the next tick (a whole second, typing the words).
+ */
+function cameFrom(s: GameState, place: Place, x: number): number {
+  const p = s.player
+  if (p.walk === 0 && p.goTo === null) return x
+  const chair = spotsIn(place).find((sp) => sp.use.kind === 'sit' && Math.abs(sp.x - x) <= WALK_SPEED * TICK_SEC + 1e-6)
+  return chair ? chair.x : x
+}
+
 export function startFollow(s: GameState, now: number, tick = TICK_MS): Follow {
   const place = placeOf(s.player.view)
   const x = s.player.x
-  return { body: { place, x, facing: seatFacing(s) ?? 1, moving: false }, from: x, to: x, at: now - tick - STILL_MS }
+  const from = cameFrom(s, place, x)
+  if (from !== x) return { body: { place, x: from, facing: x > from ? 1 : -1, moving: true }, from, to: x, at: now, dur: tick }
+  return { body: { place, x, facing: seatFacing(s) ?? 1, moving: false }, from: x, to: x, at: now - tick - STILL_MS, dur: tick }
 }
 
 /**
- * One frame of the follower: the drawn body at `now` for the state `s`, with the sim's ticks `tick` ms apart. Pure:
- * returns the next follow state.
+ * One frame of the follower: the drawn body at `now` for the state `s`, with the sim's ticks `tick` ms apart now (a
+ * step the sim takes is drawn over that). Pure: returns the next follow state.
  */
 export function followStep(f: Follow, s: GameState, now: number, tick = TICK_MS): Follow {
   const place = placeOf(s.player.view)
   const x = s.player.x
   if (place !== f.body.place) {
     // Through a door or up the stairs: you are there.
-    return { body: { place, x, facing: f.body.facing, moving: false }, from: x, to: x, at: now - tick - STILL_MS }
+    return { body: { place, x, facing: f.body.facing, moving: false }, from: x, to: x, at: now - tick - STILL_MS, dur: tick }
   }
-  let { from, to, at } = f
+  let { from, to, at, dur } = f
   if (Math.abs(x - to) > 1e-6) {
     // A new tick moved you: walk there over one tick, from where the last step has you now (its end, when the ticks
     // come on time), so the run keeps one speed and never stalls a frame at the seam.
-    from = from + (to - from) * Math.min(1, Math.max(0, (now - at) / tick))
+    from = from + (to - from) * Math.min(1, Math.max(0, (now - at) / dur))
     to = x
     at = now
+    dur = tick
   }
-  const u = Math.min(1, Math.max(0, (now - at) / tick))
+  const u = Math.min(1, Math.max(0, (now - at) / dur))
   const drawn = from + (to - from) * u
   const going = to - from
-  const moving = Math.abs(going) > 1e-3 && now - at < tick + STILL_MS
+  const moving = Math.abs(going) > 1e-3 && now - at < dur + STILL_MS
   const facing = seatFacing(s) ?? (Math.abs(going) > 1e-3 ? (going > 0 ? 1 : -1) : f.body.facing)
-  return { body: { place, x: drawn, facing, moving }, from, to, at }
+  return { body: { place, x: drawn, facing, moving }, from, to, at, dur }
 }
 
 const same = (a: Body, b: Body): boolean => a.place === b.place && Math.abs(a.x - b.x) < 1e-4 && a.facing === b.facing && a.moving === b.moving
@@ -107,7 +124,7 @@ export function useBody(): Body {
           walkFrom = now
           steps = 0
         }
-        const half = (avatarCycleSec(SCALE[next.body.place].size, pxPerSec(next.body.place, WALK_SPEED) * timeScale()) * 1000) / 2
+        const half = (avatarCycleSec(SCALE[next.body.place].size, pxPerSec(next.body.place, WALK_SPEED) * simRate()) * 1000) / 2
         if (now - walkFrom >= steps * half) {
           steps++
           sfx('step')
