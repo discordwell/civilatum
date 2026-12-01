@@ -15,6 +15,7 @@ import { tickAgents } from './tick'
 
 export { AGENT_NAMES, activeAgents, agentEfficiency, agentsUrgency, canClose, canSend, closeRefusal, currentCard, draftQuality, efficiency, fleetEfficiency, makeAgent, offRails, promptQuality } from './roster'
 export { turnDef } from './lifecycle'
+export { streamShowsTurn } from './terminal'
 export { AGENT_TUNING, REALISM_RULES } from './tuning'
 
 export const agentsSystem: System = {
@@ -43,7 +44,7 @@ export const agentsSystem: System = {
   onDayEnd(s, summary) {
     const n = s.agents.offRailsToday
     if (n > 0) summary.notes.push({ label: `Agents went off the rails ${n} time${n === 1 ? '' : 's'}`, tone: 'bad' })
-    const eff = efficiency(s, s.agents.outToday, s.agents.usedToday)
+    const eff = efficiency(s.agents.outToday, s.agents.usedToday)
     if (s.mods.effMeter && eff !== null) summary.notes.push({ label: `Fleet efficiency today: ${Math.round(eff * 100)}%`, tone: 'neutral' })
   },
 }

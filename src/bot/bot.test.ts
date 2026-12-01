@@ -109,7 +109,7 @@ describe('the balance bot', () => {
     const graded = (skill: number) => {
       const human: Profile = {
         ...PROFILES.expert,
-        skills: { email: skill, phish: skill, ping: skill, cards: [skill, skill, skill], permission: skill, pitch: skill, issue: skill },
+        skills: { email: skill, phish: skill, ping: skill, cards: [skill, skill, skill], permission: skill, pitch: skill, issue: skill, steer: skill },
       }
       const { events } = watched(human, 2, 1)
       const verdicts = events.flatMap(({ ev }) => (ev.type === 'emailHandled' && ev.action !== 'delegate') || ev.type === 'pingHandled' ? [ev.type === 'emailHandled' ? ev.correct : ev.good] : [])

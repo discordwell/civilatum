@@ -343,6 +343,7 @@ export interface Mods {
   charsPerKey: number // prompt chars per keystroke
   autonomousUnlocked: boolean // long-running mode
   workflowUsageMult: number // usage a long-running agent burns, times a steered one's: workflows are less efficient
+  workflowFalloff: number // added to multiAgentFalloff for long-running agents: an orchestrator splits the work
   orchestrated: boolean // a long-running agent past its run gets its next task from an orchestrator instead of drifting
   wrongTurnRate: number // multiplier on how often a working agent takes a wrong turn; 0 = never
   driftRate: number // how fast an autonomous agent goes off the rails
@@ -625,7 +626,8 @@ export type GameEvent =
   | { type: 'breachPublic' }
   // kind: a new run, a steer back off a wrong turn, or a nudge to an agent on course (user, 2026-11-30)
   | { type: 'promptSent'; agentId: string; quality: number; kind: PromptKind }
-  | { type: 'wrongTurn'; agentId: string; turnId: string; stage: 'taken' | 'steered' | 'landed' }
+  // steered by you, caught by the orchestrator (a long-running agent it runs), or landed: nobody caught it
+  | { type: 'wrongTurn'; agentId: string; turnId: string; stage: 'taken' | 'steered' | 'caught' | 'landed' }
   | { type: 'agentStatus'; agentId: string; status: AgentStatus; from: AgentStatus }
   | { type: 'agentOffRails'; agentId: string; contentId: string; title: string; severity: number }
   | { type: 'decisionMade'; agentId: string; cardId: string; correct: boolean; punted: boolean }

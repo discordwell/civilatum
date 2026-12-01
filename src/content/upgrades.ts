@@ -27,6 +27,13 @@ export const UPGRADES: UpgradeDef[] = [
     mods: [{ key: 'agentVisibility', op: 'set', value: 1 }],
   },
   {
+    // (user, 2026-11-30) "So there should be an 'agent efficiency' metric (I can do research to see it)."
+    id: 'token-meter', name: 'Token Meter', category: 'visibility', tier: 0, cost: 50, agentWork: 4, requires: [],
+    flavor: 'Every thought now has a price. The priciest so far: "Let me re-read the whole repo, to be safe."',
+    effect: 'Each agent shows its efficiency, output per usage unit, and so does the fleet.',
+    mods: [{ key: 'effMeter', op: 'set', value: true }],
+  },
+  {
     id: 'keyword-alerts', name: 'Keyword Alerts', category: 'visibility', tier: 0, cost: 60, agentWork: 4, requires: [],
     flavor: 'A muted-words list, but backwards. "Treasury", "bureau", "CIO", "where is he".',
     effect: 'Half the feed posts about a live work emergency get a tag, so they stand out.',
@@ -188,13 +195,21 @@ export const UPGRADES: UpgradeDef[] = [
   },
 
   {
-    id: 'orchestrator', name: 'Orchestrator Agent', category: 'agents', tier: 2, cost: 240, agentWork: 37, requires: ['git-worktrees'],
+    // (user, 2026-11-30) "When you get workflows, those are less efficient per token. ... ultimately to complete
+    // quickly you need to [use them]": a long-running agent goes on with a new ticket instead of drifting.
+    id: 'orchestrator', name: 'Orchestrator Agent', category: 'agents', tier: 2, cost: 240, agentWork: 37, requires: ['git-worktrees', 'long-running'],
     flavor: 'One agent now hands out tickets to the others. It has started scheduling standups.',
-    effect: 'Agents running in parallel keep even more output: falloff up another 10 points.',
-    mods: [{ key: 'multiAgentFalloff', op: 'add', value: 0.1 }],
+    effect: 'Long-running agents get a new task instead of drifting, and keep 20 points more in parallel.',
+    mods: [{ key: 'orchestrated', op: 'set', value: true }, { key: 'workflowFalloff', op: 'add', value: 0.2 }],
   },
 
   // ---------- tier 3: The AI Fights Back ----------
+  {
+    id: 'prompt-caching', name: 'Prompt Caching', category: 'agents', tier: 3, cost: 230, agentWork: 62, requires: ['long-running'],
+    flavor: 'The agents stop re-reading the codebase from scratch every turn. The codebase is relieved.',
+    effect: 'Long-running agents burn 1.2x the usage instead of 1.4x.',
+    mods: [{ key: 'workflowUsageMult', op: 'add', value: -0.2 }],
+  },
   {
     id: 'decision-records', name: 'Architecture Decision Records', category: 'agents', tier: 3, cost: 170, agentWork: 56, requires: [],
     flavor: 'Every fork in the road now gets a markdown file. Nobody reads them. The agents seem calmer.',
@@ -272,10 +287,10 @@ export const UPGRADES: UpgradeDef[] = [
 
   // ---------- tier 5: Early Access ----------
   {
-    id: 'agent-swarm', name: 'Swarm Orchestration', category: 'agents', tier: 5, cost: 830, agentWork: 317, requires: ['orchestrator'],
+    id: 'agent-swarm', name: 'Swarm Orchestration', category: 'agents', tier: 5, cost: 830, agentWork: 160, requires: ['orchestrator'],
     flavor: 'One agent now manages forty. You manage the one. The fan noise is now load-bearing.',
-    effect: 'Parallel agents barely lose output (falloff up 10 more points), and +1 agent slot.',
-    mods: [{ key: 'multiAgentFalloff', op: 'add', value: 0.1 }, { key: 'localSlots', op: 'add', value: 1 }],
+    effect: 'Long-running agents keep 10 points more in parallel and burn 0.1x less usage. +1 slot.',
+    mods: [{ key: 'workflowFalloff', op: 'add', value: 0.1 }, { key: 'workflowUsageMult', op: 'add', value: -0.1 }, { key: 'localSlots', op: 'add', value: 1 }],
   },
   {
     id: 'launch-trailer', name: 'Launch Trailer', category: 'revenue', tier: 5, cost: 540, agentWork: 275, requires: ['wishlist-campaign'],

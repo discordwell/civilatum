@@ -5,8 +5,11 @@ import type { OffRailsDef } from '../../../content/types'
 import { clamp } from '../../util'
 
 export const AGENT_TUNING = {
-  /** A run's momentum falls linearly to this share of where it started. */
-  momentumEndShare: 0.3,
+  /**
+   * A run's momentum falls linearly to this share of where it started. 0.45 (was 0.3): re-prompting a working agent
+   * no longer restarts its run (user, 2026-11-30), so a run you let finish must carry more of the output.
+   */
+  momentumEndShare: 0.45,
   /** Prompt momentum = promptBoost * (floor + (1 - floor) * quality). */
   promptFloorShare: 0.4,
   /**
@@ -18,11 +21,11 @@ export const AGENT_TUNING = {
   /** A working agent takes a wrong turn this often per second, times mods.wrongTurnRate: at most one a run. */
   turnPerSec: 1 / 25,
   /** Share of its output an agent on a wrong turn still makes count. */
-  offCourseShare: 0.2,
+  offCourseShare: 0.15,
   /** Seconds on a wrong turn before it lands: the agent finds out the hard way. */
   turnLandSec: 8,
   /** A wrong turn that lands keeps this share of the momentum, and re-reads this many seconds of usage at once. */
-  turnLandMomentum: 0.75,
+  turnLandMomentum: 0.65,
   turnLandUsageSec: 4,
   /** Slop a faked test leaves when its wrong turn lands. */
   turnLandSlop: 3,
@@ -61,8 +64,14 @@ export const AGENT_TUNING = {
   /** A status line stays the last line at least this long before chatter resumes. */
   statusLinePause: 1.6,
   maxLines: 40,
-  /** An orchestrator's ticket for a long-running agent past its run starts it at this share of promptBoost. */
-  ticketShare: 0.75,
+  /**
+   * An orchestrator's ticket for a long-running agent past its run starts it at this share of promptBoost. As good as
+   * a full prompt: a workflow costs its usage (mods.workflowUsageMult) and the wrong turns it catches late, not its
+   * prompts.
+   */
+  ticketShare: 1,
+  /** The orchestrator catches a wrong turn of a long-running agent it runs after this long, and sets it back on its ticket. */
+  orchestratorCatchSec: 4,
   /** Efficiency is measured over about this many seconds: older output and usage fade. */
   effWindowSec: 20,
   /** Drift at or above these picks the medium and severe drift lines. */

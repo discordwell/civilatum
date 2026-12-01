@@ -33,7 +33,7 @@ function play(first: number, hands: Hands = () => {}): { out: number; eff: numbe
     step(s, TICK_SEC)
     t += TICK_SEC
   }
-  return { out: a.totalOutput, eff: efficiency(s, a.totalOutput, s.agents.usedToday - used0) ?? 0 }
+  return { out: a.totalOutput, eff: efficiency(a.totalOutput, s.agents.usedToday - used0) ?? 0 }
 }
 
 const turnAt6: Hands = (t, _send, turn) => t === 6 && turn()

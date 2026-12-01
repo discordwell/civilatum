@@ -17,7 +17,7 @@ import { adjustHeat, adjustSecurity } from '../job'
 import { addSlop, loseProgress, tierNeed } from '../project'
 import { puntPick, rollCard } from './deck'
 import { noteEff, promptQuality } from './roster'
-import { LIMITED_LINE, OFFLINE_LINE, decisionText, eraFor, idleQuestion, note, permissionText, restoreLine, say, setStatus } from './terminal'
+import { CAUGHT_LINE, LIMITED_LINE, OFFLINE_LINE, decisionText, eraFor, idleQuestion, note, permissionText, restoreLine, say, setStatus } from './terminal'
 import { AGENT_TUNING as T, OFF_RAILS_COST, REALISM_RULES, STATUS_RULES } from './tuning'
 
 export function accountLabel(s: GameState, accountId: string | null): string {
@@ -123,7 +123,18 @@ export function landTurn(s: GameState, a: Agent): void {
   emit(s, { type: 'wrongTurn', agentId: a.id, turnId: course.turnId, stage: 'landed' })
 }
 
-/** An orchestrator hands a long-running agent past its run its next task: a new run, softer than one you prompt. */
+/** The orchestrator catches a long-running agent's wrong turn, slower than you would, and puts it back on its ticket. */
+export function catchTurn(s: GameState, a: Agent): void {
+  const course = a.course
+  if (!course) return
+  a.course = null
+  restartDecay(a, Math.max(a.momentum, s.mods.promptBoost * T.ticketShare))
+  say(a, CAUGHT_LINE, 'good')
+  a.lineIn = T.statusLinePause
+  emit(s, { type: 'wrongTurn', agentId: a.id, turnId: course.turnId, stage: 'caught' })
+}
+
+/** An orchestrator hands a long-running agent past its run its next task: a new run, as a full prompt of yours would. */
 export function nextTicket(s: GameState, a: Agent): void {
   const task = pick(s, TASKS[eraFor(s.project.tier)])
   startRun(s, a, s.mods.promptBoost * T.ticketShare, s.mods.runLengthSec, { text: `Orchestrator: next ticket. ${task}.`, tone: 'out' })

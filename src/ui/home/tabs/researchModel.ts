@@ -138,7 +138,9 @@ const MOD_WORDS: Partial<Record<keyof Mods, { label: string; fmt: (v: number) =>
   agentBaseRate: { label: 'Agent output', fmt: (v) => `${fmtNum(v)}/s` },
   promptBoost: { label: 'Prompt boost', fmt: (v) => `×${fmtNum(v)}` },
   runLengthSec: { label: 'Run length', fmt: (v) => `${fmtNum(v)}s` },
-  multiAgentFalloff: { label: 'Second agent worth', fmt: pct },
+  multiAgentFalloff: { label: 'Second agent on a target worth', fmt: pct },
+  workflowUsageMult: { label: 'Long-running usage', fmt: (v) => `×${fmtNum(v)}` },
+  workflowFalloff: { label: 'Long-running agents keep, in parallel', fmt: (v) => `+${pct(v)}` },
   minPromptChars: { label: 'Chars to send', fmt: (v) => fmtNum(v) },
   fullPromptChars: { label: 'Chars for a full prompt', fmt: (v) => fmtNum(v) },
   charsPerKey: { label: 'Chars per key', fmt: (v) => fmtNum(v) },
@@ -179,6 +181,8 @@ const MOD_WORDS: Partial<Record<keyof Mods, { label: string; fmt: (v: number) =>
 }
 const BOOL_WORDS: Partial<Record<keyof Mods, string>> = {
   autonomousUnlocked: 'Long-running mode unlocked',
+  orchestrated: 'Long-running agents get new tasks',
+  effMeter: 'Efficiency on every pane',
   skipPermissionsUnlocked: 'Skip-permissions unlocked',
   crossAlerts: 'Labelled alerts across laptops',
   autoSwitchAccounts: 'Agents switch accounts on their own',

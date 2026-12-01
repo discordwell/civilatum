@@ -87,6 +87,27 @@ function driftBand(drift: number): keyof typeof DRIFT_LINES {
   return drift >= T.driftSevere ? 'severe' : drift >= T.driftMedium ? 'medium' : 'mild'
 }
 
+const TURN_LINES = new Set(WRONG_TURNS.flatMap((w) => [w.turn, ...w.follow]))
+/** What the orchestrator says when it catches a wrong turn of a long-running agent it runs. */
+export const CAUGHT_LINE = 'Orchestrator: wrong way. Back to the ticket.'
+const TURN_ENDS = new Set([...WRONG_TURNS.flatMap((w) => [w.steered, w.landed]), CAUGHT_LINE])
+/** How far back up a pane a player's eye goes for a wrong turn. */
+const TURN_LOOKBACK = 6
+
+/**
+ * True when a working agent's stream, as a player reads it, shows it on a wrong turn: among its last lines, the
+ * newest that belongs to a wrong turn is the turn or a line down its path, with no message of yours after it.
+ */
+export function streamShowsTurn(a: Agent): boolean {
+  if (a.status !== 'working') return false
+  for (let i = a.lines.length - 1; i >= Math.max(0, a.lines.length - TURN_LOOKBACK); i--) {
+    const line = a.lines[i]!
+    if (TURN_LINES.has(line.text)) return true
+    if (TURN_ENDS.has(line.text) || line.tone === 'user') return false
+  }
+  return false
+}
+
 /** The line a working agent on a wrong turn streams next: further down that path, never the same line twice running. */
 function followLine(a: Agent, turnId: string): string | null {
   const follow = WRONG_TURNS.find((w) => w.id === turnId)?.follow ?? []

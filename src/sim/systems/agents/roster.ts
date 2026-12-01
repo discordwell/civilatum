@@ -44,8 +44,12 @@ export function makeAgent(s: GameState): Agent {
   }
 }
 
-/** Count output and usage toward an agent's efficiency and the fleet's. */
-export function noteEff(s: GameState, a: Agent, out: number, use: number): void {
+/**
+ * Count output and usage toward an agent's efficiency and the fleet's. The usage is counted without the tier's
+ * factor (TierDef.usageMult), so the number says how you run your agents, not how big the codebase is.
+ */
+export function noteEff(s: GameState, a: Agent, out: number, used: number): void {
+  const use = used / (TIERS[s.project.tier]?.usageMult ?? 1)
   a.effOut += out
   a.effUse += use
   s.agents.effOut += out
@@ -58,18 +62,17 @@ export function noteEff(s: GameState, a: Agent, out: number, use: number): void 
 const EFF_REF = (1 + T.momentumEndShare) / 2
 
 /**
- * Output per usage unit, against a lone agent's full prompt run on the base model: 1 is 100%. The tier's usage factor
- * is taken out, so the number says how you run your agents, not how big the codebase is. Null before any usage.
+ * Output per usage unit (noteEff's, without the tier's factor), against a lone agent's full prompt run on course on
+ * the base model: 1 is 100%. Null before any usage.
  */
-export function efficiency(s: GameState, out: number, use: number): number | null {
-  if (!(use > 1e-6)) return null
-  return ((out / use) * (TIERS[s.project.tier]?.usageMult ?? 1)) / EFF_REF
+export function efficiency(out: number, use: number): number | null {
+  return use > 1e-6 ? out / use / EFF_REF : null
 }
 
 /** An agent's efficiency over the last moments (AGENT_TUNING.effWindowSec), or null before it has used anything. */
-export const agentEfficiency = (s: GameState, a: Agent): number | null => efficiency(s, a.effOut, a.effUse)
+export const agentEfficiency = (a: Agent): number | null => efficiency(a.effOut, a.effUse)
 /** The fleet's efficiency over the last moments. */
-export const fleetEfficiency = (s: GameState): number | null => efficiency(s, s.agents.effOut, s.agents.effUse)
+export const fleetEfficiency = (s: GameState): number | null => efficiency(s.agents.effOut, s.agents.effUse)
 
 /** Agents producing output right now (working or drifting). */
 export function activeAgents(s: GameState): Agent[] {

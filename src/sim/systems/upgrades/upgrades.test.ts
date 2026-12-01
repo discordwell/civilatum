@@ -165,9 +165,12 @@ describe('mods', () => {
 
     expect(a.mods).toEqual(b.mods)
     expect(a.mods.charsPerKey).toBeCloseTo((BASE_MODS.charsPerKey + 1) * 1.5)
-    const falloffAdds = ['git-worktrees', 'orchestrator', 'agent-swarm'].flatMap((id) => upgradeDef(id)!.mods.filter((d) => d.key === 'multiAgentFalloff').map((d) => d.value as number))
-    expect(falloffAdds).toHaveLength(3)
-    expect(a.mods.multiAgentFalloff).toBeCloseTo(BASE_MODS.multiAgentFalloff + falloffAdds.reduce((x, y) => x + y, 0))
+    const adds = (key: 'multiAgentFalloff' | 'workflowFalloff') =>
+      ['git-worktrees', 'orchestrator', 'agent-swarm'].flatMap((id) => upgradeDef(id)!.mods.filter((d) => d.key === key).map((d) => d.value as number))
+    expect(adds('multiAgentFalloff')).toHaveLength(1) // git worktrees, for every agent
+    expect(adds('workflowFalloff')).toHaveLength(2) // the orchestrator and the swarm, for the long-running agents they run
+    expect(a.mods.multiAgentFalloff).toBeCloseTo(BASE_MODS.multiAgentFalloff + adds('multiAgentFalloff').reduce((x, y) => x + y, 0))
+    expect(a.mods.workflowFalloff).toBeCloseTo(adds('workflowFalloff').reduce((x, y) => x + y, 0))
     expect(a.mods.agentVisibility).toBe(3)
     expect(a.mods.commitVisibility).toBeCloseTo(0.5 * 0.6)
   })

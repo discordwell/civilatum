@@ -184,15 +184,16 @@ describe('prompting', () => {
 })
 
 describe('runs and momentum', () => {
-  it('falls linearly from its start to 30% of it over the run, and the output becomes progress', () => {
+  it('falls linearly from its start to momentumEndShare of it over the run, and the output becomes progress', () => {
     const g = new Session()
     g.prompt()
     const m0 = g.agent.momentum
     const total = g.agent.runTotal
     g.run(total / 2)
-    expect(g.agent.momentum).toBeCloseTo(m0 * (1 - 0.7 * 0.5), 1)
+    const end = AGENT_TUNING.momentumEndShare
+    expect(g.agent.momentum).toBeCloseTo(m0 * (1 - (1 - end) * 0.5), 1)
     g.runUntil(() => g.agent.runLeft <= TICK_SEC * 1.5)
-    expect(g.agent.momentum).toBeCloseTo(m0 * 0.3, 1)
+    expect(g.agent.momentum).toBeCloseTo(m0 * end, 1)
     expect(g.s.project.totalOutput).toBeGreaterThan(0)
     expect(g.agent.totalOutput).toBeGreaterThan(0)
   })
@@ -234,6 +235,25 @@ describe('runs and momentum', () => {
     expect(c.rate / b.rate).toBeCloseTo(1, 6)
   })
 
+  it('lets the orchestrator split the work between the long-running agents it runs', () => {
+    const g = new Session()
+    g.s.compute.cloudBoxes = 1
+    g.s.compute.accounts[0]!.cap = 1e9
+    g.s.upgrades.owned = ['long-running', 'git-worktrees', 'orchestrator']
+    recomputeMods(g.s)
+    g.s.mods.permissionRate = 0
+    g.s.mods.wrongTurnRate = 0
+    const a = g.agent
+    const b = g.spawn()
+    const c = g.spawn()
+    g.act({ type: 'agents/setAutonomous', agentId: c.id, on: true })
+    for (const x of [a, b, c]) g.prompt(x)
+    g.step()
+    const f = g.s.mods.multiAgentFalloff
+    expect(b.rate / a.rate).toBeCloseTo(f, 6)
+    expect(c.rate / a.rate).toBeCloseTo((f + g.s.mods.workflowFalloff) ** 2, 6) // third on the game, kept by the orchestrator
+  })
+
   it('pays the same-target penalty in efficiency, which git worktrees and the orchestrator soften', () => {
     const fleetEff = (owned: string[]) => {
       const g = new Session()
@@ -256,9 +276,9 @@ describe('runs and momentum', () => {
       return g.s.agents.effOut / g.s.agents.effUse
     })()
     const three = fleetEff([])
-    const mitigated = fleetEff(['git-worktrees', 'orchestrator'])
+    const mitigated = fleetEff(['git-worktrees'])
     expect(three).toBeLessThan(alone * 0.7)
-    expect(mitigated).toBeGreaterThan(three * 1.15)
+    expect(mitigated).toBeGreaterThan(three * 1.1)
     expect(mitigated).toBeLessThan(alone)
   })
 
@@ -347,7 +367,7 @@ describe('prompting like real programming', () => {
     const steered = outputOfRun(short)
     const wordy = outputOfRun(long)
     expect(steered).toBeGreaterThan(wordy * 1.25)
-    expect(agentEfficiency(short.s, short.agent)!).toBeGreaterThan(agentEfficiency(long.s, long.agent)!)
+    expect(agentEfficiency(short.agent)!).toBeGreaterThan(agentEfficiency(long.agent)!)
   })
 
   it('gains little from a message to an agent on course', () => {
@@ -523,6 +543,53 @@ describe('long-running mode', () => {
     const g = new Session()
     g.act({ type: 'agents/setAutonomous', agentId: g.agent.id, on: true })
     expect(g.agent.autonomous).toBe(false)
+  })
+
+  // (user, 2026-11-30) "When you get workflows, those are less efficient per token."
+  it('burns more usage for the same output, which prompt caching and swarm orchestration soften', () => {
+    const run = (autonomous: boolean, owned: string[] = []) => {
+      const g = new Session()
+      g.s.upgrades.owned = ['long-running', ...owned]
+      recomputeMods(g.s)
+      g.s.mods.permissionRate = 0
+      g.s.mods.wrongTurnRate = 0
+      g.s.compute.accounts[0]!.cap = 1e9
+      if (autonomous) g.act({ type: 'agents/setAutonomous', agentId: g.agent.id, on: true })
+      g.prompt()
+      g.run(5)
+      return { used: g.s.compute.accounts[0]!.used, eff: g.s.agents.effOut / g.s.agents.effUse }
+    }
+    const steered = run(false)
+    const workflow = run(true)
+    expect(workflow.used / steered.used).toBeCloseTo(1.4, 1)
+    expect(workflow.eff).toBeLessThan(steered.eff * 0.75)
+    expect(run(true, ['prompt-caching']).used / steered.used).toBeCloseTo(1.2, 1)
+    expect(run(true, ['prompt-caching', 'git-worktrees', 'orchestrator', 'agent-swarm']).used / steered.used).toBeCloseTo(1.1, 1)
+  })
+
+  it('gets its next task from the orchestrator instead of drifting', () => {
+    const g = drifting()
+    g.s.mods.orchestrated = true
+    g.run(5) // more than two runs of 2 s
+    expect(g.agent.status).toBe('working')
+    expect(g.statuses()).toEqual(['working'])
+    expect(g.agent.momentumStart).toBeCloseTo(g.s.mods.promptBoost * AGENT_TUNING.ticketShare)
+    expect(g.agent.lines.some((l) => l.text.startsWith('Orchestrator: next ticket.'))).toBe(true)
+    expect(g.s.stats.prompts).toBe(1) // yours only
+
+    // A wrong turn of an agent it runs, the orchestrator catches: later than you would, before it lands.
+    g.agent.runLeft = 10 // a long ticket
+    takeTurn(g.s, g.agent)
+    g.run(AGENT_TUNING.orchestratorCatchSec + 0.2)
+    expect(g.agent.course).toBeNull()
+    expect(g.of('wrongTurn').map((e) => e.stage)).toEqual(['taken', 'caught'])
+
+    // One already drifting when the orchestrator lands gets a ticket too.
+    const late = drifting()
+    late.runUntil(() => late.agent.status === 'drifting')
+    late.s.mods.orchestrated = true
+    late.step()
+    expect(late.agent.status).toBe('working')
   })
 
   it('keeps going past the run, falls through zero to the floor, and turns its output into slop', () => {
