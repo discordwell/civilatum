@@ -55,7 +55,7 @@ export interface InputCopy {
 // game progression down proportionately." Two input modes beside the realism modes, a word each.
 export const INPUT_COPY: readonly InputCopy[] = [
   { id: 'mash', key: 'M', name: 'Mash', past: 'mashed', slower: 1 },
-  { id: 'type', key: 'T', name: 'Type', past: 'typed', slower: Math.round(1 / timeScaleOf('type')) },
+  { id: 'type', key: 'T', name: 'Type', past: 'typed', slower: Math.round(10 / timeScaleOf('type')) / 10 },
 ]
 
 export function inputCopy(m: InputMode): InputCopy {

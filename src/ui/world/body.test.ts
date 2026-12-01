@@ -48,7 +48,8 @@ describe('the drawn body', () => {
     expect(f.body.facing).toBe(1)
   })
 
-  // Regression (round 3 check): typing the words, an arrow waited up to 0.93 s for the sim's next tick. The store now
+  // Regression (round 3 check): typing the words, an arrow waited up to 0.93 s for the sim's next tick (at the first
+  // build's scale, 0.111). The store now
   // takes that tick on the press and runs a little slower after it (ui/ticks.ts); the body must start on the press
   // and run on without a stall through the longer ticks.
   it('typing the words, starts on the press and runs on without a stall while the early tick is repaid', () => {
@@ -59,7 +60,8 @@ describe('the drawn body', () => {
       const tickMs = () => (TICK_SEC * 1000) / rateOf(ticks, scale)
       let f: Follow = startFollow(s, 0, tickMs())
       const drawn: number[] = []
-      const release = pressAt + 60 * 6
+      // A walk of 0.9 in-game seconds (45 paces from 20), long enough to repay the early tick, short of the room's end.
+      const release = pressAt + Math.round((0.9 / scale) * 60)
       for (let frame = 0; frame < release + 120; frame++) {
         const now = frame * (1000 / 60)
         for (let n = advance(ticks, 1 / 60, scale); n > 0; n--) step(s, TICK_SEC)

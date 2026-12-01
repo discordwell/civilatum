@@ -200,7 +200,7 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   Everything is also clickable. A hold-to-type button exists for mouse-only play (mash mode only: it mashes).
 - The pause screen's CONTROLS list says the run's input mode: "Type (mash)", or in type mode "Type the words. Case
   and punctuation are free", "Finish an underlined word" on Space, "Clear a typo" on Backspace, 1 and 2 on "Allow,
-  deny a command", and under the list "Typing the words: the day runs 9 times slower." (`shell/Overlays.tsx
+  deny a command", and under the list "Typing the words: the day runs 1.7 times slower." (`shell/Overlays.tsx
   controls`).
 
 ### Type mode
@@ -239,30 +239,29 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   and the letter wobbles amber, two keys in five. Above 1 (Prompt Snippets, Voice Prompting, coffee) the bank fills,
   and once it covers the rest of a word you have started, that rest is underlined with a ␣: Space finishes it and its
   space. A typist who ignores it loses nothing. At the base speed nothing banks and Space never finishes a word.
-- **The pace** (`ui/typing/pace.ts`): the store steps the sim `TICK_SEC` as ever, fewer times a real second. The
-  scale is the typed characters a second over the mashed ones: a typist at 40 words a minute (200 keystrokes a
-  minute) presses 0.947 keys a character (punctuation fills in), 3.52 characters a second; a masher at 9 keys a
-  second (the balance bot's average player) gets 3 characters a key in prompts and 4 in replies, with 48% of the
-  keys going into prompts over a whole game: 31.6 characters a second. Scale 0.111: the clock, every timer, the agents,
-  the walk, everything runs 9 times slower, so a typed day asks the same typing of a player as a mashed one, only
-  longer in real time. `scripts/balance/typing-pace.ts` measures the inputs again. Measured in the browser: 0.50 real
-  seconds an in-game minute mashing, 4.4-4.6 typing; the desk to the bed 16.7 real seconds. The drawn walk, doors
-  and stairs follow the slower tick (`world/body.ts tickMs`, `WorldView`).
-- **Setting off on the press** (`ui/ticks.ts`, store `quicken`): the sim moves you only at its ticks, 0.9 real s
-  apart typing the words, so an arrow waited up to 0.93 s before you moved (mashing at most 0.13 s). A walk or a
-  trip you set off (an arrow, a click on a spot, a laptop's edge tab) now takes the next tick at once when it is
-  further off than a mashing tick, which mashing it never is; the sim then runs at 75% of the scale (`REPAY_SHARE`)
-  until that time is paid back, and never more than 3 ticks (`MAX_OWED`) ahead, so the clock keeps its pace. Each
-  step is drawn over the tick it was taken at, so the slower ticks show as a slower start, never a stall; the room
-  coming on screen as you get up draws your step out of the chair. Measured: the first move 2-17 ms after the arrow
-  (drawn 35-50 ms), up to 0.1 s when the next tick was that close anyway; 0.1111 sim seconds a real second over 53
-  s of 20 walk starts and the 30 quiet seconds after, and 4.500 real seconds an in-game minute in a quiet stretch.
-- What the scale does not count: mashing is about 8% of an average player's real time (the same script). Everything
-  else (reading, walking, reacting) gets 9 times more real time too, so a typed day is easier than a mashed one at
-  everything but typing. The scale is the typing ratio, as asked; one that kept the whole day's demand level (typing
-  9 times slower for 8% of the day) would be about 0.6.
-- A typed run is long: the average player plays about 90 minutes of days a mashed run (1792 minutes over 20 whole
-  games, the same script), so about 13 real hours typed, nearly an hour a day.
+- **The pace** (`ui/typing/pace.ts`): the store steps the sim `TICK_SEC` as ever, fewer times a real second, so the
+  clock, every timer, the agents and the walk all run slower together. It slows the game by the time typing adds and
+  no more (coordinator, 2026-12-01: the owner's "proportionately"), so a typed day leaves the same real time as a
+  mashed one for everything else:
+  - Typing is about 9 times slower (`typedOverMashed`, 0.111): a typist at 40 words a minute (200 keystrokes a minute)
+    presses 0.947 keys a character (punctuation fills in), 3.52 characters a second; a masher at 9 keys a second (the
+    balance bot's average player) gets 3 characters a key in prompts and 4 in replies, with 48% of the keys going
+    into prompts over a whole game: 31.6 characters a second.
+  - Mashing is 8.3% of an average player's real time (`MASH_TIME_SHARE`: 148.7 of 1791.7 minutes over 20 whole
+    games). Typed, that 8.3% takes 75%, so a day takes 1 - 0.083 + 0.083 / 0.111 = 1.66 times as long: scale 0.601.
+  - A typed run of the average player is about 2.5 real hours (90 minutes mashed).
+  - The first build slowed by the typing ratio itself (0.111): an average run took about 13 hours, and reading,
+    walking and reacting got 9 times the real time, so a typed day was easier at everything but typing.
+  - `scripts/balance/typing-pace.ts` measures the inputs and prints both numbers again.
+  - The drawn walk, doors and stairs follow the slower tick (`world/body.ts tickMs`, `WorldView`).
+  - On-screen durations ("locks after 25 s away", a timer's seconds) are in-game seconds, each 1.66 real ones typed.
+- **Setting off on the press** (`ui/ticks.ts`, store `quicken`): the sim moves you only at its ticks, 0.17 real s
+  apart typing the words (0.1 mashing). A walk or a trip you set off (an arrow, a click on a spot, a laptop's edge
+  tab) takes the next tick at once when it is further off than a mashing tick, which mashing it never is; the sim
+  then runs at 75% of the scale (`REPAY_SHARE`) until that time is paid back, and never more than 3 ticks
+  (`MAX_OWED`) ahead, so the clock keeps its pace. Each step is drawn over the tick it was taken at, so the slower
+  ticks show as a slower start, never a stall; the room coming on screen as you get up draws your step out of the
+  chair. It was built at the first build's scale (0.111), where an arrow waited up to 0.93 s for the next tick.
 - Saves remember the mode and Continue plays on in it, whatever the title has picked. When the pick and the save
   differ, Continue and New run each name their mode ("Continue mashed", "New typed run on Standard"), so
   Enter after picking the other mode is no surprise; with Type picked, Vibes reads "Just type". Score is still days,

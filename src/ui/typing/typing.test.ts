@@ -9,7 +9,7 @@ import { BASE_MODS } from '../../sim/systems/upgrades'
 import { clearMark, handOn, marked, resetHands, typeKey, typingRatio } from './hands'
 import { completesTo, cursorAt, keyedChars, pressKey } from './model'
 import type { KeyResult } from './model'
-import { MASH_KEYS_PER_SEC, PROMPT_KEY_SHARE, TYPED_KEYS_PER_CHAR, TYPIST_WPM, mashCharsPerSec, timeScaleOf, typeTimeScale, typedCharsPerSec } from './pace'
+import { MASH_KEYS_PER_SEC, MASH_TIME_SHARE, PROMPT_KEY_SHARE, TYPED_KEYS_PER_CHAR, TYPIST_WPM, mashCharsPerSec, timeScaleOf, typeTimeScale, typedCharsPerSec, typedOverMashed } from './pace'
 
 /** Type `keys` into `text` from the start, one key at a time, as the screens do; returns what got in. */
 function typeAll(text: string, keys: string, ratio = 1): { at: number; results: KeyResult['kind'][] } {
@@ -153,17 +153,23 @@ describe('the hands', () => {
 })
 
 describe('the pace', () => {
-  it('runs mash at full speed and type mode slower by typed characters over mashed ones', () => {
+  it('runs mash at full speed and type mode slower by the time typing the words adds, and no more', () => {
     expect(timeScaleOf('mash')).toBe(1)
-    expect(typeTimeScale()).toBeCloseTo(typedCharsPerSec() / mashCharsPerSec())
     expect(timeScaleOf('type')).toBe(typeTimeScale())
-    // 9 keys a second at 3 or 4 characters, against 40 words a minute: about a ninth.
+    // 9 keys a second at 3 or 4 characters, against 40 words a minute: typing is about a ninth as fast.
     expect(MASH_KEYS_PER_SEC).toBe(9)
     expect(TYPIST_WPM).toBe(40)
     expect(PROMPT_KEY_SHARE).toBeGreaterThan(0.3)
     expect(PROMPT_KEY_SHARE).toBeLessThan(0.7)
-    expect(typeTimeScale()).toBeGreaterThan(0.1)
-    expect(typeTimeScale()).toBeLessThan(0.125)
+    expect(typedOverMashed()).toBeCloseTo(typedCharsPerSec() / mashCharsPerSec())
+    expect(typedOverMashed()).toBeGreaterThan(0.1)
+    expect(typedOverMashed()).toBeLessThan(0.125)
+    // A mashed day's real time, with its mashing typed instead, is the typed day's: what is left for everything else
+    // is the same. About 1.7 times slower, not 9 (which made a run about 13 hours).
+    const typedDay = 1 - MASH_TIME_SHARE + MASH_TIME_SHARE / typedOverMashed()
+    expect(1 / typeTimeScale()).toBeCloseTo(typedDay, 12)
+    expect(typeTimeScale()).toBeGreaterThan(0.5)
+    expect(typeTimeScale()).toBeLessThan(0.7)
   })
 
   it('counts the keys a typist presses per character from the corpus, as typing-pace.ts measured', () => {

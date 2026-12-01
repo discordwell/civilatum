@@ -42,7 +42,7 @@ describe('the controls on the pause screen', () => {
     expect(typed).not.toContain('Type (mash)')
     expect(typed).toContain('Type the words. Case and punctuation are free')
     expect(typed).toContain('Clear a typo')
-    expect(typed).toMatch(/the day runs \d+ times slower/)
+    expect(typed).toMatch(/the day runs [\d.]+ times slower/)
     expect(typed).toContain('Allow, deny a command')
     loadState(s, 'mash')
   })

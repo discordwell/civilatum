@@ -14,7 +14,7 @@ import { PROFILES } from '../../src/bot/policies'
 import { runGame } from '../../src/bot/run'
 import { TICK_SEC } from '../../src/sim/types'
 import { keyedChars } from '../../src/ui/typing/model'
-import { MASH_KEYS_PER_SEC, TYPIST_WPM, typeTimeScale } from '../../src/ui/typing/pace'
+import { MASH_KEYS_PER_SEC, MASH_TIME_SHARE, TYPIST_WPM, typeTimeScale, typedOverMashed } from '../../src/ui/typing/pace'
 
 const seeds = Number(process.argv[2] ?? 20)
 const days = Number(process.argv[3] ?? 30) // whole games: the average player ships before day 30
@@ -64,4 +64,7 @@ console.log(`mashing took ${(mashSec / 60).toFixed(1)} of ${(playSec / 60).toFix
 console.log(`base characters per mashed key: ${(mashChars(1)).toFixed(2)}; at ${MASH_KEYS_PER_SEC} keys a second, ${mashChars(MASH_KEYS_PER_SEC).toFixed(1)} characters a second`)
 console.log(`type mode keys per character: prompts ${promptK.toFixed(3)}, replies ${replyK.toFixed(3)}, weighted ${(share * promptK + (1 - share) * replyK).toFixed(3)}`)
 console.log(`a typist at ${TYPIST_WPM} wpm: ${typedKeysPerSec.toFixed(2)} keys, ${typedChars.toFixed(2)} characters a second`)
-console.log(`time scale: ${(typedChars / mashChars(MASH_KEYS_PER_SEC)).toFixed(4)} (pace.ts says ${typeTimeScale().toFixed(4)}); a mashed second takes ${(mashChars(MASH_KEYS_PER_SEC) / typedChars).toFixed(2)} typed seconds`)
+const ratio = typedChars / mashChars(MASH_KEYS_PER_SEC)
+const mashShare = mashSec / playSec
+console.log(`typing ratio: ${ratio.toFixed(4)} (pace.ts says ${typedOverMashed().toFixed(4)}); a mashed second of typing takes ${(1 / ratio).toFixed(2)} typed seconds`)
+console.log(`time scale: ${(1 / (1 - mashShare + mashShare / ratio)).toFixed(4)} (pace.ts says ${typeTimeScale().toFixed(4)}, from MASH_TIME_SHARE ${MASH_TIME_SHARE}); a typed day runs ${(1 - mashShare + mashShare / ratio).toFixed(2)} times as long`)

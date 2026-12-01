@@ -1,5 +1,6 @@
 // When the store steps the sim (ticks.ts), and the walk it starts on the press. Regression (round 3 check): typing the
-// words, an arrow waited for the sim's next tick, up to 0.93 s of real time before you moved (mashing at most 0.13 s).
+// words, an arrow waited for the sim's next tick, up to 0.93 s of real time before you moved (mashing at most 0.13 s),
+// at the first build's scale (0.111).
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch } from '../sim/core'
 import { holdOthersStill } from '../sim/testkit'
@@ -31,7 +32,7 @@ describe('the ticks', () => {
 
   it('typing the words, take the next tick at once when it is further off than a mashing tick', () => {
     const took: boolean[] = []
-    for (const phase of [0, 0.3, 0.6, 0.85, 0.95]) {
+    for (const phase of [0, 0.2, 0.5, 0.95]) {
       const t = newTicks()
       t.acc = phase * TICK_SEC
       // The tick the press would wait for, in real seconds.
@@ -39,7 +40,8 @@ describe('the ticks', () => {
       took.push(takeEarly(t, TYPE))
       expect(took.at(-1)).toBe(wait > TICK_SEC)
     }
-    expect(took).toEqual([true, true, true, true, false])
+    // At the scale of about 0.6 a tick is 0.17 real s: further off than a mashing tick in its first 40%.
+    expect(took).toEqual([true, true, false, false])
   })
 
   it('keep the pace exactly: what a tick took early the ticks after it pay back, running a little slower', () => {
@@ -50,7 +52,7 @@ describe('the ticks', () => {
       wall += FRAME
       ticks += advance(t, FRAME, TYPE)
     }
-    for (let f = 0; f < 37; f++) tick()
+    for (let f = 0; f < 31; f++) tick() // just after a tick: the next is further off than a mashing tick
     expect(takeEarly(t, TYPE)).toBe(true)
     ticks++
     expect(paced(t, ticks)).toBeCloseTo(wall * TYPE, 9)
