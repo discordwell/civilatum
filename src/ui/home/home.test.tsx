@@ -228,3 +228,19 @@ describe('prompting like real programming', () => {
     expect(pane()).toContain('+18% output')
   })
 })
+
+// (user, 2026-11-30) "I'd like to try a system where you have to type the words instead of keyboard mashing."
+describe('typing the words', () => {
+  it('shows the prompt to type from its first letter, the one the sim will add, and no hold-to-type button', () => {
+    const s = atHome()
+    loadState(s, 'type')
+    const a = s.agents.list[0]!
+    const pane = renderToStaticMarkup(<AgentPane s={s} agent={a} focused yn={null} index={0} juice={{}} onOpenCard={() => {}} />)
+    expect(pane).not.toContain('mash any letter')
+    expect(pane).not.toContain('hold to type')
+    const ahead = pane.slice(pane.indexOf('class="tt ap-ahead">') + 'class="tt ap-ahead">'.length).replace(/<[^>]+>/g, '')
+    dispatch(s, { type: 'agents/typeText', agentId: a.id, chars: 30 })
+    expect(ahead.startsWith(a.draft)).toBe(true) // what it showed is what typing wrote
+    loadState(s, 'mash')
+  })
+})

@@ -7,7 +7,9 @@ import { BASE_MODS } from '../../sim/systems/upgrades'
 import { fmtClock } from '../../sim/util'
 import { useMuted } from '../audio'
 import { Button, cx, Kbd } from '../kit'
-import { useGame } from '../store'
+import { inputMode, useGame } from '../store'
+import type { InputMode } from '../typing/model'
+import { inputCopy } from '../screens/copy'
 import { setPaused } from './keys'
 import type { Flash } from './juice'
 import { tierBonusMinutes } from './model'
@@ -15,37 +17,47 @@ import { toggleMute } from './mute'
 import './Overlays.css'
 
 // The keys the game really uses; docs/DESIGN.md "Controls" lists the same. Short rows: (user, 2026-11-28) "Too many
-// words."
-const CONTROLS: { keys: string[]; what: string }[] = [
-  // (user, 2026-11-28) "You're like an actual avatar and you walk around your apartment."
-  { keys: ['ArrowLeft', 'ArrowRight'], what: 'Walk (hold)' },
-  { keys: ['ArrowUp'], what: 'Use' },
-  { keys: ['ArrowDown'], what: 'Downstairs. Stand up' },
-  // (user, 2026-11-30) "I should be able to organize my work": at the work laptop the arrows move through the list.
-  { keys: ['ArrowUp', 'ArrowDown'], what: 'At work: next email. Shift checks, back unchecks' },
-  // (user, 2026-11-27) The lock, in one line. (user, 2026-11-28) "it could be until you get a code."
-  { keys: ['0', '9'], what: `Unlock work (code on phone; locks after ${BASE_MODS.awayGraceSec} s away)` },
-  { keys: ['A', 'Space'], what: 'Type (mash)' },
-  { keys: ['Enter'], what: 'Send. Respond. Join a call' },
-  { keys: ['Space'], what: 'Unmute' },
-  // (user, 2026-11-30) "Respond or archive." "a second tab, 'Slacker' ... that you have to switch to."
-  { keys: ['Tab'], what: 'Next terminal. Mail or Slacker' },
-  { keys: ['[', ']'], what: 'Home tabs' },
-  { keys: ['Backspace'], what: 'Back to terminals. Archive' },
-  // Backspace keeps a reply you have started (ui/work/model keepsReply); Shift archives it anyway.
-  { keys: ['Shift', 'Backspace'], what: 'Archive a reply you started' },
-  { keys: ['1', '2', '3'], what: 'Pick. Slacker replies' },
-  { keys: ['0'], what: 'The agent decides' },
-  { keys: ['Y', 'N'], what: 'Allow, deny' },
-  { keys: ['F', 'P', 'Z'], what: 'Fridge, phone, sleep' },
-  { keys: ['T'], what: 'Talk (bodega)' },
-  { keys: ['L'], what: 'Walk off' },
-  { keys: ['Escape'], what: 'Close, pause' },
-]
+// words." (user, 2026-11-30) "type the words instead of keyboard mashing": the typing rows say the run's input mode.
+type Control = { keys: string[]; what: string }
+function controls(mode: InputMode): Control[] {
+  const words = mode === 'type'
+  return [
+    // (user, 2026-11-28) "You're like an actual avatar and you walk around your apartment."
+    { keys: ['ArrowLeft', 'ArrowRight'], what: 'Walk (hold)' },
+    { keys: ['ArrowUp'], what: 'Use' },
+    { keys: ['ArrowDown'], what: 'Downstairs. Stand up' },
+    // (user, 2026-11-30) "I should be able to organize my work": at the work laptop the arrows move through the list.
+    { keys: ['ArrowUp', 'ArrowDown'], what: 'At work: next email. Shift checks, back unchecks' },
+    // (user, 2026-11-27) The lock, in one line. (user, 2026-11-28) "it could be until you get a code."
+    { keys: ['0', '9'], what: `Unlock work (code on phone; locks after ${BASE_MODS.awayGraceSec} s away)` },
+    ...(words
+      ? [
+          { keys: ['A', 'Space'], what: 'Type the words. Case and punctuation are free' },
+          { keys: ['Space'], what: 'Finish an underlined word' },
+        ]
+      : [{ keys: ['A', 'Space'], what: 'Type (mash)' }]),
+    { keys: ['Enter'], what: 'Send. Respond. Join a call' },
+    { keys: ['Space'], what: 'Unmute' },
+    // (user, 2026-11-30) "Respond or archive." "a second tab, 'Slacker' ... that you have to switch to."
+    { keys: ['Tab'], what: 'Next terminal. Mail or Slacker' },
+    { keys: ['[', ']'], what: 'Home tabs' },
+    { keys: ['Backspace'], what: words ? 'Clear a typo. Back to terminals. Archive' : 'Back to terminals. Archive' },
+    // Backspace keeps a reply you have started (ui/work/model keepsReply); Shift archives it anyway.
+    { keys: ['Shift', 'Backspace'], what: 'Archive a reply you started' },
+    { keys: ['1', '2', '3'], what: 'Pick. Slacker replies' },
+    { keys: ['0'], what: 'The agent decides' },
+    { keys: ['Y', 'N'], what: 'Allow, deny' },
+    { keys: ['F', 'P', 'Z'], what: 'Fridge, phone, sleep' },
+    { keys: ['T'], what: 'Talk (bodega)' },
+    { keys: ['L'], what: 'Walk off' },
+    { keys: ['Escape'], what: 'Close, pause' },
+  ]
+}
 
 /** Esc. The clock stops, the controls are listed, and nothing else can be clicked. */
 export function PauseScreen() {
   const muted = useMuted()
+  const mode = inputMode()
   return (
     <div className="ov-pause" role="dialog" aria-modal="true" aria-label="Paused">
       <div className="ov-pause-card">
@@ -54,7 +66,7 @@ export function PauseScreen() {
           <p>The hackers are polite enough to wait. Nobody else is.</p>
         </header>
         <dl className="ov-controls">
-          {CONTROLS.map((c) => (
+          {controls(mode).map((c) => (
             <div key={c.what} className="ov-control">
               <dt>
                 {c.keys.map((k) => (
@@ -65,7 +77,11 @@ export function PauseScreen() {
             </div>
           ))}
         </dl>
-        <p className="ov-pause-mouse">No keyboard? Every action is a click, and the hold-to-type buttons type for you.</p>
+        <p className="ov-pause-mouse">
+          {mode === 'type'
+            ? `Typing the words: the day runs ${inputCopy('type').slower} times slower. A wrong key is marked in red.`
+            : 'No keyboard? Every action is a click, and the hold-to-type buttons type for you.'}
+        </p>
         <footer className="ov-pause-acts">
           <Button size="lg" variant="primary" keyHint="Escape" onClick={() => setPaused(false)}>
             Back to work

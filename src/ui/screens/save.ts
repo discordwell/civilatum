@@ -1,4 +1,4 @@
-// The run's save file, the best score per realism mode, and the last mode picked, all in localStorage.
+// The run's save file, the best score per realism mode and input mode, and the last modes picked, all in localStorage.
 // Storage can be missing, full or blocked (private windows, previews): every read and write is behind
 // try/catch, and a failure only means the feature quietly does nothing. A dev page (?fixture=, ?only=) reads
 // but never writes or clears.
@@ -7,11 +7,14 @@ import { SAVE_VERSION, createGame, dispatch, step } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
 import { TICK_SEC } from '../../sim/types'
 import type { GameState, Realism } from '../../sim/types'
-import { REALISMS, isDevSession, isRealism, loadState } from '../store'
+import { REALISMS, inputMode, isDevSession, isRealism, loadState } from '../store'
+import { isInputMode } from '../typing/model'
+import type { InputMode } from '../typing/model'
 
 const SAVE_KEY = 'civilatum/save'
 const BEST_KEY = 'civilatum/best'
 const REALISM_KEY = 'civilatum/realism'
+const INPUT_KEY = 'civilatum/input'
 
 function storage(): Storage | null {
   try {
@@ -63,6 +66,8 @@ export type SavedPhase = 'brief' | 'summary'
 export interface SaveInfo {
   day: number
   realism: Realism
+  /** (user, 2026-11-30: "type the words") The run's input mode: Continue plays on in it. Older saves are mash. */
+  input: InputMode
   tier: number
   money: number
   savedAt: number
@@ -185,7 +190,7 @@ export function saveGame(s: GameState, now = Date.now()): boolean | null {
   const file: SaveFile = {
     version: SAVE_VERSION,
     shape: saveShape(),
-    info: { day: s.clock.day, realism: s.realism, tier: s.project.tier, money: s.economy.money, savedAt: now, phase },
+    info: { day: s.clock.day, realism: s.realism, input: inputMode(), tier: s.project.tier, money: s.economy.money, savedAt: now, phase },
     state,
   }
   return writeRaw(SAVE_KEY, file)
@@ -193,12 +198,12 @@ export function saveGame(s: GameState, now = Date.now()): boolean | null {
 
 function readInfo(x: unknown): SaveInfo | null {
   if (!isObj(x)) return null
-  const { day, realism, tier, money, savedAt, phase } = x
+  const { day, realism, tier, money, savedAt, phase, input = 'mash' } = x
   if (typeof day !== 'number' || !Number.isInteger(day) || day < 1) return null
   if (typeof tier !== 'number' || !Number.isInteger(tier) || tier < 0 || tier >= TIERS.length) return null
   if (typeof money !== 'number' || !Number.isFinite(money) || typeof savedAt !== 'number' || !Number.isFinite(savedAt)) return null
-  if (!isRealism(realism) || (phase !== 'brief' && phase !== 'summary')) return null
-  return { day, realism, tier, money, savedAt, phase }
+  if (!isRealism(realism) || !isInputMode(input) || (phase !== 'brief' && phase !== 'summary')) return null
+  return { day, realism, input, tier, money, savedAt, phase }
 }
 
 function hasNaN(v: unknown): boolean {
@@ -252,7 +257,7 @@ export function loadSavedGame(): boolean {
   const save = readSave()
   if (save.ok) {
     try {
-      loadState(save.state)
+      loadState(save.state, save.info.input)
       onTrial = true
       return true
     } catch {
@@ -282,6 +287,13 @@ export function clearSave(): void {
 
 // ---------- best scores ----------
 
+/**
+ * Where each input mode keeps its records. Mash keeps the key it always had, so records set before type mode stand.
+ * (user, 2026-11-30: "type the words ... slow the game progression down proportionately") Score is still days, and
+ * a typed run is kept apart from a mashed one.
+ */
+const bestKey = (input: InputMode): string => (input === 'mash' ? BEST_KEY : `${BEST_KEY}/${input}`)
+
 /** The fastest win on one realism mode. Score is days: fewer is better. */
 export interface BestScore {
   days: number
@@ -292,8 +304,9 @@ export interface BestScore {
 }
 export type BestTable = Partial<Record<Realism, BestScore>>
 
-export function readBest(): BestTable {
-  const raw = readRaw(BEST_KEY)
+/** The records of one input mode, per realism mode. */
+export function readBest(input: InputMode = 'mash'): BestTable {
+  const raw = readRaw(bestKey(input))
   if (!isObj(raw)) return {}
   const out: BestTable = {}
   for (const r of REALISMS) {
@@ -313,13 +326,13 @@ export type WinRecord =
   | { kind: 'unsaved' } // a new record this browser would not keep
 
 /** Record a win and say what it did. Call it once per run (the ending screen memoizes it per run). */
-export function recordWin(realism: Realism, days: number, rank: string, seed: number, now = Date.now()): WinRecord {
-  const table = readBest()
+export function recordWin(realism: Realism, days: number, rank: string, seed: number, now = Date.now(), input: InputMode = 'mash'): WinRecord {
+  const table = readBest(input)
   const old = table[realism]
   if (old && old.days === days) return { kind: 'tied', days: old.days }
   if (old && old.days < days) return { kind: 'slower', days: old.days }
   const best: BestScore = { days, rank, seed, at: now, prevDays: old?.days }
-  if (!writeRaw(BEST_KEY, { ...table, [realism]: best })) return { kind: 'unsaved' }
+  if (!writeRaw(bestKey(input), { ...table, [realism]: best })) return { kind: 'unsaved' }
   return old ? { kind: 'faster', prevDays: old.days } : { kind: 'first' }
 }
 
@@ -356,4 +369,12 @@ export function readRealismPref(): Realism | null {
 }
 export function writeRealismPref(r: Realism): void {
   writeRaw(REALISM_KEY, r)
+}
+
+export function readInputPref(): InputMode | null {
+  const m = readRaw(INPUT_KEY)
+  return isInputMode(m) ? m : null
+}
+export function writeInputPref(m: InputMode): void {
+  writeRaw(INPUT_KEY, m)
 }

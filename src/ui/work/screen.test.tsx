@@ -188,3 +188,25 @@ describe('the SOC says what an offline system costs', () => {
     expect(evening).not.toContain('costing job security')
   })
 })
+
+// (user, 2026-11-30) "I'd like to try a system where you have to type the words instead of keyboard mashing."
+describe('typing the words', () => {
+  it('shows the whole reply to type, its next letter boxed, and no hold-to-type button', () => {
+    const s = atWork()
+    loadState(s, 'type')
+    let markup = html()
+    const e = s.work.emails.find((x) => x.id === memoryOf(s).pickedId)!
+    expect(markup).toContain('class="tt wi-ahead"')
+    expect(markup).not.toContain('Mash any keys')
+    expect(markup).not.toContain('Hold to type')
+    const text = markup.slice(markup.indexOf('class="tt wi-ahead">') + 'class="tt wi-ahead">'.length).replace(/<[^>]+>/g, '')
+    expect(text.slice(0, 20), e.replyText).toBe(e.replyText.slice(0, 20))
+    expect(markup).toMatch(new RegExp(`class="tt-next[^"]*">${e.replyText[0]}<`))
+
+    dispatch(s, { type: 'work/typeReplyText', emailId: e.id, chars: 3 })
+    markup = html()
+    expect(markup).toContain(`class="wi-text">${e.replyText.slice(0, 3)}`)
+    loadState(s, 'mash')
+    expect(html()).toContain('Hold to type')
+  })
+})

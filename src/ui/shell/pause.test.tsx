@@ -25,3 +25,23 @@ describe('pause', () => {
     expect(overlay).toMatch(/background: rgb\(/) // opaque: no alpha, no blur to see through
   })
 })
+
+// (user, 2026-11-30) "type the words instead of keyboard mashing": the pause screen's controls say the run's mode.
+describe('the controls on the pause screen', () => {
+  it('say how the run types', () => {
+    const s = createGame(5)
+    dispatch(s, { type: 'clock/startDay' })
+    dispatch(s, { type: 'clock/pause', paused: true })
+    loadState(s, 'mash')
+    const mash = renderToStaticMarkup(<DayScreen />)
+    expect(mash).toContain('Type (mash)')
+    expect(mash).toContain('hold-to-type')
+    loadState(s, 'type')
+    const typed = renderToStaticMarkup(<DayScreen />)
+    expect(typed).not.toContain('Type (mash)')
+    expect(typed).toContain('Type the words. Case and punctuation are free')
+    expect(typed).toContain('Clear a typo')
+    expect(typed).toMatch(/the day runs \d+ times slower/)
+    loadState(s, 'mash')
+  })
+})

@@ -6,6 +6,10 @@ import { fixtureState } from '../sim/fixtures'
 import type { FixtureName } from '../sim/fixtures'
 import { TICK_SEC } from '../sim/types'
 import type { Action, GameEvent, GameState, Realism } from '../sim/types'
+import { isInputMode } from './typing/model'
+import type { InputMode } from './typing/model'
+import { timeScaleOf } from './typing/pace'
+import { resetHands } from './typing/hands'
 
 let version = 0
 const listeners = new Set<() => void>()
@@ -28,6 +32,12 @@ export function urlRealism(q = query()): Realism | null {
   return isRealism(r) ? r : null
 }
 
+/** `?input=mash|type`: the input mode a shared link asks for. Anything else is no ask. */
+export function urlInput(q = query()): InputMode | null {
+  const m = q.get('input')
+  return isInputMode(m) ? m : null
+}
+
 /**
  * A `?fixture=` or `?only=` page is a hand-built state for building UI, not the visitor's run: it must never
  * write or clear their save, best scores or preferences.
@@ -36,8 +46,14 @@ export function isDevSession(q = query()): boolean {
   return q.has('fixture') || q.has('only')
 }
 
+// (user, 2026-11-30) "I'd like to try a system where you have to type the words instead of keyboard mashing--slow the
+// game progression down proportionately." The run's input mode: the sim never knows it. It sets how fast the frame
+// loop steps the sim (timeScale) and what a letter does on the laptops. A save keeps it beside the state.
+let input: InputMode = 'mash'
+
 function boot(): GameState {
   const q = query()
+  input = urlInput(q) ?? 'mash'
   const seed = pickSeed(q)
   // ?fixture=<name> opens a hand-built state with every panel populated, for building and screenshotting UI.
   const fixture = q.get('fixture')
@@ -56,16 +72,29 @@ function publish(): void {
 export function getState(): GameState {
   return state
 }
+/** The run's input mode: mash (any letter types a few characters) or type (the words, one key a character). */
+export function inputMode(): InputMode {
+  return input
+}
+/** Sim seconds per real second: 1 mashing; typing the words, slower in proportion (typing/pace.ts). */
+export function timeScale(): number {
+  return timeScaleOf(input)
+}
 export function act(action: Action): void {
   dispatch(state, action)
   publish()
 }
-export function newGame(realism: Realism, seed = pickSeed(query())): void {
+export function newGame(realism: Realism, seed = pickSeed(query()), mode: InputMode = 'mash'): void {
   state = createGame(seed, realism)
+  input = mode
+  resetHands()
   publish()
 }
-export function loadState(s: GameState): void {
+/** Play `s`, in `mode` (a save's own; the console keeps the mode the run is in). */
+export function loadState(s: GameState, mode: InputMode = input): void {
   state = s
+  input = mode
+  resetHands()
   publish()
 }
 /** Subscribe to sim events (sound, screen shake, popups). Returns the unsubscribe. */
@@ -96,7 +125,7 @@ let acc = 0
 function frame(now: number): void {
   const dt = Math.min(0.25, (now - last) / 1000) // a backgrounded tab does not fast-forward
   last = now
-  acc += dt
+  acc += dt * timeScale() // the sim always steps TICK_SEC; type mode takes fewer steps a second
   let stepped = false
   while (acc >= TICK_SEC) {
     step(state, TICK_SEC)
@@ -126,5 +155,5 @@ export function pauseDay(): void {
 
 // Handy in the console and for end-to-end tests.
 if (typeof window !== 'undefined') {
-  Object.assign(window, { civ: { getState, act, newGame, loadState } })
+  Object.assign(window, { civ: { getState, act, newGame, loadState, inputMode, timeScale } })
 }

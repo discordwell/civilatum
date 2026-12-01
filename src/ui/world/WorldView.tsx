@@ -22,7 +22,7 @@ import { DOOR_SEC, PLACE_IDS, STAIRS_SEC, WALK_SPEED, YOUR_DOOR, findSpot, neare
 import type { Spot } from '../../sim/world'
 import { sfx } from '../audio'
 import { Kbd, StatusPill, WorldScope, cx, fmtTimer } from '../kit'
-import { act, getState, onEvents, useGame } from '../store'
+import { act, getState, onEvents, timeScale, useGame } from '../store'
 import { digitOf, useEscape, useViewKeys, walkTo } from '../shell/keys'
 import { sideGlow, skyAt } from '../shell/model'
 import { ROOM_ART, RoomScene } from '../shell/RoomScene'
@@ -387,9 +387,10 @@ function Actors({ s, place, body }: { s: GameState; place: Place; body: Body }) 
       {climbing ? (
         <Climb s={s} place={place} way={pose.climb!} />
       ) : (
-        <g key={place} className={cx('wv-you', b?.kind === 'door' && 'wv-through')} style={{ transform: `translate(${x}px, ${seatY}px)`, ['--door' as string]: `${DOOR_SEC}s` } as CSSProperties}>
+        <g key={place} className={cx('wv-you', b?.kind === 'door' && 'wv-through')} style={{ transform: `translate(${x}px, ${seatY}px)`, ['--door' as string]: `${DOOR_SEC / timeScale()}s` } as CSSProperties}>
           <g className="wv-body">
-            <Avatar pose={pose.pose} facing={facing} size={sc.size} x={0} y={0} pxPerSec={pxPerSec(place, WALK_SPEED)} />
+            {/* Sim paces a second, in real px a second: slower typing the words (store timeScale). */}
+            <Avatar pose={pose.pose} facing={facing} size={sc.size} x={0} y={0} pxPerSec={pxPerSec(place, WALK_SPEED) * timeScale()} />
           </g>
         </g>
       )}
@@ -427,11 +428,11 @@ function Climb({ s, place, way }: { s: GameState; place: Place; way: 'up' | 'dow
     ['--y1' as string]: `${y1}px`,
     ['--x2' as string]: `${x2}px`,
     ['--y2' as string]: `${y2}px`,
-    ['--climb' as string]: `${STAIRS_SEC}s`,
+    ['--climb' as string]: `${STAIRS_SEC / timeScale()}s`,
   } as CSSProperties
   return (
     <g className="wv-climb" style={style}>
-      <Avatar pose="stairs" climb={way} facing={f.facing} size={sc.size} x={0} y={0} pxPerSec={Math.abs(f.steps * f.step[0]) / STAIRS_SEC} />
+      <Avatar pose="stairs" climb={way} facing={f.facing} size={sc.size} x={0} y={0} pxPerSec={(Math.abs(f.steps * f.step[0]) / STAIRS_SEC) * timeScale()} />
     </g>
   )
 }

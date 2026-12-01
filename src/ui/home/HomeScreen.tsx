@@ -11,11 +11,12 @@ import { Button, Kbd, TabBar, ToastStack, WorldScope, cx } from '../kit'
 import type { TabDef } from '../kit'
 import { useViewKeys } from '../shell/keys'
 import { sfx } from '../audio'
-import { getState, useGame } from '../store'
+import { getState, inputMode, useGame } from '../store'
+import { clearMark, marked } from '../typing/hands'
 import { AgentPane } from './agents/AgentPane'
 import { DecisionOverlay } from './agents/DecisionOverlay'
 import { FleetStrip } from './agents/FleetStrip'
-import { answer, decide, mash, openTab, send, tap } from './agents/hands'
+import { answer, decide, mash, openTab, send, tap, typeWord } from './agents/hands'
 import { BACK_KEY, pressHomeKey } from './agents/homeKeys'
 import { ChainBadge } from './agents/Arcade'
 import { armed, cardUp, deferCard, homeJuice, juiceFrame, liveBroke, liveResult, paneJuice, reopenCard } from './agents/juice'
@@ -72,7 +73,9 @@ export function HomeScreen() {
   // registers before any tab panel's handler.
   const onKey = (e: KeyboardEvent): boolean => {
     const st = getState()
-    const k = pressHomeKey(j, st, e, performance.now())
+    const mode = inputMode()
+    const on = focusedAgent(st)
+    const k = pressHomeKey(j, st, e, performance.now(), { mode, marked: mode === 'type' && marked('home', on?.id, on?.draft.length ?? 0) })
     if ((k.do === 'type' || k.do === 'permission') && k.closeResult) closeResult()
     switch (k.do) {
       case 'pass':
@@ -108,7 +111,13 @@ export function HomeScreen() {
         return true
       case 'type':
         if (k.agent.id !== st.player.focusAgentId) tap({ type: 'player/focusAgent', agentId: k.agent.id })
-        if (k.mash) mash(st, k.agent)
+        if (k.mash) {
+          if (mode === 'type') typeWord(st, k.agent, e.key)
+          else mash(st, k.agent)
+        }
+        return true
+      case 'unmark':
+        clearMark('home', k.agent.id)
         return true
     }
   }

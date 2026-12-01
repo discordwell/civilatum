@@ -118,6 +118,18 @@ describe('a decision card on the home laptop', () => {
   })
 })
 
+// (user, 2026-11-30) "type the words": a typo stays marked until Backspace takes it away, which then closes no tab.
+describe('Backspace in type mode', () => {
+  it('takes away a marked typo on the terminals, and is its own key otherwise', () => {
+    const { s, list } = home(1)
+    const j = createJuice()
+    expect(homeKey(j, s, key('Backspace'), 0, { mode: 'type', marked: true })).toEqual({ do: 'unmark', agent: list[0] })
+    expect(homeKey(j, s, key('Backspace'), 0, { mode: 'type', marked: false })).toEqual({ do: 'pass' })
+    s.player.homeTab = 'research'
+    expect(homeKey(j, s, key('Backspace'), 0, { mode: 'type', marked: true })).toEqual({ do: 'tab', to: 'agents' })
+  })
+})
+
 describe('Y and N', () => {
   // Regression (first-timer playtest): Y and N reached only the focused pane. Pressed for another agent's permission
   // prompt they typed "Wri" into the focused prompt, and the permission stayed open.
@@ -172,6 +184,26 @@ describe('Y and N', () => {
     expect(list[1]!.permission).not.toBeNull()
     expect(homeKey(j, s, key('y'), t + ARM_MS - 1)).toEqual({ do: 'wait' })
     expect(homeKey(j, s, key('y'), t + ARM_MS)).toMatchObject({ do: 'permission', agent: list[1], allow: true })
+  })
+
+  // (user, 2026-11-30) "type the words instead of keyboard mashing": the words need every letter, so in type mode a Y
+  // or an N that is the prompt's next letter types it, whoever asks; any other Y or N answers, armed, as ever.
+  it('type in type mode when they are the next letter of the focused prompt, and answer otherwise', () => {
+    const { s, list } = home(2)
+    asks(list[1]!)
+    const j = createJuice()
+    noteShown(j, s, 0)
+    const words = { mode: 'type' as const, marked: false }
+    const a = list[0]!
+    a.draftGoal = 'Yes, and no.'
+    a.draft = ''
+    expect(homeKey(j, s, key('y'), ARM_MS, words)).toMatchObject({ do: 'type', agent: a })
+    expect(homeKey(j, s, key('n'), ARM_MS, words)).toMatchObject({ do: 'permission', agent: list[1], allow: false })
+    a.draft = 'Yes, a'
+    expect(homeKey(j, s, key('N'), ARM_MS, words)).toMatchObject({ do: 'type', agent: a })
+    expect(homeKey(j, s, key('y'), ARM_MS, words)).toMatchObject({ do: 'permission', agent: list[1], allow: true })
+    // Mashing, they answer and never type, next letter or not.
+    expect(homeKey(j, s, key('n'), ARM_MS)).toMatchObject({ do: 'permission', agent: list[1] })
   })
 
   it("wait for a prompt that just came up, the focused pane's own included", () => {

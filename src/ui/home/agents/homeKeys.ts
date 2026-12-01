@@ -3,6 +3,9 @@
 // whoever is asking; letters type into the focused pane. A card or a permission
 // prompt takes its keys only once it is armed (juice ARM_MS), so a key meant for something else never answers it.
 import type { Agent, GameState, HomeTab } from '../../../sim/types'
+import { typedPrompt } from '../../typing/hands'
+import { isNextKey } from '../../typing/model'
+import type { InputMode } from '../../typing/model'
 import { armed, cardUp, holdKeys, liveResult } from './juice'
 import type { Juice, Pick as CardPick } from './juice'
 import { focusedAgent, permissionTarget } from './model'
@@ -37,20 +40,34 @@ export type HomeKey =
   | { do: 'send'; agent: Agent }
   /** A typed key. Held keys type nothing: holding is not mashing. */
   | { do: 'type'; agent: Agent; mash: boolean; closeResult: boolean }
+  /** Type mode: Backspace takes away the wrong key marked on the focused prompt. */
+  | { do: 'unmark'; agent: Agent }
 
 const PASS: HomeKey = { do: 'pass' }
 const SWALLOW: HomeKey = { do: 'swallow' }
 
 /** A letter, space or punctuation with no modifier: mashing. (shell/keys isTypingKey, for a KeyPress.) */
-function typing(e: KeyPress): boolean {
+function mashKey(e: KeyPress): boolean {
   return !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && !/[0-9]/.test(e.key)
 }
 
+/** How the keys are typing: the input mode, and in type mode whether a wrong key is marked on the focused prompt. */
+export interface Typing {
+  mode: InputMode
+  marked: boolean
+}
+const MASHING: Typing = { mode: 'mash', marked: false }
+
 /** What the key `e` does on the home laptop right now. `now` is performance.now(), for the card's arming. */
-export function homeKey(j: Juice, s: GameState, e: KeyPress, now: number): HomeKey {
+export function homeKey(j: Juice, s: GameState, e: KeyPress, now: number, typing: Typing = MASHING): HomeKey {
   const open = s.player.homeTab
   const plain = !e.ctrlKey && !e.metaKey && !e.altKey
-  if (e.key === BACK_KEY) return open === 'agents' ? PASS : { do: 'tab', to: 'agents' }
+  if (e.key === BACK_KEY) {
+    // (user, 2026-11-30: "type the words") Backspace after a typo takes the mark away, as it would in any editor.
+    const a = typing.marked && open === 'agents' ? focusedAgent(s) : null
+    if (a) return e.repeat ? SWALLOW : { do: 'unmark', agent: a }
+    return open === 'agents' ? PASS : { do: 'tab', to: 'agents' }
+  }
   // [ and ] step through the tabs, so the feed and the panels open without the mouse.
   if ((e.key === '[' || e.key === ']') && plain) return e.repeat ? SWALLOW : { do: 'tab', to: nextTab(open, e.key === ']' ? 1 : -1) }
   // Full-screen feed (user, 2026-11-27): the terminals are behind it, so no key reaches them.
@@ -73,9 +90,11 @@ export function homeKey(j: Juice, s: GameState, e: KeyPress, now: number): HomeK
   const closeResult = shown !== null && shown.agentId === a.id && a.status !== 'deciding' && !e.repeat
   // While any agent asks for permission, Y and N answer it and never type. A card covers every pane's prompt, and a
   // prompt that just came up, or that you are typing past, waits to arm: a stray Y while mashing answers nothing.
+  // Typing the words, a Y or an N that is the prompt's next letter types it: the words need every letter.
   if (/^[yn]$/i.test(e.key) && plain) {
     const ask = permissionTarget(s)
-    if (ask.asking > 0) {
+    const next = typing.mode === 'type' && !card && a.status !== 'deciding' && isNextKey(typedPrompt(s, a).text, a.draft.length, e.key)
+    if (ask.asking > 0 && !next) {
       if (e.repeat || card) return SWALLOW
       if (!ask.agent) return { do: 'swallow', deny: true }
       if (!armed(j, s, now)) return { do: 'wait' }
@@ -88,13 +107,13 @@ export function homeKey(j: Juice, s: GameState, e: KeyPress, now: number): HomeK
     // Enter on a pane whose card you put off brings the card back; on any other pane it sends.
     return a.status === 'deciding' && !card ? { do: 'reopen', agent: a } : { do: 'send', agent: a }
   }
-  if (typing(e)) return { do: 'type', agent: a, mash: !e.repeat, closeResult }
+  if (mashKey(e)) return { do: 'type', agent: a, mash: !e.repeat, closeResult }
   return PASS
 }
 
 /** Run `homeKey` for a key pressed at `now`: a key too soon, or a typed letter, holds the answer keys off a while. */
-export function pressHomeKey(j: Juice, s: GameState, e: KeyPress, now: number): HomeKey {
-  const k = homeKey(j, s, e, now)
+export function pressHomeKey(j: Juice, s: GameState, e: KeyPress, now: number, typing: Typing = MASHING): HomeKey {
+  const k = homeKey(j, s, e, now, typing)
   if (k.do === 'wait' || k.do === 'type') holdKeys(j, s, now, k.do === 'type')
   return k
 }

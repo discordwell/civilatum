@@ -1,17 +1,18 @@
-// The title: the finished game glowing behind a big leaning wordmark, the realism mode, Start or Continue, and the
-// keys on one strip.
+// The title: the finished game glowing behind a big leaning wordmark, the realism mode and the input mode, Start or
+// Continue, and the keys on one strip.
 import { useState } from 'react'
 import type { Realism } from '../../sim/types'
 import { fmtMoney } from '../../sim/util'
 import { initAudio, sfx } from '../audio'
 import { Button, Kbd, Stage, cx } from '../kit'
 import { digitOf } from '../shell/keys'
-import { newGame, urlRealism } from '../store'
+import { newGame, urlInput, urlRealism } from '../store'
+import type { InputMode } from '../typing/model'
 import { GameBackdrop } from './Backdrop'
-import { REALISM_COPY, continueCopy, eraOf, realismCopy } from './copy'
+import { INPUT_COPY, REALISM_COPY, continueCopy, eraOf, inputCopy, realismCopy } from './copy'
 import { KEY_GATES, useScreenKeys } from './hooks'
-import { loadSavedGame, readBest, readRealismPref, readSave, writeRealismPref } from './save'
-import type { BestScore, SaveRead } from './save'
+import { loadSavedGame, readBest, readInputPref, readRealismPref, readSave, writeInputPref, writeRealismPref } from './save'
+import type { BestScore, BestTable, SaveRead } from './save'
 import './screens.css'
 import './TitleScreen.css'
 
@@ -31,8 +32,11 @@ function ago(ms: number): string {
 export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lost?: boolean }) {
   // A shared link's ?realism= comes first, then the mode this browser picked last.
   const [realism, setRealism] = useState<Realism>(() => urlRealism() ?? readRealismPref() ?? 'standard')
+  // (user, 2026-11-30) "type the words instead of keyboard mashing": picked and remembered like the realism mode.
+  const [input, setInput] = useState<InputMode>(() => urlInput() ?? readInputPref() ?? 'mash')
   const [save, setSave] = useState<SaveRead>(() => (lost ? { ok: false, reason: 'corrupt' } : readSave()))
-  const [best] = useState(readBest)
+  const [bests] = useState<Record<InputMode, BestTable>>(() => ({ mash: readBest('mash'), type: readBest('type') }))
+  const best = bests[input]
   const mode = realismCopy(realism)
 
   const pick = (r: Realism) => {
@@ -40,10 +44,15 @@ export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lo
     writeRealismPref(r)
     sfx('click', 'center')
   }
+  const pickInput = (m: InputMode) => {
+    setInput(m)
+    writeInputPref(m)
+    sfx('click', 'center')
+  }
   const start = () => {
     initAudio()
     sfx('send', 'center')
-    newGame(realism)
+    newGame(realism, undefined, input)
     onStart()
   }
   const resume = () => {
@@ -73,6 +82,11 @@ export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lo
       pick(m.id)
       return true
     }
+    const i = INPUT_COPY.find((c) => c.key === e.key.toUpperCase() && !e.ctrlKey && !e.metaKey && !e.altKey)
+    if (i) {
+      pickInput(i.id)
+      return true
+    }
   }, KEY_GATES.title)
 
   return (
@@ -81,34 +95,58 @@ export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lo
         <GameBackdrop tier={6} progress={1} />
 
         {/* (user, 2026-11-28) "Too many words. Having words at the beginning makes it hard." The title is the logo,
-            the tagline, three modes, Start and a strip of keys: no pitch, no paragraphs. Play teaches the rest. */}
+            the tagline, three modes and two ways to type, Start and a strip of keys: no pitch, no paragraphs. Play
+            teaches the rest. */}
         <header className="sc-title-head">
           <h1 className="sc-wordmark">Civilatum</h1>
           <p className="sc-tagline">One more turn. One more breach.</p>
         </header>
 
-        <div className="sc-modes" role="radiogroup" aria-label="Realism mode">
-          {REALISM_COPY.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="radio"
-              aria-checked={m.id === realism}
-              className={cx('sc-mode', m.id === realism && 'sc-on')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => pick(m.id)}
-            >
-              <Kbd k={m.key} size="lg" invert={m.id === realism} />
-              <b className="sc-mode-name">{m.name}</b>
-              <span className="sc-mode-label">{m.label}</span>
-              <span className="sc-mode-cards" role="img" aria-label={`${m.cardsIn10} in 10 prompts end in a decision`}>
-                {Array.from({ length: 10 }, (_, i) => (
-                  <i key={i} className={cx(i < m.cardsIn10 && 'sc-card-on')} />
-                ))}
-              </span>
-              {best[m.id] && <span className="sc-mode-best">{bestLine(best[m.id]!)}</span>}
-            </button>
-          ))}
+        <div className="sc-pick">
+          <div className="sc-modes" role="radiogroup" aria-label="Realism mode">
+            {REALISM_COPY.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="radio"
+                aria-checked={m.id === realism}
+                className={cx('sc-mode', m.id === realism && 'sc-on')}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pick(m.id)}
+              >
+                <Kbd k={m.key} size="lg" invert={m.id === realism} />
+                <b className="sc-mode-name">{m.name}</b>
+                <span className="sc-mode-label">{m.label}</span>
+                <span className="sc-mode-cards" role="img" aria-label={`${m.cardsIn10} in 10 prompts end in a decision`}>
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <i key={i} className={cx(i < m.cardsIn10 && 'sc-card-on')} />
+                  ))}
+                </span>
+                {best[m.id] && <span className="sc-mode-best">{bestLine(best[m.id]!)}</span>}
+              </button>
+            ))}
+          </div>
+
+          {/* (user, 2026-11-30) "I'd like to try a system where you have to type the words instead of keyboard
+              mashing--slow the game progression down proportionately." A word each; the snail says the clock slows. */}
+          <div className="sc-inputs" role="radiogroup" aria-label="Input mode">
+            {INPUT_COPY.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="radio"
+                aria-checked={m.id === input}
+                className={cx('sc-input', m.id === input && 'sc-on')}
+                title={m.slower > 1 ? `The day runs ${m.slower} times slower` : undefined}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pickInput(m.id)}
+              >
+                <Kbd k={m.key} size="lg" invert={m.id === input} />
+                <b className="sc-input-name">{m.name}</b>
+                {m.slower > 1 && <Snail slower={m.slower} />}
+              </button>
+            ))}
+          </div>
         </div>
 
         <section className="sc-title-go">
@@ -118,7 +156,7 @@ export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lo
                 {continueCopy(save.info).button}
               </Button>
               <span className="sc-go-note">
-                {realismCopy(save.info.realism).name}, {eraOf(save.info.tier)}, {fmtMoney(save.info.money)}
+                {realismCopy(save.info.realism).name}, {inputCopy(save.info.input).past}, {eraOf(save.info.tier)}, {fmtMoney(save.info.money)}
                 <small>
                   {continueCopy(save.info).opens}. Saved {ago(Date.now() - save.info.savedAt)}.
                 </small>
@@ -150,7 +188,18 @@ export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lo
   )
 }
 
-/** The keys of the game, each with a word or three. */
+/** Type mode's sign: the day runs `slower` times slower. A picture, not words. */
+function Snail({ slower }: { slower: number }) {
+  return (
+    <svg className="sc-snail" viewBox="0 0 34 20" width="34" height="20" role="img" aria-label={`The day runs ${slower} times slower`}>
+      <path d="M2 18.5h27c1.6 0 2.6-1.2 2.6-2.4 0-.9-.5-1.6-1.2-2l1.8-5.6M27.5 14l1.2-6.3" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="13" cy="11" r="7.2" fill="none" stroke="currentColor" strokeWidth="1.9" />
+      <path d="M13 11.2c0-1.4 1.1-2.3 2.3-2.1 1.6.3 2.2 2.1 1.4 3.4-1 1.6-3.4 1.8-4.8.6-1.8-1.5-1.5-4.4.4-5.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** The keys of the game, each with a word or three. The input modes beside the realism modes name the typing keys. */
 function KeyStrip() {
   return (
     <section className="sc-keys" aria-label="Keys">
@@ -165,12 +214,6 @@ function KeyStrip() {
         <span className="sc-key-gap" />
         <Kbd k="ArrowRight" size="lg" />
         <span>home</span>
-      </span>
-      <span className="sc-key sc-key-mash">
-        <Kbd k="a" size="lg" />
-        <Kbd k="s" size="lg" />
-        <Kbd k="d" size="lg" />
-        <span>mash to type</span>
       </span>
       <span className="sc-key">
         <Kbd k="Enter" size="lg" />

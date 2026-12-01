@@ -17,6 +17,9 @@ import type { Agent, AgentTarget, GameState } from '../../../sim/types'
 import { fmtClock } from '../../../sim/util'
 import { Button, DevPane, HoldButton, Kbd, Meter, StatusPill, cx, fmtTimer } from '../../kit'
 import { sfx } from '../../audio'
+import { inputMode } from '../../store'
+import { handOn, typedPrompt, typingRatio, useHands } from '../../typing/hands'
+import { TypeAhead } from '../../typing/TypeAhead'
 import { answer, mash, openTab, send, tap } from './hands'
 import { LandingPop, OffRailsStamp, SendBurst } from './Arcade'
 import type { OutcomePin, PaneJuice } from './juice'
@@ -292,14 +295,22 @@ function DecisionPlate({ a, focused, onOpen }: { a: Agent; focused: boolean; onO
   )
 }
 
-/** The prompt being typed on the focused pane, against the dimmed rest of the prompt, with its quality. */
+/**
+ * The prompt being typed on the focused pane, against the dimmed rest of the prompt, with its quality. Typing the
+ * words (user, 2026-11-30: "type the words instead of keyboard mashing"), the rest is the text to type, from the start.
+ */
 function PromptBox({ s, a }: { s: GameState; a: Agent }) {
+  useHands()
   const { minPromptChars: min, fullPromptChars: full } = s.mods
   const len = a.draft.length
   const quality = draftQuality(s, a)
   const ready = canSend(s, a)
-  const typed = len > 150 ? `…${a.draft.slice(-150)}` : a.draft
-  const ghost = a.draftGoal.startsWith(a.draft) ? a.draftGoal.slice(len, len + 80) : ''
+  const words = inputMode() === 'type'
+  const tail = words ? 40 : 150 // typing the words, the text ahead matters more than what is behind
+  const typed = len > tail ? `…${a.draft.slice(-tail)}` : a.draft
+  const ghost = !words && a.draftGoal.startsWith(a.draft) ? a.draftGoal.slice(len, len + 80) : ''
+  const ahead = words ? typedPrompt(s, a) : null
+  const hand = ahead ? handOn('home', a.id, ahead.at) : null
   // A short pane caps the draft at a line or two: keep the caret's line in view, the start of the prompt scrolls off.
   const box = useRef<HTMLDivElement>(null)
   const caret = useRef<HTMLElement>(null)
@@ -313,15 +324,16 @@ function PromptBox({ s, a }: { s: GameState; a: Agent }) {
   })
   return (
     <div className="ap-prompt" onClick={(e) => e.stopPropagation()}>
-      <div className="ap-draft" ref={box}>
+      <div className={cx('ap-draft', words && 'ap-draft-words')} ref={box}>
         <span className="ap-caret-mark">›</span>
-        {len === 0 ? (
+        {len === 0 && !words ? (
           <span className="ap-placeholder">mash any letter to write a prompt</span>
         ) : (
           <span className="ap-typed">{typed}</span>
         )}
         <i className="ap-caret" aria-hidden="true" ref={caret} />
         {ghost && <span className="ap-ghost">{ghost}</span>}
+        {ahead && hand && <TypeAhead className="ap-ahead" text={ahead.text} at={ahead.at} credit={hand.credit} ratio={typingRatio(s, 'home')} mark={hand.mark} fumble={hand.fumble} max={110} />}
       </div>
       <div className="ap-prompt-row">
         <span className="ap-q" title={`A prompt sends at ${min} characters and is at full strength at ${full}`}>
@@ -334,9 +346,11 @@ function PromptBox({ s, a }: { s: GameState; a: Agent }) {
           />
           <span className="ap-q-text">{len >= min ? `quality ${Math.round(quality * 100)}%` : `${min - len} more to send`}</span>
         </span>
-        <HoldButton size="sm" onFire={() => mash(s, a)}>
-          hold to type
-        </HoldButton>
+        {!words && (
+          <HoldButton size="sm" onFire={() => mash(s, a)}>
+            hold to type
+          </HoldButton>
+        )}
         <Button size="sm" variant={ready ? 'primary' : 'default'} keyHint="Enter" disabled={!ready} onClick={() => send(s, a)}>
           send
         </Button>

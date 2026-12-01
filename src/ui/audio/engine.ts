@@ -270,7 +270,7 @@ function duckMusic(level: number, t: number, len: number): void {
 }
 
 /** Sounds the UI plays directly (sim events are handled inside the audio module through onEvents). */
-export type SfxName = 'key' | 'send' | 'click' | 'deny' | 'step' | 'door' | 'stairs' | 'open' | 'close'
+export type SfxName = 'key' | 'send' | 'click' | 'deny' | 'typo' | 'step' | 'door' | 'stairs' | 'open' | 'close'
 
 let footCount = 0
 /** Play a UI sound, panned to the side it belongs to. Does nothing before initAudio or while muted. */

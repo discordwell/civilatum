@@ -138,6 +138,18 @@ const TABLE = {
       return 0.33
     },
   },
+  // (user, 2026-11-30) "type the words instead of keyboard mashing": a typo is small, one short low buzz, so a
+  // slip in the middle of a word never sounds like the game refusing you.
+  typo: {
+    label: 'Typo',
+    when: 'Type mode: a key that is not the next letter, or a key with nothing left to type',
+    side: 'center',
+    gap: 0.04,
+    play: (o, t) => {
+      tone(o, { t, f: mtof(47), d: 0.05, hold: 0.015, peak: 0.05, type: 'square', lp: 1000 })
+      return 0.08
+    },
+  },
   step: {
     label: 'Footstep',
     when: 'Walking anywhere: one per foot (n alternates the feet), in step with the walk on screen',

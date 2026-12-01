@@ -7,6 +7,8 @@ import { INCIDENT_TUNING } from '../../sim/systems/incident'
 import { BASE_MODS } from '../../sim/systems/upgrades'
 import type { Ending, GameState, IncidentState, Realism } from '../../sim/types'
 import { fmtClock } from '../../sim/util'
+import type { InputMode } from '../typing/model'
+import { timeScaleOf } from '../typing/pace'
 import type { WinRecord } from './save'
 
 export interface RealismCopy {
@@ -31,6 +33,32 @@ export const REALISM_COPY: readonly RealismCopy[] = [
 
 export function realismCopy(r: Realism): RealismCopy {
   return REALISM_COPY.find((m) => m.id === r) ?? REALISM_COPY[1]!
+}
+
+export interface InputCopy {
+  id: InputMode
+  key: string
+  name: string // one word (user, 2026-11-28: "Too many words.")
+  past: string // how a run was played: "Standard, typed"
+  /** How many times slower the day runs than mashing: 1 for mash. */
+  slower: number
+}
+
+// (user, 2026-11-30) "I'd like to try a system where you have to type the words instead of keyboard mashing--slow the
+// game progression down proportionately." Two input modes beside the realism modes, a word each.
+export const INPUT_COPY: readonly InputCopy[] = [
+  { id: 'mash', key: 'M', name: 'Mash', past: 'mashed', slower: 1 },
+  { id: 'type', key: 'T', name: 'Type', past: 'typed', slower: Math.round(1 / timeScaleOf('type')) },
+]
+
+export function inputCopy(m: InputMode): InputCopy {
+  return INPUT_COPY.find((c) => c.id === m) ?? INPUT_COPY[0]!
+}
+
+/** The realism mode's name, and how it was played when that was typing: "Standard", "Standard (typed)". */
+function modeName(realism: Realism, input: InputMode): string {
+  const name = realismCopy(realism).name
+  return input === 'mash' ? name : `${name} (${inputCopy(input).past})`
 }
 
 /** 'C+' -> 'C'. Anything that is not a letter grade reads as no grade yet. */
@@ -84,8 +112,8 @@ export function eraOf(tier: number): string {
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 
 /** The ending's line about this mode's record: only what is true, and only a record this browser kept; none without one. */
-export function bestText(realism: Realism, runDays: number, record: WinRecord | null, bestDays: number | undefined): string {
-  const mode = realismCopy(realism).name
+export function bestText(realism: Realism, runDays: number, record: WinRecord | null, bestDays: number | undefined, input: InputMode = 'mash'): string {
+  const mode = modeName(realism, input)
   switch (record?.kind) {
     case 'first':
       return `Your first ship on ${mode}. That is the record now.`
@@ -114,8 +142,8 @@ export function continueCopy(info: { day: number; phase: 'brief' | 'summary' }):
 export const GAME_URL = 'discordwell.com/civilatum/'
 
 /** The line a player pastes into a group chat. Keep "I shipped Civilatum in N days without getting fired". */
-export function shareLine(ending: Ending, realism: Realism, tier: number): string {
-  const mode = realismCopy(realism).name
+export function shareLine(ending: Ending, realism: Realism, tier: number, input: InputMode = 'mash'): string {
+  const mode = modeName(realism, input)
   const era = eraOf(tier)
   switch (ending.kind) {
     case 'won':

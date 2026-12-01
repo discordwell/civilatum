@@ -1,0 +1,187 @@
+// Type mode (user, 2026-11-30): "I'd like to try a system where you have to type the words instead of keyboard
+// mashing--slow the game progression down proportionately." The keys' rules, the hands they leave, and the pace.
+import { describe, expect, it } from 'vitest'
+import { PROMPTS } from '../../content/chatter'
+import { EMAILS } from '../../content/work'
+import { DECOY_REPLIES } from '../../content/work-decoys'
+import { createGame } from '../../sim/core'
+import { BASE_MODS } from '../../sim/systems/upgrades'
+import { clearMark, handOn, marked, resetHands, typeKey, typingRatio } from './hands'
+import { completesTo, cursorAt, isNextKey, keyedChars, pressKey } from './model'
+import type { KeyResult } from './model'
+import { MASH_KEYS_PER_SEC, PROMPT_KEY_SHARE, TYPED_KEYS_PER_CHAR, TYPIST_WPM, mashCharsPerSec, timeScaleOf, typeTimeScale, typedCharsPerSec } from './pace'
+
+/** Type `keys` into `text` from the start, one key at a time, as the screens do; returns what got in. */
+function typeAll(text: string, keys: string, ratio = 1): { at: number; results: KeyResult['kind'][] } {
+  let at = 0
+  let credit = 0
+  const results: KeyResult['kind'][] = []
+  for (const k of keys) {
+    const r = pressKey(text, at, k, credit, ratio)
+    results.push(r.kind)
+    if (r.kind === 'right' || r.kind === 'complete') {
+      at = r.to
+      credit = r.credit
+    } else if (r.kind === 'fumble') credit = r.credit
+  }
+  return { at, results }
+}
+
+describe('a key in type mode', () => {
+  it('advances on the right next letter only, and a wrong one leaves the text where it was', () => {
+    const text = 'Add a hex grid'
+    expect(pressKey(text, 0, 'a')).toEqual({ kind: 'right', to: 1, credit: 0 })
+    expect(pressKey(text, 1, 'd')).toMatchObject({ kind: 'right', to: 2 })
+    expect(pressKey(text, 1, 'x')).toEqual({ kind: 'wrong' })
+    expect(typeAll(text, 'add a hex grid').at).toBe(text.length)
+    const slip = typeAll(text, 'adf a')
+    expect(slip.results).toEqual(['right', 'right', 'wrong', 'wrong', 'wrong'])
+    expect(slip.at).toBe(2) // nothing typed is ever lost, and nothing wrong goes in
+  })
+
+  it('forgives case and accents', () => {
+    expect(typeAll('Approved. Renew it', 'APPROVED rEnEw IT').at).toBe(18)
+    expect(pressKey('café', 3, 'e')).toMatchObject({ kind: 'right', to: 4 })
+    expect(pressKey('cafe', 3, 'É')).toMatchObject({ kind: 'right', to: 4 })
+  })
+
+  it('fills in punctuation and digits, and takes one space between words', () => {
+    // Punctuation after a letter goes in with it; digits never type (they choose options), so they fill in too.
+    const text = 'Done. Tiles reveal within 2 hexes, ok?'
+    expect(pressKey(text, 3, 'e')).toMatchObject({ kind: 'right', to: 5 })
+    expect(typeAll(text, 'done tiles reveal within hexes ok').at).toBe(text.length)
+    expect(keyedChars('a - b').map(Number).join('')).toBe('11001')
+    expect(keyedChars('"Go" now').map(Number).join('')).toBe('01101111')
+    // A leading quote is filled in by the first letter's key.
+    expect(pressKey('"Go" now', 0, 'g')).toMatchObject({ kind: 'right', to: 2 })
+    expect(cursorAt('"Go" now', 0)).toBe(1)
+  })
+
+  it('lets punctuation keys and a second space go by, unmarked', () => {
+    const text = 'word - word'
+    expect(pressKey(text, 4, '-')).toEqual({ kind: 'harmless' })
+    expect(typeAll(text, 'word - word').at).toBe(text.length) // the typist who types the dash
+    expect(typeAll(text, 'word word').at).toBe(text.length) // and the one who does not
+    expect(pressKey(text, 0, ' ')).toEqual({ kind: 'harmless' }) // a space before the first word
+    expect(pressKey('ab cd', 1, ' ')).toEqual({ kind: 'wrong' }) // a space where a letter is missing is a typo
+  })
+
+  it('says when nothing is left, and a text of only punctuation goes in on any letter', () => {
+    expect(pressKey('Ok.', 3, 'a')).toEqual({ kind: 'done' })
+    expect(pressKey('...', 0, 'a')).toMatchObject({ kind: 'right', to: 3 })
+  })
+
+  it('tells Y and N from an answer: they type only as the next letter', () => {
+    expect(isNextKey('yes', 0, 'Y')).toBe(true)
+    expect(isNextKey('yes', 1, 'y')).toBe(false)
+    expect(isNextKey('a b', 1, ' ')).toBe(true)
+  })
+})
+
+describe('typing speed in type mode', () => {
+  // What makes a masher's key type more makes a typist's type less, and hunger slows both.
+  it('fumbles some right keys while hangry, as a masher types 40% less', () => {
+    // A typist who presses the next letter again until it goes in.
+    const keysFor = (text: string, ratio: number) => {
+      let at = 0
+      let credit = 0
+      let keys = 0
+      while (at < text.length) {
+        const r = pressKey(text, at, text[at]!, credit, ratio)
+        keys++
+        if (r.kind === 'right' || r.kind === 'complete') ({ to: at, credit } = r)
+        else if (r.kind === 'fumble') credit = r.credit
+        else throw new Error(r.kind)
+      }
+      return keys
+    }
+    expect(keysFor('abcdefghij', 1)).toBe(10)
+    expect(keysFor('abcdefghij', 0.6)).toBe(17) // 10 / 0.6, rounded up: 2 of every 5 right keys fumble
+    expect(pressKey('ab', 0, 'a', 0, 0.6)).toEqual({ kind: 'fumble', credit: 0.6 })
+    expect(pressKey('ab', 0, 'a', 0.6, 0.6)).toMatchObject({ kind: 'right', to: 1 })
+  })
+
+  it('finishes a word on Space once research has banked its other letters', () => {
+    const text = 'reveal within hexes'
+    let at = 0
+    let credit = 0
+    const press = (k: string) => {
+      const r = pressKey(text, at, k, credit, 2)
+      if (r.kind === 'right' || r.kind === 'complete') ({ to: at, credit } = r)
+      return r.kind
+    }
+    // Before any letter of the word, a Space only says it is one too many.
+    expect(press(' ')).toBe('harmless')
+    for (const k of 'rev') expect(press(k)).toBe('right')
+    expect(completesTo(text, at, credit, 2)).toBe(6) // "eal" underlined, Space finishes it
+    expect(press(' ')).toBe('complete')
+    expect(at).toBe(7) // "reveal " in: four keys for seven characters, about the 2 a masher's key gets
+    // At the game's base speed nothing banks, and Space never finishes a word.
+    expect(completesTo(text, 3, 0, 1)).toBeNull()
+    expect(pressKey(text, 3, ' ', 0, 1)).toEqual({ kind: 'wrong' })
+  })
+
+  it('takes the ratio from the sim: research and hunger, against the base', () => {
+    const s = createGame(1)
+    expect(typingRatio(s, 'home')).toBe(1)
+    expect(typingRatio(s, 'work')).toBe(1)
+    s.mods.charsPerKey = BASE_MODS.charsPerKey + 1
+    expect(typingRatio(s, 'home')).toBeCloseTo(4 / 3)
+    expect(typingRatio(s, 'work')).toBe(1)
+    s.economy.hunger = 0
+    expect(typingRatio(s, 'work')).toBeCloseTo(0.6)
+  })
+})
+
+describe('the hands', () => {
+  it('marks a wrong key until a right key or Backspace, on that target only', () => {
+    resetHands()
+    expect(typeKey('work', 'e1', 'hello', 0, 'x', 1).kind).toBe('wrong')
+    expect(marked('work', 'e1', 0)).toBe(true)
+    expect(handOn('work', 'e1', 0).mark?.key).toBe('x')
+    expect(marked('work', 'e2', 0)).toBe(false)
+    expect(marked('home', 'e1', 0)).toBe(false)
+    expect(clearMark('work', 'e1')).toBe(true)
+    expect(marked('work', 'e1', 0)).toBe(false)
+    expect(clearMark('work', 'e1')).toBe(false) // a second Backspace is the key's own again
+
+    typeKey('work', 'e1', 'hello', 0, 'x', 1)
+    expect(typeKey('work', 'e1', 'hello', 0, 'h', 1)).toMatchObject({ kind: 'right', to: 1 })
+    expect(marked('work', 'e1', 0)).toBe(false)
+
+    // Another email drops the mark; the bank stays with the typist.
+    typeKey('home', 'a1', 'abc', 0, 'z', 1)
+    typeKey('home', 'a2', 'abc', 0, 'a', 1)
+    expect(marked('home', 'a1', 0)).toBe(false)
+  })
+})
+
+describe('the pace', () => {
+  it('runs mash at full speed and type mode slower by typed characters over mashed ones', () => {
+    expect(timeScaleOf('mash')).toBe(1)
+    expect(typeTimeScale()).toBeCloseTo(typedCharsPerSec() / mashCharsPerSec())
+    expect(timeScaleOf('type')).toBe(typeTimeScale())
+    // 9 keys a second at 3 or 4 characters, against 40 words a minute: about a ninth.
+    expect(MASH_KEYS_PER_SEC).toBe(9)
+    expect(TYPIST_WPM).toBe(40)
+    expect(PROMPT_KEY_SHARE).toBeGreaterThan(0.3)
+    expect(PROMPT_KEY_SHARE).toBeLessThan(0.7)
+    expect(typeTimeScale()).toBeGreaterThan(0.1)
+    expect(typeTimeScale()).toBeLessThan(0.125)
+  })
+
+  it('counts the keys a typist presses per character from the corpus, as typing-pace.ts measured', () => {
+    const keysPerChar = (texts: string[]) => {
+      let keys = 0
+      let chars = 0
+      for (const t of texts) {
+        keys += keyedChars(t).filter(Boolean).length
+        chars += t.length
+      }
+      return keys / chars
+    }
+    const replies = [...EMAILS.map((e) => e.replyText ?? ''), ...Object.values(DECOY_REPLIES)].filter(Boolean)
+    const weighted = PROMPT_KEY_SHARE * keysPerChar([PROMPTS.join(' ')]) + (1 - PROMPT_KEY_SHARE) * keysPerChar(replies)
+    expect(Math.abs(weighted - TYPED_KEYS_PER_CHAR)).toBeLessThan(0.005)
+  })
+})
