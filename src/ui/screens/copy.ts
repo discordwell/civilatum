@@ -16,6 +16,8 @@ export interface RealismCopy {
   key: string
   name: string
   label: string // at most four words
+  /** The label typing the words, where it differs: Vibes is "Just mash" or "Just type". */
+  typed?: string
   /** How many of ten prompts you type end in a decision card: the rule the sim runs, drawn as ten marks. A card's
    * own run never ends in another card (agents/lifecycle endRun), so the share is of the runs a typed prompt starts. */
   cardsIn10: number
@@ -26,13 +28,18 @@ const cardsIn10 = (r: Realism) => Math.round(REALISM_RULES[r].cardChance * 10)
 // (user, 2026-11-28) "Too many words. Having words at the beginning makes it hard." A mode is its name and a label
 // of at most four words; the ten marks under it show how often a prompt ends in a decision.
 export const REALISM_COPY: readonly RealismCopy[] = [
-  { id: 'vibes', key: '1', name: 'Vibes', label: 'Just mash', cardsIn10: cardsIn10('vibes') },
+  { id: 'vibes', key: '1', name: 'Vibes', label: 'Just mash', typed: 'Just type', cardsIn10: cardsIn10('vibes') },
   { id: 'standard', key: '2', name: 'Standard', label: 'Some real decisions', cardsIn10: cardsIn10('standard') },
   { id: 'staff', key: '3', name: 'Staff Engineer', label: 'A decision every prompt', cardsIn10: cardsIn10('staff') },
 ]
 
 export function realismCopy(r: Realism): RealismCopy {
   return REALISM_COPY.find((m) => m.id === r) ?? REALISM_COPY[1]!
+}
+
+/** A realism mode's label for the input mode picked beside it. */
+export function realismLabel(m: RealismCopy, input: InputMode): string {
+  return input === 'type' ? (m.typed ?? m.label) : m.label
 }
 
 export interface InputCopy {
@@ -135,6 +142,18 @@ export function continueCopy(info: { day: number; phase: 'brief' | 'summary' }):
   return info.phase === 'summary'
     ? { button: `Continue night ${info.day}`, opens: `Opens the day ${info.day} night report, groceries and all` }
     : { button: `Continue day ${info.day}`, opens: `Opens the day ${info.day} morning brief` }
+}
+
+/**
+ * The title's two buttons with a save: Continue plays on in the save's input mode, whatever is picked, and New run
+ * starts in the picked one. When the two differ, each names its mode, so Enter after picking the other is no surprise:
+ * "Continue day 3 (mashed)", "New typed run on Standard".
+ */
+export function goButtons(info: { day: number; phase: 'brief' | 'summary'; input: InputMode }, picked: InputMode, realism: Realism): { resume: string; fresh: string } {
+  const resume = continueCopy(info).button
+  const name = realismCopy(realism).name
+  if (info.input === picked) return { resume, fresh: `New run on ${name}` }
+  return { resume: `${resume} (${inputCopy(info.input).past})`, fresh: `New ${inputCopy(picked).past} run on ${name}` }
 }
 
 /** Where the game lives. The trailing slash matters: hosts that serve index.html at the bare path without

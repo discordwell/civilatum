@@ -230,7 +230,9 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   the flow of typing is held off by the arming.
 - **A wrong key** buzzes small (the `typo` sound, not the refusal's `deny`), and is drawn struck through in red at
   the cursor, the letter it missed red, until a right key or Backspace takes it away. Backspace with a typo marked
-  only clears the mark: it closes no tab and archives no email. Nothing typed is ever lost.
+  only clears the mark: it closes no tab and archives no email. A reply you have pressed a key on, right or wrong,
+  counts as started (`work/model keepsReply`, `typing/hands keyedOn`), so a second Backspace after clearing a typo
+  on its first letter keeps it too, where it used to archive the email as a wrong call. Nothing typed is ever lost.
 - **Typing speed** (what research, coffee and hunger do to a masher's keys they do to a typist's): each right key
   earns `promptCharsPerKey / charsPerKey` (home) or `replyPerKey / replyCharsPerKey` (work) characters against the
   base, banked between keys. Below 1 (hangry: 0.6) a right key the bank cannot pay for **fumbles**: nothing goes in
@@ -258,8 +260,12 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   else (reading, walking, reacting) gets 9 times more real time too, so a typed day is easier than a mashed one at
   everything but typing. The scale is the typing ratio, as asked; one that kept the whole day's demand level (typing
   9 times slower for 8% of the day) would be about 0.6.
-- Saves remember the mode and Continue plays on in it, whatever the title has picked. Score is still days, and the
-  records are kept per input mode (below).
+- A typed run is long: the average player plays about 90 minutes of days a mashed run (1792 minutes over 20 whole
+  games, the same script), so about 13 real hours typed, nearly an hour a day.
+- Saves remember the mode and Continue plays on in it, whatever the title has picked. When the pick and the save
+  differ, Continue and New run each name their mode ("Continue day 3 (mashed)", "New typed run on Standard"), so
+  Enter after picking the other mode is no surprise; with Type picked, Vibes reads "Just type". Score is still days,
+  and the records are kept per input mode (below).
 
 ### Toasts
 

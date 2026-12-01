@@ -16,7 +16,7 @@ import { EMAIL_ACTIONS, actionEnabled, dueAt, keepsReply, pickBy } from './model
 import type { InboxSort, Next, ReplyView } from './model'
 import { PopTag } from './PopTag'
 import { inputMode } from '../store'
-import { handOn, typedReply, typingRatio, useHands } from '../typing/hands'
+import { handOn, keyedOn, typedReply, typingRatio, useHands } from '../typing/hands'
 import { TypeAhead } from '../typing/TypeAhead'
 import './Inbox.css'
 
@@ -135,7 +135,7 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
           {marked.length > 0 ? (
             <>
               <b>{marked.length} checked</b>
-              <Button variant="primary" keyHint={keepsReply(marked, selected) ? undefined : 'Backspace'} onClick={() => onArchive(marked)}>
+              <Button variant="primary" keyHint={keepsReply(marked, selected, typedOn()) ? undefined : 'Backspace'} onClick={() => onArchive(marked)}>
                 Archive {marked.length}
               </Button>
               <button type="button" className="wi-clear" onMouseDown={(e) => e.preventDefault()} onClick={onClearChecks} tabIndex={-1}>
@@ -312,7 +312,7 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
                 key={a}
                 variant={a === 'respond' ? 'primary' : 'default'}
                 disabled={!actionEnabled(e, a)}
-                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : batch || keepsReply([e.id], e) ? undefined : 'Backspace'}
+                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : batch || keepsReply([e.id], e, typedOn()) ? undefined : 'Backspace'}
                 title={a === 'respond' && !actionEnabled(e, a) ? 'Type the reply first' : undefined}
                 onClick={() => (a === 'respond' ? onRespond(e) : onArchive([e.id]))}
               >
@@ -347,6 +347,9 @@ function Address({ address }: { address: string }) {
     </code>
   )
 }
+
+/** Type mode: the email last typed on, whose reply Backspace keeps (model keepsReply). */
+const typedOn = (): string | null => (inputMode() === 'type' ? keyedOn('work') : null)
 
 /**
  * The reply field. Mashing fills it with the reply as you go. Typing the words (user, 2026-11-30: "type the words

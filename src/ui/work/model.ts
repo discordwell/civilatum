@@ -110,10 +110,12 @@ export function archiveTargets(sorted: readonly Email[], checked: ReadonlySet<st
 /**
  * Whether Backspace leaves `ids` alone because they include the email you are writing a reply to: the field looks like
  * a text box, where Backspace fixes a typo, so it never throws that reply away. Shift+Backspace and the Archive
- * buttons still archive it. Other checked emails go as usual.
+ * buttons still archive it. Other checked emails go as usual. `keyed` is the email the typist last pressed a key on,
+ * right or wrong, in type mode (typing/hands keyedOn): its reply counts as started from that first key, so a second
+ * Backspace after clearing a typo on its first letter does not archive it.
  */
-export function keepsReply(ids: readonly string[], sel: Email | null): boolean {
-  return sel !== null && sel.state === 'open' && ids.includes(sel.id) && replyView(sel).started
+export function keepsReply(ids: readonly string[], sel: Email | null, keyed: string | null = null): boolean {
+  return sel !== null && sel.state === 'open' && ids.includes(sel.id) && (replyView(sel).started || keyed === sel.id)
 }
 
 export interface ReplyView {
@@ -278,6 +280,7 @@ export interface WorkFocus {
   frontPingId: string | null
   checked: ReadonlySet<string> // emails checked for one Archive of the lot
   trail: CheckTrail | null // the Shift+arrow run under way
+  keyed?: string | null // type mode: the email last typed on, right or wrong (keepsReply)
 }
 
 /**
@@ -371,7 +374,7 @@ export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Em
     if (!mail) return 'deny'
     const ids = archiveTargets(sorted, focus.checked, focus.selectedId)
     if (ids.length === 0) return 'deny'
-    if (!k.shift && keepsReply(ids, sel)) return { refuse: REPLY_STARTED }
+    if (!k.shift && keepsReply(ids, sel, focus.keyed ?? null)) return { refuse: REPLY_STARTED }
     return { type: 'work/archive', emailIds: ids }
   }
 

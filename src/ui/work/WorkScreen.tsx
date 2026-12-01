@@ -11,7 +11,7 @@ import { sfx } from '../audio'
 import { Toast, cx, fmtTimer, signed } from '../kit'
 import { digitOf, isTypingKey, useViewKeys } from '../shell/keys'
 import { act, getState, inputMode, onEvents, useGame } from '../store'
-import { clearMark, marked, typeKey, typedReply, typingRatio } from '../typing/hands'
+import { clearMark, keyedOn, marked, typeKey, typedReply, typingRatio } from '../typing/hands'
 import { Conferral } from './Conferral'
 import { LockScreen } from './LockScreen'
 import { Desktop, Taskbar } from './Chrome'
@@ -328,7 +328,8 @@ function WorkLaptop() {
       if (!e.repeat) clearMark('work', selected.id)
       return true
     }
-    const r = routeWorkKey(s, { selectedId, frontPingId: front?.id ?? null, checked: m.checked, trail: m.trail }, sorted, {
+    const keyed = inputMode() === 'type' ? keyedOn('work') : null
+    const r = routeWorkKey(s, { selectedId, frontPingId: front?.id ?? null, checked: m.checked, trail: m.trail, keyed }, sorted, {
       key: e.key,
       shift: e.shiftKey,
       repeat: e.repeat,

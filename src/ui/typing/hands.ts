@@ -126,6 +126,14 @@ export function marked(side: Side, target: string | null | undefined, at: number
   return target != null && handOn(side, target, at).mark !== null
 }
 
+/**
+ * The agent or email this side's last key went to, right or wrong (or null). A reply you pressed a key on is one you
+ * started, though a typo on its first letter typed nothing: Backspace keeps it (work/model keepsReply).
+ */
+export function keyedOn(side: Side): string | null {
+  return hands[side].target
+}
+
 /** A new run or a loaded one: nothing banked, nothing marked. */
 export function resetHands(): void {
   hands.home = fresh()

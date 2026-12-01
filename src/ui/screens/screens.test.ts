@@ -9,7 +9,7 @@ import type { Ending, GameState, Meeting } from '../../sim/types'
 import { getState, inputMode, loadState, newGame, timeScale, urlInput, urlRealism } from '../store'
 import { calendarRange, layoutMeetings } from './calendar'
 import { REALISM_RULES } from '../../sim/systems/agents/tuning'
-import { REALISM_COPY, bestText, breachWord, continueCopy, eraOf, gradeLetter, morningTip, shareLine } from './copy'
+import { REALISM_COPY, bestText, breachWord, continueCopy, eraOf, goButtons, gradeLetter, morningTip, realismLabel, shareLine } from './copy'
 import { KEY_GATES, keyGate } from './hooks'
 import type { KeyGate } from './hooks'
 import { ledgerRows, progressPct, progressUnits, tierPosition, tierPositionBefore } from './ledger'
@@ -372,6 +372,24 @@ describe('?realism=', () => {
     expect(urlRealism(new URLSearchParams('?realism=garbage'))).toBeNull()
     expect(urlRealism(new URLSearchParams('?realism='))).toBeNull()
     expect(urlRealism(new URLSearchParams(''))).toBeNull()
+  })
+})
+
+// Regression (round 3 check): with a mash save, T then Enter continued in mash, and Vibes said "Just mash" beside a
+// picked Type. Each button names its mode when the pick and the save differ.
+describe('the title with an input mode picked', () => {
+  it('names the mode of Continue and of New run when they differ', () => {
+    const info = { day: 3, phase: 'brief' as const, input: 'mash' as const }
+    expect(goButtons(info, 'mash', 'standard')).toEqual({ resume: 'Continue day 3', fresh: 'New run on Standard' })
+    expect(goButtons(info, 'type', 'standard')).toEqual({ resume: 'Continue day 3 (mashed)', fresh: 'New typed run on Standard' })
+    expect(goButtons({ ...info, input: 'type' }, 'mash', 'vibes')).toEqual({ resume: 'Continue day 3 (typed)', fresh: 'New mashed run on Vibes' })
+  })
+
+  it('says Vibes is just typing when typing is picked', () => {
+    const vibes = REALISM_COPY.find((m) => m.id === 'vibes')!
+    expect(realismLabel(vibes, 'mash')).toBe('Just mash')
+    expect(realismLabel(vibes, 'type')).toBe('Just type')
+    for (const m of REALISM_COPY.filter((m) => m.id !== 'vibes')) expect(realismLabel(m, 'type')).toBe(m.label)
   })
 })
 

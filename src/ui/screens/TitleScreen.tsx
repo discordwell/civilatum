@@ -9,7 +9,7 @@ import { digitOf } from '../shell/keys'
 import { newGame, urlInput, urlRealism } from '../store'
 import type { InputMode } from '../typing/model'
 import { GameBackdrop } from './Backdrop'
-import { INPUT_COPY, REALISM_COPY, continueCopy, eraOf, inputCopy, realismCopy } from './copy'
+import { INPUT_COPY, REALISM_COPY, continueCopy, eraOf, goButtons, inputCopy, realismCopy, realismLabel } from './copy'
 import { KEY_GATES, useScreenKeys } from './hooks'
 import { loadSavedGame, readBest, readInputPref, readRealismPref, readSave, writeInputPref, writeRealismPref } from './save'
 import type { BestScore, BestTable, SaveRead } from './save'
@@ -116,7 +116,7 @@ export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lo
               >
                 <Kbd k={m.key} size="lg" invert={m.id === realism} />
                 <b className="sc-mode-name">{m.name}</b>
-                <span className="sc-mode-label">{m.label}</span>
+                <span className="sc-mode-label">{realismLabel(m, input)}</span>
                 <span className="sc-mode-cards" role="img" aria-label={`${m.cardsIn10} in 10 prompts end in a decision`}>
                   {Array.from({ length: 10 }, (_, i) => (
                     <i key={i} className={cx(i < m.cardsIn10 && 'sc-card-on')} />
@@ -153,7 +153,7 @@ export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lo
           {save.ok ? (
             <>
               <Button world="game" variant="primary" size="lg" keyHint="Enter" onClick={resume}>
-                {continueCopy(save.info).button}
+                {goButtons(save.info, input, realism).resume}
               </Button>
               <span className="sc-go-note">
                 {realismCopy(save.info.realism).name}, {inputCopy(save.info.input).past}, {eraOf(save.info.tier)}, {fmtMoney(save.info.money)}
@@ -162,7 +162,7 @@ export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lo
                 </small>
               </span>
               <Button world="game" keyHint="N" onClick={start} className="sc-go-new">
-                New run on {mode.name}
+                {goButtons(save.info, input, realism).fresh}
               </Button>
             </>
           ) : (

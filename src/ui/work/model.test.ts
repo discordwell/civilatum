@@ -456,6 +456,21 @@ describe('keys on the work laptop', () => {
     expect(keepsReply(['e3'], s.work.emails.find((e) => e.id === 'e3')!)).toBe(false)
   })
 
+  // Regression (round 3 check, type mode): a typo on a reply's first letter typed nothing, Backspace cleared it, and a
+  // second Backspace after a pause archived the email as a wrong call. Typing the words, a reply you pressed a key on
+  // is one you started.
+  it('typing the words, keeps a reply you pressed a key on, though nothing of it is in', () => {
+    const s = work()
+    const list = sorted(s)
+    const e3 = s.work.emails.find((e) => e.id === 'e3')!
+    expect(replyView(e3).started).toBe(false)
+    expect(routeWorkKey(s, { ...focus('e3'), keyed: 'e3' }, list, key('Backspace'))).toEqual({ refuse: REPLY_STARTED })
+    expect(routeWorkKey(s, { ...focus('e3'), keyed: 'e3' }, list, key('Backspace', { shift: true }))).toEqual({ type: 'work/archive', emailIds: ['e3'] })
+    // Typed on another email, or mashing: Backspace archives as ever.
+    expect(routeWorkKey(s, { ...focus('e3'), keyed: 'e4' }, list, key('Backspace'))).toEqual({ type: 'work/archive', emailIds: ['e3'] })
+    expect(routeWorkKey(s, focus('e3'), list, key('Backspace'))).toEqual({ type: 'work/archive', emailIds: ['e3'] })
+  })
+
   // With a reply started and the FYIs checked by their boxes, Backspace said "Click Archive", and the Archive button by
   // the reply archived the ask itself, a wrong call (checker, 2026-12-01). The checked emails were all Backspace meant.
   it('archives the checked emails by Backspace while you are writing another email\'s reply', () => {
