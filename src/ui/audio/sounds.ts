@@ -207,16 +207,21 @@ const TABLE = {
       return step * notes.length + 0.25
     },
   },
+  // (user, 2026-11-30) "Office messages should be more noticeable": Slacker's own sound, unlike any other on the
+  // work laptop. A knock on wood, twice, with a brush after it: you hear it from either app.
   ping: {
-    label: 'Chat ping',
-    when: 'pingArrived: the boss on Liaison Messenger',
+    label: 'Slacker message',
+    when: 'pingArrived: a message in Slacker',
     side: 'work',
     gap: 0.2,
     play: (o, t) => {
-      tone(o, { t, f: mtof(74), d: 0.07, peak: 0.11, type: 'triangle' })
-      noise(o, { t: t + 0.07, d: 0.03, peak: 0.03, bp: 3000 })
-      tone(o, { t: t + 0.09, f: mtof(79), d: 0.15, peak: 0.11, type: 'triangle' })
-      return 0.28
+      for (const [at, hi] of [[0, 84], [0.1, 88]] as const) {
+        tone(o, { t: t + at, f: mtof(hi), to: mtof(hi - 9), glide: 0.05, d: 0.07, peak: 0.16, type: 'sine' })
+        noise(o, { t: t + at, d: 0.025, peak: 0.05, bp: 1800 })
+      }
+      tone(o, { t: t + 0.21, f: mtof(91), d: 0.22, peak: 0.06, type: 'triangle' })
+      noise(o, { t: t + 0.2, d: 0.16, peak: 0.025, bp: 5200 })
+      return 0.45
     },
   },
   ring: {
