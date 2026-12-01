@@ -263,7 +263,7 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
 - A typed run is long: the average player plays about 90 minutes of days a mashed run (1792 minutes over 20 whole
   games, the same script), so about 13 real hours typed, nearly an hour a day.
 - Saves remember the mode and Continue plays on in it, whatever the title has picked. When the pick and the save
-  differ, Continue and New run each name their mode ("Continue day 3 (mashed)", "New typed run on Standard"), so
+  differ, Continue and New run each name their mode ("Continue mashed", "New typed run on Standard"), so
   Enter after picking the other mode is no surprise; with Type picked, Vibes reads "Just type". Score is still days,
   and the records are kept per input mode (below).
 

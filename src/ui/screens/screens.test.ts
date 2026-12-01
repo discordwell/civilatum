@@ -381,8 +381,8 @@ describe('the title with an input mode picked', () => {
   it('names the mode of Continue and of New run when they differ', () => {
     const info = { day: 3, phase: 'brief' as const, input: 'mash' as const }
     expect(goButtons(info, 'mash', 'standard')).toEqual({ resume: 'Continue day 3', fresh: 'New run on Standard' })
-    expect(goButtons(info, 'type', 'standard')).toEqual({ resume: 'Continue day 3 (mashed)', fresh: 'New typed run on Standard' })
-    expect(goButtons({ ...info, input: 'type' }, 'mash', 'vibes')).toEqual({ resume: 'Continue day 3 (typed)', fresh: 'New mashed run on Vibes' })
+    expect(goButtons(info, 'type', 'standard')).toEqual({ resume: 'Continue mashed', fresh: 'New typed run on Standard' })
+    expect(goButtons({ ...info, input: 'type' }, 'mash', 'vibes')).toEqual({ resume: 'Continue typed', fresh: 'New mashed run on Vibes' })
   })
 
   it('says Vibes is just typing when typing is picked', () => {

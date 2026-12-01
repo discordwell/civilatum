@@ -147,13 +147,12 @@ export function continueCopy(info: { day: number; phase: 'brief' | 'summary' }):
 /**
  * The title's two buttons with a save: Continue plays on in the save's input mode, whatever is picked, and New run
  * starts in the picked one. When the two differ, each names its mode, so Enter after picking the other is no surprise:
- * "Continue day 3 (mashed)", "New typed run on Standard".
+ * "Continue mashed" (the note under it still says which day it opens), "New typed run on Standard".
  */
 export function goButtons(info: { day: number; phase: 'brief' | 'summary'; input: InputMode }, picked: InputMode, realism: Realism): { resume: string; fresh: string } {
-  const resume = continueCopy(info).button
   const name = realismCopy(realism).name
-  if (info.input === picked) return { resume, fresh: `New run on ${name}` }
-  return { resume: `${resume} (${inputCopy(info.input).past})`, fresh: `New ${inputCopy(picked).past} run on ${name}` }
+  if (info.input === picked) return { resume: continueCopy(info).button, fresh: `New run on ${name}` }
+  return { resume: `Continue ${inputCopy(info.input).past}`, fresh: `New ${inputCopy(picked).past} run on ${name}` }
 }
 
 /** Where the game lives. The trailing slash matters: hosts that serve index.html at the bare path without
