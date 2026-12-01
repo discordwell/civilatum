@@ -121,7 +121,7 @@ function Conversation({ s, p, chosen, onAnswer }: { s: GameState; p: Ping; chose
       <div className="sk-head">
         <b>{p.fromName}</b>
         <small>{p.fromRole}</small>
-        {isOpen ? <CountdownRing world="gov" timeLeft={p.timeLeft} timeTotal={p.timeTotal} size={34} /> : <span className="sk-verdict">{verdict(p, chosen)}</span>}
+        {isOpen ? <CountdownRing world="gov" timeLeft={p.timeLeft} timeTotal={p.timeTotal} size={42} /> : <span className="sk-verdict">{verdict(p, chosen)}</span>}
       </div>
       <div className="sk-msgs">
         <Message who={p.fromName} at={fmtClock(arrivedAt(s.clock.minute, isOpen ? p.timeLeft : 0, isOpen ? p.timeTotal : 0))}>
