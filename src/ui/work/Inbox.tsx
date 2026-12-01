@@ -188,6 +188,7 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
               onArchive={onArchive}
               mash={mash}
               enterTo={enterTo}
+              batch={marked.length > 0}
             />
           ))}
           <div className="wi-group">Older</div>
@@ -231,9 +232,10 @@ interface RowProps {
   onArchive: (ids: string[]) => void
   mash: number
   enterTo: 'respond' | 'join' | null
+  batch: boolean // emails are checked: Backspace archives those, not this one
 }
 
-function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, onCheck, onType, onRespond, onArchive, mash, enterTo }: RowProps) {
+function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, onCheck, onType, onRespond, onArchive, mash, enterTo, batch }: RowProps) {
   const isOpen = e.state === 'open'
   const tone = isOpen ? deadlineTone(e.timeLeft, e.timeTotal) : null
   const sel = selected && isOpen
@@ -306,7 +308,7 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
                 key={a}
                 variant={a === 'respond' ? 'primary' : 'default'}
                 disabled={!actionEnabled(e, a)}
-                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : 'Backspace'}
+                keyHint={a === 'respond' ? (enterTo !== 'join' ? 'Enter' : undefined) : batch ? undefined : 'Backspace'}
                 title={a === 'respond' && !actionEnabled(e, a) ? 'Type the reply first' : undefined}
                 onClick={() => (a === 'respond' ? onRespond(e) : onArchive([e.id]))}
               >

@@ -83,7 +83,7 @@ export function Slacker({ s, front, queue, memory, next, onAnswer, onFocus, away
               <button
                 key={p.id}
                 type="button"
-                className={cx('sk-dm', 'sk-dm-unread', p.id === front?.id && 'sk-dm-on', h !== null && 'w-next')}
+                className={cx('sk-dm', 'sk-dm-unread', p.id === front?.id && 'sk-dm-cur', h !== null && 'w-next')}
                 style={{ ['--hurry' as string]: h ?? 0 } as CSSProperties}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onFocus(p.id)}
@@ -97,7 +97,7 @@ export function Slacker({ s, front, queue, memory, next, onAnswer, onFocus, away
             )
           })}
           {CONTACTS.map((c) => (
-            <div key={c.name} className={`sk-dm sk-dm-idle sk-dm-${c.tone}`} title={c.status}>
+            <div key={c.name} className={`sk-dm sk-dm-idle sk-tone-${c.tone}`} title={c.status}>
               <i className="sk-dot" aria-hidden="true" />
               <span className="sk-dm-name">{c.name}</span>
             </div>
@@ -121,7 +121,7 @@ function Conversation({ s, p, chosen, onAnswer }: { s: GameState; p: Ping; chose
       <div className="sk-head">
         <b>{p.fromName}</b>
         <small>{p.fromRole}</small>
-        {isOpen ? <CountdownRing timeLeft={p.timeLeft} timeTotal={p.timeTotal} size={34} /> : <span className="sk-verdict">{verdict(p, chosen)}</span>}
+        {isOpen ? <CountdownRing world="gov" timeLeft={p.timeLeft} timeTotal={p.timeTotal} size={34} /> : <span className="sk-verdict">{verdict(p, chosen)}</span>}
       </div>
       <div className="sk-msgs">
         <Message who={p.fromName} at={fmtClock(arrivedAt(s.clock.minute, isOpen ? p.timeLeft : 0, isOpen ? p.timeTotal : 0))}>
