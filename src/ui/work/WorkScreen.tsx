@@ -164,8 +164,9 @@ function WorkLaptop() {
     (id: string | null, run?: CheckRun) => {
       m.trail = run ? run.trail : null
       if (run) m.checked = new Set(run.checked)
-      if (id === m.picked.id && !run) return
-      m.picked = { id, at: -Infinity }
+      const same = id === m.picked.id
+      m.picked = { id, at: -Infinity } // picked: no wait for Backspace and Enter (model settled)
+      if (same && !run) return
       if (id) sfx('open', 'work')
       redraw()
     },

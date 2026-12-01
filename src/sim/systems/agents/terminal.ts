@@ -118,7 +118,8 @@ function followLine(a: Agent, turnId: string): string | null {
 
 /**
  * What a working agent narrates: the era's work on the game, or the research it is aimed at, by name, so its stream
- * says it is researching (first-time play-test, round 3: an agent on Token Meter streamed "city founded").
+ * says it is researching (first-time play-test, round 3: an agent on Token Meter streamed "city founded"). (user,
+ * 2026-11-30) Of research: "It's also somewhat confusing."
  */
 function workingLine(s: GameState, a: Agent): string {
   const t = a.target
