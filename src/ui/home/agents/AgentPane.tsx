@@ -11,6 +11,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { CSSProperties } from 'react'
 import { agentEfficiency, canSend, closeRefusal, currentCard, draftQuality, inWorkflow } from '../../../sim/systems/agents'
 import { agentSlots } from '../../../sim/systems/compute'
+import { isHangry } from '../../../sim/systems/economy'
 import { upgradeDef } from '../../../sim/systems/upgrades'
 import { DAY_START_MIN } from '../../../sim/types'
 import type { Agent, AgentTarget, GameState } from '../../../sim/types'
@@ -335,7 +336,7 @@ function PromptBox({ s, a }: { s: GameState; a: Agent }) {
         )}
         <i className="ap-caret" aria-hidden="true" ref={caret} />
         {ghost && <span className="ap-ghost">{ghost}</span>}
-        {ahead && hand && <TypeAhead className="ap-ahead" text={ahead.text} at={ahead.at} credit={hand.credit} ratio={typingRatio(s, 'home')} mark={hand.mark} fumble={hand.fumble} max={110} />}
+        {ahead && hand && <TypeAhead className="ap-ahead" text={ahead.text} at={ahead.at} credit={hand.credit} ratio={typingRatio(s, 'home')} mark={hand.mark} fog={isHangry(s)} max={110} />}
       </div>
       <div className="ap-prompt-row">
         <span className="ap-q" title={`A prompt sends at ${min} characters and is at full strength at ${full}`}>

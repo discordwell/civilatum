@@ -29,8 +29,6 @@ export function typeWord(s: GameState, a: Agent, key: string): void {
       sfx('key', 'home')
       act({ type: 'agents/typeText', agentId: a.id, chars: r.to - at })
       return
-    case 'fumble':
-      return sfx('key', 'home')
     case 'wrong':
     case 'done':
       return sfx('typo', 'home')

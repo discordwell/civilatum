@@ -81,31 +81,26 @@ export function restOfWord(text: string, at: number): { keys: number; end: numbe
 
 /**
  * What one key does in type mode. `credit` is what the typist's speed has banked: each right key earns `ratio`
- * characters (1 at the game's base typing speed; research raises it, hunger lowers it: see hands.ts) and every
- * character typed spends one.
+ * characters (1 at the game's base typing speed; research and coffee raise it: see hands.ts) and every character
+ * typed spends one.
  *   right      the text is typed up to `to`, with the punctuation after it filled in
  *   complete   a space that finished the word for you: the bank covered its other letters (Prompt Snippets, Voice
  *              Prompting, coffee: what makes a masher type more makes a typist type less)
- *   fumble     the right key, but hunger had banked too little: nothing goes in
  *   wrong      not the next letter: nothing goes in, and the screen marks it
  *   harmless   punctuation, or a second space: nothing goes in, nothing is marked
  *   done       nothing is left to type
+ * A right key always types (user, 2026-12-01: "I hit keys and they weren't being registered"). Below 1 the bank
+ * stays empty: hunger slows a typist by hiding the text ahead (clearTo), never by eating a key, which left the cursor
+ * a letter behind a typist's fingers and turned every key after it into a typo.
  */
-export type KeyResult =
-  | { kind: 'right' | 'complete'; to: number; credit: number }
-  | { kind: 'fumble'; credit: number }
-  | { kind: 'wrong' | 'harmless' | 'done' }
+export type KeyResult = { kind: 'right' | 'complete'; to: number; credit: number } | { kind: 'wrong' | 'harmless' | 'done' }
 
 export function pressKey(text: string, at: number, key: string, credit = 0, ratio = 1): KeyResult {
   const keyed = keyedChars(text)
   const q = nextKeyed(keyed, at)
-  const land = (to: number, cost: number, kind: 'right' | 'complete' = 'right'): KeyResult => {
-    const bank = credit + ratio
-    // A hair of slack: 0.4 + 0.6 is 0.9999999999999999 in floating point, and must still pay for a letter.
-    return bank < cost - EPS ? { kind: 'fumble', credit: bank } : { kind, to, credit: Math.max(0, bank - cost) }
-  }
-  if (q >= text.length) return at < text.length && typesText(key) ? land(text.length, 1) : { kind: 'done' }
-  if (!typesText(key)) return { kind: 'harmless' }
+  const land = (to: number, cost: number, kind: 'right' | 'complete' = 'right'): KeyResult => ({ kind, to, credit: Math.max(0, credit + ratio - cost) })
+  if (!typesText(key)) return { kind: 'harmless' } // the full stop after the last word, too: its letter filled it in
+  if (q >= text.length) return at < text.length ? land(text.length, 1) : { kind: 'done' }
   const want = text[q]!
   if (key === ' ') {
     if (SPACE.test(want)) return land(nextKeyed(keyed, q + 1), 1)
@@ -121,4 +116,21 @@ export function pressKey(text: string, at: number, key: string, credit = 0, rati
 export function completesTo(text: string, at: number, credit: number, ratio: number): number | null {
   const rest = restOfWord(text, at)
   return rest && credit + ratio >= rest.keys - EPS ? rest.end : null
+}
+
+/** Does the cursor wait on the space between two words? */
+export function waitsOnSpace(text: string, at: number): boolean {
+  const c = cursorAt(text, at)
+  return c < text.length && SPACE.test(text[c]!)
+}
+
+/**
+ * Where the text a hangry typist can read ends: the word the cursor is in, or the next one when it waits on a space,
+ * with the punctuation that ends it. Hangry, everything after is fog: you type a word at a time, without reading ahead.
+ */
+export function clearTo(text: string, at: number): number {
+  let i = cursorAt(text, at)
+  while (i < text.length && !LETTER.test(text[i]!)) i++
+  while (i < text.length && !SPACE.test(text[i]!)) i++
+  return i
 }

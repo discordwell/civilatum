@@ -97,8 +97,8 @@ function drainHunger(s: GameState, dt: number): void {
   e.hunger = clamp(e.hunger - (ECONOMY.hungerPerDay / TIER0_DAY_SEC) * s.mods.hungerRate * dt, 0, 100)
   if (!wasHangry && isHangry(s)) {
     emit(s, { type: 'hungry' })
-    const slower = Math.round((1 - ECONOMY.hangryTyping) * 100)
-    toast(s, `You are hangry. Typing is ${slower}% slower until you eat.`, 'bad', sideHere(s))
+    // Mashing, a key types less (hangryTyping); typing the words, the text ahead fogs over (ui/typing clearTo).
+    toast(s, 'You are hangry. Typing is slower until you eat.', 'bad', sideHere(s))
   }
 }
 

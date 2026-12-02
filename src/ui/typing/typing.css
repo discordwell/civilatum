@@ -17,8 +17,8 @@
   background: rgba(255, 79, 102, 0.22);
   box-shadow: inset 0 -2px 0 #ff4f66;
 }
-/* Hangry: the right key, and nothing went in. */
-.tt-next.tt-fumble { display: inline-block; color: #e9a23b; background: rgba(233, 162, 59, 0.25); box-shadow: inset 0 -2px 0 #e9a23b; animation: tt-wobble 0.26s ease-out; }
+/* Hangry: past the word you are on the text is fog, so you type a word at a time. */
+.tt-fog { opacity: 0.45; filter: blur(3px); user-select: none; transition: filter 0.4s, opacity 0.4s; }
 /* The rest of a word Space would finish for you. */
 .tt-finish { text-decoration: underline dotted; text-underline-offset: 3px; opacity: 0.9; }
 .tt-space-hint { margin-left: 1px; font-size: 0.82em; opacity: 0.85; }
@@ -28,10 +28,7 @@
   25% { transform: translateX(-2px); }
   60% { transform: translateX(2px); }
 }
-@keyframes tt-wobble {
-  0%, 100% { transform: translateY(0); }
-  40% { transform: translateY(2px); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .tt-typo, .tt-next.tt-fumble { animation: none; }
+  .tt-typo { animation: none; }
+  .tt-fog { transition: none; }
 }

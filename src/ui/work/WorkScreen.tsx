@@ -12,6 +12,7 @@ import { Toast, cx, fmtTimer, signed } from '../kit'
 import { digitOf, isTypingKey, useViewKeys } from '../shell/keys'
 import { act, getState, inputMode, onEvents, useGame } from '../store'
 import { clearMark, keyedOn, marked, typeKey, typedReply, typingRatio } from '../typing/hands'
+import { waitsOnSpace } from '../typing/model'
 import { Conferral } from './Conferral'
 import { LockScreen } from './LockScreen'
 import { Desktop, Taskbar } from './Chrome'
@@ -224,8 +225,7 @@ function WorkLaptop() {
         sfx('key', 'work')
         act({ type: 'work/typeReplyText', emailId: e.id, chars: r.to - at })
         setMash((n) => n + 1)
-      } else if (r.kind === 'fumble') sfx('key', 'work')
-      else if (r.kind === 'wrong' || r.kind === 'done') sfx('typo', 'work')
+      } else if (r.kind === 'wrong' || r.kind === 'done') sfx('typo', 'work')
     },
     [s, m],
   )
@@ -376,8 +376,15 @@ function WorkLaptop() {
     else if (r.type === 'work/app') switchApp(r.app)
     else if (r.type === 'work/ping') answerPing(r.pingId, r.reply)
     else if (r.type === 'work/joinMeeting') joinCall(r.meetingId)
-    else if (r.type === 'work/answerCallout') answerCall(r.meetingId)
-    else act(r)
+    else if (r.type === 'work/answerCallout') {
+      answerCall(r.meetingId)
+      // Typing the words, the Space that unmutes you is also the one between two words of your reply: it types it
+      // too, or every letter after it would be a typo (user, 2026-12-01: "keys weren't being registered").
+      if (inputMode() === 'type' && app === 'mail' && selected) {
+        const { text, at } = typedReply(selected)
+        if (waitsOnSpace(text, at)) typeWords(selected, ' ')
+      }
+    } else act(r)
     return true
   })
 

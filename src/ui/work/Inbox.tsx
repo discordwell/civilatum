@@ -5,6 +5,7 @@
 // options. Approve/deny/reply/archive/phish = confusing. Respond or archive."
 import { useLayoutEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
+import { isHangry } from '../../sim/systems/economy'
 import { ACTION_NAME, EMAIL_WANTS, wantedLine } from '../../sim/systems/work'
 import type { Email, GameState } from '../../sim/types'
 import { SIM_MIN_PER_SEC } from '../../sim/types'
@@ -374,7 +375,7 @@ function Compose({ s, e, reply: r, mash, onType }: { s: GameState; e: Email; rep
           {r.started ? r.typed : null}
           {!r.complete && !words && <i className="wi-caret" />}
           {!r.started && !words && <span className="wi-ph">Mash any keys to write your reply</span>}
-          {ahead && hand && !r.complete && <TypeAhead className="wi-ahead" text={ahead.text} at={ahead.at} credit={hand.credit} ratio={typingRatio(s, 'work')} mark={hand.mark} fumble={hand.fumble} />}
+          {ahead && hand && !r.complete && <TypeAhead className="wi-ahead" text={ahead.text} at={ahead.at} credit={hand.credit} ratio={typingRatio(s, 'work')} mark={hand.mark} fog={isHangry(s)} />}
           {r.complete && <span className="wi-ready">Ready to send</span>}
         </p>
         {r.started && <Meter className="wi-progress" value={r.share} size="sm" tone={r.complete ? 'good' : 'info'} label="Reply written" />}

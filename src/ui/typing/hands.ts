@@ -1,6 +1,6 @@
 // Type mode's hands (user, 2026-11-30: "type the words instead of keyboard mashing"): the little a typist's keys
-// remember between presses, one hand per laptop. The bank of typing speed (model.ts pressKey `credit`), the wrong key
-// marked at the cursor until a right key or Backspace takes it away, and the last fumble. The screens send the sim
+// remember between presses, one hand per laptop. The bank of typing speed (model.ts pressKey `credit`), and the wrong
+// key marked at the cursor until a right key or Backspace takes it away. The screens send the sim
 // what a key typed (agents/typeText, work/typeReplyText) and draw it all with TypeText.
 import { useSyncExternalStore } from 'react'
 import { promptAhead, promptCharsPerKey } from '../../sim/systems/agents'
@@ -20,14 +20,13 @@ export interface Mark {
 }
 
 interface Hand {
-  /** The agent or email the mark and the fumble belong to. Another target drops them. */
+  /** The agent or email the mark belongs to. Another target drops it. */
   target: string | null
   credit: number
   mark: Mark | null
-  fumble: { at: number; n: number } | null
 }
 
-const fresh = (): Hand => ({ target: null, credit: 0, mark: null, fumble: null })
+const fresh = (): Hand => ({ target: null, credit: 0, mark: null })
 const hands: Record<Side, Hand> = { home: fresh(), work: fresh() }
 let seq = 0
 let version = 0
@@ -39,8 +38,8 @@ function changed(): void {
 
 /**
  * How many characters one right key is worth on this side, against the game's base: what research, coffee and hunger
- * do to a masher's keys (promptCharsPerKey, replyPerKey) they do to a typist's. Above 1 the bank fills and Space
- * finishes words; below 1 some right keys fumble.
+ * do to a masher's keys (promptCharsPerKey, replyPerKey) set a typist's bank. Above 1 it fills and Space finishes
+ * words; below 1 (hangry) it stays empty, and the screens fog the text ahead instead (model.ts clearTo).
  */
 export function typingRatio(s: GameState, side: Side): number {
   return side === 'home' ? promptCharsPerKey(s) / BASE_MODS.charsPerKey : replyPerKey(s) / BASE_MODS.replyCharsPerKey
@@ -67,7 +66,6 @@ function handFor(side: Side, target: string): Hand {
   if (h.target !== target) {
     h.target = target
     h.mark = null
-    h.fumble = null
   }
   return h
 }
@@ -84,11 +82,6 @@ export function typeKey(side: Side, target: string, text: string, at: number, ke
     case 'complete':
       h.credit = r.credit
       h.mark = null
-      h.fumble = null
-      break
-    case 'fumble':
-      h.credit = r.credit
-      h.fumble = { at, n: ++seq }
       break
     case 'wrong':
       h.mark = { at, key, n: ++seq }
@@ -110,15 +103,10 @@ export function clearMark(side: Side, target: string): boolean {
   return true
 }
 
-/** What the hand shows on `target` with `at` characters typed: a mark or a fumble only where it was made. */
-export function handOn(side: Side, target: string, at: number): { credit: number; mark: Mark | null; fumble: number | null } {
+/** What the hand shows on `target` with `at` characters typed: a mark only where it was made. */
+export function handOn(side: Side, target: string, at: number): { credit: number; mark: Mark | null } {
   const h = hands[side]
-  const here = h.target === target
-  return {
-    credit: h.credit,
-    mark: here && h.mark?.at === at ? h.mark : null,
-    fumble: here && h.fumble?.at === at ? h.fumble.n : null,
-  }
+  return { credit: h.credit, mark: h.target === target && h.mark?.at === at ? h.mark : null }
 }
 
 /** Is a wrong key marked on `target`? Backspace then takes it away instead of doing its own thing. */
@@ -141,7 +129,7 @@ export function resetHands(): void {
   changed()
 }
 
-/** Re-render the caller when a key changes a hand (a mark, a fumble), which the sim does not publish. */
+/** Re-render the caller when a key changes a hand (a mark), which the sim does not publish. */
 export function useHands(): number {
   return useSyncExternalStore(
     (l) => {

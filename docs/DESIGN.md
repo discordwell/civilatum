@@ -237,12 +237,21 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   only clears the mark: it closes no tab and archives no email. A reply you have pressed a key on, right or wrong,
   counts as started (`work/model keepsReply`, `typing/hands keyedOn`), so a second Backspace after clearing a typo
   on its first letter keeps it too, where it used to archive the email as a wrong call. Nothing typed is ever lost.
-- **Typing speed** (what research, coffee and hunger do to a masher's keys they do to a typist's): each right key
-  earns `promptCharsPerKey / charsPerKey` (home) or `replyPerKey / replyCharsPerKey` (work) characters against the
-  base, banked between keys. Below 1 (hangry: 0.6) a right key the bank cannot pay for **fumbles**: nothing goes in
-  and the letter wobbles amber, two keys in five. Above 1 (Prompt Snippets, Voice Prompting, coffee) the bank fills,
-  and once it covers the rest of a word you have started, that rest is underlined with a ␣: Space finishes it and its
-  space. A typist who ignores it loses nothing. At the base speed nothing banks and Space never finishes a word.
+- **A right key always types** (user, 2026-12-01: "I hit keys and they weren't being registered"). Nothing the game
+  does takes a key a typist meant: a typist types the words, not letter by letter on the screen's word, so one key
+  that went nowhere leaves the cursor a letter behind their fingers and every key after it is a typo. The first build
+  had hungry keys **fumble** (two right keys in five typed nothing); typing a prompt straight through, hangry, got 3
+  keys of 44 in. A punctuation key after the last word (its letter filled the full stop in) goes by unmarked. On the
+  work laptop the Space that unmutes you on a callout also types the space your reply's cursor waits on, if it waits
+  on one.
+- **Typing speed** (what research and coffee do to a masher's keys they do to a typist's): each right key earns
+  `promptCharsPerKey / charsPerKey` (home) or `replyPerKey / replyCharsPerKey` (work) characters against the base,
+  banked between keys. Above 1 (Prompt Snippets, Voice Prompting, coffee) the bank fills, and once it covers the rest
+  of a word you have started, that rest is underlined with a ␣: Space finishes it and its space. A typist who ignores
+  it loses nothing. At the base speed or below nothing banks and Space never finishes a word.
+- **Hangry, the text ahead is fog** (`typing/model clearTo`): past the word you are on (or the next one, waiting on a
+  space) the text blurs, so you type a word at a time and cannot read ahead, until you eat. It slows a typist the way
+  hunger slows a masher's keys and never takes a key.
 - **The pace** (`ui/typing/pace.ts`): the store steps the sim `TICK_SEC` as ever, fewer times a real second, so the
   clock, every timer, the agents and the walk all run slower together. It slows the game by the time typing adds and
   no more (coordinator, 2026-12-01: the owner's "proportionately"), so a typed day leaves the same real time as a
@@ -768,7 +777,8 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 
 - Start with $300. Rent and utilities $75 per day at day end. Money below zero suspends paid accounts; three
   broke day-ends in a row end the run.
-- Hunger falls about 75 points a day. Below 25 you are hangry: typing is 40% slower. Eat at the fridge (ramen: 5 s
+- Hunger falls about 75 points a day. Below 25 you are hangry: typing is slower (mashing, 40% less a key; typing the
+  words, the text ahead fogs over). Eat at the fridge (ramen: 5 s
   away from both laptops), or order delivery on the phone, anywhere you stand: it arrives in 25 s and waits at your
   door until you take it there (Up at your door, from either side, or on your way through it: `ECONOMY.doorSec`,
   2 s; the walk there and back is the rest of what it costs). One not taken by bedtime is eaten cold.

@@ -160,7 +160,7 @@
 .wi-ph { color: #9a9a9a; font-style: italic; }
 /* (user, 2026-11-30) "type the words": the reply to type, dimmed after its boxed next letter */
 .wi-ahead .tt-rest { color: #8a8478; opacity: 1; }
-.wi-ahead .tt-next:not(.tt-wrong):not(.tt-fumble) { color: var(--work-navy-2); }
+.wi-ahead .tt-next:not(.tt-wrong) { color: var(--work-navy-2); }
 .wi-ready { margin-left: 8px; font-size: var(--w-xs); font-weight: 700; color: var(--work-green); }
 .wi-caret { display: inline-block; width: 1px; height: 13px; margin: 0 1px -2px; background: var(--work-ink-strong); animation: wi-blink 1s steps(1) infinite; }
 @keyframes wi-blink { 50% { opacity: 0; } }

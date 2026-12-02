@@ -1,5 +1,6 @@
 // Type mode (user, 2026-11-30): "I'd like to try a system where you have to type the words instead of keyboard
 // mashing--slow the game progression down proportionately." The keys' rules, the hands they leave, and the pace.
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { PROMPTS } from '../../content/chatter'
 import { EMAILS } from '../../content/work'
@@ -7,8 +8,9 @@ import { DECOY_REPLIES } from '../../content/work-decoys'
 import { createGame } from '../../sim/core'
 import { BASE_MODS } from '../../sim/systems/upgrades'
 import { clearMark, handOn, marked, resetHands, typeKey, typingRatio } from './hands'
-import { completesTo, cursorAt, keyedChars, pressKey } from './model'
+import { clearTo, completesTo, cursorAt, keyedChars, pressKey, waitsOnSpace } from './model'
 import type { KeyResult } from './model'
+import { TypeAhead } from './TypeAhead'
 import { MASH_KEYS_PER_SEC, MASH_TIME_SHARE, PROMPT_KEY_SHARE, TYPED_KEYS_PER_CHAR, TYPIST_WPM, mashCharsPerSec, timeScaleOf, typeTimeScale, typedCharsPerSec, typedOverMashed } from './pace'
 
 /** Type `keys` into `text` from the start, one key at a time, as the screens do; returns what got in. */
@@ -22,7 +24,7 @@ function typeAll(text: string, keys: string, ratio = 1): { at: number; results: 
     if (r.kind === 'right' || r.kind === 'complete') {
       at = r.to
       credit = r.credit
-    } else if (r.kind === 'fumble') credit = r.credit
+    }
   }
   return { at, results }
 }
@@ -68,33 +70,48 @@ describe('a key in type mode', () => {
 
   it('says when nothing is left, and a text of only punctuation goes in on any letter', () => {
     expect(pressKey('Ok.', 3, 'a')).toEqual({ kind: 'done' })
+    expect(pressKey('Ok.', 3, '.')).toEqual({ kind: 'harmless' }) // the typist who types the full stop
     expect(pressKey('...', 0, 'a')).toMatchObject({ kind: 'right', to: 3 })
   })
 })
 
 describe('typing speed in type mode', () => {
   // What makes a masher's key type more makes a typist's type less, and hunger slows both.
-  it('fumbles some right keys while hangry, as a masher types 40% less', () => {
-    // A typist who presses the next letter again until it goes in.
-    const keysFor = (text: string, ratio: number) => {
-      let at = 0
-      let credit = 0
-      let keys = 0
-      while (at < text.length) {
-        const r = pressKey(text, at, text[at]!, credit, ratio)
-        keys++
-        if (r.kind === 'right' || r.kind === 'complete') ({ to: at, credit } = r)
-        else if (r.kind === 'fumble') credit = r.credit
-        else throw new Error(r.kind)
+  // Regression (user, 2026-12-01: "I hit keys and they weren't being registered"): hangry, 2 right keys in 5 typed
+  // nothing, so the cursor fell a letter behind a typist's fingers and every key after it was a typo: typing a prompt
+  // straight through got 3 keys of 44 in.
+  it('types every right key, hangry or not: a typist who types the text straight through gets all of it in', () => {
+    for (const text of [PROMPTS[0]!, EMAILS.find((e) => e.replyText)!.replyText!]) {
+      for (const ratio of [1, 0.6, 0.6 * 1.25]) {
+        const typed = typeAll(text, text, ratio)
+        expect(typed.at).toBe(text.length)
+        expect(typed.results.filter((k) => k === 'wrong' || k === 'done')).toEqual([])
       }
-      return keys
     }
-    expect(keysFor('abcdefghij', 1)).toBe(10)
-    expect(keysFor('abcdefghij', 0.6)).toBe(17) // 10 / 0.6, rounded up: 2 of every 5 right keys fumble
-    expect(pressKey('ab', 0, 'a', 0, 0.6)).toEqual({ kind: 'fumble', credit: 0.6 })
-    expect(pressKey('ab', 0, 'a', 0.6, 0.6)).toMatchObject({ kind: 'right', to: 1 })
-    // Regression (browser check): 1.4 - 1 + 0.6 is 0.9999999999999999, and fumbled a key that had paid in full.
-    expect(pressKey('ab', 0, 'a', 1.4 - 1, 0.6)).toMatchObject({ kind: 'right', to: 1 })
+    expect(pressKey('ab', 0, 'a', 0, 0.6)).toEqual({ kind: 'right', to: 1, credit: 0 }) // nothing banks below 1
+  })
+
+  it('hangry, clears only the word you are on: the rest is fog', () => {
+    const text = 'Add a hex grid, then fog.'
+    expect(clearTo(text, 0)).toBe(3) // "Add"
+    expect(clearTo(text, 1)).toBe(3)
+    expect(clearTo(text, 3)).toBe(5) // waiting on the space: " a"
+    expect(clearTo(text, 10)).toBe(15) // "grid," with its comma
+    expect(clearTo(text, 21)).toBe(text.length)
+    const markup = renderToStaticMarkup(<TypeAhead text={text} at={6} credit={0} ratio={0.6} mark={null} fog />)
+    const [clear, fog] = markup.split('<span class="tt-fog"').map((m) => m.replace(/^[^>]*>/, '').replace(/<[^>]+>/g, ''))
+    expect(clear).toBe('hex')
+    expect(fog).toBe(' grid, then fog.')
+    expect(renderToStaticMarkup(<TypeAhead text={text} at={6} credit={0} ratio={1} mark={null} />)).not.toContain('tt-fog')
+  })
+
+  it('knows when the cursor waits on the space between two words', () => {
+    // The Space that unmutes a callout types it too (WorkScreen), or every letter after it would be a typo.
+    expect(waitsOnSpace('ab cd', 2)).toBe(true)
+    expect(waitsOnSpace('ab, cd', 2)).toBe(true) // the comma fills itself in
+    expect(waitsOnSpace('ab cd', 1)).toBe(false)
+    expect(waitsOnSpace('ab cd', 3)).toBe(false)
+    expect(waitsOnSpace('ab', 2)).toBe(false)
   })
 
   it('finishes a word on Space once research has banked its other letters', () => {

@@ -1,9 +1,9 @@
 // Type mode's text to type (user, 2026-11-30: "type the words instead of keyboard mashing"), drawn after what a prompt
 // or a reply has typed: the next letter in a box (it is the cursor), a wrong key struck through in red before it until
-// a right key or Backspace, a hungry fumble as a wobble, and the rest of a word Space would finish for you underlined.
-// The screen draws what is typed; this draws what is not.
+// a right key or Backspace, the rest of a word Space would finish for you underlined, and hangry, fog past the word you
+// are on. The screen draws what is typed; this draws what is not.
 import { cx } from '../kit'
-import { completesTo, cursorAt } from './model'
+import { clearTo, completesTo, cursorAt } from './model'
 import type { Mark } from './hands'
 import './typing.css'
 
@@ -15,14 +15,14 @@ export interface TypeAheadProps {
   credit: number
   ratio: number
   mark: Mark | null
-  /** The last fumble's number on this letter, to replay its wobble; null for none. */
-  fumble: number | null
+  /** Hangry: the text past the word you are on is fog, so you cannot read ahead. */
+  fog?: boolean
   /** Show at most this many characters ahead. */
   max?: number
   className?: string
 }
 
-export function TypeAhead({ text, at, credit, ratio, mark, fumble, max = 120, className }: TypeAheadProps) {
+export function TypeAhead({ text, at, credit, ratio, mark, fog = false, max = 120, className }: TypeAheadProps) {
   if (at >= text.length) return null
   const c = cursorAt(text, at)
   const end = Math.min(text.length, at + max)
@@ -31,6 +31,7 @@ export function TypeAhead({ text, at, credit, ratio, mark, fumble, max = 120, cl
   const done = completesTo(text, at, credit, ratio)
   const finish = done !== null ? text.slice(c + 1, done) : ''
   const restFrom = done !== null ? done : c + 1
+  const fogFrom = fog ? Math.max(restFrom, Math.min(end, clearTo(text, at))) : end
   return (
     <span className={cx('tt', className)}>
       {filled && <span className="tt-rest">{filled}</span>}
@@ -41,8 +42,8 @@ export function TypeAhead({ text, at, credit, ratio, mark, fumble, max = 120, cl
       )}
       {next && (
         <span
-          key={mark ? `m${mark.n}` : fumble !== null ? `f${fumble}` : 'n'}
-          className={cx('tt-next', next === ' ' && 'tt-space', mark && 'tt-wrong', !mark && fumble !== null && 'tt-fumble', done !== null && 'tt-finish')}
+          key={mark ? `m${mark.n}` : 'n'}
+          className={cx('tt-next', next === ' ' && 'tt-space', mark && 'tt-wrong', done !== null && 'tt-finish')}
         >
           {next}
         </span>
@@ -53,8 +54,13 @@ export function TypeAhead({ text, at, credit, ratio, mark, fumble, max = 120, cl
           ␣
         </span>
       )}
-      {restFrom < end && <span className="tt-rest">{text.slice(restFrom, end)}</span>}
-      {end < text.length && <span className="tt-rest">…</span>}
+      {restFrom < fogFrom && <span className="tt-rest">{text.slice(restFrom, fogFrom)}</span>}
+      {fogFrom < end && (
+        <span className="tt-fog" aria-hidden="true">
+          {text.slice(fogFrom, end)}
+        </span>
+      )}
+      {end < text.length && <span className={fog ? 'tt-fog' : 'tt-rest'}>…</span>}
     </span>
   )
 }
