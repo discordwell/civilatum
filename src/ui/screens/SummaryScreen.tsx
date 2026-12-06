@@ -12,7 +12,7 @@ import { ECONOMY, foodDef, fridgeCount } from '../../sim/systems/economy'
 import type { DaySummary, GameState, SummaryLine } from '../../sim/types'
 import { fmtMoney } from '../../sim/util'
 import { sfx } from '../audio'
-import { Badge, Button, Delta, DevPane, NumberPop, SegmentedMeter, Stage, StatusPill, cx } from '../kit'
+import { Button, Delta, DevPane, NumberPop, SegmentedMeter, Stage, StatusPill, cx } from '../kit'
 import { CivPreview } from '../preview/CivPreview'
 import { act, getState, useGame } from '../store'
 import { TIER_WEIGHTS, gradeLetter, gradeRemark, gradeTone } from './copy'
@@ -392,9 +392,8 @@ function Groceries({ s }: { s: GameState }) {
                 <b>{foodName(id)}</b>
                 <small>+{foodDef(id)?.hunger ?? 0}</small>
               </span>
-              <Badge tone="warn" showZero>
-                {n}
-              </Badge>
+              {/* A count, not a key cap: the night sells nothing, so nothing here should look pressable. */}
+              <span className="sc-shop-count">×{n}</span>
             </li>
           ))}
         </ul>
