@@ -37,6 +37,15 @@ pnpm bot -- --profile expert,average --realism standard --seeds 30 --maxDays 25
 `pnpm bot` plays whole games with a model of a human player (reaction time, reading time, one view at a time)
 and prints how each profile fared. `docs/BALANCE.md` has the current tables and the commands that reproduce them.
 
+```
+pnpm build && python3 -m http.server 5391 -d dist   # plain `vite` answers 403 for the fonts
+node scripts/fit.mjs http://127.0.0.1:5391/         # in another shell; needs Chrome
+```
+
+`scripts/fit.mjs` checks in a real browser that every word the HUD can show fits its cell (each tier, word, day
+and bedtime, and every text from your boss), and that a toast over the work laptop's lock screen covers none of it.
+It prints each problem and exits 1 if there is one.
+
 ## Build and deploy
 
 ```
