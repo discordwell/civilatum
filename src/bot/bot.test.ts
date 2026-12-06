@@ -6,6 +6,8 @@ import { createGame, dispatch } from '../sim/core'
 import { BASE_MODS, recomputeMods } from '../sim/systems/upgrades'
 import { addAccount } from '../sim/systems/compute'
 import { JOB_TUNING } from '../sim/systems/job'
+import { isHangry } from '../sim/systems/economy'
+import { NEIGHBOR_TUNING } from '../sim/systems/neighbors'
 import { ALERT, Player, type ActionRecord } from './player'
 import { BUILD_ORDERS, PROFILE_NAMES, PROFILES, PriorityPolicy, type Profile } from './policies'
 import { OUTCOMES, playTick, runGame } from './run'
@@ -343,6 +345,62 @@ describe('the balance bot', () => {
     expect(did).toContainEqual({ type: 'economy/shop', foodId: 'delivery_burrito' })
     expect(did.some((a) => a.type === 'economy/order')).toBe(false)
     expect(s.economy.ledger).toContainEqual({ label: 'Shop: Delivery Burrito', amount: -11 })
+    expect(p.violations).toBe(0)
+  })
+
+  // (user, 2026-12-06) Groceries only at the bodega; the starting fridge carries a player through day 1.
+  it('stocks the fridge at the bodega, its first trip on day 2, and never buys groceries anywhere else', () => {
+    for (const seed of [1, 2, 3]) {
+      const { actions, events } = watched(PROFILES.expert, seed, 3)
+      const groceries = events.filter(({ ev }) => ev.type === 'money' && ev.label.startsWith('Groceries: '))
+      expect(groceries.length, `seed ${seed}`).toBeGreaterThan(0)
+      const firstDay = actions.find((a) => a.action.type === 'economy/shop' && a.action.foodId !== 'delivery_burrito')
+      expect(firstDay, `seed ${seed}`).toBeDefined()
+      expect(actions.filter((a) => a.action.type === 'economy/shop').every((a) => a.placeOk)).toBe(true)
+      const day = (t: number) => events.filter(({ ev, t: at }) => ev.type === 'dayStart' && at <= t).length
+      expect(day(firstDay!.t), `seed ${seed}`).toBe(2)
+    }
+  })
+
+  it('orders Hungr only while hangry, and the delivery-only probe never goes out for food', () => {
+    const orders: boolean[] = []
+    const result = runGame({
+      seed: 4,
+      profile: PROFILES['delivery-only'],
+      realism: 'standard',
+      maxDays: 4,
+      instrument: (p) => {
+        p.onAction = (r) => {
+          if (r.action.type === 'economy/order') orders.push(isHangry(p.s))
+          expect(r.action.type === 'economy/shop', 'shopped').toBe(false)
+          expect(r.action.type === 'player/goTo' && r.action.spot === 'street/bodega', 'walked to the bodega').toBe(false)
+        }
+      },
+    })
+    expect(orders.length).toBeGreaterThan(2)
+    expect(orders.every(Boolean)).toBe(true)
+    expect(result.stats.violations).toBe(0)
+  })
+
+  it('walks to a regular who likes you for their food, with the fridge low and the work laptop quiet', () => {
+    const s = createGame(4, 'standard')
+    dispatch(s, { type: 'clock/startDay' })
+    s.clock.minute = 17 * 60 + 2
+    s.clock.bedtime = 23 * 60
+    s.economy.hunger = 45
+    s.economy.fridge = { ramen: 1 }
+    s.neighbors.list.find((n) => n.id === 'pax')!.friendship = NEIGHBOR_TUNING.sharesAt
+    dispatch(s, { type: 'player/look', view: 'room' })
+    const p = new Player(s, PROFILES.expert, 1, new PriorityPolicy(PROFILES.expert))
+    const did: Action[] = []
+    p.onAction = (r) => did.push(r.action)
+    p.startDay()
+    for (let i = 0; i < 400 && s.clock.phase === 'day' && !s.neighbors.sharedToday.includes('pax'); i++) playTick(p)
+    expect(s.neighbors.sharedToday).toEqual(['pax'])
+    expect(did).toContainEqual({ type: 'player/goTo', spot: 'lobby/couch', use: false })
+    expect(s.neighbors.convo).toBeNull() // it came for the slice, not a visit
+    expect(did.some((a) => a.type === 'economy/eat')).toBe(false) // the slice, not the last ramen
+    expect(s.economy.fridge).toEqual({ ramen: 1 })
     expect(p.violations).toBe(0)
   })
 

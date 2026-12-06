@@ -1176,7 +1176,8 @@ export class PriorityPolicy implements Brain {
       if (2 * sec > SHARE_TRIP_SEC || this.secLeftToday(s) < 2 * sec + SHOP_SPARE_SEC) continue
       if (!best || sec < best.sec) best = { at: r.at, sec }
     }
-    return best ? p.go(best.at, 'regular') : null
+    // Only walk there: Up at their spot would talk to them, and a visit is not what it came for.
+    return best ? { label: 'regular', steps: [{ kind: 'go', spot: best.at, use: false }], valid: () => true } : null
   }
 
   private inRoom(p: Player): Task | null {
