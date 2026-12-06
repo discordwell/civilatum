@@ -71,7 +71,6 @@ function soak(realism: Realism, seed: number, name: ProfileName): Soak {
     } else if (phase === 'summary') {
       check()
       if (s.clock.day >= DAYS) break
-      policy.onSummary(p)
       act({ type: 'clock/nextDay' })
       settle()
     } else break

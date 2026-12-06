@@ -140,12 +140,21 @@ describe('the neighbours, unmentioned', () => {
 // Regression: a Tab press left focus on a grocery button, and every Enter (shown as Sleep) bought one more:
 // 144 energy drinks in one live game.
 describe('summary keys', () => {
-  it('keeps the grocery buttons out of the Tab order, so Enter never lands on a purchase', () => {
-    loadState(fixtureState('summary', 5))
+  // (user, 2026-12-06) Groceries only at the bodega: the night's Groceries panel sells nothing.
+  it('sells nothing at night: the Groceries panel shows how fed you are and what the fridge holds, with no button', () => {
+    const s = fixtureState('summary', 5)
+    s.economy.fridge = { ramen: 1, microwave_lasagna: 2 }
+    loadState(s)
     const html = renderToStaticMarkup(<SummaryScreen />)
-    const items = html.match(/<button[^>]*class="sc-shop-item[^"]*"[^>]*>/g) ?? []
-    expect(items.length).toBeGreaterThan(3)
-    for (const b of items) expect(b).toContain('tabindex="-1"')
+    const panel = html.slice(html.indexOf('aria-label="Groceries"')).replace(/<!-- -->/g, '')
+    expect(panel).toMatch(/Fed <b[^>]*>\d+%<\/b>/)
+    expect(panel).toContain('Fridge 3 of 4')
+    expect(panel).toContain('Desk Ramen')
+    expect(panel).toContain('Microwave Lasagna')
+    expect(panel).not.toContain('<button')
+    s.economy.fridge = {}
+    loadState(s)
+    expect(renderToStaticMarkup(<SummaryScreen />)).toContain('Empty. Food is at the bodega, out front.')
   })
 })
 

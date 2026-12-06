@@ -104,7 +104,7 @@ describe('the balance bot', () => {
     const profile = PROFILES.average
     const { limits } = profile
     const { actions, events } = watched(profile, 5, 2)
-    const discrete = actions.filter((a) => a.discrete && a.action.type !== 'clock/startDay' && a.action.type !== 'clock/nextDay' && a.action.type !== 'economy/buyFood')
+    const discrete = actions.filter((a) => a.discrete && a.action.type !== 'clock/startDay' && a.action.type !== 'clock/nextDay')
     for (let i = 1; i < discrete.length; i++) expect(discrete[i]!.t - discrete[i - 1]!.t).toBeGreaterThanOrEqual(limits.actionGapSec - 1e-6)
 
     // Keys typed in any one-second window stay at the mashing speed (the code's digits are checked below).

@@ -1,22 +1,22 @@
 // Who plays: profiles as data, and one small priority policy that every profile runs with its own knobs.
 // The policy decides what the hands do next, from what player.ts lets it perceive. It never reads a hidden truth;
 // those go through the Player's judge* methods.
-import { DAY_START_MIN, SIM_MIN_PER_SEC, WORK_END_MIN } from '../sim/types'
+import { BASE_BEDTIME_MIN, DAY_START_MIN, SIM_MIN_PER_SEC, WORK_END_MIN } from '../sim/types'
 import type { Action, Agent, Email, GameState, Issue, Place, PlanId, SpotId } from '../sim/types'
 import type { AskDef, DemandDef } from '../content/types'
 import { UPGRADES } from '../content/upgrades'
-import { GROCERIES, DELIVERY_MENU } from '../content/food'
+import { DELIVERY_MENU, FOODS } from '../content/food'
 import { isWorkHours } from '../sim/util'
 import { REALISM_RULES, canClose, currentCard, inWorkflow, sameTargetShare } from '../sim/systems/agents'
 import { COMPUTE, agentSlots, planPrice, selfAccountLimit, usageCap, usageLeft, usagePerSec } from '../sim/systems/compute'
-import { ECONOMY } from '../sim/systems/economy'
+import { ECONOMY, fridgeRoom, isHangry } from '../sim/systems/economy'
 import { JOB_TUNING } from '../sim/systems/job'
 import { researchLeft, upgradeDef, upgradeStatus } from '../sim/systems/upgrades'
 import { NEIGHBOR_TUNING, canKnock, caller, errandSpotOf, friendshipOf, friendshipToAsk, offeredPitches, openErrand, recruitedCount, visiting, yourDoorFrom } from '../sim/systems/neighbors'
 import type { Caller } from '../sim/systems/neighbors'
 import { workUrgency } from '../sim/systems/work'
 import { canPostScreenshot } from '../sim/systems/project'
-import { NEIGHBORS, PEOPLE } from '../content/neighbors'
+import { NEIGHBORS, PEOPLE, REGULARS } from '../content/neighbors'
 import { deliveryWaits } from '../sim/player'
 import { ROOM_DOOR, SEAT_SPOT, YOUR_DOOR, inApartment, neighborSpot, placeOf, shopFor, spot, tripSec, whereOf } from '../sim/world'
 import type { Spot } from '../sim/world'
@@ -138,7 +138,7 @@ export interface Profile extends Human {
   }
   life: {
     eatBelow: number // hunger
-    stockRamen: number // fridge stock to buy back up to at the night summary
+    stockTo: number // things in the fridge it fills it back up to, at the bodega (the fridge holds ECONOMY.fridgeSize)
     sleepAt: number | null // in-game minute it goes to bed whatever is going on
     sleepWhenSpent: boolean // after work hours, go to bed once the agents have nothing to run on
   }
@@ -179,7 +179,7 @@ export interface Quirks {
   killBlocked?: boolean // closes an agent that asks permission and opens a fresh one instead of answering
   killCards?: boolean // closes an agent that raises a decision card and opens a fresh one instead of deciding
   slam?: boolean // re-prompts every working agent as fast as it can (user, 2026-11-30: "slamming more prompts")
-  deliveryOnly?: boolean // never goes out for food: eats what the fridge starts with, then lives on delivery
+  deliveryOnly?: boolean // never goes out for food: eats what the fridge starts with, then lives on Hungr
 }
 
 const EXPERT: Profile = {
@@ -198,7 +198,7 @@ const EXPERT: Profile = {
   attention: { workGlowNow: 2, workGlowSoon: 1, homeGlowGo: 1, homeCheckSec: 8, presenceSec: 18, tunnel: { chance: 0, sec: 0 }, neglectGuard: true },
   cardPuntChance: 0,
   spend: { order: BUILD_ORDERS.expert, reserveDays: 1.5, maxResearch: 2, plans: true, cloud: 'need', overage: false, recruits: PEOPLE.length },
-  life: { eatBelow: 40, stockRamen: 4, sleepAt: null, sleepWhenSpent: true },
+  life: { eatBelow: 40, stockTo: 4, sleepAt: null, sleepWhenSpent: true },
   feed: { clearIssuesAt: 3, closeCallouts: true, calloutHeatMax: 75, screenshotHeatMax: 50 },
   dropIns: { help: 1, whenQuiet: true, sureSec: 16, dayErrandSec: 12 },
   autonomy: false,
@@ -221,7 +221,7 @@ const AVERAGE: Profile = {
   attention: { workGlowNow: 3, workGlowSoon: 2, homeGlowGo: 2, homeCheckSec: 15, presenceSec: 22, tunnel: { chance: 0.12, sec: 15 }, neglectGuard: false },
   cardPuntChance: 0.1,
   spend: { order: BUILD_ORDERS.balanced, reserveDays: 1, maxResearch: 2, plans: true, cloud: 'need', overage: false, recruits: PEOPLE.length },
-  life: { eatBelow: 30, stockRamen: 3, sleepAt: null, sleepWhenSpent: true },
+  life: { eatBelow: 30, stockTo: 3, sleepAt: null, sleepWhenSpent: true },
   feed: { clearIssuesAt: 5, closeCallouts: true, calloutHeatMax: 40, screenshotHeatMax: 100 },
   dropIns: { help: 0.5, whenQuiet: false, sureSec: Infinity, dayErrandSec: 0 },
   autonomy: false,
@@ -243,7 +243,7 @@ const NOVICE: Profile = {
   attention: { workGlowNow: 3, workGlowSoon: 3, homeGlowGo: 2, homeCheckSec: 25, presenceSec: 35, tunnel: { chance: 0.25, sec: 25 }, neglectGuard: false },
   cardPuntChance: 0.3,
   spend: { order: BUILD_ORDERS.cheapest, reserveDays: 0.5, maxResearch: 3, plans: false, cloud: 'never', overage: false, recruits: 0 },
-  life: { eatBelow: 25, stockRamen: 2, sleepAt: null, sleepWhenSpent: false },
+  life: { eatBelow: 25, stockTo: 2, sleepAt: null, sleepWhenSpent: false },
   feed: { clearIssuesAt: 8, closeCallouts: true, calloutHeatMax: 40, screenshotHeatMax: 100 },
   dropIns: { help: 0, whenQuiet: false, sureSec: Infinity, dayErrandSec: 0 },
   autonomy: false,
@@ -371,7 +371,7 @@ export const PROFILES = {
   'delivery-only': {
     ...EXPERT,
     name: 'delivery-only',
-    blurb: 'the expert, but it never goes out for food: it eats what the fridge starts with, then lives on delivery',
+    blurb: 'the expert, but it never goes out for food: it eats what the fridge starts with, then lives on Hungr',
     quirks: { deliveryOnly: true },
   },
 
@@ -401,15 +401,20 @@ const RECRUIT_MIN_SEC = 45 // real seconds of evening a visit needs at the door:
 const RECRUIT_YES_SEC = 8 // and one to a friend who says yes at once
 const RECRUIT_DAY_SEC = 20 // in work hours, with the work laptop quiet, a friend who says yes is worth a trip this long
 const BODEGA: SpotId = 'street/bodega'
-const SHOP_FOOD = 'delivery_burrito' // what the bot buys at the bodega window: cheaper than the same burrito delivered
-const SHOP_MIN_SEC = 40 // real seconds of evening a walk to the bodega for dinner needs, there and back
-const RAMEN_FIRST = ['ramen', 'microwave_lasagna', 'cold_pizza', 'protein_bar'] as const
+const SHOP_FOOD = 'delivery_burrito' // what the bot eats at the bodega window: cheaper than the same burrito delivered
+const SHOP_SPARE_SEC = 10 // a trip to the bodega is made only with this much of the day to spare after it
+const STOCK_MIN_ROOM = 2 // a trip to stock the fridge is worth it for this many things or more
+const STOCK_DETOUR_SEC = 8 // out of the apartment anyway, the bodega this many seconds out of the way is on the way
+const SHARE_TRIP_SEC = 16 // the longest walk there and back for a regular's food
+// The fridge's food the bot eats (fridgePick chooses among them).
+const FRIDGE_FOODS = ['ramen', 'microwave_lasagna', 'cold_pizza', 'protein_bar'] as const
 const URGENT_WORK = ALERT.callout | ALERT.meeting | ALERT.probe
 const PRETYPE_BURST_SEC = 1 // typing ahead goes in bursts this long, with a look around between them
 const SOON_WORK = ALERT.ping | ALERT.email | ALERT.compromised | ALERT.away
 const CARD_SKILL_TO_WAIT = 0.75 // mean card accuracy at which a player lets runs end in staff mode to get cards
 const ENERGY_DRINK = 'energy_drink'
-const ENERGY_STOCK = 8 // cans the energy-drink habit keeps in the fridge
+const ENERGY_STOCK = 2 // cans the energy-drink habit keeps in the fridge (it holds ECONOMY.fridgeSize things)
+const TIER0_DAY_SEC = (BASE_BEDTIME_MIN - DAY_START_MIN) / SIM_MIN_PER_SEC // the hunger a day takes is set over this
 const ERRAND_SLACK_SEC = 15 // an errand is taken on only with this much of the day to spare after it
 const ERRAND_DETOUR_SEC = 6 // out of the apartment anyway, an errand this many seconds out of the way is done on the way
 
@@ -428,6 +433,7 @@ export class PriorityPolicy implements Brain {
   private readonly toArchive = new Set<string>() // emails read and judged to want Archive, waiting for one Archive of the lot
   private flippedAt = Infinity // when the away-autonomy habit last turned long-running mode on
   private knockRolled: { knock: object; help: boolean } | null = null // the drop-in at the door: helping with it or not
+  private shoppedHere = false // has shopped at the bodega's window since arriving there
   private readonly turnsJudged = new WeakMap<object, boolean>() // wrong turns seen in a stream: taken for one or not
   private slamNext = 0 // the slammer's next agent, round the fleet
   // How busy this player keeps its agents, learned day by day: the share of their time with a machine and usage that
@@ -453,17 +459,6 @@ export class PriorityPolicy implements Brain {
     this.usageRanOut = false
     this.tunnelUntil = -Infinity
     this.callRolled = false
-  }
-
-  /** The night summary: restock the fridge. */
-  onSummary(p: Player): void {
-    const s = p.s
-    if (this.profile.quirks?.deliveryOnly) return
-    const want = this.profile.life.stockRamen - (s.economy.fridge.ramen ?? 0)
-    const ramen = GROCERIES.find((f) => f.id === 'ramen')
-    if (want > 0 && ramen && s.economy.money >= want * ramen.price + this.reserve(s)) p.act({ type: 'economy/buyFood', foodId: 'ramen', qty: want })
-    const drinks = ENERGY_STOCK - (s.economy.fridge[ENERGY_DRINK] ?? 0)
-    if (this.profile.quirks?.energyDrinks && drinks > 0) p.act({ type: 'economy/buyFood', foodId: ENERGY_DRINK, qty: drinks })
   }
 
   decide(p: Player): Task | null {
@@ -546,8 +541,13 @@ export class PriorityPolicy implements Brain {
     }
     if (inc.containing) return null
 
-    // Nothing on this screen. Eat, run a short errand owed, or turn back to the agents.
-    if (s.economy.hunger < prof.life.eatBelow && this.hasFood(s)) return this.foodTask(p, 0)
+    // Nothing on this screen. Eat, stock the fridge, run a short errand owed, or turn back to the agents.
+    if (s.economy.hunger < prof.life.eatBelow) {
+      const food = this.foodTask(p, 0)
+      if (food) return food
+    }
+    const stock = this.stockTask(p)
+    if (stock) return stock
     const errand = this.errandTask(p)
     if (errand) return errand
     if (!prof.views.home) return null
@@ -893,6 +893,8 @@ export class PriorityPolicy implements Brain {
 
     const food = this.foodTask(p, 0)
     if (food) return food
+    const stock = this.stockTask(p)
+    if (stock) return stock
     const errand = this.errandTask(p)
     if (errand) return errand
     if (this.wantsRecruit(p)) return this.recruitTask(p)
@@ -1039,46 +1041,150 @@ export class PriorityPolicy implements Brain {
     return !!this.profile.quirks?.energyDrinks && s.economy.caffeineSec <= 0 && (s.economy.fridge[ENERGY_DRINK] ?? 0) > 0
   }
 
-  private hasFood(s: GameState): boolean {
-    return RAMEN_FIRST.some((id) => (s.economy.fridge[id] ?? 0) > 0)
-  }
   private canOrder(s: GameState): boolean {
     return s.economy.delivery === null && s.economy.money >= (DELIVERY_FOOD?.price ?? Infinity) + this.reserve(s) * 0.25
   }
 
+  /** The fridge food to eat now: the biggest that still fits under 100, else the smallest. */
+  private fridgePick(s: GameState): string | null {
+    const have = FRIDGE_FOODS.filter((id) => (s.economy.fridge[id] ?? 0) > 0)
+    if (have.length === 0) return null
+    const fits = have.filter((id) => s.economy.hunger + (FOODS.find((f) => f.id === id)?.hunger ?? 0) <= 100)
+    const by = (id: string) => FOODS.find((f) => f.id === id)?.hunger ?? 0
+    return (fits.length > 0 ? fits.sort((a, b) => by(b) - by(a)) : have.sort((a, b) => by(a) - by(b)))[0]!
+  }
+
+  /** Hunger the fridge holds. */
+  private fridgeHunger(s: GameState): number {
+    return Object.entries(s.economy.fridge).reduce((t, [id, n]) => t + (FOODS.find((f) => f.id === id)?.hunger ?? 0) * n, 0)
+  }
+
   /**
-   * Food, if it is time: the buzz habit's can from the fridge, else fridge food once hunger is below eatBelow plus
-   * `slack` (slack once you are up anyway). Out of fridge food and hungry: after work hours, with the evening to
-   * spare, the bodega's window, cheaper than the same burrito delivered; else a delivery on the phone (which works
-   * anywhere you stand: from a laptop you stand up first).
+   * Food, if it is time: the buzz habit's can from the fridge, else, once hunger is below eatBelow plus `slack` (slack
+   * once you are up anyway): a regular who would share, when the fridge is low; the fridge; and out of fridge food, the
+   * bodega's window if the trip fits now (it stocks the fridge while there). Hungr only once hangry with none of those:
+   * the phone works anywhere you stand, and from a laptop you stand up first.
    */
   private foodTask(p: Player, slack: number): Task | null {
     const s = p.s
+    const q = this.profile.quirks ?? {}
     const eat = (foodId: string): Task => p.goAndDo('room/fridge', 'eat', { type: 'economy/eat', foodId })
     if (this.wantsBuzz(s)) return eat(ENERGY_DRINK)
     const hunger = s.economy.hunger
     if (hunger >= this.profile.life.eatBelow + slack) return null
-    const food = RAMEN_FIRST.find((id) => (s.economy.fridge[id] ?? 0) > 0)
+    const food = this.fridgePick(s)
+    const low = fridgeRoom(s) >= ECONOMY.fridgeSize - 1
+    if (low && !q.deliveryOnly) {
+      const share = this.shareTask(p)
+      if (share) return share
+    }
     if (food) return eat(food)
     if (hunger >= this.profile.life.eatBelow) return null
-    if (!this.profile.quirks?.deliveryOnly && this.walksForFood(s)) return p.goAndDo(BODEGA, 'bodega', { type: 'economy/shop', foodId: SHOP_FOOD })
-    if (!DELIVERY_FOOD || !this.canOrder(s)) return null
+    if (!q.deliveryOnly && this.bodegaNow(p)) return this.bodegaTask(p, 'bodega')
+    if (!isHangry(s) || !DELIVERY_FOOD || !this.canOrder(s)) return null
     const order = { type: 'economy/order', foodId: DELIVERY_FOOD.id } as const
     if (s.player.view === 'work' || s.player.view === 'home') return { label: 'order', steps: [{ kind: 'look', view: 'room' }, { kind: 'act', action: order }], valid: () => true }
     return p.task1('order', order)
   }
 
-  /** After work hours, with the evening to spare and the money: dinner at the bodega window beats delivery. */
-  private walksForFood(s: GameState): boolean {
-    const line = shopFor({ place: 'street', x: 140 }, SHOP_FOOD)?.line
-    if (!line || s.clock.minute < WORK_END_MIN || s.economy.money < line.price + this.reserve(s) * 0.25) return false
-    return this.secLeftToday(s) >= SHOP_MIN_SEC + 2 * tripSec(whereOf(s.player), BODEGA, false)
+  /**
+   * A trip to the bodega fits now: in the evening with the time for it, or in work hours with the work laptop quiet and
+   * just seen to (from the desk, the trip there and back is under the 25 s Away grace).
+   */
+  private bodegaNow(p: Player): boolean {
+    const s = p.s
+    if (s.economy.money < this.reserve(s) * 0.25 + 12) return false
+    const there = tripSec(whereOf(s.player), BODEGA, false)
+    if (this.secLeftToday(s) < 2 * there + SHOP_SPARE_SEC) return false
+    if (!isWorkHours(s) || !this.profile.views.work) return true
+    return p.now - p.lastOn.work <= 1 && this.workQuiet(p)
+  }
+
+  /**
+   * The fridge will not last the day: what it holds and the hunger above eatBelow come to less than the day still
+   * takes. Day 1's fridge carries the first day; the first trip falls on day 2.
+   */
+  private runsLow(s: GameState): boolean {
+    const takes = (ECONOMY.hungerPerDay * s.mods.hungerRate * this.secLeftToday(s)) / TIER0_DAY_SEC
+    return this.fridgeHunger(s) + Math.max(0, s.economy.hunger - this.profile.life.eatBelow) < takes
+  }
+
+  /** Stock the fridge at the bodega: it will not last the day, there is room for a trip's worth, and the trip fits now. */
+  private stockTask(p: Player): Task | null {
+    const s = p.s
+    if (this.profile.quirks?.deliveryOnly || fridgeRoom(s) < STOCK_MIN_ROOM || !this.runsLow(s) || !this.bodegaNow(p)) return null
+    return this.bodegaTask(p, 'stock')
+  }
+
+  /**
+   * To the bodega's window: fill the fridge to stockTo with the food that holds the most hunger a slot (the fridge
+   * counts things, not hunger), one purchase a press, then the burrito there if hungry enough for it to fit. Gus's
+   * share, and Pax's on the way through the lobby, come by themselves (neighbors tickShares).
+   */
+  private bodegaTask(p: Player, label: string): Task {
+    const s = p.s
+    const want = Math.min(fridgeRoom(s), Math.max(0, this.profile.life.stockTo - (ECONOMY.fridgeSize - fridgeRoom(s))))
+    const steps: Step[] = [{ kind: 'go', spot: BODEGA, use: false }]
+    for (let i = 0; i < want; i++) {
+      steps.push({
+        kind: 'act',
+        action: () => {
+          const id = this.stockFood(s)
+          return id && fridgeRoom(s) > 0 ? { type: 'economy/shop', foodId: id } : null
+        },
+      })
+    }
+    steps.push({
+      kind: 'act',
+      action: () => {
+        const line = shopFor(whereOf(s.player), SHOP_FOOD)?.line
+        const burrito = FOODS.find((f) => f.id === SHOP_FOOD)?.hunger ?? 0
+        const hungry = s.economy.hunger < this.profile.life.eatBelow + 20 && s.economy.hunger + burrito <= 100
+        return line && hungry && s.economy.money >= line.price + this.reserve(s) * 0.25 ? { type: 'economy/shop', foodId: SHOP_FOOD } : null
+      },
+    })
+    return { label, steps, valid: () => true }
+  }
+
+  /** What to put in the fridge: the buzz habit keeps two cans; else the most hunger a slot it can afford. */
+  private stockFood(s: GameState): string | null {
+    if (this.profile.quirks?.energyDrinks && (s.economy.fridge[ENERGY_DRINK] ?? 0) < ENERGY_STOCK) return ENERGY_DRINK
+    const lines = shopFor({ place: 'street', x: spot(BODEGA).x }, 'ramen')?.spot.stock ?? []
+    let best: { id: string; hunger: number } | null = null
+    for (const l of lines) {
+      const f = FOODS.find((x) => x.id === l.foodId)
+      if (!f || l.ready || f.buzzSec || l.price > s.economy.money - this.reserve(s) * 0.25) continue
+      if (!best || f.hunger > best.hunger) best = { id: f.id, hunger: f.hunger }
+    }
+    return best?.id ?? null
+  }
+
+  /**
+   * (user, 2026-12-06) The regulars share: walk to the nearest one who would (friendship at sharesAt, not yet today, and
+   * the food fits), when the walk there and back is short and the work laptop is quiet. The player remembers whom they
+   * have helped, and whether they have eaten with them today.
+   */
+  private shareTask(p: Player): Task | null {
+    const s = p.s
+    if (!this.workQuiet(p)) return null
+    const here = whereOf(s.player)
+    let best: { at: SpotId; sec: number } | null = null
+    for (const r of REGULARS) {
+      if (s.neighbors.sharedToday.includes(r.id) || friendshipOf(s, r.id) < NEIGHBOR_TUNING.sharesAt) continue
+      if (s.economy.hunger + r.shares.hunger > 100) continue
+      const sec = tripSec(here, r.at, false)
+      if (2 * sec > SHARE_TRIP_SEC || this.secLeftToday(s) < 2 * sec + SHOP_SPARE_SEC) continue
+      if (!best || sec < best.sec) best = { at: r.at, sec }
+    }
+    return best ? p.go(best.at, 'regular') : null
   }
 
   private inRoom(p: Player): Task | null {
     if (!p.oriented('room')) return null
     const food = this.foodTask(p, 20)
     if (food) return food
+    const stock = this.stockTask(p)
+    if (stock) return stock
     const errand = this.errandTask(p)
     if (errand) return errand
     if (this.wantsRecruit(p)) return this.recruitTask(p)
@@ -1188,14 +1294,36 @@ export class PriorityPolicy implements Brain {
           return p.task1('leave', { type: 'neighbors/leave' })
       }
     }
-    if (!this.profile.quirks?.deliveryOnly && s.economy.hunger < this.profile.life.eatBelow + 20 && shopFor(whereOf(s.player), SHOP_FOOD)) {
-      const line = shopFor(whereOf(s.player), SHOP_FOOD)!.line
-      if (s.economy.money >= line.price + this.reserve(s) * 0.25) return p.task1('shop', { type: 'economy/shop', foodId: SHOP_FOOD })
-    }
+    const food = this.outFood(p)
+    if (food) return food
     const errand = this.errandTask(p)
     if (errand) return errand
     if (this.wantsRecruit(p)) return this.recruitTask(p)
     return this.backToDesk(p)
+  }
+
+  /**
+   * Out of the apartment anyway: at the bodega's window, shop if the fridge has room for a trip's worth or you are
+   * hungry; with the bodega a short detour and the fridge low, go; with a regular who would share a short walk away and
+   * hunger for it, go.
+   */
+  private outFood(p: Player): Task | null {
+    const s = p.s
+    if (this.profile.quirks?.deliveryOnly) return null
+    const here = whereOf(s.player)
+    const hungry = s.economy.hunger < this.profile.life.eatBelow + 20
+    const atBodega = shopFor(here, SHOP_FOOD) !== null
+    if (atBodega && !this.shoppedHere) {
+      this.shoppedHere = true
+      if (fridgeRoom(s) >= STOCK_MIN_ROOM || hungry) return this.bodegaTask(p, 'shop')
+    }
+    if (!atBodega) this.shoppedHere = false
+    if (fridgeRoom(s) >= STOCK_MIN_ROOM && this.runsLow(s) && this.bodegaNow(p)) {
+      const detour = tripSec(here, BODEGA, false) + tripSec({ place: 'street', x: spot(BODEGA).x }, SEAT_SPOT.work) - tripSec(here, SEAT_SPOT.work)
+      if (detour <= STOCK_DETOUR_SEC) return this.bodegaTask(p, 'stock')
+    }
+    if (hungry) return this.shareTask(p)
+    return null
   }
 
   // ---------- knocks at your door and errands ----------

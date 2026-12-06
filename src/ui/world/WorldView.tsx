@@ -10,7 +10,8 @@
 //
 // The sim says where you are (player.view + player.x, sim/world.ts); this draws it, smoothed between ticks (body.ts).
 // The arrow keys are the shell's (shell/keys.ts); the other keys of a place are here: the visit's 1-3, Enter and L,
-// T at the bodega, F the fridge, P the phone, Z the bed, and the digits of whatever is open.
+// T at the bodega, F the fridge, P the phone, Z the bed, and the digits of whatever is open. The HUD's hunger readout
+// opens the phone too, while you are hangry (world/phone.ts).
 import { useEffect, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { NEIGHBORS, PLAYER_UNIT } from '../../content/neighbors'
@@ -46,7 +47,8 @@ import type { RegularWho } from './Regular'
 import { ROOF_CHESS, RoofScene } from './RoofScene'
 import { STAIRWELL_ART } from './Stairwell'
 import { BODEGA_SILL, StreetScene } from './StreetScene'
-import { BedPanel, Doorway, ErrandNote, FridgePanel, HungerChip, PhonePanel, ShopPanel, fridgeFoods } from './WorldPanels'
+import { BedPanel, Doorway, ErrandNote, FridgePanel, PhonePanel, ShopPanel, fridgeFoods } from './WorldPanels'
+import { onPhone, takePhone } from './phone'
 import { DELIVERY_MENU } from '../../content/food'
 import './WorldView.css'
 
@@ -94,6 +96,14 @@ export function WorldView() {
       }),
     [],
   )
+  // The HUD's hunger readout asks for the phone (Hungr): from a laptop it stood you up, and this is the world drawn.
+  useEffect(() => {
+    const open = () => {
+      if (takePhone()) setPop({ kind: 'phone' })
+    }
+    open()
+    return onPhone(open)
+  }, [])
 
   const close = () => {
     sfx('close')
@@ -120,13 +130,10 @@ export function WorldView() {
     act({ type: 'economy/eat', foodId })
     setPop(null)
   }
+  // Hungr takes an order only while you are hangry, one at a time: a refused order buzzes, and the sim's toast says why.
   const order = (foodId: string) => {
-    sfx('send')
     act({ type: 'economy/order', foodId })
-  }
-  const buyGroceries = (foodId: string, qty: number) => {
-    sfx('click')
-    act({ type: 'economy/buyFood', foodId, qty })
+    sfx(getState().economy.delivery?.foodId === foodId ? 'send' : 'deny')
   }
   const shop = (foodId: string) => {
     sfx('click')
@@ -177,7 +184,7 @@ export function WorldView() {
     }
     if (n > 0 && pop?.kind === 'phone') {
       const f = DELIVERY_MENU[n - 1]
-      if (!f || st.economy.delivery) return false
+      if (!f) return false
       order(f.id)
       return true
     }
@@ -225,9 +232,8 @@ export function WorldView() {
       </div>
       {doorwayOpen && <Doorway s={s} x={doorwayAt(place, toScreen)} y={place === 'room' ? 120 : 150} keyed={pop === null} onAnswer={answer} />}
       <ErrandNote s={s} onGo={goTo} />
-      {!(convo && talkingHere) && <HungerChip s={s} />}
-      {pop?.kind === 'fridge' && <FridgePanel s={s} onEat={eat} onClose={close} onPhone={() => toggle('phone')} />}
-      {pop?.kind === 'phone' && <PhonePanel s={s} onOrder={order} onBuy={buyGroceries} onClose={close} />}
+      {pop?.kind === 'fridge' && <FridgePanel s={s} onEat={eat} onClose={close} onBodega={() => goTo('street/bodega')} onPhone={() => toggle('phone')} />}
+      {pop?.kind === 'phone' && <PhonePanel s={s} onOrder={order} onClose={close} />}
       {pop?.kind === 'bed' && <BedPanel s={s} onSleep={sleep} onClose={close} />}
       {pop?.kind === 'shop' && <ShopPanel s={s} at={spot(pop.at)} left={besideSpot(toScreen(spotPx(spot(pop.at))))} onBuy={shop} onClose={close} />}
       {convo && talkingHere && (

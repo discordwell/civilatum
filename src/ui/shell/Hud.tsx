@@ -1,20 +1,22 @@
-// The top bar: day, clock, money, job security, public heat, the Civilatum tier, the building's cutaway with you on
-// it, the laptops to go to, sound and pause. It belongs to neither laptop, so it draws in the game world and never
-// shows a laptop's detail. Out of your apartment you see neither laptop (world.md): their dots go dark.
+// The top bar: day, clock, money, hunger, job security, public heat, the Civilatum tier, the building's cutaway with
+// you on it, the laptops to go to, sound and pause. It belongs to neither laptop, so it draws in the game world and
+// never shows a laptop's detail. Out of your apartment you see neither laptop (world.md): their dots go dark.
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FINAL_TIER } from '../../content/tiers'
+import { HUNGR, isHangry } from '../../sim/systems/economy'
 import { fmtClock, fmtMoney } from '../../sim/util'
 import { headingTo } from '../../sim/player'
 import { inApartment } from '../../sim/world'
 import { WORK_END_MIN } from '../../sim/types'
-import type { View } from '../../sim/types'
+import type { GameState, View } from '../../sim/types'
 import { sfx, useMuted } from '../audio'
 import { Button, cx, Delta, Meter, NumberPop, SegmentedMeter, WorldScope } from '../kit'
 import { useGame } from '../store'
 import { Cutaway } from '../world/Cutaway'
+import { openPhone } from '../world/phone'
 import { lookAt, setPaused } from './keys'
-import { clockParts, dayBar, heatWords, parDays, securityWord, sideGlow, TIER_WEIGHTS, tierView } from './model'
+import { clockParts, dayBar, heatWords, hungerWord, parDays, securityWord, sideGlow, TIER_WEIGHTS, tierView } from './model'
 import type { GlowTone } from './model'
 import { toggleMute } from './mute'
 import './Hud.css'
@@ -127,6 +129,8 @@ export function Hud() {
           <span className="hud-sub">{net !== 0 ? <><Delta value={net} format={fmtMoney} /> today</> : 'Payday at bedtime'}</span>
         </div>
 
+        <HungerCell s={s} />
+
         <JoltCell value={s.job.security} min={1.5} upIs="good" className={cx('hud-meter-cell', `hud-sec-${sec.tone}`)}>
           <span className="hud-label">
             <span>Job security</span>
@@ -157,8 +161,9 @@ export function Hud() {
 
         <JoltCell value={tier.tier} min={1} upIs="good" hype className="hud-tier">
           <span className="hud-label">
-            <span>
-              Civilatum, tier {tier.tier} of {FINAL_TIER}
+            {/* "Tier", not "Civilatum, tier": the hunger cell (2026-12-06) took the room, and the era names the game below. */}
+            <span title="Civilatum">
+              Tier {tier.tier} of {FINAL_TIER}
             </span>
             <b>{tier.final ? 'Shipped' : `${Math.floor(tier.frac * 100)}%`}</b>
           </span>
@@ -192,6 +197,54 @@ export function Hud() {
         </nav>
       </header>
     </WorldScope>
+  )
+}
+
+/**
+ * How hungry you are, in every view: at either laptop as much as on your feet. (user, 2026-12-06) While you are hangry
+ * it is a click that opens Hungr, the phone's delivery app, standing you up first at a laptop: a click works in both
+ * input modes, where in type mode every letter at a laptop types. A delivery on its way shows a scooter, never the
+ * minute it lands.
+ */
+function HungerCell({ s }: { s: GameState }) {
+  const h = hungerWord(s.economy.hunger)
+  const hangry = isHangry(s)
+  const d = s.economy.delivery
+  const word = d ? (d.eta > 0 ? 'On its way' : 'At the door') : h.word
+  const body = (
+    <>
+      <span className="hud-label">
+        <span>Hunger</span>
+      </span>
+      <b className={cx('hud-hunger-word', d ? 'hud-hunger-food' : `hud-word-${h.tone}`)}>
+        {d && <i className="hud-scooter" aria-hidden="true" />}
+        {word}
+      </b>
+      {hangry ? (
+        <span className="hud-hungr">{HUNGR}</span>
+      ) : (
+        <Meter value={s.economy.hunger / 100} tone={h.tone === 'good' ? 'good' : 'warn'} size="sm" label="Hunger" marks={[{ at: 0.25, tone: 'bad' }]} />
+      )}
+    </>
+  )
+  if (!hangry) {
+    return (
+      <div className="hud-cell hud-hunger" aria-label={`Hunger: ${word}`}>
+        {body}
+      </div>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className="hud-cell hud-hunger hud-hunger-go"
+      tabIndex={-1}
+      aria-label={`Hangry. Order ${HUNGR}`}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={openPhone}
+    >
+      {body}
+    </button>
   )
 }
 

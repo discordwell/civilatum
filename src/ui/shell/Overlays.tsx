@@ -48,7 +48,8 @@ function controls(mode: InputMode): Control[] {
     { keys: ['0'], what: 'The agent decides' },
     // Typing the words a letter is the text's, so 1 and 2 answer (home/agents/homeKeys ANSWER_KEYS).
     { keys: words ? ['1', '2'] : ['Y', 'N'], what: words ? 'Allow, deny a command' : 'Allow, deny' },
-    { keys: ['F', 'P', 'Z'], what: 'Fridge, phone, sleep' },
+    // (user, 2026-12-06) The phone is Hungr, and Hungr orders only while you are hangry.
+    { keys: ['F', 'P', 'Z'], what: 'Fridge, phone (Hungr), sleep' },
     { keys: ['T'], what: 'Talk (bodega)' },
     { keys: ['L'], what: 'Walk off' },
     { keys: ['Escape'], what: 'Close, pause' },

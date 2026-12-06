@@ -20,17 +20,19 @@
 //   better set of pitches. Walking off on a favour they asked for leaves it owed.
 // - Recruited neighbours come back with demands, knocking at your door the same way.
 // - Nothing shows the number until the reveal: the first time every account you can open yourself is spent.
+// - (user, 2026-12-06) The building feeds people who go out: some errands end in food with the thanks, and a regular who
+//   likes you shares food once a day when you walk up to or past their spot. Neither starts a visit or moves the number.
 import type { Conversation, DaySummary, DoorNote, Errand, GameState, Knock, KnockWhy, NeighborState, PlanId, SpotId, System, Toast } from '../../types'
 import { DAY_START_MIN, SIM_MIN_PER_SEC } from '../../types'
 import type { AskDef, DemandDef, ErrandAt, NeighborDef, PitchDef } from '../../../content/types'
-import { PEOPLE } from '../../../content/neighbors'
+import { PEOPLE, REGULARS } from '../../../content/neighbors'
 import { ASKS, ERRAND_BUSY, asksOf } from '../../../content/asks'
 import { SELF_ACCOUNTS } from '../../../content/plans'
 import { pick, rand, randInt, randRange, shuffled } from '../../rng'
 import { busyHere, canUse, canUseAt, emit, fmtMoney, toast } from '../../util'
 import { ROOM_DOOR, YOUR_DOOR, neighborSpot, spot, whereOf, within } from '../../world'
 import { addAccount, planDef, removeAccount } from '../compute'
-import { spend } from '../economy'
+import { eatGift, spend } from '../economy'
 
 /** Every number the balance pass may tune. Durations are real seconds. */
 export const NEIGHBOR_TUNING = {
@@ -64,6 +66,9 @@ export const NEIGHBOR_TUNING = {
   demandTimeSec: 18, // a 'time' answer keeps you busy this long
   demandFriendshipCost: 2, // a 'friendship' answer costs this much friendship...
   pullAtFriendship: 0, // ...and at or below this the neighbour pulls the account
+  // (user, 2026-12-06) The regulars share: once a day each, at this friendship or more, walking up to or past their spot
+  // gets you their food (content RegularDef.shares), when it fits under 100.
+  sharesAt: 2,
 }
 const T = NEIGHBOR_TUNING
 
@@ -478,9 +483,38 @@ function finishErrand(s: GameState): void {
   const e = s.neighbors.errand!
   s.neighbors.errand = null
   const def = neighborDef(e.neighborId)
+  const ask = askDef(e.askId)
   befriend(s, stateOf(s, e.neighborId), T.errandDone)
   emit(s, { type: 'errandDone', neighborId: e.neighborId, askId: e.askId })
-  say(s, def, askDef(e.askId).thanks, 'good')
+  // Food with the thanks, eaten there and then; the thanks line says what it was.
+  if (ask.fed) feed(s, def.id, ask.fed.hunger)
+  say(s, def, ask.thanks, 'good')
+}
+
+function feed(s: GameState, neighborId: string, hunger: number): void {
+  eatGift(s, hunger)
+  emit(s, { type: 'fed', neighborId, hunger })
+}
+
+// ---------- the regulars share ----------
+
+/**
+ * (user, 2026-12-06) A regular who likes you (friendship at sharesAt) shares their food once a day, the moment you stand
+ * within reach of their spot, walking up or walking past, if it fits (hunger plus the food at most 100): eaten there
+ * and then, with one line in their voice. It starts no visit, moves no friendship, and before the reveal it is only
+ * that line.
+ */
+function tickShares(s: GameState): void {
+  const w = whereOf(s.player)
+  const nb = s.neighbors
+  for (const r of REGULARS) {
+    if (nb.sharedToday.includes(r.id) || stateOf(s, r.id).friendship < T.sharesAt) continue
+    const sp = neighborSpot(r.id)
+    if (!sp || !within(w, sp) || s.economy.hunger + r.shares.hunger > 100) continue
+    nb.sharedToday.push(r.id)
+    feed(s, r.id, r.shares.hunger)
+    say(s, r, r.shares.line, 'good')
+  }
 }
 
 function tickErrand(s: GameState): void {
@@ -611,11 +645,13 @@ export const neighborsSystem: System = {
       errand: null,
       notes: [],
       revealed: false,
+      sharedToday: [],
     }
   },
   onDayStart(s) {
     for (const n of s.neighbors.list) n.cooldownDays = Math.max(0, n.cooldownDays - 1)
     s.neighbors.notes = []
+    s.neighbors.sharedToday = []
   },
   onEvent(s, ev) {
     if (ev.type === 'dayStart') planDropIns(s) // once the day is on, with tonight's bedtime known
@@ -624,6 +660,7 @@ export const neighborsSystem: System = {
   tick(s, dt) {
     tickVisit(s)
     tickErrand(s)
+    tickShares(s)
     // One knock at a time: the next waits for the door to be free (a demand's clock waits too).
     if (s.neighbors.knock) return tickKnock(s, dt)
     tickDropIns(s)

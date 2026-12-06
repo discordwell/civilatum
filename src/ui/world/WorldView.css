@@ -143,29 +143,9 @@
 .wv-errand:disabled { cursor: default; }
 .wv-errand b { font-family: var(--font-home); font-variation-settings: var(--home-casual); font-size: 17px; font-weight: 800; }
 .wv-errand span { font-size: 12.5px; font-weight: 700; color: #6b5200; }
-.wv-hunger {
-  position: absolute;
-  left: 22px;
-  bottom: 18px;
-  z-index: 6;
-  display: grid;
-  grid-template-columns: auto 120px;
-  align-items: center;
-  column-gap: 10px;
-  row-gap: 4px;
-  padding: 8px 12px;
-  border-radius: var(--r-game-pill);
-  background: var(--game-glass);
-  box-shadow: 0 0 0 1px var(--game-line), 0 8px 20px rgba(0, 0, 0, 0.4);
-  pointer-events: none;
-}
-.wv-hunger > span:first-child { font-size: 14px; font-weight: 860; font-style: italic; font-stretch: 110%; }
-.wv-hunger-bad { box-shadow: 0 0 0 2px var(--alarm), 0 0 22px rgba(255, 59, 78, 0.35); }
-.wv-food { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 750; color: var(--game-lamp); font-variant-numeric: tabular-nums; }
 .rm-word-good { color: var(--meter-security); }
 .rm-word-warn { color: var(--game-lamp); }
 .rm-word-bad { color: var(--alarm); }
-.rm-scooter { width: 18px; height: 12px; flex: none; background: var(--game-lamp); clip-path: polygon(0 40%, 55% 40%, 70% 0, 85% 0, 100% 60%, 100% 100%, 0 100%); }
 
 /* the conversation, under the lifted world */
 .wv-deck { position: absolute; left: 24px; right: 24px; bottom: 16px; height: 300px; z-index: 7; }
@@ -211,6 +191,13 @@
 .rm-phone-sec + .rm-phone-sec { margin-top: 14px; }
 .rm-phone-sec h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: 13px; font-weight: 750; color: var(--game-dim); }
 .rm-eta { margin-left: auto; color: var(--game-lamp); font-weight: 800; font-variant-numeric: tabular-nums; }
+/* (user, 2026-12-02) Hungr, the phone's delivery app: its own name in its own colour, and greyed until you are hangry. */
+.rm-hungr-name { font-size: 16px; font-weight: 900; font-style: italic; font-stretch: 112%; letter-spacing: -0.01em; color: #ff7a59; }
+.rm-hungr-line { margin: -2px 0 10px; font-size: 12.5px; font-weight: 600; color: var(--game-dim); }
+.rm-hungr-shut .rm-list { opacity: 0.45; filter: grayscale(0.7); }
+/* The fridge's room left, at the shop's counter (user, 2026-12-06: it holds four). */
+.rm-room { margin-left: 10px; color: var(--game-ink); font-weight: 750; }
+.rm-room-full { color: var(--alarm); }
 /* (user, 2026-11-29) Your boss's last texts: a messages thread in the phone's sans, grey incoming bubbles, oldest
    first, the newest at the bottom as on a phone (shell/BossText.css draws the same texts arriving). */
 .rm-texts-title { font-weight: 550; }

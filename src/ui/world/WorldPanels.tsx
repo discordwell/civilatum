@@ -1,17 +1,17 @@
-// What opens over the world where you stand: the fridge, the phone, going to bed, a shop's counter, a neighbour in
-// your doorway with their ask, the errand you owe, and how hungry you are. Digits pick in whatever is open.
+// What opens over the world where you stand: the fridge, the phone (Hungr), going to bed, a shop's counter, a
+// neighbour in your doorway with their ask, and the errand you owe. Digits pick in whatever is open. How hungry you are
+// is the HUD's (shell/Hud HungerCell), in every view.
 import type { ReactNode } from 'react'
 import { BOSS } from '../../content/boss'
-import { DELIVERY_MENU, GROCERIES } from '../../content/food'
-import { foodDef } from '../../sim/systems/economy'
+import { DELIVERY_MENU } from '../../content/food'
+import { ECONOMY, HUNGR, HUNGR_NOT_YET, foodDef, fmtWindow, fridgeCount, fridgeRoom, isHangry } from '../../sim/systems/economy'
 import { caller, fromWhere, neighborDef, openErrand } from '../../sim/systems/neighbors'
 import type { GameState, SpotId } from '../../sim/types'
 import { fmtClock, fmtMoney } from '../../sim/util'
 import type { Spot } from '../../sim/world'
-import { Badge, Button, Choice, Meter, Panel, cx, fmtTimer } from '../kit'
+import { Badge, Button, Choice, Panel, cx } from '../kit'
 import { answers } from '../hallway/DemandPopup'
 import { errandWhere, firstName } from '../hallway/facts'
-import { hungerWord } from '../shell/model'
 
 const foodName = (id: string): string => foodDef(id)?.name ?? id
 
@@ -30,16 +30,30 @@ export function Popover({ className, title, aside, onClose, children, style }: {
   )
 }
 
-export function FridgePanel({ s, onEat, onClose, onPhone }: { s: GameState; onEat: (id: string) => void; onClose: () => void; onPhone: () => void }) {
+/** How full the fridge is: "3 of 4". (user, 2026-12-06: the fridge and the bodega's counter show the room left.) */
+export const fridgeFill = (s: GameState): string => `${fridgeCount(s)} of ${ECONOMY.fridgeSize}`
+
+/**
+ * The fridge: what is in it, a digit each. Empty, it says in a few words where food is (user, 2026-11-28: "Too many
+ * words."): the bodega out front, a click away; and, while you are hangry, Hungr.
+ */
+export function FridgePanel({ s, onEat, onClose, onBodega, onPhone }: { s: GameState; onEat: (id: string) => void; onClose: () => void; onBodega: () => void; onPhone: () => void }) {
   const fridge = Object.entries(s.economy.fridge).filter(([, n]) => n > 0)
   return (
-    <Popover className="rm-pop-fridge" title="Mini-fridge" onClose={onClose}>
+    <Popover className="rm-pop-fridge" title="Mini-fridge" aside={<>{fridgeFill(s)}</>} onClose={onClose}>
       {fridge.length === 0 ? (
         <div className="rm-empty">
-          <p>Just a light and a faint smell.</p>
-          <Button size="sm" keyHint="P" onClick={onPhone}>
-            Phone
-          </Button>
+          <p>Empty. Food is at the bodega, out front.</p>
+          <span className="rm-buy">
+            <Button size="sm" variant="primary" onClick={onBodega}>
+              Bodega
+            </Button>
+            {isHangry(s) && (
+              <Button size="sm" keyHint="P" onClick={onPhone}>
+                {HUNGR}
+              </Button>
+            )}
+          </span>
         </div>
       ) : (
         <ul className="rm-list">
@@ -80,15 +94,23 @@ export const fridgeFoods = (s: GameState): string[] => Object.entries(s.economy.
 /** How many of your boss's texts the phone shows, the newest last, as a messages app does. */
 export const PHONE_TEXTS = 3
 
-export function PhonePanel({ s, onOrder, onBuy, onClose }: { s: GameState; onOrder: (id: string) => void; onBuy: (id: string, qty: number) => void; onClose: () => void }) {
+/**
+ * (user, 2026-12-02) "When you get that hungry you should have an option to order food from [a delivery app]. It
+ * arrives in 30 minutes to an hour at your door. That gives you one meal but it's more expensive." The phone sells no
+ * groceries (user, 2026-12-06): it is Hungr, which takes an order only while you are hangry. Before that its menu is
+ * greyed and it says so in one line. An order on its way shows its window, never the minute.
+ */
+export function PhonePanel({ s, onOrder, onClose }: { s: GameState; onOrder: (id: string) => void; onClose: () => void }) {
   const d = s.economy.delivery
+  const open = isHangry(s) && d === null
   return (
     <Popover className="rm-pop-phone" title="Phone" aside={<>{fmtMoney(s.economy.money)} on the card</>} onClose={onClose}>
-      <section className="rm-phone-sec">
+      <section className={cx('rm-phone-sec rm-hungr', !isHangry(s) && 'rm-hungr-shut')} aria-label={HUNGR}>
         <h3>
-          Delivery
-          {d && <span className="rm-eta">{d.eta > 0 ? `${foodName(d.foodId)} in ${fmtTimer(d.eta)}` : 'At the door'}</span>}
+          <span className="rm-hungr-name">{HUNGR}</span>
+          {d && <span className="rm-eta">{d.eta > 0 ? `${foodName(d.foodId)}: ${fmtWindow(d.window)}` : 'At your door'}</span>}
         </h3>
+        {!isHangry(s) && d === null && <p className="rm-hungr-line">{HUNGR_NOT_YET}</p>}
         <ul className="rm-list">
           {DELIVERY_MENU.map((f, i) => (
             <li key={f.id} className="rm-item">
@@ -100,34 +122,9 @@ export function PhonePanel({ s, onOrder, onBuy, onClose }: { s: GameState; onOrd
                   <span>{fmtMoney(f.price)}</span>
                 </span>
               </div>
-              <Button size="sm" variant="primary" keyHint={i < 9 ? String(i + 1) : undefined} disabled={d !== null} onClick={() => onOrder(f.id)}>
+              <Button size="sm" variant="primary" keyHint={open && i < 9 ? String(i + 1) : undefined} disabled={!open} onClick={() => onOrder(f.id)}>
                 Order
               </Button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="rm-phone-sec">
-        <h3>Groceries</h3>
-        <ul className="rm-list rm-list-tight">
-          {GROCERIES.map((f) => (
-            <li key={f.id} className="rm-item">
-              <div className="rm-item-main">
-                <b>{f.name}</b>
-                <span className="rm-facts">
-                  <span className="rm-good">+{f.hunger} hunger</span>
-                  <span>{fmtMoney(f.price)} each</span>
-                  <span>have {s.economy.fridge[f.id] ?? 0}</span>
-                </span>
-              </div>
-              <span className="rm-buy">
-                <Button size="sm" onClick={() => onBuy(f.id, 1)}>
-                  Buy 1
-                </Button>
-                <Button size="sm" onClick={() => onBuy(f.id, 5)}>
-                  Buy 5
-                </Button>
-              </span>
             </li>
           ))}
         </ul>
@@ -181,11 +178,26 @@ export function BedPanel({ s, onSleep, onClose }: { s: GameState; onSleep: () =>
   )
 }
 
-/** A shop's counter: what it sells, for how much, and whether you eat it here or it goes to your fridge. */
+/**
+ * A shop's counter: what it sells, for how much, and whether you eat it here or it goes to your fridge, with the room
+ * the fridge has left (user, 2026-12-06: it holds ECONOMY.fridgeSize things; a full fridge takes nothing).
+ */
 export function ShopPanel({ s, at, left, onBuy, onClose }: { s: GameState; at: Spot; left: number; onBuy: (foodId: string) => void; onClose: () => void }) {
   const title = at.id === 'street/bodega' ? 'Fogbottom Provisions' : 'Nibbletron'
+  const room = fridgeRoom(s)
+  const groceries = at.stock.some((l) => !l.ready)
   return (
-    <Popover className="rm-pop-shop wv-shop" title={title} aside={<>{fmtMoney(s.economy.money)} on the card</>} onClose={onClose} style={{ left }}>
+    <Popover
+      className="rm-pop-shop wv-shop"
+      title={title}
+      aside={
+        <>
+          {fmtMoney(s.economy.money)} on the card{groceries && <span className={cx('rm-room', room === 0 && 'rm-room-full')}>{room === 0 ? 'Fridge full' : `Fridge ${fridgeFill(s)}`}</span>}
+        </>
+      }
+      onClose={onClose}
+      style={{ left }}
+    >
       <ul className="rm-list rm-list-tight">
         {at.stock.map((l, i) => {
           const def = foodDef(l.foodId)
@@ -200,7 +212,7 @@ export function ShopPanel({ s, at, left, onBuy, onClose }: { s: GameState; at: S
                   <span>{l.ready ? 'Eat here' : `To the fridge, have ${s.economy.fridge[l.foodId] ?? 0}`}</span>
                 </span>
               </div>
-              <Button size="sm" variant="primary" keyHint={i < 9 ? String(i + 1) : undefined} disabled={s.economy.money < l.price} onClick={() => onBuy(l.foodId)}>
+              <Button size="sm" variant="primary" keyHint={i < 9 ? String(i + 1) : undefined} disabled={s.economy.money < l.price || (!l.ready && room === 0)} onClick={() => onBuy(l.foodId)}>
                 Buy
               </Button>
             </li>
@@ -253,23 +265,5 @@ export function ErrandNote({ s, onGo }: { s: GameState; onGo: (spot: SpotId) => 
       <b>{owed.ask.errand.do}</b>
       <span>{errandWhere(owed.ask)}</span>
     </button>
-  )
-}
-
-/** How hungry you are, and the food on its way. */
-export function HungerChip({ s }: { s: GameState }) {
-  const h = hungerWord(s.economy.hunger)
-  const d = s.economy.delivery
-  return (
-    <div className={cx('wv-hunger', h.tone === 'bad' && 'wv-hunger-bad')} aria-label={`Hunger: ${h.word}`}>
-      <span className={`rm-word-${h.tone}`}>{h.word}</span>
-      <Meter value={s.economy.hunger / 100} tone={h.tone === 'good' ? 'good' : h.tone === 'warn' ? 'warn' : 'alarm'} size="sm" label="Hunger" marks={[{ at: 0.25, tone: 'bad' }]} />
-      {d && (
-        <span className="wv-food">
-          <i className="rm-scooter" aria-hidden="true" />
-          {d.eta > 0 ? fmtTimer(d.eta) : 'At the door'}
-        </span>
-      )}
-    </div>
   )
 }

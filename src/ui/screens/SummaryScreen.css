@@ -278,3 +278,7 @@
 .sc-shop-have { font-size: 11px; font-weight: 600; color: var(--game-dim); white-space: nowrap; }
 .sc-shop-price { font-size: 16px; font-weight: 880; font-style: italic; font-stretch: 110%; color: var(--game-lamp); text-align: right; }
 .sc-shop-also { font-size: 11.5px; font-weight: 600; line-height: 1.35; color: var(--game-dim); }
+/* (user, 2026-12-06) The night sells nothing: the fridge's things, a count each, and how full it is. */
+.sc-shop-room { font-size: 12px; font-weight: 700; color: var(--game-dim); }
+.sc-shop-item.sc-shop-have-row { grid-template-columns: minmax(0, 1fr) auto; cursor: default; }
+.sc-shop-item.sc-shop-have-row:hover { background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--game-line); }

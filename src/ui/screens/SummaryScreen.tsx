@@ -1,20 +1,19 @@
 // The end-of-day report, laid out like the desk at night: the government's appraisal form with the grade
-// stamped on it, tomorrow's front page, the bank receipt with a running total, what Civilatum gained, and a
-// grocery list for tomorrow. One timeline lands the stamp, ticks the receipt and counts the numbers up. The run
-// saves when the report opens and after every purchase, so closing the tab here keeps the day.
+// stamped on it, tomorrow's front page, the bank receipt with a running total, what Civilatum gained, and the fridge:
+// how fed you are and what is in it. One timeline lands the stamp, ticks the receipt and counts the numbers up. The
+// run saves when the report opens, so closing the tab here keeps the day.
+// (user, 2026-12-06) The night sells nothing: groceries are only at the bodega (DESIGN, "Money and food").
 // (user, 2026-11-28) "Too many words." The report keeps its data (the grade, the remarks, the ledger, the headlines,
 // the progress) and drops the captions that explained it.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { GROCERIES } from '../../content/food'
 import { TIERS } from '../../content/tiers'
-import { ECONOMY, foodDef } from '../../sim/systems/economy'
-import type { DaySummary, GameState, LedgerEntry, SummaryLine } from '../../sim/types'
+import { ECONOMY, foodDef, fridgeCount } from '../../sim/systems/economy'
+import type { DaySummary, GameState, SummaryLine } from '../../sim/types'
 import { fmtMoney } from '../../sim/util'
 import { sfx } from '../audio'
-import { Button, Delta, DevPane, Kbd, NumberPop, SegmentedMeter, Stage, StatusPill, cx } from '../kit'
+import { Badge, Button, Delta, DevPane, NumberPop, SegmentedMeter, Stage, StatusPill, cx } from '../kit'
 import { CivPreview } from '../preview/CivPreview'
-import { digitOf } from '../shell/keys'
 import { act, getState, useGame } from '../store'
 import { TIER_WEIGHTS, gradeLetter, gradeRemark, gradeTone } from './copy'
 import { KEY_GATES, stepAt, useScreenKeys, useTimeline } from './hooks'
@@ -37,14 +36,6 @@ const T_PROGRESS_DUR = 1300
 
 const foodName = (id: string): string => foodDef(id)?.name ?? id
 
-/** What the report opened on: the balance and today's ledger, before any of tonight's shopping. */
-interface Opened {
-  summary: DaySummary | null
-  money: number
-  ledger: LedgerEntry[]
-}
-const opened = (s: GameState): Opened => ({ summary: s.summary, money: s.economy.money, ledger: s.economy.ledger.map((e) => ({ ...e })) })
-
 function fallbackSummary(s: GameState): DaySummary {
   return { day: s.clock.day, grade: s.job.lastGrade, money: [], notes: [], headlines: [], progressGained: 0, tier: s.project.tier }
 }
@@ -52,12 +43,8 @@ function fallbackSummary(s: GameState): DaySummary {
 export function SummaryScreen() {
   const s = useGame()
   const sum = s.summary ?? fallbackSummary(s)
-  // The books when this night's report opened; anything spent after that is tonight's shopping.
-  const [base, setBase] = useState(() => opened(s))
-  const fresh = base.summary === s.summary ? base : opened(s)
-  if (fresh !== base) setBase(fresh)
-  const closing = fresh.money
-  const { opening, rows } = ledgerRows(sum.money, fresh.ledger, closing)
+  const closing = s.economy.money
+  const { opening, rows } = ledgerRows(sum.money, s.economy.ledger, closing)
   const rowStep = Math.min(T_ROW_STEP, T_LEDGER_MAX / Math.max(1, rows.length))
   const total = Math.max(T_STAMP + 400, T_NOTES + sum.notes.length * T_NOTE_STEP, T_LEDGER + rows.length * rowStep + T_ROW_COUNT, T_PROGRESS + T_PROGRESS_DUR) + 150
   const { t, done, skip } = useTimeline(total)
@@ -70,23 +57,11 @@ export function SummaryScreen() {
     sfx('close', 'home')
     act({ type: 'clock/nextDay' })
   }
-  const buy = (foodId: string) => {
-    const before = s.economy.fridge[foodId] ?? 0
-    act({ type: 'economy/buyFood', foodId, qty: 1 })
-    const bought = (s.economy.fridge[foodId] ?? 0) > before
-    sfx(bought ? 'click' : 'deny', 'home')
-    if (bought) setSaved(saveGame(getState()))
-  }
-  // Enter always sleeps (the grocery buttons are out of the Tab order, so they never take it); digits buy.
+  // Enter sleeps. Nothing here sells anything, so the digits do nothing.
   const ready = useScreenKeys((e) => {
     if (e.key === 'Enter') {
       if (done) sleep()
       else skip()
-      return true
-    }
-    const food = SHELF[digitOf(e) - 1]
-    if (food) {
-      buy(food.id)
       return true
     }
   }, KEY_GATES.summary)
@@ -126,9 +101,9 @@ export function SummaryScreen() {
 
         <Appraisal summary={sum} t={t} />
         <FrontPage summary={sum} s={s} />
-        <Receipt opening={opening} rows={rows} rowStep={rowStep} t={t} money={s.economy.money} closing={closing} brokeDays={s.economy.brokeDays} />
+        <Receipt opening={opening} rows={rows} rowStep={rowStep} t={t} money={closing} brokeDays={s.economy.brokeDays} />
         <Progress summary={sum} s={s} t={t} />
-        <Groceries s={s} onBuy={buy} />
+        <Groceries s={s} />
       </div>
     </Stage>
   )
@@ -270,7 +245,6 @@ function Receipt({
   rowStep,
   t,
   money,
-  closing,
   brokeDays,
 }: {
   opening: number
@@ -278,7 +252,6 @@ function Receipt({
   rowStep: number
   t: number
   money: number
-  closing: number
   brokeDays: number
 }) {
   // The running total counts through each row as it lands.
@@ -296,7 +269,6 @@ function Receipt({
     const el = list.current
     if (el) el.scrollTop = el.scrollHeight
   }, [landed, money])
-  const shopping = money - closing
   const balance = settled ? money : shown
   return (
     <div className="sc-receipt-wrap">
@@ -322,15 +294,6 @@ function Receipt({
             </div>
           )
         })}
-        {shopping !== 0 && (
-          <div className="sc-rc-row sc-in">
-            <span>Groceries for tomorrow</span>
-            <b className={shopping >= 0 ? 'sc-pos' : 'sc-neg'}>
-              <Delta value={shopping} format={fmtMoney} />
-            </b>
-            <em>{fmtMoney(money)}</em>
-          </div>
-        )}
       </div>
       <footer className="sc-rc-total">
         <span>Balance</span>
@@ -401,57 +364,41 @@ function Progress({ summary, s, t }: { summary: DaySummary; s: GameState; t: num
   )
 }
 
-// The shop sells what the economy sells into the fridge; a digit key buys one.
-const SHELF = GROCERIES.slice(0, 9)
-
-function Groceries({ s, onBuy }: { s: GameState; onBuy: (id: string) => void }) {
+/**
+ * (user, 2026-12-06) Groceries only at the bodega: the night's Groceries panel shows how fed you are and what is in the
+ * fridge, and sells nothing. An empty fridge says where food is, in a few words (user, 2026-11-28: "Too many words.").
+ */
+function Groceries({ s }: { s: GameState }) {
   const hunger = Math.round(s.economy.hunger)
-  // Fridge food the shop does not sell (leftovers), so the list still shows everything you have.
-  const other = Object.entries(s.economy.fridge).filter(([id, n]) => n > 0 && !SHELF.some((f) => f.id === id))
+  const fridge = Object.entries(s.economy.fridge).filter(([, n]) => n > 0)
   return (
     <section className="sc-shop" aria-label="Groceries">
       <header>
         <h2>Groceries</h2>
-        <span className={cx('sc-shop-money', s.economy.money < 0 && 'sc-shop-broke')}>
-          <NumberPop value={s.economy.money} format={fmtMoney} upIs="good" />
+        <span className="sc-shop-room">
+          Fridge {fridgeCount(s)} of {ECONOMY.fridgeSize}
         </span>
       </header>
       <p className="sc-shop-hunger">
         Fed <b className={hunger < ECONOMY.hangryBelow ? 'sc-neg' : hunger < ECONOMY.hangryBelow + 20 ? 'sc-warn' : ''}>{hunger}%</b>
       </p>
-      <ul className="sc-shop-list">
-        {SHELF.map((f, i) => {
-          const have = s.economy.fridge[f.id] ?? 0
-          const afford = f.price <= s.economy.money
-          return (
-            <li key={f.id} title={f.blurb}>
-              <button
-                type="button"
-                tabIndex={-1} // a digit buys it; Tab never parks Enter on a purchase
-                className={cx('sc-shop-item', !afford && 'sc-shop-cant')}
-                aria-disabled={!afford}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => onBuy(f.id)}
-              >
-                <Kbd k={String(i + 1)} size="md" />
-                <span className="sc-shop-name">
-                  <b>{f.name}</b>
-                  <small>+{f.hunger}</small>
-                </span>
-                <span className="sc-shop-have">
-                  {have > 0 && (
-                    <>
-                      have <NumberPop value={have} />
-                    </>
-                  )}
-                </span>
-                <span className="sc-shop-price">{fmtMoney(f.price)}</span>
-              </button>
+      {fridge.length === 0 ? (
+        <p className="sc-shop-also">Empty. Food is at the bodega, out front.</p>
+      ) : (
+        <ul className="sc-shop-list">
+          {fridge.map(([id, n]) => (
+            <li key={id} className="sc-shop-item sc-shop-have-row" title={foodDef(id)?.blurb}>
+              <span className="sc-shop-name">
+                <b>{foodName(id)}</b>
+                <small>+{foodDef(id)?.hunger ?? 0}</small>
+              </span>
+              <Badge tone="warn" showZero>
+                {n}
+              </Badge>
             </li>
-          )
-        })}
-      </ul>
-      {other.length > 0 && <p className="sc-shop-also">Also in the fridge: {other.map(([id, n]) => `${n} ${foodName(id)}`).join(', ')}.</p>}
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

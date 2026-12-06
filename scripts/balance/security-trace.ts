@@ -47,7 +47,6 @@ for (;;) {
   } else if (ph === 'summary') {
     report(`d${s.clock.day} grade ${s.summary?.grade}`)
     if (s.clock.day >= days) break
-    pol.onSummary(p)
     dispatch(s, { type: 'clock/nextDay' })
     settle()
   } else {

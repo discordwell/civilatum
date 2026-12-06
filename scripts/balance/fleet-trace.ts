@@ -73,7 +73,6 @@ for (;;) {
     drag = 0
     keep = 0
     if (s.clock.day >= days) break
-    pol.onSummary(p)
     dispatch(s, { type: 'clock/nextDay' })
     settle()
   } else {

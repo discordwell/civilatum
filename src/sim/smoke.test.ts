@@ -11,6 +11,7 @@ import { CARDS } from '../content/cards'
 import { canUse, canUseAt, isWorkHours } from './util'
 import { currentCard } from './systems/agents'
 import { researchLeft, upgradeStatus } from './systems/upgrades'
+import { fridgeRoom } from './systems/economy'
 import { lookAt, stateProblems as problems, workTheJob } from './testkit'
 
 // ---------- the player: a pure function of the state, so a saved game continues exactly as the live one ----------
@@ -57,7 +58,7 @@ function prompt(s: GameState, a: Agent): void {
   dispatch(s, { type: 'agents/send', agentId: a.id })
 }
 
-/** Lunch from the fridge when hungry (walking to it first), groceries at night. */
+/** Lunch from the fridge when hungry (walking to it first). */
 function eat(s: GameState): boolean {
   if (s.economy.hunger > 35 || !(s.economy.fridge.ramen ?? 0) || s.player.busy) return false
   if (!canUseAt(s, 'room/fridge')) {
@@ -68,10 +69,21 @@ function eat(s: GameState): boolean {
   return true
 }
 
+/** Groceries at the bodega, out front, once work hours end and the fridge runs low (it holds four things). */
+function shop(s: GameState): boolean {
+  if (isWorkHours(s) || (s.economy.fridge.ramen ?? 0) >= 2 || fridgeRoom(s) < 2 || s.economy.money <= 50 || s.player.busy) return false
+  if (!canUseAt(s, 'street/bodega')) {
+    if (s.player.goTo?.spot !== 'street/bodega') dispatch(s, { type: 'player/goTo', spot: 'street/bodega', use: false })
+    return true
+  }
+  dispatch(s, { type: 'economy/shop', foodId: 'ramen', qty: 4 })
+  return true
+}
+
 /** Twenty seconds on the work laptop, twenty on the home laptop, through work hours; the evening at home. */
 function player(s: GameState): void {
   if (s.clock.phase !== 'day') return
-  if (eat(s)) return
+  if (eat(s) || shop(s)) return
   const atWork = isWorkHours(s) && s.clock.elapsedSec % 40 < 20
   lookAt(s, atWork ? 'work' : 'home')
   if (atWork) workTheJob(s)
@@ -91,7 +103,6 @@ function playDay(s: GameState, found: string[], until: (s: GameState) => boolean
 
 function night(s: GameState): void {
   if (s.clock.phase !== 'summary') return
-  if ((s.economy.fridge.ramen ?? 0) < 2 && s.economy.money > 50) dispatch(s, { type: 'economy/buyFood', foodId: 'ramen', qty: 4 })
   dispatch(s, { type: 'clock/nextDay' })
 }
 

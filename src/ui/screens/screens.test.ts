@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { GROCERIES } from '../../content/food'
 import { TIERS } from '../../content/tiers'
 import { createGame, dispatch, step } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
@@ -155,12 +154,12 @@ describe('save file', () => {
   })
 
   // Regression: only the morning brief saved, so closing the tab on the night summary threw away the whole day.
-  it('saves at the night summary, groceries and all, and Continue opens that night', () => {
+  it('saves at the night summary, the fridge and all, and Continue opens that night', () => {
     const s = createGame(11, 'standard')
     dispatch(s, { type: 'clock/startDay' })
     play(s, 1200)
     expect(s.clock.phase).toBe('summary')
-    dispatch(s, { type: 'economy/buyFood', foodId: GROCERIES[3]!.id, qty: 1 })
+    s.economy.fridge = { ...s.economy.fridge, microwave_lasagna: 1 }
     expect(saveGame(s, 5)).toBe(true)
     const read = readSave()
     expect(read.ok).toBe(true)
@@ -168,7 +167,7 @@ describe('save file', () => {
     expect(read.info).toMatchObject({ day: 1, phase: 'summary', money: s.economy.money, tier: s.project.tier })
     expect(read.state.economy.fridge).toEqual(s.economy.fridge)
     expect(read.state.project.progress).toBe(s.project.progress)
-    expect(continueCopy(read.info)).toEqual({ button: 'Continue night 1', opens: 'Opens the day 1 night report, groceries and all' })
+    expect(continueCopy(read.info)).toEqual({ button: 'Continue night 1', opens: 'Opens the day 1 night report' })
     const sleep = (g: GameState) => {
       dispatch(g, { type: 'clock/nextDay' })
       return JSON.stringify({ ...g, outbox: [] })
@@ -638,7 +637,7 @@ describe('copy', () => {
     expect(morningTip(s)).toMatch(/Job security is low/)
     s.job.security = 80
     s.incident.nodes = []
-    expect(morningTip(s)).toMatch(/fridge empty\. Order delivery/)
+    expect(morningTip(s)).toMatch(/fridge empty\. Click Hunger for Hungr/)
     s.economy.fridge = { ramen: 1 }
     expect(morningTip(s)).toMatch(/typing is slow/)
     s.economy.hunger = ECONOMY.hangryBelow + 5

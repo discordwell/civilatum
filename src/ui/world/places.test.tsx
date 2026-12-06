@@ -144,7 +144,7 @@ describe('the prompt at a spot (user, 2026-11-28: "Too many words.")', () => {
         for (const food of [false, true]) {
           const s = standAt(sp.id)
           if (knock) s.neighbors.knock = { neighborId: 'kip', why: { kind: 'ask', askId: 'kip-matcha' }, timeLeft: 30, timeTotal: 30, open: false }
-          if (food) s.economy.delivery = { foodId: 'delivery_burrito', eta: 0 }
+          if (food) s.economy.delivery = { foodId: 'delivery_burrito', eta: 0, window: { from: 600, to: 630 } }
           for (const l of promptFor(s)?.lines ?? []) expect(words(l.words).length, `${sp.id} ${l.words}`).toBeLessThanOrEqual(2)
         }
       }

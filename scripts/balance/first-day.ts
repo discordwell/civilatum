@@ -62,7 +62,6 @@ function playOn(s: GameState, name: keyof typeof PROFILES, seed: number): Day2 {
     } else if (ph === 'summary') {
       if (s.clock.day === 2) end2 = s.job.security
       if (s.clock.day >= 4) break
-      pol.onSummary(p)
       dispatch(s, { type: 'clock/nextDay' })
       p.observe(s.outbox)
       s.outbox.splice(0)

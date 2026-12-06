@@ -334,8 +334,9 @@ describe('what needs you there', () => {
     expect(s.player.busy).toMatchObject({ kind: 'eating', then: 'room', thenX: 36 })
   })
 
-  it('orders on the phone anywhere you stand', () => {
+  it('orders on the phone anywhere you stand, once hangry', () => {
     const s = day()
+    s.economy.hunger = 10
     act(s, { type: 'player/goTo', spot: 'lobby/couch', use: false })
     until(s, settled)
     act(s, { type: 'economy/order', foodId: 'oat_latte' })
@@ -388,6 +389,7 @@ describe('what needs you there', () => {
 
   it('takes a delivery at your door: it waits there until you come', () => {
     const s = day()
+    s.economy.hunger = 10
     act(s, { type: 'player/look', view: 'room' })
     act(s, { type: 'economy/order', foodId: 'delivery_burrito' })
     act(s, { type: 'player/look', view: 'work' })
@@ -470,9 +472,9 @@ describe('the shops', () => {
     act(s, { type: 'economy/shop', foodId: 'delivery_burrito' })
     expect(money - s.economy.money).toBe(Math.round(price('delivery_burrito') * (1 - BODEGA_DISCOUNT)))
     expect(money - s.economy.money).toBe(11)
-    const ramen = s.economy.fridge.ramen ?? 0
+    s.economy.fridge = {}
     act(s, { type: 'economy/shop', foodId: 'ramen', qty: 3 })
-    expect(s.economy.fridge.ramen).toBe(ramen + 3)
+    expect(s.economy.fridge.ramen).toBe(3)
     expect(money - s.economy.money).toBe(11 + 3 * price('ramen'))
   })
 

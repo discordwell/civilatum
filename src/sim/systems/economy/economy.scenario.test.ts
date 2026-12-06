@@ -6,7 +6,7 @@ import { TICK_SEC } from '../../types'
 import type { Action, GameEvent, GameState, Realism, SpotId, View } from '../../types'
 import { endGame } from '../../util'
 import { FOODS } from '../../../content/food'
-import { charge, earn, ECONOMY, spend, typingFactor } from '.'
+import { charge, earn, ECONOMY, fridgeCount, spend, typingFactor } from '.'
 import { MAX_TOASTS, holdOthersStill, sleepNow } from '../../testkit'
 
 type Log = GameEvent[]
@@ -57,6 +57,11 @@ function goTo(s: GameState, log: Log, view: View): void {
   else act(s, log, { type: 'player/look', view })
   for (let i = 0; i < 100 && (s.player.goTo || s.player.busy) && s.clock.phase === 'day'; i++) tick(s, log)
 }
+/** Walk to the bodega's window, out front, and wait until you stand there. */
+function toBodega(s: GameState, log: Log): void {
+  act(s, log, { type: 'player/goTo', spot: 'street/bodega', use: false })
+  for (let i = 0; i < 400 && (s.player.goTo || s.player.busy) && s.clock.phase === 'day'; i++) tick(s, log)
+}
 /** Walk to your door and take the delivery waiting there (Up at the door), then wait out the door. */
 function takeDelivery(s: GameState, log: Log): void {
   act(s, log, { type: 'player/goTo', spot: 'room/door' })
@@ -72,7 +77,7 @@ const ledgerLine = (s: GameState, label: string) => s.economy.ledger.find((l) =>
 const at = (h: number, m = 0) => h * 60 + m
 
 describe('a fed day', () => {
-  it('plays a tier-0 day on fridge food, a delivered lunch and an afternoon grocery run', () => {
+  it('plays a tier-0 day on fridge food and an afternoon trip to the bodega, never hangry', () => {
     const { s, log } = start()
     const startMoney = s.economy.money
     let lowest = s.economy.hunger
@@ -84,23 +89,13 @@ describe('a fed day', () => {
     expect(s.player.busy?.kind).toBe('eating')
     play(s, log, 5.2, watch)
     expect(s.player).toMatchObject({ busy: null, view: 'room' })
-
-    act(s, log, { type: 'economy/order', foodId: 'delivery_burrito' })
-    const ordered = s.clock.minute
-    goTo(s, log, 'work')
-    while (s.economy.delivery!.eta > 0) play(s, log, TICK_SEC, watch)
-    expect(s.clock.minute - ordered).toBeCloseTo(ECONOMY.deliveryEtaSec * 2, 0) // 25 real seconds
-    expect(count(log, 'deliveryArrived')).toBe(1)
-    act(s, log, { type: 'player/goTo', spot: 'room/door' }) // the food waits at your door: go and take it
-    while (!s.player.busy || s.player.busy.kind === 'sitting') play(s, log, TICK_SEC, watch)
-    expect(s.player.busy).toMatchObject({ kind: 'delivery', then: 'room' })
-    play(s, log, ECONOMY.doorSec + 0.1, watch)
-    expect(s.player).toMatchObject({ busy: null, view: 'room' }) // still in your room, at the door
     goTo(s, log, 'work')
 
-    playUntil(s, log, at(15), watch)
+    playUntil(s, log, at(14), watch)
+    toBodega(s, log) // out through the lobby to the window
+    act(s, log, { type: 'economy/shop', foodId: 'ramen', qty: 3 }) // room for two: the fridge holds four
+    expect(fridgeCount(s)).toBe(ECONOMY.fridgeSize)
     goTo(s, log, 'room')
-    act(s, log, { type: 'economy/buyFood', foodId: 'ramen', qty: 3 })
     act(s, log, { type: 'economy/eat', foodId: 'ramen' })
     play(s, log, 5.2, watch)
     goTo(s, log, 'home')
@@ -109,17 +104,50 @@ describe('a fed day', () => {
     expect(s.clock.phase).toBe('summary')
     expect(lowest).toBeGreaterThanOrEqual(ECONOMY.hangryBelow)
     expect(count(log, 'hungry')).toBe(0)
-    expect(count(log, 'ate')).toBe(3)
-    expect(s.economy.fridge).toMatchObject({ ramen: 3, cold_pizza: 1 })
-    expect(ledgerLine(s, 'Delivery: Delivery Burrito')).toBe(-19)
-    expect(ledgerLine(s, 'Groceries: Desk Ramen')).toBe(-3)
+    expect(count(log, 'ate')).toBe(2)
+    expect(s.economy.fridge).toMatchObject({ ramen: 2, cold_pizza: 1 })
+    expect(ledgerLine(s, 'Groceries: Desk Ramen')).toBe(-2)
     expect(ledgerLine(s, 'Rent and utilities')).toBe(-ECONOMY.rentPerDay)
     expect(s.summary?.money).toContainEqual({ label: 'Rent and utilities', amount: -ECONOMY.rentPerDay, tone: 'neutral' })
-    expect(s.summary?.money).toContainEqual({ label: 'Food and delivery', amount: -22, tone: 'neutral' })
+    expect(s.summary?.money).toContainEqual({ label: 'Food and delivery', amount: -2, tone: 'neutral' })
     // Every dollar that moved today is on the ledger, and the report card's money column adds up to it.
     expect(ledgerSum(s)).toBeCloseTo(s.economy.money - startMoney, 9)
     const reportCard = s.summary!.money.reduce((sum, l) => sum + (l.amount ?? 0), 0)
     expect(reportCard).toBeCloseTo(s.economy.money - startMoney, 9)
+  })
+})
+
+describe('a hangry afternoon', () => {
+  it('turns hangry on an empty fridge, orders Hungr then and only then, and takes it at the door inside the window', () => {
+    const { s, log } = start()
+    s.economy.fridge = {}
+    const startMoney = s.economy.money
+    playUntil(s, log, at(13))
+    goTo(s, log, 'room')
+    act(s, log, { type: 'economy/order', foodId: 'delivery_burrito' }) // peckish is not hangry
+    expect(s.economy.delivery).toBeNull()
+    goTo(s, log, 'work')
+    while (count(log, 'hungry') === 0) play(s, log, TICK_SEC)
+
+    goTo(s, log, 'room')
+    act(s, log, { type: 'economy/order', foodId: 'delivery_burrito' })
+    const ordered = s.clock.minute
+    const { window } = s.economy.delivery!
+    goTo(s, log, 'work')
+    while (s.economy.delivery!.eta > 0) play(s, log, TICK_SEC)
+    expect(s.clock.minute).toBeGreaterThanOrEqual(window.from - 0.5)
+    expect(s.clock.minute).toBeLessThanOrEqual(window.to + 0.5)
+    expect(s.clock.minute - ordered).toBeGreaterThanOrEqual(30 - 0.5)
+    expect(s.clock.minute - ordered).toBeLessThanOrEqual(60 + 0.5)
+    act(s, log, { type: 'player/goTo', spot: 'room/door' }) // the food waits at your door: go and take it
+    while (!s.player.busy || s.player.busy.kind === 'sitting') play(s, log, TICK_SEC)
+    expect(s.player.busy).toMatchObject({ kind: 'delivery', then: 'room' })
+    play(s, log, ECONOMY.doorSec + 0.1)
+    expect(typingFactor(s)).toBe(1)
+    playToBedtime(s, log)
+    expect(ledgerLine(s, 'Delivery: Delivery Burrito')).toBe(-19)
+    expect(s.summary?.money).toContainEqual({ label: 'Food and delivery', amount: -19, tone: 'neutral' })
+    expect(ledgerSum(s)).toBeCloseTo(s.economy.money - startMoney, 9)
   })
 })
 
@@ -154,7 +182,7 @@ describe('the wrong place, the wrong time', () => {
   const tries: Action[] = [
     { type: 'economy/eat', foodId: 'ramen' },
     { type: 'economy/order', foodId: 'delivery_burrito' },
-    { type: 'economy/buyFood', foodId: 'ramen', qty: 2 },
+    { type: 'economy/shop', foodId: 'ramen', qty: 2 },
   ]
   const snapshot = (s: GameState) => JSON.stringify([s.economy.money, s.economy.fridge, s.economy.delivery, s.economy.hunger, s.player.busy])
   function expectNothing(s: GameState, log: Log): void {
@@ -165,6 +193,7 @@ describe('the wrong place, the wrong time', () => {
 
   it('ignores food actions at either laptop, on the way somewhere, while busy or paused; the fridge away from it', () => {
     const { s, log } = start()
+    s.economy.hunger = 20 // hangry: Hungr would take the order anywhere you stand
     expectNothing(s, log) // at the work laptop
     goTo(s, log, 'home')
     expectNothing(s, log)
@@ -194,7 +223,7 @@ describe('the wrong place, the wrong time', () => {
     expect(s.economy.fridge.ramen).toBe(1) // only the one ramen above was eaten
   })
 
-  it('takes groceries but not meals at the night summary, and nothing before the day starts or after the run', () => {
+  it('sells nothing at the night summary, and nothing before the day starts or after the run', () => {
     const s = createGame(5)
     const log: Log = []
     expectNothing(s, log) // the morning brief
@@ -202,42 +231,40 @@ describe('the wrong place, the wrong time', () => {
     act(s, log, { type: 'clock/startDay' })
     sleepNow(s)
     expect(s.clock.phase).toBe('summary')
-    const money = s.economy.money
-    act(s, log, { type: 'economy/eat', foodId: 'ramen' })
-    act(s, log, { type: 'economy/order', foodId: 'delivery_burrito' })
+    s.economy.hunger = 10
+    expectNothing(s, log)
     expect(s.economy.fridge.ramen).toBe(2)
-    expect(s.economy.delivery).toBeNull()
-    act(s, log, { type: 'economy/buyFood', foodId: 'microwave_lasagna', qty: 2 })
-    expect(s.economy.fridge.microwave_lasagna).toBe(2)
-    expect(s.economy.money).toBe(money - 12)
 
     endGame(s, 'fired', 'Test', 'Test')
     expectNothing(s, log)
   })
 
-  it('refuses nonsense quantities and unknown food', () => {
+  it('refuses nonsense quantities and unknown food, and cuts a huge order to the fridge\'s room', () => {
     const { s, log } = start()
-    goTo(s, log, 'room')
+    s.economy.hunger = 20
+    toBodega(s, log)
     const before = snapshot(s)
-    for (const qty of [0, -3, 0.5, Number.NaN]) act(s, log, { type: 'economy/buyFood', foodId: 'ramen', qty })
-    act(s, log, { type: 'economy/buyFood', foodId: 'caviar', qty: 1 })
+    for (const qty of [0, -3, 0.5, Number.NaN]) act(s, log, { type: 'economy/shop', foodId: 'ramen', qty })
+    act(s, log, { type: 'economy/shop', foodId: 'caviar', qty: 1 })
     act(s, log, { type: 'economy/eat', foodId: 'caviar' })
     act(s, log, { type: 'economy/order', foodId: 'caviar' })
     expect(snapshot(s)).toBe(before)
 
-    act(s, log, { type: 'economy/buyFood', foodId: 'ramen', qty: 1e9 })
-    expect(s.economy.fridge.ramen).toBe(2 + ECONOMY.maxBuyQty)
-    act(s, log, { type: 'economy/buyFood', foodId: 'protein_bar', qty: 2.9 })
-    expect(s.economy.fridge.protein_bar).toBe(2)
+    act(s, log, { type: 'economy/shop', foodId: 'ramen', qty: 1e9 })
+    expect(s.economy.fridge.ramen).toBe(3)
+    expect(fridgeCount(s)).toBe(ECONOMY.fridgeSize)
+    act(s, log, { type: 'economy/shop', foodId: 'protein_bar', qty: 2.9 })
+    expect(s.economy.fridge.protein_bar).toBeUndefined()
   })
 })
 
 describe('the door', () => {
   it('waits at your door while you are out in the hallway, and is taken there from the hallway side', () => {
     const { s, log } = start()
+    s.economy.hunger = 20
     goTo(s, log, 'room')
     act(s, log, { type: 'economy/order', foodId: 'oat_latte' })
-    play(s, log, ECONOMY.deliveryEtaSec - 1.5)
+    play(s, log, s.economy.delivery!.eta - 1.5)
     act(s, log, { type: 'player/look', view: 'hallway' }) // through your door just before the doorbell
     play(s, log, 2)
     expect(count(log, 'deliveryArrived')).toBe(1)
@@ -247,7 +274,7 @@ describe('the door', () => {
     expect(s.economy.delivery).not.toBeNull() // nobody fetches it for you
     act(s, log, { type: 'player/use' }) // Up outside your door
     expect(s.player.busy).toMatchObject({ kind: 'delivery', then: 'hallway' })
-    expect(typingFactor(s)).toBeGreaterThan(1) // the latte's buzz
+    expect(s.economy.caffeineSec).toBeGreaterThan(0) // the latte's buzz
     play(s, log, ECONOMY.doorSec + 0.1)
     expect(s.player).toMatchObject({ busy: null, view: 'hallway' })
     expect(s.economy.delivery).toBeNull()
@@ -255,7 +282,7 @@ describe('the door', () => {
 
   it('does not move while paused, and is eaten cold if bedtime beats it', () => {
     const { s, log } = start()
-    s.economy.hunger = 30
+    s.economy.hunger = 20
     goTo(s, log, 'room')
     act(s, log, { type: 'economy/order', foodId: 'ship_it_sushi' })
     play(s, log, 5)
@@ -277,8 +304,8 @@ describe('the door', () => {
 
   it('declines an order you cannot pay for', () => {
     const { s, log } = start()
+    s.economy.hunger = 20
     goTo(s, log, 'room')
-    act(s, log, { type: 'economy/buyFood', foodId: 'ramen', qty: 1 })
     charge(s, s.economy.money - 10, 'Test: a bad week')
     act(s, log, { type: 'economy/order', foodId: 'delivery_burrito' })
     expect(s.economy.delivery).toBeNull()
@@ -307,9 +334,9 @@ describe('mods at the extremes', () => {
 
   it('caps the coffee buzz however much you drink', () => {
     const { s, log } = start()
+    s.economy.fridge = { energy_drink: ECONOMY.fridgeSize }
     goTo(s, log, 'room')
-    act(s, log, { type: 'economy/buyFood', foodId: 'energy_drink', qty: 10 })
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < ECONOMY.fridgeSize; i++) {
       act(s, log, { type: 'economy/eat', foodId: 'energy_drink' })
       play(s, log, 1.6)
     }
@@ -391,7 +418,7 @@ function randomAction(r: () => number): Action {
     case 0: return { type: 'player/look', view: one(VIEWS) }
     case 1: return { type: 'economy/eat', foodId: one(FOOD_IDS) }
     case 2: return { type: 'economy/order', foodId: one(FOOD_IDS) }
-    case 3: return { type: 'economy/buyFood', foodId: one(FOOD_IDS), qty: one(QTYS) }
+    case 3: return { type: 'player/goTo', spot: 'street/bodega', use: false } // out to the shop that stocks the fridge
     case 4: return { type: 'clock/pause', paused: r() < 0.3 }
     case 5: return { type: 'player/goTo', spot: one(SPOTS), use: r() < 0.5 } // to the fridge, a shop, the door (takes a delivery)
     case 6: return { type: 'economy/shop', foodId: one(FOOD_IDS), qty: one(QTYS) }
@@ -409,7 +436,9 @@ function economyProblems(s: GameState): string[] {
   num('money', e.money, -1e9, 1e9)
   num('hunger', e.hunger, 0, 100)
   num('caffeineSec', e.caffeineSec, 0, ECONOMY.caffeineMaxSec)
-  if (e.delivery) num('delivery.eta', e.delivery.eta, 0, ECONOMY.deliveryEtaSec)
+  if (e.delivery) num('delivery.eta', e.delivery.eta, 0, ECONOMY.deliverySec.max)
+  if (e.delivery && !(e.delivery.window.to - e.delivery.window.from === (ECONOMY.deliverySec.max - ECONOMY.deliverySec.min) * 2)) bad.push('delivery.window')
+  num('fridge things', fridgeCount(s), 0, ECONOMY.fridgeSize)
   for (const [id, n] of Object.entries(e.fridge)) {
     if (!FOODS.some((f) => f.id === id && !f.delivery)) bad.push(`fridge holds ${id}`)
     if (!(Number.isInteger(n) && n > 0)) bad.push(`fridge.${id} = ${n}`)
@@ -453,7 +482,6 @@ describe('a long run', () => {
         problem = firstProblem('day')
       }
       if (problem || s.clock.phase !== 'summary') break
-      for (let i = 0; i < 3; i++) act(s, sink, { type: 'economy/buyFood', foodId: FOOD_IDS[Math.floor(r() * FOOD_IDS.length)]!, qty: QTYS[Math.floor(r() * QTYS.length)]! })
       if (solvent) {
         earn(s, 260, 'Test: stand-in salary')
         act(s, sink, { type: 'clock/pause', paused: false }) // delivers the money event
@@ -488,7 +516,6 @@ describe('replay', () => {
           if (s.clock.paused) act(s, sink, { type: 'clock/pause', paused: false })
           tick(s, sink)
         }
-        act(s, sink, { type: 'economy/buyFood', foodId: 'ramen', qty: 2 })
         act(s, sink, { type: 'clock/nextDay' })
       }
       return JSON.stringify([s.economy, s.compute, s.player, s.rng])

@@ -153,7 +153,8 @@ function filledFixture(): GameState {
   s.player.goTo = { spot: 'room/bed', onArrival: 'use' }
   s.work.signin = { code: '0000', codeIn: 0, typed: 1 }
   s.incident.containing = { nodeId: s.incident.nodes[0]!.id, remaining: 1, total: 2 }
-  s.economy.delivery = { foodId: 'ramen', eta: 1 }
+  s.economy.delivery = { foodId: 'delivery_burrito', eta: 1, window: { from: 600, to: 630 } }
+  s.neighbors.sharedToday = ['pax']
   s.neighbors.knock = { neighborId: s.neighbors.list[0]!.id, why: { kind: 'demand', demandIdx: 0 }, timeLeft: 1, timeTotal: 2, open: false }
   s.neighbors.errand = { neighborId: s.neighbors.list[1]!.id, askId: 'walter-rerail', spot: 'hallway/2C', doing: false }
   s.neighbors.notes = [{ neighborId: s.neighbors.list[2]!.id, askId: 'bea-look', day: 1 }]

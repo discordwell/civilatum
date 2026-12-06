@@ -3,7 +3,7 @@ import { createGame, dispatch, drainOutbox, step } from '../../core'
 import { busyState } from '../../fixtures'
 import { TICK_SEC } from '../../types'
 import type { GameEvent, GameState, SpotId, View } from '../../types'
-import { BUILDING_NAME, NEIGHBORS, PEOPLE } from '../../../content/neighbors'
+import { BUILDING_NAME, NEIGHBORS, PEOPLE, REGULARS } from '../../../content/neighbors'
 import { ASKS, ERRAND_BUSY, asksOf } from '../../../content/asks'
 import type { ErrandAt } from '../../../content/types'
 import { NEIGHBOR_TUNING as T, REVEAL_LINE, askDef, canKnock, friendshipToAsk, neighborDef, recruitedCount, yourDoorFrom } from '.'
@@ -643,6 +643,117 @@ describe('drop-ins', () => {
   })
 })
 
+// ---------- the building feeds people who go out (user, 2026-12-06) ----------
+
+describe('food from the building', () => {
+  /** Say Sure to this ask at your door, then walk to its errand and do it. */
+  function doErrand(s: GameState, askId: string): void {
+    dropIn(s, askId)
+    openUp(s)
+    answer(s, 0)
+    const at = s.neighbors.errand!.spot
+    dispatch(s, { type: 'player/goTo', spot: at })
+    until(s, (st) => st.neighbors.errand === null, 200)
+    expect(s.neighbors.errand).toBeNull()
+  }
+
+  it('an errand that ends in food feeds you there and then: its thanks names it, hunger up, capped at 100', () => {
+    const ask = askDef('dana-shush')
+    expect(ask.fed).toEqual({ what: 'fruit pouch', hunger: 25 })
+    const s = newDay()
+    s.mods.hungerRate = 0
+    s.economy.hunger = 40
+    drainOutbox(s)
+    doErrand(s, 'dana-shush')
+    expect(s.economy.hunger).toBe(65)
+    expect(raised(drainOutbox(s), 'fed')).toEqual([{ type: 'fed', neighborId: 'dana', hunger: 25 }])
+    expect(s.toasts.some((x) => x.text === `Dana: ${ask.thanks}` && x.text.includes('fruit pouch'))).toBe(true)
+    expect(s.player.busy).toBeNull() // eaten there and then: no time of its own
+
+    const full = newDay()
+    full.economy.hunger = 90
+    doErrand(full, 'dana-shush')
+    expect(full.economy.hunger).toBe(100)
+  })
+
+  it('an errand without food changes no hunger', () => {
+    const s = newDay()
+    expect(askDef('kip-matcha').fed).toBeUndefined()
+    s.economy.hunger = 50
+    drainOutbox(s)
+    s.mods.hungerRate = 0
+    doErrand(s, 'kip-matcha')
+    expect(s.economy.hunger).toBe(50)
+    expect(raised(drainOutbox(s), 'fed')).toEqual([])
+  })
+
+  /** Pax on the lobby couch, liking you this much, and you hungry this much, with hunger held still. */
+  function lobby(friendshipWithPax: number, hunger: number): GameState {
+    const s = newDay()
+    s.mods.hungerRate = 0
+    door(s, 'pax').friendship = friendshipWithPax
+    s.economy.hunger = hunger
+    drainOutbox(s)
+    return s
+  }
+  const pax = REGULARS.find((r) => r.id === 'pax')!
+
+  it('a regular at friendship 2 shares once a day, walking past: no visit, no friendship moved, only a line', () => {
+    expect(T.sharesAt).toBe(2)
+    expect(pax.shares.hunger).toBe(25)
+    const s = lobby(T.sharesAt, 50)
+    walkTo(s, 'street/entrance') // out through the lobby, past the couch, without stopping
+    expect(s.economy.hunger).toBe(75)
+    expect(raised(drainOutbox(s), 'fed')).toEqual([{ type: 'fed', neighborId: 'pax', hunger: 25 }])
+    expect(s.toasts.filter((x) => x.text === `Pax: ${pax.shares.line}`)).toHaveLength(1)
+    expect(s.toasts.some((x) => /\d/.test(x.text) && x.text.startsWith('Pax'))).toBe(false) // before the reveal: no number
+    expect(s.neighbors.convo).toBeNull()
+    expect(friendship(s, 'pax')).toBe(T.sharesAt)
+    expect(door(s, 'pax').status).toBe('stranger')
+
+    s.economy.hunger = 50
+    walkTo(s, 'lobby/couch') // walking up to him, the same day
+    expect(s.economy.hunger).toBe(50)
+    expect(raised(drainOutbox(s), 'fed')).toEqual([])
+
+    nextMorning(s) // tomorrow he shares again
+    s.economy.hunger = 50
+    walkTo(s, 'lobby/couch')
+    expect(s.economy.hunger).toBe(75)
+  })
+
+  it('not at friendship 1, and not when the food would not fit under 100', () => {
+    const cold = lobby(T.sharesAt - 1, 50)
+    walkTo(cold, 'lobby/couch')
+    expect(cold.economy.hunger).toBe(50)
+
+    const full = lobby(T.sharesAt, 76)
+    walkTo(full, 'lobby/couch')
+    expect(full.economy.hunger).toBe(76)
+    expect(raised(drainOutbox(full), 'fed')).toEqual([])
+    full.economy.hunger = 75 // now it fits
+    run(full, 0.2)
+    expect(full.economy.hunger).toBe(100)
+  })
+
+  it('each regular shares their own food: Mina tomatoes, Pax a slice, Gus a day-old burrito', () => {
+    expect(REGULARS.map((r) => [r.id, r.shares.hunger])).toEqual([
+      ['mina', 15],
+      ['pax', 25],
+      ['gus', 40],
+    ])
+    for (const r of REGULARS) expect(r.shares.line.length).toBeGreaterThan(0)
+    const s = newDay()
+    s.mods.hungerRate = 0
+    door(s, 'gus').friendship = 4
+    s.economy.hunger = 30
+    walkTo(s, 'street/bodega') // the shop's spot: the share comes, the shop and its keeper's visit do not
+    expect(s.economy.hunger).toBe(70)
+    expect(s.neighbors.convo).toBeNull()
+    expect(friendship(s, 'gus')).toBe(4)
+  })
+})
+
 // ---------- the reveal ----------
 
 describe('the reveal', () => {
@@ -728,6 +839,18 @@ describe('content', () => {
       expect(a.errand.seconds).toBeGreaterThan(0)
       if (a.errand.at === 'theirs') expect(neighborSpot(a.who)).toBeDefined()
       for (const line of [a.text, a.yes, a.thanks, a.no, a.ignored]) expect(line.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('about a third of the asks end in food, one each, out in the building and never in your doorway, the thanks naming it', () => {
+    const feeding = ASKS.filter((a) => a.fed)
+    expect(feeding).toHaveLength(ASKS.length / 3)
+    expect(new Set(feeding.map((a) => a.who))).toEqual(new Set(PEOPLE.map((p) => p.id)))
+    for (const a of feeding) {
+      expect(a.errand.at, a.id).not.toBe('yours')
+      expect(a.fed!.hunger, a.id).toBeGreaterThanOrEqual(25)
+      expect(a.fed!.hunger, a.id).toBeLessThanOrEqual(40)
+      expect(a.thanks.toLowerCase(), a.id).toContain(a.fed!.what.toLowerCase())
     }
   })
 

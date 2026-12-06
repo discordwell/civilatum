@@ -266,7 +266,6 @@ export function runGame(o: RunOptions): GameResult {
       watch(ticks * TICK_SEC)
       days.push(tally.record(s))
       if (s.clock.day >= o.maxDays) break
-      policy.onSummary(p)
       dispatch(s, { type: 'clock/nextDay' })
       settle(p)
     } else {

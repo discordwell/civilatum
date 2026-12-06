@@ -78,6 +78,11 @@ export interface AskDef {
   errand: { at: ErrandAt; do: string; seconds: number } // `do`: the errand spot's prompt, at most two words
   yes: string // their reply to "Sure"
   thanks: string // once it is done
+  /**
+   * (user, 2026-12-06) The building feeds people who go out: food with their thanks, eaten there and then. `what` is
+   * named in the thanks line; `hunger` is what it is worth (25 to 40). Only an errand out in the building has it.
+   */
+  fed?: { what: string; hunger: number }
   no: string // their reply to "Not now"
   ignored: string // the note under your door when nobody answered
 }
@@ -98,6 +103,11 @@ export interface NeighborDef {
 /** A regular: a neighbour found at a spot of the world instead of behind a hallway door (sim/world.ts). */
 export interface RegularDef extends NeighborDef {
   at: SpotId
+  /**
+   * (user, 2026-12-06) The regulars share: once a day, with friendship at NEIGHBOR_TUNING.sharesAt, walking up to or
+   * past their spot gets you `what` (worth `hunger`), eaten there and then, with `line` in their voice.
+   */
+  shares: { what: string; hunger: number; line: string }
 }
 
 export interface PostDef { id: string; handle: string; name: string; text: string; category: PostCategory; heatStage?: number; minTier?: number; about?: 'breach' | 'boss' | 'meeting' | 'press' }

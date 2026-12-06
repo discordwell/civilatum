@@ -134,7 +134,6 @@ export interface Task {
 export interface Brain {
   decide(p: Player): Task | null
   onDayStart?(p: Player): void
-  onSummary?(p: Player): void
 }
 
 /** The laptop an action needs your hands on, and the home tab if it needs one. null: not a laptop action. */
@@ -174,7 +173,6 @@ function canTakeHere(s: GameState, a: Action): boolean {
     case 'economy/eat':
       return canUseAt(s, 'room/fridge')
     case 'economy/order':
-    case 'economy/buyFood':
       return onYourFeet(s)
     case 'economy/shop':
       return onYourFeet(s) && shopFor(whereOf(s.player), a.foodId) !== null

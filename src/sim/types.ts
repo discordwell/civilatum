@@ -321,7 +321,9 @@ export interface EconomyState {
   ledger: LedgerEntry[] // today's
   hunger: number // 100 = full, 0 = hangry
   fridge: Record<string, number> // food id -> count
-  delivery: { foodId: string; eta: number } | null // seconds; eta <= 0 means it is at the door
+  // eta: seconds; eta <= 0 means it is at the door. window: the in-game minutes it was promised between (the phone and
+  // the order's toast show these, never the minute eta lands on).
+  delivery: { foodId: string; eta: number; window: { from: number; to: number } } | null
   brokeDays: number
   caffeineSec: number // seconds of coffee buzz left; typing is faster while > 0
 }
@@ -469,6 +471,7 @@ export interface NeighborsState {
   errand: Errand | null
   notes: DoorNote[] // under your door, newest last
   revealed: boolean // the game has said that other people have accounts: from then the UI may show friendship
+  sharedToday: string[] // the regulars who have shared their food with you today (NEIGHBOR_TUNING.sharesAt)
 }
 
 // ---------- feed (owner: feed) ----------
@@ -605,9 +608,8 @@ export type Action =
   | { type: 'feed/postScreenshot' }
   // food
   | { type: 'economy/eat'; foodId: string } // at the fridge
-  | { type: 'economy/order'; foodId: string } // the phone, anywhere you stand
-  | { type: 'economy/buyFood'; foodId: string; qty: number } // groceries: at the night summary, or the phone
-  | { type: 'economy/shop'; foodId: string; qty?: number } // at a shop spot that stocks it (world.ts SPOTS stock)
+  | { type: 'economy/order'; foodId: string } // Hungr on the phone, anywhere you stand, only while you are hangry
+  | { type: 'economy/shop'; foodId: string; qty?: number } // at a shop spot that stocks it (world.ts SPOTS stock): the only way to stock the fridge
   | { type: 'economy/takeDelivery' } // at your door, once it has come
   // hallway
   | { type: 'neighbors/knock'; neighborId: string }
@@ -667,6 +669,7 @@ export type GameEvent =
   | { type: 'spotUsed'; spot: SpotId } // Up at a spot with nothing of the sim's behind it (the fridge, a shop's window, the mailboxes): the UI opens it
   | { type: 'hungry' }
   | { type: 'ate'; foodId: string }
+  | { type: 'fed'; neighborId: string; hunger: number } // a neighbour handed you food, eaten there and then (an errand's thanks, a regular's share)
   | { type: 'deliveryArrived'; foodId: string }
   | { type: 'neighborRecruited'; neighborId: string }
   | { type: 'neighborRefused'; neighborId: string }

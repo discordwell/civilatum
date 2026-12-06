@@ -140,7 +140,7 @@ export function bestText(realism: Realism, runDays: number, record: WinRecord | 
 /** The title's Continue button, and the screen it opens. */
 export function continueCopy(info: { day: number; phase: 'brief' | 'summary' }): { button: string; opens: string } {
   return info.phase === 'summary'
-    ? { button: `Continue night ${info.day}`, opens: `Opens the day ${info.day} night report, groceries and all` }
+    ? { button: `Continue night ${info.day}`, opens: `Opens the day ${info.day} night report` }
     : { button: `Continue day ${info.day}`, opens: `Opens the day ${info.day} morning brief` }
 }
 
@@ -200,9 +200,10 @@ export const TIPS: readonly Tip[] = [
   { urgent: true, when: (s) => s.job.security < 40, text: 'Job security is low. Answer pings before prompts.' },
   { urgent: true, when: (s) => s.incident.nodes.some((n) => n.state === 'compromised'), text: 'Compromised systems drain job security. Contain first.' },
   // Below the hangry line typing slows down: the tip says so, since the hunger number alone does not.
-  { urgent: true, when: (s) => isHangry(s) && fridgeEmpty(s), text: 'Starving, fridge empty. Order delivery from the room.' },
+  // (user, 2026-12-06) Groceries only at the bodega; Hungr only while hangry (a click on Hunger, up top).
+  { urgent: true, when: (s) => isHangry(s) && fridgeEmpty(s), text: 'Starving, fridge empty. Click Hunger for Hungr.' },
   { urgent: true, when: (s) => isHangry(s), text: 'Starving: typing is slow. Eat from the fridge.' },
-  { urgent: true, when: (s) => hungry(s) && fridgeEmpty(s), text: 'Hungry, fridge empty. Order delivery from the room.' },
+  { urgent: true, when: (s) => hungry(s) && fridgeEmpty(s), text: 'Hungry, fridge empty. The bodega is out front.' },
   { urgent: true, when: (s) => hungry(s), text: 'Getting hungry. The fridge is one arrow key away.' },
   { urgent: true, when: (s) => s.job.heat >= 60, text: 'Heat is high. Code after 5, or research opsec.' },
   { urgent: true, when: (s) => s.economy.money < 120, text: 'Money is tight. Cloud boxes bill at day end.' },

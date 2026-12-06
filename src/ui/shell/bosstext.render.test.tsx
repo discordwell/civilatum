@@ -131,7 +131,7 @@ describe('a text from your boss, drawn where it lands', () => {
 })
 
 describe('the phone keeps your boss texts', () => {
-  const phone = (s: GameState) => renderToStaticMarkup(<PhonePanel s={s} onOrder={() => {}} onBuy={() => {}} onClose={() => {}} />)
+  const phone = (s: GameState) => renderToStaticMarkup(<PhonePanel s={s} onOrder={() => {}} onClose={() => {}} />)
 
   it('nothing until she has texted', () => {
     const s = at('room', 50)
@@ -152,11 +152,12 @@ describe('the phone keeps your boss texts', () => {
     expect(html).toContain('Day 2, 9:')
   })
 
-  it('sits under Delivery and Groceries, so the food stays in view when the phone opens', () => {
+  it('sits under Hungr, so the food stays in view when the phone opens', () => {
     const s = at('room', 50)
     settleAt(s, 20)
     const html = phone(s)
-    expect(html.indexOf('Groceries')).toBeGreaterThan(0)
-    expect(html.indexOf('rm-texts')).toBeGreaterThan(html.indexOf('Groceries'))
+    expect(html.indexOf('Hungr')).toBeGreaterThan(0)
+    expect(html.indexOf('rm-texts')).toBeGreaterThan(html.lastIndexOf('rm-hungr'))
+    expect(html).not.toContain('Groceries') // the phone sells none (user, 2026-12-06)
   })
 })

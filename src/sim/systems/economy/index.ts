@@ -1,11 +1,17 @@
 // Economy: money (the ledger, rent, going broke) and your body (hunger, food, coffee, delivery).
 // See docs/DESIGN.md, "Money and food". Food needs you there: the fridge, a shop's spot, your door for a delivery
 // (sim/world.ts); the phone works anywhere you stand.
+//
+// (user, 2026-12-02) "Ideally it's an incentive to explore the world. If you can just buy frozen pizzas at the end of
+// the day, it's just an inconvenience." (user, 2026-12-06) "Yeah go ahead and build all four": groceries only at the
+// bodega, a fridge that holds 4, delivery (Hungr) only while you are hangry, and the building feeding people who go out
+// (neighbors: errands and the regulars).
 import { BASE_BEDTIME_MIN, DAY_START_MIN, SIM_MIN_PER_SEC } from '../../types'
 import type { DaySummary, GameState, System, Toast } from '../../types'
 import type { FoodDef } from '../../../content/types'
-import { FOODS, GROCERIES } from '../../../content/food'
+import { FOODS } from '../../../content/food'
 import { BROKE_ENDINGS } from '../../../content/endings'
+import { randRange } from '../../rng'
 import { busyHere, canUse, canUseAt, clamp, emit, endGame, fmtClock, fmtMoney, standingIn, toast } from '../../util'
 import { ROOM_DOOR, YOUR_DOOR, shopFor, spot, whereOf, within } from '../../world'
 import { pickEnding } from '../project/endings'
@@ -22,11 +28,25 @@ export const ECONOMY = {
   hangryTyping: 0.6, // typing speed while hangry
   caffeineTyping: 1.25, // typing speed while buzzed
   caffeineMaxSec: 180,
-  deliveryEtaSec: 25,
+  // (user, 2026-12-06) The four parts: the fridge holds this many things, every item counted. The bodega sells into it
+  // only what fits.
+  fridgeSize: 4,
+  // (user, 2026-12-02) "It arrives in 30 minutes to an hour at your door": real seconds from the order to the door, drawn
+  // with the state's dice. 15 to 30 s is 30 to 60 in-game minutes.
+  deliverySec: { min: 15, max: 30 },
   doorSec: 2, // taking a delivery at your door; the walk there and back is the rest of what it costs
   brokeDaysToLose: 3, // broke day-ends in a row that end the run
-  maxBuyQty: 20,
 }
+
+/** The delivery app on your phone. A made-up name: no real brand appears in the game. */
+export const HUNGR = 'Hungr'
+/**
+ * (user, 2026-12-02) "When you get that hungry you should have an option to order food from [a delivery app]." Before
+ * you are hangry the app says no, in one line: the phone shows it under the greyed menu, and an order gets it as a toast.
+ */
+export const HUNGR_NOT_YET = `${HUNGR} only delivers to the hangry. You are not there yet.`
+/** (user, 2026-12-06) The moment you turn hangry: what it costs, and how to order, true at either laptop and standing. */
+export const HANGRY_LINE = `You are hangry: typing is slower until you eat. Click Hunger up top to order ${HUNGR}.`
 
 export const RENT_LABEL = 'Rent and utilities'
 export const FOOD_LABEL = 'Food and delivery' // the night summary's one line for the day's food purchases
@@ -98,7 +118,7 @@ function drainHunger(s: GameState, dt: number): void {
   if (!wasHangry && isHangry(s)) {
     emit(s, { type: 'hungry' })
     // Mashing, a key types less (hangryTyping); typing the words, the text ahead fogs over (ui/typing clearTo).
-    toast(s, 'You are hangry. Typing is slower until you eat.', 'bad', sideHere(s))
+    toast(s, HANGRY_LINE, 'bad', sideHere(s))
   }
 }
 
@@ -114,6 +134,25 @@ function consume(s: GameState, food: FoodDef): void {
   e.hunger = Math.min(100, e.hunger + food.hunger)
   if (food.buzzSec) e.caffeineSec = Math.min(ECONOMY.caffeineMaxSec, e.caffeineSec + food.buzzSec)
   emit(s, { type: 'ate', foodId: food.id })
+}
+
+/**
+ * Food somebody hands you, eaten there and then: no money, no time, hunger up to 100 at most. Neighbours call it (an
+ * errand's thanks, a regular's share); they say what it was.
+ */
+export function eatGift(s: GameState, hunger: number): void {
+  if (!(hunger > 0)) return
+  s.economy.hunger = Math.min(100, s.economy.hunger + hunger)
+}
+
+/** Things in the fridge, every item counted. */
+export function fridgeCount(s: GameState): number {
+  return Object.values(s.economy.fridge).reduce((t, n) => t + Math.max(0, n), 0)
+}
+
+/** How many more things fit in the fridge (ECONOMY.fridgeSize). */
+export function fridgeRoom(s: GameState): number {
+  return Math.max(0, ECONOMY.fridgeSize - fridgeCount(s))
 }
 
 // ---------- food: the fridge and the door ----------
@@ -143,10 +182,29 @@ function eatNow(s: GameState, food: FoodDef): void {
   consume(s, food)
 }
 
+/** The in-game minutes an order placed now could reach your door between: what the phone and the toast show. */
+export function deliveryWindow(orderedAt: number): { from: number; to: number } {
+  return { from: orderedAt + ECONOMY.deliverySec.min * SIM_MIN_PER_SEC, to: orderedAt + ECONOMY.deliverySec.max * SIM_MIN_PER_SEC }
+}
+
+/** "2:30 PM to 3:00 PM": a delivery's window, as the phone and the toast say it. Never the exact minute. */
+export function fmtWindow(w: { from: number; to: number }): string {
+  return `${fmtClock(w.from)} to ${fmtClock(w.to)}`
+}
+
+/**
+ * (user, 2026-12-02) "When you get that hungry you should have an option to order food from [a delivery app]. It arrives
+ * in 30 minutes to an hour at your door. That gives you one meal but it's more expensive." Only while you are hangry;
+ * one order at a time; it comes at a moment drawn inside the window and waits at your door.
+ */
 function order(s: GameState, foodId: string): void {
   const food = foodDef(foodId)
   if (!food || !food.delivery) return
   const e = s.economy
+  if (!isHangry(s)) {
+    toast(s, HUNGR_NOT_YET, 'info', 'room')
+    return
+  }
   if (e.delivery) {
     toast(s, `One order at a time. Your ${foodDef(e.delivery.foodId)?.name ?? 'food'} is on the way.`, 'info', 'room')
     return
@@ -155,8 +213,9 @@ function order(s: GameState, foodId: string): void {
     toast(s, `Card declined. ${food.name} costs ${fmtMoney(food.price)}.`, 'bad', 'room')
     return
   }
-  e.delivery = { foodId, eta: ECONOMY.deliveryEtaSec }
-  toast(s, `${food.name} ordered. Arrives around ${fmtClock(s.clock.minute + ECONOMY.deliveryEtaSec * SIM_MIN_PER_SEC)}.`, 'good', 'room')
+  const window = deliveryWindow(s.clock.minute)
+  e.delivery = { foodId, eta: randRange(s, ECONOMY.deliverySec.min, ECONOMY.deliverySec.max), window }
+  toast(s, `${HUNGR}: ${food.name} ordered. At your door between ${fmtWindow(window)}.`, 'good', 'room')
 }
 
 // A delivery rides in, rings, then waits at your door until you come and take it (Up at your door, from either
@@ -199,14 +258,21 @@ function takeDelivery(s: GameState): void {
 
 /**
  * At a shop (world.ts stock): ready food is paid for and eaten on the spot, taking its eating time; fridge food goes
- * to your fridge.
+ * to your fridge, the only way to stock it. The fridge takes only what fits (ECONOMY.fridgeSize): a purchase that does
+ * not fit is cut to what does, and with no room at all it is refused. Either way the toast says the fridge is full.
  */
 function shop(s: GameState, foodId: string, qty: number): void {
   const at = shopFor(whereOf(s.player), foodId)
   const food = foodDef(foodId)
   if (!at || !food) return
-  const n = at.line.ready ? 1 : Math.min(ECONOMY.maxBuyQty, Math.floor(qty))
-  if (!(n >= 1)) return
+  const want = at.line.ready ? 1 : Math.floor(qty)
+  if (!(want >= 1)) return
+  const room = fridgeRoom(s)
+  if (!at.line.ready && room <= 0) {
+    toast(s, `The fridge is full. No room for the ${food.name}.`, 'info', 'room')
+    return
+  }
+  const n = at.line.ready ? 1 : Math.min(want, room)
   const label = at.line.ready ? `${SHOP_PREFIX}${food.name}` : `${GROCERIES_PREFIX}${food.name}`
   if (!spend(s, at.line.price * n, label)) {
     toast(s, `Card declined. ${food.name} costs ${fmtMoney(at.line.price * n)}.`, 'bad', 'room')
@@ -214,7 +280,8 @@ function shop(s: GameState, foodId: string, qty: number): void {
   }
   if (!at.line.ready) {
     s.economy.fridge[foodId] = (s.economy.fridge[foodId] ?? 0) + n
-    toast(s, `${n} ${food.name} for the fridge.`, 'good', 'room')
+    const full = fridgeRoom(s) === 0
+    toast(s, `${n} ${food.name} for the fridge.${n < want ? ` Only ${n} fit: the fridge is full.` : full ? ' The fridge is full.' : ''}`, 'good', 'room')
     return
   }
   eatNow(s, food)
@@ -224,19 +291,6 @@ function shop(s: GameState, foodId: string, qty: number): void {
 function onYourFeet(s: GameState): boolean {
   const place = standingIn(s)
   return place !== null && canUse(s, place)
-}
-
-function buyFood(s: GameState, foodId: string, qty: number): void {
-  if (s.clock.phase !== 'summary' && !onYourFeet(s)) return
-  const food = GROCERIES.find((f) => f.id === foodId)
-  const n = Math.min(ECONOMY.maxBuyQty, Math.floor(qty))
-  if (!food || !(n >= 1)) return
-  if (!spend(s, food.price * n, `${GROCERIES_PREFIX}${food.name}`)) {
-    toast(s, `Card declined. ${n} ${food.name} costs ${fmtMoney(food.price * n)}.`, 'bad', 'room')
-    return
-  }
-  s.economy.fridge[foodId] = (s.economy.fridge[foodId] ?? 0) + n
-  toast(s, `${n} ${food.name} in the fridge.`, 'good', 'room')
 }
 
 // ---------- day cycle ----------
@@ -293,9 +347,6 @@ export const economySystem: System = {
         return true
       case 'economy/order':
         if (onYourFeet(s)) order(s, a.foodId)
-        return true
-      case 'economy/buyFood':
-        buyFood(s, a.foodId, a.qty)
         return true
       case 'economy/shop':
         if (onYourFeet(s)) shop(s, a.foodId, a.qty ?? 1)

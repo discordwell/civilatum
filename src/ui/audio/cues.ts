@@ -157,6 +157,7 @@ function eventCues(ev: GameEvent, s: GameState, mem: CueMemory): Cue[] {
     case 'hungry':
       return [cue('hungry')]
     case 'ate':
+    case 'fed': // a neighbour's food, eaten there and then
       return [cue('ate')]
     case 'deliveryArrived':
       return [cue('doorbell')]

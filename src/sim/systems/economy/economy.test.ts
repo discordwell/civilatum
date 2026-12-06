@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, step } from '../../core'
 import { viewTripSec } from '../../world'
 import { TICK_SEC } from '../../types'
-import type { GameEvent, GameState, SpotId, View } from '../../types'
+import type { Action, GameEvent, GameState, SpotId, View } from '../../types'
 import { DELIVERY_MENU, FOODS, GROCERIES } from '../../../content/food'
 import { BROKE_ENDINGS } from '../../../content/endings'
 import { SELF_ACCOUNTS } from '../../../content/plans'
-import { ECONOMY, charge, earn, typingFactor } from '.'
+import { ECONOMY, HANGRY_LINE, HUNGR_NOT_YET, charge, earn, fridgeCount, typingFactor } from '.'
 import { sleepNow } from '../../testkit'
 
 const DESK_TO_BED = viewTripSec('work', 'home') // the walk across the room, and the sit
@@ -26,7 +26,7 @@ function lookAt(s: GameState, view: View): void {
 /** Walk to a spot without using it, and wait until you stand there. */
 function walkTo(s: GameState, spot: SpotId): void {
   dispatch(s, { type: 'player/goTo', spot, use: false })
-  for (let i = 0; i < 100 && (s.player.goTo || s.player.busy); i++) step(s, TICK_SEC)
+  for (let i = 0; i < 400 && (s.player.goTo || s.player.busy); i++) step(s, TICK_SEC)
 }
 function nextMorning(s: GameState): void {
   dispatch(s, { type: 'clock/nextDay' })
@@ -85,7 +85,7 @@ describe('hunger', () => {
     expect(mid - s.economy.hunger).toBeCloseTo(15, 0)
   })
 
-  it('makes you hangry below 25: typing 40% slower, announced once', () => {
+  it('makes you hangry below 25: typing 40% slower, announced once with the way to Hungr', () => {
     const s = newDay()
     s.economy.hunger = 26
     expect(typingFactor(s)).toBe(1)
@@ -94,6 +94,9 @@ describe('hunger', () => {
     expect(typingFactor(s)).toBeCloseTo(0.6)
     run(s, 5)
     expect(events(s, 'hungry')).toHaveLength(1)
+    // At the work laptop, where in type mode every letter types: the toast names a click, true wherever you are.
+    expect(s.toasts.filter((x) => x.text === HANGRY_LINE)).toMatchObject([{ side: 'work', tone: 'bad' }])
+    expect(HANGRY_LINE).toMatch(/Click Hunger up top to order Hungr/)
   })
 })
 
@@ -145,8 +148,8 @@ describe('the fridge', () => {
 
   it('lets coffee push your typing above 1 for a while', () => {
     const s = newDay()
+    s.economy.fridge.energy_drink = 1
     walkTo(s, 'room/fridge')
-    dispatch(s, { type: 'economy/buyFood', foodId: 'energy_drink', qty: 1 })
     dispatch(s, { type: 'economy/eat', foodId: 'energy_drink' })
     expect(typingFactor(s)).toBeGreaterThan(1)
     run(s, 61)
@@ -154,23 +157,81 @@ describe('the fridge', () => {
   })
 })
 
-describe('delivery', () => {
-  it('charges now, rings after 25 s, then waits at your door until you take it there', () => {
+/** Hangry, standing in the room: where Hungr takes an order. */
+function hangryInRoom(seed = 1): GameState {
+  const s = newDay(seed)
+  s.economy.hunger = 20
+  lookAt(s, 'room')
+  return s
+}
+
+describe('Hungr, the delivery app (user, 2026-12-02: "When you get that hungry")', () => {
+  it('refuses an order before you are hangry, with a toast and no charge', () => {
     const s = newDay()
-    s.economy.hunger = 30
+    s.economy.hunger = ECONOMY.hangryBelow + 5
     lookAt(s, 'room')
+    const money = s.economy.money
+    dispatch(s, { type: 'economy/order', foodId: 'delivery_burrito' })
+    expect(s.economy.delivery).toBeNull()
+    expect(s.economy.money).toBe(money)
+    expect(s.toasts.some((x) => x.text === HUNGR_NOT_YET)).toBe(true)
+  })
+
+  it('takes one order while you are hangry: charged now, at your door 15 to 30 s later, the window in the toast', () => {
+    const s = hangryInRoom()
     const before = s.economy.money
+    const minute = s.clock.minute
     dispatch(s, { type: 'economy/order', foodId: 'delivery_burrito' })
     expect(s.economy.money).toBe(before - 19)
+    const d = s.economy.delivery!
+    expect(d.eta).toBeGreaterThanOrEqual(ECONOMY.deliverySec.min)
+    expect(d.eta).toBeLessThanOrEqual(ECONOMY.deliverySec.max)
+    expect(d.window).toEqual({ from: minute + 30, to: minute + 60 }) // 30 to 60 in-game minutes
+    const toast = s.toasts.find((x) => x.text.startsWith('Hungr:'))!
+    expect(toast.text).toMatch(/between \d+:\d\d [AP]M to \d+:\d\d [AP]M/)
 
-    lookAt(s, 'work') // the walk takes DESK_TO_BED + a tick of the 25
-    run(s, 24 - DESK_TO_BED - 0.1)
+    dispatch(s, { type: 'economy/order', foodId: 'ship_it_sushi' }) // one at a time
+    expect(s.economy.delivery?.foodId).toBe('delivery_burrito')
+    expect(s.economy.money).toBe(before - 19)
+
+    const eta = d.eta
+    run(s, eta - 0.2)
     expect(events(s, 'deliveryArrived')).toHaveLength(0)
-    run(s, 1)
+    run(s, 0.3)
     expect(events(s, 'deliveryArrived')).toHaveLength(1)
-    run(s, 10)
-    expect(s.player.busy).toBeNull() // nobody fetches it for you
-    expect(s.economy.hunger).toBeLessThan(40)
+  })
+
+  it('draws the arrival with the state\'s dice: the same seed, the same moment; other seeds spread over the window', () => {
+    const etaOf = (seed: number) => {
+      const s = hangryInRoom(seed)
+      dispatch(s, { type: 'economy/order', foodId: 'delivery_burrito' })
+      return s.economy.delivery!.eta
+    }
+    expect(etaOf(7)).toBe(etaOf(7))
+    const etas = Array.from({ length: 20 }, (_, i) => etaOf(i + 1))
+    for (const x of etas) {
+      expect(x).toBeGreaterThanOrEqual(ECONOMY.deliverySec.min)
+      expect(x).toBeLessThanOrEqual(ECONOMY.deliverySec.max)
+    }
+    expect(Math.max(...etas) - Math.min(...etas)).toBeGreaterThan(5)
+  })
+
+  it('costs more than the same food at the bodega: the burrito, $19 against $11', () => {
+    const burrito = FOODS.find((f) => f.id === 'delivery_burrito')!
+    expect(burrito.price).toBe(19)
+    const s = newDay()
+    walkTo(s, 'street/bodega')
+    dispatch(s, { type: 'economy/shop', foodId: 'delivery_burrito' })
+    expect(s.economy.ledger).toContainEqual({ label: 'Shop: Delivery Burrito', amount: -11 })
+  })
+
+  it('waits at your door until you take it there; nobody fetches it for you', () => {
+    const s = hangryInRoom()
+    dispatch(s, { type: 'economy/order', foodId: 'delivery_burrito' })
+    lookAt(s, 'work')
+    run(s, s.economy.delivery!.eta + 10)
+    expect(events(s, 'deliveryArrived')).toHaveLength(1)
+    expect(s.player.busy).toBeNull()
 
     const hungry = s.economy.hunger
     dispatch(s, { type: 'player/goTo', spot: 'room/door' }) // Up at your door takes it
@@ -185,10 +246,12 @@ describe('delivery', () => {
 
   it('waits at the door while you are busy eating, and is taken on the way through it', () => {
     const s = newDay()
+    s.economy.hunger = 10
     walkTo(s, 'room/fridge')
     dispatch(s, { type: 'economy/order', foodId: 'oat_latte' })
-    run(s, 21)
-    dispatch(s, { type: 'economy/eat', foodId: 'ramen' }) // busy until 26 s
+    const eta = s.economy.delivery!.eta
+    run(s, eta - 4)
+    dispatch(s, { type: 'economy/eat', foodId: 'ramen' }) // busy for 5 s, past the doorbell
     run(s, 4.5)
     expect(events(s, 'deliveryArrived')).toHaveLength(1)
     expect(s.player.busy?.kind).toBe('eating')
@@ -201,16 +264,12 @@ describe('delivery', () => {
     expect(s.player.view).toBe('hallway')
   })
 
-  it('takes one order at a time and only from the delivery menu', () => {
-    const s = newDay()
-    lookAt(s, 'room')
+  it('orders only from the delivery menu', () => {
+    const s = hangryInRoom()
     const before = s.economy.money
     dispatch(s, { type: 'economy/order', foodId: 'ramen' })
     expect(s.economy.delivery).toBeNull()
-    dispatch(s, { type: 'economy/order', foodId: 'delivery_burrito' })
-    dispatch(s, { type: 'economy/order', foodId: 'ship_it_sushi' })
-    expect(s.economy.delivery?.foodId).toBe('delivery_burrito')
-    expect(s.economy.money).toBe(before - 19)
+    expect(s.economy.money).toBe(before)
   })
 
   it('is eaten cold at bedtime if it has not arrived', () => {
@@ -225,34 +284,87 @@ describe('delivery', () => {
   })
 })
 
-describe('groceries', () => {
-  it('sell into the fridge from the room or at the night summary, never at a laptop', () => {
+describe('groceries: only at the bodega (user, 2026-12-06)', () => {
+  const GROCERY_TRIES = (foodId: string): Action[] => [
+    { type: 'economy/eat', foodId },
+    { type: 'economy/order', foodId },
+    { type: 'economy/shop', foodId, qty: 2 },
+    { type: 'economy/buyFood', foodId, qty: 2 } as unknown as Action, // the old night-summary and phone purchase: gone
+  ]
+
+  it('stock the fridge nowhere else: not the room, the phone, the hallway, the vending machine or the night summary', () => {
     const s = newDay()
-    const ramen = s.economy.fridge.ramen ?? 0
-    dispatch(s, { type: 'economy/buyFood', foodId: 'ramen', qty: 3 })
-    expect(s.economy.fridge.ramen ?? 0).toBe(ramen)
-
+    s.economy.fridge = {}
+    s.economy.hunger = 10 // hangry, so the phone is open for business: it still sells no groceries
+    const tryAll = () => {
+      for (const f of GROCERIES) for (const a of GROCERY_TRIES(f.id)) dispatch(s, a)
+    }
     lookAt(s, 'room')
-    const before = s.economy.money
-    dispatch(s, { type: 'economy/buyFood', foodId: 'ramen', qty: 3 })
-    expect(s.economy.fridge.ramen).toBe(ramen + 3)
-    expect(s.economy.money).toBe(before - 3)
-
+    tryAll()
+    walkTo(s, 'room/fridge')
+    tryAll()
+    walkTo(s, 'hallway/4E')
+    tryAll()
+    walkTo(s, 'laundry/vending')
+    tryAll()
+    expect(s.economy.fridge).toEqual({})
     sleepNow(s)
-    dispatch(s, { type: 'economy/buyFood', foodId: 'microwave_lasagna', qty: 2 })
-    expect(s.economy.fridge.microwave_lasagna).toBe(2)
+    tryAll()
+    expect(s.economy.fridge).toEqual({})
+    expect(s.economy.ledger.some((l) => l.label.startsWith('Groceries'))).toBe(false)
   })
 
-  it('refuse delivery food, free leftovers, and anything you cannot afford', () => {
+  it('stock the fridge at the bodega\'s window', () => {
     const s = newDay()
-    sleepNow(s)
-    dispatch(s, { type: 'economy/buyFood', foodId: 'delivery_burrito', qty: 1 })
-    dispatch(s, { type: 'economy/buyFood', foodId: 'cold_pizza', qty: 5 })
-    expect(s.economy.fridge.delivery_burrito).toBeUndefined()
-    expect(s.economy.fridge.cold_pizza ?? 0).toBeLessThanOrEqual(1)
+    s.economy.fridge = {}
+    walkTo(s, 'street/bodega')
+    const before = s.economy.money
+    dispatch(s, { type: 'economy/shop', foodId: 'microwave_lasagna' })
+    expect(s.economy.fridge).toEqual({ microwave_lasagna: 1 })
+    expect(s.economy.money).toBe(before - 6)
+  })
+})
 
+describe('a small fridge: it holds 4 things (user, 2026-12-06)', () => {
+  it('counts every item, and starts with 2 ramen and a cold pizza', () => {
+    const s = newDay()
+    expect(ECONOMY.fridgeSize).toBe(4)
+    expect(s.economy.fridge).toEqual({ ramen: 2, cold_pizza: 1 })
+    expect(fridgeCount(s)).toBe(3)
+  })
+
+  it('cuts a purchase to what fits, charges for that, and the toast says the fridge is full', () => {
+    const s = newDay()
+    walkTo(s, 'street/bodega')
+    const before = s.economy.money
+    dispatch(s, { type: 'economy/shop', foodId: 'ramen', qty: 3 })
+    expect(s.economy.fridge).toEqual({ ramen: 3, cold_pizza: 1 })
+    expect(s.economy.money).toBe(before - 1)
+    expect(s.toasts.at(-1)?.text).toMatch(/Only 1 fit: the fridge is full/)
+  })
+
+  it('refuses a purchase with no room at all, charging nothing, and says why', () => {
+    const s = newDay()
+    walkTo(s, 'street/bodega')
+    dispatch(s, { type: 'economy/shop', foodId: 'ramen' })
+    expect(s.toasts.at(-1)?.text).toMatch(/The fridge is full\.$/)
+    const money = s.economy.money
+    dispatch(s, { type: 'economy/shop', foodId: 'microwave_lasagna' })
+    expect(s.economy.fridge.microwave_lasagna).toBeUndefined()
+    expect(s.economy.money).toBe(money)
+    expect(s.toasts.at(-1)?.text).toBe('The fridge is full. No room for the Microwave Lasagna.')
+    // Ready food is eaten at the window, not kept: a full fridge does not stop a burrito.
+    s.economy.hunger = 30
+    dispatch(s, { type: 'economy/shop', foodId: 'delivery_burrito' })
+    expect(s.economy.hunger).toBe(90)
+  })
+
+  it('refuses anything you cannot afford', () => {
+    const s = newDay()
+    s.economy.fridge = {}
+    walkTo(s, 'street/bodega')
     charge(s, s.economy.money - 5, 'Test: a bad week')
-    dispatch(s, { type: 'economy/buyFood', foodId: 'microwave_lasagna', qty: 2 })
+    dispatch(s, { type: 'economy/shop', foodId: 'microwave_lasagna' })
     expect(s.economy.fridge.microwave_lasagna).toBeUndefined()
     expect(s.economy.money).toBe(5)
   })
