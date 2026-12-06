@@ -7,7 +7,9 @@ import { DELIVERY_MENU, FOODS, GROCERIES } from '../../../content/food'
 import { BROKE_ENDINGS } from '../../../content/endings'
 import { SELF_ACCOUNTS } from '../../../content/plans'
 import { ECONOMY, HANGRY_LINE, HUNGR_NOT_YET, charge, earn, fridgeCount, typingFactor } from '.'
-import { sleepNow } from '../../testkit'
+import { playUntil, sleepNow } from '../../testkit'
+import { BASE_MODS } from '../upgrades'
+import { atLockScreen, workLocked } from '../work'
 
 const DESK_TO_BED = viewTripSec('work', 'home') // the walk across the room, and the sit
 
@@ -97,6 +99,21 @@ describe('hunger', () => {
     // At the work laptop, where in type mode every letter types: the toast names a click, true wherever you are.
     expect(s.toasts.filter((x) => x.text === HANGRY_LINE)).toMatchObject([{ side: 'work', tone: 'bad' }])
     expect(HANGRY_LINE).toMatch(/Click Hungr up top\.$/) // the word on the HUD's button while you are hangry
+  })
+
+  it('says so at once at the work laptop\'s lock screen, in the room\'s slot, not behind the lock', () => {
+    // Regression (check, 2026-12-06): turning hangry at the lock screen put the toast on the work laptop, where the
+    // lock hides it until the code is in.
+    const s = newDay()
+    s.mods.dropInRate = 0
+    lookAt(s, 'home')
+    playUntil(s, workLocked, undefined, BASE_MODS.awayGraceSec + 5)
+    dispatch(s, { type: 'player/look', view: 'work' })
+    playUntil(s, atLockScreen, undefined, DESK_TO_BED + 1)
+    s.economy.hunger = ECONOMY.hangryBelow + 0.1
+    playUntil(s, (st) => events(st, 'hungry').length > 0, undefined, 10)
+    expect(atLockScreen(s)).toBe(true)
+    expect(s.toasts.filter((x) => x.text === HANGRY_LINE)).toMatchObject([{ side: 'room' }])
   })
 })
 

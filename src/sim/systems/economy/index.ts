@@ -108,9 +108,13 @@ export function typingFactor(s: GameState): number {
   return (isHangry(s) ? ECONOMY.hangryTyping : 1) * (s.economy.caffeineSec > 0 ? ECONOMY.caffeineTyping : 1)
 }
 
-/** Body news follows your eyes. */
+/**
+ * Body news follows your eyes. At the work laptop's lock screen, which hides the laptop's own toasts until the code is
+ * in, it goes to the room's, which the laptop's slot shows: turning hangry there says so at once.
+ */
 function sideHere(s: GameState): Toast['side'] {
   const v = s.player.view
+  if (v === 'work' && s.work.signin) return 'room'
   return v === 'work' || v === 'home' ? v : 'room'
 }
 
