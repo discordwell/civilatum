@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react'
 import { DemandPopup } from '../hallway/DemandPopup'
 import { ToastStack } from '../kit'
 import { useGame } from '../store'
-import { BossTextBanner } from './BossText'
 import { Hud } from './Hud'
 import { useJuice } from './juice'
 import { shellToastSides } from './model'
@@ -44,7 +43,6 @@ export function DayScreen() {
       <div className="day-hud">
         <Hud />
       </div>
-      <BossTextBanner />
       <div className="day-view" ref={view}>
         <Viewport />
       </div>

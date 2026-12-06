@@ -6,9 +6,13 @@
 .bt {
   position: absolute;
   z-index: calc(var(--z-hud) + 1);
+  /* Drawn inside the HUD's grid and placed on its lines (Hud.css): from the heat cell's left edge to the buttons'
+     column, so it covers the heat and Civilatum cells and nothing else, whatever widths the columns take. */
+  grid-column: heat / look;
+  grid-row: 1;
   top: 2px;
-  left: 584px; /* the heat cell's left edge (Hud.css columns: 18 + 80 + 156 + 168 + 160) */
-  width: 338px; /* past the Civilatum cell's text (it ends 907 to 920 px, by the nav's width), short of the cutaway */
+  left: 2px;
+  right: 0;
   min-height: 50px;
   max-height: 57px;
   display: grid;

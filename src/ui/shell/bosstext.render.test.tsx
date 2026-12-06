@@ -119,6 +119,33 @@ describe('a text from your boss, drawn where it lands', () => {
     expect(bossNotice(s)).toBeNull()
   })
 
+  it('(user, 2026-11-29) covers the heat and Civilatum cells and nothing else, whatever widths the HUD columns take', () => {
+    // Regression (check, 2026-12-06): the banner sat at a fixed 584 px worked out from the old columns, so when the
+    // hunger cell joined the HUD it fell over the job security cell. It is drawn inside the HUD's grid now and placed
+    // on its named lines, from heat to the buttons, and each named column is the cell of that name, in order.
+    const s = at('hallway', 160)
+    fallTo(s, 59)
+    const html = draw(s)
+    const header = html.slice(html.indexOf('<header class="hud"'), html.indexOf('</header>'))
+    expect(header).toContain('class="bt"')
+
+    const rule = readFileSync(new URL('./BossText.css', import.meta.url), 'utf8').match(/\.bt \{[^}]*\}/)?.[0] ?? ''
+    expect(rule).toMatch(/\n\s*grid-column: heat \/ look;/)
+    expect(rule).not.toMatch(/\n\s*(left|right|width): \d{2,}px/) // no offset worked out by hand
+
+    const hudCss = readFileSync(new URL('./Hud.css', import.meta.url), 'utf8')
+    const columns = hudCss.match(/\n\s*grid-template-columns: ([^;]*);/)?.[1] ?? ''
+    const lines = [...columns.matchAll(/\[(\w+)\]/g)].map((m) => m[1]!)
+    const cells: string[] = []
+    for (const [, cls] of header.matchAll(/class="([^"]*)"/g)) {
+      const cell = cls!.split(' ').find((c) => lines.includes(c.replace(/^hud-/, '')))?.replace(/^hud-/, '')
+      if (cell && !cells.includes(cell)) cells.push(cell)
+    }
+    expect(cells).toEqual(lines)
+    expect(lines.slice(lines.indexOf('heat'), lines.indexOf('look'))).toEqual(['heat', 'tier'])
+    expect(lines.indexOf('security')).toBeLessThan(lines.indexOf('heat'))
+  })
+
   it('stays inside the HUD band (clear of the knock band under it), takes no click, and hides while paused', () => {
     const css = readFileSync(new URL('./BossText.css', import.meta.url), 'utf8')
     const rule = css.match(/\.bt \{[^}]*\}/)?.[0] ?? ''

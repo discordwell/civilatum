@@ -15,6 +15,7 @@ import { Button, cx, Delta, Meter, NumberPop, SegmentedMeter, WorldScope } from 
 import { useGame } from '../store'
 import { Cutaway } from '../world/Cutaway'
 import { openPhone } from '../world/phone'
+import { BossTextBanner } from './BossText'
 import { lookAt, setPaused } from './keys'
 import { clockParts, dayBar, heatWords, hungerWord, parDays, securityWord, sideGlow, TIER_WEIGHTS, tierView } from './model'
 import type { GlowTone } from './model'
@@ -124,14 +125,14 @@ export function Hud() {
             <span>Money</span>
           </span>
           <span className={cx('hud-num', moneyText.length > 8 ? 'hud-num-xs' : moneyText.length > 6 && 'hud-num-sm')}>
-            <NumberPop value={s.economy.money} format={fmtMoney} at="right" />
+            <NumberPop value={s.economy.money} format={fmtMoney} at="below" />
           </span>
           <span className="hud-sub">{net !== 0 ? <><Delta value={net} format={fmtMoney} /> today</> : 'Payday at bedtime'}</span>
         </div>
 
         <HungerCell s={s} />
 
-        <JoltCell value={s.job.security} min={1.5} upIs="good" className={cx('hud-meter-cell', `hud-sec-${sec.tone}`)}>
+        <JoltCell value={s.job.security} min={1.5} upIs="good" className={cx('hud-meter-cell hud-security', `hud-sec-${sec.tone}`)}>
           <span className="hud-label">
             <span>Job security</span>
             <b className={cx('hud-word', `hud-word-${sec.tone}`)}>{sec.word}</b>
@@ -145,7 +146,7 @@ export function Hud() {
           </span>
         </JoltCell>
 
-        <JoltCell value={s.job.heat} min={2} upIs="bad" className="hud-meter-cell">
+        <JoltCell value={s.job.heat} min={2} upIs="bad" className="hud-meter-cell hud-heat">
           <span className="hud-label">
             <span>Public heat</span>
             <b className={cx('hud-word', s.job.heatStage >= 2 && 'hud-word-hot')}>{heat.word}</b>
@@ -195,6 +196,9 @@ export function Hud() {
             <PauseIcon />
           </Button>
         </nav>
+
+        {/* A text from your boss, on the grid's lines over the heat and Civilatum cells (BossText.css). */}
+        <BossTextBanner />
       </header>
     </WorldScope>
   )
@@ -203,25 +207,22 @@ export function Hud() {
 /**
  * How hungry you are, in every view: at either laptop as much as on your feet. (user, 2026-12-06) While you are hangry
  * it is a click that opens Hungr, the phone's delivery app, standing you up first at a laptop: a click works in both
- * input modes, where in type mode every letter at a laptop types. A delivery on its way shows a scooter, never the
+ * input modes, where in type mode every letter at a laptop types. A delivery on its way says it is coming, never the
  * minute it lands.
  */
 function HungerCell({ s }: { s: GameState }) {
   const h = hungerWord(s.economy.hunger)
   const d = s.economy.delivery
-  // A delivery on its way: a scooter and "Coming", never the minute it lands; there, "At the door".
-  const word = d ? (d.eta > 0 ? 'Coming' : 'At the door') : h.word
-  const said = (
-    <b className={cx('hud-hunger-word', d ? 'hud-hunger-food' : `hud-word-${h.tone}`)}>
-      {d && d.eta > 0 && <i className="hud-scooter" aria-hidden="true" />}
-      {word}
-    </b>
-  )
+  // A delivery on its way: "Coming", never the minute it lands (and a scooter by the label, where there is room for
+  // it); there, "At door".
+  const word = d ? (d.eta > 0 ? 'Coming' : 'At door') : h.word
+  const said = <b className={cx('hud-hunger-word', d ? 'hud-hunger-food' : `hud-word-${h.tone}`)}>{word}</b>
   if (!isHangry(s)) {
     return (
       <div className="hud-cell hud-hunger" aria-label={`Hunger: ${word}`}>
         <span className="hud-label">
           <span>Hunger</span>
+          {d && d.eta > 0 && <i className="hud-scooter" aria-hidden="true" />}
         </span>
         {said}
         <Meter value={s.economy.hunger / 100} tone={h.tone === 'good' ? 'good' : 'warn'} size="sm" label="Hunger" marks={[{ at: 0.25, tone: 'bad' }]} />
