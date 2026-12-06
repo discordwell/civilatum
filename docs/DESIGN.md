@@ -130,9 +130,11 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   (P, anywhere: Hungr), going to bed (Z). Your hands busy (eating, an errand, a favour) show their seconds on you. The
   errand you owe is a note pinned top left, its words and its place; a click on it walks you there and does it. Your
   hunger is the HUD's, in every view (2026-12-06; it sat bottom left of the world, where a laptop never showed it):
-  "Hunger", a word (Full, Fine, Peckish) and a meter marked at 25; a delivery on its way, a scooter and "Coming", then
-  "At the door"; hangry, a red button, "Hangry" over "Hungr", that opens the phone (`shell/Hud HungerCell`,
-  `world/phone.ts`). The tier cell says "Tier N of 6" to make room.
+  "Hunger", a word (Full, Fine, Peckish) and a meter marked at 25; a delivery on its way, "Coming" with a scooter by
+  the label, then "At door"; hangry, a red button, "Hangry" over "Hungr", that opens the phone (`shell/Hud HungerCell`,
+  `world/phone.ts`). The cell is narrow: the HUD's columns are named for their cells, and the room they leave the
+  heat and tier cells must hold the boss's text (Hud.css), so the clock, money and meter cells pad tighter, money's
+  pop falls below the HUD like the meters', and the tier cell says "Tier N of 6" with the tier's name cut short.
 - **Friendship**, before the reveal, is in nothing drawn: no number, bar or mark, only faces and lines. From the
   reveal every door and regular wears a small row of pips for where you stand with them.
 - **Finding your way**: a cutaway of the building in the HUD (`world/Cutaway`): the roof, your floor, the lobby, the
@@ -728,8 +730,9 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
     review, unless it fired you. Her texts that night come together and the summary quotes them ("Harriet Tolliver
     texted: ..."), so a wasted day 1 that the review takes to the floor ends on the PIP that night.
   - Drawn (`ui/shell/BossText`): your phone's notification drops into the HUD's band over the heat and Civilatum
-    cells, wherever you are (either laptop, anywhere in the building, mid-walk, in a shop or a conversation), with a
-    pocket buzz (`bossText` sound), and slides back up after 6 s of play. It sits outside the view, so it covers no
+    cells (inside the HUD's grid, from the heat column's line to the buttons', so no column change moves it onto job
+    security), wherever you are (either laptop, anywhere in the building, mid-walk, in a shop or a conversation), with
+    a pocket buzz (`bossText` sound), and slides back up after 6 s of play. It sits outside the view, so it covers no
     prompt, doorway bubble, shop, knock band or laptop work, and it takes no click. Paused, it hides with the
     laptops. The phone (P) keeps her last three texts, each with its day and time, under Hungr.
 - Heat 0..100 is the public noticing. It rises with visible commits in work hours (+0.035 per unit, x1.6 while
@@ -795,9 +798,11 @@ the bodega's window; one who lives on delivery meets nobody.
 - Start with $300. Rent and utilities $75 per day at day end. Money below zero suspends paid accounts; three
   broke day-ends in a row end the run.
 - Hunger falls about 75 points a day. Below 25 you are hangry (`isHangry`): typing is slower (mashing, 40% less a key;
-  typing the words, the text ahead fogs over). The moment you turn hangry the toast says so and how to order: "You
-  are hangry: typing is slower until you eat. Click Hunger up top to order Hungr." (`HANGRY_LINE`; a click is true at
-  either laptop and standing, in both input modes).
+  typing the words, the text ahead fogs over). The moment you turn hangry the toast says so and how to order:
+  "Hangry: typing is slower until you eat. Click Hungr up top." (`HANGRY_LINE`: the word on the HUD's button, in a
+  line short enough for the one-line toasts out in the building; a click is true at either laptop and standing, in
+  both input modes). Body news (hangry, the caffeine wearing off, the doorbell) shows where you look, and at the work
+  laptop's lock screen, which holds back the laptop's own toasts until the code is in, in the room's slot.
 - **The fridge** (`room/fridge`; F in the apartment, or Up at it): eat what is in it, taking its eating time (ramen 5
   s, 30 points; 5 s from both laptops). It holds 4 things, every item counted (`ECONOMY.fridgeSize`; user,
   2026-12-06). It starts with 2 ramen and a cold pizza, which carry a player through day 1: the balance bot's first
@@ -816,8 +821,8 @@ the bodega's window; one who lives on delivery meets nobody.
   menu is greyed with one line, "Hungr only delivers to the hangry. You are not there yet.", and `economy/order` is
   refused with that toast. (user, 2026-12-02) "It arrives in 30 minutes to an hour at your door": the order comes a
   random 30 to 60 in-game minutes later (`ECONOMY.deliverySec`, 15 to 30 s), drawn with the state's dice; the phone
-  and the order's toast show that window ("At your door between 2:30 PM and 3:00 PM."), never the minute, and the HUD
-  a scooter and "Coming". (user, 2026-12-02) "That gives you one meal but it's more expensive": one order at a time,
+  and the order's toast show that window ("Hungr: Delivery Burrito, at your door 2:30 PM to 3:00 PM."), never the
+  minute, and the HUD "Coming". (user, 2026-12-02) "That gives you one meal but it's more expensive": one order at a time,
   one meal, dearer than the same food at the bodega (the burrito, $19 against $11). It waits at your door until you
   take it there (Up at your door, from either side, or on your way through it: `ECONOMY.doorSec`, 2 s); one not taken
   by bedtime is eaten cold.
