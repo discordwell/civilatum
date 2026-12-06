@@ -45,8 +45,11 @@ export const HUNGR = 'Hungr'
  * you are hangry the app says no, in one line: the phone shows it under the greyed menu, and an order gets it as a toast.
  */
 export const HUNGR_NOT_YET = `${HUNGR} only delivers to the hangry. You are not there yet.`
-/** (user, 2026-12-06) The moment you turn hangry: what it costs, and how to order, true at either laptop and standing. */
-export const HANGRY_LINE = `You are hangry: typing is slower until you eat. Click Hunger up top to order ${HUNGR}.`
+/**
+ * (user, 2026-12-06) The moment you turn hangry: what it costs, and how to order, true at either laptop and standing.
+ * It names the HUD's button by the word on it, and fits one toast line out in the building.
+ */
+export const HANGRY_LINE = `Hangry: typing is slower until you eat. Click ${HUNGR} up top.`
 
 export const RENT_LABEL = 'Rent and utilities'
 export const FOOD_LABEL = 'Food and delivery' // the night summary's one line for the day's food purchases
@@ -215,7 +218,7 @@ function order(s: GameState, foodId: string): void {
   }
   const window = deliveryWindow(s.clock.minute)
   e.delivery = { foodId, eta: randRange(s, ECONOMY.deliverySec.min, ECONOMY.deliverySec.max), window }
-  toast(s, `${HUNGR}: ${food.name} ordered. At your door between ${fmtClock(window.from)} and ${fmtClock(window.to)}.`, 'good', 'room')
+  toast(s, `${HUNGR}: ${food.name}, at your door ${fmtWindow(window)}.`, 'good', 'room')
 }
 
 // A delivery rides in, rings, then waits at your door until you come and take it (Up at your door, from either
@@ -281,7 +284,7 @@ function shop(s: GameState, foodId: string, qty: number): void {
   if (!at.line.ready) {
     s.economy.fridge[foodId] = (s.economy.fridge[foodId] ?? 0) + n
     const full = fridgeRoom(s) === 0
-    toast(s, `${n} ${food.name} for the fridge.${n < want ? ` Only ${n} fit: the fridge is full.` : full ? ' The fridge is full.' : ''}`, 'good', 'room')
+    toast(s, n < want ? `${n} ${food.name}. Only ${n} fit: the fridge is full.` : `${n} ${food.name} for the fridge.${full ? ' The fridge is full.' : ''}`, 'good', 'room')
     return
   }
   eatNow(s, food)

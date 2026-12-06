@@ -200,8 +200,8 @@ export const TIPS: readonly Tip[] = [
   { urgent: true, when: (s) => s.job.security < 40, text: 'Job security is low. Answer pings before prompts.' },
   { urgent: true, when: (s) => s.incident.nodes.some((n) => n.state === 'compromised'), text: 'Compromised systems drain job security. Contain first.' },
   // Below the hangry line typing slows down: the tip says so, since the hunger number alone does not.
-  // (user, 2026-12-06) Groceries only at the bodega; Hungr only while hangry (a click on Hunger, up top).
-  { urgent: true, when: (s) => isHangry(s) && fridgeEmpty(s), text: 'Starving, fridge empty. Click Hunger for Hungr.' },
+  // (user, 2026-12-06) Groceries only at the bodega; Hungr only while hangry (a click on the HUD's Hungr, up top).
+  { urgent: true, when: (s) => isHangry(s) && fridgeEmpty(s), text: 'Starving, fridge empty. Click Hungr up top.' },
   { urgent: true, when: (s) => isHangry(s), text: 'Starving: typing is slow. Eat from the fridge.' },
   { urgent: true, when: (s) => hungry(s) && fridgeEmpty(s), text: 'Hungry, fridge empty. The bodega is out front.' },
   { urgent: true, when: (s) => hungry(s), text: 'Getting hungry. The fridge is one arrow key away.' },

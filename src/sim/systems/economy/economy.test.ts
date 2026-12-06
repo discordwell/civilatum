@@ -96,7 +96,7 @@ describe('hunger', () => {
     expect(events(s, 'hungry')).toHaveLength(1)
     // At the work laptop, where in type mode every letter types: the toast names a click, true wherever you are.
     expect(s.toasts.filter((x) => x.text === HANGRY_LINE)).toMatchObject([{ side: 'work', tone: 'bad' }])
-    expect(HANGRY_LINE).toMatch(/Click Hunger up top to order Hungr/)
+    expect(HANGRY_LINE).toMatch(/Click Hungr up top\.$/) // the word on the HUD's button while you are hangry
   })
 })
 
@@ -188,7 +188,7 @@ describe('Hungr, the delivery app (user, 2026-12-02: "When you get that hungry")
     expect(d.eta).toBeLessThanOrEqual(ECONOMY.deliverySec.max)
     expect(d.window).toEqual({ from: minute + 30, to: minute + 60 }) // 30 to 60 in-game minutes
     const toast = s.toasts.find((x) => x.text.startsWith('Hungr:'))!
-    expect(toast.text).toMatch(/At your door between \d+:\d\d [AP]M and \d+:\d\d [AP]M\.$/)
+    expect(toast.text).toMatch(/, at your door \d+:\d\d [AP]M to \d+:\d\d [AP]M\.$/)
 
     dispatch(s, { type: 'economy/order', foodId: 'ship_it_sushi' }) // one at a time
     expect(s.economy.delivery?.foodId).toBe('delivery_burrito')

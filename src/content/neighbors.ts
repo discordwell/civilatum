@@ -463,7 +463,7 @@ export const REGULARS: RegularDef[] = [
     name: 'Mina Kessler-Ashby',
     unit: 'Roof',
     at: 'roof/chess',
-    shares: { what: 'tomatoes', hunger: 15, line: "(Two tomatoes from the planters.) Eat. You've been playing hungry." },
+    shares: { what: 'tomatoes', hunger: 15, line: "(Two planter tomatoes.) Eat. You've been playing hungry." },
     archetype: 'Retired Cryptographer, Speed Chess',
     bio: 'Broke codes 38 years for an office with no name. Lives here; no door says where. Talks business only across the board, clock running.',
     doorKnock: [
@@ -565,7 +565,7 @@ export const REGULARS: RegularDef[] = [
     name: 'Gus Ferraby',
     unit: 'Bodega',
     at: 'street/bodega',
-    shares: { what: 'a day-old burrito', hunger: 40, line: "(A burrito through the window.) Yesterday's. Still beats delivered." },
+    shares: { what: 'a day-old burrito', hunger: 40, line: "(A burrito through the window.) Yesterday's. Beats delivered." },
     archetype: 'Bodega Owner, Seen Everything',
     bio: 'Thirty-one years behind this window. Runs every tab in pencil, in one book. Respects one thing: a regular who settles up.',
     doorKnock: [

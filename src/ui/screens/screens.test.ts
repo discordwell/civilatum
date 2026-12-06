@@ -637,7 +637,7 @@ describe('copy', () => {
     expect(morningTip(s)).toMatch(/Job security is low/)
     s.job.security = 80
     s.incident.nodes = []
-    expect(morningTip(s)).toMatch(/fridge empty\. Click Hunger for Hungr/)
+    expect(morningTip(s)).toMatch(/fridge empty\. Click Hungr up top/)
     s.economy.fridge = { ramen: 1 }
     expect(morningTip(s)).toMatch(/typing is slow/)
     s.economy.hunger = ECONOMY.hangryBelow + 5
