@@ -188,7 +188,7 @@ describe('Hungr, the delivery app (user, 2026-12-02: "When you get that hungry")
     expect(d.eta).toBeLessThanOrEqual(ECONOMY.deliverySec.max)
     expect(d.window).toEqual({ from: minute + 30, to: minute + 60 }) // 30 to 60 in-game minutes
     const toast = s.toasts.find((x) => x.text.startsWith('Hungr:'))!
-    expect(toast.text).toMatch(/between \d+:\d\d [AP]M to \d+:\d\d [AP]M/)
+    expect(toast.text).toMatch(/At your door between \d+:\d\d [AP]M and \d+:\d\d [AP]M\.$/)
 
     dispatch(s, { type: 'economy/order', foodId: 'ship_it_sushi' }) // one at a time
     expect(s.economy.delivery?.foodId).toBe('delivery_burrito')

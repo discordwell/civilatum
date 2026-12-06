@@ -513,7 +513,7 @@ export const REGULARS: RegularDef[] = [
     name: 'Pax Hollingsworth',
     unit: 'Lobby',
     at: 'lobby/couch',
-    shares: { what: 'a slice of pizza', hunger: 25, line: 'Slice of pizza? Left over from a pitch. They passed. The pizza stayed.' },
+    shares: { what: 'a slice of pizza', hunger: 25, line: 'Slice? Left over from a pitch. They passed. The pizza stayed.' },
     archetype: 'Stealth Founder, Year Four',
     bio: "Four years in stealth on the lobby couch. Not a tenant; the wifi's free. Eleven pivots, zero customers, one NDA nobody's asked to sign.",
     doorKnock: [

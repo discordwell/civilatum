@@ -215,7 +215,7 @@ function order(s: GameState, foodId: string): void {
   }
   const window = deliveryWindow(s.clock.minute)
   e.delivery = { foodId, eta: randRange(s, ECONOMY.deliverySec.min, ECONOMY.deliverySec.max), window }
-  toast(s, `${HUNGR}: ${food.name} ordered. At your door between ${fmtWindow(window)}.`, 'good', 'room')
+  toast(s, `${HUNGR}: ${food.name} ordered. At your door between ${fmtClock(window.from)} and ${fmtClock(window.to)}.`, 'good', 'room')
 }
 
 // A delivery rides in, rings, then waits at your door until you come and take it (Up at your door, from either

@@ -208,29 +208,23 @@ export function Hud() {
  */
 function HungerCell({ s }: { s: GameState }) {
   const h = hungerWord(s.economy.hunger)
-  const hangry = isHangry(s)
   const d = s.economy.delivery
-  const word = d ? (d.eta > 0 ? 'On its way' : 'At the door') : h.word
-  const body = (
-    <>
-      <span className="hud-label">
-        <span>Hunger</span>
-      </span>
-      <b className={cx('hud-hunger-word', d ? 'hud-hunger-food' : `hud-word-${h.tone}`)}>
-        {d && <i className="hud-scooter" aria-hidden="true" />}
-        {word}
-      </b>
-      {hangry ? (
-        <span className="hud-hungr">{HUNGR}</span>
-      ) : (
-        <Meter value={s.economy.hunger / 100} tone={h.tone === 'good' ? 'good' : 'warn'} size="sm" label="Hunger" marks={[{ at: 0.25, tone: 'bad' }]} />
-      )}
-    </>
+  // A delivery on its way: a scooter and "Coming", never the minute it lands; there, "At the door".
+  const word = d ? (d.eta > 0 ? 'Coming' : 'At the door') : h.word
+  const said = (
+    <b className={cx('hud-hunger-word', d ? 'hud-hunger-food' : `hud-word-${h.tone}`)}>
+      {d && d.eta > 0 && <i className="hud-scooter" aria-hidden="true" />}
+      {word}
+    </b>
   )
-  if (!hangry) {
+  if (!isHangry(s)) {
     return (
       <div className="hud-cell hud-hunger" aria-label={`Hunger: ${word}`}>
-        {body}
+        <span className="hud-label">
+          <span>Hunger</span>
+        </span>
+        {said}
+        <Meter value={s.economy.hunger / 100} tone={h.tone === 'good' ? 'good' : 'warn'} size="sm" label="Hunger" marks={[{ at: 0.25, tone: 'bad' }]} />
       </div>
     )
   }
@@ -243,7 +237,8 @@ function HungerCell({ s }: { s: GameState }) {
       onMouseDown={(e) => e.preventDefault()}
       onClick={openPhone}
     >
-      {body}
+      {said}
+      <span className="hud-hungr">{HUNGR}</span>
     </button>
   )
 }

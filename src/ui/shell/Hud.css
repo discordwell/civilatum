@@ -117,10 +117,12 @@ button.hud-hunger-go {
   color: inherit;
   text-align: left;
   cursor: pointer;
-  animation: hud-throb var(--t-alarm) ease-in-out infinite;
 }
-button.hud-hunger-go:hover { background: rgba(255, 59, 78, 0.26); animation: none; }
-.hud-hunger-go .hud-label span { color: var(--game-ink); }
+button.hud-hunger-go:hover { background: rgba(255, 59, 78, 0.28); }
+button.hud-hunger-go:not(:hover) { animation: hud-hangry var(--t-alarm) ease-in-out infinite; }
+@keyframes hud-hangry { 50% { box-shadow: inset 0 0 0 2px var(--alarm), 0 0 4px rgba(255, 59, 78, 0.1); } }
+@media (prefers-reduced-motion: reduce) { button.hud-hunger-go:not(:hover) { animation: none; } }
+.hud-hunger-go .hud-hunger-word:not(.hud-hunger-food) { color: #ff8466; }
 .hud-hungr {
   align-self: flex-start;
   margin-top: 3px;
