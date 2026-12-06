@@ -6,10 +6,10 @@
   display: grid;
   /* Each column is named for its cell, and the boss's text sits on those lines (BossText.css: from heat to the
      buttons), so it covers the heat and Civilatum cells whatever the widths. The hunger cell (2026-12-06) took its room
-     from the clock, the money (its pop falls below it now, as the meters' do) and the two meters, all with tighter
-     padding. The tier gets the rest, which with heat must hold the boss's text: two lines of the longest need about
-     300 px, and the Home button's dot takes 13 px of it. */
-  grid-template-columns: [day] 80px [clock] 134px [money] 136px [hunger] 86px [security] 148px [heat] 150px [tier] minmax(0, 1fr) [look] auto;
+     from the money (its pop falls below it now, as the meters' do) and the two meters, all with tighter padding. The
+     day holds two digits and the clock "Tonight, bed 11:00 pm". The tier gets the rest, which with heat must hold the
+     boss's text: two lines of the longest need about 315 px. Check a change with scripts/fit.mjs. */
+  grid-template-columns: [day] 92px [clock] 142px [money] 128px [hunger] 84px [security] 148px [heat] 150px [tier] minmax(0, 1fr) [look] auto;
   align-items: stretch;
   padding: 0 12px 0 18px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%), var(--game-night);
@@ -63,8 +63,9 @@
 .hud-neg { color: var(--game-neg); font-weight: 700; }
 
 /* day */
-.hud-day { flex-direction: row; align-items: center; gap: 8px; }
+.hud-day { flex-direction: row; align-items: center; gap: 6px; }
 .hud-day .hud-num { font-size: 34px; }
+.hud-day .hud-num-sm { font-size: 28px; }
 .hud-clock { padding: 0 10px; }
 .hud-money { padding: 0 12px; }
 /* Its pop falls from under the cell, as the meters' do from their bottom row: there is no room beside the number. */
@@ -149,16 +150,17 @@ button.hud-hunger-go:not(:hover) { animation: hud-hangry var(--t-alarm) ease-in-
 .hud-sec-bad .k-meter .k-meter-fill { animation: hud-throb var(--t-alarm) ease-in-out infinite; }
 @keyframes hud-throb { 50% { opacity: 0.55; } }
 
-/* tier */
-.hud-tier-head { display: flex; align-items: baseline; gap: 7px; min-width: 0; margin-top: 1px; white-space: nowrap; }
-.hud-era { flex: none; font-size: 18px; font-weight: 850; font-style: italic; font-stretch: 112%; line-height: 1; color: var(--meter-tier); }
-.hud-tier-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 500; color: var(--game-ink); }
-.hud-tier .k-seg { margin-top: 6px; }
+/* tier: the era, and under it the milestone's name */
+.hud-tier { padding: 0 10px; }
+.hud-era { margin-top: 1px; font-size: 16px; font-weight: 850; font-style: italic; font-stretch: 112%; line-height: 1; white-space: nowrap; color: var(--meter-tier); }
+.hud-tier-name { font-size: 11.5px; font-weight: 600; line-height: 1.15; white-space: nowrap; color: var(--game-ink); }
+.hud-tier .k-seg { margin-top: 3px; }
 
 /* where you are looking */
 .hud-look { flex-direction: row; align-items: center; justify-content: flex-end; gap: 5px; padding-right: 0; padding-left: 12px; border-right: 0; }
-.hud-look-btn .k-btn-label { display: inline-flex; align-items: center; gap: 6px; overflow: visible; }
-.hud-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+/* The dot sits on the button's corner, so a laptop starting to want you moves nothing: in the label it widened the
+   button, and the tier cell and the boss's text over it shrank by its width. */
+.hud-dot { position: absolute; top: 4px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
 .hud-dot-wants { --c: var(--home-amber); }
 .hud-dot-bad { --c: var(--home-coral); }
 .hud-dot-alarm { --c: var(--alarm); animation: hud-throb var(--t-alarm) ease-in-out infinite; }

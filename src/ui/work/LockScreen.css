@@ -13,10 +13,11 @@
   color: #e9eef8;
   user-select: none;
 }
+/* Bottom left, as a lock screen keeps it: the top left is where the room's toasts land at the work laptop. */
 .wl-clock {
   position: absolute;
   left: 36px;
-  top: 22px;
+  bottom: 22px;
   font-size: 46px;
   font-weight: 250;
   line-height: 1;

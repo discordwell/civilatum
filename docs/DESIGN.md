@@ -133,8 +133,10 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   "Hunger", a word (Full, Fine, Peckish) and a meter marked at 25; a delivery on its way, "Coming" with a scooter by
   the label, then "At door"; hangry, a red button, "Hangry" over "Hungr", that opens the phone (`shell/Hud HungerCell`,
   `world/phone.ts`). The cell is narrow: the HUD's columns are named for their cells, and the room they leave the
-  heat and tier cells must hold the boss's text (Hud.css), so the clock, money and meter cells pad tighter, money's
-  pop falls below the HUD like the meters', and the tier cell says "Tier N of 6" with the tier's name cut short.
+  heat and tier cells must hold the boss's text (Hud.css), so the money and meter cells pad tighter, money's pop
+  falls below the HUD like the meters', the laptops' dots sit on their buttons' corners, and the tier cell says "Tier
+  N of 6" over the era, with the tier's name on a line of its own under it. `scripts/fit.mjs` checks that it all
+  fits.
 - **Friendship**, before the reveal, is in nothing drawn: no number, bar or mark, only faces and lines. From the
   reveal every door and regular wears a small row of pips for where you stand with them.
 - **Finding your way**: a cutaway of the building in the HUD (`world/Cutaway`): the roof, your floor, the lobby, the
@@ -654,7 +656,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
     the code drawn from the state's RNG), not a timed busy, because a busy cannot be left. For 300 ms after it
     unlocks the work laptop's digit keys do nothing (`UNLOCK_HOLD_MS`, `ui/shell/keys.ts`), so a fifth
     press cannot answer a ping unread. The lock screen says what to do with almost no words: a padlock, four
-    boxes, the phone. Inside the grace, coming back costs only the walk.
+    boxes, the phone. Its clock sits bottom left, clear of the toasts that land top left. Inside the grace, coming back costs only the walk.
   - Everything else about Away is unchanged: the drain, the compounding misses, the faster pings.
 - **Meetings.** 2-3 per day, shown at the brief. A meeting rings for 12 s: join or it is skipped (-2.5). While
   joined, each callout gives you 7 s to be on the work laptop and click the bluff (+0.25 to +0.75 by the clock

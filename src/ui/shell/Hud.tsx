@@ -96,7 +96,7 @@ export function Hud() {
             <span>Day</span>
             <span title={`Ship by day ${PAR} for the best rank`}>par {PAR}</span>
           </span>
-          <span className="hud-num">{s.clock.day}</span>
+          <span className={cx('hud-num', s.clock.day >= 10 && 'hud-num-sm')}>{s.clock.day}</span>
         </div>
 
         <div className="hud-cell hud-clock">
@@ -162,16 +162,14 @@ export function Hud() {
 
         <JoltCell value={tier.tier} min={1} upIs="good" hype className="hud-tier">
           <span className="hud-label">
-            {/* "Tier", not "Civilatum, tier": the hunger cell (2026-12-06) took the room, and the era names the game below. */}
             <span title="Civilatum">
               Tier {tier.tier} of {FINAL_TIER}
             </span>
             <b>{tier.final ? 'Shipped' : `${Math.floor(tier.frac * 100)}%`}</b>
           </span>
-          <span className="hud-tier-head">
-            <span className="hud-era">{tier.era.replace(/ Era$/, '')}</span>
-            <span className="hud-tier-name">“{tier.name}”</span>
-          </span>
+          {/* The era over the milestone's name: side by side the longest pair needs about 260 px, and the cell has 170. */}
+          <span className="hud-era">{tier.era.replace(/ Era$/, '')}</span>
+          <span className="hud-tier-name">“{tier.name}”</span>
           <SegmentedMeter segments={TIER_WEIGHTS} filled={tier.filled} mode="stages" tone="hype" size="sm" label="Civilatum tier progress" />
         </JoltCell>
 
@@ -182,7 +180,7 @@ export function Hud() {
             const going = headingTo(s) ?? s.player.view
             const dot = l.view === 'room' || !inApartment(s.player.view) ? null : DOT[glow[l.view as 'work' | 'home'].tone]
             return (
-              <Button key={l.view} keyHint={l.key} active={going === l.view} onClick={() => look(l.view)} className="hud-look-btn">
+              <Button key={l.view} keyHint={l.key} active={going === l.view} onClick={() => look(l.view)}>
                 {l.label}
                 {dot && <i className={cx('hud-dot', `hud-dot-${dot}`)} aria-label={dot === 'alarm' ? 'ringing' : 'wants you'} />}
               </Button>
