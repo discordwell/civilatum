@@ -70,7 +70,18 @@ The exploit probes each play the expert with one degenerate habit (`Profile.quir
 | `lazy` | Turns to work only for a blazing glow or to stay Active, and ignores the neglect rule. |
 | `meeting-skipper` | Never joins a meeting. |
 | `email-ignorer` | Never answers an email (the deputy still answers some). |
-| `energy-drinker` | Keeps an energy-drink buzz going all day. |
+| `energy-drinker` | Keeps an energy-drink buzz going all day (two cans in the fridge, bought at the bodega). |
+| `delivery-only` | Never goes out for food: eats what the fridge starts with, then lives on Hungr, ordering whenever it is hangry (the hunger targets in `docs/BALANCE.md` measure the expert against it). |
+
+Food (user, 2026-12-06): every profile eats from the fridge below its `life.eatBelow` (plus 20 once it is up
+anyway), the biggest thing that still fits under 100. Only the bodega stocks the fridge, so it fills it there, to
+`life.stockTo` things, with the food that holds the most hunger a slot: when the fridge will not last the rest of the
+day (the starting fridge carries day 1, so its first trip falls on day 2), in the evening or from the desk with the
+work laptop quiet (under the Away grace there and back), or out of the apartment anyway with the bodega a short
+detour. With the fridge low it walks to a regular who would share their food (friendship at
+`NEIGHBOR_TUNING.sharesAt`, not yet today, a short walk, the work laptop quiet) without starting a visit. Out of food it
+eats at the bodega's window if the trip fits now, and orders Hungr only once hangry. `scripts/balance/hunger.ts`
+measures what that costs.
 
 In staff mode a player whose mean card accuracy is at least 0.75 lets runs end to take the cards (it stops
 re-prompting and typing ahead); a weaker one keeps re-prompting to dodge them.

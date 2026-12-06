@@ -15,7 +15,13 @@ export const FOODS: FoodDef[] = [
   { id: 'ship_it_sushi', name: 'Ship-It Sushi', price: 48, blurb: 'Reserved for tier advances. Also for days that are not tier advances.', hunger: 85, eatSec: 0, delivery: true },
 ]
 
-/** What the grocery list sells into the fridge. Free leftovers are not for sale. */
+/**
+ * What the bodega sells into the fridge (sim/world.ts stock), the only place that does (user, 2026-12-06: groceries
+ * only at the bodega). Free leftovers are not for sale.
+ */
 export const GROCERIES: FoodDef[] = FOODS.filter((f) => !f.delivery && f.price > 0)
-/** What you can order to the door. */
+/**
+ * What Hungr brings to your door, one at a time, only while you are hangry. (user, 2026-12-02) "That gives you one meal
+ * but it's more expensive": each is one meal, and dearer than the same food at the bodega (world.ts BODEGA_DISCOUNT).
+ */
 export const DELIVERY_MENU: FoodDef[] = FOODS.filter((f) => f.delivery)

@@ -100,7 +100,7 @@ export interface Spot {
   who: string | null
 }
 
-/** The bodega's ready food costs this much less than the same food delivered. */
+/** The bodega's ready food costs this much less than the same food delivered (user, 2026-12-02: "more expensive"). */
 export const BODEGA_DISCOUNT = 0.4
 
 const foodPrice = (id: string): number => {

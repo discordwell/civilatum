@@ -56,6 +56,10 @@ npx tsx scripts/balance/security-trace.ts slacker 1 4
 # Day 1's floor (see "The first day and your boss"): a wasted day 1, then day 2 by each profile, for each floor.
 npx tsx scripts/balance/first-day.ts 30 expert,average,novice 10,15,20,25,30
 
+# Hunger (see "Hunger sends you out"): what food costs, and the expert against the player who lives on delivery.
+npx tsx scripts/balance/hunger.ts 30 expert,average,delivery-only standard 25
+pnpm bot -- --profile expert,average,novice,sleeper,autonomous-only,card-sharp,coin-flip,helper,ignorer,latecomer,norecruit,energy-drinker,delivery-only --seeds 30 --maxDays 25 --card
+
 # How often the work laptop's lock bites: sign-ins per day over 30 games.
 npx tsx scripts/balance/sign-ins.ts standard expert,average,novice
 npx tsx scripts/balance/sign-ins.ts staff expert,average
@@ -289,6 +293,16 @@ emails 10.6 and showing Away 6.6 (the deputy gave 0.3 back). With the floor set 
     is later in 24 games and earlier in none (day 10 against 9). On staff the expert's best line has no workflows (a
     player who reads its cards keeps its agents off them), and noworkflow is level with it. `src/bot/workflows.test.ts`
     (seeds 1-8: never earlier, a quarter of a day and 2 minutes later on the mean) still passes.
+
+11. **Hunger sends you out: met** (round 4, the hunger unit; "Hunger sends you out"). The targets: the expert finishes
+    no later than `delivery-only`, in days and minutes; `delivery-only` is hangry at least 30 s a day; the expert's
+    finish day moves by at most one day from day 8-9.
+    - The expert ships on day 9 (9-10) in 54.3 minutes; `delivery-only` on day 9 (9-12) in 55.9, and loses 6 games of
+      30 (5 fired, 1 breach). Seed by seed the expert ships sooner in 14 games (6 of them `delivery-only`'s losses), on
+      the same day in 13 and later in 3; in real minutes it is no slower in 15 of the 24 games both won.
+    - `delivery-only` is hangry 59.2 s a day (38 to 92 on days 2 to 8).
+    - The expert still ships on day 9 (9-10), 1.5 minutes later than before the unit (52.8).
+    - Nothing was tuned: the first pass met all three.
 
 ## Exploit hunt
 
@@ -863,6 +877,72 @@ orchestrator pay most. The ignorer, bound by usage and with no workflows, ships 
 pays 7 days. The average on staff ships on day 17 (was 16; it was 17 before this round). Staff's expert, without the
 workflow research it never used, is within a minute of where it was.
 
+## Hunger sends you out (user, 2026-12-02; the four parts, 2026-12-06)
+
+(user, 2026-12-02) "Ideally it's an incentive to explore the world. If you can just buy frozen pizzas at the end of
+the day, it's just an inconvenience." The owner approved four parts (user, 2026-12-06): groceries only at the bodega,
+a fridge that holds 4, delivery (Hungr) only while hangry, 30 to 60 in-game minutes to the door and dearer, and the
+building feeding people who go out (a third of the errands, and the regulars once a day at friendship 2). The rules
+are in `docs/DESIGN.md`, "Money and food".
+
+`delivery-only` (new) is the expert, except it never goes out for food: it eats what the fridge starts with, then
+lives on Hungr, ordering whenever it is hangry. Before is the build this unit started from (commit `9ea74a6`: delivery
+took any order and came in 25 s, and groceries sold at the night summary and on the phone); `delivery-only` there
+orders delivery once hungry instead of restocking. Standard, 30 seeds, 25 days
+(`npx tsx scripts/balance/hunger.ts 30 expert,average,delivery-only standard 25`). "Off both laptops for food" runs
+from the moment a food task has you on your feet until you sit down again, unless another errand takes over on the
+way. "First bodega trip" is the first purchase at the bodega's window: before the unit that was the expert's dinner
+there on a long evening, after it the fridge's groceries.
+
+| Profile | Build | Outcomes | Finish day | Minutes to ship | Hangry, s a day | Food, $ a day | Off both laptops for food, s a day | First bodega trip | Neighbours' food, hunger a day |
+|---|---|---|---|---|---|---|---|---|---|
+| expert | before | 30 won | 9 (9-10) | 52.8 | 4.9 | 3.9 | 21.9 | day 8, in 15 games | 0 |
+| expert | after | 30 won | 9 (9-10) | 54.3 | 1.3 | 11.4 | 31.8 | day 2, in 30 | 9.9 |
+| average | before | 30 won | 14 (13-19) | 89.6 | 5.3 | 3.8 | 19.3 | day 9, in 23 | 0 |
+| average | after | 30 won | 14 (13-16) | 89.7 | 2.1 | 7.6 | 27.5 | day 2, in 30 | 26.3 |
+| delivery-only | before | 22 won, 8 fired | 9 (8-10) | 54.4 | 22.2 | 27.4 | 8.7 | never | 0 |
+| delivery-only | after | 24 won, 5 fired, 1 breach | 9 (9-12) | 55.9 | 59.2 | 23.9 | 8.8 | never | 7.8 |
+
+- **The first trip falls on day 2**, in all 30 games for the expert and the average: the starting fridge (2 ramen and
+  a cold pizza) carries day 1, and on day 2 it will not last the day.
+- **Going out costs the expert 10 s a day and 1.5 minutes a game**, and buys it almost no hangry time (1.3 s a day, from
+  4.9). It stocks the densest food (the fridge counts things, not hunger: a lasagna is 50 a slot, a ramen 30), so food
+  costs it $11.4 a day against a $280 salary.
+- **Living on Hungr costs being hangry**: 59 s a day, at 60% typing, and $24 a day. The order comes 15 to 30 s after
+  it is hangry, plus the walk to the door; the bot orders the moment it turns hangry, so a slower player is hangry
+  longer.
+- **The building feeds people who go out.** The average, which says Sure to any errand the day has room for, gets 26
+  points a day from the neighbours, a third of what a day takes; the expert, which says Sure only to errands it can
+  fold into its day, 10; `delivery-only`, which plays the expert's errands, 8.
+
+What it cost the other profiles (standard, 30 seeds, `pnpm bot ... --card`; minutes to ship, median):
+
+| Profile | Before | After |
+|---|---|---|
+| expert | d9 (9-10), 52.8 | d9 (9-10), 54.3 |
+| average | d14 (13-19), 89.6 | d14 (13-16), 89.7 |
+| card-sharp | d9 (9-10), 52.8 | d9 (9-10), 54.1 |
+| coin-flip | d9 (9-10), 55.2 | d10 (9-10), 56.5 |
+| helper | d9 (9-10), 54.6 | d9 (9-10), 56.1 |
+| latecomer | d10 (9-11), 58.2 | d10 (9-11), 59.1 |
+| sleeper | d15 (14-20), 57.3 | d15 (14-22), 59.3 |
+| energy-drinker | d9 (9-10), 54.9 | d10 (9-10), 56.8 |
+| autonomous-only | d11 (11-12), 62.9, 29 won | d12 (11-13), 68.0, 28 won |
+| ignorer | d17 (12-20), 89.4 | d18 (12-20), 97.9 |
+| norecruit | d18 (15-19), 99.7 | d18 (15-19), 101.2 |
+| novice | 27 fired, 3 timeout, lost d13 (3-24) | 30 fired, lost d11 (3-20) |
+
+- Most expert-like profiles ship 1 to 2 minutes later, as the expert does; coin-flip and the energy-drinker cross into
+  day 10 on the median.
+- **The ignorer pays most**: 8.5 minutes and a day (5.0 minutes over 60 seeds, 91.2 to 96.2). It helps nobody, so no
+  neighbour feeds it, and it spends 34.9 s a day off the laptops for food (21.0 before). That is the owner's rule
+  turned on hunger: the building is a nuisance "unless you're thinking of it in advance".
+- **autonomous-only** ships a day later on the median, 2.9 minutes over 60 seeds (63.0 to 65.9; 3 games of 60 timed
+  out before, 2 after). The rerun does not isolate why it pays more than the expert.
+- **The novice** is fired two days sooner. It eats better than before (hangry 47 s a day, from 95: it restocked 2 ramen
+  a night and then ordered delivery late) but walks for its food, 24 s a day off the laptops (13 before), on a job it
+  was already losing. It still never ships.
+
 ## Final numbers
 
 ### The tower (`content/tiers.ts`)
@@ -945,6 +1025,21 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 | Bonus for an A | $140 |
 | Bonus for a B | $70 |
 | Wishlist payout | $0.15 a night |
+
+### Food (`ECONOMY`, `sim/systems/economy`; `content/food.ts`; the hunger unit, 2026-12-06)
+
+| Value | Number |
+|---|---|
+| Hunger a tier-0 day | 75 points; hangry below 25 |
+| Hangry typing (`hangryTyping`) | 60% a key, mashing (kept) |
+| The fridge (`fridgeSize`) | 4 things, every item counted |
+| The starting fridge | 2 ramen, 1 cold pizza |
+| Groceries, at the bodega only | ramen $1 (+30), protein bar $3 (+15), energy drink $4 (+5, buzz), lasagna $6 (+50) |
+| Hungr (`deliverySec`), only while hangry | 15 to 30 s (30 to 60 in-game minutes), one order at a time |
+| Hungr's menu | latte $7 (+10, buzz), burrito $19 (+60), sushi $48 (+85) |
+| The bodega's window (`BODEGA_DISCOUNT`) | 40% under delivered: burrito $11, latte $4 |
+| An errand's food (`AskDef.fed`) | 12 asks of 36, one a person: +25 to +40 |
+| The regulars share (`sharesAt`) | at friendship 2, once a day: Mina +15, Pax +25, Gus +40 |
 
 ### Work (`sim/systems/work/tuning.ts`)
 
@@ -1041,6 +1136,14 @@ These are rules, not just numbers. Each is also written into `docs/DESIGN.md`.
   asks for a task.
 
 ## The bot, changed
+
+Round 4, the hunger unit (2026-12-06; `src/bot/policies.ts`, `README.md`): the night summary hook it shopped from is
+gone (the night sells nothing). It stocks the fridge at the bodega when the fridge will not last the day: in the
+evening, from the desk with the work laptop quiet (there and back under the Away grace), or out anyway with the bodega a
+short detour; it fills the fridge to `life.stockTo` with the most hunger a slot. With the fridge low it walks to a
+regular who would share, without starting a visit, and it orders Hungr only once hangry. New probe: `delivery-only`.
+`scripts/balance/hunger.ts` measures food: its time, money and hangry seconds, the first bodega trip, and the
+neighbours' food.
 
 Round 3, agents pass (user, 2026-11-30; `src/bot/policies.ts`, `player.ts`):
 

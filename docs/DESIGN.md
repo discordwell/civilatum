@@ -25,7 +25,7 @@ Or you type the words themselves, and the whole game runs slower to match (see "
   numbers the balance bot settled on and what each kind of player does with them. In type mode all of it runs 1.66
   times slower: 0.83 real seconds an in-game minute, about 7.5 real minutes a tier-0 day (see "Type mode").
 - Phases: `brief` (morning: today's meetings, yesterday's grade) -> `day` -> `summary` (report card, money,
-  headlines, groceries) -> next `brief`. The run ends `won` or `lost`. You can go to bed early (`clock/sleep`, at
+  headlines, the fridge) -> next `brief`. The run ends `won` or `lost`. You can go to bed early (`clock/sleep`, at
   the bed) from 5:00 PM; in work hours it is refused with a toast. Away from the bed it walks you there first, and
   the day ends when you arrive; any move on the way calls it off, and with your hands busy (eating, a favour, the
   door) it only says to finish up first. Bedtime ends the day wherever you are. Nothing runs overnight: the agents, the hackers and the inbox all
@@ -85,8 +85,8 @@ and the stairwell between places, and the route finder. Positions are in paces f
   only hands busy eating, at the door or on a favour, or sitting down, refuse it (the keys buzz).
 - **What needs you there.** Eating from the fridge: at the fridge. Knocking and the whole visit: at that door, or
   at the regular's spot; a visit ends when you walk out of its reach. Sleeping: at the bed (sitting at the home
-  laptop is on it); `clock/sleep` from anywhere else walks you there. A delivery: at your door, from either side. A shop: at its spot. The phone (ordering, groceries)
-  works anywhere you stand. A knock on your own door is answered at your door, from either side, opened.
+  laptop is on it); `clock/sleep` from anywhere else walks you there. A delivery: at your door, from either side. A shop: at its spot. The phone (Hungr, your
+  boss's texts) works anywhere you stand. A knock on your own door is answered at your door, from either side, opened.
 - **Laptops from a distance.** In your apartment you see both laptops' lights, as the bedroom drawing shows them,
   and a locked work laptop is dark. Outside it you see neither: no light, no toast, no flash, no dot on the HUD.
   Cross-laptop alerts reach you anywhere, like a phone.
@@ -125,10 +125,14 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
 - **Your doorway**: opened to a knock, the neighbour stands in it and asks in a speech bubble, with your answers
   under it (`WorldPanels Doorway`). The band across the top (`hallway/DemandPopup`) is only for a knock on a shut
   door.
-- **What opens where you stand**: the fridge (Up at it), a shop's counter (Up at the vending machine or the
-  bodega; digits buy; walking off closes it), the phone (P, anywhere), going to bed (Z). Your hands busy (eating,
-  an errand, a favour) show their seconds on you. The errand you owe is a note pinned top left, its words and its
-  place; a click on it walks you there and does it. Your hunger sits bottom left.
+- **What opens where you stand**: the fridge (Up at it; its room shows, "3 of 4"), a shop's counter (Up at the
+  vending machine or the bodega; digits buy; the bodega's shows the fridge's room; walking off closes it), the phone
+  (P, anywhere: Hungr), going to bed (Z). Your hands busy (eating, an errand, a favour) show their seconds on you. The
+  errand you owe is a note pinned top left, its words and its place; a click on it walks you there and does it. Your
+  hunger is the HUD's, in every view (2026-12-06; it sat bottom left of the world, where a laptop never showed it):
+  "Hunger", a word (Full, Fine, Peckish) and a meter marked at 25; a delivery on its way, a scooter and "Coming", then
+  "At the door"; hangry, a red button, "Hangry" over "Hungr", that opens the phone (`shell/Hud HungerCell`,
+  `world/phone.ts`). The tier cell says "Tier N of 6" to make room.
 - **Friendship**, before the reveal, is in nothing drawn: no number, bar or mark, only faces and lines. From the
   reveal every door and regular wears a small row of pips for where you stand with them.
 - **Finding your way**: a cutaway of the building in the HUD (`world/Cutaway`): the roof, your floor, the lobby, the
@@ -193,8 +197,11 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   answer key pressed too soon is never typed and holds the keys off 300 ms more (`REPRESS_MS`): mashing never
   answers, and pressing again because nothing happened does. The wait starts again when the answer keys move to
   another prompt. The card's option numbers and the answer keys' caps light up when armed. Clicks always count.
-- In the apartment F walks you to the fridge and opens it. Anywhere you stand P opens the phone and Z the bed (Enter
-  walks you to the bed and the day ends when you get there; before 5 PM the sim says no). T talks to Gus at the
+- In the apartment F walks you to the fridge and opens it. Anywhere you stand P opens the phone (Hungr: its digits
+  order while you are hangry, and buzz before) and Z the bed (Enter walks you to the bed and the day ends when you get
+  there; before 5 PM the sim says no). (user, 2026-12-06) While you are hangry the HUD's hunger readout is a click
+  that opens Hungr, from anywhere: at a laptop it stands you up first. It is the way the hangry toast names, since at a
+  laptop in type mode P is a letter. T talks to Gus at the
   bodega's window, where Up is the shop's. On a visit, 1-3 pitch, L walks off, Enter does the favor or says goodbye
   once they answer.
 - On the home laptop `[` and `]` step through the tabs and Backspace closes the open tab. (At work Backspace archives.)
@@ -303,11 +310,10 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
 - The title, brief, summary and ending take no key until `minMs` after they open and no key has gone down for
   `quietMs` (`KEY_GATES`, `ui/screens/hooks.ts`): title 600/700 ms, brief 1200/800, summary 1500/800, ending
   3000/1200. Their key caps stay dark until then. Clicks are never gated. Enter is the screen's main action (Sleep
-  on the summary) unless Tab has focused a control: then Enter and Space press it. The summary's grocery buttons
-  are out of the Tab order, so Enter there always sleeps.
-- The run saves at the morning brief, when the night summary opens and after each grocery purchase
-  (`ui/screens/save.ts`). The title's Continue says what it opens ("Continue night N": "Opens the day N night
-  report, groceries and all. Saved ..."); a summary save reopens that night, its note says the realism mode and how
+  on the summary) unless Tab has focused a control: then Enter and Space press it. The summary sells nothing
+  (user, 2026-12-06): its digits do nothing.
+- The run saves at the morning brief and when the night summary opens (`ui/screens/save.ts`). The title's Continue
+  says what it opens ("Continue night N": "Opens the day N night report. Saved ..."); a summary save reopens that night, its note says the realism mode and how
   it was played ("Standard, typed, Ancient Era, $300"). `?realism=` in a link preselects that mode on the title over
   the browser's last pick, and `?input=mash|type` the input mode; other values are ignored.
 - The save's info block carries the run's input mode (`SaveInfo.input`); a save from before there were input modes
@@ -348,7 +354,9 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
     grade as a stamp on a card labelled "Grade" (a dashed "?" before the first review), one tip of at most nine
     words, and Clock in. Day 1's tip is the lock; a hangry morning's tip says typing is slow.
   - The night summary and the ending keep their data (the grade, the remarks, the ledger, the headlines, the
-    progress, the score, the run's numbers, the cause of a firing) and drop the captions that explained it.
+    progress, the score, the run's numbers, the cause of a firing) and drop the captions that explained it. The
+    summary's Groceries panel (user, 2026-12-06) sells nothing: how fed you are ("Fed 72%"), how full the fridge is
+    ("Fridge 3 of 4") and each thing in it with a count; empty, "Empty. Food is at the bodega, out front."
   - Play teaches the rest. The work laptop's edge tab toward the home laptop pulses its arrow until this browser
     has looked at the home laptop once (`civilatum/looked`).
 - A portrait window, or one where the stage scale would be below 0.6, gets one notice at window size: "Two laptops
@@ -723,7 +731,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
     cells, wherever you are (either laptop, anywhere in the building, mid-walk, in a shop or a conversation), with a
     pocket buzz (`bossText` sound), and slides back up after 6 s of play. It sits outside the view, so it covers no
     prompt, doorway bubble, shop, knock band or laptop work, and it takes no click. Paused, it hides with the
-    laptops. The phone (P) keeps her last three texts, each with its day and time, under Delivery and Groceries.
+    laptops. The phone (P) keeps her last three texts, each with its day and time, under Hungr.
 - Heat 0..100 is the public noticing. It rises with visible commits in work hours (+0.035 per unit, x1.6 while
   the breach is active), with neglect (looking at the home laptop more than twice as long as the work laptop
   during work hours: +0.03/s), with a public breach, with some off-the-rails incidents, with closing a callout
@@ -775,17 +783,46 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 
 ### Money and food
 
+(user, 2026-12-02) "Help me figure out the hunger mechanic because right now I'm not sure what it adds besides a
+little bit of realism. Ideally it's an incentive to explore the world. If you can just buy frozen pizzas at the end of
+the day, it's just an inconvenience. When you get that hungry you should have an option to order food from [a delivery
+app]. It arrives in 30 minutes to an hour at your door. That gives you one meal but it's more expensive." The owner
+approved four parts (user, 2026-12-06): groceries only at the bodega, a small fridge, delivery as the hangry option,
+and the building feeding people who go out. Hunger is the reason to leave the apartment early, before the game says
+why the building matters: a player who walks to the store passes Pax and the mailboxes in the lobby and meets Gus at
+the bodega's window; one who lives on delivery meets nobody.
+
 - Start with $300. Rent and utilities $75 per day at day end. Money below zero suspends paid accounts; three
   broke day-ends in a row end the run.
-- Hunger falls about 75 points a day. Below 25 you are hangry: typing is slower (mashing, 40% less a key; typing the
-  words, the text ahead fogs over). Eat at the fridge (ramen: 5 s
-  away from both laptops), or order delivery on the phone, anywhere you stand: it arrives in 25 s and waits at your
-  door until you take it there (Up at your door, from either side, or on your way through it: `ECONOMY.doorSec`,
-  2 s; the walk there and back is the rest of what it costs). One not taken by bedtime is eaten cold.
-- Two shops (stock is data on the spot, `sim/world.ts`; `economy/shop` at the spot): the laundry room's vending
-  machine sells the energy drink and the protein bar, eaten on the spot; Fogbottom Provisions, the bodega out front,
-  sells the burrito ($11) and the oat latte ($4), 40% under delivered (`BODEGA_DISCOUNT`) and eaten at the window,
-  and the fridge foods at grocery prices, into your fridge. Ready food takes its eating time where you bought it.
+- Hunger falls about 75 points a day. Below 25 you are hangry (`isHangry`): typing is slower (mashing, 40% less a key;
+  typing the words, the text ahead fogs over). The moment you turn hangry the toast says so and how to order: "You
+  are hangry: typing is slower until you eat. Click Hunger up top to order Hungr." (`HANGRY_LINE`; a click is true at
+  either laptop and standing, in both input modes).
+- **The fridge** (`room/fridge`; F in the apartment, or Up at it): eat what is in it, taking its eating time (ramen 5
+  s, 30 points; 5 s from both laptops). It holds 4 things, every item counted (`ECONOMY.fridgeSize`; user,
+  2026-12-06). It starts with 2 ramen and a cold pizza, which carry a player through day 1: the balance bot's first
+  trip to the bodega falls on day 2 in every game. Opened empty, it says "Empty. Food is at the bodega, out front.",
+  with a button that walks you there (and Hungr's, while you are hangry).
+- **Groceries only at the bodega** (user, 2026-12-06). Fogbottom Provisions, out front (`street/bodega`, 10 s from the
+  desk through the lobby), sells the fridge foods at grocery prices into your fridge (`economy/shop`), the only way
+  to stock it: the night summary and the phone sell none. The fridge takes only what fits. A purchase that does not
+  fit is cut to what does and the toast says "Only 2 fit: the fridge is full."; with no room it is refused, charging
+  nothing ("The fridge is full. No room for the Microwave Lasagna."). The counter shows the fridge's room ("Fridge 2 of
+  4", "Fridge full"). The bodega also sells the burrito ($11) and the oat latte ($4), 40% under delivered
+  (`BODEGA_DISCOUNT`), eaten at the window. The laundry room's vending machine sells the energy drink and the protein
+  bar, eaten on the spot. Ready food takes its eating time where you bought it.
+- **Delivery is the hangry option**: the phone's delivery app, Hungr (a made-up name: no real brand appears in the
+  game). (user, 2026-12-02) "When you get that hungry": it takes an order only while you are hangry; before that its
+  menu is greyed with one line, "Hungr only delivers to the hangry. You are not there yet.", and `economy/order` is
+  refused with that toast. (user, 2026-12-02) "It arrives in 30 minutes to an hour at your door": the order comes a
+  random 30 to 60 in-game minutes later (`ECONOMY.deliverySec`, 15 to 30 s), drawn with the state's dice; the phone
+  and the order's toast show that window ("At your door between 2:30 PM and 3:00 PM."), never the minute, and the HUD
+  a scooter and "Coming". (user, 2026-12-02) "That gives you one meal but it's more expensive": one order at a time,
+  one meal, dearer than the same food at the bodega (the burrito, $19 against $11). It waits at your door until you
+  take it there (Up at your door, from either side, or on your way through it: `ECONOMY.doorSec`, 2 s); one not taken
+  by bedtime is eaten cold.
+- **The building feeds people who go out** (user, 2026-12-06): an errand's thanks and the regulars' food, eaten there
+  and then (no time, no money, hunger up to 100 at most). The rules are in "Neighbours".
 
 ### Neighbours (the hallway, the roof, the lobby, the bodega)
 
@@ -818,10 +855,20 @@ these people.'"
     brings the easiest-going, difficulty 1, to the mark where they say yes at once, and two bring anyone). One at a time: a
     Sure while you owe one is refused in their voice (`ERRAND_BUSY`). Agreed and not done by bedtime: -2. One
     under way at bedtime counts as done.
+  - **Errands that feed you** (user, 2026-12-06): a third of the asks, one of each person's three and always one out
+    in the building (never "right here in your doorway"), end in food with the thanks (`AskDef.fed`, +25 to +40),
+    eaten there and then, capped at 100; the thanks line says what it was ("They slept. Here, a fruit pouch.
+    Mango-carrot. Bliss.").
   - Not now: no change. Never answered: -2 (`askIgnored`; the design brief said -1, but then the knocks a player
     ignored were not yet shut doors when accounts ran short; the economy pass measured it again and kept -2: with
     -1 an ignored door is still open and a player who ignored every knock reaches the reveal with no door shut) and
     a note under your door (`neighbors.notes`, swept up each morning).
+- **The regulars share** (user, 2026-12-06). Once a day each, with friendship at least 2
+  (`NEIGHBOR_TUNING.sharesAt`) and the food fitting (hunger plus the food at most 100), walking up to or past a
+  regular's spot gets you their food (`RegularDef.shares`), eaten there and then, with one line in their voice: Mina,
+  tomatoes from the roof's planters (+15); Pax, a slice of his pizza (+25); Gus, a day-old burrito (+40). It never
+  starts a visit, never moves friendship and never touches the account rules; before the reveal it is only that line,
+  no number and no mark. `neighbors.sharedToday` remembers who has shared today.
 - **Asking for an account** at their door or spot (`neighbors/knock` there; `player/goTo` there knocks on arrival,
   except at Gus's bodega, where arriving opens the shop) starts from friendship:
   - at 3 + difficulty (`agreeBase`) they open a Pro account for you at once, no pitches and no favor;
