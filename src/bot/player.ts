@@ -378,6 +378,11 @@ export class Player {
 
   // ---------- perception ----------
 
+  /** The label of the task in hand (policies.ts names them: 'eat', 'order', 'email', ...), for the balance scripts. */
+  get doing(): string | null {
+    return this.task?.label ?? null
+  }
+
   /** The view your hands are on right now, or null mid-turn, mid-walk or busy. */
   get at(): View | null {
     const v = this.s.player.view

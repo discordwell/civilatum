@@ -179,6 +179,7 @@ export interface Quirks {
   killBlocked?: boolean // closes an agent that asks permission and opens a fresh one instead of answering
   killCards?: boolean // closes an agent that raises a decision card and opens a fresh one instead of deciding
   slam?: boolean // re-prompts every working agent as fast as it can (user, 2026-11-30: "slamming more prompts")
+  deliveryOnly?: boolean // never goes out for food: eats what the fridge starts with, then lives on delivery
 }
 
 const EXPERT: Profile = {
@@ -364,6 +365,15 @@ export const PROFILES = {
   'email-ignorer': { ...EXPERT, name: 'email-ignorer', blurb: 'the expert, but it never answers an email', quirks: { ignoreEmail: true } },
   'deny-all': { ...EXPERT, name: 'deny-all', blurb: 'the expert, but it denies every permission prompt unread', quirks: { denyAll: true } },
   'energy-drinker': { ...EXPERT, name: 'energy-drinker', blurb: 'the expert on a constant energy-drink buzz', quirks: { energyDrinks: true } },
+  // (user, 2026-12-02) "If you can just buy frozen pizzas at the end of the day, it's just an inconvenience." The
+  // player who never leaves the apartment for food: what the hunger targets in docs/BALANCE.md measure the expert
+  // against.
+  'delivery-only': {
+    ...EXPERT,
+    name: 'delivery-only',
+    blurb: 'the expert, but it never goes out for food: it eats what the fridge starts with, then lives on delivery',
+    quirks: { deliveryOnly: true },
+  },
 
   // ---------- prompting like real programming (user, 2026-11-30): each is the expert with one habit changed ----------
   slammer: { ...EXPERT, name: 'slammer', blurb: 'the expert, re-prompting every working agent as fast as it can', quirks: { slam: true } },
@@ -448,6 +458,7 @@ export class PriorityPolicy implements Brain {
   /** The night summary: restock the fridge. */
   onSummary(p: Player): void {
     const s = p.s
+    if (this.profile.quirks?.deliveryOnly) return
     const want = this.profile.life.stockRamen - (s.economy.fridge.ramen ?? 0)
     const ramen = GROCERIES.find((f) => f.id === 'ramen')
     if (want > 0 && ramen && s.economy.money >= want * ramen.price + this.reserve(s)) p.act({ type: 'economy/buyFood', foodId: 'ramen', qty: want })
@@ -1050,7 +1061,7 @@ export class PriorityPolicy implements Brain {
     const food = RAMEN_FIRST.find((id) => (s.economy.fridge[id] ?? 0) > 0)
     if (food) return eat(food)
     if (hunger >= this.profile.life.eatBelow) return null
-    if (this.walksForFood(s)) return p.goAndDo(BODEGA, 'bodega', { type: 'economy/shop', foodId: SHOP_FOOD })
+    if (!this.profile.quirks?.deliveryOnly && this.walksForFood(s)) return p.goAndDo(BODEGA, 'bodega', { type: 'economy/shop', foodId: SHOP_FOOD })
     if (!DELIVERY_FOOD || !this.canOrder(s)) return null
     const order = { type: 'economy/order', foodId: DELIVERY_FOOD.id } as const
     if (s.player.view === 'work' || s.player.view === 'home') return { label: 'order', steps: [{ kind: 'look', view: 'room' }, { kind: 'act', action: order }], valid: () => true }
@@ -1177,7 +1188,7 @@ export class PriorityPolicy implements Brain {
           return p.task1('leave', { type: 'neighbors/leave' })
       }
     }
-    if (s.economy.hunger < this.profile.life.eatBelow + 20 && shopFor(whereOf(s.player), SHOP_FOOD)) {
+    if (!this.profile.quirks?.deliveryOnly && s.economy.hunger < this.profile.life.eatBelow + 20 && shopFor(whereOf(s.player), SHOP_FOOD)) {
       const line = shopFor(whereOf(s.player), SHOP_FOOD)!.line
       if (s.economy.money >= line.price + this.reserve(s) * 0.25) return p.task1('shop', { type: 'economy/shop', foodId: SHOP_FOOD })
     }
