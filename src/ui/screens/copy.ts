@@ -101,10 +101,9 @@ export function heatWord(stage: number): string {
   return HEAT_WORDS[Math.max(0, Math.min(HEAT_WORDS.length - 1, Math.round(stage)))]!
 }
 
-/** The breach meter's status word. Stage 0 of an active breach is the hackers inside and quiet, which a bare
+/** The breach meter's status word, shown once the hackers are in. Stage 0 is them inside and quiet, which a bare
  * "Stage 0" next to 0% never said. */
-export function breachWord(inc: Pick<IncidentState, 'active' | 'stage' | 'publicKnown'>): string {
-  if (!inc.active) return 'Quiet'
+export function breachWord(inc: Pick<IncidentState, 'stage' | 'publicKnown'>): string {
   return (inc.stage <= 0 ? 'Hackers in' : `Stage ${inc.stage}`) + (inc.publicKnown ? ', public' : '')
 }
 

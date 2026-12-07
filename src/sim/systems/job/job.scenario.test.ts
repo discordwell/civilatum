@@ -189,6 +189,19 @@ describe('heat across days', () => {
     expect(breached.job.heat / quiet.job.heat).toBeCloseTo(T.breachCommitMult, 5)
   })
 
+  it('(user, 2026-12-06) public heat is shown from the moment the internet notices you, and stays when it cools', () => {
+    const s = newGame(7)
+    dispatch(s, { type: 'clock/startDay' })
+    adjustHeat(s, T.stageAt[0]! - 1, 'test')
+    expect(s.job.heatKnown).toBe(false) // heat building, nobody looking yet: no meter to show
+    adjustHeat(s, 1, 'test')
+    expect(s.job.heatStage).toBe(1)
+    expect(s.job.heatKnown).toBe(true)
+    adjustHeat(s, -100, 'test')
+    expect(s.job.heatStage).toBe(0)
+    expect(s.job.heatKnown).toBe(true)
+  })
+
   it('a night off the feed drops the stage it crosses, with an event at the brief and no climb toast', () => {
     const s = newGame(7)
     dispatch(s, { type: 'clock/startDay' })

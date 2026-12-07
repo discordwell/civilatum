@@ -70,6 +70,10 @@ function visibleWords(html: string, skip: RegExp | null = null): string[] {
 
 const titleWords = () => visibleWords(renderToStaticMarkup(<TitleScreen onStart={() => {}} />), /class="sc-wordmark"/)
 // The calendar stays as it is; "Saved" appears once the brief has saved, after the first render.
+const renderBrief = (s: GameState) => {
+  loadState(s)
+  return renderToStaticMarkup(<BriefScreen />)
+}
 const briefWords = (s: GameState) => {
   loadState(s)
   return [...visibleWords(renderToStaticMarkup(<BriefScreen />), /class="[^"]*\bsc-cal\b/), 'Saved']
@@ -115,6 +119,16 @@ describe('word budget', () => {
     const worst = briefWords(s)
     expect(worst.join(' ')).toMatch(/Nobody is looking .* public .* Industrial Era .* C\+ Tip Getting hungry/)
     expect(worst.length, worst.join(' ')).toBeLessThanOrEqual(BRIEF_WORDS)
+  })
+
+  it('(user, 2026-12-06) shows job security and Civilatum on the first morning, and heat and the breach once met', () => {
+    const s = createGame(5, 'standard')
+    const meters = () => [...renderBrief(s).matchAll(/class="sc-stat-head"><span>([^<]+)<\/span>/g)].map((m) => m[1])
+    expect(meters()).toEqual(['Job security', 'Civilatum'])
+    s.job.heatKnown = true
+    expect(meters()).toEqual(['Job security', 'Public heat', 'Civilatum'])
+    s.incident.active = true
+    expect(meters()).toEqual(['Job security', 'Public heat', 'Breach', 'Civilatum'])
   })
 
   it('keeps every morning tip to nine words', () => {

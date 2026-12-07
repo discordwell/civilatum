@@ -3,6 +3,9 @@
 // (user, 2026-11-28) "Too many words. Having words at the beginning makes it hard." Outside the calendar the brief
 // is numbers, bars and at most 45 words (screens.render.test.tsx): a meter is its name, its status word, its number
 // and its bar, and the one tip is at most nine words.
+// (user, 2026-12-06) "We want to grow the UI as the player encounters components; we don't need to show public heat
+// and breach initially. Just job security & Civilatum." Public heat joins the meters once the internet has noticed
+// you (heat stage 1), the breach once the hackers are in.
 import { useEffect, useState } from 'react'
 import { FINAL_TIER, TIERS } from '../../content/tiers'
 import { ECONOMY } from '../../sim/systems/economy'
@@ -181,28 +184,32 @@ function StatusRows() {
         <Meter world="game" value={sec / 100} tone={secTone} size="lg" label="Job security" />
       </div>
 
-      <div className="sc-stat">
-        <div className="sc-stat-head">
-          <span>Public heat</span>
-          <b className={`k-tone-${s.job.heatStage <= 0 ? 'good' : s.job.heatStage <= 2 ? 'warn' : 'bad'}`}>{heatWord(s.job.heatStage)}</b>
-          <em className="sc-num">{Math.round(s.job.heat)}</em>
+      {s.job.heatKnown && (
+        <div className="sc-stat">
+          <div className="sc-stat-head">
+            <span>Public heat</span>
+            <b className={`k-tone-${s.job.heatStage <= 0 ? 'good' : s.job.heatStage <= 2 ? 'warn' : 'bad'}`}>{heatWord(s.job.heatStage)}</b>
+            <em className="sc-num">{Math.round(s.job.heat)}</em>
+          </div>
+          <Meter world="game" value={s.job.heat / JOB_TUNING.congressAt} tone="bad" size="lg" label="Public heat" marks={HEAT_MARKS} />
         </div>
-        <Meter world="game" value={s.job.heat / JOB_TUNING.congressAt} tone="bad" size="lg" label="Public heat" marks={HEAT_MARKS} />
-      </div>
+      )}
 
-      <div className="sc-stat sc-stat-breach">
-        <div className="sc-stat-head">
-          <span>Breach</span>
-          <b className={inc.active ? 'k-tone-alarm' : 'k-tone-good'}>{breachWord(inc)}</b>
-          <em className="sc-num">{inc.active ? `${Math.round(inc.breach)}%` : '0%'}</em>
+      {inc.active && (
+        <div className="sc-stat sc-stat-breach">
+          <div className="sc-stat-head">
+            <span>Breach</span>
+            <b className="k-tone-alarm">{breachWord(inc)}</b>
+            <em className="sc-num">{Math.round(inc.breach)}%</em>
+          </div>
+          <Meter world="game" value={inc.breach / 100} tone="alarm" size="lg" label="Breach" marks={BREACH_MARKS} />
+          <div className="sc-soc-grid" role="img" aria-label={`${inc.nodes.length} systems`}>
+            {inc.nodes.map((n) => (
+              <i key={n.id} className={`sc-node sc-node-${n.state}`} title={`${n.name}: ${n.state}`} />
+            ))}
+          </div>
         </div>
-        <Meter world="game" value={inc.breach / 100} tone="alarm" size="lg" label="Breach" marks={BREACH_MARKS} />
-        <div className="sc-soc-grid" role="img" aria-label={`${inc.nodes.length} systems`}>
-          {inc.nodes.map((n) => (
-            <i key={n.id} className={`sc-node sc-node-${n.state}`} title={`${n.name}: ${n.state}`} />
-          ))}
-        </div>
-      </div>
+      )}
 
       <CivRow />
 

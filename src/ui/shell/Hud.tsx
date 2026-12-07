@@ -1,6 +1,8 @@
 // The top bar: day, clock, money, hunger, job security, public heat, the Civilatum tier, the building's cutaway with
 // you on it, the laptops to go to, sound and pause. It belongs to neither laptop, so it draws in the game world and
 // never shows a laptop's detail. Out of your apartment you see neither laptop (world.md): their dots go dark.
+// (user, 2026-12-06) "We want to grow the UI as the player encounters components": public heat has no cell until the
+// internet has noticed you (heat stage 1), and until then the Civilatum cell takes its room.
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FINAL_TIER } from '../../content/tiers'
@@ -82,6 +84,8 @@ export function Hud() {
   const heat = heatWords(s.job.heatStage)
   const tier = tierView(s)
   const glow = { work: sideGlow(s, 'work'), home: sideGlow(s, 'home') }
+  // Noticed mid-day, the heat cell arrives with a flourish; noticed on an earlier day, it is simply there.
+  const heatArrives = !useRef(s.job.heatKnown).current
 
   const look = (view: View) => {
     sfx('click')
@@ -146,21 +150,23 @@ export function Hud() {
           </span>
         </JoltCell>
 
-        <JoltCell value={s.job.heat} min={2} upIs="bad" className="hud-meter-cell hud-heat">
-          <span className="hud-label">
-            <span>Public heat</span>
-            <b className={cx('hud-word', s.job.heatStage >= 2 && 'hud-word-hot')}>{heat.word}</b>
-          </span>
-          <Meter value={s.job.heat / 100} tone="bad" label="Public heat" />
-          <span className="hud-sub">
-            <span className="hud-sub-num">
-              <NumberPop value={Math.round(s.job.heat)} minDelta={1} upIs="bad" at="below" />
+        {s.job.heatKnown && (
+          <JoltCell value={s.job.heat} min={2} upIs="bad" className={cx('hud-meter-cell hud-heat', heatArrives && 'hud-arrive')}>
+            <span className="hud-label">
+              <span>Public heat</span>
+              <b className={cx('hud-word', s.job.heatStage >= 2 && 'hud-word-hot')}>{heat.word}</b>
             </span>
-            <span>{heat.next}</span>
-          </span>
-        </JoltCell>
+            <Meter value={s.job.heat / 100} tone="bad" label="Public heat" />
+            <span className="hud-sub">
+              <span className="hud-sub-num">
+                <NumberPop value={Math.round(s.job.heat)} minDelta={1} upIs="bad" at="below" />
+              </span>
+              <span>{heat.next}</span>
+            </span>
+          </JoltCell>
+        )}
 
-        <JoltCell value={tier.tier} min={1} upIs="good" hype className="hud-tier">
+        <JoltCell value={tier.tier} min={1} upIs="good" hype className={cx('hud-tier', !s.job.heatKnown && 'hud-tier-wide')}>
           <span className="hud-label">
             <span title="Civilatum">
               Tier {tier.tier} of {FINAL_TIER}

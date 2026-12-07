@@ -87,6 +87,7 @@ export interface JobState {
   }
   lastGrade: string // 'A'..'F', yesterday's performance review
   heatStage: number // 0..4, which snark tier the internet has reached (drives feed and work pings)
+  heatKnown: boolean // the internet has noticed you (heat stage 1, once a run): from then the UI shows public heat
   boss: BossState // your boss texting your phone as job security falls (job/boss.ts)
 }
 

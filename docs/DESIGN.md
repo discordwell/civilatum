@@ -136,7 +136,9 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   heat and tier cells must hold the boss's text (Hud.css), so the money and meter cells pad tighter, money's pop
   falls below the HUD like the meters', the laptops' dots sit on their buttons' corners, and the tier cell says "Tier
   N of 6" over the era, with the tier's name on a line of its own under it. `scripts/fit.mjs` checks that it all
-  fits.
+  fits. Public heat has no HUD cell until the internet notices you (user, 2026-12-06), and until then the tier cell
+  spans its column too. The heat cell drops in with a red flash at that moment, beside the toast that says so; on
+  later days it is simply there.
 - **Friendship**, before the reveal, is in nothing drawn: no number, bar or mark, only faces and lines. From the
   reveal every door and regular wears a small row of pips for where you stand with them.
 - **Finding your way**: a cutaway of the building in the HUD (`world/Cutaway`): the roof, your floor, the lobby, the
@@ -351,12 +353,17 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
     one, a strip of keys with a word or three each (the work key wears a padlock: it locks; the strip has no typing
     keys, the input modes name them), and "A parody. Everyone in it is fictional." No pitch, no how-to. The map behind
     the title and the ending is the bare preview (`hud={false}`): no HUD, no city names, no diplomacy bubble.
-  - The brief: the day, tonight's bedtime, the saved notice (an icon and a word), the calendar, four meters (a
-    name, a status word, a number and a bar; the breach's is "Quiet", "Hackers in" at stage 0, then "Stage N", and
-    adds "public" once the press has it, with the SOC grid of sixteen systems under it), money and how fed you are
-    ("Fed 80%": "Hunger 80" read as nearly starving), yesterday's
+  - The brief: the day, tonight's bedtime, the saved notice (an icon and a word), the calendar, the meters the
+    player has met so far, money and how fed you are ("Fed 80%": "Hunger 80" read as nearly starving), yesterday's
     grade as a stamp on a card labelled "Grade" (a dashed "?" before the first review), one tip of at most nine
     words, and Clock in. Day 1's tip is the lock; a hangry morning's tip says typing is slow.
+  - The brief's meters grow with the run (user, 2026-12-06: "We want to grow the UI as the player encounters
+    components; we don't need to show public heat and breach initially. Just job security & Civilatum."). Day 1 has
+    job security and Civilatum. Public heat joins once the internet has noticed you (heat stage 1, `job.heatKnown`,
+    which stays set when the heat cools), and the breach once the hackers are in (`incident.active`). Each meter is a
+    name, a status word, a number and a bar. The breach's word is "Hackers in" at stage 0, then "Stage N", and adds
+    "public" once the press has it, with the SOC grid of sixteen systems under it. The meters stack from the top and
+    the wallet stays at the bottom.
   - The night summary and the ending keep their data (the grade, the remarks, the ledger, the headlines, the
     progress, the score, the run's numbers, the cause of a firing) and drop the captions that explained it. The
     summary's Groceries panel (user, 2026-12-06) sells nothing: how fed you are ("Fed 72%"), how full the fridge is
@@ -741,6 +748,8 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   the breach is active), with neglect (looking at the home laptop more than twice as long as the work laptop
   during work hours: +0.03/s), with a public breach, with some off-the-rails incidents, with closing a callout
   issue by citing the Code of Conduct (+2) and with screenshots. It decays by `heatDecay` per second and 8 overnight.
+- The player meets heat at stage 1. Until then neither the HUD nor the brief shows it (`job.heatKnown`, set once a
+  run at the first stage up).
 - Heat stages at 20 / 40 / 60 / 80 drive the feed's snark tier, "heat" pings from the boss, and a security drain
   of 0.01/s per stage in work hours. At 100: a congressional letter (security -25, heat back to 70).
 - Day end: a grade A-F from handled vs fumbled vs missed work. The breach counts once, through the SOC: a probe

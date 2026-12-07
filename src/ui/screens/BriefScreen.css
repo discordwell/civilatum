@@ -111,14 +111,15 @@
 .sc-cal-now span { position: absolute; right: 6px; top: -15px; font-size: var(--w-xxs); font-weight: 700; color: var(--work-red); }
 .sc-cal-empty { position: absolute; left: 60px; right: 0; top: 38%; text-align: center; font-size: var(--w-md); color: var(--work-grey); }
 
-/* ---------- status: four meters and the wallet, nothing to read ---------- */
+/* ---------- status: the meters met so far and the wallet, nothing to read ---------- */
+/* Two meters on day 1, four once heat and the breach arrive (BriefScreen.tsx): they stack from the top, so the room
+   left under them is room to grow, and the wallet stays at the bottom. */
 .sc-brief-status {
   grid-column: 4;
   grid-row: 4;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 18px;
+  gap: 40px;
   padding: 26px 26px 22px;
   border-radius: var(--r-game-panel);
   background: var(--game-glass);
@@ -146,6 +147,7 @@
   align-items: baseline;
   gap: 26px;
   padding-top: 16px;
+  margin-top: auto;
   border-top: 1px solid var(--game-line);
   font-size: 17px;
   font-weight: 800;

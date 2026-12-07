@@ -63,6 +63,8 @@ const cutText = (page) =>
   // 0% and 99% of each tier's need (content/tiers.ts); the last tier needs nothing.
   const need = [35, 90, 230, 560, 1000, 1400, 0]
   for (let tier = 0; tier <= 6; tier++) for (const share of [0, 0.99]) states.push({ name: `tier ${tier} at ${share * 100}%`, tier, progress: need[tier] * share })
+  // Before the internet notices you: no heat cell, and the tier spans its column too (the states above have heat).
+  for (const tier of [0, 6]) states.push({ name: `tier ${tier}, no heat cell yet`, tier, progress: 0, heatKnown: false })
   for (const security of [90, 70, 50, 30, 10]) for (const awaySec of [0, 9999]) states.push({ name: `security ${security}${awaySec ? ', away' : ''}`, security, awaySec })
   for (let heatStage = 0; heatStage <= 4; heatStage++) states.push({ name: `heat stage ${heatStage}`, heatStage, heat: [0, 30, 55, 75, 99][heatStage] })
   for (const hunger of [90, 50, 30, 20]) states.push({ name: `hunger ${hunger}`, hunger })
@@ -75,6 +77,7 @@ const cutText = (page) =>
     await page.evaluate((st) => {
       const s = window.civ.getState()
       if (st.tier !== undefined) Object.assign(s.project, { tier: st.tier, progress: st.progress })
+      s.job.heatKnown = st.heatKnown ?? true
       if (st.security !== undefined) s.job.security = st.security
       if (st.awaySec !== undefined) s.work.awaySec = st.awaySec
       if (st.heatStage !== undefined) Object.assign(s.job, { heatStage: st.heatStage, heat: st.heat })
@@ -85,6 +88,8 @@ const cutText = (page) =>
     }, st)
     await page.waitForTimeout(350)
     if (!(await page.$('.hud'))) throw new Error(`no HUD after "${st.name}"`)
+    const heatCell = !!(await page.$('.hud-heat'))
+    if (heatCell !== (st.heatKnown ?? true)) problems.push({ state: st.name, text: heatCell ? 'a heat cell before the internet noticed you' : 'no heat cell' })
     for (const cut of await cutText(page)) problems.push({ state: st.name, ...cut })
     // Put back what the next state does not set.
     await page.evaluate(() => {

@@ -43,7 +43,8 @@ node scripts/fit.mjs http://127.0.0.1:5391/         # in another shell; needs Ch
 ```
 
 `scripts/fit.mjs` checks in a real browser that every word the HUD can show fits its cell (each tier, word, day
-and bedtime, and every text from your boss), and that a toast over the work laptop's lock screen covers none of it.
+and bedtime, and every text from your boss, with and without the heat cell that arrives once the internet notices
+you), and that a toast over the work laptop's lock screen covers none of it.
 It prints each problem and exits 1 if there is one.
 
 ## Build and deploy

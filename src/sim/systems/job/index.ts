@@ -90,6 +90,7 @@ function syncStage(s: GameState): void {
   if (next === s.job.heatStage) return
   const rising = next > s.job.heatStage
   s.job.heatStage = next
+  if (next > 0) s.job.heatKnown = true
   emit(s, { type: 'heatStage', stage: next })
   const copy = HEAT_STAGES[next]?.toast
   if (rising && copy) toast(s, copy, 'bad', 'home')
@@ -139,6 +140,7 @@ export const jobSystem: System = {
       today: { handled: 0, fumbled: 0, missed: 0, secAtWork: 0, secAtHome: 0, visibleCommits: 0, letters: 0, start: { security: T.startSecurity, heat: 0, breach: 0 } },
       lastGrade: '-',
       heatStage: 0,
+      heatKnown: false,
       boss: freshBoss(),
     }
   },

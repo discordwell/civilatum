@@ -49,6 +49,7 @@ function draw(s: GameState): string {
   loadState(s)
   return renderToStaticMarkup(<DayScreen />)
 }
+const hudOf = (html: string) => html.slice(html.indexOf('<header class="hud"'), html.indexOf('</header>'))
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/'/g, '&#x27;').replace(/"/g, '&quot;')
 /** The banner sits in the HUD's band, outside the view: drawn after the HUD and before the view's own markup. */
 function bannerOutsideView(html: string): boolean {
@@ -125,8 +126,8 @@ describe('a text from your boss, drawn where it lands', () => {
     // on its named lines, from heat to the buttons, and each named column is the cell of that name, in order.
     const s = at('hallway', 160)
     fallTo(s, 59)
-    const html = draw(s)
-    const header = html.slice(html.indexOf('<header class="hud"'), html.indexOf('</header>'))
+    s.job.heatKnown = true // every cell drawn: the internet has noticed you
+    const header = hudOf(draw(s))
     expect(header).toContain('class="bt"')
 
     const rule = readFileSync(new URL('./BossText.css', import.meta.url), 'utf8').match(/\.bt \{[^}]*\}/)?.[0] ?? ''
@@ -144,6 +145,15 @@ describe('a text from your boss, drawn where it lands', () => {
     expect(cells).toEqual(lines)
     expect(lines.slice(lines.indexOf('heat'), lines.indexOf('look'))).toEqual(['heat', 'tier'])
     expect(lines.indexOf('security')).toBeLessThan(lines.indexOf('heat'))
+
+    // (user, 2026-12-06) Before the internet notices you there is no heat cell: the tier takes the heat column too,
+    // so the banner over them still covers only the Civilatum cell, and the buttons keep their own column.
+    s.job.heatKnown = false
+    const early = hudOf(draw(s))
+    expect(early).toContain('class="bt"')
+    expect(early).not.toContain('Public heat')
+    expect(early).toMatch(/class="hud-cell hud-tier hud-tier-wide"/)
+    expect(hudCss).toMatch(/\n\.hud-tier-wide \{ grid-column: heat \/ look; \}/)
   })
 
   it('stays inside the HUD band (clear of the knock band under it), takes no click, and hides while paused', () => {

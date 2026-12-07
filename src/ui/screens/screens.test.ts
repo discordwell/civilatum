@@ -647,9 +647,8 @@ describe('copy', () => {
   // Regression: with the captions gone, a breach whose hackers were in but quiet read "Stage 0" in red beside 0%,
   // and a morning at hunger 0 said "Getting hungry" while nothing said typing had slowed.
   it('says what a quiet breach and an empty stomach mean, in the words the brief keeps', () => {
-    expect(breachWord({ active: false, stage: 0, publicKnown: false })).toBe('Quiet')
-    expect(breachWord({ active: true, stage: 0, publicKnown: false })).toBe('Hackers in')
-    expect(breachWord({ active: true, stage: 2, publicKnown: true })).toBe('Stage 2, public')
+    expect(breachWord({ stage: 0, publicKnown: false })).toBe('Hackers in')
+    expect(breachWord({ stage: 2, publicKnown: true })).toBe('Stage 2, public')
     const s = createGame(3)
     s.clock.day = 5
     s.economy.hunger = 0

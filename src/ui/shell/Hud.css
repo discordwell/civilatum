@@ -8,7 +8,8 @@
      buttons), so it covers the heat and Civilatum cells whatever the widths. The hunger cell (2026-12-06) took its room
      from the money (its pop falls below it now, as the meters' do) and the two meters, all with tighter padding. The
      day holds two digits and the clock "Tonight, bed 11:00 pm". The tier gets the rest, which with heat must hold the
-     boss's text: two lines of the longest need about 315 px. Check a change with scripts/fit.mjs. */
+     boss's text: two lines of the longest need about 315 px. Until the internet notices you there is no heat cell and
+     the tier spans both columns. Check a change with scripts/fit.mjs. */
   grid-template-columns: [day] 92px [clock] 142px [money] 128px [hunger] 84px [security] 148px [heat] 150px [tier] minmax(0, 1fr) [look] auto;
   align-items: stretch;
   padding: 0 12px 0 18px;
@@ -155,6 +156,14 @@ button.hud-hunger-go:not(:hover) { animation: hud-hangry var(--t-alarm) ease-in-
 .hud-era { margin-top: 1px; font-size: 16px; font-weight: 850; font-style: italic; font-stretch: 112%; line-height: 1; white-space: nowrap; color: var(--meter-tier); }
 .hud-tier-name { font-size: 11.5px; font-weight: 600; line-height: 1.15; white-space: nowrap; color: var(--game-ink); }
 .hud-tier .k-seg { margin-top: 3px; }
+/* Before the internet notices you there is no heat cell, and the tier takes its column too (Hud.tsx). */
+.hud-tier-wide { grid-column: heat / look; }
+/* The heat cell arriving mid-day, the moment the internet notices you: it drops in, glowing. */
+.hud-arrive { animation: hud-arrive 1.2s var(--ease-out); }
+@keyframes hud-arrive {
+  0% { opacity: 0; transform: translateY(-60%); background: rgba(255, 59, 78, 0.5); }
+  30% { opacity: 1; transform: none; background: rgba(255, 59, 78, 0.5); }
+}
 
 /* where you are looking */
 .hud-look { flex-direction: row; align-items: center; justify-content: flex-end; gap: 5px; padding-right: 0; padding-left: 12px; border-right: 0; }

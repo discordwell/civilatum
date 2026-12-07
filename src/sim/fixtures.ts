@@ -23,7 +23,7 @@ export function busyState(seed = 7): GameState {
   s.clock = { day: 4, minute: 11 * 60 + 42, bedtime: 20 * 60 + 20, phase: 'day', paused: false, elapsedSec: 81 }
   s.player = { view: 'home', x: spot('room/bed').x, walk: 0, goTo: null, busy: null, homeTab: 'agents', focusAgentId: 'agent2' }
 
-  s.job = { security: 58, heat: 37, salaryPerDay: 260, today: { handled: 6, fumbled: 1, missed: 2, secAtWork: 31, secAtHome: 50, visibleCommits: 44, letters: 0, start: { security: 63, heat: 29, breach: 38 } }, lastGrade: 'C+', heatStage: 1, boss: { rung: 1, pips: 0, texts: [] } }
+  s.job = { security: 58, heat: 37, salaryPerDay: 260, today: { handled: 6, fumbled: 1, missed: 2, secAtWork: 31, secAtHome: 50, visibleCommits: 44, letters: 0, start: { security: 63, heat: 29, breach: 38 } }, lastGrade: 'C+', heatStage: 1, heatKnown: true, boss: { rung: 1, pips: 0, texts: [] } }
   // Your boss texted as you slipped under 60 on day 2, and again this morning; the phone keeps both (job/boss.ts).
   s.job.boss.texts = [
     { id: 9001, kind: 'noticed', text: BOSS_TEXTS.noticed.first[1]!, day: 2, minute: 10 * 60 + 52, sec: 56 },
