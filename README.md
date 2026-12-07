@@ -84,3 +84,7 @@ regenerate `public/og.png` from the title screen at 1200x630, if the game is pub
 | `src/ui/` | React. `store.ts` is the only bridge to the sim. `shell/` is the stage, HUD and keys; `work/`, `home/`, `hallway/` and `screens/` are the views. |
 | `src/bot/` | The headless player used for balance and soak tests. |
 | `scripts/` | Content builders and balance traces. |
+
+## License
+
+MIT. See `LICENSE`. The game is a parody, and everything in it is fiction.
