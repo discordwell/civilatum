@@ -693,6 +693,8 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 ### The breach (work laptop, SOC panel)
 
 - Sixteen systems. Day 1 is quiet. The breach starts on day 2 around 10:00.
+- The SOC console is on the work laptop from day 1, all clear at 0%, though the brief shows the breach only once
+  the hackers are in (user, 2026-12-07: "Security console can stay live. That is fine.").
 - Every 28-45 s (faster by stage, and 20% faster for every day after day 2: balance rule, so the SOC stays a
   live threat late) an `ok` system becomes `probed` with 22 s on the clock, then `compromised`.
   `incident/contain` on a probed system takes 1.5 s, on a compromised one 4 s, and you must stay on the work
