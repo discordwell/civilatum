@@ -421,6 +421,28 @@ it('bounceDoubles is on screen for the whole flight of every doubled bounce', ()
   }
 })
 
+// verify-builds-r2 found nightNeverEnds counted as on screen from the first tick past 62 s of driving, when the clean
+// game's night was 0.999: B filed it before the missing dawn showed at all.
+it('nightNeverEnds is on screen only while the clean game would be visibly lighter', () => {
+  const brightness = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!
+  const a = startPlaytest({ tier: 6, seed: 7, bugs: ['nightNeverEnds'] })
+  const b = startPlaytest({ tier: 6, seed: 7, bugs: [] })
+  let shown = 0
+  for (let i = 0; i < 60 * 120 && a.phase !== 'over'; i++) {
+    step(a, botInput(a))
+    step(b, botInput(b))
+    if (!bugsOnScreen(a).includes('nightNeverEnds')) continue
+    // Every quarter second from the first tick it shows: drawing two frames a tick would make this the slowest test.
+    if (shown++ % 15 !== 0) continue
+    // Same road, same moment: only the sky differs, and it differs enough to see.
+    expect(a.car.pos).toEqual(b.car.pos)
+    const dark = brightness(frame(a).scene.look.skyTop)
+    const clean = brightness(frame(b).scene.look.skyTop)
+    expect(clean, `drive ${(a.t - a.driveStart).toFixed(2)} s`).toBeGreaterThan(2 * dark)
+  }
+  expect(shown / 60).toBeGreaterThan(10)
+})
+
 it('a bug draws no dice the clean game does not draw', () => {
   // Cosmetic switches that touch neither physics nor timing leave the run's dice exactly where they were.
   for (const id of ['hornStuck', 'timerHours', 'familyCubes', 'everythingKickflip', 'voiceLoop'] as const) {
