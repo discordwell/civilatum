@@ -24,6 +24,14 @@ describe('the facecam face', () => {
     expect(part(html, 'who')).toContain('visibility="visible"')
   })
 
+  it('nonsense from a plain-JS caller still draws a whole face, never NaN', () => {
+    const junk = { head: { yaw: Infinity }, eyes: { lookX: Number.NaN }, mouth: { open: -5 } }
+    // @ts-expect-error a mood that does not exist
+    const html = renderToStaticMarkup(<XqcFace pose={junk} mood="ecstatic" voice={{ talk: Number.NaN, yell: true }} at={Number.NaN} />)
+    expect(html.match(/"[^"]*(NaN|Infinity)[^"]*"/g)).toBeNull()
+    expect(part(html, 'who')).toContain('visibility="visible"')
+  })
+
   it('two faces on one page do not share gradient or clip ids', () => {
     const html = renderToStaticMarkup(
       <>

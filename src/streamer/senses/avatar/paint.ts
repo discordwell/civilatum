@@ -149,7 +149,8 @@ function mouth(r: Rig) {
   const w = clamp(13.5 + r.smile * 8 + r.rage * 5 + r.loud * 3 + r.open * 2.5 + r.laugh * 3 - r.pucker * 8, 5, 30)
   const cy = MOUTH.y - r.smile * 6 + r.frown * 6 - r.loud * 1
   // The upper lip's control point: below the corners in a smile (U), above them in a frown (n).
-  const uc = cy + r.smile * 8 - r.frown * 8 - r.open * 2 - r.rage * 3
+  // A pucker rounds an open mouth into an O: the upper lip arches up as well as the lower one down.
+  const uc = cy + r.smile * 8 - r.frown * 8 - r.open * 2 - r.rage * 3 - r.pucker * r.open * 12
   const upperMid = (cy + uc) / 2
   // A smile opens into a crescent even with the jaw shut, so a grin shows teeth at thumbnail size.
   const gap = 0.4 + r.open * 14 + r.drop * 20 + r.laugh * 4 + r.pucker * 3 + r.smile * (1 - r.frown) * 4.5
@@ -157,10 +158,14 @@ function mouth(r: Rig) {
   const lc = (low - 0.25 * cy) / 0.75
   const lx = cx - w
   const rx = cx + w
-  const sq = 1 - r.pucker * 0.5
-  const d = `M${n(lx)} ${n(cy)}Q${n(cx)} ${n(uc)} ${n(rx)} ${n(cy)}C${n(cx + w * 0.85 * sq)} ${n(lc)} ${n(cx - w * 0.85 * sq)} ${n(lc)} ${n(lx)} ${n(cy)}Z`
-  // Teeth: a band under the upper lip; the lower row shows when the mouth is clenched wide (rage, a yell).
-  const th = 4.6
+  // Both lips are cubics whose control points spread with a pucker, so an O is round rather than pointed.
+  const uy = (upperMid - 0.25 * cy) / 0.75
+  const ku = 0.5 + r.pucker * 0.5
+  const kl = 0.85 + r.pucker * 0.3
+  const d = `M${n(lx)} ${n(cy)}C${n(cx - w * ku)} ${n(uy)} ${n(cx + w * ku)} ${n(uy)} ${n(rx)} ${n(cy)}C${n(cx + w * kl)} ${n(lc)} ${n(cx - w * kl)} ${n(lc)} ${n(lx)} ${n(cy)}Z`
+  // Teeth: a band under the upper lip, smaller in an O; the lower row shows when the mouth is clenched wide (rage,
+  // a yell).
+  const th = 4.6 * (1 - r.pucker * 0.55)
   const teethTop = `M${n(lx - 2)} ${n(cy - 4)}Q${n(cx)} ${n(uc - 4)} ${n(rx + 2)} ${n(cy - 4)}L${n(rx + 2)} ${n(cy + th)}Q${n(cx)} ${n(uc + th * 2)} ${n(lx - 2)} ${n(cy + th)}Z`
   const tb = low - 4.2
   const teethBottom = `M${n(lx)} ${n(tb + 6)}L${n(lx)} ${n(cy + 2)}Q${n(cx)} ${n(tb * 2 - cy - 2)} ${n(rx)} ${n(cy + 2)}L${n(rx)} ${n(tb + 6)}Z`

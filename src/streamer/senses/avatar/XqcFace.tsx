@@ -39,6 +39,8 @@ const WIDE = '10 -6 220 183'
 const TIGHT = '30 6 180 150'
 const TIGHT_BELOW_PX = 160
 
+const finite = (x: number | undefined) => (x !== undefined && Number.isFinite(x) ? x : undefined)
+
 /** JSX spells SVG attributes in camelCase; paint() writes them as the DOM does. */
 const jsx = (attrs: Record<string, string>) => {
   const out: Record<string, string> = {}
@@ -52,7 +54,10 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
   const props = useRef({ pose, mood, voice, at })
   props.current = { pose, mood, voice, at }
   // The first frame is drawn by React (and by a server render), so the face is right before the loop starts.
-  const first = useMemo(() => paint(rigTarget(readPose(pose), mood, voice ?? {}, at ?? 0), at ?? 0), [])
+  const first = useMemo(() => {
+    const t = finite(at) ?? 0
+    return paint(rigTarget(readPose(pose), mood, voice ?? {}, t), t)
+  }, [])
   useEffect(() => {
     const root = svg.current
     if (!root) return
@@ -89,9 +94,10 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
       const p = props.current
-      const t = p.at ?? (now - start) / 1000
+      const frozen = finite(p.at)
+      const t = frozen ?? (now - start) / 1000
       const target = rigTarget(readPose(p.pose), p.mood, p.voice ?? {}, t)
-      if (p.at !== undefined || !motion) motion = restingMotion(target)
+      if (frozen !== undefined || !motion) motion = restingMotion(target)
       else stepRig(motion, target, (now - last) / 1000)
       last = now
       apply(paint(motion.at, t, { still: reduce?.matches ?? false }))

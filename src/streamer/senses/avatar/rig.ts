@@ -4,7 +4,7 @@
 // head; a scowl with the mouth open is a full-face rage). Each channel then moves on its own spring, so 30 readings a
 // second draw smoothly at 60 frames and the flying brows bounce. Pure: no DOM, no clock.
 import { chatter, idleFrame } from './idle'
-import { POSE_RANGES, type FaceMood, type FaceVoice, type PoseField, type PoseInput } from './types'
+import { FACE_MOODS, POSE_RANGES, type FaceMood, type FaceVoice, type PoseField, type PoseInput } from './types'
 
 export type Rig = {
   /** 1 sitting in the chair, 0 gone. */
@@ -55,14 +55,17 @@ function field(v: number | undefined, f: PoseField, idle: number): number {
 }
 
 /** What the face should show at `t` seconds: the input where it says something, the mood's idle elsewhere. */
-export function rigTarget(input: PoseInput | null | undefined, mood: FaceMood, voice: FaceVoice, t: number): Rig {
+export function rigTarget(input: PoseInput | null | undefined, asked: FaceMood, voice: FaceVoice, time: number): Rig {
+  // The props are the boundary: a caller in plain JS can pass anything, and the facecam must still draw a face.
+  const mood = FACE_MOODS.includes(asked) ? asked : 'neutral'
+  const t = Number.isFinite(time) ? time : 0
   const idle = idleFrame(mood, t)
   const p = idle.pose
   const i = input ?? {}
   let open = field(i.mouth?.open, 'mouth.open', p.mouth.open)
   let browL = field(i.brows?.raiseScreenLeft, 'brows.raiseScreenLeft', p.brows.raiseScreenLeft)
   let browR = field(i.brows?.raiseScreenRight, 'brows.raiseScreenRight', p.brows.raiseScreenRight)
-  const talk = clamp(voice.talk ?? 0, 0, 1)
+  const talk = Number.isFinite(voice.talk) ? clamp(voice.talk ?? 0, 0, 1) : 0
   // The voice moves the mouth only when nothing better (a camera reading the jaw) does.
   if (i.mouth?.open === undefined && talk > 0) open = Math.max(open, talk * (0.2 + 0.65 * chatter(t, 91)))
   const loud = voice.yell ? 1 : 0

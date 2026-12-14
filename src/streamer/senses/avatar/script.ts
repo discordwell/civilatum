@@ -57,7 +57,7 @@ export const CAMERA_REEL: FaceScript = {
       pose: face({
         eyes: { openScreenLeft: 1, openScreenRight: 1 },
         brows: { raiseScreenLeft: 1, raiseScreenRight: 1 },
-        mouth: { open: 0.55, pucker: 0.4 },
+        mouth: { open: 0.7, pucker: 0.75 },
       }),
     },
     {
