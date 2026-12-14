@@ -2,6 +2,7 @@
 // over the top of chat, never inside the frame (look.md section 9). At most two at a time, five seconds each.
 import { useSyncExternalStore } from 'react'
 import type { GameEvent, GameState } from '../sim/types'
+import { fmtMoney } from './format'
 
 export type ToastTone = 'info' | 'good' | 'wait' | 'bad'
 
@@ -57,9 +58,10 @@ export function toastFor(ev: GameEvent, s: GameState): ToastInput | null {
     case 'desk/refused':
       return { title: ev.why, tone: 'bad' }
     case 'audience/zero':
-      return s.clock.phase === 'live' ? { title: 'Chat is leaving', detail: 'Win them back within 15 seconds.', tone: 'bad' } : null
+      if (s.clock.phase !== 'live') return null
+      return { title: 'Chat is leaving', detail: 'Win them back within 15 seconds.', tone: 'bad' }
     case 'money/refused':
-      return { title: 'Not enough money', detail: `That costs $${Math.round(ev.amount).toLocaleString('en-US')}.`, tone: 'bad' }
+      return { title: 'Not enough money', detail: `That costs ${fmtMoney(ev.amount)}.`, tone: 'bad' }
     default:
       return null
   }

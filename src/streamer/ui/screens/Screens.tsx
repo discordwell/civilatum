@@ -37,11 +37,23 @@ function dayRows(a: AudienceDay, m: Receipts | null): [string, string][] {
     ['Peak viewers', fmtInt(a.peakViewers)],
     ['Average interest', fmtInt(avg.interest)],
     ['Fans', fans === 0 ? 'no change' : `${fans < 0 ? '−' : '+'}${fmtInt(Math.abs(fans))}`],
-    ...(m ? ([['Earned', fmtMoney(earned(m))], ['Spent', fmtMoney(spent(m) + m.creditUsed)]] as [string, string][]) : []),
+    ...(m
+      ? ([
+          ['Earned', fmtMoney(earned(m))],
+          ['Spent', fmtMoney(spent(m) + m.creditUsed)],
+        ] as [string, string][])
+      : []),
   ]
 }
 
-function Onward({ label, ready, onGo, live = false }: { label: string; ready: boolean; onGo: () => void; live?: boolean }) {
+interface OnwardProps {
+  label: string
+  ready: boolean // the screen takes keys yet
+  onGo: () => void
+  live?: boolean
+}
+
+function Onward({ label, ready, onGo, live = false }: OnwardProps) {
   return (
     <button className={`sm-btn${live ? ' live' : ''}`} onClick={onGo} aria-disabled={!ready}>
       {label}
@@ -90,7 +102,12 @@ export function Bench() {
         <h2>Go live with</h2>
         <div className="sm-layouts">
           {s.desk.presets.map((layout, i) => (
-            <button key={i} className={`sm-layout${s.desk.lastPreset === i ? ' on' : ''}`} onClick={() => pick(i as PresetSlot)} disabled={!layout}>
+            <button
+              key={i}
+              className={`sm-layout${s.desk.lastPreset === i ? ' on' : ''}`}
+              onClick={() => pick(i as PresetSlot)}
+              disabled={!layout}
+            >
               {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
               <kbd className="sm-key">{i + 1}</kbd>
             </button>
@@ -102,7 +119,12 @@ export function Bench() {
   )
 }
 
-const ENDED_BY = { time: 'Midnight. Stream over.', dead: 'Chat left.', quit: 'You ended the stream.', won: 'Published.' } as const
+const ENDED_BY = {
+  time: 'Midnight. Stream over.',
+  dead: 'Chat left.',
+  quit: 'You ended the stream.',
+  won: 'Published.',
+} as const
 
 /** The night after a stream: how it went, then the next day. The full summary comes later. */
 export function Summary() {
@@ -135,13 +157,14 @@ export function Ended() {
     if (e.key === 'Enter') return again(), true
   }, GATES.ending)
   const won = s.clock.phase === 'won'
+  const season = s.clock.lostBy === 'season'
   return (
     <Card className={won ? 'sm-won' : 'sm-lost'}>
-      <h1 className="sm-ending">{won ? 'Published.' : s.clock.lostBy === 'season' ? 'Chat moved on.' : 'Chat left.'}</h1>
+      <h1 className="sm-ending">{won ? 'Published.' : season ? 'Chat moved on.' : 'Chat left.'}</h1>
       <p className="sm-lede">
         {won && s.clock.score
           ? `${PROJECT} is out. ${scoreLabel(s.clock.score)}.`
-          : s.clock.lostBy === 'season'
+          : season
             ? `Day 20 ended and ${PROJECT} never shipped.`
             : 'Three dead streams in a row.'}
       </p>

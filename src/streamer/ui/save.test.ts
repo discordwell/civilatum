@@ -70,7 +70,10 @@ describe('the run\'s save', () => {
     persist(s, [{ type: 'clock/bench', day: 1 }])
     expect(readSave().ok).toBe(true)
     const won = fixtureState('won')
-    persist(won, [{ type: 'clock/end', day: won.clock.day, by: 'won' }, { type: 'clock/won', day: won.clock.day, sec: won.clock.score!.sec }])
+    persist(won, [
+      { type: 'clock/end', day: won.clock.day, by: 'won' },
+      { type: 'clock/won', day: won.clock.day, sec: won.clock.score!.sec },
+    ])
     expect(store.getItem(SAVE_KEY)).toBeNull()
     expect(store.getItem(BEST_KEY)).not.toBeNull()
     expect(readBest().micCamera).toEqual(won.clock.score)

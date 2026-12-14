@@ -8,7 +8,15 @@ import type { IconName } from './icons'
 export const PROJECT = 'VIBESLOP'
 
 /** The build the Roblox window runs, by tier: its window title says it (builds.md section 2.1). */
-export const BUILDS = ['Baseplate', 'CAR GAME (1)', 'Cone Rally', 'Flip Lot', 'Trail West', 'Last Exit (beta)', 'Last Exit 1.0'] as const
+export const BUILDS = [
+  'Baseplate',
+  'CAR GAME (1)',
+  'Cone Rally',
+  'Flip Lot',
+  'Trail West',
+  'Last Exit (beta)',
+  'Last Exit 1.0',
+] as const
 
 const ICON: Record<PaneKind, IconName> = {
   chat: 'chat',
@@ -34,14 +42,16 @@ export const PANE_KEY: Record<PaneId, number> = {
   facecam: 0,
 }
 
-export const paneOfKey = (digit: number): PaneId => (Object.keys(PANE_KEY) as PaneId[]).find((p) => PANE_KEY[p] === digit)!
+export const paneOfKey = (digit: number): PaneId =>
+  (Object.keys(PANE_KEY) as PaneId[]).find((p) => PANE_KEY[p] === digit)!
 
 export const iconOf = (pane: PaneId): IconName => ICON[kindOf(pane)]
 
 /** Games go on air with their key; their key caps wear a red outline to say so. The facecam's key fills the frame. */
 export const isGame = (pane: PaneId): boolean => KINDS[kindOf(pane)].game || pane === 'facecam'
 
-export const buildName = (s: GameState): string => BUILDS[Math.max(0, Math.min(BUILDS.length - 1, s.audience.inputs.tier))]!
+export const buildName = (s: GameState): string =>
+  BUILDS[Math.max(0, Math.min(BUILDS.length - 1, s.audience.inputs.tier))]!
 
 /** A pane's title and the dim subtitle after it. */
 export function paneTitle(pane: PaneId, s: GameState): { title: string; sub?: string } {

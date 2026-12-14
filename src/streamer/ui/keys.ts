@@ -4,7 +4,7 @@
 // Screens outside the live stream listen for their own keys.
 import { useEffect, useRef } from 'react'
 import { windowOf } from '../sim/systems/desk'
-import type { PaneId, PresetSlot, Zone } from '../sim/systems/desk/types'
+import type { PaneId, PresetSlot, Rect, Zone } from '../sim/systems/desk/types'
 import type { Action, GameState } from '../sim/types'
 import { isGame, paneOfKey } from './panes'
 import { sayKey } from './say'
@@ -21,9 +21,14 @@ export interface KeyPress {
   repeat?: boolean
 }
 
-const ARROW_ZONE: Partial<Record<string, Zone>> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'top', ArrowDown: 'bottom' }
+const ARROW_ZONE: Partial<Record<string, Zone>> = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'top',
+  ArrowDown: 'bottom',
+}
 
-const same = (a: { c: number; r: number; w: number; h: number }, b: typeof a): boolean => a.c === b.c && a.r === b.r && a.w === b.w && a.h === b.h
+const same = (a: Rect, b: Rect): boolean => a.c === b.c && a.r === b.r && a.w === b.w && a.h === b.h
 
 /** The window keys and the face keys, as actions. Null when the key is none of them. */
 export function shellKey(k: KeyPress, s: GameState): Action[] | null {
@@ -50,7 +55,8 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   const focused = windowOf(d, d.focus)
   if (k.code === 'Enter' || k.code === 'NumpadEnter') {
     if (!focused) return []
-    return [{ type: 'desk/air', pane: d.focus, zone: same(focused.rect, d.frame) && !focused.minimized ? 'off' : 'fill' }]
+    const fills = same(focused.rect, d.frame) && !focused.minimized
+    return [{ type: 'desk/air', pane: d.focus, zone: fills ? 'off' : 'fill' }]
   }
   const zone = ARROW_ZONE[k.code]
   if (zone) return [{ type: 'desk/air', pane: d.focus, zone }]
@@ -95,15 +101,17 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   return null
 }
 
+/** A real text field (none on the desk yet): its keys are its own. */
 const editable = (t: EventTarget | null): boolean =>
-  t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')
+  t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 
 /** Route the live stream's keys. Returns the uninstall. */
 export function installKeys(): () => void {
   const onKey = (e: KeyboardEvent): void => {
     const s = getState()
     if (s.clock.phase !== 'live' || editable(e.target)) return
-    const out = liveKey({ code: e.code, key: e.key, alt: e.altKey, shift: e.shiftKey, ctrl: e.ctrlKey, meta: e.metaKey, repeat: e.repeat }, s)
+    const { code, key, altKey: alt, shiftKey: shift, ctrlKey: ctrl, metaKey: meta, repeat } = e
+    const out = liveKey({ code, key, alt, shift, ctrl, meta, repeat }, s)
     if (out === null) return
     e.preventDefault()
     for (const a of out) act(a)

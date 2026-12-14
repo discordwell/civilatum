@@ -358,11 +358,18 @@
   border-radius: var(--sm-r-frame);
   background: radial-gradient(120% 90% at 30% 40%, transparent 40%, rgba(2, 9, 11, 0.45));
   overflow: hidden;
-  container-type: inline-size;
+  container-type: size;
   pointer-events: none;
 }
 .sm-frame-empty .inner {
   padding: 0 clamp(20px, 8cqi, 56px);
+}
+/* A short frame: the words sit low, under the facecam in its corner, not behind it. */
+@container (max-height: 520px) {
+  .sm-frame-empty .inner {
+    margin-top: auto;
+    padding-bottom: 24px;
+  }
 }
 .sm-frame-empty h1 {
   font-size: min(84px, 12.5cqi);

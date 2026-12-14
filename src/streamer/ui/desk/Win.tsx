@@ -14,7 +14,15 @@ import { bodyFor } from '../windows/registry'
 import type { Edges } from './geometry'
 import { SayRow } from './SayRow'
 
-const BodyHost = memo(function BodyHost({ pane, w, h, onAir, focused }: { pane: PaneId; w: number; h: number; onAir: boolean; focused: boolean }) {
+interface HostProps {
+  pane: PaneId
+  w: number // the window's cells, as numbers, so a body re-renders only when its size really changes
+  h: number
+  onAir: boolean
+  focused: boolean
+}
+
+const BodyHost = memo(function BodyHost({ pane, w, h, onAir, focused }: HostProps) {
   const Body = bodyFor(kindOf(pane))
   const cells = useMemo(() => ({ w, h }), [w, h])
   return (
@@ -108,7 +116,10 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, hand
           <KeyCap pane={pane} />
           <span className="sm-win-gap" />
           {onAir && (
-            <span className={`sm-air${fresh === null ? '' : ' ring'}`} style={fresh === null ? undefined : { ['--f' as string]: fresh.toFixed(3) }}>
+            <span
+              className={`sm-air${fresh === null ? '' : ' ring'}`}
+              style={fresh === null ? undefined : { ['--f' as string]: fresh.toFixed(3) }}
+            >
               On air
             </span>
           )}

@@ -46,7 +46,8 @@ export function sayLine(): SayLine {
 
 /** Chat's shout-out puts its line in the box ("Yo MoonDad, welcome in"); Enter then says it to that message. */
 export function prefillSay(text: string, to?: string): void {
-  prefilled = to === undefined ? { text: text.slice(0, SENSES.sayMaxChars) } : { text: text.slice(0, SENSES.sayMaxChars), to }
+  const line = text.slice(0, SENSES.sayMaxChars)
+  prefilled = to === undefined ? { text: line } : { text: line, to }
   changed()
 }
 

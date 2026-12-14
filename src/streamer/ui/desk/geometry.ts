@@ -17,7 +17,8 @@ export interface Box {
 /** One cell and its gap: 118 x 104 px. */
 export const PITCH = { x: GRID_PX.cellW + GRID_PX.gap, y: GRID_PX.cellH + GRID_PX.gap }
 
-export const inBox = (b: Box, x: number, y: number): boolean => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height
+export const inBox = (b: Box, x: number, y: number): boolean =>
+  x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height
 
 /** The cells a w x h window covers with its top-left corner at (x, y): the nearest whole cells, inside the desk. */
 export function snapAt(x: number, y: number, w: number, h: number): Rect {

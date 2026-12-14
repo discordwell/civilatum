@@ -98,13 +98,20 @@ interface SaveFile {
   state: GameState
 }
 
-export type SaveRead = { ok: true; info: SaveInfo; state: GameState } | { ok: false; reason: 'none' | 'old' | 'corrupt' }
+export type SaveRead =
+  | { ok: true; info: SaveInfo; state: GameState }
+  | { ok: false; reason: 'none' | 'old' | 'corrupt' }
 
 /** Save the run on the bench or the summary. True when saved; false when it is not a calm screen or storage refused. */
 export function saveGame(s: GameState, now = Date.now()): boolean {
   const phase = s.clock.phase
   if (phase !== 'bench' && phase !== 'summary') return false
-  const file: SaveFile = { version: SAVE_VERSION, shape: buildShape(), info: { day: s.clock.day, phase, savedAt: now }, state: { ...s, pending: [], outbox: [] } }
+  const file: SaveFile = {
+    version: SAVE_VERSION,
+    shape: buildShape(),
+    info: { day: s.clock.day, phase, savedAt: now },
+    state: { ...s, pending: [], outbox: [] },
+  }
   return writeRaw(SAVE_KEY, file)
 }
 
@@ -134,9 +141,11 @@ export function readSave(): SaveRead {
   if (!isObj(raw) || !isObj(raw.info) || !isObj(raw.state)) return { ok: false, reason: 'corrupt' }
   if (raw.version !== SAVE_VERSION || raw.shape !== buildShape()) return { ok: false, reason: 'old' }
   const { day, phase, savedAt } = raw.info
-  if (typeof day !== 'number' || (phase !== 'bench' && phase !== 'summary') || typeof savedAt !== 'number') return { ok: false, reason: 'corrupt' }
+  const calm = phase === 'bench' || phase === 'summary'
+  if (typeof day !== 'number' || !calm || typeof savedAt !== 'number') return { ok: false, reason: 'corrupt' }
   const state = raw.state as unknown as GameState
-  if (!isObj(state.clock) || state.clock.phase !== phase || state.clock.day !== day || !runs(state)) return { ok: false, reason: 'corrupt' }
+  const matches = isObj(state.clock) && state.clock.phase === phase && state.clock.day === day
+  if (!matches || !runs(state)) return { ok: false, reason: 'corrupt' }
   return { ok: true, info: { day, phase, savedAt }, state }
 }
 

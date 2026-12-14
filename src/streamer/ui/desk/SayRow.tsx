@@ -32,7 +32,9 @@ export function SayRow({ focused }: { focused: boolean }) {
             <span>{line.text.slice(chars)}</span>
           </>
         ) : (
-          <span className="sm-say-hint">{v.config.mic === 'off' ? `${keyCap('chat')} to talk` : `or ${keyCap('chat')} to type a line`}</span>
+          <span className="sm-say-hint">
+            {v.config.mic === 'off' ? `${keyCap('chat')} to talk` : `or ${keyCap('chat')} to type a line`}
+          </span>
         )}
       </span>
       {chars > 0 && <kbd className={`sm-key${full ? ' ready' : ''}`}>{full ? '↵ say it' : '↵'}</kbd>}

@@ -9,7 +9,13 @@ import type { BodyProps } from '../types'
 import { Face } from './Face'
 import './facecam.css'
 
-const LABEL: Record<Expr, string> = { happy: 'Happy', frustrated: 'Frustrated', neutral: 'Neutral', bored: 'Bored', away: 'Away' }
+const LABEL: Record<Expr, string> = {
+  happy: 'Happy',
+  frustrated: 'Frustrated',
+  neutral: 'Neutral',
+  bored: 'Bored',
+  away: 'Away',
+}
 
 export default function FacecamBody({ cells }: BodyProps) {
   const s = useGame()
@@ -24,7 +30,11 @@ export default function FacecamBody({ cells }: BodyProps) {
   const hint = live && !v.config.camera && v.expr === 'bored'
   return (
     <div className={`sm-facecam${cells.w * cells.h >= 9 ? ' big' : ''}`} data-expr={v.expr}>
-      {v.expr === 'away' ? <span className="sm-face-away">Be right back</span> : <Face expr={v.expr} talking={talking} yell={yell} />}
+      {v.expr === 'away' ? (
+        <span className="sm-face-away">Be right back</span>
+      ) : (
+        <Face expr={v.expr} talking={talking} yell={yell} />
+      )}
       {deadAir && <span className="sm-face-dots">...</span>}
       {hint && (
         <span className="sm-face-hint">

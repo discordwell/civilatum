@@ -16,7 +16,8 @@ const UNDER_BAR = 40
 /** Clear of the frame's outline and glow, which sit in the gutter. */
 const CLEAR = 12
 
-const meets = (a: Box, b: Box): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+const meets = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
 /** Where the toasts' column goes: its left, top and width, and whether it had to go inside the frame. */
 export function toastSpot(s: GameState): { x: number; y: number; width: number; inFrame: boolean } {
@@ -36,7 +37,9 @@ export function toastSpot(s: GameState): { x: number; y: number; width: number; 
   }
   if (left >= MIN_WIDTH) return { x: desk.x, y: desk.y, width: Math.min(WIDTH, left), inFrame: false }
   const below = desk.y + desk.height - (frame.y + frame.height + CLEAR)
-  if (below >= 120) return { x: desk.x + desk.width - WIDTH, y: frame.y + frame.height + CLEAR, width: WIDTH, inFrame: false }
+  if (below >= 120) {
+    return { x: desk.x + desk.width - WIDTH, y: frame.y + frame.height + CLEAR, width: WIDTH, inFrame: false }
+  }
   return { x: desk.x + desk.width - WIDTH, y: desk.y, width: WIDTH, inFrame: true }
 }
 
@@ -54,7 +57,12 @@ export function Toasts({ s }: { s: GameState }) {
   if (toasts.length === 0) return null
   const at = toastSpot(s)
   return (
-    <div className="sm-toasts" style={{ left: at.x, top: at.y, width: at.width }} aria-live="polite" data-in-frame={at.inFrame || undefined}>
+    <div
+      className="sm-toasts"
+      style={{ left: at.x, top: at.y, width: at.width }}
+      aria-live="polite"
+      data-in-frame={at.inFrame || undefined}
+    >
       {toasts.map((t) => (
         <div key={t.id} className={`sm-toast ${t.tone}`}>
           <i className="ic" />

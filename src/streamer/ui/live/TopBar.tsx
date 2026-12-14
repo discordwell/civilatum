@@ -55,7 +55,9 @@ function Interest({ s }: { s: GameState }) {
       ) : (
         <>
           <span className="sm-bar-num">{Math.floor(a.interest)}</span>
-          <span className={`sm-bar-sub ${rate < -0.05 ? 'down' : rate > 0.05 ? 'up' : ''}`}>{fmtRate(rate, false)}</span>
+          <span className={`sm-bar-sub ${rate < -0.05 ? 'down' : rate > 0.05 ? 'up' : ''}`}>
+            {fmtRate(rate, false)}
+          </span>
         </>
       )}
     </span>
@@ -122,7 +124,12 @@ function Strip({ s }: { s: GameState }) {
         </button>
       ))}
       {rest.length > 0 && (
-        <button className="sm-chip more" title="More minimized windows" aria-expanded={more} onClick={() => setMore(!more)}>
+        <button
+          className="sm-chip more"
+          title="More minimized windows"
+          aria-expanded={more}
+          onClick={() => setMore(!more)}
+        >
           +{rest.length}
         </button>
       )}
@@ -169,7 +176,7 @@ function Presets({ s }: { s: GameState }) {
           <button
             key={i}
             className={`sm-preset${s.desk.lastPreset === slot ? ' on' : ''}`}
-            title={layout ? `Layout ${i + 1}. Hold or right-click to save this one here.` : `Empty. Hold or right-click to save this layout here.`}
+            title={`${layout ? `Layout ${i + 1}` : 'Empty'}. Hold or right-click to save this layout here.`}
             onPointerDown={() => {
               window.clearTimeout(held.current)
               held.current = window.setTimeout(() => {
@@ -204,9 +211,18 @@ function Senses({ s }: { s: GameState }) {
   return (
     <span className="sm-senses" data-cell="senses">
       <span title={c.mic === 'off' ? 'Microphone off: talk with the Say box' : 'Microphone'}>
-        <MicBars level={s.senses.voice.level} talking={live && s.senses.talking} bars={5} height={16} off={c.mic === 'off'} />
+        <MicBars
+          level={s.senses.voice.level}
+          talking={live && s.senses.talking}
+          bars={5}
+          height={16}
+          off={c.mic === 'off'}
+        />
       </span>
-      <span className={`sm-cam${c.camera ? '' : ' off'}`} title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages'}>
+      <span
+        className={`sm-cam${c.camera ? '' : ' off'}`}
+        title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages'}
+      >
         <Icon name="face" />
       </span>
     </span>

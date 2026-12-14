@@ -118,6 +118,16 @@ const look = () =>
     for (let i = 1; i < cells.length; i++) if (meets(box(cells[i - 1]), box(cells[i])) || box(cells[i]).left < box(cells[i - 1]).right - 0.5) out.push(`bar: ${cells[i - 1].dataset.cell} runs into ${cells[i].dataset.cell}`)
     for (const c of cells) if (box(c).left < 0 || box(c).right > 1440) out.push(`bar ${c.dataset.cell}: off the stage`)
 
+    // The empty frame's words are not hidden behind the facecam in its corner (at its corner size: a facecam the
+    // player made big is meant to cover the frame).
+    const cam = document.querySelector('[data-pane="facecam"]')
+    const corner = cam && box(cam).width < 240 && box(cam).height < 210
+    for (const el of corner ? root.querySelectorAll('[data-frame-empty] h1, [data-frame-empty] p') : []) {
+      const words = document.createRange()
+      words.selectNodeContents(el)
+      if ([...words.getClientRects()].some((line) => meets(line, box(cam)))) out.push(`empty frame: the facecam covers "${el.textContent.slice(0, 20)}"`)
+    }
+
     // The facecam's tag and meter stay apart, inside it.
     for (const cam of root.querySelectorAll('.sm-facecam')) {
       const tag = cam.querySelector('.sm-face-tag')

@@ -72,7 +72,11 @@ const OPEN = (
 
 export function Face({ expr, talking, yell }: { expr: FaceExpr; talking: boolean; yell: boolean }) {
   return (
-    <svg className={`sm-face${talking ? ' talking' : ''}${yell ? ' yell' : ''}`} viewBox="0 0 200 200" aria-hidden="true">
+    <svg
+      className={`sm-face${talking ? ' talking' : ''}${yell ? ' yell' : ''}`}
+      viewBox="0 0 200 200"
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id="sm-face-hair" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff0a8" />

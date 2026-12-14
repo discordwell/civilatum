@@ -10,8 +10,9 @@ import type { GameEvent, GameState } from '../../sim/types'
 import { fmtInt, fmtMoney, fmtTimer } from '../format'
 import { onEvents } from '../store'
 
-/** The frame shows nothing but (at most) the facecam. */
-export const frameIsEmpty = (air: OnAir): boolean => Object.keys(air.panes).every((p) => p === 'facecam')
+/** The frame shows dead pixels and nothing but (at most) the facecam. */
+export const frameIsEmpty = (air: OnAir): boolean =>
+  air.cells.empty > 0 && Object.keys(air.panes).every((p) => p === 'facecam')
 
 /** Under the windows: the empty frame's words. */
 export function FrameEmpty({ frame, day }: { frame: Rect; day: number }) {
@@ -100,7 +101,11 @@ export function FrameOutline({ s, frame, dragging, onTagDown, onGripDown }: Fram
       style={{ left: b.x - 4, top: b.y - 4, width: b.width + 8, height: b.height + 8 }}
       data-frame
     >
-      <span className={`sm-frame-tag${leaving ? ' leaving' : ''}`} onPointerDown={onTagDown} title="Drag to move the frame">
+      <span
+        className={`sm-frame-tag${leaving ? ' leaving' : ''}`}
+        onPointerDown={onTagDown}
+        title="Drag to move the frame"
+      >
         <span className="grip" />
         {leaving ? (
           <>

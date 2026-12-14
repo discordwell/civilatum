@@ -8,6 +8,7 @@ import { useStageScale } from '../../../ui/kit/Stage'
 import { KINDS, kindOf, onAir, rectPx, windowOf, zoneRect } from '../../sim/systems/desk'
 import type { DeskAction, DeskState, DeskWindow, PaneId, Rect, Zone } from '../../sim/systems/desk/types'
 import { FRAME_MIN } from '../../sim/systems/desk/tuning'
+import type { GameState } from '../../sim/types'
 import { Icon } from '../icons'
 import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
@@ -41,7 +42,8 @@ const isFace = (w: DeskWindow): boolean => w.tabs[0] === 'facecam'
 
 /** The smallest a window of these tabs can be: the largest of their kinds' minimums. */
 function minOf(tabs: readonly PaneId[]): { w: number; h: number } {
-  return tabs.reduce((m, p) => ({ w: Math.max(m.w, KINDS[kindOf(p)].min.w), h: Math.max(m.h, KINDS[kindOf(p)].min.h) }), { w: 1, h: 1 })
+  const mins = tabs.map((p) => KINDS[kindOf(p)].min)
+  return { w: Math.max(1, ...mins.map((m) => m.w)), h: Math.max(1, ...mins.map((m) => m.h)) }
 }
 
 /** The topmost window whose title bar is under the point, other than `except`; never the facecam's. */
@@ -60,7 +62,8 @@ function actionOf(d: DeskState, g: Drag): DeskAction | null {
   if (g.kind === 'resize') {
     const w = d.windows.find((x) => x.id === g.win)
     if (!w) return null
-    return { type: 'desk/place', window: g.win, rect: resized(g.rect0, g.edges, g.at.x - g.start.x, g.at.y - g.start.y, minOf(w.tabs)) }
+    const rect = resized(g.rect0, g.edges, g.at.x - g.start.x, g.at.y - g.start.y, minOf(w.tabs))
+    return { type: 'desk/place', window: g.win, rect }
   }
   if (g.kind === 'frame') return { type: 'desk/frame', rect: frameRectOf(g) }
   if (!g.live) return null
@@ -69,7 +72,9 @@ function actionOf(d: DeskState, g: Drag): DeskAction | null {
   const zone = zoneAt(d.frame, g.at.x, g.at.y)
   if (zone) return { type: 'desk/air', pane: g.pane, zone }
   const into = barUnder(d, g.at.x, g.at.y, g.win)
-  if (into && (g.tab || w.tabs.length === 1) && g.pane !== 'facecam') return { type: 'desk/tab', pane: g.pane, into: into.id }
+  // A whole stack never joins another; one pane (a lone window, or a torn-off tab) can.
+  const one = g.tab || w.tabs.length === 1
+  if (into && one && g.pane !== 'facecam') return { type: 'desk/tab', pane: g.pane, into: into.id }
   // A torn-off tab keeps the size of the stack it left; the sim grows it to its own minimum if it needs more.
   const rect = snapAt(g.at.x - g.grab.x, g.at.y - g.grab.y, w.rect.w, w.rect.h)
   return g.tab ? { type: 'desk/untab', pane: g.pane, rect } : { type: 'desk/place', window: g.win, rect }
@@ -82,7 +87,7 @@ function frameRectOf(g: Extract<Drag, { kind: 'frame' }>): Rect {
 }
 
 /** The title of what a drag carries, for the words over the frame and the ghosts. */
-const titleOf = (pane: PaneId, s: ReturnType<typeof useGame>): string => paneTitle(pane, s).title
+const titleOf = (pane: PaneId, s: GameState): string => paneTitle(pane, s).title
 
 export function Desk() {
   const s = useGame()
@@ -139,8 +144,7 @@ export function Desk() {
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
     }
-    // toStage reads the scale at the drag's start; a window resize mid-drag is not worth a restart.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // One set of listeners for the whole drag: they read the drag through dragRef, and the scale at its start.
   }, [dragging])
 
   // The right-click menu closes on Escape or a press anywhere else.
@@ -169,7 +173,8 @@ export function Desk() {
       const pane = tab ?? w.active
       // A tab of a stack carries only itself; the title bar of a stack carries the whole window.
       const torn = tab !== null && w.tabs.length > 1
-      setDrag({ kind: 'move', win: w.id, pane, tab: torn, grab: torn ? { x: 40, y: 16 } : { x: at.x - b.x, y: at.y - b.y }, start: at, at, live: false })
+      const grab = torn ? { x: 40, y: 16 } : { x: at.x - b.x, y: at.y - b.y }
+      setDrag({ kind: 'move', win: w.id, pane, tab: torn, grab, start: at, at, live: false })
     },
     onEdgeDown(e, w, edges) {
       if (e.button !== 0) return
@@ -201,7 +206,7 @@ export function Desk() {
   const action = drag ? actionOf(d, drag) : null
   const actionKey = action ? JSON.stringify(action) : ''
   const deskKey = JSON.stringify(d)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // The preview runs the reducer on a copy of the game: only again when the drop or the desk changes.
   const pv = useMemo(() => (action && action.type !== 'desk/frame' ? preview(s, action) : null), [actionKey, deskKey])
 
   const air = onAir(d)
@@ -211,7 +216,8 @@ export function Desk() {
 
   // A preset moves several windows at once: they glide 220 ms instead of 140, so the player sees what went where.
   const prev = useRef(new Map<number, string>())
-  const moved = visible.filter((w) => prev.current.has(w.id) && prev.current.get(w.id) !== JSON.stringify(w.rect)).length
+  const was = (w: DeskWindow): string | undefined => prev.current.get(w.id)
+  const moved = visible.filter((w) => was(w) !== undefined && was(w) !== JSON.stringify(w.rect)).length
   useEffect(() => {
     prev.current = new Map(visible.map((w) => [w.id, JSON.stringify(w.rect)]))
   })
@@ -253,7 +259,13 @@ export function Desk() {
       ))}
       {carried && action && <MoveOverlay s={s} d={d} drag={carried} action={action} pv={pv} />}
       {resizing && pv && <Ghosts s={s} before={d} after={pv.desk} except={resizing.win} />}
-      <FrameOutline s={s} frame={frameShown} dragging={drag?.kind === 'frame'} onTagDown={frameDown('move')} onGripDown={frameDown('size')} />
+      <FrameOutline
+        s={s}
+        frame={frameShown}
+        dragging={drag?.kind === 'frame'}
+        onTagDown={frameDown('move')}
+        onGripDown={frameDown('size')}
+      />
       <Toasts s={s} />
       {menu && menuWin && <WindowMenu at={menu.at} w={menuWin} onClose={() => setMenu(null)} />}
     </div>
@@ -261,10 +273,18 @@ export function Desk() {
 }
 
 /** Is `w` the topmost visible window? A click on one that is not raises it. */
-const isTop = (d: DeskState, w: DeskWindow): boolean => d.windows.every((o) => o === w || o.minimized || isFace(o) || o.z < w.z)
+const isTop = (d: DeskState, w: DeskWindow): boolean =>
+  d.windows.every((o) => o === w || o.minimized || isFace(o) || o.z < w.z)
 
 /** Windows that a landing would move, outlined where they would go. */
-function Ghosts({ s, before, after, except }: { s: ReturnType<typeof useGame>; before: DeskState; after: DeskState; except: number | null }) {
+interface GhostsProps {
+  s: GameState
+  before: DeskState
+  after: DeskState
+  except: number | null
+}
+
+function Ghosts({ s, before, after, except }: GhostsProps) {
   const out = []
   for (const w of after.windows) {
     if (w.minimized || w.id === except) continue
@@ -281,7 +301,15 @@ function Ghosts({ s, before, after, except }: { s: ReturnType<typeof useGame>; b
 }
 
 /** While a window is carried: the grid, the frame's zones and the landing, or the ghost where it will land. */
-function MoveOverlay({ s, d, drag, action, pv }: { s: ReturnType<typeof useGame>; d: DeskState; drag: Extract<Drag, { kind: 'move' }>; action: DeskAction; pv: ReturnType<typeof preview> | null }) {
+interface MoveOverlayProps {
+  s: GameState
+  d: DeskState
+  drag: Extract<Drag, { kind: 'move' }>
+  action: DeskAction
+  pv: ReturnType<typeof preview> | null
+}
+
+function MoveOverlay({ s, d, drag, action, pv }: MoveOverlayProps) {
   const name = titleOf(drag.pane, s)
   const landed = pv ? windowOf(pv.desk, drag.pane) : undefined
   const float = drag.tab ? (
@@ -309,7 +337,9 @@ function MoveOverlay({ s, d, drag, action, pv }: { s: ReturnType<typeof useGame>
           />
         ))}
         {pv && <Ghosts s={s} before={d} after={pv.desk} except={landed?.id ?? null} />}
-        {land && <div className="sm-landing" style={{ left: land.x, top: land.y, width: land.width, height: land.height }} />}
+        {land && (
+          <div className="sm-landing" style={{ left: land.x, top: land.y, width: land.width, height: land.height }} />
+        )}
         <div className="sm-landing-say" style={{ left: f.x + f.width / 2, top: f.y + 22 }} data-landing-say>
           {pv?.refused ? (
             <>
@@ -368,7 +398,12 @@ function WindowMenu({ at, w, onClose }: { at: Point; w: DeskWindow; onClose: () 
     ['bottom', 'Bottom'],
   ]
   return (
-    <div className="sm-menu" style={{ left: Math.min(at.x, 1440 - 190), top: Math.min(at.y, 900 - 250) }} onPointerDown={(e) => e.stopPropagation()} role="menu">
+    <div
+      className="sm-menu"
+      style={{ left: Math.min(at.x, 1440 - 190), top: Math.min(at.y, 900 - 250) }}
+      onPointerDown={(e) => e.stopPropagation()}
+      role="menu"
+    >
       <span className="sm-menu-head">On air</span>
       {zones.map(([z, label]) => (
         <button key={z} role="menuitem" onClick={pick({ type: 'desk/air', pane, zone: z })}>

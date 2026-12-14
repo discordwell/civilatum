@@ -51,7 +51,9 @@ function SmallWindow() {
     <div className="sm-screen sm-paused">
       <div className="sm-card">
         <h1>Too small</h1>
-        <p className="sm-lede">This desk needs a bigger window. Make it bigger, or open it on a computer with a keyboard.</p>
+        <p className="sm-lede">
+          This desk needs a bigger window. Make it bigger, or open it on a computer with a keyboard.
+        </p>
         <button className="sm-btn" onClick={() => setAnyway(true)}>
           Play anyway
         </button>

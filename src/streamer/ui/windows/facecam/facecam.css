@@ -144,3 +144,10 @@
   right: 24px;
   top: 20px;
 }
+/* The facecam part page draws each face in a sample of its window body. */
+.sm-face-sample {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--sm-r-window);
+}
