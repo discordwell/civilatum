@@ -74,3 +74,19 @@ export function reachGoal(s: DriveState): void {
   moment(s, { kind: 'goal', t: s.t, weight: 5 })
   if (goal.kind !== 'score' && goal.kind !== 'distance') end(s, 'goal')
 }
+
+/** Bugs on screen at this moment. */
+export function bugsOnScreen(s: DriveState): BugId[] {
+  return s.bugs.filter((b) => {
+    const g = s.seen[b]
+    return g !== undefined && s.t <= g.until
+  })
+}
+
+/** Bugs a report would file now: on screen, or on screen within the last 3 seconds, and not reported yet. */
+export function reportable(s: DriveState): BugId[] {
+  return s.bugs.filter((b) => {
+    const g = s.seen[b]
+    return g !== undefined && !s.found.includes(b) && s.t <= g.until + REPORT_WINDOW
+  })
+}

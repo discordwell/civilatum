@@ -82,6 +82,9 @@ export const STOPS: Partial<Record<BuildId, { at: number[]; cards: string[] }>> 
   lastExit: { at: [430, 1000], cards: ['strayDog', 'gasStation'] },
 }
 
+/** Trail West's last stop, where the trip ends: it has no card. */
+export const DESTINATION = 'Fort Sundown'
+
 /** z of the river crossing on the highway. */
 export const RIVER_Z = 560
 

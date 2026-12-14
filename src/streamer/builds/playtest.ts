@@ -1,6 +1,7 @@
 import { BUGS, namesBug } from './bugs'
-import { REPORT_WINDOW, configOf, moment, toast } from './core'
-import { createDrive } from './engine'
+import { REPORT_WINDOW, bugsOnScreen, configOf, moment, reportable, toast } from './core'
+import { botInput, botWantsReport } from './bot'
+import { createDrive, step } from './engine'
 import { buildOfTier } from './ladder'
 import type { BugId, DriveState, FeatureId, PlaytestInput, PlaytestReport, Tier } from './types'
 
@@ -14,24 +15,10 @@ export function bugsThatCanShow(tier: Tier, bugs: readonly BugId[]): BugId[] {
   return bugs.filter((b) => features.includes(BUGS[b].feature))
 }
 
+export { bugsOnScreen, reportable }
+
 export function startPlaytest(input: PlaytestInput): DriveState {
   return createDrive(buildOfTier(input.tier).id, input.seed, input.bugs)
-}
-
-/** Bugs on screen at this moment. */
-export function bugsOnScreen(s: DriveState): BugId[] {
-  return s.bugs.filter((b) => {
-    const g = s.seen[b]
-    return g !== undefined && s.t <= g.until
-  })
-}
-
-/** Bugs a report would file now: on screen, or on screen within the last 3 seconds, and not reported yet. */
-export function reportable(s: DriveState): BugId[] {
-  return s.bugs.filter((b) => {
-    const g = s.seen[b]
-    return g !== undefined && !s.found.includes(b) && s.t <= g.until + REPORT_WINDOW
-  })
 }
 
 /**
@@ -41,9 +28,15 @@ export function reportable(s: DriveState): BugId[] {
  */
 export function reportBug(s: DriveState, words?: string): BugId[] {
   if (s.phase === 'over') return []
-  const now = reportable(s)
-  const hit = words === undefined ? now : now.filter((b) => namesBug(words, b))
+  const names = (b: BugId) => words === undefined || namesBug(words, b)
+  const hit = reportable(s).filter(names)
   if (hit.length === 0) {
+    // Pointing again at a bug already filed is not a false alarm; pointing at nothing is.
+    const again = s.found.filter((b) => names(b) && s.t <= s.seen[b]!.until + REPORT_WINDOW)
+    if (again.length > 0) {
+      toast(s, `Already noted: ${BUGS[again[0]!].name}`)
+      return []
+    }
     toast(s, words === undefined ? 'Nothing broken there' : `Nothing like "${words.trim()}" broke just now`)
     moment(s, { kind: 'falseReport', t: s.t, weight: 1 })
     return []
@@ -74,4 +67,18 @@ export function playtestReport(s: DriveState): PlaytestReport {
     bugs: s.bugs.map((id) => ({ id, sightings: s.seen[id]?.episodes ?? 0, found: s.found.includes(id) })),
     moments: s.moments.slice(),
   }
+}
+
+/**
+ * A whole playtest with the bot at the wheel, reporting what it notices: for a simulation that plays with no person
+ * and no screen. About 5,400 ticks for a 90 second build, tens of milliseconds.
+ */
+export function botPlaytest(input: PlaytestInput): PlaytestReport {
+  const s = startPlaytest(input)
+  // The cap is in drive time; title, packing and pauses come on top, so bound the ticks generously.
+  for (let i = 0; i < 60 * 240 && s.phase !== 'over'; i++) {
+    if (botWantsReport(s)) reportBug(s)
+    step(s, botInput(s))
+  }
+  return playtestReport(s)
 }

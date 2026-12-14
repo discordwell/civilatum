@@ -2,7 +2,7 @@
 // HUD on the lot, a stunt HUD, a road-trip card, then the finished game's gauges. It reads the state and nothing else.
 import type { CSSProperties } from 'react'
 import { BUGS } from './bugs'
-import { CARDS, cargoDef } from './content'
+import { CARDS, DESTINATION, cargoDef } from './content'
 import { configOf, has } from './core'
 import { clockText, distanceFromHome, gateText, moodFace, toNextStop, trickPopup } from './hudText'
 import { FEATURES } from './ladder'
@@ -27,7 +27,7 @@ export function Hud({ s, camera, canvas, onChoice }: HudProps) {
       {s.phase === 'title' && <TitleScreen />}
       {s.phase === 'pack' && <PackingGrid s={s} />}
       {driving && <BuildHud s={s} />}
-      {driving && <Honk s={s} camera={camera} canvas={canvas} />}
+      {s.phase === 'drive' && <Honk s={s} camera={camera} canvas={canvas} />}
       {s.card && <StopCard s={s} onChoice={onChoice} />}
       {s.paused && !s.card && <PauseMenu />}
       {s.voice && s.t - s.voice.t < 2.5 && s.phase === 'drive' && (
@@ -92,13 +92,14 @@ function RallyHud({ s }: { s: DriveState }) {
 
 function StuntHud({ s }: { s: DriveState }) {
   const trick = trickPopup(s)
+  const clock = clockText(s)
   return (
     <>
       <div className="bv-stunt">
         <div className="bv-stunt-score">{s.score.toLocaleString('en-US')}</div>
         <div className="bv-stunt-time">
-          {clockText(s)}
-          {/^\d+$/.test(clockText(s)) ? 's' : ''} <span>gates {gateText(s)}</span>
+          {clock}
+          {/^\d+$/.test(clock) ? 's' : ''} <span>gates {gateText(s)}</span>
         </div>
         {s.combo > 1 && <div className="bv-stunt-combo">combo x{s.combo}</div>}
       </div>
@@ -133,7 +134,7 @@ function Faces({ family, morale }: { family: Passenger[]; morale: number }) {
 function TrailHud({ s }: { s: DriveState }) {
   const next = toNextStop(s)
   const last = s.stops.at[s.stops.at.length - 1]!
-  const placeOf = (i: number) => (s.stops.cards[i] ? CARDS[s.stops.cards[i]!]!.place : 'Fort Sundown')
+  const placeOf = (i: number) => (s.stops.cards[i] ? CARDS[s.stops.cards[i]!]!.place : DESTINATION)
   const along = Math.min(1, distanceFromHome(s) / last)
   return (
     <>
@@ -176,7 +177,7 @@ function ExitHud({ s }: { s: DriveState }) {
           </div>
         )}
       </div>
-      <div className="bv-rearcam">rear cam</div>
+      {s.phase === 'drive' && <div className="bv-rearcam">rear cam</div>}
       <div className="bv-exit-gauges">
         <Meter label="Fuel" value={s.fuel} />
         <Meter label="Storm" value={stormNear(s)} tone="storm" />

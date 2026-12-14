@@ -14,9 +14,14 @@ interface PageParams {
   bugs: BugId[]
   seed: number
   bot: boolean
+  /** A fixed size for the Roblox window in CSS pixels, as a desk pane would give it (480x320 early, 840x535 late). */
+  size: { w: number; h: number } | null
 }
 
-/** Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&bot=1. `bugs=all` switches every bug on; the tier may be a build id. */
+/**
+ * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&bot=1&w=480&h=320. `bugs=all` switches every bug on; the tier may be a
+ * build id.
+ */
 export function readParams(search: string): PageParams {
   const q = new URLSearchParams(search)
   const t = q.get('tier') ?? '1'
@@ -26,7 +31,10 @@ export function readParams(search: string): PageParams {
   const raw = q.get('bugs') ?? ''
   const bugs = raw === 'all' ? [...BUG_IDS] : raw.split(',').filter((b): b is BugId => b in BUGS)
   const seed = Number(q.get('seed') ?? 7)
-  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, bot: q.get('bot') === '1' }
+  const w = Number(q.get('w'))
+  const h = Number(q.get('h'))
+  const size = w > 0 && h > 0 ? { w, h } : null
+  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, bot: q.get('bot') === '1', size }
 }
 
 function writeParams(p: PageParams): void {
@@ -99,7 +107,7 @@ export default function BuildsPart() {
           <span className="bp-title">Playtest: {cfg.title}</span>
           <span className="bp-tag">{cfg.tagline}</span>
         </header>
-        <div className="bp-window">
+        <div className="bp-window" style={params.size ? { width: params.size.w, height: params.size.h, aspectRatio: 'auto' } : undefined}>
           <BuildView
             key={run}
             ref={view}

@@ -1,8 +1,7 @@
 import { cargoDef } from './content'
-import { GRAVITY, configOf, has } from './core'
+import { GRAVITY, configOf, has, reportable } from './core'
 import { clamp, rotate } from './math'
 import { canPlace, currentItem } from './packing'
-import { reportable } from './playtest'
 import { NO_INPUT, type DriveInput, type DriveState, type PackCommand } from './types'
 import { groundHeight, roadX } from './world'
 

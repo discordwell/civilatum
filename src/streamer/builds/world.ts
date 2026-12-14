@@ -129,7 +129,7 @@ const LOT_ROUTE: Vec3[] = [
 ]
 /** Three arches round the loop and the finish line, in the order a lap passes them. */
 const LOT_GATES: Gate[] = [
-  { x: -40, z: 22, y: 0, yaw: 0, width: 16 },
+  { x: -40, z: 44, y: 0, yaw: 0, width: 16 },
   { x: -15, z: 60, y: 0, yaw: Math.PI / 2, width: 16 },
   { x: 50, z: 32, y: 0, yaw: Math.PI, width: 16 },
   { x: 22, z: -50, y: 0, yaw: -Math.PI / 2, width: 16 },

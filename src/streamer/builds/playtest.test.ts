@@ -3,7 +3,7 @@ import { BUG_IDS } from './bugs'
 import { botInput, botWantsReport } from './bot'
 import { REPORT_WINDOW } from './core'
 import { quit, step } from './engine'
-import { bugsOnScreen, bugsThatCanShow, playtestReport, reportBug, startPlaytest } from './playtest'
+import { botPlaytest, bugsOnScreen, bugsThatCanShow, playtestReport, reportBug, startPlaytest } from './playtest'
 import { play } from './testkit'
 import { NO_INPUT, type DriveState } from './types'
 
@@ -61,16 +61,18 @@ describe('a playtest', () => {
     expect(reportBug(s, 'the car fell through the floor')).toEqual(['fallThrough'])
   })
 
-  it('files each bug once, and roasts a report when nothing broken is on screen', () => {
+  it('files each bug once, and roasts a report only when nothing broken is on screen', () => {
     const s = startPlaytest({ tier: 1, seed: 3, bugs: ['hornStuck'] })
     step(s, NO_INPUT)
     expect(reportBug(s)).toEqual(['hornStuck'])
     expect(reportBug(s)).toEqual([])
-    expect(s.toasts.at(-1)?.text).toBe('Nothing broken there')
-    expect(s.moments.filter((m) => m.kind === 'falseReport')).toHaveLength(1)
+    expect(s.toasts.at(-1)?.text).toBe('Already noted: The horn never stops')
+    expect(s.moments.filter((m) => m.kind === 'falseReport')).toHaveLength(0)
     const clean = startPlaytest({ tier: 1, seed: 3, bugs: [] })
     step(clean, NO_INPUT)
     expect(reportBug(clean)).toEqual([])
+    expect(clean.toasts.at(-1)?.text).toBe('Nothing broken there')
+    expect(clean.moments.filter((m) => m.kind === 'falseReport')).toHaveLength(1)
   })
 
   it('reports exactly the bugs that were on screen and reported in time, over a whole messy playtest', () => {
@@ -128,5 +130,12 @@ describe('a playtest', () => {
     const z = s.car.pos[2]
     step(s, { ...NO_INPUT, throttle: 1 })
     expect(s.car.pos[2]).toBe(z)
+  })
+
+  it('runs whole with no screen and no person, for a simulation playing by itself', () => {
+    expect(botPlaytest({ tier: 1, seed: 2, bugs: [] })).toMatchObject({ goalReached: true, stamped: ['car'] })
+    const messy = botPlaytest({ tier: 6, seed: 2, bugs: BUG_IDS })
+    expect(messy.endReason).not.toBeNull()
+    expect(messy.bugs.filter((b) => b.found).length).toBeGreaterThan(3)
   })
 })
