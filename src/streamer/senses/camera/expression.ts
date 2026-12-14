@@ -1,0 +1,383 @@
+// Turns face tracker output into a mood the game can use: happy, frustrated, bored or neutral, or away when no face
+// is in view. Pure: no DOM, no timers. Every frame carries its own time, so the same code runs live and over recorded
+// frames. Fitted and measured in the face spike (.drafts/streamer/notes/spike-face.md); the numbers below come from it.
+import type { FaceMood, Mood } from './types'
+
+/** MediaPipe Face Landmarker's 52 blendshapes, in the order of its output's `index`. */
+export const BLENDSHAPES = [
+  '_neutral', 'browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight', 'cheekPuff',
+  'cheekSquintLeft', 'cheekSquintRight', 'eyeBlinkLeft', 'eyeBlinkRight', 'eyeLookDownLeft', 'eyeLookDownRight',
+  'eyeLookInLeft', 'eyeLookInRight', 'eyeLookOutLeft', 'eyeLookOutRight', 'eyeLookUpLeft', 'eyeLookUpRight',
+  'eyeSquintLeft', 'eyeSquintRight', 'eyeWideLeft', 'eyeWideRight', 'jawForward', 'jawLeft', 'jawOpen', 'jawRight',
+  'mouthClose', 'mouthDimpleLeft', 'mouthDimpleRight', 'mouthFrownLeft', 'mouthFrownRight', 'mouthFunnel', 'mouthLeft',
+  'mouthLowerDownLeft', 'mouthLowerDownRight', 'mouthPressLeft', 'mouthPressRight', 'mouthPucker', 'mouthRight',
+  'mouthRollLower', 'mouthRollUpper', 'mouthShrugLower', 'mouthShrugUpper', 'mouthSmileLeft', 'mouthSmileRight',
+  'mouthStretchLeft', 'mouthStretchRight', 'mouthUpperUpLeft', 'mouthUpperUpRight', 'noseSneerLeft', 'noseSneerRight',
+] as const
+export type Blendshape = (typeof BLENDSHAPES)[number]
+export const B = Object.fromEntries(BLENDSHAPES.map((n, i) => [n, i])) as Record<Blendshape, number>
+
+/** Head rotation in degrees, in the camera's own unmirrored image. See pose.ts headOf for the signs. */
+export type Head = { yaw: number; pitch: number; roll: number }
+
+/** What the tracker saw in one camera frame. `blend` holds the 52 scores in BLENDSHAPES order. */
+export type FaceFrame = { t: number; blend: ArrayLike<number>; head: Head } | { t: number; blend: null; head: null }
+
+/** The few signals the classifier reads, each a combination of blendshapes. */
+export const FEATURES = [
+  'smile', 'cheek', 'browDown', 'browInnerUp', 'browOuterUp', 'frown', 'press', 'sneer', 'upperUp', 'squint',
+  'blink', 'wide', 'jawOpen', 'gazeAway', 'gazeDown', 'pitch', 'roll', 'yaw', 'stretch', 'dimple',
+] as const
+export type Feature = (typeof FEATURES)[number]
+export type Features = Record<Feature, number>
+
+const avg = (b: ArrayLike<number>, l: Blendshape, r: Blendshape) => (b[B[l]] + b[B[r]]) / 2
+
+export function features(b: ArrayLike<number>, head: Head): Features {
+  return {
+    smile: avg(b, 'mouthSmileLeft', 'mouthSmileRight'),
+    cheek: avg(b, 'cheekSquintLeft', 'cheekSquintRight'),
+    browDown: avg(b, 'browDownLeft', 'browDownRight'),
+    browInnerUp: b[B.browInnerUp],
+    browOuterUp: avg(b, 'browOuterUpLeft', 'browOuterUpRight'),
+    frown: avg(b, 'mouthFrownLeft', 'mouthFrownRight'),
+    press: avg(b, 'mouthPressLeft', 'mouthPressRight'),
+    sneer: avg(b, 'noseSneerLeft', 'noseSneerRight'),
+    upperUp: avg(b, 'mouthUpperUpLeft', 'mouthUpperUpRight'),
+    squint: avg(b, 'eyeSquintLeft', 'eyeSquintRight'),
+    blink: avg(b, 'eyeBlinkLeft', 'eyeBlinkRight'),
+    wide: avg(b, 'eyeWideLeft', 'eyeWideRight'),
+    jawOpen: b[B.jawOpen],
+    // Both eyes turned the same way, sideways or up: looking off screen.
+    gazeAway: Math.max(
+      Math.min(b[B.eyeLookOutLeft], b[B.eyeLookInRight]),
+      Math.min(b[B.eyeLookInLeft], b[B.eyeLookOutRight]),
+      avg(b, 'eyeLookUpLeft', 'eyeLookUpRight'),
+    ),
+    gazeDown: avg(b, 'eyeLookDownLeft', 'eyeLookDownRight'),
+    pitch: head.pitch,
+    roll: head.roll,
+    yaw: head.yaw,
+    stretch: avg(b, 'mouthStretchLeft', 'mouthStretchRight'),
+    dimple: avg(b, 'mouthDimpleLeft', 'mouthDimpleRight'),
+  }
+}
+
+/** A resting face: the median of each feature over a stretch of frames. */
+export type Baseline = Features
+
+export function baselineOf(frames: readonly Features[]): Baseline {
+  const out = {} as Baseline
+  for (const k of FEATURES) {
+    const v = frames.map((f) => f[k]).sort((a, b) => a - b)
+    out[k] = v[v.length >> 1] ?? POPULATION_BASELINE[k]
+  }
+  return out
+}
+
+/**
+ * A typical resting face: the median of every frame of the 32 dev actors' calibration clips in the face spike
+ * (CREMA-D). It stands in until the player's own resting face is read.
+ */
+export const POPULATION_BASELINE: Baseline = {
+  smile: 0.008, cheek: 0, browDown: 0.029, browInnerUp: 0.018, browOuterUp: 0.056, frown: 0, press: 0.056, sneer: 0,
+  upperUp: 0.003, squint: 0.229, blink: 0.099, wide: 0.007, jawOpen: 0.03, gazeAway: 0.127, gazeDown: 0.277,
+  pitch: -1.8, roll: -0.3, yaw: 0.9, stretch: 0.005, dimple: 0.006,
+}
+
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
+/** How far `x` has risen above `from`, as 0..1 of the way to `to`. */
+const ramp = (x: number, from: number, to: number) => clamp01((x - from) / (to - from))
+
+export type Scores = Record<Mood, number>
+const ZERO: Scores = { neutral: 0, happy: 0, frustrated: 0, bored: 0 }
+
+/** One class's logit: bias + sum of weight * (feature - resting value). */
+export type Weights = { bias: number } & Partial<Features>
+/** A three-way softmax over neutral (logit 0), happy and frustrated. */
+export type Model = { happy: Weights; frustrated: Weights }
+
+/**
+ * Fitted by the face spike (scripts/score.ts fit) on 8,501 frames of 32 dev actors, each measured against their own
+ * resting face. It reads only what speech moves little: no jaw, no lip stretch, since CREMA-D's angry lines are
+ * shouted. cheekSquint and noseSneer are left out because MediaPipe outputs 0 for them on every frame.
+ */
+export const MODEL: Model = {
+  happy: {
+    bias: -2.18, smile: 4.837, squint: 1.539, browDown: -0.099, browInnerUp: 2.293,
+    frown: -0.221, press: 1.248, upperUp: 2.24,
+  },
+  frustrated: {
+    bias: -0.644, smile: 0.549, squint: 1.275, browDown: 4.68, browInnerUp: -0.353,
+    frown: 0.634, press: -1.273, upperUp: 2.065,
+  },
+}
+
+/** What a wide-open mouth moves by itself: the lips, the cheeks and with them the eyes' squint. */
+const MOUTH_DRIVEN = new Set<Feature>(['smile', 'squint', 'frown', 'press', 'upperUp'])
+
+function logit(w: Weights, f: Features, base: Baseline, gain: (k: Feature) => number = () => 1) {
+  let s = w.bias
+  for (const k of FEATURES) {
+    const wk = w[k]
+    if (wk !== undefined) s += wk * gain(k) * (f[k] - base[k])
+  }
+  return s
+}
+
+/** The bored signs a face shows in one frame: drooping lids, a yawn, a head dropped or propped, eyes off screen. */
+function boredCues(f: Features, base: Baseline) {
+  const d = (k: Feature) => f[k] - base[k]
+  const droop = ramp(d('blink'), 0.2, 0.55) * (1 - ramp(d('smile'), 0.1, 0.3))
+  const yawn = ramp(f.jawOpen, 0.45, 0.7) * ramp(d('blink') + d('squint'), 0.25, 0.6)
+  const headDown = ramp(d('pitch'), 12, 25)
+  const headTilt = ramp(Math.abs(d('roll')), 14, 28)
+  const away = ramp(d('gazeAway'), 0.25, 0.55)
+  return Math.max(yawn, droop, 0.9 * Math.max(headDown, headTilt), 0.8 * away)
+}
+
+/** How wide the mouth is open over rest, 0..1: a yell, a laugh, a big "what". */
+const openOf = (f: Features, base: Baseline) => ramp(f.jawOpen - base.jawOpen, 0.25, 0.5)
+
+/** The open-mouthed, brows-up face of a streamer yelling at a win, 0..1. Not when the brows scowl. */
+function excitedOf(f: Features, base: Baseline) {
+  const raise = Math.max(f.browInnerUp - base.browInnerUp, f.browOuterUp - base.browOuterUp)
+  const scowl = ramp(f.browDown - base.browDown, 0.15, 0.35)
+  return ramp(f.jawOpen - base.jawOpen, 0.3, 0.6) * ramp(raise, 0.15, 0.45) * (1 - scowl)
+}
+
+/**
+ * Evidence for each mood in one frame, 0..1, measured against a resting face. Happy and frustrated are the fitted
+ * softmax; the excited yell counts as happy too, since the model learned happy from smiles only. `stillness` (0..1,
+ * how long the face has stayed still) is the main evidence for bored, since the spike's hand-built bored cues found
+ * only 2 of 7 bored stills; the cues still count when they are strong.
+ */
+export function scoresOf(f: Features, base: Baseline, stillness = 0, model: Model = MODEL): Scores {
+  // A yell opens the jaw wide and drags the lips and cheeks with it, which the model would read as a snarl. While the
+  // mouth is wide open, frustration is read from the brows alone, so a yell is not anger unless the brows say so.
+  const open = openOf(f, base)
+  const zh = Math.exp(logit(model.happy, f, base))
+  const zf = Math.exp(logit(model.frustrated, f, base, (k) => (MOUTH_DRIVEN.has(k) ? 1 - open : 1)))
+  const frustrated = zf / (1 + zh + zf)
+  const happy = Math.max(zh / (1 + zh + zf), excitedOf(f, base))
+  const bored = clamp01(Math.max(stillness, boredCues(f, base)) * (1 - Math.max(happy, frustrated)))
+  return { neutral: 0, happy, frustrated, bored }
+}
+
+export type Strengths = { happy: number; frustrated: number }
+
+/**
+ * How big the expression is, 0..1, measured from the resting face: a polite smile or a slight frown stays small.
+ * Happy is the width of the grin, or the excited yell. Frustrated is the brows pulled down, helped by a raised upper
+ * lip while the mouth is not yelling. The spike's acted happy lines grin by 0.47 to 0.86 over rest (quartiles), and
+ * a grin of 0.45 is half strength here.
+ */
+export function strengthOf(f: Features, base: Baseline): Strengths {
+  const d = (k: Feature) => f[k] - base[k]
+  return {
+    happy: Math.max(ramp(d('smile') + 0.5 * openOf(f, base) * Math.max(0, d('upperUp')), 0.2, 0.7), excitedOf(f, base)),
+    frustrated: ramp(d('browDown') + 0.5 * (1 - openOf(f, base)) * Math.max(0, d('upperUp')), 0.1, 0.5),
+  }
+}
+
+export type Reading = {
+  /** The settled mood; null before the first frame. */
+  mood: FaceMood | null
+  /** The evidence for the settled mood, 0..1 (1 for away). */
+  confidence: number
+  /** How big the settled mood's expression is, 0..1: the grin or the scowl, or how bored. 0 for neutral and away. */
+  strength: number
+  /** The smoothed evidence for each mood, 0..1. */
+  scores: Scores
+  /** The smoothed size of each expression, 0..1. */
+  strengths: Strengths
+  /** 0..1: how much the face has been moving lately. */
+  energy: number
+  /** A face has been in view within the last `lostAfterMs`. */
+  present: boolean
+  /** When the current mood began. */
+  since: number
+}
+
+export type TrackerOptions = {
+  /** Time constant of the filter on happy and frustrated and their strengths, ms. */
+  fastMs: number
+  /** Time constant of the filter on bored, ms: bored has to last. */
+  slowMs: number
+  /** A mood is entered when its smoothed score reaches this, and left when it falls below `exit`. */
+  enter: number
+  exit: number
+  /**
+   * Happy and frustrated also need an expression this big (strengthOf) to enter, and keep one over `bigExit` to hold.
+   * 0 turns the size test off and leaves the fitted classifier alone.
+   */
+  big: number
+  bigExit: number
+  /** A new mood must lead this long before it replaces the current one, ms. */
+  dwellMs: number
+  /** How long without a face before the reading says away, ms. */
+  lostAfterMs: number
+  /** Time constant of the resting face's drift toward the player's neutral frames, ms; 0 keeps it fixed. */
+  adaptMs: number
+  /** Energy under this counts as a still face. */
+  stillBelow: number
+  /** A face still for the first of these, ms, starts to read bored, and fully so by the second. */
+  stillMs: [number, number]
+}
+
+/**
+ * The spike tuned the filters on its dev reel: 250 ms and a 400 ms dwell cut label blips from 20.9 to 1.4 a minute.
+ * Talking faces measured energy 0.24 and up, still pictures 0.004 to 0.09 (at 15 readings a second), so 0.12 splits
+ * them. A face that stops moving falls under it in about 4 s, and reads bored about 4 s after that, near the 10 s the
+ * game gives a keyboard player's face (stream.md section 4). `big` 0.5 is the owner's rule (SPEC section 6): only a
+ * mugged expression counts, a grin 0.45 over rest or brows 0.3 down.
+ */
+export const DEFAULT_OPTIONS: TrackerOptions = {
+  fastMs: 250, slowMs: 1200, enter: 0.5, exit: 0.3, big: 0.5, bigExit: 0.25, dwellMs: 400, lostAfterMs: 600,
+  adaptMs: 60_000, stillBelow: 0.12, stillMs: [1500, 4500],
+}
+
+/** A newly seen face starts with this energy, so a face is not called still before it has had time to move. */
+const START_ENERGY = 0.25
+
+/** Follows one player over time: smooths the scores, holds a mood against flicker, and tracks the resting face. */
+export class MoodTracker {
+  readonly options: TrackerOptions
+  private base: Baseline
+  private smooth: Scores = { ...ZERO }
+  private size: Strengths = { happy: 0, frustrated: 0 }
+  private mood: FaceMood | null = null
+  private since = 0
+  private challenger: { mood: Mood; at: number } | null = null
+  private lastT: number | null = null
+  private lastFace: number | null = null
+  private prev: Features | null = null
+  private energy = 0
+  private stillFor = 0
+
+  constructor(baseline: Baseline = POPULATION_BASELINE, options: Partial<TrackerOptions> = {}) {
+    this.base = { ...baseline }
+    this.options = { ...DEFAULT_OPTIONS, ...options }
+  }
+
+  /** The resting face the scores are measured against; it drifts toward the player's neutral frames. */
+  get baseline(): Baseline {
+    return { ...this.base }
+  }
+
+  /** Measures from a fresh resting face from now on, e.g. after a calibration. */
+  calibrate(baseline: Baseline) {
+    this.base = { ...baseline }
+    this.smooth = { ...ZERO }
+    this.size = { happy: 0, frustrated: 0 }
+    this.challenger = null
+    this.stillFor = 0
+  }
+
+  push(frame: FaceFrame): Reading {
+    const o = this.options
+    const dt = this.lastT === null ? 0 : Math.max(0, frame.t - this.lastT)
+    this.lastT = frame.t
+    if (frame.blend === null) {
+      if (this.lastFace === null || frame.t - this.lastFace >= o.lostAfterMs) {
+        if (this.mood !== 'away') this.since = frame.t
+        this.mood = 'away'
+        this.smooth = { ...ZERO }
+        this.size = { happy: 0, frustrated: 0 }
+        this.challenger = null
+        this.prev = null
+        this.energy = 0
+        this.stillFor = 0
+      }
+      return this.reading(frame.t)
+    }
+    const f = features(frame.blend, frame.head)
+    const back = this.lastFace === null || frame.t - this.lastFace >= o.lostAfterMs
+    this.lastFace = frame.t
+    if (back) this.energy = START_ENERGY
+    this.trackEnergy(f, back ? 0 : dt)
+    const raw = scoresOf(f, this.base, ramp(this.stillFor, o.stillMs[0], o.stillMs[1]))
+    const size = strengthOf(f, this.base)
+    const fast = back ? 1 : 1 - Math.exp(-dt / o.fastMs)
+    const slow = back ? 1 : 1 - Math.exp(-dt / o.slowMs)
+    this.smooth.happy += (raw.happy - this.smooth.happy) * fast
+    this.smooth.frustrated += (raw.frustrated - this.smooth.frustrated) * fast
+    this.smooth.bored += (raw.bored - this.smooth.bored) * slow
+    this.size.happy += (size.happy - this.size.happy) * fast
+    this.size.frustrated += (size.frustrated - this.size.frustrated) * fast
+    if (o.adaptMs > 0 && Math.max(raw.happy, raw.frustrated, raw.bored) < 0.15) {
+      const a = 1 - Math.exp(-dt / o.adaptMs)
+      for (const k of FEATURES) this.base[k] += (f[k] - this.base[k]) * a
+    }
+    this.decide(frame.t, back)
+    return this.reading(frame.t)
+  }
+
+  private trackEnergy(f: Features, dt: number) {
+    if (this.prev && dt > 0) {
+      const p = this.prev
+      const motion = Math.abs(f.smile - p.smile) + Math.abs(f.browDown - p.browDown) +
+        Math.abs(f.browInnerUp - p.browInnerUp) + Math.abs(f.jawOpen - p.jawOpen) +
+        (Math.abs(f.yaw - p.yaw) + Math.abs(f.pitch - p.pitch) + Math.abs(f.roll - p.roll)) / 30
+      const rate = clamp01(motion / (dt / 1000) / 2)
+      this.energy += (rate - this.energy) * (1 - Math.exp(-dt / 3000))
+      const o = this.options
+      if (this.energy < o.stillBelow) this.stillFor += dt
+      else if (this.energy > o.stillBelow * 1.3) this.stillFor = 0
+    }
+    this.prev = f
+  }
+
+  /** How big the mood's expression is now. */
+  private strength(m: FaceMood | null) {
+    return m === 'happy' || m === 'frustrated' ? this.size[m] : m === 'bored' ? this.smooth.bored : 0
+  }
+
+  private decide(t: number, back: boolean) {
+    const o = this.options
+    const s = this.smooth
+    // Happy and frustrated count only when the expression is big enough to see across a room.
+    const bigEnough = (m: Mood, line: number) => !o.big || (m !== 'happy' && m !== 'frustrated') || this.size[m] >= line
+    let lead: Mood = 'neutral'
+    for (const m of ['happy', 'frustrated', 'bored'] as const)
+      if (s[m] >= o.enter && s[m] > s[lead] && bigEnough(m, o.big)) lead = m
+    // The current mood holds while its evidence stays above the exit lines and nothing else has entered.
+    const current = this.mood
+    const holding = current !== null && current !== 'neutral' && current !== 'away' && s[current] >= o.exit &&
+      bigEnough(current, o.bigExit)
+    const want: Mood = lead !== 'neutral' ? lead : holding ? current : 'neutral'
+    if (back || current === null || current === 'away') {
+      this.mood = want
+      this.since = t
+      this.challenger = null
+      return
+    }
+    if (want === current) {
+      this.challenger = null
+      return
+    }
+    if (!this.challenger || this.challenger.mood !== want) this.challenger = { mood: want, at: t }
+    if (t - this.challenger.at >= o.dwellMs) {
+      this.mood = want
+      this.since = t
+      this.challenger = null
+    }
+  }
+
+  private reading(t: number): Reading {
+    const s = this.smooth
+    const m = this.mood
+    const confidence =
+      m === null ? 0 : m === 'away' ? 1 : m === 'neutral' ? 1 - Math.max(s.happy, s.frustrated, s.bored) : s[m]
+    return {
+      mood: m,
+      confidence,
+      strength: this.strength(m),
+      scores: { ...s },
+      strengths: { ...this.size },
+      energy: this.energy,
+      present: this.lastFace !== null && t - this.lastFace < this.options.lostAfterMs,
+      since: this.since,
+    }
+  }
+}

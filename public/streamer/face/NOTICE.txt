@@ -1,0 +1,13 @@
+Streamer Mode's camera sense reads faces with Google's MediaPipe Face Landmarker, served from this folder.
+
+face_landmarker.task
+  MediaPipe Face Landmarker model, Apache License 2.0.
+  From https://huggingface.co/litert-community/MediaPipe-FaceLandmarker (face_landmarker.task),
+  SHA-256 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff, as its model card publishes.
+
+vision_wasm_module_internal.js, vision_wasm_module_internal.wasm
+  From the npm package @mediapipe/tasks-vision 1.4.0, Apache License 2.0, copied in at build time.
+
+License text: https://www.apache.org/licenses/LICENSE-2.0
+Everything runs in the player's browser. The tracker is not allowed to reach the network: MediaPipe's usage metrics
+are refused before they are sent.
