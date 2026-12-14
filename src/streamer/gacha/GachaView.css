@@ -1,0 +1,312 @@
+/* Gacha Gamblor: candy neon, loud on purpose (it is the show). From spikes/look/look.css's .gacha, grown for play. */
+.gg {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-family: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  background:
+    radial-gradient(80% 50% at 50% 0%, rgba(255, 90, 200, 0.35), transparent 70%),
+    radial-gradient(70% 50% at 50% 100%, rgba(80, 120, 255, 0.35), transparent 70%),
+    linear-gradient(#24073a, #12052a 60%, #0a0820);
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+.gg:focus-visible { box-shadow: inset 0 0 0 2px rgba(255, 198, 239, 0.55); }
+.gg button {
+  border: 0;
+  margin: 0;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.gg button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---------- the logo ---------- */
+.gg-head { flex: none; padding: 10px 12px 0; text-align: center; }
+.gg-logo {
+  display: inline-block;
+  font-weight: 900;
+  font-stretch: 125%;
+  font-style: italic;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  white-space: nowrap;
+  background: linear-gradient(#fff7c2, #ffd15c 45%, #ff8f3f 70%, #ffd15c);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 #5a1240) drop-shadow(0 0 14px rgba(255, 160, 60, 0.5));
+}
+.gg-logo small {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  font-stretch: 110%;
+  letter-spacing: 0.3em;
+  color: #ffc6ef;
+  -webkit-text-fill-color: #ffc6ef;
+}
+.gg-compact .gg-head { padding-top: 6px; }
+.gg-compact .gg-logo { font-size: 18px; }
+.gg-compact .gg-logo small { display: none; }
+/* Large: the logo goes left, so the frame's top-right corner stays free for the facecam (look.md, the cam corner). */
+.gg-large .gg-head { padding: 18px 26px 0; text-align: left; }
+.gg-large .gg-logo { font-size: 44px; }
+.gg-large .gg-logo small { margin-top: 8px; font-size: 13px; }
+.gg-hot .gg-logo { animation: gg-hot 0.45s steps(2) 6; }
+@keyframes gg-hot { 50% { filter: drop-shadow(0 2px 0 #5a1240) drop-shadow(0 0 26px rgba(255, 240, 160, 1)) brightness(1.25); } }
+
+/* ---------- the board ---------- */
+.gg-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 4px 10px 0;
+  cursor: pointer;
+  container-type: size;
+}
+.gg-board canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.gg-invite {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  translate: -50% -50%;
+  padding: 7px 15px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: 13px;
+  font-weight: 750;
+  color: #ffe3f7;
+  background: rgba(22, 4, 42, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(255, 190, 240, 0.5), 0 0 26px rgba(255, 90, 200, 0.4);
+  animation: gg-invite 1.8s ease-in-out infinite, gg-in 0.3s ease-out;
+}
+.gg-large .gg-invite { font-size: 16px; padding: 9px 20px 10px; }
+.gg-compact .gg-invite { font-size: 12px; padding: 5px 12px 6px; top: 40%; }
+@keyframes gg-invite {
+  50% { scale: 1.05; box-shadow: inset 0 0 0 1px rgba(255, 220, 248, 0.8), 0 0 34px rgba(255, 110, 210, 0.7); }
+}
+@keyframes gg-in { from { opacity: 0; } }
+
+.gg-last {
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  width: 92px;
+  padding: 7px 7px 8px;
+  border-radius: 10px;
+  text-align: center;
+  pointer-events: none;
+  background: linear-gradient(160deg, rgba(255, 209, 92, 0.2), rgba(255, 79, 163, 0.2));
+  box-shadow: inset 0 0 0 1px rgba(255, 230, 160, 0.55), 0 0 22px rgba(255, 200, 90, 0.25);
+  animation: gg-in 0.25s ease-out;
+}
+.gg-last i {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  margin-bottom: 6px;
+  border-radius: 6px;
+  font-style: normal;
+  font-weight: 900;
+  font-size: 20px;
+  font-stretch: 90%;
+  color: #1c0a2a;
+  background: var(--slot);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 18px var(--slot);
+}
+.gg-last span { display: block; font-size: 10px; font-weight: 650; color: #d9c6ef; }
+.gg-last b { display: block; font-size: 14px; font-weight: 800; }
+.gg-last em { display: block; font-size: 12px; font-style: normal; font-weight: 750; color: var(--slot); }
+
+/* ---------- big wins ---------- */
+.gg-banner {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  translate: -50% -50%;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: gg-banner 2.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.gg-banner b {
+  display: block;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 125%;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gg-banner span {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 14px 5px;
+  border-radius: 999px;
+  font-weight: 850;
+  font-stretch: 110%;
+  color: #fff;
+  background: rgba(22, 4, 42, 0.8);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.gg-banner-legendary b {
+  font-size: clamp(28px, 10cqw, 68px);
+  background-image: linear-gradient(#ffe0f2, #ff6ac0 55%, #d42f98);
+  filter: drop-shadow(0 3px 0 #4a0a35) drop-shadow(0 0 20px rgba(255, 90, 190, 0.8));
+}
+.gg-banner-legendary span { font-size: clamp(16px, 4.6cqw, 32px); }
+.gg-banner-jackpot { animation-duration: 3.4s; }
+.gg-banner-jackpot b {
+  font-size: clamp(34px, 12.5cqw, 96px);
+  background-image: linear-gradient(90deg, #ff5f6d, #ffb347, #fff275, #6ff7a8, #6fd3ff, #a98bff, #ff7ad9, #ff5f6d);
+  background-size: 200% 100%;
+  filter: drop-shadow(0 4px 0 #3a0a2e) drop-shadow(0 0 28px rgba(255, 230, 120, 0.9));
+  animation: gg-rainbow 0.9s linear infinite;
+}
+.gg-banner-jackpot span { font-size: clamp(20px, 6.4cqw, 46px); box-shadow: inset 0 0 0 2px #ffd15c, 0 0 30px rgba(255, 210, 90, 0.7); }
+@keyframes gg-banner {
+  0% { opacity: 0; scale: 0.3; }
+  14% { opacity: 1; scale: 1.14; }
+  24% { scale: 1; }
+  84% { opacity: 1; scale: 1.03; }
+  100% { opacity: 0; scale: 1.08; }
+}
+@keyframes gg-rainbow { to { background-position: 200% 0; } }
+
+.gg-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(circle at 50% 92%, #fff8d8, rgba(255, 200, 90, 0.75) 35%, rgba(255, 90, 200, 0.25) 65%, transparent 85%);
+  animation: gg-flash 0.6s ease-out forwards;
+}
+@keyframes gg-flash { from { opacity: 1; } to { opacity: 0; } }
+
+/* ---------- the buttons ---------- */
+.gg-ctl { flex: none; display: flex; gap: 6px; align-items: stretch; padding: 8px 10px 10px; }
+.gg-ctl > * { height: 44px; }
+.gg-compact .gg-ctl { gap: 5px; padding: 6px 8px 8px; }
+.gg-compact .gg-ctl > * { height: 36px; }
+.gg-large .gg-ctl { gap: 8px; padding: 10px 14px 16px; }
+.gg-large .gg-ctl > * { height: 58px; }
+
+.gg-spin, .gg-ten, .gg-auto {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  font-weight: 850;
+  font-stretch: 115%;
+  white-space: nowrap;
+  transition: filter 120ms, box-shadow 80ms, translate 80ms;
+}
+.gg-spin small, .gg-ten small, .gg-auto small { font-size: 11px; font-weight: 700; font-stretch: 90%; opacity: 0.8; }
+.gg-spin {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  color: #2a1400;
+  background: linear-gradient(#ffe08a, #ffb347);
+  box-shadow: 0 4px 0 #b8611c, 0 8px 20px -6px rgba(255, 170, 60, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.gg-ten {
+  flex: none;
+  padding: 0 13px;
+  font-size: 16px;
+  color: #fff;
+  background: linear-gradient(#ff6bc8, #d42f98);
+  box-shadow: 0 4px 0 #7d0f55, 0 8px 20px -8px rgba(255, 90, 200, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.gg-ten small { color: #fff; }
+.gg-auto {
+  flex: none;
+  gap: 5px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 750;
+  font-stretch: 100%;
+  color: #d6cfff;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+.gg-auto.gg-on { color: #062a1c; background: #9df2c6; box-shadow: 0 4px 0 #2f9c6e, 0 0 18px rgba(157, 242, 198, 0.55); }
+.gg-spin:hover, .gg-ten:hover, .gg-auto:hover { filter: brightness(1.07); }
+.gg-spin:active, .gg-ten:active, .gg-auto:active { translate: 0 3px; }
+.gg-spin:active { box-shadow: 0 1px 0 #b8611c, 0 4px 12px -6px rgba(255, 170, 60, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+.gg-ten:active { box-shadow: 0 1px 0 #7d0f55, inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+.gg-short { filter: saturate(0.35) brightness(0.72); }
+.gg-short:hover { filter: saturate(0.45) brightness(0.8); }
+.gg-compact .gg-spin, .gg-compact .gg-ten { font-size: 14px; }
+.gg-compact .gg-ten { padding: 0 10px; }
+.gg-compact .gg-auto { padding: 0 8px; font-size: 11px; }
+.gg-large .gg-spin { font-size: 24px; border-radius: 12px; }
+.gg-large .gg-spin small { font-size: 13px; }
+.gg-large .gg-ten { font-size: 22px; padding: 0 20px; border-radius: 12px; }
+.gg-large .gg-ten small { font-size: 12px; }
+.gg-large .gg-auto { font-size: 14px; padding: 0 16px; border-radius: 12px; }
+
+/* An idle machine invites a press: a glint runs across Spin. */
+.gg-spin::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%);
+  translate: -110% 0;
+  pointer-events: none;
+}
+.gg[data-idle='true'] .gg-spin::after { animation: gg-glint 2.4s ease-in-out infinite; }
+@keyframes gg-glint { 0%, 35% { translate: -110% 0; } 75%, 100% { translate: 110% 0; } }
+
+.gg-bet {
+  flex: none;
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.gg-bet span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 46px;
+  font-size: 13px;
+  font-weight: 800;
+  font-stretch: 85%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.gg-bet small { font-size: 9px; font-weight: 650; font-stretch: 100%; color: #cbb6e6; }
+.gg .gg-step { width: 22px; height: 100%; padding: 0; font-size: 18px; font-weight: 800; color: #ffc6ef; background: none; }
+.gg .gg-step:disabled { opacity: 0.25; cursor: default; }
+.gg-compact .gg-bet span { min-width: 40px; font-size: 12px; }
+.gg-compact .gg .gg-step, .gg-compact .gg-step { width: 18px; }
+.gg-large .gg-bet { border-radius: 12px; }
+.gg-large .gg-bet span { min-width: 64px; font-size: 17px; }
+.gg-large .gg-bet small { font-size: 11px; }
+.gg-large .gg-step { width: 30px; font-size: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-invite, .gg-hot .gg-logo, .gg[data-idle='true'] .gg-spin::after { animation: none; }
+  .gg-banner { animation-name: gg-in; }
+  .gg-banner-jackpot b { animation: none; }
+}
