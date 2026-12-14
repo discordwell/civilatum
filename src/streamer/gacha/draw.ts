@@ -57,8 +57,9 @@ export function geometry(w: number, h: number, dpr: number): Geo {
   const pad = 2
   let vy = (h - binH - pad) / (Y_RIM - Y_TOP)
   let ux = (w - 8) / (BINS.length + 0.6)
-  // Keep the triangle between tall and flat; any spare height goes above, so the bins stay by the buttons.
-  vy = Math.min(vy, ux * 1.15)
+  // Keep the triangle between tall and flat; any spare height goes above, so the bins stay by the buttons. A narrow
+  // window (half the stream frame) gets a tall board rather than a void over a short one.
+  vy = Math.min(vy, ux * 1.8)
   ux = Math.min(ux, vy * 2.1)
   const top = h - pad - binH - (Y_RIM - Y_TOP) * vy
   const rim = top + (Y_RIM - Y_TOP) * vy

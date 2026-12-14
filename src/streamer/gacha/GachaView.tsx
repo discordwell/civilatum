@@ -168,9 +168,8 @@ export function GachaView(props: GachaViewProps) {
       const popSize = { common: 12, rare: 16, epic: 21, legendary: 26, jackpot: 32 }[d.slot] * scale
       const n = { common: 5, rare: 12, epic: 26, legendary: 60, jackpot: 170 }[d.slot]
       const big = d.slot === 'legendary' || d.slot === 'jackpot'
-      // A big win's amount is in its banner.
-      // Quick wins in one bin add up in one rising number instead of stacking.
-      const recent = scene.pops.find((p) => p.bin === lv.path.bin && now - p.born < 0.45)
+      // A big win's amount is in its banner. Quick wins in one bin add up in one rising number instead of stacking.
+      const recent = big ? undefined : scene.pops.find((p) => p.bin === lv.path.bin && now - p.born < 0.45)
       if (recent) {
         recent.amount += d.payout
         recent.text = `+${money(recent.amount)}`
@@ -244,7 +243,8 @@ export function GachaView(props: GachaViewProps) {
         const lastT = t < 0.3 ? Math.min(t, -1e-6) : t
         scene.live.set(d.id, { drop: d, path: ballPath(d), color: d.pathId % BALL_COLORS.length, lastT, landedAt: null })
       }
-      if (scene.done.size > 400) {
+      // Forget finished ids the parent has dropped too, so a new run's ids (from 1 again) are never mistaken for them.
+      if (scene.done.size > 0) {
         const ids = new Set(p.drops.map((d) => d.id))
         for (const id of scene.done) if (!ids.has(id)) scene.done.delete(id)
       }

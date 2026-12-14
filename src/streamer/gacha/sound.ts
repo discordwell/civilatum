@@ -59,13 +59,15 @@ export function landing(o: Out, t: number, slot: Slot, pan: number): void {
       bell(o, { t: t + 0.07, f: mtof(95), ratio: 3.5, index: 1.2, d: 0.45, peak: 0.08, pan })
       return
     case 'epic':
-      up([76, 81, 84, 88], 0.055, 0.075, 0.5)
-      noise(o, { t: t + 0.1, a: 0.04, d: 0.5, peak: 0.035, hp: 6000, send: 0.4 })
+      tone(o, { t, f: 180, to: 90, glide: 0.08, d: 0.16, a: 0.002, peak: 0.2, pan })
+      up([76, 81, 84, 88], 0.055, 0.12, 0.5)
+      noise(o, { t: t + 0.1, a: 0.04, d: 0.5, peak: 0.05, hp: 6000, send: 0.4 })
       return
     case 'legendary':
-      up([72, 76, 79, 84, 88, 91, 96], 0.045, 0.07, 0.7)
-      for (const m of [60, 64, 67, 72]) tone(o, { t: t + 0.3, f: mtof(m), type: 'sawtooth', a: 0.05, hold: 0.35, d: 0.8, peak: 0.022, lp: 2600, lpTo: 900, send: 0.35 })
-      noise(o, { t: t + 0.25, a: 0.1, d: 1.0, peak: 0.05, hp: 6500, send: 0.5 })
+      tone(o, { t, f: 120, to: 48, glide: 0.3, d: 0.45, a: 0.003, peak: 0.32 })
+      up([72, 76, 79, 84, 88, 91, 96], 0.045, 0.13, 0.7)
+      for (const m of [60, 64, 67, 72]) tone(o, { t: t + 0.3, f: mtof(m), type: 'sawtooth', a: 0.05, hold: 0.35, d: 0.8, peak: 0.035, lp: 2600, lpTo: 900, send: 0.35 })
+      noise(o, { t: t + 0.25, a: 0.1, d: 1.0, peak: 0.07, hp: 6500, send: 0.5 })
       return
     case 'jackpot':
       jackpot(o, t)
