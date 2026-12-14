@@ -11,6 +11,12 @@ importers:
       '@fontsource-variable/anybody':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource-variable/archivo':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource-variable/martian-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource-variable/public-sans':
         specifier: 5.3.0
         version: 5.3.0
@@ -592,6 +598,12 @@ packages:
 
   '@fontsource-variable/anybody@5.3.0':
     resolution: {integrity: sha512-3u/FSV3mGv9xW3x+CdK9lAZYT1Y3NaRA1bexeoIuk9s5QE8sD8OOTcofvpPx0Z6M0Fq1WAJ06ZAw8hivdRQWHQ==}
+
+  '@fontsource-variable/archivo@5.3.1':
+    resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
+
+  '@fontsource-variable/martian-mono@5.3.1':
+    resolution: {integrity: sha512-9SNMM0/LeboU5IAey0nbKeiM6jkdEsC3vFb9SURbWggcotSB26lvtLIPDKS8V5a43epWabJZalZCUVhjvYsaqA==}
 
   '@fontsource-variable/public-sans@5.3.0':
     resolution: {integrity: sha512-AVfkmAt50BMXWpOO21FAntiJFKGX6xTc2dSL8dxtDteONe9IuRXJWGbs0EbG955vAMCq23ENeuopuW87cGWDSQ==}
@@ -1515,6 +1527,10 @@ snapshots:
     optional: true
 
   '@fontsource-variable/anybody@5.3.0': {}
+
+  '@fontsource-variable/archivo@5.3.1': {}
+
+  '@fontsource-variable/martian-mono@5.3.1': {}
 
   '@fontsource-variable/public-sans@5.3.0': {}
 
