@@ -317,6 +317,8 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: DriveInput): void {
   car.air.time += DT
   s.stats.airtime += DT
   if (s.glitch.noGravity && car.vel[1] > 0) glimpse(s, 'gravityQuits', car.pos, 1)
+  // A doubled bounce is on screen for its whole flight, and each flight is longer than the last.
+  if (car.bounces > 0) glimpse(s, 'bounceDoubles', car.pos)
 
   if (car.pos[1] < -60 || car.pos[1] > 260) {
     respawn(s, car.pos[1] > 0 ? 'The car left the atmosphere' : null)
@@ -351,7 +353,6 @@ function land(s: DriveState, cfg: BuildConfig, gh: number): void {
   car.yaw = Math.atan2(fwd[0], fwd[2])
   const kept = on(s, 'bounceDoubles') ? 2 : cfg.car.bounce
   const out = impact * kept
-  if (on(s, 'bounceDoubles') && impact > 2) glimpse(s, 'bounceDoubles', car.pos, 1)
   if (on(s, 'wheelsOff') && car.wheelsOn && impact > 4) dropWheels(s)
   if (on(s, 'cargoYeet') && !s.glitch.cargoGone && impact > 3) yeetCargo(s)
   if (on(s, 'landingExplodes') && jumped) {
@@ -371,6 +372,8 @@ function land(s: DriveState, cfg: BuildConfig, gh: number): void {
     car.vel = add(car.vel, scale(n, impact + out))
     car.bounces++
     car.air = { pitch: 0, roll: 0, yaw: 0, time: 0 }
+    // With bounceDoubles on, every bounce is a doubled one.
+    glimpse(s, 'bounceDoubles', car.pos)
     return
   }
   car.grounded = true
@@ -460,6 +463,7 @@ function respawn(s: DriveState, why: string | null): void {
   car.burst = 0
   car.grounded = drop < 1
   car.air = { pitch: 0, roll: 0, yaw: 0, time: 0 }
+  car.bounces = 0
   s.glitch.noGravity = false
   s.glitch.spin = 0
   s.stats.respawns++

@@ -392,6 +392,35 @@ it('cloudsFall is on screen only while a fallen or falling cloud is in the drawn
   }
 })
 
+// verify-builds-r2 found bounceDoubles counted as on screen for one second after each landing, while the doubled
+// flights last far longer: with the car 92 m up and falling, B said "Nothing broken there".
+it('bounceDoubles is on screen for the whole flight of every doubled bounce', () => {
+  for (const seed of [7, 2]) {
+    const s = startPlaytest({ tier: 3, seed, bugs: ['bounceDoubles'] })
+    let bouncing = false
+    let flights = 0
+    let ticks = 0
+    const missed: string[] = []
+    for (let i = 0; i < 60 * 60 && s.phase !== 'over'; i++) {
+      const falling = !s.car.grounded && s.car.vel[1] < -1
+      const respawns = s.stats.respawns
+      step(s, botInput(s))
+      // A bounce: still in the air, still in one piece, falling one tick and going up the next.
+      if (falling && !s.car.grounded && s.car.wrecked <= 0 && s.car.vel[1] > 1) {
+        bouncing = true
+        flights++
+      }
+      if (s.car.grounded || s.car.wrecked > 0 || s.stats.respawns > respawns) bouncing = false
+      if (!bouncing) continue
+      ticks++
+      if (!bugsOnScreen(s).includes('bounceDoubles')) missed.push(`t ${s.t.toFixed(2)} y ${s.car.pos[1].toFixed(0)}`)
+    }
+    expect(flights, `seed ${seed}`).toBeGreaterThan(5)
+    expect(ticks / 60, `seed ${seed}: seconds in the air on a bounce`).toBeGreaterThan(20)
+    expect(missed.slice(0, 5), `seed ${seed}: ${missed.length} ticks of doubled bounce not on screen`).toEqual([])
+  }
+})
+
 it('a bug draws no dice the clean game does not draw', () => {
   // Cosmetic switches that touch neither physics nor timing leave the run's dice exactly where they were.
   for (const id of ['hornStuck', 'timerHours', 'familyCubes', 'everythingKickflip', 'voiceLoop'] as const) {
