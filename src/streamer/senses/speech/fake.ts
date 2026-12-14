@@ -12,7 +12,10 @@ export interface FakeLine {
 }
 
 export interface FakeOptions {
-  /** What the pretend browser offers. 'no-api': no recognition; 'prefixed-only': Safari's; 'no-on-device': no local engine. */
+  /**
+   * What the pretend browser offers: an availability, or 'no-api' (no recognition), 'prefixed-only' (Safari's) or
+   * 'no-on-device' (recognition with no on-device switch).
+   */
   readonly browser?: Availability | 'no-api' | 'prefixed-only' | 'no-on-device'
   /** How a model download goes, and how long it takes (ms). */
   readonly install?: 'ok' | 'refused' | 'failed'
@@ -35,7 +38,7 @@ export const SETTLE_MS = 700
 
 /** What the fake saw, for tests: each session's settings, and the microphones it handed out. */
 export interface FakeRecord {
-  readonly sessions: { processLocally: boolean; phrases: string[]; track: unknown }[]
+  readonly sessions: { processLocally: boolean; phrases: string[]; track: unknown; ended: boolean }[]
   readonly mics: FakeTrack[]
 }
 
@@ -75,15 +78,18 @@ export function fakeSpeechEnv(o: FakeOptions = {}): SpeechEnv & { readonly recor
   const page = pageEnv()
   const env = { ...page, now: o.now ?? page.now }
   const record: FakeRecord = { sessions: [], mics: [] }
-  let availability: Availability = o.browser && !['no-api', 'prefixed-only', 'no-on-device'].includes(o.browser) ? (o.browser as Availability) : 'available'
-  let active: FakeRecognition | null = null
+  const offered = ['unavailable', 'downloadable', 'downloading', 'available'] as const
+  let availability: Availability = offered.find((a) => a === o.browser) ?? 'available'
+  /** Every session listening now: Chrome lets two run on one track, and the sense overlaps them to swap phrases. */
+  const live = new Set<FakeRecognition>()
   let scriptStarted = false
 
-  /** Plays one line into whichever session is listening when each word comes. */
+  /** Plays one line into every session listening when each word comes. */
   function sayLine(line: number, text: string, at: number) {
     const ws = text.split(/\s+/).filter(Boolean)
-    ws.forEach((_, k) => env.setTimeout(() => active?.hear(line, ws.slice(0, k + 1).join(' '), false), at + k * WORD_MS))
-    env.setTimeout(() => active?.hear(line, text, true), at + (ws.length - 1) * WORD_MS + SETTLE_MS)
+    const hear = (t: string, final: boolean) => () => [...live].forEach((rec) => rec.hear(line, t, final))
+    ws.forEach((_, k) => env.setTimeout(hear(ws.slice(0, k + 1).join(' '), false), at + k * WORD_MS))
+    env.setTimeout(hear(text, true), at + (ws.length - 1) * WORD_MS + SETTLE_MS)
   }
 
   function playScript(offset: number) {
@@ -130,12 +136,16 @@ export function fakeSpeechEnv(o: FakeOptions = {}): SpeechEnv & { readonly recor
       )
     }
 
+    private seen: FakeRecord['sessions'][number] | null = null
+
     start(track: MediaStreamTrack) {
-      record.sessions.push({
+      this.seen = {
         processLocally: this.processLocally,
         phrases: this.phrases.map((p) => (p as { phrase: string }).phrase),
         track,
-      })
+        ended: false,
+      }
+      record.sessions.push(this.seen)
       if ((track as unknown as FakeTrack).readyState === 'ended') {
         env.setTimeout(() => {
           this.onerror?.({ error: 'audio-capture' })
@@ -143,10 +153,10 @@ export function fakeSpeechEnv(o: FakeOptions = {}): SpeechEnv & { readonly recor
         }, 0)
         return
       }
-      this.live = true
-      active = this
       env.setTimeout(() => {
-        if (!this.live) return
+        if (this.ended) return
+        this.live = true
+        live.add(this)
         this.onstart?.()
         if (!scriptStarted) {
           scriptStarted = true
@@ -161,6 +171,9 @@ export function fakeSpeechEnv(o: FakeOptions = {}): SpeechEnv & { readonly recor
     }
 
     abort() {
+      // Aborted results are dropped at once; the end event follows.
+      this.live = false
+      live.delete(this)
       env.setTimeout(() => this.finish(), 0)
     }
 
@@ -178,8 +191,9 @@ export function fakeSpeechEnv(o: FakeOptions = {}): SpeechEnv & { readonly recor
     private finish() {
       if (this.ended) return
       this.ended = true
+      if (this.seen) this.seen.ended = true
       this.live = false
-      if (active === this) active = null
+      live.delete(this)
       this.onend?.()
     }
   }

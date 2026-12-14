@@ -104,6 +104,28 @@ describe('rainbow names', () => {
     expect(shouted('grand master clique')).toEqual(['click'])
   })
 
+  it('do not fire on everyday words that only look like one word of the name', () => {
+    // False hits the bench found with 20 rainbow names on screen and a looser rule for single words.
+    const spotter = createSpotter()
+    spotter.setNames([
+      { id: 'tank', display: 'biscuittank', say: 'biscuit tank', rainbow: true },
+      { id: 'pete', display: 'ToasterPete', say: 'toaster pete', rainbow: true },
+      { id: 'frog', display: 'frogduke', say: 'frog duke', rainbow: true },
+      { id: 'beaver', display: 'DiscoBeaver', say: 'disco beaver', rainbow: true },
+      { id: 'ranger', display: 'jellyranger', say: 'jelly ranger', rainbow: true },
+    ])
+    const lines = [
+      'thank you for the donation, appreciate it',
+      'yo shout out to bagel bandit thank you for the sub',
+      'Claude, make the cars drive faster and fix the bug on the island',
+      'my arm is sore from the gym yesterday',
+      'lord of the rings is the best movie ever',
+      'the jackpot odds on this banner are actually criminal',
+    ]
+    lines.forEach((line, i) => expect(spotter.spot(`1:${i}`, words(line), true, i * 10_000), line).toEqual([]))
+    expect(spotter.spot('1:9', words('biscuit tank in the house'), true, 90_000).map((x) => x.id)).toEqual(['tank'])
+  })
+
   it('leave the other names to the cue-word rule, and never fire on the digits of a handle', () => {
     expect(shouted('dave is in the chat')).toEqual([])
     expect(shouted('yo dave')).toEqual(['dave'])
@@ -130,7 +152,8 @@ describe('phrases', () => {
     expect(texts).toEqual(expect.arrayContaining(['glitch wizard', 'zix quinn', 'kwazzle bop', 'gacha', 'overlock']))
     expect(texts).not.toContain('shadow')
     const onScreen: SpokenName[] = [{ id: 'moonDad', display: 'MoonDad', say: 'moon dad' }]
-    expect(phrasesFor(onScreen).map((p) => p.text)).toEqual(['moon dad', 'gacha', 'gamblor', 'overlock', 'claude', 'roblox'])
+    const onScreenPhrases = phrasesFor(onScreen).map((p) => p.text)
+    expect(onScreenPhrases).toEqual(['moon dad', 'gacha', 'gamblor', 'overlock', 'claude', 'roblox'])
   })
 
   it('boosts names more than the game’s words', () => {

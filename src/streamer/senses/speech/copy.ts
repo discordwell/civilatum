@@ -3,7 +3,8 @@
 import type { ListenStop, SpeechSupport } from './types'
 
 // SPEC section 6 (coordinator, 2026-12-14): shown before any device is opened, "in these words or shorter".
-export const PRIVACY_NOTICE = 'Your microphone and camera are processed in this browser. Nothing is recorded or sent anywhere.'
+export const PRIVACY_NOTICE =
+  'Your microphone and camera are processed in this browser. Nothing is recorded or sent anywhere.'
 
 const mb = (bytes: number): string => `${Math.round(bytes / 1e6)} MB`
 
@@ -18,9 +19,12 @@ export function supportText(s: SpeechSupport): string {
     case 'downloadable':
       if (s.failed === 'refused') return 'The browser refused the download. Press Download again.'
       if (s.failed === 'failed') return 'The download did not finish. Try again.'
-      return `Speech recognition needs a one-time download of about ${mb(s.bytes)}, kept by the browser.`
+      return (
+        'Turn speech recognition on for this site. ' +
+        `If the browser lacks its English model, it downloads up to ${mb(s.bytes)} once.`
+      )
     case 'downloading':
-      return `Downloading about ${mb(s.bytes)}. The browser does not say how far along it is.`
+      return `Getting the speech model, up to ${mb(s.bytes)}. The browser does not say how far along it is.`
     case 'unsupported':
       return s.why === 'no-api'
         ? `This browser has no speech recognition. ${WHERE}`

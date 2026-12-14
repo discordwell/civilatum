@@ -45,7 +45,11 @@ export type Unsupported =
 export type SpeechSupport =
   | { readonly kind: 'checking' }
   | { readonly kind: 'ready' }
-  /** The model must be downloaded first; install() must run inside a click. `failed` says why the last try did not. */
+  /**
+   * This site has not been given the model yet: Chrome keeps on-device availability per site. install(), from a click,
+   * asks for it; the browser downloads up to `bytes` once, or nothing if it has the model already (16 ms, measured).
+   * `failed` says why the last try did not work.
+   */
   | { readonly kind: 'downloadable'; readonly bytes: number; readonly failed?: 'refused' | 'failed' }
   /** The browser is downloading the model. It reports no progress, only that it is still at it. */
   | { readonly kind: 'downloading'; readonly bytes: number; readonly since: number }

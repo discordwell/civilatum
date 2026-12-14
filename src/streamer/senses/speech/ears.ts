@@ -17,82 +17,86 @@ export interface Result {
 export interface Ears {
   setNames(names: readonly SpokenName[]): void
   setTopics(topics: TopicWords): void
-  /** A new recognition session began. Its result indexes start again from 0. */
-  session(id: number, at: number): void
+  /**
+   * Results now come from recognition session `id`, whose indexes start from 0. Results at or below `skipThrough`
+   * were heard by the session before it (the two overlapped) and are ignored.
+   */
+  session(id: number, skipThrough?: number): void
   /** One recognition event's results, from its resultIndex on. */
   hear(results: readonly Result[], at: number): SpeechEvent[]
+  /** Results from a session that is still coming up beside the current one: shout-outs only. */
+  spot(session: number, results: readonly Result[], at: number): SpeechEvent[]
   /** Once a second while listening: the talk rate, and the topic as the window slides on. */
   tick(at: number): SpeechEvent[]
-  /** True while a result is unsettled: the player is mid-sentence, so this is no moment to restart. */
+  /** True while a result is unsettled: the player is mid-sentence. */
   midSentence(): boolean
-  /** When a result last arrived, or when the session began. */
-  lastHeardAt(): number
 }
 
-export function createEars(names: readonly SpokenName[], topics: TopicWords): Ears {
+export function createEars(names: readonly SpokenName[], topics: TopicWords, at: number): Ears {
   const spotter = createSpotter()
   spotter.setNames(names)
   let sessionId = 0
+  let skip = -1
   /** Settled words, by when they settled. */
   let settled: { at: number; tokens: string[] }[] = []
   /** Unsettled results of the current session, by index. */
   let open = new Map<number, { text: string; tokens: string[] }>()
   let topic: string | null = null
-  let lastWordAt: number | null = null
-  let lastResultAt = 0
+  let lastWordAt = at
 
-  const recent = (at: number): string[] => {
-    settled = settled.filter((s) => at - s.at < WINDOW_MS)
+  const recent = (now: number): string[] => {
+    settled = settled.filter((s) => now - s.at < WINDOW_MS)
     return [...settled.flatMap((s) => s.tokens), ...[...open.values()].flatMap((o) => o.tokens)]
   }
 
-  function topicEvent(at: number): SpeechEvent[] {
-    const now = topicOf(recent(at), topics)
-    if (now === topic) return []
-    topic = now
-    return [{ type: 'topic', topic, at }]
+  function topicEvent(now: number): SpeechEvent[] {
+    const next = topicOf(recent(now), topics)
+    if (next === topic) return []
+    topic = next
+    return [{ type: 'topic', topic, at: now }]
   }
+
+  const shoutouts = (session: number, r: Result, tokens: readonly string[], now: number): SpeechEvent[] =>
+    spotter
+      .spot(`${session}:${r.index}`, tokens, r.final, now)
+      .map((s) => ({ type: 'shoutout', id: s.id, heard: s.heard, sure: s.score, final: s.final, at: now }))
 
   return {
     setNames: (next) => spotter.setNames(next),
     setTopics(next) {
       topics = next
     },
-    session(id, at) {
+    session(id, skipThrough = -1) {
       sessionId = id
+      skip = skipThrough
       // A session that ends drops its unsettled results without settling them (Chrome's on-device engine does).
       open = new Map()
-      spotter.newSession()
-      lastResultAt = at
-      lastWordAt ??= at
     },
-    hear(results, at) {
+    hear(results, now) {
       const out: SpeechEvent[] = []
-      lastResultAt = at
       for (const r of results) {
+        if (r.index <= skip) continue
         const tokens = words(r.text)
-        if (tokens.length > (open.get(r.index)?.tokens.length ?? 0)) lastWordAt = at
-        for (const s of spotter.spot(`${sessionId}:${r.index}`, tokens, r.final, at))
-          out.push({ type: 'shoutout', id: s.id, heard: s.heard, sure: s.score, final: s.final, at })
+        if (tokens.length > (open.get(r.index)?.tokens.length ?? 0)) lastWordAt = now
+        out.push(...shoutouts(sessionId, r, tokens, now))
         if (r.final) {
           open.delete(r.index)
-          if (tokens.length) settled.push({ at, tokens })
-          if (tokens.length) out.push({ type: 'caption', text: r.text.trim(), final: true, at })
+          if (tokens.length) settled.push({ at: now, tokens })
+          if (tokens.length) out.push({ type: 'caption', text: r.text.trim(), final: true, at: now })
         } else open.set(r.index, { text: r.text.trim(), tokens })
       }
       const line = [...open.entries()]
         .sort((a, b) => a[0] - b[0])
         .map(([, o]) => o.text)
         .join(' ')
-      out.push({ type: 'caption', text: line, final: false, at })
-      return [...out, ...topicEvent(at)]
+      out.push({ type: 'caption', text: line, final: false, at: now })
+      return [...out, ...topicEvent(now)]
     },
-    tick(at) {
-      const wordsPerMinute = Math.round((recent(at).length * 60_000) / WINDOW_MS)
-      const quietMs = Math.max(0, at - (lastWordAt ?? at))
-      return [{ type: 'talk', wordsPerMinute, quietMs, at }, ...topicEvent(at)]
+    spot: (session, results, now) => results.flatMap((r) => shoutouts(session, r, words(r.text), now)),
+    tick(now) {
+      const wordsPerMinute = Math.round((recent(now).length * 60_000) / WINDOW_MS)
+      return [{ type: 'talk', wordsPerMinute, quietMs: Math.max(0, now - lastWordAt), at: now }, ...topicEvent(now)]
     },
     midSentence: () => open.size > 0,
-    lastHeardAt: () => lastResultAt,
   }
 }

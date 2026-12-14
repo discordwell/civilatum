@@ -8,8 +8,10 @@
 //   microphone than the meter's.
 // - The browser can end recognition at any time (silence, a hidden tab), so it is started again whenever it ends.
 // - Phrases (the names on screen) take effect only when a session starts: set on a running session they change
-//   nothing. New names therefore reach the recognizer by a restart at a quiet moment.
-import { createEars, type Ears } from './ears'
+//   nothing. A restart would do, but it is deaf for its first half second (it clipped the next line's first words at
+//   all 12 restarts of a bench run). So new names come in a second session started beside the first on the same
+//   track; it takes over when both are between sentences. Two on-device sessions on one track run fine (measured).
+import { createEars, type Ears, type Result } from './ears'
 import { DEFAULT_TOPICS, phrasesFor } from './match'
 import type { ListenStop, SpeechEvent, SpeechSense, SpeechSupport, SpokenName, TopicWords } from './types'
 
@@ -123,9 +125,8 @@ const TICK_MS = 1000
 /** A session that ends sooner than this failed at once; several in a row stop listening. */
 const SHORT_SESSION_MS = 1000
 const MAX_SHORT_SESSIONS = 6
-/** New names reach the recognizer by a restart: no sooner than this into a session, and after this much quiet. */
-const PHRASE_RESTART_MS = 10_000
-const QUIET_MS = 1200
+/** A session is this old at least before another comes up beside it with new names. */
+const MIN_SESSION_MS = 2000
 
 /** Recognition errors that end listening. Others ('no-speech', 'aborted') just end the session, and it restarts. */
 const FATAL: Readonly<Record<string, ListenStop>> = {
@@ -133,6 +134,17 @@ const FATAL: Readonly<Record<string, ListenStop>> = {
   'service-not-allowed': 'not-allowed',
   'audio-capture': 'no-microphone',
   'language-not-supported': 'not-ready',
+}
+
+/** A session coming up beside the current one, with newer phrases, until it takes over. */
+interface Incoming {
+  readonly rec: Recognition
+  readonly id: number
+  readonly phrases: string
+  started: boolean
+  /** Its results not yet settled, and the highest index it has sent. */
+  readonly open: Set<number>
+  last: number
 }
 
 /** One start() until its stop: the track, the recognizer of the moment, and the timers. */
@@ -144,6 +156,7 @@ interface Run {
   track: MediaStreamTrack | null
   ownTrack: boolean
   rec: Recognition | null
+  next: Incoming | null
   on: boolean
   sessions: number
   sessionStart: number
@@ -153,6 +166,22 @@ interface Run {
   usePhrases: boolean
   timers: Set<unknown>
   offShown: (() => void) | null
+}
+
+const resultsOf = (e: RecognitionResultEvent): Result[] => {
+  const out: Result[] = []
+  for (let i = e.resultIndex; i < e.results.length; i++)
+    out.push({ index: i, text: e.results[i][0]?.transcript ?? '', final: e.results[i].isFinal })
+  return out
+}
+
+const detach = (rec: Recognition) => {
+  rec.onstart = rec.onresult = rec.onerror = rec.onend = null
+  try {
+    rec.abort()
+  } catch {
+    // Already ended.
+  }
 }
 
 const errorName = (e: unknown): string => (e && typeof e === 'object' && 'name' in e ? String(e.name) : '')
@@ -236,16 +265,9 @@ export function createSpeech(env: SpeechEnv = browserEnv()): SpeechSense {
     run = null
     for (const id of r.timers) env.clearTimeout(id)
     r.offShown?.()
-    const rec = r.rec
+    for (const rec of [r.rec, r.next?.rec]) if (rec) detach(rec)
     r.rec = null
-    if (rec) {
-      rec.onstart = rec.onresult = rec.onerror = rec.onend = null
-      try {
-        rec.abort()
-      } catch {
-        // Already ended.
-      }
-    }
+    r.next = null
     if (r.track) {
       r.track.removeEventListener('ended', onTrackEnded)
       if (r.ownTrack) r.track.stop()
@@ -262,57 +284,117 @@ export function createSpeech(env: SpeechEnv = browserEnv()): SpeechSense {
 
   const phraseKey = () => phrasesFor(names).map((p) => p.text).join('|')
 
-  /** One recognition session on the run's track. */
-  function session(r: Run) {
+  /** A recognizer on the device, with the names now on screen as phrases. */
+  function recognizer(r: Run): { rec: Recognition; phrases: string } {
     const R = env.Recognition!
     const rec = new R()
     rec.lang = LANG
     rec.continuous = true
     rec.interimResults = true
     rec.processLocally = true
-    r.phrases = phraseKey()
+    const list = phrasesFor(names)
     if (r.usePhrases && env.Phrase) {
       const Phrase = env.Phrase
       try {
-        rec.phrases = phrasesFor(names).map((p) => new Phrase(p.text, p.boost))
+        rec.phrases = list.map((p) => new Phrase(p.text, p.boost))
       } catch {
         r.usePhrases = false
       }
     }
-    rec.onstart = () => {
-      if (r.rec !== rec || r.on) return
-      r.on = true
-      send([{ type: 'listening', on: true, at: env.now() }])
-      r.began(true)
-    }
+    return { rec, phrases: list.map((p) => p.text).join('|') }
+  }
+
+  function onError(r: Run, error: string) {
+    if (error === 'phrases-not-supported') r.usePhrases = false
+    const why = FATAL[error]
+    if (why) end(r, why)
+  }
+
+  function listeningOn(r: Run) {
+    if (r.on) return
+    r.on = true
+    send([{ type: 'listening', on: true, at: env.now() }])
+    r.began(true)
+  }
+
+  /** Makes `rec` the run's recognizer: its results feed the ears, and its end brings the next session. */
+  function adopt(r: Run, rec: Recognition, id: number, phrases: string, skipThrough = -1) {
+    r.rec = rec
+    r.phrases = phrases
+    r.sessionStart = env.now()
+    r.ears.session(id, skipThrough)
+    rec.onstart = () => r.rec === rec && listeningOn(r)
     rec.onresult = (e) => {
       if (r.rec !== rec) return
-      const results = []
-      for (let i = e.resultIndex; i < e.results.length; i++)
-        results.push({ index: i, text: e.results[i][0]?.transcript ?? '', final: e.results[i].isFinal })
-      send(r.ears.hear(results, env.now()))
+      send(r.ears.hear(resultsOf(e), env.now()))
+      handOver(r)
     }
-    rec.onerror = (e) => {
-      if (r.rec !== rec) return
-      if (e.error === 'phrases-not-supported') r.usePhrases = false
-      const why = FATAL[e.error]
-      if (why) end(r, why)
-    }
+    rec.onerror = (e) => r.rec === rec && onError(r, e.error)
     rec.onend = () => {
       if (r.rec !== rec) return
       r.rec = null
-      again(r)
+      if (r.next) take(r)
+      else again(r)
     }
-    r.rec = rec
-    r.sessions++
-    r.sessionStart = env.now()
-    r.ears.session(r.sessions, r.sessionStart)
+  }
+
+  /** A new session on the run's track. */
+  function session(r: Run) {
+    const { rec, phrases } = recognizer(r)
+    adopt(r, rec, ++r.sessions, phrases)
     try {
       rec.start(r.track!)
     } catch {
       r.rec = null
       again(r)
     }
+  }
+
+  /** Starts a session with the new names beside the current one. Until it takes over, it only spots shout-outs. */
+  function bringIn(r: Run) {
+    const { rec, phrases } = recognizer(r)
+    const inc: Incoming = { rec, id: ++r.sessions, phrases, started: false, open: new Set(), last: -1 }
+    rec.onstart = () => {
+      inc.started = true
+      handOver(r)
+    }
+    rec.onresult = (e) => {
+      if (r.next !== inc) return
+      const results = resultsOf(e)
+      for (const x of results) {
+        if (x.final) inc.open.delete(x.index)
+        else inc.open.add(x.index)
+        inc.last = Math.max(inc.last, x.index)
+      }
+      send(r.ears.spot(inc.id, results, env.now()))
+      handOver(r)
+    }
+    rec.onerror = (e) => r.next === inc && onError(r, e.error)
+    // It ended before taking over: try again at a later tick.
+    rec.onend = () => {
+      if (r.next === inc) r.next = null
+    }
+    r.next = inc
+    try {
+      rec.start(r.track!)
+    } catch {
+      r.next = null
+    }
+  }
+
+  /** The incoming session takes over once both are between sentences, so no words fall between them. */
+  function handOver(r: Run) {
+    const inc = r.next
+    if (inc?.started && inc.open.size === 0 && !r.ears.midSentence()) take(r)
+  }
+
+  function take(r: Run) {
+    const inc = r.next!
+    r.next = null
+    if (r.rec) detach(r.rec)
+    // The incoming session's results so far were heard by the old one too.
+    adopt(r, inc.rec, inc.id, inc.phrases, inc.last)
+    if (inc.started) listeningOn(r)
   }
 
   /** The session ended: start the next one, at once unless it keeps failing or the page is hidden. */
@@ -335,10 +417,9 @@ export function createSpeech(env: SpeechEnv = browserEnv()): SpeechSense {
 
   function tick(r: Run) {
     if (r.on) send(r.ears.tick(env.now()))
-    const now = env.now()
-    const stale = r.usePhrases && env.Phrase && r.phrases !== phraseKey()
-    const quiet = !r.ears.midSentence() && now - r.ears.lastHeardAt() >= QUIET_MS
-    if (r.rec && stale && quiet && now - r.sessionStart >= PHRASE_RESTART_MS) r.rec.stop()
+    const stale = r.usePhrases && env.Phrase && phraseKey() !== (r.next?.phrases ?? r.phrases)
+    if (stale && r.rec && !r.next && env.now() - r.sessionStart >= MIN_SESSION_MS) bringIn(r)
+    handOver(r)
     later(r, () => tick(r), TICK_MS)
   }
 
@@ -374,12 +455,13 @@ export function createSpeech(env: SpeechEnv = browserEnv()): SpeechSense {
     let began: (ok: boolean) => void = () => {}
     const started = new Promise<boolean>((res) => (began = res))
     const r: Run = {
-      ears: createEars(names, topics),
+      ears: createEars(names, topics, env.now()),
       started,
       began: (ok) => began(ok),
       track: null,
       ownTrack: false,
       rec: null,
+      next: null,
       on: false,
       sessions: 0,
       sessionStart: env.now(),

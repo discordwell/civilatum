@@ -5,7 +5,8 @@ import type { SpokenName, TopicWords } from './types'
 
 const LEET: Readonly<Record<string, string>> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' }
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
-const TEENS = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
+const TEENS = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen',
+  'nineteen']
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
 
 /**
@@ -133,25 +134,38 @@ export function nameScore(heard: string, key: string, generous = false): number 
 }
 
 /** Words too common to stand for a rainbow name on their own. */
-const FILLER = new Set(['the', 'and', 'for', 'with', 'you', 'not', 'but', 'its', 'mr', 'mrs', 'sir', 'big', 'lil', 'little'])
+const FILLER = new Set(['the', 'and', 'for', 'with', 'you', 'not', 'but', 'its', 'mr', 'mrs', 'sir', 'big', 'lil',
+  'little'])
+
+/** A letter string to compare heard words with. */
+export interface Key {
+  readonly text: string
+  /**
+   * One word of a rainbow name ('waffle'). It matches a single heard word, by the strict bar, and never a cue word:
+   * by the generous bar 'thank' was 'tank' and 'faster' was 'toaster' (bench, 20 rainbow names).
+   */
+  readonly word: boolean
+}
 
 /** A name made ready for matching: its spoken forms as letter strings. */
 export interface NameKeys {
   readonly id: string
-  readonly keys: readonly string[]
-  /** A rainbow name: matched generously, its single words are keys too, and no cue word is needed. */
+  readonly keys: readonly Key[]
+  /** A rainbow name: its full forms match generously, its single words are keys too, and no cue word is needed. */
   readonly generous: boolean
 }
 
 export function nameKeys(names: readonly SpokenName[]): NameKeys[] {
   return names.map((n) => {
-    const keys = new Set(spokenForms(n).map((f) => f.replace(/ /g, '')))
+    const full = new Set(spokenForms(n).map((f) => f.replace(/ /g, '')))
+    const keys: Key[] = [...full].map((text) => ({ text, word: false }))
     // (owner, 2026-12-14) "Shoutouts should be fairly generous about name recognition." Either word of a rainbow
     // name's written spoken form is enough; the digits in its handle are never said (SPEC 6).
     if (n.rainbow)
       for (const said of [n.say, ...(n.aliases ?? [])])
-        for (const w of words(said)) if (w.length >= 3 && !FILLER.has(w) && !/^[0-9]+$/.test(w)) keys.add(w)
-    return { id: n.id, keys: [...keys], generous: !!n.rainbow }
+        for (const w of words(said))
+          if (w.length >= 3 && !FILLER.has(w) && !/^[0-9]+$/.test(w) && !full.has(w)) keys.push({ text: w, word: true })
+    return { id: n.id, keys, generous: !!n.rainbow }
   })
 }
 
@@ -174,21 +188,27 @@ export function findNames(tokens: readonly string[], names: readonly NameKeys[])
   const best = new Map<string, { score: number; at: number; len: number; generous: boolean }>()
   for (let i = 0; i < tokens.length; i++)
     for (let len = 1; len <= 4 && i + len <= tokens.length; len++) {
-      const heard = tokens.slice(i, i + len).join('')
+      const window = tokens.slice(i, i + len)
+      const heard = window.join('')
       if (heard.length < 3) continue
       for (const n of names)
-        for (const k of n.keys) {
+        for (const { text: k, word } of n.keys) {
+          if (word && len > 1) continue
+          // A cue word is never part of a name heard loosely: 'bandit thank' is not 'biscuit tank'.
+          if ((word || n.generous) && window.some((w) => CUES.includes(w))) continue
           // A window much longer or shorter than the key cannot be it.
           if (heard.length > k.length * 1.6 + 2 || heard.length < k.length * 0.6) continue
-          const score = nameScore(heard, k, n.generous)
-          if (score === 0 || (score < MIN_NAME_SCORE && !n.generous)) continue
+          const loose = n.generous && !word
+          const score = nameScore(heard, k, loose)
+          if (score === 0 || (score < MIN_NAME_SCORE && !loose)) continue
           const prev = best.get(n.id)
           if (!prev || score > prev.score) best.set(n.id, { score, at: i, len, generous: n.generous })
         }
     }
   const out: NameHit[] = []
   for (const [id, m] of best) {
-    const near = [...tokens.slice(Math.max(0, m.at - CUE_SPAN), m.at), ...tokens.slice(m.at + m.len, m.at + m.len + CUE_SPAN)]
+    const before = tokens.slice(Math.max(0, m.at - CUE_SPAN), m.at)
+    const near = [...before, ...tokens.slice(m.at + m.len, m.at + m.len + CUE_SPAN)]
     const cue = near.some((w) => CUES.includes(w))
     out.push({ id, score: m.score, heard: tokens.slice(m.at, m.at + m.len).join(' '), cue, generous: m.generous })
   }
@@ -208,8 +228,6 @@ export interface Spotted extends NameHit {
 export function createSpotter(): {
   setNames(names: readonly SpokenName[]): void
   spot(slot: string, tokens: readonly string[], final: boolean, now: number): Spotted[]
-  /** Forgets which results fired; the cooldowns stand. Call it when a new recognition session starts. */
-  newSession(): void
 } {
   let keys: NameKeys[] = []
   let fired = new Set<string>()
@@ -222,15 +240,15 @@ export function createSpotter(): {
       const out: Spotted[] = []
       for (const m of findNames(tokens, keys)) {
         const key = `${slot}:${m.id}`
-        if (!(m.cue || m.generous) || fired.has(key) || now - (last.get(m.id) ?? -Infinity) < SHOUTOUT_COOLDOWN_MS) continue
+        const cooling = now - (last.get(m.id) ?? -Infinity) < SHOUTOUT_COOLDOWN_MS
+        if (!(m.cue || m.generous) || fired.has(key) || cooling) continue
+        // Slots only grow; forgetting them all now and then costs at most one repeat, after the cooldown.
+        if (fired.size > 4000) fired = new Set()
         fired.add(key)
         last.set(m.id, now)
         out.push({ ...m, final })
       }
       return out
-    },
-    newSession() {
-      fired = new Set()
     },
   }
 }
@@ -261,13 +279,13 @@ export function phrasesFor(names: readonly SpokenName[]): Phrase[] {
 export const DEFAULT_TOPICS: TopicWords = {
   gacha: {
     strong: ['gacha', 'gamblor', 'jackpot', 'slots', 'slot'],
-    weak: ['spin', 'spins', 'spinning', 'pull', 'pulls', 'banner', 'legendary', 'rare', 'odds', 'gamble', 'gambling', 'roll',
-      'coins', 'bet', 'win', 'lose'],
+    weak: ['spin', 'spins', 'spinning', 'pull', 'pulls', 'banner', 'legendary', 'rare', 'odds', 'gamble', 'gambling',
+      'roll', 'coins', 'bet', 'win', 'lose'],
   },
   vibecoding: {
     strong: ['claude', 'prompt', 'prompting', 'roblox', 'codex', 'coding', 'code'],
-    weak: ['agent', 'agents', 'bug', 'bugs', 'build', 'script', 'terminal', 'deploy', 'harness', 'swarm', 'model', 'tokens',
-      'compile', 'game', 'feature'],
+    weak: ['agent', 'agents', 'bug', 'bugs', 'build', 'script', 'terminal', 'deploy', 'harness', 'swarm', 'model',
+      'tokens', 'compile', 'game', 'feature'],
   },
   overlock: {
     strong: ['overlock', 'headshot', 'sniper'],

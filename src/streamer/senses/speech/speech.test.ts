@@ -174,21 +174,41 @@ describe('restarts', () => {
     expect(of('listening').map((e) => e.on || e.why)).toEqual([true, 'failed'])
   })
 
-  it('brings new names to the recognizer at a quiet moment, not in the middle of a sentence', async () => {
+  it('brings new names in a second session beside the first, which hands over between sentences', async () => {
     const line = 'okay so this is a long line about nothing much at all and it keeps going on and on'
-    const { sense, record } = setup({ script: [{ at: 9000, text: line }] })
+    const { sense, of, record } = setup({
+      script: [
+        { at: 9000, text: line },
+        { at: 16_000, text: 'yo welcome in moon dad' },
+      ],
+    })
     const t0 = Date.now()
     await begin(sense)
     await wait(9400)
     sense.setNames([...NAMES, { id: 'moonDad', display: 'MoonDad', say: 'moon dad' }])
-    // The line runs from 9 s and settles at about 11.9 s; a restart waits for that and 1.2 s of quiet after it.
-    const settled = t0 + wordAt(9000, line.split(' ').length - 1) + SETTLE_MS
-    await wait(settled + 1150 - Date.now())
-    expect(record.sessions).toHaveLength(1)
-    await wait(1100)
-    expect(record.sessions).toHaveLength(2)
-    expect(record.sessions[0].phrases).not.toContain('moon dad')
-    expect(record.sessions[1].phrases).toContain('moon dad')
+    // The next tick brings a session with the new name in, while the first is mid-sentence and keeps listening.
+    await wait(t0 + 10_100 - Date.now())
+    expect(record.sessions.map((x) => x.phrases.includes('moon dad'))).toEqual([false, true])
+    expect(record.sessions.map((x) => x.ended)).toEqual([false, false])
+    // Once the line settles in both, the first session stops and the second carries on alone.
+    await wait(t0 + wordAt(9000, line.split(' ').length - 1) + SETTLE_MS + 50 - Date.now())
+    expect(record.sessions.map((x) => x.ended)).toEqual([true, false])
+    await wait(10_000)
+    expect(of('caption').filter((c) => c.final).map((c) => c.text)).toEqual([line, 'yo welcome in moon dad'])
+    expect(of('shoutout').map((e) => e.id)).toEqual(['moonDad'])
+    expect(of('listening').map((e) => e.on)).toEqual([true])
+  })
+
+  it('fires a name once though both sessions hear it while they overlap', async () => {
+    const { sense, of, record } = setup({
+      script: [{ at: 4000, text: 'thanks for the raid moon dad and now let me keep on talking for a while longer' }],
+    })
+    await begin(sense)
+    await wait(3000)
+    sense.setNames([...NAMES, { id: 'moonDad', display: 'MoonDad', say: 'moon dad' }])
+    await wait(2500)
+    expect(record.sessions.map((x) => x.ended)).toEqual([false, false])
+    expect(of('shoutout').map((e) => e.id)).toEqual(['moonDad'])
   })
 })
 

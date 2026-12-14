@@ -1,7 +1,16 @@
 // The speech sense: shout-outs and the topic of talk, heard by the browser's on-device recognizer. What other units
 // import. The simulation takes the event types and maps them to its own actions; the shell makes one sense with
 // createSpeech(), or createFakeSpeech() for a headless browser.
-export type { ListenStop, SpeechEvent, SpeechSense, SpeechSupport, SpokenName, TopicEntry, TopicWords, Unsupported } from './types'
+export type {
+  ListenStop,
+  SpeechEvent,
+  SpeechSense,
+  SpeechSupport,
+  SpokenName,
+  TopicEntry,
+  TopicWords,
+  Unsupported,
+} from './types'
 export { createSpeech, browserEnv, MODEL_BYTES } from './speech'
 export type { SpeechEnv } from './speech'
 export { createFakeSpeech, fakeSpeechEnv } from './fake'
