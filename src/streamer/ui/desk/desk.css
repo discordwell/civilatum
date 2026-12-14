@@ -537,7 +537,10 @@
   }
 }
 
-/* ---------- carrying a window: zones, the landing, ghosts ---------- */
+/* ---------- carrying a window: zones, the landing, ghosts ----------
+   The layers, bottom to top: windows (10 and up), the frame's scrim and zones (400), what is carried (420), the
+   landing, ghosts and tab target (450), the frame's outline (500), the landing's words (520). Everything that says
+   where a drop lands sits above what is carried, because it sits where the pointer is. */
 .sm-zones {
   position: absolute;
   z-index: 400;
@@ -618,7 +621,7 @@
 }
 .sm-tab-float {
   position: absolute;
-  z-index: 600;
+  z-index: 420; /* like a carried window (Desk.tsx CARRIED_Z): under the marks that say where it will land */
   pointer-events: none;
   display: inline-flex;
   align-items: center;

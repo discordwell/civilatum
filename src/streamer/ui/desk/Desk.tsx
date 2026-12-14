@@ -36,6 +36,11 @@ const MOVE_PX = 4
 const TAB_PX = 12
 /** Height of a title bar: a window dropped on another's title bar becomes a tab there. */
 const BAR_PX = 32
+/**
+ * A carried window draws over every window and the frame's zones (z 400), but under the marks that say where it will
+ * land (z 450 and up in desk.css): the words sit where the pointer is, so on top they would be hidden.
+ */
+const CARRIED_Z = 420
 
 const same = (a: Rect, b: Rect): boolean => a.c === b.c && a.r === b.r && a.w === b.w && a.h === b.h
 const isFace = (w: DeskWindow): boolean => w.tabs[0] === 'facecam'
@@ -251,7 +256,7 @@ export function Desk() {
           s={s}
           w={w}
           box={boxOf(w)}
-          z={carried && !carried.tab && carried.win === w.id ? 600 : zOf(w)}
+          z={carried && !carried.tab && carried.win === w.id ? CARRIED_Z : zOf(w)}
           focused={w.active === d.focus && !isFace(w)}
           onAirCells={air.panes[w.active] ?? 0}
           carried={carried !== null && !carried.tab && carried.win === w.id}

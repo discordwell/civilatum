@@ -1,8 +1,9 @@
 // Does everything on Streamer Mode's live screen fit where it is drawn? In a real browser, on the live screen's part
 // page with every pane a run can have, this walks the four layouts, a set of crowded desks, every pane kind at every
-// size it may take, the frame at every size while it is empty, the top bar with its longest values, and private
-// toasts in each place they go. It exits 1 if any text is cut, any window leaves its cells, a toast covers what it
-// must not, or the bar's meters run into each other.
+// size it may take, the frame at every size while it is empty, the top bar with its longest values, private toasts
+// in each place they go, and the words a drag shows while a window is carried. It exits 1 if any text is cut, any
+// window leaves its cells, a toast covers what it must not, the bar's meters run into each other, or a carried
+// window hides the words that say where it will land.
 //
 //   npx vite --port 5421 &                                   (or: pnpm build && python3 -m http.server 5421 -d dist &)
 //   node scripts/fit-streamer.mjs http://localhost:5421/
@@ -253,6 +254,55 @@ for (const [name, layout] of Object.entries(WHERE))
     if (!shown) problems.push({ state: `toasts, ${name}`, problem: 'no toast showed' })
     await check(`toasts, ${name}, frame at column ${frame[0]} ${frame[2]} wide`)
   }
+
+// ---------- what a drag says, never under what it carries ----------
+// The words and outlines that say where a drop lands sit where the pointer is, so the carried window must not cover
+// them (verify-core-r1 found "Add claude 1 as a tab" wholly hidden). With the real mouse, the button held down.
+const DRAGS = [
+  { name: 'claude 1 onto chat\'s title bar', from: ['term:1', 'middle'], to: ['chat', 'bar'], marks: ['.sm-tab-target', '.sm-tab-target span'] },
+  { name: 'Gacha Gamblor into the frame\'s top-left', from: ['gacha', 'left'], to: [76, 90], marks: ['.sm-landing', '[data-landing-say]'] },
+  { name: 'Overlock refused in the top-left', from: ['overlock', 'left'], to: [76, 90], marks: ['[data-landing-say]'], restore: 'overlock' },
+]
+/** Where on a window's title bar a drag starts: its middle, or 40 px in from its left. */
+const barPoint = (pane, where) =>
+  page.evaluate(
+    ({ pane, where }) => {
+      const b = document.querySelector(`[data-pane="${pane}"] .sm-win-bar`).getBoundingClientRect()
+      return [where === 'left' ? b.left + 40 : b.left + b.width / 2 - 60, b.top + b.height / 2]
+    },
+    { pane, where },
+  )
+for (const drag of DRAGS) {
+  await page.evaluate(() => window.streamer.act({ type: 'desk/preset', slot: 0 }))
+  if (drag.restore) await page.evaluate((pane) => window.streamer.act({ type: 'desk/restore', pane }), drag.restore)
+  await settle()
+  const [x0, y0] = await barPoint(...drag.from)
+  const [x1, y1] = typeof drag.to[0] === 'number' ? drag.to : await barPoint(drag.to[0], 'middle')
+  await page.mouse.move(x0, y0)
+  await page.mouse.down()
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x0 + ((x1 - x0) * i) / 10, y0 + ((y1 - y0) * i) / 10)
+  await settle()
+  const covered = await page.evaluate((marks) => {
+    const out = []
+    for (const sel of marks) {
+      const el = document.querySelector(sel)
+      if (!el) {
+        out.push(`${sel}: not shown`)
+        continue
+      }
+      // Marks take no clicks, so hit-testing skips them: let one take them for the question, then put it back.
+      const b = el.getBoundingClientRect()
+      el.style.pointerEvents = 'auto'
+      const tops = [0.2, 0.5, 0.8].map((f) => document.elementFromPoint(b.left + b.width * f, b.top + b.height / 2))
+      el.style.pointerEvents = ''
+      const over = tops.find((t) => !(t && (t === el || el.contains(t))))
+      if (over !== undefined) out.push(`${sel}: under ${over?.closest('[data-pane]')?.dataset.pane ?? over?.className}`)
+    }
+    return out
+  }, drag.marks)
+  await page.mouse.up()
+  for (const p of covered) problems.push({ state: `dragging ${drag.name}`, problem: p })
+}
 
 await browser.close()
 for (const e of errors) problems.push({ state: 'page error', problem: e })
