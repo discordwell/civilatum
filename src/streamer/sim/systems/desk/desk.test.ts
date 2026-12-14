@@ -153,6 +153,33 @@ describe('windows', () => {
     expect(deskProblems(s.desk)).toEqual([])
   })
 
+  // verify-core-r1: a tab torn out over a window sent that window to the stack's cells, where the stack hid it.
+  it('take the place of a window a torn tab lands on, and send that window somewhere it shows', () => {
+    const s = newGame()
+    const chat = windowOf(s.desk, 'chat')!
+    const gachaWas = rectOf(s, 'gacha')
+    act(s, { type: 'desk/tab', pane: 'term:1', into: chat.id })
+    act(s, { type: 'desk/untab', pane: 'term:1', rect: { c: 6, r: 0, w: 3, h: 8 } }) // keeps the stack's size, over Gacha
+    expect(rectOf(s, 'term:1')).toEqual(gachaWas)
+    const gacha = rectOf(s, 'gacha')
+    for (const other of ['chat', 'term:1'] as const) {
+      const o = rectOf(s, other)
+      const apart = gacha.c + gacha.w <= o.c || o.c + o.w <= gacha.c || gacha.r + gacha.h <= o.r || o.r + o.h <= gacha.r
+      expect(apart, `Gacha at ${JSON.stringify(gacha)} is under ${other}`).toBe(true)
+    }
+    expect(deskProblems(s.desk)).toEqual([])
+  })
+
+  it('land a torn tab where it is dropped when the window under it has nowhere else to go', () => {
+    const s = newGame()
+    act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 12, h: 8 } }) // no desk left off the frame
+    act(s, { type: 'desk/tab', pane: 'term:1', into: windowOf(s.desk, 'chat')!.id })
+    const gachaWas = rectOf(s, 'gacha')
+    act(s, { type: 'desk/untab', pane: 'term:1', rect: { ...gachaWas } })
+    expect(rectOf(s, 'term:1')).toEqual(gachaWas)
+    expect(rectOf(s, 'gacha')).toEqual(gachaWas)
+  })
+
   it('keep the facecam on its own', () => {
     const s = newGame()
     act(s, { type: 'desk/tab', pane: 'chat', into: windowOf(s.desk, 'facecam')!.id })

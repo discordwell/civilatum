@@ -232,17 +232,20 @@ function show(d: DeskState, pane: PaneId): string | null {
 }
 
 /**
- * The end of a drag or resize: the window lands on whole cells, at least its minimum. Dropped over half or more of
- * exactly one other window, the two swap places.
+ * The end of a drag: the window lands on whole cells, at least its minimum. Dropped over half or more of exactly one
+ * other window, it takes that window's place, and that window moves to the cells the carried one left. A window that
+ * left none (`torn` from a stack, which keeps its cells, or minimized) sends it to the first free spot instead, and
+ * where there is none lands on top without a swap: the swapped window never goes where something still covers it.
  */
-function place(d: DeskState, w: DeskWindow, rect: Rect): void {
+function place(d: DeskState, w: DeskWindow, rect: Rect, torn = false): void {
+  const vacated = torn || w.minimized ? null : w.rect
   const R = fit(rect, minOf(w.tabs))
   const under = isFace(w) ? [] : d.windows.filter((o) => o !== w && !o.minimized && !isFace(o) && overlap(R, o.rect) * 2 >= area(o.rect))
-  if (under.length === 1) {
-    const o = under[0]!
-    const old = w.rect
+  const o = under.length === 1 ? under[0]! : null
+  const to = o ? (vacated ?? firstFree(d, o.rect.w, o.rect.h) ?? firstFree(d, minOf(o.tabs).w, minOf(o.tabs).h)) : null
+  if (o && to) {
     w.rect = fit(o.rect, minOf(w.tabs))
-    o.rect = fit(old, minOf(o.tabs))
+    o.rect = fit(to, minOf(o.tabs))
     o.home = null
   } else w.rect = R
   w.minimized = false
@@ -265,7 +268,8 @@ function tab(d: DeskState, pane: PaneId, into: DeskWindow): string | null {
 }
 
 function untab(d: DeskState, pane: PaneId, rect: Rect): void {
-  place(d, split(d, pane), rect)
+  const torn = windowOf(d, pane)!.tabs.length > 1
+  place(d, split(d, pane), rect, torn)
   focus(d, pane)
 }
 
