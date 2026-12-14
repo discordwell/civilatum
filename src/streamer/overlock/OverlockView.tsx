@@ -10,7 +10,7 @@ import { DT, createOverlock, step } from './engine'
 import type { OverlockInput, OverlockState } from './engine'
 import { makeReport } from './report'
 import type { OverlockReport } from './report'
-import { applyEvents, createFx, lockTicks, tickFx } from './fx'
+import { applyEvents, countdown, createFx, lockTicks, tickFx } from './fx'
 import { createPainter, toFrame, viewportFor } from './render'
 import type { Viewport } from './render'
 import { createSound } from './sound'
@@ -101,9 +101,11 @@ export function OverlockView(props: OverlockViewProps) {
       const events = step(s, p.bot ? p.bot.input(s) : personInput())
       applyEvents(run.fx, s, events)
       const ticks = lockTicks(run.fx, s)
+      const beat = countdown(run.fx, s)
       if (p.sound !== false) {
         sound.play(events, s)
         sound.ticks(ticks)
+        if (beat !== null) sound.countdown(beat)
       }
       if (s.t >= run.nextReportAt) {
         run.prev = makeReport(s, run.prev, focused())

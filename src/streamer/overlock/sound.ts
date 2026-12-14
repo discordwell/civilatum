@@ -11,6 +11,8 @@ export interface OverlockSound {
   play(events: OverlockEvent[], s: OverlockState): void
   /** The gang's lock-on beeps: level 1, 2, 3 as the shot comes closer; x in frame units, for the pan. */
   ticks(list: { level: number; x: number }[]): void
+  /** The round's last seconds, 5 to 1: a beat each, the last one higher. */
+  countdown(sec: number): void
   dispose(): void
 }
 
@@ -132,6 +134,10 @@ export function createSound(volume = 0.5): OverlockSound {
         const f = [880, 1175, 1568][k.level - 1] ?? 1568
         tone(out, { t, f, d: k.level === 3 ? 0.09 : 0.05, peak: k.level === 3 ? 0.1 : 0.06, type: 'square', lp: 4000, pan: pan(k.x) })
       }
+    },
+    countdown(sec) {
+      if (!ctx || !out || ctx.state !== 'running') return
+      mallet(out, { t: now(), f: mtof(sec === 1 ? 84 : 77), peak: 0.2 })
     },
     dispose() {
       void ctx?.close()

@@ -248,20 +248,27 @@ function drawThreats(ctx: Ctx, s: OverlockState, cam: Camera): void {
     const leg = en.legs[0]!
     const q = clamp(1 - f / (leg.t1 - leg.t0), 0, 1)
     const x = enemyShape(cam, en, s.t).feet.x
-    ctx.fillStyle = 'rgba(20, 8, 30, 0.75)'
-    ctx.beginPath()
-    ctx.moveTo(x - 26, y - 6)
-    ctx.lineTo(x + 26, y - 6)
-    ctx.lineTo(x, y + 30)
-    ctx.closePath()
+    const hot = q > 0.8 && Math.floor(s.t * 14) % 2 === 1
+    const mark = (half: number, tall: number) => {
+      ctx.beginPath()
+      ctx.moveTo(x - half, y + 4)
+      ctx.lineTo(x + half, y + 4)
+      ctx.lineTo(x, y + 4 + tall)
+      ctx.closePath()
+    }
+    mark(34, 48)
+    ctx.fillStyle = 'rgba(20, 8, 30, 0.85)'
     ctx.fill()
-    ctx.fillStyle = q > 0.8 && Math.floor(s.t * 14) % 2 ? '#ffffff' : '#ff3d55'
-    ctx.beginPath()
-    ctx.moveTo(x - 20 * q, y - 2)
-    ctx.lineTo(x + 20 * q, y - 2)
-    ctx.lineTo(x, y - 2 + 28 * q)
-    ctx.closePath()
-    ctx.fill()
+    ctx.lineWidth = 5
+    ctx.strokeStyle = hot ? '#ffffff' : '#ff3d55'
+    ctx.stroke()
+    // It fills from the top as the shot comes.
+    ctx.save()
+    mark(34, 48)
+    ctx.clip()
+    ctx.fillStyle = hot ? '#ffffff' : '#ff3d55'
+    ctx.fillRect(x - 40, y + 4, 80, 48 * q)
+    ctx.restore()
   }
   ctx.globalAlpha = 1
 }
@@ -997,6 +1004,19 @@ function drawGun(ctx: Ctx, s: OverlockState, vp: Viewport): void {
     ctx.arc(20 + i * 30, -50, 18, Math.PI * 1.1, Math.PI * 1.9)
     ctx.stroke()
   }
+  // The thumb along the frame, and the sun catching the knuckles.
+  ctx.beginPath()
+  ctx.ellipse(-28, -112, 24, 46, 0.35, 0, Math.PI * 2)
+  ctx.fillStyle = '#25212f'
+  ctx.fill()
+  ctx.strokeStyle = INK
+  ctx.lineWidth = 5
+  ctx.stroke()
+  ctx.strokeStyle = 'rgba(255, 176, 128, 0.55)'
+  ctx.lineWidth = 6
+  ctx.beginPath()
+  ctx.ellipse(66, -66, 72, 50, -0.25, Math.PI * 1.2, Math.PI * 1.7)
+  ctx.stroke()
 
   // Muzzle flash.
   const since = s.t - pl.firedAt
@@ -1069,7 +1089,7 @@ function drawOverlays(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport, opts: Dr
     const age = s.t - fx.banner.at
     const pop = age < 0.12 ? 0.7 + 0.3 * (age / 0.12) : 1
     ctx.globalAlpha = 1 - smooth(clamp((age - 0.9) / 0.5, 0, 1))
-    const size = 46 * u * pop
+    const size = (vp.w < 600 ? 34 : 46) * u * pop
     text(ctx, fx.banner.text, W / 2, H * 0.3, size, fx.banner.color, 'center', 900, true)
     if (fx.banner.sub) text(ctx, fx.banner.sub, W / 2, H * 0.3 + size * 0.75, 16 * u, '#ffffff', 'center', 800)
     ctx.globalAlpha = 1
@@ -1337,7 +1357,7 @@ function drawResults(ctx: Ctx, s: OverlockState, vp: Viewport, u: number): void 
   ctx.lineWidth = 1.5
   ctx.stroke()
   const t = s.roundTotals
-  const rank = rankOf(s.score)
+  const rank = rankOf(s.score, s.matchSec)
   text(ctx, 'ROUND OVER', x + 24 * uu, y + 30 * uu, 14 * uu, '#3ff0d8', 'left', 900, true)
   text(ctx, rank, x + 70 * uu, y + 125 * uu, 96 * uu, rank === 'S' ? '#ff4fa3' : rank === 'A' ? '#ffd45e' : '#ffffff', 'center', 900, true)
   text(ctx, s.score.toLocaleString('en-US'), x + 140 * uu, y + 78 * uu, 34 * uu, '#ffffff', 'left', 900)

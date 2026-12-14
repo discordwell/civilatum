@@ -1,6 +1,6 @@
 // The view's effects: sparks, dust, tracers, score pop-ups, shake and flashes. They come from the engine's events and
 // change nothing in the match, so they live here, beside the drawing, and may use their own loose dice.
-import { cameraOf, enemyShape, fireIn, project, wallTopY } from './engine'
+import { cameraOf, enemyShape, fireIn, project, timeLeft, wallTopY } from './engine'
 import type { OverlockEvent, OverlockState, Point3 } from './engine'
 
 export interface Particle {
@@ -56,10 +56,12 @@ export interface Fx {
   /** Lock-on ticks already played, by enemy id and threshold. */
   ticks: Map<number, number>
   seed: number
+  /** The last whole second of the round's clock seen, for the closing countdown. */
+  lastSec: number | null
 }
 
 export function createFx(): Fx {
-  return { particles: [], popups: [], tracers: [], shake: 0, hurtAt: -99, hurtFrom: 0, hitMark: null, banner: null, bloom: 0, ticks: new Map(), seed: 1 }
+  return { particles: [], popups: [], tracers: [], shake: 0, hurtAt: -99, hurtFrom: 0, hitMark: null, banner: null, bloom: 0, ticks: new Map(), seed: 1, lastSec: null }
 }
 
 function rnd(fx: Fx): number {
@@ -160,7 +162,8 @@ export function applyEvents(fx: Fx, s: OverlockState, events: OverlockEvent[]): 
         break
       }
       case 'death':
-        fx.banner = { text: 'DOWN', sub: 'back in 3', at: s.t, color: '#ff4b5c' }
+        // The down screen says it; a banner as well would print it twice.
+        fx.banner = null
         fx.shake = 22
         break
       case 'respawn':
@@ -176,6 +179,20 @@ export function applyEvents(fx: Fx, s: OverlockState, events: OverlockEvent[]): 
         break
     }
   }
+}
+
+/**
+ * The closing seconds: a FINAL 10 banner as the clock reaches ten, then a beat each second from five. Returns the
+ * second just reached while it is five or under, for the sound; null otherwise.
+ */
+export function countdown(fx: Fx, s: OverlockState): number | null {
+  const left = timeLeft(s)
+  const sec = left === null || s.phase === 'over' ? null : Math.ceil(left)
+  const was = fx.lastSec
+  fx.lastSec = sec
+  if (sec === null || was === null || sec >= was) return null
+  if (sec === 10) fx.banner = { text: 'FINAL 10', sub: '', at: s.t, color: '#ffd45e' }
+  return sec <= 5 ? sec : null
 }
 
 /** Lock-on ticks to play: each enemy ticks as its shot comes 1.0, 0.55 and 0.2 s away. Returns how close each is. */

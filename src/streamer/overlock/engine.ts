@@ -141,7 +141,6 @@ export interface Enemy {
   /** The plan, drawn with the run's dice: legs[0] is under way. */
   legs: Leg[]
   hitAt: number
-  hitPart: Part | null
   diedAt: number | null
   headshot: boolean
 }
@@ -299,7 +298,6 @@ export type OverlockEvent =
   | { type: 'kill'; id: number; kind: EnemyKind; headshot: boolean; points: number; at: Point3 }
   | { type: 'multikill'; count: number; points: number }
   | { type: 'spawn'; id: number; kind: EnemyKind }
-  | { type: 'windup'; id: number; sec: number }
   | { type: 'enemyFire'; id: number; from: Point3; hurt: boolean; damage: number }
   | { type: 'death' }
   | { type: 'respawn' }
@@ -373,20 +371,6 @@ function freshPlayer(t: number): Player {
 
 const emptyBucket = (at: number): Bucket => ({ at, shots: 0, aimed: 0, hits: 0, kills: 0, travel: 0, up: 0, input: 0 })
 
-/** A shot counts as aimed when it lands within this many of an enemy's heights from its middle. */
-export const AIMED_RADIUS = 0.75
-
-/** Was a shot at this crosshair meant for someone? A struggling player's misses are; a sprayer's are not. */
-function aimedAt(s: OverlockState, aim: { x: number; y: number }): boolean {
-  const cam = cameraOf(s)
-  return s.enemies.some((e) => {
-    if (!exposed(e)) return false
-    const sh = enemyShape(cam, e, s.t)
-    const tall = sh.body.y1 - sh.head.y0
-    return Math.hypot(aim.x - (sh.body.x0 + sh.body.x1) / 2, aim.y - (sh.head.y0 + sh.body.y1) / 2) < AIMED_RADIUS * tall
-  })
-}
-
 function startRound(s: OverlockState): void {
   const aim = s.player.aim
   const lastInputAt = s.player.lastInputAt
@@ -409,9 +393,13 @@ function startRound(s: OverlockState): void {
   s.killTimes = []
 }
 
-/** The letter a round earns, set against the scripted players (balance.ts): skilled earns S, casual A or B, novice C. */
-export function rankOf(score: number): 'S' | 'A' | 'B' | 'C' | 'D' {
-  return score >= 120000 ? 'S' : score >= 60000 ? 'A' : score >= 25000 ? 'B' : score >= 5000 ? 'C' : 'D'
+/**
+ * The letter a round earns, set against the scripted players over 90 s (balance.ts): skilled earns S, casual A or B,
+ * novice C. A shorter round is judged at the same rate.
+ */
+export function rankOf(score: number, matchSec = 90): 'S' | 'A' | 'B' | 'C' | 'D' {
+  const rate = (score * 90) / Math.max(15, matchSec > 0 ? matchSec : 90)
+  return rate >= 120000 ? 'S' : rate >= 60000 ? 'A' : rate >= 25000 ? 'B' : rate >= 5000 ? 'C' : 'D'
 }
 
 /** Seconds of play left in this round, or null in an endless match. */
@@ -600,6 +588,20 @@ export function traceShot(s: OverlockState, aim: { x: number; y: number }): Shot
   return back.y < 1.4 ? { kind: 'floor', at: back } : { kind: 'sky' }
 }
 
+/** A shot counts as aimed when it lands within this many of an enemy's heights from its middle. */
+export const AIMED_RADIUS = 0.75
+
+/** Was a shot at this crosshair meant for someone? A struggling player's misses are; a sprayer's are not. */
+function aimedAt(s: OverlockState, aim: { x: number; y: number }): boolean {
+  const cam = cameraOf(s)
+  return s.enemies.some((e) => {
+    if (!exposed(e)) return false
+    const sh = enemyShape(cam, e, s.t)
+    const tall = sh.body.y1 - sh.head.y0
+    return Math.hypot(aim.x - (sh.body.x0 + sh.body.x1) / 2, aim.y - (sh.head.y0 + sh.body.y1) / 2) < AIMED_RADIUS * tall
+  })
+}
+
 // ---- Plans: each enemy's next cycle, drawn with the run's dice ----
 
 function hiddenPlace(sp: Spot): Place {
@@ -629,7 +631,7 @@ function dist(a: Place, b: Place): number {
 /** A free spot near this one in depth, for a run between cover; null if none. */
 function nearSpot(s: OverlockState, from: number): number | null {
   const z = SPOTS[from]!.z
-  const free = SPOTS.map((sp, i) => i).filter((i) => i !== from && s.claims[i] === null && Math.abs(SPOTS[i]!.z - z) < 6)
+  const free = SPOTS.map((_, i) => i).filter((i) => i !== from && s.claims[i] === null && Math.abs(SPOTS[i]!.z - z) < 6)
   return free.length ? free[Math.floor(rand(s) * free.length)]! : null
 }
 
@@ -713,7 +715,7 @@ function callSquad(s: OverlockState): void {
 function spawn(s: OverlockState, kind: EnemyKind, events: OverlockEvent[]): void {
   const free = SPOTS.map((_, i) => i).filter((i) => s.claims[i] === null)
   if (kind !== 'deadbolt' && free.length === 0) return
-  const e: Enemy = { id: s.nextId++, kind, hp: KINDS[kind].hp, spot: null, legs: [], hitAt: -99, hitPart: null, diedAt: null, headshot: false }
+  const e: Enemy = { id: s.nextId++, kind, hp: KINDS[kind].hp, spot: null, legs: [], hitAt: -99, diedAt: null, headshot: false }
   if (kind === 'deadbolt') {
     const from: Place = { x: between(s, -0.3, 0.6), z: 26, crouch: 0 }
     e.legs = planCycle(s, e, s.t, from)
@@ -841,7 +843,6 @@ function landHit(s: OverlockState, id: number, part: Part, at: Point3, events: O
   s.bestMult = Math.max(s.bestMult, s.mult)
   e.hp -= part === 'head' ? 2 : 1
   e.hitAt = s.t
-  e.hitPart = part
   if (e.hp > 0) {
     const points = 10 * s.mult
     s.score += points
@@ -900,8 +901,6 @@ function enemiesStep(s: OverlockState, events: OverlockEvent[], bucket: Bucket):
         if (s.phase === 'over') e.legs = [leg('lurk', s.t, 999, done.to)]
         else e.legs = planCycle(s, e, done.t1, done.to, { resume: done.act === 'flinch' })
       }
-      const now = e.legs[0]!
-      if (now.act === 'aim' && now.t0 >= done.t1 - 1e-9) events.push({ type: 'windup', id: e.id, sec: now.t1 - now.t0 })
     }
     if (live && exposed(e)) anyUp = true
   }
@@ -914,7 +913,7 @@ function enemiesStep(s: OverlockState, events: OverlockEvent[], bucket: Bucket):
 }
 
 /** Where an enemy's shot comes from: its gun, held at the chest. */
-export function enemyMuzzle(e: Enemy, at: Place): Point3 {
+function enemyMuzzle(e: Enemy, at: Place): Point3 {
   return { x: at.x - 0.12, y: KINDS[e.kind].height * (1 - CROUCH_SQUASH * at.crouch) * 0.55, z: at.z - 0.3 }
 }
 
