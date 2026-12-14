@@ -18,7 +18,7 @@ function hash(n: number): number {
 }
 
 /** Smooth value noise in -1..1, one new value per unit of t. */
-export function noise(t: number, seed: number): number {
+function noise(t: number, seed: number): number {
   const i = Math.floor(t)
   const u = smooth(t - i)
   return mix(hash(i + seed * 1013), hash(i + 1 + seed * 1013), u) * 2 - 1
@@ -28,7 +28,7 @@ export function noise(t: number, seed: number): number {
  * Episodes that come about once per `period` seconds at a jittered moment, each `len` seconds long: 0 outside one,
  * rising to 1 over `attack` seconds and falling over `release`. Blinks, laughs, outbursts and yawns are episodes.
  */
-export function episode(t: number, period: number, len: number, seed: number, attack: number, release: number): number {
+function episode(t: number, period: number, len: number, seed: number, attack: number, release: number): number {
   const k = Math.floor(t / period)
   let best = 0
   for (const j of [k - 1, k]) {

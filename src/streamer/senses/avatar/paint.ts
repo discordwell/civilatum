@@ -1,8 +1,8 @@
 // The rig as drawing: for every moving part of the face, the SVG attributes it has at this rig and time. The face
 // component writes these onto its elements each frame, so React draws the face once and never again. Pure.
 //
-// Coordinates are the face's 240 x 200 viewBox: the head's centre line is x = 120, the neck's base (the pivot for
-// tilt and lean) is (120, 152). "Left" is the screen's left.
+// Coordinates are those of the face's 240 x 200 drawing, of which the facecam shows a crop: the head's centre line is
+// x = 120, the neck's base (the pivot for tilt and lean) is (120, 152). "Left" is the screen's left.
 import type { Rig } from './rig'
 
 export const PARTS = [
@@ -55,16 +55,16 @@ export const PARTS = [
 export type PartId = (typeof PARTS)[number]
 export type Paint = Record<PartId, Record<string, string>>
 
-export const EYE = { lx: 105, rx: 135, y: 93, w: 8.2, h: 6.6 }
-export const MOUTH = { x: 120, y: 122 }
-export const PIVOT = { x: 120, y: 152 }
+const EYE = { lx: 105, rx: 135, y: 93, w: 8.2, h: 6.6 }
+const MOUTH = { x: 120, y: 122 }
+const PIVOT = { x: 120, y: 152 }
 
 const clamp = (x: number, lo: number, hi: number) => (x < lo ? lo : x > hi ? hi : x)
 /** Numbers in attributes: two decimals is finer than a pixel at any size the face is drawn. */
 const n = (x: number) => String(Math.round(x * 100) / 100)
 
 /** Where the chin is: lower as the mouth opens, much lower when the jaw drops past a real one. */
-export function chinY(r: Rig): number {
+function chinY(r: Rig): number {
   return 144 + r.open * 5 + r.drop * 24
 }
 
@@ -205,7 +205,7 @@ function tear(r: Rig, t: number, side: 'L' | 'R') {
   return { transform: `translate(${n(x)} ${n(y)})`, opacity: n(a) }
 }
 
-export type PaintOptions = { still?: boolean }
+type PaintOptions = { still?: boolean }
 
 /** Every moving part's attributes. `still` drops the rattles and bounces (reduced motion; screenshots keep them). */
 export function paint(r: Rig, t: number, opts: PaintOptions = {}): Paint {

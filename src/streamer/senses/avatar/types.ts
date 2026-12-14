@@ -65,15 +65,6 @@ export const POSE_RANGES: Record<PoseField, { min: number; max: number; rest: nu
 }
 export const POSE_FIELDS = Object.keys(POSE_RANGES) as PoseField[]
 
-/** The pose with nothing moving: eyes open, mouth closed, head straight, in view. */
-export const RESTING_POSE: FacePose = {
-  present: true,
-  head: { yaw: 0, pitch: 0, roll: 0 },
-  eyes: { openScreenLeft: 1, openScreenRight: 1, lookX: 0, lookY: 0 },
-  brows: { raiseScreenLeft: 0, raiseScreenRight: 0, furrow: 0 },
-  mouth: { open: 0, smile: 0, frown: 0, pucker: 0, shiftX: 0 },
-}
-
 /** What the voice sense adds, drawn in the UI only (stream.md 9): how loud the player is talking, and a yell. */
 export type FaceVoice = {
   /** 0..1 loudness while talking; 0 is silent. Flaps the mouth when the pose does not set `mouth.open`. */
