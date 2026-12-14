@@ -661,6 +661,12 @@
 .bv-toasts .bv-toast-bug {
   background: #ff3d4a;
 }
+/* Flip Lot's trick popup sits just below, at 30%: its toasts stack upward from above the popup, so a second or third
+   toast never grows down into the trick's name. */
+.bv-flipLot .bv-toasts {
+  top: auto;
+  bottom: calc(70% + 3.6em);
+}
 .bv-carGame .bv-toasts div,
 .bv-baseplate .bv-toasts div {
   font-family: 'Courier New', monospace;
