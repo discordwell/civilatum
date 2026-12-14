@@ -180,6 +180,17 @@ describe('windows', () => {
     expect(rectOf(s, 'gacha')).toEqual(gachaWas)
   })
 
+  // verify-core-r1: an edge dragged over half of a neighbour swapped the two and dropped the new size.
+  it('resize to exactly the cells dragged to, over a neighbour, moving no one', () => {
+    const s = newGame()
+    const gachaWas = rectOf(s, 'gacha')
+    act(s, { type: 'desk/resize', window: windowOf(s.desk, 'term:1')!.id, rect: { c: 6, r: 0, w: 3, h: 6 } })
+    expect(rectOf(s, 'term:1')).toEqual({ c: 6, r: 0, w: 3, h: 6 })
+    expect(rectOf(s, 'gacha')).toEqual(gachaWas)
+    act(s, { type: 'desk/resize', window: windowOf(s.desk, 'chat')!.id, rect: { c: 11, r: 0, w: 1, h: 1 } })
+    expect(rectOf(s, 'chat')).toEqual({ c: 10, r: 0, w: 2, h: 3 }) // never under its minimum
+  })
+
   it('keep the facecam on its own', () => {
     const s = newGame()
     act(s, { type: 'desk/tab', pane: 'chat', into: windowOf(s.desk, 'facecam')!.id })
@@ -256,6 +267,7 @@ describe('the invariants', () => {
       () => ({ type: 'desk/show', pane: pick(dice, panes()) }),
       () => ({ type: 'desk/air', pane: pick(dice, panes()), zone: pick(dice, zones) }),
       () => ({ type: 'desk/place', window: pick(dice, s.desk.windows).id, rect: rect() }),
+      () => ({ type: 'desk/resize', window: pick(dice, s.desk.windows).id, rect: rect() }),
       () => ({ type: 'desk/tab', pane: pick(dice, panes()), into: pick(dice, s.desk.windows).id }),
       () => ({ type: 'desk/untab', pane: pick(dice, panes()), rect: rect() }),
       () => ({ type: 'desk/minimize', window: pick(dice, s.desk.windows).id }),

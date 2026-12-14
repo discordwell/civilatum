@@ -63,7 +63,7 @@ function actionOf(d: DeskState, g: Drag): DeskAction | null {
     const w = d.windows.find((x) => x.id === g.win)
     if (!w) return null
     const rect = resized(g.rect0, g.edges, g.at.x - g.start.x, g.at.y - g.start.y, minOf(w.tabs))
-    return { type: 'desk/place', window: g.win, rect }
+    return { type: 'desk/resize', window: g.win, rect }
   }
   if (g.kind === 'frame') return { type: 'desk/frame', rect: frameRectOf(g) }
   if (!g.live) return null
@@ -130,7 +130,7 @@ export function Desk() {
       if (!action) return
       // A drop that changes nothing sends nothing.
       if (action.type === 'desk/frame' && same(action.rect, s.desk.frame)) return
-      if (action.type === 'desk/place') {
+      if (action.type === 'desk/place' || action.type === 'desk/resize') {
         const w = s.desk.windows.find((x) => x.id === action.window)
         if (w && same(w.rect, action.rect)) return
       }
@@ -206,8 +206,10 @@ export function Desk() {
   const action = drag ? actionOf(d, drag) : null
   const actionKey = action ? JSON.stringify(action) : ''
   const deskKey = JSON.stringify(d)
-  // The preview runs the reducer on a copy of the game: only again when the drop or the desk changes.
-  const pv = useMemo(() => (action && action.type !== 'desk/frame' ? preview(s, action) : null), [actionKey, deskKey])
+  // The preview runs the reducer on a copy of the game: only again when the drop or the desk changes. A resize or a
+  // frame drag moves nothing but itself, so it needs none.
+  const moves = action !== null && action.type !== 'desk/frame' && action.type !== 'desk/resize'
+  const pv = useMemo(() => (moves ? preview(s, action) : null), [actionKey, deskKey])
 
   const air = onAir(d)
   const visible = d.windows.filter((w) => !w.minimized)
@@ -229,7 +231,7 @@ export function Desk() {
       const b = rectPx(w.rect)
       return { ...b, x: carried.at.x - carried.grab.x, y: carried.at.y - carried.grab.y }
     }
-    if (resizing && resizing.win === w.id && action?.type === 'desk/place') return rectPx(action.rect)
+    if (resizing && resizing.win === w.id && action?.type === 'desk/resize') return rectPx(action.rect)
     return rectPx(w.rect)
   }
 
@@ -258,7 +260,6 @@ export function Desk() {
         />
       ))}
       {carried && action && <MoveOverlay s={s} d={d} drag={carried} action={action} pv={pv} />}
-      {resizing && pv && <Ghosts s={s} before={d} after={pv.desk} except={resizing.win} />}
       <FrameOutline
         s={s}
         frame={frameShown}

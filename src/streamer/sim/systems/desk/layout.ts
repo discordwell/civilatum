@@ -253,6 +253,13 @@ function place(d: DeskState, w: DeskWindow, rect: Rect, torn = false): void {
   raise(d, w)
 }
 
+/** An edge or corner let go: exactly those cells, at least its minimum. Windows may overlap, so nothing else moves. */
+function resize(d: DeskState, w: DeskWindow, rect: Rect): void {
+  w.rect = fit(rect, minOf(w.tabs))
+  w.minimized = false
+  raise(d, w)
+}
+
 function tab(d: DeskState, pane: PaneId, into: DeskWindow): string | null {
   if (isFace(into) || pane === 'facecam') return 'The facecam stays on its own.'
   const from = windowOf(d, pane)!
@@ -386,6 +393,12 @@ export function applyDeskAction(d: DeskState, a: DeskAction): string | null {
       const w = win(a.window)
       if (!w) return 'No such window.'
       place(d, w, a.rect)
+      break
+    }
+    case 'desk/resize': {
+      const w = win(a.window)
+      if (!w) return 'No such window.'
+      resize(d, w, a.rect)
       break
     }
     case 'desk/tab': {

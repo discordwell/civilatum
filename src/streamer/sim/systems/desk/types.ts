@@ -60,7 +60,8 @@ export type DeskAction =
   | { type: 'desk/cycle'; dir: 1 | -1 } // Tab, Shift+Tab: the next visible pane in reading order
   | { type: 'desk/show'; pane: PaneId } // Alt+2/3/8 on a game: the primary-slot rule. Alt+0: the facecam fills the frame
   | { type: 'desk/air'; pane: PaneId; zone: Zone | 'off' } // a frame drop, Alt+Enter, Alt+arrows, double-click
-  | { type: 'desk/place'; window: number; rect: Rect } // the end of a drag or a resize off the frame
+  | { type: 'desk/place'; window: number; rect: Rect } // a window dropped off the frame by its title bar
+  | { type: 'desk/resize'; window: number; rect: Rect } // an edge or corner let go: exactly these cells, no swap
   | { type: 'desk/tab'; pane: PaneId; into: number } // dropped on a window's title bar
   | { type: 'desk/untab'; pane: PaneId; rect: Rect } // a tab dragged out
   | { type: 'desk/minimize'; window: number }
