@@ -78,8 +78,8 @@ describe("a camera's pose", () => {
   it('both brows raised all the way leave the head; raised half way they stay on it', () => {
     const brows = (raise: number) => lift(paint(posed({ brows: { raiseScreenLeft: raise, raiseScreenRight: raise } }), 0)['browL-g'].transform)
     expect(brows(0.5)).toBe(0)
-    // The brows sit at y 80; the top of the hair is at y 8.
-    expect(brows(1)).toBeLessThan(-50)
+    // The brows sit at y 80 and the hairline about 20 above them: twice that is off the face, into the air.
+    expect(brows(1)).toBeLessThan(-40)
   })
 
   it('a scowl with the mouth open turns the whole face red; a scowl with it shut does not', () => {

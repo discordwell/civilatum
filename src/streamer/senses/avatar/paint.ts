@@ -137,7 +137,7 @@ function brow(r: Rig, side: 'L' | 'R') {
   // Off the head: up and out, turning outward, a little bigger, on a bouncy spring.
   const f = r.fly
   const gx = dir * f * 30
-  const gy = -f * 56
+  const gy = -f * 50
   const cx = 120 + dir * 15
   const transform = `translate(${n(gx)} ${n(gy)}) rotate(${n(dir * f * 16)} ${cx} 80) translate(${cx} 80) scale(${n(1 + f * 0.35)}) translate(${-cx} -80)`
   return { g: { transform }, path: { d } }
@@ -229,7 +229,8 @@ export function paint(r: Rig, t: number, opts: PaintOptions = {}): Paint {
   const flushTop = c - Math.max(0, (r.rage - 0.4) / 0.6) * 110
   const veinPulse = 1 + 0.12 * Math.sin(t * 12) * live
   return {
-    chair: { transform: `translate(${n(away * -3)} 0) translate(120 0) scale(${n(1 - away * 0.08)} 1) translate(-120 0)` },
+    // Left empty, the swivel chair turns slowly on its stem.
+    chair: { transform: `translate(120 0) scale(${n(1 - away * (0.07 + 0.05 * Math.sin(t * 1.1) * live))} 1) translate(-120 0)` },
     who: {
       transform: `translate(${n(away * 200)} ${n(r.slump * 13)})`,
       // Gone entirely once off the frame, so nothing of him can peek in at a wide window's edge.

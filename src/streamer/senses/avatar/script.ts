@@ -29,6 +29,26 @@ export const MOOD_SWINGS: FaceScript = {
 
 const face = (p: PoseInput): PoseInput => ({ present: true, ...p })
 
+/**
+ * The big reactions as partial poses. A key press can pass one for the few seconds an emote lasts, so a keyboard
+ * player gets the faces a camera gives; the fields left out keep the mood's idle moving.
+ */
+export const REACTIONS = {
+  laugh: {
+    head: { pitch: -14 },
+    eyes: { openScreenLeft: 0, openScreenRight: 0 },
+    brows: { raiseScreenLeft: 0.5, raiseScreenRight: 0.5 },
+    mouth: { smile: 1, open: 1 },
+  },
+  rage: { brows: { furrow: 1 }, mouth: { open: 0.9, smile: 0 } },
+  shock: {
+    eyes: { openScreenLeft: 1, openScreenRight: 1 },
+    brows: { raiseScreenLeft: 1, raiseScreenRight: 1 },
+    mouth: { open: 0.7, pucker: 0.75, smile: 0 },
+  },
+  jawDrop: { brows: { raiseScreenLeft: 0.85, raiseScreenRight: 0.85 }, mouth: { open: 1, smile: 0 } },
+} satisfies Record<string, PoseInput>
+
 /** What a camera might report over half a minute: every reaction, the player leaving the chair and coming back. */
 export const CAMERA_REEL: FaceScript = {
   cues: [
@@ -43,28 +63,19 @@ export const CAMERA_REEL: FaceScript = {
       at: 5,
       mood: 'happy',
       note: 'big laugh',
-      pose: face({
-        head: { pitch: -14, roll: 6 },
-        eyes: { openScreenLeft: 0, openScreenRight: 0 },
-        brows: { raiseScreenLeft: 0.5, raiseScreenRight: 0.5 },
-        mouth: { smile: 1, open: 1 },
-      }),
+      pose: face({ ...REACTIONS.laugh, head: { pitch: -14, roll: 6 } }),
     },
     {
       at: 8,
       mood: 'neutral',
       note: 'surprise: the brows leave the head',
-      pose: face({
-        eyes: { openScreenLeft: 1, openScreenRight: 1 },
-        brows: { raiseScreenLeft: 1, raiseScreenRight: 1 },
-        mouth: { open: 0.7, pucker: 0.75 },
-      }),
+      pose: face(REACTIONS.shock),
     },
     {
       at: 11,
       mood: 'neutral',
       note: 'jaw drop',
-      pose: face({ head: { pitch: 4 }, brows: { raiseScreenLeft: 0.85, raiseScreenRight: 0.85 }, mouth: { open: 1 } }),
+      pose: face({ ...REACTIONS.jawDrop, head: { pitch: 4 } }),
     },
     {
       at: 14,
@@ -76,7 +87,7 @@ export const CAMERA_REEL: FaceScript = {
       at: 16.5,
       mood: 'frustrated',
       note: 'full rage',
-      pose: face({ head: { pitch: 2 }, brows: { furrow: 1 }, mouth: { open: 0.9 } }),
+      pose: face({ ...REACTIONS.rage, head: { pitch: 2 } }),
       voice: { talk: 1, yell: true },
     },
     { at: 19.5, mood: 'bored', note: 'bored', pose: face({ head: { roll: 14, pitch: 10, yaw: -14 }, eyes: { openScreenLeft: 0.4, openScreenRight: 0.4, lookX: -0.5 } }) },

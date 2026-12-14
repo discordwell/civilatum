@@ -1,13 +1,13 @@
 // The face alone, for building and checking it: `?game=streamer&only=senses-avatar`.
-// Both sizes the facecam is drawn at, a slider for every pose value, a button per mood, the happy-frustrated-happy
-// sequence and a scripted camera reel. URL parameters set everything, for screenshots:
+// Both sizes the facecam is drawn at, a slider for every pose value, a button per mood and per big reaction (what a
+// key press would show), the happy-frustrated-happy sequence and a scripted camera reel. URL parameters set everything, for screenshots:
 //   mood=happy|frustrated|bored|neutral   t=<seconds> freezes the idle there   present=0 empties the chair
 //   yaw, pitch, roll, eyeL, eyeR, lookX, lookY, browL, browR, furrow, open, smile, frown, pucker, shiftX = <number>
 //   talk=<0..1> yell=1   seq=mood|camera plays a script   grid=moods|reactions draws a sheet of faces
 import '@fontsource-variable/archivo/standard.css'
 import { useEffect, useMemo, useState } from 'react'
 import { rigTarget, type Channel } from './rig'
-import { CAMERA_REEL, MOOD_SWINGS, cueAt, type FaceScript } from './script'
+import { CAMERA_REEL, MOOD_SWINGS, REACTIONS, cueAt, type FaceScript } from './script'
 import { FACE_MOODS, POSE_FIELDS, POSE_RANGES, type FaceMood, type FaceVoice, type PoseField, type PoseInput } from './types'
 import { XqcFace } from './XqcFace'
 import './part.css'
@@ -103,6 +103,8 @@ function Cam({ size, ...face }: { size: 'big' | 'small' } & Parameters<typeof Xq
   )
 }
 
+const REACTION_LABEL: Record<keyof typeof REACTIONS, string> = { laugh: 'Laugh', rage: 'Rage', shock: 'Shock', jawDrop: 'Jaw drop' }
+
 const MOOD_LABEL: Record<FaceMood, string> = { happy: 'Happy', frustrated: 'Frustrated', bored: 'Bored', neutral: 'Neutral' }
 
 function Slider({ field, value, onChange }: { field: PoseField; value: number | undefined; onChange: (v: number | undefined) => void }) {
@@ -188,6 +190,13 @@ export default function AvatarPart() {
   const [voice, setVoice] = useState<FaceVoice>(init.voice)
   const [seq, setSeq] = useState<Seq | null>(init.seq)
   const { cue, startedAt } = useScript(seq)
+  // A reaction button stands for a key press: its pose for three seconds, then back to the sliders and the idle.
+  const [burst, setBurst] = useState<keyof typeof REACTIONS | null>(null)
+  useEffect(() => {
+    if (!burst) return
+    const id = setTimeout(() => setBurst(null), 3000)
+    return () => clearTimeout(id)
+  }, [burst])
   const at = init.at
 
   const input = useMemo(() => inputOf(fields, present), [fields, present])
@@ -200,7 +209,7 @@ export default function AvatarPart() {
 
   const face = {
     mood: cue?.mood ?? mood,
-    pose: seq ? scripted : input,
+    pose: seq ? scripted : burst ? { ...REACTIONS[burst], present } : input,
     voice: cue?.voice ?? voice,
     at,
   }
@@ -219,7 +228,7 @@ export default function AvatarPart() {
         <h1>This is you</h1>
         <p>
           The cartoon in the facecam. With no pose it plays the mood's idle, as a keyboard player sees it. Each slider you
-          move takes over that one value, the way a camera would.
+          move takes over that one value, the way a camera would. A reaction shows for three seconds, as a key press would.
         </p>
       </header>
       <div className="av-layout">
@@ -229,7 +238,7 @@ export default function AvatarPart() {
             <Cam size="small" {...face} />
           </div>
           <p className="av-now" aria-live="polite">
-            {cue ? `Playing: ${cue.note}` : `${MOOD_LABEL[mood]}${Object.keys(fields).length ? ', posed by the sliders' : ', idle'}${present ? '' : ', out of view'}`}
+            {cue ? `Playing: ${cue.note}` : burst ? `${MOOD_LABEL[mood]}, ${REACTION_LABEL[burst].toLowerCase()} for three seconds` : `${MOOD_LABEL[mood]}${Object.keys(fields).length ? ', posed by the sliders' : ', idle'}${present ? '' : ', out of view'}`}
           </p>
         </section>
         <section className="av-controls" aria-label="Pose and mood">
@@ -268,6 +277,22 @@ export default function AvatarPart() {
             >
               Reset
             </button>
+          </div>
+          <div className="av-row" role="group" aria-label="Reactions">
+            {(Object.keys(REACTIONS) as (keyof typeof REACTIONS)[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                className="av-btn"
+                aria-pressed={burst === k}
+                onClick={() => {
+                  setSeq(null)
+                  setBurst(k)
+                }}
+              >
+                {REACTION_LABEL[k]}
+              </button>
+            ))}
           </div>
           <label className="av-check">
             <input type="checkbox" checked={present} onChange={(e) => setPresent(e.target.checked)} /> Face in view

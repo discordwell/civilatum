@@ -93,6 +93,16 @@ await page.waitForTimeout(1500)
 const tint = Number(await page.locator('.av-big [data-part="tint"]').getAttribute('opacity'))
 check(tint > 0.1, 'Frustrated warms the face', `tint ${tint}`)
 
+// On a calm mood, so the frustrated idle's own rages cannot be mistaken for the button's.
+await page.getByRole('button', { name: 'Neutral' }).click()
+await page.getByRole('button', { name: 'Rage' }).click()
+await page.waitForTimeout(1500)
+const flush = Number(await page.locator('.av-big [data-part="flush"]').getAttribute('opacity'))
+check(flush > 0.8, 'the Rage reaction turns the face red', `flush ${flush}`)
+await page.waitForTimeout(2500)
+const after = Number(await page.locator('.av-big [data-part="flush"]').getAttribute('opacity'))
+check(after < 0.3, 'and it passes after three seconds', `flush ${after}`)
+
 await page.getByLabel('Face in view').uncheck()
 await page.waitForTimeout(3000)
 check((await tag('who')) === 'hidden', 'unticking "Face in view" empties the chair')

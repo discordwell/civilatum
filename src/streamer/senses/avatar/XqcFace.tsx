@@ -215,7 +215,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
         <path d="M54 200C58 175 77 162 102 157L138 157C163 162 182 175 186 200Z" fill={u('hoodie')} />
         <path d="M95 163C92 150 104 144 120 144C136 144 148 150 145 163C136 156 104 156 95 163Z" fill="#2f454d" />
         <path d="M108.5 124L107.5 160Q120 167 132.5 160L131.5 124Z" fill={u('neck')} />
-        <path d="M117.5 147.5q3-3.4 6 0" fill="none" stroke="#c4835f" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M117.5 153q3-3.2 6 0" fill="none" stroke="#c4835f" strokeWidth="1.5" strokeLinecap="round" />
         <path d="M110 164L107 189M130 164L133 189" stroke="#dfe8ea" strokeWidth="2.2" strokeLinecap="round" opacity=".85" />
         <rect x="104.6" y="187" width="4.4" height="7" rx="1.6" fill="#9fb2b8" />
         <rect x="131" y="187" width="4.4" height="7" rx="1.6" fill="#9fb2b8" />
@@ -280,6 +280,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
               d="M84 84L82 80Q72 80 68 73Q75 73 77 66C74 52 79 40 88 32Q86 22 95 18Q101 11 111 13Q119 7 129 10Q141 8 148 16Q160 17 162 29C167 40 168 54 164 64Q171 69 173 76Q166 78 160 80L156 82L153 72Q150 60 142 57Q137 56 136 57Q135 63 131 68Q129 60 122 60Q118 68 112 76Q110 66 104 65Q97 74 90 88Q90 77 88 72Z"
               fill={u('hair')}
             />
+            <path d="M114 13Q115 1 127-3Q122 5 131 11Z" fill={u('hair')} />
             <path d="M118 38C114 48 110 58 104 67M138 32C136 44 131 53 125 62M100 42C96 54 93 64 91 76M150 30C152 40 152 50 150 60" fill="none" stroke="#d29d33" strokeWidth="1.6" strokeLinecap="round" opacity=".8" />
             <path d="M96 30C108 22 126 19 144 24M88 48C96 39 108 35 120 35" fill="none" stroke="#fff8d8" strokeWidth="2.6" strokeLinecap="round" opacity=".85" />
           </g>
@@ -301,7 +302,6 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
           {/* The headset: band over the hair, two cups with an RGB strip, and the boom mic. */}
           <path d="M82 100C75 -8 165 -8 158 100" fill="none" stroke="#111d22" strokeWidth="7" strokeLinecap="round" />
           <path d="M88 56C92 22 148 22 152 56" fill="none" stroke="#fff" strokeOpacity=".14" strokeWidth="2" strokeLinecap="round" />
-          <path d="M106 29q-4-7 1-14M131 25q1-8 8-11" fill="none" stroke="#f3cf66" strokeWidth="3.2" strokeLinecap="round" />
           <rect x="71" y="79" width="21" height="42" rx="9.5" fill="#0c171b" />
           <rect x="148" y="79" width="21" height="42" rx="9.5" fill="#0c171b" />
           <rect x="73.8" y="85" width="3.2" height="30" rx="1.6" fill={u('rgb')} />
