@@ -1,0 +1,113 @@
+// Streamer Mode's keys while live (look.md section 6). Window keys go by KeyboardEvent.code, so Option on a Mac and
+// the keyboard layout make no difference, and never take a bare letter: letters go to the focused pane. A window's
+// body takes its letters with usePaneKeys; chat's letters fill the Say box. The face keys work from any window.
+// Screens outside the live stream listen for their own keys.
+import { useEffect, useRef } from 'react'
+import { windowOf } from '../sim/systems/desk'
+import type { PaneId, PresetSlot, Zone } from '../sim/systems/desk/types'
+import type { Action, GameState } from '../sim/types'
+import { isGame, paneOfKey } from './panes'
+import { sayKey } from './say'
+import { act, getState } from './store'
+
+/** A key press, as the router reads it: a KeyboardEvent, or a test's or a script's stand-in. */
+export interface KeyPress {
+  code: string // where the key is: 'Digit2', 'ArrowLeft', 'KeyM', 'Equal'
+  key: string // what it types: 'a', 'Enter'
+  alt?: boolean
+  shift?: boolean
+  ctrl?: boolean
+  meta?: boolean
+  repeat?: boolean
+}
+
+const ARROW_ZONE: Partial<Record<string, Zone>> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'top', ArrowDown: 'bottom' }
+
+const same = (a: { c: number; r: number; w: number; h: number }, b: typeof a): boolean => a.c === b.c && a.r === b.r && a.w === b.w && a.h === b.h
+
+/** The window keys and the face keys, as actions. Null when the key is none of them. */
+export function shellKey(k: KeyPress, s: GameState): Action[] | null {
+  if (k.ctrl || k.meta) return null
+  const d = s.desk
+  if (!k.alt) {
+    if (k.code === 'Tab') return [{ type: 'desk/cycle', dir: k.shift ? -1 : 1 }]
+    // (stream.md 8) = grins and - rages, from any window: a tap holds the face for 4 s.
+    if (k.code === 'Equal' && !k.shift) return [{ type: 'stream/emote', expr: 'happy' }]
+    if (k.code === 'Minus' && !k.shift) return [{ type: 'stream/emote', expr: 'frustrated' }]
+    return null
+  }
+  const digit = /^(?:Digit|Numpad)(\d)$/.exec(k.code)?.[1]
+  if (digit !== undefined) {
+    const n = Number(digit)
+    if (k.shift) return n >= 1 && n <= 4 ? [{ type: 'desk/preset', slot: (n - 1) as PresetSlot }] : []
+    const pane = paneOfKey(n)
+    const w = windowOf(d, pane)
+    if (!w) return [] // not on this desk yet: the Roblox window before the first build, a terminal not opened
+    if (isGame(pane)) return [{ type: 'desk/show', pane }]
+    if (pane === 'inbox' && d.focus === 'inbox' && !w.minimized) return [{ type: 'desk/minimize', window: w.id }]
+    return [{ type: 'desk/focus', pane }]
+  }
+  const focused = windowOf(d, d.focus)
+  if (k.code === 'Enter' || k.code === 'NumpadEnter') {
+    if (!focused) return []
+    return [{ type: 'desk/air', pane: d.focus, zone: same(focused.rect, d.frame) && !focused.minimized ? 'off' : 'fill' }]
+  }
+  const zone = ARROW_ZONE[k.code]
+  if (zone) return [{ type: 'desk/air', pane: d.focus, zone }]
+  if (k.code === 'KeyM') return focused ? [{ type: 'desk/minimize', window: focused.id }] : []
+  return null
+}
+
+// ---------- letters for the focused pane ----------
+
+/** A body's key handler: true when it used the key. */
+export type PaneKeyHandler = (k: KeyPress) => boolean
+const paneHandlers = new Map<PaneId, PaneKeyHandler>()
+
+/**
+ * Letters, Enter and the rest of the bare keys go to `pane`'s handler while it has focus and this is mounted. A
+ * terminal's body types its prompt with it; chat's body answers asks with it before the Say box takes the letters.
+ */
+export function usePaneKeys(pane: PaneId, handler: PaneKeyHandler): void {
+  const ref = useRef(handler)
+  ref.current = handler
+  useEffect(() => {
+    const h: PaneKeyHandler = (k) => ref.current(k)
+    paneHandlers.set(pane, h)
+    return () => {
+      if (paneHandlers.get(pane) === h) paneHandlers.delete(pane)
+    }
+  }, [pane])
+}
+
+/**
+ * What a key does on the live screen, as actions to send. Null when the key is not the stream's (the browser keeps
+ * it); an empty list when it was used and sends nothing. Held keys never repeat an action.
+ */
+export function liveKey(k: KeyPress, s: GameState): Action[] | null {
+  if (k.code === 'Escape') return k.repeat ? [] : [{ type: 'clock/pause', paused: !s.clock.paused }]
+  if (s.clock.paused) return null
+  const shell = shellKey(k, s)
+  if (shell) return k.repeat ? [] : shell
+  if (k.alt || k.ctrl || k.meta) return null
+  if (paneHandlers.get(s.desk.focus)?.(k)) return []
+  if (s.desk.focus === 'chat' && !k.repeat) return sayKey(k.key, s)
+  return null
+}
+
+const editable = (t: EventTarget | null): boolean =>
+  t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')
+
+/** Route the live stream's keys. Returns the uninstall. */
+export function installKeys(): () => void {
+  const onKey = (e: KeyboardEvent): void => {
+    const s = getState()
+    if (s.clock.phase !== 'live' || editable(e.target)) return
+    const out = liveKey({ code: e.code, key: e.key, alt: e.altKey, shift: e.shiftKey, ctrl: e.ctrlKey, meta: e.metaKey, repeat: e.repeat }, s)
+    if (out === null) return
+    e.preventDefault()
+    for (const a of out) act(a)
+  }
+  window.addEventListener('keydown', onKey)
+  return () => window.removeEventListener('keydown', onKey)
+}

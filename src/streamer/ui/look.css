@@ -1,0 +1,229 @@
+/*
+  Streamer Mode's look (design/look.md section 10): a successful streamer's studio. Smoked-glass graphite windows on a
+  petrol backdrop, porcelain text, one family (Archivo, its width axis doing the work) and one mono (Martian Mono).
+  The only loud thing on the desk is the red broadcast frame, plus the games inside it.
+  Every token is scoped under .sm-root: Streamer Mode adds no fourth look to Civilatum's shared kit.
+*/
+@import '@fontsource-variable/archivo/standard.css';
+@import '@fontsource-variable/martian-mono/standard.css';
+
+/* The letterbox around the 1440x900 board is the room around the monitor: the studio gradient, continued. The kit's
+   Stage reads its size from tokens Civilatum's theme sets; a Streamer page sets them here, for its own Stage only. */
+.k-stage-frame:has(> .k-stage > .sm-root) {
+  --stage-w: 1440px;
+  --stage-h: 900px;
+  background: radial-gradient(120% 120% at 30% 20%, #0b2a30 0%, #041014 60%, #02080a 100%);
+}
+.k-stage:has(> .sm-root) {
+  background: #051317;
+}
+
+.sm-root {
+  /* ---------- board and grid ---------- */
+  --sm-bar-h: 44px;
+
+  /* ---------- the studio: the backdrop behind the windows ---------- */
+  --sm-petrol-0: #051317;
+  --sm-petrol-1: #0a262c;
+  --sm-petrol-2: #11414a;
+  --sm-key: rgba(150, 214, 212, 0.2);
+
+  /* ---------- glass and graphite: window chrome ---------- */
+  --sm-glass: rgba(13, 22, 26, 0.86);
+  --sm-glass-bar: rgba(24, 36, 41, 0.92);
+  --sm-graphite-1: #111a1e;
+  --sm-graphite-2: #172328;
+  --sm-graphite-3: #1f2e34;
+  --sm-line: rgba(214, 236, 240, 0.08);
+  --sm-line-2: rgba(214, 236, 240, 0.15);
+  --sm-text: #e9eff0;
+  --sm-text-2: #a2b4b9;
+  --sm-text-3: #6d8187;
+
+  /* ---------- porcelain: light apps (the inbox) ---------- */
+  --sm-porcelain: #f4f6f6;
+  --sm-porcelain-2: #e8eded;
+  --sm-porcelain-line: #d6dede;
+  --sm-ink: #14201f;
+  --sm-ink-2: #51605f;
+  --sm-ink-3: #85918f;
+  --sm-ink-accent: #0b6e6a;
+
+  /* ---------- meaning: the only saturated colours outside the games ---------- */
+  --sm-live: #ff3d4a; /* on air, and nothing else */
+  --sm-hype: #ff8f3f;
+  --sm-hype-2: #ffd15c;
+  --sm-cold: #7d97a8;
+  --sm-good: #4fe0a4;
+  --sm-wait: #f2c14e;
+  --sm-bad: #ff6a6a;
+  --sm-info: #8fc8ff;
+  --sm-rainbow: linear-gradient(90deg, #ff5f6d, #ffb347, #fff275, #6ff7a8, #6fd3ff, #a98bff, #ff7ad9, #ff5f6d);
+
+  /* ---------- type ---------- */
+  --sm-font: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  --sm-mono: 'Martian Mono Variable', ui-monospace, Menlo, monospace;
+  --sm-wide: 125%;
+  --sm-narrow: 78%;
+  --t-11: 11px;
+  --t-12: 12px;
+  --t-14: 14px;
+  --t-16: 16px;
+  --t-18: 18px;
+  --t-24: 24px;
+  --t-36: 36px;
+  --t-48: 48px;
+  --t-72: 72px;
+
+  /* ---------- shape ---------- */
+  --sm-r-window: 12px;
+  --sm-r-panel: 8px;
+  --sm-r-control: 6px;
+  --sm-r-key: 4px;
+  --sm-r-pill: 999px;
+  --sm-r-frame: 3px; /* the broadcast frame is sharp on purpose: a region, not a window */
+  --sm-r-card: 14px;
+
+  /* ---------- depth ---------- */
+  --sm-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --sm-shadow-window: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.22), 0 14px 30px -10px rgba(0, 0, 0, 0.5),
+    0 36px 70px -28px rgba(0, 0, 0, 0.6);
+  --sm-shadow-focus: 0 0 0 1px rgba(233, 239, 240, 0.7), 0 0 0 4px rgba(233, 239, 240, 0.08),
+    0 18px 40px -10px rgba(0, 0, 0, 0.6), 0 44px 90px -28px rgba(0, 0, 0, 0.7);
+  --sm-shadow-pop: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 10px 30px rgba(0, 0, 0, 0.45);
+
+  /* ---------- motion ---------- */
+  --sm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sm-snap-ms: 140ms;
+  --sm-layout-ms: 220ms;
+  --sm-cut-ms: 90ms;
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--sm-font);
+  font-size: var(--t-12);
+  line-height: 1.35;
+  color: var(--sm-text);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+  font-synthesis: none;
+  user-select: none;
+  background:
+    radial-gradient(48% 56% at 24% 18%, var(--sm-key), transparent 72%),
+    radial-gradient(70% 60% at 85% 105%, rgba(2, 10, 12, 0.85), transparent 65%),
+    linear-gradient(158deg, var(--sm-petrol-2) 0%, var(--sm-petrol-1) 38%, var(--sm-petrol-0) 100%);
+}
+/* Film grain, so the backdrop's gradient never bands. It lies on the backdrop, under every window. */
+.sm-root::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 0;
+}
+/* Every screen draws in one layer over the grain. */
+.sm-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+:where(.sm-root) *,
+:where(.sm-root) *::before,
+:where(.sm-root) *::after {
+  box-sizing: border-box;
+}
+:where(.sm-root) :where(h1, h2, h3, p, ul, ol, dl, dd, figure) {
+  margin: 0;
+}
+:where(.sm-root) :where(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+:where(.sm-root) button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+:where(.sm-root) svg {
+  display: block;
+}
+:where(.sm-root) :focus-visible {
+  outline: 2px solid rgba(233, 239, 240, 0.8);
+  outline-offset: 2px;
+}
+
+/* The resets above are :where()s, so any component's own class beats them. */
+
+/* A key cap: games wear a red outline, because their key puts them on air. */
+.sm-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--sm-r-key);
+  font-family: var(--sm-font);
+  font-size: 10px;
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--sm-text-2);
+  background: rgba(214, 236, 240, 0.06);
+  box-shadow: inset 0 0 0 1px var(--sm-line-2), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+.sm-key.game {
+  box-shadow: inset 0 0 0 1px rgba(255, 61, 74, 0.75), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  color: #ffc2c6;
+}
+
+/* Buttons on the calm screens. */
+.sm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-weight: 750;
+  font-size: var(--t-16);
+  color: var(--sm-text);
+  background: rgba(214, 236, 240, 0.08);
+  box-shadow: inset 0 0 0 1px var(--sm-line-2);
+}
+.sm-btn:hover {
+  background: rgba(214, 236, 240, 0.14);
+}
+.sm-btn.live {
+  color: #fff;
+  background: var(--sm-live);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) inset, 0 10px 26px -8px rgba(255, 61, 74, 0.85);
+}
+.sm-btn.live:hover {
+  background: #ff5560;
+}
+.sm-btn .sm-key {
+  color: inherit;
+  background: rgba(0, 0, 0, 0.18);
+}
+.sm-btn[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-root *,
+  .sm-root *::before,
+  .sm-root *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -1,0 +1,134 @@
+// One window's chrome (look.md section 4): a 32 px title bar (icon, title or tabs, key cap, the On-air pill with its
+// freshness ring, minimize), the body from the registry, and whole-cell resize handles round its edge. Where it sits
+// and every gesture on it are the desk's; this only draws and reports pointer-downs.
+import { memo, useMemo } from 'react'
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
+import { kindOf } from '../../sim/systems/desk'
+import type { DeskWindow, PaneId } from '../../sim/systems/desk/types'
+import type { GameState } from '../../sim/types'
+import { Icon } from '../icons'
+import { KeyCap } from '../KeyCap'
+import { freshness, iconOf, paneTitle } from '../panes'
+import { BodyBoundary } from '../windows/BodyBoundary'
+import { bodyFor } from '../windows/registry'
+import type { Edges } from './geometry'
+import { SayRow } from './SayRow'
+
+const BodyHost = memo(function BodyHost({ pane, w, h, onAir, focused }: { pane: PaneId; w: number; h: number; onAir: boolean; focused: boolean }) {
+  const Body = bodyFor(kindOf(pane))
+  const cells = useMemo(() => ({ w, h }), [w, h])
+  return (
+    <BodyBoundary label={kindOf(pane)}>
+      <Body pane={pane} cells={cells} onAir={onAir} focused={focused} />
+    </BodyBoundary>
+  )
+})
+
+const EDGES: { name: string; edges: Edges }[] = [
+  { name: 'n', edges: { t: true } },
+  { name: 's', edges: { b: true } },
+  { name: 'w', edges: { l: true } },
+  { name: 'e', edges: { r: true } },
+  { name: 'nw', edges: { t: true, l: true } },
+  { name: 'ne', edges: { t: true, r: true } },
+  { name: 'sw', edges: { b: true, l: true } },
+  { name: 'se', edges: { b: true, r: true } },
+]
+
+export interface WinHandlers {
+  onBarDown(e: ReactPointerEvent, w: DeskWindow, tab: PaneId | null): void
+  onEdgeDown(e: ReactPointerEvent, w: DeskWindow, edges: Edges): void
+  onBarDouble(w: DeskWindow): void
+  onBarMenu(e: ReactMouseEvent, w: DeskWindow): void
+  onMinimize(w: DeskWindow): void
+  onDown(w: DeskWindow): void
+}
+
+export interface WinProps {
+  s: GameState
+  w: DeskWindow
+  box: { x: number; y: number; width: number; height: number }
+  z: number
+  focused: boolean
+  onAirCells: number
+  carried: boolean
+  resizing: boolean
+  handlers: WinHandlers
+}
+
+export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, handlers: h }: WinProps) {
+  const pane = w.active
+  const face = pane === 'facecam'
+  const onAir = onAirCells > 0
+  const fresh = onAir ? freshness(pane, s) : null
+  const { title, sub } = paneTitle(pane, s)
+  return (
+    <div
+      className={`sm-win-slot${carried ? ' carried' : ''}${resizing ? ' resizing' : ''}`}
+      style={{ left: box.x, top: box.y, width: box.width, height: box.height, zIndex: z }}
+      data-window={w.id}
+      data-pane={pane}
+      onPointerDownCapture={() => h.onDown(w)}
+    >
+      <section className={`sm-win${focused ? ' focus' : ''}${face ? ' cam' : ''}`} data-cols={w.rect.w}>
+        <header
+          className="sm-win-bar"
+          onPointerDown={(e) => h.onBarDown(e, w, null)}
+          onDoubleClick={() => h.onBarDouble(w)}
+          onContextMenu={(e) => h.onBarMenu(e, w)}
+        >
+          {w.tabs.length > 1 ? (
+            <span className="sm-tabs" role="tablist">
+              {w.tabs.map((p) => (
+                <button
+                  key={p}
+                  role="tab"
+                  aria-selected={p === pane}
+                  className={`sm-tab${p === pane ? ' on' : ''}`}
+                  title={paneTitle(p, s).title}
+                  onPointerDown={(e) => {
+                    e.stopPropagation()
+                    h.onBarDown(e, w, p)
+                  }}
+                >
+                  <Icon name={iconOf(p)} size={14} />
+                  {p === pane && <span className="sm-tab-name">{paneTitle(p, s).title}</span>}
+                </button>
+              ))}
+            </span>
+          ) : (
+            <>
+              <Icon className="sm-win-icon" name={iconOf(pane)} />
+              <span className="sm-win-title">
+                {title}
+                {sub && <small>{sub}</small>}
+              </span>
+            </>
+          )}
+          <KeyCap pane={pane} />
+          <span className="sm-win-gap" />
+          {onAir && (
+            <span className={`sm-air${fresh === null ? '' : ' ring'}`} style={fresh === null ? undefined : { ['--f' as string]: fresh.toFixed(3) }}>
+              On air
+            </span>
+          )}
+          <button
+            className="sm-win-btn"
+            aria-label="Minimize"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => h.onMinimize(w)}
+          >
+            <Icon name="min" size={12} />
+          </button>
+        </header>
+        <div className="sm-win-body">
+          <BodyHost pane={pane} w={w.rect.w} h={w.rect.h} onAir={onAir} focused={focused} />
+        </div>
+        {pane === 'chat' && <SayRow focused={focused} />}
+      </section>
+      {EDGES.map(({ name, edges }) => (
+        <span key={name} className={`sm-edge ${name}`} onPointerDown={(e) => h.onEdgeDown(e, w, edges)} />
+      ))}
+    </div>
+  )
+}

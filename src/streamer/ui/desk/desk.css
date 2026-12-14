@@ -1,0 +1,735 @@
+/* The desk: windows on a 12 x 8 grid of 110 x 96 cells, 8 px apart, from (16, 60) on the stage (look.md 2). Every
+   box here is placed in stage pixels by the components, from the sim's cell rects. */
+.sm-desk {
+  position: absolute;
+  inset: 0;
+}
+/* While a window is carried the cells show faintly, so the player sees what it will snap to. */
+.sm-desk.dragging::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 60px;
+  width: 1408px;
+  height: 824px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='118' height='104'%3E%3Crect x='.5' y='.5' width='109' height='95' rx='8' fill='rgba(233,239,240,0.03)' stroke='rgba(233,239,240,0.10)'/%3E%3C/svg%3E");
+  background-size: 118px 104px;
+}
+.sm-desk.busy {
+  cursor: grabbing;
+}
+
+/* ---------- windows ---------- */
+.sm-win-slot {
+  position: absolute;
+  transition:
+    left var(--sm-snap-ms) var(--sm-ease),
+    top var(--sm-snap-ms) var(--sm-ease),
+    width var(--sm-snap-ms) var(--sm-ease),
+    height var(--sm-snap-ms) var(--sm-ease);
+}
+.sm-desk.layout .sm-win-slot {
+  transition-duration: var(--sm-layout-ms);
+}
+.sm-win-slot.carried,
+.sm-win-slot.resizing {
+  transition: none;
+}
+.sm-win {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--sm-r-window);
+  background: var(--sm-glass);
+  backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: var(--sm-shadow-window), var(--sm-highlight);
+  overflow: hidden;
+}
+.sm-win.focus {
+  box-shadow: var(--sm-shadow-focus), var(--sm-highlight);
+}
+.sm-win-slot.carried .sm-win {
+  opacity: 0.94;
+  transform: scale(1.02);
+  box-shadow: 0 0 0 1px rgba(233, 239, 240, 0.55), 0 30px 60px -12px rgba(0, 0, 0, 0.75), 0 60px 120px -30px rgba(0, 0, 0, 0.7);
+}
+.sm-win-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 6px 0 10px;
+  background: var(--sm-glass-bar);
+  border-bottom: 1px solid var(--sm-line);
+  color: var(--sm-text-2);
+  font-weight: 600;
+  font-size: var(--t-12);
+  cursor: grab;
+  touch-action: none;
+}
+.sm-win.cam .sm-win-bar {
+  height: 28px;
+}
+.sm-win.focus .sm-win-bar {
+  color: var(--sm-text);
+}
+.sm-win-icon {
+  flex: none;
+  opacity: 0.9;
+}
+.sm-win-title {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sm-win-title small {
+  color: var(--sm-text-3);
+  font-weight: 500;
+  font-size: var(--t-11);
+  margin-left: 6px;
+}
+.sm-win-gap {
+  flex: 1;
+  min-width: 0;
+}
+.sm-win-btn {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--sm-text-3);
+}
+.sm-win-btn:hover {
+  color: var(--sm-text);
+  background: rgba(214, 236, 240, 0.1);
+}
+.sm-win-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+/* A stack of panes: the active one names itself, the others show their icon. */
+.sm-tabs {
+  display: flex;
+  gap: 2px;
+  align-self: stretch;
+  align-items: flex-end;
+  min-width: 0;
+  overflow: hidden;
+}
+.sm-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px 7px 0 0;
+  color: var(--sm-text-3);
+  font-weight: 600;
+  font-size: var(--t-11);
+  white-space: nowrap;
+}
+.sm-tab:hover {
+  color: var(--sm-text-2);
+}
+.sm-tab.on {
+  color: var(--sm-text);
+  background: var(--sm-graphite-1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* In the frame: viewers see this. The dot is a ring that empties as chat tires of the source (look.md 3). */
+.sm-air {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: var(--sm-r-pill);
+  background: rgba(255, 61, 74, 0.16);
+  color: #ff9aa1;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.sm-air::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sm-live);
+}
+.sm-air.ring::before {
+  width: 9px;
+  height: 9px;
+  background: conic-gradient(var(--sm-live) calc(var(--f) * 360deg), rgba(255, 61, 74, 0.22) 0);
+  -webkit-mask: radial-gradient(circle, transparent 1.6px, #000 2px);
+  mask: radial-gradient(circle, transparent 1.6px, #000 2px);
+}
+
+/* Resize handles: an 8 px band straddling each border, 16 px squares at the corners. */
+.sm-edge {
+  position: absolute;
+  z-index: 1;
+  touch-action: none;
+}
+.sm-edge.n,
+.sm-edge.s {
+  left: 8px;
+  right: 8px;
+  height: 8px;
+  cursor: ns-resize;
+}
+.sm-edge.n {
+  top: -4px;
+}
+.sm-edge.s {
+  bottom: -4px;
+}
+.sm-edge.w,
+.sm-edge.e {
+  top: 8px;
+  bottom: 8px;
+  width: 8px;
+  cursor: ew-resize;
+}
+.sm-edge.w {
+  left: -4px;
+}
+.sm-edge.e {
+  right: -4px;
+}
+.sm-edge.nw,
+.sm-edge.ne,
+.sm-edge.sw,
+.sm-edge.se {
+  width: 16px;
+  height: 16px;
+}
+.sm-edge.nw {
+  left: -8px;
+  top: -8px;
+  cursor: nwse-resize;
+}
+.sm-edge.se {
+  right: -8px;
+  bottom: -8px;
+  cursor: nwse-resize;
+}
+.sm-edge.ne {
+  right: -8px;
+  top: -8px;
+  cursor: nesw-resize;
+}
+.sm-edge.sw {
+  left: -8px;
+  bottom: -8px;
+  cursor: nesw-resize;
+}
+/* The title bar's corners belong to the bar: a press there moves the window. */
+.sm-edge.n,
+.sm-edge.nw,
+.sm-edge.ne {
+  height: 6px;
+}
+.sm-win-slot.carried .sm-edge {
+  display: none;
+}
+
+/* A body with no app yet. */
+.sm-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  text-align: center;
+  color: var(--sm-text-3);
+  background:
+    repeating-linear-gradient(135deg, rgba(214, 236, 240, 0.025) 0 10px, transparent 10px 20px),
+    var(--sm-graphite-1);
+}
+.sm-placeholder b {
+  color: var(--sm-text-2);
+  font-weight: 700;
+  font-size: var(--t-14);
+}
+.sm-placeholder span {
+  font-size: var(--t-11);
+}
+.sm-placeholder.broken b {
+  color: var(--sm-bad);
+}
+.sm-placeholder.broken span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- the Say box: chat's bottom row ---------- */
+.sm-say {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0 8px 8px;
+  padding: 6px 8px 6px 10px;
+  border-radius: var(--sm-r-panel);
+  background: var(--sm-graphite-2);
+  box-shadow: inset 0 0 0 1px var(--sm-line);
+  color: var(--sm-text-3);
+  font-size: var(--t-12);
+  overflow: hidden;
+}
+.sm-say.focus {
+  box-shadow: inset 0 0 0 1px rgba(233, 239, 240, 0.4), 0 0 0 3px rgba(233, 239, 240, 0.06);
+}
+.sm-say-mouth {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-weight: 650;
+  color: var(--sm-text-3);
+}
+.sm-say.talking .sm-say-mouth {
+  color: var(--sm-good);
+}
+.sm-say-line {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.sm-say-line b {
+  color: var(--sm-text);
+  font-weight: 600;
+}
+.sm-say-line span {
+  color: var(--sm-text-3);
+}
+.sm-say-line .sm-say-hint {
+  font-weight: 600;
+}
+.sm-caret {
+  display: inline-block;
+  width: 2px;
+  height: 13px;
+  margin: 0 1px;
+  vertical-align: -2px;
+  background: var(--sm-text);
+}
+.sm-say .sm-key.ready {
+  color: #0b1a1e;
+  background: var(--sm-good);
+  box-shadow: none;
+}
+.sm-say-air {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--sm-good);
+  transition: width 120ms linear;
+}
+
+/* ---------- the frame: what viewers see ---------- */
+.sm-frame-empty {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: var(--sm-r-frame);
+  background: radial-gradient(120% 90% at 30% 40%, transparent 40%, rgba(2, 9, 11, 0.45));
+  overflow: hidden;
+  container-type: inline-size;
+  pointer-events: none;
+}
+.sm-frame-empty .inner {
+  padding: 0 clamp(20px, 8cqi, 56px);
+}
+.sm-frame-empty h1 {
+  font-size: min(84px, 12.5cqi);
+  line-height: 0.88;
+  font-weight: 850;
+  font-stretch: var(--sm-wide);
+  letter-spacing: -0.035em;
+  color: var(--sm-text);
+  text-wrap: balance;
+}
+.sm-frame-empty p {
+  margin-top: 22px;
+  color: var(--sm-text-2);
+  font-size: var(--t-16);
+  font-weight: 500;
+  max-width: 30ch;
+}
+
+.sm-frame {
+  position: absolute;
+  z-index: 500;
+  pointer-events: none;
+  border-radius: var(--sm-r-frame);
+  box-shadow: 0 0 0 2px var(--sm-live), 0 0 0 7px rgba(255, 61, 74, 0.12), 0 0 40px rgba(255, 61, 74, 0.18);
+}
+/* A broadcast cut: what is on air changed. Colour, not movement, so it stays under reduced motion. */
+.sm-frame.cut {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 9px rgba(255, 255, 255, 0.25), 0 0 50px rgba(255, 255, 255, 0.35);
+}
+.sm-frame.moving {
+  box-shadow: 0 0 0 2px var(--sm-live), 0 0 0 7px rgba(255, 61, 74, 0.22), 0 0 60px rgba(255, 61, 74, 0.3);
+}
+.sm-frame .br {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 3px solid #fff;
+}
+.sm-frame .br.tl {
+  left: -5px;
+  top: -5px;
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 4px;
+}
+.sm-frame .br.tr {
+  right: -5px;
+  top: -5px;
+  border-left: 0;
+  border-bottom: 0;
+  border-top-right-radius: 4px;
+}
+.sm-frame .br.bl {
+  left: -5px;
+  bottom: -5px;
+  border-right: 0;
+  border-top: 0;
+  border-bottom-left-radius: 4px;
+}
+.sm-frame .br.brr {
+  right: -5px;
+  bottom: -5px;
+  border-left: 0;
+  border-top: 0;
+  border-bottom-right-radius: 4px;
+}
+.sm-frame-tag {
+  position: absolute;
+  left: 18px;
+  top: -13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border-radius: 5px;
+  background: var(--sm-live);
+  color: #fff;
+  font-weight: 800;
+  font-stretch: 115%;
+  font-size: var(--t-11);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -4px rgba(255, 61, 74, 0.7);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.sm-frame-tag.leaving {
+  letter-spacing: 0.02em;
+  background: #b3121e;
+  animation: sm-tag 0.8s ease-in-out infinite alternate;
+}
+@keyframes sm-tag {
+  to {
+    background: var(--sm-live);
+  }
+}
+.sm-frame-tag .v {
+  font-weight: 600;
+  font-stretch: var(--sm-narrow);
+  letter-spacing: 0;
+  font-size: var(--t-12);
+  opacity: 0.95;
+}
+.sm-frame-tag .grip {
+  width: 10px;
+  height: 12px;
+  opacity: 0.85;
+  background: radial-gradient(circle, #fff 1px, transparent 1.4px) 0 0 / 5px 4px;
+}
+.sm-frame-size {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 18px;
+  height: 18px;
+  pointer-events: auto;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, rgba(255, 255, 255, 0.6) 50% 58%, transparent 58% 70%, rgba(255, 255, 255, 0.6) 70% 78%, transparent 78%);
+}
+
+/* Stream alerts are part of the broadcast: inside the frame, top centre. */
+.sm-alerts {
+  position: absolute;
+  left: 50%;
+  top: 46px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.sm-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 10px;
+  background: rgba(10, 20, 24, 0.92);
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 209, 92, 0.35);
+  white-space: nowrap;
+  animation: sm-alert-in 240ms var(--sm-ease);
+}
+.sm-alert .gem {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--sm-hype-2), var(--sm-hype));
+  color: #2a1400;
+  font-weight: 900;
+  font-size: var(--t-14);
+}
+.sm-alert b {
+  font-size: var(--t-14);
+  font-weight: 750;
+}
+@keyframes sm-alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* ---------- carrying a window: zones, the landing, ghosts ---------- */
+.sm-zones {
+  position: absolute;
+  z-index: 400;
+  pointer-events: none;
+  border-radius: var(--sm-r-frame);
+  background: rgba(3, 11, 13, 0.62);
+  backdrop-filter: blur(3px) saturate(80%);
+}
+.sm-zone {
+  position: absolute;
+  z-index: 401;
+  pointer-events: none;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(233, 239, 240, 0.14);
+  background: rgba(233, 239, 240, 0.025);
+}
+.sm-zone.hot {
+  box-shadow: inset 0 0 0 1.5px rgba(233, 239, 240, 0.5);
+  background: rgba(233, 239, 240, 0.08);
+}
+/* Too small for what is carried: struck through, and letting go there is refused. */
+.sm-zone.no {
+  background: repeating-linear-gradient(135deg, rgba(255, 106, 106, 0.08) 0 6px, transparent 6px 14px);
+  box-shadow: inset 0 0 0 1px rgba(255, 106, 106, 0.25);
+}
+.sm-zone.no.hot {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 106, 106, 0.8);
+}
+.sm-landing {
+  position: absolute;
+  z-index: 450;
+  pointer-events: none;
+  border-radius: var(--sm-r-window);
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 60px rgba(255, 255, 255, 0.08);
+}
+.sm-landing-say {
+  position: absolute;
+  z-index: 520;
+  transform: translateX(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 7px 14px;
+  border-radius: var(--sm-r-pill);
+  background: #fff;
+  color: #0b1a1e;
+  font-weight: 600;
+  font-size: var(--t-12);
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.6);
+}
+.sm-landing-say b {
+  font-weight: 800;
+}
+.sm-ghost {
+  position: absolute;
+  z-index: 450;
+  pointer-events: none;
+  border-radius: var(--sm-r-window);
+  background: rgba(233, 239, 240, 0.08);
+  box-shadow: inset 0 0 0 2px rgba(233, 239, 240, 0.85);
+}
+.sm-ghost.swap {
+  background: rgba(233, 239, 240, 0.04);
+  box-shadow: inset 0 0 0 2px rgba(233, 239, 240, 0.4);
+}
+.sm-ghost .gl {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--sm-text);
+  font-size: var(--t-14);
+}
+.sm-ghost.swap .gl {
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+}
+.sm-tab-float {
+  position: absolute;
+  z-index: 600;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--sm-graphite-3);
+  color: var(--sm-text);
+  font-weight: 650;
+  font-size: var(--t-12);
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px rgba(233, 239, 240, 0.4), 0 16px 30px -10px rgba(0, 0, 0, 0.7);
+}
+.sm-tab-target {
+  position: absolute;
+  z-index: 450;
+  pointer-events: none;
+  border-radius: var(--sm-r-window) var(--sm-r-window) 0 0;
+  box-shadow: inset 0 0 0 2px #fff;
+  background: rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+}
+.sm-tab-target span {
+  padding: 2px 10px;
+  border-radius: var(--sm-r-pill);
+  background: #fff;
+  color: #0b1a1e;
+  font-weight: 700;
+  font-size: var(--t-11);
+  white-space: nowrap;
+}
+
+/* ---------- private toasts: over the top of chat, never in the frame ---------- */
+.sm-toasts {
+  position: absolute;
+  z-index: 700;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.sm-toast {
+  display: grid;
+  grid-template-columns: 8px 1fr;
+  gap: 2px 10px;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(16, 26, 30, 0.96);
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px var(--sm-line-2);
+  animation: sm-toast-in 200ms var(--sm-ease);
+}
+.sm-toast .ic {
+  grid-row: span 2;
+  align-self: stretch;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--sm-info);
+}
+.sm-toast.good .ic {
+  background: var(--sm-good);
+}
+.sm-toast.wait .ic {
+  background: var(--sm-wait);
+}
+.sm-toast.bad .ic {
+  background: var(--sm-bad);
+}
+.sm-toast b {
+  font-weight: 700;
+  font-size: var(--t-12);
+  overflow-wrap: anywhere;
+}
+.sm-toast span {
+  color: var(--sm-text-2);
+  font-size: var(--t-11);
+  overflow-wrap: anywhere;
+}
+@keyframes sm-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* ---------- the title bar's menu ---------- */
+.sm-menu {
+  position: absolute;
+  z-index: 800;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(18, 29, 33, 0.98);
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px var(--sm-line-2);
+}
+.sm-menu-head {
+  padding: 4px 8px 2px;
+  color: var(--sm-text-3);
+  font-size: var(--t-11);
+  font-weight: 600;
+}
+.sm-menu button {
+  text-align: left;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+  color: var(--sm-text);
+}
+.sm-menu button:hover {
+  background: rgba(214, 236, 240, 0.1);
+}
+.sm-menu hr {
+  width: 100%;
+  margin: 5px 0;
+  border: 0;
+  border-top: 1px solid var(--sm-line);
+}
