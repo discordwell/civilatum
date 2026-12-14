@@ -188,6 +188,16 @@ describe('MoodTracker', () => {
     expect(t.push({ t: 7100, blend: face(), head: STRAIGHT }).strength).toBe(0)
   })
 
+  it('does not jump to a new mood on the first frame after the readings stall', () => {
+    // A busy machine can hold the tracker's readings back for most of a second while the face never left. Seen in
+    // Chrome under load: frustrated, happy, frustrated within 0.1 s.
+    const t = new MoodTracker()
+    hold(t, 0, 1500, face(SMILE))
+    const scowl = face({ browDownLeft: 0.8, browDownRight: 0.8 })
+    const after = [t.push({ t: 2200, blend: scowl, head: STRAIGHT }).mood, ...hold(t, 2233, 300, face(SMILE))]
+    expect(after).not.toContain('frustrated')
+  })
+
   it('reads a held smile as happy, and a single-frame grimace not at all', () => {
     const t = new MoodTracker()
     const moods = [...hold(t, 0, 1000, face()), ...hold(t, 1000, 34, face(SMILE)), ...hold(t, 1034, 1000, face())]

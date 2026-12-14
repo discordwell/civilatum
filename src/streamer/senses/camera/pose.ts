@@ -50,7 +50,7 @@ export function poseOf(b: ArrayLike<number>, head: Head, rest: Baseline): FacePo
     tilt: unit(-(head.roll - rest.roll) / 30),
     nod: unit((head.pitch - rest.pitch) / 25),
     mouthOpen: clamp01((v('jawOpen') - rest.jawOpen) * 1.4),
-    smile: clamp01((v('mouthSmileLeft') + v('mouthSmileRight')) / 2 * 1.3),
+    smile: clamp01(((v('mouthSmileLeft') + v('mouthSmileRight')) / 2 - rest.smile) * 1.3),
     browLeft: brow('Left'),
     browRight: brow('Right'),
     eyeLeft: eye('Left'),

@@ -5,7 +5,8 @@
 //                   big=0 reads with the fitted classifier alone; by default the owner's big-expression rule applies.
 //   probe           winks and tilts: which side of the pose each lands on, and how fast "away" follows leaving.
 //   load            click to first reading and bytes fetched, on a cold browser and again warm.
-//   perf            the page's canvas animation with the camera off, on, and on with the main thread slowed 4x.
+//   perf            the page's canvas animation with the camera off, on, on with the main thread slowed 4x, and on
+//                   beside a game whose frames each take 30 ms (readings should fall to 15 a second).
 //   origin          every request the page and its worker make, for 70 s with the camera on (MediaPipe sends its
 //                   metrics after 60 s): all must be GETs of our own files under BASE.
 //   refused         the camera refused, and the prompt never answered: status, and the animation keeps running.
@@ -259,6 +260,8 @@ if (what === 'perf') {
     { name: 'camera on (worker, GPU)', camera: true },
     { name: 'camera off, main thread slowed 4x', camera: false, throttle: 4 },
     { name: 'camera on, main thread slowed 4x', camera: true, throttle: 4 },
+    // A game too heavy for this machine: every animation frame spends 30 ms of main-thread work.
+    { name: 'camera on, each frame busy 30 ms', camera: true, busyMs: 30 },
   ]
   const results = []
   for (const c of configs) {
@@ -272,6 +275,15 @@ if (what === 'perf') {
       await start(page)
       await reading(page)
     }
+    if (c.busyMs)
+      await page.evaluate((ms) => {
+        const busy = () => {
+          const until = performance.now() + ms
+          while (performance.now() < until);
+          requestAnimationFrame(busy)
+        }
+        requestAnimationFrame(busy)
+      }, c.busyMs)
     await sleep(5000)
     await page.evaluate(() => window.cameraPart.frameTimes().splice(0))
     const samples = []
@@ -305,7 +317,8 @@ if (what === 'perf') {
 }
 
 if (what === 'origin') {
-  const browser = await launch('face')
+  // Every host but 127.0.0.1 resolves to nothing: an attempt to send anything elsewhere is recorded and goes nowhere.
+  const browser = await launch('face', ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'])
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera'] })
   const requests = []
   context.on('request', (req) => {
@@ -337,26 +350,44 @@ if (what === 'refused') {
     const { page, errors } = await open(browser, '', { grant: false })
     await start(page)
     await sleep(1500)
-    out.refused = { snapshot: await snapshot(page), errors }
+    const { status, problem, message } = await snapshot(page)
+    out.refused = { status, problem, message, errors }
     await page.screenshot({ path: join(OUT, 'refused.png') })
     await browser.close()
   }
   {
-    // No camera device and nobody answers the prompt: getUserMedia never settles.
+    // Permission given, but no camera device at all: headless Chrome then never settles getUserMedia.
     const browser = await launch(null)
-    const { page, errors } = await open(browser, '', { grant: false })
+    const { page, errors } = await open(browser)
+    await start(page)
+    await sleep(1500)
+    const { status, problem, message } = await snapshot(page)
+    out.noDevice = { status, problem, message, errors }
+    await browser.close()
+  }
+  {
+    // A prompt nobody answers: getUserMedia never settles. Chrome headless answers every prompt, so the page's
+    // getUserMedia is swapped for one that never does, as a real browser's open prompt behaves.
+    const browser = await launch('face')
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    await context.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () => new Promise(() => {})
+    })
+    const page = await context.newPage()
+    await page.goto(PART)
+    await page.waitForFunction(() => window.cameraPart)
     await start(page)
     await sleep(3000)
     await page.evaluate(() => window.cameraPart.frameTimes().splice(0))
     await sleep(3000)
     const ft = await page.evaluate(() => [...window.cameraPart.frameTimes()])
-    const asking = await page.evaluate(() => window.cameraPart.sense.snapshot().status)
+    const asking = (await snapshot(page)).status
+    await page.screenshot({ path: join(OUT, 'asking.png') })
     await page.getByRole('button', { name: 'Turn it off' }).click()
     out.hang = {
       statusAfter6s: asking,
       fpsMeanWhileAsking: +(1000 / (ft.reduce((a, b) => a + b, 0) / ft.length)).toFixed(1),
       statusAfterStop: (await snapshot(page)).status,
-      errors,
     }
     await browser.close()
   }

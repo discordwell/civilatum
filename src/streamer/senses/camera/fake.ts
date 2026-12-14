@@ -118,9 +118,10 @@ class FakeCamera implements CameraSense {
 
   snapshot(): CameraSnapshot {
     const m = this.mood
-    const scores: Record<Mood, number> = { neutral: 0, happy: 0.05, frustrated: 0.05, bored: 0.05 }
+    const low = m === null ? 0 : 0.05
+    const scores: Record<Mood, number> = { neutral: 0, happy: low, frustrated: low, bored: low }
     if (m && m !== 'away' && m !== 'neutral') scores[m] = 0.85
-    const strengths = { happy: 0.1, frustrated: 0.1 }
+    const strengths = m === null ? { happy: 0, frustrated: 0 } : { happy: 0.1, frustrated: 0.1 }
     if (m === 'happy' || m === 'frustrated') strengths[m] = this.strength
     const running = this.status === 'tracking' || this.status === 'calibrating'
     return {
@@ -133,7 +134,7 @@ class FakeCamera implements CameraSense {
       pose: this.pose,
       scores,
       strengths,
-      energy: m === 'bored' ? 0.03 : this.talking ? 0.5 : 0.2,
+      energy: m === null ? 0 : m === 'bored' ? 0.03 : this.talking ? 0.5 : 0.2,
       calibration: this.calibration,
       calibrationProgress: this.calibrationProgress,
       readingsPerSecond: running && m !== null ? 30 : 0,

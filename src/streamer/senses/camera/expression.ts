@@ -292,7 +292,9 @@ export class MoodTracker {
       return this.reading(frame.t)
     }
     const f = features(frame.blend, frame.head)
-    const back = this.lastFace === null || frame.t - this.lastFace >= o.lostAfterMs
+    // The face is back only after the reading said away. A gap in the readings with no faceless frame in it is the
+    // machine stalling, not the player leaving: the filters and the dwell carry on across it.
+    const back = this.lastFace === null || this.mood === 'away'
     this.lastFace = frame.t
     if (back) this.energy = START_ENERGY
     this.trackEnergy(f, back ? 0 : dt)
