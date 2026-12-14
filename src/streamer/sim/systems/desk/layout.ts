@@ -182,10 +182,30 @@ function toggleFace(d: DeskState): void {
   }
 }
 
+/** The parts of the frame, biggest first: Alt+digit tries them in this order for the part nothing is shown in. */
+const ZONE_ORDER: readonly Zone[] = ['fill', 'left', 'right', 'top', 'bottom', 'tl', 'tr', 'bl', 'br']
+
 /**
- * Alt+digit on a game: the primary-slot rule (look.md 6). With no game on air it fills the frame. Otherwise it takes
- * the primary's place, the on-air game with the most frame cells (the one beneath breaking ties), and the primary goes
- * where the game was if that was visible, or minimizes. A game already on air in a smaller slot swaps with it.
+ * The biggest part of the frame that no window shows in yet (the facecam is an overlay) and `pane` fits: the whole
+ * frame when it is empty. When every part has something in it, the whole frame.
+ */
+function freeZone(d: DeskState, pane: PaneId): Zone {
+  const min = KINDS[kindOf(pane)].min
+  const shown = d.windows.filter((o) => !o.minimized && !isFace(o))
+  const free = (z: Zone): boolean => {
+    const R = zoneRect(d.frame, z)
+    return R.w >= min.w && R.h >= min.h && shown.every((o) => overlap(o.rect, R) === 0)
+  }
+  return ZONE_ORDER.find(free) ?? 'fill'
+}
+
+/**
+ * Alt+digit on a game: the primary-slot rule (look.md 6). With no game on air it takes the biggest part of the frame
+ * nothing shows in, so code put in one half keeps it and the game takes the other. look.md's rule 1 says it fills the
+ * frame, but that sends the code home, and then look.md's own Alt+4, Alt+Left, Alt+2, Alt+Right leaves half the frame
+ * empty instead of giving half code, half Gacha. With a game on air, it takes the primary's place, the on-air game
+ * with the most frame cells (the one beneath breaking ties), and the primary goes where the game was if that was
+ * visible, or minimizes. A game already on air in a smaller slot swaps with it.
  */
 function show(d: DeskState, pane: PaneId): string | null {
   const kind = kindOf(pane)
@@ -199,7 +219,7 @@ function show(d: DeskState, pane: PaneId): string | null {
   }
   const games = d.windows.filter((w) => !isFace(w) && KINDS[kindOf(w.active)].game && frameCellsOf(d, w) > 0)
   if (games.length === 0) {
-    const refused = air(d, pane, 'fill')
+    const refused = air(d, pane, freeZone(d, pane))
     if (!refused) focus(d, pane)
     return refused
   }

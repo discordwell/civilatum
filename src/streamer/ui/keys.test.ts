@@ -36,6 +36,19 @@ describe('window keys', () => {
     expect(air.share.terminal).toBeGreaterThan(0.4)
   })
 
+  // verify-core-r1: in look.md's own order, Alt+2 filled the frame and sent the code home, leaving a half empty.
+  it('give half code, half Gacha Gamblor in look.md\'s four keys: Alt+4, Alt+Left, Alt+2, Alt+Right', () => {
+    const s = live()
+    alt(s, 'Digit4')
+    alt(s, 'ArrowLeft')
+    alt(s, 'Digit2')
+    expect(windowOf(s.desk, 'gacha')!.rect).toEqual({ c: 3, r: 0, w: 3, h: 8 }) // the half nothing was in
+    alt(s, 'ArrowRight')
+    expect(windowOf(s.desk, 'term:1')!.rect).toEqual({ c: 0, r: 0, w: 3, h: 8 })
+    expect(windowOf(s.desk, 'gacha')!.rect).toEqual({ c: 3, r: 0, w: 3, h: 8 })
+    expect(onAir(s.desk).share.empty).toBe(0)
+  })
+
   it('put a game on air and focus it, but only focus a tool where it is', () => {
     const s = live()
     alt(s, 'Digit2')
