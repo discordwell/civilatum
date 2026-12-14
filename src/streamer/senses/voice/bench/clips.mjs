@@ -303,4 +303,25 @@ for (const [name, voice] of [['quiet-normal', 'Samantha'], ['quiet-normal-low', 
   }
   tr.write('talk-over')
 }
+// 8. Echo: the player talks while the game's music plays from speakers. `echo-mic` is what the microphone hears (the
+// voice over the music); `echo-play` is the music alone on the same timeline, for the page to play (bench/echo.mjs),
+// so the browser's echo canceller has the sound it should take out.
+{
+  const [, [chip], [jingle], , , [organ]] = gameAudio()
+  const tr = lead()
+  const voices = ['Samantha', 'Daniel', 'Karen', 'Rocko (English (US))', 'Fred', 'Flo (English (UK))']
+  tr.gap(2, { kind: 'music', what: 'alone' })
+  voices.forEach((voice, i) => {
+    tr.add(speak(LINES[i], voice), { kind: 'speech', under: 'music', text: LINES[i] })
+    tr.gap(2.5, { kind: 'music', what: 'alone' })
+  })
+  const bedFile = tmp()
+  sox(concat([chip, jingle, organ, chip, jingle, organ]), bedFile, 'trim', 0, tr.t - 3 + 0.01)
+  const play = join(OUT, 'echo-play.wav')
+  sox(concat([silence(3), bedFile]), '-b', 16, play)
+  const quieter = tmp()
+  sox(play, quieter, 'gain', -6)
+  tr.files = [mix(concat(tr.files), quieter)]
+  tr.write('echo-mic')
+}
 rmSync(TMP, { recursive: true, force: true })

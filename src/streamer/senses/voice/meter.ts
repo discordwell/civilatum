@@ -141,8 +141,23 @@ export class VoiceMeter {
     this.setCal({ phase: 'listening', heardMs: 0, needMs: T.calibrateNeedMs, leftMs: T.calibrateMaxMs })
   }
 
+  /** Carries a finished calibration into a fresh meter (the sense makes one per start). */
+  restore(c: Calibration): void {
+    if (c.phase !== 'done') return
+    this.normalDb = c.normalDb
+    if (c.pitchHz) this.pitchRef = semis(c.pitchHz)
+    if (c.pitchHz) this.talkPitches.push(this.pitchRef)
+    this.calibrated = true
+    this.cal = c
+  }
+
   get calibration(): Calibration {
     return this.cal
+  }
+
+  /** Milliseconds of audio heard so far. */
+  get nowMs(): number {
+    return this.hops * HOP_MS
   }
 
   get reading(): VoiceReading | null {
