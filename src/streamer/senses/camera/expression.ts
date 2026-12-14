@@ -233,7 +233,10 @@ export type TrackerOptions = {
  * mugged expression counts, a grin 0.45 over rest or brows 0.3 down.
  */
 export const DEFAULT_OPTIONS: TrackerOptions = {
-  fastMs: 250, slowMs: 1200, enter: 0.5, exit: 0.3, big: 0.5, bigExit: 0.25, dwellMs: 400, lostAfterMs: 600,
+  fastMs: 250, slowMs: 1200, enter: 0.5, exit: 0.3, dwellMs: 400, lostAfterMs: 600,
+  // (user, 2026-12-14) "It should force you to have visibly angry or visibly excited expressions. I'm fine with it
+  // making you look a little bit ridiculous while you're playing the damn thing."
+  big: 0.5, bigExit: 0.25,
   adaptMs: 60_000, stillBelow: 0.12, stillMs: [1500, 4500],
 }
 
