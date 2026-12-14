@@ -1,0 +1,200 @@
+/* The face's part page, in Streamer Mode's look (the look spike's tokens): petrol studio, graphite panels. */
+.av-root {
+  --av-petrol-0: #051317;
+  --av-petrol-1: #0a262c;
+  --av-graphite-1: #111a1e;
+  --av-graphite-2: #172328;
+  --av-graphite-3: #1f2e34;
+  --av-line: rgba(214, 236, 240, 0.08);
+  --av-line-2: rgba(214, 236, 240, 0.15);
+  --av-text: #e9eff0;
+  --av-text-2: #a2b4b9;
+  --av-text-3: #6d8187;
+  --av-live: #ff3d4a;
+  --av-hype: #ff8f3f;
+  --av-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.22), 0 14px 30px -10px rgba(0, 0, 0, 0.5);
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24px 28px 40px;
+  background: radial-gradient(120% 90% at 18% 0%, #11414a 0%, var(--av-petrol-1) 45%, var(--av-petrol-0) 100%);
+  color: var(--av-text);
+  font: 400 14px/1.45 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+}
+.av-root *,
+.av-root *::before,
+.av-root *::after {
+  box-sizing: border-box;
+}
+.av-head h1 {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.01em;
+}
+.av-head p {
+  max-width: 640px;
+  margin: 6px 0 0;
+  color: var(--av-text-2);
+}
+.av-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  margin-top: 22px;
+  align-items: flex-start;
+}
+.av-pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+.av-cam {
+  margin: 0;
+}
+.av-cam-body {
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: var(--av-shadow);
+  background: #102429;
+}
+.av-big .av-cam-body {
+  width: 228px;
+  height: 200px;
+}
+.av-small .av-cam-body {
+  width: 120px;
+  height: 100px;
+  border-radius: 8px;
+}
+.av-cam figcaption {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--av-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.av-now {
+  margin: 14px 0 0;
+  color: var(--av-text-2);
+  font-weight: 600;
+}
+.av-controls {
+  flex: 1 1 420px;
+  max-width: 560px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(13, 22, 26, 0.86);
+  box-shadow: var(--av-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.av-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.av-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--av-graphite-3);
+  color: var(--av-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--av-line-2);
+}
+.av-btn:hover {
+  background: #283b42;
+}
+.av-btn[aria-pressed='true'] {
+  background: var(--av-text);
+  color: #0c171b;
+}
+.av-btn:focus-visible,
+.av-x:focus-visible,
+.av-slider input:focus-visible,
+.av-check input:focus-visible {
+  outline: 2px solid var(--av-hype);
+  outline-offset: 2px;
+}
+.av-play {
+  background: linear-gradient(180deg, #ffd15c, var(--av-hype));
+  color: #2a1606;
+  box-shadow: none;
+}
+.av-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.av-group {
+  margin: 10px 0 0;
+  padding: 8px 10px 6px;
+  border: 1px solid var(--av-line-2);
+  border-radius: 8px;
+}
+.av-group legend {
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--av-text-2);
+}
+.av-slider {
+  display: grid;
+  grid-template-columns: 64px 1fr 48px 22px;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+.av-slider-name {
+  font-weight: 600;
+}
+.av-slider input {
+  width: 100%;
+  accent-color: var(--av-hype);
+}
+.av-slider-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--av-text-2);
+}
+.av-slider.idle .av-slider-name,
+.av-slider.idle .av-slider-value {
+  color: var(--av-text-3);
+}
+.av-slider.idle input {
+  opacity: 0.45;
+}
+.av-x {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--av-text-2);
+  font: inherit;
+  cursor: pointer;
+}
+.av-x:disabled {
+  opacity: 0;
+  cursor: default;
+}
+.av-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 400px);
+  gap: 18px 26px;
+  align-content: start;
+}
+.av-tile h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--av-text-2);
+}
