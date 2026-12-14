@@ -6,10 +6,11 @@ import { createEmitter, unavailable } from './events'
 import { VoiceMeter } from './meter'
 import type { Calibration, Processing, StartOptions, UnavailableReason, VoiceSense, VoiceStatus } from './types'
 
-/** The browser processing asked for unless the caller says otherwise. Chosen on the bench (see the README there):
- *  echo cancellation keeps the game's own sound out when it plays from speakers; noise suppression and automatic gain
- *  are off, since both flatten the loudness the meter reads. */
-export const DEFAULT_PROCESSING: Processing = { echoCancellation: true, noiseSuppression: false, autoGainControl: false }
+/** The browser processing asked for unless the caller says otherwise: none. Measured on the bench (bench/README.md):
+ *  echo cancellation removes smooth game sound played from speakers, but cuts square-wave music only 8..12 dB and the
+ *  gated residue it leaves reads as talk (a chiptune 47%, against 0% with it off); noise suppression turned a decaying
+ *  chord into 10% talk; automatic gain turned quiet-then-normal talk into false yells. Headphones are the real fix. */
+export const DEFAULT_PROCESSING: Processing = { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
 
 // The audio worklet, as source: a Blob URL needs no static file and no path that depends on where the site is served.
 const TAP_NAME = 'streamer-voice-tap'
@@ -106,7 +107,7 @@ export function createMicVoice(options: MicOptions = {}): VoiceSense {
     return setStatus(unavailable(reason, message))
   }
 
-  async function start(opts: StartOptions = {}): Promise<VoiceStatus> {
+  async function open(opts: StartOptions): Promise<VoiceStatus> {
     if (status.kind === 'running' || status.kind === 'asking') return status
     const mine = ++generation
     const why = unsupported()
@@ -200,7 +201,13 @@ export function createMicVoice(options: MicOptions = {}): VoiceSense {
   }
 
   return {
-    start,
+    // Whatever goes wrong (a stream handed in that is not one, a browser quirk), the game gets a status, not a throw.
+    start: (opts: StartOptions = {}) =>
+      open(opts).catch((err: unknown) => {
+        console.error('voice meter could not start', err)
+        generation++
+        return fail('failed')
+      }),
     stop() {
       generation++
       teardown()

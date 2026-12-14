@@ -256,11 +256,14 @@
 }
 .sv-proc label {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  column-gap: 8px;
   font-size: 14px;
 }
 .sv-proc em {
+  flex-basis: 100%;
+  padding-left: 21px;
   color: var(--text-3);
   font-style: normal;
   font-size: 12px;

@@ -68,7 +68,8 @@ export default function VoicePart() {
       if (event.type === 'reading') {
         history.current.push(event.reading)
         if (history.current.length > HISTORY) history.current.shift()
-      } else if (!(event.type === 'calibration' && event.calibration.phase === 'listening' && event.calibration.heardMs > 0)) {
+      } else if (!(event.type === 'calibration' && event.calibration.phase === 'listening' && event.calibration.leftMs < VOICE_TUNING.calibrateMaxMs)) {
+        // The calibration's progress shows in its own card; the log keeps its start and its result.
         setLog((l) => [event, ...l].slice(0, 80))
       }
     })
@@ -81,7 +82,6 @@ export default function VoicePart() {
   useEffect(() => {
     if (flag('autostart', false)) void start()
     return () => sense.stop()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sense])
 
   const running = status.kind === 'running'
@@ -118,9 +118,9 @@ export default function VoicePart() {
               <legend>The browser's processing</legend>
               {(
                 [
-                  ['echoCancellation', 'Echo cancellation', "keeps the game's own sound out"],
-                  ['noiseSuppression', 'Noise suppression', 'quiets fans and hum'],
-                  ['autoGainControl', 'Auto gain', 'evens out your loudness'],
+                  ['echoCancellation', 'Echo cancellation', 'takes out smooth game sound, not chiptunes'],
+                  ['noiseSuppression', 'Noise suppression', 'can make music read as talk'],
+                  ['autoGainControl', 'Auto gain', 'can make normal talk read as yells'],
                 ] as const
               ).map(([key, label, why]) => (
                 <label key={key}>

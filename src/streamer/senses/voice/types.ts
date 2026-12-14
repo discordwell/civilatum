@@ -77,7 +77,8 @@ export interface StartOptions {
   /** A microphone stream someone else opened (speech recognition, say). The meter listens to a clone of its audio
    *  track and stops only the clone, so the owner's stream keeps running after `stop()`. */
   readonly stream?: MediaStream
-  /** The browser's processing to ask for. Defaults: DEFAULT_PROCESSING in mic.ts. Ignored for a stream handed in. */
+  /** The browser's processing to ask for. Defaults: DEFAULT_PROCESSING in mic.ts (all off). A stream handed in keeps
+   *  whatever processing its owner asked for. */
   readonly processing?: Partial<Processing>
 }
 

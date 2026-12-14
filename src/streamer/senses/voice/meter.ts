@@ -21,11 +21,13 @@ export const VOICE_TUNING = {
   voicedClarity: 0.7, // keyboard thocks peak near 0.65; voices sit at 0.8..0.95
   // Tone test: a pair of voiced hops is "held" when the pitch moved under 0.05 semitones between them. Real voices
   // (LibriSpeech, GigaSpeech) hold 6..25% of their pairs and synthesized ones 4..26%; game music holds 74..90%. When
-  // held pairs are half the voiced pairs of the last half second, the sound is a tone (music, a jingle, a hum).
+  // held pairs reach 40% of the voiced pairs of the last half second, the sound is a tone (music, a jingle, a hum).
+  // At 40% rather than 50% a real voice loses 0..5% of its voiced hops, and music played through a room (reverb
+  // blurs its held notes) reads as talk half as often.
   heldSemitones: 0.05,
   toneWindowHops: 50,
   tonePriorPairs: 3, // a few pairs of evidence before a sound can be called a tone
-  toneShare: 0.5,
+  toneShare: 0.4,
   // A voice hop is voiced, not a tone, and inside a run of 5 voiced hops whose pitch glides (under 1.5 semitones a
   // hop) and whose level holds (its 5th hop within 12 dB of its loudest): a vowel is sustained for 50 ms and more,
   // while a keyboard's thock rings from a click and dies away 20..35 dB in that time.
@@ -210,6 +212,8 @@ export class VoiceMeter {
       this.voiceAt.push(v.ms)
       this.recentPitch.push(v)
     }
+    // Once talk is under way any voiced hop tells the voice's pitch, the short runs of a strained yell included.
+    if (!voice && voiced && !tone && this.talking) this.recentPitch.push({ ms: now, st })
     if (voice) this.lastVoiceMs = now
     while (this.voiceAt.length && this.voiceAt[0] <= now - T.onsetWindowHops * HOP_MS) this.voiceAt.shift()
     while (this.recentPitch.length && this.recentPitch[0].ms <= now - 300) this.recentPitch.shift()
