@@ -2,6 +2,7 @@ import { BUGS, namesBug } from './bugs'
 import { REPORT_WINDOW, bugsOnScreen, configOf, moment, reportable, toast } from './core'
 import { botInput, botWantsReport } from './bot'
 import { createDrive, step } from './engine'
+import { distanceFromHome } from './hudText'
 import { buildOfTier } from './ladder'
 import type { BugId, DriveState, FeatureId, PlaytestInput, PlaytestReport, Tier } from './types'
 
@@ -61,7 +62,7 @@ export function playtestReport(s: DriveState): PlaytestReport {
     endReason: s.endReason ?? 'quit',
     goalReached: s.goalReached,
     stamped: s.goalReached ? cfg.features.filter((f) => !showed.has(f)) : [],
-    distance: Math.round(s.stats.distance),
+    distance: cfg.world === 'highway' ? distanceFromHome(s) : Math.round(s.stats.distance),
     score: s.score,
     stats: { ...s.stats },
     bugs: s.bugs.map((id) => ({ id, sightings: s.seen[id]?.episodes ?? 0, found: s.found.includes(id) })),

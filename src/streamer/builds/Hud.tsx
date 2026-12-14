@@ -341,7 +341,8 @@ function OverCard({ s }: { s: DriveState }) {
     <div className="bv-over">
       <h3>{headline}</h3>
       <p className="bv-dim">
-        {r.seconds}s of play, {thousands(r.distance)} m{r.score !== 0 ? `, score ${thousands(r.score)}` : ''}
+        {r.seconds}s of play, {thousands(r.distance)} m {configOf(s).world === 'highway' ? 'from home' : 'driven'}
+        {r.score !== 0 ? `, score ${thousands(r.score)}` : ''}
       </p>
       <p>
         <b>Stamped</b> {r.stamped.length > 0 ? r.stamped.map((f) => FEATURES[f].name).join(', ') : 'nothing yet'}

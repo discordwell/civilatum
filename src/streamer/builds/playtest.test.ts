@@ -4,7 +4,8 @@ import { botInput, botWantsReport } from './bot'
 import { REPORT_WINDOW } from './core'
 import { quit, step } from './engine'
 import { botPlaytest, bugsOnScreen, bugsThatCanShow, playtestReport, reportBug, startPlaytest } from './playtest'
-import { play } from './testkit'
+import { distanceFromHome } from './hudText'
+import { afterPacking, play } from './testkit'
 import { NO_INPUT, type DriveState } from './types'
 
 // The playtest session: which bugs can show, when one is on screen, the 3 second window, and the report.
@@ -138,4 +139,16 @@ describe('a playtest', () => {
     expect(messy.endReason).not.toBeNull()
     expect(messy.bugs.filter((b) => b.found).length).toBeGreaterThan(3)
   })
+})
+
+// verify-builds-r1 found Last Exit's end card saying 347 m (the path driven, crashes included) beside a HUD saying 287 m
+// from home.
+it('on the highway the report counts metres from home, as the HUD does, not the path driven', () => {
+  const weave = afterPacking((s) => ({ ...NO_INPUT, throttle: 1, steer: Math.sin(s.t * 0.6) }))
+  const s = play(6, [], 300, weave)
+  expect(s.phase).toBe('over')
+  expect(s.stats.distance - distanceFromHome(s)).toBeGreaterThan(20)
+  expect(playtestReport(s).distance).toBe(distanceFromHome(s))
+  const lot = play(3, [], 20, weave)
+  expect(playtestReport(lot).distance).toBe(Math.round(lot.stats.distance))
 })

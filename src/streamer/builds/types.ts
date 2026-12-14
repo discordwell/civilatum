@@ -501,6 +501,7 @@ export interface PlaytestReport {
   goalReached: boolean
   /** Features this playtest stamps: the goal was met and none of the feature's bugs showed. */
   stamped: FeatureId[]
+  /** How far it got: metres from home on the highway, as its HUD counts them, and metres driven elsewhere. */
   distance: number
   score: number
   stats: DriveState['stats']
