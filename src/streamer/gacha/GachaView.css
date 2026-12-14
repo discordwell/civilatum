@@ -299,7 +299,7 @@
 .gg .gg-step { width: 22px; height: 100%; padding: 0; font-size: 18px; font-weight: 800; color: #ffc6ef; background: none; }
 .gg .gg-step:disabled { opacity: 0.25; cursor: default; }
 .gg-compact .gg-bet span { min-width: 40px; font-size: 12px; }
-.gg-compact .gg .gg-step, .gg-compact .gg-step { width: 18px; }
+.gg-compact .gg-step { width: 18px; }
 .gg-large .gg-bet { border-radius: 12px; }
 .gg-large .gg-bet span { min-width: 64px; font-size: 17px; }
 .gg-large .gg-bet small { font-size: 11px; }
