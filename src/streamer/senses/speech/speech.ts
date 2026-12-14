@@ -1,0 +1,420 @@
+// The speech sense in the browser: SpeechRecognition on the device only, fed into the pure core (ears.ts).
+//
+// Rules the spike measured (.drafts/streamer/notes/spike-webspeech.md, and this unit's notes, build-speech.md):
+// - processLocally is always true. If the device cannot recognize English, the sense refuses to start and says why;
+//   it never falls back to the cloud engine, which sends audio away (and heard 30% of shout-outs to the device's 98%).
+// - The model is downloaded only by install(), from a click. Chrome reports no progress, only that it is downloading.
+// - Recognition listens on a track: the voice meter's, or one this sense opens. Plain start() could open a different
+//   microphone than the meter's.
+// - The browser can end recognition at any time (silence, a hidden tab), so it is started again whenever it ends.
+// - Phrases (the names on screen) take effect only when a session starts: set on a running session they change
+//   nothing. New names therefore reach the recognizer by a restart at a quiet moment.
+import { createEars, type Ears } from './ears'
+import { DEFAULT_TOPICS, phrasesFor } from './match'
+import type { ListenStop, SpeechEvent, SpeechSense, SpeechSupport, SpokenName, TopicWords } from './types'
+
+// ---------- the parts of the Web Speech API used here: TypeScript's DOM library has none of them ----------
+
+export type Availability = 'unavailable' | 'downloadable' | 'downloading' | 'available'
+
+export interface LangOptions {
+  readonly langs: string[]
+  readonly processLocally: boolean
+}
+
+export interface RecognitionResultEvent {
+  readonly resultIndex: number
+  readonly results: ArrayLike<ArrayLike<{ readonly transcript: string }> & { readonly isFinal: boolean }>
+}
+
+export interface Recognition {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  processLocally: boolean
+  phrases: unknown[]
+  onstart: (() => void) | null
+  onresult: ((e: RecognitionResultEvent) => void) | null
+  onerror: ((e: { readonly error: string }) => void) | null
+  onend: (() => void) | null
+  start(track: MediaStreamTrack): void
+  stop(): void
+  abort(): void
+}
+
+export interface RecognitionClass {
+  new (): Recognition
+  readonly prototype: object
+  available?(o: LangOptions): Promise<Availability>
+  install?(o: LangOptions): Promise<boolean>
+}
+
+export type PhraseClass = new (phrase: string, boost: number) => unknown
+
+/** Everything the sense needs from the page, so a fake can stand in for it. */
+export interface SpeechEnv {
+  /** The unprefixed SpeechRecognition, if the browser has one. */
+  readonly Recognition?: RecognitionClass
+  /** Only a prefixed webkitSpeechRecognition exists (Safari): it cannot be kept on the device. */
+  readonly prefixedOnly?: boolean
+  readonly Phrase?: PhraseClass
+  /** Opens the microphone; absent where the page cannot (no getUserMedia, or an insecure page). */
+  readonly openMic?: () => Promise<MediaStreamTrack>
+  readonly now: () => number
+  readonly setTimeout: (f: () => void, ms: number) => unknown
+  readonly clearTimeout: (id: unknown) => void
+  readonly hidden: () => boolean
+  /** Calls `f` when the page is shown again; returns the way to stop listening for it. */
+  readonly onShown: (f: () => void) => () => void
+}
+
+/** The page's clock, timers and visibility. Safe to call where there is no document (tests). */
+export function pageEnv(): Pick<SpeechEnv, 'now' | 'setTimeout' | 'clearTimeout' | 'hidden' | 'onShown'> {
+  const doc = typeof document === 'undefined' ? null : document
+  return {
+    now: () => performance.now(),
+    setTimeout: (f, ms) => setTimeout(f, ms),
+    clearTimeout: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
+    hidden: () => doc?.hidden ?? false,
+    onShown(f) {
+      if (!doc) return () => {}
+      const h = () => {
+        if (!doc.hidden) f()
+      }
+      doc.addEventListener('visibilitychange', h)
+      return () => doc.removeEventListener('visibilitychange', h)
+    },
+  }
+}
+
+/** The real browser. */
+export function browserEnv(): SpeechEnv {
+  const g = globalThis as unknown as {
+    SpeechRecognition?: RecognitionClass
+    webkitSpeechRecognition?: unknown
+    SpeechRecognitionPhrase?: PhraseClass
+    navigator?: Navigator
+  }
+  const media = g.navigator?.mediaDevices
+  return {
+    ...pageEnv(),
+    Recognition: g.SpeechRecognition,
+    prefixedOnly: !g.SpeechRecognition && !!g.webkitSpeechRecognition,
+    Phrase: g.SpeechRecognitionPhrase,
+    openMic: media?.getUserMedia
+      ? async () => {
+          // Echo cancellation keeps the game's own sound, from speakers, out of what is heard (stream.md section 8).
+          const stream = await media.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          })
+          return stream.getAudioTracks()[0]
+        }
+      : undefined,
+  }
+}
+
+// ---------- the sense ----------
+
+const LANG = 'en-US'
+const ON_DEVICE: LangOptions = { langs: [LANG], processLocally: true }
+/** What Chrome 158 puts on disk for English, measured: 26 MB of engine and 194 MB of language pack. */
+export const MODEL_BYTES = 220_000_000
+const TICK_MS = 1000
+/** A session that ends sooner than this failed at once; several in a row stop listening. */
+const SHORT_SESSION_MS = 1000
+const MAX_SHORT_SESSIONS = 6
+/** New names reach the recognizer by a restart: no sooner than this into a session, and after this much quiet. */
+const PHRASE_RESTART_MS = 10_000
+const QUIET_MS = 1200
+
+/** Recognition errors that end listening. Others ('no-speech', 'aborted') just end the session, and it restarts. */
+const FATAL: Readonly<Record<string, ListenStop>> = {
+  'not-allowed': 'not-allowed',
+  'service-not-allowed': 'not-allowed',
+  'audio-capture': 'no-microphone',
+  'language-not-supported': 'not-ready',
+}
+
+/** One start() until its stop: the track, the recognizer of the moment, and the timers. */
+interface Run {
+  readonly ears: Ears
+  /** Resolves once recognition has begun, or false when this run ends first. */
+  readonly started: Promise<boolean>
+  readonly began: (ok: boolean) => void
+  track: MediaStreamTrack | null
+  ownTrack: boolean
+  rec: Recognition | null
+  on: boolean
+  sessions: number
+  sessionStart: number
+  shortSessions: number
+  /** The phrase list the current session started with. */
+  phrases: string
+  usePhrases: boolean
+  timers: Set<unknown>
+  offShown: (() => void) | null
+}
+
+const errorName = (e: unknown): string => (e && typeof e === 'object' && 'name' in e ? String(e.name) : '')
+
+export function createSpeech(env: SpeechEnv = browserEnv()): SpeechSense {
+  const listeners = new Set<(e: SpeechEvent) => void>()
+  let support: SpeechSupport = { kind: 'checking' }
+  let names: readonly SpokenName[] = []
+  let topics: TopicWords = DEFAULT_TOPICS
+  let run: Run | null = null
+
+  function send(events: readonly SpeechEvent[]) {
+    for (const e of events)
+      for (const l of [...listeners])
+        try {
+          l(e)
+        } catch (err) {
+          // A listener's own bug must not stop the sense; it is the game's to fix.
+          console.error(err)
+        }
+  }
+
+  function setSupport(next: SpeechSupport): SpeechSupport {
+    if (JSON.stringify(next) === JSON.stringify(support)) return support
+    support = next
+    send([{ type: 'support', support }])
+    return support
+  }
+
+  /** What the browser offers now. Opens no device. */
+  async function probe(): Promise<SpeechSupport> {
+    const R = env.Recognition
+    if (!R) return { kind: 'unsupported', why: env.prefixedOnly ? 'no-on-device' : 'no-api' }
+    if (typeof R.available !== 'function' || !('processLocally' in R.prototype))
+      return { kind: 'unsupported', why: 'no-on-device' }
+    let a: Availability
+    try {
+      a = await R.available(ON_DEVICE)
+    } catch {
+      return { kind: 'unsupported', why: 'no-on-device' }
+    }
+    if (a === 'available') return { kind: 'ready' }
+    if (a === 'downloadable') return { kind: 'downloadable', bytes: MODEL_BYTES }
+    if (a === 'downloading') return { kind: 'downloading', bytes: MODEL_BYTES, since: env.now() }
+    return { kind: 'unsupported', why: 'no-on-device' }
+  }
+
+  async function check(): Promise<SpeechSupport> {
+    const downloading = () => support.kind === 'downloading'
+    if (downloading()) return support
+    const next = await probe()
+    // An install that began while this looked has the newer word.
+    return downloading() ? support : setSupport(next)
+  }
+
+  async function install(): Promise<SpeechSupport> {
+    const R = env.Recognition
+    if (support.kind !== 'downloadable' || !R?.install) return support
+    setSupport({ kind: 'downloading', bytes: MODEL_BYTES, since: env.now() })
+    let failed: 'refused' | 'failed' | null = null
+    try {
+      if (!(await R.install(ON_DEVICE))) failed = 'failed'
+    } catch (e) {
+      failed = errorName(e) === 'NotAllowedError' ? 'refused' : 'failed'
+    }
+    const after = await probe()
+    if (after.kind === 'downloadable' && failed) return setSupport({ ...after, failed })
+    return setSupport(after)
+  }
+
+  function later(r: Run, f: () => void, ms: number) {
+    const id = env.setTimeout(() => {
+      r.timers.delete(id)
+      if (run === r) f()
+    }, ms)
+    r.timers.add(id)
+  }
+
+  function end(r: Run, why: ListenStop): false {
+    if (run !== r) return false
+    run = null
+    for (const id of r.timers) env.clearTimeout(id)
+    r.offShown?.()
+    const rec = r.rec
+    r.rec = null
+    if (rec) {
+      rec.onstart = rec.onresult = rec.onerror = rec.onend = null
+      try {
+        rec.abort()
+      } catch {
+        // Already ended.
+      }
+    }
+    if (r.track) {
+      r.track.removeEventListener('ended', onTrackEnded)
+      if (r.ownTrack) r.track.stop()
+    }
+    send([{ type: 'listening', on: false, why, at: env.now() }])
+    r.began(false)
+    if (why === 'not-ready') void check()
+    return false
+  }
+
+  function onTrackEnded() {
+    if (run) end(run, 'no-microphone')
+  }
+
+  const phraseKey = () => phrasesFor(names).map((p) => p.text).join('|')
+
+  /** One recognition session on the run's track. */
+  function session(r: Run) {
+    const R = env.Recognition!
+    const rec = new R()
+    rec.lang = LANG
+    rec.continuous = true
+    rec.interimResults = true
+    rec.processLocally = true
+    r.phrases = phraseKey()
+    if (r.usePhrases && env.Phrase) {
+      const Phrase = env.Phrase
+      try {
+        rec.phrases = phrasesFor(names).map((p) => new Phrase(p.text, p.boost))
+      } catch {
+        r.usePhrases = false
+      }
+    }
+    rec.onstart = () => {
+      if (r.rec !== rec || r.on) return
+      r.on = true
+      send([{ type: 'listening', on: true, at: env.now() }])
+      r.began(true)
+    }
+    rec.onresult = (e) => {
+      if (r.rec !== rec) return
+      const results = []
+      for (let i = e.resultIndex; i < e.results.length; i++)
+        results.push({ index: i, text: e.results[i][0]?.transcript ?? '', final: e.results[i].isFinal })
+      send(r.ears.hear(results, env.now()))
+    }
+    rec.onerror = (e) => {
+      if (r.rec !== rec) return
+      if (e.error === 'phrases-not-supported') r.usePhrases = false
+      const why = FATAL[e.error]
+      if (why) end(r, why)
+    }
+    rec.onend = () => {
+      if (r.rec !== rec) return
+      r.rec = null
+      again(r)
+    }
+    r.rec = rec
+    r.sessions++
+    r.sessionStart = env.now()
+    r.ears.session(r.sessions, r.sessionStart)
+    try {
+      rec.start(r.track!)
+    } catch {
+      r.rec = null
+      again(r)
+    }
+  }
+
+  /** The session ended: start the next one, at once unless it keeps failing or the page is hidden. */
+  function again(r: Run) {
+    const lasted = env.now() - r.sessionStart
+    r.shortSessions = lasted < SHORT_SESSION_MS ? r.shortSessions + 1 : 0
+    if (r.shortSessions >= MAX_SHORT_SESSIONS) return void end(r, 'failed')
+    if (env.hidden()) {
+      // A hidden page may not listen; wait to be shown rather than spin.
+      r.offShown = env.onShown(() => {
+        r.offShown?.()
+        r.offShown = null
+        if (run === r && !r.rec) session(r)
+      })
+      return
+    }
+    if (r.shortSessions) later(r, () => session(r), 250 * 2 ** (r.shortSessions - 1))
+    else session(r)
+  }
+
+  function tick(r: Run) {
+    if (r.on) send(r.ears.tick(env.now()))
+    const now = env.now()
+    const stale = r.usePhrases && env.Phrase && r.phrases !== phraseKey()
+    const quiet = !r.ears.midSentence() && now - r.ears.lastHeardAt() >= QUIET_MS
+    if (r.rec && stale && quiet && now - r.sessionStart >= PHRASE_RESTART_MS) r.rec.stop()
+    later(r, () => tick(r), TICK_MS)
+  }
+
+  async function begin(r: Run, given: MediaStreamTrack | undefined): Promise<boolean> {
+    const s = await check()
+    if (run !== r) return false
+    if (s.kind !== 'ready') return end(r, 'not-ready')
+    let track = given
+    if (!track) {
+      if (!env.openMic) return end(r, 'no-microphone')
+      try {
+        track = await env.openMic()
+      } catch (e) {
+        const n = errorName(e)
+        return end(r, n === 'NotAllowedError' || n === 'SecurityError' ? 'not-allowed' : 'no-microphone')
+      }
+      if (run !== r) {
+        track.stop()
+        return false
+      }
+      r.ownTrack = true
+    }
+    r.track = track
+    if (track.readyState === 'ended') return end(r, 'no-microphone')
+    track.addEventListener('ended', onTrackEnded)
+    session(r)
+    later(r, () => tick(r), TICK_MS)
+    return true
+  }
+
+  function start(track?: MediaStreamTrack): Promise<boolean> {
+    if (run) return run.started
+    let began: (ok: boolean) => void = () => {}
+    const started = new Promise<boolean>((res) => (began = res))
+    const r: Run = {
+      ears: createEars(names, topics),
+      started,
+      began: (ok) => began(ok),
+      track: null,
+      ownTrack: false,
+      rec: null,
+      on: false,
+      sessions: 0,
+      sessionStart: env.now(),
+      shortSessions: 0,
+      phrases: '',
+      usePhrases: true,
+      timers: new Set(),
+      offShown: null,
+    }
+    run = r
+    begin(r, track).catch(() => end(r, 'failed'))
+    return started
+  }
+
+  void check()
+
+  return {
+    support: () => support,
+    check,
+    install,
+    start,
+    stop() {
+      if (run) end(run, 'stopped')
+    },
+    setNames(next) {
+      names = next
+      run?.ears.setNames(next)
+    },
+    setTopics(next) {
+      topics = next
+      run?.ears.setTopics(next)
+    },
+    subscribe(l) {
+      listeners.add(l)
+      return () => void listeners.delete(l)
+    },
+  }
+}
