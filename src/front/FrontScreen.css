@@ -1,12 +1,18 @@
+/* "Legends of Vibe Coding", from look.md section 11 and spikes/look/front.css. Every token is scoped to .front, so
+   nothing here reaches either game. Sizes are in --u, 1px at the mock's 1440x900, so the composition scales whole. */
 .front {
-  --u: max(0.48px, min(1px, calc(100vw / 1440), calc(100dvh / 900)));
+  /* 64px of gutter leaves room for the picked card's lift, scale and glow at tablet widths. */
+  --u: max(0.48px, min(1px, calc((100vw - 64px) / 860), calc(100dvh / 900)));
+  --extra-height: max(0px, calc(100dvh - 900 * var(--u)));
+  /* Balance the mock's top and bottom padding before splitting any remaining height. */
+  --extra-top: max(0px, calc((var(--extra-height) - 24 * var(--u)) / 2));
   --sm-text: #e9eff0;
   --sm-text-2: #a2b4b9;
-  --sm-text-3: #6d8187;
   --sm-live: #ff3d4a;
   --sm-hype-2: #ffd15c;
   --sm-rainbow: linear-gradient(90deg, #ff5f6d, #ffb347, #fff275, #6ff7a8, #6fd3ff, #a98bff, #ff7ad9, #ff5f6d);
-  --sm-transition: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sm-transition: 220ms var(--sm-ease);
 
   position: relative;
   isolation: isolate;
@@ -14,7 +20,7 @@
   flex-direction: column;
   align-items: center;
   min-height: 100dvh;
-  padding: calc(58 * var(--u)) 16px calc(34 * var(--u));
+  padding: calc(58 * var(--u) + var(--extra-top)) 16px calc(34 * var(--u) + var(--extra-height) - var(--extra-top));
   overflow: clip;
   background: #0f1113;
   font-family: 'Archivo Variable', system-ui, sans-serif;
@@ -32,6 +38,7 @@
 
 .front .spot {
   position: absolute;
+  z-index: -2;
   top: calc(40 * var(--u));
   width: calc(900 * var(--u));
   height: calc(900 * var(--u));
@@ -53,6 +60,7 @@
 .front::after {
   content: '';
   position: absolute;
+  z-index: -1;
   inset: auto 0 0;
   height: calc(240 * var(--u));
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
@@ -414,6 +422,20 @@
   opacity: 0.55;
 }
 
+@media (width >= 700px) and (prefers-reduced-motion: no-preference) {
+  .front [data-picked='true'] .lc-inner::after {
+    animation: front-foil-sweep 700ms var(--sm-ease);
+    transition: none;
+  }
+}
+
+/* The band sweeps in from the left and settles where it rests, so the foil never leaves and pops back. */
+@keyframes front-foil-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
 .front .front-keys {
   position: relative;
   margin-top: auto;
@@ -442,22 +464,21 @@
   position: relative;
   margin: calc(25 * var(--u)) 0 0;
   text-align: center;
-  color: var(--sm-text-3);
-  font-size: 11px;
+  color: #8b9da2;
+  font-size: max(12px, calc(12 * var(--u)));
 }
 
 @media (width < 700px) {
   .front {
+    --u: max(0.48px, min(1px, calc(100vw / 1440), calc(100dvh / 900)));
     padding: 38px 16px 26px;
   }
 
   .front::after {
-    z-index: -1;
     height: 240px;
   }
 
   .front .spot {
-    z-index: -2;
     width: min(670px, 140vw);
     height: min(670px, 140vw);
   }

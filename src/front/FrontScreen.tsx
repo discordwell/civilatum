@@ -1,6 +1,6 @@
 // (user, 2026-12-14) "Both games will stay under the same screen but the screen is going to say 'Legends of Vibe
 // Coding' and you're going to choose between Civilatum and ... Streamer Mode, which is what we're going to call it."
-import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
+import { StrictMode, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/archivo/wdth.css'
 import '@fontsource-variable/anybody/standard-italic.css'
@@ -79,6 +79,7 @@ function MiniDesk() {
 }
 
 export function FrontScreen() {
+  const cardIdPrefix = useId()
   const [picked, setPicked] = useState(readPick)
   const [best] = useState(readBestDays)
   const pickedRef = useRef(picked)
@@ -130,41 +131,48 @@ export function FrontScreen() {
       <span className="spot sm" aria-hidden="true" />
       <h1 className="legends">Legends of Vibe Coding</h1>
       <nav className="cards" aria-label="Games">
-        {CARDS.map((card) => (
-          <a
-            key={card.id}
-            ref={(link) => { links.current[card.id] = link }}
-            className={`legend ${card.style}-card`}
-            data-picked={picked === card.id ? 'true' : undefined}
-            href={gameHref(card.id)}
-            aria-label={card.name}
-            onPointerEnter={(e) => {
-              pick(card.id)
-              const active = document.activeElement
-              if (active === links.current.civilatum || active === links.current.streamer) {
-                e.currentTarget.focus({ preventScroll: true })
-              }
-            }}
-            onFocus={() => pick(card.id)}
-            onClick={() => rememberPick(card.id)}
-          >
-            <div className="lc-inner">
-              <header className={`lc-name ${card.style}-name`}>{card.name}</header>
-              {card.id === 'civilatum' ? (
-                <div className="lc-art civ-art"><img className="civ-map" src={mapUrl} alt="" /></div>
-              ) : <MiniDesk />}
-              <p className="lc-type">{card.who}</p>
-              <p className="lc-line">{card.pitch}</p>
-              <div className="lc-foot">
-                {card.id === 'streamer' && <span className="lc-best lc-new">New</span>}
-                {card.id === 'civilatum' && best !== undefined && (
-                  <span className="lc-best">Best <b>{best} {best === 1 ? 'day' : 'days'}</b></span>
-                )}
-                <kbd className="lc-key">{card.key}</kbd>
+        {CARDS.map((card) => {
+          const nameId = `${cardIdPrefix}-${card.id}-name`
+          const typeId = `${cardIdPrefix}-${card.id}-type`
+          const pitchId = `${cardIdPrefix}-${card.id}-pitch`
+
+          return (
+            <a
+              key={card.id}
+              ref={(link) => { links.current[card.id] = link }}
+              className={`legend ${card.style}-card`}
+              data-picked={picked === card.id ? 'true' : undefined}
+              href={gameHref(card.id)}
+              aria-labelledby={nameId}
+              aria-describedby={`${typeId} ${pitchId}`}
+              onPointerEnter={(e) => {
+                pick(card.id)
+                const active = document.activeElement
+                if (active === links.current.civilatum || active === links.current.streamer) {
+                  e.currentTarget.focus({ preventScroll: true })
+                }
+              }}
+              onFocus={() => pick(card.id)}
+              onClick={() => rememberPick(card.id)}
+            >
+              <div className="lc-inner">
+                <header id={nameId} className={`lc-name ${card.style}-name`}>{card.name}</header>
+                {card.id === 'civilatum' ? (
+                  <div className="lc-art civ-art"><img className="civ-map" src={mapUrl} alt="" /></div>
+                ) : <MiniDesk />}
+                <p id={typeId} className="lc-type">{card.who}</p>
+                <p id={pitchId} className="lc-line">{card.pitch}</p>
+                <div className="lc-foot">
+                  {card.id === 'streamer' && <span className="lc-best lc-new">New</span>}
+                  {card.id === 'civilatum' && best !== undefined && (
+                    <span className="lc-best">Best <b>{best} {best === 1 ? 'day' : 'days'}</b></span>
+                  )}
+                  <kbd className="lc-key">{card.key}</kbd>
+                </div>
               </div>
-            </div>
-          </a>
-        ))}
+            </a>
+          )
+        })}
       </nav>
       <div className="front-keys">
         <span><kbd>←</kbd><kbd>→</kbd> Choose</span>
