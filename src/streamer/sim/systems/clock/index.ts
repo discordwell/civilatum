@@ -1,0 +1,70 @@
+// The clock's slice and rules. The core runs the day's transitions (bench, live, summary) because they call every
+// system; this system keeps time while live, asks for the stream to end, and decides on that end whether the run goes
+// on, is won or is lost.
+import type { GameState, System } from '../../types'
+import { emit } from '../../util'
+import { CLOCK } from './tuning'
+import type { EndReason, Score } from './types'
+
+export { CLOCK }
+
+export const clockSystem: System = {
+  id: 'clock',
+  init(s) {
+    s.clock = { day: 1, phase: 'bench', sec: 0, paused: false, ending: null, endedBy: null, deadStreak: 0, score: null, lostBy: null }
+  },
+  tick(s, dt) {
+    s.clock.sec = Math.min(CLOCK.liveSec, s.clock.sec + dt)
+    if (s.clock.sec >= CLOCK.liveSec) endStreamSoon(s, 'time')
+  },
+  handle(s, a) {
+    if (a.type !== 'clock/pause') return false
+    if (s.clock.phase === 'live') s.clock.paused = a.paused
+    return true
+  },
+  // Runs first at the end of a stream (clock is first in SYSTEMS), so every later system sees the phase it ends in.
+  onDayEnd(s) {
+    const c = s.clock
+    if (c.endedBy === 'won') {
+      c.phase = 'won'
+      c.score = { day: c.day, sec: c.sec }
+      emit(s, { type: 'clock/won', day: c.day, sec: c.sec })
+      return
+    }
+    c.deadStreak = c.endedBy === 'dead' ? c.deadStreak + 1 : 0
+    const lostBy = c.deadStreak >= CLOCK.deadStreakLoses ? 'channel' : c.day >= CLOCK.lastDay ? 'season' : null
+    if (lostBy) {
+      c.phase = 'lost'
+      c.lostBy = lostBy
+      emit(s, { type: 'clock/lost', by: lostBy })
+    } else c.phase = 'summary'
+  },
+}
+
+/**
+ * Ask for the stream to end when this tick is done. Publishing wins over anything else asked in the same tick; any
+ * other first request stands.
+ */
+export function endStreamSoon(s: GameState, why: EndReason): void {
+  if (s.clock.phase !== 'live') return
+  if (s.clock.ending === null || why === 'won') s.clock.ending = why
+}
+
+/** The build calls this the moment the game is published: the stream turns into the launch and the run is won. */
+export function publish(s: GameState): void {
+  endStreamSoon(s, 'won')
+}
+
+/** The stream's wall clock: '12:00 PM' at 0 s, '6:28 PM' at 194 s, '12:00 AM' at 360 s. */
+export function clockLabel(sec: number): string {
+  const min = Math.floor(CLOCK.startMin + sec * CLOCK.minPerSec)
+  const h24 = Math.floor(min / 60) % 24
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12
+  return `${h12}:${String(min % 60).padStart(2, '0')} ${h24 < 12 ? 'AM' : 'PM'}`
+}
+
+/** Real seconds of the season used before publishing: the number best scores compare. */
+export const scoreValue = (score: Score): number => (score.day - 1) * CLOCK.liveSec + score.sec
+
+/** 'Published on day 4 at 6:28 PM'. */
+export const scoreLabel = (score: Score): string => `Published on day ${score.day} at ${clockLabel(score.sec)}`

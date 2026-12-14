@@ -1,0 +1,249 @@
+// The senses system: what the player's mouth and face are doing, from the microphone, speech, the camera or the keys.
+// Each sense arrives as an action; this keeps the talk meter, the face and its swings, the words just heard, and the
+// two-track combo (talking while typing). What they are worth to chat is the audience system's business.
+import type { Action, GameState, System } from '../../types'
+import { clamp, emit, pushSpan, spanShare } from '../../util'
+import { SENSES } from './tuning'
+import type { Expr, SensesAction, SensesState, Valence, Via } from './types'
+
+export { SENSES }
+
+/** A time long before any stream's 0 s. Not -Infinity: a save is JSON, and JSON has no infinities. */
+const LONG_AGO = -1e9
+
+const isSenses = (a: Action): a is SensesAction => a.type.startsWith('stream/')
+
+function fresh(config: SensesState['config'], camera: SensesState['camera'], bestTwoTrackSec: number): SensesState {
+  return {
+    config,
+    voice: { speaking: false, level: 0, yell: false, at: LONG_AGO },
+    say: { chars: 0, airUntil: 0 },
+    talking: false,
+    talkLog: [],
+    silentSec: 0,
+    camera,
+    hold: { expr: 'neutral', until: 0 },
+    expr: 'neutral',
+    neutralSec: 0,
+    faceLog: [],
+    heard: [],
+    speechGestureAt: LONG_AGO,
+    twoTrack: { combo: 0, credit: 0, armed: true, keyAt: LONG_AGO, mash: false, words: [] },
+    today: { liveSec: 0, talkSec: 0, deadAirSec: 0, twoTrackSec: 0 },
+    bestTwoTrackSec,
+  }
+}
+
+export const sensesSystem: System = {
+  id: 'senses',
+  init(s) {
+    s.senses = fresh({ mic: 'off', camera: false }, null, 0)
+  },
+  // Times are clock seconds, which start again at 0 each stream: today starts clean. The camera reports only changes,
+  // so its last read carries over.
+  onGoLive(s) {
+    const v = s.senses
+    s.senses = fresh(v.config, v.camera && { expr: v.camera.expr, at: 0 }, v.bestTwoTrackSec)
+  },
+  onDayEnd(s) {
+    s.senses.bestTwoTrackSec = Math.max(s.senses.bestTwoTrackSec, s.senses.today.twoTrackSec)
+  },
+  tick(s, dt) {
+    const v = s.senses
+    const now = s.clock.sec
+    v.talking = micSpeaking(s) || now < v.say.airUntil
+    pushSpan(v.talkLog, v.talking, dt, SENSES.talkWindowSec)
+    const wasSilent = v.silentSec
+    v.silentSec = v.talking ? 0 : v.silentSec + dt
+    if (wasSilent < SENSES.deadAirSec && v.silentSec >= SENSES.deadAirSec) emit(s, { type: 'stream/deadAir' })
+    v.today.liveSec += dt
+    if (v.talking) v.today.talkSec += dt
+    if (v.silentSec > SENSES.deadAirSec) v.today.deadAirSec += dt
+
+    // The face: a held emote or reaction first, else the camera's read, else (keys) neutral, drifting to bored.
+    const base: Expr = v.config.camera && v.camera ? v.camera.expr : 'neutral'
+    v.neutralSec = base === 'neutral' ? v.neutralSec + dt : 0
+    const resting: Expr = base === 'neutral' && v.neutralSec > SENSES.boredAfterSec ? 'bored' : base
+    v.expr = now < v.hold.until ? v.hold.expr : resting
+    pushSpan(v.faceLog, v.expr, dt, SENSES.faceWindowSec)
+
+    v.heard = v.heard.filter((h) => now - h.at <= SENSES.heardKeepSec)
+
+    // Two-track: the microphone hears you while a prompt key went in within the last half second.
+    const t = v.twoTrack
+    const on = micSpeaking(s) && now - t.keyAt <= SENSES.twoTrackKeySec
+    t.combo = clamp(t.combo + (on ? SENSES.twoTrackUp * (t.mash ? 0.5 : 1) : -SENSES.twoTrackDown) * dt, 0, 1)
+    t.credit = twoTrackCredit(s)
+    if (on) v.today.twoTrackSec += dt
+    if (t.armed && t.combo >= 1) {
+      t.armed = false
+      emit(s, { type: 'stream/twoTrackFull' })
+    } else if (!t.armed && t.combo < SENSES.twoTrackRearm) t.armed = true
+  },
+  handle(s, a) {
+    if (!isSenses(a)) return false
+    const v = s.senses
+    const now = s.clock.sec
+    if (a.type === 'stream/senses') v.config = { mic: a.mic, camera: a.camera }
+    else if (a.type === 'stream/face') {
+      const was = v.camera?.expr
+      v.camera = { expr: a.expr, at: now }
+      const reacts = s.clock.phase === 'live' && a.expr !== was && (a.expr === 'happy' || a.expr === 'frustrated')
+      if (reacts) gesture(s, a.expr === 'happy' ? 1 : -1, 'camera')
+    }
+    if (s.clock.phase !== 'live') return true
+    switch (a.type) {
+      case 'stream/voice': {
+        const yelled = a.yell && !(v.voice.yell && now - v.voice.at <= SENSES.voiceStaleSec)
+        v.voice = { speaking: a.speaking, level: a.level, yell: a.yell, at: now }
+        if (yelled) gesture(s, 0, 'voice')
+        break
+      }
+      case 'stream/heard': {
+        const words = a.words.map(soundKey).filter((w) => w.length > 0)
+        if (words.length === 0) break
+        v.heard.push({ words, at: now })
+        emit(s, { type: 'stream/words', words, final: a.final })
+        const shout = words.find((w) => w in SENSES.exclaim)
+        if (shout && now - v.speechGestureAt >= SENSES.speechGestureGapSec) {
+          v.speechGestureAt = now
+          gesture(s, SENSES.exclaim[shout]!, 'speech')
+        }
+        break
+      }
+      case 'stream/emote':
+        v.hold = { expr: a.expr, until: now + SENSES.emoteSec }
+        gesture(s, a.expr === 'happy' ? 1 : -1, 'keys')
+        break
+      case 'stream/say':
+        v.say.chars = Math.min(SENSES.sayMaxChars, v.say.chars + Math.max(0, Math.floor(a.keys)))
+        break
+      case 'stream/sayEnter': {
+        const chars = v.say.chars
+        if (chars === 0) break
+        v.say.chars = 0
+        v.say.airUntil = Math.min(now + SENSES.airQueueMaxSec, Math.max(now, v.say.airUntil) + chars / SENSES.airCharsPerSec)
+        emit(s, a.to === undefined ? { type: 'stream/said', chars } : { type: 'stream/said', chars, to: a.to })
+        break
+      }
+    }
+    return true
+  },
+}
+
+function gesture(s: GameState, valence: Valence, via: Via): void {
+  emit(s, { type: 'stream/gesture', valence, via })
+}
+
+/** The microphone hears speech now (a report within the last half second). Say lines are not the microphone. */
+function micSpeaking(s: GameState): boolean {
+  const v = s.senses
+  return v.config.mic !== 'off' && v.voice.speaking && s.clock.sec - v.voice.at <= SENSES.voiceStaleSec
+}
+
+/**
+ * How sure the game is that talk and typing are two tracks. Keys alone: 0, one keyboard carries one track. Voice
+ * level: 0.7, it cannot tell what you said. Speech: 1, or 0.3 when what you just said is the prompt read aloud.
+ */
+function twoTrackCredit(s: GameState): number {
+  const v = s.senses
+  if (v.config.mic === 'off') return 0
+  const said = v.heard.filter((h) => s.clock.sec - h.at <= 3).flatMap((h) => h.words)
+  if (v.config.mic === 'level' || said.length === 0 || v.twoTrack.words.length === 0) return SENSES.creditLevel
+  const prompt = new Set(v.twoTrack.words)
+  const shared = said.filter((w) => prompt.has(w)).length / said.length
+  return shared >= SENSES.readAloudShare ? SENSES.creditReadAloud : SENSES.creditSpeech
+}
+
+// ---------- for other systems ----------
+
+/** Share of the last 10 s spent talking, 0..1. */
+export const talkShare = (s: GameState): number => spanShare(s.senses.talkLog, (t) => t)
+
+/**
+ * The face over the last 30 s: the shares of happy, frustrated and bored (away included), and the swings between
+ * happy and frustrated, a neutral gap of up to 3 s between them still counting.
+ */
+export function faceStats(s: GameState): { happy: number; frustrated: number; bored: number; swings: number } {
+  const log = s.senses.faceLog
+  let swings = 0
+  let pole: Expr | null = null
+  let gap = 0
+  for (const x of log) {
+    if (x.v === 'happy' || x.v === 'frustrated') {
+      if (pole && pole !== x.v && gap <= 3) swings++
+      pole = x.v
+      gap = 0
+    } else if (x.v === 'neutral') gap += x.sec
+    else pole = null
+  }
+  return {
+    happy: spanShare(log, (e) => e === 'happy'),
+    frustrated: spanShare(log, (e) => e === 'frustrated'),
+    bored: spanShare(log, (e) => e === 'bored' || e === 'away'),
+    swings,
+  }
+}
+
+/** A reaction holds the face on its expression for a while (stream.md 6). */
+export function holdFace(s: GameState, expr: Expr, sec: number): void {
+  const v = s.senses
+  v.hold = { expr, until: Math.max(v.hold.expr === expr ? v.hold.until : 0, s.clock.sec + sec) }
+}
+
+/**
+ * The harness calls this for each key that advanced a prompt: two-track reads it. `mash` for mashed input, `words`
+ * the prompt's words, so reading it aloud earns less.
+ */
+export function notePromptKey(s: GameState, prompt: { mash: boolean; words: readonly string[] }): void {
+  const t = s.senses.twoTrack
+  t.keyAt = s.clock.sec
+  t.mash = prompt.mash
+  t.words = prompt.words.map(soundKey).filter((w) => w.length > 0)
+}
+
+/**
+ * A word as speech matching compares it: lower case, letters and digits only, sounds that spell alike made one
+ * (ph f, ck c q k, z s), and doubled letters single. "Let's GOOO" is lets, go; "MoonDad" is mondad.
+ */
+export function soundKey(word: string): string {
+  return word
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .replace(/ph/g, 'f')
+    .replace(/ck|c|q/g, 'k')
+    .replace(/z/g, 's')
+    .replace(/(.)\1+/g, '$1')
+}
+
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    let diag = row[0]!
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const up = row[j]!
+      row[j] = Math.min(up + 1, row[j - 1]! + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1))
+      diag = up
+    }
+  }
+  return row[b.length]!
+}
+
+/** Two spoken forms match: equal sound keys, or at most one edit per five letters of the target. */
+export function soundsLike(heard: string, target: string): boolean {
+  const a = soundKey(heard)
+  const b = soundKey(target)
+  return b.length > 0 && editDistance(a, b) <= Math.floor(b.length / 5)
+}
+
+/**
+ * Did the player say `target` in the last `sec` seconds? A name said as two words ("moon dad") matches it written as
+ * one, so runs of up to three heard words are tried joined.
+ */
+export function heardMatch(s: GameState, target: string, sec: number): boolean {
+  const words = s.senses.heard.filter((h) => s.clock.sec - h.at <= sec).flatMap((h) => h.words)
+  for (let i = 0; i < words.length; i++)
+    for (let n = 1; n <= 3 && i + n <= words.length; n++) if (soundsLike(words.slice(i, i + n).join(''), target)) return true
+  return false
+}

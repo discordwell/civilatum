@@ -1,0 +1,250 @@
+import { describe, expect, it } from 'vitest'
+import { act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, talking } from '../../testkit'
+import type { Script } from '../../testkit'
+import type { GameState } from '../../types'
+import { AUDIENCE, bump, faceFactor, feedAudience, interestTarget, openMoment, sourceValue, viewerTarget } from '.'
+
+/** A stream that holds chat: Gacha Gamblor on air, the microphone hearing talk, a grin on camera. */
+function engagedLive(day = 1): GameState {
+  const s = newGame()
+  act(s, { type: 'stream/senses', mic: 'level', camera: true }, { type: 'desk/show', pane: 'gacha' })
+  for (let d = 1; d < day; d++) {
+    playStream(s, both(talking, smile))
+    nextDay(s)
+  }
+  goLive(s)
+  act(s, { type: 'stream/face', expr: 'happy' })
+  return s
+}
+const smile: Script = (s) => act(s, { type: 'stream/face', expr: 'happy' })
+
+describe('what each source is worth (stream.md 3)', () => {
+  it('Gacha Gamblor grows with the drop rate, steady being best per ball', () => {
+    const s = newGame()
+    const at = (rate: number) => {
+      feedAudience(s, { gacha: { rate, bet: 0, auto: false } })
+      return sourceValue(s, 'gacha')
+    }
+    expect([0.25, 0.5, 1, 2, 3].map((r) => +at(r).toFixed(2))).toEqual([0.43, 0.74, 1.14, 1.47, 1.56])
+    expect(at(0.05)).toBe(-0.3) // an idle machine is worse than nothing
+  })
+
+  it('code is as good as Gacha on day 1 and weak once its novelty is spent', () => {
+    const s = newGame()
+    expect(sourceValue(s, 'terminal')).toBe(1.25)
+    s.audience.novelty.code = 0.35
+    expect(sourceValue(s, 'terminal')).toBeCloseTo(0.6)
+  })
+
+  it('the game window is worth little until the game is playable, then as much as Gacha while playtesting', () => {
+    const s = newGame()
+    expect(sourceValue(s, 'roblox')).toBeCloseTo(0.15)
+    feedAudience(s, { progress: 0.85, playtesting: true })
+    expect(sourceValue(s, 'roblox')).toBeCloseTo(1.45, 2)
+  })
+
+  it('Overlock left idle is worse than an empty frame', () => {
+    const s = newGame()
+    feedAudience(s, { overlock: { perf: 0.7, autopilot: false, idle: false } })
+    expect(sourceValue(s, 'overlock')).toBeCloseTo(1.09)
+    feedAudience(s, { overlock: { perf: 0, autopilot: false, idle: true } })
+    expect(sourceValue(s, 'overlock')).toBeLessThan(sourceValue(s, 'empty'))
+  })
+
+  it('with the guests in chat code is worth at least 1.7, and their leaving freshens it', () => {
+    const s = newGame()
+    s.audience.novelty.code = 0.2
+    feedAudience(s, { guests: true })
+    expect(sourceValue(s, 'terminal')).toBe(1.7)
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
+    goLive(s)
+    playSec(s, 60, talking)
+    expect(s.audience.novelty.code).toBeCloseTo(0.2)
+    feedAudience(s, { guests: false })
+    playSec(s, 0.1, talking)
+    expect(s.audience.novelty.code).toBeCloseTo(0.5, 2)
+  })
+})
+
+describe('novelty', () => {
+  it('wears while a source is on air and comes back off air, code only up to where the day opened', () => {
+    const s = newGame()
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
+    goLive(s)
+    playSec(s, 300, talking)
+    expect(s.audience.novelty.code).toBeCloseTo(Math.exp(-1), 2)
+    act(s, { type: 'desk/show', pane: 'gacha' })
+    playSec(s, 59, talking)
+    expect(s.audience.novelty.code).toBeCloseTo(Math.exp(-1) + 59 / 900, 2)
+    expect(s.audience.novelty.gacha).toBeLessThan(1)
+    playUntil(s, () => false, talking)
+    nextDay(s)
+    goLive(s)
+    expect(s.audience.novelty.gacha).toBe(1) // fresh each morning
+    expect(s.audience.novelty.code).toBeLessThan(0.6) // code is not: it is the run's
+  })
+
+  it('makes the game window fresh at each new tier', () => {
+    const s = newGame()
+    s.audience.novelty.game = 0.5
+    feedAudience(s, { tier: 1 })
+    goLive(s)
+    playSec(s, 0.1)
+    expect(s.audience.novelty.game).toBe(1)
+  })
+})
+
+describe('interest', () => {
+  it('settles where S puts it: S 1.0 at 60, never pinned at 100', () => {
+    expect(interestTarget(1)).toBeCloseTo(59.7, 0)
+    expect(interestTarget(0.5)).toBeCloseTo(36.5, 0)
+    expect(interestTarget(2.2)).toBeLessThan(90)
+  })
+
+  it('shows a change on stream within about ten seconds', () => {
+    const s = engagedLive(2)
+    playSec(s, 60, talking)
+    const settled = s.audience.interest
+    expect(settled).toBeGreaterThan(55)
+    act(s, { type: 'desk/air', pane: 'gacha', zone: 'off' }) // the frame goes empty
+    playSec(s, 10, talking)
+    expect(s.audience.interest).toBeLessThan(settled / 2)
+  })
+
+  it('drops when nobody talks: a silent stream dies within a couple of minutes, whatever is on it', () => {
+    const s = engagedLive(2)
+    playSec(s, 30, talking)
+    playUntil(s, () => false) // silence from here
+    expect(s.clock.endedBy).toBe('dead')
+    expect(s.clock.sec).toBeLessThan(150)
+  })
+
+  it('ends the stream after 15 s at zero, and day 1 cannot die', () => {
+    const one = newGame()
+    playStream(one)
+    expect(one.clock.endedBy).toBe('time')
+    expect(one.audience.today.closeInterest).toBe(AUDIENCE.day1Floor)
+    nextDay(one)
+    goLive(one)
+    const events = playUntil(one, () => false)
+    const zeroAt = events.findIndex((e) => e.type === 'audience/zero')
+    expect(zeroAt).toBeGreaterThan(-1)
+    expect(one.clock.endedBy).toBe('dead')
+    expect(one.audience.deadSec).toBeCloseTo(15, 0)
+  })
+
+  it('opens each day from how the last one closed: 55 on day 1, 30 after a dead stream', () => {
+    const s = newGame()
+    goLive(s)
+    expect(s.audience.interest).toBe(55)
+    playUntil(s, () => false)
+    nextDay(s)
+    goLive(s)
+    expect(s.audience.interest).toBeCloseTo(50 + 0.4 * (AUDIENCE.day1Floor - 50))
+    playUntil(s, () => false)
+    nextDay(s)
+    goLive(s)
+    expect(s.audience.interest).toBe(30)
+  })
+})
+
+describe('engagement', () => {
+  it('a face kept off stream earns no more than a neutral one', () => {
+    const s = engagedLive()
+    playSec(s, 30, both(talking, smile))
+    expect(faceFactor(s)).toBe(1)
+    act(s, { type: 'desk/minimize', window: s.desk.windows.find((w) => w.tabs[0] === 'facecam')!.id })
+    playSec(s, 0.1, both(talking, smile))
+    expect(faceFactor(s)).toBe(AUDIENCE.faceHidden)
+  })
+
+  it('answering chat is worth more than ignoring it', () => {
+    const run = (asksAnswered: number) => {
+      const s = engagedLive()
+      feedAudience(s, { asksAnswered })
+      playSec(s, 60, both(talking, smile))
+      return s.audience.interest
+    }
+    expect(run(1)).toBeGreaterThan(run(0) + 5)
+  })
+})
+
+describe('moments', () => {
+  it('pay a matching reaction its size and a mismatched one half', () => {
+    const s = engagedLive()
+    playSec(s, 5, talking)
+    openMoment(s, { kind: 'jackpot', valence: 1, size: 5 })
+    let before = s.audience.interest
+    act(s, { type: 'stream/emote', expr: 'happy' })
+    expect(s.audience.interest - before).toBeCloseTo(5)
+    expect(s.audience.today.clip).toMatchObject({ kind: 'jackpot', size: 5, expr: 'happy' })
+    openMoment(s, { kind: 'death', valence: -1, size: 2 })
+    before = s.audience.interest
+    act(s, { type: 'stream/emote', expr: 'happy' }) // smiling through a death is a good sport
+    expect(s.audience.interest - before).toBeCloseTo(1)
+  })
+
+  it('cost interest when a big one passes with no reaction', () => {
+    const s = engagedLive()
+    const control = engagedLive()
+    playSec(s, 5, talking)
+    playSec(control, 5, talking)
+    openMoment(s, { kind: 'near miss', valence: -1, size: 3 })
+    const events = playSec(s, 3, talking)
+    playSec(control, 3, talking)
+    expect(events.map((e) => e.type)).toContain('audience/missed')
+    expect(control.audience.interest - s.audience.interest).toBeGreaterThan(1)
+  })
+
+  it('from a source off air are not seen', () => {
+    const s = engagedLive()
+    playSec(s, 1, talking)
+    expect(openMoment(s, { kind: 'agent', valence: 1, size: 2, source: 'terminal', minShare: AUDIENCE.agentMinShare })).toBe(false)
+    expect(openMoment(s, { kind: 'epic', valence: 1, size: 1, source: 'gacha' })).toBe(true)
+  })
+
+  it('a bump never takes interest outside its range', () => {
+    const s = engagedLive()
+    bump(s, 500)
+    expect(s.audience.interest).toBe(100)
+    bump(s, -500)
+    expect(s.audience.interest).toBe(AUDIENCE.day1Floor)
+  })
+})
+
+describe('viewers and fans', () => {
+  /** Hold interest at a level, as if chat sat there, and watch viewers follow. */
+  const holdAt = (level: number): Script => (s) => {
+    s.audience.interest = level
+  }
+
+  it('follow interest, and leave twice as fast as they come back', () => {
+    const gainOf = (level: number) => {
+      const s = engagedLive()
+      playSec(s, 120, holdAt(50))
+      const from = s.audience.viewers
+      const to = viewerTarget(s.audience.fans, level)
+      playSec(s, 10, holdAt(level))
+      return (s.audience.viewers - from) / (to - from)
+    }
+    const up = gainOf(80)
+    const down = gainOf(20)
+    expect(up).toBeCloseTo(1 - Math.exp(-10 / 20), 1)
+    expect(down).toBeCloseTo(1 - Math.exp(-10 / 10), 1)
+  })
+
+  it('fans grow while viewers outnumber them, carry to the next day, and stop at the cap', () => {
+    const s = engagedLive()
+    const fans0 = s.audience.fans
+    playSec(s, 120, holdAt(90))
+    expect(s.audience.fans).toBeGreaterThan(fans0)
+    playUntil(s, () => false, holdAt(90))
+    const carried = s.audience.fans
+    nextDay(s)
+    goLive(s)
+    expect(s.audience.fans).toBe(carried)
+    s.audience.fans = AUDIENCE.fanCap
+    playSec(s, 30, holdAt(100))
+    expect(s.audience.fans).toBeLessThanOrEqual(AUDIENCE.fanCap)
+  })
+})

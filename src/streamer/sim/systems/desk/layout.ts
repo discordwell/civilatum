@@ -1,0 +1,505 @@
+// The window system's rules, as pure functions over a DeskState (look.md sections 3 to 8). Every action lands on
+// whole cells; drags, ghosts and hot zones are the UI's and never reach the sim, only where a window lands.
+import { COLS, ROWS } from './types'
+import type { DeskAction, DeskLayout, DeskState, DeskWindow, OnAir, PaneId, PaneKind, Rect, Source, Zone } from './types'
+import { DEFAULT_FRAME, FRAME_MIN, GRID_PX, KINDS, PANE_HOME, PRESETS } from './tuning'
+
+export const kindOf = (p: PaneId): PaneKind => (p.startsWith('term:') ? 'terminal' : (p as PaneKind))
+
+/** The smallest rect a window of these tabs fits: each kind's minimum, the largest of them. */
+export function minOf(tabs: readonly PaneId[]): { w: number; h: number } {
+  let w = 1
+  let h = 1
+  for (const p of tabs) {
+    w = Math.max(w, KINDS[kindOf(p)].min.w)
+    h = Math.max(h, KINDS[kindOf(p)].min.h)
+  }
+  return { w, h }
+}
+
+const isFace = (w: DeskWindow): boolean => w.tabs[0] === 'facecam'
+const same = (a: Rect, b: Rect): boolean => a.c === b.c && a.r === b.r && a.w === b.w && a.h === b.h
+const area = (r: Rect): number => r.w * r.h
+
+function overlap(a: Rect, b: Rect): number {
+  const w = Math.min(a.c + a.w, b.c + b.w) - Math.max(a.c, b.c)
+  const h = Math.min(a.r + a.h, b.r + b.h) - Math.max(a.r, b.r)
+  return w > 0 && h > 0 ? w * h : 0
+}
+
+/** `a` lies wholly inside `b`. */
+const inside = (a: Rect, b: Rect): boolean => a.c >= b.c && a.r >= b.r && a.c + a.w <= b.c + b.w && a.r + a.h <= b.r + b.h
+
+export function inGrid(r: Rect): boolean {
+  return [r.c, r.r, r.w, r.h].every(Number.isInteger) && r.c >= 0 && r.r >= 0 && r.w >= 1 && r.h >= 1 && r.c + r.w <= COLS && r.r + r.h <= ROWS
+}
+
+/** `r` grown to at least `min` and moved inside the grid, rounding to whole cells. */
+export function fit(r: Rect, min: { w: number; h: number }): Rect {
+  const w = Math.min(COLS, Math.max(min.w, Math.round(r.w)))
+  const h = Math.min(ROWS, Math.max(min.h, Math.round(r.h)))
+  return { c: Math.min(Math.max(0, Math.round(r.c)), COLS - w), r: Math.min(Math.max(0, Math.round(r.r)), ROWS - h), w, h }
+}
+
+/** A zone of frame F: halves round the first half up, so a 7-wide frame splits 4 + 3. */
+export function zoneRect(F: Rect, z: Zone): Rect {
+  const lw = Math.ceil(F.w / 2)
+  const th = Math.ceil(F.h / 2)
+  const left = { c: F.c, w: lw }
+  const right = { c: F.c + lw, w: F.w - lw }
+  const top = { r: F.r, h: th }
+  const bottom = { r: F.r + th, h: F.h - th }
+  const full = { c: F.c, w: F.w, r: F.r, h: F.h }
+  switch (z) {
+    case 'fill': return { ...F }
+    case 'left': return { ...full, ...left }
+    case 'right': return { ...full, ...right }
+    case 'top': return { ...full, ...top }
+    case 'bottom': return { ...full, ...bottom }
+    case 'tl': return { ...left, ...top }
+    case 'tr': return { ...right, ...top }
+    case 'bl': return { ...left, ...bottom }
+    case 'br': return { ...right, ...bottom }
+  }
+}
+
+const OPPOSITE: Partial<Record<Zone, Zone>> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' }
+
+/** The frame's top-right 2x2 cells, where the facecam sits pinned by default. */
+export const camCorner = (F: Rect): Rect => ({ c: F.c + F.w - 2, r: F.r, w: 2, h: 2 })
+
+/** The window holding a pane. */
+export const windowOf = (d: DeskState, pane: PaneId): DeskWindow | undefined => d.windows.find((w) => w.tabs.includes(pane))
+
+/** Every pane the run has. */
+export const panesOf = (d: DeskState): PaneId[] => d.windows.flatMap((w) => w.tabs)
+
+/** Frame cells a window covers (whether or not it is on top in them). */
+const frameCellsOf = (d: DeskState, w: DeskWindow): number => (w.minimized ? 0 : overlap(w.rect, d.frame))
+
+/** In reading order: by top edge, then left edge. */
+const reading = (a: DeskWindow, b: DeskWindow): number => a.rect.r - b.rect.r || a.rect.c - b.rect.c || a.z - b.z
+
+function raise(d: DeskState, w: DeskWindow): void {
+  w.z = d.nextZ++
+}
+
+/**
+ * The first spot for a w x h window clear of the frame and of every visible window: rows top to bottom, then columns
+ * left to right. Null when there is none.
+ */
+export function firstFree(d: DeskState, w: number, h: number, skip?: DeskWindow): Rect | null {
+  for (let r = 0; r + h <= ROWS; r++)
+    for (let c = 0; c + w <= COLS; c++) {
+      const at = { c, r, w, h }
+      if (overlap(at, d.frame) > 0) continue
+      if (d.windows.some((o) => o !== skip && !o.minimized && overlap(at, o.rect) > 0)) continue
+      return at
+    }
+  return null
+}
+
+/** Off air: back where it came from, else the first free spot at its size, then at its minimum, else minimized. */
+function sendHome(d: DeskState, w: DeskWindow): void {
+  const min = minOf(w.tabs)
+  const to = w.home ?? firstFree(d, w.rect.w, w.rect.h, w) ?? firstFree(d, min.w, min.h, w)
+  if (to) w.rect = fit(to, min)
+  else w.minimized = true
+  w.home = null
+}
+
+/** The pane alone in a window: if it shares one, it leaves as a new window on the same cells. */
+function split(d: DeskState, pane: PaneId): DeskWindow {
+  const w = windowOf(d, pane)!
+  if (w.tabs.length === 1) return w
+  w.tabs = w.tabs.filter((p) => p !== pane)
+  if (w.active === pane) w.active = w.tabs[0]!
+  const alone: DeskWindow = { id: d.nextId++, rect: fit(w.rect, minOf([pane])), tabs: [pane], active: pane, z: 0, minimized: w.minimized, home: null }
+  raise(d, alone)
+  d.windows.push(alone)
+  return alone
+}
+
+/** Panes that can take keys, in reading order: the active pane of each visible window except the facecam. */
+function focusable(d: DeskState): PaneId[] {
+  return d.windows.filter((w) => !w.minimized && !isFace(w)).sort(reading).map((w) => w.active)
+}
+
+/** Keep focus on a pane that can take it: where it was if that still holds, else the first in reading order. */
+function fixFocus(d: DeskState): void {
+  const w = windowOf(d, d.focus)
+  if (w && !w.minimized && w.active === d.focus && (!isFace(w) || focusable(d).length === 0)) return
+  d.focus = focusable(d)[0] ?? 'facecam'
+}
+
+function focus(d: DeskState, pane: PaneId): void {
+  const w = windowOf(d, pane)!
+  w.minimized = false
+  w.active = pane
+  raise(d, w)
+  if (!isFace(w)) d.focus = pane
+}
+
+// ---------- the actions ----------
+
+function air(d: DeskState, pane: PaneId, zone: Zone | 'off'): string | null {
+  const w0 = windowOf(d, pane)!
+  if (zone === 'off') {
+    if (frameCellsOf(d, w0) > 0) sendHome(d, split(d, pane))
+    return null
+  }
+  const R = zoneRect(d.frame, zone)
+  const min = KINDS[kindOf(pane)].min
+  if (R.w < min.w || R.h < min.h) return `That part of the frame is too small for ${pane}.`
+  const w = split(d, pane)
+  if (w.minimized || frameCellsOf(d, w) === 0) w.home = { ...w.rect }
+  const opposite = OPPOSITE[zone]
+  for (const o of d.windows) {
+    if (o === w || o.minimized || isFace(o) || !opposite || !same(o.rect, d.frame)) continue
+    // Half the frame for this pane: the window that filled the frame keeps the other half.
+    const O = zoneRect(d.frame, opposite)
+    const om = minOf(o.tabs)
+    if (O.w >= om.w && O.h >= om.h) o.rect = O
+    else sendHome(d, o)
+  }
+  w.rect = R
+  w.minimized = false
+  if (!isFace(w)) for (const o of d.windows) if (o !== w && !o.minimized && !isFace(o) && inside(o.rect, R)) sendHome(d, o)
+  raise(d, w)
+  return null
+}
+
+/** Alt+0: the facecam fills the frame (just chatting), and again goes back to its corner. */
+function toggleFace(d: DeskState): void {
+  const w = windowOf(d, 'facecam')!
+  if (same(w.rect, d.frame) && !w.minimized) {
+    w.rect = w.home ?? camCorner(d.frame)
+    w.home = null
+  } else {
+    w.home = { ...w.rect }
+    w.rect = { ...d.frame }
+    w.minimized = false
+  }
+}
+
+/**
+ * Alt+digit on a game: the primary-slot rule (look.md 6). With no game on air it fills the frame. Otherwise it takes
+ * the primary's place, the on-air game with the most frame cells (the one beneath breaking ties), and the primary goes
+ * where the game was if that was visible, or minimizes. A game already on air in a smaller slot swaps with it.
+ */
+function show(d: DeskState, pane: PaneId): string | null {
+  const kind = kindOf(pane)
+  if (kind === 'facecam') {
+    toggleFace(d)
+    return null
+  }
+  if (!KINDS[kind].game) {
+    focus(d, pane)
+    return null
+  }
+  const games = d.windows.filter((w) => !isFace(w) && KINDS[kindOf(w.active)].game && frameCellsOf(d, w) > 0)
+  if (games.length === 0) {
+    const refused = air(d, pane, 'fill')
+    if (!refused) focus(d, pane)
+    return refused
+  }
+  const primary = games.reduce((a, b) => (frameCellsOf(d, b) > frameCellsOf(d, a) || (frameCellsOf(d, b) === frameCellsOf(d, a) && b.z < a.z) ? b : a))
+  if (primary.active === pane) {
+    focus(d, pane)
+    return null
+  }
+  const w0 = windowOf(d, pane)!
+  const wasOnAir = w0.active === pane && frameCellsOf(d, w0) > 0
+  const g = split(d, pane)
+  const old = { ...g.rect }
+  if (wasOnAir) {
+    g.rect = fit(primary.rect, minOf(g.tabs))
+    primary.rect = fit(old, minOf(primary.tabs))
+  } else {
+    const wasVisible = !g.minimized
+    g.home = old
+    g.rect = fit(primary.rect, minOf(g.tabs))
+    g.minimized = false
+    if (wasVisible) primary.rect = fit(old, minOf(primary.tabs))
+    else {
+      primary.rect = primary.home ?? primary.rect
+      primary.minimized = true
+    }
+    primary.home = null
+  }
+  focus(d, pane)
+  return null
+}
+
+/**
+ * The end of a drag or resize: the window lands on whole cells, at least its minimum. Dropped over half or more of
+ * exactly one other window, the two swap places.
+ */
+function place(d: DeskState, w: DeskWindow, rect: Rect): void {
+  const R = fit(rect, minOf(w.tabs))
+  const under = isFace(w) ? [] : d.windows.filter((o) => o !== w && !o.minimized && !isFace(o) && overlap(R, o.rect) * 2 >= area(o.rect))
+  if (under.length === 1) {
+    const o = under[0]!
+    const old = w.rect
+    w.rect = fit(o.rect, minOf(w.tabs))
+    o.rect = fit(old, minOf(o.tabs))
+    o.home = null
+  } else w.rect = R
+  w.minimized = false
+  w.home = null
+  raise(d, w)
+}
+
+function tab(d: DeskState, pane: PaneId, into: DeskWindow): string | null {
+  if (isFace(into) || pane === 'facecam') return 'The facecam stays on its own.'
+  const from = windowOf(d, pane)!
+  if (from !== into) {
+    from.tabs = from.tabs.filter((p) => p !== pane)
+    if (from.tabs.length === 0) d.windows = d.windows.filter((w) => w !== from)
+    else if (from.active === pane) from.active = from.tabs[0]!
+    into.tabs.push(pane)
+    into.rect = fit(into.rect, minOf(into.tabs))
+  }
+  focus(d, pane)
+  return null
+}
+
+function untab(d: DeskState, pane: PaneId, rect: Rect): void {
+  place(d, split(d, pane), rect)
+  focus(d, pane)
+}
+
+function minimize(d: DeskState, w: DeskWindow): string | null {
+  if (!d.windows.some((o) => o !== w && !o.minimized)) return 'Something has to stay up.'
+  w.minimized = true
+  return null
+}
+
+function moveFrame(d: DeskState, rect: Rect): string | null {
+  if (!inGrid(rect) || rect.w < FRAME_MIN.w || rect.h < FRAME_MIN.h) return 'The frame is at least 4 by 4 cells, inside the desk.'
+  const face = windowOf(d, 'facecam')
+  // The facecam pinned in the frame's corner stays in the corner, and one filling the frame keeps filling it.
+  if (face && same(face.rect, camCorner(d.frame))) face.rect = camCorner(rect)
+  else if (face && same(face.rect, d.frame)) face.rect = { ...rect }
+  d.frame = { ...rect }
+  return null
+}
+
+/**
+ * Put the desk in a saved layout. Panes the layout names but the run does not have yet are skipped; panes the run has
+ * that it does not name go to the first free spot, or minimize.
+ */
+export function applyLayout(d: DeskState, layout: DeskLayout): void {
+  const have = new Set(panesOf(d))
+  const old = d.windows
+  const reused = new Set<number>()
+  const windows: DeskWindow[] = []
+  d.frame = { ...layout.frame }
+  for (const lw of layout.windows) {
+    const tabs = lw.tabs.filter((p) => have.has(p))
+    if (tabs.length === 0) continue
+    for (const p of tabs) have.delete(p)
+    const active = tabs.includes(lw.active) ? lw.active : tabs[0]!
+    const prev = old.find((w) => w.tabs.includes(active) && !reused.has(w.id))
+    const id = prev ? prev.id : d.nextId++
+    reused.add(id)
+    windows.push({ id, rect: fit(lw.rect, minOf(tabs)), tabs, active, z: 0, minimized: lw.minimized, home: null })
+  }
+  d.windows = windows
+  for (const w of d.windows) raise(d, w)
+  for (const p of have) addPane(d, p)
+  fixFocus(d)
+}
+
+/** The desk's current layout, for a preset slot. */
+export function layoutOf(d: DeskState): DeskLayout {
+  return {
+    frame: { ...d.frame },
+    windows: [...d.windows].sort((a, b) => a.z - b.z).map((w) => ({ tabs: [...w.tabs], active: w.active, rect: { ...w.rect }, minimized: w.minimized })),
+  }
+}
+
+/** A new pane appears: at its usual place if that is free, else the first free spot, else minimized at its place. */
+export function addPane(d: DeskState, pane: PaneId): void {
+  if (windowOf(d, pane)) return
+  const home = PANE_HOME[pane]
+  const min = KINDS[kindOf(pane)].min
+  const clear = overlap(home, d.frame) === 0 && !d.windows.some((o) => !o.minimized && overlap(home, o.rect) > 0)
+  const at = clear ? home : (firstFree(d, home.w, home.h) ?? firstFree(d, min.w, min.h))
+  const w: DeskWindow = { id: d.nextId++, rect: { ...(at ?? home) }, tabs: [pane], active: pane, z: 0, minimized: !at, home: null }
+  raise(d, w)
+  d.windows.push(w)
+  fixFocus(d)
+}
+
+/** A pane goes away (a terminal whose run ended). The facecam and the run's first panes never do. */
+export function removePane(d: DeskState, pane: PaneId): void {
+  const w = windowOf(d, pane)
+  if (!w) return
+  w.tabs = w.tabs.filter((p) => p !== pane)
+  if (w.tabs.length === 0) d.windows = d.windows.filter((o) => o !== w)
+  else if (w.active === pane) w.active = w.tabs[0]!
+  fixFocus(d)
+}
+
+/** The desk a run starts with: the Start preset, the four presets in their slots, focus on the first terminal. */
+export function defaultDesk(): DeskState {
+  const d: DeskState = { frame: { ...DEFAULT_FRAME }, windows: [], focus: 'term:1', presets: PRESETS.map((p) => structuredClone(p)), lastPreset: 0, nextZ: 1, nextId: 1 }
+  for (const lw of PRESETS[0]!.windows) {
+    d.windows.push({ id: d.nextId++, rect: { ...lw.rect }, tabs: [...lw.tabs], active: lw.active, z: 0, minimized: lw.minimized, home: null })
+    raise(d, d.windows[d.windows.length - 1]!)
+  }
+  fixFocus(d)
+  return d
+}
+
+/** Apply one desk action. Returns null when it landed, or why it was refused (nothing changes then). */
+export function applyDeskAction(d: DeskState, a: DeskAction): string | null {
+  const has = (p: PaneId): boolean => windowOf(d, p) !== undefined
+  const win = (id: number): DeskWindow | undefined => d.windows.find((w) => w.id === id)
+  let refused: string | null = null
+  switch (a.type) {
+    case 'desk/focus':
+      if (!has(a.pane)) return `There is no ${a.pane} yet.`
+      focus(d, a.pane)
+      break
+    case 'desk/cycle': {
+      const list = focusable(d)
+      if (list.length === 0) return null
+      const at = list.indexOf(d.focus)
+      focus(d, list[(at + a.dir + list.length) % list.length]!)
+      break
+    }
+    case 'desk/show':
+      if (!has(a.pane)) return `There is no ${a.pane} yet.`
+      refused = show(d, a.pane)
+      break
+    case 'desk/air':
+      if (!has(a.pane)) return `There is no ${a.pane} yet.`
+      refused = air(d, a.pane, a.zone)
+      break
+    case 'desk/place': {
+      const w = win(a.window)
+      if (!w) return 'No such window.'
+      place(d, w, a.rect)
+      break
+    }
+    case 'desk/tab': {
+      const into = win(a.into)
+      if (!into || !has(a.pane)) return 'No such window.'
+      refused = tab(d, a.pane, into)
+      break
+    }
+    case 'desk/untab':
+      if (!has(a.pane)) return `There is no ${a.pane} yet.`
+      untab(d, a.pane, a.rect)
+      break
+    case 'desk/minimize': {
+      const w = win(a.window)
+      if (!w) return 'No such window.'
+      refused = minimize(d, w)
+      break
+    }
+    case 'desk/restore':
+      if (!has(a.pane)) return `There is no ${a.pane} yet.`
+      focus(d, a.pane)
+      break
+    case 'desk/frame':
+      refused = moveFrame(d, a.rect)
+      break
+    case 'desk/preset': {
+      if (a.save) {
+        d.presets[a.slot] = layoutOf(d)
+        return null
+      }
+      const layout = d.presets[a.slot]
+      if (!layout) return 'That preset slot is empty.'
+      applyLayout(d, layout)
+      d.lastPreset = a.slot
+      break
+    }
+  }
+  if (!refused) fixFocus(d)
+  return refused
+}
+
+// ---------- what viewers see ----------
+
+const SOURCE_OF: Record<Exclude<PaneKind, 'facecam'>, Source> = {
+  chat: 'chat',
+  gacha: 'gacha',
+  overlock: 'overlock',
+  roblox: 'roblox',
+  terminal: 'terminal',
+  inbox: 'inbox',
+}
+
+export const SOURCES: readonly Source[] = ['gacha', 'overlock', 'chat', 'roblox', 'terminal', 'inbox', 'other', 'empty']
+
+export const noSources = (): Record<Source, number> => ({ gacha: 0, overlock: 0, chat: 0, roblox: 0, terminal: 0, inbox: 0, other: 0, empty: 0 })
+
+/**
+ * The composition chat sees (look.md 3): for each frame cell, the pane on top of it, the facecam above everything.
+ * Shares are of the frame without the facecam, which is an overlay. A frame the facecam fills is just chatting.
+ */
+export function onAir(d: DeskState): OnAir {
+  const shown = d.windows.filter((w) => !w.minimized && overlap(w.rect, d.frame) > 0).sort((a, b) => Number(isFace(b)) - Number(isFace(a)) || b.z - a.z)
+  const panes: Partial<Record<PaneId, number>> = {}
+  let empty = 0
+  for (let r = d.frame.r; r < d.frame.r + d.frame.h; r++)
+    for (let c = d.frame.c; c < d.frame.c + d.frame.w; c++) {
+      const top = shown.find((w) => c >= w.rect.c && c < w.rect.c + w.rect.w && r >= w.rect.r && r < w.rect.r + w.rect.h)
+      if (top) panes[top.active] = (panes[top.active] ?? 0) + 1
+      else empty++
+    }
+  const frameCells = area(d.frame)
+  const faceCells = panes.facecam ?? 0
+  const cells = noSources()
+  cells.empty = empty
+  for (const [p, n] of Object.entries(panes) as [PaneId, number][]) {
+    const kind = kindOf(p)
+    if (kind === 'facecam') continue
+    cells[n < KINDS[kind].watchMin ? 'other' : SOURCE_OF[kind]] += n
+  }
+  const base = frameCells - faceCells
+  const share = noSources()
+  if (base === 0) share.chat = 1
+  else for (const s of SOURCES) share[s] = cells[s] / base
+  return { share, cells, panes, frameCells, faceCells, faceOnAir: faceCells >= KINDS.facecam.watchMin }
+}
+
+/** A pane shows in the frame: moments from it count only then (look.md 3). */
+export const inFrame = (d: DeskState, pane: PaneId): boolean => (onAir(d).panes[pane] ?? 0) > 0
+
+/** Broken rules of the window system, for tests and the save check. Empty when the desk is sound. */
+export function deskProblems(d: DeskState): string[] {
+  const out: string[] = []
+  const seen = new Set<PaneId>()
+  const ids = new Set<number>()
+  for (const w of d.windows) {
+    if (ids.has(w.id)) out.push(`window id ${w.id} twice`)
+    ids.add(w.id)
+    if (w.tabs.length === 0) out.push(`window ${w.id} has no tabs`)
+    for (const p of w.tabs) {
+      if (seen.has(p)) out.push(`${p} is in two windows`)
+      seen.add(p)
+    }
+    if (!w.tabs.includes(w.active)) out.push(`window ${w.id} shows ${w.active}, not one of its tabs`)
+    if (!inGrid(w.rect)) out.push(`window ${w.id} is off the grid`)
+    const min = minOf(w.tabs)
+    if (w.rect.w < min.w || w.rect.h < min.h) out.push(`window ${w.id} is under its minimum`)
+    if (w.tabs.includes('facecam') && w.tabs.length > 1) out.push('the facecam is tabbed with something')
+    if (w.home && !inGrid(w.home)) out.push(`window ${w.id}'s home is off the grid`)
+  }
+  const fw = windowOf(d, d.focus)
+  if (!fw || fw.minimized || fw.active !== d.focus) out.push(`focus ${d.focus} is not a visible pane`)
+  if (!inGrid(d.frame) || d.frame.w < FRAME_MIN.w || d.frame.h < FRAME_MIN.h) out.push('the frame is off the grid or too small')
+  if (d.presets.length !== 4) out.push('there are not 4 preset slots')
+  return out
+}
+
+/** A rect's place on the 1440x900 Stage, in pixels (look.md 2). */
+export function rectPx(r: Rect): { x: number; y: number; width: number; height: number } {
+  const g = GRID_PX
+  return { x: g.x0 + (g.cellW + g.gap) * r.c, y: g.y0 + (g.cellH + g.gap) * r.r, width: (g.cellW + g.gap) * r.w - g.gap, height: (g.cellH + g.gap) * r.h - g.gap }
+}
