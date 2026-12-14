@@ -66,6 +66,12 @@ describe('what each source is worth (stream.md 3)', () => {
   })
 })
 
+it('sees the frame change on the bench, before the stream starts', () => {
+  const s = newGame()
+  act(s, { type: 'desk/show', pane: 'gacha' })
+  expect(s.audience.share.gacha).toBe(1)
+})
+
 describe('novelty', () => {
   it('wears while a source is on air and comes back off air, code only up to where the day opened', () => {
     const s = newGame()

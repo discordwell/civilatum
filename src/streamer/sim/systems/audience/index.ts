@@ -93,17 +93,13 @@ export const audienceSystem: System = {
     a.novelty.overlock = 1
     a.codeOpen = a.novelty.code
     a.mood = moodOf(a.interest)
-    const air = onAir(s.desk)
-    a.share = air.share
-    a.faceOnAir = air.faceOnAir
+    seeFrame(s)
     a.today = freshDay(s)
   },
   tick(s, dt) {
     const a = s.audience
     const now = s.clock.sec
-    const air = onAir(s.desk)
-    a.share = air.share
-    a.faceOnAir = air.faceOnAir
+    seeFrame(s)
     wear(s, dt)
 
     // The stream's entertainment, and interest moving toward where it settles.
@@ -151,6 +147,7 @@ export const audienceSystem: System = {
     }
   },
   onEvent(s, ev) {
+    if (ev.type === 'desk/cut') seeFrame(s) // on the bench too: what goes on air when the stream starts
     if (s.clock.phase !== 'live') return
     if (ev.type === 'stream/gesture') react(s, ev.valence, ev.via)
     else if (ev.type === 'stream/twoTrackFull') {
@@ -166,6 +163,13 @@ export const audienceSystem: System = {
     a.today.closeFans = a.fans
     a.moments = []
   },
+}
+
+/** What the frame shows now (the desk's onAir). */
+function seeFrame(s: GameState): void {
+  const air = onAir(s.desk)
+  s.audience.share = air.share
+  s.audience.faceOnAir = air.faceOnAir
 }
 
 const floorOf = (s: GameState): number => (s.clock.day === 1 ? T.day1Floor : 0)

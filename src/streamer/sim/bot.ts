@@ -1,0 +1,182 @@
+// A headless player for Streamer Mode: it plays whole days through actions only, reading the state the way a player
+// reads the screen, with its own dice so it never moves the game's. Profiles are rough people, not strategies: the
+// tests use them to check the owner's intent, and the balance work will use them to tune.
+import { dispatch, step } from './core'
+import { chance, randRange } from './rng'
+import type { Dice } from './rng'
+import { dayAverages, sourceValue } from './systems/audience'
+import { windowOf } from './systems/desk'
+import type { EndReason } from './systems/clock/types'
+import type { PaneId, Source } from './systems/desk/types'
+import type { Expr } from './systems/senses/types'
+import type { Action, GameState } from './types'
+import { TICK_SEC } from './types'
+
+export interface BotProfile {
+  name: string
+  mic: 'off' | 'level' // the microphone: off means the Say box carries the mouth
+  camera: boolean
+  talk: number // the share of the time it means to talk, 0..1
+  grin: boolean // keeps the face happy: taps = (keys) or smiles (camera)
+  swingEverySec: number | null // a frustrated beat this often, then back to happy: the owner's swings
+  react: number // the chance it reacts to a moment
+  reactSec: number // how long that takes
+  // What it keeps on air: one source, the best source every 10 s (auto), or whatever layout it was given (keep).
+  content: 'terminal' | 'gacha' | 'overlock' | 'auto' | 'keep'
+}
+
+export const PROFILES = {
+  /** Puts the code on stream and says nothing. */
+  silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal' },
+  /** No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream. */
+  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha' },
+  /** Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. */
+  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto' },
+} satisfies Record<string, BotProfile>
+
+export interface Bot {
+  profile: BotProfile
+  dice: Dice // the bot's own, never the game's
+  speaking: boolean
+  voiceUntil: number // clock sec the current burst or pause ends
+  waitUntil: number // the Say box: a pause before the next line
+  face: Expr | null // what it last showed the camera
+  faceUntil: number // when a reaction or swing face goes back to the resting one
+  nextSwing: number
+  yellUntil: number
+  seen: number[] // moment ids it has decided about
+  due: { at: number; valence: 1 | -1 }[] // reactions on their way
+  nextLook: number // auto: when it next weighs what to put on air
+}
+
+export function makeBot(profile: BotProfile, seed = 1): Bot {
+  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0 }
+}
+
+const GAMES: readonly Source[] = ['gacha', 'overlock', 'roblox']
+const PANE_OF: Partial<Record<Source, PaneId>> = { gacha: 'gacha', overlock: 'overlock', roblox: 'roblox', terminal: 'term:1' }
+
+/** What to put on air: the pane for a source, filling the frame. Games go on air with their key; code with Alt+Enter. */
+function putOnAir(s: GameState, src: Source): Action[] {
+  const pane = PANE_OF[src]
+  if (!pane || !windowOf(s.desk, pane)) return []
+  if (s.audience.share[src] > 0.9 && s.clock.phase === 'live') return []
+  return GAMES.includes(src) ? [{ type: 'desk/show', pane }] : [{ type: 'desk/air', pane, zone: 'fill' }]
+}
+
+/** The source on air with the biggest share. */
+function mainSource(s: GameState): Source {
+  const sh = s.audience.share
+  return (Object.keys(sh) as Source[]).reduce((a, b) => (sh[b] > sh[a] ? b : a))
+}
+
+function layout(s: GameState, bot: Bot): Action[] {
+  const p = bot.profile
+  const live = s.clock.phase === 'live'
+  if (live && s.clock.sec < bot.nextLook) return []
+  bot.nextLook = s.clock.sec + (p.content === 'auto' ? 10 : 5)
+  if (p.content === 'keep') return []
+  if (p.content !== 'auto') return putOnAir(s, p.content)
+  const options = (['terminal', 'gacha', 'overlock', 'roblox'] as const).filter((x) => windowOf(s.desk, PANE_OF[x]!))
+  const value = (x: Source): number => sourceValue(s, x)
+  const best = options.reduce<Source>((a, b) => (value(b) > value(a) ? b : a), options[0]!)
+  const shown = mainSource(s)
+  const keep = live && (options as readonly Source[]).includes(shown) && value(shown) * 1.1 >= value(best)
+  return keep ? [] : putOnAir(s, best)
+}
+
+function mouth(s: GameState, bot: Bot): Action[] {
+  const p = bot.profile
+  const now = s.clock.sec
+  if (p.talk <= 0) return []
+  if (p.mic === 'level') {
+    if (now >= bot.voiceUntil) {
+      bot.speaking = !bot.speaking
+      const burst = randRange(bot.dice, 3, 7)
+      bot.voiceUntil = now + (bot.speaking ? burst : (burst * (1 - p.talk)) / p.talk)
+    }
+    const yell = now < bot.yellUntil
+    return [{ type: 'stream/voice', speaking: bot.speaking || yell, level: yell ? 0.95 : bot.speaking ? 0.6 : 0.05, yell }]
+  }
+  // The Say box: mash a line when the last one is nearly out, about 30 characters a second, then Enter.
+  const v = s.senses
+  if (now < bot.waitUntil || v.say.airUntil - now > 0.6) return []
+  if (v.say.chars >= 27) {
+    if (!chance(bot.dice, p.talk)) bot.waitUntil = now + randRange(bot.dice, 1, 3) // distracted for a moment
+    return [{ type: 'stream/sayEnter' }]
+  }
+  return [{ type: 'stream/say', keys: 3 }]
+}
+
+function face(s: GameState, bot: Bot): Action[] {
+  const p = bot.profile
+  const now = s.clock.sec
+  const out: Action[] = []
+  for (const m of s.audience.moments) {
+    if (bot.seen.includes(m.id)) continue
+    bot.seen.push(m.id)
+    if (chance(bot.dice, p.react)) bot.due.push({ at: now + p.reactSec, valence: m.valence })
+  }
+  if (bot.seen.length > 50) bot.seen.splice(0, bot.seen.length - 50)
+  const ready = bot.due.filter((r) => r.at <= now)
+  bot.due = bot.due.filter((r) => r.at > now)
+  const showFace = (expr: Expr, until: number): void => {
+    bot.faceUntil = until
+    if (bot.face !== expr) out.push({ type: 'stream/face', expr })
+    bot.face = expr
+  }
+  for (const r of ready) {
+    if (!p.camera) out.push({ type: 'stream/emote', expr: r.valence > 0 ? 'happy' : 'frustrated' })
+    else if (r.valence > 0 && p.mic === 'level') bot.yellUntil = now + 0.3 // already smiling: a yell is the reaction
+    else showFace(r.valence > 0 ? 'happy' : 'frustrated', now + 1.5)
+  }
+  const resting: Expr = p.grin ? 'happy' : 'neutral'
+  if (p.camera) {
+    if (p.swingEverySec && now >= bot.nextSwing) {
+      bot.nextSwing = now + p.swingEverySec * randRange(bot.dice, 0.8, 1.2)
+      showFace('frustrated', now + 1.2)
+    } else if (now >= bot.faceUntil && bot.face !== resting) showFace(resting, now)
+  } else if (p.grin && s.senses.hold.until - now < 0.4 && ready.length === 0) out.push({ type: 'stream/emote', expr: 'happy' })
+  return out
+}
+
+/** The bot's actions for this moment: on the bench, its layout; live, its layout, mouth and face. */
+export function botActions(s: GameState, bot: Bot): Action[] {
+  if (s.clock.phase === 'bench') return layout(s, bot)
+  if (s.clock.phase !== 'live') return []
+  return [...layout(s, bot), ...mouth(s, bot), ...face(s, bot)]
+}
+
+export interface DayLog {
+  day: number
+  endedBy: EndReason | null
+  sec: number // how long the stream ran
+  openViewers: number
+  closeViewers: number
+  avgInterest: number
+  avgViewers: number
+  balance: number
+}
+
+/**
+ * Play one day: from the summary on to the next bench if needed, set the layout, go live, play to the end. `watch`
+ * sees the state after every tick.
+ */
+export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void): DayLog {
+  if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
+  if (s.clock.phase !== 'bench') throw new Error(`the bot cannot start a day from ${s.clock.phase}`)
+  dispatch(s, { type: 'stream/senses', mic: bot.profile.mic, camera: bot.profile.camera })
+  for (const a of botActions(s, bot)) dispatch(s, a)
+  // The bot's times are clock seconds, which start again at 0 each stream.
+  Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, due: [] })
+  dispatch(s, { type: 'clock/goLive' })
+  const live = (): boolean => s.clock.phase === 'live'
+  while (live()) {
+    for (const a of botActions(s, bot)) dispatch(s, a)
+    step(s, TICK_SEC)
+    watch?.(s)
+  }
+  const d = s.audience.today
+  const avg = dayAverages(d)
+  return { day: s.clock.day, endedBy: s.clock.endedBy, sec: s.clock.sec, openViewers: d.openViewers, closeViewers: d.closeViewers, avgInterest: avg.interest, avgViewers: avg.viewers, balance: s.money.balance }
+}
