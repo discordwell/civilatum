@@ -1,3 +1,4 @@
+import { chaseAim, underWater, type Camera } from '../camera'
 import { RIVER_Z, cargoDef } from '../content'
 import { configOf, driveTime, has, on } from '../core'
 import { add, hash2, lerp, lerp3, qAxisAngle, qIdentity, qMul, qYaw, rotate, scale, type Quat, type Vec3 } from '../math'
@@ -11,11 +12,6 @@ import { LOT, PLATE, ROAD_HALF, WATER_Y, riverDepth, roadX, roadY, roadYaw, terr
 /** Floats per box: centre 3, half size 3, rotation quaternion 4, colour 3, glow 1. */
 export const STRIDE = 14
 
-export interface Camera {
-  eye: Vec3
-  target: Vec3
-  fov: number
-}
 export interface SceneLook {
   skyTop: Vec3
   skyHorizon: Vec3
@@ -191,30 +187,16 @@ function mainCamera(s: DriveState, view: View, wall: number): Camera {
     const left: Vec3 = [Math.cos(car.yaw), 0, -Math.sin(car.yaw)]
     return { eye: add(car.pos, add(add(scale(back, 7), scale(left, -3.5)), [0, 3, 0])), target: add(car.pos, add(scale(left, 3.5), [0, 0.8, 0])), fov: 55 }
   }
-  if (on(s, 'cameraStuck')) {
-    // The camera never left the spawn.
-    const sp = s.spawn
-    const f: Vec3 = [Math.sin(sp.yaw), 0, Math.cos(sp.yaw)]
-    return { eye: add(sp.pos, add(scale(f, -10), [0, 3.2, 0])), target: add(sp.pos, add(scale(f, 24), [0, 0.2, 0])), fov: 60 }
-  }
-  const huge = on(s, 'hugeCar') ? 3.2 : 1
-  // Follow the heading on the ground and the direction of travel in the air, so flips do not swing the camera.
-  let dir: Vec3 = [Math.sin(car.yaw), 0, Math.cos(car.yaw)]
-  const hv = Math.hypot(car.vel[0], car.vel[2])
-  if (!car.grounded && hv > 3) dir = [car.vel[0] / hv, 0, car.vel[2] / hv]
-  // Under the river (riverFloor) the camera swings to the car's side, down between the water and the bed, where the
-  // channel is as deep as under the car: you see the family through the windows, under water.
-  const under = car.pos[1] < WATER_Y - 0.6 && riverDepth(car.pos[2]) > 0
-  const side: Vec3 = [Math.cos(car.yaw), 0, -Math.sin(car.yaw)]
-  const want = under ? add(car.pos, add(add(scale(side, 4.6), scale(dir, -1.5)), [0, 0.9, 0])) : add(car.pos, add(scale(dir, -8.5 * huge), [0, 3.4 * huge, 0]))
-  const target = under ? add(car.pos, [0, 0.5, 0]) : add(car.pos, add(scale(dir, 3 * huge), [0, 0.9 * huge, 0]))
+  const aim = chaseAim(s)
+  // With cameraStuck the camera is bolted to the spawn: no easing.
+  if (on(s, 'cameraStuck')) return aim
   if (!view.ready) {
-    view.eye = want
-    view.target = target
+    view.eye = aim.eye
+    view.target = aim.target
     view.ready = true
   }
-  view.eye = lerp3(view.eye, want, 0.12)
-  view.target = lerp3(view.target, target, 0.3)
+  view.eye = lerp3(view.eye, aim.eye, 0.12)
+  view.target = lerp3(view.target, aim.target, 0.3)
   // Keep the camera out of the ground, unless the car is under it (then follow it into the void).
   const g = terrainHeight(cfg.world, view.eye[0], view.eye[2], on(s, 'riverFloor'))
   if (car.pos[1] > terrainHeight(cfg.world, car.pos[0], car.pos[2], on(s, 'riverFloor')) && view.eye[1] < g + 1.2) {
@@ -223,16 +205,14 @@ function mainCamera(s: DriveState, view: View, wall: number): Camera {
   // Under the river with riverFloor, the camera goes under too, so you see the car on the bottom. Through the floor
   // with fallThrough, it stays below the floor's slab and watches the car drop into the void.
   const eye: Vec3 = [...view.eye]
-  if (under) {
+  if (underWater(s)) {
     eye[1] = Math.min(eye[1], WATER_Y - 0.4)
     const bed = Math.max(terrainHeight(cfg.world, eye[0], eye[2], true), terrainHeight(cfg.world, car.pos[0], car.pos[2], true))
     eye[1] = Math.max(eye[1], bed + 1.4)
   }
   const floor = terrainHeight(cfg.world, car.pos[0], car.pos[2])
   if (car.pos[1] < floor - 0.5) eye[1] = Math.min(eye[1], floor - 2.2)
-  const speed = Math.hypot(car.vel[0], car.vel[1], car.vel[2])
-  const fov = cfg.look.detail >= 1 ? 58 + Math.min(14, speed * 0.4) : 60
-  return { eye, target: view.target, fov }
+  return { eye, target: view.target, fov: aim.fov }
 }
 
 function mirrorCamera(s: DriveState): Camera | null {

@@ -2,6 +2,7 @@
 // HUD on the lot, a stunt HUD, a road-trip card, then the finished game's gauges. It reads the state and nothing else.
 import type { CSSProperties } from 'react'
 import { BUGS } from './bugs'
+import type { Camera } from './camera'
 import { CARDS, DESTINATION, cargoDef } from './content'
 import { configOf, has } from './core'
 import { clockText, distanceFromHome, gateText, moodFace, toNextStop, trickPopup } from './hudText'
@@ -9,7 +10,6 @@ import { FEATURES } from './ladder'
 import { canPlace, currentItem } from './packing'
 import { playtestReport } from './playtest'
 import { project } from './render/gl'
-import type { Camera } from './render/scene'
 import { stormNear } from './run'
 import type { DriveState, Passenger } from './types'
 

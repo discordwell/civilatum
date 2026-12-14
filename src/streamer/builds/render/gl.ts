@@ -1,5 +1,6 @@
 import type { Vec3 } from '../math'
-import { STRIDE, type Camera, type Scene } from './scene'
+import type { Camera } from '../camera'
+import { STRIDE, type Scene } from './scene'
 
 // A hand-rolled WebGL2 renderer that draws one thing: instanced boxes. One draw call for the whole world (two with
 // the rear camera), a sky gradient behind it, flat lighting, distance fog and darkened box edges for the toy look.

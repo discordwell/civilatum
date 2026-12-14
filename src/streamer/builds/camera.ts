@@ -1,0 +1,66 @@
+import { configOf, on } from './core'
+import { add, cross, dot, len, norm, scale, sub, type Vec3 } from './math'
+import type { DriveState } from './types'
+import { WATER_Y, riverDepth } from './world'
+
+// The chase camera's aim, as the engine can know it with no screen: where it settles behind the car, and what is in
+// its picture. The renderer eases its camera toward this aim each frame; a bug that has to be seen to count asks here.
+
+export interface Camera {
+  eye: Vec3
+  target: Vec3
+  /** Vertical field of view, in degrees. */
+  fov: number
+}
+
+/** The narrowest Roblox window, a 480x320 pane: a point in this picture is in every window's picture. */
+const NARROWEST_ASPECT = 1.5
+/**
+ * How far out from the centre, as a share of the half frame, a point still counts. The drawn camera eases toward the
+ * aim, so in a hard turn it lags by up to a quarter of the frame; a point near the edge of the aim's frame may be just
+ * outside the drawn one.
+ */
+const INSET = 0.75
+
+/** The car is under the river's surface (riverFloor). */
+export const underWater = (s: DriveState): boolean => s.car.pos[1] < WATER_Y - 0.6 && riverDepth(s.car.pos[2]) > 0
+
+/** Where the chase camera settles while driving. With cameraStuck it never left the spawn. */
+export function chaseAim(s: DriveState): Camera {
+  const car = s.car
+  const cfg = configOf(s)
+  if (on(s, 'cameraStuck')) {
+    const sp = s.spawn
+    const f: Vec3 = [Math.sin(sp.yaw), 0, Math.cos(sp.yaw)]
+    return { eye: add(sp.pos, add(scale(f, -10), [0, 3.2, 0])), target: add(sp.pos, add(scale(f, 24), [0, 0.2, 0])), fov: 60 }
+  }
+  const huge = on(s, 'hugeCar') ? 3.2 : 1
+  // Follow the heading on the ground and the direction of travel in the air, so flips do not swing the camera.
+  let dir: Vec3 = [Math.sin(car.yaw), 0, Math.cos(car.yaw)]
+  const hv = Math.hypot(car.vel[0], car.vel[2])
+  if (!car.grounded && hv > 3) dir = [car.vel[0] / hv, 0, car.vel[2] / hv]
+  // Under the river (riverFloor) the camera swings to the car's side, down between the water and the bed, where the
+  // channel is as deep as under the car: you see the family through the windows, under water.
+  const under = underWater(s)
+  const side: Vec3 = [Math.cos(car.yaw), 0, -Math.sin(car.yaw)]
+  const eye = under ? add(car.pos, add(add(scale(side, 4.6), scale(dir, -1.5)), [0, 0.9, 0])) : add(car.pos, add(scale(dir, -8.5 * huge), [0, 3.4 * huge, 0]))
+  const target = under ? add(car.pos, [0, 0.5, 0]) : add(car.pos, add(scale(dir, 3 * huge), [0, 0.9 * huge, 0]))
+  const speed = len(car.vel)
+  const fov = cfg.look.detail >= 1 ? 58 + Math.min(14, speed * 0.4) : 60
+  return { eye, target, fov }
+}
+
+/** A point is in the picture: well inside the narrowest window's frame, and near enough to show through the fog. */
+export function inPicture(s: DriveState, cam: Camera, p: Vec3): boolean {
+  const look = configOf(s).look
+  const d = sub(p, cam.eye)
+  // Past halfway through the fog a thing is more fog than thing.
+  if (len(d) > (look.fogNear + look.fogFar) / 2) return false
+  const fwd = norm(sub(cam.target, cam.eye))
+  const depth = dot(d, fwd)
+  if (depth <= 0.1) return false
+  const right = norm(cross(fwd, [0, 1, 0]))
+  const up = cross(right, fwd)
+  const tan = Math.tan((cam.fov * Math.PI) / 360) * INSET
+  return Math.abs(dot(d, up)) <= depth * tan && Math.abs(dot(d, right)) <= depth * tan * NARROWEST_ASPECT
+}

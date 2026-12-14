@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { BUG_IDS, BUGS } from './bugs'
 import { botInput } from './bot'
-import { DT } from './core'
+import type { Camera } from './camera'
+import { DT, bugsOnScreen } from './core'
 import { step } from './engine'
 import { clockText } from './hudText'
 import { BUILDS, TIERS } from './ladder'
 import { qYaw } from './math'
 import { startPlaytest } from './playtest'
+import { project } from './render/gl'
+import { buildScene, newView } from './render/scene'
 import { afterPacking, frame, hold, play, type Box, type Script } from './testkit'
-import { NO_INPUT, type BugId, type DriveState, type Tier } from './types'
+import { NO_INPUT, type BugId, type Cloud, type DriveState, type Tier } from './types'
 import { WATER_Y, roadX } from './world'
 
 // Each bug switch does what its row in builds.md 2.3 says: the same playtest, the same seed and the same input, run
@@ -355,6 +358,38 @@ describe('every bug in the table', () => {
       expect(startPlaytest({ tier: t.tier, seed: 1, bugs: [id] }).bugs).toEqual([])
     }
   })
+})
+
+// verify-builds-r1 found cloudsFall counted as on screen from the start of a fall, high above the chase camera's view,
+// so B filed it and it blocked the Blocky World stamp with nothing in the picture.
+it('cloudsFall is on screen only while a fallen or falling cloud is in the drawn picture', () => {
+  const W = 480
+  const H = 320
+  const inFrame = (camera: Camera, c: Cloud) =>
+    [-1, 1].some((a) =>
+      [-1, 1].some((b) =>
+        [-1, 1].some((d) => {
+          const p = project(camera, W, H, [c.pos[0] + a * c.size[0], c.pos[1] + b * c.size[1], c.pos[2] + d * c.size[2]])
+          return p !== null && p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H
+        }),
+      ),
+    )
+  for (const [tier, seed] of [[2, 3], [2, 7], [6, 7]] as const) {
+    const s = startPlaytest({ tier, seed, bugs: ['cloudsFall'] })
+    const view = newView()
+    let onScreen = 0
+    let pictured = 0
+    for (let i = 0; i < 60 * 30 && s.phase !== 'over'; i++) {
+      step(s, botInput(s))
+      const camera = buildScene(s, view, i * DT).camera
+      if (!bugsOnScreen(s).includes('cloudsFall')) continue
+      onScreen++
+      if (s.clouds.some((c) => c.state !== 'sky' && inFrame(camera, c))) pictured++
+    }
+    expect(onScreen, `tier ${tier} seed ${seed} never showed it`).toBeGreaterThan(30)
+    // The drawn camera eases toward its aim, so in a hard turn it can trail the engine's picture for a moment.
+    expect(pictured / onScreen, `tier ${tier} seed ${seed}`).toBeGreaterThan(0.97)
+  }
 })
 
 it('a bug draws no dice the clean game does not draw', () => {

@@ -1,7 +1,8 @@
+import { chaseAim, inPicture } from './camera'
 import { CARDS, VOICE_LINES } from './content'
 import { DT, GRAVITY, configOf, driveTime, end, glimpse, has, moment, on, reachGoal, toast } from './core'
 import { hash2, len, nextRand, scale, type Vec3 } from './math'
-import type { DriveState, Passenger, PassengerName } from './types'
+import type { Cloud, DriveState, Passenger, PassengerName } from './types'
 import { ROAD_HALF, groundHeight, roadX } from './world'
 
 // The systems around the car: gates, supplies, the storm, stops and their cards, night, rain, the family's voices,
@@ -269,24 +270,29 @@ function clouds(s: DriveState): void {
       s.flash = Math.max(s.flash, 0.25)
     }
   }
-  if (!on(s, 'cloudsFall') || s.t < s.glitch.nextCloud) return
+  if (!on(s, 'cloudsFall')) return
+  // The bug is on screen while a cloud that fell, or is falling, is in the chase camera's picture. Clouds hang above
+  // the camera's view, so a fall starts out of sight.
+  const cam = chaseAim(s)
+  const seen = s.clouds.find((c) => c.state !== 'sky' && inPicture(s, cam, c.pos))
+  if (seen) glimpse(s, 'cloudsFall', seen.pos)
+  if (s.t < s.glitch.nextCloud) return
   s.glitch.nextCloud = s.t + 3
-  // The sky cloud nearest a point 40 m ahead of the car drops straight down onto the course.
-  const ahead: Vec3 = [car.pos[0] + Math.sin(car.yaw) * 40, 0, car.pos[2] + Math.cos(car.yaw) * 40]
-  let best = -1
-  let bestD = 140
-  s.clouds.forEach((c, i) => {
-    if (c.state !== 'sky') return
+  // A sky cloud drops straight down onto the course, one that lands in the picture: of those, the one nearest a point
+  // 90 m ahead of the car, far enough that the car has not passed it by the time it lands.
+  const ahead: Vec3 = [car.pos[0] + Math.sin(car.yaw) * 90, 0, car.pos[2] + Math.cos(car.yaw) * 90]
+  let drop: Cloud | null = null
+  let nearest = Infinity
+  for (const c of s.clouds) {
+    if (c.state !== 'sky') continue
     const d = Math.hypot(c.pos[0] - ahead[0], c.pos[2] - ahead[2])
-    if (d < bestD) {
-      bestD = d
-      best = i
-    }
-  })
-  const c = s.clouds[best]
-  if (!c) return
-  c.state = 'falling'
-  glimpse(s, 'cloudsFall', c.pos, Math.sqrt((2 * c.pos[1]) / GRAVITY) + 1.5)
+    if (d >= nearest) continue
+    const landed: Vec3 = [c.pos[0], groundHeight(cfg.world, s.ramps, c.pos[0], c.pos[2]) + c.size[1], c.pos[2]]
+    if (!inPicture(s, cam, landed)) continue
+    nearest = d
+    drop = c
+  }
+  if (drop) drop.state = 'falling'
 }
 
 // ---------------------------------------------------------------------------------------------------------------
