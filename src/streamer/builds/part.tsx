@@ -47,6 +47,13 @@ function writeParams(p: PageParams): void {
   history.replaceState(null, '', `?${q}`)
 }
 
+/**
+ * The keyboard drives the game. Any panel control but a text box hands it back once used, so W drives after a tick in
+ * the bug list and Enter starts the title instead of pressing the tier button again.
+ */
+const handKeysBack = () => (document.activeElement as HTMLElement | null)?.blur()
+const isTextBox = (t: EventTarget) => t instanceof HTMLInputElement && (t.type === 'text' || t.type === 'number')
+
 export default function BuildsPart() {
   const [params, setParams] = useState(() => readParams(location.search))
   const [run, setRun] = useState(0)
@@ -123,7 +130,7 @@ export default function BuildsPart() {
         </p>
       </section>
 
-      <aside className="bp-panel">
+      <aside className="bp-panel" onClick={(e) => isTextBox(e.target) || handKeysBack()}>
         <h1>VIBESLOP builds</h1>
         <p className="bp-sub">The Roblox game xQc is vibe coding, one build per tier.</p>
         <div className="bp-tiers" role="radiogroup" aria-label="Tier">
@@ -172,7 +179,13 @@ export default function BuildsPart() {
             <input type="checkbox" checked={params.bot} onChange={() => change({ bot: !params.bot })} /> Let the bot drive
           </label>
           <label className="bp-seed">
-            Seed <input type="number" value={params.seed} onChange={(e) => change({ seed: Number(e.target.value) || 0 })} />
+            Seed{' '}
+            <input
+              type="number"
+              value={params.seed}
+              onChange={(e) => change({ seed: Number(e.target.value) || 0 })}
+              onKeyDown={(e) => e.key === 'Enter' && handKeysBack()}
+            />
           </label>
         </div>
 
@@ -183,6 +196,7 @@ export default function BuildsPart() {
             e.preventDefault()
             view.current?.report(said)
             setSaid('')
+            handKeysBack()
           }}
         >
           <input value={said} onChange={(e) => setSaid(e.target.value)} placeholder="the wheels came off" aria-label="Say or type what broke" />
