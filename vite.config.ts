@@ -5,4 +5,6 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   base: './',
   plugins: [react()],
+  // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
+  server: { fs: { strict: false } },
 })
