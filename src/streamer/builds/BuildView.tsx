@@ -1,0 +1,199 @@
+// The Roblox window's game: draws a build, drives it from the keyboard at 60 ticks a second, takes bug reports, and
+// hands the playtest's report back when it ends. The engine underneath is pure; this file is its only door to the DOM.
+import '@fontsource-variable/archivo/standard.css'
+import '@fontsource-variable/archivo/standard-italic.css'
+import '@fontsource-variable/martian-mono/standard.css'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { botInput, botWantsReport } from './bot'
+import { DT } from './core'
+import { quit, step } from './engine'
+import { Hud } from './Hud'
+import { playtestReport, reportBug, startPlaytest } from './playtest'
+import { createGlRenderer, type Renderer } from './render/gl'
+import { buildScene, newView, type Camera } from './render/scene'
+import { NO_INPUT, type BugId, type DriveInput, type DriveState, type Moment, type PackCommand, type PlaytestInput, type PlaytestReport } from './types'
+import './BuildView.css'
+
+export interface BuildViewProps {
+  /** Which build, with which bugs on. A new value starts a new playtest. */
+  input: PlaytestInput
+  /** Called once, when the playtest ends: its goal, its cap, the storm, an empty tank or Esc. */
+  onReport: (report: PlaytestReport) => void
+  /** Moments for the stream as they happen, at most about once a second. */
+  onMoments?: (moments: Moment[]) => void
+  /** Listen to the keyboard; off while another window has the focus. */
+  keys?: boolean
+  /** Let the bot drive, and report the bugs it notices. */
+  bot?: boolean
+  /** Terrain block size on the highway; 6 halves the box count on a slow machine. */
+  tile?: number
+}
+
+export interface BuildViewHandle {
+  /** Report a bug: B, a click, or words a typed prompt or speech supplied. Returns the bugs filed. */
+  report(words?: string): BugId[]
+  /** End the playtest now (Esc). */
+  quit(): void
+  /** The live state, for scripts and checks. */
+  state(): DriveState
+}
+
+const PACK_KEYS: Record<string, PackCommand> = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  a: 'left',
+  d: 'right',
+  w: 'up',
+  s: 'down',
+  ' ': 'place',
+  q: 'rotate',
+  Tab: 'next',
+  Enter: 'done',
+}
+const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'])
+
+export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function BuildView(props, ref) {
+  const { input, onReport, onMoments, keys = true, bot = false, tile } = props
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const stateRef = useRef<DriveState | null>(null)
+  if (stateRef.current === null) stateRef.current = startPlaytest(input)
+  const cameraRef = useRef<Camera | null>(null)
+  /** One-tick inputs (a key press, a click on a card) waiting for the next tick. */
+  const edgesRef = useRef<{ pause?: boolean; start?: boolean; choice?: 0 | 1; report?: boolean }>({})
+  const [, setFrame] = useState(0)
+  const [noGl, setNoGl] = useState(false)
+  // Callbacks and flags change without restarting the playtest.
+  const live = useRef({ onReport, onMoments, keys, bot })
+  live.current = { onReport, onMoments, keys, bot }
+  const inputKey = `${input.tier}|${input.seed}|${[...input.bugs].sort().join(',')}`
+
+  useImperativeHandle(ref, () => ({
+    report: (words?: string) => reportBug(stateRef.current!, words),
+    quit: () => quit(stateRef.current!),
+    state: () => stateRef.current!,
+  }))
+
+  useEffect(() => {
+    const canvas = canvasRef.current!
+    const s = startPlaytest(input)
+    stateRef.current = s
+    const renderer: Renderer | null = createGlRenderer(canvas)
+    setNoGl(renderer === null)
+    const view = newView()
+    const held = new Set<string>()
+    const edges = edgesRef.current
+    const packs: PackCommand[] = []
+    let reported = false
+    let momentsSent = 0
+    let lastMomentsAt = 0
+
+    const keyName = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
+    const onKey = (e: KeyboardEvent) => {
+      if (!live.current.keys || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      const k = keyName(e)
+      if (GAME_KEYS.has(e.key)) e.preventDefault()
+      if (e.repeat) return
+      held.add(k)
+      if (k === 'b') edges.report = true
+      if (k === 'Escape') quit(s)
+      if (k === 'p') edges.pause = true
+      if (k === 'Enter') edges.start = true
+      if (k === '1') edges.choice = 0
+      if (k === '2') edges.choice = 1
+      if (s.phase === 'pack' && PACK_KEYS[k]) packs.push(PACK_KEYS[k]!)
+    }
+    const onKeyUp = (e: KeyboardEvent) => held.delete(keyName(e))
+    const onBlur = () => held.clear()
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
+
+    const keyInput = (): DriveInput => {
+      const up = held.has('w') || held.has('ArrowUp') ? 1 : 0
+      const down = held.has('s') || held.has('ArrowDown') ? 1 : 0
+      const left = held.has('a') || held.has('ArrowLeft') ? 1 : 0
+      const right = held.has('d') || held.has('ArrowRight') ? 1 : 0
+      return { ...NO_INPUT, throttle: up - down, steer: right - left, pitch: up - down, roll: right - left, horn: held.has('h') }
+    }
+
+    // Size the canvas to its box at one pixel per CSS pixel: the Roblox window is small, and the GPU stays cool.
+    const fit = () => {
+      const w = Math.max(64, Math.round(canvas.clientWidth))
+      const h = Math.max(48, Math.round(canvas.clientHeight))
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+    }
+    const resize = new ResizeObserver(fit)
+    resize.observe(canvas)
+    fit()
+
+    let raf = 0
+    let acc = 0
+    let last = performance.now()
+    let frames = 0
+    const frame = (now: number) => {
+      acc += Math.min(0.1, (now - last) / 1000)
+      last = now
+      let ticks = 0
+      while (acc >= DT && ticks < 5) {
+        const tickInput = live.current.bot ? botInput(s) : keyInput()
+        if (!live.current.bot) {
+          tickInput.pause = edges.pause ?? false
+          tickInput.start = edges.start ?? false
+          tickInput.choice = edges.choice ?? null
+          if (s.phase === 'pack') tickInput.pack = packs.shift() ?? null
+        }
+        if (edges.report || (live.current.bot && botWantsReport(s))) reportBug(s)
+        for (const k of Object.keys(edges) as (keyof typeof edges)[]) delete edges[k]
+        step(s, tickInput)
+        acc -= DT
+        ticks++
+      }
+      if (ticks === 5) acc = 0
+      const scene = buildScene(s, view, now / 1000, { tile })
+      cameraRef.current = scene.camera
+      renderer?.draw(scene)
+      if (live.current.onMoments && s.moments.length > momentsSent && now - lastMomentsAt > 1000) {
+        live.current.onMoments(s.moments.slice(momentsSent))
+        momentsSent = s.moments.length
+        lastMomentsAt = now
+      }
+      if (s.phase === 'over' && !reported) {
+        reported = true
+        if (live.current.onMoments && s.moments.length > momentsSent) live.current.onMoments(s.moments.slice(momentsSent))
+        live.current.onReport(playtestReport(s))
+      }
+      if (++frames % 2 === 0) setFrame(frames)
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    const onClick = () => {
+      edges.report = true
+    }
+    canvas.addEventListener('pointerdown', onClick)
+    return () => {
+      for (const k of Object.keys(edges) as (keyof typeof edges)[]) delete edges[k]
+      cancelAnimationFrame(raf)
+      resize.disconnect()
+      canvas.removeEventListener('pointerdown', onClick)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
+      renderer?.dispose()
+    }
+    // The playtest restarts only when its input changes, not when the parent re-renders with a new array.
+  }, [inputKey, tile])
+
+  const s = stateRef.current
+  return (
+    <div className={`bv bv-${s.build}`} data-phase={s.phase}>
+      <canvas ref={canvasRef} className="bv-canvas" />
+      <Hud s={s} camera={cameraRef.current} canvas={canvasRef.current} onChoice={(c) => (edgesRef.current.choice = c)} />
+      {noGl && <p className="bv-nogl">This browser cannot draw the game (no WebGL2). The playtest still runs.</p>}
+    </div>
+  )
+})

@@ -187,7 +187,7 @@ function compile(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgr
 
 export interface Renderer {
   draw(scene: Scene): void
-  /** Frees the GL objects; the canvas's context is lost with them. */
+  /** Frees the GL objects. The context stays with its canvas, so a remount on the same canvas can draw again. */
   dispose(): void
 }
 
@@ -278,7 +278,6 @@ export function createGlRenderer(canvas: HTMLCanvasElement, opts: RendererOption
       gl.deleteVertexArray(skyVao)
       gl.deleteProgram(box)
       gl.deleteProgram(sky)
-      gl.getExtension('WEBGL_lose_context')?.loseContext()
     },
     draw(scene: Scene): void {
       const w = canvas.width

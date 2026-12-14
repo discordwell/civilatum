@@ -182,12 +182,14 @@ function mainCamera(s: DriveState, view: View, wall: number): Camera {
   }
   if (s.phase === 'title') {
     // The title screen circles the car in the driveway.
-    const a = wall * 0.25
-    return { eye: add(car.pos, [Math.sin(a) * 9, 3.2, Math.cos(a) * 9]), target: add(car.pos, [0, 0.6, 0]), fov: 50 }
+    const a = 0.9 + wall * 0.2
+    return { eye: add(car.pos, [Math.sin(a) * 15, 4.5, Math.cos(a) * 15]), target: add(car.pos, [0, 2.4, 0]), fov: 50 }
   }
   if (s.phase === 'pack') {
+    // Behind the open boot, from the road side, with the driveway and the house beyond it.
     const back: Vec3 = [-Math.sin(car.yaw), 0, -Math.cos(car.yaw)]
-    return { eye: add(car.pos, add(scale(back, 6.5), [0, 2.6, 0])), target: add(car.pos, [0, 0.6, 0]), fov: 50 }
+    const left: Vec3 = [Math.cos(car.yaw), 0, -Math.sin(car.yaw)]
+    return { eye: add(car.pos, add(add(scale(back, 7), scale(left, -3.5)), [0, 3, 0])), target: add(car.pos, add(scale(left, 3.5), [0, 0.8, 0])), fov: 55 }
   }
   if (on(s, 'cameraStuck')) {
     // The camera never left the spawn.
@@ -200,8 +202,12 @@ function mainCamera(s: DriveState, view: View, wall: number): Camera {
   let dir: Vec3 = [Math.sin(car.yaw), 0, Math.cos(car.yaw)]
   const hv = Math.hypot(car.vel[0], car.vel[2])
   if (!car.grounded && hv > 3) dir = [car.vel[0] / hv, 0, car.vel[2] / hv]
-  const want = add(car.pos, add(scale(dir, -8.5 * huge), [0, 3.4 * huge, 0]))
-  const target = add(car.pos, add(scale(dir, 3 * huge), [0, 0.9 * huge, 0]))
+  // Under the river (riverFloor) the camera swings to the car's side, down between the water and the bed, where the
+  // channel is as deep as under the car: you see the family through the windows, under water.
+  const under = car.pos[1] < WATER_Y - 0.6 && riverDepth(car.pos[2]) > 0
+  const side: Vec3 = [Math.cos(car.yaw), 0, -Math.sin(car.yaw)]
+  const want = under ? add(car.pos, add(add(scale(side, 4.6), scale(dir, -1.5)), [0, 0.9, 0])) : add(car.pos, add(scale(dir, -8.5 * huge), [0, 3.4 * huge, 0]))
+  const target = under ? add(car.pos, [0, 0.5, 0]) : add(car.pos, add(scale(dir, 3 * huge), [0, 0.9 * huge, 0]))
   if (!view.ready) {
     view.eye = want
     view.target = target
@@ -214,9 +220,16 @@ function mainCamera(s: DriveState, view: View, wall: number): Camera {
   if (car.pos[1] > terrainHeight(cfg.world, car.pos[0], car.pos[2], on(s, 'riverFloor')) && view.eye[1] < g + 1.2) {
     view.eye[1] = g + 1.2
   }
-  // Under the river with riverFloor, the camera goes under too, so you see the car on the bottom.
+  // Under the river with riverFloor, the camera goes under too, so you see the car on the bottom. Through the floor
+  // with fallThrough, it stays below the floor's slab and watches the car drop into the void.
   const eye: Vec3 = [...view.eye]
-  if (car.pos[1] < WATER_Y - 0.6 && riverDepth(car.pos[2]) > 0) eye[1] = Math.min(eye[1], WATER_Y - 0.6)
+  if (under) {
+    eye[1] = Math.min(eye[1], WATER_Y - 0.4)
+    const bed = Math.max(terrainHeight(cfg.world, eye[0], eye[2], true), terrainHeight(cfg.world, car.pos[0], car.pos[2], true))
+    eye[1] = Math.max(eye[1], bed + 1.4)
+  }
+  const floor = terrainHeight(cfg.world, car.pos[0], car.pos[2])
+  if (car.pos[1] < floor - 0.5) eye[1] = Math.min(eye[1], floor - 2.2)
   const speed = Math.hypot(car.vel[0], car.vel[1], car.vel[2])
   const fov = cfg.look.detail >= 1 ? 58 + Math.min(14, speed * 0.4) : 60
   return { eye, target: view.target, fov }
@@ -343,8 +356,45 @@ function highway(s: DriveState, eye: Vec3, wall: number, t: number): void {
       out.box([x, WATER_Y - 0.05 + ripple, RIVER_Z], [7, 0.05, 8.5], ID, [0.22, 0.5, 0.62], 0.08)
     }
   }
+  if (has(s, 'packing') && eye[2] - s.startZ < 240) {
+    home(s)
+    if (s.phase === 'pack' || s.phase === 'title') driveway(s)
+  }
   if (has(s, 'storm') && s.phase === 'drive') stormWall(s, wall)
   if (s.rain > 0) rain(s, eye, wall)
+}
+
+/** The family's house beside the road at home, where Last Exit starts: you pack in its driveway. */
+function home(s: DriveState): void {
+  const z = s.startZ - 3
+  const x = roadX(z) + ROAD_HALF + 19
+  const y = terrainHeight('highway', x, z)
+  const wall: Vec3 = [0.86, 0.8, 0.68]
+  const roof: Vec3 = [0.42, 0.2, 0.16]
+  out.box([x, y + 2.6, z], [5, 2.6, 4.2], ID, wall)
+  out.box([x - 2.4, y + 6.1, z], [2.9, 0.25, 4.5], qAxisAngle([0, 0, 1], -0.62), roof)
+  out.box([x + 2.4, y + 6.1, z], [2.9, 0.25, 4.5], qAxisAngle([0, 0, 1], 0.62), roof)
+  out.box([x - 5.05, y + 1.4, z - 1.5], [0.05, 1.4, 1.6], ID, [0.55, 0.32, 0.2])
+  for (const dz of [-2.6, 2.4]) out.box([x - 5.05, y + 3, z + dz], [0.06, 0.6, 0.7], ID, [0.95, 0.85, 0.55], s.night > 0.3 ? 1 : 0.15)
+  out.box([x - 8, y + 0.04, z - 1.5], [3, 0.04, 2], ID, [0.45, 0.44, 0.42])
+  out.box([x, y + 7.2, z + 2.4], [0.4, 1, 0.4], ID, [0.5, 0.3, 0.25])
+}
+
+/** Everything still waiting to be packed, set out on the driveway between the car and the house. */
+function driveway(s: DriveState): void {
+  const car = s.car
+  const left: Vec3 = [Math.cos(car.yaw), 0, -Math.sin(car.yaw)]
+  const fwd: Vec3 = [Math.sin(car.yaw), 0, Math.cos(car.yaw)]
+  const queue = s.packing?.queue ?? []
+  queue.forEach((id, i) => {
+    const def = cargoDef(id)
+    if (!def) return
+    const row = Math.floor(i / 5)
+    const at = add(add(car.pos, scale(left, 3.4 + row * 1.6)), scale(fwd, -2.6 + (i % 5) * 1.3))
+    const y = terrainHeight('highway', at[0], at[2])
+    const h = def.gives === 'junk' ? 0.4 : 0.28
+    out.box([at[0], y + h, at[2]], [def.w * 0.22, h, def.h * 0.22], qYaw(car.yaw + hash2(i, 9) * 0.5), def.color)
+  })
 }
 
 function stormWall(s: DriveState, wall: number): void {
@@ -495,10 +545,12 @@ function gate(s: DriveState, g: DriveState['gates'][number], i: number): void {
   const next = i === s.lap.next
   const lot = configOf(s).world === 'lot'
   const finish = lot && i === s.gates.length - 1
-  const post: Vec3 = lot ? [0.92, 0.2, 0.18] : configOf(s).look.biome === 'ash' ? [0.35, 0.37, 0.4] : [0.45, 0.32, 0.2]
-  const h = lot ? 5 : 6.5
+  const prairie = configOf(s).look.biome === 'prairie'
+  const post: Vec3 = lot ? [0.92, 0.2, 0.18] : prairie ? [0.45, 0.32, 0.2] : [0.35, 0.37, 0.4]
+  // Tall enough that the chase camera passes under the beam, not through it.
+  const h = lot ? 7 : 7.5
   for (const side of [-1, 1]) out.part([g.x, g.y, g.z], q, [side * (g.width / 2), h / 2, 0], [0.3, h / 2, 0.3], post)
-  const banner: Vec3 = finish ? [0.95, 0.95, 0.95] : lot ? [0.15, 0.5, 0.95] : [0.1, 0.45, 0.25]
+  const banner: Vec3 = finish ? [0.95, 0.95, 0.95] : lot ? [0.15, 0.5, 0.95] : prairie ? [0.62, 0.44, 0.26] : [0.1, 0.45, 0.25]
   out.part([g.x, g.y, g.z], q, [0, h, 0], [g.width / 2 + 0.3, 0.6, 0.25], banner, next ? 0.6 : 0)
   if (finish) {
     // The chequered strip on the finish banner.

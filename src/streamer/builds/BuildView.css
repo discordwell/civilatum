@@ -1,0 +1,720 @@
+/* The Roblox window's game. Each build's HUD has its own look, in that build's state of finish. Everything scales
+   with the window through container units, from a 4x3-cell pane to the 7x5 late one. The top-right corner stays
+   clear for the facecam (look.md). */
+
+.bv {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0d10;
+  container-type: size;
+  user-select: none;
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+  color: #fff;
+  --u: clamp(9px, 2.1cqh, 16px);
+}
+.bv-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+.bv-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: var(--u);
+}
+.bv-hud button {
+  pointer-events: auto;
+}
+.bv kbd {
+  font-family: 'Martian Mono Variable', ui-monospace, monospace;
+  font-size: 0.78em;
+  padding: 0.05em 0.4em;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  opacity: 0.85;
+}
+.bv-dim {
+  opacity: 0.66;
+}
+.bv-nogl {
+  position: absolute;
+  inset: auto 0 40% 0;
+  text-align: center;
+  font: 600 14px system-ui;
+  color: #e9eff0;
+}
+
+/* ---- CAR GAME (1): debug text, white on whatever is behind it */
+.bv-debug {
+  position: absolute;
+  left: 1.2%;
+  top: 1.5%;
+  margin: 0;
+  font: 600 calc(var(--u) * 0.86) / 1.35 'Courier New', ui-monospace, monospace;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
+  white-space: pre;
+}
+
+/* ---- Cone Rally: the first real HUD */
+.bv-rally {
+  position: absolute;
+  left: 2%;
+  top: 2.5%;
+  min-width: 10em;
+  padding: 0.5em 0.8em;
+  border-radius: 0.6em;
+  background: rgba(255, 255, 255, 0.92);
+  color: #10233f;
+  box-shadow: 0 0.3em 0 #1f6ff0;
+  font-stretch: 90%;
+}
+.bv-rally-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+}
+.bv-rally-row span {
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1f6ff0;
+}
+.bv-rally-row b {
+  font-size: 1.5em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.bv-rally-row.bv-dim b {
+  font-size: 1em;
+}
+
+/* ---- Flip Lot: chunky italic caps */
+.bv-stunt {
+  position: absolute;
+  left: 2%;
+  top: 2%;
+  font-style: italic;
+  font-weight: 900;
+  font-stretch: 115%;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.bv-stunt-score {
+  font-size: 3.1em;
+  color: #fff3c4;
+  -webkit-text-stroke: 0.06em #3a1407;
+  text-shadow: 0.08em 0.08em 0 #ff5a1f;
+  font-variant-numeric: tabular-nums;
+}
+.bv-stunt-time {
+  margin-top: 0.3em;
+  font-size: 1.15em;
+  color: #fff;
+  text-shadow: 0.07em 0.07em 0 #3a1407;
+}
+.bv-stunt-time span {
+  margin-left: 0.6em;
+  font-size: 0.8em;
+  color: #ffd15c;
+}
+.bv-stunt-combo {
+  display: inline-block;
+  margin-top: 0.4em;
+  padding: 0.15em 0.5em;
+  background: #ff5a1f;
+  color: #fff;
+  font-size: 1em;
+  transform: skewX(-12deg);
+}
+.bv-trick {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translate(-50%, -50%) rotate(-4deg);
+  text-align: center;
+  font-style: italic;
+  font-weight: 900;
+  font-stretch: 120%;
+  text-transform: uppercase;
+  line-height: 1;
+  animation: bv-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.bv-trick b {
+  display: block;
+  font-size: 2.3em;
+  color: #fff;
+  -webkit-text-stroke: 0.05em #3a1407;
+  text-shadow: 0.08em 0.08em 0 #ff5a1f;
+}
+.bv-trick span {
+  display: block;
+  margin-top: 0.15em;
+  font-size: 1.8em;
+  color: #ffd15c;
+  text-shadow: 0.08em 0.08em 0 #3a1407;
+}
+.bv-trick-neg span {
+  color: #ff4d4d;
+}
+@keyframes bv-pop {
+  from {
+    transform: translate(-50%, -50%) rotate(-4deg) scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* ---- Trail West: a road-trip card in cream and brown ink */
+.bv-trail {
+  position: absolute;
+  left: 2%;
+  top: 2.5%;
+  width: 34%;
+  min-width: 13em;
+  padding: 0.55em 0.8em 0.65em;
+  background: #f6ecd2;
+  color: #4a2c16;
+  border-radius: 0.3em;
+  box-shadow: 0 0.15em 0 #b98a52, 0 0.4em 1em rgba(60, 30, 10, 0.35);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.bv-trail-next {
+  font-weight: 700;
+  font-style: italic;
+  font-size: 1.15em;
+}
+.bv-trail-route {
+  position: relative;
+  height: 0.9em;
+  margin: 0.55em 0.4em 0.35em;
+  border-top: 0.16em dashed #a8743f;
+}
+.bv-trail-route i {
+  position: absolute;
+  top: -0.48em;
+  width: 0.8em;
+  height: 0.8em;
+  margin-left: -0.4em;
+  border-radius: 50%;
+}
+.bv-trail-home {
+  left: 0;
+  background: #4a2c16;
+}
+.bv-trail-stop {
+  background: #f6ecd2;
+  border: 0.16em solid #4a2c16;
+  box-sizing: border-box;
+}
+.bv-trail-stop.bv-done {
+  background: #c0582a;
+}
+.bv-trail-car {
+  background: #c0582a;
+  border-radius: 0.15em !important;
+  box-shadow: 0 0 0 0.12em #f6ecd2;
+}
+.bv-trail-time {
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+.bv-trail-supplies {
+  position: absolute;
+  left: 2%;
+  bottom: 3%;
+  width: 26%;
+  min-width: 10em;
+  padding: 0.5em 0.7em;
+  background: rgba(246, 236, 210, 0.94);
+  color: #4a2c16;
+  border-radius: 0.3em;
+  font-family: Georgia, serif;
+}
+.bv-trail-supplies .bv-meter i {
+  background: #c0582a;
+}
+.bv-faces {
+  position: absolute;
+  right: 2%;
+  bottom: 3%;
+  display: flex;
+  gap: 0.35em;
+}
+.bv-face {
+  display: grid;
+  justify-items: center;
+  gap: 0.1em;
+  font-family: Georgia, serif;
+  color: #4a2c16;
+}
+.bv-face i {
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border-radius: 0.35em;
+  background: var(--c);
+  border: 0.14em solid #f6ecd2;
+  color: #1d0f06;
+  font-style: normal;
+  font-weight: 900;
+  font-size: 1em;
+  line-height: 1;
+}
+.bv-face small {
+  font-size: 0.65em;
+  padding: 0 0.3em;
+  border-radius: 0.3em;
+  background: rgba(246, 236, 210, 0.9);
+}
+
+/* ---- Last Exit: the finished game's gauges */
+.bv-exit-dist {
+  position: absolute;
+  left: 2%;
+  top: 2.5%;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.bv-exit-dist b {
+  font-size: 2.6em;
+  font-weight: 800;
+  font-stretch: 85%;
+  font-variant-numeric: tabular-nums;
+}
+.bv-exit-dist small {
+  margin-left: 0.4em;
+  font-size: 0.95em;
+  opacity: 0.85;
+}
+.bv-exit-goal {
+  position: relative;
+  width: 14em;
+  height: 0.35em;
+  margin-top: 0.3em;
+  border-radius: 1em;
+  background: rgba(255, 255, 255, 0.18);
+}
+.bv-exit-goal i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 1em;
+  background: #ffd15c;
+}
+.bv-exit-goal span {
+  position: absolute;
+  top: 0.6em;
+  left: 0;
+  font-size: 0.72em;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+.bv-rearcam {
+  position: absolute;
+  left: 50%;
+  top: calc(16% + 0.3em);
+  transform: translateX(-50%);
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.bv-exit-gauges {
+  position: absolute;
+  left: 2%;
+  bottom: 3%;
+  width: 26%;
+  min-width: 10em;
+  padding: 0.5em 0.7em;
+  border-radius: 0.5em;
+  background: rgba(10, 8, 14, 0.55);
+  backdrop-filter: blur(4px);
+}
+.bv-exit-time {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  font: 600 0.85em 'Martian Mono Variable', ui-monospace, monospace;
+  opacity: 0.6;
+}
+.bv-meter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0.2em 0;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+.bv-meter-row > span:first-child {
+  width: 4.2em;
+  flex: none;
+}
+.bv-meter-row b {
+  font-variant-numeric: tabular-nums;
+}
+.bv-meter {
+  position: relative;
+  flex: 1;
+  height: 0.5em;
+  border-radius: 1em;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.bv-meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #ffd15c;
+  border-radius: 1em;
+}
+.bv-meter-storm i {
+  background: #a98bff;
+}
+.bv-lamp {
+  margin-left: auto;
+  padding: 0 0.4em;
+  border-radius: 0.3em;
+  font-size: 0.85em;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  opacity: 0.5;
+}
+.bv-lamp-on {
+  opacity: 1;
+  background: #ffe9a3;
+  color: #2b2208;
+  border-color: #ffe9a3;
+}
+.bv-exit-family {
+  position: absolute;
+  right: 2%;
+  bottom: 3%;
+  display: flex;
+  gap: 0.35em;
+}
+.bv-exit-family span {
+  padding: 0.25em 0.6em;
+  border-radius: 1em;
+  background: rgba(10, 8, 14, 0.6);
+  font-size: 0.85em;
+  font-weight: 700;
+}
+.bv-exit-family .bv-out {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+.bv-exit-family .bv-trunk {
+  background: #7a5a2a;
+}
+.bv-out {
+  opacity: 0.45;
+}
+
+/* ---- the release's title screen and pause menu */
+.bv-title {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.4em;
+  background: radial-gradient(ellipse at 50% 60%, rgba(20, 8, 6, 0.1), rgba(20, 8, 6, 0.7));
+  text-align: center;
+}
+.bv-title h1 {
+  margin: 0;
+  font-size: 4.6em;
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffe2c4;
+  text-shadow: 0 0.04em 0 #a8321f, 0 0 0.5em rgba(255, 110, 60, 0.6);
+}
+.bv-title p {
+  margin: 0;
+  font-size: 1.2em;
+  font-style: italic;
+  opacity: 0.85;
+}
+.bv-title-go {
+  margin-top: 1.2em;
+  font-weight: 700;
+  animation: bv-blink 1.2s steps(2) infinite;
+}
+@keyframes bv-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+.bv-pause {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: rgba(6, 6, 10, 0.55);
+}
+.bv-pause h2 {
+  margin: 0;
+  font-size: 2.6em;
+  font-weight: 900;
+  font-stretch: 120%;
+  text-transform: uppercase;
+}
+
+/* ---- stop cards */
+.bv-card {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  transform: translateX(-50%);
+  width: min(30em, 70%);
+  padding: 0.8em 1em 0.9em;
+  border-radius: 0.5em;
+  background: #fbf3dd;
+  color: #3b2412;
+  box-shadow: 0 0.6em 1.6em rgba(0, 0, 0, 0.45);
+  font-family: Georgia, serif;
+  animation: bv-rise 0.2s ease-out;
+}
+.bv-lastExitBeta .bv-card,
+.bv-lastExit .bv-card {
+  background: rgba(14, 10, 16, 0.92);
+  color: #f3e8e2;
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+  border: 1px solid rgba(255, 160, 110, 0.35);
+}
+.bv-card-place {
+  font-size: 0.75em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c0582a;
+}
+.bv-lastExitBeta .bv-card-place,
+.bv-lastExit .bv-card-place {
+  color: #ff9a6a;
+}
+.bv-card p {
+  margin: 0.3em 0 0.7em;
+  font-size: 1.1em;
+  line-height: 1.3;
+}
+.bv-card-choices {
+  display: flex;
+  gap: 0.6em;
+}
+.bv-card-choices button {
+  flex: 1;
+  padding: 0.45em 0.7em;
+  border: 0;
+  border-radius: 0.35em;
+  background: #4a2c16;
+  color: #fbf3dd;
+  font: inherit;
+  font-size: 0.95em;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+.bv-lastExitBeta .bv-card-choices button,
+.bv-lastExit .bv-card-choices button {
+  background: #ff7a45;
+  color: #1a0d07;
+}
+.bv-card-choices button:hover {
+  filter: brightness(1.15);
+}
+@keyframes bv-rise {
+  from {
+    transform: translate(-50%, 1em);
+    opacity: 0;
+  }
+}
+
+/* ---- packing */
+.bv-pack {
+  position: absolute;
+  right: 2.5%;
+  bottom: 3%;
+  --cell: min(9cqh, 6.5cqw);
+  padding: 0.7em 1em 0.8em;
+  border-radius: 0.6em;
+  background: rgba(16, 12, 18, 0.86);
+  box-shadow: 0 0.6em 2em rgba(0, 0, 0, 0.5);
+}
+.bv-pack h3 {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.35em;
+  font-weight: 800;
+}
+.bv-pack h3 span {
+  color: #ffd15c;
+  font-variant-numeric: tabular-nums;
+}
+.bv-pack-sub,
+.bv-pack-queue {
+  margin: 0.3em 0 0.5em;
+  max-width: calc(var(--cell) * 6.2);
+  font-size: 0.78em;
+  opacity: 0.85;
+}
+.bv-pack-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-template-rows: repeat(var(--rows), var(--cell));
+  border: 2px solid #8b7a6a;
+  border-radius: 0.3em;
+  background: #2a2228;
+}
+.bv-pack-grid > i {
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+}
+.bv-pack-item {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 0.25em;
+  color: #fff;
+  font-size: 0.7em;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  box-shadow: inset 0 -0.2em 0 rgba(0, 0, 0, 0.25);
+}
+.bv-pack-item.bv-person {
+  outline: 2px dashed #ffd15c;
+}
+.bv-ghost {
+  background: rgba(120, 255, 160, 0.22);
+  border: 2px solid #7dffa8;
+  box-shadow: none;
+}
+.bv-ghost.bv-bad {
+  background: rgba(255, 90, 90, 0.22);
+  border-color: #ff6a6a;
+}
+
+/* ---- shared overlays */
+.bv-honk {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 0.15em 0.5em;
+  border-radius: 0.4em;
+  background: #ffd15c;
+  color: #1a1206;
+  font-weight: 900;
+  font-size: 1.05em;
+  box-shadow: 0 0.15em 0 #000;
+}
+.bv-carGame .bv-honk,
+.bv-coneRally .bv-honk {
+  font-family: 'Courier New', monospace;
+  background: #fff;
+  border-radius: 0;
+}
+.bv-subtitle {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.25em 0.7em;
+  border-radius: 0.3em;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 1em;
+  white-space: nowrap;
+}
+.bv-subtitle b {
+  color: #ffd15c;
+  margin-right: 0.3em;
+}
+.bv-toasts {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.3em;
+}
+.bv-toasts div {
+  padding: 0.2em 0.7em;
+  border-radius: 0.3em;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 0.95em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bv-toasts .bv-toast-bug {
+  background: #ff3d4a;
+}
+.bv-carGame .bv-toasts div,
+.bv-baseplate .bv-toasts div {
+  font-family: 'Courier New', monospace;
+  border-radius: 0;
+  background: rgba(40, 40, 40, 0.7);
+}
+.bv-over {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(28em, 80%);
+  padding: 0.9em 1.1em;
+  border-radius: 0.6em;
+  background: rgba(13, 22, 26, 0.92);
+  color: #e9eff0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 14px 30px -10px rgba(0, 0, 0, 0.5);
+  animation: bv-rise-c 0.2s ease-out;
+}
+@keyframes bv-rise-c {
+  from {
+    opacity: 0;
+  }
+}
+.bv-over h3 {
+  margin: 0 0 0.2em;
+  font-size: 1.5em;
+  font-weight: 800;
+}
+.bv-over p {
+  margin: 0.35em 0 0;
+  font-size: 0.92em;
+  line-height: 1.35;
+}
+.bv-over b {
+  margin-right: 0.3em;
+  color: #4fe0a4;
+}
+.bv-over .bv-missed b {
+  color: #ff6a6a;
+}
+.bv-baseplate .bv-over {
+  font-family: 'Courier New', monospace;
+  background: rgba(30, 30, 30, 0.85);
+  border-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-trick,
+  .bv-card,
+  .bv-over {
+    animation: none;
+  }
+  .bv-title-go {
+    animation: none;
+  }
+}

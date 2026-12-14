@@ -241,9 +241,10 @@ function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle
   if (s.softlocked) speed = 0
   if (on(s, 'reverseOnly') && input.throttle > 0 && speed < -3) glimpse(s, 'reverseOnly', car.pos, 0.5)
 
-  const wet = !bed && riverDepth(car.pos[2]) > 0.05
-  s.wet = wet
-  if (wet) speed -= speed * 1.4 * DT
+  // The river drags at the car, at the surface or, with riverFloor, along the bottom.
+  const inRiver = riverDepth(car.pos[2]) > 0.05
+  s.wet = inRiver && !bed
+  if (inRiver) speed -= speed * (bed ? 2.2 : 1.4) * DT
 
   const steer = on(s, 'steerInverted') ? -input.steer : input.steer
   const grip = Math.min(1, Math.abs(speed) / 5)
