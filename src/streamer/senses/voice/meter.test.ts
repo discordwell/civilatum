@@ -1,0 +1,144 @@
+// The voice meter, fed synthesized microphone audio through the same analyser the browser uses.
+import { describe, expect, it } from 'vitest'
+import { concat, keyboard, listen, mix, music, room, share, voice } from './test/synth'
+
+const talking = (r: { talking: boolean }) => r.talking
+const yelling = (r: { yelling: boolean }) => r.yelling
+
+describe('talking', () => {
+  it('reads speech as talking, soon after it starts', () => {
+    const heard = listen(concat(room(1), voice(4), room(1)))
+    const starts = heard.of('talk-start')
+    expect(starts).toHaveLength(1)
+    expect(starts[0].atMs).toBeGreaterThanOrEqual(1000)
+    expect(starts[0].atMs).toBeLessThan(1200)
+    expect(share(heard.between(1.2, 5), talking)).toBeGreaterThan(0.9)
+    expect(share(heard.between(5.5, 6), talking)).toBe(0) // over after the 400 ms hangover
+  })
+
+  it('hears high and low voices, quiet and loud', () => {
+    for (const v of [{ f0: 95, db: -40 }, { f0: 220, db: -18 }, { f0: 140, semitones: 1, db: -30 }]) {
+      const heard = listen(concat(room(1), voice(3, v)))
+      expect(share(heard.between(1.3, 4), talking), JSON.stringify(v)).toBeGreaterThan(0.9)
+    }
+  })
+
+  it('does not read a mechanical keyboard or mouse clicks as talking', () => {
+    for (const keys of [keyboard(8), keyboard(6, { perSec: 14, peakDb: -4 })]) {
+      const heard = listen(concat(room(1), keys))
+      expect(heard.of('talk-start')).toEqual([])
+    }
+  })
+
+  it('does not read silence, or a room with mains hum, as talking', () => {
+    expect(listen(room(6)).of('talk-start')).toEqual([])
+    expect(listen(room(6, { db: -60, humDb: -45 })).of('talk-start')).toEqual([])
+  })
+
+  it('does not read steady music as talking: a melody of held notes, or a held chord', () => {
+    for (const kind of ['melody', 'chord'] as const) {
+      const heard = listen(concat(room(1), music(8, { kind })))
+      expect(share(heard.between(1, 9), talking), kind).toBeLessThan(0.03)
+    }
+  })
+
+  it('still hears talk over typing and over music', () => {
+    const typing = listen(concat(room(1), mix(voice(4), keyboard(4, { peakDb: -14 }))))
+    expect(share(typing.between(1.3, 5), talking)).toBeGreaterThan(0.85)
+    const tune = listen(concat(room(1), mix(voice(4, { db: -22 }), music(4, { db: -34 }))))
+    expect(share(tune.between(1.3, 5), talking)).toBeGreaterThan(0.85)
+  })
+})
+
+describe('silence', () => {
+  it('counts up from the end of talk and resets when talk starts again', () => {
+    const heard = listen(concat(room(1), voice(2), room(3), voice(2), room(2)))
+    const firstEnd = heard.of('talk-end')[0]
+    expect(firstEnd.atMs).toBeGreaterThan(3000)
+    const quiet = heard.between(firstEnd.atMs / 1000, 6)
+    expect(quiet.every((r) => !r.talking)).toBe(true)
+    // Counts up, in step with the clock, from where the voice ended.
+    for (let i = 1; i < quiet.length; i++) expect(quiet[i].silentMs - quiet[i - 1].silentMs).toBe(quiet[i].atMs - quiet[i - 1].atMs)
+    expect(quiet.at(-1)!.silentMs).toBeGreaterThan(2500)
+    // Zero while talking, then counting again from the second voice's end.
+    expect(heard.between(6.3, 8).every((r) => r.talking && r.silentMs === 0)).toBe(true)
+    const last = heard.readings.at(-1)!
+    expect(last.silentMs).toBeGreaterThan(1200)
+    expect(last.silentMs).toBeLessThanOrEqual(2000)
+  })
+})
+
+describe('yelling', () => {
+  // A yell is louder and pitched up; the player calibrates first by talking normally.
+  const yell = (db: number) => voice(1.2, { f0: 120 * 2 ** (4 / 12), db, seed: 9 })
+
+  it('reads a yell as yelling only above the calibrated level', () => {
+    const normal = -30
+    const heard = listen(
+      concat(room(0.5), voice(3, { db: normal }), room(1), yell(normal + 4), room(1), yell(normal + 12), room(1)),
+      { calibrate: true },
+    )
+    const done = heard.of('calibration').find((e) => e.calibration.phase === 'done')
+    expect(done?.calibration).toMatchObject({ phase: 'done' })
+    if (done?.calibration.phase === 'done') expect(Math.abs(done.calibration.normalDb - normal)).toBeLessThan(3)
+    expect(share(heard.between(4.6, 5.6), yelling)).toBe(0) // pitched up, but only 4 dB over normal
+    const yells = heard.of('yell')
+    expect(yells).toHaveLength(1)
+    expect(yells[0].atMs).toBeGreaterThan(6700)
+    expect(yells[0].atMs).toBeLessThan(7400)
+    expect(share(heard.between(7, 7.7), yelling)).toBeGreaterThan(0.6)
+  })
+
+  it('does not read talking louder at the same pitch as a yell once calibrated', () => {
+    const heard = listen(concat(room(0.5), voice(3, { db: -30 }), room(1), voice(3, { db: -24, seed: 5 })), { calibrate: true })
+    expect(heard.of('yell')).toEqual([])
+  })
+
+  it('without calibration, a jump from quiet talk to normal talk is not a yell', () => {
+    const heard = listen(concat(room(1), voice(5, { db: -44 }), room(1), voice(5, { db: -26, seed: 4 }), room(1), voice(3, { db: -26, seed: 6 })))
+    expect(heard.of('yell')).toEqual([])
+    // ...and normal talk soon reads as normal again.
+    expect(Math.abs(heard.between(12.5, 15).at(-1)!.overNormalDb)).toBeLessThan(4)
+  })
+
+  it('without calibration, still hears a yell: louder and pitched up', () => {
+    const heard = listen(concat(room(1), voice(4, { db: -30 }), room(1), yell(-18), room(1)))
+    expect(heard.of('yell')).toHaveLength(1)
+  })
+})
+
+describe('calibration', () => {
+  it('reports its progress and gives up, changing nothing, when it hears too little talk', () => {
+    const heard = listen(concat(room(1), voice(0.8), room(9)), { calibrate: true })
+    const phases = heard.of('calibration').map((e) => e.calibration.phase)
+    expect(phases[0]).toBe('listening')
+    expect(phases.at(-1)).toBe('failed')
+    expect(heard.readings.at(-1)!.calibrated).toBe(false)
+  })
+})
+
+describe('level and liveliness', () => {
+  it('reads level against the normal voice: about half at normal, near 1 for a yell, 0 in silence', () => {
+    const heard = listen(concat(room(0.5), voice(3, { db: -30 }), room(1), voice(1.5, { db: -18, seed: 7 }), room(2)), { calibrate: true })
+    const level = (a: number, b: number) => {
+      const xs = heard.between(a, b).filter(talking).map((r) => r.level)
+      return xs.reduce((s, x) => s + x, 0) / xs.length
+    }
+    expect(level(1, 3.4)).toBeGreaterThan(0.35)
+    expect(level(1, 3.4)).toBeLessThan(0.65)
+    expect(level(4.7, 6)).toBeGreaterThan(0.85)
+    expect(heard.readings.at(-1)!.level).toBe(0)
+  })
+
+  it('reads an animated voice as livelier than a flat one', () => {
+    const flat = listen(concat(room(0.5), voice(6, { semitones: 0.5 })))
+    const lively = listen(concat(room(0.5), voice(6, { semitones: 5 })))
+    expect(lively.readings.at(-1)!.liveliness).toBeGreaterThan(flat.readings.at(-1)!.liveliness + 0.15)
+  })
+
+  it('reports about 20 times a second', () => {
+    const heard = listen(room(3))
+    expect(heard.readings.length).toBeGreaterThanOrEqual(59)
+    expect(heard.readings.length).toBeLessThanOrEqual(61)
+  })
+})
