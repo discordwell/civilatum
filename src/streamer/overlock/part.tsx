@@ -14,6 +14,7 @@
 // For scripts, window.__overlock has state(), reports(), frames() (main-thread ms per frame) and targets(): for each
 // enemy a click would hit now, the page point (client pixels) to move the real mouse to, on its head if it can be.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { OverlockView } from './OverlockView'
 import { BOT_KINDS, createBot } from './bot'
 import type { BotKind } from './bot'
@@ -39,6 +40,54 @@ function num(params: URLSearchParams, key: string, fallback: number): number {
 }
 
 const STATUS_COLORS = { active: '#4fe0a4', idle: '#8a93a8', autopilot: '#f2c14e' }
+
+// The page borrows the desk's window look (look.md section 10), so the part reads as it will on the desk.
+const PAGE: CSSProperties = {
+  minHeight: '100vh',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: 16,
+  boxSizing: 'border-box',
+  font: '500 13px "Archivo Variable", system-ui, sans-serif',
+  color: '#e9eff0',
+}
+const WINDOW: CSSProperties = {
+  borderRadius: 12,
+  overflow: 'hidden',
+  boxShadow: '0 0 0 1px rgba(0,0,0,.55), 0 14px 30px -10px rgba(0,0,0,.5), 0 36px 70px -28px rgba(0,0,0,.6)',
+  background: '#111a1e',
+}
+const TITLE_BAR: CSSProperties = {
+  height: 32,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  padding: '0 12px',
+  background: 'rgba(24,36,41,.92)',
+  borderBottom: '1px solid rgba(214,236,240,.08)',
+}
+const PANEL: CSSProperties = {
+  boxSizing: 'border-box',
+  padding: 14,
+  borderRadius: 12,
+  background: 'rgba(13,22,26,.86)',
+  boxShadow: '0 0 0 1px rgba(0,0,0,.55)',
+}
+const ROW: CSSProperties = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  padding: '3px 0',
+  borderBottom: '1px solid rgba(214,236,240,.06)',
+}
+const STATUS_PILL: CSSProperties = {
+  display: 'inline-block',
+  padding: '3px 10px',
+  borderRadius: 999,
+  color: '#0b0816',
+  fontWeight: 800,
+  marginBottom: 8,
+}
 
 export default function OverlockPart() {
   const params = useMemo(() => new URLSearchParams(location.search), [])
@@ -96,10 +145,10 @@ export default function OverlockPart() {
 
   const side = showPanel && w + 320 < window.innerWidth
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, boxSizing: 'border-box', font: '500 13px "Archivo Variable", system-ui, sans-serif', color: '#e9eff0' }}>
+    <div style={PAGE}>
       <div style={{ display: 'flex', flexDirection: side ? 'row' : 'column', gap: 16, alignItems: 'flex-start' }}>
-        <div style={{ borderRadius: 12, overflow: 'hidden', boxShadow: '0 0 0 1px rgba(0,0,0,.55), 0 14px 30px -10px rgba(0,0,0,.5), 0 36px 70px -28px rgba(0,0,0,.6)', background: '#111a1e' }}>
-          <div style={{ height: 32, display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px', background: 'rgba(24,36,41,.92)', borderBottom: '1px solid rgba(214,236,240,.08)' }}>
+        <div style={WINDOW}>
+          <div style={TITLE_BAR}>
             <span style={{ fontWeight: 800 }}>Overlock</span>
             <span style={{ color: '#6d8187' }}>
               seed {seed} · {w}×{h}
@@ -135,17 +184,17 @@ export default function OverlockPart() {
 
 function ReportPanel({ report, width }: { report: OverlockReport | null; width: number }) {
   const row = (label: string, value: string) => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', borderBottom: '1px solid rgba(214,236,240,.06)' }}>
+    <div style={ROW}>
       <span style={{ color: '#a2b4b9' }}>{label}</span>
       <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>{value}</span>
     </div>
   )
   const st = report?.status
   return (
-    <div style={{ width, boxSizing: 'border-box', padding: 14, borderRadius: 12, background: 'rgba(13,22,26,.86)', boxShadow: '0 0 0 1px rgba(0,0,0,.55)' }}>
+    <div style={{ ...PANEL, width }}>
       <div style={{ fontWeight: 800, marginBottom: 8 }}>What the audience sees</div>
       {st ? (
-        <div style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 999, background: STATUS_COLORS[st.kind], color: '#0b0816', fontWeight: 800, marginBottom: 8 }}>
+        <div style={{ ...STATUS_PILL, background: STATUS_COLORS[st.kind] }}>
           {st.kind}
           {st.kind !== 'active' ? ` · ${st.why}` : ''}
         </div>

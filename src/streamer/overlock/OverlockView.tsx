@@ -5,6 +5,7 @@
 // reach it only while it has focus (a click gives it focus), so playing takes both hands. Pointer lock is optional
 // (`pointerLock`); without it the crosshair follows the cursor inside the window.
 import { useEffect, useRef } from 'react'
+import type { CSSProperties } from 'react'
 import '@fontsource-variable/archivo/wdth.css'
 import { DT, createOverlock, step } from './engine'
 import type { OverlockInput, OverlockState } from './engine'
@@ -46,6 +47,20 @@ const COVER_KEYS = new Set(['Space', 'KeyS', 'ShiftLeft', 'ShiftRight'])
 /** Device pixels drawn at most: enough for a sharp picture, few enough to stay smooth beside the other panels. */
 const PIXEL_BUDGET = 2.4e6
 
+// The crosshair is the cursor, so the system one is hidden.
+const WRAP_STYLE: CSSProperties = {
+  position: 'relative',
+  width: '100%',
+  height: '100%',
+  outline: 'none',
+  cursor: 'none',
+  userSelect: 'none',
+  touchAction: 'none',
+  overflow: 'hidden',
+  background: '#1c1440',
+}
+const CANVAS_STYLE: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }
+
 export function OverlockView(props: OverlockViewProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -53,7 +68,13 @@ export function OverlockView(props: OverlockViewProps) {
   propsRef.current = props
   const matchRef = useRef<OverlockState | null>(null)
   const vpRef = useRef<Viewport | null>(null)
-  const input = useRef({ aim: { x: 0, y: -40 }, clicks: [] as { x: number; y: number }[], held: new Set<string>(), reload: false })
+  const input = useRef({
+    aim: { x: 0, y: -40 },
+    /** Clicks not yet stepped, each with where the crosshair was. */
+    clicks: [] as { x: number; y: number }[],
+    held: new Set<string>(),
+    reload: false,
+  })
   const soundRef = useRef(createSound())
 
   const { seed, matchSec = 90 } = props
@@ -171,7 +192,8 @@ export function OverlockView(props: OverlockViewProps) {
     const a = input.current.aim
     const hx = vp.w / 2 / vp.k
     const hy = vp.h / 2 / vp.k
-    input.current.aim = { x: Math.max(-hx, Math.min(hx, a.x + dx / vp.k)), y: Math.max(-hy, Math.min(hy, a.y + dy / vp.k)) }
+    const clamp = (v: number, h: number) => Math.max(-h, Math.min(h, v))
+    input.current.aim = { x: clamp(a.x + dx / vp.k, hx), y: clamp(a.y + dy / vp.k, hy) }
   }
 
   const locked = () => document.pointerLockElement === wrapRef.current
@@ -181,13 +203,14 @@ export function OverlockView(props: OverlockViewProps) {
       ref={wrapRef}
       tabIndex={0}
       aria-label="Overlock"
-      style={{ position: 'relative', width: '100%', height: '100%', outline: 'none', cursor: 'none', userSelect: 'none', touchAction: 'none', overflow: 'hidden', background: '#1c1440' }}
+      style={WRAP_STYLE}
       onPointerMove={(e) => (locked() ? nudgeAim(e.movementX, e.movementY) : aimAt(e.clientX, e.clientY))}
       onPointerDown={(e) => {
         wrapRef.current?.focus({ preventScroll: true })
         soundRef.current.unlock()
         if (e.button !== 0) return
-        if (propsRef.current.pointerLock && !locked()) void wrapRef.current?.requestPointerLock()
+        // A refused lock (a sandboxed frame, a browser setting) just leaves the cursor free: lock is optional.
+        if (propsRef.current.pointerLock && !locked()) wrapRef.current?.requestPointerLock()?.catch(() => {})
         if (!locked()) aimAt(e.clientX, e.clientY)
         input.current.clicks.push({ ...input.current.aim })
       }}
@@ -207,7 +230,7 @@ export function OverlockView(props: OverlockViewProps) {
       }}
       onBlur={() => input.current.held.clear()}
     >
-      <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }} />
+      <canvas ref={canvasRef} style={CANVAS_STYLE} />
     </div>
   )
 }

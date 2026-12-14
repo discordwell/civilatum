@@ -490,7 +490,8 @@ export function enemyShape(cam: Camera, e: Enemy, t: number): EnemyShape {
           }
         })()
       : null
-  return { z: p.z, feet, tall, head: box(HEAD_HALF_W, HEAD_LO * tall, tall), body: box(BODY_HALF_W, 0, HEAD_LO * tall), shield }
+  const head = box(HEAD_HALF_W, HEAD_LO * tall, tall)
+  return { z: p.z, feet, tall, head, body: box(BODY_HALF_W, 0, HEAD_LO * tall), shield }
 }
 
 const inBox = (b: Box2, x: number, y: number): boolean => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1
@@ -554,7 +555,8 @@ export function traceShot(s: OverlockState, aim: { x: number; y: number }): Shot
   SPOTS.forEach((sp, i) =>
     cands.push({
       z: sp.z,
-      hit: () => (inHull(spotOutline(cam, sp), aim.x, aim.y) ? { kind: 'cover', spot: i, at: unproject(cam, aim, sp.z) } : null),
+      hit: () =>
+        inHull(spotOutline(cam, sp), aim.x, aim.y) ? { kind: 'cover', spot: i, at: unproject(cam, aim, sp.z) } : null,
     }),
   )
   for (const e of s.enemies) {
@@ -562,7 +564,10 @@ export function traceShot(s: OverlockState, aim: { x: number; y: number }): Shot
     const sh = enemyShape(cam, e, s.t)
     if (sh.shield) {
       const shield = sh.shield
-      cands.push({ z: sh.z - 0.35, hit: () => (inBox(shield, aim.x, aim.y) ? { kind: 'shield', id: e.id, at: unproject(cam, aim, sh.z - 0.35) } : null) })
+      const z = sh.z - 0.35
+      const hit = (): ShotHit | null =>
+        inBox(shield, aim.x, aim.y) ? { kind: 'shield', id: e.id, at: unproject(cam, aim, z) } : null
+      cands.push({ z, hit })
     }
     cands.push({
       z: sh.z,
@@ -598,7 +603,8 @@ function aimedAt(s: OverlockState, aim: { x: number; y: number }): boolean {
     if (!exposed(e)) return false
     const sh = enemyShape(cam, e, s.t)
     const tall = sh.body.y1 - sh.head.y0
-    return Math.hypot(aim.x - (sh.body.x0 + sh.body.x1) / 2, aim.y - (sh.head.y0 + sh.body.y1) / 2) < AIMED_RADIUS * tall
+    const mid = { x: (sh.body.x0 + sh.body.x1) / 2, y: (sh.head.y0 + sh.body.y1) / 2 }
+    return Math.hypot(aim.x - mid.x, aim.y - mid.y) < AIMED_RADIUS * tall
   })
 }
 
@@ -622,7 +628,13 @@ function peekPlace(s: OverlockState, e: Enemy, sp: Spot): Place {
   return sidePlace(s, sp)
 }
 
-const leg = (act: Act, t0: number, sec: number, from: Place, to: Place = from): Leg => ({ act, t0, t1: t0 + sec, from, to })
+const leg = (act: Act, t0: number, sec: number, from: Place, to: Place = from): Leg => ({
+  act,
+  t0,
+  t1: t0 + sec,
+  from,
+  to,
+})
 
 function dist(a: Place, b: Place): number {
   return Math.hypot(a.x - b.x, a.z - b.z)
@@ -650,11 +662,18 @@ function windupOf(s: OverlockState, e: Enemy): number {
  * The next cycle for an enemy standing at `from` at time t: duck behind its cover, wait, come out, lock on, fire, and
  * duck back or run for other cover. After a stagger (`resume`) it sometimes locks on again where it stands.
  */
-function planCycle(s: OverlockState, e: Enemy, t: number, from: Place, opts: { firstLurk?: number; resume?: boolean } = {}): Leg[] {
+function planCycle(
+  s: OverlockState,
+  e: Enemy,
+  t: number,
+  from: Place,
+  opts: { firstLurk?: number; resume?: boolean } = {},
+): Leg[] {
   const k = KINDS[e.kind]
   if (e.spot === null) {
     // In the open (Deadbolt): walk up the middle behind the shield, stop, lock on, fire, and come on again.
-    const to: Place = { x: Math.max(-0.3, Math.min(0.6, from.x + between(s, -0.6, 0.6))), z: Math.max(11, from.z - between(s, 2.5, 4)), crouch: 0 }
+    const x = Math.max(-0.3, Math.min(0.6, from.x + between(s, -0.6, 0.6)))
+    const to: Place = { x, z: Math.max(11, from.z - between(s, 2.5, 4)), crouch: 0 }
     const walk = leg('walk', t, Math.max(0.6, dist(from, to) / k.speed), from, to)
     const aim = leg('aim', walk.t1, windupOf(s, e), to)
     return [walk, aim, leg('recover', aim.t1, 0.6, to)]
@@ -695,7 +714,8 @@ function callSquad(s: OverlockState): void {
   const p = pace(s)
   const alive = s.enemies.filter((e) => e.diedAt === null).length
   const room = Math.min(maxAlive(s) - alive, SPOTS.filter((_, i) => s.claims[i] === null).length)
-  const size = Math.min(room, p < 0.15 ? 2 : p < 0.45 ? 2 + Math.floor(rand(s) * 2) : p < 0.75 ? 3 : 3 + Math.floor(rand(s) * 2))
+  const want = p < 0.15 ? 2 : p < 0.45 ? 2 + Math.floor(rand(s) * 2) : p < 0.75 ? 3 : 3 + Math.floor(rand(s) * 2)
+  const size = Math.min(room, want)
   const bigUp = s.enemies.some((e) => e.kind === 'deadbolt' && e.diedAt === null)
   let at = s.t
   // Now and then the big one walks in, with fewer beside it.
@@ -715,7 +735,16 @@ function callSquad(s: OverlockState): void {
 function spawn(s: OverlockState, kind: EnemyKind, events: OverlockEvent[]): void {
   const free = SPOTS.map((_, i) => i).filter((i) => s.claims[i] === null)
   if (kind !== 'deadbolt' && free.length === 0) return
-  const e: Enemy = { id: s.nextId++, kind, hp: KINDS[kind].hp, spot: null, legs: [], hitAt: -99, diedAt: null, headshot: false }
+  const e: Enemy = {
+    id: s.nextId++,
+    kind,
+    hp: KINDS[kind].hp,
+    spot: null,
+    legs: [],
+    hitAt: -99,
+    diedAt: null,
+    headshot: false,
+  }
   if (kind === 'deadbolt') {
     const from: Place = { x: between(s, -0.3, 0.6), z: 26, crouch: 0 }
     e.legs = planCycle(s, e, s.t, from)
@@ -745,7 +774,8 @@ function maxAlive(s: OverlockState): number {
 
 // ---- One step ----
 
-const sameAim = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5
+const sameAim = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5
 
 /** Advances the match by DT. Shots are tested first, against what the player saw at the end of the last step. */
 export function step(s: OverlockState, input: OverlockInput): OverlockEvent[] {

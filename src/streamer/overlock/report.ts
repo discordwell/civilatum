@@ -12,7 +12,7 @@ export const WINDOW_SEC = 8
 export const IDLE_SEC = 3
 /** Autopilot is judged only over a window where the gang was out of cover at least this long. */
 export const JUDGE_UP_SEC = 3
-/** Under this much crosshair travel in the window, the aim is frozen: holding one spot (stream.md 11: 10% of the window). */
+/** Under this much crosshair travel in the window, the aim is frozen: one spot held (stream.md 11: 10% of a width). */
 export const FROZEN_TRAVEL = 0.1 * FRAME_W
 /** At least this many shots, fewer than SPRAY_AIMED of them aimed at anyone, and at most two lucky kills: spraying. */
 export const SPRAY_SHOTS = 6
@@ -119,7 +119,8 @@ export function statusOf(s: OverlockState, w: OverlockWindow, focused: boolean):
   if (w.enemyUpSec < JUDGE_UP_SEC) return { kind: 'active' }
   if (w.aimTravel * FRAME_W < FROZEN_TRAVEL) return { kind: 'autopilot', why: 'frozen-aim' }
   if (w.shots === 0) return { kind: 'autopilot', why: 'not-shooting' }
-  if (w.kills <= 2 && w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots) return { kind: 'autopilot', why: 'spraying' }
+  const sprayed = w.kills <= 2 && w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
+  if (sprayed) return { kind: 'autopilot', why: 'spraying' }
   return { kind: 'active' }
 }
 

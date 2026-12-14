@@ -1,5 +1,5 @@
 // Overlock's sounds, synthesized from the store-free primitives in src/ui/audio/synth.ts: a punchy six-shooter, brass
-// tinks on a hit, a padlock springing open on a headshot, and the gang's rising lock-on beeps, panned to where they are.
+// tinks on a hit, a padlock springing open on a headshot, and the gang's rising lock-on beeps, panned to each one.
 import { bell, mallet, mtof, noise, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
 import { cameraOf, project } from './engine'
@@ -86,7 +86,9 @@ export function createSound(volume = 0.5): OverlockSound {
             }
             break
           case 'multikill':
-            ;[84, 88, 91, 96].slice(0, Math.min(4, ev.count)).forEach((m, i) => mallet(o, { t: t + 0.12 + i * 0.07, f: mtof(m), peak: 0.22, send: 0.3 }))
+            ;[84, 88, 91, 96]
+              .slice(0, Math.min(4, ev.count))
+              .forEach((m, i) => mallet(o, { t: t + 0.12 + i * 0.07, f: mtof(m), peak: 0.22, send: 0.3 }))
             break
           case 'enemyFire': {
             const p = pan(project(cam, ev.from.x, ev.from.y, ev.from.z).x)
@@ -112,7 +114,8 @@ export function createSound(volume = 0.5): OverlockSound {
             noise(o, { t, d: 0.09, peak: 0.07, lp: 900 })
             break
           case 'spawn':
-            if (ev.kind === 'deadbolt') tone(o, { t, f: 82, hold: 0.25, d: 0.45, peak: 0.25, type: 'sawtooth', lp: 520 })
+            if (ev.kind !== 'deadbolt') break
+            tone(o, { t, f: 82, hold: 0.25, d: 0.45, peak: 0.25, type: 'sawtooth', lp: 520 })
             break
           case 'phase':
             if (ev.phase === 'play') {
@@ -132,7 +135,8 @@ export function createSound(volume = 0.5): OverlockSound {
       const t = now()
       for (const k of list) {
         const f = [880, 1175, 1568][k.level - 1] ?? 1568
-        tone(out, { t, f, d: k.level === 3 ? 0.09 : 0.05, peak: k.level === 3 ? 0.1 : 0.06, type: 'square', lp: 4000, pan: pan(k.x) })
+        const last = k.level === 3
+        tone(out, { t, f, d: last ? 0.09 : 0.05, peak: last ? 0.1 : 0.06, type: 'square', lp: 4000, pan: pan(k.x) })
       }
     },
     countdown(sec) {

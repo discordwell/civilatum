@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { createOverlock, step } from './engine'
-import type { OverlockState } from './engine'
 import { createBot } from './bot'
 import type { BotKind } from './bot'
 import { makeReport } from './report'
 import type { OverlockReport } from './report'
 
 /** Plays one round with a scripted player, reporting each second the way the view does. */
-function play(kind: BotKind, seed: number, matchSec = 90, untilSec = Infinity): { s: OverlockState; reports: OverlockReport[] } {
+function play(kind: BotKind, seed: number, matchSec = 90, untilSec = Infinity) {
   const s = createOverlock({ seed, matchSec })
   const bot = createBot(kind, seed)
   const reports: OverlockReport[] = []
@@ -57,7 +56,8 @@ describe('Overlock', () => {
       const frozen = judged(play('frozen', seed).reports)
       expect(frozen.length).toBeGreaterThan(40)
       expect(frozen.every((r) => r.status.kind !== 'active')).toBe(true)
-      expect(frozen.filter((r) => r.status.kind === 'autopilot' && r.status.why === 'frozen-aim').length / frozen.length).toBeGreaterThan(0.8)
+      const parked = frozen.filter((r) => r.status.kind === 'autopilot' && r.status.why === 'frozen-aim')
+      expect(parked.length / frozen.length).toBeGreaterThan(0.8)
       const idle = judged(play('idle', seed).reports)
       expect(idle.every((r) => r.status.kind === 'idle' && r.status.why === 'no-input')).toBe(true)
       // Spraying at random is autopilot too.

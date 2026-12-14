@@ -46,7 +46,10 @@ export function viewportFor(w: number, h: number, dpr: number): Viewport {
 }
 
 export const toScreen = (vp: Viewport, x: number, y: number) => ({ x: vp.w / 2 + x * vp.k, y: vp.h / 2 + y * vp.k })
-export const toFrame = (vp: Viewport, px: number, py: number) => ({ x: (px - vp.w / 2) / vp.k, y: (py - vp.h / 2) / vp.k })
+export const toFrame = (vp: Viewport, px: number, py: number) => ({
+  x: (px - vp.w / 2) / vp.k,
+  y: (py - vp.h / 2) / vp.k,
+})
 
 export interface DrawOpts {
   /** False while the player's keys do not reach the game: it says "Click to play". */
@@ -211,7 +214,8 @@ function drawScene(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport): void {
   const cam = cameraOf(s)
   const shakeX = (Math.sin(s.t * 91) + Math.sin(s.t * 57)) * fx.shake * 0.5
   const shakeY = (Math.cos(s.t * 83) + Math.sin(s.t * 41)) * fx.shake * 0.5
-  ctx.setTransform(vp.dpr * vp.k, 0, 0, vp.dpr * vp.k, vp.dpr * (vp.w / 2 + shakeX * vp.k), vp.dpr * (vp.h / 2 + shakeY * vp.k))
+  const d = vp.dpr
+  ctx.setTransform(d * vp.k, 0, 0, d * vp.k, d * (vp.w / 2 + shakeX * vp.k), d * (vp.h / 2 + shakeY * vp.k))
   const e = extents(vp)
   drawBackdrop(ctx, s, cam, e)
   drawFloor(ctx, cam, e)
@@ -703,7 +707,8 @@ function drawEnemy(ctx: Ctx, s: OverlockState, cam: Camera, en: Enemy): void {
     ctx.arc(0, ky, X(0.05 + 0.16 * q), 0, Math.PI * 2)
     ctx.fill()
   }
-  ctx.fillStyle = aiming ? (q > 0.8 && Math.floor(s.t * 14) % 2 ? '#ffffff' : '#ff2a3d') : popped ? '#000000' : '#1a1020'
+  const blink = q > 0.8 && Math.floor(s.t * 14) % 2 === 1
+  ctx.fillStyle = aiming ? (blink ? '#ffffff' : '#ff2a3d') : popped ? '#000000' : '#1a1020'
   ctx.beginPath()
   ctx.arc(0, ky, X(0.032), 0, Math.PI * 2)
   ctx.fill()
@@ -903,7 +908,15 @@ function drawWall(ctx: Ctx, cam: Camera, e: ReturnType<typeof extents>): void {
 const MUZZLE = { x: 7, y: -402 }
 
 /** Where the gun is drawn this frame, in frame units: its base, its turn, its size, and its muzzle. */
-export function gunPose(s: OverlockState, vp: Viewport): { x: number; y: number; angle: number; scale: number; muzzle: { x: number; y: number } } {
+export interface GunPose {
+  x: number
+  y: number
+  angle: number
+  scale: number
+  muzzle: { x: number; y: number }
+}
+
+export function gunPose(s: OverlockState, vp: Viewport): GunPose {
   const e = extents(vp)
   const scale = ((e.y1 - e.y0) / FRAME_H) * 0.68
   const pl = s.player
@@ -912,7 +925,8 @@ export function gunPose(s: OverlockState, vp: Viewport): { x: number; y: number;
   const swing = Math.sin(Math.PI * clamp(rel, 0, 1))
   const bob = Math.sin(s.t * 2.1) * 5
   const x = Math.min(e.x1 - 200 * scale, 600) + pl.aim.x * 0.1
-  const y = e.y1 + 5 * scale + pl.cover * 380 * scale + kick * 30 * scale + swing * 90 * scale + bob * scale + pl.aim.y * 0.06
+  const drop = 5 + pl.cover * 380 + kick * 30 + swing * 90 + bob
+  const y = e.y1 + drop * scale + pl.aim.y * 0.06
   // The barrel leans toward the crosshair, kicks up on a shot and rolls left while you reload.
   const angle = 0.6 * Math.atan2(pl.aim.x - x, -(pl.aim.y - y)) + kick * 0.14 - swing * 0.6
   const c = Math.cos(angle)
@@ -1117,7 +1131,17 @@ function drawOverlays(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport, opts: Dr
   }
 }
 
-function text(ctx: Ctx, str: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign, weight = 800, wide = false): void {
+function text(
+  ctx: Ctx,
+  str: string,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+  align: CanvasTextAlign,
+  weight = 800,
+  wide = false,
+): void {
   ctx.font = `${weight} ${Math.max(9, size)}px ${FONT}`
   ctx.fontStretch = wide ? 'expanded' : 'normal'
   ctx.textAlign = align
@@ -1265,7 +1289,10 @@ function drawHud(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, compact: b
   ctx.font = `900 ${Math.max(9, 22 * u)}px ${FONT}`
   const kw = ctx.measureText(killStr).width
   padlockIcon(ctx, W - pad - kw - 14 * u, pad + 13 * u, 9 * u, '#ffd45e')
-  if (!compact && t.shots > 0) text(ctx, `${Math.round((100 * t.hits) / t.shots)}% hits`, W - pad, pad + 36 * u, 12 * u, 'rgba(255,255,255,0.8)', 'right', 700)
+  if (!compact && t.shots > 0) {
+    const acc = `${Math.round((100 * t.hits) / t.shots)}% hits`
+    text(ctx, acc, W - pad, pad + 36 * u, 12 * u, 'rgba(255,255,255,0.8)', 'right', 700)
+  }
 
   // Health, bottom left: ten cells, the hero's name over them.
   const bw = (compact ? 120 : 190) * u
@@ -1359,7 +1386,8 @@ function drawResults(ctx: Ctx, s: OverlockState, vp: Viewport, u: number): void 
   const t = s.roundTotals
   const rank = rankOf(s.score, s.matchSec)
   text(ctx, 'ROUND OVER', x + 24 * uu, y + 30 * uu, 14 * uu, '#3ff0d8', 'left', 900, true)
-  text(ctx, rank, x + 70 * uu, y + 125 * uu, 96 * uu, rank === 'S' ? '#ff4fa3' : rank === 'A' ? '#ffd45e' : '#ffffff', 'center', 900, true)
+  const rankColor = rank === 'S' ? '#ff4fa3' : rank === 'A' ? '#ffd45e' : '#ffffff'
+  text(ctx, rank, x + 70 * uu, y + 125 * uu, 96 * uu, rankColor, 'center', 900, true)
   text(ctx, s.score.toLocaleString('en-US'), x + 140 * uu, y + 78 * uu, 34 * uu, '#ffffff', 'left', 900)
   const acc = t.shots ? Math.round((100 * t.hits) / t.shots) : 0
   const rows: [string, string][] = [

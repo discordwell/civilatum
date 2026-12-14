@@ -61,7 +61,20 @@ export interface Fx {
 }
 
 export function createFx(): Fx {
-  return { particles: [], popups: [], tracers: [], shake: 0, hurtAt: -99, hurtFrom: 0, hitMark: null, banner: null, bloom: 0, ticks: new Map(), seed: 1, lastSec: null }
+  return {
+    particles: [],
+    popups: [],
+    tracers: [],
+    shake: 0,
+    hurtAt: -99,
+    hurtFrom: 0,
+    hitMark: null,
+    banner: null,
+    bloom: 0,
+    ticks: new Map(),
+    seed: 1,
+    lastSec: null,
+  }
 }
 
 function rnd(fx: Fx): number {
@@ -76,7 +89,17 @@ const PALETTE = {
   red: ['#ff4b5c', '#ff8a5c', '#ffd0a0'],
 }
 
-function burst(fx: Fx, x: number, y: number, n: number, colors: string[], speed: number, kind: Particle['kind'], size: number, gravity = 900): void {
+function burst(
+  fx: Fx,
+  x: number,
+  y: number,
+  n: number,
+  colors: string[],
+  speed: number,
+  kind: Particle['kind'],
+  size: number,
+  gravity = 900,
+): void {
   for (let i = 0; i < n; i++) {
     const a = rnd(fx) * Math.PI * 2
     const v = speed * (0.35 + rnd(fx) * 0.9)
@@ -110,7 +133,8 @@ export function applyEvents(fx: Fx, s: OverlockState, events: OverlockEvent[]): 
         const h = ev.hit
         const end = h.kind === 'sky' ? { x: ev.aim.x, y: ev.aim.y } : at(s, h.at)
         fx.tracers.push({ fromGun: true, x0: 0, y0: 0, x1: end.x, y1: end.y, born: s.t, color: '#bff8ff', width: 5 })
-        if (h.kind === 'enemy') burst(fx, end.x, end.y, h.part === 'head' ? 14 : 8, PALETTE.brass, h.part === 'head' ? 520 : 380, 'spark', 4)
+        const head = h.kind === 'enemy' && h.part === 'head'
+        if (h.kind === 'enemy') burst(fx, end.x, end.y, head ? 14 : 8, PALETTE.brass, head ? 520 : 380, 'spark', 4)
         else if (h.kind === 'shield') burst(fx, end.x, end.y, 12, PALETTE.steel, 460, 'spark', 4)
         else if (h.kind === 'cover' || h.kind === 'floor' || h.kind === 'wall') {
           const size = h.kind === 'wall' ? 30 : Math.max(6, 0.12 * at(s, h.at).s)
@@ -170,7 +194,8 @@ export function applyEvents(fx: Fx, s: OverlockState, events: OverlockEvent[]): 
         fx.banner = { text: 'BACK IN', sub: '', at: s.t, color: '#4fe0d0' }
         break
       case 'spawn':
-        if (ev.kind === 'deadbolt') fx.banner = { text: 'DEADBOLT', sub: 'aim over the door', at: s.t, color: '#ff9d3d' }
+        if (ev.kind !== 'deadbolt') break
+        fx.banner = { text: 'DEADBOLT', sub: 'aim over the door', at: s.t, color: '#ff9d3d' }
         break
       case 'phase':
         if (ev.phase === 'play') fx.banner = { text: 'GO', sub: '', at: s.t, color: '#4fe0d0' }
