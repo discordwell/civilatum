@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest'
+import { BUG_IDS } from './bugs'
+import { botInput } from './bot'
+import { BUILDS, FEATURES, TIERS, tierAt } from './ladder'
+import { playtestReport, reportBug } from './playtest'
+import { allFinite, frame, play, type Script } from './testkit'
+import { NO_INPUT, type DriveState, type Tier } from './types'
+
+// The shared engine: it replays from a seed, every build survives 20 seconds of any input, and the ladder climbs.
+
+const tiers = TIERS.map((t) => t.tier)
+
+/** A fixed script that touches every control: throttle, steering, air tricks, the horn, cards, pauses, packing. */
+const wild: Script = (s: DriveState) => {
+  const k = s.tick
+  if (s.phase === 'title') return { ...NO_INPUT, start: k > 30 }
+  if (s.phase === 'pack') {
+    const cmds = ['right', 'place', 'down', 'rotate', 'place', 'next', 'left', 'place'] as const
+    return { ...NO_INPUT, pack: k % 7 === 0 ? cmds[(k / 7) % cmds.length]! : k > 900 ? 'done' : null }
+  }
+  return {
+    ...NO_INPUT,
+    throttle: k % 600 < 450 ? 1 : -1,
+    steer: Math.sin(k / 40),
+    pitch: k % 200 < 100 ? 1 : -1,
+    roll: Math.cos(k / 70),
+    horn: k % 300 < 20,
+    choice: s.card && k % 50 === 0 ? ((k / 50) % 2 === 0 ? 0 : 1) : null,
+    pause: k % 700 === 0 || k % 700 === 90,
+  }
+}
+
+describe('the driving engine', () => {
+  it.each(tiers)('replays tier %i exactly from its seed', (tier) => {
+    const run = () =>
+      play(tier as Tier, BUG_IDS, 20, botInput, {
+        seed: 31,
+        each: (s) => {
+          if (s.tick % 97 === 0) reportBug(s)
+        },
+      })
+    expect(JSON.stringify(run())).toBe(JSON.stringify(run()))
+  })
+
+  it('lays out a different course from a different seed', () => {
+    const cones = (seed: number) => play(1, [], 0, botInput, { seed }).props.filter((p) => p.kind === 'cone').map((p) => p.pos)
+    expect(cones(1)).not.toEqual(cones(2))
+  })
+
+  it.each(tiers)('runs tier %i for 20 seconds of every kind of input without error', (tier) => {
+    for (const bugs of [[], BUG_IDS]) {
+      for (const script of [wild, botInput]) {
+        const s = play(tier as Tier, bugs, 20, script)
+        expect(allFinite(s)).toBe(true)
+        expect(s.t).toBeGreaterThan(4.9)
+        expect(() => frame(s)).not.toThrow()
+        expect(frame(s).boxes.length).toBeGreaterThan(100)
+      }
+    }
+  })
+})
+
+describe('the ladder', () => {
+  it('names the seven builds of SPEC section 2 in tier order', () => {
+    expect(TIERS.map((t) => t.title)).toEqual([
+      'Baseplate',
+      'CAR GAME (1)',
+      'Cone Rally',
+      'Flip Lot',
+      'Trail West',
+      'Last Exit (beta)',
+      'Last Exit 1.0',
+    ])
+  })
+
+  it('reaches each tier at the economy thresholds, and the 15 features add up to 10,000 points', () => {
+    expect(TIERS.map((t) => t.points)).toEqual([0, 300, 1000, 2500, 4500, 7000, 10000])
+    expect(tierAt(299)).toBe(0)
+    expect(tierAt(300)).toBe(1)
+    expect(tierAt(9999)).toBe(5)
+    expect(tierAt(10000)).toBe(6)
+    expect(Object.values(FEATURES).reduce((a, f) => a + f.points, 0)).toBe(10000)
+  })
+
+  it('gives every build more of the game than the one before', () => {
+    for (let i = 1; i < TIERS.length; i++) {
+      const before = BUILDS[TIERS[i - 1]!.build].features
+      const now = BUILDS[TIERS[i]!.build].features
+      expect(now.length).toBeGreaterThan(before.length)
+      for (const f of before) expect(now).toContain(f)
+    }
+    expect(BUILDS.lastExit.features).toHaveLength(15)
+  })
+
+  it.each(tiers.filter((t) => t > 0))('lets a driver reach the goal of tier %i with no bugs, and stamps its features', (tier) => {
+    const s = play(tier as Tier, [], 160)
+    const r = playtestReport(s)
+    expect(r.goalReached).toBe(true)
+    expect(r.stamped).toEqual(BUILDS[TIERS[tier]!.build].features)
+  })
+
+  it('shows an empty baseplate for 5 seconds and says there is nothing to play yet', () => {
+    const s = play(0, BUG_IDS, 10)
+    const r = playtestReport(s)
+    expect(r).toMatchObject({ endReason: 'time', goalReached: false, stamped: [], bugs: [] })
+    expect(s.t).toBeCloseTo(5, 1)
+    expect(s.toasts.at(-1)?.text).toBe('There is nothing to play yet')
+  })
+})

@@ -1,0 +1,630 @@
+import { BUG_IDS, BUGS } from './bugs'
+import { STOPS, cargoDef } from './content'
+import { DT, GRAVITY, configOf, driveTime, end, glimpse, has, moment, on, reachGoal, toast } from './core'
+import { BUILDS } from './ladder'
+import {
+  add,
+  clamp,
+  dot,
+  len,
+  nextRand,
+  norm,
+  qFromUpForward,
+  qIdentity,
+  qIntegrate,
+  qSlerp,
+  qYaw,
+  rotate,
+  scale,
+  sub,
+  type Vec3,
+} from './math'
+import { newPacking, packedSupplies, stepPacking } from './packing'
+import { CARD_PATIENCE, addDog, answerCard, nearMiss, passenger, seatTheDog, stepRun, togglePause } from './run'
+import type { BugId, BuildConfig, BuildId, DriveInput, DriveState } from './types'
+import { PROP_RADIUS, VOID, WATER_Y, groundHeight, groundNormal, isPaved, layout, riverDepth, terrainHeight } from './world'
+
+// The shared driving engine. Pure: no DOM, no clock, no Math.random. One call to step() is one fixed 1/60 s tick, so
+// a seed and an input log replay a playtest exactly, in a test or in the browser.
+
+const RIDE = 0.95
+const RIDE_SCRAPE = 0.5
+const CAR_RADIUS = 1.5
+const TAU = Math.PI * 2
+/** The release's title screen starts the game by itself after this long, so a playtest always ends. */
+export const TITLE_SECONDS = 6
+
+export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]): DriveState {
+  const cfg: BuildConfig = BUILDS[build]
+  const dice = { rng: seed | 0 }
+  const world = layout(cfg, dice)
+  const features = new Set(cfg.features)
+  const stops = STOPS[build] ?? { at: [], cards: [] }
+  const s: DriveState = {
+    build,
+    // In table order, without repeats, and only bugs whose feature this build has: nothing else can show.
+    bugs: BUG_IDS.filter((b) => bugs.includes(b) && features.has(BUGS[b].feature)),
+    seed,
+    rng: dice.rng,
+    tick: 0,
+    t: 0,
+    phase: features.has('menus') ? 'title' : features.has('packing') ? 'pack' : 'drive',
+    driveStart: 0,
+    driveStartTick: 0,
+    paused: false,
+    softlocked: false,
+    car: {
+      pos: [...world.spawn.pos],
+      vel: [0, 0, 0],
+      rot: qYaw(world.spawn.yaw),
+      spin: [0, 0, 0],
+      yaw: world.spawn.yaw,
+      grounded: true,
+      wrecked: 0,
+      air: { pitch: 0, roll: 0, yaw: 0, time: 0 },
+      wheelsOn: true,
+      partsLost: 0,
+      bounces: 0,
+      burst: 0,
+      tape: 0,
+    },
+    loose: [],
+    ramps: world.ramps,
+    props: world.props,
+    gates: world.gates,
+    lap: { next: 0, passed: 0, laps: 0, startT: 0, best: null },
+    clouds: world.clouds,
+    route: world.route,
+    packing: features.has('packing') ? newPacking(bugs.includes('familyInTrunk')) : null,
+    family: [],
+    fuel: features.has('supplies') ? 0.85 : 1,
+    snacks: 0.8,
+    morale: 0.8,
+    storm: { z: world.spawn.pos[2] - 70, dir: 1 },
+    stops: { at: [...stops.at], cards: [...stops.cards], reached: 0 },
+    card: null,
+    waitLeft: 0,
+    repairs: 0,
+    repairAt: null,
+    night: 0,
+    lights: false,
+    rain: 0,
+    voice: null,
+    nextVoice: 6,
+    score: 0,
+    combo: 0,
+    spawn: { pos: [...world.spawn.pos], yaw: world.spawn.yaw },
+    safe: { pos: [...world.spawn.pos], yaw: world.spawn.yaw },
+    safeAt: 0,
+    startZ: world.spawn.pos[2],
+    lastNearMiss: -9,
+    hornOn: false,
+    glitch: { spin: 0, noGravity: false, floorGoneAt: 0, cargoGone: false, held: 0, nextCloud: 2, cardAgain: null },
+    flash: 0,
+    wet: false,
+    stats: { distance: 0, topSpeed: 0, airtime: 0, tricks: 0, crashes: 0, respawns: 0 },
+    seen: {},
+    found: [],
+    moments: [],
+    toasts: [],
+    goalReached: false,
+    endReason: null,
+  }
+  s.glitch.floorGoneAt = 3 + nextRand(s) * 3
+  if (on(s, 'stormAhead')) s.storm = { z: s.startZ + 320, dir: -1 }
+  if (features.has('family')) {
+    const trunk = on(s, 'familyInTrunk')
+    s.family = [passenger('Dad', 0), passenger('Mom', 1, trunk), passenger('Kid', 2, trunk), passenger('Grandma', 3, trunk)]
+    // Before packing exists the dog simply comes along; from Last Exit on, it comes if you pack its crate.
+    if (!features.has('packing')) addDog(s)
+  }
+  seatTheDog(s)
+  return s
+}
+
+export function step(s: DriveState, input: DriveInput): void {
+  if (s.phase === 'over') return
+  s.tick++
+  if (s.card && input.choice !== null) answerCard(s, input.choice)
+  else if (s.card && s.tick - s.card.openedTick >= CARD_PATIENCE * 60) answerCard(s, 0)
+  else if (input.pause && has(s, 'menus') && s.phase === 'drive' && !s.card) togglePause(s)
+  if (s.paused) {
+    // The world stands still, but the cap still counts, so pausing cannot make a playtest endless.
+    capTime(s)
+    return
+  }
+  s.t += DT
+  s.flash = Math.max(0, s.flash - DT * 3)
+  if (s.phase === 'title') {
+    if (input.start || s.t >= TITLE_SECONDS) s.phase = s.packing ? 'pack' : 'drive'
+    if (s.phase === 'drive') startDrive(s)
+    return
+  }
+  if (s.phase === 'pack') {
+    if (stepPacking(s, input)) startDrive(s)
+    return
+  }
+  const cfg = configOf(s)
+  if (!has(s, 'car')) {
+    capTime(s)
+    return
+  }
+  const car = s.car
+  const prev: Vec3 = [...car.pos]
+  s.hornOn = input.horn || on(s, 'hornStuck')
+  if (on(s, 'hornStuck')) glimpse(s, 'hornStuck', car.pos)
+  if (on(s, 'hugeCar')) glimpse(s, 'hugeCar', car.pos)
+  // cameraStuck shows once the car is far enough from the spawn to look lost.
+  if (on(s, 'cameraStuck') && Math.hypot(car.pos[0] - s.spawn.pos[0], car.pos[2] - s.spawn.pos[2]) > 20) {
+    glimpse(s, 'cameraStuck', car.pos)
+  }
+  const throttle = controlThrottle(s, input)
+  if (car.burst > 0) stepBurst(s)
+  else if (car.wrecked > 0) stepWreck(s)
+  else if (car.grounded) stepGround(s, cfg, input, throttle)
+  else stepAir(s, cfg, input)
+  stepLoose(s)
+  hitProps(s, cfg)
+  stepRun(s, prev, input.throttle)
+  capTime(s)
+}
+
+/** What the throttle does this tick, after the things that override it: a stop, a softlock, an empty tank. */
+function controlThrottle(s: DriveState, input: DriveInput): number {
+  let t = input.throttle
+  if (on(s, 'reverseOnly') && t > 0) t = -t
+  if (has(s, 'supplies') && s.fuel <= 0) t = Math.min(0, t)
+  if (s.card !== null || s.waitLeft > 0) t = 0
+  if (s.softlocked) t = 0
+  return t
+}
+
+function capTime(s: DriveState): void {
+  const cfg = configOf(s)
+  if (s.phase !== 'drive') return
+  const real = (s.tick - s.driveStartTick) * DT
+  if (driveTime(s) >= cfg.seconds || real >= cfg.seconds + 30) end(s, 'time')
+}
+
+function startDrive(s: DriveState): void {
+  s.phase = 'drive'
+  s.driveStart = s.t
+  s.driveStartTick = s.tick
+  s.nextVoice = s.t + 4
+  s.glitch.nextCloud = s.t + 2
+  if (!s.packing) return
+  const got = packedSupplies(s.packing)
+  s.fuel = Math.min(1, 0.5 + 0.3 * got.cans)
+  s.repairs = got.repairs
+  s.snacks = Math.min(1, 0.3 + 0.35 * got.snacks)
+  if (got.dog) addDog(s)
+  toast(s, got.cans === 0 ? 'No gas cans packed. Bold.' : `Packed ${got.things} things. Go!`)
+}
+
+/** The playtest is over before its goal or cap: Esc, or the window closed. */
+export function quit(s: DriveState): void {
+  end(s, 'quit')
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Driving
+
+function ground(s: DriveState, x: number, z: number): number {
+  const cfg = configOf(s)
+  if (on(s, 'fallThrough')) {
+    // Every eight seconds the floor stops existing under the car for a second and a half.
+    const phase = (s.t - s.glitch.floorGoneAt) % 8
+    if (s.t >= s.glitch.floorGoneAt && phase < 1.5) return VOID
+  }
+  return groundHeight(cfg.world, s.ramps, x, z, on(s, 'riverFloor'))
+}
+
+function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle: number): void {
+  const car = s.car
+  const bed = on(s, 'riverFloor')
+  const n = groundNormal(cfg.world, s.ramps, car.pos[0], car.pos[2], bed)
+  const heading: Vec3 = [Math.sin(car.yaw), 0, Math.cos(car.yaw)]
+  const fwd = norm(sub(heading, scale(n, dot(heading, n))))
+  let speed = dot(car.vel, fwd)
+  const side = sub(sub(car.vel, scale(fwd, speed)), scale(n, dot(car.vel, n)))
+  const top = car.wheelsOn ? cfg.car.topSpeed * (1 - 0.12 * car.partsLost) : 4
+  const backTop = on(s, 'reverseOnly') ? 12 : 8
+  if (throttle > 0) {
+    if (speed < top) speed = Math.min(top, speed + cfg.car.accel * throttle * DT)
+  } else if (throttle < 0) {
+    if (speed > 0.5) speed -= cfg.car.brake * -throttle * DT
+    else speed = Math.max(-backTop, speed - cfg.car.accel * 0.6 * -throttle * DT)
+  }
+  const pullingOver = s.card !== null || s.waitLeft > 0
+  speed -= speed * (pullingOver ? 4 : throttle === 0 ? 0.9 : 0.15) * DT
+  if (speed > top) speed -= (speed - top) * 2 * DT
+  if (s.softlocked) speed = 0
+  if (on(s, 'reverseOnly') && input.throttle > 0 && speed < -3) glimpse(s, 'reverseOnly', car.pos, 0.5)
+
+  const wet = !bed && riverDepth(car.pos[2]) > 0.05
+  s.wet = wet
+  if (wet) speed -= speed * 1.4 * DT
+
+  const steer = on(s, 'steerInverted') ? -input.steer : input.steer
+  const grip = Math.min(1, Math.abs(speed) / 5)
+  let yawRate = -cfg.car.turnRate * steer * grip * Math.sign(speed || 1)
+  if (s.glitch.spin !== 0) {
+    yawRate += s.glitch.spin
+    glimpse(s, 'spinForever', car.pos)
+  }
+  car.yaw += yawRate * DT
+  if (on(s, 'steerInverted') && Math.abs(input.steer) > 0.4 && Math.abs(speed) > 3) {
+    s.glitch.held += DT
+    if (s.glitch.held > 0.4) glimpse(s, 'steerInverted', car.pos, 0.5)
+  } else s.glitch.held = 0
+
+  // iceRoad: paved ground keeps all the sideways speed, so the car slides like a puck.
+  const icy = on(s, 'iceRoad') && isPaved(cfg.world, car.pos[0], car.pos[2])
+  const kept = icy ? 1 : Math.pow(1 - cfg.car.grip, DT)
+  if (icy && len(side) > 3) glimpse(s, 'iceRoad', car.pos, 0.5)
+  car.vel = add(scale(fwd, speed), scale(side, kept))
+  car.pos = add(car.pos, scale(car.vel, DT))
+
+  const ride = car.wheelsOn ? RIDE : RIDE_SCRAPE
+  const g = ground(s, car.pos[0], car.pos[2])
+  if (car.pos[1] - ride > g + 0.35) {
+    takeOff(s)
+    return
+  }
+  car.pos[1] = g + ride
+  const n2 = groundNormal(cfg.world, s.ramps, car.pos[0], car.pos[2], bed)
+  car.rot = qSlerp(car.rot, qFromUpForward(n2, [Math.sin(car.yaw), 0, Math.cos(car.yaw)]), 0.35)
+  car.spin = [0, 0, 0]
+  s.stats.distance += Math.abs(speed) * DT
+  s.stats.topSpeed = Math.max(s.stats.topSpeed, Math.abs(speed))
+  if (bed && car.pos[1] < WATER_Y - 0.6) glimpse(s, 'riverFloor', car.pos, 0.5)
+
+  if (on(s, 'wheelsOff') && car.wheelsOn && Math.abs(speed) > 9) dropWheels(s)
+  if (!car.wheelsOn) glimpse(s, 'wheelsOff', car.pos)
+  if (on(s, 'cargoYeet') && !s.glitch.cargoGone && driveTime(s) > 2.5 && Math.abs(speed) > 8) yeetCargo(s)
+
+  if (s.t - s.safeAt > 1 && n2[1] > 0.95 && riverDepth(car.pos[2]) === 0 && s.ramps.every((r) => Math.hypot(r.x - car.pos[0], r.z - car.pos[2]) > r.length)) {
+    s.safe = { pos: [...car.pos], yaw: car.yaw }
+    s.safeAt = s.t
+  }
+}
+
+function takeOff(s: DriveState): void {
+  const car = s.car
+  car.grounded = false
+  car.air = { pitch: 0, roll: 0, yaw: 0, time: 0 }
+}
+
+function stepAir(s: DriveState, cfg: BuildConfig, input: DriveInput): void {
+  const car = s.car
+  const g = s.glitch.noGravity ? -1.2 : GRAVITY
+  car.vel[1] -= g * DT
+  car.pos = add(car.pos, scale(car.vel, DT))
+  const right = rotate(car.rot, [1, 0, 0])
+  const fwd = rotate(car.rot, [0, 0, 1])
+  const up = rotate(car.rot, [0, 1, 0])
+  if (has(s, 'tricks')) {
+    // Up flips forward, down flips back, left and right barrel-roll.
+    const torque = add(scale(right, input.pitch * cfg.car.airTurn), scale(fwd, input.roll * cfg.car.airTurn))
+    car.spin = add(car.spin, scale(torque, DT))
+    car.spin = scale(car.spin, 1 - 0.6 * DT)
+  } else car.spin = scale(car.spin, 1 - 2 * DT)
+  car.rot = qIntegrate(car.rot, car.spin, DT)
+  car.air.pitch += dot(car.spin, right) * DT
+  car.air.roll += dot(car.spin, fwd) * DT
+  car.air.yaw += dot(car.spin, up) * DT
+  car.air.time += DT
+  s.stats.airtime += DT
+  if (s.glitch.noGravity && car.vel[1] > 0) glimpse(s, 'gravityQuits', car.pos, 1)
+
+  if (car.pos[1] < -60 || car.pos[1] > 260) {
+    respawn(s, car.pos[1] > 0 ? 'The car left the atmosphere' : null)
+    return
+  }
+  const real = groundHeight(cfg.world, s.ramps, car.pos[0], car.pos[2], on(s, 'riverFloor'))
+  if (on(s, 'fallThrough') && car.pos[1] < real - 2 && real > VOID) glimpse(s, 'fallThrough', car.pos, 1)
+
+  const ride = car.wheelsOn ? RIDE : RIDE_SCRAPE
+  const gh = ground(s, car.pos[0], car.pos[2])
+  if (car.pos[1] - ride > gh || car.vel[1] > 0) return
+  // Fell below a floor that came back: only catch the car near the surface, or it would pop up through it.
+  if (car.pos[1] - ride < gh - 1.5) return
+  land(s, cfg, gh)
+}
+
+function land(s: DriveState, cfg: BuildConfig, gh: number): void {
+  const car = s.car
+  const bed = on(s, 'riverFloor')
+  const n = groundNormal(cfg.world, s.ramps, car.pos[0], car.pos[2], bed)
+  const up = rotate(car.rot, [0, 1, 0])
+  const ride = car.wheelsOn ? RIDE : RIDE_SCRAPE
+  car.pos[1] = gh + ride
+  if (dot(up, n) < 0.55) {
+    crash(s)
+    return
+  }
+  const impact = -dot(car.vel, n)
+  const jumped = car.air.time > 0.35
+  if (has(s, 'tricks') && jumped) scoreTrick(s)
+  const fwd = rotate(car.rot, [0, 0, 1])
+  car.yaw = Math.atan2(fwd[0], fwd[2])
+  const kept = on(s, 'bounceDoubles') ? 2 : cfg.car.bounce
+  const out = impact * kept
+  if (on(s, 'bounceDoubles') && impact > 2) glimpse(s, 'bounceDoubles', car.pos, 1)
+  if (on(s, 'wheelsOff') && car.wheelsOn && impact > 4) dropWheels(s)
+  if (on(s, 'cargoYeet') && !s.glitch.cargoGone && impact > 3) yeetCargo(s)
+  if (on(s, 'landingExplodes') && jumped) {
+    // The car bursts into its parts, which fly back together a second later.
+    car.burst = 1
+    car.vel = [0, 0, 0]
+    car.spin = [0, 0, 0]
+    car.grounded = true
+    car.bounces = 0
+    s.flash = Math.max(s.flash, 0.6)
+    toast(s, 'BOOM')
+    glimpse(s, 'landingExplodes', car.pos, 1.2)
+    return
+  }
+  if (out > 2.5) {
+    // Bounce: keep the sideways speed, send the vertical back up.
+    car.vel = add(car.vel, scale(n, impact + out))
+    car.bounces++
+    car.air = { pitch: 0, roll: 0, yaw: 0, time: 0 }
+    return
+  }
+  car.grounded = true
+  car.vel = sub(car.vel, scale(n, dot(car.vel, n)))
+  car.spin = [0, 0, 0]
+  car.bounces = 0
+}
+
+function stepBurst(s: DriveState): void {
+  const car = s.car
+  car.burst = Math.max(0, car.burst - DT)
+  car.vel = [0, 0, 0]
+  if (car.burst === 0) car.rot = qYaw(car.yaw)
+}
+
+function scoreTrick(s: DriveState): void {
+  const a = s.car.air
+  const flips = Math.round(Math.abs(a.pitch) / TAU)
+  const rolls = Math.round(Math.abs(a.roll) / TAU)
+  const spins = Math.round(Math.abs(a.yaw) / Math.PI)
+  const parts: string[] = []
+  if (flips > 0) parts.push(`${flips > 1 ? `${flips}x ` : ''}${a.pitch > 0 ? 'Frontflip' : 'Backflip'}`)
+  if (rolls > 0) parts.push(`${rolls > 1 ? `${rolls}x ` : ''}Barrel Roll`)
+  if (spins > 0) parts.push(`${spins * 180}`)
+  let points = flips * 500 + rolls * 400 + spins * 150 + Math.round(a.time * 60)
+  if (parts.length === 0) {
+    if (a.time < 0.8) return
+    parts.push(`Big Air ${Math.round(a.time * 10) / 10}s`)
+  }
+  s.combo = flips + rolls > 0 ? s.combo + 1 : s.combo
+  points *= Math.max(1, s.combo)
+  if (on(s, 'scoreNegative')) {
+    points = -points
+    glimpse(s, 'scoreNegative', s.car.pos, 1.6)
+  }
+  let name = parts.join(' + ')
+  if (on(s, 'everythingKickflip')) {
+    name = 'Kickflip'
+    glimpse(s, 'everythingKickflip', s.car.pos, 1.6)
+  }
+  s.score += points
+  s.stats.tricks++
+  toast(s, `${name}  ${points > 0 ? '+' : ''}${points}${s.combo > 1 ? `  x${s.combo}` : ''}`)
+  moment(s, { kind: 'trick', t: s.t, name, points, weight: clamp(Math.round(Math.abs(points) / 600), 1, 4) })
+  if (on(s, 'gravityQuits') && flips + rolls > 0) s.glitch.noGravity = true
+  if (on(s, 'spinForever') && (spins > 0 || flips + rolls > 0)) s.glitch.spin = 5 * (a.yaw >= 0 ? 1 : -1)
+}
+
+function crash(s: DriveState): void {
+  const car = s.car
+  car.wrecked = 1.6
+  car.spin = add(car.spin, [nextRand(s) * 4 - 2, nextRand(s) * 4 - 2, nextRand(s) * 4 - 2])
+  car.vel = scale(car.vel, 0.4)
+  car.vel[1] = Math.abs(car.vel[1]) * 0.3 + 4
+  s.combo = 0
+  s.stats.crashes++
+  toast(s, 'WRECKED')
+  moment(s, { kind: 'crash', t: s.t, weight: 2 })
+  if (has(s, 'damage')) loseParts(s, 1)
+}
+
+function stepWreck(s: DriveState): void {
+  const car = s.car
+  car.wrecked -= DT
+  car.vel[1] -= GRAVITY * DT
+  car.pos = add(car.pos, scale(car.vel, DT))
+  car.rot = qIntegrate(car.rot, car.spin, DT)
+  const gh = ground(s, car.pos[0], car.pos[2])
+  if (car.pos[1] < gh + 0.7 && car.pos[1] > gh - 2) {
+    car.pos[1] = gh + 0.7
+    car.vel = [car.vel[0] * 0.7, Math.abs(car.vel[1]) * 0.3, car.vel[2] * 0.7]
+    car.spin = scale(car.spin, 0.8)
+  }
+  if (car.wrecked <= 0) respawn(s, null)
+}
+
+function respawn(s: DriveState, why: string | null): void {
+  const car = s.car
+  // Falling through the floor respawns you in the sky above the last safe spot, which is its own joke.
+  const drop = on(s, 'fallThrough') ? 18 : 0.3
+  car.pos = [s.safe.pos[0], s.safe.pos[1] + drop, s.safe.pos[2]]
+  car.yaw = s.safe.yaw
+  car.rot = qYaw(car.yaw)
+  car.vel = [0, 0, 0]
+  car.spin = [0, 0, 0]
+  car.wrecked = 0
+  car.burst = 0
+  car.grounded = drop < 1
+  car.air = { pitch: 0, roll: 0, yaw: 0, time: 0 }
+  s.glitch.noGravity = false
+  s.glitch.spin = 0
+  s.stats.respawns++
+  if (why) toast(s, why)
+}
+
+function dropWheels(s: DriveState): void {
+  const car = s.car
+  car.wheelsOn = false
+  const right = rotate(car.rot, [1, 0, 0])
+  const fwd = rotate(car.rot, [0, 0, 1])
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
+    const off = add(scale(right, sx * 1.1), scale(fwd, sz * 1.35))
+    s.loose.push({
+      kind: 'wheel',
+      pos: add(car.pos, add(off, [0, -0.45, 0])),
+      vel: add(scale(car.vel, 1.1), add(scale(right, sx * (3 + nextRand(s) * 3)), [0, 4 + nextRand(s) * 3, 0])),
+      rot: car.rot,
+      spin: [nextRand(s) * 8 - 4, nextRand(s) * 8 - 4, nextRand(s) * 8 - 4],
+      size: [0.22, 0.45, 0.45],
+      color: [0.12, 0.12, 0.13],
+    })
+  }
+  car.pos[1] -= RIDE - RIDE_SCRAPE
+  glimpse(s, 'wheelsOff', car.pos)
+  toast(s, 'clunk')
+}
+
+function yeetCargo(s: DriveState): void {
+  const car = s.car
+  s.glitch.cargoGone = true
+  const back = rotate(car.rot, [0, 0, -1])
+  for (const p of s.packing?.placed ?? []) {
+    const def = cargoDef(p.id)
+    if (!def || def.gives === 'person') continue
+    s.loose.push({
+      kind: 'cargo',
+      pos: add(car.pos, [nextRand(s) - 0.5, 1.4, nextRand(s) - 0.5]),
+      vel: add(scale(car.vel, 0.3), add(scale(back, 4 + nextRand(s) * 6), [nextRand(s) * 6 - 3, 7 + nextRand(s) * 6, 0])),
+      rot: qIdentity(),
+      spin: [nextRand(s) * 6 - 3, nextRand(s) * 6 - 3, nextRand(s) * 6 - 3],
+      size: [p.w * 0.22, 0.2 + p.h * 0.08, p.h * 0.22],
+      color: def.color,
+    })
+  }
+  // Packing gives nothing once it is on the road behind you.
+  s.repairs = 0
+  toast(s, 'Something fell out')
+  glimpse(s, 'cargoYeet', car.pos, 3)
+}
+
+function loseParts(s: DriveState, n: number): void {
+  const car = s.car
+  for (let i = 0; i < n && car.partsLost < 4; i++) {
+    car.partsLost++
+    const side = rotate(car.rot, [nextRand(s) < 0.5 ? 1 : -1, 0, 0])
+    s.loose.push({
+      kind: 'part',
+      pos: add(car.pos, scale(side, 1)),
+      vel: add(scale(car.vel, 0.5), add(scale(side, 5), [0, 5, 0])),
+      rot: car.rot,
+      spin: [3, nextRand(s) * 6, 2],
+      size: [0.08, 0.4, 0.7],
+      color: configOf(s).look.carColor,
+    })
+    toast(s, ['There goes the door', 'Lost the other door', 'Back door gone', 'No doors left'][car.partsLost - 1] ?? 'Part lost')
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Loose things and props
+
+function stepLoose(s: DriveState): void {
+  const world = configOf(s).world
+  for (const l of s.loose) {
+    l.vel[1] -= GRAVITY * DT
+    l.pos = add(l.pos, scale(l.vel, DT))
+    l.rot = qIntegrate(l.rot, l.spin, DT)
+    const g = groundHeight(world, s.ramps, l.pos[0], l.pos[2])
+    const bottom = l.pos[1] - l.size[1]
+    if (bottom < g && bottom > g - 2) {
+      l.pos[1] = g + l.size[1]
+      l.vel = [l.vel[0] * 0.8, Math.abs(l.vel[1]) * 0.35, l.vel[2] * 0.8]
+      l.spin = scale(l.spin, 0.7)
+      if (len(l.vel) < 0.6) {
+        l.vel = [0, 0, 0]
+        l.spin = [0, 0, 0]
+      }
+    }
+  }
+  s.loose = s.loose.filter((l) => l.pos[1] > -80)
+  if (s.loose.length > 60) s.loose.splice(0, s.loose.length - 60)
+}
+
+function hitProps(s: DriveState, cfg: BuildConfig): void {
+  const car = s.car
+  if (car.burst > 0) return
+  const floor = terrainHeight(cfg.world, car.pos[0], car.pos[2])
+  if (car.pos[1] < floor - 2) return
+  for (const p of s.props) {
+    if (p.hit) continue
+    const dz = car.pos[2] - p.pos[2]
+    const r = CAR_RADIUS + PROP_RADIUS[p.kind]
+    if (dz > r || dz < -r) continue
+    const dx = car.pos[0] - p.pos[0]
+    const d = Math.hypot(dx, dz)
+    if (car.pos[1] - p.pos[1] > (p.kind === 'mesa' ? 30 : 4)) continue
+    if (d >= r) {
+      if (p.kind === 'wreck') nearMiss(s, d, r)
+      continue
+    }
+    if (p.kind === 'flag') {
+      if (configOf(s).goal.kind === 'reach') reachGoal(s)
+      continue
+    }
+    if (!p.solid) {
+      p.hit = true
+      s.loose.push({
+        kind: 'debris',
+        pos: [...p.pos],
+        vel: add(scale(car.vel, 0.8), [0, 5, 0]),
+        rot: qYaw(p.yaw),
+        spin: [6, 2, 4],
+        size: p.kind === 'post' ? [0.08, 0.6, 0.08] : [0.3, 0.45, 0.3],
+        color: p.kind === 'post' ? [0.45, 0.32, 0.2] : [1, 0.45, 0.1],
+      })
+      continue
+    }
+    const nrm: Vec3 = norm([dx, 0, dz])
+    car.pos = add(car.pos, scale(nrm, r - d))
+    if (p.kind === 'tree' && on(s, 'treeTrampoline')) {
+      // Trees are trampolines: straight up, 30 m.
+      car.vel = [nrm[0] * 6, Math.sqrt(2 * GRAVITY * 30), nrm[2] * 6]
+      if (car.grounded) takeOff(s)
+      toast(s, 'BOING')
+      glimpse(s, 'treeTrampoline', car.pos, 2.5)
+      continue
+    }
+    bump(s, nrm)
+  }
+  // Clouds that came down are solid blocks on the course.
+  for (const c of s.clouds) {
+    if (c.state !== 'down') continue
+    const half = Math.max(c.size[0], c.size[2])
+    const dx = car.pos[0] - c.pos[0]
+    const dz = car.pos[2] - c.pos[2]
+    const d = Math.hypot(dx, dz)
+    if (d >= half + CAR_RADIUS || car.pos[1] > c.pos[1] + c.size[1] + 0.5) continue
+    const nrm: Vec3 = norm([dx, 0, dz])
+    car.pos = add(car.pos, scale(nrm, half + CAR_RADIUS - d))
+    bump(s, nrm)
+  }
+}
+
+/** Push the car off something solid and take most of its speed. */
+function bump(s: DriveState, nrm: Vec3): void {
+  const car = s.car
+  const into = dot(car.vel, nrm)
+  if (into >= 0) return
+  car.vel = sub(car.vel, scale(nrm, into * 1.4))
+  car.vel = scale(car.vel, 0.45)
+  if (-into > 8) {
+    s.flash = Math.max(s.flash, 0.4)
+    toast(s, 'CRUNCH')
+    moment(s, { kind: 'crash', t: s.t, weight: 2 })
+    s.stats.crashes++
+    if (has(s, 'damage')) loseParts(s, 1)
+  }
+}

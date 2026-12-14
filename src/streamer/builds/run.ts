@@ -1,0 +1,364 @@
+import { CARDS, VOICE_LINES } from './content'
+import { DT, GRAVITY, configOf, driveTime, end, glimpse, has, moment, on, reachGoal, toast } from './core'
+import { hash2, len, nextRand, scale, type Vec3 } from './math'
+import type { DriveState, Passenger, PassengerName } from './types'
+import { ROAD_HALF, groundHeight, roadX } from './world'
+
+// The systems around the car: gates, supplies, the storm, stops and their cards, night, rain, the family's voices,
+// clouds and repairs. Each runs only in builds that have its feature. Bug switches sit where they break things.
+
+/** One tick of everything that is not the car's own motion. `prev` is where the car was a tick ago. */
+export function stepRun(s: DriveState, prev: Vec3, throttle: number): void {
+  const cfg = configOf(s)
+  const car = s.car
+  const goal = cfg.goal
+  if (goal.kind === 'score' && s.score >= goal.target) reachGoal(s)
+  if (goal.kind === 'distance' && car.pos[2] - s.startZ >= goal.target) reachGoal(s)
+  if (has(s, 'track')) {
+    gates(s, prev)
+    // The clock is on the HUD the whole drive, so a broken one is on screen the whole drive.
+    if (on(s, 'timerHours')) glimpse(s, 'timerHours', car.pos)
+  }
+  if (has(s, 'supplies')) supplies(s)
+  if (has(s, 'storm')) storm(s)
+  if (has(s, 'longRoad')) stops(s)
+  if (has(s, 'family')) family(s)
+  if (has(s, 'blockyWorld')) clouds(s)
+  if (has(s, 'damage')) repairs(s)
+  weather(s)
+  if (has(s, 'voices')) voices(s)
+  if (s.softlocked && throttle !== 0) glimpse(s, 'pauseSoftlock', car.pos, 1)
+  // The roadside is soft: leaving the highway costs speed, so the road is the fast way.
+  if (cfg.world === 'highway' && car.grounded && Math.abs(car.pos[0] - roadX(car.pos[2])) > ROAD_HALF + 2) {
+    car.vel = scale(car.vel, 1 - 1.2 * DT)
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Gates: arches round the lot, checkpoint banners on the highway
+
+function gates(s: DriveState, prev: Vec3): void {
+  const car = s.car
+  const lot = configOf(s).world === 'lot'
+  s.gates.forEach((g, i) => {
+    const fx = Math.sin(g.yaw)
+    const fz = Math.cos(g.yaw)
+    const before = (prev[0] - g.x) * fx + (prev[2] - g.z) * fz
+    const after = (car.pos[0] - g.x) * fx + (car.pos[2] - g.z) * fz
+    if (!(before < 0 && after >= 0)) return
+    const side = (car.pos[0] - g.x) * fz - (car.pos[2] - g.z) * fx
+    if (Math.abs(side) > g.width / 2) return
+    if (i !== s.lap.next) return
+    const finish = lot && i === s.gates.length - 1
+    if (on(s, 'gatesShuffled')) {
+      // The counter jumps to full and the next gate wanted is any gate but the finish, so the lap never ends. The
+      // pick hashes the tick instead of rolling the run's dice, so the bug changes nothing else.
+      s.lap.passed = lot ? s.gates.length - 1 : s.gates.length
+      s.lap.next = Math.floor(hash2(s.tick, i, 5) * (lot ? s.gates.length - 1 : s.gates.length))
+      glimpse(s, 'gatesShuffled', car.pos, 3)
+      toast(s, lot ? `GATE ${s.lap.passed}/${s.gates.length - 1}` : `CHECKPOINT ${s.lap.passed}`)
+      return
+    }
+    if (finish) {
+      const time = s.t - s.lap.startT
+      s.lap.laps++
+      s.lap.best = s.lap.best === null ? time : Math.min(s.lap.best, time)
+      s.lap.next = 0
+      s.lap.passed = 0
+      s.lap.startT = s.t
+      if (configOf(s).goal.kind === 'lap') reachGoal(s)
+      else {
+        s.score += 500
+        toast(s, 'LAP +500')
+      }
+      return
+    }
+    s.lap.next = (s.lap.next + 1) % s.gates.length
+    s.lap.passed++
+    if (lot) {
+      if (configOf(s).goal.kind === 'score') {
+        s.score += 150
+        toast(s, `GATE ${s.lap.passed}/${s.gates.length - 1}  +150`)
+      } else toast(s, `GATE ${s.lap.passed}/${s.gates.length - 1}`)
+    } else toast(s, `CHECKPOINT ${s.lap.passed}`)
+  })
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Fuel, snacks and the family's mood
+
+function supplies(s: DriveState): void {
+  const car = s.car
+  const speed = Math.hypot(car.vel[0], car.vel[2])
+  const burn = (speed * DT) / 2000
+  if (on(s, 'fuelBackwards')) {
+    s.fuel = Math.min(1, s.fuel + burn)
+    if (speed > 5) glimpse(s, 'fuelBackwards', car.pos, 1)
+  } else s.fuel = Math.max(0, s.fuel - burn)
+  if (s.fuel <= 0 && speed < 0.5 && s.card === null) end(s, 'fuel')
+  if (s.family.length > 0) {
+    s.snacks = Math.max(0, s.snacks - DT / 150)
+    s.morale = Math.min(1, Math.max(0, s.morale + (s.snacks > 0 ? 0.002 : -0.01) * DT))
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The storm
+
+function storm(s: DriveState): void {
+  const car = s.car
+  const drive = driveTime(s)
+  s.storm.z += s.storm.dir * (13 + drive * 0.06) * DT
+  if (nextRand(s) < DT * 0.5) s.flash = 1
+  if (s.storm.dir > 0 && s.storm.z > car.pos[2] - 2) end(s, 'storm')
+  if (s.storm.dir < 0) {
+    // stormAhead: it comes down the road at you.
+    if (s.storm.z - car.pos[2] < 320) glimpse(s, 'stormAhead', car.pos)
+    if (s.storm.z < car.pos[2] + 2) end(s, 'storm')
+  }
+  if (on(s, 'fogWall')) glimpse(s, 'fogWall', car.pos)
+  if (s.rain > 0.1) glimpse(s, 'rainUp', car.pos)
+}
+
+/** 0 when the storm is far, 1 when it is on the bumper. */
+export function stormNear(s: DriveState): number {
+  if (!has(s, 'storm') || s.phase === 'pack' || s.phase === 'title') return 0
+  const gap = Math.abs(s.car.pos[2] - s.storm.z)
+  return Math.max(0, Math.min(1, 1 - (gap - 10) / 140))
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stops along the long road, each with a card
+
+function stops(s: DriveState): void {
+  const car = s.car
+  const st = s.stops
+  s.waitLeft = Math.max(0, s.waitLeft - DT)
+  const again = s.glitch.cardAgain
+  if (again !== null && s.t >= again.at && s.card === null) {
+    // stopEverySecond: the card you just answered is back.
+    const last = st.cards[st.reached - 1]
+    s.glitch.cardAgain = null
+    if (last) {
+      openCard(s, last, st.reached - 1, again.n)
+      glimpse(s, 'stopEverySecond', car.pos, 1)
+    }
+  }
+  if (st.reached >= st.at.length) return
+  if (car.pos[2] - s.startZ < st.at[st.reached]!) return
+  const i = st.reached
+  st.reached++
+  const goal = configOf(s).goal
+  if (goal.kind === 'stops' && st.reached >= goal.count) {
+    toast(s, 'You made it')
+    reachGoal(s)
+    return
+  }
+  const card = st.cards[i]
+  if (card) openCard(s, card, i)
+}
+
+function openCard(s: DriveState, card: string, stop: number, reopened = 0): void {
+  s.card = { card, openedTick: s.tick, stop, reopened }
+  // In the release a card is a menu and pauses the game; before it, the car pulls over while you read.
+  if (has(s, 'menus')) s.paused = true
+}
+
+/** A card waits this long for an answer, then the first choice is taken, so no playtest stalls on one. */
+export const CARD_PATIENCE = 8
+
+export function answerCard(s: DriveState, choice: 0 | 1): void {
+  const open = s.card
+  if (!open) return
+  const def = CARDS[open.card]
+  s.card = null
+  if (def) {
+    const c = def.choices[choice]
+    s.fuel = clamp01(s.fuel + (c.fuel ?? 0))
+    s.snacks = clamp01(s.snacks + (c.snacks ?? 0))
+    s.morale = clamp01(s.morale + (c.morale ?? 0))
+    s.waitLeft = c.wait ?? 0
+    if (c.dog) addDog(s)
+    toast(s, c.result)
+  }
+  if (on(s, 'stopEverySecond')) s.glitch.cardAgain = { at: s.t + 1, n: open.reopened + 1 }
+  if (s.paused) unpause(s)
+}
+
+export function togglePause(s: DriveState): void {
+  if (s.paused) unpause(s)
+  else {
+    s.paused = true
+    toast(s, 'Paused')
+  }
+}
+
+function unpause(s: DriveState): void {
+  s.paused = false
+  if (on(s, 'pauseSoftlock')) s.softlocked = true
+}
+
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
+
+// ---------------------------------------------------------------------------------------------------------------
+// The family
+
+export const FAMILY_COLORS: Record<PassengerName, Vec3> = {
+  Dad: [0.2, 0.4, 0.8],
+  Mom: [0.8, 0.25, 0.4],
+  Kid: [0.95, 0.75, 0.2],
+  Grandma: [0.6, 0.45, 0.75],
+  Dog: [0.55, 0.38, 0.2],
+}
+
+export function passenger(name: PassengerName, seat: number, inTrunk = false): Passenger {
+  return { name, color: FAMILY_COLORS[name], seat, out: false, inTrunk, pos: [0, 0, 0] }
+}
+
+export function addDog(s: DriveState): void {
+  if (s.family.some((p) => p.name === 'Dog')) return
+  s.family.push(passenger('Dog', 4))
+  seatTheDog(s)
+}
+
+/** dogDriving: the dog takes the wheel and Dad goes in the back. */
+export function seatTheDog(s: DriveState): void {
+  if (!on(s, 'dogDriving')) return
+  const dog = s.family.find((p) => p.name === 'Dog')
+  const dad = s.family.find((p) => p.name === 'Dad')
+  if (!dog || !dad) return
+  dog.seat = 0
+  dad.seat = 4
+}
+
+function family(s: DriveState): void {
+  const car = s.car
+  const inCar = s.family.filter((p) => !p.out)
+  if (inCar.length > 0 && on(s, 'familyCubes')) glimpse(s, 'familyCubes', car.pos)
+  if (s.family.some((p) => p.name === 'Dog' && p.seat === 0 && !p.out)) glimpse(s, 'dogDriving', car.pos)
+  if (s.family.some((p) => p.inTrunk)) glimpse(s, 'familyInTrunk', car.pos)
+  if (on(s, 'grandmaRoof')) {
+    const gran = s.family.find((p) => p.name === 'Grandma')
+    if (gran && !gran.out) {
+      glimpse(s, 'grandmaRoof', car.pos)
+      if (car.bounces > 0) {
+        gran.out = true
+        gran.pos = [car.pos[0], groundHeight(configOf(s).world, s.ramps, car.pos[0], car.pos[2]), car.pos[2]]
+        toast(s, 'Grandma fell off the roof')
+        glimpse(s, 'grandmaRoof', car.pos, 3)
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Clouds, and cloudsFall
+
+function clouds(s: DriveState): void {
+  const cfg = configOf(s)
+  const car = s.car
+  for (const c of s.clouds) {
+    if (c.state !== 'falling') continue
+    c.vy -= GRAVITY * DT
+    c.pos[1] += c.vy * DT
+    const g = groundHeight(cfg.world, s.ramps, c.pos[0], c.pos[2])
+    if (c.pos[1] - c.size[1] <= g) {
+      c.pos[1] = g + c.size[1]
+      c.vy = 0
+      c.state = 'down'
+      s.flash = Math.max(s.flash, 0.25)
+    }
+  }
+  if (!on(s, 'cloudsFall') || s.t < s.glitch.nextCloud) return
+  s.glitch.nextCloud = s.t + 3
+  // The sky cloud nearest a point 40 m ahead of the car drops straight down onto the course.
+  const ahead: Vec3 = [car.pos[0] + Math.sin(car.yaw) * 40, 0, car.pos[2] + Math.cos(car.yaw) * 40]
+  let best = -1
+  let bestD = 140
+  s.clouds.forEach((c, i) => {
+    if (c.state !== 'sky') return
+    const d = Math.hypot(c.pos[0] - ahead[0], c.pos[2] - ahead[2])
+    if (d < bestD) {
+      bestD = d
+      best = i
+    }
+  })
+  const c = s.clouds[best]
+  if (!c) return
+  c.state = 'falling'
+  glimpse(s, 'cloudsFall', c.pos, Math.sqrt((2 * c.pos[1]) / GRAVITY) + 1.5)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Repairs, and tapeBall
+
+function repairs(s: DriveState): void {
+  const car = s.car
+  if (car.partsLost > 0 && s.repairs > 0 && s.repairAt === null) s.repairAt = s.t + 1.5
+  if (s.repairAt !== null && s.t >= s.repairAt) {
+    s.repairAt = null
+    if (car.partsLost > 0 && s.repairs > 0) {
+      car.partsLost--
+      s.repairs--
+      if (on(s, 'tapeBall')) car.tape++
+      toast(s, on(s, 'tapeBall') ? `Taped it back on (${car.tape} rolls so far)` : 'Taped the door back on')
+    }
+  }
+  if (car.tape > 0) glimpse(s, 'tapeBall', car.pos)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Night, headlights and rain
+
+/** How dark it is after this many seconds of driving in the release: day, dusk at 25 s, night 40-62 s, dawn by 78 s. */
+export function nightAt(drive: number): number {
+  if (drive < 25) return 0
+  if (drive < 40) return (drive - 25) / 15
+  if (drive < 62) return 1
+  if (drive < 78) return 1 - (drive - 62) / 16
+  return 0
+}
+
+function weather(s: DriveState): void {
+  const drive = driveTime(s)
+  if (has(s, 'weather')) {
+    const n = nightAt(drive)
+    // nightNeverEnds: once it is fully dark, it stays dark.
+    s.night = on(s, 'nightNeverEnds') && (s.night >= 1 || n >= 1) ? 1 : n
+    if (s.night >= 1 && drive > 62) glimpse(s, 'nightNeverEnds', s.car.pos)
+    // Rain comes and goes: a shower, a clear spell, then the storm's downpour.
+    s.rain = drive < 18 ? 0.45 : drive < 48 ? 0 : Math.min(1, (drive - 48) / 8)
+  } else if (has(s, 'storm')) s.rain = 0.7
+  if (has(s, 'dashboard')) {
+    s.lights = !on(s, 'headlightsOff') && s.night > 0.3
+    if (on(s, 'headlightsOff') && s.night > 0.5) glimpse(s, 'headlightsOff', s.car.pos)
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The family's voices
+
+function voices(s: DriveState): void {
+  if (s.t >= s.nextVoice) {
+    // The schedule draws its dice whether or not voiceLoop is on, so the loop changes nothing but the line.
+    const pickAt = Math.floor(nextRand(s) * VOICE_LINES.length)
+    s.nextVoice = s.t + 9 + nextRand(s) * 6
+    const line = VOICE_LINES[pickAt]!
+    const speaker = s.family.find((p) => p.name === line.who && !p.out)
+    if (speaker) s.voice = { who: line.who, line: line.line, t: s.t }
+  }
+  if (on(s, 'voiceLoop') && s.family.some((p) => p.name === 'Kid' && !p.out)) {
+    if (!s.voice || s.voice.line !== 'are we there yet' || s.t - s.voice.t >= 1) {
+      s.voice = { who: 'Kid', line: 'are we there yet', t: s.t }
+      glimpse(s, 'voiceLoop', s.car.pos, 1.2)
+    }
+  }
+}
+
+/** The near-miss check, for moments: passing a wreck fast and close. */
+export function nearMiss(s: DriveState, d: number, r: number): void {
+  if (d < r + 1.5 && len(s.car.vel) > 15 && s.t - s.lastNearMiss > 2) {
+    s.lastNearMiss = s.t
+    moment(s, { kind: 'nearMiss', t: s.t, weight: 1 })
+  }
+}
