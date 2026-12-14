@@ -38,6 +38,16 @@ export function trickPopup(s: DriveState): { name: string; points: number; combo
   return null
 }
 
+/**
+ * A whole number with commas between thousands: 12,345. Not toLocaleString: the first call to it in a page loads the
+ * locale's number data, about 5 ms, and in the builds whose HUD shows no big number that first call was the end card's.
+ */
+export function thousands(n: number): string {
+  const whole = Math.round(n)
+  const digits = String(Math.abs(whole)).replace(/\B(?=(\d{3})+$)/g, ',')
+  return whole < 0 ? `-${digits}` : digits
+}
+
 /** Metres from home on the highway. */
 export const distanceFromHome = (s: DriveState): number => Math.max(0, Math.round(s.car.pos[2] - s.startZ))
 

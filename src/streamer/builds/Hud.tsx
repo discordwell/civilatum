@@ -5,7 +5,7 @@ import { BUGS } from './bugs'
 import type { Camera } from './camera'
 import { CARDS, DESTINATION, cargoDef } from './content'
 import { configOf, has } from './core'
-import { clockText, distanceFromHome, gateText, moodFace, toNextStop, trickPopup } from './hudText'
+import { clockText, distanceFromHome, gateText, moodFace, thousands, toNextStop, trickPopup } from './hudText'
 import { FEATURES } from './ladder'
 import { canPlace, currentItem } from './packing'
 import { playtestReport } from './playtest'
@@ -96,7 +96,7 @@ function StuntHud({ s }: { s: DriveState }) {
   return (
     <>
       <div className="bv-stunt">
-        <div className="bv-stunt-score">{s.score.toLocaleString('en-US')}</div>
+        <div className="bv-stunt-score">{thousands(s.score)}</div>
         <div className="bv-stunt-time">
           {clock}
           {/^\d+$/.test(clock) ? 's' : ''} <span>gates {gateText(s)}</span>
@@ -168,12 +168,12 @@ function ExitHud({ s }: { s: DriveState }) {
   return (
     <>
       <div className="bv-exit-dist">
-        <b>{distanceFromHome(s).toLocaleString('en-US')}</b>
+        <b>{thousands(distanceFromHome(s))}</b>
         <small>m from home</small>
         {release && (
           <div className="bv-exit-goal">
             <i style={{ width: `${Math.min(100, (distanceFromHome(s) / target) * 100)}%` }} />
-            <span>safe zone {target.toLocaleString('en-US')} m</span>
+            <span>safe zone {thousands(target)} m</span>
           </div>
         )}
       </div>
@@ -341,7 +341,7 @@ function OverCard({ s }: { s: DriveState }) {
     <div className="bv-over">
       <h3>{headline}</h3>
       <p className="bv-dim">
-        {r.seconds}s of play, {r.distance.toLocaleString('en-US')} m{r.score !== 0 ? `, score ${r.score.toLocaleString('en-US')}` : ''}
+        {r.seconds}s of play, {thousands(r.distance)} m{r.score !== 0 ? `, score ${thousands(r.score)}` : ''}
       </p>
       <p>
         <b>Stamped</b> {r.stamped.length > 0 ? r.stamped.map((f) => FEATURES[f].name).join(', ') : 'nothing yet'}
