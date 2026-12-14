@@ -125,7 +125,7 @@ function frustrated(t: number): IdleFrame {
       eyeL: eye,
       eyeR: eye,
       lookX: 0.12 * noise(t * 0.9, 27),
-      lookY: 0.25,
+      lookY: 0.05,
       browL: rage * 0.15,
       browR: rage * 0.15,
       furrow: 0.72 + 0.28 * rage,
