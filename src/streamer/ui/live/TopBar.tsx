@@ -1,13 +1,14 @@
 // The top bar (look.md section 9): 44 px of glass that nothing covers. Left to right: LIVE and the uptime, viewers,
 // interest with its 20 line and where it is heading, money and its rate, the build, the minimized windows, the four
 // layouts, the senses, and the clock.
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { AUDIENCE, interestTarget } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
-import type { DeskLayout, PresetSlot } from '../../sim/systems/desk/types'
+import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
-import { fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
+import { fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
 import { Icon } from '../icons'
+import { KeyCap } from '../KeyCap'
 import { buildName, iconOf, PANE_KEY, PROJECT, paneTitle } from '../panes'
 import { act } from '../store'
 import { toast } from '../toasts'
@@ -77,7 +78,7 @@ function Money({ s }: { s: GameState }) {
       {m.credit > 0 && (
         <span className="sm-credit" title="Gifted tokens, spent before money">
           <Icon name="bolt" size={10} />
-          {fmtMoney(m.credit)}
+          {fmtCompact(m.credit)}
         </span>
       )}
     </span>
@@ -98,18 +99,44 @@ function Build({ s }: { s: GameState }) {
   )
 }
 
+/** The strip shows this many chips; more minimized panes wait behind a "+N" chip, so the bar never overflows. */
+const STRIP_MAX = 3
+
 /** Minimized panes, as chips with their key number: a click restores and focuses one (look.md 5). */
 function Strip({ s }: { s: GameState }) {
+  const [more, setMore] = useState(false)
   const panes = s.desk.windows.filter((w) => w.minimized).flatMap((w) => w.tabs)
   if (panes.length === 0) return null
+  const shown = panes.length > STRIP_MAX + 1 ? panes.slice(0, STRIP_MAX) : panes
+  const rest = panes.slice(shown.length)
+  const restore = (p: PaneId) => () => {
+    setMore(false)
+    act({ type: 'desk/restore', pane: p })
+  }
   return (
-    <nav className={`sm-strip${panes.length > 5 ? ' tight' : ''}`} aria-label="Minimized windows" data-cell="strip">
-      {panes.map((p) => (
-        <button key={p} className="sm-chip" title={`${paneTitle(p, s).title} (minimized)`} onClick={() => act({ type: 'desk/restore', pane: p })}>
+    <nav className="sm-strip" aria-label="Minimized windows" data-cell="strip">
+      {shown.map((p) => (
+        <button key={p} className="sm-chip" title={`${paneTitle(p, s).title} (minimized)`} onClick={restore(p)}>
           <span className="n">{PANE_KEY[p]}</span>
           <Icon name={iconOf(p)} />
         </button>
       ))}
+      {rest.length > 0 && (
+        <button className="sm-chip more" title="More minimized windows" aria-expanded={more} onClick={() => setMore(!more)}>
+          +{rest.length}
+        </button>
+      )}
+      {more && rest.length > 0 && (
+        <span className="sm-menu sm-strip-menu" role="menu">
+          {rest.map((p) => (
+            <button key={p} role="menuitem" onClick={restore(p)}>
+              <Icon name={iconOf(p)} size={14} />
+              {paneTitle(p, s).title}
+              <KeyCap pane={p} />
+            </button>
+          ))}
+        </span>
+      )}
     </nav>
   )
 }

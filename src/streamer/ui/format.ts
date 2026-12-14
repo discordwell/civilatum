@@ -9,6 +9,13 @@ export const fmtInt = (n: number): string => Math.round(n).toLocaleString('en-US
 /** 12400 -> '$12,400'; negative amounts keep a real minus. */
 export const fmtMoney = (n: number): string => `${n < 0 ? MINUS : ''}$${fmtInt(Math.abs(n))}`
 
+/** Money in a tight spot: '$950', '$1.2k', '$250k', '$1.2M'. */
+export function fmtCompact(n: number): string {
+  const v = Math.abs(n)
+  const body = v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${Math.round(v / 1e3)}k` : v >= 1e3 ? `${+(v / 1e3).toFixed(1)}k` : `${Math.round(v)}`
+  return `${n < 0 ? MINUS : ''}$${body}`
+}
+
 /** A signed rate a second: '+$6/s', '−$12/s', '+0.8/s'. */
 export function fmtRate(n: number, money: boolean): string {
   const sign = n < -1e-9 ? MINUS : '+'

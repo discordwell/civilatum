@@ -7,7 +7,7 @@
   height: var(--sm-bar-h);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 0 16px;
   background: linear-gradient(rgba(6, 15, 18, 0.78), rgba(6, 15, 18, 0.62));
   backdrop-filter: blur(20px) saturate(140%);
@@ -92,7 +92,7 @@
 
 /* Interest: the only gradient in the chrome. Gold at 80 and up; slate and pulsing red under the 20 line. */
 .sm-interest {
-  gap: 10px;
+  gap: 8px;
 }
 .sm-interest-bar {
   position: relative;
@@ -157,7 +157,7 @@
   font-size: var(--t-12);
 }
 .sm-build-bar {
-  width: 72px;
+  width: 60px;
   height: 6px;
   flex: none;
   border-radius: 3px;
@@ -191,8 +191,26 @@
   background: rgba(214, 236, 240, 0.04);
   box-shadow: inset 0 0 0 1px var(--sm-line);
 }
-.sm-strip.tight .sm-chip {
-  width: 26px;
+.sm-chip.more {
+  width: auto;
+  padding: 0 7px;
+  font-weight: 700;
+  font-size: var(--t-11);
+}
+.sm-strip {
+  position: relative;
+}
+.sm-strip-menu {
+  top: 36px;
+  right: 0;
+}
+.sm-strip-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sm-strip-menu .sm-key {
+  margin-left: auto;
 }
 .sm-chip:hover {
   color: var(--sm-text);
@@ -212,6 +230,7 @@
   display: flex;
   gap: 5px;
   flex: none;
+  padding: 4px 3px 4px 0; /* room for each layout's hanging number */
 }
 .sm-preset {
   position: relative;

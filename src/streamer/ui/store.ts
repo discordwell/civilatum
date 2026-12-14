@@ -7,6 +7,7 @@ import { fixtureState } from '../sim/fixtures'
 import { TICK_SEC } from '../sim/types'
 import type { Action, GameEvent, GameState } from '../sim/types'
 import { clearSave, persist, readSave } from './save'
+import { toast } from './toasts'
 import { isDevSession, pickSeed, urlFixture } from './url'
 
 let version = 0
@@ -131,5 +132,5 @@ export function pauseStream(): void {
 }
 
 // For scripts and the console: scripts/fit-streamer.mjs drives the game through these. `refresh` re-renders after a
-// script changed the state by hand.
-if (typeof window !== 'undefined') Object.assign(window, { streamer: { getState, act, refresh } })
+// script changed the state by hand; `toast` shows a private toast.
+if (typeof window !== 'undefined') Object.assign(window, { streamer: { getState, act, refresh, toast } })
