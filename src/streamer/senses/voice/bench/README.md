@@ -17,6 +17,13 @@ node src/streamer/senses/voice/bench/echo.mjs <clips> echo-mic echo-play
 node src/streamer/senses/voice/bench/shots.mjs <clips> <shots dir>
 ```
 
+The scorecard (verify-voice-r3's clips, offline, one table of every goal with a pass or a fail):
+
+```sh
+node src/streamer/senses/voice/bench/clips-r3.mjs <clips> <downloads>   # once; downloads: see clips-r3.mjs
+npx tsx src/streamer/senses/voice/bench/table.ts <clips>                # about 20 s
+```
+
 Measure against a build, not the dev server: a hot reload re-runs the part page's effects, which stops the
 microphone in the middle of a clip.
 
