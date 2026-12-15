@@ -325,7 +325,9 @@ const robloxOnAir = (s: GameState): boolean => (onAir(s.desk).panes.roblox ?? 0)
 
 /** The project exists once any work has landed: the Roblox window shows its Baseplate from then on. */
 export function ensureProject(s: GameState): void {
-  if (!windowOf(s.desk, 'roblox')) addPane(s, 'roblox')
+  if (windowOf(s.desk, 'roblox')) return
+  addPane(s, 'roblox')
+  emit(s, { type: 'build/window' })
 }
 
 // ---------- playtests ----------
@@ -420,6 +422,10 @@ function fileReport(s: GameState, r: PlaytestReport): void {
 /** Features without a clean stamp: what stands between the project and publishing, besides points. */
 export const unstamped = (s: GameState): FeatureId[] => FEATURE_IDS.filter((f) => !s.build.features[f].stamped)
 
+/** What stands between the build and publishing, in words: "1 feature still needs a clean playtest". */
+export const stillNeed = (left: number): string =>
+  left === 1 ? '1 feature still needs a clean playtest' : `${left} features still need a clean playtest`
+
 /** 10,000 points and a clean playtest stamp on every feature (SPEC 5). */
 export const publishable = (s: GameState): boolean => s.build.points >= TOTAL_POINTS && unstamped(s).length === 0
 
@@ -428,7 +434,7 @@ function tryPublish(s: GameState): void {
   if (b.published) return
   if (b.points < TOTAL_POINTS) return refuse(s, `VIBESLOP is ${Math.floor((100 * b.points) / TOTAL_POINTS)}% built.`)
   const left = unstamped(s).length
-  if (left > 0) return refuse(s, `${left} feature${left === 1 ? '' : 's'} still need a clean playtest.`)
+  if (left > 0) return refuse(s, `${stillNeed(left)}.`)
   b.published = true
   emit(s, { type: 'build/published' })
   publish(s)
@@ -461,7 +467,7 @@ export function buildTo(s: GameState, points: number, polish = 0.65): void {
   b.points = FEATURE_IDS.reduce((a, f) => a + b.features[f].done, 0)
   b.tier = tierAt(b.points)
   b.today.tierTo = b.tier
-  if (b.points > 0) ensureProject(s)
+  if (b.points > 0 && !windowOf(s.desk, 'roblox')) addPane(s, 'roblox') // as if it had been there for days: no news
   feed(s)
 }
 

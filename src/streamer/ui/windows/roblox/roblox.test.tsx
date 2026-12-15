@@ -4,12 +4,13 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { BUGS, FEATURES, FEATURE_IDS, botPlaytest } from '../../../builds'
 import { fixtureState } from '../../../sim/fixtures'
-import { TOTAL_POINTS, buildTo, stamp } from '../../../sim/systems/build'
-import { act } from '../../../sim/testkit'
+import { TOTAL_POINTS, buildTo, landPoints, stamp } from '../../../sim/systems/build'
+import { act, goLive, newGame, playSec } from '../../../sim/testkit'
 import type { GameEvent, GameState } from '../../../sim/types'
+import { ProjectMeter } from '../../live/ProjectMeter'
 import { loadState } from '../../store'
 import RobloxBody from './body'
-import { lastReport, onBuildEvent } from './events'
+import { NEWS_SEC, lastReport, onBuildEvent } from './events'
 
 const draw = (s: GameState, w = 7, h = 5): string => {
   loadState(s)
@@ -52,6 +53,26 @@ describe('the Roblox window', () => {
     act(s, { type: 'build/playtest' })
     for (const ev of s.outbox.splice(0)) onBuildEvent(ev, s)
     expect(lastReport(s)).toBeNull()
+  })
+
+  // verify-project-w2-r1: a tier-up changed only the top bar's build name; nothing marked the moment.
+  it('a new build: the window and the top bar’s meter mark it for a while, and Play says NEW until played', () => {
+    const s = newGame(4)
+    buildTo(s, 290)
+    goLive(s)
+    landPoints(s, 'car', 20, 0.6) // an agent's points cross 300: CAR GAME (1)
+    for (const ev of playSec(s, 0.1)) onBuildEvent(ev, s)
+    expect(s.build.tier).toBe(1)
+    const html = draw(s)
+    expect(html).toMatch(/class="rb-new"[^>]*>.*New build.*CAR GAME \(1\)/)
+    expect(html).toContain('rb-unseen')
+    expect(renderToStaticMarkup(<ProjectMeter s={s} />)).toContain('sm-build news')
+    s.clock.sec += NEWS_SEC
+    expect(draw(s)).not.toContain('rb-new"')
+    expect(renderToStaticMarkup(<ProjectMeter s={s} />)).not.toContain('news')
+    act(s, { type: 'build/playtest' })
+    s.build.playtest = null
+    expect(draw(s)).not.toContain('rb-unseen')
   })
 
   it('Publish shows at 10,000 points, and is ready only when every feature carries a stamp', () => {

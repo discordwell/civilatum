@@ -273,6 +273,73 @@
   background: rgba(10, 18, 22, 0.6);
 }
 
+/* A build nobody has played yet: Play carries a NEW tag until its first look. */
+.rb-unseen {
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-style: normal;
+  font-weight: 850;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--rb-blue);
+  background: #fff;
+}
+
+/* ---------- a new build: big across the window for a few seconds, over the build it names ---------- */
+.rb-new {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 42%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 86%;
+  padding: 8px 18px 10px;
+  border-radius: 12px;
+  text-align: center;
+  pointer-events: none;
+  color: #fff;
+  background: linear-gradient(#1aa9ff, #0077d6);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 0 0 3px #fff, 0 14px 32px -8px rgba(0, 60, 120, 0.8);
+  transform: translate(-50%, -50%);
+  animation: rb-new 6s var(--sm-ease) both;
+}
+.rb-new small {
+  font-weight: 850;
+  font-size: clamp(10px, 2.6cqi, 13px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #dff3ff;
+}
+.rb-new b {
+  font-weight: 900;
+  font-size: clamp(18px, 7cqi, 40px);
+  font-stretch: 112%;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+@keyframes rb-new {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6) rotate(-4deg); }
+  6% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(1deg); }
+  11% { transform: translate(-50%, -50%) scale(1) rotate(0); }
+  85% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rb-new {
+    animation-name: rb-new-still;
+  }
+  @keyframes rb-new-still {
+    0%, 85% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}
+
 @container (max-width: 520px) {
   .rb-what small {
     display: none;

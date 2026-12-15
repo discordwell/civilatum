@@ -17,6 +17,7 @@ import {
   openFeatures,
   publishable,
   setBugs,
+  stamp,
   testFeature,
   unfixedBugs,
   unstamped,
@@ -218,6 +219,17 @@ describe('publishing', () => {
     playSec(s, 0.1)
     expect(s.clock.phase).toBe('won')
     expect(s.build.published).toBe(true)
+  })
+
+  // verify-project-w2-r1: the last one read "1 feature still need a clean playtest."
+  it('says how many features still need a playtest, the last one in the singular', () => {
+    const s = newGame()
+    buildTo(s, TOTAL_POINTS)
+    goLive(s)
+    stamp(s, unstamped(s).slice(1))
+    events(s)
+    act(s, { type: 'build/publish' })
+    expect(events(s)).toContainEqual({ type: 'build/refused', why: '1 feature still needs a clean playtest.' })
   })
 
   it('is refused below 10,000 points whatever is stamped', () => {

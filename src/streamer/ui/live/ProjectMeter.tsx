@@ -9,6 +9,7 @@ import { fmtInt } from '../format'
 import { Icon } from '../icons'
 import { PROJECT } from '../panes'
 import { act } from '../store'
+import { newBuild } from '../windows/roblox/events'
 import './project.css'
 
 export function FastChip({ s }: { s: GameState }) {
@@ -43,11 +44,18 @@ export function ProjectMeter({ s }: { s: GameState }) {
   const stamped = FEATURE_IDS.filter((f) => b.features[f].stamped).length
   const ready = publishable(s)
   const late = stamped > 0 || b.tier >= 5
+  // A new build lights the meter for a few seconds, wherever the Roblox window is (verify-project-w2-r1).
+  const fresh = newBuild(s)
   const title = `${TIERS[b.tier]!.title}: ${fmtInt(b.points)} of ${fmtInt(TOTAL_POINTS)} points. ${
     n ? `Next: ${n.title} at ${fmtInt(n.points)}.` : 'Every build reached.'
   } ${stamped} of ${FEATURE_IDS.length} features have a clean playtest.`
   return (
-    <span className={`sm-bar-cell sm-build${ready ? ' ready' : ''}`} data-cell="build" title={title}>
+    <span
+      key={fresh ? `new-${fresh.tier}` : 'meter'}
+      className={`sm-bar-cell sm-build${ready ? ' ready' : ''}${fresh ? ' news' : ''}`}
+      data-cell="build"
+      title={title}
+    >
       {/* (user, 2026-12-14) "VIBESLOP is a good name" */}
       <span className="sm-bar-label">{PROJECT}</span>
       {/* In the playtest stage the stamps are what is left to do, so they take the build name's place (it stays in

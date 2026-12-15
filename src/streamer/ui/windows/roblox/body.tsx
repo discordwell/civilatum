@@ -8,13 +8,13 @@ import { BUGS, FEATURES, TIERS, buildOfTier } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import type { FeatureId } from '../../../builds'
-import { TOTAL_POINTS, bugsOf, complete, publishable, unstamped } from '../../../sim/systems/build'
+import { TOTAL_POINTS, bugsOf, complete, publishable, stillNeed, unstamped } from '../../../sim/systems/build'
 import type { Playtest } from '../../../sim/systems/build/types'
 import type { GameState } from '../../../sim/types'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
-import { closeReport, installBuildEvents, lastReport } from './events'
+import { NEWS_SEC, closeReport, installBuildEvents, lastReport, newBuild } from './events'
 import type { Filed } from './events'
 import './roblox.css'
 
@@ -167,17 +167,32 @@ function Report({ r }: { r: Filed }) {
   )
 }
 
+/** A new build, big across the window for a few seconds: on stream it is the reveal (harness.md 13). */
+function NewBuild({ s }: { s: GameState }) {
+  const fresh = newBuild(s)
+  if (!fresh) return null
+  return (
+    <div key={`${fresh.tier}-${fresh.at}`} className="rb-new" style={{ animationDuration: `${NEWS_SEC}s` }}>
+      <small>New build</small>
+      <b>{TIERS[fresh.tier]!.title}</b>
+    </div>
+  )
+}
+
 function Dock({ s }: { s: GameState }) {
   const fs = buildOfTier(s.build.tier).features
   const stamped = fs.filter((f) => s.build.features[f].stamped).length
   const done = s.build.points >= TOTAL_POINTS
   const left = unstamped(s).length
   const ready = publishable(s)
+  // A build nobody has played yet: its first playtest is chat's first look at it.
+  const unseen = s.build.tier > 0 && !s.build.played.includes(s.build.tier)
   return (
     <div className="rb-dock">
-      <button className="rb-play" onClick={() => act({ type: 'build/playtest' })}>
+      <button className={`rb-play${unseen ? ' unseen' : ''}`} onClick={() => act({ type: 'build/playtest' })}>
         <i className="rb-tri" />
         Play
+        {unseen && <em className="rb-unseen">NEW</em>}
         <kbd className="sm-key">↵</kbd>
       </button>
       {done && (
@@ -185,7 +200,7 @@ function Dock({ s }: { s: GameState }) {
           className={`rb-publish${ready ? ' ready' : ''}`}
           onClick={() => act({ type: 'build/publish' })}
           aria-disabled={!ready}
-          title={ready ? 'Ship it' : `${left} feature${left === 1 ? '' : 's'} still need a clean playtest`}
+          title={ready ? 'Ship it' : stillNeed(left)}
         >
           Publish
         </button>
@@ -212,6 +227,7 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
   return (
     <div className={`sm-roblox${pt ? ' playing' : ''}`} data-cols={cells.w}>
       {pt ? <Play key={pt.seed} pt={pt} focused={focused} /> : <Idle s={s} />}
+      {!pt && <NewBuild s={s} />}
       {!pt && (
         <div className="rb-over">
           {report && <Report r={report} />}

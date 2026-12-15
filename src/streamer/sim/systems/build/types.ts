@@ -62,6 +62,7 @@ export type BuildAction =
 
 export type BuildEvent =
   | { type: 'build/landed'; feature: FeatureId; points: number } // build points reached a feature
+  | { type: 'build/window' } // the first work landed: the Roblox window joins the desk with the Baseplate
   | { type: 'build/tier'; tier: Tier } // a new build: the Roblox window's title changes
   | { type: 'build/bug'; bug: BugId; status: BugStatus; was: BugStatus } // a bug changed status
   | { type: 'build/playtest'; tier: Tier; seed: number; bugs: BugId[] } // the view starts the engine with these

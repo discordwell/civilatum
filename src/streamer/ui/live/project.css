@@ -64,3 +64,48 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* A new build: the meter glows gold and the build's name pops, for as long as the Roblox window's banner shows. The
+   glow is a ring just outside the cell, so it moves nothing in the bar and covers none of the meter's words. */
+.sm-build.news {
+  position: relative;
+  isolation: isolate;
+}
+.sm-build.news::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -4px -7px;
+  border-radius: var(--sm-r-pill);
+  pointer-events: none;
+  animation: sm-build-news 6s var(--sm-ease) both;
+}
+.sm-build.news .sm-bar-stage {
+  color: var(--sm-hype-2);
+}
+.sm-build.news .sm-build-bar i {
+  background: linear-gradient(90deg, var(--sm-hype-2), #fff2c2);
+}
+@keyframes sm-build-news {
+  0%,
+  100% {
+    box-shadow: none;
+    background: transparent;
+  }
+  5%,
+  35% {
+    box-shadow: 0 0 0 2px rgba(255, 209, 92, 0.9), 0 0 22px 2px rgba(255, 209, 92, 0.5);
+    background: rgba(255, 209, 92, 0.16);
+  }
+  20%,
+  85% {
+    box-shadow: 0 0 0 1px rgba(255, 209, 92, 0.55);
+    background: rgba(255, 209, 92, 0.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-build.news::before {
+    animation: none;
+    box-shadow: 0 0 0 1px rgba(255, 209, 92, 0.6);
+  }
+}
