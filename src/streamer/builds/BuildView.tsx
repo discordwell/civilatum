@@ -27,8 +27,6 @@ export interface BuildViewProps {
   keys?: boolean
   /** Let the bot drive, and report the bugs it notices. */
   bot?: boolean
-  /** Terrain block size on the highway; 6 halves the box count on a slow machine. */
-  tile?: number
   /**
    * What lies over the game and hides it (the desk's facecam), in the view's CSS pixels from its top left, or null when
    * nothing does. A bug shown only under it is not on screen.
@@ -62,7 +60,7 @@ const PACK_KEYS: Record<string, PackCommand> = {
 const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'])
 
 export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function BuildView(props, ref) {
-  const { input, onReport, onMoments, keys = true, bot = false, tile, cover = null } = props
+  const { input, onReport, onMoments, keys = true, bot = false, cover = null } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stateRef = useRef<DriveState | null>(null)
   if (stateRef.current === null) stateRef.current = startPlaytest(input)
@@ -163,7 +161,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
         ticks++
       }
       if (ticks === 5) acc = 0
-      const scene = buildScene(s, now / 1000, { tile })
+      // The ground in the engine's own 3 m blocks: it counts what the ground hides by walking their grid.
+      const scene = buildScene(s, now / 1000)
       cameraRef.current = scene.camera
       renderer?.draw(scene)
       if (live.current.onMoments && s.moments.length > momentsSent && now - lastMomentsAt > 1000) {
@@ -195,7 +194,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
       renderer?.dispose()
     }
     // The playtest restarts only when its input changes, not when the parent re-renders with a new array.
-  }, [inputKey, tile])
+  }, [inputKey])
 
   const s = stateRef.current
   return (
