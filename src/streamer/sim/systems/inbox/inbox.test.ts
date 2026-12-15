@@ -2,9 +2,11 @@
 import { describe, expect, it } from 'vitest'
 import { MAILS, MAIL_BY_ID } from '../../../content/mail'
 import { dispatch } from '../../core'
-import { act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, spinning, talking } from '../../testkit'
+import {
+  act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, reachTier, spinning, talking,
+} from '../../testkit'
 import type { GameState } from '../../types'
-import { feedAudience, sourceValue } from '../audience'
+import { sourceValue } from '../audience'
 import { GACHA } from '../gacha'
 import { INBOX, deliver, replyOf } from './index'
 
@@ -286,7 +288,7 @@ describe("a sponsor's strings cost what they say", () => {
 describe('a mail with its own clock', () => {
   it('lapses when its clock runs out, as if archived', () => {
     const s = live()
-    feedAudience(s, { tier: 2 })
+    reachTier(s, 2)
     playSec(s, 0.2, talking)
     const bonus = s.inbox.mail.find((m) => m.def === 'milestone-bonus')!
     expect(bonus.due).toBeCloseTo(bonus.at + 60, 5)

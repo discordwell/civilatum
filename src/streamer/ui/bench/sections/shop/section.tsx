@@ -3,6 +3,7 @@
 // simulation uses; buying is the mods/buy action, and what cannot be bought says why.
 import { BET_TEXT, SHOP_TEXT, UPGRADE_TEXT } from '../../../../content/screens'
 import type { UpgradeId } from '../../../../content/screens'
+import { shopItems } from '../../../../sim/systems/agents'
 import { MODS, UPGRADES, betUnlocked, cannotBuy, owns, workerCap } from '../../../../sim/systems/upgrades'
 import type { GameState } from '../../../../sim/types'
 import { fmtInt, fmtMoney } from '../../../format'
@@ -96,10 +97,45 @@ function Bets({ s }: { s: GameState }) {
   )
 }
 
+/**
+ * Harness tech (harness.md 7): the cards, straps and harnesses the build has opened, which the binder sends here. Each
+ * is an agents/buy; what the money does not cover says how short it is.
+ */
+function Tech({ s }: { s: GameState }) {
+  const open = shopItems(s).filter((u) => u.status === 'open')
+  if (open.length === 0) return null
+  return (
+    <div className="sm-shop-tech" aria-label={SHOP_TEXT.tech}>
+      <b>{SHOP_TEXT.tech}</b>
+      {open.map((u) => {
+        const short = u.price - s.money.balance
+        return (
+          <div key={u.id} className="item" data-unlock={u.id}>
+            <span className="what">
+              <b>{u.name}</b> {u.blurb}
+            </span>
+            <button
+              className={`sm-shop-buy${short > 0 ? ' no' : ''}`}
+              aria-disabled={short > 0}
+              onClick={() => short <= 0 && act({ type: 'agents/buy', id: u.id })}
+              data-buy={u.id}
+            >
+              {short > 0
+                ? SHOP_TEXT.short.replace('{price}', fmtMoney(u.price)).replace('{amount}', fmtMoney(short))
+                : `${SHOP_TEXT.buy} ${fmtMoney(u.price)}`}
+            </button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function ShopSection() {
   const s = useGame()
   return (
     <section className="sm-shop" data-section="shop">
+      <Tech s={s} />
       <div className="sm-shop-grid">
         {SINGLES.map((id) => (
           <Card key={id} s={s} id={id} />

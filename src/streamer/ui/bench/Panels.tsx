@@ -8,6 +8,7 @@ import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
 import { TOTAL_POINTS } from '../../sim/systems/build'
 import type { PresetSlot } from '../../sim/systems/desk/types'
+import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { Thumb } from '../live/TopBar'
@@ -111,9 +112,11 @@ export interface Measured {
 /** 400 seeded jobs of the strap and of a raw prompt, in today's mode (a few milliseconds), kept per arrangement. */
 export function useGauges(s: GameState, h: Harness): Measured {
   const a = s.agents
-  const key = `${h.head}|${h.slots.join()}|${a.fast}|${a.caching}|${a.cap}|${a.strap}|${a.cards.length}`
+  const price = tokenPrice(s)
+  const cap = workerCap(s)
+  const key = `${h.head}|${h.slots.join()}|${a.fast}|${price}|${cap}|${a.strap}|${a.cards.length}`
   return useMemo(() => {
-    const opts = { fast: a.fast, caching: a.caching, cap: a.cap }
+    const opts = { fast: a.fast, price, cap }
     const conductor = h.head && a.cards.includes('conductor') && STRAPS[a.strap].head
     return { g: gauges(h, { ...opts, conductor }), raw: gauges(RAW, opts) }
   }, [key]) // the key names everything the gauges read
@@ -121,7 +124,7 @@ export function useGauges(s: GameState, h: Harness): Measured {
 
 /** The four gauges (harness.md 8): what this arrangement does per job and per 1,000 points, against a raw prompt. */
 export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
-  const a = s.agents
+  const cap = workerCap(s)
   const { g, raw } = m
   const runs = compile(h).some((st) => st.kind === 'build')
   if (!runs)
@@ -155,8 +158,8 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
           <small>{m.of >= 0.995 && m.of <= 1.005 ? 'same as raw' : `${m.of.toFixed(1)}× raw`}</small>
         </div>
       ))}
-      <p className={`bn-job${need > a.cap ? ' warn' : ''}`}>
-        {`A job ${Math.round(g.sec)} s · ${need} of ${a.cap} agents`}
+      <p className={`bn-job${need > cap ? ' warn' : ''}`}>
+        {`A job ${Math.round(g.sec)} s · ${need} of ${cap} agents`}
       </p>
     </div>
   )
@@ -208,7 +211,7 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
           <small>{`${strap.slots} sleeves${strap.head ? ', head ring' : ''}`}</small>
         </div>
         <div className="bn-gear">
-          <span className="bn-cap">{s.agents.cap}</span>
+          <span className="bn-cap">{workerCap(s)}</span>
           <b>Worker cap</b>
           <small>agents at once</small>
         </div>

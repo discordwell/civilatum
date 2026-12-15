@@ -1,7 +1,10 @@
 // Test kit for the sim's tests: streams played through createGame / dispatch / step with a scripted player. Scripts
-// dispatch actions, as a player would, or feed a system's inputs, as a later system would.
+// dispatch actions, as a player would.
+import { TIERS } from '../builds'
 import { createGame, dispatch, drainOutbox, step } from './core'
+import { landPoints, openFeatures } from './systems/build'
 import { deskProblems } from './systems/desk'
+import { UPGRADES, workerCap } from './systems/upgrades'
 import type { Action, GameEvent, GameState } from './types'
 import { TICK_SEC } from './types'
 
@@ -62,6 +65,16 @@ export const replying: Script = (s) => {
     dispatch(s, { type: 'chat/reply', id: ask.id, option: ask.replies.findIndex((_, i) => i !== ask.wrong) })
 }
 
+/** The agents land the points that take the build to `tier` now, as work on a stream does: a new build is news. */
+export function reachTier(s: GameState, tier: number): void {
+  landPoints(s, openFeatures(s)[0]!, TIERS[tier]!.points - s.build.points, 0.65)
+}
+
+/** The worker cap's rungs bought in the shop on earlier days, up to `cap` agents at once (4 is where a run starts). */
+export function capAt(s: GameState, cap: 4 | 8 | 16 | 32): void {
+  s.mods.owned.push(...(['workers8', 'workers16', 'workers32'] as const).filter((id) => UPGRADES[id].workers! <= cap))
+}
+
 /** Run several scripts each tick. */
 export const both = (...scripts: Script[]): Script => (s) => scripts.forEach((f) => f(s))
 
@@ -92,7 +105,7 @@ export function stateProblems(s: GameState): string[] {
   for (const [f, x] of Object.entries(b.features))
     if (x.done < 0 || x.polishSum < 0 || x.polishSum > x.done + 1e-6) out.push(`build.features.${f}`)
   const held = s.agents.terminals.reduce((n, t) => n + (t.job?.held ?? 0), 0)
-  if (held > s.agents.cap) out.push(`agents hold ${held} over the cap ${s.agents.cap}`)
+  if (held > workerCap(s)) out.push(`agents hold ${held} over the cap ${workerCap(s)}`)
   for (const t of s.agents.terminals)
     if (t.lines.length > 30 || t.prompt.at > t.prompt.text.length) out.push(`terminal ${t.id}`)
   return out

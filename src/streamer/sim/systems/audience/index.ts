@@ -350,7 +350,8 @@ export function openMoment(s: GameState, m: { kind: string; valence: 1 | -1; siz
   const id = s.nextId++
   a.moments.push({ id, kind: m.kind, valence: m.valence, size: m.size, at: s.clock.sec, until: s.clock.sec + T.reactSec, reacted: false })
   a.today.moments++
-  emit(s, { type: 'audience/moment', id, kind: m.kind, valence: m.valence, size: m.size })
+  const { kind, valence, size, source } = m
+  emit(s, { type: 'audience/moment', id, kind, valence, size, ...(source && { source }) })
   return true
 }
 

@@ -6,6 +6,7 @@ import { BUG_IDS } from '../../../builds'
 import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
 import type { BotProfile } from '../../bot'
 import { createGame } from '../../core'
+import { capAt } from '../../testkit'
 import type { GameState } from '../../types'
 import { buildTo } from '../build'
 import type { CodeStyle } from './bot'
@@ -33,12 +34,12 @@ function coder(code: Partial<CodeStyle>): BotProfile {
 }
 
 /** Days of shopping done: every card, the Exo Rig, a worker cap, a harness per spell. */
-function equipped(seed: number, spells: SpellWord[], cap = 16): GameState {
+function equipped(seed: number, spells: SpellWord[], cap: 4 | 8 | 16 | 32 = 16): GameState {
   const s = createGame(seed)
   const a = s.agents
   a.cards = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor'] satisfies CardKind[]
   a.strap = 'exo'
-  a.cap = cap
+  capAt(s, cap)
   a.harnesses = spells.map((sp) => presetHarness(sp, a.cards, 'exo'))
   return s
 }
@@ -108,13 +109,16 @@ describe("the owner's intent for the code", () => {
 
   // (user, 2026-12-14) "you are going to have to make the partial games because one of the steps is to playtest them"
   it('the game cannot be published without playtesting', () => {
+    // Both keep the best thing on stream: with the frame empty, every stream after day 1's floor dies within a minute
+    // and a half, before a playtest can come back.
+    const streamer = (code: Partial<CodeStyle>): BotProfile => ({ ...coder(code), content: 'auto' })
     for (const seed of SEEDS) {
       const never = createGame(seed)
       const tried = createGame(seed)
       buildTo(never, 10_000)
       buildTo(tried, 10_000)
-      const neverBot = makeBot(coder({ playtest: false, publish: true, terminals: 0 }), seed)
-      const triedBot = makeBot(coder({ playtest: true, publish: true, terminals: 0 }), seed)
+      const neverBot = makeBot(streamer({ playtest: false, publish: true, terminals: 0 }), seed)
+      const triedBot = makeBot(streamer({ playtest: true, publish: true, terminals: 0 }), seed)
       for (let day = 0; day < 3; day++) {
         if (never.clock.phase === 'bench' || never.clock.phase === 'summary') playDay(never, neverBot)
         if (tried.clock.phase === 'bench' || tried.clock.phase === 'summary') playDay(tried, triedBot)
@@ -155,9 +159,11 @@ describe("the owner's intent for the code", () => {
   // spend money on Claude tokens." Going broke never ends the run (SPEC 3): the jobs wait, and the stream builds back.
   it('a player who runs out of money stalls and recovers', () => {
     for (const seed of SEEDS) {
-      const s = equipped(seed, ['CRANK IT'], 32) // two jobs of nine builders run at once
+      // Three jobs of nine builders in fast mode burn faster than a lively stream earns; two no longer do, now that
+      // chat, Overlock and the donations they bring pay a stream like this one.
+      const s = equipped(seed, ['CRANK IT'], 32)
       s.money.balance = 2_000
-      const bot = makeBot({ ...coder({ spells: 'CRANK IT', fast: true, terminals: 2 }), content: 'auto' }, seed)
+      const bot = makeBot({ ...coder({ spells: 'CRANK IT', fast: true, terminals: 3 }), content: 'auto' }, seed)
       let stalledAt: number | null = null
       let pointsAtStall = 0
       const log = playDay(s, bot, (x) => {

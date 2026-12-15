@@ -23,7 +23,7 @@ import { chance, pick } from '../../rng'
 import type { GameState } from '../../types'
 import { bugsOf, complete, register } from '../build'
 import { AGENTS } from './tuning'
-import type { CardKind, Line, LineKind, PromptKind, PromptLine, SpellWord, Terminal } from './types'
+import type { CardKind, LineKind, PromptKind, PromptLine, SpellWord, Terminal } from './types'
 
 const dice = (s: GameState) => s.agents.dice
 

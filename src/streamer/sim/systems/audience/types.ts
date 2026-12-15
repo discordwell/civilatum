@@ -3,10 +3,7 @@
 import type { Source } from '../desk/types'
 import type { Expr, Via } from '../senses/types'
 
-/**
- * What the stream's entertainment reads from systems that are not built yet. Each one sets its part through
- * feedAudience(); until it does, the default here stands.
- */
+/** What the stream's entertainment reads from the other systems. Each one sets its part through feedAudience(). */
 export interface AudienceInputs {
   /** Build progress p, 0..1: build points over the final tier's. Set by the build system. */
   progress: number
@@ -14,10 +11,7 @@ export interface AudienceInputs {
   tier: number
   /** The player is playtesting the game window now (it is worth more played than watched). Set by the build system. */
   playtesting: boolean
-  /**
-   * Gacha Gamblor: drops a second averaged over 4 s, the bet level 0..3, auto-spin on. Set by the gacha system. Until it
-   * lands, a machine on stream counts as played at a steady ball a second at the first bet.
-   */
+  /** Gacha Gamblor: drops a second averaged over 4 s, the bet level 0..3, auto-spin on. Set by the gacha system. */
   gacha: { rate: number; bet: number; auto: boolean }
   /** Overlock's report: skill over the last 8 s (0..1), autopilot, idle. Set by the Overlock system. */
   overlock: { perf: number; autopilot: boolean; idle: boolean }
@@ -40,7 +34,7 @@ export interface Novelty {
 /** Something viewers see happen, open for a reaction for 2.5 s (stream.md 6). */
 export interface Moment {
   id: number
-  kind: string // what happened, in a word or two: 'jackpot', 'death', 'donation', 'agent'
+  kind: string // what happened, in a word or two: 'jackpot', 'death', 'donation', 'firstSwarm'
   valence: 1 | -1 // a happy thing or a bad one
   size: number // 1 small, 2 to 3 big, 5 huge
   at: number // clock sec
@@ -97,7 +91,8 @@ export interface AudienceState {
 }
 
 export type AudienceEvent =
-  | { type: 'audience/moment'; id: number; kind: string; valence: 1 | -1; size: number }
+  // source: the window it happened in, when only that window on stream shows it (an agent moment: 'terminal')
+  | { type: 'audience/moment'; id: number; kind: string; valence: 1 | -1; size: number; source?: Source }
   | { type: 'audience/reacted'; id: number; matched: boolean; via: Via } // a reaction landed on a moment
   | { type: 'audience/missed'; id: number } // a big moment passed with no reaction: "no reaction??"
   | { type: 'audience/mood'; band: MoodBand }

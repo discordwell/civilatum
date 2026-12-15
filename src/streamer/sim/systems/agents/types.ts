@@ -2,6 +2,7 @@
 // (harness.md 3 to 11; SPEC 5). Money buys agent time, which buys back the player's attention.
 import type { BugId, FeatureId, Tier } from '../../../builds'
 import type { CardKind, Form, MomentKind, Rung, SpellWord } from '../../../content/coding'
+import type { UnlockId } from './shop'
 
 export type { CardKind, Form, Rung, SpellWord }
 
@@ -157,8 +158,6 @@ export interface AgentsState {
   harnesses: Harness[] // 1 to 3; the chip's 1 is harnesses[0]
   cards: CardKind[] // owned
   strap: StrapId
-  cap: number // agents at work at once, across every terminal
-  caching: boolean // prompt caching: tokens 25% cheaper
   fast: boolean
   paused: boolean // PAUSE IT: every stage stops and nothing burns
   firsts: { swarm: boolean; conductor: boolean }
@@ -192,6 +191,7 @@ export type AgentsAction =
   | { type: 'agents/slot'; harness: number; slot: number; card: SlotCard | null }
   | { type: 'agents/head'; harness: number; on: boolean }
   | { type: 'agents/spell'; harness: number; spell: SpellWord; preset?: boolean } // preset: fill its cards too
+  | { type: 'agents/buy'; id: UnlockId } // the shop: a card, a strap or a harness, for its price in money
 
 export type AgentsEvent =
   | { type: 'agents/job'; term: number; feature: FeatureId; spell: SpellWord | null; cards: string }

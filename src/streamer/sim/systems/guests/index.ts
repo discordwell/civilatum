@@ -6,7 +6,7 @@ import { GUESTS, GUEST_GOODBYES, GUEST_LINES } from '../../../content/mail'
 import type { GuestLine } from '../../../content/mail'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
-import { AUDIENCE, bump, dropLift, fanBonusTonight, feedAudience, liftViewers, openMoment } from '../audience'
+import { bump, dropLift, fanBonusTonight, feedAudience, liftViewers, openMoment } from '../audience'
 import { CLOCK } from '../clock'
 import { giftCredit } from '../money'
 import type { Via } from '../senses/types'
@@ -101,8 +101,8 @@ export const guestsSystem: System = {
   onEvent(s, ev) {
     if (s.clock.phase !== 'live') return
     const g = s.guests
-    if (ev.type === 'audience/moment' && ev.kind === 'agent' && s.audience.share.terminal >= AUDIENCE.agentMinShare)
-      g.agentMoments = [...g.agentMoments.slice(-9), ev.id]
+    // A moment in a terminal is the agents' (or a mail's from them), opened only while the terminals hold the frame.
+    if (ev.type === 'audience/moment' && ev.source === 'terminal') g.agentMoments = [...g.agentMoments.slice(-9), ev.id]
     else if (ev.type === 'audience/reacted' && g.agentMoments.includes(ev.id)) {
       g.agentMoments = g.agentMoments.filter((id) => id !== ev.id)
       if (g.visits === 0 && !g.visit) addBuzz(s, T.buzzReact)

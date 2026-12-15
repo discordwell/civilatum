@@ -11,6 +11,7 @@ import { pressKey } from '../../../../ui/typing/model'
 import { AGENTS, agentsWanted, gauges, harnessOf, promptPower, showingTurn, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import { bugsOf } from '../../../sim/systems/build'
+import { tokenPrice, workerCap } from '../../../sim/systems/upgrades'
 import type { GameState } from '../../../sim/types'
 import { fmtCompact, fmtMoney } from '../../format'
 import { Icon } from '../../icons'
@@ -38,11 +39,13 @@ interface Mark {
 const costMemo = new Map<string, number>()
 function jobCost(s: GameState, t: Terminal): number {
   const h = harnessOf(s, t.chip)
-  const a = s.agents
-  const key = `${t.chip}|${h.head}|${h.slots.join()}|${a.fast}|${a.caching}|${a.cap}`
+  const fast = s.agents.fast
+  const price = tokenPrice(s)
+  const cap = workerCap(s)
+  const key = `${t.chip}|${h.head}|${h.slots.join()}|${fast}|${price}|${cap}`
   let v = costMemo.get(key)
   if (v === undefined) {
-    const g = gauges(h, { jobs: 60, fast: a.fast, caching: a.caching, cap: a.cap, conductor: h.head })
+    const g = gauges(h, { jobs: 60, fast, price, cap, conductor: h.head })
     v = g.points * g.costPerPoint
     costMemo.set(key, v)
   }

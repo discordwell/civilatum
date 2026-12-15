@@ -8,7 +8,7 @@ import { addPane, removePane } from '../desk'
 import { TIERS } from '../../../builds'
 import { bugsOf, featureOpen, unstamped } from '../build'
 import { notePromptKey } from '../senses'
-import { CARDS, RAW, SPELLS, presetHarness, runnable } from './cards'
+import { CARDS, presetHarness, runnable } from './cards'
 import {
   agentMoment,
   answer,
@@ -23,6 +23,7 @@ import {
   tickJobs,
   ticketFor,
 } from './jobs'
+import { buy } from './shop'
 import { AGENTS, STRAPS } from './tuning'
 import type { AgentsAction, AgentsDay, CardKind, TermNo, Terminal } from './types'
 import { eventReply, print, promptPower, rambleOf } from './words'
@@ -40,7 +41,7 @@ export {
   presetHarness,
   runnable,
 } from './cards'
-export { UNLOCKS, grant, owns, shopItems, unlockStatus } from './shop'
+export { UNLOCKS, buy, grant, owns, shopItems, unlockStatus } from './shop'
 export type { Unlock, UnlockId } from './shop'
 export { agentsWanted, burnRate, harnessOf, heldAgents, showingTurn, stageLeft, termOf, ticketFor } from './jobs'
 export { promptPower, rambleOf } from './words'
@@ -101,8 +102,6 @@ export const agentsSystem: System = {
       harnesses: [presetHarness('COOK IT', cards, 'lanyard')],
       cards,
       strap: 'lanyard',
-      cap: AGENTS.startCap,
-      caching: false,
       fast: false,
       paused: false,
       firsts: { swarm: false, conductor: false },
@@ -278,6 +277,10 @@ function act(s: GameState, a: AgentsAction): void {
       else h.spell = a.spell
       return
     }
+    case 'agents/buy':
+      if (!bench) return refuse(s, null, 'Harness tech is bought on the bench.')
+      buy(s, a.id)
+      return
   }
 }
 

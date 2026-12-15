@@ -66,6 +66,7 @@ export const SHOP_TEXT = {
   live: 'Buy upgrades before the stream',
   cap: 'Agents at once',
   guests: '+8 while the guests are on call',
+  tech: 'Harness tech',
 } as const
 
 // ---------- the night summary ----------

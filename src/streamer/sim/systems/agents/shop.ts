@@ -1,9 +1,10 @@
-// What the agents can be given: cards, straps, more harnesses, a bigger worker cap, prompt caching (harness.md 7,
-// economy.md's ladder; SPEC 10: the cap ladder is 4, 8, 16, 32). The shop that sells them is another unit's: it lists
-// these, charges the price, and calls grant(). Each unlocks at a tier of the build, announced at the next bench.
+// What the agents can be given: cards, straps and more harnesses (harness.md 7). The worker cap and prompt caching are
+// the shop's own upgrades (upgrades: workerCap(), tokenPrice()). The bench's shop lists these and sells them through
+// buy(), which charges the price and calls grant(). Each unlocks at a tier of the build, announced at the next bench.
 import type { Tier } from '../../../builds'
 import type { GameState } from '../../types'
 import { emit } from '../../util'
+import { charge } from '../money'
 import { presetHarness } from './cards'
 import { STRAPS } from './tuning'
 import type { CardKind, SpellWord, StrapId } from './types'
@@ -20,14 +21,10 @@ export type UnlockId =
   | 'exo'
   | 'harness2'
   | 'harness3'
-  | 'cap8'
-  | 'cap16'
-  | 'cap32'
-  | 'caching'
 
 export interface Unlock {
   id: UnlockId
-  kind: 'card' | 'strap' | 'harness' | 'cap' | 'caching'
+  kind: 'card' | 'strap' | 'harness'
   name: string
   blurb: string // eight words or fewer
   price: number
@@ -72,11 +69,6 @@ export const UNLOCKS: readonly Unlock[] = [
     price: 5_000, tier: 2, needs: 'climbing',
   },
   {
-    id: 'caching', kind: 'caching', name: 'Prompt caching',
-    blurb: 'Tokens 25% cheaper.',
-    price: 10_000, tier: 2, needs: null,
-  },
-  {
     id: 'conductor', kind: 'card', name: 'Conductor',
     blurb: 'Takes the next ticket. Forever.',
     price: 15_000, tier: 3, needs: 'chestRig',
@@ -92,25 +84,9 @@ export const UNLOCKS: readonly Unlock[] = [
     price: 3_000, tier: 3, needs: 'harness2',
   },
   { id: 'exo', kind: 'strap', name: 'Exo Rig', blurb: 'Six sleeves.', price: 18_000, tier: 4, needs: 'racing' },
-  {
-    id: 'cap8', kind: 'cap', name: 'Worker cap 8',
-    blurb: 'Eight agents at work at once.',
-    price: 8_000, tier: 0, needs: null,
-  },
-  {
-    id: 'cap16', kind: 'cap', name: 'Worker cap 16',
-    blurb: 'Sixteen agents at once.',
-    price: 20_000, tier: 2, needs: 'cap8',
-  },
-  {
-    id: 'cap32', kind: 'cap', name: 'Worker cap 32',
-    blurb: 'Thirty-two agents. The fans scream.',
-    price: 40_000, tier: 4, needs: 'cap16',
-  },
 ]
 
 const STRAP_ORDER: readonly StrapId[] = ['lanyard', 'climbing', 'chestRig', 'racing', 'exo']
-const CAPS: Partial<Record<UnlockId, number>> = { cap8: 8, cap16: 16, cap32: 32 }
 const SECOND_SPELLS: Partial<Record<UnlockId, SpellWord>> = { harness2: 'SWARM IT', harness3: 'FIX IT' }
 
 export function owns(s: GameState, id: UnlockId): boolean {
@@ -125,12 +101,6 @@ export function owns(s: GameState, id: UnlockId): boolean {
       return a.harnesses.length >= 2
     case 'harness3':
       return a.harnesses.length >= 3
-    case 'cap8':
-    case 'cap16':
-    case 'cap32':
-      return a.cap >= CAPS[id]!
-    case 'caching':
-      return a.caching
     default:
       return a.cards.includes(id)
   }
@@ -168,13 +138,13 @@ export function grant(s: GameState, id: UnlockId): boolean {
     case 'harness':
       a.harnesses.push(presetHarness(SECOND_SPELLS[id]!, a.cards, a.strap))
       break
-    case 'cap':
-      a.cap = CAPS[id]!
-      break
-    case 'caching':
-      a.caching = true
-      break
   }
   emit(s, { type: 'agents/notice', text: `Unlocked: ${u.name}` })
   return true
+}
+
+/** The shop sells an unlock: on the bench, once it is open, for its price in money. False when nothing was sold. */
+export function buy(s: GameState, id: UnlockId): boolean {
+  if (s.clock.phase !== 'bench' || unlockStatus(s, id) !== 'open') return false
+  return charge(s, UNLOCKS.find((u) => u.id === id)!.price, 'upgrades') && grant(s, id)
 }

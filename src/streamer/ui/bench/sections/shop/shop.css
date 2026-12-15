@@ -1,4 +1,4 @@
-/* The shop on the bench: three product cards under the studio light, and the bets the fans unlock. Glass and
+/* The shop on the bench: the product cards under the studio light, and the bets the fans unlock. Glass and
    porcelain text like the rest of the chrome; the one colour is the price, in the mint the game uses for "go". */
 .sm-shop {
   display: flex;
@@ -6,9 +6,10 @@
   gap: 14px;
   width: 100%;
 }
+/* As many cards across as fit: three on the section's own page, one in the bench's rail. */
 .sm-shop-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 12px;
 }
 .sm-shop-card {
@@ -137,4 +138,38 @@
 }
 .sm-shop-bets .on {
   color: var(--sm-good);
+}
+/* Harness tech: the cards, straps and harnesses the build has opened, one line each, under the upgrades. */
+.sm-shop-tech {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--sm-r-panel);
+  background: rgba(214, 236, 240, 0.04);
+  box-shadow: inset 0 0 0 1px var(--sm-line);
+  font-size: var(--t-12);
+}
+.sm-shop-tech > b {
+  color: var(--sm-text-2);
+}
+.sm-shop-tech .item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sm-shop-tech .what {
+  min-width: 0;
+  color: var(--sm-text-3);
+}
+.sm-shop-tech .what b {
+  color: var(--sm-text);
+  font-size: var(--t-14);
+}
+.sm-shop-tech .sm-shop-buy {
+  flex: none;
+  align-self: center;
+  height: 28px;
+  font-size: var(--t-12) !important;
 }

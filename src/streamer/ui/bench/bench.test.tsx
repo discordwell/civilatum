@@ -11,7 +11,7 @@ import type { GameState } from '../../sim/types'
 import { installKeys } from '../keys'
 import { act as storeAct, getState, loadState } from '../store'
 import { BenchScreen } from './BenchScreen'
-import { sectionsOf } from './sections'
+import { SECTIONS, sectionsOf } from './sections'
 import { benchKey, sleeves } from './view'
 import type { BenchAt } from './view'
 
@@ -130,9 +130,11 @@ describe('going live by a key', () => {
   // focused terminal ("Type a little more first."). On the page the bench's listener is added before App's, as here.
   it('is the bench’s key alone: the stream’s keys take only keys pressed while live', () => {
     const g = globalThis as Record<string, unknown>
-    const saved = { window: g.window, HTMLElement: g.HTMLElement }
+    const saved = { window: g.window, document: g.document, HTMLElement: g.HTMLElement }
     const win = fakeWindow()
     g.window = win
+    // The keys also start the sound, which waits for the page to show; there is no audio here to start.
+    g.document = { hidden: false, addEventListener: () => void 0, removeEventListener: () => void 0 }
     g.HTMLElement ??= class {}
     loadState(fixtureState('bench'))
     // = grins from any window once live, with no window's body mounted; the bench here goes live on it.
@@ -150,8 +152,28 @@ describe('going live by a key', () => {
     } finally {
       off()
       g.window = saved.window
+      g.document = saved.document
       g.HTMLElement = saved.HTMLElement
     }
+  })
+})
+
+describe('the harness tech for sale', () => {
+  // Regression (integrate2): the binder said "$1,500 in the shop" while the shop sold only its upgrades, and nothing
+  // else sold the cards, straps and harnesses: a run could never own a Planner.
+  it('is in the shop the binder points to, and a card bought there goes in the binder', () => {
+    const s = newGame(2)
+    buildTo(s, 300) // CAR GAME (1): the Planner, the Tester, the Climbing Harness and a second harness open
+    loadState(s)
+    const shop = SECTIONS.find((x) => x.name === 'shop')!
+    const html = renderToStaticMarkup(<shop.Section />)
+    for (const id of ['planner', 'tester', 'climbing', 'harness2']) expect(html).toContain(`data-buy="${id}"`)
+    expect(renderToStaticMarkup(<BenchScreen sections={[]} />)).toContain('$1,500 in the shop')
+    const money = getState().money.balance
+    storeAct({ type: 'agents/buy', id: 'planner' })
+    expect(getState().agents.cards).toContain('planner')
+    expect(getState().money.balance).toBe(money - 1_500)
+    expect(renderToStaticMarkup(<shop.Section />)).not.toContain('data-buy="planner"')
   })
 })
 

@@ -32,6 +32,7 @@ import type {
   ShoutOutcome,
   SubKind,
 } from '../../../content/chat'
+import { MOMENTS } from '../../../content/coding'
 import { chance, pick, pickWeighted, randInt, randRange } from '../../rng'
 import type { Action, GameEvent, GameState, System } from '../../types'
 import { emit } from '../../util'
@@ -525,14 +526,16 @@ const kindKey = (kind: string): string => kind.toLowerCase().replace(/[^a-z0-9]/
 
 /**
  * What chat says to a moment, by its kind (audience/moment). Kinds come from whichever system opens the moment, so
- * this is keyed by name and open to new ones: the content's own pools by their keys (agent moments, playtest moments,
- * every named bug), plus the names the spine's hand-off gives the side games. Unknown kinds fall back on good or bad.
+ * this is keyed by name and open to new ones: each agent moment's own script lines (content/coding.ts), the content's
+ * own pools by their keys (agent moments, playtest moments, every named bug), plus the names the systems open them by
+ * where those differ from the pools' keys. A later row wins. Unknown kinds fall back on good or bad.
  */
 interface MomentLines {
   chat: MomentChat | readonly string[]
   cue?: BurstCue
 }
 const MOMENT_TABLE = new Map<string, MomentLines>([
+  ...MOMENTS.map((m) => [kindKey(m.kind), { chat: m.chat }] as const),
   ...Object.entries(AGENT_MOMENT_CHAT).map(([k, chat]) => [kindKey(k), { chat }] as const),
   ...Object.entries(PLAYTEST_MOMENT_CHAT).map(([k, chat]) => [kindKey(k), { chat }] as const),
   ...Object.entries(BUG_CHAT).map(([k, chat]) => [kindKey(k), { chat, cue: 'gag' as BurstCue }] as const),
@@ -552,8 +555,11 @@ const MOMENT_TABLE = new Map<string, MomentLines>([
       ['tier', AGENT_MOMENT_CHAT.tierUp, 'tierUp'],
       ['tierup', AGENT_MOMENT_CHAT.tierUp, 'tierUp'],
       ['explosion', AGENT_MOMENT_CHAT.explosion, 'explosion'],
-      ['workersonbreak', AGENT_MOMENT_CHAT.workersOnBreak, 'workersOnBreak'],
-      ['escapemyowner', AGENT_MOMENT_CHAT.escapeMyOwner, 'escapeMyOwner'],
+      ['pause', AGENT_MOMENT_CHAT.workersOnBreak, 'workersOnBreak'],
+      ['escapeowner', AGENT_MOMENT_CHAT.escapeMyOwner, 'escapeMyOwner'],
+      ['steer', AGENT_MOMENT_CHAT.steered],
+      ['judge', AGENT_MOMENT_CHAT.judgeSendsBack],
+      ['broke', AGENT_MOMENT_CHAT.outOfMoney],
       ['burnrecord', AGENT_MOMENT_CHAT.burnRecord, 'burnRecord'],
       ['firstswarm', AGENT_MOMENT_CHAT.firstSwarm, 'swarm'],
       ['published', PLAYTEST_MOMENT_CHAT.published, 'published'],

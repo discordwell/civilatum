@@ -1,10 +1,7 @@
-/* The calm screens: one glass card on the studio backdrop. */
-.sm-calm,
+/* The pause card: one glass card over the stream. */
 .sm-paused {
   display: grid;
   place-items: center;
-}
-.sm-paused {
   z-index: 2500;
   background: rgba(3, 10, 12, 0.62);
   backdrop-filter: blur(6px) saturate(80%);
@@ -28,108 +25,13 @@
   font-stretch: var(--sm-wide);
   letter-spacing: -0.03em;
 }
-.sm-card h2 {
-  margin-bottom: 10px;
-  color: var(--sm-text-3);
-  font-size: var(--t-12);
-  font-weight: 650;
-}
-.sm-card section {
-  width: 100%;
-}
-.sm-card-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  width: 100%;
-}
-.sm-card-meta {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 14px;
-  color: var(--sm-text-2);
-  font-size: var(--t-14);
-  font-weight: 600;
-}
-.sm-card-meta b {
-  color: var(--sm-text);
-  font-size: var(--t-24);
-  font-weight: 700;
-  font-stretch: var(--sm-narrow);
-}
 .sm-lede {
   color: var(--sm-text-2);
   font-size: var(--t-16);
   line-height: 1.45;
   max-width: 46ch;
 }
-.sm-warn {
-  color: var(--sm-bad);
-  font-weight: 650;
-  font-size: var(--t-14);
-}
 .sm-row {
   display: flex;
   gap: 12px;
-}
-.sm-stats {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
-  width: 100%;
-  margin: 0;
-}
-.sm-stats > div {
-  padding: 12px 14px;
-  border-radius: var(--sm-r-panel);
-  background: rgba(214, 236, 240, 0.04);
-  box-shadow: inset 0 0 0 1px var(--sm-line);
-}
-.sm-stats dt {
-  color: var(--sm-text-3);
-  font-size: var(--t-11);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.sm-stats dd {
-  margin: 4px 0 0;
-  font-size: var(--t-24);
-  font-weight: 700;
-  font-stretch: var(--sm-narrow);
-  white-space: nowrap;
-}
-.sm-layouts {
-  display: flex;
-  gap: 14px;
-}
-.sm-layout {
-  position: relative;
-  width: 112px;
-  height: 80px;
-  padding: 8px;
-  border-radius: var(--sm-r-panel);
-  background: rgba(214, 236, 240, 0.04);
-  box-shadow: inset 0 0 0 1px var(--sm-line);
-}
-.sm-layout:hover {
-  background: rgba(214, 236, 240, 0.09);
-}
-.sm-layout.on {
-  background: rgba(214, 236, 240, 0.12);
-  box-shadow: inset 0 0 0 1.5px rgba(233, 239, 240, 0.6);
-}
-.sm-layout .sm-key {
-  position: absolute;
-  right: -6px;
-  bottom: -6px;
-  background: #0b1a1e;
-}
-.sm-ending {
-  font-size: var(--t-72) !important;
-}
-.sm-won .sm-ending {
-  background: linear-gradient(#fff7c2, #ffd15c 55%, #ff8f3f);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
