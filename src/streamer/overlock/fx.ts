@@ -58,6 +58,8 @@ export interface Fx {
   seed: number
   /** The last whole second of the round's clock seen, for the closing countdown. */
   lastSec: number | null
+  /** Times the player has ducked: until it is a habit, a lock-on shows which key ducks. */
+  ducks: number
 }
 
 export function createFx(): Fx {
@@ -74,6 +76,7 @@ export function createFx(): Fx {
     ticks: new Map(),
     seed: 1,
     lastSec: null,
+    ducks: 0,
   }
 }
 
@@ -165,6 +168,8 @@ export function applyEvents(fx: Fx, s: OverlockState, events: OverlockEvent[]): 
       case 'multikill': {
         const word = ev.count === 3 ? 'TRIPLE LOCK' : ev.count === 4 ? 'QUAD LOCK' : 'LOCKDOWN'
         fx.banner = { text: word, sub: `+${ev.points}`, at: s.t, color: '#ff4fa3' }
+        // The banner carries this kill: its own pop-up would sit on top of it.
+        fx.popups = fx.popups.filter((p) => p.born !== s.t)
         break
       }
       case 'enemyFire': {
@@ -199,6 +204,11 @@ export function applyEvents(fx: Fx, s: OverlockState, events: OverlockEvent[]): 
         break
       case 'phase':
         if (ev.phase === 'play') fx.banner = { text: 'GO', sub: '', at: s.t, color: '#4fe0d0' }
+        // The results card says the round's score: the last kill's pop-up would show through it.
+        if (ev.phase === 'over') fx.popups = []
+        break
+      case 'cover':
+        if (ev.down) fx.ducks++
         break
       default:
         break

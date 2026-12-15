@@ -1,14 +1,14 @@
 // Gacha Gamblor's window: the board, the drops replayed on it, and the buttons. It decides nothing. The parent spins
 // the engine when asked, passes the drops back, and the view replays each fall the engine already decided, landing on
 // the parent's clock so the money and the ball arrive together.
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import { BINS, FALL_SEC, JACKPOT_HALF, Y_CHUTE, Y_FLOOR, ballAt, ballPath } from './board'
 import type { BallPath } from './board'
 import { BALL_COLORS, SLOT_LOOK, ballSprite, ballY, geometry, glowColumn, paintPops, paintSparks, paintStatic, pegSpots, px, py, tileRect } from './draw'
 import type { Geo, PegSpot, Pop, Spark } from './draw'
 import * as sfx from './sound'
-import type { AutoRate, GachaDrop, Slot, SpinCount } from './types'
+import type { GachaDrop, Slot, SpinCount } from './types'
 import '@fontsource-variable/archivo/wdth.css'
 import '@fontsource-variable/archivo/wdth-italic.css'
 import './GachaView.css'
@@ -23,21 +23,74 @@ export interface GachaViewProps {
   /** The bets the player may choose from, low to high. Omit to hide the bet picker. */
   bets?: readonly number[]
   onBet?: (bet: number) => void
+  /** The next bet the player cannot pick yet, and what opens it: the raise button says so. */
+  nextBet?: { bet: number; needs: string }
   /** The player asks to spin. Return false when refused (no money, chute full): the button buzzes. */
   onSpin: (count: SpinCount) => boolean | void
   /** Money in hand, when the parent wants the buttons to show what can't be paid. */
   money?: number
-  /** Auto-spin's rate; leave it out while the upgrade isn't owned, and the button is hidden. */
-  auto?: AutoRate
-  onAuto?: (rate: AutoRate) => void
+  /** Auto-spin switched on (one ball a second, SPEC 10); leave it out while the upgrade isn't owned: no button. */
+  auto?: boolean
+  onAuto?: (on: boolean) => void
+  /**
+   * A press on the board drops a ball. Default true. The desk passes its focus: a click that only brings the window
+   * forward never spends (SPEC 10).
+   */
+  boardSpins?: boolean
+  /**
+   * The view takes its own keys while it has the browser's focus. Default true. The desk routes keys itself and
+   * hands them over through the ref's press().
+   */
+  ownKeys?: boolean
+  /**
+   * What covers the view (the desk's facecam), in its pixels: the logo keeps clear of it. Null when nothing does;
+   * left out, the desk's cam corner is assumed (look.md 3: the top-right 228x200 px).
+   */
+  cover?: Cover | null
   /** Where the sounds go. Silent without it. */
   audio?: Out | null
 }
 
+/** What a parent that routes keys itself can do: press() a key as the board would take it; true if it was used. */
+export interface GachaViewHandle {
+  press(key: string): boolean
+}
+
 type Size = 'compact' | 'normal' | 'large'
+
+/** A box in the view's pixels. */
+export interface Cover {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** The logo's largest type size by layout, and its width per pixel of type: on one line, and as "Gacha / Gamblor". */
+const LOGO_PX: Record<Size, number> = { compact: 18, normal: 26, large: 44 }
+const LOGO_WIDTH = 9.8
+const LOGO_STACKED_WIDTH = 5.6
+/** The desk's cam corner (look.md 3): where the facecam sits over a window when nobody says otherwise. */
+const CAM = { w: 228, h: 200 }
+/** How far down the logo reaches: a cover lower than this leaves it alone. */
+const LOGO_ROW = 70
+
+/**
+ * The layout for a view this size: compact under 4 desk rows, large from 5x6 cells (look.md 4). The logo sits left
+ * and ends before whatever covers the top of the view (the facecam), going onto two lines when one would not read.
+ */
+function layoutFor(w: number, h: number, cover: Cover | null | undefined): { size: Size; logo: number; stack: boolean } {
+  const size: Size = h < 360 || w < 400 ? 'compact' : w >= 560 && h >= 560 ? 'large' : 'normal'
+  const pad = size === 'large' ? 26 : 12
+  const cv = cover === undefined ? { x: w - CAM.w, y: 0, w: CAM.w, h: CAM.h } : cover
+  const room = cv && cv.y < LOGO_ROW && cv.x > pad ? cv.x - pad - 8 : w - 2 * pad
+  const cap = LOGO_PX[size]
+  if (room / LOGO_WIDTH >= LOGO_PX.compact) return { size, logo: Math.min(cap, room / LOGO_WIDTH), stack: false }
+  return { size, logo: Math.max(14, Math.min(cap, room / LOGO_STACKED_WIDTH)), stack: true }
+}
+
 type Big = 'jackpot' | 'legendary'
 
-const AUTO_STEPS: AutoRate[] = [0, 0.5, 1, 1.5]
 /** Seconds the board must sit empty before it starts inviting a click. */
 const INVITE_AFTER = 2.5
 const SINK_SEC = 0.28
@@ -77,8 +130,8 @@ function newScene(): Scene {
   return { geo: null, layer: null, sprites: [], pegs: [], live: new Map(), done: new Set(), glow: new Map(), binHit: [], rimHit: null, sparks: [], pops: [], t: NaN, perf: 0, busyAt: 0 }
 }
 
-export function GachaView(props: GachaViewProps) {
-  const { bet, bets, auto, money: wallet } = props
+export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function GachaView(props, ref) {
+  const { bet, bets, auto, money: wallet, boardSpins = true, ownKeys = true } = props
   const rootRef = useRef<HTMLDivElement>(null)
   const boardRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -87,7 +140,16 @@ export function GachaView(props: GachaViewProps) {
   const propsRef = useRef(props)
   propsRef.current = props
   const sceneRef = useRef<Scene>(newScene())
-  const [size, setSize] = useState<Size>('normal')
+  // Whether a press on the board spins is read as it stood when the press began: the desk focuses the window on that
+  // same press, and React may draw the new focus before the board hears it. A window capture runs before either.
+  const armedRef = useRef(boardSpins)
+  useEffect(() => {
+    const note = () => void (armedRef.current = propsRef.current.boardSpins !== false)
+    window.addEventListener('pointerdown', note, { capture: true })
+    return () => window.removeEventListener('pointerdown', note, { capture: true })
+  }, [])
+  const [box, setBox] = useState({ w: 520, h: 620 })
+  const { size, logo, stack } = layoutFor(box.w, box.h, props.cover)
   const [idle, setIdle] = useState(false)
   const [banner, setBanner] = useState<{ id: number; slot: Big; amount: number } | null>(null)
   const [lastPull, setLastPull] = useState<{ slot: Slot; payout: number } | null>(null)
@@ -98,7 +160,7 @@ export function GachaView(props: GachaViewProps) {
     const el = rootRef.current!
     const ro = new ResizeObserver(([e]) => {
       const { width: w, height: h } = e!.contentRect
-      setSize(h < 380 || w < 400 ? 'compact' : w >= 600 && h >= 640 ? 'large' : 'normal')
+      setBox({ w, h })
     })
     ro.observe(el)
     return () => ro.disconnect()
@@ -304,7 +366,6 @@ export function GachaView(props: GachaViewProps) {
     return () => clearTimeout(id)
   }, [banner])
 
-  const nextAuto = (): AutoRate => AUTO_STEPS[(AUTO_STEPS.indexOf(auto ?? 0) + 1) % AUTO_STEPS.length]!
   const stepBet = (dir: 1 | -1) => {
     if (!bets || !props.onBet) return
     const i = Math.max(0, bets.indexOf(bet))
@@ -322,39 +383,57 @@ export function GachaView(props: GachaViewProps) {
       if (e.detail === 0) fn()
     },
   })
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey) return
-    const k = e.key
+  /** Space spins, X spins ×10, A switches auto-spin, [ and ] step the bet. */
+  const pressKey = (k: string): boolean => {
     if (k === ' ') ask(1)
     else if (k === 'x' || k === 'X') ask(10)
-    else if ((k === 'a' || k === 'A') && auto !== undefined) props.onAuto?.(nextAuto())
+    else if ((k === 'a' || k === 'A') && auto !== undefined) props.onAuto?.(!auto)
     else if (k === '[' || k === ']') stepBet(k === ']' ? 1 : -1)
-    else return
-    e.preventDefault()
+    else return false
+    return true
+  }
+  const pressRef = useRef(pressKey)
+  pressRef.current = pressKey
+  useImperativeHandle(ref, () => ({ press: (k) => pressRef.current(k) }), [])
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey) return
+    if (pressKey(e.key)) e.preventDefault()
   }
 
   const short = (count: number) => wallet !== undefined && wallet < bet * count
   const betIndex = bets ? bets.indexOf(bet) : -1
+  // Auto-spin is on and the money cannot cover the bet: it waits, and says what for (verify:gacha:r1).
+  const starved = auto === true && short(1)
+  const invite = starved ? `Auto-spin waits for ${money(bet)}` : boardSpins ? 'Click to drop a ball' : 'Click to play'
 
   return (
     <div
       ref={rootRef}
       className={`gg gg-${size}${banner?.slot === 'jackpot' ? ' gg-hot' : ''}`}
-      tabIndex={0}
-      onKeyDown={onKey}
+      tabIndex={ownKeys ? 0 : undefined}
+      onKeyDown={ownKeys ? onKey : undefined}
       data-idle={idle}
       aria-label="Gacha Gamblor"
     >
       <div className="gg-head">
-        <div className="gg-logo">
-          Gacha Gamblor<small>Spin to win</small>
+        <div className="gg-logo" style={{ fontSize: Math.round(logo) }}>
+          {stack ? (
+            <>
+              Gacha
+              <br />
+              Gamblor
+            </>
+          ) : (
+            'Gacha Gamblor'
+          )}
+          <small>Spin to win</small>
         </div>
       </div>
-      <div className="gg-board" ref={boardRef} {...press(() => ask(1))}>
+      <div className="gg-board" ref={boardRef} {...press(() => armedRef.current && ask(1))}>
         <canvas ref={canvasRef} aria-hidden="true" />
         {idle && !banner && (
           <div className="gg-invite" aria-hidden="true">
-            Click to drop a ball
+            {invite}
           </div>
         )}
         {size === 'large' && lastPull && (
@@ -383,7 +462,13 @@ export function GachaView(props: GachaViewProps) {
               <small>Bet</small>
               {money(bet)}
             </span>
-            <button className="gg-step" aria-label="Raise bet" disabled={betIndex >= bets.length - 1} {...press(() => stepBet(1))}>
+            <button
+              className="gg-step"
+              aria-label="Raise bet"
+              title={betIndex >= bets.length - 1 && props.nextBet ? `${money(props.nextBet.bet)} opens at ${props.nextBet.needs}` : undefined}
+              disabled={betIndex >= bets.length - 1}
+              {...press(() => stepBet(1))}
+            >
               ›
             </button>
           </div>
@@ -395,14 +480,14 @@ export function GachaView(props: GachaViewProps) {
           ×10 {size !== 'compact' && <small>{refusal?.count === 10 ? refusal.text : money(bet * 10)}</small>}
         </button>
         {auto !== undefined && (
-          <button className={`gg-auto${auto > 0 ? ' gg-on' : ''}`} aria-pressed={auto > 0} {...press(() => props.onAuto?.(nextAuto()))}>
-            Auto{auto > 0 && <small>{auto}/s</small>}
+          <button className={`gg-auto${auto ? ' gg-on' : ''}${starved ? ' gg-short' : ''}`} aria-pressed={auto} {...press(() => props.onAuto?.(!auto))}>
+            Auto{auto && <small>{starved ? `Need ${money(bet)}` : '1/s'}</small>}
           </button>
         )}
       </div>
     </div>
   )
-}
+})
 
 /** One frame: the static board, then what moves on it. */
 function draw(c: CanvasRenderingContext2D, g: Geo, s: Scene, now: number, real: number, invite: boolean): void {

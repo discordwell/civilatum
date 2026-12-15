@@ -7,9 +7,6 @@ export type Slot = 'common' | 'rare' | 'epic' | 'legendary' | 'jackpot'
 /** Single spin, or ×10. */
 export type SpinCount = 1 | 10
 
-/** Auto-spin drops a second (stream.md section 10). 0 is owned but off. */
-export type AutoRate = 0 | 0.5 | 1 | 1.5
-
 /** One ball, decided the moment its bet is spent. */
 export interface GachaDrop {
   /** Unique within its machine, rising. */

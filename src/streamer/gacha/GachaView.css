@@ -28,7 +28,7 @@
 .gg button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* ---------- the logo ---------- */
-.gg-head { flex: none; padding: 10px 12px 0; text-align: center; }
+.gg-head { flex: none; padding: 10px 12px 0; text-align: left; }
 .gg-logo {
   display: inline-block;
   font-weight: 900;
@@ -56,11 +56,10 @@
   -webkit-text-fill-color: #ffc6ef;
 }
 .gg-compact .gg-head { padding-top: 6px; }
-.gg-compact .gg-logo { font-size: 18px; }
 .gg-compact .gg-logo small { display: none; }
-/* Large: the logo goes left, so the frame's top-right corner stays free for the facecam (look.md, the cam corner). */
-.gg-large .gg-head { padding: 18px 26px 0; text-align: left; }
-.gg-large .gg-logo { font-size: 44px; }
+/* The logo sits left at every size, so the frame's top-right corner stays free for the facecam (look.md, the cam
+   corner); GachaView sets its size to end before that corner. */
+.gg-large .gg-head { padding: 18px 26px 0; }
 .gg-large .gg-logo small { margin-top: 8px; font-size: 13px; }
 .gg-hot .gg-logo { animation: gg-hot 0.45s steps(2) 6; }
 @keyframes gg-hot { 50% { filter: drop-shadow(0 2px 0 #5a1240) drop-shadow(0 0 26px rgba(255, 240, 160, 1)) brightness(1.25); } }

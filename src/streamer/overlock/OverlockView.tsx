@@ -12,15 +12,35 @@ import type { OverlockInput, OverlockState } from './engine'
 import { makeReport } from './report'
 import type { OverlockReport } from './report'
 import { applyEvents, countdown, createFx, lockTicks, tickFx } from './fx'
+import type { Fx } from './fx'
 import { createPainter, toFrame, viewportFor } from './render'
-import type { Viewport } from './render'
+import type { Box, Viewport } from './render'
 import { createSound } from './sound'
 import type { OverlockBot } from './bot'
+
+/**
+ * A match and where its reporting stands. The view makes its own from `seed` and `matchSec`; a parent that must keep
+ * the match while the view is gone (the desk, while the window is minimised) makes one with createSession and passes
+ * it, and the view carries on from it when it mounts again.
+ */
+export interface OverlockSession {
+  match: OverlockState
+  /** The last report sent, so the next one counts only what happened since. */
+  prev: OverlockReport | null
+  nextReportAt: number
+  fx: Fx
+}
+
+export function createSession(seed: number, matchSec = 90): OverlockSession {
+  return { match: createOverlock({ seed, matchSec }), prev: null, nextReportAt: 1, fx: createFx() }
+}
 
 export interface OverlockViewProps {
   seed: number
   /** Seconds a round lasts after its intro; 0 plays forever. Default 90. */
   matchSec?: number
+  /** A match kept by the parent; it overrides `seed` and `matchSec`. */
+  session?: OverlockSession
   /** About once a second of play: what happened since the last report. */
   onReport?: (r: OverlockReport) => void
   /** Stops the clock, for a minimised window. Nothing is reported while paused. */
@@ -35,8 +55,13 @@ export interface OverlockViewProps {
   speed?: number
   /** Focus the game when it mounts. */
   autoFocus?: boolean
-  /** The desk focused this window: the game takes the keyboard each time this turns true. */
+  /**
+   * The desk's focus: the game takes the keyboard each time this turns true and gives it back when it turns false, so
+   * the keys it keeps (Space, S, Shift, R) reach the pane the desk has focused instead.
+   */
   focus?: boolean
+  /** What covers the game (the desk's facecam), in the view's pixels, so its words keep clear; see DrawOpts. */
+  cover?: Box | null
   /** Hands over each new match, for a part page or a script to read. */
   onMatch?: (s: OverlockState) => void
   /** Each frame's main-thread time in ms, stepping and drawing. */
@@ -66,7 +91,6 @@ export function OverlockView(props: OverlockViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const propsRef = useRef(props)
   propsRef.current = props
-  const matchRef = useRef<OverlockState | null>(null)
   const vpRef = useRef<Viewport | null>(null)
   const input = useRef({
     aim: { x: 0, y: -40 },
@@ -78,19 +102,22 @@ export function OverlockView(props: OverlockViewProps) {
   const soundRef = useRef(createSound())
 
   const { seed, matchSec = 90 } = props
-  // A new seed or round length is a new match.
-  const runRef = useRef({ prev: null as OverlockReport | null, nextReportAt: 1, fx: createFx() })
-  if (matchRef.current === null || matchRef.current.seed !== seed || matchRef.current.matchSec !== matchSec) {
-    matchRef.current = createOverlock({ seed, matchSec })
-    runRef.current = { prev: null, nextReportAt: 1, fx: createFx() }
-  }
+  // A new seed or round length is a new match, unless the parent keeps the match.
+  const own = useRef<OverlockSession | null>(null)
+  if (!props.session && (own.current === null || own.current.match.seed !== seed || own.current.match.matchSec !== matchSec))
+    own.current = createSession(seed, matchSec)
+  const session = props.session ?? own.current!
+  const runRef = useRef(session)
+  runRef.current = session
 
   useEffect(() => {
-    propsRef.current.onMatch?.(matchRef.current!)
-  }, [seed, matchSec])
+    propsRef.current.onMatch?.(session.match)
+  }, [session])
 
   useEffect(() => {
-    if (props.focus) wrapRef.current?.focus({ preventScroll: true })
+    const el = wrapRef.current
+    if (props.focus) el?.focus({ preventScroll: true })
+    else if (props.focus === false && el && document.activeElement === el) el.blur()
   }, [props.focus])
 
   useEffect(() => {
@@ -117,8 +144,8 @@ export function OverlockView(props: OverlockViewProps) {
 
     const stepOnce = () => {
       const p = propsRef.current
-      const s = matchRef.current!
       const run = runRef.current
+      const s = run.match
       const events = step(s, p.bot ? p.bot.input(s) : personInput())
       applyEvents(run.fx, s, events)
       const ticks = lockTicks(run.fx, s)
@@ -165,10 +192,10 @@ export function OverlockView(props: OverlockViewProps) {
         n++
       }
       if (n >= cap) acc = 0
-      const s = matchRef.current!
+      const s = runRef.current.match
       tickFx(runRef.current.fx, n * DT, s.t)
       const ctx = canvas.getContext('2d')
-      if (ctx) painter.draw(ctx, s, runRef.current.fx, vp, { focused: focused(), scripted: !!p.bot })
+      if (ctx) painter.draw(ctx, s, runRef.current.fx, vp, { focused: focused(), scripted: !!p.bot, cover: p.cover })
       p.onFrame?.(performance.now() - t0)
     }
     raf = requestAnimationFrame(frame)
