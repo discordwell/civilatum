@@ -199,6 +199,22 @@ describe('restarts', () => {
     expect(of('listening').map((e) => e.on)).toEqual([true])
   })
 
+  it('keeps the sentence when the browser ends the old session mid-sentence while the new one comes up', async () => {
+    const line = 'okay so this is a long line about nothing much at all and it keeps going on and on and on'
+    // Every session ends after 4 s: the first one ends at 4 s, halfway through the line, which never settles there.
+    const { sense, of, record } = setup({ sessionMs: 4000, script: [{ at: 2800, text: line }] })
+    await begin(sense)
+    await wait(2400)
+    sense.setNames([...NAMES, { id: 'moonDad', display: 'MoonDad', say: 'moon dad' }])
+    // The line settles at 5.9 s, in the second session alone.
+    await wait(4000)
+    expect(record.sessions.map((x) => [x.phrases.includes('moon dad'), x.ended])).toEqual([
+      [false, true],
+      [true, false],
+    ])
+    expect(of('caption').filter((c) => c.final).map((c) => c.text)).toEqual([line])
+  })
+
   it('fires a name once though both sessions hear it while they overlap', async () => {
     const { sense, of, record } = setup({
       script: [{ at: 4000, text: 'thanks for the raid moon dad and now let me keep on talking for a while longer' }],

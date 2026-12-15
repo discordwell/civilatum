@@ -391,9 +391,11 @@ export function createSpeech(env: SpeechEnv = browserEnv()): SpeechSense {
   function take(r: Run) {
     const inc = r.next!
     r.next = null
+    // The incoming session's results so far were heard by the old one too, but for a sentence the browser cut off by
+    // ending the old session before it settled: the incoming session's open results carry that one.
+    const cut = r.ears.midSentence() && inc.open.size > 0
     if (r.rec) detach(r.rec)
-    // The incoming session's results so far were heard by the old one too.
-    adopt(r, inc.rec, inc.id, inc.phrases, inc.last)
+    adopt(r, inc.rec, inc.id, inc.phrases, cut ? Math.min(...inc.open) - 1 : inc.last)
     if (inc.started) listeningOn(r)
   }
 

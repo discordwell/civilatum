@@ -5,6 +5,7 @@
 //   fake=1               the pretend browser (fake.ts) and a scripted player, instead of the real recognizer
 //   fake-browser=…       available (default), downloadable, unavailable, no-on-device, prefixed-only, no-api
 //   fake-mic=…           allow (default), deny, none
+//   fake-session-ms=N    the pretend browser ends every recognition session after N ms, as a real one may
 //   auto=1               start listening on load, without a click (the microphone permission still applies)
 //   audio=<url>          bench: play this recording into a track and hand it to start(track), instead of a microphone
 //   names=…              all (default), corpus (the spike's 20 odd names), rainbow
@@ -54,8 +55,9 @@ function readParams(search: string): Params {
   const browser = pick('fake-browser', browsers, 'available')
   const mic = pick('fake-mic', ['allow', 'deny', 'none'], 'allow')
   const names = pick('names', ['all', 'corpus', 'rainbow'], 'all')
+  const sessionMs = Number(q.get('fake-session-ms')) || undefined
   return {
-    fake: q.get('fake') === '1' ? { browser, mic, script: SCRIPT, loopMs: 30_000, installMs: 6000 } : null,
+    fake: q.get('fake') === '1' ? { browser, mic, script: SCRIPT, loopMs: 30_000, installMs: 6000, sessionMs } : null,
     auto: q.get('auto') === '1',
     audio: q.get('audio'),
     names: names === 'corpus' ? NAMES : names === 'rainbow' ? RAINBOW : [...RAINBOW, ...NAMES],
