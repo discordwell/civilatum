@@ -155,7 +155,8 @@ const GUEST_EVENT = { seconds: 180, credit: 15000, interest: 15, workers: 8 }
 
 /** A guest's email, one per guest on the roster: the meter brings the next guest's when it fills. */
 const inviteOf = (guest: GuestId): MailDef => ({
-  id: `invite-${guest}`, kind: 'invite', label: 'Collab', trigger: 'guestTurn', guest, minTier: 3, dueSec: 60,
+  // (user, 2026-12-15) The email waits for no tier and no code on stream: it is the incentive to go and build.
+  id: `invite-${guest}`, kind: 'invite', label: 'Collab', trigger: 'guestTurn', guest, dueSec: 60,
   from: { name: guest, address: GUESTS[guest].address },
   subject: 'Can I hop on your stream?',
   body: 'I can join your call and your chat for half a stream, and I am bringing a pile of free tokens. Chat goes all '
@@ -170,8 +171,8 @@ const inviteOf = (guest: GuestId): MailDef => ({
     },
     {
       verb: 'archive', label: 'Not now',
-      does: 'Buzz falls to 60. The next guest writes when it fills. Letting the 60 s run out does the same.',
-      effects: [{ do: 'meter', set: 60 }],
+      does: 'The meter falls to half. The next guest writes when it fills. Letting the 60 s run out does the same.',
+      effects: [{ do: 'meter', set: 50 }],
     },
   ],
 })
@@ -554,9 +555,9 @@ export const MAILS: readonly MailDef[] = [
     from: { name: 'Prompt Daily', address: 'news@promptdaily.example' },
     subject: 'People in AI are watching your stream',
     body: 'Your agent clips are everywhere. One post called you a "generational prompter" and got 11 million views. '
-      + 'They want to see the agents, on stream, with a hyped chat.',
+      + 'People who build with AI want to drop by your stream.',
     choices: [
-      archive('Nothing. It hints at the guests: code on stream while chat is hyped fills the buzz meter.'),
+      archive('Nothing. It hints at the guests: the meter on stream brings one, sooner while the game is behind.'),
     ],
   },
   // (user, 2026-12-14) "One will include getting Lauren and the OpenAI guy. It will give you a fuck ton of free tokens
@@ -1381,7 +1382,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
   },
 }
 
-/** The visit's alert in the frame, its toasts, and the buzz meter's words. */
+/** The event's alert in the frame, its toasts, and the guest meter's words. */
 export const VISIT_TEXT = {
   alertArrive: '{name} joined the call',
   alertLeave: 'Call ended',
@@ -1392,8 +1393,12 @@ export const VISIT_TEXT = {
   answer: 'Answer {name}',
   answerHow: 'Or say their name, or send the Say line to them',
   left: '{sec} left on the call',
-  buzz: 'Buzz',
-  // stream.md section 13: the brief shows buzz once it passes 25 with this line.
-  buzzLine: 'Clips of your agents are going around',
-  buzzWaitsForTier: 'They want to see a real game first',
+  // (user, 2026-12-15) The meter shows where the buzz meter did, in words for what it now measures: time live, the
+  // build behind its pace, and code off the stream.
+  meter: 'Guest',
+  meterLine: '{name} drops by when this fills',
+  meterHow: 'Fills while you are live: faster while the game is behind and the code is off stream.',
+  meterDue: '{name} writes next stream',
+  meterSent: '{name}\'s email is in · {left}',
+  meterToast: 'Guest meter {step}',
 } as const

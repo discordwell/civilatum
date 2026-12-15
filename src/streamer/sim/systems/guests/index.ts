@@ -1,10 +1,12 @@
-// The guest events (SPEC section 12). A meter fills while code is on stream at good interest. Full, it brings the next
+// The guest events (SPEC section 12). A meter fills while the stream is live, and fills faster the further the build
+// is behind the pace that publishes by day 20 and the longer code has been off the stream. Full, it brings the next
 // guest's email; accepting it starts the event at once (the inbox calls startVisit()). For 180 s that one guest is on
 // call and in chat, code on stream is the best thing to show (the audience reads `guests`), a token credit arrives,
 // more agents may run and viewers rise a fifth; the guest's lines want answers in time, and each one left on read
 // costs interest and cuts the call short. The guests take turns, one event at a time.
 import { GUESTS, GUEST_PARTS, ROSTER } from '../../../content/mail'
 import type { GuestId, GuestLine, GuestSaid } from '../../../content/mail'
+import { TIERS } from '../../../builds/ladder'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
 import { bump, dropLift, fanBonusTonight, feedAudience, liftViewers, openMoment } from '../audience'
@@ -36,6 +38,25 @@ const LINE_BY_ID: Record<string, GuestLine> = Object.fromEntries(
 function nextGuest(g: GuestsState): GuestId {
   return ROSTER.map((r) => r.id).sort((a, b) => g.came[a] - g.came[b] || g.asked[a] - g.asked[b])[0]!
 }
+
+/**
+ * How far the build is behind the pace that publishes on the last day, 0 on pace or ahead, 1 at
+ * T.behindFullDays of building behind it. The pace runs through live time: points due by now are the whole build's
+ * share of the stream time spent so far.
+ */
+export function behindPace(s: GameState): number {
+  const total = TIERS[TIERS.length - 1]!.points
+  const perDay = total / CLOCK.lastDay
+  const days = s.clock.day - 1 + s.clock.sec / CLOCK.liveSec
+  return clamp((days * perDay - s.build.points) / perDay / T.behindFullDays, 0, 1)
+}
+
+/** How long code has been off the stream, 0 just now, 1 at T.offFullSec of live time. */
+export const offStream = (s: GameState): number => clamp(s.guests.offSec / T.offFullSec, 0, 1)
+
+/** The meter's fill a live second, now. */
+export const meterRate = (s: GameState): number =>
+  T.fillPerSec + T.behindPerSec * behindPace(s) + T.offPerSec * offStream(s)
 
 /** The line a guest is waiting on an answer to, with its words. Chat draws it; the call tile shows it. */
 export function openLine(s: GameState): (OpenLine & { def: GuestLine }) | null {
@@ -74,8 +95,7 @@ export const guestsSystem: System = {
       came: perGuest(),
       asked: perGuest(),
       said: perGuest(),
-      agentMoments: [],
-      tier: 0,
+      offSec: 0,
       bye: null,
       workers: 0,
       today: freshDay(0),
@@ -91,20 +111,16 @@ export const guestsSystem: System = {
   onGoLive(s) {
     const g = s.guests
     g.today = freshDay(g.meter)
-    g.agentMoments = []
     g.bye = null
-    g.tier = s.audience.inputs.tier
   },
   tick(s, dt) {
     const g = s.guests
     const now = s.clock.sec
-    const a = s.audience
+    g.offSec = s.audience.share.terminal >= T.codeShare ? 0 : g.offSec + dt
     if (!g.visit && g.invite === 'none') {
-      if (a.interest >= T.buzzInterest) fillMeter(s, T.buzzPerSec * a.share.terminal * dt)
-      if (a.inputs.tier > g.tier && a.share.terminal + a.share.roblox > 0) fillMeter(s, T.buzzTier)
-      if (g.meter >= 100 && a.inputs.tier >= T.inviteTier) g.invite = 'due'
+      fillMeter(s, meterRate(s) * dt)
+      if (g.meter >= 100) g.invite = 'due'
     }
-    g.tier = a.inputs.tier
     if (g.invite === 'due' && now <= CLOCK.liveSec - T.inviteFits && now >= T.inviteNextStreamSec) {
       g.invite = 'sent'
       g.asked[g.next]++
@@ -120,13 +136,7 @@ export const guestsSystem: System = {
   },
   onEvent(s, ev) {
     if (s.clock.phase !== 'live') return
-    const g = s.guests
-    // A moment in a terminal is the agents' (or a mail's from them), opened only while the terminals hold the frame.
-    if (ev.type === 'audience/moment' && ev.source === 'terminal') g.agentMoments = [...g.agentMoments.slice(-9), ev.id]
-    else if (ev.type === 'audience/reacted' && g.agentMoments.includes(ev.id)) {
-      g.agentMoments = g.agentMoments.filter((id) => id !== ev.id)
-      if (!g.visit && g.invite === 'none') fillMeter(s, T.buzzReact)
-    } else if (ev.type === 'stream/words') heard(s, ev.words)
+    if (ev.type === 'stream/words') heard(s, ev.words)
     else if (ev.type === 'stream/said' && ev.to !== undefined) {
       const open = s.guests.visit?.open
       if (open && (ev.to === `guest:${open.id}` || ev.to === open.guest)) answer(s, true, 'keys')

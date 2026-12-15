@@ -1,4 +1,5 @@
-// The guest events (SPEC section 12): a meter that code on stream at good interest fills; when it is full, the next
+// The guest events (SPEC section 12): a meter that fills while the stream is live, faster the further the build is
+// behind the pace that publishes by day 20 and the longer code has been off the stream; when it is full, the next
 // guest on the roster emails; accepting starts the event: for 180 s that guest is on call and in chat, and their
 // lines want answers. Chat draws their lines from the guests/line event; the call tile is drawn by the UI.
 import type { GuestId } from '../../../content/mail'
@@ -50,8 +51,7 @@ export interface GuestsState {
   came: Record<GuestId, number> // events each guest has had this run
   asked: Record<GuestId, number> // emails each guest has sent this run
   said: Record<GuestId, number> // lines each guest has said this run: their next event goes on from there
-  agentMoments: number[] // ids of agent moments chat saw: reacting to one fills the meter
-  tier: number // the tier last seen live, so a new one fills the meter once
+  offSec: number // live seconds since code was last on stream
   bye: { at: number; guest: GuestId } | null // the call ended at this clock sec: the tile keeps the goodbye for byeSec
   workers: number // extra agents allowed while a guest is on call
   today: GuestsDay

@@ -1,6 +1,6 @@
 // The night after a stream (stream.md section 19): how it ended and one funny line about the day, then three panels:
 // the viewers and fans it won or lost, what happened, and the day's receipt. Under them the build's progress and,
-// once it means something, the buzz that brings the guests. Outside the panels it keeps to look.md's 45 words.
+// once it means something, the meter that brings the next guest. Outside the panels it keeps to look.md's 45 words.
 import { tierAt } from '../../builds/ladder'
 import { CLIP_NAMES, DAY_RECEIPT, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
 import type { TurnWhen } from '../../content/screens'
@@ -243,7 +243,7 @@ function Progress({ s }: { s: GameState }) {
       </div>
       {buzz && (
         <div className="buzz">
-          <span className="label">{SUMMARY_TEXT.buzz}</span>
+          <span className="label">{fill(SUMMARY_TEXT.buzz, { name: g.next })}</span>
           <span className="bar">
             <i style={{ width: `${g.meter}%` }} />
           </span>

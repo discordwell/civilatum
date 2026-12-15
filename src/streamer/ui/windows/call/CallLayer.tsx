@@ -162,7 +162,7 @@ function Farewell({ s, frame, bye }: { s: GameState; frame: Box; bye: GuestSaid 
   )
 }
 
-/** The tags on the frame's bottom edge: the mail's deals with their clocks, and the buzz meter once it matters. */
+/** The tags on the frame's bottom edge: the mail's deals with their clocks, and the guest meter once it matters. */
 function EdgeTags({ s }: { s: GameState }) {
   const g = s.guests
   const tags = []
@@ -179,17 +179,15 @@ function EdgeTags({ s }: { s: GameState }) {
   if (meter) {
     const word =
       g.invite === 'sent'
-        ? `${g.next}'s email is in · ${fmtTimer(inviteLeft(s))}`
+        ? VISIT_TEXT.meterSent.replace('{left}', fmtTimer(inviteLeft(s)))
         : g.invite === 'due'
-          ? `${g.next} writes next stream`
-          : g.meter >= 100
-            ? VISIT_TEXT.buzzWaitsForTier
-            : VISIT_TEXT.buzzLine
+          ? VISIT_TEXT.meterDue
+          : VISIT_TEXT.meterLine
     tags.push(
-      <span key="buzz" className={`sm-edge-tag buzz${g.invite === 'sent' ? ' hot' : ''}`} title={VISIT_TEXT.buzzLine}>
-        <b>{VISIT_TEXT.buzz}</b>
+      <span key="meter" className={`sm-edge-tag buzz${g.invite === 'sent' ? ' hot' : ''}`} title={VISIT_TEXT.meterHow}>
+        <b>{VISIT_TEXT.meter}</b>
         <i className="meter" style={{ ['--p' as string]: (g.meter / 100).toFixed(3) }} />
-        <span>{word}</span>
+        <span>{word.replace('{name}', g.next)}</span>
       </span>,
     )
   }

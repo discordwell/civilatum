@@ -82,7 +82,7 @@ export const SUMMARY_TEXT = {
   peak: 'peak {peak}',
   happened: 'What happened',
   build: 'Build',
-  buzz: 'Buzz',
+  buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
   noClip: 'No reactions, no clip.',
   events: {

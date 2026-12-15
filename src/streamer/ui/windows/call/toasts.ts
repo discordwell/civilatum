@@ -1,5 +1,5 @@
 // The private toasts the mail and the guests raise (look.md section 9: over chat, never in the frame): mail arriving
-// live, a deal paid or pulled, a scam's cost, a guest left on read, the buzz meter passing a quarter.
+// live, a deal paid or pulled, a scam's cost, a guest left on read, the guest meter passing a quarter.
 import { useEffect } from 'react'
 import { AD_TEXT, INBOX_TEXT, MAIL_BY_ID, VISIT_TEXT } from '../../../content/mail'
 import type { GameEvent, GameState } from '../../../sim/types'
@@ -48,7 +48,11 @@ export function mailToast(ev: GameEvent, s: GameState): ToastInput | null {
     case 'guests/missed':
       return { title: VISIT_TEXT.missToast.replace('{name}', ev.guest), tone: 'bad' }
     case 'guests/meter':
-      return { title: `${VISIT_TEXT.buzz} ${ev.step}`, detail: VISIT_TEXT.buzzLine, tone: 'info' }
+      return {
+        title: VISIT_TEXT.meterToast.replace('{step}', String(ev.step)),
+        detail: VISIT_TEXT.meterLine.replace('{name}', ev.guest),
+        tone: 'info',
+      }
     default:
       return null
   }
