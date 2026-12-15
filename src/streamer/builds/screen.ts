@@ -1,12 +1,24 @@
 import { glimpse, has, on } from './core'
 import { READOUTS, cornerToasts, honking, loopShows, readoutBugs, shows, stuckSign } from './hudText'
-import { anyShows, carSight, fallHole, holeShapes, picture, pictureFog, rainDrops } from './picture'
+import { anyShows, carSight, fallHole, groundGrid, holeShapes, picture, pictureFog, rainDrops, type Blockers } from './picture'
+import { STRIDE, SceneBuffer, buildScene } from './render/scene'
 import { ID, cloudShapes, personShapes } from './shapes'
 import type { BugId, DriveState } from './types'
 
 // Once a tick, after the camera moved, the bugs whose proof is a thing on screen rather than an event: a line of the
 // HUD, the look of the whole picture, the car, and what lies on the road. Each is counted by the same function that
 // draws it (hudText.ts for the HUD, picture.ts and shapes.ts for the picture), so the count is what the frame shows.
+
+const SEEN_BY_ENGINE = new SceneBuffer(2048)
+
+/**
+ * What the picture draws that may hide a thing: the scene itself, at the game's clock (the view moves only decoration
+ * by the wall's), but for the ground's thousands of blocks, whose grid the engine walks along each line of sight.
+ */
+export function blockersOf(s: DriveState): Blockers {
+  const scene = buildScene(s, s.t, { ground: false, into: SEEN_BY_ENGINE })
+  return { boxes: { a: scene.boxes, n: scene.count, stride: STRIDE }, ground: groundGrid(s, scene.camera.eye) }
+}
 
 export function showBugs(s: DriveState): void {
   // Once the end card is up nothing more can be reported.
@@ -28,7 +40,10 @@ export function showBugs(s: DriveState): void {
   // The car itself, as far as the picture has it: the title circles it, packing looks into its boot, the drive follows
   // it, and cameraStuck leaves it behind. Each part that gives a bug away counts while that part shows.
   const pic = picture(s)
-  const car = carSight(s, pic)
+  // What stands in front, gathered once a tick and only when something might show past it.
+  let blk: Blockers | null = null
+  const blockers = () => (blk ??= blockersOf(s))
+  const car = carSight(s, pic, blockers)
   if (car.any) {
     if (on(s, 'hugeCar')) glimpse(s, 'hugeCar', at)
     // The burst: its parts apart and the fireball, for as long as the scene draws them.
@@ -36,7 +51,7 @@ export function showBugs(s: DriveState): void {
     // The ways the car moves wrong, each for as long as it lasts (engine.ts onCar).
     for (const [bug, until] of Object.entries(s.onCar) as [BugId, number][]) if (s.t <= until) glimpse(s, bug, at)
   }
-  const wheelShows = () => s.loose.some((l) => l.kind === 'wheel' && anyShows(pic, (e) => e(l.pos, l.size, l.rot, l.color, 0, false)))
+  const wheelShows = () => s.loose.some((l) => l.kind === 'wheel' && anyShows(pic, (e) => e(l.pos, l.size, l.rot, l.color, 0, false), blockers))
   if (!s.car.wheelsOn && (car.any || wheelShows())) glimpse(s, 'wheelsOff', at)
   for (const bug of ['tapeBall', 'familyCubes', 'grandmaRoof'] as const) if (car.parts.has(bug)) glimpse(s, bug, at)
   // The dog at the wheel, and the family packed as cargo, also show on the HUD: the driver's name in the family row
@@ -50,18 +65,18 @@ export function showBugs(s: DriveState): void {
   // fallThrough: the hole round the car from the tick the floor goes, the car under the floor (the camera looks down
   // the hole at it), and the drop back in from the sky after the respawn.
   const hole = fallHole(s)
-  if (hole && (anyShows(pic, (e) => holeShapes(hole, e)) || (hole.under && car.any))) glimpse(s, 'fallThrough', at)
+  if (hole && (anyShows(pic, (e) => holeShapes(blockers().ground!, e), blockers) || (hole.under && car.any))) glimpse(s, 'fallThrough', at)
   if (s.glitch.fromSky && car.any) glimpse(s, 'fallThrough', at)
   if (on(s, 'cloudsFall')) {
     // From the tick a cloud starts to fall, when it lights up; clouds hang above the picture, so most falls start out
     // of sight.
-    const cloud = s.clouds.find((c) => c.state !== 'sky' && anyShows(pic, (e) => cloudShapes(c, e)))
+    const cloud = s.clouds.find((c) => c.state !== 'sky' && anyShows(pic, (e) => cloudShapes(c, e), blockers))
     if (cloud) glimpse(s, 'cloudsFall', cloud.pos)
   }
   const gran = s.family.find((p) => p.name === 'Grandma' && p.out)
-  if (gran && anyShows(pic, (e) => personShapes(gran.pos, ID, gran.color, true, s.t, e))) glimpse(s, 'grandmaRoof', gran.pos)
+  if (gran && anyShows(pic, (e) => personShapes(gran.pos, ID, gran.color, true, s.t, e), blockers)) glimpse(s, 'grandmaRoof', gran.pos)
   if (s.glitch.cargoGone) {
-    const box = s.loose.find((l) => l.kind === 'cargo' && anyShows(pic, (e) => e(l.pos, l.size, l.rot, l.color, 0, false)))
+    const box = s.loose.find((l) => l.kind === 'cargo' && anyShows(pic, (e) => e(l.pos, l.size, l.rot, l.color, 0, false), blockers))
     if (box) glimpse(s, 'cargoYeet', box.pos)
   }
 }

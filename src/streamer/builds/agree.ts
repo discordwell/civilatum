@@ -5,7 +5,9 @@
 // fog and boxes the scene draws (picture.ts, shapes.ts, hudText.ts); this holds it to that. It runs playtests tick by
 // tick, builds each tick's real frame (the scene's marked boxes, camera and fog, the renderer's mirror, the HUD's
 // markup) at the 590x400 Roblox window the verifiers use, judges from that frame alone how plainly each bug's proof
-// shows, and lists every tick where the engine's count says otherwise.
+// shows, and lists every tick where the engine's count says otherwise. What a box shows is what is left of it once
+// everything the scene draws in front of it (the ground, the storm, a ramp) is drawn too: picture.ts's raster over the
+// whole scene, the ground's blocks among its boxes, where the engine walks the ground's grid instead.
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { botInput } from './bot'
@@ -15,9 +17,8 @@ import { bugsOnScreen, driveTime } from './core'
 import { step } from './engine'
 import { Hud } from './Hud'
 import { buildOfTier } from './ladder'
-import type { Quat, Vec3 } from './math'
 import { reportBug, startPlaytest } from './playtest'
-import { footprint, pictureOf, type Picture } from './picture'
+import { BoxList, holeShapes, pictureOf, shownPx, type Boxes, type Picture } from './picture'
 import { STRIDE, buildScene, type Scene } from './render/scene'
 import type { MarkTag } from './shapes'
 import { nightAt } from './run'
@@ -66,6 +67,8 @@ export interface Disagreement {
 
 interface Frame {
   scene: Scene
+  /** Every box the scene draws, as what may stand in front of a thing. */
+  boxes: Boxes
   /** The bugs the HUD's markup marks (data-bug), each with where. */
   hud: Map<BugId, string>
   /** The scene's picture at 590x400: its cameras and fog, as the renderer draws them. */
@@ -73,9 +76,9 @@ interface Frame {
 }
 
 function frameOf(s: DriveState, size: Size): Frame {
-  // Decoration moves with the game's clock. The highway's ground in 12 m blocks: it marks nothing, and 3 m blocks cost
-  // four fifths of the scene's time.
-  const scene = buildScene(s, s.t, { tile: 12 })
+  // Decoration moves with the game's clock. The ground in the view's own 3 m blocks: a hill hides what is behind it,
+  // and coarser blocks stand higher or lower than the ones drawn.
+  const scene = buildScene(s, s.t)
   const canvas = { width: size.w, height: size.h } as HTMLCanvasElement
   const html = renderToStaticMarkup(createElement(Hud, { s, camera: scene.camera, canvas, onChoice: () => {} }))
   const hud = new Map<BugId, string>()
@@ -84,44 +87,70 @@ function frameOf(s: DriveState, size: Size): Frame {
     for (const b of m[3]!.split(' ')) if (!hud.has(b as BugId)) hud.set(b as BugId, `HUD ${cls ? `.${cls}` : `<${m[1]}>`}`)
   }
   const fog = { near: scene.look.fogNear, far: scene.look.fogFar }
-  return { scene, hud, pic: pictureOf(size.w, size.h, scene.camera, scene.mirror, fog) }
+  const boxes: Boxes = { a: scene.boxes, n: scene.count, stride: STRIDE }
+  return { scene, boxes, hud, pic: pictureOf(size.w, size.h, scene.camera, scene.mirror, fog) }
 }
 
-/** A box is plain from 12x12 px, under 60% fog, at most half of it under the mirror. */
-const CLEAR_PX = 12
+/** A thing is plain from 144 square pixels (12x12) of it showing through under 60% fog. */
+const CLEAR_PX2 = 144
 const CLEAR_FOG = 0.6
 /** Under 4 square pixels, or under 95% fog, nothing of it reads. */
 const NONE_PX2 = 4
 const NONE_FOG = 0.95
 
-function sightOfBox(pic: Picture, c: Vec3, h: Vec3, q: Quat): Sight {
-  const f = footprint(pic, c, h, q)
-  if (f.px < NONE_PX2 || f.fog >= NONE_FOG) return 'none'
-  return f.side >= CLEAR_PX && f.fog <= CLEAR_FOG && f.covered <= f.px ? 'clear' : 'faint'
+/**
+ * How plainly the frame shows slot 0 of `things`, over every box the scene draws, the ground's blocks among them. The
+ * engine samples a thing over its own outline (picture.ts shownPx), so each thing is judged as the engine judges it:
+ * on the same samples, the two can differ only in what they take to stand in front.
+ */
+function sightOfThings(f: Frame, things: BoxList, slots = 1): Sight {
+  const blockers = () => ({ boxes: f.boxes })
+  if (shownPx(f.pic, things, slots, blockers, NONE_FOG)[0]! < NONE_PX2) return 'none'
+  return shownPx(f.pic, things, slots, blockers, CLEAR_FOG)[0]! >= CLEAR_PX2 ? 'clear' : 'faint'
 }
+
+const THINGS = new BoxList()
 
 const best = (a: Sight, b: Sight): Sight => (a === 'clear' || b === 'clear' ? 'clear' : a === 'faint' || b === 'faint' ? 'faint' : 'none')
 
-/** How plainly the boxes the scene marked with `tag` show, in the main picture or the rear-view mirror. */
-function markSight(f: Frame, tag: MarkTag): Sight {
+/** Put the scene's boxes from..to in `slot` of THINGS. */
+function take(f: Frame, from: number, to: number, slot: (i: number) => number): void {
   const a = f.scene.boxes
+  for (let i = from; i < to; i++) {
+    const o = i * STRIDE
+    THINGS.add([a[o]!, a[o + 1]!, a[o + 2]!], [a[o + 3]!, a[o + 4]!, a[o + 5]!], [a[o + 6]!, a[o + 7]!, a[o + 8]!, a[o + 9]!], slot(i))
+  }
+}
+
+/**
+ * How plainly the boxes the scene marked with `tag` show, in the main picture or the rear-view mirror: each thing
+ * marked on its own (a cloud, a box of cargo, a wheel), and the car's parts as part of the car, as the engine looks.
+ */
+function markSight(f: Frame, tag: MarkTag): Sight {
+  const car = tag === 'car' ? undefined : f.scene.marks.find((mk) => mk.tag === 'car')
+  const marks = f.scene.marks.filter((mk) => mk.tag === tag)
+  const onCar = marks.filter((mk) => car && mk.from >= car.from && mk.to <= car.to)
   let out: Sight = 'none'
-  for (const mk of f.scene.marks) {
-    if (mk.tag !== tag) continue
-    for (let i = mk.from; i < mk.to && out !== 'clear'; i++) {
-      const o = i * STRIDE
-      out = best(out, sightOfBox(f.pic, [a[o]!, a[o + 1]!, a[o + 2]!], [a[o + 3]!, a[o + 4]!, a[o + 5]!], [a[o + 6]!, a[o + 7]!, a[o + 8]!, a[o + 9]!]))
-    }
+  if (car && onCar.length > 0) {
+    THINGS.n = 0
+    take(f, car.from, car.to, (i) => (onCar.some((mk) => i >= mk.from && i < mk.to) ? 0 : 1))
+    out = sightOfThings(f, THINGS, 2)
+  }
+  for (const mk of marks) {
+    if (out === 'clear') break
+    if (onCar.includes(mk)) continue
+    THINGS.n = 0
+    take(f, mk.from, mk.to, () => 0)
+    out = best(out, sightOfThings(f, THINGS))
   }
   return out
 }
 
-/** fallThrough's hole: the ground left out round the car, seen as the void where the floor should be. */
+/** fallThrough's hole: the blocks left out round the car, seen as the void where the floor should be. */
 function holeSight(f: Frame): Sight {
-  const h = f.scene.hole
-  if (!h) return 'none'
-  const k = h.r * 0.7
-  return sightOfBox(f.pic, [h.x, h.floor, h.z], [k, 0.01, k], [0, 0, 0, 1])
+  THINGS.n = 0
+  holeShapes(f.scene.ground, THINGS.of(0))
+  return THINGS.n === 0 ? 'none' : sightOfThings(f, THINGS)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -163,13 +192,17 @@ function sightOf(s: DriveState, f: Frame, bug: BugId, mem: Memory): { sight: Sig
     case 'fallThrough': {
       const hole = holeSight(f)
       const car = markSight(f, 'car')
-      const fall = f.scene.hole?.under || s.glitch.fromSky ? car : 'none'
+      const fall = f.scene.ground.hole?.under || s.glitch.fromSky ? car : 'none'
       return { sight: best(hole, fall), why: `hole ${hole}, car falling ${fall}` }
     }
-    case 'cloudsFall':
-      return fromHud(markSight(f, 'cloudsFall'), `fallen cloud ${markSight(f, 'cloudsFall')}`)
-    case 'cargoYeet':
-      return fromHud(markSight(f, 'cargoYeet'), `cargo on the road ${markSight(f, 'cargoYeet')}`)
+    case 'cloudsFall': {
+      const sight = markSight(f, 'cloudsFall')
+      return fromHud(sight, `fallen cloud ${sight}`)
+    }
+    case 'cargoYeet': {
+      const sight = markSight(f, 'cargoYeet')
+      return fromHud(sight, `cargo on the road ${sight}`)
+    }
     case 'hugeCar':
     case 'wheelsOff':
     case 'landingExplodes':

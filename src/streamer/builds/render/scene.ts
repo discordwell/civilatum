@@ -2,11 +2,11 @@ import type { Camera } from '../camera'
 import { RIVER_Z, cargoDef } from '../content'
 import { configOf, driveTime, has, on } from '../core'
 import { add, hash2, lerp, lerp3, qAxisAngle, qMul, qYaw, rotate, scale, type Quat, type Vec3 } from '../math'
-import { fallHole, mirrorCamera, pictureCamera, pictureFog, rainDrops, type Hole } from '../picture'
+import { blockTop, fallHole, groundGrid, mirrorCamera, pictureCamera, pictureFog, rainDrops, type GroundGrid, type Hole } from '../picture'
 import { stormNear } from '../run'
 import { ID, carShapes, cloudShapes, personShapes, propShapes, rampShapes, type Emit, type MarkTag } from '../shapes'
 import type { DriveState, Look } from '../types'
-import { LOT, PLATE, ROAD_HALF, WATER_Y, riverDepth, roadX, roadY, terrainHeight } from '../world'
+import { LOT, ROAD_HALF, WATER_Y, riverDepth, roadX, roadY, terrainHeight } from '../world'
 
 // Turns a drive state into coloured boxes and a camera. Everything in every build is a box: that is the blocky look,
 // and it means one renderer and one draw call cover all of them. No GL in here, so it runs in tests.
@@ -43,11 +43,12 @@ export interface Scene {
   look: SceneLook
   /** Which boxes show which bug: what the picture gives away, for the check that the count agrees (agree.ts). */
   marks: Mark[]
-  /** fallThrough's hole, which is drawn as ground left out. */
-  hole: Hole | null
+  /** The ground's grid, with fallThrough's hole, which is drawn as blocks left out. */
+  ground: GroundGrid
 }
 
-class Out {
+/** Where a scene's boxes go: one for the view, and the engine keeps its own (screen.ts). */
+export class SceneBuffer {
   a: Float32Array
   n = 0
   marks: Mark[] = []
@@ -97,31 +98,45 @@ class Out {
   }
 }
 
-const out = new Out(8192)
+const VIEW = new SceneBuffer(8192)
+let out = VIEW
 const WHITE: Vec3 = [0.93, 0.93, 0.9]
 const DARK: Vec3 = [0.1, 0.1, 0.11]
+
+export interface SceneOptions {
+  /** The highway's terrain block size in metres; bigger blocks are fewer boxes. */
+  tile?: number
+  /** Leave the ground's blocks out: the engine walks their grid instead (picture.ts groundHides). */
+  ground?: boolean
+  /** Where the boxes go, if not the view's buffer. */
+  into?: SceneBuffer
+}
 
 /**
  * The frame for this state, drawn from the camera the engine keeps (picture.ts), so the picture is what the engine
  * counts by. `wallTime` (seconds) only moves decoration such as rain and flames; it never feeds back into the state.
- * `tile` is the highway's terrain block size in metres; bigger blocks are fewer boxes.
  */
-export function buildScene(s: DriveState, wallTime: number, opts: { tile?: number } = {}): Scene {
+export function buildScene(s: DriveState, wallTime: number, opts: SceneOptions = {}): Scene {
   const cfg = configOf(s)
   const look = cfg.look
+  out = opts.into ?? VIEW
   out.n = 0
   out.marks = []
   const camera = pictureCamera(s)
   const hole = fallHole(s)
+  const grid = groundGrid(s, camera.eye, opts.tile)
+  if (opts.ground !== false) ground(s, grid)
   switch (cfg.world) {
     case 'baseplate':
-      baseplate(hole)
+      // The spawn pad every empty place starts with.
+      out.box([0, 0.03, 0], [3, 0.06, 3], ID, [0.32, 0.33, 0.37])
+      out.box([0, 0.07, 0], [1.6, 0.04, 1.6], ID, [0.42, 0.43, 0.47])
       break
     case 'lot':
-      lot(look, hole)
+      lotMarkings()
       break
     case 'highway':
-      highway(s, camera.eye, wallTime, opts.tile ?? 3, hole)
+      highway(s, camera.eye, wallTime, hole)
       break
   }
   for (const r of s.ramps) rampShapes(r, look, draw)
@@ -144,7 +159,7 @@ export function buildScene(s: DriveState, wallTime: number, opts: { tile?: numbe
   }
   if (look.biome === 'lot' && cfg.look.detail >= 1) dust(s, wallTime)
   if (s.wet) splash(s, wallTime)
-  return { boxes: out.a, count: out.n, camera, mirror: mirrorCamera(s), look: sceneLook(s), marks: out.marks, hole }
+  return { boxes: out.a, count: out.n, camera, mirror: mirrorCamera(s), look: sceneLook(s), marks: out.marks, ground: grid }
 }
 
 function sceneLook(s: DriveState): SceneLook {
@@ -192,34 +207,51 @@ function sceneLook(s: DriveState): SceneLook {
 
 const inHole = (h: Hole | null, x: number, z: number): boolean => h !== null && Math.hypot(x - h.x, z - h.z) < h.r
 
-function baseplate(hole: Hole | null): void {
-  const t = 4
-  for (let x = PLATE.x0; x < PLATE.x1; x += t) {
-    for (let z = PLATE.z0; z < PLATE.z1; z += t) {
-      if (inHole(hole, x + t / 2, z + t / 2)) continue
-      const v = (((x + z) / t) & 1) === 0 ? 0.6 : 0.57
-      out.box([x + t / 2, -0.5, z + t / 2], [t / 2, 0.5, t / 2], ID, [v, v, v + 0.01])
-    }
-  }
-  // The spawn pad every empty place starts with.
-  out.box([0, 0.03, 0], [3, 0.06, 3], ID, [0.32, 0.33, 0.37])
-  out.box([0, 0.07, 0], [1.6, 0.04, 1.6], ID, [0.42, 0.43, 0.47])
-}
-
-function lot(look: Look, hole: Hole | null): void {
-  const t = 6
-  const span = LOT.edge
-  for (let x = -span; x < span; x += t) {
-    for (let z = -span; z < span; z += t) {
+/** The ground's blocks, on the grid the engine looks past (picture.ts groundGrid), coloured for the build. */
+function ground(s: DriveState, g: GroundGrid): void {
+  const look = configOf(s).look
+  const ash = look.biome === 'ash'
+  const near = stormNear(s)
+  const ashTone: Vec3 = [0.32, 0.3, 0.26]
+  const t = g.t
+  for (let i = 0; i < g.nx; i++) {
+    const x = g.x0 + i * t
+    for (let k = 0; k < g.nz; k++) {
+      const top = blockTop(g, i, k)
+      if (Number.isNaN(top)) continue
+      const z = g.z0 + k * t
       const cx = x + t / 2
       const cz = z + t / 2
-      if (inHole(hole, cx, cz)) continue
-      const paved = Math.abs(cx) < LOT.paved && Math.abs(cz) < LOT.paved
-      const j = hash2(x, z) * 0.04
-      const col: Vec3 = paved ? [look.road[0] + j, look.road[1] + j, look.road[2] + j] : [look.grass[0] + j, look.grass[1] + j, look.grass[2] + j * 0.5]
-      out.box([cx, -0.5, cz], [t / 2, 0.5, t / 2], ID, col)
+      let col: Vec3
+      if (g.world === 'baseplate') {
+        const v = (((x + z) / t) & 1) === 0 ? 0.6 : 0.57
+        col = [v, v, v + 0.01]
+      } else if (g.world === 'lot') {
+        const paved = Math.abs(cx) < LOT.paved && Math.abs(cz) < LOT.paved
+        const j = hash2(x, z) * 0.04
+        col = paved ? [look.road[0] + j, look.road[1] + j, look.road[2] + j] : [look.grass[0] + j, look.grass[1] + j, look.grass[2] + j * 0.5]
+      } else {
+        const d = Math.abs(cx - roadX(cz))
+        const j = hash2(x, z, 3)
+        if (riverDepth(cz) > 0.2) col = [0.42 + j * 0.05, 0.38, 0.3]
+        else if (d < ROAD_HALF + 2.2) col = ash ? [0.36 + j * 0.05, 0.33 + j * 0.05, 0.3] : [0.7 + j * 0.05, 0.56 + j * 0.04, 0.38]
+        else if (ash) {
+          const dry = 0.5 + 0.5 * Math.sin(cz / 70 + cx / 40)
+          col = lerp3([look.grass[0], look.grass[1] + j * 0.08, look.grass[2]], ashTone, dry * 0.7)
+          if (j > 0.93) col = [0.2, 0.18, 0.17]
+        } else {
+          // Golden prairie with green patches.
+          const green = 0.5 + 0.5 * Math.sin(cz / 55 + cx / 33)
+          col = lerp3([look.grass[0] + j * 0.06, look.grass[1] + j * 0.05, look.grass[2]], [0.45, 0.62, 0.26], green * 0.45)
+        }
+        if (near > 0.6) col = lerp3(col, [0.15, 0.13, 0.16], (near - 0.6) * 1.5)
+      }
+      out.box([cx, top - g.depth / 2, cz], [t / 2, g.depth / 2, t / 2], ID, col)
     }
   }
+}
+
+function lotMarkings(): void {
   // The kerb round the paved lot.
   for (const side of [-1, 1]) {
     out.box([0, 0.08, side * LOT.paved], [LOT.paved, 0.12, 0.3], ID, [0.75, 0.74, 0.7])
@@ -237,41 +269,9 @@ function lot(look: Look, hole: Hole | null): void {
   }
 }
 
-function highway(s: DriveState, eye: Vec3, wall: number, t: number, hole: Hole | null): void {
+function highway(s: DriveState, eye: Vec3, wall: number, hole: Hole | null): void {
   const look = configOf(s).look
   const ash = look.biome === 'ash'
-  const x0 = Math.floor((roadX(eye[2] + 60) - 81) / t) * t
-  const z0 = Math.floor((eye[2] - 24) / t) * t
-  const near = stormNear(s)
-  const nx = Math.ceil(162 / t)
-  const nz = Math.ceil(222 / t)
-  const ashTone: Vec3 = [0.32, 0.3, 0.26]
-  for (let i = 0; i < nx; i++) {
-    const x = x0 + i * t
-    for (let k = 0; k < nz; k++) {
-      const z = z0 + k * t
-      const cx = x + t / 2
-      const cz = z + t / 2
-      if (inHole(hole, cx, cz)) continue
-      const h = terrainHeight('highway', cx, cz, true)
-      const d = Math.abs(cx - roadX(cz))
-      const j = hash2(x, z, 3)
-      let col: Vec3
-      if (riverDepth(cz) > 0.2) col = [0.42 + j * 0.05, 0.38, 0.3]
-      else if (d < ROAD_HALF + 2.2) col = ash ? [0.36 + j * 0.05, 0.33 + j * 0.05, 0.3] : [0.7 + j * 0.05, 0.56 + j * 0.04, 0.38]
-      else if (ash) {
-        const dry = 0.5 + 0.5 * Math.sin(cz / 70 + cx / 40)
-        col = lerp3([look.grass[0], look.grass[1] + j * 0.08, look.grass[2]], ashTone, dry * 0.7)
-        if (j > 0.93) col = [0.2, 0.18, 0.17]
-      } else {
-        // Golden prairie with green patches.
-        const green = 0.5 + 0.5 * Math.sin(cz / 55 + cx / 33)
-        col = lerp3([look.grass[0] + j * 0.06, look.grass[1] + j * 0.05, look.grass[2]], [0.45, 0.62, 0.26], green * 0.45)
-      }
-      if (near > 0.6) col = lerp3(col, [0.15, 0.13, 0.16], (near - 0.6) * 1.5)
-      out.box([cx, h - 2, cz], [t / 2, 2, t / 2], ID, col)
-    }
-  }
   // The road: tilted slabs that follow its curve and grade over the blocky ground.
   const seg = 4
   const zs = Math.floor((eye[2] - 20) / seg) * seg
@@ -311,7 +311,7 @@ function highway(s: DriveState, eye: Vec3, wall: number, t: number, hole: Hole |
     home(s)
     if (s.phase === 'pack' || s.phase === 'title') driveway(s)
   }
-  if (has(s, 'storm') && s.phase === 'drive') stormWall(s, wall)
+  if (has(s, 'storm') && s.phase === 'drive') stormWall(s)
   if (s.rain > 0 && on(s, 'rainUp')) out.mark('rainUp', () => rain(s, eye, wall))
   else if (s.rain > 0) rain(s, eye, wall)
 }
@@ -349,21 +349,25 @@ function driveway(s: DriveState): void {
   })
 }
 
-function stormWall(s: DriveState, wall: number): void {
-  // A wall of churning cloud, and its ceiling reaching toward the car.
+/**
+ * A wall of churning cloud, and its ceiling reaching 126 m toward the car. It churns by the game's clock, not the
+ * wall's: it hides the first clouds that fall on the storm builds, and the engine counts what shows past it.
+ */
+function stormWall(s: DriveState): void {
   const sz = s.storm.z
   const dir = s.storm.dir
+  const t = s.t
   for (let i = -16; i <= 16; i++) {
     const x = roadX(sz) + i * 6
-    const wob = Math.sin(wall * 1.7 + i * 1.3) * 3
+    const wob = Math.sin(t * 1.7 + i * 1.3) * 3
     const hgt = 28 + 14 * hash2(i, 1, 9) + wob
-    const glow = s.flash > 0.5 && hash2(i, Math.floor(wall * 8), 2) > 0.7 ? 1.4 : 0
+    const glow = s.flash > 0.5 && hash2(i, Math.floor(t * 8), 2) > 0.7 ? 1.4 : 0
     out.box([x, terrainHeight('highway', x, sz) + hgt / 2, sz - dir * hash2(i, 2) * 6], [3.4, hgt / 2, 3.4], ID, [0.2, 0.14, 0.26], glow)
   }
   for (let k = 0; k < 14; k++) {
     for (let i = -6; i <= 6; i++) {
       const z = sz + dir * k * 9
-      out.box([roadX(z) + i * 10 + Math.sin(k + wall) * 2, 34 - k * 0.6, z], [5.5, 2 + hash2(i, k) * 2, 5], ID, [0.16, 0.12, 0.2])
+      out.box([roadX(z) + i * 10 + Math.sin(k + t) * 2, 34 - k * 0.6, z], [5.5, 2 + hash2(i, k) * 2, 5], ID, [0.16, 0.12, 0.2])
     }
   }
 }

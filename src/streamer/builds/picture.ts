@@ -1,15 +1,16 @@
 import { chaseAim, hasRearCam, underWater, type Camera } from './camera'
 import { configOf, floorGone, has, on } from './core'
-import { add, len, lerp, lerp3, rotate, scale, sub, type Quat, type Vec3 } from './math'
+import { add, cross, len, lerp, lerp3, norm, rotate, scale, sub, type Quat, type Vec3 } from './math'
 import { carShapes, cloudShapes, propShapes, rampShapes, type Emit, type MarkTag } from './shapes'
-import type { DriveState } from './types'
-import { WATER_Y, riverDepth, terrainHeight } from './world'
+import type { DriveState, WorldKind } from './types'
+import { LOT, PLATE, WATER_Y, riverDepth, roadX, terrainHeight } from './world'
 
 // The picture, as the engine owns it: where the camera is, how far the fog lets you see, where the rear-view mirror
-// covers the frame, and how much of a box shows. The scene draws exactly this camera and this fog, and the engine
-// counts a bug on screen by the same sums, so the two cannot disagree about what is in view. They used to work it out
-// apart: the scene eased its camera by wall time while the engine modelled the easing, and five defects in three
-// verification rounds were the two drifting apart (agree.ts checks they no longer do).
+// covers the frame, and how much of a thing shows past what the picture draws in front of it. The scene draws exactly
+// this camera and this fog, and the engine counts a bug on screen by the same sums, so the two cannot disagree about
+// what is in view. They used to work it out apart: the scene eased its camera by wall time while the engine modelled
+// the easing, and five defects in three verification rounds were the two drifting apart (agree.ts checks they no
+// longer do). A sixth was a cloud counted behind the storm's ceiling, when nothing in front was taken off.
 
 /**
  * The Roblox window the engine reckons in, in CSS pixels: the 590x400 the verifiers play at, between the 464x304 early
@@ -151,6 +152,103 @@ export function fallHole(s: DriveState): Hole | null {
   const floor = terrainHeight(configOf(s).world, c[0], c[2], on(s, 'riverFloor'))
   const under = c[1] < floor - 0.5
   return floorGone(s) || under ? { x: c[0], z: c[2], r: 11, floor, under } : null
+}
+
+/**
+ * The ground as the scene lays it: a grid of blocks `t` metres square, each with its top where the terrain is and
+ * `depth` deep, and none in fallThrough's hole or past the edge. The scene draws a box for each block
+ * (render/scene.ts); the engine walks the grid along a line of sight (groundHides), so a hill or the floor hides a
+ * thing from both.
+ */
+export interface GroundGrid {
+  world: WorldKind
+  x0: number
+  z0: number
+  t: number
+  nx: number
+  nz: number
+  depth: number
+  hole: Hole | null
+  /** Each block's top once worked out (blockTop): -Infinity until then, NaN where no block is drawn. */
+  tops: Float64Array
+}
+
+/** The ground's grid this tick. The highway's follows the camera, in `tile` metre blocks (the view's: 3). */
+export function groundGrid(s: DriveState, eye: Vec3, tile = 3): GroundGrid {
+  const world = configOf(s).world
+  const hole = fallHole(s)
+  const grid = (x0: number, z0: number, t: number, nx: number, nz: number, depth: number): GroundGrid => ({
+    world, x0, z0, t, nx, nz, depth, hole, tops: new Float64Array(nx * nz).fill(-Infinity),
+  })
+  switch (world) {
+    case 'baseplate':
+      return grid(PLATE.x0, PLATE.z0, 4, (PLATE.x1 - PLATE.x0) / 4, (PLATE.z1 - PLATE.z0) / 4, 1)
+    case 'lot':
+      return grid(-LOT.edge, -LOT.edge, 6, (2 * LOT.edge) / 6, (2 * LOT.edge) / 6, 1)
+    case 'highway':
+      return grid(Math.floor((roadX(eye[2] + 60) - 81) / tile) * tile, Math.floor((eye[2] - 24) / tile) * tile, tile, Math.ceil(162 / tile), Math.ceil(222 / tile), 4)
+  }
+}
+
+/** The top of block (i, k), or NaN where no block is drawn: off the grid, or in the hole. */
+export function blockTop(g: GroundGrid, i: number, k: number): number {
+  if (i < 0 || k < 0 || i >= g.nx || k >= g.nz) return NaN
+  const at = k * g.nx + i
+  const known = g.tops[at]!
+  if (known !== -Infinity) return known
+  const cx = g.x0 + (i + 0.5) * g.t
+  const cz = g.z0 + (k + 0.5) * g.t
+  const h = g.hole
+  const top = h && Math.hypot(cx - h.x, cz - h.z) < h.r ? NaN : terrainTop(g, cx, cz)
+  g.tops[at] = top
+  return top
+}
+
+/** Where the top of a block whose middle is (cx, cz) is, or would be. */
+const terrainTop = (g: GroundGrid, cx: number, cz: number): number => (g.world === 'highway' ? terrainHeight('highway', cx, cz, true) : 0)
+
+/**
+ * The line of sight from `e` to `p` passes through a block of the ground before it gets there. The block the eye is
+ * inside does not count: from in there the renderer draws none of it.
+ */
+export function groundHides(g: GroundGrid, e: Vec3, p: Vec3): boolean {
+  const gx = (e[0] - g.x0) / g.t
+  const gz = (e[2] - g.z0) / g.t
+  const dx = (p[0] - g.x0) / g.t - gx
+  const dz = (p[2] - g.z0) / g.t - gz
+  const dy = p[1] - e[1]
+  // Stop a hair short of the point itself, which may sit on a block's top.
+  const end = 1 - 0.02 / Math.max(0.02, Math.hypot(p[0] - e[0], dy, p[2] - e[2]))
+  let i = Math.floor(gx)
+  let k = Math.floor(gz)
+  const si = dx > 0 ? 1 : -1
+  const sk = dz > 0 ? 1 : -1
+  const di = dx !== 0 ? Math.abs(1 / dx) : Infinity
+  const dk = dz !== 0 ? Math.abs(1 / dz) : Infinity
+  let ti = dx > 0 ? (i + 1 - gx) / dx : dx < 0 ? (gx - i) / -dx : Infinity
+  let tk = dz > 0 ? (k + 1 - gz) / dz : dz < 0 ? (gz - k) / -dz : Infinity
+  let t0 = 0
+  for (;;) {
+    const t1 = Math.min(ti, tk, end)
+    const top = blockTop(g, i, k)
+    if (!Number.isNaN(top)) {
+      const bottom = top - g.depth
+      const ya = e[1] + t0 * dy
+      const yb = e[1] + t1 * dy
+      const inside = t0 === 0 && e[1] > bottom && e[1] < top
+      if (!inside && Math.max(ya, yb) > bottom && Math.min(ya, yb) < top) return true
+    }
+    if (t1 >= end) return false
+    if (ti < tk) {
+      i += si
+      t0 = ti
+      ti += di
+    } else {
+      k += sk
+      t0 = tk
+      tk += dk
+    }
+  }
 }
 
 /** The camera before it is pulled in front of something solid. */
@@ -320,7 +418,7 @@ export function pictureFog(s: DriveState): PictureFog {
 export const rainDrops = (s: DriveState): number => (configOf(s).world === 'highway' ? Math.round(240 * s.rain) : 0)
 
 // ---------------------------------------------------------------------------------------------------------------
-// How much of a box shows
+// How much of a thing shows
 
 /** A picture at some size: its cameras and their matrices, its fog, and the mirror's place in it. */
 export interface Picture {
@@ -355,118 +453,507 @@ export function picture(s: DriveState): Picture {
   return pictureOf(PICTURE.w, PICTURE.h, pictureCamera(s), mirrorCamera(s), pictureFog(s))
 }
 
-/**
- * How much of a box a picture shows: `px` square pixels of its outline clear of the mirror (in the main view or in the
- * mirror's own view, whichever shows more), the smaller side of its outline, how far into the fog its nearest point
- * is (0 none, 1 all fog), and how many of its pixels the mirror covers. The outline is the box's bounding rectangle on
- * screen; what stands in front of it is not taken off.
- */
-export interface Footprint {
-  px: number
-  side: number
-  fog: number
-  covered: number
+type Rect = [number, number, number, number]
+
+/** Boxes laid out flat, the scene's way: centre 3, half size 3, rotation 4 at the start of every `stride` numbers. */
+export interface Boxes {
+  a: ArrayLike<number>
+  n: number
+  stride: number
+  /** Each box's outline and nearest depth in a view, worked out once per picture (shownPx). */
+  outlines?: WeakMap<Mat4, Float64Array>
 }
 
-type Rect = [number, number, number, number]
-const area = (r: Rect): number => Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1])
-const clip = (r: Rect, b: Rect): Rect => [Math.max(r[0], b[0]), Math.max(r[1], b[1]), Math.min(r[2], b[2]), Math.min(r[3], b[3])]
-const smooth = (a: number, b: number, x: number): number => {
-  const k = Math.min(1, Math.max(0, (x - a) / (b - a)))
-  return k * k * (3 - 2 * k)
+/** Boxes to look for, each in a slot: the slots are counted apart (the car's plain parts, and each bug's parts). */
+export class BoxList implements Boxes {
+  a = new Float64Array(10 * 64)
+  n = 0
+  readonly stride = 10
+  slot: number[] = []
+  add(c: Vec3, h: Vec3, q: Quat, slot: number): void {
+    if ((this.n + 1) * 10 > this.a.length) {
+      const b = new Float64Array(this.a.length * 2)
+      b.set(this.a)
+      this.a = b
+    }
+    this.a.set(c, this.n * 10)
+    this.a.set(h, this.n * 10 + 3)
+    this.a.set(q, this.n * 10 + 6)
+    this.slot[this.n++] = slot
+  }
+  /** A way to draw shapes (shapes.ts) into this list, in `slot`. */
+  of(slot: number): Emit {
+    return (c, h, q) => this.add(c, h, q, slot)
+  }
 }
-const NOTHING: Footprint = { px: 0, side: 0, fog: 1, covered: 0 }
+
+/**
+ * What a picture draws that may hide a thing: boxes (render/scene.ts's, for the engine all but the ground's), and the
+ * ground's blocks, which the engine walks along each line of sight instead of drawing thousands of them.
+ */
+export interface Blockers {
+  boxes: Boxes
+  ground?: GroundGrid
+}
+
 /** The projection's near plane, in metres: nearer than this nothing is drawn. */
 const NEAR = 0.1
+/** The dark bezel gl.ts draws round the mirror, in pixels. */
+const BEZEL = 4
+/** At most this many samples a view; past it the samples spread out, but never wider than 4 px apart. */
+const SAMPLES = 1024
+const WIDEST = 4
+/**
+ * A blocker hides a sample of a thing only when nearer by this share of its depth (as a GPU's polygon offset), so the
+ * thing's own boxes, which the scene's list holds too, never hide it.
+ */
+const BIAS = 1e-4
 
-/** One box through one camera into one viewport (CSS pixels, y down), with an opaque rectangle over part of it. */
-function through(cam: Camera, m: Mat4, vp: Rect, fog: Picture['fog'], cover: Rect | null, c: Vec3, h: Vec3, q: Quat): Footprint {
-  // From inside a box the eye sees only its back faces, which the renderer culls.
-  const e = rotate([-q[0], -q[1], -q[2], q[3]], sub(cam.eye, c))
-  if (Math.abs(e[0]) < h[0] && Math.abs(e[1]) < h[1] && Math.abs(e[2]) < h[2]) return NOTHING
-  // The fog thickens with the distance to the box's nearest point.
-  const near = Math.hypot(Math.max(0, Math.abs(e[0]) - h[0]), Math.max(0, Math.abs(e[1]) - h[1]), Math.max(0, Math.abs(e[2]) - h[2]))
-  const fogged = smooth(fog.near, fog.far, near)
-  const cx: number[] = []
-  const cy: number[] = []
-  const cw: number[] = []
+/** A camera's view into part of the window (CSS pixels, y down), and what lies over it there. */
+interface View {
+  cam: Camera
+  eye: Vec3
+  m: Mat4
+  vp: Rect
+  cover: Rect | null
+}
+
+/** The views of a picture: the main one, with the mirror and its bezel over it, and the mirror's own. */
+function viewsOf(p: Picture): View[] {
+  const r = p.mirrorAt
+  const main: View = { cam: p.camera, eye: p.camera.eye, m: p.main, vp: [0, 0, p.w, p.h], cover: null }
+  if (!p.mirror || !p.back) return [main]
+  main.cover = [r[0] - BEZEL, r[1] - BEZEL, r[2] + BEZEL, r[3] + BEZEL]
+  return [main, { cam: p.mirror, eye: p.mirror.eye, m: p.back, vp: r, cover: null }]
+}
+
+// One box at a time, in a view: its eight corners in clip space (x, y, and w, the depth along the view; corner k has
+// +h on axis a when bit a of k is set), where the eye is in the box's own frame, and its half size.
+const CX = new Float64Array(8)
+const CY = new Float64Array(8)
+const CW = new Float64Array(8)
+const EYE = new Float64Array(3)
+const HALF = new Float64Array(3)
+
+function load(v: View, a: ArrayLike<number>, o: number): void {
+  const m = v.m
+  const cx = a[o]!
+  const cy = a[o + 1]!
+  const cz = a[o + 2]!
+  const hx = (HALF[0] = a[o + 3]!)
+  const hy = (HALF[1] = a[o + 4]!)
+  const hz = (HALF[2] = a[o + 5]!)
+  const qx = a[o + 6]!
+  const qy = a[o + 7]!
+  const qz = a[o + 8]!
+  const qw = a[o + 9]!
+  // The box's axes, scaled by its half size: its rotation's columns.
+  const ux = (1 - 2 * (qy * qy + qz * qz)) * hx
+  const uy = 2 * (qx * qy + qz * qw) * hx
+  const uz = 2 * (qx * qz - qy * qw) * hx
+  const vx = 2 * (qx * qy - qz * qw) * hy
+  const vy = (1 - 2 * (qx * qx + qz * qz)) * hy
+  const vz = 2 * (qy * qz + qx * qw) * hy
+  const wx = 2 * (qx * qz + qy * qw) * hz
+  const wy = 2 * (qy * qz - qx * qw) * hz
+  const wz = (1 - 2 * (qx * qx + qy * qy)) * hz
+  const dx = v.eye[0] - cx
+  const dy = v.eye[1] - cy
+  const dz = v.eye[2] - cz
+  EYE[0] = hx > 0 ? (ux * dx + uy * dy + uz * dz) / hx : 0
+  EYE[1] = hy > 0 ? (vx * dx + vy * dy + vz * dz) / hy : 0
+  EYE[2] = hz > 0 ? (wx * dx + wy * dy + wz * dz) / hz : 0
+  // Clip space is linear: the centre, plus or minus each axis.
+  const px = m[0]! * cx + m[4]! * cy + m[8]! * cz + m[12]!
+  const py = m[1]! * cx + m[5]! * cy + m[9]! * cz + m[13]!
+  const pw = m[3]! * cx + m[7]! * cy + m[11]! * cz + m[15]!
+  const ax = m[0]! * ux + m[4]! * uy + m[8]! * uz
+  const ay = m[1]! * ux + m[5]! * uy + m[9]! * uz
+  const aw = m[3]! * ux + m[7]! * uy + m[11]! * uz
+  const bx = m[0]! * vx + m[4]! * vy + m[8]! * vz
+  const by = m[1]! * vx + m[5]! * vy + m[9]! * vz
+  const bw = m[3]! * vx + m[7]! * vy + m[11]! * vz
+  const ex = m[0]! * wx + m[4]! * wy + m[8]! * wz
+  const ey = m[1]! * wx + m[5]! * wy + m[9]! * wz
+  const ew = m[3]! * wx + m[7]! * wy + m[11]! * wz
   for (let k = 0; k < 8; k++) {
-    const l = rotate(q, [k & 1 ? h[0] : -h[0], k & 2 ? h[1] : -h[1], k & 4 ? h[2] : -h[2]])
-    const p: Vec3 = [c[0] + l[0], c[1] + l[1], c[2] + l[2]]
-    cx.push(m[0]! * p[0] + m[4]! * p[1] + m[8]! * p[2] + m[12]!)
-    cy.push(m[1]! * p[0] + m[5]! * p[1] + m[9]! * p[2] + m[13]!)
-    cw.push(m[3]! * p[0] + m[7]! * p[1] + m[11]! * p[2] + m[15]!)
+    const sx = k & 1 ? 1 : -1
+    const sy = k & 2 ? 1 : -1
+    const sz = k & 4 ? 1 : -1
+    CX[k] = px + sx * ax + sy * bx + sz * ex
+    CY[k] = py + sx * ay + sy * by + sz * ey
+    CW[k] = pw + sx * aw + sy * bw + sz * ew
   }
-  // The outline of what is in front of the near plane: the corners there, and where the edges cross it.
+}
+
+const toX = (v: View, x: number, w: number): number => v.vp[0] + ((x / w + 1) / 2) * (v.vp[2] - v.vp[0])
+const toY = (v: View, y: number, w: number): number => v.vp[1] + ((1 - y / w) / 2) * (v.vp[3] - v.vp[1])
+
+/** The loaded box's outline in the view: what of it is in front of the near plane, clipped to the view, or null. */
+function outline(v: View): Rect | null {
   let x0 = Infinity
   let y0 = Infinity
   let x1 = -Infinity
   let y1 = -Infinity
-  const extend = (x: number, y: number, w: number) => {
-    const sx = vp[0] + ((x / w + 1) / 2) * (vp[2] - vp[0])
-    const sy = vp[1] + ((1 - y / w) / 2) * (vp[3] - vp[1])
-    x0 = Math.min(x0, sx)
-    x1 = Math.max(x1, sx)
-    y0 = Math.min(y0, sy)
-    y1 = Math.max(y1, sy)
-  }
   for (let k = 0; k < 8; k++) {
-    if (cw[k]! > NEAR) extend(cx[k]!, cy[k]!, cw[k]!)
-    for (const bit of [1, 2, 4]) {
-      const j = k ^ bit
-      if (j < k || cw[k]! > NEAR === cw[j]! > NEAR) continue
-      const t = (NEAR - cw[k]!) / (cw[j]! - cw[k]!)
-      extend(cx[k]! + t * (cx[j]! - cx[k]!), cy[k]! + t * (cy[j]! - cy[k]!), NEAR)
+    for (let e = 0; e < 4; e++) {
+      // The corner itself if it is in front, and where each of its edges crosses the near plane.
+      let x: number
+      let y: number
+      let w: number
+      if (e === 0) {
+        if (CW[k]! <= NEAR) continue
+        x = CX[k]!
+        y = CY[k]!
+        w = CW[k]!
+      } else {
+        const j = k ^ (1 << (e - 1))
+        if (j < k || CW[k]! > NEAR === CW[j]! > NEAR) continue
+        const t = (NEAR - CW[k]!) / (CW[j]! - CW[k]!)
+        x = CX[k]! + t * (CX[j]! - CX[k]!)
+        y = CY[k]! + t * (CY[j]! - CY[k]!)
+        w = NEAR
+      }
+      const sx = toX(v, x, w)
+      const sy = toY(v, y, w)
+      if (sx < x0) x0 = sx
+      if (sx > x1) x1 = sx
+      if (sy < y0) y0 = sy
+      if (sy > y1) y1 = sy
     }
   }
-  if (x0 > x1) return NOTHING
-  const r = clip([x0, y0, x1, y1], vp)
-  const covered = cover ? area(clip(r, cover)) : 0
-  return { px: area(r) - covered, side: Math.max(0, Math.min(r[2] - r[0], r[3] - r[1])), fog: fogged, covered }
+  const r: Rect = [Math.max(x0, v.vp[0]), Math.max(y0, v.vp[1]), Math.min(x1, v.vp[2]), Math.min(y1, v.vp[3])]
+  return r[0] < r[2] && r[1] < r[3] ? r : null
 }
 
-export function footprint(p: Picture, c: Vec3, h: Vec3, q: Quat): Footprint {
-  const main = through(p.camera, p.main, [0, 0, p.w, p.h], p.fog, p.mirror ? p.mirrorAt : null, c, h, q)
-  if (!p.mirror || !p.back) return main
-  const back = through(p.mirror, p.back, p.mirrorAt, p.fog, null, c, h, q)
-  return back.px > main.px ? back : main
+/** How far into the fog the loaded box's nearest point is: 0 none, 1 all fog. */
+function fogOf(fog: Picture['fog']): number {
+  const ox = Math.max(0, Math.abs(EYE[0]!) - HALF[0]!)
+  const oy = Math.max(0, Math.abs(EYE[1]!) - HALF[1]!)
+  const oz = Math.max(0, Math.abs(EYE[2]!) - HALF[2]!)
+  const k = Math.min(1, Math.max(0, (Math.sqrt(ox * ox + oy * oy + oz * oz) - fog.near) / (fog.far - fog.near)))
+  return k * k * (3 - 2 * k)
+}
+
+/** A depth buffer over part of a view: samples `st` pixels apart from (x0, y0), nearest first by 1/w. */
+interface Shot {
+  x0: number
+  y0: number
+  cols: number
+  rows: number
+  st: number
+}
+let DEPTH = new Float64Array(SAMPLES)
+let SLOT = new Int16Array(SAMPLES)
+
+/** Each face of a box: its axis, which side, and its corners in order round it. */
+const FACES: [number, number, number[]][] = [
+  [0, 1, [1, 3, 7, 5]],
+  [0, -1, [0, 4, 6, 2]],
+  [1, 1, [2, 6, 7, 3]],
+  [1, -1, [0, 1, 5, 4]],
+  [2, 1, [4, 5, 7, 6]],
+  [2, -1, [0, 2, 3, 1]],
+]
+const PX = new Float64Array(6)
+const PY = new Float64Array(6)
+const PZ = new Float64Array(6)
+
+/**
+ * Draw the loaded box's faces that face the eye (gl.ts culls the rest) into the shot, marking the samples it is
+ * nearest at with `slot`. A face is cut at the near plane, and drawn the way the GPU does: a sample belongs to it when
+ * its centre lies inside, and its depth is 1/w, which is flat across a face on screen.
+ */
+function rasterBox(v: View, sh: Shot, slot: number, bias = 1): void {
+  for (const [axis, side, ks] of FACES) {
+    if (side * EYE[axis]! <= HALF[axis]!) continue
+    let n = 0
+    for (let i = 0; i < 4; i++) {
+      const a = ks[i]!
+      const b = ks[(i + 1) & 3]!
+      const inA = CW[a]! >= NEAR
+      if (inA) {
+        PX[n] = toX(v, CX[a]!, CW[a]!)
+        PY[n] = toY(v, CY[a]!, CW[a]!)
+        PZ[n++] = 1 / CW[a]!
+      }
+      if (inA !== CW[b]! >= NEAR) {
+        const t = (NEAR - CW[a]!) / (CW[b]! - CW[a]!)
+        PX[n] = toX(v, CX[a]! + t * (CX[b]! - CX[a]!), NEAR)
+        PY[n] = toY(v, CY[a]! + t * (CY[b]! - CY[a]!), NEAR)
+        PZ[n++] = 1 / NEAR
+      }
+    }
+    if (n >= 3) fill(sh, n, slot, bias)
+  }
+}
+
+function fill(sh: Shot, n: number, slot: number, bias: number): void {
+  // The face's plane on screen, 1/w = A x + B y + C (Newell's normal); edge on, it covers nothing.
+  let nx = 0
+  let ny = 0
+  let nz = 0
+  let mx = 0
+  let my = 0
+  let mz = 0
+  let ymin = Infinity
+  let ymax = -Infinity
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n
+    nx += (PY[i]! - PY[j]!) * (PZ[i]! + PZ[j]!)
+    ny += (PZ[i]! - PZ[j]!) * (PX[i]! + PX[j]!)
+    nz += (PX[i]! - PX[j]!) * (PY[i]! + PY[j]!)
+    mx += PX[i]!
+    my += PY[i]!
+    mz += PZ[i]!
+    ymin = Math.min(ymin, PY[i]!)
+    ymax = Math.max(ymax, PY[i]!)
+  }
+  if (Math.abs(nz) < 1e-9) return
+  const A = -nx / nz
+  const B = -ny / nz
+  const C = mz / n - (A * mx) / n - (B * my) / n
+  const { x0, y0, cols, rows, st } = sh
+  const j0 = Math.max(0, Math.ceil((ymin - y0) / st - 0.5))
+  const j1 = Math.min(rows - 1, Math.ceil((ymax - y0) / st - 0.5) - 1)
+  for (let j = j0; j <= j1; j++) {
+    const Y = y0 + (j + 0.5) * st
+    let xl = Infinity
+    let xr = -Infinity
+    for (let i = 0; i < n; i++) {
+      const k = (i + 1) % n
+      if (PY[i]! <= Y === PY[k]! <= Y) continue
+      const x = PX[i]! + ((Y - PY[i]!) * (PX[k]! - PX[i]!)) / (PY[k]! - PY[i]!)
+      xl = Math.min(xl, x)
+      xr = Math.max(xr, x)
+    }
+    const i0 = Math.max(0, Math.ceil((xl - x0) / st - 0.5))
+    const i1 = Math.min(cols - 1, Math.ceil((xr - x0) / st - 0.5) - 1)
+    const row = j * cols
+    for (let i = i0; i <= i1; i++) {
+      const z = A * (x0 + (i + 0.5) * st) + B * Y + C
+      if (z > DEPTH[row + i]! * bias) {
+        DEPTH[row + i] = z
+        SLOT[row + i] = slot
+      }
+    }
+  }
 }
 
 /**
- * The engine counts a box as on screen once 24 square pixels of it show (a 6x4 patch at 590x400) through less than 90%
- * fog. A player reports what they can make out; agree.ts holds that every box shown plainly counts, and none that is
- * not drawn at all does.
+ * Square pixels of a picture that show each slot of `things` (BoxList slots, 0 up to `slots`), over everything in front
+ * of them: their own boxes and the blockers. Boxes through `fogLimit` or more fog do not count, though they still hide
+ * what is behind them. Each view is drawn over the outline of what is looked for only, at most 4 px a sample, so a
+ * thing in front of nothing costs its own few boxes. With `need`, a slot shown that much is not looked at further:
+ * its count is then at least `need`, not all of it. More `samples` look closer (Infinity: every pixel).
  */
-export const counts = (f: Footprint): boolean => f.px >= 24 && f.fog < 0.9
-
-/** Some box that `draw` emits counts as on screen in this picture. */
-export function anyShows(p: Picture, draw: (emit: Emit) => void): boolean {
-  let seen = false
-  draw((c, h, q) => {
-    if (!seen && counts(footprint(p, c, h, q))) seen = true
-  })
-  return seen
+export function shownPx(p: Picture, things: BoxList, slots: number, blockers: (() => Blockers) | null, fogLimit = FOG_LIMIT, need = Infinity, samples = SAMPLES): number[] {
+  const px = new Array<number>(slots).fill(0)
+  for (const v of viewsOf(p)) {
+    let crop: Rect | null = null
+    let far = -Infinity
+    for (let i = 0; i < things.n; i++) {
+      load(v, things.a, i * things.stride)
+      const r = outline(v)
+      if (!r || fogOf(p.fog) >= fogLimit) continue
+      crop = crop ? [Math.min(crop[0], r[0]), Math.min(crop[1], r[1]), Math.max(crop[2], r[2]), Math.max(crop[3], r[3])] : r
+      for (let k = 0; k < 8; k++) far = Math.max(far, CW[k]!)
+    }
+    if (!crop) continue
+    const x0 = Math.floor(crop[0])
+    const y0 = Math.floor(crop[1])
+    const area = (Math.ceil(crop[2]) - x0) * (Math.ceil(crop[3]) - y0)
+    const st = Math.min(WIDEST, Math.max(1, Math.ceil(Math.sqrt(area / samples))))
+    const sh: Shot = { x0, y0, cols: Math.ceil((Math.ceil(crop[2]) - x0) / st), rows: Math.ceil((Math.ceil(crop[3]) - y0) / st), st }
+    const size = sh.cols * sh.rows
+    if (size > DEPTH.length) {
+      DEPTH = new Float64Array(size)
+      SLOT = new Int16Array(size)
+    }
+    DEPTH.fill(0, 0, size)
+    SLOT.fill(-1, 0, size)
+    for (let i = 0; i < things.n; i++) {
+      load(v, things.a, i * things.stride)
+      if (outline(v)) rasterBox(v, sh, fogOf(p.fog) < fogLimit ? things.slot[i]! : -1)
+    }
+    const b = blockers?.()
+    if (b) {
+      const box: Rect = [x0, y0, x0 + sh.cols * st, y0 + sh.rows * st]
+      const list = b.boxes
+      const at = outlinesOf(list, v)
+      for (let i = 0; i < list.n; i++) {
+        const o = i * 5
+        // Out of the shot, or behind everything looked for: it hides none of it.
+        if (!(at[o]! < box[2] && box[0] < at[o + 2]! && at[o + 1]! < box[3] && box[1] < at[o + 3]!) || at[o + 4]! > far) continue
+        load(v, list.a, i * list.stride)
+        rasterBox(v, sh, -1, 1 + BIAS)
+      }
+      if (b.ground) underGround(v, sh, b.ground, slots, need)
+    }
+    const cv = v.cover
+    for (let j = 0; j < sh.rows; j++) {
+      const Y = y0 + (j + 0.5) * st
+      if (Y >= v.vp[3]) break
+      for (let i = 0; i < sh.cols; i++) {
+        const slot = SLOT[j * sh.cols + i]!
+        if (slot < 0) continue
+        const X = x0 + (i + 0.5) * st
+        if (X >= v.vp[2] || (cv && X >= cv[0] && X < cv[2] && Y >= cv[1] && Y < cv[3])) continue
+        px[slot]! += st * st
+      }
+    }
+  }
+  return px
 }
 
-/** fallThrough's hole as a box: the void where the floor should be, for the picture to show. */
-export function holeShapes(hole: Hole, emit: Emit): void {
-  const k = hole.r * 0.7
-  emit([hole.x, hole.floor, hole.z], [k, 0.01, k], [0, 0, 0, 1], [0, 0, 0], 0, false)
+/**
+ * Take off the samples of a thing that the ground hides: from the eye to the point of the thing a sample shows, the
+ * line of sight passes through a block. Samples are looked at spread over the shot, and a slot shown `need` square
+ * pixels is not looked at further.
+ */
+function underGround(v: View, sh: Shot, g: GroundGrid, slots: number, need: number): void {
+  const { eye, target, fov } = v.cam
+  const fwd = norm(sub(target, eye))
+  const right = norm(cross(fwd, [0, 1, 0]))
+  const up = cross(right, fwd)
+  const tan = Math.tan((fov * Math.PI) / 360)
+  const [vx0, vy0, vx1, vy1] = v.vp
+  const aspect = (vx1 - vx0) / (vy1 - vy0)
+  const shown = new Array<number>(slots).fill(0)
+  const size = sh.cols * sh.rows
+  const stride = size % 7919 === 0 ? 1 : 7919
+  const at: Vec3 = [0, 0, 0]
+  for (let n = 0, idx = 0; n < size; n++, idx = (idx + stride) % size) {
+    const slot = SLOT[idx]!
+    if (slot < 0 || shown[slot]! >= need) continue
+    const X = sh.x0 + ((idx % sh.cols) + 0.5) * sh.st
+    const Y = sh.y0 + (Math.floor(idx / sh.cols) + 0.5) * sh.st
+    // What the view does not show (past its edge, under the mirror) neither counts nor needs looking at.
+    const cv = v.cover
+    if (X >= vx1 || Y >= vy1 || (cv && X >= cv[0] && X < cv[2] && Y >= cv[1] && Y < cv[3])) continue
+    // The point drawn there: w along the view, and the ray through the sample.
+    const w = 1 / DEPTH[idx]!
+    const nx = ((X - vx0) / (vx1 - vx0)) * 2 - 1
+    const ny = 1 - ((Y - vy0) / (vy1 - vy0)) * 2
+    for (let k = 0; k < 3; k++) at[k] = eye[k]! + w * (fwd[k]! + nx * tan * aspect * right[k]! + ny * tan * up[k]!)
+    if (groundHides(g, eye, at)) SLOT[idx] = -1
+    else shown[slot]! += sh.st * sh.st
+  }
+}
+
+/**
+ * Where each box may fall in the view (x0, y0, x1, y1, from its bounding sphere: never less than it covers) and how
+ * near it comes, once per list and view. A sphere is a few sums where the box's eight corners are many, and the scene
+ * has thousands of boxes; only those it puts over the shot are drawn.
+ */
+function outlinesOf(list: Boxes, v: View): Float64Array {
+  list.outlines ??= new WeakMap()
+  let at = list.outlines.get(v.m)
+  if (at && at.length >= list.n * 5) return at
+  at = new Float64Array(list.n * 5)
+  const m = v.m
+  const kx = Math.hypot(m[0]!, m[4]!, m[8]!)
+  const ky = Math.hypot(m[1]!, m[5]!, m[9]!)
+  const kw = Math.hypot(m[3]!, m[7]!, m[11]!)
+  const [vx0, vy0, vx1, vy1] = v.vp
+  const a = list.a
+  for (let i = 0; i < list.n; i++) {
+    const o = i * list.stride
+    const x = a[o]!
+    const y = a[o + 1]!
+    const z = a[o + 2]!
+    const r = Math.hypot(a[o + 3]!, a[o + 4]!, a[o + 5]!)
+    const px = m[0]! * x + m[4]! * y + m[8]! * z + m[12]!
+    const py = m[1]! * x + m[5]! * y + m[9]! * z + m[13]!
+    const pw = m[3]! * x + m[7]! * y + m[11]! * z + m[15]!
+    const w0 = pw - kw * r
+    const w1 = pw + kw * r
+    const e = i * 5
+    at[e + 4] = w0
+    if (w1 <= NEAR) {
+      at.set([NaN, NaN, NaN, NaN], e)
+      continue
+    }
+    if (w0 <= NEAR) {
+      // It reaches the near plane: it may be anywhere.
+      at.set([vx0, vy0, vx1, vy1], e)
+      continue
+    }
+    // x / w over the sphere: the largest x over the smallest w when x is positive, and so on.
+    const xHi = px + kx * r
+    const xLo = px - kx * r
+    const yHi = py + ky * r
+    const yLo = py - ky * r
+    const nx1 = xHi / (xHi > 0 ? w0 : w1)
+    const nx0 = xLo / (xLo < 0 ? w0 : w1)
+    const ny1 = yHi / (yHi > 0 ? w0 : w1)
+    const ny0 = yLo / (yLo < 0 ? w0 : w1)
+    at[e] = vx0 + ((nx0 + 1) / 2) * (vx1 - vx0)
+    at[e + 2] = vx0 + ((nx1 + 1) / 2) * (vx1 - vx0)
+    at[e + 1] = vy0 + ((1 - ny1) / 2) * (vy1 - vy0)
+    at[e + 3] = vy0 + ((1 - ny0) / 2) * (vy1 - vy0)
+  }
+  list.outlines.set(v.m, at)
+  return at
+}
+
+/** Past this much fog a thing is more fog than thing. */
+const FOG_LIMIT = 0.9
+/**
+ * The engine counts a thing as on screen once 24 square pixels of it show (a 6x4 patch at 590x400) through less than
+ * 90% fog, over whatever the picture draws in front of it. A player reports what they can make out; agree.ts holds
+ * that every thing shown plainly counts, and none that does not show at all does.
+ */
+export const SHOWS_PX = 24
+
+const THING = new BoxList()
+
+/** What `draw` emits shows in this picture, over `blockers`. */
+export function anyShows(p: Picture, draw: (emit: Emit) => void, blockers: (() => Blockers) | null): boolean {
+  THING.n = 0
+  draw(THING.of(0))
+  return shownPx(p, THING, 1, blockers, FOG_LIMIT, SHOWS_PX)[0]! >= SHOWS_PX
+}
+
+/**
+ * fallThrough's hole as the picture shows it: the void where each block the grid leaves out would have its top. A
+ * player sees the hole wherever one of those shows.
+ */
+export function holeShapes(g: GroundGrid, emit: Emit): void {
+  const h = g.hole
+  if (!h) return
+  const i0 = Math.max(0, Math.floor((h.x - h.r - g.x0) / g.t))
+  const i1 = Math.min(g.nx - 1, Math.floor((h.x + h.r - g.x0) / g.t))
+  const k0 = Math.max(0, Math.floor((h.z - h.r - g.z0) / g.t))
+  const k1 = Math.min(g.nz - 1, Math.floor((h.z + h.r - g.z0) / g.t))
+  for (let i = i0; i <= i1; i++) {
+    for (let k = k0; k <= k1; k++) {
+      const cx = g.x0 + (i + 0.5) * g.t
+      const cz = g.z0 + (k + 0.5) * g.t
+      if (!Number.isNaN(blockTop(g, i, k))) continue
+      emit([cx, terrainTop(g, cx, cz), cz], [g.t / 2, 0.01, g.t / 2], [0, 0, 0, 1], [0, 0, 0], 0, false)
+    }
+  }
 }
 
 /**
  * What of the car the picture shows: whether any of it does, and the tags of the parts that do (familyCubes for the
- * cubes, tapeBall for the tape, ...). The same boxes the scene draws (shapes.ts carShapes).
+ * cubes, tapeBall for the tape, ...). The same boxes the scene draws (shapes.ts carShapes), over what stands in front.
  */
-export function carSight(s: DriveState, p: Picture): { any: boolean; parts: Set<MarkTag> } {
+export function carSight(s: DriveState, p: Picture, blockers: (() => Blockers) | null): { any: boolean; parts: Set<MarkTag> } {
   const parts = new Set<MarkTag>()
-  let any = false
-  if (!has(s, 'car')) return { any, parts }
+  if (!has(s, 'car')) return { any: false, parts }
+  // Slot 0 is the car's plain parts; each tag gets its own.
+  const tags: (MarkTag | null)[] = [null]
+  THING.n = 0
   carShapes(s, configOf(s).look, s.t, (c, h, q, _col, _glow, _solid, tag) => {
-    // Once some of the car shows, only the parts that give a bug away are left to look at.
-    if ((any && !tag) || (tag && parts.has(tag)) || !counts(footprint(p, c, h, q))) return
-    any = true
-    if (tag) parts.add(tag)
+    let k = tags.indexOf(tag ?? null)
+    if (k < 0) k = tags.push(tag!) - 1
+    THING.add(c, h, q, k)
   })
-  return { any, parts }
+  const px = shownPx(p, THING, tags.length, blockers, FOG_LIMIT, SHOWS_PX)
+  tags.forEach((tag, k) => {
+    if (tag && px[k]! >= SHOWS_PX) parts.add(tag)
+  })
+  return { any: px.reduce((a, b) => a + b, 0) >= SHOWS_PX, parts }
 }

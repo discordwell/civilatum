@@ -8,8 +8,8 @@ import { clockText } from './hudText'
 import { BUILDS, TIERS } from './ladder'
 import { qYaw, type Vec3 } from './math'
 import { reportBug, reportable, startPlaytest } from './playtest'
-import { CAM_CORNER, fallHole, mirrorRect, project } from './picture'
-import { buildScene, type Scene } from './render/scene'
+import { BoxList, CAM_CORNER, fallHole, mirrorRect, pictureOf, project, shownPx } from './picture'
+import { STRIDE, buildScene, type Scene } from './render/scene'
 import { cloudShapes } from './shapes'
 import { afterPacking, frame, hold, play, type Box, type Script } from './testkit'
 import { NO_INPUT, type BugId, type Cloud, type DriveState, type Tier } from './types'
@@ -467,19 +467,38 @@ it.each([
   expect(reportBug(s)).toEqual(['cloudsFall'])
 })
 
+// verify-buildsfix-w3c-r1 found B accepted on both storm builds for a falling cloud that the storm's ceiling hides,
+// for 1 to 2 s from about 2 s into the drive in four runs of five: the count took a box's outline with nothing taken
+// off for what stands in front, and the scene drew the ceiling by the wall's clock, which the engine cannot know. The
+// verifier's four presses are refused; driving on, the cloud comes out from under the ceiling and B files it.
+it.each([
+  [5, 602, 2.6],
+  [6, 637, 3.2],
+  [6, 8213, 2.93],
+  [5, 605, 3.0],
+] as const)("tier %i seed %i: B at %s s, on a falling cloud behind the storm's ceiling, files nothing", (tier, seed, at) => {
+  const s = startPlaytest({ tier, seed, bugs: ['cloudsFall'] })
+  for (let i = 0; i < 60 * 60 && s.t < at; i++) step(s, botInput(s))
+  expect(s.clouds.some((c) => c.state === 'falling')).toBe(true)
+  expect(reportBug(structuredClone(s))).toEqual([])
+  for (let i = 0; i < 60 * 10 && !bugsOnScreen(s).includes('cloudsFall'); i++) step(s, botInput(s))
+  expect(reportBug(s)).toEqual(['cloudsFall'])
+})
+
 // verify-builds-w2-r1 found fallThrough counted only once the car was 0.5 m under the floor, 0.4 to 1.1 s after the
 // scene had opened a hole round it: B pressed at the hole was "Nothing broken there".
-it('fallThrough is on screen whenever its hole is in the picture, and B files it as the floor opens', () => {
+it('fallThrough is on screen whenever its hole shows in the picture, and B files it as the floor opens', () => {
   const W = 590
   const H = 400
   const key = (b: Box) => [...b.c, ...b.h].map((v) => v.toFixed(2)).join()
-  const inView = (camera: Camera, b: Box) =>
-    [-1, 1].some((a) =>
-      [-1, 1].some((d) => {
-        const p = project(camera, W, H, [b.c[0] + a * b.h[0], b.c[1] + b.h[1], b.c[2] + d * b.h[2]])
-        return p !== null && p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H
-      }),
-    )
+  // The ground the bug leaves out, as the frame drawn with the bug shows it: the void, past whatever stands in front
+  // (a kerb along the lot's edge hides a sliver of hole beyond it).
+  const holePx = (scene: Scene, gone: Box[]) => {
+    const things = new BoxList()
+    for (const b of gone) things.add(b.c, b.h, [0, 0, 0, 1], 0)
+    const pic = pictureOf(W, H, scene.camera, scene.mirror, { near: scene.look.fogNear, far: scene.look.fogFar })
+    return shownPx(pic, things, 1, () => ({ boxes: { a: scene.boxes, n: scene.count, stride: STRIDE } }))[0]!
+  }
   for (const tier of [1, 2, 4, 6] as Tier[]) {
     const s = startPlaytest({ tier, seed: 7, bugs: ['fallThrough'] })
     let shown = 0
@@ -493,12 +512,15 @@ it('fallThrough is on screen whenever its hole is in the picture, and B files it
         was = false
         continue
       }
-      // The same moment drawn with the bug and without it: the ground the bug leaves out, where the camera sees it.
+      // The same moment drawn without the bug and with it (last, as the scene's buffer is shared): the ground blocks
+      // the bug leaves out, and how plainly they show.
       const clean = structuredClone(s)
       clean.bugs = []
+      const whole = frame(clean).boxes
       const { scene, boxes } = frame(s)
       const drawn = new Set(boxes.map(key))
-      const hole = s.phase === 'drive' && frame(clean).boxes.some((b) => b.h[1] >= 0.3 && !drawn.has(key(b)) && inView(scene.camera, b))
+      const gone = whole.filter((b) => b.h[1] >= 0.3 && !drawn.has(key(b)))
+      const hole = s.phase === 'drive' && gone.length > 0 && holePx(scene, gone) >= 144
       if (hole) {
         shown++
         expect(bugsOnScreen(s), `tier ${tier} t ${s.t.toFixed(2)}`).toContain('fallThrough')
