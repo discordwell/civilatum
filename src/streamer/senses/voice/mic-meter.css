@@ -1,0 +1,45 @@
+/* The facecam corner's mic meter. Colours come from Streamer Mode's tokens when it sits inside .sm-root, and fall back
+   to the same values on a part page. */
+.sv-meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+.sv-meter i {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--sm-good, #4fe0a4);
+  opacity: 0.4;
+  transition: height 60ms linear;
+}
+.sv-meter[data-state='talking'] i {
+  opacity: 1;
+}
+.sv-meter[data-state='yelling'] i {
+  opacity: 1;
+  background: var(--sm-hype, #ff8f3f);
+}
+.sv-meter[data-state='yelling'] {
+  animation: sv-shake 0.18s linear infinite;
+}
+.sv-meter[data-state='off'] i {
+  background: rgba(214, 236, 240, 0.16);
+  opacity: 1;
+}
+@keyframes sv-shake {
+  25% {
+    transform: translateX(-1px);
+  }
+  75% {
+    transform: translateX(1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv-meter[data-state='yelling'] {
+    animation: none;
+  }
+  .sv-meter i {
+    transition: none;
+  }
+}
