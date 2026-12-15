@@ -5,7 +5,7 @@ import { BUGS } from './bugs'
 import type { Camera } from './camera'
 import { CARDS, DESTINATION, cargoDef } from './content'
 import { configOf, has } from './core'
-import { clockText, cornerToasts, distanceFromHome, gateText, moodFace, shows, thousands, toNextStop, trickPopup } from './hudText'
+import { TOAST_SECONDS, clockText, cornerToasts, distanceFromHome, dogBarks, gateText, moodFace, shows, thousands, toNextStop, trickPopup } from './hudText'
 import { FEATURES } from './ladder'
 import { canPlace, currentItem } from './packing'
 import { playtestReport } from './playtest'
@@ -27,7 +27,7 @@ export function Hud({ s, camera, canvas, onChoice }: HudProps) {
       {s.phase === 'title' && <TitleScreen />}
       {s.phase === 'pack' && <PackingGrid s={s} />}
       {driving && <BuildHud s={s} />}
-      {s.phase === 'drive' && <Honk s={s} camera={camera} canvas={canvas} />}
+      {s.phase === 'drive' && <Bubble s={s} camera={camera} canvas={canvas} />}
       {s.card && <StopCard s={s} onChoice={onChoice} />}
       {s.paused && !s.card && <PauseMenu />}
       {s.softlocked && !s.paused && s.phase === 'drive' && <StuckPause />}
@@ -239,14 +239,16 @@ function Meter({ label, value, tone }: { label: string; value: number; tone?: 's
   )
 }
 
-function Honk({ s, camera, canvas }: { s: DriveState; camera: Camera | null; canvas: HTMLCanvasElement | null }) {
-  if (!s.hornOn || !camera || !canvas || Math.floor(s.t * 3) % 2 === 1) return null
+/** What the car says, over the car: a horn that sounds (blinking), or a dog at the wheel. */
+function Bubble({ s, camera, canvas }: { s: DriveState; camera: Camera | null; canvas: HTMLCanvasElement | null }) {
+  const word = s.hornOn && Math.floor(s.t * 3) % 2 === 0 ? 'HONK' : dogBarks(s) ? 'WOOF' : null
+  if (!word || !camera || !canvas) return null
   const c = s.car.pos
   const at = project(camera, canvas.width, canvas.height, [c[0], c[1] + 1.8, c[2]])
   if (!at) return null
   return (
     <div className="bv-honk" style={{ left: at[0], top: at[1] }}>
-      HONK
+      {word}
     </div>
   )
 }
@@ -318,6 +320,9 @@ function PackingGrid({ s }: { s: DriveState }) {
     height: `calc(${h} * var(--cell) - 2px)`,
   })
   const rest = p.queue.slice(1).map((id) => cargoDef(id)?.name ?? id)
+  // The corner's toasts wait for the drive; while packing, the panel says what just went in.
+  const last = s.toasts.at(-1)
+  const said = last && s.t - last.t < TOAST_SECONDS ? last : null
   return (
     <div className="bv-pack">
       <h3>
@@ -342,6 +347,7 @@ function PackingGrid({ s }: { s: DriveState }) {
         {item && <div className={`bv-pack-item bv-ghost ${ok ? '' : 'bv-bad'}`} style={cell(p.cursor.x, p.cursor.y, item.w, item.h)} />}
       </div>
       <div className="bv-pack-queue">Still on the driveway: {rest.join(', ') || 'nothing'}</div>
+      {said && <div className="bv-pack-said">{said.text}</div>}
     </div>
   )
 }

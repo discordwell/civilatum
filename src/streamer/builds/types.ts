@@ -295,6 +295,8 @@ export interface CargoDef {
   color: Vec3
   /** What packing it gives the drive. */
   gives: 'fuel' | 'repair' | 'snacks' | 'family' | 'junk' | 'person'
+  /** What the packing panel says when it goes in. */
+  quip?: string
 }
 export interface Placed {
   id: string

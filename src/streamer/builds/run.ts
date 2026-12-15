@@ -1,8 +1,8 @@
 import { chaseAim, inPicture } from './camera'
-import { CARDS, VOICE_LINES } from './content'
+import { CARDS, HINT_LINES, VOICE_LINES } from './content'
 import { DT, GRAVITY, configOf, driveTime, end, glimpse, has, moment, on, reachGoal, toast } from './core'
 import { hash2, len, nextRand, scale, type Vec3 } from './math'
-import type { Cloud, DriveState, Passenger, PassengerName } from './types'
+import type { BugId, Cloud, DriveState, Passenger, PassengerName } from './types'
 import { ROAD_HALF, groundHeight, roadX } from './world'
 
 // The systems around the car: gates, supplies, the storm, stops and their cards, night, rain, the family's voices,
@@ -182,10 +182,7 @@ export function answerCard(s: DriveState, choice: 0 | 1): void {
 
 export function togglePause(s: DriveState): void {
   if (s.paused) unpause(s)
-  else {
-    s.paused = true
-    toast(s, 'Paused')
-  }
+  else s.paused = true
 }
 
 function unpause(s: DriveState): void {
@@ -340,6 +337,11 @@ function voices(s: DriveState): void {
     const line = VOICE_LINES[pickAt]!
     const speaker = s.family.find((p) => p.name === line.who && !p.out)
     if (speaker) s.voice = { who: line.who, line: line.line, t: s.t }
+  }
+  // The tick a quiet bug first shows (weather() ran just before), someone says so.
+  for (const [bug, hint] of Object.entries(HINT_LINES) as [BugId, { who: PassengerName; line: string }][]) {
+    const aboard = s.family.some((p) => p.name === hint.who && !p.out)
+    if (s.seen[bug]?.first === s.t && aboard) s.voice = { who: hint.who, line: hint.line, t: s.t }
   }
   if (on(s, 'voiceLoop') && s.family.some((p) => p.name === 'Kid' && !p.out)) {
     if (!s.voice || s.voice.line !== 'are we there yet' || s.t - s.voice.t >= 1) {

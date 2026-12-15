@@ -25,7 +25,9 @@ export function botInput(s: DriveState): DriveInput {
   // Positive steer turns right, which lowers yaw.
   const steer = clamp(-err * 2.2, -1, 1)
   const speed = Math.hypot(car.vel[0], car.vel[2])
-  const throttle = Math.abs(err) > 1 && speed > 10 ? 0.2 : 1
+  // On the lot's loop, brake into a corner instead of running wide past it and off the line of the next ramp.
+  const corner = configOf(s).world === 'lot' && Math.abs(err) > 0.45 && speed > 17
+  const throttle = corner ? -0.6 : Math.abs(err) > 1 && speed > 10 ? 0.2 : 1
   const input: DriveInput = { ...NO_INPUT, throttle, steer }
   if (!car.grounded && has(s, 'tricks')) {
     // Flip forward when the flight is long enough to turn all the way over and level out, then hold level. A highway

@@ -3,7 +3,7 @@ import { RIVER_Z, cargoDef } from '../content'
 import { configOf, driveTime, floorGone, has, on } from '../core'
 import { add, hash2, len, lerp, lerp3, qAxisAngle, qIdentity, qMul, qYaw, rotate, scale, sub, type Quat, type Vec3 } from '../math'
 import { stormNear } from '../run'
-import type { DriveState, Look, Passenger, Prop, Ramp } from '../types'
+import type { Cloud, DriveState, Look, Passenger, Prop, Ramp } from '../types'
 import { LOT, PLATE, ROAD_HALF, WATER_Y, riverDepth, roadX, roadY, roadYaw, terrainHeight } from '../world'
 
 // Turns a drive state into coloured boxes and a camera. Everything in every build is a box: that is the blocky look,
@@ -118,7 +118,7 @@ export function buildScene(s: DriveState, view: View, wallTime: number, opts: { 
   for (const r of s.ramps) ramp(r, look)
   for (const p of s.props) if (!p.hit) prop(p, look, wallTime, aim.eye)
   s.gates.forEach((g, i) => gate(s, g, i))
-  for (const c of s.clouds) cloud(c.pos, c.size, c.state === 'down')
+  for (const c of s.clouds) cloud(c.pos, c.size, c.state)
   if (has(s, 'longRoad')) landmarks(s, wallTime)
   if (has(s, 'car')) car(s, look, wallTime)
   for (const l of s.loose) out.box(l.pos, l.size, l.rot, l.color)
@@ -615,10 +615,13 @@ function prop(p: Prop, look: Look, wall: number, eye: Vec3): void {
   }
 }
 
-function cloud(at: Vec3, size: Vec3, down: boolean): void {
-  out.box(at, size, ID, [0.97, 0.97, 0.99], 0.25)
-  if (down) out.solid()
-  out.box(add(at, [size[0] * 0.3, size[1] * 0.8, 0]), [size[0] * 0.55, size[1] * 0.6, size[2] * 0.7], ID, [1, 1, 1], 0.3)
+/** A blocky cloud: a slab with puffs on top. One that falls glows, so on the road it still reads as a cloud. */
+function cloud(at: Vec3, size: Vec3, state: Cloud['state']): void {
+  const glow = state === 'sky' ? 0.25 : 0.75
+  out.box(at, size, ID, [0.97, 0.97, 0.99], glow)
+  if (state === 'down') out.solid()
+  out.box(add(at, [size[0] * 0.3, size[1] * 0.8, 0]), [size[0] * 0.55, size[1] * 0.6, size[2] * 0.7], ID, [1, 1, 1], glow + 0.05)
+  out.box(add(at, [-size[0] * 0.45, size[1] * 0.55, size[2] * 0.1]), [size[0] * 0.4, size[1] * 0.5, size[2] * 0.6], ID, [1, 1, 1], glow + 0.05)
 }
 
 /** A gate arch on the lot or a checkpoint gantry on the highway. The gate wanted next is lit. */
@@ -700,8 +703,9 @@ function carPainter(s: DriveState): (local: Vec3, h: Vec3, col: Vec3, glow?: num
   const c = s.car
   const k = on(s, 'hugeCar') ? 8 : 1
   const burst = c.burst
-  // Out and back: the parts fly apart for half the burst and come back together for the other half.
-  const spread = burst > 0 ? Math.sin(Math.PI * burst) * 3.5 : 0
+  // Out and back: the parts fly apart for half the burst and come back together for the other half. They tumble a
+  // little, not a lot: a body panel spun end on fills the chase camera's picture and reads as nothing.
+  const spread = burst > 0 ? Math.sin(Math.PI * burst) * 2.6 : 0
   let n = 0
   return (local, h, col, glow = 0, localRot) => {
     n++
@@ -710,7 +714,7 @@ function carPainter(s: DriveState): (local: Vec3, h: Vec3, col: Vec3, glow?: num
     if (spread > 0) {
       const j = hash2(n, 3, 17)
       l = add(scale(l, 1 + spread), [0, spread * (0.6 + j), 0])
-      r = qMul(localRot ?? ID, qAxisAngle([j, 1 - j, 0.5], spread * 2 * (j - 0.5)))
+      r = qMul(localRot ?? ID, qAxisAngle([j, 1 - j, 0.5], spread * 0.9 * (j - 0.5)))
     }
     out.part(c.pos, c.rot, l, scale(h, k), col, glow, r)
   }
@@ -792,7 +796,21 @@ function car(s: DriveState, look: Look, wall: number): void {
     }
   }
   if (c.tape > 0) tapeBall(s, p)
+  if (c.burst > 0) fireball(s)
   if (s.hornOn && look.detail >= 1 && Math.floor(wall * 6) % 2 === 0) p([0, 1.6, 2.2], [0.18, 0.18, 0.18], [1, 0.95, 0.3], 1.4)
+}
+
+/** landingExplodes: a ball of fire where the car was, while its parts are apart. */
+function fireball(s: DriveState): void {
+  const c = s.car
+  const k = Math.sin(Math.PI * c.burst)
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4
+    const r = (0.6 + hash2(i, 5) * 1.8) * k
+    const at = add(c.pos, [Math.cos(a) * r, 0.4 + hash2(i, 6) * 1.6 * k, Math.sin(a) * r])
+    const size = (0.35 + hash2(i, 7) * 0.5) * k
+    out.box(at, [size, size, size], qYaw(a), i % 3 === 0 ? [1, 0.85, 0.3] : [1, 0.42, 0.1], 1.6)
+  }
 }
 
 /** tapeBall: each repair wraps one more band of grey tape round the car; past five it is a ball. */
@@ -863,12 +881,13 @@ function dogAtTheWheel(p: ReturnType<typeof carPainter>, color: Vec3, wall: numb
   p(add(seat, [0, 0.25, 0]), [0.2, 0.22, 0.3], color)
   p([0.45, 0.62, 0.85], [0.2, 0.2, 0.03], DARK, 0, qAxisAngle([1, 0, 0], -0.5))
   for (const dx of [-0.1, 0.1]) p([0.45 + dx, 0.66, 0.72], [0.05, 0.05, 0.14], color)
-  const head: Vec3 = [1.32, 0.98, 0.5]
-  p(head, [0.24, 0.22, 0.26], color)
-  p(add(head, [0.02, -0.06, 0.3]), [0.14, 0.11, 0.12], color)
-  p(add(head, [0.02, 0.0, 0.43]), [0.06, 0.05, 0.03], DARK)
-  p(add(head, [0.06, -0.2, 0.28]), [0.06, 0.12, 0.03], [0.95, 0.45, 0.55], 0, qAxisAngle([1, 0, 0], flap))
-  for (const dz of [-0.12, 0.12]) p(add(head, [0.1, 0.24, dz - 0.1]), [0.05, 0.16, 0.1], ear, 0, qAxisAngle([0, 0, 1], -0.9 + flap))
+  const head: Vec3 = [1.4, 1.02, 0.5]
+  p(head, [0.32, 0.29, 0.34], color)
+  p(add(head, [0.02, -0.08, 0.4]), [0.19, 0.15, 0.16], color)
+  p(add(head, [0.02, 0.0, 0.57]), [0.08, 0.07, 0.03], DARK)
+  for (const dz of [-0.1, 0.1]) p(add(head, [0.33, 0.1, dz + 0.15]), [0.02, 0.05, 0.05], DARK)
+  p(add(head, [0.08, -0.27, 0.36]), [0.08, 0.16, 0.04], [0.95, 0.45, 0.55], 0, qAxisAngle([1, 0, 0], flap))
+  for (const dz of [-0.16, 0.16]) p(add(head, [0.14, 0.32, dz - 0.12]), [0.07, 0.22, 0.13], ear, 0, qAxisAngle([0, 0, 1], -0.9 + flap))
 }
 
 function passengerBox(p: ReturnType<typeof carPainter>, m: Passenger, seat: Vec3, wall: number): void {

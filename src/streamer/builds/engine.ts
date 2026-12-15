@@ -32,6 +32,13 @@ const RIDE = 0.95
 const RIDE_SCRAPE = 0.5
 const CAR_RADIUS = 1.5
 const TAU = Math.PI * 2
+/**
+ * Where the sky ends: a car that floats (gravityQuits) or bounces (bounceDoubles) past it respawns. Low enough that
+ * either gag lasts about six seconds, not the twenty it took to rise 260 m: long enough to laugh, short enough to play.
+ */
+const ATMOSPHERE = 120
+/** gravityQuits: the upward pull on a car with no gravity. */
+const FLOAT_LIFT = 4
 /** The release's title screen starts the game by itself after this long, so a playtest always ends. */
 export const TITLE_SECONDS = 6
 
@@ -308,7 +315,7 @@ function takeOff(s: DriveState): void {
 
 function stepAir(s: DriveState, cfg: BuildConfig, input: DriveInput): void {
   const car = s.car
-  const g = s.glitch.noGravity ? -1.2 : GRAVITY
+  const g = s.glitch.noGravity ? -FLOAT_LIFT : GRAVITY
   car.vel[1] -= g * DT
   car.pos = add(car.pos, scale(car.vel, DT))
   const right = rotate(car.rot, [1, 0, 0])
@@ -335,7 +342,7 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: DriveInput): void {
   // from the sky.
   if (on(s, 'fallThrough') && ((car.pos[1] < real - 0.5 && real > VOID) || s.glitch.fromSky)) glimpse(s, 'fallThrough', car.pos)
   if (s.glitch.launched) glimpse(s, 'treeTrampoline', car.pos)
-  if (car.pos[1] < -60 || car.pos[1] > 260) {
+  if (car.pos[1] < -60 || car.pos[1] > ATMOSPHERE) {
     respawn(s, car.pos[1] > 0 ? 'The car left the atmosphere' : null)
     return
   }
@@ -387,8 +394,9 @@ function land(s: DriveState, cfg: BuildConfig, gh: number): void {
     car.vel = add(car.vel, scale(n, impact + out))
     car.bounces++
     car.air = { pitch: 0, roll: 0, yaw: 0, time: 0 }
-    // With bounceDoubles on, every bounce is a doubled one.
+    // With bounceDoubles on, every bounce is a doubled one, and the toast says how high this one will go.
     glimpse(s, 'bounceDoubles', car.pos)
+    if (on(s, 'bounceDoubles')) toast(s, `BOING  ${Math.round((out * out) / (2 * GRAVITY))} m`, { bugs: ['bounceDoubles'] })
     return
   }
   car.grounded = true

@@ -626,6 +626,12 @@
 .bv-pack-item.bv-person {
   outline: 2px dashed #ffd15c;
 }
+.bv-pack-said {
+  margin-top: 0.3em;
+  font-size: 0.9em;
+  font-weight: 700;
+  color: #ffd15c;
+}
 .bv-ghost {
   background: rgba(120, 255, 160, 0.22);
   border: 2px solid #7dffa8;

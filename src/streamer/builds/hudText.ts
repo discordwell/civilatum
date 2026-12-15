@@ -81,6 +81,12 @@ export function thousands(n: number): string {
   return whole < 0 ? `-${digits}` : digits
 }
 
+/** dogDriving: the dog at the wheel barks for most of a second every three. */
+export function dogBarks(s: DriveState): boolean {
+  const atWheel = s.family.some((p) => p.name === 'Dog' && p.seat === 0 && !p.out)
+  return atWheel && s.phase === 'drive' && driveTime(s) % 3 < 0.8
+}
+
 /** Metres from home on the highway. */
 export const distanceFromHome = (s: DriveState): number => Math.max(0, Math.round(s.car.pos[2] - s.startZ))
 

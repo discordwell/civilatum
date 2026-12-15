@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { BUG_IDS } from './bugs'
 import { botInput } from './bot'
+import { step } from './engine'
 import { BUILDS, FEATURES, TIERS, tierAt } from './ladder'
-import { botPlaytest, playtestReport, reportBug } from './playtest'
+import { botPlaytest, playtestReport, reportBug, startPlaytest } from './playtest'
 import { allFinite, frame, play, type Script } from './testkit'
 import { NO_INPUT, type DriveState, type Tier } from './types'
 
@@ -102,6 +103,39 @@ describe('the ladder', () => {
       if (!r.goalReached || r.stamped.length !== BUILDS[TIERS[tier]!.build].features.length) missed.push(seed)
     }
     expect(missed).toEqual([])
+  })
+
+  // Late in the game the playtests carry the stream, so a clean build must not go quiet: something happens on screen
+  // (a toast, a card, a jump, a line, lightning) at least every 8 s of its first 30.
+  it.each(tiers.filter((t) => t > 0))('keeps tier %i busy through the first 30 s of a clean playtest', (tier) => {
+    const quiet: string[] = []
+    for (const seed of [7, 1]) {
+      let last = 0
+      let toast: unknown = null
+      let card = false
+      let grounded = true
+      let line = -1
+      let flash = 0
+      const s = startPlaytest({ tier: tier as Tier, seed, bugs: [] })
+      for (let i = 1; i <= 60 * 30 && s.phase !== 'over'; i++) {
+        step(s, botInput(s))
+        const happened =
+          s.toasts.at(-1) !== toast ||
+          (s.card !== null && !card) ||
+          (grounded && !s.car.grounded) ||
+          (s.voice !== null && s.voice.t !== line) ||
+          (s.flash > 0.9 && flash <= 0.9)
+        toast = s.toasts.at(-1)
+        card = s.card !== null
+        grounded = s.car.grounded
+        line = s.voice?.t ?? -1
+        flash = s.flash
+        if (happened) last = i / 60
+        if (i / 60 - last > 8) quiet.push(`seed ${seed}: quiet from ${last.toFixed(1)} s`)
+        if (i / 60 - last > 8) break
+      }
+    }
+    expect(quiet).toEqual([])
   })
 
   it('shows an empty baseplate for 5 seconds and says there is nothing to play yet', () => {

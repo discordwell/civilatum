@@ -200,9 +200,13 @@ const CHECKS: Record<BugId, () => void> = {
     })
     expect(shown).not.toBeNull()
     expect(offTrace.every((s) => s.car.burst === 0)).toBe(true)
-    // The same moment drawn whole and in pieces: the car's parts are metres from where they belong.
-    const apart = frame(shown!).boxes
+    // The same moment drawn whole and in pieces: a fireball where the car was, and the car's parts metres from where
+    // they belong.
+    const fire = (b: Box) => b.col[0] === 1 && [0.85, 0.42].some((g) => Math.abs(b.col[1] - g) < 0.001)
+    const apart = frame(shown!).boxes.filter((b) => !fire(b))
     const whole = frame({ ...shown!, car: { ...shown!.car, burst: 0 } }).boxes
+    expect(frame(shown!).boxes.filter(fire).length).toBeGreaterThan(5)
+    expect(whole.filter(fire)).toHaveLength(0)
     const moved = apart.map((b, i) => Math.hypot(b.c[0] - whole[i]!.c[0], b.c[1] - whole[i]!.c[1], b.c[2] - whole[i]!.c[2]))
     expect(maxOf(moved)).toBeGreaterThan(2)
   },
@@ -417,7 +421,7 @@ it('bounceDoubles is on screen for the whole flight of every doubled bounce', ()
       if (!bugsOnScreen(s).includes('bounceDoubles')) missed.push(`t ${s.t.toFixed(2)} y ${s.car.pos[1].toFixed(0)}`)
     }
     expect(flights, `seed ${seed}`).toBeGreaterThan(5)
-    expect(ticks / 60, `seed ${seed}: seconds in the air on a bounce`).toBeGreaterThan(20)
+    expect(ticks / 60, `seed ${seed}: seconds in the air on a bounce`).toBeGreaterThan(8)
     expect(missed.slice(0, 5), `seed ${seed}: ${missed.length} ticks of doubled bounce not on screen`).toEqual([])
   }
 })

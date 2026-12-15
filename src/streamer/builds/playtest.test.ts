@@ -5,7 +5,7 @@ import { REPORT_WINDOW } from './core'
 import { quit, step } from './engine'
 import { botPlaytest, bugsOnScreen, bugsThatCanShow, playtestReport, reportBug, reportable, startPlaytest } from './playtest'
 import { distanceFromHome, gateText } from './hudText'
-import { afterPacking, frame, play } from './testkit'
+import { afterPacking, frame, hold, play } from './testkit'
 import { NO_INPUT, type DriveState } from './types'
 
 // The playtest session: which bugs can show, when one is on screen, the 3 second window, and the report.
@@ -116,8 +116,15 @@ describe('a playtest', () => {
       },
     })
     const kinds = new Set(playtestReport(s).moments.map((m) => m.kind))
-    // The bot clips the end of the bus once on its way round.
-    expect(kinds).toEqual(new Set(['gag', 'filed', 'trick', 'crash', 'goal']))
+    expect(kinds).toEqual(new Set(['gag', 'filed', 'trick', 'goal']))
+    // Floored into the side of the bus from 20 m away.
+    const bus = play(3, [], 3, hold({ throttle: 1 }), {
+      setup: (x) => {
+        x.car.pos = [50, 0.95, -44]
+        x.car.yaw = 0
+      },
+    })
+    expect(playtestReport(bus).moments.map((m) => m.kind)).toContain('crash')
     const gag = s.moments.find((m) => m.kind === 'gag')
     expect(gag).toMatchObject({ bug: 'everythingKickflip', weight: 3 })
   })
@@ -182,4 +189,19 @@ it('counts what the car looks like as on screen on the title and while packing, 
   // The storm's fog rolls in with the storm, once driving starts: packing shows the trunk, not a grey wall.
   expect(reportBug(pack)).toEqual(['familyInTrunk'])
   expect(frame(pack).scene.look.fogFar).toBeGreaterThan(100)
+})
+
+it('has the family say it the moment a quiet bug of the release shows', () => {
+  const said = new Map<string, string>()
+  play(6, ['nightNeverEnds', 'headlightsOff'], 200, botInput, {
+    each: (s) => {
+      for (const bug of ['nightNeverEnds', 'headlightsOff'] as const) {
+        if (s.seen[bug]?.first === s.t && s.voice?.t === s.t) said.set(bug, `${s.voice.who}: ${s.voice.line}`)
+      }
+    },
+  })
+  expect(Object.fromEntries(said)).toEqual({
+    headlightsOff: 'Grandma: why are the headlights off',
+    nightNeverEnds: "Mom: shouldn't the sun be up by now",
+  })
 })

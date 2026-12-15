@@ -134,15 +134,23 @@ const LOT_GATES: Gate[] = [
   { x: 50, z: 32, y: 0, yaw: Math.PI, width: 16 },
   { x: 22, z: -50, y: 0, yaw: -Math.PI / 2, width: 16 },
 ]
+/**
+ * A ramp on each side of the loop and the mega ramp in the middle. Each side's jump comes down with 10 m or more of
+ * straight before the corner, so a car that lands can still make the turn; the right side's jump clears the bus.
+ */
 const LOT_RAMPS: Ramp[] = [
-  { x: -40, z: 0, y: 0, width: 8, length: 12, height: 4, yaw: 0 },
-  { x: 5, z: 60, y: 0, width: 8, length: 14, height: 5, yaw: Math.PI / 2 },
+  { x: -40, z: -8, y: 0, width: 8, length: 12, height: 4, yaw: 0 },
+  { x: -2, z: 60, y: 0, width: 8, length: 14, height: 5, yaw: Math.PI / 2 },
   { x: 50, z: 10, y: 0, width: 9, length: 16, height: 6, yaw: Math.PI },
-  { x: 5, z: -50, y: 0, width: 8, length: 12, height: 4.5, yaw: -Math.PI / 2 },
+  { x: 12, z: -50, y: 0, width: 8, length: 12, height: 4.5, yaw: -Math.PI / 2 },
   { x: -5, z: 5, y: 0, width: 10, length: 20, height: 8, yaw: 0 },
 ]
+/**
+ * Trail West opens with a jump 6 s in, not 10 s of road, and has another between the first stop and the river, so the
+ * trip never goes quiet for long.
+ */
 const HIGHWAY_RAMPS: Partial<Record<string, number[]>> = {
-  trailWest: [250, 880],
+  trailWest: [110, 430, 880],
   lastExitBeta: [300, 760, 1300, 1650],
   lastExit: [300, 760, 1300, 1650],
 }

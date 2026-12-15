@@ -65,7 +65,8 @@ export function stepPacking(s: DriveState, input: DriveInput): boolean {
         p.placed.push({ id: item.id, x: c.x, y: c.y, w: item.w, h: item.h })
         p.queue.shift()
         c.rotated = false
-        toast(s, `Packed: ${item.name}`)
+        const quip = cargoDef(item.id)?.quip
+        toast(s, quip ? `Packed: ${item.name}. ${quip[0]!.toUpperCase()}${quip.slice(1)}` : `Packed: ${item.name}`)
       } else toast(s, "Doesn't fit")
       break
     case 'done':
