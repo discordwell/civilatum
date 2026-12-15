@@ -6,6 +6,8 @@ import { chance, randRange } from './rng'
 import type { Dice } from './rng'
 import { dayAverages, sourceValue } from './systems/audience'
 import { windowOf } from './systems/desk'
+import { benchCode, codeActions, makeCoder, startedPlaytest } from './systems/agents/bot'
+import type { CodeStyle, Coder } from './systems/agents/bot'
 import type { EndReason } from './systems/clock/types'
 import type { PaneId, Source } from './systems/desk/types'
 import type { Expr } from './systems/senses/types'
@@ -23,15 +25,23 @@ export interface BotProfile {
   reactSec: number // how long that takes
   // What it keeps on air: one source, the best source every 10 s (auto), or whatever layout it was given (keep).
   content: 'terminal' | 'gacha' | 'overlock' | 'auto' | 'keep'
+  code?: CodeStyle // how it prompts, picks spells, playtests and publishes (systems/agents/bot.ts); none: hands off
 }
+
+/** Coding styles for the profiles: a shy raw prompter, a keyboard player, a fast expert with harnesses. */
+export const CODE_STYLES = {
+  shy: { terminals: 1, chars: 24, form: 'short', mode: 'type', cps: 3.5, share: 0.3, seeTurn: 0.2, permSec: 10, permRight: 0.75, spells: 'raw', fast: false, playtest: false, publish: false },
+  keys: { terminals: 2, chars: 30, form: 'short', mode: 'type', cps: 4, share: 0.3, seeTurn: 0.4, permSec: 6, permRight: 0.8, spells: 'best', fast: false, playtest: true, publish: true },
+  expert: { terminals: 3, chars: 45, form: 'short', mode: 'type', cps: 6, share: 0.35, seeTurn: 0.7, permSec: 3, permRight: 0.9, spells: 'best', fast: true, playtest: true, publish: true },
+} satisfies Record<string, CodeStyle>
 
 export const PROFILES = {
   /** Puts the code on stream and says nothing. */
-  silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal' },
+  silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', code: CODE_STYLES.shy },
   /** No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream. */
-  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha' },
+  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', code: CODE_STYLES.keys },
   /** Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. */
-  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto' },
+  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', code: CODE_STYLES.expert },
 } satisfies Record<string, BotProfile>
 
 export interface Bot {
@@ -47,10 +57,11 @@ export interface Bot {
   seen: number[] // moment ids it has decided about
   due: { at: number; valence: 1 | -1 }[] // reactions on their way
   nextLook: number // auto: when it next weighs what to put on air
+  coder: Coder // its hands on the terminals
 }
 
 export function makeBot(profile: BotProfile, seed = 1): Bot {
-  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0 }
+  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, coder: makeCoder() }
 }
 
 const GAMES: readonly Source[] = ['gacha', 'overlock', 'roblox']
@@ -140,11 +151,17 @@ function face(s: GameState, bot: Bot): Action[] {
   return out
 }
 
-/** The bot's actions for this moment: on the bench, its layout; live, its layout, mouth and face. */
+/** The bot's actions for this moment: on the bench, its layout and harnesses; live, its layout, mouth, face and code. */
 export function botActions(s: GameState, bot: Bot): Action[] {
-  if (s.clock.phase === 'bench') return layout(s, bot)
+  const code = bot.profile.code
+  if (s.clock.phase === 'bench') return [...layout(s, bot), ...(code ? benchCode(s, code) : [])]
   if (s.clock.phase !== 'live') return []
-  return [...layout(s, bot), ...mouth(s, bot), ...face(s, bot)]
+  const said = mouth(s, bot)
+  if (!code) return [...layout(s, bot), ...said, ...face(s, bot)]
+  startedPlaytest(s, bot.coder)
+  // With no microphone the Say box and the prompts share one keyboard: it types prompts between Say lines.
+  const hands = bot.profile.mic !== 'off' || said.length === 0
+  return [...layout(s, bot), ...said, ...face(s, bot), ...codeActions(s, bot.coder, code, bot.dice, hands)]
 }
 
 export interface DayLog {
@@ -168,7 +185,7 @@ export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void):
   dispatch(s, { type: 'stream/senses', mic: bot.profile.mic, camera: bot.profile.camera })
   for (const a of botActions(s, bot)) dispatch(s, a)
   // The bot's times are clock seconds, which start again at 0 each stream.
-  Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, due: [] })
+  Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, due: [], coder: makeCoder() })
   dispatch(s, { type: 'clock/goLive' })
   const live = (): boolean => s.clock.phase === 'live'
   while (live()) {

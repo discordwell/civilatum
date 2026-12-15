@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, talking } from '../../testkit'
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
+import { buildTo } from '../build'
 import { AUDIENCE, bump, faceFactor, feedAudience, interestTarget, openMoment, sourceValue, viewerTarget } from '.'
 
 /** A stream that holds chat: Gacha Gamblor on air, the microphone hearing talk, a grin on camera. */
@@ -93,7 +94,7 @@ describe('novelty', () => {
   it('makes the game window fresh at each new tier', () => {
     const s = newGame()
     s.audience.novelty.game = 0.5
-    feedAudience(s, { tier: 1 })
+    buildTo(s, 300) // the build reaches tier 1: CAR GAME (1)
     goLive(s)
     playSec(s, 0.1)
     expect(s.audience.novelty.game).toBe(1)

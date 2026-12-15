@@ -1,0 +1,126 @@
+import type { StageKind, StrapId } from './types'
+
+/** Every number the agents run on: harness.md 3 to 6, with bugs at a third of its rates (SPEC 5) and money from economy.md. */
+export const AGENTS = {
+  // ---- cards (harness.md 3), regular mode ----
+  /** Work seconds each stage takes. */
+  stageSec: { plan: 6, build: 20, test: 6, judge: 5, redo: 10 } as Record<StageKind, number>,
+  /** Worker-seconds a second, per agent. */
+  rate: { plan: 0.75, build: 1, test: 0.5, judge: 0.75, redo: 1 } as Record<StageKind, number>,
+  /** Build points a second, one builder at prompt power 1. */
+  pointsPerSec: 2.5,
+  /** A Swarm runs the next card as three; two Swarms in a row, nine. Agent i of a swarmed Builder makes 0.6^i. */
+  swarmN: 3,
+  falloff: 0.6,
+  swarmBugs: 1.3,
+  /** A Builder straight after a Builder is tired: power x0.75, wrong turns x1.3, per Builder before it. */
+  tired: 0.75,
+  tiredTurn: 1.3,
+  /** A Planner: every Builder after it makes 1.1x the points, half the bugs, 0.4x the wrong turns, +0.1 polish. */
+  planPoints: 1.1,
+  planBugs: 0.5,
+  planTurn: 0.4,
+  planPolish: 0.1,
+  /** A Tester finds each hidden logic bug with 1 - 0.4^n (n agents). */
+  testMiss: 0.4,
+  /** A Judge catches each landed wrong turn with 1 - 0.3^n, and lifts polish by 1 - 0.6^n of what it lacks. */
+  judgeMiss: 0.3,
+  judgePolish: 0.6,
+  /** Pass polish: 0.35 + 0.3 x power (+ the Planner's 0.1). */
+  polishBase: 0.35,
+  polishPower: 0.3,
+  /** Known bugs are fixed first: 1.5 work seconds each, shared by the stage's agents. */
+  fixSec: 1.5,
+
+  // ---- bugs: about a third of harness.md's rates (SPEC 5), since each feature holds only its named bugs ----
+  /** Bugs a build point brings, before the Planner and the swarm. harness.md's 0.008, over three. */
+  bugsPerPoint: 0.008 / 3,
+  logicShare: 0.55,
+  /** A landed wrong turn brings a feel bug with this chance (harness.md's 0.5, over three). */
+  turnBug: 0.5 / 3,
+  /** Denying a safe permission brings a logic bug; allowing a risky one may explode and bring a feel bug. */
+  denyBug: 1 / 3,
+  explodeBug: 1 / 3,
+
+  // ---- wrong turns and permission prompts (harness.md 4) ----
+  turnChance: 0.35,
+  /** It shows this many work seconds into a build stage. */
+  turnAt: 8,
+  /** The player has this many real seconds to steer it, or until the stage ends. */
+  steerSec: 8,
+  steerLoss: 0.1,
+  turnLoss: 0.5,
+  /** A ramble (a prompt past 60 characters) is a clearer brief: up to half the wrong turns. */
+  rambleTurn: 0.5,
+  askChance: 0.5,
+  riskyShare: 0.2,
+  explodeChance: 0.5,
+  explodeLoss: 0.3,
+
+  // ---- the Conductor (head ring) ----
+  conductorCost: 1.2,
+  autoPower: 0.85,
+  autoGap: 2,
+  sideQuest: 0.1,
+  sideQuestShare: 0.5,
+  conductorAskSec: 3,
+  conductorRight: 0.6,
+  /** On its own for two minutes, it may look up how to escape its owner: 5% a minute (harness.md 11). */
+  escapeAfterSec: 120,
+  escapePerMin: 0.05,
+
+  // ---- two terminals on one feature: merge conflicts ----
+  sharedPoints: 0.6,
+  sharedBugs: 1.3,
+
+  // ---- prompts (harness.md 4) ----
+  /** Enter sends from 12 characters. Power is full at 60; a ramble goes on to 300 for up to +25%. */
+  minChars: 12,
+  fullChars: 60,
+  rambleChars: 300,
+  rambleBonus: 0.25,
+  /** Mash mode: characters a mashed key puts in. */
+  mashChars: 1,
+  /** A slam re-reads for 1 s per interrupt so far, up to 6; one interrupt fades every 20 s. */
+  slamSec: 1,
+  slamMax: 6,
+  slamFadeSec: 20,
+
+  // ---- money (economy.md; SPEC 4) ----
+  /** Dollars a worker-second, regular mode. */
+  workerSec: 1.2,
+  /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
+  overhead: 1.1,
+  fastSpeed: 2.5,
+  fastCost: 5,
+  caching: 0.75,
+  /** A job starts only if the balance covers this long of its first stage (economy.md). */
+  startGuardSec: 10,
+  /** A job stalled for money resumes once the balance covers this long of it. */
+  resumeSec: 2,
+
+  // ---- the worker cap and terminals ----
+  startCap: 4,
+  maxTerminals: 4,
+
+  // ---- the screen ----
+  /** A working line every 1.4 to 2.8 s (Civilatum's lineGapWork); faster in fast mode. */
+  lineGap: [1.4, 2.8] as [number, number],
+  fastLines: 1.6,
+  keepLines: 30,
+  idleAskSec: 20,
+  /** A stage waiting this long for agents in fast mode is a moment (the PC is screaming). */
+  capMomentSec: 5,
+  /** A burn record counts from this much a minute. */
+  burnRecordMin: 600,
+  burnTau: 60,
+}
+
+/** Sleeves per strap, and the head ring from the Chest Rig up (harness.md 5). */
+export const STRAPS: Record<StrapId, { name: string; slots: number; head: boolean }> = {
+  lanyard: { name: 'Lanyard', slots: 2, head: false },
+  climbing: { name: 'Climbing Harness', slots: 3, head: false },
+  chestRig: { name: 'Chest Rig', slots: 4, head: true },
+  racing: { name: 'Racing Harness', slots: 5, head: true },
+  exo: { name: 'Exo Rig', slots: 6, head: true },
+}
