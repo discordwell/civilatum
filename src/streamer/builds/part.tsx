@@ -1,0 +1,223 @@
+// The builds on their own page: ?game=streamer&only=builds. Pick a tier, switch bugs on, play, report what breaks.
+// A script can do the same through the URL (tier, bugs, seed, bot) and read window.__builds.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { BUG_IDS, BUGS } from './bugs'
+import { botInput } from './bot'
+import { BuildView, type BuildViewHandle } from './BuildView'
+import { BUILDS, FEATURES, TIERS } from './ladder'
+import { bugsOnScreen, playtestReport } from './playtest'
+import type { BugId, FeatureId, PlaytestReport, Tier } from './types'
+import './part.css'
+
+interface PageParams {
+  tier: Tier
+  bugs: BugId[]
+  seed: number
+  bot: boolean
+  /** A fixed size for the Roblox window in CSS pixels, as a desk pane would give it (480x320 early, 840x535 late). */
+  size: { w: number; h: number } | null
+}
+
+/**
+ * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&bot=1&w=480&h=320. `bugs=all` switches every bug on; the tier may be a
+ * build id.
+ */
+export function readParams(search: string): PageParams {
+  const q = new URLSearchParams(search)
+  const t = q.get('tier') ?? '1'
+  const byId = TIERS.find((x) => x.build === t)
+  const n = Number(t)
+  const tier = (byId?.tier ?? (Number.isInteger(n) && n >= 0 && n <= 6 ? n : 1)) as Tier
+  const raw = q.get('bugs') ?? ''
+  const bugs = raw === 'all' ? [...BUG_IDS] : raw.split(',').filter((b): b is BugId => b in BUGS)
+  const seed = Number(q.get('seed') ?? 7)
+  const w = Number(q.get('w'))
+  const h = Number(q.get('h'))
+  const size = w > 0 && h > 0 ? { w, h } : null
+  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, bot: q.get('bot') === '1', size }
+}
+
+function writeParams(p: PageParams): void {
+  const q = new URLSearchParams(location.search)
+  q.set('tier', String(p.tier))
+  q.set('bugs', p.bugs.join(','))
+  q.set('seed', String(p.seed))
+  if (p.bot) q.set('bot', '1')
+  else q.delete('bot')
+  history.replaceState(null, '', `?${q}`)
+}
+
+/**
+ * The keyboard drives the game. Any panel control but a text box hands it back once used, so W drives after a tick in
+ * the bug list and Enter starts the title instead of pressing the tier button again.
+ */
+const handKeysBack = () => (document.activeElement as HTMLElement | null)?.blur()
+const isTextBox = (t: EventTarget) => t instanceof HTMLInputElement && (t.type === 'text' || t.type === 'number')
+
+export default function BuildsPart() {
+  const [params, setParams] = useState(() => readParams(location.search))
+  const [run, setRun] = useState(0)
+  const [report, setReport] = useState<PlaytestReport | null>(null)
+  const [said, setSaid] = useState('')
+  const [, setTick] = useState(0)
+  const view = useRef<BuildViewHandle>(null)
+  const cfg = BUILDS[TIERS[params.tier]!.build]
+  const input = useMemo(() => ({ tier: params.tier, seed: params.seed, bugs: params.bugs }), [params])
+
+  const change = (next: Partial<PageParams>) => {
+    const p = { ...params, ...next }
+    setParams(p)
+    writeParams(p)
+    setReport(null)
+    setRun((r) => r + 1)
+  }
+
+  useEffect(() => {
+    const w = window as unknown as Record<string, unknown>
+    w.__builds = {
+      state: () => view.current?.state(),
+      report: () => view.current && playtestReport(view.current.state()),
+      reportBug: (words?: string) => view.current?.report(words),
+      onScreen: () => view.current && bugsOnScreen(view.current.state()),
+      botWants: () => view.current && botInput(view.current.state()),
+      quit: () => view.current?.quit(),
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return
+      if (e.key === 'r' && !e.repeat) {
+        setReport(null)
+        setRun((r) => r + 1)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    // The side panel's found list and live readouts follow the game at a few frames a second.
+    const id = setInterval(() => setTick((n) => n + 1), 250)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      clearInterval(id)
+    }
+  }, [])
+
+  const s = view.current?.state()
+  const byFeature = new Map<FeatureId, BugId[]>()
+  for (const id of BUG_IDS) byFeature.set(BUGS[id].feature, [...(byFeature.get(BUGS[id].feature) ?? []), id])
+  const toggle = (id: BugId) => change({ bugs: params.bugs.includes(id) ? params.bugs.filter((b) => b !== id) : [...params.bugs, id] })
+  const featureBugs = (f: FeatureId) => byFeature.get(f) ?? []
+
+  return (
+    <main className="bp">
+      <section className="bp-stage">
+        <header className="bp-bar">
+          {/* (user, 2026-12-14) "VIBESLOP is a good name" */}
+          <span className="bp-dot" />
+          <b>VIBESLOP</b>
+          <span className="bp-title">Playtest: {cfg.title}</span>
+          <span className="bp-tag">{cfg.tagline}</span>
+        </header>
+        <div className="bp-window" style={params.size ? { width: params.size.w, height: params.size.h, aspectRatio: 'auto' } : undefined}>
+          <BuildView
+            key={run}
+            ref={view}
+            input={input}
+            bot={params.bot}
+            onReport={(r) => setReport(r)}
+          />
+        </div>
+        <p className="bp-keys">
+          <kbd>WASD</kbd> drive, and flip or roll in the air · <kbd>H</kbd> horn · <kbd>B</kbd> or click: report a bug ·{' '}
+          <kbd>1</kbd> <kbd>2</kbd> answer a card · <kbd>P</kbd> pause · <kbd>Esc</kbd> stop · <kbd>R</kbd> play again.
+          Packing: arrows, <kbd>Space</kbd> pack, <kbd>Q</kbd> turn, <kbd>Tab</kbd> skip, <kbd>Enter</kbd> drive.
+        </p>
+      </section>
+
+      <aside className="bp-panel" onClick={(e) => isTextBox(e.target) || handKeysBack()}>
+        <h1>VIBESLOP builds</h1>
+        <p className="bp-sub">The Roblox game xQc is vibe coding, one build per tier.</p>
+        <div className="bp-tiers" role="radiogroup" aria-label="Tier">
+          {TIERS.map((t) => (
+            <button
+              key={t.tier}
+              type="button"
+              role="radio"
+              aria-checked={t.tier === params.tier}
+              className={t.tier === params.tier ? 'bp-on' : ''}
+              onClick={() => change({ tier: t.tier })}
+            >
+              <small>{t.tier}</small>
+              {t.title}
+            </button>
+          ))}
+        </div>
+
+        <h2>
+          Bugs switched on <span>{params.bugs.filter((b) => cfg.features.includes(BUGS[b].feature)).length}</span>
+          <button type="button" className="bp-link" onClick={() => change({ bugs: BUG_IDS.filter((b) => cfg.features.includes(BUGS[b].feature)) })}>
+            all
+          </button>
+          <button type="button" className="bp-link" onClick={() => change({ bugs: [] })}>
+            none
+          </button>
+        </h2>
+        <div className="bp-bugs">
+          {cfg.features.length === 0 && <p className="bp-sub">An empty baseplate has nothing to break.</p>}
+          {cfg.features.map((f) => (
+            <fieldset key={f}>
+              <legend>{FEATURES[f].name}</legend>
+              {featureBugs(f).map((id) => (
+                <label key={id} className={s?.seen[id] ? 'bp-seen' : ''}>
+                  <input type="checkbox" checked={params.bugs.includes(id)} onChange={() => toggle(id)} />
+                  <span>{BUGS[id].name}</span>
+                  <em className={`bp-sev-${BUGS[id].severity}`}>{BUGS[id].severity}</em>
+                </label>
+              ))}
+            </fieldset>
+          ))}
+        </div>
+
+        <div className="bp-row">
+          <label className="bp-check">
+            <input type="checkbox" checked={params.bot} onChange={() => change({ bot: !params.bot })} /> Let the bot drive
+          </label>
+          <label className="bp-seed">
+            Seed{' '}
+            <input
+              type="number"
+              value={params.seed}
+              onChange={(e) => change({ seed: Number(e.target.value) || 0 })}
+              onKeyDown={(e) => e.key === 'Enter' && handKeysBack()}
+            />
+          </label>
+        </div>
+
+        <h2>Report what broke</h2>
+        <form
+          className="bp-say"
+          onSubmit={(e) => {
+            e.preventDefault()
+            view.current?.report(said)
+            setSaid('')
+            handKeysBack()
+          }}
+        >
+          <input value={said} onChange={(e) => setSaid(e.target.value)} placeholder="the wheels came off" aria-label="Say or type what broke" />
+          <button type="button" onClick={() => view.current?.report()}>
+            Report bug
+          </button>
+        </form>
+        <ul className="bp-found">
+          {s?.found.map((b) => <li key={b}>{BUGS[b].name}</li>)}
+          {s && s.found.length === 0 && <li className="bp-sub">Nothing reported yet.</li>}
+        </ul>
+
+        {report && (
+          <details className="bp-report" open>
+            <summary>
+              Playtest report: {report.endReason}, {report.goalReached ? 'goal reached' : 'goal not reached'}
+            </summary>
+            <pre>{JSON.stringify({ ...report, moments: `${report.moments.length} moments` }, null, 1)}</pre>
+          </details>
+        )}
+      </aside>
+    </main>
+  )
+}

@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest'
+import { BUG_IDS } from './bugs'
+import { botInput, botWantsReport } from './bot'
+import { REPORT_WINDOW } from './core'
+import { quit, step } from './engine'
+import { botPlaytest, bugsOnScreen, bugsThatCanShow, playtestReport, reportBug, startPlaytest } from './playtest'
+import { distanceFromHome } from './hudText'
+import { afterPacking, play } from './testkit'
+import { NO_INPUT, type DriveState } from './types'
+
+// The playtest session: which bugs can show, when one is on screen, the 3 second window, and the report.
+
+/** CAR GAME (1) with the car parked: the floor vanishes under it, it falls into the void and respawns in the sky. */
+function parkedWithFall(): DriveState {
+  const s = startPlaytest({ tier: 1, seed: 3, bugs: ['fallThrough', 'hornStuck', 'steerInverted'] })
+  // Run until the fall has shown and stopped showing.
+  while (!(s.seen.fallThrough && s.t > s.seen.fallThrough.until)) step(s, NO_INPUT)
+  return s
+}
+
+const until = (s: DriveState, t: number) => {
+  while (s.t < t) step(s, NO_INPUT)
+}
+
+describe('a playtest', () => {
+  it('switches on only the bugs whose feature the build has', () => {
+    expect(bugsThatCanShow(1, ['wheelsOff', 'grandmaRoof', 'iceRoad'])).toEqual(['wheelsOff'])
+    expect(bugsThatCanShow(4, ['wheelsOff', 'grandmaRoof', 'cargoYeet'])).toEqual(['wheelsOff', 'grandmaRoof'])
+    expect(startPlaytest({ tier: 6, seed: 1, bugs: BUG_IDS }).bugs).toHaveLength(34)
+  })
+
+  it('knows a bug is on screen while it shows and not after', () => {
+    const s = parkedWithFall()
+    expect(bugsOnScreen(s)).toEqual(['hornStuck'])
+    const fell = startPlaytest({ tier: 1, seed: 3, bugs: ['fallThrough'] })
+    while (fell.car.pos[1] > -3) step(fell, NO_INPUT)
+    expect(bugsOnScreen(fell)).toEqual(['fallThrough'])
+  })
+
+  it('files a bug reported within 3 seconds of it leaving the screen', () => {
+    const s = parkedWithFall()
+    until(s, s.seen.fallThrough!.until + REPORT_WINDOW - 0.2)
+    expect(reportBug(s)).toEqual(['fallThrough', 'hornStuck'])
+  })
+
+  it('does not file a bug reported after its 3 seconds, or one that never showed', () => {
+    const s = parkedWithFall()
+    until(s, s.seen.fallThrough!.until + REPORT_WINDOW + 0.2)
+    expect(reportBug(s)).toEqual(['hornStuck'])
+    const r = playtestReport(s)
+    expect(r.bugs).toEqual([
+      { id: 'fallThrough', sightings: 1, found: false },
+      { id: 'hornStuck', sightings: 1, found: true },
+      { id: 'steerInverted', sightings: 0, found: false },
+    ])
+  })
+
+  it('narrows a report to the bugs its words name', () => {
+    const s = parkedWithFall()
+    expect(reportBug(s, 'turn off that HONK')).toEqual(['hornStuck'])
+    expect(reportBug(s, 'the steering is backwards')).toEqual([])
+    expect(reportBug(s, 'the car fell through the floor')).toEqual(['fallThrough'])
+  })
+
+  it('files each bug once, and roasts a report only when nothing broken is on screen', () => {
+    const s = startPlaytest({ tier: 1, seed: 3, bugs: ['hornStuck'] })
+    step(s, NO_INPUT)
+    expect(reportBug(s)).toEqual(['hornStuck'])
+    expect(reportBug(s)).toEqual([])
+    expect(s.toasts.at(-1)?.text).toBe('Already noted: The horn never stops')
+    expect(s.moments.filter((m) => m.kind === 'falseReport')).toHaveLength(0)
+    const clean = startPlaytest({ tier: 1, seed: 3, bugs: [] })
+    step(clean, NO_INPUT)
+    expect(reportBug(clean)).toEqual([])
+    expect(clean.toasts.at(-1)?.text).toBe('Nothing broken there')
+    expect(clean.moments.filter((m) => m.kind === 'falseReport')).toHaveLength(1)
+  })
+
+  it('reports exactly the bugs that were on screen and reported in time, over a whole messy playtest', () => {
+    // An all-bugs Flip Lot with a player who reports every 2.5 s. The truth comes from the screen each tick, kept
+    // apart from the playtest's own bookkeeping: when did each bug last show?
+    const s = startPlaytest({ tier: 3, seed: 9, bugs: BUG_IDS })
+    const lastShown: Partial<Record<string, number>> = {}
+    const expected = new Set<string>()
+    for (let i = 0; i < 60 * 60 && s.phase !== 'over'; i++) {
+      step(s, botInput(s))
+      for (const b of bugsOnScreen(s)) lastShown[b] = s.t
+      if (i % 150 === 149) {
+        const due = s.bugs.filter((b) => lastShown[b] !== undefined && s.t - lastShown[b]! <= REPORT_WINDOW + 1e-9 && !expected.has(b))
+        due.forEach((b) => expected.add(b))
+        expect(new Set(reportBug(s))).toEqual(new Set(due))
+      }
+    }
+    const r = playtestReport(s)
+    expect(new Set(r.bugs.filter((b) => b.found).map((b) => b.id))).toEqual(expected)
+    expect(expected.size).toBeGreaterThan(5)
+    // Every bug that showed has sightings, and nothing found that never showed.
+    for (const b of r.bugs) if (b.found) expect(b.sightings).toBeGreaterThan(0)
+  })
+
+  it('stamps only the features none of whose bugs showed, and only when the goal is reached', () => {
+    const clean = playtestReport(play(4, [], 120))
+    expect(clean.stamped).toEqual(['car', 'track', 'blockyWorld', 'ramps', 'tricks', 'family', 'longRoad', 'supplies'])
+    const cubes = playtestReport(play(4, ['familyCubes', 'hornStuck'], 120))
+    expect(cubes.goalReached).toBe(true)
+    expect(cubes.stamped).toEqual(['track', 'blockyWorld', 'ramps', 'tricks', 'longRoad', 'supplies'])
+    const blocked = playtestReport(play(2, ['gatesShuffled'], 60))
+    expect(blocked.goalReached).toBe(false)
+    expect(blocked.stamped).toEqual([])
+  })
+
+  it('hands the simulation moments for the stream: gags, filed bugs, tricks, a crash and the goal', () => {
+    const s = play(3, ['everythingKickflip'], 60, botInput, {
+      each: (x) => {
+        if (botWantsReport(x)) reportBug(x)
+      },
+    })
+    const kinds = new Set(playtestReport(s).moments.map((m) => m.kind))
+    // The bot clips the end of the bus once on its way round.
+    expect(kinds).toEqual(new Set(['gag', 'filed', 'trick', 'crash', 'goal']))
+    const gag = s.moments.find((m) => m.kind === 'gag')
+    expect(gag).toMatchObject({ bug: 'everythingKickflip', weight: 3 })
+  })
+
+  it('ends on Esc with what was played, and nothing moves after', () => {
+    const s = play(5, [], 20)
+    expect(s.phase).toBe('drive')
+    quit(s)
+    const r = playtestReport(s)
+    expect(r.endReason).toBe('quit')
+    expect(r.seconds).toBeGreaterThan(10)
+    const z = s.car.pos[2]
+    step(s, { ...NO_INPUT, throttle: 1 })
+    expect(s.car.pos[2]).toBe(z)
+  })
+
+  it('runs whole with no screen and no person, for a simulation playing by itself', () => {
+    expect(botPlaytest({ tier: 1, seed: 2, bugs: [] })).toMatchObject({ goalReached: true, stamped: ['car'] })
+    const messy = botPlaytest({ tier: 6, seed: 2, bugs: BUG_IDS })
+    expect(messy.endReason).not.toBeNull()
+    expect(messy.bugs.filter((b) => b.found).length).toBeGreaterThan(3)
+  })
+})
+
+// verify-builds-r1 found Last Exit's end card saying 347 m (the path driven, crashes included) beside a HUD saying 287 m
+// from home.
+it('on the highway the report counts metres from home, as the HUD does, not the path driven', () => {
+  const weave = afterPacking((s) => ({ ...NO_INPUT, throttle: 1, steer: Math.sin(s.t * 0.6) }))
+  const s = play(6, [], 300, weave)
+  expect(s.phase).toBe('over')
+  expect(s.stats.distance - distanceFromHome(s)).toBeGreaterThan(20)
+  expect(playtestReport(s).distance).toBe(distanceFromHome(s))
+  const lot = play(3, [], 20, weave)
+  expect(playtestReport(lot).distance).toBe(Math.round(lot.stats.distance))
+})

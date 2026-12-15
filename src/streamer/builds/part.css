@@ -1,0 +1,281 @@
+/* The builds' own page: Streamer Mode's studio (look.md's petrol and glass), with the Roblox window and a panel. */
+
+html,
+body {
+  margin: 0;
+  background: #051317;
+}
+
+.bp {
+  --petrol-0: #051317;
+  --petrol-1: #0a262c;
+  --petrol-2: #11414a;
+  --glass: rgba(13, 22, 26, 0.86);
+  --glass-bar: rgba(24, 36, 41, 0.92);
+  --line: rgba(214, 236, 240, 0.08);
+  --line-2: rgba(214, 236, 240, 0.15);
+  --text: #e9eff0;
+  --text-2: #a2b4b9;
+  --text-3: #6d8187;
+  --live: #ff3d4a;
+  --good: #4fe0a4;
+  --wait: #f2c14e;
+  --bad: #ff6a6a;
+  --hype: #ff8f3f;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24px;
+  background: radial-gradient(ellipse at 18% 0%, rgba(150, 214, 212, 0.16), transparent 55%),
+    linear-gradient(160deg, var(--petrol-2), var(--petrol-1) 45%, var(--petrol-0));
+  color: var(--text);
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+}
+
+.bp kbd {
+  font: 500 0.78em 'Martian Mono Variable', ui-monospace, monospace;
+  padding: 0.1em 0.4em;
+  border-radius: 4px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* ---- the Roblox window */
+.bp-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.bp-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px 12px 0 0;
+  background: var(--glass-bar);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  font-size: 14px;
+}
+.bp-dot {
+  align-self: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--live);
+}
+.bp-bar b {
+  font-stretch: 125%;
+  letter-spacing: 0.02em;
+}
+.bp-title {
+  font-weight: 600;
+}
+.bp-tag {
+  color: var(--text-2);
+}
+.bp-window {
+  aspect-ratio: 16 / 10;
+  max-height: calc(100vh - 150px);
+  border-radius: 0 0 12px 12px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.22), 0 14px 30px -10px rgba(0, 0, 0, 0.5);
+}
+.bp-keys {
+  margin: 12px 2px 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+/* ---- the panel */
+.bp-panel {
+  align-self: start;
+  padding: 18px 18px 20px;
+  border-radius: 12px;
+  background: var(--glass);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 14px 30px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(24px) saturate(140%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  box-sizing: border-box;
+}
+.bp-panel h1 {
+  margin: 0;
+  font-size: 22px;
+  font-stretch: 125%;
+}
+.bp-panel h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 18px 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+}
+.bp-panel h2 span {
+  color: var(--text);
+}
+.bp-sub {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.bp-link {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+.bp-link + .bp-link {
+  margin-left: 0;
+}
+.bp-tiers {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+}
+.bp-tiers button {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  font: 600 14px 'Archivo Variable', system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.bp-tiers button small {
+  width: 14px;
+  color: var(--text-3);
+  font: 500 11px 'Martian Mono Variable', ui-monospace, monospace;
+}
+.bp-tiers button:hover {
+  border-color: var(--line-2);
+}
+.bp-tiers .bp-on {
+  border-color: var(--hype);
+  background: rgba(255, 143, 63, 0.14);
+}
+.bp-tiers .bp-on small {
+  color: var(--hype);
+}
+.bp-bugs fieldset {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+.bp-bugs legend {
+  padding: 0;
+  margin-bottom: 2px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.bp-bugs label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+.bp-bugs label span {
+  flex: 1;
+}
+.bp-bugs label.bp-seen span::after {
+  content: ' (showed)';
+  color: var(--wait);
+}
+.bp-bugs em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.bp-bugs em.bp-sev-blocker {
+  color: var(--bad);
+}
+.bp-bugs em.bp-sev-major {
+  color: var(--wait);
+}
+.bp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.bp-seed input {
+  width: 64px;
+  margin-left: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  font: 500 12px 'Martian Mono Variable', ui-monospace, monospace;
+}
+.bp-say {
+  display: flex;
+  gap: 6px;
+}
+.bp-say input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.bp-say button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--live);
+  color: #fff;
+  font: 700 13px 'Archivo Variable', system-ui, sans-serif;
+  cursor: pointer;
+}
+.bp-found {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.bp-found li::marker {
+  color: var(--good);
+}
+.bp-report {
+  margin-top: 14px;
+  font-size: 12px;
+}
+.bp-report summary {
+  cursor: pointer;
+  color: var(--text-2);
+}
+.bp-report pre {
+  max-height: 260px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.3);
+  font: 400 11px/1.4 'Martian Mono Variable', ui-monospace, monospace;
+}
+
+@media (max-width: 1000px) {
+  .bp {
+    grid-template-columns: 1fr;
+  }
+}

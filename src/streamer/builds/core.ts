@@ -1,0 +1,92 @@
+import { BUGS } from './bugs'
+import { BUILDS } from './ladder'
+import type { Vec3 } from './math'
+import type { BugId, BuildConfig, DriveState, EndReason, FeatureId, Moment } from './types'
+
+// What every part of the engine shares: the tick, the build's config, the bug switches, and how a bug shows itself.
+
+export const DT = 1 / 60
+export const GRAVITY = 18
+/** How long after a bug was last on screen a report still counts for it (SPEC 5: within 3 seconds). */
+export const REPORT_WINDOW = 3
+/** A bug off screen this long and back again is a new sighting, and a new gag for chat. */
+const EPISODE_GAP = 1
+
+export const configOf = (s: DriveState): BuildConfig => BUILDS[s.build]
+export const has = (s: DriveState, f: FeatureId): boolean => configOf(s).features.includes(f)
+export const on = (s: DriveState, bug: BugId): boolean => s.bugs.includes(bug)
+/** Seconds of driving so far. */
+export const driveTime = (s: DriveState): number => (s.phase === 'drive' || s.phase === 'over' ? s.t - s.driveStart : 0)
+
+/**
+ * The bug is on screen now. `hold` keeps it there for a while after an event (a trick named wrong stays readable for
+ * as long as its toast). This is the only way a playtest learns a bug showed, so finding one always means "it showed
+ * and you reacted".
+ */
+export function glimpse(s: DriveState, bug: BugId, at: Vec3, hold = 0): void {
+  if (!on(s, bug)) return
+  const g = s.seen[bug]
+  const until = s.t + hold
+  if (!g) {
+    s.seen[bug] = { first: s.t, until, episodes: 1, at: [...at] }
+    moment(s, { kind: 'gag', t: s.t, bug, weight: BUGS[bug].fun >= 0.8 ? 4 : 3 })
+    return
+  }
+  if (s.t > g.until + EPISODE_GAP) {
+    g.episodes++
+    moment(s, { kind: 'gag', t: s.t, bug, weight: 1 })
+  }
+  g.until = Math.max(g.until, until)
+  g.at = [...at]
+}
+
+export function moment(s: DriveState, m: Moment): void {
+  s.moments.push(m)
+}
+
+export function toast(s: DriveState, text: string): void {
+  s.toasts.push({ t: s.t, text })
+  if (s.toasts.length > 12) s.toasts.shift()
+}
+
+export function end(s: DriveState, why: EndReason): void {
+  if (s.phase === 'over') return
+  s.phase = 'over'
+  s.endReason = why
+  s.paused = false
+  s.card = null
+  const words: Record<EndReason, string> = {
+    time: s.build === 'baseplate' ? 'There is nothing to play yet' : 'Time',
+    goal: 'Finished',
+    fuel: 'Out of gas',
+    storm: 'The storm caught you',
+    quit: 'Quit',
+  }
+  toast(s, words[why])
+  if (s.build === 'baseplate') moment(s, { kind: 'emptyBaseplate', t: s.t, weight: 1 })
+}
+
+export function reachGoal(s: DriveState): void {
+  if (s.goalReached) return
+  s.goalReached = true
+  const goal = configOf(s).goal
+  toast(s, goal.kind === 'reach' ? 'YOU WIN (probably)' : goal.kind === 'lap' ? 'LAP COMPLETE' : 'Goal reached')
+  moment(s, { kind: 'goal', t: s.t, weight: 5 })
+  if (goal.kind !== 'score' && goal.kind !== 'distance') end(s, 'goal')
+}
+
+/** Bugs on screen at this moment. */
+export function bugsOnScreen(s: DriveState): BugId[] {
+  return s.bugs.filter((b) => {
+    const g = s.seen[b]
+    return g !== undefined && s.t <= g.until
+  })
+}
+
+/** Bugs a report would file now: on screen, or on screen within the last 3 seconds, and not reported yet. */
+export function reportable(s: DriveState): BugId[] {
+  return s.bugs.filter((b) => {
+    const g = s.seen[b]
+    return g !== undefined && !s.found.includes(b) && s.t <= g.until + REPORT_WINDOW
+  })
+}
