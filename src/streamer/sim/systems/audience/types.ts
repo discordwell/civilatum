@@ -23,7 +23,7 @@ export interface AudienceInputs {
   overlock: { perf: number; autopilot: boolean; idle: boolean }
   /** Share of the chat asks closed in the last 60 s that the player answered; null when none closed. Set by chat. */
   asksAnswered: number | null
-  /** poteto and the OpenAI guy are in chat: code on stream is worth at least 1.7 and does not wear. Set by the inbox. */
+  /** poteto and trq212 are in chat: code on stream is worth at least 1.7 and does not wear. Set by the inbox. */
   guests: boolean
   /** A sponsor's ad read is under way: content is worth 0.6, or 0.9 while you grin. Set by the inbox. */
   adRead: boolean

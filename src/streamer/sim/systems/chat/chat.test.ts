@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../bot'
 import type { BotProfile } from '../../bot'
 import { createGame } from '../../core'
-import { act, both, goLive, newGame, playSec, playUntil, stateProblems, talking } from '../../testkit'
+import { act, both, goLive, newGame, playSec, playUntil, spinning, stateProblems, talking } from '../../testkit'
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
 import { SHAPE_TARGET } from '../../../content/chat'
@@ -20,9 +20,11 @@ function live(seed = 1): GameState {
   return s
 }
 
-const rainbowUp = (s: GameState): void => void playUntil(s, (x) => x.chat.rainbow !== null, talking)
+/** Talking, and dropping a ball a second while Gacha Gamblor is on air: an unplayed machine sinks the stream. */
+const streaming: Script = both(talking, spinning)
+const rainbowUp = (s: GameState): void => void playUntil(s, (x) => x.chat.rainbow !== null, streaming)
 const askUp = (s: GameState, kind: Ask['kind'] = 'question'): Ask => {
-  playUntil(s, (x) => x.chat.asks.some((a) => a.kind === kind), talking)
+  playUntil(s, (x) => x.chat.asks.some((a) => a.kind === kind), streaming)
   return s.chat.asks.find((a) => a.kind === kind)!
 }
 const rightReply = (a: Ask): number => a.replies.findIndex((_, i) => i !== a.wrong)
@@ -138,7 +140,8 @@ describe('asks', () => {
 
   it('a reply key with nothing selected answers the oldest ask', () => {
     const s = live()
-    const a = askUp(s)
+    askUp(s)
+    const a = s.chat.asks[0]!
     act(s, { type: 'chat/reply', option: rightReply(a) })
     expect(s.chat.asks.includes(a)).toBe(false)
     expect(s.chat.today.answered).toBe(1)
@@ -176,7 +179,7 @@ describe('asks', () => {
     expect(d.wants).toBe('anything')
     const before = s.audience.interest
     act(s, { type: 'desk/show', pane: 'gacha' })
-    playSec(s, 0.2, talking)
+    playSec(s, 0.2, streaming)
     expect(s.chat.asks.includes(d)).toBe(false)
     expect(s.audience.interest).toBeGreaterThan(before + CHAT.demandPoints - 1)
   })

@@ -1,7 +1,7 @@
 // The guests: buzz from code on stream, Tibo's email when it is full, and the visit with its lines to answer.
 import { describe, expect, it } from 'vitest'
 import { GUEST_GOODBYES, GUEST_LINES, MAIL_BY_ID } from '../../../content/mail'
-import { act, goLive, newGame, playSec, playUntil, talking } from '../../testkit'
+import { act, both, goLive, newGame, playSec, playUntil, replying, talking } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
 import { feedAudience, openMoment, sourceValue } from '../audience'
 import { workerCap } from '../upgrades'
@@ -169,6 +169,23 @@ describe('the visit', () => {
     act(s, { type: 'guests/answer', id: line.id, option: line.def.ask!.wrong })
     expect(s.audience.interest).toBeCloseTo(before - 1, 5)
     expect(s.guests.visit!.endsAt).toBeCloseTo(ends - 7.5, 5)
+  })
+
+  // Regression (integrate): the guests and chat were built apart, and the guests' lines never reached chat, so chat
+  // neither showed them nor cooled when they were left on read.
+  it('come into chat in their colours, and a line left on read counts against the share of asks answered', () => {
+    const s = codeStream()
+    invited(s)
+    accept(s)
+    const readingChat = both(talking, replying) // every one of chat's own asks answered
+    playUntil(s, (x) => openLine(x) !== null, readingChat)
+    const line = openLine(s)!
+    const inChat = (x: GameState) => x.chat.log.some((l) => l.kind === 'msg' && l.paint === 'guest' && l.text === line.def.text)
+    expect(inChat(s)).toBe(true)
+    const missed = playUntil(s, (x) => openLine(x) === null, readingChat)
+    expect(missed.some((e) => e.type === 'guests/missed')).toBe(true)
+    playSec(s, 0.1, readingChat)
+    expect(s.audience.inputs.asksAnswered).toBeLessThan(1)
   })
 
   it('takes an answer by saying the guest\'s name, or by a Say line sent to them', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BotKind } from '../../../overlock/bot'
 import { makeReport } from '../../../overlock/report'
 import { createOverlock } from '../../../overlock/engine'
-import { act, both, goLive, newGame, playSec, playUntil, spinning, talking } from '../../testkit'
+import { act, both, goLive, newGame, playSec, playUntil, replying, spinning, talking } from '../../testkit'
 import type { Script } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
 import { TICK_SEC } from '../../types'
@@ -99,8 +99,8 @@ describe("the owner's intent", () => {
     const played = live({ day: 2 })
     const empty = live({ day: 2, overlock: false })
     const money = played.money.balance
-    const a = avgInterest(played, 90, both(talking, smile, playing('skilled')))
-    const b = avgInterest(empty, 90, both(talking, smile))
+    const a = avgInterest(played, 90, both(talking, smile, replying, playing('skilled')))
+    const b = avgInterest(empty, 90, both(talking, smile, replying))
     expect(a).toBeGreaterThan(b + 30)
     expect(a).toBeGreaterThan(60)
     expect(played.money.spent).toBe(0)
@@ -136,8 +136,8 @@ describe("the owner's intent", () => {
       s.money.balance = 0
       s.audience.interest = 30
     }
-    playUntil(atMachine, () => false, both(talking, smile, spinning))
-    playUntil(onOverlock, () => false, both(talking, smile, playing('skilled')))
+    playUntil(atMachine, () => false, both(talking, smile, replying, spinning))
+    playUntil(onOverlock, () => false, both(talking, smile, replying, playing('skilled')))
     expect(atMachine.clock.endedBy).toBe('dead')
     expect(onOverlock.clock.endedBy).toBe('time')
     expect(onOverlock.audience.today.closeInterest).toBeGreaterThan(45) // from 30

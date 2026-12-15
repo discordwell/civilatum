@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import { MAILS, MAIL_BY_ID } from '../../../content/mail'
 import { dispatch } from '../../core'
-import { act, goLive, newGame, nextDay, playSec, playStream, playUntil, talking } from '../../testkit'
+import { act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, spinning, talking } from '../../testkit'
 import type { GameState } from '../../types'
 import { feedAudience, sourceValue } from '../audience'
+import { GACHA } from '../gacha'
 import { INBOX, deliver, replyOf } from './index'
 
 /** Deliver a mail now and open it. */
@@ -130,7 +131,7 @@ describe('choosing', () => {
 describe("a sponsor's strings cost what they say", () => {
   it('an ad read pays once it is talked through on stream, and makes the stream duller while it runs', () => {
     const s = live()
-    act(s, { type: 'desk/show', pane: 'gacha' })
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' }) // worth watching with no play and no spending
     playSec(s, 20, talking)
     const id = arrive(s, 'juicer-energy')
     respond(s, id)
@@ -241,10 +242,10 @@ describe("a sponsor's strings cost what they say", () => {
     s.audience.fans = 60_000
     respond(s, arrive(s, 'gamblor-high-roller'))
     act(s, { type: 'desk/show', pane: 'gacha' })
-    playSec(s, 40, talking)
+    playSec(s, 40, both(talking, spinning))
     expect(s.money.today.income.sponsors).toBe(0)
-    feedAudience(s, { gacha: { rate: 1, bet: 1, auto: false } })
-    playSec(s, 31, talking)
+    act(s, { type: 'gacha/bet', bet: GACHA.bets[1]! }) // $100, open at 50,000 fans
+    playSec(s, 31, both(talking, spinning))
     expect(s.money.today.income.sponsors).toBe(7000)
   })
 
@@ -261,6 +262,17 @@ describe("a sponsor's strings cost what they say", () => {
     act(broken, { type: 'desk/show', pane: 'overlock' })
     playUntil(broken, () => false, talking)
     expect(broken.money.today.income.sponsors).toBe(0)
+  })
+
+  // Regression (integrate): the inbox ran after money, so an exclusive paid at midnight after the day had closed and
+  // the summary's net left it out.
+  it('pays an exclusive before the day closes, so the day\'s net counts it', () => {
+    const s = live()
+    s.clock.day = 2
+    respond(s, arrive(s, 'gridfall-exclusive'))
+    playUntil(s, () => false, talking)
+    expect(s.money.today.income.sponsors).toBe(8000)
+    expect(s.money.today.closeBalance).toBe(s.money.balance)
   })
 
   it('a terminal on stream for a sponsor is cheap on day 1 and costly mid-run, as its email says', () => {
