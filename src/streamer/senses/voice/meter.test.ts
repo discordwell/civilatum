@@ -1,5 +1,7 @@
 // The voice meter, fed synthesized microphone audio through the same analyser the browser uses.
 import { describe, expect, it } from 'vitest'
+import creakyVoice from './test/creaky-voice.hops.json'
+import softLead from './test/soft-lead.hops.json'
 import {
   chiptuneLead,
   concat,
@@ -8,6 +10,7 @@ import {
   listen,
   mix,
   music,
+  replay,
   room,
   share,
   slidingNotes,
@@ -17,6 +20,9 @@ import {
 
 const talking = (r: { talking: boolean }) => r.talking
 const yelling = (r: { yelling: boolean }) => r.yelling
+/** Readings inside the fixture's labelled segments (seconds from its first hop). */
+const within = (h: ReturnType<typeof replay>, segments: number[][]) =>
+  h.readings.filter((r) => segments.some(([a, b]) => r.atMs / 1000 > a && r.atMs / 1000 <= b))
 
 describe('talking', () => {
   it('reads speech as talking, soon after it starts', () => {
@@ -81,6 +87,15 @@ describe('talking', () => {
     expect(share(heard.between(3, 11), talking)).toBeLessThan(0.05)
   })
 
+  // Regression from verify-voice-r3 (2026-12-14): 'Lines of Code' (OpenGameArt) from 117 s, a soft melodic lead, read
+  // as talking for its first 3 s (20..23% of a 14 s excerpt). Its first notes slid like a voice, and each voiced hop
+  // after them added voice evidence until the sum held itself. The fixture is the analyser's hops of that excerpt.
+  it('reads a soft legato lead from cold as talking for a second at most, since it never dips the way speech does', () => {
+    const heard = replay(softLead.hops)
+    const music = within(heard, softLead.segments)
+    expect(music.filter(talking).length * 0.05).toBeLessThan(1.4) // 10% of the verifier's excerpt
+  })
+
   it('does not read music whose every note slides into pitch as talking', () => {
     const heard = listen(concat(room(1), slidingNotes(8)))
     expect(share(heard.between(2, 9), talking)).toBeLessThan(0.05)
@@ -96,6 +111,16 @@ describe('talking', () => {
     expect(share(typing.between(1.3, 5), talking)).toBeGreaterThan(0.85)
     const tune = listen(concat(room(1), mix(voice(4, { db: -22 }), music(4, { db: -34 }))))
     expect(share(tune.between(1.3, 5), talking)).toBeGreaterThan(0.85)
+  })
+})
+
+// Regression from verify-voice-r3 (2026-12-14): 6 of 11 real speakers read under 90% talking, a deep, creaky voice
+// 73%. Their voices put a fifth of their hops at a pitch clarity of 0.5..0.7, under the 0.7 the meter asked for, and
+// room noise in their pauses read as drums. The fixture is the analyser's hops of that voice (BBC voice project).
+describe('real voices', () => {
+  it('reads a deep, creaky voice in a noisy room as talking for 90% of its speech', () => {
+    const heard = replay(creakyVoice.hops)
+    expect(share(within(heard, creakyVoice.segments), talking)).toBeGreaterThan(0.9)
   })
 })
 
@@ -124,7 +149,7 @@ describe('yelling', () => {
   it('reads a yell as yelling only above the calibrated level', () => {
     const normal = -30
     const heard = listen(
-      concat(room(0.5), voice(3, { db: normal }), room(1), yell(normal + 4), room(1), yell(normal + 12), room(1)),
+      concat(room(0.5), voice(3, { db: normal }), room(1), yell(normal + 4), room(1), yell(normal + 14), room(1)),
       { calibrate: true },
     )
     const done = heard.of('calibration').find((e) => e.calibration.phase === 'done')
@@ -136,6 +161,26 @@ describe('yelling', () => {
     expect(yells[0].atMs).toBeGreaterThan(6700)
     expect(yells[0].atMs).toBeLessThan(7400)
     expect(share(heard.between(7, 7.7), yelling)).toBeGreaterThan(0.6)
+  })
+
+  // Regression from verify-voice-r3 (2026-12-14): once calibrated, a line spoken 6 dB louder raised a yell on its
+  // stressed word (+9.8 dB, 2.9 semitones up) in 3 of 6 runs, and real talkers' stressed words in plain conversation
+  // raised 7 in 11 talkers. A stressed syllable is louder and higher than the median voice for a moment; a yell holds.
+  it('once calibrated, a line spoken 6 dB louder with stressed words is not a yell', () => {
+    const lean = voice(3, { db: -24, stressDb: 6, stressSemitones: 4, seed: 5 })
+    const heard = listen(concat(room(0.5), voice(3, { db: -30 }), room(1), lean, room(1)), { calibrate: true })
+    expect(heard.of('yell')).toEqual([])
+  })
+
+  it('once calibrated, normal talk with emphatic stress and pitch accents is not a yell', () => {
+    const emphatic = voice(6, { db: -30, stressDb: 8, stressSemitones: 5, seed: 6 })
+    const heard = listen(concat(room(0.5), voice(3, { db: -30 }), room(1), emphatic, room(1)), { calibrate: true })
+    expect(heard.of('yell')).toEqual([])
+  })
+
+  it('without calibration, emphatic talk into a hot microphone is not a yell', () => {
+    const heard = listen(concat(room(1), voice(6, { db: -22, stressDb: 8, stressSemitones: 5, seed: 6 }), room(1)))
+    expect(heard.of('yell')).toEqual([])
   })
 
   it('does not read talking louder at the same pitch as a yell once calibrated', () => {
@@ -154,10 +199,10 @@ describe('yelling', () => {
     expect(heard.of('yell')).toEqual([])
   })
 
-  // Regression from verify-voice-r2 (2026-12-14): a one-word yell ("WHAT", 0.3 s) was missed in 4 runs of 4; it was
-  // over before a slow loudness and a 150 ms hold could call it, and it rose only a semitone.
+  // Regression from verify-voice-r2 (2026-12-14): a one-word yell ("WHAT", 0.3 s, +15.5 dB) was missed in 4 runs of 4;
+  // it was over before a slow loudness could call it, and it rose only a semitone.
   it('once calibrated, hears a one-word yell while it lasts, even when its pitch barely rises', () => {
-    const word = voice(0.35, { f0: 120 * 2 ** (1 / 12), db: -18, seed: 9 })
+    const word = voice(0.35, { f0: 120 * 2 ** (1 / 12), db: -15, seed: 9 })
     const heard = listen(concat(room(0.5), voice(3, { db: -30 }), room(1), word, room(1)), { calibrate: true })
     const yells = heard.of('yell')
     expect(yells).toHaveLength(1)
@@ -191,7 +236,7 @@ describe('yelling', () => {
   })
 
   it('without calibration, still hears a yell: louder and pitched up', () => {
-    const heard = listen(concat(room(1), voice(4, { db: -30 }), room(1), yell(-18), room(1)))
+    const heard = listen(concat(room(1), voice(4, { db: -30 }), room(1), yell(-16), room(1)))
     expect(heard.of('yell')).toHaveLength(1)
   })
 })

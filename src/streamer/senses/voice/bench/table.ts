@@ -122,6 +122,29 @@ const rows: Row[] = []
 const row = (id: string, label: string, goal: string, result: string, pass: boolean) => rows.push({ id, label, goal, result, pass })
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`
 
+// Before calibration a level meter must guess the microphone's gain. The band of gains (every hop shifted, in dB from
+// the clips as made) over which it catches every yell of the ordinary-mic clips and raises none on quiet-then-loud
+// talk or on the real talkers' plain conversation shows what the guess serves.
+const louder = (hops: readonly Hop[], db: number): Hop[] =>
+  hops.map((h) => ({ ...h, db: h.db + db, peak: Math.min(1, h.peak * 10 ** (db / 20)) }))
+function uncalibratedBand(speakerHops: readonly (readonly Hop[])[]): string {
+  const gains = Array.from({ length: 13 }, (_, i) => -12 + 2 * i)
+  const ordinary = ['v3-yell-kathy', 'v3-yell-junior', 'v3-yell-tara-hot']
+  const qn = clipsLike(/^v3-qn\d+-/)
+  const allCaught = (g: number) =>
+    ordinary.every((c) => {
+      const m = manifestOf(c)
+      const h = listen(louder(hopsOf(c), g))
+      return m.segments.filter((s) => s.kind === 'yell').every((s) => yellsIn(h, s).length > 0)
+    })
+  const quiet = (hs: readonly Hop[], g: number) => listen(louder(hs, g)).yells.length === 0
+  const from = gains.find(allCaught)
+  const qnTo = gains.filter((g) => qn.every((c) => quiet(hopsOf(c), g))).at(-1)
+  const realTo = gains.filter((g) => speakerHops.every((hs) => quiet(hs, g))).at(-1)
+  const sign = (g: number | undefined) => (g === undefined ? 'none' : `${g > 0 ? '+' : ''}${g}`)
+  return `all yells from ${sign(from)} dB; no false yell to ${sign(qnTo)} (quiet then loud), ${sign(realTo)} (real talkers)`
+}
+
 // D1: music that opens on a soft melodic lead read as talking for its first seconds (a cold start).
 {
   const alone = ['v3-m-linesofcode-loud2', 'v3-m-linesofcode-loud2-again'].filter((c) => existsSync(join(DIR, `${c}.json`)))
@@ -133,25 +156,6 @@ const pct = (x: number) => `${(100 * x).toFixed(1)}%`
   const { m, h } = run('v3-then-linesofcode')
   const after = talkShare(h, m.segments.filter((s) => s.kind === 'music'))
   row('D1', 'the same, 0.5 s after a spoken line', 'talking < 10%', pct(after), after < 0.1)
-}
-
-// D2: before calibration, yells at a quiet microphone were missed.
-{
-  const quiet = ['v3-yell-tara', 'v3-yell-junior-low', 'v3-yell-kathy-low'].map((c) => yellScore(c))
-  const caught = quiet.reduce((a, q) => a + q.caught, 0)
-  const of = quiet.reduce((a, q) => a + q.of, 0)
-  row('D2', 'uncalibrated yells, quiet mic (Tara -22, Junior -26, Kathy -28 dBFS)', `caught ${of}/${of}`, `${caught}/${of} (${quiet.map((q) => q.caught).join(', ')})`, caught === of)
-}
-
-// D3: calibrated, a line spoken 6 dB louder raised a yell on its stressed word; real talkers' stressed words too.
-const yellClips = ['v3-yell-kathy', 'v3-yell-junior', 'v3-yell-tara', 'v3-yell-tara-hot', 'v3-yell-kathy-low', 'v3-yell-junior-low']
-{
-  let lean = 0
-  for (const c of yellClips) {
-    const { m, h } = run(c, true)
-    lean += m.segments.filter((s) => s.kind === 'lean').reduce((a, s) => a + yellsIn(h, s).length, 0)
-  }
-  row('D3', 'calibrated, a line 6 dB louder: yells (6 runs)', '0', String(lean), lean === 0)
 }
 
 // Each real speaker on their own: their part of the real clips after the clip's own 2 s of room, into a fresh meter.
@@ -172,11 +176,33 @@ for (const clip of ['v3-real1', 'v3-real2', 'v3-real3']) {
     speakers.push({ who: who.replace(/@.*/, ''), hops: [...hops.slice(0, 200), ...hops.slice(a, b)], offsetSec: segs[0].start - 2, speech: segs.filter((s) => s.kind === 'speech') })
   }
 }
+// D2: before calibration, yells at a quiet microphone were missed.
+{
+  const quiet = ['v3-yell-tara', 'v3-yell-junior-low', 'v3-yell-kathy-low'].map((c) => yellScore(c))
+  const caught = quiet.reduce((a, q) => a + q.caught, 0)
+  const of = quiet.reduce((a, q) => a + q.of, 0)
+  row('D2', 'uncalibrated yells, quiet mic (Tara -22, Junior -26, Kathy -28 dBFS)', `caught ${of}/${of}`, `${caught}/${of} (${quiet.map((q) => q.caught).join(', ')})`, caught === of)
+  row('D2', '  uncalibrated, by microphone gain', '', uncalibratedBand(speakers.map((s) => s.hops)), true)
+}
+
+// D3: calibrated, a line spoken 6 dB louder raised a yell on its stressed word; real talkers' stressed words too.
+const yellClips = ['v3-yell-kathy', 'v3-yell-junior', 'v3-yell-tara', 'v3-yell-tara-hot', 'v3-yell-kathy-low', 'v3-yell-junior-low']
+{
+  let lean = 0
+  for (const c of yellClips) {
+    const { m, h } = run(c, true)
+    lean += m.segments.filter((s) => s.kind === 'lean').reduce((a, s) => a + yellsIn(h, s).length, 0)
+  }
+  row('D3', 'calibrated, a line 6 dB louder: yells (6 runs)', '0', String(lean), lean === 0)
+}
+
 {
   const falseYells = speakers.map((s) => listen(s.hops, 200, s.offsetSec).yells.length)
   const total = falseYells.reduce((a, b) => a + b, 0)
   const who = speakers.filter((_, i) => falseYells[i] > 0).map((s, i) => `${s.who} ${falseYells.filter((x) => x > 0)[i]}`)
   row('D3', 'calibrated real talkers, plain conversation: yells (11)', '0', `${total}${who.length ? ` (${who.join(', ')})` : ''}`, total === 0)
+  const uncal = speakers.reduce((a, s) => a + listen(s.hops, undefined, s.offsetSec).yells.length, 0)
+  row('G', 'uncalibrated real talkers, plain conversation: yells (11)', '0', String(uncal), uncal === 0)
 }
 
 // D4: real speakers read as talking under 90% of their speech (labelled by voicing, not by the meter).

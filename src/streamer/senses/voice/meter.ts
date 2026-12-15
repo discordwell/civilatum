@@ -7,6 +7,16 @@
 // of semitones, a drone whose level never moves, the odd-only harmonics of a square wave. Each hop adds its evidence to
 // a running sum of music against voice; while the sum says music nothing is voice, and while it says voice every voiced
 // hop of the talker is, the flat stretches of a word included. Measured in bench/README.md.
+//
+// A gliding pitch alone is not a voice: an expressive lead slides and wobbles too, and the hops of one sliding note are
+// not independent evidence, so they would put the sum deep into voice within half a second, where voiced hops keep it.
+// What a voice has and a lead does not is articulation: speech's level dips 9 dB or more in every half second
+// (consonants, the edges of syllables), legato music's often does not. Voice evidence counts only where the sound is
+// articulated, and half a second of voicing that never dips is evidence of music.
+//
+// A yell is loudness held, not a moment: a stressed word is louder and higher than the median voice for a syllable
+// (real talkers reach +10 dB on a 60 ms loudness, with pitch accents of several semitones), a yell stays far over it
+// for a word or more. So a yell is 13 dB over the normal voice held for 150 ms, and pitch plays no part.
 import { HOP_MS, type Hop } from './dsp'
 import type { Calibration, VoiceEvent, VoiceReading } from './types'
 
@@ -23,7 +33,9 @@ export const VOICE_TUNING = {
   floorMaxDb: -30,
   activeOverFloorDb: 9, // stream.md 8: 9 dB over the noise floor
   activeMinDb: -65,
-  voicedClarity: 0.7, // keyboard thocks peak near 0.65; voices sit at 0.8..0.95
+  // Voiced: a pitch with clarity 0.6 or more. Real voices put 12..20% of their speech at 0.5..0.7 (creak, breath, a
+  // noisy room), so 0.7 lost them; a keyboard's thock peaks near 0.65 but never glides long enough to start talk.
+  voicedClarity: 0.6,
   // A run: voiced hops whose pitch steps under 1.5 semitones a hop, as one voice's or one note's does.
   runSemitones: 1.5,
   // Glide: over its last five hops (40 ms) the run's pitch moved 0.08 semitones a hop or more. Real voices do in 80%
@@ -67,6 +79,18 @@ export const VOICE_TUNING = {
   evidenceUnderFloor: 0.5, //   periodic but under the room's floor: a quiet music bed
   evidenceNoise: 1.5, //        active and unvoiced for 250 ms and more: drums, a pad; a consonant is shorter
   noiseHops: 25,
+  // ...but only noise within 12 dB of the loudest 150 ms of the last 2 s: drums sit near the music's own level (2 dB
+  // under it at the median), the room and breath in a talker's pause far under the voice (17 dB).
+  noiseUnderPeakDb: 12,
+  peakWindowHops: 200,
+  // Articulation: the level's range over the last half second (30 ms level). Speech's is 9 dB or more in 95% of its
+  // half seconds (real and generated voices alike); game music's median is 7 dB, a soft legato lead's 6. Voice evidence
+  // (a glide, a plain voiced hop) counts only where the range reaches articulatedDb; a voiced hop where it stays under
+  // legatoDb is evidence of music.
+  dipWindowHops: 50,
+  articulatedDb: 9,
+  legatoDb: 6,
+  evidenceLegato: 0.5,
   // A note: periodic hops within 0.8 semitones of a running centre, across gaps of up to 80 ms where the pitch is
   // another instrument's, three at once (a tune over a bass); 30 ms with no pitch at all (a consonant) ends every note.
   // Past 400 ms it is a held note, which speech almost never makes (1..5% of voiced hops; a lead with vibrato
@@ -114,17 +138,18 @@ export const VOICE_TUNING = {
   learnSamePitchSemitones: 2,
   pitchRefHops: 300, // the usual pitch: the median of the last 300 voice hops heard while talking
   pitchNowMs: 150, // the pitch now: the median of the last 150 ms, short enough to catch a one-word yell while it lasts
-  // A yell: 8 dB over the normal voice (9 before calibration), held 80 ms, and pitched up over the usual pitch, as a
-  // voice is when it yells: 2 semitones at 8 dB over, less the louder it is, none at 14 dB over; or clipping. Leaning
-  // into the microphone makes a voice louder at the same pitch, and that is not a yell. The margin is measured on a
-  // 60 ms loudness, so a one-word yell is heard while it lasts. Before calibration the margin counts from the louder
-  // of the learned normal and an ordinary voice (defaultNormalDb): talk that was quiet and turns normal is not a yell.
-  // After it, from the louder of the normal voice now and the calibrated one, for the same reason.
-  yellOverDb: 8,
-  yellOverUncalibratedDb: 9,
-  yellPitchSemitones: 2,
-  yellLoudDb: 14,
-  yellHoldMs: 80,
+  // A yell: a 60 ms loudness 13 dB over the normal voice, held 150 ms (a one-word yell is longer than that); or 8 dB
+  // over while the microphone clips, since a clipping yell cannot show its full margin. Measured (bench/table.ts):
+  // talkers' stressed words hold up to +10 dB over their median voice for 150 ms, a line spoken 6 dB louder +10, yells
+  // +17 and more; any margin from 10 to 16 dB separates them, so 13 sits in the middle. Pitch is no help: the loudest
+  // syllables of ordinary lines rise as much as a yell's. After calibration the margin counts from the louder of the
+  // normal voice now and the calibrated one, so talk that was quiet for a while and turns normal again is not a yell.
+  // Before it, from the louder of the learned normal voice and -36 dB: a level meter cannot tell a quiet microphone's
+  // yell from a hot one's normal voice after quiet talk, and a false yell is the worse mistake (bench/README.md).
+  yellOverDb: 13,
+  yellClipOverDb: 8,
+  yellFloorUncalibratedDb: -36,
+  yellHoldMs: 150,
   yellLevelMs: 60,
   yellReleaseMs: 200,
   yellGapMs: 1000, // at most one yell event a second
@@ -170,6 +195,8 @@ export class VoiceMeter {
   private floor: number = T.floorStartDb
   private floorPower = 0
   private readonly floorRing: number[] = [] // the 30 ms level of the last floorWindowHops hops
+  private dipDb = 0 // the 30 ms level's range over the last dipWindowHops hops
+  private readonly envRing: number[] = [] // the 150 ms level of the last peakWindowHops hops
   private envPower = 0
   private env = -100
   private yellPower = 0 // the 60 ms loudness a yell is judged by
@@ -280,11 +307,15 @@ export class VoiceMeter {
     this.floorRing.push(10 * Math.log10(this.floorPower + 1e-12))
     if (this.floorRing.length > T.floorWindowHops) this.floorRing.shift()
     const quietest = Math.min(...this.floorRing)
+    const recent = this.floorRing.slice(-T.dipWindowHops)
+    this.dipDb = recent.length < T.dipWindowHops ? Infinity : Math.max(...recent) - Math.min(...recent)
     const settled = this.floorRing.length === T.floorWindowHops
     this.floor = Math.min(T.floorMaxDb, Math.max(T.floorMinDb, settled ? quietest : Math.min(this.floor, quietest)))
     const active = h.db > this.floor + T.activeOverFloorDb && h.db > T.activeMinDb
     this.envPower += (10 ** (h.db / 10) - this.envPower) * alpha(T.envelopeMs)
     this.env = 10 * Math.log10(this.envPower + 1e-12)
+    this.envRing.push(this.env)
+    if (this.envRing.length > T.peakWindowHops) this.envRing.shift()
     this.yellPower += (10 ** (h.db / 10) - this.yellPower) * alpha(T.yellLevelMs)
     this.peakDb = Math.max(this.peakDb, h.db)
 
@@ -331,18 +362,13 @@ export class VoiceMeter {
     // Yelling.
     const over = this.env - this.normalDb
     const yellDb = 10 * Math.log10(this.yellPower + 1e-12)
-    const overYell = yellDb - Math.max(this.normalDb, this.calibrated ? this.calibratedDb : T.defaultNormalDb)
+    const overYell = yellDb - Math.max(this.normalDb, this.calibrated ? this.calibratedDb : T.yellFloorUncalibratedDb)
     this.recentClip.push(h.peak >= T.clipPeak ? 1 : 0)
     if (this.recentClip.length > 20) this.recentClip.shift()
     const pitchNow = this.recentPitch.length >= 3 ? median(this.recentPitch.map((p) => p.st)) : NaN
     const pitchUp = pitchNow - this.pitchRef
     const clipping = this.recentClip.reduce((a, b) => a + b, 0) >= 2
-    const riseNeeded = T.yellPitchSemitones * clamp01((T.yellLoudDb - overYell) / (T.yellLoudDb - T.yellOverDb))
-    const candidate =
-      this.talking &&
-      active &&
-      overYell >= (this.calibrated ? T.yellOverDb : T.yellOverUncalibratedDb) &&
-      (pitchUp >= riseNeeded || clipping || overYell >= T.yellLoudDb)
+    const candidate = this.talking && active && (overYell >= T.yellOverDb || (clipping && overYell >= T.yellClipOverDb))
     if (candidate) {
       this.yellRun++
       this.yellQuiet = 0
@@ -518,13 +544,16 @@ export class VoiceMeter {
     if (note && i - note.start >= T.noteHops) return evidence + T.evidenceLongNote
     if (!voiced) {
       if (periodic) return evidence + T.evidenceUnderFloor
-      return evidence + (this.noiseRun >= T.noiseHops ? T.evidenceNoise : 0)
+      const loud = h.db >= Math.max(...this.envRing) - T.noiseUnderPeakDb
+      return evidence + (this.noiseRun >= T.noiseHops && loud ? T.evidenceNoise : 0)
     }
-    if (gliding) return evidence + (overMusic ? T.evidenceGlide : 0)
+    if (this.dipDb < T.legatoDb) return evidence + T.evidenceLegato
+    const voiceLike = overMusic && this.dipDb >= T.articulatedDb
+    if (gliding) return evidence + (voiceLike ? T.evidenceGlide : 0)
     if (held) return evidence + T.evidenceHeld
     if (onGrid) return evidence + T.evidenceGrid
     if (this.runInstrument) return evidence + T.evidenceInstrument
-    return evidence + (overMusic ? T.evidenceVoiced : 0)
+    return evidence + (voiceLike ? T.evidenceVoiced : 0)
   }
 
   /** In a voice context, whether a voiced hop is the talker's: near their pitch, not a square wave, and to start new
