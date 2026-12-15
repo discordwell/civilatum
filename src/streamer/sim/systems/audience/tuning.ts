@@ -95,4 +95,7 @@ export const AUDIENCE = {
   fanCap: 250_000,
   fanFloor: 2_000,
   startFans: 40_000,
+
+  // ---- the summary ----
+  traceSec: 10, // the summary's sparkline takes a sample this often
 }

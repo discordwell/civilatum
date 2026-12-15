@@ -1,0 +1,387 @@
+// The inbox system: mail arrives (the random pool live and at dawn, and triggered mail when something happens), the
+// player opens one and takes a choice, and the choice does what the mail says. Sponsors' strings become deals kept
+// here until they pay or are pulled. The inbox has its own dice, so mail never moves the rest of the game's rolls.
+import { MAILS, MAIL_BY_ID } from '../../../content/mail'
+import type { MailDef, MailEffect, MailKind, MailTrigger } from '../../../content/mail'
+import { pickWeighted, randInt, randRange } from '../../rng'
+import type { Dice } from '../../rng'
+import type { Action, GameState, System } from '../../types'
+import { emit } from '../../util'
+import { AUDIENCE, bump, feedAudience, openMoment } from '../audience'
+import { setBuzz, startVisit } from '../guests'
+import { charge, earn, giftCredit } from '../money'
+import { INBOX } from './tuning'
+import type { Deal, InboxDay, Mail, MailVars } from './types'
+
+export { INBOX }
+
+/** A mail still waiting for a choice. */
+const pending = (m: Mail): boolean => m.state === 'unread' || m.state === 'read'
+
+const isInbox = (a: Action): a is Extract<Action, { type: `inbox/${string}` }> => a.type.startsWith('inbox/')
+
+const freshDay = (): InboxDay => ({
+  arrived: 0, answered: 0, paid: 0, credit: 0, scammed: 0, dealsDone: 0, dealsMissed: 0,
+})
+
+/** The inbox's dice, kept in its slice: rolling them never moves the game's. */
+function dice(s: GameState): Dice {
+  return {
+    get rng() {
+      return s.inbox.dice
+    },
+    set rng(v: number) {
+      s.inbox.dice = v
+    },
+  }
+}
+
+export const inboxSystem: System = {
+  id: 'inbox',
+  init(s) {
+    s.inbox = {
+      mail: [],
+      open: null,
+      deals: [],
+      nextAt: 0,
+      sent: {},
+      pulled: {},
+      once: [],
+      onAirSec: 0,
+      burn: [0],
+      burnAt: 0,
+      tier: 0,
+      dice: (s.seed ^ 0x6d61696c) | 0, // 'mail'
+      today: freshDay(),
+      yesterday: null,
+    }
+  },
+  // Mail that came overnight: 2 to 4 from the pool, and the counter's letter after a quiet day.
+  onDayStart(s) {
+    const box = s.inbox
+    if (s.clock.day > 1) box.yesterday = box.today
+    box.today = freshDay()
+    if (s.clock.day > 1 && s.senses.today.deadAirSec >= INBOX.deadAirMail) deliverTriggered(s, 'deadAir20', -1)
+    const n = randInt(dice(s), INBOX.dawn[0], INBOX.dawn[1])
+    for (let i = 0; i < n; i++) deliverRandom(s, -1)
+  },
+  onGoLive(s) {
+    const box = s.inbox
+    box.today = freshDay()
+    box.nextAt = randRange(dice(s), INBOX.firstSec[0], INBOX.firstSec[1])
+    box.onAirSec = 0
+    box.burn = [0]
+    box.burnAt = 0
+    box.tier = s.audience.inputs.tier
+  },
+  tick(s, dt) {
+    const box = s.inbox
+    const now = s.clock.sec
+    if (now >= box.nextAt) {
+      deliverRandom(s, now)
+      box.nextAt = now + randRange(dice(s), INBOX.everySec[0], INBOX.everySec[1])
+    }
+    const tier = s.audience.inputs.tier
+    if (tier > box.tier) {
+      if (tier >= 2) deliverTriggered(s, 'tier2', now)
+      deliverTriggered(s, 'tierUp', now)
+    }
+    box.tier = tier
+    if (s.money.tokens >= INBOX.spentAlert) deliverTriggered(s, 'spent10k', now)
+    box.onAirSec = s.audience.share.inbox > 0 ? box.onAirSec + dt : 0
+    if (box.onAirSec >= INBOX.onAirNoticeSec) deliverTriggered(s, 'inboxOnAir', now)
+    for (const m of box.mail) if (m.due !== null && m.due < now && pending(m)) lapse(s, m)
+    for (const d of [...box.deals]) keepDeal(s, d, dt)
+    feedAudience(s, { adRead: box.deals.some((d) => d.kind === 'adRead' && d.reading) })
+  },
+  handle(s, a) {
+    if (!isInbox(a)) return false
+    const phase = s.clock.phase
+    if (phase !== 'bench' && phase !== 'live') return true
+    const box = s.inbox
+    switch (a.type) {
+      case 'inbox/open': {
+        const m = box.mail.find((x) => x.id === a.id)
+        if (!m) return true
+        box.open = m.id
+        if (m.state === 'unread') m.state = 'read'
+        return true
+      }
+      case 'inbox/type': {
+        const m = box.mail.find((x) => x.id === box.open)
+        const reply = m && pending(m) ? replyOf(MAIL_BY_ID[m.def]!) : undefined
+        if (m && reply !== undefined) m.typed = Math.min(reply.length, m.typed + Math.max(0, a.keys) * INBOX.mashChars)
+        return true
+      }
+      case 'inbox/choose':
+        choose(s, a.id, a.choice)
+        return true
+      case 'inbox/adRead': {
+        if (phase !== 'live') return true
+        const ad = box.deals
+          .filter((d): d is Extract<Deal, { kind: 'adRead' }> => d.kind === 'adRead' && !d.reading)
+          .sort((x, y) => x.due - y.due)[0]
+        if (!ad || box.deals.some((d) => d.kind === 'adRead' && d.reading)) return true
+        ad.reading = true
+        if (ad.interestOnRead) bump(s, ad.interestOnRead)
+        emit(s, { type: 'inbox/adStart', def: ad.def, sketchy: Boolean(MAIL_BY_ID[ad.def]!.sketchy) })
+        feedAudience(s, { adRead: true })
+        return true
+      }
+    }
+  },
+  onEvent(s, ev) {
+    if (ev.type === 'guests/invite') deliver(s, ev.again ? 'guests-invite-again' : 'guests-invite', s.clock.sec)
+    else if (ev.type === 'guests/leave') deliverTriggered(s, 'guestsLeft', s.clock.sec)
+    else if (ev.type === 'money/out' && ev.kind === 'tokens' && s.clock.phase === 'live') burn(s, ev.amount)
+  },
+  // Midnight: the deals still open are settled, a mail with its own clock lapses, and Tibo's email waits for the
+  // next stream with the time it had left.
+  onDayEnd(s) {
+    const box = s.inbox
+    for (const d of box.deals) {
+      if (d.kind === 'offAir' && !d.broken) settle(s, d, true)
+      else if (d.kind !== 'offAir') missDeal(s, d)
+    }
+    box.deals = []
+    feedAudience(s, { adRead: false })
+    for (const m of box.mail) {
+      if (m.due === null || !pending(m)) continue
+      if (m.kind === 'invite') m.due = Math.max(INBOX.firstSec[1], m.due - s.clock.sec)
+      else lapse(s, m)
+    }
+  },
+}
+
+// ---------- arriving ----------
+
+const eligible = (s: GameState, d: MailDef): boolean =>
+  (d.minDay ?? 0) <= s.clock.day
+  && (d.minTier ?? 0) <= s.audience.inputs.tier
+  && (d.minFans ?? 0) <= s.audience.fans
+  && (s.inbox.pulled[d.id] ?? 0) <= s.clock.day
+
+/** A mail from the pool: a kind by its share, then the one of that kind sent least this run. */
+function deliverRandom(s: GameState, at: number): void {
+  const pool = MAILS.filter((d) => d.trigger === undefined && eligible(s, d) && INBOX.weights[d.kind] !== undefined)
+  const kinds = [...new Set(pool.map((d) => d.kind))]
+  if (kinds.length === 0) return
+  const kind = pickWeighted(dice(s), kinds, kinds.map((k) => INBOX.weights[k]!))
+  const ofKind = pool.filter((d) => d.kind === kind)
+  const least = Math.min(...ofKind.map((d) => s.inbox.sent[d.id] ?? 0))
+  const fresh = ofKind.filter((d) => (s.inbox.sent[d.id] ?? 0) === least)
+  deliver(s, fresh[randInt(dice(s), 0, fresh.length - 1)]!.id, at)
+}
+
+/** Triggered mail. One-off triggers fire once a run; a milestone bonus once per tier. */
+function deliverTriggered(s: GameState, trigger: MailTrigger, at: number): void {
+  const box = s.inbox
+  const oneOff = trigger !== 'tierUp' && trigger !== 'guestsLeft' && trigger !== 'deadAir20'
+  if (oneOff && box.once.includes(trigger)) return
+  const def = MAILS.find((d) => d.trigger === trigger && eligible(s, d))
+  if (!def) return
+  if (oneOff) box.once.push(trigger)
+  deliver(s, def.id, at)
+}
+
+function varsNow(s: GameState): MailVars {
+  const y = s.money.yesterday
+  return {
+    day: s.clock.day,
+    tier: s.audience.inputs.tier,
+    viewers: Math.round(s.audience.viewers),
+    spentYesterday: y ? Math.round(y.spent.tokens + y.creditUsed) : 0,
+    deadAirYesterday: Math.round(s.senses.today.deadAirSec),
+    inboxSec: Math.round(s.inbox.onAirSec),
+  }
+}
+
+/** A mail arrives now (`at` is the clock sec, or -1 overnight). */
+export function deliver(s: GameState, def: string, at: number): void {
+  const d = MAIL_BY_ID[def]
+  if (!d) return
+  const box = s.inbox
+  const m: Mail = {
+    id: s.nextId++,
+    def,
+    kind: d.kind,
+    day: s.clock.day,
+    at,
+    state: 'unread',
+    due: d.dueSec !== undefined ? Math.max(0, at) + d.dueSec : null,
+    vars: varsNow(s),
+    chose: null,
+    typed: 0,
+  }
+  box.mail.push(m)
+  box.sent[def] = (box.sent[def] ?? 0) + 1
+  box.today.arrived++
+  trim(s)
+  const amount = d.amount !== undefined ? { amount: d.amount } : {}
+  emit(s, { type: 'inbox/arrived', id: m.id, def, kind: d.kind, ...amount })
+}
+
+/** Keep the list short: finished mail goes first, oldest first, then read noise. */
+function trim(s: GameState): void {
+  const box = s.inbox
+  const NOISE: MailKind[] = ['notice', 'bill', 'fan', 'hate', 'spam', 'teaser']
+  const goes = (m: Mail): boolean => !pending(m) || (m.state === 'read' && NOISE.includes(m.kind))
+  while (box.mail.length > INBOX.maxMail) {
+    const i = box.mail.findIndex((m) => goes(m) && m.id !== box.open)
+    box.mail.splice(i >= 0 ? i : 0, 1)
+  }
+  if (box.open !== null && !box.mail.some((m) => m.id === box.open)) box.open = null
+}
+
+// ---------- choosing ----------
+
+/** The reply a mail's respond choice needs typed, if it has one. */
+export const replyOf = (d: MailDef): string | undefined => d.choices.find((c) => c.verb === 'respond')?.reply
+
+function choose(s: GameState, id: number, index: number): void {
+  const m = s.inbox.mail.find((x) => x.id === id)
+  const def = m && MAIL_BY_ID[m.def]
+  const c = def?.choices[index]
+  if (!m || !def || !c) return
+  const refuse = (why: 'unread' | 'untyped' | 'taken' | 'notLive'): void => emit(s, { type: 'inbox/refused', id, why })
+  if (m.state === 'done' || m.state === 'lapsed') return refuse('taken')
+  if (m.state === 'unread') return refuse('unread')
+  if (c.verb === 'respond' && m.typed < (c.reply ?? '').length) return refuse('untyped')
+  if (c.effects.some((e) => e.do === 'guests') && s.clock.phase !== 'live') return refuse('notLive')
+  m.state = 'done'
+  m.chose = index
+  s.inbox.today.answered++
+  for (const e of c.effects) apply(s, m, e)
+  emit(s, { type: 'inbox/chose', id, def: m.def, choice: index })
+}
+
+/** A mail whose clock ran out lapses as if archived: the archive choice's effects happen (the invite's buzz). */
+function lapse(s: GameState, m: Mail): void {
+  m.state = 'lapsed'
+  const archived = MAIL_BY_ID[m.def]!.choices.find((c) => c.verb === 'archive')
+  for (const e of archived?.effects ?? []) apply(s, m, e)
+  emit(s, { type: 'inbox/lapsed', id: m.id, def: m.def })
+}
+
+function apply(s: GameState, m: Mail, e: MailEffect): void {
+  const box = s.inbox
+  const now = s.clock.sec
+  const base = { mail: m.id, def: m.def }
+  switch (e.do) {
+    case 'money':
+      if (e.amount > 0) {
+        earn(s, e.amount, m.kind === 'sponsor' ? 'sponsors' : 'payouts')
+        box.today.paid += e.amount
+      } else {
+        const lost = Math.min(s.money.balance, -e.amount)
+        if (lost > 0) charge(s, lost, 'scams')
+        box.today.scammed += lost
+        emit(s, { type: 'inbox/scammed', id: m.id, def: m.def, amount: lost })
+      }
+      return
+    case 'credit':
+      giftCredit(s, e.amount)
+      box.today.credit += e.amount
+      return
+    case 'interest':
+      bump(s, e.amount)
+      return
+    case 'adRead':
+      box.deals.push({
+        ...base, kind: 'adRead', pays: e.pays, due: now + e.withinSec, reading: false, progress: 0,
+        interestOnRead: e.interestOnRead ?? 0, mustLookHappy: e.mustLookHappy ?? false, frowned: false,
+      })
+      return
+    case 'onAir':
+      box.deals.push({
+        ...base, kind: 'onAir', pays: e.pays, source: e.source, share: e.share, seconds: e.seconds,
+        betLevel: e.betLevel ?? 0, startBy: now + e.withinSec, run: 0,
+      })
+      return
+    case 'offAir':
+      box.deals.push({ ...base, kind: 'offAir', pays: e.pays, source: e.source, broken: false })
+      return
+    case 'guests':
+      startVisit(s, e)
+      return
+    case 'buzz':
+      setBuzz(s, e.set)
+      return
+    case 'moment':
+      openMoment(s, { kind: e.kind, valence: -1, size: e.size, source: 'terminal', minShare: AUDIENCE.agentMinShare })
+      return
+  }
+}
+
+// ---------- deals ----------
+
+function keepDeal(s: GameState, d: Deal, dt: number): void {
+  const now = s.clock.sec
+  const share = s.audience.share
+  switch (d.kind) {
+    case 'adRead':
+      if (d.reading) {
+        if (s.senses.talking) d.progress = Math.min(1, d.progress + dt / INBOX.adReadSec)
+        if (d.mustLookHappy && s.senses.expr !== 'happy') d.frowned = true
+        if (d.progress >= 1) return settle(s, d, !d.frowned)
+      }
+      if (now > d.due) missDeal(s, d)
+      return
+    case 'onAir': {
+      const bet = d.source !== 'gacha' || s.audience.inputs.gacha.bet >= d.betLevel
+      if (share[d.source] >= d.share && bet) {
+        d.run += dt
+        if (d.run >= d.seconds - 1e-9) settle(s, d, true)
+      } else if (now > d.startBy) missDeal(s, d)
+      else d.run = 0
+      return
+    }
+    case 'offAir':
+      if (share[d.source] > 0) {
+        d.broken = true
+        missDeal(s, d)
+      }
+      return
+  }
+}
+
+/** A deal is over: it pays (unless a smile was owed and not kept). */
+function settle(s: GameState, d: Deal, paid: boolean): void {
+  const box = s.inbox
+  box.deals = box.deals.filter((x) => x !== d)
+  if (paid) {
+    earn(s, d.pays, 'sponsors')
+    box.today.paid += d.pays
+    box.today.dealsDone++
+  } else box.today.dealsMissed++
+  emit(s, { type: 'inbox/dealDone', def: d.def, pays: d.pays, paid })
+}
+
+/** A deal not kept: no pay, and that sponsor writes nothing for two days. */
+function missDeal(s: GameState, d: Deal): void {
+  const box = s.inbox
+  box.deals = box.deals.filter((x) => x !== d)
+  box.today.dealsMissed++
+  box.pulled[d.def] = s.clock.day + 1 + INBOX.pulledDays
+  emit(s, { type: 'inbox/dealMissed', def: d.def })
+}
+
+/** Token spend this second, kept for the last minute: $70 within one minute sends the spend alert. */
+function burn(s: GameState, amount: number): void {
+  const box = s.inbox
+  const sec = Math.floor(s.clock.sec)
+  while (box.burnAt < sec) {
+    box.burn.push(0)
+    box.burnAt++
+  }
+  if (box.burn.length > 60) box.burn.splice(0, box.burn.length - 60)
+  box.burn[box.burn.length - 1]! += amount
+  if (box.burn.reduce((x, y) => x + y, 0) >= INBOX.burnAlert) deliverTriggered(s, 'burn70', s.clock.sec)
+}
+
+// ---------- for the screens ----------
+
+/** Mail still wanting a choice: unread or read and not answered. */
+export const waiting = (s: GameState): Mail[] => s.inbox.mail.filter(pending)
+
+export const unreadCount = (s: GameState): number => s.inbox.mail.filter((m) => m.state === 'unread').length

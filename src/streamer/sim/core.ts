@@ -8,6 +8,9 @@ import { deskSystem } from './systems/desk'
 import { sensesSystem } from './systems/senses'
 import { audienceSystem } from './systems/audience'
 import { moneySystem } from './systems/money'
+import { inboxSystem } from './systems/inbox'
+import { guestsSystem } from './systems/guests'
+import { modsSystem } from './systems/upgrades'
 import type { EndReason } from './systems/clock/types'
 
 /** Saves also check the state's shape, so a field change needs no bump; a change of meaning does. */
@@ -16,7 +19,9 @@ export const SAVE_VERSION = 1
 // Order matters. The clock first: it keeps time and decides how a stream's end leaves the run. The desk before the
 // audience, which reads what is on air; the senses before the audience, which reads the mouth and face; the audience
 // before money, which earns from this tick's viewers and interest.
-export const SYSTEMS: System[] = [clockSystem, deskSystem, sensesSystem, audienceSystem, moneySystem]
+export const SYSTEMS: System[] = [
+  clockSystem, deskSystem, sensesSystem, audienceSystem, moneySystem, inboxSystem, guestsSystem, modsSystem,
+]
 
 export function createGame(seed: number): GameState {
   const s = { version: SAVE_VERSION, seed, rng: seed | 0, nextId: 1, pending: [], outbox: [] } as unknown as GameState // the systems fill their slices next

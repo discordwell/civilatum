@@ -1,0 +1,117 @@
+// The inbox (stream.md section 12, SPEC section 7): mail arrives while live and overnight; reading one and choosing
+// is an action, and the choice does what the mail says (content/mail.ts). A sponsor's string is a deal this system
+// keeps until it pays or is pulled: an ad read, a source kept on stream, or a source kept off it.
+import type { DealSource, MailKind } from '../../../content/mail'
+
+/** The numbers a mail's placeholders show (content/mail.ts MAIL_VARS; {build} is the tier's build name). */
+export interface MailVars {
+  day: number
+  tier: number
+  viewers: number
+  spentYesterday: number
+  deadAirYesterday: number
+  inboxSec: number
+}
+
+/** unread, then read once opened; done once a choice was taken; lapsed when its own clock ran out first. */
+export type MailState = 'unread' | 'read' | 'done' | 'lapsed'
+
+export interface Mail {
+  id: number
+  def: string // its MailDef id (content/mail.ts)
+  kind: MailKind
+  day: number
+  at: number // clock sec it arrived; -1 overnight
+  state: MailState
+  due: number | null // clock sec its own clock runs out (a milestone bonus, the guests' invite)
+  vars: MailVars // what its placeholders say, as the numbers were when it arrived
+  chose: number | null // the index of the choice taken
+  typed: number // characters of its reply mashed so far
+}
+
+interface DealBase {
+  mail: number // the mail it came from
+  def: string
+  pays: number
+}
+
+/** Talk the sponsor's line on stream for AD_READ_SEC by `due`; content is worth less while you do. */
+export interface AdRead extends DealBase {
+  kind: 'adRead'
+  due: number
+  reading: boolean
+  progress: number // 0..1
+  interestOnRead: number // a sketchy sponsor costs interest when the read starts
+  mustLookHappy: boolean
+  frowned: boolean // the face left happy during a read that must smile
+}
+
+/** Keep `source` at `share` of the frame or more for `seconds` in a row, starting by `startBy`. */
+export interface OnAirDeal extends DealBase {
+  kind: 'onAir'
+  source: DealSource
+  share: number
+  seconds: number
+  betLevel: number
+  startBy: number
+  run: number // seconds in a row so far
+}
+
+/** Keep `source` out of the frame until midnight. */
+export interface OffAirDeal extends DealBase {
+  kind: 'offAir'
+  source: DealSource
+  broken: boolean
+}
+
+export type Deal = AdRead | OnAirDeal | OffAirDeal
+
+/** One stream's mail, for the summary. */
+export interface InboxDay {
+  arrived: number
+  answered: number // a choice taken
+  paid: number // dollars mail brought: payouts and deals done (credit not counted)
+  credit: number // token credit claimed
+  scammed: number // dollars lost to scams
+  dealsDone: number
+  dealsMissed: number
+}
+
+export interface InboxState {
+  mail: Mail[] // oldest first; the oldest finished ones go past MAX_MAIL
+  open: number | null // the mail in the reading pane
+  deals: Deal[] // strings attached, today
+  nextAt: number // clock sec the next mail of the random pool arrives
+  sent: Record<string, number> // how often each mail was sent this run
+  pulled: Record<string, number> // a sponsor whose deal was missed: the first day it writes again
+  once: string[] // one-off triggers already fired this run (tier2, burn70, spent10k, inboxOnAir)
+  onAirSec: number // seconds in a row the inbox has been on air
+  burn: number[] // token spend in each of the last 60 seconds, for the spend alert
+  burnAt: number // the whole second burn's last entry is for
+  tier: number // the tier last seen, so a milestone mail goes once per tier
+  dice: number // the inbox's own dice (mulberry32 state), so mail never moves the game's
+  today: InboxDay
+  yesterday: InboxDay | null
+}
+
+export type InboxAction =
+  | { type: 'inbox/open'; id: number } // into the reading pane; an unread mail is read
+  | { type: 'inbox/type'; keys: number } // mash the open mail's reply
+  | { type: 'inbox/choose'; id: number; choice: number } // take a choice; a reply must be typed out first
+  | { type: 'inbox/adRead' } // start reading the ad that is due soonest
+
+export type InboxEvent =
+  | { type: 'inbox/arrived'; id: number; def: string; kind: MailKind; amount?: number }
+  | { type: 'inbox/chose'; id: number; def: string; choice: number }
+  | { type: 'inbox/refused'; id: number; why: 'unread' | 'untyped' | 'taken' | 'notLive' }
+  | { type: 'inbox/lapsed'; id: number; def: string }
+  | { type: 'inbox/scammed'; id: number; def: string; amount: number }
+  | { type: 'inbox/adStart'; def: string; sketchy: boolean } // chat spams SCAM for a sketchy one
+  | { type: 'inbox/dealDone'; def: string; pays: number; paid: boolean } // paid false: the read frowned
+  | { type: 'inbox/dealMissed'; def: string }
+
+export interface InboxTypes {
+  slice: InboxState
+  action: InboxAction
+  event: InboxEvent
+}

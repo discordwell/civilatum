@@ -1,0 +1,282 @@
+// Streamer Mode's words for the shop, the night summary and the endings. Curated from the writers' draft
+// (.drafts/streamer/content/screens.ts, write-mail, 2026-12-14) by build-mail-w2, cut to what these screens use.
+// The bench's cards, straps, spells, gauges and stream titles stay in the draft for the units that draw them.
+//
+// Budgets (look.md: the calm screens keep to 45 words outside their panels): a turn line <= 14 words, an ending's
+// text <= 30 words, an upgrade's effect <= 24 words. content.test.ts holds them. A real line of xQc's carries its
+// source in a comment; everything else is ours, in his style. Placeholders in braces are filled by the screen.
+
+// ---------- the shop (the upgrades a bench section sells) ----------
+
+/** The upgrades of economy.md's first version. Prices and rules are the simulation's (systems/upgrades). */
+export type UpgradeId = 'autoSpin' | 'workers8' | 'workers16' | 'workers32' | 'caching'
+
+export interface UpgradeText {
+  name: string
+  effect: string // exactly what it does, with the number the simulation uses
+  flavor: string
+}
+
+export const UPGRADE_TEXT: Record<UpgradeId, UpgradeText> = {
+  // (user, 2026-12-14) "There actually is an upgrade that makes Claude auto-spin for you."
+  autoSpin: {
+    name: 'Claude Auto-Spin',
+    effect: 'While Gacha Gamblor is on stream and you work in another window, Claude drops 1 ball a second at your '
+      + 'bet. Stops under $1,000.',
+    flavor: 'Claude drops the balls. You talk about the balls. Chat says he\'s not even clicking.',
+  },
+  workers8: {
+    // "The cubicles need to be full." (prompts.md 1.6).
+    name: 'The Cubicles',
+    effect: 'Up to 8 agents working at once across all terminals, up from 4.',
+    flavor: 'The cubicles need to be full.',
+  },
+  workers16: {
+    // "i have a corporate warehouse, i have cubicles", verbatim caption (prompts.md 4.14).
+    name: 'The Warehouse',
+    effect: 'Up to 16 agents working at once across all terminals.',
+    flavor: 'i have a corporate warehouse, i have cubicles',
+  },
+  workers32: {
+    // "SWARM IT UNTIL THERE'S NO MORE FUCKING WATER IN THE LOCAL POND" (prompts.md 2.19).
+    name: 'The Local Pond',
+    effect: 'Up to 32 agents working at once across all terminals.',
+    flavor: 'Swarm it until there is no more water in the local pond.',
+  },
+  caching: {
+    name: 'Prompt Caching',
+    effect: 'Tokens cost 25% less, in fast mode and regular mode.',
+    flavor: 'It remembers every prompt you ever sent. Including the 3 AM ones.',
+  },
+}
+
+/** Gacha Gamblor's bets unlock with fans, free (economy.md); the shop lists them so the player knows what is next. */
+export const BET_TEXT = {
+  title: 'Bigger bets',
+  line: '{bet} unlocks at {fans} fans',
+  open: '{bet} unlocked',
+} as const
+
+export const SHOP_TEXT = {
+  title: 'Shop',
+  owned: 'Owned',
+  buy: 'Buy',
+  locked: 'Needs {name}',
+  short: 'Need {amount}',
+  live: 'Buy upgrades before the stream',
+  cap: 'Agents at once',
+  guests: '+8 while the guests are on call',
+} as const
+
+// ---------- the night summary ----------
+
+export const SUMMARY_TEXT = {
+  headline: { time: 'Stream over. 12 AM.', quit: 'You ended the stream at {clock}.', dead: 'Chat left at {clock}.' },
+  next: 'Next day',
+  streak: 'Dead streams in a row: {n} of 3',
+  viewers: 'Viewers',
+  fans: 'Fans',
+  avg: 'avg {avg}',
+  peak: 'peak {peak}',
+  happened: 'What happened',
+  build: 'Build',
+  buzz: 'Buzz',
+  clip: 'Clip of the day',
+  noClip: 'No reactions, no clip.',
+  events: {
+    tier: '{build} came out',
+    guests: 'poteto and trq212 on call, {answered} of {lines} answered',
+    deals: 'Sponsors: {done} paid, {missed} pulled',
+    scams: 'Scammed out of {amount}',
+    mail: '{n} emails, {open} still unread',
+    talk: '{talk}% talking, {deadAir} s dead air',
+    reacted: 'Reacted to {reacted} of {moments} moments',
+  },
+} as const
+
+/** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */
+export type TurnWhen = 'died' | 'guests' | 'scammed' | 'tierUp' | 'silent' | 'bigSpend' | 'bestDay' | 'ended' | 'quiet'
+
+export const TURN_LINES: Record<TurnWhen, string> = {
+  died: 'Chat left at {clock}. The agents kept working. Nobody watched.',
+  guests: 'poteto and trq212 dropped by. Chat watched code on purpose.',
+  scammed: 'You paid {amount} to a stranger. The tell was right there.',
+  tierUp: '{build} came out. Chat said GOTY. Chat says that a lot.',
+  silent: '{deadAir} seconds of silence. Chat noticed every one of them.',
+  bigSpend: '{spent} on tokens. The guys were very busy. Some of them were working.',
+  bestDay: 'Best day yet: {peak} at the peak.',
+  ended: 'You ended it early. Chat assumes you rage quit. Chat is right.',
+  quiet: 'A normal day. Chat came, chat stayed, the guys cooked.',
+}
+
+/** The clip of the day's caption by the moment's kind (audience moments carry these kinds). Others read "Moment". */
+export const CLIP_NAMES: Record<string, string> = {
+  jackpot: 'Jackpot',
+  legendary: 'Legendary',
+  epic: 'Epic',
+  nearMiss: 'Near miss',
+  multikill: 'Multikill',
+  headshot: 'Headshot',
+  death: 'Died in Overlock',
+  donation: 'Big tip',
+  rainbow: 'Shout-out',
+  tier: 'New build',
+  agent: 'Agent moment',
+  escapeOwner: 'How to escape my owner',
+  guests: 'The guests arrive',
+  'two-track': 'HOW',
+}
+
+/** The day's receipt on the summary, printed like a till slip. */
+export const DAY_RECEIPT = {
+  title: 'RECEIPT · DAY {day}',
+  lines: {
+    subs: 'SUBS AND BITS',
+    tips: 'TIPS',
+    gifts: 'GIFTS',
+    sponsors: 'SPONSORS',
+    payouts: 'PAYOUTS',
+    gacha: 'GACHA, NET',
+    tokens: 'TOKENS',
+    credit: 'PAID BY CREDIT',
+    upgrades: 'UPGRADES',
+    scams: 'SCAMS',
+    net: 'NET',
+  },
+  footers: [
+    'THANK YOU FOR SWARMING',
+    'NO REFUNDS ON SLOP',
+    'IT\'S A WRITE-OFF', // his line (prompts.md 4.4)
+    'MAKE NO MISTAKES', // his line (prompts.md 2.1)
+    'SEE YOU TOMORROW AT 12 PM',
+  ],
+} as const
+
+// ---------- endings ----------
+// economy.md: pick the first ending whose `when` holds, else one with none (Civilatum's pickEnding). The ending
+// screen shows one of five kinds: published early, on time or late, the channel died, or the season ran out.
+
+/** When a won ending fits: early (published by day 4), late (day 11 or later), or a feat of the run. */
+export type EndingWhen = 'early' | 'late' | 'collab' | 'whale' | 'ramen' | 'mainCharacter'
+
+export interface EndingText {
+  title: string
+  text: string
+  when?: EndingWhen
+}
+
+export const WON_ENDINGS: readonly EndingText[] = [
+  {
+    // "the main game has barely any content, the DLC has all the content" (timeline.md, Dec 13, THE LAST DRIVE).
+    title: 'Any% Prompt', when: 'early',
+    text: 'Published on day {day}. Chat asked for DLC within a minute. You have three planned. For once, the base game '
+      + 'has the content.',
+  },
+  {
+    // "now we're entering prompt godhood" (prompts.md 4.37).
+    title: 'Prompt Godhood', when: 'early',
+    text: 'Day {day}, {clock}. You never wrote a line of code. You never read one either. It is out anyway.',
+  },
+  {
+    title: 'It\'s Out', when: 'late',
+    text: 'Published on day {day}. Chat stopped asking "is it out yet" around day 9. It is out. Chat says GOTY anyway.',
+  },
+  {
+    title: 'Fashionably Late', when: 'late',
+    text: '{day} days and {spent} in tokens. The storm in Last Exit moves faster than development did.',
+  },
+  {
+    // His Notepad during the call, verbatim, screen (prompts.md 3.4).
+    title: 'The Avengers of AI', when: 'collab',
+    text: 'You shipped after the call. The Notepad is still open: SPELLS, ADMIN PANNEL, IS IT FUN with 21 question '
+      + 'marks. It was fun.',
+  },
+  {
+    // "Buddy, money is not my problem" (research/chat.md, Clip Arcade 3:44).
+    title: 'Money Is Not My Problem', when: 'whale',
+    text: 'Shipped with {money} still in the bank. You could have swarmed harder. You will, next game.',
+  },
+  {
+    title: 'Ramen Launch', when: 'ramen',
+    text: 'Last Exit 1.0 is live and you have {money} left. The agents are on unpaid leave. They always were.',
+  },
+  {
+    title: 'Main Character', when: 'mainCharacter',
+    text: '{fans} fans watched you ship a game where Grandma rides on the roof. Half of them make games now. Most are '
+      + 'hallways.',
+  },
+  {
+    title: 'Shipped It',
+    text: 'Last Exit 1.0 is live. You pack the car, the storm comes, Grandma screams loudest. One review says '
+      + '"absolute cinema". The review is yours.',
+  },
+  {
+    // "once i'm done with this game, everybody's fired", verbatim as quoted by @RezAIT00 (twitter.md section 4).
+    title: 'Everybody\'s Fired',
+    text: 'The game is out and, as promised, everybody is fired. The agents have not noticed. They are playing it.',
+  },
+]
+
+/** Three dead streams in a row (economy.md: "Lose: the channel died"). */
+export const DEAD_ENDINGS: readonly EndingText[] = [
+  {
+    title: 'Chat Left',
+    text: 'Three streams in a row, chat left before midnight. The agents kept building. Nobody watched. VIBESLOP is '
+      + 'still a folder.',
+  },
+  {
+    // (user, 2026-12-14) "This is streaming." The owner's words for the empty stream box.
+    title: 'This Is Streaming',
+    text: 'For three days the box said "This is streaming." It was right. It was not entertaining.',
+  },
+  {
+    title: 'Unwatchable',
+    text: 'Chat said it three days running, and chat was right. The game is {pct}% built and 0% watched.',
+  },
+]
+
+/** Day 20 ended without publishing (economy.md: "Chat moved on."). */
+export const SEASON_ENDINGS: readonly EndingText[] = [
+  {
+    title: 'Chat Moved On',
+    text: 'Day 20. The game is {pct}% built. Chat moved on to a new streamer who also vibe codes. He makes no '
+      + 'mistakes.',
+  },
+  {
+    // "and remember, don't use your brain. use AI. bye." (prompts.md 4.41).
+    title: 'Season Over',
+    text: 'Twenty days and {spent} in tokens. One build, very well lit. Remember: don\'t use your brain. Use AI. Bye.',
+  },
+  {
+    // "You're fired. No, you're rehired." (xqcstack, prompts.md 9.14); "next game" (prompts.md 2.28).
+    title: 'Next Game',
+    text: 'Twenty days, no launch. You open a new folder called VIBESLOP 2 and rehire everyone. Nobody asked them.',
+  },
+]
+
+/** The ending screen's words (economy.md: Score). The kicker names how the run ended. */
+export const ENDING_SCREEN = {
+  kicker: {
+    early: 'Published.', onTime: 'Published.', late: 'Published.', channel: 'Chat left.', season: 'Chat moved on.',
+  },
+  pace: { early: 'Early', onTime: 'On time', late: 'Late' },
+  score: 'Published on day {day} at {clock}', // economy.md's own wording
+  rank: 'Rank',
+  best: 'Your best with {senses}: day {day} at {clock}',
+  newBest: 'A new best with {senses}',
+  senses: { keys: 'keys', mic: 'a microphone', micCamera: 'a microphone and camera' },
+  stats: { days: 'Days', fans: 'Fans gained', earned: 'Earned', tokens: 'Spent on tokens', built: 'Built' },
+  again: 'Go again',
+} as const
+
+/** Rank by the day the game was published, best first: the latest day that still earns the title. */
+export const RANKS: readonly { maxDay: number; rank: string }[] = [
+  { maxDay: 3, rank: 'Prompt Godhood' }, // his phrase (prompts.md 4.37)
+  { maxDay: 4, rank: 'Generational Prompter' }, // a guest's word for him (twitter.md section 2)
+  { maxDay: 6, rank: 'Conductor at the Orchestra' }, // his post (prompts.md 3.1)
+  { maxDay: 8, rank: 'Mega Cook' },
+  { maxDay: 10, rank: 'Senior Swarmer' },
+  { maxDay: 13, rank: 'Rageprompter' }, // his word (prompts.md 3.2)
+  { maxDay: 16, rank: 'Neanderthal-Style Prompter' }, // his phrase (prompts.md 4.32)
+  { maxDay: 20, rank: 'Writer of Slop Prompts' }, // "My job is to write slop prompt" (prompts.md 4.31)
+]

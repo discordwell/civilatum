@@ -6,6 +6,8 @@ import { chance, randRange } from './rng'
 import type { Dice } from './rng'
 import { dayAverages, sourceValue } from './systems/audience'
 import { windowOf } from './systems/desk'
+import { makeMailBot, mailActions } from './systems/inbox/bot'
+import type { GuestPolicy, MailBot } from './systems/inbox/bot'
 import type { EndReason } from './systems/clock/types'
 import type { PaneId, Source } from './systems/desk/types'
 import type { Expr } from './systems/senses/types'
@@ -23,6 +25,7 @@ export interface BotProfile {
   reactSec: number // how long that takes
   // What it keeps on air: one source, the best source every 10 s (auto), or whatever layout it was given (keep).
   content: 'terminal' | 'gacha' | 'overlock' | 'auto' | 'keep'
+  mail?: GuestPolicy // reads its mail (systems/inbox/bot.ts), treating the guests this way; without it, never looks
 }
 
 export const PROFILES = {
@@ -47,10 +50,15 @@ export interface Bot {
   seen: number[] // moment ids it has decided about
   due: { at: number; valence: 1 | -1 }[] // reactions on their way
   nextLook: number // auto: when it next weighs what to put on air
+  mail: MailBot | null
 }
 
 export function makeBot(profile: BotProfile, seed = 1): Bot {
-  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0 }
+  const mail = profile.mail ? makeMailBot(profile.mail) : null
+  return {
+    profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0,
+    nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, mail,
+  }
 }
 
 const GAMES: readonly Source[] = ['gacha', 'overlock', 'roblox']
@@ -144,7 +152,7 @@ function face(s: GameState, bot: Bot): Action[] {
 export function botActions(s: GameState, bot: Bot): Action[] {
   if (s.clock.phase === 'bench') return layout(s, bot)
   if (s.clock.phase !== 'live') return []
-  return [...layout(s, bot), ...mouth(s, bot), ...face(s, bot)]
+  return [...layout(s, bot), ...mouth(s, bot), ...face(s, bot), ...(bot.mail ? mailActions(s, bot.mail) : [])]
 }
 
 export interface DayLog {
@@ -169,6 +177,7 @@ export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void):
   for (const a of botActions(s, bot)) dispatch(s, a)
   // The bot's times are clock seconds, which start again at 0 each stream.
   Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, due: [] })
+  if (bot.mail) Object.assign(bot.mail, { nextLook: 0, working: null, answerAt: null })
   dispatch(s, { type: 'clock/goLive' })
   const live = (): boolean => s.clock.phase === 'live'
   while (live()) {
