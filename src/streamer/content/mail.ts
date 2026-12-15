@@ -164,9 +164,11 @@ const inviteOf = (guest: GuestId): MailDef => ({
   choices: [
     {
       verb: 'accept', label: 'Accept',
-      does: `The event starts now. For 180 s ${guest} is on call and in chat, code on stream is worth at least 1.7 and `
-        + 'does not wear, $15,000 of token credit arrives, 8 more agents may work and interest jumps 15. Their lines '
-        + 'need answers.',
+      // (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone is very
+      // interested in vibe coding while that event is active."
+      does: `The event starts now. For 180 s ${guest} is on call and in chat, code on stream beats anything else you `
+        + 'can show, $15,000 of token credit arrives, 8 more agents may work and interest jumps 15. Their lines need '
+        + 'answers.',
       effects: [{ do: 'guests', ...GUEST_EVENT }],
     },
     {

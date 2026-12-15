@@ -7,13 +7,15 @@
 // incentive to take some time and just take advantage of it: go and make your own game."
 import { describe, expect, it } from 'vitest'
 import { ROSTER } from '../../../content/mail'
-import { PROFILES, makeBot, playDay } from '../../bot'
+import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
 import type { BotProfile } from '../../bot'
 import { createGame, drainOutbox } from '../../core'
 import { fixtureState } from '../../fixtures'
 import type { GameState } from '../../types'
 import { dayAverages, sourceValue } from '../audience'
 import { CLOCK } from '../clock'
+import { GACHA } from '../gacha'
+import { GAP_SEC } from '../../../gacha/engine'
 import type { GuestPolicy } from '../inbox/bot'
 import { onCall } from './index'
 
@@ -26,9 +28,25 @@ function chased(seed: number): GameState {
   return s
 }
 
+/**
+ * The most any other source could be worth now, played as well as the game allows: Gacha Gamblor at the top bet and
+ * the chute's top speed, Overlock played perfectly, the build in a playtest, chat and the inbox.
+ */
+function bestOther(s: GameState): number {
+  const i = s.audience.inputs
+  const as = (inputs: Partial<typeof i>): GameState => ({ ...s, audience: { ...s.audience, inputs: { ...i, ...inputs } } })
+  return Math.max(
+    sourceValue(as({ gacha: { rate: 1 / GAP_SEC, bet: GACHA.bets.length - 1, auto: false } }), 'gacha'),
+    sourceValue(as({ overlock: { perf: 1, autopilot: false, idle: false } }), 'overlock'),
+    sourceValue(as({ playtesting: true, progress: 1 }), 'roblox'),
+    sourceValue(s, 'chat'),
+    sourceValue(s, 'inbox'),
+  )
+}
+
 interface DayOfGuests {
   visitSec: number
-  codeValueOnCall: number // the lowest value of code on stream while they were on call
+  codeMarginOnCall: number // the least code on stream beat the best of every other source by, while on call
   codeShareOnCall: number // the share of call time with code at least half the frame
   avgInterest: number
   avgViewers: number
@@ -45,18 +63,18 @@ function play(seed: number, guests: GuestPolicy): DayOfGuests {
   const profile: BotProfile = { ...PROFILES.expert, shouts: 0, code: undefined, mail: guests }
   let visitTicks = 0
   let codeTicks = 0
-  let lowest = Infinity
+  let margin = Infinity
   playDay(s, makeBot(profile, seed), (x) => {
     if (!onCall(x)) return
     visitTicks++
     if (x.audience.share.terminal >= 0.5) codeTicks++
-    lowest = Math.min(lowest, sourceValue(x, 'terminal'))
+    margin = Math.min(margin, sourceValue(x, 'terminal') - bestOther(x))
   })
   const avg = dayAverages(s.audience.today)
   const g = s.guests.today
   return {
     visitSec: g.visitSec,
-    codeValueOnCall: lowest,
+    codeMarginOnCall: margin,
     codeShareOnCall: visitTicks ? codeTicks / visitTicks : 0,
     avgInterest: avg.interest,
     avgViewers: avg.viewers,
@@ -67,12 +85,13 @@ function play(seed: number, guests: GuestPolicy): DayOfGuests {
 }
 
 describe("the owner's intent: a guest's event", () => {
-  it('makes code on stream good for about half a day, and the streamer puts it on', () => {
+  // (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active"
+  it('makes code on stream beat every other source for about half a day, and the streamer puts it on', () => {
     for (const seed of SEEDS) {
       const d = play(seed, 'answer')
       expect(d.visitSec / CLOCK.liveSec).toBeGreaterThan(0.48)
       expect(d.visitSec / CLOCK.liveSec).toBeLessThan(0.52)
-      expect(d.codeValueOnCall).toBeGreaterThanOrEqual(1.7)
+      expect(d.codeMarginOnCall).toBeGreaterThan(0)
       expect(d.codeShareOnCall).toBeGreaterThan(0.8) // mid-run, the best thing to show is suddenly the code
       expect(d.missed).toBe(0)
     }
@@ -151,5 +170,29 @@ describe("the owner's intent: the guest meter", () => {
       const counts = ROSTER.map((g) => r.came.slice(0, i + 1).filter((x) => x === g.id).length)
       expect(Math.max(...counts) - Math.min(...counts), r.came.join(' ')).toBeLessThanOrEqual(1)
     }
+  })
+})
+
+// (user, 2026-12-15) "It's sort of an incentive to take some time and just take advantage of it: go and make your
+// own game." A player who mostly entertains and codes little, but drops everything to code while a guest is on call.
+const CODES_ON_CALL: BotProfile = {
+  ...PROFILES.expert,
+  code: { ...CODE_STYLES.expert, share: 0.12 },
+  codeOnCall: 1,
+}
+
+describe("the owner's intent: what an event is for", () => {
+  it('a bot that codes through its events has more built than the same bot turning them down', () => {
+    const built = (mail: GuestPolicy): { points: number; events: number } => {
+      const s = createGame(1)
+      const bot = makeBot({ ...CODES_ON_CALL, mail }, 1)
+      for (let d = 0; d < 6; d++) playDay(s, bot)
+      return { points: s.build.points, events: s.guests.visits }
+    }
+    const took = built('answer')
+    const turnedDown = built('decline')
+    expect(took.events).toBeGreaterThanOrEqual(1)
+    expect(turnedDown.events).toBe(0)
+    expect(took.points).toBeGreaterThan(turnedDown.points + 300)
   })
 })
