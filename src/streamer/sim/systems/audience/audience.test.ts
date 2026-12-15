@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, talking } from '../../testkit'
+import { act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, spinning, talking } from '../../testkit'
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
 import { AUDIENCE, bump, faceFactor, feedAudience, interestTarget, openMoment, sourceValue, viewerTarget } from '.'
 
-/** A stream that holds chat: Gacha Gamblor on air, the microphone hearing talk, a grin on camera. */
+/** A stream that holds chat: Gacha Gamblor on air and played, the microphone hearing talk, a grin on camera. */
 function engagedLive(day = 1): GameState {
   const s = newGame()
   act(s, { type: 'stream/senses', mic: 'level', camera: true }, { type: 'desk/show', pane: 'gacha' })
   for (let d = 1; d < day; d++) {
-    playStream(s, both(talking, smile))
+    playStream(s, both(talking, smile, spinning))
     nextDay(s)
   }
   goLive(s)
@@ -109,7 +109,7 @@ describe('interest', () => {
 
   it('shows a change on stream within about ten seconds', () => {
     const s = engagedLive(2)
-    playSec(s, 60, talking)
+    playSec(s, 60, both(talking, spinning))
     const settled = s.audience.interest
     expect(settled).toBeGreaterThan(55)
     act(s, { type: 'desk/air', pane: 'gacha', zone: 'off' }) // the frame goes empty
@@ -168,7 +168,7 @@ describe('engagement', () => {
     const run = (asksAnswered: number) => {
       const s = engagedLive()
       feedAudience(s, { asksAnswered })
-      playSec(s, 60, both(talking, smile))
+      playSec(s, 60, both(talking, smile, spinning))
       return s.audience.interest
     }
     expect(run(1)).toBeGreaterThan(run(0) + 5)

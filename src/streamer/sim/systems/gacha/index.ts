@@ -1,0 +1,145 @@
+// The Gacha Gamblor system: spins charge the bet through money and let the engine decide each ball, landings bank
+// their payouts and raise chat's moments, and the audience reads the real drop rate, bet and auto flag (stream.md 10).
+// Steady play is best by the audience's curve, not by a rule here: a burst buys the same balls for less show.
+import { NEAR_MISS, SLOT_TABLE, autoDue, createMachine, dropRate, land, spin } from '../../../gacha/engine'
+import type { GameState, System } from '../../types'
+import { emit } from '../../util'
+import { feedAudience, openMoment } from '../audience'
+import { canAfford, charge, earn, isBroke } from '../money'
+import { GACHA } from './tuning'
+
+export { GACHA }
+
+/** The bets the player may pick now, low to high. */
+export const betsOpen = (s: GameState): number[] => GACHA.bets.slice(0, s.gacha.open)
+
+/** The next bet to open and the fans it needs, or null at the top of the ladder. */
+export function nextBet(s: GameState): { bet: number; fans: number } | null {
+  const i = s.gacha.open
+  return i < GACHA.bets.length ? { bet: GACHA.bets[i]!, fans: GACHA.betFans[i]! } : null
+}
+
+/** The auto-spin upgrade is bought: another system sells it and calls this. The switch starts off. */
+export function grantAutoSpin(s: GameState): void {
+  s.gacha.auto.owned = true
+}
+
+/** Auto-spin is doing the dropping: it is on and the player has not dropped a ball by hand lately. */
+export function autoPlaying(s: GameState): boolean {
+  const g = s.gacha
+  return g.auto.on && (g.handAt === null || s.clock.sec - g.handAt > GACHA.handSec)
+}
+
+/** Open the bets the channel's fans have earned. */
+function openBets(s: GameState): void {
+  const g = s.gacha
+  const earned = GACHA.betFans.filter((f) => s.audience.fans >= f).length
+  for (; g.open < earned; g.open++) emit(s, { type: 'gacha/unlocked', bet: GACHA.bets[g.open]! })
+}
+
+/** Charge and drop `count` balls at the bet. False when refused: the money cannot cover it or the chute is full. */
+function drop(s: GameState, count: number): boolean {
+  const g = s.gacha
+  if (!canAfford(s, g.bet * count, 'gacha')) return false
+  const got = spin(g.machine, g.bet, count, s.clock.sec)
+  if (!got) return false
+  charge(s, got.cost, 'gacha')
+  return true
+}
+
+/** Bank what has landed and raise what chat saw. */
+function landBalls(s: GameState): void {
+  for (const d of land(s.gacha.machine, s.clock.sec)) {
+    earn(s, d.payout, 'gacha')
+    const moment = d.nearMiss ? NEAR_MISS.moment : SLOT_TABLE[d.slot].moment
+    if (moment !== 0) {
+      const kind = d.nearMiss ? 'near miss' : d.slot
+      openMoment(s, { kind, valence: moment > 0 ? 1 : -1, size: Math.abs(moment), source: 'gacha' })
+    }
+  }
+}
+
+/** Spending the last of the money at the machine is a moment, once, when the last ball is down. */
+function noteBroke(s: GameState): void {
+  const g = s.gacha
+  if (!isBroke(s)) {
+    g.broke = false
+    return
+  }
+  const m = g.machine
+  const lately = m.lastRelease !== null && s.clock.sec - m.lastRelease <= GACHA.brokeSec
+  if (g.broke || m.balls.length > 0 || !lately) return
+  g.broke = true
+  openMoment(s, { kind: 'broke', ...GACHA.brokeMoment, source: 'gacha' })
+}
+
+function feed(s: GameState): void {
+  const g = s.gacha
+  const live = s.clock.phase === 'live'
+  const rate = live ? dropRate(g.machine, s.clock.sec).perSec : 0
+  feedAudience(s, { gacha: { rate, bet: Math.max(0, GACHA.bets.indexOf(g.bet)), auto: live && autoPlaying(s) } })
+}
+
+export const gachaSystem: System = {
+  id: 'gacha',
+  init(s) {
+    s.gacha = {
+      machine: createMachine(s.seed ^ 0x5eed6ac4),
+      bet: GACHA.bets[0],
+      open: 1,
+      auto: { owned: false, on: false },
+      handAt: null,
+      broke: false,
+      offAirSaid: false,
+    }
+  },
+  // The machine on the bench is still: the audience reads it as no drops, not the spine's free ball a second.
+  onDayStart(s) {
+    s.gacha.offAirSaid = false
+    openBets(s)
+    feed(s)
+  },
+  // The stream's clock starts at 0 again: the machine's times start with it.
+  onGoLive(s) {
+    const m = s.gacha.machine
+    m.lastRelease = null
+    m.rate = { v: 0, at: null }
+    s.gacha.handAt = null
+    openBets(s)
+  },
+  tick(s) {
+    const g = s.gacha
+    const now = s.clock.sec
+    openBets(s)
+    if (g.auto.on && autoDue(g.machine, GACHA.autoRate, now) && drop(s, 1) && s.audience.share.gacha === 0 && !g.offAirSaid) {
+      g.offAirSaid = true
+      emit(s, { type: 'gacha/autoOffAir' })
+    }
+    landBalls(s)
+    noteBroke(s)
+    feed(s)
+  },
+  handle(s, a) {
+    const g = s.gacha
+    switch (a.type) {
+      case 'gacha/spin':
+        if (s.clock.phase !== 'live' || s.clock.paused) return true
+        if (drop(s, a.count)) g.handAt = s.clock.sec
+        noteBroke(s)
+        return true
+      case 'gacha/bet':
+        if (betsOpen(s).includes(a.bet)) g.bet = a.bet
+        return true
+      case 'gacha/auto':
+        if (g.auto.owned) g.auto.on = a.on
+        return true
+      default:
+        return false
+    }
+  },
+  // Balls still falling were paid for: they land when the stream ends, and nobody sees them.
+  onDayEnd(s) {
+    for (const d of land(s.gacha.machine, Infinity)) earn(s, d.payout, 'gacha')
+    feed(s)
+  },
+}

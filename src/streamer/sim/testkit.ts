@@ -50,6 +50,12 @@ export function nextDay(s: GameState): void {
 /** A script that keeps the player talking: the microphone hears speech every tick. */
 export const talking: Script = (s) => dispatch(s, { type: 'stream/voice', speaking: true, level: 0.6, yell: false })
 
+/** A script that drops a Gacha Gamblor ball about once a second while the machine is on stream, as a player clicks. */
+export const spinning: Script = (s) => {
+  const last = s.gacha.machine.lastRelease
+  if (s.audience.share.gacha > 0 && (last === null || s.clock.sec - last >= 1)) dispatch(s, { type: 'gacha/spin', count: 1 })
+}
+
 /** Run several scripts each tick. */
 export const both = (...scripts: Script[]): Script => (s) => scripts.forEach((f) => f(s))
 
