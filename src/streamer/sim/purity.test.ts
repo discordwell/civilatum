@@ -16,8 +16,11 @@ function sources(dir: string): string[] {
   })
 }
 
-/** Civilatum modules the sim may use: its dice, and its state's type for their signatures. Nothing else of it. */
-const ALLOWED_OUTSIDE = new Set(['sim/rng.ts', 'sim/types.ts'])
+/**
+ * Civilatum modules the sim may use: its dice, its state's type for their signatures, and its typing rules (pure, no
+ * imports). Nothing else of it.
+ */
+const ALLOWED_OUTSIDE = new Set(['sim/rng.ts', 'sim/types.ts', 'ui/typing/model.ts'])
 /**
  * A side game's pure engine (SPEC 9: Gacha Gamblor's drops are decided by its engine when the sim spends the money)
  * counts as sim code, and so does written content the rules read (a mail's effects, chat's lines): the sim may import
@@ -46,7 +49,8 @@ it('imports nothing outside the sim but Civilatum dice, and touches no clock, di
         problems.push(`${name}: imports package ${spec}`)
         continue
       }
-      const target = resolve(dirname(file), spec.endsWith('.ts') ? spec : `${spec}.ts`)
+      const base = resolve(dirname(file), spec)
+      const target = spec.endsWith('.ts') ? base : existsSync(`${base}.ts`) ? `${base}.ts` : join(base, 'index.ts')
       const inSim = !relative(SIM, target).startsWith('..')
       const outside = relative(SRC, target)
       if (inSim || ALLOWED_OUTSIDE.has(outside)) continue

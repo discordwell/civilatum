@@ -109,10 +109,19 @@ const editable = (t: EventTarget | null): boolean =>
 /** Alt+Shift+M mutes and unmutes every sound, on every screen. A bare M is a letter, and Alt+M minimizes. */
 export const isMuteKey = (k: KeyPress): boolean => k.code === 'KeyM' && !!k.alt && !!k.shift && !k.ctrl && !k.meta
 
-/** Route the live stream's keys, and the mute key on every screen. Returns the uninstall. */
+/**
+ * Route the live stream's keys, and the mute key on every screen. Returns the uninstall. A key is the stream's only if
+ * it went down while the stream was live: the phase is read in the capture phase, before any screen has acted on the
+ * key, so the bench's Enter that goes live is not also the focused terminal's Enter (verify-project-w2-r1), whichever
+ * listener the page added first.
+ */
 export function installKeys(): () => void {
   // The sound starts with the player's first press or click: installed here because every screen routes keys.
   installAudio()
+  const pressedLive = new WeakSet<Event>()
+  const onPress = (e: KeyboardEvent): void => {
+    if (getState().clock.phase === 'live') pressedLive.add(e)
+  }
   const onKey = (e: KeyboardEvent): void => {
     if (editable(e.target)) return
     if (isMuteKey({ code: e.code, key: e.key, alt: e.altKey, shift: e.shiftKey, ctrl: e.ctrlKey, meta: e.metaKey })) {
@@ -121,13 +130,17 @@ export function installKeys(): () => void {
       return
     }
     const s = getState()
-    if (s.clock.phase !== 'live') return
+    if (!pressedLive.has(e) || s.clock.phase !== 'live') return
     const { code, key, altKey: alt, shiftKey: shift, ctrlKey: ctrl, metaKey: meta, repeat } = e
     const out = liveKey({ code, key, alt, shift, ctrl, meta, repeat }, s)
     if (out === null) return
     e.preventDefault()
     for (const a of out) act(a)
   }
+  window.addEventListener('keydown', onPress, true)
   window.addEventListener('keydown', onKey)
-  return () => window.removeEventListener('keydown', onKey)
+  return () => {
+    window.removeEventListener('keydown', onPress, true)
+    window.removeEventListener('keydown', onKey)
+  }
 }

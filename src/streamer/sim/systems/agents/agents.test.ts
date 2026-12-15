@@ -1,0 +1,408 @@
+import { describe, expect, it } from 'vitest'
+import { PROFILES, makeBot, playDay } from '../../bot'
+import { act, goLive, newGame, playSec, playUntil } from '../../testkit'
+import type { GameEvent, GameState } from '../../types'
+import { buildTo } from '../build'
+import { fixtureState } from '../../fixtures'
+import {
+  AGENTS,
+  agentsWanted,
+  cardNotes,
+  compile,
+  gauges,
+  grant,
+  heldAgents,
+  presetHarness,
+  promptPower,
+  shopItems,
+  unlockStatus,
+} from '.'
+import type { CardKind, Harness, SlotCard, SpellWord } from './types'
+
+const ALL_CARDS: CardKind[] = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor']
+
+/** Set the agents up as days of shopping would have: every card, the Exo Rig, a cap, these spells' harnesses. */
+function equip(s: GameState, spells: SpellWord[], cap = 16): void {
+  const a = s.agents
+  a.cards = [...ALL_CARDS]
+  a.strap = 'exo'
+  a.cap = cap
+  a.harnesses = spells.map((sp) => presetHarness(sp, a.cards, 'exo'))
+}
+
+const harness = (code: string): Harness => {
+  const L: Record<string, SlotCard> = { B: 'builder', P: 'planner', T: 'tester', J: 'judge', S: 'swarm' }
+  return { spell: 'COOK IT', head: false, slots: code.split('').map((c) => L[c]!) }
+}
+
+/** Type `chars` characters of a terminal's suggested prompt by mashing, and press Enter. */
+function prompt(s: GameState, term = 1, chars = 30): void {
+  act(s, { type: 'agents/mash', term, keys: chars }, { type: 'agents/send', term })
+}
+
+const ofType = <T extends GameEvent['type']>(ev: GameEvent[], type: T) =>
+  ev.filter((e): e is Extract<GameEvent, { type: T }> => e.type === type)
+
+describe('harness cards (harness.md 3)', () => {
+  it('run left to right: a Planner helps the Builders after it, a Swarm runs the next card as three', () => {
+    expect(compile(harness('PSBTB')).map((st) => [st.kind, st.agents, st.planned, st.tired])).toEqual([
+      ['plan', 1, false, 0],
+      ['build', 3, true, 0],
+      ['test', 1, true, 0],
+      ['build', 1, true, 0], // the Tester refreshed it
+    ])
+  })
+
+  it('a Builder straight after a Builder is tired; two Swarms make nine', () => {
+    expect(compile(harness('BB')).map((st) => st.tired)).toEqual([0, 1])
+    expect(compile(harness('SSB'))).toMatchObject([{ kind: 'build', agents: 9 }])
+  })
+
+  it('the bench says which placements do nothing, and allows them', () => {
+    expect(cardNotes(harness('JPPBS'))).toEqual([
+      'Does nothing here: nothing built before it.',
+      null,
+      'Does nothing here: already planned.',
+      null,
+      'Does nothing here: nothing after it.',
+    ])
+  })
+
+  it('a spell fills its harness from its preset with the cards owned, cut to the strap', () => {
+    expect(presetHarness('COOK IT', ['builder'], 'lanyard').slots).toEqual(['builder', 'builder'])
+    const cookIt = ['planner', 'swarm', 'builder', 'tester', 'builder']
+    expect(presetHarness('COOK IT', ALL_CARDS, 'racing').slots).toEqual(cookIt)
+    expect(presetHarness('CRANK IT', ALL_CARDS, 'lanyard').slots).toEqual(['swarm', 'builder'])
+    expect(presetHarness('LET HIM COOK', ALL_CARDS, 'chestRig').head).toBe(true)
+  })
+})
+
+describe('the prompt line', () => {
+  it('suggests a line in his voice that type mode takes letter by letter, a wrong key doing nothing', () => {
+    const s = newGame()
+    goLive(s)
+    const t = s.agents.terminals[0]!
+    const text = t.prompt.text
+    expect(text.length).toBeGreaterThan(12)
+    act(s, { type: 'agents/key', term: 1, key: '#' })
+    expect(t.prompt.at).toBe(0)
+    act(s, { type: 'agents/key', term: 1, key: text[0]! })
+    expect(t.prompt.at).toBeGreaterThan(0)
+    expect(s.senses.twoTrack.keyAt).toBe(s.clock.sec) // two-track hears the prompt keys
+  })
+
+  it('sends from 12 characters; more characters are more power, and a ramble past 60 more still', () => {
+    expect(promptPower(12)).toBeCloseTo(0.685, 2)
+    expect(promptPower(60)).toBeCloseTo(1, 5)
+    expect(promptPower(300)).toBeCloseTo(1 + AGENTS.rambleBonus, 5)
+    const s = newGame()
+    goLive(s)
+    const ev = (() => {
+      act(s, { type: 'agents/mash', term: 1, keys: 5 }, { type: 'agents/send', term: 1 })
+      return playSec(s, 0.1)
+    })()
+    expect(ofType(ev, 'agents/refused')).toHaveLength(1)
+    expect(s.agents.terminals[0]!.job).toBeNull()
+    act(s, { type: 'agents/mash', term: 1, keys: 25 })
+    const chars = s.agents.terminals[0]!.prompt.at
+    act(s, { type: 'agents/send', term: 1 })
+    expect(s.agents.terminals[0]!.job).toMatchObject({ feature: 'car', power: promptPower(chars) })
+  })
+
+  it('offers shouts or rambles: a ramble is a long line', () => {
+    const s = newGame()
+    goLive(s)
+    prompt(s)
+    act(s, { type: 'agents/form', term: 1, form: 'long' })
+    expect(s.agents.terminals[0]!.prompt.text.length).toBeGreaterThan(150)
+    act(s, { type: 'agents/form', term: 1, form: 'short' })
+    expect(s.agents.terminals[0]!.prompt.text.length).toBeLessThan(80)
+  })
+})
+
+describe('a job', () => {
+  it('builds the ticket, bills money per worker-second, and prints a receipt', () => {
+    const s = newGame()
+    goLive(s)
+    prompt(s)
+    const ev = playUntil(s, () => s.agents.terminals[0]!.job === null && s.build.points > 0, (x) => {
+      const t = x.agents.terminals[0]!
+      if (t.job?.pass?.ask?.state === 'asking') act(x, { type: 'agents/answer', term: 1, allow: !t.job.pass.ask.risky })
+    })
+    const receipt = ofType(ev, 'agents/receipt')[0]!
+    expect(receipt.feature).toBe('car')
+    expect(receipt.points).toBeGreaterThan(20)
+    expect(receipt.text).toMatch(/^COOK IT done \d+ s · Car \+\d+ \(\d+%\)/)
+    // COOK IT with only Builder cards is two Builders: 40 work seconds of one agent, 10% to coordinate.
+    expect(receipt.cost).toBeCloseTo(40 * AGENTS.workerSec * AGENTS.overhead, 0)
+    expect(s.money.tokens).toBeCloseTo(receipt.cost, 6)
+  })
+
+  it('fast mode does the work 2.5 times as fast for 5 times the money a second', () => {
+    const run = (fast: boolean) => {
+      const s = newGame(4)
+      goLive(s)
+      act(s, { type: 'agents/fast', on: fast }, { type: 'agents/chip', term: 1, chip: 0 })
+      prompt(s)
+      playSec(s, 0.5) // before any permission prompt can stop it
+      return { done: s.agents.terminals[0]!.job!.done, spent: s.money.tokens }
+    }
+    const slow = run(false)
+    const fast = run(true)
+    expect(fast.done / slow.done).toBeCloseTo(AGENTS.fastSpeed, 1)
+    expect(fast.spent / slow.spent).toBeCloseTo(AGENTS.fastCost, 1)
+  })
+
+  it('a wrong turn offers a steer for a few seconds; steered, the agent loses a tenth instead of half', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const s = newGame(seed)
+      goLive(s)
+      act(s, { type: 'agents/chip', term: 1, chip: 0 })
+      prompt(s)
+      const t = s.agents.terminals[0]!
+      playUntil(s, () => t.prompt.kind === 'steer' || !t.job, (x) => {
+        const ask = t.job?.pass?.ask
+        if (ask?.state === 'asking') act(x, { type: 'agents/answer', term: 1, allow: !ask.risky })
+      })
+      if (t.prompt.kind !== 'steer') continue
+      const steer = t.prompt.text
+      act(s, { type: 'agents/mash', term: 1, keys: steer.length }, { type: 'agents/send', term: 1 })
+      expect(t.job!.pass!.turns.some((x) => x.state === 'steered')).toBe(true)
+      expect(t.prompt.kind).not.toBe('steer')
+      expect(s.agents.today.steers).toBe(1)
+      return
+    }
+    throw new Error('no wrong turn in 60 seeds')
+  })
+
+  it('a permission prompt stops the lit card until it is answered', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const s = newGame(seed)
+      goLive(s)
+      act(s, { type: 'agents/chip', term: 1, chip: 0 })
+      prompt(s)
+      playUntil(s, () => s.agents.terminals[0]!.job?.pass?.ask?.state === 'asking' || !s.agents.terminals[0]!.job)
+      const job = s.agents.terminals[0]!.job
+      if (!job) continue
+      const done = job.done
+      const spent = s.money.tokens
+      playSec(s, 5)
+      expect(job.done).toBe(done)
+      expect(s.money.tokens).toBe(spent) // a blocked agent burns nothing
+      act(s, { type: 'agents/answer', term: 1, allow: !job.pass!.ask!.risky })
+      playSec(s, 1)
+      expect(job.done).toBeGreaterThan(done)
+      return
+    }
+    throw new Error('no permission prompt in 60 seeds')
+  })
+
+  it('a prompt on top of a running job is a slam: it re-reads, burning, making nothing', () => {
+    const s = newGame()
+    goLive(s)
+    act(s, { type: 'agents/chip', term: 1, chip: 0 })
+    prompt(s)
+    playSec(s, 2)
+    const job = s.agents.terminals[0]!.job!
+    prompt(s)
+    expect(job.reread).toBe(1)
+    const done = job.done
+    const spent = s.money.tokens
+    playSec(s, 0.5)
+    expect(job.done).toBe(done)
+    expect(s.money.tokens).toBeGreaterThan(spent)
+  })
+
+  it('PAUSE IT stops every stage and nothing burns', () => {
+    const s = newGame()
+    goLive(s)
+    prompt(s)
+    playSec(s, 2)
+    act(s, { type: 'agents/pause', paused: true })
+    const spent = s.money.tokens
+    const done = s.agents.terminals[0]!.job!.done
+    playSec(s, 10)
+    expect(s.money.tokens).toBe(spent)
+    expect(s.agents.terminals[0]!.job!.done).toBe(done)
+  })
+})
+
+describe('the worker cap', () => {
+  it('limits agents across all terminals: a job that would pass it waits in its terminal', () => {
+    const s = newGame()
+    equip(s, ['SWARM IT'], 4)
+    act(s, { type: 'agents/open' })
+    goLive(s)
+    prompt(s, 1)
+    prompt(s, 2)
+    const ev = playSec(s, 0.5)
+    expect(heldAgents(s)).toBe(3)
+    expect(s.agents.terminals[1]!.job!.wait).toBe('agents')
+    expect(ofType(ev, 'agents/stall')).toContainEqual({ type: 'agents/stall', term: 2, why: 'agents' })
+    // verify-project-w2-r1: the line said "All 4 are on something; this step needs 3" with one of the four free.
+    expect(agentsWanted(s, s.agents.terminals[1]!.job!)).toEqual({ need: 3, busy: 3, cap: 4 })
+    expect(s.agents.terminals[1]!.lines.at(-1)?.text).toBe(
+      'Waiting for a free agent. This step needs 3 and 3 of 4 are on something.',
+    )
+    playUntil(s, () => s.agents.terminals[1]!.job?.held === 3, undefined, 60)
+    expect(s.agents.terminals[1]!.job!.held).toBe(3)
+  })
+
+  // verify-project-w2-r1: every job and every stage read "Waiting for a free agent" for a tick with the cap empty.
+  it('a job waits for agents only when the cap is full, never as a stage starts', () => {
+    const s = newGame(3)
+    equip(s, ['COOK IT'], 4)
+    goLive(s)
+    prompt(s)
+    const t = s.agents.terminals[0]!
+    const stages = new Set<number>()
+    playUntil(s, () => !t.job, (x) => {
+      if (!t.job) return
+      stages.add(t.job.stage)
+      expect(t.job.wait).toBeNull()
+      const ask = t.job.pass?.ask
+      if (ask?.state === 'asking') act(x, { type: 'agents/answer', term: 1, allow: !ask.risky })
+    })
+    expect(stages.size).toBeGreaterThan(2)
+    expect(t.lines.some((l) => l.text.startsWith('Waiting for a free agent'))).toBe(false)
+  })
+})
+
+describe('money', () => {
+  // verify-project-w2-r1: the stall's line came twice, once as the error and once from the broke moment's script.
+  it('at $0 the terminal says it is broke once', () => {
+    const s = newGame(3)
+    goLive(s)
+    act(s, { type: 'agents/chip', term: 1, chip: 0 })
+    prompt(s)
+    playSec(s, 4, (x) => void (x.money.balance = 0))
+    const t = s.agents.terminals[0]!
+    expect(t.job!.wait).toBe('money')
+    expect(t.lines.filter((l) => /balance \$0\.00/.test(l.text))).toHaveLength(1)
+  })
+
+  it('a job needs 10 s of its burn to start; at $0 running jobs stall and resume when money comes back', () => {
+    const s = newGame()
+    goLive(s)
+    s.money.balance = 5
+    prompt(s)
+    expect(s.agents.terminals[0]!.job).toBeNull()
+    s.money.balance = 100
+    prompt(s)
+    const job = s.agents.terminals[0]!.job!
+    s.money.balance = 0
+    const ev = playSec(s, 0.1)
+    expect(job.wait).toBe('money')
+    expect(ofType(ev, 'agents/stall')).toContainEqual({ type: 'agents/stall', term: 1, why: 'money' })
+    const done = job.done
+    s.money.balance = 500
+    playSec(s, 1)
+    expect(job.wait).toBeNull()
+    expect(job.done).toBeGreaterThan(done)
+  })
+})
+
+describe('a Conductor in the head ring', () => {
+  it('takes the next ticket on its own after the first prompt, at power 0.85, until stopped', () => {
+    const s = newGame()
+    equip(s, ['LET HIM COOK'])
+    goLive(s)
+    prompt(s)
+    expect(s.agents.terminals[0]!.auto).toBe(true)
+    const first = s.agents.terminals[0]!.job!.id
+    // The Conductor answers its own permission prompts.
+    playUntil(s, () => (s.agents.terminals[0]!.job?.id ?? first) !== first, undefined, 200)
+    const next = s.agents.terminals[0]!.job!
+    expect(next.id).not.toBe(first)
+    expect(next.power).toBe(AGENTS.autoPower)
+    expect(s.agents.today.prompts).toBe(1)
+    act(s, { type: 'agents/stop', term: 1 })
+    playUntil(s, () => !s.agents.terminals[0]!.job, undefined, 200)
+    playSec(s, 5)
+    expect(s.agents.terminals[0]!.job).toBeNull()
+  })
+})
+
+describe('unlocks for the shop', () => {
+  it('open at their tier, are granted once, and a strap widens every harness', () => {
+    const s = newGame()
+    expect(unlockStatus(s, 'planner')).toBe('locked')
+    expect(grant(s, 'planner')).toBe(false)
+    buildTo(s, 300)
+    expect(unlockStatus(s, 'planner')).toBe('open')
+    expect(grant(s, 'planner')).toBe(true)
+    expect(s.agents.cards).toContain('planner')
+    expect(grant(s, 'planner')).toBe(false)
+    expect(grant(s, 'climbing')).toBe(true)
+    expect(s.agents.harnesses[0]!.slots).toHaveLength(3)
+    expect(shopItems(s).find((x) => x.id === 'chestRig')).toMatchObject({ status: 'locked', price: 5_000 })
+    expect(grant(s, 'harness2')).toBe(true)
+    expect(s.agents.harnesses[1]!.spell).toBe('SWARM IT')
+  })
+
+  it('the cap ladder is 4, 8, 16, 32 (SPEC 10)', () => {
+    const s = newGame()
+    expect(s.agents.cap).toBe(4)
+    buildTo(s, 4500)
+    for (const id of ['cap8', 'cap16', 'cap32'] as const) expect(grant(s, id)).toBe(true)
+    expect(s.agents.cap).toBe(32)
+  })
+})
+
+describe('what the terminals print', () => {
+  // verify-project-w2-r1: an idle terminal asked its question again each day, the same words under the last.
+  it('never says the same line twice in a row, in the fixtures or through days of play', () => {
+    const repeats = (s: GameState): string[] =>
+      s.agents.terminals.flatMap((t) => t.lines.filter((l, i) => i > 0 && l.text === t.lines[i - 1]!.text))
+        .map((l) => l.text)
+    for (const name of ['midRun', 'agents', 'playtest'] as const) expect(repeats(fixtureState(name))).toEqual([])
+    const s = newGame(5)
+    equip(s, ['COOK IT', 'SWARM IT'])
+    act(s, { type: 'agents/open' })
+    const bot = makeBot(PROFILES.expert, 5)
+    for (let day = 0; day < 3; day++) playDay(s, bot)
+    expect(repeats(s)).toEqual([])
+  })
+
+  it('fills every placeholder, through days of a bot coding with every card', () => {
+    const s = newGame(5)
+    equip(s, ['COOK IT', 'SWARM IT', 'LET HIM COOK'])
+    const bot = makeBot(PROFILES.expert, 5)
+    const seen = new Set<string>()
+    for (let day = 0; day < 2; day++)
+      playDay(s, bot, (x) => {
+        for (const t of x.agents.terminals) {
+          for (const l of t.lines) seen.add(l.text)
+          seen.add(t.prompt.text)
+        }
+      })
+    expect(seen.size).toBeGreaterThan(100)
+    expect([...seen].filter((text) => /\{\w+\}/.test(text))).toEqual([])
+  })
+})
+
+describe('the bench gauges', () => {
+  it('no arrangement of up to three cards is cheaper per point than a lone agent (economy.md)', () => {
+    const codes = ['B', 'P', 'T', 'J', 'S']
+    const single = gauges(harness('B'), { jobs: 2000 }).costPerPoint
+    for (const a of codes)
+      for (const b of ['', ...codes])
+        for (const c of ['', ...codes]) {
+          const h = harness(a + b + c)
+          const stages = compile(h)
+          // A Swarm at the end changes nothing: that is a lone agent.
+          const lone = stages.length === 1 && stages[0]!.kind === 'build' && stages[0]!.agents === 1
+          if (!stages.some((st) => st.kind === 'build') || lone) continue
+          expect(gauges(h, { jobs: 2000 }).costPerPoint, a + b + c).toBeGreaterThan(single)
+        }
+  })
+
+  it('read like harness.md 6: swarms are speed for money, planners are fewer bugs, long harnesses buy hands', () => {
+    const g = (code: string) => gauges(harness(code), { jobs: 4000 })
+    const [b, sb, pb, psbtb] = [g('B'), g('SB'), g('PB'), g('PSBTB')]
+    expect(sb.perSec).toBeGreaterThan(1.8 * b.perSec)
+    expect(sb.costPerPoint).toBeGreaterThan(1.4 * b.costPerPoint)
+    expect(pb.bugsPer1000).toBeLessThan(0.6 * b.bugsPer1000)
+    expect(psbtb.handsPer1000).toBeLessThan(0.4 * b.handsPer1000)
+  })
+})

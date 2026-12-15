@@ -1,0 +1,175 @@
+// The owner's intent for the code (brief, 2026-12-14), played by the bot through actions only: big agent workflows buy
+// speed with efficiency, fast mode costs more, the game ships only after playtesting, sloppy harnesses let bugs
+// through, and a broke streamer stalls and builds back.
+import { describe, expect, it } from 'vitest'
+import { BUG_IDS } from '../../../builds'
+import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
+import type { BotProfile } from '../../bot'
+import { createGame } from '../../core'
+import type { GameState } from '../../types'
+import { buildTo } from '../build'
+import type { CodeStyle } from './bot'
+import { presetHarness } from './cards'
+import type { CardKind, SpellWord } from './types'
+
+const SEEDS = [1, 2, 3]
+
+/** A streamer who talks and keeps the layout, and codes in one terminal with one spell, typing whenever it is idle. */
+function coder(code: Partial<CodeStyle>): BotProfile {
+  const style: CodeStyle = {
+    ...CODE_STYLES.expert,
+    terminals: 1,
+    cps: 8,
+    share: 1,
+    seeTurn: 0.25,
+    permSec: 5,
+    permRight: 0.75,
+    fast: false,
+    playtest: false,
+    publish: false,
+    ...code,
+  }
+  return { ...PROFILES.expert, name: 'coder', content: 'keep', code: style }
+}
+
+/** Days of shopping done: every card, the Exo Rig, a worker cap, a harness per spell. */
+function equipped(seed: number, spells: SpellWord[], cap = 16): GameState {
+  const s = createGame(seed)
+  const a = s.agents
+  a.cards = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor'] satisfies CardKind[]
+  a.strap = 'exo'
+  a.cap = cap
+  a.harnesses = spells.map((sp) => presetHarness(sp, a.cards, 'exo'))
+  return s
+}
+
+/** One stream of coding with a spell (or raw): points made, dollars of tokens, seconds, and when 600 points were in. */
+function stream(seed: number, spells: CodeStyle['spells'], fast = false) {
+  const s = equipped(seed, ['COOK IT', 'SWARM IT', 'CRANK IT'])
+  let at600: number | null = null
+  const log = playDay(s, makeBot(coder({ spells, fast }), seed), (x) => {
+    if (at600 === null && x.build.points >= 600) at600 = x.clock.sec
+  })
+  expect(log.endedBy).toBe('time')
+  return { points: s.build.points, cost: s.money.tokens, sec: log.sec, at600 }
+}
+
+type Measured = { perPoint: number; perSec: number; at600: number[]; cost: number[] }
+const measured = new Map<string, Measured>()
+
+/** Over three streams: dollars a point and points a second (each setup played once and kept). */
+function measure(spells: CodeStyle['spells'], fast = false): Measured {
+  const key = `${spells}:${fast}`
+  if (!measured.has(key)) measured.set(key, measureNow(spells, fast))
+  return measured.get(key)!
+}
+
+function measureNow(spells: CodeStyle['spells'], fast: boolean): Measured {
+  const runs = SEEDS.map((seed) => stream(seed, spells, fast))
+  const points = runs.reduce((a, r) => a + r.points, 0)
+  return {
+    perPoint: runs.reduce((a, r) => a + r.cost, 0) / points,
+    perSec: points / runs.reduce((a, r) => a + r.sec, 0),
+    at600: runs.map((r) => r.at600 ?? Infinity),
+    cost: runs.map((r) => r.cost),
+  }
+}
+
+describe("the owner's intent for the code", () => {
+  // (user, 2026-12-14) "if you use more like large agent workflows then you can get more results at the cost of less
+  // efficiency: faster results, less efficiency"
+  it('a lone regular agent is the cheapest per point and the slowest', () => {
+    const raw = measure('raw')
+    for (const other of [measure('SWARM IT'), measure('COOK IT'), measure('CRANK IT'), measure('raw', true)]) {
+      expect(raw.perPoint).toBeLessThan(other.perPoint)
+      expect(raw.perSec).toBeLessThan(other.perSec)
+    }
+  })
+
+  it('a large workflow finishes sooner and wastes more', () => {
+    const raw = measure('raw')
+    const big = measure('CRANK IT') // two Swarms: nine builders a job
+    for (let i = 0; i < SEEDS.length; i++) {
+      expect(big.at600[i]!).toBeLessThan(raw.at600[i]!)
+      expect(big.cost[i]!).toBeGreaterThan(raw.cost[i]!)
+    }
+    expect(big.perPoint).toBeGreaterThan(2 * raw.perPoint)
+  })
+
+  // (user, 2026-12-14) "You can switch between fast mode and regular mode."
+  it('fast mode costs more per point', () => {
+    for (const spell of ['raw', 'COOK IT'] as const) {
+      const slow = measure(spell)
+      const fast = measure(spell, true)
+      expect(fast.perPoint).toBeGreaterThan(1.6 * slow.perPoint)
+      expect(fast.perSec).toBeGreaterThan(slow.perSec)
+    }
+  })
+
+  // (user, 2026-12-14) "you are going to have to make the partial games because one of the steps is to playtest them"
+  it('the game cannot be published without playtesting', () => {
+    for (const seed of SEEDS) {
+      const never = createGame(seed)
+      const tried = createGame(seed)
+      buildTo(never, 10_000)
+      buildTo(tried, 10_000)
+      const neverBot = makeBot(coder({ playtest: false, publish: true, terminals: 0 }), seed)
+      const triedBot = makeBot(coder({ playtest: true, publish: true, terminals: 0 }), seed)
+      for (let day = 0; day < 3; day++) {
+        if (never.clock.phase === 'bench' || never.clock.phase === 'summary') playDay(never, neverBot)
+        if (tried.clock.phase === 'bench' || tried.clock.phase === 'summary') playDay(tried, triedBot)
+      }
+      expect(never.build.published).toBe(false)
+      expect(never.clock.phase).not.toBe('won')
+      expect(tried.build.published).toBe(true)
+      expect(tried.clock.phase).toBe('won')
+    }
+  })
+
+  it('sloppy harnesses let more bugs through than careful ones', () => {
+    // Bugs still hidden after two streams of each harness, six seeds each: a few hundred points a stream bring a
+    // handful of bugs, so one stream says little and the pool says it plainly.
+    const played = new Map<SpellWord, { bugs: number; points: number }>()
+    const of = (spell: SpellWord) => {
+      if (!played.has(spell)) {
+        const sum = { bugs: 0, points: 0 }
+        for (const seed of [1, 2, 3, 4, 5, 6]) {
+          const s = equipped(seed, [spell])
+          const bot = makeBot(coder({ spells: spell }), seed)
+          for (let day = 0; day < 2; day++) playDay(s, bot)
+          sum.bugs += BUG_IDS.filter((b) => s.build.bugs[b] === 'hidden').length
+          sum.points += s.build.points
+        }
+        played.set(spell, sum)
+      }
+      return played.get(spell)!
+    }
+    const sum = (spells: SpellWord[], k: 'bugs' | 'points') => spells.reduce((a, sp) => a + of(sp)[k], 0)
+    const through = (spells: SpellWord[]) => (1000 * sum(spells, 'bugs')) / sum(spells, 'points')
+    // No Planner, no Tester, no Judge against all three.
+    expect(through(['GO GO GO', 'SWARM IT'])).toBeGreaterThan(1.5 * through(['COOK IT', 'DO THE THING']))
+    expect(through(['SWARM IT'])).toBeGreaterThan(2 * through(['COOK IT']))
+  })
+
+  // (user, 2026-12-14) "If you're struggling or you make some bad decisions and you run out of money ... you have to
+  // spend money on Claude tokens." Going broke never ends the run (SPEC 3): the jobs wait, and the stream builds back.
+  it('a player who runs out of money stalls and recovers', () => {
+    for (const seed of SEEDS) {
+      const s = equipped(seed, ['CRANK IT'], 32) // two jobs of nine builders run at once
+      s.money.balance = 2_000
+      const bot = makeBot({ ...coder({ spells: 'CRANK IT', fast: true, terminals: 2 }), content: 'auto' }, seed)
+      let stalledAt: number | null = null
+      let pointsAtStall = 0
+      const log = playDay(s, bot, (x) => {
+        if (stalledAt === null && x.agents.terminals.some((t) => t.job?.wait === 'money')) {
+          stalledAt = x.clock.sec
+          pointsAtStall = x.build.points
+        }
+      })
+      expect(stalledAt).not.toBeNull()
+      expect(log.endedBy).toBe('time') // broke is a state, never an ending
+      expect(s.build.points).toBeGreaterThan(pointsAtStall + 100) // the money came back and so did the work
+      expect(s.money.balance).toBeGreaterThanOrEqual(0)
+    }
+  })
+})

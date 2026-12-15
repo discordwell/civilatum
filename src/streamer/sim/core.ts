@@ -14,6 +14,8 @@ import { overlockSystem } from './systems/overlock'
 import { inboxSystem } from './systems/inbox'
 import { guestsSystem } from './systems/guests'
 import { modsSystem } from './systems/upgrades'
+import { buildSystem } from './systems/build'
+import { agentsSystem } from './systems/agents'
 import type { EndReason } from './systems/clock/types'
 
 /** Saves also check the state's shape, so a field change needs no bump; a change of meaning does. */
@@ -23,8 +25,9 @@ export const SAVE_VERSION = 1
 // audience, which reads what is on air; the senses before the audience, which reads the mouth and face; the audience
 // before money, which earns from this tick's viewers and interest. Chat after the senses (it matches the words just
 // heard) and before the audience (the share of asks answered is part of this tick's S). Gacha Gamblor and Overlock
-// before the audience, which reads their play. Gacha and the inbox before money, whose day closes after the last balls
-// bank and the midnight deals pay.
+// before the audience, which reads their play. The build before the agents, whose first prompt reads it; both before
+// the audience, which reads the build's progress and their moments. Gacha, the agents and the inbox before money, whose
+// day closes after the last balls bank and the midnight deals pay, and which folds this tick's token bill into its rates.
 export const SYSTEMS: System[] = [
   clockSystem,
   deskSystem,
@@ -32,6 +35,8 @@ export const SYSTEMS: System[] = [
   chatSystem,
   gachaSystem,
   overlockSystem,
+  buildSystem,
+  agentsSystem,
   audienceSystem,
   inboxSystem,
   moneySystem,

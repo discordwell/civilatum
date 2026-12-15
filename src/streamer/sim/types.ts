@@ -32,6 +32,8 @@ interface Systems {
   inbox: Owned<'inbox', import('./systems/inbox/types').InboxTypes>
   guests: Owned<'guests', import('./systems/guests/types').GuestsTypes>
   mods: Owned<'mods', import('./systems/upgrades/types').ModsTypes>
+  build: Owned<'build', import('./systems/build/types').BuildTypes>
+  agents: Owned<'agents', import('./systems/agents/types').AgentsTypes>
 }
 
 export type SystemId = keyof Systems

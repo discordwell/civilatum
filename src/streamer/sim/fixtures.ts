@@ -1,36 +1,37 @@
 // Named states to build and check screens against, through `?game=streamer&fixture=<name>` once the shell reads it.
-// Each is played by the bot from a new game, so it is a state the rules can reach, and then set where the systems that
-// are not built yet would have taken it (build progress, a tier, money spent on tokens).
-import { PROFILES, botActions, makeBot, playDay } from './bot'
+// Each is played by the bot from a new game, so it is a state the rules can reach, and then set where earlier days
+// would have taken it (build progress through the build's buildTo, money spent on tokens, cards bought).
+import { FEATURE_IDS } from '../builds'
+import { CODE_STYLES, PROFILES, botActions, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
 import { createGame, dispatch, step } from './core'
-import { feedAudience } from './systems/audience'
-import { publish } from './systems/clock'
-import { addPane } from './systems/desk'
+import { grant } from './systems/agents'
+import type { UnlockId } from './systems/agents'
+import { TOTAL_POINTS, buildTo, setBugs, stamp } from './systems/build'
 import type { GameState } from './types'
 import { TICK_SEC } from './types'
 
-export const FIXTURES = ['fresh', 'bench', 'midRun', 'lateRun', 'summary', 'won', 'lost'] as const
+export const FIXTURES = ['fresh', 'bench', 'midRun', 'lateRun', 'summary', 'won', 'lost', 'agents', 'playtest'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 
 /** The expert, leaving whatever layout the fixture gave it. */
 const expertKeeping: BotProfile = { ...PROFILES.expert, content: 'keep' }
 
-/** Play `sec` seconds of a live stream with a bot. */
-function playFor(s: GameState, profile: BotProfile, sec: number, seed: number): void {
+/** Play `sec` seconds of a live stream with a bot, or until `done` holds. */
+function playFor(s: GameState, profile: BotProfile, sec: number, seed: number, done?: (s: GameState) => boolean): void {
   dispatch(s, { type: 'stream/senses', mic: profile.mic, camera: profile.camera })
   dispatch(s, { type: 'clock/goLive' })
   const bot = makeBot(profile, seed)
   const live = (): boolean => s.clock.phase === 'live'
-  for (let i = 0; i < Math.round(sec / TICK_SEC) && live(); i++) {
+  for (let i = 0; i < Math.round(sec / TICK_SEC) && live() && !done?.(s); i++) {
     for (const a of botActions(s, bot)) dispatch(s, a)
     step(s, TICK_SEC)
   }
 }
 
 /**
- * The bench of day 6, in the long middle (p 0.35, tier 2): yesterday's receipts from a day the expert played, code
- * worn to 0.35, money spent down on tokens, the Split layout up.
+ * The bench of day 6, in the long middle (3,500 points, tier 3 Flip Lot): yesterday's receipts from a day the expert
+ * played, code worn to 0.35, money spent down on tokens, the Split layout up.
  */
 function midBench(seed: number): GameState {
   const s = createGame(seed)
@@ -42,12 +43,15 @@ function midBench(seed: number): GameState {
   s.audience.novelty.code = 0.35
   s.money.balance = 8_400
   s.money.today.openBalance = 8_400
-  feedAudience(s, { progress: 0.35, tier: 2 })
+  buildTo(s, 3_500)
   dispatch(s, { type: 'desk/preset', slot: 1 })
   return s
 }
 
-/** The bench of day 11, near the end (p 0.85, tier 5, playtesting): the game window is up in Show and build. */
+/**
+ * The bench of day 11, near the end (8,500 points, tier 5 Last Exit (beta), the playtest stage): the early features
+ * stamped, the game window up in Show and build.
+ */
 function lateBench(seed: number): GameState {
   const s = midBench(seed)
   s.clock.day = 11
@@ -56,9 +60,45 @@ function lateBench(seed: number): GameState {
   s.audience.novelty.code = 0.15
   s.money.balance = 31_000
   s.money.today.openBalance = 31_000
-  feedAudience(s, { progress: 0.85, tier: 5, playtesting: true })
-  addPane(s, 'roblox')
+  buildTo(s, 8_500)
+  stamp(s, ['car', 'track', 'blockyWorld', 'ramps', 'tricks'])
   dispatch(s, { type: 'desk/preset', slot: 2 })
+  return s
+}
+
+/** What the agents would have bought by day 6: the tier 1 to 3 cards and straps, three harnesses, a cap of 8. */
+const DAY6_UNLOCKS: UnlockId[] = ['planner', 'tester', 'judge', 'swarm', 'climbing', 'chestRig', 'harness2', 'harness3']
+DAY6_UNLOCKS.push('cap8')
+
+/**
+ * Live on day 6 with the agents at work: three terminals on COOK IT, SWARM IT and FIX IT, code in half the frame. The
+ * expert codes (and leaves the playtests for later) for a minute and a half, and on until at least two jobs run.
+ */
+function agentsDay(seed: number): GameState {
+  const s = midBench(seed)
+  for (const id of DAY6_UNLOCKS) grant(s, id)
+  while (s.agents.terminals.length < 3) dispatch(s, { type: 'agents/open' })
+  s.agents.harnesses.forEach((h, i) => {
+    dispatch(s, { type: 'agents/spell', harness: i + 1, spell: h.spell, preset: true })
+  })
+  // A quick typist who spends more of the stream on prompts keeps three terminals busy.
+  const coding: BotProfile = { ...expertKeeping, code: { ...CODE_STYLES.expert, cps: 9, share: 0.6, playtest: false } }
+  const running = (x: GameState): number => x.agents.terminals.filter((t) => t.job && !t.job.wait).length
+  playFor(s, coding, 200, seed, (x) => x.clock.sec >= 90 && running(x) >= 2)
+  return s
+}
+
+/**
+ * The playtest stage, live, with Last Exit (beta) being played: the release's bugs half found, the game window on
+ * stream. The view runs the engine from `build.playtest`; its report has not come back.
+ */
+function playtestStage(seed: number): GameState {
+  const s = lateBench(seed)
+  setBugs(s, ['grandmaRoof', 'cargoYeet', 'stormAhead'], 'hidden')
+  setBugs(s, ['fogWall'], 'known')
+  playFor(s, { ...expertKeeping, code: undefined }, 20, seed)
+  dispatch(s, { type: 'build/playtest' })
+  step(s, TICK_SEC)
   return s
 }
 
@@ -86,7 +126,10 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
     case 'won': {
       const s = lateBench(seed)
       playFor(s, expertKeeping, 194, seed)
-      publish(s)
+      // The last playtests, done: every feature stamped at 10,000 points, and the player publishes.
+      buildTo(s, TOTAL_POINTS)
+      stamp(s, FEATURE_IDS)
+      dispatch(s, { type: 'build/publish' })
       step(s, TICK_SEC)
       return s
     }
@@ -97,5 +140,9 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       for (let day = 1; day <= 4 && s.clock.phase !== 'lost'; day++) playDay(s, bot)
       return s
     }
+    case 'agents':
+      return agentsDay(seed)
+    case 'playtest':
+      return playtestStage(seed)
   }
 }

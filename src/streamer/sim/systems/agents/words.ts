@@ -1,0 +1,171 @@
+// The terminals' words: the suggested prompt in xQc's voice, and what the agents print. Picked on the agents' own
+// dice (state.agents.dice), so a line of text never moves a roll that matters.
+import { FEATURES } from '../../../builds'
+import type { BugId, FeatureId } from '../../../builds'
+import {
+  BUILDER_LINES,
+  CARD_LINES,
+  DEPARTMENT_GUYS,
+  EVENT_PROMPTS,
+  EVENT_REPLIES,
+  FAILURE_REPLIES,
+  FEATURE_CALL,
+  FEATURE_PROMPTS,
+  FIX_PROMPTS,
+  FIX_REPLIES,
+  RUNG_PROMPTS,
+  RUNG_REPLIES,
+  SPELL_PROMPTS,
+  START_REPLIES,
+} from '../../../content/coding'
+import type { CodingEvent, Form, Rung } from '../../../content/coding'
+import { chance, pick } from '../../rng'
+import type { GameState } from '../../types'
+import { bugsOf, complete, register } from '../build'
+import { AGENTS } from './tuning'
+import type { CardKind, Line, LineKind, PromptKind, PromptLine, SpellWord, Terminal } from './types'
+
+const dice = (s: GameState) => s.agents.dice
+
+/** Fill `{name}` placeholders. Unknown ones stay as written, so a test can find them. */
+export function fill(text: string, vars: Record<string, string | number>): string {
+  return text.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? String(vars[k]) : all))
+}
+
+/** The placeholders every line about a feature can use. */
+export function featureVars(f: FeatureId): Record<string, string> {
+  return { feature: FEATURES[f].name, call: FEATURE_CALL[f], guys: DEPARTMENT_GUYS[FEATURES[f].department] }
+}
+
+/**
+ * Prompt power from the characters typed (harness.md 4): Civilatum's curve with a 60-character full prompt, then a
+ * ramble's bonus up to +25% at 300. A shout is worth most of a careful prompt; a ramble is cheaper per point and
+ * costs the hands.
+ */
+export function promptPower(chars: number): number {
+  const x = Math.min(chars / AGENTS.fullChars, 1)
+  const base = 0.4 + 0.6 * ((1 - Math.exp(-3 * x)) / (1 - Math.exp(-3)))
+  return base + AGENTS.rambleBonus * rambleOf(chars)
+}
+
+/** How far past a full prompt a ramble ran, 0..1. */
+export const rambleOf = (chars: number): number =>
+  Math.min(Math.max(chars - AGENTS.fullChars, 0) / (AGENTS.rambleChars - AGENTS.fullChars), 1)
+
+const line = (text: string, kind: PromptKind, rung: Rung, feature: FeatureId | null): PromptLine => ({
+  text,
+  kind,
+  rung,
+  feature,
+  at: 0,
+})
+
+/** A pick among rows that match, preferring the asked form, then any form. */
+function choose<T extends { form: Form }>(s: GameState, rows: readonly T[], form: Form): T | null {
+  const ofForm = rows.filter((r) => r.form === form)
+  const list = ofForm.length > 0 ? ofForm : rows
+  return list.length > 0 ? pick(dice(s), list) : null
+}
+
+/**
+ * The suggestion for a terminal's next prompt, about `feature`: the kickoff, an event's answer, a known bug's fix, the
+ * feature's first, more or finish line at its register, or a spell's cast now and then.
+ */
+export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, spell: SpellWord | null): PromptLine {
+  const form = t.form
+  if (!s.agents.everSent) {
+    const row = choose(s, EVENT_PROMPTS.filter((r) => r.event === 'kickoff'), form)!
+    return line(row.text, 'event', row.rung, feature)
+  }
+  if (t.event && t.event !== 'apology') {
+    const ev: CodingEvent = t.event
+    const tier = s.build.tier
+    const rows = EVENT_PROMPTS.filter((r) => r.event === ev && (r.tier === undefined || r.tier === tier))
+    const row = choose(s, rows, form)
+    if (row) return line(row.text, 'event', row.rung, feature)
+  }
+  if (!feature) return line("okay. what's next. anything. surprise me", 'more', 'calm', null)
+  const rung: Rung = t.event === 'apology' ? 'apology' : register(s, feature)
+  const known = bugsOf(s, feature, 'known')
+  const vars = featureVars(feature)
+  if (known.length > 0) {
+    const bug: BugId = pick(dice(s), known)
+    const rows = FIX_PROMPTS.filter((r) => r.bug === bug)
+    // A bug is trouble whatever the mood: a calm feature's fix line is at least "we have a problem".
+    const at = rung === 'calm' || rung === 'praise' ? 'problem' : rung
+    const row = choose(s, rows.filter((r) => r.rung === at), form) ?? choose(s, rows, form)
+    if (row) return line(row.text, 'fix', row.rung, feature)
+  }
+  const x = s.build.features[feature]
+  const nearly = x.done >= 0.8 * FEATURES[feature].points && !complete(s, feature)
+  const stage = x.done === 0 ? 'first' : nearly ? 'finish' : 'more'
+  if (spell && stage === 'more' && chance(dice(s), 1 / 3)) {
+    const casts = SPELL_PROMPTS.filter((r) => r.spell === spell && (r.rung === rung || r.rung === 'calm'))
+    const row = choose(s, casts, form)
+    if (row) return line(row.text, 'spell', row.rung, feature)
+  }
+  const own = FEATURE_PROMPTS.filter((r) => r.feature === feature && r.stage === stage)
+  const row = choose(s, own.filter((r) => r.rung === rung), form) ?? (stage !== 'more' ? choose(s, own, form) : null)
+  if (row) return line(row.text, stage, row.rung, feature)
+  const ofRung = (r: Rung) => RUNG_PROMPTS.filter((x) => x.rung === r)
+  const any = choose(s, ofRung(rung), form) ?? choose(s, ofRung('calm'), form)!
+  const text = fill(any.text, vars)
+  return line(any.rung === 'caps' ? text.toUpperCase() : text, stage, any.rung, feature)
+}
+
+// ---------- what the terminal prints ----------
+
+/** A working line's look: the agent thinking aloud, or a tool call. */
+export const workKind = (text: string): LineKind => (/^(Thinking|Plan:)/.test(text) ? 'think' : 'tool')
+
+export function print(t: Terminal, text: string, kind: LineKind, tag?: number): void {
+  // The same error twice in a row is said once: a terminal that cannot start does not scroll its complaint.
+  const last = t.lines[t.lines.length - 1]
+  if (kind === 'error' && last?.kind === 'error' && last.text === text) return
+  t.lines.push(tag === undefined ? { text, kind } : { text, kind, tag })
+  if (t.lines.length > AGENTS.keepLines) t.lines.splice(0, t.lines.length - AGENTS.keepLines)
+}
+
+/** A line from a list, filled; not one of the terminal's last few if the list has others. */
+type Vars = Record<string, string | number>
+
+export function say(s: GameState, list: readonly string[], vars: Vars = {}, t?: Terminal): string {
+  const recent = t ? t.lines.slice(-5).map((l) => l.text) : []
+  const fresh = list.filter((x) => !recent.includes(fill(x, vars)))
+  return fill(pick(dice(s), fresh.length > 0 ? fresh : list), vars)
+}
+
+export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Vars): string {
+  const bySpell = spell ? START_REPLIES.filter((r) => r.spell === spell) : []
+  const rows = bySpell.length > 0 ? bySpell : START_REPLIES.filter((r) => r.card === first)
+  return fill(pick(dice(s), rows).text, vars)
+}
+
+export const rungReply = (s: GameState, rung: Rung, vars: Vars): string =>
+  fill(pick(dice(s), RUNG_REPLIES.filter((r) => r.rung === rung)).text, vars)
+
+/** A line for an event; with a tier, that build's own line when it has one. */
+export function eventReply(s: GameState, ev: CodingEvent, vars: Vars = {}, tier?: number): string | null {
+  const fits = (r: (typeof EVENT_REPLIES)[number]) => r.tier === undefined || (tier !== undefined && r.tier === tier)
+  const rows = EVENT_REPLIES.filter((r) => r.event === ev && fits(r))
+  const tiered = rows.filter((r) => r.tier !== undefined)
+  const list = tiered.length > 0 ? tiered : rows
+  return list.length > 0 ? fill(pick(dice(s), list).text, vars) : null
+}
+
+export function failure(id: string, vars: Vars = {}): string {
+  return fill(FAILURE_REPLIES.find((r) => r.id === id)?.text ?? id, vars)
+}
+
+export function fixReply(s: GameState, bug: BugId, held: boolean): string | null {
+  const rows = FIX_REPLIES.filter((r) => r.bug === bug && r.held === held)
+  return rows.length > 0 ? pick(dice(s), rows).text : null
+}
+
+/** A working line for the lit stage: the builder's on its feature, the other cards' own. */
+export function workLine(s: GameState, card: CardKind, f: FeatureId, vars: Vars, t?: Terminal): string {
+  return card === 'builder' ? say(s, BUILDER_LINES[f], vars, t) : say(s, CARD_LINES[card], vars, t)
+}
+
+/** Dollars as the terminals write them: '$1,240'. */
+export const money = (x: number): string => '$' + String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')

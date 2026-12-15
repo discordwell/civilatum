@@ -11,6 +11,8 @@ import type { GuestPolicy, MailBot } from './systems/inbox/bot'
 import { overlockHands, playOverlock } from './systems/overlock/play'
 import type { OverlockHands } from './systems/overlock/play'
 import type { BotKind } from '../overlock/bot'
+import { benchCode, codeActions, makeCoder, startedPlaytest } from './systems/agents/bot'
+import type { CodeStyle, Coder } from './systems/agents/bot'
 import type { EndReason } from './systems/clock/types'
 import type { PaneId, Source } from './systems/desk/types'
 import type { Expr } from './systems/senses/types'
@@ -33,15 +35,37 @@ export interface BotProfile {
   spin: number // Gacha Gamblor drops a second while the machine is on stream: 0 never touches it
   overlock: BotKind | null // how it plays Overlock while Overlock is on stream: null leaves it sitting there
   mail?: GuestPolicy // reads its mail (systems/inbox/bot.ts), treating the guests this way; without it, never looks
+  code?: CodeStyle // how it prompts, picks spells, playtests and publishes (systems/agents/bot.ts); none: hands off
 }
+
+const TYPED = { form: 'short', mode: 'type' } as const
+
+/** Coding styles for the profiles: a shy raw prompter, a keyboard player, a fast expert with harnesses. */
+export const CODE_STYLES = {
+  shy: {
+    ...TYPED,
+    ...{ terminals: 1, chars: 24, cps: 3.5, share: 0.3, seeTurn: 0.2, permSec: 10, permRight: 0.75, spells: 'raw' },
+    ...{ fast: false, playtest: false, publish: false },
+  },
+  keys: {
+    ...TYPED,
+    ...{ terminals: 2, chars: 30, cps: 4, share: 0.3, seeTurn: 0.4, permSec: 6, permRight: 0.8, spells: 'best' },
+    ...{ fast: false, playtest: true, publish: true },
+  },
+  expert: {
+    ...TYPED,
+    ...{ terminals: 3, chars: 45, cps: 6, share: 0.35, seeTurn: 0.7, permSec: 3, permRight: 0.9, spells: 'best' },
+    ...{ fast: true, playtest: true, publish: true },
+  },
+} satisfies Record<string, CodeStyle>
 
 export const PROFILES = {
   /** Puts the code on stream and says nothing. */
-  silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', answers: 0, shouts: 0, spin: 0, overlock: null },
+  silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', answers: 0, shouts: 0, spin: 0, overlock: null, code: CODE_STYLES.shy },
   /** No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream. */
-  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual' },
+  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: CODE_STYLES.keys },
   /** Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. */
-  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled' },
+  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: CODE_STYLES.expert },
 } satisfies Record<string, BotProfile>
 
 export interface Bot {
@@ -63,10 +87,11 @@ export interface Bot {
   chatDue: { at: number; id: number }[] // the ones it will answer, once it has read them
   shoutTo: string | null // keys: the rainbow name its next Say line goes to
   mail: MailBot | null
+  coder: Coder // its hands on the terminals
 }
 
 export function makeBot(profile: BotProfile, seed = 1): Bot {
-  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, overlock: null, chatSeen: [], chatDue: [], shoutTo: null, mail: profile.mail ? makeMailBot(profile.mail) : null }
+  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, overlock: null, chatSeen: [], chatDue: [], shoutTo: null, mail: profile.mail ? makeMailBot(profile.mail) : null, coder: makeCoder() }
 }
 
 const GAMES: readonly Source[] = ['gacha', 'overlock', 'roblox']
@@ -221,18 +246,19 @@ function chat(s: GameState, bot: Bot): Action[] {
   return out
 }
 
-/** The bot's actions for this moment: on the bench, its layout; live, its layout, mouth, face and chat. */
+/** The bot's actions now: on the bench, its layout and harnesses; live, its layout, hands, mouth, face, chat, mail and code. */
 export function botActions(s: GameState, bot: Bot): Action[] {
-  if (s.clock.phase === 'bench') return layout(s, bot)
+  const code = bot.profile.code
+  if (s.clock.phase === 'bench') return [...layout(s, bot), ...(code ? benchCode(s, code) : [])]
   if (s.clock.phase !== 'live') return []
-  return [
-    ...layout(s, bot),
-    ...hands(s, bot),
-    ...mouth(s, bot),
-    ...face(s, bot),
-    ...chat(s, bot),
-    ...(bot.mail ? mailActions(s, bot.mail) : []),
-  ]
+  const first = [...layout(s, bot), ...hands(s, bot)]
+  const said = mouth(s, bot)
+  const out = [...first, ...said, ...face(s, bot), ...chat(s, bot), ...(bot.mail ? mailActions(s, bot.mail) : [])]
+  if (!code) return out
+  startedPlaytest(s, bot.coder)
+  // With no microphone the Say box and the prompts share one keyboard: it types prompts between Say lines.
+  const typing = bot.profile.mic !== 'off' || said.length === 0
+  return [...out, ...codeActions(s, bot.coder, code, bot.dice, typing)]
 }
 
 export interface DayLog {
@@ -258,6 +284,7 @@ export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void):
   // The bot's times are clock seconds, which start again at 0 each stream.
   Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, nextSpin: 0, due: [], chatDue: [], shoutTo: null })
   if (bot.mail) Object.assign(bot.mail, { nextLook: 0, working: null, answerAt: null })
+  bot.coder = makeCoder()
   dispatch(s, { type: 'clock/goLive' })
   const live = (): boolean => s.clock.phase === 'live'
   while (live()) {

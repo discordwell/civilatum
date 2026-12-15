@@ -5,8 +5,9 @@ import { fitStage } from '../../ui/kit/Stage'
 import { Root } from './Root'
 import { installKeys } from './keys'
 import { LiveScreen } from './live/LiveScreen'
+import { BenchScreen } from './bench/BenchScreen'
 import { EndingScreen } from './screens/EndingScreen'
-import { Bench, Paused } from './screens/Screens'
+import { Paused } from './screens/Screens'
 import { SummaryScreen } from './screens/SummaryScreen'
 import { installSenses } from './senses/bridge'
 import { pauseStream, startTicker, useGame } from './store'
@@ -19,7 +20,7 @@ export function PhaseScreen() {
   const s = useGame()
   switch (s.clock.phase) {
     case 'bench':
-      return <Bench />
+      return <BenchScreen />
     case 'live':
       return (
         <>

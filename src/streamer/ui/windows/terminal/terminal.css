@@ -1,0 +1,724 @@
+/* A terminal (look.md 4 and 9, day-expert.png): a near-black pane in the mono face, the header in the interface face.
+   The body is a size container, so the header sheds its extras as the window narrows. Compact at 2 rows: header,
+   the last lines, the prompt. */
+.sm-term {
+  --tm-bg: #0a1215;
+  --tm-ink: #c9d6d8;
+  --tm-dim: #6f878c;
+  --tm-hot: var(--sm-hype-2);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--tm-bg);
+  color: var(--tm-ink);
+  font-family: var(--sm-mono);
+  font-stretch: 87.5%;
+  font-size: var(--t-11);
+  line-height: 1.6;
+}
+.sm-term.gone {
+  display: grid;
+  place-items: center;
+  color: var(--tm-dim);
+}
+
+/* ---------- header: department, feature, progress, the harness's pips, cost ---------- */
+.tm-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--sm-line);
+  font-family: var(--sm-font);
+  font-stretch: 100%;
+  font-size: var(--t-11);
+  color: var(--sm-text-2);
+  white-space: nowrap;
+}
+.tm-dept {
+  color: var(--sm-text);
+  font-weight: 700;
+}
+.tm-feat {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+}
+.tm-bugs {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 10px;
+  color: #ffd0d0;
+  background: rgba(255, 106, 106, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 106, 106, 0.35);
+}
+.tm-stamp {
+  flex: none;
+  color: var(--sm-good);
+  font-weight: 800;
+}
+.tm-bar {
+  flex: 1 1 30px;
+  min-width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(233, 239, 240, 0.1);
+  overflow: hidden;
+}
+.tm-bar i {
+  display: block;
+  height: 100%;
+  background: var(--sm-good);
+  transition: width 400ms var(--sm-ease);
+}
+.tm-auto {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 10px;
+  font-stretch: 112%;
+  color: #0b1a1e;
+  background: #ff7ad9;
+}
+.tm-pips {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+}
+.tm-pip {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-family: var(--sm-mono);
+  font-stretch: 87.5%;
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--sm-text-3);
+  background: rgba(233, 239, 240, 0.06);
+}
+.tm-pip sub {
+  font-size: 8px;
+  vertical-align: 0;
+}
+.tm-pip em {
+  margin-left: 3px;
+  font-style: normal;
+  font-weight: 500;
+}
+.tm-pip.done {
+  color: #0b1a1e;
+  background: rgba(79, 224, 164, 0.75);
+}
+.tm-pip.lit {
+  color: #0b1a1e;
+  background: var(--sm-good);
+  box-shadow: 0 0 8px rgba(79, 224, 164, 0.6);
+}
+.tm-pip.wait {
+  color: #0b1a1e;
+  background: var(--sm-wait);
+  box-shadow: 0 0 8px rgba(242, 193, 78, 0.55);
+}
+.tm-cost {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 650;
+  font-size: var(--t-12);
+  font-stretch: var(--sm-narrow);
+  color: var(--sm-text);
+}
+.tm-cost.fast {
+  color: var(--sm-hype-2);
+}
+
+/* ---------- the log ---------- */
+.tm-log-box {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.tm-log {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 6px 12px 4px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 24px);
+  mask-image: linear-gradient(transparent, #000 24px);
+}
+.tm-l {
+  flex: none;
+  overflow-wrap: anywhere;
+  padding-left: 14px;
+  text-indent: -14px;
+}
+.tm-l::before {
+  display: inline-block;
+  width: 14px;
+  text-indent: 0;
+}
+.tm-l.you {
+  margin-top: 4px;
+  color: #fff;
+  font-weight: 600;
+}
+.tm-l.you::before {
+  content: '›';
+  color: var(--tm-hot);
+}
+.tm-l.tool {
+  color: #9fb1b4;
+}
+.tm-l.tool::before {
+  content: '◆';
+  color: var(--sm-good);
+}
+.tm-l.tool b {
+  color: #e8f1f2;
+  font-weight: 600;
+}
+.tm-arg {
+  color: #7f979c;
+  word-break: break-all;
+}
+.tm-rest .add {
+  color: var(--sm-good);
+}
+.tm-rest .del {
+  color: var(--sm-bad);
+}
+.tm-l.think {
+  color: var(--sm-wait);
+  opacity: 0.85;
+}
+.tm-l.think::before {
+  content: '✻';
+}
+.tm-l.reply {
+  color: #e3ecee;
+}
+.tm-l.reply::before {
+  content: '●';
+  color: #e3ecee;
+  font-size: 8px;
+  vertical-align: 1px;
+}
+.tm-l.banner {
+  margin-top: 4px;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.tm-l.banner::before {
+  content: '▍';
+  color: var(--sm-info);
+}
+.tm-l.warn {
+  color: #ffb36b;
+}
+.tm-l.warn::before {
+  content: '▲';
+  font-size: 9px;
+  vertical-align: 1px;
+}
+.tm-l.ask {
+  color: #f6dfa6;
+}
+.tm-l.ask::before {
+  content: '?';
+  font-weight: 700;
+}
+.tm-l.receipt {
+  margin: 4px 0 2px;
+  padding: 3px 8px 3px 22px;
+  border-radius: 5px;
+  color: #c9f7e2;
+  background: rgba(79, 224, 164, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(79, 224, 164, 0.25);
+}
+.tm-l.receipt::before {
+  content: '✓';
+  color: var(--sm-good);
+}
+.tm-l.error {
+  color: #ff9a9a;
+}
+.tm-l.error::before {
+  content: '✕';
+}
+.tm-tag {
+  display: inline-block;
+  min-width: 14px;
+  margin-right: 5px;
+  padding: 0 3px;
+  border-radius: 3px;
+  text-indent: 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: 9.5px;
+  line-height: 14px;
+  color: #0b1a1e;
+  background: var(--tag);
+}
+.tm-tag.t1 { --tag: #8fc8ff; }
+.tm-tag.t2 { --tag: #4fe0a4; }
+.tm-tag.t3 { --tag: #c3a8ff; }
+.tm-tag.t4 { --tag: #ffd15c; }
+.tm-tag.t5 { --tag: #ff9fd9; }
+.tm-tag.t6 { --tag: #7fe3e9; }
+.tm-tag.t7 { --tag: #ffb36b; }
+.tm-tag.t8 { --tag: #b8f5d8; }
+.tm-tag.t9 { --tag: #e3ecee; }
+
+/* A fresh session's welcome, as Claude Code opens (day-default.png). */
+.tm-welcome {
+  flex: none;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #8ea4a9;
+  background: rgba(255, 209, 92, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 92, 0.28);
+}
+.tm-welcome b {
+  color: #f3e3b5;
+  font-weight: 600;
+}
+.tm-welcome p {
+  margin-top: 6px;
+  color: var(--tm-ink);
+}
+
+/* ---------- what wants the player now: a wrong turn, a permission prompt (big, over the log's foot) ---------- */
+.tm-card {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px 9px;
+  border-radius: 7px;
+  font-family: var(--sm-font);
+  font-stretch: 100%;
+  backdrop-filter: blur(8px);
+}
+.tm-card.turn {
+  background: rgba(58, 22, 14, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(255, 143, 63, 0.55), 0 10px 24px -8px rgba(0, 0, 0, 0.8);
+}
+.tm-card.ask {
+  background: rgba(46, 36, 10, 0.93);
+  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.55), 0 10px 24px -8px rgba(0, 0, 0, 0.8);
+}
+.tm-card-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffb36b;
+}
+.tm-card.ask .tm-card-head {
+  color: var(--sm-wait);
+}
+.tm-card-head em {
+  font-style: normal;
+  text-transform: none;
+}
+.tm-big {
+  font-size: clamp(13px, 4.6cqi, 18px);
+  line-height: 1.22;
+  font-weight: 750;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tm-answers {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.tm-answers button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px 0 4px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: var(--t-12);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.tm-answers button:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.tm-left {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.tm-left i {
+  display: block;
+  height: 100%;
+  background: #ff8f3f;
+  transition: width 100ms linear;
+}
+.tm-held {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-family: var(--sm-font);
+  font-stretch: 100%;
+  font-weight: 650;
+  font-size: var(--t-12);
+  color: var(--sm-wait);
+  background: #0d171a;
+  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.35);
+}
+/* The log ends above the bar, so its newest line is never under it. */
+.tm-log-box.held .tm-log {
+  padding-bottom: 42px;
+}
+.sm-term.compact .tm-log-box.held .tm-log {
+  padding-bottom: 38px;
+}
+.tm-held.money {
+  color: #ffb0b0;
+  box-shadow: inset 0 0 0 1px rgba(255, 106, 106, 0.45);
+}
+.tm-held.paused {
+  color: var(--sm-text);
+  box-shadow: inset 0 0 0 1px var(--sm-line-2);
+}
+
+/* ---------- a moment, big across the log for a few seconds ---------- */
+.tm-flash {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  text-align: center;
+  z-index: 3;
+  pointer-events: none;
+  font-family: var(--sm-font);
+  background: radial-gradient(90% 80% at 50% 50%, rgba(8, 14, 16, 0.97) 40%, rgba(8, 14, 16, 0.86));
+  animation: tm-flash 3.6s var(--sm-ease) both;
+}
+.tm-flash b {
+  font-size: clamp(22px, 11cqi, 48px);
+  line-height: 0.95;
+  font-weight: 850;
+  font-stretch: var(--sm-wide);
+  letter-spacing: -0.02em;
+  color: var(--flash);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--flash) 45%, transparent);
+}
+.tm-flash span {
+  max-width: 34ch;
+  font-size: clamp(12px, 3.8cqi, 16px);
+  line-height: 1.25;
+  font-weight: 650;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tm-flash.good { --flash: var(--sm-good); }
+.tm-flash.bad { --flash: #ff7a6a; }
+.tm-flash.wait { --flash: var(--sm-hype-2); }
+.tm-flash.hype { --flash: #ff9fd9; }
+@keyframes tm-flash {
+  0% { opacity: 0; transform: scale(1.12); }
+  7% { opacity: 1; transform: scale(1); }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------- the prompt line: the spell chip, then xQc's suggestion with the player's typing over it ---------- */
+.tm-prompt {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 8px 6px;
+  padding: 6px 10px 8px 6px;
+  border-radius: 6px;
+  background: #111c20;
+  box-shadow: inset 0 0 0 1px var(--sm-line-2);
+}
+.tm-prompt.focus {
+  box-shadow: inset 0 0 0 1px rgba(233, 239, 240, 0.35);
+}
+.tm-prompt.steer {
+  background: #2a1210;
+  box-shadow: inset 0 0 0 1px rgba(255, 106, 106, 0.6);
+}
+.tm-chip {
+  flex: none;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-family: var(--sm-font);
+  font-weight: 800;
+  font-size: 10px;
+  font-stretch: 112%;
+  line-height: 18px;
+  white-space: nowrap;
+  color: #0b1a1e;
+  background: var(--sm-hype-2);
+}
+.tm-chip.raw {
+  color: var(--sm-text-2);
+  background: rgba(233, 239, 240, 0.1);
+}
+.tm-text {
+  flex: 1;
+  min-width: 0;
+  color: #fff;
+  font-size: var(--t-12);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sm-term.compact .tm-text {
+  -webkit-line-clamp: 2;
+}
+.tm-caret {
+  margin-right: 6px;
+  color: var(--tm-hot);
+}
+.tm-prompt.steer .tm-text,
+.tm-prompt.steer .tm-caret {
+  color: #ff8a8a;
+}
+.tm-prompt.steer .tm-typed {
+  color: #fff;
+}
+.tm-dim {
+  color: var(--tm-dim);
+}
+.tm-prompt.steer .tm-dim {
+  color: #c46b6b;
+}
+.tm-next {
+  color: var(--tm-dim);
+}
+.tm-next.on {
+  color: #fff;
+  border-radius: 2px;
+  background: rgba(255, 209, 92, 0.28);
+  box-shadow: inset 0 -2px 0 var(--tm-hot);
+}
+.sm-term.mash .tm-next.on {
+  color: var(--tm-dim);
+  background: none;
+  box-shadow: inset 2px 0 0 var(--tm-hot);
+}
+.tm-next.wrong {
+  color: #ff4f66;
+  background: rgba(255, 79, 102, 0.22);
+  box-shadow: inset 0 -2px 0 #ff4f66;
+  animation: tm-shake 0.2s ease-out;
+}
+.tm-typo {
+  display: inline-block;
+  color: #ff4f66;
+  text-decoration: line-through 2px;
+}
+@keyframes tm-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  60% { transform: translateX(2px); }
+}
+/* A tiny meter on the prompt's bottom edge: prompt power as you type. */
+.tm-power,
+.tm-left.steer {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 3px;
+  height: 2px;
+}
+.tm-power i {
+  display: block;
+  height: 100%;
+  border-radius: 1px;
+  background: rgba(233, 239, 240, 0.35);
+  transition: width 120ms linear;
+}
+.tm-power.ok i {
+  background: var(--sm-good);
+}
+.tm-power.busy i {
+  background: var(--sm-wait);
+}
+.tm-power b {
+  position: absolute;
+  top: -1px;
+  width: 1px;
+  height: 4px;
+  background: rgba(233, 239, 240, 0.3);
+}
+
+/* ---------- foot: the hint for the focused terminal, and its few buttons ---------- */
+.tm-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  padding: 0 10px 6px;
+  font-family: var(--sm-font);
+  font-stretch: 100%;
+  font-size: var(--t-11);
+  color: var(--sm-text-3);
+  white-space: nowrap;
+}
+.tm-foot > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tm-gap {
+  flex: 1;
+}
+.tm-num {
+  font-weight: 650;
+  font-stretch: var(--sm-narrow);
+  color: var(--sm-text-2);
+}
+.tm-refused {
+  color: var(--sm-wait);
+  font-weight: 650;
+}
+.tm-steer-hint {
+  color: #ff8a8a;
+  font-weight: 650;
+}
+.tm-warn-hint {
+  color: var(--sm-text-3);
+}
+.tm-foot button {
+  flex: none;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 10px;
+  color: var(--sm-text-2);
+  background: rgba(233, 239, 240, 0.06);
+  box-shadow: inset 0 0 0 1px var(--sm-line);
+}
+.tm-foot button:hover {
+  color: var(--sm-text);
+  background: rgba(233, 239, 240, 0.12);
+}
+.tm-foot .tm-pause {
+  font-stretch: 112%;
+  color: var(--sm-hype-2);
+}
+.tm-foot .tm-pause.on {
+  color: #0b1a1e;
+  background: var(--sm-hype-2);
+}
+
+/* ---------- small windows: the header keeps what matters most ---------- */
+@container (max-width: 400px) {
+  .tm-pip em {
+    display: none;
+  }
+}
+@container (max-width: 370px) {
+  .tm-pip {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+  }
+  .tm-pip sub {
+    display: none;
+  }
+  .tm-pips {
+    gap: 3px;
+  }
+}
+.sm-term.compact .tm-head {
+  height: 24px;
+}
+.sm-term.compact .tm-prompt {
+  margin: 2px 6px 5px;
+  padding: 4px 8px 6px 4px;
+}
+.sm-term.compact .tm-card {
+  bottom: 2px;
+  padding: 5px 8px 6px;
+  gap: 2px;
+}
+.sm-term.compact .tm-big {
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+}
+/* Two rows leave the log under 100 px: the headline shrinks and the quote takes the full width, so both fit above the
+   prompt row (verify-project-w2-r1: the quote's last line lost its descenders under it). */
+.sm-term.compact .tm-flash {
+  justify-content: safe center;
+  gap: 2px;
+  padding: 4px 10px;
+}
+.sm-term.compact .tm-flash b {
+  font-size: clamp(20px, 8cqi, 30px);
+}
+.sm-term.compact .tm-flash span {
+  max-width: none;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-flash {
+    animation-name: tm-flash-still;
+  }
+  @keyframes tm-flash-still {
+    0%, 85% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}

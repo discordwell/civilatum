@@ -1,0 +1,771 @@
+// Jobs as they run: stages that take work seconds, agents held out of the worker cap, money billed per worker-second,
+// wrong turns the player can steer, permission prompts that stop the lit card, and what lands on the build at the end
+// of each stage (harness.md 3 and 4). The system's index.ts turns actions into these calls.
+import { FEATURES, FEATURE_IDS } from '../../../builds'
+import type { BugId, FeatureId } from '../../../builds'
+import {
+  CARD_LINES,
+  EXPLOSIONS,
+  FEATURE_REPLIES,
+  IDLE_QUESTIONS,
+  JUDGE_VERDICTS,
+  MOMENTS,
+  PERMISSIONS,
+  RECEIPT,
+  SIDE_QUESTS,
+  WRONG_TURNS,
+} from '../../../content/coding'
+import type { MomentKind } from '../../../content/coding'
+import { chance, chancePerSec, pick, rand, randInt, randRange } from '../../rng'
+import type { GameState } from '../../types'
+import { emit } from '../../util'
+import { AUDIENCE, openMoment } from '../audience'
+import {
+  addBug,
+  bugsOf,
+  complete,
+  featureOpen,
+  fixKnown,
+  landPoints,
+  liftPolish,
+  nextFeature,
+  noteTrouble,
+  removeBug,
+  riskWord,
+  starsOf,
+  testFeature,
+} from '../build'
+import { KINDS, onAir } from '../desk'
+import { canAfford, charge } from '../money'
+import { RAW, cardsInWords, compile } from './cards'
+import { AGENTS, STRAPS } from './tuning'
+import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, Terminal } from './types'
+import {
+  eventReply,
+  failure,
+  featureVars,
+  fill,
+  fixReply,
+  money,
+  print,
+  rungReply,
+  say,
+  startReply,
+  suggest,
+  workKind,
+  workLine,
+} from './words'
+
+const T = AGENTS
+
+/** A Tester at work, without the lines that report a result (they come when the stage ends) or name the car's flag. */
+const TESTER_WORK = CARD_LINES.tester.filter((l) => !/Found|Failed|\{failed\}|Passed|flag/.test(l))
+
+/** The card a stage is, for its lines. */
+const CARD_OF: Record<StageKind, CardKind> = {
+  plan: 'planner',
+  build: 'builder',
+  test: 'tester',
+  judge: 'judge',
+  redo: 'builder',
+}
+
+/** The banner as a stage lights up: a swarm says how many. A Tester's result and a Judge's verdict come at the end. */
+const stageBanner = (kind: StageKind, n: number): string =>
+  ({ plan: 'PLAN', build: n > 1 ? `BUILD x${n}` : 'BUILD', test: 'TEST', judge: 'JUDGE', redo: 'BUILD (redo)' })[kind]
+
+export const termOf = (s: GameState, id: number): Terminal | undefined => s.agents.terminals.find((t) => t.id === id)
+
+/** The harness a chip runs: 0 is raw, past the harnesses owned is raw too. */
+export const harnessOf = (s: GameState, chip: number): Harness =>
+  chip > 0 ? (s.agents.harnesses[chip - 1] ?? RAW) : RAW
+
+/** A Conductor runs the job: in the head ring of a harness, owned, on a strap that has the ring. */
+const conducts = (s: GameState, h: Harness): boolean =>
+  h.head && s.agents.cards.includes('conductor') && STRAPS[s.agents.strap].head
+
+export const heldAgents = (s: GameState): number => s.agents.terminals.reduce((a, t) => a + (t.job?.held ?? 0), 0)
+
+/** Agents a stage gets: what it asks for, never more than the whole cap (a stage that could never start would hang). */
+const agentsFor = (s: GameState, st: Stage): number => Math.min(st.agents, s.agents.cap)
+
+/** What a job's lit stage needs to start and how many agents the other jobs hold now: a wait for agents, in numbers. */
+export function agentsWanted(s: GameState, job: Job): { need: number; busy: number; cap: number } {
+  return { need: agentsFor(s, job.stages[job.stage]!), busy: heldAgents(s) - job.held, cap: s.agents.cap }
+}
+
+/** Dollars a second the job burns now (economy.md: per worker-second; fast mode 5x; SPEC 4). */
+export function burnRate(s: GameState, job: Job, agents = job.held): number {
+  const st = job.stages[job.stage]!
+  const a = s.agents
+  const mode = (a.fast ? T.fastCost : 1) * (a.caching ? T.caching : 1)
+  const harness = (job.auto ? T.conductorCost : 1) * (job.overhead ? T.overhead : 1)
+  return T.rate[st.kind] * agents * T.workerSec * mode * harness
+}
+
+/** Real seconds the lit stage has left at this speed, for the terminal's mini harness (a slam's re-read included). */
+export function stageLeft(s: GameState, job: Job): number {
+  const st = job.stages[job.stage]!
+  return job.reread + (st.sec - job.done) / (s.agents.fast ? T.fastSpeed : 1)
+}
+
+function poisson(s: GameState, lambda: number): number {
+  const L = Math.exp(-lambda)
+  let k = 0
+  let p = 1
+  do {
+    k++
+    p *= rand(s)
+  } while (p > L)
+  return k - 1
+}
+
+// ---------- moments ----------
+
+/**
+ * An agent moment (harness.md 13): seen only while that terminal is on stream (it holds enough of the frame), or
+ * always for a notification. Chat picks its lines from the `agents/moment` event. A script plays in the terminal.
+ */
+export function agentMoment(
+  s: GameState,
+  t: Terminal | null,
+  kind: MomentKind,
+  valence: 1 | -1,
+  size: number,
+  script?: string,
+): boolean {
+  let seen = false
+  if (t) {
+    const cells = onAir(s.desk).panes[`term:${t.id}`] ?? 0
+    const minShare = AUDIENCE.agentMinShare
+    seen = cells >= KINDS.terminal.watchMin && openMoment(s, { kind, valence, size, source: 'terminal', minShare })
+  } else seen = openMoment(s, { kind, valence, size })
+  emit(s, { type: 'agents/moment', kind, term: t?.id ?? null, seen })
+  if (script && t) t.script = { id: script, t: 0, beat: 0 }
+  return seen
+}
+
+/** A moment script's beats, as their time comes: lines in the terminal, toasts, a suggestion. */
+export function playScript(s: GameState, t: Terminal, dt: number): void {
+  const sc = t.script
+  if (!sc) return
+  const m = MOMENTS.find((x) => x.id === sc.id)
+  if (!m) return void (t.script = null)
+  sc.t += dt
+  const vars = { n: heldAgents(s), rate: money(s.agents.burn.perSec * 60), tier: '' }
+  while (sc.beat < m.beats.length && m.beats[sc.beat]!.t <= sc.t) {
+    const b = m.beats[sc.beat++]!
+    const text = fill(b.text, vars)
+    if (b.where === 'terminal') print(t, text, 'tool')
+    else if (b.where === 'banner') print(t, text, 'banner')
+    else if (b.where === 'warning') print(t, text, 'warn')
+    else if (b.where === 'toast' || b.where === 'notification') emit(s, { type: 'agents/notice', text })
+    else if (b.where === 'suggest' && t.prompt.at === 0 && t.prompt.kind !== 'steer')
+      t.prompt = { text, kind: 'event', rung: 'calm', feature: t.prompt.feature, at: 0 }
+  }
+  if (sc.beat >= m.beats.length) t.script = null
+}
+
+// ---------- tickets and prompts ----------
+
+const needsWork = (s: GameState, f: FeatureId): boolean =>
+  (featureOpen(s, f) && !complete(s, f)) || bugsOf(s, f, 'known').length > 0
+
+/**
+ * What the terminal's next job works on: its ticket while it needs work, else known bugs (its department's first:
+ * they stand between a feature and its stamp), else open work of its department, then anywhere; features other
+ * terminals are on come last.
+ */
+export function ticketFor(s: GameState, t: Terminal): FeatureId | null {
+  if (t.feature && needsWork(s, t.feature)) return t.feature
+  const taken = s.agents.terminals.filter((o) => o !== t && o.job).map((o) => o.job!.feature)
+  const dept = t.feature ? FEATURES[t.feature].department : null
+  const buggy = FEATURE_IDS.filter((f) => bugsOf(s, f, 'known').length > 0)
+  const free = (list: FeatureId[]) => list.filter((f) => !taken.includes(f))
+  const ofDept = (list: FeatureId[]) => list.filter((f) => FEATURES[f].department === dept)
+  return free(ofDept(buggy))[0] ?? free(buggy)[0] ?? nextFeature(s, dept, taken) ?? buggy[0] ?? null
+}
+
+/** A fresh suggestion for the terminal's next prompt. */
+export function resuggest(s: GameState, t: Terminal): void {
+  const h = harnessOf(s, t.chip)
+  t.prompt = suggest(s, t, ticketFor(s, t), t.chip > 0 ? h.spell : null)
+  t.event = null
+}
+
+/** While nothing is typed, the suggestion follows the ticket: a new feature, a bug filed, a tier reached. */
+export function freshenPrompt(s: GameState, t: Terminal): void {
+  if (t.prompt.at > 0 || t.prompt.kind === 'steer' || t.prompt.kind === 'event') return
+  const f = ticketFor(s, t)
+  const fix = f !== null && bugsOf(s, f, 'known').length > 0
+  if (f !== t.prompt.feature || fix !== (t.prompt.kind === 'fix')) resuggest(s, t)
+}
+
+// ---------- starting a job ----------
+
+export interface JobOrder {
+  chip: number
+  feature: FeatureId
+  power: number
+  ramble: number
+  auto: boolean
+  rung?: Rung // the player's prompt was written at this rung: the agent answers it in kind
+  kickoff?: boolean // the run's first prompt: the workspace is made
+}
+
+/** Start a job on an idle terminal. False (and a line saying why) when the balance cannot cover its first 10 s. */
+export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
+  const a = s.agents
+  const h = harnessOf(s, o.chip)
+  const stages = compile(h)
+  const job: Job = {
+    id: s.nextId++,
+    chip: h === RAW ? 0 : o.chip,
+    spell: h === RAW ? null : h.spell,
+    feature: o.feature,
+    power: o.power,
+    ramble: o.ramble,
+    auto: o.auto,
+    overhead: stages.length > 1 || stages.some((st) => st.agents > 1),
+    sideQuest: null,
+    stages,
+    stage: 0,
+    done: 0,
+    held: 0,
+    // Not waiting yet: the next tick gives the stage its agents, or finds the cap full and says so (waitFor).
+    wait: null,
+    reread: 0,
+    pass: null,
+    pending: [],
+    landed: [],
+    points: 0,
+    cost: 0,
+    sec: 0,
+    found: 0,
+    fixed: 0,
+    bugs: 0,
+    steered: 0,
+  }
+  const guard = burnRate(s, job, agentsFor(s, stages[0]!)) * T.startGuardSec
+  if (!canAfford(s, guard, 'tokens')) {
+    print(t, `${failure('broke')} This needs $${Math.ceil(guard)} to start.`, 'error')
+    emit(s, { type: 'agents/refused', term: t.id, why: 'money' })
+    return false
+  }
+  t.job = job
+  t.feature = o.feature
+  t.idleSec = 0
+  t.waitSec = 0
+  const vars = {
+    ...featureVars(o.feature),
+    n: Math.max(...stages.map((st) => st.agents)),
+    cards: cardsInWords(stages),
+    secs: Math.round(stages.reduce((x, st) => x + st.sec, 0) / (a.fast ? T.fastSpeed : 1)),
+    left: bugsOf(s, o.feature, 'known').length,
+  }
+  print(t, startReply(s, job.spell, CARD_OF[stages[0]!.kind], vars), 'reply')
+  if (o.kickoff) print(t, eventReply(s, 'kickoff') ?? '', 'reply')
+  else if (o.rung) print(t, rungReply(s, o.rung, vars), 'reply')
+  emit(s, { type: 'agents/job', term: t.id, feature: o.feature, spell: job.spell, cards: vars.cards })
+  if (o.auto && !a.firsts.conductor) {
+    a.firsts.conductor = true
+    agentMoment(s, t, 'firstConductor', 1, 3, 'first-conductor')
+  } else if (stages.some((st) => st.agents >= T.swarmN) && !a.firsts.swarm) {
+    a.firsts.swarm = true
+    agentMoment(s, t, 'firstSwarm', 1, 3, 'first-swarm')
+  }
+  if (o.auto && chance(s, T.sideQuest)) {
+    const row = SIDE_QUESTS.find((q) => q.from === o.feature && featureOpen(s, q.to) && !complete(s, q.to))
+    const others = FEATURE_IDS.filter((f) => f !== o.feature && featureOpen(s, f) && !complete(s, f))
+    job.sideQuest = row?.to ?? (others.length > 0 ? pick(s, others) : null)
+  }
+  beginStage(s, t, job)
+  return true
+}
+
+function beginStage(s: GameState, t: Terminal, job: Job): void {
+  const st = job.stages[job.stage]!
+  job.done = 0
+  job.held = 0
+  job.wait = null
+  job.pass = st.kind === 'build' ? rollPass(s, job, st) : null
+  print(t, stageBanner(st.kind, agentsFor(s, st)), 'banner')
+  t.lineLeft = randRange(s.agents.dice, 0.6, 1.4)
+}
+
+/** What a build stage rolls as it starts (harness.md 4): fixes first, each agent's wrong turn, a permission prompt. */
+function rollPass(s: GameState, job: Job, st: Stage): Pass {
+  const n = agentsFor(s, st)
+  const known = bugsOf(s, job.feature, 'known').length
+  const fixSec = Math.min(st.sec, (known * T.fixSec) / n)
+  const p =
+    T.turnChance * (st.planned ? T.planTurn : 1) * (st.tired > 0 ? T.tiredTurn : 1) * (1 - T.rambleTurn * job.ramble)
+  const rows = WRONG_TURNS.filter((w) => w.feature === job.feature)
+  const turns: Pass['turns'] = []
+  for (let i = 0; i < n; i++) {
+    if (!chance(s, p)) continue
+    const at = Math.min(fixSec + T.turnAt + 0.7 * turns.length, st.sec - 0.5)
+    turns.push({ agent: i, id: pick(s.agents.dice, rows).id, at, state: 'coming', left: 0 })
+  }
+  let ask: Pass['ask'] = null
+  if (fixSec < st.sec - 4 && chance(s, T.askChance)) {
+    const risky = chance(s, T.riskyShare)
+    const fits = PERMISSIONS.filter((q) => q.risky === risky && (!q.feature || q.feature === job.feature))
+    const own = fits.filter((q) => q.feature === job.feature)
+    const q = pick(s.agents.dice, own.length > 0 && chance(s.agents.dice, 0.5) ? own : fits)
+    ask = { at: randRange(s, fixSec + 2, st.sec - 2), command: q.command, risky, state: 'coming', waited: 0 }
+  }
+  return { fixSec, fixed: fixSec === 0, turns, ask, exploded: false }
+}
+
+// ---------- the player's hands on a running job ----------
+
+/** The wrong turn the prompt line is offering a steer for: the first one showing. */
+export const showingTurn = (job: Job | null) => job?.pass?.turns.find((x) => x.state === 'showing') ?? null
+
+/** A steer sent in time: the agent loses a tenth of its pass instead of half (harness.md 4). */
+export function steer(s: GameState, t: Terminal): void {
+  const job = t.job!
+  const turn = showingTurn(job)!
+  turn.state = 'steered'
+  job.steered++
+  s.agents.today.steers++
+  const row = WRONG_TURNS.find((w) => w.id === turn.id)!
+  print(t, row.steered, 'reply')
+  emit(s, { type: 'agents/steered', term: t.id })
+  agentMoment(s, t, 'steer', 1, 2)
+  nextSteerOrRestore(s, t)
+}
+
+/** After a wrong turn is steered or lands, the line offers the next one's steer, or gives back what was there. */
+function nextSteerOrRestore(s: GameState, t: Terminal): void {
+  const next = showingTurn(t.job)
+  if (next) {
+    const row = WRONG_TURNS.find((w) => w.id === next.id)!
+    t.prompt = { text: row.steer, kind: 'steer', rung: 'caps', feature: t.job!.feature, at: 0 }
+    return
+  }
+  if (t.prompt.kind === 'steer') {
+    t.prompt = t.saved ?? t.prompt
+    t.saved = null
+    if (t.prompt.kind === 'steer') resuggest(s, t)
+  }
+}
+
+function showTurn(s: GameState, t: Terminal, job: Job, turn: Pass['turns'][number]): void {
+  turn.state = 'showing'
+  turn.left = T.steerSec
+  const row = WRONG_TURNS.find((w) => w.id === turn.id)!
+  print(t, row.turn, 'warn', job.stages[job.stage]!.agents > 1 ? turn.agent + 1 : undefined)
+  for (const f of row.follow) print(t, f, workKind(f))
+  if (t.prompt.kind !== 'steer') {
+    t.saved = t.prompt
+    t.prompt = { text: row.steer, kind: 'steer', rung: 'caps', feature: job.feature, at: 0 }
+  }
+  emit(s, { type: 'agents/turn', term: t.id, text: row.turn, steer: row.steer })
+}
+
+function landTurn(s: GameState, t: Terminal, job: Job, turn: Pass['turns'][number]): void {
+  if (turn.state === 'steered' || turn.state === 'landed') return
+  const wasShowing = turn.state === 'showing'
+  turn.state = 'landed'
+  const row = WRONG_TURNS.find((w) => w.id === turn.id)!
+  print(t, row.landed, 'warn')
+  noteTrouble(s, job.feature)
+  if (wasShowing) nextSteerOrRestore(s, t)
+}
+
+/** Y or N to the permission prompt (the player's, or the Conductor's after 3 s). */
+export function answer(s: GameState, t: Terminal, allow: boolean): void {
+  const job = t.job!
+  const ask = job.pass!.ask!
+  ask.state = allow ? 'allowed' : 'denied'
+  print(t, allow ? 'Allowed. Running it.' : 'Denied. Working around it, which is slower and a little worse.', 'reply')
+  if (allow && ask.risky && chance(s, T.explodeChance)) explode(s, t, job)
+  else if (!allow && !ask.risky && chance(s, T.denyBug) && addBug(s, job.feature, 'logic')) job.bugs++
+}
+
+function explode(s: GameState, t: Terminal, job: Job): void {
+  const pass = job.pass!
+  const row =
+    EXPLOSIONS.find((x) => x.command === pass.ask!.command) ??
+    EXPLOSIONS.find((x) => x.feature === job.feature) ??
+    pick(s.agents.dice, EXPLOSIONS)
+  pass.exploded = true
+  print(t, `Ran: ${pass.ask!.command}.`, 'tool')
+  print(t, row.aftermath, 'warn')
+  print(t, failure('exploded'), 'error')
+  if (chance(s, T.explodeBug) && addBug(s, job.feature, 'feel')) job.bugs++
+  t.event = 'explosion'
+  agentMoment(s, t, 'explosion', -1, 4)
+}
+
+/** A prompt on top of a running job that is not a steer: it re-reads from the top, burning, making nothing. */
+export function slam(s: GameState, t: Terminal): void {
+  const job = t.job!
+  t.interrupts = Math.min(T.slamMax, t.interrupts + 1)
+  t.fade = T.slamFadeSec
+  job.reread += t.interrupts * T.slamSec
+  s.agents.today.slams++
+  print(t, eventReply(s, 'slam') ?? failure('slam', { secs: t.interrupts }), 'error')
+  if (s.agents.fast) agentMoment(s, t, 'slam', -1, 1)
+  resuggest(s, t)
+}
+
+// ---------- the tick ----------
+
+/** One tick of every terminal: steer windows, permission prompts, the worker cap, billing, work and its lines. */
+export function tickJobs(s: GameState, dt: number): void {
+  const a = s.agents
+  const now = s.clock.sec
+  if (now - a.lastKeyAt <= 0.5) a.today.typingSec += dt
+  const progressing: { t: Terminal; job: Job; cost: number }[] = []
+  for (const t of a.terminals) {
+    if (t.fade > 0 && (t.fade -= dt) <= 0 && t.interrupts > 0) {
+      t.interrupts--
+      t.fade = t.interrupts > 0 ? T.slamFadeSec : 0
+    }
+    playScript(s, t, dt)
+    const job = t.job
+    if (!job) {
+      idle(s, t, dt)
+      continue
+    }
+    if (a.paused) continue
+    const pass = job.pass
+    // Steer windows run in real seconds; a wrong turn nobody steers lands.
+    for (const turn of pass?.turns ?? []) {
+      if (turn.state === 'showing' && (turn.left -= dt) <= 0) landTurn(s, t, job, turn)
+    }
+    if (pass?.ask?.state === 'asking') {
+      pass.ask.waited += dt
+      // The Conductor answers its own after 3 s, right 60% of the time: allow the safe ones, deny the risky ones.
+      if (!job.auto || pass.ask.waited < T.conductorAskSec) continue
+      answer(s, t, chance(s, T.conductorRight) === !pass.ask.risky)
+    }
+    if (job.held === 0) {
+      const st = job.stages[job.stage]!
+      const need = agentsFor(s, st)
+      if (a.cap - heldAgents(s) < need) {
+        waitFor(s, t, job, 'agents', dt)
+        continue
+      }
+      job.held = need
+      job.wait = null
+      t.waitSec = 0
+    }
+    const cost = burnRate(s, job) * dt
+    if (job.wait === 'money' && !canAfford(s, burnRate(s, job) * T.resumeSec, 'tokens')) {
+      waitFor(s, t, job, 'money', dt)
+      continue
+    }
+    progressing.push({ t, job, cost })
+  }
+  const total = progressing.reduce((x, p) => x + p.cost, 0)
+  if (total > 0 && !canAfford(s, total, 'tokens')) {
+    for (const p of progressing) waitFor(s, p.t, p.job, 'money', dt)
+    return
+  }
+  charge(s, total, 'tokens')
+  burned(s, total, dt)
+  for (const { t, job, cost } of progressing) {
+    if (job.wait === 'money') print(t, 'Balance is back. Picking up where we stopped.', 'reply')
+    job.wait = null
+    t.waitSec = 0
+    job.cost += cost
+    job.sec += dt
+    a.today.cost += cost
+    if (job.reread > 0) job.reread = Math.max(0, job.reread - dt)
+    else work(s, t, job, dt * (a.fast ? T.fastSpeed : 1))
+    if (t.job === job && (t.lineLeft -= dt) <= 0) workingLine(s, t, job)
+  }
+}
+
+function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', dt: number): void {
+  const first = job.wait !== why || t.waitSec === 0
+  job.wait = why
+  t.waitSec += dt
+  if (first) {
+    emit(s, { type: 'agents/stall', term: t.id, why })
+    if (why === 'agents') {
+      const w = agentsWanted(s, job)
+      const busy = w.busy >= w.cap ? `all ${w.cap} are` : `${w.busy} of ${w.cap} ${w.busy === 1 ? 'is' : 'are'}`
+      print(t, failure('no-agent', { need: w.need, busy }), 'error')
+    } else {
+      print(t, failure('broke'), 'error')
+      // The first terminal to stall says it on stream: the guys are staring at you.
+      const others = s.agents.terminals.some((o) => o !== t && o.job?.wait === 'money')
+      if (!others) agentMoment(s, t, 'broke', -1, 2, 'broke')
+    }
+  }
+  const capMoment = t.waitSec >= T.capMomentSec && t.waitSec - dt < T.capMomentSec
+  if (why === 'agents' && s.agents.fast && capMoment) agentMoment(s, t, 'agentCap', -1, 2, 'agent-cap')
+}
+
+/** The menu bar's burn, and the run's best whole minute of spend: beating it is a moment (harness.md 13). */
+function burned(s: GameState, spent: number, dt: number): void {
+  const b = s.agents.burn
+  b.perSec += (spent / dt - b.perSec) * Math.min(1, dt / T.burnTau)
+  const minute = Math.floor(s.clock.sec / 60)
+  if (minute !== b.minute) {
+    if (b.spent >= T.burnRecordMin && b.spent > b.record) {
+      b.record = b.spent
+      agentMoment(s, null, 'burnRecord', 1, 2)
+    }
+    b.minute = minute
+    b.spent = 0
+  }
+  b.spent += spent
+}
+
+function idle(s: GameState, t: Terminal, dt: number): void {
+  if (t.auto) {
+    if (s.agents.paused) return
+    t.autoSec += dt
+    if ((t.autoLeft -= dt) <= 0) autoTicket(s, t)
+    if (t.autoSec >= T.escapeAfterSec && chancePerSec(s, T.escapePerMin / 60, dt)) escapeOwner(s, t)
+    return
+  }
+  t.autoSec = 0
+  const was = t.idleSec
+  t.idleSec += dt
+  const asks = was < T.idleAskSec && t.idleSec >= T.idleAskSec && t.lines.length > 0
+  if (asks) print(t, say(s, IDLE_QUESTIONS, {}, t), 'ask')
+  freshenPrompt(s, t)
+}
+
+/** A Conductor on its own takes the next ticket 2 s after a job (harness.md 9), at prompt power 0.85. */
+function autoTicket(s: GameState, t: Terminal): void {
+  const f = ticketFor(s, t)
+  if (!f || !conducts(s, harnessOf(s, t.chip))) {
+    t.auto = false
+    print(t, 'No open tickets in this department. Standing by.', 'reply')
+    return
+  }
+  if (!startJob(s, t, { chip: t.chip, feature: f, power: T.autoPower, ramble: 0, auto: true })) t.autoLeft = T.autoGap
+}
+
+function escapeOwner(s: GameState, t: Terminal): void {
+  t.autoSec = 0
+  agentMoment(s, null, 'escapeOwner', -1, 5)
+  t.script = { id: 'escape-owner', t: 0, beat: 0 }
+}
+
+function workingLine(s: GameState, t: Terminal, job: Job): void {
+  const st = job.stages[job.stage]!
+  t.lineLeft = randRange(s.agents.dice, T.lineGap[0], T.lineGap[1]) / (s.agents.fast ? T.fastLines : 1)
+  if (job.wait || job.pass?.ask?.state === 'asking') return
+  const f = job.feature
+  const x = s.build.features[f]
+  const vars = {
+    ...featureVars(f),
+    n: job.held,
+    pct: Math.round((100 * x.done) / FEATURES[f].points),
+    left: bugsOf(s, f, 'known').length,
+    passed: randInt(s.agents.dice, 8, 30),
+    failed: 0,
+  }
+  if (st.kind === 'build' && chance(s.agents.dice, 0.12)) {
+    const recent = t.lines.slice(-8).map((l) => l.text)
+    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'progress' && !recent.includes(r.text))
+    if (rows.length > 0) return print(t, pick(s.agents.dice, rows).text, 'reply')
+  }
+  const card = job.auto && chance(s.agents.dice, 0.15) ? 'conductor' : CARD_OF[st.kind]
+  // A Tester's working lines never claim a result: TEST and what it found come when the stage ends.
+  const text = card === 'tester' ? say(s, TESTER_WORK, vars, t) : workLine(s, card, f, vars, t)
+  const swarm = (st.kind === 'build' || st.kind === 'redo') && job.held > 1
+  const tag = swarm ? randInt(s.agents.dice, 1, job.held) : undefined
+  print(t, text, workKind(text), tag)
+}
+
+/** Work seconds go into the lit stage: fixes, wrong turns and the permission prompt as their time comes. */
+function work(s: GameState, t: Terminal, job: Job, w: number): void {
+  const st = job.stages[job.stage]!
+  const pass = job.pass
+  let to = job.done + w
+  if (pass) {
+    if (pass.ask?.state === 'coming' && to >= pass.ask.at) {
+      to = pass.ask.at
+      pass.ask.state = 'asking'
+      print(t, `? Allow: ${pass.ask.command}  [Y] [N]`, 'ask')
+      emit(s, { type: 'agents/ask', term: t.id, command: pass.ask.command })
+      if (pass.ask.risky) agentMoment(s, t, 'permission', -1, 2)
+    }
+    if (!pass.fixed && to >= pass.fixSec) fixes(s, t, job)
+    for (const turn of pass.turns) if (turn.state === 'coming' && to >= turn.at) showTurn(s, t, job, turn)
+  }
+  job.done = to
+  if (job.done >= st.sec) endStage(s, t, job)
+}
+
+function fixes(s: GameState, t: Terminal, job: Job): void {
+  job.pass!.fixed = true
+  const { fixed, back } = fixKnown(s, job.feature)
+  job.fixed += fixed.length + back.length
+  // A fix that will not hold looks fixed now; it shows its true colours in a playtest.
+  for (const bug of [...fixed, ...back]) print(t, fixReply(s, bug, true) ?? `Fixed: ${bug}.`, 'reply')
+}
+
+function endStage(s: GameState, t: Terminal, job: Job): void {
+  const st = job.stages[job.stage]!
+  const n = Math.max(1, job.held)
+  switch (st.kind) {
+    case 'build':
+      resolvePass(s, t, job, st, n)
+      break
+    case 'redo': {
+      const r = st.restore!
+      land(s, job, r.feature, r.points, r.polish, 0)
+      if (r.bug) removeBug(s, r.bug)
+      print(t, 'Redo done. Put back what the wrong turn cost.', 'reply')
+      break
+    }
+    case 'plan':
+      print(t, workLine(s, 'planner', job.feature, featureVars(job.feature), t), 'think')
+      break
+    case 'test': {
+      const found = testFeature(s, job.feature, 1 - T.testMiss ** n)
+      job.found += found.length
+      const vars = { ...featureVars(job.feature), passed: randInt(s.agents.dice, 8, 40), failed: found.length }
+      print(t, fill('TEST {passed} passed, {failed} failed', vars), 'banner')
+      const one = 'Found a logic bug in {feature}. Filed it.'
+      const many = 'Found {failed} logic bugs in {feature}. Filed them.'
+      const said = `${found.length === 1 ? one : many} The next builder fixes them first.`
+      if (found.length > 0) print(t, fill(said, vars), 'reply')
+      break
+    }
+    case 'judge':
+      judge(s, t, job, n)
+      break
+  }
+  job.held = 0
+  if (t.job !== job) return
+  job.stage++
+  if (job.stage < job.stages.length) beginStage(s, t, job)
+  else finishJob(s, t, job)
+}
+
+/** Points land on the build: half on a side quest when the Conductor wandered off. */
+function land(s: GameState, job: Job, f: FeatureId, points: number, polish: number, risk: number): Job['landed'] {
+  const q = T.sideQuestShare
+  const parts: [FeatureId, number][] = job.sideQuest
+    ? [
+        [f, points * (1 - q)],
+        [job.sideQuest, points * q],
+      ]
+    : [[f, points]]
+  const out: Job['landed'] = []
+  for (const [to, p] of parts) out.push(...landPoints(s, to, p, polish, (risk * p) / Math.max(points, 1e-9)))
+  for (const x of out) {
+    job.points += x.points
+    job.landed.push(x)
+  }
+  return out
+}
+
+/** A build stage ends: each agent's points, its wrong turns, an explosion, its bugs, all onto the build. */
+function resolvePass(s: GameState, t: Terminal, job: Job, st: Stage, n: number): void {
+  const pass = job.pass!
+  for (const turn of pass.turns) landTurn(s, t, job, turn)
+  const shared = s.agents.terminals.some((o) => o !== t && o.job && o.job.feature === job.feature && o.job.id < job.id)
+  const buildSec = st.sec - pass.fixSec
+  let total = 0
+  const lost: { points: number; id: string }[] = []
+  for (let i = 0; i < n; i++) {
+    const helped = (st.planned ? T.planPoints : 1) * (shared ? T.sharedPoints : 1)
+    const strength = T.tired ** st.tired * T.falloff ** i * helped
+    let u = T.pointsPerSec * buildSec * job.power * strength
+    const turn = pass.turns.find((x) => x.agent === i)
+    if (turn?.state === 'steered') u *= 1 - T.steerLoss
+    else if (turn?.state === 'landed') {
+      lost.push({ points: u * T.turnLoss, id: turn.id })
+      u *= 1 - T.turnLoss
+    }
+    total += u
+  }
+  if (pass.exploded) total *= 1 - T.explodeLoss
+  const polish = Math.min(1, T.polishBase + T.polishPower * job.power + (st.planned ? T.planPolish : 0))
+  const crowd = (n > 1 ? T.swarmBugs : 1) * (shared ? T.sharedBugs : 1)
+  const bugRate = T.bugsPerPoint * (st.planned ? T.planBugs : 1) * crowd
+  const lambda = total * bugRate
+  const landed = land(s, job, job.feature, total, polish, lambda + lost.length * T.turnBug)
+  const where = (): FeatureId => {
+    const sum = landed.reduce((x, l) => x + l.points, 0)
+    let r = rand(s) * sum
+    for (const l of landed) if ((r -= l.points) < 0) return l.feature
+    return job.feature
+  }
+  for (let k = poisson(s, lambda); k > 0; k--) {
+    if (addBug(s, where(), chance(s, T.logicShare) ? 'logic' : 'feel')) job.bugs++
+  }
+  for (const l of lost) {
+    const f = where()
+    const bug = chance(s, T.turnBug) ? addBug(s, f, 'feel') : null
+    if (bug) job.bugs++
+    job.pending.push({ feature: f, points: l.points, polish, bug, turn: l.id })
+  }
+  if (shared) {
+    print(t, eventReply(s, 'mergeConflict') ?? 'Merge conflict.', 'warn')
+    agentMoment(s, t, 'mergeConflict', -1, 1)
+  }
+}
+
+/** A Judge: each landed wrong turn caught goes back for a 10 s redo; the job's work gets polish (harness.md 3). */
+function judge(s: GameState, t: Terminal, job: Job, n: number): void {
+  const caught = job.pending.filter(() => chance(s, 1 - T.judgeMiss ** n))
+  job.pending = []
+  for (const l of job.landed) liftPolish(s, l.feature, l.points, 1 - T.judgePolish ** n)
+  if (caught.length === 0) {
+    const rows = JUDGE_VERDICTS.filter((v) => v.feature === job.feature && v.pass)
+    print(t, rows.length > 0 ? pick(s.agents.dice, rows).text : 'JUDGE 7/10: it holds up.', 'banner')
+    return
+  }
+  const verdict = WRONG_TURNS.find((w) => w.id === caught[0]!.turn)?.judge
+  print(t, verdict ?? failure('judge-back', featureVars(job.feature)), 'banner')
+  print(t, 'Sending it back. 10 s redo, one builder.', 'reply')
+  const sec = T.stageSec.redo
+  const redos = caught.map((c): Stage => ({ kind: 'redo', agents: 1, sec, planned: false, tired: 0, restore: c }))
+  job.stages.splice(job.stage + 1, 0, ...redos)
+  agentMoment(s, t, 'judge', -1, 2)
+}
+
+function finishJob(s: GameState, t: Terminal, job: Job): void {
+  const a = s.agents
+  const f = job.feature
+  const x = s.build.features[f]
+  const vars = {
+    spell: job.spell ?? 'JUST DO IT',
+    secs: Math.round(job.sec),
+    feature: FEATURES[f].name,
+    points: Math.round(job.points),
+    pct: Math.min(100, Math.round((100 * x.done) / FEATURES[f].points)),
+    stars: '★'.repeat(starsOf(s, f)),
+    risk: riskWord(s, f),
+    cost: money(job.cost),
+  }
+  const text = fill(RECEIPT, vars)
+  print(t, text, 'receipt')
+  if (job.sideQuest) {
+    const row = SIDE_QUESTS.find((q) => q.from === f && q.to === job.sideQuest)
+    print(t, row?.line ?? eventReply(s, 'sideQuest') ?? 'Side quest.', 'warn')
+    t.event = 'sideQuest'
+    agentMoment(s, t, 'sideQuest', 1, 2)
+  }
+  if (complete(s, f)) {
+    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'finish')
+    if (rows.length > 0) print(t, pick(a.dice, rows).text, 'reply')
+  }
+  emit(s, { type: 'agents/receipt', term: t.id, feature: f, points: job.points, cost: job.cost, text })
+  a.today.jobs++
+  a.today.points += job.points
+  const h = a.today.byHarness[job.chip]!
+  h.jobs++
+  h.points += job.points
+  h.cost += job.cost
+  h.bugs += job.bugs
+  t.job = null
+  t.idleSec = 0
+  if (job.auto && t.auto) t.autoLeft = T.autoGap
+  if (t.prompt.at === 0 && t.prompt.kind !== 'event') resuggest(s, t)
+  else if (t.prompt.kind === 'steer') nextSteerOrRestore(s, t)
+}
