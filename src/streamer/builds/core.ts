@@ -32,7 +32,7 @@ export function glimpse(s: DriveState, bug: BugId, at: Vec3, hold = 0): void {
   const g = s.seen[bug]
   const until = s.t + hold
   if (!g) {
-    s.seen[bug] = { first: s.t, until, episodes: 1, at: [...at] }
+    s.seen[bug] = { first: s.t, until, tick: s.tick, episodes: 1, at: [...at] }
     moment(s, { kind: 'gag', t: s.t, bug, weight: BUGS[bug].fun >= 0.8 ? 4 : 3 })
     return
   }
@@ -41,6 +41,7 @@ export function glimpse(s: DriveState, bug: BugId, at: Vec3, hold = 0): void {
     moment(s, { kind: 'gag', t: s.t, bug, weight: 1 })
   }
   g.until = Math.max(g.until, until)
+  g.tick = s.tick
   g.at = [...at]
 }
 
@@ -80,11 +81,14 @@ export function reachGoal(s: DriveState): void {
   if (goal.kind !== 'score' && goal.kind !== 'distance') end(s, 'goal')
 }
 
-/** Bugs on screen at this moment. */
+/**
+ * Bugs on screen at this moment. While the game is paused its clock stands still, so only what this tick still shows
+ * counts: the frozen picture and HUD, but not the stuck sign the pause menu covers.
+ */
 export function bugsOnScreen(s: DriveState): BugId[] {
   return s.bugs.filter((b) => {
     const g = s.seen[b]
-    return g !== undefined && s.t <= g.until
+    return g !== undefined && s.t <= g.until && (!s.paused || g.tick === s.tick)
   })
 }
 

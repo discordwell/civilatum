@@ -77,11 +77,22 @@ body {
   color: var(--text-2);
 }
 .bp-window {
+  position: relative;
   aspect-ratio: 16 / 10;
   max-height: calc(100vh - 150px);
   border-radius: 0 0 12px 12px;
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.22), 0 14px 30px -10px rgba(0, 0, 0, 0.5);
+}
+/* ?cover=x,y,w,h: a stand-in for the desk's facecam over the game, as the full game may put it. */
+.bp-cover {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: #1d1a24;
+  color: var(--text-2);
+  font-size: 13px;
+  pointer-events: none;
 }
 .bp-keys {
   margin: 12px 2px 0;

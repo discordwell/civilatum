@@ -3,7 +3,7 @@ import { botInput } from './bot'
 import { DT } from './core'
 import { step } from './engine'
 import { startPlaytest } from './playtest'
-import { STRIDE, buildScene, newView, type Scene } from './render/scene'
+import { STRIDE, buildScene, type Scene } from './render/scene'
 import { NO_INPUT, type BugId, type DriveInput, type DriveState, type Tier } from './types'
 
 export type Script = (s: DriveState) => DriveInput
@@ -44,7 +44,7 @@ export interface Box {
 
 /** The boxes of the frame this state draws, copied out of the scene's shared buffer. */
 export function frame(s: DriveState, wallTime = 1): { scene: Scene; boxes: Box[] } {
-  const scene = buildScene(s, newView(), wallTime)
+  const scene = buildScene(s, wallTime)
   const a = scene.boxes
   const boxes: Box[] = []
   for (let i = 0; i < scene.count; i++) {

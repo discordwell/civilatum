@@ -289,11 +289,17 @@
 }
 
 /* ---- Last Exit: the finished game's gauges */
+/* A dark glass plate under the readout, so it reads over a white cloud or the storm's flash: verify-builds-w2-r3 found
+   a falling cloud behind the white type made "m from home" unreadable. The plate's padding sits outside the 2% margin,
+   so the type stays where the mirror's sums (picture.ts mirrorRect) expect it. */
 .bv-exit-dist {
   position: absolute;
-  left: 2%;
-  top: 2.5%;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  left: calc(2% - 0.2em);
+  top: calc(2.5% - 0.1em);
+  padding: 0.1em 0.2em 0.25em;
+  border-radius: 0.4em;
+  background: rgba(10, 10, 16, 0.55);
+  text-shadow: 0 0 2px #000, 0 1px 6px rgba(0, 0, 0, 0.6);
 }
 .bv-exit-dist b {
   font-size: 2.6em;
@@ -320,7 +326,7 @@
   border-radius: 1em;
   background: #ffd15c;
 }
-/* 14.5u wide at most, so the mirror (gl.ts) can sit right of it; a long clock (timerHours) takes a line of its own. */
+/* 14.5u wide at most, so the mirror (picture.ts) can sit right of it; a long clock (timerHours) takes a line of its own. */
 .bv-exit-sub {
   display: flex;
   flex-wrap: wrap;
@@ -332,7 +338,7 @@
 .bv-exit-sub span {
   opacity: 0.8;
 }
-/* Under the mirror, which gl.ts keeps left of the cam corner and right of the distance readout: these are its sums. */
+/* Under the mirror, which picture.ts keeps left of the cam corner and right of the distance readout: its sums. */
 .bv-rearcam {
   --mx: max(min(36%, calc(100% - var(--cam-w) - 8px - 28%)), calc(2% + 15 * var(--u)));
   --mw: min(28%, calc(100% - var(--cam-w) - 8px - var(--mx)));

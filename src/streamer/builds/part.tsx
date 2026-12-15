@@ -6,7 +6,7 @@ import { botInput } from './bot'
 import { BuildView, type BuildViewHandle } from './BuildView'
 import { BUILDS, FEATURES, TIERS } from './ladder'
 import { bugsOnScreen, playtestReport } from './playtest'
-import type { BugId, FeatureId, PlaytestReport, Tier } from './types'
+import type { BugId, Cover, FeatureId, PlaytestReport, Tier } from './types'
 import './part.css'
 
 interface PageParams {
@@ -16,11 +16,13 @@ interface PageParams {
   bot: boolean
   /** A fixed size for the Roblox window in CSS pixels, as a desk pane would give it (480x320 early, 840x535 late). */
   size: { w: number; h: number } | null
+  /** A stand-in for the desk's facecam over the window (x,y,w,h in its CSS pixels), as the full game may put it. */
+  cover: Cover | null
 }
 
 /**
- * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&bot=1&w=480&h=320. `bugs=all` switches every bug on; the tier may be a
- * build id.
+ * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&bot=1&w=480&h=320&cover=362,0,228,200. `bugs=all` switches every bug
+ * on; the tier may be a build id.
  */
 export function readParams(search: string): PageParams {
   const q = new URLSearchParams(search)
@@ -34,7 +36,9 @@ export function readParams(search: string): PageParams {
   const w = Number(q.get('w'))
   const h = Number(q.get('h'))
   const size = w > 0 && h > 0 ? { w, h } : null
-  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, bot: q.get('bot') === '1', size }
+  const [cx, cy, cw, ch] = (q.get('cover') ?? '').split(',').map(Number)
+  const cover = cw! > 0 && ch! > 0 ? { x: cx!, y: cy!, w: cw!, h: ch! } : null
+  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, bot: q.get('bot') === '1', size, cover }
 }
 
 function writeParams(p: PageParams): void {
@@ -120,8 +124,17 @@ export default function BuildsPart() {
             ref={view}
             input={input}
             bot={params.bot}
+            cover={params.cover}
             onReport={(r) => setReport(r)}
           />
+          {params.cover && (
+            <div
+              className="bp-cover"
+              style={{ left: params.cover.x, top: params.cover.y, width: params.cover.w, height: params.cover.h }}
+            >
+              facecam
+            </div>
+          )}
         </div>
         <p className="bp-keys">
           <kbd>WASD</kbd> drive; in the air, press <kbd>W</kbd> <kbd>S</kbd> to flip and <kbd>A</kbd> <kbd>D</kbd> to

@@ -1,8 +1,9 @@
-import { INSET, drawnAim, frameAt, hasRearCam, inPicture, type Camera } from './camera'
+import { inPicture, type Camera } from './camera'
 import { CARDS, HINT_LINES, VOICE_LINES } from './content'
 import { DT, GRAVITY, configOf, driveTime, end, glimpse, has, moment, on, reachGoal, toast } from './core'
 import { fuelPercent, shows } from './hudText'
 import { hash2, len, nextRand, scale, type Vec3 } from './math'
+import { pictureCamera } from './picture'
 import type { BugId, Cloud, DriveState, Passenger, PassengerName } from './types'
 import { ROAD_HALF, groundHeight, roadX } from './world'
 
@@ -116,8 +117,6 @@ function storm(s: DriveState): void {
   if (s.storm.dir > 0 && s.storm.z > car.pos[2] - 2) end(s, 'storm')
   // stormAhead: it comes down the road at you.
   if (s.storm.dir < 0 && s.storm.z < car.pos[2] + 2) end(s, 'storm')
-  if (on(s, 'fogWall')) glimpse(s, 'fogWall', car.pos)
-  if (s.rain > 0.1) glimpse(s, 'rainUp', car.pos)
 }
 
 /** 0 when the storm is far, 1 when it is on the bumper. */
@@ -256,13 +255,8 @@ function clouds(s: DriveState): void {
       s.flash = Math.max(s.flash, 0.25)
     }
   }
-  if (!on(s, 'cloudsFall')) return
-  const cam = drawnAim(s)
-  dropCloud(s, cam)
-  // The bug is on screen while a cloud that fell, or is falling, is in view: from the tick it starts to fall, when it
-  // lights up. Clouds hang above the camera's view, so most falls start out of sight.
-  const seen = s.clouds.find((c) => c.state !== 'sky' && cloudInView(s, cam, c))
-  if (seen) glimpse(s, 'cloudsFall', seen.pos)
+  // The bug is on screen while the picture shows a cloud that fell or is falling (screen.ts).
+  if (on(s, 'cloudsFall')) dropCloud(s, pictureCamera(s))
 }
 
 function dropCloud(s: DriveState, cam: Camera): void {
@@ -285,23 +279,6 @@ function dropCloud(s: DriveState, cam: Camera): void {
     drop = c
   }
   if (drop) drop.state = 'falling'
-}
-
-/** With a rear camera, the top of the picture a cloud shows below: the mirror, readout and cam corner fill it. */
-const REAR_CAM_TOP = 0.65
-/** How far out to the side a cloud counts. drawnAim keeps up with a turn, so this is nearer the edge than INSET. */
-const CLOUD_SIDE = 0.85
-
-/**
- * A cloud is in view while its middle is in the drawn picture: half of it drawn. A fall comes in at the top, which
- * counts to the edge of the frame. verify-builds-w2-r2 found the top eighth left out, where a falling cloud is drawn
- * for its first second: B there was "Nothing broken there".
- */
-function cloudInView(s: DriveState, cam: Camera, c: Cloud): boolean {
-  const f = frameAt(s, cam, c.pos)
-  if (f === null) return false
-  const top = hasRearCam(s) ? REAR_CAM_TOP : 1
-  return Math.abs(f[0]) <= CLOUD_SIDE && f[1] >= -INSET && f[1] <= top
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -334,6 +311,9 @@ export function nightAt(drive: number): number {
   return 0
 }
 
+/** How dark it gets before the headlights come on. */
+const LIGHTS_ON = 0.3
+
 function weather(s: DriveState): void {
   const drive = driveTime(s)
   if (has(s, 'weather')) {
@@ -346,8 +326,10 @@ function weather(s: DriveState): void {
     s.rain = drive < 18 ? 0.45 : drive < 48 ? 0 : Math.min(1, (drive - 48) / 8)
   } else if (has(s, 'storm')) s.rain = 0.7
   if (has(s, 'dashboard')) {
-    s.lights = !on(s, 'headlightsOff') && s.night > 0.3
-    if (on(s, 'headlightsOff') && s.night > 0.5) glimpse(s, 'headlightsOff', s.car.pos)
+    // headlightsOff is on screen from the moment a clean car's lights come on and these stay dark.
+    const wanted = s.night > LIGHTS_ON
+    s.lights = wanted && !on(s, 'headlightsOff')
+    if (wanted && on(s, 'headlightsOff')) glimpse(s, 'headlightsOff', s.car.pos)
   }
 }
 
@@ -368,11 +350,9 @@ function voices(s: DriveState): void {
     const aboard = s.family.some((p) => p.name === hint.who && !p.out)
     if (s.seen[bug]?.first === s.t && aboard) s.voice = { who: hint.who, line: hint.line, t: s.t }
   }
+  // On screen while the subtitle shows it (screen.ts).
   if (on(s, 'voiceLoop') && s.family.some((p) => p.name === 'Kid' && !p.out)) {
-    if (!s.voice || s.voice.line !== 'are we there yet' || s.t - s.voice.t >= 1) {
-      s.voice = { who: 'Kid', line: 'are we there yet', t: s.t }
-      glimpse(s, 'voiceLoop', s.car.pos, 1.2)
-    }
+    if (!s.voice || s.voice.line !== 'are we there yet' || s.t - s.voice.t >= 1) s.voice = { who: 'Kid', line: 'are we there yet', t: s.t }
   }
 }
 

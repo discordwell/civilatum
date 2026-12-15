@@ -13,8 +13,9 @@ import { NO_INPUT, type DriveState } from './types'
 /** CAR GAME (1) with the car parked: the floor vanishes under it, it falls into the void and respawns in the sky. */
 function parkedWithFall(): DriveState {
   const s = startPlaytest({ tier: 1, seed: 3, bugs: ['fallThrough', 'hornStuck', 'steerInverted'] })
-  // Run until the fall has shown and stopped showing.
-  while (!(s.seen.fallThrough && s.t > s.seen.fallThrough.until)) step(s, NO_INPUT)
+  // Run until the fall has shown and stopped showing, the car back on its wheels. (Dropped back in from the sky, it is
+  // above the chase camera's picture for a moment before it comes down into view.)
+  while (!(s.seen.fallThrough && s.t > s.seen.fallThrough.until && !s.glitch.fromSky)) step(s, NO_INPUT)
   return s
 }
 
