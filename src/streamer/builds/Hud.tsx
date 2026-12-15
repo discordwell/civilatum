@@ -327,8 +327,8 @@ function Toasts({ s }: { s: DriveState }) {
 
 /**
  * The end card's type, set out of sight while the build runs. The first text a page sets in a font pays to find that
- * font (Baseplate's Courier New: 1.5 ms of a 2.9 ms layout), and Baseplate draws no other text, so without this its
- * end card paid it in the frame the playtest ended.
+ * font (Baseplate's Courier New: 1.3 to 8.3 ms), and Baseplate draws no other text, so without this its end card paid
+ * for it in the frame the playtest ended.
  */
 function OverCardType() {
   return (

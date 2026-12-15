@@ -330,7 +330,7 @@ function weather(s: DriveState): void {
   if (has(s, 'weather')) {
     const n = nightAt(drive)
     // nightNeverEnds: once it is fully dark, it stays dark. It is on screen once the missing dawn would be a quarter of
-    // the way back to day, when the clean game's sky is about three times as bright. Before that the two nights look alike.
+    // the way back to day, when the clean game's sky is about three times as bright; before that, dawn barely began.
     s.night = on(s, 'nightNeverEnds') && (s.night >= 1 || n >= 1) ? 1 : n
     if (s.night - n >= 0.25) glimpse(s, 'nightNeverEnds', s.car.pos)
     // Rain comes and goes: a shower, a clear spell, then the storm's downpour.
