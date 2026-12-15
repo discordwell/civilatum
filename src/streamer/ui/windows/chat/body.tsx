@@ -145,18 +145,39 @@ const WANTS: Record<Want, { label: string; key?: string }> = {
 
 const KIND: Record<Ask['kind'], string> = { question: 'asks', demand: 'wants', guest: 'guest' }
 
-function AskCard({ ask, now, front, selected }: { ask: Ask; now: number; front: boolean; selected: boolean }) {
+/** An ask's card. `more` counts the asks waiting behind it, off screen: shown under its clock, it costs no height. */
+function AskCard({
+  ask,
+  now,
+  front,
+  selected,
+  more,
+}: {
+  ask: Ask
+  now: number
+  front: boolean
+  selected: boolean
+  more: number
+}) {
   const want = ask.wants ? WANTS[ask.wants] : null
   return (
     <div
-      className={`sm-ask${front ? ' front' : ''}${selected ? ' sel' : ''}`}
+      className={`sm-ask${front ? ' front' : ''}${selected ? ' sel' : ''}${more > 0 ? ' stacked' : ''}`}
       data-kind={ask.kind}
       data-ask={ask.id}
       onPointerEnter={() => act({ type: 'chat/point', id: ask.id })}
       onPointerLeave={() => act({ type: 'chat/point', id: null })}
       onClick={() => act({ type: 'chat/select', id: selected ? null : ask.id })}
     >
-      <Ring left={(ask.until - now) / (ask.until - ask.at)} />
+      <div className="sm-ask-side">
+        <Ring left={(ask.until - now) / (ask.until - ask.at)} />
+        {more > 0 && (
+          <span className="sm-ask-more" title={`${more} more waiting: Up and Down bring one to the front`}>
+            +{more}
+            <i>↑↓</i>
+          </span>
+        )}
+      </div>
       <TalkBar done={ask.talk / CHAT.answerTalkSec} />
       <div className="sm-ask-main">
         <div className="sm-ask-head">
@@ -194,13 +215,19 @@ function AskCard({ ask, now, front, selected }: { ask: Ask; now: number; front: 
   )
 }
 
-function RainbowCard({ r, now, s }: { r: Rainbow; now: number; s: GameState }) {
+/** The rainbow name's card. Slim, it is one strip, the name and its button, and what they wrote stays in the feed. */
+function RainbowCard({ r, now, s, slim }: { r: Rainbow; now: number; s: GameState; slim: boolean }) {
   const mic = s.senses.config.mic
   const hint =
     mic === 'speech' ? `or say “${r.say}”` : mic === 'level' ? 'or point here and talk' : 'then mash it, ↵'
+  const shout = (
+    <button className="sm-shout" onClick={startShoutOut}>
+      Shout out <kbd>{ALT}S</kbd>
+    </button>
+  )
   return (
     <div
-      className={`sm-rainbow${s.chat.selected === r.id ? ' sel' : ''}`}
+      className={`sm-rainbow${slim ? ' slim' : ''}${s.chat.selected === r.id ? ' sel' : ''}`}
       data-rainbow={r.id}
       onPointerEnter={() => act({ type: 'chat/point', id: r.id })}
       onPointerLeave={() => act({ type: 'chat/point', id: null })}
@@ -210,17 +237,19 @@ function RainbowCard({ r, now, s }: { r: Rainbow; now: number; s: GameState }) {
       <div className="sm-ask-main">
         <div className="sm-ask-head">
           <b className="sm-rb">{r.name}</b>
-          <span className="sm-ask-kind rainbow">new face</span>
+          {slim ? shout : <span className="sm-ask-kind rainbow">new face</span>}
         </div>
-        <div className="sm-ask-text" data-nofit>
-          <Words text={r.text} />
-        </div>
-        <div className="sm-rainbow-act">
-          <button className="sm-shout" onClick={startShoutOut}>
-            Shout out <kbd>{ALT}S</kbd>
-          </button>
-          <span className="sm-rainbow-hint">{hint}</span>
-        </div>
+        {!slim && (
+          <>
+            <div className="sm-ask-text" data-nofit>
+              <Words text={r.text} />
+            </div>
+            <div className="sm-rainbow-act">
+              {shout}
+              <span className="sm-rainbow-hint">{hint}</span>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )
@@ -247,19 +276,21 @@ export default function ChatBody({ cells }: BodyProps) {
   const outcomes = useOutcomes()
   const { frozen, hold, letGo } = useFreeze(c.log)
 
+  // The ask a reply key answers: the selected one, else the oldest. It is always on screen with its replies, so the
+  // keys never answer what the player cannot read. The tray leaves the feed room: a window five rows tall or less shows
+  // only that ask (Up and Down bring another to the front), and one four rows tall or less draws the rainbow name as a
+  // slim strip beside it, so neither hides while the other waits.
+  const front = c.asks.find((a) => a.id === c.selected) ?? c.asks[0]
+  const short = cells.h <= 4
+  const asks = cells.h <= 5 ? c.asks.filter((a) => a === front) : c.asks
+  const hidden = c.asks.length - asks.length
+
+  // What waits in the tray is not also in the feed, but for a slim rainbow name's message, which the strip leaves out.
   const open = new Set<number>(c.asks.map((a) => a.id))
-  if (c.rainbow) open.add(c.rainbow.id)
+  if (c.rainbow && !short) open.add(c.rainbow.id)
   const shown = (frozen ?? c.log.slice(-SHOWN)).filter((l) => !open.has(l.id))
   const lastFrozen = frozen?.[frozen.length - 1]?.id ?? 0
   const newer = frozen ? c.log.filter((l) => l.id > lastFrozen).length : 0
-
-  // The ask a reply key answers: the selected one, else the oldest. The tray leaves the feed room: a short window
-  // holds one card (the rainbow name while it waits, it is worth the most), a middling one the front ask and the name.
-  const front = c.asks.find((a) => a.id === c.selected) ?? c.asks[0]
-  const short = cells.h <= 4
-  const onlyFront = c.asks.filter((a) => a === front)
-  const asks = short ? (c.rainbow ? [] : onlyFront) : cells.h <= 5 ? onlyFront : c.asks
-  const hidden = c.asks.length - asks.length
 
   return (
     <div className={`sm-chat${cells.w <= 2 ? ' narrow' : ''}${short ? ' short' : ''}`} data-chat>
@@ -289,10 +320,16 @@ export default function ChatBody({ cells }: BodyProps) {
             </div>
           ))}
           {asks.map((a) => (
-            <AskCard key={a.id} ask={a} now={now} front={a === front} selected={a.id === c.selected} />
+            <AskCard
+              key={a.id}
+              ask={a}
+              now={now}
+              front={a === front}
+              selected={a.id === c.selected}
+              more={a === front ? hidden : 0}
+            />
           ))}
-          {hidden > 0 && <div className="sm-chat-more">+{hidden} more waiting · ↑↓</div>}
-          {c.rainbow && <RainbowCard r={c.rainbow} now={now} s={s} />}
+          {c.rainbow && <RainbowCard r={c.rainbow} now={now} s={s} slim={short} />}
         </div>
       )}
     </div>

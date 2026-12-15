@@ -59,6 +59,11 @@
 .sm-chat.narrow .sm-chat-log {
   padding: 4px 8px 6px;
 }
+/* A short window's feed can be a line or two tall while the tray is full: a shorter fade keeps that line legible. */
+.sm-chat.short .sm-chat-log {
+  -webkit-mask-image: linear-gradient(transparent, #000 12px);
+  mask-image: linear-gradient(transparent, #000 12px);
+}
 
 /* Never fully hidden: at 20 lines a second two or three lines are always arriving. */
 @keyframes sm-line-in {
@@ -485,6 +490,23 @@
 .sm-chat.narrow .sm-rainbow .sm-ask-head b.sm-rb {
   font-size: var(--t-12);
 }
+/* Slim, in a window four rows tall or less: the name and its button on one strip under the ask the keys answer. */
+.sm-rainbow.slim {
+  align-items: center;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.sm-rainbow.slim .sm-ask-head {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.sm-rainbow.slim .sm-shout {
+  margin-left: auto;
+}
+/* Two columns: the button goes under the name, and the clock stays beside the name. */
+.sm-chat.narrow .sm-rainbow.slim {
+  align-items: start;
+}
 .sm-rainbow-act {
   display: flex;
   align-items: center;
@@ -543,11 +565,41 @@
   color: var(--sm-bad);
   background: rgba(255, 106, 106, 0.1);
 }
-.sm-chat-more {
-  color: var(--sm-text-3);
+/* The asks waiting behind the front one: a count under its clock, and the edges of the cards stacked under it. */
+.sm-ask-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.sm-ask-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--sm-text-2);
   font-size: 10.5px;
-  font-weight: 650;
-  padding-left: 4px;
+  font-weight: 750;
+  line-height: 12px;
+}
+.sm-ask-more i {
+  font-style: normal;
+  color: var(--sm-text-3);
+  letter-spacing: -0.05em;
+}
+.sm-ask.stacked {
+  margin-bottom: 4px;
+}
+.sm-ask.stacked::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: -4px;
+  height: 4px;
+  border-radius: 0 0 6px 6px;
+  background: rgba(214, 236, 240, 0.07);
+  box-shadow: inset 0 -1px 0 rgba(214, 236, 240, 0.16);
+  pointer-events: none;
 }
 
 /* Two columns: everything a notch tighter, so 38 characters still fit a line. */
@@ -567,7 +619,24 @@
 .sm-chat.narrow .sm-rainbow-hint {
   display: none;
 }
-/* Short or narrow: a reply is one line, cut with an ellipsis; the tray holds one card. */
+/* Short: the tray packs a notch tighter, so the ask the keys answer and the rainbow name both leave the feed room. */
+.sm-chat.short .sm-chat-tray {
+  gap: 4px;
+  padding: 6px;
+}
+.sm-chat.short .sm-ask {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.sm-chat.short .sm-ask-replies {
+  margin-top: 4px;
+  gap: 1px;
+}
+.sm-chat.short .sm-ask-replies li {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+/* Short or narrow: a reply is one line, cut with an ellipsis. */
 .sm-chat.short .sm-ask-replies li,
 .sm-chat.narrow .sm-ask-replies li {
   font-size: 11px;
