@@ -8,7 +8,8 @@ import { XqcFace } from '../../senses/avatar/XqcFace'
 import { SENSES } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
 import { act, useGame } from '../store'
-import { INSTEAD, cameraPose, cameraSnapshot, isFailed, useSenses, voiceCalibration, voiceReading } from './bridge'
+import { keyCap } from '../KeyCap'
+import { cameraPose, cameraSnapshot, isFailed, lastCaption, useSenses, voiceCalibration, voiceReading } from './bridge'
 import type { SenseKind, SenseStatus } from './bridge'
 import './gear.css'
 
@@ -44,6 +45,22 @@ function Switch({ on, label, onFlip, disabled }: { on: boolean; label: string; o
       <i />
     </button>
   )
+}
+
+/** What the keyboard does while a sense is off: the same as INSTEAD (the toasts' words), with the keys drawn. */
+const KEYS_INSTEAD: Record<SenseKind, ReactNode> = {
+  voice: (
+    <>
+      Keys instead: <kbd className="sm-key">{keyCap('chat')}</kbd> opens the Say box. Mash keys into it and{' '}
+      <kbd className="sm-key">↵</kbd> says the line.
+    </>
+  ),
+  speech: <>Without it, point at a rainbow name and talk to shout it out, or type the name into the Say box.</>,
+  camera: (
+    <>
+      Keys instead: <kbd className="sm-key">=</kbd> grins and <kbd className="sm-key">-</kbd> rages, from any window.
+    </>
+  ),
 }
 
 const TONE: Record<SenseStatus['phase'], 'off' | 'wait' | 'good' | 'bad'> = {
@@ -82,7 +99,7 @@ function Row(props: {
         {status.says}
       </p>
       {children}
-      {!on && <p className="sm-gear-instead">{INSTEAD[kind]}</p>}
+      {!on && <p className="sm-gear-instead">{KEYS_INSTEAD[kind]}</p>}
     </section>
   )
 }
@@ -121,6 +138,20 @@ function VoiceExtras() {
         <span className="sm-gear-note" ref={cal} />
       </div>
     </div>
+  )
+}
+
+/** The recognizer's last caption: say a rainbow name and see it come back, heard on this device. */
+function SpeechExtras() {
+  const said = useRef<HTMLElement>(null)
+  useFrame(() => {
+    const text = lastCaption()
+    if (said.current && said.current.textContent !== text) said.current.textContent = text || '…'
+  })
+  return (
+    <p className="sm-gear-note sm-gear-heard">
+      Say something: <b ref={said}>…</b>
+    </p>
   )
 }
 
@@ -236,7 +267,9 @@ export function GearPanel({ focus }: { focus?: SenseKind }) {
         status={c.mic === 'speech' || isFailed(st.speech) ? st.speech : SPEECH_IDLE}
         focus={focus === 'speech'}
         onFlip={() => set(c.mic === 'speech' ? 'level' : 'speech', c.camera)}
-      />
+      >
+        {c.mic === 'speech' && st.speech.phase === 'on' && <SpeechExtras />}
+      </Row>
       <Row
         kind="camera"
         name="Camera"

@@ -25,14 +25,24 @@ function Toasts() {
   )
 }
 
+const RAIL = {
+  width: 268,
+  padding: '14px 16px',
+  borderRadius: 14,
+  background: 'rgba(4, 16, 19, 0.55)',
+  backdropFilter: 'blur(12px)',
+  boxShadow: 'inset 0 0 0 1px var(--sm-line), 0 20px 40px -20px rgba(0, 0, 0, 0.6)',
+} as const
+
 export default function GearPart() {
   useEffect(() => installSenses(), [])
   useEffect(() => startTicker(), [])
   return (
     <Root>
       <div className="sm-screen" style={{ display: 'flex', gap: 40, padding: 40, alignItems: 'flex-start' }}>
-        <section style={{ width: 268 }}>
-          <h2 style={{ fontSize: 14, fontWeight: 800, marginBottom: 10 }}>{title}</h2>
+        {/* As the bench's rail draws a section: a 268 px panel of dark glass, its title above it. */}
+        <section style={RAIL}>
+          <h2 style={{ fontSize: 14, fontWeight: 750, marginBottom: 10 }}>{title}</h2>
           <GearSection />
         </section>
         <section style={{ width: 420 }}>

@@ -179,8 +179,13 @@ export function voiceReading(): VoiceReading | null {
 
 // ---------- speech ----------
 
+/** The recognizer's last caption, for the gear check to show that speech hears the player. */
+let caption = ''
+export const lastCaption = (): string => caption
+
 function onSpeech(e: SpeechEvent): void {
   if (e.type === 'caption') {
+    if (e.text.trim()) caption = e.text.trim()
     const a = heardAction(e.text, e.final)
     if (a) act(a)
   } else if (e.type === 'support') speechSupport(e.support)
@@ -255,6 +260,7 @@ async function startSpeech(): Promise<void> {
 
 function stopSpeech(): void {
   generation.speech++
+  caption = ''
   speech?.stop()
   speech = null
   for (const t of shared?.getTracks() ?? []) t.stop()

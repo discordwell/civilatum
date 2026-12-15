@@ -39,23 +39,47 @@ export function matchWords(text: string): string[] {
     .filter((w) => w.length > 0)
 }
 
+/**
+ * How a run of sound keys sounds, roughly: its first letter, then its consonants, a voiced one as its unvoiced pair
+ * (b p, d t, g k, v f), with an ending heard as a bare vowel dropped ("silver" as "silva"). A recognizer's mishearings
+ * keep the consonants and lose the vowels: "silva moos" for silver moose, "rusty anger" for rusty anchor.
+ */
+export function sounds(run: string): string {
+  const w = run.replace(/(?:er|or|ah|a|e|y)$/, '')
+  const rest = w
+    .slice(1)
+    .replace(/[aeiouyhw]/g, '')
+    .replace(/b/g, 'p')
+    .replace(/d/g, 't')
+    .replace(/g/g, 'k')
+    .replace(/v/g, 'f')
+  return (w[0] ?? '') + rest.replace(/(.)\1+/g, '$1')
+}
+
 /** One heard word against one word of a name: the same sound key, or one letter off in a word of five or more. */
 const wordHits = (heard: string, part: string): boolean =>
   part.length >= 3 && (heard === part || (part.length >= 5 && editDistance(heard, part) <= 1))
 
 /**
  * Do these words name the viewer whose name is said `say` ("quiet waffle")? The whole name, said as one word or
- * several, with one letter off in four; or either of its words alone, never a cue word.
+ * several, with one letter off in four or sounding alike; or either of its words alone, never a cue word. Two of its
+ * words are a hit as well, since one is.
  */
 export function namesViewer(heard: readonly string[], say: string): boolean {
   const parts = matchWords(say)
   const full = parts.join('')
   if (full.length === 0) return false
   const slack = Math.max(1, Math.floor(full.length / 4))
+  const fullSound = sounds(full)
   for (let i = 0; i < heard.length; i++)
     for (let n = 1; n <= 4 && i + n <= heard.length; n++) {
       const joined = heard.slice(i, i + n).join('')
-      if (Math.abs(joined.length - full.length) <= slack && editDistance(joined, full) <= slack) return true
+      if (Math.abs(joined.length - full.length) > slack) continue
+      if (editDistance(joined, full) <= slack) return true
+      // Sounding alike: as many words as the name, each starting as its word does, about as long, and the consonants
+      // at most one off. Judged only on names with five consonants or more, enough to tell from ordinary words.
+      const onsets = n === parts.length && parts.every((p, k) => heard[i + k]![0] === p[0])
+      if (fullSound.length >= 5 && onsets && editDistance(sounds(joined), fullSound) <= 1) return true
     }
   return heard.some((w) => !CUE_WORDS.has(w) && parts.some((p) => wordHits(w, p)))
 }
