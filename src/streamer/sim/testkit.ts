@@ -56,6 +56,12 @@ export const spinning: Script = (s) => {
   if (s.audience.share.gacha > 0 && (last === null || s.clock.sec - last >= 1)) dispatch(s, { type: 'gacha/spin', count: 1 })
 }
 
+/** A script that answers every ask in chat at once, with a reply key that does not misread it. */
+export const answering: Script = (s) => {
+  for (const ask of [...s.chat.asks])
+    dispatch(s, { type: 'chat/reply', id: ask.id, option: ask.replies.findIndex((_, i) => i !== ask.wrong) })
+}
+
 /** Run several scripts each tick. */
 export const both = (...scripts: Script[]): Script => (s) => scripts.forEach((f) => f(s))
 
