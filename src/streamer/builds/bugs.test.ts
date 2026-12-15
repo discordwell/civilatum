@@ -416,7 +416,8 @@ it('fallThrough is on screen whenever its hole is in the picture, and B files it
     let shown = 0
     let openings = 0
     let was = false
-    for (let i = 0; i < 60 * 40 && s.phase !== 'over'; i++) {
+    // Three holes: on Trail West the third opens as the car flies off a ramp, with the ground under it below the frame.
+    for (let i = 0; i < 60 * 21 && s.phase !== 'over'; i++) {
       step(s, botInput(s))
       // Drawing two frames a tick is slow: only where the scene leaves a hole.
       if (!fallHole(s)) {
@@ -438,7 +439,6 @@ it('fallThrough is on screen whenever its hole is in the picture, and B files it
         }
       }
       was = hole
-      if (openings >= 2) break
     }
     expect(openings, `tier ${tier}: the floor never opened in the picture`).toBeGreaterThan(0)
     expect(shown, `tier ${tier}`).toBeGreaterThan(20)

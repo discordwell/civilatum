@@ -35,6 +35,22 @@ export function fallHole(s: DriveState): Hole | null {
   return floorGone(s) || under ? { x: c[0], z: c[2], r: 11, floor, under } : null
 }
 
+/**
+ * Some of the hole is in the chase camera's picture: its middle, or a point most of the way to its rim. Over a jump the
+ * ground under the car is below the frame, but the hole's far side, ahead of the car, is in it.
+ */
+function holeInPicture(s: DriveState, h: Hole): boolean {
+  const cam = chaseAim(s)
+  const k = h.r * 0.7
+  return [
+    [0, 0],
+    [k, 0],
+    [-k, 0],
+    [0, k],
+    [0, -k],
+  ].some(([dx, dz]) => inPicture(s, cam, [h.x + dx!, h.floor, h.z + dz!]))
+}
+
 export function showBugs(s: DriveState): void {
   // Once the end card is up nothing more can be reported.
   if (s.phase === 'over') return
@@ -56,7 +72,7 @@ export function showBugs(s: DriveState): void {
     // fallThrough: the hole round the car from the tick the floor goes, once the car is under the floor wherever the
     // camera is, and the drop back in from the sky after the respawn.
     const hole = fallHole(s)
-    if (hole && (hole.under || inPicture(s, chaseAim(s), [hole.x, hole.floor, hole.z]))) glimpse(s, 'fallThrough', at)
+    if (hole && (hole.under || holeInPicture(s, hole))) glimpse(s, 'fallThrough', at)
     if (s.glitch.fromSky) glimpse(s, 'fallThrough', at)
   }
   // A card that came back is on screen for as long as it is open, paused game or not.
