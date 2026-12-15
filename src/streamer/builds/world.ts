@@ -147,6 +147,12 @@ const HIGHWAY_RAMPS: Partial<Record<string, number[]>> = {
   lastExit: [300, 760, 1300, 1650],
 }
 
+/**
+ * Metres past a highway ramp with no wreck: a jump at top speed comes down 35 to 45 m on, and nobody can steer in the
+ * air, so the road gives a car that lands room to pick its lane before the next wreck.
+ */
+const LANDING_CLEAR = 62
+
 function highwayRamp(z: number): Ramp {
   const length = 9
   return { x: roadX(z), z, y: roadY(z - length / 2), width: 9, length, height: 2.6, yaw: roadYaw(z) }
@@ -204,7 +210,7 @@ export function layout(cfg: BuildConfig, dice: { rng: number }): WorldLayout {
       const ramps = has('ramps') ? (HIGHWAY_RAMPS[cfg.id] ?? []).map(highwayRamp) : []
       const stops = STOPS[cfg.id]?.at ?? []
       const clear = (z: number) =>
-        Math.abs(z - RIVER_Z) > 18 && ramps.every((r) => z < r.z - 12 || z > r.z + 40) && stops.every((s) => Math.abs(z - s) > 20)
+        Math.abs(z - RIVER_Z) > 18 && ramps.every((r) => z < r.z - 12 || z > r.z + LANDING_CLEAR) && stops.every((s) => Math.abs(z - s) > 20)
       const props: Prop[] = []
       const ash = cfg.look.biome === 'ash'
       if (ash) {

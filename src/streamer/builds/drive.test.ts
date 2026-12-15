@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BUG_IDS } from './bugs'
 import { botInput } from './bot'
 import { BUILDS, FEATURES, TIERS, tierAt } from './ladder'
-import { playtestReport, reportBug } from './playtest'
+import { botPlaytest, playtestReport, reportBug } from './playtest'
 import { allFinite, frame, play, type Script } from './testkit'
 import { NO_INPUT, type DriveState, type Tier } from './types'
 
@@ -92,11 +92,16 @@ describe('the ladder', () => {
     expect(BUILDS.lastExit.features).toHaveLength(15)
   })
 
-  it.each(tiers.filter((t) => t > 0))('lets a driver reach the goal of tier %i with no bugs, and stamps its features', (tier) => {
-    const s = play(tier as Tier, [], 160)
-    const r = playtestReport(s)
-    expect(r.goalReached).toBe(true)
-    expect(r.stamped).toEqual(BUILDS[TIERS[tier]!.build].features)
+  // verify-builds-r3 found the clean bot reaching Last Exit's goal on 47 of 60 seeds (beta) and 19 of 60 (1.0): it
+  // flipped off highway ramps too short to land a flip, and hit wrecks it swerved round too late, or landed on.
+  it.each(tiers.filter((t) => t > 0))('lets a driver reach the goal of tier %i with no bugs on every seed, and stamps its features', (tier) => {
+    const seeds = tier >= 5 ? 24 : 8
+    const missed: number[] = []
+    for (let seed = 0; seed < seeds; seed++) {
+      const r = botPlaytest({ tier: tier as Tier, seed, bugs: [] })
+      if (!r.goalReached || r.stamped.length !== BUILDS[TIERS[tier]!.build].features.length) missed.push(seed)
+    }
+    expect(missed).toEqual([])
   })
 
   it('shows an empty baseplate for 5 seconds and says there is nothing to play yet', () => {
