@@ -1,7 +1,12 @@
 /* The Roblox window's game. Each build's HUD has its own look, in that build's state of finish. Everything scales
-   with the window through container units, from a 4x3-cell pane to the 7x5 late one: at the on-stream size, about
-   590x400, the type is 12 px. The facecam may sit over the top-right 228x200 px (look.md, the cam corner), so what
-   must be read is centred in the band left of it or sits below it. */
+   with the window through container units, from a 4x3-cell pane to the 7x5 late one. --u is the smallest type any
+   text is set in: 12 px at the on-stream size, about 590x400 (layout.check.mjs measures it), 3% of the window's
+   height above and below it. Small labels are told apart by weight, case and colour, not by size. The facecam may sit over the top-right
+   228x200 px (look.md, the cam corner), so what must be read is left of it or below it.
+
+   Each thing to read has its own lane, so none covers another: the build's readout top left (and Last Exit's mirror
+   top centre), toasts in the band under them, the car in the middle, a stop card above the bottom row, the family's
+   lines just over their names, and gauges and names along the bottom. */
 
 .bv {
   position: relative;
@@ -36,8 +41,8 @@
 }
 .bv kbd {
   font-family: 'Martian Mono Variable', ui-monospace, monospace;
-  font-size: 0.78em;
-  padding: 0.05em 0.4em;
+  font-size: 1em;
+  padding: 0 0.3em;
   border-radius: 4px;
   border: 1px solid currentColor;
   opacity: 0.85;
@@ -59,10 +64,13 @@
   left: 1.2%;
   top: 1.5%;
   margin: 0;
-  font: 600 calc(var(--u) * 0.86) / 1.35 'Courier New', ui-monospace, monospace;
+  max-width: calc(100% - var(--cam-w) - 2.4%);
+  font: 600 var(--u) / 1.3 'Courier New', ui-monospace, monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
-  white-space: pre;
+  /* Full float precision is the joke; a long line wraps short of the cam corner. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* ---- Cone Rally: the first real HUD */
@@ -85,7 +93,7 @@
   gap: 1em;
 }
 .bv-rally-row span {
-  font-size: 0.8em;
+  font-size: 1em;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -133,11 +141,16 @@
   font-size: 1em;
   transform: skewX(-12deg);
 }
+/* Under the car, where a landed trick is read, as a skate game does: the car lands in the middle, and the toasts and
+   the score stay above. */
 .bv-trick {
   position: absolute;
-  left: calc((100% - var(--cam-w)) / 2);
-  top: 30%;
-  transform: translate(-50%, -50%) rotate(-4deg);
+  left: 50%;
+  bottom: 7%;
+  width: max-content;
+  max-width: 92%;
+  transform: translateX(-50%) rotate(-4deg);
+  text-wrap: balance;
   text-align: center;
   font-style: italic;
   font-weight: 900;
@@ -165,7 +178,7 @@
 }
 @keyframes bv-pop {
   from {
-    transform: translate(-50%, -50%) rotate(-4deg) scale(0.4);
+    transform: translateX(-50%) rotate(-4deg) scale(0.4);
     opacity: 0;
   }
 }
@@ -175,8 +188,9 @@
   position: absolute;
   left: 2%;
   top: 2.5%;
-  width: 34%;
-  min-width: 13em;
+  width: 38%;
+  min-width: 15em;
+  box-sizing: border-box;
   padding: 0.55em 0.8em 0.65em;
   background: #f6ecd2;
   color: #4a2c16;
@@ -221,7 +235,7 @@
   box-shadow: 0 0 0 0.12em #f6ecd2;
 }
 .bv-trail-time {
-  font-size: 0.8em;
+  font-size: 1em;
   opacity: 0.8;
 }
 .bv-trail-supplies {
@@ -268,7 +282,7 @@
   line-height: 1;
 }
 .bv-face small {
-  font-size: 0.65em;
+  font-size: 1em;
   padding: 0 0.3em;
   border-radius: 0.3em;
   background: rgba(246, 236, 210, 0.9);
@@ -289,7 +303,7 @@
 }
 .bv-exit-dist small {
   margin-left: 0.4em;
-  font-size: 0.95em;
+  font-size: 1em;
   opacity: 0.85;
 }
 .bv-exit-goal {
@@ -306,55 +320,58 @@
   border-radius: 1em;
   background: #ffd15c;
 }
-.bv-exit-goal span {
-  position: absolute;
-  top: 0.6em;
-  left: 0;
-  font-size: 0.72em;
-  opacity: 0.75;
+/* 14.5u wide at most, so the mirror (gl.ts) can sit right of it; a long clock (timerHours) takes a line of its own. */
+.bv-exit-sub {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1em;
+  max-width: 14.5em;
+  margin-top: 0.35em;
   white-space: nowrap;
 }
-/* Under the mirror, which gl.ts keeps left of the cam corner. */
+.bv-exit-sub span {
+  opacity: 0.8;
+}
+/* Under the mirror, which gl.ts keeps left of the cam corner and right of the distance readout: these are its sums. */
 .bv-rearcam {
+  --mx: max(min(36%, calc(100% - var(--cam-w) - 8px - 28%)), calc(2% + 15 * var(--u)));
+  --mw: min(28%, calc(100% - var(--cam-w) - 8px - var(--mx)));
   position: absolute;
-  left: min(50%, calc(100% - var(--cam-w) - 8px - 14%));
-  top: calc(16% + 0.3em);
+  left: calc(var(--mx) + var(--mw) / 2);
+  top: calc(16% + 0.2em);
   transform: translateX(-50%);
-  font-size: 0.62em;
+  font-size: 1em;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 .bv-exit-gauges {
   position: absolute;
   left: 2%;
   bottom: 3%;
-  width: 26%;
-  min-width: 10em;
-  padding: 0.5em 0.7em;
+  width: 30%;
+  min-width: 12em;
+  box-sizing: border-box;
+  padding: 0.35em 0.7em;
   border-radius: 0.5em;
   background: rgba(10, 8, 14, 0.55);
   backdrop-filter: blur(4px);
 }
-.bv-exit-time {
-  position: absolute;
-  left: 50%;
-  bottom: 3%;
-  transform: translateX(-50%);
-  font: 600 0.85em 'Martian Mono Variable', ui-monospace, monospace;
-  opacity: 0.6;
+.bv-exit-sub .bv-exit-time {
+  font: 600 1em 'Martian Mono Variable', ui-monospace, monospace;
 }
 .bv-meter-row {
   display: flex;
   align-items: center;
-  gap: 0.6em;
-  margin: 0.2em 0;
-  font-size: 0.85em;
+  gap: 0.5em;
+  margin: 0.1em 0;
+  font-size: 1em;
   font-weight: 700;
+  line-height: 1.25;
 }
 .bv-meter-row > span:first-child {
-  width: 4.2em;
+  width: 4.1em;
   flex: none;
 }
 .bv-meter-row b {
@@ -401,7 +418,7 @@
   margin-left: auto;
   padding: 0 0.4em;
   border-radius: 0.3em;
-  font-size: 0.85em;
+  font-size: 1em;
   border: 1px solid rgba(255, 255, 255, 0.35);
   opacity: 0.5;
 }
@@ -419,10 +436,10 @@
   gap: 0.35em;
 }
 .bv-exit-family span {
-  padding: 0.25em 0.6em;
+  padding: 0.15em 0.5em;
   border-radius: 1em;
   background: rgba(10, 8, 14, 0.6);
-  font-size: 0.85em;
+  font-size: 1em;
   font-weight: 700;
 }
 .bv-exit-family .bv-out {
@@ -485,14 +502,16 @@
 .bv-pause {
   position: absolute;
   inset: 0;
-  padding-right: var(--cam-w);
+  /* Under the toasts' lane, so a toast up when P was pressed stays readable through the pause. */
+  padding: 47cqh var(--cam-w) 0 0;
   display: grid;
-  place-content: center;
+  align-content: start;
   justify-items: center;
   background: rgba(6, 6, 10, 0.55);
 }
 .bv-pause h2 {
   margin: 0;
+  line-height: 1.1;
   font-size: 2.6em;
   font-weight: 900;
   font-stretch: 120%;
@@ -500,13 +519,14 @@
 }
 
 /* ---- stop cards */
-/* Above the subtitle line and the bottom gauges, so a line said as the card opens stays readable under it. */
+/* Above the bottom row (Trail West's supplies and faces, 4.6u; Last Exit's gauges, 7.2u), so the gauges and a line
+   said as the card opens stay readable under it, below the toasts' lane, and left of the cam corner. */
 .bv-card {
   position: absolute;
-  left: 50%;
-  bottom: calc(13% + 2.6em);
-  transform: translateX(-50%);
-  width: min(30em, 70%);
+  left: 2%;
+  bottom: calc(3% + 4.6em);
+  width: min(30em, calc(96% - var(--cam-w)));
+  box-sizing: border-box;
   padding: 0.8em 1em 0.9em;
   border-radius: 0.5em;
   background: #fbf3dd;
@@ -517,13 +537,14 @@
 }
 .bv-lastExitBeta .bv-card,
 .bv-lastExit .bv-card {
+  bottom: calc(3% + 7.2em);
   background: rgba(14, 10, 16, 0.92);
   color: #f3e8e2;
   font-family: 'Archivo Variable', system-ui, sans-serif;
   border: 1px solid rgba(255, 160, 110, 0.35);
 }
 .bv-card-place {
-  font-size: 0.75em;
+  font-size: 1em;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -534,9 +555,9 @@
   color: #ff9a6a;
 }
 .bv-card p {
-  margin: 0.3em 0 0.7em;
+  margin: 0.2em 0 0.55em;
   font-size: 1.1em;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 .bv-card-choices {
   display: flex;
@@ -550,7 +571,7 @@
   background: #4a2c16;
   color: #fbf3dd;
   font: inherit;
-  font-size: 0.95em;
+  font-size: 1em;
   font-weight: 700;
   cursor: pointer;
   text-align: left;
@@ -563,9 +584,11 @@
 .bv-card-choices button:hover {
   filter: brightness(1.15);
 }
+/* A short rise: the card's gap over the bottom row is under 1u, and a card that comes back (stopEverySecond) rises
+   again each time. */
 @keyframes bv-rise {
   from {
-    transform: translate(-50%, 1em);
+    transform: translateY(0.4em);
     opacity: 0;
   }
 }
@@ -593,11 +616,23 @@
   font-variant-numeric: tabular-nums;
 }
 .bv-pack-sub,
+.bv-pack-keys,
 .bv-pack-queue {
-  margin: 0.3em 0 0.5em;
+  margin: 0.25em 0 0.4em;
   max-width: calc(var(--cell) * 6.2);
-  font-size: 0.78em;
+  font-size: 1em;
+  line-height: 1.3;
+}
+.bv-pack-keys,
+.bv-pack-queue {
   opacity: 0.85;
+}
+.bv-pack-keys kbd {
+  margin-right: 0.25em;
+}
+.bv-pack-keys span {
+  margin-right: 0.6em;
+  white-space: nowrap;
 }
 .bv-pack-grid {
   position: relative;
@@ -617,10 +652,13 @@
   place-items: center;
   border-radius: 0.25em;
   color: #fff;
-  font-size: 0.7em;
+  font-size: 1em;
   font-weight: 700;
+  font-stretch: 85%;
+  letter-spacing: -0.01em;
   text-align: center;
-  line-height: 1.1;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
   box-shadow: inset 0 -0.2em 0 rgba(0, 0, 0, 0.25);
 }
@@ -628,8 +666,8 @@
   outline: 2px dashed #ffd15c;
 }
 .bv-pack-said {
-  margin-top: 0.3em;
-  font-size: 0.9em;
+  margin-top: 0.2em;
+  font-size: 1em;
   font-weight: 700;
   color: #ffd15c;
 }
@@ -661,48 +699,56 @@
   background: #fff;
   border-radius: 0;
 }
+/* The family's lines, just over their names and right of the gauges: the lane from 32% to 98%, centred in it. */
 .bv-subtitle {
   position: absolute;
-  left: 50%;
-  bottom: 13%;
+  left: 65%;
+  bottom: calc(3% + 2.2em);
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(62% - 1em);
   margin: 0;
-  padding: 0.25em 0.7em;
+  padding: 0.2em 0.7em;
   border-radius: 0.3em;
   background: rgba(0, 0, 0, 0.6);
   font-size: 1em;
-  white-space: nowrap;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
 }
 .bv-subtitle b {
   color: #ffd15c;
   margin-right: 0.3em;
 }
+/* Under the build's readout (which ends above 25%, 8.4u on a short window) and left of the cam corner. */
 .bv-toasts {
   position: absolute;
   left: 2%;
   right: var(--cam-w);
-  top: 30%;
+  top: max(25%, 8.4em);
   display: grid;
   justify-items: center;
   gap: 0.3em;
   text-align: center;
 }
 .bv-toasts div {
-  padding: 0.2em 0.7em;
+  padding: 0.15em 0.7em;
   border-radius: 0.3em;
   background: rgba(0, 0, 0, 0.6);
-  font-size: 0.95em;
+  font-size: 1em;
   font-weight: 700;
   line-height: 1.25;
 }
 .bv-toasts .bv-toast-bug {
   background: #ff3d4a;
 }
-/* Flip Lot's trick popup sits just below, at 30%: its toasts stack upward from above the popup, so a second or third
-   toast never grows down into the trick's name. */
-.bv-flipLot .bv-toasts {
+/* CAR GAME's debug text fills the top left, and the title fills the middle: their toasts stack up from the bottom,
+   where neither has anything. */
+.bv-carGame .bv-toasts,
+.bv-baseplate .bv-toasts,
+.bv[data-phase='title'] .bv-toasts {
   top: auto;
-  bottom: calc(70% + 3.6em);
+  bottom: 4%;
 }
 .bv-carGame .bv-toasts div,
 .bv-baseplate .bv-toasts div {
@@ -735,7 +781,7 @@
 }
 .bv-over p {
   margin: 0.35em 0 0;
-  font-size: 0.92em;
+  font-size: 1em;
   line-height: 1.35;
 }
 .bv-over b {
@@ -760,7 +806,7 @@
   position: absolute;
   left: 2%;
   right: var(--cam-w);
-  top: 42%;
+  top: 45%;
   display: grid;
   justify-items: center;
   gap: 0.2em;

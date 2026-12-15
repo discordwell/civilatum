@@ -9,7 +9,7 @@ import { TOAST_SECONDS, clockText, cornerToasts, distanceFromHome, dogBarks, fue
 import { FEATURES } from './ladder'
 import { canPlace, currentItem } from './packing'
 import { playtestReport } from './playtest'
-import { project } from './render/gl'
+import { CAM_CORNER, project } from './render/gl'
 import { stormNear } from './run'
 import type { DriveState, Passenger } from './types'
 
@@ -182,9 +182,13 @@ function ExitHud({ s }: { s: DriveState }) {
         {release && (
           <div className="bv-exit-goal">
             <i style={{ width: `${Math.min(100, (distanceFromHome(s) / target) * 100)}%` }} />
-            <span>safe zone {thousands(target)} m</span>
           </div>
         )}
+        {/* Under the distance, out of the crowded bottom row. */}
+        <div className="bv-exit-sub">
+          {release && <span>safe zone {thousands(target)} m</span>}
+          {shows(s, 'clock') && <span className="bv-exit-time bv-clock">{clockText(s)}</span>}
+        </div>
       </div>
       {s.phase === 'drive' && <div className="bv-rearcam">rear cam</div>}
       <div className="bv-exit-gauges">
@@ -209,7 +213,6 @@ function ExitHud({ s }: { s: DriveState }) {
           </span>
         ))}
       </div>
-      {shows(s, 'clock') && <div className="bv-exit-time bv-clock">{clockText(s)}</div>}
     </>
   )
 }
@@ -246,8 +249,14 @@ function Bubble({ s, camera, canvas }: { s: DriveState; camera: Camera | null; c
   const c = s.car.pos
   const at = project(camera, canvas.width, canvas.height, [c[0], c[1] + 1.8, c[2]])
   if (!at) return null
+  // A car at the edge of the picture (or past it: the horn is heard there too) honks from just inside the edge, above
+  // the bottom row of gauges and names, and left of the cam corner.
+  const w = canvas.width
+  const top = Math.min(Math.max(at[1], canvas.height * 0.1), canvas.height * 0.74)
+  const right = top < CAM_CORNER.h + 30 ? w - CAM_CORNER.w - 30 : w * 0.93
+  const left = Math.min(Math.max(at[0], w * 0.07), right)
   return (
-    <div className="bv-honk" style={{ left: at[0], top: at[1] }}>
+    <div className="bv-honk" style={{ left, top }}>
       {word}
     </div>
   )
@@ -319,7 +328,9 @@ function PackingGrid({ s }: { s: DriveState }) {
     width: `calc(${w} * var(--cell) - 2px)`,
     height: `calc(${h} * var(--cell) - 2px)`,
   })
+  // What comes after the thing in hand: the next three by name, the rest as a count, so it reads in a line or two.
   const rest = p.queue.slice(1).map((id) => cargoDef(id)?.name ?? id)
+  const next = rest.length === 0 ? 'nothing' : rest.slice(0, 3).join(', ') + (rest.length > 3 ? ` +${rest.length - 3}` : '')
   // The corner's toasts wait for the drive; while packing, the panel says what just went in.
   const last = s.toasts.at(-1)
   const said = last && s.t - last.t < TOAST_SECONDS ? last : null
@@ -329,8 +340,7 @@ function PackingGrid({ s }: { s: DriveState }) {
         Pack the car <span>{Math.ceil(p.secondsLeft)}s</span>
       </h3>
       <div className="bv-pack-sub">
-        Holding <b>{item?.name ?? 'nothing'}</b>. <kbd>Space</kbd> packs it, <kbd>Q</kbd> turns it, <kbd>Tab</kbd> skips,{' '}
-        <kbd>Enter</kbd> drives.
+        Holding <b>{item?.name ?? 'nothing'}</b>
       </div>
       <div className="bv-pack-grid" style={{ '--cols': p.cols, '--rows': p.rows } as CSSProperties}>
         {Array.from({ length: p.cols * p.rows }, (_, i) => (
@@ -346,7 +356,21 @@ function PackingGrid({ s }: { s: DriveState }) {
         })}
         {item && <div className={`bv-pack-item bv-ghost ${ok ? '' : 'bv-bad'}`} style={cell(p.cursor.x, p.cursor.y, item.w, item.h)} />}
       </div>
-      <div className="bv-pack-queue">Still on the driveway: {rest.join(', ') || 'nothing'}</div>
+      <div className="bv-pack-keys">
+        <span>
+          <kbd>Space</kbd>pack
+        </span>
+        <span>
+          <kbd>Q</kbd>turn
+        </span>
+        <span>
+          <kbd>Tab</kbd>skip
+        </span>
+        <span>
+          <kbd>Enter</kbd>drive
+        </span>
+      </div>
+      <div className="bv-pack-queue">Next: {next}</div>
       {said && <div className="bv-pack-said">{said.text}</div>}
     </div>
   )
