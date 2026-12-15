@@ -57,7 +57,7 @@ export const spinning: Script = (s) => {
 }
 
 /** A script that answers every ask in chat at once, with a reply key that does not misread it. */
-export const answering: Script = (s) => {
+export const replying: Script = (s) => {
   for (const ask of [...s.chat.asks])
     dispatch(s, { type: 'chat/reply', id: ask.id, option: ask.replies.findIndex((_, i) => i !== ask.wrong) })
 }
