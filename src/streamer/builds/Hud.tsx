@@ -5,7 +5,7 @@ import { BUGS } from './bugs'
 import type { Camera } from './camera'
 import { CARDS, DESTINATION, cargoDef } from './content'
 import { configOf, has } from './core'
-import { TOAST_SECONDS, clockText, cornerToasts, distanceFromHome, dogBarks, gateText, moodFace, shows, thousands, toNextStop, trickPopup } from './hudText'
+import { TOAST_SECONDS, clockText, cornerToasts, distanceFromHome, dogBarks, fuelPercent, gateText, moodFace, shows, thousands, toNextStop, trickPopup } from './hudText'
 import { FEATURES } from './ladder'
 import { canPlace, currentItem } from './packing'
 import { playtestReport } from './playtest'
@@ -216,7 +216,7 @@ function ExitHud({ s }: { s: DriveState }) {
 
 /** The fuel gauge, with its number: a tank that fills as you drive (fuelBackwards) reads past 100%. */
 function FuelMeter({ fuel }: { fuel: number }) {
-  const pct = Math.round(fuel * 100)
+  const pct = fuelPercent(fuel)
   return (
     <div className={`bv-meter-row bv-fuel ${pct > 100 ? 'bv-fuel-over' : ''}`}>
       <span>Fuel</span>

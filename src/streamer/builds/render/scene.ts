@@ -1,8 +1,9 @@
 import { chaseAim, underWater, type Camera } from '../camera'
 import { RIVER_Z, cargoDef } from '../content'
-import { configOf, driveTime, floorGone, has, on } from '../core'
+import { configOf, driveTime, has, on } from '../core'
 import { add, hash2, len, lerp, lerp3, qAxisAngle, qIdentity, qMul, qYaw, rotate, scale, sub, type Quat, type Vec3 } from '../math'
 import { stormNear } from '../run'
+import { fallHole, type Hole } from '../screen'
 import type { Cloud, DriveState, Look, Passenger, Prop, Ramp } from '../types'
 import { LOT, PLATE, ROAD_HALF, WATER_Y, riverDepth, roadX, roadY, roadYaw, terrainHeight } from '../world'
 
@@ -228,31 +229,12 @@ function mainCamera(s: DriveState, view: View, wall: number): Camera {
   }
   // Through the floor with fallThrough, the camera stays up on the floor and looks down the hole at the car dropping
   // into the void.
-  const floor = terrainHeight(cfg.world, car.pos[0], car.pos[2], on(s, 'riverFloor'))
-  if (on(s, 'fallThrough') && car.pos[1] < floor - 0.5) {
-    return { eye: [eye[0], Math.max(eye[1], floor + 4), eye[2]], target: [...car.pos], fov: aim.fov }
-  }
+  const hole = fallHole(s)
+  if (hole?.under) return { eye: [eye[0], Math.max(eye[1], hole.floor + 4), eye[2]], target: [...car.pos], fov: aim.fov }
   return { eye, target: view.target, fov: aim.fov }
 }
 
-/** A hole in the ground: tiles whose middle is within `r` of (x, z) are not drawn. */
-interface Hole {
-  x: number
-  z: number
-  r: number
-}
 const inHole = (h: Hole | null, x: number, z: number): boolean => h !== null && Math.hypot(x - h.x, z - h.z) < h.r
-
-/**
- * fallThrough: while the floor is gone, and while the car is under it, the ground round the car is not drawn, so you
- * see it drop through. Wide enough that the chase camera, 8.5 m back, looks down through it.
- */
-function fallHole(s: DriveState): Hole | null {
-  if (!on(s, 'fallThrough') || s.phase !== 'drive') return null
-  const c = s.car.pos
-  const under = c[1] < terrainHeight(configOf(s).world, c[0], c[2]) - 0.5
-  return floorGone(s) || under ? { x: c[0], z: c[2], r: 11 } : null
-}
 
 /** How far in front of a solid thing the eye stops, and how near the car it may come, in metres. */
 const CLEARANCE = 0.4
@@ -726,7 +708,8 @@ function car(s: DriveState, look: Look, wall: number): void {
   const body = look.carColor
   const g = terrainHeight(configOf(s).world, o[0], o[2], on(s, 'riverFloor'))
   const above = o[1] - g
-  if (above < 30 && above > -1 && c.burst === 0) {
+  // No shadow over fallThrough's hole: there is no floor to fall on.
+  if (above < 30 && above > -1 && c.burst === 0 && !fallHole(s)) {
     const k = Math.max(0.3, 1 - above / 25) * (on(s, 'hugeCar') ? 8 : 1)
     out.box([o[0], g + 0.02, o[2]], [1.1 * k, 0.01, 2.2 * k], qYaw(c.yaw), [0.13, 0.13, 0.15])
   }

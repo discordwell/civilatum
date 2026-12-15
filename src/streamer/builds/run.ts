@@ -1,6 +1,7 @@
 import { chaseAim, inPicture } from './camera'
 import { CARDS, HINT_LINES, VOICE_LINES } from './content'
 import { DT, GRAVITY, configOf, driveTime, end, glimpse, has, moment, on, reachGoal, toast } from './core'
+import { fuelPercent, shows } from './hudText'
 import { hash2, len, nextRand, scale, type Vec3 } from './math'
 import type { BugId, Cloud, DriveState, Passenger, PassengerName } from './types'
 import { ROAD_HALF, groundHeight, roadX } from './world'
@@ -90,10 +91,12 @@ function supplies(s: DriveState): void {
   const speed = Math.hypot(car.vel[0], car.vel[2])
   const burn = (speed * DT) / 2000
   if (on(s, 'fuelBackwards')) {
-    // The tank fills as you drive, past full: the gauge reads 112%. It is on screen while its number visibly climbs
-    // (at this speed it ticks up more than once a second), and whenever it reads over 100% (screen.ts).
+    // The tank fills as you drive, past full: the gauge reads 112%. It is on screen for a second each time the gauge's
+    // number steps up, and whenever it reads over 100% (screen.ts). A fuller tank the gauge still rounds to the same
+    // number looks exactly like a clean one.
+    const before = fuelPercent(s.fuel)
     s.fuel += burn
-    if (speed > 12) glimpse(s, 'fuelBackwards', car.pos, 1)
+    if (shows(s, 'fuel') && fuelPercent(s.fuel) > before) glimpse(s, 'fuelBackwards', car.pos, 1)
   } else s.fuel = Math.max(0, s.fuel - burn)
   if (s.fuel <= 0 && speed < 0.5 && s.card === null) end(s, 'fuel')
   if (s.family.length > 0) {

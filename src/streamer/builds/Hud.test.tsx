@@ -7,7 +7,7 @@ import { step } from './engine'
 import { Hud } from './Hud'
 import { READOUTS, clockText } from './hudText'
 import { TIERS } from './ladder'
-import { startPlaytest } from './playtest'
+import { reportBug, startPlaytest } from './playtest'
 import { play } from './testkit'
 import type { BugId, DriveState, Tier } from './types'
 
@@ -27,6 +27,7 @@ describe('the HUD of each build', () => {
     expect(html.includes('bv-stunt-score'), 'score').toBe(has.includes('score'))
     expect(html.includes('>Fuel<'), 'fuel').toBe(has.includes('fuel'))
     expect(/>(Behind|Ahead)</.test(html), 'storm').toBe(has.includes('storm'))
+    expect(/bv-faces|bv-exit-family/.test(html), 'family').toBe(has.includes('family'))
     s.toasts.push({ t: s.t, text: 'Frontflip  +500', trick: { name: 'Frontflip', points: 500 } })
     const trick = draw(s)
     expect(trick.includes('bv-trick'), 'trick popup').toBe(has.includes('trickPopup'))
@@ -45,10 +46,13 @@ const SIGNS: { bug: BugId; shown: (html: string) => boolean; only: boolean }[] =
   { bug: 'fuelBackwards', shown: (h) => [...h.matchAll(/>(\d+)%</g)].some((m) => Number(m[1]) > 100), only: false },
   { bug: 'pauseSoftlock', shown: (h) => h.includes('bv-stuck'), only: true },
   { bug: 'stopEverySecond', shown: (h) => h.includes('bv-card-again'), only: true },
+  // Struck out on Last Exit's family row, greyed on Trail West's faces. She is also on the road behind, waving.
+  { bug: 'grandmaRoof', shown: (h) => /class="bv-out">Grandma<|class="bv-face bv-out[^"]*" title="Grandma"/.test(h), only: false },
 ]
 
 // verify-builds-r3 found Cone Rally's counter reading "Gate 3/3" for whole stretches in which B was refused, and Flip
-// Lot's score negative for 25 s in which a report counted as a false alarm.
+// Lot's score negative for 25 s in which a report counted as a false alarm. verify-builds-w2-r1 found the same with
+// Grandma struck out on the family row, 140 m after she fell off.
 it('counts a bug the HUD gives away as on screen exactly while the HUD shows it', () => {
   const seen = new Set<BugId>()
   // All bugs, and the HUD's bugs with and without the two that stop the drive early, so it gets to the gates, the
@@ -75,4 +79,28 @@ it('counts a bug the HUD gives away as on screen exactly while the HUD shows it'
     }
   }
   expect([...seen].sort(), 'every sign showed at least once').toEqual(SIGNS.map((x) => x.bug).sort())
+})
+
+// verify-builds-w2-r1 found fuelBackwards counted the tick a full tank went past 1.0, while the gauge still rounded it
+// to "100%" as a clean tank reads: B filed "Fuel goes up as you drive" 0.05 s into the drive.
+it('counts fuelBackwards only once the fuel gauge reads differently from a clean tank', () => {
+  const fuelText = (s: DriveState) => /bv-fuel[^"]*">.*?<b>(\d+)%<\/b>/.exec(draw(s))?.[1]
+  for (const tier of [4, 5, 6] as Tier[]) {
+    const on = startPlaytest({ tier, seed: 7, bugs: ['fuelBackwards'] })
+    const off = startPlaytest({ tier, seed: 7, bugs: [] })
+    let firstDiff: number | null = null
+    for (let i = 0; i < 60 * 120 && firstDiff === null && on.phase !== 'over'; i++) {
+      const input = botInput(on)
+      step(on, input)
+      step(off, { ...input })
+      if (on.phase !== 'drive') continue
+      const at = `tier ${tier} drive ${(on.t - on.driveStart).toFixed(2)} s`
+      if (fuelText(on) !== fuelText(off)) {
+        firstDiff = on.t
+        // The tick the number first differs, B files it.
+        expect(reportBug(structuredClone(on)), at).toEqual(['fuelBackwards'])
+      } else expect(bugsOnScreen(on), `${at}: gauge ${fuelText(on)}% as a clean tank`).not.toContain('fuelBackwards')
+    }
+    expect(firstDiff, `tier ${tier}: the gauge never moved`).not.toBeNull()
+  }
 })

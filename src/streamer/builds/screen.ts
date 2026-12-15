@@ -1,7 +1,8 @@
 import { chaseAim, inPicture } from './camera'
-import { glimpse, has, on } from './core'
-import { cornerToasts, shows, trickPopup } from './hudText'
+import { configOf, floorGone, glimpse, has, on } from './core'
+import { cornerToasts, fuelPercent, shows, trickPopup } from './hudText'
 import type { DriveState } from './types'
+import { terrainHeight } from './world'
 
 // Once a tick, in every phase, the bugs whose proof is a thing on screen rather than an event: what the HUD says, what
 // the car looks like, and what the car left behind. Each is on screen exactly while that thing shows.
@@ -9,6 +10,30 @@ import type { DriveState } from './types'
 /** A thrown box reads in the chase camera's picture from this near; a person from a little further. */
 const CARGO_READS = 25
 const PERSON_READS = 35
+
+/** fallThrough's hole in the ground round the car: tiles whose middle is within `r` of (x, z) are not drawn. */
+export interface Hole {
+  x: number
+  z: number
+  r: number
+  /** The floor's height there, and whether the car has sunk under it. */
+  floor: number
+  under: boolean
+}
+
+/**
+ * fallThrough: while the floor is gone, and while the car is under it, the scene leaves the ground round the car out,
+ * so you see it drop through. Wide enough that the chase camera, 8.5 m back, looks down through it. The bug is on
+ * screen while this hole is (showBugs), so the scene and the report can never disagree about it.
+ */
+export function fallHole(s: DriveState): Hole | null {
+  if (!on(s, 'fallThrough') || s.phase !== 'drive') return null
+  const c = s.car.pos
+  // The floor the car drives on: with riverFloor, the river's bed.
+  const floor = terrainHeight(configOf(s).world, c[0], c[2], on(s, 'riverFloor'))
+  const under = c[1] < floor - 0.5
+  return floorGone(s) || under ? { x: c[0], z: c[2], r: 11, floor, under } : null
+}
 
 export function showBugs(s: DriveState): void {
   // Once the end card is up nothing more can be reported.
@@ -23,9 +48,16 @@ export function showBugs(s: DriveState): void {
     if (shows(s, 'gates') && s.glitch.gatesWrong) glimpse(s, 'gatesShuffled', at)
     if (shows(s, 'score') && s.score < 0) glimpse(s, 'scoreNegative', at)
     if (shows(s, 'storm') && s.storm.dir < 0) glimpse(s, 'stormAhead', at)
-    if (shows(s, 'fuel') && s.fuel > 1) glimpse(s, 'fuelBackwards', at)
+    if (shows(s, 'fuel') && fuelPercent(s.fuel) > 100) glimpse(s, 'fuelBackwards', at)
+    // Once Grandma falls off, the family row shows her struck out (greyed on Trail West) for the rest of the drive.
+    if (shows(s, 'family') && s.family.some((p) => p.name === 'Grandma' && p.out)) glimpse(s, 'grandmaRoof', at)
     // The game still says it is paused, and the car will not move (Hud.tsx draws the stuck sign).
     if (s.softlocked) glimpse(s, 'pauseSoftlock', at)
+    // fallThrough: the hole round the car from the tick the floor goes, once the car is under the floor wherever the
+    // camera is, and the drop back in from the sky after the respawn.
+    const hole = fallHole(s)
+    if (hole && (hole.under || inPicture(s, chaseAim(s), [hole.x, hole.floor, hole.z]))) glimpse(s, 'fallThrough', at)
+    if (s.glitch.fromSky) glimpse(s, 'fallThrough', at)
   }
   // A card that came back is on screen for as long as it is open, paused game or not.
   if (s.card && s.card.reopened > 0) glimpse(s, 'stopEverySecond', at)

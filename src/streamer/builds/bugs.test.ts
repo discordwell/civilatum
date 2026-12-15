@@ -7,9 +7,10 @@ import { step } from './engine'
 import { clockText } from './hudText'
 import { BUILDS, TIERS } from './ladder'
 import { qYaw } from './math'
-import { startPlaytest } from './playtest'
+import { reportBug, startPlaytest } from './playtest'
 import { project } from './render/gl'
 import { buildScene, newView } from './render/scene'
+import { fallHole } from './screen'
 import { afterPacking, frame, hold, play, type Box, type Script } from './testkit'
 import { NO_INPUT, type BugId, type Cloud, type DriveState, type Tier } from './types'
 import { WATER_Y, roadX } from './world'
@@ -394,6 +395,53 @@ it('cloudsFall is on screen only while a fallen or falling cloud is in the drawn
     expect(onScreen, `tier ${tier} seed ${seed} never showed it`).toBeGreaterThan(30)
     // The drawn camera eases toward its aim, so in a hard turn it can trail the engine's picture for a moment.
     expect(pictured / onScreen, `tier ${tier} seed ${seed}`).toBeGreaterThan(0.97)
+  }
+})
+
+// verify-builds-w2-r1 found fallThrough counted only once the car was 0.5 m under the floor, 0.4 to 1.1 s after the
+// scene had opened a hole round it: B pressed at the hole was "Nothing broken there".
+it('fallThrough is on screen whenever its hole is in the picture, and B files it as the floor opens', () => {
+  const W = 590
+  const H = 400
+  const key = (b: Box) => [...b.c, ...b.h].map((v) => v.toFixed(2)).join()
+  const inView = (camera: Camera, b: Box) =>
+    [-1, 1].some((a) =>
+      [-1, 1].some((d) => {
+        const p = project(camera, W, H, [b.c[0] + a * b.h[0], b.c[1] + b.h[1], b.c[2] + d * b.h[2]])
+        return p !== null && p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H
+      }),
+    )
+  for (const tier of [1, 2, 4, 6] as Tier[]) {
+    const s = startPlaytest({ tier, seed: 7, bugs: ['fallThrough'] })
+    let shown = 0
+    let openings = 0
+    let was = false
+    for (let i = 0; i < 60 * 40 && s.phase !== 'over'; i++) {
+      step(s, botInput(s))
+      // Drawing two frames a tick is slow: only where the scene leaves a hole.
+      if (!fallHole(s)) {
+        was = false
+        continue
+      }
+      // The same moment drawn with the bug and without it: the ground the bug leaves out, where the camera sees it.
+      const clean = structuredClone(s)
+      clean.bugs = []
+      const { scene, boxes } = frame(s)
+      const drawn = new Set(boxes.map(key))
+      const hole = s.phase === 'drive' && frame(clean).boxes.some((b) => b.h[1] >= 0.3 && !drawn.has(key(b)) && inView(scene.camera, b))
+      if (hole) {
+        shown++
+        expect(bugsOnScreen(s), `tier ${tier} t ${s.t.toFixed(2)}`).toContain('fallThrough')
+        if (!was) {
+          openings++
+          expect(reportBug(structuredClone(s)), `tier ${tier} t ${s.t.toFixed(2)}`).toEqual(['fallThrough'])
+        }
+      }
+      was = hole
+      if (openings >= 2) break
+    }
+    expect(openings, `tier ${tier}: the floor never opened in the picture`).toBeGreaterThan(0)
+    expect(shown, `tier ${tier}`).toBeGreaterThan(20)
   }
 })
 

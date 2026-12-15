@@ -338,10 +338,6 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: DriveInput): void {
   // A doubled bounce is on screen for its whole flight, and each flight is longer than the last.
   if (car.bounces > 0) glimpse(s, 'bounceDoubles', car.pos)
 
-  const real = groundHeight(cfg.world, s.ramps, car.pos[0], car.pos[2], on(s, 'riverFloor'))
-  // fallThrough shows from the moment the car sinks into the floor, all the way down, and again as it drops back in
-  // from the sky.
-  if (on(s, 'fallThrough') && ((car.pos[1] < real - 0.5 && real > VOID) || s.glitch.fromSky)) glimpse(s, 'fallThrough', car.pos)
   if (s.glitch.launched) glimpse(s, 'treeTrampoline', car.pos)
   if (car.pos[1] < -60 || car.pos[1] > ATMOSPHERE) {
     // Off the edge of the map is the place's own fall, so it says so; a fall through the floor is the bug's joke.

@@ -4,8 +4,8 @@ import type { BugId, BuildId, DriveState, Toast } from './types'
 // The words a build's HUD shows, as pure functions, so a bug in the HUD (timerHours) is a change you can test, and the
 // engine can know a bug is on screen exactly while the HUD shows it.
 
-/** What a HUD can read out while driving. */
-export type Readout = 'clock' | 'gates' | 'score' | 'trickPopup' | 'fuel' | 'storm'
+/** What a HUD can read out while driving. `family`: who is aboard, with whoever fell off struck out. */
+export type Readout = 'clock' | 'gates' | 'score' | 'trickPopup' | 'fuel' | 'storm' | 'family'
 
 /** The readouts each build's HUD has. A bug in a readout is on screen exactly while the readout is (Hud.test.tsx). */
 export const READOUTS: Record<BuildId, readonly Readout[]> = {
@@ -13,9 +13,9 @@ export const READOUTS: Record<BuildId, readonly Readout[]> = {
   carGame: [],
   coneRally: ['clock', 'gates'],
   flipLot: ['clock', 'score', 'trickPopup'],
-  trailWest: ['clock', 'fuel'],
-  lastExitBeta: ['clock', 'fuel', 'storm'],
-  lastExit: ['clock', 'fuel', 'storm'],
+  trailWest: ['clock', 'fuel', 'family'],
+  lastExitBeta: ['clock', 'fuel', 'storm', 'family'],
+  lastExit: ['clock', 'fuel', 'storm', 'family'],
 }
 
 export const shows = (s: DriveState, r: Readout): boolean => READOUTS[s.build].includes(r)
@@ -95,6 +95,9 @@ export function toNextStop(s: DriveState): number | null {
   const next = s.stops.at[s.stops.reached]
   return next === undefined ? null : Math.max(0, Math.round(next - (s.car.pos[2] - s.startZ)))
 }
+
+/** The fuel gauge's number, in percent. fuelBackwards is on screen once this number climbs, not when the tank does. */
+export const fuelPercent = (fuel: number): number => Math.round(fuel * 100)
 
 /** The family's mood as a face, for the HUD's four (or five) faces. */
 export function moodFace(morale: number): 'happy' | 'okay' | 'sad' {
