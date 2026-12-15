@@ -97,6 +97,7 @@ function Row(props: {
       </header>
       <p className={`sm-gear-status ${tone}`} role="status">
         {status.says}
+        {status.phase === 'refused' && !/allow/i.test(status.says) && ' Allow it for this site in the browser, then switch it on again.'}
       </p>
       {children}
       {!on && <p className="sm-gear-instead">{KEYS_INSTEAD[kind]}</p>}

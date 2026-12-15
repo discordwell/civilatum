@@ -6,9 +6,11 @@
 //   node src/streamer/ui/senses/bench/stream.mjs audio <crema dir> <out.wav>
 //       a microphone recording: CREMA-D actors' own lines (real voices) with a rainbow name said between them
 //   PROFILE=<profile with the speech model> BASE=... OUT=<dir> node .../stream.mjs devices <wav> <mjpeg>
-//       Chrome's fake microphone and camera fed those files, the senses switched on by clicking the top bar's gear
-//       check, as a player would. Every rainbow that shows is renamed quietwaffle, the name the recording says.
+//       the recording as the microphone (see fakeMicrophone) and Chrome's fake camera fed the footage, the senses
+//       switched on by clicking the top bar's gear check, as a player would. Every rainbow that shows is renamed
+//       quietwaffle, the name the recording says.
 //   ... stream.mjs refused     every sense refused by the browser: the stream goes on with keys
+//   ... stream.mjs point       no speech model: the pointer on a rainbow name and 0.6 s of talk shout it out
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -124,6 +126,29 @@ function audio(crema, out) {
   rmSync(tmp, { recursive: true, force: true })
 }
 
+/**
+ * The microphone, in the page: getUserMedia for audio hands back the recording, looping, as a live track. Chrome's
+ * own fake microphone file is silent with Chrome's sandbox on (measured: the voice meter read level 0 for 8 s, and
+ * read the same file with the sandbox off), and the on-device recognizer returns nothing with the sandbox off, so the
+ * recording comes in here instead. Video still comes from Chrome's fake camera file.
+ */
+function fakeMicrophone(url) {
+  const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+  navigator.mediaDevices.getUserMedia = async (c) => {
+    if (!c || !c.audio || c.video) return real(c)
+    const ctx = new AudioContext({ sampleRate: 48000 })
+    const buf = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer())
+    const dest = ctx.createMediaStreamDestination()
+    dest.channelCount = 1
+    const src = ctx.createBufferSource()
+    src.buffer = buf
+    src.loop = true
+    src.connect(dest)
+    src.start()
+    return dest.stream
+  }
+}
+
 async function devices(wav, mjpeg) {
   const ctx = await chromium.launchPersistentContext(process.env.PROFILE, {
     channel: 'chrome',
@@ -134,13 +159,14 @@ async function devices(wav, mjpeg) {
     args: [
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
-      `--use-file-for-fake-audio-capture=${wav}`,
       `--use-file-for-fake-video-capture=${mjpeg}`,
       '--autoplay-policy=no-user-gesture-required',
     ],
   })
   const origin = new URL(BASE).origin
   await ctx.grantPermissions(['microphone', 'camera'], { origin })
+  await ctx.route('**/bench-audio/mic.wav', (r) => r.fulfill({ path: wav, contentType: 'audio/wav' }))
+  await ctx.addInitScript(fakeMicrophone, '/bench-audio/mic.wav')
   const page = await ctx.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
@@ -171,6 +197,32 @@ async function devices(wav, mjpeg) {
   await page.screenshot({ path: join(OUT, 'devices-live.png') })
   await ctx.close()
   report('devices', seen, errors, offsite)
+}
+
+/** No speech model: the microphone as a meter only, the pointer on the rainbow name, and talk. */
+async function point() {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  await page.goto(`${BASE}?game=streamer&seed=7&voice=fake`)
+  await page.waitForFunction(() => window.streamer?.senses)
+  await page.evaluate(() => {
+    window.streamer.act({ type: 'stream/senses', mic: 'level', camera: false })
+    window.streamer.act({ type: 'clock/goLive' })
+  })
+  const seen = await watch(page, 40, async (p) => {
+    await bringRainbow(p)
+    const r = await p.evaluate(() => window.streamer.getState().chat.rainbow)
+    if (!r) return
+    // The pointer on the name, as hovering it in chat does.
+    const box = await p.locator(`[data-rainbow], .sm-chat-rainbow`).first().boundingBox().catch(() => null)
+    if (box) await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    else await p.evaluate((id) => window.streamer.act({ type: 'chat/point', id }), r.id)
+  })
+  await page.screenshot({ path: join(OUT, 'point-and-talk.png') })
+  await browser.close()
+  report('point', seen, errors)
 }
 
 async function refused() {
@@ -217,4 +269,5 @@ if (cmd === 'fakes') await fakes()
 else if (cmd === 'audio') audio(a, b)
 else if (cmd === 'devices') await devices(a, b)
 else if (cmd === 'refused') await refused()
+else if (cmd === 'point') await point()
 else console.log('usage: stream.mjs fakes | audio <crema dir> <out.wav> | devices <wav> <mjpeg> | refused')
