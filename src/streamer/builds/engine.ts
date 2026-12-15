@@ -80,6 +80,7 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
       tape: 0,
     },
     view: newChaseView(),
+    cover: null,
     onCar: {},
     loose: [],
     ramps: world.ramps,
@@ -150,6 +151,7 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
 /** One tick: the world moves, the camera follows it, and then what the picture shows is counted. */
 export function step(s: DriveState, input: DriveInput): void {
   if (s.phase === 'over') return
+  if (input.cover !== undefined) s.cover = input.cover
   tick(s, input)
   stepView(s)
   showBugs(s)

@@ -3,9 +3,10 @@
 // slice of it (agree.test.ts).
 //
 //   npx tsx src/streamer/builds/agree.check.ts [--tiers 1-6] [--seeds 1-8] [--secs 40] [--sets single,all,half,wild]
-//                                              [--bugs cloudsFall,...] [--size 590x400] [--quiet]
+//                                              [--bugs cloudsFall,...] [--size 590x400] [--cover x,y,w,h] [--quiet]
 //
-// The engine reckons at 590x400; another --size shows how far a window of that size drifts from it.
+// The engine reckons at 590x400; another --size shows how far a window of that size drifts from it. --cover puts the
+// facecam over the picture (in its 590x400 pixels; the desk's cam corner is 362,0,228,200).
 // Sets: each bug alone, every bug of the build at once, two halves, and every bug under a wild driver. --bugs keeps the playtests with one of those bugs
 // and reports only those. --quiet prints the summary only. Exit code 1 when any tick disagrees.
 import { BUGS } from './bugs'
@@ -32,7 +33,11 @@ const [w, h] = arg('size', '590x400').split('x').map(Number)
 const wanted = only ? new Set(only.split(',') as BugId[]) : null
 
 const sets = arg('sets', 'single,all,half,wild').split(',') as CaseSet[]
-const cases = casesFor(tiers, seeds, sets).filter((c) => !wanted || c.bugs.some((b) => wanted.has(b)))
+const [cx, cy, cw, ch] = arg('cover', '').split(',').map(Number)
+const cover = cw! > 0 && ch! > 0 ? { x: cx!, y: cy!, w: cw!, h: ch! } : undefined
+const cases = casesFor(tiers, seeds, sets)
+  .filter((c) => !wanted || c.bugs.some((b) => wanted.has(b)))
+  .map((c) => ({ ...c, cover }))
 const rows: Disagreement[] = []
 let ticks = 0
 const started = Date.now()

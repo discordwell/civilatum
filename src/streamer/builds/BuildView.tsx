@@ -12,7 +12,8 @@ import { Hud } from './Hud'
 import { playtestReport, reportBug, startPlaytest } from './playtest'
 import { createGlRenderer, type Renderer } from './render/gl'
 import { buildScene } from './render/scene'
-import { NO_INPUT, type BugId, type DriveInput, type DriveState, type Moment, type PackCommand, type PlaytestInput, type PlaytestReport } from './types'
+import { coverToPicture } from './picture'
+import { NO_INPUT, type BugId, type Cover, type DriveInput, type DriveState, type Moment, type PackCommand, type PlaytestInput, type PlaytestReport } from './types'
 import './BuildView.css'
 
 export interface BuildViewProps {
@@ -28,6 +29,11 @@ export interface BuildViewProps {
   bot?: boolean
   /** Terrain block size on the highway; 6 halves the box count on a slow machine. */
   tile?: number
+  /**
+   * What lies over the game and hides it (the desk's facecam), in the view's CSS pixels from its top left, or null when
+   * nothing does. A bug shown only under it is not on screen.
+   */
+  cover?: Cover | null
 }
 
 export interface BuildViewHandle {
@@ -56,7 +62,7 @@ const PACK_KEYS: Record<string, PackCommand> = {
 const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'])
 
 export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function BuildView(props, ref) {
-  const { input, onReport, onMoments, keys = true, bot = false, tile } = props
+  const { input, onReport, onMoments, keys = true, bot = false, tile, cover = null } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stateRef = useRef<DriveState | null>(null)
   if (stateRef.current === null) stateRef.current = startPlaytest(input)
@@ -66,8 +72,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
   const [, setFrame] = useState(0)
   const [noGl, setNoGl] = useState(false)
   // Callbacks and flags change without restarting the playtest.
-  const live = useRef({ onReport, onMoments, keys, bot })
-  live.current = { onReport, onMoments, keys, bot }
+  const live = useRef({ onReport, onMoments, keys, bot, cover })
+  live.current = { onReport, onMoments, keys, bot, cover }
   const inputKey = `${input.tier}|${input.seed}|${[...input.bugs].sort().join(',')}`
 
   useImperativeHandle(ref, () => ({
@@ -147,6 +153,9 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
           tickInput.choice = edges.choice ?? null
           if (s.phase === 'pack') tickInput.pack = packs.shift() ?? null
         }
+        // The engine reckons in its own picture (picture.ts PICTURE): the cover goes there.
+        const over = live.current.cover
+        tickInput.cover = over ? coverToPicture(over, canvas.clientWidth, canvas.clientHeight) : null
         if (edges.report || (live.current.bot && botWantsReport(s))) reportBug(s)
         for (const k of Object.keys(edges) as (keyof typeof edges)[]) delete edges[k]
         step(s, tickInput)

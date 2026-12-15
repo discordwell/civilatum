@@ -2,7 +2,7 @@ import { chaseAim, hasRearCam, underWater, type Camera } from './camera'
 import { configOf, floorGone, has, on } from './core'
 import { add, cross, len, lerp, lerp3, norm, rotate, scale, sub, type Quat, type Vec3 } from './math'
 import { carShapes, cloudShapes, propShapes, rampShapes, type Emit, type MarkTag } from './shapes'
-import type { DriveState, WorldKind } from './types'
+import type { Cover, DriveState, WorldKind } from './types'
 import { LOT, PLATE, WATER_Y, riverDepth, roadX, terrainHeight } from './world'
 
 // The picture, as the engine owns it: where the camera is, how far the fog lets you see, where the rear-view mirror
@@ -431,10 +431,12 @@ export interface Picture {
   /** The mirror's projection, and where it sits (x0, y0, x1, y1 in CSS pixels, y down). */
   back: Mat4 | null
   mirrorAt: Rect
+  /** What lies over the picture besides the mirror (the facecam), x0, y0, x1, y1. */
+  covers: Rect[]
 }
 
-/** A picture of a w x h window seen through these cameras and this fog. */
-export function pictureOf(w: number, h: number, camera: Camera, mirror: Camera | null, fog: Picture['fog']): Picture {
+/** A picture of a w x h window seen through these cameras and this fog, with `cover` (its pixels) over it. */
+export function pictureOf(w: number, h: number, camera: Camera, mirror: Camera | null, fog: Picture['fog'], cover: Cover | null = null): Picture {
   const r = mirrorRect(w, h)
   return {
     w,
@@ -445,12 +447,28 @@ export function pictureOf(w: number, h: number, camera: Camera, mirror: Camera |
     main: viewProj(camera, w / h),
     back: mirror ? viewProj(mirror, r.w / r.h) : null,
     mirrorAt: [r.x, r.y, r.x + r.w, r.y + r.h],
+    covers: cover ? [[cover.x, cover.y, cover.x + cover.w, cover.y + cover.h]] : [],
   }
 }
 
 /** The picture this tick, at the size the engine reckons in. */
 export function picture(s: DriveState): Picture {
-  return pictureOf(PICTURE.w, PICTURE.h, pictureCamera(s), mirrorCamera(s), pictureFog(s))
+  return pictureOf(PICTURE.w, PICTURE.h, pictureCamera(s), mirrorCamera(s), pictureFog(s), s.cover)
+}
+
+/**
+ * A rectangle over a w x h window, in the engine's picture: the two see the same height of the world, so heights
+ * scale and the middles line up; a window wider than the picture shows more at its sides.
+ */
+export function coverToPicture(c: Cover, w: number, h: number): Cover {
+  const k = PICTURE.h / h
+  return { x: PICTURE.w / 2 + (c.x - w / 2) * k, y: c.y * k, w: c.w * k, h: c.h * k }
+}
+
+/** The other way: a rectangle over the engine's picture, over a w x h window. */
+export function coverFromPicture(c: Cover, w: number, h: number): Cover {
+  const k = h / PICTURE.h
+  return { x: w / 2 + (c.x - PICTURE.w / 2) * k, y: c.y * k, w: c.w * k, h: c.h * k }
 }
 
 type Rect = [number, number, number, number]
@@ -515,16 +533,23 @@ interface View {
   eye: Vec3
   m: Mat4
   vp: Rect
-  cover: Rect | null
+  covers: Rect[]
 }
 
 /** The views of a picture: the main one, with the mirror and its bezel over it, and the mirror's own. */
 function viewsOf(p: Picture): View[] {
   const r = p.mirrorAt
-  const main: View = { cam: p.camera, eye: p.camera.eye, m: p.main, vp: [0, 0, p.w, p.h], cover: null }
+  const main: View = { cam: p.camera, eye: p.camera.eye, m: p.main, vp: [0, 0, p.w, p.h], covers: p.covers }
   if (!p.mirror || !p.back) return [main]
-  main.cover = [r[0] - BEZEL, r[1] - BEZEL, r[2] + BEZEL, r[3] + BEZEL]
-  return [main, { cam: p.mirror, eye: p.mirror.eye, m: p.back, vp: r, cover: null }]
+  main.covers = [[r[0] - BEZEL, r[1] - BEZEL, r[2] + BEZEL, r[3] + BEZEL], ...p.covers]
+  return [main, { cam: p.mirror, eye: p.mirror.eye, m: p.back, vp: r, covers: p.covers }]
+}
+
+/** The sample at (x, y) is drawn in the view: inside it, and under nothing that lies over it. */
+function seen(v: View, x: number, y: number): boolean {
+  if (x >= v.vp[2] || y >= v.vp[3]) return false
+  for (const c of v.covers) if (x >= c[0] && x < c[2] && y >= c[1] && y < c[3]) return false
+  return true
 }
 
 // One box at a time, in a view: its eight corners in clip space (x, y, and w, the depth along the view; corner k has
@@ -790,16 +815,11 @@ export function shownPx(p: Picture, things: BoxList, slots: number, blockers: ((
       }
       if (b.ground) underGround(v, sh, b.ground, slots, need)
     }
-    const cv = v.cover
     for (let j = 0; j < sh.rows; j++) {
       const Y = y0 + (j + 0.5) * st
-      if (Y >= v.vp[3]) break
       for (let i = 0; i < sh.cols; i++) {
         const slot = SLOT[j * sh.cols + i]!
-        if (slot < 0) continue
-        const X = x0 + (i + 0.5) * st
-        if (X >= v.vp[2] || (cv && X >= cv[0] && X < cv[2] && Y >= cv[1] && Y < cv[3])) continue
-        px[slot]! += st * st
+        if (slot >= 0 && seen(v, x0 + (i + 0.5) * st, Y)) px[slot]! += st * st
       }
     }
   }
@@ -828,9 +848,8 @@ function underGround(v: View, sh: Shot, g: GroundGrid, slots: number, need: numb
     if (slot < 0 || shown[slot]! >= need) continue
     const X = sh.x0 + ((idx % sh.cols) + 0.5) * sh.st
     const Y = sh.y0 + (Math.floor(idx / sh.cols) + 0.5) * sh.st
-    // What the view does not show (past its edge, under the mirror) neither counts nor needs looking at.
-    const cv = v.cover
-    if (X >= vx1 || Y >= vy1 || (cv && X >= cv[0] && X < cv[2] && Y >= cv[1] && Y < cv[3])) continue
+    // What the view does not show (past its edge, under the mirror or the facecam) neither counts nor needs looking at.
+    if (!seen(v, X, Y)) continue
     // The point drawn there: w along the view, and the ray through the sample.
     const w = 1 / DEPTH[idx]!
     const nx = ((X - vx0) / (vx1 - vx0)) * 2 - 1

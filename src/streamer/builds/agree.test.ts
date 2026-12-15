@@ -21,6 +21,8 @@ const CASES: [string, Case, number][] = [
   ["a cloud behind the storm's ceiling on Last Exit 1.0, seed 637", { tier: 6, seed: 637, bugs: ['cloudsFall'] }, 6],
   ...TIERS.map((tier): [string, Case, number] => [`tier ${tier} with all its bugs`, { tier, seed: 1, bugs: bugsOfTier(tier) }, 8]),
   ...TIERS.map((tier): [string, Case, number] => [`tier ${tier}, all bugs, a wild driver`, { tier, seed: 2, bugs: bugsOfTier(tier), driver: 'wild' }, 8]),
+  // The desk's facecam over the cam corner, as the full game may lay it: nothing shown only under it counts.
+  ...([2, 5, 6] as Tier[]).map((tier): [string, Case, number] => [`tier ${tier}, all bugs, the facecam over the cam corner`, { tier, seed: 3, bugs: bugsOfTier(tier), cover: { x: 362, y: 0, w: 228, h: 200 } }, 8]),
 ]
 
 it.each(CASES)('the picture and the count agree on every tick: %s', (_name, c, secs) => {

@@ -8,7 +8,7 @@ import { clockText } from './hudText'
 import { BUILDS, TIERS } from './ladder'
 import { qYaw, type Vec3 } from './math'
 import { reportBug, reportable, startPlaytest } from './playtest'
-import { BoxList, CAM_CORNER, fallHole, mirrorRect, pictureOf, project, shownPx } from './picture'
+import { BoxList, CAM_CORNER, coverToPicture, fallHole, mirrorRect, pictureOf, project, shownPx } from './picture'
 import { STRIDE, buildScene, type Scene } from './render/scene'
 import { cloudShapes } from './shapes'
 import { afterPacking, frame, hold, play, type Box, type Script } from './testkit'
@@ -483,6 +483,19 @@ it.each([
   expect(reportBug(structuredClone(s))).toEqual([])
   for (let i = 0; i < 60 * 10 && !bugsOnScreen(s).includes('cloudsFall'); i++) step(s, botInput(s))
   expect(reportBug(s)).toEqual(['cloudsFall'])
+})
+
+// verify-buildsfix-w3c-r1: in the full game the desk's facecam sits over the Roblox window's top right, and the engine
+// counted what it hides. What lies over the picture (DriveInput.cover, in the engine's picture's pixels) hides it.
+it('a cloud the facecam covers is not on screen, and shows again once the cover goes', () => {
+  const all = { x: 0, y: 0, w: 590, h: 400 }
+  const s = startPlaytest({ tier: 5, seed: 215, bugs: ['cloudsFall'] })
+  for (let i = 0; i < 60 * 30 && s.t < 6; i++) step(s, { ...botInput(s), cover: all })
+  expect(s.seen.cloudsFall).toBeUndefined()
+  for (let i = 0; i < 60 * 3 && !bugsOnScreen(s).includes('cloudsFall'); i++) step(s, { ...botInput(s), cover: null })
+  expect(bugsOnScreen(s)).toContain('cloudsFall')
+  // A facecam over the top right of an 818x480 window lies over the engine's 590x400 picture's top right.
+  expect(coverToPicture({ x: 590, y: 0, w: 228, h: 200 }, 818, 480)).toEqual({ x: 295 + 181 * (400 / 480), y: 0, w: 190, h: 200 * (400 / 480) })
 })
 
 // verify-builds-w2-r1 found fallThrough counted only once the car was 0.5 m under the floor, 0.4 to 1.1 s after the

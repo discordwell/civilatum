@@ -18,11 +18,11 @@ import { step } from './engine'
 import { Hud } from './Hud'
 import { buildOfTier } from './ladder'
 import { reportBug, startPlaytest } from './playtest'
-import { BoxList, holeShapes, pictureOf, shownPx, type Boxes, type Picture } from './picture'
+import { BoxList, coverFromPicture, holeShapes, pictureOf, shownPx, type Boxes, type Picture } from './picture'
 import { STRIDE, buildScene, type Scene } from './render/scene'
 import type { MarkTag } from './shapes'
 import { nightAt } from './run'
-import type { BugId, DriveInput, DriveState, Tier } from './types'
+import type { BugId, Cover, DriveInput, DriveState, Tier } from './types'
 
 /** The window the frame is judged at: the verifiers' 590x400, the size the engine reckons in (picture.ts PICTURE). */
 export interface Size {
@@ -44,6 +44,8 @@ export interface Case {
   bugs: BugId[]
   /** Who drives: the bot, or the bot with a player's habits thrown in (wild). */
   driver?: 'bot' | 'wild'
+  /** The facecam over the picture, in the engine's picture's pixels. */
+  cover?: Cover
 }
 
 export interface Disagreement {
@@ -88,7 +90,8 @@ function frameOf(s: DriveState, size: Size): Frame {
   }
   const fog = { near: scene.look.fogNear, far: scene.look.fogFar }
   const boxes: Boxes = { a: scene.boxes, n: scene.count, stride: STRIDE }
-  return { scene, boxes, hud, pic: pictureOf(size.w, size.h, scene.camera, scene.mirror, fog) }
+  const cover = s.cover && coverFromPicture(s.cover, size.w, size.h)
+  return { scene, boxes, hud, pic: pictureOf(size.w, size.h, scene.camera, scene.mirror, fog, cover) }
 }
 
 /** A thing is plain from 144 square pixels (12x12) of it showing through under 60% fog. */
@@ -355,7 +358,7 @@ export function checkCase(c: Case, secs: number, report: (d: Disagreement) => vo
   let ticks = 0
   // Title and packing come before the drive; bound the ticks generously.
   for (let i = 0; i < 60 * (secs + 130); i++) {
-    step(s, drive(s))
+    step(s, c.cover ? { ...drive(s), cover: c.cover } : drive(s))
     // Once the end card is up nothing can be reported, and nothing is counted.
     if (s.phase === 'over' || (s.phase === 'drive' && driveTime(s) > secs)) break
     ticks++
