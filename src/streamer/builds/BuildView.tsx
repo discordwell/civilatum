@@ -116,7 +116,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
       const down = held.has('s') || held.has('ArrowDown') ? 1 : 0
       const left = held.has('a') || held.has('ArrowLeft') ? 1 : 0
       const right = held.has('d') || held.has('ArrowRight') ? 1 : 0
-      return { ...NO_INPUT, throttle: up - down, steer: right - left, pitch: up - down, roll: right - left, horn: held.has('h') }
+      return { ...NO_INPUT, throttle: up - down, steer: right - left, pitch: up - down, spin: right - left, horn: held.has('h') }
     }
 
     // Size the canvas to its box at one pixel per CSS pixel: the Roblox window is small, and the GPU stays cool.

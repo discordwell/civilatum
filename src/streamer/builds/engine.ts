@@ -71,6 +71,7 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
       grounded: true,
       wrecked: 0,
       air: { pitch: 0, roll: 0, yaw: 0, time: 0 },
+      held: { pitch: 0, spin: 0 },
       wheelsOn: true,
       partsLost: 0,
       bounces: 0,
@@ -184,11 +185,12 @@ function tick(s: DriveState, input: DriveInput): void {
     glimpse(s, 'cameraStuck', car.pos)
   }
   const throttle = controlThrottle(s, input)
+  const air = airControls(s, input)
   car.yawRate = 0
   if (car.burst > 0) stepBurst(s)
   else if (car.wrecked > 0) stepWreck(s)
   else if (car.grounded) stepGround(s, cfg, input, throttle)
-  else stepAir(s, cfg, input)
+  else stepAir(s, cfg, air)
   stepLoose(s)
   hitProps(s, cfg)
   stepRun(s, prev)
@@ -203,6 +205,24 @@ function controlThrottle(s: DriveState, input: DriveInput): number {
   if (s.card !== null || s.waitLeft > 0) t = 0
   if (s.softlocked) t = 0
   return t
+}
+
+/**
+ * The pitch and spin that turn the car in the air this tick. A key held down since the car was last on its wheels is
+ * still driving: verify-builds-w2-r2 found that holding W over a highway ramp flipped the car onto its roof every
+ * time. It counts once let go, or pressed the other way.
+ */
+function airControls(s: DriveState, input: DriveInput): AirControls {
+  const car = s.car
+  const pitch = Math.sign(input.pitch)
+  const spin = Math.sign(input.spin)
+  if (car.grounded || car.wrecked > 0 || car.burst > 0) {
+    car.held = { pitch, spin }
+    return { pitch: 0, spin: 0 }
+  }
+  if (pitch !== car.held.pitch) car.held.pitch = 0
+  if (spin !== car.held.spin) car.held.spin = 0
+  return { pitch: car.held.pitch === 0 ? input.pitch : 0, spin: car.held.spin === 0 ? input.spin : 0 }
 }
 
 function capTime(s: DriveState): void {
@@ -317,7 +337,16 @@ function takeOff(s: DriveState): void {
   car.air = { pitch: 0, roll: 0, yaw: 0, time: 0 }
 }
 
-function stepAir(s: DriveState, cfg: BuildConfig, input: DriveInput): void {
+type AirControls = Pick<DriveInput, 'pitch' | 'spin'>
+
+/**
+ * How hard the steering keys spin the car in the air, against the flip keys' airTurn. A and D also steer, and a player
+ * still steers at the road in the air: a tap turns the car about 30 degrees on a highway hop, so it lands on its wheels
+ * and skids on; held through a long jump it spins round. When they barrel-rolled it, a tap landed it on its side.
+ */
+const AIR_SPIN = 0.25
+
+function stepAir(s: DriveState, cfg: BuildConfig, input: AirControls): void {
   const car = s.car
   const g = s.glitch.noGravity ? -FLOAT_LIFT : GRAVITY
   car.vel[1] -= g * DT
@@ -326,8 +355,8 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: DriveInput): void {
   const fwd = rotate(car.rot, [0, 0, 1])
   const up = rotate(car.rot, [0, 1, 0])
   if (has(s, 'tricks')) {
-    // Up flips forward, down flips back, left and right barrel-roll.
-    const torque = add(scale(right, input.pitch * cfg.car.airTurn), scale(fwd, input.roll * cfg.car.airTurn))
+    // Up flips forward, down flips back, left and right spin the car round.
+    const torque = add(scale(right, input.pitch * cfg.car.airTurn), scale(up, -input.spin * cfg.car.airTurn * AIR_SPIN))
     car.spin = add(car.spin, scale(torque, DT))
     car.spin = scale(car.spin, 1 - 0.6 * DT)
   } else car.spin = scale(car.spin, 1 - 2 * DT)
@@ -430,6 +459,9 @@ function scoreTrick(s: DriveState): void {
     if (a.time < 0.8) return
     parts.push(`Big Air ${Math.round(a.time * 10) / 10}s`)
   }
+  // Flip Lot is scored on flips: a player who held W over the first jump long enough to flip is told how.
+  const firstJump = flips + rolls === 0 && s.stats.tricks === 0
+  const hint = firstJump && configOf(s).goal.kind === 'score' && s.car.held.pitch !== 0
   s.combo = flips + rolls > 0 ? s.combo + 1 : s.combo
   points *= Math.max(1, s.combo)
   // A trick's line gives these bugs away for as long as it shows: as a toast, or as Flip Lot's popup.
@@ -446,6 +478,7 @@ function scoreTrick(s: DriveState): void {
   s.score += points
   s.stats.tricks++
   toast(s, `${name}  ${points > 0 ? '+' : ''}${points}${s.combo > 1 ? `  x${s.combo}` : ''}`, { bugs, trick: { name, points } })
+  if (hint) toast(s, 'Tap W in the air to flip')
   moment(s, { kind: 'trick', t: s.t, name, points, weight: clamp(Math.round(Math.abs(points) / 600), 1, 4) })
   if (on(s, 'gravityQuits') && flips + rolls > 0) s.glitch.noGravity = true
   if (on(s, 'spinForever') && (spins > 0 || flips + rolls > 0)) s.glitch.spin = 5 * (a.yaw >= 0 ? 1 : -1)

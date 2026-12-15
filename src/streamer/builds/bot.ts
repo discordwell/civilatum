@@ -40,7 +40,6 @@ export function botInput(s: DriveState): DriveInput {
     const goal = car.air.time + tLand > FLIP_FLIGHT ? Math.PI * 2 : 0
     const ahead = car.air.pitch + rate * tLand * 0.6
     input.pitch = goal > 0 && ahead < goal ? 1 : clamp((goal - ahead) * 2, -1, 1)
-    input.roll = 0
   }
   return input
 }

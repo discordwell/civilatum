@@ -178,14 +178,14 @@ export interface BuildConfig {
 
 /** One 1/60 s tick of player input. Keys, a replay or the bot all make this. */
 export interface DriveInput {
-  /** -1..1; in the air it flips the car instead. */
+  /** -1..1, on the ground. */
   throttle: number
-  /** -1..1, positive is right; in the air it rolls the car instead. */
+  /** -1..1, positive is right, on the ground. */
   steer: number
-  /** -1..1, in the air: forward flip / back flip. */
+  /** -1..1, in the air: forward flip / back flip. The keys send it with the throttle. */
   pitch: number
-  /** -1..1, in the air: barrel roll. */
-  roll: number
+  /** -1..1, in the air: spin the car round, positive to the right. The keys send it with the steering. */
+  spin: number
   horn: boolean
   /** The packing minute only. */
   pack: PackCommand | null
@@ -202,7 +202,7 @@ export const NO_INPUT: DriveInput = {
   throttle: 0,
   steer: 0,
   pitch: 0,
-  roll: 0,
+  spin: 0,
   horn: false,
   pack: null,
   choice: null,
@@ -225,6 +225,12 @@ export interface Car {
   wrecked: number
   /** Rotation in the current jump, local axes, radians: what a landing scores. */
   air: { pitch: number; roll: number; yaw: number; time: number }
+  /**
+   * The way each air control has been held since the car was last on its wheels (-1, 0 or 1). W and S also drive and
+   * A and D also steer, so a key held over a ramp is driving, not a trick: it turns the car only once let go and
+   * pressed again in the air.
+   */
+  held: { pitch: number; spin: number }
   wheelsOn: boolean
   /** Doors knocked off, 0..4. */
   partsLost: number

@@ -24,7 +24,7 @@ const wild: Script = (s: DriveState) => {
     throttle: k % 600 < 450 ? 1 : -1,
     steer: Math.sin(k / 40),
     pitch: k % 200 < 100 ? 1 : -1,
-    roll: Math.cos(k / 70),
+    spin: Math.cos(k / 70),
     horn: k % 300 < 20,
     choice: s.card && k % 50 === 0 ? ((k / 50) % 2 === 0 ? 0 : 1) : null,
     pause: k % 700 === 0 || k % 700 === 90,
@@ -58,6 +58,50 @@ describe('the driving engine', () => {
         expect(frame(s).boxes.length).toBeGreaterThan(100)
       }
     }
+  })
+})
+
+// verify-builds-w2-r2 found that W also flipped the car in the air: a player holding it down front-flipped off every
+// highway ramp and wrecked, 8 times in 40 s on Trail West, and the respawn put the car back before the same ramp. A and
+// D, pressed in the air to steer at the road, barrel-rolled it onto its side the same way.
+describe('a player on the keyboard', () => {
+  const key = (x: number) => (x > 0.3 ? 1 : x < -0.3 ? -1 : 0)
+  /** W down the whole drive, steering at the road with A and D on the ground and in the air, as the keys send them. */
+  const holdW: Script = (s) => {
+    const b = botInput(s)
+    if (s.phase !== 'drive' || s.card) return b
+    return { ...b, throttle: 1, pitch: 1, steer: key(b.steer), spin: key(b.steer) }
+  }
+
+  it.each([4, 5, 6] as Tier[])('holds W over every ramp of tier %i without a wreck, and reaches the goal', (tier) => {
+    for (const seed of [7, 3, 1]) {
+      let wrecks = 0
+      let was = 0
+      const s = play(tier, [], 200, holdW, {
+        seed,
+        each: (x) => {
+          if (x.car.wrecked > 0 && was <= 0) wrecks++
+          was = x.car.wrecked
+        },
+      })
+      expect({ seed, wrecks, goal: s.goalReached }).toEqual({ seed, wrecks: 0, goal: true })
+    }
+  })
+
+  it('flips on Flip Lot with W pressed in the air, and is told so while it holds W over the jumps', () => {
+    const lines: string[] = []
+    const said = (x: DriveState) => lines.push(...x.toasts.filter((t) => t.t === x.t).map((t) => t.text))
+    const held = play(3, [], 30, holdW, { each: said })
+    expect(held.moments.filter((m) => m.kind === 'trick' && /flip/.test(m.name))).toEqual([])
+    expect(lines.filter((l) => l === 'Tap W in the air to flip')).toHaveLength(1)
+    // Let go of W as the car leaves the ramp, then press it as the bot would.
+    const tapper: Script = (s) => {
+      const b = botInput(s)
+      if (s.phase !== 'drive' || s.card) return b
+      return s.car.grounded ? { ...b, throttle: 1, pitch: 1 } : s.car.air.time < 0.1 ? { ...b, pitch: 0 } : b
+    }
+    const tapped = play(3, [], 30, tapper)
+    expect(tapped.moments.filter((m) => m.kind === 'trick' && /Frontflip/.test(m.name)).length).toBeGreaterThan(2)
   })
 })
 
