@@ -43,14 +43,22 @@ export function ProjectMeter({ s }: { s: GameState }) {
   const stamped = FEATURE_IDS.filter((f) => b.features[f].stamped).length
   const ready = publishable(s)
   const late = stamped > 0 || b.tier >= 5
-  const title = `${fmtInt(b.points)} of ${fmtInt(TOTAL_POINTS)} points. ${
+  const title = `${TIERS[b.tier]!.title}: ${fmtInt(b.points)} of ${fmtInt(TOTAL_POINTS)} points. ${
     n ? `Next: ${n.title} at ${fmtInt(n.points)}.` : 'Every build reached.'
   } ${stamped} of ${FEATURE_IDS.length} features have a clean playtest.`
   return (
     <span className={`sm-bar-cell sm-build${ready ? ' ready' : ''}`} data-cell="build" title={title}>
       {/* (user, 2026-12-14) "VIBESLOP is a good name" */}
       <span className="sm-bar-label">{PROJECT}</span>
-      <span className="sm-bar-stage">{ready ? 'Ready to publish' : TIERS[b.tier]!.title}</span>
+      {/* In the playtest stage the stamps are what is left to do, so they take the build name's place (it stays in
+          the Roblox window's title and this meter's tooltip). */}
+      {ready ? (
+        <span className="sm-bar-stage">Ship it</span>
+      ) : late ? (
+        <span className="sm-bar-stage sm-stamps">{`✓${stamped}/${FEATURE_IDS.length}`}</span>
+      ) : (
+        <span className="sm-bar-stage">{TIERS[b.tier]!.title}</span>
+      )}
       <span className="sm-build-bar">
         <i style={{ width: `${p * 100}%` }} />
         {TIERS.slice(1, -1).map((t) => (
@@ -58,11 +66,6 @@ export function ProjectMeter({ s }: { s: GameState }) {
         ))}
       </span>
       <span className="sm-bar-num">{Math.floor(p * 100)}%</span>
-      {late && (
-        <span className="sm-stamps" title="Features with a clean playtest stamp">
-          ✓{stamped}/{FEATURE_IDS.length}
-        </span>
-      )}
     </span>
   )
 }

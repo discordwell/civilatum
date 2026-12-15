@@ -211,7 +211,12 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
         />
         <Gauges s={s} h={h} m={m} />
         <Receipts s={s} index={hi} />
-        <DryRun h={h} dry={dry} job={{ sec: m.g.sec, points: m.g.points, cost: m.g.points * m.g.costPerPoint }} />
+        <DryRun
+          h={h}
+          dry={dry}
+          fast={s.agents.fast}
+          job={{ sec: m.g.sec, points: m.g.points, cost: m.g.points * m.g.costPerPoint }}
+        />
         <p className="bn-keys">
           <kbd className="sm-key">←→</kbd> sleeve <kbd className="sm-key">↑↓</kbd> card <kbd className="sm-key">⌫</kbd>
           empty <kbd className="sm-key">Tab</kbd> strap <kbd className="sm-key">D</kbd> dry run

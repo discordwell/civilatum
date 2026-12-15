@@ -4,7 +4,7 @@
 // that it does nothing there. A dry run lights the sleeves in turn as one job would run.
 import { useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
-import { SPELLS, SPELL_PRESETS, STRAPS, compile } from '../../sim/systems/agents'
+import { AGENTS, SPELLS, SPELL_PRESETS, STRAPS, compile } from '../../sim/systems/agents'
 import type { CardKind, Harness, SlotCard, SpellWord, Stage } from '../../sim/systems/agents/types'
 import type { GameState } from '../../sim/types'
 import { act } from '../store'
@@ -181,14 +181,22 @@ export function Strap({ s, h, index, sel, over, dry, onPick, onGrab }: StrapProp
   )
 }
 
+interface DryRunProps {
+  h: Harness
+  dry: number
+  fast: boolean
+  job: { sec: number; points: number; cost: number }
+}
+
 const BANNER: Record<Stage['kind'], string> = { plan: 'PLAN', build: 'BUILD', test: 'TEST', judge: 'JUDGE', redo: 'BUILD' }
 
 /**
  * The dry run's console (harness.md 8: "It teaches order without words"): the stage banners print as their sleeves
  * light, then the receipt the measured job would print. D plays it again.
  */
-export function DryRun({ h, dry, job }: { h: Harness; dry: number; job: { sec: number; points: number; cost: number } }) {
+export function DryRun({ h, dry, fast, job }: DryRunProps) {
   const stages = compile(h)
+  const speed = fast ? AGENTS.fastSpeed : 1
   if (dry === 0 || stages.length === 0)
     return (
       <div className="bn-dry idle">
@@ -207,7 +215,7 @@ export function DryRun({ h, dry, job }: { h: Harness; dry: number; job: { sec: n
           <span key={i} style={{ '--at': `${at}s` } as CSSProperties}>
             {BANNER[st.kind]}
             {st.agents > 1 ? ` x${st.agents}` : ''}
-            <small>{` ${st.sec} s`}</small>
+            <small>{` ${Math.round(st.sec / speed)} s`}</small>
           </span>
         )
       })}
