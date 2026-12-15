@@ -112,6 +112,17 @@ describe('yelling', () => {
     expect(heard.of('yell')).toEqual([])
   })
 
+  // Regression from verify-voice-r2 (2026-12-14): after calibrating, half a minute of quiet talk drifted the normal
+  // voice down 6 dB, and the calibrated normal voice, coming back a little higher, read as a yell (+10.3 dB).
+  it('once calibrated, normal talk after a long quiet stretch is not a yell', () => {
+    const quiet = Array.from({ length: 8 }, (_, i) => [voice(4.5, { db: -48, f0: 110, seed: 20 + i }), room(0.6)]).flat()
+    const heard = listen(concat(room(0.5), voice(3, { db: -30 }), room(1), ...quiet, voice(4, { db: -30, f0: 140, seed: 4 }), room(1)), {
+      calibrate: true,
+    })
+    expect(heard.of('calibration').at(-1)?.calibration.phase).toBe('done')
+    expect(heard.of('yell')).toEqual([])
+  })
+
   it('without calibration, a jump from quiet talk to normal talk is not a yell', () => {
     const heard = listen(concat(room(1), voice(5, { db: -44 }), room(1), voice(5, { db: -26, seed: 4 }), room(1), voice(3, { db: -26, seed: 6 })))
     expect(heard.of('yell')).toEqual([])

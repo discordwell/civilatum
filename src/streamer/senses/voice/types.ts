@@ -11,8 +11,9 @@ export interface VoiceReading {
   readonly level: number
   /** dB over the player's normal voice; negative when quieter. */
   readonly overNormalDb: number
-  /** Talking, and louder than the normal voice by the yell margin for at least 150 ms. Before calibration the margin
-   *  counts from the louder of the learned normal and an ordinary voice (-30 dBFS). */
+  /** Talking, and louder than the normal voice by the yell margin for at least 150 ms. The margin counts from the
+   *  louder of the normal voice now and a floor: the calibrated normal voice, or before calibration an ordinary
+   *  voice (-30 dBFS). So talk that was quiet for a while and turns normal again is not a yell. */
   readonly yelling: boolean
   /** Milliseconds since talk last ended (since start before any talk); 0 while talking. */
   readonly silentMs: number

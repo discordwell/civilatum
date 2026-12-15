@@ -63,7 +63,8 @@ export const VOICE_TUNING = {
   // A yell: 8 dB over the normal voice (9 before calibration), held 150 ms, and pitched up 2 semitones over the usual
   // pitch, as a voice is when it yells; or clipping; or 14 dB over. Leaning into the microphone makes a voice louder
   // at the same pitch, and that is not a yell. Before calibration the margin counts from the louder of the learned
-  // normal and an ordinary voice (defaultNormalDb): talk that was quiet and turns normal is not a yell.
+  // normal and an ordinary voice (defaultNormalDb): talk that was quiet and turns normal is not a yell. After it, from
+  // the louder of the normal voice now and the calibrated one, for the same reason.
   yellOverDb: 8,
   yellOverUncalibratedDb: 9,
   yellPitchSemitones: 2,
@@ -142,6 +143,7 @@ export class VoiceMeter {
   // Normal voice and pitch.
   private normalDb: number = T.defaultNormalDb
   private calibrated = false
+  private calibratedDb = -Infinity // the normal voice the calibration heard; the normal voice drifts from it
   private pitchRef = NaN // semitones over 100 Hz
   private readonly talkPitches: number[] = []
   private readonly talkLevels: number[] = []
@@ -179,6 +181,7 @@ export class VoiceMeter {
   restore(c: Calibration): void {
     if (c.phase !== 'done') return
     this.normalDb = c.normalDb
+    this.calibratedDb = c.normalDb
     if (c.pitchHz) this.pitchRef = semis(c.pitchHz)
     if (c.pitchHz) this.talkPitches.push(this.pitchRef)
     this.calibrated = true
@@ -261,7 +264,7 @@ export class VoiceMeter {
 
     // Yelling.
     const over = this.env - this.normalDb
-    const overYell = this.calibrated ? over : this.env - Math.max(this.normalDb, T.defaultNormalDb)
+    const overYell = this.env - Math.max(this.normalDb, this.calibrated ? this.calibratedDb : T.defaultNormalDb)
     this.recentClip.push(h.peak >= T.clipPeak ? 1 : 0)
     if (this.recentClip.length > 20) this.recentClip.shift()
     const pitchNow = this.recentPitch.length >= 3 ? median(this.recentPitch.map((p) => p.st)) : NaN
@@ -404,6 +407,7 @@ export class VoiceMeter {
     const leftMs = Math.max(0, this.calStart + T.calibrateMaxMs - now)
     if (heardMs >= T.calibrateNeedMs) {
       this.normalDb = median(this.calLevels)
+      this.calibratedDb = this.normalDb
       const pitch = this.calPitches.length ? median(this.calPitches) : NaN
       if (!Number.isNaN(pitch)) {
         this.pitchRef = pitch
