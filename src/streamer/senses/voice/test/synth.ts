@@ -237,13 +237,12 @@ export function chiptuneLead(sec: number, { db = -22 } = {}): Float32Array {
   const n = Math.round(sec * RATE)
   const out = new Float32Array(n)
   let phase = 0
-  let from = notes[0]
   for (let i = 0; i < n; i++) {
     const t = i / RATE
     const k = Math.floor(t / 0.9)
     const into = t - k * 0.9
     const to = notes[k % notes.length]
-    if (into < 1 / RATE) from = notes[(k + notes.length - 1) % notes.length]
+    const from = notes[(k + notes.length - 1) % notes.length]
     const slide = into < 0.12 ? from * (to / from) ** (into / 0.12) : to
     const hz = slide * 2 ** ((into > 0.15 ? 0.4 * Math.sin(2 * Math.PI * 5.5 * (into - 0.15)) : 0) / 12)
     phase += (2 * Math.PI * hz) / RATE
