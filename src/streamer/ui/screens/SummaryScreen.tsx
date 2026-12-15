@@ -2,7 +2,7 @@
 // the viewers and fans it won or lost, what happened, and the day's receipt. Under them the build's progress and,
 // once it means something, the buzz that brings the guests. Outside the panels it keeps to look.md's 45 words.
 import { tierAt } from '../../builds/ladder'
-import { CLIP_NAMES, DAY_RECEIPT, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
+import { CLIP_NAMES, DAY_RECEIPT, SILENCE_TEXT, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
 import type { TurnWhen } from '../../content/screens'
 import { dayAverages } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
@@ -41,7 +41,7 @@ export function turnLine(s: GameState): string {
     ['guests', s.guests.today.visitSec > 0],
     ['scammed', s.inbox.today.scammed > 0],
     ['tierUp', tierUp],
-    ['silent', s.senses.today.deadAirSec >= 20],
+    ['silent', Math.round(a.silenceFans) > 0],
     ['bigSpend', tokens >= 10_000],
     ['bestDay', s.audience.yesterday !== null && a.peakViewers > s.audience.yesterday.peakViewers * 1.05],
     ['ended', s.clock.endedBy === 'quit'],
@@ -52,7 +52,7 @@ export function turnLine(s: GameState): string {
     clock: clockLabel(s.clock.sec),
     amount: fmtMoney(s.inbox.today.scammed),
     build: buildOf(s.audience.inputs.progress),
-    deadAir: Math.round(s.senses.today.deadAirSec),
+    fans: fmtInt(a.silenceFans),
     spent: fmtMoney(tokens),
     peak: fmtInt(a.peakViewers),
   })
@@ -168,7 +168,22 @@ function Viewers({ s }: { s: GameState }) {
       {a.bonusFans > 0 && (
         <p className="note">{fill(SUMMARY_TEXT.guestFans, { fans: signed(Math.round(a.bonusFans)) })}</p>
       )}
+      <SilenceFans s={s} />
     </section>
+  )
+}
+
+/** The fans the day's long silences cost, when they cost any (user, 2026-12-15: "You'll start losing followers"). */
+function SilenceFans({ s }: { s: GameState }) {
+  const lost = Math.round(s.audience.today.silenceFans)
+  if (lost <= 0) return null
+  const [before, after] = SILENCE_TEXT.fans.split('{fans}')
+  return (
+    <p className="note" data-line="silence-fans">
+      {before}
+      <b className="down">{signed(-lost)}</b>
+      {after}
+    </p>
   )
 }
 

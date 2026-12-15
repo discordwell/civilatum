@@ -9,22 +9,20 @@ import {
   HANDLE_PARTS,
   PLAYTEST_CHAT,
   SCENE_CHAT,
-  STREAM_MOMENT_CHAT,
+  SILENCE_CHAT,
 } from '../../../content/chat'
-import type { AlertKind, BurstCue, ByMood, Mood } from '../../../content/chat'
+import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { SOURCES } from '../desk'
 import type { Source } from '../desk/types'
-import { SENSES } from '../senses'
 import { CHAT } from './tuning'
-import type { Badge, ChatAlert, ChatLine, ChatMessage, Paint } from './types'
+import type { Badge, ChatAlert, ChatLine, ChatMessage, ChatState, Paint } from './types'
 
 /** Chat's mood by the audience's band: under 25 leaving, to 50 bored, to 75 fine, over 75 hyped. */
 export const MOODS: readonly Mood[] = ['leaving', 'bored', 'fine', 'hyped']
 export const moodOf = (s: GameState): Mood => MOODS[s.audience.mood]!
-const warm = (s: GameState): boolean => s.audience.mood >= 2
 
 function hash(text: string, salt: number): number {
   let h = salt
@@ -171,23 +169,28 @@ function scene(s: GameState, src: Source): ByMood {
 
 export const buildOf = (s: GameState) => BUILD_BY_TIER[clamp(s.audience.inputs.tier, 0, BUILD_BY_TIER.length - 1)]!
 
-/** One ordinary line: where the streamer went if he is silent, the guests if they are here, else what is on stream. */
+/** The step of SILENCE_CHAT chat is on in the silence under way: -1 while the quiet is still free (silence.ts). */
+export const wonderStep = (c: ChatState): number => Math.min(c.asked, SILENCE_CHAT.steps.length) - 1
+
+/** One ordinary line: where the streamer went if chat wonders, the guests if they are here, else what is on stream. */
 function feedLine(s: GameState): void {
-  const silent = s.senses.silentSec >= SENSES.deadAirSec
-  if (silent && chance(s, CHAT.deadAirShare)) {
-    const m = STREAM_MOMENT_CHAT.deadAir
-    say(s, pick(s, warm(s) ? m.warm : m.cold))
+  const step = wonderStep(s.chat)
+  if (step >= 0 && chance(s, CHAT.silence.share)) {
+    say(s, pick(s, SILENCE_CHAT.steps[step]!))
   } else if (s.audience.inputs.guests && chance(s, CHAT.guestShare)) say(s, fill(s, pick(s, GUEST_CHAT.visit)))
   else say(s, fill(s, pick(s, scene(s, topic(s))[moodOf(s)])))
 }
 
 // ---------- bursts and reactions ----------
 
-/** Many chatters post one of a burst's tokens within a few seconds; a bigger chat makes a bigger wave. */
+/** Chat bursts on a cue: one of the bursts written for it (BURSTS). */
 export function startWave(s: GameState, cue: BurstCue, scale = 1): void {
   const options = BURSTS.filter((b) => b.cues.includes(cue))
-  if (options.length === 0) return
-  const b = pick(s, options)
+  if (options.length > 0) wave(s, pick(s, options), scale)
+}
+
+/** Many chatters post one of a burst's tokens within a few seconds; a bigger chat makes a bigger wave. */
+export function wave(s: GameState, b: Pick<Burst, 'tokens' | 'repeat'>, scale = 1): void {
   const crowd = clamp(Math.sqrt(s.audience.viewers / CHAT.waveViewersRef), 0.5, 2)
   const n = Math.round(randRange(s, CHAT.waveLines[0], CHAT.waveLines[1]) * crowd * scale)
   const c = s.chat

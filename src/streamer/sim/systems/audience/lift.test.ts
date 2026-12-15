@@ -1,7 +1,7 @@
 // What the audience gives other systems for a visit or a raid: more viewers while a lift holds, a fan bonus at the
 // day's end, and the day's trace for the summary's sparkline.
 import { describe, expect, it } from 'vitest'
-import { act, goLive, newGame, playSec, playUntil } from '../../testkit'
+import { act, both, goLive, newGame, playSec, playUntil, talking } from '../../testkit'
 import type { Script } from '../../testkit'
 import { AUDIENCE, dropLift, fanBonusTonight, liftViewers, viewerTarget } from '.'
 
@@ -11,17 +11,19 @@ const holdAt = (level: number): Script => (s) => {
 
 describe('a viewer lift', () => {
   it('raises where viewers settle by its share while it holds, and they leave once it is dropped', () => {
+    // Talking through it: a long silence costs fans of its own (silence.test.ts), which would move where viewers settle.
+    const held = both(talking, holdAt(60))
     const s = newGame()
-    act(s, { type: 'desk/show', pane: 'gacha' })
+    act(s, { type: 'stream/senses', mic: 'level', camera: false }, { type: 'desk/show', pane: 'gacha' })
     goLive(s)
-    playSec(s, 200, holdAt(60))
+    playSec(s, 200, held)
     const settled = viewerTarget(s.audience.fans, 60)
     liftViewers(s, 'guests', 0.2)
-    playSec(s, 150, holdAt(60))
+    playSec(s, 150, held)
     expect(s.audience.viewers / viewerTarget(s.audience.fans, 60)).toBeCloseTo(1.2, 1)
     expect(s.audience.viewers).toBeGreaterThan(settled * 1.15)
     dropLift(s, 'guests')
-    playSec(s, 5, holdAt(60))
+    playSec(s, 5, held)
     expect(s.audience.viewers / viewerTarget(s.audience.fans, 60)).toBeLessThan(1.2)
     expect(s.audience.lifts).toEqual({})
   })

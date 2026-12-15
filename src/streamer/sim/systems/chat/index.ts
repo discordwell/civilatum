@@ -43,6 +43,7 @@ import { earn } from '../money'
 import { SENSES } from '../senses'
 import { alertLine, buildOf, chatter, echo, fill, hueOf, notice, say, startWave, tickFeed } from './feed'
 import { answersAsk, matchWords, namesViewer } from './match'
+import { tickSilence } from './silence'
 import { CHAT } from './tuning'
 import type { Ask, AskKind, ChatAction, ChatDay, ChatState, Rainbow, ShoutVia, Want } from './types'
 
@@ -85,6 +86,7 @@ function freshStream(c: ChatState | undefined): ChatState {
     tier: 0,
     guests: false,
     pendingDono: null,
+    asked: 0,
     rainbowsSeen: c?.rainbowsSeen ?? [],
     asksSeen: c?.asksSeen ?? [],
     today: c?.today ?? freshDay(),
@@ -132,6 +134,7 @@ export const chatSystem: System = {
     }
     subAlerts(s)
     watch(s)
+    tickSilence(s)
     tickFeed(s, dt)
     c.closed = c.closed.filter((x) => now - x.at <= CHAT.answeredWindowSec)
     const ok = c.closed.filter((x) => x.ok).length
@@ -601,11 +604,6 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     else if (ev.band === 3) startWave(s, 'hypeTrain')
   },
   'audience/zero': (s) => echo(s, SESSION_CHAT.deadStream, 4),
-  'stream/deadAir': (s) => {
-    const m = STREAM_MOMENT_CHAT.deadAir
-    echo(s, s.audience.mood >= 2 ? m.warm : m.cold, 3)
-    startWave(s, 'deadAir')
-  },
   'stream/words': (s, ev) => heard(s, ev.words),
   'stream/said': (s, ev) => {
     // A Say line addressed to a name: the name typed, matched like a name heard (SPEC 6: typed or heard).

@@ -53,12 +53,6 @@ export const AUDIENCE = {
   talkSilent: 0.45, // talk = 0.45 + 0.85 x min(talkShare, 0.75)
   talkGain: 0.85,
   talkCap: 0.75,
-  /**
-   * Dead air fades the talk factor to nothing over this long after the 5 s mark: a silent streamer has nothing to
-   * say, so silence alone kills a stream within a couple of minutes, whatever is on it. stream.md's S never reached
-   * 0 while something was on stream, so dead chat could not happen to a silent streamer; the brief says it must.
-   */
-  deadAirFadeSec: 45,
   faceBase: 0.75, // face = clamp(0.75 + 0.25h + 0.07 min(swings, 3) - 0.5b - 0.4 max(0, f - 0.5), 0.4, 1.2)
   faceHappy: 0.25,
   faceSwing: 0.07,
@@ -97,6 +91,16 @@ export const AUDIENCE = {
   startFans: 40_000,
   /** Of the viewers a burst brings (a raid, gift subs), this share follow the channel and come back tomorrow. */
   burstFollow: 0.25,
+
+  // ---- silence (user, 2026-12-15) "Silence doesn't end a stream but people do ask, 'Are you okay?' People react to
+  // silence. You don't have to be talking all the time but people will start wondering what's going on. You'll start
+  // losing followers and they'll say stuff in chat." Silence holds the talk factor at talkSilent and no lower, so it
+  // cannot end a stream; what it costs is fans. Tuned with the bot (notes/build-silence-w3c.md): a pause for breath
+  // costs nothing, a minute of silence about 1.6% of the fans, a whole silent stream about 22% of them. ----
+  /** Silence this long is free; past it fans leave for as long as it lasts, and stop the moment the player talks. */
+  silenceFansSec: 40,
+  /** The share of the fans who leave each second of it. */
+  silenceFanRate: 0.0008,
 
   // ---- the summary ----
   traceSec: 10, // the summary's sparkline takes a sample this often

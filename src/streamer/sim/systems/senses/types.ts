@@ -72,7 +72,7 @@ export type SensesAction =
 
 export type SensesEvent =
   | { type: 'stream/gesture'; valence: Valence; via: Via } // something that reads as a reaction: a face change, a yell, an exclamation, an emote key
-  | { type: 'stream/deadAir' } // 5 s of silence: the "..." bubble, and chat starts "??"
+  | { type: 'stream/deadAir' } // 5 s of silence: the "..." bubble (chat waits longer: CHAT.silence)
   | { type: 'stream/said'; chars: number; to?: string } // a Say line went out
   | { type: 'stream/words'; words: string[]; final: boolean } // recognized words, for chat to match names and keywords once
   | { type: 'stream/twoTrackFull' } // the two-track combo filled: chat spams "HOW"

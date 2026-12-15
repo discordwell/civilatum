@@ -13,8 +13,6 @@ export const CHAT = {
   hues: 14,
   /** Share of chatters drawn from the written handles; the rest are made from HANDLE_PARTS. */
   writtenHandles: 0.55,
-  /** While the streamer is silent past the dead-air mark, this share of lines asks where he went. */
-  deadAirShare: 0.35,
   /** While the guests are here, this share of lines is about them. */
   guestShare: 0.2,
 
@@ -75,4 +73,15 @@ export const CHAT = {
   /** One sub alert stands for this much of the day's subs money. */
   subsPerAlert: [35, 60] as const,
   subAlertGapSec: 1.2,
+
+  // ---- silence (user, 2026-12-15) "people do ask, 'Are you okay?' People react to silence. You don't have to be
+  // talking all the time but people will start wondering what's going on." Short quiet is free. ----
+  silence: {
+    /** Chat asks where he went at each of these seconds with no talk, harder each time (SILENCE_CHAT.steps). */
+    steps: [20, 30, 45, 60] as const,
+    /** Past the last step, chat asks again this often for as long as the silence lasts. */
+    againSec: 40,
+    /** While chat wonders, this share of its ordinary lines are about where he went. */
+    share: 0.35,
+  },
 }

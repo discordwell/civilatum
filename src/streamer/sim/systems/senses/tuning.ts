@@ -14,7 +14,7 @@ export const SENSES = {
   sayMaxChars: 60,
   /** Air queued ahead of now, at most. Talking takes the hands: you cannot bank a minute of it. */
   airQueueMaxSec: 8,
-  /** Silence this long is dead air: the "..." bubble and "??" in chat. */
+  /** Silence this long is dead air: the "..." bubble over the face. Chat waits longer to ask (CHAT.silence). */
   deadAirSec: 5,
   /** Neutral held this long reads as bored, in every mode. */
   boredAfterSec: 10,

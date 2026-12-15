@@ -134,6 +134,7 @@ export interface ChatState {
   tier: number // the build tier chat last saw
   guests: boolean // the guests were here last tick
   pendingDono: { amount: number; from: string } | null // a shout-out's donation, so its alert names the viewer
+  asked: number // how many times chat has asked where he went in the silence under way (silence.ts); 0 while he talks
   rainbowsSeen: string[] // viewers met this run, oldest first, so a name does not come back soon
   asksSeen: string[] // asks used lately
   today: ChatDay

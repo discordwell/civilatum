@@ -145,7 +145,8 @@ describe('keys only: the mouth and the face (SPEC 6, item 1)', () => {
 
 /**
  * A person at a keyboard, through the same router the page uses: Gacha Gamblor on air, chat focused, a mashed line
- * about every three seconds, a grin now and then, and a click on Spin each second. `talks: false` only puts the game up.
+ * about every three seconds, a grin now and then, and a click on Spin each second. `talks: false` only puts the game up
+ * and leaves it: no word, no click.
  */
 function playDayByKeys(s: GameState, talks: boolean): void {
   dispatch(s, { type: 'clock/goLive' })
@@ -167,16 +168,17 @@ function playDayByKeys(s: GameState, talks: boolean): void {
 }
 
 describe('the owner\'s intent: a person can keep a stream alive from the keyboard', () => {
-  it('keeps day 2 going to midnight with the keys, where the same stream in silence dies', () => {
+  // A stream dies of what is on it, never of silence alone (user, 2026-12-15): left alone, the machine sits idle.
+  it('keeps day 2 going to midnight with the keys, where the same stream left alone at an idle machine dies', () => {
     const keys = createGame(11)
-    const silent = createGame(11)
-    for (const [s, talks] of [[keys, true], [silent, false]] as const) {
+    const alone = createGame(11)
+    for (const [s, talks] of [[keys, true], [alone, false]] as const) {
       playDayByKeys(s, talks)
       dispatch(s, { type: 'clock/nextDay' })
       playDayByKeys(s, talks)
     }
     expect(keys.clock.endedBy).toBe('time')
     expect(keys.audience.today.closeViewers).toBeGreaterThan(keys.audience.today.openViewers)
-    expect(silent.clock.endedBy).toBe('dead')
+    expect(alone.clock.endedBy).toBe('dead')
   })
 })

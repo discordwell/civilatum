@@ -105,7 +105,7 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   guests: 'poteto and trq212 dropped by. Chat watched code on purpose.',
   scammed: 'You paid {amount} to a stranger. The tell was right there.',
   tierUp: '{build} came out. Chat said GOTY. Chat says that a lot.',
-  silent: '{deadAir} seconds of silence. Chat noticed every one of them.',
+  silent: 'Chat asked if you were okay. {fans} fans left without an answer.', // (user, 2026-12-15) silence costs fans
   bigSpend: '{spent} on tokens. The guys were very busy. Some of them were working.',
   bestDay: 'Best day yet: {peak} at the peak.',
   ended: 'You ended it early. Chat assumes you rage quit. Chat is right.',
@@ -283,3 +283,11 @@ export const RANKS: readonly { maxDay: number; rank: string }[] = [
   { maxDay: 16, rank: 'Neanderthal-Style Prompter' }, // his phrase (prompts.md 4.32)
   { maxDay: 20, rank: 'Writer of Slop Prompts' }, // "My job is to write slop prompt" (prompts.md 4.31)
 ]
+
+// ---------- silence (build-silence-w3c) ----------
+// (user, 2026-12-15) "You'll start losing followers and they'll say stuff in chat."
+
+/** The night summary's line for the fans a day's long silences cost, under the fans it won or lost. */
+export const SILENCE_TEXT = {
+  fans: '{fans} left while you said nothing',
+} as const

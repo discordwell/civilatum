@@ -19,17 +19,6 @@ function day(s: GameState, profile: BotProfile, seed: number) {
 }
 
 describe("the owner's intent", () => {
-  // (user, 2026-12-14) "running out of audience interest is much more brutal"
-  it('silence kills the stream within a couple of minutes', () => {
-    for (const seed of SEEDS) {
-      const s = createGame(seed)
-      expect(day(s, PROFILES.silent, seed).endedBy).toBe('time') // day 1 has a floor
-      const two = day(s, PROFILES.silent, seed)
-      expect(two.endedBy).toBe('dead')
-      expect(two.sec).toBeLessThan(150)
-    }
-  })
-
   // (user, 2026-12-14) "the core of streaming is talking"
   it('an engaged talker ends each day with more viewers than they started with', () => {
     for (const profile of [PROFILES.keys, PROFILES.expert])

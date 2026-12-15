@@ -134,9 +134,10 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       return s
     }
     case 'lost': {
-      // Three dead streams in a row: day 1 cannot die (its floor), days 2 to 4 do.
+      // Three dead streams in a row: day 1 cannot die (its floor), days 2 to 4 do. Silence alone never ends a stream
+      // (user, 2026-12-15): these die of an empty frame nobody is at.
       const s = createGame(seed)
-      const bot = makeBot(PROFILES.silent, seed)
+      const bot = makeBot(PROFILES.absent, seed)
       for (let day = 1; day <= 4 && s.clock.phase !== 'lost'; day++) playDay(s, bot)
       return s
     }
