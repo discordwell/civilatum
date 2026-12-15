@@ -95,4 +95,6 @@ export const AUDIENCE = {
   fanCap: 250_000,
   fanFloor: 2_000,
   startFans: 40_000,
+  /** Of the viewers a burst brings (a raid, gift subs), this share follow the channel and come back tomorrow. */
+  burstFollow: 0.25,
 }

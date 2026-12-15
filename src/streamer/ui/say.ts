@@ -1,36 +1,43 @@
 // The Say box: the mouth for a player with no microphone (SPEC section 6, item 1; stream.md section 8). Mashing keys
-// fills a line in xQc's voice; Enter says it, and saying it keeps the air alive for characters / 8 seconds. The
-// characters live in the sim (senses.say.chars); which line is up is the screen's business, kept here.
+// fills a line in xQc's voice about what is on stream; Enter says it, and saying it keeps the air alive for
+// characters / 8 seconds. The characters live in the sim (senses.say.chars); which line is up is the screen's business,
+// kept here. A shout-out puts its own line in the box, addressed to the rainbow name, and Enter sends the name along.
 import { useSyncExternalStore } from 'react'
+import { SAY_LINES, SHOUTOUT_SAY } from '../content/chat'
+import type { SayScene } from '../content/chat'
+import type { Source } from '../sim/systems/desk/types'
 import { SENSES } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
 
 /** Characters one mashed key puts in the line: mashing about 9 keys a second fills 27, which buys 3.4 s of air. */
 export const MASH_CHARS = 3
 
-/**
- * Filler lines in his style, written for the game (none is a quote). Each fits one 60-character Say line. The
- * content unit may replace them with curated ones.
- */
-export const SAY_LINES: readonly string[] = [
-  'chat this machine is RIGGED dude',
-  'okay okay okay, we are actually cooking now',
-  'chat, chat, listen. listen to me',
-  'bro the agents are locked in right now',
-  'no way. no way. NO WAY chat',
-  'we are so back. it is so over. we are so back',
-  'who is making this game? me. I am',
-  'one more spin, one more, I can feel it',
-  'chat is this good? be honest. be HONEST',
-  'this is the greatest game ever made, trust',
-]
-
 export interface SayLine {
   text: string
-  to?: string // the chat message a shout-out answers
+  to?: string // the rainbow name a shout-out is addressed to: the sim matches it as a name typed
+}
+
+/** The Say box's lines by what holds most of the frame. */
+const SCENE: Record<Source, SayScene> = {
+  terminal: 'code',
+  gacha: 'gacha',
+  overlock: 'overlock',
+  roblox: 'game',
+  chat: 'chatting',
+  inbox: 'inbox',
+  other: 'chatting',
+  empty: 'empty',
+}
+
+export function sayScene(s: GameState): SayScene {
+  const sh = s.audience.share
+  const main = (Object.keys(sh) as Source[]).reduce((a, b) => (sh[b] > sh[a] ? b : a))
+  return SCENE[main]
 }
 
 let index = 0
+let scene: SayScene = 'empty' // the scene the last key was mashed in
+let current: SayLine | null = null // the line being mashed: it holds still until Enter, whatever goes on air
 let prefilled: SayLine | null = null
 let ver = 0
 const subs = new Set<() => void>()
@@ -39,20 +46,39 @@ function changed(): void {
   for (const l of subs) l()
 }
 
-/** The line the Say box is filling now. */
-export function sayLine(): SayLine {
-  return prefilled ?? { text: SAY_LINES[index % SAY_LINES.length]! }
+const lineOf = (sc: SayScene): SayLine => {
+  const pool = SAY_LINES[sc]
+  return { text: pool[index % pool.length]! }
 }
 
-/** Chat's shout-out puts its line in the box ("Yo MoonDad, welcome in"); Enter then says it to that message. */
+/**
+ * The shout-out line, while the rainbow name it greets still waits in chat. Once that viewer has left, or was shouted
+ * out some other way (heard, or pointed at while talking), the line greets no one and lapses.
+ */
+function shoutUp(s?: GameState): SayLine | null {
+  return prefilled && (prefilled.to === undefined || !s || s.chat.rainbow?.name === prefilled.to) ? prefilled : null
+}
+
+/** The line the Say box is filling now: a shout-out, the line being mashed, or the next one about what is on stream. */
+export function sayLine(s?: GameState): SayLine {
+  return shoutUp(s) ?? current ?? lineOf(s ? sayScene(s) : scene)
+}
+
+/** A shout-out's line for a rainbow name, in turn: "yo quietwaffle, welcome in brother". */
+export function shoutLine(name: string): string {
+  return SHOUTOUT_SAY[index % SHOUTOUT_SAY.length]!.replaceAll('{name}', name)
+}
+
+/** Chat's shout-out puts its line in the box; Enter then says it to that name. */
 export function prefillSay(text: string, to?: string): void {
   const line = text.slice(0, SENSES.sayMaxChars)
   prefilled = to === undefined ? { text: line } : { text: line, to }
+  current = null
   changed()
 }
 
-/** Re-renders when the line changes. */
-export function useSayLine(): SayLine {
+/** The line, re-rendered when it changes. */
+export function useSayLine(s: GameState): SayLine {
   useSyncExternalStore(
     (l) => {
       subs.add(l)
@@ -61,7 +87,7 @@ export function useSayLine(): SayLine {
     () => ver,
     () => ver,
   )
-  return sayLine()
+  return sayLine(s)
 }
 
 /** Keys that mash the line: letters and the space. Digits stay free for chat's answers, = and - for the face. */
@@ -72,16 +98,24 @@ const MASHES = /^[\p{L} ]$/u
  * Say box's. An empty list: the key is the box's but changes nothing (the line is already full).
  */
 export function sayKey(key: string, s: GameState): Action[] | null {
-  const line = sayLine()
+  scene = sayScene(s)
+  prefilled = shoutUp(s)
   const chars = s.senses.say.chars
+  if (chars === 0) current = null // a line left half said when a stream ended: start a fresh one
+  const line = sayLine(s)
   if (key === 'Enter') {
     if (chars === 0) return []
     if (prefilled) prefilled = null
     else index++
+    current = null
     changed()
     return [line.to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to: line.to }]
   }
   if (!MASHES.test(key)) return null
   if (chars >= line.text.length) return []
+  if (current === null && prefilled === null) {
+    current = line
+    changed()
+  }
   return [{ type: 'stream/say', keys: Math.min(MASH_CHARS, line.text.length - chars) }]
 }

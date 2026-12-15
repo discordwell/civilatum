@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, spinning, talking } from '../../testkit'
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
-import { AUDIENCE, bump, faceFactor, feedAudience, interestTarget, openMoment, sourceValue, viewerTarget } from '.'
+import { AUDIENCE, bump, faceFactor, feedAudience, interestTarget, openMoment, sourceValue, viewerBurst, viewerTarget } from '.'
 
 /** A stream that holds chat: Gacha Gamblor on air and played, the microphone hearing talk, a grin on camera. */
 function engagedLive(day = 1): GameState {
@@ -165,13 +165,43 @@ describe('engagement', () => {
   })
 
   it('answering chat is worth more than ignoring it', () => {
-    const run = (asksAnswered: number) => {
+    // Chat sets the share of asks answered (systems/chat): answer each ask with a right reply key, or leave them all.
+    const run = (answer: boolean) => {
       const s = engagedLive()
-      feedAudience(s, { asksAnswered })
-      playSec(s, 60, both(talking, smile, spinning))
+      const reply: Script = (x) => {
+        if (answer)
+          for (const ask of x.chat.asks)
+            act(x, { type: 'chat/reply', id: ask.id, option: ask.replies.findIndex((_, i) => i !== ask.wrong) })
+      }
+      playSec(s, 60, both(talking, smile, spinning, reply))
       return s.audience.interest
     }
-    expect(run(1)).toBeGreaterThan(run(0) + 5)
+    expect(run(true)).toBeGreaterThan(run(false) + 5)
+  })
+})
+
+describe('viewer bursts', () => {
+  it('bring their viewers over their seconds, and a quarter of them follow', () => {
+    const s = engagedLive()
+    playSec(s, 5, both(talking, smile))
+    const control = structuredClone(s)
+    const viewers = s.audience.viewers
+    viewerBurst(s, 0.08, 10) // a raid
+    playSec(s, 5, both(talking, smile))
+    playSec(control, 5, both(talking, smile))
+    const halfway = s.audience.viewers - control.audience.viewers
+    expect(halfway).toBeGreaterThan(viewers * 0.02)
+    expect(halfway).toBeLessThan(viewers * 0.05)
+    playSec(s, 5, both(talking, smile))
+    playSec(control, 5, both(talking, smile))
+    expect(s.audience.viewers - control.audience.viewers).toBeGreaterThan(viewers * 0.04)
+    expect(s.audience.fans - control.audience.fans).toBeCloseTo(viewers * 0.08 * AUDIENCE.burstFollow, -2)
+  })
+
+  it('do nothing off stream', () => {
+    const s = newGame()
+    viewerBurst(s, 0.5, 10)
+    expect(s.audience.bursts).toEqual([])
   })
 })
 

@@ -8,6 +8,7 @@ import { deskSystem } from './systems/desk'
 import { sensesSystem } from './systems/senses'
 import { audienceSystem } from './systems/audience'
 import { moneySystem } from './systems/money'
+import { chatSystem } from './systems/chat'
 import { gachaSystem } from './systems/gacha'
 import { overlockSystem } from './systems/overlock'
 import type { EndReason } from './systems/clock/types'
@@ -17,9 +18,19 @@ export const SAVE_VERSION = 1
 
 // Order matters. The clock first: it keeps time and decides how a stream's end leaves the run. The desk before the
 // audience, which reads what is on air; the senses before the audience, which reads the mouth and face; the audience
-// before money, which earns from this tick's viewers and interest. Gacha Gamblor and Overlock before the audience,
-// which reads their play, and Gacha before money, whose day closes after the last balls bank.
-export const SYSTEMS: System[] = [clockSystem, deskSystem, sensesSystem, gachaSystem, overlockSystem, audienceSystem, moneySystem]
+// before money, which earns from this tick's viewers and interest. Chat after the senses (it matches the words just
+// heard) and before the audience (the share of asks answered is part of this tick's S). Gacha Gamblor and Overlock
+// before the audience, which reads their play, and Gacha before money, whose day closes after the last balls bank.
+export const SYSTEMS: System[] = [
+  clockSystem,
+  deskSystem,
+  sensesSystem,
+  chatSystem,
+  gachaSystem,
+  overlockSystem,
+  audienceSystem,
+  moneySystem,
+]
 
 export function createGame(seed: number): GameState {
   const s = { version: SAVE_VERSION, seed, rng: seed | 0, nextId: 1, pending: [], outbox: [] } as unknown as GameState // the systems fill their slices next
