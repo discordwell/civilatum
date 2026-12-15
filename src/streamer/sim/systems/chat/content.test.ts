@@ -22,13 +22,14 @@ const NEVER = new Set([
   // the speech spike and bench: "chat" and "shadow" are heard everywhere; thank/tank, faster/toaster, actually/cactus
   'chat', 'shadow', 'tank', 'toaster', 'cactus', 'sleep', 'sleepy', 'frog', 'sock',
   // cue words and exclamations
-  'shout', 'thank', 'thanks', 'welcome', 'love', 'hello', 'gift', 'raid', 'king', 'queen', 'legend', 'yes', 'yeah', 'what',
+  'shout', 'thank', 'thanks', 'welcome', 'love', 'hello', 'gift', 'raid', 'king', 'queen', 'legend', 'yes', 'yeah',
+  'what',
   // the game's own words
-  'spin', 'jackpot', 'agent', 'prompt', 'island', 'car', 'grandma', 'potato', 'poteto', 'swarm', 'code', 'game', 'gacha',
-  'overlock', 'ball', 'bet', 'claude', 'roblox', 'build', 'bug', 'juice', 'cook', 'stream',
+  'spin', 'jackpot', 'agent', 'prompt', 'island', 'car', 'grandma', 'potato', 'poteto', 'swarm', 'code', 'game',
+  'gacha', 'overlock', 'ball', 'bet', 'claude', 'roblox', 'build', 'bug', 'juice', 'cook', 'stream',
 ])
 
-/** What a streamer says all day, beyond the game's own lines: a rainbow name's single word must not be one letter off. */
+/** What a streamer says all day, beyond the game's own lines: no rainbow name's word may be one letter off. */
 const TALK = [
   'money', 'soon', 'commit', 'crowd', 'night', 'danger', 'honey', 'funny', 'sorry', 'fire', 'fired', 'hire', 'worker',
   'company', 'budget', 'dollar', 'dollars', 'level', 'stage', 'tier', 'broken', 'crash', 'again', 'today', 'tomorrow',
@@ -47,7 +48,7 @@ const words = (say: string): string[] => say.split(' ')
 describe('rainbow names', () => {
   // (user, 2026-12-14) "make sure that the users with special names should sound like real Twitch usernames but they
   // should also be something you can say and the model can pick up."
-  it('are two or three common words run together, lower case, with digits or underscores written and never said', () => {
+  it('are two or three common words run together, lower case, digits and underscores written, never said', () => {
     for (const v of RAINBOW_VIEWERS) {
       expect(v.name, v.id).toMatch(/^[a-z]+(?:_?[a-z]+)*(?:_?\d{1,3})?$/)
       expect(v.say, v.id).toMatch(/^[a-z]+(?: [a-z]+){1,2}$/)
@@ -112,7 +113,8 @@ describe('the rest of chat', () => {
 
   it('has Say lines that fit the Say box, shout-outs included with the longest name', () => {
     const longest = RAINBOW_VIEWERS.reduce((a, v) => (v.name.length > a.length ? v.name : a), '')
-    for (const line of Object.values(SAY_LINES).flat()) expect(line.length, line).toBeLessThanOrEqual(SENSES.sayMaxChars)
+    for (const line of Object.values(SAY_LINES).flat())
+      expect(line.length, line).toBeLessThanOrEqual(SENSES.sayMaxChars)
     for (const line of SHOUTOUT_SAY) {
       expect(line).toContain('{name}')
       expect(line.replaceAll('{name}', longest).length, line).toBeLessThanOrEqual(SENSES.sayMaxChars)

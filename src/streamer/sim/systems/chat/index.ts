@@ -4,7 +4,6 @@
 // talking while pointing at a message (point and talk), a name heard by speech, or a name typed into a Say line.
 import {
   AGENT_MOMENT_CHAT,
-  ALERT_TEXT,
   ANY_MOMENT_CHAT,
   ASKS,
   ASK_OUTCOME_CHAT,
@@ -23,7 +22,16 @@ import {
   STREAM_TITLES,
   SUB_ALERT_WEIGHTS,
 } from '../../../content/chat'
-import type { AskDef, AskOutcome, AskWants, BurstCue, DonationSize, MomentChat, ShoutOutcome, SubKind } from '../../../content/chat'
+import type {
+  AskDef,
+  AskOutcome,
+  AskWants,
+  BurstCue,
+  DonationSize,
+  MomentChat,
+  ShoutOutcome,
+  SubKind,
+} from '../../../content/chat'
 import { chance, pick, pickWeighted, randInt, randRange } from '../../rng'
 import type { Action, GameEvent, GameState, System } from '../../types'
 import { emit } from '../../util'
@@ -125,7 +133,8 @@ export const chatSystem: System = {
     watch(s)
     tickFeed(s, dt)
     c.closed = c.closed.filter((x) => now - x.at <= CHAT.answeredWindowSec)
-    feedAudience(s, { asksAnswered: c.closed.length === 0 ? null : c.closed.filter((x) => x.ok).length / c.closed.length })
+    const ok = c.closed.filter((x) => x.ok).length
+    feedAudience(s, { asksAnswered: c.closed.length === 0 ? null : ok / c.closed.length })
   },
   handle(s, a) {
     if (!isChat(a)) return false
@@ -343,7 +352,8 @@ function newRainbow(s: GameState): void {
   c.rainbowsSeen.push(v.id)
   const line = say(s, pick(s, v.arrive), v.name, 'rainbow')
   const now = s.clock.sec
-  c.rainbow = { id: line.id, viewer: v.id, name: v.name, say: v.say, text: line.text, at: now, until: now + CHAT.rainbowSec, talk: 0 }
+  const until = now + CHAT.rainbowSec
+  c.rainbow = { id: line.id, viewer: v.id, name: v.name, say: v.say, text: line.text, at: now, until, talk: 0 }
   c.today.rainbows++
   echo(s, RAINBOW_CHAT.arrives, 2)
   emit(s, { type: 'chat/rainbow', id: line.id, name: v.name })
@@ -403,7 +413,7 @@ function shoutOut(s: GameState, via: ShoutVia): void {
   switch (outcome) {
     case 'giftSubs': {
       const count = Math.max(5, Math.min(100, Math.round(viewers / 2000)))
-      alertLine(s, { alert: 'giftSubs', from: v.name, text: fill(s, ALERT_TEXT.giftSubs, { name: v.name, count }), message: '', amount: gift })
+      alertLine(s, 'giftSubs', v.name, { count }, gift)
       startWave(s, 'giftBomb')
       break
     }
@@ -415,12 +425,12 @@ function shoutOut(s: GameState, via: ShoutVia): void {
     }
     case 'raid': {
       const count = Math.round(viewers * o.viewers)
-      alertLine(s, { alert: 'raid', from: v.name, text: fill(s, ALERT_TEXT.raid, { name: v.name, count }), message: '', amount: gift })
+      alertLine(s, 'raid', v.name, { count }, gift)
       startWave(s, 'raid', 1.4)
       break
     }
     case 'hypeTrain':
-      alertLine(s, { alert: 'hypeTrain', from: v.name, text: fill(s, ALERT_TEXT.hypeTrain, { name: v.name }), message: '', amount: gift })
+      alertLine(s, 'hypeTrain', v.name, {}, gift)
       startWave(s, 'hypeTrain', 1.6)
       break
     case 'copypasta':
@@ -456,15 +466,16 @@ function subAlerts(s: GameState): void {
   const count = kind === 'giftBomb' ? pick(s, [1, 2, 3, 5, 5, 10, 20]) : kind === 'watchStreak' ? randInt(s, 3, 30) : 1
   const resub = kind === 'resub' || kind === 'primeRenew'
   const message = resub && chance(s, 0.4) ? fill(s, pick(s, RESUB_MESSAGES), { months }) : ''
-  alertLine(s, { alert: kind, from: name, text: fill(s, ALERT_TEXT[kind], { name, months, count }), message, amount: 0 })
+  alertLine(s, kind, name, { months, count }, 0, message)
   const beat = kind === 'giftBomb' ? 'giftBomb' : kind === 'gift' ? 'giftSmall' : resub ? 'resub' : 'sub'
   if (chance(s, 0.6)) echo(s, MONEY_CHAT[beat], 1, null, 'plain', { months, count })
   emit(s, { type: 'chat/alert', alert: kind, from: name, amount: 0 })
 }
 
-const sizeOf = (amount: number): DonationSize => (amount < 25 ? 'small' : amount < 100 ? 'medium' : amount < 500 ? 'big' : 'huge')
+const sizeOf = (amount: number): DonationSize =>
+  amount < 25 ? 'small' : amount < 100 ? 'medium' : amount < 500 ? 'big' : 'huge'
 
-/** A donation arrived (money rolls them, or a shout-out drew one): its alert, its message read aloud, chat's verdict. */
+/** A donation arrived (money rolls them, or a shout-out drew one): its alert, its message read aloud, chat's take. */
 function donated(s: GameState, amount: number): void {
   const c = s.chat
   const own = c.pendingDono && c.pendingDono.amount === amount ? c.pendingDono : null
@@ -472,9 +483,10 @@ function donated(s: GameState, amount: number): void {
   const from = own?.from ?? chatter(s)
   const size = sizeOf(amount)
   const d = pick(s, DONATIONS.filter((x) => x.size === size))
-  alertLine(s, { alert: 'donation', from, text: fill(s, ALERT_TEXT.donation, { name: from, amount }), message: d.tts, amount })
+  alertLine(s, 'donation', from, { amount }, amount, d.tts)
   echo(s, d.chat, 1)
-  echo(s, size === 'big' || size === 'huge' ? MONEY_CHAT.bigDonation : MONEY_CHAT.donation, 2, null, 'plain', { amount })
+  const big = size === 'big' || size === 'huge'
+  echo(s, big ? MONEY_CHAT.bigDonation : MONEY_CHAT.donation, 2, null, 'plain', { amount })
   if (chance(s, 0.3)) echo(s, MONEY_CHAT.tts, 1)
   emit(s, { type: 'chat/alert', alert: 'donation', from, amount })
 }
@@ -553,7 +565,8 @@ function onMoment(s: GameState, kind: string, valence: 1 | -1, size: number): vo
   if (ANSWERED_ELSEWHERE.has(key)) return
   const hit = MOMENT_TABLE.get(key)
   const chat = hit?.chat ?? (valence > 0 ? ANY_MOMENT_CHAT.good : ANY_MOMENT_CHAT.bad)
-  const lines = Array.isArray(chat) ? (chat as readonly string[]) : s.audience.mood >= 2 ? (chat as MomentChat).warm : (chat as MomentChat).cold
+  const pool = chat as MomentChat
+  const lines = Array.isArray(chat) ? (chat as readonly string[]) : s.audience.mood >= 2 ? pool.warm : pool.cold
   echo(s, lines, 1 + Math.min(4, size))
   const cue = hit?.cue ?? (size >= 3 ? (valence > 0 ? 'bigWin' : 'bigLoss') : undefined)
   if (cue) startWave(s, cue, Math.min(2, 0.6 + size / 4))
@@ -586,7 +599,8 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
   'stream/words': (s, ev) => heard(s, ev.words),
   'stream/said': (s, ev) => {
     // A Say line addressed to a name: the name typed, matched like a name heard (SPEC 6: typed or heard).
-    if (ev.to !== undefined && s.chat.rainbow && namesViewer(matchWords(ev.to), s.chat.rainbow.say)) shoutOut(s, 'typed')
+    const r = s.chat.rainbow
+    if (ev.to !== undefined && r && namesViewer(matchWords(ev.to), r.say)) shoutOut(s, 'typed')
   },
   'money/in': (s, ev) => {
     if (ev.kind === 'donations') donated(s, ev.amount)

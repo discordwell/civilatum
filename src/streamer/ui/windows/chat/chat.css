@@ -608,6 +608,10 @@
   animation: sm-say-shout 900ms var(--sm-ease, ease-out) both;
   pointer-events: none;
 }
+/* It covers the line under it: a soft edge of the row's own colour on its left. */
+.sm-say-shout {
+  box-shadow: -18px 0 10px -2px var(--sm-graphite-2);
+}
 .sm-say-shout.happy {
   color: #2a1400;
   background: linear-gradient(135deg, var(--sm-hype-2), var(--sm-hype));

@@ -21,7 +21,8 @@ const draw = (s: GameState, cells = { w: 3, h: 8 }): string => {
 }
 
 const count = (html: string, text: string): number => html.split(text).length - 1
-const escape = (t: string): string => t.replace(/&/g, '&amp;').replace(/'/g, '&#x27;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+const escape = (t: string): string =>
+  t.replace(/&/g, '&amp;').replace(/'/g, '&#x27;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
 describe('the chat window', () => {
   it('shows the rainbow name painted, with its shout-out button and key, once', () => {
@@ -54,7 +55,9 @@ describe('the chat window', () => {
   it('shows a donation as an alert with its message', () => {
     const s = liveWithAskAndRainbow()
     dispatch(s, { type: 'clock/pause', paused: false })
-    s.chat.log.push({ kind: 'alert', id: 99_999, at: s.clock.sec, alert: 'donation', from: 'testgiver', text: 'testgiver donated $250', message: 'make the car fly', amount: 250 })
+    const text = 'testgiver donated $250'
+    const alert = { alert: 'donation', from: 'testgiver', text, message: 'make the car fly', amount: 250 } as const
+    s.chat.log.push({ kind: 'alert', id: 99_999, at: s.clock.sec, ...alert })
     const html = draw(s)
     expect(html).toContain('testgiver donated $250')
     expect(html).toContain('make the car fly')

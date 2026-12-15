@@ -1,6 +1,7 @@
 // What chat types: lines about what is on stream in chat's mood, bursts of one token, the reactions that follow a
 // moment, and the log they all go into. The words are content/chat.ts; this picks them.
 import {
+  ALERT_TEXT,
   BURSTS,
   BUILD_BY_TIER,
   GUEST_CHAT,
@@ -10,7 +11,7 @@ import {
   SCENE_CHAT,
   STREAM_MOMENT_CHAT,
 } from '../../../content/chat'
-import type { BurstCue, ByMood, Mood } from '../../../content/chat'
+import type { AlertKind, BurstCue, ByMood, Mood } from '../../../content/chat'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
@@ -61,7 +62,7 @@ export interface Vars {
   day?: number
 }
 
-/** Fill a line's placeholders: {name}, {to}, {count}, {amount}, {months}, {day}; anything else gets a plausible value. */
+/** Fill a line's placeholders: {name}, {to}, {count}, {amount}, {months}, {day}; others get a plausible value. */
 export function fill(s: GameState, text: string, vars: Vars = {}): string {
   if (!text.includes('{')) return text
   return text.replace(/\{(\w+)\}/g, (_, k: string) => {
@@ -102,12 +103,21 @@ const mentions = (text: string): boolean => /@xqc\b/i.test(text)
 /** A viewer types a line. */
 export function say(s: GameState, text: string, from: string = chatter(s), paint?: Paint): ChatMessage {
   const p = paint ?? (mentions(text) ? 'mention' : 'plain')
-  return push(s, { kind: 'msg', id: s.nextId++, at: s.clock.sec, from, hue: hueOf(from), badge: badgeOf(from), text, paint: p })
+  const id = s.nextId++
+  return push(s, { kind: 'msg', id, at: s.clock.sec, from, hue: hueOf(from), badge: badgeOf(from), text, paint: p })
 }
 
-/** An alert row: a sub, a gift, a donation, a raid. */
-export function alertLine(s: GameState, a: Omit<ChatAlert, 'kind' | 'id' | 'at'>): ChatAlert {
-  return push(s, { kind: 'alert', id: s.nextId++, at: s.clock.sec, ...a })
+/** An alert row in our words (ALERT_TEXT): a sub, a gift, a donation, a raid, with what they wrote, if anything. */
+export function alertLine(
+  s: GameState,
+  alert: AlertKind,
+  from: string,
+  vars: Vars,
+  amount: number,
+  message = '',
+): ChatAlert {
+  const text = fill(s, ALERT_TEXT[alert], { name: from, ...vars })
+  return push(s, { kind: 'alert', id: s.nextId++, at: s.clock.sec, alert, from, text, message, amount })
 }
 
 /** The channel's own word. */
@@ -186,14 +196,23 @@ export function startWave(s: GameState, cue: BurstCue, scale = 1): void {
 }
 
 /** Chat answers something: `n` lines from `lines`, each after a moment. */
-export function echo(s: GameState, lines: readonly string[], n: number, from: string | null = null, paint: Paint = 'plain', vars: Vars = {}): void {
+export function echo(
+  s: GameState,
+  lines: readonly string[],
+  n: number,
+  from: string | null = null,
+  paint: Paint = 'plain',
+  vars: Vars = {},
+): void {
   const c = s.chat
-  for (let i = 0; i < n && lines.length > 0; i++)
-    c.echoes.push({ at: s.clock.sec + randRange(s, CHAT.echoDelay[0], CHAT.echoDelay[1]), text: fill(s, pick(s, lines), vars), from, paint })
+  for (let i = 0; i < n && lines.length > 0; i++) {
+    const at = s.clock.sec + randRange(s, CHAT.echoDelay[0], CHAT.echoDelay[1])
+    c.echoes.push({ at, text: fill(s, pick(s, lines), vars), from, paint })
+  }
   if (c.echoes.length > 60) c.echoes.splice(0, c.echoes.length - 60)
 }
 
-/** Chat bursts on its own now and then, in its mood: FASTER when bored, emote walls when hyped, GAMBA at the machine. */
+/** Chat bursts on its own in its mood: FASTER when bored, emote walls when hyped, GAMBA at the machine. */
 function spontaneous(s: GameState): BurstCue | null {
   const sh = s.audience.share
   switch (s.audience.mood) {

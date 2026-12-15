@@ -271,7 +271,8 @@ describe("the owner's intent for chat", () => {
 
   // (user, 2026-12-14) "running out of audience interest is much more brutal" — and chat says so first.
   it('bored chat says so before the stream dies', () => {
-    const bored = /FASTER|zzz|\?\?|dead|boring|Wokege|Bedge|o7|unwatchable|clicking off|im out|afk|asleep|leaving|Aware/i
+    const bored =
+      /FASTER|zzz|\?\?|dead|boring|Wokege|Bedge|o7|unwatchable|clicking off|im out|afk|asleep|leaving|Aware/i
     for (const seed of [1, 2, 3]) {
       const s = createGame(seed)
       dayOfChat(s, PROFILES.silent, seed) // day 1 cannot die

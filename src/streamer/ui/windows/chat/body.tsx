@@ -3,6 +3,7 @@
 // clocks and the rainbow name to shout out. The Say row under it all is the shell's (desk/SayRow.tsx). Everything here
 // is drawn from the sim's chat slice; every control is an action, so a script can do what a player does.
 import { useEffect, useRef, useState } from 'react'
+import type { AskOutcome, ShoutOutcome } from '../../../content/chat'
 import { CHAT } from '../../../sim/systems/chat'
 import type { Ask, ChatLine, Rainbow, Want } from '../../../sim/systems/chat/types'
 import type { GameEvent, GameState } from '../../../sim/types'
@@ -69,16 +70,30 @@ interface Outcome {
   good: boolean
 }
 
+const ASK_END: Record<AskOutcome, string> = {
+  answered: 'Answered',
+  demandMet: 'Done',
+  talkedOut: 'Talked out of it',
+  misread: 'Misread',
+  missed: 'Missed',
+}
+const SHOUT_DREW: Record<ShoutOutcome, string> = {
+  giftSubs: 'gift subs',
+  donation: 'a donation',
+  raid: 'a raid',
+  hypeTrain: 'a hype train',
+  copypasta: 'a copypasta',
+}
+
 function outcomeOf(ev: GameEvent): Outcome | null {
   switch (ev.type) {
     case 'chat/askClosed': {
       const pts = `${ev.points >= 0 ? '+' : '−'}${Math.abs(ev.points).toFixed(1)}`
-      const what = { answered: 'Answered', demandMet: 'Done', talkedOut: 'Talked out of it', misread: 'Misread', missed: 'Missed' }[ev.end]
+      const what = ASK_END[ev.end]
       return { id: ev.id, text: `${what} ${pts}`, good: ev.points >= 0 }
     }
     case 'chat/shoutout': {
-      const what = { giftSubs: 'gift subs', donation: 'a donation', raid: 'a raid', hypeTrain: 'a hype train', copypasta: 'a copypasta' }[ev.outcome]
-      return { id: ev.id, text: `Shouted out ${ev.name}: ${what}`, good: true }
+      return { id: ev.id, text: `Shouted out ${ev.name}: ${SHOUT_DREW[ev.outcome]}`, good: true }
     }
     case 'chat/rainbowLeft':
       return { id: ev.id, text: `${ev.name} left`, good: false }
@@ -181,7 +196,8 @@ function AskCard({ ask, now, front, selected }: { ask: Ask; now: number; front: 
 
 function RainbowCard({ r, now, s }: { r: Rainbow; now: number; s: GameState }) {
   const mic = s.senses.config.mic
-  const hint = mic === 'speech' ? `or say “${r.say}”` : mic === 'level' ? 'or point here and talk' : 'then mash it, ↵'
+  const hint =
+    mic === 'speech' ? `or say “${r.say}”` : mic === 'level' ? 'or point here and talk' : 'then mash it, ↵'
   return (
     <div
       className={`sm-rainbow${s.chat.selected === r.id ? ' sel' : ''}`}
@@ -241,7 +257,8 @@ export default function ChatBody({ cells }: BodyProps) {
   // holds one card (the rainbow name while it waits, it is worth the most), a middling one the front ask and the name.
   const front = c.asks.find((a) => a.id === c.selected) ?? c.asks[0]
   const short = cells.h <= 4
-  const asks = short ? (c.rainbow ? [] : c.asks.filter((a) => a === front)) : cells.h <= 5 ? c.asks.filter((a) => a === front) : c.asks
+  const onlyFront = c.asks.filter((a) => a === front)
+  const asks = short ? (c.rainbow ? [] : onlyFront) : cells.h <= 5 ? onlyFront : c.asks
   const hidden = c.asks.length - asks.length
 
   return (
