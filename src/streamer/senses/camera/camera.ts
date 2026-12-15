@@ -119,7 +119,8 @@ class Camera implements CameraSense {
 
   constructor(options: CameraOptions) {
     this.options = options
-    this.tracker = new MoodTracker(POPULATION_BASELINE, options.tracker)
+    // No resting face until this browser's stored one is loaded or a new one is read: until then a face reads neutral.
+    this.tracker = new MoodTracker(null, options.tracker)
   }
 
   subscribe(listener: (e: CameraEvent) => void) {
@@ -298,6 +299,9 @@ class Camera implements CameraSense {
 
   private beginCalibration() {
     this.wantCalibration = false
+    // Moods read while the player is asked to relax would be measured from a face that is being replaced: a face reads
+    // neutral until the new one is in, as the fake's does.
+    this.tracker.calibrate(null)
     this.calibrator = new Calibrator()
     this.calibration = 'measuring'
     this.calibrationProgress = 0
@@ -370,7 +374,7 @@ class Camera implements CameraSense {
     }
     const r = this.tracker.push(frame)
     this.reading = r
-    if (frame.blend) this.pose = poseOf(frame.blend, frame.head, this.tracker.baseline)
+    if (frame.blend) this.pose = poseOf(frame.blend, frame.head, this.tracker.baseline ?? POPULATION_BASELINE)
     else if (!r.present) this.pose = RESTING_POSE
     this.emit({ type: 'pose', pose: this.pose, at: now })
     this.reportMood(r, now)
@@ -399,10 +403,11 @@ class Camera implements CameraSense {
 
   /** Keeps the resting face, drift and all, once it is the player's own. */
   private saveRestingFace(force = false) {
-    if (!force && this.calibration !== 'measured' && this.calibration !== 'stored') return
+    const face = this.tracker.baseline
+    if (!face || (!force && this.calibration !== 'measured' && this.calibration !== 'stored')) return
     this.savedAt = typeof performance === 'undefined' ? 0 : performance.now()
     try {
-      this.storage()?.setItem(RESTING_FACE_KEY, serializeBaseline(this.tracker.baseline))
+      this.storage()?.setItem(RESTING_FACE_KEY, serializeBaseline(face))
     } catch {
       // Storage full or blocked: the next session reads the resting face again.
     }

@@ -274,6 +274,22 @@ describe('MoodTracker', () => {
     expect(moods).toEqual(new Set(['neutral']))
   })
 
+  it('reads a face as neutral until it has a resting face, and starts over from neutral with a new one', () => {
+    // Measured against a typical face, these resting brows are a full-strength scowl. Before the player's own resting
+    // face is read there is nothing to measure them from.
+    const lowBrows = face({ browDownLeft: 0.55, browDownRight: 0.55, mouthUpperUpLeft: 0.2, mouthUpperUpRight: 0.2 })
+    const t = new MoodTracker(null)
+    expect(new Set(hold(t, 0, 3000, lowBrows))).toEqual(new Set(['neutral']))
+    expect(t.push({ t: 3000, blend: lowBrows, head: STRAIGHT }).strength).toBe(0)
+    t.calibrate(baselineOf(Array.from({ length: 30 }, () => features(lowBrows, STRAIGHT))))
+    expect(new Set(hold(t, 3033, 3000, lowBrows))).toEqual(new Set(['neutral']))
+    // A mood read against the old face ends with it.
+    hold(t, 6066, 1500, face({ browDownLeft: 0.95, browDownRight: 0.95 }))
+    expect(t.push({ t: 7566, blend: face(), head: STRAIGHT }).mood).toBe('frustrated')
+    t.calibrate(null)
+    expect(t.push({ t: 7600, blend: face(), head: STRAIGHT }).mood).toBe('neutral')
+  })
+
   it('reads a resting scowl as neutral once that face is its resting face', () => {
     const resting = face({ browDownLeft: 0.55, browDownRight: 0.55, mouthUpperUpLeft: 0.2, mouthUpperUpRight: 0.2 })
     expect(hold(new MoodTracker(POPULATION_BASELINE), 0, 2000, resting).at(-1)).toBe('frustrated')

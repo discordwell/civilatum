@@ -43,7 +43,8 @@ export type FacePose = {
  * - off: never started, or stopped.
  * - asking: waiting for the browser's permission prompt. It can stay here for ever if the player ignores the prompt.
  * - loading: the camera is open and the face tracker is downloading or starting.
- * - calibrating: reading the player's resting face (2.5 s of face in view).
+ * - calibrating: reading the player's resting face (2.5 s of face in view). The mood is neutral meanwhile (away
+ *   when no face is in view), since no expression can be measured before the face it is measured from.
  * - tracking: reading moods and poses.
  * - refused: the player or the browser said no, there is no camera, or another app holds it.
  * - unsupported: this browser or page cannot do it at all.

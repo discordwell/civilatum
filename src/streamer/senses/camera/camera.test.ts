@@ -69,20 +69,33 @@ function open() {
   return { camera, events, statuses }
 }
 
-function smile(t: number) {
-  const blend = new Float32Array(BLENDSHAPES.length).fill(0.02)
-  blend[B.mouthSmileLeft] = blend[B.mouthSmileRight] = 0.9
-  blend[B.eyeSquintLeft] = blend[B.eyeSquintRight] = 0.5
-  return { t, inferMs: 10, blend, head: { yaw: 0, pitch: 0, roll: 0 } }
-}
+const SMILE = new Float32Array(BLENDSHAPES.length).fill(0.02)
+SMILE[B.mouthSmileLeft] = SMILE[B.mouthSmileRight] = 0.9
+SMILE[B.eyeSquintLeft] = SMILE[B.eyeSquintRight] = 0.5
+/** A relaxed face whose brows rest low: against a typical resting face, a full-strength scowl. */
+const LOW_BROWS = new Float32Array(BLENDSHAPES.length).fill(0.02)
+LOW_BROWS[B.browDownLeft] = LOW_BROWS[B.browDownRight] = 0.55
+LOW_BROWS[B.mouthUpperUpLeft] = LOW_BROWS[B.mouthUpperUpRight] = 0.2
 
 /** The camera frames' clock: detections carry the time their frame was sent, which only moves forward. */
 let clock = 0
 
-/** Plays `ms` of detections at 30 a second. */
-async function detections(worker: FakeWorker, ms: number, face: boolean) {
+/** Plays `ms` of detections at 30 a second: a smile, another face, or (false) none. */
+async function detections(worker: FakeWorker, ms: number, face: boolean | Float32Array) {
+  const blend = face === true ? SMILE : face || null
   for (const end = clock + ms; clock < end; clock += 33.3)
-    worker.reply({ type: 'detection', d: face ? smile(clock) : { t: clock, inferMs: 10, blend: null, head: null } })
+    worker.reply({
+      type: 'detection', d: { t: clock, inferMs: 10, blend, head: blend && { yaw: 0, pitch: 0, roll: 0 } },
+    })
+}
+
+/** The mood events, each with the status the camera was in when it was sent. */
+function moodsByStatus(events: CameraEvent[]) {
+  let status = 'off'
+  return events.flatMap((e) => {
+    if (e.type === 'status') status = e.status
+    return e.type === 'mood' ? [`${status}: ${e.mood}`] : []
+  })
 }
 
 beforeEach(() => page())
@@ -162,6 +175,29 @@ describe('the camera sense', () => {
     const moods = events.flatMap((e) => (e.type === 'mood' ? [e.mood] : []))
     expect(moods.at(-1)).toBe('away')
     expect(camera.snapshot().pose.present).toBe(false)
+  })
+
+  it('reads only neutral while it reads the resting face, as the fake does, then measures from it', async () => {
+    // Measured against a typical face while the first resting face was read, low resting brows sent a full-strength
+    // frustrated, seen in Chrome on the part page. A game built on the fake, which sends neutral, never saw one.
+    getUserMedia.mockResolvedValue(fakeStream().stream)
+    const { camera, events } = open()
+    camera.start()
+    await flush()
+    const worker = FakeWorker.all[0]
+    worker.reply({ type: 'ready', delegate: 'GPU', ms: 300 })
+    await detections(worker, 4000, LOW_BROWS)
+    expect(camera.snapshot()).toMatchObject({ status: 'tracking', calibration: 'measured', mood: 'neutral' })
+    expect(moodsByStatus(events)).toEqual(['calibrating: neutral'])
+
+    // Asked to read it again, the camera reads neutral until the new one is in, though the face now smiles.
+    await detections(worker, 1500, true)
+    expect(camera.snapshot().mood).toBe('happy')
+    const before = events.length
+    camera.recalibrate()
+    await detections(worker, 3000, true)
+    expect(moodsByStatus(events.slice(before))).toEqual(['calibrating: neutral'])
+    expect(camera.snapshot()).toMatchObject({ status: 'tracking', mood: 'neutral' })
   })
 
   it('skips calibration when this browser kept a resting face', async () => {

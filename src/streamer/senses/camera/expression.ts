@@ -262,7 +262,8 @@ const motionOf = (f: Features) => [f.smile, f.browDown, f.browInnerUp, f.jawOpen
 /** Follows one player over time: smooths the scores, holds a mood against flicker, and tracks the resting face. */
 export class MoodTracker {
   readonly options: TrackerOptions
-  private base: Baseline
+  /** Null while the player's resting face is unknown (being read): with nothing to measure from, a face is neutral. */
+  private base: Baseline | null
   private smooth: Scores = { ...ZERO }
   private size: Strengths = { happy: 0, frustrated: 0 }
   private mood: FaceMood | null = null
@@ -275,23 +276,30 @@ export class MoodTracker {
   private energy = 0
   private stillFor = 0
 
-  constructor(baseline: Baseline = POPULATION_BASELINE, options: Partial<TrackerOptions> = {}) {
-    this.base = { ...baseline }
+  constructor(baseline: Baseline | null = POPULATION_BASELINE, options: Partial<TrackerOptions> = {}) {
+    this.base = baseline && { ...baseline }
     this.options = { ...DEFAULT_OPTIONS, ...options }
   }
 
-  /** The resting face the scores are measured against; it drifts toward the player's neutral frames. */
-  get baseline(): Baseline {
-    return { ...this.base }
+  /** The resting face the scores are measured against, or null while it is unknown. It drifts toward neutral frames. */
+  get baseline(): Baseline | null {
+    return this.base && { ...this.base }
   }
 
-  /** Measures from a fresh resting face from now on, e.g. after a calibration. */
-  calibrate(baseline: Baseline) {
-    this.base = { ...baseline }
+  /**
+   * Measures from this resting face from now on, e.g. after a calibration; null while a new one is being read. Either
+   * way the mood starts over from neutral (away stays away): what was read against the old face no longer counts.
+   */
+  calibrate(baseline: Baseline | null) {
+    this.base = baseline && { ...baseline }
     this.smooth = { ...ZERO }
     this.size = { happy: 0, frustrated: 0 }
     this.challenger = null
     this.stillFor = 0
+    if (this.mood !== null && this.mood !== 'away' && this.mood !== 'neutral') {
+      this.mood = 'neutral'
+      this.since = this.lastT ?? 0
+    }
   }
 
   push(frame: FaceFrame): Reading {
@@ -321,8 +329,15 @@ export class MoodTracker {
       this.recent = []
     }
     this.trackEnergy(f, frame.t, back ? 0 : dt)
-    const raw = scoresOf(f, this.base, ramp(this.stillFor, o.stillMs[0], o.stillMs[1]))
-    const size = strengthOf(f, this.base)
+    const base = this.base
+    if (base === null) {
+      // Measured against a typical face instead, a player whose brows rest low would read as a full-strength scowl.
+      // Nothing is read as an expression until the player's own resting face is in.
+      this.decide(frame.t, back)
+      return this.reading(frame.t)
+    }
+    const raw = scoresOf(f, base, ramp(this.stillFor, o.stillMs[0], o.stillMs[1]))
+    const size = strengthOf(f, base)
     const fast = back ? 1 : 1 - Math.exp(-dt / o.fastMs)
     const slow = back ? 1 : 1 - Math.exp(-dt / o.slowMs)
     this.smooth.happy += (raw.happy - this.smooth.happy) * fast
@@ -332,7 +347,7 @@ export class MoodTracker {
     this.size.frustrated += (size.frustrated - this.size.frustrated) * fast
     if (o.adaptMs > 0 && Math.max(raw.happy, raw.frustrated, raw.bored) < 0.15) {
       const a = 1 - Math.exp(-dt / o.adaptMs)
-      for (const k of FEATURES) this.base[k] += (f[k] - this.base[k]) * a
+      for (const k of FEATURES) base[k] += (f[k] - base[k]) * a
     }
     this.decide(frame.t, back)
     return this.reading(frame.t)
