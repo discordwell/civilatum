@@ -1,6 +1,6 @@
 // The voice meter, fed synthesized microphone audio through the same analyser the browser uses.
 import { describe, expect, it } from 'vitest'
-import { concat, keyboard, listen, mix, music, room, share, voice } from './test/synth'
+import { concat, hum, keyboard, listen, mix, music, room, share, slidingNotes, vibratoLead, voice } from './test/synth'
 
 const talking = (r: { talking: boolean }) => r.talking
 const yelling = (r: { yelling: boolean }) => r.yelling
@@ -42,6 +42,24 @@ describe('talking', () => {
     }
   })
 
+  // Regressions from verify-voice-r1 (2026-12-14): real game music read as talking 10..54% of the time, a singing
+  // synth lead 98%. A note's attack moved its pitch like a syllable and the hangover carried it on.
+  it('does not read a singing synth lead as talking once it has heard it hold a note', () => {
+    const heard = listen(concat(room(1), vibratoLead(8)))
+    expect(share(heard.between(1, 9), talking)).toBeLessThan(0.25)
+    expect(share(heard.between(3, 9), talking)).toBeLessThan(0.05)
+  })
+
+  it('does not read music whose every note slides into pitch as talking', () => {
+    const heard = listen(concat(room(1), slidingNotes(8)))
+    expect(share(heard.between(2, 9), talking)).toBeLessThan(0.05)
+    expect(heard.of('talk-start').length).toBeLessThanOrEqual(1)
+  })
+
+  it('does not read typing over a room hum as talking', () => {
+    expect(listen(mix(concat(room(1), keyboard(8)), hum(9))).of('talk-start')).toEqual([])
+  })
+
   it('still hears talk over typing and over music', () => {
     const typing = listen(concat(room(1), mix(voice(4), keyboard(4, { peakDb: -14 }))))
     expect(share(typing.between(1.3, 5), talking)).toBeGreaterThan(0.85)
@@ -64,7 +82,7 @@ describe('silence', () => {
     expect(heard.between(6.3, 8).every((r) => r.talking && r.silentMs === 0)).toBe(true)
     const last = heard.readings.at(-1)!
     expect(last.silentMs).toBeGreaterThan(1200)
-    expect(last.silentMs).toBeLessThanOrEqual(2000)
+    expect(last.silentMs).toBeLessThanOrEqual(2100) // from the last voiced syllable, not the closing consonant
   })
 })
 

@@ -168,3 +168,58 @@ export function listen(audio: Float32Array, { calibrate = false } = {}): Heard {
 }
 
 export const share = (rs: VoiceReading[], f: (r: VoiceReading) => boolean) => rs.filter(f).length / Math.max(1, rs.length)
+
+/** A synth lead that sings: notes of half a second gliding into each other (40 ms portamento) with a vibrato of a
+ *  third of a semitone at 5.5 Hz, over a pad. Its pitch never stops moving, the way a voice's does. */
+export function vibratoLead(sec: number, { db = -22 } = {}): Float32Array {
+  const notes = [220, 247, 262, 294, 330, 294, 262, 247, 220, 196, 220, 262, 294, 330, 349, 330]
+  const n = Math.round(sec * RATE)
+  const out = new Float32Array(n)
+  let phase = 0
+  let f = notes[0]
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    const k = Math.floor(t / 0.5) % notes.length
+    f += (notes[k] - f) * (1 - Math.exp(-1 / (RATE * 0.04)))
+    phase += (2 * Math.PI * f * 2 ** ((0.35 * Math.sin(2 * Math.PI * 5.5 * t)) / 12)) / RATE
+    let s = 0
+    for (let h = 1; h <= 12; h++) s += Math.sin(h * phase) / h
+    const pad = Math.sin(2 * Math.PI * 110 * t) + Math.sin(2 * Math.PI * 164.8 * t)
+    out[i] = s + 0.4 * pad
+  }
+  return toDb(out, db, rms(out))
+}
+
+/** Game music whose notes do not start clean: a square-wave lead of two oscillators 20 cents apart, each of its
+ *  150 ms notes swept up a semitone into its pitch by the synth's pitch envelope, over a triangle bass. Every attack
+ *  moves the pitch the way a syllable does; then the note holds. */
+export function slidingNotes(sec: number, { db = -22 } = {}): Float32Array {
+  const tune = [330, 392, 440, 392, 330, 294, 262, 294, 349, 440, 523, 440]
+  const bass = [65.4, 98, 110, 87.3]
+  const n = Math.round(sec * RATE)
+  const out = new Float32Array(n)
+  const square = (p: number) => (Math.sin(p) >= 0 ? 0.5 : -0.5)
+  let p1 = 0
+  let p2 = 0
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    const into = t % 0.15
+    const hz = tune[Math.floor(t / 0.15) % tune.length] * 2 ** (-Math.exp(-into / 0.03) / 12)
+    p1 += (2 * Math.PI * hz * 2 ** (20 / 1200)) / RATE
+    p2 += (2 * Math.PI * hz * 2 ** (-20 / 1200)) / RATE
+    const low = (2 / Math.PI) * Math.asin(Math.sin(2 * Math.PI * bass[Math.floor(t) % bass.length] * t))
+    out[i] = (square(p1) + square(p2)) * Math.min(1, into / 0.005) * (0.6 + 0.4 * Math.exp(-into * 6)) + 0.6 * low
+  }
+  return toDb(out, db, rms(out))
+}
+
+/** A room with a steady hum at an odd pitch (a computer's fan or a transformer), not the mains' 60 Hz. */
+export function hum(sec: number, { hz = 140, db = -52 } = {}): Float32Array {
+  const n = Math.round(sec * RATE)
+  const out = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    out[i] = Math.sin(2 * Math.PI * hz * t) + 0.4 * Math.sin(2 * Math.PI * 2 * hz * t)
+  }
+  return toDb(out, db, rms(out))
+}
