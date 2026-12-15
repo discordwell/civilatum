@@ -278,13 +278,16 @@ for (const [W, H] of SIZES) {
     'the most viewers and money': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 0 }, interest: 100, day: 20, sec: 359 },
     'broke soon, with gifted credit': { viewers: 99_999, balance: 20_000, rate: { in: 12, out: 420 }, credit: 250_000, interest: 64, day: 12, sec: 200 },
     'chat leaving': { viewers: 8_000, balance: 0, rate: { in: 0, out: 0 }, interest: 0, deadSec: 3, day: 9, sec: 61 },
-    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, day: 20, sec: 359 },
+    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 20, sec: 359 },
+    // A long silence late in a run, with a guest's gifted credit: the fans figure must leave the project meter's stamp
+    // count whole, not "✓…" (verify-silence-w3c-r1).
+    'fans leaving late in a run, with gifted credit': { viewers: 88_400, balance: 31_250, rate: { in: 260, out: 900 }, credit: 15_000, interest: 30, silenceLoss: 10_640, day: 11, sec: 180 },
   }
   await setDesk([0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }])
   for (const [name, v] of Object.entries(BAR)) {
     await page.evaluate((v) => {
       const s = window.streamer.getState()
-      Object.assign(s.audience, { viewers: v.viewers, interest: v.interest, deadSec: v.deadSec ?? 0 })
+      Object.assign(s.audience, { viewers: v.viewers, interest: v.interest, deadSec: v.deadSec ?? 0, silenceLoss: v.silenceLoss ?? 0 })
       Object.assign(s.money, { balance: v.balance, rate: v.rate, credit: v.credit ?? 0 })
       Object.assign(s.clock, { day: v.day, sec: v.sec })
       Object.assign(s.audience.inputs, { progress: 0.99, tier: 5 })

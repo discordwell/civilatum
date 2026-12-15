@@ -73,12 +73,13 @@ function Interest({ s }: { s: GameState }) {
 /**
  * Viewers, and while a long silence costs fans, how many have left in it so far (user, 2026-12-15: "You'll start
  * losing followers"). It reads like the bar's other warnings: a small red figure that goes the moment the player talks.
+ * It hangs under the count rather than beside it, so the bar grows no wider while it shows (live.css, .sm-viewers).
  */
 function Viewers({ s }: { s: GameState }) {
   const a = s.audience
   const lost = s.clock.phase === 'live' ? Math.round(a.silenceLoss) : 0
   return (
-    <span className="sm-bar-cell" data-cell="viewers" title="Viewers">
+    <span className={`sm-bar-cell sm-viewers${lost > 0 ? ' losing' : ''}`} data-cell="viewers" title="Viewers">
       <Icon name="eye" className="dim" />
       <span className="sm-bar-num">{fmtInt(a.viewers)}</span>
       {lost > 0 && (

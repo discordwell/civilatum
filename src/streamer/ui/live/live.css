@@ -61,6 +61,22 @@
   color: var(--sm-bad);
 }
 
+/* The fans a long silence costs: a second line under the eye and the viewer count, inside the width those two already
+   take. Beside the count it would widen the bar by 70 px, and a full bar (late run, gifted credit) takes that room from
+   the project meter, which cuts its stamp count to "✓…" (verify-silence-w3c-r1). */
+.sm-bar-cell.sm-viewers.losing {
+  display: grid;
+  grid-template-columns: auto 1fr; /* a figure wider than the count widens the count's column, not the eye's */
+  align-content: center;
+  align-items: center;
+  column-gap: 7px;
+  row-gap: 1px;
+}
+.sm-viewers.losing .sm-bar-sub {
+  grid-column: 1 / -1;
+  line-height: 1.25; /* at 1 the glyphs stand a pixel out of their box once the stage scales */
+}
+
 .sm-live-pill {
   display: inline-flex;
   align-items: center;
