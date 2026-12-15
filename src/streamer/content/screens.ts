@@ -62,7 +62,7 @@ export const SHOP_TEXT = {
   owned: 'Owned',
   buy: 'Buy',
   locked: 'Needs {name}',
-  short: 'Need {amount}',
+  short: '{price} · {amount} short',
   live: 'Buy upgrades before the stream',
   cap: 'Agents at once',
   guests: '+8 while the guests are on call',
@@ -76,6 +76,7 @@ export const SUMMARY_TEXT = {
   streak: 'Dead streams in a row: {n} of 3',
   viewers: 'Viewers',
   fans: 'Fans',
+  guestFans: '{fans} of them came with the guests',
   avg: 'avg {avg}',
   peak: 'peak {peak}',
   happened: 'What happened',
@@ -88,7 +89,8 @@ export const SUMMARY_TEXT = {
     guests: 'poteto and trq212 on call, {answered} of {lines} answered',
     deals: 'Sponsors: {done} paid, {missed} pulled',
     scams: 'Scammed out of {amount}',
-    mail: '{n} emails, {open} still unread',
+    mail: '{n} new emails, {open} waiting',
+    mailOne: '1 new email, {open} waiting',
     talk: '{talk}% talking, {deadAir} s dead air',
     reacted: 'Reacted to {reacted} of {moments} moments',
   },
@@ -98,7 +100,7 @@ export const SUMMARY_TEXT = {
 export type TurnWhen = 'died' | 'guests' | 'scammed' | 'tierUp' | 'silent' | 'bigSpend' | 'bestDay' | 'ended' | 'quiet'
 
 export const TURN_LINES: Record<TurnWhen, string> = {
-  died: 'Chat left at {clock}. The agents kept working. Nobody watched.',
+  died: 'The agents kept working through it. Nobody was watching.',
   guests: 'poteto and trq212 dropped by. Chat watched code on purpose.',
   scammed: 'You paid {amount} to a stranger. The tell was right there.',
   tierUp: '{build} came out. Chat said GOTY. Chat says that a lot.',

@@ -1,0 +1,310 @@
+// The inbox window (look.md section 13): light, clean webmail for xqc@gmail.com inside the dark desk. It should read
+// as a webmail at a glance without anyone's logo or a copy of a real layout. Folders on the left, the list, the open
+// mail. Every rule is the sim's: opening, typing a reply and choosing are actions; this only draws and sends them.
+// Keys while it has focus: Up and Down move through the list, letters type the reply, Enter takes the first choice,
+// Backspace archives.
+import { useState } from 'react'
+import { INBOX_TEXT } from '../../../content/mail'
+import type { MailChoice, MailDef } from '../../../content/mail'
+import { replyOf, unreadCount, waiting } from '../../../sim/systems/inbox'
+import type { Deal, Mail } from '../../../sim/systems/inbox/types'
+import type { GameState } from '../../../sim/types'
+import { fmtTimer } from '../../format'
+import { usePaneKeys } from '../../keys'
+import type { KeyPress } from '../../keys'
+import { act, useGame } from '../../store'
+import type { BodyProps } from '../types'
+import { DealLine } from './DealLine'
+import { MailIcon } from './MailIcon'
+import type { MailIconName } from './MailIcon'
+import { LABEL_TINT, archiveChoice, defOf, enterChoice, fill, initialOf, snippetOf, whenLabel } from './mailText'
+import './inbox.css'
+
+type Folder = 'inbox' | 'sponsors' | 'deals' | 'archive'
+
+const FOLDERS: { id: Folder; icon: MailIconName }[] = [
+  { id: 'inbox', icon: 'inbox' },
+  { id: 'sponsors', icon: 'tag' },
+  { id: 'deals', icon: 'deal' },
+  { id: 'archive', icon: 'archive' },
+]
+
+const pending = (m: Mail): boolean => m.state === 'unread' || m.state === 'read'
+const newestFirst = (a: Mail, b: Mail): number => b.id - a.id
+
+/** The mail a folder lists, newest first. */
+function listOf(s: GameState, folder: Folder): Mail[] {
+  const mail = s.inbox.mail
+  switch (folder) {
+    case 'inbox':
+      return waiting(s).sort(newestFirst)
+    case 'sponsors':
+      return mail.filter((m) => m.kind === 'sponsor' && pending(m)).sort(newestFirst)
+    case 'deals': {
+      const ids = new Set(s.inbox.deals.map((d) => d.mail))
+      return mail.filter((m) => ids.has(m.id)).sort(newestFirst)
+    }
+    case 'archive':
+      return mail.filter((m) => !pending(m)).sort(newestFirst)
+  }
+}
+
+function countOf(s: GameState, folder: Folder): number {
+  if (folder === 'inbox') return unreadCount(s)
+  if (folder === 'archive') return 0
+  return listOf(s, folder).length
+}
+
+function Avatar({ d, size = 28 }: { d: MailDef; size?: number }) {
+  const [bg, ink] = LABEL_TINT[d.label]
+  return (
+    <span className="sm-mail-av" style={{ background: bg, color: ink, width: size, height: size }} aria-hidden="true">
+      {initialOf(d)}
+    </span>
+  )
+}
+
+/** A mail's own clock, as a ring that empties. */
+function DueRing({ left, total }: { left: number; total: number }) {
+  const f = Math.max(0, Math.min(1, left / total))
+  return (
+    <span className={`sm-mail-due${left < 15 ? ' late' : ''}`} style={{ ['--f' as string]: f.toFixed(3) }}>
+      {fmtTimer(left)}
+    </span>
+  )
+}
+
+function Row({ s, m, open }: { s: GameState; m: Mail; open: boolean }) {
+  const d = defOf(m)
+  const left = m.due !== null && pending(m) && s.clock.phase === 'live' ? m.due - s.clock.sec : null
+  return (
+    <li
+      className={`sm-mail-row${m.state === 'unread' ? ' unread' : ''}${open ? ' sel' : ''}${pending(m) ? '' : ' done'}`}
+      onClick={() => act({ type: 'inbox/open', id: m.id })}
+      data-mail={m.def}
+    >
+      <Avatar d={d} />
+      <div className="sm-mail-row-main">
+        <div className="sm-mail-from">
+          <span className="name">{d.from.name}</span>
+          {left !== null ? (
+            <DueRing left={left} total={d.dueSec ?? 60} />
+          ) : (
+            <span className="when">{whenLabel(m, s.clock.day)}</span>
+          )}
+        </div>
+        <div className="sm-mail-subj">
+          {d.label === 'Sponsor' || d.label === 'Collab' || d.label === 'Money' ? (
+            <span className={`sm-mail-lbl ${d.label.toLowerCase()}`}>{d.label}</span>
+          ) : null}
+          {fill(d.subject, m)}
+        </div>
+        <div className="sm-mail-snip">{snippetOf(m)}</div>
+      </div>
+    </li>
+  )
+}
+
+/** What a finished mail's choice came to, in a few words. */
+function outcome(m: Mail, d: MailDef): string {
+  if (m.state === 'lapsed') return 'Its clock ran out.'
+  const c = m.chose === null ? undefined : d.choices[m.chose]
+  if (!c) return ''
+  if (c.verb === 'archive') return 'Archived.'
+  if (c.verb === 'claim') return c.does
+  if (d.tell && c.decoy) return `${c.does.split('.')[0]}. ${d.tell}`
+  if (c.verb === 'respond' && c.decoy) return 'Sent. Nothing happened.'
+  return c.verb === 'accept' ? 'Accepted.' : 'Sent. Deal on.'
+}
+
+/** The reply being typed: what is in, a caret, and what is left. */
+function Reply({ text, typed, focused }: { text: string; typed: number; focused: boolean }) {
+  const done = typed >= text.length
+  return (
+    <div className={`sm-mail-reply${done ? ' ready' : ''}${focused ? ' focus' : ''}`}>
+      <span className="to">Reply</span>
+      <p>
+        <b>{text.slice(0, typed)}</b>
+        {focused && !done && <i className="sm-mail-caret" />}
+        <span>{text.slice(typed)}</span>
+      </p>
+      {!done && <span className="hint">{INBOX_TEXT.mashHint}</span>}
+    </div>
+  )
+}
+
+function ChoiceButton({ m, d, c, i, focused }: { m: Mail; d: MailDef; c: MailChoice; i: number; focused: boolean }) {
+  const untyped = c.verb === 'respond' && m.typed < (c.reply ?? '').length
+  const primary = i === enterChoice(d) && c.verb !== 'archive'
+  const key = i === enterChoice(d) ? '↵' : i === archiveChoice(d) ? '⌫' : null
+  return (
+    <button
+      className={`sm-mail-btn${primary ? ' primary' : ''}`}
+      aria-disabled={untyped}
+      title={untyped ? 'Type the reply first' : c.does}
+      onClick={() => {
+        if (untyped) return act({ type: 'desk/focus', pane: 'inbox' })
+        act({ type: 'inbox/choose', id: m.id, choice: i })
+      }}
+    >
+      {c.label}
+      {key && focused && <kbd>{key}</kbd>}
+    </button>
+  )
+}
+
+function Reading({ s, m, focused, onAir }: { s: GameState; m: Mail; focused: boolean; onAir: boolean }) {
+  const d = defOf(m)
+  const open = pending(m)
+  const reply = replyOf(d)
+  const deal = s.inbox.deals.find((x) => x.mail === m.id)
+  const left = m.due !== null && open && s.clock.phase === 'live' ? m.due - s.clock.sec : null
+  const actions = (
+    <div className="sm-mail-acts">
+      {d.choices.map((c, i) => (
+        <ChoiceButton key={i} m={m} d={d} c={c} i={i} focused={focused} />
+      ))}
+    </div>
+  )
+  return (
+    <article className="sm-mail-read" data-open={m.def}>
+      {onAir && <div className="sm-mail-onair">{INBOX_TEXT.onAirWarning}</div>}
+      <h2>{fill(d.subject, m)}</h2>
+      <div className="sm-mail-who">
+        <Avatar d={d} size={36} />
+        <div>
+          <b>{d.from.name}</b> <span className="addr">&lt;{d.from.address}&gt;</span>
+          <br />
+          <span>to me · {whenLabel(m, s.clock.day)}</span>
+        </div>
+        {left !== null && <DueRing left={left} total={d.dueSec ?? 60} />}
+      </div>
+      <div className="sm-mail-text">
+        {fill(d.body, m)
+          .split('\n\n')
+          .map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        {d.quote && <blockquote>{d.quote}</blockquote>}
+      </div>
+      {d.kind === 'invite' && open ? (
+        <div className="sm-mail-grant">
+          <div className="top">
+            <span className="ic">
+              <MailIcon name="bolt" size={18} />
+            </span>
+            <div>
+              <b>{INBOX_TEXT.grantCard.title}</b>
+              <span>{INBOX_TEXT.grantCard.line}</span>
+            </div>
+          </div>
+          {actions}
+        </div>
+      ) : open ? (
+        <>
+          {reply !== undefined && <Reply text={reply} typed={m.typed} focused={focused} />}
+          {actions}
+          {d.kind === 'sponsor' && <p className="sm-mail-fine">{d.choices[0]!.does}</p>}
+        </>
+      ) : (
+        <p className="sm-mail-outcome">{outcome(m, d)}</p>
+      )}
+      {deal && <DealCard s={s} deal={deal} />}
+    </article>
+  )
+}
+
+function DealCard({ s, deal }: { s: GameState; deal: Deal }) {
+  return (
+    <div className="sm-mail-deal">
+      <MailIcon name="deal" />
+      <DealLine s={s} deal={deal} />
+    </div>
+  )
+}
+
+export default function InboxBody({ cells, onAir, focused }: BodyProps) {
+  const s = useGame()
+  const [folder, setFolder] = useState<Folder>('inbox')
+  const list = listOf(s, folder)
+  const open = s.inbox.mail.find((m) => m.id === s.inbox.open) ?? null
+
+  const openAt = (i: number): void => {
+    const m = list[Math.max(0, Math.min(list.length - 1, i))]
+    if (m) act({ type: 'inbox/open', id: m.id })
+  }
+  /** Take a choice, then open the next waiting mail, as webmail does after archiving. */
+  const take = (choice: number): void => {
+    if (!open || choice < 0) return
+    const at = list.findIndex((m) => m.id === open.id)
+    act({ type: 'inbox/choose', id: open.id, choice })
+    if (pending(open)) return // refused: the reply is not typed yet
+    const next = listOf(s, folder).filter((m) => m.id !== open.id)
+    const m = next[Math.min(Math.max(at, 0), next.length - 1)]
+    if (m) act({ type: 'inbox/open', id: m.id })
+  }
+
+  usePaneKeys('inbox', (k: KeyPress) => {
+    const at = open ? list.findIndex((m) => m.id === open.id) : -1
+    if (k.key === 'ArrowDown') return openAt(at + 1), true
+    if (k.key === 'ArrowUp') return openAt(at < 0 ? 0 : at - 1), true
+    if (!open || !pending(open)) return k.key === 'Enter' && list.length > 0 ? (openAt(0), true) : false
+    const d = defOf(open)
+    if (k.key === 'Enter') return take(enterChoice(d)), true
+    if (k.key === 'Backspace') return take(archiveChoice(d)), true
+    if (!k.repeat && /^[\p{L} ]$/u.test(k.key) && replyOf(d) !== undefined) {
+      act({ type: 'inbox/type', keys: 1 })
+      return true
+    }
+    return false
+  })
+
+  return (
+    <div className={`sm-mail${cells.w < 7 ? ' narrow' : ''}${cells.w < 6 ? ' slim' : ''}`} data-inbox>
+      <nav className="sm-mail-nav" aria-label="Folders">
+        <div className="sm-mail-me" title={INBOX_TEXT.address}>
+          <span className="sm-mail-av me">x</span>
+          <span className="addr">{INBOX_TEXT.address}</span>
+        </div>
+        {FOLDERS.map((f) => {
+          const n = countOf(s, f.id)
+          return (
+            <button
+              key={f.id}
+              className={`sm-mail-folder${folder === f.id ? ' on' : ''}`}
+              onClick={() => setFolder(f.id)}
+              title={INBOX_TEXT.folders[f.id]}
+            >
+              <MailIcon name={f.icon} />
+              <span className="label">{INBOX_TEXT.folders[f.id]}</span>
+              {n > 0 && <b>{n}</b>}
+            </button>
+          )
+        })}
+      </nav>
+      <section className="sm-mail-list">
+        <header>
+          <b>{INBOX_TEXT.folders[folder]}</b>
+          {folder === 'inbox' && <span>{list.length} waiting</span>}
+        </header>
+        {list.length === 0 ? (
+          <p className="sm-mail-empty">{folder === 'inbox' ? INBOX_TEXT.empty : 'Nothing here.'}</p>
+        ) : (
+          <ul>
+            {list.map((m) => (
+              <Row key={m.id} s={s} m={m} open={m.id === open?.id} />
+            ))}
+          </ul>
+        )}
+      </section>
+      {open ? (
+        <Reading s={s} m={open} focused={focused} onAir={onAir} />
+      ) : (
+        <article className="sm-mail-read empty">
+          <MailIcon name="inbox" size={28} />
+          <p>{list.length > 0 ? INBOX_TEXT.pick : INBOX_TEXT.empty}</p>
+        </article>
+      )}
+    </div>
+  )
+}

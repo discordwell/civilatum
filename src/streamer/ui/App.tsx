@@ -5,7 +5,9 @@ import { fitStage } from '../../ui/kit/Stage'
 import { Root } from './Root'
 import { installKeys } from './keys'
 import { LiveScreen } from './live/LiveScreen'
-import { Bench, Ended, Paused, Summary } from './screens/Screens'
+import { EndingScreen } from './screens/EndingScreen'
+import { Bench, Paused } from './screens/Screens'
+import { SummaryScreen } from './screens/SummaryScreen'
 import { pauseStream, startTicker, useGame } from './store'
 
 /** Below this stage scale chat's 12 px text comes out under 9 px: the desk asks for a bigger window (look.md 1). */
@@ -25,10 +27,10 @@ export function PhaseScreen() {
         </>
       )
     case 'summary':
-      return <Summary />
+      return <SummaryScreen />
     case 'won':
     case 'lost':
-      return <Ended />
+      return <EndingScreen />
   }
 }
 

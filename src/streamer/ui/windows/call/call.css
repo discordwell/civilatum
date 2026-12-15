@@ -1,0 +1,275 @@
+/* The call layer over the frame: the guests' tiles and their open line inside it (broadcast), the deal and buzz tags
+   on its bottom edge (private, like the LIVE tag on its top edge). Above the windows, under the toasts. */
+.sm-call-layer {
+  position: absolute;
+  z-index: 505;
+  pointer-events: none;
+}
+
+/* ---------- the guests on call ---------- */
+.sm-call {
+  position: absolute;
+  width: 176px;
+}
+.sm-call-left {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 18px;
+  padding: 0 8px;
+  border-radius: var(--sm-r-pill);
+  background: rgba(10, 20, 24, 0.82);
+  color: var(--sm-text-2);
+  font-size: var(--t-11);
+  font-weight: 650;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.sm-call-slot {
+  position: absolute;
+  right: 0;
+  width: 176px;
+}
+.sm-call-tile {
+  --ring: #fff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  padding: 0 12px 0 10px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(28, 44, 50, 0.94), rgba(10, 20, 24, 0.94));
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+.sm-call-tile .av {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ring) 55%, #fff), var(--ring) 70%);
+  color: #10191c;
+  font-weight: 900;
+  font-size: var(--t-18);
+  font-stretch: var(--sm-wide);
+  box-shadow: 0 0 0 2px rgba(10, 20, 24, 0.9), 0 0 0 3px rgba(255, 255, 255, 0.15);
+}
+.sm-call-tile.speaking .av {
+  box-shadow: 0 0 0 2px rgba(10, 20, 24, 0.9), 0 0 0 4px var(--ring),
+    0 0 18px color-mix(in srgb, var(--ring) 60%, transparent);
+}
+.sm-call-tile .who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sm-call-tile .who b {
+  color: var(--sm-text);
+  font-size: var(--t-14);
+  font-weight: 750;
+}
+.sm-call-tile .who span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sm-good);
+  font-size: var(--t-11);
+  font-weight: 650;
+}
+
+/* The open line: a bubble to the left of the guest's tile. */
+.sm-call-line {
+  --ring: #fff;
+  position: absolute;
+  right: 184px;
+  top: 0;
+  width: 300px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(10, 20, 24, 0.95);
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 3px 0 0 var(--ring);
+  animation: sm-call-in 200ms var(--sm-ease);
+}
+.sm-call-line .setup {
+  padding: 9px 12px 0 15px;
+  color: var(--sm-text-3);
+  font-size: var(--t-11);
+  font-style: italic;
+}
+.sm-call-line .said {
+  padding: 9px 12px 10px 15px;
+  color: var(--sm-text);
+  font-size: var(--t-14);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sm-call-line .said b {
+  margin-right: 4px;
+  color: var(--ring);
+  font-weight: 800;
+}
+.sm-call-line .clock {
+  --f: 1;
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ring) calc(var(--f) * 100%), rgba(255, 255, 255, 0.08) 0);
+}
+.sm-call-line .replies {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 8px 9px;
+  background: rgba(233, 239, 240, 0.06);
+  pointer-events: auto;
+}
+.sm-call-line .how {
+  padding: 0 4px;
+  color: var(--sm-text-3);
+  font-size: var(--t-11);
+  font-weight: 600;
+}
+.sm-call-line button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  color: var(--sm-text) !important;
+  font-size: var(--t-12) !important;
+  font-weight: 550 !important;
+  text-align: left;
+  background: rgba(233, 239, 240, 0.06);
+  cursor: pointer;
+}
+.sm-call-line button:hover {
+  background: rgba(233, 239, 240, 0.14);
+}
+@keyframes sm-call-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+/* The guests arriving and leaving: a stream alert, top centre in the frame. */
+.sm-call-alert {
+  position: absolute;
+  left: 50%;
+  top: 92px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 10px;
+  background: rgba(10, 20, 24, 0.94);
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(169, 139, 255, 0.45);
+  white-space: nowrap;
+  animation: sm-call-alert-in 240ms var(--sm-ease);
+}
+.sm-call-alert .gem {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #a98bff, #6fd3ff);
+  color: #12102a;
+}
+.sm-call-alert b {
+  font-size: var(--t-14);
+  font-weight: 750;
+}
+@keyframes sm-call-alert-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+
+/* ---------- the frame's bottom edge: deals and the buzz meter ---------- */
+.sm-edge-tags {
+  position: absolute;
+  left: 18px;
+  bottom: -16px;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: 6px;
+  max-width: calc(100% - 36px);
+  pointer-events: auto;
+}
+.sm-edge-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  max-width: 100%;
+  padding: 0 10px;
+  border-radius: 5px;
+  background: rgba(10, 20, 24, 0.96);
+  color: var(--sm-text);
+  font-size: var(--t-11);
+  font-weight: 650;
+  white-space: nowrap;
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px var(--sm-line-2);
+}
+.sm-edge-tag .sm-deal {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.sm-edge-tag .sm-deal .what {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sm-edge-tag .sm-deal-bar {
+  flex: none;
+  flex-basis: 48px;
+  width: 48px;
+  color: var(--sm-hype-2);
+}
+.sm-edge-tag .sm-deal .warn {
+  color: var(--sm-bad);
+}
+.sm-edge-tag .sm-deal-go {
+  height: 18px;
+  padding: 0 8px;
+  font-size: var(--t-11);
+  background: var(--sm-hype);
+  color: #2a1400 !important;
+  cursor: pointer;
+}
+.sm-edge-tag.deal.adRead {
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 143, 63, 0.6);
+}
+.sm-edge-tag.deal.adRead.reading {
+  background: linear-gradient(90deg, rgba(120, 58, 8, 0.96), rgba(10, 20, 24, 0.96));
+}
+.sm-edge-tag.buzz b {
+  color: #c9b8ff;
+  font-weight: 800;
+}
+.sm-edge-tag .meter {
+  --p: 0;
+  width: 56px;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #a98bff, #6fd3ff calc(var(--p) * 100%), rgba(255, 255, 255, 0.1) 0);
+}
+.sm-edge-tag.buzz span {
+  color: var(--sm-text-2);
+}
+.sm-edge-tag.buzz.hot {
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(169, 139, 255, 0.8);
+}
+.sm-edge-tag.buzz.hot span {
+  color: var(--sm-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-call-line,
+  .sm-call-alert {
+    animation: none;
+  }
+}

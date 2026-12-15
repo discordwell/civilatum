@@ -12,6 +12,7 @@ import type { GameState } from '../../sim/types'
 import { Icon } from '../icons'
 import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
+import { CallLayer } from '../windows/call/CallLayer'
 import { FrameEmpty, FrameOutline, frameIsEmpty } from './Frame'
 import { inBox, movedFrame, preview, resized, snapAt, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
@@ -272,6 +273,7 @@ export function Desk() {
         onTagDown={frameDown('move')}
         onGripDown={frameDown('size')}
       />
+      <CallLayer s={s} />
       <Toasts s={s} />
       {menu && menuWin && <WindowMenu at={menu.at} w={menuWin} onClose={() => setMenu(null)} />}
     </div>

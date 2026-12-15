@@ -1,0 +1,140 @@
+/* The shop on the bench: three product cards under the studio light, and the bets the fans unlock. Glass and
+   porcelain text like the rest of the chrome; the one colour is the price, in the mint the game uses for "go". */
+.sm-shop {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+.sm-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.sm-shop-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px 16px 14px;
+  border-radius: var(--sm-r-card);
+  background: linear-gradient(170deg, rgba(31, 46, 52, 0.92), rgba(17, 26, 30, 0.92));
+  box-shadow: var(--sm-shadow-window), var(--sm-highlight);
+}
+.sm-shop-card h3 {
+  margin: 0;
+  font-size: var(--t-18);
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+}
+.sm-shop-card .effect {
+  margin: 0;
+  color: var(--sm-text);
+  font-size: var(--t-14);
+  line-height: 1.4;
+}
+.sm-shop-card .flavor {
+  flex: 1;
+  margin: 0;
+  color: var(--sm-text-3);
+  font-size: var(--t-12);
+  font-style: italic;
+  line-height: 1.4;
+}
+.sm-shop-card .cap {
+  margin: 0;
+  color: var(--sm-text-2);
+  font-size: var(--t-11);
+}
+.sm-shop-card .cap b {
+  color: var(--sm-text);
+  font-size: var(--t-14);
+  font-stretch: var(--sm-narrow);
+}
+.sm-shop-card.owned {
+  background: linear-gradient(170deg, rgba(25, 52, 46, 0.92), rgba(13, 28, 26, 0.92));
+  box-shadow: var(--sm-shadow-window), inset 0 0 0 1px rgba(79, 224, 164, 0.35);
+}
+.sm-shop-buy {
+  align-self: flex-start;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--sm-r-pill);
+  font-weight: 750 !important;
+  font-size: var(--t-14) !important;
+  color: #062017 !important;
+  background: var(--sm-good);
+  box-shadow: 0 6px 16px -6px rgba(79, 224, 164, 0.7);
+  cursor: pointer;
+}
+.sm-shop-buy:hover {
+  filter: brightness(1.08);
+}
+.sm-shop-buy.no {
+  color: var(--sm-text-2) !important;
+  background: rgba(214, 236, 240, 0.06);
+  box-shadow: inset 0 0 0 1px var(--sm-line-2);
+  cursor: default;
+  filter: none;
+}
+.sm-shop-owned {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  color: var(--sm-good);
+  font-weight: 750;
+  font-size: var(--t-14);
+}
+.sm-shop-owned::before {
+  content: '';
+  width: 14px;
+  height: 8px;
+  margin-top: -4px;
+  border-left: 2.5px solid currentColor;
+  border-bottom: 2.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.sm-shop-card .rungs {
+  display: flex;
+  gap: 4px;
+}
+.sm-shop-card .rung {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--sm-text-3);
+  font-weight: 800;
+  font-size: var(--t-12);
+  font-stretch: var(--sm-narrow);
+  box-shadow: inset 0 0 0 1px var(--sm-line-2);
+}
+.sm-shop-card .rung.on {
+  color: #062017;
+  background: var(--sm-good);
+  box-shadow: none;
+}
+.sm-shop-bets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  padding: 10px 14px;
+  border-radius: var(--sm-r-panel);
+  background: rgba(214, 236, 240, 0.04);
+  box-shadow: inset 0 0 0 1px var(--sm-line);
+  color: var(--sm-text-3);
+  font-size: var(--t-12);
+}
+.sm-shop-bets b {
+  color: var(--sm-text-2);
+}
+.sm-shop-bets .on {
+  color: var(--sm-good);
+}

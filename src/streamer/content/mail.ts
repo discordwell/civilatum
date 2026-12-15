@@ -1131,7 +1131,7 @@ export const VISIT_TEXT = {
   creditToast: 'Token credit +{amount}',
   missToast: 'You left {name} on read. The call gets shorter.',
   answer: 'Answer {name}',
-  answerHow: 'Say their name, or pick a reply',
+  answerHow: 'Or say their name, or send the Say line to them',
   left: '{sec} left on the call',
   buzz: 'Buzz',
   // stream.md section 13: the brief shows buzz once it passes 25 with this line.
