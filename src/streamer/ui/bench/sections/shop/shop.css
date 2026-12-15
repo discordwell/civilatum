@@ -1,4 +1,4 @@
-/* The shop on the bench: three product cards under the studio light, and the bets the fans unlock. Glass and
+/* The shop on the bench: the product cards under the studio light, and the bets the fans unlock. Glass and
    porcelain text like the rest of the chrome; the one colour is the price, in the mint the game uses for "go". */
 .sm-shop {
   display: flex;
@@ -6,9 +6,10 @@
   gap: 14px;
   width: 100%;
 }
+/* As many cards across as fit: three on the section's own page, one in the bench's rail. */
 .sm-shop-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 12px;
 }
 .sm-shop-card {

@@ -135,13 +135,13 @@ export default function ShopSection() {
   const s = useGame()
   return (
     <section className="sm-shop" data-section="shop">
+      <Tech s={s} />
       <div className="sm-shop-grid">
         {SINGLES.map((id) => (
           <Card key={id} s={s} id={id} />
         ))}
         <Ladder s={s} />
       </div>
-      <Tech s={s} />
       <Bets s={s} />
     </section>
   )

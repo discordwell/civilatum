@@ -1,6 +1,6 @@
 // What the agents can be given: cards, straps and more harnesses (harness.md 7). The worker cap and prompt caching are
-// the shop's own upgrades (upgrades: workerCap(), tokenPrice()). The shop lists these, charges the price, and calls
-// grant(). Each unlocks at a tier of the build, announced at the next bench.
+// the shop's own upgrades (upgrades: workerCap(), tokenPrice()). The bench's shop lists these and sells them through
+// buy(), which charges the price and calls grant(). Each unlocks at a tier of the build, announced at the next bench.
 import type { Tier } from '../../../builds'
 import type { GameState } from '../../types'
 import { emit } from '../../util'
