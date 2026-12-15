@@ -97,9 +97,10 @@ function StuntHud({ s }: { s: DriveState }) {
     <>
       <div className="bv-stunt">
         <div className="bv-stunt-score">{thousands(s.score)}</div>
+        {/* A score attack: a gate only pays points, and its toast says so. */}
         <div className="bv-stunt-time">
           {clock}
-          {/^\d+$/.test(clock) ? 's' : ''} <span>gates {gateText(s)}</span>
+          {/^\d+$/.test(clock) ? 's' : ''}
         </div>
         {s.combo > 1 && <div className="bv-stunt-combo">combo x{s.combo}</div>}
       </div>
