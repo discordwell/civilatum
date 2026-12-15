@@ -19,9 +19,9 @@ function setUp(): GameState {
   s.audience.inputs.tier = 3
   dispatch(s, { type: 'clock/goLive' })
   s.clock.sec = 150
-  const ids = ['fan-grandma', 'scam-billion-tokens', 'throne-seat', 'twitch-payout', 'guests-invite']
+  const ids = ['fan-grandma', 'scam-billion-tokens', 'throne-seat', 'twitch-payout', 'invite-trq212']
   ids.forEach((id, i) => deliver(s, id, s.clock.sec - 40 + i * 9))
-  const open = s.inbox.mail.find((m) => m.def === (q.get('open') ?? 'guests-invite'))!
+  const open = s.inbox.mail.find((m) => m.def === (q.get('open') ?? 'invite-trq212'))!
   dispatch(s, { type: 'inbox/open', id: open.id })
   dispatch(s, { type: 'inbox/type', keys: Math.ceil(Number(q.get('typed') ?? 0) / 3) })
   dispatch(s, { type: 'desk/focus', pane: 'inbox' })

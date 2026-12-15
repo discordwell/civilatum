@@ -8,7 +8,7 @@ import type { Dice } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, bump, feedAudience, openMoment } from '../audience'
-import { setBuzz, startVisit } from '../guests'
+import { setMeter, startVisit } from '../guests'
 import { charge, earn, giftCredit } from '../money'
 import { INBOX } from './tuning'
 import type { Deal, InboxDay, Mail, MailVars } from './types'
@@ -131,7 +131,7 @@ export const inboxSystem: System = {
     }
   },
   onEvent(s, ev) {
-    if (ev.type === 'guests/invite') deliver(s, ev.again ? 'guests-invite-again' : 'guests-invite', s.clock.sec)
+    if (ev.type === 'guests/invite') deliver(s, `invite-${ev.guest}`, s.clock.sec)
     else if (ev.type === 'guests/leave') deliverTriggered(s, 'guestsLeft', s.clock.sec)
     else if (ev.type === 'money/out' && ev.kind === 'tokens' && s.clock.phase === 'live') burn(s, ev.amount)
   },
@@ -262,7 +262,7 @@ function choose(s: GameState, id: number, index: number): void {
   emit(s, { type: 'inbox/chose', id, def: m.def, choice: index })
 }
 
-/** A mail whose clock ran out lapses as if archived: the archive choice's effects happen (the invite's buzz). */
+/** A mail whose clock ran out lapses as if archived: the archive choice's effects happen (the invite's meter). */
 function lapse(s: GameState, m: Mail): void {
   m.state = 'lapsed'
   const archived = MAIL_BY_ID[m.def]!.choices.find((c) => c.verb === 'archive')
@@ -309,10 +309,10 @@ function apply(s: GameState, m: Mail, e: MailEffect): void {
       box.deals.push({ ...base, kind: 'offAir', pays: e.pays, source: e.source, broken: false })
       return
     case 'guests':
-      startVisit(s, e)
+      startVisit(s, { ...e, guest: MAIL_BY_ID[m.def]!.guest! })
       return
-    case 'buzz':
-      setBuzz(s, e.set)
+    case 'meter':
+      setMeter(s, e.set)
       return
     case 'moment':
       openMoment(s, { kind: e.kind, valence: -1, size: e.size, source: 'terminal', minShare: AUDIENCE.agentMinShare })

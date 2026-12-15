@@ -7,7 +7,6 @@ export const GUESTS_TUNING = {
   buzzTier: 8, // a tier reached while the terminals or the game are on stream
   quarters: [25, 50, 75, 100],
   inviteTier: 3, // the email comes only once the game is at this tier (SPEC 7: "from tier 3")
-  retryBuzz: 60, // the invite turned down or let lapse: buzz falls here and they ask again when it refills
   /** The email arrives only while the visit and its 60 s answer still fit before midnight; else at the next stream. */
   inviteFits: 180 + 60,
   inviteNextStreamSec: 5,

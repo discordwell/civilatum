@@ -1,6 +1,6 @@
-// The guests: buzz from code on stream, their email when it is full, and the visit with its lines to answer.
+// The guests: the meter, the next guest's email when it is full, and the event with its lines to answer.
 import { describe, expect, it } from 'vitest'
-import { GUEST_GOODBYES, GUEST_LINES, MAIL_BY_ID } from '../../../content/mail'
+import { GUEST_PARTS, MAIL_BY_ID, ROSTER } from '../../../content/mail'
 import { TIERS } from '../../../builds'
 import { drainOutbox } from '../../core'
 import { act, both, goLive, newGame, playSec, playUntil, reachTier, replying, talking } from '../../testkit'
@@ -9,7 +9,7 @@ import { sourceValue } from '../audience'
 import { presetHarness } from '../agents'
 import { buildTo } from '../build'
 import { workerCap } from '../upgrades'
-import { GUESTS_TUNING as T, farewell, onCall, openLine } from './index'
+import { GUESTS_TUNING as T, farewell, onCall, openLine, startVisit } from './index'
 
 /** Live with a microphone, the game built to `tier` on earlier days, code filling the frame. */
 function codeStream(tier = 3, seed = 2): GameState {
@@ -21,7 +21,7 @@ function codeStream(tier = 3, seed = 2): GameState {
   return s
 }
 
-/** Open the guests' email and accept it. */
+/** Open the guest's email and accept it. */
 function accept(s: GameState): void {
   const m = s.inbox.mail.find((x) => x.kind === 'invite' && x.state === 'unread')!
   const d = MAIL_BY_ID[m.def]!
@@ -29,10 +29,10 @@ function accept(s: GameState): void {
   act(s, { type: 'inbox/open', id: m.id }, { type: 'inbox/choose', id: m.id, choice })
 }
 
-/** Fill buzz and play until the guests' email is in. */
+/** Fill the meter and play until the next guest's email is in. */
 function invited(s: GameState): void {
-  s.guests.buzz = 99.99
-  playUntil(s, (x) => x.inbox.mail.some((m) => m.kind === 'invite'), talking, 30)
+  s.guests.meter = 99.99
+  playUntil(s, (x) => x.inbox.mail.some((m) => m.kind === 'invite' && m.state === 'unread'), talking, 30)
 }
 
 /** Talking and grinning, as a streamer who is enjoying it does. */
@@ -56,21 +56,21 @@ describe('buzz', () => {
     const code = codeStream()
     playSec(code, 40, lively)
     expect(code.audience.interest).toBeGreaterThanOrEqual(T.buzzInterest)
-    expect(code.guests.buzz).toBeGreaterThan(8)
-    expect(code.guests.buzz).toBeLessThan(10.5)
+    expect(code.guests.meter).toBeGreaterThan(8)
+    expect(code.guests.meter).toBeLessThan(10.5)
 
     const gacha = codeStream()
     act(gacha, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/air', pane: 'gacha', zone: 'fill' })
     playSec(gacha, 40, lively)
     expect(gacha.audience.share.terminal).toBe(0)
-    expect(gacha.guests.buzz).toBe(0)
+    expect(gacha.guests.meter).toBe(0)
   })
 
   // Regression (integrate2): the guests counted moments of kind 'agent', a stand-in no system opens, so the agents'
   // own moments on stream (a first swarm, a steer, an explosion) never filled the meter.
   it('grows by reacting to an agent moment chat saw, and by a new tier shown on stream', () => {
     const s = codeStream(2)
-    s.guests.buzz = 10
+    s.guests.meter = 10
     s.audience.interest = 40 // under 50: code alone adds nothing
     s.agents.cards.push('swarm')
     s.agents.harnesses = [presetHarness('SWARM IT', s.agents.cards, s.agents.strap)]
@@ -82,30 +82,30 @@ describe('buzz', () => {
     act(s, ...prompt)
     expect(drainOutbox(s)).toContainEqual({ type: 'agents/moment', kind: 'firstSwarm', term: 1, seen: true })
     act(s, { type: 'stream/emote', expr: 'happy' })
-    expect(s.guests.buzz).toBeCloseTo(13, 5)
+    expect(s.guests.meter).toBeCloseTo(13, 5)
     reachTier(s, 3)
     playSec(s, 0.1)
-    expect(s.guests.buzz).toBeCloseTo(21, 1)
+    expect(s.guests.meter).toBeCloseTo(21, 1)
   })
 })
 
 describe("the guests' email", () => {
   it('comes when buzz is full, once the game reaches tier 3', () => {
     const early = codeStream(2)
-    early.guests.buzz = 100
+    early.guests.meter = 100
     playSec(early, 20, talking)
     expect(early.inbox.mail.some((m) => m.kind === 'invite')).toBe(false)
     reachTier(early, 3)
     playSec(early, 0.2, talking)
     const m = early.inbox.mail.find((x) => x.kind === 'invite')!
-    expect(MAIL_BY_ID[m.def]!.from.name).toBe('trq212')
+    expect(MAIL_BY_ID[m.def]!.from.name).toBe(ROSTER[0].id)
     expect(m.due).toBeCloseTo(m.at + 60, 5)
   })
 
   it('waits for the next stream when the visit would not fit before midnight', () => {
     const s = codeStream()
     playSec(s, 200, talking)
-    s.guests.buzz = 100
+    s.guests.meter = 100
     playUntil(s, () => false, talking)
     expect(s.inbox.mail.some((m) => m.kind === 'invite')).toBe(false)
     act(s, { type: 'clock/nextDay' }, { type: 'clock/goLive' })
@@ -113,23 +113,23 @@ describe("the guests' email", () => {
     expect(s.inbox.mail.some((m) => m.kind === 'invite')).toBe(true)
   })
 
-  it('turned down, drops buzz to 60, and they ask again when it refills', () => {
+  it('turned down, drops the meter to 60, and the next guest writes when it refills', () => {
     const s = codeStream()
     invited(s)
     const m = s.inbox.mail.find((x) => x.kind === 'invite')!
     act(s, { type: 'inbox/open', id: m.id }, { type: 'inbox/choose', id: m.id, choice: 1 })
-    expect(s.guests.buzz).toBe(60)
-    s.guests.buzz = 99.99
+    expect(s.guests.meter).toBe(60)
+    s.guests.meter = 99.99
     playSec(s, 2, talking)
     const invites = s.inbox.mail.filter((x) => x.kind === 'invite').map((x) => x.def)
-    expect(invites).toEqual(['guests-invite', 'guests-invite-again'])
+    expect(invites).toEqual([`invite-${ROSTER[0].id}`, `invite-${ROSTER[1].id}`])
   })
 
   it('let lapse, does the same as turning it down', () => {
     const s = codeStream()
     invited(s)
     playSec(s, 61, talking)
-    expect(s.guests.buzz).toBeLessThanOrEqual(61)
+    expect(s.guests.meter).toBeLessThanOrEqual(61)
     expect(onCall(s)).toBe(false)
   })
 })
@@ -158,7 +158,8 @@ describe('the visit', () => {
     const events: GameEvent[] = playUntil(s, (x) => !onCall(x), answering)
     expect(s.clock.sec - start).toBeCloseTo(180, 0)
     const lines = events.filter((e) => e.type === 'guests/line')
-    expect(lines.length).toBe(GUEST_LINES.length)
+    expect(lines.length).toBe(1 + Math.floor((180 - T.lineWindow - T.firstLineSec) / T.lineEvery))
+    expect(new Set(lines.map((e) => e.guest))).toEqual(new Set([ROSTER[0].id]))
     expect(events.filter((e) => e.type === 'guests/answered' && e.right)).toHaveLength(lines.length)
     playUntil(s, () => false, lively)
     const bonus = s.audience.today.bonusFans
@@ -220,19 +221,20 @@ describe('the visit', () => {
   })
 
   // Regression (verify-mail-w2-r1): the curated goodbyes were never said; the call just ended.
-  it('ends with each guest\'s goodbye: chat hears it, and the tiles keep it a moment', () => {
+  it('ends with the guest\'s goodbye: chat hears it, and the tile keeps it a moment', () => {
     const s = codeStream()
     invited(s)
     accept(s)
     const events = playUntil(s, (x) => !onCall(x), answering)
     const byes = events.filter((e) => e.type === 'guests/bye')
-    expect(byes.map((e) => [e.guest, e.text])).toEqual(GUEST_GOODBYES.map((l) => [l.guest, l.text]))
+    const bye = GUEST_PARTS[ROSTER[0].id].bye[0]!
+    expect(byes.map((e) => [e.guest, e.text])).toEqual([[bye.guest, bye.text]])
     expect(events.indexOf(byes.at(-1)!)).toBeLessThan(events.findIndex((e) => e.type === 'guests/leave'))
-    expect(farewell(s)).toEqual(GUEST_GOODBYES)
+    expect(farewell(s)).toEqual(bye)
     playSec(s, T.byeSec - 0.5, lively)
-    expect(farewell(s)).toEqual(GUEST_GOODBYES)
+    expect(farewell(s)).toEqual(bye)
     playSec(s, 0.6, lively)
-    expect(farewell(s)).toEqual([])
+    expect(farewell(s)).toBeNull()
   })
 
   it('ends at midnight with the stream: nothing runs overnight', () => {
@@ -243,5 +245,47 @@ describe('the visit', () => {
     expect(onCall(s)).toBe(false)
     expect(s.audience.inputs.guests).toBe(false)
     expect(s.audience.lifts).toEqual({})
+  })
+})
+
+// (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat" and "It doesn't have to be
+// both at once": one guest an event, never two events at once, and the guests take turns.
+describe('the roster', () => {
+  /** Accept each email as it comes and answer every line, until `n` events have been and gone. */
+  function events(n: number): GameEvent[] {
+    const s = codeStream()
+    const all: GameEvent[] = []
+    for (let i = 0; i < n; i++) {
+      invited(s)
+      accept(s)
+      all.push(...playUntil(s, (x) => !onCall(x), answering))
+      if (s.clock.sec > 120) act(s, { type: 'clock/endStream' }, { type: 'clock/nextDay' }, { type: 'clock/goLive' })
+    }
+    return all
+  }
+
+  it('brings one guest an event, never two at once, each in turn before anyone comes twice', () => {
+    const all = events(ROSTER.length + 2)
+    const came = all.filter((e) => e.type === 'guests/arrive').map((e) => e.guest)
+    expect(came).toEqual([...ROSTER.map((g) => g.id), ROSTER[0].id, ROSTER[1].id])
+    let on: string | null = null
+    for (const e of all) {
+      if (e.type === 'guests/arrive') {
+        expect(on).toBeNull()
+        on = e.guest
+      } else if (e.type === 'guests/leave') on = null
+      else if (e.type === 'guests/line') expect(e.guest).toBe(on)
+    }
+  })
+
+  it('starts no second event over one already on', () => {
+    const s = codeStream()
+    invited(s)
+    accept(s)
+    const guest = s.guests.visit!.guest
+    startVisit(s, { guest: ROSTER[3].id, seconds: 180, credit: 15_000, interest: 15, workers: 8 })
+    expect(s.guests.visit!.guest).toBe(guest)
+    expect(s.guests.visits).toBe(1)
+    expect(s.money.credit).toBe(15_000)
   })
 })

@@ -30,7 +30,7 @@ function wordsOutsidePanels(html: string): string[] {
 /** A mid-run day the expert played reading its mail, with the guests on call. */
 function guestDay(): GameState {
   const s = fixtureState('bench')
-  s.guests.buzz = 100
+  s.guests.meter = 100
   playDay(s, makeBot({ ...PROFILES.expert, mail: 'answer' }, 7))
   return s
 }
@@ -44,7 +44,7 @@ describe('the night summary', () => {
   it('says how the day went: the guests, the fans won, and the receipt adds up', () => {
     const s = guestDay()
     const html = draw(s)
-    expect(html).toContain('Potoooooooo and trq212 on call, 8 of 8 answered')
+    expect(html).toMatch(/Potoooooooo on call, (\d+) of \1 answered/)
     expect(html).toContain('came with the guests')
     expect(html).toContain('Next day')
     const r = receipt(s)

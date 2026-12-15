@@ -1,7 +1,7 @@
 // The private toasts the mail and the guests raise (look.md section 9: over chat, never in the frame): mail arriving
 // live, a deal paid or pulled, a scam's cost, a guest left on read, the buzz meter passing a quarter.
 import { useEffect } from 'react'
-import { AD_TEXT, GUESTS, INBOX_TEXT, MAIL_BY_ID, VISIT_TEXT } from '../../../content/mail'
+import { AD_TEXT, INBOX_TEXT, MAIL_BY_ID, VISIT_TEXT } from '../../../content/mail'
 import type { GameEvent, GameState } from '../../../sim/types'
 import { fmtMoney } from '../../format'
 import { onEvents } from '../../store'
@@ -40,10 +40,14 @@ export function mailToast(ev: GameEvent, s: GameState): ToastInput | null {
     case 'inbox/dealMissed':
       return { title: AD_TEXT.missed.replace('{sponsor}', MAIL_BY_ID[ev.def]!.from.name), tone: 'bad' }
     case 'guests/arrive':
-      return { title: money(VISIT_TEXT.creditToast, s.money.credit), detail: VISIT_TEXT.alertArrive, tone: 'good' }
+      return {
+        title: money(VISIT_TEXT.creditToast, s.money.credit),
+        detail: VISIT_TEXT.alertArrive.replace('{name}', ev.guest),
+        tone: 'good',
+      }
     case 'guests/missed':
-      return { title: VISIT_TEXT.missToast.replace('{name}', GUESTS[ev.guest].name), tone: 'bad' }
-    case 'guests/buzz':
+      return { title: VISIT_TEXT.missToast.replace('{name}', ev.guest), tone: 'bad' }
+    case 'guests/meter':
       return { title: `${VISIT_TEXT.buzz} ${ev.step}`, detail: VISIT_TEXT.buzzLine, tone: 'info' }
     default:
       return null

@@ -1,6 +1,6 @@
-// The guests (SPEC section 7, stream.md section 13): a buzz meter that code on stream at good interest fills, their
-// email when it is full, and the visit: for 180 s Potoooooooo and trq212 are on call and in chat, and their lines want
-// answers. Chat draws their lines from this slice and the guests/line event; the call tiles are drawn by the UI.
+// The guest events (SPEC section 12): a meter that code on stream at good interest fills; when it is full, the next
+// guest on the roster emails; accepting starts the event: for 180 s that guest is on call and in chat, and their
+// lines want answers. Chat draws their lines from the guests/line event; the call tile is drawn by the UI.
 import type { GuestId } from '../../../content/mail'
 import type { Via } from '../senses/types'
 
@@ -13,10 +13,12 @@ export interface OpenLine {
   until: number // clock sec its answer window closes
 }
 
+/** One guest event: one guest, one call tile. Never two at once. */
 export interface Visit {
+  guest: GuestId
   startedAt: number // clock sec
   endsAt: number // clock sec; each missed line brings it closer
-  next: number // index into GUEST_LINES of the next line
+  hello: boolean // the greeting has been said
   nextAt: number // clock sec the next line may open
   open: OpenLine | null
   answered: number
@@ -26,7 +28,8 @@ export interface Visit {
 
 /** One stream's record, for the summary. */
 export interface GuestsDay {
-  buzzOpen: number
+  meterOpen: number
+  guest: GuestId | null // who came today
   visitSec: number // seconds they were on call today
   lines: number
   answered: number
@@ -34,20 +37,23 @@ export interface GuestsDay {
   missed: number
 }
 
-/** none: nothing asked. due: buzz is full and the email waits for a stretch of stream it fits. sent: in the inbox. */
+/** none: nothing asked. due: the meter is full and the email waits for a stretch of stream it fits. sent: in the inbox. */
 export type InviteState = 'none' | 'due' | 'sent'
 
 export interface GuestsState {
-  buzz: number // 0..100 for the whole run: the visible meter
-  told: number // the last quarter of buzz announced (0, 25, 50, 75, 100), so each is said once
+  meter: number // 0..100: the visible meter; full, the next guest writes
+  told: number // the last quarter of the meter announced (0, 25, 50, 75, 100), so each is said once
+  next: GuestId // whose email the meter brings
   invite: InviteState
-  asked: number // invites sent this run: the second one says "again"
   visit: Visit | null
-  visits: number // this run; they come once
-  bye: number | null // clock sec the call ended: the tiles keep their goodbyes for byeSec
-  workers: number // extra agents allowed while they are on call
-  agentMoments: number[] // ids of agent moments chat saw: reacting to one adds buzz
-  tier: number // the tier last seen live, so a new one adds buzz once
+  visits: number // events this run
+  came: Record<GuestId, number> // events each guest has had this run
+  asked: Record<GuestId, number> // emails each guest has sent this run
+  said: Record<GuestId, number> // lines each guest has said this run: their next event goes on from there
+  agentMoments: number[] // ids of agent moments chat saw: reacting to one fills the meter
+  tier: number // the tier last seen live, so a new one fills the meter once
+  bye: { at: number; guest: GuestId } | null // the call ended at this clock sec: the tile keeps the goodbye for byeSec
+  workers: number // extra agents allowed while a guest is on call
   today: GuestsDay
   yesterday: GuestsDay | null
 }
@@ -55,14 +61,14 @@ export interface GuestsState {
 export type GuestsAction = { type: 'guests/answer'; id: number; option: 0 | 1 | 2 } // a reply picked for a line
 
 export type GuestsEvent =
-  | { type: 'guests/buzz'; buzz: number; step: number } // the meter passed a quarter: chat drops hints
-  | { type: 'guests/invite'; again: boolean } // the inbox delivers the guests' email
-  | { type: 'guests/arrive'; seconds: number }
+  | { type: 'guests/meter'; meter: number; step: number; guest: GuestId } // the meter passed a quarter
+  | { type: 'guests/invite'; guest: GuestId } // the inbox delivers the guest's email
+  | { type: 'guests/arrive'; guest: GuestId; seconds: number }
   | { type: 'guests/line'; id: number; line: string; guest: GuestId; text: string; setup?: string; until: number }
   | { type: 'guests/answered'; id: number; guest: GuestId; right: boolean; via: Via | 'reply' }
   | { type: 'guests/missed'; id: number; guest: GuestId } // left on read: the call gets shorter
   | { type: 'guests/bye'; guest: GuestId; line: string; text: string } // as the call ends, before guests/leave
-  | { type: 'guests/leave'; answered: number; missed: number }
+  | { type: 'guests/leave'; guest: GuestId; answered: number; missed: number }
 
 export interface GuestsTypes {
   slice: GuestsState

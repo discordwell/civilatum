@@ -55,6 +55,7 @@ export function turnLine(s: GameState): string {
     deadAir: Math.round(s.senses.today.deadAirSec),
     spent: fmtMoney(tokens),
     peak: fmtInt(a.peakViewers),
+    guest: s.guests.today.guest ?? '',
   })
 }
 
@@ -67,7 +68,7 @@ export function happened(s: GameState): string[] {
   const out: string[] = []
   if (tierAt(s.audience.inputs.progress * 10_000) > tierAt(a.openProgress * 10_000))
     out.push(fill(e.tier, { build: buildOf(s.audience.inputs.progress) }))
-  if (g.visitSec > 0) out.push(fill(e.guests, { answered: g.answered, lines: g.lines }))
+  if (g.visitSec > 0) out.push(fill(e.guests, { guest: g.guest ?? '', answered: g.answered, lines: g.lines }))
   if (box.dealsDone + box.dealsMissed > 0) out.push(fill(e.deals, { done: box.dealsDone, missed: box.dealsMissed }))
   if (box.scammed > 0) out.push(fill(e.scams, { amount: fmtMoney(box.scammed) }))
   const v = s.senses.today
@@ -225,7 +226,7 @@ function Progress({ s }: { s: GameState }) {
   const from = pct(s.audience.today.openProgress)
   const to = pct(s.audience.inputs.progress)
   const g = s.guests
-  const buzz = g.visits === 0 && g.buzz >= 25
+  const buzz = g.meter >= 25 || g.invite !== 'none'
   return (
     <section className="sm-sum-progress" data-panel>
       <div className="build">
@@ -244,9 +245,9 @@ function Progress({ s }: { s: GameState }) {
         <div className="buzz">
           <span className="label">{SUMMARY_TEXT.buzz}</span>
           <span className="bar">
-            <i style={{ width: `${g.buzz}%` }} />
+            <i style={{ width: `${g.meter}%` }} />
           </span>
-          <b>{Math.floor(g.buzz)}</b>
+          <b>{Math.floor(g.meter)}</b>
         </div>
       )}
     </section>

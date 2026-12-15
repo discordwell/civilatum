@@ -87,7 +87,7 @@ export const SUMMARY_TEXT = {
   noClip: 'No reactions, no clip.',
   events: {
     tier: '{build} came out',
-    guests: 'Potoooooooo and trq212 on call, {answered} of {lines} answered',
+    guests: '{guest} on call, {answered} of {lines} answered',
     deals: 'Sponsors: {done} paid, {missed} pulled',
     scams: 'Scammed out of {amount}',
     mail: '{n} new emails, {open} waiting',
@@ -102,7 +102,7 @@ export type TurnWhen = 'died' | 'guests' | 'scammed' | 'tierUp' | 'silent' | 'bi
 
 export const TURN_LINES: Record<TurnWhen, string> = {
   died: 'The agents kept working through it. Nobody was watching.',
-  guests: 'Potoooooooo and trq212 dropped by. Chat watched code on purpose.',
+  guests: '{guest} dropped by. Chat watched code on purpose.',
   scammed: 'You paid {amount} to a stranger. The tell was right there.',
   tierUp: '{build} came out. Chat said GOTY. Chat says that a lot.',
   silent: '{deadAir} seconds of silence. Chat noticed every one of them.',

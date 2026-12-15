@@ -16,7 +16,7 @@ const SEEDS = [1, 2, 3, 4, 5]
 /** A mid-run bench (day 6, code worn to 0.35, the game at tier 3) where the buzz meter filled yesterday. */
 function chased(seed: number): GameState {
   const s = fixtureState('bench', seed)
-  s.guests.buzz = 100
+  s.guests.meter = 100
   return s
 }
 

@@ -199,7 +199,7 @@ function Reading({ s, m, focused, onAir }: { s: GameState; m: Mail; focused: boo
             </span>
             <div>
               <b>{INBOX_TEXT.grantCard.title}</b>
-              <span>{INBOX_TEXT.grantCard.line}</span>
+              <span>{INBOX_TEXT.grantCard.line.replace('{name}', d.from.name)}</span>
             </div>
           </div>
           {actions}
