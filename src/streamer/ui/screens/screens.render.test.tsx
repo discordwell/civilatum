@@ -52,6 +52,14 @@ describe('the night summary', () => {
     expect(sum).toBeCloseTo(r.net, 0)
   })
 
+  // (user, 2026-12-15) "All emails have to be responded to within a day." The summary counts the ones that lapsed.
+  it('counts the mail that went unanswered', () => {
+    const s = fixtureState('bench')
+    playDay(s, makeBot(PROFILES.keys, 3)) // never opens the inbox
+    expect(s.inbox.today.lapsed).toBeGreaterThan(0)
+    expect(draw(s)).toContain(`${s.inbox.today.lapsed} emails went unanswered`)
+  })
+
   it('keeps to 45 words outside its panels, on a good day and a dead one', () => {
     const good = wordsOutsidePanels(renderToStaticMarkup((loadState(guestDay()), <SummaryScreen />)))
     expect(good.length, good.join(' ')).toBeLessThanOrEqual(BUDGET)

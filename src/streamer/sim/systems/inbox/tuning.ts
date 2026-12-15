@@ -17,6 +17,8 @@ export const INBOX = {
   mashChars: 3,
   /** An ad read takes this long of talking on stream. */
   adReadSec: 5,
+  /** A mail that arrives this close to the end of a stream is due by the end of the next one. */
+  lateSec: 60,
   /** A missed deal: that sponsor writes nothing for this many days. */
   pulledDays: 2,
   /** The inbox in the stream box this long sends the "new sign-in" notice. */

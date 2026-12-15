@@ -964,6 +964,9 @@ export const INBOX_TEXT = {
     title: 'Free tokens for half a day',
     line: '{name} joins the stream for 180 seconds.',
   },
+  // (user, 2026-12-15) "All emails have to be responded to within a day." Each waiting mail says how long it has: due
+  // today, then a countdown in its last 60 s; one that came late in a stream is due tomorrow.
+  due: { today: 'due today', tomorrow: 'due tomorrow' },
   mashHint: 'Type to write the reply',
   sendHint: 'Send',
   onAirWarning: 'Chat can read this',

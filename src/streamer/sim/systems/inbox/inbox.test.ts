@@ -7,6 +7,7 @@ import {
 } from '../../testkit'
 import type { GameState } from '../../types'
 import { sourceValue } from '../audience'
+import { CLOCK } from '../clock'
 import { GACHA } from '../gacha'
 import { INBOX, deliver, replyOf } from './index'
 
@@ -291,10 +292,63 @@ describe('a mail with its own clock', () => {
     reachTier(s, 2)
     playSec(s, 0.2, talking)
     const bonus = s.inbox.mail.find((m) => m.def === 'milestone-bonus')!
-    expect(bonus.due).toBeCloseTo(bonus.at + 60, 5)
+    expect(bonus.due.day).toBe(1)
+    expect(bonus.due.sec).toBeCloseTo(bonus.at + 60, 5)
     playSec(s, 61, talking)
     expect(s.inbox.mail.find((m) => m.id === bonus.id)!.state).toBe('lapsed')
     act(s, { type: 'inbox/open', id: bonus.id }, { type: 'inbox/choose', id: bonus.id, choice: 0 })
     expect(s.money.today.income.payouts).toBe(0)
+  })
+})
+
+// (user, 2026-12-15) "All emails have to be responded to within a day."
+describe('every mail has a clock', () => {
+  it('is due by the end of the stream day it arrives in, and lapses then unanswered', () => {
+    const s = live()
+    playSec(s, 100, talking)
+    deliver(s, 'twitch-payout', s.clock.sec)
+    const m = s.inbox.mail.at(-1)!
+    expect(m.due).toEqual({ day: 1, sec: CLOCK.liveSec })
+    playUntil(s, () => false, talking)
+    expect(m.state).toBe('lapsed')
+    expect(s.inbox.today.lapsed).toBeGreaterThanOrEqual(1)
+    expect(s.money.today.income.payouts).toBe(0) // a lapsed payout's money is gone
+  })
+
+  it('arriving in the last 60 s of a stream, or overnight, is due by the end of the next stream day', () => {
+    const s = live()
+    playSec(s, CLOCK.liveSec - INBOX.lateSec + 5, talking)
+    deliver(s, 'twitch-payout', s.clock.sec)
+    const late = s.inbox.mail.at(-1)!
+    expect(late.due).toEqual({ day: 2, sec: CLOCK.liveSec })
+    playUntil(s, () => false, talking)
+    expect(late.state).toBe('unread')
+    nextDay(s)
+    const overnight = s.inbox.mail.filter((x) => x.day === 2 && x.at === -1)
+    expect(overnight.length).toBeGreaterThan(0)
+    for (const x of overnight) expect(x.due).toEqual({ day: 2, sec: CLOCK.liveSec })
+    playStream(s, talking)
+    expect(late.state).toBe('lapsed')
+    for (const x of overnight) expect(x.state).toBe('lapsed')
+  })
+
+  it('is answered by any choice, archive included', () => {
+    const s = live()
+    const id = arrive(s, 'fan-grandma')
+    const archive = MAIL_BY_ID['fan-grandma']!.choices.findIndex((c) => c.verb === 'archive')
+    act(s, { type: 'inbox/choose', id, choice: archive })
+    playUntil(s, () => false, talking)
+    expect(s.inbox.mail.find((m) => m.id === id)!.state).toBe('done')
+  })
+
+  it("a guest's email let lapse turns the guest down", () => {
+    const s = live()
+    s.guests.meter = 99.99
+    playUntil(s, (x) => x.inbox.mail.some((m) => m.kind === 'invite'), talking, 30)
+    const invite = s.inbox.mail.find((m) => m.kind === 'invite')!
+    playSec(s, 61, talking)
+    expect(invite.state).toBe('lapsed')
+    expect(s.guests.meter).toBeLessThanOrEqual(51)
+    expect(s.guests.invite).toBe('none')
   })
 })

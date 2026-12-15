@@ -65,7 +65,7 @@ export const SHOP_TEXT = {
   short: '{price} · {amount} short',
   live: 'Buy upgrades before the stream',
   cap: 'Agents at once',
-  guests: '+8 while the guests are on call',
+  guests: '+8 while a guest is on call',
   tech: 'Harness tech',
 } as const
 
@@ -97,6 +97,12 @@ export const SUMMARY_TEXT = {
   },
 } as const
 
+// (user, 2026-12-15) "All emails have to be responded to within a day." The summary counts the ones that lapsed.
+export const SUMMARY_MAIL_TEXT = {
+  lapsed: '{n} emails went unanswered',
+  lapsedOne: '1 email went unanswered',
+} as const
+
 /** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */
 export type TurnWhen = 'died' | 'guests' | 'scammed' | 'tierUp' | 'silent' | 'bigSpend' | 'bestDay' | 'ended' | 'quiet'
 
@@ -126,7 +132,7 @@ export const CLIP_NAMES: Record<string, string> = {
   tier: 'New build',
   agent: 'Agent moment',
   escapeOwner: 'How to escape my owner',
-  guests: 'The guests arrive',
+  guests: 'A guest arrives',
   'two-track': 'HOW',
 }
 

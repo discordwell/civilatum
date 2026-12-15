@@ -2,7 +2,7 @@
 // the viewers and fans it won or lost, what happened, and the day's receipt. Under them the build's progress and,
 // once it means something, the meter that brings the next guest. Outside the panels it keeps to look.md's 45 words.
 import { tierAt } from '../../builds/ladder'
-import { CLIP_NAMES, DAY_RECEIPT, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
+import { CLIP_NAMES, DAY_RECEIPT, SUMMARY_MAIL_TEXT as LAPSED, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
 import type { TurnWhen } from '../../content/screens'
 import { dayAverages } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
@@ -55,7 +55,7 @@ export function turnLine(s: GameState): string {
     deadAir: Math.round(s.senses.today.deadAirSec),
     spent: fmtMoney(tokens),
     peak: fmtInt(a.peakViewers),
-    guest: s.guests.today.guest ?? '',
+    guest: s.guests.today.guests.join(' and '),
   })
 }
 
@@ -68,7 +68,8 @@ export function happened(s: GameState): string[] {
   const out: string[] = []
   if (tierAt(s.audience.inputs.progress * 10_000) > tierAt(a.openProgress * 10_000))
     out.push(fill(e.tier, { build: buildOf(s.audience.inputs.progress) }))
-  if (g.visitSec > 0) out.push(fill(e.guests, { guest: g.guest ?? '', answered: g.answered, lines: g.lines }))
+  if (g.visitSec > 0) out.push(fill(e.guests, { guest: g.guests.join(' and '), answered: g.answered, lines: g.lines }))
+  if (box.lapsed > 0) out.push(fill(box.lapsed === 1 ? LAPSED.lapsedOne : LAPSED.lapsed, { n: box.lapsed }))
   if (box.dealsDone + box.dealsMissed > 0) out.push(fill(e.deals, { done: box.dealsDone, missed: box.dealsMissed }))
   if (box.scammed > 0) out.push(fill(e.scams, { amount: fmtMoney(box.scammed) }))
   const v = s.senses.today

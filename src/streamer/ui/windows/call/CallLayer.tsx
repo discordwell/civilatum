@@ -8,6 +8,7 @@ import { GUESTS, VISIT_TEXT } from '../../../content/mail'
 import type { GuestId, GuestSaid } from '../../../content/mail'
 import { camCorner, rectPx } from '../../../sim/systems/desk'
 import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
+import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
 import { prefillSay, sayLine } from '../../say'
@@ -198,7 +199,8 @@ function EdgeTags({ s }: { s: GameState }) {
 /** Seconds left on the guest's email. */
 function inviteLeft(s: GameState): number {
   const m = s.inbox.mail.find((x) => x.kind === 'invite' && (x.state === 'unread' || x.state === 'read'))
-  return m?.due !== null && m?.due !== undefined ? Math.max(0, m.due - s.clock.sec) : 0
+  const left = m ? timeLeft(s, m) : 0
+  return left === 'tomorrow' ? 0 : left
 }
 
 export function CallLayer({ s }: { s: GameState }) {

@@ -6,7 +6,9 @@ import { MAIL_BY_ID } from '../../../content/mail'
 import type { MailDef } from '../../../content/mail'
 import type { Action, GameState } from '../../types'
 import { openLine } from '../guests'
+import { CLOCK } from '../clock'
 import { replyOf, waiting } from './index'
+import type { Mail } from './types'
 
 /** What the bot does with the guests: answer their lines, accept and then leave them on read, or turn them down. */
 export type GuestPolicy = 'answer' | 'ignore' | 'decline'
@@ -37,7 +39,12 @@ function pick(s: GameState, d: MailDef, policy: GuestPolicy): number {
     if (e?.do === 'onAir' && s.audience.share[e.source] >= e.share && !e.betLevel) return accept
     return index('archive')
   }
-  return index('archive')
+  // Regression (build-events-w3c): a fan's gift has only Claim, so "archive" was -1 and the bot chose nothing, then
+  // picked the same mail at every look and answered no other mail that day. Now that unanswered mail lapses, it shows.
+  const claim = index('claim')
+  if (claim >= 0) return claim
+  const archive = index('archive')
+  return archive >= 0 ? archive : d.choices.findIndex((c) => !c.decoy)
 }
 
 export function mailActions(s: GameState, bot: MailBot): Action[] {
@@ -63,9 +70,14 @@ export function mailActions(s: GameState, bot: MailBot): Action[] {
   if (bot.working === null) {
     if (now < bot.nextLook) return out
     bot.nextLook = now + LOOK_EVERY_SEC
-    // The guests' email first, then money, then the rest, oldest first.
+    // (user, 2026-12-15) "All emails have to be responded to within a day." The guest's email first, then the
+    // soonest due, money first among equals, so every mail is answered in time.
     const order = (k: string): number => (k === 'invite' ? 0 : k === 'payout' || k === 'tokens' ? 1 : 2)
-    const next = [...waiting(s)].sort((a, b) => order(a.kind) - order(b.kind))[0]
+    const due = (m: Mail): number => m.due.day * CLOCK.liveSec + m.due.sec
+    const first = (m: Mail): number => Math.min(order(m.kind), 1)
+    const next = [...waiting(s)].sort(
+      (a, b) => first(a) - first(b) || due(a) - due(b) || order(a.kind) - order(b.kind),
+    )[0]
     if (!next) return out
     bot.working = next.id
     out.push({ type: 'inbox/open', id: next.id })

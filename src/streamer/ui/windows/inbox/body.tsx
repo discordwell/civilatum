@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { INBOX_TEXT } from '../../../content/mail'
 import type { MailChoice, MailDef } from '../../../content/mail'
-import { replyOf, unreadCount, waiting } from '../../../sim/systems/inbox'
+import { replyOf, timeLeft, unreadCount, waiting } from '../../../sim/systems/inbox'
 import type { Deal, Mail } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
@@ -64,9 +64,9 @@ function Avatar({ d, size = 28 }: { d: MailDef; size?: number }) {
   )
 }
 
-/** A mail's own clock, as a ring that empties. */
-function DueRing({ left, total }: { left: number; total: number }) {
-  const f = Math.max(0, Math.min(1, left / total))
+/** The last minute of a mail's clock, as a ring that empties. */
+function DueRing({ left }: { left: number }) {
+  const f = Math.max(0, Math.min(1, left / LAST_MINUTE))
   return (
     <span className={`sm-mail-due${left < 15 ? ' late' : ''}`} style={{ ['--f' as string]: f.toFixed(3) }}>
       {fmtTimer(left)}
@@ -74,9 +74,18 @@ function DueRing({ left, total }: { left: number; total: number }) {
   )
 }
 
+const LAST_MINUTE = 60
+
+/** How long a waiting mail has: due today or tomorrow, and a countdown in its last 60 s of a live stream. */
+function Due({ s, m }: { s: GameState; m: Mail }) {
+  const left = timeLeft(s, m)
+  if (left === 'tomorrow') return <span className="sm-mail-dueby">{INBOX_TEXT.due.tomorrow}</span>
+  if (s.clock.phase === 'live' && left <= LAST_MINUTE) return <DueRing left={left} />
+  return <span className="sm-mail-dueby today">{INBOX_TEXT.due.today}</span>
+}
+
 function Row({ s, m, open }: { s: GameState; m: Mail; open: boolean }) {
   const d = defOf(m)
-  const left = m.due !== null && pending(m) && s.clock.phase === 'live' ? m.due - s.clock.sec : null
   return (
     <li
       className={`sm-mail-row${m.state === 'unread' ? ' unread' : ''}${open ? ' sel' : ''}${pending(m) ? '' : ' done'}`}
@@ -87,11 +96,7 @@ function Row({ s, m, open }: { s: GameState; m: Mail; open: boolean }) {
       <div className="sm-mail-row-main">
         <div className="sm-mail-from">
           <span className="name">{d.from.name}</span>
-          {left !== null ? (
-            <DueRing left={left} total={d.dueSec ?? 60} />
-          ) : (
-            <span className="when">{whenLabel(m, s.clock.day)}</span>
-          )}
+          {pending(m) ? <Due s={s} m={m} /> : <span className="when">{whenLabel(m, s.clock.day)}</span>}
         </div>
         <div className="sm-mail-subj">
           {d.label === 'Sponsor' || d.label === 'Collab' || d.label === 'Money' ? (
@@ -107,7 +112,7 @@ function Row({ s, m, open }: { s: GameState; m: Mail; open: boolean }) {
 
 /** What a finished mail's choice came to, in a few words. */
 function outcome(m: Mail, d: MailDef): string {
-  if (m.state === 'lapsed') return 'Its clock ran out.'
+  if (m.state === 'lapsed') return 'Its clock ran out. It went unanswered.'
   const c = m.chose === null ? undefined : d.choices[m.chose]
   if (!c) return ''
   if (c.verb === 'archive') return 'Archived.'
@@ -158,7 +163,6 @@ function Reading({ s, m, focused, onAir }: { s: GameState; m: Mail; focused: boo
   const open = pending(m)
   const reply = replyOf(d)
   const deal = s.inbox.deals.find((x) => x.mail === m.id)
-  const left = m.due !== null && open && s.clock.phase === 'live' ? m.due - s.clock.sec : null
   const actions = (
     <div className="sm-mail-acts">
       {d.choices.map((c, i) => (
@@ -177,7 +181,7 @@ function Reading({ s, m, focused, onAir }: { s: GameState; m: Mail; focused: boo
           <br />
           <span>to me · {whenLabel(m, s.clock.day)}</span>
         </div>
-        {left !== null && <DueRing left={left} total={d.dueSec ?? 60} />}
+        {open && <Due s={s} m={m} />}
       </div>
       <div className="sm-mail-text">
         {fill(d.body, m)

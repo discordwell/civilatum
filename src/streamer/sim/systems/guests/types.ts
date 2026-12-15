@@ -30,7 +30,7 @@ export interface Visit {
 /** One stream's record, for the summary. */
 export interface GuestsDay {
   meterOpen: number
-  guest: GuestId | null // who came today
+  guests: GuestId[] // who came today, in order
   visitSec: number // seconds they were on call today
   lines: number
   answered: number
@@ -63,7 +63,7 @@ export type GuestsAction = { type: 'guests/answer'; id: number; option: 0 | 1 | 
 export type GuestsEvent =
   | { type: 'guests/meter'; meter: number; step: number; guest: GuestId } // the meter passed a quarter
   | { type: 'guests/invite'; guest: GuestId } // the inbox delivers the guest's email
-  | { type: 'guests/arrive'; guest: GuestId; seconds: number }
+  | { type: 'guests/arrive'; guest: GuestId; seconds: number; credit: number }
   | { type: 'guests/line'; id: number; line: string; guest: GuestId; text: string; setup?: string; until: number }
   | { type: 'guests/answered'; id: number; guest: GuestId; right: boolean; via: Via | 'reply' }
   | { type: 'guests/missed'; id: number; guest: GuestId } // left on read: the call gets shorter

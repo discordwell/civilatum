@@ -8,10 +8,11 @@ import type { Dice } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, bump, feedAudience, openMoment } from '../audience'
+import { CLOCK } from '../clock'
 import { setMeter, startVisit } from '../guests'
 import { charge, earn, giftCredit } from '../money'
 import { INBOX } from './tuning'
-import type { Deal, InboxDay, Mail, MailVars } from './types'
+import type { Deal, Due, InboxDay, Mail, MailVars } from './types'
 
 export { INBOX }
 
@@ -21,8 +22,25 @@ const pending = (m: Mail): boolean => m.state === 'unread' || m.state === 'read'
 const isInbox = (a: Action): a is Extract<Action, { type: `inbox/${string}` }> => a.type.startsWith('inbox/')
 
 const freshDay = (): InboxDay => ({
-  arrived: 0, answered: 0, paid: 0, credit: 0, scammed: 0, dealsDone: 0, dealsMissed: 0,
+  arrived: 0, answered: 0, lapsed: 0, paid: 0, credit: 0, scammed: 0, dealsDone: 0, dealsMissed: 0,
 })
+
+/**
+ * When a mail arriving now lapses. (user, 2026-12-15) "All emails have to be responded to within a day." It is due by
+ * the end of the stream day it arrives in; one that arrives in the stream's last 60 s, or overnight, by the end of the
+ * next stream day. A mail with a shorter clock of its own keeps it, cut at the stream's end: nothing runs overnight.
+ * Overnight mail is delivered at dawn, already on the next stream day.
+ */
+function dueOf(s: GameState, at: number, own: number | undefined): Due {
+  const day = s.clock.day
+  const late = at > CLOCK.liveSec - INBOX.lateSec
+  if (own !== undefined) return { day, sec: Math.min(CLOCK.liveSec, Math.max(0, at) + own) }
+  return { day: late ? day + 1 : day, sec: CLOCK.liveSec }
+}
+
+/** The mail's clock has run out. */
+const pastDue = (s: GameState, m: Mail): boolean =>
+  s.clock.day > m.due.day || (s.clock.day === m.due.day && s.clock.sec >= m.due.sec)
 
 /** The inbox's dice, kept in its slice: rolling them never moves the game's. */
 function dice(s: GameState): Dice {
@@ -67,7 +85,8 @@ export const inboxSystem: System = {
   },
   onGoLive(s) {
     const box = s.inbox
-    box.today = freshDay()
+    // The morning's mail is today's mail: the summary counts it with the stream's, beside the ones that lapsed.
+    box.today = { ...freshDay(), arrived: box.today.arrived, answered: box.today.answered }
     box.nextAt = randRange(dice(s), INBOX.firstSec[0], INBOX.firstSec[1])
     box.onAirSec = 0
     box.burn = [0]
@@ -90,7 +109,7 @@ export const inboxSystem: System = {
     if (s.money.tokens >= INBOX.spentAlert) deliverTriggered(s, 'spent10k', now)
     box.onAirSec = s.audience.share.inbox > 0 ? box.onAirSec + dt : 0
     if (box.onAirSec >= INBOX.onAirNoticeSec) deliverTriggered(s, 'inboxOnAir', now)
-    for (const m of box.mail) if (m.due !== null && m.due < now && pending(m)) lapse(s, m)
+    for (const m of box.mail) if (pending(m) && pastDue(s, m)) lapse(s, m)
     for (const d of [...box.deals]) keepDeal(s, d, dt)
     feedAudience(s, { adRead: box.deals.some((d) => d.kind === 'adRead' && d.reading) })
   },
@@ -135,8 +154,7 @@ export const inboxSystem: System = {
     else if (ev.type === 'guests/leave') deliverTriggered(s, 'guestsLeft', s.clock.sec)
     else if (ev.type === 'money/out' && ev.kind === 'tokens' && s.clock.phase === 'live') burn(s, ev.amount)
   },
-  // Midnight: the deals still open are settled, a mail with its own clock lapses, and the guests' email waits for the
-  // next stream with the time it had left.
+  // Midnight: the deals still open are settled, and every mail due today and still waiting lapses.
   onDayEnd(s) {
     const box = s.inbox
     for (const d of box.deals) {
@@ -145,11 +163,7 @@ export const inboxSystem: System = {
     }
     box.deals = []
     feedAudience(s, { adRead: false })
-    for (const m of box.mail) {
-      if (m.due === null || !pending(m)) continue
-      if (m.kind === 'invite') m.due = Math.max(INBOX.firstSec[1], m.due - s.clock.sec)
-      else lapse(s, m)
-    }
+    for (const m of box.mail) if (pending(m) && m.due.day <= s.clock.day) lapse(s, m)
   },
 }
 
@@ -215,7 +229,7 @@ export function deliver(s: GameState, def: string, at: number): void {
     day: s.clock.day,
     at,
     state: 'unread',
-    due: d.dueSec !== undefined ? Math.max(0, at) + d.dueSec : null,
+    due: dueOf(s, at, d.dueSec),
     vars: varsNow(s),
     chose: null,
     typed: 0,
@@ -262,9 +276,13 @@ function choose(s: GameState, id: number, index: number): void {
   emit(s, { type: 'inbox/chose', id, def: m.def, choice: index })
 }
 
-/** A mail whose clock ran out lapses as if archived: the archive choice's effects happen (the invite's meter). */
+/**
+ * A mail whose clock ran out lapses with its turn-down effects: the archive choice's (the invite's meter), or none
+ * when it had nothing to turn down (a payout's money is simply gone).
+ */
 function lapse(s: GameState, m: Mail): void {
   m.state = 'lapsed'
+  s.inbox.today.lapsed++
   const archived = MAIL_BY_ID[m.def]!.choices.find((c) => c.verb === 'archive')
   for (const e of archived?.effects ?? []) apply(s, m, e)
   emit(s, { type: 'inbox/lapsed', id: m.id, def: m.def })
@@ -392,5 +410,14 @@ function burn(s: GameState, amount: number): void {
 
 /** Mail still wanting a choice: unread or read and not answered. */
 export const waiting = (s: GameState): Mail[] => s.inbox.mail.filter(pending)
+
+/**
+ * How long a waiting mail has: 'tomorrow' when it is due on a later stream day, else the live seconds left today (the
+ * whole stream on the bench before it).
+ */
+export function timeLeft(s: GameState, m: Mail): number | 'tomorrow' {
+  if (m.due.day > s.clock.day) return 'tomorrow'
+  return Math.max(0, m.due.sec - (s.clock.phase === 'live' ? s.clock.sec : 0))
+}
 
 export const unreadCount = (s: GameState): number => s.inbox.mail.filter((m) => m.state === 'unread').length

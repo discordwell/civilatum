@@ -23,7 +23,7 @@ export { GUESTS_TUNING }
 const T = GUESTS_TUNING
 
 const freshDay = (meter: number): GuestsDay => ({
-  meterOpen: meter, guest: null, visitSec: 0, lines: 0, answered: 0, misread: 0, missed: 0,
+  meterOpen: meter, guests: [], visitSec: 0, lines: 0, answered: 0, misread: 0, missed: 0,
 })
 
 const perGuest = (): Record<GuestId, number> =>
@@ -268,7 +268,7 @@ export function startVisit(
   }
   g.visits++
   g.came[o.guest]++
-  g.today.guest = o.guest
+  g.today.guests = [...g.today.guests, o.guest]
   g.invite = 'none'
   g.meter = 0
   g.told = 0
@@ -280,7 +280,7 @@ export function startVisit(
   liftViewers(s, 'guests', T.viewerLift)
   fanBonusTonight(s, T.fanBonus)
   openMoment(s, { kind: 'guests', valence: 1, size: T.arriveSize })
-  emit(s, { type: 'guests/arrive', guest: o.guest, seconds: o.seconds })
+  emit(s, { type: 'guests/arrive', guest: o.guest, seconds: o.seconds, credit: o.credit })
   chatEcho(s, named(GUEST_EVENT_CHAT.arrive, o.guest), 4)
 }
 
