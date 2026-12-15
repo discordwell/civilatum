@@ -10,7 +10,7 @@ import { feedAudience, openMoment } from '../audience'
 import { publish } from '../clock'
 import { addPane, onAir, windowOf } from '../desk'
 import { BUILD } from './tuning'
-import type { BugStatus, BuildAction, BuildDay, BuildState, FeatureState } from './types'
+import type { BugStatus, BuildAction, BuildDay, FeatureState } from './types'
 
 export { BUILD }
 

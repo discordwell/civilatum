@@ -8,7 +8,7 @@ import { addPane, removePane } from '../desk'
 import { TIERS } from '../../../builds'
 import { bugsOf, featureOpen, unstamped } from '../build'
 import { notePromptKey } from '../senses'
-import { CARDS, RAW, SPELLS, presetHarness, runnable } from './cards'
+import { CARDS, presetHarness, runnable } from './cards'
 import {
   agentMoment,
   answer,

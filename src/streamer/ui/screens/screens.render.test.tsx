@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import { fixtureState } from '../../sim/fixtures'
-import { feedAudience } from '../../sim/systems/audience'
 import { DEAD_ENDINGS, SEASON_ENDINGS, WON_ENDINGS } from '../../content/screens'
 import type { GameState } from '../../sim/types'
 import { PhaseScreen } from '../App'
@@ -31,7 +30,6 @@ function wordsOutsidePanels(html: string): string[] {
 /** A mid-run day the expert played reading its mail, with the guests on call. */
 function guestDay(): GameState {
   const s = fixtureState('bench')
-  feedAudience(s, { tier: 3, progress: 0.31 })
   s.guests.buzz = 100
   playDay(s, makeBot({ ...PROFILES.expert, mail: 'answer' }, 7))
   return s

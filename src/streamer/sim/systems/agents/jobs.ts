@@ -2,7 +2,7 @@
 // wrong turns the player can steer, permission prompts that stop the lit card, and what lands on the build at the end
 // of each stage (harness.md 3 and 4). The system's index.ts turns actions into these calls.
 import { FEATURES, FEATURE_IDS } from '../../../builds'
-import type { BugId, FeatureId } from '../../../builds'
+import type { FeatureId } from '../../../builds'
 import {
   CARD_LINES,
   EXPLOSIONS,
