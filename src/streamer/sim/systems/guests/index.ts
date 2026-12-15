@@ -42,15 +42,19 @@ function nextGuest(g: GuestsState): GuestId {
 }
 
 /**
- * How far the build is behind the pace that publishes on the last day, 0 on pace or ahead, 1 at
- * T.behindFullDays of building behind it. The pace runs through live time: points due by now are the whole build's
- * share of the stream time spent so far.
+ * How far the build is behind the pace that publishes on the last day: the share of the points due by now that are
+ * missing, 0 on pace or ahead, 1 with nothing built. The pace runs through live time: points due by now are the whole
+ * build's share of the stream time spent so far. Over the first T.behindWarmDays the share is of those days' points,
+ * so the first minutes of a run, before anything could be built, do not read as a run thrown away.
+ *
+ * A share and not a count of days behind: a player who builds a little slower than the pace stays a little behind
+ * all run, where their days behind would grow with the run until the meter treated them like one who never codes.
  */
 export function behindPace(s: GameState): number {
-  const total = TIERS[TIERS.length - 1]!.points
-  const perDay = total / CLOCK.lastDay
+  const perDay = TIERS[TIERS.length - 1]!.points / CLOCK.lastDay
   const days = s.clock.day - 1 + s.clock.sec / CLOCK.liveSec
-  return clamp((days * perDay - s.build.points) / perDay / T.behindFullDays, 0, 1)
+  const missing = days * perDay - s.build.points
+  return clamp(missing / (Math.max(days, T.behindWarmDays) * perDay), 0, 1)
 }
 
 /** How long code has been off the stream, 0 just now, 1 at T.offFullSec of live time. */

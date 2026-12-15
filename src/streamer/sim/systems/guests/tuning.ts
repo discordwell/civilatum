@@ -6,9 +6,12 @@ export const GUESTS_TUNING = {
   // take advantage of it: go and make your own game." The meter fills with live time, faster the further the build is
   // behind the pace that publishes by day 20 and the longer code has been off the stream. Tuned with the bot: a player
   // on pace gets about three events a run, one who never codes one about every second day, the first by day 3.
-  fillPerSec: 0.025, // always, while live
-  behindPerSec: 0.165, // more, at T.behindFullDays of building behind the pace
-  behindFullDays: 2,
+  // Measured over 20 days (a bot held at a share of the pace, Gacha Gamblor on stream): on pace 3 (days 6, 12, 18),
+  // 90% of it 4, 60% 6, 40% 7, never coding 9. Regression (verify-events-w3c-r1): at 0.025 a player on pace waited
+  // 6.2 days an event and got two in 20.
+  fillPerSec: 0.034, // always, while live
+  behindPerSec: 0.165, // more, with nothing built (behindPace 1), in proportion to the share of the pace missing
+  behindWarmDays: 2, // the pace is measured over at least this many days, so a run's first minutes are not behind
   offPerSec: 0.02, // more, once code has been off the stream for T.offFullSec
   offFullSec: 180,
   codeShare: 0.25, // code at this share of the frame or more is code on stream

@@ -7,12 +7,14 @@
 // incentive to take some time and just take advantage of it: go and make your own game."
 import { describe, expect, it } from 'vitest'
 import { ROSTER } from '../../../content/mail'
+import { TIERS } from '../../../builds'
 import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
 import type { BotProfile } from '../../bot'
 import { createGame, drainOutbox } from '../../core'
 import { fixtureState } from '../../fixtures'
 import type { GameState } from '../../types'
 import { dayAverages, sourceValue } from '../audience'
+import { buildTo } from '../build'
 import { CLOCK } from '../clock'
 import { GACHA } from '../gacha'
 import { GAP_SEC } from '../../../gacha/engine'
@@ -129,14 +131,15 @@ interface RunOfGuests {
   overlap: boolean // a guest arrived while another was on call
 }
 
-/** Play a whole run of `days` from day 1 and note each guest's email and who came. */
-function run(profile: BotProfile, seed: number, days: number): RunOfGuests {
+/** Play a whole run of `days` from day 1 and note each guest's email and who came. `hold` runs after every tick. */
+function run(profile: BotProfile, seed: number, days: number, hold?: (s: GameState) => void): RunOfGuests {
   const s = createGame(seed)
   const bot = makeBot(profile, seed)
   const out: RunOfGuests = { offers: [], came: [], overlap: false }
   let on = false
   for (let d = 0; d < days && (s.clock.phase === 'bench' || s.clock.phase === 'summary'); d++)
     playDay(s, bot, (x) => {
+      hold?.(x)
       for (const ev of drainOutbox(x)) {
         if (ev.type === 'guests/invite') out.offers.push({ day: x.clock.day, sec: x.clock.sec, guest: ev.guest })
         if (ev.type === 'guests/arrive') {
@@ -148,6 +151,18 @@ function run(profile: BotProfile, seed: number, days: number): RunOfGuests {
       }
     })
   return out
+}
+
+/** The pace that publishes on the last day: points a day. */
+const PACE = TIERS[TIERS.length - 1]!.points / CLOCK.lastDay
+
+/**
+ * A whole run of a player whose build stays at `share` of that pace: the never-coding bot, its build set by hand after
+ * every tick, so the meter is measured apart from how fast the agents happen to build.
+ */
+function held(share: number, seed: number): RunOfGuests {
+  const days = (s: GameState): number => s.clock.day - 1 + s.clock.sec / CLOCK.liveSec
+  return run(NEVER_CODES, seed, CLOCK.lastDay, (s) => buildTo(s, share * PACE * days(s)))
 }
 
 describe("the owner's intent: the guest meter", () => {
@@ -162,6 +177,24 @@ describe("the owner's intent: the guest meter", () => {
       expect(r.offers.length).toBeGreaterThanOrEqual(8)
     }
   })
+
+  // Regression (verify-events-w3c-r1): a player exactly on pace got two events, on days 7 and 14, and one 5 to 10%
+  // short of it got four to seven.
+  it('offers a player on the pace that publishes by day 20 three events, and one a little short of it as many', () => {
+    for (const seed of [1, 2]) {
+      expect(held(1, seed).came.length).toBe(3)
+      const short = held(0.9, seed).came.length
+      expect(short).toBeGreaterThanOrEqual(3)
+      expect(short).toBeLessThanOrEqual(4)
+    }
+  }, 60_000)
+
+  it('offers more events the further the build falls behind the pace, up to the one who never codes', () => {
+    const counts = [1, 0.8, 0.6, 0.4].map((share) => held(share, 1).came.length)
+    counts.push(run(NEVER_CODES, 1, CLOCK.lastDay).came.length)
+    for (let i = 1; i < counts.length; i++) expect(counts[i], counts.join(' ')).toBeGreaterThanOrEqual(counts[i - 1]!)
+    expect(counts.at(-1)! - counts[0]!).toBeGreaterThanOrEqual(5)
+  }, 60_000)
 
   it('brings one guest at a time, and every guest before any comes twice', () => {
     const r = run(NEVER_CODES, 1, CLOCK.lastDay)

@@ -95,10 +95,26 @@ describe('the guest meter', () => {
     const farBehind = gachaStream(6, 0)
     for (const s of [onPace, behind, farBehind]) playSec(s, 60, both(lively, spinning))
     expect(behindPace(onPace)).toBeLessThan(0.1)
-    expect(behindPace(behind)).toBeCloseTo((5 + behind.clock.sec / CLOCK.liveSec - 4) / T.behindFullDays, 2)
+    expect(behindPace(behind)).toBeCloseTo(1 - 4 / (5 + behind.clock.sec / CLOCK.liveSec), 2) // the share missing
     expect(behindPace(farBehind)).toBe(1)
-    expect(behind.guests.meter).toBeGreaterThan(onPace.guests.meter + 3)
+    expect(behind.guests.meter).toBeGreaterThan(onPace.guests.meter + 1.5)
     expect(farBehind.guests.meter).toBeGreaterThan(behind.guests.meter + 3)
+  })
+
+  // Regression (verify-events-w3c-r1): counted in days behind, a build 5% short of the pace was 0.5 days behind by
+  // day 10 and 0.9 by day 18, so it filled the meter two to three times as fast as on pace, and one 40% short got the
+  // rate of a player who never codes.
+  it('reads a build a little short of the pace as a little behind, however late in the run', () => {
+    const early = gachaStream(4, 0.9 * 3 * PACE)
+    const late = gachaStream(18, 0.9 * 17 * PACE)
+    expect(behindPace(early)).toBeCloseTo(0.1, 2)
+    expect(behindPace(late)).toBeCloseTo(0.1, 2)
+  })
+
+  it('does not count the first minutes of a run, before anything could be built, as a run thrown away', () => {
+    const s = gachaStream(1, 0)
+    playSec(s, 60, both(lively, spinning))
+    expect(behindPace(s)).toBeLessThan(0.1)
   })
 
   it('stands still while a guest is on call and while their email waits', () => {
