@@ -15,8 +15,9 @@ const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 
  */
 export const CUES: readonly string[] = [
   'shout', 'shoutout', 'thanks', 'thank', 'thx', 'welcome', 'appreciate', 'love', 'yo', 'hey', 'hi', 'hello', 'sup',
-  'whats', 'gifted', 'gift', 'sub', 'subs', 'subbing', 'resub', 'follow', 'raid', 'mvp', 'goat', 'king', 'queen',
-  'legend',
+  // Chrome's engine writes "what's up" as 'Whatsapp' in interim results, and only puts it right in the final.
+  'whats', 'whatsapp', 'gifted', 'gift', 'sub', 'subs', 'subbing', 'resub', 'follow', 'raid', 'mvp', 'goat', 'king',
+  'queen', 'legend',
 ]
 export const CUE_SPAN = 5
 /** A name fires at most once per this long. */
@@ -259,9 +260,17 @@ export interface Phrase {
   readonly boost: number
 }
 
-/** The game's own proper nouns, boosted less than names (the spike's settings, measured with them). */
+/** The game's own proper nouns. */
 export const GAME_PHRASES: readonly string[] = ['gacha', 'gamblor', 'overlock', 'claude', 'roblox']
-const NAME_BOOST = 3
+/**
+ * Boosts, measured in Chrome 158 (.drafts/streamer/notes/fix-speech-r1.md). Boosted 3, a phrase of several words made
+ * the engine hold its interim results at that phrase's first word until the line settled, and the shout-out came with
+ * the final, about 2 s late: "yo shout out to" stayed "Yo shao" ('shao long bao bao'), and "what's up Taco Tuesday"
+ * stayed "What's up taco". At 2 it never happened, in 8 runs of three recordings. A single word has no first word to
+ * stop at, and at 3 it still turns a near miss into a short name ('date' into 'dave'), which 2 did not.
+ */
+const WORD_BOOST = 3
+const SEVERAL_WORDS_BOOST = 2
 const GAME_BOOST = 2
 
 /**
@@ -270,7 +279,8 @@ const GAME_BOOST = 2
  */
 export function phrasesFor(names: readonly SpokenName[]): Phrase[] {
   const out = new Map<string, number>()
-  for (const n of names) if (!n.ordinaryWord) for (const f of spokenForms(n)) out.set(f, NAME_BOOST)
+  for (const n of names)
+    if (!n.ordinaryWord) for (const f of spokenForms(n)) out.set(f, f.includes(' ') ? SEVERAL_WORDS_BOOST : WORD_BOOST)
   for (const w of GAME_PHRASES) if (!out.has(w)) out.set(w, GAME_BOOST)
   return [...out].map(([text, boost]) => ({ text, boost }))
 }

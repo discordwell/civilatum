@@ -81,7 +81,9 @@ export type SpeechEvent =
   /**
    * A shout-out heard: a cue word ("shout out", "thanks", "welcome", "what's up") within five words of an on-screen
    * name, or for a rainbow name any fair try at it. `sure` is the matcher's score, 0.6..1. Fired at most once per name
-   * per four seconds, usually from an interim result, a fraction of a second after the name is said.
+   * per four seconds, usually from an interim result, a fraction of a second after the name is said (median 0.3 s in
+   * Chrome 158). A cue word said after the name ("Glitch Wizard, appreciate you") is waited for, about 1.2 s. An odd
+   * name the engine gets right only in its final result comes about 2 s after it is said.
    */
   | {
       readonly type: 'shoutout'

@@ -61,6 +61,11 @@ describe('the cue-word rule', () => {
     expect(shoutedIn('thanks a lot my good friend glitch wizard')).toEqual([])
   })
 
+  it('takes the engine’s “Whatsapp” for the cue “what’s up”', () => {
+    // An interim result as Chrome's on-device engine wrote it; the final said "What's up", 1.8 s later.
+    expect(shoutedIn('Whatsapp omega lol larry how are you doing')).toEqual(['omega'])
+  })
+
   it('fires a name once per result and at most once per four seconds', () => {
     const spotter = createSpotter()
     spotter.setNames(NAMES)
@@ -156,9 +161,13 @@ describe('phrases', () => {
     expect(onScreenPhrases).toEqual(['moon dad', 'gacha', 'gamblor', 'overlock', 'claude', 'roblox'])
   })
 
-  it('boosts names more than the game’s words', () => {
-    const boost = (t: string) => phrasesFor(NAMES).find((p) => p.text === t)?.boost ?? 0
-    expect(boost('glitch wizard')).toBeGreaterThan(boost('gacha'))
+  it('boosts a name of several words at most 2, so the engine does not hold its interims at the first word', () => {
+    // At 3, Chrome's interim results stopped at "Yo shao" and "What's up taco" and the shout-out came with the final,
+    // about 2 s late.
+    const phrases = phrasesFor(NAMES)
+    for (const p of phrases.filter((x) => x.text.includes(' '))) expect(p.boost, p.text).toBeLessThanOrEqual(2)
+    // A one-word name keeps the stronger pull that turns the engine's 'date' into 'dave'.
+    expect(phrases.find((p) => p.text === 'dave')?.boost).toBe(3)
   })
 })
 
