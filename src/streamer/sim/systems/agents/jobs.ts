@@ -98,6 +98,12 @@ export function burnRate(s: GameState, job: Job, agents = job.held): number {
   return T.rate[st.kind] * agents * T.workerSec * mode * harness
 }
 
+/** Real seconds the lit stage has left at this speed, for the terminal's mini harness (a slam's re-read included). */
+export function stageLeft(s: GameState, job: Job): number {
+  const st = job.stages[job.stage]!
+  return job.reread + (st.sec - job.done) / (s.agents.fast ? T.fastSpeed : 1)
+}
+
 function poisson(s: GameState, lambda: number): number {
   const L = Math.exp(-lambda)
   let k = 0

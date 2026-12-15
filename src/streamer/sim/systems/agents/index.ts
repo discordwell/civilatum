@@ -42,7 +42,7 @@ export {
 } from './cards'
 export { UNLOCKS, grant, owns, shopItems, unlockStatus } from './shop'
 export type { Unlock, UnlockId } from './shop'
-export { burnRate, harnessOf, heldAgents, showingTurn, termOf, ticketFor } from './jobs'
+export { burnRate, harnessOf, heldAgents, showingTurn, stageLeft, termOf, ticketFor } from './jobs'
 export { promptPower, rambleOf } from './words'
 export { gauges } from './measure'
 
