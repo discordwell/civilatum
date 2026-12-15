@@ -40,7 +40,7 @@ export interface Novelty {
 /** Something viewers see happen, open for a reaction for 2.5 s (stream.md 6). */
 export interface Moment {
   id: number
-  kind: string // what happened, in a word or two: 'jackpot', 'death', 'donation', 'agent'
+  kind: string // what happened, in a word or two: 'jackpot', 'death', 'donation', 'firstSwarm'
   valence: 1 | -1 // a happy thing or a bad one
   size: number // 1 small, 2 to 3 big, 5 huge
   at: number // clock sec
@@ -97,7 +97,8 @@ export interface AudienceState {
 }
 
 export type AudienceEvent =
-  | { type: 'audience/moment'; id: number; kind: string; valence: 1 | -1; size: number }
+  // source: the window it happened in, when only that window on stream shows it (an agent moment: 'terminal')
+  | { type: 'audience/moment'; id: number; kind: string; valence: 1 | -1; size: number; source?: Source }
   | { type: 'audience/reacted'; id: number; matched: boolean; via: Via } // a reaction landed on a moment
   | { type: 'audience/missed'; id: number } // a big moment passed with no reaction: "no reaction??"
   | { type: 'audience/mood'; band: MoodBand }

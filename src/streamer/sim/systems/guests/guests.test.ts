@@ -2,9 +2,11 @@
 import { describe, expect, it } from 'vitest'
 import { GUEST_GOODBYES, GUEST_LINES, MAIL_BY_ID } from '../../../content/mail'
 import { TIERS } from '../../../builds'
+import { drainOutbox } from '../../core'
 import { act, both, goLive, newGame, playSec, playUntil, reachTier, replying, talking } from '../../testkit'
-import type { GameEvent, GameState } from '../../types'
-import { openMoment, sourceValue } from '../audience'
+import type { Action, GameEvent, GameState } from '../../types'
+import { sourceValue } from '../audience'
+import { presetHarness } from '../agents'
 import { buildTo } from '../build'
 import { workerCap } from '../upgrades'
 import { GUESTS_TUNING as T, farewell, onCall, openLine } from './index'
@@ -64,11 +66,21 @@ describe('buzz', () => {
     expect(gacha.guests.buzz).toBe(0)
   })
 
+  // Regression (integrate2): the guests counted moments of kind 'agent', a stand-in no system opens, so the agents'
+  // own moments on stream (a first swarm, a steer, an explosion) never filled the meter.
   it('grows by reacting to an agent moment chat saw, and by a new tier shown on stream', () => {
     const s = codeStream(2)
     s.guests.buzz = 10
     s.audience.interest = 40 // under 50: code alone adds nothing
-    openMoment(s, { kind: 'agent', valence: 1, size: 2, source: 'terminal', minShare: 0.3 })
+    s.agents.cards.push('swarm')
+    s.agents.harnesses = [presetHarness('SWARM IT', s.agents.cards, s.agents.strap)]
+    const prompt: Action[] = [
+      { type: 'agents/chip', term: 1, chip: 1 },
+      { type: 'agents/mash', term: 1, keys: 30 },
+      { type: 'agents/send', term: 1 },
+    ]
+    act(s, ...prompt)
+    expect(drainOutbox(s)).toContainEqual({ type: 'agents/moment', kind: 'firstSwarm', term: 1, seen: true })
     act(s, { type: 'stream/emote', expr: 'happy' })
     expect(s.guests.buzz).toBeCloseTo(13, 5)
     reachTier(s, 3)
