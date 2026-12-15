@@ -41,9 +41,10 @@ export interface Coder {
   asks: { term: number; job: number; at: number; allow: boolean }[]
   play: { endAt: number; at: number; report: PlaytestReport; sent: number } | null
   lastPlay: number // clock sec the last playtest ended
+  sentAt: Record<number, number> // clock sec it last pressed Enter in each terminal: a refused start waits a moment
 }
 
-export const makeCoder = (): Coder => ({ typing: null, carry: 0, typedSec: 0, decided: [], asks: [], play: null, lastPlay: -1e9 })
+export const makeCoder = (): Coder => ({ typing: null, carry: 0, typedSec: 0, decided: [], asks: [], play: null, lastPlay: -1e9, sentAt: {} })
 
 /** Before a stream: open its terminals, fill each harness from its spell's preset, set shouts or rambles. */
 export function benchCode(s: GameState, style: CodeStyle): Action[] {
@@ -149,7 +150,7 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
       }
     }
   if (!c.typing && hands && c.typedSec < style.share * Math.max(now, 1)) {
-    const t = a.terminals.find((x) => !x.job && !x.auto && ticketFor(s, x) !== null)
+    const t = a.terminals.find((x) => !x.job && !x.auto && ticketFor(s, x) !== null && now - (c.sentAt[x.id] ?? -1e9) >= 3)
     if (t) {
       c.typing = { term: t.id, steer: false }
       c.carry = 0
@@ -173,6 +174,7 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
   // Enter once it has typed what it meant to (the line moves under it on the next tick, so it judges from here).
   if (t.prompt.at + n >= Math.max(want, AGENTS.minChars) || t.prompt.at + n >= t.prompt.text.length) {
     out.push({ type: 'agents/send', term: t.id })
+    c.sentAt[t.id] = now
     c.typing = null
   }
   return out

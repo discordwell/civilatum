@@ -73,5 +73,11 @@ export function stateProblems(s: GameState): string[] {
   if (s.senses.talkLog.length > 200 || s.senses.faceLog.length > 400 || s.senses.heard.length > 100) out.push('a senses log is unbounded')
   if (s.clock.sec < 0 || s.clock.sec > 360) out.push(`clock.sec ${s.clock.sec}`)
   out.push(...deskProblems(s.desk))
+  const b = s.build
+  if (b.points < 0 || b.points > 10_000) out.push(`build.points ${b.points}`)
+  for (const [f, x] of Object.entries(b.features)) if (x.done < 0 || x.polishSum < 0 || x.polishSum > x.done + 1e-6) out.push(`build.features.${f}`)
+  const held = s.agents.terminals.reduce((n, t) => n + (t.job?.held ?? 0), 0)
+  if (held > s.agents.cap) out.push(`agents hold ${held} over the cap ${s.agents.cap}`)
+  for (const t of s.agents.terminals) if (t.lines.length > 30 || t.prompt.at > t.prompt.text.length) out.push(`terminal ${t.id}`)
   return out
 }

@@ -3,7 +3,7 @@
 // of each stage (harness.md 3 and 4). The system's index.ts turns actions into these calls.
 import { FEATURES, FEATURE_IDS } from '../../../builds'
 import type { BugId, FeatureId } from '../../../builds'
-import { EXPLOSIONS, FEATURE_REPLIES, IDLE_QUESTIONS, JUDGE_VERDICTS, MOMENTS, PERMISSIONS, RECEIPT, SIDE_QUESTS, WRONG_TURNS } from '../../../content/coding'
+import { CARD_LINES, EXPLOSIONS, FEATURE_REPLIES, IDLE_QUESTIONS, JUDGE_VERDICTS, MOMENTS, PERMISSIONS, RECEIPT, SIDE_QUESTS, WRONG_TURNS } from '../../../content/coding'
 import type { MomentKind } from '../../../content/coding'
 import { chance, chancePerSec, pick, rand, randInt, randRange } from '../../rng'
 import type { GameState } from '../../types'
@@ -34,6 +34,9 @@ import { eventReply, failure, featureVars, fill, fixReply, money, print, say, st
 const T = AGENTS
 
 /** The card a stage is, for its lines and banner. */
+/** A Tester at work, without the lines that report a result. */
+const TESTER_WORK = CARD_LINES.tester.filter((l) => !/Found|Failed|\{failed\}|Passed/.test(l))
+
 const CARD_OF: Record<StageKind, CardKind> = { plan: 'planner', build: 'builder', test: 'tester', judge: 'judge', redo: 'builder' }
 
 /** The banner as a stage lights up: a swarm says how many. A Tester's result and a Judge's verdict come at the end. */
@@ -474,6 +477,8 @@ function workingLine(s: GameState, t: Terminal, job: Job): void {
     if (rows.length > 0) return print(t, pick(s.agents.dice, rows).text, 'reply')
   }
   const card = job.auto && chance(s.agents.dice, 0.15) ? 'conductor' : CARD_OF[st.kind]
+  // A Tester's working lines never claim a result: TEST and what it found come when the stage ends.
+  if (card === 'tester') return print(t, say(s, TESTER_WORK, vars), 'think')
   const tag = (st.kind === 'build' || st.kind === 'redo') && job.held > 1 ? randInt(s.agents.dice, 1, job.held) : undefined
   print(t, workLine(s, card, f, vars), card === 'builder' && !tag ? 'tool' : 'think', tag)
 }
@@ -527,7 +532,10 @@ function endStage(s: GameState, t: Terminal, job: Job): void {
       const found = testFeature(s, job.feature, 1 - T.testMiss ** n)
       job.found += found.length
       print(t, fill('TEST {passed} passed, {failed} failed', { passed: randInt(s.agents.dice, 8, 40), failed: found.length }), 'banner')
-      if (found.length > 0) print(t, failure('tests-failed', { passed: randInt(s.agents.dice, 8, 40), failed: found.length }), 'error')
+      if (found.length > 0) {
+        print(t, failure('tests-failed', { passed: randInt(s.agents.dice, 8, 40), failed: found.length }), 'error')
+        print(t, fill('Found a logic bug in {feature}. Filed it. The next builder fixes it first.', featureVars(job.feature)), 'reply')
+      }
       break
     }
     case 'judge':

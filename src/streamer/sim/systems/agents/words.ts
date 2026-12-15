@@ -105,6 +105,9 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
 // ---------- what the terminal prints ----------
 
 export function print(t: Terminal, text: string, kind: LineKind, tag?: number): void {
+  // The same error twice in a row is said once: a terminal that cannot start does not scroll its complaint.
+  const last = t.lines[t.lines.length - 1]
+  if (kind === 'error' && last?.kind === 'error' && last.text === text) return
   t.lines.push(tag === undefined ? { text, kind } : { text, kind, tag })
   if (t.lines.length > AGENTS.keepLines) t.lines.splice(0, t.lines.length - AGENTS.keepLines)
 }
