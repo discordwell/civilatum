@@ -1,25 +1,26 @@
 // Gacha Gamblor alone, at ?game=streamer&only=gacha, with a pretend wallet in the parent's place: it spins the
 // engine, charges bets, banks payouts as balls land and runs auto-spin, as the simulation will.
 //
-// URL: seed=<n> (default 1), size=<w>x<h> or fill (default 520x620), auto=0|0.5|1|1.5|none (default 0: owned, off),
+// URL: seed=<n> (default 1), size=<w>x<h> or fill (default 520x620), auto=off|on|none (default off: owned, off),
 // money=<dollars> (default 20000), bet=<dollars> (default 100), mute=1. Keys while the board has focus: Space spins,
-// X spins ×10, A steps auto-spin, [ and ] change the bet. `window.gacha` holds a snapshot and `spin(count)`.
+// X spins ×10, A switches auto-spin, [ and ] change the bet. `window.gacha` holds a snapshot and `spin(count)`.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Out } from '../../ui/audio/synth'
+import { useAudio } from './audio'
 import { autoDue, createMachine, dropRate, land, spin } from './engine'
 import { SLOT_LOOK } from './draw'
 import { GachaView } from './GachaView'
-import type { AutoRate, DropRate, GachaDrop, Slot, SpinCount } from './types'
+import type { DropRate, GachaDrop, Slot, SpinCount } from './types'
 import './part.css'
 
 /** economy.md's bet ladder. */
 const BETS = [20, 100, 500, 2500]
-const AUTO_RATES: AutoRate[] = [0, 0.5, 1, 1.5]
+/** SPEC 10: auto-spin drops one ball a second. */
+const AUTO_RATE = 1
 
 interface Params {
   seed: number
   size: { w: number; h: number } | 'fill'
-  auto: AutoRate | undefined
+  auto: boolean | undefined
   money: number
   bet: number
   mute: boolean
@@ -33,7 +34,7 @@ function readParams(search: string): Params {
   }
   const sizeM = /^(\d+)x(\d+)$/.exec(q.get('size') ?? '')
   const autoQ = q.get('auto')
-  const auto = autoQ === 'none' ? undefined : (AUTO_RATES.find((r) => r === Number(autoQ ?? 0)) ?? 0)
+  const auto = autoQ === 'none' ? undefined : autoQ === 'on'
   const bet = num('bet', 100)
   return {
     seed: Math.floor(num('seed', 1)),
@@ -43,34 +44,6 @@ function readParams(search: string): Params {
     bet: BETS.includes(bet) ? bet : 100,
     mute: q.get('mute') === '1',
   }
-}
-
-/** The page's own audio: a master level into a gentle compressor. Created at once, woken by the first press. */
-function useAudio(mute: boolean): Out | null {
-  const [out, setOut] = useState<Out | null>(null)
-  useEffect(() => {
-    if (mute || typeof AudioContext === 'undefined') return
-    const ctx = new AudioContext()
-    const comp = ctx.createDynamicsCompressor()
-    comp.threshold.value = -16
-    comp.ratio.value = 4
-    comp.attack.value = 0.004
-    comp.release.value = 0.2
-    const master = ctx.createGain()
-    master.gain.value = 0.9
-    master.connect(comp)
-    comp.connect(ctx.destination)
-    const wake = () => void ctx.resume()
-    window.addEventListener('pointerdown', wake, { capture: true })
-    window.addEventListener('keydown', wake, { capture: true })
-    setOut({ ctx, dest: master })
-    return () => {
-      window.removeEventListener('pointerdown', wake, { capture: true })
-      window.removeEventListener('keydown', wake, { capture: true })
-      void ctx.close()
-    }
-  }, [mute])
-  return out
 }
 
 interface Tally {
@@ -88,7 +61,7 @@ const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
 
 export default function GachaPart() {
   const q = useMemo(() => readParams(location.search), [])
-  const audio = useAudio(q.mute)
+  const audio = useAudio(q.mute, 0.9)
   const t0 = useRef(performance.now())
   const clock = useMemo(() => () => (performance.now() - t0.current) / 1000, [])
   const machine = useRef(createMachine(q.seed))
@@ -97,7 +70,7 @@ export default function GachaPart() {
   const [bet, setBet] = useState(q.bet)
   const betRef = useRef(bet)
   betRef.current = bet
-  const [auto, setAuto] = useState<AutoRate | undefined>(q.auto)
+  const [auto, setAuto] = useState<boolean | undefined>(q.auto)
   const autoRef = useRef(auto)
   autoRef.current = auto
   const [drops, setDrops] = useState<readonly GachaDrop[]>([])
@@ -127,7 +100,7 @@ export default function GachaPart() {
       const now = clock()
       const m = machine.current
       const a = autoRef.current
-      if (a && autoDue(m, a, now)) trySpinRef.current(1)
+      if (a && autoDue(m, AUTO_RATE, now)) trySpinRef.current(1)
       const landed = land(m, now)
       if (landed.length > 0) {
         const t = tally.current
@@ -215,9 +188,9 @@ export default function GachaPart() {
           </dd>
         </dl>
         <p>
-          Space spins, X spins ×10, A steps auto-spin, [ and ] change the bet, while the board has focus.
+          Space spins, X spins ×10, A switches auto-spin, [ and ] change the bet, while the board has focus.
           <br />
-          <code>?seed=7&amp;size=440x300&amp;auto=1&amp;money=5000&amp;bet=500&amp;mute=1</code>
+          <code>?seed=7&amp;size=440x300&amp;auto=on&amp;money=5000&amp;bet=500&amp;mute=1</code>
         </p>
       </aside>
     </div>

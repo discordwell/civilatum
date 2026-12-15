@@ -51,17 +51,52 @@ export const toFrame = (vp: Viewport, px: number, py: number) => ({
   y: (py - vp.h / 2) / vp.k,
 })
 
+/** A box in the canvas's pixels. */
+export interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 export interface DrawOpts {
   /** False while the player's keys do not reach the game: it says "Click to play". */
   focused: boolean
   /** A script is playing: no "Click to play". */
   scripted: boolean
+  /**
+   * What lies over the canvas and hides it (the desk's facecam), so nothing the player must read is drawn there. Null
+   * when nothing does; left out, the desk's cam corner is assumed (look.md 3: the window's top-right 228x200 px).
+   */
+  cover?: Box | null
 }
 
 type Ctx = CanvasRenderingContext2D
 
 const FONT = '"Archivo Variable", "Archivo", system-ui, sans-serif'
 const INK = '#1b1030'
+
+/** The desk's cam corner (look.md 3): where the facecam sits over a window when nobody says otherwise. */
+const CAM = { w: 228, h: 200 }
+
+const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+/** Where to centre a line `hw` half-wide and `h` tall whose top is at `top`: the middle, or beside the cover. */
+function clearX(W: number, top: number, h: number, hw: number, cv: Box | null): number {
+  const mid = W / 2
+  if (!cv || !meets({ x: mid - hw, y: top, w: 2 * hw, h }, cv)) return mid
+  const left = cv.x
+  const right = W - (cv.x + cv.w)
+  return left >= right ? Math.max(hw + 8, Math.min(mid, left - hw - 8)) : Math.min(W - hw - 8, Math.max(mid, cv.x + cv.w + hw + 8))
+}
+
+function measure(ctx: Ctx, str: string, size: number, weight = 800, wide = false): number {
+  ctx.font = `${weight} ${Math.max(9, size)}px ${FONT}`
+  ctx.fontStretch = wide ? 'expanded' : 'normal'
+  const w = ctx.measureText(str).width
+  ctx.fontStretch = 'normal'
+  return w
+}
 
 // The palette: a rooftop at dusk. Warm sun from the right, violet shade, teal for the player, brass for the gang.
 const C = {
@@ -278,8 +313,9 @@ function drawThreats(ctx: Ctx, s: OverlockState, cam: Camera): void {
 }
 
 function drawBackdrop(ctx: Ctx, s: OverlockState, cam: Camera, e: ReturnType<typeof extents>): void {
-  // A neon sign on the next roof, the game's own: OVERLOCK beside a padlock, flickering now and then.
-  const sign = { x0: -15, x1: -5, y0: 5.2, y1: 8.4, z: 46 }
+  // A neon sign on the next roof, the game's own: OVERLOCK beside a padlock, flickering now and then. It stands left
+  // of the two pillars' line of sight, which used to cut its last letter (verify:overlock:r1, "OVERLOC").
+  const sign = { x0: -20, x1: -10, y0: 5.2, y1: 8.4, z: 46 }
   const a = project(cam, sign.x0, sign.y1, sign.z)
   const b = project(cam, sign.x1, sign.y0, sign.z)
   ctx.fillStyle = '#2a1840'
@@ -1064,6 +1100,7 @@ function drawOverlays(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport, opts: Dr
   const u = clamp(Math.min(W / 960, H / 540), 0.62, 1.3)
   const compact = W < 600
   const pl = s.player
+  const cv = opts.cover === undefined ? { x: W - CAM.w, y: 0, w: CAM.w, h: CAM.h } : opts.cover
 
   // Getting hit: a red flash from the edges, heaviest on the side the shot came from.
   const hurtAge = s.t - fx.hurtAt
@@ -1085,45 +1122,56 @@ function drawOverlays(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport, opts: Dr
     }
   }
 
-  // Popups rise from where the kill was.
+  // Banners: GO, multikills, DOWN, the Deadbolt's entrance.
+  const banner = fx.banner && s.phase !== 'over' ? fx.banner : null
+  const bannerSize = (vp.w < 600 ? 34 : 46) * u
+  const bannerBand = { y0: H * 0.3 - bannerSize, y1: H * 0.3 + bannerSize * 1.3 }
+
+  // Popups rise from where the kill was; one rising through a banner is left out, as the banner says it louder.
   for (const p of fx.popups) {
     const age = s.t - p.born
     const sp = toScreen(vp, p.x, p.y)
+    const y = sp.y - age * 50 * u
+    if (banner && y > bannerBand.y0 && y < bannerBand.y1) continue
     const size = (p.big ? 20 : 16) * u
     ctx.globalAlpha = 1 - smooth(clamp((age - 0.6) / 0.5, 0, 1))
-    text(ctx, p.text, sp.x, sp.y - age * 50 * u, size, p.color, 'center', 900)
+    text(ctx, p.text, sp.x, y, size, p.color, 'center', 900)
   }
   ctx.globalAlpha = 1
 
   drawCrosshair(ctx, s, fx, vp, u)
-  drawHud(ctx, s, vp, u, compact)
+  drawHud(ctx, s, vp, u, compact, cv)
 
-  // Banners: GO, multikills, DOWN, the Deadbolt's entrance.
-  if (fx.banner && s.phase !== 'over') {
-    const age = s.t - fx.banner.at
+  if (banner) {
+    const age = s.t - banner.at
     const pop = age < 0.12 ? 0.7 + 0.3 * (age / 0.12) : 1
     ctx.globalAlpha = 1 - smooth(clamp((age - 0.9) / 0.5, 0, 1))
-    const size = (vp.w < 600 ? 34 : 46) * u * pop
-    text(ctx, fx.banner.text, W / 2, H * 0.3, size, fx.banner.color, 'center', 900, true)
-    if (fx.banner.sub) text(ctx, fx.banner.sub, W / 2, H * 0.3 + size * 0.75, 16 * u, '#ffffff', 'center', 800)
+    const size = bannerSize * pop
+    const hw = measure(ctx, banner.text, size, 900, true) / 2
+    const x = clearX(W, H * 0.3 - size / 2, size * 1.6, hw, cv)
+    text(ctx, banner.text, x, H * 0.3, size, banner.color, 'center', 900, true)
+    if (banner.sub) text(ctx, banner.sub, x, H * 0.3 + size * 0.75, 16 * u, '#ffffff', 'center', 800)
     ctx.globalAlpha = 1
   }
 
   if (s.phase === 'intro') {
     const left = Math.max(0, INTRO_SEC - (s.t - s.phaseAt))
-    panelText(ctx, W, H, u, `Round ${s.round}`, left > 0.8 ? 'READY' : 'SET', '#4fe0d0')
+    panelText(ctx, W, H, u, `Round ${s.round}`, left > 0.8 ? 'READY' : 'SET', '#4fe0d0', cv)
     if (s.round === 1 && !compact) {
       const tip = 'Aim with the mouse  ·  click to fire  ·  hold Space to duck  ·  R to reload'
-      text(ctx, tip, W / 2, H * 0.62, 13 * u, '#ffffff', 'center', 700)
+      text(ctx, tip, clearX(W, H * 0.62 - 7 * u, 14 * u, measure(ctx, tip, 13 * u, 700) / 2, cv), H * 0.62, 13 * u, '#ffffff', 'center', 700)
     }
   }
+  // Until ducking is a habit, a lock-on shows which key ducks, at every size (verify:overlock:r1).
+  const lockedOn = s.phase === 'play' && s.enemies.some((e) => fireIn(e, s.t) !== null)
+  if (lockedOn && fx.ducks < 3 && pl.cover < 0.5 && opts.focused && !opts.scripted) duckHint(ctx, W / 2, H - 58 * u, u, Math.floor(s.t * 4) % 2 === 0)
   if (s.phase === 'down') {
     ctx.fillStyle = 'rgba(40, 0, 25, 0.45)'
     ctx.fillRect(0, 0, W, H)
     const left = Math.max(0, RESPAWN_SEC - (s.t - s.phaseAt))
-    panelText(ctx, W, H, u, 'Down', `back in ${Math.ceil(left)}`, '#ff4b5c')
+    panelText(ctx, W, H, u, 'Down', `back in ${Math.ceil(left)}`, '#ff4b5c', cv)
   }
-  if (s.phase === 'over') drawResults(ctx, s, vp, u)
+  if (s.phase === 'over') drawResults(ctx, s, vp, u, cv)
   if (!opts.focused && !opts.scripted) {
     ctx.fillStyle = 'rgba(10, 6, 20, 0.35)'
     ctx.fillRect(0, 0, W, H)
@@ -1168,9 +1216,38 @@ function pill(ctx: Ctx, x: number, y: number, str: string, size: number, bg: str
   ctx.fillText(str, x, y + 1)
 }
 
-function panelText(ctx: Ctx, W: number, H: number, u: number, small: string, big: string, color: string): void {
-  text(ctx, small.toUpperCase(), W / 2, H * 0.4 - 34 * u, 14 * u, '#ffffff', 'center', 800)
-  text(ctx, big.toUpperCase(), W / 2, H * 0.4, 44 * u, color, 'center', 900, true)
+function panelText(ctx: Ctx, W: number, H: number, u: number, small: string, big: string, color: string, cv: Box | null): void {
+  const hw = measure(ctx, big.toUpperCase(), 44 * u, 900, true) / 2
+  const x = clearX(W, H * 0.4 - 41 * u, 64 * u, hw, cv)
+  text(ctx, small.toUpperCase(), x, H * 0.4 - 34 * u, 14 * u, '#ffffff', 'center', 800)
+  text(ctx, big.toUpperCase(), x, H * 0.4, 44 * u, color, 'center', 900, true)
+}
+
+/** A Space keycap and "duck", centred on x; the key blinks red with `blink`. */
+function duckHint(ctx: Ctx, x: number, y: number, u: number, blink: boolean): void {
+  const k = Math.max(0.75, u)
+  const label = 'duck'
+  const kw = measure(ctx, 'SPACE', 11 * k, 900) + 18 * k
+  const lw = measure(ctx, label, 15 * k, 800)
+  const gap = 8 * k
+  const x0 = x - (kw + gap + lw) / 2
+  rr(ctx, x0 - 8 * k, y - 17 * k, kw + gap + lw + 16 * k, 34 * k, 17 * k)
+  ctx.fillStyle = 'rgba(20, 12, 36, 0.82)'
+  ctx.fill()
+  rr(ctx, x0, y - 11 * k, kw, 22 * k, 5 * k)
+  ctx.fillStyle = blink ? '#ff3d55' : 'rgba(15, 8, 28, 0.9)'
+  ctx.fill()
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 1.5 * k
+  ctx.stroke()
+  ctx.font = `900 ${Math.max(9, 11 * k)}px ${FONT}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#ffffff'
+  ctx.fillText('SPACE', x0 + kw / 2, y + 1)
+  ctx.font = `800 ${Math.max(9, 15 * k)}px ${FONT}`
+  ctx.textAlign = 'left'
+  ctx.fillText(label, x0 + kw + gap, y + 1)
 }
 
 function drawCrosshair(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport, u: number): void {
@@ -1237,7 +1314,7 @@ function drawCrosshair(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport, u: numb
 
 const MULT_COLORS = ['#ffffff', '#ffffff', '#3ff0d8', '#ffd45e', '#ff9d3d', '#ff4fa3']
 
-function drawHud(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, compact: boolean): void {
+function drawHud(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, compact: boolean, cv: Box | null): void {
   const W = vp.w
   const H = vp.h
   const pad = 14 * u
@@ -1276,22 +1353,23 @@ function drawHud(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, compact: b
     const beat = hurry ? 1 + 0.12 * Math.max(0, Math.sin((left % 1) * Math.PI)) : 1
     ctx.font = `900 ${20 * u * beat}px ${FONT}`
     const w = Math.max(64 * u, ctx.measureText(str).width + 26 * u)
-    rr(ctx, W / 2 - w / 2, pad - 2 * u, w, 32 * u, 16 * u)
+    const tx = clearX(W, pad - 2 * u, 32 * u, w / 2, cv)
+    rr(ctx, tx - w / 2, pad - 2 * u, w, 32 * u, 16 * u)
     ctx.fillStyle = hurry ? 'rgba(120, 10, 30, 0.8)' : 'rgba(20, 12, 36, 0.62)'
     ctx.fill()
-    text(ctx, str, W / 2, pad + 14 * u, 20 * u * beat, hurry ? '#ffd0d6' : '#ffffff', 'center', 900)
+    text(ctx, str, tx, pad + 14 * u, 20 * u * beat, hurry ? '#ffd0d6' : '#ffffff', 'center', 900)
   }
 
-  // Kills and accuracy, top right.
+  // Kills and accuracy under the score: the top right is the facecam's (look.md 3, the cam corner).
   const t = s.roundTotals
+  const ky = scoreY + 25 * u
+  padlockIcon(ctx, pad + 7 * u, ky + 1 * u, 8 * u, '#ffd45e')
   const killStr = `${t.kills}`
-  text(ctx, killStr, W - pad, pad + 12 * u, 22 * u, '#ffffff', 'right', 900)
-  ctx.font = `900 ${Math.max(9, 22 * u)}px ${FONT}`
-  const kw = ctx.measureText(killStr).width
-  padlockIcon(ctx, W - pad - kw - 14 * u, pad + 13 * u, 9 * u, '#ffd45e')
+  text(ctx, killStr, pad + 19 * u, ky, 17 * u, '#ffffff', 'left', 900)
   if (!compact && t.shots > 0) {
     const acc = `${Math.round((100 * t.hits) / t.shots)}% hits`
-    text(ctx, acc, W - pad, pad + 36 * u, 12 * u, 'rgba(255,255,255,0.8)', 'right', 700)
+    const kw = measure(ctx, killStr, 17 * u, 900)
+    text(ctx, acc, pad + 19 * u + kw + 10 * u, ky + 1 * u, 12 * u, 'rgba(255,255,255,0.8)', 'left', 700)
   }
 
   // Health, bottom left: ten cells, the hero's name over them.
@@ -1344,7 +1422,8 @@ function drawHud(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, compact: b
   if (pl.ammo === 0 && !reloading && s.phase === 'play') {
     const blink = Math.floor(s.t * 4) % 2 === 0
     keycap(ctx, cx - cr - 30 * u, cy, 'R', u, blink ? '#ff4b5c' : '#ffffff')
-    text(ctx, 'RELOAD', W / 2, H * 0.64, 22 * u, blink ? '#ff4b5c' : '#ffffff', 'center', 900, true)
+    const rx = clearX(W, H * 0.64 - 11 * u, 22 * u, measure(ctx, 'RELOAD', 22 * u, 900, true) / 2, cv)
+    text(ctx, 'RELOAD', rx, H * 0.64, 22 * u, blink ? '#ff4b5c' : '#ffffff', 'center', 900, true)
   } else if (s.phase === 'play' && pl.ammo <= 2 && !reloading) {
     keycap(ctx, cx - cr - 30 * u, cy, 'R', u, '#ffffff')
   }
@@ -1365,7 +1444,7 @@ function keycap(ctx: Ctx, x: number, y: number, key: string, u: number, color: s
   ctx.fillText(key, x, y + 1)
 }
 
-function drawResults(ctx: Ctx, s: OverlockState, vp: Viewport, u: number): void {
+function drawResults(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, cv: Box | null): void {
   const W = vp.w
   const H = vp.h
   const age = s.t - s.phaseAt
@@ -1373,8 +1452,14 @@ function drawResults(ctx: Ctx, s: OverlockState, vp: Viewport, u: number): void 
   ctx.fillRect(0, 0, W, H)
   const pw = Math.min(460 * u, W - 24)
   const ph = Math.min(260 * u, H - 24)
-  const x = (W - pw) / 2
-  const y = (H - ph) / 2
+  let x = (W - pw) / 2
+  let y = (H - ph) / 2
+  if (cv && meets({ x, y, w: pw, h: ph }, cv)) {
+    // It would sit under the cover: below it if the window is tall enough, else beside it, on the wider side.
+    if (H - ph - 12 >= cv.y + cv.h + 8) y = cv.y + cv.h + 8
+    else if (cv.x >= W - (cv.x + cv.w)) x = Math.max(12, Math.min(x, cv.x - pw - 8))
+    else x = Math.min(W - pw - 12, Math.max(x, cv.x + cv.w + 8))
+  }
   const k = Math.min(pw / (460 * u), ph / (260 * u))
   const uu = u * k
   rr(ctx, x, y, pw, ph, 16 * uu)

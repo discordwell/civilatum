@@ -1,0 +1,27 @@
+// Overlock in the sim (stream.md 11, SPEC 9): the match runs at frame rate in its window and reports about once a
+// second through overlock/report. The system turns reports into what the audience reads (skill, autopilot, idle) and
+// into chat's moments (headshots, multikills, deaths). It never sees a frame of the match.
+import type { OverlockReport, OverlockStatus } from '../../../overlock/report'
+
+export interface OverlockSimState {
+  /** The last report this stream, at clock sec; null before the first. */
+  last: { at: number; perf: number; status: OverlockStatus } | null
+  /** Clock sec before which Overlock raises no new moment (OVERLOCK.momentGapSec after the last). */
+  momentUntil: number
+  /** How the play last read while Overlock was on stream; null while it is off stream. */
+  reading: OverlockStatus['kind'] | null
+  /** Today's matches as chat saw them, for the night's summary. Seconds count only while Overlock is on stream. */
+  today: { kills: number; headshots: number; deaths: number; playSec: number; autopilotSec: number; idleSec: number }
+}
+
+export type OverlockAction = { type: 'overlock/report'; report: OverlockReport }
+
+export type OverlockEvent =
+  // How the play reads on stream changed: active, idle (chat: "AFK?") or autopilot (chat: "wake up").
+  { type: 'overlock/status'; status: OverlockStatus }
+
+export interface OverlockTypes {
+  slice: OverlockSimState
+  action: OverlockAction
+  event: OverlockEvent
+}

@@ -145,7 +145,7 @@ describe('keys only: the mouth and the face (SPEC 6, item 1)', () => {
 
 /**
  * A person at a keyboard, through the same router the page uses: Gacha Gamblor on air, chat focused, a mashed line
- * about every three seconds, a grin now and then. `talks: false` only puts the game up.
+ * about every three seconds, a grin now and then, and a click on Spin each second. `talks: false` only puts the game up.
  */
 function playDayByKeys(s: GameState, talks: boolean): void {
   dispatch(s, { type: 'clock/goLive' })
@@ -159,6 +159,7 @@ function playDayByKeys(s: GameState, talks: boolean): void {
       if (full || (air < 0.5 && s.senses.say.chars >= 12)) press(s, 'Enter')
       else press(s, 'KeyA') // about ten keys a second
       if (tick % 35 === 0) press(s, 'Equal', { key: '=' })
+      if (tick % 10 === 0) dispatch(s, { type: 'gacha/spin', count: 1 }) // the Spin button takes no focus
     }
     step(s, TICK_SEC)
     tick++

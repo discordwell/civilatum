@@ -1,0 +1,36 @@
+// Gacha Gamblor in the sim (stream.md 10, SPEC 9): the machine lives in the state, a spin is an action that charges
+// the bet and lets the engine decide every ball at once, and each ball banks its payout when it lands. The window
+// replays the falls the engine decided; it decides nothing.
+import type { GachaMachine } from '../../../gacha/types'
+
+export interface GachaState {
+  /** The engine's machine: its deck, its dice and the balls decided and not yet landed. Clock is clock.sec. */
+  machine: GachaMachine
+  /** Dollars a ball: one of the open bets. */
+  bet: number
+  /** How many rungs of the bet ladder are open, 1..4. They open with fans and stay open. */
+  open: number
+  /** The auto-spin upgrade: owned (bought from another system through grantAutoSpin) and switched on. */
+  auto: { owned: boolean; on: boolean }
+  /** When the player last dropped a ball by hand this stream, at clock sec; null before the first. */
+  handAt: number | null
+  /** He spent himself broke at the machine and chat saw it; clears when the money comes back. */
+  broke: boolean
+  /** Auto-spin spent while the machine was off stream today, and the player was told so. */
+  offAirSaid: boolean
+}
+
+export type GachaAction =
+  | { type: 'gacha/spin'; count: 1 | 10 } // the Spin and ×10 buttons, Space and X, a click on the focused board
+  | { type: 'gacha/bet'; bet: number } // pick an open bet
+  | { type: 'gacha/auto'; on: boolean } // switch auto-spin, once it is owned
+
+export type GachaEvent =
+  | { type: 'gacha/unlocked'; bet: number } // the channel grew enough for a bigger bet
+  | { type: 'gacha/autoOffAir' } // auto-spin is spending while nobody sees the machine: said once a day
+
+export interface GachaTypes {
+  slice: GachaState
+  action: GachaAction
+  event: GachaEvent
+}

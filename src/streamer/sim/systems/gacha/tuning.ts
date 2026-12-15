@@ -1,0 +1,22 @@
+/** Every number the Gacha Gamblor system runs on (stream.md 10, economy.md "Gacha Gamblor"; SPEC 10). */
+export const GACHA: {
+  bets: readonly number[]
+  betFans: readonly number[]
+  autoRate: number
+  handSec: number
+  brokeSec: number
+  brokeMoment: { valence: 1 | -1; size: number }
+} = {
+  /** The bet ladder, in dollars a ball. Each level up is worth +20% to chat (the audience's gachaBetBonus). */
+  bets: [20, 100, 500, 2500],
+  /** Fans at which each bet opens (economy.md): the stakes grow with the channel. An opened bet stays open. */
+  betFans: [0, 50_000, 80_000, 150_000],
+  /** Auto-spin's drops a second (SPEC 10: one a second, worth 0.85 of hand play). */
+  autoRate: 1,
+  /** A drop by hand within this long means chat sees him playing, not the machine: auto's 0.85 does not apply. */
+  handSec: 4,
+  /** Going broke at the machine, if a ball left the chute within this long of the money running out. */
+  brokeSec: 10,
+  /** The moment chat sees when he spends himself broke at the machine. */
+  brokeMoment: { valence: -1, size: 2 },
+}
