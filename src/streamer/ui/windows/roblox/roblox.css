@@ -1,0 +1,271 @@
+/* The Roblox window (look.md 4 and 10): the build fills it; the window's own controls sit bottom-left, in Roblox
+   Studio's bright blue, small enough to leave the game the screen. The top-right stays clear for the facecam. */
+.sm-roblox {
+  --rb-blue: #00a2ff;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #9ad3ff;
+  font-family: var(--sm-font);
+}
+.rb-game {
+  position: absolute;
+  inset: 0;
+}
+.rb-game > .bv {
+  position: absolute;
+  inset: 0;
+}
+.rb-game.idle {
+  pointer-events: none;
+}
+
+/* ---------- between playtests: report, checklist and the dock, stacked bottom-left ---------- */
+.rb-over {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  right: 40%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+.rb-over > * {
+  pointer-events: auto;
+}
+.rb-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 5px;
+  border-radius: 10px;
+  background: rgba(10, 18, 22, 0.78);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 20px -6px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+}
+.rb-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  border-radius: 7px;
+  font-weight: 800;
+  font-size: var(--t-14);
+  font-stretch: 112%;
+  color: #fff;
+  background: var(--rb-blue);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 6px 16px -6px rgba(0, 162, 255, 0.9);
+}
+.rb-play:hover {
+  background: #26b0ff;
+}
+.rb-play .sm-key {
+  color: #fff;
+  background: rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.rb-tri {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 6px 0 6px 10px;
+  border-color: transparent transparent transparent #fff;
+}
+.rb-publish {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-weight: 800;
+  font-size: var(--t-14);
+  font-stretch: 112%;
+  color: var(--sm-text-3);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.rb-publish.ready {
+  color: #1b1300;
+  background: linear-gradient(#ffe38a, var(--sm-hype-2) 60%, #f2a93b);
+  box-shadow: 0 6px 18px -6px rgba(255, 209, 92, 0.9);
+}
+.rb-what {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+.rb-what b {
+  color: var(--sm-text);
+  font-weight: 750;
+  font-size: var(--t-12);
+}
+.rb-what small {
+  color: var(--sm-text-2);
+  font-size: var(--t-11);
+}
+
+/* The build's features, each with where it stands: the playtest stage's to-do list. */
+.rb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(10, 18, 22, 0.72);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  font-size: var(--t-11);
+}
+.rb-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--sm-text-2);
+}
+.rb-list li b {
+  font-weight: 750;
+}
+.rb-list li.stamped b {
+  color: var(--sm-good);
+}
+.rb-list li.ready b {
+  color: var(--rb-blue);
+}
+.rb-list li.bugs b {
+  color: var(--sm-bad);
+}
+.rb-list li.building b {
+  color: var(--sm-text-3);
+}
+
+/* The report as the sim filed it. */
+.rb-report {
+  max-width: 340px;
+  padding: 8px 10px 9px;
+  border-radius: 10px;
+  background: rgba(10, 18, 22, 0.86);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 10px 24px -8px rgba(0, 0, 0, 0.7);
+  font-size: var(--t-12);
+  line-height: 1.35;
+  color: var(--sm-text);
+}
+.rb-report header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  color: var(--sm-text-2);
+  font-size: var(--t-11);
+  font-weight: 700;
+}
+.rb-report header button {
+  width: 18px;
+  height: 18px;
+  line-height: 16px;
+  border-radius: 4px;
+  color: var(--sm-text-3);
+}
+.rb-report header button:hover {
+  color: var(--sm-text);
+  background: rgba(255, 255, 255, 0.1);
+}
+.rb-report h4 {
+  margin: 4px 0 1px;
+  font-weight: 800;
+  font-size: 10px;
+  font-stretch: 112%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rb-names li {
+  position: relative;
+  padding-left: 12px;
+}
+.rb-names li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.rb-names li.more {
+  color: var(--sm-text-3);
+}
+.rb-names li.more::before {
+  display: none;
+}
+.rb-found {
+  color: var(--sm-bad);
+}
+.rb-names.found {
+  --dot: var(--sm-bad);
+}
+.rb-stamped {
+  color: var(--sm-good);
+}
+.rb-names.stamped {
+  --dot: var(--sm-good);
+}
+.rb-back {
+  color: var(--sm-hype);
+}
+.rb-names.back {
+  --dot: var(--sm-hype);
+}
+.rb-none {
+  color: var(--sm-text-2);
+}
+
+/* ---------- during a playtest: report and stop, small, bottom-left ---------- */
+.rb-controls {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.rb-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px 0 4px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: var(--t-11);
+  color: #fff;
+  background: rgba(10, 18, 22, 0.7);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  pointer-events: auto;
+}
+.rb-controls button:first-child {
+  background: rgba(196, 40, 52, 0.85);
+}
+.rb-controls button .sm-key {
+  color: #fff;
+  background: rgba(0, 0, 0, 0.25);
+}
+.rb-hint {
+  padding: 3px 8px;
+  border-radius: 6px;
+  color: #fff;
+  font-weight: 650;
+  font-size: var(--t-11);
+  background: rgba(10, 18, 22, 0.6);
+}
+
+@container (max-width: 520px) {
+  .rb-what small {
+    display: none;
+  }
+}
