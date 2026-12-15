@@ -1,0 +1,15 @@
+# The game music clips-r3.mjs cuts (verify-voice-r3), saved under <downloads>/music/: file, bytes, source.
+chipsong.ogg 1193736 https://opengameart.org/sites/default/files/random%20silly%20chip%20song.ogg
+greatboss.ogg 2697178 https://opengameart.org/sites/default/files/Great%20Boss_0.ogg
+happyadv.mp3 636925 https://opengameart.org/sites/default/files/happy_adveture.mp3
+linesofcode.mp3 7807825 https://opengameart.org/sites/default/files/Lines%20of%20Code_0.mp3
+pixelriver.ogg 11464869 https://opengameart.org/sites/default/files/Pixel%20River_1.ogg
+orbital.mp3 6066975 https://opengameart.org/sites/default/files/Orbital%20Colossus_0.mp3
+rainingbits.ogg 12317913 https://opengameart.org/sites/default/files/Raining%20Bits_0.ogg
+journey.ogg 4191115 https://opengameart.org/sites/default/files/A%20Journey%20Awaits.ogg
+applecider.ogg 3240559 https://opengameart.org/sites/default/files/apple_cider.ogg
+talkingchip.mp3 3648226 https://opengameart.org/sites/default/files/TalkingCuteChiptune_0.mp3
+chill-lofi-inspired.mp3 2717205 https://opengameart.org/sites/default/files/ChillLofiR.mp3
+boss-battle-2-symphonic-metal.mp3 6043101 https://opengameart.org/sites/default/files/boss_battle_%232_metal_preview.mp3
+cyberpunk-moonlight-sonata.mp3 2338920 https://opengameart.org/sites/default/files/Cyberpunk%20Moonlight%20Sonata%20v2_0.mp3
+adventure-theme.ogg 2870073 https://opengameart.org/sites/default/files/SuperHero_2.ogg

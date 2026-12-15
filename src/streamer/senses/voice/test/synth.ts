@@ -28,44 +28,51 @@ export interface VoiceOptions {
   db?: number // RMS of the voiced parts, dB below full scale
   seed?: number
   jitter?: number // how much the pitch wanders from hop to hop; 0 is a text-to-speech voice's flat pitch
+  /** Every third syllable stressed: this many dB louder and `stressSemitones` higher, as a word said with emphasis. */
+  stressDb?: number
+  stressSemitones?: number
 }
 
 /** Talk: syllables of 160..260 ms on a pitch that glides, wobbles and jitters (a voice never holds one pitch the way
  *  an instrument does), with 30..70 ms of consonant noise between. */
 export function voice(sec: number, options: VoiceOptions = {}): Float32Array {
-  const { f0 = 120, semitones = 3, db = -26, seed = 1, jitter: jitterSize = 1 } = options
+  const { f0 = 120, semitones = 3, db = -26, seed = 1, jitter: jitterSize = 1, stressDb = 0, stressSemitones = 0 } = options
   const rnd = random(seed)
   const n = Math.round(sec * RATE)
   const out = new Float32Array(n)
-  const voicedMask = new Uint8Array(n)
+  const voicedMask = new Uint8Array(n) // 1 voiced, 2 voiced and stressed; the level is set by the plain syllables
   // Jitter: a few tenths of a semitone, new every 10 ms and smoothed between. Without it the voice holds its pitch on
   // a third of its hop pairs, more than any real voice measured (6..25%: bench/README).
   const jitter = new Float32Array(Math.ceil(sec * 100) + 2)
   for (let k = 1; k < jitter.length; k++) jitter[k] = 0.3 * jitter[k - 1] + (rnd() - 0.5) * jitterSize
   let phase = 0
   let i = 0
+  let count = 0
   while (i < n) {
     const syl = Math.round((0.16 + rnd() * 0.1) * RATE)
+    const stressed = (stressDb !== 0 || stressSemitones !== 0) && ++count % 3 === 0
+    const gain = stressed ? 10 ** (stressDb / 20) : 1
     for (let j = 0; j < syl && i < n; j++, i++) {
       const t = i / RATE
       const k = t * 100
       const jit = jitter[Math.floor(k)] + (jitter[Math.floor(k) + 1] - jitter[Math.floor(k)]) * (k - Math.floor(k))
       const wobble = jitterSize > 0 ? 0.3 * Math.sin(2 * Math.PI * 5 * t) : 0
-      const hz = f0 * 2 ** ((semitones * Math.sin(2 * Math.PI * 0.7 * t) + wobble + jit) / 12)
+      const accent = stressed ? stressSemitones * Math.sin((Math.PI * j) / syl) : 0
+      const hz = f0 * 2 ** ((semitones * Math.sin(2 * Math.PI * 0.7 * t) + wobble + jit + accent) / 12)
       phase += (2 * Math.PI * hz) / RATE
       let s = 0
       for (let k = 1; k <= 15; k++) s += Math.sin(k * phase) / k
       const env = Math.sin((Math.PI * j) / syl) ** 0.5
-      out[i] = s * env
-      voicedMask[i] = 1
+      out[i] = s * env * gain
+      voicedMask[i] = stressed ? 2 : 1
     }
     const cons = Math.round((0.03 + rnd() * 0.04) * RATE)
     for (let j = 0; j < cons && i < n; j++, i++) out[i] = (rnd() * 2 - 1) * 0.08
   }
   let sum = 0
-  let count = 0
-  for (let k = 0; k < n; k++) if (voicedMask[k]) (sum += out[k] * out[k]), count++
-  return toDb(out, db, Math.sqrt(sum / Math.max(1, count)))
+  let voiced = 0
+  for (let k = 0; k < n; k++) if (voicedMask[k] === 1) (sum += out[k] * out[k]), voiced++
+  return toDb(out, db, Math.sqrt(sum / Math.max(1, voiced)))
 }
 
 /** A mechanical keyboard: per key a click, a low damped "thock" (periodic for a few milliseconds) and a release click. */
@@ -161,6 +168,23 @@ export function listen(audio: Float32Array, { calibrate = false } = {}): Heard {
     analyser.push(withRoom.subarray(i, i + 1024), (hop) => meter.push(hop))
     events.push(...meter.drain())
   }
+  return heard(events)
+}
+
+/** Feeds hops measured from a real recording (a fixture: db, peak, f0, clarity, evenOddDb per hop) into a fresh meter,
+ *  calibrating from the first hop when asked (as the part page's &calibrate=1 does). */
+export function replay(flat: readonly number[], { calibrate = false } = {}): Heard {
+  const meter = new VoiceMeter()
+  if (calibrate) meter.calibrate()
+  const events: VoiceEvent[] = []
+  for (let i = 0; i < flat.length; i += 5) {
+    meter.push({ db: flat[i], peak: flat[i + 1], f0: flat[i + 2], clarity: flat[i + 3], evenOddDb: flat[i + 4] })
+    events.push(...meter.drain())
+  }
+  return heard(events)
+}
+
+function heard(events: VoiceEvent[]): Heard {
   const readings = events.flatMap((e) => (e.type === 'reading' ? [e.reading] : []))
   return {
     events,
@@ -251,3 +275,4 @@ export function chiptuneLead(sec: number, { db = -22 } = {}): Float32Array {
   }
   return toDb(out, db, rms(out))
 }
+

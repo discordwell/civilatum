@@ -1,0 +1,30 @@
+# The downloads clips-w3.mjs reads (verify-voicefix-w3-r1 and fix-voicefix-w3-r1), under <downloads>/: name, source, licence.
+# Wikimedia Commons rate-limits scripted downloads (HTTP 429): wait a minute between files.
+real/corbett.flac    https://commons.wikimedia.org/wiki/File:Ronnie_Corbett_BBC_Radio4_Front_Row_1_May_2011_b010tbkh.flac  CC BY 3.0 (BBC voice project)
+real/maupin.flac     https://commons.wikimedia.org/wiki/File:Armistead_Maupin_BBC_Radio4_Bookclub_2_Sept_2007_b007xj7j.flac  CC BY 3.0
+real/dexter.flac     https://commons.wikimedia.org/wiki/File:Colin_Dexter_BBC_Radio4_Bookclub_5_Aug_2007_b007vd4k.flac  CC BY 3.0
+real/peston.flac     https://commons.wikimedia.org/wiki/File:Robert_Peston_BBC_Radio4_File_on_4_6_Nov_2007_b00852zv.flac  CC BY 3.0
+real/rees.flac       https://commons.wikimedia.org/wiki/File:Martin_Rees_BBC_Radio4_The_Reith_Lectures_22_June_2010_b00srktg.flac  CC BY 3.0
+real/tartt.flac      https://commons.wikimedia.org/wiki/File:Donna_Tartt_BBC_Radio4_Front_Row_4_Nov_2013_b03h71bw.flac  CC BY 3.0
+real/ullman.flac     https://commons.wikimedia.org/wiki/File:Tracey_Ullman_BBC_Radio_4_Desert_Island_Discs_1_October_2021_m00100hn.flac  CC BY 3.0
+real/piper.flac      https://commons.wikimedia.org/wiki/File:Billie_Piper_for_BBC_Radio_4%27s_Desert_Island_Discs,_May_2021.flac  CC BY 3.0
+real/miliband.flac   https://commons.wikimedia.org/wiki/File:Ed_Miliband_BBC_Radio4_Desert_Island_Discs_24_Nov_2013_b03j8srb.flac  CC BY 3.0
+real/donald.flac     https://commons.wikimedia.org/wiki/File:Prof_Dame_Athene_Donald_BBC_Radio4_The_Life_Scientific_4_June_2013_b0213yfk.flac  CC BY 3.0
+real/hands.flac      https://commons.wikimedia.org/wiki/File:Marina_Hands_BBC_Radio_4_The_Film_Programme_17_August_2007.flac  CC BY 3.0
+real/child.flac      https://commons.wikimedia.org/wiki/File:Lee_Child_BBC_Radio4_Bookclub_1_Dec_2013_b03jyp1h.flac  CC BY 3.0
+typing/computer.ogg  https://commons.wikimedia.org/wiki/File:Computer_keyboard.ogg  public domain
+typing/noise.ogg     https://commons.wikimedia.org/wiki/File:Keyboard_noise.ogg  public domain
+typing/keychron.wav  https://commons.wikimedia.org/wiki/File:Typing_on_Keychron_V1_Ultra_(Red_Linear_Switch).wav  CC BY 4.0
+typing/laptop.ogg    https://commons.wikimedia.org/wiki/File:Laptop_keyboard.ogg  public domain
+typing/softlaptop.wav https://commons.wikimedia.org/wiki/File:Soft_laptop_keyboard-wxA-2.wav  CC0
+yell-soldier/aknowledgement.ogg  https://opengameart.org/content/soldier-voice-acting (kurt)  CC BY 3.0
+yell-soldier/unitselection.ogg   the same pack
+yell-soldier/battlecries.ogg     the same pack
+# The test fixtures under ../test/ are the analyser's hops of: short-shouts (yell-soldier, f-ryell-soldier-32a 0..26.5 s),
+# fresh-keyboards (computer, laptop and softlaptop from f-typing, computer from f-typing3), breathy-voice (corbett from
+# f-real1), creaky-voice (Brydon, BBC voice project, CC BY 3.0, via clips-r3.mjs), soft-lead ('Lines of Code',
+# OpenGameArt, via clips-r3.mjs; see sources-r3.txt).
+# fix-voicefix-w3-r2's fixtures: high-shouts (f-ryell-soldier-32b, 0..13 s, the audio 7 ms later than the clip, from
+# the soldier pack above) and louder-talker (Terry Wogan, BBC voice project, CC BY 3.0:
+# https://commons.wikimedia.org/wiki/File:Terry_Wogan_BBC_Radio4_Desert_Island_Discs_01_Jan_2012_b018w7rj.flac, 2 s
+# from the start: 8 s at his level, then his next 10 s raised 6 dB, as verify-voicefix-w3-r2's g-rlean clips cut it).
