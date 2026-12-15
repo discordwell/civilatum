@@ -8,7 +8,8 @@ import type { Harness, SlotCard } from '../../sim/systems/agents/types'
 import { buildTo } from '../../sim/systems/build'
 import { act, newGame } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
-import { loadState } from '../store'
+import { installKeys } from '../keys'
+import { act as storeAct, getState, loadState } from '../store'
 import { BenchScreen } from './BenchScreen'
 import { sectionsOf } from './sections'
 import { benchKey, sleeves } from './view'
@@ -93,6 +94,64 @@ describe('what each sleeve says', () => {
     s.agents.harnesses[0]!.slots = ['judge', 'builder']
     loadState(s)
     expect(renderToStaticMarkup(<BenchScreen sections={[]} />)).toContain('Does nothing here: nothing built before it.')
+  })
+})
+
+type KeyListener = (e: KeyboardEvent) => void
+
+/**
+ * A page's window, as far as keys go: a key goes down on the page's body, so the window's capture listeners hear it
+ * first and its bubble listeners last, each in the order they were added.
+ */
+function fakeWindow() {
+  const capture: KeyListener[] = []
+  const bubble: KeyListener[] = []
+  const list = (opts?: boolean | AddEventListenerOptions) =>
+    opts === true || (typeof opts === 'object' && opts.capture) ? capture : bubble
+  return {
+    setTimeout,
+    clearTimeout,
+    addEventListener: (_: string, l: KeyListener, opts?: boolean | AddEventListenerOptions) => void list(opts).push(l),
+    removeEventListener: (_: string, l: KeyListener, opts?: boolean | AddEventListenerOptions) => {
+      const at = list(opts).indexOf(l)
+      if (at >= 0) list(opts).splice(at, 1)
+    },
+    press(code: string, key: string): void {
+      const e = { code, key, altKey: false, shiftKey: false, ctrlKey: false, metaKey: false, repeat: false }
+      const ev = Object.assign(e, { target: {}, defaultPrevented: false, preventDefault: () => void 0 })
+      ev.preventDefault = () => void (ev.defaultPrevented = true)
+      for (const l of [...capture, ...bubble]) l(ev as unknown as KeyboardEvent)
+    },
+  }
+}
+
+describe('going live by a key', () => {
+  // verify-project-w2-r1: Enter on the bench went live, and the stream's router then sent the same Enter to the
+  // focused terminal ("Type a little more first."). On the page the bench's listener is added before App's, as here.
+  it('is the bench’s key alone: the stream’s keys take only keys pressed while live', () => {
+    const g = globalThis as Record<string, unknown>
+    const saved = { window: g.window, HTMLElement: g.HTMLElement }
+    const win = fakeWindow()
+    g.window = win
+    g.HTMLElement ??= class {}
+    loadState(fixtureState('bench'))
+    // = grins from any window once live, with no window's body mounted; the bench here goes live on it.
+    win.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.code === 'Equal' && getState().clock.phase === 'bench') storeAct({ type: 'clock/goLive' })
+    })
+    const off = installKeys()
+    try {
+      win.press('Equal', '=')
+      expect(getState().clock.phase).toBe('live')
+      expect(getState().senses.hold.until).toBe(0)
+      win.press('Equal', '=')
+      expect(getState().senses.hold).toMatchObject({ expr: 'happy' })
+      expect(getState().senses.hold.until).toBeGreaterThan(0)
+    } finally {
+      off()
+      g.window = saved.window
+      g.HTMLElement = saved.HTMLElement
+    }
   })
 })
 

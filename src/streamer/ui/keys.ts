@@ -105,17 +105,29 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
 const editable = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 
-/** Route the live stream's keys. Returns the uninstall. */
+/**
+ * Route the live stream's keys. Returns the uninstall. A key is the stream's only if it went down while the stream was
+ * live: the phase is read in the capture phase, before any screen has acted on the key, so the bench's Enter that goes
+ * live is not also the focused terminal's Enter (verify-project-w2-r1), whichever listener the page added first.
+ */
 export function installKeys(): () => void {
+  const pressedLive = new WeakSet<Event>()
+  const onPress = (e: KeyboardEvent): void => {
+    if (getState().clock.phase === 'live') pressedLive.add(e)
+  }
   const onKey = (e: KeyboardEvent): void => {
     const s = getState()
-    if (s.clock.phase !== 'live' || editable(e.target)) return
+    if (!pressedLive.has(e) || s.clock.phase !== 'live' || editable(e.target)) return
     const { code, key, altKey: alt, shiftKey: shift, ctrlKey: ctrl, metaKey: meta, repeat } = e
     const out = liveKey({ code, key, alt, shift, ctrl, meta, repeat }, s)
     if (out === null) return
     e.preventDefault()
     for (const a of out) act(a)
   }
+  window.addEventListener('keydown', onPress, true)
   window.addEventListener('keydown', onKey)
-  return () => window.removeEventListener('keydown', onKey)
+  return () => {
+    window.removeEventListener('keydown', onPress, true)
+    window.removeEventListener('keydown', onKey)
+  }
 }
