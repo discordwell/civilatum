@@ -1,0 +1,334 @@
+// A terminal: one Claude Code session working on VIBESLOP (harness.md 4, 10 and 11; look.md 4 and 9). The header says
+// what it is on, how far that feature is, the harness as a row of pips with the lit card's seconds, and the job's cost.
+// The log scrolls in the mono face with the player's own words in it. The prompt line shows xQc's suggested prompt
+// with what the player has typed over it, after the spell chip. A wrong turn, a permission prompt and the funny moments
+// take the log's space in big type, so they read from across the desk. Everything the player does here is an action.
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { FEATURES } from '../../../builds'
+import { WRONG_TURNS } from '../../../content/coding'
+import { pressKey } from '../../../../ui/typing/model'
+import { AGENTS, gauges, harnessOf, promptPower, showingTurn, termOf } from '../../../sim/systems/agents'
+import type { Line, Terminal } from '../../../sim/systems/agents/types'
+import { bugsOf } from '../../../sim/systems/build'
+import type { GameState } from '../../../sim/types'
+import { fmtCompact, fmtMoney } from '../../format'
+import { Icon } from '../../icons'
+import { usePaneKeys } from '../../keys'
+import { act, getState, useGame } from '../../store'
+import type { BodyProps } from '../types'
+import { FLASH_SEC, flashOf, installAgentsEvents, refusalOf } from './events'
+import { useTypingMode } from './typing'
+import { featureOf, pips, promptParts, termState, terminalKey, ticketLabel, toolParts } from './view'
+import type { TermState } from './view'
+import './terminal.css'
+
+installAgentsEvents()
+
+/** A wrong key in type mode, struck through before the letter it missed until a right key or Backspace. */
+interface Mark {
+  text: string
+  at: number
+  key: string
+  n: number
+}
+
+/** What a job on this chip's harness costs, about: a few dozen seeded jobs, kept per arrangement and mode. */
+const costMemo = new Map<string, number>()
+function jobCost(s: GameState, t: Terminal): number {
+  const h = harnessOf(s, t.chip)
+  const a = s.agents
+  const key = `${t.chip}|${h.head}|${h.slots.join()}|${a.fast}|${a.caching}|${a.cap}`
+  let v = costMemo.get(key)
+  if (v === undefined) {
+    const g = gauges(h, { jobs: 60, fast: a.fast, caching: a.caching, cap: a.cap, conductor: h.head })
+    v = g.points * g.costPerPoint
+    costMemo.set(key, v)
+  }
+  return v
+}
+
+const SPELL_OF = (s: GameState, chip: number): string => (chip === 0 ? 'RAW' : harnessOf(s, chip).spell)
+
+function Header({ s, t, state }: { s: GameState; t: Terminal; state: TermState }) {
+  const f = featureOf(s, t)
+  const { dept, name } = ticketLabel(f)
+  const x = f ? s.build.features[f] : null
+  const done = f && x ? Math.min(1, x.done / FEATURES[f].points) : 0
+  const known = f ? bugsOf(s, f, 'known').length : 0
+  const job = t.job
+  return (
+    <div className="tm-head">
+      <span className="tm-dept">{dept}</span>
+      <span className="tm-feat">{name}</span>
+      {known > 0 && <span className="tm-bugs">{known === 1 ? '1 bug' : `${known} bugs`}</span>}
+      {x?.stamped && <span className="tm-stamp">✓</span>}
+      <span className="tm-bar" title={`${Math.floor(done * 100)}%`}>
+        <i style={{ width: `${done * 100}%` }} />
+      </span>
+      {t.auto && <span className="tm-auto">ON ITS OWN</span>}
+      <span className={`tm-pips ${state}`} aria-label="The harness">
+        {pips(s, t).map((p, i) => (
+          <span key={i} className={`tm-pip ${p.state}`}>
+            {p.label}
+            {p.agents > 1 && <sub>{p.agents}</sub>}
+            {p.left !== null && p.state === 'lit' && <em>{Math.ceil(p.left)}s</em>}
+          </span>
+        ))}
+      </span>
+      <span className={`tm-cost${s.agents.fast ? ' fast' : ''}`} title={job ? 'This job so far' : 'About what a job costs'}>
+        {s.agents.fast && <Icon name="bolt" size={10} />}
+        {job ? fmtMoney(job.cost) : `~${fmtCompact(jobCost(s, t))}`}
+      </span>
+    </div>
+  )
+}
+
+const TAGS = 9
+
+function LogLine({ l }: { l: Line }) {
+  const tag = l.tag !== undefined && <b className={`tm-tag t${((l.tag - 1) % TAGS) + 1}`}>{l.tag}</b>
+  if (l.kind === 'tool') {
+    const p = toolParts(l.text)
+    if (p)
+      return (
+        <div className="tm-l tool">
+          {tag}
+          <b>{p.verb}</b>
+          <span className="tm-arg">({p.arg})</span> <Rest text={p.rest} />
+        </div>
+      )
+  }
+  // A permission prompt's line comes as "? Allow: ... [Y] [N]": the gutter draws the question mark for every question,
+  // and the answers are 1 and 2 here (Y and N would be letters of the prompt), shown on the card over the log.
+  const text = l.kind === 'ask' ? l.text.replace(/^\?\s*/, '').replace(/\s*\[Y\] \[N\]$/, '') : l.text
+  return (
+    <div className={`tm-l ${l.kind}`}>
+      {tag}
+      {text}
+    </div>
+  )
+}
+
+/** The rest of a tool line: "+88" in green and "-4" in red, as a diff stat. */
+function Rest({ text }: { text: string }) {
+  const parts = text.split(/(\+\d+|[−-]\d+\b)/)
+  return (
+    <span className="tm-rest">
+      {parts.map((x, i) =>
+        /^\+\d+$/.test(x) ? (
+          <span key={i} className="add">
+            {x}
+          </span>
+        ) : /^[−-]\d+$/.test(x) ? (
+          <span key={i} className="del">
+            {x}
+          </span>
+        ) : (
+          x
+        ),
+      )}
+    </span>
+  )
+}
+
+/** The wrong turn on screen: what the agent is doing, big, and the seconds left to shout it down. */
+function TurnCard({ t }: { t: Terminal }) {
+  const turn = showingTurn(t.job)!
+  const row = WRONG_TURNS.find((w) => w.id === turn.id)
+  return (
+    <div className="tm-card turn" role="alert">
+      <span className="tm-card-head">
+        Wrong turn <em>{Math.ceil(turn.left)}s</em>
+      </span>
+      <p className="tm-big">{row?.turn ?? 'Going somewhere you did not ask for.'}</p>
+      <span className="tm-left">
+        <i style={{ width: `${(100 * turn.left) / AGENTS.steerSec}%` }} />
+      </span>
+    </div>
+  )
+}
+
+/** A permission prompt: the command in big type and the two answers, by key or by click. */
+function AskCard({ t }: { t: Terminal }) {
+  const ask = t.job!.pass!.ask!
+  const answer = (allow: boolean) => () => act({ type: 'agents/answer', term: t.id, allow })
+  return (
+    <div className="tm-card ask" role="alert">
+      <span className="tm-card-head">Allow?</span>
+      <p className="tm-big">{ask.command}</p>
+      <span className="tm-answers">
+        <button onClick={answer(true)}>
+          <kbd className="sm-key">1</kbd>Yes
+        </button>
+        <button onClick={answer(false)}>
+          <kbd className="sm-key">2</kbd>No
+        </button>
+      </span>
+    </div>
+  )
+}
+
+/** Why a job is not working, in a line over the log's foot. */
+const HELD: Partial<Record<TermState, string>> = {
+  paused: 'Paused. Nothing burns.',
+  agents: 'Waiting for a free agent',
+  money: 'API balance $0.00. The guys are staring at you.',
+  reread: 'Re-reading from the top',
+}
+
+function Log({ s, t, state }: { s: GameState; t: Terminal; state: TermState }) {
+  const flash = flashOf(s, t.id)
+  const held = HELD[state]
+  return (
+    <div className="tm-log-box">
+      <div className="tm-log" data-nofit>
+        {t.lines.map((l, i) => (
+          <LogLine key={i} l={l} />
+        ))}
+      </div>
+      {state === 'steer' && <TurnCard t={t} />}
+      {state === 'ask' && <AskCard t={t} />}
+      {held && (
+        <span className={`tm-held ${state}`}>
+          {held}
+          {state === 'agents' && `: needs ${t.job!.stages[t.job!.stage]!.agents}, all ${s.agents.cap} are busy`}
+        </span>
+      )}
+      {flash && (
+        <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
+          <b>{flash.head}</b>
+          {flash.line && <span>{flash.line}</span>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Prompt({ s, t, focused, mark, state }: { s: GameState; t: Terminal; focused: boolean; mark: Mark | null; state: TermState }) {
+  const p = t.prompt
+  const parts = promptParts(p)
+  const steer = p.kind === 'steer'
+  const turn = steer ? showingTurn(t.job) : null
+  const marked = mark && mark.text === p.text && mark.at === p.at ? mark : null
+  const nextChip = (): void => act({ type: 'agents/chip', term: t.id, chip: (t.chip + 1) % (s.agents.harnesses.length + 1) })
+  const chip = SPELL_OF(s, t.chip)
+  return (
+    <div className={`tm-prompt${steer ? ' steer' : ''}${focused ? ' focus' : ''}`}>
+      <button className={`tm-chip${t.chip === 0 ? ' raw' : ''}`} onClick={nextChip} title="The harness this prompt runs: [ and ]">
+        {chip}
+      </button>
+      <p className="tm-text">
+        <span className="tm-caret">›</span>
+        {parts.cut && <span className="tm-dim">…</span>}
+        <span className="tm-typed">{parts.typed}</span>
+        {parts.filled && <span className="tm-typed">{parts.filled}</span>}
+        {marked && <s className="tm-typo">{marked.key === ' ' ? '␣' : marked.key}</s>}
+        {parts.next && (
+          <span key={marked ? `m${marked.n}` : 'n'} className={`tm-next${focused ? ' on' : ''}${marked ? ' wrong' : ''}`}>
+            {parts.next}
+          </span>
+        )}
+        <span className="tm-dim">{parts.rest}</span>
+      </p>
+      {turn && (
+        <span className="tm-left steer">
+          <i style={{ width: `${(100 * turn.left) / AGENTS.steerSec}%` }} />
+        </span>
+      )}
+      {!turn && <Power at={p.at} busy={state !== 'idle'} />}
+    </div>
+  )
+}
+
+/** Prompt power as the characters go in: the ticks are the shortest prompt Enter sends and a full one. */
+function Power({ at, busy }: { at: number; busy: boolean }) {
+  const max = promptPower(AGENTS.rambleChars)
+  const pos = (chars: number): string => `${(100 * promptPower(chars)) / max}%`
+  return (
+    <span className={`tm-power${at >= AGENTS.minChars ? ' ok' : ''}${busy ? ' busy' : ''}`} aria-hidden>
+      <i style={{ width: at > 0 ? pos(at) : 0 }} />
+      <b style={{ left: pos(AGENTS.minChars) }} />
+      <b style={{ left: pos(AGENTS.fullChars) }} />
+    </span>
+  )
+}
+
+function Foot({ s, t, state, focused }: { s: GameState; t: Terminal; state: TermState; focused: boolean }) {
+  const refused = refusalOf(s, t.id)
+  const p = t.prompt
+  let hint: ReactNode
+  if (refused) hint = <span className="tm-refused">{refused}</span>
+  else if (p.kind === 'steer') hint = <span className="tm-steer-hint">Type the steer, ↵ before it lands</span>
+  else if (state !== 'idle') hint = <span className="tm-warn-hint">↵ now interrupts: it starts over</span>
+  else if (p.at < AGENTS.minChars) hint = <span>{AGENTS.minChars - p.at} more to send</span>
+  else hint = <span>↵ sends</span>
+  const power = Math.round(100 * promptPower(p.at))
+  return (
+    <div className="tm-foot">
+      {focused ? hint : <span className="tm-dim">{state === 'idle' ? 'Idle' : 'Working'}</span>}
+      <span className="tm-gap" />
+      {p.at > 0 && <span className="tm-num">{power}%</span>}
+      <button
+        className="tm-form"
+        onClick={() => act({ type: 'agents/form', term: t.id, form: t.form === 'short' ? 'long' : 'short' })}
+        title="Shout or ramble: \"
+      >
+        {t.form === 'short' ? 'Shout' : 'Ramble'}
+      </button>
+      {t.auto && (
+        <button className="tm-stop" onClick={() => act({ type: 'agents/stop', term: t.id })}>
+          Stop
+        </button>
+      )}
+      {t.job && (
+        <button
+          className={`tm-pause${s.agents.paused ? ' on' : ''}`}
+          onClick={() => act({ type: 'agents/pause', paused: !s.agents.paused })}
+        >
+          {s.agents.paused ? 'Resume' : 'PAUSE IT'}
+        </button>
+      )}
+    </div>
+  )
+}
+
+export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps) {
+  const s = useGame()
+  const id = Number(pane.slice(5))
+  const mode = useTypingMode()
+  const [mark, setMark] = useState<Mark | null>(null)
+  usePaneKeys(pane, (k) => {
+    if (k.key === 'Backspace') {
+      setMark(null)
+      return termOf(getState(), id) !== undefined
+    }
+    const now = getState()
+    const out = terminalKey(k, now, id, mode)
+    if (!out) return false
+    const t = termOf(now, id)!
+    const typed = out[0]?.type === 'agents/key'
+    if (typed) {
+      const r = pressKey(t.prompt.text, t.prompt.at, k.key)
+      setMark(r.kind === 'wrong' ? { text: t.prompt.text, at: t.prompt.at, key: k.key, n: (mark?.n ?? 0) + 1 } : null)
+    }
+    for (const a of out) act(a)
+    return true
+  })
+  const t = termOf(s, id)
+  if (!t) return <div className="sm-term gone">This terminal is closed.</div>
+  const state = termState(s, t)
+  const compact = cells.h <= 2
+  return (
+    <div
+      className={`sm-term${compact ? ' compact' : ''}${onAir ? ' air' : ''}${mode === 'mash' ? ' mash' : ''}`}
+      data-state={state}
+      data-cols={cells.w}
+    >
+      <Header s={s} t={t} state={state} />
+      <Log s={s} t={t} state={state} />
+      <Prompt s={s} t={t} focused={focused} mark={mark} state={state} />
+      {!compact && <Foot s={s} t={t} state={state} focused={focused} />}
+    </div>
+  )
+}

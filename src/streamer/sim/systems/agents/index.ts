@@ -289,7 +289,9 @@ function send(s: GameState, t: Terminal): void {
   const a = s.agents
   const p = t.prompt
   if (p.at < Math.min(AGENTS.minChars, p.text.length)) return refuse(s, t.id, 'Type a little more first.')
+  const said = p.text.slice(0, p.at)
   if (t.job) {
+    print(t, said, 'you')
     if (p.kind === 'steer' && showingTurn(t.job)) steer(s, t)
     else slam(s, t)
     return
@@ -301,7 +303,14 @@ function send(s: GameState, t: Terminal): void {
   const auto = t.chip > 0 && h.head && a.cards.includes('conductor') && STRAPS[a.strap].head
   const chars = p.at
   const order = { chip: t.chip, feature, power: promptPower(chars), ramble: rambleOf(chars), auto }
-  if (!startJob(s, t, { ...order, rung: p.rung, kickoff: !a.everSent })) return
+  print(t, said, 'you')
+  const you = t.lines[t.lines.length - 1]!
+  if (!startJob(s, t, { ...order, rung: p.rung, kickoff: !a.everSent })) {
+    // A start the balance refuses keeps the prompt for another Enter, so its words are not shown twice.
+    const i = t.lines.indexOf(you)
+    if (i >= 0) t.lines.splice(i, 1)
+    return
+  }
   a.everSent = true
   a.today.prompts++
   a.today.chars += chars

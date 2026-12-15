@@ -106,7 +106,8 @@ export interface PromptLine {
   at: number // characters typed: the cursor in text
 }
 
-export type LineKind = 'tool' | 'think' | 'banner' | 'warn' | 'ask' | 'reply' | 'receipt' | 'error'
+/** you: what the player sent, as Claude Code shows your own message above its answer. */
+export type LineKind = 'you' | 'tool' | 'think' | 'banner' | 'warn' | 'ask' | 'reply' | 'receipt' | 'error'
 
 /** One line the terminal printed. `tag` is the agent of a swarm: [1] [2] [3]. */
 export interface Line {
