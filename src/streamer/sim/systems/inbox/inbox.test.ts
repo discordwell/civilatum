@@ -264,6 +264,17 @@ describe("a sponsor's strings cost what they say", () => {
     expect(broken.money.today.income.sponsors).toBe(0)
   })
 
+  // Regression (integrate): the inbox ran after money, so an exclusive paid at midnight after the day had closed and
+  // the summary's net left it out.
+  it('pays an exclusive before the day closes, so the day\'s net counts it', () => {
+    const s = live()
+    s.clock.day = 2
+    respond(s, arrive(s, 'gridfall-exclusive'))
+    playUntil(s, () => false, talking)
+    expect(s.money.today.income.sponsors).toBe(8000)
+    expect(s.money.today.closeBalance).toBe(s.money.balance)
+  })
+
   it('a terminal on stream for a sponsor is cheap on day 1 and costly mid-run, as its email says', () => {
     const s = live()
     expect(sourceValue(s, 'terminal')).toBeGreaterThan(1)
