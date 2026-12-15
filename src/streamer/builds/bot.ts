@@ -1,12 +1,15 @@
 import { cargoDef } from './content'
 import { GRAVITY, configOf, has, reportable } from './core'
-import { clamp, rotate } from './math'
+import { clamp, rotate, type Vec3 } from './math'
 import { canPlace, currentItem } from './packing'
 import { NO_INPUT, type DriveInput, type DriveState, type PackCommand } from './types'
-import { groundHeight, roadX } from './world'
+import { ROAD_HALF, groundHeight, roadX } from './world'
 
 // A stateless autopilot: the same state always gives the same input. Good enough to drive every build with no person
 // and make every system run; not a good player. It knows nothing about bugs, so a bug fools it as it would a player.
+
+/** Seconds of flight the bot wants before it starts a flip: enough to turn all the way over and level out. */
+const FLIP_FLIGHT = 1.3
 
 export function botInput(s: DriveState): DriveInput {
   if (s.phase === 'title') return { ...NO_INPUT, start: true }
@@ -22,19 +25,21 @@ export function botInput(s: DriveState): DriveInput {
   // Positive steer turns right, which lowers yaw.
   const steer = clamp(-err * 2.2, -1, 1)
   const speed = Math.hypot(car.vel[0], car.vel[2])
-  const throttle = Math.abs(err) > 1 && speed > 10 ? 0.2 : 1
+  // On the lot's loop, brake into a corner instead of running wide past it and off the line of the next ramp.
+  const corner = configOf(s).world === 'lot' && Math.abs(err) > 0.45 && speed > 17
+  const throttle = corner ? -0.6 : Math.abs(err) > 1 && speed > 10 ? 0.2 : 1
   const input: DriveInput = { ...NO_INPUT, throttle, steer }
   if (!car.grounded && has(s, 'tricks')) {
-    // Flip forward while there is time for a whole turn before landing, then hold level.
+    // Flip forward when the flight is long enough to turn all the way over and level out, then hold level. A highway
+    // ramp's hop (0.8 to 1 s) is too short: a flip started there lands on the roof.
     const h = Math.max(0, car.pos[1] - 0.95 - groundHeight(configOf(s).world, s.ramps, car.pos[0], car.pos[2]))
     const vy = car.vel[1]
     const tLand = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * GRAVITY * h))) / GRAVITY
     const right = rotate(car.rot, [1, 0, 0])
     const rate = car.spin[0] * right[0] + car.spin[1] * right[1] + car.spin[2] * right[2]
-    const goal = car.air.time + tLand > 1.0 ? Math.PI * 2 : 0
+    const goal = car.air.time + tLand > FLIP_FLIGHT ? Math.PI * 2 : 0
     const ahead = car.air.pitch + rate * tLand * 0.6
     input.pitch = goal > 0 && ahead < goal ? 1 : clamp((goal - ahead) * 2, -1, 1)
-    input.roll = 0
   }
   return input
 }
@@ -51,22 +56,25 @@ function targetPoint(s: DriveState): [number, number, number] {
   const car = s.car
   const world = configOf(s).world
   if (world === 'highway') {
-    const z = car.pos[2] + 18
-    let x = roadX(z)
-    // Swerve round the next wreck or fallen cloud in our lane.
-    const blocks = [
+    // Pure pursuit of a point ahead in the lane the next block leaves free (a wreck or a fallen cloud), or the middle
+    // of the road when nothing is near. The lane is picked as soon as the block before is passed, so the car is across
+    // before it reaches the next ramp: it cannot steer in the air.
+    const speed = Math.hypot(car.vel[0], car.vel[2])
+    const z = car.pos[2] + 8 + speed * 0.3
+    let next: Vec3 | null = null
+    for (const p of [
       ...s.props.filter((p) => p.kind === 'wreck' && !p.hit).map((p) => p.pos),
       ...s.clouds.filter((c) => c.state !== 'sky').map((c) => c.pos),
-    ]
-    for (const p of blocks) {
-      const ahead = p[2] - car.pos[2]
-      if (ahead < 2 || ahead > 40) continue
-      if (Math.abs(p[0] - x) < 3.4) {
-        x = p[0] + (p[0] > roadX(p[2]) ? -4.4 : 4.4)
-        break
-      }
+    ]) {
+      if (p[2] + 4 < car.pos[2] || p[2] > car.pos[2] + 90 || Math.abs(p[0] - roadX(p[2])) > ROAD_HALF + 1) continue
+      if (!next || p[2] < next[2]) next = p
     }
-    return [x, 0, z]
+    const lane = next === null ? 0 : next[0] > roadX(next[2]) ? -2.7 : 2.7
+    // On the way up a ramp, aim at the road where the car will come down: in the air it flies straight on, and the road
+    // bends away under it.
+    const ramp = s.ramps.find((r) => car.pos[2] > r.z - 35 && car.pos[2] < r.z + 4)
+    const at = ramp ? ramp.z + 42 : z
+    return [roadX(at) + lane, 0, at]
   }
   const r = s.route
   // The open plate runs forward in z: aim for the first waypoint still ahead.

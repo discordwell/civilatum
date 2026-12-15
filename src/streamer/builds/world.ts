@@ -8,7 +8,8 @@ import type { BuildConfig, Cloud, Gate, Prop, PropKind, Ramp, WorldKind } from '
 
 export const VOID = -1000
 export const PLATE = { x0: -50, x1: 50, z0: -30, z1: 130 }
-export const LOT = { half: 90, paved: 72 }
+/** The lot: grass out to `edge`, where the map ends, as a Roblox place does; paved inside `paved`. */
+export const LOT = { half: 90, paved: 72, edge: 120 }
 export const ROAD_HALF = 5
 export const ROAD_END = 3000
 const RIVER_HALF = 10
@@ -43,7 +44,7 @@ export function terrainHeight(world: WorldKind, x: number, z: number, bed = fals
     case 'baseplate':
       return x >= PLATE.x0 && x <= PLATE.x1 && z >= PLATE.z0 && z <= PLATE.z1 ? 0 : VOID
     case 'lot':
-      return 0
+      return Math.abs(x) <= LOT.edge && Math.abs(z) <= LOT.edge ? 0 : VOID
     case 'highway': {
       const d = Math.abs(x - roadX(z))
       const k = smooth(ROAD_HALF + 3, 28, d)
@@ -134,18 +135,32 @@ const LOT_GATES: Gate[] = [
   { x: 50, z: 32, y: 0, yaw: Math.PI, width: 16 },
   { x: 22, z: -50, y: 0, yaw: -Math.PI / 2, width: 16 },
 ]
+/**
+ * A ramp on each side of the loop and the mega ramp in the middle. Each side's jump comes down with 10 m or more of
+ * straight before the corner, so a car that lands can still make the turn; the right side's jump clears the bus.
+ */
 const LOT_RAMPS: Ramp[] = [
-  { x: -40, z: 0, y: 0, width: 8, length: 12, height: 4, yaw: 0 },
-  { x: 5, z: 60, y: 0, width: 8, length: 14, height: 5, yaw: Math.PI / 2 },
+  { x: -40, z: -8, y: 0, width: 8, length: 12, height: 4, yaw: 0 },
+  { x: -2, z: 60, y: 0, width: 8, length: 14, height: 5, yaw: Math.PI / 2 },
   { x: 50, z: 10, y: 0, width: 9, length: 16, height: 6, yaw: Math.PI },
-  { x: 5, z: -50, y: 0, width: 8, length: 12, height: 4.5, yaw: -Math.PI / 2 },
+  { x: 12, z: -50, y: 0, width: 8, length: 12, height: 4.5, yaw: -Math.PI / 2 },
   { x: -5, z: 5, y: 0, width: 10, length: 20, height: 8, yaw: 0 },
 ]
+/**
+ * Trail West opens with a jump 6 s in, not 10 s of road, and has another between the first stop and the river, so the
+ * trip never goes quiet for long.
+ */
 const HIGHWAY_RAMPS: Partial<Record<string, number[]>> = {
-  trailWest: [250, 880],
+  trailWest: [110, 430, 880],
   lastExitBeta: [300, 760, 1300, 1650],
   lastExit: [300, 760, 1300, 1650],
 }
+
+/**
+ * Metres past a highway ramp with no wreck: a jump at top speed comes down 35 to 45 m on, and nobody can steer in the
+ * air, so the road gives a car that lands room to pick its lane before the next wreck.
+ */
+const LANDING_CLEAR = 62
 
 function highwayRamp(z: number): Ramp {
   const length = 9
@@ -204,7 +219,7 @@ export function layout(cfg: BuildConfig, dice: { rng: number }): WorldLayout {
       const ramps = has('ramps') ? (HIGHWAY_RAMPS[cfg.id] ?? []).map(highwayRamp) : []
       const stops = STOPS[cfg.id]?.at ?? []
       const clear = (z: number) =>
-        Math.abs(z - RIVER_Z) > 18 && ramps.every((r) => z < r.z - 12 || z > r.z + 40) && stops.every((s) => Math.abs(z - s) > 20)
+        Math.abs(z - RIVER_Z) > 18 && ramps.every((r) => z < r.z - 12 || z > r.z + LANDING_CLEAR) && stops.every((s) => Math.abs(z - s) > 20)
       const props: Prop[] = []
       const ash = cfg.look.biome === 'ash'
       if (ash) {

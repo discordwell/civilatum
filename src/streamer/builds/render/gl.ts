@@ -2,6 +2,9 @@ import type { Vec3 } from '../math'
 import type { Camera } from '../camera'
 import { STRIDE, type Scene } from './scene'
 
+/** The cam corner the facecam may cover, top right (look.md); BuildView.css has it as --cam-w and --cam-h. */
+export const CAM_CORNER = { w: 228, h: 200 }
+
 // A hand-rolled WebGL2 renderer that draws one thing: instanced boxes. One draw call for the whole world (two with
 // the rear camera), a sky gradient behind it, flat lighting, distance fog and darkened box edges for the toy look.
 // At night the sun and the ambient light fade and the car's headlights become a cone of light.
@@ -297,10 +300,15 @@ export function createGlRenderer(canvas: HTMLCanvasElement, opts: RendererOption
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       pass(scene, scene.camera, 0, 0, w, h)
       if (scene.mirror && mirrorOn) {
-        // A rear-view mirror, top centre, framed by a dark bezel.
-        const mw = Math.round(w * 0.28)
+        // A rear-view mirror, top centre, framed by a dark bezel, and kept left of the cam corner (228 px wide) that
+        // the facecam may cover: on a small window it moves left, but not over the distance readout top left (15u
+        // wide, u the HUD's type size, BuildView.css --u), and narrows instead. BuildView.css .bv-rearcam centres its
+        // label under it by the same sums.
+        const u = Math.min(18, Math.max(10, 0.03 * h))
+        const fit = w - CAM_CORNER.w - 8
+        const mx = Math.round(Math.max(Math.min((w - w * 0.28) / 2, fit - w * 0.28), w * 0.02 + 15 * u))
+        const mw = Math.round(Math.min(w * 0.28, fit - mx))
         const mh = Math.round(h * 0.13)
-        const mx = Math.round((w - mw) / 2)
         const my = h - mh - Math.round(h * 0.03)
         gl.scissor(mx - 4, my - 4, mw + 8, mh + 8)
         gl.clearColor(0.05, 0.05, 0.06, 1)

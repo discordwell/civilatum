@@ -178,14 +178,14 @@ export interface BuildConfig {
 
 /** One 1/60 s tick of player input. Keys, a replay or the bot all make this. */
 export interface DriveInput {
-  /** -1..1; in the air it flips the car instead. */
+  /** -1..1, on the ground. */
   throttle: number
-  /** -1..1, positive is right; in the air it rolls the car instead. */
+  /** -1..1, positive is right, on the ground. */
   steer: number
-  /** -1..1, in the air: forward flip / back flip. */
+  /** -1..1, in the air: forward flip / back flip. The keys send it with the throttle. */
   pitch: number
-  /** -1..1, in the air: barrel roll. */
-  roll: number
+  /** -1..1, in the air: spin the car round, positive to the right. The keys send it with the steering. */
+  spin: number
   horn: boolean
   /** The packing minute only. */
   pack: PackCommand | null
@@ -202,7 +202,7 @@ export const NO_INPUT: DriveInput = {
   throttle: 0,
   steer: 0,
   pitch: 0,
-  roll: 0,
+  spin: 0,
   horn: false,
   pack: null,
   choice: null,
@@ -218,11 +218,19 @@ export interface Car {
   spin: Vec3
   /** Heading on the ground, radians about +y; 0 faces +z. */
   yaw: number
+  /** How fast the heading turns on the ground, rad/s; the chase camera swings round the car with it. */
+  yawRate: number
   grounded: boolean
   /** Seconds left of a crash tumble; the car respawns when it ends. */
   wrecked: number
   /** Rotation in the current jump, local axes, radians: what a landing scores. */
   air: { pitch: number; roll: number; yaw: number; time: number }
+  /**
+   * The way each air control has been held since the car was last on its wheels (-1, 0 or 1). W and S also drive and
+   * A and D also steer, so a key held over a ramp is driving, not a trick: it turns the car only once let go and
+   * pressed again in the air.
+   */
+  held: { pitch: number; spin: number }
   wheelsOn: boolean
   /** Doors knocked off, 0..4. */
   partsLost: number
@@ -295,6 +303,8 @@ export interface CargoDef {
   color: Vec3
   /** What packing it gives the drive. */
   gives: 'fuel' | 'repair' | 'snacks' | 'family' | 'junk' | 'person'
+  /** What the packing panel says when it goes in. */
+  quip?: string
 }
 export interface Placed {
   id: string
@@ -374,6 +384,16 @@ export type Moment =
   | { kind: 'goal'; t: number; weight: number }
   | { kind: 'nearMiss'; t: number; weight: number }
   | { kind: 'emptyBaseplate'; t: number; weight: number }
+
+/** A line the HUD shows for a moment. */
+export interface Toast {
+  t: number
+  text: string
+  /** Bugs this line gives away ("GATE 3/3" after one gate): each is on screen while the line is. */
+  bugs?: readonly BugId[]
+  /** A landed trick: Flip Lot shows it big in the middle instead of as a toast. */
+  trick?: { name: string; points: number }
+}
 
 /** One bug's visibility in this playtest. */
 export interface Seen {
@@ -466,6 +486,12 @@ export interface DriveState {
     nextCloud: number
     /** stopEverySecond: when the answered card opens again, and how many times it has. */
     cardAgain: { at: number; n: number } | null
+    /** gatesShuffled: a gate counted out of order, so the counter has been wrong since. */
+    gatesWrong: boolean
+    /** treeTrampoline: the car is in the air because a tree threw it there. */
+    launched: boolean
+    /** fallThrough: the car fell out of the world and is dropping back in from the sky. */
+    fromSky: boolean
   }
   /** Lightning, sparks and other one-frame flashes. */
   flash: number
@@ -477,7 +503,7 @@ export interface DriveState {
   found: BugId[]
   moments: Moment[]
   /** HUD toasts, newest last. */
-  toasts: { t: number; text: string }[]
+  toasts: Toast[]
   goalReached: boolean
   endReason: EndReason | null
 }

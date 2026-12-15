@@ -124,7 +124,9 @@ export default function BuildsPart() {
           />
         </div>
         <p className="bp-keys">
-          <kbd>WASD</kbd> drive, and flip or roll in the air · <kbd>H</kbd> horn · <kbd>B</kbd> or click: report a bug ·{' '}
+          <kbd>WASD</kbd> drive; in the air, press <kbd>W</kbd> <kbd>S</kbd> to flip and <kbd>A</kbd> <kbd>D</kbd> to
+          spin ·{' '}
+          <kbd>H</kbd> horn · <kbd>B</kbd> or click: report a bug ·{' '}
           <kbd>1</kbd> <kbd>2</kbd> answer a card · <kbd>P</kbd> pause · <kbd>Esc</kbd> stop · <kbd>R</kbd> play again.
           Packing: arrows, <kbd>Space</kbd> pack, <kbd>Q</kbd> turn, <kbd>Tab</kbd> skip, <kbd>Enter</kbd> drive.
         </p>

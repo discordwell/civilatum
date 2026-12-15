@@ -1,7 +1,7 @@
 import { BUGS } from './bugs'
 import { BUILDS } from './ladder'
 import type { Vec3 } from './math'
-import type { BugId, BuildConfig, DriveState, EndReason, FeatureId, Moment } from './types'
+import type { BugId, BuildConfig, DriveState, EndReason, FeatureId, Moment, Toast } from './types'
 
 // What every part of the engine shares: the tick, the build's config, the bug switches, and how a bug shows itself.
 
@@ -15,6 +15,10 @@ const EPISODE_GAP = 1
 export const configOf = (s: DriveState): BuildConfig => BUILDS[s.build]
 export const has = (s: DriveState, f: FeatureId): boolean => configOf(s).features.includes(f)
 export const on = (s: DriveState, bug: BugId): boolean => s.bugs.includes(bug)
+/** fallThrough: every eight seconds the floor stops existing for a second and a half. */
+export const floorGone = (s: DriveState): boolean =>
+  on(s, 'fallThrough') && s.t >= s.glitch.floorGoneAt && (s.t - s.glitch.floorGoneAt) % 8 < 1.5
+
 /** Seconds of driving so far. */
 export const driveTime = (s: DriveState): number => (s.phase === 'drive' || s.phase === 'over' ? s.t - s.driveStart : 0)
 
@@ -44,8 +48,9 @@ export function moment(s: DriveState, m: Moment): void {
   s.moments.push(m)
 }
 
-export function toast(s: DriveState, text: string): void {
-  s.toasts.push({ t: s.t, text })
+/** A line on the HUD for a moment. `extra.bugs` are the bugs the line gives away: each is on screen while it shows. */
+export function toast(s: DriveState, text: string, extra: Omit<Toast, 't' | 'text'> = {}): void {
+  s.toasts.push({ t: s.t, text, ...extra })
   if (s.toasts.length > 12) s.toasts.shift()
 }
 

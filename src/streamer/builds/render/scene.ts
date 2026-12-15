@@ -1,9 +1,10 @@
-import { chaseAim, underWater, type Camera } from '../camera'
+import { EASE, chaseAim, hasRearCam, underWater, type Camera } from '../camera'
 import { RIVER_Z, cargoDef } from '../content'
-import { configOf, driveTime, has, on } from '../core'
+import { DT, configOf, driveTime, has, on } from '../core'
 import { add, hash2, len, lerp, lerp3, qAxisAngle, qIdentity, qMul, qYaw, rotate, scale, sub, type Quat, type Vec3 } from '../math'
 import { stormNear } from '../run'
-import type { DriveState, Look, Passenger, Prop, Ramp } from '../types'
+import { fallHole, type Hole } from '../screen'
+import type { Cloud, DriveState, Look, Passenger, Prop, Ramp } from '../types'
 import { LOT, PLATE, ROAD_HALF, WATER_Y, riverDepth, roadX, roadY, roadYaw, terrainHeight } from '../world'
 
 // Turns a drive state into coloured boxes and a camera. Everything in every build is a box: that is the blocky look,
@@ -42,8 +43,10 @@ export interface View {
   ready: boolean
   /** How much of its arm the camera has out, 0..1: less while something solid stands between it and the car. */
   reach: number
+  /** The wall time of the last frame, seconds. */
+  wall: number
 }
-export const newView = (): View => ({ eye: [0, 0, 0], target: [0, 0, 0], ready: false, reach: 1 })
+export const newView = (): View => ({ eye: [0, 0, 0], target: [0, 0, 0], ready: false, reach: 1, wall: 0 })
 
 class Out {
   a: Float32Array
@@ -103,21 +106,22 @@ export function buildScene(s: DriveState, view: View, wallTime: number, opts: { 
   out.n = 0
   out.solids.length = 0
   const aim = mainCamera(s, view, wallTime)
+  const hole = fallHole(s)
   switch (cfg.world) {
     case 'baseplate':
-      baseplate()
+      baseplate(hole)
       break
     case 'lot':
-      lot(look)
+      lot(look, hole)
       break
     case 'highway':
-      highway(s, aim.eye, wallTime, opts.tile ?? 3)
+      highway(s, aim.eye, wallTime, opts.tile ?? 3, hole)
       break
   }
   for (const r of s.ramps) ramp(r, look)
   for (const p of s.props) if (!p.hit) prop(p, look, wallTime, aim.eye)
   s.gates.forEach((g, i) => gate(s, g, i))
-  for (const c of s.clouds) cloud(c.pos, c.size, c.state === 'down')
+  for (const c of s.clouds) cloud(c.pos, c.size, c.state)
   if (has(s, 'longRoad')) landmarks(s, wallTime)
   if (has(s, 'car')) car(s, look, wallTime)
   for (const l of s.loose) out.box(l.pos, l.size, l.rot, l.color)
@@ -149,7 +153,8 @@ function sceneLook(s: DriveState, camera: Camera): SceneLook {
     fogFar = lerp(fogFar, 140, s.night)
   }
   if (s.rain > 0) skyHorizon = lerp3(skyHorizon, [0.42, 0.42, 0.46], s.rain * 0.35)
-  if (on(s, 'fogWall') && s.phase !== 'title') {
+  // The storm's fog: it rolls in with the storm, once the drive starts.
+  if (on(s, 'fogWall') && (s.phase === 'drive' || s.phase === 'over')) {
     skyHorizon = [0.78, 0.78, 0.8]
     fogNear = 1
     fogFar = 11
@@ -187,16 +192,19 @@ function mainCamera(s: DriveState, view: View, wall: number): Camera {
     const a = wall * 0.08
     return { eye: [Math.sin(a) * 30, 14, -20 + Math.cos(a) * 10], target: [0, 0, 30], fov: 60 }
   }
+  // hugeCar: the camera stands back far enough to see the whole building-sized car, as the chase camera does.
+  const k = on(s, 'hugeCar') ? 3.2 : 1
   if (s.phase === 'title') {
     // The title screen circles the car in the driveway.
     const a = 0.9 + wall * 0.2
-    return { eye: add(car.pos, [Math.sin(a) * 15, 4.5, Math.cos(a) * 15]), target: add(car.pos, [0, 2.4, 0]), fov: 50 }
+    return { eye: add(car.pos, scale([Math.sin(a) * 15, 4.5, Math.cos(a) * 15], k)), target: add(car.pos, [0, 2.4 * k, 0]), fov: 50 }
   }
   if (s.phase === 'pack') {
     // Behind the open boot, from the road side, with the driveway and the house beyond it.
     const back: Vec3 = [-Math.sin(car.yaw), 0, -Math.cos(car.yaw)]
     const left: Vec3 = [Math.cos(car.yaw), 0, -Math.sin(car.yaw)]
-    return { eye: add(car.pos, add(add(scale(back, 7), scale(left, -3.5)), [0, 3, 0])), target: add(car.pos, add(scale(left, 3.5), [0, 0.8, 0])), fov: 55 }
+    const eye = add(car.pos, scale(add(add(scale(back, 7), scale(left, -3.5)), [0, 3, 0]), k))
+    return { eye, target: add(car.pos, scale(add(scale(left, 3.5), [0, 0.8, 0]), k)), fov: 55 }
   }
   const aim = chaseAim(s)
   // With cameraStuck the camera is bolted to the spawn: no easing.
@@ -204,10 +212,15 @@ function mainCamera(s: DriveState, view: View, wall: number): Camera {
   if (!view.ready) {
     view.eye = aim.eye
     view.target = aim.target
+    view.wall = wall
     view.ready = true
   }
-  view.eye = lerp3(view.eye, aim.eye, 0.12)
-  view.target = lerp3(view.target, aim.target, 0.3)
+  // The same easing at any frame rate, since the engine reckons what is in the picture from it (camera.ts drawnAim).
+  // After a stall, at most 0.1 s of it, as BuildView steps the engine.
+  const ticks = Math.min(6, Math.max(0, wall - view.wall) / DT)
+  view.wall = wall
+  view.eye = lerp3(view.eye, aim.eye, 1 - (1 - EASE.eye) ** ticks)
+  view.target = lerp3(view.target, aim.target, 1 - (1 - EASE.target) ** ticks)
   // Keep the camera out of the ground, unless the car is under it (then follow it into the void).
   const g = terrainHeight(cfg.world, view.eye[0], view.eye[2], on(s, 'riverFloor'))
   if (car.pos[1] > terrainHeight(cfg.world, car.pos[0], car.pos[2], on(s, 'riverFloor')) && view.eye[1] < g + 1.2) {
@@ -221,10 +234,14 @@ function mainCamera(s: DriveState, view: View, wall: number): Camera {
     const bed = Math.max(terrainHeight(cfg.world, eye[0], eye[2], true), terrainHeight(cfg.world, car.pos[0], car.pos[2], true))
     eye[1] = Math.max(eye[1], bed + 1.4)
   }
-  const floor = terrainHeight(cfg.world, car.pos[0], car.pos[2])
-  if (car.pos[1] < floor - 0.5) eye[1] = Math.min(eye[1], floor - 2.2)
+  // Through the floor with fallThrough, the camera stays up on the floor and looks down the hole at the car dropping
+  // into the void.
+  const hole = fallHole(s)
+  if (hole?.under) return { eye: [eye[0], Math.max(eye[1], hole.floor + 4), eye[2]], target: [...car.pos], fov: aim.fov }
   return { eye, target: view.target, fov: aim.fov }
 }
+
+const inHole = (h: Hole | null, x: number, z: number): boolean => h !== null && Math.hypot(x - h.x, z - h.z) < h.r
 
 /** How far in front of a solid thing the eye stops, and how near the car it may come, in metres. */
 const CLEARANCE = 0.4
@@ -272,7 +289,7 @@ function entry(a: Float32Array, o: number, p: Vec3, d: Vec3): number {
 }
 
 function mirrorCamera(s: DriveState): Camera | null {
-  if (!has(s, 'storm') || s.phase !== 'drive') return null
+  if (!hasRearCam(s)) return null
   const car = s.car
   const fwd: Vec3 = [Math.sin(car.yaw), 0, Math.cos(car.yaw)]
   return { eye: add(car.pos, add(scale(fwd, -2.8), [0, 1.6, 0])), target: add(car.pos, add(scale(fwd, -40), [0, 2, 0])), fov: 55 }
@@ -281,10 +298,11 @@ function mirrorCamera(s: DriveState): Camera | null {
 // ---------------------------------------------------------------------------------------------------------------
 // Ground
 
-function baseplate(): void {
+function baseplate(hole: Hole | null): void {
   const t = 4
   for (let x = PLATE.x0; x < PLATE.x1; x += t) {
     for (let z = PLATE.z0; z < PLATE.z1; z += t) {
+      if (inHole(hole, x + t / 2, z + t / 2)) continue
       const v = (((x + z) / t) & 1) === 0 ? 0.6 : 0.57
       out.box([x + t / 2, -0.5, z + t / 2], [t / 2, 0.5, t / 2], ID, [v, v, v + 0.01])
     }
@@ -294,13 +312,14 @@ function baseplate(): void {
   out.box([0, 0.07, 0], [1.6, 0.04, 1.6], ID, [0.42, 0.43, 0.47])
 }
 
-function lot(look: Look): void {
+function lot(look: Look, hole: Hole | null): void {
   const t = 6
-  const span = LOT.half + 30
+  const span = LOT.edge
   for (let x = -span; x < span; x += t) {
     for (let z = -span; z < span; z += t) {
       const cx = x + t / 2
       const cz = z + t / 2
+      if (inHole(hole, cx, cz)) continue
       const paved = Math.abs(cx) < LOT.paved && Math.abs(cz) < LOT.paved
       const j = hash2(x, z) * 0.04
       const col: Vec3 = paved ? [look.road[0] + j, look.road[1] + j, look.road[2] + j] : [look.grass[0] + j, look.grass[1] + j, look.grass[2] + j * 0.5]
@@ -324,7 +343,7 @@ function lot(look: Look): void {
   }
 }
 
-function highway(s: DriveState, eye: Vec3, wall: number, t: number): void {
+function highway(s: DriveState, eye: Vec3, wall: number, t: number, hole: Hole | null): void {
   const look = configOf(s).look
   const ash = look.biome === 'ash'
   const x0 = Math.floor((roadX(eye[2] + 60) - 81) / t) * t
@@ -339,6 +358,7 @@ function highway(s: DriveState, eye: Vec3, wall: number, t: number): void {
       const z = z0 + k * t
       const cx = x + t / 2
       const cz = z + t / 2
+      if (inHole(hole, cx, cz)) continue
       const h = terrainHeight('highway', cx, cz, true)
       const d = Math.abs(cx - roadX(cz))
       const j = hash2(x, z, 3)
@@ -374,6 +394,7 @@ function highway(s: DriveState, eye: Vec3, wall: number, t: number): void {
     const pitch = -Math.atan2(yb - ya, Math.hypot(xb - xa, zb - za))
     const q = qMul(qYaw(yaw), qAxisAngle([1, 0, 0], pitch))
     const mid: Vec3 = [(xa + xb) / 2, (ya + yb) / 2 + 0.06, (za + zb) / 2]
+    if (inHole(hole, mid[0], mid[2])) continue
     if (ash) {
       out.box(mid, [ROAD_HALF, 0.06, len / 2 + 0.05], q, look.road)
       if ((z / seg) % 3 === 0) out.box(add(mid, [0, 0.07, 0]), [0.12, 0.02, 1.2], q, [0.9, 0.75, 0.25], 0.15)
@@ -583,10 +604,13 @@ function prop(p: Prop, look: Look, wall: number, eye: Vec3): void {
   }
 }
 
-function cloud(at: Vec3, size: Vec3, down: boolean): void {
-  out.box(at, size, ID, [0.97, 0.97, 0.99], 0.25)
-  if (down) out.solid()
-  out.box(add(at, [size[0] * 0.3, size[1] * 0.8, 0]), [size[0] * 0.55, size[1] * 0.6, size[2] * 0.7], ID, [1, 1, 1], 0.3)
+/** A blocky cloud: a slab with puffs on top. One that falls glows, so on the road it still reads as a cloud. */
+function cloud(at: Vec3, size: Vec3, state: Cloud['state']): void {
+  const glow = state === 'sky' ? 0.25 : 0.75
+  out.box(at, size, ID, [0.97, 0.97, 0.99], glow)
+  if (state === 'down') out.solid()
+  out.box(add(at, [size[0] * 0.3, size[1] * 0.8, 0]), [size[0] * 0.55, size[1] * 0.6, size[2] * 0.7], ID, [1, 1, 1], glow + 0.05)
+  out.box(add(at, [-size[0] * 0.45, size[1] * 0.55, size[2] * 0.1]), [size[0] * 0.4, size[1] * 0.5, size[2] * 0.6], ID, [1, 1, 1], glow + 0.05)
 }
 
 /** A gate arch on the lot or a checkpoint gantry on the highway. The gate wanted next is lit. */
@@ -668,8 +692,9 @@ function carPainter(s: DriveState): (local: Vec3, h: Vec3, col: Vec3, glow?: num
   const c = s.car
   const k = on(s, 'hugeCar') ? 8 : 1
   const burst = c.burst
-  // Out and back: the parts fly apart for half the burst and come back together for the other half.
-  const spread = burst > 0 ? Math.sin(Math.PI * burst) * 3.5 : 0
+  // Out and back: the parts fly apart for half the burst and come back together for the other half. They tumble a
+  // little, not a lot: a body panel spun end on fills the chase camera's picture and reads as nothing.
+  const spread = burst > 0 ? Math.sin(Math.PI * burst) * 2.6 : 0
   let n = 0
   return (local, h, col, glow = 0, localRot) => {
     n++
@@ -678,7 +703,7 @@ function carPainter(s: DriveState): (local: Vec3, h: Vec3, col: Vec3, glow?: num
     if (spread > 0) {
       const j = hash2(n, 3, 17)
       l = add(scale(l, 1 + spread), [0, spread * (0.6 + j), 0])
-      r = qMul(localRot ?? ID, qAxisAngle([j, 1 - j, 0.5], spread * 2 * (j - 0.5)))
+      r = qMul(localRot ?? ID, qAxisAngle([j, 1 - j, 0.5], spread * 0.9 * (j - 0.5)))
     }
     out.part(c.pos, c.rot, l, scale(h, k), col, glow, r)
   }
@@ -690,7 +715,8 @@ function car(s: DriveState, look: Look, wall: number): void {
   const body = look.carColor
   const g = terrainHeight(configOf(s).world, o[0], o[2], on(s, 'riverFloor'))
   const above = o[1] - g
-  if (above < 30 && above > -1 && c.burst === 0) {
+  // No shadow over fallThrough's hole: there is no floor to fall on.
+  if (above < 30 && above > -1 && c.burst === 0 && !fallHole(s)) {
     const k = Math.max(0.3, 1 - above / 25) * (on(s, 'hugeCar') ? 8 : 1)
     out.box([o[0], g + 0.02, o[2]], [1.1 * k, 0.01, 2.2 * k], qYaw(c.yaw), [0.13, 0.13, 0.15])
   }
@@ -760,7 +786,21 @@ function car(s: DriveState, look: Look, wall: number): void {
     }
   }
   if (c.tape > 0) tapeBall(s, p)
+  if (c.burst > 0) fireball(s)
   if (s.hornOn && look.detail >= 1 && Math.floor(wall * 6) % 2 === 0) p([0, 1.6, 2.2], [0.18, 0.18, 0.18], [1, 0.95, 0.3], 1.4)
+}
+
+/** landingExplodes: a ball of fire where the car was, while its parts are apart. */
+function fireball(s: DriveState): void {
+  const c = s.car
+  const k = Math.sin(Math.PI * c.burst)
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4
+    const r = (0.6 + hash2(i, 5) * 1.8) * k
+    const at = add(c.pos, [Math.cos(a) * r, 0.4 + hash2(i, 6) * 1.6 * k, Math.sin(a) * r])
+    const size = (0.35 + hash2(i, 7) * 0.5) * k
+    out.box(at, [size, size, size], qYaw(a), i % 3 === 0 ? [1, 0.85, 0.3] : [1, 0.42, 0.1], 1.6)
+  }
 }
 
 /** tapeBall: each repair wraps one more band of grey tape round the car; past five it is a ball. */
@@ -805,18 +845,39 @@ function family(s: DriveState, p: ReturnType<typeof carPainter>, wall: number): 
       p(add(seat, [0, 0.72, 0]), [0.6, 0.6, 0.6], [0.78, 0.78, 0.8])
       continue
     }
+    if (m.name === 'Dog' && m.seat === 0) {
+      dogAtTheWheel(p, m.color, wall)
+      continue
+    }
     if (m.name === 'Dog') {
-      // A dog in the driver's seat sits up to see over the wheel.
-      const up = m.seat === 0 ? 0.25 : 0
-      p(add(seat, [0, up, 0]), [0.16, 0.16, 0.28], m.color)
-      p(add(seat, [0, 0.26 + up, 0.3]), [0.13, 0.13, 0.14], m.color)
-      p(add(seat, [0.1, 0.42 + up, 0.28]), [0.04, 0.08, 0.04], [0.35, 0.24, 0.12])
-      p(add(seat, [-0.1, 0.42 + up, 0.28]), [0.04, 0.08, 0.04], [0.35, 0.24, 0.12])
-      if (m.seat === 0) p([0.45, 0.62, 0.85], [0.2, 0.2, 0.03], DARK, 0, qAxisAngle([1, 0, 0], -0.5))
+      p(seat, [0.16, 0.16, 0.28], m.color)
+      p(add(seat, [0, 0.26, 0.3]), [0.13, 0.13, 0.14], m.color)
+      p(add(seat, [0.1, 0.42, 0.28]), [0.04, 0.08, 0.04], [0.35, 0.24, 0.12])
+      p(add(seat, [-0.1, 0.42, 0.28]), [0.04, 0.08, 0.04], [0.35, 0.24, 0.12])
       continue
     }
     passengerBox(p, m, seat, wall)
   }
+}
+
+/**
+ * dogDriving, drawn so the chase camera can read it from behind: paws on the wheel, and the head out of the driver's
+ * window with its ears and tongue flapping in the wind.
+ */
+function dogAtTheWheel(p: ReturnType<typeof carPainter>, color: Vec3, wall: number): void {
+  const seat = SEATS[0]!
+  const ear: Vec3 = [0.35, 0.24, 0.12]
+  const flap = Math.sin(wall * 14) * 0.35
+  p(add(seat, [0, 0.25, 0]), [0.2, 0.22, 0.3], color)
+  p([0.45, 0.62, 0.85], [0.2, 0.2, 0.03], DARK, 0, qAxisAngle([1, 0, 0], -0.5))
+  for (const dx of [-0.1, 0.1]) p([0.45 + dx, 0.66, 0.72], [0.05, 0.05, 0.14], color)
+  const head: Vec3 = [1.4, 1.02, 0.5]
+  p(head, [0.32, 0.29, 0.34], color)
+  p(add(head, [0.02, -0.08, 0.4]), [0.19, 0.15, 0.16], color)
+  p(add(head, [0.02, 0.0, 0.57]), [0.08, 0.07, 0.03], DARK)
+  for (const dz of [-0.1, 0.1]) p(add(head, [0.33, 0.1, dz + 0.15]), [0.02, 0.05, 0.05], DARK)
+  p(add(head, [0.08, -0.27, 0.36]), [0.08, 0.16, 0.04], [0.95, 0.45, 0.55], 0, qAxisAngle([1, 0, 0], flap))
+  for (const dz of [-0.16, 0.16]) p(add(head, [0.14, 0.32, dz - 0.12]), [0.07, 0.22, 0.13], ear, 0, qAxisAngle([0, 0, 1], -0.9 + flap))
 }
 
 function passengerBox(p: ReturnType<typeof carPainter>, m: Passenger, seat: Vec3, wall: number): void {

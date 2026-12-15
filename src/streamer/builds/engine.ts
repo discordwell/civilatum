@@ -1,6 +1,6 @@
 import { BUG_IDS, BUGS } from './bugs'
 import { STOPS, cargoDef } from './content'
-import { DT, GRAVITY, configOf, driveTime, end, glimpse, has, moment, on, reachGoal, toast } from './core'
+import { DT, GRAVITY, configOf, driveTime, end, floorGone, glimpse, has, moment, on, reachGoal, toast } from './core'
 import { BUILDS } from './ladder'
 import {
   add,
@@ -21,6 +21,7 @@ import {
 } from './math'
 import { newPacking, packedSupplies, stepPacking } from './packing'
 import { CARD_PATIENCE, addDog, answerCard, nearMiss, passenger, seatTheDog, stepRun, togglePause } from './run'
+import { showBugs } from './screen'
 import type { BugId, BuildConfig, BuildId, DriveInput, DriveState } from './types'
 import { PROP_RADIUS, PROP_SPINE, VOID, WATER_Y, groundHeight, groundNormal, isPaved, layout, riverDepth, terrainHeight } from './world'
 
@@ -31,6 +32,13 @@ const RIDE = 0.95
 const RIDE_SCRAPE = 0.5
 const CAR_RADIUS = 1.5
 const TAU = Math.PI * 2
+/**
+ * Where the sky ends: a car that floats (gravityQuits) or bounces (bounceDoubles) past it respawns. Low enough that
+ * either gag lasts about six seconds, not the twenty it took to rise 260 m: long enough to laugh, short enough to play.
+ */
+const ATMOSPHERE = 120
+/** gravityQuits: the upward pull on a car with no gravity. */
+const FLOAT_LIFT = 4
 /** The release's title screen starts the game by itself after this long, so a playtest always ends. */
 export const TITLE_SECONDS = 6
 
@@ -59,9 +67,11 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
       rot: qYaw(world.spawn.yaw),
       spin: [0, 0, 0],
       yaw: world.spawn.yaw,
+      yawRate: 0,
       grounded: true,
       wrecked: 0,
       air: { pitch: 0, roll: 0, yaw: 0, time: 0 },
+      held: { pitch: 0, spin: 0 },
       wheelsOn: true,
       partsLost: 0,
       bounces: 0,
@@ -99,7 +109,18 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
     startZ: world.spawn.pos[2],
     lastNearMiss: -9,
     hornOn: false,
-    glitch: { spin: 0, noGravity: false, floorGoneAt: 0, cargoGone: false, held: 0, nextCloud: 2, cardAgain: null },
+    glitch: {
+      spin: 0,
+      noGravity: false,
+      floorGoneAt: 0,
+      cargoGone: false,
+      held: 0,
+      nextCloud: 2,
+      cardAgain: null,
+      gatesWrong: false,
+      launched: false,
+      fromSky: false,
+    },
     flash: 0,
     wet: false,
     stats: { distance: 0, topSpeed: 0, airtime: 0, tricks: 0, crashes: 0, respawns: 0 },
@@ -124,6 +145,11 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
 
 export function step(s: DriveState, input: DriveInput): void {
   if (s.phase === 'over') return
+  tick(s, input)
+  showBugs(s)
+}
+
+function tick(s: DriveState, input: DriveInput): void {
   s.tick++
   if (s.card && input.choice !== null) answerCard(s, input.choice)
   else if (s.card && s.tick - s.card.openedTick >= CARD_PATIENCE * 60) answerCard(s, 0)
@@ -153,19 +179,21 @@ export function step(s: DriveState, input: DriveInput): void {
   const prev: Vec3 = [...car.pos]
   s.hornOn = input.horn || on(s, 'hornStuck')
   if (on(s, 'hornStuck')) glimpse(s, 'hornStuck', car.pos)
-  if (on(s, 'hugeCar')) glimpse(s, 'hugeCar', car.pos)
-  // cameraStuck shows once the car is far enough from the spawn to look lost.
-  if (on(s, 'cameraStuck') && Math.hypot(car.pos[0] - s.spawn.pos[0], car.pos[2] - s.spawn.pos[2]) > 20) {
+  // cameraStuck shows once the car is far enough from the spawn to look smaller than the chase camera ever draws it:
+  // 8 m out it is 18 m from the stuck eye, against 8.5 m behind it when followed.
+  if (on(s, 'cameraStuck') && Math.hypot(car.pos[0] - s.spawn.pos[0], car.pos[2] - s.spawn.pos[2]) > 8) {
     glimpse(s, 'cameraStuck', car.pos)
   }
   const throttle = controlThrottle(s, input)
+  const air = airControls(s, input)
+  car.yawRate = 0
   if (car.burst > 0) stepBurst(s)
   else if (car.wrecked > 0) stepWreck(s)
   else if (car.grounded) stepGround(s, cfg, input, throttle)
-  else stepAir(s, cfg, input)
+  else stepAir(s, cfg, air)
   stepLoose(s)
   hitProps(s, cfg)
-  stepRun(s, prev, input.throttle)
+  stepRun(s, prev)
   capTime(s)
 }
 
@@ -177,6 +205,24 @@ function controlThrottle(s: DriveState, input: DriveInput): number {
   if (s.card !== null || s.waitLeft > 0) t = 0
   if (s.softlocked) t = 0
   return t
+}
+
+/**
+ * The pitch and spin that turn the car in the air this tick. A key held down since the car was last on its wheels is
+ * still driving: verify-builds-w2-r2 found that holding W over a highway ramp flipped the car onto its roof every
+ * time. It counts once let go, or pressed the other way.
+ */
+function airControls(s: DriveState, input: DriveInput): AirControls {
+  const car = s.car
+  const pitch = Math.sign(input.pitch)
+  const spin = Math.sign(input.spin)
+  if (car.grounded || car.wrecked > 0 || car.burst > 0) {
+    car.held = { pitch, spin }
+    return { pitch: 0, spin: 0 }
+  }
+  if (pitch !== car.held.pitch) car.held.pitch = 0
+  if (spin !== car.held.spin) car.held.spin = 0
+  return { pitch: car.held.pitch === 0 ? input.pitch : 0, spin: car.held.spin === 0 ? input.spin : 0 }
 }
 
 function capTime(s: DriveState): void {
@@ -210,13 +256,8 @@ export function quit(s: DriveState): void {
 // Driving
 
 function ground(s: DriveState, x: number, z: number): number {
-  const cfg = configOf(s)
-  if (on(s, 'fallThrough')) {
-    // Every eight seconds the floor stops existing under the car for a second and a half.
-    const phase = (s.t - s.glitch.floorGoneAt) % 8
-    if (s.t >= s.glitch.floorGoneAt && phase < 1.5) return VOID
-  }
-  return groundHeight(cfg.world, s.ramps, x, z, on(s, 'riverFloor'))
+  if (floorGone(s)) return VOID
+  return groundHeight(configOf(s).world, s.ramps, x, z, on(s, 'riverFloor'))
 }
 
 function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle: number): void {
@@ -254,6 +295,7 @@ function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle
     glimpse(s, 'spinForever', car.pos)
   }
   car.yaw += yawRate * DT
+  car.yawRate = yawRate
   if (on(s, 'steerInverted') && Math.abs(input.steer) > 0.4 && Math.abs(speed) > 3) {
     s.glitch.held += DT
     if (s.glitch.held > 0.4) glimpse(s, 'steerInverted', car.pos, 0.5)
@@ -281,7 +323,6 @@ function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle
   if (bed && car.pos[1] < WATER_Y - 0.6) glimpse(s, 'riverFloor', car.pos, 0.5)
 
   if (on(s, 'wheelsOff') && car.wheelsOn && Math.abs(speed) > 9) dropWheels(s)
-  if (!car.wheelsOn) glimpse(s, 'wheelsOff', car.pos)
   if (on(s, 'cargoYeet') && !s.glitch.cargoGone && driveTime(s) > 2.5 && Math.abs(speed) > 8) yeetCargo(s)
 
   if (s.t - s.safeAt > 1 && n2[1] > 0.95 && riverDepth(car.pos[2]) === 0 && s.ramps.every((r) => Math.hypot(r.x - car.pos[0], r.z - car.pos[2]) > r.length)) {
@@ -296,17 +337,26 @@ function takeOff(s: DriveState): void {
   car.air = { pitch: 0, roll: 0, yaw: 0, time: 0 }
 }
 
-function stepAir(s: DriveState, cfg: BuildConfig, input: DriveInput): void {
+type AirControls = Pick<DriveInput, 'pitch' | 'spin'>
+
+/**
+ * How hard the steering keys spin the car in the air, against the flip keys' airTurn. A and D also steer, and a player
+ * still steers at the road in the air: a tap turns the car about 30 degrees on a highway hop, so it lands on its wheels
+ * and skids on; held through a long jump it spins round. When they barrel-rolled it, a tap landed it on its side.
+ */
+const AIR_SPIN = 0.25
+
+function stepAir(s: DriveState, cfg: BuildConfig, input: AirControls): void {
   const car = s.car
-  const g = s.glitch.noGravity ? -1.2 : GRAVITY
+  const g = s.glitch.noGravity ? -FLOAT_LIFT : GRAVITY
   car.vel[1] -= g * DT
   car.pos = add(car.pos, scale(car.vel, DT))
   const right = rotate(car.rot, [1, 0, 0])
   const fwd = rotate(car.rot, [0, 0, 1])
   const up = rotate(car.rot, [0, 1, 0])
   if (has(s, 'tricks')) {
-    // Up flips forward, down flips back, left and right barrel-roll.
-    const torque = add(scale(right, input.pitch * cfg.car.airTurn), scale(fwd, input.roll * cfg.car.airTurn))
+    // Up flips forward, down flips back, left and right spin the car round.
+    const torque = add(scale(right, input.pitch * cfg.car.airTurn), scale(up, -input.spin * cfg.car.airTurn * AIR_SPIN))
     car.spin = add(car.spin, scale(torque, DT))
     car.spin = scale(car.spin, 1 - 0.6 * DT)
   } else car.spin = scale(car.spin, 1 - 2 * DT)
@@ -320,12 +370,13 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: DriveInput): void {
   // A doubled bounce is on screen for its whole flight, and each flight is longer than the last.
   if (car.bounces > 0) glimpse(s, 'bounceDoubles', car.pos)
 
-  if (car.pos[1] < -60 || car.pos[1] > 260) {
-    respawn(s, car.pos[1] > 0 ? 'The car left the atmosphere' : null)
+  if (s.glitch.launched) glimpse(s, 'treeTrampoline', car.pos)
+  if (car.pos[1] < -60 || car.pos[1] > ATMOSPHERE) {
+    // Off the edge of the map is the place's own fall, so it says so; a fall through the floor is the bug's joke.
+    const offMap = terrainHeight(cfg.world, car.pos[0], car.pos[2]) === VOID
+    respawn(s, car.pos[1] > 0 ? 'The car left the atmosphere' : offMap ? 'You fell off the map' : null)
     return
   }
-  const real = groundHeight(cfg.world, s.ramps, car.pos[0], car.pos[2], on(s, 'riverFloor'))
-  if (on(s, 'fallThrough') && car.pos[1] < real - 2 && real > VOID) glimpse(s, 'fallThrough', car.pos, 1)
 
   const ride = car.wheelsOn ? RIDE : RIDE_SCRAPE
   const gh = ground(s, car.pos[0], car.pos[2])
@@ -337,6 +388,8 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: DriveInput): void {
 
 function land(s: DriveState, cfg: BuildConfig, gh: number): void {
   const car = s.car
+  s.glitch.launched = false
+  s.glitch.fromSky = false
   const bed = on(s, 'riverFloor')
   const n = groundNormal(cfg.world, s.ramps, car.pos[0], car.pos[2], bed)
   const up = rotate(car.rot, [0, 1, 0])
@@ -364,7 +417,7 @@ function land(s: DriveState, cfg: BuildConfig, gh: number): void {
     car.bounces = 0
     s.flash = Math.max(s.flash, 0.6)
     toast(s, 'BOOM')
-    glimpse(s, 'landingExplodes', car.pos, 1.2)
+    glimpse(s, 'landingExplodes', car.pos)
     return
   }
   if (out > 2.5) {
@@ -372,8 +425,9 @@ function land(s: DriveState, cfg: BuildConfig, gh: number): void {
     car.vel = add(car.vel, scale(n, impact + out))
     car.bounces++
     car.air = { pitch: 0, roll: 0, yaw: 0, time: 0 }
-    // With bounceDoubles on, every bounce is a doubled one.
+    // With bounceDoubles on, every bounce is a doubled one, and the toast says how high this one will go.
     glimpse(s, 'bounceDoubles', car.pos)
+    if (on(s, 'bounceDoubles')) toast(s, `BOING  ${Math.round((out * out) / (2 * GRAVITY))} m`, { bugs: ['bounceDoubles'] })
     return
   }
   car.grounded = true
@@ -384,6 +438,8 @@ function land(s: DriveState, cfg: BuildConfig, gh: number): void {
 
 function stepBurst(s: DriveState): void {
   const car = s.car
+  // In pieces for as long as the parts are apart.
+  glimpse(s, 'landingExplodes', car.pos)
   car.burst = Math.max(0, car.burst - DT)
   car.vel = [0, 0, 0]
   if (car.burst === 0) car.rot = qYaw(car.yaw)
@@ -403,20 +459,26 @@ function scoreTrick(s: DriveState): void {
     if (a.time < 0.8) return
     parts.push(`Big Air ${Math.round(a.time * 10) / 10}s`)
   }
+  // Flip Lot is scored on flips: a player who held W over the first jump long enough to flip is told how.
+  const firstJump = flips + rolls === 0 && s.stats.tricks === 0
+  const hint = firstJump && configOf(s).goal.kind === 'score' && s.car.held.pitch !== 0
   s.combo = flips + rolls > 0 ? s.combo + 1 : s.combo
   points *= Math.max(1, s.combo)
+  // A trick's line gives these bugs away for as long as it shows: as a toast, or as Flip Lot's popup.
+  const bugs: BugId[] = []
   if (on(s, 'scoreNegative')) {
     points = -points
-    glimpse(s, 'scoreNegative', s.car.pos, 1.6)
+    bugs.push('scoreNegative')
   }
   let name = parts.join(' + ')
   if (on(s, 'everythingKickflip')) {
     name = 'Kickflip'
-    glimpse(s, 'everythingKickflip', s.car.pos, 1.6)
+    bugs.push('everythingKickflip')
   }
   s.score += points
   s.stats.tricks++
-  toast(s, `${name}  ${points > 0 ? '+' : ''}${points}${s.combo > 1 ? `  x${s.combo}` : ''}`)
+  toast(s, `${name}  ${points > 0 ? '+' : ''}${points}${s.combo > 1 ? `  x${s.combo}` : ''}`, { bugs, trick: { name, points } })
+  if (hint) toast(s, 'Tap W in the air to flip')
   moment(s, { kind: 'trick', t: s.t, name, points, weight: clamp(Math.round(Math.abs(points) / 600), 1, 4) })
   if (on(s, 'gravityQuits') && flips + rolls > 0) s.glitch.noGravity = true
   if (on(s, 'spinForever') && (spins > 0 || flips + rolls > 0)) s.glitch.spin = 5 * (a.yaw >= 0 ? 1 : -1)
@@ -466,6 +528,8 @@ function respawn(s: DriveState, why: string | null): void {
   car.bounces = 0
   s.glitch.noGravity = false
   s.glitch.spin = 0
+  s.glitch.launched = false
+  s.glitch.fromSky = !car.grounded
   s.stats.respawns++
   if (why) toast(s, why)
 }
@@ -488,7 +552,6 @@ function dropWheels(s: DriveState): void {
     })
   }
   car.pos[1] -= RIDE - RIDE_SCRAPE
-  glimpse(s, 'wheelsOff', car.pos)
   toast(s, 'clunk')
 }
 
@@ -509,10 +572,10 @@ function yeetCargo(s: DriveState): void {
       color: def.color,
     })
   }
-  // Packing gives nothing once it is on the road behind you.
+  // Packing gives nothing once it is on the road behind you. It is on screen while the toast is, and while a box of
+  // it is in the picture (screen.ts).
   s.repairs = 0
-  toast(s, 'Something fell out')
-  glimpse(s, 'cargoYeet', car.pos, 3)
+  toast(s, 'Something fell out', { bugs: ['cargoYeet'] })
 }
 
 function loseParts(s: DriveState, n: number): void {
@@ -605,8 +668,10 @@ function hitProps(s: DriveState, cfg: BuildConfig): void {
       // Trees are trampolines: straight up, 30 m.
       car.vel = [nrm[0] * 6, Math.sqrt(2 * GRAVITY * 30), nrm[2] * 6]
       if (car.grounded) takeOff(s)
+      // On screen for the whole flight it starts (stepAir).
+      s.glitch.launched = true
       toast(s, 'BOING')
-      glimpse(s, 'treeTrampoline', car.pos, 2.5)
+      glimpse(s, 'treeTrampoline', car.pos)
       continue
     }
     bump(s, nrm)

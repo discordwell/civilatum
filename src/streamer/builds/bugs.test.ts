@@ -6,10 +6,11 @@ import { DT, bugsOnScreen } from './core'
 import { step } from './engine'
 import { clockText } from './hudText'
 import { BUILDS, TIERS } from './ladder'
-import { qYaw } from './math'
-import { startPlaytest } from './playtest'
-import { project } from './render/gl'
-import { buildScene, newView } from './render/scene'
+import { qYaw, type Vec3 } from './math'
+import { reportBug, reportable, startPlaytest } from './playtest'
+import { CAM_CORNER, project } from './render/gl'
+import { buildScene, newView, type Scene } from './render/scene'
+import { fallHole } from './screen'
 import { afterPacking, frame, hold, play, type Box, type Script } from './testkit'
 import { NO_INPUT, type BugId, type Cloud, type DriveState, type Tier } from './types'
 import { WATER_Y, roadX } from './world'
@@ -200,9 +201,13 @@ const CHECKS: Record<BugId, () => void> = {
     })
     expect(shown).not.toBeNull()
     expect(offTrace.every((s) => s.car.burst === 0)).toBe(true)
-    // The same moment drawn whole and in pieces: the car's parts are metres from where they belong.
-    const apart = frame(shown!).boxes
+    // The same moment drawn whole and in pieces: a fireball where the car was, and the car's parts metres from where
+    // they belong.
+    const fire = (b: Box) => b.col[0] === 1 && [0.85, 0.42].some((g) => Math.abs(b.col[1] - g) < 0.001)
+    const apart = frame(shown!).boxes.filter((b) => !fire(b))
     const whole = frame({ ...shown!, car: { ...shown!.car, burst: 0 } }).boxes
+    expect(frame(shown!).boxes.filter(fire).length).toBeGreaterThan(5)
+    expect(whole.filter(fire)).toHaveLength(0)
     const moved = apart.map((b, i) => Math.hypot(b.c[0] - whole[i]!.c[0], b.c[1] - whole[i]!.c[1], b.c[2] - whole[i]!.c[2]))
     expect(maxOf(moved)).toBeGreaterThan(2)
   },
@@ -302,7 +307,8 @@ const CHECKS: Record<BugId, () => void> = {
     }
     const { on, off } = pair('tapeBall', 5, 3, hold({}), damaged)
     expect(on.car.partsLost).toBe(0)
-    expect(on.car.tape).toBe(1)
+    // Three bands a repair, so the second repair already makes a ball of it.
+    expect(on.car.tape).toBe(3)
     expect(off.car.partsLost).toBe(0)
     expect(off.car.tape).toBe(0)
     const tapeColor = (s: DriveState) => frame(s).boxes.filter((b) => Math.abs(b.col[0] - 0.66) < 0.001 && Math.abs(b.col[2] - 0.7) < 0.001)
@@ -392,6 +398,100 @@ it('cloudsFall is on screen only while a fallen or falling cloud is in the drawn
   }
 })
 
+// verify-builds-w2-r2 found cloudsFall counted 0.5 to 1.7 s after a falling cloud was wholly drawn at the top of the
+// picture, so B there was "Nothing broken there": the count left out the top eighth of the frame, and the drawn
+// camera, trailing its aim at speed, shows more sky than the aim does.
+it('cloudsFall files as soon as a cloud is wholly drawn in the 590x400 picture', () => {
+  const W = 590
+  const H = 400
+  // Where gl.ts draws the rear camera's mirror, with its frame, along the top of the storm builds' picture.
+  const strip = Math.round(H * 0.03) + Math.round(H * 0.13) + 4
+  const whole = (scene: Scene, c: Cloud) => {
+    const xs: number[] = []
+    const ys: number[] = []
+    for (const a of [-1, 1]) {
+      for (const b of [-1, 1]) {
+        for (const d of [-1, 1]) {
+          const corner: Vec3 = [c.pos[0] + a * c.size[0], c.pos[1] + b * c.size[1], c.pos[2] + d * c.size[2]]
+          const p = project(scene.camera, W, H, corner)
+          if (!p) return false
+          xs.push(p[0])
+          ys.push(p[1])
+        }
+      }
+    }
+    const [x0, x1, y0, y1] = [minOf(xs), maxOf(xs), minOf(ys), maxOf(ys)]
+    const eye = scene.camera.eye
+    const near = Math.hypot(c.pos[0] - eye[0], c.pos[1] - eye[1], c.pos[2] - eye[2]) < 0.8 * scene.look.fogFar
+    // The facecam may cover the top right corner.
+    const corner = (x0 + x1) / 2 >= W - CAM_CORNER.w && y1 <= CAM_CORNER.h
+    const mirror = scene.mirror !== null && y0 < strip
+    return x0 >= 0 && x1 <= W && y0 >= 0 && y1 <= H && y1 - y0 >= 12 && near && !corner && !mirror
+  }
+  // The verifier's seeds on Trail West and Flip Lot, Cone Rally, and the release under its mirror.
+  for (const [tier, seed] of [[4, 3], [3, 3], [3, 13], [2, 7], [6, 7]] as const) {
+    const s = startPlaytest({ tier, seed, bugs: ['cloudsFall'] })
+    const view = newView()
+    let shown = 0
+    for (let i = 0; i < 60 * 25 && s.phase !== 'over'; i++) {
+      step(s, botInput(s))
+      const scene = buildScene(s, view, i * DT)
+      if (s.phase !== 'drive' || !s.clouds.some((c) => c.state !== 'sky' && whole(scene, c))) continue
+      const at = `tier ${tier} seed ${seed} t ${s.t.toFixed(2)}`
+      if (shown++ === 0) expect(reportBug(structuredClone(s)), at).toEqual(['cloudsFall'])
+      expect(reportable(s), at).toContain('cloudsFall')
+    }
+    expect(shown, `tier ${tier} seed ${seed}`).toBeGreaterThan(10)
+  }
+})
+
+// verify-builds-w2-r1 found fallThrough counted only once the car was 0.5 m under the floor, 0.4 to 1.1 s after the
+// scene had opened a hole round it: B pressed at the hole was "Nothing broken there".
+it('fallThrough is on screen whenever its hole is in the picture, and B files it as the floor opens', () => {
+  const W = 590
+  const H = 400
+  const key = (b: Box) => [...b.c, ...b.h].map((v) => v.toFixed(2)).join()
+  const inView = (camera: Camera, b: Box) =>
+    [-1, 1].some((a) =>
+      [-1, 1].some((d) => {
+        const p = project(camera, W, H, [b.c[0] + a * b.h[0], b.c[1] + b.h[1], b.c[2] + d * b.h[2]])
+        return p !== null && p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H
+      }),
+    )
+  for (const tier of [1, 2, 4, 6] as Tier[]) {
+    const s = startPlaytest({ tier, seed: 7, bugs: ['fallThrough'] })
+    let shown = 0
+    let openings = 0
+    let was = false
+    // Three holes: on Trail West the third opens as the car flies off a ramp, with the ground under it below the frame.
+    for (let i = 0; i < 60 * 21 && s.phase !== 'over'; i++) {
+      step(s, botInput(s))
+      // Drawing two frames a tick is slow: only where the scene leaves a hole.
+      if (!fallHole(s)) {
+        was = false
+        continue
+      }
+      // The same moment drawn with the bug and without it: the ground the bug leaves out, where the camera sees it.
+      const clean = structuredClone(s)
+      clean.bugs = []
+      const { scene, boxes } = frame(s)
+      const drawn = new Set(boxes.map(key))
+      const hole = s.phase === 'drive' && frame(clean).boxes.some((b) => b.h[1] >= 0.3 && !drawn.has(key(b)) && inView(scene.camera, b))
+      if (hole) {
+        shown++
+        expect(bugsOnScreen(s), `tier ${tier} t ${s.t.toFixed(2)}`).toContain('fallThrough')
+        if (!was) {
+          openings++
+          expect(reportBug(structuredClone(s)), `tier ${tier} t ${s.t.toFixed(2)}`).toEqual(['fallThrough'])
+        }
+      }
+      was = hole
+    }
+    expect(openings, `tier ${tier}: the floor never opened in the picture`).toBeGreaterThan(0)
+    expect(shown, `tier ${tier}`).toBeGreaterThan(20)
+  }
+})
+
 // verify-builds-r2 found bounceDoubles counted as on screen for one second after each landing, while the doubled
 // flights last far longer: with the car 92 m up and falling, B said "Nothing broken there".
 it('bounceDoubles is on screen for the whole flight of every doubled bounce', () => {
@@ -416,7 +516,7 @@ it('bounceDoubles is on screen for the whole flight of every doubled bounce', ()
       if (!bugsOnScreen(s).includes('bounceDoubles')) missed.push(`t ${s.t.toFixed(2)} y ${s.car.pos[1].toFixed(0)}`)
     }
     expect(flights, `seed ${seed}`).toBeGreaterThan(5)
-    expect(ticks / 60, `seed ${seed}: seconds in the air on a bounce`).toBeGreaterThan(20)
+    expect(ticks / 60, `seed ${seed}: seconds in the air on a bounce`).toBeGreaterThan(8)
     expect(missed.slice(0, 5), `seed ${seed}: ${missed.length} ticks of doubled bounce not on screen`).toEqual([])
   }
 })

@@ -5,11 +5,11 @@ import { BUGS } from './bugs'
 import type { Camera } from './camera'
 import { CARDS, DESTINATION, cargoDef } from './content'
 import { configOf, has } from './core'
-import { clockText, distanceFromHome, gateText, moodFace, thousands, toNextStop, trickPopup } from './hudText'
+import { TOAST_SECONDS, clockText, cornerToasts, distanceFromHome, dogBarks, fuelPercent, gateText, moodFace, shows, thousands, toNextStop, trickPopup } from './hudText'
 import { FEATURES } from './ladder'
 import { canPlace, currentItem } from './packing'
 import { playtestReport } from './playtest'
-import { project } from './render/gl'
+import { CAM_CORNER, project } from './render/gl'
 import { stormNear } from './run'
 import type { DriveState, Passenger } from './types'
 
@@ -27,9 +27,10 @@ export function Hud({ s, camera, canvas, onChoice }: HudProps) {
       {s.phase === 'title' && <TitleScreen />}
       {s.phase === 'pack' && <PackingGrid s={s} />}
       {driving && <BuildHud s={s} />}
-      {s.phase === 'drive' && <Honk s={s} camera={camera} canvas={canvas} />}
+      {s.phase === 'drive' && <Bubble s={s} camera={camera} canvas={canvas} />}
       {s.card && <StopCard s={s} onChoice={onChoice} />}
       {s.paused && !s.card && <PauseMenu />}
+      {s.softlocked && !s.paused && s.phase === 'drive' && <StuckPause />}
       {s.voice && s.t - s.voice.t < 2.5 && s.phase === 'drive' && (
         <p className="bv-subtitle">
           <b>{s.voice.who}</b> {s.voice.line}
@@ -76,7 +77,7 @@ function RallyHud({ s }: { s: DriveState }) {
     <div className="bv-rally">
       <div className="bv-rally-row">
         <span>Lap</span>
-        <b>{clockText(s)}</b>
+        <b className="bv-clock">{clockText(s)}</b>
       </div>
       <div className="bv-rally-row">
         <span>Gate</span>
@@ -99,7 +100,7 @@ function StuntHud({ s }: { s: DriveState }) {
         <div className="bv-stunt-score">{thousands(s.score)}</div>
         {/* A score attack: a gate only pays points, and its toast says so. */}
         <div className="bv-stunt-time">
-          {clock}
+          <span className="bv-clock">{clock}</span>
           {/^\d+$/.test(clock) ? 's' : ''}
         </div>
         {s.combo > 1 && <div className="bv-stunt-combo">combo x{s.combo}</div>}
@@ -123,7 +124,12 @@ function Faces({ family, morale }: { family: Passenger[]; morale: number }) {
   return (
     <div className="bv-faces">
       {family.map((p) => (
-        <span key={p.name} className={`bv-face ${p.out ? 'bv-out' : ''}`} title={p.name} style={{ '--c': rgb(p.color) } as CSSProperties}>
+        <span
+          key={p.name}
+          className={`bv-face ${p.out ? 'bv-out' : ''} ${p.seat === 0 && !p.out ? 'bv-driver' : ''}`}
+          title={p.name}
+          style={{ '--c': rgb(p.color) } as CSSProperties}
+        >
           <i>{p.name === 'Dog' ? 'w' : mouth}</i>
           <small>{p.name}</small>
         </span>
@@ -141,7 +147,7 @@ function TrailHud({ s }: { s: DriveState }) {
     <>
       <div className="bv-trail">
         <div className="bv-trail-next">
-          {next === null ? 'You made it' : `${placeOf(s.stops.reached)} in ${next} m`}
+          {s.card ? `At ${CARDS[s.card.card]?.place ?? DESTINATION}` : next === null ? 'You made it' : `${placeOf(s.stops.reached)} in ${next} m`}
         </div>
         <div className="bv-trail-route">
           <i className="bv-trail-home" />
@@ -150,10 +156,12 @@ function TrailHud({ s }: { s: DriveState }) {
           ))}
           <i className="bv-trail-car" style={{ left: `${along * 100}%` }} />
         </div>
-        <div className="bv-trail-time">on the road {clockText(s)}</div>
+        <div className="bv-trail-time">
+          on the road <span className="bv-clock">{clockText(s)}</span>
+        </div>
       </div>
       <div className="bv-trail-supplies">
-        <Meter label="Fuel" value={s.fuel} />
+        <FuelMeter fuel={s.fuel} />
         <Meter label="Snacks" value={s.snacks} />
       </div>
       <Faces family={s.family} morale={s.morale} />
@@ -174,15 +182,19 @@ function ExitHud({ s }: { s: DriveState }) {
         {release && (
           <div className="bv-exit-goal">
             <i style={{ width: `${Math.min(100, (distanceFromHome(s) / target) * 100)}%` }} />
-            <span>safe zone {thousands(target)} m</span>
           </div>
         )}
+        {/* Under the distance, out of the crowded bottom row. */}
+        <div className="bv-exit-sub">
+          {release && <span>safe zone {thousands(target)} m</span>}
+          {shows(s, 'clock') && <span className="bv-exit-time bv-clock">{clockText(s)}</span>}
+        </div>
       </div>
       {s.phase === 'drive' && <div className="bv-rearcam">rear cam</div>}
       <div className="bv-exit-gauges">
-        <Meter label="Fuel" value={s.fuel} />
+        <FuelMeter fuel={s.fuel} />
         <Meter label="Storm" value={stormNear(s)} tone="storm" />
-        <div className="bv-meter-row">
+        <div className={`bv-meter-row ${s.storm.dir > 0 ? '' : 'bv-storm-ahead'}`}>
           <span>{s.storm.dir > 0 ? 'Behind' : 'Ahead'}</span>
           <b>{gap} m</b>
         </div>
@@ -196,13 +208,26 @@ function ExitHud({ s }: { s: DriveState }) {
       </div>
       <div className="bv-exit-family">
         {s.family.map((p) => (
-          <span key={p.name} className={p.out ? 'bv-out' : p.inTrunk ? 'bv-trunk' : ''}>
+          <span key={p.name} className={p.out ? 'bv-out' : p.inTrunk ? 'bv-trunk' : p.seat === 0 ? 'bv-driver' : ''}>
             {p.name}
           </span>
         ))}
       </div>
-      {release && <div className="bv-exit-time">{clockText(s)}</div>}
     </>
+  )
+}
+
+/** The fuel gauge, with its number: a tank that fills as you drive (fuelBackwards) reads past 100%. */
+function FuelMeter({ fuel }: { fuel: number }) {
+  const pct = fuelPercent(fuel)
+  return (
+    <div className={`bv-meter-row bv-fuel ${pct > 100 ? 'bv-fuel-over' : ''}`}>
+      <span>Fuel</span>
+      <div className="bv-meter">
+        <i style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+      </div>
+      <b>{pct}%</b>
+    </div>
   )
 }
 
@@ -217,14 +242,22 @@ function Meter({ label, value, tone }: { label: string; value: number; tone?: 's
   )
 }
 
-function Honk({ s, camera, canvas }: { s: DriveState; camera: Camera | null; canvas: HTMLCanvasElement | null }) {
-  if (!s.hornOn || !camera || !canvas || Math.floor(s.t * 3) % 2 === 1) return null
+/** What the car says, over the car: a horn that sounds (blinking), or a dog at the wheel. */
+function Bubble({ s, camera, canvas }: { s: DriveState; camera: Camera | null; canvas: HTMLCanvasElement | null }) {
+  const word = s.hornOn && Math.floor(s.t * 3) % 2 === 0 ? 'HONK' : dogBarks(s) ? 'WOOF' : null
+  if (!word || !camera || !canvas) return null
   const c = s.car.pos
   const at = project(camera, canvas.width, canvas.height, [c[0], c[1] + 1.8, c[2]])
   if (!at) return null
+  // A car at the edge of the picture (or past it: the horn is heard there too) honks from just inside the edge, above
+  // the bottom row of gauges and names, and left of the cam corner.
+  const w = canvas.width
+  const top = Math.min(Math.max(at[1], canvas.height * 0.1), canvas.height * 0.74)
+  const right = top < CAM_CORNER.h + 30 ? w - CAM_CORNER.w - 30 : w * 0.93
+  const left = Math.min(Math.max(at[0], w * 0.07), right)
   return (
-    <div className="bv-honk" style={{ left: at[0], top: at[1] }}>
-      HONK
+    <div className="bv-honk" style={{ left, top }}>
+      {word}
     </div>
   )
 }
@@ -234,7 +267,10 @@ function StopCard({ s, onChoice }: { s: DriveState; onChoice: (c: 0 | 1) => void
   if (!def) return null
   return (
     <div className="bv-card" role="dialog" aria-label={def.place}>
-      <div className="bv-card-place">{def.place}</div>
+      <div className="bv-card-place">
+        {def.place}
+        {s.card!.reopened > 0 && <span className="bv-card-again"> again ({s.card!.reopened + 1})</span>}
+      </div>
       <p>{def.text}</p>
       <div className="bv-card-choices">
         {def.choices.map((c, i) => (
@@ -254,6 +290,18 @@ function TitleScreen() {
       <p>pack the car. outrun the storm.</p>
       <span className="bv-title-go">
         Press <kbd>Enter</kbd>
+      </span>
+    </div>
+  )
+}
+
+/** pauseSoftlock: the game never noticed it was resumed. */
+function StuckPause() {
+  return (
+    <div className="bv-stuck">
+      <b>Paused</b>
+      <span>
+        <kbd>P</kbd> to resume
       </span>
     </div>
   )
@@ -280,15 +328,19 @@ function PackingGrid({ s }: { s: DriveState }) {
     width: `calc(${w} * var(--cell) - 2px)`,
     height: `calc(${h} * var(--cell) - 2px)`,
   })
+  // What comes after the thing in hand: the next three by name, the rest as a count, so it reads in a line or two.
   const rest = p.queue.slice(1).map((id) => cargoDef(id)?.name ?? id)
+  const next = rest.length === 0 ? 'nothing' : rest.slice(0, 3).join(', ') + (rest.length > 3 ? ` +${rest.length - 3}` : '')
+  // The corner's toasts wait for the drive; while packing, the panel says what just went in.
+  const last = s.toasts.at(-1)
+  const said = last && s.t - last.t < TOAST_SECONDS ? last : null
   return (
     <div className="bv-pack">
       <h3>
         Pack the car <span>{Math.ceil(p.secondsLeft)}s</span>
       </h3>
       <div className="bv-pack-sub">
-        Holding <b>{item?.name ?? 'nothing'}</b>. <kbd>Space</kbd> packs it, <kbd>Q</kbd> turns it, <kbd>Tab</kbd> skips,{' '}
-        <kbd>Enter</kbd> drives.
+        Holding <b>{item?.name ?? 'nothing'}</b>
       </div>
       <div className="bv-pack-grid" style={{ '--cols': p.cols, '--rows': p.rows } as CSSProperties}>
         {Array.from({ length: p.cols * p.rows }, (_, i) => (
@@ -304,16 +356,29 @@ function PackingGrid({ s }: { s: DriveState }) {
         })}
         {item && <div className={`bv-pack-item bv-ghost ${ok ? '' : 'bv-bad'}`} style={cell(p.cursor.x, p.cursor.y, item.w, item.h)} />}
       </div>
-      <div className="bv-pack-queue">Still on the driveway: {rest.join(', ') || 'nothing'}</div>
+      <div className="bv-pack-keys">
+        <span>
+          <kbd>Space</kbd>pack
+        </span>
+        <span>
+          <kbd>Q</kbd>turn
+        </span>
+        <span>
+          <kbd>Tab</kbd>skip
+        </span>
+        <span>
+          <kbd>Enter</kbd>drive
+        </span>
+      </div>
+      <div className="bv-pack-queue">Next: {next}</div>
+      {said && <div className="bv-pack-said">{said.text}</div>}
     </div>
   )
 }
 
 function Toasts({ s }: { s: DriveState }) {
-  // The stunt HUD shows tricks big in the middle, so their toasts would only say it twice.
-  const trickTimes = s.build === 'flipLot' ? new Set(s.moments.flatMap((m) => (m.kind === 'trick' ? [m.t] : []))) : null
-  const fresh = s.toasts.filter((x) => s.t - x.t < 2.2 && x.t <= s.t && !trickTimes?.has(x.t)).slice(-3)
-  if (fresh.length === 0 || s.phase === 'over' || s.phase === 'pack') return null
+  const fresh = cornerToasts(s)
+  if (fresh.length === 0) return null
   return (
     <div className="bv-toasts">
       {fresh.map((x, i) => (
