@@ -67,6 +67,7 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
       rot: qYaw(world.spawn.yaw),
       spin: [0, 0, 0],
       yaw: world.spawn.yaw,
+      yawRate: 0,
       grounded: true,
       wrecked: 0,
       air: { pitch: 0, roll: 0, yaw: 0, time: 0 },
@@ -183,6 +184,7 @@ function tick(s: DriveState, input: DriveInput): void {
     glimpse(s, 'cameraStuck', car.pos)
   }
   const throttle = controlThrottle(s, input)
+  car.yawRate = 0
   if (car.burst > 0) stepBurst(s)
   else if (car.wrecked > 0) stepWreck(s)
   else if (car.grounded) stepGround(s, cfg, input, throttle)
@@ -273,6 +275,7 @@ function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle
     glimpse(s, 'spinForever', car.pos)
   }
   car.yaw += yawRate * DT
+  car.yawRate = yawRate
   if (on(s, 'steerInverted') && Math.abs(input.steer) > 0.4 && Math.abs(speed) > 3) {
     s.glitch.held += DT
     if (s.glitch.held > 0.4) glimpse(s, 'steerInverted', car.pos, 0.5)

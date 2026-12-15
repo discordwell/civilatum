@@ -218,6 +218,8 @@ export interface Car {
   spin: Vec3
   /** Heading on the ground, radians about +y; 0 faces +z. */
   yaw: number
+  /** How fast the heading turns on the ground, rad/s; the chase camera swings round the car with it. */
+  yawRate: number
   grounded: boolean
   /** Seconds left of a crash tumble; the car respawns when it ends. */
   wrecked: number

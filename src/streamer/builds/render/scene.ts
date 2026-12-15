@@ -1,6 +1,6 @@
-import { chaseAim, underWater, type Camera } from '../camera'
+import { EASE, chaseAim, hasRearCam, underWater, type Camera } from '../camera'
 import { RIVER_Z, cargoDef } from '../content'
-import { configOf, driveTime, has, on } from '../core'
+import { DT, configOf, driveTime, has, on } from '../core'
 import { add, hash2, len, lerp, lerp3, qAxisAngle, qIdentity, qMul, qYaw, rotate, scale, sub, type Quat, type Vec3 } from '../math'
 import { stormNear } from '../run'
 import { fallHole, type Hole } from '../screen'
@@ -43,8 +43,10 @@ export interface View {
   ready: boolean
   /** How much of its arm the camera has out, 0..1: less while something solid stands between it and the car. */
   reach: number
+  /** The wall time of the last frame, seconds. */
+  wall: number
 }
-export const newView = (): View => ({ eye: [0, 0, 0], target: [0, 0, 0], ready: false, reach: 1 })
+export const newView = (): View => ({ eye: [0, 0, 0], target: [0, 0, 0], ready: false, reach: 1, wall: 0 })
 
 class Out {
   a: Float32Array
@@ -210,10 +212,15 @@ function mainCamera(s: DriveState, view: View, wall: number): Camera {
   if (!view.ready) {
     view.eye = aim.eye
     view.target = aim.target
+    view.wall = wall
     view.ready = true
   }
-  view.eye = lerp3(view.eye, aim.eye, 0.12)
-  view.target = lerp3(view.target, aim.target, 0.3)
+  // The same easing at any frame rate, since the engine reckons what is in the picture from it (camera.ts drawnAim).
+  // After a stall, at most 0.1 s of it, as BuildView steps the engine.
+  const ticks = Math.min(6, Math.max(0, wall - view.wall) / DT)
+  view.wall = wall
+  view.eye = lerp3(view.eye, aim.eye, 1 - (1 - EASE.eye) ** ticks)
+  view.target = lerp3(view.target, aim.target, 1 - (1 - EASE.target) ** ticks)
   // Keep the camera out of the ground, unless the car is under it (then follow it into the void).
   const g = terrainHeight(cfg.world, view.eye[0], view.eye[2], on(s, 'riverFloor'))
   if (car.pos[1] > terrainHeight(cfg.world, car.pos[0], car.pos[2], on(s, 'riverFloor')) && view.eye[1] < g + 1.2) {
@@ -282,7 +289,7 @@ function entry(a: Float32Array, o: number, p: Vec3, d: Vec3): number {
 }
 
 function mirrorCamera(s: DriveState): Camera | null {
-  if (!has(s, 'storm') || s.phase !== 'drive') return null
+  if (!hasRearCam(s)) return null
   const car = s.car
   const fwd: Vec3 = [Math.sin(car.yaw), 0, Math.cos(car.yaw)]
   return { eye: add(car.pos, add(scale(fwd, -2.8), [0, 1.6, 0])), target: add(car.pos, add(scale(fwd, -40), [0, 2, 0])), fov: 55 }

@@ -1,4 +1,4 @@
-import { chaseAim, inPicture } from './camera'
+import { INSET, drawnAim, frameAt, hasRearCam, inPicture, type Camera } from './camera'
 import { CARDS, HINT_LINES, VOICE_LINES } from './content'
 import { DT, GRAVITY, configOf, driveTime, end, glimpse, has, moment, on, reachGoal, toast } from './core'
 import { fuelPercent, shows } from './hudText'
@@ -244,7 +244,6 @@ function family(s: DriveState): void {
 
 function clouds(s: DriveState): void {
   const cfg = configOf(s)
-  const car = s.car
   for (const c of s.clouds) {
     if (c.state !== 'falling') continue
     c.vy -= GRAVITY * DT
@@ -258,12 +257,18 @@ function clouds(s: DriveState): void {
     }
   }
   if (!on(s, 'cloudsFall')) return
-  // The bug is on screen while a cloud that fell, or is falling, is in the chase camera's picture. Clouds hang above
-  // the camera's view, so a fall starts out of sight.
-  const cam = chaseAim(s)
-  const seen = s.clouds.find((c) => c.state !== 'sky' && inPicture(s, cam, c.pos))
+  const cam = drawnAim(s)
+  dropCloud(s, cam)
+  // The bug is on screen while a cloud that fell, or is falling, is in view: from the tick it starts to fall, when it
+  // lights up. Clouds hang above the camera's view, so most falls start out of sight.
+  const seen = s.clouds.find((c) => c.state !== 'sky' && cloudInView(s, cam, c))
   if (seen) glimpse(s, 'cloudsFall', seen.pos)
+}
+
+function dropCloud(s: DriveState, cam: Camera): void {
   if (s.t < s.glitch.nextCloud) return
+  const cfg = configOf(s)
+  const car = s.car
   s.glitch.nextCloud = s.t + 3
   // A sky cloud drops straight down onto the course, one that lands in the picture: of those, the one nearest a point
   // 90 m ahead of the car, far enough that the car has not passed it by the time it lands.
@@ -280,6 +285,23 @@ function clouds(s: DriveState): void {
     drop = c
   }
   if (drop) drop.state = 'falling'
+}
+
+/** With a rear camera, the top of the picture a cloud shows below: the mirror, readout and cam corner fill it. */
+const REAR_CAM_TOP = 0.65
+/** How far out to the side a cloud counts. drawnAim keeps up with a turn, so this is nearer the edge than INSET. */
+const CLOUD_SIDE = 0.85
+
+/**
+ * A cloud is in view while its middle is in the drawn picture: half of it drawn. A fall comes in at the top, which
+ * counts to the edge of the frame. verify-builds-w2-r2 found the top eighth left out, where a falling cloud is drawn
+ * for its first second: B there was "Nothing broken there".
+ */
+function cloudInView(s: DriveState, cam: Camera, c: Cloud): boolean {
+  const f = frameAt(s, cam, c.pos)
+  if (f === null) return false
+  const top = hasRearCam(s) ? REAR_CAM_TOP : 1
+  return Math.abs(f[0]) <= CLOUD_SIDE && f[1] >= -INSET && f[1] <= top
 }
 
 // ---------------------------------------------------------------------------------------------------------------

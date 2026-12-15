@@ -1,4 +1,4 @@
-import { configOf, on } from './core'
+import { DT, configOf, has, on } from './core'
 import { add, cross, dot, len, norm, scale, sub, type Vec3 } from './math'
 import type { DriveState } from './types'
 import { WATER_Y, riverDepth } from './world'
@@ -20,7 +20,10 @@ const NARROWEST_ASPECT = 1.5
  * aim, so in a hard turn it lags by up to a quarter of the frame; a point near the edge of the aim's frame may be just
  * outside the drawn one.
  */
-const INSET = 0.75
+export const INSET = 0.75
+
+/** The rear camera's mirror is drawn along the top of the picture: the builds with the storm, while driving. */
+export const hasRearCam = (s: DriveState): boolean => has(s, 'storm') && s.phase === 'drive'
 
 /** The car is under the river's surface (riverFloor). */
 export const underWater = (s: DriveState): boolean => s.car.pos[1] < WATER_Y - 0.6 && riverDepth(s.car.pos[2]) > 0
@@ -51,19 +54,49 @@ export function chaseAim(s: DriveState): Camera {
 }
 
 /**
- * A point is in the picture: well inside the narrowest window's frame, and near enough to show through the fog. A small
- * thing reads only from nearer: `within` metres, at most.
+ * How far the drawn camera closes on the aim in each 1/60 s: the eye slowly, the point it looks at faster. At a steady
+ * speed it never arrives, and trails the aim by (1 - k) / k ticks of travel.
  */
-export function inPicture(s: DriveState, cam: Camera, p: Vec3, within = Infinity): boolean {
+export const EASE = { eye: 0.12, target: 0.3 }
+
+/**
+ * Where the drawn camera is while the car moves, as the engine can know it: the aim, trailed by the distance the
+ * easing leaves at the speed the aim moves, the car's own and its swing round the car in a turn. At speed the eye hangs
+ * back and looks flatter, so the picture reaches up to a tenth of the frame higher than the aim's, where a falling
+ * cloud comes in. With cameraStuck nothing eases.
+ */
+export function drawnAim(s: DriveState): Camera {
+  const aim = chaseAim(s)
+  if (on(s, 'cameraStuck')) return aim
+  const car = s.car
+  const trail = (p: Vec3, k: number): Vec3 => {
+    const swing: Vec3 = [(p[2] - car.pos[2]) * car.yawRate, 0, -(p[0] - car.pos[0]) * car.yawRate]
+    return sub(p, scale(add(car.vel, swing), ((1 - k) / k) * DT))
+  }
+  return { eye: trail(aim.eye, EASE.eye), target: trail(aim.target, EASE.target), fov: aim.fov }
+}
+
+/**
+ * Where a point falls in the narrowest window's frame: x from -1 at the left edge to 1 at the right, y from -1 at the
+ * bottom to 1 at the top. Null when it is behind the camera, or too far into the fog to show; a small thing reads only
+ * from nearer, `within` metres at most.
+ */
+export function frameAt(s: DriveState, cam: Camera, p: Vec3, within = Infinity): [number, number] | null {
   const look = configOf(s).look
   const d = sub(p, cam.eye)
   // Past halfway through the fog a thing is more fog than thing.
-  if (len(d) > Math.min(within, (look.fogNear + look.fogFar) / 2)) return false
+  if (len(d) > Math.min(within, (look.fogNear + look.fogFar) / 2)) return null
   const fwd = norm(sub(cam.target, cam.eye))
   const depth = dot(d, fwd)
-  if (depth <= 0.1) return false
+  if (depth <= 0.1) return null
   const right = norm(cross(fwd, [0, 1, 0]))
   const up = cross(right, fwd)
-  const tan = Math.tan((cam.fov * Math.PI) / 360) * INSET
-  return Math.abs(dot(d, up)) <= depth * tan && Math.abs(dot(d, right)) <= depth * tan * NARROWEST_ASPECT
+  const tan = Math.tan((cam.fov * Math.PI) / 360)
+  return [dot(d, right) / (depth * tan * NARROWEST_ASPECT), dot(d, up) / (depth * tan)]
+}
+
+/** A point is in the picture: well inside the narrowest window's frame, and near enough to show through the fog. */
+export function inPicture(s: DriveState, cam: Camera, p: Vec3, within = Infinity): boolean {
+  const f = frameAt(s, cam, p, within)
+  return f !== null && Math.abs(f[0]) <= INSET && Math.abs(f[1]) <= INSET
 }

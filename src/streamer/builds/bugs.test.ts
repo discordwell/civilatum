@@ -6,10 +6,10 @@ import { DT, bugsOnScreen } from './core'
 import { step } from './engine'
 import { clockText } from './hudText'
 import { BUILDS, TIERS } from './ladder'
-import { qYaw } from './math'
-import { reportBug, startPlaytest } from './playtest'
-import { project } from './render/gl'
-import { buildScene, newView } from './render/scene'
+import { qYaw, type Vec3 } from './math'
+import { reportBug, reportable, startPlaytest } from './playtest'
+import { CAM_CORNER, project } from './render/gl'
+import { buildScene, newView, type Scene } from './render/scene'
 import { fallHole } from './screen'
 import { afterPacking, frame, hold, play, type Box, type Script } from './testkit'
 import { NO_INPUT, type BugId, type Cloud, type DriveState, type Tier } from './types'
@@ -395,6 +395,53 @@ it('cloudsFall is on screen only while a fallen or falling cloud is in the drawn
     expect(onScreen, `tier ${tier} seed ${seed} never showed it`).toBeGreaterThan(30)
     // The drawn camera eases toward its aim, so in a hard turn it can trail the engine's picture for a moment.
     expect(pictured / onScreen, `tier ${tier} seed ${seed}`).toBeGreaterThan(0.97)
+  }
+})
+
+// verify-builds-w2-r2 found cloudsFall counted 0.5 to 1.7 s after a falling cloud was wholly drawn at the top of the
+// picture, so B there was "Nothing broken there": the count left out the top eighth of the frame, and the drawn
+// camera, trailing its aim at speed, shows more sky than the aim does.
+it('cloudsFall files as soon as a cloud is wholly drawn in the 590x400 picture', () => {
+  const W = 590
+  const H = 400
+  // Where gl.ts draws the rear camera's mirror, with its frame, along the top of the storm builds' picture.
+  const strip = Math.round(H * 0.03) + Math.round(H * 0.13) + 4
+  const whole = (scene: Scene, c: Cloud) => {
+    const xs: number[] = []
+    const ys: number[] = []
+    for (const a of [-1, 1]) {
+      for (const b of [-1, 1]) {
+        for (const d of [-1, 1]) {
+          const corner: Vec3 = [c.pos[0] + a * c.size[0], c.pos[1] + b * c.size[1], c.pos[2] + d * c.size[2]]
+          const p = project(scene.camera, W, H, corner)
+          if (!p) return false
+          xs.push(p[0])
+          ys.push(p[1])
+        }
+      }
+    }
+    const [x0, x1, y0, y1] = [minOf(xs), maxOf(xs), minOf(ys), maxOf(ys)]
+    const eye = scene.camera.eye
+    const near = Math.hypot(c.pos[0] - eye[0], c.pos[1] - eye[1], c.pos[2] - eye[2]) < 0.8 * scene.look.fogFar
+    // The facecam may cover the top right corner.
+    const corner = (x0 + x1) / 2 >= W - CAM_CORNER.w && y1 <= CAM_CORNER.h
+    const mirror = scene.mirror !== null && y0 < strip
+    return x0 >= 0 && x1 <= W && y0 >= 0 && y1 <= H && y1 - y0 >= 12 && near && !corner && !mirror
+  }
+  // The verifier's seeds on Trail West and Flip Lot, Cone Rally, and the release under its mirror.
+  for (const [tier, seed] of [[4, 3], [3, 3], [3, 13], [2, 7], [6, 7]] as const) {
+    const s = startPlaytest({ tier, seed, bugs: ['cloudsFall'] })
+    const view = newView()
+    let shown = 0
+    for (let i = 0; i < 60 * 25 && s.phase !== 'over'; i++) {
+      step(s, botInput(s))
+      const scene = buildScene(s, view, i * DT)
+      if (s.phase !== 'drive' || !s.clouds.some((c) => c.state !== 'sky' && whole(scene, c))) continue
+      const at = `tier ${tier} seed ${seed} t ${s.t.toFixed(2)}`
+      if (shown++ === 0) expect(reportBug(structuredClone(s)), at).toEqual(['cloudsFall'])
+      expect(reportable(s), at).toContain('cloudsFall')
+    }
+    expect(shown, `tier ${tier} seed ${seed}`).toBeGreaterThan(10)
   }
 })
 
