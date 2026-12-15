@@ -168,40 +168,14 @@
   }
 }
 
-/* The guests arriving and leaving: a stream alert, top centre in the frame. */
-.sm-call-alert {
-  position: absolute;
-  left: 50%;
-  top: 92px;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px 10px 10px;
-  border-radius: 10px;
-  background: rgba(10, 20, 24, 0.94);
+/* The guests arriving and leaving: an alert in the frame's own stack (ui/desk/Frame.tsx, alerts.tsx), in the call's
+   colours instead of the donations' gold. */
+.sm-alert.call {
   box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(169, 139, 255, 0.45);
-  white-space: nowrap;
-  animation: sm-call-alert-in 240ms var(--sm-ease);
 }
-.sm-call-alert .gem {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+.sm-alert.call .gem {
   background: linear-gradient(135deg, #a98bff, #6fd3ff);
   color: #12102a;
-}
-.sm-call-alert b {
-  font-size: var(--t-14);
-  font-weight: 750;
-}
-@keyframes sm-call-alert-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -8px);
-  }
 }
 
 /* ---------- the frame's bottom edge: deals and the buzz meter ---------- */
@@ -286,8 +260,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sm-call-line,
-  .sm-call-alert {
+  .sm-call-line {
     animation: none;
   }
 }

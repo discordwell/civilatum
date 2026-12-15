@@ -1,9 +1,9 @@
 // Over the stream frame, for the whole live stream: the guest's call tile and their lines while they are on call, and
 // their goodbye a moment after (inside the frame, so it is part of the broadcast); the tags on the frame's bottom
 // edge that track what the mail has put on the stream (a sponsor's deal, the meter that brings the next guest); and
-// the inbox's private toasts. The desk mounts it once; everything it draws comes from the sim, and every answer it
-// offers is an action.
-import { useEffect, useState } from 'react'
+// the inbox's private toasts. A guest's arrival and the call's end are alerts in the frame's own stack (alerts.tsx).
+// The desk mounts it once; everything it draws comes from the sim, and every answer it offers is an action.
+import { useEffect } from 'react'
 import { GUESTS, VISIT_TEXT } from '../../../content/mail'
 import type { GuestId, GuestSaid } from '../../../content/mail'
 import { camCorner, rectPx } from '../../../sim/systems/desk'
@@ -12,7 +12,7 @@ import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
 import { prefillSay, sayLine } from '../../say'
-import { act, onEvents } from '../../store'
+import { act } from '../../store'
 import { DealLine } from '../inbox/DealLine'
 import { MailIcon } from '../inbox/MailIcon'
 import { useMailToasts } from './toasts'
@@ -23,25 +23,6 @@ const TILE_H = 64
 const LINE_W = 300
 const LINE_MIN = 236
 const GAP = 8
-
-/** A guest's arrival as a stream alert inside the frame, top centre, like the shell's: in 240 ms, held 2.5 s. */
-function useArrival(): string | null {
-  const [text, setText] = useState<string | null>(null)
-  useEffect(() => {
-    let timer = 0
-    const stop = onEvents((ev) => {
-      if (ev.type !== 'guests/arrive' && ev.type !== 'guests/leave') return
-      setText(ev.type === 'guests/arrive' ? VISIT_TEXT.alertArrive.replace('{name}', ev.guest) : VISIT_TEXT.alertLeave)
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => setText(null), 2900)
-    })
-    return () => {
-      stop()
-      window.clearTimeout(timer)
-    }
-  }, [])
-  return text
-}
 
 /**
  * A guest's line opens: a keyboard player's Say box gets a reply to them, unless it holds a line of its own (a
@@ -206,20 +187,11 @@ function inviteLeft(s: GameState): number {
 export function CallLayer({ s }: { s: GameState }) {
   useMailToasts()
   usePrefillAnswer(s)
-  const arrival = useArrival()
   const f = rectPx(s.desk.frame)
   const bye = farewell(s)
   return (
     <div className="sm-call-layer" style={{ left: f.x, top: f.y, width: f.width, height: f.height }} data-call-layer>
       {s.guests.visit ? <OnCall s={s} frame={f} /> : bye && <Farewell s={s} frame={f} bye={bye} />}
-      {arrival && (
-        <div className="sm-call-alert">
-          <span className="gem">
-            <MailIcon name="mic" size={16} />
-          </span>
-          <b>{arrival}</b>
-        </div>
-      )}
       <EdgeTags s={s} />
     </div>
   )
