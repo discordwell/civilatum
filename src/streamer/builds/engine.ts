@@ -22,7 +22,7 @@ import {
 import { newPacking, packedSupplies, stepPacking } from './packing'
 import { CARD_PATIENCE, addDog, answerCard, nearMiss, passenger, seatTheDog, stepRun, togglePause } from './run'
 import type { BugId, BuildConfig, BuildId, DriveInput, DriveState } from './types'
-import { PROP_RADIUS, VOID, WATER_Y, groundHeight, groundNormal, isPaved, layout, riverDepth, terrainHeight } from './world'
+import { PROP_RADIUS, PROP_SPINE, VOID, WATER_Y, groundHeight, groundNormal, isPaved, layout, riverDepth, terrainHeight } from './world'
 
 // The shared driving engine. Pure: no DOM, no clock, no Math.random. One call to step() is one fixed 1/60 s tick, so
 // a seed and an input log replay a playtest exactly, in a test or in the browser.
@@ -565,10 +565,17 @@ function hitProps(s: DriveState, cfg: BuildConfig): void {
   if (car.pos[1] < floor - 2) return
   for (const p of s.props) {
     if (p.hit) continue
-    const dz = car.pos[2] - p.pos[2]
+    let dz = car.pos[2] - p.pos[2]
     const r = CAR_RADIUS + PROP_RADIUS[p.kind]
-    if (dz > r || dz < -r) continue
-    const dx = car.pos[0] - p.pos[0]
+    const spine = PROP_SPINE[p.kind] ?? 0
+    if (dz > r + spine || dz < -r - spine) continue
+    let dx = car.pos[0] - p.pos[0]
+    if (spine > 0) {
+      // Measure from the nearest point of the spine, so the bus is solid from end to end.
+      const along = clamp(dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw), -spine, spine)
+      dx -= along * Math.sin(p.yaw)
+      dz -= along * Math.cos(p.yaw)
+    }
     const d = Math.hypot(dx, dz)
     if (car.pos[1] - p.pos[1] > (p.kind === 'mesa' ? 30 : 4)) continue
     if (d >= r) {

@@ -109,14 +109,15 @@ describe('a playtest', () => {
     expect(blocked.stamped).toEqual([])
   })
 
-  it('hands the simulation moments for the stream: gags, filed bugs, tricks and the goal', () => {
+  it('hands the simulation moments for the stream: gags, filed bugs, tricks, a crash and the goal', () => {
     const s = play(3, ['everythingKickflip'], 60, botInput, {
       each: (x) => {
         if (botWantsReport(x)) reportBug(x)
       },
     })
     const kinds = new Set(playtestReport(s).moments.map((m) => m.kind))
-    expect(kinds).toEqual(new Set(['gag', 'filed', 'trick', 'goal']))
+    // The bot clips the end of the bus once on its way round.
+    expect(kinds).toEqual(new Set(['gag', 'filed', 'trick', 'crash', 'goal']))
     const gag = s.moments.find((m) => m.kind === 'gag')
     expect(gag).toMatchObject({ bug: 'everythingKickflip', weight: 3 })
   })

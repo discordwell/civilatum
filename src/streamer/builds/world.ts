@@ -250,7 +250,10 @@ export function layout(cfg: BuildConfig, dice: { rng: number }): WorldLayout {
   }
 }
 
-/** Collision radius of a prop in the ground plane. */
+/** How far a long prop's spine runs each way from its centre, along its heading: its footprint is a capsule. */
+export const PROP_SPINE: Partial<Record<PropKind, number>> = { bus: 4.2 }
+
+/** Collision radius of a prop in the ground plane, round its spine if it has one. */
 export const PROP_RADIUS: Record<PropKind, number> = {
   cone: 0.5,
   flag: 0.6,
@@ -258,7 +261,7 @@ export const PROP_RADIUS: Record<PropKind, number> = {
   wreck: 2.1,
   rock: 1.6,
   sign: 0.5,
-  bus: 2.5,
+  bus: 1.3,
   pole: 0.4,
   mesa: 9,
   post: 0.2,

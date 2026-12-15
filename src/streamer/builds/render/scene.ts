@@ -1,7 +1,7 @@
 import { chaseAim, underWater, type Camera } from '../camera'
 import { RIVER_Z, cargoDef } from '../content'
 import { configOf, driveTime, has, on } from '../core'
-import { add, hash2, lerp, lerp3, qAxisAngle, qIdentity, qMul, qYaw, rotate, scale, type Quat, type Vec3 } from '../math'
+import { add, hash2, len, lerp, lerp3, qAxisAngle, qIdentity, qMul, qYaw, rotate, scale, sub, type Quat, type Vec3 } from '../math'
 import { stormNear } from '../run'
 import type { DriveState, Look, Passenger, Prop, Ramp } from '../types'
 import { LOT, PLATE, ROAD_HALF, WATER_Y, riverDepth, roadX, roadY, roadYaw, terrainHeight } from '../world'
@@ -40,12 +40,16 @@ export interface View {
   eye: Vec3
   target: Vec3
   ready: boolean
+  /** How much of its arm the camera has out, 0..1: less while something solid stands between it and the car. */
+  reach: number
 }
-export const newView = (): View => ({ eye: [0, 0, 0], target: [0, 0, 0], ready: false })
+export const newView = (): View => ({ eye: [0, 0, 0], target: [0, 0, 0], ready: false, reach: 1 })
 
 class Out {
   a: Float32Array
   n = 0
+  /** Boxes the camera cannot see through, by index. */
+  solids: number[] = []
   constructor(cap: number) {
     this.a = new Float32Array(cap * STRIDE)
   }
@@ -73,6 +77,10 @@ class Out {
     a[i] = glow
     this.n++
   }
+  /** The box just added hides what is behind it, so the camera keeps the car in view past it. */
+  solid(): void {
+    this.solids.push(this.n - 1)
+  }
   /** A box placed in another box's frame (a car part). */
   part(origin: Vec3, rot: Quat, local: Vec3, h: Vec3, col: Vec3, glow = 0, localRot?: Quat): void {
     this.box(add(origin, rotate(rot, local)), h, localRot ? qMul(rot, localRot) : rot, col, glow)
@@ -93,7 +101,8 @@ export function buildScene(s: DriveState, view: View, wallTime: number, opts: { 
   const cfg = configOf(s)
   const look = cfg.look
   out.n = 0
-  const camera = mainCamera(s, view, wallTime)
+  out.solids.length = 0
+  const aim = mainCamera(s, view, wallTime)
   switch (cfg.world) {
     case 'baseplate':
       baseplate()
@@ -102,18 +111,20 @@ export function buildScene(s: DriveState, view: View, wallTime: number, opts: { 
       lot(look)
       break
     case 'highway':
-      highway(s, camera.eye, wallTime, opts.tile ?? 3)
+      highway(s, aim.eye, wallTime, opts.tile ?? 3)
       break
   }
   for (const r of s.ramps) ramp(r, look)
-  for (const p of s.props) if (!p.hit) prop(p, look, wallTime, camera.eye)
+  for (const p of s.props) if (!p.hit) prop(p, look, wallTime, aim.eye)
   s.gates.forEach((g, i) => gate(s, g, i))
-  for (const c of s.clouds) cloud(c.pos, c.size)
+  for (const c of s.clouds) cloud(c.pos, c.size, c.state === 'down')
   if (has(s, 'longRoad')) landmarks(s, wallTime)
   if (has(s, 'car')) car(s, look, wallTime)
   for (const l of s.loose) out.box(l.pos, l.size, l.rot, l.color)
   if (look.biome === 'lot' && cfg.look.detail >= 1) dust(s, wallTime)
   if (s.wet) splash(s, wallTime)
+  // With cameraStuck the camera is bolted to the spawn, and seeing the car drive off behind things is the joke.
+  const camera = has(s, 'car') && !on(s, 'cameraStuck') ? keepCarInView(s, aim, view) : aim
   return { boxes: out.a, count: out.n, camera, mirror: mirrorCamera(s), look: sceneLook(s, camera) }
 }
 
@@ -213,6 +224,51 @@ function mainCamera(s: DriveState, view: View, wall: number): Camera {
   const floor = terrainHeight(cfg.world, car.pos[0], car.pos[2])
   if (car.pos[1] < floor - 0.5) eye[1] = Math.min(eye[1], floor - 2.2)
   return { eye, target: view.target, fov: aim.fov }
+}
+
+/** How far in front of a solid thing the eye stops, and how near the car it may come, in metres. */
+const CLEARANCE = 0.4
+const CLOSEST = 2.6
+
+/**
+ * Something solid between the camera and the car (a tree, the bus, a ramp's back): the eye moves in front of it, as
+ * Roblox's own camera does, and eases back out once the way is clear.
+ */
+function keepCarInView(s: DriveState, camera: Camera, view: View): Camera {
+  const focus = add(s.car.pos, [0, 0.5, 0])
+  const arm = sub(camera.eye, focus)
+  const length = len(arm)
+  if (length < CLOSEST) return camera
+  let clear = 1
+  for (const i of out.solids) clear = Math.min(clear, entry(out.a, i * STRIDE, focus, arm))
+  const want = clear < 1 ? Math.max(CLOSEST / length, clear - CLEARANCE / length) : 1
+  view.reach = Math.min(want, view.reach + (1 - view.reach) * 0.08)
+  return view.reach < 1 ? { ...camera, eye: add(focus, scale(arm, view.reach)) } : camera
+}
+
+/**
+ * Where the segment from `p` along `d` (0..1) first enters a drawn box, or 1 if it misses. A segment that starts inside
+ * the box also gives 1: there is no getting in front of that one.
+ */
+function entry(a: Float32Array, o: number, p: Vec3, d: Vec3): number {
+  const inv: Quat = [-a[o + 6]!, -a[o + 7]!, -a[o + 8]!, a[o + 9]!]
+  const from = rotate(inv, [p[0] - a[o]!, p[1] - a[o + 1]!, p[2] - a[o + 2]!])
+  const dir = rotate(inv, d)
+  let t0 = -Infinity
+  let t1 = Infinity
+  for (let k = 0; k < 3; k++) {
+    const h = a[o + 3 + k]!
+    if (Math.abs(dir[k]) < 1e-9) {
+      if (Math.abs(from[k]) > h) return 1
+      continue
+    }
+    const ta = (-h - from[k]) / dir[k]
+    const tb = (h - from[k]) / dir[k]
+    t0 = Math.max(t0, Math.min(ta, tb))
+    t1 = Math.min(t1, Math.max(ta, tb))
+    if (t0 > t1) return 1
+  }
+  return t0 > 0 && t0 < 1 ? t0 : 1
 }
 
 function mirrorCamera(s: DriveState): Camera | null {
@@ -420,23 +476,29 @@ function ramp(r: Ramp, look: Look): void {
   if (look.biome === 'ash') {
     // A slab of road that broke and tilted up.
     out.box(add(top, scale(n, -thick / 2)), [r.width / 2, thick / 2, slope / 2], q, [0.24, 0.24, 0.26])
+    out.solid()
     out.box(add(top, rotate(q, [0, 0.01, 0])), [0.12, 0.02, slope / 2 - 0.5], q, [0.9, 0.75, 0.25], 0.15)
     out.box(add([r.x, r.y + r.height / 2, r.z], rotate(qy, [0, 0, r.length / 2 - 0.4])), [r.width / 2, r.height / 2, 0.4], qy, [0.45, 0.42, 0.4])
+    out.solid()
     return
   }
   if (look.biome === 'prairie') {
     // Planks laid over a log pile.
     for (let i = -3; i <= 3; i++) {
       out.box(add(top, add(scale(n, -thick / 2), rotate(q, [i * (r.width / 7), 0, 0]))), [r.width / 14 - 0.05, thick / 2, slope / 2], q, [0.62 - (i & 1) * 0.06, 0.44, 0.26])
+      out.solid()
     }
     out.box(add([r.x, r.y + r.height / 2, r.z], rotate(qy, [0, 0, r.length / 2 - 0.5])), [r.width / 2, r.height / 2, 0.5], qy, [0.42, 0.28, 0.16])
+    out.solid()
     return
   }
   out.box(add(top, scale(n, -thick / 2)), [r.width / 2, thick / 2, slope / 2], q, [0.95, 0.58, 0.18])
+  out.solid()
   for (const side of [-1, 1]) {
     out.box(add(top, rotate(q, [side * (r.width / 2 - 0.4), 0.02, 0])), [0.18, 0.02, slope / 2], q, [0.15, 0.15, 0.15])
   }
   out.box(add([r.x, r.height / 2, r.z], rotate(qy, [0, 0, r.length / 2 - 0.4])), [r.width / 2, r.height / 2, 0.4], qy, [0.55, 0.35, 0.15])
+  out.solid()
 }
 
 function prop(p: Prop, look: Look, wall: number, eye: Vec3): void {
@@ -465,11 +527,14 @@ function prop(p: Prop, look: Look, wall: number, eye: Vec3): void {
         const j = hash2(Math.round(x), Math.round(z), 4) * 0.08
         out.box([x, y + 1.2, z], [0.28, 1.2, 0.28], q, [0.45, 0.3, 0.18])
         out.box([x, y + 3, z], [1.4, 1.1, 1.4], q, [0.2 + j, 0.55 + j, 0.22])
+        out.solid()
         out.box([x, y + 4.3, z], [0.9, 0.6, 0.9], q, [0.25 + j, 0.62 + j, 0.25])
+        out.solid()
       }
       break
     case 'rock':
       out.box([x, y + 0.5, z], [1.3, 0.9, 1.1], qMul(q, qAxisAngle([1, 0, 0], 0.2)), ash ? [0.4, 0.38, 0.36] : [0.62, 0.52, 0.42])
+      out.solid()
       break
     case 'pole':
       out.box([x, y + 4, z], [0.14, 4, 0.14], q, [0.3, 0.24, 0.18])
@@ -483,7 +548,9 @@ function prop(p: Prop, look: Look, wall: number, eye: Vec3): void {
       // Layered red rock, wider at the base.
       const h = 14 + hash2(Math.round(x), Math.round(z), 8) * 14
       out.box([x, y + h * 0.3, z], [9, h * 0.3, 8], q, [0.72, 0.36, 0.22])
+      out.solid()
       out.box([x, y + h * 0.72, z], [7.2, h * 0.14, 6.5], q, [0.8, 0.45, 0.28])
+      out.solid()
       out.box([x, y + h * 0.93, z], [6, h * 0.07, 5.4], q, [0.76, 0.4, 0.25])
       break
     }
@@ -493,6 +560,7 @@ function prop(p: Prop, look: Look, wall: number, eye: Vec3): void {
       const lift = onSide ? 1 : 0.75
       const rust: Vec3 = hash2(Math.round(z), 4) > 0.5 ? [0.45, 0.22, 0.12] : [0.3, 0.32, 0.35]
       out.part([x, y + lift, z], wq, [0, 0, 0], [1, 0.42, 2.1], rust)
+      out.solid()
       out.part([x, y + lift, z], wq, [0, 0.6, -0.3], [0.85, 0.3, 1], [0.12, 0.12, 0.13])
       if (hash2(Math.round(z), 6) > 0.6) {
         for (let f = 0; f < 3; f++) {
@@ -504,6 +572,7 @@ function prop(p: Prop, look: Look, wall: number, eye: Vec3): void {
     }
     case 'bus':
       out.box([x, y + 1.7, z], [1.3, 1.5, 5.5], q, [0.98, 0.75, 0.12])
+      out.solid()
       out.part([x, y + 2.2, z], q, [0, 0, 0], [1.32, 0.35, 5], [0.15, 0.2, 0.28])
       out.part([x, y + 0.2, z], q, [0, 0, 0], [1.33, 0.12, 5.52], DARK)
       break
@@ -514,8 +583,9 @@ function prop(p: Prop, look: Look, wall: number, eye: Vec3): void {
   }
 }
 
-function cloud(at: Vec3, size: Vec3): void {
+function cloud(at: Vec3, size: Vec3, down: boolean): void {
   out.box(at, size, ID, [0.97, 0.97, 0.99], 0.25)
+  if (down) out.solid()
   out.box(add(at, [size[0] * 0.3, size[1] * 0.8, 0]), [size[0] * 0.55, size[1] * 0.6, size[2] * 0.7], ID, [1, 1, 1], 0.3)
 }
 
