@@ -7,7 +7,9 @@ import { createGame } from '../../core'
 import { act, both, goLive, newGame, playSec, playUntil, spinning, stateProblems, talking } from '../../testkit'
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
-import { SHAPE_TARGET } from '../../../content/chat'
+import { ANY_MOMENT_CHAT, SHAPE_TARGET } from '../../../content/chat'
+import { MOMENTS } from '../../../content/coding'
+import { openMoment } from '../audience'
 import { earn } from '../money'
 import { CHAT } from '.'
 import type { Ask, ChatMessage } from './types'
@@ -219,6 +221,24 @@ describe('alerts', () => {
       return s.chat.log.filter((l) => l.kind === 'alert' && l.amount === 0).length
     }
     expect(count(80_000, 90)).toBeGreaterThan(count(10_000, 30) * 3)
+  })
+})
+
+describe("the agents' moments", () => {
+  // Regression (integrate2): chat knew the agents' moments by the names the spine's hand-off guessed, so a steer, a
+  // Judge's send-back, going broke, PAUSE IT, "how to escape my owner", a permission prompt and a full cap drew the
+  // lines any moment draws, and the lines written for them were never said.
+  it('each draw lines written for that moment, not only the ones any moment draws', () => {
+    const any = new Set(Object.values(ANY_MOMENT_CHAT).flatMap((m) => [...m.warm, ...m.cold]))
+    for (const kind of new Set(MOMENTS.map((m) => m.kind))) {
+      const s = live()
+      s.chat.echoes = []
+      openMoment(s, { kind, valence: -1, size: 3 })
+      act(s, { type: 'stream/voice', speaking: true, level: 0.6, yell: false }) // events reach chat when an act ends
+      const said = s.chat.echoes.map((e) => e.text)
+      expect(said.length, kind).toBeGreaterThan(0)
+      expect(said.some((t) => !any.has(t)), `${kind}: ${said.join(' | ')}`).toBe(true)
+    }
   })
 })
 
