@@ -12,8 +12,9 @@ export type FaceMood = Mood | 'away'
 
 /**
  * The player's face for the cartoon, already mirrored like a selfie view: what the player does with their left side
- * shows on the screen's left. Every number is plain and clamped to its range. Head angles are measured from the
- * player's own resting head, so a camera mounted high or to one side still draws a straight cartoon at rest.
+ * shows on the screen's left. Every number is plain and clamped to its range. Everything is measured from the player's
+ * own resting face, so a camera mounted high or to one side still draws a straight cartoon at rest, and brows that rest
+ * low do not draw a scowl. While that face is being read ('calibrating'), it is measured from the frames read so far.
  */
 export type FacePose = {
   /** A face is in view. While it is false the other fields hold a resting pose. */

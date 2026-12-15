@@ -37,6 +37,11 @@ export class Calibrator {
     if (frame.t - this.startedAt >= GIVE_UP_MS) return { done: true, baseline: null }
     return { done: false, progress: Math.min(1, this.faceMs / CALIBRATION_MS) }
   }
+
+  /** The resting face as far as it has been read: the median of the steady frames so far, or null before any. */
+  estimate(): Baseline | null {
+    return this.frames.length ? baselineOf(this.frames) : null
+  }
 }
 
 /** Where the resting face is kept in this browser (the `streamer/` prefix SPEC section 9 gives Streamer Mode). */

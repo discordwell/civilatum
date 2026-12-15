@@ -200,6 +200,32 @@ describe('the camera sense', () => {
     expect(camera.snapshot()).toMatchObject({ status: 'tracking', mood: 'neutral' })
   })
 
+  it('draws the cartoon at rest while it reads the resting face, and still blinks', async () => {
+    // Measured from a typical face until the player's own was in, low resting brows drew a scowl for the whole 2.5 s of
+    // calibration, seen in Chrome on the part page.
+    getUserMedia.mockResolvedValue(fakeStream().stream)
+    const { camera, events } = open()
+    camera.start()
+    await flush()
+    const worker = FakeWorker.all[0]
+    worker.reply({ type: 'ready', delegate: 'GPU', ms: 300 })
+    const shut = LOW_BROWS.slice()
+    shut[B.eyeBlinkLeft] = shut[B.eyeBlinkRight] = 0.9
+    await detections(worker, 1000, LOW_BROWS)
+    await detections(worker, 100, shut)
+    await detections(worker, 900, LOW_BROWS)
+    expect(camera.snapshot()).toMatchObject({ status: 'calibrating', calibration: 'measuring' })
+    const poses = events.flatMap((e) => (e.type === 'pose' ? [e.pose] : []))
+    expect(poses.length).toBeGreaterThan(50)
+    for (const p of poses) {
+      for (const k of ['turn', 'tilt', 'nod', 'mouthOpen', 'smile', 'browLeft', 'browRight'] as const)
+        expect(Math.abs(p[k])).toBeLessThan(0.1)
+      expect(p.present).toBe(true)
+    }
+    expect(Math.min(...poses.map((p) => p.eyeLeft))).toBeLessThan(0.3)
+    expect(poses.at(-1)).toMatchObject({ eyeLeft: 1, eyeRight: 1 })
+  })
+
   it('skips calibration when this browser kept a resting face', async () => {
     stored.set(RESTING_FACE_KEY, serializeBaseline(POPULATION_BASELINE))
     getUserMedia.mockResolvedValue(fakeStream().stream)

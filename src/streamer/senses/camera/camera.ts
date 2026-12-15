@@ -374,7 +374,10 @@ class Camera implements CameraSense {
     }
     const r = this.tracker.push(frame)
     this.reading = r
-    if (frame.blend) this.pose = poseOf(frame.blend, frame.head, this.tracker.baseline ?? POPULATION_BASELINE)
+    // While the resting face is read the pose is measured from the frames read so far, which are this player's face. A
+    // typical face in its place drew low resting brows as a scowl for the whole calibration.
+    const rest = this.tracker.baseline ?? this.calibrator?.estimate()
+    if (frame.blend && rest) this.pose = poseOf(frame.blend, frame.head, rest)
     else if (!r.present) this.pose = RESTING_POSE
     this.emit({ type: 'pose', pose: this.pose, at: now })
     this.reportMood(r, now)
