@@ -7,6 +7,7 @@ import { createGame } from '../../core'
 import { act, both, goLive, newGame, playSec, playUntil, stateProblems, talking } from '../../testkit'
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
+import { SHAPE_TARGET } from '../../../content/chat'
 import { earn } from '../money'
 import { CHAT } from '.'
 import type { Ask, ChatMessage } from './types'
@@ -300,8 +301,8 @@ describe("the owner's intent for chat", () => {
     }
     const viewers = lines.filter((l) => l.paint !== 'rainbow' && l.paint !== 'guest')
     const one = viewers.filter((l) => l.text.trim().split(/\s+/).length === 1).length / viewers.length
-    expect(one).toBeGreaterThan(0.41)
-    expect(one).toBeLessThan(0.51)
+    expect(one).toBeGreaterThan(SHAPE_TARGET.oneToken - 0.05)
+    expect(one).toBeLessThan(SHAPE_TARGET.oneToken + 0.05)
     const chars = viewers.map((l) => l.text.length).sort((a, b) => a - b)
     const median = chars[Math.floor(chars.length / 2)]!
     expect(median).toBeGreaterThanOrEqual(6)

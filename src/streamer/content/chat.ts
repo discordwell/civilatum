@@ -260,7 +260,7 @@ export type MoneyBeat = 'sub' | 'resub' | 'giftSmall' | 'giftBomb' | 'donation' 
 /** The guests' visit, as chat sees it (stream.md section 13). The guests' own lines are not here. */
 export type GuestBeat = 'buzz' | 'invite' | 'arrive' | 'visit' | 'answered' | 'missed' | 'leave'
 
-export type SessionBeat = 'beforeLive' | 'opening' | 'closing' | 'deadStream'
+export type SessionBeat = 'opening' | 'closing' | 'deadStream'
 
 // ---------------------------------------------------------------------------------------------------------------------
 // What chat says about what is on stream, by mood. Shown at about 1 + viewers/8000 lines a second (stream.md 7).
@@ -3517,13 +3517,6 @@ export const GUEST_CHAT: Readonly<Record<GuestBeat, readonly string[]>> = {
 // The start and end of a stream day.
 
 export const SESSION_CHAT: Readonly<Record<SessionBeat, readonly string[]>> = {
-  beforeLive: [
-    'FASTER GO LIVE IM BORED', // verbatim: research/chat.md, log 12-11 22:00:51 (x16)
-    'PaceMan ITS TIME', // verbatim: research/chat.md, Dec 7 (x37)
-    'is he live',
-    'waga',
-    'today is the day',
-  ],
   opening: [
     'OOOO HE IS HERE',
     'waga chat',

@@ -482,7 +482,11 @@ function donated(s: GameState, amount: number): void {
   if (own) c.pendingDono = null
   const from = own?.from ?? chatter(s)
   const size = sizeOf(amount)
-  const d = pick(s, DONATIONS.filter((x) => x.size === size))
+  // About what is on stream when one is written for it: chat's money follows the show.
+  const about = ABOUT[mainSource(s)] ?? 'any'
+  const sized = DONATIONS.filter((x) => x.size === size)
+  const topical = sized.filter((x) => x.about === about)
+  const d = pick(s, topical.length > 0 && chance(s, 0.6) ? topical : sized)
   alertLine(s, 'donation', from, { amount }, amount, d.tts)
   echo(s, d.chat, 1)
   const big = size === 'big' || size === 'huge'
@@ -672,6 +676,14 @@ export function openAsk(
 /** A line in chat from someone in particular: a guest, a system's own message. */
 export function postLine(s: GameState, from: string, text: string, guest = false): void {
   if (s.clock.phase === 'live') say(s, text, from, guest ? 'guest' : undefined)
+}
+
+/**
+ * Chat answers something another system did, in `n` lines from `lines` (content's GUEST_CHAT.buzz and .invite are for
+ * the inbox's buzz and invite).
+ */
+export function chatEcho(s: GameState, lines: readonly string[], n: number): void {
+  if (s.clock.phase === 'live') echo(s, lines, n)
 }
 
 /** Make chat burst: another system's big moment that is not a moment (the guests' email, a sponsor's scam). */
