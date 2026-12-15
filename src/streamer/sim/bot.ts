@@ -6,6 +6,9 @@ import { chance, randRange } from './rng'
 import type { Dice } from './rng'
 import { dayAverages, sourceValue } from './systems/audience'
 import { windowOf } from './systems/desk'
+import { overlockHands, playOverlock } from './systems/overlock/play'
+import type { OverlockHands } from './systems/overlock/play'
+import type { BotKind } from '../overlock/bot'
 import type { EndReason } from './systems/clock/types'
 import type { PaneId, Source } from './systems/desk/types'
 import type { Expr } from './systems/senses/types'
@@ -24,15 +27,16 @@ export interface BotProfile {
   // What it keeps on air: one source, the best source every 10 s (auto), or whatever layout it was given (keep).
   content: 'terminal' | 'gacha' | 'overlock' | 'auto' | 'keep'
   spin: number // Gacha Gamblor drops a second while the machine is on stream: 0 never touches it
+  overlock: BotKind | null // how it plays Overlock while Overlock is on stream: null leaves it sitting there
 }
 
 export const PROFILES = {
   /** Puts the code on stream and says nothing. */
-  silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', spin: 0 },
+  silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', spin: 0, overlock: null },
   /** No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream. */
-  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', spin: 1 },
+  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', spin: 1, overlock: 'casual' },
   /** Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. */
-  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', spin: 1 },
+  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', spin: 1, overlock: 'skilled' },
 } satisfies Record<string, BotProfile>
 
 export interface Bot {
@@ -49,10 +53,11 @@ export interface Bot {
   due: { at: number; valence: 1 | -1 }[] // reactions on their way
   nextLook: number // auto: when it next weighs what to put on air
   nextSpin: number // when it next drops a ball
+  overlock: OverlockHands | null // its Overlock match, from the first time it plays
 }
 
 export function makeBot(profile: BotProfile, seed = 1): Bot {
-  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0 }
+  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, overlock: null }
 }
 
 const GAMES: readonly Source[] = ['gacha', 'overlock', 'roblox']
@@ -87,21 +92,36 @@ function layout(s: GameState, bot: Bot): Action[] {
   return keep ? [] : putOnAir(s, best)
 }
 
-/** What a source would be worth on air with the bot playing it: Gacha Gamblor at the bot's own pace. */
+/** How well each kind of Overlock player reads to chat, on average (the scripted players' reports over 200 s). */
+const OVERLOCK_PERF: Record<BotKind, number> = { skilled: 0.95, casual: 0.9, novice: 0.55, frozen: 0, spray: 0, idle: 0 }
+
+/** What a source would be worth on air with the bot playing it: a game at the bot's own pace and skill. */
 function worth(s: GameState, bot: Bot, src: Source): number {
   const p = bot.profile
-  if (src !== 'gacha' || p.spin <= 0) return sourceValue(s, src)
-  const inputs = { ...s.audience.inputs, gacha: { ...s.audience.inputs.gacha, rate: p.spin, auto: false } }
-  return sourceValue({ ...s, audience: { ...s.audience, inputs } }, src)
+  const i = s.audience.inputs
+  const played =
+    src === 'gacha' && p.spin > 0
+      ? { ...i, gacha: { ...i.gacha, rate: p.spin, auto: false } }
+      : src === 'overlock' && p.overlock
+        ? { ...i, overlock: { perf: OVERLOCK_PERF[p.overlock], autopilot: false, idle: p.overlock === 'idle' } }
+        : null
+  return sourceValue(played ? { ...s, audience: { ...s.audience, inputs: played } } : s, src)
 }
 
-/** Its hands: a ball about every 1 / spin seconds while Gacha Gamblor is on stream (a broke click is refused). */
+/** Its hands, on whichever game is on stream: a ball about every 1 / spin seconds, and its Overlock match. */
 function hands(s: GameState, bot: Bot): Action[] {
   const p = bot.profile
   const now = s.clock.sec
-  if (p.spin <= 0 || s.audience.share.gacha <= 0 || now < bot.nextSpin) return []
-  bot.nextSpin = now + randRange(bot.dice, 0.8, 1.2) / p.spin
-  return [{ type: 'gacha/spin', count: 1 }]
+  const out: Action[] = []
+  if (p.spin > 0 && s.audience.share.gacha > 0 && now >= bot.nextSpin) {
+    bot.nextSpin = now + randRange(bot.dice, 0.8, 1.2) / p.spin
+    out.push({ type: 'gacha/spin', count: 1 }) // a broke click is refused
+  }
+  if (p.overlock && s.audience.share.overlock > 0) {
+    bot.overlock ??= overlockHands(p.overlock, bot.dice.rng)
+    out.push(...playOverlock(bot.overlock, TICK_SEC))
+  }
+  return out
 }
 
 function mouth(s: GameState, bot: Bot): Action[] {

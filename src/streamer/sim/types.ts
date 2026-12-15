@@ -27,6 +27,7 @@ interface Systems {
   audience: Owned<'audience', import('./systems/audience/types').AudienceTypes>
   money: Owned<'money', import('./systems/money/types').MoneyTypes>
   gacha: Owned<'gacha', import('./systems/gacha/types').GachaTypes>
+  overlock: Owned<'overlock', import('./systems/overlock/types').OverlockTypes>
 }
 
 export type SystemId = keyof Systems
