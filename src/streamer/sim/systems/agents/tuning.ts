@@ -96,14 +96,12 @@ export const AGENTS = {
   overhead: 1.1,
   fastSpeed: 2.5,
   fastCost: 5,
-  caching: 0.75,
   /** A job starts only if the balance covers this long of its first stage (economy.md). */
   startGuardSec: 10,
   /** A job stalled for money resumes once the balance covers this long of it. */
   resumeSec: 2,
 
-  // ---- the worker cap and terminals ----
-  startCap: 4,
+  // ---- terminals (the worker cap is the shop's: upgrades workerCap()) ----
   maxTerminals: 4,
 
   // ---- the screen ----

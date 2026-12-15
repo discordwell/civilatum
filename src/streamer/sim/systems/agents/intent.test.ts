@@ -6,6 +6,7 @@ import { BUG_IDS } from '../../../builds'
 import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
 import type { BotProfile } from '../../bot'
 import { createGame } from '../../core'
+import { capAt } from '../../testkit'
 import type { GameState } from '../../types'
 import { buildTo } from '../build'
 import type { CodeStyle } from './bot'
@@ -33,12 +34,12 @@ function coder(code: Partial<CodeStyle>): BotProfile {
 }
 
 /** Days of shopping done: every card, the Exo Rig, a worker cap, a harness per spell. */
-function equipped(seed: number, spells: SpellWord[], cap = 16): GameState {
+function equipped(seed: number, spells: SpellWord[], cap: 4 | 8 | 16 | 32 = 16): GameState {
   const s = createGame(seed)
   const a = s.agents
   a.cards = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor'] satisfies CardKind[]
   a.strap = 'exo'
-  a.cap = cap
+  capAt(s, cap)
   a.harnesses = spells.map((sp) => presetHarness(sp, a.cards, 'exo'))
   return s
 }

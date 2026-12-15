@@ -37,6 +37,7 @@ import {
 } from '../build'
 import { KINDS, onAir } from '../desk'
 import { canAfford, charge } from '../money'
+import { tokenPrice, workerCap } from '../upgrades'
 import { RAW, cardsInWords, compile } from './cards'
 import { AGENTS, STRAPS } from './tuning'
 import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, Terminal } from './types'
@@ -87,18 +88,17 @@ const conducts = (s: GameState, h: Harness): boolean =>
 export const heldAgents = (s: GameState): number => s.agents.terminals.reduce((a, t) => a + (t.job?.held ?? 0), 0)
 
 /** Agents a stage gets: what it asks for, never more than the whole cap (a stage that could never start would hang). */
-const agentsFor = (s: GameState, st: Stage): number => Math.min(st.agents, s.agents.cap)
+const agentsFor = (s: GameState, st: Stage): number => Math.min(st.agents, workerCap(s))
 
 /** What a job's lit stage needs to start and how many agents the other jobs hold now: a wait for agents, in numbers. */
 export function agentsWanted(s: GameState, job: Job): { need: number; busy: number; cap: number } {
-  return { need: agentsFor(s, job.stages[job.stage]!), busy: heldAgents(s) - job.held, cap: s.agents.cap }
+  return { need: agentsFor(s, job.stages[job.stage]!), busy: heldAgents(s) - job.held, cap: workerCap(s) }
 }
 
-/** Dollars a second the job burns now (economy.md: per worker-second; fast mode 5x; SPEC 4). */
+/** Dollars a second the job burns now (economy.md: per worker-second; fast mode 5x; prompt caching; SPEC 4). */
 export function burnRate(s: GameState, job: Job, agents = job.held): number {
   const st = job.stages[job.stage]!
-  const a = s.agents
-  const mode = (a.fast ? T.fastCost : 1) * (a.caching ? T.caching : 1)
+  const mode = (s.agents.fast ? T.fastCost : 1) * tokenPrice(s)
   const harness = (job.auto ? T.conductorCost : 1) * (job.overhead ? T.overhead : 1)
   return T.rate[st.kind] * agents * T.workerSec * mode * harness
 }
@@ -446,7 +446,7 @@ export function tickJobs(s: GameState, dt: number): void {
     if (job.held === 0) {
       const st = job.stages[job.stage]!
       const need = agentsFor(s, st)
-      if (a.cap - heldAgents(s) < need) {
+      if (workerCap(s) - heldAgents(s) < need) {
         waitFor(s, t, job, 'agents', dt)
         continue
       }

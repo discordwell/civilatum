@@ -4,6 +4,7 @@
 // turns and answers permission prompts after a while.
 import { chance, rand } from '../../rng'
 import type { Dice } from '../../rng'
+import { MODS } from '../upgrades/tuning'
 import { compile } from './cards'
 import { AGENTS } from './tuning'
 import type { Harness } from './types'
@@ -15,8 +16,8 @@ export interface GaugeOpts {
   chars?: number // characters a prompt has (30: harness.md's measure)
   fast?: boolean
   conductor?: boolean // the head ring's Conductor prompts itself
-  cap?: number
-  caching?: boolean
+  cap?: number // the worker cap (upgrades workerCap())
+  price?: number // a worker-second's share of its list price (upgrades tokenPrice())
   seeTurn?: number // the share of wrong turns the player steers (0.25: harness.md's streamer)
   permSec?: number // how long a permission prompt waits for the player
   permRight?: number
@@ -44,13 +45,13 @@ export function gauges(h: Harness, o: GaugeOpts = {}): Gauges {
   const auto = o.conductor ?? false
   const tm = o.fast ? 1 / T.fastSpeed : 1
   const overhead = stages.length > 1 || stages.some((st) => st.agents > 1) ? T.overhead : 1
-  const cm = (o.fast ? T.fastCost : 1) * (auto ? T.conductorCost : 1) * overhead * (o.caching ? T.caching : 1)
+  const cm = (o.fast ? T.fastCost : 1) * (auto ? T.conductorCost : 1) * overhead * (o.price ?? 1)
   const chars = o.chars ?? 30
   const power = auto ? T.autoPower : promptPower(chars)
   const seeTurn = auto ? 0 : (o.seeTurn ?? 0.25)
   const permSec = auto ? T.conductorAskSec : (o.permSec ?? 10)
   const permRight = auto ? T.conductorRight : (o.permRight ?? 0.75)
-  const cap = o.cap ?? T.startCap
+  const cap = o.cap ?? MODS.baseWorkers
   let sec = 0
   let cost = 0
   let points = 0

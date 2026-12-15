@@ -101,8 +101,6 @@ export const agentsSystem: System = {
       harnesses: [presetHarness('COOK IT', cards, 'lanyard')],
       cards,
       strap: 'lanyard',
-      cap: AGENTS.startCap,
-      caching: false,
       fast: false,
       paused: false,
       firsts: { swarm: false, conductor: false },

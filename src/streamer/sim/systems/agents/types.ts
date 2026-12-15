@@ -157,8 +157,6 @@ export interface AgentsState {
   harnesses: Harness[] // 1 to 3; the chip's 1 is harnesses[0]
   cards: CardKind[] // owned
   strap: StrapId
-  cap: number // agents at work at once, across every terminal
-  caching: boolean // prompt caching: tokens 25% cheaper
   fast: boolean
   paused: boolean // PAUSE IT: every stage stops and nothing burns
   firsts: { swarm: boolean; conductor: boolean }

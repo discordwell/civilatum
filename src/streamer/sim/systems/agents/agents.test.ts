@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../bot'
-import { act, goLive, newGame, playSec, playUntil } from '../../testkit'
+import { act, capAt, goLive, newGame, playSec, playUntil } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
 import { buildTo } from '../build'
+import { startVisit } from '../guests'
 import { fixtureState } from '../../fixtures'
 import {
   AGENTS,
@@ -22,11 +23,11 @@ import type { CardKind, Harness, SlotCard, SpellWord } from './types'
 const ALL_CARDS: CardKind[] = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor']
 
 /** Set the agents up as days of shopping would have: every card, the Exo Rig, a cap, these spells' harnesses. */
-function equip(s: GameState, spells: SpellWord[], cap = 16): void {
+function equip(s: GameState, spells: SpellWord[], cap: 4 | 8 | 16 | 32 = 16): void {
   const a = s.agents
   a.cards = [...ALL_CARDS]
   a.strap = 'exo'
-  a.cap = cap
+  capAt(s, cap)
   a.harnesses = spells.map((sp) => presetHarness(sp, a.cards, 'exo'))
 }
 
@@ -213,6 +214,22 @@ describe('a job', () => {
     expect(s.money.tokens).toBeGreaterThan(spent)
   })
 
+  // Regression (integrate2): the agents billed from a caching flag of their own, so prompt caching bought in the shop
+  // took nothing off.
+  it('costs a quarter less a worker-second with prompt caching bought in the shop', () => {
+    const tokens = (caching: boolean): number => {
+      const s = newGame()
+      s.money.balance = 50_000
+      if (caching) act(s, { type: 'mods/buy', id: 'caching' })
+      goLive(s)
+      prompt(s)
+      playSec(s, 3)
+      return s.money.tokens
+    }
+    expect(tokens(false)).toBeGreaterThan(0)
+    expect(tokens(true) / tokens(false)).toBeCloseTo(0.75, 6)
+  })
+
   it('PAUSE IT stops every stage and nothing burns', () => {
     const s = newGame()
     goLive(s)
@@ -253,6 +270,28 @@ describe('the worker cap', () => {
     }
     playUntil(s, () => s.agents.terminals[1]!.job?.held === 3, answering, 60)
     expect(s.agents.terminals[1]!.job!.held).toBe(3)
+  })
+
+  // Regression (integrate2): the agents kept a cap of their own, so a rung bought in the shop and the guests' extra
+  // agents never reached a job.
+  it("is the shop's rung, plus the guests' agents while they are on call", () => {
+    const s = newGame()
+    s.money.balance = 50_000
+    act(s, { type: 'mods/buy', id: 'workers8' })
+    s.agents.cards.push('swarm')
+    s.agents.harnesses = [presetHarness('SWARM IT', s.agents.cards, s.agents.strap)]
+    act(s, { type: 'agents/open' }, { type: 'agents/open' })
+    goLive(s)
+    for (const term of [1, 2, 3]) {
+      act(s, { type: 'agents/chip', term, chip: 1 })
+      prompt(s, term)
+    }
+    playSec(s, 0.5)
+    expect(heldAgents(s)).toBe(6) // a third job of three would pass 8
+    expect(s.agents.terminals[2]!.job!.wait).toBe('agents')
+    startVisit(s, { seconds: 180, credit: 0, interest: 0, workers: 8 })
+    playSec(s, 0.5)
+    expect(heldAgents(s)).toBe(9)
   })
 
   // verify-project-w2-r1: every job and every stage read "Waiting for a free agent" for a tick with the cap empty.
@@ -345,14 +384,6 @@ describe('unlocks for the shop', () => {
     expect(shopItems(s).find((x) => x.id === 'chestRig')).toMatchObject({ status: 'locked', price: 5_000 })
     expect(grant(s, 'harness2')).toBe(true)
     expect(s.agents.harnesses[1]!.spell).toBe('SWARM IT')
-  })
-
-  it('the cap ladder is 4, 8, 16, 32 (SPEC 10)', () => {
-    const s = newGame()
-    expect(s.agents.cap).toBe(4)
-    buildTo(s, 4500)
-    for (const id of ['cap8', 'cap16', 'cap32'] as const) expect(grant(s, id)).toBe(true)
-    expect(s.agents.cap).toBe(32)
   })
 })
 

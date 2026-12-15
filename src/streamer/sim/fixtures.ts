@@ -66,9 +66,8 @@ function lateBench(seed: number): GameState {
   return s
 }
 
-/** What the agents would have bought by day 6: the tier 1 to 3 cards and straps, three harnesses, a cap of 8. */
+/** What the agents would have bought by day 6: the tier 1 to 3 cards and straps, three harnesses (and the cap of 8). */
 const DAY6_UNLOCKS: UnlockId[] = ['planner', 'tester', 'judge', 'swarm', 'climbing', 'chestRig', 'harness2', 'harness3']
-DAY6_UNLOCKS.push('cap8')
 
 /**
  * Live on day 6 with the agents at work: three terminals on COOK IT, SWARM IT and FIX IT, code in half the frame. The
@@ -77,6 +76,7 @@ DAY6_UNLOCKS.push('cap8')
 function agentsDay(seed: number): GameState {
   const s = midBench(seed)
   for (const id of DAY6_UNLOCKS) grant(s, id)
+  s.mods.owned.push('workers8')
   while (s.agents.terminals.length < 3) dispatch(s, { type: 'agents/open' })
   s.agents.harnesses.forEach((h, i) => {
     dispatch(s, { type: 'agents/spell', harness: i + 1, spell: h.spell, preset: true })
