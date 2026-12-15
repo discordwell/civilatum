@@ -24,6 +24,13 @@ node src/streamer/senses/voice/bench/clips-r3.mjs <clips> <downloads>   # once; 
 npx tsx src/streamer/senses/voice/bench/table.ts <clips>                # about 20 s
 ```
 
+The second scorecard (verify-voicefix-w3-r1's fresh clips: real shouts, fresh keyboards, 12 more BBC speakers):
+
+```sh
+node src/streamer/senses/voice/bench/clips-w3.mjs <clips> <downloads>   # once; downloads: sources-w3.txt
+npx tsx src/streamer/senses/voice/bench/table-w3.ts <clips>             # four hop grids, a few minutes
+```
+
 Measure against a build, not the dev server: a hot reload re-runs the part page's effects, which stops the
 microphone in the middle of a clip.
 
@@ -65,7 +72,8 @@ an earlier round. The results sections below give the numbers before and after e
 - **The room's floor** is the quietest 30 ms of the last 3 s. A fan, a hum, and the quiet between the notes of music
   playing from speakers all become floor; talk always has gaps between words, so it never does. A hop is active when
   it is 9 dB over the floor.
-- **A gliding hop** is active, voiced (pitch 75 to 500 Hz, clarity 0.6 or more), and in a run of voiced hops whose
+- **A gliding hop** is active, voiced (pitch 75 to 500 Hz, clarity 0.6 or more, and not a ring: 15 dB or more under
+  the loudest hop of the last 50 ms, as a key's thock is as it decays from the click), and in a run of voiced hops whose
   pitch, over its last five hops (40 ms), glided 0.08 semitones a hop or more. A held note does not glide, even
   with a pitch tracker's zig-zag on it: real voices glide in about 80% of such windows, held notes in under 10%. A
   run whose mean pitch over 200 ms stays within 0.2 semitones of the 200 ms before is an instrument holding a note
@@ -100,12 +108,17 @@ an earlier round. The results sections below give the numbers before and after e
   40 ms. The analyser looks for periods up to 1 kHz and reports a tone above 500 Hz as unvoiced, so a high note is no
   longer read as a voice an octave down.
 - **Talk** starts on 5 voice hops in 100 ms whose pitch moved past a 0.15 semitone sliver, and ends 400 ms after
-  the last voice hop. When a run first glides, its last five hops become voice at once, so talk can start on the
-  first syllable.
-- **A yell** is talk whose 60 ms loudness stays 13 dB over the normal voice for 150 ms, whatever its pitch; or 8 dB
-  over while the microphone clips. The margin counts from the louder of the normal voice now and a floor: the
-  calibrated normal voice, or before calibration -36 dBFS. So talk that was quiet for a while and turns normal again
-  is not a yell.
+  the last voice hop. Outside a voice context, once a run is 60 ms long, has glided somewhere in it and averages a
+  clarity of 0.7, its last six hops become voice at once, so talk can start on the first syllable; a key's resonance
+  rings 50 ms at a clarity of 0.6 to 0.7 and does not.
+- **Weak voicing** (clarity 0.5 to 0.6, the least the analyser reports) counts only in a voice context and once the
+  talker's pitch is known: near their pitch and level it counts toward new talk, and while talking it continues talk,
+  at their 2nd, 3rd or 4th harmonic too. Creaky and breathy talkers end and restart phrases on it, and a breathy
+  voice's pitch is often read an octave or two up.
+- **A yell** is talk whose 60 ms loudness stays 13 dB over the normal voice for 80 ms, whatever its pitch, counted
+  from where the loud sound began (talk is often recognized 50 to 100 ms into a shout); or 8 dB over while the
+  microphone clips. The margin counts from the louder of the normal voice now and a floor: the calibrated normal
+  voice, or before calibration -34 dBFS. So talk that was quiet for a while and turns normal again is not a yell.
 - **Normal** is the median level of talk during "say hi to chat" (1.5 s of talk within 8 s), drifting with all talk
   over about half a minute after it. Before calibration it is the median of the last 3 s of talk at the usual pitch.
 
@@ -136,13 +149,133 @@ its fake device (`--disable-audio-output`), so nothing plays on the speakers.
   voice. Game audio from speakers as loud as the voice fills the voice's dips, so it reads as music (0% talking, was
   18%). Headphones avoid all of this.
 - **Before calibration**, a yell is judged against the learned normal voice but never against one quieter than
-  -36 dBFS: a microphone 8 dB quieter than an ordinary one (normal voice at -43 to -48 on the meter) catches 2 of 12
-  yells uncalibrated, 12 of 12 calibrated. "Say hi to chat" fixes it; see the decision below.
+  -34 dBFS: a microphone 8 dB quieter than an ordinary one (normal voice at -43 to -48 on the meter) catches 2 of 12
+  yells uncalibrated, 12 of 12 calibrated. "Say hi to chat" fixes it; see the decisions below. The other side of the
+  same guess: a hot microphone's first loud word after quieter talk can still read as a yell (one in verify-voice-r3's
+  16-voice speech clip: a first word at -18 dB after talk that set the normal voice at -37 dB; the 04f8665 meter
+  yells there too).
+- **A breathy voice** that the analyser finds little pitch in: an elderly talker's speech is periodic in only 35% of
+  its hops, and a further 11% is periodic above 500 Hz (a formant ringing with no clear fundamental), which the meter
+  cannot tell from a key's ring. It reads about 87% talking; a phrase start after a pause loses up to 150 ms.
+- **Typing right after a line**: while the line's voice context lasts (about 2 s), a key's weak resonance at the
+  talker's pitch can start talk: 1 start in 10 stretches of typing 0.3 s after a line (7.4% and 6 starts before).
 - **Yells that are not louder than an emphatic line**: the builder's yell clip (+5.5 dB in peak, overdriven, beside a
   line spoken 5 dB louder) catches 2 of 5 uncalibrated and 3 of 5 calibrated (5 and 5 before). Only their pitch told
   them from the loud line, and pitch fires on stressed words in plain talk.
 - **A text-to-speech voice with odd-only harmonics** (macOS Sandy) looks like a square wave to the harmonics test
   and loses a few lines' worth of talk. No human voice measured does this.
+
+## Results after verify-voicefix-w3-r1 (fix round 4)
+
+verify-voicefix-w3-r1 brought material none of the earlier rounds used (real voice-acted shouts, three more Commons
+keyboards, 12 more BBC speakers, 16 more `say` voices; `clips-w3.mjs`, `sources-w3.txt`) and found four defects in
+round 3. Each had its own cause (scratch measurements: `.drafts/streamer/notes/fix-voicefix-w3-r1.md`).
+
+### Causes
+
+- **Short shouts missed once calibrated** (12 of 51). Talk is recognized 50 to 100 ms into a shout, and the 150 ms
+  hold counted only from there, so it outlasted the shout's loud part. Measured, calibrated, as the most a segment's
+  60 ms loudness stays over the normal voice for a hold (52 lines spoken 6 dB louder and 300 normal lines, against
+  60 real shouts of 0.3 to 0.45 s):
+
+  | hold | 30 ms | 50 ms | 80 ms | 100 ms | 150 ms |
+  |---|---:|---:|---:|---:|---:|
+  | louder and normal lines, the most | +11.0 | +10.9 | +10.4 | +10.0 | +8.8 |
+  | real shouts, the least | +13.5 | +12.8 | +11.5 | +10.1 | +7.3 |
+
+  A short hold separates them; 150 ms does not. A 13 dB margin held 80 ms from the loud sound's start catches 40 to
+  45 of 48 shouts 14 to 20 dB over normal (the 04f8665 meter 39), with no yell on any louder line or real talker.
+- **Keyboards read as talk** (11 to 35% of three fresh keyboards). A key's thock rings at 80 to 330 Hz with a clarity
+  of 0.6 to 0.7 as it decays from its click, which the 0.6 bar admitted. Five hops of a ring started talk from cold,
+  and a computer keyboard's resonances added voice evidence until the sum said voice. A ring sits 15 dB or more under
+  the click 50 ms before it (15% of typing's voiced hops, 4% of real speech's), and a ring lasts 50 ms at 0.6 to 0.7
+  where a vowel runs longer and clearer, so a run starts talk from cold once it is 60 ms long and averages 0.7.
+- **False yells on plain talk into a hot microphone** before calibration. A -6 dBFS-peak line after a -20 one holds
+  a 60 ms loudness near -22 dB for 150 ms, 14 dB over the -36 dB floor. At -34 none of the fresh lines yells, and
+  an ordinary microphone's yells are still all caught (12 of 12); at -32 three of them are missed.
+- **Real speakers under 85%** (a creaky voice 82%, a breathy one 75%). The losses were not phrase starts alone:
+  `loss.mts` in the notes splits a creaky talker's 18% into 12% at phrase starts and 6% of dropouts, a breathy one's
+  28% into 11%, 12% and 5% of whole phrases missed. Both end and restart phrases on voicing with a clarity of 0.5 to
+  0.6, which the labeller (`vad.py`, any period in range over 0.5) counts as speech. The breathy voice is periodic in
+  only 35% of its hops, often read an octave or two up, and in 11% more periodic only above 500 Hz.
+
+### What changed
+
+- A yell is 13 dB over the normal voice held 80 ms, counted from where the loud sound began, while talking.
+- A periodic hop 15 dB or more under the loudest of the last 50 ms is a ring, not voice. From cold, a run of voiced
+  hops starts talk once it is 60 ms long, has glided in it and averages a clarity of 0.7.
+- Weak voicing (clarity 0.5 to 0.6): in a voice context, once the talker's pitch is known, a hop near their pitch and
+  level counts toward new talk, and while talking it continues talk, at their 2nd, 3rd or 4th harmonic too.
+- Before calibration the yell margin counts from at least -34 dB (was -36).
+- Tests: the three yell tests that round 3 raised are back at their original levels (+12 dB calibrated, the one-word
+  yell at -18 dBFS, +12 dB uncalibrated). The lean-in test's stressed syllables go from 6 to 4 dB over its line: at
+  6 dB a stressed syllable is 12 dB over the normal voice for 200 ms, the same as the one-word yell's word, which no
+  level meter can call a yell while calling the syllable none. Every real louder line measured holds at most +10.4 dB
+  for 80 ms, and the 04f8665 meter still yells on the 4 dB version. A margin counted from the last second of talk
+  told them apart but missed yells that build up (2 of 12 ordinary-mic yells), so it was dropped.
+
+### Scorecards, before and after (offline)
+
+`table-w3.ts` on verify-voicefix-w3-r1's clips, each read on four hop grids (the audio delayed 0, 3, 5 and 7 ms; a
+goal passes only on all four):
+
+| | goal | a831a69 | now |
+|---|---|---|---|
+| calibrated real shouts under 0.5 s, 14 to 20 dB over normal (of 48) | 80%, as 04f8665 | 10, 10, 9, 12 | 45, 40, 42, 41 |
+| calibrated real yells over a second | all | 27/27 | 27/27 |
+| calibrated real louder lines and elsewhere: yells | 0 | 0 | 0 |
+| calibrated generated yells (16 runs) | all, 0 false | 80/80, 0 | 80/80, 0 |
+| fresh keyboards alone (22 stretches): talk starts | 0 | 27, 16, 10, 16 | 0, 0, 1, 3 |
+| typing 0.3 s after a line: talk starts (10 stretches) | | 6, 6, 6, 9 | 1, 0, 0, 1 |
+| uncalibrated plain talk, peaks cycling -6 to -20 dBFS: yells | 0 | 2, 2, 2, 2 | 0 |
+| uncalibrated quiet then louder (9 runs); calibrated long quiet: yells | 0 | 0 | 0 |
+| uncalibrated generated yells, normal voice at -24 and -30 dB (of 40) | | 34, 34, 36, 35 | 35, 35, 35, 34 |
+| real speakers each (12 BBC voices): the lowest | >= 85% | Corbett 76.0, 70.0, 76.1, 78.7 | Corbett 87.0, 75.8, 79.4, 81.0 |
+| real speakers' plain talk: yells | 0 | 0 | 0 |
+| generated speech (16 voices) | > 90% | 93.9 to 95.3% | 94.5 to 95.4% |
+| goals met | | 7 of 11 | 9 of 11 |
+
+The keyboard starts left are a computer keyboard's resonance (311 to 335 Hz, clarity 0.63 to 0.85 averaging 0.71,
+falling 13 dB in 60 ms) on two of the grids. Asking the first 60 ms of talk not to fall 10 dB removed them but also
+missed short shouts, whose run falls as fast after its peak, so it was not done.
+
+`table.ts` on verify-voice-r3's clips: 14 of 18 goals before and after. Lines of Code alone 7.1% to 6.4%; real
+speakers under 90% still 3, but the lowest goes from 82.2% (Brydon) to 86.8% (Brydon 87, Minchin 89, Bailey 89);
+talk starts 16/16 within 200 ms, median 65 to 70 ms; music after a line 2 over 10% (11.0%) as before; quiet-mic
+yells before calibration 2 of 12 as before.
+
+### In Chrome
+
+The build on the part page with Chrome's fake microphone, one run per clip, one Chrome profile (verify-voicefix-w3-r1's
+`run.mjs` and `score.mjs`), against that check's own Chrome numbers for a831a69:
+
+| | a831a69 | now |
+|---|---:|---:|
+| calibrated real shouts, f-ryell-soldier-32a (the pre-round-3 build: 13/15) | 6/15 | 14/15, twice |
+| calibrated real shouts, f-ryell-soldier-26b | 6/15 | 10/15 |
+| yells on lines spoken 6 dB louder, and false yells | 0 | 0 |
+| fresh keyboards, f-typing3 (12 stretches) | 12 starts, Soft laptop 31 to 35% | 0 starts, 0% |
+| fresh keyboards, f-typing (10 stretches) | 6 starts, up to 13.8% | 1 start (Keyboard noise at -4 dBFS, 3.3%) |
+| plain talk with peaks cycling -6 to -20 dBFS, uncalibrated: yells | 4 | 0 |
+| the same: talking; starts within 200 ms | 94.7%; 14/16 | 95.2%; 13/16 |
+| creaky real speaker (Brydon) | 82.3% | 86.9% |
+| breathy real speaker (Corbett) | 81.5% | 81.7% |
+| requests, network API calls or sockets after the click; page errors | 0 | 0 |
+
+The notice was on screen before the click and at `getUserMedia` in all 7 runs. Screenshots:
+`.drafts/streamer/shots/wave3-voicefix/fix-r1/` (01, 01c: short shouts' yells in the log and in orange in the history,
+the bar past the yell mark; 02, 03: the soft laptop and computer keyboards "Not a voice" with no talk start; 04: the
+hot-microphone line "Talking" with no yell; 05, 06: the breathy and the creaky voice "Talking").
+
+### Not met: a breathy voice on every hop grid
+
+The browser's 10 ms hops start wherever its audio does, and a voice near a threshold reads differently on another hop
+grid. The breathy talker reads 87.0% with the clip's own grid and 75.8 to 82.3% with it delayed 2 to 8 ms (a831a69:
+70.0 to 80.6%), so about 81% on average, as in Chrome. Its phrases hang on hops the pitch tracker reads as periodic
+only above 500 Hz or an octave or two up, and on each grid a different few of them cross the thresholds. Letting
+any clearly periodic hop continue talk read it 88% on the clip's own grid, but read typing right after a line as talk
+(42% of one stretch), so it was not done. The creaky talker reads 85.5 to 88.6% on every grid. `table-w3.ts` reads
+every clip on four grids for this reason: tuning on one grid overstated this voice by 6 points.
 
 ## Results after verify-voice-r3 (fix round 3)
 
