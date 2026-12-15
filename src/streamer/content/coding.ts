@@ -115,6 +115,8 @@ export const PLACEHOLDERS = [
   '{balance}',
   '{rate}',
   '{tier}',
+  '{need}',
+  '{busy}',
 ] as const
 
 /** What he calls each feature in a prompt: `{call}`. */
@@ -1697,7 +1699,7 @@ export const FEATURE_REPLIES: FeatureReply[] = [
 /** What went wrong, said calmly. */
 export const FAILURE_REPLIES: FailureReply[] = [
   { id: 'broke', text: 'API balance $0.00. The guys are staring at you.' },
-  { id: 'no-agent', text: 'Waiting for a free agent. All {n} are on something; this step needs 3.' },
+  { id: 'no-agent', text: 'Waiting for a free agent. This step needs {need} and {busy} on something.' },
   {
     id: 'tests-failed',
     text: 'TEST {passed} passed, {failed} failed. The failures are real. The next builder fixes them first.',
@@ -2416,8 +2418,8 @@ export const MOMENTS: MomentScript[] = [
     weight: 2,
     trigger: 'Money reaches $0 with jobs running.',
     beats: [
+      // The stall's own line (FAILURE_REPLIES 'broke') says the balance as it happens: the script does not repeat it.
       { t: 0, where: 'header', text: 'API balance $0.00' },
-      { t: 0.5, where: 'terminal', text: 'API balance $0.00. The guys are staring at you.' },
       { t: 2, where: 'terminal', text: 'Waiting for money.' },
       { t: 2.5, where: 'suggest', text: "hold on, I'm in debt. one sec. chat, gacha time" },
     ],
@@ -2481,7 +2483,7 @@ export const MOMENTS: MomentScript[] = [
     weight: 2,
     trigger: 'A stage waits on the agent cap for 5 s while the stream is in fast mode.',
     beats: [
-      { t: 0, where: 'terminal', text: 'Waiting for a free agent. All {n} are on something.' },
+      // The stall's own line (FAILURE_REPLIES 'no-agent') said it was waiting: the script goes on from there.
       { t: 2, where: 'terminal', text: 'Graphics card at 94%. The stream needs the other 6.' },
       { t: 3, where: 'suggest', text: 'yo, slow down on the agents. cut by half' },
       { t: 6, where: 'terminal', text: 'Cut by half. The fans have calmed down.' },

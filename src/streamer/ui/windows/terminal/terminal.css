@@ -402,7 +402,14 @@
   font-size: var(--t-12);
   color: var(--sm-wait);
   background: #0d171a;
-  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.35), 0 -8px 12px rgba(10, 18, 21, 0.9);
+  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.35);
+}
+/* The log ends above the bar, so its newest line is never under it. */
+.tm-log-box.held .tm-log {
+  padding-bottom: 42px;
+}
+.sm-term.compact .tm-log-box.held .tm-log {
+  padding-bottom: 38px;
 }
 .tm-held.money {
   color: #ffb0b0;
@@ -689,6 +696,21 @@
 .sm-term.compact .tm-big {
   -webkit-line-clamp: 2;
   font-size: 13px;
+}
+/* Two rows leave the log under 100 px: the headline shrinks and the quote takes the full width, so both fit above the
+   prompt row (verify-project-w2-r1: the quote's last line lost its descenders under it). */
+.sm-term.compact .tm-flash {
+  justify-content: safe center;
+  gap: 2px;
+  padding: 4px 10px;
+}
+.sm-term.compact .tm-flash b {
+  font-size: clamp(20px, 8cqi, 30px);
+}
+.sm-term.compact .tm-flash span {
+  max-width: none;
+  font-size: 12px;
+  line-height: 1.2;
 }
 
 @media (prefers-reduced-motion: reduce) {

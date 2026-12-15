@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { FEATURES } from '../../../builds'
 import { WRONG_TURNS } from '../../../content/coding'
 import { pressKey } from '../../../../ui/typing/model'
-import { AGENTS, gauges, harnessOf, promptPower, showingTurn, termOf } from '../../../sim/systems/agents'
+import { AGENTS, agentsWanted, gauges, harnessOf, promptPower, showingTurn, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import { bugsOf } from '../../../sim/systems/build'
 import type { GameState } from '../../../sim/types'
@@ -170,12 +170,26 @@ function AskCard({ t }: { t: Terminal }) {
   )
 }
 
-/** Why a job is not working, in a line over the log's foot. */
-const HELD: Partial<Record<TermState, string>> = {
-  paused: 'Paused. Nothing burns.',
-  agents: 'Waiting for a free agent',
-  money: 'API balance $0.00. The guys are staring at you.',
-  reread: 'Re-reading from the top',
+/**
+ * Why a job is not working, in a bar at the log's foot, under the log's last line. It names the state while it lasts;
+ * the log's own line said what happened when it began, in other words (verify-project-w2-r1: the same words twice).
+ */
+function heldText(s: GameState, t: Terminal, state: TermState): string | null {
+  switch (state) {
+    case 'paused':
+      return 'Paused. Nothing burns.'
+    case 'money':
+      return 'On hold: out of money'
+    case 'reread':
+      return 'Re-reading from the top'
+    case 'agents': {
+      const w = agentsWanted(s, t.job!)
+      const busy = w.busy >= w.cap ? `all ${w.cap}` : `${w.busy} of ${w.cap}`
+      return `On hold: ${busy} agents busy, this step needs ${w.need}`
+    }
+    default:
+      return null
+  }
 }
 
 /** A session that has printed nothing yet opens as Claude Code does: who it is, how it runs, where, and an ask. */
@@ -194,9 +208,9 @@ function Welcome({ s, t }: { s: GameState; t: Terminal }) {
 
 function Log({ s, t, state }: { s: GameState; t: Terminal; state: TermState }) {
   const flash = flashOf(s, t.id)
-  const held = HELD[state]
+  const held = heldText(s, t, state)
   return (
-    <div className="tm-log-box">
+    <div className={`tm-log-box${held ? ' held' : ''}`}>
       <div className="tm-log" data-nofit>
         {t.lines.length === 0 && <Welcome s={s} t={t} />}
         {t.lines.map((l, i) => (
@@ -205,12 +219,7 @@ function Log({ s, t, state }: { s: GameState; t: Terminal; state: TermState }) {
       </div>
       {state === 'steer' && <TurnCard t={t} />}
       {state === 'ask' && <AskCard t={t} />}
-      {held && (
-        <span className={`tm-held ${state}`}>
-          {held}
-          {state === 'agents' && `: needs ${t.job!.stages[t.job!.stage]!.agents}, all ${s.agents.cap} are busy`}
-        </span>
-      )}
+      {held && <span className={`tm-held ${state}`}>{held}</span>}
       {flash && (
         <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
           <b>{flash.head}</b>

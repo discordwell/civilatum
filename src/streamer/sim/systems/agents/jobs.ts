@@ -89,6 +89,11 @@ export const heldAgents = (s: GameState): number => s.agents.terminals.reduce((a
 /** Agents a stage gets: what it asks for, never more than the whole cap (a stage that could never start would hang). */
 const agentsFor = (s: GameState, st: Stage): number => Math.min(st.agents, s.agents.cap)
 
+/** What a job's lit stage needs to start and how many agents the other jobs hold now: a wait for agents, in numbers. */
+export function agentsWanted(s: GameState, job: Job): { need: number; busy: number; cap: number } {
+  return { need: agentsFor(s, job.stages[job.stage]!), busy: heldAgents(s) - job.held, cap: s.agents.cap }
+}
+
 /** Dollars a second the job burns now (economy.md: per worker-second; fast mode 5x; SPEC 4). */
 export function burnRate(s: GameState, job: Job, agents = job.held): number {
   const st = job.stages[job.stage]!
@@ -227,7 +232,8 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
     stage: 0,
     done: 0,
     held: 0,
-    wait: 'agents',
+    // Not waiting yet: the next tick gives the stage its agents, or finds the cap full and says so (waitFor).
+    wait: null,
     reread: 0,
     pass: null,
     pending: [],
@@ -281,7 +287,7 @@ function beginStage(s: GameState, t: Terminal, job: Job): void {
   const st = job.stages[job.stage]!
   job.done = 0
   job.held = 0
-  job.wait = 'agents'
+  job.wait = null
   job.pass = st.kind === 'build' ? rollPass(s, job, st) : null
   print(t, stageBanner(st.kind, agentsFor(s, st)), 'banner')
   t.lineLeft = randRange(s.agents.dice, 0.6, 1.4)
@@ -481,8 +487,11 @@ function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', d
   t.waitSec += dt
   if (first) {
     emit(s, { type: 'agents/stall', term: t.id, why })
-    if (why === 'agents') print(t, failure('no-agent', { n: s.agents.cap }), 'error')
-    else {
+    if (why === 'agents') {
+      const w = agentsWanted(s, job)
+      const busy = w.busy >= w.cap ? `all ${w.cap} are` : `${w.busy} of ${w.cap} ${w.busy === 1 ? 'is' : 'are'}`
+      print(t, failure('no-agent', { need: w.need, busy }), 'error')
+    } else {
       print(t, failure('broke'), 'error')
       // The first terminal to stall says it on stream: the guys are staring at you.
       const others = s.agents.terminals.some((o) => o !== t && o.job?.wait === 'money')
@@ -520,7 +529,8 @@ function idle(s: GameState, t: Terminal, dt: number): void {
   t.autoSec = 0
   const was = t.idleSec
   t.idleSec += dt
-  if (was < T.idleAskSec && t.idleSec >= T.idleAskSec && t.lines.length > 0) print(t, say(s, IDLE_QUESTIONS), 'ask')
+  const asks = was < T.idleAskSec && t.idleSec >= T.idleAskSec && t.lines.length > 0
+  if (asks) print(t, say(s, IDLE_QUESTIONS, {}, t), 'ask')
   freshenPrompt(s, t)
 }
 

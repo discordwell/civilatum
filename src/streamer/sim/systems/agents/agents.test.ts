@@ -3,8 +3,10 @@ import { PROFILES, makeBot, playDay } from '../../bot'
 import { act, goLive, newGame, playSec, playUntil } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
 import { buildTo } from '../build'
+import { fixtureState } from '../../fixtures'
 import {
   AGENTS,
+  agentsWanted,
   cardNotes,
   compile,
   gauges,
@@ -237,12 +239,48 @@ describe('the worker cap', () => {
     expect(heldAgents(s)).toBe(3)
     expect(s.agents.terminals[1]!.job!.wait).toBe('agents')
     expect(ofType(ev, 'agents/stall')).toContainEqual({ type: 'agents/stall', term: 2, why: 'agents' })
+    // verify-project-w2-r1: the line said "All 4 are on something; this step needs 3" with one of the four free.
+    expect(agentsWanted(s, s.agents.terminals[1]!.job!)).toEqual({ need: 3, busy: 3, cap: 4 })
+    expect(s.agents.terminals[1]!.lines.at(-1)?.text).toBe(
+      'Waiting for a free agent. This step needs 3 and 3 of 4 are on something.',
+    )
     playUntil(s, () => s.agents.terminals[1]!.job?.held === 3, undefined, 60)
     expect(s.agents.terminals[1]!.job!.held).toBe(3)
+  })
+
+  // verify-project-w2-r1: every job and every stage read "Waiting for a free agent" for a tick with the cap empty.
+  it('a job waits for agents only when the cap is full, never as a stage starts', () => {
+    const s = newGame(3)
+    equip(s, ['COOK IT'], 4)
+    goLive(s)
+    prompt(s)
+    const t = s.agents.terminals[0]!
+    const stages = new Set<number>()
+    playUntil(s, () => !t.job, (x) => {
+      if (!t.job) return
+      stages.add(t.job.stage)
+      expect(t.job.wait).toBeNull()
+      const ask = t.job.pass?.ask
+      if (ask?.state === 'asking') act(x, { type: 'agents/answer', term: 1, allow: !ask.risky })
+    })
+    expect(stages.size).toBeGreaterThan(2)
+    expect(t.lines.some((l) => l.text.startsWith('Waiting for a free agent'))).toBe(false)
   })
 })
 
 describe('money', () => {
+  // verify-project-w2-r1: the stall's line came twice, once as the error and once from the broke moment's script.
+  it('at $0 the terminal says it is broke once', () => {
+    const s = newGame(3)
+    goLive(s)
+    act(s, { type: 'agents/chip', term: 1, chip: 0 })
+    prompt(s)
+    playSec(s, 4, (x) => void (x.money.balance = 0))
+    const t = s.agents.terminals[0]!
+    expect(t.job!.wait).toBe('money')
+    expect(t.lines.filter((l) => /balance \$0\.00/.test(l.text))).toHaveLength(1)
+  })
+
   it('a job needs 10 s of its burn to start; at $0 running jobs stall and resume when money comes back', () => {
     const s = newGame()
     goLive(s)
@@ -312,6 +350,20 @@ describe('unlocks for the shop', () => {
 })
 
 describe('what the terminals print', () => {
+  // verify-project-w2-r1: an idle terminal asked its question again each day, the same words under the last.
+  it('never says the same line twice in a row, in the fixtures or through days of play', () => {
+    const repeats = (s: GameState): string[] =>
+      s.agents.terminals.flatMap((t) => t.lines.filter((l, i) => i > 0 && l.text === t.lines[i - 1]!.text))
+        .map((l) => l.text)
+    for (const name of ['midRun', 'agents', 'playtest'] as const) expect(repeats(fixtureState(name))).toEqual([])
+    const s = newGame(5)
+    equip(s, ['COOK IT', 'SWARM IT'])
+    act(s, { type: 'agents/open' })
+    const bot = makeBot(PROFILES.expert, 5)
+    for (let day = 0; day < 3; day++) playDay(s, bot)
+    expect(repeats(s)).toEqual([])
+  })
+
   it('fills every placeholder, through days of a bot coding with every card', () => {
     const s = newGame(5)
     equip(s, ['COOK IT', 'SWARM IT', 'LET HIM COOK'])

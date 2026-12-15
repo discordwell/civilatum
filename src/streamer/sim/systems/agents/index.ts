@@ -42,7 +42,7 @@ export {
 } from './cards'
 export { UNLOCKS, grant, owns, shopItems, unlockStatus } from './shop'
 export type { Unlock, UnlockId } from './shop'
-export { burnRate, harnessOf, heldAgents, showingTurn, stageLeft, termOf, ticketFor } from './jobs'
+export { agentsWanted, burnRate, harnessOf, heldAgents, showingTurn, stageLeft, termOf, ticketFor } from './jobs'
 export { promptPower, rambleOf } from './words'
 export { gauges } from './measure'
 
@@ -121,7 +121,8 @@ export const agentsSystem: System = {
     if (s.clock.day > 1) a.yesterday = a.today
     a.today = freshDay()
   },
-  // Jobs wait overnight where they stopped (nothing runs off stream); clock times start again at 0.
+  // Jobs wait overnight where they stopped (nothing runs off stream); clock times start again at 0. An idle terminal's
+  // idle time carries on: it asked its question once for this idle stretch, and a new day does not make it ask again.
   onGoLive(s) {
     const a = s.agents
     a.lastKeyAt = -1e9
@@ -130,7 +131,6 @@ export const agentsSystem: System = {
       t.interrupts = 0
       t.fade = 0
       t.lineLeft = 0
-      t.idleSec = 0
       if (t.prompt.at === 0 && t.prompt.kind !== 'steer') resuggest(s, t)
     }
   },
