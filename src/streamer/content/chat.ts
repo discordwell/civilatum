@@ -13,7 +13,9 @@
 // - Every line is made up unless its comment says "verbatim" and names its source. Verbatim chat lines come from
 //   research/chat.md, which read them in the public logs at logs.ivr.fi with every username removed.
 // - Handles are made up. No real viewer, streamer or other real person is named. The only real people are xQc and the
-//   guests, poteto and trq212 (SPEC section 2), and chat says only friendly things about the guests.
+//   guests (SPEC section 12), and chat says only friendly things about the guests.
+// - (user, 2026-12-15) Lauren is Potoooooooo ("after the famous horse"). A real chat line that named her by her real
+//   handle names the guest who came instead (GUEST_EVENT_CHAT), and its comment says "adapted".
 // - Nothing from research/prompts.md section 12's "do not use" list appears.
 // - Placeholders the sim fills: {name} a handle, {months}, {count}, {amount} in dollars, {day}.
 // - Pure data: no imports but types, so the sim may read it (sim/purity.test.ts).
@@ -256,8 +258,8 @@ export interface Donation {
 
 export type MoneyBeat = 'sub' | 'resub' | 'giftSmall' | 'giftBomb' | 'donation' | 'bigDonation' | 'tts'
 
-/** The guests' visit, as chat sees it (stream.md section 13). The guests' own lines are not here. */
-export type GuestBeat = 'buzz' | 'invite' | 'arrive' | 'visit' | 'answered' | 'missed' | 'leave'
+/** A guest's event, as chat sees it (stream.md section 13). The guests' own lines are not here. */
+export type GuestBeat = 'arrive' | 'visit' | 'answered' | 'missed' | 'leave'
 
 export type SessionBeat = 'opening' | 'closing' | 'deadStream'
 
@@ -1906,23 +1908,12 @@ export const BURSTS: readonly Burst[] = [
     cues: ['guestsArrive'],
   },
   {
-    id: 'superOverlord',
-    tokens: ['PagMan Super Overlord Poteto'], // verbatim: chat.md, log 12-13 23:25:39 (x4)
-    repeat: [1, 1],
-    cues: ['guestsArrive'],
-  },
-  {
     id: 'spellBook',
     tokens: ['SPELL BOOK OOOO'], // verbatim, repeated 4 times in one message: chat.md, log 12-14 00:09:31
     repeat: [1, 4],
     cues: ['guestsArrive'],
   },
-  {
-    id: 'bringBack',
-    tokens: ['BRING BACK POTETO Cinema'], // verbatim, repeated 4 times in one message: chat.md, log 12-14 03:12:05
-    repeat: [1, 4],
-    cues: ['guestsLeave'],
-  },
+  { id: 'o7', tokens: ['o7'], repeat: [1, 3], cues: ['guestsLeave'] },
 
   // Before and after.
   {
@@ -3453,31 +3444,13 @@ export const MONEY_CHAT: Readonly<Record<MoneyBeat, readonly string[]>> = {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The guests' visit as chat sees it (stream.md section 13). Chat stays friendly toward both guests. Their own lines
-// belong to whoever writes them from research/twitter.md, and the owner signs those off.
+// A guest's event as chat sees it (stream.md section 13). Chat stays friendly toward every guest and names none of them
+// here, because any guest on the roster may be the one on call: GUEST_EVENT_CHAT at the end names the one who came.
 
 export const GUEST_CHAT: Readonly<Record<GuestBeat, readonly string[]>> = {
-  // Hints while buzz fills: code on stream at good interest is getting noticed.
-  buzz: [
-    'vibe coding stream is getting clipped', // stream.md section 13's chat line
-    'ur clip is everywhere @xqc',
-    'the AI people are watching Aware',
-    'someone tag the labs',
-    'call poteto CALLIT', // verbatim: research/chat.md, log 12-13 23:03:46
-    'the labs are gonna call him',
-    'generational prompter', // poteto's own post about his prompting (research/twitter.md section 5), as chat's meme
-    'clipped already LOL',
-  ],
-  invite: ['CHECK UR EMAIL', 'OPEN IT', 'is that who i think it is', 'OOOO the email', 'ACCEPT IT', 'NAHH no way'],
   arrive: [
-    'POTETO IN CHAT OOOO',
     'WW OVERLORDS', // verbatim: research/chat.md, log 12-13 23:39:53 (x40)
-    'PagMan Super Overlord Poteto', // verbatim: research/chat.md, log 12-13 23:25:39 (x4)
-    'LISTEN TO WHATEVER POTETO SAYS PagMan', // verbatim: research/chat.md, log 12-13 23:24:14
     'Cinema PROMPTVENGERS', // verbatim: research/chat.md, log 12-13 23:38:19
-    'POTETO MODE INCOMING', // verbatim: research/chat.md, log 12-14 00:16:57
-    'TRQ212 OOOO',
-    'two labs one stream',
     'mutiny incoming MONKA',
     'OOOO',
     'free tokens OOOO',
@@ -3488,25 +3461,23 @@ export const GUEST_CHAT: Readonly<Record<GuestBeat, readonly string[]>> = {
     'OP SPELLS OOOO', // verbatim: research/chat.md, log 12-14 00:07:25
     'take notes chat',
     'class is in session',
-    'is it fun?',
     'he is actually listening',
     'prompt school',
     'mhm',
-    'trq212 is so calm LOL',
+    'the guest is so calm LOL',
     'judge step mhm',
     'spellbook unlocked OOOO',
     'AURA',
     'swarm or zerg MONKA',
-    'chat behave the guests are here',
+    'chat behave we have a guest',
     'OOOO',
     'hesRight',
   ],
   answered: ['he answered OOOO', 'W', 'prompt lord', 'hesRight', 'teachers pet LOL', 'mhm', 'good student'],
-  missed: ['answer them buddy', 'HE IGNORED THE GUESTS', 'NAHH', 'Aware', 'read chat', 'they asked you something'],
+  missed: ['answer them buddy', 'HE IGNORED THE GUEST', 'NAHH', 'Aware', 'read chat', 'they asked you something'],
   leave: [
     'WW', // the busiest message as the real call ended (research/chat.md, measured: 131 in that minute)
     'o7',
-    'BRING BACK POTETO Cinema', // verbatim: research/chat.md, log 12-14 03:12:05
     'WW OVERLORDS',
     'come back tomorrow',
     'class dismissed',
@@ -3726,3 +3697,38 @@ export const SILENCE_CHAT: {
     { tokens: ['OOOO', 'HE IS BACK'], repeat: [1, 2] },
   ],
 }
+
+// The guest events as chat names the guest who came (SPEC section 12, build-events-w3c). The guests system posts these
+// with {guest} filled with the guest's handle and {GUEST} with it in capitals. GUEST_CHAT above names nobody, because
+// any guest on the roster may be the one on call. A line adapted from a real one names its source.
+
+export const GUEST_EVENT_CHAT = {
+  // As the meter passes the half and three quarters: someone is about to drop by.
+  meter: [
+    'vibe coding stream is getting clipped', // stream.md section 13's chat line
+    'ur clip is everywhere @xqc',
+    'the AI people are watching Aware',
+    'someone tag the labs',
+    'call {guest} CALLIT', // adapted: research/chat.md, log 12-13 23:03:46, "call poteto CALLIT"
+    '{guest} is watching the stream LOL',
+    'generational prompter', // Lauren's own post about his prompting (research/twitter.md section 5), as chat's meme
+    'clipped already LOL',
+  ],
+  // The email is in.
+  invite: ['CHECK UR EMAIL', 'OPEN IT', 'is that {guest}???', 'OOOO the email', 'ACCEPT IT', 'NAHH no way, {guest}?'],
+  arrive: [
+    '{GUEST} IN CHAT OOOO',
+    'PagMan Super Overlord {guest}', // adapted: research/chat.md, log 12-13 23:25:39 (x4)
+    'LISTEN TO WHATEVER {GUEST} SAYS PagMan', // adapted: research/chat.md, log 12-13 23:24:14
+    '{GUEST} MODE INCOMING', // adapted: research/chat.md, log 12-14 00:16:57
+    'hi {guest}',
+    'yo {guest} welcome',
+    '{guest} on stream is crazy',
+  ],
+  leave: [
+    'BRING BACK {GUEST} Cinema', // adapted: research/chat.md, log 12-14 03:12:05
+    'bye {guest}',
+    'o7 {guest}',
+    'come back {guest}',
+  ],
+} as const

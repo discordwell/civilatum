@@ -2,13 +2,14 @@
 // see. Its red outline sits in the gutter, over everything, and takes no clicks except on its tag (drag to move) and
 // its grip (drag to resize). While nothing but the facecam is in it, it says what it is.
 import { useEffect, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { rectPx } from '../../sim/systems/desk'
 import type { OnAir, Rect } from '../../sim/systems/desk/types'
 import { AUDIENCE } from '../../sim/systems/audience'
 import type { GameEvent, GameState } from '../../sim/types'
 import { fmtInt, fmtMoney, fmtTimer } from '../format'
 import { onEvents } from '../store'
+import { callAlert } from '../windows/call/alerts'
 
 /** The frame shows dead pixels and nothing but (at most) the facecam. */
 export const frameIsEmpty = (air: OnAir): boolean =>
@@ -29,20 +30,27 @@ export function FrameEmpty({ frame, day }: { frame: Rect; day: number }) {
   )
 }
 
-/** Stream alerts are part of the broadcast, so they draw inside the frame, top centre: in 240 ms, held 2.5 s. */
+/**
+ * Stream alerts are part of the broadcast, so they draw inside the frame, top centre: in 240 ms, held 2.5 s. Every
+ * alert the stream raises goes in this one stack, so two at once sit one under the other and never overlap.
+ */
 const ALERT_MS = 2900
 
-interface Alert {
-  id: number
-  big: string
+/** An alert as a part of the stream raises it: its gem, its words, and a tone that part's own styles colour. */
+export interface StreamAlert {
+  big: ReactNode
   title: string
+  tone?: 'call'
 }
 
-function alertFor(ev: GameEvent): Omit<Alert, 'id'> | null {
-  if (ev.type !== 'money/in') return null
-  if (ev.kind === 'donations') return { big: '$', title: `${fmtMoney(ev.amount)} donation` }
-  if (ev.kind === 'gifts') return { big: '★', title: `${fmtMoney(ev.amount)} in gifts` }
-  return null
+interface Alert extends StreamAlert {
+  id: number
+}
+
+export function alertFor(ev: GameEvent): StreamAlert | null {
+  if (ev.type === 'money/in' && ev.kind === 'donations') return { big: '$', title: `${fmtMoney(ev.amount)} donation` }
+  if (ev.type === 'money/in' && ev.kind === 'gifts') return { big: '★', title: `${fmtMoney(ev.amount)} in gifts` }
+  return callAlert(ev)
 }
 
 function useAlerts(): Alert[] {
@@ -124,7 +132,7 @@ export function FrameOutline({ s, frame, dragging, onTagDown, onGripDown }: Fram
       <span className="sm-frame-size" onPointerDown={onGripDown} title="Drag to resize the frame" />
       <div className="sm-alerts">
         {alerts.map((x) => (
-          <div key={x.id} className="sm-alert">
+          <div key={x.id} className={`sm-alert${x.tone ? ` ${x.tone}` : ''}`}>
             <span className="gem">{x.big}</span>
             <b>{x.title}</b>
           </div>

@@ -1,28 +1,54 @@
-// The owner's intent for the guests, played by the bot through actions only (brief, 2026-12-14): "It will give you a
-// fuck ton of free tokens and a lot of interest. This is an awesome event that you should try to trigger ... people are
-// suddenly basically interested in vibe coding as long as they're around. It lasts for like half a day."
+// The owner's intent for the guest events, played by the bot through actions only.
+// (user, 2026-12-14) "It will give you a fuck ton of free tokens and a lot of interest. This is an awesome event that
+// you should try to trigger ... people are suddenly basically interested in vibe coding as long as they're around."
+// (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone is very
+// interested in vibe coding while that event is active." "It's basically if you're playing the game and you're just
+// dicking around and not finishing your game because you feel like you're being punished for it. It's sort of an
+// incentive to take some time and just take advantage of it: go and make your own game."
 import { describe, expect, it } from 'vitest'
-import { PROFILES, makeBot, playDay } from '../../bot'
+import { ROSTER } from '../../../content/mail'
+import { TIERS } from '../../../builds'
+import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
 import type { BotProfile } from '../../bot'
+import { createGame, drainOutbox } from '../../core'
 import { fixtureState } from '../../fixtures'
 import type { GameState } from '../../types'
 import { dayAverages, sourceValue } from '../audience'
+import { buildTo } from '../build'
 import { CLOCK } from '../clock'
+import { GACHA } from '../gacha'
+import { GAP_SEC } from '../../../gacha/engine'
 import type { GuestPolicy } from '../inbox/bot'
 import { onCall } from './index'
 
 const SEEDS = [1, 2, 3, 4, 5]
 
-/** A mid-run bench (day 6, code worn to 0.35, the game at tier 3) where the buzz meter filled yesterday. */
+/** A mid-run bench (day 6, code worn to 0.35, the game at tier 3) where the guest meter filled yesterday. */
 function chased(seed: number): GameState {
   const s = fixtureState('bench', seed)
-  s.guests.buzz = 100
+  s.guests.meter = 100
   return s
+}
+
+/**
+ * The most any other source could be worth now, played as well as the game allows: Gacha Gamblor at the top bet and
+ * the chute's top speed, Overlock played perfectly, the build in a playtest, chat and the inbox.
+ */
+function bestOther(s: GameState): number {
+  const i = s.audience.inputs
+  const as = (inputs: Partial<typeof i>): GameState => ({ ...s, audience: { ...s.audience, inputs: { ...i, ...inputs } } })
+  return Math.max(
+    sourceValue(as({ gacha: { rate: 1 / GAP_SEC, bet: GACHA.bets.length - 1, auto: false } }), 'gacha'),
+    sourceValue(as({ overlock: { perf: 1, autopilot: false, idle: false } }), 'overlock'),
+    sourceValue(as({ playtesting: true, progress: 1 }), 'roblox'),
+    sourceValue(s, 'chat'),
+    sourceValue(s, 'inbox'),
+  )
 }
 
 interface DayOfGuests {
   visitSec: number
-  codeValueOnCall: number // the lowest value of code on stream while they were on call
+  codeMarginOnCall: number // the least code on stream beat the best of every other source by, while on call
   codeShareOnCall: number // the share of call time with code at least half the frame
   avgInterest: number
   avgViewers: number
@@ -39,18 +65,18 @@ function play(seed: number, guests: GuestPolicy): DayOfGuests {
   const profile: BotProfile = { ...PROFILES.expert, shouts: 0, code: undefined, mail: guests }
   let visitTicks = 0
   let codeTicks = 0
-  let lowest = Infinity
+  let margin = Infinity
   playDay(s, makeBot(profile, seed), (x) => {
     if (!onCall(x)) return
     visitTicks++
     if (x.audience.share.terminal >= 0.5) codeTicks++
-    lowest = Math.min(lowest, sourceValue(x, 'terminal'))
+    margin = Math.min(margin, sourceValue(x, 'terminal') - bestOther(x))
   })
   const avg = dayAverages(s.audience.today)
   const g = s.guests.today
   return {
     visitSec: g.visitSec,
-    codeValueOnCall: lowest,
+    codeMarginOnCall: margin,
     codeShareOnCall: visitTicks ? codeTicks / visitTicks : 0,
     avgInterest: avg.interest,
     avgViewers: avg.viewers,
@@ -60,19 +86,20 @@ function play(seed: number, guests: GuestPolicy): DayOfGuests {
   }
 }
 
-describe("the owner's intent: the guests", () => {
-  it('make code on stream good for about half a day, and the streamer puts it on', () => {
+describe("the owner's intent: a guest's event", () => {
+  // (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active"
+  it('makes code on stream beat every other source for about half a day, and the streamer puts it on', () => {
     for (const seed of SEEDS) {
       const d = play(seed, 'answer')
       expect(d.visitSec / CLOCK.liveSec).toBeGreaterThan(0.48)
       expect(d.visitSec / CLOCK.liveSec).toBeLessThan(0.52)
-      expect(d.codeValueOnCall).toBeGreaterThanOrEqual(1.7)
+      expect(d.codeMarginOnCall).toBeGreaterThan(0)
       expect(d.codeShareOnCall).toBeGreaterThan(0.8) // mid-run, the best thing to show is suddenly the code
       expect(d.missed).toBe(0)
     }
   })
 
-  it('are worth chasing: the day they come beats the day they are turned down', () => {
+  it('is worth taking: the day a guest comes beats the day they are turned down', () => {
     for (const seed of SEEDS) {
       const met = play(seed, 'answer')
       const declined = play(seed, 'decline')
@@ -92,5 +119,113 @@ describe("the owner's intent: the guests", () => {
       expect(ignored.avgInterest).toBeLessThan(met.avgInterest - 3)
       expect(ignored.closeFans).toBeLessThan(met.closeFans)
     }
+  })
+})
+
+/** A bot that never codes and never puts code on stream: it spins Gacha Gamblor, talks, and accepts every guest. */
+const NEVER_CODES: BotProfile = { ...PROFILES.keys, content: 'gacha', code: undefined, mail: 'answer' }
+
+interface RunOfGuests {
+  offers: { day: number; sec: number; guest: string }[]
+  came: string[]
+  overlap: boolean // a guest arrived while another was on call
+}
+
+/** Play a whole run of `days` from day 1 and note each guest's email and who came. `hold` runs after every tick. */
+function run(profile: BotProfile, seed: number, days: number, hold?: (s: GameState) => void): RunOfGuests {
+  const s = createGame(seed)
+  const bot = makeBot(profile, seed)
+  const out: RunOfGuests = { offers: [], came: [], overlap: false }
+  let on = false
+  for (let d = 0; d < days && (s.clock.phase === 'bench' || s.clock.phase === 'summary'); d++)
+    playDay(s, bot, (x) => {
+      hold?.(x)
+      for (const ev of drainOutbox(x)) {
+        if (ev.type === 'guests/invite') out.offers.push({ day: x.clock.day, sec: x.clock.sec, guest: ev.guest })
+        if (ev.type === 'guests/arrive') {
+          out.overlap ||= on
+          on = true
+          out.came.push(ev.guest)
+        }
+        if (ev.type === 'guests/leave') on = false
+      }
+    })
+  return out
+}
+
+/** The pace that publishes on the last day: points a day. */
+const PACE = TIERS[TIERS.length - 1]!.points / CLOCK.lastDay
+
+/**
+ * A whole run of a player whose build stays at `share` of that pace: the never-coding bot, its build set by hand after
+ * every tick, so the meter is measured apart from how fast the agents happen to build.
+ */
+function held(share: number, seed: number): RunOfGuests {
+  const days = (s: GameState): number => s.clock.day - 1 + s.clock.sec / CLOCK.liveSec
+  return run(NEVER_CODES, seed, CLOCK.lastDay, (s) => buildTo(s, share * PACE * days(s)))
+}
+
+describe("the owner's intent: the guest meter", () => {
+  it('offers a player who never codes an event by day 3, and about every second day after', () => {
+    for (const seed of [1, 2]) {
+      const r = run(NEVER_CODES, seed, CLOCK.lastDay)
+      expect(r.offers[0]!.day).toBeLessThanOrEqual(3)
+      const gaps = r.offers.slice(1).map((o, i) => o.day - r.offers[i]!.day)
+      const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length
+      expect(mean).toBeGreaterThanOrEqual(1.6)
+      expect(mean).toBeLessThanOrEqual(2.4)
+      expect(r.offers.length).toBeGreaterThanOrEqual(8)
+    }
+  })
+
+  // Regression (verify-events-w3c-r1): a player exactly on pace got two events, on days 7 and 14, and one 5 to 10%
+  // short of it got four to seven.
+  it('offers a player on the pace that publishes by day 20 three events, and one a little short of it as many', () => {
+    for (const seed of [1, 2]) {
+      expect(held(1, seed).came.length).toBe(3)
+      const short = held(0.9, seed).came.length
+      expect(short).toBeGreaterThanOrEqual(3)
+      expect(short).toBeLessThanOrEqual(4)
+    }
+  }, 60_000)
+
+  it('offers more events the further the build falls behind the pace, up to the one who never codes', () => {
+    const counts = [1, 0.8, 0.6, 0.4].map((share) => held(share, 1).came.length)
+    counts.push(run(NEVER_CODES, 1, CLOCK.lastDay).came.length)
+    for (let i = 1; i < counts.length; i++) expect(counts[i], counts.join(' ')).toBeGreaterThanOrEqual(counts[i - 1]!)
+    expect(counts.at(-1)! - counts[0]!).toBeGreaterThanOrEqual(5)
+  }, 60_000)
+
+  it('brings one guest at a time, and every guest before any comes twice', () => {
+    const r = run(NEVER_CODES, 1, CLOCK.lastDay)
+    expect(r.overlap).toBe(false)
+    for (let i = 0; i < r.came.length; i++) {
+      const counts = ROSTER.map((g) => r.came.slice(0, i + 1).filter((x) => x === g.id).length)
+      expect(Math.max(...counts) - Math.min(...counts), r.came.join(' ')).toBeLessThanOrEqual(1)
+    }
+  })
+})
+
+// (user, 2026-12-15) "It's sort of an incentive to take some time and just take advantage of it: go and make your
+// own game." A player who mostly entertains and codes little, but drops everything to code while a guest is on call.
+const CODES_ON_CALL: BotProfile = {
+  ...PROFILES.expert,
+  code: { ...CODE_STYLES.expert, share: 0.12 },
+  codeOnCall: 1,
+}
+
+describe("the owner's intent: what an event is for", () => {
+  it('a bot that codes through its events has more built than the same bot turning them down', () => {
+    const built = (mail: GuestPolicy): { points: number; events: number } => {
+      const s = createGame(1)
+      const bot = makeBot({ ...CODES_ON_CALL, mail }, 1)
+      for (let d = 0; d < 6; d++) playDay(s, bot)
+      return { points: s.build.points, events: s.guests.visits }
+    }
+    const took = built('answer')
+    const turnedDown = built('decline')
+    expect(took.events).toBeGreaterThanOrEqual(1)
+    expect(turnedDown.events).toBe(0)
+    expect(took.points).toBeGreaterThan(turnedDown.points + 300)
   })
 })

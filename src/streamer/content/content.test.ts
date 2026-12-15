@@ -1,7 +1,8 @@
 // The written content keeps its promises: each mail's words say what its choices do, the word budgets hold, and the
 // guests say only what they really said to him on the call (SPEC sections 2 and 10).
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { GUESTS, GUEST_GOODBYES, GUEST_LINES, INBOX_TEXT, MAILS, MAIL_VARS, VISIT_TEXT } from './mail'
+import { GUESTS, GUEST_PARTS, INBOX_TEXT, MAILS, MAIL_VARS, ROSTER, VISIT_TEXT } from './mail'
 import { DEAD_ENDINGS, SEASON_ENDINGS, TURN_LINES, UPGRADE_TEXT, WON_ENDINGS } from './screens'
 
 const words = (t: string): number => t.split(/\s+/).filter(Boolean).length
@@ -44,60 +45,96 @@ describe('the mail', () => {
       }
   })
 
-  it('sends the guests from Tibo and calls the OpenAI guest trq212, never "the OpenAI guy"', () => {
+  it('sends the guests\' email from a guest and calls the OpenAI guest trq212, never "the OpenAI guy"', () => {
     const invites = MAILS.filter((m) => m.kind === 'invite')
     expect(invites.length).toBeGreaterThan(0)
-    for (const m of invites) expect(m.from.name).toBe('Tibo')
-    const all = JSON.stringify([MAILS, INBOX_TEXT, VISIT_TEXT, GUEST_LINES, GUEST_GOODBYES, GUESTS])
+    for (const m of invites) expect(Object.keys(GUESTS)).toContain(m.from.name)
+    const all = JSON.stringify([MAILS, INBOX_TEXT, VISIT_TEXT, GUEST_PARTS, GUESTS])
     expect(all).not.toMatch(/openai guy/i)
     expect(all).toContain('trq212')
   })
 
   it('presents no guest\'s post as mail after the visit', () => {
     for (const m of MAILS.filter((x) => x.trigger === 'guestsLeft'))
-      expect(['poteto', 'trq212', 'Tibo']).not.toContain(m.from.name)
+      expect(Object.keys(GUESTS)).not.toContain(m.from.name)
   })
 })
 
-// (coordinator, SPEC section 10) "A guest says only lines the research shows that person said to him on that call,
-// or a neutral greeting." Each line here is checked against research/twitter.md's record of the call.
-const SAID_ON_THE_CALL: Record<string, string[]> = {
-  poteto: [
-    'what is the fun part of your game?', // @RezAIT00
-    'learn more words.', // @RezAIT00, @dummerspast39
-    'read a dictionary.', // @RezAIT00, @dummerspast39
-    'is it fun? always ask yourself this question', // @dummerspast39, her last advice before hanging up
-  ],
-  trq212: [
-    'I want to be your therapist', // @dummerspast39, on joining
-    'We can get you in testing programs for new models', // @drahirt
-    'oh, damn. it did it really fast, dude.', // @dummerspast39
-    'Tibo\'s my boss', // @dummerspast39
-  ],
+// (user, 2026-12-15) "A guest may say a line the research shows that person said on the call, and otherwise only
+// neutral talk about the player's game and prompts." Potoooooooo and trq212 were on the call; roon and bcherny were not.
+const ON_THE_CALL: Record<string, { section: string; mark: string }> = {
+  Potoooooooo: { section: '## Lauren Tan', mark: 'Lauren:' },
+  trq212: { section: '## Thariq Shihipar', mark: 'Thariq:' },
 }
-const GREETINGS = ['hi', 'hey', 'hello', 'bye']
+const NEUTRAL = ['hi', 'hey', 'bye', 'ok bye chat'] // greetings anyone may say
+const TRANSCRIPT = [
+  '.drafts/streamer/research/call-transcript.md',
+  '../../.drafts/streamer/research/call-transcript.md', // from a worktree under .worktrees/
+].find((f) => existsSync(f))
+
+/** Words as said: lower case, fillers and stutters gone ("what what is the uh fun part" is "what is the fun part"). */
+const said = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/[^a-z0-9' ]+/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w && w !== 'uh' && w !== 'um')
+    .filter((w, i, all) => w !== all[i - 1])
+
+/** `line` is `quote` with words left out, never reordered or added. */
+function within(line: string[], quote: string[]): boolean {
+  let i = 0
+  for (const w of quote) if (w === line[i]) i++
+  return i === line.length
+}
+
+/** Each entry of one speaker's section of the transcript: the words in its quotes and its quoted exchange. */
+function quotes(transcript: string, section: string, mark: string): string[][] {
+  const start = transcript.indexOf(section)
+  const body = transcript.slice(start, transcript.indexOf('\n## ', start + 1))
+  return body.split(/\n- \*\*/).map((entry) => {
+    const quoted = [...entry.matchAll(/"([^"]+)"/g)].map((m) => m[1]!)
+    const spoken = entry.split('\n').filter((l) => l.trim().startsWith(mark)).map((l) => l.trim().slice(mark.length))
+    return said([...quoted, ...spoken].join(' . '))
+  })
+}
 
 describe('the guests', () => {
-  it('say only what they said to him on the call, or a greeting', () => {
-    for (const l of [...GUEST_LINES, ...GUEST_GOODBYES]) {
-      const ok = GREETINGS.includes(l.text) || SAID_ON_THE_CALL[l.guest]!.includes(l.text)
-      expect(ok, `${l.id}: "${l.text}"`).toBe(true)
+  const all = ROSTER.flatMap((g) => [...GUEST_PARTS[g.id].hello, ...GUEST_PARTS[g.id].lines, ...GUEST_PARTS[g.id].bye])
+
+  it.skipIf(!TRANSCRIPT)('on the call say only what the transcript shows them saying there, or a greeting', () => {
+    const transcript = readFileSync(TRANSCRIPT!, 'utf8').replace('**L34** The dictionary exchange.', '')
+    for (const l of all.filter((x) => ON_THE_CALL[x.guest])) {
+      if (NEUTRAL.includes(l.text)) continue
+      const { section, mark } = ON_THE_CALL[l.guest]!
+      const found = quotes(transcript, section, mark).some((q) => within(said(l.text), q))
+      expect(found, `${l.id}: "${l.text}"`).toBe(true)
     }
   })
 
-  it('give every line three replies of at most 60 characters, one of them a misread', () => {
-    for (const l of GUEST_LINES) {
-      expect(l.ask, l.id).toBeDefined()
-      for (const r of l.ask!.replies) expect(r.length, l.id).toBeLessThanOrEqual(60)
-      expect(l.ask!.keywords.length, l.id).toBeGreaterThan(0)
-    }
+  it('off the call talk only about the game and the prompts: no real person, company or product named', () => {
+    const names = /openai|claude|anthropic|gpt|codex|astra|grok|gemini|google|lauren|thariq|tibo|potoooooooo|trq212/i
+    for (const l of all.filter((x) => !ON_THE_CALL[x.guest])) expect(l.text, l.id).not.toMatch(names)
   })
 
-  it('take turns, so both guests are heard through the call', () => {
-    const first = GUEST_LINES.slice(0, 6).map((l) => l.guest)
-    expect(new Set(first).size).toBe(2)
-    expect(GUEST_LINES.filter((l) => l.guest === 'poteto').length).toBeGreaterThanOrEqual(3)
-    expect(GUEST_LINES.filter((l) => l.guest === 'trq212').length).toBeGreaterThanOrEqual(3)
+  it('give every line three replies of at most 60 characters, one of them a misread, and words to answer by', () => {
+    for (const g of ROSTER)
+      for (const l of [...GUEST_PARTS[g.id].hello, ...GUEST_PARTS[g.id].lines]) {
+        expect(l.ask.replies, l.id).toHaveLength(3)
+        for (const r of l.ask.replies) expect(r.length, l.id).toBeLessThanOrEqual(60)
+        expect(l.ask.replies[l.ask.wrong], l.id).toBeDefined()
+        expect(l.ask.keywords.length, l.id).toBeGreaterThan(0)
+      }
+  })
+
+  it('have unique line ids, and each says only their own lines', () => {
+    expect(new Set(all.map((l) => l.id)).size).toBe(all.length)
+    for (const g of ROSTER) {
+      const p = GUEST_PARTS[g.id]
+      for (const l of [...p.hello, ...p.lines, ...p.bye]) expect(l.guest, l.id).toBe(g.id)
+    }
   })
 })
 
@@ -113,5 +150,33 @@ describe('the screens\' words', () => {
     expect(WON_ENDINGS.some((e) => e.when === 'early')).toBe(true)
     expect(WON_ENDINGS.some((e) => e.when === 'late')).toBe(true)
     expect(WON_ENDINGS.some((e) => e.when === undefined)).toBe(true)
+  })
+})
+
+// (user, 2026-12-15) "instead of Tibo let's do roon", "Twitch is the one paying us", "You could actually go call
+// Poteto Potoooooooo instead". Research files and source comments keep the real handles; nothing the player reads does.
+describe('the names the owner took out', () => {
+  const BANNED: [string, RegExp][] = [
+    ['Tibo', /tibo|taibo|thsottiaux/i],
+    ['Kick', /\bKick\b|kick\.example/],
+    ['poteto', /poteto/i],
+  ]
+
+  /** A source file's code without its comments: what can reach the screen. */
+  const code = (src: string): string => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+
+  it('are in no game text: the content modules, and the strings in the views', async () => {
+    const modules = import.meta.glob(['./*.ts', '!./*.test.ts'], { eager: true })
+    const views = import.meta.glob(['../ui/**/*.{ts,tsx}', '!../ui/**/*.test.{ts,tsx}'], {
+      eager: true, query: '?raw', import: 'default',
+    })
+    expect(Object.keys(modules).length).toBeGreaterThan(4)
+    expect(Object.keys(views).length).toBeGreaterThan(20)
+    for (const [file, m] of Object.entries(modules)) {
+      const text = JSON.stringify(m)
+      for (const [name, re] of BANNED) expect(text, `${file} says ${name}`).not.toMatch(re)
+    }
+    for (const [file, src] of Object.entries(views))
+      for (const [name, re] of BANNED) expect(code(src as string), `${file} says ${name}`).not.toMatch(re)
   })
 })

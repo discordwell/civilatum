@@ -23,7 +23,10 @@ export const AUDIENCE = {
   codeFresh: 1, // code = 0.25 + 1.0 x novelty
   codeWearSec: 300, // novelty x e^(-share dt / 300) while on stream
   codeRecoverPerSec: 1 / 900, // off stream, up to today's opening value
-  guestsCode: 1.7, // during the guests' visit code is worth at least this, and does not wear
+  // (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active": while a guest is on
+  // call, code on stream is worth at least this and does not wear. 1.7 lost to a playtest of the last build (1.95)
+  // and to Gacha Gamblor at the top bets (2.56 at the $2,500 bet and five balls a second); 2.6 beats both.
+  guestsCode: 2.6,
   guestsLeaveCode: 0.3, // code novelty when they leave
   gameBase: 0.15,
   gameBuilt: 1.8, // game = (0.15 + 1.8 p^2 x (playtesting ? 1 : 0.7)) x (0.5 + 0.5 x novelty)

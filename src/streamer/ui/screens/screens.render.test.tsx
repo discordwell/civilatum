@@ -33,7 +33,7 @@ function wordsOutsidePanels(html: string): string[] {
 /** A mid-run day the expert played reading its mail, with the guests on call. */
 function guestDay(): GameState {
   const s = fixtureState('bench')
-  s.guests.buzz = 100
+  s.guests.meter = 100
   playDay(s, makeBot({ ...PROFILES.expert, mail: 'answer' }, 7))
   return s
 }
@@ -47,12 +47,20 @@ describe('the night summary', () => {
   it('says how the day went: the guests, the fans won, and the receipt adds up', () => {
     const s = guestDay()
     const html = draw(s)
-    expect(html).toContain('poteto and trq212 on call, 9 of 9 answered')
+    expect(html).toMatch(/Potoooooooo on call, (\d+) of \1 answered/)
     expect(html).toContain('came with the guests')
     expect(html).toContain('Next day')
     const r = receipt(s)
     const sum = r.lines.reduce((x, l) => x + l.amount, 0)
     expect(sum).toBeCloseTo(r.net, 0)
+  })
+
+  // (user, 2026-12-15) "All emails have to be responded to within a day." The summary counts the ones that lapsed.
+  it('counts the mail that went unanswered', () => {
+    const s = fixtureState('bench')
+    playDay(s, makeBot(PROFILES.keys, 3)) // never opens the inbox
+    expect(s.inbox.today.lapsed).toBeGreaterThan(0)
+    expect(draw(s)).toContain(`${s.inbox.today.lapsed} emails went unanswered`)
   })
 
   it('keeps to 45 words outside its panels, on a good day and a dead one', () => {

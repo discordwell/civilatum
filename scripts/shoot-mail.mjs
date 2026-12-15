@@ -13,7 +13,7 @@ const errors = []
 
 /** name -> [query, what to do before the shot] */
 const SHOTS = {
-  'inbox-invite': ['only=ui-windows-inbox&open=guests-invite'],
+  'inbox-invite': ['only=ui-windows-inbox&open=invite-trq212'],
   'inbox-sponsor': ['only=ui-windows-inbox&open=throne-seat&typed=14'],
   'inbox-scam': ['only=ui-windows-inbox&open=scam-billion-tokens'],
   'call-on': ['only=ui-windows-call&stage=call'],

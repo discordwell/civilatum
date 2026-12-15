@@ -6,6 +6,7 @@ import { chance, randRange } from './rng'
 import type { Dice } from './rng'
 import { dayAverages, sourceValue } from './systems/audience'
 import { windowOf } from './systems/desk'
+import { onCall } from './systems/guests'
 import { makeMailBot, mailActions } from './systems/inbox/bot'
 import type { GuestPolicy, MailBot } from './systems/inbox/bot'
 import { overlockHands, playOverlock } from './systems/overlock/play'
@@ -37,6 +38,10 @@ export interface BotProfile {
   mail?: GuestPolicy // reads its mail (systems/inbox/bot.ts), treating the guests this way; without it, never looks
   code?: CodeStyle // how it prompts, picks spells, playtests and publishes (systems/agents/bot.ts); none: hands off
   quiet?: { at: number; sec: number } // says nothing for `sec` from clock second `at` each day: a long think, a call
+  // The share of the stream it spends typing prompts while a guest is on call, in place of its style's: a player who
+  // takes the event to code (user, 2026-12-15: "take some time and just take advantage of it: go and make your own
+  // game"). Without it, it codes through an event as on any other stretch.
+  codeOnCall?: number
 }
 
 const TYPED = { form: 'short', mode: 'type' } as const
@@ -261,9 +266,10 @@ export function botActions(s: GameState, bot: Bot): Action[] {
   const out = [...first, ...said, ...face(s, bot), ...chat(s, bot), ...(bot.mail ? mailActions(s, bot.mail) : [])]
   if (!code) return out
   startedPlaytest(s, bot.coder)
+  const style = bot.profile.codeOnCall !== undefined && onCall(s) ? { ...code, share: bot.profile.codeOnCall } : code
   // With no microphone the Say box and the prompts share one keyboard: it types prompts between Say lines.
   const typing = bot.profile.mic !== 'off' || said.length === 0
-  return [...out, ...codeActions(s, bot.coder, code, bot.dice, typing)]
+  return [...out, ...codeActions(s, bot.coder, style, bot.dice, typing)]
 }
 
 export interface DayLog {

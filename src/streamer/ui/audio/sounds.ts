@@ -283,7 +283,7 @@ const TABLE = {
   },
   guestIn: {
     label: 'Guests join the call',
-    when: 'an event named for the guests arriving: poteto and trq212 are here',
+    when: 'an event named for the guests arriving: a guest is here',
     bus: 'alert',
     gap: 1,
     prio: 6,

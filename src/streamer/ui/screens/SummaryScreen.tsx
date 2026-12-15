@@ -1,8 +1,8 @@
 // The night after a stream (stream.md section 19): how it ended and one funny line about the day, then three panels:
 // the viewers and fans it won or lost, what happened, and the day's receipt. Under them the build's progress and,
-// once it means something, the buzz that brings the guests. Outside the panels it keeps to look.md's 45 words.
+// once it means something, the meter that brings the next guest. Outside the panels it keeps to look.md's 45 words.
 import { tierAt } from '../../builds/ladder'
-import { CLIP_NAMES, DAY_RECEIPT, SILENCE_TEXT, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
+import { CLIP_NAMES, DAY_RECEIPT, SILENCE_TEXT, SUMMARY_MAIL_TEXT as LAPSED, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
 import type { TurnWhen } from '../../content/screens'
 import { dayAverages } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
@@ -55,6 +55,7 @@ export function turnLine(s: GameState): string {
     fans: fmtInt(a.silenceFans),
     spent: fmtMoney(tokens),
     peak: fmtInt(a.peakViewers),
+    guest: s.guests.today.guests.join(' and '),
   })
 }
 
@@ -67,7 +68,8 @@ export function happened(s: GameState): string[] {
   const out: string[] = []
   if (tierAt(s.audience.inputs.progress * 10_000) > tierAt(a.openProgress * 10_000))
     out.push(fill(e.tier, { build: buildOf(s.audience.inputs.progress) }))
-  if (g.visitSec > 0) out.push(fill(e.guests, { answered: g.answered, lines: g.lines }))
+  if (g.visitSec > 0) out.push(fill(e.guests, { guest: g.guests.join(' and '), answered: g.answered, lines: g.lines }))
+  if (box.lapsed > 0) out.push(fill(box.lapsed === 1 ? LAPSED.lapsedOne : LAPSED.lapsed, { n: box.lapsed }))
   if (box.dealsDone + box.dealsMissed > 0) out.push(fill(e.deals, { done: box.dealsDone, missed: box.dealsMissed }))
   if (box.scammed > 0) out.push(fill(e.scams, { amount: fmtMoney(box.scammed) }))
   const v = s.senses.today
@@ -240,7 +242,7 @@ function Progress({ s }: { s: GameState }) {
   const from = pct(s.audience.today.openProgress)
   const to = pct(s.audience.inputs.progress)
   const g = s.guests
-  const buzz = g.visits === 0 && g.buzz >= 25
+  const buzz = g.meter >= 25 || g.invite !== 'none'
   return (
     <section className="sm-sum-progress" data-panel>
       <div className="build">
@@ -257,11 +259,11 @@ function Progress({ s }: { s: GameState }) {
       </div>
       {buzz && (
         <div className="buzz">
-          <span className="label">{SUMMARY_TEXT.buzz}</span>
+          <span className="label">{fill(SUMMARY_TEXT.buzz, { name: g.next })}</span>
           <span className="bar">
-            <i style={{ width: `${g.buzz}%` }} />
+            <i style={{ width: `${g.meter}%` }} />
           </span>
-          <b>{Math.floor(g.buzz)}</b>
+          <b>{Math.floor(g.meter)}</b>
         </div>
       )}
     </section>

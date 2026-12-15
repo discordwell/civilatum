@@ -1,6 +1,6 @@
 // Plays the mail unit's part of a Streamer Mode day in the real game, by keys and clicks, and checks what the sim
 // did after each step: mail arrives with a toast, Alt+9 opens the inbox, Up and Down and Enter answer mail, mashing
-// types a sponsor's reply, a deal's tag sits on the frame's edge, Tibo's email starts the visit, a guest's line is
+// types a sponsor's reply, a deal's tag sits on the frame's edge, a guest's email starts their event, a line is
 // answered by a click and by the Say box, the day ends into the summary, and Enter goes to the next bench.
 // Screenshots go to the out dir. Exits 1 on a failed check or a page error.
 //
@@ -84,7 +84,8 @@ if (sponsorId === null) {
     const id = s.nextId++
     const vars = { day: s.clock.day, tier: 0, viewers: 0, spentYesterday: 0, deadAirYesterday: 0, inboxSec: 0 }
     const at = s.clock.sec
-    const mail = { id, def: 'juicer-energy', kind: 'sponsor', day: s.clock.day, at, state: 'unread', due: null }
+    const due = { day: s.clock.day, sec: 360 }
+    const mail = { id, def: 'juicer-energy', kind: 'sponsor', day: s.clock.day, at, state: 'unread', due }
     s.inbox.mail.push({ ...mail, vars, chose: null, typed: 0 })
     window.streamer.act({ type: 'inbox/open', id })
   })
@@ -118,16 +119,14 @@ await run(1.5)
 const after = await S(() => window.streamer.getState().money.today.income.sponsors)
 check(after - before === 6000, `the read pays $6,000 (paid ${after - before})`)
 
-// Tibo's email: the game reaches tier 3 and buzz fills; the email comes, Enter in the inbox accepts it.
+// A guest's email: the guest meter fills (by hand here; it fills with time live); the email comes, Enter accepts it.
 await S(() => {
   const s = window.streamer.getState()
-  s.audience.inputs.tier = 3
-  s.guests.tier = 3
-  s.guests.buzz = 100
+  s.guests.meter = 99.95
 })
 await run(1)
 const invite = await S(() => window.streamer.getState().inbox.mail.find((m) => m.kind === 'invite')?.id ?? null)
-check(invite !== null, "Tibo's email arrives when buzz is full at tier 3")
+check(invite !== null, "the next guest's email arrives when the meter is full")
 await page.keyboard.press('Alt+Digit9') // chat had focus: this brings the inbox up
 await S((id) => window.streamer.act({ type: 'inbox/open', id }), invite)
 check(await S(() => window.streamer.getState().desk.focus === 'inbox'), 'the inbox has focus again')
@@ -167,7 +166,7 @@ await page.keyboard.press('Escape')
 await page.click('text=End the stream')
 await run(0.6)
 check(await S(() => window.streamer.getState().clock.phase === 'summary'), 'ending the stream opens the summary')
-check(await page.locator('text=poteto and trq212 on call').count() > 0, 'the summary tells of the guests')
+check(/on call, \d+ of \d+ answered/.test(await page.locator('.sm-sum').textContent()), 'the summary tells of the guest')
 await shot('10-summary')
 await run(1.8)
 await page.keyboard.press('Enter')

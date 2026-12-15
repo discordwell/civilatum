@@ -65,7 +65,7 @@ export const SHOP_TEXT = {
   short: '{price} · {amount} short',
   live: 'Buy upgrades before the stream',
   cap: 'Agents at once',
-  guests: '+8 while the guests are on call',
+  guests: '+8 while a guest is on call',
   tech: 'Harness tech',
 } as const
 
@@ -82,12 +82,12 @@ export const SUMMARY_TEXT = {
   peak: 'peak {peak}',
   happened: 'What happened',
   build: 'Build',
-  buzz: 'Buzz',
+  buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
   noClip: 'No reactions, no clip.',
   events: {
     tier: '{build} came out',
-    guests: 'poteto and trq212 on call, {answered} of {lines} answered',
+    guests: '{guest} on call, {answered} of {lines} answered',
     deals: 'Sponsors: {done} paid, {missed} pulled',
     scams: 'Scammed out of {amount}',
     mail: '{n} new emails, {open} waiting',
@@ -97,12 +97,18 @@ export const SUMMARY_TEXT = {
   },
 } as const
 
+// (user, 2026-12-15) "All emails have to be responded to within a day." The summary counts the ones that lapsed.
+export const SUMMARY_MAIL_TEXT = {
+  lapsed: '{n} emails went unanswered',
+  lapsedOne: '1 email went unanswered',
+} as const
+
 /** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */
 export type TurnWhen = 'died' | 'guests' | 'scammed' | 'tierUp' | 'silent' | 'bigSpend' | 'bestDay' | 'ended' | 'quiet'
 
 export const TURN_LINES: Record<TurnWhen, string> = {
   died: 'The agents kept working through it. Nobody was watching.',
-  guests: 'poteto and trq212 dropped by. Chat watched code on purpose.',
+  guests: '{guest} dropped by. Chat watched code on purpose.',
   scammed: 'You paid {amount} to a stranger. The tell was right there.',
   tierUp: '{build} came out. Chat said GOTY. Chat says that a lot.',
   silent: 'Chat asked if you were okay. {fans} fans left without an answer.', // (user, 2026-12-15) silence costs fans
@@ -126,7 +132,7 @@ export const CLIP_NAMES: Record<string, string> = {
   tier: 'New build',
   agent: 'Agent moment',
   escapeOwner: 'How to escape my owner',
-  guests: 'The guests arrive',
+  guests: 'A guest arrives',
   'two-track': 'HOW',
 }
 

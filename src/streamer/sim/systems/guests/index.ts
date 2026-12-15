@@ -1,114 +1,151 @@
-// The guests system: the buzz meter, the moment Tibo's email is due, and the visit itself. Accepting the email starts
-// the visit at once (SPEC 7): the inbox calls startVisit(). While poteto and trq212 are on call, code on stream is
-// worth at least 1.7 and does not wear (the audience reads `guests`), viewers rise a fifth, and their lines want
-// answers in time: each one left on read costs interest and cuts the call short.
-import { GUESTS, GUEST_GOODBYES, GUEST_LINES } from '../../../content/mail'
-import type { GuestLine } from '../../../content/mail'
+// The guest events (SPEC section 12). A meter fills while the stream is live, and fills faster the further the build
+// is behind the pace that publishes by day 20 and the longer code has been off the stream. Full, it brings the next
+// guest's email; accepting it starts the event at once (the inbox calls startVisit()). For 180 s that one guest is on
+// call and in chat, code on stream is the best thing to show (the audience reads `guests`), a token credit arrives,
+// more agents may run and viewers rise a fifth; the guest's lines want answers in time, and each one left on read
+// costs interest and cuts the call short. The guests take turns, one event at a time.
+import { GUEST_EVENT_CHAT } from '../../../content/chat'
+import { GUESTS, GUEST_PARTS, ROSTER } from '../../../content/mail'
+import type { GuestId, GuestLine, GuestSaid } from '../../../content/mail'
+import { TIERS } from '../../../builds/ladder'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
 import { bump, dropLift, fanBonusTonight, feedAudience, liftViewers, openMoment } from '../audience'
+import { chatEcho } from '../chat'
 import { CLOCK } from '../clock'
 import { giftCredit } from '../money'
 import type { Via } from '../senses/types'
 import { GUESTS_TUNING } from './tuning'
-import type { GuestsDay, OpenLine } from './types'
+import type { GuestsDay, GuestsState, OpenLine } from './types'
 
 export { GUESTS_TUNING }
 
 const T = GUESTS_TUNING
 
-const freshDay = (buzz: number): GuestsDay => ({
-  buzzOpen: buzz, visitSec: 0, lines: 0, answered: 0, misread: 0, missed: 0,
+const freshDay = (meter: number): GuestsDay => ({
+  meterOpen: meter, guests: [], visitSec: 0, lines: 0, answered: 0, misread: 0, missed: 0,
 })
 
-const LINE_BY_ID: Record<string, GuestLine> = Object.fromEntries(GUEST_LINES.map((l) => [l.id, l]))
+const perGuest = (): Record<GuestId, number> =>
+  Object.fromEntries(ROSTER.map((g) => [g.id, 0])) as Record<GuestId, number>
 
-/** The line a guest is waiting on an answer to, with its words. Chat draws it; the call tiles show it. */
+const LINE_BY_ID: Record<string, GuestLine> = Object.fromEntries(
+  Object.values(GUEST_PARTS).flatMap((p) => [...p.hello, ...p.lines]).map((l) => [l.id, l]),
+)
+
+/**
+ * Whose email the meter brings: the guest with the fewest events this run, then the fewest emails, then the first on
+ * the roster. (user, 2026-12-15) one guest at a time, and they take turns before one comes twice.
+ */
+function nextGuest(g: GuestsState): GuestId {
+  return ROSTER.map((r) => r.id).sort((a, b) => g.came[a] - g.came[b] || g.asked[a] - g.asked[b])[0]!
+}
+
+/**
+ * How far the build is behind the pace that publishes on the last day: the share of the points due by now that are
+ * missing, 0 on pace or ahead, 1 with nothing built. The pace runs through live time: points due by now are the whole
+ * build's share of the stream time spent so far. Over the first T.behindWarmDays the share is of those days' points,
+ * so the first minutes of a run, before anything could be built, do not read as a run thrown away.
+ *
+ * A share and not a count of days behind: a player who builds a little slower than the pace stays a little behind
+ * all run, where their days behind would grow with the run until the meter treated them like one who never codes.
+ */
+export function behindPace(s: GameState): number {
+  const perDay = TIERS[TIERS.length - 1]!.points / CLOCK.lastDay
+  const days = s.clock.day - 1 + s.clock.sec / CLOCK.liveSec
+  const missing = days * perDay - s.build.points
+  return clamp(missing / (Math.max(days, T.behindWarmDays) * perDay), 0, 1)
+}
+
+/** How long code has been off the stream, 0 just now, 1 at T.offFullSec of live time. */
+export const offStream = (s: GameState): number => clamp(s.guests.offSec / T.offFullSec, 0, 1)
+
+/** The meter's fill a live second, now. */
+export const meterRate = (s: GameState): number =>
+  T.fillPerSec + T.behindPerSec * behindPace(s) + T.offPerSec * offStream(s)
+
+/** The line a guest is waiting on an answer to, with its words. Chat draws it; the call tile shows it. */
 export function openLine(s: GameState): (OpenLine & { def: GuestLine }) | null {
   const open = s.guests.visit?.open
   return open ? { ...open, def: LINE_BY_ID[open.line]! } : null
 }
 
-/** poteto and trq212 are on call now. */
+/** A guest is on call now. */
 export const onCall = (s: GameState): boolean => s.guests.visit !== null
 
-/** The call just ended: their goodbyes, for as long as the tiles still show them. Chat had them as guests/bye. */
-export function farewell(s: GameState): readonly GuestLine[] {
-  const at = s.guests.bye
-  return at !== null && s.clock.phase === 'live' && s.clock.sec < at + T.byeSec ? GUEST_GOODBYES : []
+/** The call just ended: the guest's goodbye, for as long as the tile still shows it. Chat had it as guests/bye. */
+export function farewell(s: GameState): GuestSaid | null {
+  const b = s.guests.bye
+  if (!b || s.clock.phase !== 'live' || s.clock.sec >= b.at + T.byeSec) return null
+  return byeOf(s, b.guest)
 }
 
-/** Extra agents allowed to work while they are on call (economy.md: the swarm cap +8). */
+const byeOf = (s: GameState, guest: GuestId): GuestSaid => {
+  const bye = GUEST_PARTS[guest].bye
+  return bye[(Math.max(1, s.guests.came[guest]) - 1) % bye.length]!
+}
+
+/** Extra agents allowed to work while a guest is on call (economy.md: the swarm cap +8). */
 export const guestWorkers = (s: GameState): number => (s.guests.visit ? s.guests.workers : 0)
 
 export const guestsSystem: System = {
   id: 'guests',
   init(s) {
-    s.guests = {
-      buzz: 0,
+    const g: GuestsState = {
+      meter: 0,
       told: 0,
+      next: ROSTER[0].id,
       invite: 'none',
-      asked: 0,
       visit: null,
       visits: 0,
+      came: perGuest(),
+      asked: perGuest(),
+      said: perGuest(),
+      offSec: 0,
       bye: null,
       workers: 0,
-      agentMoments: [],
-      tier: 0,
       today: freshDay(0),
       yesterday: null,
     }
+    s.guests = g
   },
   onDayStart(s) {
     const g = s.guests
     if (s.clock.day > 1) g.yesterday = g.today
-    g.today = freshDay(g.buzz)
+    g.today = freshDay(g.meter)
   },
   onGoLive(s) {
     const g = s.guests
-    g.today = freshDay(g.buzz)
-    g.agentMoments = []
+    g.today = freshDay(g.meter)
     g.bye = null
-    g.tier = s.audience.inputs.tier
   },
   tick(s, dt) {
     const g = s.guests
-    const a = s.audience
     const now = s.clock.sec
-    if (g.visits === 0 && !g.visit) {
-      if (a.interest >= T.buzzInterest) addBuzz(s, T.buzzPerSec * a.share.terminal * dt)
-      if (a.inputs.tier > g.tier && a.share.terminal + a.share.roblox > 0) addBuzz(s, T.buzzTier)
+    g.offSec = s.audience.share.terminal >= T.codeShare ? 0 : g.offSec + dt
+    if (!g.visit && g.invite === 'none') {
+      fillMeter(s, meterRate(s) * dt)
+      if (g.meter >= 100) g.invite = 'due'
     }
-    g.tier = a.inputs.tier
-    if (g.invite === 'none' && g.visits === 0 && !g.visit && g.buzz >= 100 && a.inputs.tier >= T.inviteTier)
-      g.invite = 'due'
     if (g.invite === 'due' && now <= CLOCK.liveSec - T.inviteFits && now >= T.inviteNextStreamSec) {
       g.invite = 'sent'
-      emit(s, { type: 'guests/invite', again: g.asked > 0 })
-      g.asked++
+      g.asked[g.next]++
+      emit(s, { type: 'guests/invite', guest: g.next })
+      chatEcho(s, named(GUEST_EVENT_CHAT.invite, g.next), 3)
     }
     if (g.visit) visitTick(s, dt)
   },
   handle(s, a) {
     if (a.type !== 'guests/answer') return false
     const open = s.guests.visit?.open
-    if (s.clock.phase === 'live' && open && open.id === a.id) {
-      const wrong = LINE_BY_ID[open.line]!.ask?.wrong
-      answer(s, a.option !== wrong, 'reply')
-    }
+    if (s.clock.phase === 'live' && open && open.id === a.id) answer(s, a.option !== LINE_BY_ID[open.line]!.ask.wrong, 'reply')
     return true
   },
   onEvent(s, ev) {
     if (s.clock.phase !== 'live') return
-    const g = s.guests
-    // A moment in a terminal is the agents' (or a mail's from them), opened only while the terminals hold the frame.
-    if (ev.type === 'audience/moment' && ev.source === 'terminal') g.agentMoments = [...g.agentMoments.slice(-9), ev.id]
-    else if (ev.type === 'audience/reacted' && g.agentMoments.includes(ev.id)) {
-      g.agentMoments = g.agentMoments.filter((id) => id !== ev.id)
-      if (g.visits === 0 && !g.visit) addBuzz(s, T.buzzReact)
-    } else if (ev.type === 'stream/words') heard(s, ev.words)
+    if (ev.type === 'stream/words') heard(s, ev.words)
     else if (ev.type === 'stream/said' && ev.to !== undefined) {
-      const open = g.visit?.open
+      const open = s.guests.visit?.open
       if (open && (ev.to === `guest:${open.id}` || ev.to === open.guest)) answer(s, true, 'keys')
     }
   },
@@ -118,31 +155,34 @@ export const guestsSystem: System = {
   },
 }
 
-function addBuzz(s: GameState, points: number): void {
+function fillMeter(s: GameState, points: number): void {
   const g = s.guests
-  g.buzz = clamp(g.buzz + points, 0, 100)
-  const step = [...T.quarters].reverse().find((q) => g.buzz >= q) ?? 0
+  g.meter = clamp(g.meter + points, 0, 100)
+  const step = [...T.quarters].reverse().find((q) => g.meter >= q) ?? 0
   if (step > g.told) {
     g.told = step
-    emit(s, { type: 'guests/buzz', buzz: g.buzz, step })
+    emit(s, { type: 'guests/meter', meter: g.meter, step, guest: g.next })
+    if (step >= 50) chatEcho(s, named(GUEST_EVENT_CHAT.meter, g.next), 2)
   }
 }
 
-/** Speech: a guest's name or a keyword of their line answers it. */
+/** Chat's lines about a guest, their handle in place of {guest}, and in capitals in place of {GUEST}. */
+const named = (lines: readonly string[], guest: GuestId): string[] =>
+  lines.map((l) => l.replaceAll('{guest}', guest).replaceAll('{GUEST}', guest.toUpperCase()))
+
+/** Speech: the guest's name or a keyword of their line answers it. */
 function heard(s: GameState, words: readonly string[]): void {
   const open = s.guests.visit?.open
   if (!open) return
-  const def = LINE_BY_ID[open.line]!
-  const keys = [...GUESTS[open.guest].hears, ...(def.ask?.keywords ?? [])]
+  const keys = [...GUESTS[open.guest].hears, ...LINE_BY_ID[open.line]!.ask.keywords]
   if (words.some((w) => keys.includes(w.toLowerCase()))) answer(s, true, 'speech')
 }
 
 function answer(s: GameState, right: boolean, via: Via | 'reply'): void {
   const v = s.guests.visit!
   const open = v.open!
-  const now = s.clock.sec
   v.open = null
-  v.nextAt = Math.max(v.nextAt, now + T.lineGap)
+  v.nextAt = Math.max(v.nextAt, s.clock.sec + T.lineGap)
   if (right) v.answered++
   else v.misread++
   if (right) s.guests.today.answered++
@@ -168,8 +208,8 @@ function visitTick(s: GameState, dt: number): void {
   }
   if (now >= v.endsAt) return endVisit(s)
   // A line opens only when it can run its whole window before the call ends.
-  if (!v.open && now >= v.nextAt && v.next < GUEST_LINES.length && now + T.lineWindow <= v.endsAt) {
-    const def = GUEST_LINES[v.next++]!
+  if (!v.open && now >= v.nextAt && now + T.lineWindow <= v.endsAt) {
+    const def = nextLine(s)
     const id = s.nextId++
     v.open = { id, line: def.id, guest: def.guest, at: now, until: now + T.lineWindow }
     v.nextAt = now + T.lineEvery
@@ -186,40 +226,57 @@ function visitTick(s: GameState, dt: number): void {
   }
 }
 
-/** The call ends: each guest says goodbye (content/mail.ts GUEST_GOODBYES), and everything they brought goes. */
+/** The guest's greeting first; then their lines, going on from where their last event stopped. */
+function nextLine(s: GameState): GuestLine {
+  const g = s.guests
+  const v = g.visit!
+  const part = GUEST_PARTS[v.guest]
+  if (!v.hello) {
+    v.hello = true
+    return part.hello[(g.came[v.guest] - 1) % part.hello.length]!
+  }
+  return part.lines[g.said[v.guest]++ % part.lines.length]!
+}
+
+/** The call ends: the guest says goodbye, and everything they brought goes. */
 function endVisit(s: GameState): void {
   const g = s.guests
   const v = g.visit!
   g.visit = null
   g.workers = 0
-  g.bye = s.clock.sec
+  g.bye = { at: s.clock.sec, guest: v.guest }
   feedAudience(s, { guests: false })
   dropLift(s, 'guests')
-  for (const l of GUEST_GOODBYES) emit(s, { type: 'guests/bye', guest: l.guest, line: l.id, text: l.text })
-  emit(s, { type: 'guests/leave', answered: v.answered, missed: v.missed })
+  const bye = byeOf(s, v.guest)
+  emit(s, { type: 'guests/bye', guest: v.guest, line: bye.id, text: bye.text })
+  chatEcho(s, named(GUEST_EVENT_CHAT.leave, v.guest), 3)
+  emit(s, { type: 'guests/leave', guest: v.guest, answered: v.answered, missed: v.missed })
 }
 
 // ---------- for other systems ----------
 
 /**
- * Tibo's email was accepted: the visit starts now (SPEC 7). It brings token credit, a jump in interest, more agents
- * allowed, a fifth more viewers while it lasts and a tenth more fans tonight.
+ * A guest's email was accepted: their event starts now. It brings token credit, a jump in interest, more agents
+ * allowed, a fifth more viewers while it lasts and a tenth more fans tonight. A second event never starts over one.
  */
 export function startVisit(
   s: GameState,
-  o: { seconds: number; credit: number; interest: number; workers: number },
+  o: { guest: GuestId; seconds: number; credit: number; interest: number; workers: number },
 ): void {
   const g = s.guests
   if (s.clock.phase !== 'live' || g.visit) return
   const now = s.clock.sec
   g.visit = {
-    startedAt: now, endsAt: now + o.seconds, next: 0, nextAt: now + T.firstLineSec, open: null,
+    guest: o.guest, startedAt: now, endsAt: now + o.seconds, hello: false, nextAt: now + T.firstLineSec, open: null,
     answered: 0, misread: 0, missed: 0,
   }
   g.visits++
+  g.came[o.guest]++
+  g.today.guests = [...g.today.guests, o.guest]
   g.invite = 'none'
-  g.buzz = 0
+  g.meter = 0
   g.told = 0
+  g.next = nextGuest(g)
   g.workers = o.workers
   giftCredit(s, o.credit)
   bump(s, o.interest)
@@ -227,13 +284,15 @@ export function startVisit(
   liftViewers(s, 'guests', T.viewerLift)
   fanBonusTonight(s, T.fanBonus)
   openMoment(s, { kind: 'guests', valence: 1, size: T.arriveSize })
-  emit(s, { type: 'guests/arrive', seconds: o.seconds })
+  emit(s, { type: 'guests/arrive', guest: o.guest, seconds: o.seconds, credit: o.credit })
+  chatEcho(s, named(GUEST_EVENT_CHAT.arrive, o.guest), 4)
 }
 
-/** The invite was turned down or let lapse: buzz falls and they ask again when it refills. */
-export function setBuzz(s: GameState, buzz: number): void {
+/** The email was turned down or let lapse: the meter falls, and the next guest in turn writes when it refills. */
+export function setMeter(s: GameState, meter: number): void {
   const g = s.guests
-  g.buzz = clamp(buzz, 0, 100)
-  g.told = [...T.quarters].reverse().find((q) => g.buzz >= q) ?? 0
+  g.meter = clamp(meter, 0, 100)
+  g.told = [...T.quarters].reverse().find((q) => g.meter >= q) ?? 0
   if (g.invite === 'sent') g.invite = 'none'
+  g.next = nextGuest(g)
 }

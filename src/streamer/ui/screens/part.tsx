@@ -53,7 +53,7 @@ function state(show: string): GameState {
     default: {
       const s = fixtureState('bench')
       feedAudience(s, { tier: 3, progress: 0.31 })
-      s.guests.buzz = 100
+      s.guests.meter = 100
       playDay(s, makeBot({ ...PROFILES.expert, mail: 'answer' }, 7), (x) => {
         if (x.clock.sec > 300) feedAudience(x, { progress: 0.46 })
       })

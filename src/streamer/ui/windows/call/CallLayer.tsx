@@ -1,47 +1,28 @@
-// Over the stream frame, for the whole live stream: the guests' two call tiles and their lines while they are on call,
-// and their goodbyes a moment after (inside the frame, so it is part of the broadcast); the tags on the frame's bottom
-// edge that track what the mail has put on the stream (a sponsor's deal, the buzz meter that brings the guests); and
-// the inbox's private toasts. The desk mounts it once; everything it draws comes from the sim, and every answer it
-// offers is an action.
-import { useEffect, useState } from 'react'
-import { GUESTS, MAIL_BY_ID, VISIT_TEXT } from '../../../content/mail'
-import type { GuestId } from '../../../content/mail'
+// Over the stream frame, for the whole live stream: the guest's call tile and their lines while they are on call, and
+// their goodbye a moment after (inside the frame, so it is part of the broadcast); the tags on the frame's bottom
+// edge that track what the mail has put on the stream (a sponsor's deal, the meter that brings the next guest); and
+// the inbox's private toasts. A guest's arrival and the call's end are alerts in the frame's own stack (alerts.tsx).
+// The desk mounts it once; everything it draws comes from the sim, and every answer it offers is an action.
+import { useEffect } from 'react'
+import { GUESTS, VISIT_TEXT } from '../../../content/mail'
+import type { GuestId, GuestSaid } from '../../../content/mail'
 import { camCorner, rectPx } from '../../../sim/systems/desk'
 import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
+import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
 import { prefillSay, sayLine } from '../../say'
-import { act, onEvents } from '../../store'
+import { act } from '../../store'
 import { DealLine } from '../inbox/DealLine'
 import { MailIcon } from '../inbox/MailIcon'
 import { useMailToasts } from './toasts'
 import './call.css'
 
-const ORDER: GuestId[] = ['poteto', 'trq212']
 const TILE_W = 176
 const TILE_H = 64
 const LINE_W = 300
 const LINE_MIN = 236
 const GAP = 8
-
-/** The guests' arrival as a stream alert inside the frame, top centre, like the shell's: in 240 ms, held 2.5 s. */
-function useArrival(): string | null {
-  const [text, setText] = useState<string | null>(null)
-  useEffect(() => {
-    let timer = 0
-    const stop = onEvents((ev) => {
-      if (ev.type !== 'guests/arrive' && ev.type !== 'guests/leave') return
-      setText(ev.type === 'guests/arrive' ? VISIT_TEXT.alertArrive : VISIT_TEXT.alertLeave)
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => setText(null), 2900)
-    })
-    return () => {
-      stop()
-      window.clearTimeout(timer)
-    }
-  }, [])
-  return text
-}
 
 /**
  * A guest's line opens: a keyboard player's Say box gets a reply to them, unless it holds a line of its own (a
@@ -67,9 +48,9 @@ function Tile({ guest, speaking, gone = false }: { guest: GuestId; speaking: boo
       style={{ ['--ring' as string]: g.color }}
       data-guest={guest}
     >
-      <span className="av">{g.name[0]!.toUpperCase()}</span>
+      <span className="av">{g.id[0]!.toUpperCase()}</span>
       <span className="who">
-        <b>{g.name}</b>
+        <b>{g.id}</b>
         <span>
           <MailIcon name="mic" size={11} /> {gone ? VISIT_TEXT.leftCall : VISIT_TEXT.onCall}
         </span>
@@ -108,12 +89,12 @@ function Line({ s, place }: { s: GameState; place: { width: number; under: boole
     >
       {line.def.setup && <p className="setup">you: {line.def.setup}</p>}
       <p className="said">
-        <b>{g.name}</b> {line.def.text}
+        <b>{g.id}</b> {line.def.text}
       </p>
       <i className="clock" style={{ ['--f' as string]: (left / GUESTS_TUNING.lineWindow).toFixed(3) }} />
       <div className="replies">
         <span className="how">
-          {VISIT_TEXT.answer.replace('{name}', g.name)} · {fmtTimer(left)}
+          {VISIT_TEXT.answer.replace('{name}', g.id)} · {fmtTimer(left)}
         </span>
         {line.def.ask.replies.map((r, i) => (
           <button key={i} onClick={() => act({ type: 'guests/answer', id: line.id, option: i as 0 | 1 | 2 })}>
@@ -126,47 +107,44 @@ function Line({ s, place }: { s: GameState; place: { width: number; under: boole
   )
 }
 
+/** One guest, one tile (user, 2026-12-15: "It doesn't have to be both at once."), with their open line beside it. */
 function OnCall({ s, frame }: { s: GameState; frame: Box }) {
   const v = s.guests.visit!
   const line = openLine(s)
-  const place = linePlace(frame)
   return (
     <div className="sm-call" style={{ top: tilesTop(s, frame), right: GAP }}>
       <span className="sm-call-left">{VISIT_TEXT.left.replace('{sec}', fmtTimer(v.endsAt - s.clock.sec))}</span>
-      {ORDER.map((g, i) => (
-        <div key={g} className="sm-call-slot" style={{ top: 22 + i * (TILE_H + GAP) }}>
-          <Tile guest={g} speaking={line?.guest === g} />
-          {line?.guest === g && <Line s={s} place={place} />}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/** The call just ended: the tiles stay a moment, and both goodbyes share one bubble beside them (or under). */
-function Farewell({ s, frame }: { s: GameState; frame: Box }) {
-  const place = linePlace(frame)
-  const top = place.under ? 22 + ORDER.length * (TILE_H + GAP) : 22
-  return (
-    <div className="sm-call" style={{ top: tilesTop(s, frame), right: GAP }} data-farewell>
-      <span className="sm-call-left">{VISIT_TEXT.alertLeave}</span>
-      {ORDER.map((g, i) => (
-        <div key={g} className="sm-call-slot" style={{ top: 22 + i * (TILE_H + GAP) }}>
-          <Tile guest={g} speaking={false} gone />
-        </div>
-      ))}
-      <div className={`sm-call-line bye${place.under ? ' under' : ''}`} style={{ width: place.width, top }}>
-        {farewell(s).map((l) => (
-          <p key={l.id} className="said" style={{ ['--ring' as string]: GUESTS[l.guest].color }} data-line={l.id}>
-            <b>{GUESTS[l.guest].name}</b> {l.text}
-          </p>
-        ))}
+      <div className="sm-call-slot" style={{ top: 22 }}>
+        <Tile guest={v.guest} speaking={line !== null} />
+        {line && <Line s={s} place={linePlace(frame)} />}
       </div>
     </div>
   )
 }
 
-/** The tags on the frame's bottom edge: the mail's deals with their clocks, and the buzz meter once it matters. */
+/** The call just ended: the tile stays a moment with the guest's goodbye beside it (or under). */
+function Farewell({ s, frame, bye }: { s: GameState; frame: Box; bye: GuestSaid }) {
+  const place = linePlace(frame)
+  const g = GUESTS[bye.guest]
+  return (
+    <div className="sm-call" style={{ top: tilesTop(s, frame), right: GAP }} data-farewell>
+      <span className="sm-call-left">{VISIT_TEXT.alertLeave}</span>
+      <div className="sm-call-slot" style={{ top: 22 }}>
+        <Tile guest={bye.guest} speaking={false} gone />
+      </div>
+      <div
+        className={`sm-call-line bye${place.under ? ' under' : ''}`}
+        style={{ width: place.width, top: place.under ? 22 + TILE_H + GAP : 22, ['--ring' as string]: g.color }}
+      >
+        <p className="said" data-line={bye.id}>
+          <b>{g.id}</b> {bye.text}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** The tags on the frame's bottom edge: the mail's deals with their clocks, and the guest meter once it matters. */
 function EdgeTags({ s }: { s: GameState }) {
   const g = s.guests
   const tags = []
@@ -179,21 +157,19 @@ function EdgeTags({ s }: { s: GameState }) {
         <DealLine s={s} deal={d} compact />
       </span>,
     )
-  const meter = g.visits === 0 && !g.visit && (g.buzz >= 25 || g.invite !== 'none')
+  const meter = !g.visit && (g.meter >= 25 || g.invite !== 'none')
   if (meter) {
     const word =
       g.invite === 'sent'
-        ? `${MAIL_BY_ID['guests-invite']!.from.name}'s email is in · ${fmtTimer(inviteLeft(s))}`
+        ? VISIT_TEXT.meterSent.replace('{left}', fmtTimer(inviteLeft(s)))
         : g.invite === 'due'
-          ? 'Tibo writes next stream'
-          : g.buzz >= 100
-            ? VISIT_TEXT.buzzWaitsForTier
-            : VISIT_TEXT.buzzLine
+          ? VISIT_TEXT.meterDue
+          : VISIT_TEXT.meterLine
     tags.push(
-      <span key="buzz" className={`sm-edge-tag buzz${g.invite === 'sent' ? ' hot' : ''}`} title={VISIT_TEXT.buzzLine}>
-        <b>{VISIT_TEXT.buzz}</b>
-        <i className="meter" style={{ ['--p' as string]: (g.buzz / 100).toFixed(3) }} />
-        <span>{word}</span>
+      <span key="meter" className={`sm-edge-tag buzz${g.invite === 'sent' ? ' hot' : ''}`} title={VISIT_TEXT.meterHow}>
+        <b>{VISIT_TEXT.meter}</b>
+        <i className="meter" style={{ ['--p' as string]: (g.meter / 100).toFixed(3) }} />
+        <span>{word.replace('{name}', g.next)}</span>
       </span>,
     )
   }
@@ -201,28 +177,21 @@ function EdgeTags({ s }: { s: GameState }) {
   return <div className="sm-edge-tags">{tags}</div>
 }
 
-/** Seconds left on Tibo's email. */
+/** Seconds left on the guest's email. */
 function inviteLeft(s: GameState): number {
   const m = s.inbox.mail.find((x) => x.kind === 'invite' && (x.state === 'unread' || x.state === 'read'))
-  return m?.due !== null && m?.due !== undefined ? Math.max(0, m.due - s.clock.sec) : 0
+  const left = m ? timeLeft(s, m) : 0
+  return left === 'tomorrow' ? 0 : left
 }
 
 export function CallLayer({ s }: { s: GameState }) {
   useMailToasts()
   usePrefillAnswer(s)
-  const arrival = useArrival()
   const f = rectPx(s.desk.frame)
+  const bye = farewell(s)
   return (
     <div className="sm-call-layer" style={{ left: f.x, top: f.y, width: f.width, height: f.height }} data-call-layer>
-      {s.guests.visit ? <OnCall s={s} frame={f} /> : farewell(s).length > 0 && <Farewell s={s} frame={f} />}
-      {arrival && (
-        <div className="sm-call-alert">
-          <span className="gem">
-            <MailIcon name="mic" size={16} />
-          </span>
-          <b>{arrival}</b>
-        </div>
-      )}
+      {s.guests.visit ? <OnCall s={s} frame={f} /> : bye && <Farewell s={s} frame={f} bye={bye} />}
       <EdgeTags s={s} />
     </div>
   )

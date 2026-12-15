@@ -289,7 +289,7 @@ describe('the worker cap', () => {
     playSec(s, 0.5)
     expect(heldAgents(s)).toBe(6) // a third job of three would pass 8
     expect(s.agents.terminals[2]!.job!.wait).toBe('agents')
-    startVisit(s, { seconds: 180, credit: 0, interest: 0, workers: 8 })
+    startVisit(s, { guest: 'trq212', seconds: 180, credit: 0, interest: 0, workers: 8 })
     playSec(s, 0.5)
     expect(heldAgents(s)).toBe(9)
   })

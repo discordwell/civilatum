@@ -1,15 +1,14 @@
-// The guests: buzz from code on stream, Tibo's email when it is full, and the visit with its lines to answer.
+// The guests: the meter, the next guest's email when it is full, and the event with its lines to answer.
 import { describe, expect, it } from 'vitest'
-import { GUEST_GOODBYES, GUEST_LINES, MAIL_BY_ID } from '../../../content/mail'
+import { GUEST_PARTS, MAIL_BY_ID, ROSTER } from '../../../content/mail'
 import { TIERS } from '../../../builds'
-import { drainOutbox } from '../../core'
-import { act, both, goLive, newGame, playSec, playUntil, reachTier, replying, talking } from '../../testkit'
-import type { Action, GameEvent, GameState } from '../../types'
+import { act, both, goLive, newGame, playSec, playUntil, replying, spinning, talking } from '../../testkit'
+import type { GameEvent, GameState } from '../../types'
 import { sourceValue } from '../audience'
-import { presetHarness } from '../agents'
 import { buildTo } from '../build'
 import { workerCap } from '../upgrades'
-import { GUESTS_TUNING as T, farewell, onCall, openLine } from './index'
+import { CLOCK } from '../clock'
+import { GUESTS_TUNING as T, behindPace, farewell, offStream, onCall, openLine, startVisit } from './index'
 
 /** Live with a microphone, the game built to `tier` on earlier days, code filling the frame. */
 function codeStream(tier = 3, seed = 2): GameState {
@@ -21,7 +20,7 @@ function codeStream(tier = 3, seed = 2): GameState {
   return s
 }
 
-/** Open Tibo's email and accept it. */
+/** Open the guest's email and accept it. */
 function accept(s: GameState): void {
   const m = s.inbox.mail.find((x) => x.kind === 'invite' && x.state === 'unread')!
   const d = MAIL_BY_ID[m.def]!
@@ -29,10 +28,10 @@ function accept(s: GameState): void {
   act(s, { type: 'inbox/open', id: m.id }, { type: 'inbox/choose', id: m.id, choice })
 }
 
-/** Fill buzz and play until Tibo's email is in. */
+/** Fill the meter and play until the next guest's email is in. */
 function invited(s: GameState): void {
-  s.guests.buzz = 99.99
-  playUntil(s, (x) => x.inbox.mail.some((m) => m.kind === 'invite'), talking, 30)
+  s.guests.meter = 99.99
+  playUntil(s, (x) => x.inbox.mail.some((m) => m.kind === 'invite' && m.state === 'unread'), talking, 30)
 }
 
 /** Talking and grinning, as a streamer who is enjoying it does. */
@@ -51,61 +50,100 @@ const answering = (s: GameState): void => {
   }
 }
 
-describe('buzz', () => {
-  it('fills with code on stream while chat is interested, and not with Gacha Gamblor', () => {
-    const code = codeStream()
-    playSec(code, 40, lively)
-    expect(code.audience.interest).toBeGreaterThanOrEqual(T.buzzInterest)
-    expect(code.guests.buzz).toBeGreaterThan(8)
-    expect(code.guests.buzz).toBeLessThan(10.5)
+/** Live on `day` with the build at `points` and Gacha Gamblor filling the frame. */
+function gachaStream(day: number, points: number): GameState {
+  const s = newGame(3)
+  act(s, { type: 'stream/senses', mic: 'level', camera: false })
+  s.clock.day = day
+  buildTo(s, points)
+  goLive(s)
+  act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/air', pane: 'gacha', zone: 'fill' })
+  return s
+}
 
-    const gacha = codeStream()
-    act(gacha, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/air', pane: 'gacha', zone: 'fill' })
-    playSec(gacha, 40, lively)
-    expect(gacha.audience.share.terminal).toBe(0)
-    expect(gacha.guests.buzz).toBe(0)
+/** The pace that publishes on the last day: points a day. */
+const PACE = TIERS[6]!.points / CLOCK.lastDay
+
+// (user, 2026-12-15) "It's sort of an incentive to take some time and just take advantage of it: go and make your
+// own game." The meter fills with time live, faster the further the build is behind its pace and the longer code has
+// been off the stream.
+describe('the guest meter', () => {
+  it('fills with live time alone, even on pace with code on stream', () => {
+    const s = codeStream()
+    playSec(s, 40, lively)
+    expect(behindPace(s)).toBe(0)
+    expect(offStream(s)).toBe(0)
+    expect(s.guests.meter).toBeCloseTo(40 * T.fillPerSec, 1)
   })
 
-  // Regression (integrate2): the guests counted moments of kind 'agent', a stand-in no system opens, so the agents'
-  // own moments on stream (a first swarm, a steer, an explosion) never filled the meter.
-  it('grows by reacting to an agent moment chat saw, and by a new tier shown on stream', () => {
-    const s = codeStream(2)
-    s.guests.buzz = 10
-    s.audience.interest = 40 // under 50: code alone adds nothing
-    s.agents.cards.push('swarm')
-    s.agents.harnesses = [presetHarness('SWARM IT', s.agents.cards, s.agents.strap)]
-    const prompt: Action[] = [
-      { type: 'agents/chip', term: 1, chip: 1 },
-      { type: 'agents/mash', term: 1, keys: 30 },
-      { type: 'agents/send', term: 1 },
-    ]
-    act(s, ...prompt)
-    expect(drainOutbox(s)).toContainEqual({ type: 'agents/moment', kind: 'firstSwarm', term: 1, seen: true })
-    act(s, { type: 'stream/emote', expr: 'happy' })
-    expect(s.guests.buzz).toBeCloseTo(13, 5)
-    reachTier(s, 3)
-    playSec(s, 0.1)
-    expect(s.guests.buzz).toBeCloseTo(21, 1)
+  it('fills faster the longer code has been off the stream', () => {
+    const on = codeStream()
+    const off = codeStream()
+    act(off, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/air', pane: 'gacha', zone: 'fill' })
+    playSec(on, T.offFullSec + 60, lively)
+    playSec(off, T.offFullSec + 60, lively)
+    expect(offStream(off)).toBe(1)
+    expect(off.guests.meter - on.guests.meter).toBeGreaterThan(30 * T.offPerSec)
+    act(off, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
+    playSec(off, 1, lively)
+    expect(offStream(off)).toBe(0) // code back on stream: the count starts again
+  })
+
+  it('fills faster the further the build is behind the pace that publishes by day 20', () => {
+    const onPace = gachaStream(6, 5 * PACE)
+    const behind = gachaStream(6, 4 * PACE)
+    const farBehind = gachaStream(6, 0)
+    for (const s of [onPace, behind, farBehind]) playSec(s, 60, both(lively, spinning))
+    expect(behindPace(onPace)).toBeLessThan(0.1)
+    expect(behindPace(behind)).toBeCloseTo(1 - 4 / (5 + behind.clock.sec / CLOCK.liveSec), 2) // the share missing
+    expect(behindPace(farBehind)).toBe(1)
+    expect(behind.guests.meter).toBeGreaterThan(onPace.guests.meter + 1.5)
+    expect(farBehind.guests.meter).toBeGreaterThan(behind.guests.meter + 3)
+  })
+
+  // Regression (verify-events-w3c-r1): counted in days behind, a build 5% short of the pace was 0.5 days behind by
+  // day 10 and 0.9 by day 18, so it filled the meter two to three times as fast as on pace, and one 40% short got the
+  // rate of a player who never codes.
+  it('reads a build a little short of the pace as a little behind, however late in the run', () => {
+    const early = gachaStream(4, 0.9 * 3 * PACE)
+    const late = gachaStream(18, 0.9 * 17 * PACE)
+    expect(behindPace(early)).toBeCloseTo(0.1, 2)
+    expect(behindPace(late)).toBeCloseTo(0.1, 2)
+  })
+
+  it('does not count the first minutes of a run, before anything could be built, as a run thrown away', () => {
+    const s = gachaStream(1, 0)
+    playSec(s, 60, both(lively, spinning))
+    expect(behindPace(s)).toBeLessThan(0.1)
+  })
+
+  it('stands still while a guest is on call and while their email waits', () => {
+    const s = codeStream()
+    invited(s)
+    playSec(s, 20, lively)
+    expect(s.guests.meter).toBe(100)
+    accept(s)
+    playSec(s, 20, lively)
+    expect(s.guests.meter).toBe(0)
   })
 })
 
-describe("Tibo's email", () => {
-  it('comes when buzz is full, once the game reaches tier 3', () => {
-    const early = codeStream(2)
-    early.guests.buzz = 100
-    playSec(early, 20, talking)
-    expect(early.inbox.mail.some((m) => m.kind === 'invite')).toBe(false)
-    reachTier(early, 3)
-    playSec(early, 0.2, talking)
-    const m = early.inbox.mail.find((x) => x.kind === 'invite')!
-    expect(MAIL_BY_ID[m.def]!.from.name).toBe('Tibo')
-    expect(m.due).toBeCloseTo(m.at + 60, 5)
+describe("the guest's email", () => {
+  // (user, 2026-12-15) "So the email no longer waits for tier 3 or for code on stream."
+  it('comes when the meter is full, from the guest whose turn it is, with no tier and no code on stream', () => {
+    const s = gachaStream(1, 0)
+    s.guests.meter = 99.99
+    playSec(s, T.inviteNextStreamSec + 1, both(lively, spinning))
+    const m = s.inbox.mail.find((x) => x.kind === 'invite')!
+    expect(MAIL_BY_ID[m.def]!.from.name).toBe(ROSTER[0].id)
+    expect(MAIL_BY_ID[m.def]!.guest).toBe(ROSTER[0].id)
+    expect(s.audience.inputs.tier).toBe(0)
   })
 
   it('waits for the next stream when the visit would not fit before midnight', () => {
     const s = codeStream()
     playSec(s, 200, talking)
-    s.guests.buzz = 100
+    s.guests.meter = 100
     playUntil(s, () => false, talking)
     expect(s.inbox.mail.some((m) => m.kind === 'invite')).toBe(false)
     act(s, { type: 'clock/nextDay' }, { type: 'clock/goLive' })
@@ -113,23 +151,24 @@ describe("Tibo's email", () => {
     expect(s.inbox.mail.some((m) => m.kind === 'invite')).toBe(true)
   })
 
-  it('turned down, drops buzz to 60, and they ask again when it refills', () => {
+  it('turned down, drops the meter to half, and the next guest writes when it refills', () => {
     const s = codeStream()
     invited(s)
     const m = s.inbox.mail.find((x) => x.kind === 'invite')!
     act(s, { type: 'inbox/open', id: m.id }, { type: 'inbox/choose', id: m.id, choice: 1 })
-    expect(s.guests.buzz).toBe(60)
-    s.guests.buzz = 99.99
+    expect(s.guests.meter).toBe(50)
+    s.guests.meter = 99.99
     playSec(s, 2, talking)
     const invites = s.inbox.mail.filter((x) => x.kind === 'invite').map((x) => x.def)
-    expect(invites).toEqual(['guests-invite', 'guests-invite-again'])
+    expect(invites).toEqual([`invite-${ROSTER[0].id}`, `invite-${ROSTER[1].id}`])
   })
 
   it('let lapse, does the same as turning it down', () => {
     const s = codeStream()
     invited(s)
     playSec(s, 61, talking)
-    expect(s.guests.buzz).toBeLessThanOrEqual(61)
+    expect(s.guests.meter).toBeLessThanOrEqual(51)
+    expect(s.guests.next).toBe(ROSTER[1].id)
     expect(onCall(s)).toBe(false)
   })
 })
@@ -158,7 +197,8 @@ describe('the visit', () => {
     const events: GameEvent[] = playUntil(s, (x) => !onCall(x), answering)
     expect(s.clock.sec - start).toBeCloseTo(180, 0)
     const lines = events.filter((e) => e.type === 'guests/line')
-    expect(lines.length).toBe(GUEST_LINES.length)
+    expect(lines.length).toBe(1 + Math.floor((180 - T.lineWindow - T.firstLineSec) / T.lineEvery))
+    expect(new Set(lines.map((e) => e.guest))).toEqual(new Set([ROSTER[0].id]))
     expect(events.filter((e) => e.type === 'guests/answered' && e.right)).toHaveLength(lines.length)
     playUntil(s, () => false, lively)
     const bonus = s.audience.today.bonusFans
@@ -220,19 +260,20 @@ describe('the visit', () => {
   })
 
   // Regression (verify-mail-w2-r1): the curated goodbyes were never said; the call just ended.
-  it('ends with each guest\'s goodbye: chat hears it, and the tiles keep it a moment', () => {
+  it('ends with the guest\'s goodbye: chat hears it, and the tile keeps it a moment', () => {
     const s = codeStream()
     invited(s)
     accept(s)
     const events = playUntil(s, (x) => !onCall(x), answering)
     const byes = events.filter((e) => e.type === 'guests/bye')
-    expect(byes.map((e) => [e.guest, e.text])).toEqual(GUEST_GOODBYES.map((l) => [l.guest, l.text]))
+    const bye = GUEST_PARTS[ROSTER[0].id].bye[0]!
+    expect(byes.map((e) => [e.guest, e.text])).toEqual([[bye.guest, bye.text]])
     expect(events.indexOf(byes.at(-1)!)).toBeLessThan(events.findIndex((e) => e.type === 'guests/leave'))
-    expect(farewell(s)).toEqual(GUEST_GOODBYES)
+    expect(farewell(s)).toEqual(bye)
     playSec(s, T.byeSec - 0.5, lively)
-    expect(farewell(s)).toEqual(GUEST_GOODBYES)
+    expect(farewell(s)).toEqual(bye)
     playSec(s, 0.6, lively)
-    expect(farewell(s)).toEqual([])
+    expect(farewell(s)).toBeNull()
   })
 
   it('ends at midnight with the stream: nothing runs overnight', () => {
@@ -243,5 +284,90 @@ describe('the visit', () => {
     expect(onCall(s)).toBe(false)
     expect(s.audience.inputs.guests).toBe(false)
     expect(s.audience.lifts).toEqual({})
+  })
+})
+
+// (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat" and "It doesn't have to be
+// both at once": one guest an event, never two events at once, and the guests take turns.
+describe('the roster', () => {
+  /** Accept each email as it comes and answer every line, until `n` events have been and gone. */
+  function events(n: number): GameEvent[] {
+    const s = codeStream()
+    const all: GameEvent[] = []
+    for (let i = 0; i < n; i++) {
+      invited(s)
+      accept(s)
+      all.push(...playUntil(s, (x) => !onCall(x), answering))
+      if (s.clock.sec > 120) act(s, { type: 'clock/endStream' }, { type: 'clock/nextDay' }, { type: 'clock/goLive' })
+    }
+    return all
+  }
+
+  it('brings one guest an event, never two at once, each in turn before anyone comes twice', () => {
+    const all = events(ROSTER.length + 2)
+    const came = all.filter((e) => e.type === 'guests/arrive').map((e) => e.guest)
+    expect(came).toEqual([...ROSTER.map((g) => g.id), ROSTER[0].id, ROSTER[1].id])
+    let on: string | null = null
+    for (const e of all) {
+      if (e.type === 'guests/arrive') {
+        expect(on).toBeNull()
+        on = e.guest
+      } else if (e.type === 'guests/leave') on = null
+      else if (e.type === 'guests/line') expect(e.guest).toBe(on)
+    }
+  })
+
+  it('starts no second event over one already on', () => {
+    const s = codeStream()
+    invited(s)
+    accept(s)
+    const guest = s.guests.visit!.guest
+    startVisit(s, { guest: ROSTER[3].id, seconds: 180, credit: 15_000, interest: 15, workers: 8 })
+    expect(s.guests.visit!.guest).toBe(guest)
+    expect(s.guests.visits).toBe(1)
+    expect(s.money.credit).toBe(15_000)
+  })
+})
+
+// (user, 2026-12-15) "if you can't find the guest lines, that's fine. They don't really matter other than as
+// references to the actual event." Each guest still has enough to say for two full events without repeating a word.
+describe('what the guests say', () => {
+  it('lasts each guest two full events, every line answered at once, without a repeat', () => {
+    for (const g of ROSTER) {
+      const s = codeStream()
+      const said: string[] = []
+      for (let i = 0; i < 2; i++) {
+        s.guests.next = g.id
+        s.guests.meter = 99.99
+        playUntil(s, (x) => x.inbox.mail.some((m) => m.kind === 'invite' && m.state === 'unread'), talking, 30)
+        accept(s)
+        const events = playUntil(s, (x) => !onCall(x), answering)
+        said.push(...events.flatMap((e) => (e.type === 'guests/line' || e.type === 'guests/bye' ? [e.line] : [])))
+        act(s, { type: 'clock/endStream' }, { type: 'clock/nextDay' }, { type: 'clock/goLive' })
+      }
+      const perEvent = 2 + Math.floor((180 - T.lineWindow - T.firstLineSec) / T.lineEvery) // lines and the goodbye
+      expect(said.length, g.id).toBe(2 * perEvent)
+      expect(new Set(said).size, `${g.id}: ${said.join(' ')}`).toBe(said.length)
+    }
+  })
+
+  it('names the guest who came in chat as they arrive and leave', () => {
+    const s = codeStream()
+    invited(s)
+    accept(s)
+    const guest = s.guests.visit!.guest.toLowerCase()
+    /** Chat's own lines naming the guest, posted while `sec` more seconds play. */
+    const naming = (sec: number, script: (x: GameState) => void): number => {
+      const seen = new Set<number>()
+      playSec(s, sec, (x) => {
+        script(x)
+        for (const l of x.chat.log)
+          if (l.kind === 'msg' && l.paint !== 'guest' && l.text.toLowerCase().includes(guest)) seen.add(l.id)
+      })
+      return seen.size
+    }
+    expect(naming(5, answering)).toBeGreaterThan(0)
+    playUntil(s, (x) => !onCall(x), answering)
+    expect(naming(5, lively)).toBeGreaterThan(0)
   })
 })

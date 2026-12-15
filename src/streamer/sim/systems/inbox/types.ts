@@ -13,8 +13,14 @@ export interface MailVars {
   inboxSec: number
 }
 
-/** unread, then read once opened; done once a choice was taken; lapsed when its own clock ran out first. */
+/** unread, then read once opened; done once a choice was taken; lapsed when its clock ran out first. */
 export type MailState = 'unread' | 'read' | 'done' | 'lapsed'
+
+/** When a waiting mail lapses: a stream day and a clock second on it. */
+export interface Due {
+  day: number
+  sec: number
+}
 
 export interface Mail {
   id: number
@@ -23,7 +29,7 @@ export interface Mail {
   day: number
   at: number // clock sec it arrived; -1 overnight
   state: MailState
-  due: number | null // clock sec its own clock runs out (a milestone bonus, the guests' invite)
+  due: Due // every mail has one: the end of its stream day, or sooner by a clock of its own (dueOf)
   vars: MailVars // what its placeholders say, as the numbers were when it arrived
   chose: number | null // the index of the choice taken
   typed: number // characters of its reply mashed so far
@@ -69,6 +75,7 @@ export type Deal = AdRead | OnAirDeal | OffAirDeal
 export interface InboxDay {
   arrived: number
   answered: number // a choice taken
+  lapsed: number // let run out unanswered
   paid: number // dollars mail brought: payouts and deals done (credit not counted)
   credit: number // token credit claimed
   scammed: number // dollars lost to scams

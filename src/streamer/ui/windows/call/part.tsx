@@ -1,9 +1,9 @@
 // The call layer on the live screen: `?game=streamer&only=ui-windows-call&stage=<call|bye|buzz|invite|read>`.
-// call: poteto and trq212 on call with a line open and code on stream. bye: the call just ended, their goodbyes on the
-// tiles. buzz: the meter and a sponsor's deals on the frame's edge. invite: Tibo's email just in, the inbox open.
-// read: an ad read under way. Still unless `&run=1`.
+// call: a guest on call with a line open and code on stream. bye: the call just ended, the goodbye on the tile. buzz:
+// the meter and a sponsor's deals on the frame's edge. invite: the guest's email just in, the inbox open. read: an ad
+// read under way. `&guest=<n>` brings the roster's nth guest instead of the first. Still unless `&run=1`.
 import { useEffect } from 'react'
-import { MAIL_BY_ID } from '../../../content/mail'
+import { MAIL_BY_ID, ROSTER } from '../../../content/mail'
 import { createGame, dispatch, step } from '../../../sim/core'
 import { feedAudience } from '../../../sim/systems/audience'
 import { deliver } from '../../../sim/systems/inbox'
@@ -42,7 +42,7 @@ function setUp(stage: string): GameState {
   dispatch(s, { type: 'clock/goLive' })
   tick(s, 40)
   if (stage === 'buzz' || stage === 'read') {
-    s.guests.buzz = 64
+    s.guests.meter = 64
     s.guests.told = 50
     take(s, 'throne-seat')
     take(s, 'juicer-energy')
@@ -53,7 +53,8 @@ function setUp(stage: string): GameState {
     }
     return s
   }
-  s.guests.buzz = 100
+  s.guests.meter = 100
+  s.guests.next = ROSTER[Number(query().get('guest') ?? 0) % ROSTER.length]!.id
   tick(s, 6)
   const invite = s.inbox.mail.find((m) => m.kind === 'invite')!
   dispatch(s, { type: 'inbox/open', id: invite.id })

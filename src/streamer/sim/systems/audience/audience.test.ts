@@ -63,11 +63,11 @@ describe('what each source is worth (stream.md 3)', () => {
     expect(sourceValue(s, 'overlock')).toBeLessThan(sourceValue(s, 'empty'))
   })
 
-  it('with the guests in chat code is worth at least 1.7, and their leaving freshens it', () => {
+  it('with a guest in chat code is worth at least guestsCode, and their leaving freshens it', () => {
     const s = newGame()
     s.audience.novelty.code = 0.2
     feedAudience(s, { guests: true })
-    expect(sourceValue(s, 'terminal')).toBe(1.7)
+    expect(sourceValue(s, 'terminal')).toBe(AUDIENCE.guestsCode)
     act(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
     goLive(s)
     playSec(s, 60, talking)

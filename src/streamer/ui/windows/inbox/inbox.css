@@ -291,6 +291,16 @@
 .sm-mail-due.late {
   color: #c2273a;
 }
+/* (user, 2026-12-15) Every waiting mail says when it is due: quiet until its last minute, when the ring takes over. */
+.sm-mail-dueby {
+  flex: none;
+  color: var(--sm-ink-3);
+  font-size: var(--t-11);
+  font-weight: 600;
+}
+.sm-mail-dueby.today {
+  color: var(--sm-ink-2);
+}
 
 /* ---------- the open mail ---------- */
 .sm-mail-read {
@@ -473,7 +483,7 @@
   line-height: 1.45;
 }
 
-/* Tibo's email: the lilac grant card. */
+/* The guests' email: the lilac grant card. */
 .sm-mail-grant {
   margin-top: 4px;
   padding: 14px;
