@@ -2,10 +2,12 @@
 // calibration, the two faces the camera needs to see, and what the keyboard does instead while a sense is off. The
 // bench's gear section and the top bar's microphone and camera icons draw this same panel. Every switch is an action
 // (stream/senses, stream/calibrate): the bridge follows the sim, so a script turns a sense on the way this button does.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { XqcFace } from '../../senses/avatar/XqcFace'
 import { SENSES } from '../../sim/systems/senses'
+import type { Calibration } from '../../senses/voice/types'
+import type { Mic, SensesAction, SensesConfig } from '../../sim/systems/senses/types'
 import type { GameState } from '../../sim/types'
 import { act, useGame } from '../store'
 import { keyCap } from '../KeyCap'
@@ -106,10 +108,19 @@ function Row(props: {
 }
 
 /** The microphone's level now, as bars, and the calibration: "say hi to chat" in your normal voice. */
-function VoiceExtras() {
+function VoiceExtras({ config, speechOffered }: { config: SensesConfig; speechOffered: boolean }) {
   const fill = useRef<HTMLElement>(null)
   const cal = useRef<HTMLSpanElement>(null)
+  // A failed calibration, until the player picks a way on or calibrates again.
+  const [failed, setFailed] = useState<Extract<Calibration, { phase: 'failed' }> | null>(null)
+  const shown = useRef<Calibration | null>(null)
   useFrame(() => {
+    const now = voiceCalibration()
+    if (now !== shown.current) {
+      shown.current = now
+      if (now?.phase === 'failed') setFailed(now)
+      else if (now?.phase === 'listening' || now?.phase === 'done') setFailed(null)
+    }
     const r = voiceReading()
     if (fill.current) fill.current.style.width = `${Math.round(100 * Math.min(1, r?.level ?? 0))}%`
     if (fill.current) fill.current.classList.toggle('talk', !!r?.talking)
@@ -123,7 +134,7 @@ function VoiceExtras() {
             ? `Listening: ${Math.round((100 * c.heardMs) / c.needMs)}% of your normal voice heard.`
             : c.phase === 'done'
               ? 'Calibrated to your normal voice.'
-              : 'Heard too little. Try again, talking the whole time.'
+              : 'Not calibrated: yells are judged against an ordinary voice.'
   })
   return (
     <div className="sm-gear-extras">
@@ -138,6 +149,72 @@ function VoiceExtras() {
         </button>
         <span className="sm-gear-note" ref={cal} />
       </div>
+      {failed && (
+        <CalibrationFailed failed={failed} ways={waysOn(config, speechOffered)} onPick={() => setFailed(null)} />
+      )}
+    </div>
+  )
+}
+
+const sec = (ms: number): string => (ms / 1000).toFixed(1)
+
+/** A way on from a failed calibration: its button, what it does in a few words, and its action (none: carry on).
+ *  Picking any of them closes the notice. */
+export interface WayOn {
+  label: string
+  note: ReactNode
+  action: SensesAction | null
+}
+
+/** The ways on, in order. Speech is offered while the microphone is a meter and speech has not already failed. */
+export function waysOn(config: SensesConfig, speechOffered: boolean): WayOn[] {
+  const mic = (to: Mic): SensesAction => ({ type: 'stream/senses', mic: to, camera: config.camera })
+  return [
+    { label: 'Try again', note: 'Talk the whole time, in your normal voice.', action: { type: 'stream/calibrate', sense: 'voice' } },
+    { label: 'Go on without it', note: 'Yells are judged against an ordinary voice.', action: null },
+    ...(speechOffered && config.mic === 'level'
+      ? [{ label: 'Use speech', note: 'Names by voice hears your words, whatever your voice.', action: mic('speech') }]
+      : []),
+    {
+      label: 'Use the keys',
+      note: (
+        <>
+          The microphone goes off. <kbd className="sm-key">{keyCap('chat')}</kbd> opens the Say box.
+        </>
+      ),
+      action: mic('off'),
+    },
+  ]
+}
+
+/**
+ * "Say hi to chat" heard too little: say so, and the ways on. The meter misses some voices (a bass voice under 75 Hz,
+ * notes/voicefix-open-defects.json): a player whose voice it cannot hear must not be stuck here.
+ */
+export function CalibrationFailed(props: { failed: Extract<Calibration, { phase: 'failed' }>; ways: WayOn[]; onPick: () => void }) {
+  const { failed, ways, onPick } = props
+  return (
+    <div className="sm-gear-failed" role="alert" data-calibration="failed">
+      <p className="sm-gear-status bad">
+        It heard {sec(failed.heardMs)} s of your voice and needs {sec(failed.needMs)} s. The meter misses some voices,
+        deep ones most.
+      </p>
+      <ul className="sm-gear-ways">
+        {ways.map((w) => (
+          <li key={w.label}>
+            <button
+              className="sm-gear-btn"
+              onClick={() => {
+                if (w.action) act(w.action)
+                onPick()
+              }}
+            >
+              {w.label}
+            </button>
+            <span className="sm-gear-note">{w.note}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -258,7 +335,7 @@ export function GearPanel({ focus }: { focus?: SenseKind }) {
         focus={focus === 'voice'}
         onFlip={() => set(micOn ? 'off' : 'level', c.camera)}
       >
-        {micOn && <VoiceExtras />}
+        {micOn && <VoiceExtras config={c} speechOffered={!isFailed(st.speech)} />}
       </Row>
       <Row
         kind="speech"
