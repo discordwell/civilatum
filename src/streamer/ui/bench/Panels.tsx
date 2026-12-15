@@ -1,0 +1,273 @@
+// The bench's panels around the harness: today's goal note, yesterday, the gauges of the strap in front of you and its
+// receipts, the binder of cards, and the rail with the layout to go live with, the terminals and other units' sections.
+import { useMemo } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { TIERS } from '../../builds'
+import { STRAPS, UNLOCKS, compile, gauges, peakAgents, RAW } from '../../sim/systems/agents'
+import type { CardKind, Harness } from '../../sim/systems/agents/types'
+import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
+import { TOTAL_POINTS } from '../../sim/systems/build'
+import type { PresetSlot } from '../../sim/systems/desk/types'
+import type { GameState } from '../../sim/types'
+import { fmtInt, fmtMoney } from '../format'
+import { Thumb } from '../live/TopBar'
+import { act } from '../store'
+import { Card } from './Card'
+import type { BenchSection } from './sections'
+import { CARD_ORDER, cardStatus, goals } from './view'
+
+const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
+const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(5 - n)
+
+/** His real note, in Paint (research/timeline): today's open features, and yesterday in one line. */
+export function GoalNote({ s }: { s: GameState }) {
+  const list = goals(s)
+  const shown = list.slice(0, 5)
+  const b = s.build.yesterday
+  const spent = s.money.yesterday ? s.money.yesterday.spent.tokens + s.money.yesterday.creditUsed : 0
+  return (
+    <section className="bn-note-paper" aria-label="Daily goal">
+      <h2>DAILY AI SLOP GOAL:</h2>
+      <ul>
+        {shown.map((g) => (
+          <li key={g.id} className={g.built ? 'built' : ''}>
+            <span>{g.name}</span>
+            <small>{g.built ? 'PLAY IT' : g.stars > 0 ? stars(g.stars) : 'NEW'}</small>
+          </li>
+        ))}
+        {list.length === 0 && <li>PUBLISH IT</li>}
+      </ul>
+      {list.length > shown.length && <p className="more">{`AND ${list.length - shown.length} MORE`}</p>}
+      {b && <p>{`${fmtInt(b.points)} POINTS · ${fmtMoney(spent)} · ${b.filed} ${b.filed === 1 ? 'BUG' : 'BUGS'} FILED`}</p>}
+    </section>
+  )
+}
+
+export function Yesterday({ s }: { s: GameState }) {
+  const a = s.audience.yesterday
+  const m = s.money.yesterday
+  const b = s.build.yesterday
+  if (!a || !m || !b)
+    return (
+      <section className="bn-panel bn-yday">
+        <h2>Yesterday</h2>
+        <p className="bn-dim">Day 1. Nothing to look back on yet.</p>
+      </section>
+    )
+  const earned = Object.values(m.income).reduce((x, y) => x + y, 0)
+  const tokens = m.spent.tokens + m.creditUsed
+  const from = Math.max(0, s.build.points - b.points)
+  return (
+    <section className="bn-panel bn-yday">
+      <h2>Yesterday</h2>
+      <dl>
+        <div>
+          <dt>Peak</dt>
+          <dd>
+            {fmtInt(a.peakViewers)} <small>viewers</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Earned</dt>
+          <dd className="up">+{fmtMoney(earned)}</dd>
+        </div>
+        <div>
+          <dt>Tokens</dt>
+          <dd className="down">−{fmtMoney(tokens)}</dd>
+        </div>
+        <div>
+          <dt>VIBESLOP</dt>
+          <dd>
+            {pct(from)} <small>to</small> {pct(s.build.points)}
+          </dd>
+        </div>
+        <div>
+          <dt>Bugs</dt>
+          <dd>
+            {b.filed} <small>filed</small> {b.stamped} <small>stamped</small>
+          </dd>
+        </div>
+      </dl>
+      {b.tierTo > b.tierFrom && <p className="bn-dim">{`New build: ${TIERS[b.tierTo]!.title}.`}</p>}
+    </section>
+  )
+}
+
+interface Meter {
+  label: string
+  value: string
+  of: number // the harness's figure against raw's: 1 is raw
+  better: 'more' | 'less'
+}
+
+/** A gauge's bar: raw sits at 40%, so a harness twice as much as raw fills 80%. */
+const fill = (of: number): number => Math.max(0.03, Math.min(1, 0.4 * of))
+
+export interface Measured {
+  g: GaugeReadout
+  raw: GaugeReadout
+}
+
+/** 400 seeded jobs of the strap and of a raw prompt, in today's mode (a few milliseconds), kept per arrangement. */
+export function useGauges(s: GameState, h: Harness): Measured {
+  const a = s.agents
+  const key = `${h.head}|${h.slots.join()}|${a.fast}|${a.caching}|${a.cap}|${a.strap}|${a.cards.length}`
+  return useMemo(() => {
+    const opts = { fast: a.fast, caching: a.caching, cap: a.cap }
+    const conductor = h.head && a.cards.includes('conductor') && STRAPS[a.strap].head
+    return { g: gauges(h, { ...opts, conductor }), raw: gauges(RAW, opts) }
+  }, [key]) // the key names everything the gauges read
+}
+
+/** The four gauges (harness.md 8): what this arrangement does per job and per 1,000 points, against a raw prompt. */
+export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
+  const a = s.agents
+  const { g, raw } = m
+  const runs = compile(h).some((st) => st.kind === 'build')
+  if (!runs)
+    return (
+      <div className="bn-gauges none">
+        <p>No Builder on this strap: it cannot run.</p>
+      </div>
+    )
+  const meters: Meter[] = [
+    { label: 'Speed', value: `${g.perSec.toFixed(1)} pts/s`, of: g.perSec / raw.perSec, better: 'more' },
+    { label: 'Cost', value: `$${g.costPerPoint.toFixed(2)} a point`, of: g.costPerPoint / raw.costPerPoint, better: 'less' },
+    { label: 'Bugs', value: `${g.bugsPer1000.toFixed(1)} per 1k pts`, of: g.bugsPer1000 / raw.bugsPer1000, better: 'less' },
+    {
+      label: 'Hands',
+      value: `${Math.round(g.handsPer1000)} s per 1k pts`,
+      of: g.handsPer1000 / Math.max(raw.handsPer1000, 1e-9),
+      better: 'less',
+    },
+  ]
+  const need = peakAgents(h)
+  return (
+    <div className="bn-gauges">
+      {meters.map((m) => (
+        <div key={m.label} className={`bn-gauge ${(m.better === 'more' ? m.of >= 1 : m.of <= 1) ? 'good' : 'worse'}`}>
+          <span className="bn-gauge-label">{m.label}</span>
+          <b>{m.value}</b>
+          <span className="bn-meter">
+            <i style={{ width: `${100 * fill(m.of)}%` }} />
+            <em style={{ left: '40%' }} title="Raw prompt" />
+          </span>
+          <small>{m.of >= 0.995 && m.of <= 1.005 ? 'same as raw' : `${m.of.toFixed(1)}× raw`}</small>
+        </div>
+      ))}
+      <p className={`bn-job${need > a.cap ? ' warn' : ''}`}>
+        {`A job ${Math.round(g.sec)} s · ${need} of ${a.cap} agents`}
+      </p>
+    </div>
+  )
+}
+
+/** Yesterday's work on this strap (harness.md 8: receipts under each strap). */
+export function Receipts({ s, index }: { s: GameState; index: number }) {
+  const r = s.agents.yesterday?.byHarness[index + 1]
+  if (!r || r.jobs === 0) return <p className="bn-receipts bn-dim">No receipts from this strap yesterday.</p>
+  return (
+    <p className="bn-receipts">
+      <span>Yesterday</span>
+      {`${r.jobs} job${r.jobs === 1 ? '' : 's'} · ${fmtInt(r.points)} points · ${fmtMoney(r.cost)} · ${r.bugs} bugs`}
+    </p>
+  )
+}
+
+/** Every card: owned ones face up to drag or click into a sleeve, the shop's with a price, later ones by their build. */
+export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEvent, card: CardKind): void }) {
+  const strap = STRAPS[s.agents.strap]
+  return (
+    <section className="bn-binder" data-binder aria-label="Your cards">
+      <header>
+        <h2>Your cards</h2>
+      </header>
+      <div className="bn-binder-row">
+        {CARD_ORDER.map((c) => {
+          const st = cardStatus(s, c)
+          const u = UNLOCKS.find((x) => x.id === c)
+          if (st === 'owned')
+            return (
+              <div key={c} className="bn-pocket" onPointerDown={(e) => onGrab(e, c)}>
+                <Card card={c} size="small" />
+              </div>
+            )
+          return (
+            <div key={c} className={`bn-pocket ${st}`}>
+              <Card card={c} size="small" className={st} />
+              <span className="bn-price">
+                {st === 'open' ? `${fmtMoney(u!.price)} in the shop` : `At ${TIERS[u!.tier]!.title}`}
+              </span>
+            </div>
+          )
+        })}
+        <span className="bn-gap" />
+        <div className="bn-gear">
+          <span className="bn-swatch" />
+          <b>{strap.name}</b>
+          <small>{`${strap.slots} sleeves${strap.head ? ', head ring' : ''}`}</small>
+        </div>
+        <div className="bn-gear">
+          <span className="bn-cap">{s.agents.cap}</span>
+          <b>Worker cap</b>
+          <small>agents at once</small>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** The rail: the layout to go live with, how many terminals, and the sections other units add. */
+export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSection[] }) {
+  const pick = (slot: PresetSlot): void => {
+    if (s.desk.presets[slot]) act({ type: 'desk/preset', slot })
+  }
+  const terms = s.agents.terminals
+  const idle = [...terms].reverse().find((t) => !t.job && !t.auto)
+  return (
+    <aside className="bn-rail">
+      <section className="bn-panel">
+        <h2>Go live with</h2>
+        <div className="bn-layouts">
+          {s.desk.presets.map((layout, i) => (
+            <button
+              key={i}
+              className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
+              onClick={() => pick(i as PresetSlot)}
+              disabled={!layout}
+            >
+              {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
+              <kbd className="sm-key">{i + 1}</kbd>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="bn-panel bn-terms">
+        <h2>Terminals</h2>
+        <div className="bn-term-row">
+          {[1, 2, 3, 4].map((n) => (
+            <span key={n} className={`bn-term${terms.some((t) => t.id === n) ? ' on' : ''}`}>
+              {n}
+            </span>
+          ))}
+          <button
+            onClick={() => idle && terms.length > 1 && act({ type: 'agents/close', term: idle.id })}
+            disabled={!idle || terms.length <= 1}
+            aria-label="One terminal fewer"
+          >
+            −
+          </button>
+          <button onClick={() => act({ type: 'agents/open' })} disabled={terms.length >= 4} aria-label="Another terminal">
+            +
+          </button>
+        </div>
+      </section>
+      {sections.map(({ name, title, Section }) => (
+        <section key={name} className="bn-panel bn-section" data-section={name}>
+          <h2>{title}</h2>
+          <Section />
+        </section>
+      ))}
+    </aside>
+  )
+}

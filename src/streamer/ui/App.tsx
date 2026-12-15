@@ -5,7 +5,8 @@ import { fitStage } from '../../ui/kit/Stage'
 import { Root } from './Root'
 import { installKeys } from './keys'
 import { LiveScreen } from './live/LiveScreen'
-import { Bench, Ended, Paused, Summary } from './screens/Screens'
+import { BenchScreen } from './bench/BenchScreen'
+import { Ended, Paused, Summary } from './screens/Screens'
 import { pauseStream, startTicker, useGame } from './store'
 
 /** Below this stage scale chat's 12 px text comes out under 9 px: the desk asks for a bigger window (look.md 1). */
@@ -16,7 +17,7 @@ export function PhaseScreen() {
   const s = useGame()
   switch (s.clock.phase) {
     case 'bench':
-      return <Bench />
+      return <BenchScreen />
     case 'live':
       return (
         <>
