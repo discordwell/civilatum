@@ -335,7 +335,7 @@ function CalibrationState({ cal }: { cal: Calibration }) {
     return (
       <p className="sv-cal-state sv-good">
         Your normal voice: {cal.normalDb.toFixed(1)} dB{cal.pitchHz ? ` at ${cal.pitchHz} Hz` : ''}. A yell is{' '}
-        {VOICE_TUNING.yellOverDb} dB over it and pitched up.
+        {VOICE_TUNING.yellOverDb} dB over it, held for {VOICE_TUNING.yellHoldMs / 1000} s.
       </p>
     )
   }
