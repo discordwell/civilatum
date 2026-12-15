@@ -47,12 +47,16 @@ export function mailToast(ev: GameEvent, s: GameState): ToastInput | null {
       }
     case 'guests/missed':
       return { title: VISIT_TEXT.missToast.replace('{name}', ev.guest), tone: 'bad' }
-    case 'guests/meter':
+    case 'guests/meter': {
+      // Full, the meter no longer says the guest drops by when it fills (verify-events-w3c-r1). The email's own toast
+      // comes in the same tick; an email that waits for the next stream says so here.
+      if (ev.step === 100 && s.guests.invite !== 'due') return null
       return {
         title: VISIT_TEXT.meterToast.replace('{step}', String(ev.step)),
-        detail: VISIT_TEXT.meterLine.replace('{name}', ev.guest),
+        detail: (ev.step === 100 ? VISIT_TEXT.meterDue : VISIT_TEXT.meterLine).replace('{name}', ev.guest),
         tone: 'info',
       }
+    }
     default:
       return null
   }
