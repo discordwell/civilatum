@@ -41,20 +41,46 @@ statistics the tone test rests on. Real voices hold their pitch within 0.05 semi
 and `say` voices on 4 to 26%. Through the whole meter, the real recordings read as talking for 85 to 94% of their
 speech, with no false yells.
 
+These clips proved too clean: the first version read their music as 0% talk and real game music as up to 47%. The
+results after verify-voice-r1 use that check's clips and harness (real music, the game's own audio, real typing;
+see `.drafts/streamer/notes/verify-voice-r1.md` and `fix-voice-r1.md`).
+
 ## How the meter decides
 
-- **Talking** needs voice hops: over the room by 9 dB, voiced (pitch 75 to 500 Hz, clarity 0.7 or more), inside a
-  run of 5 hops (50 ms) whose pitch glides and whose level holds within 12 dB, and not a tone. Keyboard thocks
-  reach clarity 0.65 and die away 20 to 35 dB in 50 ms. Talk starts on 5 voice hops in 100 ms and ends 400 ms
-  after the last one.
-- **A tone** is a half second in which 40% or more of the voiced hop pairs held their pitch. Real voices hold 6 to
-  25%; game music holds 74 to 90%. A run that starts with its pitch inside a 0.15 semitone sliver does not start talk.
-- **A yell** is talk 8 dB over the normal voice for 150 ms, pitched up 2 semitones; or clipping; or, once calibrated,
-  14 dB over. Without the pitch rule a line 6 dB louder than normal read as yelling 30% of its length.
+Rewritten after an independent check (verify-voice-r1, 2026-12-14) played real game music, real typing
+recordings and more voices into the first version. The first version read real 8-bit music as talking up to 47%
+of the time, a singing synth lead 98%, and missed or invented yells before calibration. "Results after
+verify-voice-r1" below gives the numbers before and after.
+
+- **The room's floor** is the quietest 30 ms of the last 3 s. A fan, a hum, and the quiet between the notes of music
+  playing from speakers all become floor; talk always has gaps between words, so it never does. A hop is active when
+  it is 9 dB over the floor.
+- **A voice hop** is active, voiced (pitch 75 to 500 Hz, clarity 0.7 or more), and in a run of voiced hops whose
+  pitch, over its last five hops (40 ms), glided 0.08 semitones a hop or more. A held note does not glide, even
+  with a pitch tracker's zig-zag on it: real voices glide in about 80% of such windows, held notes in under 10%.
+  When a run first glides, its last five hops become voice at once, so talk can start on the first syllable.
+- **A run that holds a centre is an instrument.** When a run's mean pitch over 200 ms stays within 0.2 semitones of
+  the 200 ms before, none of the rest of that run is voice. That is a vibrato around a held note; speech never holds
+  a centre that long while voiced.
+- **Music context** blocks every voice hop while either test says music is sounding. Both tests listen to every
+  periodic hop over -65 dBFS, floor or not, so music that has become the floor still counts as music.
+  - *Held pitch*: 40% or more of the voiced hop pairs of the last half second held their pitch within 0.05
+    semitones. Real voices hold 6 to 25%; game music 74 to 90%.
+  - *Semitone grid*: the voiced pitches of the last second, as phases on a one-semitone circle, agree (resultant
+    0.45 or more). Notes of a tune sit on the grid: 66 to 90% of music hops pass. A voice glides through every
+    pitch in between: 0 to 4% of clean speech hops pass.
+- **Talk** starts on 5 voice hops in 100 ms whose pitch moved past a 0.15 semitone sliver, and ends 400 ms after
+  the last voice hop.
+- **A yell** is talk 8 dB over the normal voice for 150 ms (9 before calibration), pitched up 2 semitones over the
+  usual pitch; or clipping; or 14 dB over. The pitch now is the median of the last 150 ms, short enough to see a
+  one-word yell while it lasts. Before calibration the margin counts from the louder of the learned normal and an
+  ordinary voice (-30 dBFS), so talk that was quiet and turns normal is not a yell.
 - **Normal** is the median level of talk during "say hi to chat" (1.5 s of talk within 8 s). Before that it is the
-  median of the last 3 s of talk at the usual pitch, reset at once by a jump of 12 dB at the same pitch.
+  median of the last 3 s of talk at the usual pitch.
 
 ## Processing: all off by default
+
+Measured on the first version of the meter; the choice stands.
 
 Chrome applies the processing asked for, and reports it, on its fake microphone too (`applied` in each run). Echo
 cancellation needs the page to play the sound it should remove, which `echo.mjs` does. It routes Chrome's output to
@@ -69,14 +95,48 @@ its fake device (`--disable-audio-output`), so nothing plays on the speakers.
 
 ## Where it fails
 
-Music played through a room is the weak case. With `sox reverb 60` and no echo cancellation, the chiptune read
-as talk 18% of the time; with `reverb 90`, 41%. At 15 dB under the voice, it read 16% (49% with echo cancellation).
-Reverb blurs the held notes the tone test looks for. A next feature, not built: the share of active hops that are
-voiced in each second. Real speech has unvoiced consonants (never above 0.84 in the three recordings), while music
-sits at 0.88 to 1.0. The `say` voices reach 0.98, though, so it needs real players' recordings before it can be
-trusted. Until then, the game should recommend headphones.
+- **Gacha Gamblor over the game's score** still reads as talking about a quarter of the time (from about half).
+  The peg ticks break up the held notes and the grid, so the music tests lose their evidence, and a note that bends
+  into its pitch passes for a syllable. Keeping the music verdict alive for 300 ms after it was last seen brought
+  this to 13%, but cut clean real speech from 83% to 75%, so it is not done.
+- **Talk over music from speakers** is heard later and a little less: talk starts about 0.4 s into a line instead
+  of under 0.2 s, because the music before it still sounds like music for a moment. Headphones avoid all of this.
+- **The first note after silence** can start one short talk spurt: neither music test has heard anything yet.
+- **A flat, distorted shout** (one of the synthetic yells: monotone, overdriven until its voicing breaks up) may not
+  read as talk, and so not as a yell.
+- **Before calibration**, a quiet setup (a normal voice under about -39 dBFS) gets no yells, and a loud setup that
+  starts with quiet talk can still read its first normal line as a yell. "Say hi to chat" fixes both.
 
-## Results (measure.mjs, Chrome 158, M4 Max)
+## Results after verify-voice-r1 (Chrome 158, M4 Max)
+
+The verifier's harness (`run.mjs`, `score.mjs`: Chrome's fake microphone into the part page, real time, default
+processing) on its own clips, against the first version. Real music is five 8-bit and synth pieces from Wikimedia
+Commons; the score and the sounds are the game's own, rendered from the repository; typing is five recordings of
+real keyboards from Commons. The synthetic voices are `say`, the real ones LibriSpeech and GigaSpeech test clips.
+
+| clip | first version | now |
+|---|---:|---:|
+| real music, talking (5 pieces) | 32, 0, 36, 4, 21% | 0, 0, 9, 0, 0% |
+| the same 18 dB quieter | 33, 0, 37, 7, 20% | 0, 0, 9, 0, 0% |
+| Civilatum's score, talking (calm, busy, fire, evening) | 10, 36, 16, 7% | 0, 0, 0, 5% |
+| Gacha Gamblor's sounds alone, talking | 0% | 6% |
+| Gacha Gamblor over the score, talking | 54% | 27% |
+| Overlock's shots, talking | 0% | 0% |
+| synth lead with vibrato, talking | 98% | 8% |
+| real typing, talking (Keychron, keyboard noise, laptop, computer, Model M) | 0, 0, 3, 3, 7% | 0, 0, 0, 0, 0% |
+| 14 `say` voices, talking / talk-start median | 91.5% / 79 ms | 87% / 90 ms |
+| real voices, talking | 93, 98, 92% | 93, 91, 88% |
+| quiet then normal, no calibration: runs with a false yell | 9 of 11 | 0 of 11 |
+| yells caught with no calibration (two clips) | 3/5, 3/5 | 5/5, 5/5 |
+| yells caught calibrated; false yells | 5/5, 5/5; 0 | 5/5, 5/5; 0 |
+| "Not a voice" in the pauses after lines (speech clip, part page) | 93 of 229 samples | 6 of 232 |
+| requests after the microphone opened | 0 | 0 in 24 runs |
+
+Ten more real speakers (Spoken Wikipedia, the first 16 s of each, many microphones) read as talking 83% of their
+speech offline, against 86% for the first version. With real music 12 to 14 dB under them they read 66 to 77%,
+and talk starts about 0.4 s into a line: the cost of the music tests, measured in the section above.
+
+## Results of the first version (measure.mjs, Chrome 158, M4 Max)
 
 The share of each kind of sound read as talking, per processing setting ("raw" is the default: all off), and the
 share read as yelling with no calibration. Onsets are from the start of each voice after a pause to the talk-start
