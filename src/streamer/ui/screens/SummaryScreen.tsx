@@ -11,8 +11,7 @@ import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { BUILDS, PROJECT } from '../panes'
 import { act, useGame } from '../store'
-import { Face } from '../windows/facecam/Face'
-import type { FaceExpr } from '../windows/facecam/Face'
+import { XqcFace } from '../../senses/avatar/XqcFace'
 import { GATES, useScreenKeys } from './useScreenKeys'
 import '../windows/facecam/facecam.css'
 import './summary.css'
@@ -185,7 +184,7 @@ function Happened({ s }: { s: GameState }) {
       </ul>
       <figure className="sm-sum-clip">
         <span className="cam">
-          <Face expr={clip ? (clip.expr as FaceExpr) : 'bored'} talking={false} yell={false} />
+          <XqcFace mood={!clip ? 'bored' : clip.expr === 'away' ? 'neutral' : clip.expr} label="The clip of the day" />
         </span>
         <figcaption>
           <span>{SUMMARY_TEXT.clip}</span>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { act, goLive, newGame, playSec, talking } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
-import { faceStats, heardMatch, notePromptKey, soundsLike, talkShare } from '.'
+import { SENSES, faceStats, heardMatch, notePromptKey, soundsLike, talkShare } from '.'
 
 function live(mic: 'off' | 'level' | 'speech' = 'off', camera = false): GameState {
   const s = newGame()
@@ -90,6 +90,74 @@ describe('the face', () => {
     act(s, { type: 'stream/face', expr: 'happy' })
     playSec(s, 1)
     expect(faceStats(s).swings).toBe(3) // 4 s of neutral is too long a gap
+  })
+})
+
+describe('the camera counts only big, held faces (SPEC 11)', () => {
+  const read = (s: GameState, expr: 'happy' | 'frustrated' | 'neutral', strength: number) =>
+    act(s, { type: 'stream/face', expr, strength })
+
+  it('reads a polite smile as neutral, and held ten seconds, bored', () => {
+    const s = live('off', true)
+    read(s, 'happy', SENSES.bigFace - 0.15)
+    const events = playSec(s, 5)
+    expect(s.senses.expr).toBe('neutral')
+    playSec(s, 5.3)
+    expect(s.senses.expr).toBe('bored')
+    expect(gestures(events)).toEqual([])
+  })
+
+  it('counts a big grin once it is held, and that is the reaction', () => {
+    const s = live('off', true)
+    read(s, 'happy', 0.95)
+    const early = playSec(s, SENSES.bigFaceHoldSec - 0.2)
+    expect(s.senses.expr).toBe('neutral')
+    expect(gestures(early)).toEqual([])
+    const later = playSec(s, 0.4)
+    expect(s.senses.expr).toBe('happy')
+    expect(gestures(later).map((e) => e.type === 'stream/gesture' && e.via)).toEqual(['camera'])
+  })
+
+  it('drops a grin that flashes and goes before it is held', () => {
+    const s = live('off', true)
+    read(s, 'happy', 0.95)
+    playSec(s, SENSES.bigFaceHoldSec / 2)
+    read(s, 'neutral', 0)
+    playSec(s, 3)
+    expect(faceStats(s).happy).toBe(0)
+  })
+
+  it('keeps a counted grin through a sentence while it stays over the keep line, and lets it go under it', () => {
+    const s = live('off', true)
+    read(s, 'frustrated', 0.9)
+    playSec(s, SENSES.bigFaceHoldSec + 0.2)
+    read(s, 'frustrated', SENSES.bigFaceKeep + 0.05)
+    playSec(s, 2)
+    expect(s.senses.expr).toBe('frustrated')
+    read(s, 'frustrated', SENSES.bigFaceKeep - 0.05)
+    playSec(s, 0.2)
+    expect(s.senses.expr).toBe('neutral')
+  })
+
+  it('takes a face named outright, with no strength, at once', () => {
+    const s = live('off', true)
+    act(s, { type: 'stream/face', expr: 'frustrated' })
+    expect(s.senses.camera?.shown).toBe('frustrated')
+  })
+
+  it('ticks off the gear check on the bench when each big face shows, and starts it over on calibration', () => {
+    const s = newGame()
+    act(s, { type: 'stream/senses', mic: 'off', camera: true })
+    read(s, 'happy', SENSES.bigFace - 0.1)
+    expect(s.senses.gear).toEqual({ excited: false, angry: false })
+    read(s, 'happy', SENSES.bigFace + 0.1)
+    read(s, 'frustrated', 0.9)
+    expect(s.senses.gear).toEqual({ excited: true, angry: true })
+    act(s, { type: 'stream/calibrate', sense: 'camera' })
+    expect(s.senses.gear).toEqual({ excited: false, angry: false })
+    expect(s.outbox.map((e) => e.type)).toContain('stream/calibrating')
+    goLive(s)
+    expect(s.senses.gear).toEqual({ excited: false, angry: false })
   })
 })
 

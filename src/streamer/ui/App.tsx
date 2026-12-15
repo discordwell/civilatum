@@ -8,6 +8,7 @@ import { LiveScreen } from './live/LiveScreen'
 import { EndingScreen } from './screens/EndingScreen'
 import { Bench, Paused } from './screens/Screens'
 import { SummaryScreen } from './screens/SummaryScreen'
+import { installSenses } from './senses/bridge'
 import { pauseStream, startTicker, useGame } from './store'
 
 /** Below this stage scale chat's 12 px text comes out under 9 px: the desk asks for a bigger window (look.md 1). */
@@ -67,6 +68,7 @@ function SmallWindow() {
 export function App() {
   useEffect(() => startTicker(), [])
   useEffect(() => installKeys(), [])
+  useEffect(() => installSenses(), [])
   return (
     <Root>
       <PhaseScreen />
