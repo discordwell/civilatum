@@ -43,6 +43,9 @@ function freshDay(s: GameState): AudienceDay {
     reacted: 0,
     missed: 0,
     clip: null,
+    trace: { interest: [a.interest], viewers: [a.viewers] },
+    openProgress: a.inputs.progress,
+    bonusFans: 0,
   }
 }
 
@@ -74,6 +77,8 @@ export const audienceSystem: System = {
       mood: moodOf(T.day1Interest),
       moments: [],
       bursts: [],
+      lifts: {},
+      fanBonus: 0,
       inputs: structuredClone(DEFAULT_INPUTS),
       today: undefined as unknown as AudienceDay, // onDayStart sets it
       yesterday: null,
@@ -128,7 +133,7 @@ export const audienceSystem: System = {
     if (a.deadSec >= T.deadSec) endStreamSoon(s, 'dead')
 
     // Viewers follow interest, and leave twice as fast as they come back. Fans follow viewers, slowly.
-    const vTarget = dead ? a.fans * T.deadViewShare : viewerTarget(a.fans, a.interest)
+    const vTarget = dead ? a.fans * T.deadViewShare : viewerTarget(a.fans, a.interest) * liftOf(s)
     const tau = dead ? T.deadViewTau : vTarget > a.viewers ? T.viewTauUp : T.viewTauDown
     a.viewers += (vTarget - a.viewers) * Math.min(1, dt / tau)
     if (dead) a.fans -= a.fans * T.deadUnfollow * dt
@@ -147,6 +152,10 @@ export const audienceSystem: System = {
     d.viewerSec += a.viewers * dt
     d.peakViewers = Math.max(d.peakViewers, a.viewers)
     for (const src of SOURCES) d.shareSec[src] += a.share[src] * dt
+    if (Math.floor(d.liveSec / T.traceSec) >= d.trace.viewers.length) {
+      d.trace.interest.push(a.interest)
+      d.trace.viewers.push(a.viewers)
+    }
     const band = moodOf(a.interest)
     if (band !== a.mood) {
       a.mood = band
@@ -164,6 +173,11 @@ export const audienceSystem: System = {
   },
   onDayEnd(s) {
     const a = s.audience
+    const before = a.fans
+    a.fans = Math.min(T.fanCap, a.fans * (1 + a.fanBonus))
+    a.today.bonusFans = a.fans - before
+    a.fanBonus = 0
+    a.lifts = {}
     a.closing = s.clock.endedBy === 'dead' ? 0 : a.interest
     a.today.closeInterest = a.closing
     a.today.closeViewers = a.viewers
@@ -296,6 +310,26 @@ export function viewerBurst(s: GameState, share: number, sec: number): void {
   if (s.clock.phase !== 'live' || !(share > 0) || !(sec > 0)) return
   const a = s.audience
   a.bursts.push({ perSec: (a.viewers * share) / sec, until: s.clock.sec + sec })
+}
+
+/** Viewers settle this much above where interest puts them while any lift is on: 1 + every lift. */
+const liftOf = (s: GameState): number => 1 + Object.values(s.audience.lifts).reduce((x, y) => x + y, 0)
+
+/**
+ * More viewers come while `by` holds it: where viewers settle is raised by `share` (0.2 is a fifth more), and they
+ * arrive with the usual 20 s lag. The guests' visit holds one; dropLift() ends it, and every lift ends at midnight.
+ */
+export function liftViewers(s: GameState, by: string, share: number): void {
+  s.audience.lifts[by] = share
+}
+
+export function dropLift(s: GameState, by: string): void {
+  delete s.audience.lifts[by]
+}
+
+/** Fans grow by `share` when today's stream ends (the guests' +10%); the biggest bonus asked for today counts. */
+export function fanBonusTonight(s: GameState, share: number): void {
+  s.audience.fanBonus = Math.max(s.audience.fanBonus, share)
 }
 
 /** Move interest at once: an answer, a shout-out, a miss. */

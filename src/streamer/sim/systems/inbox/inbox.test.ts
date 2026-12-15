@@ -1,0 +1,286 @@
+// The inbox: mail arrives, a choice does what the mail says, and a sponsor's string costs what it says it costs.
+import { describe, expect, it } from 'vitest'
+import { MAILS, MAIL_BY_ID } from '../../../content/mail'
+import { dispatch } from '../../core'
+import { act, goLive, newGame, nextDay, playSec, playStream, playUntil, talking } from '../../testkit'
+import type { GameState } from '../../types'
+import { feedAudience, sourceValue } from '../audience'
+import { INBOX, deliver, replyOf } from './index'
+
+/** Deliver a mail now and open it. */
+function arrive(s: GameState, def: string): number {
+  deliver(s, def, s.clock.sec)
+  const m = s.inbox.mail.at(-1)!
+  act(s, { type: 'inbox/open', id: m.id })
+  return m.id
+}
+
+/** Type out a mail's reply and take its respond choice. */
+function respond(s: GameState, id: number): void {
+  const m = s.inbox.mail.find((x) => x.id === id)!
+  const d = MAIL_BY_ID[m.def]!
+  const reply = replyOf(d)!
+  for (let i = 0; i * INBOX.mashChars < reply.length; i++) act(s, { type: 'inbox/type', keys: 1 })
+  act(s, { type: 'inbox/choose', id, choice: d.choices.findIndex((c) => c.verb === 'respond') })
+}
+
+/** A new game, live, with a microphone: `talking` is heard. */
+const live = (seed = 1): GameState => {
+  const s = newGame(seed)
+  act(s, { type: 'stream/senses', mic: 'level', camera: false })
+  goLive(s)
+  return s
+}
+
+describe('mail arriving', () => {
+  it('comes every 40 to 80 s while live, and 2 to 4 wait each morning', () => {
+    const s = newGame(3)
+    expect(s.inbox.mail.length).toBeGreaterThanOrEqual(2)
+    expect(s.inbox.mail.length).toBeLessThanOrEqual(4)
+    expect(s.inbox.mail.every((m) => m.at === -1)).toBe(true)
+    goLive(s)
+    const at: number[] = []
+    for (const ev of playSec(s, 360, talking)) {
+      const m = ev.type === 'inbox/arrived' ? s.inbox.mail.find((x) => x.id === ev.id) : undefined
+      if (m && m.at >= 0) at.push(m.at)
+    }
+    expect(at.length).toBeGreaterThanOrEqual(4)
+    for (let i = 1; i < at.length; i++) {
+      expect(at[i]! - at[i - 1]!).toBeGreaterThanOrEqual(INBOX.everySec[0] - 0.11)
+      expect(at[i]! - at[i - 1]!).toBeLessThanOrEqual(INBOX.everySec[1] + 0.11)
+    }
+  })
+
+  // Regression (verify-mail-w2-r1): with seed 123, day 1's morning brought scam-gpu and the first live mail was
+  // scam-gpu again, listed twice.
+  it('sends no mail twice in a day, and none while a copy still waits in the list', () => {
+    const triggered = new Set(MAILS.filter((d) => d.trigger !== undefined).map((d) => d.id))
+    for (const seed of [123, ...Array.from({ length: 16 }, (_, i) => i + 1)]) {
+      const s = newGame(seed)
+      for (let day = 1; day <= 3; day++) {
+        playStream(s, talking)
+        const pool = s.inbox.mail.filter((m) => !triggered.has(m.def))
+        const today = pool.filter((m) => m.day === s.clock.day).map((m) => m.def)
+        const waiting = pool.filter((m) => m.state === 'unread' || m.state === 'read').map((m) => m.def)
+        expect(today.length, `seed ${seed} day ${day}`).toBeGreaterThan(2)
+        expect(new Set(today).size, `seed ${seed} day ${day}: ${today.join(' ')}`).toBe(today.length)
+        expect(new Set(waiting).size, `seed ${seed} day ${day}: ${waiting.join(' ')}`).toBe(waiting.length)
+        nextDay(s)
+      }
+    }
+  })
+
+  it('never moves the game\'s own dice', () => {
+    const a = live(4)
+    const b = live(4)
+    b.inbox.dice = 987_654 // other mail, at other times
+    b.inbox.nextAt = 3
+    playSec(a, 100, talking)
+    playSec(b, 100, talking)
+    expect(b.rng).toBe(a.rng)
+  })
+})
+
+describe('choosing', () => {
+  it('pays a payout exactly once, and only once it was opened', () => {
+    const s = live()
+    deliver(s, 'twitch-payout', 0)
+    const id = s.inbox.mail.at(-1)!.id
+    const before = s.money.balance
+    act(s, { type: 'inbox/choose', id, choice: 0 })
+    expect(s.money.balance).toBe(before)
+    act(s, { type: 'inbox/open', id }, { type: 'inbox/choose', id, choice: 0 }, { type: 'inbox/choose', id, choice: 0 })
+    expect(s.money.balance).toBe(before + 3200)
+    expect(s.money.today.income.payouts).toBe(3200)
+  })
+
+  it('sends a reply only once it is typed out', () => {
+    const s = live()
+    const id = arrive(s, 'juicer-energy')
+    act(s, { type: 'inbox/choose', id, choice: 0 })
+    expect(s.inbox.deals).toHaveLength(0)
+    respond(s, id)
+    expect(s.inbox.deals).toHaveLength(1)
+  })
+
+  it('costs what a scam says, and never more than the balance', () => {
+    const s = live()
+    const id = arrive(s, 'scam-token-broker')
+    const before = s.money.balance
+    act(s, { type: 'inbox/choose', id, choice: 1 })
+    expect(s.money.balance).toBe(before - 5000)
+    expect(s.money.today.spent.scams).toBe(5000)
+    s.money.balance = 700
+    const again = arrive(s, 'scam-billion-tokens')
+    act(s, { type: 'inbox/choose', id: again, choice: 1 })
+    expect(s.money.balance).toBe(0)
+  })
+
+  it('archiving noise does nothing at all', () => {
+    const s = live()
+    const id = arrive(s, 'hate-slop')
+    const before = structuredClone({ money: s.money.balance, interest: s.audience.interest })
+    act(s, { type: 'inbox/choose', id, choice: 0 })
+    expect({ money: s.money.balance, interest: s.audience.interest }).toEqual(before)
+    expect(s.inbox.mail.find((m) => m.id === id)!.state).toBe('done')
+  })
+})
+
+// The owner's intent: a sponsor pays well, and what it asks of the stream is a real cost, exactly the one it names.
+describe("a sponsor's strings cost what they say", () => {
+  it('an ad read pays once it is talked through on stream, and makes the stream duller while it runs', () => {
+    const s = live()
+    act(s, { type: 'desk/show', pane: 'gacha' })
+    playSec(s, 20, talking)
+    const id = arrive(s, 'juicer-energy')
+    respond(s, id)
+    const before = s.money.balance
+    const ent = s.audience.ent
+    act(s, { type: 'inbox/adRead' })
+    playSec(s, 0.2, talking)
+    expect(s.audience.ent).toBeLessThan(ent * 0.75) // content at 0.6
+    playSec(s, 3, talking)
+    expect(s.money.today.income.sponsors).toBe(0)
+    playSec(s, 2.2, talking)
+    expect(s.money.today.income.sponsors).toBe(6000)
+    expect(s.money.balance - before).toBeGreaterThanOrEqual(6000)
+    expect(s.audience.inputs.adRead).toBe(false)
+  })
+
+  it('an ad read never talked through pays nothing, and that sponsor writes nothing for two days', () => {
+    const s = live()
+    const id = arrive(s, 'ghost-tunnel')
+    respond(s, id)
+    act(s, { type: 'inbox/adRead' })
+    const events = playSec(s, 95) // silent: the read never fills
+    expect(events.some((e) => e.type === 'inbox/dealMissed')).toBe(true)
+    expect(s.money.today.income.sponsors).toBe(0)
+    expect(s.inbox.pulled['ghost-tunnel']).toBe(s.clock.day + 3)
+  })
+
+  it('a read that must smile pays nothing if the face slips', () => {
+    const s = live()
+    const id = arrive(s, 'flexframe')
+    respond(s, id)
+    act(s, { type: 'inbox/adRead' })
+    playSec(s, 6, talking) // no grin: the face is neutral
+    expect(s.money.today.income.sponsors).toBe(0)
+    const again = arrive(s, 'flexframe')
+    respond(s, again)
+    act(s, { type: 'inbox/adRead' })
+    playSec(s, 6, (x) => {
+      talking(x)
+      dispatch(x, { type: 'stream/emote', expr: 'happy' })
+    })
+    expect(s.money.today.income.sponsors).toBe(6500)
+  })
+
+  // Regression (verify-mail-w2-r1): the face was checked from the click on, so a grin a quarter second after the click
+  // lost the $6,500 although every second talked was smiled.
+  it('a read that must smile looks at the face only while it is talked: a grin just after the click is in time', () => {
+    const s = live()
+    respond(s, arrive(s, 'flexframe'))
+    act(s, { type: 'inbox/adRead' })
+    playSec(s, 0.25) // clicked with a neutral face, not talking yet
+    expect(s.inbox.deals).toHaveLength(1)
+    act(s, { type: 'stream/emote', expr: 'happy' })
+    playSec(s, 3.5, talking)
+    act(s, { type: 'stream/emote', expr: 'happy' }) // a grin holds 4 s a press
+    playSec(s, 2, talking)
+    expect(s.money.today.income.sponsors).toBe(6500)
+  })
+
+  it('a read that must smile ends unpaid the moment the smile slips while it is talked', () => {
+    const s = live()
+    respond(s, arrive(s, 'flexframe'))
+    act(s, { type: 'inbox/adRead' }, { type: 'stream/emote', expr: 'happy' })
+    const events = playSec(s, 4.5, talking) // the grin lapses at 4 s, a second before the read is done
+    expect(events.find((e) => e.type === 'inbox/dealDone')).toMatchObject({ def: 'flexframe', paid: false })
+    expect(s.inbox.deals).toHaveLength(0)
+    expect(s.audience.inputs.adRead).toBe(false)
+    expect(s.money.today.income.sponsors).toBe(0)
+  })
+
+  it('a sketchy read costs 12 interest the moment it starts', () => {
+    const s = live()
+    s.clock.day = 3
+    const id = arrive(s, 'cratecoin')
+    respond(s, id)
+    const before = s.audience.interest
+    const events: string[] = []
+    act(s, { type: 'inbox/adRead' })
+    for (const e of s.outbox) events.push(e.type)
+    expect(s.audience.interest).toBeCloseTo(before - 12, 5)
+    expect(events).toContain('inbox/adStart')
+  })
+
+  it('an overlay deal pays after 60 s in a row at half the box, and a break after its start window loses it', () => {
+    const kept = live()
+    respond(kept, arrive(kept, 'throne-seat'))
+    act(kept, { type: 'desk/show', pane: 'gacha' })
+    expect(kept.audience.share.gacha).toBeGreaterThanOrEqual(0.5)
+    playSec(kept, 59, talking)
+    expect(kept.money.today.income.sponsors).toBe(0)
+    playSec(kept, 1.2, talking)
+    expect(kept.money.today.income.sponsors).toBe(5000)
+
+    const broken = live()
+    respond(broken, arrive(broken, 'throne-seat'))
+    playSec(broken, 100, talking)
+    act(broken, { type: 'desk/show', pane: 'gacha' })
+    playSec(broken, 30, talking) // started in time: 100 s < 120 s
+    act(broken, { type: 'desk/show', pane: 'overlock' })
+    const events = playSec(broken, 1, talking)
+    expect(events.some((e) => e.type === 'inbox/dealMissed')).toBe(true)
+    expect(broken.money.today.income.sponsors).toBe(0)
+  })
+
+  it('a high roller promo counts only at the bet it names', () => {
+    const s = live()
+    s.clock.day = 3
+    s.audience.fans = 60_000
+    respond(s, arrive(s, 'gamblor-high-roller'))
+    act(s, { type: 'desk/show', pane: 'gacha' })
+    playSec(s, 40, talking)
+    expect(s.money.today.income.sponsors).toBe(0)
+    feedAudience(s, { gacha: { rate: 1, bet: 1, auto: false } })
+    playSec(s, 31, talking)
+    expect(s.money.today.income.sponsors).toBe(7000)
+  })
+
+  it('an exclusive pays at midnight only if Overlock never shows again', () => {
+    const clean = live()
+    clean.clock.day = 2
+    respond(clean, arrive(clean, 'gridfall-exclusive'))
+    playUntil(clean, () => false, talking)
+    expect(clean.money.today.income.sponsors).toBe(8000)
+
+    const broken = live()
+    broken.clock.day = 2
+    respond(broken, arrive(broken, 'gridfall-exclusive'))
+    act(broken, { type: 'desk/show', pane: 'overlock' })
+    playUntil(broken, () => false, talking)
+    expect(broken.money.today.income.sponsors).toBe(0)
+  })
+
+  it('a terminal on stream for a sponsor is cheap on day 1 and costly mid-run, as its email says', () => {
+    const s = live()
+    expect(sourceValue(s, 'terminal')).toBeGreaterThan(1)
+    s.audience.novelty.code = 0.2
+    expect(sourceValue(s, 'terminal')).toBeLessThan(0.5)
+  })
+})
+
+describe('a mail with its own clock', () => {
+  it('lapses when its clock runs out, as if archived', () => {
+    const s = live()
+    feedAudience(s, { tier: 2 })
+    playSec(s, 0.2, talking)
+    const bonus = s.inbox.mail.find((m) => m.def === 'milestone-bonus')!
+    expect(bonus.due).toBeCloseTo(bonus.at + 60, 5)
+    playSec(s, 61, talking)
+    expect(s.inbox.mail.find((m) => m.id === bonus.id)!.state).toBe('lapsed')
+    act(s, { type: 'inbox/open', id: bonus.id }, { type: 'inbox/choose', id: bonus.id, choice: 0 })
+    expect(s.money.today.income.payouts).toBe(0)
+  })
+})

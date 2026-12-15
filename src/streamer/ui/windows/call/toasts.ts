@@ -1,0 +1,63 @@
+// The private toasts the mail and the guests raise (look.md section 9: over chat, never in the frame): mail arriving
+// live, a deal paid or pulled, a scam's cost, a guest left on read, the buzz meter passing a quarter.
+import { useEffect } from 'react'
+import { AD_TEXT, GUESTS, INBOX_TEXT, MAIL_BY_ID, VISIT_TEXT } from '../../../content/mail'
+import type { GameEvent, GameState } from '../../../sim/types'
+import { fmtMoney } from '../../format'
+import { onEvents } from '../../store'
+import { toast } from '../../toasts'
+import type { ToastInput } from '../../toasts'
+import { fill } from '../inbox/mailText'
+
+const money = (t: string, n: number): string => t.replace('{amount}', fmtMoney(n))
+
+/** The toast a mail or guest event earns, if any. */
+export function mailToast(ev: GameEvent, s: GameState): ToastInput | null {
+  if (s.clock.phase !== 'live') return null
+  switch (ev.type) {
+    case 'inbox/arrived': {
+      const d = MAIL_BY_ID[ev.def]!
+      const m = s.inbox.mail.find((x) => x.id === ev.id)
+      const subject = m ? fill(d.subject, m) : d.subject
+      if (ev.kind === 'invite') return { title: `${d.from.name}: ${subject}`, detail: d.from.address, tone: 'good' }
+      if (ev.kind === 'sponsor' && ev.amount)
+        return { title: money(INBOX_TEXT.toasts.sponsorOffer, ev.amount), detail: d.from.name }
+      if (ev.kind === 'payout' && ev.amount)
+        return { title: money(INBOX_TEXT.toasts.payout, ev.amount), detail: d.from.name }
+      return { title: INBOX_TEXT.toasts.arrived, detail: `${d.from.name}: ${subject}` }
+    }
+    case 'inbox/lapsed': {
+      const d = MAIL_BY_ID[ev.def]!
+      return { title: INBOX_TEXT.toasts.lapsed.replace('{subject}', d.subject), tone: 'bad' }
+    }
+    case 'inbox/scammed':
+      return { title: money(INBOX_TEXT.toasts.scammed, ev.amount), detail: MAIL_BY_ID[ev.def]!.tell ?? '', tone: 'bad' }
+    case 'inbox/dealDone': {
+      const name = MAIL_BY_ID[ev.def]!.from.name
+      if (!ev.paid) return { title: AD_TEXT.frowned.replace('{sponsor}', name), tone: 'bad' }
+      return { title: money(INBOX_TEXT.toasts.dealDone.replace('{sponsor}', name), ev.pays), tone: 'good' }
+    }
+    case 'inbox/dealMissed':
+      return { title: AD_TEXT.missed.replace('{sponsor}', MAIL_BY_ID[ev.def]!.from.name), tone: 'bad' }
+    case 'guests/arrive':
+      return { title: money(VISIT_TEXT.creditToast, s.money.credit), detail: VISIT_TEXT.alertArrive, tone: 'good' }
+    case 'guests/missed':
+      return { title: VISIT_TEXT.missToast.replace('{name}', GUESTS[ev.guest].name), tone: 'bad' }
+    case 'guests/buzz':
+      return { title: `${VISIT_TEXT.buzz} ${ev.step}`, detail: VISIT_TEXT.buzzLine, tone: 'info' }
+    default:
+      return null
+  }
+}
+
+/** Raise the mail's toasts while mounted. */
+export function useMailToasts(): void {
+  useEffect(
+    () =>
+      onEvents((ev, s) => {
+        const t = mailToast(ev, s)
+        if (t) toast(t)
+      }),
+    [],
+  )
+}

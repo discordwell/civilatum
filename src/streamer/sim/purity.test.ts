@@ -20,7 +20,8 @@ function sources(dir: string): string[] {
 const ALLOWED_OUTSIDE = new Set(['sim/rng.ts', 'sim/types.ts'])
 /**
  * A side game's pure engine (SPEC 9: Gacha Gamblor's drops are decided by its engine when the sim spends the money)
- * counts as sim code: the sim may import a .ts module of src/streamer/<game>/, and this test holds it to the same rules.
+ * counts as sim code, and so does written content the rules read (a mail's effects, chat's lines): the sim may import
+ * a .ts module of src/streamer/<folder>/, and this test holds it to the same rules.
  */
 const SIDE_GAME = /^streamer\/(?!sim\/|ui\/)[\w-]+\/[\w./-]+\.ts$/
 const BANNED: [RegExp, string][] = [

@@ -68,6 +68,9 @@ export interface AudienceDay {
   reacted: number
   missed: number // big moments (size 3 or more) nobody reacted to
   clip: { kind: string; size: number; sec: number; expr: Expr } | null // the clip of the day: the biggest moment reacted to
+  trace: { interest: number[]; viewers: number[] } // a sample every AUDIENCE.traceSec from the open, for the summary
+  openProgress: number // build progress when the stream opened, for the summary's "from"
+  bonusFans: number // fans the day's-end bonus brought (the guests' visit)
 }
 
 export interface AudienceState {
@@ -86,6 +89,8 @@ export interface AudienceState {
   mood: MoodBand
   moments: Moment[] // open reaction windows
   bursts: { perSec: number; until: number }[] // viewers arriving at once: a raid, gift subs (viewerBurst)
+  lifts: Record<string, number> // extra viewers on top of where interest puts them, by who brought them (liftViewers)
+  fanBonus: number // fans grow by this share at the day's end (fanBonusTonight)
   inputs: AudienceInputs
   today: AudienceDay
   yesterday: AudienceDay | null

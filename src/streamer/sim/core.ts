@@ -11,6 +11,9 @@ import { moneySystem } from './systems/money'
 import { chatSystem } from './systems/chat'
 import { gachaSystem } from './systems/gacha'
 import { overlockSystem } from './systems/overlock'
+import { inboxSystem } from './systems/inbox'
+import { guestsSystem } from './systems/guests'
+import { modsSystem } from './systems/upgrades'
 import type { EndReason } from './systems/clock/types'
 
 /** Saves also check the state's shape, so a field change needs no bump; a change of meaning does. */
@@ -30,6 +33,9 @@ export const SYSTEMS: System[] = [
   overlockSystem,
   audienceSystem,
   moneySystem,
+  inboxSystem,
+  guestsSystem,
+  modsSystem,
 ]
 
 export function createGame(seed: number): GameState {

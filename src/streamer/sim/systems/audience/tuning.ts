@@ -97,4 +97,7 @@ export const AUDIENCE = {
   startFans: 40_000,
   /** Of the viewers a burst brings (a raid, gift subs), this share follow the channel and come back tomorrow. */
   burstFollow: 0.25,
+
+  // ---- the summary ----
+  traceSec: 10, // the summary's sparkline takes a sample this often
 }

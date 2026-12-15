@@ -1,0 +1,112 @@
+// The shop, a section of the bench (SPEC section 10's contract: default export, `title`, `order`). Upgrades are bought
+// here before a stream with money (economy.md "Upgrades"). Each card says exactly what it does, with the number the
+// simulation uses; buying is the mods/buy action, and what cannot be bought says why.
+import { BET_TEXT, SHOP_TEXT, UPGRADE_TEXT } from '../../../../content/screens'
+import type { UpgradeId } from '../../../../content/screens'
+import { MODS, UPGRADES, betUnlocked, cannotBuy, owns, workerCap } from '../../../../sim/systems/upgrades'
+import type { GameState } from '../../../../sim/types'
+import { fmtInt, fmtMoney } from '../../../format'
+import { act, useGame } from '../../../store'
+import './shop.css'
+
+export const title = SHOP_TEXT.title
+export const order = 40
+
+const LADDER: UpgradeId[] = ['workers8', 'workers16', 'workers32']
+const SINGLES: UpgradeId[] = ['autoSpin', 'caching']
+
+function BuyButton({ s, id }: { s: GameState; id: UpgradeId }) {
+  const why = cannotBuy(s, id)
+  const price = UPGRADES[id].price
+  if (why === 'owned') return <span className="sm-shop-owned">{SHOP_TEXT.owned}</span>
+  const label =
+    why === 'locked'
+      ? SHOP_TEXT.locked.replace('{name}', UPGRADE_TEXT[UPGRADES[id].after!].name)
+      : why === 'money'
+        ? SHOP_TEXT.short.replace('{price}', fmtMoney(price)).replace('{amount}', fmtMoney(price - s.money.balance))
+        : why === 'live'
+          ? SHOP_TEXT.live
+          : `${SHOP_TEXT.buy} ${fmtMoney(price)}`
+  return (
+    <button
+      className={`sm-shop-buy${why ? ' no' : ''}`}
+      aria-disabled={why !== null}
+      onClick={() => why === null && act({ type: 'mods/buy', id })}
+      data-buy={id}
+    >
+      {label}
+    </button>
+  )
+}
+
+function Card({ s, id }: { s: GameState; id: UpgradeId }) {
+  const t = UPGRADE_TEXT[id]
+  return (
+    <article className={`sm-shop-card${owns(s, id) ? ' owned' : ''}`} data-upgrade={id}>
+      <h3>{t.name}</h3>
+      <p className="effect">{t.effect}</p>
+      <p className="flavor">{t.flavor}</p>
+      <BuyButton s={s} id={id} />
+    </article>
+  )
+}
+
+/** The worker cap ladder as one card: the rungs, the cap now, and the next rung to buy. */
+function Ladder({ s }: { s: GameState }) {
+  const next = LADDER.find((id) => !owns(s, id))
+  const cap = workerCap(s)
+  const t = next ? UPGRADE_TEXT[next] : UPGRADE_TEXT.workers32
+  return (
+    <article className="sm-shop-card ladder" data-upgrade="workers">
+      <div className="rungs" aria-label={SHOP_TEXT.cap}>
+        {[MODS.baseWorkers, ...LADDER.map((id) => UPGRADES[id].workers!)].map((n) => (
+          <span key={n} className={`rung${n <= cap ? ' on' : ''}`}>
+            {n}
+          </span>
+        ))}
+      </div>
+      <h3>{t.name}</h3>
+      <p className="effect">{t.effect}</p>
+      <p className="flavor">{t.flavor}</p>
+      <p className="cap">
+        {SHOP_TEXT.cap}: <b>{cap}</b> · {SHOP_TEXT.guests}
+      </p>
+      {next ? <BuyButton s={s} id={next} /> : <span className="sm-shop-owned">{SHOP_TEXT.owned}</span>}
+    </article>
+  )
+}
+
+function Bets({ s }: { s: GameState }) {
+  const open = betUnlocked(s)
+  return (
+    <div className="sm-shop-bets">
+      <b>{BET_TEXT.title}</b>
+      {MODS.bets.slice(1).map((bet, i) => {
+        const level = i + 1
+        const name = fmtMoney(bet)
+        return (
+          <span key={bet} className={level <= open ? 'on' : ''}>
+            {level <= open
+              ? BET_TEXT.open.replace('{bet}', name)
+              : BET_TEXT.line.replace('{bet}', name).replace('{fans}', fmtInt(MODS.betFans[level]!))}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+export default function ShopSection() {
+  const s = useGame()
+  return (
+    <section className="sm-shop" data-section="shop">
+      <div className="sm-shop-grid">
+        {SINGLES.map((id) => (
+          <Card key={id} s={s} id={id} />
+        ))}
+        <Ladder s={s} />
+      </div>
+      <Bets s={s} />
+    </section>
+  )
+}

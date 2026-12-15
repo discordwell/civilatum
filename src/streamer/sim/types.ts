@@ -29,6 +29,9 @@ interface Systems {
   chat: Owned<'chat', import('./systems/chat/types').ChatTypes>
   gacha: Owned<'gacha', import('./systems/gacha/types').GachaTypes>
   overlock: Owned<'overlock', import('./systems/overlock/types').OverlockTypes>
+  inbox: Owned<'inbox', import('./systems/inbox/types').InboxTypes>
+  guests: Owned<'guests', import('./systems/guests/types').GuestsTypes>
+  mods: Owned<'mods', import('./systems/upgrades/types').ModsTypes>
 }
 
 export type SystemId = keyof Systems

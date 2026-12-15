@@ -6,6 +6,8 @@ import { chance, randRange } from './rng'
 import type { Dice } from './rng'
 import { dayAverages, sourceValue } from './systems/audience'
 import { windowOf } from './systems/desk'
+import { makeMailBot, mailActions } from './systems/inbox/bot'
+import type { GuestPolicy, MailBot } from './systems/inbox/bot'
 import { overlockHands, playOverlock } from './systems/overlock/play'
 import type { OverlockHands } from './systems/overlock/play'
 import type { BotKind } from '../overlock/bot'
@@ -30,6 +32,7 @@ export interface BotProfile {
   shouts: number // the chance it shouts out a rainbow name: a Say line to it, or (microphone) pointing at it and talking
   spin: number // Gacha Gamblor drops a second while the machine is on stream: 0 never touches it
   overlock: BotKind | null // how it plays Overlock while Overlock is on stream: null leaves it sitting there
+  mail?: GuestPolicy // reads its mail (systems/inbox/bot.ts), treating the guests this way; without it, never looks
 }
 
 export const PROFILES = {
@@ -59,10 +62,11 @@ export interface Bot {
   chatSeen: number[] // asks and rainbow names it has decided about
   chatDue: { at: number; id: number }[] // the ones it will answer, once it has read them
   shoutTo: string | null // keys: the rainbow name its next Say line goes to
+  mail: MailBot | null
 }
 
 export function makeBot(profile: BotProfile, seed = 1): Bot {
-  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, overlock: null, chatSeen: [], chatDue: [], shoutTo: null }
+  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, overlock: null, chatSeen: [], chatDue: [], shoutTo: null, mail: profile.mail ? makeMailBot(profile.mail) : null }
 }
 
 const GAMES: readonly Source[] = ['gacha', 'overlock', 'roblox']
@@ -221,7 +225,14 @@ function chat(s: GameState, bot: Bot): Action[] {
 export function botActions(s: GameState, bot: Bot): Action[] {
   if (s.clock.phase === 'bench') return layout(s, bot)
   if (s.clock.phase !== 'live') return []
-  return [...layout(s, bot), ...hands(s, bot), ...mouth(s, bot), ...face(s, bot), ...chat(s, bot)]
+  return [
+    ...layout(s, bot),
+    ...hands(s, bot),
+    ...mouth(s, bot),
+    ...face(s, bot),
+    ...chat(s, bot),
+    ...(bot.mail ? mailActions(s, bot.mail) : []),
+  ]
 }
 
 export interface DayLog {
@@ -246,6 +257,7 @@ export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void):
   for (const a of botActions(s, bot)) dispatch(s, a)
   // The bot's times are clock seconds, which start again at 0 each stream.
   Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, nextSpin: 0, due: [], chatDue: [], shoutTo: null })
+  if (bot.mail) Object.assign(bot.mail, { nextLook: 0, working: null, answerAt: null })
   dispatch(s, { type: 'clock/goLive' })
   const live = (): boolean => s.clock.phase === 'live'
   while (live()) {
