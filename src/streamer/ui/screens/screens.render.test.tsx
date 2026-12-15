@@ -3,13 +3,14 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
+import { createGame } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
-import { DEAD_ENDINGS, SEASON_ENDINGS, WON_ENDINGS } from '../../content/screens'
+import { DEAD_ENDINGS, SEASON_ENDINGS, SILENCE_TEXT, TURN_LINES, WON_ENDINGS } from '../../content/screens'
 import type { GameState } from '../../sim/types'
 import { PhaseScreen } from '../App'
 import { loadState } from '../store'
 import { EndingScreen, endingKind, pickEnding } from './EndingScreen'
-import { SummaryScreen, receipt } from './SummaryScreen'
+import { SummaryScreen, receipt, turnLine } from './SummaryScreen'
 
 const BUDGET = 45 // look.md: the calm screens keep to 45 words outside their panels
 
@@ -17,7 +18,9 @@ const BUDGET = 45 // look.md: the calm screens keep to 45 words outside their pa
 function wordsOutsidePanels(html: string): string[] {
   const words: string[] = []
   const skip: boolean[] = []
-  const VOID = /^(br|hr|img|input|path|stop|i)$/
+  // Elements with no closing tag. React closes the rest, svg's path and stop and an empty i included: counting those as
+  // void let their closing tags end a panel early, and the panel's own words were counted outside it.
+  const VOID = /^(br|hr|img|input|meta|link|source|wbr)$/
   for (const [, close, tag, attrs, self, text] of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
     if (text !== undefined) {
       if (!skip.at(-1)) words.push(...text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)))
@@ -55,13 +58,43 @@ describe('the night summary', () => {
   it('keeps to 45 words outside its panels, on a good day and a dead one', () => {
     const good = wordsOutsidePanels(renderToStaticMarkup((loadState(guestDay()), <SummaryScreen />)))
     expect(good.length, good.join(' ')).toBeLessThanOrEqual(BUDGET)
-    const s = fixtureState('bench')
-    playDay(s, makeBot(PROFILES.silent, 3))
+    // A stream dies of what is on it (user, 2026-12-15: "Silence doesn't end a stream"): here, nothing.
+    const s = createGame(3)
+    const absent = makeBot(PROFILES.absent, 3)
+    playDay(s, absent) // day 1 cannot die
+    playDay(s, absent)
     expect(s.clock.endedBy).toBe('dead')
     const dead = wordsOutsidePanels(renderToStaticMarkup((loadState(s), <SummaryScreen />)))
     expect(dead.join(' ')).toMatch(/Chat left at/)
     expect(dead.join(' ')).toMatch(/Dead streams in a row: 1 of 3/)
     expect(dead.length, dead.join(' ')).toBeLessThanOrEqual(BUDGET)
+  })
+})
+
+// (user, 2026-12-15) "You'll start losing followers": the night counts the fans a day's long silences cost.
+describe('the night after a silence', () => {
+  it('says how many fans left while you said nothing, under the fans, and only on a day that cost some', () => {
+    const talker = createGame(3)
+    playDay(talker, makeBot(PROFILES.keys, 3))
+    expect(talker.audience.today.silenceFans).toBe(0)
+    expect(draw(talker)).not.toContain('data-line="silence-fans"')
+
+    const s = createGame(3)
+    playDay(s, makeBot({ ...PROFILES.keys, quiet: { at: 100, sec: 150 } }, 3))
+    const lost = Math.round(s.audience.today.silenceFans)
+    expect(lost).toBeGreaterThan(s.audience.today.openFans * 0.05)
+    const html = renderToStaticMarkup((loadState(s), <SummaryScreen />))
+    const line = html.match(/<p class="note" data-line="silence-fans">(.*?)<\/p>/)?.[1]?.replace(/<[^>]+>/g, '')
+    expect(line).toBe(SILENCE_TEXT.fans.replace('{fans}', `−${lost.toLocaleString('en-US')}`))
+  })
+
+  it('makes the silence the day\'s line when nothing bigger happened, with the fans it cost', () => {
+    const s = createGame(3)
+    const { code: _, ...noCode } = PROFILES.silent // no new build to outrank it
+    playDay(s, makeBot(noCode, 3))
+    expect(turnLine(s)).toBe(
+      TURN_LINES.silent.replace('{fans}', Math.round(s.audience.today.silenceFans).toLocaleString('en-US')),
+    )
   })
 })
 

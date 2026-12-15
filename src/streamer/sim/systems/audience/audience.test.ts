@@ -3,7 +3,18 @@ import { act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, sp
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
 import { buildTo } from '../build'
-import { AUDIENCE, bump, faceFactor, feedAudience, interestTarget, openMoment, sourceValue, viewerBurst, viewerTarget } from '.'
+import {
+  AUDIENCE,
+  bump,
+  faceFactor,
+  feedAudience,
+  interestTarget,
+  openMoment,
+  sourceValue,
+  talkFactor,
+  viewerBurst,
+  viewerTarget,
+} from '.'
 
 /** A stream that holds chat: Gacha Gamblor on air and played, the microphone hearing talk, a grin on camera. */
 function engagedLive(day = 1): GameState {
@@ -118,12 +129,16 @@ describe('interest', () => {
     expect(s.audience.interest).toBeLessThan(settled / 2)
   })
 
-  it('drops when nobody talks: a silent stream dies within a couple of minutes, whatever is on it', () => {
+  // (user, 2026-12-15) "Silence doesn't end a stream": the talk factor falls to its silent value and stays there.
+  it('drops when nobody talks, to where the stream holds it in silence: silence alone never ends a stream', () => {
     const s = engagedLive(2)
-    playSec(s, 30, talking)
-    playUntil(s, () => false) // silence from here
-    expect(s.clock.endedBy).toBe('dead')
-    expect(s.clock.sec).toBeLessThan(150)
+    playSec(s, 30, both(talking, smile, spinning))
+    const talked = s.audience.interest
+    playUntil(s, () => false, both(smile, spinning)) // silence from here to midnight
+    expect(s.clock.endedBy).toBe('time')
+    expect(talkFactor(s)).toBeCloseTo(AUDIENCE.talkSilent)
+    expect(s.audience.interest).toBeLessThan(talked - 15)
+    expect(s.audience.interest).toBeGreaterThan(20)
   })
 
   it('ends the stream after 15 s at zero, and day 1 cannot die', () => {
@@ -271,17 +286,67 @@ describe('viewers and fans', () => {
   })
 
   it('fans grow while viewers outnumber them, carry to the next day, and stop at the cap', () => {
+    // Talking through it: a long silence costs fans of its own (the silence tests below).
     const s = engagedLive()
     const fans0 = s.audience.fans
-    playSec(s, 120, holdAt(90))
+    playSec(s, 120, both(talking, holdAt(90)))
     expect(s.audience.fans).toBeGreaterThan(fans0)
-    playUntil(s, () => false, holdAt(90))
+    playUntil(s, () => false, both(talking, holdAt(90)))
     const carried = s.audience.fans
     nextDay(s)
     goLive(s)
     expect(s.audience.fans).toBe(carried)
     s.audience.fans = AUDIENCE.fanCap
-    playSec(s, 30, holdAt(100))
+    playSec(s, 30, both(talking, holdAt(100)))
     expect(s.audience.fans).toBeLessThanOrEqual(AUDIENCE.fanCap)
+  })
+})
+
+// (user, 2026-12-15) "You'll start losing followers": what silence costs is fans, and only past AUDIENCE.silenceFansSec.
+describe('silence', () => {
+  const quiet = both(smile, spinning)
+  const loud = both(talking, smile, spinning)
+
+  it('costs no fans for its first 40 s, then a share of them each second, and none once the player talks', () => {
+    const s = engagedLive(2)
+    playSec(s, 5, loud)
+    playSec(s, AUDIENCE.silenceFansSec - 0.5, quiet)
+    expect(s.audience.today.silenceFans).toBe(0)
+    expect(s.audience.silenceLoss).toBe(0)
+    const atMark = s.audience.fans
+    playSec(s, 20.5, quiet) // 20 s past the mark
+    const expected = atMark * AUDIENCE.silenceFanRate * 20
+    expect(s.audience.today.silenceFans).toBeGreaterThan(expected * 0.95)
+    expect(s.audience.today.silenceFans).toBeLessThan(expected * 1.05)
+    expect(s.audience.silenceLoss).toBe(s.audience.today.silenceFans) // the top bar's count of this silence
+    playSec(s, 0.1, loud)
+    expect(s.audience.silenceLoss).toBe(0)
+    const total = s.audience.today.silenceFans
+    playSec(s, 60, loud)
+    expect(s.audience.today.silenceFans).toBe(total)
+  })
+
+  it('counts each silence on its own in the top bar and all of them in the day', () => {
+    const s = engagedLive(2)
+    playSec(s, AUDIENCE.silenceFansSec + 10, quiet)
+    const first = s.audience.silenceLoss
+    playSec(s, 1, loud)
+    playSec(s, AUDIENCE.silenceFansSec + 5, quiet)
+    expect(s.audience.silenceLoss).toBeGreaterThan(0)
+    expect(s.audience.silenceLoss).toBeLessThan(first)
+    expect(s.audience.today.silenceFans).toBeCloseTo(first + s.audience.silenceLoss, 6)
+    playUntil(s, () => false, quiet)
+    nextDay(s)
+    goLive(s)
+    expect(s.audience.silenceLoss).toBe(0)
+    expect(s.audience.today.silenceFans).toBe(0)
+  })
+
+  it('never takes the channel under its floor of fans', () => {
+    const s = engagedLive(2)
+    s.audience.fans = AUDIENCE.fanFloor + 10
+    playUntil(s, () => false, quiet)
+    expect(s.clock.endedBy).toBe('time')
+    expect(s.audience.fans).toBeGreaterThanOrEqual(AUDIENCE.fanFloor)
   })
 })

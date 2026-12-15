@@ -65,6 +65,7 @@ export interface AudienceDay {
   trace: { interest: number[]; viewers: number[] } // a sample every AUDIENCE.traceSec from the open, for the summary
   openProgress: number // build progress when the stream opened, for the summary's "from"
   bonusFans: number // fans the day's-end bonus brought (the guests' visit)
+  silenceFans: number // fans who left during today's silences (AUDIENCE.silenceFansSec)
 }
 
 export interface AudienceState {
@@ -85,6 +86,7 @@ export interface AudienceState {
   bursts: { perSec: number; until: number }[] // viewers arriving at once: a raid, gift subs (viewerBurst)
   lifts: Record<string, number> // extra viewers on top of where interest puts them, by who brought them (liftViewers)
   fanBonus: number // fans grow by this share at the day's end (fanBonusTonight)
+  silenceLoss: number // fans who have left during the silence under way; 0 while there is none
   inputs: AudienceInputs
   today: AudienceDay
   yesterday: AudienceDay | null

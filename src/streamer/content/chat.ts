@@ -83,7 +83,6 @@ export type StreamMoment =
   | 'overlockDeath'
   | 'reacted' // he reacted to a moment in its window
   | 'reactionMissed' // a size 3+ moment went by with no reaction
-  | 'deadAir' // 5 s of silence
   | 'twoTrackFull' // talking while typing reached full combo
   | 'comeback' // interest climbed 30 in 30 s from under 25
   | 'fastMode' // fast mode switched on
@@ -143,7 +142,7 @@ export type BurstCue =
   | 'streamStart'
   | 'bored'
   | 'leaving'
-  | 'deadAir'
+  | 'deadAir' // he has said nothing for a while and chat asks harder (SILENCE_CHAT)
   | 'slowAgents' // the terminals are on stream and nothing is landing
   | 'swarm' // a swarm or conductor starts on stream
   | 'fastMode'
@@ -884,10 +883,6 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
       '@xqc did u see that',
     ],
     cold: ['no reaction??', 'he is not even watching', 'Wokege', 'npc', '??'],
-  },
-  deadAir: {
-    warm: ['??', 'hello??', 'say something', 'muted?', 'he froze', '???', '@xqc ??'],
-    cold: ['??', 'dead air', 'is he asleep', 'Bedge', 'hello', 'FASTER'],
   },
   twoTrackFull: {
     warm: [
@@ -3696,5 +3691,38 @@ export const HANDLE_PARTS: Readonly<{ first: readonly string[]; second: readonly
     'gamer', 'enjoyer', 'andy', 'lurker', 'viewer', 'goblin', 'potion', 'pancake', 'raccoon', 'beans',
     'toast', 'cheddar', 'nugget', 'gremlin', 'frog', 'duck', 'clown', 'cat', 'boi', 'mage', 'tank', 'healer', 'main',
     'fan', 'kid', 'dude', 'guy', 'gal', 'bot', 'npc', 'merchant', 'courier', 'janitor', 'intern',
+  ],
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Silence (build-silence-w3c). (user, 2026-12-15) "Silence doesn't end a stream but people do ask, 'Are you okay?'
+// People react to silence. You don't have to be talking all the time but people will start wondering what's going on.
+// You'll start losing followers and they'll say stuff in chat."
+// What chat says while he says nothing, a step at a time as the silence lasts (each step's time is CHAT.silence), and
+// the wave when he talks again. Made up, in his chat's shape (research/chat.md): many one word or emote, some in
+// capitals, a few tagging @xqc. Each step opens with the owner's or the spec's own words for it.
+
+export const SILENCE_CHAT: {
+  readonly steps: readonly (readonly string[])[]
+  readonly relieved: readonly string[]
+  readonly relief: readonly Pick<Burst, 'tokens' | 'repeat'>[] // waves no cue starts: only the silence ending does
+} = {
+  steps: [
+    // About 20 s: chat notices.
+    ['are you ok?', 'you ok?', '@xqc are you ok', 'u good?', 'xqc?', '??', 'Concerned', 'hmm', 'he is thinking'],
+    // About 30 s: chat checks its own sound first.
+    ['mic muted?', 'MUTED', 'ur muted', '@xqc MIC', 'MIC', 'muted?', 'no audio?', 'is it my audio or his', 'modCheck'],
+    // About 45 s: chat decides he walked off.
+    ['is he afk', 'AFK?', 'he left', 'bathroom break', 'he went to get food', 'he is just staring', 'Bedge', 'Wokege'],
+    // A minute and on: chat calls out, and asks again every so often while it lasts.
+    [
+      'hello??', 'HELLO??', 'HELLO', 'xqc??', '@xqc HELLO??', 'say something', 'someone check on him', 'blink twice',
+      'is he actually ok', 'did he die', 'Aware', 'FASTER',
+    ],
+  ],
+  relieved: ['HE LIVES', 'he speaks', 'there he is', 'OOOO', 'we thought u died', 'ok he is fine', 'welcome back'],
+  relief: [
+    { tokens: ['HE LIVES', 'HE SPEAKS'], repeat: [1, 2] },
+    { tokens: ['OOOO', 'HE IS BACK'], repeat: [1, 2] },
   ],
 }

@@ -1,7 +1,8 @@
 // How numbers read on Streamer Mode's screens: a broadcast ticker's, with real minus signs.
 import { CLOCK } from '../sim/systems/clock'
 
-const MINUS = '−'
+/** A real minus sign, not a hyphen. */
+export const MINUS = '−'
 
 /** 9812 -> '9,812'. */
 export const fmtInt = (n: number): string => Math.round(n).toLocaleString('en-US')

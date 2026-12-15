@@ -152,7 +152,7 @@ const TABLE = {
   },
   chatLeft: {
     label: 'Chat left',
-    when: 'clock/end by dead air: 15 s at interest 0',
+    when: 'clock/end by chat leaving: 15 s at interest 0',
     bus: 'alert',
     prio: 7,
     duck: 0,

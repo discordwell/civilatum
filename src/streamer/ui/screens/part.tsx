@@ -1,7 +1,9 @@
 // The night summary and the endings, each from a state the rules reached: `?game=streamer&only=ui-screens&show=<name>`.
-// summary: a mid-run day the expert played with its mail read and the guests on call. dead: a silent day chat left.
-// early, onTime, late: a run published on day 3, 7 or 12. channel: three dead streams. season: day 20 ran out.
+// summary: a mid-run day the expert played with its mail read and the guests on call. dead: a day chat left, nothing on.
+// silent: a day the keys player said nothing for two and a half minutes. early, onTime, late: a run published on day 3,
+// 7 or 12. channel: three dead streams. season: day 20 ran out.
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
+import { createGame } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
 import { feedAudience } from '../../sim/systems/audience'
 import type { GameState } from '../../sim/types'
@@ -20,8 +22,18 @@ function won(day: number): GameState {
 function state(show: string): GameState {
   switch (show) {
     case 'dead': {
-      const s = fixtureState('bench')
-      playDay(s, makeBot(PROFILES.silent, 3))
+      const s = createGame(3)
+      const bot = makeBot(PROFILES.absent, 3)
+      playDay(s, bot) // day 1 cannot die
+      playDay(s, bot)
+      return s
+    }
+    case 'silent': {
+      // Day 2 of a keys player who goes quiet 100 s into each stream for 150 s: chat asks, fans leave.
+      const s = createGame(3)
+      const bot = makeBot({ ...PROFILES.keys, quiet: { at: 100, sec: 150 } }, 3)
+      playDay(s, bot)
+      playDay(s, bot)
       return s
     }
     case 'early':

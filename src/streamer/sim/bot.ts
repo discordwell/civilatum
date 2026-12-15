@@ -36,6 +36,7 @@ export interface BotProfile {
   overlock: BotKind | null // how it plays Overlock while Overlock is on stream: null leaves it sitting there
   mail?: GuestPolicy // reads its mail (systems/inbox/bot.ts), treating the guests this way; without it, never looks
   code?: CodeStyle // how it prompts, picks spells, playtests and publishes (systems/agents/bot.ts); none: hands off
+  quiet?: { at: number; sec: number } // says nothing for `sec` from clock second `at` each day: a long think, a call
 }
 
 const TYPED = { form: 'short', mode: 'type' } as const
@@ -60,7 +61,9 @@ export const CODE_STYLES = {
 } satisfies Record<string, CodeStyle>
 
 export const PROFILES = {
-  /** Puts the code on stream and says nothing. */
+  /** Goes live with whatever the desk shows and does nothing at all: on an empty frame, chat leaves. */
+  absent: { name: 'absent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'keep', answers: 0, shouts: 0, spin: 0, overlock: null },
+  /** Puts the code on stream and says nothing: it lives to midnight while chat asks after it and fans leave. */
   silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', answers: 0, shouts: 0, spin: 0, overlock: null, code: CODE_STYLES.shy },
   /** No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream. */
   keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: CODE_STYLES.keys },
@@ -161,6 +164,8 @@ function hands(s: GameState, bot: Bot): Action[] {
 function mouth(s: GameState, bot: Bot): Action[] {
   const p = bot.profile
   const now = s.clock.sec
+  if (p.quiet && now >= p.quiet.at && now < p.quiet.at + p.quiet.sec)
+    return p.mic === 'level' ? [{ type: 'stream/voice', speaking: false, level: 0.03, yell: false }] : []
   if (p.talk <= 0) return []
   if (p.mic === 'level') {
     if (now >= bot.voiceUntil) {

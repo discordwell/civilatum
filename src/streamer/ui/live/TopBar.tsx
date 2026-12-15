@@ -6,7 +6,7 @@ import { AUDIENCE, interestTarget } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
 import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
-import { fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
+import { MINUS, fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
 import { Icon } from '../icons'
 import { KeyCap } from '../KeyCap'
 import { iconOf, PANE_KEY, paneTitle } from '../panes'
@@ -65,6 +65,28 @@ function Interest({ s }: { s: GameState }) {
             {fmtRate(rate, false)}
           </span>
         </>
+      )}
+    </span>
+  )
+}
+
+/**
+ * Viewers, and while a long silence costs fans, how many have left in it so far (user, 2026-12-15: "You'll start
+ * losing followers"). It reads like the bar's other warnings: a small red figure that goes the moment the player talks.
+ * It hangs under the count rather than beside it, so the bar grows no wider while it shows (live.css, .sm-viewers).
+ */
+function Viewers({ s }: { s: GameState }) {
+  const a = s.audience
+  const lost = s.clock.phase === 'live' ? Math.round(a.silenceLoss) : 0
+  return (
+    <span className={`sm-bar-cell sm-viewers${lost > 0 ? ' losing' : ''}`} data-cell="viewers" title="Viewers">
+      <Icon name="eye" className="dim" />
+      <span className="sm-bar-num">{fmtInt(a.viewers)}</span>
+      {lost > 0 && (
+        <span className="sm-bar-sub down" data-cell="fans-leaving" title="Fans leave while you say nothing. Talk.">
+          {MINUS}
+          {fmtInt(lost)} fans
+        </span>
       )}
     </span>
   )
@@ -267,17 +289,13 @@ function Senses({ s }: { s: GameState }) {
 }
 
 export function TopBar({ s }: { s: GameState }) {
-  const a = s.audience
   return (
     <header className="sm-bar">
       <span className="sm-live-pill" data-cell="live">
         <span className="dot" />
         LIVE <span className="t">{fmtUptime(s.clock.sec)}</span>
       </span>
-      <span className="sm-bar-cell" data-cell="viewers" title="Viewers">
-        <Icon name="eye" className="dim" />
-        <span className="sm-bar-num">{fmtInt(a.viewers)}</span>
-      </span>
+      <Viewers s={s} />
       <span className="sm-bar-sep" />
       <Interest s={s} />
       <span className="sm-bar-sep" />

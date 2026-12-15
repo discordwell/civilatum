@@ -6,7 +6,7 @@ import { clamp, emit } from '../../util'
 import { endStreamSoon } from '../clock'
 import { SOURCES, noSources, onAir } from '../desk'
 import type { Source } from '../desk/types'
-import { SENSES, faceStats, holdFace, talkShare } from '../senses'
+import { faceStats, holdFace, talkShare } from '../senses'
 import { AUDIENCE } from './tuning'
 import type { AudienceDay, AudienceInputs, MoodBand } from './types'
 
@@ -46,6 +46,7 @@ function freshDay(s: GameState): AudienceDay {
     trace: { interest: [a.interest], viewers: [a.viewers] },
     openProgress: a.inputs.progress,
     bonusFans: 0,
+    silenceFans: 0,
   }
 }
 
@@ -79,6 +80,7 @@ export const audienceSystem: System = {
       bursts: [],
       lifts: {},
       fanBonus: 0,
+      silenceLoss: 0,
       inputs: structuredClone(DEFAULT_INPUTS),
       today: undefined as unknown as AudienceDay, // onDayStart sets it
       yesterday: null,
@@ -94,6 +96,7 @@ export const audienceSystem: System = {
     a.interest = s.clock.day === 1 ? T.day1Interest : clamp(50 + T.carry * ((a.closing ?? 50) - 50), T.openMin, T.openMax)
     a.viewers = viewerTarget(a.fans, a.interest)
     a.deadSec = 0
+    a.silenceLoss = 0
     a.moments = []
     a.bursts = []
     a.novelty.gacha = 1
@@ -145,6 +148,7 @@ export const audienceSystem: System = {
     }
     a.bursts = a.bursts.filter((b) => now + dt / 2 < b.until)
     a.fans = clamp(a.fans, T.fanFloor, T.fanCap)
+    leaveInSilence(s, dt)
 
     const d = a.today
     d.liveSec += dt
@@ -259,11 +263,28 @@ function content(s: GameState): number {
   return sum
 }
 
-/** Talk: 0.45 in silence, up to 1.09 at three quarters of the time; dead air fades it to nothing. */
-export function talkFactor(s: GameState): number {
-  const base = T.talkSilent + T.talkGain * Math.min(talkShare(s), T.talkCap)
-  const over = s.senses.silentSec - SENSES.deadAirSec
-  return over > 0 ? base * Math.max(0, 1 - over / T.deadAirFadeSec) : base
+/**
+ * Talk: 0.45 in silence, up to 1.09 at three quarters of the time. (user, 2026-12-15) "Silence doesn't end a stream":
+ * however long it lasts, silence holds it at 0.45 and no lower, so only what is on stream can take interest to 0.
+ */
+export const talkFactor = (s: GameState): number => T.talkSilent + T.talkGain * Math.min(talkShare(s), T.talkCap)
+
+/**
+ * (user, 2026-12-15) "You'll start losing followers": past AUDIENCE.silenceFansSec with no talk, a share of the fans
+ * leaves every second, and none the moment the player talks again.
+ */
+function leaveInSilence(s: GameState, dt: number): void {
+  const a = s.audience
+  const over = Math.min(dt, s.senses.silentSec - T.silenceFansSec)
+  if (over <= 0) {
+    a.silenceLoss = 0
+    return
+  }
+  const lost = Math.min(a.fans * T.silenceFanRate * over, a.fans - T.fanFloor)
+  if (lost <= 0) return
+  a.fans -= lost
+  a.silenceLoss += lost
+  a.today.silenceFans += lost
 }
 
 /** Face: mostly happy with swings is best, bored is worst; a face off stream earns no more than a neutral one. */
