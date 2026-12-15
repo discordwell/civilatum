@@ -154,6 +154,16 @@ describe('yelling', () => {
     expect(heard.of('yell')).toEqual([])
   })
 
+  // Regression from verify-voice-r2 (2026-12-14): a one-word yell ("WHAT", 0.3 s) was missed in 4 runs of 4; it was
+  // over before a slow loudness and a 150 ms hold could call it, and it rose only a semitone.
+  it('once calibrated, hears a one-word yell while it lasts, even when its pitch barely rises', () => {
+    const word = voice(0.35, { f0: 120 * 2 ** (1 / 12), db: -18, seed: 9 })
+    const heard = listen(concat(room(0.5), voice(3, { db: -30 }), room(1), word, room(1)), { calibrate: true })
+    const yells = heard.of('yell')
+    expect(yells).toHaveLength(1)
+    expect(yells[0].atMs).toBeLessThan(4850 + 350) // before the word is over
+  })
+
   it('without calibration, a jump from quiet talk to normal talk is not a yell', () => {
     const heard = listen(concat(room(1), voice(5, { db: -44 }), room(1), voice(5, { db: -26, seed: 4 }), room(1), voice(3, { db: -26, seed: 6 })))
     expect(heard.of('yell')).toEqual([])

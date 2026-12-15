@@ -114,16 +114,18 @@ export const VOICE_TUNING = {
   learnSamePitchSemitones: 2,
   pitchRefHops: 300, // the usual pitch: the median of the last 300 voice hops heard while talking
   pitchNowMs: 150, // the pitch now: the median of the last 150 ms, short enough to catch a one-word yell while it lasts
-  // A yell: 8 dB over the normal voice (9 before calibration), held 150 ms, and pitched up 2 semitones over the usual
-  // pitch, as a voice is when it yells; or clipping; or 14 dB over. Leaning into the microphone makes a voice louder
-  // at the same pitch, and that is not a yell. Before calibration the margin counts from the louder of the learned
-  // normal and an ordinary voice (defaultNormalDb): talk that was quiet and turns normal is not a yell. After it, from
-  // the louder of the normal voice now and the calibrated one, for the same reason.
+  // A yell: 8 dB over the normal voice (9 before calibration), held 80 ms, and pitched up over the usual pitch, as a
+  // voice is when it yells: 2 semitones at 8 dB over, less the louder it is, none at 14 dB over; or clipping. Leaning
+  // into the microphone makes a voice louder at the same pitch, and that is not a yell. The margin is measured on a
+  // 60 ms loudness, so a one-word yell is heard while it lasts. Before calibration the margin counts from the louder
+  // of the learned normal and an ordinary voice (defaultNormalDb): talk that was quiet and turns normal is not a yell.
+  // After it, from the louder of the normal voice now and the calibrated one, for the same reason.
   yellOverDb: 8,
   yellOverUncalibratedDb: 9,
   yellPitchSemitones: 2,
   yellLoudDb: 14,
-  yellHoldMs: 150,
+  yellHoldMs: 80,
+  yellLevelMs: 60,
   yellReleaseMs: 200,
   yellGapMs: 1000, // at most one yell event a second
   clipPeak: 0.99,
@@ -170,6 +172,7 @@ export class VoiceMeter {
   private readonly floorRing: number[] = [] // the 30 ms level of the last floorWindowHops hops
   private envPower = 0
   private env = -100
+  private yellPower = 0 // the 60 ms loudness a yell is judged by
   private peakDb = -Infinity // the loudest hop since the last reading
   // The current run of voiced hops, its newest hops last.
   private prevSt = NaN
@@ -282,6 +285,7 @@ export class VoiceMeter {
     const active = h.db > this.floor + T.activeOverFloorDb && h.db > T.activeMinDb
     this.envPower += (10 ** (h.db / 10) - this.envPower) * alpha(T.envelopeMs)
     this.env = 10 * Math.log10(this.envPower + 1e-12)
+    this.yellPower += (10 ** (h.db / 10) - this.yellPower) * alpha(T.yellLevelMs)
     this.peakDb = Math.max(this.peakDb, h.db)
 
     // Periodic: a pitch, whatever the floor. The run, tone and grid tests listen to everything periodic, so music they
@@ -326,17 +330,19 @@ export class VoiceMeter {
 
     // Yelling.
     const over = this.env - this.normalDb
-    const overYell = this.env - Math.max(this.normalDb, this.calibrated ? this.calibratedDb : T.defaultNormalDb)
+    const yellDb = 10 * Math.log10(this.yellPower + 1e-12)
+    const overYell = yellDb - Math.max(this.normalDb, this.calibrated ? this.calibratedDb : T.defaultNormalDb)
     this.recentClip.push(h.peak >= T.clipPeak ? 1 : 0)
     if (this.recentClip.length > 20) this.recentClip.shift()
     const pitchNow = this.recentPitch.length >= 3 ? median(this.recentPitch.map((p) => p.st)) : NaN
     const pitchUp = pitchNow - this.pitchRef
     const clipping = this.recentClip.reduce((a, b) => a + b, 0) >= 2
+    const riseNeeded = T.yellPitchSemitones * clamp01((T.yellLoudDb - overYell) / (T.yellLoudDb - T.yellOverDb))
     const candidate =
       this.talking &&
       active &&
       overYell >= (this.calibrated ? T.yellOverDb : T.yellOverUncalibratedDb) &&
-      (pitchUp >= T.yellPitchSemitones || clipping || overYell >= T.yellLoudDb)
+      (pitchUp >= riseNeeded || clipping || overYell >= T.yellLoudDb)
     if (candidate) {
       this.yellRun++
       this.yellQuiet = 0
