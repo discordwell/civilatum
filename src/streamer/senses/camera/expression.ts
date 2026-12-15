@@ -235,7 +235,10 @@ export type TrackerOptions = {
  * (median 0.58) and never read bored. The bored stills MediaPipe finds settle at 0.002 to 0.09. A face that stops
  * moving falls under 0.12 within about 3 s and reads bored 8 to 10 s after it stopped, near the 10 s the game gives a
  * keyboard player's face (stream.md section 4). `big` 0.5 is the owner's rule (SPEC section 6): only a mugged
- * expression counts, a grin 0.45 over rest or brows 0.3 down.
+ * expression counts, a grin 0.45 over rest or brows 0.3 down. It reads CREMA-D's acted lines less often than the
+ * classifier alone, by design. Lowered to 0.4 it matched their labels more often in Chrome (64% and 62% of settled
+ * frames on the two held-out reels, against 62% and 59%), but named the wrong expression more often (7.5% and 9.9% of
+ * frames, against 5.4% and 8.6%) and began naming expressions on neutral lines.
  */
 export const DEFAULT_OPTIONS: TrackerOptions = {
   fastMs: 250, slowMs: 1200, enter: 0.5, exit: 0.3, dwellMs: 400, lostAfterMs: 600,
