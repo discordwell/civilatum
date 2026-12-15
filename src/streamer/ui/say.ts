@@ -51,9 +51,17 @@ const lineOf = (sc: SayScene): SayLine => {
   return { text: pool[index % pool.length]! }
 }
 
+/**
+ * The shout-out line, while the rainbow name it greets still waits in chat. Once that viewer has left, or was shouted
+ * out some other way (heard, or pointed at while talking), the line greets no one and lapses.
+ */
+function shoutUp(s?: GameState): SayLine | null {
+  return prefilled && (prefilled.to === undefined || !s || s.chat.rainbow?.name === prefilled.to) ? prefilled : null
+}
+
 /** The line the Say box is filling now: a shout-out, the line being mashed, or the next one about what is on stream. */
 export function sayLine(s?: GameState): SayLine {
-  return prefilled ?? current ?? lineOf(s ? sayScene(s) : scene)
+  return shoutUp(s) ?? current ?? lineOf(s ? sayScene(s) : scene)
 }
 
 /** A shout-out's line for a rainbow name, in turn: "yo quietwaffle, welcome in brother". */
@@ -91,6 +99,7 @@ const MASHES = /^[\p{L} ]$/u
  */
 export function sayKey(key: string, s: GameState): Action[] | null {
   scene = sayScene(s)
+  prefilled = shoutUp(s)
   const chars = s.senses.say.chars
   if (chars === 0) current = null // a line left half said when a stream ended: start a fresh one
   const line = sayLine(s)
