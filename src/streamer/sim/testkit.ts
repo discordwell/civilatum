@@ -1,6 +1,8 @@
 // Test kit for the sim's tests: streams played through createGame / dispatch / step with a scripted player. Scripts
-// dispatch actions, as a player would, or feed a system's inputs, as a later system would.
+// dispatch actions, as a player would.
+import { TIERS } from '../builds'
 import { createGame, dispatch, drainOutbox, step } from './core'
+import { landPoints, openFeatures } from './systems/build'
 import { deskProblems } from './systems/desk'
 import type { Action, GameEvent, GameState } from './types'
 import { TICK_SEC } from './types'
@@ -60,6 +62,11 @@ export const spinning: Script = (s) => {
 export const replying: Script = (s) => {
   for (const ask of [...s.chat.asks])
     dispatch(s, { type: 'chat/reply', id: ask.id, option: ask.replies.findIndex((_, i) => i !== ask.wrong) })
+}
+
+/** The agents land the points that take the build to `tier` now, as work on a stream does: a new build is news. */
+export function reachTier(s: GameState, tier: number): void {
+  landPoints(s, openFeatures(s)[0]!, TIERS[tier]!.points - s.build.points, 0.65)
 }
 
 /** Run several scripts each tick. */

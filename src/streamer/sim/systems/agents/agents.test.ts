@@ -244,7 +244,14 @@ describe('the worker cap', () => {
     expect(s.agents.terminals[1]!.lines.at(-1)?.text).toBe(
       'Waiting for a free agent. This step needs 3 and 3 of 4 are on something.',
     )
-    playUntil(s, () => s.agents.terminals[1]!.job?.held === 3, undefined, 60)
+    // The player answers the permission prompts, so the first job finishes and lets its agents go.
+    const answering = (x: GameState): void => {
+      for (const t of x.agents.terminals) {
+        const ask = t.job?.pass?.ask
+        if (ask?.state === 'asking') act(x, { type: 'agents/answer', term: t.id, allow: !ask.risky })
+      }
+    }
+    playUntil(s, () => s.agents.terminals[1]!.job?.held === 3, answering, 60)
     expect(s.agents.terminals[1]!.job!.held).toBe(3)
   })
 

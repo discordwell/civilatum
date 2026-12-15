@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 import { expect, it } from 'vitest'
 
 const SIM = dirname(fileURLToPath(import.meta.url))
@@ -43,8 +44,8 @@ it('imports nothing outside the sim but Civilatum dice, and touches no clock, di
     const text = readFileSync(file, 'utf8')
     const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/'[^'\n]*'|`[^`]*`/g, "''")
     const name = relative(SIM, file)
-    for (const m of text.matchAll(/from '([^']+)'|import\('([^']+)'\)/g)) {
-      const spec = m[1] ?? m[2]!
+    // The module's own imports, as TypeScript reads them: a comment or a string that says "from './x'" is not one.
+    for (const { fileName: spec } of ts.preProcessFile(text, true, true).importedFiles) {
       if (!spec.startsWith('.')) {
         problems.push(`${name}: imports package ${spec}`)
         continue

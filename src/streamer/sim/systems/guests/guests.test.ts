@@ -1,17 +1,19 @@
 // The guests: buzz from code on stream, Tibo's email when it is full, and the visit with its lines to answer.
 import { describe, expect, it } from 'vitest'
 import { GUEST_GOODBYES, GUEST_LINES, MAIL_BY_ID } from '../../../content/mail'
-import { act, both, goLive, newGame, playSec, playUntil, replying, talking } from '../../testkit'
+import { TIERS } from '../../../builds'
+import { act, both, goLive, newGame, playSec, playUntil, reachTier, replying, talking } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
-import { feedAudience, openMoment, sourceValue } from '../audience'
+import { openMoment, sourceValue } from '../audience'
+import { buildTo } from '../build'
 import { workerCap } from '../upgrades'
 import { GUESTS_TUNING as T, farewell, onCall, openLine } from './index'
 
-/** Live with a microphone, at `tier`, code filling the frame. */
+/** Live with a microphone, the game built to `tier` on earlier days, code filling the frame. */
 function codeStream(tier = 3, seed = 2): GameState {
   const s = newGame(seed)
   act(s, { type: 'stream/senses', mic: 'level', camera: false })
-  feedAudience(s, { tier })
+  buildTo(s, TIERS[tier]!.points)
   goLive(s)
   act(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
   return s
@@ -69,7 +71,7 @@ describe('buzz', () => {
     openMoment(s, { kind: 'agent', valence: 1, size: 2, source: 'terminal', minShare: 0.3 })
     act(s, { type: 'stream/emote', expr: 'happy' })
     expect(s.guests.buzz).toBeCloseTo(13, 5)
-    feedAudience(s, { tier: 3 })
+    reachTier(s, 3)
     playSec(s, 0.1)
     expect(s.guests.buzz).toBeCloseTo(21, 1)
   })
@@ -81,7 +83,7 @@ describe("Tibo's email", () => {
     early.guests.buzz = 100
     playSec(early, 20, talking)
     expect(early.inbox.mail.some((m) => m.kind === 'invite')).toBe(false)
-    feedAudience(early, { tier: 3 })
+    reachTier(early, 3)
     playSec(early, 0.2, talking)
     const m = early.inbox.mail.find((x) => x.kind === 'invite')!
     expect(MAIL_BY_ID[m.def]!.from.name).toBe('Tibo')

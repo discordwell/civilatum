@@ -6,17 +6,16 @@ import { PROFILES, makeBot, playDay } from '../../bot'
 import type { BotProfile } from '../../bot'
 import { fixtureState } from '../../fixtures'
 import type { GameState } from '../../types'
-import { dayAverages, feedAudience, sourceValue } from '../audience'
+import { dayAverages, sourceValue } from '../audience'
 import { CLOCK } from '../clock'
 import type { GuestPolicy } from '../inbox/bot'
 import { onCall } from './index'
 
 const SEEDS = [1, 2, 3, 4, 5]
 
-/** A mid-run bench (day 6, code worn to 0.35) where the game has reached tier 3 and the buzz meter filled yesterday. */
+/** A mid-run bench (day 6, code worn to 0.35, the game at tier 3) where the buzz meter filled yesterday. */
 function chased(seed: number): GameState {
   const s = fixtureState('bench', seed)
-  feedAudience(s, { tier: 3 })
   s.guests.buzz = 100
   return s
 }
@@ -34,9 +33,10 @@ interface DayOfGuests {
 
 function play(seed: number, guests: GuestPolicy): DayOfGuests {
   const s = chased(seed)
-  // Rainbow names are left alone on every day compared: what a shout-out draws (a raid, gift subs) is a lottery that
-  // can outweigh the guests' own effect on fans.
-  const profile: BotProfile = { ...PROFILES.expert, shouts: 0, mail: guests }
+  // Rainbow names and the terminals are left alone on every day compared. What a shout-out draws (a raid, gift subs)
+  // and what the agents' dice bring (when a new build lands, what its playtest shows) part the two days once they
+  // differ, and either can outweigh the guests' own effect on interest and fans.
+  const profile: BotProfile = { ...PROFILES.expert, shouts: 0, code: undefined, mail: guests }
   let visitTicks = 0
   let codeTicks = 0
   let lowest = Infinity

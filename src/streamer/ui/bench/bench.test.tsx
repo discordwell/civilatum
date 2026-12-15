@@ -130,9 +130,11 @@ describe('going live by a key', () => {
   // focused terminal ("Type a little more first."). On the page the bench's listener is added before App's, as here.
   it('is the bench’s key alone: the stream’s keys take only keys pressed while live', () => {
     const g = globalThis as Record<string, unknown>
-    const saved = { window: g.window, HTMLElement: g.HTMLElement }
+    const saved = { window: g.window, document: g.document, HTMLElement: g.HTMLElement }
     const win = fakeWindow()
     g.window = win
+    // The keys also start the sound, which waits for the page to show; there is no audio here to start.
+    g.document = { hidden: false, addEventListener: () => void 0, removeEventListener: () => void 0 }
     g.HTMLElement ??= class {}
     loadState(fixtureState('bench'))
     // = grins from any window once live, with no window's body mounted; the bench here goes live on it.
@@ -150,6 +152,7 @@ describe('going live by a key', () => {
     } finally {
       off()
       g.window = saved.window
+      g.document = saved.document
       g.HTMLElement = saved.HTMLElement
     }
   })
