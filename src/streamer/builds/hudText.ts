@@ -20,6 +20,53 @@ export const READOUTS: Record<BuildId, readonly Readout[]> = {
 
 export const shows = (s: DriveState, r: Readout): boolean => READOUTS[s.build].includes(r)
 
+/**
+ * The bugs a readout gives away now. The HUD marks the readout with them and the engine counts them while it shows, so
+ * the two read one answer (verify-builds-w2-r1 found gatesShuffled's counter wrong on screen and not counted).
+ */
+export function readoutBugs(s: DriveState, r: Readout): BugId[] {
+  switch (r) {
+    case 'clock':
+      return on(s, 'timerHours') ? ['timerHours'] : []
+    case 'gates':
+      return s.glitch.gatesWrong ? ['gatesShuffled'] : []
+    case 'score':
+      return s.score < 0 ? ['scoreNegative'] : []
+    case 'trickPopup':
+      return [...(trickPopup(s)?.bugs ?? [])]
+    case 'fuel':
+      return fuelPercent(s.fuel) > 100 ? ['fuelBackwards'] : []
+    case 'storm':
+      return s.storm.dir < 0 ? ['stormAhead'] : []
+    case 'family':
+      // Once Grandma falls off, the family row shows her struck out (greyed on Trail West) for the rest of the drive.
+      return s.family.some((p) => p.name === 'Grandma' && p.out) ? ['grandmaRoof'] : []
+  }
+}
+
+/** pauseSoftlock: the game was resumed, but the HUD still says Paused and the car never moves. */
+export const stuckSign = (s: DriveState): boolean => s.softlocked && !s.paused && s.phase === 'drive'
+
+/** How long a line the family says stays up as a subtitle. */
+export const SUBTITLE_SECONDS = 2.5
+
+/** The line the subtitle shows now, if any. */
+export function subtitle(s: DriveState): DriveState['voice'] {
+  return s.voice && s.t - s.voice.t < SUBTITLE_SECONDS && s.phase === 'drive' ? s.voice : null
+}
+
+/** voiceLoop: the subtitle shows the kid's line, said again every second. */
+export const loopShows = (s: DriveState): boolean => on(s, 'voiceLoop') && subtitle(s)?.line === 'are we there yet'
+
+/** The horn sounds while driving, and its bubble blinks HONK over the car (hornStuck is on screen all that time). */
+export const honking = (s: DriveState): boolean => s.phase === 'drive' && s.hornOn
+
+/** What the bubble over the car says this tick: the horn blinks HONK three times a second; a dog at the wheel barks. */
+export function bubbleWord(s: DriveState): 'HONK' | 'WOOF' | null {
+  if (s.phase !== 'drive') return null
+  return honking(s) && Math.floor(s.t * 3) % 2 === 0 ? 'HONK' : dogBarks(s) ? 'WOOF' : null
+}
+
 /** How long a toast stays up, and Flip Lot's trick popup. */
 export const TOAST_SECONDS = 2.2
 export const POPUP_SECONDS = 1.6

@@ -1,10 +1,10 @@
-import { DT, configOf, has, on } from './core'
+import { configOf, has, on } from './core'
 import { add, cross, dot, len, norm, scale, sub, type Vec3 } from './math'
 import type { DriveState } from './types'
 import { WATER_Y, riverDepth } from './world'
 
-// The chase camera's aim, as the engine can know it with no screen: where it settles behind the car, and what is in
-// its picture. The renderer eases its camera toward this aim each frame; a bug that has to be seen to count asks here.
+// The chase camera's aim: where it settles behind the car. The camera the picture draws eases toward it once a tick
+// (picture.ts). frameAt and inPicture place a point in a camera's frame, for choices such as where a cloud drops.
 
 export interface Camera {
   eye: Vec3
@@ -15,11 +15,7 @@ export interface Camera {
 
 /** The narrowest Roblox window, a 480x320 pane: a point in this picture is in every window's picture. */
 const NARROWEST_ASPECT = 1.5
-/**
- * How far out from the centre, as a share of the half frame, a point still counts. The drawn camera eases toward the
- * aim, so in a hard turn it lags by up to a quarter of the frame; a point near the edge of the aim's frame may be just
- * outside the drawn one.
- */
+/** How far out from the centre, as a share of the half frame, a point is well inside the picture. */
 export const INSET = 0.75
 
 /** The rear camera's mirror is drawn along the top of the picture: the builds with the storm, while driving. */
@@ -51,29 +47,6 @@ export function chaseAim(s: DriveState): Camera {
   const speed = len(car.vel)
   const fov = cfg.look.detail >= 1 ? 58 + Math.min(14, speed * 0.4) : 60
   return { eye, target, fov }
-}
-
-/**
- * How far the drawn camera closes on the aim in each 1/60 s: the eye slowly, the point it looks at faster. At a steady
- * speed it never arrives, and trails the aim by (1 - k) / k ticks of travel.
- */
-export const EASE = { eye: 0.12, target: 0.3 }
-
-/**
- * Where the drawn camera is while the car moves, as the engine can know it: the aim, trailed by the distance the
- * easing leaves at the speed the aim moves, the car's own and its swing round the car in a turn. At speed the eye hangs
- * back and looks flatter, so the picture reaches up to a tenth of the frame higher than the aim's, where a falling
- * cloud comes in. With cameraStuck nothing eases.
- */
-export function drawnAim(s: DriveState): Camera {
-  const aim = chaseAim(s)
-  if (on(s, 'cameraStuck')) return aim
-  const car = s.car
-  const trail = (p: Vec3, k: number): Vec3 => {
-    const swing: Vec3 = [(p[2] - car.pos[2]) * car.yawRate, 0, -(p[0] - car.pos[0]) * car.yawRate]
-    return sub(p, scale(add(car.vel, swing), ((1 - k) / k) * DT))
-  }
-  return { eye: trail(aim.eye, EASE.eye), target: trail(aim.target, EASE.target), fov: aim.fov }
 }
 
 /**

@@ -1,9 +1,7 @@
-import type { Vec3 } from '../math'
 import type { Camera } from '../camera'
+import type { Vec3 } from '../math'
+import { mirrorRect, viewProj, type Mat4 } from '../picture'
 import { STRIDE, type Scene } from './scene'
-
-/** The cam corner the facecam may cover, top right (look.md); BuildView.css has it as --cam-w and --cam-h. */
-export const CAM_CORNER = { w: 228, h: 200 }
 
 // A hand-rolled WebGL2 renderer that draws one thing: instanced boxes. One draw call for the whole world (two with
 // the rear camera), a sky gradient behind it, flat lighting, distance fog and darkened box edges for the toy look.
@@ -97,46 +95,6 @@ function cubeVertices(): Float32Array {
   return new Float32Array(v)
 }
 
-type Mat4 = Float32Array
-
-function perspective(fovDeg: number, aspect: number, near: number, far: number): Mat4 {
-  const f = 1 / Math.tan((fovDeg * Math.PI) / 360)
-  const m = new Float32Array(16)
-  m[0] = f / aspect
-  m[5] = f
-  m[10] = (far + near) / (near - far)
-  m[11] = -1
-  m[14] = (2 * far * near) / (near - far)
-  return m
-}
-function lookAt(eye: Vec3, target: Vec3): Mat4 {
-  let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2]
-  let l = Math.hypot(zx, zy, zz) || 1
-  zx /= l; zy /= l; zz /= l
-  let xx = zz, xy = 0, xz = -zx // up (0,1,0) x z
-  l = Math.hypot(xx, xy, xz) || 1
-  xx /= l; xy /= l; xz /= l
-  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx
-  const m = new Float32Array(16)
-  m[0] = xx; m[1] = yx; m[2] = zx
-  m[4] = xy; m[5] = yy; m[6] = zy
-  m[8] = xz; m[9] = yz; m[10] = zz
-  m[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2])
-  m[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2])
-  m[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2])
-  m[15] = 1
-  return m
-}
-function mul(a: Mat4, b: Mat4): Mat4 {
-  const o = new Float32Array(16)
-  for (let c = 0; c < 4; c++)
-    for (let r = 0; r < 4; r++) {
-      let s = 0
-      for (let k = 0; k < 4; k++) s += a[k * 4 + r]! * b[c * 4 + k]!
-      o[c * 4 + r] = s
-    }
-  return o
-}
 function invert(m: Mat4): Mat4 {
   const inv = new Float32Array(16)
   const a = m
@@ -159,20 +117,6 @@ function invert(m: Mat4): Mat4 {
   const det = a[0]! * inv[0]! + a[1]! * inv[4]! + a[2]! * inv[8]! + a[3]! * inv[12]!
   for (let i = 0; i < 16; i++) inv[i] = inv[i]! / (det || 1)
   return inv
-}
-
-export function viewProj(cam: Camera, aspect: number): Mat4 {
-  return mul(perspective(cam.fov, aspect, 0.1, 700), lookAt(cam.eye, cam.target))
-}
-
-/** Project a world point to canvas pixels, or null when it is behind the camera. */
-export function project(cam: Camera, w: number, h: number, p: Vec3): [number, number] | null {
-  const m = viewProj(cam, w / h)
-  const x = m[0]! * p[0] + m[4]! * p[1] + m[8]! * p[2] + m[12]!
-  const y = m[1]! * p[0] + m[5]! * p[1] + m[9]! * p[2] + m[13]!
-  const ww = m[3]! * p[0] + m[7]! * p[1] + m[11]! * p[2] + m[15]!
-  if (ww <= 0.1) return null
-  return [((x / ww + 1) / 2) * w, ((1 - y / ww) / 2) * h]
 }
 
 function compile(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
@@ -300,16 +244,12 @@ export function createGlRenderer(canvas: HTMLCanvasElement, opts: RendererOption
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       pass(scene, scene.camera, 0, 0, w, h)
       if (scene.mirror && mirrorOn) {
-        // A rear-view mirror, top centre, framed by a dark bezel, and kept left of the cam corner (228 px wide) that
-        // the facecam may cover: on a small window it moves left, but not over the distance readout top left (15u
-        // wide, u the HUD's type size, BuildView.css --u), and narrows instead. BuildView.css .bv-rearcam centres its
-        // label under it by the same sums.
-        const u = Math.min(18, Math.max(10, 0.03 * h))
-        const fit = w - CAM_CORNER.w - 8
-        const mx = Math.round(Math.max(Math.min((w - w * 0.28) / 2, fit - w * 0.28), w * 0.02 + 15 * u))
-        const mw = Math.round(Math.min(w * 0.28, fit - mx))
-        const mh = Math.round(h * 0.13)
-        const my = h - mh - Math.round(h * 0.03)
+        // A rear-view mirror framed by a dark bezel. GL counts y from the bottom.
+        const m = mirrorRect(w, h)
+        const mx = m.x
+        const mw = m.w
+        const mh = m.h
+        const my = h - m.y - m.h
         gl.scissor(mx - 4, my - 4, mw + 8, mh + 8)
         gl.clearColor(0.05, 0.05, 0.06, 1)
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)

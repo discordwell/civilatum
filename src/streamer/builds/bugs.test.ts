@@ -8,9 +8,9 @@ import { clockText } from './hudText'
 import { BUILDS, TIERS } from './ladder'
 import { qYaw, type Vec3 } from './math'
 import { reportBug, reportable, startPlaytest } from './playtest'
-import { CAM_CORNER, project } from './render/gl'
-import { buildScene, newView, type Scene } from './render/scene'
-import { fallHole } from './screen'
+import { CAM_CORNER, fallHole, mirrorRect, project } from './picture'
+import { buildScene, type Scene } from './render/scene'
+import { cloudShapes } from './shapes'
 import { afterPacking, frame, hold, play, type Box, type Script } from './testkit'
 import { NO_INPUT, type BugId, type Cloud, type DriveState, type Tier } from './types'
 import { WATER_Y, roadX } from './world'
@@ -369,32 +369,41 @@ describe('every bug in the table', () => {
 // verify-builds-r1 found cloudsFall counted as on screen from the start of a fall, high above the chase camera's view,
 // so B filed it and it blocked the Blocky World stamp with nothing in the picture.
 it('cloudsFall is on screen only while a fallen or falling cloud is in the drawn picture', () => {
-  const W = 480
-  const H = 320
-  const inFrame = (camera: Camera, c: Cloud) =>
-    [-1, 1].some((a) =>
-      [-1, 1].some((b) =>
-        [-1, 1].some((d) => {
-          const p = project(camera, W, H, [c.pos[0] + a * c.size[0], c.pos[1] + b * c.size[1], c.pos[2] + d * c.size[2]])
-          return p !== null && p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H
-        }),
-      ),
+  const W = 590
+  const H = 400
+  const mr = mirrorRect(W, H)
+  // Some of the box's outline lies in a w x h view (a box reaching behind the camera is in it if any corner is ahead).
+  const inView = (camera: Camera, w: number, h: number, c: Vec3, half: Vec3) => {
+    const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((k) =>
+      project(camera, w, h, [c[0] + (k & 1 ? half[0] : -half[0]), c[1] + (k & 2 ? half[1] : -half[1]), c[2] + (k & 4 ? half[2] : -half[2])]),
     )
+    const ahead = pts.filter((p) => p !== null) as [number, number][]
+    if (ahead.length < 8) return ahead.length > 0
+    const xs = ahead.map((p) => p[0])
+    const ys = ahead.map((p) => p[1])
+    return maxOf(xs) > 0 && minOf(xs) < w && maxOf(ys) > 0 && minOf(ys) < h
+  }
+  const pictured = (scene: Scene, c: Cloud) => {
+    let seen = false
+    cloudShapes(c, (at, half) => {
+      seen ||= inView(scene.camera, W, H, at, half) || (scene.mirror !== null && inView(scene.mirror, mr.w, mr.h, at, half))
+    })
+    return seen
+  }
   for (const [tier, seed] of [[2, 3], [2, 7], [6, 7]] as const) {
     const s = startPlaytest({ tier, seed, bugs: ['cloudsFall'] })
-    const view = newView()
     let onScreen = 0
-    let pictured = 0
+    let shown = 0
     for (let i = 0; i < 60 * 30 && s.phase !== 'over'; i++) {
       step(s, botInput(s))
-      const camera = buildScene(s, view, i * DT).camera
       if (!bugsOnScreen(s).includes('cloudsFall')) continue
       onScreen++
-      if (s.clouds.some((c) => c.state !== 'sky' && inFrame(camera, c))) pictured++
+      const scene = buildScene(s, i * DT, { tile: 12 })
+      if (s.clouds.some((c) => c.state !== 'sky' && pictured(scene, c))) shown++
     }
     expect(onScreen, `tier ${tier} seed ${seed} never showed it`).toBeGreaterThan(30)
-    // The drawn camera eases toward its aim, so in a hard turn it can trail the engine's picture for a moment.
-    expect(pictured / onScreen, `tier ${tier} seed ${seed}`).toBeGreaterThan(0.97)
+    // The engine counts from the camera the scene draws (picture.ts), so every counted tick has a cloud in the picture.
+    expect(shown, `tier ${tier} seed ${seed}`).toBe(onScreen)
   }
 })
 
@@ -431,11 +440,10 @@ it('cloudsFall files as soon as a cloud is wholly drawn in the 590x400 picture',
   // The verifier's seeds on Trail West and Flip Lot, Cone Rally, and the release under its mirror.
   for (const [tier, seed] of [[4, 3], [3, 3], [3, 13], [2, 7], [6, 7]] as const) {
     const s = startPlaytest({ tier, seed, bugs: ['cloudsFall'] })
-    const view = newView()
     let shown = 0
     for (let i = 0; i < 60 * 25 && s.phase !== 'over'; i++) {
       step(s, botInput(s))
-      const scene = buildScene(s, view, i * DT)
+      const scene = buildScene(s, i * DT)
       if (s.phase !== 'drive' || !s.clouds.some((c) => c.state !== 'sky' && whole(scene, c))) continue
       const at = `tier ${tier} seed ${seed} t ${s.t.toFixed(2)}`
       if (shown++ === 0) expect(reportBug(structuredClone(s)), at).toEqual(['cloudsFall'])
@@ -443,6 +451,20 @@ it('cloudsFall files as soon as a cloud is wholly drawn in the 590x400 picture',
     }
     expect(shown, `tier ${tier} seed ${seed}`).toBeGreaterThan(10)
   }
+})
+
+// verify-builds-w2-r3 found a cloud falling through the top-left band of the storm builds' picture, beside the distance
+// readout and left of the rear-cam mirror, not counted: the count left out the top third across the whole width, where
+// the mirror covers only the middle. B there was "Nothing broken there". The verifier's three presses.
+it.each([
+  [5, 215, 5.9],
+  [6, 215, 5.87],
+  [6, 119, 39.48],
+] as const)('tier %i seed %i: B at %s s, on a cloud falling top left of the storm build, files cloudsFall', (tier, seed, at) => {
+  const s = startPlaytest({ tier, seed, bugs: ['cloudsFall'] })
+  for (let i = 0; i < 60 * 60 && s.t < at; i++) step(s, botInput(s))
+  expect(s.t).toBeGreaterThanOrEqual(at)
+  expect(reportBug(s)).toEqual(['cloudsFall'])
 })
 
 // verify-builds-w2-r1 found fallThrough counted only once the car was 0.5 m under the floor, 0.4 to 1.1 s after the

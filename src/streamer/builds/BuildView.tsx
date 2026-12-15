@@ -11,7 +11,7 @@ import { quit, step } from './engine'
 import { Hud } from './Hud'
 import { playtestReport, reportBug, startPlaytest } from './playtest'
 import { createGlRenderer, type Renderer } from './render/gl'
-import { buildScene, newView } from './render/scene'
+import { buildScene } from './render/scene'
 import { NO_INPUT, type BugId, type DriveInput, type DriveState, type Moment, type PackCommand, type PlaytestInput, type PlaytestReport } from './types'
 import './BuildView.css'
 
@@ -82,7 +82,6 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     stateRef.current = s
     const renderer: Renderer | null = createGlRenderer(canvas)
     setNoGl(renderer === null)
-    const view = newView()
     const held = new Set<string>()
     const edges = edgesRef.current
     const packs: PackCommand[] = []
@@ -155,7 +154,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
         ticks++
       }
       if (ticks === 5) acc = 0
-      const scene = buildScene(s, view, now / 1000, { tile })
+      const scene = buildScene(s, now / 1000, { tile })
       cameraRef.current = scene.camera
       renderer?.draw(scene)
       if (live.current.onMoments && s.moments.length > momentsSent && now - lastMomentsAt > 1000) {

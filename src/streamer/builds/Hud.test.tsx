@@ -39,7 +39,7 @@ describe('the HUD of each build', () => {
 const SIGNS: { bug: BugId; shown: (html: string) => boolean; only: boolean }[] = [
   { bug: 'timerHours', shown: (h) => /\d:\d\d:\d\d:\d\d h/.test(h), only: true },
   { bug: 'everythingKickflip', shown: (h) => h.includes('Kickflip'), only: true },
-  { bug: 'scoreNegative', shown: (h) => /bv-stunt-score">-|bv-trick-neg| {2}-\d/.test(h), only: true },
+  { bug: 'scoreNegative', shown: (h) => /bv-stunt-score"[^>]*>-|bv-trick-neg| {2}-\d/.test(h), only: true },
   // After one gate the counter reads full: 3/3 on the lot, all ten checkpoints on the highway.
   { bug: 'gatesShuffled', shown: (h) => />3\/3<|GATE 3\/3|CHECKPOINT 10\/10/.test(h), only: true },
   { bug: 'stormAhead', shown: (h) => />Ahead</.test(h), only: true },
@@ -84,7 +84,7 @@ it('counts a bug the HUD gives away as on screen exactly while the HUD shows it'
 // verify-builds-w2-r1 found fuelBackwards counted the tick a full tank went past 1.0, while the gauge still rounded it
 // to "100%" as a clean tank reads: B filed "Fuel goes up as you drive" 0.05 s into the drive.
 it('counts fuelBackwards only once the fuel gauge reads differently from a clean tank', () => {
-  const fuelText = (s: DriveState) => /bv-fuel[^"]*">.*?<b>(\d+)%<\/b>/.exec(draw(s))?.[1]
+  const fuelText = (s: DriveState) => /bv-fuel[^"]*"[^>]*>.*?<b>(\d+)%<\/b>/.exec(draw(s))?.[1]
   for (const tier of [4, 5, 6] as Tier[]) {
     const on = startPlaytest({ tier, seed: 7, bugs: ['fuelBackwards'] })
     const off = startPlaytest({ tier, seed: 7, bugs: [] })

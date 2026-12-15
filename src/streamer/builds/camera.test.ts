@@ -4,7 +4,7 @@ import { DT } from './core'
 import { step } from './engine'
 import { qYaw, rotate, sub, type Quat, type Vec3 } from './math'
 import { startPlaytest } from './playtest'
-import { STRIDE, buildScene, newView, type Scene } from './render/scene'
+import { STRIDE, buildScene, type Scene } from './render/scene'
 import type { Tier } from './types'
 
 // What the chase camera shows: the car, not the back of whatever stands between them.
@@ -50,7 +50,6 @@ function carHidden(scene: Scene, car: Vec3): boolean {
 // The two lots, and the release's highway with its wrecks, poles, trees and rocks.
 it.each([2, 3, 6] as Tier[])('tier %i: the chase camera never loses the car behind something', (tier) => {
   const s = startPlaytest({ tier, seed: 7, bugs: [] })
-  const view = newView()
   let run = 0
   let worst = 0
   let at = 0
@@ -59,7 +58,7 @@ it.each([2, 3, 6] as Tier[])('tier %i: the chase camera never loses the car behi
     // Every other frame, with the highway's coarse ground: the scene is the slow part, and a car hidden for longer
     // than a blink still shows.
     if (i % 2 === 1) continue
-    const scene = buildScene(s, view, i * DT, { tile: 6 })
+    const scene = buildScene(s, i * DT, { tile: 6 })
     if (s.phase !== 'drive') continue
     run = carHidden(scene, s.car.pos) ? run + 1 : 0
     if (run > worst) {

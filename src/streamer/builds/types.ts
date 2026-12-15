@@ -1,6 +1,7 @@
 // The data shapes of the Roblox game's builds. A build is a configuration of one driving engine, a bug is a named
 // switch, the drive state is plain JSON, and a playtest ends in one report: the only thing the stream simulation reads.
 import type { Quat, Vec3 } from './math'
+import type { ChaseView } from './picture'
 
 /** The project's tier, 0 (an empty baseplate) to 6 (the release). The economy's build points pick it. */
 export type Tier = 0 | 1 | 2 | 3 | 4 | 5 | 6
@@ -401,6 +402,8 @@ export interface Seen {
   first: number
   /** On screen while t <= until; an event that stays readable (a toast, a fall) sets it ahead. */
   until: number
+  /** The tick it was last on screen. While the game is paused its clock stands still, and this says what still shows. */
+  tick: number
   /** Separate times it showed: a stuck horn is one, a car that falls through the floor three times is three. */
   episodes: number
   /** Where it showed last, for "right there". */
@@ -428,6 +431,13 @@ export interface DriveState {
   /** pauseSoftlock: the car will not move again. */
   softlocked: boolean
   car: Car
+  /** The chase camera as the picture draws it (picture.ts): engine state, so the count sees what the picture shows. */
+  view: ChaseView
+  /**
+   * Until when each bug that is the way the car moves (it reverses, slides, floats) last showed in the car's motion.
+   * Each counts as on screen on the ticks the picture has the car (screen.ts).
+   */
+  onCar: Partial<Record<BugId, number>>
   loose: Loose[]
   ramps: Ramp[]
   props: Prop[]

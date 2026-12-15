@@ -20,6 +20,7 @@ import {
   type Vec3,
 } from './math'
 import { newPacking, packedSupplies, stepPacking } from './packing'
+import { newChaseView, stepView } from './picture'
 import { CARD_PATIENCE, addDog, answerCard, nearMiss, passenger, seatTheDog, stepRun, togglePause } from './run'
 import { showBugs } from './screen'
 import type { BugId, BuildConfig, BuildId, DriveInput, DriveState } from './types'
@@ -78,6 +79,8 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
       burst: 0,
       tape: 0,
     },
+    view: newChaseView(),
+    onCar: {},
     loose: [],
     ramps: world.ramps,
     props: world.props,
@@ -143,10 +146,22 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
   return s
 }
 
+/** One tick: the world moves, the camera follows it, and then what the picture shows is counted. */
 export function step(s: DriveState, input: DriveInput): void {
   if (s.phase === 'over') return
   tick(s, input)
+  stepView(s)
   showBugs(s)
+}
+
+/**
+ * A bug that is the way the car moves shows in its motion now, and for `hold` seconds more. It is on screen on the
+ * ticks the picture has the car (cameraStuck can lose it), which screen.ts works out once the camera has moved.
+ */
+function onCar(s: DriveState, bug: BugId, hold = 0): void {
+  if (!on(s, bug)) return
+  const until = s.t + hold
+  if ((s.onCar[bug] ?? -1) < until) s.onCar[bug] = until
 }
 
 function tick(s: DriveState, input: DriveInput): void {
@@ -178,7 +193,6 @@ function tick(s: DriveState, input: DriveInput): void {
   const car = s.car
   const prev: Vec3 = [...car.pos]
   s.hornOn = input.horn || on(s, 'hornStuck')
-  if (on(s, 'hornStuck')) glimpse(s, 'hornStuck', car.pos)
   // cameraStuck shows once the car is far enough from the spawn to look smaller than the chase camera ever draws it:
   // 8 m out it is 18 m from the stuck eye, against 8.5 m behind it when followed.
   if (on(s, 'cameraStuck') && Math.hypot(car.pos[0] - s.spawn.pos[0], car.pos[2] - s.spawn.pos[2]) > 8) {
@@ -280,7 +294,7 @@ function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle
   speed -= speed * (pullingOver ? 4 : throttle === 0 ? 0.9 : 0.15) * DT
   if (speed > top) speed -= (speed - top) * 2 * DT
   if (s.softlocked) speed = 0
-  if (on(s, 'reverseOnly') && input.throttle > 0 && speed < -3) glimpse(s, 'reverseOnly', car.pos, 0.5)
+  if (on(s, 'reverseOnly') && input.throttle > 0 && speed < -3) onCar(s, 'reverseOnly', 0.5)
 
   // The river drags at the car, at the surface or, with riverFloor, along the bottom.
   const inRiver = riverDepth(car.pos[2]) > 0.05
@@ -292,19 +306,19 @@ function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle
   let yawRate = -cfg.car.turnRate * steer * grip * Math.sign(speed || 1)
   if (s.glitch.spin !== 0) {
     yawRate += s.glitch.spin
-    glimpse(s, 'spinForever', car.pos)
+    onCar(s, 'spinForever')
   }
   car.yaw += yawRate * DT
   car.yawRate = yawRate
   if (on(s, 'steerInverted') && Math.abs(input.steer) > 0.4 && Math.abs(speed) > 3) {
     s.glitch.held += DT
-    if (s.glitch.held > 0.4) glimpse(s, 'steerInverted', car.pos, 0.5)
+    if (s.glitch.held > 0.4) onCar(s, 'steerInverted', 0.5)
   } else s.glitch.held = 0
 
   // iceRoad: paved ground keeps all the sideways speed, so the car slides like a puck.
   const icy = on(s, 'iceRoad') && isPaved(cfg.world, car.pos[0], car.pos[2])
   const kept = icy ? 1 : Math.pow(1 - cfg.car.grip, DT)
-  if (icy && len(side) > 3) glimpse(s, 'iceRoad', car.pos, 0.5)
+  if (icy && len(side) > 3) onCar(s, 'iceRoad', 0.5)
   car.vel = add(scale(fwd, speed), scale(side, kept))
   car.pos = add(car.pos, scale(car.vel, DT))
 
@@ -320,7 +334,7 @@ function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle
   car.spin = [0, 0, 0]
   s.stats.distance += Math.abs(speed) * DT
   s.stats.topSpeed = Math.max(s.stats.topSpeed, Math.abs(speed))
-  if (bed && car.pos[1] < WATER_Y - 0.6) glimpse(s, 'riverFloor', car.pos, 0.5)
+  if (bed && car.pos[1] < WATER_Y - 0.6) onCar(s, 'riverFloor', 0.5)
 
   if (on(s, 'wheelsOff') && car.wheelsOn && Math.abs(speed) > 9) dropWheels(s)
   if (on(s, 'cargoYeet') && !s.glitch.cargoGone && driveTime(s) > 2.5 && Math.abs(speed) > 8) yeetCargo(s)
@@ -366,11 +380,11 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: AirControls): void {
   car.air.yaw += dot(car.spin, up) * DT
   car.air.time += DT
   s.stats.airtime += DT
-  if (s.glitch.noGravity && car.vel[1] > 0) glimpse(s, 'gravityQuits', car.pos, 1)
+  if (s.glitch.noGravity && car.vel[1] > 0) onCar(s, 'gravityQuits', 1)
   // A doubled bounce is on screen for its whole flight, and each flight is longer than the last.
-  if (car.bounces > 0) glimpse(s, 'bounceDoubles', car.pos)
+  if (car.bounces > 0) onCar(s, 'bounceDoubles')
 
-  if (s.glitch.launched) glimpse(s, 'treeTrampoline', car.pos)
+  if (s.glitch.launched) onCar(s, 'treeTrampoline')
   if (car.pos[1] < -60 || car.pos[1] > ATMOSPHERE) {
     // Off the edge of the map is the place's own fall, so it says so; a fall through the floor is the bug's joke.
     const offMap = terrainHeight(cfg.world, car.pos[0], car.pos[2]) === VOID
@@ -417,7 +431,6 @@ function land(s: DriveState, cfg: BuildConfig, gh: number): void {
     car.bounces = 0
     s.flash = Math.max(s.flash, 0.6)
     toast(s, 'BOOM')
-    glimpse(s, 'landingExplodes', car.pos)
     return
   }
   if (out > 2.5) {
@@ -426,7 +439,7 @@ function land(s: DriveState, cfg: BuildConfig, gh: number): void {
     car.bounces++
     car.air = { pitch: 0, roll: 0, yaw: 0, time: 0 }
     // With bounceDoubles on, every bounce is a doubled one, and the toast says how high this one will go.
-    glimpse(s, 'bounceDoubles', car.pos)
+    onCar(s, 'bounceDoubles')
     if (on(s, 'bounceDoubles')) toast(s, `BOING  ${Math.round((out * out) / (2 * GRAVITY))} m`, { bugs: ['bounceDoubles'] })
     return
   }
@@ -438,8 +451,6 @@ function land(s: DriveState, cfg: BuildConfig, gh: number): void {
 
 function stepBurst(s: DriveState): void {
   const car = s.car
-  // In pieces for as long as the parts are apart.
-  glimpse(s, 'landingExplodes', car.pos)
   car.burst = Math.max(0, car.burst - DT)
   car.vel = [0, 0, 0]
   if (car.burst === 0) car.rot = qYaw(car.yaw)
@@ -671,7 +682,7 @@ function hitProps(s: DriveState, cfg: BuildConfig): void {
       // On screen for the whole flight it starts (stepAir).
       s.glitch.launched = true
       toast(s, 'BOING')
-      glimpse(s, 'treeTrampoline', car.pos)
+      onCar(s, 'treeTrampoline')
       continue
     }
     bump(s, nrm)
