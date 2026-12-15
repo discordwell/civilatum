@@ -6,6 +6,19 @@ import { DEFAULT_FRAME, FRAME_MIN, GRID_PX, KINDS, PANE_HOME, PRESETS } from './
 
 export const kindOf = (p: PaneId): PaneKind => (p.startsWith('term:') ? 'terminal' : (p as PaneKind))
 
+const NAMES: Record<Exclude<PaneKind, 'terminal'>, string> = {
+  chat: 'Chat',
+  gacha: 'Gacha Gamblor',
+  overlock: 'Overlock',
+  roblox: 'Roblox',
+  inbox: 'Inbox',
+  facecam: 'the facecam',
+}
+
+/** A pane as a refusal names it to the player: its window's title, never its id (verify-core-r2). */
+export const paneName = (p: PaneId): string =>
+  p.startsWith('term:') ? `claude ${p.slice(5)}` : NAMES[p as keyof typeof NAMES]
+
 /** The smallest rect a window of these tabs fits: each kind's minimum, the largest of them. */
 export function minOf(tabs: readonly PaneId[]): { w: number; h: number } {
   let w = 1
@@ -150,7 +163,7 @@ function air(d: DeskState, pane: PaneId, zone: Zone | 'off'): string | null {
   }
   const R = zoneRect(d.frame, zone)
   const min = KINDS[kindOf(pane)].min
-  if (R.w < min.w || R.h < min.h) return `That part of the frame is too small for ${pane}.`
+  if (R.w < min.w || R.h < min.h) return `That part of the frame is too small for ${paneName(pane)}.`
   const w = split(d, pane)
   if (w.minimized || frameCellsOf(d, w) === 0) w.home = { ...w.rect }
   const opposite = OPPOSITE[zone]
@@ -391,7 +404,7 @@ export function applyDeskAction(d: DeskState, a: DeskAction): string | null {
   let refused: string | null = null
   switch (a.type) {
     case 'desk/focus':
-      if (!has(a.pane)) return `There is no ${a.pane} yet.`
+      if (!has(a.pane)) return `There is no ${paneName(a.pane)} yet.`
       focus(d, a.pane)
       break
     case 'desk/cycle': {
@@ -402,11 +415,11 @@ export function applyDeskAction(d: DeskState, a: DeskAction): string | null {
       break
     }
     case 'desk/show':
-      if (!has(a.pane)) return `There is no ${a.pane} yet.`
+      if (!has(a.pane)) return `There is no ${paneName(a.pane)} yet.`
       refused = show(d, a.pane)
       break
     case 'desk/air':
-      if (!has(a.pane)) return `There is no ${a.pane} yet.`
+      if (!has(a.pane)) return `There is no ${paneName(a.pane)} yet.`
       refused = air(d, a.pane, a.zone)
       break
     case 'desk/place': {
@@ -428,7 +441,7 @@ export function applyDeskAction(d: DeskState, a: DeskAction): string | null {
       break
     }
     case 'desk/untab':
-      if (!has(a.pane)) return `There is no ${a.pane} yet.`
+      if (!has(a.pane)) return `There is no ${paneName(a.pane)} yet.`
       untab(d, a.pane, a.rect)
       break
     case 'desk/minimize': {
@@ -438,7 +451,7 @@ export function applyDeskAction(d: DeskState, a: DeskAction): string | null {
       break
     }
     case 'desk/restore':
-      if (!has(a.pane)) return `There is no ${a.pane} yet.`
+      if (!has(a.pane)) return `There is no ${paneName(a.pane)} yet.`
       focus(d, a.pane)
       break
     case 'desk/frame':

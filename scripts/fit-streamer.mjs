@@ -136,16 +136,17 @@ const look = () =>
       if (tag && meter && meets(box(tag), box(meter))) out.push('facecam: its tag covers its meter')
     }
 
-    // Private toasts: never in the frame, never over the Say box, always on the desk.
+    // Private toasts: never in the frame, never over the Say box, on the desk or (when the frame leaves no room) over
+    // the top bar.
     const frame = document.querySelector('[data-frame]')
     const fr = frame && box(frame)
     const inner = fr && { left: fr.left + 4, top: fr.top + 4, right: fr.right - 4, bottom: fr.bottom - 4 }
     for (const t of root.querySelectorAll('.sm-toast')) {
       const b = box(t)
-      // Only a frame that leaves no strip of desk wide enough beside it may take them in (desk/Toasts.tsx).
-      if (inner && meets(b, inner) && !t.closest('[data-in-frame]')) out.push(`toast "${t.textContent.slice(0, 30)}": inside the frame, where viewers see it`)
+      if (inner && meets(b, inner)) out.push(`toast "${t.textContent.slice(0, 30)}": inside the frame, where viewers see it`)
       for (const say of root.querySelectorAll('[data-say]')) if (meets(b, box(say))) out.push(`toast "${t.textContent.slice(0, 30)}": covers the Say box`)
-      if (b.left < 16 || b.right > 1424 || b.top < 60 || b.bottom > 884) out.push(`toast "${t.textContent.slice(0, 30)}": off the desk`)
+      const bar = t.closest('[data-toasts="bar"]')
+      if (bar ? b.top < 0 || b.bottom > 44 : b.left < 16 || b.right > 1424 || b.top < 60 || b.bottom > 884) out.push(`toast "${t.textContent.slice(0, 30)}": off the desk`)
     }
 
     // Each face the screen uses has loaded (a face nothing uses yet, like the mono before the terminals, loads later).

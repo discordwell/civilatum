@@ -13,8 +13,9 @@ import { Icon } from '../icons'
 import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
 import { FrameEmpty, FrameOutline, frameIsEmpty } from './Frame'
-import { inBox, movedFrame, preview, resized, snapAt, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
+import { inBox, movedFrame, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
+import { KeysHint } from './KeysHint'
 import { Toasts } from './Toasts'
 import { Win } from './Win'
 import type { WinHandlers } from './Win'
@@ -27,15 +28,24 @@ interface Point {
 type Drag =
   // A window carried by its title bar, or one tab of it carried out (`tab`). `live` once it has moved past the
   // threshold: until then letting go is a click.
-  | { kind: 'move'; win: number; pane: PaneId; tab: boolean; grab: Point; start: Point; at: Point; live: boolean }
+  // `tabsEnd`: where each title bar's tabs or title end, by window id, measured as the drag starts (tabTarget).
+  | {
+      kind: 'move'
+      win: number
+      pane: PaneId
+      tab: boolean
+      grab: Point
+      start: Point
+      at: Point
+      live: boolean
+      tabsEnd: Record<number, number>
+    }
   | { kind: 'resize'; win: number; edges: Edges; start: Point; at: Point; rect0: Rect }
   | { kind: 'frame'; mode: 'move' | 'size'; start: Point; at: Point; rect0: Rect }
 
 /** Pointer travel before a press on a title bar becomes a drag; a tab needs more before it tears off (look.md 8). */
 const MOVE_PX = 4
 const TAB_PX = 12
-/** Height of a title bar: a window dropped on another's title bar becomes a tab there. */
-const BAR_PX = 32
 /**
  * A carried window draws over every window and the frame's zones (z 400), but under the marks that say where it will
  * land (z 450 and up in desk.css): the words sit where the pointer is, so on top they would be hidden.
@@ -51,15 +61,28 @@ function minOf(tabs: readonly PaneId[]): { w: number; h: number } {
   return { w: Math.max(1, ...mins.map((m) => m.w)), h: Math.max(1, ...mins.map((m) => m.h)) }
 }
 
-/** The topmost window whose title bar is under the point, other than `except`; never the facecam's. */
-function barUnder(d: DeskState, x: number, y: number, except: number): DeskWindow | null {
+/**
+ * The topmost window whose tab target (the tabs end of its title bar) is under the point, other than `except`; never
+ * the facecam's.
+ */
+function tabUnder(d: DeskState, x: number, y: number, except: number, ends: Record<number, number>): DeskWindow | null {
   let best: DeskWindow | null = null
   for (const w of d.windows) {
     if (w.minimized || w.id === except || isFace(w)) continue
-    const b = rectPx(w.rect)
-    if (inBox({ ...b, height: BAR_PX }, x, y) && (!best || w.z > best.z)) best = w
+    if (inBox(tabTarget(rectPx(w.rect), ends[w.id] ?? 0), x, y) && (!best || w.z > best.z)) best = w
   }
   return best
+}
+
+/** Where each visible window's tabs or title end, from its left edge, in stage pixels. */
+function measureTabs(desk: HTMLElement | null, scale: number): Record<number, number> {
+  const out: Record<number, number> = {}
+  for (const slot of desk?.querySelectorAll<HTMLElement>('[data-window]') ?? []) {
+    const zone = slot.querySelector('[data-tab-zone]')
+    if (!zone) continue
+    out[Number(slot.dataset.window)] = (zone.getBoundingClientRect().right - slot.getBoundingClientRect().left) / scale
+  }
+  return out
 }
 
 /** The desk action letting go would send. */
@@ -76,7 +99,7 @@ function actionOf(d: DeskState, g: Drag): DeskAction | null {
   if (!w) return null
   const zone = zoneAt(d.frame, g.at.x, g.at.y)
   if (zone) return { type: 'desk/air', pane: g.pane, zone }
-  const into = barUnder(d, g.at.x, g.at.y, g.win)
+  const into = tabUnder(d, g.at.x, g.at.y, g.win, g.tabsEnd)
   // A whole stack never joins another; one pane (a lone window, or a torn-off tab) can.
   const one = g.tab || w.tabs.length === 1
   if (into && one && g.pane !== 'facecam') return { type: 'desk/tab', pane: g.pane, into: into.id }
@@ -179,7 +202,8 @@ export function Desk() {
       // A tab of a stack carries only itself; the title bar of a stack carries the whole window.
       const torn = tab !== null && w.tabs.length > 1
       const grab = torn ? { x: 40, y: 16 } : { x: at.x - b.x, y: at.y - b.y }
-      setDrag({ kind: 'move', win: w.id, pane, tab: torn, grab, start: at, at, live: false })
+      const tabsEnd = measureTabs(ref.current, scale)
+      setDrag({ kind: 'move', win: w.id, pane, tab: torn, grab, start: at, at, live: false, tabsEnd })
     },
     onEdgeDown(e, w, edges) {
       if (e.button !== 0) return
@@ -272,6 +296,7 @@ export function Desk() {
         onTagDown={frameDown('move')}
         onGripDown={frameDown('size')}
       />
+      <KeysHint s={s} />
       <Toasts s={s} />
       {menu && menuWin && <WindowMenu at={menu.at} w={menuWin} onClose={() => setMenu(null)} />}
     </div>
@@ -363,11 +388,11 @@ function MoveOverlay({ s, d, drag, action, pv }: MoveOverlayProps) {
   }
   if (action.type === 'desk/tab') {
     const into = d.windows.find((w) => w.id === action.into)
-    const b = into ? rectPx(into.rect) : null
+    const b = into ? tabTarget(rectPx(into.rect), drag.tabsEnd[into.id] ?? 0) : null
     return (
       <>
         {b && (
-          <div className="sm-tab-target" style={{ left: b.x, top: b.y, width: b.width, height: BAR_PX }}>
+          <div className="sm-tab-target" style={{ left: b.x, top: b.y, width: b.width, height: b.height }}>
             <span>Add {name} as a tab</span>
           </div>
         )}

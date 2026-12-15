@@ -13,6 +13,7 @@ import { BodyBoundary } from '../windows/BodyBoundary'
 import { bodyFor } from '../windows/registry'
 import type { Edges } from './geometry'
 import { SayRow } from './SayRow'
+import { TitleRow } from './TitleRow'
 
 interface HostProps {
   pane: PaneId
@@ -86,7 +87,7 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, hand
           onContextMenu={(e) => h.onBarMenu(e, w)}
         >
           {w.tabs.length > 1 ? (
-            <span className="sm-tabs" role="tablist">
+            <span className="sm-tabs" role="tablist" data-tab-zone>
               {w.tabs.map((p) => (
                 <button
                   key={p}
@@ -107,7 +108,7 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, hand
           ) : (
             <>
               <Icon className="sm-win-icon" name={iconOf(pane)} />
-              <span className="sm-win-title">
+              <span className="sm-win-title" data-tab-zone>
                 {title}
                 {sub && <small>{sub}</small>}
               </span>
@@ -132,6 +133,7 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, hand
             <Icon name="min" size={12} />
           </button>
         </header>
+        {pane === 'chat' && <TitleRow />}
         <div className="sm-win-body">
           <BodyHost pane={pane} w={w.rect.w} h={w.rect.h} onAir={onAir} focused={focused} />
         </div>

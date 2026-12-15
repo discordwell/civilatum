@@ -67,6 +67,21 @@ export function zoneBoxes(frame: Rect): { zone: Zone; box: Box }[] {
   return out
 }
 
+/** Height of a title bar. */
+export const BAR_PX = 32
+/** A title bar's tab target reaches this far past its last tab or its title, and is never narrower than TAB_MIN. */
+const TAB_PAD = 16
+const TAB_MIN = 120
+
+/**
+ * The part of a window's title bar that takes a dropped window as a tab: from its left edge to just past its tabs or
+ * title (`tabsEnd`, measured from the window's left), not the whole bar, so carrying a window along the top row of
+ * the desk places it instead of tabbing it by accident.
+ */
+export function tabTarget(win: Box, tabsEnd: number): Box {
+  return { x: win.x, y: win.y, width: Math.min(win.width, Math.max(TAB_MIN, tabsEnd + TAB_PAD)), height: BAR_PX }
+}
+
 /** Which borders an edge drag moves. */
 export interface Edges {
   l?: boolean
