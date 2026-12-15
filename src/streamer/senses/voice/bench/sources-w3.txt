@@ -24,3 +24,7 @@ yell-soldier/battlecries.ogg     the same pack
 # fresh-keyboards (computer, laptop and softlaptop from f-typing, computer from f-typing3), breathy-voice (corbett from
 # f-real1), creaky-voice (Brydon, BBC voice project, CC BY 3.0, via clips-r3.mjs), soft-lead ('Lines of Code',
 # OpenGameArt, via clips-r3.mjs; see sources-r3.txt).
+# fix-voicefix-w3-r2's fixtures: high-shouts (f-ryell-soldier-32b, 0..13 s, the audio 7 ms later than the clip, from
+# the soldier pack above) and louder-talker (Terry Wogan, BBC voice project, CC BY 3.0:
+# https://commons.wikimedia.org/wiki/File:Terry_Wogan_BBC_Radio4_Desert_Island_Discs_01_Jan_2012_b018w7rj.flac, 2 s
+# from the start: 8 s at his level, then his next 10 s raised 6 dB, as verify-voicefix-w3-r2's g-rlean clips cut it).

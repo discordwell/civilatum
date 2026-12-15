@@ -117,8 +117,12 @@ an earlier round. The results sections below give the numbers before and after e
   voice's pitch is often read an octave or two up.
 - **A yell** is talk whose 60 ms loudness stays 13 dB over the normal voice for 80 ms, whatever its pitch, counted
   from where the loud sound began (talk is often recognized 50 to 100 ms into a shout); or 8 dB over while the
-  microphone clips. The margin counts from the louder of the normal voice now and a floor: the calibrated normal
-  voice, or before calibration -34 dBFS. So talk that was quiet for a while and turns normal again is not a yell.
+  microphone clips. The margin counts from the loudest of the normal voice now, a floor (the calibrated normal
+  voice, or before calibration -34 dBFS) and the player's recent talk: the 40th percentile of the level of the last
+  8 s of talk spurts that held no yell, the spurt under way left out. So talk that was quiet for a while and turns
+  normal again is not a yell, and a player who has been talking louder than they calibrated is judged against that
+  talk. In a voice context a hop at a yell's level may sit up to 16 semitones above the talker's pitch (8 otherwise),
+  since a shout rises that far.
 - **Normal** is the median level of talk during "say hi to chat" (1.5 s of talk within 8 s), drifting with all talk
   over about half a minute after it. Before calibration it is the median of the last 3 s of talk at the usual pitch.
 
@@ -164,6 +168,90 @@ its fake device (`--disable-audio-output`), so nothing plays on the speakers.
   them from the loud line, and pitch fires on stressed words in plain talk.
 - **A text-to-speech voice with odd-only harmonics** (macOS Sandy) looks like a square wave to the harmonics test
   and loses a few lines' worth of talk. No human voice measured does this.
+- **The first stressed words of louder talk**: a player who calibrates and then talks 6 dB louder can raise a yell on
+  a stressed word in the first seconds, before their louder talk becomes the reference (4 of 10 real talkers; see the
+  round-5 results). A short shout after quieter talk has the same level, so a level meter cannot tell them apart.
+- **Articulated woodwind leads from cold**: a clarinet or a polyphonic folk tune that starts out of silence reads as
+  talk for 1 to 2 s (up to 17% of a 14 s excerpt, 8 of 68 fresh excerpts over 10%). Its notes rise out of the quiet
+  and scoop into pitch, as a smooth voice's first syllable does; every way of telling them apart that was tried also
+  dropped real speech (round 5).
+- **A deep, hoarse voice** with more aperiodic than periodic speech (Terry Wogan, BBC voice project: 29% of his speech
+  hops clearly voiced, 42% aperiodic) reads 50 to 63% talking: his hoarse stretches count as drums. Not counting
+  aperiodic sound during talk takes him to 70% but lets drums carry false talk on in music.
+- **A mains hum that switches on** (or is there when the microphone starts) at 120 Hz with a pitch tracker's jitter
+  can start talk once: 2 of 18 fresh keyboard stretches, where the hum is the recording's, not the keys'.
+
+## Results after verify-voicefix-w3-r2 (fix round 5)
+
+verify-voicefix-w3-r2 brought more fresh material (12 more BBC speakers, 17 Kevin MacLeod tracks with soft leads,
+cicifyre's voice-acted shouts, Commons keyboards) and found three defects in round 4, plus two the base already had.
+The scratch measurements and every variant tried are in `.drafts/streamer/notes/fix-voicefix-w3-r2.md`.
+
+### Causes
+
+- **Real talk 6 dB louder than its calibration raised yells** (5 of 10 runs). Once calibrated, the yell margin counted
+  from the calibrated normal voice alone; it drifts toward louder talk only over half a minute. A talker 6 dB louder
+  puts stressed words 13 to 17.6 dB over the calibration for 80 ms. Counting the margin also from the player's recent
+  talk fixes the runs where the louder talk has lasted a few seconds. The rest are the first stressed words of the
+  louder talk: measured over every yell set (`yprobe.mts`, `midspurt.mts` in the notes), they have the level of a
+  short real shout after quieter talk, half of each fall mid-spurt and half start one, and neither pitch nor the
+  energy over 1 kHz (+1.5 dB for the louder talk, +0.6 for the soldier's shouts, +5.5 for cicifyre's) separates
+  them. Every context that cleared them (a median of the last 5 s, for one) missed 9 to 17 of 48 real short shouts.
+- **Real shouts missed when talk never started in them** (found checking shouts on hop grids): in a voice context a
+  hop more than 8 semitones from the talker's pitch is not the talker's, and real shouts rise 11 to 16 semitones over
+  the actor's lines. Their runs are too short to start talk from cold, so a fifth of them were never talk, so never
+  yells (40 of 48 on three of four grids).
+- **Woodwind leads read as talk.** The articulation gate reads the level's range over the last half second, so a
+  note that rises out of quiet counts as articulated for its first half second, and its attack's scoop as a glide:
+  a clarinet note from cold took the sum to -13 and started talk; a loud passage after a quiet one took it from +27
+  to -3 in 0.35 s. Then the voice context made every voiced hop voice. Asking for a fall inside the sound instead
+  (a rise from silence is not a dip) took the fresh music from 8 to 3 excerpts over 10%, but real smooth speech from
+  cold loses the same credit: cicifyre's lines then sat in a music context and 12 to 14 of her 54 shouts were missed;
+  narrower versions (only plain voiced hops, or the rise credited once the sound dips within 400 ms) left the music
+  as it was. Not changed: a missed shout or line is worse than a second of music read as talk.
+- **A hoarse voice read far under 85%.** The noise rule (250 ms of active sound with no pitch, near the loudest of
+  the last 2 s) is drums to the meter; Wogan's hoarse stretches are that, and they take the sum from -24 to +27 in
+  0.3 s. Not counting them during talk, or inside a voice context, takes him from 50 to 70% but lets drums carry
+  false talk on in music: the table's Apple Cider excerpt goes from 6% to 16%, music after a line one more over 10%.
+  Not changed.
+
+### What changed
+
+- The yell margin counts from the loudest of the normal voice, the floor, and the 40th percentile of the last 8 s of
+  talk spurts that held no yell (the spurt under way left out, so a yell that builds up is not its own reference).
+- In a voice context a hop at a yell's level may sit up to 16 semitones above the talker's pitch (8 otherwise).
+- Talk logic unchanged. Tests: a real talker going on 6 dB louder after calibrating raises no yell (2 before), and a
+  short shout pitched far above the actor's lines is caught (missed before); fixtures from real hops, both failing on
+  165695f.
+
+### Scorecards, before and after (offline)
+
+| | 165695f | now |
+|---|---|---|
+| fresh real talkers 6 dB louder after calibrating, runs with a yell (of 10, grids 0/3/5/7) | 5, 5, 5, 5 | 4, 4, 4, 4 |
+| `table-w3.ts` calibrated real shouts under 0.5 s (of 48, by grid) | 45, 40, 42, 40 | 45, 48, 48, 48 |
+| `table-w3.ts` goals met | 9 of 11 | 9 of 11 |
+| `table.ts` goals met | 14 of 18 | 14 of 18 |
+| fresh music alone over 10% (of 68), after a line (of 8), real speakers, generated speech | 8/8/6/8, 2/3/2/2, 89.7 to 90.9% | the same |
+| fresh generated yells calibrated (64), cicifyre shouts, quiet then louder | all, 42 to 44 of 54, 0 | the same |
+
+### In Chrome
+
+The build on the part page with Chrome's fake microphone, one Chrome profile, the same clips on both builds
+(verify-voicefix-w3-r2's `run.mjs` and `cscore.mjs`):
+
+| | 165695f | now |
+|---|---:|---:|
+| Wogan, calibrated, then 6 dB louder: yells | 2 (+14.9, +15.0) | 0 |
+| Bertolucci, Athill, Kahneman, Pinter, the same (verify-voicefix-w3-r2's run) | 7, 2, 2, 2 | 2, 1, 1, 2 |
+| soldier shouts f-ryell-soldier-32b, calibrated: caught, false | 11/15, 0 | 12/15, 0 |
+| soldier shouts f-ryell-soldier-38a, calibrated: caught, false | 14/15, 0 | 15/15, 0 |
+| fresh generated speech: talking; starts within 200 ms | 94.8%; 14/16 | 95.1%; 14/16 |
+| requests, network API calls or sockets after the click; page errors | 0 | 0 |
+
+Bertolucci's two left are in his normal part, where his talk sits 5 dB over a calibration that caught a quiet start.
+Screenshots: `.drafts/streamer/shots/wave3-voicefix/fix-r2/` (00 base, 01 now: the louder talker at 20 s, a yell then,
+none now; 00 base, 03 now: the shout at 11.8 s, late talk and no yell then, "yell +16.5 dB" now).
 
 ## Results after verify-voicefix-w3-r1 (fix round 4)
 

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import breathyVoice from './test/breathy-voice.hops.json'
 import creakyVoice from './test/creaky-voice.hops.json'
 import freshKeyboards from './test/fresh-keyboards.hops.json'
+import highShouts from './test/high-shouts.hops.json'
+import louderTalker from './test/louder-talker.hops.json'
 import shortShouts from './test/short-shouts.hops.json'
 import softLead from './test/soft-lead.hops.json'
 import {
@@ -245,6 +247,29 @@ describe('yelling', () => {
     const caught = shortShouts.segments.filter(([a, b]) => yells.some((t) => t >= a && t < b + 0.3))
     expect(caught.length).toBeGreaterThanOrEqual(4)
     expect(yells.filter((t) => shortShouts.lean.some(([a, b]) => t >= a && t < b + 0.3))).toEqual([])
+  })
+
+  // Regression from fix-voicefix-w3-r2 (2026-12-15), found checking verify-voicefix-w3-r1's shouts on other hop grids:
+  // a real shout rises 11 to 16 semitones over the actor's lines, and in a voice context a hop more than 8 semitones
+  // from the talker's pitch was not theirs, so talk never started in the shout and it was no yell (40 of 48 short
+  // shouts on three of four grids). The fixture is the analyser's hops of three normal lines (the calibration) and two
+  // shouts 16 dB over them (OpenGameArt), with the audio 7 ms later than the clip, where the second one was missed.
+  it("once calibrated, hears a short shout pitched far above the talker's lines", () => {
+    const heard = replay(highShouts.hops, { calibrate: true })
+    const yells = heard.of('yell').map((e) => e.atMs / 1000)
+    const caught = highShouts.segments.filter(([a, b]) => yells.some((t) => t >= a && t < b + 0.3))
+    expect(caught).toEqual(highShouts.segments)
+  })
+
+  // Regression from verify-voicefix-w3-r2 (2026-12-15): real talkers calibrated on their first seconds who went on
+  // talking 6 dB louder raised yells in 5 of 10 runs (+13 to +17.6 dB on stressed words, held 80 ms): the margin
+  // counted from the calibration alone. The fixture is the analyser's hops of a deep-voiced talker (BBC voice
+  // project): 8 s at his own level, which the calibration hears, then his next 10 s raised 6 dB (2 yells before).
+  it('once calibrated, does not read the stressed words of a player who keeps talking louder as yells', () => {
+    const heard = replay(louderTalker.hops, { calibrate: true })
+    expect(heard.of('calibration').at(-1)?.calibration.phase).toBe('done')
+    expect(share(within(heard, louderTalker.segments), talking)).toBeGreaterThan(0.4)
+    expect(heard.of('yell')).toEqual([])
   })
 
   // Regression from verify-voicefix-w3-r1 (2026-12-15): before calibration, plain lines 14 dB louder than the line

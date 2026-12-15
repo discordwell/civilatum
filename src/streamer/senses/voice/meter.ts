@@ -23,7 +23,10 @@
 // A yell is loudness held, not a moment: a stressed word is louder and higher than the median voice for a syllable
 // (real talkers reach +10 dB on a 60 ms loudness, with pitch accents of several semitones), a yell stays far over it.
 // So a yell is 13 dB over the normal voice held for 80 ms, counted from where the loud sound began, and pitch plays no
-// part. A shout is often loudest before talk is recognized in it, so its hold is not counted from talk's start.
+// part. A shout is often loudest before talk is recognized in it, so its hold is not counted from talk's start. The
+// normal voice is how the player talks now as well as how they talked when calibrating: a player who has been talking
+// louder for a few seconds is judged against that talk, so their stressed words are not yells. A shout also rises far
+// above the talker's usual pitch, so a loud hop may sit further above it and still be the talker's.
 import { HOP_MS, type Hop } from './dsp'
 import type { Calibration, VoiceEvent, VoiceReading } from './types'
 
@@ -141,8 +144,12 @@ export const VOICE_TUNING = {
   overMusicDb: 6,
   musicLevelMs: 1000,
   // In a voice context: a voiced hop is voice within 8 semitones of the talker's pitch, without odd-only harmonics; to
-  // start new talk it must also be within 10 dB of the normal voice (a key's thock after a line is quieter).
+  // start new talk it must also be within 10 dB of the normal voice (a key's thock after a line is quieter). A hop at a
+  // yell's level (yellOverDb over the normal voice) may sit up to 16 semitones above that pitch: real shouts rise 11 to
+  // 16 semitones over the talker's lines, and 8 kept a fifth of them from being talk, so from being yells
+  // (fix-voicefix-w3-r2: 40 of 48 short real shouts caught on three of four hop grids, 48 of 48 with the reach).
   voiceContextSemitones: 8,
+  voiceContextYellSemitones: 16,
   voiceContextOddDb: -25,
   voiceContextUnderNormalDb: 10,
   // Weak voicing: in a voice context, a hop with clarity 0.5..0.6 (the analyser reports no less) that is the talker's
@@ -171,6 +178,14 @@ export const VOICE_TUNING = {
   // quiet talk, a false yell is the worse mistake, and -34 is the lowest floor at which plain talk that jumps 14 dB to
   // a hot microphone's level (-6 dBFS peaks) is not a yell while an ordinary microphone's yells still are.
   yellOverDb: 13,
+  // ...and counts from the talk of the last 8 s too (its 40th percentile, from talk spurts that held no yell; the spurt
+  // under way is left out, so a yell that builds up is not its own reference). A player who goes on talking 6 dB louder
+  // than they calibrated has stressed words 13 to 17 dB over the calibration (real talkers, verify-voicefix-w3-r2); a
+  // few seconds in, the reference is their louder talk. The first stressed words of louder talk still read as yells: a
+  // level meter cannot tell them from a short shout after quieter talk (bench/README.md).
+  yellContextMs: 8000,
+  yellContextQuantile: 0.4,
+  yellContextMinHops: 30,
   yellClipOverDb: 8,
   yellFloorUncalibratedDb: -34,
   yellHoldMs: 80,
@@ -195,6 +210,7 @@ const median = (xs: number[]) => {
   const v = [...xs].sort((a, b) => a - b)
   return v.length ? v[Math.floor(v.length / 2)] : NaN
 }
+const quantile = (xs: number[], q: number) => [...xs].sort((a, b) => a - b)[Math.floor(q * (xs.length - 1))]
 const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs)
 const mean = (xs: { st: number }[], from: number, to: number) => {
   let s = 0
@@ -273,6 +289,9 @@ export class VoiceMeter {
   private yelling = false
   private lastYellMs = -Infinity
   private readonly recentClip: number[] = []
+  private recentTalk: { ms: number; db: number }[] = [] // the level of finished talk spurts that held no yell
+  private spurtTalk: { ms: number; db: number }[] = [] // ...and of the spurt under way, joined to them when it ends
+  private talkDb = -Infinity // recentTalk's yellContextQuantile, the reference talk sets for a yell
   // Liveliness: talking hops over the last 6 s.
   private readonly talkWin: { ms: number; db: number; st: number }[] = []
   private lively = 0
@@ -385,6 +404,8 @@ export class VoiceMeter {
       this.talkEndMs = this.lastVoiceMs
       this.endYell()
       this.out.push({ type: 'talk-end', atMs: now, talkMs: this.talkEndMs - this.talkFrom, yelled: this.spurtYelled })
+      if (!this.spurtYelled) this.recentTalk.push(...this.spurtTalk)
+      this.spurtTalk = []
     }
 
     // The usual pitch: the median of recent voice hops heard while talking (a beep or a ding before any talk is not it).
@@ -397,7 +418,14 @@ export class VoiceMeter {
     // Yelling: the loud run counts from where the loud sound began; it becomes a yell once it is talk.
     const over = this.env - this.normalDb
     const yellDb = 10 * Math.log10(this.yellPower + 1e-12)
-    const overYell = yellDb - Math.max(this.normalDb, this.calibrated ? this.calibratedDb : T.yellFloorUncalibratedDb)
+    while (this.recentTalk.length && this.recentTalk[0].ms <= now - T.yellContextMs) this.recentTalk.shift()
+    while (this.spurtTalk.length && this.spurtTalk[0].ms <= now - T.yellContextMs) this.spurtTalk.shift()
+    if (this.hops % T.readEveryHops === 0) {
+      const levels = this.recentTalk.map((x) => x.db)
+      this.talkDb = levels.length >= T.yellContextMinHops ? quantile(levels, T.yellContextQuantile) : -Infinity
+    }
+    const floor = this.calibrated ? this.calibratedDb : T.yellFloorUncalibratedDb
+    const overYell = yellDb - Math.max(this.normalDb, floor, this.talkDb)
     this.recentClip.push(h.peak >= T.clipPeak ? 1 : 0)
     if (this.recentClip.length > 20) this.recentClip.shift()
     const pitchNow = this.recentPitch.length >= 3 ? median(this.recentPitch.map((p) => p.st)) : NaN
@@ -416,6 +444,7 @@ export class VoiceMeter {
         }
       }
     } else if (++this.yellQuiet * HOP_MS >= T.yellReleaseMs) this.endYell()
+    if (this.talking && active && !candidate) this.spurtTalk.push({ ms: now, db: this.env })
 
     // The normal voice: learned before calibration (never from a yell); after it, drifting with all talk over about
     // half a minute, so a player who stays louder for good becomes the new normal instead of one long yell.
@@ -597,11 +626,13 @@ export class VoiceMeter {
     return evidence + (voiceLike ? T.evidenceVoiced : 0)
   }
 
-  /** In a voice context, whether a voiced hop is the talker's: near their pitch, not a square wave, and to start new
-   *  talk near their level. */
+  /** In a voice context, whether a voiced hop is the talker's: near their pitch (further above it at a yell's level),
+   *  not a square wave, and to start new talk near their level. */
   private talkerLike(h: Hop, st: number): boolean {
     if (h.evenOddDb < T.voiceContextOddDb) return false
-    if (!Number.isNaN(this.pitchRef) && Math.abs(st - this.pitchRef) > T.voiceContextSemitones) return false
+    const over = st - this.pitchRef
+    const reach = h.db >= this.normalDb + T.yellOverDb ? T.voiceContextYellSemitones : T.voiceContextSemitones
+    if (!Number.isNaN(this.pitchRef) && (over > reach || -over > T.voiceContextSemitones)) return false
     return this.talking || h.db >= this.normalDb - T.voiceContextUnderNormalDb
   }
 
