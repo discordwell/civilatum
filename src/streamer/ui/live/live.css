@@ -298,6 +298,22 @@
 .sm-cam.off {
   color: var(--sm-text-3);
 }
+.sm-sound {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 -4px;
+  border-radius: 6px;
+  color: var(--sm-text-2);
+}
+.sm-sound:hover {
+  color: var(--sm-text);
+  background: rgba(214, 236, 240, 0.1);
+}
+.sm-sound.off {
+  color: var(--sm-text-3);
+}
 .sm-clock {
   flex: none;
   text-align: right;

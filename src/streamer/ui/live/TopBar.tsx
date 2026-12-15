@@ -13,6 +13,7 @@ import { buildName, iconOf, PANE_KEY, PROJECT, paneTitle } from '../panes'
 import { act } from '../store'
 import { toast } from '../toasts'
 import { MicBars } from './MicBars'
+import { SoundButton } from './SoundButton'
 
 /** The line chat leaves at: below it the stream bleeds (economy.md). */
 export const LEAVING_LINE = 20
@@ -225,6 +226,7 @@ function Senses({ s }: { s: GameState }) {
       >
         <Icon name="face" />
       </span>
+      <SoundButton />
     </span>
   )
 }

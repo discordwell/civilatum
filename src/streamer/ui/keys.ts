@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react'
 import { windowOf } from '../sim/systems/desk'
 import type { PaneId, PresetSlot, Rect, Zone } from '../sim/systems/desk/types'
 import type { Action, GameState } from '../sim/types'
+import { installAudio, toggleMute } from './audio/engine'
 import { isGame, paneOfKey } from './panes'
 import { sayKey } from './say'
 import { act, getState } from './store'
@@ -60,7 +61,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   }
   const zone = ARROW_ZONE[k.code]
   if (zone) return [{ type: 'desk/air', pane: d.focus, zone }]
-  if (k.code === 'KeyM') return focused ? [{ type: 'desk/minimize', window: focused.id }] : []
+  if (k.code === 'KeyM' && !k.shift) return focused ? [{ type: 'desk/minimize', window: focused.id }] : []
   return null
 }
 
@@ -105,11 +106,22 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
 const editable = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 
-/** Route the live stream's keys. Returns the uninstall. */
+/** Alt+Shift+M mutes and unmutes every sound, on every screen. A bare M is a letter, and Alt+M minimizes. */
+export const isMuteKey = (k: KeyPress): boolean => k.code === 'KeyM' && !!k.alt && !!k.shift && !k.ctrl && !k.meta
+
+/** Route the live stream's keys, and the mute key on every screen. Returns the uninstall. */
 export function installKeys(): () => void {
+  // The sound starts with the player's first press or click: installed here because every screen routes keys.
+  installAudio()
   const onKey = (e: KeyboardEvent): void => {
+    if (editable(e.target)) return
+    if (isMuteKey({ code: e.code, key: e.key, alt: e.altKey, shift: e.shiftKey, ctrl: e.ctrlKey, meta: e.metaKey })) {
+      e.preventDefault()
+      if (!e.repeat) toggleMute()
+      return
+    }
     const s = getState()
-    if (s.clock.phase !== 'live' || editable(e.target)) return
+    if (s.clock.phase !== 'live') return
     const { code, key, altKey: alt, shiftKey: shift, ctrlKey: ctrl, metaKey: meta, repeat } = e
     const out = liveKey({ code, key, alt, shift, ctrl, meta, repeat }, s)
     if (out === null) return

@@ -1,0 +1,295 @@
+/* The sound bench (?game=streamer&only=ui-audio): Streamer Mode's tokens, a quiet grid of controls. */
+.sa-bench {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  grid-template-rows: auto auto 1fr;
+  gap: 22px 40px;
+  padding: 32px 44px;
+  color: var(--sm-text);
+}
+.sa-bench h2 {
+  margin-bottom: 8px;
+  color: var(--sm-text-3);
+  font-size: var(--t-12);
+  font-weight: 650;
+}
+.sa-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.sa-head h1 {
+  font-size: var(--t-48);
+  font-weight: 850;
+  font-stretch: var(--sm-wide);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.sa-state {
+  padding: 5px 12px;
+  border-radius: var(--sm-r-pill);
+  background: rgba(214, 236, 240, 0.06);
+  box-shadow: inset 0 0 0 1px var(--sm-line-2);
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  font-weight: 650;
+}
+.sa-state.on {
+  color: var(--sm-good);
+  box-shadow: inset 0 0 0 1px rgba(79, 224, 164, 0.35);
+}
+.sa-gap {
+  flex: 1;
+}
+.sa-mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.sa-mute .sm-sound {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  background: rgba(214, 236, 240, 0.06);
+}
+
+.sa-cues {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.sa-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sa-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: rgba(214, 236, 240, 0.06);
+  box-shadow: inset 0 0 0 1px var(--sm-line-2), var(--sm-highlight);
+  color: var(--sm-text);
+  font-size: var(--t-12);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.sa-btn:hover {
+  background: rgba(214, 236, 240, 0.12);
+}
+.sa-btn:active {
+  transform: translateY(1px);
+}
+.sa-btn.on {
+  background: rgba(233, 239, 240, 0.9);
+  color: #0b1a1e;
+}
+.sa-btn.game {
+  box-shadow: inset 0 0 0 1px rgba(255, 122, 217, 0.45), var(--sm-highlight);
+}
+.sa-btn:disabled {
+  opacity: 0.5;
+}
+
+.sa-side {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.sa-meter {
+  position: relative;
+  padding: 16px 16px 12px;
+  border-radius: var(--sm-r-card);
+  background: var(--sm-glass);
+  box-shadow: var(--sm-shadow-window), var(--sm-highlight);
+}
+.sa-meter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 20px;
+}
+.sa-meter-row .ch {
+  width: 10px;
+  color: var(--sm-text-3);
+  font-size: var(--t-11);
+  font-weight: 700;
+}
+.sa-meter-row .bar {
+  position: relative;
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+  background: rgba(214, 236, 240, 0.07);
+  overflow: hidden;
+}
+.sa-meter-row .bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  /* Green to the limiter's -6 dB, amber to -1, red at the top: the colours ride under a mask of the level. */
+  background: linear-gradient(90deg, var(--sm-good) 0 87.5%, var(--sm-wait) 87.5% 98%, var(--sm-bad) 98%);
+  clip-path: inset(0 calc(100% - var(--w, 0%)) 0 0);
+  width: 100%;
+}
+.sa-meter-row .bar.l > i {
+  --w: var(--l);
+}
+.sa-meter-row .bar.r > i {
+  --w: var(--r);
+}
+.sa-meter-row .bar > b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--sm-text);
+}
+.sa-meter-scale {
+  position: relative;
+  height: 14px;
+  margin: 4px 0 0 20px;
+  color: var(--sm-text-3);
+  font-size: 10px;
+  font-stretch: var(--sm-narrow);
+}
+.sa-meter-scale span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.sa-meter-read {
+  margin-top: 6px;
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+}
+.sa-meter-read b {
+  color: var(--sm-text);
+  font-stretch: var(--sm-narrow);
+  font-size: var(--t-14);
+}
+.sa-meter-read b.hot {
+  color: var(--sm-bad);
+}
+
+.sa-bed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sa-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  font-weight: 600;
+}
+.sa-row.seg {
+  gap: 6px;
+}
+.sa-row.range span {
+  width: 60px;
+}
+.sa-row.range input {
+  flex: 1;
+  accent-color: var(--sm-hype);
+}
+.sa-row.range b {
+  width: 56px;
+  color: var(--sm-text);
+  text-align: right;
+}
+.sa-row input[type='checkbox'] {
+  accent-color: var(--sm-hype);
+}
+.sa-read {
+  color: var(--sm-text-3);
+  font-size: var(--t-11);
+  font-stretch: 90%;
+}
+.sa-log ol {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+}
+.sa-log li:first-child {
+  color: var(--sm-text);
+  font-weight: 650;
+}
+
+.sa-check {
+  grid-column: 1;
+  min-height: 0;
+}
+.sa-check-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.sa-check-head h2 {
+  margin: 0;
+}
+.sa-verdict {
+  font-size: var(--t-12);
+  font-weight: 700;
+}
+.sa-verdict.ok {
+  color: var(--sm-good);
+}
+.sa-verdict.bad {
+  color: var(--sm-bad);
+}
+.sa-table {
+  columns: 2;
+  column-gap: 28px;
+}
+.sa-tr {
+  display: grid;
+  grid-template-columns: 1fr 80px 38px 38px 46px;
+  align-items: center;
+  gap: 8px;
+  height: 19px;
+  break-inside: avoid;
+  color: var(--sm-text-2);
+  font-size: var(--t-11);
+}
+.sa-tr .n {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sa-tr .pk {
+  height: 6px;
+  border-radius: 2px;
+  background: rgba(214, 236, 240, 0.07);
+  overflow: hidden;
+}
+.sa-tr .pk i {
+  display: block;
+  height: 100%;
+  background: var(--sm-good);
+}
+.sa-tr .v {
+  text-align: right;
+  font-stretch: var(--sm-narrow);
+  font-variant-numeric: tabular-nums;
+}
+.sa-tr.head {
+  color: var(--sm-text-3);
+  font-weight: 650;
+}
+.sa-tr.bad {
+  color: var(--sm-bad);
+}
+.sa-tr.bad .pk i {
+  background: var(--sm-bad);
+}

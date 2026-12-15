@@ -25,6 +25,7 @@ export const MAX_TOASTS = 2
 let toasts: Toast[] = []
 let nextId = 1
 const subs = new Set<() => void>()
+const shown = new Set<(t: Toast) => void>()
 const changed = (): void => {
   for (const l of subs) l()
 }
@@ -34,11 +35,18 @@ export function toast(t: ToastInput): void {
   const one: Toast = { id: nextId++, title: t.title, tone: t.tone ?? 'info', ...(t.detail ? { detail: t.detail } : {}) }
   toasts = [...toasts, one].slice(-MAX_TOASTS)
   changed()
+  for (const l of shown) l(one)
   if (typeof window !== 'undefined')
     window.setTimeout(() => {
       toasts = toasts.filter((x) => x.id !== one.id)
       changed()
     }, TOAST_MS)
+}
+
+/** Called for each toast as it shows (the audio engine chimes). Returns the unsubscribe. */
+export function onToast(cb: (t: Toast) => void): () => void {
+  shown.add(cb)
+  return () => void shown.delete(cb)
 }
 
 export function useToasts(): readonly Toast[] {

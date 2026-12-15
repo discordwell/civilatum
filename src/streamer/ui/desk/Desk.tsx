@@ -9,6 +9,7 @@ import { KINDS, kindOf, onAir, rectPx, windowOf, zoneRect } from '../../sim/syst
 import type { DeskAction, DeskState, DeskWindow, PaneId, Rect, Zone } from '../../sim/systems/desk/types'
 import { FRAME_MIN } from '../../sim/systems/desk/tuning'
 import type { GameState } from '../../sim/types'
+import { cue } from '../audio/engine'
 import { Icon } from '../icons'
 import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
@@ -163,6 +164,8 @@ export function Desk() {
         if (w && same(w.rect, action.rect)) return
       }
       act(action)
+      // A window landing on its cells: the tock. A drop that cut the frame or was refused makes its own sound.
+      if (action.type !== 'desk/air') cue('snap')
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
