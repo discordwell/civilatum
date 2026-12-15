@@ -221,7 +221,7 @@ function demandWant(s: GameState): Want | null {
   let best: Want | null = null
   let bestValue = sourceValue(s, main) * CHAT.demandEdge
   for (const [want, w] of Object.entries(WANT_SOURCE) as [Want, { src: Source; pane: PaneId }][]) {
-    if (sh[w.src] >= 0.5 || !windowOf(s.desk, w.pane)) continue
+    if (sh[w.src] >= CHAT.demandShare || !windowOf(s.desk, w.pane)) continue
     const v = sourceValue(s, w.src)
     if (v > bestValue) {
       best = want
@@ -234,7 +234,9 @@ function demandWant(s: GameState): Want | null {
 /** A question about what is on stream, or a demand that names what would do better: content's ASKS. */
 function newAsk(s: GameState): void {
   const c = s.chat
-  const want = chance(s, CHAT.demandShare) || s.audience.share.empty >= 0.5 ? demandWant(s) : null
+  const wanted = chance(s, CHAT.demandOdds) || s.audience.share.empty >= 0.5 ? demandWant(s) : null
+  // One demand for a thing at a time: chat repeats itself in the feed, not in the tray.
+  const want = wanted && !c.asks.some((a) => a.wants === wanted) ? wanted : null
   const about = ABOUT[mainSource(s)] ?? 'any'
   const spending = s.money.rate.out > s.money.rate.in || s.audience.inputs.gacha.bet >= 2
   const fits = (d: AskDef): boolean =>
@@ -281,9 +283,9 @@ function met(s: GameState, ask: Ask): boolean {
     case 'bet':
       return s.audience.inputs.gacha.bet > ask.betAt
     case 'cam':
-      return sh.chat >= 0.5
+      return sh.chat >= CHAT.demandShare
     default:
-      return sh[WANT_SOURCE[ask.wants]!.src] >= 0.5
+      return sh[WANT_SOURCE[ask.wants]!.src] >= CHAT.demandShare
   }
 }
 
@@ -341,7 +343,7 @@ function newRainbow(s: GameState): void {
   c.rainbowsSeen.push(v.id)
   const line = say(s, pick(s, v.arrive), v.name, 'rainbow')
   const now = s.clock.sec
-  c.rainbow = { id: line.id, viewer: v.id, name: v.name, say: v.say, at: now, until: now + CHAT.rainbowSec, talk: 0 }
+  c.rainbow = { id: line.id, viewer: v.id, name: v.name, say: v.say, text: line.text, at: now, until: now + CHAT.rainbowSec, talk: 0 }
   c.today.rainbows++
   echo(s, RAINBOW_CHAT.arrives, 2)
   emit(s, { type: 'chat/rainbow', id: line.id, name: v.name })
@@ -571,7 +573,8 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     const c = s.chat
     const was = c.mood
     c.mood = ev.band
-    if (ev.band < was) startWave(s, ev.band === 0 ? 'leaving' : 'bored', ev.band === 0 ? 1.3 : 1)
+    // Chat turns on a stream as it sinks: FASTER as it gets bored, o7 as it leaves; an emote wall when it is hyped.
+    if (ev.band < was && ev.band <= 1) startWave(s, ev.band === 0 ? 'leaving' : 'bored', ev.band === 0 ? 1.3 : 1)
     else if (ev.band === 3) startWave(s, 'hypeTrain')
   },
   'audience/zero': (s) => echo(s, SESSION_CHAT.deadStream, 4),

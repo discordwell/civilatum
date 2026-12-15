@@ -77,6 +77,7 @@ export interface Rainbow {
   viewer: string // RAINBOW_VIEWERS id
   name: string // the handle as chat shows it
   say: string // how it is said
+  text: string // what they wrote when they arrived
   at: number
   until: number
   talk: number // seconds talked while pointing at it

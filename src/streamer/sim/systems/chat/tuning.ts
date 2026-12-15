@@ -33,9 +33,11 @@ export const CHAT = {
   askSec: 15,
   asksOpenMax: 3,
   /** A demand rather than a question this often, when some other source would do better on stream. */
-  demandShare: 0.4,
+  demandOdds: 0.4,
   /** A demand names a source worth this much more than what is up. */
   demandEdge: 1.15,
+  /** A demand is met when what it wants holds this much of the frame: half of it, less the facecam's corner. */
+  demandShare: 0.45,
   answerPoints: 1, // x (0.5 + 0.5 x the share of the clock left)
   missPoints: -1, // a miss or a misread
   demandPoints: 2.5,
