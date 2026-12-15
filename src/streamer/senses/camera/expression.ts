@@ -268,7 +268,10 @@ export class MoodTracker {
   private size: Strengths = { happy: 0, frustrated: 0 }
   private mood: FaceMood | null = null
   private since = 0
-  private challenger: { mood: Mood; at: number } | null = null
+  /** A mood other than the current one, waiting out its dwell to be named. */
+  private challenger: { mood: Exclude<Mood, 'neutral'>; at: number } | null = null
+  /** When the current mood stopped being the one the evidence wants; null while it still is. */
+  private displacedAt: number | null = null
   private lastT: number | null = null
   private lastFace: number | null = null
   /** The motion signals of the readings in the last MOTION_WINDOW_MS. */
@@ -295,6 +298,7 @@ export class MoodTracker {
     this.smooth = { ...ZERO }
     this.size = { happy: 0, frustrated: 0 }
     this.challenger = null
+    this.displacedAt = null
     this.stillFor = 0
     if (this.mood !== null && this.mood !== 'away' && this.mood !== 'neutral') {
       this.mood = 'neutral'
@@ -313,6 +317,7 @@ export class MoodTracker {
         this.smooth = { ...ZERO }
         this.size = { happy: 0, frustrated: 0 }
         this.challenger = null
+        this.displacedAt = null
         this.recent = []
         this.energy = 0
         this.stillFor = 0
@@ -406,17 +411,31 @@ export class MoodTracker {
       this.mood = want
       this.since = t
       this.challenger = null
+      this.displacedAt = null
       return
     }
     if (want === current) {
       this.challenger = null
+      this.displacedAt = null
       return
     }
-    if (!this.challenger || this.challenger.mood !== want) this.challenger = { mood: want, at: t }
-    if (t - this.challenger.at >= o.dwellMs) {
-      this.mood = want
+    // Two clocks, each the dwell long: one for the current mood losing its place, one for a newcomer earning one. With
+    // one clock for every challenger, a mood that had lost all its evidence stayed for as long as neutral and another
+    // mood kept trading places, each trade restarting the count: in the face spike's footage an angry line read happy
+    // for most of a second after the smile had gone, and a scowl that flickered held a grin on screen for good.
+    this.displacedAt ??= t
+    if (want === 'neutral') this.challenger = null
+    else if (this.challenger?.mood !== want) this.challenger = { mood: want, at: t }
+    if (this.challenger && t - this.challenger.at >= o.dwellMs) {
+      this.mood = this.challenger.mood
       this.since = t
       this.challenger = null
+      this.displacedAt = null
+    } else if (current !== 'neutral' && t - this.displacedAt >= o.dwellMs) {
+      // The current mood is over. A newcomer still waiting keeps its own clock and is named when that runs out.
+      this.mood = 'neutral'
+      this.since = t
+      this.displacedAt = null
     }
   }
 

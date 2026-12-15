@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  B, BLENDSHAPES, MoodTracker, POPULATION_BASELINE, baselineOf, features,
+  B, BLENDSHAPES, MoodTracker, POPULATION_BASELINE, baselineOf, features, strengthOf,
   type Baseline, type Blendshape, type FaceFrame,
 } from './expression'
 import { loadFullRate, loadReel, type FullRateClip, type ReelSegment } from './fixtures/reel'
@@ -77,10 +77,35 @@ describe('the classifier on recorded faces (16 held-out actors, 15 readings a se
 
   it("names the expression in most settled frames with the owner's big-expression rule on", () => {
     // The rule reads CREMA-D's acted lines that are not mugged as neutral, by design (SPEC section 6), so this is
-    // lower than the classifier alone: 62.0% of these frames.
+    // lower than the classifier alone: 62.0% of these frames, where a tracker that followed the rule perfectly would
+    // match 65.5% (next test).
     const settled = playReel(new MoodTracker()).filter((r) => r.at >= 1000)
     const right = settled.filter((r) => r.mood === r.segment.truth).length
     expect(right / settled.length).toBeGreaterThanOrEqual(0.6)
+  })
+
+  it("names an expression the face shows big, and reads the others neutral (the owner's rule)", () => {
+    // CREMA-D's actors carry much of their anger in the voice: on 22 of these 48 expressive clips the face shows the
+    // acted expression big (strengthOf against the actor's resting face, over the 0.5 line) in under half the settled
+    // frames, and by the owner's rule those read neutral. A tracker that followed the rule perfectly would match
+    // CREMA-D's labels on 65.5% of the settled frames. Here the target is the label where the face shows it big, and
+    // neutral elsewhere: 80.4% (79.9% before a mood with no evidence left was let go on time).
+    const big = new Map<ReelSegment, boolean>()
+    let rest: Baseline | null = null
+    for (const s of crema) {
+      if (s.kind === 'calib') rest = restingFace(s)
+      const { truth } = s
+      const base = rest
+      if (s.kind !== 'test' || !base || (truth !== 'happy' && truth !== 'frustrated')) continue
+      const settled = s.frames.filter((f) => f.t >= 1000)
+      const shown = settled.filter((f) => f.blend && strengthOf(features(f.blend, f.head), base)[truth] >= 0.5)
+      big.set(s, shown.length >= settled.length / 2)
+    }
+    const settled = playReel(new MoodTracker()).filter((r) => r.at >= 1000)
+    const target = (s: ReelSegment) => (big.get(s) === false ? 'neutral' : s.truth)
+    const right = settled.filter((r) => r.mood === target(r.segment)).length
+    expect(big.size).toBe(48)
+    expect(right / settled.length).toBeGreaterThanOrEqual(0.78)
   })
 
   it('smooths away flicker that the raw per-frame reading has', () => {
@@ -261,6 +286,24 @@ describe('MoodTracker', () => {
     const named = moods.indexOf('happy') * (1000 / 30)
     expect(named).toBeGreaterThanOrEqual(400)
     expect(named).toBeLessThan(1000)
+  })
+
+  it('lets a grin go within a second of it ending, though a scowl flickers on and off meanwhile', () => {
+    // The dwell kept one clock for every challenger: neutral, the flickering scowl, then neutral again each restarted it,
+    // and the grin stayed on screen for good. In the face spike's footage an angry line read happy for most of a second
+    // after the actor's smile had gone.
+    const t = new MoodTracker()
+    hold(t, 0, 1000, face())
+    expect(hold(t, 1000, 1500, face(SMILE)).at(-1)).toBe('happy')
+    const scowl = face({ browDownLeft: 0.8, browDownRight: 0.8 })
+    const moods: (FaceMood | null)[] = []
+    for (let i = 0, at = 2500; at < 5500; i++, at += 1000 / 30)
+      moods.push(t.push({ t: at, blend: i % 12 < 6 ? scowl : face(), head: STRAIGHT }).mood)
+    const gone = moods.findIndex((m) => m !== 'happy')
+    expect(gone).toBeGreaterThan(0)
+    expect(gone * (1000 / 30)).toBeLessThan(1000)
+    // A scowl that never lasts the dwell is not named either.
+    expect(new Set(moods.slice(gone))).toEqual(new Set(['neutral']))
   })
 
   it('does not name a half smile that flashes to a big grin for a frame or two at a time', () => {
