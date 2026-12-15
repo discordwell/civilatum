@@ -460,14 +460,6 @@
   font-size: max(11px, calc(12 * var(--u)));
 }
 
-.front .front-note {
-  position: relative;
-  margin: calc(25 * var(--u)) 0 0;
-  text-align: center;
-  color: #8b9da2;
-  font-size: max(12px, calc(12 * var(--u)));
-}
-
 @media (width < 700px) {
   .front {
     --u: max(0.48px, min(1px, calc(100vw / 1440), calc(100dvh / 900)));
@@ -526,10 +518,6 @@
   .front .lc-inner::after,
   .front .front-keys {
     display: none;
-  }
-
-  .front .front-note {
-    margin-top: 46px;
   }
 }
 

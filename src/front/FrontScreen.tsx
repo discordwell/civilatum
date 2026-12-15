@@ -178,7 +178,7 @@ export function FrontScreen() {
         <span><kbd>←</kbd><kbd>→</kbd> Choose</span>
         <span><kbd>↵</kbd> Play</span>
       </div>
-      <footer><p className="front-note">A parody. Not affiliated with anyone in it.</p></footer>
+      {/* No footer line: "we don't need the footer" (user, 2026-12-15). */}
     </main>
   )
 }

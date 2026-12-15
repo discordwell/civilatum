@@ -38,12 +38,12 @@ beforeEach(() => vi.stubGlobal('localStorage', memoryStorage()))
 afterEach(() => vi.unstubAllGlobals())
 
 describe('front screen', () => {
-  it('shows a heading, the game links in order, and the parody footer', () => {
+  it('shows a heading and the game links in order, with no footer line (user, 2026-12-15)', () => {
     const html = renderFront()
 
     expect(html).toMatch(/<h1\b[^>]*>Legends of Vibe Coding<\/h1>/)
     expect(links(html).map(href)).toEqual(['?game=civilatum', '?game=streamer'])
-    expect(html).toMatch(/<p\b[^>]*>A parody\. Not affiliated with anyone in it\.<\/p>/)
+    expect(html).not.toMatch(/<footer\b|A parody/)
   })
 
   it('fits within 45 readable words with a two-digit Civilatum record', () => {
