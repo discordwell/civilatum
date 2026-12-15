@@ -325,7 +325,7 @@ function baseplate(hole: Hole | null): void {
 
 function lot(look: Look, hole: Hole | null): void {
   const t = 6
-  const span = LOT.half + 30
+  const span = LOT.edge
   for (let x = -span; x < span; x += t) {
     for (let z = -span; z < span; z += t) {
       const cx = x + t / 2

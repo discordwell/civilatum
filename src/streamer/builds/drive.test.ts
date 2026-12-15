@@ -138,6 +138,14 @@ describe('the ladder', () => {
     expect(quiet).toEqual([])
   })
 
+  // Holding W in Cone Rally ran the car past the drawn lot into nothing: the ground went on where none was drawn.
+  it('ends the lot where its ground stops being drawn: a car that drives off falls off the map and comes back', () => {
+    const s = play(2, [], 14, (x) => ({ ...NO_INPUT, throttle: x.stats.respawns > 0 ? 0 : 1 }))
+    expect(s.stats.respawns).toBe(1)
+    expect(s.toasts.map((t) => t.text)).toContain('You fell off the map')
+    expect(Math.abs(s.car.pos[2])).toBeLessThan(120)
+  })
+
   it('shows an empty baseplate for 5 seconds and says there is nothing to play yet', () => {
     const s = play(0, BUG_IDS, 10)
     const r = playtestReport(s)

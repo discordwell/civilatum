@@ -8,7 +8,8 @@ import type { BuildConfig, Cloud, Gate, Prop, PropKind, Ramp, WorldKind } from '
 
 export const VOID = -1000
 export const PLATE = { x0: -50, x1: 50, z0: -30, z1: 130 }
-export const LOT = { half: 90, paved: 72 }
+/** The lot: grass out to `edge`, where the map ends, as a Roblox place does; paved inside `paved`. */
+export const LOT = { half: 90, paved: 72, edge: 120 }
 export const ROAD_HALF = 5
 export const ROAD_END = 3000
 const RIVER_HALF = 10
@@ -43,7 +44,7 @@ export function terrainHeight(world: WorldKind, x: number, z: number, bed = fals
     case 'baseplate':
       return x >= PLATE.x0 && x <= PLATE.x1 && z >= PLATE.z0 && z <= PLATE.z1 ? 0 : VOID
     case 'lot':
-      return 0
+      return Math.abs(x) <= LOT.edge && Math.abs(z) <= LOT.edge ? 0 : VOID
     case 'highway': {
       const d = Math.abs(x - roadX(z))
       const k = smooth(ROAD_HALF + 3, 28, d)

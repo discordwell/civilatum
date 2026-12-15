@@ -373,7 +373,7 @@ export const BUGS: Record<BugId, BugDef> = {
     kind: 'logic',
     severity: 'blocker',
     fun: 0.5,
-    words: ['pause', 'stuck', 'frozen', 'locked', 'wont move', "won't move", 'softlock'],
+    words: ['pause', 'stuck', 'frozen', 'locked', 'wont move', "won't move", 'cant move', "can't move", 'softlock'],
     chat: ['softlocked', 'the car is on strike', 'have you tried turning it off and on', 'unplayable (affectionate)'],
     shows: 'after a pause or a stop card the car never moves again, and the game still says Paused',
   },

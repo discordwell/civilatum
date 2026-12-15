@@ -177,8 +177,9 @@ function tick(s: DriveState, input: DriveInput): void {
   const prev: Vec3 = [...car.pos]
   s.hornOn = input.horn || on(s, 'hornStuck')
   if (on(s, 'hornStuck')) glimpse(s, 'hornStuck', car.pos)
-  // cameraStuck shows once the car is far enough from the spawn to look lost.
-  if (on(s, 'cameraStuck') && Math.hypot(car.pos[0] - s.spawn.pos[0], car.pos[2] - s.spawn.pos[2]) > 20) {
+  // cameraStuck shows once the car is far enough from the spawn to look smaller than the chase camera ever draws it:
+  // 8 m out it is 18 m from the stuck eye, against 8.5 m behind it when followed.
+  if (on(s, 'cameraStuck') && Math.hypot(car.pos[0] - s.spawn.pos[0], car.pos[2] - s.spawn.pos[2]) > 8) {
     glimpse(s, 'cameraStuck', car.pos)
   }
   const throttle = controlThrottle(s, input)
@@ -343,7 +344,9 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: DriveInput): void {
   if (on(s, 'fallThrough') && ((car.pos[1] < real - 0.5 && real > VOID) || s.glitch.fromSky)) glimpse(s, 'fallThrough', car.pos)
   if (s.glitch.launched) glimpse(s, 'treeTrampoline', car.pos)
   if (car.pos[1] < -60 || car.pos[1] > ATMOSPHERE) {
-    respawn(s, car.pos[1] > 0 ? 'The car left the atmosphere' : null)
+    // Off the edge of the map is the place's own fall, so it says so; a fall through the floor is the bug's joke.
+    const offMap = terrainHeight(cfg.world, car.pos[0], car.pos[2]) === VOID
+    respawn(s, car.pos[1] > 0 ? 'The car left the atmosphere' : offMap ? 'You fell off the map' : null)
     return
   }
 
