@@ -25,11 +25,14 @@ export const makeMailBot = (guests: GuestPolicy): MailBot => ({ guests, nextLook
 const LOOK_EVERY_SEC = 6
 const ANSWER_AFTER_SEC = 1.5
 
+/** Mail that is money for a click: Twitch's payouts, sales, token credit. */
+const money = (k: string): boolean => k === 'payout' || k === 'sale' || k === 'tokens'
+
 /** The choice a sensible streamer takes on this mail, by index. */
 function pick(s: GameState, d: MailDef, policy: GuestPolicy): number {
   const index = (verb: string): number => d.choices.findIndex((c) => c.verb === verb && !c.decoy)
   if (d.kind === 'invite') return policy === 'decline' ? index('archive') : index('accept')
-  if (d.kind === 'payout' || d.kind === 'tokens') return Math.max(index('claim'), index('archive'))
+  if (money(d.kind)) return Math.max(index('claim'), index('archive'))
   if (d.kind === 'sponsor') {
     // An ad read it can talk through, one at a time; a deal on the stream box only if it fits what is on air now.
     const accept = d.choices.findIndex((c) => c.verb === 'respond')
@@ -72,7 +75,7 @@ export function mailActions(s: GameState, bot: MailBot): Action[] {
     bot.nextLook = now + LOOK_EVERY_SEC
     // (user, 2026-12-15) "All emails have to be responded to within a day." The guest's email first, then the
     // soonest due, money first among equals, so every mail is answered in time.
-    const order = (k: string): number => (k === 'invite' ? 0 : k === 'payout' || k === 'tokens' ? 1 : 2)
+    const order = (k: string): number => (k === 'invite' ? 0 : money(k) ? 1 : 2)
     const due = (m: Mail): number => m.due.day * CLOCK.liveSec + m.due.sec
     const first = (m: Mail): number => Math.min(order(m.kind), 1)
     const next = [...waiting(s)].sort(

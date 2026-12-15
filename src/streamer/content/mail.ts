@@ -20,13 +20,14 @@ import type { Source } from '../sim/systems/desk/types'
 export type DealSource = Extract<Source, 'gacha' | 'overlock' | 'terminal' | 'roblox'>
 
 export type MailKind =
-  | 'payout' // money for a click
+  | 'payout' // Twitch's pay for streaming, for a click (user, 2026-12-15) "Twitch is the one paying us"
+  | 'sale' // money for something sold besides the stream (merch, the game's early access), for a click
   | 'sponsor' // money for a string attached
   | 'tokens' // promotional token credit
   | 'teaser' // tier 2: what the guests want to see
   | 'invite' // the guests (SPEC section 7)
   | 'notice' // platform and agent notices: noise
-  | 'bill' // receipts for what the agents already spent: noise, money is billed live (SPEC section 4)
+  | 'bill' // receipts for what the agents already spent: noise, money is billed live (SPEC section 4); a refund pays
   | 'fan' // fan mail: noise, now and then a gift
   | 'hate' // noise
   | 'spam' // harmless junk: noise
@@ -410,6 +411,8 @@ export const MAILS: readonly MailDef[] = [
   },
 
   // ---------- payouts: claim with one click ----------
+  // (user, 2026-12-15) "Twitch is the one paying us": every mail that pays for streaming comes from Twitch by name.
+  // Money for anything else is a sale or a refund, and keeps its own sender.
   {
     id: 'twitch-payout', kind: 'payout', label: 'Money', amount: 3200,
     from: { name: 'Twitch Payouts', address: 'payouts@twitch.example' },
@@ -418,16 +421,8 @@ export const MAILS: readonly MailDef[] = [
     choices: [claim(3200)],
   },
   {
-    // VIBESLOP is the real project folder (SPEC section 2).
-    id: 'merch-vibeslop', kind: 'payout', label: 'Money', amount: 7500, minDay: 2,
-    from: { name: 'Merch Desk', address: 'orders@merchdesk.example' },
-    subject: 'VIBESLOP hoodies sold out',
-    body: 'The VIBESLOP hoodie sold out in 9 minutes. The back says MAKE NO MISTAKES. The sleeve has two typos.',
-    choices: [claim(7500)],
-  },
-  {
     id: 'milestone-bonus', kind: 'payout', label: 'Money', amount: 5000, trigger: 'tierUp', minTier: 2, dueSec: 60,
-    from: { name: 'Partner Success', address: 'bonus@partners.example' },
+    from: { name: 'Twitch Partners', address: 'partners@twitch.example' },
     subject: 'Milestone bonus: claim in 60 s',
     body: 'Your game reached {build}. Here is a bonus for the clips. It expires in 60 seconds, like most attention.',
     choices: [
@@ -441,14 +436,14 @@ export const MAILS: readonly MailDef[] = [
   {
     // "repopulate the sweatshop": his line from the 4.06M-view clip (prompts.md 1.6).
     id: 'clip-royalties', kind: 'payout', label: 'Money', amount: 2100,
-    from: { name: 'Clip Royalties', address: 'shares@cliproyalty.example' },
+    from: { name: 'Twitch Clips', address: 'clips@twitch.example' },
     subject: 'Your clips earned $2,100',
     body: 'Top clip: "repopulate the sweatshop". 4 million views. You get a share. The clipper got a bigger share.',
     choices: [claim(2100)],
   },
   {
     id: 'vod-payout', kind: 'payout', label: 'Money', amount: 1800,
-    from: { name: 'VOD Channel', address: 'vods@vodchannel.example' },
+    from: { name: 'Twitch Highlights', address: 'highlights@twitch.example' },
     subject: 'Highlights payout: $1,800',
     body: 'Your 9-hour stream became a 24-minute video. It did better than the stream.',
     choices: [claim(1800)],
@@ -460,16 +455,19 @@ export const MAILS: readonly MailDef[] = [
     body: 'Chat gifted 520 subs yesterday. Most went to people who only ever type FASTER.',
     choices: [claim(2600)],
   },
+
+  // ---------- sales: money for something sold besides the stream, claim with one click ----------
   {
-    id: 'claude-refund', kind: 'payout', label: 'Billing', amount: 900,
-    from: { name: 'Claude API Billing', address: 'billing@claude.example' },
-    subject: 'Refund: duplicate fast mode charge',
-    body: 'One swarm was billed twice at 3:12 AM. Here is $900 back. The swarm itself was billed correctly.',
-    choices: [claim(900)],
+    // VIBESLOP is the real project folder (SPEC section 2).
+    id: 'merch-vibeslop', kind: 'sale', label: 'Money', amount: 7500, minDay: 2,
+    from: { name: 'Merch Desk', address: 'orders@merchdesk.example' },
+    subject: 'VIBESLOP hoodies sold out',
+    body: 'The VIBESLOP hoodie sold out in 9 minutes. The back says MAKE NO MISTAKES. The sleeve has two typos.',
+    choices: [claim(7500)],
   },
   {
     // Trail West is the tier 4 build; Grandma rides along (design/builds.md section 2.2).
-    id: 'early-access-tips', kind: 'payout', label: 'Money', amount: 4000, minTier: 4,
+    id: 'early-access-tips', kind: 'sale', label: 'Money', amount: 4000, minTier: 4,
     from: { name: 'Early Access Tips', address: 'tips@earlyaccess.example' },
     subject: 'People played Trail West and tipped',
     body: '$4,000 in tips from the early access build. One tip says "grandma is on the roof again". It is a five-star '
@@ -654,7 +652,14 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive(), decoy('swarm it until theres no more water. kidding. mostly')],
   },
 
-  // ---------- bills: receipts for what was already spent ----------
+  // ---------- bills: receipts for what was already spent, and a refund ----------
+  {
+    id: 'claude-refund', kind: 'bill', label: 'Billing', amount: 900,
+    from: { name: 'Claude API Billing', address: 'billing@claude.example' },
+    subject: 'Refund: duplicate fast mode charge',
+    body: 'One swarm was billed twice at 3:12 AM. Here is $900 back. The swarm itself was billed correctly.',
+    choices: [claim(900)],
+  },
   {
     // "it's a write-off": xQc, verbatim as quoted by @dummerspast39 (prompts.md 4.4).
     id: 'api-invoice', kind: 'bill', label: 'Billing', minDay: 2,

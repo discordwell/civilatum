@@ -7,10 +7,13 @@ export const INBOX = {
   firstSec: [12, 30] as const,
   /** Waiting each morning. */
   dawn: [2, 4] as const,
-  /** Shares of the random pool by kind. Noise (notices, bills, fans, hate, spam) is the cost of checking mail. */
-  weights: { sponsor: 22, payout: 16, tokens: 8, notice: 12, bill: 7, fan: 15, hate: 4, spam: 5, scam: 11 } as Partial<
-    Record<MailKind, number>
-  >,
+  /**
+   * Shares of the random pool by kind. Noise (notices, bills, fans, hate, spam) is the cost of checking mail. Payout,
+   * sale and bill keep each money mail's share from when all eight were payouts (16): 2 a mail.
+   */
+  weights: {
+    sponsor: 22, payout: 10, sale: 4, tokens: 8, notice: 12, bill: 9, fan: 15, hate: 4, spam: 5, scam: 11,
+  } as Partial<Record<MailKind, number>>,
   /** The list keeps at most this many; the oldest finished go first. */
   maxMail: 40,
   /** Characters one mashed key types into a reply (the Say box's rate). */
