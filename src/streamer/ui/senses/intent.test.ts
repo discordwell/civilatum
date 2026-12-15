@@ -33,6 +33,8 @@ function frame(t: number, shapes: Partial<Record<Blendshape, number>>) {
 const both = (l: Blendshape, r: Blendshape, v: number) => ({ [l]: v, [r]: v })
 const GRIN = both('mouthSmileLeft', 'mouthSmileRight', 0.85)
 const POLITE = both('mouthSmileLeft', 'mouthSmileRight', 0.3)
+/** A warm smile, eyes in it: the camera names it happy, but it is not mugged. */
+const PLEASANT = { ...both('mouthSmileLeft', 'mouthSmileRight', 0.5), ...both('eyeSquintLeft', 'eyeSquintRight', 0.2), browInnerUp: 0.1 }
 const SCOWL = both('browDownLeft', 'browDownRight', 0.7)
 
 /**
@@ -40,10 +42,14 @@ const SCOWL = both('browDownLeft', 'browDownRight', 0.7)
  * changes or its strength moves a tenth (as the camera sense sends them), each passed on by the bridge's mapping.
  * Returns the game's face at every tick.
  */
+/** What the camera itself named, over the last playFace: its moods with their strengths. */
+let named: { mood: FaceMood; strength: number }[] = []
+
 function playFace(s: GameState, script: { sec: number; shapes: Partial<Record<Blendshape, number>> }[]): Expr[] {
   const rest = frame(0, {})
   const tracker = new MoodTracker(features(rest.blend, rest.head))
   const shown: Expr[] = []
+  named = []
   let told: { mood: FaceMood; step: number } | null = null
   let ms = 0
   for (const part of script)
@@ -53,6 +59,7 @@ function playFace(s: GameState, script: { sec: number; shapes: Partial<Record<Bl
         const stepped = Math.round(r.strength * 10)
         if (r.mood === null || (told && told.mood === r.mood && told.step === stepped)) continue
         told = { mood: r.mood, step: stepped }
+        named.push({ mood: r.mood, strength: r.strength })
         dispatch(s, faceAction(r.mood, r.strength))
       }
       step(s, TICK_SEC)
@@ -69,6 +76,13 @@ describe("the owner's rule: big expressions only", () => {
     const shown = playFace(s, [{ sec: 2, shapes: {} }, { sec: 12, shapes: POLITE }])
     expect(shown).not.toContain('happy')
     expect(shown.at(-1)).toBe('bored')
+  })
+
+  it('keeps a warm smile neutral even when the camera calls it happy: the game asks for more', () => {
+    const s = liveGame('off', true)
+    const shown = playFace(s, [{ sec: 2, shapes: {} }, { sec: 6, shapes: PLEASANT }])
+    expect(named.some((x) => x.mood === 'happy')).toBe(true)
+    expect(shown).not.toContain('happy')
   })
 
   it('counts a mugged grin and a hard scowl once held, each as a reaction chat sees', () => {
