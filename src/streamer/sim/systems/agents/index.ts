@@ -1,6 +1,7 @@
 // The agents system: terminals the player prompts, harnesses built on the bench, and the jobs that build VIBESLOP
 // (harness.md 3 to 11). Every hand on it is an action; the rules live in jobs.ts and cards.ts, the words in words.ts.
 import { cursorAt, pressKey } from '../../../../ui/typing/model'
+import { chance } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { addPane, removePane } from '../desk'
@@ -11,7 +12,7 @@ import { CARDS, RAW, SPELLS, presetHarness, runnable } from './cards'
 import { agentMoment, answer, harnessOf, heldAgents, resuggest, showingTurn, slam, startJob, steer, termOf, tickJobs, ticketFor } from './jobs'
 import { AGENTS, STRAPS } from './tuning'
 import type { AgentsAction, AgentsDay, CardKind, TermNo, Terminal } from './types'
-import { eventReply, featureVars, print, promptPower, rambleOf, rungReply } from './words'
+import { eventReply, print, promptPower, rambleOf } from './words'
 
 export { AGENTS, STRAPS }
 export { CARDS, RAW, SPELLS, SPELL_PRESETS, cardNotes, cardsInWords, compile, peakAgents, presetHarness, runnable } from './cards'
@@ -78,7 +79,7 @@ export const agentsSystem: System = {
       fast: false,
       paused: false,
       firsts: { swarm: false, conductor: false },
-      burn: { perSec: 0, record: 0 },
+      burn: { perSec: 0, minute: 0, spent: 0, record: 0 },
       lastKeyAt: -1e9,
       everSent: false,
       tierSeen: 0,
@@ -97,7 +98,7 @@ export const agentsSystem: System = {
   onGoLive(s) {
     const a = s.agents
     a.lastKeyAt = -1e9
-    a.burn.perSec = 0
+    a.burn = { ...a.burn, perSec: 0, minute: 0, spent: 0 }
     for (const t of a.terminals) {
       t.interrupts = 0
       t.fade = 0
@@ -268,18 +269,14 @@ function send(s: GameState, t: Terminal): void {
   if (!feature) return refuse(s, t.id, 'Nothing left to build.')
   const auto = t.chip > 0 && h.head && a.cards.includes('conductor') && STRAPS[a.strap].head
   const chars = p.at
-  if (!startJob(s, t, { chip: t.chip, feature, power: promptPower(chars), ramble: rambleOf(chars), auto })) return
-  const job = t.job!
-  if (!a.everSent) {
-    a.everSent = true
-    print(t, eventReply(s, 'kickoff') ?? '', 'reply')
-  } else {
-    const secs = Math.round(job.stages.reduce((x, st) => x + st.sec, 0) / (a.fast ? AGENTS.fastSpeed : 1))
-    print(t, rungReply(s, p.rung, { ...featureVars(feature), n: Math.max(...job.stages.map((st) => st.agents)), secs }), 'reply')
-  }
+  const order = { chip: t.chip, feature, power: promptPower(chars), ramble: rambleOf(chars), auto, rung: p.rung, kickoff: !a.everSent }
+  if (!startJob(s, t, order)) return
+  a.everSent = true
   a.today.prompts++
   a.today.chars += chars
   t.auto = auto
   t.autoSec = 0
+  // His ladder ends in an apology (research/prompts.md 13): after a prompt in caps the next line may say sorry.
+  if (p.rung === 'caps' && chance(a.dice, 0.4)) t.event = 'apology'
   resuggest(s, t)
 }

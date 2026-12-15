@@ -28,14 +28,14 @@ import { KINDS, onAir } from '../desk'
 import { canAfford, charge } from '../money'
 import { RAW, cardsInWords, compile } from './cards'
 import { AGENTS, STRAPS } from './tuning'
-import type { CardKind, Harness, Job, Pass, Stage, StageKind, Terminal } from './types'
-import { eventReply, failure, featureVars, fill, fixReply, money, print, say, startReply, suggest, workLine } from './words'
+import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, Terminal } from './types'
+import { eventReply, failure, featureVars, fill, fixReply, money, print, rungReply, say, startReply, suggest, workKind, workLine } from './words'
 
 const T = AGENTS
 
 /** The card a stage is, for its lines and banner. */
-/** A Tester at work, without the lines that report a result. */
-const TESTER_WORK = CARD_LINES.tester.filter((l) => !/Found|Failed|\{failed\}|Passed/.test(l))
+/** A Tester at work, without the lines that report a result (they come when the stage ends) or name the car's flag. */
+const TESTER_WORK = CARD_LINES.tester.filter((l) => !/Found|Failed|\{failed\}|Passed|flag/.test(l))
 
 const CARD_OF: Record<StageKind, CardKind> = { plan: 'planner', build: 'builder', test: 'tester', judge: 'judge', redo: 'builder' }
 
@@ -154,6 +154,8 @@ export interface JobOrder {
   power: number
   ramble: number
   auto: boolean
+  rung?: Rung // the player's prompt was written at this rung: the agent answers it in kind
+  kickoff?: boolean // the run's first prompt: the workspace is made
 }
 
 /** Start a job on an idle terminal. False (and a line saying why) when the balance cannot cover its first 10 s. */
@@ -198,8 +200,16 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
   t.feature = o.feature
   t.idleSec = 0
   t.waitSec = 0
-  const vars = { ...featureVars(o.feature), n: Math.max(...stages.map((st) => st.agents)), cards: cardsInWords(stages), secs: Math.round(stages.reduce((x, st) => x + st.sec, 0) / (a.fast ? T.fastSpeed : 1)) }
+  const vars = {
+    ...featureVars(o.feature),
+    n: Math.max(...stages.map((st) => st.agents)),
+    cards: cardsInWords(stages),
+    secs: Math.round(stages.reduce((x, st) => x + st.sec, 0) / (a.fast ? T.fastSpeed : 1)),
+    left: bugsOf(s, o.feature, 'known').length,
+  }
   print(t, startReply(s, job.spell, CARD_OF[stages[0]!.kind], vars), 'reply')
+  if (o.kickoff) print(t, eventReply(s, 'kickoff') ?? '', 'reply')
+  else if (o.rung) print(t, rungReply(s, o.rung, vars), 'reply')
   emit(s, { type: 'agents/job', term: t.id, feature: o.feature, spell: job.spell, cards: vars.cards })
   if (o.auto && !a.firsts.conductor) {
     a.firsts.conductor = true
@@ -290,7 +300,7 @@ function showTurn(s: GameState, t: Terminal, job: Job, turn: Pass['turns'][numbe
   turn.left = T.steerSec
   const row = WRONG_TURNS.find((w) => w.id === turn.id)!
   print(t, row.turn, 'warn', job.stages[job.stage]!.agents > 1 ? turn.agent + 1 : undefined)
-  for (const f of row.follow) print(t, f, 'tool')
+  for (const f of row.follow) print(t, f, workKind(f))
   if (t.prompt.kind !== 'steer') {
     t.saved = t.prompt
     t.prompt = { text: row.steer, kind: 'steer', rung: 'caps', feature: job.feature, at: 0 }
@@ -389,12 +399,12 @@ export function tickJobs(s: GameState, dt: number): void {
     progressing.push({ t, job, cost })
   }
   const total = progressing.reduce((x, p) => x + p.cost, 0)
-  if (total > 0 && !charge(s, total, 'tokens')) {
+  if (total > 0 && !canAfford(s, total, 'tokens')) {
     for (const p of progressing) waitFor(s, p.t, p.job, 'money', dt)
     return
   }
-  a.burn.perSec += (total / dt - a.burn.perSec) * Math.min(1, dt / T.burnTau)
-  burnRecord(s)
+  charge(s, total, 'tokens')
+  burned(s, total, dt)
   for (const { t, job, cost } of progressing) {
     if (job.wait === 'money') print(t, 'Balance is back. Picking up where we stopped.', 'reply')
     job.wait = null
@@ -424,13 +434,20 @@ function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', d
   if (why === 'agents' && s.agents.fast && t.waitSec >= T.capMomentSec && t.waitSec - dt < T.capMomentSec) agentMoment(s, t, 'agentCap', -1, 2, 'agent-cap')
 }
 
-function burnRecord(s: GameState): void {
+/** The menu bar's burn, and the run's best whole minute of spend: beating it is a moment (harness.md 13). */
+function burned(s: GameState, spent: number, dt: number): void {
   const b = s.agents.burn
-  const perMin = b.perSec * 60
-  if (perMin >= T.burnRecordMin && perMin > b.record * 1.25) {
-    b.record = perMin
-    agentMoment(s, null, 'burnRecord', 1, 2)
+  b.perSec += (spent / dt - b.perSec) * Math.min(1, dt / T.burnTau)
+  const minute = Math.floor(s.clock.sec / 60)
+  if (minute !== b.minute) {
+    if (b.spent >= T.burnRecordMin && b.spent > b.record) {
+      b.record = b.spent
+      agentMoment(s, null, 'burnRecord', 1, 2)
+    }
+    b.minute = minute
+    b.spent = 0
   }
+  b.spent += spent
 }
 
 function idle(s: GameState, t: Terminal, dt: number): void {
@@ -472,15 +489,16 @@ function workingLine(s: GameState, t: Terminal, job: Job): void {
   const f = job.feature
   const x = s.build.features[f]
   const vars = { ...featureVars(f), n: job.held, pct: Math.round((100 * x.done) / FEATURES[f].points), left: bugsOf(s, f, 'known').length, passed: randInt(s.agents.dice, 8, 30), failed: 0 }
-  if (st.kind === 'build' && chance(s.agents.dice, 0.2)) {
-    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'progress')
+  if (st.kind === 'build' && chance(s.agents.dice, 0.12)) {
+    const recent = t.lines.slice(-8).map((l) => l.text)
+    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'progress' && !recent.includes(r.text))
     if (rows.length > 0) return print(t, pick(s.agents.dice, rows).text, 'reply')
   }
   const card = job.auto && chance(s.agents.dice, 0.15) ? 'conductor' : CARD_OF[st.kind]
   // A Tester's working lines never claim a result: TEST and what it found come when the stage ends.
-  if (card === 'tester') return print(t, say(s, TESTER_WORK, vars), 'think')
+  const text = card === 'tester' ? say(s, TESTER_WORK, vars, t) : workLine(s, card, f, vars, t)
   const tag = (st.kind === 'build' || st.kind === 'redo') && job.held > 1 ? randInt(s.agents.dice, 1, job.held) : undefined
-  print(t, workLine(s, card, f, vars), card === 'builder' && !tag ? 'tool' : 'think', tag)
+  print(t, text, workKind(text), tag)
 }
 
 /** Work seconds go into the lit stage: fixes, wrong turns and the permission prompt as their time comes. */
@@ -526,16 +544,14 @@ function endStage(s: GameState, t: Terminal, job: Job): void {
       break
     }
     case 'plan':
-      print(t, workLine(s, 'planner', job.feature, featureVars(job.feature)), 'think')
+      print(t, workLine(s, 'planner', job.feature, featureVars(job.feature), t), 'think')
       break
     case 'test': {
       const found = testFeature(s, job.feature, 1 - T.testMiss ** n)
       job.found += found.length
       print(t, fill('TEST {passed} passed, {failed} failed', { passed: randInt(s.agents.dice, 8, 40), failed: found.length }), 'banner')
-      if (found.length > 0) {
-        print(t, failure('tests-failed', { passed: randInt(s.agents.dice, 8, 40), failed: found.length }), 'error')
-        print(t, fill('Found a logic bug in {feature}. Filed it. The next builder fixes it first.', featureVars(job.feature)), 'reply')
-      }
+      const filed = found.length === 1 ? 'Found a logic bug in {feature}. Filed it.' : 'Found {failed} logic bugs in {feature}. Filed them.'
+      if (found.length > 0) print(t, fill(`${filed} The next builder fixes them first.`, { ...featureVars(job.feature), failed: found.length }), 'reply')
       break
     }
     case 'judge':

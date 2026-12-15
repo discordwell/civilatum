@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PROFILES, makeBot, playDay } from '../../bot'
 import { act, goLive, newGame, playSec, playUntil } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
 import { buildTo } from '../build'
@@ -304,6 +305,24 @@ describe('unlocks for the shop', () => {
     buildTo(s, 4500)
     for (const id of ['cap8', 'cap16', 'cap32'] as const) expect(grant(s, id)).toBe(true)
     expect(s.agents.cap).toBe(32)
+  })
+})
+
+describe('what the terminals print', () => {
+  it('fills every placeholder, through days of a bot coding with every card', () => {
+    const s = newGame(5)
+    equip(s, ['COOK IT', 'SWARM IT', 'LET HIM COOK'])
+    const bot = makeBot(PROFILES.expert, 5)
+    const seen = new Set<string>()
+    for (let day = 0; day < 2; day++)
+      playDay(s, bot, (x) => {
+        for (const t of x.agents.terminals) {
+          for (const l of t.lines) seen.add(l.text)
+          seen.add(t.prompt.text)
+        }
+      })
+    expect(seen.size).toBeGreaterThan(100)
+    expect([...seen].filter((text) => /\{\w+\}/.test(text))).toEqual([])
   })
 })
 

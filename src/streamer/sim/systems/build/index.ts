@@ -325,7 +325,7 @@ function startPlaytest(s: GameState): void {
   ensureProject(s)
   const seed = randInt(s, 1, 2_000_000_000)
   const bugs = unfixedBugs(s)
-  b.playtest = { tier: b.tier, seed, bugs, sec: 0, moments: 0 }
+  b.playtest = { tier: b.tier, seed, bugs, sec: 0, moments: 0, returned: [] }
   b.today.playtests++
   emit(s, { type: 'build/playtest', tier: b.tier, seed, bugs })
   feed(s)
@@ -358,21 +358,23 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
 }
 
 /** A bug whose fix did not hold shows again: "IT'S BACK" (harness.md 11). Said once per return. */
-function itsBack(s: GameState, bug: BugId): boolean {
-  if (!s.build.back.includes(bug)) return false
-  s.build.back = s.build.back.filter((b) => b !== bug)
+function itsBack(s: GameState, bug: BugId): void {
+  const b = s.build
+  if (!b.back.includes(bug)) return
+  b.back = b.back.filter((x) => x !== bug)
+  b.playtest?.returned.push(bug)
   openMoment(s, { kind: 'itsBack', valence: -1, size: 3, source: 'roblox' })
-  return true
 }
 
 function fileReport(s: GameState, r: PlaytestReport): void {
   const b = s.build
   const pt = b.playtest
   if (!pt || r.tier !== pt.tier) return
-  b.playtest = null
   const on = new Set(pt.bugs)
   const showed = r.bugs.filter((x) => on.has(x.id) && x.sightings > 0)
-  const back = showed.filter((x) => itsBack(s, x.id)).map((x) => x.id)
+  for (const x of showed) itsBack(s, x.id) // what the view did not say live
+  b.playtest = null
+  const back = pt.returned
   const found = showed.filter((x) => x.found).map((x) => x.id)
   file(s, found)
   for (const x of showed) if (!x.found) b.features[BUGS[x.id].feature].riskEst += BUILD.seenRisk

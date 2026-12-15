@@ -115,21 +115,27 @@ describe("the owner's intent for the code", () => {
   })
 
   it('sloppy harnesses let more bugs through than careful ones', () => {
-    const through = (spell: SpellWord) => {
-      let bugs = 0
-      let points = 0
-      for (const seed of [1, 2, 3, 4]) {
-        const s = equipped(seed, [spell])
-        const bot = makeBot(coder({ spells: spell }), seed)
-        for (let day = 0; day < 2; day++) playDay(s, bot)
-        bugs += BUG_IDS.filter((b) => s.build.bugs[b] === 'hidden').length
-        points += s.build.points
+    // Bugs still hidden after two streams of each harness, six seeds each: a few hundred points a stream bring a
+    // handful of bugs, so one stream says little and the pool says it plainly.
+    const played = new Map<SpellWord, { bugs: number; points: number }>()
+    const of = (spell: SpellWord) => {
+      if (!played.has(spell)) {
+        const sum = { bugs: 0, points: 0 }
+        for (const seed of [1, 2, 3, 4, 5, 6]) {
+          const s = equipped(seed, [spell])
+          const bot = makeBot(coder({ spells: spell }), seed)
+          for (let day = 0; day < 2; day++) playDay(s, bot)
+          sum.bugs += BUG_IDS.filter((b) => s.build.bugs[b] === 'hidden').length
+          sum.points += s.build.points
+        }
+        played.set(spell, sum)
       }
-      return (1000 * bugs) / points
+      return played.get(spell)!
     }
-    const sloppy = [through('GO GO GO'), through('SWARM IT')]
-    const careful = [through('COOK IT'), through('DO THE THING')]
-    for (const a of sloppy) for (const b of careful) expect(a).toBeGreaterThan(b)
+    const through = (spells: SpellWord[]) => (1000 * spells.reduce((a, sp) => a + of(sp).bugs, 0)) / spells.reduce((a, sp) => a + of(sp).points, 0)
+    // No Planner, no Tester, no Judge against all three.
+    expect(through(['GO GO GO', 'SWARM IT'])).toBeGreaterThan(1.5 * through(['COOK IT', 'DO THE THING']))
+    expect(through(['SWARM IT'])).toBeGreaterThan(2 * through(['COOK IT']))
   })
 
   // (user, 2026-12-14) "If you're struggling or you make some bad decisions and you run out of money ... you have to

@@ -136,7 +136,7 @@ export interface Terminal {
   idleSec: number
   waitSec: number // seconds its job has waited for agents or money
   script: { id: string; t: number; beat: number } | null // a moment script playing in it
-  event: 'explosion' | 'sideQuest' | 'tierUp' | null // the next suggestion answers this
+  event: 'explosion' | 'sideQuest' | 'tierUp' | 'apology' | null // the next suggestion answers this
 }
 
 export interface AgentsDay {
@@ -161,7 +161,11 @@ export interface AgentsState {
   fast: boolean
   paused: boolean // PAUSE IT: every stage stops and nothing burns
   firsts: { swarm: boolean; conductor: boolean }
-  burn: { perSec: number; record: number } // spend a second over about a minute, and the run's best minute
+  /**
+   * Spend: a second, averaged over about a minute (the menu bar's burn), this clock minute's so far, and the run's
+   * best whole minute: beating it is a moment.
+   */
+  burn: { perSec: number; minute: number; spent: number; record: number }
   lastKeyAt: number // clock sec of the last prompt key
   everSent: boolean // the run's first prompt is the kickoff
   tierSeen: Tier // the last tier the prompt lines have cheered

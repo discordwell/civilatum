@@ -71,7 +71,7 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
     const row = choose(s, EVENT_PROMPTS.filter((r) => r.event === 'kickoff'), form)!
     return line(row.text, 'event', row.rung, feature)
   }
-  if (t.event) {
+  if (t.event && t.event !== 'apology') {
     const ev: CodingEvent = t.event
     const tier = s.build.tier
     const rows = EVENT_PROMPTS.filter((r) => r.event === ev && (r.tier === undefined || r.tier === tier))
@@ -79,7 +79,7 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
     if (row) return line(row.text, 'event', row.rung, feature)
   }
   if (!feature) return line("okay. what's next. anything. surprise me", 'more', 'calm', null)
-  const rung = register(s, feature)
+  const rung: Rung = t.event === 'apology' ? 'apology' : register(s, feature)
   const known = bugsOf(s, feature, 'known')
   const vars = featureVars(feature)
   if (known.length > 0) {
@@ -104,6 +104,9 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
 
 // ---------- what the terminal prints ----------
 
+/** A working line's look: the agent thinking aloud, or a tool call. */
+export const workKind = (text: string): LineKind => (/^(Thinking|Plan:)/.test(text) ? 'think' : 'tool')
+
 export function print(t: Terminal, text: string, kind: LineKind, tag?: number): void {
   // The same error twice in a row is said once: a terminal that cannot start does not scroll its complaint.
   const last = t.lines[t.lines.length - 1]
@@ -112,9 +115,11 @@ export function print(t: Terminal, text: string, kind: LineKind, tag?: number): 
   if (t.lines.length > AGENTS.keepLines) t.lines.splice(0, t.lines.length - AGENTS.keepLines)
 }
 
-/** A line from a list, filled. */
-export function say(s: GameState, list: readonly string[], vars: Record<string, string | number> = {}): string {
-  return fill(pick(dice(s), list), vars)
+/** A line from a list, filled; not one of the terminal's last few if the list has others. */
+export function say(s: GameState, list: readonly string[], vars: Record<string, string | number> = {}, t?: Terminal): string {
+  const recent = t ? t.lines.slice(-5).map((l) => l.text) : []
+  const fresh = list.filter((x) => !recent.includes(fill(x, vars)))
+  return fill(pick(dice(s), fresh.length > 0 ? fresh : list), vars)
 }
 
 export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Record<string, string | number>): string {
@@ -143,8 +148,8 @@ export function fixReply(s: GameState, bug: BugId, held: boolean): string | null
 }
 
 /** A working line for the lit stage: the builder's on its feature, the other cards' own. */
-export function workLine(s: GameState, card: CardKind, f: FeatureId, vars: Record<string, string | number>): string {
-  return card === 'builder' ? say(s, BUILDER_LINES[f], vars) : say(s, CARD_LINES[card], vars)
+export function workLine(s: GameState, card: CardKind, f: FeatureId, vars: Record<string, string | number>, t?: Terminal): string {
+  return card === 'builder' ? say(s, BUILDER_LINES[f], vars, t) : say(s, CARD_LINES[card], vars, t)
 }
 
 /** Dollars as the terminals write them: '$1,240'. */

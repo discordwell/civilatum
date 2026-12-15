@@ -27,6 +27,7 @@ export interface Playtest {
   bugs: BugId[] // every unfixed bug the build can show
   sec: number // seconds it has run
   moments: number // live moments the view has sent
+  returned: BugId[] // bugs whose fix did not hold that showed again: "IT'S BACK"
 }
 
 export interface BuildDay {
@@ -64,7 +65,8 @@ export type BuildEvent =
   | { type: 'build/tier'; tier: Tier } // a new build: the Roblox window's title changes
   | { type: 'build/bug'; bug: BugId; status: BugStatus; was: BugStatus } // a bug changed status
   | { type: 'build/playtest'; tier: Tier; seed: number; bugs: BugId[] } // the view starts the engine with these
-  | { type: 'build/report'; found: BugId[]; stamped: FeatureId[]; back: BugId[] } // a playtest's result, as filed
+  // A playtest's result as filed. back: bugs whose fix did not hold, seen again.
+  | { type: 'build/report'; found: BugId[]; stamped: FeatureId[]; back: BugId[] }
   | { type: 'build/published' }
   | { type: 'build/refused'; why: string } // a playtest or a publish the rules turn down, said in words
 
