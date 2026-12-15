@@ -8,9 +8,11 @@
 //   microphone than the meter's.
 // - The browser can end recognition at any time (silence, a hidden tab), so it is started again whenever it ends.
 // - Phrases (the names on screen) take effect only when a session starts: set on a running session they change
-//   nothing. A restart would do, but it is deaf for its first half second (it clipped the next line's first words at
-//   all 12 restarts of a bench run). So new names come in a second session started beside the first on the same
-//   track; it takes over when both are between sentences. Two on-device sessions on one track run fine (measured).
+//   nothing. A restart would do, but it clipped the next line's first words at all 12 restarts of a bench run. So new
+//   names come in a second session started beside the first on the same track; it takes over when both are between
+//   sentences. Two on-device sessions on one track run fine (measured).
+// - Results trail the voice: a line's first result comes 0.4 to 1.25 s after its first sound (Chrome 158, 300 lines).
+//   "Between sentences" is read from results, so it can only be trusted that long after the second session began.
 import { createEars, type Ears, type Result } from './ears'
 import { DEFAULT_TOPICS, phrasesFor } from './match'
 import type { ListenStop, SpeechEvent, SpeechSense, SpeechSupport, SpokenName, TopicWords } from './types'
@@ -127,6 +129,12 @@ const SHORT_SESSION_MS = 1000
 const MAX_SHORT_SESSIONS = 6
 /** A session is this old at least before another comes up beside it with new names. */
 const MIN_SESSION_MS = 2000
+/**
+ * The second session takes over no sooner than this after it began to listen. A line that began just before it
+ * reaches the first session's results up to 1.25 s later; until then that session looks between sentences, and ending
+ * it lost the line's start, cue word and all (verify-speech-r2: 3 of 4 cued shout-outs missed).
+ */
+export const HANDOVER_MS = 2000
 
 /** Recognition errors that end listening. Others ('no-speech', 'aborted') just end the session, and it restarts. */
 const FATAL: Readonly<Record<string, ListenStop>> = {
@@ -141,7 +149,8 @@ interface Incoming {
   readonly rec: Recognition
   readonly id: number
   readonly phrases: string
-  started: boolean
+  /** When it began to listen; null until then. */
+  startedAt: number | null
   /** Its results not yet settled, and the highest index it has sent. */
   readonly open: Set<number>
   last: number
@@ -353,10 +362,10 @@ export function createSpeech(env: SpeechEnv = browserEnv()): SpeechSense {
   /** Starts a session with the new names beside the current one. Until it takes over, it only spots shout-outs. */
   function bringIn(r: Run) {
     const { rec, phrases } = recognizer(r)
-    const inc: Incoming = { rec, id: ++r.sessions, phrases, started: false, open: new Set(), last: -1 }
+    const inc: Incoming = { rec, id: ++r.sessions, phrases, startedAt: null, open: new Set(), last: -1 }
     rec.onstart = () => {
-      inc.started = true
-      handOver(r)
+      inc.startedAt = env.now()
+      later(r, () => handOver(r), HANDOVER_MS)
     }
     rec.onresult = (e) => {
       if (r.next !== inc) return
@@ -382,10 +391,14 @@ export function createSpeech(env: SpeechEnv = browserEnv()): SpeechSense {
     }
   }
 
-  /** The incoming session takes over once both are between sentences, so no words fall between them. */
+  /**
+   * The incoming session takes over once both are between sentences, so no words fall between them: neither has an
+   * unsettled result, and it has listened long enough that whatever the old one heard alone has reached its results.
+   */
   function handOver(r: Run) {
     const inc = r.next
-    if (inc?.started && inc.open.size === 0 && !r.ears.midSentence()) take(r)
+    if (!inc || inc.startedAt === null || env.now() - inc.startedAt < HANDOVER_MS) return
+    if (inc.open.size === 0 && !r.ears.midSentence()) take(r)
   }
 
   function take(r: Run) {
@@ -396,7 +409,7 @@ export function createSpeech(env: SpeechEnv = browserEnv()): SpeechSense {
     const cut = r.ears.midSentence() && inc.open.size > 0
     if (r.rec) detach(r.rec)
     adopt(r, inc.rec, inc.id, inc.phrases, cut ? Math.min(...inc.open) - 1 : inc.last)
-    if (inc.started) listeningOn(r)
+    if (inc.startedAt !== null) listeningOn(r)
   }
 
   /** The session ended: start the next one, at once unless it keeps failing or the page is hidden. */

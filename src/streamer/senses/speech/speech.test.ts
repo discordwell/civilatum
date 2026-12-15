@@ -1,7 +1,7 @@
 // The speech sense, driven through its public interface on the pretend browser (fake.ts), with fake timers.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NAMES } from './corpus'
-import { createFakeSpeech, fakeTrack, SETTLE_MS, WORD_MS, type FakeOptions, type FakeTrack } from './fake'
+import { createFakeSpeech, fakeTrack, LAG_MS, SETTLE_MS, WORD_MS, type FakeOptions, type FakeTrack } from './fake'
 import type { SpeechEvent, SpeechSense } from './types'
 
 beforeEach(() => {
@@ -30,20 +30,24 @@ async function begin(sense: SpeechSense, track?: FakeTrack): Promise<boolean> {
 }
 /** When the fake says word `k` of a line that starts `at` ms after listening starts (the fake starts in 30 ms). */
 const wordAt = (at: number, k: number) => 30 + at + k * WORD_MS
+/** When word `k` of that line reaches the results: as in Chrome, LAG_MS after it is said. */
+const shownAt = (at: number, k: number) => wordAt(at, k) + LAG_MS
+/** When a line of `n` words that starts at `at` settles. */
+const settledAt = (at: number, n: number) => shownAt(at, n - 1) + SETTLE_MS
 
 describe('shout-outs', () => {
   it('fires from the interim words, before the line settles, once', async () => {
     const { sense, of } = setup({ script: [{ at: 500, text: 'yo shout out to Glitch Wizard thank you for the sub' }] })
     const t0 = Date.now()
     expect(await begin(sense, fakeTrack())).toBe(true)
-    await wait(wordAt(500, 5) - 100 - 1)
+    await wait(shownAt(500, 5) - 100 - 1)
     expect(of('shoutout')).toEqual([])
     await wait(1)
     expect(of('shoutout')).toEqual([
-      { type: 'shoutout', id: 'glitch', heard: 'glitch wizard', sure: 1, final: false, at: t0 + wordAt(500, 5) },
+      { type: 'shoutout', id: 'glitch', heard: 'glitch wizard', sure: 1, final: false, at: t0 + shownAt(500, 5) },
     ])
     expect(of('caption').filter((c) => c.final)).toEqual([])
-    await wait(5 * WORD_MS + SETTLE_MS)
+    await wait(settledAt(500, 11) - shownAt(500, 5))
     expect(of('shoutout')).toHaveLength(1)
     expect(of('caption').filter((c) => c.final).map((c) => c.text)).toEqual([
       'yo shout out to Glitch Wizard thank you for the sub',
@@ -191,7 +195,7 @@ describe('restarts', () => {
     expect(record.sessions.map((x) => x.phrases.includes('moon dad'))).toEqual([false, true])
     expect(record.sessions.map((x) => x.ended)).toEqual([false, false])
     // Once the line settles in both, the first session stops and the second carries on alone.
-    await wait(t0 + wordAt(9000, line.split(' ').length - 1) + SETTLE_MS + 50 - Date.now())
+    await wait(t0 + settledAt(9000, line.split(' ').length) + 50 - Date.now())
     expect(record.sessions.map((x) => x.ended)).toEqual([true, false])
     await wait(10_000)
     expect(of('caption').filter((c) => c.final).map((c) => c.text)).toEqual([line, 'yo welcome in moon dad'])
@@ -201,18 +205,38 @@ describe('restarts', () => {
 
   it('keeps the sentence when the browser ends the old session mid-sentence while the new one comes up', async () => {
     const line = 'okay so this is a long line about nothing much at all and it keeps going on and on and on'
-    // Every session ends after 4 s: the first one ends at 4 s, halfway through the line, which never settles there.
-    const { sense, of, record } = setup({ sessionMs: 4000, script: [{ at: 2800, text: line }] })
+    // Every session ends after 4 s. The second comes up at the 2 s tick, before the line; the first ends at 4 s,
+    // halfway through the line, which never settles there.
+    const { sense, of, record } = setup({ sessionMs: 4000, script: [{ at: 2100, text: line }] })
+    const t0 = Date.now()
     await begin(sense)
-    await wait(2400)
+    await wait(1300)
     sense.setNames([...NAMES, { id: 'moonDad', display: 'MoonDad', say: 'moon dad' }])
-    // The line settles at 5.9 s, in the second session alone.
-    await wait(4000)
+    // The line settles in the second session alone.
+    await wait(t0 + settledAt(2100, line.split(' ').length) + 50 - Date.now())
     expect(record.sessions.map((x) => [x.phrases.includes('moon dad'), x.ended])).toEqual([
       [false, true],
       [true, false],
     ])
     expect(of('caption').filter((c) => c.final).map((c) => c.text)).toEqual([line])
+  })
+
+  it('hears the whole of a line that began just before the second session came up, cue word and all', async () => {
+    // Chrome reports a line only about 0.7 s after it begins, so the first session looks between sentences when the
+    // second comes up 0.3 s into the line. Ending the first then lost 'shout out' (verify-speech-r2, clip1).
+    const line = 'shout out to Taco Tuesday you rock'
+    const { sense, of, record } = setup({ script: [{ at: 9700, text: line }] })
+    const t0 = Date.now()
+    await begin(sense)
+    await wait(9500)
+    sense.setNames([...NAMES, { id: 'moonDad', display: 'MoonDad', say: 'moon dad' }])
+    // The 10 s tick brings the second session in, 0.27 s after the line's first word.
+    await wait(t0 + 10_100 - Date.now())
+    expect(record.sessions.map((x) => x.phrases.includes('moon dad'))).toEqual([false, true])
+    await wait(5000)
+    expect(of('shoutout').map((e) => e.id)).toEqual(['taco'])
+    expect(of('caption').filter((c) => c.final).map((c) => c.text)).toEqual([line])
+    expect(record.sessions.map((x) => x.ended)).toEqual([true, false])
   })
 
   it('fires a name once though both sessions hear it while they overlap', async () => {

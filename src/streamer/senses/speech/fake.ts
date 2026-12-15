@@ -22,7 +22,10 @@ export interface FakeOptions {
   readonly installMs?: number
   /** What the microphone does when the sense asks for it. 'none': the page cannot ask. */
   readonly mic?: 'allow' | 'deny' | 'none'
-  /** What the player says. Words come one every WORD_MS as interim results, then the line settles. */
+  /**
+   * What the player says, a word every WORD_MS. Each session listening hears the words said while it listens and
+   * reports them LAG_MS later as interim results; the line settles SETTLE_MS after its last word is reported.
+   */
   readonly script?: readonly FakeLine[]
   /** Say the script again every this many ms. */
   readonly loopMs?: number
@@ -32,9 +35,14 @@ export interface FakeOptions {
   readonly now?: () => number
 }
 
-/** The measured on-device cadence: an interim result about every 120 ms, a final about 700 ms after the last word. */
+/**
+ * The on-device cadence, measured in Chrome 158 (.drafts/streamer/notes/fix-speech-r2.md): an interim result about every
+ * 120 ms; a line's first result 0.4 to 1.25 s after its first sound, so a word shows about 0.7 s after it is said; the
+ * final about 0.5 s after the last interim.
+ */
 export const WORD_MS = 120
-export const SETTLE_MS = 700
+export const LAG_MS = 700
+export const SETTLE_MS = 500
 
 /** What the fake saw, for tests: each session's settings, and the microphones it handed out. */
 export interface FakeRecord {
@@ -84,12 +92,12 @@ export function fakeSpeechEnv(o: FakeOptions = {}): SpeechEnv & { readonly recor
   const live = new Set<FakeRecognition>()
   let scriptStarted = false
 
-  /** Plays one line into every session listening when each word comes. */
+  /** Says one line: each word reaches the sessions listening when it is said, and the line settles in them. */
   function sayLine(line: number, text: string, at: number) {
     const ws = text.split(/\s+/).filter(Boolean)
-    const hear = (t: string, final: boolean) => () => [...live].forEach((rec) => rec.hear(line, t, final))
-    ws.forEach((_, k) => env.setTimeout(hear(ws.slice(0, k + 1).join(' '), false), at + k * WORD_MS))
-    env.setTimeout(hear(text, true), at + (ws.length - 1) * WORD_MS + SETTLE_MS)
+    ws.forEach((w, k) => env.setTimeout(() => [...live].forEach((rec) => rec.listen(line, w)), at + k * WORD_MS))
+    const settle = at + (ws.length - 1) * WORD_MS + LAG_MS + SETTLE_MS
+    env.setTimeout(() => [...live].forEach((rec) => rec.settle(line)), settle)
   }
 
   function playScript(offset: number) {
@@ -110,6 +118,8 @@ export function fakeSpeechEnv(o: FakeOptions = {}): SpeechEnv & { readonly recor
     onend: (() => void) | null = null
     private results: { 0: { transcript: string }; length: 1; isFinal: boolean }[] = []
     private lines = new Map<number, number>()
+    /** The words of each line this session heard: only those said while it listened. */
+    private heard = new Map<number, string[]>()
     private live = false
     private ended = false
 
@@ -177,7 +187,21 @@ export function fakeSpeechEnv(o: FakeOptions = {}): SpeechEnv & { readonly recor
       env.setTimeout(() => this.finish(), 0)
     }
 
-    hear(line: number, text: string, isFinal: boolean) {
+    /** A word of `line` is said: a session listening takes it in, and reports what it has of the line LAG_MS later. */
+    listen(line: number, word: string) {
+      if (!this.live) return
+      const got = [...(this.heard.get(line) ?? []), word]
+      this.heard.set(line, got)
+      env.setTimeout(() => this.report(line, got.join(' '), false), LAG_MS)
+    }
+
+    /** The line is over: a session still listening settles what it heard of it. */
+    settle(line: number) {
+      const got = this.heard.get(line)
+      if (got) this.report(line, got.join(' '), true)
+    }
+
+    private report(line: number, text: string, isFinal: boolean) {
       if (!this.live) return
       let i = this.lines.get(line)
       if (i === undefined) {

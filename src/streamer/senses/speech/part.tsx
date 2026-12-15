@@ -7,6 +7,8 @@
 //   fake-mic=…           allow (default), deny, none
 //   fake-session-ms=N    the pretend browser ends every recognition session after N ms, as a real one may
 //   auto=1               start listening on load, without a click (the microphone permission still applies)
+//   join-ms=N            a new viewer (MoonDad) joins N ms after listening starts, so a second recognition session
+//                        comes up with the new name (with fake=1, join-ms=3500 lands it 0.6 s into a shout-out)
 //   audio=<url>          bench: play this recording into a track and hand it to start(track), instead of a microphone
 //   names=…              all (default), corpus (the spike's 20 odd names), rainbow
 // window.speechPart holds every event the sense sent, where the bench recording's first sample fell, and setNames to
@@ -38,11 +40,15 @@ const SCRIPT: readonly FakeLine[] = [
   { at: 25000, text: 'big love to thick sandwich energy for the raid' },
 ]
 
+/** The viewer who joins when join-ms says. */
+const JOINER: SpokenName = { id: 'moonDad', display: 'MoonDad', say: 'moon dad' }
+
 interface Params {
   fake: FakeOptions | null
   auto: boolean
   audio: string | null
   names: readonly SpokenName[]
+  joinMs: number | null
 }
 
 function readParams(search: string): Params {
@@ -61,6 +67,7 @@ function readParams(search: string): Params {
     auto: q.get('auto') === '1',
     audio: q.get('audio'),
     names: names === 'corpus' ? NAMES : names === 'rainbow' ? RAINBOW : [...RAINBOW, ...NAMES],
+    joinMs: q.has('join-ms') ? Number(q.get('join-ms')) || 0 : null,
   }
 }
 
@@ -141,13 +148,17 @@ function useSense(p: Params) {
   useEffect(() => {
     const log: SpeechEvent[] = []
     window.speechPart = { sense, events: log, fileStart: null, setNames }
+    let join: ReturnType<typeof setTimeout> | undefined
     const off = sense.subscribe((e) => {
       log.push(e)
       dispatch(e)
+      if (e.type === 'listening' && e.on && p.joinMs !== null && join === undefined)
+        join = setTimeout(() => setNames((prev) => [...prev.filter((n) => n.id !== JOINER.id), JOINER]), p.joinMs)
     })
     dispatch({ type: 'support', support: sense.support() })
     void sense.check()
     return () => {
+      clearTimeout(join)
       off()
       sense.stop()
     }
