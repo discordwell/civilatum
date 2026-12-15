@@ -21,8 +21,17 @@
 }
 
 /* ---------- between playtests: report, checklist and the dock, stacked bottom-left ---------- */
+/* A scrim in that corner, so the build's own HUD under the dock reads as background, not clutter. */
+.sm-roblox:not(.playing)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(55% 45% at 0% 100%, rgba(5, 12, 15, 0.72), transparent);
+}
 .rb-over {
   position: absolute;
+  z-index: 1;
   left: 10px;
   bottom: 10px;
   right: 40%;

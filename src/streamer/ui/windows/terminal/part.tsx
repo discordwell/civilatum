@@ -67,7 +67,7 @@ function setUp(scene: Scene): void {
   }
   // Whatever the scene found goes in the first, biggest-but-one slot.
   const busy = terms.find((t) => showingTurn(t.job) || t.job?.pass?.ask?.state === 'asking' || flashOf(s, t.id))
-  s.desk.focus = `term:${busy?.id ?? 1}` as GameState['desk']['focus']
+  s.desk.focus = `term:${scene === 'kickoff' ? 4 : (busy?.id ?? 1)}` as GameState['desk']['focus']
   refresh()
 }
 

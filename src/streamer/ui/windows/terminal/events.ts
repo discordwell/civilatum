@@ -34,8 +34,9 @@ const BIG: Partial<Record<MomentKind, { head: string; tone: Tone; quote?: LineKi
   sideQuest: { head: 'SIDE QUEST', tone: 'hype', quote: 'warn' },
   firstSwarm: { head: 'SWARM ×3', tone: 'hype' },
   firstConductor: { head: 'ON ITS OWN', tone: 'hype' },
-  broke: { head: '$0.00', tone: 'bad', quote: 'error' },
-  agentCap: { head: 'NO FREE AGENTS', tone: 'wait', quote: 'error' },
+  // A stall's own words stay on the bar over the log's foot for as long as it lasts: the flash is only the headline.
+  broke: { head: '$0.00', tone: 'bad' },
+  agentCap: { head: 'NO FREE AGENTS', tone: 'wait' },
   mergeConflict: { head: 'MERGE CONFLICT', tone: 'bad', quote: 'warn' },
   slam: { head: 'FROM THE TOP', tone: 'bad', quote: 'error' },
   pause: { head: 'PAUSE IT', tone: 'wait' },

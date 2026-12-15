@@ -286,6 +286,25 @@
 .tm-tag.t8 { --tag: #b8f5d8; }
 .tm-tag.t9 { --tag: #e3ecee; }
 
+/* A fresh session's welcome, as Claude Code opens (day-default.png). */
+.tm-welcome {
+  flex: none;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #8ea4a9;
+  background: rgba(255, 209, 92, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 92, 0.28);
+}
+.tm-welcome b {
+  color: #f3e3b5;
+  font-weight: 600;
+}
+.tm-welcome p {
+  margin-top: 6px;
+  color: var(--tm-ink);
+}
+
 /* ---------- what wants the player now: a wrong turn, a permission prompt (big, over the log's foot) ---------- */
 .tm-card {
   position: absolute;
@@ -382,8 +401,8 @@
   font-weight: 650;
   font-size: var(--t-12);
   color: var(--sm-wait);
-  background: rgba(10, 18, 21, 0.92);
-  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.35);
+  background: #0d171a;
+  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.35), 0 -8px 12px rgba(10, 18, 21, 0.9);
 }
 .tm-held.money {
   color: #ffb0b0;
@@ -405,9 +424,10 @@
   gap: 6px;
   padding: 10px 16px;
   text-align: center;
+  z-index: 3;
   pointer-events: none;
   font-family: var(--sm-font);
-  background: radial-gradient(80% 70% at 50% 50%, rgba(8, 14, 16, 0.9), rgba(8, 14, 16, 0.55) 80%, transparent);
+  background: radial-gradient(90% 80% at 50% 50%, rgba(8, 14, 16, 0.97) 40%, rgba(8, 14, 16, 0.86));
   animation: tm-flash 3.6s var(--sm-ease) both;
 }
 .tm-flash b {

@@ -15,6 +15,7 @@ import type { GameState } from '../../../sim/types'
 import { fmtCompact, fmtMoney } from '../../format'
 import { Icon } from '../../icons'
 import { usePaneKeys } from '../../keys'
+import { PROJECT } from '../../panes'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { FLASH_SEC, flashOf, installAgentsEvents, refusalOf } from './events'
@@ -177,12 +178,27 @@ const HELD: Partial<Record<TermState, string>> = {
   reread: 'Re-reading from the top',
 }
 
+/** A session that has printed nothing yet opens as Claude Code does: who it is, how it runs, where, and an ask. */
+function Welcome({ s, t }: { s: GameState; t: Terminal }) {
+  return (
+    <div className="tm-welcome">
+      <b>✻ Claude</b> {s.agents.fast ? 'fast mode' : 'regular mode'}
+      <br />
+      harness <b>{SPELL_OF(s, t.chip)}</b>
+      <br />
+      ~/{PROJECT}
+      <p>Tell me what to build.</p>
+    </div>
+  )
+}
+
 function Log({ s, t, state }: { s: GameState; t: Terminal; state: TermState }) {
   const flash = flashOf(s, t.id)
   const held = HELD[state]
   return (
     <div className="tm-log-box">
       <div className="tm-log" data-nofit>
+        {t.lines.length === 0 && <Welcome s={s} t={t} />}
         {t.lines.map((l, i) => (
           <LogLine key={i} l={l} />
         ))}
@@ -254,6 +270,18 @@ function Power({ at, busy }: { at: number; busy: boolean }) {
   )
 }
 
+/** The foot of a terminal without the keys: what it is doing, in a word or two. */
+const STATUS: Record<TermState, string> = {
+  idle: 'Idle',
+  work: 'Working',
+  reread: 'Working',
+  agents: 'Waiting',
+  money: 'Waiting',
+  ask: 'Asking you',
+  steer: 'Wrong turn',
+  paused: 'Paused',
+}
+
 function Foot({ s, t, state, focused }: { s: GameState; t: Terminal; state: TermState; focused: boolean }) {
   const refused = refusalOf(s, t.id)
   const p = t.prompt
@@ -266,7 +294,7 @@ function Foot({ s, t, state, focused }: { s: GameState; t: Terminal; state: Term
   const power = Math.round(100 * promptPower(p.at))
   return (
     <div className="tm-foot">
-      {focused ? hint : <span className="tm-dim">{state === 'idle' ? 'Idle' : 'Working'}</span>}
+      {focused ? hint : <span className="tm-dim">{STATUS[state]}</span>}
       <span className="tm-gap" />
       {p.at > 0 && <span className="tm-num">{power}%</span>}
       <button
