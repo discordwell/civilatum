@@ -161,9 +161,16 @@ const eligible = (s: GameState, d: MailDef): boolean =>
   && (d.minFans ?? 0) <= s.audience.fans
   && (s.inbox.pulled[d.id] ?? 0) <= s.clock.day
 
-/** A mail from the pool: a kind by its share, then the one of that kind sent least this run. */
+/**
+ * A mail from the pool: a kind by its share, then the one of that kind sent least this run. A mail that came today, or
+ * still waits in the list, does not come again, and a kind with nothing else to send sits out; only when every kind
+ * has run dry may one come twice.
+ */
 function deliverRandom(s: GameState, at: number): void {
-  const pool = MAILS.filter((d) => d.trigger === undefined && eligible(s, d) && INBOX.weights[d.kind] !== undefined)
+  const listed = new Set(s.inbox.mail.filter((m) => m.day === s.clock.day || pending(m)).map((m) => m.def))
+  const all = MAILS.filter((d) => d.trigger === undefined && eligible(s, d) && INBOX.weights[d.kind] !== undefined)
+  const unlisted = all.filter((d) => !listed.has(d.id))
+  const pool = unlisted.length > 0 ? unlisted : all
   const kinds = [...new Set(pool.map((d) => d.kind))]
   if (kinds.length === 0) return
   const kind = pickWeighted(dice(s), kinds, kinds.map((k) => INBOX.weights[k]!))
@@ -289,7 +296,7 @@ function apply(s: GameState, m: Mail, e: MailEffect): void {
     case 'adRead':
       box.deals.push({
         ...base, kind: 'adRead', pays: e.pays, due: now + e.withinSec, reading: false, progress: 0,
-        interestOnRead: e.interestOnRead ?? 0, mustLookHappy: e.mustLookHappy ?? false, frowned: false,
+        interestOnRead: e.interestOnRead ?? 0, mustLookHappy: e.mustLookHappy ?? false,
       })
       return
     case 'onAir':
@@ -320,10 +327,12 @@ function keepDeal(s: GameState, d: Deal, dt: number): void {
   const share = s.audience.share
   switch (d.kind) {
     case 'adRead':
-      if (d.reading) {
-        if (s.senses.talking) d.progress = Math.min(1, d.progress + dt / INBOX.adReadSec)
-        if (d.mustLookHappy && s.senses.expr !== 'happy') d.frowned = true
-        if (d.progress >= 1) return settle(s, d, !d.frowned)
+      // The read moves only while you talk, so a read that must smile looks at the face only then: a grin that comes
+      // a moment after the click is in time. A face that is not happy while you talk loses the pay there and then.
+      if (d.reading && s.senses.talking) {
+        if (d.mustLookHappy && s.senses.expr !== 'happy') return settle(s, d, false)
+        d.progress = Math.min(1, d.progress + dt / INBOX.adReadSec)
+        if (d.progress >= 1) return settle(s, d, true)
       }
       if (now > d.due) missDeal(s, d)
       return
@@ -345,7 +354,7 @@ function keepDeal(s: GameState, d: Deal, dt: number): void {
   }
 }
 
-/** A deal is over: it pays (unless a smile was owed and not kept). */
+/** A deal is over: it pays, or not when a read that must smile was talked without one. */
 function settle(s: GameState, d: Deal, paid: boolean): void {
   const box = s.inbox
   box.deals = box.deals.filter((x) => x !== d)

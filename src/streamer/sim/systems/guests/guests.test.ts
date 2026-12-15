@@ -1,11 +1,11 @@
 // The guests: buzz from code on stream, Tibo's email when it is full, and the visit with its lines to answer.
 import { describe, expect, it } from 'vitest'
-import { GUEST_LINES, MAIL_BY_ID } from '../../../content/mail'
+import { GUEST_GOODBYES, GUEST_LINES, MAIL_BY_ID } from '../../../content/mail'
 import { act, goLive, newGame, playSec, playUntil, talking } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
 import { feedAudience, openMoment, sourceValue } from '../audience'
 import { workerCap } from '../upgrades'
-import { GUESTS_TUNING as T, onCall, openLine } from './index'
+import { GUESTS_TUNING as T, farewell, onCall, openLine } from './index'
 
 /** Live with a microphone, at `tier`, code filling the frame. */
 function codeStream(tier = 3, seed = 2): GameState {
@@ -186,6 +186,22 @@ describe('the visit', () => {
     act(s, { type: 'stream/say', keys: 12 }, { type: 'stream/sayEnter', to: `guest:${line.id}` })
     expect(openLine(s)).toBeNull()
     expect(s.guests.today.answered).toBe(2)
+  })
+
+  // Regression (verify-mail-w2-r1): the curated goodbyes were never said; the call just ended.
+  it('ends with each guest\'s goodbye: chat hears it, and the tiles keep it a moment', () => {
+    const s = codeStream()
+    invited(s)
+    accept(s)
+    const events = playUntil(s, (x) => !onCall(x), answering)
+    const byes = events.filter((e) => e.type === 'guests/bye')
+    expect(byes.map((e) => [e.guest, e.text])).toEqual(GUEST_GOODBYES.map((l) => [l.guest, l.text]))
+    expect(events.indexOf(byes.at(-1)!)).toBeLessThan(events.findIndex((e) => e.type === 'guests/leave'))
+    expect(farewell(s)).toEqual(GUEST_GOODBYES)
+    playSec(s, T.byeSec - 0.5, lively)
+    expect(farewell(s)).toEqual(GUEST_GOODBYES)
+    playSec(s, 0.6, lively)
+    expect(farewell(s)).toEqual([])
   })
 
   it('ends at midnight with the stream: nothing runs overnight', () => {

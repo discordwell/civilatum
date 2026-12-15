@@ -146,6 +146,16 @@
 .sm-call-line button:hover {
   background: rgba(233, 239, 240, 0.14);
 }
+/* The call just ended: both goodbyes in one bubble beside the tiles, the tiles' status gone grey. */
+.sm-call-line.bye .said {
+  padding-bottom: 0;
+}
+.sm-call-line.bye .said:last-child {
+  padding-bottom: 10px;
+}
+.sm-call-tile.gone .who span {
+  color: var(--sm-text-3);
+}
 /* In a narrow frame the bubble hangs under the tiles instead. */
 .sm-call-line.under {
   top: 72px;
@@ -236,6 +246,9 @@
 }
 .sm-edge-tag .sm-deal .warn {
   color: var(--sm-bad);
+}
+.sm-edge-tag .sm-deal .ok {
+  color: var(--sm-good);
 }
 .sm-edge-tag .sm-deal-go {
   height: 18px;

@@ -1,8 +1,8 @@
 // The inbox: mail arrives, a choice does what the mail says, and a sponsor's string costs what it says it costs.
 import { describe, expect, it } from 'vitest'
-import { MAIL_BY_ID } from '../../../content/mail'
+import { MAILS, MAIL_BY_ID } from '../../../content/mail'
 import { dispatch } from '../../core'
-import { act, goLive, newGame, playSec, playUntil, talking } from '../../testkit'
+import { act, goLive, newGame, nextDay, playSec, playStream, playUntil, talking } from '../../testkit'
 import type { GameState } from '../../types'
 import { feedAudience, sourceValue } from '../audience'
 import { INBOX, deliver, replyOf } from './index'
@@ -48,6 +48,25 @@ describe('mail arriving', () => {
     for (let i = 1; i < at.length; i++) {
       expect(at[i]! - at[i - 1]!).toBeGreaterThanOrEqual(INBOX.everySec[0] - 0.11)
       expect(at[i]! - at[i - 1]!).toBeLessThanOrEqual(INBOX.everySec[1] + 0.11)
+    }
+  })
+
+  // Regression (verify-mail-w2-r1): with seed 123, day 1's morning brought scam-gpu and the first live mail was
+  // scam-gpu again, listed twice.
+  it('sends no mail twice in a day, and none while a copy still waits in the list', () => {
+    const triggered = new Set(MAILS.filter((d) => d.trigger !== undefined).map((d) => d.id))
+    for (const seed of [123, ...Array.from({ length: 16 }, (_, i) => i + 1)]) {
+      const s = newGame(seed)
+      for (let day = 1; day <= 3; day++) {
+        playStream(s, talking)
+        const pool = s.inbox.mail.filter((m) => !triggered.has(m.def))
+        const today = pool.filter((m) => m.day === s.clock.day).map((m) => m.def)
+        const waiting = pool.filter((m) => m.state === 'unread' || m.state === 'read').map((m) => m.def)
+        expect(today.length, `seed ${seed} day ${day}`).toBeGreaterThan(2)
+        expect(new Set(today).size, `seed ${seed} day ${day}: ${today.join(' ')}`).toBe(today.length)
+        expect(new Set(waiting).size, `seed ${seed} day ${day}: ${waiting.join(' ')}`).toBe(waiting.length)
+        nextDay(s)
+      }
     }
   })
 
@@ -154,6 +173,32 @@ describe("a sponsor's strings cost what they say", () => {
       dispatch(x, { type: 'stream/emote', expr: 'happy' })
     })
     expect(s.money.today.income.sponsors).toBe(6500)
+  })
+
+  // Regression (verify-mail-w2-r1): the face was checked from the click on, so a grin a quarter second after the click
+  // lost the $6,500 although every second talked was smiled.
+  it('a read that must smile looks at the face only while it is talked: a grin just after the click is in time', () => {
+    const s = live()
+    respond(s, arrive(s, 'flexframe'))
+    act(s, { type: 'inbox/adRead' })
+    playSec(s, 0.25) // clicked with a neutral face, not talking yet
+    expect(s.inbox.deals).toHaveLength(1)
+    act(s, { type: 'stream/emote', expr: 'happy' })
+    playSec(s, 3.5, talking)
+    act(s, { type: 'stream/emote', expr: 'happy' }) // a grin holds 4 s a press
+    playSec(s, 2, talking)
+    expect(s.money.today.income.sponsors).toBe(6500)
+  })
+
+  it('a read that must smile ends unpaid the moment the smile slips while it is talked', () => {
+    const s = live()
+    respond(s, arrive(s, 'flexframe'))
+    act(s, { type: 'inbox/adRead' }, { type: 'stream/emote', expr: 'happy' })
+    const events = playSec(s, 4.5, talking) // the grin lapses at 4 s, a second before the read is done
+    expect(events.find((e) => e.type === 'inbox/dealDone')).toMatchObject({ def: 'flexframe', paid: false })
+    expect(s.inbox.deals).toHaveLength(0)
+    expect(s.audience.inputs.adRead).toBe(false)
+    expect(s.money.today.income.sponsors).toBe(0)
   })
 
   it('a sketchy read costs 12 interest the moment it starts', () => {

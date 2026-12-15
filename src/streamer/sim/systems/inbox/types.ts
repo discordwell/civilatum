@@ -42,8 +42,7 @@ export interface AdRead extends DealBase {
   reading: boolean
   progress: number // 0..1
   interestOnRead: number // a sketchy sponsor costs interest when the read starts
-  mustLookHappy: boolean
-  frowned: boolean // the face left happy during a read that must smile
+  mustLookHappy: boolean // the face must read happy whenever the read is talked
 }
 
 /** Keep `source` at `share` of the frame or more for `seconds` in a row, starting by `startBy`. */
@@ -107,7 +106,7 @@ export type InboxEvent =
   | { type: 'inbox/lapsed'; id: number; def: string }
   | { type: 'inbox/scammed'; id: number; def: string; amount: number }
   | { type: 'inbox/adStart'; def: string; sketchy: boolean } // chat spams SCAM for a sketchy one
-  | { type: 'inbox/dealDone'; def: string; pays: number; paid: boolean } // paid false: the read frowned
+  | { type: 'inbox/dealDone'; def: string; pays: number; paid: boolean } // paid false: talked without a smile
   | { type: 'inbox/dealMissed'; def: string }
 
 export interface InboxTypes {

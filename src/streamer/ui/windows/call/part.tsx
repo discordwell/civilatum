@@ -1,6 +1,7 @@
-// The call layer on the live screen: `?game=streamer&only=ui-windows-call&stage=<call|buzz|invite|read>`.
-// call: poteto and trq212 on call with a line open and code on stream. buzz: the meter and a sponsor's deals on the
-// frame's edge. invite: Tibo's email just in, the inbox open. read: an ad read under way. Still unless `&run=1`.
+// The call layer on the live screen: `?game=streamer&only=ui-windows-call&stage=<call|bye|buzz|invite|read>`.
+// call: poteto and trq212 on call with a line open and code on stream. bye: the call just ended, their goodbyes on the
+// tiles. buzz: the meter and a sponsor's deals on the frame's edge. invite: Tibo's email just in, the inbox open.
+// read: an ad read under way. Still unless `&run=1`.
 import { useEffect } from 'react'
 import { MAIL_BY_ID } from '../../../content/mail'
 import { createGame, dispatch, step } from '../../../sim/core'
@@ -63,6 +64,10 @@ function setUp(stage: string): GameState {
   dispatch(s, { type: 'inbox/choose', id: invite.id, choice: 0 })
   dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
   tick(s, 30) // the first line goes by unanswered; the second is open now
+  if (stage === 'bye') {
+    s.guests.visit!.endsAt = s.clock.sec + 0.5
+    tick(s, 1)
+  }
   return s
 }
 

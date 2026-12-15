@@ -24,4 +24,5 @@ export const GUESTS_TUNING = {
   viewerLift: 0.2, // viewers +20% while they are on call (they arrive with the usual lag)
   fanBonus: 0.1, // fans +10% at the end of the day they came
   arriveSize: 5, // their arrival is a moment of this size
+  byeSec: 4, // the call ended: the tiles stay this long with the guests' goodbyes
 }

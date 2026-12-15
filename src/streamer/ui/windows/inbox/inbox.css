@@ -545,6 +545,9 @@
 .sm-deal .warn {
   color: #c2273a;
 }
+.sm-deal .ok {
+  color: #1d6b3c;
+}
 .sm-deal-bar {
   flex-basis: 100%;
   height: 4px;

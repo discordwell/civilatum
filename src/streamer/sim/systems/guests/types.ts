@@ -44,6 +44,7 @@ export interface GuestsState {
   asked: number // invites sent this run: the second one says "again"
   visit: Visit | null
   visits: number // this run; they come once
+  bye: number | null // clock sec the call ended: the tiles keep their goodbyes for byeSec
   workers: number // extra agents allowed while they are on call
   agentMoments: number[] // ids of agent moments chat saw: reacting to one adds buzz
   tier: number // the tier last seen live, so a new one adds buzz once
@@ -60,6 +61,7 @@ export type GuestsEvent =
   | { type: 'guests/line'; id: number; line: string; guest: GuestId; text: string; setup?: string; until: number }
   | { type: 'guests/answered'; id: number; guest: GuestId; right: boolean; via: Via | 'reply' }
   | { type: 'guests/missed'; id: number; guest: GuestId } // left on read: the call gets shorter
+  | { type: 'guests/bye'; guest: GuestId; line: string; text: string } // as the call ends, before guests/leave
   | { type: 'guests/leave'; answered: number; missed: number }
 
 export interface GuestsTypes {

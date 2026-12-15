@@ -1,12 +1,13 @@
-// Over the stream frame, for the whole live stream: the guests' two call tiles and their lines while they are on call
-// (inside the frame, so it is part of the broadcast), the tags on the frame's bottom edge that track what the mail has
-// put on the stream (a sponsor's deal, the buzz meter that brings the guests), and the inbox's private toasts. The
-// desk mounts it once; everything it draws comes from the sim, and every answer it offers is an action.
+// Over the stream frame, for the whole live stream: the guests' two call tiles and their lines while they are on call,
+// and their goodbyes a moment after (inside the frame, so it is part of the broadcast); the tags on the frame's bottom
+// edge that track what the mail has put on the stream (a sponsor's deal, the buzz meter that brings the guests); and
+// the inbox's private toasts. The desk mounts it once; everything it draws comes from the sim, and every answer it
+// offers is an action.
 import { useEffect, useState } from 'react'
 import { GUESTS, MAIL_BY_ID, VISIT_TEXT } from '../../../content/mail'
 import type { GuestId } from '../../../content/mail'
 import { camCorner, rectPx } from '../../../sim/systems/desk'
-import { GUESTS_TUNING, openLine } from '../../../sim/systems/guests'
+import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
 import { prefillSay, sayLine } from '../../say'
@@ -58,11 +59,11 @@ function usePrefillAnswer(s: GameState): void {
   }, [id])
 }
 
-function Tile({ guest, speaking }: { guest: GuestId; speaking: boolean }) {
+function Tile({ guest, speaking, gone = false }: { guest: GuestId; speaking: boolean; gone?: boolean }) {
   const g = GUESTS[guest]
   return (
     <div
-      className={`sm-call-tile${speaking ? ' speaking' : ''}`}
+      className={`sm-call-tile${speaking ? ' speaking' : ''}${gone ? ' gone' : ''}`}
       style={{ ['--ring' as string]: g.color }}
       data-guest={guest}
     >
@@ -70,11 +71,27 @@ function Tile({ guest, speaking }: { guest: GuestId; speaking: boolean }) {
       <span className="who">
         <b>{g.name}</b>
         <span>
-          <MailIcon name="mic" size={11} /> {VISIT_TEXT.onCall}
+          <MailIcon name="mic" size={11} /> {gone ? VISIT_TEXT.leftCall : VISIT_TEXT.onCall}
         </span>
       </span>
     </div>
   )
+}
+
+type Box = { x: number; y: number; width: number; height: number }
+
+/** The tiles hang under the cam corner, at the frame's right edge. */
+const tilesTop = (s: GameState, frame: Box): number => {
+  const cam = rectPx(camCorner(s.desk.frame))
+  return cam.y + cam.height - frame.y + GAP
+}
+
+/** A line's bubble sits left of the tiles; in a frame too narrow for that, under them. */
+function linePlace(frame: Box): { width: number; under: boolean } {
+  const beside = frame.width - TILE_W - 3 * GAP
+  return beside >= LINE_MIN
+    ? { width: Math.min(LINE_W, beside), under: false }
+    : { width: Math.min(LINE_W, frame.width - 2 * GAP), under: true }
 }
 
 /** The open line: the guest's words (the broadcast hears them), and under them the ways to answer (only you see). */
@@ -109,18 +126,12 @@ function Line({ s, place }: { s: GameState; place: { width: number; under: boole
   )
 }
 
-function OnCall({ s, frame }: { s: GameState; frame: { x: number; y: number; width: number; height: number } }) {
+function OnCall({ s, frame }: { s: GameState; frame: Box }) {
   const v = s.guests.visit!
   const line = openLine(s)
-  const cam = rectPx(camCorner(s.desk.frame))
-  const top = cam.y + cam.height - frame.y + GAP
-  // The line's bubble sits left of the tiles; in a frame too narrow for that, under them.
-  const beside = frame.width - TILE_W - 3 * GAP
-  const place = beside >= LINE_MIN
-    ? { width: Math.min(LINE_W, beside), under: false }
-    : { width: Math.min(LINE_W, frame.width - 2 * GAP), under: true }
+  const place = linePlace(frame)
   return (
-    <div className="sm-call" style={{ top, right: GAP }}>
+    <div className="sm-call" style={{ top: tilesTop(s, frame), right: GAP }}>
       <span className="sm-call-left">{VISIT_TEXT.left.replace('{sec}', fmtTimer(v.endsAt - s.clock.sec))}</span>
       {ORDER.map((g, i) => (
         <div key={g} className="sm-call-slot" style={{ top: 22 + i * (TILE_H + GAP) }}>
@@ -128,6 +139,29 @@ function OnCall({ s, frame }: { s: GameState; frame: { x: number; y: number; wid
           {line?.guest === g && <Line s={s} place={place} />}
         </div>
       ))}
+    </div>
+  )
+}
+
+/** The call just ended: the tiles stay a moment, and both goodbyes share one bubble beside them (or under). */
+function Farewell({ s, frame }: { s: GameState; frame: Box }) {
+  const place = linePlace(frame)
+  const top = place.under ? 22 + ORDER.length * (TILE_H + GAP) : 22
+  return (
+    <div className="sm-call" style={{ top: tilesTop(s, frame), right: GAP }} data-farewell>
+      <span className="sm-call-left">{VISIT_TEXT.alertLeave}</span>
+      {ORDER.map((g, i) => (
+        <div key={g} className="sm-call-slot" style={{ top: 22 + i * (TILE_H + GAP) }}>
+          <Tile guest={g} speaking={false} gone />
+        </div>
+      ))}
+      <div className={`sm-call-line bye${place.under ? ' under' : ''}`} style={{ width: place.width, top }}>
+        {farewell(s).map((l) => (
+          <p key={l.id} className="said" style={{ ['--ring' as string]: GUESTS[l.guest].color }} data-line={l.id}>
+            <b>{GUESTS[l.guest].name}</b> {l.text}
+          </p>
+        ))}
+      </div>
     </div>
   )
 }
@@ -180,7 +214,7 @@ export function CallLayer({ s }: { s: GameState }) {
   const f = rectPx(s.desk.frame)
   return (
     <div className="sm-call-layer" style={{ left: f.x, top: f.y, width: f.width, height: f.height }} data-call-layer>
-      {s.guests.visit && <OnCall s={s} frame={f} />}
+      {s.guests.visit ? <OnCall s={s} frame={f} /> : farewell(s).length > 0 && <Farewell s={s} frame={f} />}
       {arrival && (
         <div className="sm-call-alert">
           <span className="gem">

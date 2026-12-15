@@ -2,7 +2,7 @@
 // the visit at once (SPEC 7): the inbox calls startVisit(). While poteto and trq212 are on call, code on stream is
 // worth at least 1.7 and does not wear (the audience reads `guests`), viewers rise a fifth, and their lines want
 // answers in time: each one left on read costs interest and cuts the call short.
-import { GUESTS, GUEST_LINES } from '../../../content/mail'
+import { GUESTS, GUEST_GOODBYES, GUEST_LINES } from '../../../content/mail'
 import type { GuestLine } from '../../../content/mail'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
@@ -32,6 +32,12 @@ export function openLine(s: GameState): (OpenLine & { def: GuestLine }) | null {
 /** poteto and trq212 are on call now. */
 export const onCall = (s: GameState): boolean => s.guests.visit !== null
 
+/** The call just ended: their goodbyes, for as long as the tiles still show them. Chat had them as guests/bye. */
+export function farewell(s: GameState): readonly GuestLine[] {
+  const at = s.guests.bye
+  return at !== null && s.clock.phase === 'live' && s.clock.sec < at + T.byeSec ? GUEST_GOODBYES : []
+}
+
 /** Extra agents allowed to work while they are on call (economy.md: the swarm cap +8). */
 export const guestWorkers = (s: GameState): number => (s.guests.visit ? s.guests.workers : 0)
 
@@ -45,6 +51,7 @@ export const guestsSystem: System = {
       asked: 0,
       visit: null,
       visits: 0,
+      bye: null,
       workers: 0,
       agentMoments: [],
       tier: 0,
@@ -61,6 +68,7 @@ export const guestsSystem: System = {
     const g = s.guests
     g.today = freshDay(g.buzz)
     g.agentMoments = []
+    g.bye = null
     g.tier = s.audience.inputs.tier
   },
   tick(s, dt) {
@@ -178,13 +186,16 @@ function visitTick(s: GameState, dt: number): void {
   }
 }
 
+/** The call ends: each guest says goodbye (content/mail.ts GUEST_GOODBYES), and everything they brought goes. */
 function endVisit(s: GameState): void {
   const g = s.guests
   const v = g.visit!
   g.visit = null
   g.workers = 0
+  g.bye = s.clock.sec
   feedAudience(s, { guests: false })
   dropLift(s, 'guests')
+  for (const l of GUEST_GOODBYES) emit(s, { type: 'guests/bye', guest: l.guest, line: l.id, text: l.text })
   emit(s, { type: 'guests/leave', answered: v.answered, missed: v.missed })
 }
 

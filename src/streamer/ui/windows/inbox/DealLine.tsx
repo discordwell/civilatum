@@ -30,6 +30,12 @@ export function dealProgress(d: Deal): number {
   return 0
 }
 
+/** During a read that must smile: what the face reads now. Only a face read while you talk counts. */
+function SmileNow({ s }: { s: GameState }) {
+  if (s.senses.expr === 'happy') return <span className="ok">{AD_TEXT.smiling}</span>
+  return <span className="warn">{s.senses.config.camera ? AD_TEXT.smileNow : AD_TEXT.grinNow}</span>
+}
+
 export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Deal; compact?: boolean }) {
   const def = MAIL_BY_ID[deal.def]!
   const now = s.clock.sec
@@ -41,7 +47,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
       return (
         <span className="sm-deal reading" data-deal="adRead">
           <span className="what">{AD_TEXT.sayIt.replace('{slogan}', def.slogan ?? '')}</span>
-          {deal.mustLookHappy && <span className="warn">{AD_TEXT.smile}</span>}
+          {deal.mustLookHappy && <SmileNow s={s} />}
           {bar}
         </span>
       )
@@ -50,6 +56,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
         <span className="what">
           {compact ? def.from.name : `${def.from.name} ad read`} · {pays}
         </span>
+        {deal.mustLookHappy && <span className="warn">{AD_TEXT.smileTag}</span>}
         {live && <span className="left">{fmtTimer(deal.due - now)}</span>}
         {live && (
           <button
@@ -70,7 +77,8 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
     return (
       <span className="sm-deal" data-deal="onAir">
         <span className="what">
-          {SOURCE_NAME[deal.source]} {share}% of {need}% · {Math.floor(deal.run)}/{deal.seconds} s · {pays}
+          {def.from.name} · {SOURCE_NAME[deal.source]} at {share}% (needs {need}%) · {Math.floor(deal.run)}/
+          {deal.seconds} s · {pays}
         </span>
         {waiting && <span className="left">start within {fmtTimer(deal.startBy - now)}</span>}
         {bar}
@@ -80,7 +88,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
   return (
     <span className="sm-deal" data-deal="offAir">
       <span className="what">
-        No {SOURCE_NAME[deal.source]} on stream · {pays} at midnight
+        {def.from.name} · No {SOURCE_NAME[deal.source]} on stream · {pays} at midnight
       </span>
     </span>
   )

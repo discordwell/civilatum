@@ -968,7 +968,11 @@ export const INBOX_TEXT = {
 export const AD_TEXT = {
   button: 'Read the ad',
   sayIt: 'Talk it on stream: "{slogan}"',
-  smile: 'Smile the whole time.',
+  // A read that must smile: the tag says so before the click, and while you read it shows what the face reads now.
+  smileTag: 'Read it smiling',
+  smiling: 'Smiling',
+  smileNow: 'Smile, then talk',
+  grinNow: 'Press = to grin, then talk',
   due: 'Ad read due in {sec}',
   paid: 'Ad read: +{pays}',
   missed: '{sponsor} pulled the deal. Nothing from them for 2 days.',
@@ -1128,6 +1132,7 @@ export const GUEST_GOODBYES: readonly GuestLine[] = [
 export const VISIT_TEXT = {
   alertArrive: 'poteto and trq212 joined the call',
   alertLeave: 'Call ended',
+  leftCall: 'left the call',
   onCall: 'on call',
   creditToast: 'Token credit +{amount}',
   missToast: 'You left {name} on read. The call gets shorter.',
