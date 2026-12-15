@@ -171,9 +171,11 @@ export function listen(audio: Float32Array, { calibrate = false } = {}): Heard {
   return heard(events)
 }
 
-/** Feeds hops measured from a real recording (a fixture: db, peak, f0, clarity, evenOddDb per hop) into a fresh meter. */
-export function replay(flat: readonly number[]): Heard {
+/** Feeds hops measured from a real recording (a fixture: db, peak, f0, clarity, evenOddDb per hop) into a fresh meter,
+ *  calibrating from the first hop when asked (as the part page's &calibrate=1 does). */
+export function replay(flat: readonly number[], { calibrate = false } = {}): Heard {
   const meter = new VoiceMeter()
+  if (calibrate) meter.calibrate()
   const events: VoiceEvent[] = []
   for (let i = 0; i < flat.length; i += 5) {
     meter.push({ db: flat[i], peak: flat[i + 1], f0: flat[i + 2], clarity: flat[i + 3], evenOddDb: flat[i + 4] })

@@ -1,6 +1,9 @@
 // The voice meter, fed synthesized microphone audio through the same analyser the browser uses.
 import { describe, expect, it } from 'vitest'
+import breathyVoice from './test/breathy-voice.hops.json'
 import creakyVoice from './test/creaky-voice.hops.json'
+import freshKeyboards from './test/fresh-keyboards.hops.json'
+import shortShouts from './test/short-shouts.hops.json'
 import softLead from './test/soft-lead.hops.json'
 import {
   chiptuneLead,
@@ -102,6 +105,16 @@ describe('talking', () => {
     expect(heard.of('talk-start').length).toBeLessThanOrEqual(1)
   })
 
+  // Regression from verify-voicefix-w3-r1 (2026-12-15): three fresh keyboards (Commons recordings) read as talking
+  // 11 to 35% of the time with 16 talk starts, after the voiced clarity went from 0.7 to 0.6. A key's thock rings at
+  // 80..330 Hz with a clarity of 0.6..0.7 as it decays from the click, and five hops of a ring started talk. The
+  // fixture is the analyser's hops of a soft laptop keyboard, a laptop and a computer keyboard where they started talk.
+  it("does not read keyboards' rings as talking, though a key's ring is as periodic as a creaky voice", () => {
+    const heard = replay(freshKeyboards.hops)
+    expect(heard.of('talk-start')).toEqual([])
+    expect(share(within(heard, freshKeyboards.segments), talking)).toBe(0)
+  })
+
   it('does not read typing over a room hum as talking', () => {
     expect(listen(mix(concat(room(1), keyboard(8)), hum(9))).of('talk-start')).toEqual([])
   })
@@ -121,6 +134,14 @@ describe('real voices', () => {
   it('reads a deep, creaky voice in a noisy room as talking for 90% of its speech', () => {
     const heard = replay(creakyVoice.hops)
     expect(share(within(heard, creakyVoice.segments), talking)).toBeGreaterThan(0.9)
+  })
+
+  // Regression from verify-voicefix-w3-r1 (2026-12-15): a breathy, elderly voice (BBC voice project) read as talking
+  // 75% of its speech and lost whole phrases. Its weakest voicing sits at a clarity of 0.5..0.6, often read an octave
+  // or two above its pitch, and its phrases end and restart on it. The fixture is the analyser's hops of that voice.
+  it('reads a breathy voice that the pitch tracker often reads an octave up as talking for 85% of its speech', () => {
+    const heard = replay(breathyVoice.hops)
+    expect(share(within(heard, breathyVoice.segments), talking)).toBeGreaterThan(0.85)
   })
 })
 
@@ -149,7 +170,7 @@ describe('yelling', () => {
   it('reads a yell as yelling only above the calibrated level', () => {
     const normal = -30
     const heard = listen(
-      concat(room(0.5), voice(3, { db: normal }), room(1), yell(normal + 4), room(1), yell(normal + 14), room(1)),
+      concat(room(0.5), voice(3, { db: normal }), room(1), yell(normal + 4), room(1), yell(normal + 12), room(1)),
       { calibrate: true },
     )
     const done = heard.of('calibration').find((e) => e.calibration.phase === 'done')
@@ -166,8 +187,12 @@ describe('yelling', () => {
   // Regression from verify-voice-r3 (2026-12-14): once calibrated, a line spoken 6 dB louder raised a yell on its
   // stressed word (+9.8 dB, 2.9 semitones up) in 3 of 6 runs, and real talkers' stressed words in plain conversation
   // raised 7 in 11 talkers. A stressed syllable is louder and higher than the median voice for a moment; a yell holds.
+  // The stress is 4 dB (fix-voicefix-w3-r1, 2026-12-15; it was 6): at 6 dB a stressed syllable is 12 dB over the
+  // normal voice for 200 ms, as loud and as long as the one-word yell below, while every real line spoken louder that
+  // was measured (52) held at most +10.4 dB for 80 ms. At 4 dB the 04f8665 meter still yells on it, as on the real
+  // line.
   it('once calibrated, a line spoken 6 dB louder with stressed words is not a yell', () => {
-    const lean = voice(3, { db: -24, stressDb: 6, stressSemitones: 4, seed: 5 })
+    const lean = voice(3, { db: -24, stressDb: 4, stressSemitones: 4, seed: 5 })
     const heard = listen(concat(room(0.5), voice(3, { db: -30 }), room(1), lean, room(1)), { calibrate: true })
     expect(heard.of('yell')).toEqual([])
   })
@@ -199,14 +224,34 @@ describe('yelling', () => {
     expect(heard.of('yell')).toEqual([])
   })
 
-  // Regression from verify-voice-r2 (2026-12-14): a one-word yell ("WHAT", 0.3 s, +15.5 dB) was missed in 4 runs of 4;
-  // it was over before a slow loudness could call it, and it rose only a semitone.
+  // Regression from verify-voice-r2 (2026-12-14): a one-word yell ("WHAT", 0.3 s) was missed in 4 runs of 4; it was
+  // over before a slow loudness and a 150 ms hold could call it, and it rose only a semitone.
   it('once calibrated, hears a one-word yell while it lasts, even when its pitch barely rises', () => {
-    const word = voice(0.35, { f0: 120 * 2 ** (1 / 12), db: -15, seed: 9 })
+    const word = voice(0.35, { f0: 120 * 2 ** (1 / 12), db: -18, seed: 9 })
     const heard = listen(concat(room(0.5), voice(3, { db: -30 }), room(1), word, room(1)), { calibrate: true })
     const yells = heard.of('yell')
     expect(yells).toHaveLength(1)
     expect(yells[0].atMs).toBeLessThan(4850 + 350) // before the word is over
+  })
+
+  // Regression from verify-voicefix-w3-r1 (2026-12-15): real voice-acted shouts of 0.3..0.45 s, 14 to 20 dB over the
+  // actor's normal lines, were caught 12 of 51 times once calibrated (42 before fix round 3). Talk is recognized 50 to
+  // 100 ms into a shout, and a 150 ms hold counted only from there outlasted its loud part. The fixture is the
+  // analyser's hops of three normal lines (the calibration), five shouts and a line spoken 6 dB louder (OpenGameArt).
+  it('once calibrated, hears short real shouts though talk is recognized only partway into them', () => {
+    const heard = replay(shortShouts.hops, { calibrate: true })
+    const yells = heard.of('yell').map((e) => e.atMs / 1000)
+    const caught = shortShouts.segments.filter(([a, b]) => yells.some((t) => t >= a && t < b + 0.3))
+    expect(caught.length).toBeGreaterThanOrEqual(4)
+    expect(yells.filter((t) => shortShouts.lean.some(([a, b]) => t >= a && t < b + 0.3))).toEqual([])
+  })
+
+  // Regression from verify-voicefix-w3-r1 (2026-12-15): before calibration, plain lines 14 dB louder than the line
+  // before, at a hot microphone's level, raised false yells (+13.4 to +14.1 dB). The margin was counted from -36 dB.
+  it('without calibration, plain talk that jumps 14 dB to a hot microphone is not a yell', () => {
+    const jump = concat(room(1), voice(3.5, { db: -36, seed: 3 }), room(1), voice(3, { db: -22, seed: 4 }), room(1))
+    const heard = listen(jump)
+    expect(heard.of('yell')).toEqual([])
   })
 
   it('without calibration, a jump from quiet talk to normal talk is not a yell', () => {
@@ -236,7 +281,7 @@ describe('yelling', () => {
   })
 
   it('without calibration, still hears a yell: louder and pitched up', () => {
-    const heard = listen(concat(room(1), voice(4, { db: -30 }), room(1), yell(-16), room(1)))
+    const heard = listen(concat(room(1), voice(4, { db: -30 }), room(1), yell(-18), room(1)))
     expect(heard.of('yell')).toHaveLength(1)
   })
 })

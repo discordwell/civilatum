@@ -14,9 +14,16 @@
 // (consonants, the edges of syllables), legato music's often does not. Voice evidence counts only where the sound is
 // articulated, and half a second of voicing that never dips is evidence of music.
 //
+// A key's thock and a voice's creak look alike to one hop: both are periodic at 80..330 Hz with a clarity of 0.6..0.7.
+// What differs is shape. A key rings: its periodic part decays from a louder click and lasts 50 ms or less. A vowel is
+// the loud part of its syllable and runs on. So a periodic hop far under the sound just before it is not voice, and a
+// run starts talk from cold only once it is 60 ms long and clear on average. Once a talker's pitch is known, weaker
+// voicing near it (clarity 0.5) carries their phrases: creaky and breathy voices end and restart phrases on it.
+//
 // A yell is loudness held, not a moment: a stressed word is louder and higher than the median voice for a syllable
-// (real talkers reach +10 dB on a 60 ms loudness, with pitch accents of several semitones), a yell stays far over it
-// for a word or more. So a yell is 13 dB over the normal voice held for 150 ms, and pitch plays no part.
+// (real talkers reach +10 dB on a 60 ms loudness, with pitch accents of several semitones), a yell stays far over it.
+// So a yell is 13 dB over the normal voice held for 80 ms, counted from where the loud sound began, and pitch plays no
+// part. A shout is often loudest before talk is recognized in it, so its hold is not counted from talk's start.
 import { HOP_MS, type Hop } from './dsp'
 import type { Calibration, VoiceEvent, VoiceReading } from './types'
 
@@ -34,8 +41,13 @@ export const VOICE_TUNING = {
   activeOverFloorDb: 9, // stream.md 8: 9 dB over the noise floor
   activeMinDb: -65,
   // Voiced: a pitch with clarity 0.6 or more. Real voices put 12..20% of their speech at 0.5..0.7 (creak, breath, a
-  // noisy room), so 0.7 lost them; a keyboard's thock peaks near 0.65 but never glides long enough to start talk.
+  // noisy room), so 0.7 lost them. A key's thock rings at 0.6..0.7 too (verify-voicefix-w3-r1: three fresh keyboards
+  // read as talk 11..35% of the time); the ring and the onset run below keep it out.
   voicedClarity: 0.6,
+  // A ring: a periodic hop 15 dB or more under the loudest hop of the last 50 ms is the decay of a louder sound (a
+  // key's click, a struck note), not a voice. Speech loses 4% of its voiced hops to it, typing 15%.
+  ringUnderPeakDb: 15,
+  ringHops: 5,
   // A run: voiced hops whose pitch steps under 1.5 semitones a hop, as one voice's or one note's does.
   runSemitones: 1.5,
   // Glide: over its last five hops (40 ms) the run's pitch moved 0.08 semitones a hop or more. Real voices do in 80%
@@ -62,9 +74,13 @@ export const VOICE_TUNING = {
   gridShare: 0.45,
   // Talk starts when 5 of the last 10 hops are voice (4 while the evidence says voice: a one-word yell) and their pitch
   // moved past the held sliver (a tone's first notes do not start talk), and ends 400 ms after the last voice hop.
+  // Outside a voice context a run of voiced hops becomes voice once it is 60 ms long, has glided somewhere in it and
+  // averages a clarity of 0.7: a key's resonance rings 50 ms at 0.6..0.7, a vowel runs longer and clearer.
   onsetWindowHops: 10,
   onsetVoiceHops: 5,
   onsetVoiceHopsInVoice: 4,
+  onsetRunHops: 6,
+  onsetRunClarity: 0.7,
   onsetSpreadSemitones: 0.15,
   hangoverMs: 400,
   // Music against voice: a sum of each hop's evidence (log odds, music positive), leaking toward 0 and kept within
@@ -129,6 +145,12 @@ export const VOICE_TUNING = {
   voiceContextSemitones: 8,
   voiceContextOddDb: -25,
   voiceContextUnderNormalDb: 10,
+  // Weak voicing: in a voice context, a hop with clarity 0.5..0.6 (the analyser reports no less) that is the talker's
+  // by pitch and level counts toward an onset once their pitch is known, and while talking it continues talk, at their
+  // 2nd, 3rd or 4th harmonic too (a breathy voice's pitch is often read an octave or two up). Real phrase ends and
+  // restarts are often this weak: a creaky talker read 82% talking without it, a breathy one 72% (bench/README.md).
+  weakClarity: 0.5,
+  harmonicSemitones: 1.5,
   envelopeMs: 150, // loudness: power smoothed over about a syllable
   defaultNormalDb: -30, // a normal voice at an ordinary microphone, before any talk is heard
   // Before calibration the normal voice is learned: the median level of the last 3 s of talk at the usual pitch (the
@@ -138,18 +160,20 @@ export const VOICE_TUNING = {
   learnSamePitchSemitones: 2,
   pitchRefHops: 300, // the usual pitch: the median of the last 300 voice hops heard while talking
   pitchNowMs: 150, // the pitch now: the median of the last 150 ms, short enough to catch a one-word yell while it lasts
-  // A yell: a 60 ms loudness 13 dB over the normal voice, held 150 ms (a one-word yell is longer than that); or 8 dB
-  // over while the microphone clips, since a clipping yell cannot show its full margin. Measured (bench/table.ts):
-  // talkers' stressed words hold up to +10 dB over their median voice for 150 ms, a line spoken 6 dB louder +10, yells
-  // +17 and more; any margin from 10 to 16 dB separates them, so 13 sits in the middle. Pitch is no help: the loudest
-  // syllables of ordinary lines rise as much as a yell's. After calibration the margin counts from the louder of the
-  // normal voice now and the calibrated one, so talk that was quiet for a while and turns normal again is not a yell.
-  // Before it, from the louder of the learned normal voice and -36 dB: a level meter cannot tell a quiet microphone's
-  // yell from a hot one's normal voice after quiet talk, and a false yell is the worse mistake (bench/README.md).
+  // A yell: a 60 ms loudness 13 dB over the normal voice, held 80 ms from where the loud sound began, while talking;
+  // or 8 dB over while the microphone clips, since a clipping yell cannot show its full margin. Measured (bench/
+  // README.md): stressed words and lines spoken 6 dB louder hold at most +10.4 dB for 80 ms, real shouts of 0.3..0.45 s
+  // +11.5 and more, longer yells +17 and more. A 150 ms hold missed most real shouts (and verify-voice-r2's one-word
+  // yell): their loud part is shorter. Pitch is no help: the loudest syllables of ordinary lines rise as much as a
+  // yell's. After calibration the margin counts from the louder of the normal voice now and the calibrated one, so
+  // talk that was quiet for a while and turns normal again is not a yell. Before it, from the louder of the learned
+  // normal voice and -34 dB: a level meter cannot tell a quiet microphone's yell from a hot one's normal voice after
+  // quiet talk, a false yell is the worse mistake, and -34 is the lowest floor at which plain talk that jumps 14 dB to
+  // a hot microphone's level (-6 dBFS peaks) is not a yell while an ordinary microphone's yells still are.
   yellOverDb: 13,
   yellClipOverDb: 8,
-  yellFloorUncalibratedDb: -36,
-  yellHoldMs: 150,
+  yellFloorUncalibratedDb: -34,
+  yellHoldMs: 80,
   yellLevelMs: 60,
   yellReleaseMs: 200,
   yellGapMs: 1000, // at most one yell event a second
@@ -162,6 +186,7 @@ export const VOICE_TUNING = {
 } as const
 
 const T = VOICE_TUNING
+const HARMONICS = [12, 12 * Math.log2(3), 24] // the 2nd, 3rd and 4th harmonics, in semitones over the fundamental
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const norm = (x: number, lo: number, hi: number) => clamp01((x - lo) / (hi - lo))
 const semis = (hz: number) => 12 * Math.log2(hz / 100)
@@ -188,6 +213,7 @@ type Pair = 'none' | 'moving' | 'held'
 interface RunHop {
   readonly ms: number
   readonly st: number // semitones over 100 Hz
+  readonly clarity: number
 }
 
 export class VoiceMeter {
@@ -201,12 +227,14 @@ export class VoiceMeter {
   private env = -100
   private yellPower = 0 // the 60 ms loudness a yell is judged by
   private peakDb = -Infinity // the loudest hop since the last reading
+  private readonly lastDb: number[] = [] // the level of the last ringHops hops and this one
   // The current run of voiced hops, its newest hops last.
   private prevSt = NaN
   private prevRunSt = NaN
   private readonly run: RunHop[] = []
   private runInstrument = false // the run held a centre: an instrument's note, for the rest of the run
   private runVoice = false // the run has glided like a voice, so each further gliding hop is voice
+  private runGlided = false // the run has glided somewhere, so it may start talk once long and clear enough
   // Tone test, semitone grid and onset, over short rings of hops.
   private readonly pairs: Pair[] = []
   private pairCount = 0
@@ -322,17 +350,24 @@ export class VoiceMeter {
     // Periodic: a pitch, whatever the floor. The run, tone and grid tests listen to everything periodic, so music they
     // must recognize is heard even where it has become the floor; only a hop over the floor can be voice.
     const periodic = h.db > T.activeMinDb && h.f0 > 0 && h.clarity >= T.voicedClarity
-    const voiced = periodic && active
     const st = periodic ? semis(h.f0) : NaN
+    this.lastDb.push(h.db)
+    if (this.lastDb.length > T.ringHops + 1) this.lastDb.shift()
+    const ring = h.db <= Math.max(...this.lastDb) - T.ringUnderPeakDb
+    const voiced = periodic && active && !ring
     const voice = this.voiceHops(now, h, active, periodic, voiced, st)
 
     // Once talk is under way any voiced hop tells the voice's pitch, the short runs of a strained yell included.
-    if (!voice.length && voiced && this.talking && !this.musicNow) this.recentPitch.push({ ms: now, st })
+    if (!voice.length && voiced && this.talking && !this.musicNow) {
+      this.recentPitch.push({ ms: now, st, clarity: h.clarity })
+    }
     for (const v of voice) {
       this.voiceAt.push(v.ms)
       this.recentPitch.push(v)
     }
-    if (voice.length) this.lastVoiceMs = now
+    const weak = !voiced && active && !ring && h.f0 > 0 && h.clarity >= T.weakClarity && this.weakVoice(h, semis(h.f0))
+    if (weak && !this.talking) this.voiceAt.push(now)
+    if (voice.length || weak) this.lastVoiceMs = now
     while (this.voiceAt.length && this.voiceAt[0] <= now - T.onsetWindowHops * HOP_MS) this.voiceAt.shift()
     while (this.recentPitch.length && this.recentPitch[0].ms <= now - T.pitchNowMs) this.recentPitch.shift()
     this.onsetPitch.push(st)
@@ -359,7 +394,7 @@ export class VoiceMeter {
       if (this.hops % T.readEveryHops === 0 && this.talkPitches.length >= 20) this.pitchRef = median(this.talkPitches)
     }
 
-    // Yelling.
+    // Yelling: the loud run counts from where the loud sound began; it becomes a yell once it is talk.
     const over = this.env - this.normalDb
     const yellDb = 10 * Math.log10(this.yellPower + 1e-12)
     const overYell = yellDb - Math.max(this.normalDb, this.calibrated ? this.calibratedDb : T.yellFloorUncalibratedDb)
@@ -368,11 +403,11 @@ export class VoiceMeter {
     const pitchNow = this.recentPitch.length >= 3 ? median(this.recentPitch.map((p) => p.st)) : NaN
     const pitchUp = pitchNow - this.pitchRef
     const clipping = this.recentClip.reduce((a, b) => a + b, 0) >= 2
-    const candidate = this.talking && active && (overYell >= T.yellOverDb || (clipping && overYell >= T.yellClipOverDb))
+    const candidate = active && (overYell >= T.yellOverDb || (clipping && overYell >= T.yellClipOverDb))
     if (candidate) {
       this.yellRun++
       this.yellQuiet = 0
-      if (!this.yelling && this.yellRun * HOP_MS >= T.yellHoldMs) {
+      if (this.talking && !this.yelling && this.yellRun * HOP_MS >= T.yellHoldMs) {
         this.yelling = true
         this.spurtYelled = true
         if (now - this.lastYellMs >= T.yellGapMs) {
@@ -434,9 +469,10 @@ export class VoiceMeter {
       this.run.length = 0
       this.runInstrument = false
       this.runVoice = false
+      this.runGlided = false
     }
     if (voiced) {
-      this.run.push({ ms: now, st })
+      this.run.push({ ms: now, st, clarity: h.clarity })
       if (this.run.length > 2 * T.centreHops) this.run.shift()
     }
     const step = Math.abs(st - this.prevSt) // NaN unless both hops are periodic
@@ -485,10 +521,15 @@ export class VoiceMeter {
       this.runVoice = true
       return [r[n - 1]]
     }
-    if (!gliding) return []
-    const firstGlide = !this.runVoice
+    // From cold, the run becomes voice all at once (so talk can start on the first syllable) when it is long and clear
+    // enough and has glided; after that each gliding hop of it is voice.
+    if (gliding) this.runGlided = true
+    if (this.runVoice) return gliding ? [r[n - 1]] : []
+    if (!this.runGlided || n < T.onsetRunHops) return []
+    const first = r.slice(-T.onsetRunHops)
+    if (first.reduce((a, x) => a + x.clarity, 0) / first.length < T.onsetRunClarity) return []
     this.runVoice = true
-    return firstGlide ? r.slice(-T.glideHops) : [r[n - 1]]
+    return first
   }
 
   /** What this hop says about music against voice (positive: music). Keeps the notes, noise run, steady levels and
@@ -562,6 +603,14 @@ export class VoiceMeter {
     if (h.evenOddDb < T.voiceContextOddDb) return false
     if (!Number.isNaN(this.pitchRef) && Math.abs(st - this.pitchRef) > T.voiceContextSemitones) return false
     return this.talking || h.db >= this.normalDb - T.voiceContextUnderNormalDb
+  }
+
+  /** Whether a weakly voiced hop is the talker's (VOICE_TUNING.weakClarity): only in a voice context and once their
+   *  pitch is known; near their pitch and level, or while talking at their 2nd, 3rd or 4th harmonic. */
+  private weakVoice(h: Hop, st: number): boolean {
+    if (this.music >= T.voiceContext || Number.isNaN(this.pitchRef)) return false
+    if (this.talkerLike(h, st)) return true
+    return this.talking && HARMONICS.some((k) => Math.abs(st - this.pitchRef - k) <= T.harmonicSemitones)
   }
 
   /** Whether the voiced hops in the onset window, past the first, sit within a sliver of one pitch: a tone starting. */
