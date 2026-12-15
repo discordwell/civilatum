@@ -1,6 +1,7 @@
 // The inbox: mail arrives, a choice does what the mail says, and a sponsor's string costs what it says it costs.
 import { describe, expect, it } from 'vitest'
-import { MAILS, MAIL_BY_ID } from '../../../content/mail'
+import { MAILS, MAIL_BY_ID, ROSTER } from '../../../content/mail'
+import type { GuestId } from '../../../content/mail'
 import { dispatch } from '../../core'
 import {
   act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, reachTier, spinning, talking,
@@ -9,6 +10,7 @@ import type { GameState } from '../../types'
 import { sourceValue } from '../audience'
 import { CLOCK } from '../clock'
 import { GACHA } from '../gacha'
+import { startVisit } from '../guests'
 import { INBOX, deliver, replyOf } from './index'
 
 /** Deliver a mail now and open it. */
@@ -72,6 +74,20 @@ describe('mail arriving', () => {
         nextDay(s)
       }
     }
+  })
+
+  // Regression (verify-events-w3c-r1): OpenAI's "credits reserve" mail came after every call, bcherny's and
+  // Potoooooooo's too, a leftover from when an OpenAI sender brought every guest's tokens.
+  it('after a call, sends OpenAI\'s credits mail only when the guest was from OpenAI', () => {
+    const creditsAfter = (guest: GuestId): boolean => {
+      const s = live(5)
+      startVisit(s, { guest, seconds: 180, credit: 15_000, interest: 15, workers: 8 })
+      s.guests.visit!.endsAt = s.clock.sec + 1
+      playSec(s, 2, talking)
+      expect(s.guests.visit).toBeNull()
+      return s.inbox.mail.some((m) => m.def === 'credits-reserve')
+    }
+    expect(ROSTER.filter((g) => creditsAfter(g.id)).map((g) => g.id)).toEqual(['trq212', 'roon'])
   })
 
   it('never moves the game\'s own dice', () => {

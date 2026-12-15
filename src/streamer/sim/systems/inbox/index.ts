@@ -2,7 +2,7 @@
 // player opens one and takes a choice, and the choice does what the mail says. Sponsors' strings become deals kept
 // here until they pay or are pulled. The inbox has its own dice, so mail never moves the rest of the game's rolls.
 import { MAILS, MAIL_BY_ID } from '../../../content/mail'
-import type { MailDef, MailEffect, MailKind, MailTrigger } from '../../../content/mail'
+import type { GuestId, MailDef, MailEffect, MailKind, MailTrigger } from '../../../content/mail'
 import { pickWeighted, randInt, randRange } from '../../rng'
 import type { Dice } from '../../rng'
 import type { Action, GameState, System } from '../../types'
@@ -151,7 +151,7 @@ export const inboxSystem: System = {
   },
   onEvent(s, ev) {
     if (ev.type === 'guests/invite') deliver(s, `invite-${ev.guest}`, s.clock.sec)
-    else if (ev.type === 'guests/leave') deliverTriggered(s, 'guestsLeft', s.clock.sec)
+    else if (ev.type === 'guests/leave') deliverTriggered(s, 'guestsLeft', s.clock.sec, ev.guest)
     else if (ev.type === 'money/out' && ev.kind === 'tokens' && s.clock.phase === 'live') burn(s, ev.amount)
   },
   // Midnight: the deals still open are settled, and every mail due today and still waiting lapses.
@@ -194,12 +194,16 @@ function deliverRandom(s: GameState, at: number): void {
   deliver(s, fresh[randInt(dice(s), 0, fresh.length - 1)]!.id, at)
 }
 
-/** Triggered mail. One-off triggers fire once a run; a milestone bonus once per tier. */
-function deliverTriggered(s: GameState, trigger: MailTrigger, at: number): void {
+/**
+ * Triggered mail. One-off triggers fire once a run; a milestone bonus once per tier. After a call, only mail for that
+ * guest (`after`) or for any guest comes.
+ */
+function deliverTriggered(s: GameState, trigger: MailTrigger, at: number, guest?: GuestId): void {
   const box = s.inbox
   const oneOff = trigger !== 'tierUp' && trigger !== 'guestsLeft' && trigger !== 'deadAir20'
   if (oneOff && box.once.includes(trigger)) return
-  const def = MAILS.find((d) => d.trigger === trigger && eligible(s, d))
+  const forGuest = (d: MailDef): boolean => !d.after || (guest !== undefined && d.after.includes(guest))
+  const def = MAILS.find((d) => d.trigger === trigger && eligible(s, d) && forGuest(d))
   if (!def) return
   if (oneOff) box.once.push(trigger)
   deliver(s, def.id, at)

@@ -100,6 +100,7 @@ export interface MailDef {
   minFans?: number
   trigger?: MailTrigger
   guest?: GuestId // an invite: the guest who wrote it, and who comes
+  after?: readonly GuestId[] // guestsLeft: only after a call with one of these guests
   sketchy?: boolean // pays double, costs interest when read
   tell?: string // scam: the giveaway, shown after the wrong choice
   choices: MailChoice[]
@@ -534,8 +535,10 @@ export const MAILS: readonly MailDef[] = [
     ],
   },
   {
-    // The overlay on 2026-12-13 read "Credits Reserve balance 2,500,000" (timeline.md, What it cost).
+    // The overlay on 2026-12-13 read "Credits Reserve balance 2,500,000" (timeline.md, What it cost). OpenAI's
+    // credits, so it follows only a guest from OpenAI (verify-events-w3c-r1: it followed bcherny's call too).
     id: 'credits-reserve', kind: 'tokens', label: 'Tokens', amount: 2500, trigger: 'guestsLeft',
+    after: ['trq212', 'roon'],
     from: { name: 'OpenAI', address: 'codex@openai.example' },
     subject: 'Credits reserve balance: 2,500,000',
     body: 'Your credits reserve was topped up during the call. The number is 2,500,000. The unit is a mystery.',
