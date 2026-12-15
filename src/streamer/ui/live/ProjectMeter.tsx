@@ -1,0 +1,68 @@
+// The top bar's two readouts of the build (look.md 9): the Fast chip beside the money, and the project meter. Fast
+// mode is one switch for every terminal (harness.md 9); the chip shows it and flips it. The meter names VIBESLOP's
+// current build, marks the tiers on its bar, and in the playtest stage counts the stamps that publishing needs.
+import { FEATURE_IDS, TIERS } from '../../builds'
+import { AGENTS } from '../../sim/systems/agents'
+import { TOTAL_POINTS, publishable } from '../../sim/systems/build'
+import type { GameState } from '../../sim/types'
+import { fmtInt } from '../format'
+import { Icon } from '../icons'
+import { PROJECT } from '../panes'
+import { act } from '../store'
+import './project.css'
+
+export function FastChip({ s }: { s: GameState }) {
+  const on = s.agents.fast
+  const burn = s.agents.burn.perSec
+  return (
+    <button
+      className={`sm-fast${on ? ' on' : ''}`}
+      data-cell="fast"
+      onClick={() => act({ type: 'agents/fast', on: !on })}
+      aria-pressed={on}
+      title={`${on ? 'Fast mode' : 'Regular mode'}: click to switch. Fast is ${AGENTS.fastSpeed}x the speed and ${
+        AGENTS.fastCost
+      }x the money a second.${burn > 0.5 ? ` The agents burn $${Math.round(burn)} a second.` : ''}`}
+    >
+      <Icon name="bolt" size={10} />
+      Fast
+    </button>
+  )
+}
+
+/** The next tier's build and the points it needs, or null at the last. */
+function next(s: GameState): { title: string; points: number } | null {
+  const t = TIERS[s.build.tier + 1]
+  return t ? { title: t.title, points: t.points } : null
+}
+
+export function ProjectMeter({ s }: { s: GameState }) {
+  const b = s.build
+  const p = Math.max(0, Math.min(1, b.points / TOTAL_POINTS))
+  const n = next(s)
+  const stamped = FEATURE_IDS.filter((f) => b.features[f].stamped).length
+  const ready = publishable(s)
+  const late = stamped > 0 || b.tier >= 5
+  const title = `${fmtInt(b.points)} of ${fmtInt(TOTAL_POINTS)} points. ${
+    n ? `Next: ${n.title} at ${fmtInt(n.points)}.` : 'Every build reached.'
+  } ${stamped} of ${FEATURE_IDS.length} features have a clean playtest.`
+  return (
+    <span className={`sm-bar-cell sm-build${ready ? ' ready' : ''}`} data-cell="build" title={title}>
+      {/* (user, 2026-12-14) "VIBESLOP is a good name" */}
+      <span className="sm-bar-label">{PROJECT}</span>
+      <span className="sm-bar-stage">{ready ? 'Ready to publish' : TIERS[b.tier]!.title}</span>
+      <span className="sm-build-bar">
+        <i style={{ width: `${p * 100}%` }} />
+        {TIERS.slice(1, -1).map((t) => (
+          <b key={t.tier} className={b.points >= t.points ? 'passed' : ''} style={{ left: `${(100 * t.points) / TOTAL_POINTS}%` }} />
+        ))}
+      </span>
+      <span className="sm-bar-num">{Math.floor(p * 100)}%</span>
+      {late && (
+        <span className="sm-stamps" title="Features with a clean playtest stamp">
+          ✓{stamped}/{FEATURE_IDS.length}
+        </span>
+      )}
+    </span>
+  )
+}

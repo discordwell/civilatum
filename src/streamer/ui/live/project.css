@@ -1,0 +1,62 @@
+/* The top bar's Fast chip and project meter (look.md 9 and 10): the chip is amber only while fast mode burns, the
+   meter's bar marks each build's tier with a notch. */
+.sm-fast {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px 0 7px;
+  border-radius: var(--sm-r-pill);
+  font-weight: 700;
+  font-size: var(--t-11);
+  color: var(--sm-text-3);
+  background: rgba(214, 236, 240, 0.04);
+  box-shadow: inset 0 0 0 1px var(--sm-line-2);
+}
+.sm-fast:hover {
+  color: var(--sm-text-2);
+}
+.sm-fast.on {
+  color: var(--sm-hype-2);
+  background: rgba(255, 209, 92, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 92, 0.42);
+}
+
+.sm-build .sm-build-bar {
+  position: relative;
+  width: 72px;
+  overflow: visible;
+}
+.sm-build .sm-build-bar i {
+  position: relative;
+}
+.sm-build-bar b {
+  position: absolute;
+  top: -1px;
+  width: 1px;
+  height: 8px;
+  background: rgba(214, 236, 240, 0.28);
+}
+.sm-build-bar b.passed {
+  background: rgba(6, 15, 18, 0.55);
+}
+.sm-stamps {
+  flex: none;
+  padding: 0 6px;
+  height: 18px;
+  line-height: 18px;
+  border-radius: 4px;
+  font-weight: 750;
+  font-size: var(--t-11);
+  font-stretch: var(--sm-narrow);
+  color: var(--sm-good);
+  background: rgba(79, 224, 164, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(79, 224, 164, 0.3);
+}
+.sm-build.ready .sm-bar-stage {
+  color: var(--sm-hype-2);
+}
+.sm-build.ready .sm-build-bar i {
+  background: linear-gradient(90deg, var(--sm-hype-2), #fff2c2);
+}

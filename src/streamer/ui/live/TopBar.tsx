@@ -9,10 +9,11 @@ import type { GameState } from '../../sim/types'
 import { fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
 import { Icon } from '../icons'
 import { KeyCap } from '../KeyCap'
-import { buildName, iconOf, PANE_KEY, PROJECT, paneTitle } from '../panes'
+import { iconOf, PANE_KEY, paneTitle } from '../panes'
 import { act } from '../store'
 import { toast } from '../toasts'
 import { MicBars } from './MicBars'
+import { FastChip, ProjectMeter } from './ProjectMeter'
 
 /** The line chat leaves at: below it the stream bleeds (economy.md). */
 export const LEAVING_LINE = 20
@@ -83,20 +84,6 @@ function Money({ s }: { s: GameState }) {
           {fmtCompact(m.credit)}
         </span>
       )}
-    </span>
-  )
-}
-
-function Build({ s }: { s: GameState }) {
-  const p = Math.max(0, Math.min(1, s.audience.inputs.progress))
-  return (
-    <span className="sm-bar-cell sm-build" data-cell="build">
-      <span className="sm-bar-label">{PROJECT}</span>
-      <span className="sm-bar-stage">{buildName(s)}</span>
-      <span className="sm-build-bar">
-        <i style={{ width: `${p * 100}%` }} />
-      </span>
-      <span className="sm-bar-num">{Math.floor(p * 100)}%</span>
     </span>
   )
 }
@@ -245,8 +232,9 @@ export function TopBar({ s }: { s: GameState }) {
       <Interest s={s} />
       <span className="sm-bar-sep" />
       <Money s={s} />
+      <FastChip s={s} />
       <span className="sm-bar-sep" />
-      <Build s={s} />
+      <ProjectMeter s={s} />
       <span className="sm-bar-gap" />
       <Strip s={s} />
       <Presets s={s} />
