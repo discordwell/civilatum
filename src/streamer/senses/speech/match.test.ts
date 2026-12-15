@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { NAMES, TALK, TEMPLATES } from './corpus'
 import { HEARD } from './heard.fixture'
-import { createSpotter, DEFAULT_TOPICS, findNames, nameKeys, phrasesFor, spokenForms, topicOf, words } from './match'
+import {
+  createSpotter,
+  DEFAULT_TOPICS,
+  droppedFront,
+  findNames,
+  nameKeys,
+  phrasesFor,
+  spokenForms,
+  topicOf,
+  words,
+} from './match'
 import type { SpokenName } from './types'
 
 const keys = nameKeys(NAMES)
@@ -80,6 +90,37 @@ describe('the cue-word rule', () => {
     expect(say('1:2', 'love you sleepy panda', 4300)).toEqual(['panda'])
   })
 
+  it('keeps a cue word the engine dropped from the front of an interim, and fires on the interim', () => {
+    // Chrome 158's interims for "yo shout out to Captain Crunchwrap thanks for the sub" in two runs (verify-speech-r2
+    // clean1, and this round's clip run): stuck on "Yo sh" for 1.1-1.5 s, then rewritten from a later word, the cue
+    // gone. The shout-out waited for the final or for "thanks", up to 2 s.
+    for (const interims of [
+      ['Yo', 'Yo sh', 'Captain Crunch', 'Captain Crunchwar'],
+      ['Yo', 'Yo sh', 'To captain', 'To captain crunch', 'To captain crunchw'],
+    ]) {
+      const spotter = createSpotter()
+      spotter.setNames(NAMES)
+      const fired = interims.map((text, i) => spotter.spot('0:5', words(text), false, i * 120).map((s) => s.id))
+      expect(fired.flat(), interims.join(' / ')).toEqual(['crunch'])
+      expect(fired.findIndex((ids) => ids.length > 0)).toBe(interims.findIndex((t) => /crunch/i.test(t)))
+    }
+  })
+
+  it('still needs a cue word when the engine drops words from the front', () => {
+    const spotter = createSpotter()
+    spotter.setNames(NAMES)
+    for (const [i, text] of ['I keep', 'I keep seeing', 'seeing my own shadow on the camera'].entries())
+      expect(spotter.spot('0:2', words(text), false, i * 120)).toEqual([])
+    // The same first word heard again is not a word dropped: Chrome wrote "Shout", then "Shadow", then "Shout out"
+    // for "shout out to Dave my guy".
+    for (const [i, text] of ['Shout', 'Shadow', 'Shout out'].entries())
+      expect(spotter.spot('0:7', words(text), false, 1000 + i * 120), text).toEqual([])
+    // Words dropped from one result never lend a cue to another.
+    spotter.spot('0:3', words('thank you so'), false, 500)
+    spotter.spot('0:3', words('much for coming'), false, 600)
+    expect(spotter.spot('0:4', words('dave is here'), false, 700)).toEqual([])
+  })
+
   it('does not start the cooldown on a match without a cue word', () => {
     const spotter = createSpotter()
     spotter.setNames(NAMES)
@@ -135,6 +176,20 @@ describe('rainbow names', () => {
     expect(shouted('dave is in the chat')).toEqual([])
     expect(shouted('yo dave')).toEqual(['dave'])
     expect(shouted('I have forty four problems')).toEqual([])
+  })
+})
+
+describe('words dropped from the front of an interim', () => {
+  it('are the old words before the new hypothesis picks up, and none when a word only grows or comes back', () => {
+    const drop = (a: string, b: string) => droppedFront(words(a), words(b))
+    expect(drop('Yo sh', 'To captain')).toEqual(['yo', 'sh'])
+    expect(drop('yo shout out to', 'to captain')).toEqual(['yo', 'shout', 'out'])
+    expect(drop('rel', 'relo')).toEqual([])
+    expect(drop('yos', 'yo')).toEqual([])
+    expect(drop('Yo sh', 'Yo shout out')).toEqual([])
+    expect(drop('To captain crunchwrap', 'Yo shout out to captain crunchwrap')).toEqual([])
+    expect(drop('', 'anything')).toEqual([])
+    expect(drop('Shout', 'Shadow')).toEqual([])
   })
 })
 

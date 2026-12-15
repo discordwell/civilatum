@@ -56,10 +56,20 @@ export function createEars(names: readonly SpokenName[], topics: TopicWords, at:
     return [{ type: 'topic', topic, at: now }]
   }
 
-  const shoutouts = (session: number, r: Result, tokens: readonly string[], now: number): SpeechEvent[] =>
+  const shoutouts = (
+    session: number,
+    r: Result,
+    tokens: readonly string[],
+    now: number,
+    front?: readonly string[],
+  ): SpeechEvent[] =>
     spotter
-      .spot(`${session}:${r.index}`, tokens, r.final, now)
+      .spot(`${session}:${r.index}`, tokens, r.final, now, front)
       .map((s) => ({ type: 'shoutout', id: s.id, heard: s.heard, sure: s.score, final: s.final, at: now }))
+
+  /** The current session's unsettled words, in order. */
+  const openWords = (): string[] =>
+    [...open.entries()].sort((a, b) => a[0] - b[0]).flatMap(([, o]) => o.tokens)
 
   return {
     setNames: (next) => spotter.setNames(next),
@@ -92,7 +102,12 @@ export function createEars(names: readonly SpokenName[], topics: TopicWords, at:
       out.push({ type: 'caption', text: line, final: false, at: now })
       return [...out, ...topicEvent(now)]
     },
-    spot: (session, results, now) => results.flatMap((r) => shoutouts(session, r, words(r.text), now)),
+    // A session that came up in the middle of a line did not hear its front; the current session's unsettled words
+    // hold it ("Shout out to x" there, "To vexaroth" here: verify-speech-r2's handover).
+    spot: (session, results, now) => {
+      const front = openWords()
+      return results.flatMap((r) => shoutouts(session, r, words(r.text), now, front))
+    },
     tick(now) {
       const wordsPerMinute = Math.round((recent(now).length * 60_000) / WINDOW_MS)
       return [{ type: 'talk', wordsPerMinute, quietMs: Math.max(0, now - lastWordAt), at: now }, ...topicEvent(now)]

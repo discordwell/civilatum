@@ -222,24 +222,51 @@ export interface Spotted extends NameHit {
 }
 
 /**
+ * The words a result's new hypothesis dropped from the front of its last one. Chrome's on-device engine sometimes
+ * rewrites an interim from a later word on: "Yo sh" became "To captain" (the final read "Yo shout out to captain
+ * crunchwrap ..."). A first word that only grows or shrinks ('rel', 'relo') or comes later in the new one dropped nothing,
+ * and nor did one that starts with the same sound: that is the same word heard again ("Shout" became "Shadow" and then
+ * "Shout out" again).
+ */
+export function droppedFront(before: readonly string[], now: readonly string[]): string[] {
+  const [b, n] = [before[0], now[0]]
+  if (b === undefined || n === undefined || b.startsWith(n) || n.startsWith(b) || now.includes(b)) return []
+  if (phonetic(b)[0] === phonetic(n)[0]) return []
+  const kept = before.indexOf(n)
+  return before.slice(0, kept < 0 ? before.length : kept)
+}
+
+/**
  * Turns a stream of recognition results into shout-outs. Interim results repeat themselves as they grow, so a name
  * fires once per result (`slot`) and not again within SHOUTOUT_COOLDOWN_MS. A match counts with a cue word near, or
- * for a rainbow name; a match that does not count does not start the cooldown.
+ * for a rainbow name; a match that does not count does not start the cooldown. Words the engine dropped from the front
+ * of a result were still said, just before the rest: they stay in front of it for the cue rule until it settles.
  */
 export function createSpotter(): {
   setNames(names: readonly SpokenName[]): void
-  spot(slot: string, tokens: readonly string[], final: boolean, now: number): Spotted[]
+  /** `front`: words said just before a new result began that it did not hear (another session heard them). */
+  spot(slot: string, tokens: readonly string[], final: boolean, now: number, front?: readonly string[]): Spotted[]
 } {
   let keys: NameKeys[] = []
   let fired = new Set<string>()
   const last = new Map<string, number>()
+  /** Each unsettled result's last hypothesis, and the words dropped from its front so far. */
+  let open = new Map<string, { tokens: readonly string[]; lead: readonly string[] }>()
   return {
     setNames(names) {
       keys = nameKeys(names)
     },
-    spot(slot, tokens, final, now) {
+    spot(slot, tokens, final, now, front = []) {
+      const was = open.get(slot)
+      const lead = (was ? [...was.lead, ...droppedFront(was.tokens, tokens)] : front).slice(-CUE_SPAN)
+      if (final) open.delete(slot)
+      else {
+        // A session that ends drops its unsettled results unsettled; forgetting them all now and then costs nothing.
+        if (open.size > 200) open = new Map()
+        open.set(slot, { tokens, lead })
+      }
       const out: Spotted[] = []
-      for (const m of findNames(tokens, keys)) {
+      for (const m of findNames([...lead, ...tokens], keys)) {
         const key = `${slot}:${m.id}`
         const cooling = now - (last.get(m.id) ?? -Infinity) < SHOUTOUT_COOLDOWN_MS
         if (!(m.cue || m.generous) || fired.has(key) || cooling) continue
@@ -266,8 +293,10 @@ export const GAME_PHRASES: readonly string[] = ['gacha', 'gamblor', 'overlock', 
  * Boosts, measured in Chrome 158 (.drafts/streamer/notes/fix-speech-r1.md). Boosted 3, a phrase of several words made
  * the engine hold its interim results at that phrase's first word until the line settled, and the shout-out came with
  * the final, about 2 s late: "yo shout out to" stayed "Yo shao" ('shao long bao bao'), and "what's up Taco Tuesday"
- * stayed "What's up taco". At 2 it never happened, in 8 runs of three recordings. A single word has no first word to
- * stop at, and at 3 it still turns a near miss into a short name ('date' into 'dave'), which 2 did not.
+ * stayed "What's up taco". At 2 it went away in 8 runs of three recordings, but not for every voice: with another
+ * (verify-speech-r2) "Yo sh" still stalled 1.1 to 1.5 s and was then rewritten from a later word, without the cue,
+ * which the spotter now keeps (droppedFront). A single word has no first word to stop at, and at 3 it still turns a
+ * near miss into a short name ('date' into 'dave'), which 2 did not.
  */
 const WORD_BOOST = 3
 const SEVERAL_WORDS_BOOST = 2
