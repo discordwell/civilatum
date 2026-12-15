@@ -1,6 +1,9 @@
 import type { StageKind, StrapId } from './types'
 
-/** Every number the agents run on: harness.md 3 to 6, with bugs at a third of its rates (SPEC 5) and money from economy.md. */
+/**
+ * Every number the agents run on: harness.md 3 to 6, with bugs at a third of its rates (SPEC 5), and money from
+ * economy.md.
+ */
 export const AGENTS = {
   // ---- cards (harness.md 3), regular mode ----
   /** Work seconds each stage takes. */

@@ -2,7 +2,7 @@
 // picks a spell, steers the wrong turns it notices, answers permission prompts, playtests with the builds' own
 // autopilot, and publishes. Actions only, read off the state as a player reads the screen, on the bot's own dice.
 import { botPlaytest } from '../../../builds'
-import type { Moment as DriveMoment, PlaytestReport } from '../../../builds'
+import type { PlaytestReport } from '../../../builds'
 import { cursorAt, pressKey } from '../../../../ui/typing/model'
 import { chance } from '../../rng'
 import type { Dice } from '../../rng'
@@ -44,7 +44,16 @@ export interface Coder {
   sentAt: Record<number, number> // clock sec it last pressed Enter in each terminal: a refused start waits a moment
 }
 
-export const makeCoder = (): Coder => ({ typing: null, carry: 0, typedSec: 0, decided: [], asks: [], play: null, lastPlay: -1e9, sentAt: {} })
+export const makeCoder = (): Coder => ({
+  typing: null,
+  carry: 0,
+  typedSec: 0,
+  decided: [],
+  asks: [],
+  play: null,
+  lastPlay: -1e9,
+  sentAt: {},
+})
 
 /** Before a stream: open its terminals, fill each harness from its spell's preset, set shouts or rambles. */
 export function benchCode(s: GameState, style: CodeStyle): Action[] {
@@ -52,7 +61,9 @@ export function benchCode(s: GameState, style: CodeStyle): Action[] {
   const out: Action[] = []
   for (let n = a.terminals.length; n < style.terminals; n++) out.push({ type: 'agents/open' })
   a.harnesses.forEach((h, i) => out.push({ type: 'agents/spell', harness: i + 1, spell: h.spell, preset: true }))
-  for (const t of a.terminals) if (t.form !== style.form) out.push({ type: 'agents/form', term: t.id, form: style.form })
+  for (const t of a.terminals) {
+    if (t.form !== style.form) out.push({ type: 'agents/form', term: t.id, form: style.form })
+  }
   return out
 }
 
@@ -120,7 +131,7 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
   if (c.play) {
     const p = c.play
     const ms = p.report.moments
-    while (p.sent < ms.length && now - p.at >= ms[p.sent]!.t) out.push({ type: 'build/moment', moment: ms[p.sent++] as DriveMoment })
+    while (p.sent < ms.length && now - p.at >= ms[p.sent]!.t) out.push({ type: 'build/moment', moment: ms[p.sent++]! })
     if (now >= p.endAt) {
       out.push({ type: 'build/report', report: p.report })
       c.play = null
@@ -150,12 +161,14 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
       }
     }
   if (!c.typing && hands && c.typedSec < style.share * Math.max(now, 1)) {
-    const t = a.terminals.find((x) => !x.job && !x.auto && ticketFor(s, x) !== null && now - (c.sentAt[x.id] ?? -1e9) >= 3)
+    const rested = (id: number) => now - (c.sentAt[id] ?? -1e9) >= 3 // a refused start waits a moment
+    const t = a.terminals.find((x) => !x.job && !x.auto && ticketFor(s, x) !== null && rested(x.id))
     if (t) {
       c.typing = { term: t.id, steer: false }
       c.carry = 0
       const chip = chipFor(s, t, style)
-      if (chip !== t.chip && (chip === 0 || harnessOf(s, chip) !== RAW)) out.push({ type: 'agents/chip', term: t.id, chip })
+      const owned = chip === 0 || harnessOf(s, chip) !== RAW
+      if (chip !== t.chip && owned) out.push({ type: 'agents/chip', term: t.id, chip })
     }
   }
   if (!c.typing || !hands) return out

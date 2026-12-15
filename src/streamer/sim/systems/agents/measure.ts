@@ -91,7 +91,8 @@ export function gauges(h: Harness, o: GaugeOpts = {}): Gauges {
         const turnP = T.turnChance * (st.planned ? T.planTurn : 1) * (st.tired > 0 ? T.tiredTurn : 1)
         let pass = 0
         for (let i = 0; i < n; i++) {
-          let u = T.pointsPerSec * st.sec * power * T.tired ** st.tired * (st.planned ? T.planPoints : 1) * T.falloff ** i
+          const strength = T.tired ** st.tired * (st.planned ? T.planPoints : 1) * T.falloff ** i
+          let u = T.pointsPerSec * st.sec * power * strength
           if (rand(d) < turnP) {
             if (rand(d) < seeTurn) {
               u *= 1 - T.steerLoss

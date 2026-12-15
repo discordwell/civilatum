@@ -9,13 +9,37 @@ import { TIERS } from '../../../builds'
 import { bugsOf, featureOpen, unstamped } from '../build'
 import { notePromptKey } from '../senses'
 import { CARDS, RAW, SPELLS, presetHarness, runnable } from './cards'
-import { agentMoment, answer, harnessOf, heldAgents, resuggest, showingTurn, slam, startJob, steer, termOf, tickJobs, ticketFor } from './jobs'
+import {
+  agentMoment,
+  answer,
+  harnessOf,
+  heldAgents,
+  resuggest,
+  showingTurn,
+  slam,
+  startJob,
+  steer,
+  termOf,
+  tickJobs,
+  ticketFor,
+} from './jobs'
 import { AGENTS, STRAPS } from './tuning'
 import type { AgentsAction, AgentsDay, CardKind, TermNo, Terminal } from './types'
 import { eventReply, print, promptPower, rambleOf } from './words'
 
 export { AGENTS, STRAPS }
-export { CARDS, RAW, SPELLS, SPELL_PRESETS, cardNotes, cardsInWords, compile, peakAgents, presetHarness, runnable } from './cards'
+export {
+  CARDS,
+  RAW,
+  SPELLS,
+  SPELL_PRESETS,
+  cardNotes,
+  cardsInWords,
+  compile,
+  peakAgents,
+  presetHarness,
+  runnable,
+} from './cards'
 export { UNLOCKS, grant, owns, shopItems, unlockStatus } from './shop'
 export type { Unlock, UnlockId } from './shop'
 export { burnRate, harnessOf, heldAgents, showingTurn, termOf, ticketFor } from './jobs'
@@ -24,8 +48,11 @@ export { gauges } from './measure'
 
 const isAgents = (a: Action): a is AgentsAction => a.type.startsWith('agents/')
 
+const FAST_ON = 'Fast mode: 2.5x the speed, 5x the money a second'
+
 function freshDay(): AgentsDay {
-  return { jobs: 0, points: 0, cost: 0, prompts: 0, chars: 0, steers: 0, slams: 0, typingSec: 0, byHarness: [0, 1, 2, 3].map(() => ({ jobs: 0, points: 0, cost: 0, bugs: 0 })) }
+  const byHarness = [0, 1, 2, 3].map(() => ({ jobs: 0, points: 0, cost: 0, bugs: 0 }))
+  return { jobs: 0, points: 0, cost: 0, prompts: 0, chars: 0, steers: 0, slams: 0, typingSec: 0, byHarness }
 }
 
 function newTerminal(s: GameState, id: TermNo): Terminal {
@@ -129,7 +156,8 @@ export const agentsSystem: System = {
     } else if (ev.type === 'build/report') {
       // A fix that did not hold shows its true colours: the terminal on that feature says so.
       for (const bug of ev.back) {
-        const t = s.agents.terminals.find((x) => x.feature !== null && bugsOf(s, x.feature, 'hidden').includes(bug)) ?? s.agents.terminals[0]
+        const onIt = s.agents.terminals.find((x) => x.feature !== null && bugsOf(s, x.feature, 'hidden').includes(bug))
+        const t = onIt ?? s.agents.terminals[0]
         if (t) print(t, `IT'S BACK. Reopened: the fix covered one case, not the one you drove.`, 'error')
       }
     }
@@ -208,13 +236,14 @@ function act(s: GameState, a: AgentsAction): void {
       if (st.fast === a.on) return
       st.fast = a.on
       for (const t of st.terminals) if (t.job) print(t, eventReply(s, a.on ? 'fastOn' : 'fastOff') ?? '', 'reply')
-      emit(s, { type: 'agents/notice', text: a.on ? 'Fast mode: 2.5x the speed, 5x the money a second' : 'Regular mode' })
+      emit(s, { type: 'agents/notice', text: a.on ? FAST_ON : 'Regular mode' })
       return
     case 'agents/pause': {
       if (st.paused === a.paused) return
       const held = heldAgents(s)
       st.paused = a.paused
-      for (const t of st.terminals) if (t.job) print(t, eventReply(s, a.paused ? 'pause' : 'unpause', { n: held }) ?? '', 'reply')
+      const said = eventReply(s, a.paused ? 'pause' : 'unpause', { n: held }) ?? ''
+      for (const t of st.terminals) if (t.job) print(t, said, 'reply')
       // (harness.md 13) PAUSE IT with six or more agents running is a moment: PAUSE PAUSE PAUSE IT PAUSE IT.
       if (a.paused && held >= 6 && live) agentMoment(s, st.terminals.find((t) => t.job) ?? null, 'pause', 1, 3, 'pause')
       return
@@ -225,7 +254,8 @@ function act(s: GameState, a: AgentsAction): void {
     case 'agents/close': {
       const t = termOf(s, a.term)
       if (!t) return
-      if (t.job || t.auto || st.terminals.length === 1) return refuse(s, t.id, 'Only an idle terminal can close, and one stays.')
+      if (t.job || t.auto || st.terminals.length === 1)
+        return refuse(s, t.id, 'Only an idle terminal can close, and one stays.')
       st.terminals = st.terminals.filter((x) => x !== t)
       removePane(s, `term:${t.id}`)
       return
@@ -241,7 +271,8 @@ function act(s: GameState, a: AgentsAction): void {
         if (a.card && !st.cards.includes(a.card)) return refuse(s, null, `No ${CARDS[a.card].name} card yet.`)
         h.slots[a.slot] = a.card
       } else if (a.type === 'agents/head') {
-        if (a.on && !(STRAPS[st.strap].head && st.cards.includes('conductor'))) return refuse(s, null, 'The Conductor needs a head ring.')
+        const ring = STRAPS[st.strap].head && st.cards.includes('conductor')
+        if (a.on && !ring) return refuse(s, null, 'The Conductor needs a head ring.')
         h.head = a.on
       } else if (a.preset) st.harnesses[a.harness - 1] = presetHarness(a.spell, st.cards, st.strap)
       else h.spell = a.spell
@@ -269,8 +300,8 @@ function send(s: GameState, t: Terminal): void {
   if (!feature) return refuse(s, t.id, 'Nothing left to build.')
   const auto = t.chip > 0 && h.head && a.cards.includes('conductor') && STRAPS[a.strap].head
   const chars = p.at
-  const order = { chip: t.chip, feature, power: promptPower(chars), ramble: rambleOf(chars), auto, rung: p.rung, kickoff: !a.everSent }
-  if (!startJob(s, t, order)) return
+  const order = { chip: t.chip, feature, power: promptPower(chars), ramble: rambleOf(chars), auto }
+  if (!startJob(s, t, { ...order, rung: p.rung, kickoff: !a.everSent })) return
   a.everSent = true
   a.today.prompts++
   a.today.chars += chars

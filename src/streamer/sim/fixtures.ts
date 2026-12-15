@@ -67,7 +67,8 @@ function lateBench(seed: number): GameState {
 }
 
 /** What the agents would have bought by day 6: the tier 1 to 3 cards and straps, three harnesses, a cap of 8. */
-const DAY6_UNLOCKS: UnlockId[] = ['planner', 'tester', 'judge', 'swarm', 'climbing', 'chestRig', 'harness2', 'harness3', 'cap8']
+const DAY6_UNLOCKS: UnlockId[] = ['planner', 'tester', 'judge', 'swarm', 'climbing', 'chestRig', 'harness2', 'harness3']
+DAY6_UNLOCKS.push('cap8')
 
 /**
  * Live on day 6 with the agents at work: three terminals on COOK IT, SWARM IT and FIX IT, code in half the frame. The
@@ -77,7 +78,9 @@ function agentsDay(seed: number): GameState {
   const s = midBench(seed)
   for (const id of DAY6_UNLOCKS) grant(s, id)
   while (s.agents.terminals.length < 3) dispatch(s, { type: 'agents/open' })
-  s.agents.harnesses.forEach((h, i) => dispatch(s, { type: 'agents/spell', harness: i + 1, spell: h.spell, preset: true }))
+  s.agents.harnesses.forEach((h, i) => {
+    dispatch(s, { type: 'agents/spell', harness: i + 1, spell: h.spell, preset: true })
+  })
   // A quick typist who spends more of the stream on prompts keeps three terminals busy.
   const coding: BotProfile = { ...expertKeeping, code: { ...CODE_STYLES.expert, cps: 9, share: 0.6, playtest: false } }
   const running = (x: GameState): number => x.agents.terminals.filter((t) => t.job && !t.job.wait).length

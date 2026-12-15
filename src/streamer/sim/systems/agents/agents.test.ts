@@ -38,7 +38,8 @@ function prompt(s: GameState, term = 1, chars = 30): void {
   act(s, { type: 'agents/mash', term, keys: chars }, { type: 'agents/send', term })
 }
 
-const ofType = <T extends GameEvent['type']>(ev: GameEvent[], type: T) => ev.filter((e): e is Extract<GameEvent, { type: T }> => e.type === type)
+const ofType = <T extends GameEvent['type']>(ev: GameEvent[], type: T) =>
+  ev.filter((e): e is Extract<GameEvent, { type: T }> => e.type === type)
 
 describe('harness cards (harness.md 3)', () => {
   it('run left to right: a Planner helps the Builders after it, a Swarm runs the next card as three', () => {
@@ -67,7 +68,8 @@ describe('harness cards (harness.md 3)', () => {
 
   it('a spell fills its harness from its preset with the cards owned, cut to the strap', () => {
     expect(presetHarness('COOK IT', ['builder'], 'lanyard').slots).toEqual(['builder', 'builder'])
-    expect(presetHarness('COOK IT', ALL_CARDS, 'racing').slots).toEqual(['planner', 'swarm', 'builder', 'tester', 'builder'])
+    const cookIt = ['planner', 'swarm', 'builder', 'tester', 'builder']
+    expect(presetHarness('COOK IT', ALL_CARDS, 'racing').slots).toEqual(cookIt)
     expect(presetHarness('CRANK IT', ALL_CARDS, 'lanyard').slots).toEqual(['swarm', 'builder'])
     expect(presetHarness('LET HIM COOK', ALL_CARDS, 'chestRig').head).toBe(true)
   })
@@ -157,7 +159,8 @@ describe('a job', () => {
       prompt(s)
       const t = s.agents.terminals[0]!
       playUntil(s, () => t.prompt.kind === 'steer' || !t.job, (x) => {
-        if (t.job?.pass?.ask?.state === 'asking') act(x, { type: 'agents/answer', term: 1, allow: !t.job.pass.ask.risky })
+        const ask = t.job?.pass?.ask
+        if (ask?.state === 'asking') act(x, { type: 'agents/answer', term: 1, allow: !ask.risky })
       })
       if (t.prompt.kind !== 'steer') continue
       const steer = t.prompt.text
@@ -335,7 +338,8 @@ describe('the bench gauges', () => {
         for (const c of ['', ...codes]) {
           const h = harness(a + b + c)
           const stages = compile(h)
-          const lone = stages.length === 1 && stages[0]!.kind === 'build' && stages[0]!.agents === 1 // a Swarm at the end changes nothing
+          // A Swarm at the end changes nothing: that is a lone agent.
+          const lone = stages.length === 1 && stages[0]!.kind === 'build' && stages[0]!.agents === 1
           if (!stages.some((st) => st.kind === 'build') || lone) continue
           expect(gauges(h, { jobs: 2000 }).costPerPoint, a + b + c).toBeGreaterThan(single)
         }

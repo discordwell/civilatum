@@ -13,7 +13,16 @@ export const CARDS: Record<CardKind, { name: string; rule: string }> = {
   conductor: { name: 'Conductor', rule: 'Takes the next ticket. Forever.' },
 }
 
-export const SPELLS: readonly SpellWord[] = ['COOK IT', 'LET HIM COOK', 'SWARM IT', 'CRANK IT', 'LOCK IN', 'FIX IT', 'DO THE THING', 'GO GO GO']
+export const SPELLS: readonly SpellWord[] = [
+  'COOK IT',
+  'LET HIM COOK',
+  'SWARM IT',
+  'CRANK IT',
+  'LOCK IN',
+  'FIX IT',
+  'DO THE THING',
+  'GO GO GO',
+]
 
 /**
  * Each spell word's preset: the cards it stands for, filled at the bench as far as the cards owned and the strap

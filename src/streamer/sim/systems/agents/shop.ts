@@ -36,21 +36,77 @@ export interface Unlock {
 }
 
 export const UNLOCKS: readonly Unlock[] = [
-  { id: 'planner', kind: 'card', name: 'Planner', blurb: 'Every builder after it: half the bugs.', price: 1_500, tier: 1, needs: null },
-  { id: 'tester', kind: 'card', name: 'Tester', blurb: 'Runs tests. Finds logic bugs.', price: 1_500, tier: 1, needs: null },
-  { id: 'climbing', kind: 'strap', name: 'Climbing Harness', blurb: 'Three sleeves.', price: 2_000, tier: 1, needs: null },
-  { id: 'harness2', kind: 'harness', name: 'Second harness', blurb: 'Another spell: SWARM IT.', price: 1_000, tier: 1, needs: null },
-  { id: 'judge', kind: 'card', name: 'Judge', blurb: 'Grades the work. Sends junk back.', price: 2_500, tier: 2, needs: null },
-  { id: 'swarm', kind: 'card', name: 'Swarm', blurb: 'The next card runs as three.', price: 4_000, tier: 2, needs: null },
-  { id: 'chestRig', kind: 'strap', name: 'Chest Rig', blurb: 'Four sleeves and a head ring.', price: 5_000, tier: 2, needs: 'climbing' },
-  { id: 'caching', kind: 'caching', name: 'Prompt caching', blurb: 'Tokens 25% cheaper.', price: 10_000, tier: 2, needs: null },
-  { id: 'conductor', kind: 'card', name: 'Conductor', blurb: 'Takes the next ticket. Forever.', price: 15_000, tier: 3, needs: 'chestRig' },
-  { id: 'racing', kind: 'strap', name: 'Racing Harness', blurb: 'Five sleeves.', price: 10_000, tier: 3, needs: 'chestRig' },
-  { id: 'harness3', kind: 'harness', name: 'Third harness', blurb: 'A third spell: FIX IT.', price: 3_000, tier: 3, needs: 'harness2' },
+  {
+    id: 'planner', kind: 'card', name: 'Planner',
+    blurb: 'Every builder after it: half the bugs.',
+    price: 1_500, tier: 1, needs: null,
+  },
+  {
+    id: 'tester', kind: 'card', name: 'Tester',
+    blurb: 'Runs tests. Finds logic bugs.',
+    price: 1_500, tier: 1, needs: null,
+  },
+  {
+    id: 'climbing', kind: 'strap', name: 'Climbing Harness',
+    blurb: 'Three sleeves.',
+    price: 2_000, tier: 1, needs: null,
+  },
+  {
+    id: 'harness2', kind: 'harness', name: 'Second harness',
+    blurb: 'Another spell: SWARM IT.',
+    price: 1_000, tier: 1, needs: null,
+  },
+  {
+    id: 'judge', kind: 'card', name: 'Judge',
+    blurb: 'Grades the work. Sends junk back.',
+    price: 2_500, tier: 2, needs: null,
+  },
+  {
+    id: 'swarm', kind: 'card', name: 'Swarm',
+    blurb: 'The next card runs as three.',
+    price: 4_000, tier: 2, needs: null,
+  },
+  {
+    id: 'chestRig', kind: 'strap', name: 'Chest Rig',
+    blurb: 'Four sleeves and a head ring.',
+    price: 5_000, tier: 2, needs: 'climbing',
+  },
+  {
+    id: 'caching', kind: 'caching', name: 'Prompt caching',
+    blurb: 'Tokens 25% cheaper.',
+    price: 10_000, tier: 2, needs: null,
+  },
+  {
+    id: 'conductor', kind: 'card', name: 'Conductor',
+    blurb: 'Takes the next ticket. Forever.',
+    price: 15_000, tier: 3, needs: 'chestRig',
+  },
+  {
+    id: 'racing', kind: 'strap', name: 'Racing Harness',
+    blurb: 'Five sleeves.',
+    price: 10_000, tier: 3, needs: 'chestRig',
+  },
+  {
+    id: 'harness3', kind: 'harness', name: 'Third harness',
+    blurb: 'A third spell: FIX IT.',
+    price: 3_000, tier: 3, needs: 'harness2',
+  },
   { id: 'exo', kind: 'strap', name: 'Exo Rig', blurb: 'Six sleeves.', price: 18_000, tier: 4, needs: 'racing' },
-  { id: 'cap8', kind: 'cap', name: 'Worker cap 8', blurb: 'Eight agents at work at once.', price: 8_000, tier: 0, needs: null },
-  { id: 'cap16', kind: 'cap', name: 'Worker cap 16', blurb: 'Sixteen agents at once.', price: 20_000, tier: 2, needs: 'cap8' },
-  { id: 'cap32', kind: 'cap', name: 'Worker cap 32', blurb: 'Thirty-two agents. The fans scream.', price: 40_000, tier: 4, needs: 'cap16' },
+  {
+    id: 'cap8', kind: 'cap', name: 'Worker cap 8',
+    blurb: 'Eight agents at work at once.',
+    price: 8_000, tier: 0, needs: null,
+  },
+  {
+    id: 'cap16', kind: 'cap', name: 'Worker cap 16',
+    blurb: 'Sixteen agents at once.',
+    price: 20_000, tier: 2, needs: 'cap8',
+  },
+  {
+    id: 'cap32', kind: 'cap', name: 'Worker cap 32',
+    blurb: 'Thirty-two agents. The fans scream.',
+    price: 40_000, tier: 4, needs: 'cap16',
+  },
 ]
 
 const STRAP_ORDER: readonly StrapId[] = ['lanyard', 'climbing', 'chestRig', 'racing', 'exo']

@@ -18,22 +18,28 @@ describe('the coding content', () => {
   })
 
   it('has a first, a more and a finish shout for every feature, and a fix line for every named bug', () => {
+    const shouts = C.FEATURE_PROMPTS.filter((p) => p.form === 'short')
+    const shout = (f: string, stage: string) => shouts.some((p) => p.feature === f && p.stage === stage)
     for (const f of FEATURE_IDS)
-      for (const stage of ['first', 'more', 'finish'] as const)
-        expect(C.FEATURE_PROMPTS.some((p) => p.feature === f && p.stage === stage && p.form === 'short'), `${f} ${stage}`).toBe(true)
+      for (const stage of ['first', 'more', 'finish']) expect(shout(f, stage), `${f} ${stage}`).toBe(true)
     for (const b of BUG_IDS) expect(C.FIX_PROMPTS.some((p) => p.bug === b), b).toBe(true)
   })
 
   it('gives every feature wrong turns with short steers, and every spell a cast', () => {
-    for (const f of FEATURE_IDS) expect(C.WRONG_TURNS.filter((w) => w.feature === f).length, f).toBeGreaterThanOrEqual(2)
+    for (const f of FEATURE_IDS) {
+      expect(C.WRONG_TURNS.filter((w) => w.feature === f).length, f).toBeGreaterThanOrEqual(2)
+    }
     for (const w of C.WRONG_TURNS) expect(w.steer.length, w.id).toBeLessThanOrEqual(24)
-    const spells: C.SpellWord[] = ['COOK IT', 'LET HIM COOK', 'SWARM IT', 'CRANK IT', 'LOCK IN', 'FIX IT', 'DO THE THING', 'GO GO GO']
+    const spells: C.SpellWord[] = ['COOK IT', 'LET HIM COOK', 'SWARM IT', 'CRANK IT', 'LOCK IN', 'FIX IT']
+    spells.push('DO THE THING', 'GO GO GO')
     for (const sp of spells) expect(C.SPELL_PROMPTS.some((p) => p.spell === sp), sp).toBe(true)
   })
 
   it('shouts are typed lengths and rambles are long (harness.md 4)', () => {
-    for (const p of C.FEATURE_PROMPTS.filter((x) => x.form === 'short')) expect(p.text.length, p.text).toBeLessThanOrEqual(64)
-    for (const p of C.FEATURE_PROMPTS.filter((x) => x.form === 'long' && !x.real)) expect(p.text.length, p.text).toBeGreaterThan(150)
+    const shouts = C.FEATURE_PROMPTS.filter((x) => x.form === 'short')
+    const rambles = C.FEATURE_PROMPTS.filter((x) => x.form === 'long' && !x.real)
+    for (const p of shouts) expect(p.text.length, p.text).toBeLessThanOrEqual(64)
+    for (const p of rambles) expect(p.text.length, p.text).toBeGreaterThan(150)
   })
 
   it('never names the OpenAI guest by description, as SPEC 2 asks', () => {

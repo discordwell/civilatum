@@ -27,7 +27,8 @@ const ALLOWED_OUTSIDE = new Set(['sim/rng.ts', 'sim/types.ts', 'ui/typing/model.
  */
 const ALLOWED_DIRS = ['streamer/builds/', 'streamer/content/']
 const allowedOutside = (rel: string): boolean =>
-  ALLOWED_OUTSIDE.has(rel) || (ALLOWED_DIRS.some((d) => rel.startsWith(d)) && rel.endsWith('.ts') && !rel.includes('/render/'))
+  ALLOWED_OUTSIDE.has(rel) ||
+  (ALLOWED_DIRS.some((d) => rel.startsWith(d)) && rel.endsWith('.ts') && !rel.includes('/render/'))
 const BANNED: [RegExp, string][] = [
   [/\bMath\.random\b/, 'Math.random: use the run dice in sim/rng.ts'],
   [/\bDate\b|\bperformance\b/, 'wall-clock time: use clock.sec'],

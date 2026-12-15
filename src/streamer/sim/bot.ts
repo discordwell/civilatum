@@ -28,11 +28,25 @@ export interface BotProfile {
   code?: CodeStyle // how it prompts, picks spells, playtests and publishes (systems/agents/bot.ts); none: hands off
 }
 
+const TYPED = { form: 'short', mode: 'type' } as const
+
 /** Coding styles for the profiles: a shy raw prompter, a keyboard player, a fast expert with harnesses. */
 export const CODE_STYLES = {
-  shy: { terminals: 1, chars: 24, form: 'short', mode: 'type', cps: 3.5, share: 0.3, seeTurn: 0.2, permSec: 10, permRight: 0.75, spells: 'raw', fast: false, playtest: false, publish: false },
-  keys: { terminals: 2, chars: 30, form: 'short', mode: 'type', cps: 4, share: 0.3, seeTurn: 0.4, permSec: 6, permRight: 0.8, spells: 'best', fast: false, playtest: true, publish: true },
-  expert: { terminals: 3, chars: 45, form: 'short', mode: 'type', cps: 6, share: 0.35, seeTurn: 0.7, permSec: 3, permRight: 0.9, spells: 'best', fast: true, playtest: true, publish: true },
+  shy: {
+    ...TYPED,
+    ...{ terminals: 1, chars: 24, cps: 3.5, share: 0.3, seeTurn: 0.2, permSec: 10, permRight: 0.75, spells: 'raw' },
+    ...{ fast: false, playtest: false, publish: false },
+  },
+  keys: {
+    ...TYPED,
+    ...{ terminals: 2, chars: 30, cps: 4, share: 0.3, seeTurn: 0.4, permSec: 6, permRight: 0.8, spells: 'best' },
+    ...{ fast: false, playtest: true, publish: true },
+  },
+  expert: {
+    ...TYPED,
+    ...{ terminals: 3, chars: 45, cps: 6, share: 0.35, seeTurn: 0.7, permSec: 3, permRight: 0.9, spells: 'best' },
+    ...{ fast: true, playtest: true, publish: true },
+  },
 } satisfies Record<string, CodeStyle>
 
 export const PROFILES = {
@@ -151,7 +165,7 @@ function face(s: GameState, bot: Bot): Action[] {
   return out
 }
 
-/** The bot's actions for this moment: on the bench, its layout and harnesses; live, its layout, mouth, face and code. */
+/** The bot's actions now: on the bench, its layout and harnesses; live, its layout, mouth, face and code. */
 export function botActions(s: GameState, bot: Bot): Action[] {
   const code = bot.profile.code
   if (s.clock.phase === 'bench') return [...layout(s, bot), ...(code ? benchCode(s, code) : [])]
@@ -185,7 +199,8 @@ export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void):
   dispatch(s, { type: 'stream/senses', mic: bot.profile.mic, camera: bot.profile.camera })
   for (const a of botActions(s, bot)) dispatch(s, a)
   // The bot's times are clock seconds, which start again at 0 each stream.
-  Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, due: [], coder: makeCoder() })
+  Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, due: [] })
+  bot.coder = makeCoder()
   dispatch(s, { type: 'clock/goLive' })
   const live = (): boolean => s.clock.phase === 'live'
   while (live()) {

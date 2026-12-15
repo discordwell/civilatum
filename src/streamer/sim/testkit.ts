@@ -75,9 +75,11 @@ export function stateProblems(s: GameState): string[] {
   out.push(...deskProblems(s.desk))
   const b = s.build
   if (b.points < 0 || b.points > 10_000) out.push(`build.points ${b.points}`)
-  for (const [f, x] of Object.entries(b.features)) if (x.done < 0 || x.polishSum < 0 || x.polishSum > x.done + 1e-6) out.push(`build.features.${f}`)
+  for (const [f, x] of Object.entries(b.features))
+    if (x.done < 0 || x.polishSum < 0 || x.polishSum > x.done + 1e-6) out.push(`build.features.${f}`)
   const held = s.agents.terminals.reduce((n, t) => n + (t.job?.held ?? 0), 0)
   if (held > s.agents.cap) out.push(`agents hold ${held} over the cap ${s.agents.cap}`)
-  for (const t of s.agents.terminals) if (t.lines.length > 30 || t.prompt.at > t.prompt.text.length) out.push(`terminal ${t.id}`)
+  for (const t of s.agents.terminals)
+    if (t.lines.length > 30 || t.prompt.at > t.prompt.text.length) out.push(`terminal ${t.id}`)
   return out
 }

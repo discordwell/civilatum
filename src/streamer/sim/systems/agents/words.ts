@@ -52,7 +52,13 @@ export function promptPower(chars: number): number {
 export const rambleOf = (chars: number): number =>
   Math.min(Math.max(chars - AGENTS.fullChars, 0) / (AGENTS.rambleChars - AGENTS.fullChars), 1)
 
-const line = (text: string, kind: PromptKind, rung: Rung, feature: FeatureId | null): PromptLine => ({ text, kind, rung, feature, at: 0 })
+const line = (text: string, kind: PromptKind, rung: Rung, feature: FeatureId | null): PromptLine => ({
+  text,
+  kind,
+  rung,
+  feature,
+  at: 0,
+})
 
 /** A pick among rows that match, preferring the asked form, then any form. */
 function choose<T extends { form: Form }>(s: GameState, rows: readonly T[], form: Form): T | null {
@@ -85,19 +91,24 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
   if (known.length > 0) {
     const bug: BugId = pick(dice(s), known)
     const rows = FIX_PROMPTS.filter((r) => r.bug === bug)
-    const row = choose(s, rows.filter((r) => r.rung === (rung === 'calm' || rung === 'praise' ? 'problem' : rung)), form) ?? choose(s, rows, form)
+    // A bug is trouble whatever the mood: a calm feature's fix line is at least "we have a problem".
+    const at = rung === 'calm' || rung === 'praise' ? 'problem' : rung
+    const row = choose(s, rows.filter((r) => r.rung === at), form) ?? choose(s, rows, form)
     if (row) return line(row.text, 'fix', row.rung, feature)
   }
   const x = s.build.features[feature]
-  const stage = x.done === 0 ? 'first' : x.done >= 0.8 * FEATURES[feature].points && !complete(s, feature) ? 'finish' : 'more'
+  const nearly = x.done >= 0.8 * FEATURES[feature].points && !complete(s, feature)
+  const stage = x.done === 0 ? 'first' : nearly ? 'finish' : 'more'
   if (spell && stage === 'more' && chance(dice(s), 1 / 3)) {
-    const row = choose(s, SPELL_PROMPTS.filter((r) => r.spell === spell && (r.rung === rung || r.rung === 'calm')), form)
+    const casts = SPELL_PROMPTS.filter((r) => r.spell === spell && (r.rung === rung || r.rung === 'calm'))
+    const row = choose(s, casts, form)
     if (row) return line(row.text, 'spell', row.rung, feature)
   }
   const own = FEATURE_PROMPTS.filter((r) => r.feature === feature && r.stage === stage)
   const row = choose(s, own.filter((r) => r.rung === rung), form) ?? (stage !== 'more' ? choose(s, own, form) : null)
   if (row) return line(row.text, stage, row.rung, feature)
-  const any = choose(s, RUNG_PROMPTS.filter((r) => r.rung === rung), form) ?? choose(s, RUNG_PROMPTS.filter((r) => r.rung === 'calm'), form)!
+  const ofRung = (r: Rung) => RUNG_PROMPTS.filter((x) => x.rung === r)
+  const any = choose(s, ofRung(rung), form) ?? choose(s, ofRung('calm'), form)!
   const text = fill(any.text, vars)
   return line(any.rung === 'caps' ? text.toUpperCase() : text, stage, any.rung, feature)
 }
@@ -116,29 +127,33 @@ export function print(t: Terminal, text: string, kind: LineKind, tag?: number): 
 }
 
 /** A line from a list, filled; not one of the terminal's last few if the list has others. */
-export function say(s: GameState, list: readonly string[], vars: Record<string, string | number> = {}, t?: Terminal): string {
+type Vars = Record<string, string | number>
+
+export function say(s: GameState, list: readonly string[], vars: Vars = {}, t?: Terminal): string {
   const recent = t ? t.lines.slice(-5).map((l) => l.text) : []
   const fresh = list.filter((x) => !recent.includes(fill(x, vars)))
   return fill(pick(dice(s), fresh.length > 0 ? fresh : list), vars)
 }
 
-export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Record<string, string | number>): string {
+export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Vars): string {
   const bySpell = spell ? START_REPLIES.filter((r) => r.spell === spell) : []
   const rows = bySpell.length > 0 ? bySpell : START_REPLIES.filter((r) => r.card === first)
   return fill(pick(dice(s), rows).text, vars)
 }
 
-export const rungReply = (s: GameState, rung: Rung, vars: Record<string, string | number>): string =>
+export const rungReply = (s: GameState, rung: Rung, vars: Vars): string =>
   fill(pick(dice(s), RUNG_REPLIES.filter((r) => r.rung === rung)).text, vars)
 
-export function eventReply(s: GameState, ev: CodingEvent, vars: Record<string, string | number> = {}, tier?: number): string | null {
-  const rows = EVENT_REPLIES.filter((r) => r.event === ev && (r.tier === undefined || r.tier === tier))
+/** A line for an event; with a tier, that build's own line when it has one. */
+export function eventReply(s: GameState, ev: CodingEvent, vars: Vars = {}, tier?: number): string | null {
+  const fits = (r: (typeof EVENT_REPLIES)[number]) => r.tier === undefined || (tier !== undefined && r.tier === tier)
+  const rows = EVENT_REPLIES.filter((r) => r.event === ev && fits(r))
   const tiered = rows.filter((r) => r.tier !== undefined)
   const list = tiered.length > 0 ? tiered : rows
   return list.length > 0 ? fill(pick(dice(s), list).text, vars) : null
 }
 
-export function failure(id: string, vars: Record<string, string | number> = {}): string {
+export function failure(id: string, vars: Vars = {}): string {
   return fill(FAILURE_REPLIES.find((r) => r.id === id)?.text ?? id, vars)
 }
 
@@ -148,7 +163,7 @@ export function fixReply(s: GameState, bug: BugId, held: boolean): string | null
 }
 
 /** A working line for the lit stage: the builder's on its feature, the other cards' own. */
-export function workLine(s: GameState, card: CardKind, f: FeatureId, vars: Record<string, string | number>, t?: Terminal): string {
+export function workLine(s: GameState, card: CardKind, f: FeatureId, vars: Vars, t?: Terminal): string {
   return card === 'builder' ? say(s, BUILDER_LINES[f], vars, t) : say(s, CARD_LINES[card], vars, t)
 }
 

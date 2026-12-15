@@ -18,7 +18,8 @@ describe('the coding fixtures', () => {
     expect(s.clock.phase).toBe('live')
     expect(s.build.tier).toBe(5)
     expect(s.build.playtest).toMatchObject({ tier: 5 })
-    expect(s.build.playtest!.bugs).toEqual(expect.arrayContaining(['grandmaRoof', 'cargoYeet', 'stormAhead', 'fogWall']))
+    const on = ['grandmaRoof', 'cargoYeet', 'stormAhead', 'fogWall']
+    expect(s.build.playtest!.bugs).toEqual(expect.arrayContaining(on))
     expect(s.audience.inputs.playtesting).toBe(true)
     expect(onAir(s.desk).share.roblox).toBeGreaterThan(0.5)
   })

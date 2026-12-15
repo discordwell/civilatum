@@ -20,7 +20,15 @@ export const SAVE_VERSION = 1
 // before money, which earns from this tick's viewers and interest. The build before the agents, whose first prompt
 // reads it; both before the audience, which reads the build's progress and their moments, and before money, which
 // folds this tick's token bill into its rates.
-export const SYSTEMS: System[] = [clockSystem, deskSystem, sensesSystem, buildSystem, agentsSystem, audienceSystem, moneySystem]
+export const SYSTEMS: System[] = [
+  clockSystem,
+  deskSystem,
+  sensesSystem,
+  buildSystem,
+  agentsSystem,
+  audienceSystem,
+  moneySystem,
+]
 
 export function createGame(seed: number): GameState {
   const s = { version: SAVE_VERSION, seed, rng: seed | 0, nextId: 1, pending: [], outbox: [] } as unknown as GameState // the systems fill their slices next

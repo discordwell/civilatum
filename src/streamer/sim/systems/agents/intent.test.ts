@@ -16,7 +16,19 @@ const SEEDS = [1, 2, 3]
 
 /** A streamer who talks and keeps the layout, and codes in one terminal with one spell, typing whenever it is idle. */
 function coder(code: Partial<CodeStyle>): BotProfile {
-  const style: CodeStyle = { ...CODE_STYLES.expert, terminals: 1, cps: 8, share: 1, seeTurn: 0.25, permSec: 5, permRight: 0.75, fast: false, playtest: false, publish: false, ...code }
+  const style: CodeStyle = {
+    ...CODE_STYLES.expert,
+    terminals: 1,
+    cps: 8,
+    share: 1,
+    seeTurn: 0.25,
+    permSec: 5,
+    permRight: 0.75,
+    fast: false,
+    playtest: false,
+    publish: false,
+    ...code,
+  }
   return { ...PROFILES.expert, name: 'coder', content: 'keep', code: style }
 }
 
@@ -132,7 +144,8 @@ describe("the owner's intent for the code", () => {
       }
       return played.get(spell)!
     }
-    const through = (spells: SpellWord[]) => (1000 * spells.reduce((a, sp) => a + of(sp).bugs, 0)) / spells.reduce((a, sp) => a + of(sp).points, 0)
+    const sum = (spells: SpellWord[], k: 'bugs' | 'points') => spells.reduce((a, sp) => a + of(sp)[k], 0)
+    const through = (spells: SpellWord[]) => (1000 * sum(spells, 'bugs')) / sum(spells, 'points')
     // No Planner, no Tester, no Judge against all three.
     expect(through(['GO GO GO', 'SWARM IT'])).toBeGreaterThan(1.5 * through(['COOK IT', 'DO THE THING']))
     expect(through(['SWARM IT'])).toBeGreaterThan(2 * through(['COOK IT']))

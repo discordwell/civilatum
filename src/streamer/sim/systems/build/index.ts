@@ -24,7 +24,14 @@ export const BUGS_OF: Record<FeatureId, BugId[]> = Object.fromEntries(
 
 const isBuild = (a: Action): a is BuildAction => a.type.startsWith('build/')
 
-const freshFeature = (): FeatureState => ({ done: 0, polishSum: 0, riskEst: 0, stamped: false, trouble: [], praisedAt: null })
+const freshFeature = (): FeatureState => ({
+  done: 0,
+  polishSum: 0,
+  riskEst: 0,
+  stamped: false,
+  trouble: [],
+  praisedAt: null,
+})
 
 function freshDay(tier: Tier): BuildDay {
   return { points: 0, filed: 0, fixed: 0, stamped: 0, playtests: 0, tierFrom: tier, tierTo: tier }
@@ -109,17 +116,19 @@ function feed(s: GameState): void {
   const i = s.audience.inputs
   const progress = b.points / TOTAL_POINTS
   const playtesting = b.playtest !== null
-  if (i.progress !== progress || i.tier !== b.tier || i.playtesting !== playtesting) feedAudience(s, { progress, tier: b.tier, playtesting })
+  if (i.progress !== progress || i.tier !== b.tier || i.playtesting !== playtesting)
+    feedAudience(s, { progress, tier: b.tier, playtesting })
 }
 
 // ---------- features ----------
 
 const bandOf = (f: FeatureId): number => FEATURES[f].tier
-const bandNeed = (band: number): number => FEATURE_IDS.filter((f) => bandOf(f) === band).reduce((a, f) => a + FEATURES[f].points, 0)
+const bandNeed = (band: number): number =>
+  FEATURE_IDS.filter((f) => bandOf(f) === band).reduce((a, f) => a + FEATURES[f].points, 0)
 const bandDone = (s: GameState, band: number): number =>
   FEATURE_IDS.filter((f) => bandOf(f) === band).reduce((a, f) => a + s.build.features[f].done, 0)
 
-/** A band's features open when the band before it is half built (harness.md 2). The first band is open from the start. */
+/** A band's features open when the band before it is half built (harness.md 2); the first band from the start. */
 export function featureOpen(s: GameState, f: FeatureId): boolean {
   const band = bandOf(f)
   return band <= 1 || bandDone(s, band - 1) >= BUILD.openAt * bandNeed(band - 1)
@@ -159,7 +168,8 @@ export function riskWord(s: GameState, f: FeatureId): 'low' | 'medium' | 'high' 
   return r < BUILD.riskLow ? 'low' : r < BUILD.riskMedium ? 'medium' : 'high'
 }
 
-export const bugsOf = (s: GameState, f: FeatureId, status: BugStatus): BugId[] => BUGS_OF[f].filter((b) => s.build.bugs[b] === status)
+export const bugsOf = (s: GameState, f: FeatureId, status: BugStatus): BugId[] =>
+  BUGS_OF[f].filter((b) => s.build.bugs[b] === status)
 
 /** The register a feature's prompts are written at (harness.md 4): its trouble in the last 120 s, or praise. */
 export function register(s: GameState, f: FeatureId): 'calm' | 'problem' | 'crisis' | 'caps' | 'praise' {
@@ -181,13 +191,20 @@ export function noteTrouble(s: GameState, f: FeatureId): void {
  * else the next open feature (harness.md 2). `risk` is the expected hidden bugs this work brings, spread with the
  * points. Returns where the points went; points past 10,000 go nowhere.
  */
-export function landPoints(s: GameState, feature: FeatureId, points: number, polish: number, risk = 0): { feature: FeatureId; points: number }[] {
+export function landPoints(
+  s: GameState,
+  feature: FeatureId,
+  points: number,
+  polish: number,
+  risk = 0,
+): { feature: FeatureId; points: number }[] {
   const b = s.build
   const out: { feature: FeatureId; points: number }[] = []
   let left = points
   let at: FeatureId | null = feature
   while (left > 1e-9 && at) {
-    const target: FeatureId | null = featureOpen(s, at) && !complete(s, at) ? at : nextFeature(s, FEATURES[at].department)
+    const here: boolean = featureOpen(s, at) && !complete(s, at)
+    const target: FeatureId | null = here ? at : nextFeature(s, FEATURES[at].department)
     if (!target) break
     const x = b.features[target]
     const take = Math.min(left, FEATURES[target].points - x.done)
@@ -334,7 +351,8 @@ function startPlaytest(s: GameState): void {
     // The first look at a build (harness.md 12): bigger the more polished its features are.
     const fs = buildOfTier(b.tier).features
     const polish = fs.length > 0 ? fs.reduce((a, f) => a + polishOf(s, f), 0) / fs.length : 0
-    openMoment(s, { kind: 'firstLook', valence: 1, size: clamp(Math.round(5 * (BUILD.firstLookBase + polish)), 2, 5), source: 'roblox' })
+    const size = clamp(Math.round(5 * (BUILD.firstLookBase + polish)), 2, 5)
+    openMoment(s, { kind: 'firstLook', valence: 1, size, source: 'roblox' })
   }
 }
 
@@ -380,7 +398,8 @@ function fileReport(s: GameState, r: PlaytestReport): void {
   for (const x of showed) if (!x.found) b.features[BUGS[x.id].feature].riskEst += BUILD.seenRisk
   // A stamp: the build's goal reached with nothing of the feature showing, the feature at 100%, nothing known on it.
   const inBuild = buildOfTier(pt.tier).features
-  const stamped = r.stamped.filter((f) => inBuild.includes(f) && complete(s, f) && bugsOf(s, f, 'known').length === 0 && !b.features[f].stamped)
+  const clean = (f: FeatureId) => complete(s, f) && bugsOf(s, f, 'known').length === 0 && !b.features[f].stamped
+  const stamped = r.stamped.filter((f) => inBuild.includes(f) && clean(f))
   for (const f of stamped) {
     const x = b.features[f]
     x.stamped = true
@@ -388,7 +407,8 @@ function fileReport(s: GameState, r: PlaytestReport): void {
     x.trouble = []
     b.today.stamped++
     const polish = polishOf(s, f)
-    if (polish >= BUILD.fireAt && chance(s, polish * polish)) openMoment(s, { kind: 'fire', valence: 1, size: 3, source: 'roblox' })
+    const fire = polish >= BUILD.fireAt && chance(s, polish * polish) // "this is actually fire"
+    if (fire) openMoment(s, { kind: 'fire', valence: 1, size: 3, source: 'roblox' })
     else if (polish < BUILD.slopUnder) openMoment(s, { kind: 'slop', valence: -1, size: 2, source: 'roblox' })
   }
   emit(s, { type: 'build/report', found, stamped, back })
