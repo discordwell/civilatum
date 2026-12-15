@@ -17,7 +17,10 @@ import { useMailToasts } from './toasts'
 import './call.css'
 
 const ORDER: GuestId[] = ['poteto', 'trq212']
+const TILE_W = 176
 const TILE_H = 64
+const LINE_W = 300
+const LINE_MIN = 236
 const GAP = 8
 
 /** The guests' arrival as a stream alert inside the frame, top centre, like the shell's: in 240 ms, held 2.5 s. */
@@ -39,13 +42,17 @@ function useArrival(): string | null {
   return text
 }
 
-/** A guest's line opens: a keyboard player's Say box gets a reply to them, if it holds nothing of its own. */
+/**
+ * A guest's line opens: a keyboard player's Say box gets a reply to them, unless it holds a line of its own (a
+ * shout-out chat put there, or one being mashed). A reply left from an earlier line is replaced.
+ */
 function usePrefillAnswer(s: GameState): void {
   const line = openLine(s)
   const id = line?.id ?? null
   useEffect(() => {
     if (!line || !line.def.ask) return
-    if (s.senses.say.chars > 0 || sayLine().to !== undefined) return
+    const to = sayLine().to
+    if (s.senses.say.chars > 0 || (to !== undefined && !to.startsWith('guest:'))) return
     const { replies, wrong } = line.def.ask
     prefillSay(replies[wrong === 0 ? 1 : 0]!, `guest:${line.id}`)
   }, [id])
@@ -71,13 +78,17 @@ function Tile({ guest, speaking }: { guest: GuestId; speaking: boolean }) {
 }
 
 /** The open line: the guest's words (the broadcast hears them), and under them the ways to answer (only you see). */
-function Line({ s }: { s: GameState }) {
+function Line({ s, place }: { s: GameState; place: { width: number; under: boolean } }) {
   const line = openLine(s)
   if (!line || !line.def.ask) return null
   const g = GUESTS[line.guest]
   const left = Math.max(0, line.until - s.clock.sec)
   return (
-    <div className="sm-call-line" style={{ ['--ring' as string]: g.color }} data-line={line.line}>
+    <div
+      className={`sm-call-line${place.under ? ' under' : ''}`}
+      style={{ ['--ring' as string]: g.color, width: place.width }}
+      data-line={line.line}
+    >
       {line.def.setup && <p className="setup">you: {line.def.setup}</p>}
       <p className="said">
         <b>{g.name}</b> {line.def.text}
@@ -103,13 +114,18 @@ function OnCall({ s, frame }: { s: GameState; frame: { x: number; y: number; wid
   const line = openLine(s)
   const cam = rectPx(camCorner(s.desk.frame))
   const top = cam.y + cam.height - frame.y + GAP
+  // The line's bubble sits left of the tiles; in a frame too narrow for that, under them.
+  const beside = frame.width - TILE_W - 3 * GAP
+  const place = beside >= LINE_MIN
+    ? { width: Math.min(LINE_W, beside), under: false }
+    : { width: Math.min(LINE_W, frame.width - 2 * GAP), under: true }
   return (
     <div className="sm-call" style={{ top, right: GAP }}>
       <span className="sm-call-left">{VISIT_TEXT.left.replace('{sec}', fmtTimer(v.endsAt - s.clock.sec))}</span>
       {ORDER.map((g, i) => (
         <div key={g} className="sm-call-slot" style={{ top: 22 + i * (TILE_H + GAP) }}>
           <Tile guest={g} speaking={line?.guest === g} />
-          {line?.guest === g && <Line s={s} />}
+          {line?.guest === g && <Line s={s} place={place} />}
         </div>
       ))}
     </div>

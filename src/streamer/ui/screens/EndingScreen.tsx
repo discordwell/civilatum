@@ -73,12 +73,13 @@ function Stats({ s }: { s: GameState }) {
       ? fill(t.newBest, { senses })
       : fill(t.best, { senses, day: String(best.day), clock: clockLabel(best.sec) })
   const gained = s.audience.fans - AUDIENCE.startFans
+  const built = s.clock.phase === 'won' ? 100 : Math.floor(Math.max(0, Math.min(1, s.audience.inputs.progress)) * 100)
   const rows: [string, string][] = [
     [t.stats.days, String(score?.day ?? s.clock.day)],
     [t.stats.fans, `${gained >= 0 ? '+' : '−'}${fmtInt(Math.abs(gained))}`],
     [t.stats.earned, fmtMoney(s.money.earned)],
     [t.stats.tokens, fmtMoney(s.money.tokens)],
-    [t.stats.built, `${Math.floor(Math.max(0, Math.min(1, s.audience.inputs.progress)) * 100)}%`],
+    [t.stats.built, `${built}%`],
   ]
   return (
     <section className="sm-end-stats" data-panel>

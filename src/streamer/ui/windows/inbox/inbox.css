@@ -359,6 +359,12 @@
   font-size: var(--t-12);
   font-style: italic;
 }
+.sm-mail-text blockquote span {
+  display: block;
+  color: var(--sm-ink-3);
+  font-style: normal;
+  font-size: var(--t-11);
+}
 .sm-mail-reply {
   margin: 6px 0 12px;
   padding: 10px 12px;

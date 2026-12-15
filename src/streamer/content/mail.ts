@@ -944,6 +944,7 @@ export const INBOX_TEXT = {
   search: 'Search mail',
   empty: 'Inbox zero. Chat would be proud if chat read email.',
   pick: 'Pick an email. Up and Down move, Enter opens.',
+  quoteBy: 'You wrote:',
   // look.md section 13 gives the card's title, "Free tokens for half a day".
   grantCard: {
     title: 'Free tokens for half a day',

@@ -185,7 +185,11 @@ function Reading({ s, m, focused, onAir }: { s: GameState; m: Mail; focused: boo
           .map((p, i) => (
             <p key={i}>{p}</p>
           ))}
-        {d.quote && <blockquote>{d.quote}</blockquote>}
+        {d.quote && (
+          <blockquote>
+            <span>{INBOX_TEXT.quoteBy}</span> {d.quote}
+          </blockquote>
+        )}
       </div>
       {d.kind === 'invite' && open ? (
         <div className="sm-mail-grant">
@@ -290,7 +294,8 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
         {list.length === 0 ? (
           <p className="sm-mail-empty">{folder === 'inbox' ? INBOX_TEXT.empty : 'Nothing here.'}</p>
         ) : (
-          <ul>
+          // A list that scrolls, each line ending in an ellipsis on purpose: the fit check skips it.
+          <ul data-nofit>
             {list.map((m) => (
               <Row key={m.id} s={s} m={m} open={m.id === open?.id} />
             ))}

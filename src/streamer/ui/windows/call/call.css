@@ -146,6 +146,11 @@
 .sm-call-line button:hover {
   background: rgba(233, 239, 240, 0.14);
 }
+/* In a narrow frame the bubble hangs under the tiles instead. */
+.sm-call-line.under {
+  top: 72px;
+  right: 0;
+}
 @keyframes sm-call-in {
   from {
     opacity: 0;

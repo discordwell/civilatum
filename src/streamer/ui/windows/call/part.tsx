@@ -67,7 +67,11 @@ function setUp(stage: string): GameState {
 }
 
 const q = query()
-loadState(setUp(q.get('stage') ?? 'call'))
+const s = setUp(q.get('stage') ?? 'call')
+// `&frame=c,r,w,h` moves the frame, to see the layer in a small one.
+const f = q.get('frame')?.split(',').map(Number)
+if (f?.length === 4) dispatch(s, { type: 'desk/frame', rect: { c: f[0]!, r: f[1]!, w: f[2]!, h: f[3]! } })
+loadState(s)
 
 export default function CallPart() {
   useEffect(() => installKeys(), [])
