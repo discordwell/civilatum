@@ -119,6 +119,25 @@ describe('yelling', () => {
     expect(Math.abs(heard.between(12.5, 15).at(-1)!.overNormalDb)).toBeLessThan(4)
   })
 
+  // Regression from verify-voice-r1 (2026-12-14): quiet lines taught a quiet normal, and the first normal line, which
+  // opened higher, read as a yell (9 of 11 runs).
+  it('without calibration, normal talk after quiet talk is not a yell even when it is pitched higher', () => {
+    const higher = 120 * 2 ** (2.5 / 12)
+    const heard = listen(concat(room(1), voice(5, { db: -44 }), room(1), voice(5, { db: -26, f0: higher, seed: 4 }), room(1)))
+    expect(heard.of('yell')).toEqual([])
+  })
+
+  // Regression from verify-voice-r1 (2026-12-14): yells 21..23 dB over normal were missed for want of a pitch rise.
+  it('without calibration, hears a yell far over the normal voice even when its pitch does not rise', () => {
+    const heard = listen(concat(room(1), voice(4, { db: -30 }), room(1), voice(1.2, { db: -12, seed: 9 }), room(1)))
+    expect(heard.of('yell')).toHaveLength(1)
+  })
+
+  it('without calibration, talking 8 dB louder at the same pitch is not a yell', () => {
+    const heard = listen(concat(room(1), voice(4, { db: -30 }), room(1), voice(3, { db: -22, seed: 5 }), room(1)))
+    expect(heard.of('yell')).toEqual([])
+  })
+
   it('without calibration, still hears a yell: louder and pitched up', () => {
     const heard = listen(concat(room(1), voice(4, { db: -30 }), room(1), yell(-18), room(1)))
     expect(heard.of('yell')).toHaveLength(1)

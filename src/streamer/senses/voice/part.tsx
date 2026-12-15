@@ -202,6 +202,12 @@ function StatusLine({ status }: { status: ReturnType<VoiceSense['status']> }) {
 }
 
 const DB_LO = -80
+/** Where a yell starts: over the calibrated normal, or before calibration over the louder of the learned normal and an
+ *  ordinary voice (meter.ts). */
+const yellDb = (r: VoiceReading) =>
+  r.calibrated
+    ? r.normalDb + VOICE_TUNING.yellOverDb
+    : Math.max(r.normalDb, VOICE_TUNING.defaultNormalDb) + VOICE_TUNING.yellOverUncalibratedDb
 const pct = (db: number) => `${Math.max(0, Math.min(100, ((db - DB_LO) / -DB_LO) * 100))}%`
 
 function LiveMeter({ reading, running, history }: { reading: VoiceReading | null; running: boolean; history: VoiceReading[] }) {
@@ -235,7 +241,7 @@ function LiveMeter({ reading, running, history }: { reading: VoiceReading | null
             <span className="sv-mark sv-normal" style={{ left: pct(r.normalDb) }}>
               <b>normal</b>
             </span>
-            <span className="sv-mark sv-yell" style={{ left: pct(r.normalDb + VOICE_TUNING.yellOverDb) }}>
+            <span className="sv-mark sv-yell" style={{ left: pct(yellDb(r)) }}>
               <b>yell</b>
             </span>
           </>

@@ -58,13 +58,12 @@ export const VOICE_TUNING = {
   learnHops: 300,
   learnMinHops: 30,
   learnSamePitchSemitones: 2,
-  // A jump: talk 12 dB over normal at the usual pitch for 300 ms is the new normal at once (quiet talk, then normal).
-  learnJumpDb: 12,
-  learnJumpMs: 300,
   pitchRefHops: 300, // the usual pitch: the median of the last 300 voice hops heard while talking
+  pitchNowMs: 150, // the pitch now: the median of the last 150 ms, short enough to catch a one-word yell while it lasts
   // A yell: 8 dB over the normal voice (9 before calibration), held 150 ms, and pitched up 2 semitones over the usual
-  // pitch, as a voice is when it yells; or clipping; or, once calibrated, 14 dB over. Leaning into the microphone
-  // makes a voice louder at the same pitch, and that is not a yell.
+  // pitch, as a voice is when it yells; or clipping; or 14 dB over. Leaning into the microphone makes a voice louder
+  // at the same pitch, and that is not a yell. Before calibration the margin counts from the louder of the learned
+  // normal and an ordinary voice (defaultNormalDb): talk that was quiet and turns normal is not a yell.
   yellOverDb: 8,
   yellOverUncalibratedDb: 9,
   yellPitchSemitones: 2,
@@ -145,7 +144,6 @@ export class VoiceMeter {
   private pitchRef = NaN // semitones over 100 Hz
   private readonly talkPitches: number[] = []
   private readonly talkLevels: number[] = []
-  private jumpHops = 0
   private readonly recentPitch: RunHop[] = []
   // Yelling.
   private yellRun = 0
@@ -235,7 +233,7 @@ export class VoiceMeter {
     }
     if (voice.length) this.lastVoiceMs = now
     while (this.voiceAt.length && this.voiceAt[0] <= now - T.onsetWindowHops * HOP_MS) this.voiceAt.shift()
-    while (this.recentPitch.length && this.recentPitch[0].ms <= now - 300) this.recentPitch.shift()
+    while (this.recentPitch.length && this.recentPitch[0].ms <= now - T.pitchNowMs) this.recentPitch.shift()
     this.onsetPitch.push(st)
     if (this.onsetPitch.length > T.onsetWindowHops) this.onsetPitch.shift()
 
@@ -261,6 +259,7 @@ export class VoiceMeter {
 
     // Yelling.
     const over = this.env - this.normalDb
+    const overYell = this.calibrated ? over : this.env - Math.max(this.normalDb, T.defaultNormalDb)
     this.recentClip.push(h.peak >= T.clipPeak ? 1 : 0)
     if (this.recentClip.length > 20) this.recentClip.shift()
     const pitchNow = this.recentPitch.length >= 3 ? median(this.recentPitch.map((p) => p.st)) : NaN
@@ -269,8 +268,8 @@ export class VoiceMeter {
     const candidate =
       this.talking &&
       active &&
-      over >= (this.calibrated ? T.yellOverDb : T.yellOverUncalibratedDb) &&
-      (pitchUp >= T.yellPitchSemitones || clipping || (this.calibrated && over >= T.yellLoudDb))
+      overYell >= (this.calibrated ? T.yellOverDb : T.yellOverUncalibratedDb) &&
+      (pitchUp >= T.yellPitchSemitones || clipping || overYell >= T.yellLoudDb)
     if (candidate) {
       this.yellRun++
       this.yellQuiet = 0
@@ -279,7 +278,7 @@ export class VoiceMeter {
         this.spurtYelled = true
         if (now - this.lastYellMs >= T.yellGapMs) {
           this.lastYellMs = now
-          this.out.push({ type: 'yell', atMs: now, overNormalDb: round1(over) })
+          this.out.push({ type: 'yell', atMs: now, overNormalDb: round1(overYell) })
         }
       }
     } else if (++this.yellQuiet * HOP_MS >= T.yellReleaseMs) this.endYell()
@@ -289,12 +288,6 @@ export class VoiceMeter {
     if (this.talking && active) {
       if (this.calibrated) this.normalDb += over * alpha(T.driftMs)
       else if (!this.yelling && !candidate && !(Math.abs(pitchUp) >= T.learnSamePitchSemitones)) {
-        this.jumpHops = over >= T.learnJumpDb && !Number.isNaN(pitchUp) ? this.jumpHops + 1 : 0
-        if (this.jumpHops * HOP_MS >= T.learnJumpMs) {
-          this.talkLevels.length = 0
-          this.normalDb = this.env
-          this.jumpHops = 0
-        }
         this.talkLevels.push(this.env)
         if (this.talkLevels.length > T.learnHops) this.talkLevels.shift()
         if (this.hops % T.readEveryHops === 0 && this.talkLevels.length >= T.learnMinHops) this.normalDb = median(this.talkLevels)

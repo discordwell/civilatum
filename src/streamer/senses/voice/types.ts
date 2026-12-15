@@ -11,7 +11,8 @@ export interface VoiceReading {
   readonly level: number
   /** dB over the player's normal voice; negative when quieter. */
   readonly overNormalDb: number
-  /** Talking, and louder than the normal voice by the yell margin for at least 150 ms. */
+  /** Talking, and louder than the normal voice by the yell margin for at least 150 ms. Before calibration the margin
+   *  counts from the louder of the learned normal and an ordinary voice (-30 dBFS). */
   readonly yelling: boolean
   /** Milliseconds since talk last ended (since start before any talk); 0 while talking. */
   readonly silentMs: number
@@ -19,7 +20,7 @@ export interface VoiceReading {
   readonly talkMs: number
   /** 0 flat .. 1 animated: pitch movement, loudness movement and syllable pace over the last 6 s of talk. */
   readonly liveliness: number
-  /** The voice's pitch over the last 300 ms, in Hz; null when no voice was heard in that time. */
+  /** The voice's pitch over the last 150 ms, in Hz; null when no voice was heard in that time. */
   readonly pitchHz: number | null
   /** The current level, the room's noise floor and the normal voice, in dB below full scale, for meters and tuning. */
   readonly db: number
@@ -66,7 +67,7 @@ export type VoiceEvent =
   /** Talk began. `atMs` is when the meter decided; `fromMs` is where the voice it heard began. */
   | { readonly type: 'talk-start'; readonly atMs: number; readonly fromMs: number }
   | { readonly type: 'talk-end'; readonly atMs: number; readonly talkMs: number; readonly yelled: boolean }
-  /** A yell began: at most one a second. */
+  /** A yell began: at most one a second. `overNormalDb` is the margin it was judged by (see `yelling`). */
   | { readonly type: 'yell'; readonly atMs: number; readonly overNormalDb: number }
   | { readonly type: 'calibration'; readonly calibration: Calibration }
   | { readonly type: 'status'; readonly status: VoiceStatus }
