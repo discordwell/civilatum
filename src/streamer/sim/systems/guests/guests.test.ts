@@ -312,3 +312,46 @@ describe('the roster', () => {
     expect(s.money.credit).toBe(15_000)
   })
 })
+
+// (user, 2026-12-15) "if you can't find the guest lines, that's fine. They don't really matter other than as
+// references to the actual event." Each guest still has enough to say for two full events without repeating a word.
+describe('what the guests say', () => {
+  it('lasts each guest two full events, every line answered at once, without a repeat', () => {
+    for (const g of ROSTER) {
+      const s = codeStream()
+      const said: string[] = []
+      for (let i = 0; i < 2; i++) {
+        s.guests.next = g.id
+        s.guests.meter = 99.99
+        playUntil(s, (x) => x.inbox.mail.some((m) => m.kind === 'invite' && m.state === 'unread'), talking, 30)
+        accept(s)
+        const events = playUntil(s, (x) => !onCall(x), answering)
+        said.push(...events.flatMap((e) => (e.type === 'guests/line' || e.type === 'guests/bye' ? [e.line] : [])))
+        act(s, { type: 'clock/endStream' }, { type: 'clock/nextDay' }, { type: 'clock/goLive' })
+      }
+      const perEvent = 2 + Math.floor((180 - T.lineWindow - T.firstLineSec) / T.lineEvery) // lines and the goodbye
+      expect(said.length, g.id).toBe(2 * perEvent)
+      expect(new Set(said).size, `${g.id}: ${said.join(' ')}`).toBe(said.length)
+    }
+  })
+
+  it('names the guest who came in chat as they arrive and leave', () => {
+    const s = codeStream()
+    invited(s)
+    accept(s)
+    const guest = s.guests.visit!.guest.toLowerCase()
+    /** Chat's own lines naming the guest, posted while `sec` more seconds play. */
+    const naming = (sec: number, script: (x: GameState) => void): number => {
+      const seen = new Set<number>()
+      playSec(s, sec, (x) => {
+        script(x)
+        for (const l of x.chat.log)
+          if (l.kind === 'msg' && l.paint !== 'guest' && l.text.toLowerCase().includes(guest)) seen.add(l.id)
+      })
+      return seen.size
+    }
+    expect(naming(5, answering)).toBeGreaterThan(0)
+    playUntil(s, (x) => !onCall(x), answering)
+    expect(naming(5, lively)).toBeGreaterThan(0)
+  })
+})

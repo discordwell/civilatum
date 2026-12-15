@@ -4,12 +4,14 @@
 // call and in chat, code on stream is the best thing to show (the audience reads `guests`), a token credit arrives,
 // more agents may run and viewers rise a fifth; the guest's lines want answers in time, and each one left on read
 // costs interest and cuts the call short. The guests take turns, one event at a time.
+import { GUEST_EVENT_CHAT } from '../../../content/chat'
 import { GUESTS, GUEST_PARTS, ROSTER } from '../../../content/mail'
 import type { GuestId, GuestLine, GuestSaid } from '../../../content/mail'
 import { TIERS } from '../../../builds/ladder'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
 import { bump, dropLift, fanBonusTonight, feedAudience, liftViewers, openMoment } from '../audience'
+import { chatEcho } from '../chat'
 import { CLOCK } from '../clock'
 import { giftCredit } from '../money'
 import type { Via } from '../senses/types'
@@ -125,6 +127,7 @@ export const guestsSystem: System = {
       g.invite = 'sent'
       g.asked[g.next]++
       emit(s, { type: 'guests/invite', guest: g.next })
+      chatEcho(s, named(GUEST_EVENT_CHAT.invite, g.next), 3)
     }
     if (g.visit) visitTick(s, dt)
   },
@@ -155,8 +158,13 @@ function fillMeter(s: GameState, points: number): void {
   if (step > g.told) {
     g.told = step
     emit(s, { type: 'guests/meter', meter: g.meter, step, guest: g.next })
+    if (step >= 50) chatEcho(s, named(GUEST_EVENT_CHAT.meter, g.next), 2)
   }
 }
+
+/** Chat's lines about a guest, their handle in place of {guest}, and in capitals in place of {GUEST}. */
+const named = (lines: readonly string[], guest: GuestId): string[] =>
+  lines.map((l) => l.replaceAll('{guest}', guest).replaceAll('{GUEST}', guest.toUpperCase()))
 
 /** Speech: the guest's name or a keyword of their line answers it. */
 function heard(s: GameState, words: readonly string[]): void {
@@ -237,6 +245,7 @@ function endVisit(s: GameState): void {
   dropLift(s, 'guests')
   const bye = byeOf(s, v.guest)
   emit(s, { type: 'guests/bye', guest: v.guest, line: bye.id, text: bye.text })
+  chatEcho(s, named(GUEST_EVENT_CHAT.leave, v.guest), 3)
   emit(s, { type: 'guests/leave', guest: v.guest, answered: v.answered, missed: v.missed })
 }
 
@@ -272,6 +281,7 @@ export function startVisit(
   fanBonusTonight(s, T.fanBonus)
   openMoment(s, { kind: 'guests', valence: 1, size: T.arriveSize })
   emit(s, { type: 'guests/arrive', guest: o.guest, seconds: o.seconds })
+  chatEcho(s, named(GUEST_EVENT_CHAT.arrive, o.guest), 4)
 }
 
 /** The email was turned down or let lapse: the meter falls, and the next guest in turn writes when it refills. */

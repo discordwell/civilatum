@@ -695,10 +695,7 @@ export function postLine(s: GameState, from: string, text: string, guest = false
   if (s.clock.phase === 'live') say(s, text, from, guest ? 'guest' : undefined)
 }
 
-/**
- * Chat answers something another system did, in `n` lines from `lines` (content's GUEST_CHAT.buzz and .invite are for
- * the inbox's buzz and invite).
- */
+/** Chat answers something another system did, in `n` lines from `lines` (the guests system's GUEST_EVENT_CHAT). */
 export function chatEcho(s: GameState, lines: readonly string[], n: number): void {
   if (s.clock.phase === 'live') echo(s, lines, n)
 }
