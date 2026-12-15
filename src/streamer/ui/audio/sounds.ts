@@ -1,0 +1,364 @@
+// Streamer Mode's cues, synthesized on the store-free synth. The desk speaks softly and dry, like good gear: a tock
+// when a window lands, a shutter when the frame cuts, a low double knock when a drop is refused. The broadcast's
+// alerts (a donation, a sub, a raid, a guest joining) are brighter and wider, as a streamer's alerts are. Each `play`
+// schedules its voices at time `t` into `o` and returns its length in seconds.
+import { bell, mallet, mtof, noise, rng, tone } from '../../../ui/audio/synth'
+import type { Out } from '../../../ui/audio/synth'
+import { SOUNDS as CIVILATUM } from '../../../ui/audio/sounds'
+
+/** The engine's buses: the desk's own sounds, the broadcast's alerts, and the warning that chat is leaving. */
+export type Bus = 'desk' | 'alert' | 'warn'
+
+export interface CueDef {
+  label: string
+  /** What sets it off. */
+  when: string
+  bus: Bus
+  /** n: an index (a tier, a count); v: 0..1 an amount. */
+  play: (o: Out, t: number, p: { n?: number; v?: number }) => number
+  /** Fewest seconds between two of these; closer ones are dropped. Default 0.08. */
+  gap?: number
+  /** When several cues come from one moment, the higher plays first; at most three play. Default 1. */
+  prio?: number
+  /** The music's level while it plays, 0..1: big stings push the bed down. */
+  duck?: number
+}
+
+const seq = (notes: number[], t: number, step: number, fn: (m: number, at: number, i: number) => void): void =>
+  notes.forEach((m, i) => fn(m, t + i * step, i))
+
+/** A soft pad: three detuned triangles under a closing lowpass. */
+function pad(o: Out, t: number, notes: number[], hold: number, peak: number, send = 0.35): void {
+  for (const m of notes)
+    for (const det of [-6, 6]) {
+      tone(o, { t, f: mtof(m), type: 'triangle', detune: det, a: 0.08, hold, d: 0.8, peak, lp: 2400, lpTo: 900, send })
+    }
+}
+
+/** `o` through a gain: Civilatum's fanfares were made for its own louder mix. */
+function softer(o: Out, level: number): Out {
+  const g = o.ctx.createGain()
+  g.gain.value = level
+  g.connect(o.dest)
+  return { ctx: o.ctx, dest: g }
+}
+
+/** A breath of air rising into a hit. */
+function swoosh(o: Out, t: number, len: number, peak: number): void {
+  noise(o, { t, a: len * 0.85, d: len * 0.15, peak, bp: 500, bpTo: 5200, q: 0.9, send: 0.25 })
+}
+
+const TABLE = {
+  // ---------- the desk ----------
+  snap: {
+    label: 'Window lands',
+    when: 'a window let go on whole cells (place, resize, tab, tear out, frame moved)',
+    bus: 'desk',
+    gap: 0.06,
+    prio: 1,
+    play: (o, t) => {
+      tone(o, { t, f: 520, to: 330, glide: 0.04, a: 0.001, d: 0.06, peak: 0.07 })
+      noise(o, { t, d: 0.012, peak: 0.035, bp: 3200, q: 1.2 })
+      return 0.08
+    },
+  },
+  cut: {
+    label: 'On air: the frame cuts',
+    when: 'desk/cut: what viewers see changed (a drop on the frame, Alt+2, Alt+Enter, a preset)',
+    bus: 'desk',
+    gap: 0.1,
+    prio: 3,
+    play: (o, t) => {
+      // A camera shutter: two quick mechanical clicks and a little air between them.
+      noise(o, { t, d: 0.018, peak: 0.09, bp: 2600, q: 1.6 })
+      noise(o, { t: t + 0.05, d: 0.03, peak: 0.07, bp: 1700, q: 1.3 })
+      noise(o, { t, a: 0.01, d: 0.06, peak: 0.02, hp: 6000 })
+      tone(o, { t, f: 110, to: 70, glide: 0.05, a: 0.001, d: 0.06, peak: 0.06 })
+      return 0.1
+    },
+  },
+  refuse: {
+    label: 'Refused drop',
+    when: 'desk/refused: that part of the frame is too small, or something has to stay up',
+    bus: 'desk',
+    gap: 0.25,
+    prio: 4,
+    play: (o, t) => {
+      for (const [at, f] of [
+        [0, 196],
+        [0.11, 165],
+      ] as const) {
+        tone(o, { t: t + at, f, type: 'triangle', a: 0.004, d: 0.1, peak: 0.09, lp: 900 })
+        tone(o, { t: t + at, f: f * 2, a: 0.002, d: 0.04, peak: 0.02 })
+      }
+      return 0.24
+    },
+  },
+  toast: {
+    label: 'Toast',
+    when: 'a private toast: an email, a finished job, a saved layout',
+    bus: 'desk',
+    gap: 0.25,
+    prio: 0,
+    play: (o, t) => {
+      bell(o, { t, f: mtof(86), ratio: 2, index: 0.7, d: 0.35, peak: 0.045, send: 0.2 })
+      bell(o, { t: t + 0.075, f: mtof(93), ratio: 2, index: 0.7, d: 0.5, peak: 0.045, send: 0.2 })
+      return 0.6
+    },
+  },
+  toastBad: {
+    label: 'Toast, bad news',
+    when: 'a private toast in red: chat is leaving, not enough money',
+    bus: 'desk',
+    gap: 0.25,
+    prio: 0,
+    play: (o, t) => {
+      bell(o, { t, f: mtof(84), ratio: 2, index: 0.8, d: 0.3, peak: 0.05, send: 0.15 })
+      bell(o, { t: t + 0.09, f: mtof(79), ratio: 2, index: 0.8, d: 0.45, peak: 0.05, send: 0.15 })
+      return 0.55
+    },
+  },
+
+  // ---------- the stream ----------
+  goLive: {
+    label: 'Going live',
+    when: 'clock/live: the stream starts',
+    bus: 'alert',
+    prio: 6,
+    duck: 0.3,
+    play: (o, t) => {
+      swoosh(o, t, 0.38, 0.05)
+      const hit = t + 0.38
+      tone(o, { t: hit, f: 98, to: 41, glide: 0.25, a: 0.002, d: 0.45, peak: 0.15 })
+      noise(o, { t: hit, d: 0.05, peak: 0.08, bp: 2400, q: 1 })
+      pad(o, hit, [60, 67, 71, 76], 0.45, 0.022)
+      seq([84, 88, 91, 95], hit + 0.04, 0.055, (m, at) => {
+        bell(o, { t: at, f: mtof(m), ratio: 2, index: 1, d: 0.6, peak: 0.045, send: 0.35 })
+      })
+      return 1.8
+    },
+  },
+  streamEnd: {
+    label: 'Stream over',
+    when: 'clock/end by time or by the player: midnight, the sign-off',
+    bus: 'alert',
+    prio: 6,
+    duck: 0.2,
+    play: (o, t) => {
+      seq([91, 88, 84, 79, 76], t, 0.11, (m, at) => mallet(o, { t: at, f: mtof(m), peak: 0.07, d: 0.6, send: 0.3 }))
+      pad(o, t + 0.25, [57, 64, 67, 72], 0.7, 0.02)
+      return 2.1
+    },
+  },
+  chatLeft: {
+    label: 'Chat left',
+    when: 'clock/end by dead air: 15 s at interest 0',
+    bus: 'alert',
+    prio: 7,
+    duck: 0,
+    play: (o, t) => {
+      // The stream powers down: everything falls and goes dark.
+      const fall = { a: 0.01, hold: 0.2, d: 1.2 }
+      tone(o, { t, f: 440, to: 55, glide: 1.3, type: 'sawtooth', ...fall, peak: 0.06, lp: 2200, lpTo: 200 })
+      tone(o, { t, f: 220, to: 41, glide: 1.4, a: 0.01, hold: 0.2, d: 1.3, peak: 0.09 })
+      noise(o, { t, a: 0.02, d: 1.2, peak: 0.05, lp: 3000, lpTo: 150 })
+      return 1.6
+    },
+  },
+  won: {
+    label: 'Published!',
+    when: 'clock/won: VIBESLOP ships',
+    bus: 'alert',
+    prio: 9,
+    duck: 0,
+    play: (o, t) => CIVILATUM.won.play(softer(o, 0.72), t, {}),
+  },
+  lost: {
+    label: 'Run over',
+    when: 'clock/lost: three dead streams in a row, or day 20 ends unpublished',
+    bus: 'alert',
+    prio: 9,
+    duck: 0,
+    play: (o, t) => CIVILATUM.fired.play(o, t, {}),
+  },
+
+  // ---------- money and the broadcast's alerts ----------
+  moneyIn: {
+    label: 'Money in',
+    when: 'money/in from payouts or sponsors',
+    bus: 'alert',
+    gap: 0.4,
+    prio: 2,
+    play: (o, t) => {
+      bell(o, { t, f: mtof(95), ratio: 3.5, index: 0.9, d: 0.18, peak: 0.05 })
+      bell(o, { t: t + 0.06, f: mtof(100), ratio: 3.5, index: 0.9, d: 0.35, peak: 0.05, send: 0.15 })
+      noise(o, { t, d: 0.03, peak: 0.025, hp: 5000 })
+      return 0.45
+    },
+  },
+  donation: {
+    label: 'Donation alert',
+    when: 'money/in from donations, or an event named for a donation',
+    bus: 'alert',
+    gap: 0.3,
+    prio: 4,
+    duck: 0.55,
+    play: (o, t) => {
+      // Coins into a jar, then a bright chord: the stream's thank-you.
+      const r = rng(Math.floor(t * 1000))
+      for (let i = 0; i < 4; i++) {
+        const at = t + i * 0.045 + r() * 0.01
+        bell(o, { t: at, f: mtof(98 + (i % 2) * 3), ratio: 3.5, index: 1, d: 0.12, peak: 0.04, pan: r() * 0.4 - 0.2 })
+      }
+      seq([79, 83, 86, 91], t + 0.2, 0.04, (m, at) => {
+        bell(o, { t: at, f: mtof(m), ratio: 2, index: 1.1, d: 0.8, peak: 0.05, send: 0.3 })
+      })
+      tone(o, { t: t + 0.2, f: mtof(43), a: 0.004, d: 0.3, peak: 0.12 })
+      return 1.1
+    },
+  },
+  sub: {
+    label: 'Sub alert',
+    when: 'money/in from gifts (gift subs), or an event named for a sub or a gift',
+    bus: 'alert',
+    gap: 0.4,
+    prio: 5,
+    duck: 0.5,
+    play: (o, t) => {
+      swoosh(o, t, 0.18, 0.03)
+      const hit = t + 0.16
+      seq([76, 81, 85, 88, 93], hit, 0.05, (m, at, i) => {
+        bell(o, { t: at, f: mtof(m), ratio: 2, index: 1.2, d: 0.7, peak: 0.048, pan: (i - 2) * 0.15, send: 0.35 })
+      })
+      pad(o, hit, [57, 64, 69, 73], 0.35, 0.02)
+      tone(o, { t: hit, f: mtof(45), a: 0.004, d: 0.35, peak: 0.14 })
+      noise(o, { t: hit + 0.1, a: 0.05, d: 0.7, peak: 0.025, hp: 7000, send: 0.4 })
+      return 1.35
+    },
+  },
+  raid: {
+    label: 'Raid',
+    when: 'an event named for a raid: a channel sends its viewers over',
+    bus: 'alert',
+    gap: 1,
+    prio: 6,
+    duck: 0.35,
+    play: (o, t) => {
+      // The crowd arriving: a rising swell, two tom hits and a stab.
+      noise(o, { t, a: 0.6, d: 0.5, peak: 0.07, bp: 700, bpTo: 2400, q: 0.7, send: 0.3 })
+      for (const [at, f] of [
+        [0.45, 110],
+        [0.6, 82],
+      ] as const) tone(o, { t: t + at, f, to: f * 0.6, glide: 0.2, a: 0.002, d: 0.3, peak: 0.13 })
+      for (const m of [62, 66, 69, 74]) {
+        const stab = { a: 0.02, hold: 0.25, d: 0.5, peak: 0.022, lp: 3200, lpTo: 1000, send: 0.3 }
+        tone(o, { t: t + 0.75, f: mtof(m), type: 'sawtooth', ...stab })
+      }
+      return 1.6
+    },
+  },
+  tierUp: {
+    label: 'Tier up',
+    when: 'a new build tier: audience/moment kind tier, or an event named for a tier',
+    bus: 'alert',
+    gap: 1,
+    prio: 7,
+    duck: 0.25,
+    play: (o, t, { n = 1 }) => {
+      const k = (n * 2) % 12
+      swoosh(o, t, 0.3, 0.04)
+      const hit = t + 0.3
+      tone(o, { t: hit, f: mtof(31 + k), to: mtof(26 + k), glide: 0.4, a: 0.003, d: 0.6, peak: 0.13 })
+      seq([67, 71, 74, 79, 83, 86], hit, 0.06, (m, at) => {
+        bell(o, { t: at, f: mtof(m + k), ratio: 2, index: 1.1, d: 0.9, peak: 0.045, send: 0.35 })
+      })
+      // A brass swell under the bells: two detuned saws a voice, the filter closing.
+      const swell = { type: 'sawtooth', a: 0.06, hold: 0.5, d: 0.7, peak: 0.016, lp: 3600, lpTo: 1100 } as const
+      for (const det of [-7, 7]) {
+        for (const m of [55, 62, 67]) tone(o, { t: hit + 0.05, f: mtof(m + k), detune: det, send: 0.3, ...swell })
+      }
+      noise(o, { t: hit + 0.2, a: 0.1, d: 1.0, peak: 0.03, hp: 6500, send: 0.5 })
+      return 2
+    },
+  },
+  guestIn: {
+    label: 'Guests join the call',
+    when: 'an event named for the guests arriving: poteto and trq212 are here',
+    bus: 'alert',
+    gap: 1,
+    prio: 6,
+    duck: 0.4,
+    play: (o, t) => {
+      // A call's join chime, warm: up a fifth, then up a fourth, over a soft chord.
+      seq([72, 79, 84], t, 0.12, (m, at) => {
+        bell(o, { t: at, f: mtof(m), ratio: 2, index: 0.9, d: 0.7, peak: 0.06, send: 0.3 })
+      })
+      pad(o, t + 0.1, [60, 64, 67, 71], 0.6, 0.02)
+      return 1.5
+    },
+  },
+  guestOut: {
+    label: 'Guests leave the call',
+    when: 'an event named for the guests leaving',
+    bus: 'alert',
+    gap: 1,
+    prio: 5,
+    duck: 0.6,
+    play: (o, t) => {
+      seq([84, 79, 72], t, 0.12, (m, at) => {
+        bell(o, { t: at, f: mtof(m), ratio: 2, index: 0.8, d: 0.6, peak: 0.05, send: 0.3 })
+      })
+      return 1.1
+    },
+  },
+
+  // ---------- chat is leaving ----------
+  heartbeat: {
+    label: 'Heartbeat',
+    when: 'interest under 20 from day 2 (v = how close to 0): faster and louder as it falls',
+    bus: 'warn',
+    gap: 0.2,
+    prio: 0,
+    play: (o, t, { v = 0.5 }) => {
+      const peak = 0.07 + 0.09 * v
+      for (const [at, f, k] of [
+        [0, 62, 1],
+        [0.17, 54, 0.7],
+      ] as const) {
+        tone(o, { t: t + at, f, to: f * 0.7, glide: 0.12, a: 0.004, d: 0.16, peak: peak * k })
+        noise(o, { t: t + at, d: 0.04, peak: 0.02 * k * (0.5 + v), lp: 300 })
+      }
+      return 0.4
+    },
+  },
+  countdown: {
+    label: 'Chat leaving tick',
+    when: 'each second of the 15 s countdown at interest 0 (n = seconds gone): a semitone higher each time',
+    bus: 'warn',
+    gap: 0.3,
+    prio: 0,
+    play: (o, t, { n = 0 }) => {
+      const m = 64 + n
+      tone(o, { t, f: mtof(m), type: 'triangle', a: 0.002, d: 0.22, peak: 0.07, lp: 2600 })
+      tone(o, { t, f: mtof(m + 7), a: 0.002, d: 0.12, peak: 0.025 })
+      return 0.25
+    },
+  },
+  saved: {
+    label: 'Chat came back',
+    when: 'the countdown at interest 0 stops before chat leaves',
+    bus: 'warn',
+    gap: 1,
+    prio: 5,
+    duck: 0.6,
+    play: (o, t) => {
+      seq([67, 72, 76, 79], t, 0.06, (m, at) => mallet(o, { t: at, f: mtof(m), peak: 0.07, d: 0.5, send: 0.25 }))
+      pad(o, t + 0.05, [60, 64, 67], 0.3, 0.018)
+      return 1
+    },
+  },
+} satisfies Record<string, CueDef>
+
+export type CueId = keyof typeof TABLE
+export const CUES: Record<CueId, CueDef> = TABLE
+export const CUE_IDS = Object.keys(CUES) as CueId[]

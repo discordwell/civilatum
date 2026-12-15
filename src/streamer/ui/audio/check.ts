@@ -1,0 +1,162 @@
+// The offline level check. Nobody building this can hear it, so every cue, a sample of Gacha Gamblor's sounds, the
+// bed and the warning are rendered with an OfflineAudioContext through the engine's own graph and measured: peak,
+// loudness, length, and whether anything clips when the loudest moments land at once. The sound bench
+// (?game=streamer&only=ui-audio) runs it, and scripts call window.streamerAudioCheck().
+import { musicParams, playNote, stepNotes, stepSec } from '../../../ui/audio/music'
+import type { Out } from '../../../ui/audio/synth'
+import * as gacha from '../../gacha/sound'
+import { fixtureState } from '../../sim/fixtures'
+import { bedOf } from './cues'
+import type { Cue } from './cues'
+import { buildGraph, playOn, ROOM_LEVEL, startRoom } from './engine'
+import type { Graph } from './engine'
+import { CUE_IDS, CUES } from './sounds'
+
+const RATE = 44100
+/** One sound alone stays under the limiter's threshold (-6 dB): the limiter is for stacks. */
+export const SOLO_PEAK_MAX = 0.52
+/** A sound quieter than this is probably broken. */
+export const SOLO_PEAK_MIN = 0.04
+/** The bed sits under the cues. */
+export const MUSIC_PEAK_MAX = 0.22
+/** The studio's air is felt, not heard. */
+export const ROOM_RMS_MAX_DB = -42
+
+export interface Stats {
+  peak: number
+  peakDb: number
+  rmsDb: number
+  /** Seconds until the last sample above -60 dB. */
+  length: number
+  clipped: boolean
+}
+
+export interface Row extends Stats {
+  name: string
+  group: 'cue' | 'game' | 'bed' | 'stack'
+  problems: string[]
+}
+
+const db = (x: number): number => (x <= 1e-9 ? -180 : 20 * Math.log10(x))
+
+export function measure(buf: AudioBuffer): Stats {
+  const l = buf.getChannelData(0)
+  const r = buf.numberOfChannels > 1 ? buf.getChannelData(1) : l
+  let peak = 0
+  let sum = 0
+  let last = 0
+  for (let i = 0; i < l.length; i++) {
+    const m = Math.max(Math.abs(l[i]!), Math.abs(r[i]!))
+    if (m > peak) peak = m
+    if (m > 0.001) last = i
+    sum += (l[i]! * l[i]! + r[i]! * r[i]!) / 2
+  }
+  const span = Math.max(1, last)
+  const rmsDb = db(Math.sqrt(sum / span))
+  return { peak, peakDb: db(peak), rmsDb, length: last / buf.sampleRate, clipped: peak >= 0.999 }
+}
+
+async function render(sec: number, draw: (g: Graph) => void): Promise<Stats> {
+  const ctx = new OfflineAudioContext(2, Math.ceil(sec * RATE), RATE)
+  const g = buildGraph(ctx)
+  draw(g)
+  return measure(await ctx.startRendering())
+}
+
+function soloProblems(s: Stats): string[] {
+  const out: string[] = []
+  if (s.peak > SOLO_PEAK_MAX) out.push(`peak ${s.peak.toFixed(2)} is over ${SOLO_PEAK_MAX}: the limiter squashes it`)
+  if (s.peak < SOLO_PEAK_MIN) out.push(`peak ${s.peak.toFixed(3)} is under ${SOLO_PEAK_MIN}: too quiet to hear`)
+  if (s.clipped) out.push('clips')
+  return out
+}
+
+const gameOut = (g: Graph): Out => ({ ctx: g.ctx, dest: g.games })
+
+/** Gacha Gamblor's sounds as its window plays them, through the games bus. */
+export const GAME_SAMPLES: { name: string; sec: number; play: (o: Out, t: number) => void }[] = [
+  { name: 'Gacha: coin and lever', sec: 0.6, play: (o, t) => gacha.coin(o, t, false) },
+  { name: 'Gacha: a handful (x10)', sec: 0.8, play: (o, t) => gacha.coin(o, t, true) },
+  {
+    name: 'Gacha: a ball down the pegs',
+    sec: 1.4,
+    play: (o, t) => {
+      for (let row = 0; row < 8; row++) gacha.peg(o, t + row * 0.11, row, (row % 3) * 0.3 - 0.3)
+      gacha.landing(o, t + 0.95, 'common', 0)
+    },
+  },
+  { name: 'Gacha: epic', sec: 1.2, play: (o, t) => gacha.landing(o, t, 'epic', 0) },
+  { name: 'Gacha: legendary', sec: 1.8, play: (o, t) => gacha.landing(o, t, 'legendary', 0) },
+  { name: 'Gacha: jackpot', sec: 3.6, play: (o, t) => gacha.landing(o, t, 'jackpot', 0) },
+  { name: 'Gacha: near miss', sec: 1.4, play: (o, t) => gacha.nearMiss(o, t, 0) },
+]
+
+/** The bed's score for `bars` bars, as live: a calm bench, or a stream at an interest and a time of day. */
+function drawMusic(g: Graph, interest: number, sec: number, phase: 'bench' | 'live', bars: number): number {
+  const s = fixtureState('midRun')
+  s.clock.phase = phase
+  s.clock.sec = sec
+  s.audience.interest = interest
+  const bed = bedOf(s)
+  const p = musicParams(bed.music, bed.energy, 0, null)
+  const sd = stepSec(p)
+  const out: Out = { ctx: g.ctx, dest: g.music }
+  for (let bar = 0; bar < bars; bar++)
+    for (let step = 0; step < 16; step++) {
+      const t = 0.05 + (bar * 16 + step) * sd + (step % 2 ? p.swing * sd : 0)
+      for (const n of stepNotes(step, bar, p)) playNote(out, n, t, sd, p)
+    }
+  return bars * 16 * sd + 1
+}
+
+export interface AudioReport {
+  ok: boolean
+  rows: Row[]
+  ms: number
+}
+
+/** Render and measure everything. Takes a few seconds. */
+export async function runAudioCheck(): Promise<AudioReport> {
+  const t0 = performance.now()
+  const rows: Row[] = []
+  for (const id of CUE_IDS) {
+    const c: Cue = { id, n: id === 'countdown' ? 14 : 3, v: 1 }
+    const st = await render(4.5, (g) => playOn(g, c, 0.05))
+    rows.push({ name: CUES[id].label, group: 'cue', ...st, problems: soloProblems(st) })
+  }
+  for (const smp of GAME_SAMPLES) {
+    const st = await render(smp.sec + 0.6, (g) => smp.play(gameOut(g), 0.05))
+    rows.push({ name: smp.name, group: 'game', ...st, problems: soloProblems(st) })
+  }
+  for (const [name, interest, sec, phase] of [
+    ['Bed: the bench, calm', 50, 0, 'bench'],
+    ['Bed: a slow stream, noon', 30, 20, 'live'],
+    ['Bed: a hyped stream, 9 PM', 92, 270, 'live'],
+  ] as const) {
+    let len = 0
+    const st = await render(12, (g) => (len = drawMusic(g, interest, sec, phase, 3)))
+    const loud = st.peak > MUSIC_PEAK_MAX
+    const problems = loud ? [`peak ${st.peak.toFixed(2)} is over ${MUSIC_PEAK_MAX}: it fights the cues`] : []
+    rows.push({ name, group: 'bed', ...st, length: Math.min(st.length, len), problems })
+  }
+  {
+    const st = await render(3, (g) => {
+      startRoom(g)
+      g.room.gain.value = ROOM_LEVEL
+    })
+    const loud = st.rmsDb > ROOM_RMS_MAX_DB
+    const problems = loud ? [`air at ${st.rmsDb.toFixed(1)} dB RMS is over ${ROOM_RMS_MAX_DB}`] : []
+    rows.push({ name: "Bed: the studio's air", group: 'bed', ...st, problems })
+  }
+  {
+    // The loudest moment the game can make: a jackpot lands as a donation, a sub and a tier up arrive, over the bed.
+    const st = await render(5, (g) => {
+      gacha.landing(gameOut(g), 0.05, 'jackpot', 0)
+      for (const id of ['donation', 'sub', 'tierUp', 'toast'] as const) playOn(g, { id, n: 3 }, 0.05)
+      drawMusic(g, 95, 300, 'live', 2)
+    })
+    const problems = st.clipped ? ['clips'] : []
+    rows.push({ name: 'Stack: jackpot, donation, sub, tier up, toast, bed', group: 'stack', ...st, problems })
+  }
+  return { ok: rows.every((r) => r.problems.length === 0), rows, ms: Math.round(performance.now() - t0) }
+}

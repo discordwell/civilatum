@@ -13,6 +13,7 @@ import { buildName, iconOf, PANE_KEY, PROJECT, paneTitle } from '../panes'
 import { act } from '../store'
 import { toast } from '../toasts'
 import { MicBars } from './MicBars'
+import { SoundButton } from './SoundButton'
 
 /** The line chat leaves at: below it the stream bleeds (economy.md). */
 export const LEAVING_LINE = 20
@@ -45,7 +46,8 @@ function Interest({ s }: { s: GameState }) {
   const tone = a.interest >= 80 ? 'hot' : a.interest < LEAVING_LINE ? 'cold' : ''
   return (
     <span className="sm-bar-cell sm-interest" data-cell="interest">
-      <span className="sm-bar-label">Interest</span>
+      {/* While chat leaves, the countdown takes the label's room: the bar says what it is. */}
+      {!leaving && <span className="sm-bar-label">Interest</span>}
       <span className={`sm-interest-bar ${tone}`}>
         <i style={{ width: `${Math.max(0, Math.min(100, a.interest))}%` }} />
         <b style={{ left: `${LEAVING_LINE}%` }} />
@@ -102,7 +104,7 @@ function Build({ s }: { s: GameState }) {
 }
 
 /** The strip shows this many chips; more minimized panes wait behind a "+N" chip, so the bar never overflows. */
-const STRIP_MAX = 3
+const STRIP_MAX = 2
 
 /** Minimized panes, as chips with their key number: a click restores and focuses one (look.md 5). */
 function Strip({ s }: { s: GameState }) {
@@ -225,6 +227,7 @@ function Senses({ s }: { s: GameState }) {
       >
         <Icon name="face" />
       </span>
+      <SoundButton />
     </span>
   )
 }
