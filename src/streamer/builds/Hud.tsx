@@ -36,7 +36,7 @@ export function Hud({ s, camera, canvas, onChoice }: HudProps) {
         </p>
       )}
       <Toasts s={s} />
-      {s.phase === 'over' && <OverCard s={s} />}
+      {s.phase === 'over' ? <OverCard s={s} /> : <OverCardType />}
     </div>
   )
 }
@@ -321,6 +321,22 @@ function Toasts({ s }: { s: DriveState }) {
           {x.text}
         </div>
       ))}
+    </div>
+  )
+}
+
+/**
+ * The end card's type, set out of sight while the build runs. The first text a page sets in a font pays to find that
+ * font (Baseplate's Courier New: 1.5 ms of a 2.9 ms layout), and Baseplate draws no other text, so without this its
+ * end card paid it in the frame the playtest ended.
+ */
+function OverCardType() {
+  return (
+    <div className="bv-over bv-over-type" aria-hidden="true">
+      <h3>A</h3>
+      <p>
+        <b>A</b> A
+      </p>
     </div>
   )
 }

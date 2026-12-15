@@ -703,6 +703,10 @@
 .bv-over .bv-missed b {
   color: #ff6a6a;
 }
+.bv-over-type {
+  visibility: hidden;
+  animation: none;
+}
 .bv-baseplate .bv-over {
   font-family: 'Courier New', monospace;
   background: rgba(30, 30, 30, 0.85);
