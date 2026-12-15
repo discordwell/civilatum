@@ -75,6 +75,14 @@ describe('the classifier on recorded faces (16 held-out actors, 15 readings a se
     expect(right / settled.length).toBeGreaterThanOrEqual(0.7)
   })
 
+  it("names the expression in most settled frames with the owner's big-expression rule on", () => {
+    // The rule reads CREMA-D's acted lines that are not mugged as neutral, by design (SPEC section 6), so this is
+    // lower than the classifier alone: 62.0% of these frames.
+    const settled = playReel(new MoodTracker()).filter((r) => r.at >= 1000)
+    const right = settled.filter((r) => r.mood === r.segment.truth).length
+    expect(right / settled.length).toBeGreaterThanOrEqual(0.6)
+  })
+
   it('smooths away flicker that the raw per-frame reading has', () => {
     const smoothed = playReel(new MoodTracker()).map((r) => r.mood)
     const raw = playReel(new MoodTracker(undefined, { fastMs: 1, slowMs: 1, dwellMs: 0, exit: 0.5, bigExit: 0.5 }))
@@ -239,6 +247,31 @@ describe('MoodTracker', () => {
     const moods = [...hold(t, 0, 1000, face()), ...hold(t, 1000, 34, face(SMILE)), ...hold(t, 1034, 1000, face())]
     expect(new Set(moods)).toEqual(new Set(['neutral']))
     expect(hold(t, 2034, 1500, face(SMILE)).at(-1)).toBe('happy')
+  })
+
+  it('names a big grin held while talking, though its evidence dips for a few frames every 300 ms', () => {
+    // A newcomer mood used to restart its 400 ms dwell whenever its score fell under the entry line for one frame, so
+    // this grin, big all the while, was never named in 3 s. It keeps its claim while its score is over the exit line.
+    const t = new MoodTracker()
+    hold(t, 0, 1000, face())
+    const grin = (s: number) => face({ mouthSmileLeft: s, mouthSmileRight: s, eyeSquintLeft: 0.4, eyeSquintRight: 0.4 })
+    const moods: (FaceMood | null)[] = []
+    for (let i = 0, at = 1000; at < 4000; i++, at += 1000 / 30)
+      moods.push(t.push({ t: at, blend: grin(i % 9 < 6 ? 0.7 : 0.3), head: STRAIGHT }).mood)
+    const named = moods.indexOf('happy') * (1000 / 30)
+    expect(named).toBeGreaterThanOrEqual(400)
+    expect(named).toBeLessThan(1000)
+  })
+
+  it('does not name a half smile that flashes to a big grin for a frame or two at a time', () => {
+    // The owner's rule must hold for the whole dwell: a size that only touches the big line is not a mugged face.
+    const t = new MoodTracker()
+    hold(t, 0, 1000, face())
+    const grin = (s: number) => face({ mouthSmileLeft: s, mouthSmileRight: s, eyeSquintLeft: 0.4, eyeSquintRight: 0.4 })
+    const moods = new Set<FaceMood | null>()
+    for (let i = 0, at = 1000; at < 4000; i++, at += 1000 / 30)
+      moods.add(t.push({ t: at, blend: grin(i % 8 < 2 ? 0.85 : 0.4), head: STRAIGHT }).mood)
+    expect(moods).toEqual(new Set(['neutral']))
   })
 
   it('reads a resting scowl as neutral once that face is its resting face', () => {

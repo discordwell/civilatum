@@ -213,7 +213,10 @@ export type TrackerOptions = {
    */
   big: number
   bigExit: number
-  /** A new mood must lead this long before it replaces the current one, ms. */
+  /**
+   * A new mood must hold its claim this long before it replaces the current one, ms. It stakes the claim by crossing
+   * the entry lines, then keeps it while its score stays over `exit` and its size over `big`.
+   */
   dwellMs: number
   /** How long without a face before the reading says away, ms. */
   lostAfterMs: number
@@ -374,11 +377,16 @@ export class MoodTracker {
     let lead: Mood = 'neutral'
     for (const m of ['happy', 'frustrated', 'bored'] as const)
       if (s[m] >= o.enter && s[m] > s[lead] && bigEnough(m, o.big)) lead = m
-    // The current mood holds while its evidence stays above the exit lines and nothing else has entered.
+    // While nothing else has entered, a mood keeps its claim as long as its score stays over the exit line: the current
+    // mood, and a newcomer waiting out its dwell. Without the newcomer's hold, one frame of the classifier wavering
+    // under the entry line restarted the dwell, and a big grin held while talking was not named in 3 s. The size the
+    // owner's rule asks for must last the whole dwell, though: only a mood already named keeps it with less.
     const current = this.mood
-    const holding = current !== null && current !== 'neutral' && current !== 'away' && s[current] >= o.exit &&
-      bigEnough(current, o.bigExit)
-    const want: Mood = lead !== 'neutral' ? lead : holding ? current : 'neutral'
+    const holds = (m: FaceMood | null | undefined, sizeLine: number): m is Mood =>
+      (m === 'happy' || m === 'frustrated' || m === 'bored') && s[m] >= o.exit && bigEnough(m, sizeLine)
+    const newcomer = this.challenger?.mood
+    const want: Mood =
+      lead !== 'neutral' ? lead : holds(newcomer, o.big) ? newcomer : holds(current, o.bigExit) ? current : 'neutral'
     if (back || current === null || current === 'away') {
       this.mood = want
       this.since = t
