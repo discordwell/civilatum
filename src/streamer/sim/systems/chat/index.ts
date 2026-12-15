@@ -606,6 +606,12 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     const r = s.chat.rainbow
     if (ev.to !== undefined && r && namesViewer(matchWords(ev.to), r.say)) shoutOut(s, 'typed')
   },
+  // The guests system owns their lines; chat shows them in the guests' colours and counts each one in the share of
+  // asks answered (stream.md 13).
+  'guests/line': (s, ev) => void say(s, ev.text, ev.guest, 'guest'),
+  'guests/answered': (s, ev) => guestClosed(s, ev.right),
+  'guests/missed': (s) => guestClosed(s, false),
+  'guests/bye': (s, ev) => void say(s, ev.text, ev.guest, 'guest'),
   'money/in': (s, ev) => {
     if (ev.kind === 'donations') donated(s, ev.amount)
   },
@@ -615,6 +621,11 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     c.brokeAt = s.clock.sec
     echo(s, STREAM_MOMENT_CHAT.broke[s.audience.mood >= 2 ? 'warm' : 'cold'], 2)
   },
+}
+
+function guestClosed(s: GameState, ok: boolean): void {
+  s.chat.closed.push({ at: s.clock.sec, ok })
+  echo(s, ok ? GUEST_CHAT.answered : GUEST_CHAT.missed, 2)
 }
 
 /** Words the player said: a rainbow name shouts it out, an ask's keyword or asker answers it. */
@@ -628,8 +639,8 @@ function heard(s: GameState, words: readonly string[]): void {
 // ---------- for other systems ----------
 
 /**
- * Open an ask aimed at the streamer. The inbox's guests use this for their lines (kind 'guest', with stream.md 13's
- * +2 for an answer and -3 for a miss); chat's own questions and demands come from content's ASKS.
+ * Open an ask aimed at the streamer: chat's own questions and demands come from content's ASKS. The guests' lines do
+ * not come through here: the guests system keeps them, and chat follows them by its events (ON_EVENT).
  */
 export function openAsk(
   s: GameState,
