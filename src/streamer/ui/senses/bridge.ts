@@ -18,7 +18,7 @@ import { act, getState, onEvents } from '../store'
 import { toast } from '../toasts'
 import { isDevSession } from '../url'
 import { cameraScript, fakeChoice, speechFakeOptions, voiceOutcome, type FakeChoice, type SenseKind } from './fakes'
-import { avatarPose, faceAction, heardAction, namesOnScreen, voiceAction } from './map'
+import { avatarPose, faceAction, heardAction, namesOnScreen, voiceAction, voiceDue, type VoiceSent } from './map'
 
 export type { SenseKind }
 
@@ -101,7 +101,7 @@ let camera: CameraSense | null = null
 /** The microphone track speech listens on: clones of the voice meter's, owned here. */
 let shared: MediaStream | null = null
 let pose: FacePose | null = null
-let lastVoice = { at: 0, talking: false, yell: false }
+let lastVoice: VoiceSent = { at: 0, talking: false, yell: false }
 /** Bumped whenever a sense is switched, so a start that finishes after a stop backs out. */
 const generation: Record<SenseKind, number> = { voice: 0, speech: 0, camera: 0 }
 /** Lines a script asked the speech fake to say. */
@@ -124,8 +124,7 @@ function onVoice(e: VoiceEvent): void {
   if (e.type !== 'reading') return
   const r: VoiceReading = e.reading
   const now = performance.now()
-  const changed = r.talking !== lastVoice.talking || r.yelling !== lastVoice.yell
-  if (!changed && now - lastVoice.at < 100) return
+  if (!voiceDue(lastVoice, r, now)) return
   lastVoice = { at: now, talking: r.talking, yell: r.yelling }
   act(voiceAction(r))
 }

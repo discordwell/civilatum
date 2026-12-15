@@ -54,6 +54,68 @@ describe('talking', () => {
   })
 })
 
+// The voice meter hears the game's own music through speakers as blips of talk (notes/voicefix-open-defects.json), so
+// its talk counts only once held the way speech is (SENSES.talkHoldSec). The same with the real meter and real
+// recordings: ui/senses/silence.test.ts.
+describe('what counts as talk', () => {
+  const mic = (speaking: boolean) => (s: GameState) =>
+    act(s, { type: 'stream/voice', speaking, level: speaking ? 0.6 : 0.03, yell: false })
+  const silentFor = (sec: number, kind: 'off' | 'level' | 'speech' = 'level') => {
+    const s = live(kind)
+    playSec(s, sec, mic(false))
+    return s
+  }
+
+  it("does not end a silence on a blip of the microphone's talk, and the silence counts on through it", () => {
+    const s = silentFor(25)
+    playSec(s, 0.6, mic(true))
+    expect(s.senses.talking).toBe(true) // the meter hears it, and the mouth moves
+    playSec(s, 2, mic(false))
+    expect(s.senses.silentSec).toBeCloseTo(27.6, 1)
+    expect(talkShare(s)).toBe(0) // a blip never counts as talk
+    expect(s.senses.today.talkSec).toBe(0)
+  })
+
+  it('ends a silence once the talk holds 1 s, across a gap of a comma, and counts it from its first word', () => {
+    const s = silentFor(25)
+    playSec(s, 0.5, mic(true))
+    playSec(s, SENSES.talkGapSec - 0.1, mic(false))
+    playSec(s, 0.4, mic(true))
+    expect(s.senses.silentSec).toBeGreaterThan(25)
+    playSec(s, 0.1, mic(true))
+    expect(s.senses.silentSec).toBe(0)
+    expect(s.senses.today.talkSec).toBeCloseTo(1, 5)
+    expect(talkShare(s)).toBeCloseTo(0.1, 5)
+  })
+
+  it('starts the stretch again after a gap longer than a comma', () => {
+    const s = silentFor(25)
+    for (let i = 0; i < 4; i++) {
+      playSec(s, 0.5, mic(true))
+      playSec(s, SENSES.talkGapSec + 0.1, mic(false))
+    }
+    expect(s.senses.silentSec).toBeGreaterThan(28)
+  })
+
+  it('ends a silence at once on words recognized by speech, and on a Say line', () => {
+    const s = silentFor(25, 'speech')
+    act(s, { type: 'stream/heard', words: ['okay', 'chat'], final: false })
+    playSec(s, 0.1, mic(false))
+    expect(s.senses.silentSec).toBe(0)
+    const k = silentFor(25, 'off')
+    act(k, { type: 'stream/say', keys: 10 }, { type: 'stream/sayEnter' })
+    playSec(k, 0.1)
+    expect(k.senses.silentSec).toBe(0)
+  })
+
+  it("keeps the day's longest silence", () => {
+    const s = silentFor(30)
+    playSec(s, 2, mic(true))
+    playSec(s, 12, mic(false))
+    expect(s.senses.today.longestSilentSec).toBeCloseTo(31, 0)
+  })
+})
+
 describe('the face', () => {
   it('with keys only drifts from neutral to bored after 10 s, and = holds a grin for 4 s', () => {
     const s = live()
@@ -184,9 +246,9 @@ describe('two-track: talking while typing', () => {
     notePromptKey(s, { mash: false, words })
   }
 
-  it('fills in 8 s with the microphone, and chat spams HOW once', () => {
+  it('fills in 8 s with the microphone once its talk holds, and chat spams HOW once', () => {
     const s = live('level')
-    const events = playSec(s, 8.2, typing)
+    const events = playSec(s, SENSES.talkHoldSec + 8.2, typing)
     expect(s.senses.twoTrack.combo).toBe(1)
     expect(s.senses.twoTrack.credit).toBeCloseTo(0.7)
     expect(events.filter((e) => e.type === 'stream/twoTrackFull')).toHaveLength(1)

@@ -351,9 +351,9 @@ function keepDeal(s: GameState, d: Deal, dt: number): void {
     case 'adRead':
       // The read moves only while you talk, so a read that must smile looks at the face only then: a grin that comes
       // a moment after the click is in time. A face that is not happy while you talk loses the pay there and then.
-      if (d.reading && s.senses.talking) {
+      if (d.reading && s.senses.talkCredit > 0) {
         if (d.mustLookHappy && s.senses.expr !== 'happy') return settle(s, d, false)
-        d.progress = Math.min(1, d.progress + dt / INBOX.adReadSec)
+        d.progress = Math.min(1, d.progress + s.senses.talkCredit / INBOX.adReadSec)
         if (d.progress >= 1) return settle(s, d, true)
       }
       if (now > d.due) missDeal(s, d)

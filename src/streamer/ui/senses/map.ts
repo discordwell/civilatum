@@ -7,6 +7,17 @@ import type { VoiceReading } from '../../senses/voice/types'
 import type { Expr, SensesAction } from '../../sim/systems/senses/types'
 import type { GameState } from '../../sim/types'
 
+/** The last microphone report the bridge sent: when (ms), and whether it said talk and yell. */
+export interface VoiceSent {
+  at: number
+  talking: boolean
+  yell: boolean
+}
+
+/** Is a reading due as a report? Ten a second, and at once when talk or a yell starts or stops. */
+export const voiceDue = (last: VoiceSent, r: VoiceReading, nowMs: number): boolean =>
+  r.talking !== last.talking || r.yelling !== last.yell || nowMs - last.at >= 100
+
 /** The voice meter's reading as the sim's microphone report. */
 export const voiceAction = (r: VoiceReading): SensesAction => ({
   type: 'stream/voice',
