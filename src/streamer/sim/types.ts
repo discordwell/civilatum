@@ -26,6 +26,7 @@ interface Systems {
   senses: Owned<'stream', import('./systems/senses/types').SensesTypes>
   audience: Owned<'audience', import('./systems/audience/types').AudienceTypes>
   money: Owned<'money', import('./systems/money/types').MoneyTypes>
+  chat: Owned<'chat', import('./systems/chat/types').ChatTypes>
 }
 
 export type SystemId = keyof Systems

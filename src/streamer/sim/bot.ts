@@ -23,15 +23,17 @@ export interface BotProfile {
   reactSec: number // how long that takes
   // What it keeps on air: one source, the best source every 10 s (auto), or whatever layout it was given (keep).
   content: 'terminal' | 'gacha' | 'overlock' | 'auto' | 'keep'
+  answers: number // the chance it answers an ask in chat: a reply key, or (with a microphone) selecting it and talking
+  shouts: number // the chance it shouts out a rainbow name: a Say line to it, or (microphone) pointing at it and talking
 }
 
 export const PROFILES = {
   /** Puts the code on stream and says nothing. */
-  silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal' },
+  silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', answers: 0, shouts: 0 },
   /** No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream. */
-  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha' },
+  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85 },
   /** Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. */
-  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto' },
+  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95 },
 } satisfies Record<string, BotProfile>
 
 export interface Bot {
@@ -47,10 +49,13 @@ export interface Bot {
   seen: number[] // moment ids it has decided about
   due: { at: number; valence: 1 | -1 }[] // reactions on their way
   nextLook: number // auto: when it next weighs what to put on air
+  chatSeen: number[] // asks and rainbow names it has decided about
+  chatDue: { at: number; id: number }[] // the ones it will answer, once it has read them
+  shoutTo: string | null // keys: the rainbow name its next Say line goes to
 }
 
 export function makeBot(profile: BotProfile, seed = 1): Bot {
-  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0 }
+  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, chatSeen: [], chatDue: [], shoutTo: null }
 }
 
 const GAMES: readonly Source[] = ['gacha', 'overlock', 'roblox']
@@ -103,7 +108,9 @@ function mouth(s: GameState, bot: Bot): Action[] {
   if (now < bot.waitUntil || v.say.airUntil - now > 0.6) return []
   if (v.say.chars >= 27) {
     if (!chance(bot.dice, p.talk)) bot.waitUntil = now + randRange(bot.dice, 1, 3) // distracted for a moment
-    return [{ type: 'stream/sayEnter' }]
+    const to = bot.shoutTo
+    bot.shoutTo = null
+    return [to === null ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to }]
   }
   return [{ type: 'stream/say', keys: 3 }]
 }
@@ -140,11 +147,42 @@ function face(s: GameState, bot: Bot): Action[] {
   return out
 }
 
-/** The bot's actions for this moment: on the bench, its layout; live, its layout, mouth and face. */
+/**
+ * Chat: it reads each ask and rainbow name for a moment, then answers the ones it means to. Keys: a reply key, and a
+ * Say line addressed to the rainbow name. A microphone: select the ask or point at the name, and its talking does it.
+ */
+function chat(s: GameState, bot: Bot): Action[] {
+  const p = bot.profile
+  const c = s.chat
+  const now = s.clock.sec
+  const open = [...c.asks.map((x) => ({ id: x.id, rainbow: false })), ...(c.rainbow ? [{ id: c.rainbow.id, rainbow: true }] : [])]
+  for (const x of open) {
+    if (bot.chatSeen.includes(x.id)) continue
+    bot.chatSeen.push(x.id)
+    if (chance(bot.dice, x.rainbow ? p.shouts : p.answers)) bot.chatDue.push({ at: now + randRange(bot.dice, 1, 3), id: x.id })
+  }
+  if (bot.chatSeen.length > 50) bot.chatSeen.splice(0, bot.chatSeen.length - 50)
+  const out: Action[] = []
+  // One selection at a time: a microphone answers the selected ask by talking, so it waits for that one first.
+  const busy = p.mic !== 'off' && c.asks.some((x) => x.id === c.selected)
+  for (const d of bot.chatDue.filter((x) => x.at <= now)) {
+    const ask = c.asks.find((x) => x.id === d.id)
+    if (ask && p.mic === 'off') out.push({ type: 'chat/reply', id: ask.id, option: ask.replies.findIndex((_, i) => i !== ask.wrong) })
+    else if (ask && busy) continue
+    else if (ask) out.push({ type: 'chat/select', id: ask.id })
+    else if (c.rainbow?.id === d.id && p.mic === 'off') bot.shoutTo = c.rainbow.name
+    else if (c.rainbow?.id === d.id) out.push({ type: 'chat/point', id: d.id })
+    bot.chatDue = bot.chatDue.filter((x) => x !== d)
+  }
+  bot.chatDue = bot.chatDue.filter((x) => x.at > now - 20)
+  return out
+}
+
+/** The bot's actions for this moment: on the bench, its layout; live, its layout, mouth, face and chat. */
 export function botActions(s: GameState, bot: Bot): Action[] {
   if (s.clock.phase === 'bench') return layout(s, bot)
   if (s.clock.phase !== 'live') return []
-  return [...layout(s, bot), ...mouth(s, bot), ...face(s, bot)]
+  return [...layout(s, bot), ...mouth(s, bot), ...face(s, bot), ...chat(s, bot)]
 }
 
 export interface DayLog {
@@ -168,7 +206,7 @@ export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void):
   dispatch(s, { type: 'stream/senses', mic: bot.profile.mic, camera: bot.profile.camera })
   for (const a of botActions(s, bot)) dispatch(s, a)
   // The bot's times are clock seconds, which start again at 0 each stream.
-  Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, due: [] })
+  Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, due: [], chatDue: [], shoutTo: null })
   dispatch(s, { type: 'clock/goLive' })
   const live = (): boolean => s.clock.phase === 'live'
   while (live()) {

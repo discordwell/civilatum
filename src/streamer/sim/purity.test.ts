@@ -39,7 +39,10 @@ it('imports nothing outside the sim but Civilatum dice, and touches no clock, di
       }
       const target = resolve(dirname(file), spec.endsWith('.ts') ? spec : `${spec}.ts`)
       const inSim = !relative(SIM, target).startsWith('..')
-      if (!inSim && !ALLOWED_OUTSIDE.has(relative(SRC, target))) problems.push(`${name}: imports ${spec}`)
+      const rel = relative(SRC, target)
+      // Written content is data the sim reads (src/streamer/content: no imports but types).
+      const content = rel.startsWith('streamer/content/')
+      if (!inSim && !content && !ALLOWED_OUTSIDE.has(rel)) problems.push(`${name}: imports ${spec}`)
     }
     for (const [ban, why] of BANNED) if (ban.test(code)) problems.push(`${name}: ${why}`)
   }

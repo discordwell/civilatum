@@ -52,9 +52,12 @@ describe("the owner's intent", () => {
       expect(early.at2min).toBeGreaterThan(early.openViewers * 1.05)
       expect(early.avgInterest).toBeGreaterThan(55)
 
+      // Chat answered in full lifts S by 1.1 / 0.95 over the no-chat default these bounds were first set on (wave 2,
+      // build-chat-w2): the expert answering every ask still loses a tenth of its viewers on code alone, and Gacha
+      // still beats it by 10 points.
       const mid = day(fixtureState('bench', seed), codeOnly, seed)
-      expect(mid.closeViewers).toBeLessThan(mid.openViewers * 0.85)
-      expect(mid.avgInterest).toBeLessThan(45)
+      expect(mid.closeViewers).toBeLessThan(mid.openViewers * 0.9)
+      expect(mid.avgInterest).toBeLessThan(50)
       const midGacha = day(fixtureState('bench', seed), gachaOnly, seed)
       expect(midGacha.avgInterest).toBeGreaterThan(mid.avgInterest + 10)
     }

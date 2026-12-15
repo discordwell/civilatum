@@ -73,6 +73,7 @@ export const audienceSystem: System = {
       closing: null,
       mood: moodOf(T.day1Interest),
       moments: [],
+      bursts: [],
       inputs: structuredClone(DEFAULT_INPUTS),
       today: undefined as unknown as AudienceDay, // onDayStart sets it
       yesterday: null,
@@ -89,6 +90,7 @@ export const audienceSystem: System = {
     a.viewers = viewerTarget(a.fans, a.interest)
     a.deadSec = 0
     a.moments = []
+    a.bursts = []
     a.novelty.gacha = 1
     a.novelty.overlock = 1
     a.codeOpen = a.novelty.code
@@ -132,6 +134,11 @@ export const audienceSystem: System = {
     if (dead) a.fans -= a.fans * T.deadUnfollow * dt
     else if (a.viewers > a.fans) a.fans += T.followRate * (a.viewers - a.fans) * (1 - a.fans / T.fanCap) * dt
     else a.fans -= T.unfollowRate * (a.fans - a.viewers) * dt
+    for (const b of a.bursts) {
+      a.viewers += b.perSec * dt
+      a.fans += b.perSec * dt * T.burstFollow
+    }
+    a.bursts = a.bursts.filter((b) => now + dt / 2 < b.until)
     a.fans = clamp(a.fans, T.fanFloor, T.fanCap)
 
     const d = a.today
@@ -162,6 +169,7 @@ export const audienceSystem: System = {
     a.today.closeViewers = a.viewers
     a.today.closeFans = a.fans
     a.moments = []
+    a.bursts = []
   },
 }
 
@@ -278,6 +286,16 @@ function react(s: GameState, valence: 1 | -1 | 0, via: 'camera' | 'voice' | 'spe
 /** Set what this system reads from another (see AudienceInputs for who sets what). */
 export function feedAudience(s: GameState, patch: Partial<AudienceInputs>): void {
   Object.assign(s.audience.inputs, patch)
+}
+
+/**
+ * A burst of viewers: `share` of today's viewers arrive over `sec` seconds (a raid, gift subs, the guests' visit), and
+ * a quarter of them follow. Viewers then drift back toward what interest holds; the followers stay.
+ */
+export function viewerBurst(s: GameState, share: number, sec: number): void {
+  if (s.clock.phase !== 'live' || !(share > 0) || !(sec > 0)) return
+  const a = s.audience
+  a.bursts.push({ perSec: (a.viewers * share) / sec, until: s.clock.sec + sec })
 }
 
 /** Move interest at once: an answer, a shout-out, a miss. */

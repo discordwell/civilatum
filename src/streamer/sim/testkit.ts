@@ -70,6 +70,8 @@ export function stateProblems(s: GameState): string[] {
   for (const [k, n] of Object.entries(a.novelty)) if (n < 0 || n > 1) out.push(`novelty.${k} ${n}`)
   if (s.outbox.length > 300) out.push('outbox unbounded')
   if (a.moments.length > 50) out.push('moments unbounded')
+  if (a.bursts.length > 20) out.push('viewer bursts unbounded')
+  if (s.chat.log.length > 150 || s.chat.echoes.length > 60 || s.chat.waves.length > 4) out.push('chat unbounded')
   if (s.senses.talkLog.length > 200 || s.senses.faceLog.length > 400 || s.senses.heard.length > 100) out.push('a senses log is unbounded')
   if (s.clock.sec < 0 || s.clock.sec > 360) out.push(`clock.sec ${s.clock.sec}`)
   out.push(...deskProblems(s.desk))

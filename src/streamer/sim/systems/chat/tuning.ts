@@ -1,0 +1,73 @@
+import type { ShoutOutcome } from '../../../content/chat'
+
+/** Every number chat runs on (stream.md sections 6 and 7, economy.md's events). Starting values for the balance bot. */
+export const CHAT = {
+  // ---- the feed (stream.md 7): about 1 + viewers / 8000 lines a second, at most 12, plus bursts ----
+  logMax: 150,
+  linesBase: 1,
+  viewersPerLine: 8000,
+  linesMax: 12,
+  linesMin: 0.6, // a dying chat still mutters
+  linesByMood: [0.6, 0.85, 1, 1.2], // a bored chat types less, a hyped one more
+  /** Names have this many colours (the view's palette). */
+  hues: 14,
+  /** Share of chatters drawn from the written handles; the rest are made from HANDLE_PARTS. */
+  writtenHandles: 0.55,
+  /** While the streamer is silent past the dead-air mark, this share of lines asks where he went. */
+  deadAirShare: 0.35,
+  /** While the guests are here, this share of lines is about them. */
+  guestShare: 0.2,
+
+  // ---- bursts: one token from many chatters within a few seconds ----
+  waveSec: 2.5,
+  waveLines: [5, 12] as const, // at 40,000 viewers; more with more viewers, fewer with fewer
+  waveViewersRef: 40_000,
+  /** Chat starts a burst on its own this often, in its mood: FASTER when bored, emote walls when hyped. */
+  waveEvery: [10, 22] as const,
+  /** A reaction's lines come after this delay: people take a moment. */
+  echoDelay: [0.3, 2.4] as const,
+
+  // ---- asks (stream.md 7) ----
+  askFirst: [3, 6] as const,
+  askEvery: [7, 12] as const,
+  askSec: 15,
+  asksOpenMax: 3,
+  /** A demand rather than a question this often, when some other source would do better on stream. */
+  demandShare: 0.4,
+  /** A demand names a source worth this much more than what is up. */
+  demandEdge: 1.15,
+  answerPoints: 1, // x (0.5 + 0.5 x the share of the clock left)
+  missPoints: -1, // a miss or a misread
+  demandPoints: 2.5,
+  talkedOutPoints: 0.5,
+  /** Select or point at an ask and talk this long into the microphone: answered. */
+  answerTalkSec: 1.5,
+  /** The share of asks answered counts those closed in the last minute. */
+  answeredWindowSec: 60,
+
+  // ---- rainbow viewers (stream.md 7; SPEC 6) ----
+  rainbowFirst: [18, 30] as const,
+  rainbowEvery: [45, 90] as const,
+  rainbowSec: 20,
+  /** Point at a rainbow name (or select it) and talk this long: the shout-out. */
+  shoutTalkSec: 1,
+  shoutPoints: 4, // every shout-out, before what it draws
+  rainbowMissPoints: -1, // mildly punished
+  /** What a shout-out draws, and how often. Each brings viewers, money and a burst of chat. */
+  outcomes: {
+    giftSubs: { weight: 0.4, points: 0, viewers: 0.03, giftPer1k: 15 },
+    donation: { weight: 0.25, points: 0, viewers: 0.02, giftPer1k: 0 },
+    raid: { weight: 0.2, points: 0, viewers: 0.08, giftPer1k: 5 },
+    hypeTrain: { weight: 0.1, points: 10, viewers: 0.03, giftPer1k: 10 },
+    copypasta: { weight: 0.05, points: 3, viewers: 0.02, giftPer1k: 5 },
+  } satisfies Record<ShoutOutcome, { weight: number; points: number; viewers: number; giftPer1k: number }>,
+  /** A shout-out's donation: this many dollars per 1,000 viewers, times 1 to 2. */
+  donationPer1k: 20,
+  /** Viewers a shout-out brings arrive over this long. */
+  burstSec: 10,
+
+  // ---- alerts: the subs money as it comes in ----
+  /** One sub alert stands for this much of the day's subs money. */
+  subsPerAlert: [35, 60] as const,
+  subAlertGapSec: 1.2,
+}
