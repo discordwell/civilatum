@@ -1,8 +1,10 @@
 // Private toasts draw over the top of chat, the stalest lines on the screen, at chat's width. With chat minimized,
 // on air or in the frame they go to the top of the widest strip of desk beside the frame, or under it: never inside
-// the frame, where viewers would see them (look.md section 9). A frame that leaves no room on the desk puts them over
-// the top bar, in one row across the build and the layouts, clear of interest, money and the clock.
-import { useEffect } from 'react'
+// the frame, where viewers would see them (look.md section 9). A frame that leaves no room on the desk puts the
+// newest one over the top bar, from just after money to just before the senses, so interest, money and the clock
+// stay readable; an older one waits under it until the newest goes.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useStageScale } from '../../../ui/kit/Stage'
 import { rectPx, windowOf } from '../../sim/systems/desk'
 import type { GameState } from '../../sim/types'
 import { onEvents } from '../store'
@@ -18,8 +20,32 @@ export const UNDER_CHAT_TOP = 32 + 28 + 6
 const CLEAR = 12
 /** The least room under the frame that takes two toasts. */
 const MIN_BELOW = 120
-/** Over the top bar: from the build's meter to the senses, which stay readable beside it (live.css). */
-export const BAR_SPOT = { x: 614, y: 4, width: 640 }
+/** Over the top bar: where it goes until the bar is measured (the build's meter to the senses at typical values). */
+export const BAR_SPOT = { x: 614, y: 4, width: 620 }
+/** Clear of the bar's cells on each side. */
+const BAR_CLEAR = 12
+
+/**
+ * The stretch of the top bar a toast may cover: after money (and anything the bar puts beside it) and before the
+ * senses, in stage pixels, measured from the bar as drawn, since its cells grow with their values.
+ */
+function useBarSpan(on: boolean, scale: number): { x: number; width: number } {
+  const [span, setSpan] = useState({ x: BAR_SPOT.x, width: BAR_SPOT.width })
+  const ref = useRef(span)
+  useLayoutEffect(() => {
+    if (!on) return
+    const bar = document.querySelector('.sm-bar')
+    const root = bar?.parentElement?.getBoundingClientRect()
+    const money = bar?.querySelector('[data-cell="money"]')
+    const senses = bar?.querySelector('[data-cell="senses"]')
+    if (!root || !money || !senses) return
+    const left = (money.getBoundingClientRect().right - root.left) / scale + BAR_CLEAR
+    const right = (senses.getBoundingClientRect().left - root.left) / scale - BAR_CLEAR
+    const next = { x: Math.round(left), width: Math.round(right - left) }
+    if (next.x !== ref.current.x || next.width !== ref.current.width) setSpan((ref.current = next))
+  })
+  return span
+}
 
 const meets = (a: Box, b: Box): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
@@ -68,16 +94,19 @@ export function Toasts({ s }: { s: GameState }) {
       }),
     [],
   )
-  if (toasts.length === 0) return null
   const spot = toastSpot(s)
+  const bar = spot.at === 'bar'
+  const span = useBarSpan(bar && toasts.length > 0, useStageScale())
+  if (toasts.length === 0) return null
+  const at = bar ? { ...spot, ...span } : spot
   return (
     <div
-      className={`sm-toasts${spot.at === 'bar' ? ' bar' : ''}`}
-      style={{ left: spot.x, top: spot.y, width: spot.width }}
+      className={`sm-toasts${bar ? ' bar' : ''}`}
+      style={{ left: at.x, top: at.y, width: at.width }}
       aria-live="polite"
       data-toasts={spot.at}
     >
-      {toasts.map((t) => (
+      {(bar ? toasts.slice(-1) : toasts).map((t) => (
         <div key={t.id} className={`sm-toast ${t.tone}`}>
           <i className="ic" />
           <b>{t.title}</b>

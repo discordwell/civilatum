@@ -7,7 +7,7 @@
   height: var(--sm-bar-h);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 0 16px;
   background: linear-gradient(rgba(6, 15, 18, 0.78), rgba(6, 15, 18, 0.62));
   backdrop-filter: blur(20px) saturate(140%);
@@ -30,6 +30,8 @@
   align-items: center;
   gap: 7px;
   flex: none;
+  /* The bar's full height: a number set at line-height 1 keeps its glyphs' box inside its cell at every scale. */
+  align-self: stretch;
 }
 .sm-bar-cell .dim {
   color: var(--sm-text-2);
@@ -288,7 +290,7 @@
 .sm-senses {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   flex: none;
 }
 .sm-cam {
@@ -316,7 +318,11 @@
 }
 .sm-clock {
   flex: none;
-  text-align: right;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
   line-height: 1.05;
 }
 .sm-clock .sm-bar-num {
