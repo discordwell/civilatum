@@ -27,11 +27,13 @@ export interface VoiceOptions {
   semitones?: number // how far its intonation swings
   db?: number // RMS of the voiced parts, dB below full scale
   seed?: number
+  jitter?: number // how much the pitch wanders from hop to hop; 0 is a text-to-speech voice's flat pitch
 }
 
 /** Talk: syllables of 160..260 ms on a pitch that glides, wobbles and jitters (a voice never holds one pitch the way
  *  an instrument does), with 30..70 ms of consonant noise between. */
-export function voice(sec: number, { f0 = 120, semitones = 3, db = -26, seed = 1 }: VoiceOptions = {}): Float32Array {
+export function voice(sec: number, options: VoiceOptions = {}): Float32Array {
+  const { f0 = 120, semitones = 3, db = -26, seed = 1, jitter: jitterSize = 1 } = options
   const rnd = random(seed)
   const n = Math.round(sec * RATE)
   const out = new Float32Array(n)
@@ -39,7 +41,7 @@ export function voice(sec: number, { f0 = 120, semitones = 3, db = -26, seed = 1
   // Jitter: a few tenths of a semitone, new every 10 ms and smoothed between. Without it the voice holds its pitch on
   // a third of its hop pairs, more than any real voice measured (6..25%: bench/README).
   const jitter = new Float32Array(Math.ceil(sec * 100) + 2)
-  for (let k = 1; k < jitter.length; k++) jitter[k] = 0.3 * jitter[k - 1] + (rnd() - 0.5) * 1.0
+  for (let k = 1; k < jitter.length; k++) jitter[k] = 0.3 * jitter[k - 1] + (rnd() - 0.5) * jitterSize
   let phase = 0
   let i = 0
   while (i < n) {
@@ -48,7 +50,8 @@ export function voice(sec: number, { f0 = 120, semitones = 3, db = -26, seed = 1
       const t = i / RATE
       const k = t * 100
       const jit = jitter[Math.floor(k)] + (jitter[Math.floor(k) + 1] - jitter[Math.floor(k)]) * (k - Math.floor(k))
-      const hz = f0 * 2 ** ((semitones * Math.sin(2 * Math.PI * 0.7 * t) + 0.3 * Math.sin(2 * Math.PI * 5 * t) + jit) / 12)
+      const wobble = jitterSize > 0 ? 0.3 * Math.sin(2 * Math.PI * 5 * t) : 0
+      const hz = f0 * 2 ** ((semitones * Math.sin(2 * Math.PI * 0.7 * t) + wobble + jit) / 12)
       phase += (2 * Math.PI * hz) / RATE
       let s = 0
       for (let k = 1; k <= 15; k++) s += Math.sin(k * phase) / k
@@ -220,6 +223,32 @@ export function hum(sec: number, { hz = 140, db = -52 } = {}): Float32Array {
   for (let i = 0; i < n; i++) {
     const t = i / RATE
     out[i] = Math.sin(2 * Math.PI * hz * t) + 0.4 * Math.sin(2 * Math.PI * 2 * hz * t)
+  }
+  return toDb(out, db, rms(out))
+}
+
+const square = (phase: number) => ((phase / (2 * Math.PI)) % 1 < 0.5 ? 0.5 : -0.5)
+
+/** A chiptune lead that sings: square-wave notes of 0.9 s, each sliding 120 ms into its pitch and then sung with a
+ *  vibrato of 0.4 semitones at 5.5 Hz, over a triangle bass. Its pitch glides the way a voice's does. */
+export function chiptuneLead(sec: number, { db = -22 } = {}): Float32Array {
+  const notes = [294, 330, 392, 349, 330, 294, 262, 294, 330, 440]
+  const bass = [73.4, 98, 87.3, 65.4]
+  const n = Math.round(sec * RATE)
+  const out = new Float32Array(n)
+  let phase = 0
+  let from = notes[0]
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    const k = Math.floor(t / 0.9)
+    const into = t - k * 0.9
+    const to = notes[k % notes.length]
+    if (into < 1 / RATE) from = notes[(k + notes.length - 1) % notes.length]
+    const slide = into < 0.12 ? from * (to / from) ** (into / 0.12) : to
+    const hz = slide * 2 ** ((into > 0.15 ? 0.4 * Math.sin(2 * Math.PI * 5.5 * (into - 0.15)) : 0) / 12)
+    phase += (2 * Math.PI * hz) / RATE
+    const low = (2 / Math.PI) * Math.asin(Math.sin(2 * Math.PI * bass[Math.floor(t / 1.8) % bass.length] * t))
+    out[i] = square(phase) * (0.8 + 0.2 * Math.cos(2 * Math.PI * 3 * t)) + 0.5 * low
   }
   return toDb(out, db, rms(out))
 }

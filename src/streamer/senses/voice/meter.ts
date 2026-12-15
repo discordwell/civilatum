@@ -3,8 +3,10 @@
 //
 // Talking is a voice, not a sound. A hop counts only when it is over the room, voiced (periodic, pitch 75..500 Hz),
 // and its pitch glides the way a voice's intonation does. Keyboard and mouse clicks are not periodic. Game music is
-// periodic, but a note holds its pitch (a held note, or a vibrato around a held centre), and the notes of a tune sit
-// on a grid of semitones. A voice glides through every pitch in between. Measured in bench/README.md.
+// periodic, but it gives itself away over a second or two: notes held or sung round a held centre, pitches on a grid
+// of semitones, a drone whose level never moves, the odd-only harmonics of a square wave. Each hop adds its evidence to
+// a running sum of music against voice; while the sum says music nothing is voice, and while it says voice every voiced
+// hop of the talker is, the flat stretches of a word included. Measured in bench/README.md.
 import { HOP_MS, type Hop } from './dsp'
 import type { Calibration, VoiceEvent, VoiceReading } from './types'
 
@@ -41,16 +43,68 @@ export const VOICE_TUNING = {
   toneShare: 0.4,
   // Semitone grid: the voiced pitches of the last second as phases on a one-semitone circle. Notes of a tune sit on
   // the grid, so their phases agree (resultant 0.45 or more in 66..90% of music hops); a voice's spread round the
-  // circle (0..4% of clean speech hops). While the last second sounds like music, no hop is voice.
+  // circle (0..4% of clean speech hops). Held pitches and the grid are evidence of music, not a veto on their own: a
+  // flat-voiced word holds its pitch too.
   gridWindowHops: 100,
   gridMinHops: 15,
   gridShare: 0.45,
-  // Talk starts when 5 of the last 10 hops are voice and their pitch moved past the held sliver (a tone's first notes
-  // do not start talk), and ends 400 ms after the last voice hop.
+  // Talk starts when 5 of the last 10 hops are voice (4 while the evidence says voice: a one-word yell) and their pitch
+  // moved past the held sliver (a tone's first notes do not start talk), and ends 400 ms after the last voice hop.
   onsetWindowHops: 10,
   onsetVoiceHops: 5,
+  onsetVoiceHopsInVoice: 4,
   onsetSpreadSemitones: 0.15,
   hangoverMs: 400,
+  // Music against voice: a sum of each hop's evidence (log odds, music positive), leaking toward 0 and kept within
+  // +-30. Over 10 it is music: no hop is voice. Under -10 it is a voice: any voiced hop near the talker's pitch is, and
+  // near their level when it would start new talk. The weights are about the log odds measured on the bench clips
+  // (fix-voice-r2 notes), shrunk toward 0. Evidence a hop gives:
+  evidenceGlide: -1.5, //       voiced and gliding like a voice (22% of speech hops, 0.2..5% of music's)
+  evidenceVoiced: -0.7, //      voiced, not gliding: a vowel's steady part
+  evidenceHeld: 0.5, //         ...or in half a second of held pitches (above)
+  evidenceGrid: 1, //           ...or on the semitone grid
+  evidenceInstrument: 1, //     ...or in a run that held its centre
+  evidenceUnderFloor: 0.5, //   periodic but under the room's floor: a quiet music bed
+  evidenceNoise: 1.5, //        active and unvoiced for 250 ms and more: drums, a pad; a consonant is shorter
+  noiseHops: 25,
+  // A note: periodic hops within 0.8 semitones of a running centre, across gaps of up to 80 ms where the pitch is
+  // another instrument's, three at once (a tune over a bass); 30 ms with no pitch at all (a consonant) ends every note.
+  // Past 400 ms it is a held note, which speech almost never makes (1..5% of voiced hops; a lead with vibrato
+  // 25..31%). Its evidence replaces the hop's own.
+  noteBand: 0.8,
+  noteGapHops: 8,
+  noteBreakHops: 3,
+  noteHops: 40,
+  evidenceLongNote: 2,
+  // A steady tone: 200 ms of unbroken voicing whose level stays within 3 dB. Speech moves 3 dB in 97..99% of such
+  // stretches; a sound chip's drone or a held synth note does not.
+  steadyHops: 20,
+  steadyDb: 3,
+  evidenceSteady: 2,
+  // Odd harmonics only (Hop.evenOddDb): a square or triangle wave. Speech goes under -25 dB on 2% of voiced hops, under
+  // -30 dB on 1%; a chiptune lead on 50..75%.
+  oddHarmonics: [
+    [-30, 2.5],
+    [-25, 1.5],
+    [-20, 0.5],
+  ] as readonly (readonly [number, number])[],
+  contextMax: 30,
+  musicContext: 10,
+  voiceContext: -10,
+  // The sum leaks back to 0 with these time constants: slowly while music sounds (it plays for minutes), faster
+  // while a voice does, and over 3 s of quiet, so a voice keeps its context across a pause between lines.
+  musicLeakMs: 4000,
+  voiceLeakMs: 1500,
+  quietLeakMs: 3000,
+  // In music, voice evidence counts only from hops 6 dB over the music's own level: a voice over the game's music is
+  // louder than the music, a tune's lead is not louder than itself.
+  overMusicDb: 6,
+  musicLevelMs: 1000,
+  // In a voice context: a voiced hop is voice within 8 semitones of the talker's pitch, without odd-only harmonics; to
+  // start new talk it must also be within 10 dB of the normal voice (a key's thock after a line is quieter).
+  voiceContextSemitones: 8,
+  voiceContextOddDb: -25,
+  voiceContextUnderNormalDb: 10,
   envelopeMs: 150, // loudness: power smoothed over about a syllable
   defaultNormalDb: -30, // a normal voice at an ordinary microphone, before any talk is heard
   // Before calibration the normal voice is learned: the median level of the last 3 s of talk at the usual pitch (the
@@ -132,6 +186,13 @@ export class VoiceMeter {
   private gridY = 0
   private gridVoiced = 0
   private musicNow = false // either test says music is sounding: held pitches, or pitches on a semitone grid
+  // Music against voice (see VOICE_TUNING): the evidence sum, and what feeds it.
+  private music = 0
+  private musicDb = -100 // the music's own level while the sum says music
+  private noiseRun = 0 // active unvoiced hops in a row
+  private aperiodicRun = 0 // hops in a row with no pitch at all
+  private readonly steadyLevels: number[] = [] // levels of the last hops of unbroken voicing
+  private notes: { centre: number; hops: number; start: number; last: number }[] = []
   private readonly onsetPitch: number[] = [] // voiced pitch of the hops in the onset window, NaN when unvoiced
   private lastVoiceMs = -Infinity
   private readonly voiceAt: number[] = [] // times of the voice hops in the onset window
@@ -228,7 +289,7 @@ export class VoiceMeter {
     const periodic = h.db > T.activeMinDb && h.f0 > 0 && h.clarity >= T.voicedClarity
     const voiced = periodic && active
     const st = periodic ? semis(h.f0) : NaN
-    const voice = this.voiceHops(now, periodic, voiced, st)
+    const voice = this.voiceHops(now, h, active, periodic, voiced, st)
 
     // Once talk is under way any voiced hop tells the voice's pitch, the short runs of a strained yell included.
     if (!voice.length && voiced && this.talking && !this.musicNow) this.recentPitch.push({ ms: now, st })
@@ -243,7 +304,8 @@ export class VoiceMeter {
     if (this.onsetPitch.length > T.onsetWindowHops) this.onsetPitch.shift()
 
     // Talk spurts.
-    if (!this.talking && this.voiceAt.length >= T.onsetVoiceHops && !this.heldOnset()) {
+    const onsetHops = this.music < T.voiceContext ? T.onsetVoiceHopsInVoice : T.onsetVoiceHops
+    if (!this.talking && this.voiceAt.length >= onsetHops && !this.heldOnset()) {
       this.talking = true
       this.talkFrom = this.voiceAt[0] - HOP_MS
       this.spurtYelled = false
@@ -332,7 +394,7 @@ export class VoiceMeter {
    * The hops that become voice with this one: none; this hop; or, when its run first glides like a voice, the run's
    * last five hops at once (the glide was measured across them), so talk can start on the first syllable.
    */
-  private voiceHops(now: number, periodic: boolean, voiced: boolean, st: number): RunHop[] {
+  private voiceHops(now: number, h: Hop, active: boolean, periodic: boolean, voiced: boolean, st: number): RunHop[] {
     // The run is the sound in front: voiced hops over the floor, so a hum under the floor does not join a key's thock.
     const runStep = Math.abs((voiced ? st : NaN) - this.prevRunSt)
     this.prevRunSt = voiced ? st : NaN
@@ -381,10 +443,90 @@ export class VoiceMeter {
       this.runInstrument = true
     }
     const glide = n >= T.glideHops ? Math.abs(r[n - 1].st - r[n - T.glideHops].st) / (T.glideHops - 1) : NaN
-    if (!voiced || this.musicNow || this.runInstrument || !(glide >= T.glideSemitones)) return []
+    const gliding = voiced && !this.runInstrument && glide >= T.glideSemitones
+
+    const evidence = this.musicEvidence(h, active, periodic, voiced, st, gliding, held, onGrid)
+    const leakMs = !active ? T.quietLeakMs : this.music > 0 ? T.musicLeakMs : T.voiceLeakMs
+    this.music = Math.max(-T.contextMax, Math.min(T.contextMax, this.music * Math.exp(-HOP_MS / leakMs) + evidence))
+    if (this.music > T.musicContext) return []
+    if (this.music < T.voiceContext && voiced && this.talkerLike(h, st)) {
+      this.runVoice = true
+      return [r[n - 1]]
+    }
+    if (!gliding) return []
     const firstGlide = !this.runVoice
     this.runVoice = true
     return firstGlide ? r.slice(-T.glideHops) : [r[n - 1]]
+  }
+
+  /** What this hop says about music against voice (positive: music). Keeps the notes, noise run, steady levels and
+   *  the music's level up to date. */
+  private musicEvidence(
+    h: Hop,
+    active: boolean,
+    periodic: boolean,
+    voiced: boolean,
+    st: number,
+    gliding: boolean,
+    held: boolean,
+    onGrid: boolean,
+  ): number {
+    const i = this.hops
+    this.aperiodicRun = periodic ? 0 : this.aperiodicRun + 1
+    if (this.aperiodicRun >= T.noteBreakHops) this.notes.length = 0
+    this.notes = this.notes.filter((x) => i - x.last <= T.noteGapHops)
+    let note: (typeof this.notes)[number] | undefined
+    if (periodic) {
+      note = this.notes.find((x) => Math.abs(st - x.centre) <= T.noteBand)
+      if (!note) {
+        note = { centre: st, hops: 0, start: i, last: i }
+        this.notes.push(note)
+        if (this.notes.length > 3) this.notes.shift()
+      }
+      note.hops++
+      note.centre += (st - note.centre) / Math.min(note.hops, 20)
+      note.last = i
+    }
+    this.noiseRun = active && !periodic ? this.noiseRun + 1 : 0
+    if (periodic) {
+      this.steadyLevels.push(h.db)
+      if (this.steadyLevels.length > T.steadyHops) this.steadyLevels.shift()
+    } else this.steadyLevels.length = 0
+    const steady =
+      voiced &&
+      this.steadyLevels.length === T.steadyHops &&
+      Math.max(...this.steadyLevels) - Math.min(...this.steadyLevels) < T.steadyDb
+
+    // The music's own level, so a voice over it can be told by being louder: learned from the hops that are not much
+    // louder than it while the sum says music, and sinking to the room's floor while it does not, faster in quiet.
+    const bed = this.floor + T.activeOverFloorDb
+    if (this.music > 0) {
+      this.musicDb = Math.max(this.musicDb, bed)
+      if (active && h.db < this.musicDb + T.overMusicDb) this.musicDb += (h.db - this.musicDb) * alpha(T.musicLevelMs)
+    } else this.musicDb += (bed - this.musicDb) * alpha(T.quietLeakMs)
+    if (!active) this.musicDb += (bed - this.musicDb) * alpha(T.musicLevelMs)
+    const overMusic = this.music <= 0 || h.db >= this.musicDb + T.overMusicDb
+
+    const odd = voiced ? T.oddHarmonics.find(([db]) => h.evenOddDb < db) : undefined
+    const evidence = (odd ? odd[1] : 0) + (steady ? T.evidenceSteady : 0)
+    if (note && i - note.start >= T.noteHops) return evidence + T.evidenceLongNote
+    if (!voiced) {
+      if (periodic) return evidence + T.evidenceUnderFloor
+      return evidence + (this.noiseRun >= T.noiseHops ? T.evidenceNoise : 0)
+    }
+    if (gliding) return evidence + (overMusic ? T.evidenceGlide : 0)
+    if (held) return evidence + T.evidenceHeld
+    if (onGrid) return evidence + T.evidenceGrid
+    if (this.runInstrument) return evidence + T.evidenceInstrument
+    return evidence + (overMusic ? T.evidenceVoiced : 0)
+  }
+
+  /** In a voice context, whether a voiced hop is the talker's: near their pitch, not a square wave, and to start new
+   *  talk near their level. */
+  private talkerLike(h: Hop, st: number): boolean {
+    if (h.evenOddDb < T.voiceContextOddDb) return false
+    if (!Number.isNaN(this.pitchRef) && Math.abs(st - this.pitchRef) > T.voiceContextSemitones) return false
+    return this.talking || h.db >= this.normalDb - T.voiceContextUnderNormalDb
   }
 
   /** Whether the voiced hops in the onset window, past the first, sit within a sliver of one pitch: a tone starting. */

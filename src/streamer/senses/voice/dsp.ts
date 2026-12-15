@@ -11,6 +11,9 @@ export interface Hop {
   readonly f0: number
   /** How periodic the best pitch candidate is, 0..1 (normalized square difference at that lag). */
   readonly clarity: number
+  /** Power in the even harmonics (2, 4, 6) of `f0` over the odd ones (1, 3, 5), in dB; 0 when unvoiced. A square or
+   *  triangle wave, the sound of chiptune, has no even harmonics (-25 dB and under); a voice has them (around 0). */
+  readonly evenOddDb: number
 }
 
 export const HOP_MS = 10
@@ -18,6 +21,9 @@ const PITCH_RATE = 8000 // pitch is found on the audio low-passed and decimated 
 const PITCH_WINDOW_SEC = 0.04 // two periods of the lowest pitch, and then some
 export const PITCH_MIN_HZ = 75
 export const PITCH_MAX_HZ = 500
+// The period search runs up to here, so a tone above the voice's range is found at its own period and reported as
+// unvoiced, instead of at twice its period, where it would read as a voice an octave down.
+const SEARCH_MAX_HZ = 1000
 const PITCH_GATE_DB = -70 // quieter hops are not worth a pitch search
 const VOICED_CLARITY = 0.5 // below this a candidate is not reported at all; the meter sets its own, stricter, bar
 
@@ -69,6 +75,10 @@ export class HopAnalyser {
   private readonly ring: Float32Array
   private ringPos = 0
   private readonly win: Float32Array
+  // The last 40 ms of high-passed audio at the full rate, Hann-windowed when read, for the harmonics.
+  private readonly full: Float32Array
+  private fullPos = 0
+  private readonly hann: Float32Array
   private readonly nsdf: Float32Array
   private readonly minLag: number
   private readonly maxLag: number
@@ -85,9 +95,13 @@ export class HopAnalyser {
     const w = Math.round(this.pitchRate * PITCH_WINDOW_SEC)
     this.ring = new Float32Array(w)
     this.win = new Float32Array(w)
-    this.minLag = Math.floor(this.pitchRate / PITCH_MAX_HZ)
+    this.minLag = Math.max(2, Math.floor(this.pitchRate / SEARCH_MAX_HZ))
     this.maxLag = Math.ceil(this.pitchRate / PITCH_MIN_HZ)
     this.nsdf = new Float32Array(this.maxLag + 2)
+    const fullLen = Math.round(sampleRate * PITCH_WINDOW_SEC)
+    this.full = new Float32Array(fullLen)
+    this.hann = new Float32Array(fullLen)
+    for (let i = 0; i < fullLen; i++) this.hann[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / fullLen)
   }
 
   /** Feeds samples (-1..1); calls `onHop` once per completed 10 ms hop, in order. */
@@ -99,6 +113,8 @@ export class HopAnalyser {
       this.hpX = x
       this.hpY = hp
       this.sumSq += hp * hp
+      this.full[this.fullPos] = hp
+      this.fullPos = (this.fullPos + 1) % this.full.length
       const a = x < 0 ? -x : x
       if (a > this.peak) this.peak = a
       const lp = this.lp2.step(this.lp1.step(hp))
@@ -110,12 +126,33 @@ export class HopAnalyser {
       if (++this.n === this.hopLen) {
         const db = 10 * Math.log10(this.sumSq / this.n + 1e-12)
         const [f0, clarity] = db > PITCH_GATE_DB ? this.pitch() : [0, 0]
-        onHop({ db, peak: this.peak, f0, clarity })
+        onHop({ db, peak: this.peak, f0, clarity, evenOddDb: f0 > 0 ? this.evenOdd(f0) : 0 })
         this.sumSq = 0
         this.peak = 0
         this.n = 0
       }
     }
+  }
+
+  /** Goertzel at the first six harmonics of `f0` over the last 40 ms. */
+  private evenOdd(f0: number): number {
+    const n = this.full.length
+    let even = 1e-12
+    let odd = 1e-12
+    for (let k = 1; k <= 6; k++) {
+      const c = 2 * Math.cos((2 * Math.PI * k * f0) / this.sampleRate)
+      let s1 = 0
+      let s2 = 0
+      for (let i = 0, j = this.fullPos; i < n; i++, j = j + 1 === n ? 0 : j + 1) {
+        const s0 = this.full[j] * this.hann[i] + c * s1 - s2
+        s2 = s1
+        s1 = s0
+      }
+      const power = s1 * s1 + s2 * s2 - c * s1 * s2
+      if (k % 2) odd += power
+      else even += power
+    }
+    return 10 * Math.log10(even / odd)
   }
 
   /**

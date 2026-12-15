@@ -1,6 +1,19 @@
 // The voice meter, fed synthesized microphone audio through the same analyser the browser uses.
 import { describe, expect, it } from 'vitest'
-import { concat, hum, keyboard, listen, mix, music, room, share, slidingNotes, vibratoLead, voice } from './test/synth'
+import {
+  chiptuneLead,
+  concat,
+  hum,
+  keyboard,
+  listen,
+  mix,
+  music,
+  room,
+  share,
+  slidingNotes,
+  vibratoLead,
+  voice,
+} from './test/synth'
 
 const talking = (r: { talking: boolean }) => r.talking
 const yelling = (r: { yelling: boolean }) => r.yelling
@@ -20,6 +33,16 @@ describe('talking', () => {
     for (const v of [{ f0: 95, db: -40 }, { f0: 220, db: -18 }, { f0: 140, semitones: 1, db: -30 }]) {
       const heard = listen(concat(room(1), voice(3, v)))
       expect(share(heard.between(1.3, 4), talking), JSON.stringify(v)).toBeGreaterThan(0.9)
+    }
+  })
+
+  // Regression from verify-voice-r2 (2026-12-14): text-to-speech voices read as talking 52..97% of a line (83% over
+  // 12 voices). A voice with little intonation and no jitter held its pitch, and the held-pitch test, meant for music,
+  // broke its lines up.
+  it('reads a smooth voice with little intonation as talking, as text-to-speech or a monotone talker speaks', () => {
+    for (const f0 of [110, 200]) {
+      const heard = listen(concat(room(1), voice(4, { f0, semitones: 2, jitter: 0, seed: 3 }), room(1)))
+      expect(share(heard.between(1.3, 5), talking), `f0 ${f0}`).toBeGreaterThan(0.9)
     }
   })
 
@@ -48,6 +71,14 @@ describe('talking', () => {
     const heard = listen(concat(room(1), vibratoLead(8)))
     expect(share(heard.between(1, 9), talking)).toBeLessThan(0.25)
     expect(share(heard.between(3, 9), talking)).toBeLessThan(0.05)
+  })
+
+  // Regression from verify-voice-r2 (2026-12-14): the Pixel Dungeon soundtrack, a lead that slides into its notes and
+  // sings them with vibrato, read as talking 61..71% of the time.
+  it('does not read a singing chiptune lead as talking once it has heard a few of its notes', () => {
+    const heard = listen(concat(room(1), chiptuneLead(10)))
+    expect(share(heard.between(1, 11), talking)).toBeLessThan(0.2)
+    expect(share(heard.between(3, 11), talking)).toBeLessThan(0.05)
   })
 
   it('does not read music whose every note slides into pitch as talking', () => {
