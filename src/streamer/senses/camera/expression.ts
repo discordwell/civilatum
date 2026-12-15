@@ -191,7 +191,7 @@ export type Reading = {
   scores: Scores
   /** The smoothed size of each expression, 0..1. */
   strengths: Strengths
-  /** 0..1: how much the face has been moving lately. */
+  /** 0..1: how much the face has been moving lately (see MoodTracker's trackEnergy). */
   energy: number
   /** A face has been in view within the last `lostAfterMs`. */
   present: boolean
@@ -227,10 +227,12 @@ export type TrackerOptions = {
 
 /**
  * The spike tuned the filters on its dev reel: 250 ms and a 400 ms dwell cut label blips from 20.9 to 1.4 a minute.
- * Talking faces measured energy 0.24 and up, still pictures 0.004 to 0.09 (at 15 readings a second), so 0.12 splits
- * them. A face that stops moving falls under it in about 4 s, and reads bored about 4 s after that, near the 10 s the
- * game gives a keyboard player's face (stream.md section 4). `big` 0.5 is the owner's rule (SPEC section 6): only a
- * mugged expression counts, a grin 0.45 over rest or brows 0.3 down.
+ * Energy was measured on the spike's recorded readings of its dev and test reels at 28, 14 and 9 readings a second,
+ * and reads the same at every rate. Its 288 talking clips, each played back and forth for 20 s, stayed above 0.10
+ * (median 0.58) and never read bored. The bored stills MediaPipe finds settle at 0.002 to 0.09. A face that stops
+ * moving falls under 0.12 within about 3 s and reads bored 8 to 10 s after it stopped, near the 10 s the game gives a
+ * keyboard player's face (stream.md section 4). `big` 0.5 is the owner's rule (SPEC section 6): only a mugged
+ * expression counts, a grin 0.45 over rest or brows 0.3 down.
  */
 export const DEFAULT_OPTIONS: TrackerOptions = {
   fastMs: 250, slowMs: 1200, enter: 0.5, exit: 0.3, dwellMs: 400, lostAfterMs: 600,
@@ -242,6 +244,17 @@ export const DEFAULT_OPTIONS: TrackerOptions = {
 
 /** A newly seen face starts with this energy, so a face is not called still before it has had time to move. */
 const START_ENERGY = 0.25
+/** Energy reads the face's motion over this much of the recent past, ms. */
+const MOTION_WINDOW_MS = 1000
+/** Fewer readings than this in the window say too little about its spread. */
+const MOTION_MIN_READINGS = 5
+/** Time constant of the filter on energy, ms: it bridges a pause between two sentences. */
+const ENERGY_MS = 1500
+/** The spread of the motion signals that counts as full energy. Talking faces spread about 0.3 (median). */
+const FULL_SPREAD = 0.5
+
+/** What talking, reacting and moving the head change: mouth, brows, and the head's angles in units of 30 degrees. */
+const motionOf = (f: Features) => [f.smile, f.browDown, f.browInnerUp, f.jawOpen, f.yaw / 30, f.pitch / 30, f.roll / 30]
 
 /** Follows one player over time: smooths the scores, holds a mood against flicker, and tracks the resting face. */
 export class MoodTracker {
@@ -254,7 +267,8 @@ export class MoodTracker {
   private challenger: { mood: Mood; at: number } | null = null
   private lastT: number | null = null
   private lastFace: number | null = null
-  private prev: Features | null = null
+  /** The motion signals of the readings in the last MOTION_WINDOW_MS. */
+  private recent: { t: number; motion: number[] }[] = []
   private energy = 0
   private stillFor = 0
 
@@ -288,7 +302,7 @@ export class MoodTracker {
         this.smooth = { ...ZERO }
         this.size = { happy: 0, frustrated: 0 }
         this.challenger = null
-        this.prev = null
+        this.recent = []
         this.energy = 0
         this.stillFor = 0
       }
@@ -299,8 +313,11 @@ export class MoodTracker {
     // machine stalling, not the player leaving: the filters and the dwell carry on across it.
     const back = this.lastFace === null || this.mood === 'away'
     this.lastFace = frame.t
-    if (back) this.energy = START_ENERGY
-    this.trackEnergy(f, back ? 0 : dt)
+    if (back) {
+      this.energy = START_ENERGY
+      this.recent = []
+    }
+    this.trackEnergy(f, frame.t, back ? 0 : dt)
     const raw = scoresOf(f, this.base, ramp(this.stillFor, o.stillMs[0], o.stillMs[1]))
     const size = strengthOf(f, this.base)
     const fast = back ? 1 : 1 - Math.exp(-dt / o.fastMs)
@@ -318,19 +335,30 @@ export class MoodTracker {
     return this.reading(frame.t)
   }
 
-  private trackEnergy(f: Features, dt: number) {
-    if (this.prev && dt > 0) {
-      const p = this.prev
-      const motion = Math.abs(f.smile - p.smile) + Math.abs(f.browDown - p.browDown) +
-        Math.abs(f.browInnerUp - p.browInnerUp) + Math.abs(f.jawOpen - p.jawOpen) +
-        (Math.abs(f.yaw - p.yaw) + Math.abs(f.pitch - p.pitch) + Math.abs(f.roll - p.roll)) / 30
-      const rate = clamp01(motion / (dt / 1000) / 2)
-      this.energy += (rate - this.energy) * (1 - Math.exp(-dt / 3000))
-      const o = this.options
-      if (this.energy < o.stillBelow) this.stillFor += dt
-      else if (this.energy > o.stillBelow * 1.3) this.stillFor = 0
+  /**
+   * Energy is how widely the motion signals spread over the last second: their standard deviations, summed. A spread
+   * does not depend on how many readings a second arrive. A speed per reading did: a still image's tracker jitter is
+   * new in every reading, so it counted twice as much at 30 readings a second as at 15, and a still face read as
+   * moving on a fast machine.
+   */
+  private trackEnergy(f: Features, t: number, dt: number) {
+    const w = this.recent
+    w.push({ t, motion: motionOf(f) })
+    while (w[0].t < t - MOTION_WINDOW_MS) w.shift()
+    if (dt <= 0 || w.length < MOTION_MIN_READINGS) return
+    let spread = 0
+    for (let k = 0; k < w[0].motion.length; k++) {
+      let mean = 0
+      for (const r of w) mean += r.motion[k]
+      mean /= w.length
+      let square = 0
+      for (const r of w) square += (r.motion[k] - mean) ** 2
+      spread += Math.sqrt(square / w.length)
     }
-    this.prev = f
+    this.energy += (clamp01(spread / FULL_SPREAD) - this.energy) * (1 - Math.exp(-dt / ENERGY_MS))
+    const o = this.options
+    if (this.energy < o.stillBelow) this.stillFor += dt
+    else if (this.energy > o.stillBelow * 1.3) this.stillFor = 0
   }
 
   /** How big the mood's expression is now. */

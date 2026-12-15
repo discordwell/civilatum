@@ -3,7 +3,7 @@ import {
   B, BLENDSHAPES, MoodTracker, POPULATION_BASELINE, baselineOf, features,
   type Baseline, type Blendshape, type FaceFrame,
 } from './expression'
-import { loadReel, type ReelSegment } from './fixtures/reel'
+import { loadFullRate, loadReel, type FullRateClip, type ReelSegment } from './fixtures/reel'
 import type { FaceMood } from './types'
 
 const reel = loadReel()
@@ -140,6 +140,42 @@ describe('the classifier on recorded faces (16 held-out actors, 15 readings a se
     expect(play(stillSmile, 20_000)).not.toContain('bored')
     for (const talking of crema.filter((s) => s.kind === 'test' && s.truth === 'neutral'))
       expect(play(talking, 20_000)).not.toContain('bored')
+  })
+})
+
+describe('a still face, recorded at the full reading rate', () => {
+  const clips = loadFullRate()
+  const talking = clips.find((c) => c.set === 'crema')!
+  const rest = baselineOf(talking.frames.map((f) => features(f.blend, f.head)))
+
+  /** Plays `clip` back and forth from `from` for `ms`, every `every`th reading, and returns each mood with its time. */
+  function play(tracker: MoodTracker, clip: FullRateClip, from: number, ms: number, every: number) {
+    const order = [...clip.frames, ...[...clip.frames].reverse()].filter((_, i) => i % every === 0)
+    const out: { at: number; mood: FaceMood }[] = []
+    for (let i = 0, at = from; at < from + ms; i++, at += clip.frameMs * every) {
+      const f = order[i % order.length]
+      out.push({ at, mood: tracker.push({ t: at, blend: f.blend, head: f.head }).mood! })
+    }
+    return out
+  }
+
+  it('reads bored within 12 s of the talking stopping, at 28, 14 and 9 readings a second', () => {
+    // Tracker jitter on a still image is new in every reading. Energy read as a speed per reading counted it twice as
+    // often at 30 readings a second as at 15, and in Chrome ABoredChild and Fed_up never read bored on a fast machine.
+    const late: string[] = []
+    for (const still of clips.filter((c) => c.set === 'stills'))
+      for (const every of [1, 2, 3]) {
+        const tracker = new MoodTracker(rest)
+        play(tracker, talking, 0, 4000, every)
+        const bored = play(tracker, still, 4000, 12_000, every).find((r) => r.mood === 'bored')
+        if (!bored) late.push(`${still.clip} at ${Math.round(1000 / (still.frameMs * every))} a second`)
+      }
+    expect(late).toEqual([])
+  })
+
+  it('never reads the actor talking as bored, at any of those rates', () => {
+    for (const every of [1, 2, 3])
+      expect(play(new MoodTracker(rest), talking, 0, 20_000, every).map((r) => r.mood)).not.toContain('bored')
   })
 })
 
