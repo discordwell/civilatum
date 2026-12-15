@@ -144,6 +144,7 @@ export function createFakeVoice({ script, loop = true, outcome = 'running', cloc
       liveliness: t - livelyAt <= LIVELY_MS ? lively : 0,
       pitchHz: nowTalking ? (yelling ? 190 : 140) : null,
       db: level > 0 ? Math.round((NORMAL_DB + over) * 10) / 10 : FLOOR_DB,
+      peakDb: level > 0 ? Math.round((NORMAL_DB + over + 3) * 10) / 10 : FLOOR_DB,
       floorDb: FLOOR_DB,
       normalDb: NORMAL_DB,
       calibrated: cal.phase === 'done',

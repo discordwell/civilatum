@@ -22,8 +22,11 @@ export interface VoiceReading {
   readonly liveliness: number
   /** The voice's pitch over the last 150 ms, in Hz; null when no voice was heard in that time. */
   readonly pitchHz: number | null
-  /** The current level, the room's noise floor and the normal voice, in dB below full scale, for meters and tuning. */
+  /** The current level, the room's noise floor and the normal voice, in dB below full scale, for meters and tuning.
+   *  `db` is smoothed over about a syllable, so it takes a second to fall after a line ends; `peakDb` is the loudest
+   *  10 ms since the last reading, so it says whether anything is sounding now. */
   readonly db: number
+  readonly peakDb: number
   readonly floorDb: number
   readonly normalDb: number
   /** Whether `normalDb` came from a "say hi to chat" calibration, or is the default the meter learns as you talk. */

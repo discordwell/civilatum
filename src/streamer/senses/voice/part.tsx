@@ -213,8 +213,10 @@ const pct = (db: number) => `${Math.max(0, Math.min(100, ((db - DB_LO) / -DB_LO)
 function LiveMeter({ reading, running, history }: { reading: VoiceReading | null; running: boolean; history: VoiceReading[] }) {
   const state = micState(reading, !running)
   const r = reading
-  // Sound well over the room that is not talk (typing, music) is named, so nobody wonders why it does not count.
-  const heard = state === 'quiet' && r !== null && r.db > r.floorDb + 20
+  // Sound well over the room that is not talk (typing, music) is named, so nobody wonders why it does not count. It is
+  // judged on the peaks of the last 300 ms, not the smoothed level, which takes a second to fall after a line ends.
+  const recent = history.slice(-6)
+  const heard = state === 'quiet' && r !== null && recent.some((h) => h.peakDb > r.floorDb + 20)
   return (
     <section className="sv-card sv-live" data-state={heard ? 'heard' : state}>
       <h2>Live</h2>

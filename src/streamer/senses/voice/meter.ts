@@ -115,6 +115,7 @@ export class VoiceMeter {
   private readonly floorRing: number[] = [] // the 30 ms level of the last floorWindowHops hops
   private envPower = 0
   private env = -100
+  private peakDb = -Infinity // the loudest hop since the last reading
   // The current run of voiced hops, its newest hops last.
   private prevSt = NaN
   private prevRunSt = NaN
@@ -217,6 +218,7 @@ export class VoiceMeter {
     const active = h.db > this.floor + T.activeOverFloorDb && h.db > T.activeMinDb
     this.envPower += (10 ** (h.db / 10) - this.envPower) * alpha(T.envelopeMs)
     this.env = 10 * Math.log10(this.envPower + 1e-12)
+    this.peakDb = Math.max(this.peakDb, h.db)
 
     // Periodic: a pitch, whatever the floor. The run, tone and grid tests listen to everything periodic, so music they
     // must recognize is heard even where it has become the floor; only a hop over the floor can be voice.
@@ -313,11 +315,13 @@ export class VoiceMeter {
         liveliness: this.lively,
         pitchHz: Number.isNaN(pitchNow) ? null : Math.round(100 * 2 ** (pitchNow / 12)),
         db: round1(this.env),
+        peakDb: round1(this.peakDb),
         floorDb: round1(this.floor),
         normalDb: round1(this.normalDb),
         calibrated: this.calibrated,
       }
       this.out.push({ type: 'reading', reading: this.last })
+      this.peakDb = -Infinity
     }
   }
 
