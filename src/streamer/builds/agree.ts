@@ -210,6 +210,7 @@ function sightOf(s: DriveState, f: Frame, bug: BugId, mem: Memory): { sight: Sig
       return fromHud(rose ? 'clear' : 'none', rose ? 'fuel gauge climbing' : `fuel gauge ${pct}%`)
     }
     case 'hornStuck': {
+      // Its dark third is 20 ticks.
       if (hud) mem.honkAt = s.t
       const blinking = s.phase === 'drive' && s.t - mem.honkAt <= 1 / 3 + 1e-6
       return { sight: blinking ? 'clear' : 'none', why: hud ?? (blinking ? 'HONK between blinks' : 'no HONK') }

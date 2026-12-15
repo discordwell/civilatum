@@ -481,6 +481,8 @@ export interface DriveState {
   startZ: number
   lastNearMiss: number
   hornOn: boolean
+  /** When the horn last started sounding: its bubble's blink starts lit, so the first HONK shows the tick it does. */
+  hornAt: number
   /** Runtime bits that only bug switches use. */
   glitch: {
     /** spinForever: yaw rate the car keeps after landing. */

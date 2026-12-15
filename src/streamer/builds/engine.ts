@@ -112,6 +112,7 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
     startZ: world.spawn.pos[2],
     lastNearMiss: -9,
     hornOn: false,
+    hornAt: 0,
     glitch: {
       spin: 0,
       noGravity: false,
@@ -192,7 +193,9 @@ function tick(s: DriveState, input: DriveInput): void {
   }
   const car = s.car
   const prev: Vec3 = [...car.pos]
-  s.hornOn = input.horn || on(s, 'hornStuck')
+  const horn = input.horn || on(s, 'hornStuck')
+  if (horn && !s.hornOn) s.hornAt = s.t
+  s.hornOn = horn
   // cameraStuck shows once the car is far enough from the spawn to look smaller than the chase camera ever draws it:
   // 8 m out it is 18 m from the stuck eye, against 8.5 m behind it when followed.
   if (on(s, 'cameraStuck') && Math.hypot(car.pos[0] - s.spawn.pos[0], car.pos[2] - s.spawn.pos[2]) > 8) {

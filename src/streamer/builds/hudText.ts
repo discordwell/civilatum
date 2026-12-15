@@ -61,10 +61,15 @@ export const loopShows = (s: DriveState): boolean => on(s, 'voiceLoop') && subti
 /** The horn sounds while driving, and its bubble blinks HONK over the car (hornStuck is on screen all that time). */
 export const honking = (s: DriveState): boolean => s.phase === 'drive' && s.hornOn
 
-/** What the bubble over the car says this tick: the horn blinks HONK three times a second; a dog at the wheel barks. */
+/**
+ * What the bubble over the car says this tick: the horn blinks HONK three times a second from the tick it starts (so
+ * a stuck horn shows the moment the drive does); a dog at the wheel barks.
+ */
 export function bubbleWord(s: DriveState): 'HONK' | 'WOOF' | null {
   if (s.phase !== 'drive') return null
-  return honking(s) && Math.floor(s.t * 3) % 2 === 0 ? 'HONK' : dogBarks(s) ? 'WOOF' : null
+  // A third of a second is 20 ticks; the nudge keeps a sum of 1/60 s steps from landing just short of a boundary.
+  const lit = Math.floor((s.t - s.hornAt) * 3 + 1e-6) % 2 === 0
+  return honking(s) && lit ? 'HONK' : dogBarks(s) ? 'WOOF' : null
 }
 
 /** How long a toast stays up, and Flip Lot's trick popup. */
