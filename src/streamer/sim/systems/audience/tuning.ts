@@ -1,0 +1,98 @@
+/** Every number the audience runs on. Starting values; the balance bot tunes them. */
+export const AUDIENCE = {
+  // ---- interest (stream.md 5): target = 100 (1 - e^(-S / sScale)); interest moves toward it with a 12 s lag ----
+  interestTau: 12,
+  sScale: 1.1,
+  /** Interest under this, with the target under it too, is 0: the meter reads 0 and the dead-chat count runs. */
+  zeroBelow: 1,
+  /** Day 1 cannot kill the stream: interest never falls under this on day 1 (economy.md). */
+  day1Floor: 10,
+  /** Day 1 opens at 55; later days at 50 + 0.4 x (yesterday's close - 50), within 30..70. A dead stream closed at 0. */
+  day1Interest: 55,
+  carry: 0.4,
+  openMin: 30,
+  openMax: 70,
+  /** Dead chat: this long at interest 0 ends the stream and loses the rest of the day (SPEC 3). */
+  deadSec: 15,
+
+  // ---- content (stream.md 3): each source's value a second at full share ----
+  chatValue: 0.3, // just chatting
+  inboxValue: 0.2, // mail is dull
+  otherValue: 0, // clutter: panes too small to watch
+  codeBase: 0.25,
+  codeFresh: 1, // code = 0.25 + 1.0 x novelty
+  codeWearSec: 300, // novelty x e^(-share dt / 300) while on stream
+  codeRecoverPerSec: 1 / 900, // off stream, up to today's opening value
+  guestsCode: 1.7, // during the guests' visit code is worth at least this, and does not wear
+  guestsLeaveCode: 0.3, // code novelty when they leave
+  gameBase: 0.15,
+  gameBuilt: 1.8, // game = (0.15 + 1.8 p^2 x (playtesting ? 1 : 0.7)) x (0.5 + 0.5 x novelty)
+  gameWatched: 0.7,
+  gameWearSec: 240,
+  gameFloor: 0.5,
+  gachaTop: 1.6, // gacha = 1.6 (1 - e^(-rate / 0.8)) (1 + 0.2 bet) (0.7 + 0.3 novelty) (auto ? 0.85 : 1)
+  gachaRateScale: 0.8,
+  gachaBetBonus: 0.2,
+  gachaAuto: 0.85, // "he's not even clicking"
+  gachaIdleRate: 0.1, // drops a second under which the machine sits idle
+  gachaIdle: -0.3,
+  gachaWearSec: 900,
+  gachaFloor: 0.7,
+  gachaRecoverPerSec: 1 / 300,
+  overlockBase: 0.25, // overlock = (0.25 + 1.2 perf) (0.35 + 0.65 novelty)
+  overlockSkill: 1.2,
+  overlockAutopilot: -0.3,
+  overlockIdle: -0.5, // worse than an empty frame: leaving Overlock up while you type elsewhere
+  overlockWearSec: 180,
+  overlockFloor: 0.35,
+  overlockRecoverPerSec: 1 / 120,
+  adRead: 0.6, // content during an ad read
+  adReadGrin: 0.9, // while you grin through it
+
+  // ---- engagement (stream.md 4) ----
+  talkSilent: 0.45, // talk = 0.45 + 0.85 x min(talkShare, 0.75)
+  talkGain: 0.85,
+  talkCap: 0.75,
+  /**
+   * Dead air fades the talk factor to nothing over this long after the 5 s mark: a silent streamer has nothing to
+   * say, so silence alone kills a stream within a couple of minutes, whatever is on it. stream.md's S never reached
+   * 0 while something was on stream, so dead chat could not happen to a silent streamer; the brief says it must.
+   */
+  deadAirFadeSec: 45,
+  faceBase: 0.75, // face = clamp(0.75 + 0.25h + 0.07 min(swings, 3) - 0.5b - 0.4 max(0, f - 0.5), 0.4, 1.2)
+  faceHappy: 0.25,
+  faceSwing: 0.07,
+  faceSwingCap: 3,
+  faceBored: 0.5,
+  faceFrustrated: 0.4,
+  faceMin: 0.4,
+  faceMax: 1.2,
+  /** A face off stream earns no more than a neutral one: hiding the camera never pays. */
+  faceHidden: 0.75,
+  chatBase: 0.8, // chat = 0.8 + 0.3 a
+  chatGain: 0.3,
+  chatNoAsks: 0.5,
+  twoTrackGain: 0.25, // two-track = 1 + 0.25 combo credit
+  twoTrackFullBump: 3, // "HOW"
+
+  // ---- moments (stream.md 6) ----
+  reactSec: 2.5,
+  missedSize: 3, // moments this big cost interest unanswered
+  missedCost: 1.5,
+  holdSec: 3, // a reaction holds that expression on the face
+  agentMinShare: 0.3, // agent moments show only while the terminals hold this much of the frame
+
+  // ---- viewers and fans (economy.md; SPEC 4) ----
+  viewBase: 0.35, // target viewers = fans x (0.35 + 1.15 x interest / 100)
+  viewSlope: 1.15,
+  viewTauUp: 20, // viewers come back with a 20 s lag
+  viewTauDown: 10, // and leave twice as fast
+  deadViewTau: 8,
+  deadViewShare: 0.2, // at interest 0, viewers fall toward a fifth of fans
+  followRate: 0.0015, // a second, of viewers above fans, slowing toward the cap
+  unfollowRate: 0.0004, // a second, of the gap when viewers are under fans
+  deadUnfollow: 0.003, // a second of dead chat, of fans
+  fanCap: 250_000,
+  fanFloor: 2_000,
+  startFans: 40_000,
+}

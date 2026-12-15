@@ -5,6 +5,7 @@ import { StrictMode } from 'react'
 import type { ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { partName } from './partName'
+import { App } from './ui/App'
 
 const PARTS = import.meta.glob<{ default: ComponentType }>('./**/part.tsx')
 
@@ -23,5 +24,5 @@ export async function boot(root: HTMLElement): Promise<void> {
     const Part = (await PARTS[path]()).default
     return render(<Part />)
   }
-  render(<Notice>Streamer Mode is being built.</Notice>)
+  render(<App />)
 }

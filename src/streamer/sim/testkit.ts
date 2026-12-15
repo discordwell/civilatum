@@ -1,0 +1,77 @@
+// Test kit for the sim's tests: streams played through createGame / dispatch / step with a scripted player. Scripts
+// dispatch actions, as a player would, or feed a system's inputs, as a later system would.
+import { createGame, dispatch, drainOutbox, step } from './core'
+import { deskProblems } from './systems/desk'
+import type { Action, GameEvent, GameState } from './types'
+import { TICK_SEC } from './types'
+
+/** Runs before every tick. */
+export type Script = (s: GameState) => void
+
+export const newGame = (seed = 1): GameState => createGame(seed)
+
+/** Send actions, as the player. */
+export function act(s: GameState, ...actions: Action[]): void {
+  for (const a of actions) dispatch(s, a)
+}
+
+export function goLive(s: GameState): void {
+  dispatch(s, { type: 'clock/goLive' })
+}
+
+/** Tick until `done` holds or the stream ends, running `script` before each tick. Returns the events the UI saw. */
+export function playUntil(s: GameState, done: (s: GameState) => boolean, script?: Script, maxSec = 400): GameEvent[] {
+  const events = drainOutbox(s)
+  for (let i = 0; i < Math.round(maxSec / TICK_SEC) && s.clock.phase === 'live' && !done(s); i++) {
+    script?.(s)
+    step(s, TICK_SEC)
+    events.push(...drainOutbox(s))
+  }
+  return events
+}
+
+/** Play `sec` seconds of the stream (fewer if it ends first). */
+export function playSec(s: GameState, sec: number, script?: Script): GameEvent[] {
+  const until = s.clock.sec + sec - TICK_SEC / 2
+  return playUntil(s, (x) => x.clock.sec >= until, script)
+}
+
+/** Go live and play the stream to its end. */
+export function playStream(s: GameState, script?: Script): GameEvent[] {
+  goLive(s)
+  return playUntil(s, () => false, script)
+}
+
+/** From the summary to the next day's bench. */
+export function nextDay(s: GameState): void {
+  dispatch(s, { type: 'clock/nextDay' })
+}
+
+/** A script that keeps the player talking: the microphone hears speech every tick. */
+export const talking: Script = (s) => dispatch(s, { type: 'stream/voice', speaking: true, level: 0.6, yell: false })
+
+/** Run several scripts each tick. */
+export const both = (...scripts: Script[]): Script => (s) => scripts.forEach((f) => f(s))
+
+/** What is wrong with a state: numbers that are not finite or out of range, lists that grow without bound, a broken desk. */
+export function stateProblems(s: GameState): string[] {
+  const out: string[] = []
+  const walk = (v: unknown, path: string): void => {
+    if (typeof v === 'number') {
+      if (!Number.isFinite(v)) out.push(`${path} is ${v}`)
+    } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`))
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`)
+  }
+  walk(s, 's')
+  const a = s.audience
+  if (a.interest < 0 || a.interest > 100) out.push(`interest ${a.interest}`)
+  if (a.viewers < 0 || a.fans < 0) out.push('negative viewers or fans')
+  if (s.money.balance < 0 || s.money.credit < 0) out.push('negative money')
+  for (const [k, n] of Object.entries(a.novelty)) if (n < 0 || n > 1) out.push(`novelty.${k} ${n}`)
+  if (s.outbox.length > 300) out.push('outbox unbounded')
+  if (a.moments.length > 50) out.push('moments unbounded')
+  if (s.senses.talkLog.length > 200 || s.senses.faceLog.length > 400 || s.senses.heard.length > 100) out.push('a senses log is unbounded')
+  if (s.clock.sec < 0 || s.clock.sec > 360) out.push(`clock.sec ${s.clock.sec}`)
+  out.push(...deskProblems(s.desk))
+  return out
+}

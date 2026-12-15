@@ -1,0 +1,74 @@
+// Streamer Mode's screens on the fixed 1440x900 Stage (look.md section 1): one screen per phase of the run. It starts
+// the frame ticker and the live stream's keys while mounted.
+import { useEffect, useState } from 'react'
+import { fitStage } from '../../ui/kit/Stage'
+import { Root } from './Root'
+import { installKeys } from './keys'
+import { LiveScreen } from './live/LiveScreen'
+import { Bench, Ended, Paused, Summary } from './screens/Screens'
+import { pauseStream, startTicker, useGame } from './store'
+
+/** Below this stage scale chat's 12 px text comes out under 9 px: the desk asks for a bigger window (look.md 1). */
+export const MIN_READABLE_SCALE = 0.72
+
+/** The screen for the run's phase. */
+export function PhaseScreen() {
+  const s = useGame()
+  switch (s.clock.phase) {
+    case 'bench':
+      return <Bench />
+    case 'live':
+      return (
+        <>
+          <LiveScreen />
+          {s.clock.paused && <Paused s={s} />}
+        </>
+      )
+    case 'summary':
+      return <Summary />
+    case 'won':
+    case 'lost':
+      return <Ended />
+  }
+}
+
+/** A window too small to read the desk in pauses the stream and says so, once a session unless asked again. */
+function SmallWindow() {
+  const [small, setSmall] = useState(false)
+  const [anyway, setAnyway] = useState(false)
+  useEffect(() => {
+    const check = (): void => setSmall(fitStage(window.innerWidth, window.innerHeight).scale < MIN_READABLE_SCALE)
+    check()
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [])
+  const show = small && !anyway
+  useEffect(() => {
+    if (show) pauseStream()
+  }, [show])
+  if (!show) return null
+  return (
+    <div className="sm-screen sm-paused">
+      <div className="sm-card">
+        <h1>Too small</h1>
+        <p className="sm-lede">
+          This desk needs a bigger window. Make it bigger, or open it on a computer with a keyboard.
+        </p>
+        <button className="sm-btn" onClick={() => setAnyway(true)}>
+          Play anyway
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function App() {
+  useEffect(() => startTicker(), [])
+  useEffect(() => installKeys(), [])
+  return (
+    <Root>
+      <PhaseScreen />
+      <SmallWindow />
+    </Root>
+  )
+}

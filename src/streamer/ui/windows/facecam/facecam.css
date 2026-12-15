@@ -1,0 +1,153 @@
+/* The facecam: a cartoon under a soft key light, its expression tag bottom-left, the mic level bottom-right. */
+.sm-facecam {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(90% 80% at 50% 30%, #2d5157, #102429 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.sm-face {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  height: 118%;
+  width: auto;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+}
+.sm-face .sm-face-open {
+  opacity: 0;
+}
+/* Talking: the mouth opens every other beat. A step animation, so reduced motion leaves it still and closed. */
+.sm-face.talking .sm-face-open {
+  animation: sm-flap 0.26s steps(1) infinite;
+}
+.sm-face.talking .sm-face-mouth {
+  animation: sm-flap 0.26s steps(1) infinite reverse;
+}
+@keyframes sm-flap {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+.sm-face.yell {
+  animation: sm-yell 0.09s linear infinite;
+}
+@keyframes sm-yell {
+  0% {
+    transform: translate(-51%, 1px);
+  }
+  50% {
+    transform: translate(-49%, -1px);
+  }
+}
+.sm-face-away {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--sm-text-3);
+  font-weight: 650;
+  font-size: var(--t-12);
+}
+.sm-face-tag {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--sm-r-pill);
+  background: rgba(6, 15, 18, 0.78);
+  backdrop-filter: blur(8px);
+  font-weight: 700;
+  font-size: var(--t-11);
+  white-space: nowrap;
+}
+.sm-face-tag::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sm-text-3);
+}
+.sm-face-tag[data-expr='happy']::before {
+  background: var(--sm-hype-2);
+}
+.sm-face-tag[data-expr='frustrated']::before {
+  background: var(--sm-bad);
+}
+.sm-face-tag[data-expr='bored']::before {
+  background: var(--sm-cold);
+}
+.sm-face-meter {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: flex-end;
+  height: 22px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(6, 15, 18, 0.7);
+}
+.sm-face-hint {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px 0 4px;
+  border-radius: var(--sm-r-pill);
+  background: rgba(6, 15, 18, 0.78);
+  font-weight: 650;
+  font-size: var(--t-11);
+  color: var(--sm-text-2);
+  white-space: nowrap;
+}
+.sm-face-hint .sm-key {
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  color: var(--sm-text);
+}
+/* Dead air: the speech bubble with nothing in it. */
+.sm-face-dots {
+  position: absolute;
+  right: 14px;
+  top: 12px;
+  padding: 2px 10px 6px;
+  border-radius: 12px 12px 12px 3px;
+  background: #fff;
+  color: #0b1a1e;
+  font-weight: 900;
+  font-size: var(--t-18);
+  line-height: 1;
+  letter-spacing: 0.08em;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.6);
+}
+.sm-facecam.big .sm-face-tag {
+  height: 28px;
+  font-size: var(--t-14);
+  left: 14px;
+  bottom: 14px;
+}
+.sm-facecam.big .sm-face-dots {
+  font-size: var(--t-36);
+  right: 24px;
+  top: 20px;
+}
+/* The facecam part page draws each face in a sample of its window body. */
+.sm-face-sample {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--sm-r-window);
+}

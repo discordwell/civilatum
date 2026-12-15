@@ -1,0 +1,261 @@
+// The top bar (look.md section 9): 44 px of glass that nothing covers. Left to right: LIVE and the uptime, viewers,
+// interest with its 20 line and where it is heading, money and its rate, the build, the minimized windows, the four
+// layouts, the senses, and the clock.
+import { useRef, useState } from 'react'
+import { AUDIENCE, interestTarget } from '../../sim/systems/audience'
+import { clockLabel } from '../../sim/systems/clock'
+import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
+import type { GameState } from '../../sim/types'
+import { fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
+import { Icon } from '../icons'
+import { KeyCap } from '../KeyCap'
+import { buildName, iconOf, PANE_KEY, PROJECT, paneTitle } from '../panes'
+import { act } from '../store'
+import { toast } from '../toasts'
+import { MicBars } from './MicBars'
+
+/** The line chat leaves at: below it the stream bleeds (economy.md). */
+export const LEAVING_LINE = 20
+/** "Broke in" shows when the money would run out within this long at the current burn. */
+const BROKE_WARN_SEC = 60
+/** Hold a layout this long to save the current one into it, as a right-click does. */
+const HOLD_MS = 600
+
+/** Where interest is heading a second, now: toward the entertainment's target with the sim's 12 s lag. */
+export function interestRate(s: GameState): number {
+  if (s.clock.phase !== 'live') return 0
+  const a = s.audience
+  const r = (interestTarget(a.ent) - a.interest) / AUDIENCE.interestTau
+  const floor = s.clock.day === 1 ? AUDIENCE.day1Floor : 0
+  return a.interest <= floor + 1e-6 && r < 0 ? 0 : r
+}
+
+/** Seconds until the money runs out at the current net rate, or null when it is not running out. */
+export function brokeIn(s: GameState): number | null {
+  const m = s.money
+  const net = m.rate.in - m.rate.out
+  return net < -1e-6 ? m.balance / -net : null
+}
+
+function Interest({ s }: { s: GameState }) {
+  const a = s.audience
+  const live = s.clock.phase === 'live'
+  const leaving = live && a.deadSec > 0
+  const rate = interestRate(s)
+  const tone = a.interest >= 80 ? 'hot' : a.interest < LEAVING_LINE ? 'cold' : ''
+  return (
+    <span className="sm-bar-cell sm-interest" data-cell="interest">
+      <span className="sm-bar-label">Interest</span>
+      <span className={`sm-interest-bar ${tone}`}>
+        <i style={{ width: `${Math.max(0, Math.min(100, a.interest))}%` }} />
+        <b style={{ left: `${LEAVING_LINE}%` }} />
+      </span>
+      {leaving ? (
+        <span className="sm-bar-num down">Chat leaving {fmtTimer(AUDIENCE.deadSec - a.deadSec)}</span>
+      ) : (
+        <>
+          <span className="sm-bar-num">{Math.floor(a.interest)}</span>
+          <span className={`sm-bar-sub ${rate < -0.05 ? 'down' : rate > 0.05 ? 'up' : ''}`}>
+            {fmtRate(rate, false)}
+          </span>
+        </>
+      )}
+    </span>
+  )
+}
+
+function Money({ s }: { s: GameState }) {
+  const m = s.money
+  const broke = brokeIn(s)
+  const warn = broke !== null && broke < BROKE_WARN_SEC
+  const net = m.rate.in - m.rate.out
+  return (
+    <span className="sm-bar-cell" data-cell="money">
+      <span className="sm-bar-num">{fmtMoney(m.balance)}</span>
+      {warn ? (
+        <span className="sm-bar-sub down">Broke in {fmtTimer(broke)}</span>
+      ) : (
+        <span className={`sm-bar-sub ${net < -0.01 ? 'down' : net > 0.01 ? 'up' : ''}`}>{fmtRate(net, true)}</span>
+      )}
+      {m.credit > 0 && (
+        <span className="sm-credit" title="Gifted tokens, spent before money">
+          <Icon name="bolt" size={10} />
+          {fmtCompact(m.credit)}
+        </span>
+      )}
+    </span>
+  )
+}
+
+function Build({ s }: { s: GameState }) {
+  const p = Math.max(0, Math.min(1, s.audience.inputs.progress))
+  return (
+    <span className="sm-bar-cell sm-build" data-cell="build">
+      <span className="sm-bar-label">{PROJECT}</span>
+      <span className="sm-bar-stage">{buildName(s)}</span>
+      <span className="sm-build-bar">
+        <i style={{ width: `${p * 100}%` }} />
+      </span>
+      <span className="sm-bar-num">{Math.floor(p * 100)}%</span>
+    </span>
+  )
+}
+
+/** The strip shows this many chips; more minimized panes wait behind a "+N" chip, so the bar never overflows. */
+const STRIP_MAX = 3
+
+/** Minimized panes, as chips with their key number: a click restores and focuses one (look.md 5). */
+function Strip({ s }: { s: GameState }) {
+  const [more, setMore] = useState(false)
+  const panes = s.desk.windows.filter((w) => w.minimized).flatMap((w) => w.tabs)
+  if (panes.length === 0) return null
+  const shown = panes.length > STRIP_MAX + 1 ? panes.slice(0, STRIP_MAX) : panes
+  const rest = panes.slice(shown.length)
+  const restore = (p: PaneId) => () => {
+    setMore(false)
+    act({ type: 'desk/restore', pane: p })
+  }
+  return (
+    <nav className="sm-strip" aria-label="Minimized windows" data-cell="strip">
+      {shown.map((p) => (
+        <button key={p} className="sm-chip" title={`${paneTitle(p, s).title} (minimized)`} onClick={restore(p)}>
+          <span className="n">{PANE_KEY[p]}</span>
+          <Icon name={iconOf(p)} />
+        </button>
+      ))}
+      {rest.length > 0 && (
+        <button
+          className="sm-chip more"
+          title="More minimized windows"
+          aria-expanded={more}
+          onClick={() => setMore(!more)}
+        >
+          +{rest.length}
+        </button>
+      )}
+      {more && rest.length > 0 && (
+        <span className="sm-menu sm-strip-menu" role="menu">
+          {rest.map((p) => (
+            <button key={p} role="menuitem" onClick={restore(p)}>
+              <Icon name={iconOf(p)} size={14} />
+              {paneTitle(p, s).title}
+              <KeyCap pane={p} />
+            </button>
+          ))}
+        </span>
+      )}
+    </nav>
+  )
+}
+
+/** A layout as a 12x8 thumbnail: windows grey, the frame outlined red. The bench's layout picker draws these too. */
+export function Thumb({ layout }: { layout: DeskLayout }) {
+  const shown = layout.windows.filter((w) => !w.minimized && !w.tabs.includes('facecam'))
+  const f = layout.frame
+  return (
+    <span className="mini">
+      {shown.map((w, i) => (
+        <i key={i} style={{ gridArea: `${w.rect.r + 1} / ${w.rect.c + 1} / span ${w.rect.h} / span ${w.rect.w}` }} />
+      ))}
+      <i className="air" style={{ gridArea: `${f.r + 1} / ${f.c + 1} / span ${f.h} / span ${f.w}` }} />
+    </span>
+  )
+}
+
+function Presets({ s }: { s: GameState }) {
+  const held = useRef(0)
+  const save = (slot: PresetSlot): void => {
+    act({ type: 'desk/preset', slot, save: true })
+    toast({ title: `Layout saved to ${slot + 1}`, detail: 'Go live with it from the bench.', tone: 'good' })
+  }
+  return (
+    <nav className="sm-presets" aria-label="Layouts" data-cell="presets">
+      {s.desk.presets.map((layout, i) => {
+        const slot = i as PresetSlot
+        return (
+          <button
+            key={i}
+            className={`sm-preset${s.desk.lastPreset === slot ? ' on' : ''}`}
+            title={`${layout ? `Layout ${i + 1}` : 'Empty'}. Hold or right-click to save this layout here.`}
+            onPointerDown={() => {
+              window.clearTimeout(held.current)
+              held.current = window.setTimeout(() => {
+                held.current = -1
+                save(slot)
+              }, HOLD_MS)
+            }}
+            onPointerUp={() => {
+              if (held.current === -1) return
+              window.clearTimeout(held.current)
+              if (layout) act({ type: 'desk/preset', slot })
+            }}
+            onPointerLeave={() => window.clearTimeout(held.current)}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              window.clearTimeout(held.current)
+              save(slot)
+            }}
+          >
+            {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
+            <span className="k">{i + 1}</span>
+          </button>
+        )
+      })}
+    </nav>
+  )
+}
+
+function Senses({ s }: { s: GameState }) {
+  const c = s.senses.config
+  const live = s.clock.phase === 'live'
+  return (
+    <span className="sm-senses" data-cell="senses">
+      <span title={c.mic === 'off' ? 'Microphone off: talk with the Say box' : 'Microphone'}>
+        <MicBars
+          level={s.senses.voice.level}
+          talking={live && s.senses.talking}
+          bars={5}
+          height={16}
+          off={c.mic === 'off'}
+        />
+      </span>
+      <span
+        className={`sm-cam${c.camera ? '' : ' off'}`}
+        title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages'}
+      >
+        <Icon name="face" />
+      </span>
+    </span>
+  )
+}
+
+export function TopBar({ s }: { s: GameState }) {
+  const a = s.audience
+  return (
+    <header className="sm-bar">
+      <span className="sm-live-pill" data-cell="live">
+        <span className="dot" />
+        LIVE <span className="t">{fmtUptime(s.clock.sec)}</span>
+      </span>
+      <span className="sm-bar-cell" data-cell="viewers" title="Viewers">
+        <Icon name="eye" className="dim" />
+        <span className="sm-bar-num">{fmtInt(a.viewers)}</span>
+      </span>
+      <span className="sm-bar-sep" />
+      <Interest s={s} />
+      <span className="sm-bar-sep" />
+      <Money s={s} />
+      <span className="sm-bar-sep" />
+      <Build s={s} />
+      <span className="sm-bar-gap" />
+      <Strip s={s} />
+      <Presets s={s} />
+      <span className="sm-bar-sep" />
+      <Senses s={s} />
+      <span className="sm-clock" data-cell="clock">
+        <span className="sm-bar-num">{clockLabel(s.clock.sec)}</span>
+        <span className="sm-bar-label">Day {s.clock.day}, ends 12 AM</span>
+      </span>
+    </header>
+  )
+}

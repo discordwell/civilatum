@@ -1,0 +1,104 @@
+// The audience: chat's interest, the viewers it brings and the fans who come back tomorrow (SPEC section 4, from
+// stream.md sections 1 to 6 and economy.md's viewers and fans).
+import type { Source } from '../desk/types'
+import type { Expr, Via } from '../senses/types'
+
+/**
+ * What the stream's entertainment reads from systems that are not built yet. Each one sets its part through
+ * feedAudience(); until it does, the default here stands.
+ */
+export interface AudienceInputs {
+  /** Build progress p, 0..1: build points over the final tier's. Set by the build system. */
+  progress: number
+  /** The build's tier, 0..6. A new tier makes the game window fresh again. Set by the build system. */
+  tier: number
+  /** The player is playtesting the game window now (it is worth more played than watched). Set by the build system. */
+  playtesting: boolean
+  /**
+   * Gacha Gamblor: drops a second averaged over 4 s, the bet level 0..3, auto-spin on. Set by the gacha system. Until it
+   * lands, a machine on stream counts as played at a steady ball a second at the first bet.
+   */
+  gacha: { rate: number; bet: number; auto: boolean }
+  /** Overlock's report: skill over the last 8 s (0..1), autopilot, idle. Set by the Overlock system. */
+  overlock: { perf: number; autopilot: boolean; idle: boolean }
+  /** Share of the chat asks closed in the last 60 s that the player answered; null when none closed. Set by chat. */
+  asksAnswered: number | null
+  /** poteto and the OpenAI guy are in chat: code on stream is worth at least 1.7 and does not wear. Set by the inbox. */
+  guests: boolean
+  /** A sponsor's ad read is under way: content is worth 0.6, or 0.9 while you grin. Set by the inbox. */
+  adRead: boolean
+}
+
+/** Novelty, 0..1: how fresh each source still is to chat (stream.md 3). */
+export interface Novelty {
+  code: number // run-long; recovers off stream only up to today's opening value
+  game: number // fresh at each tier
+  gacha: number // fresh each morning
+  overlock: number // fresh each morning
+}
+
+/** Something viewers see happen, open for a reaction for 2.5 s (stream.md 6). */
+export interface Moment {
+  id: number
+  kind: string // what happened, in a word or two: 'jackpot', 'death', 'donation', 'agent'
+  valence: 1 | -1 // a happy thing or a bad one
+  size: number // 1 small, 2 to 3 big, 5 huge
+  at: number // clock sec
+  until: number
+  reacted: boolean
+}
+
+/** Chat's mood, by interest: under 25, 25 to 50, 50 to 75, over 75. Chat's texture follows it. */
+export type MoodBand = 0 | 1 | 2 | 3
+
+/** One stream's record, for the summary and tomorrow's bench. */
+export interface AudienceDay {
+  openInterest: number
+  openViewers: number
+  openFans: number
+  closeInterest: number
+  closeViewers: number
+  closeFans: number
+  peakViewers: number
+  liveSec: number
+  interestSec: number // interest x seconds: the day's average is interestSec / liveSec
+  viewerSec: number
+  shareSec: Record<Source, number> // seconds of the frame each source held, weighted by its share
+  moments: number
+  reacted: number
+  missed: number // big moments (size 3 or more) nobody reacted to
+  clip: { kind: string; size: number; sec: number; expr: Expr } | null // the clip of the day: the biggest moment reacted to
+}
+
+export interface AudienceState {
+  interest: number // 0..100
+  viewers: number
+  fans: number // carry over between days
+  ent: number // S, the stream's entertainment this tick
+  share: Record<Source, number> // what the frame showed this tick (onAir)
+  faceOnAir: boolean
+  novelty: Novelty
+  codeOpen: number // code novelty when today's stream opened
+  tier: number // the tier the game window's novelty last reset at
+  guestsWere: boolean // the guests were in chat last tick: their leaving refreshes code
+  deadSec: number // seconds at interest 0; 15 end the stream
+  closing: number | null // the last stream's closing interest: 0 for a dead stream
+  mood: MoodBand
+  moments: Moment[] // open reaction windows
+  inputs: AudienceInputs
+  today: AudienceDay
+  yesterday: AudienceDay | null
+}
+
+export type AudienceEvent =
+  | { type: 'audience/moment'; id: number; kind: string; valence: 1 | -1; size: number }
+  | { type: 'audience/reacted'; id: number; matched: boolean; via: Via } // a reaction landed on a moment
+  | { type: 'audience/missed'; id: number } // a big moment passed with no reaction: "no reaction??"
+  | { type: 'audience/mood'; band: MoodBand }
+  | { type: 'audience/zero' } // interest hit 0: 15 s to win chat back
+
+export interface AudienceTypes {
+  slice: AudienceState
+  action: never
+  event: AudienceEvent
+}

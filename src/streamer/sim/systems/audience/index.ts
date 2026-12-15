@@ -1,0 +1,314 @@
+// The audience system: what the frame shows, times how the player engages, is the stream's entertainment S. Interest
+// follows S within about ten seconds, viewers follow interest and leave twice as fast as they come back, and fans
+// carry the channel from day to day (SPEC 4). Moments open short windows where a reaction moves interest at once.
+import type { GameState, System } from '../../types'
+import { clamp, emit } from '../../util'
+import { endStreamSoon } from '../clock'
+import { SOURCES, noSources, onAir } from '../desk'
+import type { Source } from '../desk/types'
+import { SENSES, faceStats, holdFace, talkShare } from '../senses'
+import { AUDIENCE } from './tuning'
+import type { AudienceDay, AudienceInputs, MoodBand } from './types'
+
+export { AUDIENCE }
+
+const T = AUDIENCE
+
+export const DEFAULT_INPUTS: AudienceInputs = {
+  progress: 0,
+  tier: 0,
+  playtesting: false,
+  gacha: { rate: 1, bet: 0, auto: false },
+  overlock: { perf: 0.5, autopilot: false, idle: false },
+  asksAnswered: null,
+  guests: false,
+  adRead: false,
+}
+
+function freshDay(s: GameState): AudienceDay {
+  const a = s.audience
+  return {
+    openInterest: a.interest,
+    openViewers: a.viewers,
+    openFans: a.fans,
+    closeInterest: a.interest,
+    closeViewers: a.viewers,
+    closeFans: a.fans,
+    peakViewers: a.viewers,
+    liveSec: 0,
+    interestSec: 0,
+    viewerSec: 0,
+    shareSec: noSources(),
+    moments: 0,
+    reacted: 0,
+    missed: 0,
+    clip: null,
+  }
+}
+
+export const moodOf = (interest: number): MoodBand => (interest < 25 ? 0 : interest < 50 ? 1 : interest < 75 ? 2 : 3)
+
+/** Where viewers settle for these fans at this interest: 0.35 x fans at interest 0, 1.5 x at 100. */
+export const viewerTarget = (fans: number, interest: number): number => fans * (T.viewBase + (T.viewSlope * interest) / 100)
+
+/** Where interest settles for an entertainment S: S 0.5 gives 37, 1.0 gives 60, 1.5 gives 74. */
+export const interestTarget = (ent: number): number => 100 * (1 - Math.exp(-ent / T.sScale))
+
+export const audienceSystem: System = {
+  id: 'audience',
+  init(s) {
+    const air = onAir(s.desk)
+    s.audience = {
+      interest: T.day1Interest,
+      viewers: viewerTarget(T.startFans, T.day1Interest),
+      fans: T.startFans,
+      ent: 0,
+      share: air.share,
+      faceOnAir: air.faceOnAir,
+      novelty: { code: 1, game: 1, gacha: 1, overlock: 1 },
+      codeOpen: 1,
+      tier: 0,
+      guestsWere: false,
+      deadSec: 0,
+      closing: null,
+      mood: moodOf(T.day1Interest),
+      moments: [],
+      inputs: structuredClone(DEFAULT_INPUTS),
+      today: undefined as unknown as AudienceDay, // onDayStart sets it
+      yesterday: null,
+    }
+  },
+  onDayStart(s) {
+    const a = s.audience
+    if (s.clock.day > 1) a.yesterday = a.today
+    a.today = freshDay(s)
+  },
+  onGoLive(s) {
+    const a = s.audience
+    a.interest = s.clock.day === 1 ? T.day1Interest : clamp(50 + T.carry * ((a.closing ?? 50) - 50), T.openMin, T.openMax)
+    a.viewers = viewerTarget(a.fans, a.interest)
+    a.deadSec = 0
+    a.moments = []
+    a.novelty.gacha = 1
+    a.novelty.overlock = 1
+    a.codeOpen = a.novelty.code
+    a.mood = moodOf(a.interest)
+    seeFrame(s)
+    a.today = freshDay(s)
+  },
+  tick(s, dt) {
+    const a = s.audience
+    const now = s.clock.sec
+    seeFrame(s)
+    wear(s, dt)
+
+    // The stream's entertainment, and interest moving toward where it settles.
+    a.ent = content(s) * talkFactor(s) * faceFactor(s) * chatFactor(s) * twoTrackFactor(s)
+    const target = interestTarget(a.ent)
+    a.interest += (target - a.interest) * Math.min(1, dt / T.interestTau)
+    if (target < T.zeroBelow && a.interest < T.zeroBelow) a.interest = 0
+    a.interest = clamp(a.interest, floorOf(s), 100)
+
+    for (const m of a.moments) {
+      if (now <= m.until) continue
+      if (!m.reacted && m.size >= T.missedSize) {
+        bump(s, -T.missedCost)
+        a.today.missed++
+        emit(s, { type: 'audience/missed', id: m.id })
+      }
+    }
+    a.moments = a.moments.filter((m) => now <= m.until)
+
+    // Dead chat: 15 s at 0 ends the stream.
+    const dead = a.interest < T.zeroBelow
+    if (dead && a.deadSec === 0) emit(s, { type: 'audience/zero' })
+    a.deadSec = dead ? a.deadSec + dt : 0
+    if (a.deadSec >= T.deadSec) endStreamSoon(s, 'dead')
+
+    // Viewers follow interest, and leave twice as fast as they come back. Fans follow viewers, slowly.
+    const vTarget = dead ? a.fans * T.deadViewShare : viewerTarget(a.fans, a.interest)
+    const tau = dead ? T.deadViewTau : vTarget > a.viewers ? T.viewTauUp : T.viewTauDown
+    a.viewers += (vTarget - a.viewers) * Math.min(1, dt / tau)
+    if (dead) a.fans -= a.fans * T.deadUnfollow * dt
+    else if (a.viewers > a.fans) a.fans += T.followRate * (a.viewers - a.fans) * (1 - a.fans / T.fanCap) * dt
+    else a.fans -= T.unfollowRate * (a.fans - a.viewers) * dt
+    a.fans = clamp(a.fans, T.fanFloor, T.fanCap)
+
+    const d = a.today
+    d.liveSec += dt
+    d.interestSec += a.interest * dt
+    d.viewerSec += a.viewers * dt
+    d.peakViewers = Math.max(d.peakViewers, a.viewers)
+    for (const src of SOURCES) d.shareSec[src] += a.share[src] * dt
+    const band = moodOf(a.interest)
+    if (band !== a.mood) {
+      a.mood = band
+      emit(s, { type: 'audience/mood', band })
+    }
+  },
+  onEvent(s, ev) {
+    if (ev.type === 'desk/cut') seeFrame(s) // on the bench too: what goes on air when the stream starts
+    if (s.clock.phase !== 'live') return
+    if (ev.type === 'stream/gesture') react(s, ev.valence, ev.via)
+    else if (ev.type === 'stream/twoTrackFull') {
+      bump(s, T.twoTrackFullBump)
+      openMoment(s, { kind: 'two-track', valence: 1, size: 2 })
+    } else if (ev.type === 'money/in' && ev.kind === 'donations') openMoment(s, { kind: 'donation', valence: 1, size: 1 })
+  },
+  onDayEnd(s) {
+    const a = s.audience
+    a.closing = s.clock.endedBy === 'dead' ? 0 : a.interest
+    a.today.closeInterest = a.closing
+    a.today.closeViewers = a.viewers
+    a.today.closeFans = a.fans
+    a.moments = []
+  },
+}
+
+/** What the frame shows now (the desk's onAir). */
+function seeFrame(s: GameState): void {
+  const air = onAir(s.desk)
+  s.audience.share = air.share
+  s.audience.faceOnAir = air.faceOnAir
+}
+
+const floorOf = (s: GameState): number => (s.clock.day === 1 ? T.day1Floor : 0)
+
+/** Novelty wears while a source is on stream, in proportion to its share, and recovers while it is off (stream.md 3). */
+function wear(s: GameState, dt: number): void {
+  const a = s.audience
+  const n = a.novelty
+  const sh = a.share
+  if (a.inputs.tier !== a.tier) {
+    a.tier = a.inputs.tier
+    n.game = 1
+  }
+  if (a.guestsWere && !a.inputs.guests) n.code = Math.min(1, n.code + T.guestsLeaveCode)
+  a.guestsWere = a.inputs.guests
+  if (a.inputs.guests) {
+    // While the guests are here code does not wear.
+  } else if (sh.terminal > 0) n.code *= Math.exp((-sh.terminal * dt) / T.codeWearSec)
+  else if (n.code < a.codeOpen) n.code = Math.min(a.codeOpen, n.code + T.codeRecoverPerSec * dt)
+  if (sh.roblox > 0) n.game = Math.max(T.gameFloor, n.game * Math.exp((-sh.roblox * dt) / T.gameWearSec))
+  if (sh.gacha > 0) n.gacha = Math.max(T.gachaFloor, n.gacha * Math.exp((-sh.gacha * dt) / T.gachaWearSec))
+  else n.gacha = Math.min(1, n.gacha + T.gachaRecoverPerSec * dt)
+  if (sh.overlock > 0) n.overlock = Math.max(T.overlockFloor, n.overlock * Math.exp((-sh.overlock * dt) / T.overlockWearSec))
+  else n.overlock = Math.min(1, n.overlock + T.overlockRecoverPerSec * dt)
+}
+
+/** What one source on stream is worth a second at full share, now (stream.md 3). Chat's demands name the best. */
+export function sourceValue(s: GameState, src: Source): number {
+  const a = s.audience
+  const n = a.novelty
+  const i = a.inputs
+  switch (src) {
+    case 'terminal': {
+      const code = T.codeBase + T.codeFresh * n.code
+      return i.guests ? Math.max(T.guestsCode, code) : code
+    }
+    case 'roblox':
+      return (T.gameBase + T.gameBuilt * i.progress ** 2 * (i.playtesting ? 1 : T.gameWatched)) * (0.5 + 0.5 * n.game)
+    case 'gacha': {
+      if (i.gacha.rate < T.gachaIdleRate) return T.gachaIdle
+      const spin = 1 - Math.exp(-i.gacha.rate / T.gachaRateScale)
+      return T.gachaTop * spin * (1 + T.gachaBetBonus * i.gacha.bet) * (0.7 + 0.3 * n.gacha) * (i.gacha.auto ? T.gachaAuto : 1)
+    }
+    case 'overlock':
+      if (i.overlock.idle) return T.overlockIdle
+      if (i.overlock.autopilot) return T.overlockAutopilot
+      return (T.overlockBase + T.overlockSkill * i.overlock.perf) * (0.35 + 0.65 * n.overlock)
+    case 'chat':
+      return T.chatValue
+    case 'inbox':
+      return T.inboxValue
+    case 'other':
+      return T.otherValue
+    case 'empty':
+      return 0
+  }
+}
+
+/** The frame's content: each source's share times its value. */
+function content(s: GameState): number {
+  const a = s.audience
+  let sum = 0
+  for (const src of SOURCES) if (a.share[src] > 0) sum += a.share[src] * sourceValue(s, src)
+  if (a.inputs.adRead) sum *= s.senses.expr === 'happy' ? T.adReadGrin : T.adRead
+  return sum
+}
+
+/** Talk: 0.45 in silence, up to 1.09 at three quarters of the time; dead air fades it to nothing. */
+export function talkFactor(s: GameState): number {
+  const base = T.talkSilent + T.talkGain * Math.min(talkShare(s), T.talkCap)
+  const over = s.senses.silentSec - SENSES.deadAirSec
+  return over > 0 ? base * Math.max(0, 1 - over / T.deadAirFadeSec) : base
+}
+
+/** Face: mostly happy with swings is best, bored is worst; a face off stream earns no more than a neutral one. */
+export function faceFactor(s: GameState): number {
+  const f = faceStats(s)
+  const raw = T.faceBase + T.faceHappy * f.happy + T.faceSwing * Math.min(f.swings, T.faceSwingCap) - T.faceBored * f.bored - T.faceFrustrated * Math.max(0, f.frustrated - 0.5)
+  const face = clamp(raw, T.faceMin, T.faceMax)
+  return s.audience.faceOnAir ? face : Math.min(face, T.faceHidden)
+}
+
+/** Chat: how many of its recent asks you answered. */
+export const chatFactor = (s: GameState): number => T.chatBase + T.chatGain * (s.audience.inputs.asksAnswered ?? T.chatNoAsks)
+
+/** Two-track: talking about one thing while typing another, up to x1.25. */
+export const twoTrackFactor = (s: GameState): number => 1 + T.twoTrackGain * s.senses.twoTrack.combo * s.senses.twoTrack.credit
+
+function react(s: GameState, valence: 1 | -1 | 0, via: 'camera' | 'voice' | 'speech' | 'keys'): void {
+  const a = s.audience
+  const m = a.moments.find((x) => !x.reacted)
+  if (!m) return
+  const matched = valence === 0 || valence === m.valence
+  m.reacted = true
+  bump(s, matched ? m.size : m.size / 2)
+  a.today.reacted++
+  const shown = valence === 0 ? m.valence : valence
+  const expr = shown > 0 ? 'happy' : 'frustrated'
+  holdFace(s, expr, T.holdSec)
+  if (!a.today.clip || m.size > a.today.clip.size) a.today.clip = { kind: m.kind, size: m.size, sec: m.at, expr }
+  emit(s, { type: 'audience/reacted', id: m.id, matched, via })
+}
+
+// ---------- for other systems ----------
+
+/** Set what this system reads from another (see AudienceInputs for who sets what). */
+export function feedAudience(s: GameState, patch: Partial<AudienceInputs>): void {
+  Object.assign(s.audience.inputs, patch)
+}
+
+/** Move interest at once: an answer, a shout-out, a miss. */
+export function bump(s: GameState, points: number): void {
+  const a = s.audience
+  a.interest = clamp(a.interest + points, floorOf(s), 100)
+}
+
+/**
+ * Something viewers see happen. With a `source`, only if that source holds at least `minShare` of the frame (agent
+ * moments: AUDIENCE.agentMinShare of terminals); without one, always (a donation, a rainbow name). Returns whether
+ * viewers saw it.
+ */
+export function openMoment(s: GameState, m: { kind: string; valence: 1 | -1; size: number; source?: Source; minShare?: number }): boolean {
+  if (s.clock.phase !== 'live') return false
+  const a = s.audience
+  if (m.source && a.share[m.source] < (m.minShare ?? Number.MIN_VALUE)) return false
+  const id = s.nextId++
+  a.moments.push({ id, kind: m.kind, valence: m.valence, size: m.size, at: s.clock.sec, until: s.clock.sec + T.reactSec, reacted: false })
+  a.today.moments++
+  emit(s, { type: 'audience/moment', id, kind: m.kind, valence: m.valence, size: m.size })
+  return true
+}
+
+/** The factors of S, for a readout and for bots: S = content x talk x face x chat x twoTrack. */
+export function engagement(s: GameState): { content: number; talk: number; face: number; chat: number; twoTrack: number } {
+  return { content: content(s), talk: talkFactor(s), face: faceFactor(s), chat: chatFactor(s), twoTrack: twoTrackFactor(s) }
+}
+
+/** Today's averages so far. */
+export function dayAverages(d: AudienceDay): { interest: number; viewers: number } {
+  const sec = Math.max(d.liveSec, 1e-9)
+  return { interest: d.interestSec / sec, viewers: d.viewerSec / sec }
+}

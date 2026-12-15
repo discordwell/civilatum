@@ -1,0 +1,293 @@
+import { describe, expect, it } from 'vitest'
+import { pick, randInt } from '../../rng'
+import { act, newGame } from '../../testkit'
+import type { GameState } from '../../types'
+import { addPane, deskProblems, onAir, rectPx, windowOf, zoneRect } from '.'
+import type { DeskAction, PaneId, Rect, Zone } from './types'
+
+const shares = (s: GameState) => onAir(s.desk).share
+const rectOf = (s: GameState, pane: PaneId): Rect => windowOf(s.desk, pane)!.rect
+const deskEvents = (s: GameState) => s.outbox.filter((e) => e.type.startsWith('desk/')).map((e) => e.type)
+
+describe('the stream frame', () => {
+  it('starts as the left half, showing nothing but the facecam in its corner', () => {
+    const s = newGame()
+    const air = onAir(s.desk)
+    expect(s.desk.frame).toEqual({ c: 0, r: 0, w: 6, h: 8 })
+    expect(air.share.empty).toBe(1)
+    expect(air.faceOnAir).toBe(true)
+    expect(air.faceCells).toBe(4)
+    expect(deskProblems(s.desk)).toEqual([])
+  })
+
+  it('puts a game on air with one key, and says the frame cut to it', () => {
+    const s = newGame()
+    act(s, { type: 'desk/show', pane: 'gacha' })
+    expect(shares(s).gacha).toBe(1)
+    expect(s.desk.focus).toBe('gacha')
+    expect(deskEvents(s)).toContain('desk/cut')
+  })
+
+  it('counts a pane with too few cells on air as clutter', () => {
+    const s = newGame()
+    const gacha = windowOf(s.desk, 'gacha')!.id
+    act(s, { type: 'desk/place', window: gacha, rect: { c: 4, r: 4, w: 3, h: 3 } }) // 2 of its columns in the frame
+    const air = onAir(s.desk)
+    expect(air.panes.gacha).toBe(6)
+    expect(air.cells.gacha).toBe(6) // 6 cells is exactly what gacha needs to be watched
+    act(s, { type: 'desk/place', window: gacha, rect: { c: 5, r: 4, w: 3, h: 3 } })
+    expect(onAir(s.desk).cells).toMatchObject({ gacha: 0, other: 3 })
+  })
+
+  it('is just chatting when the facecam fills it, and the facecam goes back to its corner after', () => {
+    const s = newGame()
+    act(s, { type: 'desk/show', pane: 'facecam' })
+    expect(shares(s).chat).toBe(1)
+    act(s, { type: 'desk/show', pane: 'facecam' })
+    expect(rectOf(s, 'facecam')).toEqual({ c: 4, r: 0, w: 2, h: 2 })
+  })
+
+  it('moves and resizes in cells, taking the pinned facecam with it', () => {
+    const s = newGame()
+    act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 8, h: 8 } })
+    expect(rectOf(s, 'facecam')).toEqual({ c: 6, r: 0, w: 2, h: 2 })
+    act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 3, h: 8 } })
+    expect(deskEvents(s)).toContain('desk/refused')
+    expect(s.desk.frame.w).toBe(8)
+  })
+})
+
+describe('putting things on air', () => {
+  it('makes half vibe code, half Gacha in four keys', () => {
+    const s = newGame()
+    act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/air', pane: 'gacha', zone: 'right' })
+    act(s, { type: 'desk/focus', pane: 'term:1' }, { type: 'desk/air', pane: 'term:1', zone: 'left' })
+    expect(rectOf(s, 'gacha')).toEqual({ c: 3, r: 0, w: 3, h: 8 })
+    expect(rectOf(s, 'term:1')).toEqual({ c: 0, r: 0, w: 3, h: 8 })
+    const air = onAir(s.desk)
+    expect(air.share.terminal).toBeCloseTo(24 / 44) // the facecam covers 4 of Gacha's cells
+    expect(air.share.gacha).toBeCloseTo(20 / 44)
+  })
+
+  it('gives the window that filled the frame the other half', () => {
+    const s = newGame()
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' }, { type: 'desk/air', pane: 'gacha', zone: 'right' })
+    expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'left'))
+  })
+
+  it('sends a window wholly under the new one home, and back off air to where it came from', () => {
+    const s = newGame()
+    const before = rectOf(s, 'term:1')
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' }, { type: 'desk/air', pane: 'gacha', zone: 'fill' })
+    expect(rectOf(s, 'term:1')).toEqual(before)
+    act(s, { type: 'desk/air', pane: 'gacha', zone: 'off' })
+    expect(rectOf(s, 'gacha')).toEqual({ c: 6, r: 4, w: 3, h: 4 })
+    expect(shares(s).empty).toBe(1)
+  })
+
+  it('refuses a zone smaller than the pane can be', () => {
+    const s = newGame()
+    act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 4, h: 4 } }, { type: 'desk/air', pane: 'gacha', zone: 'left' })
+    expect(deskEvents(s)).toContain('desk/refused')
+    expect(rectOf(s, 'gacha')).toEqual({ c: 6, r: 4, w: 3, h: 4 })
+  })
+
+  it('swaps games through the primary slot: the old one minimizes if the new one was minimized', () => {
+    const s = newGame()
+    act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/show', pane: 'overlock' })
+    expect(shares(s).overlock).toBe(1)
+    expect(windowOf(s.desk, 'gacha')!.minimized).toBe(true)
+    act(s, { type: 'desk/show', pane: 'gacha' })
+    expect(shares(s).gacha).toBe(1)
+    expect(windowOf(s.desk, 'overlock')!.minimized).toBe(true)
+  })
+
+  it('sends the primary to where the new game was when that was visible', () => {
+    const s = newGame()
+    addPane(s, 'roblox') // no room off the frame yet: it waits minimized
+    expect(windowOf(s.desk, 'roblox')!.minimized).toBe(true)
+    act(s, { type: 'desk/restore', pane: 'roblox' })
+    const robloxWas = rectOf(s, 'roblox')
+    act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/show', pane: 'roblox' })
+    expect(shares(s).roblox).toBe(1)
+    expect(rectOf(s, 'gacha')).toEqual(robloxWas)
+    expect(s.desk.focus).toBe('roblox')
+  })
+
+  it('swaps a game already on air in a smaller slot with the primary', () => {
+    const s = newGame()
+    act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 8, h: 8 } })
+    act(s, { type: 'desk/air', pane: 'gacha', zone: 'left' }, { type: 'desk/air', pane: 'overlock', zone: 'br' })
+    act(s, { type: 'desk/show', pane: 'overlock' })
+    expect(rectOf(s, 'overlock')).toEqual(zoneRect(s.desk.frame, 'left'))
+    expect(rectOf(s, 'gacha')).toEqual(zoneRect(s.desk.frame, 'br'))
+  })
+})
+
+describe('windows', () => {
+  it('swap places when one is dropped over half of another', () => {
+    const s = newGame()
+    const gacha = rectOf(s, 'gacha')
+    const term = rectOf(s, 'term:1')
+    act(s, { type: 'desk/place', window: windowOf(s.desk, 'gacha')!.id, rect: { ...term, r: term.r + 1 } })
+    expect(rectOf(s, 'gacha')).toEqual(term)
+    expect(rectOf(s, 'term:1')).toEqual(gacha)
+  })
+
+  it('never land under their minimum or off the grid', () => {
+    const s = newGame()
+    act(s, { type: 'desk/place', window: windowOf(s.desk, 'chat')!.id, rect: { c: 11, r: 7, w: 1, h: 1 } })
+    expect(rectOf(s, 'chat')).toEqual({ c: 10, r: 5, w: 2, h: 3 })
+  })
+
+  it('stack as tabs and come apart again', () => {
+    const s = newGame()
+    const term = windowOf(s.desk, 'term:1')!
+    act(s, { type: 'desk/tab', pane: 'chat', into: term.id })
+    expect(windowOf(s.desk, 'chat')).toBe(term)
+    expect(term).toMatchObject({ tabs: ['term:1', 'chat'], active: 'chat' })
+    expect(s.desk.focus).toBe('chat')
+    act(s, { type: 'desk/untab', pane: 'chat', rect: { c: 9, r: 0, w: 3, h: 8 } })
+    expect(windowOf(s.desk, 'chat')).not.toBe(term)
+    expect(rectOf(s, 'chat')).toEqual({ c: 9, r: 0, w: 3, h: 8 })
+    expect(deskProblems(s.desk)).toEqual([])
+  })
+
+  // verify-core-r1: a tab torn out over a window sent that window to the stack's cells, where the stack hid it.
+  it('take the place of a window a torn tab lands on, and send that window somewhere it shows', () => {
+    const s = newGame()
+    const chat = windowOf(s.desk, 'chat')!
+    const gachaWas = rectOf(s, 'gacha')
+    act(s, { type: 'desk/tab', pane: 'term:1', into: chat.id })
+    act(s, { type: 'desk/untab', pane: 'term:1', rect: { c: 6, r: 0, w: 3, h: 8 } }) // keeps the stack's size, over Gacha
+    expect(rectOf(s, 'term:1')).toEqual(gachaWas)
+    const gacha = rectOf(s, 'gacha')
+    for (const other of ['chat', 'term:1'] as const) {
+      const o = rectOf(s, other)
+      const apart = gacha.c + gacha.w <= o.c || o.c + o.w <= gacha.c || gacha.r + gacha.h <= o.r || o.r + o.h <= gacha.r
+      expect(apart, `Gacha at ${JSON.stringify(gacha)} is under ${other}`).toBe(true)
+    }
+    expect(deskProblems(s.desk)).toEqual([])
+  })
+
+  it('land a torn tab where it is dropped when the window under it has nowhere else to go', () => {
+    const s = newGame()
+    act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 12, h: 8 } }) // no desk left off the frame
+    act(s, { type: 'desk/tab', pane: 'term:1', into: windowOf(s.desk, 'chat')!.id })
+    const gachaWas = rectOf(s, 'gacha')
+    act(s, { type: 'desk/untab', pane: 'term:1', rect: { ...gachaWas } })
+    expect(rectOf(s, 'term:1')).toEqual(gachaWas)
+    expect(rectOf(s, 'gacha')).toEqual(gachaWas)
+  })
+
+  // verify-core-r1: an edge dragged over half of a neighbour swapped the two and dropped the new size.
+  it('resize to exactly the cells dragged to, over a neighbour, moving no one', () => {
+    const s = newGame()
+    const gachaWas = rectOf(s, 'gacha')
+    act(s, { type: 'desk/resize', window: windowOf(s.desk, 'term:1')!.id, rect: { c: 6, r: 0, w: 3, h: 6 } })
+    expect(rectOf(s, 'term:1')).toEqual({ c: 6, r: 0, w: 3, h: 6 })
+    expect(rectOf(s, 'gacha')).toEqual(gachaWas)
+    act(s, { type: 'desk/resize', window: windowOf(s.desk, 'chat')!.id, rect: { c: 11, r: 0, w: 1, h: 1 } })
+    expect(rectOf(s, 'chat')).toEqual({ c: 10, r: 0, w: 2, h: 3 }) // never under its minimum
+  })
+
+  it('keep the facecam on its own', () => {
+    const s = newGame()
+    act(s, { type: 'desk/tab', pane: 'chat', into: windowOf(s.desk, 'facecam')!.id })
+    expect(deskEvents(s)).toContain('desk/refused')
+    expect(windowOf(s.desk, 'facecam')!.tabs).toEqual(['facecam'])
+  })
+
+  it('move focus off a window when it minimizes, and focus restores a minimized pane', () => {
+    const s = newGame()
+    act(s, { type: 'desk/minimize', window: windowOf(s.desk, 'term:1')!.id })
+    expect(s.desk.focus).not.toBe('term:1')
+    act(s, { type: 'desk/focus', pane: 'inbox' })
+    expect(windowOf(s.desk, 'inbox')!.minimized).toBe(false)
+    expect(s.desk.focus).toBe('inbox')
+  })
+
+  it('cycle focus in reading order, past the facecam', () => {
+    const s = newGame()
+    const seen: PaneId[] = []
+    for (let i = 0; i < 3; i++) {
+      act(s, { type: 'desk/cycle', dir: 1 })
+      seen.push(s.desk.focus)
+    }
+    expect(seen).toEqual(['chat', 'gacha', 'term:1'])
+  })
+
+  it('keep the last thing up', () => {
+    const s = newGame()
+    for (const w of [...s.desk.windows]) act(s, { type: 'desk/minimize', window: w.id })
+    expect(s.desk.windows.filter((w) => !w.minimized)).toHaveLength(1)
+    expect(deskProblems(s.desk)).toEqual([])
+  })
+})
+
+describe('presets', () => {
+  it('ship four layouts, and Split puts code and Gacha on air', () => {
+    const s = newGame()
+    act(s, { type: 'desk/preset', slot: 1 })
+    expect(shares(s).terminal).toBeGreaterThan(0.5)
+    expect(shares(s).gacha).toBeGreaterThan(0.4)
+    expect(s.desk.lastPreset).toBe(1)
+  })
+
+  it('skip panes the run does not have yet and keep the ones they do not name', () => {
+    const s = newGame()
+    act(s, { type: 'desk/preset', slot: 2 }) // Show and build names the game window and four terminals
+    expect(windowOf(s.desk, 'roblox')).toBeUndefined()
+    expect(windowOf(s.desk, 'term:1')!.rect).toEqual({ c: 3, r: 5, w: 4, h: 3 })
+    expect(deskProblems(s.desk)).toEqual([])
+  })
+
+  it('save the current layout into a slot and bring it back', () => {
+    const s = newGame()
+    act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/preset', slot: 3, save: true })
+    act(s, { type: 'desk/preset', slot: 0 })
+    expect(shares(s).empty).toBe(1)
+    act(s, { type: 'desk/preset', slot: 3 })
+    expect(shares(s).gacha).toBe(1)
+  })
+})
+
+describe('the invariants', () => {
+  it('hold after every one of 3000 random actions', () => {
+    const s = newGame()
+    addPane(s, 'roblox')
+    addPane(s, 'term:2')
+    const dice = { rng: 99 }
+    const panes = (): PaneId[] => s.desk.windows.flatMap((w) => w.tabs)
+    const rect = (): Rect => ({ c: randInt(dice, -1, 12), r: randInt(dice, -1, 8), w: randInt(dice, 1, 8), h: randInt(dice, 1, 8) })
+    const zones: (Zone | 'off')[] = ['fill', 'left', 'right', 'top', 'bottom', 'tl', 'tr', 'bl', 'br', 'off']
+    const makers: (() => DeskAction)[] = [
+      () => ({ type: 'desk/focus', pane: pick(dice, panes()) }),
+      () => ({ type: 'desk/cycle', dir: pick(dice, [1, -1] as const) }),
+      () => ({ type: 'desk/show', pane: pick(dice, panes()) }),
+      () => ({ type: 'desk/air', pane: pick(dice, panes()), zone: pick(dice, zones) }),
+      () => ({ type: 'desk/place', window: pick(dice, s.desk.windows).id, rect: rect() }),
+      () => ({ type: 'desk/resize', window: pick(dice, s.desk.windows).id, rect: rect() }),
+      () => ({ type: 'desk/tab', pane: pick(dice, panes()), into: pick(dice, s.desk.windows).id }),
+      () => ({ type: 'desk/untab', pane: pick(dice, panes()), rect: rect() }),
+      () => ({ type: 'desk/minimize', window: pick(dice, s.desk.windows).id }),
+      () => ({ type: 'desk/restore', pane: pick(dice, panes()) }),
+      () => ({ type: 'desk/frame', rect: rect() }),
+      () => ({ type: 'desk/preset', slot: pick(dice, [0, 1, 2, 3] as const), ...(randInt(dice, 0, 4) === 0 ? { save: true as const } : {}) }),
+    ]
+    for (let i = 0; i < 3000; i++) {
+      const a = pick(dice, makers)()
+      act(s, a)
+      const problems = deskProblems(s.desk)
+      if (problems.length) throw new Error(`after ${JSON.stringify(a)} (step ${i}): ${problems.join('; ')}`)
+      expect(panes().sort()).toEqual(['chat', 'facecam', 'gacha', 'inbox', 'overlock', 'roblox', 'term:1', 'term:2'])
+      const air = onAir(s.desk)
+      expect(Object.values(air.share).reduce((x, y) => x + y, 0)).toBeCloseTo(1)
+    }
+  })
+})
+
+it('places cells on the 1440x900 Stage', () => {
+  expect(rectPx({ c: 0, r: 0, w: 6, h: 8 })).toEqual({ x: 16, y: 60, width: 700, height: 824 })
+  expect(rectPx({ c: 4, r: 0, w: 2, h: 2 })).toEqual({ x: 488, y: 60, width: 228, height: 200 })
+})

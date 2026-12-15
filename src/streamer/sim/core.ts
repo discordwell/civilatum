@@ -1,0 +1,107 @@
+// The loop: owns the day's transitions (bench -> live -> summary -> the next bench, or won or lost) and event
+// delivery. Everything else lives in a system (systems/<name>/index.ts).
+import type { Action, GameEvent, GameState, System } from './types'
+import { TICK_SEC } from './types'
+import { emit } from './util'
+import { clockSystem } from './systems/clock'
+import { deskSystem } from './systems/desk'
+import { sensesSystem } from './systems/senses'
+import { audienceSystem } from './systems/audience'
+import { moneySystem } from './systems/money'
+import type { EndReason } from './systems/clock/types'
+
+/** Saves also check the state's shape, so a field change needs no bump; a change of meaning does. */
+export const SAVE_VERSION = 1
+
+// Order matters. The clock first: it keeps time and decides how a stream's end leaves the run. The desk before the
+// audience, which reads what is on air; the senses before the audience, which reads the mouth and face; the audience
+// before money, which earns from this tick's viewers and interest.
+export const SYSTEMS: System[] = [clockSystem, deskSystem, sensesSystem, audienceSystem, moneySystem]
+
+export function createGame(seed: number): GameState {
+  const s = { version: SAVE_VERSION, seed, rng: seed | 0, nextId: 1, pending: [], outbox: [] } as unknown as GameState // the systems fill their slices next
+  for (const sys of SYSTEMS) sys.init(s)
+  for (const sys of SYSTEMS) sys.onDayStart?.(s)
+  emit(s, { type: 'clock/bench', day: s.clock.day })
+  flush(s)
+  return s
+}
+
+/** Deliver raised events to every system, then hand them to the UI. */
+function flush(s: GameState): void {
+  let guard = 0
+  while (s.pending.length > 0 && guard++ < 500) {
+    const ev = s.pending.shift()!
+    for (const sys of SYSTEMS) sys.onEvent?.(s, ev)
+    s.outbox.push(ev)
+  }
+  if (s.outbox.length > 300) s.outbox.splice(0, s.outbox.length - 300)
+}
+
+/** One fixed tick of the live stream. Call with TICK_SEC; outside a live, unpaused stream it does nothing. */
+export function step(s: GameState, dt: number = TICK_SEC): void {
+  if (s.clock.phase !== 'live' || s.clock.paused) return
+  for (const sys of SYSTEMS) sys.tick?.(s, dt)
+  flush(s)
+  // A system may have asked to end the stream during this tick (the clock ran out, chat left, the game shipped).
+  if (s.clock.ending) endStream(s, s.clock.ending)
+}
+
+function goLive(s: GameState): void {
+  const c = s.clock
+  c.phase = 'live'
+  c.sec = 0
+  c.paused = false
+  c.ending = null
+  for (const sys of SYSTEMS) sys.onGoLive?.(s)
+  emit(s, { type: 'clock/live', day: c.day })
+}
+
+function endStream(s: GameState, by: EndReason): void {
+  const c = s.clock
+  c.endedBy = by
+  c.ending = null
+  c.paused = false
+  emit(s, { type: 'clock/end', day: c.day, by })
+  for (const sys of SYSTEMS) sys.onDayEnd?.(s) // the clock's, first, sets the phase: summary, won or lost
+  flush(s)
+}
+
+function nextDay(s: GameState): void {
+  const c = s.clock
+  c.day += 1
+  c.phase = 'bench'
+  c.sec = 0
+  for (const sys of SYSTEMS) sys.onDayStart?.(s)
+  emit(s, { type: 'clock/bench', day: c.day })
+}
+
+/** The day's transitions, which call every system. False for any other action. */
+function handleCore(s: GameState, a: Action): boolean {
+  switch (a.type) {
+    case 'clock/goLive':
+      if (s.clock.phase === 'bench') goLive(s)
+      return true
+    case 'clock/endStream':
+      if (s.clock.phase === 'live') endStream(s, 'quit')
+      return true
+    case 'clock/nextDay':
+      if (s.clock.phase === 'summary') nextDay(s)
+      return true
+    default:
+      return false
+  }
+}
+
+/** Apply one player action. Unknown or currently illegal actions do nothing. */
+export function dispatch(s: GameState, a: Action): void {
+  if (!handleCore(s, a)) for (const sys of SYSTEMS) if (sys.handle?.(s, a)) break
+  flush(s)
+}
+
+/** The UI calls this after it has played sounds and juice for the events. */
+export function drainOutbox(s: GameState): GameEvent[] {
+  const out = s.outbox
+  s.outbox = []
+  return out
+}

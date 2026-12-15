@@ -1,0 +1,68 @@
+// Private toasts: notices for the player only (a refused drop, chat leaving, an email, a finished job). They draw
+// over the top of chat, never inside the frame (look.md section 9). At most two at a time, five seconds each.
+import { useSyncExternalStore } from 'react'
+import type { GameEvent, GameState } from '../sim/types'
+import { fmtMoney } from './format'
+
+export type ToastTone = 'info' | 'good' | 'wait' | 'bad'
+
+export interface ToastInput {
+  title: string
+  detail?: string
+  tone?: ToastTone
+}
+
+export interface Toast {
+  id: number
+  title: string
+  detail?: string
+  tone: ToastTone
+}
+
+export const TOAST_MS = 5000
+export const MAX_TOASTS = 2
+
+let toasts: Toast[] = []
+let nextId = 1
+const subs = new Set<() => void>()
+const changed = (): void => {
+  for (const l of subs) l()
+}
+
+/** Show a toast. Any part of the game may call this. The oldest goes when a third arrives. */
+export function toast(t: ToastInput): void {
+  const one: Toast = { id: nextId++, title: t.title, tone: t.tone ?? 'info', ...(t.detail ? { detail: t.detail } : {}) }
+  toasts = [...toasts, one].slice(-MAX_TOASTS)
+  changed()
+  if (typeof window !== 'undefined')
+    window.setTimeout(() => {
+      toasts = toasts.filter((x) => x.id !== one.id)
+      changed()
+    }, TOAST_MS)
+}
+
+export function useToasts(): readonly Toast[] {
+  return useSyncExternalStore(
+    (l) => {
+      subs.add(l)
+      return () => void subs.delete(l)
+    },
+    () => toasts,
+    () => toasts,
+  )
+}
+
+/** The toast a sim event earns, if any: the shell's own events. Other parts call toast() for theirs. */
+export function toastFor(ev: GameEvent, s: GameState): ToastInput | null {
+  switch (ev.type) {
+    case 'desk/refused':
+      return { title: ev.why, tone: 'bad' }
+    case 'audience/zero':
+      if (s.clock.phase !== 'live') return null
+      return { title: 'Chat is leaving', detail: 'Win them back within 15 seconds.', tone: 'bad' }
+    case 'money/refused':
+      return { title: 'Not enough money', detail: `That costs ${fmtMoney(ev.amount)}.`, tone: 'bad' }
+    default:
+      return null
+  }
+}

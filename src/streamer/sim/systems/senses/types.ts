@@ -1,0 +1,67 @@
+// The senses: the player's mouth and face as the sim knows them (stream.md sections 8, 9, 14 and 18). The sim never
+// touches a microphone or a camera. The browser turns each sense into these actions, and keys send the same actions,
+// so a bot plays every mode and the game is whole with no device at all.
+import type { Span } from '../../util'
+
+/** What the face shows. bored includes neutral held over 10 s; away is no face in view for 2 s (camera only). */
+export type Expr = 'happy' | 'frustrated' | 'neutral' | 'bored' | 'away'
+
+/** Microphone: off, a level meter (talking, yelling, silence), or the browser's on-device speech recognition too. */
+export type Mic = 'off' | 'level' | 'speech'
+export interface SensesConfig {
+  mic: Mic
+  camera: boolean
+}
+
+/** How a reaction reached the sim. */
+export type Via = 'camera' | 'voice' | 'speech' | 'keys'
+/** +1 a happy reaction (a grin, "let's go"), -1 a frustrated one (a scowl, "no"), 0 either (a yell, "what"). */
+export type Valence = 1 | -1 | 0
+
+export interface SensesState {
+  config: SensesConfig // set from the title's senses setting; stored with the run
+  voice: { speaking: boolean; level: number; yell: boolean; at: number } // the microphone's last report, at clock sec
+  say: { chars: number; airUntil: number } // the Say box: characters mashed into the line, and when its air runs out
+  talking: boolean // this tick: the microphone hears speech, or a Say line is still playing
+  talkLog: Span<boolean>[] // the last 10 s of talking
+  silentSec: number // since the player last talked
+  camera: { expr: Expr; at: number } | null // the camera's last class; null until it reports
+  hold: { expr: Expr; until: number } // an emote key or a reaction holds the face on this
+  expr: Expr // what the cartoon face shows this tick
+  neutralSec: number // how long the face has been neutral; past 10 s it reads bored
+  faceLog: Span<Expr>[] // the last 30 s of the face
+  heard: { words: string[]; at: number }[] // words recognized in the last few seconds, lower case; then dropped
+  speechGestureAt: number // the last exclamation heard, so one shout counts once
+  twoTrack: {
+    combo: number // 0..1: rises while talking and typing at once, falls otherwise
+    credit: number // 0..1: how sure the game is the two tracks differ (voice level 0.7, speech 1 or 0.3)
+    armed: boolean // the next full combo is a moment ("HOW"); re-arms below half
+    keyAt: number // the last prompt key, at clock sec
+    mash: boolean // the last prompt was mashed, not typed: half as fast to build
+    words: string[] // the prompt being typed, lower case: talking it aloud is one track, not two
+  }
+  today: { liveSec: number; talkSec: number; deadAirSec: number; twoTrackSec: number }
+  bestTwoTrackSec: number // the run's best day
+}
+
+export type SensesAction =
+  | { type: 'stream/senses'; mic: Mic; camera: boolean } // which senses the player turned on
+  | { type: 'stream/voice'; speaking: boolean; level: number; yell: boolean } // the level meter, ten times a second
+  | { type: 'stream/heard'; words: string[]; final: boolean } // on-device speech: interim or final words
+  | { type: 'stream/face'; expr: Expr } // the camera's class, when it changes
+  | { type: 'stream/emote'; expr: 'happy' | 'frustrated' } // the = (grin) and - (rage) keys
+  | { type: 'stream/say'; keys: number } // keys mashed into the Say box
+  | { type: 'stream/sayEnter'; to?: string } // send the Say line; `to` is a chat message it shouts out (chat matches it)
+
+export type SensesEvent =
+  | { type: 'stream/gesture'; valence: Valence; via: Via } // something that reads as a reaction: a face change, a yell, an exclamation, an emote key
+  | { type: 'stream/deadAir' } // 5 s of silence: the "..." bubble, and chat starts "??"
+  | { type: 'stream/said'; chars: number; to?: string } // a Say line went out
+  | { type: 'stream/words'; words: string[]; final: boolean } // recognized words, for chat to match names and keywords once
+  | { type: 'stream/twoTrackFull' } // the two-track combo filled: chat spams "HOW"
+
+export interface SensesTypes {
+  slice: SensesState
+  action: SensesAction
+  event: SensesEvent
+}

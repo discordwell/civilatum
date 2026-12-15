@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest'
+import { createGame, dispatch, step } from '../sim/core'
+import { onAir, windowOf } from '../sim/systems/desk'
+import { TICK_SEC } from '../sim/types'
+import type { GameState } from '../sim/types'
+import { liveKey } from './keys'
+import type { KeyPress } from './keys'
+import { sayLine } from './say'
+
+/** A live stream on day 1 with the default desk. */
+function live(seed = 3): GameState {
+  const s = createGame(seed)
+  dispatch(s, { type: 'clock/goLive' })
+  return s
+}
+
+/** Press a key on the live screen, as the router does: whatever actions it gives go to the sim. */
+function press(s: GameState, code: string, opts: Omit<KeyPress, 'code' | 'key'> & { key?: string } = {}): boolean {
+  const key = opts.key ?? (code.startsWith('Key') ? code.slice(3).toLowerCase() : code)
+  const out = liveKey({ ...opts, code, key }, s)
+  for (const a of out ?? []) dispatch(s, a)
+  return out !== null
+}
+const alt = (s: GameState, code: string, shift = false): boolean => press(s, code, { alt: true, shift })
+
+describe('window keys', () => {
+  it('give half code, half Gacha Gamblor in four keys: Alt+2, Alt+Right, Alt+4, Alt+Left', () => {
+    const s = live()
+    alt(s, 'Digit2')
+    alt(s, 'ArrowRight')
+    alt(s, 'Digit4')
+    alt(s, 'ArrowLeft')
+    const air = onAir(s.desk)
+    expect(air.share.empty).toBe(0)
+    expect(air.share.gacha).toBeGreaterThan(0.4)
+    expect(air.share.terminal).toBeGreaterThan(0.4)
+  })
+
+  // verify-core-r1: in look.md's own order, Alt+2 filled the frame and sent the code home, leaving a half empty.
+  it('give half code, half Gacha Gamblor in look.md\'s four keys: Alt+4, Alt+Left, Alt+2, Alt+Right', () => {
+    const s = live()
+    alt(s, 'Digit4')
+    alt(s, 'ArrowLeft')
+    alt(s, 'Digit2')
+    expect(windowOf(s.desk, 'gacha')!.rect).toEqual({ c: 3, r: 0, w: 3, h: 8 }) // the half nothing was in
+    alt(s, 'ArrowRight')
+    expect(windowOf(s.desk, 'term:1')!.rect).toEqual({ c: 0, r: 0, w: 3, h: 8 })
+    expect(windowOf(s.desk, 'gacha')!.rect).toEqual({ c: 3, r: 0, w: 3, h: 8 })
+    expect(onAir(s.desk).share.empty).toBe(0)
+  })
+
+  it('put a game on air and focus it, but only focus a tool where it is', () => {
+    const s = live()
+    alt(s, 'Digit2')
+    expect(onAir(s.desk).share.gacha).toBe(1)
+    expect(s.desk.focus).toBe('gacha')
+    const chatAt = { ...windowOf(s.desk, 'chat')!.rect }
+    alt(s, 'Digit1')
+    expect(s.desk.focus).toBe('chat')
+    expect(windowOf(s.desk, 'chat')!.rect).toEqual(chatAt)
+    expect(onAir(s.desk).share.gacha).toBe(1)
+  })
+
+  it('open the inbox off air with Alt+9, and minimize it with Alt+9 again', () => {
+    const s = live()
+    alt(s, 'Digit9')
+    expect(windowOf(s.desk, 'inbox')!.minimized).toBe(false)
+    expect(s.desk.focus).toBe('inbox')
+    alt(s, 'Digit9')
+    expect(windowOf(s.desk, 'inbox')!.minimized).toBe(true)
+  })
+
+  it('put the focused pane on air filling the frame with Alt+Enter, and take it off with Alt+Enter again', () => {
+    const s = live()
+    alt(s, 'Digit4')
+    alt(s, 'Enter')
+    expect(onAir(s.desk).share.terminal).toBe(1)
+    alt(s, 'Enter')
+    expect(onAir(s.desk).share.terminal).toBe(0)
+  })
+
+  it('apply a layout with Alt+Shift+digit, and ignore a pane the run does not have yet', () => {
+    const s = live()
+    alt(s, 'Digit2', true)
+    expect(s.desk.lastPreset).toBe(1)
+    expect(onAir(s.desk).share.terminal).toBeGreaterThan(0.4)
+    expect(alt(s, 'Digit8')).toBe(true) // the Roblox window comes with the first build: the key is used, nothing moves
+    expect(windowOf(s.desk, 'roblox')).toBeUndefined()
+  })
+
+  it('never act on a held key', () => {
+    const s = live()
+    alt(s, 'Digit2')
+    const before = JSON.stringify(s.desk)
+    press(s, 'ArrowRight', { alt: true, repeat: true })
+    expect(JSON.stringify(s.desk)).toBe(before)
+  })
+})
+
+describe('keys only: the mouth and the face (SPEC 6, item 1)', () => {
+  it('mash the Say box only while chat has focus, and Enter says the line', () => {
+    const s = live()
+    alt(s, 'Digit4')
+    expect(press(s, 'KeyA')).toBe(false) // a terminal with no body yet: the letter is not the stream's
+    expect(s.senses.say.chars).toBe(0)
+    alt(s, 'Digit1')
+    for (let i = 0; i < 9; i++) press(s, 'KeyA')
+    expect(s.senses.say.chars).toBe(27)
+    const line = sayLine().text
+    press(s, 'Enter')
+    expect(s.senses.say.chars).toBe(0)
+    expect(sayLine().text).not.toBe(line) // the next line is up
+    step(s, TICK_SEC)
+    expect(s.senses.talking).toBe(true)
+  })
+
+  it('stop filling the line at its end', () => {
+    const s = live()
+    alt(s, 'Digit1')
+    for (let i = 0; i < 40; i++) press(s, 'KeyQ')
+    expect(s.senses.say.chars).toBe(sayLine().text.length)
+  })
+
+  it('grin with = and rage with - from any window', () => {
+    const s = live()
+    alt(s, 'Digit2')
+    press(s, 'Equal', { key: '=' })
+    step(s, TICK_SEC)
+    expect(s.senses.expr).toBe('happy')
+    press(s, 'Minus', { key: '-' })
+    step(s, TICK_SEC)
+    expect(s.senses.expr).toBe('frustrated')
+  })
+
+  it('pause with Escape, ignore every other key while paused, and resume with Escape', () => {
+    const s = live()
+    press(s, 'Escape', { key: 'Escape' })
+    expect(s.clock.paused).toBe(true)
+    expect(press(s, 'Digit2', { alt: true })).toBe(false)
+    expect(onAir(s.desk).share.gacha).toBe(0)
+    press(s, 'Escape', { key: 'Escape' })
+    expect(s.clock.paused).toBe(false)
+  })
+})
+
+/**
+ * A person at a keyboard, through the same router the page uses: Gacha Gamblor on air, chat focused, a mashed line
+ * about every three seconds, a grin now and then. `talks: false` only puts the game up.
+ */
+function playDayByKeys(s: GameState, talks: boolean): void {
+  dispatch(s, { type: 'clock/goLive' })
+  alt(s, 'Digit2')
+  alt(s, 'Digit1')
+  let tick = 0
+  while (s.clock.phase === 'live') {
+    if (talks) {
+      const air = s.senses.say.airUntil - s.clock.sec
+      const full = s.senses.say.chars >= sayLine().text.length
+      if (full || (air < 0.5 && s.senses.say.chars >= 12)) press(s, 'Enter')
+      else press(s, 'KeyA') // about ten keys a second
+      if (tick % 35 === 0) press(s, 'Equal', { key: '=' })
+    }
+    step(s, TICK_SEC)
+    tick++
+  }
+}
+
+describe('the owner\'s intent: a person can keep a stream alive from the keyboard', () => {
+  it('keeps day 2 going to midnight with the keys, where the same stream in silence dies', () => {
+    const keys = createGame(11)
+    const silent = createGame(11)
+    for (const [s, talks] of [[keys, true], [silent, false]] as const) {
+      playDayByKeys(s, talks)
+      dispatch(s, { type: 'clock/nextDay' })
+      playDayByKeys(s, talks)
+    }
+    expect(keys.clock.endedBy).toBe('time')
+    expect(keys.audience.today.closeViewers).toBeGreaterThan(keys.audience.today.openViewers)
+    expect(silent.clock.endedBy).toBe('dead')
+  })
+})
