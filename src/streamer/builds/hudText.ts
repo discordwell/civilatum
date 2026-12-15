@@ -1,7 +1,49 @@
 import { configOf, driveTime, on } from './core'
-import type { DriveState } from './types'
+import type { BugId, BuildId, DriveState, Toast } from './types'
 
-// The words a build's HUD shows, as pure functions, so a bug in the HUD (timerHours) is a change you can test.
+// The words a build's HUD shows, as pure functions, so a bug in the HUD (timerHours) is a change you can test, and the
+// engine can know a bug is on screen exactly while the HUD shows it.
+
+/** What a HUD can read out while driving. */
+export type Readout = 'clock' | 'gates' | 'score' | 'trickPopup' | 'fuel' | 'storm'
+
+/** The readouts each build's HUD has. A bug in a readout is on screen exactly while the readout is (Hud.test.tsx). */
+export const READOUTS: Record<BuildId, readonly Readout[]> = {
+  baseplate: [],
+  carGame: [],
+  coneRally: ['clock', 'gates'],
+  flipLot: ['clock', 'score', 'trickPopup'],
+  trailWest: ['clock', 'fuel'],
+  lastExitBeta: ['clock', 'fuel', 'storm'],
+  lastExit: ['clock', 'fuel', 'storm'],
+}
+
+export const shows = (s: DriveState, r: Readout): boolean => READOUTS[s.build].includes(r)
+
+/** How long a toast stays up, and Flip Lot's trick popup. */
+export const TOAST_SECONDS = 2.2
+export const POPUP_SECONDS = 1.6
+
+/**
+ * The toasts the HUD shows now: the newest three still fresh, none while packing or once the end card is up. Where the
+ * build has a trick popup, a trick's toast is left out: the popup says it bigger.
+ */
+export function cornerToasts(s: DriveState): Toast[] {
+  if (s.phase === 'over' || s.phase === 'pack') return []
+  const popup = shows(s, 'trickPopup')
+  return s.toasts.filter((x) => s.t - x.t < TOAST_SECONDS && x.t <= s.t && !(popup && x.trick)).slice(-3)
+}
+
+/** The newest trick while it is fresh, for the middle of the stunt HUD, with the bugs its line gives away. */
+export function trickPopup(s: DriveState): { t: number; name: string; points: number; combo: number; bugs: readonly BugId[] } | null {
+  if (!shows(s, 'trickPopup') || s.phase === 'over') return null
+  for (let i = s.toasts.length - 1; i >= 0; i--) {
+    const x = s.toasts[i]!
+    if (s.t - x.t >= POPUP_SECONDS) return null
+    if (x.trick) return { t: x.t, ...x.trick, combo: s.combo, bugs: x.bugs ?? [] }
+  }
+  return null
+}
 
 const pad = (n: number) => String(Math.floor(n)).padStart(2, '0')
 
@@ -28,15 +70,6 @@ export function gateText(s: DriveState): string {
   return `${s.lap.passed}`
 }
 
-/** The newest trick while it is fresh, for the centre of the stunt HUD. */
-export function trickPopup(s: DriveState): { name: string; points: number; combo: number } | null {
-  for (let i = s.moments.length - 1; i >= 0; i--) {
-    const m = s.moments[i]!
-    if (s.t - m.t >= 1.6) return null
-    if (m.kind === 'trick') return { name: m.name, points: m.points, combo: s.combo }
-  }
-  return null
-}
 
 /**
  * A whole number with commas between thousands: 12,345. Not toLocaleString: the first call to it in a page loads the

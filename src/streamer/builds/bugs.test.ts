@@ -302,7 +302,8 @@ const CHECKS: Record<BugId, () => void> = {
     }
     const { on, off } = pair('tapeBall', 5, 3, hold({}), damaged)
     expect(on.car.partsLost).toBe(0)
-    expect(on.car.tape).toBe(1)
+    // Three bands a repair, so the second repair already makes a ball of it.
+    expect(on.car.tape).toBe(3)
     expect(off.car.partsLost).toBe(0)
     expect(off.car.tape).toBe(0)
     const tapeColor = (s: DriveState) => frame(s).boxes.filter((b) => Math.abs(b.col[0] - 0.66) < 0.001 && Math.abs(b.col[2] - 0.7) < 0.001)

@@ -1,5 +1,5 @@
 import { CARGO, PEOPLE_CARGO, cargoDef } from './content'
-import { DT, glimpse, on, toast } from './core'
+import { DT, toast } from './core'
 import type { DriveInput, DriveState, Packing } from './types'
 
 // Last Exit's packing minute: a 6x4 trunk grid, the driveway's things in a queue, a cursor. What you pack is what
@@ -38,7 +38,6 @@ export function stepPacking(s: DriveState, input: DriveInput): boolean {
   const p = s.packing
   if (!p) return true
   p.secondsLeft = Math.max(0, p.secondsLeft - DT)
-  if (on(s, 'familyInTrunk')) glimpse(s, 'familyInTrunk', s.car.pos)
   const c = p.cursor
   const item = currentItem(p)
   switch (input.pack) {

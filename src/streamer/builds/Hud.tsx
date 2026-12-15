@@ -5,7 +5,7 @@ import { BUGS } from './bugs'
 import type { Camera } from './camera'
 import { CARDS, DESTINATION, cargoDef } from './content'
 import { configOf, has } from './core'
-import { clockText, distanceFromHome, gateText, moodFace, thousands, toNextStop, trickPopup } from './hudText'
+import { clockText, cornerToasts, distanceFromHome, gateText, moodFace, shows, thousands, toNextStop, trickPopup } from './hudText'
 import { FEATURES } from './ladder'
 import { canPlace, currentItem } from './packing'
 import { playtestReport } from './playtest'
@@ -30,6 +30,7 @@ export function Hud({ s, camera, canvas, onChoice }: HudProps) {
       {s.phase === 'drive' && <Honk s={s} camera={camera} canvas={canvas} />}
       {s.card && <StopCard s={s} onChoice={onChoice} />}
       {s.paused && !s.card && <PauseMenu />}
+      {s.softlocked && !s.paused && s.phase === 'drive' && <StuckPause />}
       {s.voice && s.t - s.voice.t < 2.5 && s.phase === 'drive' && (
         <p className="bv-subtitle">
           <b>{s.voice.who}</b> {s.voice.line}
@@ -76,7 +77,7 @@ function RallyHud({ s }: { s: DriveState }) {
     <div className="bv-rally">
       <div className="bv-rally-row">
         <span>Lap</span>
-        <b>{clockText(s)}</b>
+        <b className="bv-clock">{clockText(s)}</b>
       </div>
       <div className="bv-rally-row">
         <span>Gate</span>
@@ -99,7 +100,7 @@ function StuntHud({ s }: { s: DriveState }) {
         <div className="bv-stunt-score">{thousands(s.score)}</div>
         {/* A score attack: a gate only pays points, and its toast says so. */}
         <div className="bv-stunt-time">
-          {clock}
+          <span className="bv-clock">{clock}</span>
           {/^\d+$/.test(clock) ? 's' : ''}
         </div>
         {s.combo > 1 && <div className="bv-stunt-combo">combo x{s.combo}</div>}
@@ -123,7 +124,12 @@ function Faces({ family, morale }: { family: Passenger[]; morale: number }) {
   return (
     <div className="bv-faces">
       {family.map((p) => (
-        <span key={p.name} className={`bv-face ${p.out ? 'bv-out' : ''}`} title={p.name} style={{ '--c': rgb(p.color) } as CSSProperties}>
+        <span
+          key={p.name}
+          className={`bv-face ${p.out ? 'bv-out' : ''} ${p.seat === 0 && !p.out ? 'bv-driver' : ''}`}
+          title={p.name}
+          style={{ '--c': rgb(p.color) } as CSSProperties}
+        >
           <i>{p.name === 'Dog' ? 'w' : mouth}</i>
           <small>{p.name}</small>
         </span>
@@ -150,10 +156,12 @@ function TrailHud({ s }: { s: DriveState }) {
           ))}
           <i className="bv-trail-car" style={{ left: `${along * 100}%` }} />
         </div>
-        <div className="bv-trail-time">on the road {clockText(s)}</div>
+        <div className="bv-trail-time">
+          on the road <span className="bv-clock">{clockText(s)}</span>
+        </div>
       </div>
       <div className="bv-trail-supplies">
-        <Meter label="Fuel" value={s.fuel} />
+        <FuelMeter fuel={s.fuel} />
         <Meter label="Snacks" value={s.snacks} />
       </div>
       <Faces family={s.family} morale={s.morale} />
@@ -180,9 +188,9 @@ function ExitHud({ s }: { s: DriveState }) {
       </div>
       {s.phase === 'drive' && <div className="bv-rearcam">rear cam</div>}
       <div className="bv-exit-gauges">
-        <Meter label="Fuel" value={s.fuel} />
+        <FuelMeter fuel={s.fuel} />
         <Meter label="Storm" value={stormNear(s)} tone="storm" />
-        <div className="bv-meter-row">
+        <div className={`bv-meter-row ${s.storm.dir > 0 ? '' : 'bv-storm-ahead'}`}>
           <span>{s.storm.dir > 0 ? 'Behind' : 'Ahead'}</span>
           <b>{gap} m</b>
         </div>
@@ -196,13 +204,27 @@ function ExitHud({ s }: { s: DriveState }) {
       </div>
       <div className="bv-exit-family">
         {s.family.map((p) => (
-          <span key={p.name} className={p.out ? 'bv-out' : p.inTrunk ? 'bv-trunk' : ''}>
+          <span key={p.name} className={p.out ? 'bv-out' : p.inTrunk ? 'bv-trunk' : p.seat === 0 ? 'bv-driver' : ''}>
             {p.name}
           </span>
         ))}
       </div>
-      {release && <div className="bv-exit-time">{clockText(s)}</div>}
+      {shows(s, 'clock') && <div className="bv-exit-time bv-clock">{clockText(s)}</div>}
     </>
+  )
+}
+
+/** The fuel gauge, with its number: a tank that fills as you drive (fuelBackwards) reads past 100%. */
+function FuelMeter({ fuel }: { fuel: number }) {
+  const pct = Math.round(fuel * 100)
+  return (
+    <div className={`bv-meter-row bv-fuel ${pct > 100 ? 'bv-fuel-over' : ''}`}>
+      <span>Fuel</span>
+      <div className="bv-meter">
+        <i style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+      </div>
+      <b>{pct}%</b>
+    </div>
   )
 }
 
@@ -234,7 +256,10 @@ function StopCard({ s, onChoice }: { s: DriveState; onChoice: (c: 0 | 1) => void
   if (!def) return null
   return (
     <div className="bv-card" role="dialog" aria-label={def.place}>
-      <div className="bv-card-place">{def.place}</div>
+      <div className="bv-card-place">
+        {def.place}
+        {s.card!.reopened > 0 && <span className="bv-card-again"> again ({s.card!.reopened + 1})</span>}
+      </div>
       <p>{def.text}</p>
       <div className="bv-card-choices">
         {def.choices.map((c, i) => (
@@ -254,6 +279,18 @@ function TitleScreen() {
       <p>pack the car. outrun the storm.</p>
       <span className="bv-title-go">
         Press <kbd>Enter</kbd>
+      </span>
+    </div>
+  )
+}
+
+/** pauseSoftlock: the game never noticed it was resumed. */
+function StuckPause() {
+  return (
+    <div className="bv-stuck">
+      <b>Paused</b>
+      <span>
+        <kbd>P</kbd> to resume
       </span>
     </div>
   )
@@ -310,10 +347,8 @@ function PackingGrid({ s }: { s: DriveState }) {
 }
 
 function Toasts({ s }: { s: DriveState }) {
-  // The stunt HUD shows tricks big in the middle, so their toasts would only say it twice.
-  const trickTimes = s.build === 'flipLot' ? new Set(s.moments.flatMap((m) => (m.kind === 'trick' ? [m.t] : []))) : null
-  const fresh = s.toasts.filter((x) => s.t - x.t < 2.2 && x.t <= s.t && !trickTimes?.has(x.t)).slice(-3)
-  if (fresh.length === 0 || s.phase === 'over' || s.phase === 'pack') return null
+  const fresh = cornerToasts(s)
+  if (fresh.length === 0) return null
   return (
     <div className="bv-toasts">
       {fresh.map((x, i) => (

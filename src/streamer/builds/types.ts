@@ -375,6 +375,16 @@ export type Moment =
   | { kind: 'nearMiss'; t: number; weight: number }
   | { kind: 'emptyBaseplate'; t: number; weight: number }
 
+/** A line the HUD shows for a moment. */
+export interface Toast {
+  t: number
+  text: string
+  /** Bugs this line gives away ("GATE 3/3" after one gate): each is on screen while the line is. */
+  bugs?: readonly BugId[]
+  /** A landed trick: Flip Lot shows it big in the middle instead of as a toast. */
+  trick?: { name: string; points: number }
+}
+
 /** One bug's visibility in this playtest. */
 export interface Seen {
   /** The first time it was on screen. */
@@ -466,6 +476,12 @@ export interface DriveState {
     nextCloud: number
     /** stopEverySecond: when the answered card opens again, and how many times it has. */
     cardAgain: { at: number; n: number } | null
+    /** gatesShuffled: a gate counted out of order, so the counter has been wrong since. */
+    gatesWrong: boolean
+    /** treeTrampoline: the car is in the air because a tree threw it there. */
+    launched: boolean
+    /** fallThrough: the car fell out of the world and is dropping back in from the sky. */
+    fromSky: boolean
   }
   /** Lightning, sparks and other one-frame flashes. */
   flash: number
@@ -477,7 +493,7 @@ export interface DriveState {
   found: BugId[]
   moments: Moment[]
   /** HUD toasts, newest last. */
-  toasts: { t: number; text: string }[]
+  toasts: Toast[]
   goalReached: boolean
   endReason: EndReason | null
 }

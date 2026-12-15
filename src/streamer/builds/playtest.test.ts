@@ -3,9 +3,9 @@ import { BUG_IDS } from './bugs'
 import { botInput, botWantsReport } from './bot'
 import { REPORT_WINDOW } from './core'
 import { quit, step } from './engine'
-import { botPlaytest, bugsOnScreen, bugsThatCanShow, playtestReport, reportBug, startPlaytest } from './playtest'
-import { distanceFromHome } from './hudText'
-import { afterPacking, play } from './testkit'
+import { botPlaytest, bugsOnScreen, bugsThatCanShow, playtestReport, reportBug, reportable, startPlaytest } from './playtest'
+import { distanceFromHome, gateText } from './hudText'
+import { afterPacking, frame, play } from './testkit'
 import { NO_INPUT, type DriveState } from './types'
 
 // The playtest session: which bugs can show, when one is on screen, the 3 second window, and the report.
@@ -152,4 +152,34 @@ it('on the highway the report counts metres from home, as the HUD does, not the 
   expect(playtestReport(s).distance).toBe(distanceFromHome(s))
   const lot = play(3, [], 20, weave)
   expect(playtestReport(lot).distance).toBe(Math.round(lot.stats.distance))
+})
+
+// verify-builds-r3: at 10.7 s Cone Rally's HUD read "Gate 3/3" and B toasted "Nothing broken there".
+it('files gatesShuffled on any B while Cone Rally reads 3/3 after one gate', () => {
+  const after: number[] = []
+  play(2, ['gatesShuffled'], 45, botInput, {
+    each: (s) => {
+      if (!s.glitch.gatesWrong || s.phase !== 'drive') return
+      after.push(s.t)
+      expect(gateText(s)).toBe('3/3')
+      expect(reportable(s), `t ${s.t.toFixed(2)}`).toContain('gatesShuffled')
+    },
+  })
+  expect(after.length).toBeGreaterThan(60 * 20)
+  const s = startPlaytest({ tier: 2, seed: 7, bugs: ['gatesShuffled'] })
+  while (s.t < 10.7) step(s, botInput(s))
+  expect(reportBug(s)).toEqual(['gatesShuffled'])
+})
+
+it('counts what the car looks like as on screen on the title and while packing, where the car is in view', () => {
+  const title = startPlaytest({ tier: 6, seed: 3, bugs: ['hugeCar', 'familyCubes', 'grandmaRoof'] })
+  step(title, NO_INPUT)
+  expect(title.phase).toBe('title')
+  expect(new Set(reportBug(title))).toEqual(new Set(['hugeCar', 'familyCubes', 'grandmaRoof']))
+  const pack = startPlaytest({ tier: 5, seed: 3, bugs: ['familyInTrunk', 'fogWall'] })
+  step(pack, NO_INPUT)
+  expect(pack.phase).toBe('pack')
+  // The storm's fog rolls in with the storm, once driving starts: packing shows the trunk, not a grey wall.
+  expect(reportBug(pack)).toEqual(['familyInTrunk'])
+  expect(frame(pack).scene.look.fogFar).toBeGreaterThan(100)
 })

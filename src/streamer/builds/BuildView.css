@@ -1,6 +1,7 @@
 /* The Roblox window's game. Each build's HUD has its own look, in that build's state of finish. Everything scales
-   with the window through container units, from a 4x3-cell pane to the 7x5 late one. The top-right corner stays
-   clear for the facecam (look.md). */
+   with the window through container units, from a 4x3-cell pane to the 7x5 late one: at the on-stream size, about
+   590x400, the type is 12 px. The facecam may sit over the top-right 228x200 px (look.md, the cam corner), so what
+   must be read is centred in the band left of it or sits below it. */
 
 .bv {
   position: relative;
@@ -12,7 +13,9 @@
   user-select: none;
   font-family: 'Archivo Variable', system-ui, sans-serif;
   color: #fff;
-  --u: clamp(9px, 2.1cqh, 16px);
+  --u: clamp(10px, 3cqh, 18px);
+  --cam-w: 228px;
+  --cam-h: 200px;
 }
 .bv-canvas {
   position: absolute;
@@ -132,7 +135,7 @@
 }
 .bv-trick {
   position: absolute;
-  left: 50%;
+  left: calc((100% - var(--cam-w)) / 2);
   top: 30%;
   transform: translate(-50%, -50%) rotate(-4deg);
   text-align: center;
@@ -311,9 +314,10 @@
   opacity: 0.75;
   white-space: nowrap;
 }
+/* Under the mirror, which gl.ts keeps left of the cam corner. */
 .bv-rearcam {
   position: absolute;
-  left: 50%;
+  left: min(50%, calc(100% - var(--cam-w) - 8px - 14%));
   top: calc(16% + 0.3em);
   transform: translateX(-50%);
   font-size: 0.62em;
@@ -373,6 +377,26 @@
 .bv-meter-storm i {
   background: #a98bff;
 }
+.bv-fuel b {
+  min-width: 2.8em;
+  text-align: right;
+}
+/* fuelBackwards: the tank fills past full. */
+.bv-fuel-over .bv-meter {
+  box-shadow: 0 0 0 0.12em #ff5a1f;
+}
+.bv-fuel-over .bv-meter i {
+  background: #ff5a1f;
+}
+.bv-fuel-over b {
+  color: #ff5a1f;
+}
+/* stormAhead: the storm is on the wrong side of the car. */
+.bv-storm-ahead span,
+.bv-storm-ahead b {
+  color: #ff5a4f;
+  text-transform: uppercase;
+}
 .bv-lamp {
   margin-left: auto;
   padding: 0 0.4em;
@@ -408,6 +432,14 @@
 .bv-exit-family .bv-trunk {
   background: #7a5a2a;
 }
+/* Whoever has the wheel; with dogDriving, the dog. */
+.bv-exit-family .bv-driver {
+  box-shadow: inset 0 0 0 0.14em #ffd15c;
+}
+.bv-face.bv-driver i {
+  border-color: #ffd15c;
+  box-shadow: 0 0 0 0.12em #4a2c16;
+}
 .bv-out {
   opacity: 0.45;
 }
@@ -416,6 +448,7 @@
 .bv-title {
   position: absolute;
   inset: 0;
+  padding-right: var(--cam-w);
   display: grid;
   place-content: center;
   justify-items: center;
@@ -452,6 +485,7 @@
 .bv-pause {
   position: absolute;
   inset: 0;
+  padding-right: var(--cam-w);
   display: grid;
   place-content: center;
   justify-items: center;
@@ -538,7 +572,7 @@
 /* ---- packing */
 .bv-pack {
   position: absolute;
-  right: 2.5%;
+  left: 2.5%;
   bottom: 3%;
   --cell: min(9cqh, 6.5cqw);
   padding: 0.7em 1em 0.8em;
@@ -638,20 +672,21 @@
 }
 .bv-toasts {
   position: absolute;
-  left: 50%;
-  top: 22%;
-  transform: translateX(-50%);
+  left: 2%;
+  right: var(--cam-w);
+  top: 30%;
   display: grid;
   justify-items: center;
   gap: 0.3em;
+  text-align: center;
 }
 .bv-toasts div {
   padding: 0.2em 0.7em;
   border-radius: 0.3em;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.6);
   font-size: 0.95em;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.25;
 }
 .bv-toasts .bv-toast-bug {
   background: #ff3d4a;
@@ -671,9 +706,9 @@
 .bv-over {
   position: absolute;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(28em, 80%);
+  bottom: 4%;
+  transform: translateX(-50%);
+  width: min(28em, 86%);
   padding: 0.9em 1.1em;
   border-radius: 0.6em;
   background: rgba(13, 22, 26, 0.92);
@@ -711,6 +746,30 @@
   font-family: 'Courier New', monospace;
   background: rgba(30, 30, 30, 0.85);
   border-radius: 0;
+}
+
+/* pauseSoftlock: the game still thinks it is paused, while the storm and the rain carry on. */
+.bv-stuck {
+  position: absolute;
+  left: 2%;
+  right: var(--cam-w);
+  top: 42%;
+  display: grid;
+  justify-items: center;
+  gap: 0.2em;
+  text-align: center;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+.bv-stuck b {
+  font-size: 2.2em;
+  font-weight: 900;
+  font-stretch: 120%;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.bv-card-again {
+  color: #ff3d4a;
 }
 
 @media (prefers-reduced-motion: reduce) {

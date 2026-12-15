@@ -9,17 +9,13 @@ import { ROAD_HALF, groundHeight, roadX } from './world'
 // clouds and repairs. Each runs only in builds that have its feature. Bug switches sit where they break things.
 
 /** One tick of everything that is not the car's own motion. `prev` is where the car was a tick ago. */
-export function stepRun(s: DriveState, prev: Vec3, throttle: number): void {
+export function stepRun(s: DriveState, prev: Vec3): void {
   const cfg = configOf(s)
   const car = s.car
   const goal = cfg.goal
   if (goal.kind === 'score' && s.score >= goal.target) reachGoal(s)
   if (goal.kind === 'distance' && car.pos[2] - s.startZ >= goal.target) reachGoal(s)
-  if (has(s, 'track')) {
-    gates(s, prev)
-    // The clock is on the HUD the whole drive, so a broken one is on screen the whole drive.
-    if (on(s, 'timerHours')) glimpse(s, 'timerHours', car.pos)
-  }
+  if (has(s, 'track')) gates(s, prev)
   if (has(s, 'supplies')) supplies(s)
   if (has(s, 'storm')) storm(s)
   if (has(s, 'longRoad')) stops(s)
@@ -28,7 +24,6 @@ export function stepRun(s: DriveState, prev: Vec3, throttle: number): void {
   if (has(s, 'damage')) repairs(s)
   weather(s)
   if (has(s, 'voices')) voices(s)
-  if (s.softlocked && throttle !== 0) glimpse(s, 'pauseSoftlock', car.pos, 1)
   // The roadside is soft: leaving the highway costs speed, so the road is the fast way.
   if (cfg.world === 'highway' && car.grounded && Math.abs(car.pos[0] - roadX(car.pos[2])) > ROAD_HALF + 2) {
     car.vel = scale(car.vel, 1 - 1.2 * DT)
@@ -53,11 +48,13 @@ function gates(s: DriveState, prev: Vec3): void {
     const finish = lot && i === s.gates.length - 1
     if (on(s, 'gatesShuffled')) {
       // The counter jumps to full and the next gate wanted is any gate but the finish, so the lap never ends. The
-      // pick hashes the tick instead of rolling the run's dice, so the bug changes nothing else.
+      // pick hashes the tick instead of rolling the run's dice, so the bug changes nothing else. From here on the
+      // counter is wrong wherever the HUD shows it, and the gate's toast says so while it is up (screen.ts).
       s.lap.passed = lot ? s.gates.length - 1 : s.gates.length
       s.lap.next = Math.floor(hash2(s.tick, i, 5) * (lot ? s.gates.length - 1 : s.gates.length))
-      glimpse(s, 'gatesShuffled', car.pos, 3)
-      toast(s, lot ? `GATE ${s.lap.passed}/${s.gates.length - 1}` : `CHECKPOINT ${s.lap.passed}`)
+      s.glitch.gatesWrong = true
+      const counter = lot ? `GATE ${s.lap.passed}/${s.gates.length - 1}` : `CHECKPOINT ${s.lap.passed}/${s.gates.length}`
+      toast(s, counter, { bugs: ['gatesShuffled'] })
       return
     }
     if (finish) {
@@ -81,7 +78,7 @@ function gates(s: DriveState, prev: Vec3): void {
         s.score += 150
         toast(s, `GATE ${s.lap.passed}/${s.gates.length - 1}  +150`)
       } else toast(s, `GATE ${s.lap.passed}/${s.gates.length - 1}`)
-    } else toast(s, `CHECKPOINT ${s.lap.passed}`)
+    } else toast(s, `CHECKPOINT ${s.lap.passed}/${s.gates.length}`)
   })
 }
 
@@ -93,8 +90,10 @@ function supplies(s: DriveState): void {
   const speed = Math.hypot(car.vel[0], car.vel[2])
   const burn = (speed * DT) / 2000
   if (on(s, 'fuelBackwards')) {
-    s.fuel = Math.min(1, s.fuel + burn)
-    if (speed > 5) glimpse(s, 'fuelBackwards', car.pos, 1)
+    // The tank fills as you drive, past full: the gauge reads 112%. It is on screen while its number visibly climbs
+    // (at this speed it ticks up more than once a second), and whenever it reads over 100% (screen.ts).
+    s.fuel += burn
+    if (speed > 12) glimpse(s, 'fuelBackwards', car.pos, 1)
   } else s.fuel = Math.max(0, s.fuel - burn)
   if (s.fuel <= 0 && speed < 0.5 && s.card === null) end(s, 'fuel')
   if (s.family.length > 0) {
@@ -112,11 +111,8 @@ function storm(s: DriveState): void {
   s.storm.z += s.storm.dir * (13 + drive * 0.06) * DT
   if (nextRand(s) < DT * 0.5) s.flash = 1
   if (s.storm.dir > 0 && s.storm.z > car.pos[2] - 2) end(s, 'storm')
-  if (s.storm.dir < 0) {
-    // stormAhead: it comes down the road at you.
-    if (s.storm.z - car.pos[2] < 320) glimpse(s, 'stormAhead', car.pos)
-    if (s.storm.z < car.pos[2] + 2) end(s, 'storm')
-  }
+  // stormAhead: it comes down the road at you.
+  if (s.storm.dir < 0 && s.storm.z < car.pos[2] + 2) end(s, 'storm')
   if (on(s, 'fogWall')) glimpse(s, 'fogWall', car.pos)
   if (s.rain > 0.1) glimpse(s, 'rainUp', car.pos)
 }
@@ -140,10 +136,7 @@ function stops(s: DriveState): void {
     // stopEverySecond: the card you just answered is back.
     const last = st.cards[st.reached - 1]
     s.glitch.cardAgain = null
-    if (last) {
-      openCard(s, last, st.reached - 1, again.n)
-      glimpse(s, 'stopEverySecond', car.pos, 1)
-    }
+    if (last) openCard(s, last, st.reached - 1, again.n)
   }
   if (st.reached >= st.at.length) return
   if (car.pos[2] - s.startZ < st.at[st.reached]!) return
@@ -175,7 +168,8 @@ export function answerCard(s: DriveState, choice: 0 | 1): void {
   s.card = null
   if (def) {
     const c = def.choices[choice]
-    s.fuel = clamp01(s.fuel + (c.fuel ?? 0))
+    // A card never fills the tank past full; a tank fuelBackwards overfilled stays overfull.
+    s.fuel = Math.min(Math.max(1, s.fuel), Math.max(0, s.fuel + (c.fuel ?? 0)))
     s.snacks = clamp01(s.snacks + (c.snacks ?? 0))
     s.morale = clamp01(s.morale + (c.morale ?? 0))
     s.waitLeft = c.wait ?? 0
@@ -234,21 +228,14 @@ export function seatTheDog(s: DriveState): void {
 
 function family(s: DriveState): void {
   const car = s.car
-  const inCar = s.family.filter((p) => !p.out)
-  if (inCar.length > 0 && on(s, 'familyCubes')) glimpse(s, 'familyCubes', car.pos)
-  if (s.family.some((p) => p.name === 'Dog' && p.seat === 0 && !p.out)) glimpse(s, 'dogDriving', car.pos)
-  if (s.family.some((p) => p.inTrunk)) glimpse(s, 'familyInTrunk', car.pos)
-  if (on(s, 'grandmaRoof')) {
-    const gran = s.family.find((p) => p.name === 'Grandma')
-    if (gran && !gran.out) {
-      glimpse(s, 'grandmaRoof', car.pos)
-      if (car.bounces > 0) {
-        gran.out = true
-        gran.pos = [car.pos[0], groundHeight(configOf(s).world, s.ramps, car.pos[0], car.pos[2]), car.pos[2]]
-        toast(s, 'Grandma fell off the roof')
-        glimpse(s, 'grandmaRoof', car.pos, 3)
-      }
-    }
+  if (!on(s, 'grandmaRoof')) return
+  const gran = s.family.find((p) => p.name === 'Grandma')
+  if (gran && !gran.out && !gran.inTrunk && car.bounces > 0) {
+    // The first bounce throws her off; she stands on the road behind, waving (screen.ts keeps her on screen while a
+    // camera sees her).
+    gran.out = true
+    gran.pos = [car.pos[0], groundHeight(configOf(s).world, s.ramps, car.pos[0], car.pos[2]), car.pos[2]]
+    toast(s, 'Grandma fell off the roof', { bugs: ['grandmaRoof'] })
   }
 }
 
@@ -306,11 +293,11 @@ function repairs(s: DriveState): void {
     if (car.partsLost > 0 && s.repairs > 0) {
       car.partsLost--
       s.repairs--
-      if (on(s, 'tapeBall')) car.tape++
+      // tapeBall: every repair wraps three more bands round the whole car, so two repairs make a ball of it.
+      if (on(s, 'tapeBall')) car.tape += 3
       toast(s, on(s, 'tapeBall') ? `Taped it back on (${car.tape} rolls so far)` : 'Taped the door back on')
     }
   }
-  if (car.tape > 0) glimpse(s, 'tapeBall', car.pos)
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -50,12 +50,15 @@ export function chaseAim(s: DriveState): Camera {
   return { eye, target, fov }
 }
 
-/** A point is in the picture: well inside the narrowest window's frame, and near enough to show through the fog. */
-export function inPicture(s: DriveState, cam: Camera, p: Vec3): boolean {
+/**
+ * A point is in the picture: well inside the narrowest window's frame, and near enough to show through the fog. A small
+ * thing reads only from nearer: `within` metres, at most.
+ */
+export function inPicture(s: DriveState, cam: Camera, p: Vec3, within = Infinity): boolean {
   const look = configOf(s).look
   const d = sub(p, cam.eye)
   // Past halfway through the fog a thing is more fog than thing.
-  if (len(d) > (look.fogNear + look.fogFar) / 2) return false
+  if (len(d) > Math.min(within, (look.fogNear + look.fogFar) / 2)) return false
   const fwd = norm(sub(cam.target, cam.eye))
   const depth = dot(d, fwd)
   if (depth <= 0.1) return false

@@ -239,7 +239,7 @@ export const BUGS: Record<BugId, BugDef> = {
     fun: 0.4,
     words: ['fuel', 'gas', 'tank', 'petrol', 'infinite'],
     chat: ['infinite gas glitch', 'the car makes gas now', 'dont tell anyone, its a feature'],
-    shows: 'the fuel gauge fills up with distance',
+    shows: 'the fuel gauge fills up as you drive, on past 100%',
   },
   dogDriving: {
     id: 'dogDriving',
@@ -250,7 +250,7 @@ export const BUGS: Record<BugId, BugDef> = {
     fun: 0.9,
     words: ['dog', 'driving', 'driver', 'who is driving', 'puppy'],
     chat: ['THE DOG IS DRIVING', 'good boy behind the wheel', 'dad got demoted', 'licensed and bonded'],
-    shows: "the dog sits in the driver's seat and Dad rides in the back",
+    shows: "the dog drives, paws on the wheel and head out of the window, and Dad rides in the back",
   },
   stopEverySecond: {
     id: 'stopEverySecond',
@@ -340,7 +340,7 @@ export const BUGS: Record<BugId, BugDef> = {
     fun: 0.8,
     words: ['tape', 'duct', 'repair', 'ball', 'wrapped'],
     chat: ['flex tape car', 'its held together by hope', 'mummy car', 'that is a lot of tape'],
-    shows: 'each repair adds a band of grey tape, until the car is a ball of tape',
+    shows: 'each repair wraps three bands of grey tape round the car, so two repairs make it a ball of tape',
   },
 
   // ---- dashboard, voices, menus, weather (tier 6, Last Exit 1.0): subtle, found only by playing a while
@@ -375,7 +375,7 @@ export const BUGS: Record<BugId, BugDef> = {
     fun: 0.5,
     words: ['pause', 'stuck', 'frozen', 'locked', 'wont move', "won't move", 'softlock'],
     chat: ['softlocked', 'the car is on strike', 'have you tried turning it off and on', 'unplayable (affectionate)'],
-    shows: 'after a pause or a stop card, the car never moves again',
+    shows: 'after a pause or a stop card the car never moves again, and the game still says Paused',
   },
   nightNeverEnds: {
     id: 'nightNeverEnds',
