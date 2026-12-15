@@ -10,7 +10,7 @@ import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { readBest, sensesClass } from '../save'
 import { newGame, useGame } from '../store'
-import { Face } from '../windows/facecam/Face'
+import { XqcFace } from '../../senses/avatar/XqcFace'
 import { GATES, useScreenKeys } from './useScreenKeys'
 import '../windows/facecam/facecam.css'
 import './ending.css'
@@ -117,7 +117,7 @@ export function EndingScreen() {
     <div className={`sm-screen sm-end ${won ? 'won' : 'lost'}`} data-ending={kind}>
       <div className="sm-end-light" aria-hidden="true" />
       <figure className="sm-end-face">
-        <Face expr={won ? 'happy' : kind === 'season' ? 'bored' : 'frustrated'} talking={false} yell={false} />
+        <XqcFace mood={won ? 'happy' : kind === 'season' ? 'bored' : 'frustrated'} label="xQc" />
       </figure>
       <div className="sm-end-words">
         <p className="sm-end-kicker">

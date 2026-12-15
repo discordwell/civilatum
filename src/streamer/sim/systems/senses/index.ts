@@ -4,7 +4,7 @@
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit, pushSpan, spanShare } from '../../util'
 import { SENSES } from './tuning'
-import type { Expr, SensesAction, SensesState, Valence, Via } from './types'
+import type { CameraRead, Expr, SensesAction, SensesState, Valence, Via } from './types'
 
 export { SENSES }
 
@@ -13,7 +13,9 @@ const LONG_AGO = -1e9
 
 const isSenses = (a: Action): a is SensesAction => a.type.startsWith('stream/')
 
-function fresh(config: SensesState['config'], camera: SensesState['camera'], bestTwoTrackSec: number): SensesState {
+type Carried = Pick<SensesState, 'config' | 'camera' | 'bestTwoTrackSec' | 'gear'>
+
+function fresh({ config, camera, bestTwoTrackSec, gear }: Carried): SensesState {
   return {
     config,
     voice: { speaking: false, level: 0, yell: false, at: LONG_AGO },
@@ -31,19 +33,26 @@ function fresh(config: SensesState['config'], camera: SensesState['camera'], bes
     twoTrack: { combo: 0, credit: 0, armed: true, keyAt: LONG_AGO, mash: false, words: [] },
     today: { liveSec: 0, talkSec: 0, deadAirSec: 0, twoTrackSec: 0 },
     bestTwoTrackSec,
+    gear,
   }
 }
 
 export const sensesSystem: System = {
   id: 'senses',
   init(s) {
-    s.senses = fresh({ mic: 'off', camera: false }, null, 0)
+    s.senses = fresh({
+      config: { mic: 'off', camera: false },
+      camera: null,
+      bestTwoTrackSec: 0,
+      gear: { excited: false, angry: false },
+    })
   },
   // Times are clock seconds, which start again at 0 each stream: today starts clean. The camera reports only changes,
-  // so its last read carries over.
+  // so its last read carries over, and so does the gear check done on the bench.
   onGoLive(s) {
     const v = s.senses
-    s.senses = fresh(v.config, v.camera && { expr: v.camera.expr, at: 0 }, v.bestTwoTrackSec)
+    const c = v.camera
+    s.senses = fresh({ ...v, camera: c && { ...c, at: 0, bigSince: c.big ? LONG_AGO : 0 } })
   },
   onDayEnd(s) {
     s.senses.bestTwoTrackSec = Math.max(s.senses.bestTwoTrackSec, s.senses.today.twoTrackSec)
@@ -61,7 +70,8 @@ export const sensesSystem: System = {
     if (v.silentSec > SENSES.deadAirSec) v.today.deadAirSec += dt
 
     // The face: a held emote or reaction first, else the camera's read, else (keys) neutral, drifting to bored.
-    const base: Expr = v.config.camera && v.camera ? v.camera.expr : 'neutral'
+    settleCamera(s)
+    const base: Expr = v.config.camera && v.camera ? v.camera.shown : 'neutral'
     v.neutralSec = base === 'neutral' ? v.neutralSec + dt : 0
     const resting: Expr = base === 'neutral' && v.neutralSec > SENSES.boredAfterSec ? 'bored' : base
     v.expr = now < v.hold.until ? v.hold.expr : resting
@@ -84,12 +94,14 @@ export const sensesSystem: System = {
     if (!isSenses(a)) return false
     const v = s.senses
     const now = s.clock.sec
-    if (a.type === 'stream/senses') v.config = { mic: a.mic, camera: a.camera }
-    else if (a.type === 'stream/face') {
-      const was = v.camera?.expr
-      v.camera = { expr: a.expr, at: now }
-      const reacts = s.clock.phase === 'live' && a.expr !== was && (a.expr === 'happy' || a.expr === 'frustrated')
-      if (reacts) gesture(s, a.expr === 'happy' ? 1 : -1, 'camera')
+    // The camera's read and the gear check count in every phase: the gear check is done on the bench.
+    if (a.type === 'stream/senses') {
+      v.config = { mic: a.mic, camera: a.camera }
+      emit(s, { type: 'stream/configured', mic: a.mic, camera: a.camera })
+    } else if (a.type === 'stream/face') readFace(s, a.expr, a.strength)
+    else if (a.type === 'stream/calibrate') {
+      if (a.sense === 'camera') v.gear = { excited: false, angry: false }
+      emit(s, { type: 'stream/calibrating', sense: a.sense })
     }
     if (s.clock.phase !== 'live') return true
     switch (a.type) {
@@ -129,6 +141,44 @@ export const sensesSystem: System = {
     }
     return true
   },
+}
+
+const isPole = (e: Expr): e is 'happy' | 'frustrated' => e === 'happy' || e === 'frustrated'
+
+/**
+ * The face the game takes from a camera read at clock second `now`: a happy or frustrated read counts only once it is
+ * big and held, so a polite smile or a slight frown is a neutral face, and held ten seconds it reads bored like any
+ * other.
+ */
+export const cameraFace = (c: CameraRead, now: number): Expr =>
+  isPole(c.expr) && !(c.big && now - c.bigSince >= SENSES.bigFaceHoldSec) ? 'neutral' : c.expr
+
+/**
+ * A camera read arrives. Its face is big from SENSES.bigFace and stays big while over SENSES.bigFaceKeep. A big face
+ * ticks off its half of the gear check at once (on the bench no clock runs to hold it by). A face named outright, with
+ * no strength (a bot, a script), is big and held already.
+ */
+function readFace(s: GameState, expr: Expr, strength: number | undefined): void {
+  const v = s.senses
+  const now = s.clock.sec
+  const was = v.camera
+  const stays = was?.big === true && was.expr === expr
+  const big = isPole(expr) && (strength === undefined || strength >= (stays ? SENSES.bigFaceKeep : SENSES.bigFace))
+  const bigSince = strength === undefined ? LONG_AGO : stays && big ? was.bigSince : now
+  v.camera = { expr, strength: strength ?? 1, at: now, big, bigSince, shown: was?.shown ?? 'neutral' }
+  if (big && expr === 'happy') v.gear.excited = true
+  if (big && expr === 'frustrated') v.gear.angry = true
+  settleCamera(s)
+}
+
+/** The camera's face as of now; live, a face that newly counts is a reaction. */
+function settleCamera(s: GameState): void {
+  const c = s.senses.camera
+  if (!c) return
+  const face = cameraFace(c, s.clock.sec)
+  if (face === c.shown) return
+  c.shown = face
+  if (s.clock.phase === 'live' && isPole(face)) gesture(s, face === 'happy' ? 1 : -1, 'camera')
 }
 
 function gesture(s: GameState, valence: Valence, via: Via): void {

@@ -8,50 +8,7 @@
 }
 .sm-face {
   position: absolute;
-  left: 50%;
-  bottom: -6px;
-  height: 118%;
-  width: auto;
-  aspect-ratio: 1;
-  transform: translateX(-50%);
-}
-.sm-face .sm-face-open {
-  opacity: 0;
-}
-/* Talking: the mouth opens every other beat. A step animation, so reduced motion leaves it still and closed. */
-.sm-face.talking .sm-face-open {
-  animation: sm-flap 0.26s steps(1) infinite;
-}
-.sm-face.talking .sm-face-mouth {
-  animation: sm-flap 0.26s steps(1) infinite reverse;
-}
-@keyframes sm-flap {
-  0% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-.sm-face.yell {
-  animation: sm-yell 0.09s linear infinite;
-}
-@keyframes sm-yell {
-  0% {
-    transform: translate(-51%, 1px);
-  }
-  50% {
-    transform: translate(-49%, -1px);
-  }
-}
-.sm-face-away {
-  position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--sm-text-3);
-  font-weight: 650;
-  font-size: var(--t-12);
 }
 .sm-face-tag {
   position: absolute;

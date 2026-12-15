@@ -1,12 +1,15 @@
-// The facecam: "This is you", a cartoon of the streamer that wears the player's expression (brief, 2026-12-14). The
-// face is whatever the sim says it is (senses.expr): the camera's read, or the = and - keys, drifting to bored when
-// nobody taps. The example body for the window registry: any ui/windows/<kind>/body.tsx works the same way.
+// The facecam: "This is you", the cartoon xQc wearing the player's expression (brief, 2026-12-14). With the camera on,
+// the camera's pose moves the face frame by frame and the sim's expression sets its mood; with it off, the sim's
+// expression (the = and - keys, drifting to bored) and the face's own idle motion drive it. The player's video is
+// never drawn here, nor anywhere: only the cartoon is.
+import { XqcFace } from '../../../senses/avatar/XqcFace'
+import type { FaceMood, PoseInput } from '../../../senses/avatar/types'
 import { SENSES } from '../../../sim/systems/senses'
 import type { Expr } from '../../../sim/systems/senses/types'
 import { MicBars } from '../../live/MicBars'
+import { cameraPose } from '../../senses/bridge'
 import { useGame } from '../../store'
 import type { BodyProps } from '../types'
-import { Face } from './Face'
 import './facecam.css'
 
 const LABEL: Record<Expr, string> = {
@@ -16,6 +19,12 @@ const LABEL: Record<Expr, string> = {
   bored: 'Bored',
   away: 'Away',
 }
+
+/** Away is not a mood the cartoon has: he leaves his chair. */
+const AWAY: PoseInput = { present: false }
+
+/** How wide a Say line flaps the mouth with no microphone: a normal voice. */
+const SAY_TALK = 0.5
 
 export default function FacecamBody({ cells }: BodyProps) {
   const s = useGame()
@@ -28,13 +37,12 @@ export default function FacecamBody({ cells }: BodyProps) {
   const deadAir = live && v.silentSec >= SENSES.deadAirSec
   // A keyboard player's face drifts to bored unless they tap: once it has, say which keys fix it.
   const hint = live && !v.config.camera && v.expr === 'bored'
+  const mood: FaceMood = v.expr === 'away' ? 'neutral' : v.expr
+  const pose = v.expr === 'away' ? AWAY : v.config.camera ? cameraPose : undefined
+  const talk = talking ? Math.max(level, v.config.mic === 'off' ? SAY_TALK : 0.2) : 0
   return (
     <div className={`sm-facecam${cells.w * cells.h >= 9 ? ' big' : ''}`} data-expr={v.expr}>
-      {v.expr === 'away' ? (
-        <span className="sm-face-away">Be right back</span>
-      ) : (
-        <Face expr={v.expr} talking={talking} yell={yell} />
-      )}
+      <XqcFace className="sm-face" pose={pose} mood={mood} voice={{ talk, yell }} label={`This is you: ${LABEL[v.expr]}`} />
       {deadAir && <span className="sm-face-dots">...</span>}
       {hint && (
         <span className="sm-face-hint">

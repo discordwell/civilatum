@@ -1,0 +1,344 @@
+/* The gear check: three senses as rows of smoked glass, each with a switch, a status line, and its controls. It fits
+   a 240 px column (the bench's rail) and grows to the room it has (the top bar's popover, its part page). */
+.sm-gear {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: var(--sm-text);
+}
+.sm-gear-privacy {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: var(--sm-r-panel);
+  background: rgba(79, 224, 164, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(79, 224, 164, 0.18);
+  color: #bfeedb;
+  font-size: var(--t-12);
+  font-weight: 550;
+  line-height: 1.4;
+}
+.sm-gear-privacy svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--sm-good);
+}
+.sm-gear-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 11px;
+  border-radius: var(--sm-r-panel);
+  background: rgba(214, 236, 240, 0.04);
+  box-shadow: inset 0 0 0 1px var(--sm-line);
+  transition: box-shadow var(--sm-snap-ms) var(--sm-ease);
+}
+.sm-gear-row.focus {
+  box-shadow: inset 0 0 0 1px rgba(233, 239, 240, 0.4), 0 0 0 3px rgba(233, 239, 240, 0.06);
+}
+.sm-gear-row header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sm-gear-row h3 {
+  flex: 1;
+  font-size: var(--t-14);
+  font-weight: 750;
+  letter-spacing: -0.005em;
+}
+.sm-gear-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: var(--sm-text-2);
+  background: rgba(214, 236, 240, 0.07);
+}
+.sm-gear-row[data-phase='on'] .sm-gear-icon {
+  color: var(--sm-good);
+  background: rgba(79, 224, 164, 0.12);
+}
+.sm-gear-row[data-phase='refused'] .sm-gear-icon,
+.sm-gear-row[data-phase='unavailable'] .sm-gear-icon,
+.sm-gear-row[data-phase='failed'] .sm-gear-icon {
+  color: var(--sm-bad);
+  background: rgba(255, 106, 106, 0.12);
+}
+.sm-gear-fake {
+  padding: 1px 6px;
+  border-radius: var(--sm-r-pill);
+  font-size: var(--t-11);
+  font-weight: 650;
+  color: var(--sm-info);
+  background: rgba(143, 200, 255, 0.12);
+}
+
+/* The switch: a pill with a knob that slides, green when on. */
+.sm-gear-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--sm-r-pill);
+  background: rgba(214, 236, 240, 0.16);
+  box-shadow: inset 0 0 0 1px var(--sm-line-2);
+  transition: background var(--sm-snap-ms) var(--sm-ease);
+}
+.sm-gear-switch i {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--sm-text-2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  transition: transform var(--sm-snap-ms) var(--sm-ease), background var(--sm-snap-ms) var(--sm-ease);
+}
+.sm-gear-switch.on {
+  background: rgba(79, 224, 164, 0.85);
+}
+.sm-gear-switch.on i {
+  transform: translateX(16px);
+  background: #fff;
+}
+.sm-gear-switch[aria-disabled='true'] {
+  opacity: 0.4;
+}
+
+.sm-gear-status {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  font-size: var(--t-12);
+  font-weight: 550;
+  color: var(--sm-text-2);
+}
+.sm-gear-status::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-1px);
+  background: var(--sm-text-3);
+}
+.sm-gear-status.good::before {
+  background: var(--sm-good);
+  box-shadow: 0 0 8px rgba(79, 224, 164, 0.7);
+}
+.sm-gear-status.wait::before {
+  background: var(--sm-wait);
+  animation: sm-gear-pulse 1s ease-in-out infinite;
+}
+.sm-gear-status.bad {
+  color: #ffc2c2;
+}
+.sm-gear-status.bad::before {
+  background: var(--sm-bad);
+}
+@keyframes sm-gear-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+.sm-gear-instead {
+  padding-top: 6px;
+  border-top: 1px solid var(--sm-line);
+  color: var(--sm-text-3);
+  font-size: var(--t-11);
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.sm-gear-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 2px;
+}
+.sm-gear-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.sm-gear-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--sm-r-control);
+  font-size: var(--t-12);
+  font-weight: 700;
+  color: var(--sm-text);
+  background: rgba(214, 236, 240, 0.09);
+  box-shadow: inset 0 0 0 1px var(--sm-line-2);
+  white-space: nowrap;
+}
+.sm-gear-btn:hover {
+  background: rgba(214, 236, 240, 0.15);
+}
+.sm-gear-btn[aria-disabled='true'] {
+  opacity: 0.45;
+}
+.sm-gear-note {
+  color: var(--sm-text-2);
+  font-size: var(--t-11);
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+/* A level meter: a groove that fills, with notches for what the game measures against. */
+.sm-gear-meter {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: var(--sm-r-pill);
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px var(--sm-line);
+  overflow: hidden;
+}
+.sm-gear-meter i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: inherit;
+  background: var(--sm-text-3);
+  transition: width 60ms linear;
+}
+.sm-gear-meter i.talk {
+  background: var(--sm-good);
+}
+.sm-gear-meter i.yell {
+  background: var(--sm-hype);
+}
+.sm-gear-meter b {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: rgba(233, 239, 240, 0.55);
+}
+.sm-gear-meter b.yell {
+  background: var(--sm-hype);
+}
+.sm-gear-meter.small {
+  height: 6px;
+}
+
+/* The camera: the cartoon as chat sees it, beside the two faces to pull. */
+.sm-gear-cam {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.sm-gear-cartoon {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--sm-line-2);
+}
+.sm-gear-faces {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sm-gear-face {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sm-gear-face .label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-12);
+  font-weight: 700;
+}
+.sm-gear-face .tick {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--sm-text-3);
+}
+.sm-gear-face.excited .sm-gear-meter i {
+  background: var(--sm-hype-2);
+}
+.sm-gear-face.angry .sm-gear-meter i {
+  background: var(--sm-bad);
+}
+.sm-gear-face.done .tick {
+  box-shadow: none;
+  background: var(--sm-good)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 7.2 6 9.6l4.6-5' fill='none' stroke='%23052a1d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 14px no-repeat;
+}
+
+/* The top bar's popover: the same panel under the microphone and camera icons. */
+.sm-gear-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 900;
+  width: 340px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(14, 24, 28, 0.98);
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px var(--sm-line-2);
+  text-align: left;
+  white-space: normal;
+}
+.sm-gear-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 8px;
+}
+.sm-gear-pop-head h2 {
+  font-size: var(--t-14);
+  font-weight: 800;
+  font-stretch: var(--sm-wide);
+}
+
+/* The top bar's microphone and camera: buttons that open the gear check under them. */
+.sm-senses {
+  position: relative;
+}
+.sm-sense-btn {
+  display: inline-grid;
+  place-items: center;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 4px;
+  border-radius: 6px;
+}
+.sm-sense-btn:hover,
+.sm-sense-btn.open {
+  background: rgba(214, 236, 240, 0.1);
+}
+.sm-sense-btn.problem {
+  box-shadow: inset 0 0 0 1px rgba(255, 106, 106, 0.6);
+}
+.sm-gear-instead .sm-key {
+  min-width: 18px;
+  height: 16px;
+  margin: 0 1px;
+  vertical-align: 1px;
+}
+.sm-gear-heard b {
+  color: var(--sm-text);
+  font-weight: 650;
+}

@@ -51,8 +51,11 @@ export const CHAT = {
   rainbowFirst: [18, 30] as const,
   rainbowEvery: [45, 90] as const,
   rainbowSec: 20,
-  /** Point at a rainbow name (or select it) and talk this long: the shout-out. */
-  shoutTalkSec: 1,
+  /**
+   * Point at a rainbow name (or select it) and talk this long: the shout-out, with or without a speech model (SPEC 11:
+   * 0.6 s). (user, 2026-12-14) "shoutouts should be fairly generous about name recognition."
+   */
+  shoutTalkSec: 0.6,
   shoutPoints: 4, // every shout-out, before what it draws
   rainbowMissPoints: -1, // mildly punished
   /** What a shout-out draws, and how often. Each brings viewers, money and a burst of chat. */

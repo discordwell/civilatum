@@ -18,6 +18,19 @@ export type Via = 'camera' | 'voice' | 'speech' | 'keys'
 /** +1 a happy reaction (a grin, "let's go"), -1 a frustrated one (a scowl, "no"), 0 either (a yell, "what"). */
 export type Valence = 1 | -1 | 0
 
+/** A sense the gear check can read again: the player's normal voice, or their resting face. */
+export type Calibrated = 'voice' | 'camera'
+
+/** The camera's last read, and whether its happy or frustrated face is big and held long enough to count. */
+export interface CameraRead {
+  expr: Expr // what the camera reads
+  strength: number // how big the expression is, 0..1; 1 for a face named outright (a bot, a script)
+  at: number // clock sec of the read
+  big: boolean // a happy or frustrated read crossed SENSES.bigFace and has not fallen under SENSES.bigFaceKeep
+  bigSince: number // clock sec it became big; it shows once held SENSES.bigFaceHoldSec (named outright: at once)
+  shown: Expr // the face the game takes from the camera now: a pole not yet big and held is neutral
+}
+
 export interface SensesState {
   config: SensesConfig // set from the title's senses setting; stored with the run
   voice: { speaking: boolean; level: number; yell: boolean; at: number } // the microphone's last report, at clock sec
@@ -25,7 +38,7 @@ export interface SensesState {
   talking: boolean // this tick: the microphone hears speech, or a Say line is still playing
   talkLog: Span<boolean>[] // the last 10 s of talking
   silentSec: number // since the player last talked
-  camera: { expr: Expr; at: number } | null // the camera's last class; null until it reports
+  camera: CameraRead | null // the camera's last read; null until it reports
   hold: { expr: Expr; until: number } // an emote key or a reaction holds the face on this
   expr: Expr // what the cartoon face shows this tick
   neutralSec: number // how long the face has been neutral; past 10 s it reads bored
@@ -42,13 +55,17 @@ export interface SensesState {
   }
   today: { liveSec: number; talkSec: number; deadAirSec: number; twoTrackSec: number }
   bestTwoTrackSec: number // the run's best day
+  gear: { excited: boolean; angry: boolean } // the gear check's two faces, each shown big since the camera last calibrated
 }
 
 export type SensesAction =
   | { type: 'stream/senses'; mic: Mic; camera: boolean } // which senses the player turned on
   | { type: 'stream/voice'; speaking: boolean; level: number; yell: boolean } // the level meter, ten times a second
   | { type: 'stream/heard'; words: string[]; final: boolean } // on-device speech: interim or final words
-  | { type: 'stream/face'; expr: Expr } // the camera's class, when it changes
+  // The camera's read, when it changes. `strength` 0..1 is how big a happy or frustrated face is; left out, the face is
+  // named outright (a bot, a script) and counts as big.
+  | { type: 'stream/face'; expr: Expr; strength?: number }
+  | { type: 'stream/calibrate'; sense: Calibrated } // the gear check reads the player's normal voice or resting face again
   | { type: 'stream/emote'; expr: 'happy' | 'frustrated' } // the = (grin) and - (rage) keys
   | { type: 'stream/say'; keys: number } // keys mashed into the Say box
   | { type: 'stream/sayEnter'; to?: string } // send the Say line; `to` is a chat message it shouts out (chat matches it)
@@ -59,6 +76,8 @@ export type SensesEvent =
   | { type: 'stream/said'; chars: number; to?: string } // a Say line went out
   | { type: 'stream/words'; words: string[]; final: boolean } // recognized words, for chat to match names and keywords once
   | { type: 'stream/twoTrackFull' } // the two-track combo filled: chat spams "HOW"
+  | { type: 'stream/configured'; mic: Mic; camera: boolean } // the senses were switched: the browser side follows
+  | { type: 'stream/calibrating'; sense: Calibrated } // asked for: the browser side runs it on the device
 
 export interface SensesTypes {
   slice: SensesState

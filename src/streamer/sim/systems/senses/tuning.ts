@@ -18,6 +18,18 @@ export const SENSES = {
   deadAirSec: 5,
   /** Neutral held this long reads as bored, in every mode. */
   boredAfterSec: 10,
+  // (user, 2026-12-14) "It should force you to have visibly angry or visibly excited expressions. I'm fine with it
+  // making you look a little bit ridiculous while you're playing the damn thing."
+  // Measured on the camera's readings of 190 acted CREMA-D clips (ui/senses/bench/face-line.ts, notes/build-wire-w3.md):
+  // at 0.7 held 1 s, 20% of mild happy lines (LO) cross against 61% of exaggerated ones (HI), and 11% of mild angry
+  // lines against 33% of exaggerated (the camera reads a shouted scowl poorly); no neutral line crosses. Crossing at
+  // all, with no hold, 53% of mild smiles counted: a held face is what tells a mugged face from a polite one.
+  /** A camera's happy or frustrated read is big from this strength (0..1); smaller, the face is neutral. */
+  bigFace: 0.7,
+  /** Once big, it stays big while it is this big, so a grin held through a sentence does not flicker. */
+  bigFaceKeep: 0.4,
+  /** A big face counts once held this long. */
+  bigFaceHoldSec: 1,
   /** An emote key holds the face this long a press. */
   emoteSec: 4,
   /** Recognized words are kept this long for other systems to match, then dropped. */

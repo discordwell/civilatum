@@ -1,7 +1,7 @@
 // The top bar (look.md section 9): 44 px of glass that nothing covers. Left to right: LIVE and the uptime, viewers,
 // interest with its 20 line and where it is heading, money and its rate, the build, the minimized windows, the four
 // layouts, the senses, and the clock.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AUDIENCE, interestTarget } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
 import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
@@ -10,6 +10,9 @@ import { fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../f
 import { Icon } from '../icons'
 import { KeyCap } from '../KeyCap'
 import { buildName, iconOf, PANE_KEY, PROJECT, paneTitle } from '../panes'
+import { GearPanel } from '../senses/GearPanel'
+import { isFailed, useSenses } from '../senses/bridge'
+import type { SenseKind } from '../senses/bridge'
 import { act } from '../store'
 import { toast } from '../toasts'
 import { MicBars } from './MicBars'
@@ -207,12 +210,44 @@ function Presets({ s }: { s: GameState }) {
   )
 }
 
+/**
+ * The microphone and the camera: each icon opens the gear check under it, the same controls the bench's gear section
+ * has, so a sense can be turned on, off or calibrated mid-stream (SPEC 11).
+ */
 function Senses({ s }: { s: GameState }) {
   const c = s.senses.config
   const live = s.clock.phase === 'live'
+  const st = useSenses()
+  const [open, setOpen] = useState<SenseKind | null>(null)
+  const box = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent): void => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(null)
+    }
+    const esc = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      setOpen(null)
+    }
+    window.addEventListener('pointerdown', away)
+    window.addEventListener('keydown', esc, true)
+    return () => {
+      window.removeEventListener('pointerdown', away)
+      window.removeEventListener('keydown', esc, true)
+    }
+  }, [open])
+  const flip = (k: SenseKind) => () => setOpen(open === k ? null : k)
+  const problem = (k: SenseKind) => (isFailed(st[k]) ? ' problem' : '')
   return (
-    <span className="sm-senses" data-cell="senses">
-      <span title={c.mic === 'off' ? 'Microphone off: talk with the Say box' : 'Microphone'}>
+    <span className="sm-senses" data-cell="senses" ref={box}>
+      <button
+        className={`sm-sense-btn${open === 'voice' ? ' open' : ''}${problem('voice')}`}
+        title={c.mic === 'off' ? 'Microphone off: talk with the Say box. Click for the gear check.' : 'Microphone'}
+        aria-label="Microphone"
+        aria-expanded={open === 'voice'}
+        onClick={flip('voice')}
+      >
         <MicBars
           level={s.senses.voice.level}
           talking={live && s.senses.talking}
@@ -220,14 +255,26 @@ function Senses({ s }: { s: GameState }) {
           height={16}
           off={c.mic === 'off'}
         />
-      </span>
-      <span
-        className={`sm-cam${c.camera ? '' : ' off'}`}
-        title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages'}
+      </button>
+      <button
+        className={`sm-sense-btn sm-cam${c.camera ? '' : ' off'}${open === 'camera' ? ' open' : ''}${problem('camera')}`}
+        title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages. Click for the gear check.'}
+        aria-label="Camera"
+        aria-expanded={open === 'camera'}
+        onClick={flip('camera')}
       >
         <Icon name="face" />
-      </span>
+      </button>
       <SoundButton />
+      {open && (
+        <div className="sm-gear-pop" role="dialog" aria-label="Gear check">
+          <div className="sm-gear-pop-head">
+            <h2>Gear check</h2>
+            <kbd className="sm-key">Esc</kbd>
+          </div>
+          <GearPanel focus={open} />
+        </div>
+      )}
     </span>
   )
 }
