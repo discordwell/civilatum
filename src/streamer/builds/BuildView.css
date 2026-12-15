@@ -500,10 +500,11 @@
 }
 
 /* ---- stop cards */
+/* Above the subtitle line and the bottom gauges, so a line said as the card opens stays readable under it. */
 .bv-card {
   position: absolute;
   left: 50%;
-  bottom: 14%;
+  bottom: calc(13% + 2.6em);
   transform: translateX(-50%);
   width: min(30em, 70%);
   padding: 0.8em 1em 0.9em;

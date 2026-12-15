@@ -147,7 +147,7 @@ function TrailHud({ s }: { s: DriveState }) {
     <>
       <div className="bv-trail">
         <div className="bv-trail-next">
-          {next === null ? 'You made it' : `${placeOf(s.stops.reached)} in ${next} m`}
+          {s.card ? `At ${CARDS[s.card.card]?.place ?? DESTINATION}` : next === null ? 'You made it' : `${placeOf(s.stops.reached)} in ${next} m`}
         </div>
         <div className="bv-trail-route">
           <i className="bv-trail-home" />
