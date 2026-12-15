@@ -34,7 +34,9 @@ interface DayOfGuests {
 
 function play(seed: number, guests: GuestPolicy): DayOfGuests {
   const s = chased(seed)
-  const profile: BotProfile = { ...PROFILES.expert, mail: guests }
+  // Rainbow names are left alone on every day compared: what a shout-out draws (a raid, gift subs) is a lottery that
+  // can outweigh the guests' own effect on fans.
+  const profile: BotProfile = { ...PROFILES.expert, shouts: 0, mail: guests }
   let visitTicks = 0
   let codeTicks = 0
   let lowest = Infinity
