@@ -1,5 +1,5 @@
-// The guests system: the buzz meter, the moment Tibo's email is due, and the visit itself. Accepting the email starts
-// the visit at once (SPEC 7): the inbox calls startVisit(). While poteto and trq212 are on call, code on stream is
+// The guests system: the buzz meter, the moment the guests' email is due, and the visit itself. Accepting the email starts
+// the visit at once (SPEC 7): the inbox calls startVisit(). While Potoooooooo and trq212 are on call, code on stream is
 // worth at least 1.7 and does not wear (the audience reads `guests`), viewers rise a fifth, and their lines want
 // answers in time: each one left on read costs interest and cuts the call short.
 import { GUESTS, GUEST_GOODBYES, GUEST_LINES } from '../../../content/mail'
@@ -29,7 +29,7 @@ export function openLine(s: GameState): (OpenLine & { def: GuestLine }) | null {
   return open ? { ...open, def: LINE_BY_ID[open.line]! } : null
 }
 
-/** poteto and trq212 are on call now. */
+/** The guests are on call now. */
 export const onCall = (s: GameState): boolean => s.guests.visit !== null
 
 /** The call just ended: their goodbyes, for as long as the tiles still show them. Chat had them as guests/bye. */
@@ -202,7 +202,7 @@ function endVisit(s: GameState): void {
 // ---------- for other systems ----------
 
 /**
- * Tibo's email was accepted: the visit starts now (SPEC 7). It brings token credit, a jump in interest, more agents
+ * The guests' email was accepted: the visit starts now (SPEC 7). It brings token credit, a jump in interest, more agents
  * allowed, a fifth more viewers while it lasts and a tenth more fans tonight.
  */
 export function startVisit(

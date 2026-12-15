@@ -135,7 +135,7 @@ export const inboxSystem: System = {
     else if (ev.type === 'guests/leave') deliverTriggered(s, 'guestsLeft', s.clock.sec)
     else if (ev.type === 'money/out' && ev.kind === 'tokens' && s.clock.phase === 'live') burn(s, ev.amount)
   },
-  // Midnight: the deals still open are settled, a mail with its own clock lapses, and Tibo's email waits for the
+  // Midnight: the deals still open are settled, a mail with its own clock lapses, and the guests' email waits for the
   // next stream with the time it had left.
   onDayEnd(s) {
     const box = s.inbox

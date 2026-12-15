@@ -1,7 +1,7 @@
 // How the headless player reads its mail and treats the guests (sim/bot.ts calls this for a profile with `mail`). It
 // checks the inbox every few seconds the way a player glances at it, opens what is waiting, types a reply out when one
-// is needed, and takes the choice a sensible streamer would: claim money, read ads it can talk through, accept Tibo's
-// email, archive noise and scams. While a guest's line is open it answers it, unless told to leave them on read.
+// is needed, and takes the choice a sensible streamer would: claim money, read ads it can talk through, accept the
+// guests' email, archive noise and scams. While a guest's line is open it answers it, unless told to leave them on read.
 import { MAIL_BY_ID } from '../../../content/mail'
 import type { MailDef } from '../../../content/mail'
 import type { Action, GameState } from '../../types'

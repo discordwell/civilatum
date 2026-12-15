@@ -13,7 +13,9 @@
 // - Every line is made up unless its comment says "verbatim" and names its source. Verbatim chat lines come from
 //   research/chat.md, which read them in the public logs at logs.ivr.fi with every username removed.
 // - Handles are made up. No real viewer, streamer or other real person is named. The only real people are xQc and the
-//   guests, poteto and trq212 (SPEC section 2), and chat says only friendly things about the guests.
+//   guests (SPEC section 12), and chat says only friendly things about the guests.
+// - (user, 2026-12-15) Lauren is Potoooooooo ("after the famous horse"). A real chat line that named her by her real
+//   handle names Potoooooooo here, and its comment says "adapted".
 // - Nothing from research/prompts.md section 12's "do not use" list appears.
 // - Placeholders the sim fills: {name} a handle, {months}, {count}, {amount} in dollars, {day}.
 // - Pure data: no imports but types, so the sim may read it (sim/purity.test.ts).
@@ -1912,7 +1914,7 @@ export const BURSTS: readonly Burst[] = [
   },
   {
     id: 'superOverlord',
-    tokens: ['PagMan Super Overlord Poteto'], // verbatim: chat.md, log 12-13 23:25:39 (x4)
+    tokens: ['PagMan Super Overlord Potoooooooo'], // adapted: chat.md, log 12-13 23:25:39 (x4)
     repeat: [1, 1],
     cues: ['guestsArrive'],
   },
@@ -1924,7 +1926,7 @@ export const BURSTS: readonly Burst[] = [
   },
   {
     id: 'bringBack',
-    tokens: ['BRING BACK POTETO Cinema'], // verbatim, repeated 4 times in one message: chat.md, log 12-14 03:12:05
+    tokens: ['BRING BACK POTOOOOOOOO Cinema'], // adapted, repeated 4 times in one message: chat.md, log 12-14 03:12:05
     repeat: [1, 4],
     cues: ['guestsLeave'],
   },
@@ -3468,19 +3470,19 @@ export const GUEST_CHAT: Readonly<Record<GuestBeat, readonly string[]>> = {
     'ur clip is everywhere @xqc',
     'the AI people are watching Aware',
     'someone tag the labs',
-    'call poteto CALLIT', // verbatim: research/chat.md, log 12-13 23:03:46
+    'call Potoooooooo CALLIT', // adapted: research/chat.md, log 12-13 23:03:46
     'the labs are gonna call him',
-    'generational prompter', // poteto's own post about his prompting (research/twitter.md section 5), as chat's meme
+    'generational prompter', // Lauren's own post about his prompting (research/twitter.md section 5), as chat's meme
     'clipped already LOL',
   ],
   invite: ['CHECK UR EMAIL', 'OPEN IT', 'is that who i think it is', 'OOOO the email', 'ACCEPT IT', 'NAHH no way'],
   arrive: [
-    'POTETO IN CHAT OOOO',
+    'POTOOOOOOOO IN CHAT OOOO',
     'WW OVERLORDS', // verbatim: research/chat.md, log 12-13 23:39:53 (x40)
-    'PagMan Super Overlord Poteto', // verbatim: research/chat.md, log 12-13 23:25:39 (x4)
-    'LISTEN TO WHATEVER POTETO SAYS PagMan', // verbatim: research/chat.md, log 12-13 23:24:14
+    'PagMan Super Overlord Potoooooooo', // adapted: research/chat.md, log 12-13 23:25:39 (x4)
+    'LISTEN TO WHATEVER POTOOOOOOOO SAYS PagMan', // adapted: research/chat.md, log 12-13 23:24:14
     'Cinema PROMPTVENGERS', // verbatim: research/chat.md, log 12-13 23:38:19
-    'POTETO MODE INCOMING', // verbatim: research/chat.md, log 12-14 00:16:57
+    'POTOOOOOOOO MODE INCOMING', // adapted: research/chat.md, log 12-14 00:16:57
     'TRQ212 OOOO',
     'two labs one stream',
     'mutiny incoming MONKA',
@@ -3511,7 +3513,7 @@ export const GUEST_CHAT: Readonly<Record<GuestBeat, readonly string[]>> = {
   leave: [
     'WW', // the busiest message as the real call ended (research/chat.md, measured: 131 in that minute)
     'o7',
-    'BRING BACK POTETO Cinema', // verbatim: research/chat.md, log 12-14 03:12:05
+    'BRING BACK POTOOOOOOOO Cinema', // adapted: research/chat.md, log 12-14 03:12:05
     'WW OVERLORDS',
     'come back tomorrow',
     'class dismissed',

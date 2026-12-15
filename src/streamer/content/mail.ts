@@ -1,10 +1,11 @@
 // Streamer Mode's inbox and the guests' visit, as data. Curated from the writers' draft (.drafts/streamer/content/
-// mail.ts, write-mail, 2026-12-14) by build-mail-w2: ids follow the code (the desk's Source), the guests are poteto
-// and trq212 (SPEC section 2), the guests' email is from Tibo, and nothing that needs a system the game lacks stays.
+// mail.ts, write-mail, 2026-12-14) by build-mail-w2: ids follow the code (the desk's Source), the guests are
+// Potoooooooo and trq212 (SPEC section 2), and nothing that needs a system the game lacks stays.
 //
 // Voice rules:
 // - Senders, brands and handles are invented, except the brands SPEC section 2 allows (Claude, Fable, Opus, Codex,
-//   Astra, Roblox, Twitch, Kick, OpenAI, Gmail) and the three real people it names. Addresses use `.example`.
+//   Astra, Roblox, Twitch, OpenAI, Gmail) and the real people it names. Addresses use `.example`.
+// - (user, 2026-12-15) "Twitch is the one paying us": the platform payouts come from Twitch alone.
 // - xQc's replies are in his typed register: short, dropped apostrophes, caps for shouting. A reply he really said
 //   carries its source in a comment.
 // - A guest says only what research/twitter.md shows that person said to him on the call, or a neutral greeting
@@ -355,13 +356,6 @@ export const MAILS: readonly MailDef[] = [
     choices: [claim(3200)],
   },
   {
-    id: 'kick-payout', kind: 'payout', label: 'Money', amount: 2400,
-    from: { name: 'Kick Creator Payouts', address: 'creators@kick.example' },
-    subject: 'Payout: $2,400',
-    body: 'Your other stream made money too. Same stream. Same face. Two checks.',
-    choices: [claim(2400)],
-  },
-  {
     // VIBESLOP is the real project folder (SPEC section 2).
     id: 'merch-vibeslop', kind: 'payout', label: 'Money', amount: 7500, minDay: 2,
     from: { name: 'Merch Desk', address: 'orders@merchdesk.example' },
@@ -494,9 +488,9 @@ export const MAILS: readonly MailDef[] = [
     ],
   },
 
-  // ---------- the guests: the teaser and Tibo's email ----------
+  // ---------- the guests: the teaser and their email ----------
   {
-    // "generational prompter" was poteto's post (11.1M views, twitter.md section 2). The newsletter reports it; it is
+    // "generational prompter" was Lauren's post (11.1M views, twitter.md section 2). The newsletter reports it; it is
     // not presented as mail from her, and she is not named.
     id: 'guests-teaser', kind: 'teaser', label: 'Collab', trigger: 'tier2',
     from: { name: 'Prompt Daily', address: 'news@promptdaily.example' },
@@ -509,21 +503,18 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     // (user, 2026-12-14) "One will include getting Lauren and the OpenAI guy. It will give you a fuck ton of free
-    // tokens and a lot of interest." The email is from Tibo, who loaded the tokens and never joined the call; poteto
-    // and trq212 are the two who show up (SPEC section 2). The quoted line is xQc's own message to him, verbatim as
-    // quoted by @alexmichael (twitter.md section 2, Tibo item 7).
+    // tokens and a lot of interest." (user, 2026-12-15) The email comes from a guest, not from Tibo.
     id: 'guests-invite', kind: 'invite', label: 'Collab', trigger: 'buzzFull', minTier: 3, dueSec: 60,
-    from: { name: 'Tibo', address: 'thsottiaux@openai.example' },
+    from: { name: 'trq212', address: 'trq212@openai.example' },
     subject: 'Tokens loaded. Want help prompting?',
-    body: 'Your tokens are loaded. poteto and trq212 can hop on a call with you now, for half a stream. Answer within '
+    body: 'Your tokens are loaded. Potoooooooo and I can hop on a call with you now, for half a stream. Answer within '
       + '60 seconds.',
-    quote: 'I saw some of your peers\' work and I got mogged so bad',
     choices: [
       {
         verb: 'accept', label: 'Accept',
-        does: 'The visit starts now. For 180 s poteto and trq212 are in chat and on two call tiles, code on stream is '
-          + 'worth at least 1.7 and does not wear, $15,000 of token credit arrives, 8 more agents may work and '
-          + 'interest jumps 15. Their lines need answers.',
+        does: 'The visit starts now. For 180 s Potoooooooo and trq212 are in chat and on two call tiles, code on '
+          + 'stream is worth at least 1.7 and does not wear, $15,000 of token credit arrives, 8 more agents may work '
+          + 'and interest jumps 15. Their lines need answers.',
         effects: [{ do: 'guests', seconds: 180, credit: 15000, interest: 15, workers: 8 }],
       },
       {
@@ -535,9 +526,9 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     id: 'guests-invite-again', kind: 'invite', label: 'Collab', trigger: 'inviteAgain', minTier: 3, dueSec: 60,
-    from: { name: 'Tibo', address: 'thsottiaux@openai.example' },
+    from: { name: 'trq212', address: 'trq212@openai.example' },
     subject: 'The call slot is open again',
-    body: 'poteto and trq212 can still hop on a call with you, for half a stream, with the tokens. Answer within 60 '
+    body: 'Potoooooooo and I can still hop on a call with you, for half a stream, with the tokens. Answer within 60 '
       + 'seconds.',
     choices: [
       {
@@ -948,7 +939,7 @@ export const INBOX_TEXT = {
   // look.md section 13 gives the card's title, "Free tokens for half a day".
   grantCard: {
     title: 'Free tokens for half a day',
-    line: 'poteto and trq212 join the stream for 180 seconds.',
+    line: 'Potoooooooo and trq212 join the stream for 180 seconds.',
   },
   mashHint: 'Type to write the reply',
   sendHint: 'Send',
@@ -984,8 +975,10 @@ export const AD_TEXT = {
 // to them. But people are suddenly basically interested in vibe coding as long as they're around."
 // (user, 2026-12-14) "Okay look up the actual OpenAI guy's name or his Twitter handle. Potato is good. It shouldn't
 // just say 'the OpenAI guy.'" He is Thariq, trq212 in chat.
+// (user, 2026-12-15) "You could actually go call Poteto Potoooooooo instead (after the famous horse)": Lauren is
+// Potoooooooo in the game, "Pot" and eight o's.
 
-export type GuestId = 'poteto' | 'trq212'
+export type GuestId = 'Potoooooooo' | 'trq212'
 
 export interface GuestDef {
   id: GuestId
@@ -995,7 +988,7 @@ export interface GuestDef {
 }
 
 export const GUESTS: Record<GuestId, GuestDef> = {
-  poteto: { id: 'poteto', name: 'poteto', hears: ['poteto', 'potato', 'lauren'], color: '#ffb347' },
+  Potoooooooo: { id: 'Potoooooooo', name: 'Potoooooooo', hears: ['potato', 'potatoes', 'lauren'], color: '#ffb347' },
   trq212: { id: 'trq212', name: 'trq212', hears: ['thariq', 'tariq', 'trq', 'tarik'], color: '#6fd3ff' },
 }
 
@@ -1018,10 +1011,10 @@ export interface GuestLine {
  */
 export const GUEST_LINES: readonly GuestLine[] = [
   {
-    id: 'poteto-hi', guest: 'poteto', text: 'hi', // a neutral greeting
+    id: 'pot-hi', guest: 'Potoooooooo', text: 'hi', // a neutral greeting
     ask: {
       keywords: ['hi', 'hey', 'hello', 'welcome', 'yo'],
-      replies: ['yo poteto. welcome in', 'chat say hi to poteto', 'not now chat, the cars'],
+      replies: ['yo Potoooooooo. welcome in', 'chat say hi to Potoooooooo', 'not now chat, the cars'],
       wrong: 2,
     },
   },
@@ -1049,7 +1042,7 @@ export const GUEST_LINES: readonly GuestLine[] = [
   },
   {
     // Lauren, verbatim as quoted by @RezAIT00 (twitter.md section 2, item 6).
-    id: 'poteto-fun-part', guest: 'poteto', text: 'what is the fun part of your game?',
+    id: 'pot-fun-part', guest: 'Potoooooooo', text: 'what is the fun part of your game?',
     ask: {
       keywords: ['fun', 'part'],
       replies: [
@@ -1062,18 +1055,8 @@ export const GUEST_LINES: readonly GuestLine[] = [
     },
   },
   {
-    // xQc: "Taibo gave me some tokens"; Thariq: "Tibo's my boss". Both verbatim as quoted by @dummerspast39
-    // (twitter.md section 2, Thariq item 5).
-    id: 'trq-boss', guest: 'trq212', text: 'Tibo\'s my boss', setup: 'Taibo gave me some tokens',
-    ask: {
-      keywords: ['boss', 'tibo', 'thank'],
-      replies: ['hes your BOSS? chat. CHAT', 'no the gacha is not rigged', 'tell your boss i said thank you'],
-      wrong: 1,
-    },
-  },
-  {
     // Lauren, verbatim as quoted by @RezAIT00 and @dummerspast39 (twitter.md section 2, item 6).
-    id: 'poteto-more-words', guest: 'poteto', text: 'learn more words.',
+    id: 'pot-more-words', guest: 'Potoooooooo', text: 'learn more words.',
     ask: {
       keywords: ['words', 'learn', 'word'],
       replies: ['writing it down. MORE WORDS', 'okay. new word. ZERG', 'chat is fine, chat is not bored'],
@@ -1082,7 +1065,7 @@ export const GUEST_LINES: readonly GuestLine[] = [
   },
   {
     // Lauren, verbatim as quoted (twitter.md section 2, item 6), right after "learn more words."
-    id: 'poteto-dictionary', guest: 'poteto', text: 'read a dictionary.',
+    id: 'pot-dictionary', guest: 'Potoooooooo', text: 'read a dictionary.',
     ask: {
       keywords: ['dictionary', 'read'],
       replies: [
@@ -1124,13 +1107,13 @@ export const GUEST_LINES: readonly GuestLine[] = [
 
 /** As they hang up: her last advice before hanging up, verbatim as quoted by @dummerspast39, and a neutral bye. */
 export const GUEST_GOODBYES: readonly GuestLine[] = [
-  { id: 'poteto-bye', guest: 'poteto', text: 'is it fun? always ask yourself this question' },
+  { id: 'pot-bye', guest: 'Potoooooooo', text: 'is it fun? always ask yourself this question' },
   { id: 'trq-bye', guest: 'trq212', text: 'bye' },
 ]
 
 /** The visit's alert in the frame, its toasts, and the buzz meter's words. */
 export const VISIT_TEXT = {
-  alertArrive: 'poteto and trq212 joined the call',
+  alertArrive: 'Potoooooooo and trq212 joined the call',
   alertLeave: 'Call ended',
   leftCall: 'left the call',
   onCall: 'on call',

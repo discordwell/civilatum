@@ -44,7 +44,7 @@ describe('the night summary', () => {
   it('says how the day went: the guests, the fans won, and the receipt adds up', () => {
     const s = guestDay()
     const html = draw(s)
-    expect(html).toContain('poteto and trq212 on call, 9 of 9 answered')
+    expect(html).toContain('Potoooooooo and trq212 on call, 8 of 8 answered')
     expect(html).toContain('came with the guests')
     expect(html).toContain('Next day')
     const r = receipt(s)

@@ -1,4 +1,4 @@
-// The guests: buzz from code on stream, Tibo's email when it is full, and the visit with its lines to answer.
+// The guests: buzz from code on stream, their email when it is full, and the visit with its lines to answer.
 import { describe, expect, it } from 'vitest'
 import { GUEST_GOODBYES, GUEST_LINES, MAIL_BY_ID } from '../../../content/mail'
 import { TIERS } from '../../../builds'
@@ -21,7 +21,7 @@ function codeStream(tier = 3, seed = 2): GameState {
   return s
 }
 
-/** Open Tibo's email and accept it. */
+/** Open the guests' email and accept it. */
 function accept(s: GameState): void {
   const m = s.inbox.mail.find((x) => x.kind === 'invite' && x.state === 'unread')!
   const d = MAIL_BY_ID[m.def]!
@@ -29,7 +29,7 @@ function accept(s: GameState): void {
   act(s, { type: 'inbox/open', id: m.id }, { type: 'inbox/choose', id: m.id, choice })
 }
 
-/** Fill buzz and play until Tibo's email is in. */
+/** Fill buzz and play until the guests' email is in. */
 function invited(s: GameState): void {
   s.guests.buzz = 99.99
   playUntil(s, (x) => x.inbox.mail.some((m) => m.kind === 'invite'), talking, 30)
@@ -89,7 +89,7 @@ describe('buzz', () => {
   })
 })
 
-describe("Tibo's email", () => {
+describe("the guests' email", () => {
   it('comes when buzz is full, once the game reaches tier 3', () => {
     const early = codeStream(2)
     early.guests.buzz = 100
@@ -98,7 +98,7 @@ describe("Tibo's email", () => {
     reachTier(early, 3)
     playSec(early, 0.2, talking)
     const m = early.inbox.mail.find((x) => x.kind === 'invite')!
-    expect(MAIL_BY_ID[m.def]!.from.name).toBe('Tibo')
+    expect(MAIL_BY_ID[m.def]!.from.name).toBe('trq212')
     expect(m.due).toBeCloseTo(m.at + 60, 5)
   })
 

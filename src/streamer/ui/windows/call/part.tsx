@@ -1,6 +1,6 @@
 // The call layer on the live screen: `?game=streamer&only=ui-windows-call&stage=<call|bye|buzz|invite|read>`.
-// call: poteto and trq212 on call with a line open and code on stream. bye: the call just ended, their goodbyes on the
-// tiles. buzz: the meter and a sponsor's deals on the frame's edge. invite: Tibo's email just in, the inbox open.
+// call: Potoooooooo and trq212 on call with a line open and code on stream. bye: the call just ended, their goodbyes on the
+// tiles. buzz: the meter and a sponsor's deals on the frame's edge. invite: the guests' email just in, the inbox open.
 // read: an ad read under way. Still unless `&run=1`.
 import { useEffect } from 'react'
 import { MAIL_BY_ID } from '../../../content/mail'

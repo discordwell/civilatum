@@ -17,7 +17,7 @@ import { MailIcon } from '../inbox/MailIcon'
 import { useMailToasts } from './toasts'
 import './call.css'
 
-const ORDER: GuestId[] = ['poteto', 'trq212']
+const ORDER: GuestId[] = ['Potoooooooo', 'trq212']
 const TILE_W = 176
 const TILE_H = 64
 const LINE_W = 300
@@ -185,7 +185,7 @@ function EdgeTags({ s }: { s: GameState }) {
       g.invite === 'sent'
         ? `${MAIL_BY_ID['guests-invite']!.from.name}'s email is in · ${fmtTimer(inviteLeft(s))}`
         : g.invite === 'due'
-          ? 'Tibo writes next stream'
+          ? `${MAIL_BY_ID['guests-invite']!.from.name} writes next stream`
           : g.buzz >= 100
             ? VISIT_TEXT.buzzWaitsForTier
             : VISIT_TEXT.buzzLine
@@ -201,7 +201,7 @@ function EdgeTags({ s }: { s: GameState }) {
   return <div className="sm-edge-tags">{tags}</div>
 }
 
-/** Seconds left on Tibo's email. */
+/** Seconds left on the guests' email. */
 function inviteLeft(s: GameState): number {
   const m = s.inbox.mail.find((x) => x.kind === 'invite' && (x.state === 'unread' || x.state === 'read'))
   return m?.due !== null && m?.due !== undefined ? Math.max(0, m.due - s.clock.sec) : 0

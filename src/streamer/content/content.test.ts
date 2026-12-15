@@ -44,10 +44,10 @@ describe('the mail', () => {
       }
   })
 
-  it('sends the guests from Tibo and calls the OpenAI guest trq212, never "the OpenAI guy"', () => {
+  it('sends the guests\' email from a guest and calls the OpenAI guest trq212, never "the OpenAI guy"', () => {
     const invites = MAILS.filter((m) => m.kind === 'invite')
     expect(invites.length).toBeGreaterThan(0)
-    for (const m of invites) expect(m.from.name).toBe('Tibo')
+    for (const m of invites) expect(Object.keys(GUESTS)).toContain(m.from.name)
     const all = JSON.stringify([MAILS, INBOX_TEXT, VISIT_TEXT, GUEST_LINES, GUEST_GOODBYES, GUESTS])
     expect(all).not.toMatch(/openai guy/i)
     expect(all).toContain('trq212')
@@ -55,14 +55,14 @@ describe('the mail', () => {
 
   it('presents no guest\'s post as mail after the visit', () => {
     for (const m of MAILS.filter((x) => x.trigger === 'guestsLeft'))
-      expect(['poteto', 'trq212', 'Tibo']).not.toContain(m.from.name)
+      expect(Object.keys(GUESTS)).not.toContain(m.from.name)
   })
 })
 
 // (coordinator, SPEC section 10) "A guest says only lines the research shows that person said to him on that call,
 // or a neutral greeting." Each line here is checked against research/twitter.md's record of the call.
 const SAID_ON_THE_CALL: Record<string, string[]> = {
-  poteto: [
+  Potoooooooo: [
     'what is the fun part of your game?', // @RezAIT00
     'learn more words.', // @RezAIT00, @dummerspast39
     'read a dictionary.', // @RezAIT00, @dummerspast39
@@ -72,7 +72,6 @@ const SAID_ON_THE_CALL: Record<string, string[]> = {
     'I want to be your therapist', // @dummerspast39, on joining
     'We can get you in testing programs for new models', // @drahirt
     'oh, damn. it did it really fast, dude.', // @dummerspast39
-    'Tibo\'s my boss', // @dummerspast39
   ],
 }
 const GREETINGS = ['hi', 'hey', 'hello', 'bye']
@@ -96,7 +95,7 @@ describe('the guests', () => {
   it('take turns, so both guests are heard through the call', () => {
     const first = GUEST_LINES.slice(0, 6).map((l) => l.guest)
     expect(new Set(first).size).toBe(2)
-    expect(GUEST_LINES.filter((l) => l.guest === 'poteto').length).toBeGreaterThanOrEqual(3)
+    expect(GUEST_LINES.filter((l) => l.guest === 'Potoooooooo').length).toBeGreaterThanOrEqual(3)
     expect(GUEST_LINES.filter((l) => l.guest === 'trq212').length).toBeGreaterThanOrEqual(3)
   })
 })
@@ -113,5 +112,33 @@ describe('the screens\' words', () => {
     expect(WON_ENDINGS.some((e) => e.when === 'early')).toBe(true)
     expect(WON_ENDINGS.some((e) => e.when === 'late')).toBe(true)
     expect(WON_ENDINGS.some((e) => e.when === undefined)).toBe(true)
+  })
+})
+
+// (user, 2026-12-15) "instead of Tibo let's do roon", "Twitch is the one paying us", "You could actually go call
+// Poteto Potoooooooo instead". Research files and source comments keep the real handles; nothing the player reads does.
+describe('the names the owner took out', () => {
+  const BANNED: [string, RegExp][] = [
+    ['Tibo', /tibo|taibo|thsottiaux/i],
+    ['Kick', /\bKick\b|kick\.example/],
+    ['poteto', /poteto/i],
+  ]
+
+  /** A source file's code without its comments: what can reach the screen. */
+  const code = (src: string): string => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+
+  it('are in no game text: the content modules, and the strings in the views', async () => {
+    const modules = import.meta.glob(['./*.ts', '!./*.test.ts'], { eager: true })
+    const views = import.meta.glob(['../ui/**/*.{ts,tsx}', '!../ui/**/*.test.{ts,tsx}'], {
+      eager: true, query: '?raw', import: 'default',
+    })
+    expect(Object.keys(modules).length).toBeGreaterThan(4)
+    expect(Object.keys(views).length).toBeGreaterThan(20)
+    for (const [file, m] of Object.entries(modules)) {
+      const text = JSON.stringify(m)
+      for (const [name, re] of BANNED) expect(text, `${file} says ${name}`).not.toMatch(re)
+    }
+    for (const [file, src] of Object.entries(views))
+      for (const [name, re] of BANNED) expect(code(src as string), `${file} says ${name}`).not.toMatch(re)
   })
 })

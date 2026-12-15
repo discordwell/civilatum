@@ -1,5 +1,5 @@
-// The guests (SPEC section 7, stream.md section 13): a buzz meter that code on stream at good interest fills, Tibo's
-// email when it is full, and the visit: for 180 s poteto and trq212 are on call and in chat, and their lines want
+// The guests (SPEC section 7, stream.md section 13): a buzz meter that code on stream at good interest fills, their
+// email when it is full, and the visit: for 180 s Potoooooooo and trq212 are on call and in chat, and their lines want
 // answers. Chat draws their lines from this slice and the guests/line event; the call tiles are drawn by the UI.
 import type { GuestId } from '../../../content/mail'
 import type { Via } from '../senses/types'
@@ -56,7 +56,7 @@ export type GuestsAction = { type: 'guests/answer'; id: number; option: 0 | 1 | 
 
 export type GuestsEvent =
   | { type: 'guests/buzz'; buzz: number; step: number } // the meter passed a quarter: chat drops hints
-  | { type: 'guests/invite'; again: boolean } // the inbox delivers Tibo's email
+  | { type: 'guests/invite'; again: boolean } // the inbox delivers the guests' email
   | { type: 'guests/arrive'; seconds: number }
   | { type: 'guests/line'; id: number; line: string; guest: GuestId; text: string; setup?: string; until: number }
   | { type: 'guests/answered'; id: number; guest: GuestId; right: boolean; via: Via | 'reply' }
