@@ -4,6 +4,7 @@
 import type { Tier } from '../../../builds'
 import type { GameState } from '../../types'
 import { emit } from '../../util'
+import { charge } from '../money'
 import { presetHarness } from './cards'
 import { STRAPS } from './tuning'
 import type { CardKind, SpellWord, StrapId } from './types'
@@ -140,4 +141,10 @@ export function grant(s: GameState, id: UnlockId): boolean {
   }
   emit(s, { type: 'agents/notice', text: `Unlocked: ${u.name}` })
   return true
+}
+
+/** The shop sells an unlock: on the bench, once it is open, for its price in money. False when nothing was sold. */
+export function buy(s: GameState, id: UnlockId): boolean {
+  if (s.clock.phase !== 'bench' || unlockStatus(s, id) !== 'open') return false
+  return charge(s, UNLOCKS.find((u) => u.id === id)!.price, 'upgrades') && grant(s, id)
 }

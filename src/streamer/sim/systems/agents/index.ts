@@ -23,6 +23,7 @@ import {
   tickJobs,
   ticketFor,
 } from './jobs'
+import { buy } from './shop'
 import { AGENTS, STRAPS } from './tuning'
 import type { AgentsAction, AgentsDay, CardKind, TermNo, Terminal } from './types'
 import { eventReply, print, promptPower, rambleOf } from './words'
@@ -40,7 +41,7 @@ export {
   presetHarness,
   runnable,
 } from './cards'
-export { UNLOCKS, grant, owns, shopItems, unlockStatus } from './shop'
+export { UNLOCKS, buy, grant, owns, shopItems, unlockStatus } from './shop'
 export type { Unlock, UnlockId } from './shop'
 export { agentsWanted, burnRate, harnessOf, heldAgents, showingTurn, stageLeft, termOf, ticketFor } from './jobs'
 export { promptPower, rambleOf } from './words'
@@ -276,6 +277,10 @@ function act(s: GameState, a: AgentsAction): void {
       else h.spell = a.spell
       return
     }
+    case 'agents/buy':
+      if (!bench) return refuse(s, null, 'Harness tech is bought on the bench.')
+      buy(s, a.id)
+      return
   }
 }
 

@@ -138,3 +138,37 @@
 .sm-shop-bets .on {
   color: var(--sm-good);
 }
+/* Harness tech: the cards, straps and harnesses the build has opened, one line each, under the upgrades. */
+.sm-shop-tech {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--sm-r-panel);
+  background: rgba(214, 236, 240, 0.04);
+  box-shadow: inset 0 0 0 1px var(--sm-line);
+  font-size: var(--t-12);
+}
+.sm-shop-tech > b {
+  color: var(--sm-text-2);
+}
+.sm-shop-tech .item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sm-shop-tech .what {
+  min-width: 0;
+  color: var(--sm-text-3);
+}
+.sm-shop-tech .what b {
+  color: var(--sm-text);
+  font-size: var(--t-14);
+}
+.sm-shop-tech .sm-shop-buy {
+  flex: none;
+  align-self: center;
+  height: 28px;
+  font-size: var(--t-12) !important;
+}
