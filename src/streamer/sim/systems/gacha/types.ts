@@ -10,24 +10,23 @@ export interface GachaState {
   bet: number
   /** How many rungs of the bet ladder are open, 1..4. They open with fans and stay open. */
   open: number
-  /** The auto-spin upgrade: owned (bought from another system through grantAutoSpin) and switched on. */
-  auto: { owned: boolean; on: boolean }
+  /**
+   * Claude Auto-Spin's switch. Owning it is the shop's (upgrades' owns('autoSpin')); the switch starts on, so the
+   * upgrade works from the stream after it is bought, and the window's Auto toggle turns it off and on.
+   */
+  auto: boolean
   /** When the player last dropped a ball by hand this stream, at clock sec; null before the first. */
   handAt: number | null
   /** He spent himself broke at the machine and chat saw it; clears when the money comes back. */
   broke: boolean
-  /** Auto-spin spent while the machine was off stream today, and the player was told so. */
-  offAirSaid: boolean
 }
 
 export type GachaAction =
   | { type: 'gacha/spin'; count: 1 | 10 } // the Spin and ×10 buttons, Space and X, a click on the focused board
   | { type: 'gacha/bet'; bet: number } // pick an open bet
-  | { type: 'gacha/auto'; on: boolean } // switch auto-spin, once it is owned
+  | { type: 'gacha/auto'; on: boolean } // switch Claude Auto-Spin, once it is bought
 
-export type GachaEvent =
-  | { type: 'gacha/unlocked'; bet: number } // the channel grew enough for a bigger bet
-  | { type: 'gacha/autoOffAir' } // auto-spin is spending while nobody sees the machine: said once a day
+export type GachaEvent = { type: 'gacha/unlocked'; bet: number } // the channel grew enough for a bigger bet
 
 export interface GachaTypes {
   slice: GachaState

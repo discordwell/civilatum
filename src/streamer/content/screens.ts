@@ -21,8 +21,7 @@ export const UPGRADE_TEXT: Record<UpgradeId, UpgradeText> = {
   // (user, 2026-12-14) "There actually is an upgrade that makes Claude auto-spin for you."
   autoSpin: {
     name: 'Claude Auto-Spin',
-    effect: 'While Gacha Gamblor is on stream and you work in another window, Claude drops 1 ball a second at your '
-      + 'bet. Stops under $1,000.',
+    effect: 'On stream, Claude drops 1 ball a second at your bet while your hands are elsewhere. Stops under $1,000.',
     flavor: 'Claude drops the balls. You talk about the balls. Chat says he\'s not even clicking.',
   },
   workers8: {

@@ -4,7 +4,8 @@ import type { GameEvent, GameState } from '../../types'
 import { act, both, goLive, newGame, nextDay, playSec, playUntil, talking } from '../../testkit'
 import type { Script } from '../../testkit'
 import { sourceValue } from '../audience'
-import { GACHA, betsOpen, grantAutoSpin } from '.'
+import { UPGRADE_TEXT } from '../../../content/screens'
+import { GACHA, betsOpen } from '.'
 
 const smile: Script = (s) => act(s, { type: 'stream/face', expr: 'happy' })
 
@@ -151,50 +152,73 @@ describe('bets', () => {
   })
 })
 
-describe('auto-spin', () => {
-  it('is an upgrade: the switch does nothing until it is owned', () => {
-    const s = live()
-    act(s, { type: 'gacha/auto', on: true })
-    playSec(s, 5)
-    expect(s.gacha.machine.lastRelease).toBeNull()
-    grantAutoSpin(s)
-    act(s, { type: 'gacha/auto', on: true })
-    playSec(s, 10)
-    expect(s.money.today.spent.gacha).toBeCloseTo(10 * 20, -2)
+/** Claude Auto-Spin bought in the shop on the bench, as a player buys it. */
+function bought(s: GameState): void {
+  s.money.balance = Math.max(s.money.balance, 20_000)
+  act(s, { type: 'mods/buy', id: 'autoSpin' })
+}
+
+/** Live with Gacha Gamblor on stream after buying Claude Auto-Spin on the bench, the keys in the terminal. */
+function liveWithAuto(seed = 3): GameState {
+  const s = newGame(seed)
+  bought(s)
+  act(s, { type: 'stream/senses', mic: 'level', camera: true }, { type: 'desk/show', pane: 'gacha' })
+  goLive(s)
+  act(s, { type: 'desk/focus', pane: 'term:1' })
+  smile(s)
+  return s
+}
+
+describe('Claude Auto-Spin', () => {
+  // Regression (play-w3d): the shop took $8,000 for it and no ball ever dropped. The shop kept the rule and Gacha
+  // Gamblor kept its own owned flag, and nothing joined them.
+  it('bought in the shop, drops balls while the player works in another window', () => {
+    const s = liveWithAuto()
+    playSec(s, 30)
+    expect(s.gacha.machine.lastRelease).not.toBeNull()
+    expect(s.money.today.spent.gacha).toBeCloseTo(30 * GACHA.autoRate * 20, -2)
+    expect(s.audience.inputs.gacha.auto).toBe(true)
   })
 
-  it('drops a ball a second at the bet, and entertains less than the same balls dropped by hand', () => {
-    const auto = live()
+  it('does nothing until it is bought, and its switch turns it off', () => {
+    const none = live()
+    act(none, { type: 'gacha/auto', on: true }, { type: 'desk/focus', pane: 'term:1' })
+    playSec(none, 10)
+    expect(none.gacha.machine.lastRelease).toBeNull()
+    const off = liveWithAuto()
+    act(off, { type: 'gacha/auto', on: false })
+    playSec(off, 10)
+    expect(off.gacha.machine.lastRelease).toBeNull()
+    act(off, { type: 'gacha/auto', on: true })
+    playSec(off, 10)
+    expect(off.money.today.spent.gacha).toBeCloseTo(10 * 20, -2)
+  })
+
+  it('does what the shop says: on stream only, at the bet, and not under $1,000', () => {
+    expect(UPGRADE_TEXT.autoSpin.effect).toContain(`${GACHA.autoRate} ball a second`)
+    expect(UPGRADE_TEXT.autoSpin.effect).toContain(`$${GACHA.autoFloor.toLocaleString('en-US')}`)
+    const offAir = liveWithAuto()
+    act(offAir, { type: 'desk/air', pane: 'gacha', zone: 'off' })
+    playSec(offAir, 20)
+    expect(offAir.money.today.spent.gacha).toBe(0)
+    const poor = liveWithAuto()
+    playSec(poor, 10, (x) => void (x.money.balance = Math.min(x.money.balance, GACHA.autoFloor - 1)))
+    expect(poor.money.today.spent.gacha).toBe(0)
+  })
+
+  it('fills the seconds the player leaves empty, and entertains less than the same balls dropped by hand', () => {
+    const auto = liveWithAuto()
     const hand = live()
-    grantAutoSpin(auto)
-    act(auto, { type: 'gacha/auto', on: true })
     const a = avgInterest(auto, 90, both(talking, smile))
     const b = avgInterest(hand, 90, both(talking, smile, clicks(GACHA.autoRate)))
     expect(auto.money.today.spent.gacha).toBeCloseTo(hand.money.today.spent.gacha, -2)
-    expect(auto.audience.inputs.gacha.auto).toBe(true)
     expect(b).toBeGreaterThan(a + 2)
     act(auto, { type: 'gacha/spin', count: 1 }) // a hand on the machine: chat sees him playing again
     playSec(auto, 0.1)
     expect(auto.audience.inputs.gacha.auto).toBe(false)
-  })
-
-  it('waits while the money cannot cover the bet', () => {
-    const s = live(3, 2_000)
-    grantAutoSpin(s)
-    act(s, { type: 'gacha/auto', on: true })
-    s.money.balance = 10
-    playSec(s, 10)
-    expect(s.money.today.spent.gacha).toBe(0)
-    expect(s.gacha.auto.on).toBe(true)
-  })
-
-  it('keeps spending off stream, and says so once a day', () => {
-    const s = live()
-    grantAutoSpin(s)
-    act(s, { type: 'gacha/auto', on: true }, { type: 'desk/air', pane: 'gacha', zone: 'off' })
-    const events = playSec(s, 20)
-    expect(s.money.today.spent.gacha).toBeGreaterThan(300)
-    expect(events.filter((e) => e.type === 'gacha/autoOffAir')).toHaveLength(1)
+    const mixed = liveWithAuto()
+    playSec(mixed, 30, clicks(0.8)) // a ball by hand more often than one a second leaves Claude nothing to fill
+    expect(mixed.money.today.spent.gacha).toBeCloseTo(Math.ceil(30 / 0.8) * 20, -2)
   })
 })
 

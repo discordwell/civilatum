@@ -6,6 +6,7 @@ import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { feedAudience, openMoment } from '../audience'
 import { canAfford, charge, earn, isBroke } from '../money'
+import { owns } from '../upgrades'
 import { GACHA } from './tuning'
 
 export { GACHA }
@@ -19,15 +20,21 @@ export function nextBet(s: GameState): { bet: number; fans: number } | null {
   return i < GACHA.bets.length ? { bet: GACHA.bets[i]!, fans: GACHA.betFans[i]! } : null
 }
 
-/** The auto-spin upgrade is bought: another system sells it and calls this. The switch starts off. */
-export function grantAutoSpin(s: GameState): void {
-  s.gacha.auto.owned = true
+/**
+ * Claude Auto-Spin may drop now: bought in the shop, switched on, the machine on stream and money at least
+ * GACHA.autoFloor (user, 2026-12-14: "There actually is an upgrade that makes Claude auto-spin for you."). The shop
+ * only sells it; this rule is the whole of what it does. Regression (play-w3d): the shop kept the rule and Gacha kept
+ * its own owned flag, nothing joined them, and the $8,000 upgrade dropped no ball.
+ */
+export function autoSpins(s: GameState): boolean {
+  const g = s.gacha
+  return g.auto && owns(s, 'autoSpin') && s.clock.phase === 'live' && s.audience.share.gacha > 0 && s.money.balance >= GACHA.autoFloor
 }
 
-/** Auto-spin is doing the dropping: it is on and the player has not dropped a ball by hand lately. */
+/** Auto-spin is doing the dropping: it may, and the player has not dropped a ball by hand lately. */
 export function autoPlaying(s: GameState): boolean {
   const g = s.gacha
-  return g.auto.on && (g.handAt === null || s.clock.sec - g.handAt > GACHA.handSec)
+  return autoSpins(s) && (g.handAt === null || s.clock.sec - g.handAt > GACHA.handSec)
 }
 
 /** Open the bets the channel's fans have earned. */
@@ -87,15 +94,13 @@ export const gachaSystem: System = {
       machine: createMachine(s.seed ^ 0x5eed6ac4),
       bet: GACHA.bets[0],
       open: 1,
-      auto: { owned: false, on: false },
+      auto: true,
       handAt: null,
       broke: false,
-      offAirSaid: false,
     }
   },
   // The machine on the bench is still: the audience reads it as no drops, not the spine's free ball a second.
   onDayStart(s) {
-    s.gacha.offAirSaid = false
     openBets(s)
     feed(s)
   },
@@ -111,10 +116,8 @@ export const gachaSystem: System = {
     const g = s.gacha
     const now = s.clock.sec
     openBets(s)
-    if (g.auto.on && autoDue(g.machine, GACHA.autoRate, now) && drop(s, 1) && s.audience.share.gacha === 0 && !g.offAirSaid) {
-      g.offAirSaid = true
-      emit(s, { type: 'gacha/autoOffAir' })
-    }
+    // A ball by hand resets the chute's clock, so Claude fills only the seconds the player leaves empty.
+    if (autoSpins(s) && autoDue(g.machine, GACHA.autoRate, now)) drop(s, 1)
     landBalls(s)
     noteBroke(s)
     feed(s)
@@ -131,7 +134,7 @@ export const gachaSystem: System = {
         if (betsOpen(s).includes(a.bet)) g.bet = a.bet
         return true
       case 'gacha/auto':
-        if (g.auto.owned) g.auto.on = a.on
+        if (owns(s, 'autoSpin')) g.auto = a.on
         return true
       default:
         return false

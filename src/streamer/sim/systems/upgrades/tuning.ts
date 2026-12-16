@@ -1,3 +1,4 @@
+import { GACHA } from '../gacha/tuning'
 import type { UpgradeId } from './types'
 
 /**
@@ -15,12 +16,9 @@ export const UPGRADES: Record<UpgradeId, { price: number; after?: UpgradeId; wor
 export const MODS = {
   /** Agents at once before any rung is bought. */
   baseWorkers: 4,
-  /** Auto-spin: one ball a second at the current bet (SPEC section 10), and none once money is under this. */
-  autoSpinPerSec: 1,
-  autoSpinFloor: 1_000,
   /** Prompt caching: tokens cost this share of their price. */
   cachedPrice: 0.75,
-  /** Gacha Gamblor's bets unlock at these fans, free (economy.md): $20, $100, $500, $2,500. */
-  betFans: [0, 50_000, 80_000, 150_000],
-  bets: [20, 100, 500, 2_500],
+  /** Gacha Gamblor's bets and the fans that open them, free (the shop lists them): Gacha Gamblor's own numbers. */
+  betFans: GACHA.betFans,
+  bets: GACHA.bets,
 }
