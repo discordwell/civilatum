@@ -48,7 +48,7 @@ describe('the night summary', () => {
     const s = guestDay()
     const html = draw(s)
     expect(html).toMatch(/Potoooooooo on call, (\d+) of \1 answered/)
-    expect(html).toContain('came with the guests')
+    expect(html).toMatch(/\+[\d,]+ of them came with Potoooooooo</)
     expect(html).toContain('Next day')
     const r = receipt(s)
     const sum = r.lines.reduce((x, l) => x + l.amount, 0)

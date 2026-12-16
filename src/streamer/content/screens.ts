@@ -77,7 +77,7 @@ export const SUMMARY_TEXT = {
   streak: 'Dead streams in a row: {n} of 3',
   viewers: 'Viewers',
   fans: 'Fans',
-  guestFans: '{fans} of them came with the guests',
+  guestFans: '{fans} of them came with {guest}', // the day's guests by name: one guest an event
   avg: 'avg {avg}',
   peak: 'peak {peak}',
   happened: 'What happened',

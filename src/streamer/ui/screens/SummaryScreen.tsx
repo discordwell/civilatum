@@ -168,7 +168,12 @@ function Viewers({ s }: { s: GameState }) {
         </div>
       </dl>
       {a.bonusFans > 0 && (
-        <p className="note">{fill(SUMMARY_TEXT.guestFans, { fans: signed(Math.round(a.bonusFans)) })}</p>
+        <p className="note">
+          {fill(SUMMARY_TEXT.guestFans, {
+            fans: signed(Math.round(a.bonusFans)),
+            guest: s.guests.today.guests.join(' and '),
+          })}
+        </p>
       )}
       <SilenceFans s={s} />
     </section>

@@ -2,9 +2,10 @@
 // beside it. Each line ticks as the player does it; when both are done, or the player closes it, it goes for good.
 // Keys, not words: a new player learns by pressing (look.md 6), and the words stay inside look.md's budget.
 import { useEffect, useState } from 'react'
-import { onAir, rectPx } from '../../sim/systems/desk'
+import { onAir, rectPx, windowOf } from '../../sim/systems/desk'
 import type { GameState } from '../../sim/types'
 import { isDevSession } from '../url'
+import { meets } from './geometry'
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const ALT = MAC ? '⌥' : 'Alt '
@@ -28,16 +29,27 @@ export function hintLines(s: GameState): HintLine[] {
 /** The hint's card, and how far it may reach from the frame. */
 const WIDTH = 232
 const HEIGHT = 86
+export const HINT_SIZE = { width: WIDTH, height: HEIGHT }
 const GAP = 14
 
-/** Where the card goes: beside the frame on the side with room, a third of the way down; null when neither has. */
+/**
+ * Where the card goes: beside the frame on the side with room, a third of the way down; at the frame's top, or else its
+ * bottom, when that would cover an open inbox, whose mail is read and picked row by row (verify-events-w3c-r2: the card
+ * sat over its second row). Null when neither side has room.
+ */
 export function hintSpot(s: GameState): { x: number; y: number; side: 'right' | 'left' } | null {
   const f = rectPx(s.desk.frame)
   const desk = rectPx({ c: 0, r: 0, w: 12, h: 8 })
-  const y = Math.round(f.y + Math.min(f.height * 0.3, f.height - HEIGHT - 16))
-  if (desk.x + desk.width - (f.x + f.width) >= WIDTH + GAP + 8) return { x: f.x + f.width + GAP, y, side: 'right' }
-  if (f.x - desk.x >= WIDTH + GAP + 8) return { x: f.x - GAP - WIDTH, y, side: 'left' }
-  return null
+  const side =
+    desk.x + desk.width - (f.x + f.width) >= WIDTH + GAP + 8 ? 'right' : f.x - desk.x >= WIDTH + GAP + 8 ? 'left' : null
+  if (!side) return null
+  const x = side === 'right' ? f.x + f.width + GAP : f.x - GAP - WIDTH
+  const inbox = windowOf(s.desk, 'inbox')
+  const mail = inbox && !inbox.minimized && inbox.active === 'inbox' ? rectPx(inbox.rect) : null
+  const third = Math.round(f.y + Math.min(f.height * 0.3, f.height - HEIGHT - 16))
+  const heights = [third, f.y + 16, f.y + f.height - HEIGHT - 16]
+  const y = heights.find((y) => !mail || !meets({ x, y, width: WIDTH, height: HEIGHT }, mail)) ?? heights[0]!
+  return { x, y, side }
 }
 
 // ---------- once per player ----------

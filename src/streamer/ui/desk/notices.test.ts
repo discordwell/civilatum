@@ -8,7 +8,8 @@ import type { GameState } from '../../sim/types'
 import { pickTitle } from '../../content/titles'
 import { liveKey } from '../keys'
 import { toastFor } from '../toasts'
-import { hintLines, hintSpot } from './KeysHint'
+import { BAR_PX, meets } from './geometry'
+import { HINT_SIZE, hintLines, hintSpot } from './KeysHint'
 import { toastSpot } from './Toasts'
 
 function live(): GameState {
@@ -51,6 +52,18 @@ describe('private toasts', () => {
 
   it('sit over chat when chat is clear of the frame', () => {
     expect(toastSpot(framed({ c: 0, r: 0, w: 6, h: 8 }, 'clear')).at).toBe('chat')
+  })
+
+  // Regression (verify-events-w3c-r2): with the inbox opened over chat, the toasts went "over chat" all the same and
+  // covered the inbox's reading pane, its subject first.
+  it("leave chat when another window is drawn over its top, and cover none of that window's mail", () => {
+    const s = framed({ c: 0, r: 0, w: 6, h: 8 }, 'clear')
+    dispatch(s, { type: 'desk/show', pane: 'inbox' })
+    const inbox = rectPx(windowOf(s.desk, 'inbox')!.rect)
+    const at = toastSpot(s)
+    expect(at.at).toBe('right')
+    expect(at.y + 110).toBeLessThanOrEqual(inbox.y + BAR_PX) // two toasts reach its title bar at most
+    expect(inside(s)).toBe(false)
   })
 
   it('go beside or under the frame when chat is away, and never inside it', () => {
@@ -108,5 +121,17 @@ describe("day 1's keys lesson", () => {
     expect(at.x).toBeGreaterThan(rectPx(s.desk.frame).x + rectPx(s.desk.frame).width)
     s.desk.frame = { c: 0, r: 0, w: 12, h: 8 }
     expect(hintSpot(s)).toBeNull()
+  })
+
+  // Regression (verify-events-w3c-r2): with the inbox open on day 1, the card sat over the inbox's second row.
+  it('keeps off an open inbox, still beside the frame', () => {
+    const s = live()
+    dispatch(s, { type: 'desk/show', pane: 'inbox' })
+    const inbox = rectPx(windowOf(s.desk, 'inbox')!.rect)
+    const at = hintSpot(s)!
+    expect(meets({ ...at, ...HINT_SIZE }, inbox)).toBe(false)
+    expect(at.x).toBeGreaterThan(rectPx(s.desk.frame).x + rectPx(s.desk.frame).width)
+    windowOf(s.desk, 'inbox')!.minimized = true
+    expect(hintSpot(s)!.y).toBeGreaterThan(at.y) // a third of the way down again
   })
 })

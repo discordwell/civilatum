@@ -20,6 +20,10 @@ export const PITCH = { x: GRID_PX.cellW + GRID_PX.gap, y: GRID_PX.cellH + GRID_P
 export const inBox = (b: Box, x: number, y: number): boolean =>
   x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height
 
+/** Two boxes overlap. */
+export const meets = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+
 /** The cells a w x h window covers with its top-left corner at (x, y): the nearest whole cells, inside the desk. */
 export function snapAt(x: number, y: number, w: number, h: number): Rect {
   const c = Math.round((x - GRID_PX.x0) / PITCH.x)
