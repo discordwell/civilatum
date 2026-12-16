@@ -6,7 +6,7 @@ import { OverlockView, createSession } from '../../../overlock/OverlockView'
 import type { OverlockSession } from '../../../overlock/OverlockView'
 import type { GameState } from '../../../sim/types'
 import { act, useGame } from '../../store'
-import { camCover } from '../gacha/camCover'
+import { camCover } from '../camCover'
 import type { BodyProps } from '../types'
 
 /** Seconds of play in a round: a burst of 60 to 90 s, not a home (stream.md 11). */

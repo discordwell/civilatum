@@ -13,6 +13,8 @@ import type { Playtest } from '../../../sim/systems/build/types'
 import type { GameState } from '../../../sim/types'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
+import { camCover } from '../camCover'
+import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { NEWS_SEC, closeReport, installBuildEvents, lastReport, newBuild } from './events'
 import type { Filed } from './events'
@@ -37,7 +39,7 @@ function Idle({ s }: { s: GameState }) {
  * at the end). Esc while the window has the keys ends the playtest, not the stream; Tab while packing stays in the
  * game instead of moving to the next window.
  */
-function Play({ pt, focused }: { pt: Playtest; focused: boolean }) {
+function Play({ pt, focused, cover }: { pt: Playtest; focused: boolean; cover: Cover | null }) {
   const view = useRef<BuildViewHandle>(null)
   const input = useMemo(() => ({ tier: pt.tier, seed: pt.seed, bugs: pt.bugs }), [pt.tier, pt.seed, pt.bugs])
   useEffect(() => {
@@ -66,6 +68,7 @@ function Play({ pt, focused }: { pt: Playtest; focused: boolean }) {
         ref={view}
         input={input}
         keys={focused}
+        cover={cover}
         onReport={(report) => act({ type: 'build/report', report })}
         onMoments={(moments) => {
           for (const moment of moments) act({ type: 'build/moment', moment })
@@ -226,7 +229,7 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
   const roomy = cells.w >= 5 && cells.h >= 4
   return (
     <div className={`sm-roblox${pt ? ' playing' : ''}`} data-cols={cells.w}>
-      {pt ? <Play key={pt.seed} pt={pt} focused={focused} /> : <Idle s={s} />}
+      {pt ? <Play key={pt.seed} pt={pt} focused={focused} cover={camCover(s, 'roblox')} /> : <Idle s={s} />}
       {!pt && <NewBuild s={s} />}
       {!pt && (
         <div className="rb-over">

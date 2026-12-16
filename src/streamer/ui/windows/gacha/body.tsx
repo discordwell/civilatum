@@ -12,7 +12,7 @@ import { fmtInt } from '../../format'
 import { usePaneKeys } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
-import { camCover } from './camCover'
+import { camCover } from '../camCover'
 import './toasts'
 
 const clock = (): number => getState().clock.sec
