@@ -8,6 +8,7 @@ import {
 } from '../../testkit'
 import type { GameState } from '../../types'
 import { sourceValue } from '../audience'
+import { CHAT } from '../chat'
 import { CLOCK } from '../clock'
 import { GACHA } from '../gacha'
 import { startVisit } from '../guests'
@@ -366,5 +367,41 @@ describe('every mail has a clock', () => {
     expect(invite.state).toBe('lapsed')
     expect(s.guests.meter).toBeLessThanOrEqual(51)
     expect(s.guests.invite).toBe('none')
+  })
+})
+
+// Regression (build-polish-w3d, item 4): the counter's letter summed every quiet past the "..." bubble, so a day of
+// short pauses brought "You were silent for 20 seconds" though no silence lasted 20 s and chat never asked; and a day
+// with one long silence named the day's total, not that silence.
+describe("the counter's letter", () => {
+  const letters = (s: GameState) => s.inbox.mail.filter((m) => m.def === 'fan-silence')
+
+  it('comes the morning after a silence long enough that chat asked, and names that silence', () => {
+    const s = live()
+    playSec(s, 30, talking)
+    playSec(s, 31) // nothing heard
+    playSec(s, 30, talking)
+    playSec(s, 12) // a shorter one, which neither the letter nor its number counts
+    playUntil(s, () => false, talking)
+    const longest = s.senses.today.longestSilentSec
+    expect(longest).toBeGreaterThan(31)
+    expect(longest).toBeLessThan(32.5)
+    expect(letters(s)).toEqual([])
+    nextDay(s)
+    expect(letters(s).map((m) => m.vars.silentYesterday)).toEqual([Math.round(longest)])
+    expect(MAIL_BY_ID['fan-silence']!.subject).toBe('You were silent for {silentYesterday} seconds')
+  })
+
+  it('stays away after many short pauses, however much quiet they add up to', () => {
+    const s = live()
+    for (let i = 0; i < 8; i++) {
+      playSec(s, 4, talking)
+      playSec(s, CHAT.silence.steps[0] - 3)
+    }
+    playUntil(s, () => false, talking)
+    expect(s.senses.today.deadAirSec).toBeGreaterThan(80) // the old rule's number: 20 s brought the letter
+    expect(s.senses.today.longestSilentSec).toBeLessThan(CHAT.silence.steps[0])
+    nextDay(s)
+    expect(letters(s)).toEqual([])
   })
 })

@@ -29,6 +29,4 @@ export const INBOX = {
   /** Tokens worth this much within one minute send the spend alert, and this much in the run the limit notice. */
   burnAlert: 70,
   spentAlert: 10_000,
-  /** A day with this much dead air brings the counter's fan mail the next morning. */
-  deadAirMail: 20,
 }

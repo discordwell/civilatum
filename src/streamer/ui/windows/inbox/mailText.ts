@@ -18,7 +18,7 @@ export function fill(text: string, m: Mail): string {
     build: BUILDS[Math.max(0, Math.min(BUILDS.length - 1, v.tier))]!,
     viewers: fmtInt(v.viewers),
     spentYesterday: fmtMoney(v.spentYesterday),
-    deadAirYesterday: String(v.deadAirYesterday),
+    silentYesterday: String(v.silentYesterday),
     inboxSec: String(v.inboxSec),
   }
   return text.replace(/\{(\w+)\}/g, (all, k: string) => values[k] ?? all)

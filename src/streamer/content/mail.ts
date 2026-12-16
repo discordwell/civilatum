@@ -45,7 +45,7 @@ export type MailTrigger =
   | 'burn70' // the first minute of the run in which tokens cost $70 or more
   | 'spent10k' // the run's token spend passes $10,000
   | 'inboxOnAir' // the inbox sat in the stream box for 3 s
-  | 'deadAir20' // the morning after a day with 20 s or more of dead air
+  | 'longSilence' // the morning after a day with a silence long enough that chat asked if he was ok
 
 export type MailVerb =
   | 'claim' // one click
@@ -108,7 +108,7 @@ export interface MailDef {
 }
 
 /** Every placeholder the mails use, filled when a mail arrives. A test checks no other brace survives. */
-export const MAIL_VARS = ['day', 'build', 'viewers', 'spentYesterday', 'deadAirYesterday', 'inboxSec'] as const
+export const MAIL_VARS = ['day', 'build', 'viewers', 'spentYesterday', 'silentYesterday', 'inboxSec'] as const
 export type MailVar = (typeof MAIL_VARS)[number]
 
 const archive = (does = 'Nothing happens.'): MailChoice => ({ verb: 'archive', label: 'Archive', does, effects: [] })
@@ -799,10 +799,10 @@ export const MAILS: readonly MailDef[] = [
     choices: [claim(500)],
   },
   {
-    id: 'fan-silence', kind: 'fan', label: 'Fans', trigger: 'deadAir20',
+    id: 'fan-silence', kind: 'fan', label: 'Fans', trigger: 'longSilence',
     from: { name: 'The Counter', address: 'counter@mail.example' },
-    subject: 'You were silent for {deadAirYesterday} seconds',
-    body: 'I counted. Yesterday you said nothing for {deadAirYesterday} seconds. I said nothing too, in solidarity. '
+    subject: 'You were silent for {silentYesterday} seconds',
+    body: 'I counted. Yesterday you said nothing for {silentYesterday} seconds. I said nothing too, in solidarity. '
       + 'Please talk.',
     choices: [archive()],
   },

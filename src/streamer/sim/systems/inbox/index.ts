@@ -8,6 +8,7 @@ import type { Dice } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, bump, feedAudience, openMoment } from '../audience'
+import { CHAT } from '../chat'
 import { CLOCK } from '../clock'
 import { setMeter, startVisit } from '../guests'
 import { charge, earn, giftCredit } from '../money'
@@ -74,12 +75,14 @@ export const inboxSystem: System = {
       yesterday: null,
     }
   },
-  // Mail that came overnight: 2 to 4 from the pool, and the counter's letter after a quiet day.
+  // Mail that came overnight: 2 to 4 from the pool, and the counter's letter after a day with a silence long enough
+  // that chat asked where he went. Many short pauses never bring it, however much quiet they add up to.
   onDayStart(s) {
     const box = s.inbox
     if (s.clock.day > 1) box.yesterday = box.today
     box.today = freshDay()
-    if (s.clock.day > 1 && s.senses.today.deadAirSec >= INBOX.deadAirMail) deliverTriggered(s, 'deadAir20', -1)
+    const chatAsked = s.senses.today.longestSilentSec >= CHAT.silence.steps[0]
+    if (s.clock.day > 1 && chatAsked) deliverTriggered(s, 'longSilence', -1)
     const n = randInt(dice(s), INBOX.dawn[0], INBOX.dawn[1])
     for (let i = 0; i < n; i++) deliverRandom(s, -1)
   },
@@ -200,7 +203,7 @@ function deliverRandom(s: GameState, at: number): void {
  */
 function deliverTriggered(s: GameState, trigger: MailTrigger, at: number, guest?: GuestId): void {
   const box = s.inbox
-  const oneOff = trigger !== 'tierUp' && trigger !== 'guestsLeft' && trigger !== 'deadAir20'
+  const oneOff = trigger !== 'tierUp' && trigger !== 'guestsLeft' && trigger !== 'longSilence'
   if (oneOff && box.once.includes(trigger)) return
   const forGuest = (d: MailDef): boolean => !d.after || (guest !== undefined && d.after.includes(guest))
   const def = MAILS.find((d) => d.trigger === trigger && eligible(s, d) && forGuest(d))
@@ -216,7 +219,7 @@ function varsNow(s: GameState): MailVars {
     tier: s.audience.inputs.tier,
     viewers: Math.round(s.audience.viewers),
     spentYesterday: y ? Math.round(y.spent.tokens + y.creditUsed) : 0,
-    deadAirYesterday: Math.round(s.senses.today.deadAirSec),
+    silentYesterday: Math.round(s.senses.today.longestSilentSec), // read at dawn: yesterday's stream
     inboxSec: Math.round(s.inbox.onAirSec),
   }
 }
