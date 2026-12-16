@@ -1,7 +1,8 @@
 // The Say box: the mouth for a player with no microphone (SPEC section 6, item 1; stream.md section 8). Mashing keys
 // fills a line in xQc's voice about what is on stream; Enter says it, and saying it keeps the air alive for
 // characters / 8 seconds. The characters live in the sim (senses.say.chars); which line is up is the screen's business,
-// kept here. A shout-out puts its own line in the box, addressed to the rainbow name, and Enter sends the name along.
+// kept here. A shout-out puts its own line in the box, addressed to the rainbow name, and Enter sends the name along;
+// a guest's open line puts the reply to it there, addressed to `guest:<line id>`, and Enter answers the guest.
 import { useSyncExternalStore } from 'react'
 import { SAY_LINES, SHOUTOUT_SAY } from '../content/chat'
 import type { SayScene } from '../content/chat'
@@ -52,11 +53,17 @@ const lineOf = (sc: SayScene): SayLine => {
 }
 
 /**
- * The shout-out line, while the rainbow name it greets still waits in chat. Once that viewer has left, or was shouted
- * out some other way (heard, or pointed at while talking), the line greets no one and lapses.
+ * The line put in the box, while what it answers still waits: a shout-out while the rainbow name it greets is in chat,
+ * a reply while the guest's line it answers is open. Once that viewer has left or was shouted out some other way, or
+ * the guest's line was answered or ran out, the line is for no one and lapses. (verify-events-w3c-r2: a guest's reply
+ * lapsed at once, as a shout-out to a name not in chat, so "send the Say line to them" never answered anyone.)
  */
 function shoutUp(s?: GameState): SayLine | null {
-  return prefilled && (prefilled.to === undefined || !s || s.chat.rainbow?.name === prefilled.to) ? prefilled : null
+  const to = prefilled?.to
+  if (!prefilled || to === undefined || !s) return prefilled
+  const open = s.guests.visit?.open
+  const waiting = to === s.chat.rainbow?.name || (open ? to === `guest:${open.id}` : false)
+  return waiting ? prefilled : null
 }
 
 /** The line the Say box is filling now: a shout-out, the line being mashed, or the next one about what is on stream. */
