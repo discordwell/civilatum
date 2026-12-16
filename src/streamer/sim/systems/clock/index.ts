@@ -63,6 +63,10 @@ export function clockLabel(sec: number): string {
   return `${h12}:${String(min % 60).padStart(2, '0')} ${h24 < 12 ? 'AM' : 'PM'}`
 }
 
+/** How a publishing day reads against the season: early, on time or late (the ending screen's pace). */
+export const paceOf = (day: number): 'early' | 'onTime' | 'late' =>
+  day <= CLOCK.earlyBy ? 'early' : day >= CLOCK.lateFrom ? 'late' : 'onTime'
+
 /** Real seconds of the season used before publishing: the number best scores compare. */
 export const scoreValue = (score: Score): number => (score.day - 1) * CLOCK.liveSec + score.sec
 

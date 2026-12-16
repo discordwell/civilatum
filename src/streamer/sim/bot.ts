@@ -74,6 +74,15 @@ export const PROFILES = {
   keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: CODE_STYLES.keys },
   /** Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. */
   expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: CODE_STYLES.expert },
+  /** The expert's stream with no code at all: the biggest channel, and a season that ends unpublished. */
+  nocode: { name: 'nocode', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', mail: 'answer' },
+  /**
+   * Streams badly: no devices, talks half the time, reacts late, answers few asks and spins lazily, and codes like
+   * the keys player in fast mode it cannot always pay for. (user, 2026-12-14) "If you're fucking off to vibe code and
+   * you're not keeping your audience engaged, you're not going to get a lot of money and you're basically living
+   * hand to mouth here."
+   */
+  weak: { name: 'weak', mic: 'off', camera: false, talk: 0.5, grin: false, swingEverySec: null, react: 0.4, reactSec: 1.5, content: 'gacha', answers: 0.4, shouts: 0.3, spin: 0.5, overlock: 'novice', mail: 'answer', code: { ...CODE_STYLES.keys, fast: true } },
 } satisfies Record<string, BotProfile>
 
 export interface Bot {

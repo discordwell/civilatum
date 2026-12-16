@@ -7,4 +7,7 @@ export const CLOCK = {
   lastDay: 20,
   /** Dead streams in a row that lose the run. A stream that survives resets the count. */
   deadStreakLoses: 3,
+  /** Published by this day is early (economy.md's speedrun); from lateFrom on it is late; between, on time. */
+  earlyBy: 4,
+  lateFrom: 11,
 }

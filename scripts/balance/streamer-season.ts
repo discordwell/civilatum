@@ -1,0 +1,179 @@
+// Streamer Mode's season, played by the bot: every profile over N seeds for up to 20 days, and what money did to the
+// pace. The lever for the economy (notes/build-economy-w3e.md): money should limit the player, and the day a run
+// publishes should follow from how well it streams. One summary row a run, then a row a day for each profile's runs.
+//   npx tsx scripts/balance/streamer-season.ts [seeds] [profiles] [days] [detail]
+//   npx tsx scripts/balance/streamer-season.ts 3 best,expert,keys,weak,nocode,silent,absent 20 all
+// seeds: a count (1..N) or a list (1,4,9). detail: 'all' prints every run's days, 'first' the first seed's, 'none'.
+// A JSON of every run goes to $SEASON_JSON when it is set.
+import { writeFileSync } from 'node:fs'
+import { PROFILES, makeBot, playDay } from '../../src/streamer/sim/bot'
+import type { BotProfile } from '../../src/streamer/sim/bot'
+import { createGame } from '../../src/streamer/sim/core'
+import type { GameState } from '../../src/streamer/sim/types'
+import { dayAverages } from '../../src/streamer/sim/systems/audience'
+import { CLOCK, clockLabel, paceOf } from '../../src/streamer/sim/systems/clock'
+import { heldAgents } from '../../src/streamer/sim/systems/agents'
+import { workerCap } from '../../src/streamer/sim/systems/upgrades'
+
+const seedArg = process.argv[2] ?? '3'
+const seeds = seedArg.includes(',') ? seedArg.split(',').map(Number) : Array.from({ length: Number(seedArg) }, (_, i) => i + 1)
+const names = (process.argv[3] ?? Object.keys(PROFILES).join(',')).split(',')
+const lastDay = Number(process.argv[4] ?? CLOCK.lastDay)
+const detail = process.argv[5] ?? 'first'
+
+const ALL = PROFILES as Record<string, BotProfile>
+
+interface Day {
+  day: number
+  ended: string
+  sec: number
+  points: number // build points at the day's end
+  made: number // build points today
+  tier: number
+  interest: number
+  viewers: number
+  fans: number
+  money: number
+  earned: number // income today, Gacha Gamblor's payouts left out
+  tokens: number // tokens today, gifted credit included
+  credit: number // gifted credit used today
+  gachaNet: number // payouts less bets
+  upgrades: number
+  agents: number // workers running, averaged over the stream
+  cap: number
+  moneyWait: number // seconds some job waited for money
+  bought: string[]
+  guests: string[]
+  silenceFans: number
+}
+
+interface Run {
+  profile: string
+  seed: number
+  result: string // 'won' | 'channel' | 'season' | 'playing'
+  pace: string // early | onTime | late, or the loss
+  day: number
+  at: string // clock time of publishing
+  money: number
+  fans: number
+  peakViewers: number
+  tokens: number
+  earned: number
+  bought: { day: number; what: string }[]
+  guests: number[]
+  ended: Record<string, number>
+  days: Day[]
+}
+
+/** Everything bought so far: upgrades, cards, the strap, harnesses. */
+function owned(s: GameState): string[] {
+  const a = s.agents
+  return [...s.mods.owned, ...a.cards.filter((c) => c !== 'builder'), ...(a.strap !== 'lanyard' ? [a.strap] : []), ...(a.harnesses.length > 1 ? [`harness${a.harnesses.length}`] : [])]
+}
+
+function play(name: string, seed: number): Run {
+  const given = ALL[name]
+  if (!given) throw new Error(`no profile ${name}: ${Object.keys(ALL).join(', ')}`)
+  // A season has mail to answer: a profile that talks and was given no policy reads it and takes every guest.
+  const profile: BotProfile = given.mail || given.talk <= 0 ? given : { ...given, mail: 'answer' }
+  const s = createGame(seed)
+  const bot = makeBot(profile, seed)
+  const run: Run = { profile: name, seed, result: 'playing', pace: '', day: 0, at: '', money: 0, fans: 0, peakViewers: 0, tokens: 0, earned: 0, bought: [], guests: [], ended: {}, days: [] }
+  let had = owned(s)
+  const next = (): number => (s.clock.phase === 'bench' ? s.clock.day : s.clock.day + 1)
+  while ((s.clock.phase === 'bench' || s.clock.phase === 'summary') && next() <= lastDay) {
+    let agentSec = 0
+    let moneyWait = 0
+    let liveSec = 0
+    let boughtToday: string[] | null = null
+    const log = playDay(s, bot, (x) => {
+      if (boughtToday === null) {
+        // The bench is done once the stream runs: what it bought there shows now.
+        const now = owned(x)
+        boughtToday = now.filter((o) => !had.includes(o))
+        had = now
+      }
+      liveSec += 0.1
+      agentSec += heldAgents(x) * 0.1
+      if (x.agents.terminals.some((t) => t.job?.wait === 'money')) moneyWait += 0.1
+    })
+    const m = s.money.today
+    const a = s.audience.today
+    const income = m.income
+    const earned = income.subs + income.donations + income.gifts + income.payouts + income.sponsors
+    const day: Day = {
+      day: log.day,
+      ended: log.endedBy ?? '?',
+      sec: log.sec,
+      points: s.build.points,
+      made: s.build.today.points,
+      tier: s.build.tier,
+      interest: log.avgInterest,
+      viewers: log.avgViewers,
+      fans: s.audience.fans,
+      money: s.money.balance,
+      earned,
+      tokens: m.spent.tokens + m.creditUsed,
+      credit: m.creditUsed,
+      gachaNet: income.gacha - m.spent.gacha,
+      upgrades: m.spent.upgrades,
+      agents: liveSec > 0 ? agentSec / liveSec : 0,
+      cap: workerCap(s),
+      moneyWait,
+      bought: boughtToday ?? [],
+      guests: [...s.guests.today.guests],
+      silenceFans: a.silenceFans,
+    }
+    run.days.push(day)
+    for (const b of day.bought) run.bought.push({ day: day.day, what: b })
+    if (day.guests.length > 0) run.guests.push(day.day)
+    run.ended[day.ended] = (run.ended[day.ended] ?? 0) + 1
+    run.peakViewers = Math.max(run.peakViewers, a.peakViewers)
+    run.earned += earned
+  }
+  const c = s.clock
+  run.result = c.phase === 'won' ? 'won' : c.phase === 'lost' ? (c.lostBy ?? 'lost') : 'playing'
+  run.pace = c.phase === 'won' ? paceOf(c.score!.day) : run.result
+  run.day = c.score?.day ?? c.day
+  run.at = c.score ? clockLabel(c.score.sec) : ''
+  run.money = s.money.balance
+  run.fans = s.audience.fans
+  run.tokens = s.money.tokens
+  return run
+}
+
+const k = (n: number): string => (Math.abs(n) >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : Math.abs(n) >= 1e4 ? `${Math.round(n / 1e3)}k` : Math.abs(n) >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : `${Math.round(n)}`)
+const pad = (x: string | number, n: number): string => String(x).padStart(n)
+const padR = (x: string | number, n: number): string => String(x).padEnd(n)
+
+function summaryRow(r: Run): string {
+  const res = r.result === 'won' ? `won d${r.day} ${r.at}` : `${r.result} d${r.day}`
+  const ended = Object.entries(r.ended).map(([w, n]) => `${w} ${n}`).join(', ')
+  const bought = r.bought.map((b) => `${b.what}@${b.day}`).join(' ')
+  return [padR(r.profile, 7), pad(r.seed, 3), padR(res, 18), padR(r.pace, 8), pad(`$${k(r.money)}`, 8), pad(k(r.fans), 6), pad(k(r.peakViewers), 6), pad(`$${k(r.tokens)}`, 8), pad(`$${k(r.earned)}`, 8), padR(r.guests.join(',') || '-', 12), padR(ended, 18), bought || '-'].join(' | ')
+}
+
+function dayRow(d: Day): string {
+  const g = d.guests.length > 0 ? d.guests.join(',') : ''
+  return [pad(d.day, 3), padR(d.ended, 5), pad(Math.round(d.points), 6), pad(`+${Math.round(d.made)}`, 6), pad(d.tier, 2), pad(Math.round(d.interest), 4), pad(k(d.viewers), 6), pad(k(d.fans), 6), pad(`$${k(d.earned)}`, 7), pad(`$${k(d.tokens)}`, 7), pad(`$${k(d.gachaNet)}`, 7), pad(`$${k(d.upgrades)}`, 6), pad(`$${k(d.money)}`, 7), pad(`${d.agents.toFixed(1)}/${d.cap}`, 7), pad(Math.round(d.moneyWait), 4), pad(k(-d.silenceFans), 6), padR(g, 10), d.bought.join(' ')].join(' ')
+}
+
+const runs: Run[] = []
+for (const name of names) for (const seed of seeds) {
+  const t0 = Date.now()
+  const r = play(name, seed)
+  runs.push(r)
+  process.stderr.write(`${name} ${seed}: ${r.result} d${r.day} (${((Date.now() - t0) / 1000).toFixed(1)} s)\n`)
+}
+
+console.log(['profile', 'seed', 'result            ', 'pace    ', 'money   ', 'fans  ', 'peakV ', 'tokens  ', 'earned  ', 'guest days  ', 'streams ended     ', 'bought@day'].join(' | '))
+for (const r of runs) console.log(summaryRow(r))
+if (detail !== 'none') {
+  const header = '  d end   points  today ti  int  views   fans  earned  tokens   gacha   upgr   money  agents wait silent guests     bought'
+  for (const r of runs) {
+    if (detail === 'first' && r.seed !== seeds[0]) continue
+    console.log(`\n${r.profile} seed ${r.seed}\n${header}`)
+    for (const d of r.days) console.log(dayRow(d))
+  }
+}
+if (process.env.SEASON_JSON) writeFileSync(process.env.SEASON_JSON, JSON.stringify(runs, null, 1))
