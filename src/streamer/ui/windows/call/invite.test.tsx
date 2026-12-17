@@ -6,12 +6,17 @@ import { CLOCK } from '../../../sim/systems/clock'
 import { GUESTS_TUNING } from '../../../sim/systems/guests'
 import { onCall } from '../../../sim/systems/guests'
 import { createGame, dispatch } from '../../../sim/core'
+import { rectPx, windowOf } from '../../../sim/systems/desk'
+import { fixtureState } from '../../../sim/fixtures'
 import { playSec, playUntil } from '../../../sim/testkit'
 import type { GameState } from '../../../sim/types'
 import { liveKey } from '../../keys'
 import type { KeyPress } from '../../keys'
 import { loadState } from '../../store'
+import { alertsBox } from '../../desk/Frame'
+import { meets } from '../../desk/geometry'
 import { CallLayer } from './CallLayer'
+import { inviteSpot } from './InviteCard'
 
 /** Day 3, keys only, the guest's email just in, and a playtest of the build under way in the focused Roblox window. */
 function invitedWhilePlaying(): GameState {
@@ -73,6 +78,19 @@ describe("the guest's email while a game has the keys", () => {
     expect(html).toMatch(/class="left">(1:00|0:5\d)</) // its 60 s, just begun
     press(s, altY)
     expect(draw(s)).not.toContain('data-invite')
+  })
+
+  // verify-keysplay-w3e-r1: over the playtest, the card lay on two donation alerts, their ends showing past it.
+  it('keeps clear of the facecam and of the stream alerts over the window being played', () => {
+    for (const fixture of ['playtest', 'midRun'] as const) {
+      const s = fixtureState(fixture, 7)
+      dispatch(s, { type: 'desk/show', pane: fixture === 'playtest' ? 'roblox' : 'overlock' })
+      const at = inviteSpot(s)
+      const card = { x: at.x, y: at.y, width: at.width, height: 108 }
+      expect(meets(card, alertsBox(s.desk.frame)), fixture).toBe(false)
+      expect(meets(card, rectPx(windowOf(s.desk, 'facecam')!.rect)), fixture).toBe(false)
+      expect(meets(card, rectPx(windowOf(s.desk, s.desk.focus)!.rect)), fixture).toBe(true)
+    }
   })
 
   it('gives way to the inbox while the inbox shows that email with its own buttons', () => {

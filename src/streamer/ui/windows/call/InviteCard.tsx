@@ -5,6 +5,7 @@ import { GUESTS, INBOX_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import { rectPx, windowOf } from '../../../sim/systems/desk'
 import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
+import { alertsBox } from '../../desk/Frame'
 import { BAR_PX, meets } from '../../desk/geometry'
 import { fmtTimer } from '../../format'
 import { act, getState } from '../../store'
@@ -25,7 +26,8 @@ type Box = { x: number; y: number; width: number; height: number }
 
 /**
  * Where the card goes, in the desk's pixels: across the top of the focused window under its title bar, clear of the
- * facecam (to its left, or under it when the window is too narrow beside it). With no window focused, the frame's.
+ * facecam and of the stream's alerts (to the left of each, else to its right, else under it when the window is too
+ * narrow beside it). With no window focused, the frame's.
  */
 export function inviteSpot(s: GameState): { x: number; y: number; width: number } {
   const d = s.desk
@@ -35,14 +37,13 @@ export function inviteSpot(s: GameState): { x: number; y: number; width: number 
   let right = box.x + box.width - GAP
   let y = box.y + BAR_PX + GAP
   const face = windowOf(d, 'facecam')
-  if (face && !face.minimized && face !== w) {
-    const f = rectPx(face.rect)
-    const band = (): Box => ({ x: left, y, width: right - left, height: HEIGHT })
-    if (meets(band(), f)) {
-      if (f.x - GAP - left >= MIN_W) right = f.x - GAP
-      else if (right - (f.x + f.width + GAP) >= MIN_W) left = f.x + f.width + GAP
-      else y = f.y + f.height + GAP
-    }
+  const clear: Box[] = [alertsBox(d.frame)]
+  if (face && !face.minimized && face !== w) clear.unshift(rectPx(face.rect))
+  for (const f of clear) {
+    if (!meets({ x: left, y, width: right - left, height: HEIGHT }, f)) continue
+    if (f.x - GAP - left >= MIN_W) right = f.x - GAP
+    else if (right - (f.x + f.width + GAP) >= MIN_W) left = f.x + f.width + GAP
+    else y = f.y + f.height + GAP
   }
   const width = Math.max(MIN_W, Math.min(WIDTH, right - left))
   const x = Math.max(GAP, Math.min(DESK_W - GAP - width, left + (right - left - width) / 2))

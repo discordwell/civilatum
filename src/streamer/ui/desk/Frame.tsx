@@ -36,6 +36,20 @@ export function FrameEmpty({ frame, day }: { frame: Rect; day: number }) {
  * alert the stream raises goes in this one stack, so two at once sit one under the other and never overlap.
  */
 const ALERT_MS = 2900
+/**
+ * Where the stack starts below the frame's top edge (px), and the room two stacked alerts take. A donation's or gifts'
+ * alert is about 160 px wide; the width leaves a margin each side.
+ */
+const ALERTS = { top: 42, width: 240, height: 112 }
+
+/**
+ * Where the alerts' stack can be, in the desk's pixels, whether or not one is up: the guest's invite card keeps clear
+ * of it rather than jumping when an alert comes (verify-keysplay-w3e-r1: it lay over two donation alerts).
+ */
+export function alertsBox(frame: Rect): { x: number; y: number; width: number; height: number } {
+  const b = rectPx(frame)
+  return { x: b.x + (b.width - ALERTS.width) / 2, y: b.y + ALERTS.top, width: ALERTS.width, height: ALERTS.height }
+}
 
 /** An alert as a part of the stream raises it: its gem, its words, and a tone that part's own styles colour. */
 export interface StreamAlert {
@@ -132,7 +146,7 @@ export function FrameOutline({ s, frame, dragging, onTagDown, onGripDown }: Fram
       <i className="br brr" />
       <span className="sm-frame-size" onPointerDown={onGripDown} title="Drag to resize the frame" />
       <AirHint s={s} />
-      <div className="sm-alerts">
+      <div className="sm-alerts" style={{ top: ALERTS.top + 4 }}>
         {alerts.map((x) => (
           <div key={x.id} className={`sm-alert${x.tone ? ` ${x.tone}` : ''}`}>
             <span className="gem">{x.big}</span>

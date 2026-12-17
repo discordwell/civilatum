@@ -574,7 +574,6 @@
 .sm-alerts {
   position: absolute;
   left: 50%;
-  top: 46px;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
