@@ -198,7 +198,9 @@ function seeFrame(s: GameState): void {
   s.audience.faceOnAir = air.faceOnAir
 }
 
-const floorOf = (s: GameState): number => (s.clock.day === 1 ? T.day1Floor : 0)
+/** Day 1 never falls under its floor, nor in its first AUDIENCE.day1GraceSec under where it opened (play-w3d). */
+export const floorOf = (s: GameState): number =>
+  s.clock.day !== 1 ? 0 : s.clock.sec < T.day1GraceSec ? T.day1Interest : T.day1Floor
 
 /** Novelty wears while a source is on stream, in proportion to its share, and recovers while it is off (stream.md 3). */
 function wear(s: GameState, dt: number): void {

@@ -3,7 +3,7 @@
 // rules are tested; where things land is always the sim's call (see preview()).
 import { dispatch } from '../../sim/core'
 import { COLS, ROWS, rectPx } from '../../sim/systems/desk'
-import type { DeskAction, DeskState, Rect, Zone } from '../../sim/systems/desk/types'
+import type { DeskAction, DeskState, OnAir, Rect, Zone } from '../../sim/systems/desk/types'
 import { GRID_PX } from '../../sim/systems/desk/tuning'
 import type { GameState } from '../../sim/types'
 
@@ -70,6 +70,10 @@ export function zoneBoxes(frame: Rect): { zone: Zone; box: Box }[] {
     }
   return out
 }
+
+/** The frame shows dead pixels and nothing but (at most) the facecam: it says "This is streaming." */
+export const frameIsEmpty = (air: OnAir): boolean =>
+  air.cells.empty > 0 && Object.keys(air.panes).every((p) => p === 'facecam')
 
 /** Height of a title bar. */
 export const BAR_PX = 32

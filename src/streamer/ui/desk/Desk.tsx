@@ -14,8 +14,8 @@ import { Icon } from '../icons'
 import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
 import { CallLayer } from '../windows/call/CallLayer'
-import { FrameEmpty, FrameOutline, frameIsEmpty } from './Frame'
-import { inBox, movedFrame, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
+import { FrameEmpty, FrameOutline } from './Frame'
+import { frameIsEmpty, inBox, movedFrame, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
 import { KeysHint } from './KeysHint'
 import { Toasts } from './Toasts'
@@ -277,7 +277,7 @@ export function Desk() {
       className={`sm-desk${carried ? ' dragging' : ''}${moved >= 3 ? ' layout' : ''}${drag ? ' busy' : ''}`}
       onPointerDown={() => setMenu(null)}
     >
-      {frameIsEmpty(air) && <FrameEmpty frame={d.frame} day={s.clock.day} />}
+      {frameIsEmpty(air) && <FrameEmpty s={s} />}
       {visible.map((w) => (
         <Win
           key={w.id}

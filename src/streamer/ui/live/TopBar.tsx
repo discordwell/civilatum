@@ -2,7 +2,7 @@
 // interest with its 20 line and where it is heading, money and its rate, the build, the minimized windows, the four
 // layouts, the senses, and the clock.
 import { useEffect, useRef, useState } from 'react'
-import { AUDIENCE, interestTarget } from '../../sim/systems/audience'
+import { AUDIENCE, floorOf, interestTarget } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
 import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
@@ -31,8 +31,7 @@ export function interestRate(s: GameState): number {
   if (s.clock.phase !== 'live') return 0
   const a = s.audience
   const r = (interestTarget(a.ent) - a.interest) / AUDIENCE.interestTau
-  const floor = s.clock.day === 1 ? AUDIENCE.day1Floor : 0
-  return a.interest <= floor + 1e-6 && r < 0 ? 0 : r
+  return a.interest <= floorOf(s) + 1e-6 && r < 0 ? 0 : r
 }
 
 /** Seconds until the money runs out at the current net rate, or null when it is not running out. */

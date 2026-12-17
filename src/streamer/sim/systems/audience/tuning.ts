@@ -7,6 +7,11 @@ export const AUDIENCE = {
   zeroBelow: 1,
   /** Day 1 cannot kill the stream: interest never falls under this on day 1 (economy.md). */
   day1Floor: 10,
+  /**
+   * (play-w3d) Day 1's first seconds are for reading the screen: interest does not fall under its opening value for
+   * this long, so a new player's empty frame no longer costs half the viewers before they have read what it says.
+   */
+  day1GraceSec: 30,
   /** Day 1 opens at 55; later days at 50 + 0.4 x (yesterday's close - 50), within 30..70. A dead stream closed at 0. */
   day1Interest: 55,
   carry: 0.4,

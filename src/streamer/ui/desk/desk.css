@@ -464,6 +464,16 @@
   font-weight: 500;
   max-width: 30ch;
 }
+/* Day 1: how long chat waits for the show, under the keys lesson. */
+.sm-frame-empty p.wait {
+  margin-top: 16px;
+  color: var(--sm-text-3);
+  font-size: var(--t-14);
+}
+.sm-frame-empty p.wait b {
+  color: var(--sm-text);
+  font-variant-numeric: tabular-nums;
+}
 
 .sm-frame {
   position: absolute;
@@ -735,14 +745,14 @@
   box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.6);
 }
 
-/* ---------- day 1's keys hint, beside the frame ---------- */
+/* ---------- day 1's keys hint: in the empty frame, then in free cells beside it ---------- */
 .sm-hint {
   position: absolute;
   z-index: 300; /* over the windows, under a carried window and what says where it will land */
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 30px 10px 12px;
+  padding: 10px 24px 10px 10px;
   border-radius: 10px;
   background: rgba(16, 26, 30, 0.97);
   box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 61, 74, 0.35);
@@ -771,11 +781,18 @@
 .sm-hint.done::before {
   border-color: rgba(79, 224, 164, 0.45);
 }
+/* In the empty frame, in the flow under its words: no notch, and it takes clicks (the frame's words do not). */
+.sm-hint.in-frame {
+  position: relative;
+  z-index: auto;
+  margin-top: 26px;
+  pointer-events: auto;
+}
 .sm-hint-line {
   display: grid;
   grid-template-columns: 64px 1fr 14px;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 26px;
   color: var(--sm-text);
   font-size: var(--t-12);

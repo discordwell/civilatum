@@ -4,28 +4,36 @@
 import { useEffect, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { rectPx } from '../../sim/systems/desk'
-import type { OnAir, Rect } from '../../sim/systems/desk/types'
+import type { Rect } from '../../sim/systems/desk/types'
 import { AUDIENCE } from '../../sim/systems/audience'
 import type { GameEvent, GameState } from '../../sim/types'
 import { fmtInt, fmtMoney, fmtTimer } from '../format'
 import { onEvents } from '../store'
 import { callAlert } from '../windows/call/alerts'
 import { AirHint } from './AirHint'
+import { KeysHint } from './KeysHint'
 
-/** The frame shows dead pixels and nothing but (at most) the facecam. */
-export const frameIsEmpty = (air: OnAir): boolean =>
-  air.cells.empty > 0 && Object.keys(air.panes).every((p) => p === 'facecam')
-
-/** Under the windows: the empty frame's words. */
-export function FrameEmpty({ frame, day }: { frame: Rect; day: number }) {
-  const b = rectPx(frame)
+/**
+ * Under the windows: the empty frame's words. On day 1 the keys lesson sits under them, where it covers nothing, and
+ * while the day's reading grace runs (AUDIENCE.day1GraceSec) a line says how long chat waits for the show.
+ */
+export function FrameEmpty({ s }: { s: GameState }) {
+  const b = rectPx(s.desk.frame)
+  const day1 = s.clock.day === 1
+  const wait = s.clock.phase === 'live' ? AUDIENCE.day1GraceSec - s.clock.sec : 0
   return (
     <div className="sm-frame-empty" style={{ left: b.x, top: b.y, width: b.width, height: b.height }} data-frame-empty>
       {/* (user, 2026-12-14) "there's a box that takes up the left-hand side of your screen and that just says, 'This
           is streaming.'" The owner's words: keep them. */}
       <div className="inner">
         <h1>This is streaming.</h1>
-        {day === 1 && <p>Viewers see what you put in this box. Drag a window into it.</p>}
+        {day1 && <p>Viewers see what you put in this box. Drag a window into it.</p>}
+        {day1 && <KeysHint s={s} inFrame />}
+        {day1 && wait > 0 && (
+          <p className="wait" data-grace>
+            Chat waits <b>{fmtTimer(wait)}</b> for the show to start.
+          </p>
+        )}
       </div>
     </div>
   )
