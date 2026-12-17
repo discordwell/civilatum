@@ -3,7 +3,7 @@
 // change to a harness is an agents action, so a script builds harnesses the same way.
 import { FEATURES } from '../../builds'
 import type { FeatureId } from '../../builds'
-import { STRAPS, cardNotes, compile, unlockStatus } from '../../sim/systems/agents'
+import { AGENTS, STRAPS, cardNotes, compile, unlockStatus } from '../../sim/systems/agents'
 import type { CardKind, Harness, SlotCard, Stage } from '../../sim/systems/agents/types'
 import { complete, featureOpen, riskWord, starsOf } from '../../sim/systems/build'
 import type { PresetSlot } from '../../sim/systems/desk/types'
@@ -33,6 +33,34 @@ export function sleeves(h: Harness): Sleeve[] {
     stage: card && card !== 'swarm' ? (stages[k++] ?? null) : null,
     note: notes[i] ?? null,
   }))
+}
+
+const pct = (x: number): number => Math.round(100 * x)
+
+/**
+ * What the tags on a strap's cards mean, for the ones it shows: a line each under the gauges (play-w3d: "Tired" sat on
+ * a card and nothing said what it was). The numbers are the ones the jobs run on.
+ */
+export function tagNotes(h: Harness): { tag: string; says: string }[] {
+  const stages = compile(h)
+  const out: { tag: string; says: string }[] = []
+  if (stages.some((st) => st.kind === 'build' && st.tired > 0))
+    out.push({
+      tag: 'Tired',
+      says:
+        `a Builder straight after a Builder makes ${pct(1 - AGENTS.tired)}% fewer points and ` +
+        `${pct(AGENTS.tiredTurn - 1)}% more wrong turns. A Planner, Tester or Judge between them rests it.`,
+    })
+  if (stages.some((st) => st.kind === 'build' && st.planned))
+    out.push({
+      tag: 'Planned',
+      says:
+        `a Planner before it: ${pct(AGENTS.planPoints - 1)}% more points, ${pct(1 - AGENTS.planBugs)}% fewer bugs, ` +
+        `${pct(1 - AGENTS.planTurn)}% fewer wrong turns.`,
+    })
+  const swarmed = stages.find((st) => st.agents > 1)
+  if (swarmed) out.push({ tag: `×${swarmed.agents}`, says: `a Swarm before it runs it as ${swarmed.agents} agents.` })
+  return out
 }
 
 /** The head ring is there to clip a Conductor onto: the strap must have it. */
@@ -100,4 +128,16 @@ export function benchKey(key: string, shift: boolean, s: GameState, at: BenchAt)
   const i = choices.indexOf(h.slots[at.sleeve] ?? null)
   const card = choices[(i + (key === 'ArrowUp' ? choices.length - 1 : 1)) % choices.length]!
   return { do: 'act', action: { type: 'agents/slot', harness, slot: at.sleeve, card } }
+}
+
+/**
+ * What a click on a terminal number does: open terminals until there are `n`, or close idle ones from the last until
+ * there are `n`. One always stays, and four is all the desk holds; a busy terminal is not closed.
+ */
+export function terminalsTo(s: GameState, n: number): Action[] {
+  const terms = s.agents.terminals
+  const want = Math.max(1, Math.min(4, Math.floor(n)))
+  if (want > terms.length) return Array.from({ length: want - terms.length }, () => ({ type: 'agents/open' }) as const)
+  const idle = [...terms].reverse().filter((t) => !t.job && !t.auto)
+  return idle.slice(0, terms.length - want).map((t) => ({ type: 'agents/close', term: t.id }) as const)
 }

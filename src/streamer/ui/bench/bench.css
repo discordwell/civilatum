@@ -274,6 +274,46 @@
   margin-top: 10px;
   font-size: var(--t-12);
 }
+/* Yesterday's money: the night's receipt, the same lines in the same till-slip type, so the two read as one. */
+.bn-slip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 10px;
+  padding: 8px 10px;
+  list-style: none;
+  border-radius: 6px;
+  background: rgba(242, 238, 229, 0.06);
+  box-shadow: inset 0 0 0 1px var(--sm-line);
+  font-family: var(--sm-mono);
+  font-stretch: 87.5%;
+  font-size: var(--t-11);
+  line-height: 1.45;
+  color: var(--sm-text);
+}
+.bn-slip li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bn-slip li span:first-child {
+  color: var(--sm-text-2);
+}
+.bn-slip li.down span:last-child {
+  color: var(--sm-bad);
+}
+.bn-slip .net {
+  margin-top: 3px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--sm-line-2);
+  font-weight: 800;
+}
+.bn-slip .net span:first-child {
+  color: var(--sm-text);
+}
+.bn-slip .net.up span:last-child {
+  color: var(--sm-good);
+}
 
 /* ---------- the mat: the strap, its gauges, its receipts ---------- */
 .bn-mat {
@@ -808,6 +848,28 @@
   color: var(--sm-text);
   font-weight: 700;
 }
+/* What the strap's tags mean, a line each, the tag drawn as it is on the card. */
+.bn-tagkey {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  line-height: 1.35;
+}
+.bn-tagkey i {
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-style: normal;
+  font-weight: 750;
+  font-size: 10px;
+  color: #0b1a1e;
+  background: #4fe0a4;
+}
 /* The dry run's console: banners print as the sleeves light, then the receipt. */
 .bn-dry {
   display: flex;
@@ -849,6 +911,14 @@
   content: '\2713  ';
   color: var(--sm-good);
 }
+/* A click runs it, as D does. */
+.bn-dry:hover:not(:disabled) {
+  background: #0d181c;
+  box-shadow: inset 0 0 0 1px var(--sm-line-2);
+}
+.bn-dry:disabled {
+  cursor: default;
+}
 .bn-dry.idle {
   gap: 8px;
   font-family: var(--sm-font);
@@ -884,17 +954,89 @@
 }
 
 /* ---------- the rail ---------- */
+/* The rail scrolls: its bar shows, thin, so a player sees there is more below (play-w3d: the shop sat unseen under
+   the gear check). Chrome draws the webkit bar always, where an overlay bar would hide until scrolled. */
 .bn-rail {
   position: absolute;
-  right: 32px;
+  right: 22px;
   top: 108px;
-  width: 268px;
+  width: 278px; /* the panels keep their 268 px from x 1140; the bar runs in the gutter right of them */
   bottom: 228px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding-right: 4px;
   overflow-y: auto;
-  scrollbar-width: none;
+}
+.bn-rail::-webkit-scrollbar {
+  width: 6px;
+}
+.bn-rail::-webkit-scrollbar-track {
+  background: rgba(214, 236, 240, 0.05);
+  border-radius: 3px;
+}
+.bn-rail::-webkit-scrollbar-thumb {
+  background: rgba(214, 236, 240, 0.32);
+  border-radius: 3px;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .bn-rail {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(214, 236, 240, 0.32) transparent;
+  }
+}
+/* The rail's foot: every section by name, always in view, one click from it. */
+.bn-rail-jump {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+  padding: 8px;
+  border-radius: var(--sm-r-panel);
+  background: #0a2227;
+  box-shadow: inset 0 0 0 1px var(--sm-line-2), 0 -12px 18px -6px rgba(4, 16, 19, 0.9);
+}
+.bn-rail-jump button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  border-radius: var(--sm-r-pill);
+  color: var(--sm-text);
+  font-size: var(--t-12);
+  font-weight: 700;
+  background: rgba(233, 239, 240, 0.08);
+}
+.bn-rail-jump button:hover {
+  background: rgba(233, 239, 240, 0.14);
+}
+.bn-rail-jump b {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  color: #062017;
+  background: var(--sm-good);
+  font-size: var(--t-11);
+  font-weight: 800;
+}
+/* A row the binder's price tag sent you to lights up a moment. */
+.bn-flash {
+  animation: bn-flash 1.4s ease-out;
+}
+@keyframes bn-flash {
+  0%,
+  30% {
+    box-shadow: inset 0 0 0 2px var(--sm-hype-2);
+    background: rgba(255, 209, 92, 0.12);
+  }
 }
 .bn-layouts {
   display: grid;
@@ -938,12 +1080,19 @@
   font-size: var(--t-12);
   box-shadow: inset 0 0 0 1px var(--sm-line-2);
 }
+.bn-term:hover {
+  color: var(--sm-text);
+  box-shadow: inset 0 0 0 1px var(--sm-text-3);
+}
 .bn-term.on {
   color: #0b1a1e;
   background: var(--sm-good);
   box-shadow: none;
 }
-.bn-term-row button {
+.bn-term.on:hover {
+  filter: brightness(1.08);
+}
+.bn-term-step {
   width: 28px;
   height: 28px;
   border-radius: 7px;
@@ -952,10 +1101,10 @@
   color: var(--sm-text);
   background: rgba(233, 239, 240, 0.08);
 }
-.bn-term-row button:first-of-type {
+.bn-term-step.less {
   margin-left: auto;
 }
-.bn-term-row button:disabled {
+.bn-term-step:disabled {
   opacity: 0.3;
   cursor: default;
 }
@@ -1065,6 +1214,11 @@
 }
 .bn-pocket.open .bn-price {
   color: var(--sm-hype-2);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.bn-pocket.open .bn-price:hover {
+  text-decoration-style: solid;
 }
 
 /* A card on its way, under the pointer. */

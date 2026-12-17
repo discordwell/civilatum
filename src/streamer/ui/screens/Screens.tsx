@@ -35,15 +35,15 @@ export function Paused({ s }: { s: GameState }) {
         ) : (
           <p className="sm-lede">The stream and its clock wait for you. Day {s.clock.day}.</p>
         )}
+        {back && devices && (
+          <button className="sm-btn" onClick={() => act({ type: 'stream/senses', ...back.senses })}>
+            {`Turn the ${devices} back on`}
+          </button>
+        )}
         <div className="sm-row">
           <button className="sm-btn" onClick={() => act({ type: 'clock/pause', paused: false })}>
             Resume <kbd className="sm-key">Esc</kbd>
           </button>
-          {back && devices && (
-            <button className="sm-btn" onClick={() => act({ type: 'stream/senses', ...back.senses })}>
-              {`Turn the ${devices} back on`}
-            </button>
-          )}
           <button className="sm-btn" onClick={() => act({ type: 'clock/endStream' })}>
             End the stream
           </button>

@@ -9,7 +9,7 @@ import type { CardKind, Harness, SlotCard, SpellWord, Stage } from '../../sim/sy
 import type { GameState } from '../../sim/types'
 import { act } from '../store'
 import { Card } from './Card'
-import { hasRing, sleeves } from './view'
+import { hasRing, sleeves, tagNotes } from './view'
 import type { Sleeve } from './view'
 
 /** What a card's order makes of it, on tags under its name. */
@@ -181,33 +181,50 @@ export function Strap({ s, h, index, sel, over, dry, onPick, onGrab }: StrapProp
   )
 }
 
+/** What the tags on this strap's cards mean, when it shows any. */
+export function TagKey({ h }: { h: Harness }) {
+  const notes = tagNotes(h)
+  if (notes.length === 0) return null
+  return (
+    <ul className="bn-tagkey" aria-label="What the tags mean">
+      {notes.map((n) => (
+        <li key={n.tag}>
+          <i>{n.tag}</i> {n.says}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 interface DryRunProps {
   h: Harness
   dry: number
   fast: boolean
   job: { sec: number; points: number; cost: number }
+  onRun(): void
 }
 
 const BANNER: Record<Stage['kind'], string> = { plan: 'PLAN', build: 'BUILD', test: 'TEST', judge: 'JUDGE', redo: 'BUILD' }
 
 /**
  * The dry run's console (harness.md 8: "It teaches order without words"): the stage banners print as their sleeves
- * light, then the receipt the measured job would print. D plays it again.
+ * light, then the receipt the measured job would print. A click or D plays it again (play-w3d: it looked like a
+ * button and only the key ran it).
  */
-export function DryRun({ h, dry, fast, job }: DryRunProps) {
+export function DryRun({ h, dry, fast, job, onRun }: DryRunProps) {
   const stages = compile(h)
   const speed = fast ? AGENTS.fastSpeed : 1
   if (dry === 0 || stages.length === 0)
     return (
-      <div className="bn-dry idle">
+      <button type="button" className="bn-dry idle" onClick={onRun} disabled={stages.length === 0}>
         <kbd className="sm-key">D</kbd>
         <span>Dry run</span>
-      </div>
+      </button>
     )
   const total = stages.reduce((a, st) => a + st.sec, 0)
   let t = 0
   return (
-    <div className="bn-dry" key={dry} aria-live="polite">
+    <button type="button" className="bn-dry" key={dry} aria-live="polite" onClick={onRun} title="Run it again">
       {stages.map((st, i) => {
         const at = (3 * t) / total
         t += st.sec
@@ -222,6 +239,6 @@ export function DryRun({ h, dry, fast, job }: DryRunProps) {
       <span className="done" style={{ '--at': '3s' } as CSSProperties}>
         {`${h.spell} done ${Math.round(job.sec)} s · +${Math.round(job.points)} · $${Math.round(job.cost)}`}
       </span>
-    </div>
+    </button>
   )
 }

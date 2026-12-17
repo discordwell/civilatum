@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
+import { DAY_RECEIPT } from '../../content/screens'
 import { STRAPS, UNLOCKS, compile, gauges, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
@@ -12,10 +13,11 @@ import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { Thumb } from '../live/TopBar'
+import { amountOf, dayReceipt } from '../receipt'
 import { act } from '../store'
 import { Card } from './Card'
 import type { BenchSection } from './sections'
-import { CARD_ORDER, cardStatus, goals } from './view'
+import { CARD_ORDER, cardStatus, goals, terminalsTo } from './view'
 
 const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
 const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(5 - n)
@@ -55,8 +57,8 @@ export function Yesterday({ s }: { s: GameState }) {
         <p className="bn-dim">Day 1. Nothing to look back on yet.</p>
       </section>
     )
-  const earned = Object.values(m.income).reduce((x, y) => x + y, 0)
-  const tokens = m.spent.tokens + m.creditUsed
+  // Yesterday's money is yesterday's receipt, line for line: the night summary printed the same slip.
+  const r = dayReceipt(m, s.clock.day - 1)
   const from = Math.max(0, s.build.points - b.points)
   return (
     <section className="bn-panel bn-yday">
@@ -68,14 +70,20 @@ export function Yesterday({ s }: { s: GameState }) {
             {fmtInt(a.peakViewers)} <small>viewers</small>
           </dd>
         </div>
-        <div>
-          <dt>Earned</dt>
-          <dd className="up">+{fmtMoney(earned)}</dd>
-        </div>
-        <div>
-          <dt>Tokens</dt>
-          <dd className="down">−{fmtMoney(tokens)}</dd>
-        </div>
+      </dl>
+      <ul className="bn-slip" aria-label="Yesterday's receipt">
+        {r.lines.map((l) => (
+          <li key={l.label} className={l.amount < 0 ? 'down' : ''}>
+            <span>{l.label}</span>
+            <span>{amountOf(l)}</span>
+          </li>
+        ))}
+        <li className={`net${r.net < 0 ? ' down' : ' up'}`}>
+          <span>{DAY_RECEIPT.lines.net}</span>
+          <span>{fmtMoney(Math.round(r.net))}</span>
+        </li>
+      </ul>
+      <dl>
         <div>
           <dt>VIBESLOP</dt>
           <dd>
@@ -198,9 +206,14 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
           return (
             <div key={c} className={`bn-pocket ${st}`}>
               <Card card={c} size="small" className={st} />
-              <span className="bn-price">
-                {st === 'open' ? `${fmtMoney(u!.price)} in the shop` : `At ${TIERS[u!.tier]!.title}`}
-              </span>
+              {st === 'open' ? (
+                // The price tag takes you to its row in the shop, which may sit below the rail's fold.
+                <button className="bn-price" onClick={() => railJump('shop', `[data-unlock="${u!.id}"]`)}>
+                  {`${fmtMoney(u!.price)} in the shop`}
+                </button>
+              ) : (
+                <span className="bn-price">{`At ${TIERS[u!.tier]!.title}`}</span>
+              )}
             </div>
           )
         })}
@@ -220,7 +233,26 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
   )
 }
 
-/** The rail: the layout to go live with, how many terminals, and the sections other units add. */
+/**
+ * Scroll the rail to a section and light one row in it a moment (a CSS selector inside the section). The rail scrolls,
+ * and what is under its fold is easy to miss (play-w3d: a new player never found the shop below the gear check).
+ */
+export function railJump(section: string, row?: string): void {
+  const rail = document.querySelector<HTMLElement>('.bn-rail')
+  const el = rail?.querySelector<HTMLElement>(`[data-section="${section}"]`)
+  if (!rail || !el) return
+  rail.scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' })
+  const hit = row ? el.querySelector<HTMLElement>(row) : null
+  if (!hit) return
+  hit.classList.remove('bn-flash')
+  void hit.offsetWidth // restart the animation
+  hit.classList.add('bn-flash')
+}
+
+/**
+ * The rail: the layout to go live with, how many terminals, and the sections other units add. Its foot is a bar that
+ * names every section, always in view, so what sits below the fold can be found and reached with one click.
+ */
 export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSection[] }) {
   const pick = (slot: PresetSlot): void => {
     if (s.desk.presets[slot]) act({ type: 'desk/preset', slot })
@@ -247,20 +279,32 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
       </section>
       <section className="bn-panel bn-terms">
         <h2>Terminals</h2>
-        <div className="bn-term-row">
+        <div className="bn-term-row" role="group" aria-label="How many terminals">
+          {/* A number sets the count (play-w3d: they looked like buttons and did nothing). */}
           {[1, 2, 3, 4].map((n) => (
-            <span key={n} className={`bn-term${terms.some((t) => t.id === n) ? ' on' : ''}`}>
+            <button
+              key={n}
+              className={`bn-term${n <= terms.length ? ' on' : ''}`}
+              aria-pressed={n === terms.length}
+              onClick={() => terminalsTo(s, n).forEach(act)}
+            >
               {n}
-            </span>
+            </button>
           ))}
           <button
+            className="bn-term-step less"
             onClick={() => idle && terms.length > 1 && act({ type: 'agents/close', term: idle.id })}
             disabled={!idle || terms.length <= 1}
             aria-label="One terminal fewer"
           >
             −
           </button>
-          <button onClick={() => act({ type: 'agents/open' })} disabled={terms.length >= 4} aria-label="Another terminal">
+          <button
+            className="bn-term-step"
+            onClick={() => act({ type: 'agents/open' })}
+            disabled={terms.length >= 4}
+            aria-label="Another terminal"
+          >
             +
           </button>
         </div>
@@ -271,6 +315,19 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
           <Section />
         </section>
       ))}
+      {sections.length > 0 && (
+        <nav className="bn-rail-jump" aria-label="Jump to">
+          {sections.map(({ name, title, badge }) => {
+            const b = badge?.(s) ?? null
+            return (
+              <button key={name} onClick={() => railJump(name)} data-jump={name}>
+                {title}
+                {b && <b>{b}</b>}
+              </button>
+            )
+          })}
+        </nav>
+      )}
     </aside>
   )
 }

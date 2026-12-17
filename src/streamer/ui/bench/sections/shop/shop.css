@@ -173,3 +173,41 @@
   height: 28px;
   font-size: var(--t-12) !important;
 }
+.sm-shop-tech .sm-shop-owned {
+  flex: none;
+  height: 28px;
+  font-size: var(--t-12);
+}
+.sm-shop-tech .item.owned .what b {
+  color: var(--sm-good);
+}
+/* The worker cap ladder: a row per rung, each with its own button, so buying one moves nothing under the pointer. */
+.sm-shop-card .rung-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sm-line);
+  color: var(--sm-text-3);
+  font-size: var(--t-12);
+  line-height: 1.35;
+}
+.sm-shop-card .rung-row .what {
+  min-width: 0;
+}
+.sm-shop-card .rung-row .what b {
+  display: block;
+  color: var(--sm-text);
+  font-size: var(--t-14);
+}
+.sm-shop-card .rung-row.owned .what b {
+  color: var(--sm-good);
+}
+.sm-shop-card .rung-row .sm-shop-buy,
+.sm-shop-card .rung-row .sm-shop-owned {
+  flex: none;
+  align-self: center;
+  height: 28px;
+  font-size: var(--t-12) !important;
+}
