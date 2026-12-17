@@ -10,9 +10,9 @@ const reading = (o: Partial<VoiceReading>): VoiceReading => ({
 })
 
 describe("the bridge's mapping from senses to the sim's actions", () => {
-  it('sends the voice meter as talking, level and yell', () => {
-    expect(voiceAction(reading({ talking: true, level: 0.62, yelling: true }))).toEqual({
-      type: 'stream/voice', speaking: true, level: 0.62, yell: true,
+  it("sends the voice meter as talking, level and yell, at the meter's own clock", () => {
+    expect(voiceAction(reading({ atMs: 1234, talking: true, level: 0.62, yelling: true }))).toEqual({
+      type: 'stream/voice', speaking: true, level: 0.62, yell: true, ms: 1234,
     })
   })
 

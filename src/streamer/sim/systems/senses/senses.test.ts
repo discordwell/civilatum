@@ -116,6 +116,60 @@ describe('what counts as talk', () => {
   })
 })
 
+// Regression (verify-polish-w3e-r1): in Chrome at a machine load of about 100, a blip of talk the meter heard as under
+// a second ended a silence. The meter runs on the page's main thread, so its reports reach the sim as late as the page
+// has fallen behind the audio, and under load that lag grows and shrinks while the sim's frames go on. Each report
+// carries the meter's own clock, and the rule is applied in it.
+describe("the microphone's talk, timed by the meter's clock", () => {
+  /** A report from the meter at its own clock `ms`. */
+  const meter = (speaking: boolean, ms: number) => (s: GameState) =>
+    act(s, { type: 'stream/voice', speaking, level: speaking ? 0.6 : 0.03, yell: false, ms })
+  /** One sim tick, after the reports that reach the sim before it. */
+  const tick = (s: GameState, ...reports: ((s: GameState) => void)[]) => {
+    for (const r of reports) r(s)
+    playSec(s, 0.1)
+  }
+  /** 25 s of quiet, each report in step with the sim; returns the meter's clock after it. */
+  const quiet = (s: GameState): number => {
+    let ms = 0
+    for (; ms < 25_000; ms += 100) tick(s, meter(false, ms))
+    return ms
+  }
+
+  it('does not let a blip of 0.8 s hold because the page fell behind while it played', () => {
+    const s = live('level')
+    const m = quiet(s)
+    for (let k = 0; k <= 7; k++) tick(s, meter(true, m + 100 * k)) // in step for 0.7 s of the talk
+    for (let k = 0; k < 3; k++) tick(s) // the page stalls; the frames go on under the last report
+    tick(s, meter(false, m + 800)) // the backlog: the talk had ended at 0.8 s
+    for (let k = 1; k <= 20; k++) tick(s, meter(false, m + 800 + 100 * k))
+    expect(s.senses.silentSec).toBeGreaterThan(28)
+    expect(s.senses.today.talkSec).toBe(0)
+  })
+
+  it('does not join two blips the meter heard 0.7 s apart when the page catches up between them', () => {
+    const s = live('level')
+    const m = quiet(s)
+    for (let k = 0; k <= 4; k++) tick(s, meter(true, m + 100 * k))
+    tick(s, meter(false, m + 500))
+    tick(s) // the page drains its backlog: the quiet between the blips reaches the sim in 0.2 s
+    for (let k = 0; k <= 5; k++) tick(s, meter(true, m + 1200 + 100 * k))
+    for (let k = 0; k <= 20; k++) tick(s, meter(false, m + 1800 + 100 * k))
+    expect(s.senses.silentSec).toBeGreaterThan(28)
+    expect(s.senses.today.talkSec).toBe(0)
+  })
+
+  it('still ends a silence on talk the meter heard hold 1 s, the moment the report of it arrives', () => {
+    const s = live('level')
+    const m = quiet(s)
+    for (let k = 0; k <= 9; k++) tick(s, meter(true, m + 100 * k))
+    expect(s.senses.silentSec).toBeGreaterThan(25)
+    tick(s, meter(false, m + 1050)) // it stopped at 1.05 s: the last of it arrives with the stop
+    expect(s.senses.silentSec).toBe(0)
+    expect(s.senses.today.talkSec).toBeCloseTo(1, 5) // the ticks it waited, credited whole
+  })
+})
+
 describe('the face', () => {
   it('with keys only drifts from neutral to bored after 10 s, and = holds a grin for 4 s', () => {
     const s = live()

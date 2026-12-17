@@ -44,7 +44,8 @@ export interface MicStretch {
 
 export interface SensesState {
   config: SensesConfig // set from the title's senses setting; stored with the run
-  voice: { speaking: boolean; level: number; yell: boolean; at: number } // the microphone's last report, at clock sec
+  // The microphone's last report, at clock sec, and at the meter's own clock (ms) when the report carries it.
+  voice: { speaking: boolean; level: number; yell: boolean; at: number; ms?: number }
   say: { chars: number; airUntil: number } // the Say box: characters mashed into the line, and when its air runs out
   talking: boolean // this tick: the microphone hears speech, or a Say line is still playing (what the meter hears now)
   // This tick chat hears the player talk (hearTalk in index.ts states the rule): a Say line, words just recognized, or
@@ -77,7 +78,9 @@ export interface SensesState {
 
 export type SensesAction =
   | { type: 'stream/senses'; mic: Mic; camera: boolean } // which senses the player turned on
-  | { type: 'stream/voice'; speaking: boolean; level: number; yell: boolean } // the level meter, ten times a second
+  // The level meter, ten times a second and at once when talk starts or stops. `ms` is the meter's own clock at the
+  // reading: the microphone's talk is timed by it. Left out (a bot, a script), the sim's ticks time it.
+  | { type: 'stream/voice'; speaking: boolean; level: number; yell: boolean; ms?: number }
   | { type: 'stream/heard'; words: string[]; final: boolean } // on-device speech: interim or final words
   // The camera's read, when it changes. `strength` 0..1 is how big a happy or frustrated face is; left out, the face is
   // named outright (a bot, a script) and counts as big.

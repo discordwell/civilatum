@@ -113,7 +113,9 @@ export const sensesSystem: System = {
     switch (a.type) {
       case 'stream/voice': {
         const yelled = a.yell && !(v.voice.yell && now - v.voice.at <= SENSES.voiceStaleSec)
+        followMeter(s, a.ms)
         v.voice = { speaking: a.speaking, level: a.level, yell: a.yell, at: now }
+        if (a.ms !== undefined) v.voice.ms = a.ms
         if (yelled) gesture(s, 0, 'voice')
         break
       }
@@ -197,36 +199,65 @@ function gesture(s: GameState, valence: Valence, via: Via): void {
  * words the on-device speech model recognized (they arrive only from speech). The level meter's talk counts only once
  * its stretch has held SENSES.talkHoldSec of talk, the stretch going on across gaps of up to SENSES.talkGapSec: the
  * meter hears the game's own music through speakers as blips of talk, and a blip must not end a silence. Once the
- * stretch holds, its talk counts from its first tick, so real talk is credited whole and a blip never is. Sets
- * chatHears, talkCredit and the talk log.
+ * stretch holds, its talk counts from its first tick, so real talk is credited whole and a blip never is. The
+ * stretch is timed by the meter's clock while its reports carry it (followMeter), else by the ticks. Sets chatHears,
+ * talkCredit and the talk log.
  */
 function hearTalk(s: GameState, mic: boolean, dt: number): void {
   const v = s.senses
-  const m = v.mic
   const now = s.clock.sec
-  if (mic) {
-    m.talkSec += dt
-    m.gapSec = 0
-  } else if (m.talkSec > 0 && (m.gapSec += dt) > SENSES.talkGapSec + EPS) {
-    if (!m.held) settleWaiting(v.talkLog, 'quiet')
-    v.mic = { talkSec: 0, gapSec: 0, held: false, waitingSec: 0 }
-  }
+  if (!metered(s)) extend(v, mic, dt)
   const words = now - v.heardAt <= SENSES.heardTalkSec
   let credit = 0
-  if (mic && !v.mic.held && (words || v.mic.talkSec >= SENSES.talkHoldSec - EPS)) {
+  // Timed by the meter, the last of a stretch's talk is counted when the report that it stopped arrives: a stretch
+  // can reach the hold just after its talk ends, and then chat heard it all the same.
+  const holds = !v.mic.held && ((mic && words) || v.mic.talkSec >= SENSES.talkHoldSec - EPS)
+  if (holds) {
     v.mic.held = true
     credit = v.mic.waitingSec
     v.mic.waitingSec = 0
     settleWaiting(v.talkLog, 'talk')
   }
-  v.chatHears = (mic && v.mic.held) || words || now < v.say.airUntil
-  if (v.chatHears) credit += dt
+  const hears = (mic && v.mic.held) || words || now < v.say.airUntil
+  v.chatHears = hears || holds
+  if (hears) credit += dt
   else if (mic) v.mic.waitingSec += dt
   v.talkCredit = credit
-  pushSpan<TalkTick>(v.talkLog, v.chatHears ? 'talk' : mic ? 'waiting' : 'quiet', dt, SENSES.talkWindowSec)
+  pushSpan<TalkTick>(v.talkLog, hears ? 'talk' : mic ? 'waiting' : 'quiet', dt, SENSES.talkWindowSec)
 }
 
 const EPS = 1e-9
+
+/** The microphone's stretch goes on by `sec` of talk or of quiet; a gap over SENSES.talkGapSec ends it. */
+function extend(v: SensesState, talk: boolean, sec: number): void {
+  const m = v.mic
+  if (talk) {
+    m.talkSec += sec
+    m.gapSec = 0
+  } else if ((m.talkSec > 0 || m.held) && (m.gapSec += sec) > SENSES.talkGapSec + EPS) {
+    if (!m.held) settleWaiting(v.talkLog, 'quiet')
+    v.mic = { talkSec: 0, gapSec: 0, held: false, waitingSec: 0 }
+  }
+}
+
+/** The microphone's reports carry the meter's clock, and the last one is fresh: they time the stretch. */
+const metered = (s: GameState): boolean =>
+  s.senses.voice.ms !== undefined && s.clock.sec - s.senses.voice.at <= SENSES.voiceStaleSec
+
+/**
+ * A report with the meter's clock arrives: the stretch goes on by the meter's time since the last one, in that one's
+ * state (a report comes at once whenever talk starts or stops, so the state held all along). The meter runs on the
+ * page's main thread, behind the audio by however far the page has fallen behind, and under load that lag grows and
+ * shrinks; ticks would give the last report's state whatever time the page took to deliver the next one.
+ * (verify-polish-w3e-r1: in Chrome at a machine load of about 100, a blip of talk the meter heard as under a second
+ * held the 1 s rule in the sim's ticks and ended a silence.)
+ */
+function followMeter(s: GameState, ms: number | undefined): void {
+  const v = s.senses
+  const was = v.voice
+  if (ms === undefined || was.ms === undefined || ms <= was.ms || !metered(s)) return
+  extend(v, was.speaking && v.config.mic !== 'off', (ms - was.ms) / 1000)
+}
 
 /** The microphone's waiting talk turns out talk (its stretch held) or quiet (it ended first). */
 function settleWaiting(log: { v: TalkTick }[], to: TalkTick): void {
