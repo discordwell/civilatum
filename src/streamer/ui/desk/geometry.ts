@@ -142,7 +142,55 @@ export function edgeColumn(d: DeskState, call = false): Column {
     code.reduce((n, w) => n + areaOf({ ...b, height: Math.min(b.height, reach) }, rectPx(w.rect)), 0)
   const faceLeft = face !== null && face.x + face.width / 2 < f.x + f.width / 2
   const [home, other] = faceLeft ? [at('left'), at('right')] : [at('right'), at('left')]
-  return covers(other) + 0.1 * width * reach < covers(home) ? other : home
+  const col = covers(other) + 0.1 * width * reach < covers(home) ? other : home
+  // (verify-desk-w3e-r1) Under a game's header when that covers no more code: the column lay over Gacha Gamblor's logo.
+  const y = underHeaders(d, col)
+  const lower = { ...col, y, height: f.y + f.height - COLUMN_GAP - y }
+  return y > col.y && covers(lower) <= covers(col) ? lower : col
+}
+
+/** The games, whose header (logo, HUD) sits at their top left, under the title bar. */
+const GAMES = new Set(['gacha', 'overlock', 'roblox'])
+/** A game's header: Gacha Gamblor's logo at its largest, the build's HUD, Overlock's score. */
+const HEADER = { width: 330, height: 96 }
+
+/** Where a box whose top edge lies in the header of a game on air would start under it: `b.y` when it lies in none. */
+function underHeaders(d: DeskState, b: Box): number {
+  const panes = onAir(d).panes
+  let y = b.y
+  for (const w of d.windows) {
+    if (w.minimized || !GAMES.has(w.active) || !(panes[w.active] ?? 0)) continue
+    const r = rectPx(w.rect)
+    const header = { x: r.x, y: r.y, width: Math.min(r.width, HEADER.width), height: BAR_PX + HEADER.height }
+    if (meets(header, { ...b, height: 1 })) y = Math.max(y, header.y + header.height + COLUMN_GAP)
+  }
+  return y
+}
+
+/** How tall the call in the overlay column is, by what it shows (CallLayer): its tile, and its open line or goodbye. */
+export const CALL_PX = { tile: 96, line: 330, bye: 170 }
+/** Two stacked alerts (Frame.tsx). */
+export const ALERTS_PX = 112
+
+/**
+ * Where the stream's alerts stack while the column holds a call `callPx` tall: under it, in the column's flow (null),
+ * unless there they would lie over a terminal on air or run out of the frame; then beside the column, toward the
+ * frame's middle, from its top or under a game's header there, when that is inside the frame and clear of every
+ * terminal (verify-desk-w3e-r1: in the Show and build layout two donations stacked under the guest's line lay over
+ * claude 1's title bar and header).
+ */
+export function alertsBeside(d: DeskState, col: Column, callPx: number): Box | null {
+  if (callPx === 0) return null
+  const f = rectPx(d.frame)
+  const panes = onAir(d).panes
+  const code = d.windows.filter((w) => !w.minimized && w.active.startsWith('term:') && (panes[w.active] ?? 0) > 0)
+  const clear = (b: Box): boolean => code.every((w) => !meets(b, rectPx(w.rect)))
+  const under = { x: col.x, y: col.y + callPx + COLUMN_GAP, width: col.width, height: ALERTS_PX }
+  if (clear(under) && under.y + under.height <= f.y + f.height - COLUMN_GAP) return null
+  const x = col.side === 'right' ? col.x - COLUMN_GAP - col.width : col.x + col.width + COLUMN_GAP
+  const beside = { x, y: underHeaders(d, { x, y: col.y, width: col.width, height: 1 }), width: col.width, height: ALERTS_PX }
+  const inside = x >= f.x + COLUMN_GAP && x + col.width <= f.x + f.width - COLUMN_GAP && beside.y + ALERTS_PX <= f.y + f.height
+  return inside && clear(beside) ? beside : null
 }
 
 /** A title bar's tab target reaches this far past its last tab or its title, and is never narrower than TAB_MIN. */

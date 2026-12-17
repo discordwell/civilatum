@@ -4,11 +4,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch } from '../../../sim/core'
 import { fixtureState } from '../../../sim/fixtures'
-import { rectPx, windowOf } from '../../../sim/systems/desk'
+import { addPane, rectPx, windowOf } from '../../../sim/systems/desk'
 import type { DeskState } from '../../../sim/systems/desk/types'
 import { playUntil } from '../../../sim/testkit'
 import type { GameState } from '../../../sim/types'
-import { edgeColumn, faceBox, meets } from '../../desk/geometry'
+import { ALERTS_PX, BAR_PX, CALL_PX, alertsBeside, edgeColumn, faceBox, meets } from '../../desk/geometry'
 import { liveKey } from '../../keys'
 import { loadState } from '../../store'
 import { CallLayer } from './CallLayer'
@@ -58,6 +58,33 @@ describe("the guest's call over the frame", () => {
       expect(column).toContain('sm-call-line')
       expect(html.indexOf('sm-call-tile')).toBeGreaterThan(html.indexOf('data-edge-col'))
     }
+  })
+
+  // verify-desk-w3e-r1: with the code in the right half and Gacha Gamblor in the left, the column lay over its logo.
+  it("docks under a game's logo on the side away from the facecam when that covers no more code", () => {
+    const s = onCall('right')
+    const col = edgeColumn(s.desk, true)
+    expect(col.side).toBe('left')
+    const gacha = rectPx(windowOf(s.desk, 'gacha')!.rect)
+    expect(col.y).toBeGreaterThanOrEqual(gacha.y + BAR_PX + 96)
+    expect(codeUnder(s.desk, col)).toBe(0)
+  })
+
+  // verify-desk-w3e-r1: in Show and build, two donations stacked under the guest's line lay over claude 1's title bar.
+  it('stacks the alerts beside the call when under it they would lie over the code', () => {
+    const s = onCall('fill')
+    for (const p of ['roblox', 'term:2', 'term:3', 'term:4'] as const) addPane(s, p)
+    dispatch(s, { type: 'desk/preset', slot: 2 })
+    const col = edgeColumn(s.desk, true)
+    const under = { x: col.x, y: col.y + CALL_PX.line + 8, width: col.width, height: ALERTS_PX }
+    expect(codeUnder(s.desk, under)).toBeGreaterThan(0)
+    const beside = alertsBeside(s.desk, col, CALL_PX.line)!
+    expect(beside).not.toBeNull()
+    expect(codeUnder(s.desk, beside)).toBe(0)
+    expect(meets(beside, col)).toBe(false)
+    expect(alertsBeside(s.desk, col, CALL_PX.tile)).toBeNull() // a tile alone leaves room under it
+    loadState(s)
+    expect(renderToStaticMarkup(<CallLayer s={s} />)).toContain('data-alerts-beside')
   })
 
   it('hangs under the facecam on its side, clear of it, with code filling the frame', () => {

@@ -11,7 +11,7 @@ import { fmtInt, fmtMoney, fmtTimer } from '../format'
 import { onEvents } from '../store'
 import { callAlert } from '../windows/call/alerts'
 import { AirHint } from './AirHint'
-import { edgeColumn } from './geometry'
+import { ALERTS_PX, edgeColumn } from './geometry'
 import { KeysHint, hintInFrame } from './KeysHint'
 
 /**
@@ -49,8 +49,6 @@ export function FrameEmpty({ s }: { s: GameState }) {
  * raises goes in this one stack, so two at once sit one under the other and never overlap.
  */
 const ALERT_MS = 2900
-/** The room two stacked alerts take. */
-const ALERTS_H = 112
 
 /**
  * Where the alerts' stack can be, in the desk's pixels, whether or not one is up: the guest's invite card keeps clear
@@ -59,7 +57,7 @@ const ALERTS_H = 112
  */
 export function alertsBox(d: DeskState): { x: number; y: number; width: number; height: number } {
   const col = edgeColumn(d)
-  return { x: col.x, y: col.y, width: col.width, height: ALERTS_H }
+  return { x: col.x, y: col.y, width: col.width, height: ALERTS_PX }
 }
 
 /** An alert as a part of the stream raises it: its gem, its words, and a tone that part's own styles colour. */
@@ -69,7 +67,7 @@ export interface StreamAlert {
   tone?: 'call'
 }
 
-interface Alert extends StreamAlert {
+export interface Alert extends StreamAlert {
   id: number
 }
 
@@ -79,9 +77,11 @@ export function alertFor(ev: GameEvent): StreamAlert | null {
   return callAlert(ev)
 }
 
-/** The stack of alerts, in the overlay column's flow (CallLayer draws the column). */
-export function StreamAlerts() {
-  const alerts = useAlerts()
+/**
+ * The stack of alerts. CallLayer holds them (useStreamAlerts) and places the stack: in the overlay column's flow, or
+ * beside the column when under the guest's call it would lie over code (geometry.alertsBeside).
+ */
+export function StreamAlerts({ alerts }: { alerts: Alert[] }) {
   if (alerts.length === 0) return null
   return (
     <div className="sm-alerts" data-alerts>
@@ -95,7 +95,8 @@ export function StreamAlerts() {
   )
 }
 
-function useAlerts(): Alert[] {
+/** The alerts up now, newest last. One holder for the whole stream, so moving the stack never drops one. */
+export function useStreamAlerts(): Alert[] {
   const [alerts, setAlerts] = useState<Alert[]>([])
   useEffect(() => {
     let id = 0

@@ -11,8 +11,8 @@ import { rectPx } from '../../../sim/systems/desk'
 import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
-import { StreamAlerts } from '../../desk/Frame'
-import { edgeColumn } from '../../desk/geometry'
+import { StreamAlerts, useStreamAlerts } from '../../desk/Frame'
+import { CALL_PX, alertsBeside, edgeColumn } from '../../desk/geometry'
 import { fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
 import { act } from '../../store'
@@ -161,9 +161,12 @@ function inviteLeft(s: GameState): number {
 
 export function CallLayer({ s }: { s: GameState }) {
   useMailToasts()
+  const alerts = useStreamAlerts()
   const f = rectPx(s.desk.frame)
   const bye = farewell(s)
   const col = edgeColumn(s.desk, s.guests.visit !== null || bye !== null)
+  const callPx = s.guests.visit ? (openLine(s) ? CALL_PX.line : CALL_PX.tile) : bye ? CALL_PX.bye : 0
+  const beside = alertsBeside(s.desk, col, callPx)
   return (
     <div className="sm-call-layer" style={{ left: f.x, top: f.y, width: f.width, height: f.height }} data-call-layer>
       {/* The overlay column: the guest's call, then the stream's alerts, docked down one side edge of the frame. */}
@@ -173,8 +176,17 @@ export function CallLayer({ s }: { s: GameState }) {
         data-edge-col={col.side}
       >
         {s.guests.visit ? <OnCall s={s} /> : bye && <Farewell bye={bye} />}
-        <StreamAlerts />
+        {!beside && <StreamAlerts alerts={alerts} />}
       </div>
+      {beside && (
+        <div
+          className={`sm-edge-col ${col.side}`}
+          style={{ left: beside.x - f.x, top: beside.y - f.y, width: beside.width }}
+          data-alerts-beside
+        >
+          <StreamAlerts alerts={alerts} />
+        </div>
+      )}
       <EdgeTags s={s} />
       <InviteCard s={s} frame={f} />
     </div>
