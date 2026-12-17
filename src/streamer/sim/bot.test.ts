@@ -92,16 +92,28 @@ describe("the owner's intent", () => {
         })
       return { s, refused }
     }
-    const best = season(PROFILES.best, 1, CLOCK.lastDay).s
-    expect(best.clock.phase).toBe('won')
-    expect(paceOf(best.clock.score!.day)).toBe('early')
+    // Regression (verify-economy-w3e-r1): this held on seed 1 only. On seeds 7 and 10 the best published on day 7,
+    // and on seed 10 the expert published on day 6, ahead of it.
+    for (const seed of [1, 7, 10]) {
+      const best = season(PROFILES.best, seed, CLOCK.lastDay).s
+      expect(best.clock.phase).toBe('won')
+      expect(paceOf(best.clock.score!.day), `best, seed ${seed}`).toBe('early')
+      const expert = season(PROFILES.expert, seed, CLOCK.lastDay).s
+      expect(expert.clock.phase).toBe('won')
+      expect(paceOf(expert.clock.score!.day), `expert, seed ${seed}`).toBe('onTime')
+    }
+    // The economy brief: "an average keys-only player publishes around days 13 to 18".
     const average = season(PROFILES.average, 1, CLOCK.lastDay).s
     expect(average.clock.phase).toBe('won')
-    expect(average.clock.score!.day).toBeGreaterThanOrEqual(12)
+    expect(average.clock.score!.day).toBeGreaterThanOrEqual(13)
+    expect(average.clock.score!.day).toBeLessThanOrEqual(18)
+    // "may not finish by day 20": since a swarm no longer waits for days behind the other terminals, it finishes on
+    // day 19 or 20 on about half the seeds and not at all on the rest.
     const weak = season(PROFILES.weak, 1, CLOCK.lastDay)
     expect(weak.refused).toBeGreaterThan(100) // the terminal says no to fast mode and swarms it cannot pay for
-    expect(weak.s.clock.phase).toBe('lost')
-  }, 180_000)
+    if (weak.s.clock.phase === 'won') expect(weak.s.clock.score!.day).toBeGreaterThanOrEqual(19)
+    else expect(weak.s.clock.phase).toBe('lost')
+  }, 400_000)
 
   it('more engagement grows a bigger channel: the expert outgrows the keys-only talker', () => {
     for (const seed of SEEDS) {

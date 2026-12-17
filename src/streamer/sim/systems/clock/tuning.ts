@@ -11,9 +11,11 @@ export const CLOCK = {
    * Published by this day is early; from lateFrom on it is late; between, on time. Early was day 4 (economy.md's
    * speedrun, from a prototype where tokens cost a tenth of today's). Moved to day 6 on 2026-12-16 (build-economy-w3e)
    * against scripts/balance/streamer-season.ts: the best play the bot has (the best profile: 7 keys a second, every
-   * card and upgrade, a Conductor from day 3, fast mode while the money holds) publishes on day 6 on every seed. Day 1
-   * has no Swarm to buy, so its points are what can be typed, and stage 3 takes most of a day of 90-second playtests
-   * at the last two builds; from day 3 the best is limited by money. The expert publishes on days 7 and 8.
+   * card and upgrade, a Conductor from day 3, fast mode while the money holds) publishes on day 6 on every seed, 1 to
+   * 11 (fix-economy-w3e-r1). Day 1 has no Swarm to buy, so its points are what can be typed; from day 3 the best is
+   * limited by money, reaching 10,000 points late on day 5; stage 3 then takes part of day 6, 90-second playtests of
+   * the last build. The expert publishes on days 7 and 8, the keys player on 8 to 10, the average keys-only player
+   * on 13 and 14.
    */
   earlyBy: 6,
   lateFrom: 11,

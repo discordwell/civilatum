@@ -50,6 +50,8 @@ export const AGENTS = {
   polishPower: 0.3,
   /** Known bugs are fixed first: 1.5 work seconds each, shared by the stage's agents. */
   fixSec: 1.5,
+  /** With the whole game built, a build stage is its fixes alone, and at least this long. */
+  fixOnlySec: 2,
 
   // ---- bugs: about a third of harness.md's rates (SPEC 5), since each feature holds only its named bugs ----
   /** Bugs a build point brings, before the Planner and the swarm. harness.md's 0.008, over three. */

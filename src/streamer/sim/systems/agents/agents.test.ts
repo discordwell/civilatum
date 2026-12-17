@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../bot'
 import { act, capAt, goLive, newGame, playSec, playUntil } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
-import { buildTo } from '../build'
+import { buildTo, setBugs } from '../build'
 import { startVisit } from '../guests'
 import { fixtureState } from '../../fixtures'
 import {
@@ -258,7 +258,7 @@ describe('the worker cap', () => {
     expect(s.agents.terminals[1]!.job!.wait).toBe('agents')
     expect(ofType(ev, 'agents/stall')).toContainEqual({ type: 'agents/stall', term: 2, why: 'agents' })
     // verify-project-w2-r1: the line said "All 4 are on something; this step needs 3" with one of the four free.
-    expect(agentsWanted(s, s.agents.terminals[1]!.job!)).toEqual({ need: 3, busy: 3, cap: 4 })
+    expect(agentsWanted(s, s.agents.terminals[1]!.job!)).toEqual({ need: 3, busy: 3, cap: 4, behind: null })
     expect(s.agents.terminals[1]!.lines.at(-1)?.text).toBe(
       'Waiting for a free agent. This step needs 3 and 3 of 4 are on something.',
     )
@@ -295,6 +295,38 @@ describe('the worker cap', () => {
     expect(heldAgents(s)).toBe(9)
   })
 
+  // Regression (fix-economy-w3e-r1): a swarm that needed the whole cap waited for days. Each time a stage ended on
+  // another terminal its Conductor took the agents back within seconds, so they were never all free at once.
+  it('seats stages first come, first served: a swarm that needs the whole cap starts once the running stages end', () => {
+    const s = newGame(4)
+    s.money.balance = 1_000_000
+    equip(s, ['COOK IT'], 8)
+    const swarm9 = harness('SSB') // nine asked, the cap's eight given
+    const conducted = (code: string): Harness => ({ ...harness(code), head: true })
+    s.agents.harnesses = [swarm9, conducted('SB'), conducted('B')]
+    act(s, { type: 'agents/open' }, { type: 'agents/open' }, { type: 'agents/open' })
+    goLive(s)
+    const chips: [number, number][] = [[2, 2], [3, 2], [4, 3], [1, 1]]
+    for (const [term, chip] of chips) act(s, { type: 'agents/chip', term, chip })
+    // A player's terminals, prompted a few seconds apart: their stages end at different times.
+    for (const term of [2, 3, 4]) {
+      prompt(s, term)
+      playSec(s, 12)
+    }
+    prompt(s, 1) // the swarm asks last
+    const t1 = s.agents.terminals[0]!
+    playSec(s, 0.5)
+    expect(t1.job!.wait).toBe('agents')
+    expect(t1.lines.at(-1)?.text).toBe('Waiting for a free agent. This step needs 8 and 7 of 8 are on something.')
+    // The Conductors keep prompting; the swarm holds the line, and the others wait behind it and say so. The last of
+    // the three running stages ends within a stage's 40 s and the Conductors' answers to their permission prompts.
+    const ev = playUntil(s, () => t1.job?.held === 8, undefined, 70)
+    expect(t1.job?.held).toBe(8)
+    const behind = s.agents.terminals.filter((t) => t.id !== 1 && t.lines.some((l) => /in line behind terminal 1/.test(l.text)))
+    expect(behind.length).toBeGreaterThan(0)
+    expect(ofType(ev, 'agents/stall').some((e) => e.term !== 1)).toBe(true)
+  })
+
   // verify-project-w2-r1: every job and every stage read "Waiting for a free agent" for a tick with the cap empty.
   it('a job waits for agents only when the cap is full, never as a stage starts', () => {
     const s = newGame(3)
@@ -312,6 +344,35 @@ describe('the worker cap', () => {
     })
     expect(stages.size).toBeGreaterThan(2)
     expect(t.lines.some((l) => l.text.startsWith('Waiting for a free agent'))).toBe(false)
+  })
+})
+
+describe('bugs', () => {
+  // Regression (fix-economy-w3e-r1): a build stage rolled bugs for every point its agents would have made, landed or
+  // not, and on a finished game it went on for its whole 40 s after the fixes, taking wrong turns that bring bugs. So
+  // a swarm sent to fix the last bug brought new ones, and a fixed bug came back (a fixed bug returns once a feature
+  // has every other one); the best bot lost most of a day to it.
+  it('come only with points that land: a fix job on a finished game fixes, ends, and brings no new bug', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const s = newGame(seed)
+      s.money.balance = 1_000_000
+      equip(s, ['COOK IT'], 16)
+      s.agents.harnesses = [harness('SSB')]
+      buildTo(s, 10_000)
+      setBugs(s, ['nightNeverEnds'], 'known')
+      goLive(s)
+      act(s, { type: 'agents/fast', on: true })
+      prompt(s)
+      const job = s.agents.terminals[0]!.job!
+      playUntil(s, () => !s.agents.terminals[0]!.job, (x) => {
+        const ask = x.agents.terminals[0]!.job?.pass?.ask
+        if (ask?.state === 'asking') act(x, { type: 'agents/answer', term: 1, allow: !ask.risky })
+      })
+      expect(job.points).toBe(0)
+      expect(job.bugs, `seed ${seed}`).toBe(0)
+      expect(job.sec).toBeLessThan(AGENTS.fixOnlySec + 1)
+      expect(s.build.bugs.nightNeverEnds).not.toBe('known')
+    }
   })
 })
 

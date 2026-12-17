@@ -187,6 +187,7 @@ function heldText(s: GameState, t: Terminal, state: TermState): string | null {
       return 'Re-reading from the top'
     case 'agents': {
       const w = agentsWanted(s, t.job!)
+      if (w.behind) return `On hold: in line behind terminal ${w.behind}`
       const busy = w.busy >= w.cap ? `all ${w.cap}` : `${w.busy} of ${w.cap}`
       return `On hold: ${busy} agents busy, this step needs ${w.need}`
     }

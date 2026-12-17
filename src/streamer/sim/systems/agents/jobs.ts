@@ -21,6 +21,7 @@ import type { GameState } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, openMoment } from '../audience'
 import {
+  TOTAL_POINTS,
   addBug,
   bugsOf,
   complete,
@@ -40,7 +41,7 @@ import { canAfford, charge } from '../money'
 import { tokenPrice, workerCap } from '../upgrades'
 import { RAW, agentShare, cardsInWords, compile } from './cards'
 import { AGENTS, STRAPS } from './tuning'
-import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, Terminal } from './types'
+import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, TermNo, Terminal } from './types'
 import {
   eventReply,
   failure,
@@ -90,9 +91,39 @@ export const heldAgents = (s: GameState): number => s.agents.terminals.reduce((a
 /** Agents a stage gets: what it asks for, never more than the whole cap (a stage that could never start would hang). */
 const agentsFor = (s: GameState, st: Stage): number => Math.min(st.agents, workerCap(s))
 
-/** What a job's lit stage needs to start and how many agents the other jobs hold now: a wait for agents, in numbers. */
-export function agentsWanted(s: GameState, job: Job): { need: number; busy: number; cap: number } {
-  return { need: agentsFor(s, job.stages[job.stage]!), busy: heldAgents(s) - job.held, cap: workerCap(s) }
+/** Stages without their agents, the one that has waited longest first: the line the cap seats them in. */
+function lineForAgents(s: GameState): Terminal[] {
+  return s.agents.terminals.filter((t) => t.job && t.job.held === 0).sort((x, y) => y.waitSec - x.waitSec)
+}
+
+/**
+ * What a job's lit stage needs to start and how many agents the other jobs hold now: a wait for agents, in numbers.
+ * `behind` is the terminal whose stage asked first and holds the line, when that is not this job's.
+ */
+export function agentsWanted(s: GameState, job: Job): { need: number; busy: number; cap: number; behind: TermNo | null } {
+  const first = lineForAgents(s)[0]
+  const behind = first && first.job !== job && job.held === 0 ? first.id : null
+  return { need: agentsFor(s, job.stages[job.stage]!), busy: heldAgents(s) - job.held, cap: workerCap(s), behind }
+}
+
+/**
+ * The worker cap seats waiting stages first come, first served: the stage that has waited longest takes its agents
+ * first, and one the free agents cannot fit holds the line, so no stage that asked later starts ahead of it.
+ * Regression (fix-economy-w3e-r1): terminals took agents in their own order each tick,
+ * so a swarm that needed most of the cap waited for days while Conductors on the other terminals took the agents
+ * back two seconds after every job.
+ */
+function seat(s: GameState): void {
+  let free = workerCap(s) - heldAgents(s)
+  for (const t of lineForAgents(s)) {
+    const job = t.job!
+    const need = agentsFor(s, job.stages[job.stage]!)
+    if (need > free) return
+    job.held = need
+    job.wait = null
+    t.waitSec = 0
+    free -= need
+  }
 }
 
 /** Dollars a second the job burns now (economy.md: per worker-second; fast mode 5x; prompt caching; SPEC 4). */
@@ -313,16 +344,23 @@ function beginStage(s: GameState, t: Terminal, job: Job): void {
   t.lineLeft = randRange(s.agents.dice, 0.6, 1.4)
 }
 
-/** What a build stage rolls as it starts (harness.md 4): fixes first, each agent's wrong turn, a permission prompt. */
+/**
+ * What a build stage rolls as it starts (harness.md 4): fixes first, each agent's wrong turn, a permission prompt. With
+ * the whole game built there is nothing to build after the fixes, so the pass is its fixes alone: no wrong turn, no
+ * prompt. Regression (fix-economy-w3e-r1): a fix job on a finished game worked on for the rest of its 40 s, and its
+ * wrong turns brought bugs back while the player was stamping the last features.
+ */
 function rollPass(s: GameState, job: Job, st: Stage): Pass {
   const n = agentsFor(s, st)
   const known = bugsOf(s, job.feature, 'known').length
   const fixSec = Math.min(st.sec, (known * T.fixSec) / n)
+  const fixOnly = s.build.points >= TOTAL_POINTS
+  if (fixOnly) st.sec = Math.max(fixSec, T.fixOnlySec)
   const p =
     T.turnChance * (st.planned ? T.planTurn : 1) * (st.tired > 0 ? T.tiredTurn : 1) * (1 - T.rambleTurn * job.ramble)
   const rows = WRONG_TURNS.filter((w) => w.feature === job.feature)
   const turns: Pass['turns'] = []
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < (fixOnly ? 0 : n); i++) {
     if (!chance(s, p)) continue
     const at = Math.min(fixSec + T.turnAt + 0.7 * turns.length, st.sec - 0.5)
     turns.push({ agent: i, id: pick(s.agents.dice, rows).id, at, state: 'coming', left: 0 })
@@ -450,6 +488,7 @@ export function tickJobs(s: GameState, dt: number): void {
   const now = s.clock.sec
   if (now - a.lastKeyAt <= 0.5) a.today.typingSec += dt
   const progressing: { t: Terminal; job: Job; cost: number }[] = []
+  if (!a.paused) seat(s)
   for (const t of a.terminals) {
     if (t.fade > 0 && (t.fade -= dt) <= 0 && t.interrupts > 0) {
       t.interrupts--
@@ -474,15 +513,8 @@ export function tickJobs(s: GameState, dt: number): void {
       answer(s, t, chance(s, T.conductorRight) === !pass.ask.risky)
     }
     if (job.held === 0) {
-      const st = job.stages[job.stage]!
-      const need = agentsFor(s, st)
-      if (workerCap(s) - heldAgents(s) < need) {
-        waitFor(s, t, job, 'agents', dt)
-        continue
-      }
-      job.held = need
-      job.wait = null
-      t.waitSec = 0
+      waitFor(s, t, job, 'agents', dt)
+      continue
     }
     // Workers are paid by the second they work: a stage that ends, or reaches its permission prompt, within this tick
     // bills only the part of the tick it used.
@@ -522,7 +554,10 @@ function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', d
     if (why === 'agents') {
       const w = agentsWanted(s, job)
       const busy = w.busy >= w.cap ? `all ${w.cap} are` : `${w.busy} of ${w.cap} ${w.busy === 1 ? 'is' : 'are'}`
-      print(t, failure('no-agent', { need: w.need, busy }), 'error')
+      const line = w.behind && termOf(s, w.behind)?.job
+      const ahead = line ? agentsWanted(s, line).need : 0
+      if (w.behind) print(t, `Waiting in line behind terminal ${w.behind}: it asked first, for ${ahead} agents.`, 'error')
+      else print(t, failure('no-agent', { need: w.need, busy }), 'error')
     } else {
       print(t, failure('broke'), 'error')
       // The first terminal to stall says it on stream: the guys are staring at you.
@@ -721,15 +756,17 @@ function resolvePass(s: GameState, t: Terminal, job: Job, st: Stage, n: number):
   const polish = Math.min(1, T.polishBase + T.polishPower * job.power + (st.planned ? T.planPolish : 0))
   const crowd = (n > 1 ? T.swarmBugs : 1) * (shared ? T.sharedBugs : 1)
   const bugRate = T.bugsPerPoint * (st.planned ? T.planBugs : 1) * crowd
-  const lambda = total * bugRate
-  const landed = land(s, job, job.feature, total, polish, lambda + lost.length * T.turnBug)
+  const landed = land(s, job, job.feature, total, polish, total * bugRate + lost.length * T.turnBug)
+  const sum = landed.reduce((x, l) => x + l.points, 0)
   const where = (): FeatureId => {
-    const sum = landed.reduce((x, l) => x + l.points, 0)
     let r = rand(s) * sum
     for (const l of landed) if ((r -= l.points) < 0) return l.feature
     return job.feature
   }
-  for (let k = poisson(s, lambda); k > 0; k--) {
+  // Bugs come with the points that land: past 10,000, or on a finished feature with nothing open, the work brings
+  // none. Regression (fix-economy-w3e-r1): they came with every point the agents would have made, so a swarm fixing
+  // the last bug of a finished game brought new ones and a fixed bug came back.
+  for (let k = poisson(s, sum * bugRate); k > 0; k--) {
     if (addBug(s, where(), chance(s, T.logicShare) ? 'logic' : 'feel')) job.bugs++
   }
   for (const l of lost) {

@@ -87,9 +87,10 @@ export const CODE_STYLES = {
 
 /**
  * What each profile buys on the bench, in the order it wants things, keeping `keepSec` of a second's income times
- * that many in hand. The best buys every card, strap and upgrade, speed and the Conductor first; the expert all but
- * Claude Auto-Spin; the keys player the cards for its harnesses, the first two rungs and a Conductor; the weak player
- * speed first and keeps nothing back. Tuned with scripts/balance/streamer-season.ts (notes/build-economy-w3e.md).
+ * that many in hand. The best buys every card, strap and upgrade, speed and the Conductor first, and keeps 20 s; the
+ * expert all but Claude Auto-Spin, and keeps three minutes; the keys player the cards for its harnesses, the first two
+ * rungs and a Conductor; the weak player speed first and keeps nothing back. Tuned with
+ * scripts/balance/streamer-season.ts (notes/build-economy-w3e.md, notes/fix-economy-w3e-r1.md).
  */
 export const SHOPS = {
   best: {
@@ -98,7 +99,7 @@ export const SHOPS = {
       'caching', 'racing', 'workers32', 'autoSpin', 'judge', 'harness3', 'exo'],
   },
   expert: {
-    keepSec: 90,
+    keepSec: 180,
     wants: ['swarm', 'workers8', 'climbing', 'planner', 'harness2', 'tester', 'chestRig', 'conductor', 'workers16',
       'caching', 'racing', 'harness3', 'judge', 'workers32', 'exo'],
   },
@@ -115,17 +116,26 @@ export const PROFILES = {
   absent: { name: 'absent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'keep', answers: 0, shouts: 0, spin: 0, overlock: null },
   /** Puts the code on stream and says nothing: it lives to midnight while chat asks after it and fans leave. */
   silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', answers: 0, shouts: 0, spin: 0, overlock: null, code: CODE_STYLES.shy },
-  /** No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream. */
+  /**
+   * No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream. The engaged
+   * keyboard streamer the chat, silence and audience intent tests rely on; its stream earns nearly what the expert's
+   * does, so it publishes on time (days 8 to 10), behind the expert. The average keys-only player is `average`.
+   */
   keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: 90 }, shop: SHOPS.keys },
   /**
-   * The average keyboard player, as the play-test's first days by hand went (notes/play-w3d.md: 59% talking, fans
+   * The average keys-only player, as the play-test's first days by hand went (notes/play-w3d.md: 59% talking, fans
    * flat, a few prompts between Say lines): talks through the Say box a little over half the time, grins now and
    * then, reacts and answers about half, spins most seconds, codes like the keys player and goes fast only when the
-   * money is plainly there.
+   * money is plainly there. It publishes late, on days 13 and 14 (the economy brief: "around days 13 to 18").
    */
   average: { name: 'average', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: 180 }, shop: SHOPS.keys, bets: 0.1 },
-  /** Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. */
-  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: { ...CODE_STYLES.expert, big: true, conduct: true, thrift: 90 }, shop: SHOPS.expert },
+  /**
+   * Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. It
+   * plays the money safe: three minutes of income in hand on the bench, and fast mode or its biggest swarm only while
+   * the balance covers 150 s of them. It publishes on time, days 7 and 8; spending like the best (90 s) it reached
+   * Early on 2 of 11 seeds (fix-economy-w3e-r1).
+   */
+  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: { ...CODE_STYLES.expert, big: true, conduct: true, thrift: 150 }, shop: SHOPS.expert },
   /**
    * The best play the bot has: the expert's stream, talking while it types (two tracks), every card and upgrade as soon
    * as it pays, fast mode and the biggest swarm while the money holds, a Conductor that prompts for it, Claude

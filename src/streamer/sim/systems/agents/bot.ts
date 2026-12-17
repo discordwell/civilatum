@@ -106,13 +106,15 @@ function affords(s: GameState, style: CodeStyle, perSec: number): boolean {
 
 /**
  * The swarm harness made careful: a Planner, two Swarms, the Builder, a Tester, cut to the strap's sleeves from the
- * least needed (the Tester, then the Planner, then a Swarm). Slots it does not own the card for are left as the
- * preset filled them.
+ * least needed (the Tester, then the Planner, then a Swarm). Nine builders only while they are at most half the worker
+ * cap: wider, the stage waits for the other terminals' agents and holds them all up behind it. Slots it does not own
+ * the card for are left as the preset filled them.
  */
 function carefulSwarm(s: GameState): Action[] {
   const a = s.agents
   const n = STRAPS[a.strap].slots
-  const order: SlotCard[] = ['planner', 'swarm', 'swarm', 'builder', 'tester']
+  const nine = AGENTS.swarmN ** 2 <= workerCap(s) / 2
+  const order: SlotCard[] = ['planner', ...(nine ? ['swarm' as const] : []), 'swarm', 'builder', 'tester']
   const want = order.filter((c) => a.cards.includes(c))
   for (const drop of ['tester', 'planner', 'swarm'] as const) {
     if (want.length <= n) break
