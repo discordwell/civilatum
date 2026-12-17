@@ -4,6 +4,13 @@ import { NAMES } from './corpus'
 import { createFakeSpeech, fakeTrack, LAG_MS, SETTLE_MS, WORD_MS, type FakeOptions, type FakeTrack } from './fake'
 import type { SpeechEvent, SpeechSense } from './types'
 
+// No test here waits on a real timer: the timers and Date are vitest's fake ones, `wait` moves them, and the pretend
+// browser (fake.ts) runs on them. Real time only measures the CPU the sense spends, most of it in the name matcher
+// (match.ts) on every interim result: about 0.3 s for the whole file on a quiet machine. Vitest's 5 s budget a test, a
+// real clock, ran out under load 35-55 and at macOS background priority (the "restarts" tests: verify-voicefix-w3-r2,
+// build-buildsfix-w3c, build-polish-w3d). The budget here guards against a hang; it is not a speed check.
+vi.setConfig({ testTimeout: 60_000 })
+
 beforeEach(() => {
   vi.useFakeTimers()
 })

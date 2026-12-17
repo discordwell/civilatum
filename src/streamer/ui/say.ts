@@ -2,10 +2,13 @@
 // fills a line in xQc's voice about what is on stream; Enter says it, and saying it keeps the air alive for
 // characters / 8 seconds. The characters live in the sim (senses.say.chars); which line is up is the screen's business,
 // kept here. A shout-out puts its own line in the box, addressed to the rainbow name, and Enter sends the name along.
+// While a guest's line is open, the box's next free line is the reply to it, addressed to `guest:<line id>`, and Enter
+// answers the guest.
 import { useSyncExternalStore } from 'react'
 import { SAY_LINES, SHOUTOUT_SAY } from '../content/chat'
 import type { SayScene } from '../content/chat'
 import type { Source } from '../sim/systems/desk/types'
+import { openLine } from '../sim/systems/guests'
 import { SENSES } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
 
@@ -37,8 +40,8 @@ export function sayScene(s: GameState): SayScene {
 
 let index = 0
 let scene: SayScene = 'empty' // the scene the last key was mashed in
-let current: SayLine | null = null // the line being mashed: it holds still until Enter, whatever goes on air
-let prefilled: SayLine | null = null
+let current: SayLine | null = null // the scene's line being mashed: it holds still until Enter, whatever goes on air
+let prefilled: SayLine | null = null // a line the player asked for: a shout-out, an ad read's slogan
 let ver = 0
 const subs = new Set<() => void>()
 function changed(): void {
@@ -52,16 +55,35 @@ const lineOf = (sc: SayScene): SayLine => {
 }
 
 /**
- * The shout-out line, while the rainbow name it greets still waits in chat. Once that viewer has left, or was shouted
- * out some other way (heard, or pointed at while talking), the line greets no one and lapses.
+ * The line put in the box. A shout-out stays while the rainbow name it greets is in chat; once that viewer has left or
+ * was shouted out some other way, the line is for no one and lapses.
  */
 function shoutUp(s?: GameState): SayLine | null {
-  return prefilled && (prefilled.to === undefined || !s || s.chat.rainbow?.name === prefilled.to) ? prefilled : null
+  const to = prefilled?.to
+  if (!prefilled || to === undefined || !s) return prefilled
+  return to === s.chat.rainbow?.name ? prefilled : null
 }
 
-/** The line the Say box is filling now: a shout-out, the line being mashed, or the next one about what is on stream. */
+/**
+ * The reply to the guest's open line, addressed to it, for as long as the line is open. It is read from the sim each
+ * time and never stored, so it is up whenever the box is free during the line's window, and gone the moment the line
+ * closes another way. (verify-polish-w3e-r1: the call layer put it in the box once, as the line opened, and only into
+ * an empty box; a player mid-line when the guest spoke never saw it, and the line ran out.)
+ */
+function guestReply(s: GameState): SayLine | null {
+  const line = openLine(s)
+  if (!line) return null
+  const { replies, wrong } = line.def.ask
+  return { text: replies[wrong === 0 ? 1 : 0]!.slice(0, SENSES.sayMaxChars), to: `guest:${line.id}` }
+}
+
+/**
+ * The line the Say box is filling now: a shout-out or slogan the player asked for, the line being mashed, the reply
+ * to a guest's open line, or the next one about what is on stream.
+ */
 export function sayLine(s?: GameState): SayLine {
-  return shoutUp(s) ?? current ?? lineOf(s ? sayScene(s) : scene)
+  const held = s && s.senses.say.chars === 0 ? null : current // a line is being mashed only while some of it is
+  return shoutUp(s) ?? held ?? (s && guestReply(s)) ?? lineOf(s ? sayScene(s) : scene)
 }
 
 /** A shout-out's line for a rainbow name, in turn: "yo quietwaffle, welcome in brother". */
@@ -106,14 +128,15 @@ export function sayKey(key: string, s: GameState): Action[] | null {
   if (key === 'Enter') {
     if (chars === 0) return []
     if (prefilled) prefilled = null
-    else index++
+    else if (line.to === undefined) index++
     current = null
     changed()
     return [line.to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to: line.to }]
   }
   if (!MASHES.test(key)) return null
   if (chars >= line.text.length) return []
-  if (current === null && prefilled === null) {
+  // Only the scene's line is held: a guest's reply is the sim's, and must lapse with the line it answers.
+  if (current === null && prefilled === null && line.to === undefined) {
     current = line
     changed()
   }

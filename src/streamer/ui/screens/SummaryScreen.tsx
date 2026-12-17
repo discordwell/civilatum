@@ -124,6 +124,22 @@ function spark(
   return { line, area: `${line} L${w} ${h} L0 ${h} Z` }
 }
 
+/**
+ * The fans the day's guests brought (the day's-end bonus), under the day's Fans figure. The stream can lose fans the
+ * same day, so the bonus is called a part of the gain only when it is one; otherwise the note gives both parts, which
+ * add up to the figure (verify-polish-w3e-r1: "+3,937 of them came with Potoooooooo" under "Fans +3,304").
+ */
+export function guestFans(s: GameState): string | null {
+  const a = s.audience.today
+  const bonus = Math.round(a.bonusFans)
+  if (bonus <= 0) return null
+  const fans = Math.round(a.closeFans - a.openFans)
+  const guest = s.guests.today.guests.join(' and ')
+  return bonus <= fans
+    ? fill(SUMMARY_TEXT.guestFans, { fans: signed(bonus), guest })
+    : fill(SUMMARY_TEXT.guestFansOver, { fans: signed(bonus), guest, rest: signed(fans - bonus) })
+}
+
 function Viewers({ s }: { s: GameState }) {
   const a = s.audience.today
   const avg = dayAverages(a)
@@ -133,6 +149,7 @@ function Viewers({ s }: { s: GameState }) {
   const hi = Math.max(...v) * 1.02
   const viewers = spark(v, 300, 74, lo, hi)
   const mood = spark(a.trace.interest, 300, 74, 0, 100)
+  const guest = guestFans(s)
   return (
     <section className="sm-sum-panel sm-sum-viewers" data-panel>
       <h2>{SUMMARY_TEXT.viewers}</h2>
@@ -167,9 +184,7 @@ function Viewers({ s }: { s: GameState }) {
           <dd className={fans >= 0 ? 'up' : 'down'}>{signed(fans)}</dd>
         </div>
       </dl>
-      {a.bonusFans > 0 && (
-        <p className="note">{fill(SUMMARY_TEXT.guestFans, { fans: signed(Math.round(a.bonusFans)) })}</p>
-      )}
+      {guest && <p className="note">{guest}</p>}
       <SilenceFans s={s} />
     </section>
   )

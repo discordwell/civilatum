@@ -31,13 +31,31 @@ export interface CameraRead {
   shown: Expr // the face the game takes from the camera now: a pole not yet big and held is neutral
 }
 
+/** A tick of the talk log: talk that counted, the microphone's talk waiting for its stretch to hold, or quiet. */
+export type TalkTick = 'talk' | 'waiting' | 'quiet'
+
+/** The microphone's talk since its last long gap: talk adds up, and the stretch holds once there is enough of it. */
+export interface MicStretch {
+  talkSec: number // talk heard in it
+  gapSec: number // since its last talk
+  held: boolean // it has held: its talk counts
+  waitingSec: number // its talk not counted yet, credited if it holds
+}
+
 export interface SensesState {
   config: SensesConfig // set from the title's senses setting; stored with the run
-  voice: { speaking: boolean; level: number; yell: boolean; at: number } // the microphone's last report, at clock sec
+  // The microphone's last report, at clock sec, and at the meter's own clock (ms) when the report carries it.
+  voice: { speaking: boolean; level: number; yell: boolean; at: number; ms?: number }
   say: { chars: number; airUntil: number } // the Say box: characters mashed into the line, and when its air runs out
-  talking: boolean // this tick: the microphone hears speech, or a Say line is still playing
-  talkLog: Span<boolean>[] // the last 10 s of talking
-  silentSec: number // since the player last talked
+  talking: boolean // this tick: the microphone hears speech, or a Say line is still playing (what the meter hears now)
+  // This tick chat hears the player talk (hearTalk in index.ts states the rule): a Say line, words just recognized, or
+  // the microphone's talk once its stretch has held. Silence, talk share, two-track and the ad read go by this.
+  chatHears: boolean
+  talkCredit: number // seconds of talk that counted this tick: dt, plus a stretch's waiting talk on the tick it holds
+  mic: MicStretch // the microphone's current stretch of talk
+  heardAt: number // clock sec words were last recognized
+  talkLog: Span<TalkTick>[] // the last 10 s of talk
+  silentSec: number // since the player last talked, as counted
   camera: CameraRead | null // the camera's last read; null until it reports
   hold: { expr: Expr; until: number } // an emote key or a reaction holds the face on this
   expr: Expr // what the cartoon face shows this tick
@@ -53,14 +71,16 @@ export interface SensesState {
     mash: boolean // the last prompt was mashed, not typed: half as fast to build
     words: string[] // the prompt being typed, lower case: talking it aloud is one track, not two
   }
-  today: { liveSec: number; talkSec: number; deadAirSec: number; twoTrackSec: number }
+  today: { liveSec: number; talkSec: number; deadAirSec: number; twoTrackSec: number; longestSilentSec: number }
   bestTwoTrackSec: number // the run's best day
   gear: { excited: boolean; angry: boolean } // the gear check's two faces, each shown big since the camera last calibrated
 }
 
 export type SensesAction =
   | { type: 'stream/senses'; mic: Mic; camera: boolean } // which senses the player turned on
-  | { type: 'stream/voice'; speaking: boolean; level: number; yell: boolean } // the level meter, ten times a second
+  // The level meter, ten times a second and at once when talk starts or stops. `ms` is the meter's own clock at the
+  // reading: the microphone's talk is timed by it. Left out (a bot, a script), the sim's ticks time it.
+  | { type: 'stream/voice'; speaking: boolean; level: number; yell: boolean; ms?: number }
   | { type: 'stream/heard'; words: string[]; final: boolean } // on-device speech: interim or final words
   // The camera's read, when it changes. `strength` 0..1 is how big a happy or frustrated face is; left out, the face is
   // named outright (a bot, a script) and counts as big.

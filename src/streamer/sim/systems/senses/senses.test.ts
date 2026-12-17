@@ -54,6 +54,122 @@ describe('talking', () => {
   })
 })
 
+// The voice meter hears the game's own music through speakers as blips of talk (notes/voicefix-open-defects.json), so
+// its talk counts only once held the way speech is (SENSES.talkHoldSec). The same with the real meter and real
+// recordings: ui/senses/silence.test.ts.
+describe('what counts as talk', () => {
+  const mic = (speaking: boolean) => (s: GameState) =>
+    act(s, { type: 'stream/voice', speaking, level: speaking ? 0.6 : 0.03, yell: false })
+  const silentFor = (sec: number, kind: 'off' | 'level' | 'speech' = 'level') => {
+    const s = live(kind)
+    playSec(s, sec, mic(false))
+    return s
+  }
+
+  it("does not end a silence on a blip of the microphone's talk, and the silence counts on through it", () => {
+    const s = silentFor(25)
+    playSec(s, 0.6, mic(true))
+    expect(s.senses.talking).toBe(true) // the meter hears it, and the mouth moves
+    playSec(s, 2, mic(false))
+    expect(s.senses.silentSec).toBeCloseTo(27.6, 1)
+    expect(talkShare(s)).toBe(0) // a blip never counts as talk
+    expect(s.senses.today.talkSec).toBe(0)
+  })
+
+  it('ends a silence once the talk holds 1 s, across a gap of a comma, and counts it from its first word', () => {
+    const s = silentFor(25)
+    playSec(s, 0.5, mic(true))
+    playSec(s, SENSES.talkGapSec - 0.1, mic(false))
+    playSec(s, 0.4, mic(true))
+    expect(s.senses.silentSec).toBeGreaterThan(25)
+    playSec(s, 0.1, mic(true))
+    expect(s.senses.silentSec).toBe(0)
+    expect(s.senses.today.talkSec).toBeCloseTo(1, 5)
+    expect(talkShare(s)).toBeCloseTo(0.1, 5)
+  })
+
+  it('starts the stretch again after a gap longer than a comma', () => {
+    const s = silentFor(25)
+    for (let i = 0; i < 4; i++) {
+      playSec(s, 0.5, mic(true))
+      playSec(s, SENSES.talkGapSec + 0.1, mic(false))
+    }
+    expect(s.senses.silentSec).toBeGreaterThan(28)
+  })
+
+  it('ends a silence at once on words recognized by speech, and on a Say line', () => {
+    const s = silentFor(25, 'speech')
+    act(s, { type: 'stream/heard', words: ['okay', 'chat'], final: false })
+    playSec(s, 0.1, mic(false))
+    expect(s.senses.silentSec).toBe(0)
+    const k = silentFor(25, 'off')
+    act(k, { type: 'stream/say', keys: 10 }, { type: 'stream/sayEnter' })
+    playSec(k, 0.1)
+    expect(k.senses.silentSec).toBe(0)
+  })
+
+  it("keeps the day's longest silence", () => {
+    const s = silentFor(30)
+    playSec(s, 2, mic(true))
+    playSec(s, 12, mic(false))
+    expect(s.senses.today.longestSilentSec).toBeCloseTo(31, 0)
+  })
+})
+
+// Regression (verify-polish-w3e-r1): in Chrome at a machine load of about 100, a blip of talk the meter heard as under
+// a second ended a silence. The meter runs on the page's main thread, so its reports reach the sim as late as the page
+// has fallen behind the audio, and under load that lag grows and shrinks while the sim's frames go on. Each report
+// carries the meter's own clock, and the rule is applied in it.
+describe("the microphone's talk, timed by the meter's clock", () => {
+  /** A report from the meter at its own clock `ms`. */
+  const meter = (speaking: boolean, ms: number) => (s: GameState) =>
+    act(s, { type: 'stream/voice', speaking, level: speaking ? 0.6 : 0.03, yell: false, ms })
+  /** One sim tick, after the reports that reach the sim before it. */
+  const tick = (s: GameState, ...reports: ((s: GameState) => void)[]) => {
+    for (const r of reports) r(s)
+    playSec(s, 0.1)
+  }
+  /** 25 s of quiet, each report in step with the sim; returns the meter's clock after it. */
+  const quiet = (s: GameState): number => {
+    let ms = 0
+    for (; ms < 25_000; ms += 100) tick(s, meter(false, ms))
+    return ms
+  }
+
+  it('does not let a blip of 0.8 s hold because the page fell behind while it played', () => {
+    const s = live('level')
+    const m = quiet(s)
+    for (let k = 0; k <= 7; k++) tick(s, meter(true, m + 100 * k)) // in step for 0.7 s of the talk
+    for (let k = 0; k < 3; k++) tick(s) // the page stalls; the frames go on under the last report
+    tick(s, meter(false, m + 800)) // the backlog: the talk had ended at 0.8 s
+    for (let k = 1; k <= 20; k++) tick(s, meter(false, m + 800 + 100 * k))
+    expect(s.senses.silentSec).toBeGreaterThan(28)
+    expect(s.senses.today.talkSec).toBe(0)
+  })
+
+  it('does not join two blips the meter heard 0.7 s apart when the page catches up between them', () => {
+    const s = live('level')
+    const m = quiet(s)
+    for (let k = 0; k <= 4; k++) tick(s, meter(true, m + 100 * k))
+    tick(s, meter(false, m + 500))
+    tick(s) // the page drains its backlog: the quiet between the blips reaches the sim in 0.2 s
+    for (let k = 0; k <= 5; k++) tick(s, meter(true, m + 1200 + 100 * k))
+    for (let k = 0; k <= 20; k++) tick(s, meter(false, m + 1800 + 100 * k))
+    expect(s.senses.silentSec).toBeGreaterThan(28)
+    expect(s.senses.today.talkSec).toBe(0)
+  })
+
+  it('still ends a silence on talk the meter heard hold 1 s, the moment the report of it arrives', () => {
+    const s = live('level')
+    const m = quiet(s)
+    for (let k = 0; k <= 9; k++) tick(s, meter(true, m + 100 * k))
+    expect(s.senses.silentSec).toBeGreaterThan(25)
+    tick(s, meter(false, m + 1050)) // it stopped at 1.05 s: the last of it arrives with the stop
+    expect(s.senses.silentSec).toBe(0)
+    expect(s.senses.today.talkSec).toBeCloseTo(1, 5) // the ticks it waited, credited whole
+  })
+})
+
 describe('the face', () => {
   it('with keys only drifts from neutral to bored after 10 s, and = holds a grin for 4 s', () => {
     const s = live()
@@ -184,9 +300,9 @@ describe('two-track: talking while typing', () => {
     notePromptKey(s, { mash: false, words })
   }
 
-  it('fills in 8 s with the microphone, and chat spams HOW once', () => {
+  it('fills in 8 s with the microphone once its talk holds, and chat spams HOW once', () => {
     const s = live('level')
-    const events = playSec(s, 8.2, typing)
+    const events = playSec(s, SENSES.talkHoldSec + 8.2, typing)
     expect(s.senses.twoTrack.combo).toBe(1)
     expect(s.senses.twoTrack.credit).toBeCloseTo(0.7)
     expect(events.filter((e) => e.type === 'stream/twoTrackFull')).toHaveLength(1)

@@ -9,7 +9,7 @@ export interface MailVars {
   tier: number
   viewers: number
   spentYesterday: number
-  deadAirYesterday: number
+  silentYesterday: number // the longest silence of yesterday's stream, in seconds
   inboxSec: number
 }
 

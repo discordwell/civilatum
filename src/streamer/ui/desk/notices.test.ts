@@ -8,7 +8,8 @@ import type { GameState } from '../../sim/types'
 import { pickTitle } from '../../content/titles'
 import { liveKey } from '../keys'
 import { toastFor } from '../toasts'
-import { hintLines, hintSpot } from './KeysHint'
+import { BAR_PX, meets } from './geometry'
+import { HINT_SIZE, hintLines, hintSpot } from './KeysHint'
 import { toastSpot } from './Toasts'
 
 function live(): GameState {
@@ -46,11 +47,49 @@ describe('private toasts', () => {
   const inside = (s: GameState): boolean => {
     const at = toastSpot(s)
     const f = rectPx(s.desk.frame)
-    return at.x < f.x + f.width && f.x < at.x + at.width && at.y < f.y + f.height && at.y + 80 > f.y
+    const height = at.at === 'bar' ? 36 : 80 // one toast over the top bar, or a toast in the column
+    return at.x < f.x + f.width && f.x < at.x + at.width && at.y < f.y + f.height && at.y + height > f.y
   }
 
   it('sit over chat when chat is clear of the frame', () => {
     expect(toastSpot(framed({ c: 0, r: 0, w: 6, h: 8 }, 'clear')).at).toBe('chat')
+  })
+
+  /** What two toasts at their spot cover: a window's title bar, by its pane, or the inbox's mail. */
+  const covers = (s: GameState): string[] => {
+    const at = toastSpot(s)
+    if (at.at === 'bar') return [] // over the top bar, above the desk
+    const column = { ...at, height: 110 }
+    return s.desk.windows
+      .filter((w) => !w.minimized)
+      .flatMap((w) => [
+        ...(meets(column, { ...rectPx(w.rect), height: BAR_PX }) ? [`${w.active} bar`] : []),
+        ...(w.active === 'inbox' && meets(column, rectPx(w.rect)) ? ['mail'] : []),
+      ])
+  }
+
+  // Regressions: with the inbox opened over chat, the toasts went "over chat" all the same and covered the inbox's
+  // reading pane, its subject first (verify-events-w3c-r2); moved off chat to the desk's top right corner, they
+  // covered chat's own title bar there (verify-polish-w3e-r2).
+  it('leave chat when another window is drawn over its top, and cover no title bar and none of the mail', () => {
+    const s = framed({ c: 0, r: 0, w: 6, h: 8 }, 'clear')
+    expect(covers(s)).toEqual([])
+    dispatch(s, { type: 'desk/show', pane: 'inbox' })
+    expect(toastSpot(s).at).not.toBe('chat')
+    expect(covers(s)).toEqual([])
+    expect(inside(s)).toBe(false)
+  })
+
+  // Regression (verify-polish-w3e-r2): the inbox dropped on chat's title bar, or the terminal's, sits at the desk's
+  // top right, and the toasts there covered the open mail's subject and sender.
+  it("cover none of the mail when the inbox is a tab in chat's window or the terminal's", () => {
+    for (const into of ['chat', 'term:1'] as const) {
+      const s = framed({ c: 0, r: 0, w: 6, h: 8 }, 'clear')
+      dispatch(s, { type: 'desk/tab', pane: 'inbox', into: windowOf(s.desk, into)!.id })
+      expect(windowOf(s.desk, 'inbox')!.active).toBe('inbox')
+      expect(covers(s)).toEqual([])
+      expect(inside(s)).toBe(false)
+    }
   })
 
   it('go beside or under the frame when chat is away, and never inside it', () => {
@@ -108,5 +147,37 @@ describe("day 1's keys lesson", () => {
     expect(at.x).toBeGreaterThan(rectPx(s.desk.frame).x + rectPx(s.desk.frame).width)
     s.desk.frame = { c: 0, r: 0, w: 12, h: 8 }
     expect(hintSpot(s)).toBeNull()
+  })
+
+  /** The title bars the card covers, by the window's active pane. */
+  const barsUnder = (s: GameState): string[] => {
+    const card = { ...hintSpot(s)!, ...HINT_SIZE }
+    return s.desk.windows
+      .filter((w) => !w.minimized && meets(card, { ...rectPx(w.rect), height: BAR_PX }))
+      .map((w) => w.active)
+  }
+
+  // Regressions: with the inbox open on day 1, the card sat over the inbox's second row (verify-events-w3c-r2); moved
+  // off the inbox, over the terminal's title bar, the window its "Code beside it" points at (verify-polish-w3e-r1);
+  // then at the frame's bottom, over the eighth row of a day-1 list whose mail was about to lapse (verify-polish-w3e-r2).
+  it('covers no part of an open inbox and no title bar, and waits while the inbox fills its side', () => {
+    const s = live()
+    const third = hintSpot(s)!.y
+    expect(barsUnder(s)).toEqual([])
+    dispatch(s, { type: 'desk/show', pane: 'inbox' }) // Alt+9: the inbox's home, every height beside the frame
+    expect(hintSpot(s)).toBeNull()
+    windowOf(s.desk, 'inbox')!.minimized = true
+    expect(hintSpot(s)!.y).toBe(third) // a third of the way down again
+  })
+
+  it("sits at a height clear of an open inbox and every title bar when the frame's side has one", () => {
+    const s = live()
+    dispatch(s, { type: 'desk/show', pane: 'inbox' })
+    const win = windowOf(s.desk, 'inbox')!
+    win.rect = { c: 6, r: 0, w: 6, h: 4 } // the desk's top right, over the terminal and chat's top
+    const at = hintSpot(s)!
+    expect(meets({ ...at, ...HINT_SIZE }, rectPx(win.rect))).toBe(false)
+    expect(barsUnder(s)).toEqual([])
+    expect(at.x).toBeGreaterThan(rectPx(s.desk.frame).x + rectPx(s.desk.frame).width)
   })
 })

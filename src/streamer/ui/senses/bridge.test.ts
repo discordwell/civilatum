@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { step } from '../../sim/core'
 import { TICK_SEC } from '../../sim/types'
 import { act, getState, newGame } from '../store'
-import { SCRIPT_API, installSenses, senseStatus, voiceCalibration } from './bridge'
+import { SCRIPT_API, installSenses, senseStatus, voiceCalibration, voiceCalibrationLoudest } from './bridge'
 import type { FakeChoice } from './fakes'
 
 const toasts: string[] = []
@@ -65,6 +65,18 @@ describe('the senses bridge', () => {
     await run(500)
     act({ type: 'stream/calibrate', sense: 'voice' })
     expect(voiceCalibration()?.phase).toBe('listening')
+  })
+
+  it('keeps how high the level bar went while the latest calibration listened, from nothing at each start', async () => {
+    stop = installSenses(fakes({ voice: '' }))
+    act({ type: 'stream/senses', mic: 'level', camera: false })
+    await run(500)
+    act({ type: 'stream/calibrate', sense: 'voice' })
+    expect(voiceCalibrationLoudest()).toBe(0)
+    await run(2000) // the demo talks from 1 s
+    expect(voiceCalibrationLoudest()).toBeGreaterThan(0.2)
+    act({ type: 'stream/calibrate', sense: 'voice' })
+    expect(voiceCalibrationLoudest()).toBe(0)
   })
 
   it('falls back to keys when the camera is refused, says so once, and the stream goes on', async () => {

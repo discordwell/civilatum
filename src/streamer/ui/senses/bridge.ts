@@ -18,7 +18,7 @@ import { act, getState, onEvents } from '../store'
 import { toast } from '../toasts'
 import { isDevSession } from '../url'
 import { cameraScript, fakeChoice, speechFakeOptions, voiceOutcome, type FakeChoice, type SenseKind } from './fakes'
-import { avatarPose, faceAction, heardAction, namesOnScreen, voiceAction } from './map'
+import { avatarPose, faceAction, heardAction, namesOnScreen, voiceAction, voiceDue, type VoiceSent } from './map'
 
 export type { SenseKind }
 
@@ -101,11 +101,13 @@ let camera: CameraSense | null = null
 /** The microphone track speech listens on: clones of the voice meter's, owned here. */
 let shared: MediaStream | null = null
 let pose: FacePose | null = null
-let lastVoice = { at: 0, talking: false, yell: false }
+let lastVoice: VoiceSent = { at: 0, talking: false, yell: false }
 /** Bumped whenever a sense is switched, so a start that finishes after a stop backs out. */
 const generation: Record<SenseKind, number> = { voice: 0, speech: 0, camera: 0 }
 /** Lines a script asked the speech fake to say. */
 const fakeSaid: FakeLine[] = []
+/** The highest reading's level while the latest voice calibration listened: whether the microphone brought sound. */
+let calibrationLoudest = 0
 
 const live = (kind: SenseKind): boolean => {
   const p = statuses[kind].phase
@@ -123,9 +125,9 @@ function onVoice(e: VoiceEvent): void {
   if (e.type === 'status') return voiceStatus(e.status)
   if (e.type !== 'reading') return
   const r: VoiceReading = e.reading
+  if (voice?.calibration().phase === 'listening') calibrationLoudest = Math.max(calibrationLoudest, r.level)
   const now = performance.now()
-  const changed = r.talking !== lastVoice.talking || r.yelling !== lastVoice.yell
-  if (!changed && now - lastVoice.at < 100) return
+  if (!voiceDue(lastVoice, r, now)) return
   lastVoice = { at: now, talking: r.talking, yell: r.yelling }
   act(voiceAction(r))
 }
@@ -176,6 +178,9 @@ export function voiceCalibration(): Calibration | null {
 export function voiceReading(): VoiceReading | null {
   return voice?.reading() ?? null
 }
+
+/** The highest the level bar reached while the latest voice calibration listened, 0 to 1. */
+export const voiceCalibrationLoudest = (): number => calibrationLoudest
 
 // ---------- speech ----------
 
@@ -351,8 +356,10 @@ function onGame(ev: GameEvent): void {
     case 'stream/configured':
       return follow()
     case 'stream/calibrating':
-      if (ev.sense === 'voice') voice?.calibrate()
-      else camera?.recalibrate()
+      if (ev.sense === 'voice') {
+        calibrationLoudest = 0
+        voice?.calibrate()
+      } else camera?.recalibrate()
       return
     case 'chat/rainbow':
     case 'chat/rainbowLeft':

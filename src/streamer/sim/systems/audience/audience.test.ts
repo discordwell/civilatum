@@ -3,6 +3,7 @@ import { act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, sp
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
 import { buildTo } from '../build'
+import { SENSES } from '../senses'
 import {
   AUDIENCE,
   bump,
@@ -308,6 +309,7 @@ describe('silence', () => {
   const loud = both(talking, smile, spinning)
 
   it('costs no fans for its first 40 s, then a share of them each second, and none once the player talks', () => {
+    // The microphone's talk counts once it has held SENSES.talkHoldSec (a blip of talk does not end a silence).
     const s = engagedLive(2)
     playSec(s, 5, loud)
     playSec(s, AUDIENCE.silenceFansSec - 0.5, quiet)
@@ -319,7 +321,7 @@ describe('silence', () => {
     expect(s.audience.today.silenceFans).toBeGreaterThan(expected * 0.95)
     expect(s.audience.today.silenceFans).toBeLessThan(expected * 1.05)
     expect(s.audience.silenceLoss).toBe(s.audience.today.silenceFans) // the top bar's count of this silence
-    playSec(s, 0.1, loud)
+    playSec(s, SENSES.talkHoldSec, loud)
     expect(s.audience.silenceLoss).toBe(0)
     const total = s.audience.today.silenceFans
     playSec(s, 60, loud)
@@ -329,8 +331,9 @@ describe('silence', () => {
   it('counts each silence on its own in the top bar and all of them in the day', () => {
     const s = engagedLive(2)
     playSec(s, AUDIENCE.silenceFansSec + 10, quiet)
-    const first = s.audience.silenceLoss
-    playSec(s, 1, loud)
+    playSec(s, SENSES.talkHoldSec, loud)
+    expect(s.audience.silenceLoss).toBe(0)
+    const first = s.audience.today.silenceFans
     playSec(s, AUDIENCE.silenceFansSec + 5, quiet)
     expect(s.audience.silenceLoss).toBeGreaterThan(0)
     expect(s.audience.silenceLoss).toBeLessThan(first)

@@ -8,6 +8,17 @@ export const SENSES = {
   faceWindowSec: 30,
   /** A microphone report older than this means the microphone stopped: the player is not talking. */
   voiceStaleSec: 0.5,
+  // The voice meter hears the game's own music through speakers as talk now and then (notes/voicefix-open-defects.json),
+  // so its talk counts only once held the way speech is. Measured on the meter as the sim sees it
+  // (notes/build-polish-w3d.md): the score through a room, once the meter has heard it for a few seconds, reads blips
+  // of 0.4-0.5 s, never more and never two within half a second; Gacha Gamblor's sounds spurts of up to 1.1 s; an
+  // ordinary sentence holds 1.0-1.3 s after it starts, and the meter breaks some at a comma for 0.1-0.3 s.
+  /** The microphone's talk counts once its stretch has held this much talk. */
+  talkHoldSec: 1,
+  /** A stretch of the microphone's talk goes on across a gap this long, and ends after a longer one. */
+  talkGapSec: 0.5,
+  /** Words recognized count as talk this long after they arrive. */
+  heardTalkSec: 0.5,
   /** Say box: each character mashed buys 1/8 s of air, so 1 s of mashing (about 27 characters) buys about 3.4 s. */
   airCharsPerSec: 8,
   /** A Say line holds at most this many characters; Enter sends it. */

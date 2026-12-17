@@ -12,6 +12,7 @@ import { MOMENTS } from '../../../content/coding'
 import { openMoment } from '../audience'
 import { earn } from '../money'
 import { CHAT } from '.'
+import { CUE_WORDS, matchWords } from './match'
 import type { Ask, ChatMessage } from './types'
 
 /** Gacha Gamblor on air, live, the microphone hearing talk. */
@@ -169,7 +170,9 @@ describe('asks', () => {
   it('a heard keyword answers a question', () => {
     const s = live()
     const a = askUp(s)
-    act(s, { type: 'stream/heard', words: ['chat', ...a.keywords[0]!.split(' ')], final: false })
+    // A keyword of more than cue words: "welcome" alone is a cue, not an answer.
+    const keyword = a.keywords.find((k) => matchWords(k).some((w) => !CUE_WORDS.has(w)))!
+    act(s, { type: 'stream/heard', words: ['chat', ...keyword.split(' ')], final: false })
     expect(s.chat.asks.includes(a)).toBe(false)
   })
 

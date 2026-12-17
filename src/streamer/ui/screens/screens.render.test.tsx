@@ -8,6 +8,7 @@ import { fixtureState } from '../../sim/fixtures'
 import { DEAD_ENDINGS, SEASON_ENDINGS, SILENCE_TEXT, TURN_LINES, WON_ENDINGS } from '../../content/screens'
 import type { GameState } from '../../sim/types'
 import { PhaseScreen } from '../App'
+import { fmtInt } from '../format'
 import { loadState } from '../store'
 import { EndingScreen, endingKind, pickEnding } from './EndingScreen'
 import { SummaryScreen, receipt, turnLine } from './SummaryScreen'
@@ -48,11 +49,26 @@ describe('the night summary', () => {
     const s = guestDay()
     const html = draw(s)
     expect(html).toMatch(/Potoooooooo on call, (\d+) of \1 answered/)
-    expect(html).toContain('came with the guests')
+    expect(html).toMatch(/\+[\d,]+ of them came with Potoooooooo</)
     expect(html).toContain('Next day')
     const r = receipt(s)
     const sum = r.lines.reduce((x, l) => x + l.amount, 0)
     expect(sum).toBeCloseTo(r.net, 0)
+  })
+
+  // Regression (verify-polish-w3e-r1): "+3,937 of them came with Potoooooooo" under "Fans +3,304". The guest's fans
+  // come at the day's end, and the stream before it can lose more than they bring.
+  it("calls the guest's fans a part of the day's gain only when they are one, and else gives both parts", () => {
+    const s = createGame(3)
+    s.guests.meter = 100
+    playDay(s, makeBot({ ...PROFILES.silent, mail: 'answer' }, 3))
+    const a = s.audience.today
+    const fans = Math.round(a.closeFans - a.openFans)
+    const bonus = Math.round(a.bonusFans)
+    expect(bonus).toBeGreaterThan(fans) // the guest came, and the silent stream lost fans
+    const html = draw(s)
+    expect(html).not.toContain('of them came with')
+    expect(html).toContain(`+${fmtInt(bonus)} came with Potoooooooo, −${fmtInt(bonus - fans)} during the stream`)
   })
 
   // (user, 2026-12-15) "All emails have to be responded to within a day." The summary counts the ones that lapsed.

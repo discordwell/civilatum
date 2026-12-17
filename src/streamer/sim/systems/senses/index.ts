@@ -4,7 +4,7 @@
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit, pushSpan, spanShare } from '../../util'
 import { SENSES } from './tuning'
-import type { CameraRead, Expr, SensesAction, SensesState, Valence, Via } from './types'
+import type { CameraRead, Expr, SensesAction, SensesState, TalkTick, Valence, Via } from './types'
 
 export { SENSES }
 
@@ -21,6 +21,10 @@ function fresh({ config, camera, bestTwoTrackSec, gear }: Carried): SensesState 
     voice: { speaking: false, level: 0, yell: false, at: LONG_AGO },
     say: { chars: 0, airUntil: 0 },
     talking: false,
+    chatHears: false,
+    talkCredit: 0,
+    mic: { talkSec: 0, gapSec: 0, held: false, waitingSec: 0 },
+    heardAt: LONG_AGO,
     talkLog: [],
     silentSec: 0,
     camera,
@@ -31,7 +35,7 @@ function fresh({ config, camera, bestTwoTrackSec, gear }: Carried): SensesState 
     heard: [],
     speechGestureAt: LONG_AGO,
     twoTrack: { combo: 0, credit: 0, armed: true, keyAt: LONG_AGO, mash: false, words: [] },
-    today: { liveSec: 0, talkSec: 0, deadAirSec: 0, twoTrackSec: 0 },
+    today: { liveSec: 0, talkSec: 0, deadAirSec: 0, twoTrackSec: 0, longestSilentSec: 0 },
     bestTwoTrackSec,
     gear,
   }
@@ -60,14 +64,16 @@ export const sensesSystem: System = {
   tick(s, dt) {
     const v = s.senses
     const now = s.clock.sec
-    v.talking = micSpeaking(s) || now < v.say.airUntil
-    pushSpan(v.talkLog, v.talking, dt, SENSES.talkWindowSec)
+    const mic = micSpeaking(s)
+    v.talking = mic || now < v.say.airUntil
+    hearTalk(s, mic, dt)
     const wasSilent = v.silentSec
-    v.silentSec = v.talking ? 0 : v.silentSec + dt
+    v.silentSec = v.chatHears ? 0 : v.silentSec + dt
     if (wasSilent < SENSES.deadAirSec && v.silentSec >= SENSES.deadAirSec) emit(s, { type: 'stream/deadAir' })
     v.today.liveSec += dt
-    if (v.talking) v.today.talkSec += dt
+    v.today.talkSec += v.talkCredit
     if (v.silentSec > SENSES.deadAirSec) v.today.deadAirSec += dt
+    v.today.longestSilentSec = Math.max(v.today.longestSilentSec, v.silentSec)
 
     // The face: a held emote or reaction first, else the camera's read, else (keys) neutral, drifting to bored.
     settleCamera(s)
@@ -79,9 +85,9 @@ export const sensesSystem: System = {
 
     v.heard = v.heard.filter((h) => now - h.at <= SENSES.heardKeepSec)
 
-    // Two-track: the microphone hears you while a prompt key went in within the last half second.
+    // Two-track: the microphone hears you, as counted, while a prompt key went in within the last half second.
     const t = v.twoTrack
-    const on = micSpeaking(s) && now - t.keyAt <= SENSES.twoTrackKeySec
+    const on = mic && v.mic.held && now - t.keyAt <= SENSES.twoTrackKeySec
     t.combo = clamp(t.combo + (on ? SENSES.twoTrackUp * (t.mash ? 0.5 : 1) : -SENSES.twoTrackDown) * dt, 0, 1)
     t.credit = twoTrackCredit(s)
     if (on) v.today.twoTrackSec += dt
@@ -107,13 +113,16 @@ export const sensesSystem: System = {
     switch (a.type) {
       case 'stream/voice': {
         const yelled = a.yell && !(v.voice.yell && now - v.voice.at <= SENSES.voiceStaleSec)
+        followMeter(s, a.ms)
         v.voice = { speaking: a.speaking, level: a.level, yell: a.yell, at: now }
+        if (a.ms !== undefined) v.voice.ms = a.ms
         if (yelled) gesture(s, 0, 'voice')
         break
       }
       case 'stream/heard': {
         const words = a.words.map(soundKey).filter((w) => w.length > 0)
         if (words.length === 0) break
+        v.heardAt = now
         v.heard.push({ words, at: now })
         emit(s, { type: 'stream/words', words, final: a.final })
         const shout = words.find((w) => w in SENSES.exclaim)
@@ -185,6 +194,76 @@ function gesture(s: GameState, valence: Valence, via: Via): void {
   emit(s, { type: 'stream/gesture', valence, via })
 }
 
+/**
+ * Does chat hear the player talk this tick? The rule, in one place. A Say line on the air counts at once, and so do
+ * words the on-device speech model recognized (they arrive only from speech). The level meter's talk counts only once
+ * its stretch has held SENSES.talkHoldSec of talk, the stretch going on across gaps of up to SENSES.talkGapSec: the
+ * meter hears the game's own music through speakers as blips of talk, and a blip must not end a silence. Once the
+ * stretch holds, its talk counts from its first tick, so real talk is credited whole and a blip never is. The
+ * stretch is timed by the meter's clock while its reports carry it (followMeter), else by the ticks. Sets chatHears,
+ * talkCredit and the talk log.
+ */
+function hearTalk(s: GameState, mic: boolean, dt: number): void {
+  const v = s.senses
+  const now = s.clock.sec
+  if (!metered(s)) extend(v, mic, dt)
+  const words = now - v.heardAt <= SENSES.heardTalkSec
+  let credit = 0
+  // Timed by the meter, the last of a stretch's talk is counted when the report that it stopped arrives: a stretch
+  // can reach the hold just after its talk ends, and then chat heard it all the same.
+  const holds = !v.mic.held && ((mic && words) || v.mic.talkSec >= SENSES.talkHoldSec - EPS)
+  if (holds) {
+    v.mic.held = true
+    credit = v.mic.waitingSec
+    v.mic.waitingSec = 0
+    settleWaiting(v.talkLog, 'talk')
+  }
+  const hears = (mic && v.mic.held) || words || now < v.say.airUntil
+  v.chatHears = hears || holds
+  if (hears) credit += dt
+  else if (mic) v.mic.waitingSec += dt
+  v.talkCredit = credit
+  pushSpan<TalkTick>(v.talkLog, hears ? 'talk' : mic ? 'waiting' : 'quiet', dt, SENSES.talkWindowSec)
+}
+
+const EPS = 1e-9
+
+/** The microphone's stretch goes on by `sec` of talk or of quiet; a gap over SENSES.talkGapSec ends it. */
+function extend(v: SensesState, talk: boolean, sec: number): void {
+  const m = v.mic
+  if (talk) {
+    m.talkSec += sec
+    m.gapSec = 0
+  } else if ((m.talkSec > 0 || m.held) && (m.gapSec += sec) > SENSES.talkGapSec + EPS) {
+    if (!m.held) settleWaiting(v.talkLog, 'quiet')
+    v.mic = { talkSec: 0, gapSec: 0, held: false, waitingSec: 0 }
+  }
+}
+
+/** The microphone's reports carry the meter's clock, and the last one is fresh: they time the stretch. */
+const metered = (s: GameState): boolean =>
+  s.senses.voice.ms !== undefined && s.clock.sec - s.senses.voice.at <= SENSES.voiceStaleSec
+
+/**
+ * A report with the meter's clock arrives: the stretch goes on by the meter's time since the last one, in that one's
+ * state (a report comes at once whenever talk starts or stops, so the state held all along). The meter runs on the
+ * page's main thread, behind the audio by however far the page has fallen behind, and under load that lag grows and
+ * shrinks; ticks would give the last report's state whatever time the page took to deliver the next one.
+ * (verify-polish-w3e-r1: in Chrome at a machine load of about 100, a blip of talk the meter heard as under a second
+ * held the 1 s rule in the sim's ticks and ended a silence.)
+ */
+function followMeter(s: GameState, ms: number | undefined): void {
+  const v = s.senses
+  const was = v.voice
+  if (ms === undefined || was.ms === undefined || ms <= was.ms || !metered(s)) return
+  extend(v, was.speaking && v.config.mic !== 'off', (ms - was.ms) / 1000)
+}
+
+/** The microphone's waiting talk turns out talk (its stretch held) or quiet (it ended first). */
+function settleWaiting(log: { v: TalkTick }[], to: TalkTick): void {
+  for (const x of log) if (x.v === 'waiting') x.v = to
+}
+
 /** The microphone hears speech now (a report within the last half second). Say lines are not the microphone. */
 function micSpeaking(s: GameState): boolean {
   const v = s.senses
@@ -207,8 +286,8 @@ function twoTrackCredit(s: GameState): number {
 
 // ---------- for other systems ----------
 
-/** Share of the last 10 s spent talking, 0..1. */
-export const talkShare = (s: GameState): number => spanShare(s.senses.talkLog, (t) => t)
+/** Share of the last 10 s spent talking, as counted, 0..1. */
+export const talkShare = (s: GameState): number => spanShare(s.senses.talkLog, (t) => t === 'talk')
 
 /**
  * The face over the last 30 s: the shares of happy, frustrated and bored (away included), and the swings between

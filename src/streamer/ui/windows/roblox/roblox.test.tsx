@@ -40,6 +40,7 @@ describe('the Roblox window', () => {
     const s = fixtureState('playtest')
     const pt = s.build.playtest!
     const events: GameEvent[] = []
+    s.outbox.splice(0) // what the fixture's own stream left for the UI: only this report is under test
     act(s, { type: 'build/report', report: botPlaytest({ tier: pt.tier, seed: pt.seed, bugs: pt.bugs }) })
     events.push(...s.outbox.splice(0))
     for (const ev of events) onBuildEvent(ev, s)
