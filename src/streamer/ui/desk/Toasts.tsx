@@ -1,12 +1,14 @@
 // Private toasts draw over the top of chat, the stalest lines on the screen, at chat's width. With chat minimized,
-// on air, in the frame or covered there by another window, they go to the top of the widest strip of desk beside the
-// frame, or under it: never inside the frame, where viewers would see them (look.md section 9). A frame that leaves no
-// room on the desk puts the newest one over the top bar, from just after money to just before the senses, so
-// interest, money and the clock stay readable; an older one waits under it until the newest goes. The top bar's gear
-// popover hangs over the desk's top right: toasts there drop below it rather than draw under it.
+// on air, in the frame or covered there by another window, they go to the top of a strip of desk beside the frame, or
+// under it, where no window is: never inside the frame, where viewers would see them (look.md section 9), and never
+// over a window the player put in that strip. With no such room on the desk the newest one goes over the top bar, from
+// just after money to just before the senses, so interest, money and the clock stay readable; an older one waits under
+// it until the newest goes. The top bar's gear popover hangs over the desk's top right: toasts there drop below it
+// rather than draw under it.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStageScale } from '../../../ui/kit/Stage'
 import { rectPx, windowOf } from '../../sim/systems/desk'
+import type { DeskWindow } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { onEvents } from '../store'
 import { toast, toastFor, useToasts } from '../toasts'
@@ -67,27 +69,33 @@ export function toastSpot(s: GameState): ToastSpot {
   const d = s.desk
   const chat = windowOf(d, 'chat')
   const frame = rectPx(d.frame)
+  const shown = d.windows.filter((w) => !w.minimized)
+  const clearOf = (spot: ToastSpot, windows: DeskWindow[]): boolean =>
+    !windows.some((w) => meets(rectPx(w.rect), { ...spot, height: COLUMN_H }))
   if (chat && !chat.minimized && chat.active === 'chat' && !meets(rectPx(chat.rect), frame)) {
     const b = rectPx(chat.rect)
-    const column = { x: b.x + 8, y: b.y + UNDER_CHAT_TOP, width: b.width - 16 }
+    const column: ToastSpot = { at: 'chat', x: b.x + 8, y: b.y + UNDER_CHAT_TOP, width: b.width - 16 }
     // Over chat only where chat itself is drawn: the inbox opened over it had its subject covered
     // (verify-events-w3c-r2).
-    const raised = d.windows.filter((w) => w !== chat && !w.minimized && w.z > chat.z)
-    if (!raised.some((w) => meets(rectPx(w.rect), { ...column, height: COLUMN_H }))) return { at: 'chat', ...column }
+    if (clearOf(column, shown.filter((w) => w !== chat && w.z > chat.z))) return column
   }
   const desk = rectPx({ c: 0, r: 0, w: 12, h: 8 })
   const right = desk.x + desk.width - (frame.x + frame.width + CLEAR)
   const left = frame.x - CLEAR - desk.x
-  if (right >= MIN_WIDTH && right >= left) {
-    const width = Math.min(WIDTH, right)
-    return { at: 'right', x: desk.x + desk.width - width, y: desk.y, width }
-  }
-  if (left >= MIN_WIDTH) return { at: 'left', x: desk.x, y: desk.y, width: Math.min(WIDTH, left) }
   const below = desk.y + desk.height - (frame.y + frame.height + CLEAR)
-  if (below >= MIN_BELOW) {
-    return { at: 'below', x: desk.x + desk.width - WIDTH, y: frame.y + frame.height + CLEAR, width: WIDTH }
-  }
-  return { at: 'bar', ...BAR_SPOT }
+  const rightW = Math.min(WIDTH, right)
+  const toRight: ToastSpot = { at: 'right', x: desk.x + desk.width - rightW, y: desk.y, width: rightW }
+  const toLeft: ToastSpot = { at: 'left', x: desk.x, y: desk.y, width: Math.min(WIDTH, left) }
+  const strips: ToastSpot[] = [
+    // The wider strip first, the right one on a tie.
+    ...(right >= left ? [toRight, toLeft] : [toLeft, toRight]).filter((t) => t.width >= MIN_WIDTH),
+    ...(below >= MIN_BELOW
+      ? [{ at: 'below' as const, x: desk.x + desk.width - WIDTH, y: frame.y + frame.height + CLEAR, width: WIDTH }]
+      : []),
+  ]
+  // Only where no window is: the strip's corner holds whatever the player put there, and toasts drawn over it covered
+  // an open mail's subject and chat's title bar (verify-polish-w3e-r2).
+  return strips.find((t) => clearOf(t, shown)) ?? { at: 'bar', ...BAR_SPOT }
 }
 
 /** The top bar's gear popover while it is open, in stage pixels: it draws over the desk with the bar (z 2000). */
