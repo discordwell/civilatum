@@ -15,7 +15,7 @@ import { installKeys } from '../keys'
 import { amountOf, dayReceipt } from '../receipt'
 import { act as storeAct, getState, loadState } from '../store'
 import { BenchScreen } from './BenchScreen'
-import { Gauges, Yesterday, useGauges } from './Panels'
+import { GoalNote, Gauges, Receipts, Yesterday, useGauges } from './Panels'
 import { SECTIONS, sectionsOf } from './sections'
 import { DryRun, TagKey } from './Strap'
 import { benchKey, sleeves, tagNotes, terminalsTo } from './view'
@@ -321,6 +321,29 @@ describe("yesterday's money", () => {
     for (const l of slip.lines) expect(html).toContain(`<span>${l.label}</span><span>${amountOf(l)}</span>`)
     expect(html).toContain('GACHA, NET')
     expect(html).not.toContain('Earned')
+  })
+})
+
+describe("the strap's receipts", () => {
+  // Regression (verify-shell-w3e-r2, 2026-12-17): under the strap "Yesterday 3 jobs · 219 points · $159 · 1 bugs",
+  // beside a goal note of 267 POINTS and a slip of TOKENS −$194: the line counted the jobs done, and not the one still
+  // running when the stream ended, and did not say so.
+  it('count the jobs done and the ones still running, which add up to the day', () => {
+    const s = newGame(1)
+    playDay(s, makeBot(PROFILES.keys, 1))
+    dispatch(s, { type: 'clock/nextDay' })
+    const text = (el: ReactElement): string => renderToStaticMarkup(el).replace(/<[^>]+>/g, ' ')
+    const line = text(<Receipts s={s} index={0} />)
+    const done = /(\d+) jobs? done · ([\d,]+) points? · \$([\d,]+) · (\d+) new bugs?\./.exec(line)
+    const running = /(\d+) still running: ([\d,]+) points? · \$([\d,]+) so far\./.exec(line)
+    expect(done, line).not.toBeNull()
+    expect(running, line).not.toBeNull()
+    expect(line).not.toMatch(/\b1 (bugs|jobs|points)\b/)
+    const n = (x: string): number => Number(x.replace(/,/g, ''))
+    // Every job ran on this strap: its two parts are the goal note's points and money.
+    const note = /([\d,]+) POINTS · \$([\d,]+)/.exec(text(<GoalNote s={s} />))!
+    expect(Math.abs(n(done![2]!) + n(running![2]!) - n(note[1]!))).toBeLessThanOrEqual(1)
+    expect(Math.abs(n(done![3]!) + n(running![3]!) - n(note[2]!))).toBeLessThanOrEqual(1)
   })
 })
 

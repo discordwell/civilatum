@@ -189,14 +189,32 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
   )
 }
 
-/** Yesterday's work on this strap (harness.md 8: receipts under each strap). */
+const many = (n: number, one: string, more = `${one}s`): string => `${fmtInt(n)} ${Math.round(n) === 1 ? one : more}`
+
+/**
+ * Yesterday's work on this strap (harness.md 8: receipts under each strap): the jobs it finished, each whole, and the
+ * ones still running when the stream ended, which wait overnight. The goal note and the slip count the whole day, so
+ * the two parts here add up to them when every job ran on this strap (verify-shell-w3e-r2: "3 jobs · 219 points"
+ * beside 267 POINTS read as a mistake, and "1 bugs").
+ */
 export function Receipts({ s, index }: { s: GameState; index: number }) {
   const r = s.agents.yesterday?.byHarness[index + 1]
-  if (!r || r.jobs === 0) return <p className="bn-receipts bn-dim">No receipts from this strap yesterday.</p>
+  const running = s.agents.terminals.flatMap((t) => (t.job?.chip === index + 1 ? [t.job] : []))
+  const done = r?.jobs ?? 0
+  if (!r || (done === 0 && running.length === 0))
+    return <p className="bn-receipts bn-dim">No receipts from this strap yesterday.</p>
+  const parts: string[] = []
+  if (done > 0)
+    parts.push(`${many(done, 'job')} done · ${many(r.points, 'point')} · ${fmtMoney(r.cost)} · ${many(r.bugs, 'new bug')}.`)
+  if (running.length > 0) {
+    const points = running.reduce((a, j) => a + j.points, 0)
+    const cost = running.reduce((a, j) => a + j.cost, 0)
+    parts.push(`${fmtInt(running.length)} still running: ${many(points, 'point')} · ${fmtMoney(cost)} so far.`)
+  }
   return (
     <p className="bn-receipts">
-      <span>Yesterday</span>
-      {`${r.jobs} job${r.jobs === 1 ? '' : 's'} · ${fmtInt(r.points)} points · ${fmtMoney(r.cost)} · ${r.bugs} bugs`}
+      <span>Yesterday on this strap</span>
+      {parts.join(' ')}
     </p>
   )
 }
