@@ -120,23 +120,41 @@ function raise(d: DeskState, w: DeskWindow): void {
 }
 
 /**
- * The first spot for a w x h window clear of the frame and of every visible window: rows top to bottom, then columns
- * left to right. Null when there is none.
+ * The place a visible window was put on air from (its home), while it could go back there: off the frame, with no other
+ * visible window but `skip` in it. Nothing else lands there meanwhile (verify-desk-w3e-r1: chat put on air from its
+ * place, then Gacha Gamblor pushed off air into it, and when chat came off air it had nowhere to go and minimized, out
+ * of the player's sight).
+ */
+function kept(d: DeskState, o: DeskWindow, skip?: DeskWindow): Rect | null {
+  const h = o.home
+  if (!h || o.minimized || overlap(h, d.frame) > 0) return null
+  return d.windows.some((x) => x !== o && x !== skip && !x.minimized && overlap(x.rect, h) > 0) ? null : h
+}
+
+/** A visible window other than `skip` is at `at`, or kept the place (kept). */
+const taken = (d: DeskState, at: Rect, skip?: DeskWindow): boolean =>
+  d.windows.some((o) => {
+    if (o === skip || o.minimized) return false
+    const home = kept(d, o, skip)
+    return overlap(at, o.rect) > 0 || (home !== null && overlap(at, home) > 0)
+  })
+
+/**
+ * The first spot for a w x h window clear of the frame and of every visible window and kept place (taken): rows top
+ * to bottom, then columns left to right. Null when there is none.
  */
 export function firstFree(d: DeskState, w: number, h: number, skip?: DeskWindow): Rect | null {
   for (let r = 0; r + h <= ROWS; r++)
     for (let c = 0; c + w <= COLS; c++) {
       const at = { c, r, w, h }
-      if (overlap(at, d.frame) > 0) continue
-      if (d.windows.some((o) => o !== skip && !o.minimized && overlap(at, o.rect) > 0)) continue
+      if (overlap(at, d.frame) > 0 || taken(d, at, skip)) continue
       return at
     }
   return null
 }
 
-/** `at` is off the frame and no other visible window is there: a window put there covers nothing and shows whole. */
-const clearFor = (d: DeskState, w: DeskWindow, at: Rect): boolean =>
-  inGrid(at) && overlap(at, d.frame) === 0 && !d.windows.some((o) => o !== w && !o.minimized && overlap(at, o.rect) > 0)
+/** `at` is off the frame and not taken: a window put there covers nothing and shows whole. */
+const clearFor = (d: DeskState, w: DeskWindow, at: Rect): boolean => inGrid(at) && overlap(at, d.frame) === 0 && !taken(d, at, w)
 
 /**
  * Off air, somewhere it covers nothing and nothing covers it: the first of `prefer` (where it came from, its home)
@@ -378,8 +396,12 @@ function show(d: DeskState, pane: PaneId): string | null {
   const back = wasOnAir && took ? clip(old, d.frame) : null
   if (fits(back, minOf(primary.tabs)) && overlap(back, g.rect) === 0) primary.rect = back
   else if (wasOnAir) sendHome(d, primary)
-  else if (wasVisible) land(d, primary, old, primary.home)
-  else {
+  else if (wasVisible) {
+    // The two trade places: where the game was is not kept for it while the primary may go there.
+    g.home = null
+    land(d, primary, old, primary.home)
+    if (primary.minimized || overlap(primary.rect, old) === 0) g.home = old
+  } else {
     const home = primary.home && fit(primary.home, minOf(primary.tabs))
     if (home && overlap(home, d.frame) === 0) primary.rect = home
     primary.minimized = true
@@ -506,7 +528,7 @@ export function addPane(d: DeskState, pane: PaneId): void {
   if (windowOf(d, pane)) return
   const home = PANE_HOME[pane]
   const min = KINDS[kindOf(pane)].min
-  const clear = overlap(home, d.frame) === 0 && !d.windows.some((o) => !o.minimized && overlap(home, o.rect) > 0)
+  const clear = overlap(home, d.frame) === 0 && !taken(d, home)
   const at = clear ? home : (firstFree(d, home.w, home.h) ?? firstFree(d, min.w, min.h))
   const w: DeskWindow = { id: d.nextId++, rect: { ...(at ?? home) }, tabs: [pane], active: pane, z: 0, minimized: !at, home: null }
   raise(d, w)

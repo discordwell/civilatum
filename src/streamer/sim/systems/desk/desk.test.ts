@@ -292,6 +292,21 @@ describe('putting things on air', () => {
     }
   })
 
+  // verify-desk-w3e-r1: in the Wide layout chat went on air, Gacha Gamblor was pushed off air into chat's place, and
+  // when Alt+8 took chat off air it had nowhere to go and minimized.
+  it('keeps the place a window went on air from, so it goes back there', () => {
+    const s = newGame()
+    for (const p of ['roblox', 'term:2', 'term:3'] as const) addPane(s, p)
+    act(s, { type: 'desk/preset', slot: 3 }) // Wide: Gacha fills an 8-column frame, chat at 8,4
+    const chatAt = rectOf(s, 'chat')
+    act(s, { type: 'desk/air', pane: 'chat', zone: 'fill' })
+    act(s, { type: 'desk/air', pane: 'term:3', zone: 'top' })
+    act(s, { type: 'desk/show', pane: 'roblox' })
+    expect(windowOf(s.desk, 'chat')!.minimized).toBe(false)
+    expect(rectOf(s, 'chat')).toEqual(chatAt)
+    expect(overlapsAny(s, 'chat')).toEqual([])
+  })
+
   it('swaps a game already on air in a smaller slot with the primary', () => {
     const s = newGame()
     act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 8, h: 8 } })
