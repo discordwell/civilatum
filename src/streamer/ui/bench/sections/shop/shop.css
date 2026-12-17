@@ -184,9 +184,9 @@
 /* The worker cap ladder: a row per rung, each with its own button, so buying one moves nothing under the pointer. */
 .sm-shop-card .rung-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   padding-top: 8px;
   border-top: 1px solid var(--sm-line);
   color: var(--sm-text-3);
@@ -207,7 +207,6 @@
 .sm-shop-card .rung-row .sm-shop-buy,
 .sm-shop-card .rung-row .sm-shop-owned {
   flex: none;
-  align-self: center;
   height: 28px;
   font-size: var(--t-12) !important;
 }
