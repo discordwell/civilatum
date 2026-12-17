@@ -79,7 +79,8 @@ export function SayRow({ focused }: { focused: boolean }) {
     <div className={`sm-say${focused ? ' focus' : ''}${talking ? ' talking' : ''}`} data-say>
       <span className="sm-say-mouth">
         <MicBars level={micOff ? 0 : v.voice.level} talking={talking} bars={3} height={12} />
-        {talking ? 'Talking' : 'Say'}
+        {/* (verify-keysplay-w3e-r1) A call-out takes the row's width, on one line: the green bars say talking. */}
+        {called === null && (talking ? 'Talking' : 'Say')}
       </span>
       <span className="sm-say-line">
         {called !== null ? (
@@ -102,7 +103,8 @@ export function SayRow({ focused }: { focused: boolean }) {
       </span>
       {chars > 0 && <kbd className={`sm-key${full ? ' ready' : ''}`}>{full ? '↵ say it' : '↵'}</kbd>}
       {air > 0 && <i className="sm-say-air" style={{ width: `${Math.min(100, (air / AIR_MAX) * 100)}%` }} />}
-      {shout && (
+      {/* One thing said at a time: during a call-out the face key's word would lie over the line (the face reacts). */}
+      {shout && called === null && (
         <b key={shout.n} className={`sm-say-shout ${shout.mood}`}>
           {shout.word}
         </b>

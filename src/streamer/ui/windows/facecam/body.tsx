@@ -47,27 +47,31 @@ export default function FacecamBody({ cells }: BodyProps) {
   return (
     <div className={`sm-facecam${cells.w * cells.h >= 9 ? ' big' : ''}`} data-expr={v.expr}>
       <XqcFace className="sm-face" pose={pose} mood={mood} voice={{ talk, yell }} label={`This is you: ${LABEL[v.expr]}`} />
-      {called !== null ? (
-        <span className="sm-face-says" data-callout>
-          {called}
-        </span>
-      ) : (
-        deadAir && <span className="sm-face-dots">...</span>
-      )}
-      {(hint || talkHint) && (
-        <span className="sm-face-hint">
-          {hint && (
-            <>
-              <kbd className="sm-key">=</kbd> grin <kbd className="sm-key">-</kbd> rage
-            </>
-          )}
-          {talkHint && (
-            <>
-              <kbd className="sm-key">T</kbd> talk
-            </>
-          )}
-        </span>
-      )}
+      {/* (verify-keysplay-w3e-r1) One band across the top: the keys' hint at its left, the bubble at its right or,
+          too wide to sit beside it, under it. The bubble used to lie under the hint. */}
+      <div className="sm-face-top">
+        {(hint || talkHint) && (
+          <span className="sm-face-hint">
+            {hint && (
+              <>
+                <kbd className="sm-key">=</kbd> grin <kbd className="sm-key">-</kbd> rage
+              </>
+            )}
+            {talkHint && (
+              <>
+                <kbd className="sm-key">T</kbd> talk
+              </>
+            )}
+          </span>
+        )}
+        {called !== null ? (
+          <span className="sm-face-says" data-callout>
+            {called}
+          </span>
+        ) : (
+          deadAir && <span className="sm-face-dots">...</span>
+        )}
+      </div>
       <span className="sm-face-tag" data-expr={v.expr}>
         {LABEL[v.expr]}
       </span>

@@ -409,7 +409,13 @@
   background: var(--sm-good);
   transition: width 120ms linear;
 }
-/* A call-out on the air (T while a game has the keys): said whole at once. */
+/* A call-out on the air (T while a game has the keys): said whole at once, on one line. */
+.sm-say-line .sm-say-called {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sm-say-called b {
   color: var(--sm-good);
   font-weight: 800;

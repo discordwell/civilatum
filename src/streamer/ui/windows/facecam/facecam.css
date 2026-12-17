@@ -53,10 +53,20 @@
   border-radius: 6px;
   background: rgba(6, 15, 18, 0.7);
 }
-.sm-face-hint {
+/* The top band: the keys' hint at the left, the bubble at the right; a bubble with no room beside the hint wraps under
+   it, so neither lies over the other. */
+.sm-face-top {
   position: absolute;
   left: 8px;
+  right: 10px;
   top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+.sm-face-hint {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -77,9 +87,7 @@
 }
 /* Dead air: the speech bubble with nothing in it. */
 .sm-face-dots {
-  position: absolute;
-  right: 14px;
-  top: 12px;
+  margin: 4px 4px 0 auto;
   padding: 2px 10px 6px;
   border-radius: 12px 12px 12px 3px;
   background: #fff;
@@ -92,10 +100,8 @@
 }
 /* A call-out: the bubble says the line (the broadcast hears it). */
 .sm-face-says {
-  position: absolute;
-  right: 10px;
-  top: 10px;
-  max-width: calc(100% - 20px);
+  margin: 2px 0 0 auto;
+  max-width: 100%;
   padding: 4px 9px 5px;
   border-radius: 12px 12px 12px 3px;
   background: #fff;
@@ -115,9 +121,8 @@
   }
 }
 .sm-facecam.big .sm-face-says {
+  margin: 8px 8px 0 auto;
   font-size: var(--t-18);
-  right: 18px;
-  top: 16px;
 }
 .sm-facecam.big .sm-face-tag {
   height: 28px;
@@ -126,9 +131,8 @@
   bottom: 14px;
 }
 .sm-facecam.big .sm-face-dots {
+  margin: 12px 14px 0 auto;
   font-size: var(--t-36);
-  right: 24px;
-  top: 20px;
 }
 /* The facecam part page draws each face in a sample of its window body. */
 .sm-face-sample {
