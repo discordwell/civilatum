@@ -169,10 +169,18 @@ export const DAY_RECEIPT = {
 /** When a won ending fits: early (published by day 4), late (day 11 or later), or a feat of the run. */
 export type EndingWhen = 'early' | 'late' | 'collab' | 'whale' | 'ramen' | 'mainCharacter'
 
+/**
+ * How far VIBESLOP got, for a lost run's words: nothing past the Baseplate, some builds (CAR GAME to Trail West), or
+ * Last Exit on its way. A lost ending with none fits any. Regression (play-w3d, 2026-12-17): "One build, very well
+ * lit" ended a run that never built anything.
+ */
+export type EndingBuilt = 'none' | 'part' | 'nearly'
+
 export interface EndingText {
   title: string
   text: string
   when?: EndingWhen
+  built?: EndingBuilt
 }
 
 export const WON_ENDINGS: readonly EndingText[] = [
@@ -230,9 +238,19 @@ export const WON_ENDINGS: readonly EndingText[] = [
 /** Three dead streams in a row (economy.md: "Lose: the channel died"). */
 export const DEAD_ENDINGS: readonly EndingText[] = [
   {
-    title: 'Chat Left',
-    text: 'Three streams in a row, chat left before midnight. The agents kept building. Nobody watched. VIBESLOP is '
-      + 'still a folder.',
+    title: 'Chat Left', built: 'none',
+    text: 'Three streams in a row, chat left before midnight. Nobody watched, and nothing was built to watch. '
+      + 'VIBESLOP is still a folder.',
+  },
+  {
+    title: 'Chat Left', built: 'part',
+    text: 'Three streams in a row, chat left before midnight. The agents kept building anyway. VIBESLOP is {pct}% '
+      + 'built and nobody saw it.',
+  },
+  {
+    title: 'Chat Left', built: 'nearly',
+    text: 'Three streams in a row, chat left before midnight, with Last Exit {pct}% built. The storm was coming. '
+      + 'Chat did not wait for it.',
   },
   {
     // (user, 2026-12-14) "This is streaming." The owner's words for the empty stream box.
@@ -248,19 +266,51 @@ export const DEAD_ENDINGS: readonly EndingText[] = [
 /** Day 20 ended without publishing (economy.md: "Chat moved on."). */
 export const SEASON_ENDINGS: readonly EndingText[] = [
   {
-    title: 'Chat Moved On',
+    // "and remember, don't use your brain. use AI. bye." (prompts.md 4.41).
+    title: 'Season Over', built: 'none',
+    text: 'Twenty days of streaming and VIBESLOP is still an empty baseplate. Chat had a great time. Remember: '
+      + 'don\'t use your brain. Use AI. Bye.',
+  },
+  {
+    title: 'Just Chatting', built: 'none',
+    text: 'Twenty days, {fans} fans, not one line of VIBESLOP. Best stream on the platform. Worst game studio.',
+  },
+  {
+    // "next game" (prompts.md 2.28).
+    title: 'Next Game', built: 'none',
+    text: 'Twenty days, no game. You open a new folder called VIBESLOP 2. VIBESLOP 1 is also empty.',
+  },
+  {
+    title: 'Chat Moved On', built: 'part',
     text: 'Day 20. The game is {pct}% built. Chat moved on to a new streamer who also vibe codes. He makes no '
       + 'mistakes.',
   },
   {
     // "and remember, don't use your brain. use AI. bye." (prompts.md 4.41).
-    title: 'Season Over',
-    text: 'Twenty days and {spent} in tokens. One build, very well lit. Remember: don\'t use your brain. Use AI. Bye.',
+    title: 'Season Over', built: 'part',
+    text: 'Twenty days and {spent} in tokens for a game {pct}% built. Very well lit, though. Remember: don\'t use '
+      + 'your brain. Use AI. Bye.',
   },
   {
     // "You're fired. No, you're rehired." (xqcstack, prompts.md 9.14); "next game" (prompts.md 2.28).
-    title: 'Next Game',
+    title: 'Next Game', built: 'part',
     text: 'Twenty days, no launch. You open a new folder called VIBESLOP 2 and rehire everyone. Nobody asked them.',
+  },
+  {
+    title: 'So Close', built: 'nearly',
+    text: 'Day 20 ended with Last Exit {pct}% built. Like the family in it, you were one stretch of road from safety.',
+  },
+  {
+    // "and remember, don't use your brain. use AI. bye." (prompts.md 4.41).
+    title: 'Season Over', built: 'nearly',
+    text: 'Twenty days and {spent} in tokens. Last Exit is {pct}% built and very well lit. Remember: don\'t use your '
+      + 'brain. Use AI. Bye.',
+  },
+  {
+    // "You're fired. No, you're rehired." (xqcstack, prompts.md 9.14); "next game" (prompts.md 2.28).
+    title: 'Next Game', built: 'nearly',
+    text: 'Twenty days, no launch, {pct}% of a real game. You open a folder called VIBESLOP 2 and rehire everyone. '
+      + 'Nobody asked them.',
   },
 ]
 

@@ -148,6 +148,30 @@ describe('the endings', () => {
     expect(draw(lost)).toContain('Chat moved on.')
   })
 
+  // Regression (play-w3d, 2026-12-17): a run that lost the season with 0% built ended on "One build, very well lit".
+  it('end a lost run with words that fit how far the build got', () => {
+    const lost = fixtureState('lost')
+    for (const lostBy of ['season', 'channel'] as const)
+      for (const [tier, band] of [[0, 'none'], [3, 'part'], [5, 'nearly'], [6, 'nearly']] as const) {
+        const said = new Set<string>()
+        for (let seed = 0; seed < 12; seed++) {
+          Object.assign(lost, { seed })
+          Object.assign(lost.clock, { lostBy })
+          Object.assign(lost.build, { tier })
+          const e = pickEnding(lost)
+          expect(e.built === undefined || e.built === band, `${lostBy}, tier ${tier}: ${e.title}`).toBe(true)
+          said.add(e.text)
+        }
+        expect(said.size, `${lostBy}, tier ${tier}`).toBeGreaterThan(1)
+      }
+    Object.assign(lost.clock, { lostBy: 'season' })
+    Object.assign(lost.build, { tier: 0 })
+    for (let seed = 0; seed < 12; seed++) {
+      Object.assign(lost, { seed })
+      expect(draw(lost)).not.toMatch(/One build|kept building|Last Exit/)
+    }
+  })
+
   it('keep to 45 words outside the score panel', () => {
     for (const s of [won(3), won(7), won(12), fixtureState('lost')]) {
       const words = wordsOutsidePanels(renderToStaticMarkup((loadState(s), <EndingScreen />)))

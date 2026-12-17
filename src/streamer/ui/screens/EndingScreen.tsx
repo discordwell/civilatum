@@ -34,12 +34,21 @@ function feats(s: GameState): EndingWhen[] {
   return out
 }
 
-/** The ending's title and words: the first kind that fits, one of its lines by the run's seed. */
+/** How far the build got, for a lost run's words: nothing past the Baseplate, some builds, or Last Exit on its way. */
+export const builtBand = (s: GameState): NonNullable<EndingText['built']> =>
+  s.build.tier === 0 ? 'none' : s.build.tier >= 5 ? 'nearly' : 'part'
+
+/**
+ * The ending's title and words: the first kind that fits, one of its lines by the run's seed. A lost run's words fit
+ * how far the build got.
+ */
 export function pickEnding(s: GameState): EndingText {
   const kind = endingKind(s)
+  const built = builtBand(s)
+  const fits = (e: EndingText): boolean => e.built === undefined || e.built === built
   const pool =
-    kind === 'channel' ? DEAD_ENDINGS
-    : kind === 'season' ? SEASON_ENDINGS
+    kind === 'channel' ? DEAD_ENDINGS.filter(fits)
+    : kind === 'season' ? SEASON_ENDINGS.filter(fits)
     : kind !== 'onTime' ? WON_ENDINGS.filter((e) => e.when === kind)
     : (feats(s).map((f) => WON_ENDINGS.filter((e) => e.when === f)).find((x) => x.length > 0)
       ?? WON_ENDINGS.filter((e) => e.when === undefined))
