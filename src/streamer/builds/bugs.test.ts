@@ -8,7 +8,7 @@ import { clockText } from './hudText'
 import { BUILDS, TIERS } from './ladder'
 import { qYaw, type Vec3 } from './math'
 import { reportBug, reportable, startPlaytest } from './playtest'
-import { BoxList, CAM_CORNER, coverToPicture, fallHole, mirrorRect, pictureOf, project, shownPx } from './picture'
+import { BoxList, CAM_CORNER, fallHole, mirrorRect, picture, pictureOf, project, shownPx } from './picture'
 import { STRIDE, buildScene, type Scene } from './render/scene'
 import { cloudShapes } from './shapes'
 import { afterPacking, frame, hold, play, type Box, type Script } from './testkit'
@@ -486,16 +486,39 @@ it.each([
 })
 
 // verify-buildsfix-w3c-r1: in the full game the desk's facecam sits over the Roblox window's top right, and the engine
-// counted what it hides. What lies over the picture (DriveInput.cover, in the engine's picture's pixels) hides it.
+// counted what it hides. What lies over the picture (DriveInput.screen's covers, in the window's pixels) hides it.
 it('a cloud the facecam covers is not on screen, and shows again once the cover goes', () => {
-  const all = { x: 0, y: 0, w: 590, h: 400 }
+  const all = { w: 590, h: 400, covers: [{ x: 0, y: 0, w: 590, h: 400 }] }
   const s = startPlaytest({ tier: 5, seed: 215, bugs: ['cloudsFall'] })
-  for (let i = 0; i < 60 * 30 && s.t < 6; i++) step(s, { ...botInput(s), cover: all })
+  for (let i = 0; i < 60 * 30 && s.t < 6; i++) step(s, { ...botInput(s), screen: all })
   expect(s.seen.cloudsFall).toBeUndefined()
-  for (let i = 0; i < 60 * 3 && !bugsOnScreen(s).includes('cloudsFall'); i++) step(s, { ...botInput(s), cover: null })
+  for (let i = 0; i < 60 * 3 && !bugsOnScreen(s).includes('cloudsFall'); i++) step(s, { ...botInput(s), screen: null })
   expect(bugsOnScreen(s)).toContain('cloudsFall')
-  // A facecam over the top right of an 818x480 window lies over the engine's 590x400 picture's top right.
-  expect(coverToPicture({ x: 590, y: 0, w: 228, h: 200 }, 818, 480)).toEqual({ x: 295 + 181 * (400 / 480), y: 0, w: 190, h: 200 * (400 / 480) })
+})
+
+// builds-open-defects: opaque HUD panels drawn over the picture (the gauges, the family row, toasts) were not cover,
+// so a bug showing only under one counted. The view passes each as a cover, as it does the facecam: two panels that
+// between them lie over the whole picture hide the cloud, as the facecam over all of it did.
+it('a cloud under the HUD panels the view passes is not on screen', () => {
+  const panels = { w: 590, h: 400, covers: [{ x: 0, y: 0, w: 590, h: 210 }, { x: 0, y: 200, w: 590, h: 200 }] }
+  const s = startPlaytest({ tier: 5, seed: 215, bugs: ['cloudsFall'] })
+  for (let i = 0; i < 60 * 30 && s.t < 6; i++) step(s, { ...botInput(s), screen: panels })
+  expect(s.seen.cloudsFall).toBeUndefined()
+  // With the top panel gone, the cloud in the top of the picture shows again.
+  for (let i = 0; i < 60 * 3 && !bugsOnScreen(s).includes('cloudsFall'); i++) {
+    step(s, { ...botInput(s), screen: { w: 590, h: 400, covers: [panels.covers[1]!] } })
+  }
+  expect(bugsOnScreen(s)).toContain('cloudsFall')
+})
+
+// builds-open-defects: the engine reckoned visibility at 590x400 only, so other windows drifted by a few ticks. It
+// reckons in the window the view says it draws in.
+it('reckons what shows in the window the picture is drawn in', () => {
+  const s = startPlaytest({ tier: 5, seed: 215, bugs: [] })
+  step(s, { ...botInput(s), screen: { w: 840, h: 535, covers: [] } })
+  expect(picture(s)).toMatchObject({ w: 840, h: 535 })
+  step(s, { ...botInput(s), screen: null })
+  expect(picture(s)).toMatchObject({ w: 590, h: 400 })
 })
 
 // verify-builds-w2-r1 found fallThrough counted only once the car was 0.5 m under the floor, 0.4 to 1.1 s after the

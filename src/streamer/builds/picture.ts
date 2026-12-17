@@ -2,7 +2,7 @@ import { chaseAim, hasRearCam, underWater, type Camera } from './camera'
 import { configOf, floorGone, has, on } from './core'
 import { add, cross, len, lerp, lerp3, norm, rotate, scale, sub, type Quat, type Vec3 } from './math'
 import { carShapes, cloudShapes, propShapes, rampShapes, type Emit, type MarkTag } from './shapes'
-import type { Cover, DriveState, WorldKind } from './types'
+import type { Cover, DriveState, Screen, WorldKind } from './types'
 import { LOT, PLATE, WATER_Y, riverDepth, roadX, terrainHeight } from './world'
 
 // The picture, as the engine owns it: where the camera is, how far the fog lets you see, where the rear-view mirror
@@ -13,10 +13,11 @@ import { LOT, PLATE, WATER_Y, riverDepth, roadX, terrainHeight } from './world'
 // longer do). A sixth was a cloud counted behind the storm's ceiling, when nothing in front was taken off.
 
 /**
- * The Roblox window the engine reckons in, in CSS pixels: the 590x400 the verifiers play at, between the 464x304 early
- * pane and the 840x535 late one. The picture's width only widens or narrows its sides.
+ * The window the engine reckons in when no window says otherwise (a playtest with no screen: the sim's, a test's), in
+ * CSS pixels: the 590x400 the verifiers play at, between the 464x304 early pane and the 840x535 late one, with nothing
+ * over it. A view passes its own (DriveInput.screen), so a bug counts by the picture that window shows.
  */
-export const PICTURE = { w: 590, h: 400 }
+export const PICTURE: Screen = { w: 590, h: 400, covers: [] }
 
 /** The cam corner the facecam may cover, top right (look.md); BuildView.css has it as --cam-w and --cam-h. */
 export const CAM_CORNER = { w: 228, h: 200 }
@@ -435,8 +436,8 @@ export interface Picture {
   covers: Rect[]
 }
 
-/** A picture of a w x h window seen through these cameras and this fog, with `cover` (its pixels) over it. */
-export function pictureOf(w: number, h: number, camera: Camera, mirror: Camera | null, fog: Picture['fog'], cover: Cover | null = null): Picture {
+/** A picture of a w x h window seen through these cameras and this fog, with `covers` (its pixels) over it. */
+export function pictureOf(w: number, h: number, camera: Camera, mirror: Camera | null, fog: Picture['fog'], covers: readonly Cover[] = []): Picture {
   const r = mirrorRect(w, h)
   return {
     w,
@@ -447,28 +448,13 @@ export function pictureOf(w: number, h: number, camera: Camera, mirror: Camera |
     main: viewProj(camera, w / h),
     back: mirror ? viewProj(mirror, r.w / r.h) : null,
     mirrorAt: [r.x, r.y, r.x + r.w, r.y + r.h],
-    covers: cover ? [[cover.x, cover.y, cover.x + cover.w, cover.y + cover.h]] : [],
+    covers: covers.map((c) => [c.x, c.y, c.x + c.w, c.y + c.h] as Rect),
   }
 }
 
-/** The picture this tick, at the size the engine reckons in. */
+/** The picture this tick, in the window it is drawn in (DriveInput.screen). */
 export function picture(s: DriveState): Picture {
-  return pictureOf(PICTURE.w, PICTURE.h, pictureCamera(s), mirrorCamera(s), pictureFog(s), s.cover)
-}
-
-/**
- * A rectangle over a w x h window, in the engine's picture: the two see the same height of the world, so heights
- * scale and the middles line up; a window wider than the picture shows more at its sides.
- */
-export function coverToPicture(c: Cover, w: number, h: number): Cover {
-  const k = PICTURE.h / h
-  return { x: PICTURE.w / 2 + (c.x - w / 2) * k, y: c.y * k, w: c.w * k, h: c.h * k }
-}
-
-/** The other way: a rectangle over the engine's picture, over a w x h window. */
-export function coverFromPicture(c: Cover, w: number, h: number): Cover {
-  const k = h / PICTURE.h
-  return { x: w / 2 + (c.x - PICTURE.w / 2) * k, y: c.y * k, w: c.w * k, h: c.h * k }
+  return pictureOf(s.screen.w, s.screen.h, pictureCamera(s), mirrorCamera(s), pictureFog(s), s.screen.covers)
 }
 
 type Rect = [number, number, number, number]

@@ -6,7 +6,9 @@
 
    Each thing to read has its own lane, so none covers another: the build's readout top left (and Last Exit's mirror
    top centre), toasts in the band under them, the car in the middle, a stop card above the bottom row, the family's
-   lines just over their names, and gauges and names along the bottom. */
+   lines just over their names, and gauges and names along the bottom. A window that keeps a strip along its bottom
+   for its own controls (the Roblox window's Report a bug and Stop) sets --floor to its height on an ancestor, and the
+   bottom row sits above it. */
 
 .bv {
   position: relative;
@@ -126,6 +128,56 @@
   text-shadow: 0.08em 0.08em 0 #ff5a1f;
   font-variant-numeric: tabular-nums;
 }
+/* A score that moves: each new one pops in. */
+.bv-stunt-score {
+  animation: bv-score-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+  transform-origin: 0 50%;
+}
+/* It flashes and swells a little, within the gap round it. */
+@keyframes bv-score-pop {
+  from {
+    transform: scale(1.1);
+    color: #ffffff;
+    text-shadow: 0 0 0.25em #ffd15c, 0.08em 0.08em 0 #ff5a1f;
+  }
+}
+/* The bar toward the target, and the time left beside it. */
+.bv-stunt-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 0.35em;
+}
+.bv-stunt-row .bv-stunt-time {
+  margin-top: 0;
+}
+/* How far the score is toward clearing the build, under it. */
+.bv-stunt-goal {
+  position: relative;
+  width: max-content;
+  min-width: 8em;
+  padding: 0.1em 0.6em;
+  border: 0.12em solid #3a1407;
+  background: rgba(58, 20, 7, 0.55);
+  transform: skewX(-12deg);
+  white-space: nowrap;
+}
+.bv-stunt-goal i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(#ffd15c, #ff7a1f);
+}
+.bv-stunt-goal span {
+  position: relative;
+  display: block;
+  text-align: center;
+  font-size: 1em;
+  color: #fff;
+  text-shadow: 0.07em 0.07em 0 #3a1407;
+}
+.bv-stunt-goal.bv-done i {
+  background: linear-gradient(#7dffa8, #22c97a);
+}
 .bv-stunt-time {
   margin-top: 0.3em;
   font-size: 1.15em;
@@ -146,7 +198,7 @@
 .bv-trick {
   position: absolute;
   left: 50%;
-  bottom: 7%;
+  bottom: calc(7% + var(--floor, 0px));
   width: max-content;
   max-width: 92%;
   transform: translateX(-50%) rotate(-4deg);
@@ -241,7 +293,7 @@
 .bv-trail-supplies {
   position: absolute;
   left: 2%;
-  bottom: 3%;
+  bottom: calc(3% + var(--floor, 0px));
   width: 26%;
   min-width: 10em;
   padding: 0.5em 0.7em;
@@ -256,7 +308,7 @@
 .bv-faces {
   position: absolute;
   right: 2%;
-  bottom: 3%;
+  bottom: calc(3% + var(--floor, 0px));
   display: flex;
   gap: 0.35em;
 }
@@ -289,16 +341,19 @@
 }
 
 /* ---- Last Exit: the finished game's gauges */
-/* A dark glass plate under the readout, so it reads over a white cloud or the storm's flash: verify-builds-w2-r3 found
+/* A dark plate under the readout, so it reads over a white cloud or the storm's flash: verify-builds-w2-r3 found
    a falling cloud behind the white type made "m from home" unreadable. The plate's padding sits outside the 2% margin,
-   so the type stays where the mirror's sums (picture.ts mirrorRect) expect it. */
+   so the type stays where the mirror's sums (picture.ts mirrorRect) expect it.
+   Every panel the engine counts as cover (Hud.tsx COVER: this plate, the gauges, the family's names, the subtitle,
+   the toasts) is 0.9 dark, so what it covers is hidden: at 0.55 a fallen cloud under the gauges showed through as a
+   white smudge that B was told was not there (verify-builds2-w3e-r1). */
 .bv-exit-dist {
   position: absolute;
   left: calc(2% - 0.2em);
   top: calc(2.5% - 0.1em);
   padding: 0.1em 0.2em 0.25em;
   border-radius: 0.4em;
-  background: rgba(10, 10, 16, 0.55);
+  background: rgba(10, 10, 16, 0.9);
   text-shadow: 0 0 2px #000, 0 1px 6px rgba(0, 0, 0, 0.6);
 }
 .bv-exit-dist b {
@@ -350,19 +405,20 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.75;
+  /* A dark rim, so the label reads over a fallen white cloud as over the road (builds-open-defects). */
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 0 0.2em #000, 0 0 0.45em rgba(0, 0, 0, 0.8), 0.06em 0.06em 0 #000;
 }
 .bv-exit-gauges {
   position: absolute;
   left: 2%;
-  bottom: 3%;
+  bottom: calc(3% + var(--floor, 0px));
   width: 30%;
   min-width: 12em;
   box-sizing: border-box;
   padding: 0.35em 0.7em;
   border-radius: 0.5em;
-  background: rgba(10, 8, 14, 0.55);
-  backdrop-filter: blur(4px);
+  background: rgba(10, 8, 14, 0.9);
 }
 .bv-exit-sub .bv-exit-time {
   font: 600 1em 'Martian Mono Variable', ui-monospace, monospace;
@@ -437,14 +493,14 @@
 .bv-exit-family {
   position: absolute;
   right: 2%;
-  bottom: 3%;
+  bottom: calc(3% + var(--floor, 0px));
   display: flex;
   gap: 0.35em;
 }
 .bv-exit-family span {
   padding: 0.15em 0.5em;
   border-radius: 1em;
-  background: rgba(10, 8, 14, 0.6);
+  background: rgba(10, 8, 14, 0.9);
   font-size: 1em;
   font-weight: 700;
 }
@@ -530,7 +586,7 @@
 .bv-card {
   position: absolute;
   left: 2%;
-  bottom: calc(3% + 4.6em);
+  bottom: calc(3% + var(--floor, 0px) + 4.6em);
   width: min(30em, calc(96% - var(--cam-w)));
   box-sizing: border-box;
   padding: 0.8em 1em 0.9em;
@@ -543,7 +599,7 @@
 }
 .bv-lastExitBeta .bv-card,
 .bv-lastExit .bv-card {
-  bottom: calc(3% + 7.2em);
+  bottom: calc(3% + var(--floor, 0px) + 7.2em);
   background: rgba(14, 10, 16, 0.92);
   color: #f3e8e2;
   font-family: 'Archivo Variable', system-ui, sans-serif;
@@ -603,8 +659,11 @@
 .bv-pack {
   position: absolute;
   left: 2.5%;
-  bottom: 3%;
+  bottom: calc(3% + var(--floor, 0px));
   --cell: min(9cqh, 6.5cqw);
+  /* As wide as the trunk (six cells and its border): the lines above and below it wrap to that. */
+  box-sizing: content-box;
+  width: calc(var(--cell) * 6 + 4px);
   padding: 0.7em 1em 0.8em;
   border-radius: 0.6em;
   background: rgba(16, 12, 18, 0.86);
@@ -625,7 +684,6 @@
 .bv-pack-keys,
 .bv-pack-queue {
   margin: 0.25em 0 0.4em;
-  max-width: calc(var(--cell) * 6.2);
   font-size: 1em;
   line-height: 1.3;
 }
@@ -633,11 +691,16 @@
 .bv-pack-queue {
   opacity: 0.85;
 }
+/* Each key and what it does stay together, and the four wrap inside the panel's width (the trunk's). */
+.bv-pack-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15em 0.6em;
+}
 .bv-pack-keys kbd {
   margin-right: 0.25em;
 }
 .bv-pack-keys span {
-  margin-right: 0.6em;
   white-space: nowrap;
 }
 .bv-pack-grid {
@@ -670,6 +733,11 @@
 }
 .bv-pack-item.bv-person {
   outline: 2px dashed #ffd15c;
+}
+/* A thing one cell wide and longer than that is labelled along its length: a turned Toolbox, one cell across, broke
+   its name as "Toolbo/x" (verify-builds2-w3e-r1). */
+.bv-pack-item.bv-tall {
+  writing-mode: vertical-rl;
 }
 .bv-pack-said {
   margin-top: 0.2em;
@@ -709,14 +777,14 @@
 .bv-subtitle {
   position: absolute;
   left: 65%;
-  bottom: calc(3% + 2.2em);
+  bottom: calc(3% + var(--floor, 0px) + 2.2em);
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(62% - 1em);
   margin: 0;
   padding: 0.2em 0.7em;
   border-radius: 0.3em;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.9);
   font-size: 1em;
   line-height: 1.25;
   text-align: center;
@@ -740,7 +808,7 @@
 .bv-toasts div {
   padding: 0.15em 0.7em;
   border-radius: 0.3em;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.9);
   font-size: 1em;
   font-weight: 700;
   line-height: 1.25;
@@ -754,18 +822,18 @@
 .bv-baseplate .bv-toasts,
 .bv[data-phase='title'] .bv-toasts {
   top: auto;
-  bottom: 4%;
+  bottom: calc(4% + var(--floor, 0px));
 }
 .bv-carGame .bv-toasts div,
 .bv-baseplate .bv-toasts div {
   font-family: 'Courier New', monospace;
   border-radius: 0;
-  background: rgba(40, 40, 40, 0.7);
+  background: rgba(40, 40, 40, 0.9);
 }
 .bv-over {
   position: absolute;
   left: 50%;
-  bottom: 4%;
+  bottom: calc(4% + var(--floor, 0px));
   transform: translateX(-50%);
   width: min(28em, 86%);
   padding: 0.9em 1.1em;
@@ -801,6 +869,11 @@
   visibility: hidden;
   animation: none;
 }
+/* The end card has the bottom row to itself: the gauges and names of a drive that is over poked out round its left and
+   right edges (verify-builds2-w3e-r1). */
+.bv[data-phase='over'] :is(.bv-exit-gauges, .bv-exit-family, .bv-trail-supplies, .bv-faces, .bv-subtitle) {
+  visibility: hidden;
+}
 .bv-baseplate .bv-over {
   font-family: 'Courier New', monospace;
   background: rgba(30, 30, 30, 0.85);
@@ -832,6 +905,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bv-stunt-score,
   .bv-trick,
   .bv-card,
   .bv-over {

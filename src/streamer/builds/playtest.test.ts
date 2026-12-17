@@ -117,7 +117,9 @@ describe('a playtest', () => {
       },
     })
     const kinds = new Set(playtestReport(s).moments.map((m) => m.kind))
-    expect(kinds).toEqual(new Set(['gag', 'filed', 'trick', 'goal']))
+    for (const k of ['gag', 'filed', 'trick', 'goal'] as const) expect(kinds).toContain(k)
+    // The bot may meet a tree on a corner after a long jump (a crash); it makes no false reports.
+    expect([...kinds].filter((k) => !['gag', 'filed', 'trick', 'goal', 'crash'].includes(k))).toEqual([])
     // Floored into the side of the bus from 20 m away.
     const bus = play(3, [], 3, hold({ throttle: 1 }), {
       setup: (x) => {

@@ -147,6 +147,20 @@ const LOT_RAMPS: Ramp[] = [
   { x: -5, z: 5, y: 0, width: 10, length: 20, height: 8, yaw: 0 },
 ]
 /**
+ * Flip Lot's landing targets, painted where a flip off each side of the loop first touches down (the bot's and the
+ * keyboard driver's, keyboard.check.ts): a flip or a roll landed on one pays BULLSEYE. Something to aim at, so the lot reads as a place to do
+ * tricks (play-w3d: "an almost empty orange screen with a small car").
+ */
+export const LOT_PADS: readonly { x: number; z: number }[] = [
+  { x: -39, z: 33 },
+  { x: 44, z: 56 },
+  { x: 47, z: -38 },
+  { x: -23, z: -46 },
+]
+/** A landing target's radius, metres: the car's middle inside it. */
+export const PAD_RADIUS = 4.5
+
+/**
  * Trail West opens with a jump 6 s in, not 10 s of road, and has another between the first stop and the river, so the
  * trip never goes quiet for long.
  */

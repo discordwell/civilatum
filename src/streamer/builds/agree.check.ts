@@ -5,12 +5,14 @@
 //   npx tsx src/streamer/builds/agree.check.ts [--tiers 1-6] [--seeds 1-8] [--secs 40] [--sets single,all,half,wild]
 //                                              [--bugs cloudsFall,...] [--size 590x400] [--cover x,y,w,h] [--quiet]
 //
-// The engine reckons at 590x400; another --size shows how far a window of that size drifts from it. --cover puts the
-// facecam over the picture (in its 590x400 pixels; the desk's cam corner is 362,0,228,200).
-// Sets: each bug alone, every bug of the build at once, two halves, and every bug under a wild driver. --bugs keeps the playtests with one of those bugs
-// and reports only those. --quiet prints the summary only. Exit code 1 when any tick disagrees.
+// --size is the window the playtests are drawn in, which the engine reckons in too. --cover puts the facecam over the
+// picture, in that window's pixels (the desk's cam corner at 590x400 is 362,0,228,200).
+// Sets: each bug alone, every bug of the build at once, two halves, and every bug under a wild driver. --bugs keeps the
+// playtests with one of those bugs and reports only those. --quiet prints the summary only. Exit code 1 when any tick
+// disagrees, but for the one-tick rule (agree.ts): a disagreement on one tick alone, on which B gives the answer the
+// picture supports, is listed and passes.
 import { BUGS } from './bugs'
-import { casesFor, checkCase, type CaseSet, type Disagreement } from './agree'
+import { casesFor, checkCase, type CaseSet, type Disagreement, type Excused } from './agree'
 import { buildOfTier } from './ladder'
 import type { BugId, Tier } from './types'
 
@@ -39,6 +41,7 @@ const cases = casesFor(tiers, seeds, sets)
   .filter((c) => !wanted || c.bugs.some((b) => wanted.has(b)))
   .map((c) => ({ ...c, cover }))
 const rows: Disagreement[] = []
+const excused: Excused[] = []
 let ticks = 0
 const started = Date.now()
 for (const [i, c] of cases.entries()) {
@@ -50,7 +53,17 @@ for (const [i, c] of cases.entries()) {
       const set = (d.bugs.length === 1 ? d.bugs[0] : `${d.bugs.length} bugs`) + (d.driver === 'wild' ? ', wild driver' : '')
       console.log(`${buildOfTier(d.tier).title} seed ${d.seed} [${set}] tick ${d.tick} t ${d.t} drive ${d.drive}: ${d.bug} ${what} (${d.why})`)
     }
-  }, { w: w!, h: h! })
+  }, {
+    size: { w: w!, h: h! },
+    excused: (d) => {
+      if (wanted && !wanted.has(d.bug)) return
+      excused.push(d)
+      if (!quiet) {
+        const what = d.kind === 'drawn' ? 'drawn, not counted' : 'counted, not drawn'
+        console.log(`  one tick, B right: ${buildOfTier(d.tier).title} seed ${d.seed} tick ${d.tick} t ${d.t}: ${d.bug} ${what} (${d.why}); ${d.b}`)
+      }
+    },
+  })
   if (quiet && (i + 1) % 20 === 0) console.error(`${i + 1}/${cases.length} playtests, ${ticks} ticks, ${rows.length} disagreeing`)
 }
 
@@ -75,6 +88,7 @@ for (const d of rows) {
   groups.set(key, g)
 }
 console.log(`\n${cases.length} playtests, ${ticks} ticks in ${Math.round((Date.now() - started) / 1000)} s: ${rows.length} disagreeing ticks`)
+console.log(`  ${excused.length} one-tick disagreements where B's answer is the one the picture supports (agree.ts, the one-tick rule)`)
 for (const [key, g] of [...groups].sort()) {
   console.log(`  ${key}: ${g.n} ticks in ${g.spans} stretches, longest ${g.longest.toFixed(2)} s (${g.at})`)
 }

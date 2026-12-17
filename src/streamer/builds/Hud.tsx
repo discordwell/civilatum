@@ -59,7 +59,7 @@ function Subtitle({ s }: { s: DriveState }) {
   const line = subtitle(s)
   if (!line) return null
   return (
-    <p className="bv-subtitle" {...gives(loopShows(s) ? ['voiceLoop'] : [])}>
+    <p className="bv-subtitle" {...COVER} {...gives(loopShows(s) ? ['voiceLoop'] : [])}>
       <b>{line.who}</b> {line.line}
     </p>
   )
@@ -70,6 +70,12 @@ const dogAtWheel = (p: Passenger): boolean => p.name === 'Dog' && p.seat === 0 &
 
 /** Marks an element with the bugs it gives away, for the check that the picture and the count agree (agree.ts). */
 const gives = (bugs: readonly BugId[]) => (bugs.length > 0 ? { 'data-bug': bugs.join(' ') } : {})
+
+/**
+ * Marks a panel drawn over the picture with a backing dark or solid enough to hide what is under it: the view passes
+ * each as a cover (BuildView screenOf), so a bug that shows only under one does not count.
+ */
+const COVER = { 'data-cover': '' }
 
 function BuildHud({ s }: { s: DriveState }) {
   switch (s.build) {
@@ -103,7 +109,7 @@ function DebugHud({ s }: { s: DriveState }) {
 
 function RallyHud({ s }: { s: DriveState }) {
   return (
-    <div className="bv-rally">
+    <div className="bv-rally" {...COVER}>
       <div className="bv-rally-row">
         <span>Lap</span>
         <b className="bv-clock" {...gives(readoutBugs(s, 'clock'))}>
@@ -125,18 +131,27 @@ function RallyHud({ s }: { s: DriveState }) {
 function StuntHud({ s }: { s: DriveState }) {
   const trick = trickPopup(s)
   const clock = clockText(s)
+  const goal = configOf(s).goal
+  const target = goal.kind === 'score' ? goal.target : 1
   return (
     <>
       <div className="bv-stunt">
-        <div className="bv-stunt-score" {...gives(readoutBugs(s, 'score'))}>
+        {/* A new score pops (keyed on it), and the bar under it fills toward what clears the build. */}
+        <div className="bv-stunt-score" key={s.score} {...gives(readoutBugs(s, 'score'))}>
           {thousands(s.score)}
         </div>
-        {/* A score attack: a gate only pays points, and its toast says so. */}
-        <div className="bv-stunt-time">
-          <span className="bv-clock" {...gives(readoutBugs(s, 'clock'))}>
-            {clock}
-          </span>
-          {/^\d+$/.test(clock) ? 's' : ''}
+        <div className="bv-stunt-row">
+          <div className={`bv-stunt-goal ${s.goalReached ? 'bv-done' : ''}`}>
+            <i style={{ width: `${Math.max(0, Math.min(1, s.score / target)) * 100}%` }} />
+            <span>{s.goalReached ? 'cleared' : `${thousands(target)} to clear`}</span>
+          </div>
+          {/* A score attack: a gate only pays points, and its toast says so. */}
+          <div className="bv-stunt-time">
+            <span className="bv-clock" {...gives(readoutBugs(s, 'clock'))}>
+              {clock}
+            </span>
+            {/^\d+$/.test(clock) ? 's' : ''}
+          </div>
         </div>
         {s.combo > 1 && <div className="bv-stunt-combo">combo x{s.combo}</div>}
       </div>
@@ -181,7 +196,7 @@ function TrailHud({ s }: { s: DriveState }) {
   const along = Math.min(1, distanceFromHome(s) / last)
   return (
     <>
-      <div className="bv-trail">
+      <div className="bv-trail" {...COVER}>
         <div className="bv-trail-next">
           {s.card ? `At ${CARDS[s.card.card]?.place ?? DESTINATION}` : next === null ? 'You made it' : `${placeOf(s.stops.reached)} in ${next} m`}
         </div>
@@ -199,7 +214,7 @@ function TrailHud({ s }: { s: DriveState }) {
           </span>
         </div>
       </div>
-      <div className="bv-trail-supplies">
+      <div className="bv-trail-supplies" {...COVER}>
         <FuelMeter fuel={s.fuel} bugs={readoutBugs(s, 'fuel')} />
         <Meter label="Snacks" value={s.snacks} />
       </div>
@@ -215,7 +230,7 @@ function ExitHud({ s }: { s: DriveState }) {
   const gap = Math.max(0, Math.round(Math.abs(s.car.pos[2] - s.storm.z)))
   return (
     <>
-      <div className="bv-exit-dist">
+      <div className="bv-exit-dist" {...COVER}>
         <b>{thousands(distanceFromHome(s))}</b>
         <small>m from home</small>
         {release && (
@@ -234,7 +249,7 @@ function ExitHud({ s }: { s: DriveState }) {
         </div>
       </div>
       {s.phase === 'drive' && <div className="bv-rearcam">rear cam</div>}
-      <div className="bv-exit-gauges">
+      <div className="bv-exit-gauges" {...COVER}>
         <FuelMeter fuel={s.fuel} bugs={readoutBugs(s, 'fuel')} />
         <Meter label="Storm" value={stormNear(s)} tone="storm" />
         <div className={`bv-meter-row ${s.storm.dir > 0 ? '' : 'bv-storm-ahead'}`} {...gives(readoutBugs(s, 'storm'))}>
@@ -254,6 +269,7 @@ function ExitHud({ s }: { s: DriveState }) {
           <span
             key={p.name}
             className={p.out ? 'bv-out' : p.inTrunk ? 'bv-trunk' : p.seat === 0 ? 'bv-driver' : ''}
+            {...COVER}
             {...gives(dogAtWheel(p) ? ['dogDriving'] : p.inTrunk && !p.out ? ['familyInTrunk'] : [])}
           >
             {p.name}
@@ -313,7 +329,7 @@ function StopCard({ s, onChoice }: { s: DriveState; onChoice: (c: 0 | 1) => void
   const def = CARDS[s.card!.card]
   if (!def) return null
   return (
-    <div className="bv-card" role="dialog" aria-label={def.place}>
+    <div className="bv-card" role="dialog" aria-label={def.place} {...COVER}>
       <div className="bv-card-place">
         {def.place}
         {s.card!.reopened > 0 && (
@@ -387,7 +403,7 @@ function PackingGrid({ s }: { s: DriveState }) {
   const last = s.toasts.at(-1)
   const said = last && s.t - last.t < TOAST_SECONDS ? last : null
   return (
-    <div className="bv-pack">
+    <div className="bv-pack" {...COVER}>
       <h3>
         Pack the car <span>{Math.ceil(p.secondsLeft)}s</span>
       </h3>
@@ -403,7 +419,7 @@ function PackingGrid({ s }: { s: DriveState }) {
           return (
             <div
               key={i}
-              className={`bv-pack-item ${d.gives === 'person' ? 'bv-person' : ''}`}
+              className={`bv-pack-item ${d.gives === 'person' ? 'bv-person' : ''} ${it.w === 1 && it.h > 1 ? 'bv-tall' : ''}`}
               style={{ ...cell(it.x, it.y, it.w, it.h), background: rgb(d.color) }}
               {...gives(d.gives === 'person' ? ['familyInTrunk'] : [])}
             >
@@ -439,7 +455,7 @@ function Toasts({ s }: { s: DriveState }) {
   return (
     <div className="bv-toasts">
       {fresh.map((x, i) => (
-        <div key={`${x.t}-${i}`} className={x.text.startsWith('Bug noted') ? 'bv-toast-bug' : ''} {...gives(x.bugs ?? [])}>
+        <div key={`${x.t}-${i}`} className={x.text.startsWith('Bug noted') ? 'bv-toast-bug' : ''} {...COVER} {...gives(x.bugs ?? [])}>
           {x.text}
         </div>
       ))}
@@ -473,15 +489,20 @@ function OverCard({ s }: { s: DriveState }) {
       </div>
     )
   }
-  const headline = { goal: 'Goal reached', time: r.goalReached ? 'Goal reached' : 'Out of time', fuel: 'Out of gas', storm: 'The storm caught you', quit: 'Playtest stopped' }[r.endReason]
+  // A score or a distance does not end the drive, so a playtest that reached its goal may still end by the tank or the
+  // storm: the card leads with the goal, and says how the drive ended after it (verify-builds2-w3e-r1: Last Exit 1.0
+  // reached its safe zone at 1,500 m and the card said only "Out of gas").
+  const ended = { goal: 'Goal reached', time: 'Out of time', fuel: 'Out of gas', storm: 'The storm caught you', quit: 'Playtest stopped' }[r.endReason]
+  const after = { goal: '', time: '', fuel: ', then out of gas', storm: ', then the storm caught you', quit: '' }[r.endReason]
   const found = r.bugs.filter((b) => b.found)
   const missed = r.bugs.filter((b) => !b.found && b.sightings > 0)
   return (
     <div className="bv-over">
-      <h3>{headline}</h3>
+      <h3>{r.goalReached ? 'Goal reached' : ended}</h3>
       <p className="bv-dim">
         {r.seconds}s of play, {thousands(r.distance)} m {configOf(s).world === 'highway' ? 'from home' : 'driven'}
         {r.score !== 0 ? `, score ${thousands(r.score)}` : ''}
+        {r.goalReached ? after : ''}
       </p>
       <p>
         <b>Stamped</b> {r.stamped.length > 0 ? r.stamped.map((f) => FEATURES[f].name).join(', ') : 'nothing yet'}

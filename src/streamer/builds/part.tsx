@@ -1,12 +1,13 @@
 // The builds on their own page: ?game=streamer&only=builds. Pick a tier, switch bugs on, play, report what breaks.
 // A script can do the same through the URL (tier, bugs, seed, bot) and read window.__builds.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { BUG_IDS, BUGS } from './bugs'
 import { botInput } from './bot'
 import { BuildView, type BuildViewHandle } from './BuildView'
+import { keyDriver } from './keyDriver'
 import { BUILDS, FEATURES, TIERS } from './ladder'
 import { bugsOnScreen, playtestReport } from './playtest'
-import type { BugId, Cover, FeatureId, PlaytestReport, Tier } from './types'
+import type { BugId, Cover, DriveInput, DriveState, FeatureId, PackCommand, PlaytestReport, Tier } from './types'
 import './part.css'
 
 interface PageParams {
@@ -18,11 +19,13 @@ interface PageParams {
   size: { w: number; h: number } | null
   /** A stand-in for the desk's facecam over the window (x,y,w,h in its CSS pixels), as the full game may put it. */
   cover: Cover | null
+  /** The strip along the window's bottom its own controls keep (the Roblox window's: 38 px during a playtest). */
+  floor: number
 }
 
 /**
- * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&bot=1&w=480&h=320&cover=362,0,228,200. `bugs=all` switches every bug
- * on; the tier may be a build id.
+ * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&bot=1&w=480&h=320&cover=362,0,228,200&floor=38. `bugs=all` switches
+ * every bug on; the tier may be a build id.
  */
 export function readParams(search: string): PageParams {
   const q = new URLSearchParams(search)
@@ -38,7 +41,8 @@ export function readParams(search: string): PageParams {
   const size = w > 0 && h > 0 ? { w, h } : null
   const [cx, cy, cw, ch] = (q.get('cover') ?? '').split(',').map(Number)
   const cover = cw! > 0 && ch! > 0 ? { x: cx!, y: cy!, w: cw!, h: ch! } : null
-  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, bot: q.get('bot') === '1', size, cover }
+  const floor = Math.max(0, Number(q.get('floor')) || 0)
+  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, bot: q.get('bot') === '1', size, cover, floor }
 }
 
 function writeParams(p: PageParams): void {
@@ -49,6 +53,21 @@ function writeParams(p: PageParams): void {
   if (p.bot) q.set('bot', '1')
   else q.delete('bot')
   history.replaceState(null, '', `?${q}`)
+}
+
+/** The keys the keyboard driver drives with: the arrows. */
+const DRIVE_KEYS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' } as const
+
+/** The key that sends each packing command (BuildView's PACK_KEYS). */
+const PACK_PRESS: Record<PackCommand, string> = {
+  left: 'ArrowLeft',
+  right: 'ArrowRight',
+  up: 'ArrowUp',
+  down: 'ArrowDown',
+  rotate: 'q',
+  place: ' ',
+  next: 'Tab',
+  done: 'Enter',
 }
 
 /**
@@ -65,6 +84,7 @@ export default function BuildsPart() {
   const [said, setSaid] = useState('')
   const [, setTick] = useState(0)
   const view = useRef<BuildViewHandle>(null)
+  const plan = useRef<{ stop: () => void; take: () => { at: number; key: string; down: boolean }[] } | null>(null)
   const cfg = BUILDS[TIERS[params.tier]!.build]
   const input = useMemo(() => ({ tier: params.tier, seed: params.seed, bugs: params.bugs }), [params])
 
@@ -84,6 +104,37 @@ export default function BuildsPart() {
       reportBug: (words?: string) => view.current?.report(words),
       onScreen: () => view.current && bugsOnScreen(view.current.state()),
       botWants: () => view.current && botInput(view.current.state()),
+      // For a script that plays by real key presses: a person on the keyboard (keyDriver.ts) decides once a game tick
+      // here, and each key they press or let go is queued with when; the script takes the queue and presses those keys
+      // through the browser's input with the same spacing, so a tap stays a tap. The page reads them as anyone's keys.
+      keyPlan: (react?: number) => {
+        plan.current?.stop()
+        const queue: { at: number; key: string; down: boolean }[] = []
+        let next: ((s: DriveState) => DriveInput) | null = null
+        let of: DriveState | null = null
+        let held = { up: false, down: false, left: false, right: false }
+        let tick = -1
+        const id = setInterval(() => {
+          const s = view.current?.state()
+          if (!s || s.phase === 'over' || s.tick === tick) return
+          tick = s.tick
+          if (of !== s) {
+            of = s
+            next = keyDriver({ seed: s.seed, react })
+          }
+          const i = next!(s)
+          const want = { up: i.throttle > 0, down: i.throttle < 0, left: i.steer < 0, right: i.steer > 0 }
+          const at = performance.now()
+          for (const k of ['up', 'down', 'left', 'right'] as const) {
+            if (want[k] !== held[k]) queue.push({ at, key: DRIVE_KEYS[k], down: want[k] })
+          }
+          held = want
+          const press = s.phase === 'title' && i.start ? 'Enter' : i.choice !== null ? String(i.choice + 1) : i.pack ? PACK_PRESS[i.pack] : null
+          if (press) queue.push({ at, key: press, down: true }, { at, key: press, down: false })
+        }, 1000 / 60)
+        plan.current = { stop: () => clearInterval(id), take: () => queue.splice(0) }
+      },
+      keyQueue: () => plan.current?.take() ?? [],
       quit: () => view.current?.quit(),
     }
     const onKey = (e: KeyboardEvent) => {
@@ -99,6 +150,7 @@ export default function BuildsPart() {
     return () => {
       window.removeEventListener('keydown', onKey)
       clearInterval(id)
+      plan.current?.stop()
     }
   }, [])
 
@@ -118,7 +170,13 @@ export default function BuildsPart() {
           <span className="bp-title">Playtest: {cfg.title}</span>
           <span className="bp-tag">{cfg.tagline}</span>
         </header>
-        <div className="bp-window" style={params.size ? { width: params.size.w, height: params.size.h, aspectRatio: 'auto' } : undefined}>
+        <div
+          className="bp-window"
+          style={{
+            ...(params.size ? { width: params.size.w, height: params.size.h, aspectRatio: 'auto' } : {}),
+            ...(params.floor > 0 ? ({ '--floor': `${params.floor}px` } as CSSProperties) : {}),
+          }}
+        >
           <BuildView
             key={run}
             ref={view}
@@ -127,6 +185,7 @@ export default function BuildsPart() {
             cover={params.cover}
             onReport={(r) => setReport(r)}
           />
+          {params.floor > 0 && <div className="bp-floor" style={{ height: params.floor }} />}
           {params.cover && (
             <div
               className="bp-cover"

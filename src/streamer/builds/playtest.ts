@@ -23,6 +23,19 @@ export function startPlaytest(input: PlaytestInput): DriveState {
 }
 
 /**
+ * A playtest already on the road: the bot gets through the title and the packing out of sight, and what was said there
+ * is not shown. For the Roblox window's autopilot between playtests, whose packing panel sat under the window's report
+ * and dock (play-w3d); it then still said "Packed: Tent. Camping. in this?" and "Packed 8 things. Go!" for two seconds
+ * after every playtest, for packing nobody saw (verify-builds2-w3e-r1).
+ */
+export function startOnTheRoad(input: PlaytestInput): DriveState {
+  const s = startPlaytest(input)
+  for (let i = 0; s.phase !== 'drive' && s.phase !== 'over' && i < 60 * 120; i++) step(s, botInput(s))
+  s.toasts = []
+  return s
+}
+
+/**
  * The player says something is broken: B, a click on the game, or words (a typed prompt, a recognised phrase). Words
  * narrow the report to the bugs they name. Returns the bugs filed; none means nothing broken was on screen, and chat
  * gets a small roast for it.

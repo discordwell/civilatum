@@ -80,8 +80,30 @@ it('the bus is solid from one end to the other', () => {
   s.car.rot = qYaw(s.car.yaw)
   s.car.vel = [-side[0] * 12, 0, -side[2] * 12]
   s.phase = 'drive'
-  for (let i = 0; i < 60 * 2; i++) step(s, { ...botInput(s), throttle: 1, steer: 0 })
-  const into = (s.car.pos[0] - bus.pos[0]) * side[0] + (s.car.pos[2] - bus.pos[2]) * side[2]
-  // The bus is 1.3 m to each side of its spine; the car's middle stays its own half width further out.
-  expect(into).toBeGreaterThan(1.3 + 1)
+  const axis = rotate(qYaw(bus.yaw), [0, 0, 1])
+  let deepest = Infinity
+  for (let i = 0; i < 60 * 2; i++) {
+    step(s, { ...botInput(s), throttle: 1, steer: 0 })
+    const d: [number, number] = [s.car.pos[0] - bus.pos[0], s.car.pos[2] - bus.pos[2]]
+    const along = Math.abs(d[0] * axis[0] + d[1] * axis[2])
+    // Beside the bus (its spine runs 4.2 m each way, with 1.3 m of bus round it), how close the car's middle comes.
+    if (along < 4.2 + 1.3) deepest = Math.min(deepest, d[0] * side[0] + d[1] * side[2])
+  }
+  // The car's middle stays its own half width out from the bus's side. A car pressed against the round end may
+  // scrape off round it (engine.ts bump), but never into the bus.
+  expect(deepest).toBeGreaterThan(1.3 + 1)
+})
+
+// play-w3d's Flip Lot was "an almost empty orange screen with a small car": with gravityQuits the car floated level at
+// full speed off the map, the camera following it level into an empty sky.
+it('looks down past a car that gravity let go of, at the lot it floats over', () => {
+  const s = startPlaytest({ tier: 3, seed: 7, bugs: ['gravityQuits'] })
+  while (s.t < 9 && s.phase === 'drive') step(s, botInput(s))
+  expect(s.glitch.noGravity).toBe(true)
+  expect(s.car.pos[1]).toBeGreaterThan(40)
+  // Still over the lot, and the camera looks steeply down at it.
+  expect(Math.max(Math.abs(s.car.pos[0]), Math.abs(s.car.pos[2]))).toBeLessThan(120)
+  const cam = buildScene(s, s.t).camera
+  const look = sub(cam.target, cam.eye)
+  expect(-look[1] / Math.hypot(look[0], look[2])).toBeGreaterThan(1)
 })

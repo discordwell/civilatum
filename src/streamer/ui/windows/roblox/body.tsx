@@ -22,14 +22,17 @@ import './roblox.css'
 
 installBuildEvents()
 
-/** The build playing itself between playtests: no bugs on (they show only when you play), a new drive each time. */
+/**
+ * The build playing itself between playtests: no bugs on (they show only when you play), a new drive each time, from
+ * the road (its packing panel sat under the report and the dock, text poking out: play-w3d).
+ */
 function Idle({ s }: { s: GameState }) {
   const [run, setRun] = useState(0)
   const tier = s.build.tier
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [] }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
-      <BuildView input={input} bot keys={false} onReport={() => setRun((r) => r + 1)} />
+      <BuildView input={input} bot onTheRoad keys={false} onReport={() => setRun((r) => r + 1)} />
     </div>
   )
 }

@@ -109,11 +109,36 @@ function supplies(s: DriveState): void {
 // ---------------------------------------------------------------------------------------------------------------
 // The storm
 
+/** The storm's own speed, m/s. A car that averages less is caught: the driver who lets go of W one second in two. */
+const STORM_SPEED = 13
+/**
+ * How far behind a car that keeps ahead of it the storm lets itself fall, in metres, and how fast it closes what is
+ * past that, per second: a car on the gas keeps it about 100 m back. When it only crept along at its own speed, a car
+ * that drove well was 250 to 550 m ahead by the middle of the drive, and stops of 5 to 10 s cost nothing
+ * (verify-builds2-w3e-r1). Held 45 m back instead, 4 s pinned on a wreck or a slow stretch in Chrome's input lag was the
+ * end: the leash leaves room for a mistake, and the surge below catches the stop.
+ */
+const STORM_LEASH = 90
+const STORM_PULL = 1
+/**
+ * A driver who lets go of the throttle draws the storm on: after STORM_GRACE s with no throttle key down it comes on
+ * STORM_SURGE m/s faster every second, to STORM_SURGE_MAX more. A 5 s stop anywhere in the drive is caught, a pause of
+ * 3 s is not, and 5 s pinned on a wreck with W held is not (measured with keyboard.check.ts, 2026-12-17).
+ */
+const STORM_GRACE = 1.5
+const STORM_SURGE = 10
+const STORM_SURGE_MAX = 30
+
 function storm(s: DriveState): void {
   const car = s.car
-  const drive = driveTime(s)
-  s.storm.z += s.storm.dir * (13 + drive * 0.06) * DT
   if (nextRand(s) < DT * 0.5) s.flash = 1
+  // The beta pulls the car over to read a stop's card, as the release pauses for it: the storm waits too. What a choice
+  // costs, it says (CardChoice.storm).
+  if (s.card) return
+  const gap = (car.pos[2] - s.storm.z) * s.storm.dir
+  const surge = Math.min(STORM_SURGE_MAX, STORM_SURGE * Math.max(0, s.idle - STORM_GRACE))
+  const pull = s.storm.dir > 0 ? STORM_PULL * Math.max(0, gap - STORM_LEASH) + surge : 0
+  s.storm.z += s.storm.dir * (STORM_SPEED + pull) * DT
   if (s.storm.dir > 0 && s.storm.z > car.pos[2] - 2) end(s, 'storm')
   // stormAhead: it comes down the road at you.
   if (s.storm.dir < 0 && s.storm.z < car.pos[2] + 2) end(s, 'storm')
@@ -175,6 +200,7 @@ export function answerCard(s: DriveState, choice: 0 | 1): void {
     s.snacks = clamp01(s.snacks + (c.snacks ?? 0))
     s.morale = clamp01(s.morale + (c.morale ?? 0))
     s.waitLeft = c.wait ?? 0
+    if (c.storm && has(s, 'storm')) s.storm.z += s.storm.dir * c.storm
     if (c.dog) addDog(s)
     toast(s, c.result)
   }

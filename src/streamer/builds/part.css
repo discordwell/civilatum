@@ -94,6 +94,15 @@ body {
   font-size: 13px;
   pointer-events: none;
 }
+/* The window's own controls strip (floor=38): what the Roblox window keeps along its bottom during a playtest. */
+.bp-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, rgba(196, 40, 52, 0.35) 0 6px, transparent 6px 12px);
+  pointer-events: none;
+}
 .bp-keys {
   margin: 12px 2px 0;
   color: var(--text-2);

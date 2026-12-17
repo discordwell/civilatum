@@ -9,11 +9,12 @@ import type { Camera } from './camera'
 import { DT } from './core'
 import { quit, step } from './engine'
 import { Hud } from './Hud'
-import { playtestReport, reportBug, startPlaytest } from './playtest'
+import { keysInput } from './keyDriver'
+import { playtestReport, reportBug, startOnTheRoad, startPlaytest } from './playtest'
 import { createGlRenderer, type Renderer } from './render/gl'
 import { buildScene } from './render/scene'
-import { coverToPicture } from './picture'
-import { NO_INPUT, type BugId, type Cover, type DriveInput, type DriveState, type Moment, type PackCommand, type PlaytestInput, type PlaytestReport } from './types'
+import { PICTURE } from './picture'
+import type { BugId, Cover, DriveInput, DriveState, Moment, PackCommand, PlaytestInput, PlaytestReport, Screen } from './types'
 import './BuildView.css'
 
 export interface BuildViewProps {
@@ -32,6 +33,11 @@ export interface BuildViewProps {
    * nothing does. A bug shown only under it is not on screen.
    */
   cover?: Cover | null
+  /**
+   * Start on the road: the bot gets through the title and the packing before the first frame. For the window's
+   * autopilot between playtests, whose packing panel sat under the window's own report and dock.
+   */
+  onTheRoad?: boolean
 }
 
 export interface BuildViewHandle {
@@ -59,11 +65,27 @@ const PACK_KEYS: Record<string, PackCommand> = {
 }
 const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'])
 
+/**
+ * The view's window as the engine reckons it: its size, the facecam over it, and every opaque panel of the HUD drawn
+ * over the picture (data-cover in Hud.tsx). A bug that showed only under the gauges, the family row or a toast counted.
+ */
+function screenOf(canvas: HTMLCanvasElement, facecam: Cover | null): Screen {
+  const box = canvas.getBoundingClientRect()
+  const covers: Cover[] = facecam ? [facecam] : []
+  const hud = canvas.parentElement?.querySelectorAll<HTMLElement>('[data-cover]') ?? []
+  for (const el of hud) {
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && r.height > 0) covers.push({ x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height })
+  }
+  return { w: Math.round(canvas.clientWidth) || PICTURE.w, h: Math.round(canvas.clientHeight) || PICTURE.h, covers }
+}
+
 export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function BuildView(props, ref) {
-  const { input, onReport, onMoments, keys = true, bot = false, cover = null } = props
+  const { input, onReport, onMoments, keys = true, bot = false, cover = null, onTheRoad = false } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stateRef = useRef<DriveState | null>(null)
-  if (stateRef.current === null) stateRef.current = startPlaytest(input)
+  const begin = (): DriveState => (onTheRoad ? startOnTheRoad(input) : startPlaytest(input))
+  if (stateRef.current === null) stateRef.current = begin()
   const cameraRef = useRef<Camera | null>(null)
   /** One-tick inputs (a key press, a click on a card) waiting for the next tick. */
   const edgesRef = useRef<{ pause?: boolean; start?: boolean; choice?: 0 | 1; report?: boolean }>({})
@@ -82,7 +104,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
 
   useEffect(() => {
     const canvas = canvasRef.current!
-    const s = startPlaytest(input)
+    const s = begin()
     stateRef.current = s
     const renderer: Renderer | null = createGlRenderer(canvas)
     setNoGl(renderer === null)
@@ -110,17 +132,22 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     }
     const onKeyUp = (e: KeyboardEvent) => held.delete(keyName(e))
     const onBlur = () => held.clear()
-    window.addEventListener('keydown', onKey)
+    // On the way down (the capture phase): the Roblox window stops Esc, and Tab while packing, there so the desk around
+    // it does not pause the stream or move to the next window. Listening on the way back up, the view never saw them,
+    // and Tab skipped nothing on the desk (verify-builds2-w3e-r1).
+    window.addEventListener('keydown', onKey, true)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
 
-    const keyInput = (): DriveInput => {
-      const up = held.has('w') || held.has('ArrowUp') ? 1 : 0
-      const down = held.has('s') || held.has('ArrowDown') ? 1 : 0
-      const left = held.has('a') || held.has('ArrowLeft') ? 1 : 0
-      const right = held.has('d') || held.has('ArrowRight') ? 1 : 0
-      return { ...NO_INPUT, throttle: up - down, steer: right - left, pitch: up - down, spin: right - left, horn: held.has('h') }
-    }
+    // The same mapping the keyboard driver of the checks plays through (keyDriver.ts).
+    const keyInput = (): DriveInput =>
+      keysInput({
+        up: held.has('w') || held.has('ArrowUp'),
+        down: held.has('s') || held.has('ArrowDown'),
+        left: held.has('a') || held.has('ArrowLeft'),
+        right: held.has('d') || held.has('ArrowRight'),
+        horn: held.has('h'),
+      })
 
     // Size the canvas to its box at one pixel per CSS pixel: the Roblox window is small, and the GPU stays cool.
     const fit = () => {
@@ -142,6 +169,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     const frame = (now: number) => {
       acc += Math.min(0.1, (now - last) / 1000)
       last = now
+      // The window the picture is drawn in, and what lies over it, as of the last frame: the engine counts by them.
+      const screen = screenOf(canvas, live.current.cover)
       let ticks = 0
       while (acc >= DT && ticks < 5) {
         const tickInput = live.current.bot ? botInput(s) : keyInput()
@@ -151,9 +180,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
           tickInput.choice = edges.choice ?? null
           if (s.phase === 'pack') tickInput.pack = packs.shift() ?? null
         }
-        // The engine reckons in its own picture (picture.ts PICTURE): the cover goes there.
-        const over = live.current.cover
-        tickInput.cover = over ? coverToPicture(over, canvas.clientWidth, canvas.clientHeight) : null
+        tickInput.screen = screen
         if (edges.report || (live.current.bot && botWantsReport(s))) reportBug(s)
         for (const k of Object.keys(edges) as (keyof typeof edges)[]) delete edges[k]
         step(s, tickInput)
@@ -188,7 +215,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
       cancelAnimationFrame(raf)
       resize.disconnect()
       canvas.removeEventListener('pointerdown', onClick)
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
       renderer?.dispose()

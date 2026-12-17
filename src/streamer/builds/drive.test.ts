@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { BUG_IDS } from './bugs'
 import { botInput } from './bot'
 import { step } from './engine'
+import { NO_KEYS, keyDriver, keysInput, type Keys } from './keyDriver'
 import { BUILDS, FEATURES, TIERS, tierAt } from './ladder'
+import { qYaw } from './math'
+import { LOT_PADS } from './world'
 import { botPlaytest, playtestReport, reportBug, startPlaytest } from './playtest'
 import { allFinite, frame, play, type Script } from './testkit'
 import { NO_INPUT, type DriveState, type Tier } from './types'
@@ -102,6 +105,123 @@ describe('a player on the keyboard', () => {
     }
     const tapped = play(3, [], 30, tapper)
     expect(tapped.moments.filter((m) => m.kind === 'trick' && /Frontflip/.test(m.name)).length).toBeGreaterThan(2)
+  })
+
+  // play-w3d: five keyboard tries at Last Exit 1.0 were all caught by the storm, while the bot, steering by an analog
+  // value, reached the goal. keyDriver.ts plays by key presses only, 200 ms late, with slips; keyboard.check.ts runs it
+  // over every tier and seed. These are runs it lost before: pinned nose first against a wreck until the storm came
+  // (tier 5 seed 5, tier 6 seed 5), too slow for the 1.0's 1,800 m in 90 s (tier 6 seed 6), and flips that kept
+  // turning after W came up and bounced on onto the roof (tier 3 seed 4, eight wrecks).
+  it.each([
+    [5, 5],
+    [6, 5],
+    [6, 6],
+    [3, 4],
+  ] as [Tier, number][])('reaches the goal of tier %i on seed %i by key presses alone', (tier, seed) => {
+    const s = play(tier, [], 200, keyDriver({ seed }), { seed })
+    // A score or a distance does not end the drive: it runs on to its time.
+    expect({ goal: s.goalReached, end: s.endReason }).toEqual({ goal: true, end: 'time' })
+  })
+
+  // verify-builds2-w3e-r1: the storm crept along at 13 to 18 m/s, so a driver who kept to the road was 250 to 550 m
+  // ahead of it by the middle of the drive, and a stop of 5 or 10 s cost nothing.
+  it.each([5, 6] as Tier[])('is caught by the storm on tier %i when it lets go of every key for 5 s, early, midway or late', (tier) => {
+    const ends = [10, 30, 60].map((at) => {
+      const k = keyDriver({ seed: 2 })
+      const stop: Script = (s) => {
+        const t = s.t - s.driveStart
+        return s.phase === 'drive' && !s.card && t >= at && t < at + 5 ? keysInput(NO_KEYS) : k(s)
+      }
+      const s = play(tier, [], 200, stop, { seed: 2 })
+      return { at, end: s.endReason, goal: s.goalReached }
+    })
+    expect(ends).toEqual([10, 30, 60].map((at) => ({ at, end: 'storm', goal: false })))
+  })
+
+  // The same 5 s with W held, pinned against something: a mistake, not a stop. When the storm was held 45 m back to
+  // catch the stop, 4 s pinned on the first wreck in Chrome's input lag ended the drive at 58 m.
+  it('is not caught when it stands 5 s pinned with W held, nor when it pauses 3 s', () => {
+    const run = (keys: Keys, secs: number) => {
+      const k = keyDriver({ seed: 2 })
+      let pinned: number[] | null = null
+      return play(6, [], 200, (s) => {
+        const t = s.t - s.driveStart
+        if (s.phase !== 'drive' || s.card || t < 30 || t >= 30 + secs) return k(s)
+        pinned ??= [...s.car.pos]
+        s.car.pos = [pinned[0]!, pinned[1]!, pinned[2]!]
+        s.car.vel = [0, 0, 0]
+        return keysInput(keys)
+      }, { seed: 2 })
+    }
+    expect(run({ ...NO_KEYS, up: true }, 5)).toMatchObject({ goalReached: true, endReason: 'time' })
+    expect(run(NO_KEYS, 3)).toMatchObject({ goalReached: true, endReason: 'time' })
+    expect(run(NO_KEYS, 5)).toMatchObject({ goalReached: false, endReason: 'storm' })
+  })
+
+  it('is caught by the storm when it dawdles on Last Exit 1.0', () => {
+    const d = keyDriver({ seed: 1 })
+    const dawdle: Script = (s) => {
+      const i = d(s)
+      return s.phase === 'drive' && Math.floor(s.t - s.driveStart) % 2 === 1 ? { ...i, throttle: Math.min(0, i.throttle) } : i
+    }
+    expect(play(6, [], 200, dawdle, { seed: 1 }).endReason).toBe('storm')
+  })
+
+  it('steers off a wreck it drove into nose first, with W held and a steering key until it points clear', () => {
+    // Packed the way the bot packs, and on the road.
+    const s = startPlaytest({ tier: 5, seed: 7, bugs: [] })
+    while (s.phase !== 'drive') step(s, botInput(s))
+    const wreck = s.props.find((p) => p.kind === 'wreck' && p.pos[2] > s.car.pos[2] + 40)!
+    // Square on to the wreck at 12 m/s, 6 m short of it.
+    s.car.pos = [wreck.pos[0], wreck.pos[1] + 0.95, wreck.pos[2] - 6]
+    s.car.yaw = 0
+    s.car.rot = qYaw(0)
+    s.car.vel = [0, 0, 12]
+    for (let i = 0; i < 60 * 4 && s.phase === 'drive'; i++) step(s, keysInput({ ...NO_KEYS, up: true, right: s.car.yaw > -0.7 }))
+    expect(s.car.pos[2]).toBeGreaterThan(wreck.pos[2] + 3)
+  })
+
+  it('stops a flip turning once W comes up', () => {
+    const s = startPlaytest({ tier: 3, seed: 7, bugs: [] })
+    s.phase = 'drive'
+    s.car.pos = [0, 40, 0]
+    s.car.grounded = false
+    s.car.held = { pitch: 0, spin: 0 }
+    for (let i = 0; i < 24; i++) step(s, keysInput({ ...NO_KEYS, up: true }))
+    const turning = Math.hypot(...s.car.spin)
+    for (let i = 0; i < 18; i++) step(s, keysInput(NO_KEYS))
+    expect(turning).toBeGreaterThan(4)
+    expect(Math.hypot(...s.car.spin)).toBeLessThan(turning * 0.25)
+  })
+})
+
+describe('the storm', () => {
+  it('waits while a stop’s card is read, and Fill up brings it 20 m closer instead of holding the car', () => {
+    const s = startPlaytest({ tier: 5, seed: 7, bugs: [] })
+    while (!s.card && s.phase !== 'over') step(s, botInput(s))
+    expect(s.card?.card).toBe('gasStation')
+    const at = s.storm.z
+    for (let i = 0; i < 60 * 4; i++) step(s, { ...NO_INPUT, choice: null })
+    expect(s.storm.z).toBe(at)
+    step(s, { ...NO_INPUT, choice: 0 })
+    expect(s.storm.z - at).toBeGreaterThan(20)
+    expect(s.storm.z - at).toBeLessThan(21)
+    expect(s.waitLeft).toBe(0)
+  })
+})
+
+// play-w3d: Flip Lot read as "an almost empty orange screen with a small car". It should read at a glance as a place
+// to do tricks: ramps, marks, something to aim at, a score that moves.
+describe('Flip Lot', () => {
+  it('paints a target where each side of the loop lands, and a flip landed on one pays BULLSEYE', () => {
+    const { boxes } = frame(play(3, [], 0.1))
+    const red = (b: { col: number[] }) => b.col[0]! > 0.8 && b.col[1]! < 0.3 && b.col[2]! < 0.3
+    for (const p of LOT_PADS) expect(boxes.some((b) => red(b) && Math.hypot(b.c[0] - p.x, b.c[2] - p.z) < 1)).toBe(true)
+    const lines: string[] = []
+    const s = play(3, [], 12, botInput, { each: (x) => lines.push(...x.toasts.filter((t) => t.t === x.t).map((t) => t.text)) })
+    expect(lines).toContain('BULLSEYE  +300')
+    // Only a flip or a roll pays it: a plain jump onto a target does not.
+    expect(lines.filter((l) => l.startsWith('BULLSEYE')).length).toBeLessThanOrEqual(s.stats.tricks)
   })
 })
 

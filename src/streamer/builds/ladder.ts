@@ -193,7 +193,11 @@ export const BUILDS: Record<BuildId, BuildConfig> = {
     world: 'highway',
     look: ASH_LOOK,
     features: upTo(5),
-    goal: { kind: 'distance', target: 1500 },
+    // Far enough that a person on the keyboard needs most of the 90 s, and one who dawdles meets the storm. At 1,500 m
+    // here and 1,800 m for 1.0 the keyboard driver of keyboard.check.ts got there in 82 and 86 s of 90 at the median,
+    // and missed the 1.0 on a third of the seeds: the bot, steering by an analog value, set those distances. 1.0's
+    // 1,600 m still left a slower person (a 350 ms reaction, or the browser's own lag) short on 4 seeds of 10.
+    goal: { kind: 'distance', target: 1400 },
     seconds: 90,
     car: { ...baseCar, topSpeed: 27, accel: 9, turnRate: 1.6 },
   },
@@ -205,7 +209,8 @@ export const BUILDS: Record<BuildId, BuildConfig> = {
     world: 'highway',
     look: { ...ASH_LOOK, carColor: [0.62, 0.16, 0.14], edge: 0.86 },
     features: upTo(6),
-    goal: { kind: 'distance', target: 1800 },
+    // See the beta's goal.
+    goal: { kind: 'distance', target: 1500 },
     seconds: 90,
     car: { ...baseCar, topSpeed: 28, accel: 10, turnRate: 1.65 },
   },

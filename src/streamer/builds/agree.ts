@@ -13,18 +13,18 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { botInput } from './bot'
 import { BUGS } from './bugs'
 import { chaseAim } from './camera'
-import { bugsOnScreen, driveTime } from './core'
+import { REPORT_WINDOW, bugsOnScreen, driveTime, reportable } from './core'
 import { step } from './engine'
 import { Hud } from './Hud'
 import { buildOfTier } from './ladder'
 import { reportBug, startPlaytest } from './playtest'
-import { BoxList, coverFromPicture, holeShapes, pictureOf, shownPx, type Boxes, type Picture } from './picture'
+import { BoxList, holeShapes, pictureOf, shownPx, type Boxes, type Picture } from './picture'
 import { STRIDE, buildScene, type Scene } from './render/scene'
 import type { MarkTag } from './shapes'
 import { nightAt } from './run'
 import type { BugId, Cover, DriveInput, DriveState, Tier } from './types'
 
-/** The window the frame is judged at: the verifiers' 590x400, the size the engine reckons in (picture.ts PICTURE). */
+/** The window a case is drawn in, and the engine reckons in (DriveInput.screen): by default the verifiers' 590x400. */
 export interface Size {
   w: number
   h: number
@@ -44,7 +44,7 @@ export interface Case {
   bugs: BugId[]
   /** Who drives: the bot, or the bot with a player's habits thrown in (wild). */
   driver?: 'bot' | 'wild'
-  /** The facecam over the picture, in the engine's picture's pixels. */
+  /** The facecam over the picture, in the window's pixels. */
   cover?: Cover
 }
 
@@ -77,10 +77,11 @@ interface Frame {
   pic: Picture
 }
 
-function frameOf(s: DriveState, size: Size): Frame {
+function frameOf(s: DriveState): Frame {
   // Decoration moves with the game's clock. The ground in the view's own 3 m blocks: a hill hides what is behind it,
   // and coarser blocks stand higher or lower than the ones drawn.
   const scene = buildScene(s, s.t)
+  const size = s.screen
   const canvas = { width: size.w, height: size.h } as HTMLCanvasElement
   const html = renderToStaticMarkup(createElement(Hud, { s, camera: scene.camera, canvas, onChoice: () => {} }))
   const hud = new Map<BugId, string>()
@@ -90,8 +91,7 @@ function frameOf(s: DriveState, size: Size): Frame {
   }
   const fog = { near: scene.look.fogNear, far: scene.look.fogFar }
   const boxes: Boxes = { a: scene.boxes, n: scene.count, stride: STRIDE }
-  const cover = s.cover && coverFromPicture(s.cover, size.w, size.h)
-  return { scene, boxes, hud, pic: pictureOf(size.w, size.h, scene.camera, scene.mirror, fog, cover) }
+  return { scene, boxes, hud, pic: pictureOf(size.w, size.h, scene.camera, scene.mirror, fog, size.covers) }
 }
 
 /** A thing is plain from 144 square pixels (12x12) of it showing through under 60% fog. */
@@ -336,36 +336,94 @@ function wild(seed: number): (s: DriveState) => DriveInput {
 /** What the check remembers across the ticks of one playtest. */
 export const newMemory = (): Memory => ({ fuel: null, fuelRoseAt: -9, cardOpen: false, honkAt: -9 })
 
-/** This tick's disagreements: the frame drawn from `s` against the bugs the engine counts on screen. */
-export function checkTick(s: DriveState, mem: Memory = newMemory(), size = VERIFIER_SIZE): { bug: BugId; kind: Disagreement['kind']; why: string }[] {
-  const f = frameOf(s, size)
+type Flag = { bug: BugId; kind: Disagreement['kind']; why: string }
+
+/** How plainly this tick's frame shows each bug that is on, and whether the engine counts it. */
+function sightsOf(s: DriveState, mem: Memory): { bug: BugId; sight: Sight; why: string; oneWay?: boolean; counted: boolean }[] {
+  const f = frameOf(s)
   const counted = bugsOnScreen(s)
-  const out: { bug: BugId; kind: Disagreement['kind']; why: string }[] = []
-  for (const bug of s.bugs) {
-    const { sight, why, oneWay } = sightOf(s, f, bug, mem)
-    const isCounted = counted.includes(bug)
-    if (isCounted && sight === 'none') out.push({ bug, kind: 'counted', why })
-    else if (!isCounted && sight === 'clear' && !oneWay) out.push({ bug, kind: 'drawn', why })
-  }
-  return out
+  return s.bugs.map((bug) => ({ bug, ...sightOf(s, f, bug, mem), counted: counted.includes(bug) }))
 }
 
-/** Run one playtest for `secs` seconds of drive (or to its end) and pass each disagreement to `report`. */
-export function checkCase(c: Case, secs: number, report: (d: Disagreement) => void, size = VERIFIER_SIZE): number {
+const flagsOf = (sights: ReturnType<typeof sightsOf>): Flag[] =>
+  sights.flatMap(({ bug, sight, why, oneWay, counted }): Flag[] =>
+    counted && sight === 'none' ? [{ bug, kind: 'counted', why }] : !counted && sight === 'clear' && !oneWay ? [{ bug, kind: 'drawn', why }] : [],
+  )
+
+/** This tick's disagreements: the frame drawn from `s`, in its window, against the bugs the engine counts on screen. */
+export function checkTick(s: DriveState, mem: Memory = newMemory()): Flag[] {
+  return flagsOf(sightsOf(s, mem))
+}
+
+/**
+ * The one-tick rule. A frame lasts 1/60 s. A thing drawn for one frame alone, or counted a frame early or late at the
+ * edge of a sighting (a cloud passing through the camera, a sliver of the 8x car: 12 such ticks in 9.75 million on
+ * seeds 901 to 980), cannot be seen and answered on that frame. What a player gets is B's answer, and B files a bug
+ * when the engine counted it in the last 3 s (core.ts REPORT_WINDOW). So a disagreement on one tick, with the ticks
+ * either side agreeing, passes when B's answer on it is the one the picture supports: it files the bug if and only if
+ * the frames of the last 3 s showed it (or show it faintly, where either answer is fair). The check works that out
+ * on every such tick; a disagreement two ticks running, or one where B is wrong, always fails.
+ */
+export interface Excused extends Disagreement {
+  /** What B does on the tick, and why that is right by the picture. */
+  b: string
+}
+
+export interface CheckOptions {
+  /** The window the playtest is drawn in (default the verifiers' 590x400). */
+  size?: Size
+  /** One-tick disagreements on which B gives the answer the picture supports. */
+  excused?: (d: Excused) => void
+  /** Called after each tick's step, before it is judged: a test makes the engine slip with it. */
+  meddle?: (s: DriveState) => void
+}
+
+/**
+ * Run one playtest for `secs` seconds of drive (or to its end) and pass each disagreement to `report`; one-tick
+ * disagreements B answers right go to `excused` instead.
+ */
+export function checkCase(c: Case, secs: number, report: (d: Disagreement) => void, opts: CheckOptions = {}): number {
+  const { size = VERIFIER_SIZE, excused = () => {}, meddle } = opts
   const s = startPlaytest(c)
   const drive = c.driver === 'wild' ? wild(c.seed) : botInput
   const mem = newMemory()
+  const screen = { w: size.w, h: size.h, covers: c.cover ? [c.cover] : [] }
+  /** When the frame last showed each bug, plainly or faintly. */
+  const shownAt: Partial<Record<BugId, number>> = {}
+  /** Last tick's disagreements, waiting to see whether the next tick repeats them, with B's answer on them. */
+  let waiting: { d: Disagreement; right: string | null }[] = []
   let ticks = 0
+  const settle = (now: Flag[]) => {
+    for (const w of waiting) {
+      const again = now.some((x) => x.bug === w.d.bug && x.kind === w.d.kind)
+      if (!again && w.right !== null) excused({ ...w.d, b: w.right })
+      else report(w.d)
+    }
+  }
   // Title and packing come before the drive; bound the ticks generously.
   for (let i = 0; i < 60 * (secs + 130); i++) {
-    step(s, c.cover ? { ...drive(s), cover: c.cover } : drive(s))
+    step(s, { ...drive(s), screen })
     // Once the end card is up nothing can be reported, and nothing is counted.
     if (s.phase === 'over' || (s.phase === 'drive' && driveTime(s) > secs)) break
     ticks++
-    for (const d of checkTick(s, mem, size)) {
-      report({ tier: c.tier, seed: c.seed, bugs: c.bugs, driver: c.driver, tick: s.tick, t: round2(s.t), drive: round2(driveTime(s)), ...d })
-    }
+    meddle?.(s)
+    const sights = sightsOf(s, mem)
+    for (const x of sights) if (x.sight !== 'none') shownAt[x.bug] = s.t
+    const flags = flagsOf(sights)
+    const repeated = waiting.filter((w) => flags.some((x) => x.bug === w.d.bug && x.kind === w.d.kind))
+    settle(flags)
+    const filable = reportable(s)
+    waiting = flags.map((x) => {
+      const d: Disagreement = { tier: c.tier, seed: c.seed, bugs: c.bugs, driver: c.driver, tick: s.tick, t: round2(s.t), drive: round2(driveTime(s)), ...x }
+      // A disagreement that carries on from last tick is no longer one tick: it fails as it stands.
+      if (repeated.some((w) => w.d.bug === x.bug && w.d.kind === x.kind)) return { d, right: null }
+      const files = filable.includes(x.bug) || s.found.includes(x.bug)
+      const shown = shownAt[x.bug] !== undefined && s.t - shownAt[x.bug]! <= REPORT_WINDOW
+      const right = files === shown ? (files ? `B files it; the frames showed it ${round2(s.t - shownAt[x.bug]!)} s ago` : 'B files nothing; nothing of it showed in the last 3 s') : null
+      return { d, right }
+    })
   }
+  settle([])
   return ticks
 }
 

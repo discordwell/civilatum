@@ -35,6 +35,23 @@ describe('the HUD of each build', () => {
   })
 })
 
+// builds-open-defects: the HUD's opaque panels over the picture were not cover: a bug showing only under the gauges,
+// the family row or a toast still counted. Each is marked for the view to pass as a cover.
+describe('the panels the HUD draws over the picture', () => {
+  const covered = (html: string) => [...html.matchAll(/class="([^"]*)"[^>]*data-cover/g)].map((m) => m[1]!.split(' ')[0] || 'span')
+  it('mark the gauges, the family row and the toasts of Last Exit as cover', () => {
+    const s = play(6, [], 20)
+    s.toasts.push({ t: s.t, text: 'CRUNCH' })
+    const marks = covered(draw(s))
+    for (const panel of ['bv-exit-dist', 'bv-exit-gauges', 'span']) expect(marks).toContain(panel)
+    expect(draw(s)).toMatch(/data-cover[^>]*>CRUNCH</)
+  })
+  it("mark Trail West's road card and supplies, and the rally panel", () => {
+    expect(covered(draw(play(4, [], 8)))).toEqual(expect.arrayContaining(['bv-trail', 'bv-trail-supplies']))
+    expect(covered(draw(play(2, [], 8)))).toContain('bv-rally')
+  })
+})
+
 /** What gives each bug away in the HUD's markup. `only`: the HUD is the only place it shows, so on screen means shown. */
 const SIGNS: { bug: BugId; shown: (html: string) => boolean; only: boolean }[] = [
   { bug: 'timerHours', shown: (h) => /\d:\d\d:\d\d:\d\d h/.test(h), only: true },
@@ -103,4 +120,19 @@ it('counts fuelBackwards only once the fuel gauge reads differently from a clean
     }
     expect(firstDiff, `tier ${tier}: the gauge never moved`).not.toBeNull()
   }
+})
+
+// verify-builds2-w3e-r1: Last Exit 1.0 reached its safe zone at 1,500 m, drove on, ran dry, and the end card said only
+// "Out of gas".
+it('leads the end card with the goal when the drive reached it and then ended another way', () => {
+  const s = startPlaytest({ tier: 6, seed: 7, bugs: [] })
+  while (s.phase !== 'drive') step(s, botInput(s))
+  s.goalReached = true
+  s.phase = 'over'
+  s.endReason = 'fuel'
+  const html = draw(s)
+  expect(html).toMatch(/<h3>Goal reached<\/h3>/)
+  expect(html).toContain('then out of gas')
+  s.goalReached = false
+  expect(draw(s)).toMatch(/<h3>Out of gas<\/h3>/)
 })
