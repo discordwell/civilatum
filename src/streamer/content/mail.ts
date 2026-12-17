@@ -1409,7 +1409,9 @@ export const VISIT_TEXT = {
   creditToast: 'Token credit +{amount}',
   missToast: 'You left {name} on read. The call gets shorter.',
   answer: 'Answer {name}',
-  answerHow: 'Or say their name, or send the Say line to them',
+  // (play-w3d defect 4) The replies had no key caps, though chat's asks do: the keyboard's way is the Say box, by its
+  // key.
+  answerHow: 'Or say their name, or {key} and send the Say line to them',
   left: '{sec} left on the call',
   // (user, 2026-12-15) The meter shows where the buzz meter did, in words for what it now measures: time live, the
   // build behind its pace, and code off the stream.

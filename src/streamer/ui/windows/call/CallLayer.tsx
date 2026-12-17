@@ -12,6 +12,7 @@ import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
+import { keyCap } from '../../KeyCap'
 import { act } from '../../store'
 import { DealLine } from '../inbox/DealLine'
 import { MailIcon } from '../inbox/MailIcon'
@@ -87,7 +88,7 @@ function Line({ s, place }: { s: GameState; place: { width: number; under: boole
             {r}
           </button>
         ))}
-        <span className="how">{VISIT_TEXT.answerHow}</span>
+        <span className="how">{VISIT_TEXT.answerHow.replace('{key}', keyCap('chat'))}</span>
       </div>
     </div>
   )

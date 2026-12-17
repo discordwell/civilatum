@@ -96,3 +96,13 @@ describe('a guest meter full too late in the stream', () => {
     expect(draw(s)).toContain(`${s.guests.next} writes next stream: too late today for a visit`)
   })
 })
+
+describe("a guest's open line", () => {
+  // play-w3d defect 4: the replies showed no key, though chat's asks do.
+  it("names the key that reaches the Say box, the keyboard's way to answer", () => {
+    const s = invitedWhilePlaying()
+    press(s, altY)
+    playUntil(s, (x) => x.guests.visit?.open != null, undefined, 30)
+    expect(draw(s)).toMatch(/or (⌥|Alt )1 and send the Say line to them/)
+  })
+})
