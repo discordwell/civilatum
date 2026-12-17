@@ -173,7 +173,13 @@ export const holds = (t: Terminal, entry: string): boolean => heldAt(t, entry) >
  * filling the stream box shows them all), else among the older half, so lines come in no fixed order. `taken` are
  * items already picked for lines still to come. One draw of the agents' dice whatever the screen holds.
  */
-export function fresh<T>(s: GameState, t: Terminal, items: readonly T[], textOf: (x: T) => string, taken: T[] = []): T {
+export function fresh<T>(
+  s: GameState,
+  t: Terminal,
+  items: readonly T[],
+  textOf: (x: T) => string,
+  taken: readonly T[] = [],
+): T {
   const at = items.map((x) => (taken.includes(x) ? t.lines.length : heldAt(t, textOf(x))))
   const unheld = items.filter((_, i) => at[i] === -1)
   if (unheld.length > 0) return pick(dice(s), unheld)
@@ -191,17 +197,17 @@ export function say(s: GameState, list: readonly string[], vars: Vars = {}, t?: 
 }
 
 /** A row of a list for a terminal: fresh against what it shows when there is one, else at random. One draw. */
-const row = <T extends { text: string }>(s: GameState, rows: readonly T[], t?: Terminal): T =>
+const rowFor = <T extends { text: string }>(s: GameState, rows: readonly T[], t?: Terminal): T =>
   t ? fresh(s, t, rows, (r) => r.text) : pick(dice(s), rows)
 
 export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Vars, t?: Terminal): string {
   const bySpell = spell ? START_REPLIES.filter((r) => r.spell === spell) : []
   const rows = bySpell.length > 0 ? bySpell : START_REPLIES.filter((r) => r.card === first)
-  return fill(row(s, rows, t).text, vars)
+  return fill(rowFor(s, rows, t).text, vars)
 }
 
 export const rungReply = (s: GameState, rung: Rung, vars: Vars, t?: Terminal): string =>
-  fill(row(s, RUNG_REPLIES.filter((r) => r.rung === rung), t).text, vars)
+  fill(rowFor(s, RUNG_REPLIES.filter((r) => r.rung === rung), t).text, vars)
 
 /** A permission prompt as the terminal prints it. */
 export const askLine = (command: string): string => `? Allow: ${command}  [Y] [N]`
