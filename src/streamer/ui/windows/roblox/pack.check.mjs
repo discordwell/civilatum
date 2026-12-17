@@ -44,8 +44,13 @@ const audit = () => {
       out.push(`label "${text}" breaks inside a word`)
   }
   const ghost = pack.querySelector('.bv-ghost')
-  if (ghost && leaves(ghost.getBoundingClientRect(), G)) out.push('the ghost leaves the trunk')
-  return { problems: out, holding: pack.querySelector('.bv-pack-sub b')?.textContent ?? '' }
+  const g = ghost?.getBoundingClientRect()
+  if (g && leaves(g, G)) out.push('the ghost leaves the trunk')
+  // How near the ghost came to the trunk's right and bottom edges, so a game that never moved cannot pass.
+  const edge = g ? { right: Math.round(G.right - g.right), bottom: Math.round(G.bottom - g.bottom) } : null
+  // What is in hand and what comes next: the queue starts with two things both called "Gas can".
+  const holding = `${pack.querySelector('.bv-pack-sub b')?.textContent ?? ''} / ${pack.querySelector('.bv-pack-queue')?.textContent ?? ''}`
+  return { problems: out, holding, edge }
 }
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
@@ -64,10 +69,17 @@ for (const [w, h] of [
   await page.waitForTimeout(300)
   const at = `${w}x${h}`
 
+  // The packing minute is running (its clock has ticked), so the window is taking keys.
+  const clock = () => page.evaluate(() => document.querySelector('.rb-game:not(.idle) .bv-pack h3 span')?.textContent)
+  const started = await clock()
+  for (let i = 0; i < 40 && (await clock()) === started; i++) await page.waitForTimeout(100)
   const before = (await page.evaluate(audit)).holding
   await page.keyboard.press('Tab')
-  await page.waitForTimeout(200)
-  const after = (await page.evaluate(audit)).holding
+  let after = before
+  for (let i = 0; i < 15 && after === before; i++) {
+    await page.waitForTimeout(100)
+    after = (await page.evaluate(audit)).holding
+  }
   expect(after !== before, `${at}: Tab skips what is in hand (${before} -> ${after})`)
   // The desk moves to the next window on Tab, and Tab while packing is the game's: the window keeps the focus.
   expect(await page.locator('.sm-win.focus .rb-game:not(.idle)').count() === 1, `${at}: Tab leaves the focus on the Roblox window`)
@@ -79,14 +91,17 @@ for (const [w, h] of [
   for (let i = 0; i < 6; i++) keys.push('ArrowLeft', 'ArrowUp')
   keys.push('Space', 'q', 'Space', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'q', 'Space', 'ArrowDown', 'ArrowDown', 'q', 'Space', 'Tab', 'Space')
   const seen = new Set()
+  const reached = { right: Infinity, bottom: Infinity }
   for (const [i, k] of keys.entries()) {
     await page.keyboard.press(k)
     await page.waitForTimeout(80)
     const a = await page.evaluate(audit)
     if (!a) break
+    if (a.edge) for (const side of ['right', 'bottom']) reached[side] = Math.min(reached[side], Math.abs(a.edge[side]))
     for (const p of a.problems) if (!seen.has(p)) seen.add(p) && console.log(`  after key ${i + 1} (${k}): ${p}`)
     if (shots && a.problems.length > 0 && seen.size <= 3) await page.screenshot({ path: `${shots}/pack-${at}-${i + 1}.png` })
   }
+  expect(reached.right <= 4 && reached.bottom <= 4, `${at}: the arrows took the ghost to the trunk's right and bottom edges`)
   expect(seen.size === 0, `${at}: after ${keys.length} packing keys the ghost, the labels and the text stay where they belong`)
   if (shots) await page.locator('.rb-game:not(.idle)').screenshot({ path: `${shots}/pack-${at}-end.png` })
   expect(errors.length === 0, `${at}: no page errors${errors.length ? `: ${errors[0]}` : ''}`)
