@@ -9,11 +9,12 @@ import type { Camera } from './camera'
 import { DT } from './core'
 import { quit, step } from './engine'
 import { Hud } from './Hud'
+import { keysInput } from './keyDriver'
 import { playtestReport, reportBug, startPlaytest } from './playtest'
 import { createGlRenderer, type Renderer } from './render/gl'
 import { buildScene } from './render/scene'
 import { coverToPicture } from './picture'
-import { NO_INPUT, type BugId, type Cover, type DriveInput, type DriveState, type Moment, type PackCommand, type PlaytestInput, type PlaytestReport } from './types'
+import { type BugId, type Cover, type DriveInput, type DriveState, type Moment, type PackCommand, type PlaytestInput, type PlaytestReport } from './types'
 import './BuildView.css'
 
 export interface BuildViewProps {
@@ -114,13 +115,15 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
 
-    const keyInput = (): DriveInput => {
-      const up = held.has('w') || held.has('ArrowUp') ? 1 : 0
-      const down = held.has('s') || held.has('ArrowDown') ? 1 : 0
-      const left = held.has('a') || held.has('ArrowLeft') ? 1 : 0
-      const right = held.has('d') || held.has('ArrowRight') ? 1 : 0
-      return { ...NO_INPUT, throttle: up - down, steer: right - left, pitch: up - down, spin: right - left, horn: held.has('h') }
-    }
+    // The same mapping the keyboard driver of the checks plays through (keyDriver.ts).
+    const keyInput = (): DriveInput =>
+      keysInput({
+        up: held.has('w') || held.has('ArrowUp'),
+        down: held.has('s') || held.has('ArrowDown'),
+        left: held.has('a') || held.has('ArrowLeft'),
+        right: held.has('d') || held.has('ArrowRight'),
+        horn: held.has('h'),
+      })
 
     // Size the canvas to its box at one pixel per CSS pixel: the Roblox window is small, and the GPU stays cool.
     const fit = () => {

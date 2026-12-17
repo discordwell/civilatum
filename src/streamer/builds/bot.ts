@@ -3,7 +3,8 @@ import { GRAVITY, configOf, has, reportable } from './core'
 import { clamp, rotate, type Vec3 } from './math'
 import { canPlace, currentItem } from './packing'
 import { NO_INPUT, type DriveInput, type DriveState, type PackCommand } from './types'
-import { ROAD_HALF, groundHeight, roadX } from './world'
+import { CAR_RADIUS } from './engine'
+import { PROP_RADIUS, PROP_SPINE, ROAD_HALF, groundHeight, roadX } from './world'
 
 // A stateless autopilot: the same state always gives the same input. Good enough to drive every build with no person
 // and make every system run; not a good player. It knows nothing about bugs, so a bug fools it as it would a player.
@@ -22,9 +23,10 @@ export function botInput(s: DriveState): DriveInput {
   let err = want - car.yaw
   while (err > Math.PI) err -= Math.PI * 2
   while (err < -Math.PI) err += Math.PI * 2
-  // Positive steer turns right, which lowers yaw.
-  const steer = clamp(-err * 2.2, -1, 1)
   const speed = Math.hypot(car.vel[0], car.vel[2])
+  // Positive steer turns right, which lowers yaw. Pressed against something, it steers its nose off the thing.
+  const stuck = speed < 3 && car.grounded ? pressedAgainst(s) : 0
+  const steer = stuck !== 0 ? stuck : clamp(-err * 2.2, -1, 1)
   // On the lot's loop, brake into a corner instead of running wide past it and off the line of the next ramp.
   const corner = configOf(s).world === 'lot' && Math.abs(err) > 0.45 && speed > 17
   const throttle = corner ? -0.6 : Math.abs(err) > 1 && speed > 10 ? 0.2 : 1
@@ -50,6 +52,35 @@ export function botWantsReport(s: DriveState): boolean {
     const g = s.seen[b]!
     return s.t - g.first >= 1 || s.t > g.until
   })
+}
+
+/**
+ * Which way to steer off a solid thing the car's nose is against (1 right, -1 left), or 0 when nothing is there. A
+ * car pressed square against the side of the bus with its target straight on through it stood there for good.
+ */
+function pressedAgainst(s: DriveState): number {
+  const car = s.car
+  const fwd: Vec3 = [Math.sin(car.yaw), 0, Math.cos(car.yaw)]
+  const against = (x: number, z: number, r: number): number => {
+    const dx = x - car.pos[0]
+    const dz = z - car.pos[2]
+    if (Math.hypot(dx, dz) > r + CAR_RADIUS + 0.3 || dx * fwd[0] + dz * fwd[2] <= 0) return 0
+    // The thing's middle to the left of the nose (positive cross) means steer right.
+    return dx * fwd[2] - dz * fwd[0] >= 0 ? 1 : -1
+  }
+  for (const p of s.props) {
+    if (!p.solid || p.hit) continue
+    const spine = PROP_SPINE[p.kind] ?? 0
+    const along = clamp((car.pos[0] - p.pos[0]) * Math.sin(p.yaw) + (car.pos[2] - p.pos[2]) * Math.cos(p.yaw), -spine, spine)
+    const side = against(p.pos[0] + along * Math.sin(p.yaw), p.pos[2] + along * Math.cos(p.yaw), PROP_RADIUS[p.kind])
+    if (side !== 0) return side
+  }
+  for (const c of s.clouds) {
+    if (c.state !== 'down') continue
+    const side = against(c.pos[0], c.pos[2], Math.max(c.size[0], c.size[2]))
+    if (side !== 0) return side
+  }
+  return 0
 }
 
 function targetPoint(s: DriveState): [number, number, number] {

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { BUG_IDS } from './bugs'
 import { botInput } from './bot'
 import { step } from './engine'
+import { NO_KEYS, keyDriver, keysInput } from './keyDriver'
 import { BUILDS, FEATURES, TIERS, tierAt } from './ladder'
+import { qYaw } from './math'
 import { botPlaytest, playtestReport, reportBug, startPlaytest } from './playtest'
 import { allFinite, frame, play, type Script } from './testkit'
 import { NO_INPUT, type DriveState, type Tier } from './types'
@@ -102,6 +104,61 @@ describe('a player on the keyboard', () => {
     }
     const tapped = play(3, [], 30, tapper)
     expect(tapped.moments.filter((m) => m.kind === 'trick' && /Frontflip/.test(m.name)).length).toBeGreaterThan(2)
+  })
+
+  // play-w3d: five keyboard tries at Last Exit 1.0 were all caught by the storm, while the bot, steering by an analog
+  // value, reached the goal. keyDriver.ts plays by key presses only, 200 ms late, with slips; keyboard.check.ts runs it
+  // over every tier and seed. These are runs it lost before: pinned nose first against a wreck until the storm came
+  // (tier 5 seed 5, tier 6 seed 5), too slow for the 1.0's 1,800 m in 90 s (tier 6 seed 6), and flips that kept
+  // turning after W came up and bounced on onto the roof (tier 3 seed 4, eight wrecks).
+  it.each([
+    [5, 5],
+    [6, 5],
+    [6, 6],
+    [3, 4],
+  ] as [Tier, number][])('reaches the goal of tier %i on seed %i by key presses alone', (tier, seed) => {
+    const s = play(tier, [], 200, keyDriver({ seed }), { seed })
+    // A score or a distance does not end the drive: it runs on to its time.
+    expect({ goal: s.goalReached, end: s.endReason }).toEqual({ goal: true, end: 'time' })
+  })
+
+  it('is caught by the storm when it stops, or dawdles, on Last Exit 1.0', () => {
+    const k = keyDriver({ seed: 1 })
+    const stops = play(6, [], 200, (s) => (s.phase === 'drive' && s.t - s.driveStart > 15 ? NO_INPUT : k(s)), { seed: 1 })
+    expect(stops.endReason).toBe('storm')
+    const d = keyDriver({ seed: 1 })
+    const dawdle: Script = (s) => {
+      const i = d(s)
+      return s.phase === 'drive' && Math.floor(s.t - s.driveStart) % 2 === 1 ? { ...i, throttle: Math.min(0, i.throttle) } : i
+    }
+    expect(play(6, [], 200, dawdle, { seed: 1 }).endReason).toBe('storm')
+  })
+
+  it('steers off a wreck it drove into nose first, with W held and a steering key until it points clear', () => {
+    // Packed the way the bot packs, and on the road.
+    const s = startPlaytest({ tier: 5, seed: 7, bugs: [] })
+    while (s.phase !== 'drive') step(s, botInput(s))
+    const wreck = s.props.find((p) => p.kind === 'wreck' && p.pos[2] > s.car.pos[2] + 40)!
+    // Square on to the wreck at 12 m/s, 6 m short of it.
+    s.car.pos = [wreck.pos[0], wreck.pos[1] + 0.95, wreck.pos[2] - 6]
+    s.car.yaw = 0
+    s.car.rot = qYaw(0)
+    s.car.vel = [0, 0, 12]
+    for (let i = 0; i < 60 * 4 && s.phase === 'drive'; i++) step(s, keysInput({ ...NO_KEYS, up: true, right: s.car.yaw > -0.7 }))
+    expect(s.car.pos[2]).toBeGreaterThan(wreck.pos[2] + 3)
+  })
+
+  it('stops a flip turning once W comes up', () => {
+    const s = startPlaytest({ tier: 3, seed: 7, bugs: [] })
+    s.phase = 'drive'
+    s.car.pos = [0, 40, 0]
+    s.car.grounded = false
+    s.car.held = { pitch: 0, spin: 0 }
+    for (let i = 0; i < 24; i++) step(s, keysInput({ ...NO_KEYS, up: true }))
+    const turning = Math.hypot(...s.car.spin)
+    for (let i = 0; i < 18; i++) step(s, keysInput(NO_KEYS))
+    expect(turning).toBeGreaterThan(4)
+    expect(Math.hypot(...s.car.spin)).toBeLessThan(turning * 0.25)
   })
 })
 

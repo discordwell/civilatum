@@ -233,6 +233,8 @@ export interface Car {
   yaw: number
   /** How fast the heading turns on the ground, rad/s; the chase camera swings round the car with it. */
   yawRate: number
+  /** The car touched something solid last tick (a wreck, a pole, the bus, a fallen cloud). */
+  against: boolean
   grounded: boolean
   /** Seconds left of a crash tumble; the car respawns when it ends. */
   wrecked: number

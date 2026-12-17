@@ -31,7 +31,8 @@ import { PROP_RADIUS, PROP_SPINE, VOID, WATER_Y, groundHeight, groundNormal, isP
 
 const RIDE = 0.95
 const RIDE_SCRAPE = 0.5
-const CAR_RADIUS = 1.5
+/** The car's footprint for hitting things, a circle of this radius round its middle. */
+export const CAR_RADIUS = 1.5
 const TAU = Math.PI * 2
 /**
  * Where the sky ends: a car that floats (gravityQuits) or bounces (bounceDoubles) past it respawns. Low enough that
@@ -69,6 +70,7 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
       spin: [0, 0, 0],
       yaw: world.spawn.yaw,
       yawRate: 0,
+      against: false,
       grounded: true,
       wrecked: 0,
       air: { pitch: 0, roll: 0, yaw: 0, time: 0 },
@@ -307,7 +309,10 @@ function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle
   if (inRiver) speed -= speed * (bed ? 2.2 : 1.4) * DT
 
   const steer = on(s, 'steerInverted') ? -input.steer : input.steer
-  const grip = Math.min(1, Math.abs(speed) / 5)
+  // The tyres grip by how fast the car rolls, or, pressed against something with the throttle down, by how fast its
+  // wheels spin there: a car nose first against a wreck can still turn its nose off it.
+  const spinning = car.against ? SCRUB * Math.abs(throttle) : 0
+  const grip = Math.min(1, Math.max(Math.abs(speed), spinning) / 5)
   let yawRate = -cfg.car.turnRate * steer * grip * Math.sign(speed || 1)
   if (s.glitch.spin !== 0) {
     yawRate += s.glitch.spin
@@ -350,6 +355,9 @@ function stepGround(s: DriveState, cfg: BuildConfig, input: DriveInput, throttle
   }
 }
 
+/** How fast the wheels of a car pushing against something spin, m/s, for the grip they give the steering. */
+const SCRUB = 2.5
+
 function takeOff(s: DriveState): void {
   const car = s.car
   car.grounded = false
@@ -364,6 +372,8 @@ type AirControls = Pick<DriveInput, 'pitch' | 'spin'>
  * and skids on; held through a long jump it spins round. When they barrel-rolled it, a tap landed it on its side.
  */
 const AIR_SPIN = 0.25
+/** How fast a flip or a spin stops once its key is let go, per second. */
+const AIR_STOP = 6
 
 function stepAir(s: DriveState, cfg: BuildConfig, input: AirControls): void {
   const car = s.car
@@ -377,6 +387,13 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: AirControls): void {
     // Up flips forward, down flips back, left and right spin the car round.
     const torque = add(scale(right, input.pitch * cfg.car.airTurn), scale(up, -input.spin * cfg.car.airTurn * AIR_SPIN))
     car.spin = add(car.spin, scale(torque, DT))
+    // A key let go stops the turn it was making, so a flip ends where the key comes up. A key cannot hold half a
+    // push, and when a released flip kept nearly all its speed, landing one on the keyboard took a press the other way
+    // timed to a tenth of a second: the keyboard driver wrecked 6 to 9 times a run on Flip Lot (keyboard.check.ts).
+    const free = AIR_STOP * DT
+    const flip = dot(car.spin, right) * free * (1 - Math.abs(input.pitch))
+    const turn = dot(car.spin, up) * free * (1 - Math.abs(input.spin))
+    car.spin = sub(car.spin, add(scale(right, flip), scale(up, turn)))
     car.spin = scale(car.spin, 1 - 0.6 * DT)
   } else car.spin = scale(car.spin, 1 - 2 * DT)
   car.rot = qIntegrate(car.rot, car.spin, DT)
@@ -439,8 +456,11 @@ function land(s: DriveState, cfg: BuildConfig, gh: number): void {
     return
   }
   if (out > 2.5) {
-    // Bounce: keep the sideways speed, send the vertical back up.
+    // Bounce: keep the sideways speed, send the vertical back up. The wheels hit the ground, so the car comes up level
+    // and no longer turning: a flip landed a little past upright used to bounce on, still flipping, onto its roof.
     car.vel = add(car.vel, scale(n, impact + out))
+    car.rot = qFromUpForward(n, fwd)
+    car.spin = [0, 0, 0]
     car.bounces++
     car.air = { pitch: 0, roll: 0, yaw: 0, time: 0 }
     // With bounceDoubles on, every bounce is a doubled one, and the toast says how high this one will go.
@@ -639,6 +659,7 @@ function stepLoose(s: DriveState): void {
 
 function hitProps(s: DriveState, cfg: BuildConfig): void {
   const car = s.car
+  car.against = false
   if (car.burst > 0) return
   const floor = terrainHeight(cfg.world, car.pos[0], car.pos[2])
   if (car.pos[1] < floor - 2) return
@@ -706,13 +727,20 @@ function hitProps(s: DriveState, cfg: BuildConfig): void {
   }
 }
 
+/** How fast a car may push into something solid, m/s, and only be pressed against it, not hit it. */
+const PRESS = 1
+
 /** Push the car off something solid and take most of its speed. */
 function bump(s: DriveState, nrm: Vec3): void {
   const car = s.car
   const into = dot(car.vel, nrm)
+  car.against = true
   if (into >= 0) return
   car.vel = sub(car.vel, scale(nrm, into * 1.4))
-  car.vel = scale(car.vel, 0.45)
+  // A hit takes speed by how hard it was. A car only pressed against the thing keeps what it has along it, so it
+  // scrapes off a wreck instead of sticking to it: when every touch took half its speed, a car that met a wreck nose
+  // first stood there pinned, too slow to steer, until the storm came (keyboard.check.ts, 2026-12-16).
+  car.vel = scale(car.vel, 1 - 0.55 * clamp((-into - PRESS) / 4, 0, 1))
   if (-into > 8) {
     s.flash = Math.max(s.flash, 0.4)
     toast(s, 'CRUNCH')
