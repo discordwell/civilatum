@@ -7,7 +7,7 @@ import { GachaView } from '../../../gacha/GachaView'
 import type { GachaViewHandle } from '../../../gacha/GachaView'
 import { useAudio } from '../../../gacha/audio'
 import type { SpinCount } from '../../../gacha/types'
-import { betsOpen, nextBet } from '../../../sim/systems/gacha'
+import { autoSpinNeeds, betsOpen, nextBet } from '../../../sim/systems/gacha'
 import { owns } from '../../../sim/systems/upgrades'
 import { fmtInt } from '../../format'
 import { usePaneKeys } from '../../keys'
@@ -45,6 +45,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       money={s.money.balance}
       auto={owns(s, 'autoSpin') ? g.auto : undefined}
       onAuto={(on) => act({ type: 'gacha/auto', on })}
+      autoNeeds={autoSpinNeeds(s)}
       boardSpins={focused}
       ownKeys={false}
       cover={camCover(s, pane)}

@@ -28,8 +28,15 @@ export function nextBet(s: GameState): { bet: number; fans: number } | null {
  */
 export function autoSpins(s: GameState): boolean {
   const g = s.gacha
-  return g.auto && owns(s, 'autoSpin') && s.clock.phase === 'live' && s.audience.share.gacha > 0 && s.money.balance >= GACHA.autoFloor
+  const onStream = s.clock.phase === 'live' && s.audience.share.gacha > 0
+  return g.auto && owns(s, 'autoSpin') && onStream && s.money.balance >= autoSpinNeeds(s)
 }
+
+/**
+ * The money Claude Auto-Spin needs before it drops: its floor, or the bet if that is higher. The window says so under
+ * it. Regression (verify-economy-w3e-r1): under $1,000 the button still read "1/s" while no ball dropped.
+ */
+export const autoSpinNeeds = (s: GameState): number => Math.max(GACHA.autoFloor, s.gacha.bet)
 
 /** Auto-spin is doing the dropping: it may, and the player has not dropped a ball by hand lately. */
 export function autoPlaying(s: GameState): boolean {

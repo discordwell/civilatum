@@ -6,7 +6,7 @@ import type { Script } from '../../testkit'
 import { sourceValue } from '../audience'
 import { UPGRADE_TEXT } from '../../../content/screens'
 import { UPGRADES } from '../upgrades'
-import { GACHA, betsOpen } from '.'
+import { GACHA, autoSpinNeeds, betsOpen } from '.'
 
 const smile: Script = (s) => act(s, { type: 'stream/face', expr: 'happy' })
 
@@ -205,6 +205,11 @@ describe('Claude Auto-Spin', () => {
     const poor = liveWithAuto()
     playSec(poor, 10, (x) => void (x.money.balance = Math.min(x.money.balance, GACHA.autoFloor - 1)))
     expect(poor.money.today.spent.gacha).toBe(0)
+    // What the window says it waits for (verify-economy-w3e-r1: it read "1/s" under the floor): the floor, or a bet
+    // above it.
+    expect(autoSpinNeeds(poor)).toBe(GACHA.autoFloor)
+    poor.gacha.bet = GACHA.bets.at(-1)!
+    expect(autoSpinNeeds(poor)).toBe(Math.max(GACHA.autoFloor, GACHA.bets.at(-1)!))
   })
 
   it('fills the seconds the player leaves empty, and entertains less than the same balls dropped by hand', () => {
