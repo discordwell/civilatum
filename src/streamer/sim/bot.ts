@@ -81,7 +81,8 @@ export const CODE_STYLES = {
   best: {
     ...TYPED,
     ...{ terminals: 4, chars: 60, cps: 7, share: 0.4, seeTurn: 0.8, permSec: 2.5, permRight: 0.95, spells: 'best' },
-    ...{ fast: true, big: true, conduct: true, careful: true, thrift: 60, playtest: true, publish: true },
+    // playGap: the next playtest as soon as the fixes are in, so more of the last day's 90 s runs fit before midnight.
+    ...{ fast: true, big: true, conduct: true, careful: true, thrift: 60, playtest: true, playGap: 5, publish: true },
   },
 } satisfies Record<string, CodeStyle>
 

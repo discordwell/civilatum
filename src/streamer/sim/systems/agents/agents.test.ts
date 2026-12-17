@@ -535,6 +535,37 @@ describe('what the terminals print', () => {
     expect(repeats(s)).toEqual([])
   })
 
+  // Regression (verify-economy-w3e-r1, and the play-test before it): one view of an ordinary COOK IT job showed the
+  // same Write line three times and the same Thinking line four. The guard dropped only a line equal to the one right
+  // above it, and a 40 s stage prints twice the working lines of the old 20 s one.
+  it('prints a working line again only once it has left the screen, but for a stage that has nothing new', () => {
+    const s = newGame(5)
+    equip(s, ['COOK IT', 'SWARM IT'])
+    act(s, { type: 'agents/open' })
+    const bot = makeBot(PROFILES.expert, 5)
+    const checked = new WeakSet<object>()
+    const again: string[] = []
+    let working = 0
+    for (let day = 0; day < 2; day++)
+      playDay(s, bot, (x) => {
+        for (const t of x.agents.terminals) {
+          const last = t.lines.at(-1)
+          if (!last || checked.has(last)) continue
+          checked.add(last)
+          if (last.kind !== 'tool' && last.kind !== 'think') continue
+          working++
+          const shown = t.lines.slice(-AGENTS.shownLines, -1)
+          if (!shown.some((l) => l.text === last.text)) continue
+          // A stage whose feature has every line on screen says the one up longest, once, under its banner.
+          const under = t.lines.at(-2)?.kind === 'banner'
+          again.push(under ? 'first under a banner' : last.text)
+        }
+      })
+    expect(working).toBeGreaterThan(200)
+    expect(again.filter((x) => x !== 'first under a banner')).toEqual([])
+    expect(again.length).toBeLessThan(0.05 * working)
+  })
+
   it('fills every placeholder, through days of a bot coding with every card', () => {
     const s = newGame(5)
     equip(s, ['COOK IT', 'SWARM IT', 'LET HIM COOK'])

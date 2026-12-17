@@ -4,6 +4,7 @@
 import { FEATURES, FEATURE_IDS } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import {
+  BUILDER_LINES,
   CARD_LINES,
   EXPLOSIONS,
   FEATURE_REPLIES,
@@ -668,19 +669,39 @@ function workingLine(s: GameState, t: Terminal, job: Job): void {
     passed: randInt(s.agents.dice, 8, 30),
     failed: 0,
   }
+  // Nothing the screen still shows: a 40 s stage has more beats than a feature has lines, so once its list is all on
+  // screen the beat says nothing, except a stage's first beat, which takes the line that has been up longest, so each
+  // stage says something under its banner. Regression (verify-economy-w3e-r1): only the line right above was left
+  // out, and one view showed the same Write line three times. A beat takes the same draws from the agents' dice
+  // whatever it prints: they also pick wrong turns and permission prompts, which a line of text must not move.
+  const shown = t.lines.slice(-T.shownLines).map((l) => l.text)
+  const unshown = (drawn: string, list: readonly string[]): string | null => {
+    if (!shown.includes(drawn)) return drawn
+    const fresh = list.filter((x) => !shown.includes(x))
+    return fresh.length > 0 ? fresh[t.lines.length % fresh.length]! : null
+  }
   if (st.kind === 'build' && chance(s.agents.dice, 0.12)) {
     const recent = t.lines.slice(-8).map((l) => l.text)
-    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'progress' && !recent.includes(r.text))
-    if (rows.length > 0) return print(t, pick(s.agents.dice, rows).text, 'reply')
+    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'progress')
+    const open = rows.filter((r) => !recent.includes(r.text))
+    if (open.length > 0) {
+      const text = unshown(pick(s.agents.dice, open).text, rows.map((r) => r.text))
+      if (text) print(t, text, 'reply')
+      return
+    }
   }
   const card = job.auto && chance(s.agents.dice, 0.15) ? 'conductor' : CARD_OF[st.kind]
   // A Tester's working lines never claim a result: TEST and what it found come when the stage ends.
-  const text = card === 'tester' ? say(s, TESTER_WORK, vars, t) : workLine(s, card, f, vars, t)
-  // A short list can run out of lines the terminal has not just shown: then this beat says nothing new, so nothing.
-  if (t.lines[t.lines.length - 1]?.text === text) return
+  const drawn = card === 'tester' ? say(s, TESTER_WORK, vars, t) : workLine(s, card, f, vars, t)
+  if (t.lines[t.lines.length - 1]?.text === drawn) return
   const swarm = (st.kind === 'build' || st.kind === 'redo') && job.held > 1
   const tag = swarm ? randInt(s.agents.dice, 1, job.held) : undefined
-  print(t, text, workKind(text), tag)
+  const list = card === 'tester' ? TESTER_WORK : card === 'builder' ? BUILDER_LINES[f] : CARD_LINES[card]
+  const lines = list.map((x) => fill(x, vars))
+  const first = t.lines.at(-1)?.kind === 'banner'
+  const oldest = lines.reduce((a, b) => (shown.lastIndexOf(b) < shown.lastIndexOf(a) ? b : a))
+  const text = unshown(drawn, lines) ?? (first ? oldest : null)
+  if (text) print(t, text, workKind(text), tag)
 }
 
 /** Work seconds go into the lit stage: fixes, wrong turns and the permission prompt as their time comes. */

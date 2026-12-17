@@ -44,6 +44,8 @@ export interface CodeStyle {
    */
   thrift?: number
   playtest: boolean
+  /** Seconds it waits after a playtest before the next one; without it, 20 (a breath, a look at chat). */
+  playGap?: number
   publish: boolean
 }
 
@@ -216,7 +218,7 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
     return out
   }
   if (style.publish && publishable(s)) return [...out, { type: 'build/publish' }]
-  if (style.playtest && wantsPlaytest(s, c)) {
+  if (style.playtest && wantsPlaytest(s, c, style.playGap ?? 20)) {
     out.push({ type: 'build/playtest' })
     return out
   }
@@ -273,9 +275,9 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
  * It plays the build when there is something to see: a tier it has not played, or a finished feature to stamp once
  * every bug it filed is fixed (a known blocker would only stop the run again).
  */
-function wantsPlaytest(s: GameState, c: Coder): boolean {
+function wantsPlaytest(s: GameState, c: Coder, gap: number): boolean {
   const b = s.build
-  if (b.playtest || s.clock.sec - c.lastPlay < 20 || b.points <= 0) return false
+  if (b.playtest || s.clock.sec - c.lastPlay < gap || b.points <= 0) return false
   // A playtest the stream ends before it is over files nothing: with too little of the day left, it waits.
   if (CLOCK.liveSec - s.clock.sec < buildOfTier(b.tier).seconds + 10) return false
   if (!b.played.includes(b.tier) && b.tier >= 1) return true

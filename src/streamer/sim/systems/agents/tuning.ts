@@ -133,6 +133,8 @@ export const AGENTS = {
   lineGap: [1.4, 2.8] as [number, number],
   fastLines: 1.6,
   keepLines: 30,
+  /** About the lines a terminal shows at the desk's default size: a working line is not printed while still there. */
+  shownLines: 16,
   idleAskSec: 20,
   /** A stage waiting this long for agents in fast mode is a moment (the PC is screaming). */
   capMomentSec: 5,
