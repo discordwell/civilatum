@@ -21,6 +21,9 @@ export type Valence = 1 | -1 | 0
 /** A sense the gear check can read again: the player's normal voice, or their resting face. */
 export type Calibrated = 'voice' | 'camera'
 
+/** A game that takes the player's keys while its window has focus: what a call-out is about. */
+export type HandsGame = 'gacha' | 'overlock' | 'roblox'
+
 /** The camera's last read, and whether its happy or frustrated face is big and held long enough to count. */
 export interface CameraRead {
   expr: Expr // what the camera reads
@@ -46,7 +49,10 @@ export interface SensesState {
   config: SensesConfig // set from the title's senses setting; stored with the run
   // The microphone's last report, at clock sec, and at the meter's own clock (ms) when the report carries it.
   voice: { speaking: boolean; level: number; yell: boolean; at: number; ms?: number }
-  say: { chars: number; airUntil: number } // the Say box: characters mashed into the line, and when its air runs out
+  // The keys player's mouth: characters mashed into the Say line, and when the air of the last Say line or call-out runs
+  // out.
+  say: { chars: number; airUntil: number }
+  playedAt: number // clock sec the playtest last took the player's input (stream/played): a call-out needs play
   talking: boolean // this tick: the microphone hears speech, or a Say line is still playing (what the meter hears now)
   // This tick chat hears the player talk (hearTalk in index.ts states the rule): a Say line, words just recognized, or
   // the microphone's talk once its stretch has held. Silence, talk share, two-track and the ad read go by this.
@@ -89,11 +95,17 @@ export type SensesAction =
   | { type: 'stream/emote'; expr: 'happy' | 'frustrated' } // the = (grin) and - (rage) keys
   | { type: 'stream/say'; keys: number } // keys mashed into the Say box
   | { type: 'stream/sayEnter'; to?: string } // send the Say line; `to` is a chat message it shouts out (chat matches it)
+  | { type: 'stream/callout' } // T while a game has the keys: one short line about that game (handsOnGame)
+  // The playtest took the player's input just now (a drive key while driving, a pack move, a stop card's answer, Enter on
+  // the title): the Roblox window sends it about twice a second while they play. Overlock and Gacha Gamblor need none:
+  // their reports and hand spins say it.
+  | { type: 'stream/played' }
 
 export type SensesEvent =
   | { type: 'stream/gesture'; valence: Valence; via: Via } // something that reads as a reaction: a face change, a yell, an exclamation, an emote key
   | { type: 'stream/deadAir' } // 5 s of silence: the "..." bubble (chat waits longer: CHAT.silence)
   | { type: 'stream/said'; chars: number; to?: string } // a Say line went out
+  | { type: 'stream/calledOut'; game: HandsGame; until: number } // a call-out went out; its air runs to clock sec `until`
   | { type: 'stream/words'; words: string[]; final: boolean } // recognized words, for chat to match names and keywords once
   | { type: 'stream/twoTrackFull' } // the two-track combo filled: chat spams "HOW"
   | { type: 'stream/configured'; mic: Mic; camera: boolean } // the senses were switched: the browser side follows

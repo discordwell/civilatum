@@ -25,6 +25,16 @@ export const SENSES = {
   sayMaxChars: 60,
   /** Air queued ahead of now, at most. Talking takes the hands: you cannot bank a minute of it. */
   airQueueMaxSec: 8,
+  // (play-w3d defect 2) A keys player whose keys a game holds (a playtest, Overlock, Gacha Gamblor) cannot reach the
+  // Say box. A call-out is their mouth there: one press, one short line, about as long as it takes to shout one. It
+  // never banks, so a press about every 3 s talks as much as a streamer who talks most of the time (the talk factor
+  // tops out at three quarters of the time), and one who never presses is silent.
+  /** A call-out's air, from the press. */
+  calloutSec: 3,
+  // (verify-keysplay-w3e-r1) A call-out is about what the hands are doing: T mashed on the playtest's pack screen, never
+  // packing or driving, out-talked a player driving and calling out. A press counts only while the hands play.
+  /** A playtest is being played while it took the player's input within this long (stream/played). */
+  playedSec: 3,
   /** Silence this long is dead air: the "..." bubble over the face. Chat waits longer to ask (CHAT.silence). */
   deadAirSec: 5,
   /** Neutral held this long reads as bored, in every mode. */

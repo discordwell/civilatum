@@ -6,14 +6,18 @@
 // box's reply to an open line is the box's own (ui/say.ts), read from the same sim.
 import { GUESTS, VISIT_TEXT } from '../../../content/mail'
 import type { GuestId, GuestSaid } from '../../../content/mail'
+import { CLOCK, clockLabel } from '../../../sim/systems/clock'
 import { camCorner, rectPx } from '../../../sim/systems/desk'
 import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
+import { keyCap } from '../../KeyCap'
 import { act } from '../../store'
 import { DealLine } from '../inbox/DealLine'
 import { MailIcon } from '../inbox/MailIcon'
+import { waitingInvite } from './invite'
+import { InviteCard } from './InviteCard'
 import { useMailToasts } from './toasts'
 import './call.css'
 
@@ -84,7 +88,7 @@ function Line({ s, place }: { s: GameState; place: { width: number; under: boole
             {r}
           </button>
         ))}
-        <span className="how">{VISIT_TEXT.answerHow}</span>
+        <span className="how">{VISIT_TEXT.answerHow.replace('{key}', keyCap('chat'))}</span>
       </div>
     </div>
   )
@@ -149,7 +153,11 @@ function EdgeTags({ s }: { s: GameState }) {
           ? VISIT_TEXT.meterDue
           : VISIT_TEXT.meterLine
     tags.push(
-      <span key="meter" className={`sm-edge-tag buzz${g.invite === 'sent' ? ' hot' : ''}`} title={VISIT_TEXT.meterHow}>
+      <span
+        key="meter"
+        className={`sm-edge-tag buzz${g.invite === 'sent' ? ' hot' : ''}`}
+        title={VISIT_TEXT.meterHow.replace('{by}', clockLabel(CLOCK.liveSec - GUESTS_TUNING.inviteFits))}
+      >
         <b>{VISIT_TEXT.meter}</b>
         <i className="meter" style={{ ['--p' as string]: (g.meter / 100).toFixed(3) }} />
         <span>{word.replace('{name}', g.next)}</span>
@@ -162,7 +170,7 @@ function EdgeTags({ s }: { s: GameState }) {
 
 /** Seconds left on the guest's email. */
 function inviteLeft(s: GameState): number {
-  const m = s.inbox.mail.find((x) => x.kind === 'invite' && (x.state === 'unread' || x.state === 'read'))
+  const m = waitingInvite(s)
   const left = m ? timeLeft(s, m) : 0
   return left === 'tomorrow' ? 0 : left
 }
@@ -175,6 +183,7 @@ export function CallLayer({ s }: { s: GameState }) {
     <div className="sm-call-layer" style={{ left: f.x, top: f.y, width: f.width, height: f.height }} data-call-layer>
       {s.guests.visit ? <OnCall s={s} frame={f} /> : bye && <Farewell s={s} frame={f} bye={bye} />}
       <EdgeTags s={s} />
+      <InviteCard s={s} frame={f} />
     </div>
   )
 }

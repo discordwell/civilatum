@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, step } from '../sim/core'
 import { onAir, windowOf } from '../sim/systems/desk'
+import { overlockHands, playOverlock } from '../sim/systems/overlock/play'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
 import { liveKey } from './keys'
@@ -47,6 +48,16 @@ describe('window keys', () => {
     expect(windowOf(s.desk, 'term:1')!.rect).toEqual({ c: 0, r: 0, w: 3, h: 8 })
     expect(windowOf(s.desk, 'gacha')!.rect).toEqual({ c: 3, r: 0, w: 3, h: 8 })
     expect(onAir(s.desk).share.empty).toBe(0)
+  })
+
+  it('take the focused window off air in one press from a half with Alt+Backspace (verify-keysplay-w3e-r2)', () => {
+    const s = live()
+    alt(s, 'Digit4')
+    alt(s, 'ArrowLeft')
+    expect(onAir(s.desk).share.terminal).toBeGreaterThan(0.4)
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.terminal).toBe(0)
+    expect(s.desk.focus).toBe('term:1')
   })
 
   it('put a game on air and focus it, but only focus a tool where it is', () => {
@@ -130,6 +141,36 @@ describe('keys only: the mouth and the face (SPEC 6, item 1)', () => {
     press(s, 'Minus', { key: '-' })
     step(s, TICK_SEC)
     expect(s.senses.expr).toBe('frustrated')
+  })
+
+  // play-w3d defect 2: in a playtest every key went to the build and Overlock took the mouse, so a player with no
+  // microphone could not talk at all there.
+  it('talk with T while a game has the keys, a press a line, and type T as a letter anywhere else', () => {
+    const s = live()
+    dispatch(s, { type: 'build/playtest' }) // the build's window comes with its first playtest
+    alt(s, 'Digit8')
+    dispatch(s, { type: 'stream/played' }) // the car takes a drive key
+    expect(press(s, 'KeyT')).toBe(true)
+    expect(s.senses.say.airUntil).toBeGreaterThan(s.clock.sec)
+    step(s, TICK_SEC)
+    expect(s.senses.talking).toBe(true)
+
+    alt(s, 'Digit3')
+    const hands = overlockHands('skilled', 1)
+    for (let i = 0; i < 20; i++) {
+      for (const a of playOverlock(hands, TICK_SEC)) dispatch(s, a)
+      step(s, TICK_SEC)
+    }
+    const air = s.senses.say.airUntil
+    step(s, TICK_SEC)
+    press(s, 'KeyT', { repeat: true }) // held down: no new line
+    expect(s.senses.say.airUntil).toBe(air)
+    press(s, 'KeyT')
+    expect(s.senses.say.airUntil).toBeGreaterThan(air)
+
+    alt(s, 'Digit1')
+    press(s, 'KeyT')
+    expect(s.senses.say.chars).toBe(3) // chat has the keys: T mashes the Say line
   })
 
   it('pause with Escape, ignore every other key while paused, and resume with Escape', () => {

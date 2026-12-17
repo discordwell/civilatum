@@ -76,6 +76,8 @@ function Play({ pt, focused, cover }: { pt: Playtest; focused: boolean; cover: C
         onMoments={(moments) => {
           for (const moment of moments) act({ type: 'build/moment', moment })
         }}
+        // (verify-keysplay-w3e-r1) A call-out (T) counts only while the hands play: the sim hears it from here.
+        onPlayed={() => act({ type: 'stream/played' })}
       />
       <div className="rb-controls">
         <button onClick={() => view.current?.report()} title="Or click the game, within 3 s of seeing it">

@@ -14,6 +14,7 @@ import { playtestReport, reportBug, startOnTheRoad, startPlaytest } from './play
 import { createGlRenderer, type Renderer } from './render/gl'
 import { buildScene } from './render/scene'
 import { PICTURE } from './picture'
+import { inputPlays } from './played'
 import type { BugId, Cover, DriveInput, DriveState, Moment, PackCommand, PlaytestInput, PlaytestReport, Screen } from './types'
 import './BuildView.css'
 
@@ -24,6 +25,11 @@ export interface BuildViewProps {
   onReport: (report: PlaytestReport) => void
   /** Moments for the stream as they happen, at most about once a second. */
   onMoments?: (moments: Moment[]) => void
+  /**
+   * The player's input did something in the game (played.ts inputPlays), at most twice a second while it does: the
+   * stream reads a playtest as played, not sat in front of.
+   */
+  onPlayed?: () => void
   /** Listen to the keyboard; off while another window has the focus. */
   keys?: boolean
   /** Let the bot drive, and report the bugs it notices. */
@@ -81,7 +87,7 @@ function screenOf(canvas: HTMLCanvasElement, facecam: Cover | null): Screen {
 }
 
 export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function BuildView(props, ref) {
-  const { input, onReport, onMoments, keys = true, bot = false, cover = null, onTheRoad = false } = props
+  const { input, onReport, onMoments, onPlayed, keys = true, bot = false, cover = null, onTheRoad = false } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stateRef = useRef<DriveState | null>(null)
   const begin = (): DriveState => (onTheRoad ? startOnTheRoad(input) : startPlaytest(input))
@@ -92,8 +98,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
   const [, setFrame] = useState(0)
   const [noGl, setNoGl] = useState(false)
   // Callbacks and flags change without restarting the playtest.
-  const live = useRef({ onReport, onMoments, keys, bot, cover })
-  live.current = { onReport, onMoments, keys, bot, cover }
+  const live = useRef({ onReport, onMoments, onPlayed, keys, bot, cover })
+  live.current = { onReport, onMoments, onPlayed, keys, bot, cover }
   const inputKey = `${input.tier}|${input.seed}|${[...input.bugs].sort().join(',')}`
 
   useImperativeHandle(ref, () => ({
@@ -114,6 +120,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     let reported = false
     let momentsSent = 0
     let lastMomentsAt = 0
+    let played = false
+    let lastPlayedAt = 0
 
     const keyName = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
     const onKey = (e: KeyboardEvent) => {
@@ -179,6 +187,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
           tickInput.start = edges.start ?? false
           tickInput.choice = edges.choice ?? null
           if (s.phase === 'pack') tickInput.pack = packs.shift() ?? null
+          if (inputPlays(s, tickInput)) played = true
         }
         tickInput.screen = screen
         if (edges.report || (live.current.bot && botWantsReport(s))) reportBug(s)
@@ -196,6 +205,11 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
         live.current.onMoments(s.moments.slice(momentsSent))
         momentsSent = s.moments.length
         lastMomentsAt = now
+      }
+      if (played && live.current.onPlayed && now - lastPlayedAt >= 500) {
+        live.current.onPlayed()
+        played = false
+        lastPlayedAt = now
       }
       if (s.phase === 'over' && !reported) {
         reported = true

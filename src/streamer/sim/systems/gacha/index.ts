@@ -24,6 +24,10 @@ export function grantAutoSpin(s: GameState): void {
   s.gacha.auto.owned = true
 }
 
+/** The player dropped a ball by hand within GACHA.handSec: their hands are on the machine (a call-out reads it). */
+export const handPlaying = (s: GameState): boolean =>
+  s.gacha.handAt !== null && s.clock.sec - s.gacha.handAt <= GACHA.handSec
+
 /** Auto-spin is doing the dropping: it is on and the player has not dropped a ball by hand lately. */
 export function autoPlaying(s: GameState): boolean {
   const g = s.gacha

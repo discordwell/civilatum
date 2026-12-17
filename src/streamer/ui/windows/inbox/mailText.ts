@@ -2,7 +2,7 @@
 // initial and colour, and which choice Enter and Backspace take. Shared by the inbox window, its toasts and the call
 // layer's deal tags.
 import { MAIL_BY_ID } from '../../../content/mail'
-import type { MailDef, MailLabel } from '../../../content/mail'
+import type { MailDef, MailLabel, MailVerb } from '../../../content/mail'
 import { clockLabel } from '../../../sim/systems/clock'
 import type { Mail } from '../../../sim/systems/inbox/types'
 import { fmtInt, fmtMoney } from '../../format'
@@ -47,6 +47,11 @@ export const initialOf = (d: MailDef): string => (d.from.name.match(/[\p{L}\p{N}
 /** The first line of the body, for the list's snippet. */
 export const snippetOf = (m: Mail): string => fill(defOf(m).body, m).split('\n')[0]!
 
-/** Enter takes the first choice, Backspace archives: the index each key takes, or -1. */
-export const enterChoice = (d: MailDef): number => (d.choices.length > 0 ? 0 : -1)
+/**
+ * Two keys, two jobs: Enter answers (sends the reply once it is typed, accepts, claims) and Backspace archives. The
+ * index each key takes, or -1. (play-w3d: Enter took the first choice, so it archived some mail and sent the reply of
+ * others, by an order the player could not see.) Enter never archives and never follows a link: a link is a click.
+ */
+const ANSWERS: readonly MailVerb[] = ['respond', 'accept', 'claim']
+export const enterChoice = (d: MailDef): number => d.choices.findIndex((c) => ANSWERS.includes(c.verb))
 export const archiveChoice = (d: MailDef): number => d.choices.findIndex((c) => c.verb === 'archive')

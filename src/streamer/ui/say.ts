@@ -3,14 +3,17 @@
 // characters / 8 seconds. The characters live in the sim (senses.say.chars); which line is up is the screen's business,
 // kept here. A shout-out puts its own line in the box, addressed to the rainbow name, and Enter sends the name along.
 // While a guest's line is open, the box's next free line is the reply to it, addressed to `guest:<line id>`, and Enter
-// answers the guest.
+// answers the guest. While a game has the keys the box is out of reach, and T calls out instead: the sim says when
+// (senses handsOnGame); the line it says is kept here, for the Say row and the face to show.
 import { useSyncExternalStore } from 'react'
-import { SAY_LINES, SHOUTOUT_SAY } from '../content/chat'
+import { CALLOUT_LINES, SAY_LINES, SHOUTOUT_SAY } from '../content/chat'
 import type { SayScene } from '../content/chat'
 import type { Source } from '../sim/systems/desk/types'
 import { openLine } from '../sim/systems/guests'
 import { SENSES } from '../sim/systems/senses'
+import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
+import { onEvents } from './store'
 
 /** Characters one mashed key puts in the line: mashing about 9 keys a second fills 27, which buys 3.4 s of air. */
 export const MASH_CHARS = 3
@@ -98,6 +101,29 @@ export function prefillSay(text: string, to?: string): void {
   current = null
   changed()
 }
+
+// ---------- call-outs ----------
+
+let calls = 0
+let callout: { text: string; day: number; until: number } | null = null
+
+/** A call-out went on the air: the next line about the game the hands are on, until its air runs out. */
+export function noteCallout(s: GameState, game: HandsGame, until: number): void {
+  const pool = CALLOUT_LINES[game]
+  callout = { text: pool[calls++ % pool.length]!, day: s.clock.day, until }
+  changed()
+}
+
+/** The call-out on the air now, or null. */
+export function calloutLine(s: GameState): string | null {
+  const c = callout
+  return c && s.clock.phase === 'live' && s.clock.day === c.day && s.clock.sec < c.until ? c.text : null
+}
+
+// Whoever sent it (the T key, a click, a script), the line follows the sim's event.
+onEvents((ev, s) => {
+  if (ev.type === 'stream/calledOut') noteCallout(s, ev.game, ev.until)
+})
 
 /** The line, re-rendered when it changes. */
 export function useSayLine(s: GameState): SayLine {

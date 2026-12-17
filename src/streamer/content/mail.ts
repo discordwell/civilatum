@@ -976,6 +976,9 @@ export const INBOX_TEXT = {
   // today, then a countdown in its last 60 s; one that came late in a stream is due tomorrow.
   due: { today: 'due today', tomorrow: 'due tomorrow' },
   mashHint: 'Type to write the reply',
+  // (play-w3d) What Enter will do, said before it is pressed: it sends the reply only once it is typed.
+  mashSendHint: 'Type to write the reply, then Enter sends it',
+  sendsHint: 'Enter sends it',
   sendHint: 'Send',
   onAirWarning: 'Chat can read this',
   toasts: {
@@ -1406,14 +1409,18 @@ export const VISIT_TEXT = {
   creditToast: 'Token credit +{amount}',
   missToast: 'You left {name} on read. The call gets shorter.',
   answer: 'Answer {name}',
-  answerHow: 'Or say their name, or send the Say line to them',
+  // (play-w3d defect 4) The replies had no key caps, though chat's asks do: the keyboard's way is the Say box, by its
+  // key.
+  answerHow: 'Or say their name, or {key} and send the Say line to them',
   left: '{sec} left on the call',
   // (user, 2026-12-15) The meter shows where the buzz meter did, in words for what it now measures: time live, the
   // build behind its pace, and code off the stream.
   meter: 'Guest',
   meterLine: '{name} drops by when this fills',
-  meterHow: 'Fills while you are live: faster while the game is behind and the code is off stream.',
-  meterDue: '{name} writes next stream',
+  meterHow: 'Fills while you are live: faster while the game is behind and the code is off stream. The email comes '
+    + 'only by {by}, so the visit fits before midnight.',
+  // (play-w3d defect 10) A meter full too late for the visit to fit said only that the guest writes next stream.
+  meterDue: '{name} writes next stream: too late today for a visit',
   meterSent: '{name}\'s email is in · {left}',
   meterToast: 'Guest meter {step}',
 } as const

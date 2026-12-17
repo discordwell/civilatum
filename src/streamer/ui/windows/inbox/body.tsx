@@ -1,8 +1,8 @@
 // The inbox window (look.md section 13): light, clean webmail for xqc@gmail.com inside the dark desk. It should read
 // as a webmail at a glance without anyone's logo or a copy of a real layout. Folders on the left, the list, the open
 // mail. Every rule is the sim's: opening, typing a reply and choosing are actions; this only draws and sends them.
-// Keys while it has focus: Up and Down move through the list, letters type the reply, Enter takes the first choice,
-// Backspace archives.
+// Keys while it has focus: Up and Down move through the list, letters type the reply, Enter answers (sends the typed
+// reply, accepts, claims) and Backspace archives: two keys, two jobs, each shown on its button.
 import { useState } from 'react'
 import { INBOX_TEXT } from '../../../content/mail'
 import type { MailChoice, MailDef } from '../../../content/mail'
@@ -122,8 +122,12 @@ function outcome(m: Mail, d: MailDef): string {
   return c.verb === 'accept' ? 'Accepted.' : 'Sent. Deal on.'
 }
 
-/** The reply being typed: what is in, a caret, and what is left. */
-function Reply({ text, typed, focused }: { text: string; typed: number; focused: boolean }) {
+/**
+ * The reply being typed: what is in, a caret, and what is left; and, when Enter is the key that sends it (a mail whose
+ * Enter claims instead says nothing of Enter here), what Enter does with it before it is pressed.
+ */
+function Reply(p: { text: string; typed: number; focused: boolean; enterSends: boolean }) {
+  const { text, typed, focused, enterSends } = p
   const done = typed >= text.length
   return (
     <div className={`sm-mail-reply${done ? ' ready' : ''}${focused ? ' focus' : ''}`}>
@@ -133,15 +137,21 @@ function Reply({ text, typed, focused }: { text: string; typed: number; focused:
         {focused && !done && <i className="sm-mail-caret" />}
         <span>{text.slice(typed)}</span>
       </p>
-      {!done && <span className="hint">{INBOX_TEXT.mashHint}</span>}
+      {enterSends ? (
+        <span className="hint" data-enter={done ? 'sends' : 'waits'}>
+          {done ? INBOX_TEXT.sendsHint : INBOX_TEXT.mashSendHint}
+        </span>
+      ) : (
+        !done && <span className="hint">{INBOX_TEXT.mashHint}</span>
+      )}
     </div>
   )
 }
 
 function ChoiceButton({ m, d, c, i, focused }: { m: Mail; d: MailDef; c: MailChoice; i: number; focused: boolean }) {
   const untyped = c.verb === 'respond' && m.typed < (c.reply ?? '').length
-  const primary = i === enterChoice(d) && c.verb !== 'archive'
-  const key = i === enterChoice(d) ? '↵' : i === archiveChoice(d) ? '⌫' : null
+  const primary = i === enterChoice(d)
+  const key = primary ? '↵' : i === archiveChoice(d) ? '⌫' : null
   return (
     <button
       className={`sm-mail-btn${primary ? ' primary' : ''}`}
@@ -210,7 +220,14 @@ function Reading({ s, m, focused, onAir }: { s: GameState; m: Mail; focused: boo
         </div>
       ) : open ? (
         <>
-          {reply !== undefined && <Reply text={reply} typed={m.typed} focused={focused} />}
+          {reply !== undefined && (
+            <Reply
+              text={reply}
+              typed={m.typed}
+              focused={focused}
+              enterSends={d.choices[enterChoice(d)]?.verb === 'respond'}
+            />
+          )}
           {actions}
           {d.kind === 'sponsor' && <p className="sm-mail-fine">{d.choices[0]!.does}</p>}
         </>

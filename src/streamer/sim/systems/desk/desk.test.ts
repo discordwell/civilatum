@@ -85,6 +85,14 @@ describe('putting things on air', () => {
     expect(shares(s).empty).toBe(1)
   })
 
+  it('takes a window off air even when its home lies in the frame (verify-keysplay-w3e-r2)', () => {
+    const s = newGame()
+    act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 7, h: 8 } }) // Overlock's home, 6,2, crosses its last column
+    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/air', pane: 'overlock', zone: 'off' })
+    expect(onAir(s.desk).panes.overlock ?? 0).toBe(0)
+    expect(deskProblems(s.desk)).toEqual([])
+  })
+
   it('refuses a zone smaller than the pane can be', () => {
     const s = newGame()
     act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 4, h: 4 } }, { type: 'desk/air', pane: 'gacha', zone: 'left' })

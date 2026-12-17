@@ -3,8 +3,10 @@
 // two-track combo (talking while typing). What they are worth to chat is the audience system's business.
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit, pushSpan, spanShare } from '../../util'
+import { handPlaying } from '../gacha'
+import { overlockStatus } from '../overlock'
 import { SENSES } from './tuning'
-import type { CameraRead, Expr, SensesAction, SensesState, TalkTick, Valence, Via } from './types'
+import type { CameraRead, Expr, HandsGame, SensesAction, SensesState, TalkTick, Valence, Via } from './types'
 
 export { SENSES }
 
@@ -20,6 +22,7 @@ function fresh({ config, camera, bestTwoTrackSec, gear }: Carried): SensesState 
     config,
     voice: { speaking: false, level: 0, yell: false, at: LONG_AGO },
     say: { chars: 0, airUntil: 0 },
+    playedAt: LONG_AGO,
     talking: false,
     chatHears: false,
     talkCredit: 0,
@@ -147,9 +150,50 @@ export const sensesSystem: System = {
         emit(s, a.to === undefined ? { type: 'stream/said', chars } : { type: 'stream/said', chars, to: a.to })
         break
       }
+      case 'stream/played':
+        v.playedAt = now
+        break
+      case 'stream/callout': {
+        const game = handsOnGame(s)
+        if (!game || !handsPlaying(s)) break
+        const until = now + SENSES.calloutSec
+        v.say.airUntil = Math.max(v.say.airUntil, until)
+        emit(s, { type: 'stream/calledOut', game, until })
+        break
+      }
     }
     return true
   },
+}
+
+/**
+ * The game that has the player's keys, or null: Overlock or Gacha Gamblor while its window has focus, the Roblox
+ * window while it has focus and a playtest runs (between playtests its one key is Enter). There every key is the
+ * game's and the Say box, which needs chat's focus, is out of reach, so a call-out (T) is the keys player's mouth.
+ * (user, 2026-12-14) "if you're playing and you're engaging and you're responding, you still have to talk and respond
+ * to people in the chat"; "if you're just sitting around in Overlock or if you're just playing on autopilot, people
+ * are just going to be so annoyed". So a call-out is a press each time, never a held key or an idle one: one press is
+ * one line of SENSES.calloutSec on the air, from the press, and a press while a line is on the air starts the next
+ * from then instead of banking. What it is worth is hearTalk's to say: the same as a Say line's air.
+ */
+export function handsOnGame(s: GameState): HandsGame | null {
+  const p = s.desk.focus
+  if (p === 'gacha' || p === 'overlock') return p
+  return p === 'roblox' && s.build.playtest !== null ? 'roblox' : null
+}
+
+/**
+ * Are the hands playing the game that has the keys? A call-out is a line about what they are doing there, so with
+ * nothing happening in the game it says nothing (verify-keysplay-w3e-r1: T mashed on a playtest's pack screen, never
+ * packing or driving, held chat better than driving and calling out). Overlock: its report reads anything but idle.
+ * Gacha Gamblor: a ball dropped by hand lately; auto-spin's balls are not the hands. A playtest: the build took the
+ * player's input within SENSES.playedSec (stream/played).
+ */
+export function handsPlaying(s: GameState): boolean {
+  const game = handsOnGame(s)
+  if (game === 'overlock') return overlockStatus(s).kind !== 'idle'
+  if (game === 'gacha') return handPlaying(s)
+  return game === 'roblox' && s.clock.sec - s.senses.playedAt <= SENSES.playedSec
 }
 
 const isPole = (e: Expr): e is 'happy' | 'frustrated' => e === 'happy' || e === 'frustrated'
@@ -195,8 +239,11 @@ function gesture(s: GameState, valence: Valence, via: Via): void {
 }
 
 /**
- * Does chat hear the player talk this tick? The rule, in one place. A Say line on the air counts at once, and so do
- * words the on-device speech model recognized (they arrive only from speech). The level meter's talk counts only once
+ * Does chat hear the player talk this tick? The rule, in one place. A Say line or a call-out on the air (say.airUntil)
+ * counts at once, and so do words the on-device speech model recognized (they arrive only from speech). What chat
+ * hears is all the stream knows of talk: silence ends while it hears (silentSec, so chat stops asking and fans stop
+ * leaving), the talk share counts it, and the ad read moves by it. Two-track does not: it is the microphone's held talk
+ * while prompt keys go in (tick), which a Say line or a call-out never is. The level meter's talk counts only once
  * its stretch has held SENSES.talkHoldSec of talk, the stretch going on across gaps of up to SENSES.talkGapSec: the
  * meter hears the game's own music through speakers as blips of talk, and a blip must not end a silence. Once the
  * stretch holds, its talk counts from its first tick, so real talk is credited whole and a blip never is. The

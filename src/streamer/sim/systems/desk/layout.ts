@@ -112,10 +112,16 @@ export function firstFree(d: DeskState, w: number, h: number, skip?: DeskWindow)
   return null
 }
 
-/** Off air: back where it came from, else the first free spot at its size, then at its minimum, else minimized. */
+/**
+ * Off air: back where it came from, else the first free spot at its size, then at its minimum, else minimized. A home
+ * that meets the frame is not off air (verify-keysplay-w3e-r2: Overlock's home crosses a 7-column frame's last column,
+ * and a window swapped in from minimized remembers cells inside the frame, so "take Overlock off air" left it on air).
+ */
 function sendHome(d: DeskState, w: DeskWindow): void {
   const min = minOf(w.tabs)
-  const to = w.home ?? firstFree(d, w.rect.w, w.rect.h, w) ?? firstFree(d, min.w, min.h, w)
+  const home = w.home && fit(w.home, min)
+  const offAir = home && overlap(home, d.frame) === 0 ? home : null
+  const to = offAir ?? firstFree(d, w.rect.w, w.rect.h, w) ?? firstFree(d, min.w, min.h, w)
   if (to) w.rect = fit(to, min)
   else w.minimized = true
   w.home = null
@@ -164,6 +170,10 @@ function air(d: DeskState, pane: PaneId, zone: Zone | 'off'): string | null {
   const R = zoneRect(d.frame, zone)
   const min = KINDS[kindOf(pane)].min
   if (R.w < min.w || R.h < min.h) return `That part of the frame is too small for ${paneName(pane)}.`
+  // (verify-keysplay-w3e-r1) The face filling the frame covers all of it: a window put on air under it went on air
+  // unseen. It goes back to its corner first.
+  const face = windowOf(d, 'facecam')
+  if (face && face !== w0 && !face.minimized && same(face.rect, d.frame)) toggleFace(d)
   const w = split(d, pane)
   if (w.minimized || frameCellsOf(d, w) === 0) w.home = { ...w.rect }
   const opposite = OPPOSITE[zone]
