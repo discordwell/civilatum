@@ -280,6 +280,9 @@ describe('the bench by mouse', () => {
   // Regression (play-w3d, 2026-12-17): the terminal numbers 1 to 4 looked like buttons and did nothing.
   it('sets how many terminals there are by their numbers', () => {
     const s = fixtureState('bench')
+    // Jobs wait overnight where they stopped, so how many of the fixture's terminals are still busy is the dice of
+    // yesterday's play (land-desk-w3e: two, and the count stopped at 2). A busy terminal never closes; these start idle.
+    for (const t of s.agents.terminals) t.job = null
     const count = (n: number): number => {
       for (const a of terminalsTo(s, n)) dispatch(s, a)
       return s.agents.terminals.length
