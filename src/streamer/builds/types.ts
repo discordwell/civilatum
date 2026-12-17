@@ -197,10 +197,10 @@ export interface DriveInput {
   /** "Press Enter" on the title screen. */
   start: boolean
   /**
-   * What lies over the picture and hides it there (the desk's facecam), in the engine's picture's pixels (picture.ts
-   * PICTURE), or null for nothing. Left out, the last one stands.
+   * The window the picture is drawn in, and what lies over it there, in its CSS pixels; null for the verifiers' 590x400
+   * with nothing over it (picture.ts PICTURE). Left out, the last one stands.
    */
-  cover?: Cover | null
+  screen?: Screen | null
 }
 /** A rectangle over the picture: its top left, width and height, in pixels. */
 export interface Cover {
@@ -208,6 +208,13 @@ export interface Cover {
   y: number
   w: number
   h: number
+}
+/** The window a playtest is drawn in: its size, and what hides the picture in it. */
+export interface Screen {
+  w: number
+  h: number
+  /** The desk's facecam and the HUD's opaque panels (its gauges, the family row, toasts): nothing under them shows. */
+  covers: readonly Cover[]
 }
 export type PackCommand = 'left' | 'right' | 'up' | 'down' | 'rotate' | 'place' | 'next' | 'done'
 
@@ -447,8 +454,8 @@ export interface DriveState {
   car: Car
   /** The chase camera as the picture draws it (picture.ts): engine state, so the count sees what the picture shows. */
   view: ChaseView
-  /** What lies over the picture (DriveInput.cover): nothing under it is on screen. */
-  cover: Cover | null
+  /** The window the picture is drawn in and what lies over it (DriveInput.screen): the count reckons in it. */
+  screen: Screen
   /**
    * Until when each bug that is the way the car moves (it reverses, slides, floats) last showed in the car's motion.
    * Each counts as on screen on the ticks the picture has the car (screen.ts).

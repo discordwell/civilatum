@@ -402,7 +402,9 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.75;
+  /* A dark rim, so the label reads over a fallen white cloud as over the road (builds-open-defects). */
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 0 0.2em #000, 0 0 0.45em rgba(0, 0, 0, 0.8), 0.06em 0.06em 0 #000;
 }
 .bv-exit-gauges {
   position: absolute;

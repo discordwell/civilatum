@@ -13,8 +13,8 @@ import { keysInput } from './keyDriver'
 import { playtestReport, reportBug, startPlaytest } from './playtest'
 import { createGlRenderer, type Renderer } from './render/gl'
 import { buildScene } from './render/scene'
-import { coverToPicture } from './picture'
-import { type BugId, type Cover, type DriveInput, type DriveState, type Moment, type PackCommand, type PlaytestInput, type PlaytestReport } from './types'
+import { PICTURE } from './picture'
+import type { BugId, Cover, DriveInput, DriveState, Moment, PackCommand, PlaytestInput, PlaytestReport, Screen } from './types'
 import './BuildView.css'
 
 export interface BuildViewProps {
@@ -64,6 +64,21 @@ const PACK_KEYS: Record<string, PackCommand> = {
   Enter: 'done',
 }
 const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'])
+
+/**
+ * The view's window as the engine reckons it: its size, the facecam over it, and every opaque panel of the HUD drawn
+ * over the picture (data-cover in Hud.tsx). A bug that showed only under the gauges, the family row or a toast counted.
+ */
+function screenOf(canvas: HTMLCanvasElement, facecam: Cover | null): Screen {
+  const box = canvas.getBoundingClientRect()
+  const covers: Cover[] = facecam ? [facecam] : []
+  const hud = canvas.parentElement?.querySelectorAll<HTMLElement>('[data-cover]') ?? []
+  for (const el of hud) {
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && r.height > 0) covers.push({ x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height })
+  }
+  return { w: Math.round(canvas.clientWidth) || PICTURE.w, h: Math.round(canvas.clientHeight) || PICTURE.h, covers }
+}
 
 export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function BuildView(props, ref) {
   const { input, onReport, onMoments, keys = true, bot = false, cover = null, onTheRoad = false } = props
@@ -155,6 +170,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     const frame = (now: number) => {
       acc += Math.min(0.1, (now - last) / 1000)
       last = now
+      // The window the picture is drawn in, and what lies over it, as of the last frame: the engine counts by them.
+      const screen = screenOf(canvas, live.current.cover)
       let ticks = 0
       while (acc >= DT && ticks < 5) {
         const tickInput = live.current.bot ? botInput(s) : keyInput()
@@ -164,9 +181,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
           tickInput.choice = edges.choice ?? null
           if (s.phase === 'pack') tickInput.pack = packs.shift() ?? null
         }
-        // The engine reckons in its own picture (picture.ts PICTURE): the cover goes there.
-        const over = live.current.cover
-        tickInput.cover = over ? coverToPicture(over, canvas.clientWidth, canvas.clientHeight) : null
+        tickInput.screen = screen
         if (edges.report || (live.current.bot && botWantsReport(s))) reportBug(s)
         for (const k of Object.keys(edges) as (keyof typeof edges)[]) delete edges[k]
         step(s, tickInput)

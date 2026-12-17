@@ -20,7 +20,7 @@ import {
   type Vec3,
 } from './math'
 import { newPacking, packedSupplies, stepPacking } from './packing'
-import { newChaseView, stepView } from './picture'
+import { PICTURE, newChaseView, stepView } from './picture'
 import { CARD_PATIENCE, addDog, answerCard, nearMiss, passenger, seatTheDog, stepRun, togglePause } from './run'
 import { showBugs } from './screen'
 import type { BugId, BuildConfig, BuildId, DriveInput, DriveState } from './types'
@@ -97,7 +97,7 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
       tape: 0,
     },
     view: newChaseView(),
-    cover: null,
+    screen: PICTURE,
     onCar: {},
     loose: [],
     ramps: world.ramps,
@@ -168,7 +168,7 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
 /** One tick: the world moves, the camera follows it, and then what the picture shows is counted. */
 export function step(s: DriveState, input: DriveInput): void {
   if (s.phase === 'over') return
-  if (input.cover !== undefined) s.cover = input.cover
+  if (input.screen !== undefined) s.screen = input.screen ?? PICTURE
   tick(s, input)
   stepView(s)
   showBugs(s)
