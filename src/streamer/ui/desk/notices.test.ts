@@ -131,20 +131,27 @@ describe("day 1's keys lesson", () => {
       .map((w) => w.active)
   }
 
-  // Regressions: with the inbox open on day 1, the card sat over the inbox's second row (verify-events-w3c-r2), and
-  // then, moved off the inbox, over the terminal's title bar, the window its "Code beside it" points at
-  // (verify-polish-w3e-r1).
-  it("keeps off an open inbox's title and first rows, and off every title bar, still beside the frame", () => {
+  // Regressions: with the inbox open on day 1, the card sat over the inbox's second row (verify-events-w3c-r2); moved
+  // off the inbox, over the terminal's title bar, the window its "Code beside it" points at (verify-polish-w3e-r1);
+  // then at the frame's bottom, over the eighth row of a day-1 list whose mail was about to lapse (verify-polish-w3e-r2).
+  it('covers no part of an open inbox and no title bar, and waits while the inbox fills its side', () => {
     const s = live()
     const third = hintSpot(s)!.y
     expect(barsUnder(s)).toEqual([])
-    dispatch(s, { type: 'desk/show', pane: 'inbox' })
-    const inbox = rectPx(windowOf(s.desk, 'inbox')!.rect)
-    const at = hintSpot(s)!
-    expect(barsUnder(s)).toEqual([])
-    expect(at.y).toBeGreaterThan(inbox.y + inbox.height / 2) // over the end of the list, read last
-    expect(at.x).toBeGreaterThan(rectPx(s.desk.frame).x + rectPx(s.desk.frame).width)
+    dispatch(s, { type: 'desk/show', pane: 'inbox' }) // Alt+9: the inbox's home, every height beside the frame
+    expect(hintSpot(s)).toBeNull()
     windowOf(s.desk, 'inbox')!.minimized = true
     expect(hintSpot(s)!.y).toBe(third) // a third of the way down again
+  })
+
+  it("sits at a height clear of an open inbox and every title bar when the frame's side has one", () => {
+    const s = live()
+    dispatch(s, { type: 'desk/show', pane: 'inbox' })
+    const win = windowOf(s.desk, 'inbox')!
+    win.rect = { c: 6, r: 0, w: 6, h: 4 } // the desk's top right, over the terminal and chat's top
+    const at = hintSpot(s)!
+    expect(meets({ ...at, ...HINT_SIZE }, rectPx(win.rect))).toBe(false)
+    expect(barsUnder(s)).toEqual([])
+    expect(at.x).toBeGreaterThan(rectPx(s.desk.frame).x + rectPx(s.desk.frame).width)
   })
 })

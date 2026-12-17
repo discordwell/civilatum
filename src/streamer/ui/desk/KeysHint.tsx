@@ -36,9 +36,11 @@ const GAP = 14
 /**
  * Where the card goes: beside the frame on the side with room, a third of the way down, or at the frame's top or
  * bottom when that would cover an open inbox or a window's title bar. An inbox's mail is read and picked row by row
- * from the top (verify-events-w3c-r2: the card sat over its second row), and a title bar names the window and its key,
- * which the card's own lines point at (verify-polish-w3e-r1: dodging the inbox, the card sat on the terminal's bar).
- * When every height meets the inbox, the card covers the end of its list, read last. Null when neither side has room.
+ * (verify-events-w3c-r2: the card sat over its second row), and a title bar names the window and its key, which the
+ * card's own lines point at (verify-polish-w3e-r1: dodging the inbox, the card sat on the terminal's bar). No part of
+ * an inbox's list is spare: day 1's list reaches its eighth row while its mail is about to lapse (verify-polish-w3e-r2:
+ * at the frame's bottom the card hid that row). So when every height meets the open inbox, the card waits for it to
+ * close. Null when the card has nowhere to go: neither side has room, or an open inbox fills every height.
  */
 export function hintSpot(s: GameState): { x: number; y: number; side: 'right' | 'left' } | null {
   const f = rectPx(s.desk.frame)
@@ -54,11 +56,8 @@ export function hintSpot(s: GameState): { x: number; y: number; side: 'right' | 
   const clear = (y: number, of: Box[]): boolean => !of.some((b) => meets({ x, y, width: WIDTH, height: HEIGHT }, b))
   const third = Math.round(f.y + Math.min(f.height * 0.3, f.height - HEIGHT - 16))
   const heights = [third, f.y + 16, f.y + f.height - HEIGHT - 16]
-  const y =
-    heights.find((y) => clear(y, [...bars, ...mail])) ??
-    [...heights].reverse().find((y) => clear(y, bars)) ??
-    heights[0]!
-  return { x, y, side }
+  const y = heights.find((y) => clear(y, [...bars, ...mail])) ?? (inbox ? null : heights[0]!)
+  return y === null ? null : { x, y, side }
 }
 
 // ---------- once per player ----------
