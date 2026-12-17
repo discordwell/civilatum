@@ -225,6 +225,73 @@ describe('putting things on air', () => {
     }
   })
 
+  // verify-desk-w3e-r1: after Overlock took the top half, the day-1 lesson's Alt+4, Alt+Left laid the code over
+  // Overlock's left half and its title bar, and Alt+2 then laid Gacha Gamblor over the code's top half.
+  it('moves the code to a half after a game took the top half without hiding either', () => {
+    const s = newGame()
+    act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/air', pane: 'term:1', zone: 'left' })
+    act(s, { type: 'desk/show', pane: 'overlock' }) // Overlock top, code bottom
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' })
+    expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'left'))
+    expect(onAir(s.desk).panes.overlock ?? 0).toBe(0) // four columns wide: no room beside the code
+    expect(overlapsAny(s, 'term:1')).toEqual([])
+    act(s, { type: 'desk/show', pane: 'gacha' })
+    expect(rectOf(s, 'gacha')).toEqual(zoneRect(s.desk.frame, 'right'))
+    expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'left'))
+  })
+
+  it('gives a window across the new half the other half, and one too wide for it goes off air', () => {
+    const s = newGame()
+    act(s, { type: 'desk/air', pane: 'gacha', zone: 'top' }, { type: 'desk/air', pane: 'term:1', zone: 'bottom' })
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' })
+    expect(rectOf(s, 'gacha')).toEqual(zoneRect(s.desk.frame, 'right'))
+    // verify-desk-w3e-r1 (a drag): chat dropped in the right half while Overlock held the bottom half and code the top.
+    const t = newGame()
+    act(t, { type: 'desk/air', pane: 'term:1', zone: 'top' }, { type: 'desk/air', pane: 'overlock', zone: 'bottom' })
+    act(t, { type: 'desk/air', pane: 'chat', zone: 'right' })
+    expect(rectOf(t, 'chat')).toEqual(zoneRect(t.desk.frame, 'right'))
+    expect(rectOf(t, 'term:1')).toEqual(zoneRect(t.desk.frame, 'left'))
+    expect(onAir(t.desk).panes.overlock ?? 0).toBe(0)
+  })
+
+  it('makes a window across the cells a game takes give way, and keeps a picture in picture over the game', () => {
+    const s = newGame()
+    act(s, { type: 'desk/air', pane: 'overlock', zone: 'top' })
+    act(s, { type: 'desk/resize', window: windowOf(s.desk, 'term:1')!.id, rect: { c: 0, r: 0, w: 3, h: 8 } })
+    act(s, { type: 'desk/show', pane: 'gacha' })
+    expect(rectOf(s, 'gacha')).toEqual(zoneRect(s.desk.frame, 'top'))
+    expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'bl'))
+    const t = newGame()
+    act(t, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/air', pane: 'term:1', zone: 'br' })
+    act(t, { type: 'desk/show', pane: 'overlock' })
+    expect(rectOf(t, 'overlock')).toEqual(t.desk.frame)
+    expect(rectOf(t, 'term:1')).toEqual(zoneRect(t.desk.frame, 'br'))
+    expect(onAir(t.desk).panes['term:1']).toBe(12)
+  })
+
+  it('never puts a window on stream under another, by any key, from any layout', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = newGame()
+      for (const p of ['roblox', 'term:2', 'term:3', 'term:4'] as const) addPane(s, p)
+      const dice = { rng: seed }
+      act(s, { type: 'desk/preset', slot: pick(dice, [0, 1, 2, 3] as const) })
+      const zones: (Zone | 'off')[] = ['fill', 'left', 'right', 'top', 'bottom', 'off']
+      for (let i = 0; i < 30; i++) {
+        const pane = pick(dice, s.desk.windows.flatMap((w) => w.tabs).filter((p) => p !== 'facecam'))
+        const a: DeskAction = randInt(dice, 0, 1) ? { type: 'desk/show', pane: pick(dice, ['gacha', 'overlock', 'roblox'] as const) } : { type: 'desk/air', pane, zone: pick(dice, zones) }
+        act(s, a)
+        const F = s.desk.frame
+        const shown = s.desk.windows.filter((w) => !w.minimized && w.active !== 'facecam')
+        for (const w of shown)
+          for (const o of shown) {
+            const a1 = { c: Math.max(w.rect.c, F.c), r: Math.max(w.rect.r, F.r), e: Math.min(w.rect.c + w.rect.w, F.c + F.w), b: Math.min(w.rect.r + w.rect.h, F.r + F.h) }
+            const shared = o !== w && Math.min(a1.e, o.rect.c + o.rect.w) > Math.max(a1.c, o.rect.c) && Math.min(a1.b, o.rect.r + o.rect.h) > Math.max(a1.r, o.rect.r)
+            if (shared) throw new Error(`seed ${seed} step ${i} ${JSON.stringify(a)}: ${w.active} and ${o.active} share frame cells`)
+          }
+      }
+    }
+  })
+
   it('swaps a game already on air in a smaller slot with the primary', () => {
     const s = newGame()
     act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 8, h: 8 } })

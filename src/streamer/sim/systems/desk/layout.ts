@@ -49,6 +49,16 @@ function clip(a: Rect, b: Rect): Rect | null {
   return w > 0 && h > 0 ? { c, r, w, h } : null
 }
 
+/** The strips of `a` beyond `R` (which it overlaps): left, right, above, below, the biggest first. */
+function beyond(a: Rect, R: Rect): Rect[] {
+  const out: Rect[] = []
+  if (a.c < R.c) out.push({ ...a, w: Math.min(a.c + a.w, R.c) - a.c })
+  if (a.c + a.w > R.c + R.w) out.push({ ...a, c: Math.max(a.c, R.c + R.w), w: a.c + a.w - Math.max(a.c, R.c + R.w) })
+  if (a.r < R.r) out.push({ ...a, h: Math.min(a.r + a.h, R.r) - a.r })
+  if (a.r + a.h > R.r + R.h) out.push({ ...a, r: Math.max(a.r, R.r + R.h), h: a.r + a.h - Math.max(a.r, R.r + R.h) })
+  return out.sort((x, y) => area(y) - area(x))
+}
+
 /** A window this small or larger fits in `r`. */
 const fits = (r: Rect | null, min: { w: number; h: number }): r is Rect => r !== null && r.w >= min.w && r.h >= min.h
 
@@ -203,20 +213,53 @@ function air(d: DeskState, pane: PaneId, zone: Zone | 'off'): string | null {
   if (face && face !== w0 && !face.minimized && same(face.rect, d.frame)) toggleFace(d)
   const w = split(d, pane)
   if (w.minimized || frameCellsOf(d, w) === 0) w.home = { ...w.rect }
-  const opposite = OPPOSITE[zone]
-  for (const o of d.windows) {
-    if (o === w || o.minimized || isFace(o) || !opposite || !same(o.rect, d.frame)) continue
-    // Half the frame for this pane: the window that filled the frame keeps the other half.
-    const O = zoneRect(d.frame, opposite)
-    const om = minOf(o.tabs)
-    if (O.w >= om.w && O.h >= om.h) o.rect = O
-    else sendHome(d, o)
-  }
   w.rect = R
   w.minimized = false
-  if (!isFace(w)) for (const o of d.windows) if (o !== w && !o.minimized && !isFace(o) && inside(o.rect, R)) sendHome(d, o)
+  // The facecam is an overlay: nothing gives way to it. A quarter lies over what is there (picture in picture),
+  // unless that is wholly inside it.
+  const under = isFace(w) ? [] : besides(d, w)
+  if (!CORNERS.includes(zone)) splitFrame(d, w, zone, under)
+  else for (const o of under) if (inside(o.rect, R)) sendHome(d, o)
   raise(d, w)
   return null
+}
+
+const CORNERS: readonly Zone[] = ['tl', 'tr', 'bl', 'br']
+
+/** The visible windows other than `w` and the facecam (an overlay). */
+const besides = (d: DeskState, w: DeskWindow): DeskWindow[] => d.windows.filter((o) => o !== w && !o.minimized && !isFace(o))
+
+/**
+ * A window crossing `R`'s edge keeps its cells beyond `R` when it fits there, else it goes off air; one wholly inside
+ * goes off air. Returns the ones that stayed.
+ */
+function giveWay(d: DeskState, R: Rect, from: DeskWindow[]): DeskWindow[] {
+  const kept: DeskWindow[] = []
+  for (const o of from) {
+    if (overlap(o.rect, R) === 0) continue
+    const rest = beyond(o.rect, R).find((r) => fits(r, minOf(o.tabs)))
+    if (rest) {
+      o.rect = rest
+      kept.push(o)
+    } else sendHome(d, o)
+  }
+  return kept
+}
+
+/**
+ * `w` took a half of the frame, or all of it: every other window there gives way (giveWay), so none lies half hidden
+ * under it (verify-desk-w3e-r1: after a game took the top half, Alt+4, Alt+Left laid the code over the game's left
+ * half and its title bar, and the next Alt+2 laid Gacha Gamblor over the code's). When a half is taken and one window
+ * that gave way is left in the other half, it takes that half whole, as the window that filled the frame always has.
+ */
+function splitFrame(d: DeskState, w: DeskWindow, zone: Zone, under: DeskWindow[]): void {
+  const kept = giveWay(d, w.rect, under)
+  const opposite = OPPOSITE[zone]
+  if (!opposite) return
+  const O = zoneRect(d.frame, opposite)
+  const there = besides(d, w).filter((o) => overlap(o.rect, O) > 0)
+  const o = there.length === 1 ? there[0]! : null
+  if (o && kept.includes(o) && fits(O, minOf(o.tabs))) o.rect = O
 }
 
 /** Alt+0: the facecam fills the frame (just chatting), and again goes back to its corner. */
@@ -343,6 +386,15 @@ function show(d: DeskState, pane: PaneId): string | null {
     primary.home = null
   }
   focus(d, pane)
+  if (took) {
+    // The rest of what lay in the primary's cells (verify-desk-w3e-r1: Gacha Gamblor took Overlock's top half over the
+    // code's top half and title bar). A window that lay over the primary, a picture in picture, stays over the game;
+    // one under it or across the cells' edge gives way.
+    const there = besides(d, g).filter((o) => o !== primary && overlap(o.rect, g.rect) > 0)
+    const pip = there.filter((o) => inside(o.rect, g.rect) && o.z > primary.z).sort((a, b) => a.z - b.z)
+    giveWay(d, g.rect, there.filter((o) => !pip.includes(o)))
+    for (const o of pip) raise(d, o)
+  }
   return null
 }
 
