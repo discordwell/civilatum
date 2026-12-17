@@ -1580,7 +1580,7 @@ export const RECEIPT = '{spell} done {secs} s · {feature} +{points} ({pct}%) ·
 export const START_REPLIES: StartReply[] = [
   { spell: 'COOK IT', text: 'Spell: COOK IT. {cards}. {secs} s.' },
   { spell: 'COOK IT', text: 'Cooking {feature}: {cards}. Back in about {secs} s with a picture.' },
-  { spell: 'COOK IT', text: 'On the stove. {n} agents, {secs} s, a screenshot at the end.' },
+  { spell: 'COOK IT', text: 'On the stove: {cards}. {secs} s, a screenshot at the end.' },
   { spell: 'SWARM IT', text: 'Spell: SWARM IT. {n} agents in line. {secs} s.' },
   { spell: 'SWARM IT', text: 'Swarming {feature}. Three of us on the next step. Watch the tags: [1] [2] [3].' },
   { spell: 'SWARM IT', text: '{n} agents out of the doors. Everybody has a piece of {feature}.' },
@@ -1606,6 +1606,17 @@ const fr = (
   kind: FeatureReply['kind'],
   text: FeatureReply['text'],
 ): FeatureReply => ({ feature, kind, text })
+
+/**
+ * The answer to a permission prompt's Y or N, in this order: a terminal says the first it is not showing, so two
+ * prompts in one view do not get the same answer twice (verify-shell-w3e-r1).
+ */
+export const ALLOW_REPLIES: string[] = ['Allowed. Running it.', 'Allowed. On it.', 'Go given. Running it now.']
+export const DENY_REPLIES: string[] = [
+  'Denied. Working around it, which is slower and a little worse.',
+  'Denied. Going the long way round: slower, and a little worse.',
+  'Not allowed, then. A workaround it is. Slower, a little worse.',
+]
 
 /** Mid-job (progress) and end-of-job (finish) lines per feature. */
 export const FEATURE_REPLIES: FeatureReply[] = [

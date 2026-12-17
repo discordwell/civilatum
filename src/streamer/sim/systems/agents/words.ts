@@ -3,8 +3,10 @@
 import { FEATURES } from '../../../builds'
 import type { BugId, FeatureId } from '../../../builds'
 import {
+  ALLOW_REPLIES,
   BUILDER_LINES,
   CARD_LINES,
+  DENY_REPLIES,
   DEPARTMENT_GUYS,
   EVENT_PROMPTS,
   EVENT_REPLIES,
@@ -60,11 +62,26 @@ const line = (text: string, kind: PromptKind, rung: Rung, feature: FeatureId | n
   at: 0,
 })
 
-/** A pick among rows that match, preferring the asked form, then any form. */
-function choose<T extends { form: Form }>(s: GameState, rows: readonly T[], form: Form): T | null {
+/** Whether the terminal shows this prompt as sent: a line of the player's that starts as it does. */
+function sent(t: Terminal, text: string): boolean {
+  const head = text.slice(0, AGENTS.minChars).toLowerCase()
+  return t.lines.some((l) => l.kind === 'you' && l.text.slice(0, AGENTS.minChars).toLowerCase() === head)
+}
+
+/**
+ * A pick among rows that match, preferring the asked form, then any form, and one the terminal does not show as sent
+ * while there is one (verify-shell-w3e-r1: the same suggestion, sent again, sat twice in one view). One draw.
+ */
+function choose<T extends { form: Form; text: string }>(
+  s: GameState,
+  t: Terminal,
+  rows: readonly T[],
+  form: Form,
+): T | null {
   const ofForm = rows.filter((r) => r.form === form)
   const list = ofForm.length > 0 ? ofForm : rows
-  return list.length > 0 ? pick(dice(s), list) : null
+  const unsent = list.filter((r) => !sent(t, r.text))
+  return list.length > 0 ? pick(dice(s), unsent.length > 0 ? unsent : list) : null
 }
 
 /**
@@ -74,14 +91,14 @@ function choose<T extends { form: Form }>(s: GameState, rows: readonly T[], form
 export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, spell: SpellWord | null): PromptLine {
   const form = t.form
   if (!s.agents.everSent) {
-    const row = choose(s, EVENT_PROMPTS.filter((r) => r.event === 'kickoff'), form)!
+    const row = choose(s, t, EVENT_PROMPTS.filter((r) => r.event === 'kickoff'), form)!
     return line(row.text, 'event', row.rung, feature)
   }
   if (t.event && t.event !== 'apology') {
     const ev: CodingEvent = t.event
     const tier = s.build.tier
     const rows = EVENT_PROMPTS.filter((r) => r.event === ev && (r.tier === undefined || r.tier === tier))
-    const row = choose(s, rows, form)
+    const row = choose(s, t, rows, form)
     if (row) return line(row.text, 'event', row.rung, feature)
   }
   if (!feature) return line("okay. what's next. anything. surprise me", 'more', 'calm', null)
@@ -93,7 +110,7 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
     const rows = FIX_PROMPTS.filter((r) => r.bug === bug)
     // A bug is trouble whatever the mood: a calm feature's fix line is at least "we have a problem".
     const at = rung === 'calm' || rung === 'praise' ? 'problem' : rung
-    const row = choose(s, rows.filter((r) => r.rung === at), form) ?? choose(s, rows, form)
+    const row = choose(s, t, rows.filter((r) => r.rung === at), form) ?? choose(s, t, rows, form)
     if (row) return line(row.text, 'fix', row.rung, feature)
   }
   const x = s.build.features[feature]
@@ -101,14 +118,15 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
   const stage = x.done === 0 ? 'first' : nearly ? 'finish' : 'more'
   if (spell && stage === 'more' && chance(dice(s), 1 / 3)) {
     const casts = SPELL_PROMPTS.filter((r) => r.spell === spell && (r.rung === rung || r.rung === 'calm'))
-    const row = choose(s, casts, form)
+    const row = choose(s, t, casts, form)
     if (row) return line(row.text, 'spell', row.rung, feature)
   }
   const own = FEATURE_PROMPTS.filter((r) => r.feature === feature && r.stage === stage)
-  const row = choose(s, own.filter((r) => r.rung === rung), form) ?? (stage !== 'more' ? choose(s, own, form) : null)
+  const row =
+    choose(s, t, own.filter((r) => r.rung === rung), form) ?? (stage !== 'more' ? choose(s, t, own, form) : null)
   if (row) return line(row.text, stage, row.rung, feature)
   const ofRung = (r: Rung) => RUNG_PROMPTS.filter((x) => x.rung === r)
-  const any = choose(s, ofRung(rung), form) ?? choose(s, ofRung('calm'), form)!
+  const any = choose(s, t, ofRung(rung), form) ?? choose(s, t, ofRung('calm'), form)!
   const text = fill(any.text, vars)
   return line(any.rung === 'caps' ? text.toUpperCase() : text, stage, any.rung, feature)
 }
@@ -147,6 +165,9 @@ function heldAt(t: Terminal, entry: string): number {
   return -1
 }
 
+/** Whether a terminal holds this entry of a list among its kept lines. */
+export const holds = (t: Terminal, entry: string): boolean => heldAt(t, entry) >= 0
+
 /**
  * One of `items` for a terminal to print: at random among those it does not hold among its kept lines (a terminal
  * filling the stream box shows them all), else among the older half, so lines come in no fixed order. `taken` are
@@ -169,14 +190,31 @@ export function say(s: GameState, list: readonly string[], vars: Vars = {}, t?: 
   return fill(t ? fresh(s, t, list, (x) => x) : pick(dice(s), list), vars)
 }
 
-export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Vars): string {
+/** A row of a list for a terminal: fresh against what it shows when there is one, else at random. One draw. */
+const row = <T extends { text: string }>(s: GameState, rows: readonly T[], t?: Terminal): T =>
+  t ? fresh(s, t, rows, (r) => r.text) : pick(dice(s), rows)
+
+export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Vars, t?: Terminal): string {
   const bySpell = spell ? START_REPLIES.filter((r) => r.spell === spell) : []
   const rows = bySpell.length > 0 ? bySpell : START_REPLIES.filter((r) => r.card === first)
-  return fill(pick(dice(s), rows).text, vars)
+  return fill(row(s, rows, t).text, vars)
 }
 
-export const rungReply = (s: GameState, rung: Rung, vars: Vars): string =>
-  fill(pick(dice(s), RUNG_REPLIES.filter((r) => r.rung === rung)).text, vars)
+export const rungReply = (s: GameState, rung: Rung, vars: Vars, t?: Terminal): string =>
+  fill(row(s, RUNG_REPLIES.filter((r) => r.rung === rung), t).text, vars)
+
+/** A permission prompt as the terminal prints it. */
+export const askLine = (command: string): string => `? Allow: ${command}  [Y] [N]`
+
+/**
+ * The answer to a permission prompt: the first of its variants the terminal is not showing, else the one it showed
+ * longest ago. Taken in order, not by the dice: the answer drew none before, and the dice also roll what matters.
+ */
+export function answerLine(t: Terminal, allow: boolean): string {
+  const list = allow ? ALLOW_REPLIES : DENY_REPLIES
+  const at = list.map((x) => heldAt(t, x))
+  return list[at.indexOf(Math.min(...at))]!
+}
 
 /** A line for an event; with a tier, that build's own line when it has one. */
 export function eventReply(s: GameState, ev: CodingEvent, vars: Vars = {}, tier?: number): string | null {

@@ -1,13 +1,23 @@
 // What the terminals print while they work: no line twice among a terminal's kept lines, in no fixed order.
 import { describe, expect, it } from 'vitest'
-import { BUILDER_LINES, CARD_LINES, FEATURE_REPLIES, WRONG_TURNS } from '../../../content/coding'
+import {
+  ALLOW_REPLIES,
+  BUILDER_LINES,
+  CARD_LINES,
+  DENY_REPLIES,
+  FEATURE_REPLIES,
+  PERMISSIONS,
+  RUNG_REPLIES,
+  START_REPLIES,
+  WRONG_TURNS,
+} from '../../../content/coding'
 import { PROFILES, makeBot, playDay } from '../../bot'
 import { act, capAt, goLive, newGame, playUntil } from '../../testkit'
 import type { GameState } from '../../types'
 import { presetHarness } from '.'
 import { AGENTS } from './tuning'
 import type { CardKind, Line, Terminal } from './types'
-import { say } from './words'
+import { askLine, say } from './words'
 
 const ALL_CARDS: CardKind[] = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor']
 
@@ -26,13 +36,16 @@ const asPattern = (x: string): RegExp =>
 
 /**
  * Every entry a terminal prints from a list, as a pattern, with the list it belongs to: the working lines, the progress
- * replies, and each wrong turn's own lines.
+ * replies, each wrong turn's own lines, a job's start and rung replies, the permission prompts and their answers.
  */
 const ENTRIES: { list: string; re: RegExp }[] = [
   ...Object.entries(BUILDER_LINES).flatMap(([f, xs]) => xs.map((x) => ({ list: `builder ${f}`, re: asPattern(x) }))),
   ...Object.entries(CARD_LINES).flatMap(([c, xs]) => xs.map((x) => ({ list: c, re: asPattern(x) }))),
   ...FEATURE_REPLIES.filter((r) => r.kind === 'progress').map((r) => ({ list: r.feature, re: asPattern(r.text) })),
   ...WRONG_TURNS.flatMap((w) => [w.turn, ...w.follow].map((x) => ({ list: w.id, re: asPattern(x) }))),
+  ...[...START_REPLIES, ...RUNG_REPLIES].map((r) => ({ list: 'reply', re: asPattern(r.text) })),
+  ...PERMISSIONS.map((q) => ({ list: 'ask', re: asPattern(askLine(q.command)) })),
+  ...[...ALLOW_REPLIES, ...DENY_REPLIES].map((x) => ({ list: 'answer', re: asPattern(x) })),
 ]
 
 /** Watches each terminal's new lines for an entry that terminal already holds among its kept lines. */
@@ -95,7 +108,8 @@ describe('a working line', () => {
   // Regression (play-w3d, then verify-shell-w3e-r1, 2026-12-17): in one job's view "Write(Workspace/Car/Body) ... as
   // is tradition" came 3 times; then a day-1 COOK IT job of 15 to 21 working lines drew on the car's 14 and repeated
   // them, a progress reply and a wrong turn's whole block came twice, and a terminal filling the stream box (25 rows)
-  // showed a text twice for 87 of 120 s. A terminal keeps 30 lines, and a big enough window shows them all.
+  // showed a text twice for 87 of 120 s; then "Allowed. Running it." twice. A terminal keeps 30 lines, and a big
+  // enough window shows them all.
   it('never sits twice among a terminal\'s kept lines: day-1 COOK IT back to back', () => {
     const s = newGame(4242)
     goLive(s)
@@ -105,7 +119,9 @@ describe('a working line', () => {
       (x) => x.clock.sec > 300,
       (x) => {
         const t = x.agents.terminals[0]!
-        if (t.job?.pass?.ask?.state === 'asking') act(x, { type: 'agents/answer', term: t.id, allow: true })
+        // Y for the first half, then N, so both answers show.
+        const allow = x.clock.sec < 150
+        if (t.job?.pass?.ask?.state === 'asking') act(x, { type: 'agents/answer', term: t.id, allow })
         else if (!t.job) act(x, { type: 'agents/mash', term: t.id, keys: 40 }, { type: 'agents/send', term: t.id })
         twice.check(x)
       },
