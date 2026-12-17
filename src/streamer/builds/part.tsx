@@ -4,9 +4,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { BUG_IDS, BUGS } from './bugs'
 import { botInput } from './bot'
 import { BuildView, type BuildViewHandle } from './BuildView'
+import { keyDriver } from './keyDriver'
 import { BUILDS, FEATURES, TIERS } from './ladder'
 import { bugsOnScreen, playtestReport } from './playtest'
-import type { BugId, Cover, FeatureId, PlaytestReport, Tier } from './types'
+import type { BugId, Cover, DriveInput, DriveState, FeatureId, PackCommand, PlaytestReport, Tier } from './types'
 import './part.css'
 
 interface PageParams {
@@ -54,6 +55,21 @@ function writeParams(p: PageParams): void {
   history.replaceState(null, '', `?${q}`)
 }
 
+/** The keys the keyboard driver drives with: the arrows. */
+const DRIVE_KEYS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' } as const
+
+/** The key that sends each packing command (BuildView's PACK_KEYS). */
+const PACK_PRESS: Record<PackCommand, string> = {
+  left: 'ArrowLeft',
+  right: 'ArrowRight',
+  up: 'ArrowUp',
+  down: 'ArrowDown',
+  rotate: 'q',
+  place: ' ',
+  next: 'Tab',
+  done: 'Enter',
+}
+
 /**
  * The keyboard drives the game. Any panel control but a text box hands it back once used, so W drives after a tick in
  * the bug list and Enter starts the title instead of pressing the tier button again.
@@ -68,6 +84,7 @@ export default function BuildsPart() {
   const [said, setSaid] = useState('')
   const [, setTick] = useState(0)
   const view = useRef<BuildViewHandle>(null)
+  const plan = useRef<{ stop: () => void; take: () => { at: number; key: string; down: boolean }[] } | null>(null)
   const cfg = BUILDS[TIERS[params.tier]!.build]
   const input = useMemo(() => ({ tier: params.tier, seed: params.seed, bugs: params.bugs }), [params])
 
@@ -87,6 +104,37 @@ export default function BuildsPart() {
       reportBug: (words?: string) => view.current?.report(words),
       onScreen: () => view.current && bugsOnScreen(view.current.state()),
       botWants: () => view.current && botInput(view.current.state()),
+      // For a script that plays by real key presses: a person on the keyboard (keyDriver.ts) decides once a game tick
+      // here, and each key they press or let go is queued with when; the script takes the queue and presses those keys
+      // through the browser's input with the same spacing, so a tap stays a tap. The page reads them as anyone's keys.
+      keyPlan: (react?: number) => {
+        plan.current?.stop()
+        const queue: { at: number; key: string; down: boolean }[] = []
+        let next: ((s: DriveState) => DriveInput) | null = null
+        let of: DriveState | null = null
+        let held = { up: false, down: false, left: false, right: false }
+        let tick = -1
+        const id = setInterval(() => {
+          const s = view.current?.state()
+          if (!s || s.phase === 'over' || s.tick === tick) return
+          tick = s.tick
+          if (of !== s) {
+            of = s
+            next = keyDriver({ seed: s.seed, react })
+          }
+          const i = next!(s)
+          const want = { up: i.throttle > 0, down: i.throttle < 0, left: i.steer < 0, right: i.steer > 0 }
+          const at = performance.now()
+          for (const k of ['up', 'down', 'left', 'right'] as const) {
+            if (want[k] !== held[k]) queue.push({ at, key: DRIVE_KEYS[k], down: want[k] })
+          }
+          held = want
+          const press = s.phase === 'title' && i.start ? 'Enter' : i.choice !== null ? String(i.choice + 1) : i.pack ? PACK_PRESS[i.pack] : null
+          if (press) queue.push({ at, key: press, down: true }, { at, key: press, down: false })
+        }, 1000 / 60)
+        plan.current = { stop: () => clearInterval(id), take: () => queue.splice(0) }
+      },
+      keyQueue: () => plan.current?.take() ?? [],
       quit: () => view.current?.quit(),
     }
     const onKey = (e: KeyboardEvent) => {
@@ -102,6 +150,7 @@ export default function BuildsPart() {
     return () => {
       window.removeEventListener('keydown', onKey)
       clearInterval(id)
+      plan.current?.stop()
     }
   }, [])
 

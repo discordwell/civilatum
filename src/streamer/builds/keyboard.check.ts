@@ -3,7 +3,7 @@
 // stops, one who dawdles. Exits 1 when a clean build misses the bar.
 //
 //   npx tsx src/streamer/builds/keyboard.check.ts [--seeds 1-10] [--tiers 1-6] [--react 0.2] [--bugs id,id]
-//     [--drivers keys,bot,holdW,stops,dawdles] [--quiet]
+//     [--drivers keys,bot,holdW,stops,dawdles] [--every 3] [--quiet]
 import { botInput } from './bot'
 import { step } from './engine'
 import { keyDriver, keysInput, NO_KEYS } from './keyDriver'
@@ -26,6 +26,22 @@ const react = Number(arg('react', '0.2'))
 const bugs = arg('bugs', '').split(',').filter(Boolean) as BugId[]
 const quiet = process.argv.includes('--quiet')
 const only = arg('drivers', '').split(',').filter(Boolean)
+/**
+ * A coarser person: decides every n ticks and holds the keys between, as the Chrome drive does (keydrive: about 20
+ * looks a second through the browser's input). --react is then in its own looks (0.1 at n 3 is 0.2 s).
+ */
+const every = Number(arg('every', '1'))
+const coarse = (d: Driver): Driver => {
+  if (every <= 1) return d
+  let last: DriveInput | null = null
+  return (s) => {
+    if (s.tick % every === 0 || last === null) {
+      last = d(s)
+      return last
+    }
+    return { ...last, start: false, choice: null, pack: null, pause: false }
+  }
+}
 /** The bar: a person on keys reaches the goal on 8 of 10 seeds, on every tier. */
 const BAR = 0.8
 
@@ -89,7 +105,7 @@ const fmt = (r: Run) =>
   `respawns ${r.respawns} off-road ${r.offRoad.toFixed(1)} s` + (Number.isFinite(r.stormGap) ? ` storm gap min ${r.stormGap.toFixed(0)} m` : '')
 
 const drivers: Record<string, (seed: number) => Driver> = {
-  keys: (seed) => keyDriver({ seed, react }),
+  keys: (seed) => coarse(keyDriver({ seed, react })),
   bot: () => botInput,
   // W held from start to end, no steering: a build this wins is trivial.
   holdW: () => (s) => (s.phase === 'drive' && !s.card ? keysInput({ ...NO_KEYS, up: true }) : botInput(s)),
