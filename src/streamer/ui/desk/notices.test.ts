@@ -160,8 +160,9 @@ describe("day 1's keys lesson", () => {
     const at = hintSpot(s)!
     expect(under(s)).toEqual({ panes: [], frame: false })
     expect(at.side).toBe('right') // touching the frame, the notch pointing at it
-    alt(s, 'Digit9') // the inbox opens over the desk's right half: no free cells left
-    expect(hintSpot(s)).toBeNull()
+    alt(s, 'Digit9') // the inbox opens over the desk's right half, above chat's Say box: the card leaves its rows
+    expect(hintSpot(s)).not.toEqual(at)
+    if (hintSpot(s)) expect(under(s)).toEqual({ panes: [], frame: false })
     alt(s, 'Digit9')
     expect(hintSpot(s)).toEqual(at)
   })

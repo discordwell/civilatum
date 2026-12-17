@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { pick, randInt } from '../../rng'
 import { act, newGame } from '../../testkit'
 import type { GameState } from '../../types'
-import { addPane, deskProblems, onAir, rectPx, windowOf, zoneRect } from '.'
+import { COLS, addPane, deskProblems, onAir, rectPx, windowOf, zoneRect } from '.'
 import type { DeskAction, PaneId, Rect, Zone } from './types'
 
 const shares = (s: GameState) => onAir(s.desk).share
@@ -389,6 +389,33 @@ describe('windows', () => {
     act(s, { type: 'desk/tab', pane: 'chat', into: windowOf(s.desk, 'facecam')!.id })
     expect(deskEvents(s)).toContain('desk/refused')
     expect(windowOf(s.desk, 'facecam')!.tabs).toEqual(['facecam'])
+  })
+
+  // verify-desk-w3e-r1: the inbox always opened at 6,1, over chat's Say box, and in the 7- and 8-column layouts across
+  // the frame's edge with its title under the facecam.
+  it('open the inbox off air, clear of chat\'s Say box, its title on the top row, in every layout', () => {
+    for (const slot of [0, 1, 2, 3] as const) {
+      const s = newGame()
+      for (const p of ['roblox', 'term:2', 'term:3', 'term:4'] as const) addPane(s, p)
+      act(s, { type: 'desk/preset', slot }, { type: 'desk/focus', pane: 'inbox' })
+      const inbox = rectOf(s, 'inbox')
+      const chat = rectOf(s, 'chat')
+      const F = s.desk.frame
+      const off = COLS - (F.c + F.w) // columns off the frame, to its right
+      // Wholly off air when the inbox fits there (five columns); else across one frame column only.
+      expect(Math.max(0, F.c + F.w - inbox.c), `layout ${slot + 1}`).toBe(off >= 5 ? 0 : 1)
+      expect(inbox.r + inbox.h, `layout ${slot + 1}`).toBeLessThanOrEqual(chat.r + chat.h - 1)
+      expect(inbox.r).toBe(0)
+      expect(inbox.w * inbox.h).toBeGreaterThanOrEqual(35)
+    }
+  })
+
+  it('open the inbox where the player left it when that is off air and clear of the Say box', () => {
+    const s = newGame()
+    act(s, { type: 'desk/minimize', window: windowOf(s.desk, 'chat')!.id })
+    act(s, { type: 'desk/resize', window: windowOf(s.desk, 'inbox')!.id, rect: { c: 7, r: 2, w: 5, h: 6 } })
+    act(s, { type: 'desk/minimize', window: windowOf(s.desk, 'inbox')!.id }, { type: 'desk/focus', pane: 'inbox' })
+    expect(rectOf(s, 'inbox')).toEqual({ c: 7, r: 2, w: 5, h: 6 })
   })
 
   it('move focus off a window when it minimizes, and focus restores a minimized pane', () => {
