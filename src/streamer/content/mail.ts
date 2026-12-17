@@ -1412,8 +1412,10 @@ export const VISIT_TEXT = {
   // build behind its pace, and code off the stream.
   meter: 'Guest',
   meterLine: '{name} drops by when this fills',
-  meterHow: 'Fills while you are live: faster while the game is behind and the code is off stream.',
-  meterDue: '{name} writes next stream',
+  meterHow: 'Fills while you are live: faster while the game is behind and the code is off stream. The email comes '
+    + 'only by {by}, so the visit fits before midnight.',
+  // (play-w3d defect 10) A meter full too late for the visit to fit said only that the guest writes next stream.
+  meterDue: '{name} writes next stream: too late today for a visit',
   meterSent: '{name}\'s email is in · {left}',
   meterToast: 'Guest meter {step}',
 } as const

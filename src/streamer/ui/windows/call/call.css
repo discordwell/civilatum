@@ -264,3 +264,109 @@
     animation: none;
   }
 }
+
+/* The guest's email over the window that has the keys (InviteCard.tsx): private, so it may sit anywhere, and it takes
+   clicks though the layer does not. */
+.sm-invite {
+  --ring: #fff;
+  position: absolute;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(10, 20, 24, 0.96);
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 3px 0 0 var(--ring);
+  pointer-events: auto;
+  animation: sm-call-in 200ms var(--sm-ease);
+}
+.sm-invite .top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px 8px 14px;
+}
+.sm-invite .av {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ring) 55%, #fff), var(--ring) 70%);
+  color: #10191c;
+  font-weight: 900;
+  font-size: var(--t-14);
+}
+.sm-invite .what {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.sm-invite .what b {
+  color: var(--ring);
+  font-size: var(--t-12);
+  font-weight: 800;
+}
+.sm-invite .what span {
+  color: var(--sm-text);
+  font-size: var(--t-14);
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sm-invite .left {
+  flex: none;
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sm-invite .left.late {
+  color: var(--sm-bad);
+}
+.sm-invite .clock {
+  --f: 1;
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ring) calc(var(--f) * 100%), rgba(255, 255, 255, 0.08) 0);
+}
+.sm-invite .acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 7px 8px 8px 14px;
+  background: rgba(233, 239, 240, 0.06);
+}
+.sm-invite .what small {
+  color: var(--sm-text-3);
+  font-size: var(--t-11);
+  font-weight: 600;
+}
+.sm-invite button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 26px;
+  padding: 0 6px 0 10px;
+  border-radius: 7px;
+  color: var(--sm-text);
+  font-size: var(--t-12);
+  font-weight: 650;
+  background: rgba(233, 239, 240, 0.08);
+  cursor: pointer;
+}
+.sm-invite button:hover {
+  background: rgba(233, 239, 240, 0.16);
+}
+.sm-invite button.yes {
+  color: #10191c;
+  background: var(--ring);
+}
+.sm-invite button.yes .sm-key {
+  color: #10191c;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: none;
+}

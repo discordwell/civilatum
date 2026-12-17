@@ -10,6 +10,7 @@ import { handsOnGame } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
 import { installAudio, toggleMute } from './audio/engine'
 import { isGame, paneOfKey } from './panes'
+import { answerInvite } from './windows/call/invite'
 import { sayKey } from './say'
 import { act, getState } from './store'
 
@@ -58,6 +59,9 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     if (pane === 'inbox' && d.focus === 'inbox' && !w.minimized) return [{ type: 'desk/minimize', window: w.id }]
     return [{ type: 'desk/focus', pane }]
   }
+  // (play-w3d defect 10) The guest's email, accepted or turned down from any window, a playtest's included: there
+  // every bare key is the build's, and the email's 60 s ran out unseen. Null when none waits: the key is not ours.
+  if ((k.code === 'KeyY' || k.code === 'KeyN') && !k.shift) return answerInvite(s, k.code === 'KeyY')
   const focused = windowOf(d, d.focus)
   if (k.code === 'Enter' || k.code === 'NumpadEnter') {
     if (!focused) return []
