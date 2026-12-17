@@ -73,7 +73,7 @@ export const makeCoder = (): Coder => ({
 /**
  * Before a stream: open its terminals, fill each harness from its spell's preset with the cards it owns now, set
  * shouts or rambles. A big spender's second harness is CRANK IT once it owns a Swarm; a conducting one puts the
- * Conductor on its COOK IT.
+ * Conductor on COOK IT and that swarm.
  */
 export function benchCode(s: GameState, style: CodeStyle): Action[] {
   const a = s.agents

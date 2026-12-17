@@ -197,7 +197,7 @@ function layout(s: GameState, bot: Bot): Action[] {
   if (live && s.clock.sec < bot.nextLook) return []
   bot.nextLook = s.clock.sec + (p.content === 'auto' ? 10 : 5)
   if (p.content === 'keep') return []
-  // Broke, the machine takes no bet: Overlock is free (SPEC 3), so a player who plays it goes there until money is back.
+  // Broke, the machine takes no bet: Overlock is free (SPEC 3), so one who plays it goes there until money is back.
   if (p.content === 'gacha' && p.overlock && s.money.balance < s.gacha.bet) return putOnAir(s, 'overlock')
   if (p.content !== 'auto') return putOnAir(s, p.content)
   const options = (['terminal', 'gacha', 'overlock', 'roblox'] as const).filter((x) => windowOf(s.desk, PANE_OF[x]!))
