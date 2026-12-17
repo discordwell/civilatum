@@ -2,10 +2,11 @@
 // beside it. Each line ticks as the player does it; when both are done, or the player closes it, it goes for good.
 // Keys, not words: a new player learns by pressing (look.md 6), and the words stay inside look.md's budget.
 import { useEffect, useState } from 'react'
-import { onAir, rectPx, windowOf } from '../../sim/systems/desk'
+import { onAir, rectPx } from '../../sim/systems/desk'
 import type { GameState } from '../../sim/types'
 import { isDevSession } from '../url'
-import { meets } from './geometry'
+import { BAR_PX, meets } from './geometry'
+import type { Box } from './geometry'
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const ALT = MAC ? '⌥' : 'Alt '
@@ -33,9 +34,11 @@ export const HINT_SIZE = { width: WIDTH, height: HEIGHT }
 const GAP = 14
 
 /**
- * Where the card goes: beside the frame on the side with room, a third of the way down; at the frame's top, or else its
- * bottom, when that would cover an open inbox, whose mail is read and picked row by row (verify-events-w3c-r2: the card
- * sat over its second row). Null when neither side has room.
+ * Where the card goes: beside the frame on the side with room, a third of the way down, or at the frame's top or
+ * bottom when that would cover an open inbox or a window's title bar. An inbox's mail is read and picked row by row
+ * from the top (verify-events-w3c-r2: the card sat over its second row), and a title bar names the window and its key,
+ * which the card's own lines point at (verify-polish-w3e-r1: dodging the inbox, the card sat on the terminal's bar).
+ * When every height meets the inbox, the card covers the end of its list, read last. Null when neither side has room.
  */
 export function hintSpot(s: GameState): { x: number; y: number; side: 'right' | 'left' } | null {
   const f = rectPx(s.desk.frame)
@@ -44,11 +47,17 @@ export function hintSpot(s: GameState): { x: number; y: number; side: 'right' | 
     desk.x + desk.width - (f.x + f.width) >= WIDTH + GAP + 8 ? 'right' : f.x - desk.x >= WIDTH + GAP + 8 ? 'left' : null
   if (!side) return null
   const x = side === 'right' ? f.x + f.width + GAP : f.x - GAP - WIDTH
-  const inbox = windowOf(s.desk, 'inbox')
-  const mail = inbox && !inbox.minimized && inbox.active === 'inbox' ? rectPx(inbox.rect) : null
+  const shown = s.desk.windows.filter((w) => !w.minimized)
+  const bars = shown.map((w) => ({ ...rectPx(w.rect), height: BAR_PX }))
+  const inbox = shown.find((w) => w.active === 'inbox')
+  const mail = inbox ? [rectPx(inbox.rect)] : []
+  const clear = (y: number, of: Box[]): boolean => !of.some((b) => meets({ x, y, width: WIDTH, height: HEIGHT }, b))
   const third = Math.round(f.y + Math.min(f.height * 0.3, f.height - HEIGHT - 16))
   const heights = [third, f.y + 16, f.y + f.height - HEIGHT - 16]
-  const y = heights.find((y) => !mail || !meets({ x, y, width: WIDTH, height: HEIGHT }, mail)) ?? heights[0]!
+  const y =
+    heights.find((y) => clear(y, [...bars, ...mail])) ??
+    [...heights].reverse().find((y) => clear(y, bars)) ??
+    heights[0]!
   return { x, y, side }
 }
 

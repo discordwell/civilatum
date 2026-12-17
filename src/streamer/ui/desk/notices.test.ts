@@ -123,15 +123,28 @@ describe("day 1's keys lesson", () => {
     expect(hintSpot(s)).toBeNull()
   })
 
-  // Regression (verify-events-w3c-r2): with the inbox open on day 1, the card sat over the inbox's second row.
-  it('keeps off an open inbox, still beside the frame', () => {
+  /** The title bars the card covers, by the window's active pane. */
+  const barsUnder = (s: GameState): string[] => {
+    const card = { ...hintSpot(s)!, ...HINT_SIZE }
+    return s.desk.windows
+      .filter((w) => !w.minimized && meets(card, { ...rectPx(w.rect), height: BAR_PX }))
+      .map((w) => w.active)
+  }
+
+  // Regressions: with the inbox open on day 1, the card sat over the inbox's second row (verify-events-w3c-r2), and
+  // then, moved off the inbox, over the terminal's title bar, the window its "Code beside it" points at
+  // (verify-polish-w3e-r1).
+  it("keeps off an open inbox's title and first rows, and off every title bar, still beside the frame", () => {
     const s = live()
+    const third = hintSpot(s)!.y
+    expect(barsUnder(s)).toEqual([])
     dispatch(s, { type: 'desk/show', pane: 'inbox' })
     const inbox = rectPx(windowOf(s.desk, 'inbox')!.rect)
     const at = hintSpot(s)!
-    expect(meets({ ...at, ...HINT_SIZE }, inbox)).toBe(false)
+    expect(barsUnder(s)).toEqual([])
+    expect(at.y).toBeGreaterThan(inbox.y + inbox.height / 2) // over the end of the list, read last
     expect(at.x).toBeGreaterThan(rectPx(s.desk.frame).x + rectPx(s.desk.frame).width)
     windowOf(s.desk, 'inbox')!.minimized = true
-    expect(hintSpot(s)!.y).toBeGreaterThan(at.y) // a third of the way down again
+    expect(hintSpot(s)!.y).toBe(third) // a third of the way down again
   })
 })
