@@ -1,0 +1,63 @@
+// The words on the frame's edge say how the window with the keys goes on stream and comes off (play-w3d: Alt+digit
+// put a game on stream but only focused chat, a terminal or the inbox, and nothing on screen said what then).
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { createGame, dispatch } from '../../sim/core'
+import { onAir } from '../../sim/systems/desk'
+import type { GameState } from '../../sim/types'
+import { liveKey } from '../keys'
+import type { KeyPress } from '../keys'
+import { AirHint, airWords } from './AirHint'
+
+function live(): GameState {
+  const s = createGame(3)
+  dispatch(s, { type: 'clock/goLive' })
+  return s
+}
+
+const press = (s: GameState, code: string): void => {
+  const k: KeyPress = { code, key: code, alt: true }
+  for (const a of liveKey(k, s) ?? []) dispatch(s, a)
+}
+
+/** The share of the frame the pane holds. */
+const held = (s: GameState, pane: 'term:1' | 'gacha' | 'chat'): number =>
+  (onAir(s.desk).panes[pane] ?? 0) / (s.desk.frame.w * s.desk.frame.h)
+
+describe('the on-air words', () => {
+  it('say, for a tool Alt+digit only focused, how Alt+Enter puts it on stream and then takes it off', () => {
+    const s = live()
+    press(s, 'Digit4')
+    expect(held(s, 'term:1')).toBe(0)
+    expect(airWords(s)).toBe('put claude 1 on air')
+    press(s, 'Enter')
+    expect(held(s, 'term:1')).toBeGreaterThan(0.8)
+    expect(airWords(s)).toBe('take claude 1 off air')
+    press(s, 'Enter')
+    expect(held(s, 'term:1')).toBe(0)
+    press(s, 'Digit1')
+    expect(airWords(s)).toBe('put Chat on air')
+  })
+
+  it('say a game half on stream fills it, and Alt+Enter does', () => {
+    const s = live()
+    press(s, 'Digit4')
+    press(s, 'ArrowLeft')
+    press(s, 'Digit2')
+    const half = held(s, 'gacha')
+    expect(half).toBeGreaterThan(0.3)
+    expect(half).toBeLessThan(0.6)
+    expect(airWords(s)).toBe('fill the stream with Gacha Gamblor')
+    press(s, 'Enter')
+    expect(held(s, 'gacha')).toBeGreaterThan(0.8)
+  })
+
+  it('are drawn with their keys while live, and not on the bench', () => {
+    const s = live()
+    press(s, 'Digit4')
+    const html = renderToStaticMarkup(<AirHint s={s} />)
+    expect(html).toMatch(/<kbd class="sm-key">(⌥|Alt )↵<\/kbd><span class="w">put claude 1 on air<\/span>/)
+    expect(html).toContain('half')
+    expect(renderToStaticMarkup(<AirHint s={createGame(3)} />)).toBe('')
+  })
+})

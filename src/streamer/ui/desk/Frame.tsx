@@ -10,6 +10,7 @@ import type { GameEvent, GameState } from '../../sim/types'
 import { fmtInt, fmtMoney, fmtTimer } from '../format'
 import { onEvents } from '../store'
 import { callAlert } from '../windows/call/alerts'
+import { AirHint } from './AirHint'
 
 /** The frame shows dead pixels and nothing but (at most) the facecam. */
 export const frameIsEmpty = (air: OnAir): boolean =>
@@ -130,6 +131,7 @@ export function FrameOutline({ s, frame, dragging, onTagDown, onGripDown }: Fram
       <i className="br bl" />
       <i className="br brr" />
       <span className="sm-frame-size" onPointerDown={onGripDown} title="Drag to resize the frame" />
+      <AirHint s={s} />
       <div className="sm-alerts">
         {alerts.map((x) => (
           <div key={x.id} className={`sm-alert${x.tone ? ` ${x.tone}` : ''}`}>
