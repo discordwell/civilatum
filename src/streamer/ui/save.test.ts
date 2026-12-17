@@ -1,7 +1,13 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createGame, dispatch } from '../sim/core'
+import { PROFILES, botActions, makeBot, playDay } from '../sim/bot'
+import { createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
-import { BEST_KEY, SAVE_KEY, persist, readBest, readSave, saveGame } from './save'
+import { clockLabel } from '../sim/systems/clock'
+import { TICK_SEC } from '../sim/types'
+import type { GameState } from '../sim/types'
+import { BEST_KEY, SAVE_EVERY_MS, SAVE_KEY, persist, readBest, readSave, saveGame } from './save'
 
 /** A localStorage in memory, so each test starts from nothing. */
 function memoryStorage(): Storage {
@@ -39,9 +45,50 @@ describe('the run\'s save', () => {
     expect(JSON.stringify(read.state)).toBe(JSON.stringify({ ...s, pending: [], outbox: [] }))
   })
 
-  it('is not written mid-stream', () => {
-    expect(saveGame(fixtureState('midRun'))).toBe(false)
-    expect(readSave()).toEqual({ ok: false, reason: 'none' })
+  // Regression (play-w3d, 2026-12-17): a reload mid-stream went back to the day's bench and lost the whole stream.
+  it('keeps a stream mid-way, at its second', () => {
+    const s = fixtureState('midRun')
+    expect(s.clock.phase).toBe('live')
+    expect(saveGame(s)).toBe(true)
+    const read = readSave()
+    expect(read.ok).toBe(true)
+    if (!read.ok) return
+    expect(read.info).toMatchObject({ day: s.clock.day, phase: 'live' })
+    expect(read.state.clock.sec).toBe(s.clock.sec)
+    expect(JSON.stringify(read.state)).toBe(JSON.stringify({ ...s, pending: [], outbox: [] }))
+  })
+
+  it('keeps a stream in its last seconds, which ends while the save is checked', () => {
+    const s = fixtureState('midRun')
+    s.clock.sec = 359.5
+    expect(saveGame(s)).toBe(true)
+    expect(readSave().ok).toBe(true)
+  })
+
+  // Nothing is gained by reloading: the dice, the silence clock and the mail clocks come back as they were, so the
+  // same play after a reload plays out exactly as it would have without one. No reroll, no clock starting over.
+  it('plays on from a stream mid-way exactly as the stream would have gone on', () => {
+    /** Day 2 to midnight; with `reload`, the page goes at 2:20 PM (140 s) and the run carries on from its save. */
+    const day2 = (profile: (typeof PROFILES)['keys' | 'expert'], reload: boolean): GameState => {
+      const s = createGame(31)
+      const bot = makeBot(profile, 31)
+      playDay(s, bot)
+      let reloaded = false
+      playDay(s, bot, (t) => {
+        if (!reload || reloaded || t.clock.sec < 140) return
+        reloaded = true
+        expect(saveGame(t)).toBe(true)
+        const read = readSave()
+        if (!read.ok) throw new Error(`the save did not read back: ${read.reason}`)
+        for (const k of Object.keys(t)) delete (t as unknown as Record<string, unknown>)[k]
+        Object.assign(t, read.state)
+      })
+      expect(s.clock).toMatchObject({ day: 2, phase: 'summary', endedBy: 'time' })
+      return s
+    }
+    const bare = (x: GameState): string => JSON.stringify({ ...x, pending: [], outbox: [] })
+    for (const profile of [PROFILES.keys, PROFILES.expert])
+      expect(bare(day2(profile, true))).toBe(bare(day2(profile, false)))
   })
 
   it('is refused when a build with another state shape wrote it', () => {
@@ -65,6 +112,20 @@ describe('the run\'s save', () => {
     expect(store.getItem(SAVE_KEY)).toBeNull()
   })
 
+  it('follows a stream: saved at once on going live, then every few seconds, not on every tick', () => {
+    const s = createGame(4)
+    dispatch(s, { type: 'clock/goLive' })
+    persist(s, [{ type: 'clock/live', day: 1 }], 1_000_000)
+    const first = readSave()
+    expect(first.ok && first.info.phase).toBe('live')
+    for (let i = 0; i < 10; i++) step(s, TICK_SEC)
+    persist(s, [], 1_000_000 + SAVE_EVERY_MS - 1)
+    expect(readSave().ok && (readSave() as { state: GameState }).state.clock.sec).toBe(0)
+    persist(s, [], 1_000_000 + SAVE_EVERY_MS)
+    const later = readSave()
+    expect(later.ok && later.state.clock.sec).toBeCloseTo(1, 5)
+  })
+
   it('follows the run: saved on the bench and the summary, gone when the run ends, a win kept as a best', () => {
     const s = createGame(4)
     persist(s, [{ type: 'clock/bench', day: 1 }])
@@ -81,6 +142,51 @@ describe('the run\'s save', () => {
 })
 
 describe('the store', () => {
+  // Regression (play-w3d, 2026-12-17): the page came back to the day's bench after a reload mid-stream.
+  it('comes back to a stream paused at the second it left, and says so', async () => {
+    const s = fixtureState('midRun')
+    s.senses.config = { mic: 'level', camera: true }
+    saveGame(s)
+    vi.resetModules()
+    const { getState, resumedFrom } = await import('./store')
+    const t = getState()
+    expect(t.clock).toMatchObject({ phase: 'live', day: s.clock.day, sec: s.clock.sec, paused: true })
+    expect(t.rng).toBe(s.rng)
+    expect(resumedFrom()).toEqual({ day: s.clock.day, sec: s.clock.sec, senses: { mic: 'level', camera: true } })
+    // The senses bridge closes the devices on load; the pause card says where the stream was and offers them back.
+    dispatch(t, { type: 'stream/senses', mic: 'off', camera: false })
+    const { Paused } = await import('./screens/Screens')
+    const card = renderToStaticMarkup(createElement(Paused, { s: t }))
+    expect(card).toContain(`You left at ${clockLabel(s.clock.sec)} on day ${s.clock.day}`)
+    expect(card).toContain('Turn the microphone and camera back on')
+    dispatch(t, { type: 'clock/pause', paused: false })
+    step(t, TICK_SEC)
+    expect(resumedFrom()).toBeNull()
+  })
+
+  it('saves the stream where it stands when the page is hidden or closed', async () => {
+    const on: Record<string, () => void> = {}
+    const target = { addEventListener: (k: string, f: () => void) => void (on[k] = f), removeEventListener: () => {} }
+    vi.stubGlobal('document', { ...target, hidden: false })
+    vi.stubGlobal('window', target)
+    vi.stubGlobal('requestAnimationFrame', () => 0)
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    const s = fixtureState('midRun')
+    saveGame(s)
+    vi.resetModules()
+    const store = await import('./store')
+    const stop = store.startTicker()
+    store.act({ type: 'clock/pause', paused: false })
+    for (let i = 0; i < 7; i++) step(store.getState(), TICK_SEC)
+    on.pagehide!()
+    stop()
+    const read = readSave()
+    expect(read.ok).toBe(true)
+    if (!read.ok) return
+    expect(read.state.clock.sec).toBeCloseTo(s.clock.sec + 0.7, 5)
+    expect(read.state.clock.paused).toBe(true)
+  })
+
   it('carries on the saved run when the page loads', async () => {
     const s = createGame(9)
     dispatch(s, { type: 'desk/preset', slot: 2 })

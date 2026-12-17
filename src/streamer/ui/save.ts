@@ -1,6 +1,10 @@
 // The run's save and the best scores, in localStorage under the streamer/ prefix (Civilatum's are civilatum/).
 // Storage can be missing, full or blocked: every read and write is behind try/catch, and a failure only turns the
 // feature off. A dev page (?fixture=, ?only=) reads but never writes or clears.
+//
+// The save is the whole GameState, dice and clocks included, so a reload is no way to redo a bad minute: it comes back
+// to the stream at the second it left, and the same play from there plays out the same. A live stream is written
+// every SAVE_EVERY_MS and when the page is hidden or closed, so a crash loses a few seconds at most.
 import { SAVE_VERSION, createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { scoreValue } from '../sim/systems/clock'
@@ -82,8 +86,15 @@ export function buildShape(): string {
   return reference
 }
 
-/** The calm screens a run is saved on. */
-export type SavedPhase = 'bench' | 'summary'
+/** The phases a run is saved in: every one it goes on from. A won or lost run is over and has no save. */
+export type SavedPhase = 'bench' | 'live' | 'summary'
+
+const savedPhase = (p: string): p is SavedPhase => p === 'bench' || p === 'live' || p === 'summary'
+
+/** How often the run is written at most while it changes: what a crash can lose. */
+export const SAVE_EVERY_MS = 2000
+/** When the run was last written, by this page's clock. */
+let lastSaveAt = -Infinity
 
 export interface SaveInfo {
   day: number
@@ -102,10 +113,11 @@ export type SaveRead =
   | { ok: true; info: SaveInfo; state: GameState }
   | { ok: false; reason: 'none' | 'old' | 'corrupt' }
 
-/** Save the run on the bench or the summary. True when saved; false when it is not a calm screen or storage refused. */
+/** Save the run as it stands. True when saved; false when the run is over or storage refused. */
 export function saveGame(s: GameState, now = Date.now()): boolean {
   const phase = s.clock.phase
-  if (phase !== 'bench' && phase !== 'summary') return false
+  if (!savedPhase(phase)) return false
+  lastSaveAt = now
   const file: SaveFile = {
     version: SAVE_VERSION,
     shape: buildShape(),
@@ -121,14 +133,19 @@ function hasNaN(v: unknown): boolean {
   return isObj(v) && Object.values(v).some(hasNaN)
 }
 
-/** Does a copy of the saved state go live and stream 5 s without breaking a rule or a number? */
+/**
+ * Does a copy of the saved state stream 5 s without breaking a rule or a number? A calm screen's goes live first and
+ * must still be live after; a stream's goes on from its second, and may end in those 5 s if its day was ending.
+ */
 function runs(st: GameState): boolean {
   try {
     const t = structuredClone(st)
+    const live = t.clock.phase === 'live'
     if (t.clock.phase === 'summary') dispatch(t, { type: 'clock/nextDay' })
-    dispatch(t, { type: 'clock/goLive' })
-    for (let i = 0; i < 50; i++) step(t, TICK_SEC)
-    return t.clock.phase === 'live' && !hasNaN(t) && deskProblems(t.desk).length === 0
+    if (!live) dispatch(t, { type: 'clock/goLive' })
+    t.clock.paused = false
+    for (let i = 0; i < 50 && t.clock.phase === 'live'; i++) step(t, TICK_SEC)
+    return (live || t.clock.phase === 'live') && !hasNaN(t) && deskProblems(t.desk).length === 0
   } catch {
     return false
   }
@@ -141,8 +158,8 @@ export function readSave(): SaveRead {
   if (!isObj(raw) || !isObj(raw.info) || !isObj(raw.state)) return { ok: false, reason: 'corrupt' }
   if (raw.version !== SAVE_VERSION || raw.shape !== buildShape()) return { ok: false, reason: 'old' }
   const { day, phase, savedAt } = raw.info
-  const calm = phase === 'bench' || phase === 'summary'
-  if (typeof day !== 'number' || !calm || typeof savedAt !== 'number') return { ok: false, reason: 'corrupt' }
+  if (typeof day !== 'number' || typeof phase !== 'string' || !savedPhase(phase) || typeof savedAt !== 'number')
+    return { ok: false, reason: 'corrupt' }
   const state = raw.state as unknown as GameState
   const matches = isObj(state.clock) && state.clock.phase === phase && state.clock.day === day
   if (!matches || !runs(state)) return { ok: false, reason: 'corrupt' }
@@ -179,13 +196,19 @@ export function recordBest(s: GameState): boolean {
   return writeRaw(BEST_KEY, best)
 }
 
-/** What the store calls after every publish: save on the calm screens, keep a win's score, forget an ended run. */
-export function persist(s: GameState, events: readonly GameEvent[]): void {
+/**
+ * What the store calls after every publish: keep a win's score and forget an ended run; save at once when a day's
+ * phase changes (the bench, going live, the stream's end), and otherwise every SAVE_EVERY_MS.
+ */
+export function persist(s: GameState, events: readonly GameEvent[], now = Date.now()): void {
+  let due = now - lastSaveAt >= SAVE_EVERY_MS
   for (const ev of events) {
     if (ev.type === 'clock/won') {
       recordBest(s)
-      clearSave()
-    } else if (ev.type === 'clock/lost') clearSave()
-    else if (ev.type === 'clock/bench' || ev.type === 'clock/end') saveGame(s)
+      return clearSave()
+    }
+    if (ev.type === 'clock/lost') return clearSave()
+    if (ev.type === 'clock/bench' || ev.type === 'clock/live' || ev.type === 'clock/end') due = true
   }
+  if (due) saveGame(s, now)
 }

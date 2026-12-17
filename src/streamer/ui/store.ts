@@ -5,8 +5,9 @@ import { useSyncExternalStore } from 'react'
 import { createGame, dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { TICK_SEC } from '../sim/types'
+import type { SensesConfig } from '../sim/systems/senses/types'
 import type { Action, GameEvent, GameState } from '../sim/types'
-import { clearSave, persist, readSave } from './save'
+import { clearSave, persist, readSave, saveGame } from './save'
 import { toast } from './toasts'
 import { isDevSession, pickSeed, urlFixture } from './url'
 
@@ -14,17 +15,42 @@ let version = 0
 const listeners = new Set<() => void>()
 const eventListeners = new Set<(ev: GameEvent, s: GameState) => void>()
 
-/** `?fixture=` opens a named state; otherwise the saved run carries on, or a new one starts. */
+/** A stream the page came back to after a reload or a crash: where it stood, and the senses that were on. */
+export interface Resumed {
+  day: number
+  sec: number
+  senses: SensesConfig
+}
+let resumed: Resumed | null = null
+
+/**
+ * `?fixture=` opens a named state; otherwise the saved run carries on, or a new one starts. A stream comes back paused
+ * at its second, so nothing runs before the player is back; the senses bridge closes its devices until they are
+ * turned on again.
+ */
 function boot(): GameState {
   const fixture = urlFixture()
   if (fixture) return fixtureState(fixture, pickSeed())
   if (!isDevSession()) {
     const save = readSave()
-    if (save.ok) return save.state
+    if (save.ok) {
+      const s = save.state
+      if (s.clock.phase === 'live') {
+        dispatch(s, { type: 'clock/pause', paused: true })
+        resumed = { day: s.clock.day, sec: s.clock.sec, senses: { ...s.senses.config } }
+      }
+      return s
+    }
   }
   return createGame(pickSeed())
 }
 let state: GameState = boot()
+
+/** The stream this page came back to, while it still waits at that second; null otherwise. */
+export function resumedFrom(s: GameState = state): Resumed | null {
+  const r = resumed
+  return r && s.clock.phase === 'live' && s.clock.day === r.day && s.clock.sec === r.sec ? r : null
+}
 
 /** Hand this step's events to their listeners (sound, juice, toasts), save if it is time, and wake React. */
 function publish(): void {
@@ -99,9 +125,15 @@ function frame(now: number): void {
   raf = requestAnimationFrame(frame)
 }
 
-/** A hidden tab stops the frames, so the stream would freeze and snap back: pause it instead. */
+/** A hidden tab stops the frames, so the stream would freeze and snap back: pause it instead, and save it there. */
 function onVisibility(): void {
-  if (document.hidden) pauseStream()
+  if (document.hidden) leaving()
+}
+
+/** The page is hidden or closed (a reload, a closed tab): the stream waits, saved at this second. */
+function leaving(): void {
+  pauseStream()
+  saveGame(state)
 }
 
 /**
@@ -114,6 +146,7 @@ export function startTicker(): () => void {
     acc = 0
     raf = requestAnimationFrame(frame)
     document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', leaving)
   }
   let stopped = false
   return () => {
@@ -122,6 +155,7 @@ export function startTicker(): () => void {
     if (--users === 0) {
       cancelAnimationFrame(raf)
       document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', leaving)
     }
   }
 }
