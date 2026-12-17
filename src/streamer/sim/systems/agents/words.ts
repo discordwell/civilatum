@@ -126,13 +126,35 @@ export function print(t: Terminal, text: string, kind: LineKind, tag?: number): 
   if (t.lines.length > AGENTS.keepLines) t.lines.splice(0, t.lines.length - AGENTS.keepLines)
 }
 
-/** A line from a list, filled; not one of the terminal's last few if the list has others. */
 type Vars = Record<string, string | number>
 
+/** A line of a list as the terminal may show it: its placeholders match any value ("Polish +{pct}%" is one line). */
+const patterns = new Map<string, RegExp>()
+function pattern(line: string): RegExp {
+  let re = patterns.get(line)
+  if (!re) {
+    const parts = line.split(/\{\w+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    re = new RegExp(`^${parts.join('[\\s\\S]*')}$`)
+    patterns.set(line, re)
+  }
+  return re
+}
+
+/**
+ * A line from a list, filled. For a terminal: one its screen does not show, or else the one it showed longest ago, so
+ * no line comes twice in a job's view while the list has lines left (play-w3d: one view showed "Write(Workspace/Car/
+ * Body) ... as is tradition" 3 times and "Thinking... a car is a box" 4). One draw of the agents' dice either way.
+ */
 export function say(s: GameState, list: readonly string[], vars: Vars = {}, t?: Terminal): string {
-  const recent = t ? t.lines.slice(-5).map((l) => l.text) : []
-  const fresh = list.filter((x) => !recent.includes(fill(x, vars)))
-  return fill(pick(dice(s), fresh.length > 0 ? fresh : list), vars)
+  if (!t) return fill(pick(dice(s), list), vars)
+  const shownAt = (line: string): number => {
+    const re = pattern(line)
+    for (let i = t.lines.length - 1; i >= 0; i--) if (re.test(t.lines[i]!.text)) return i
+    return -1
+  }
+  const at = list.map(shownAt)
+  const longest = Math.min(...at)
+  return fill(pick(dice(s), list.filter((_, i) => at[i] === longest)), vars)
 }
 
 export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Vars): string {
