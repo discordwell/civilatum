@@ -164,7 +164,7 @@ export const DAY_RECEIPT = {
 // economy.md: pick the first ending whose `when` holds, else one with none (Civilatum's pickEnding). The ending
 // screen shows one of five kinds: published early, on time or late, the channel died, or the season ran out.
 
-/** When a won ending fits: early (published by day 4), late (day 11 or later), or a feat of the run. */
+/** When a won ending fits: early (by CLOCK.earlyBy, day 6), late (day 11 or later), or a feat of the run. */
 export type EndingWhen = 'early' | 'late' | 'collab' | 'whale' | 'ramen' | 'mainCharacter'
 
 export interface EndingText {

@@ -7,7 +7,14 @@ export const CLOCK = {
   lastDay: 20,
   /** Dead streams in a row that lose the run. A stream that survives resets the count. */
   deadStreakLoses: 3,
-  /** Published by this day is early (economy.md's speedrun); from lateFrom on it is late; between, on time. */
-  earlyBy: 4,
+  /**
+   * Published by this day is early; from lateFrom on it is late; between, on time. Early was day 4 (economy.md's
+   * speedrun, from a prototype where tokens cost a tenth of today's). Moved to day 6 on 2026-12-16 (build-economy-w3e)
+   * against scripts/balance/streamer-season.ts: the best play the bot has (the best profile: 7 keys a second, every
+   * card and upgrade, a Conductor from day 3, fast mode while the money holds) publishes on day 6 on every seed. Day 1
+   * has no Swarm to buy, so its points are what can be typed, and stage 3 takes most of a day of 90-second playtests
+   * at the last two builds; from day 3 the best is limited by money. The expert publishes on days 7 and 8.
+   */
+  earlyBy: 6,
   lateFrom: 11,
 }

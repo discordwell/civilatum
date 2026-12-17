@@ -58,9 +58,9 @@ export interface BotProfile {
 const TYPED = { form: 'short', mode: 'type' } as const
 
 /**
- * Coding styles for the profiles: a shy raw prompter, a keyboard player, a fast expert with harnesses. These are
- * hands; how a profile weighs fast mode and its biggest swarm against the money (`thrift`, `big`, `conduct`) is the
- * profile's, so a test that borrows a style keeps fixed habits.
+ * Coding styles for the profiles: a shy raw prompter, a keyboard player, a fast expert with harnesses, and the best
+ * hands the bot has (the best profile). These are hands; how a profile weighs fast mode and its biggest swarm against
+ * the money (`thrift`, `big`, `conduct`) is the profile's, so a test that borrows a style keeps fixed habits.
  */
 export const CODE_STYLES = {
   shy: {
@@ -78,15 +78,25 @@ export const CODE_STYLES = {
     ...{ terminals: 3, chars: 45, cps: 6, share: 0.35, seeTurn: 0.7, permSec: 3, permRight: 0.9, spells: 'best' },
     ...{ fast: true, playtest: true, publish: true },
   },
+  best: {
+    ...TYPED,
+    ...{ terminals: 4, chars: 60, cps: 7, share: 0.4, seeTurn: 0.8, permSec: 2.5, permRight: 0.95, spells: 'best' },
+    ...{ fast: true, big: true, conduct: true, careful: true, thrift: 60, playtest: true, publish: true },
+  },
 } satisfies Record<string, CodeStyle>
 
 /**
  * What each profile buys on the bench, in the order it wants things, keeping `keepSec` of a second's income times
- * that many in hand. The expert buys all but Claude Auto-Spin, speed first; the keys player the cards for its
- * harnesses, the first two rungs and a Conductor; the weak player speed first and keeps nothing back. Tuned with
- * scripts/balance/streamer-season.ts (notes/build-economy-w3e.md).
+ * that many in hand. The best buys every card, strap and upgrade, speed and the Conductor first; the expert all but
+ * Claude Auto-Spin; the keys player the cards for its harnesses, the first two rungs and a Conductor; the weak player
+ * speed first and keeps nothing back. Tuned with scripts/balance/streamer-season.ts (notes/build-economy-w3e.md).
  */
 export const SHOPS = {
+  best: {
+    keepSec: 20,
+    wants: ['swarm', 'workers8', 'climbing', 'chestRig', 'conductor', 'planner', 'harness2', 'workers16', 'tester',
+      'caching', 'racing', 'workers32', 'autoSpin', 'judge', 'harness3', 'exo'],
+  },
   expert: {
     keepSec: 90,
     wants: ['swarm', 'workers8', 'climbing', 'planner', 'harness2', 'tester', 'chestRig', 'conductor', 'workers16',
@@ -107,8 +117,22 @@ export const PROFILES = {
   silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', answers: 0, shouts: 0, spin: 0, overlock: null, code: CODE_STYLES.shy },
   /** No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream. */
   keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: 90 }, shop: SHOPS.keys },
+  /**
+   * The average keyboard player, as the play-test's first days by hand went (notes/play-w3d.md: 59% talking, fans
+   * flat, a few prompts between Say lines): talks through the Say box a little over half the time, grins now and
+   * then, reacts and answers about half, spins most seconds, codes like the keys player and goes fast only when the
+   * money is plainly there.
+   */
+  average: { name: 'average', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: 180 }, shop: SHOPS.keys, bets: 0.1 },
   /** Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. */
   expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: { ...CODE_STYLES.expert, big: true, conduct: true, thrift: 90 }, shop: SHOPS.expert },
+  /**
+   * The best play the bot has: the expert's stream, talking while it types (two tracks), every card and upgrade as soon
+   * as it pays, fast mode and the biggest swarm while the money holds, a Conductor that prompts for it, Claude
+   * Auto-Spin while its hands are busy, and every guest event spent coding. (user, 2026-12-14) "if you are incredibly
+   * good, you can get yourself on this super virtuous cycle and just absolutely take off and finish it very quickly."
+   */
+  best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', mail: 'answer', code: CODE_STYLES.best, shop: SHOPS.best, bets: 0.15, codeOnCall: 0.8 },
   /**
    * The expert's stream with no code at all: the biggest channel, and a season that ends unpublished. Both hands are
    * free for Gacha Gamblor, two balls a second, and with nothing else to buy its income and savings go to the bets.

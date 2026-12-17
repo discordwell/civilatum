@@ -5,6 +5,7 @@ import { PROFILES, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
 import { createGame } from './core'
 import { fixtureState } from './fixtures'
+import { CLOCK, paceOf } from './systems/clock'
 import { GACHA } from './systems/gacha'
 import type { GameState } from './types'
 
@@ -75,6 +76,32 @@ describe("the owner's intent", () => {
       expect(-net).toBeGreaterThan(0.15 * earned)
     }
   })
+
+  // (user, 2026-12-14) "if you are incredibly good, you can get yourself on this super virtuous cycle and just
+  // absolutely take off and finish it very quickly." "money is your primary limit". The pace follows from the
+  // stream: the best play publishes early, the average keyboard player late, a weak streamer lives hand to mouth.
+  it('the pace of a run follows from the money its stream makes', () => {
+    const season = (profile: BotProfile, seed: number, days: number) => {
+      const s = createGame(seed)
+      const bot = makeBot(profile, seed)
+      let refused = 0
+      for (let d = 0; d < days && (s.clock.phase === 'bench' || s.clock.phase === 'summary'); d++)
+        playDay(s, bot, (x) => {
+          for (const ev of x.outbox) if (ev.type === 'agents/refused' && ev.why === 'money') refused++
+          x.outbox.length = 0
+        })
+      return { s, refused }
+    }
+    const best = season(PROFILES.best, 1, CLOCK.lastDay).s
+    expect(best.clock.phase).toBe('won')
+    expect(paceOf(best.clock.score!.day)).toBe('early')
+    const average = season(PROFILES.average, 1, CLOCK.lastDay).s
+    expect(average.clock.phase).toBe('won')
+    expect(average.clock.score!.day).toBeGreaterThanOrEqual(12)
+    const weak = season(PROFILES.weak, 1, CLOCK.lastDay)
+    expect(weak.refused).toBeGreaterThan(100) // the terminal says no to fast mode and swarms it cannot pay for
+    expect(weak.s.clock.phase).toBe('lost')
+  }, 180_000)
 
   it('more engagement grows a bigger channel: the expert outgrows the keys-only talker', () => {
     for (const seed of SEEDS) {
