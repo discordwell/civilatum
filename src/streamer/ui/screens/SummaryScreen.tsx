@@ -10,6 +10,8 @@ import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { BUILDS, PROJECT } from '../panes'
+import { amountOf, dayReceipt } from '../receipt'
+import type { DayReceipt } from '../receipt'
 import { act, useGame } from '../store'
 import { XqcFace } from '../../senses/avatar/XqcFace'
 import { GATES, useScreenKeys } from './useScreenKeys'
@@ -80,34 +82,8 @@ export function happened(s: GameState): string[] {
   return out.slice(0, 6)
 }
 
-export interface ReceiptLine {
-  label: string
-  amount: number
-  note?: string
-}
-
-/** The day's till slip: what came in and went out, the zero lines left off, and the net. */
-export function receipt(s: GameState): { lines: ReceiptLine[]; net: number; footer: string } {
-  const r = s.money.today
-  const L = DAY_RECEIPT.lines
-  const all: ReceiptLine[] = [
-    { label: L.subs, amount: r.income.subs },
-    { label: L.tips, amount: r.income.donations, note: r.donations > 0 ? `×${r.donations}` : undefined },
-    { label: L.gifts, amount: r.income.gifts },
-    { label: L.sponsors, amount: r.income.sponsors },
-    { label: L.payouts, amount: r.income.payouts },
-    { label: L.gacha, amount: r.income.gacha - r.spent.gacha },
-    { label: L.tokens, amount: -r.spent.tokens },
-    { label: L.credit, amount: 0, note: r.creditUsed > 0 ? fmtMoney(r.creditUsed) : undefined },
-    { label: L.upgrades, amount: -r.spent.upgrades },
-    { label: L.scams, amount: -(r.spent.scams ?? 0) },
-  ]
-  const shown = (l: ReceiptLine, i: number): boolean =>
-    i === 0 || Math.round(l.amount) !== 0 || (l.label === L.credit && l.note !== undefined)
-  const lines = all.filter(shown)
-  const footer = DAY_RECEIPT.footers[s.clock.day % DAY_RECEIPT.footers.length]!
-  return { lines, net: r.closeBalance - r.openBalance, footer }
-}
+/** The day's till slip (ui/receipt.ts), which the next bench's Yesterday shows too. */
+export const receipt = (s: GameState): DayReceipt => dayReceipt(s.money.today, s.clock.day)
 
 /** A day's samples as a smooth line and the area under it, in a w x h box. */
 function spark(
@@ -226,10 +202,6 @@ function Happened({ s }: { s: GameState }) {
     </section>
   )
 }
-
-/** A receipt line's right side: its note alone when it moves no money (credit), else the note and the sum. */
-const amountOf = (l: ReceiptLine): string =>
-  l.note && l.amount === 0 ? l.note : `${l.note ? `${l.note} ` : ''}${fmtMoney(Math.round(l.amount))}`
 
 function Receipt({ s }: { s: GameState }) {
   const r = receipt(s)

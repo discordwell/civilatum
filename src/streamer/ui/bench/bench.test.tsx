@@ -1,18 +1,24 @@
 // The bench as a player uses it: keys build a harness out of the cards owned, each sleeve says what the order makes of
 // its card, other units' sections are drawn in order, and the screen offers the way onward.
 import { renderToStaticMarkup } from 'react-dom/server'
+import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
+import { PROFILES, makeBot, playDay } from '../../sim/bot'
+import { dispatch } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
-import { compile, grant } from '../../sim/systems/agents'
+import { compile, gauges, grant } from '../../sim/systems/agents'
 import type { Harness, SlotCard } from '../../sim/systems/agents/types'
 import { buildTo } from '../../sim/systems/build'
 import { act, newGame } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { installKeys } from '../keys'
+import { amountOf, dayReceipt } from '../receipt'
 import { act as storeAct, getState, loadState } from '../store'
 import { BenchScreen } from './BenchScreen'
+import { GoalNote, Gauges, Receipts, Yesterday, useGauges } from './Panels'
 import { SECTIONS, sectionsOf } from './sections'
-import { benchKey, sleeves } from './view'
+import { DryRun, TagKey } from './Strap'
+import { benchKey, sleeves, tagNotes, terminalsTo } from './view'
 import type { BenchAt } from './view'
 
 /** Press keys on the bench as the screen does: each key's intent, carried out. Returns where the keys point after. */
@@ -86,6 +92,20 @@ describe('what each sleeve says', () => {
     const pbb = sleeves(harness('PBB'))
     expect(pbb.map((x) => x.stage?.planned)).toEqual([false, true, true])
     expect(pbb[2]!.stage?.tired).toBe(1)
+  })
+
+  // Regression (play-w3d, 2026-12-17): the Tired tag sat on a card and nothing on the bench said what it meant.
+  it('says what its tags mean, under the strap, with the numbers the jobs run on', () => {
+    expect(tagNotes(harness('B')).map((n) => n.tag)).toEqual([])
+    expect(tagNotes(harness('BB')).map((n) => n.tag)).toEqual(['Tired'])
+    expect(tagNotes(harness('PSBB')).map((n) => n.tag)).toEqual(['Tired', 'Planned', '×3'])
+    const html = renderToStaticMarkup(<TagKey h={harness('BB')} />)
+    expect(html).toContain('Tired')
+    expect(html).toContain('a Builder straight after a Builder makes 25% fewer points and 30% more wrong turns')
+    const s = fixtureState('bench')
+    s.agents.harnesses[0]!.slots = ['builder', 'builder']
+    loadState(s)
+    expect(renderToStaticMarkup(<BenchScreen sections={[]} />)).toContain('straight after a Builder')
   })
 
   it('a card that does nothing where it sits says so on the mat', () => {
@@ -174,6 +194,164 @@ describe('the harness tech for sale', () => {
     expect(getState().agents.cards).toContain('planner')
     expect(getState().money.balance).toBe(money - 1_500)
     expect(renderToStaticMarkup(<shop.Section />)).not.toContain('data-buy="planner"')
+  })
+
+  // Regression (play-w3d, 2026-12-17): a bought row vanished and the list moved up, so a second click at the same
+  // spot bought the Climbing Harness instead of the Tester.
+  it('keeps a bought row where it was, marked Owned, until the bench is left', () => {
+    const s = newGame(2)
+    buildTo(s, 300)
+    s.money.balance = 100_000
+    loadState(s)
+    const shop = SECTIONS.find((x) => x.name === 'shop')!
+    const rows = (html: string): string[] => [...html.matchAll(/data-(unlock|rung)="(\w+)"/g)].map((m) => m[2]!)
+    const before = renderToStaticMarkup(<shop.Section />)
+    storeAct({ type: 'agents/buy', id: 'planner' })
+    storeAct({ type: 'mods/buy', id: 'workers8' })
+    const after = renderToStaticMarkup(<shop.Section />)
+    expect(rows(after)).toEqual(rows(before))
+    const planner = after.slice(after.indexOf('data-unlock="planner"'), after.indexOf('data-unlock="tester"'))
+    expect(planner).toContain('Owned')
+    expect(planner).not.toContain('data-buy')
+    // The ladder's next rung keeps its own row, below the one just bought.
+    expect(after).toContain('data-buy="workers16"')
+    expect(after.indexOf('data-rung="workers8"')).toBeLessThan(after.indexOf('data-buy="workers16"'))
+    // The next bench starts over: what is owned no longer takes a row.
+    const live = getState()
+    dispatch(live, { type: 'clock/goLive' })
+    dispatch(live, { type: 'clock/endStream' })
+    dispatch(live, { type: 'clock/nextDay' })
+    loadState(live)
+    expect(renderToStaticMarkup(<shop.Section />)).not.toContain('data-unlock="planner"')
+  })
+})
+
+describe('the bench by mouse', () => {
+  // Regression (play-w3d, 2026-12-17): the Dry run bar looked like a button and only the D key ran it.
+  it('runs the dry run on a click, as D does', () => {
+    let runs = 0
+    const g = gauges(harness('B'))
+    for (const dry of [0, 2]) {
+      const bar = DryRun({ h: harness('B'), dry, fast: false, g, onRun: () => runs++ }) as ReactElement<{
+        onClick(): void
+      }>
+      expect(bar.type).toBe('button')
+      bar.props.onClick()
+    }
+    expect(runs).toBe(2)
+  })
+
+  // Regression (verify-shell-w3e-r1, 2026-12-17): the dry run read BUILD 20 s and BUILD 20 s, then "COOK IT done
+  // 50 s", and the gauges "A job 50 s": the 10 s a job averages waiting on a permission prompt was in the total only.
+  it('adds its seconds up to its done line, which is the job the gauges show', () => {
+    const s = fixtureState('bench')
+    s.agents.cards = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor']
+    s.agents.strap = 'exo'
+    function Both({ h }: { h: Harness }) {
+      const m = useGauges(s, h)
+      return (
+        <>
+          <Gauges s={s} h={h} m={m} />
+          <DryRun h={h} dry={1} fast={s.agents.fast} g={m.g} onRun={() => {}} />
+        </>
+      )
+    }
+    const cases = [
+      ['BB', false, false],
+      ['BB', false, true],
+      ['PSBTJ', false, false],
+      ['BJ', true, false],
+    ] as const
+    for (const [code, head, fast] of cases) {
+      s.agents.fast = fast
+      const html = renderToStaticMarkup(<Both h={{ ...harness(code), head }} />)
+      const dry = html.slice(html.indexOf('class="bn-dry')).replace(/<[^>]+>/g, ' ')
+      const [shown, done] = dry.split(' done ')
+      const secs = [...shown!.matchAll(/(\d+) s\b/g)].map((x) => Number(x[1]))
+      const total = Number(/^(\d+) s/.exec(done!)![1])
+      expect(secs.length, `${code} ${head} ${fast}: ${dry}`).toBeGreaterThan(compile({ ...harness(code), head }).length)
+      expect(secs.reduce((a, b) => a + b, 0), `${code} ${head} ${fast}: ${dry}`).toBe(total)
+      expect(html, `${code} ${head} ${fast}`).toContain(`A job ${total} s`)
+      // Its banners are the terminal's: a job's build stages numbered (verify-shell-w3e-r2).
+      if (code === 'BB') expect(dry).toMatch(/BUILD 1\/2 +\d+ s +BUILD 2\/2 +\d+ s/)
+    }
+  })
+
+  // Regression (play-w3d, 2026-12-17): the terminal numbers 1 to 4 looked like buttons and did nothing.
+  it('sets how many terminals there are by their numbers', () => {
+    const s = fixtureState('bench')
+    const count = (n: number): number => {
+      for (const a of terminalsTo(s, n)) dispatch(s, a)
+      return s.agents.terminals.length
+    }
+    expect(count(3)).toBe(3)
+    expect(count(4)).toBe(4)
+    expect(count(1)).toBe(1)
+    expect(count(0)).toBe(1) // one stays
+    loadState(s)
+    const html = renderToStaticMarkup(<BenchScreen sections={[]} />)
+    expect(html).toMatch(/<button class="bn-term on" aria-pressed="true">1<\/button>/)
+  })
+
+  // Regression (play-w3d, 2026-12-17): the rail scrolled with no bar and the shop sat unseen under the gear check.
+  it('names every rail section in a bar always in view, with how many things the money buys', () => {
+    const s = newGame(2)
+    buildTo(s, 300)
+    s.money.balance = 3_000
+    loadState(s)
+    const html = renderToStaticMarkup(<BenchScreen />)
+    const bar = html.slice(html.indexOf('class="bn-rail-jump"'))
+    expect(bar).toContain('data-jump="gear"')
+    expect(bar).toMatch(/data-jump="shop">Shop<b>4<\/b>/) // Planner, Tester, Climbing Harness, Second harness
+    // The binder's price tag is a way to the shop.
+    expect(html).toMatch(/<button class="bn-price">\$1,500 in the shop<\/button>/)
+    // The bar is under the part that scrolls, not in it, so no row scrolls under the bar (verify-shell-w3e-r2: after
+    // a jump to the shop the last Buy lay under it, and a click there hit the bar).
+    const from = html.indexOf('<div class="bn-rail-scroll">')
+    expect(from).toBeGreaterThan(-1)
+    let depth = 0
+    const tags = [...html.slice(from).matchAll(/<div\b|<\/div>/g)]
+    const scrollEnd = tags.find((m) => (depth += m[0] === '</div>' ? -1 : 1) === 0)
+    expect(from + scrollEnd!.index!).toBeLessThan(html.indexOf('class="bn-rail-jump"'))
+  })
+})
+
+describe("yesterday's money", () => {
+  // Regression (play-w3d, 2026-12-17): the bench's Earned counted Gacha Gamblor's payouts and left out its bets, so
+  // day 2 read Earned +$6,122 against a receipt that netted the Gacha at a loss.
+  it('is the night receipt, line for line', () => {
+    const s = newGame(6)
+    playDay(s, makeBot(PROFILES.keys, 6))
+    expect(s.money.today.spent.gacha).toBeGreaterThan(0)
+    const slip = dayReceipt(s.money.today, s.clock.day)
+    dispatch(s, { type: 'clock/nextDay' })
+    const html = renderToStaticMarkup(<Yesterday s={s} />)
+    for (const l of slip.lines) expect(html).toContain(`<span>${l.label}</span><span>${amountOf(l)}</span>`)
+    expect(html).toContain('GACHA, NET')
+    expect(html).not.toContain('Earned')
+  })
+})
+
+describe("the strap's receipts", () => {
+  // Regression (verify-shell-w3e-r2, 2026-12-17): under the strap "Yesterday 3 jobs · 219 points · $159 · 1 bugs",
+  // beside a goal note of 267 POINTS and a slip of TOKENS −$194: the line counted the jobs done, and not the one still
+  // running when the stream ended, and did not say so.
+  it('count the jobs done and the ones still running, which add up to the day', () => {
+    const s = newGame(1)
+    playDay(s, makeBot(PROFILES.keys, 1))
+    dispatch(s, { type: 'clock/nextDay' })
+    const text = (el: ReactElement): string => renderToStaticMarkup(el).replace(/<[^>]+>/g, ' ')
+    const line = text(<Receipts s={s} index={0} />)
+    const done = /(\d+) jobs? done · ([\d,]+) points? · \$([\d,]+) · (\d+) new bugs?\./.exec(line)
+    const running = /(\d+) still running: ([\d,]+) points? · \$([\d,]+) so far\./.exec(line)
+    expect(done, line).not.toBeNull()
+    expect(running, line).not.toBeNull()
+    expect(line).not.toMatch(/\b1 (bugs|jobs|points)\b/)
+    const n = (x: string): number => Number(x.replace(/,/g, ''))
+    // Every job ran on this strap: its two parts are the goal note's points and money.
+    const note = /([\d,]+) POINTS · \$([\d,]+)/.exec(text(<GoalNote s={s} />))!
+    expect(Math.abs(n(done![2]!) + n(running![2]!) - n(note[1]!))).toBeLessThanOrEqual(1)
+    expect(Math.abs(n(done![3]!) + n(running![3]!) - n(note[2]!))).toBeLessThanOrEqual(1)
   })
 })
 

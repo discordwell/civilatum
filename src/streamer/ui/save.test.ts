@@ -1,7 +1,16 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createGame, dispatch } from '../sim/core'
+import { botInput, step as stepDrive, startPlaytest } from '../builds'
+import { clockText } from '../builds/hudText'
+import type { DriveState } from '../builds/types'
+import { PROFILES, botActions, makeBot, playDay } from '../sim/bot'
+import { createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
-import { BEST_KEY, SAVE_KEY, persist, readBest, readSave, saveGame } from './save'
+import { clockLabel } from '../sim/systems/clock'
+import { TICK_SEC } from '../sim/types'
+import type { GameState } from '../sim/types'
+import { BEST_KEY, SAVE_EVERY_MS, SAVE_KEY, lendDrive, persist, readBest, readSave, saveGame } from './save'
 
 /** A localStorage in memory, so each test starts from nothing. */
 function memoryStorage(): Storage {
@@ -39,16 +48,57 @@ describe('the run\'s save', () => {
     expect(JSON.stringify(read.state)).toBe(JSON.stringify({ ...s, pending: [], outbox: [] }))
   })
 
-  it('is not written mid-stream', () => {
-    expect(saveGame(fixtureState('midRun'))).toBe(false)
-    expect(readSave()).toEqual({ ok: false, reason: 'none' })
+  // Regression (play-w3d, 2026-12-17): a reload mid-stream went back to the day's bench and lost the whole stream.
+  it('keeps a stream mid-way, at its second', () => {
+    const s = fixtureState('midRun')
+    expect(s.clock.phase).toBe('live')
+    expect(saveGame(s)).toBe(true)
+    const read = readSave()
+    expect(read.ok).toBe(true)
+    if (!read.ok) return
+    expect(read.info).toMatchObject({ day: s.clock.day, phase: 'live' })
+    expect(read.state.clock.sec).toBe(s.clock.sec)
+    expect(JSON.stringify(read.state)).toBe(JSON.stringify({ ...s, pending: [], outbox: [] }))
+  })
+
+  it('keeps a stream in its last seconds, which ends while the save is checked', () => {
+    const s = fixtureState('midRun')
+    s.clock.sec = 359.5
+    expect(saveGame(s)).toBe(true)
+    expect(readSave().ok).toBe(true)
+  })
+
+  // Nothing is gained by reloading: the dice, the silence clock and the mail clocks come back as they were, so the
+  // same play after a reload plays out exactly as it would have without one. No reroll, no clock starting over.
+  it('plays on from a stream mid-way exactly as the stream would have gone on', () => {
+    /** Day 2 to midnight; with `reload`, the page goes at 2:20 PM (140 s) and the run carries on from its save. */
+    const day2 = (profile: (typeof PROFILES)['keys' | 'expert'], reload: boolean): GameState => {
+      const s = createGame(31)
+      const bot = makeBot(profile, 31)
+      playDay(s, bot)
+      let reloaded = false
+      playDay(s, bot, (t) => {
+        if (!reload || reloaded || t.clock.sec < 140) return
+        reloaded = true
+        expect(saveGame(t)).toBe(true)
+        const read = readSave()
+        if (!read.ok) throw new Error(`the save did not read back: ${read.reason}`)
+        for (const k of Object.keys(t)) delete (t as unknown as Record<string, unknown>)[k]
+        Object.assign(t, read.state)
+      })
+      expect(s.clock).toMatchObject({ day: 2, phase: 'summary', endedBy: 'time' })
+      return s
+    }
+    const bare = (x: GameState): string => JSON.stringify({ ...x, pending: [], outbox: [] })
+    for (const profile of [PROFILES.keys, PROFILES.expert])
+      expect(bare(day2(profile, true))).toBe(bare(day2(profile, false)))
   })
 
   it('is refused when a build with another state shape wrote it', () => {
     saveGame(createGame(2))
     const file = JSON.parse(store.getItem(SAVE_KEY)!) as { shape: string }
     store.setItem(SAVE_KEY, JSON.stringify({ ...file, shape: 'deadbeef' }))
-    expect(readSave()).toEqual({ ok: false, reason: 'old' })
+    expect(readSave()).toEqual({ ok: false, reason: 'old', day: 1 })
   })
 
   it('is refused when its state cannot play', () => {
@@ -56,13 +106,27 @@ describe('the run\'s save', () => {
     const file = JSON.parse(store.getItem(SAVE_KEY)!) as { state: { desk: { windows: unknown[] } } }
     file.state.desk.windows = []
     store.setItem(SAVE_KEY, JSON.stringify(file))
-    expect(readSave()).toEqual({ ok: false, reason: 'corrupt' })
+    expect(readSave()).toEqual({ ok: false, reason: 'corrupt', day: 1 })
   })
 
   it('is never written by a dev page', () => {
     vi.stubGlobal('location', { search: '?game=streamer&fixture=bench' })
     expect(saveGame(fixtureState('bench'))).toBe(false)
     expect(store.getItem(SAVE_KEY)).toBeNull()
+  })
+
+  it('follows a stream: saved at once on going live, then every few seconds, not on every tick', () => {
+    const s = createGame(4)
+    dispatch(s, { type: 'clock/goLive' })
+    persist(s, [{ type: 'clock/live', day: 1 }], 1_000_000)
+    const first = readSave()
+    expect(first.ok && first.info.phase).toBe('live')
+    for (let i = 0; i < 10; i++) step(s, TICK_SEC)
+    persist(s, [], 1_000_000 + SAVE_EVERY_MS - 1)
+    expect(readSave().ok && (readSave() as { state: GameState }).state.clock.sec).toBe(0)
+    persist(s, [], 1_000_000 + SAVE_EVERY_MS)
+    const later = readSave()
+    expect(later.ok && later.state.clock.sec).toBeCloseTo(1, 5)
   })
 
   it('follows the run: saved on the bench and the summary, gone when the run ends, a win kept as a best', () => {
@@ -81,6 +145,139 @@ describe('the run\'s save', () => {
 })
 
 describe('the store', () => {
+  // Regression (play-w3d, 2026-12-17): the page came back to the day's bench after a reload mid-stream.
+  it('comes back to a stream paused at the second it left, and says so', async () => {
+    const s = fixtureState('midRun')
+    s.senses.config = { mic: 'level', camera: true }
+    saveGame(s)
+    vi.resetModules()
+    const { getState, resumedFrom } = await import('./store')
+    const t = getState()
+    expect(t.clock).toMatchObject({ phase: 'live', day: s.clock.day, sec: s.clock.sec, paused: true })
+    expect(t.rng).toBe(s.rng)
+    expect(resumedFrom()).toEqual({
+      day: s.clock.day,
+      sec: s.clock.sec,
+      senses: { mic: 'level', camera: true },
+      drive: null,
+    })
+    // The senses bridge closes the devices on load; the pause card says where the stream was and offers them back.
+    dispatch(t, { type: 'stream/senses', mic: 'off', camera: false })
+    const { Paused } = await import('./screens/Screens')
+    const card = renderToStaticMarkup(createElement(Paused, { s: t }))
+    expect(card).toContain(`You left at ${clockLabel(s.clock.sec)} on day ${s.clock.day}`)
+    expect(card).toContain('Turn the microphone and camera back on')
+    dispatch(t, { type: 'clock/pause', paused: false })
+    step(t, TICK_SEC)
+    expect(resumedFrom()).toBeNull()
+  })
+
+  it('saves the stream where it stands when the page is hidden or closed', async () => {
+    const on: Record<string, () => void> = {}
+    const target = { addEventListener: (k: string, f: () => void) => void (on[k] = f), removeEventListener: () => {} }
+    vi.stubGlobal('document', { ...target, hidden: false })
+    vi.stubGlobal('window', target)
+    vi.stubGlobal('requestAnimationFrame', () => 0)
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    const s = fixtureState('midRun')
+    saveGame(s)
+    vi.resetModules()
+    const store = await import('./store')
+    const stop = store.startTicker()
+    store.act({ type: 'clock/pause', paused: false })
+    for (let i = 0; i < 7; i++) step(store.getState(), TICK_SEC)
+    on.pagehide!()
+    stop()
+    const read = readSave()
+    expect(read.ok).toBe(true)
+    if (!read.ok) return
+    expect(read.state.clock.sec).toBeCloseTo(s.clock.sec + 0.7, 5)
+    expect(read.state.clock.paused).toBe(true)
+  })
+
+  // Regression (verify-shell-w3e-r1, 2026-12-17): a save of another shape gave way to a new day-1 bench, and nothing
+  // said the old run was gone. Saves now happen mid-stream, so a change to the state's shape would drop a live run.
+  it('says so where yesterday goes when it cannot carry on the saved run', async () => {
+    const s = fixtureState('midRun')
+    saveGame(s)
+    const file = JSON.parse(store.getItem(SAVE_KEY)!) as { shape: string }
+    store.setItem(SAVE_KEY, JSON.stringify({ ...file, shape: 'deadbeef' }))
+    vi.resetModules()
+    const { getState, refusedSave } = await import('./store')
+    expect(getState().clock).toMatchObject({ phase: 'bench', day: 1 })
+    expect(refusedSave()).toEqual({ reason: 'old', day: s.clock.day })
+    const { Yesterday } = await import('./bench/Panels')
+    const panel = renderToStaticMarkup(createElement(Yesterday, { s: getState() }))
+    expect(panel).toContain(`Your day ${s.clock.day} run was saved by another version of Streamer Mode`)
+    expect(panel).toContain('A new run starts here.')
+    dispatch(getState(), { type: 'clock/goLive' })
+    expect(refusedSave()).toBeNull()
+  })
+
+  it('says so when the saved run cannot be read at all, and nothing when there was none', async () => {
+    store.setItem(SAVE_KEY, '{"version":')
+    vi.resetModules()
+    const first = await import('./store')
+    expect(first.refusedSave()).toEqual({ reason: 'corrupt', day: null })
+    const { Yesterday } = await import('./bench/Panels')
+    expect(renderToStaticMarkup(createElement(Yesterday, { s: first.getState() }))).toContain(
+      'Your saved run could not be read. A new run starts here.',
+    )
+    store.clear()
+    vi.resetModules()
+    const fresh = await import('./store')
+    expect(fresh.refusedSave()).toBeNull()
+  })
+
+  // Regression (verify-shell-w3e-r2, 2026-12-17): a reload during a playtest brought the stream back at its second but
+  // started the playtest's drive over from its title, and that drive ran on under the pause card.
+  it('comes back to a playtest at the tick its drive left, and the drive goes on as it would have', async () => {
+    const s = fixtureState('playtest')
+    const pt = s.build.playtest!
+    const drive = startPlaytest(pt)
+    while (drive.phase !== 'drive') stepDrive(drive, botInput(drive))
+    for (let i = 0; i < 60 * 5; i++) stepDrive(drive, botInput(drive))
+    const unlend = lendDrive(() => drive)
+    saveGame(s)
+    unlend()
+    vi.resetModules()
+    const { getState, resumedFrom } = await import('./store')
+    expect(getState().build.playtest).toEqual(pt)
+    const back = resumedFrom()!.drive!
+    expect(back).toEqual(drive)
+    // The Roblox window draws the drive where it was, frozen under the pause card.
+    const { default: RobloxBody } = await import('./windows/roblox/body')
+    const props = { pane: 'roblox', cells: { w: 7, h: 5 }, onAir: true, focused: true } as const
+    const html = renderToStaticMarkup(createElement(RobloxBody, props))
+    expect(html).toContain('data-phase="drive"')
+    expect(html).toContain(clockText(drive))
+    for (let i = 0; i < 60 * 20; i++) {
+      stepDrive(drive, botInput(drive))
+      stepDrive(back, botInput(back))
+    }
+    expect(back).toEqual(drive)
+  })
+
+  it('keeps no drive that is not the running playtest\'s, or that cannot go on', async () => {
+    const s = fixtureState('playtest')
+    const pt = s.build.playtest!
+    const resumedDrive = async (d: DriveState): Promise<DriveState | null> => {
+      const unlend = lendDrive(() => d)
+      saveGame(s)
+      unlend()
+      vi.resetModules()
+      const { resumedFrom } = await import('./store')
+      return resumedFrom()!.drive
+    }
+    expect(await resumedDrive(startPlaytest(pt))).not.toBeNull()
+    expect(await resumedDrive(startPlaytest({ ...pt, seed: pt.seed + 1 }))).toBeNull()
+    const { car: _, ...noCar } = startPlaytest(pt)
+    expect(await resumedDrive(noCar as DriveState)).toBeNull()
+    const over = startPlaytest(pt)
+    over.phase = 'over'
+    expect(await resumedDrive(over)).toBeNull()
+  })
+
   it('carries on the saved run when the page loads', async () => {
     const s = createGame(9)
     dispatch(s, { type: 'desk/preset', slot: 2 })

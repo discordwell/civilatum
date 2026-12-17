@@ -3,8 +3,10 @@
 import { FEATURES } from '../../../builds'
 import type { BugId, FeatureId } from '../../../builds'
 import {
+  ALLOW_REPLIES,
   BUILDER_LINES,
   CARD_LINES,
+  DENY_REPLIES,
   DEPARTMENT_GUYS,
   EVENT_PROMPTS,
   EVENT_REPLIES,
@@ -23,7 +25,7 @@ import { chance, pick } from '../../rng'
 import type { GameState } from '../../types'
 import { bugsOf, complete, register } from '../build'
 import { AGENTS } from './tuning'
-import type { CardKind, LineKind, PromptKind, PromptLine, SpellWord, Terminal } from './types'
+import type { CardKind, LineKind, PromptKind, PromptLine, SpellWord, Stage, StageKind, Terminal } from './types'
 
 const dice = (s: GameState) => s.agents.dice
 
@@ -60,11 +62,26 @@ const line = (text: string, kind: PromptKind, rung: Rung, feature: FeatureId | n
   at: 0,
 })
 
-/** A pick among rows that match, preferring the asked form, then any form. */
-function choose<T extends { form: Form }>(s: GameState, rows: readonly T[], form: Form): T | null {
+/** Whether the terminal shows this prompt as sent: a line of the player's that starts as it does. */
+function sent(t: Terminal, text: string): boolean {
+  const head = text.slice(0, AGENTS.minChars).toLowerCase()
+  return t.lines.some((l) => l.kind === 'you' && l.text.slice(0, AGENTS.minChars).toLowerCase() === head)
+}
+
+/**
+ * A pick among rows that match, preferring the asked form, then any form, and one the terminal does not show as sent
+ * while there is one (verify-shell-w3e-r1: the same suggestion, sent again, sat twice in one view). One draw.
+ */
+function choose<T extends { form: Form; text: string }>(
+  s: GameState,
+  t: Terminal,
+  rows: readonly T[],
+  form: Form,
+): T | null {
   const ofForm = rows.filter((r) => r.form === form)
   const list = ofForm.length > 0 ? ofForm : rows
-  return list.length > 0 ? pick(dice(s), list) : null
+  const unsent = list.filter((r) => !sent(t, r.text))
+  return list.length > 0 ? pick(dice(s), unsent.length > 0 ? unsent : list) : null
 }
 
 /**
@@ -74,14 +91,14 @@ function choose<T extends { form: Form }>(s: GameState, rows: readonly T[], form
 export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, spell: SpellWord | null): PromptLine {
   const form = t.form
   if (!s.agents.everSent) {
-    const row = choose(s, EVENT_PROMPTS.filter((r) => r.event === 'kickoff'), form)!
+    const row = choose(s, t, EVENT_PROMPTS.filter((r) => r.event === 'kickoff'), form)!
     return line(row.text, 'event', row.rung, feature)
   }
   if (t.event && t.event !== 'apology') {
     const ev: CodingEvent = t.event
     const tier = s.build.tier
     const rows = EVENT_PROMPTS.filter((r) => r.event === ev && (r.tier === undefined || r.tier === tier))
-    const row = choose(s, rows, form)
+    const row = choose(s, t, rows, form)
     if (row) return line(row.text, 'event', row.rung, feature)
   }
   if (!feature) return line("okay. what's next. anything. surprise me", 'more', 'calm', null)
@@ -93,7 +110,7 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
     const rows = FIX_PROMPTS.filter((r) => r.bug === bug)
     // A bug is trouble whatever the mood: a calm feature's fix line is at least "we have a problem".
     const at = rung === 'calm' || rung === 'praise' ? 'problem' : rung
-    const row = choose(s, rows.filter((r) => r.rung === at), form) ?? choose(s, rows, form)
+    const row = choose(s, t, rows.filter((r) => r.rung === at), form) ?? choose(s, t, rows, form)
     if (row) return line(row.text, 'fix', row.rung, feature)
   }
   const x = s.build.features[feature]
@@ -101,19 +118,40 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
   const stage = x.done === 0 ? 'first' : nearly ? 'finish' : 'more'
   if (spell && stage === 'more' && chance(dice(s), 1 / 3)) {
     const casts = SPELL_PROMPTS.filter((r) => r.spell === spell && (r.rung === rung || r.rung === 'calm'))
-    const row = choose(s, casts, form)
+    const row = choose(s, t, casts, form)
     if (row) return line(row.text, 'spell', row.rung, feature)
   }
   const own = FEATURE_PROMPTS.filter((r) => r.feature === feature && r.stage === stage)
-  const row = choose(s, own.filter((r) => r.rung === rung), form) ?? (stage !== 'more' ? choose(s, own, form) : null)
+  const row =
+    choose(s, t, own.filter((r) => r.rung === rung), form) ?? (stage !== 'more' ? choose(s, t, own, form) : null)
   if (row) return line(row.text, stage, row.rung, feature)
   const ofRung = (r: Rung) => RUNG_PROMPTS.filter((x) => x.rung === r)
-  const any = choose(s, ofRung(rung), form) ?? choose(s, ofRung('calm'), form)!
+  const any = choose(s, t, ofRung(rung), form) ?? choose(s, t, ofRung('calm'), form)!
   const text = fill(any.text, vars)
   return line(any.rung === 'caps' ? text.toUpperCase() : text, stage, any.rung, feature)
 }
 
 // ---------- what the terminal prints ----------
+
+const KIND_BANNER: Record<StageKind, string> = {
+  plan: 'PLAN',
+  build: 'BUILD',
+  test: 'TEST',
+  judge: 'JUDGE',
+  redo: 'BUILD (redo)',
+}
+
+/**
+ * The banner as stage `i` of a job lights up, with the agents it got. A job's build stages are numbered when it has
+ * more than one (verify-shell-w3e-r2: COOK IT's two BUILD banners read as one line twice); a swarm says how many. A
+ * Tester's result and a Judge's verdict come at the end. The bench's dry run prints the same.
+ */
+export function stageBanner(stages: readonly Stage[], i: number, agents: number): string {
+  const st = stages[i]!
+  const builds = stages.filter((x) => x.kind === 'build')
+  const nth = st.kind === 'build' && builds.length > 1 ? ` ${builds.indexOf(st) + 1}/${builds.length}` : ''
+  return `${KIND_BANNER[st.kind]}${nth}${agents > 1 && st.kind !== 'redo' ? ` x${agents}` : ''}`
+}
 
 /** A working line's look: the agent thinking aloud, or a tool call. */
 export const workKind = (text: string): LineKind => (/^(Thinking|Plan:)/.test(text) ? 'think' : 'tool')
@@ -126,23 +164,83 @@ export function print(t: Terminal, text: string, kind: LineKind, tag?: number): 
   if (t.lines.length > AGENTS.keepLines) t.lines.splice(0, t.lines.length - AGENTS.keepLines)
 }
 
-/** A line from a list, filled; not one of the terminal's last few if the list has others. */
 type Vars = Record<string, string | number>
 
-export function say(s: GameState, list: readonly string[], vars: Vars = {}, t?: Terminal): string {
-  const recent = t ? t.lines.slice(-5).map((l) => l.text) : []
-  const fresh = list.filter((x) => !recent.includes(fill(x, vars)))
-  return fill(pick(dice(s), fresh.length > 0 ? fresh : list), vars)
+/** A line of a list as the terminal may show it: its placeholders match any value ("Polish +{pct}%" is one line). */
+const patterns = new Map<string, RegExp>()
+function pattern(line: string): RegExp {
+  let re = patterns.get(line)
+  if (!re) {
+    const parts = line.split(/\{\w+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    re = new RegExp(`^${parts.join('[\\s\\S]*')}$`)
+    patterns.set(line, re)
+  }
+  return re
 }
 
-export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Vars): string {
+/** Where a terminal last holds this entry of a list among its kept lines, or -1. */
+function heldAt(t: Terminal, entry: string): number {
+  const re = pattern(entry)
+  for (let i = t.lines.length - 1; i >= 0; i--) if (re.test(t.lines[i]!.text)) return i
+  return -1
+}
+
+/** Whether a terminal holds this entry of a list among its kept lines. */
+export const holds = (t: Terminal, entry: string): boolean => heldAt(t, entry) >= 0
+
+/**
+ * One of `items` for a terminal to print: at random among those it does not hold among its kept lines (a terminal
+ * filling the stream box shows them all), else among the older half, so lines come in no fixed order. `taken` are
+ * items already picked for lines still to come. One draw of the agents' dice whatever the screen holds.
+ */
+export function fresh<T>(
+  s: GameState,
+  t: Terminal,
+  items: readonly T[],
+  textOf: (x: T) => string,
+  taken: readonly T[] = [],
+): T {
+  const at = items.map((x) => (taken.includes(x) ? t.lines.length : heldAt(t, textOf(x))))
+  const unheld = items.filter((_, i) => at[i] === -1)
+  if (unheld.length > 0) return pick(dice(s), unheld)
+  const cut = [...at].sort((a, b) => a - b)[(items.length - 1) >> 1]!
+  return pick(dice(s), items.filter((_, i) => at[i]! <= cut))
+}
+
+/**
+ * A line from a list, filled; for a terminal, a fresh one. Regression (play-w3d, verify-shell-w3e-r1): one job's view
+ * showed "Write(Workspace/Car/Body) ... as is tradition" 3 times, and then, once only the line shown longest ago was
+ * picked, every job printed the car's 14 lines in the same order.
+ */
+export function say(s: GameState, list: readonly string[], vars: Vars = {}, t?: Terminal): string {
+  return fill(t ? fresh(s, t, list, (x) => x) : pick(dice(s), list), vars)
+}
+
+/** A row of a list for a terminal: fresh against what it shows when there is one, else at random. One draw. */
+const rowFor = <T extends { text: string }>(s: GameState, rows: readonly T[], t?: Terminal): T =>
+  t ? fresh(s, t, rows, (r) => r.text) : pick(dice(s), rows)
+
+export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Vars, t?: Terminal): string {
   const bySpell = spell ? START_REPLIES.filter((r) => r.spell === spell) : []
   const rows = bySpell.length > 0 ? bySpell : START_REPLIES.filter((r) => r.card === first)
-  return fill(pick(dice(s), rows).text, vars)
+  return fill(rowFor(s, rows, t).text, vars)
 }
 
-export const rungReply = (s: GameState, rung: Rung, vars: Vars): string =>
-  fill(pick(dice(s), RUNG_REPLIES.filter((r) => r.rung === rung)).text, vars)
+export const rungReply = (s: GameState, rung: Rung, vars: Vars, t?: Terminal): string =>
+  fill(rowFor(s, RUNG_REPLIES.filter((r) => r.rung === rung), t).text, vars)
+
+/** A permission prompt as the terminal prints it. */
+export const askLine = (command: string): string => `? Allow: ${command}  [Y] [N]`
+
+/**
+ * The answer to a permission prompt: the first of its variants the terminal is not showing, else the one it showed
+ * longest ago. Taken in order, not by the dice: the answer drew none before, and the dice also roll what matters.
+ */
+export function answerLine(t: Terminal, allow: boolean): string {
+  const list = allow ? ALLOW_REPLIES : DENY_REPLIES
+  const at = list.map((x) => heldAt(t, x))
+  return list[at.indexOf(Math.min(...at))]!
+}
 
 /** A line for an event; with a tier, that build's own line when it has one. */
 export function eventReply(s: GameState, ev: CodingEvent, vars: Vars = {}, tier?: number): string | null {

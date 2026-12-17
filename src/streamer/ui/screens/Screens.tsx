@@ -1,16 +1,45 @@
 // Over the live screen while paused. The bench, the night summary and the endings have screens of their own
 // (ui/bench/BenchScreen.tsx, SummaryScreen.tsx, EndingScreen.tsx).
+import { clockLabel } from '../../sim/systems/clock'
+import type { SensesConfig } from '../../sim/systems/senses/types'
 import type { GameState } from '../../sim/types'
-import { act } from '../store'
+import { act, resumedFrom } from '../store'
 import './screens.css'
 
-/** Over the live screen while paused: Escape comes back. */
+/** The devices a config has on, in words: 'microphone', 'camera', 'microphone and camera'; null for none. */
+export function devicesOn(c: SensesConfig): string | null {
+  const on = [c.mic !== 'off' && 'microphone', c.camera && 'camera'].filter((x): x is string => !!x)
+  return on.length > 0 ? on.join(' and ') : null
+}
+
+/**
+ * Over the live screen while paused: Escape comes back. After a reload or a crash the stream waits here at the second
+ * it left, and says so; a microphone or camera that was on stays off until the player turns it on again.
+ */
 export function Paused({ s }: { s: GameState }) {
+  const back = resumedFrom(s)
+  const now = s.senses.config
+  // What was on before the page went, while it is still off.
+  const off = back !== null && (back.senses.mic !== now.mic || back.senses.camera !== now.camera)
+  const devices = back && off ? devicesOn(back.senses) : null
+  const both = devices?.includes(' and ')
   return (
     <div className="sm-screen sm-paused">
       <div className="sm-card">
         <h1>Paused</h1>
-        <p className="sm-lede">The stream and its clock wait for you. Day {s.clock.day}.</p>
+        {back ? (
+          <p className="sm-lede" data-resumed>
+            {`You left at ${clockLabel(back.sec)} on day ${back.day}. The stream waited here: nothing was lost.`}
+            {devices && ` Your ${devices} ${both ? 'stay' : 'stays'} off until you turn ${both ? 'them' : 'it'} on.`}
+          </p>
+        ) : (
+          <p className="sm-lede">The stream and its clock wait for you. Day {s.clock.day}.</p>
+        )}
+        {back && devices && (
+          <button className="sm-btn" onClick={() => act({ type: 'stream/senses', ...back.senses })}>
+            {`Turn the ${devices} back on`}
+          </button>
+        )}
         <div className="sm-row">
           <button className="sm-btn" onClick={() => act({ type: 'clock/pause', paused: false })}>
             Resume <kbd className="sm-key">Esc</kbd>

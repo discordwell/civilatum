@@ -15,7 +15,7 @@ import { Card } from './Card'
 import { Binder, GoalNote, Gauges, Rail, Receipts, Yesterday, useGauges } from './Panels'
 import { SECTIONS } from './sections'
 import type { BenchSection } from './sections'
-import { DryRun, Strap } from './Strap'
+import { DryRun, Strap, TagKey } from './Strap'
 import { benchKey, hasRing } from './view'
 import type { BenchAt } from './view'
 import './bench.css'
@@ -211,12 +211,8 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
         />
         <Gauges s={s} h={h} m={m} />
         <Receipts s={s} index={hi} />
-        <DryRun
-          h={h}
-          dry={dry}
-          fast={s.agents.fast}
-          job={{ sec: m.g.sec, points: m.g.points, cost: m.g.points * m.g.costPerPoint }}
-        />
+        <TagKey h={h} />
+        <DryRun h={h} dry={dry} fast={s.agents.fast} g={m.g} onRun={() => setDry((d) => d + 1)} />
         <p className="bn-keys">
           <kbd className="sm-key">←→</kbd> sleeve <kbd className="sm-key">↑↓</kbd> card <kbd className="sm-key">⌫</kbd>
           empty <kbd className="sm-key">Tab</kbd> strap <kbd className="sm-key">D</kbd> dry run

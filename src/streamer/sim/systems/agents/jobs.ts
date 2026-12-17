@@ -42,15 +42,20 @@ import { RAW, cardsInWords, compile } from './cards'
 import { AGENTS, STRAPS } from './tuning'
 import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, Terminal } from './types'
 import {
+  answerLine,
+  askLine,
   eventReply,
   failure,
   featureVars,
   fill,
   fixReply,
+  fresh,
+  holds,
   money,
   print,
   rungReply,
   say,
+  stageBanner,
   startReply,
   suggest,
   workKind,
@@ -70,10 +75,6 @@ const CARD_OF: Record<StageKind, CardKind> = {
   judge: 'judge',
   redo: 'builder',
 }
-
-/** The banner as a stage lights up: a swarm says how many. A Tester's result and a Judge's verdict come at the end. */
-const stageBanner = (kind: StageKind, n: number): string =>
-  ({ plan: 'PLAN', build: n > 1 ? `BUILD x${n}` : 'BUILD', test: 'TEST', judge: 'JUDGE', redo: 'BUILD (redo)' })[kind]
 
 export const termOf = (s: GameState, id: number): Terminal | undefined => s.agents.terminals.find((t) => t.id === id)
 
@@ -263,9 +264,9 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
     secs: Math.round(stages.reduce((x, st) => x + st.sec, 0) / (a.fast ? T.fastSpeed : 1)),
     left: bugsOf(s, o.feature, 'known').length,
   }
-  print(t, startReply(s, job.spell, CARD_OF[stages[0]!.kind], vars), 'reply')
+  print(t, startReply(s, job.spell, CARD_OF[stages[0]!.kind], vars, t), 'reply')
   if (o.kickoff) print(t, eventReply(s, 'kickoff') ?? '', 'reply')
-  else if (o.rung) print(t, rungReply(s, o.rung, vars), 'reply')
+  else if (o.rung) print(t, rungReply(s, o.rung, vars, t), 'reply')
   emit(s, { type: 'agents/job', term: t.id, feature: o.feature, spell: job.spell, cards: vars.cards })
   if (o.auto && !a.firsts.conductor) {
     a.firsts.conductor = true
@@ -289,7 +290,7 @@ function beginStage(s: GameState, t: Terminal, job: Job): void {
   job.held = 0
   job.wait = null
   job.pass = st.kind === 'build' ? rollPass(s, job, st) : null
-  print(t, stageBanner(st.kind, agentsFor(s, st)), 'banner')
+  print(t, stageBanner(job.stages, job.stage, agentsFor(s, st)), 'banner')
   t.lineLeft = randRange(s.agents.dice, 0.6, 1.4)
 }
 
@@ -302,17 +303,24 @@ function rollPass(s: GameState, job: Job, st: Stage): Pass {
     T.turnChance * (st.planned ? T.planTurn : 1) * (st.tired > 0 ? T.tiredTurn : 1) * (1 - T.rambleTurn * job.ramble)
   const rows = WRONG_TURNS.filter((w) => w.feature === job.feature)
   const turns: Pass['turns'] = []
+  // What the pass will print is drawn against its terminal's screen (verify-shell-w3e-r1: one view showed a turn's
+  // whole block twice): a wrong turn it is not showing nor already taken in this pass, a prompt it is not showing.
+  const term = s.agents.terminals.find((x) => x.job === job)!
+  const taken: typeof rows = []
   for (let i = 0; i < n; i++) {
     if (!chance(s, p)) continue
     const at = Math.min(fixSec + T.turnAt + 0.7 * turns.length, st.sec - 0.5)
-    turns.push({ agent: i, id: pick(s.agents.dice, rows).id, at, state: 'coming', left: 0 })
+    taken.push(fresh(s, term, rows, (w) => w.turn, taken))
+    turns.push({ agent: i, id: taken.at(-1)!.id, at, state: 'coming', left: 0 })
   }
   let ask: Pass['ask'] = null
   if (fixSec < st.sec - 4 && chance(s, T.askChance)) {
     const risky = chance(s, T.riskyShare)
     const fits = PERMISSIONS.filter((q) => q.risky === risky && (!q.feature || q.feature === job.feature))
     const own = fits.filter((q) => q.feature === job.feature)
-    const q = pick(s.agents.dice, own.length > 0 && chance(s.agents.dice, 0.5) ? own : fits)
+    // The feature's own prompts half the time, while the terminal is not showing them all.
+    const mine = own.length > 0 && chance(s.agents.dice, 0.5) && own.some((x) => !holds(term, askLine(x.command)))
+    const q = fresh(s, term, mine ? own : fits, (x) => askLine(x.command))
     ask = { at: randRange(s, fixSec + 2, st.sec - 2), command: q.command, risky, state: 'coming', waited: 0 }
   }
   return { fixSec, fixed: fixSec === 0, turns, ask, exploded: false }
@@ -380,7 +388,7 @@ export function answer(s: GameState, t: Terminal, allow: boolean): void {
   const job = t.job!
   const ask = job.pass!.ask!
   ask.state = allow ? 'allowed' : 'denied'
-  print(t, allow ? 'Allowed. Running it.' : 'Denied. Working around it, which is slower and a little worse.', 'reply')
+  print(t, answerLine(t, allow), 'reply')
   if (allow && ask.risky && chance(s, T.explodeChance)) explode(s, t, job)
   else if (!allow && !ask.risky && chance(s, T.denyBug) && addBug(s, job.feature, 'logic')) job.bugs++
 }
@@ -565,9 +573,10 @@ function workingLine(s: GameState, t: Terminal, job: Job): void {
     passed: randInt(s.agents.dice, 8, 30),
     failed: 0,
   }
+  // A progress reply the terminal is not holding among its kept lines, or a working line instead (verify-shell-w3e-r1).
   if (st.kind === 'build' && chance(s.agents.dice, 0.12)) {
-    const recent = t.lines.slice(-8).map((l) => l.text)
-    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'progress' && !recent.includes(r.text))
+    const held = t.lines.map((l) => l.text)
+    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'progress' && !held.includes(r.text))
     if (rows.length > 0) return print(t, pick(s.agents.dice, rows).text, 'reply')
   }
   const card = job.auto && chance(s.agents.dice, 0.15) ? 'conductor' : CARD_OF[st.kind]
@@ -587,7 +596,7 @@ function work(s: GameState, t: Terminal, job: Job, w: number): void {
     if (pass.ask?.state === 'coming' && to >= pass.ask.at) {
       to = pass.ask.at
       pass.ask.state = 'asking'
-      print(t, `? Allow: ${pass.ask.command}  [Y] [N]`, 'ask')
+      print(t, askLine(pass.ask.command), 'ask')
       emit(s, { type: 'agents/ask', term: t.id, command: pass.ask.command })
       if (pass.ask.risky) agentMoment(s, t, 'permission', -1, 2)
     }
@@ -753,7 +762,7 @@ function finishJob(s: GameState, t: Terminal, job: Job): void {
   }
   if (complete(s, f)) {
     const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'finish')
-    if (rows.length > 0) print(t, pick(a.dice, rows).text, 'reply')
+    if (rows.length > 0) print(t, fresh(s, t, rows, (r) => r.text).text, 'reply')
   }
   emit(s, { type: 'agents/receipt', term: t.id, feature: f, points: job.points, cost: job.cost, text })
   a.today.jobs++

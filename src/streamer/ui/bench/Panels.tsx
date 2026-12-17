@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
+import { DAY_RECEIPT } from '../../content/screens'
 import { STRAPS, UNLOCKS, compile, gauges, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
@@ -12,10 +13,12 @@ import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { Thumb } from '../live/TopBar'
-import { act } from '../store'
+import { amountOf, dayReceipt } from '../receipt'
+import { act, refusedSave } from '../store'
+import type { Refused } from '../store'
 import { Card } from './Card'
 import type { BenchSection } from './sections'
-import { CARD_ORDER, cardStatus, goals } from './view'
+import { CARD_ORDER, cardStatus, goals, jobTime, terminalsTo } from './view'
 
 const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
 const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(5 - n)
@@ -44,19 +47,34 @@ export function GoalNote({ s }: { s: GameState }) {
   )
 }
 
+/** Why the new run's first bench is not the run the player left: said once, where yesterday would be. */
+const refusedLine = (r: Refused): string => {
+  if (r.reason === 'corrupt') return 'Your saved run could not be read. A new run starts here.'
+  const run = r.day === null ? 'run' : `day ${r.day} run`
+  return `Your ${run} was saved by another version of Streamer Mode, which this one cannot read. A new run starts here.`
+}
+
 export function Yesterday({ s }: { s: GameState }) {
   const a = s.audience.yesterday
   const m = s.money.yesterday
   const b = s.build.yesterday
-  if (!a || !m || !b)
+  if (!a || !m || !b) {
+    const gone = refusedSave(s)
     return (
       <section className="bn-panel bn-yday">
         <h2>Yesterday</h2>
-        <p className="bn-dim">Day 1. Nothing to look back on yet.</p>
+        {gone ? (
+          <p className="bn-refused" role="status">
+            {refusedLine(gone)}
+          </p>
+        ) : (
+          <p className="bn-dim">Day 1. Nothing to look back on yet.</p>
+        )}
       </section>
     )
-  const earned = Object.values(m.income).reduce((x, y) => x + y, 0)
-  const tokens = m.spent.tokens + m.creditUsed
+  }
+  // Yesterday's money is yesterday's receipt, line for line: the night summary printed the same slip.
+  const r = dayReceipt(m, s.clock.day - 1)
   const from = Math.max(0, s.build.points - b.points)
   return (
     <section className="bn-panel bn-yday">
@@ -68,14 +86,20 @@ export function Yesterday({ s }: { s: GameState }) {
             {fmtInt(a.peakViewers)} <small>viewers</small>
           </dd>
         </div>
-        <div>
-          <dt>Earned</dt>
-          <dd className="up">+{fmtMoney(earned)}</dd>
-        </div>
-        <div>
-          <dt>Tokens</dt>
-          <dd className="down">−{fmtMoney(tokens)}</dd>
-        </div>
+      </dl>
+      <ul className="bn-slip" aria-label="Yesterday's receipt">
+        {r.lines.map((l) => (
+          <li key={l.label} className={l.amount < 0 ? 'down' : ''}>
+            <span>{l.label}</span>
+            <span>{amountOf(l)}</span>
+          </li>
+        ))}
+        <li className={`net${r.net < 0 ? ' down' : ' up'}`}>
+          <span>{DAY_RECEIPT.lines.net}</span>
+          <span>{fmtMoney(Math.round(r.net))}</span>
+        </li>
+      </ul>
+      <dl>
         <div>
           <dt>VIBESLOP</dt>
           <dd>
@@ -159,20 +183,38 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
         </div>
       ))}
       <p className={`bn-job${need > cap ? ' warn' : ''}`}>
-        {`A job ${Math.round(g.sec)} s · ${need} of ${cap} agents`}
+        {`A job ${jobTime(h, g, s.agents.fast).total} s · ${need} of ${cap} agents`}
       </p>
     </div>
   )
 }
 
-/** Yesterday's work on this strap (harness.md 8: receipts under each strap). */
+const many = (n: number, one: string, more = `${one}s`): string => `${fmtInt(n)} ${Math.round(n) === 1 ? one : more}`
+
+/**
+ * Yesterday's work on this strap (harness.md 8: receipts under each strap): the jobs it finished, each whole, and the
+ * ones still running when the stream ended, which wait overnight. The goal note and the slip count the whole day, so
+ * the two parts here add up to them when every job ran on this strap (verify-shell-w3e-r2: "3 jobs · 219 points"
+ * beside 267 POINTS read as a mistake, and "1 bugs").
+ */
 export function Receipts({ s, index }: { s: GameState; index: number }) {
   const r = s.agents.yesterday?.byHarness[index + 1]
-  if (!r || r.jobs === 0) return <p className="bn-receipts bn-dim">No receipts from this strap yesterday.</p>
+  const running = s.agents.terminals.flatMap((t) => (t.job?.chip === index + 1 ? [t.job] : []))
+  const done = r?.jobs ?? 0
+  if (!r || (done === 0 && running.length === 0))
+    return <p className="bn-receipts bn-dim">No receipts from this strap yesterday.</p>
+  const parts: string[] = []
+  if (done > 0)
+    parts.push(`${many(done, 'job')} done · ${many(r.points, 'point')} · ${fmtMoney(r.cost)} · ${many(r.bugs, 'new bug')}.`)
+  if (running.length > 0) {
+    const points = running.reduce((a, j) => a + j.points, 0)
+    const cost = running.reduce((a, j) => a + j.cost, 0)
+    parts.push(`${fmtInt(running.length)} still running: ${many(points, 'point')} · ${fmtMoney(cost)} so far.`)
+  }
   return (
     <p className="bn-receipts">
-      <span>Yesterday</span>
-      {`${r.jobs} job${r.jobs === 1 ? '' : 's'} · ${fmtInt(r.points)} points · ${fmtMoney(r.cost)} · ${r.bugs} bugs`}
+      <span>Yesterday on this strap</span>
+      {parts.join(' ')}
     </p>
   )
 }
@@ -198,9 +240,14 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
           return (
             <div key={c} className={`bn-pocket ${st}`}>
               <Card card={c} size="small" className={st} />
-              <span className="bn-price">
-                {st === 'open' ? `${fmtMoney(u!.price)} in the shop` : `At ${TIERS[u!.tier]!.title}`}
-              </span>
+              {st === 'open' ? (
+                // The price tag takes you to its row in the shop, which may sit below the rail's fold.
+                <button className="bn-price" onClick={() => railJump('shop', `[data-unlock="${u!.id}"]`)}>
+                  {`${fmtMoney(u!.price)} in the shop`}
+                </button>
+              ) : (
+                <span className="bn-price">{`At ${TIERS[u!.tier]!.title}`}</span>
+              )}
             </div>
           )
         })}
@@ -220,7 +267,35 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
   )
 }
 
-/** The rail: the layout to go live with, how many terminals, and the sections other units add. */
+/**
+ * Scroll the rail to a section, and to one row in it (a CSS selector inside the section) which lights up a moment. The
+ * rail scrolls, and what is under its fold is easy to miss (play-w3d: a new player never found the shop below the gear
+ * check). The section's top comes to the top; a row that would still be below the fold comes up whole.
+ */
+export function railJump(section: string, row?: string): void {
+  const box = document.querySelector<HTMLElement>('.bn-rail-scroll')
+  const el = box?.querySelector<HTMLElement>(`[data-section="${section}"]`)
+  if (!box || !el) return
+  const hit = row ? el.querySelector<HTMLElement>(row) : null
+  // Where an edge sits in the box's scrolled content, in its own pixels: the Stage scales the page to the window.
+  const frame = box.getBoundingClientRect()
+  const k = frame.height / box.offsetHeight || 1
+  const within = (r: DOMRect, edge: 'top' | 'bottom'): number => (r[edge] - frame.top) / k + box.scrollTop
+  let top = within(el.getBoundingClientRect(), 'top') - 8
+  if (hit) top = Math.max(top, within(hit.getBoundingClientRect(), 'bottom') + 8 - box.clientHeight)
+  box.scrollTo({ top, behavior: 'smooth' })
+  if (!hit) return
+  hit.classList.remove('bn-flash')
+  void hit.offsetWidth // restart the animation
+  hit.classList.add('bn-flash')
+}
+
+/**
+ * The rail: the layout to go live with, how many terminals, and the sections other units add. Its foot is a bar that
+ * names every section, always in view, so what sits below the fold can be found and reached with one click. The bar
+ * sits under the scrolling part, not over it, so no row is ever under the bar (verify-shell-w3e-r2: after a jump to
+ * the shop the last Buy button lay under it, and a click there hit the bar).
+ */
 export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSection[] }) {
   const pick = (slot: PresetSlot): void => {
     if (s.desk.presets[slot]) act({ type: 'desk/preset', slot })
@@ -229,48 +304,75 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
   const idle = [...terms].reverse().find((t) => !t.job && !t.auto)
   return (
     <aside className="bn-rail">
-      <section className="bn-panel">
-        <h2>Go live with</h2>
-        <div className="bn-layouts">
-          {s.desk.presets.map((layout, i) => (
-            <button
-              key={i}
-              className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
-              onClick={() => pick(i as PresetSlot)}
-              disabled={!layout}
-            >
-              {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
-              <kbd className="sm-key">{i + 1}</kbd>
-            </button>
-          ))}
-        </div>
-      </section>
-      <section className="bn-panel bn-terms">
-        <h2>Terminals</h2>
-        <div className="bn-term-row">
-          {[1, 2, 3, 4].map((n) => (
-            <span key={n} className={`bn-term${terms.some((t) => t.id === n) ? ' on' : ''}`}>
-              {n}
-            </span>
-          ))}
-          <button
-            onClick={() => idle && terms.length > 1 && act({ type: 'agents/close', term: idle.id })}
-            disabled={!idle || terms.length <= 1}
-            aria-label="One terminal fewer"
-          >
-            −
-          </button>
-          <button onClick={() => act({ type: 'agents/open' })} disabled={terms.length >= 4} aria-label="Another terminal">
-            +
-          </button>
-        </div>
-      </section>
-      {sections.map(({ name, title, Section }) => (
-        <section key={name} className="bn-panel bn-section" data-section={name}>
-          <h2>{title}</h2>
-          <Section />
+      <div className="bn-rail-scroll">
+        <section className="bn-panel">
+          <h2>Go live with</h2>
+          <div className="bn-layouts">
+            {s.desk.presets.map((layout, i) => (
+              <button
+                key={i}
+                className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
+                onClick={() => pick(i as PresetSlot)}
+                disabled={!layout}
+              >
+                {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
+                <kbd className="sm-key">{i + 1}</kbd>
+              </button>
+            ))}
+          </div>
         </section>
-      ))}
+        <section className="bn-panel bn-terms">
+          <h2>Terminals</h2>
+          <div className="bn-term-row" role="group" aria-label="How many terminals">
+            {/* A number sets the count (play-w3d: they looked like buttons and did nothing). */}
+            {[1, 2, 3, 4].map((n) => (
+              <button
+                key={n}
+                className={`bn-term${n <= terms.length ? ' on' : ''}`}
+                aria-pressed={n === terms.length}
+                onClick={() => terminalsTo(s, n).forEach(act)}
+              >
+                {n}
+              </button>
+            ))}
+            <button
+              className="bn-term-step less"
+              onClick={() => idle && terms.length > 1 && act({ type: 'agents/close', term: idle.id })}
+              disabled={!idle || terms.length <= 1}
+              aria-label="One terminal fewer"
+            >
+              −
+            </button>
+            <button
+              className="bn-term-step"
+              onClick={() => act({ type: 'agents/open' })}
+              disabled={terms.length >= 4}
+              aria-label="Another terminal"
+            >
+              +
+            </button>
+          </div>
+        </section>
+        {sections.map(({ name, title, Section }) => (
+          <section key={name} className="bn-panel bn-section" data-section={name}>
+            <h2>{title}</h2>
+            <Section />
+          </section>
+        ))}
+      </div>
+      {sections.length > 0 && (
+        <nav className="bn-rail-jump" aria-label="Jump to">
+          {sections.map(({ name, title, badge }) => {
+            const b = badge?.(s) ?? null
+            return (
+              <button key={name} onClick={() => railJump(name)} data-jump={name}>
+                {title}
+                {b && <b>{b}</b>}
+              </button>
+            )
+          })}
+        </nav>
+      )}
     </aside>
   )
 }
