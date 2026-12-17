@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, drainOutbox } from '../../sim/core'
 import type { SensesConfig } from '../../sim/systems/senses/types'
-import { CalibrationFailed, waysOn } from './GearPanel'
+import { CalibrationFailed, calibrationNote, waysOn } from './GearPanel'
 
 const failed = { phase: 'failed', heardMs: 1310, needMs: 1500 } as const
 const level: SensesConfig = { mic: 'level', camera: true }
@@ -14,6 +14,19 @@ describe('a failed voice calibration', () => {
     const html = renderToStaticMarkup(<CalibrationFailed failed={failed} ways={waysOn(level, true)} onPick={() => {}} />)
     expect(html).toContain('It heard 1.3 s of your voice and needs 1.5 s.')
     for (const label of ['Try again', 'Go on without it', 'Use speech', 'Use the keys']) expect(html).toContain(label)
+  })
+
+  // verify-polish-w3e-r1: the line beside the button repeated "Go on without it"'s note word for word, and a
+  // calibration that heard nothing said "It heard 0.0 s of your voice".
+  it('names the state beside the button while the notice says why, and says when it heard nothing', () => {
+    const goOn = waysOn(level, true).find((w) => w.label === 'Go on without it')!.note as string
+    expect(calibrationNote(failed, true)).toBe('Not calibrated.')
+    expect(calibrationNote(failed, false)).toBe(`Not calibrated: ${goOn[0]!.toLowerCase()}${goOn.slice(1)}`)
+    const none = renderToStaticMarkup(
+      <CalibrationFailed failed={{ ...failed, heardMs: 20 }} ways={waysOn(level, true)} onPick={() => {}} />,
+    )
+    expect(none).toContain('It heard no voice at all: is this the microphone you talk into?')
+    expect(none).not.toContain('0.0 s')
   })
 
   it('offers speech only while the microphone is a meter and speech could start', () => {

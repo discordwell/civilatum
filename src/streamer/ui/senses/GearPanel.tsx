@@ -125,16 +125,7 @@ function VoiceExtras({ config, speechOffered }: { config: SensesConfig; speechOf
     if (fill.current) fill.current.style.width = `${Math.round(100 * Math.min(1, r?.level ?? 0))}%`
     if (fill.current) fill.current.classList.toggle('talk', !!r?.talking)
     if (fill.current) fill.current.classList.toggle('yell', !!r?.yelling)
-    const c = voiceCalibration()
-    if (cal.current)
-      cal.current.textContent =
-        !c || c.phase === 'default'
-          ? 'Not calibrated: yells are judged against an ordinary voice.'
-          : c.phase === 'listening'
-            ? `Listening: ${Math.round((100 * c.heardMs) / c.needMs)}% of your normal voice heard.`
-            : c.phase === 'done'
-              ? 'Calibrated to your normal voice.'
-              : 'Not calibrated: yells are judged against an ordinary voice.'
+    if (cal.current) cal.current.textContent = calibrationNote(voiceCalibration(), failed !== null)
   })
   return (
     <div className="sm-gear-extras">
@@ -156,7 +147,32 @@ function VoiceExtras({ config, speechOffered }: { config: SensesConfig; speechOf
   )
 }
 
+const UNCALIBRATED = 'Not calibrated: yells are judged against an ordinary voice.'
+
+/**
+ * The line beside "Say hi to chat". While a failed calibration's notice is up it only names the state: the notice
+ * says why, and its "Go on without it" says what going on uncalibrated means (verify-polish-w3e-r1: the line repeated
+ * that note word for word).
+ */
+export function calibrationNote(c: Calibration | null, noticeUp: boolean): string {
+  if (!c || c.phase === 'default') return UNCALIBRATED
+  if (c.phase === 'listening') {
+    const heard = Math.round((100 * c.heardMs) / c.needMs)
+    return `Listening: ${heard}% of your normal voice heard.`
+  }
+  if (c.phase === 'done') return 'Calibrated to your normal voice.'
+  return noticeUp ? 'Not calibrated.' : UNCALIBRATED
+}
+
 const sec = (ms: number): string => (ms / 1000).toFixed(1)
+
+/** What a failed calibration heard, in words: "It heard 0.0 s" said nothing a player could act on. */
+function heardTooLittle({ heardMs, needMs }: Extract<Calibration, { phase: 'failed' }>): string {
+  const deep = 'misses some voices, deep ones most.'
+  return sec(heardMs) === '0.0'
+    ? `It heard no voice at all: is this the microphone you talk into? The meter also ${deep}`
+    : `It heard ${sec(heardMs)} s of your voice and needs ${sec(needMs)} s. The meter ${deep}`
+}
 
 /** A way on from a failed calibration: its button, what it does in a few words, and its action (none: carry on).
  *  Picking any of them closes the notice. */
@@ -195,10 +211,7 @@ export function CalibrationFailed(props: { failed: Extract<Calibration, { phase:
   const { failed, ways, onPick } = props
   return (
     <div className="sm-gear-failed" role="alert" data-calibration="failed">
-      <p className="sm-gear-status bad">
-        It heard {sec(failed.heardMs)} s of your voice and needs {sec(failed.needMs)} s. The meter misses some voices,
-        deep ones most.
-      </p>
+      <p className="sm-gear-status bad">{heardTooLittle(failed)}</p>
       <ul className="sm-gear-ways">
         {ways.map((w) => (
           <li key={w.label}>
