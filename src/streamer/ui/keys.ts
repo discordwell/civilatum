@@ -4,7 +4,7 @@
 // The one bare letter taken is T while a game has the keys: there no letter is chat's, and T calls out.
 // Screens outside the live stream listen for their own keys.
 import { useEffect, useRef } from 'react'
-import { windowOf } from '../sim/systems/desk'
+import { onAir, windowOf } from '../sim/systems/desk'
 import type { PaneId, PresetSlot, Rect, Zone } from '../sim/systems/desk/types'
 import { handsOnGame } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
@@ -65,7 +65,9 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   const focused = windowOf(d, d.focus)
   if (k.code === 'Enter' || k.code === 'NumpadEnter') {
     if (!focused) return []
-    const fills = same(focused.rect, d.frame) && !focused.minimized
+    // (verify-keysplay-w3e-r1) A window that fills the frame under the face (Alt+0) is not on air: viewers see none of
+    // it, so Alt+Enter puts it there instead of taking it off unseen.
+    const fills = same(focused.rect, d.frame) && !focused.minimized && (onAir(d).panes[d.focus] ?? 0) > 0
     return [{ type: 'desk/air', pane: d.focus, zone: fills ? 'off' : 'fill' }]
   }
   const zone = ARROW_ZONE[k.code]

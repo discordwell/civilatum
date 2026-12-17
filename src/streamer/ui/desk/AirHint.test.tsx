@@ -3,11 +3,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch } from '../../sim/core'
-import { onAir } from '../../sim/systems/desk'
+import { camCorner, onAir, windowOf } from '../../sim/systems/desk'
 import type { GameState } from '../../sim/types'
 import { liveKey } from '../keys'
 import type { KeyPress } from '../keys'
-import { AirHint, airWords } from './AirHint'
+import { AirHint, airWords, halfArrows } from './AirHint'
 
 function live(): GameState {
   const s = createGame(3)
@@ -21,7 +21,7 @@ const press = (s: GameState, code: string): void => {
 }
 
 /** The share of the frame the pane holds. */
-const held = (s: GameState, pane: 'term:1' | 'gacha' | 'chat'): number =>
+const held = (s: GameState, pane: 'term:1' | 'gacha' | 'chat' | 'inbox'): number =>
   (onAir(s.desk).panes[pane] ?? 0) / (s.desk.frame.w * s.desk.frame.h)
 
 describe('the on-air words', () => {
@@ -59,5 +59,34 @@ describe('the on-air words', () => {
     expect(html).toMatch(/<kbd class="sm-key">(⌥|Alt )↵<\/kbd><span class="w">put claude 1 on air<\/span>/)
     expect(html).toContain('half')
     expect(renderToStaticMarkup(<AirHint s={createGame(3)} />)).toBe('')
+  })
+
+  // verify-keysplay-w3e-r1: with the face filling the frame the words said "take claude 1 off air" while claude 1 lay
+  // hidden under it, and pressing Alt+Enter as they said, twice, left only the face on air.
+  it('say, with the face filling the frame, that Alt+Enter puts the focused window on air, and it then shows', () => {
+    const s = live()
+    press(s, 'Digit4')
+    press(s, 'Enter')
+    press(s, 'Digit0') // the face fills the frame
+    expect(held(s, 'term:1')).toBe(0)
+    expect(airWords(s)).toBe('put claude 1 on air')
+    press(s, 'Enter')
+    expect(held(s, 'term:1')).toBeGreaterThan(0.8)
+    expect(windowOf(s.desk, 'facecam')!.rect).toEqual(camCorner(s.desk.frame))
+    expect(airWords(s)).toBe('take claude 1 off air')
+  })
+
+  // verify-keysplay-w3e-r1: "⌥←→ half" was offered for the inbox, Overlock and the Roblox window, too wide for the
+  // 6-column frame's left half: the arrows only said "That part of the frame is too small".
+  it('offer only the arrows that put the focused window in half the stream', () => {
+    const s = live()
+    press(s, 'Digit4')
+    expect(halfArrows(s)).toBe('←→')
+    press(s, 'Digit9')
+    expect(s.desk.focus).toBe('inbox')
+    expect(halfArrows(s)).toBe('↑↓')
+    expect(renderToStaticMarkup(<AirHint s={s} />)).not.toContain('←→')
+    press(s, 'ArrowUp')
+    expect(held(s, 'inbox')).toBeGreaterThan(0.3)
   })
 })

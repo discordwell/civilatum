@@ -164,6 +164,10 @@ function air(d: DeskState, pane: PaneId, zone: Zone | 'off'): string | null {
   const R = zoneRect(d.frame, zone)
   const min = KINDS[kindOf(pane)].min
   if (R.w < min.w || R.h < min.h) return `That part of the frame is too small for ${paneName(pane)}.`
+  // (verify-keysplay-w3e-r1) The face filling the frame covers all of it: a window put on air under it went on air
+  // unseen. It goes back to its corner first.
+  const face = windowOf(d, 'facecam')
+  if (face && face !== w0 && !face.minimized && same(face.rect, d.frame)) toggleFace(d)
   const w = split(d, pane)
   if (w.minimized || frameCellsOf(d, w) === 0) w.home = { ...w.rect }
   const opposite = OPPOSITE[zone]
