@@ -181,7 +181,7 @@ export function calibrationNote(c: Calibration | null, noticeUp: boolean): strin
 const sec = (ms: number): string => (ms / 1000).toFixed(1)
 
 /** The level bar's fill, from 0 to 1, that shows the microphone brought sound: a fifth of the bar. */
-export const SOUND_LEVEL = 0.2
+const SOUND_LEVEL = 0.2
 
 /**
  * What a failed calibration heard, in words: "It heard 0.0 s" said nothing a player could act on. With no voice
