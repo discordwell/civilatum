@@ -438,6 +438,9 @@ describe('money', () => {
       expect(ofType(ev, 'agents/refused')).toEqual([{ type: 'agents/refused', term: 1, why, cost }])
     }
     act(s, { type: 'agents/fast', on: false })
+    s.money.balance = 100
+    prompt(s)
+    expect(t.lines.at(-1)!.text).toBe('9 agents need $792 to start; you have $100. One agent (RAW) starts for $80.')
     s.money.balance = 800
     prompt(s)
     expect(t.job).not.toBeNull() // Regular mode, as it said

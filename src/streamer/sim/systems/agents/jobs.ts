@@ -291,7 +291,8 @@ function cannotStart(s: GameState, job: Job, need: number): { line: string; shor
   ]
   const fits = options.find(([when, , , cost]) => when && cost <= have)
   const dear = [fast ? 'Fast mode' : null, n > 1 ? `${n} agents` : null].filter((x) => x !== null).join(' with ')
-  const head = `${dear || 'This job'} needs ${money(need)} to start; you have ${money(have)}.`
+  const verb = !fast && n > 1 ? 'need' : 'needs' // "9 agents need", "Fast mode with 9 agents needs"
+  const head = `${dear || 'This job'} ${verb} ${money(need)} to start; you have ${money(have)}.`
   const then = fits ? `${fits[1]} ${money(fits[3])}.` : 'The guys are staring at you.'
   const short = `Needs ${money(need)}, you have ${money(have)}${fits ? ` · ${fits[2]}: ${money(fits[3])}` : ''}`
   return { line: `${head} ${then}`, short }
