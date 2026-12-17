@@ -83,10 +83,6 @@ function Play({ pt, focused, cover }: { pt: Playtest; focused: boolean; cover: C
         <button onClick={() => view.current?.quit()}>
           <kbd className="sm-key">Esc</kbd>Stop
         </button>
-        {/* (play-w3d defect 2) Every key is the build's, so the Say box is out of reach: T calls out instead. */}
-        <button onClick={() => act({ type: 'stream/callout' })} title="Say a line to chat while you drive">
-          <kbd className="sm-key">T</kbd>Talk
-        </button>
         {!focused && <span className="rb-hint">Click to drive</span>}
       </div>
     </div>
