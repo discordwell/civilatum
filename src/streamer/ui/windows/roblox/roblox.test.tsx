@@ -27,6 +27,18 @@ describe('the Roblox window', () => {
     expect(html).not.toContain('Report a bug')
   })
 
+  // play-w3d: after a Last Exit playtest the window's autopilot sat in its packing minute, and the dock and the report
+  // were drawn over its Pack the car panel, the panel's text poking out round them.
+  it('between playtests on Last Exit: the build plays itself from the road, with no packing panel under the dock', () => {
+    const s = fixtureState('lateRun')
+    s.build.playtest = null
+    expect(s.build.tier).toBeGreaterThanOrEqual(5)
+    const html = draw(s)
+    expect(html).toContain('rb-dock')
+    expect(html).toContain('data-phase="drive"')
+    expect(html).not.toContain('Pack the car')
+  })
+
   it('in a playtest: the report key and Stop, and no Play', () => {
     const s = fixtureState('playtest')
     expect(s.build.playtest).not.toBeNull()

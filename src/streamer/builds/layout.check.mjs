@@ -1,6 +1,7 @@
 // The builds' HUD at the Roblox window's on-stream size, checked in headless Chrome: every run of text a player reads
 // is set at the HUD's smallest size or more (12 px at 590x400, 3% of the window's height, BuildView.css --u), no two
-// HUD blocks overlap, nothing sits in the facecam's corner or past the window's edge.
+// HUD blocks overlap, no text runs off the panel it is written on, nothing sits in the facecam's corner, past the window's edge or
+// in the strip a window keeps for its own controls (floor=38, the Roblox window's Report a bug and Stop).
 // Each case opens the part page, lets the bot play (or scripts a moment: packing, a pause just after a toast), and
 // samples the HUD every 100 ms. Exits 1 on a failure.
 //
@@ -45,6 +46,9 @@ const BLOCKS = [
   '.bv-over',
 ]
 
+/** The blocks drawn as a panel with its own backing, whose text must stay on the panel. */
+const PANELS = ['.bv-trail', '.bv-trail-supplies', '.bv-exit-gauges', '.bv-card', '.bv-pack', '.bv-over']
+
 /** Each case: a query, how long to sample, and what to do first. */
 const CASES = [
   { name: 'car game, all bugs', q: 'tier=1&bugs=all&bot=1', secs: 20 },
@@ -57,6 +61,10 @@ const CASES = [
   { name: 'trail west, cards and dog', q: 'tier=4&bugs=stopEverySecond,dogDriving,grandmaRoof&bot=1', secs: 40 },
   { name: 'trail west, clean', q: 'tier=4&bot=1', secs: 40 },
   { name: 'last exit beta, packing', q: 'tier=5', secs: 4 },
+  // The Roblox window during a playtest keeps 38 px along its bottom for its buttons (roblox.css).
+  { name: 'last exit beta, packing over the window buttons', q: 'tier=5&floor=38', secs: 4 },
+  { name: 'last exit beta, driving over the window buttons', q: 'tier=5&bot=1&floor=38', secs: 20 },
+  { name: 'trail west, over the window buttons', q: 'tier=4&bot=1&floor=38', secs: 20 },
   { name: 'last exit beta, all bugs', q: 'tier=5&bugs=all&bot=1', secs: 40 },
   { name: 'last exit, title', q: 'tier=6', secs: 3 },
   { name: 'last exit, all bugs', q: 'tier=6&bugs=all&bot=1', secs: 40 },
@@ -96,8 +104,9 @@ async function runCase(c) {
   const t0 = Date.now()
   while (Date.now() - t0 < c.secs * 1000) {
     const r = await page.evaluate(
-      ({ BLOCKS, CAM, MIN_PX }) => {
+      ({ BLOCKS, PANELS, CAM, MIN_PX }) => {
         const win = document.querySelector('.bv').getBoundingClientRect()
+        const floor = parseFloat(getComputedStyle(document.querySelector('.bv')).getPropertyValue('--floor')) || 0
         const problems = []
         const visible = (el) => {
           for (let e = el; e && e !== document.body; e = e.parentElement) {
@@ -122,6 +131,15 @@ async function runCase(c) {
           const y = b.top - win.top
           if (x + b.width > win.width - CAM.w && y < CAM.h) problems.push(`cam corner: "${text}"`)
           if (x < -1 || y < -1 || x + b.width > win.width + 1 || y + b.height > win.height + 1) problems.push(`clipped: "${text}"`)
+          if (floor > 0 && y + b.height > win.height - floor + 1) problems.push(`in the floor: "${text}"`)
+          // Across, inside the panel it is written on: the packing panel's key hints ran past its right edge
+          // (builds-open-defects). Big type may stand above or below its line box; that is the font, not a spill.
+          const panel = PANELS.map((sel) => el.closest(`.bv-hud ${sel}`)).find((e) => e)
+          if (panel) {
+            const k = panel.getBoundingClientRect()
+            const lines = [...range.getClientRects()].filter((x) => x.width > 2)
+            if (lines.some((x) => x.left < k.left - 1 || x.right > k.right + 1)) problems.push(`spills: "${text}"`)
+          }
         }
         // Blocks that overlap.
         const boxes = []
@@ -147,7 +165,7 @@ async function runCase(c) {
         if (s.phase === 'over') return { problems: [], t: s.t, over: true }
         return { problems, t: s.t, over: false }
       },
-      { BLOCKS, CAM, MIN_PX },
+      { BLOCKS, PANELS, CAM, MIN_PX },
     )
     for (const p of r.problems) if (!seen.has(p)) seen.set(p, r.t.toFixed(1))
     if (r.over) break

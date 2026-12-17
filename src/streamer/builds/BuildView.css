@@ -6,7 +6,9 @@
 
    Each thing to read has its own lane, so none covers another: the build's readout top left (and Last Exit's mirror
    top centre), toasts in the band under them, the car in the middle, a stop card above the bottom row, the family's
-   lines just over their names, and gauges and names along the bottom. */
+   lines just over their names, and gauges and names along the bottom. A window that keeps a strip along its bottom
+   for its own controls (the Roblox window's Report a bug and Stop) sets --floor to its height on an ancestor, and the
+   bottom row sits above it. */
 
 .bv {
   position: relative;
@@ -146,7 +148,7 @@
 .bv-trick {
   position: absolute;
   left: 50%;
-  bottom: 7%;
+  bottom: calc(7% + var(--floor, 0px));
   width: max-content;
   max-width: 92%;
   transform: translateX(-50%) rotate(-4deg);
@@ -241,7 +243,7 @@
 .bv-trail-supplies {
   position: absolute;
   left: 2%;
-  bottom: 3%;
+  bottom: calc(3% + var(--floor, 0px));
   width: 26%;
   min-width: 10em;
   padding: 0.5em 0.7em;
@@ -256,7 +258,7 @@
 .bv-faces {
   position: absolute;
   right: 2%;
-  bottom: 3%;
+  bottom: calc(3% + var(--floor, 0px));
   display: flex;
   gap: 0.35em;
 }
@@ -355,7 +357,7 @@
 .bv-exit-gauges {
   position: absolute;
   left: 2%;
-  bottom: 3%;
+  bottom: calc(3% + var(--floor, 0px));
   width: 30%;
   min-width: 12em;
   box-sizing: border-box;
@@ -437,7 +439,7 @@
 .bv-exit-family {
   position: absolute;
   right: 2%;
-  bottom: 3%;
+  bottom: calc(3% + var(--floor, 0px));
   display: flex;
   gap: 0.35em;
 }
@@ -530,7 +532,7 @@
 .bv-card {
   position: absolute;
   left: 2%;
-  bottom: calc(3% + 4.6em);
+  bottom: calc(3% + var(--floor, 0px) + 4.6em);
   width: min(30em, calc(96% - var(--cam-w)));
   box-sizing: border-box;
   padding: 0.8em 1em 0.9em;
@@ -543,7 +545,7 @@
 }
 .bv-lastExitBeta .bv-card,
 .bv-lastExit .bv-card {
-  bottom: calc(3% + 7.2em);
+  bottom: calc(3% + var(--floor, 0px) + 7.2em);
   background: rgba(14, 10, 16, 0.92);
   color: #f3e8e2;
   font-family: 'Archivo Variable', system-ui, sans-serif;
@@ -603,8 +605,11 @@
 .bv-pack {
   position: absolute;
   left: 2.5%;
-  bottom: 3%;
+  bottom: calc(3% + var(--floor, 0px));
   --cell: min(9cqh, 6.5cqw);
+  /* As wide as the trunk (six cells and its border): the lines above and below it wrap to that. */
+  box-sizing: content-box;
+  width: calc(var(--cell) * 6 + 4px);
   padding: 0.7em 1em 0.8em;
   border-radius: 0.6em;
   background: rgba(16, 12, 18, 0.86);
@@ -625,7 +630,6 @@
 .bv-pack-keys,
 .bv-pack-queue {
   margin: 0.25em 0 0.4em;
-  max-width: calc(var(--cell) * 6.2);
   font-size: 1em;
   line-height: 1.3;
 }
@@ -633,11 +637,16 @@
 .bv-pack-queue {
   opacity: 0.85;
 }
+/* Each key and what it does stay together, and the four wrap inside the panel's width (the trunk's). */
+.bv-pack-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15em 0.6em;
+}
 .bv-pack-keys kbd {
   margin-right: 0.25em;
 }
 .bv-pack-keys span {
-  margin-right: 0.6em;
   white-space: nowrap;
 }
 .bv-pack-grid {
@@ -709,7 +718,7 @@
 .bv-subtitle {
   position: absolute;
   left: 65%;
-  bottom: calc(3% + 2.2em);
+  bottom: calc(3% + var(--floor, 0px) + 2.2em);
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(62% - 1em);
@@ -754,7 +763,7 @@
 .bv-baseplate .bv-toasts,
 .bv[data-phase='title'] .bv-toasts {
   top: auto;
-  bottom: 4%;
+  bottom: calc(4% + var(--floor, 0px));
 }
 .bv-carGame .bv-toasts div,
 .bv-baseplate .bv-toasts div {
@@ -765,7 +774,7 @@
 .bv-over {
   position: absolute;
   left: 50%;
-  bottom: 4%;
+  bottom: calc(4% + var(--floor, 0px));
   transform: translateX(-50%);
   width: min(28em, 86%);
   padding: 0.9em 1.1em;

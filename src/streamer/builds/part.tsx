@@ -1,6 +1,6 @@
 // The builds on their own page: ?game=streamer&only=builds. Pick a tier, switch bugs on, play, report what breaks.
 // A script can do the same through the URL (tier, bugs, seed, bot) and read window.__builds.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { BUG_IDS, BUGS } from './bugs'
 import { botInput } from './bot'
 import { BuildView, type BuildViewHandle } from './BuildView'
@@ -18,11 +18,13 @@ interface PageParams {
   size: { w: number; h: number } | null
   /** A stand-in for the desk's facecam over the window (x,y,w,h in its CSS pixels), as the full game may put it. */
   cover: Cover | null
+  /** The strip along the window's bottom its own controls keep (the Roblox window's: 38 px during a playtest). */
+  floor: number
 }
 
 /**
- * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&bot=1&w=480&h=320&cover=362,0,228,200. `bugs=all` switches every bug
- * on; the tier may be a build id.
+ * Reads ?tier=3&bugs=wheelsOff,hornStuck&seed=7&bot=1&w=480&h=320&cover=362,0,228,200&floor=38. `bugs=all` switches
+ * every bug on; the tier may be a build id.
  */
 export function readParams(search: string): PageParams {
   const q = new URLSearchParams(search)
@@ -38,7 +40,8 @@ export function readParams(search: string): PageParams {
   const size = w > 0 && h > 0 ? { w, h } : null
   const [cx, cy, cw, ch] = (q.get('cover') ?? '').split(',').map(Number)
   const cover = cw! > 0 && ch! > 0 ? { x: cx!, y: cy!, w: cw!, h: ch! } : null
-  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, bot: q.get('bot') === '1', size, cover }
+  const floor = Math.max(0, Number(q.get('floor')) || 0)
+  return { tier, bugs, seed: Number.isFinite(seed) ? seed : 7, bot: q.get('bot') === '1', size, cover, floor }
 }
 
 function writeParams(p: PageParams): void {
@@ -118,7 +121,13 @@ export default function BuildsPart() {
           <span className="bp-title">Playtest: {cfg.title}</span>
           <span className="bp-tag">{cfg.tagline}</span>
         </header>
-        <div className="bp-window" style={params.size ? { width: params.size.w, height: params.size.h, aspectRatio: 'auto' } : undefined}>
+        <div
+          className="bp-window"
+          style={{
+            ...(params.size ? { width: params.size.w, height: params.size.h, aspectRatio: 'auto' } : {}),
+            ...(params.floor > 0 ? ({ '--floor': `${params.floor}px` } as CSSProperties) : {}),
+          }}
+        >
           <BuildView
             key={run}
             ref={view}
@@ -127,6 +136,7 @@ export default function BuildsPart() {
             cover={params.cover}
             onReport={(r) => setReport(r)}
           />
+          {params.floor > 0 && <div className="bp-floor" style={{ height: params.floor }} />}
           {params.cover && (
             <div
               className="bp-cover"

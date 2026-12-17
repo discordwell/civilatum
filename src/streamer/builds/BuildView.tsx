@@ -33,6 +33,11 @@ export interface BuildViewProps {
    * nothing does. A bug shown only under it is not on screen.
    */
   cover?: Cover | null
+  /**
+   * Start on the road: the bot gets through the title and the packing before the first frame. For the window's
+   * autopilot between playtests, whose packing panel sat under the window's own report and dock.
+   */
+  onTheRoad?: boolean
 }
 
 export interface BuildViewHandle {
@@ -61,10 +66,15 @@ const PACK_KEYS: Record<string, PackCommand> = {
 const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'])
 
 export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function BuildView(props, ref) {
-  const { input, onReport, onMoments, keys = true, bot = false, cover = null } = props
+  const { input, onReport, onMoments, keys = true, bot = false, cover = null, onTheRoad = false } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stateRef = useRef<DriveState | null>(null)
-  if (stateRef.current === null) stateRef.current = startPlaytest(input)
+  const begin = (): DriveState => {
+    const s = startPlaytest(input)
+    for (let i = 0; onTheRoad && s.phase !== 'drive' && s.phase !== 'over' && i < 60 * 120; i++) step(s, botInput(s))
+    return s
+  }
+  if (stateRef.current === null) stateRef.current = begin()
   const cameraRef = useRef<Camera | null>(null)
   /** One-tick inputs (a key press, a click on a card) waiting for the next tick. */
   const edgesRef = useRef<{ pause?: boolean; start?: boolean; choice?: 0 | 1; report?: boolean }>({})
@@ -83,7 +93,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
 
   useEffect(() => {
     const canvas = canvasRef.current!
-    const s = startPlaytest(input)
+    const s = begin()
     stateRef.current = s
     const renderer: Renderer | null = createGlRenderer(canvas)
     setNoGl(renderer === null)
