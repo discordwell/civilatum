@@ -8,6 +8,21 @@ import type { DeskAction, PaneId, Rect, Zone } from './types'
 const shares = (s: GameState) => onAir(s.desk).share
 const rectOf = (s: GameState, pane: PaneId): Rect => windowOf(s.desk, pane)!.rect
 const deskEvents = (s: GameState) => s.outbox.filter((e) => e.type.startsWith('desk/')).map((e) => e.type)
+/** The visible windows `pane`'s window shares cells with, by their active pane. */
+const overlapsAny = (s: GameState, pane: PaneId): PaneId[] => {
+  const me = windowOf(s.desk, pane)!
+  const a = me.rect
+  return s.desk.windows
+    .filter((w) => w !== me && !w.minimized)
+    .filter((w) => a.c < w.rect.c + w.rect.w && w.rect.c < a.c + a.w && a.r < w.rect.r + w.rect.h && w.rect.r < a.r + a.h)
+    .map((w) => w.active)
+}
+/** `pane`'s cells lie wholly inside the frame. */
+const inside = (s: GameState, pane: PaneId): boolean => {
+  const a = rectOf(s, pane)
+  const F = s.desk.frame
+  return a.c >= F.c && a.r >= F.r && a.c + a.w <= F.c + F.w && a.r + a.h <= F.r + F.h
+}
 
 describe('the stream frame', () => {
   it('starts as the left half, showing nothing but the facecam in its corner', () => {
@@ -110,16 +125,104 @@ describe('putting things on air', () => {
     expect(windowOf(s.desk, 'overlock')!.minimized).toBe(true)
   })
 
-  it('sends the primary to where the new game was when that was visible', () => {
+  it('sends the primary to where the new game was when that was visible and nothing else is there', () => {
     const s = newGame()
     addPane(s, 'roblox') // no room off the frame yet: it waits minimized
     expect(windowOf(s.desk, 'roblox')!.minimized).toBe(true)
-    act(s, { type: 'desk/restore', pane: 'roblox' })
-    const robloxWas = rectOf(s, 'roblox')
+    act(s, { type: 'desk/minimize', window: windowOf(s.desk, 'chat')!.id }, { type: 'desk/show', pane: 'gacha' })
+    const roblox = windowOf(s.desk, 'roblox')!.id
+    act(s, { type: 'desk/place', window: roblox, rect: { c: 8, r: 4, w: 4, h: 3 } })
+    act(s, { type: 'desk/show', pane: 'roblox' })
+    expect(shares(s).roblox).toBe(1)
+    expect(rectOf(s, 'gacha')).toEqual({ c: 8, r: 4, w: 4, h: 3 })
+    expect(s.desk.focus).toBe('roblox')
+  })
+
+  // play-w3d: the Roblox window restored at its place over the terminal and chat, then put on stream, sent Gacha
+  // Gamblor to that place, floating over chat.
+  it('sends the primary home, never over chat, when where the new game was has other windows in it', () => {
+    const s = newGame()
+    addPane(s, 'roblox')
+    act(s, { type: 'desk/restore', pane: 'roblox' }) // at its place, over the terminal and chat
     act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/show', pane: 'roblox' })
     expect(shares(s).roblox).toBe(1)
-    expect(rectOf(s, 'gacha')).toEqual(robloxWas)
-    expect(s.desk.focus).toBe('roblox')
+    expect(rectOf(s, 'gacha')).toEqual({ c: 6, r: 4, w: 3, h: 4 }) // its home
+    expect(overlapsAny(s, 'gacha')).toEqual([])
+  })
+
+  // play-w3d: Alt+2, Alt+4, Alt+Left, Alt+3 put Overlock (four columns) in Gacha's three, across the frame's right
+  // edge, with a second On-air pill outside the frame.
+  it('puts a game too wide for the primary slot wholly inside the frame, beside the code', () => {
+    const s = newGame()
+    act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/focus', pane: 'term:1' })
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' }, { type: 'desk/show', pane: 'overlock' })
+    expect(inside(s, 'overlock')).toBe(true)
+    expect(rectOf(s, 'overlock')).toEqual(zoneRect(s.desk.frame, 'top'))
+    expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'bottom'))
+    expect(windowOf(s.desk, 'gacha')!.minimized).toBe(true) // it was the primary, and Overlock came from the strip
+    act(s, { type: 'desk/show', pane: 'gacha' })
+    expect(rectOf(s, 'gacha')).toEqual(zoneRect(s.desk.frame, 'top'))
+    expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'bottom'))
+    expect(deskProblems(s.desk)).toEqual([])
+  })
+
+  // play-w3d: the inbox on air, then Alt+8, sent the inbox home: over chat's whole height.
+  it('sends a window pushed off air where it covers nothing, or to the strip', () => {
+    const s = newGame()
+    addPane(s, 'roblox')
+    act(s, { type: 'desk/focus', pane: 'inbox' }, { type: 'desk/air', pane: 'inbox', zone: 'fill' })
+    act(s, { type: 'desk/show', pane: 'roblox' })
+    const inbox = windowOf(s.desk, 'inbox')!
+    expect(inbox.minimized || overlapsAny(s, 'inbox').length === 0).toBe(true)
+    expect(windowOf(s.desk, 'chat')!.minimized).toBe(false)
+  })
+
+  // play-w3d: Gacha dropped on the terminal sent the terminal to the cells Gacha left, under Overlock.
+  it('swaps a dropped window with the one under it into a free spot when a third window holds the cells it left', () => {
+    const s = newGame()
+    act(s, { type: 'desk/minimize', window: windowOf(s.desk, 'chat')!.id })
+    act(s, { type: 'desk/restore', pane: 'overlock' }) // at its place, over the terminal's and Gacha's middle rows
+    act(s, { type: 'desk/place', window: windowOf(s.desk, 'gacha')!.id, rect: { c: 6, r: 0, w: 3, h: 4 } })
+    expect(rectOf(s, 'gacha')).toEqual({ c: 6, r: 0, w: 3, h: 4 })
+    expect(overlapsAny(s, 'term:1')).toEqual([])
+  })
+
+  it('swaps sides with the code when only the other half is wide enough for the game', () => {
+    const s = newGame()
+    act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 7, h: 8 } }) // halves of 4 and 3 columns
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' }, { type: 'desk/air', pane: 'gacha', zone: 'right' })
+    act(s, { type: 'desk/show', pane: 'overlock' })
+    expect(rectOf(s, 'overlock')).toEqual(zoneRect(s.desk.frame, 'left'))
+    expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'right'))
+  })
+
+  it('fills the frame with a game too big for any half, and sends the rest off air where nothing is', () => {
+    const s = newGame()
+    act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 6, h: 4 } }) // halves of 3x4 and 6x2: Roblox needs 4x3
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' }, { type: 'desk/air', pane: 'gacha', zone: 'right' })
+    addPane(s, 'roblox')
+    act(s, { type: 'desk/show', pane: 'roblox' })
+    expect(rectOf(s, 'roblox')).toEqual(s.desk.frame)
+    expect(onAir(s.desk).panes['term:1'] ?? 0).toBe(0)
+    for (const w of s.desk.windows) if (!w.minimized && w.active !== 'facecam') expect(overlapsAny(s, w.active).filter((p) => p !== 'facecam')).toEqual([])
+  })
+
+  it('keeps every game it puts on stream wholly inside the frame, whatever was there', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = newGame()
+      addPane(s, 'roblox')
+      const dice = { rng: seed }
+      const panes: PaneId[] = ['gacha', 'overlock', 'roblox', 'term:1', 'chat', 'inbox']
+      const zones: Zone[] = ['fill', 'left', 'right', 'top', 'bottom', 'tl', 'tr', 'bl', 'br']
+      act(s, { type: 'desk/frame', rect: pick(dice, [{ c: 0, r: 0, w: 6, h: 8 }, { c: 0, r: 0, w: 7, h: 8 }, { c: 0, r: 0, w: 4, h: 6 }, { c: 2, r: 1, w: 8, h: 6 }]) })
+      for (let i = 0; i < 10; i++) {
+        act(s, { type: 'desk/air', pane: pick(dice, panes), zone: pick(dice, zones) })
+        const game = pick(dice, ['gacha', 'overlock', 'roblox'] as const)
+        act(s, { type: 'desk/show', pane: game })
+        if (!inside(s, game)) throw new Error(`seed ${seed}: ${game} at ${JSON.stringify(rectOf(s, game))} in ${JSON.stringify(s.desk.frame)}`)
+        expect(deskProblems(s.desk)).toEqual([])
+      }
+    }
   })
 
   it('swaps a game already on air in a smaller slot with the primary', () => {

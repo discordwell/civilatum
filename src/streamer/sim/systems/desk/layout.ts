@@ -40,6 +40,18 @@ function overlap(a: Rect, b: Rect): number {
   return w > 0 && h > 0 ? w * h : 0
 }
 
+/** The whole cells two rects share, or null when they share none. */
+function clip(a: Rect, b: Rect): Rect | null {
+  const c = Math.max(a.c, b.c)
+  const r = Math.max(a.r, b.r)
+  const w = Math.min(a.c + a.w, b.c + b.w) - c
+  const h = Math.min(a.r + a.h, b.r + b.h) - r
+  return w > 0 && h > 0 ? { c, r, w, h } : null
+}
+
+/** A window this small or larger fits in `r`. */
+const fits = (r: Rect | null, min: { w: number; h: number }): r is Rect => r !== null && r.w >= min.w && r.h >= min.h
+
 /** `a` lies wholly inside `b`. */
 const inside = (a: Rect, b: Rect): boolean => a.c >= b.c && a.r >= b.r && a.c + a.w <= b.c + b.w && a.r + a.h <= b.r + b.h
 
@@ -112,20 +124,35 @@ export function firstFree(d: DeskState, w: number, h: number, skip?: DeskWindow)
   return null
 }
 
+/** `at` is off the frame and no other visible window is there: a window put there covers nothing and shows whole. */
+const clearFor = (d: DeskState, w: DeskWindow, at: Rect): boolean =>
+  inGrid(at) && overlap(at, d.frame) === 0 && !d.windows.some((o) => o !== w && !o.minimized && overlap(at, o.rect) > 0)
+
 /**
- * Off air: back where it came from, else the first free spot at its size, then at its minimum, else minimized. A home
- * that meets the frame is not off air (verify-keysplay-w3e-r2: Overlock's home crosses a 7-column frame's last column,
- * and a window swapped in from minimized remembers cells inside the frame, so "take Overlock off air" left it on air).
+ * Off air, somewhere it covers nothing and nothing covers it: the first of `prefer` (where it came from, its home)
+ * that is clear, else the first free spot at the size of one of them or its own, then at its minimum, else minimized.
+ * A spot that meets the frame is not off air (verify-keysplay-w3e-r2: Overlock's home crosses a 7-column frame's last
+ * column, and a window swapped in from minimized remembers cells inside the frame, so "take Overlock off air" left it
+ * on air). A spot with a window in it is not clear (play-w3d: Gacha and the inbox, pushed out of the frame, went home
+ * over chat).
  */
-function sendHome(d: DeskState, w: DeskWindow): void {
+function land(d: DeskState, w: DeskWindow, ...prefer: (Rect | null)[]): void {
   const min = minOf(w.tabs)
-  const home = w.home && fit(w.home, min)
-  const offAir = home && overlap(home, d.frame) === 0 ? home : null
-  const to = offAir ?? firstFree(d, w.rect.w, w.rect.h, w) ?? firstFree(d, min.w, min.h, w)
+  const wants = prefer.flatMap((r) => (r ? [fit(r, min)] : []))
+  const sizes = [...wants, w.rect, min]
+  const to = wants.find((r) => clearFor(d, w, r)) ?? sizes.reduce<Rect | null>((at, z) => at ?? firstFree(d, z.w, z.h, w), null)
   if (to) w.rect = fit(to, min)
-  else w.minimized = true
+  else {
+    // Minimized where it comes back off air, if it has such a place.
+    const off = wants.find((r) => overlap(r, d.frame) === 0)
+    if (off) w.rect = off
+    w.minimized = true
+  }
   w.home = null
 }
+
+/** Off air: back where it came from if that is clear (land). */
+const sendHome = (d: DeskState, w: DeskWindow): void => land(d, w, w.home)
 
 /** The pane alone in a window: if it shares one, it leaves as a new window on the same cells. */
 function split(d: DeskState, pane: PaneId): DeskWindow {
@@ -223,12 +250,41 @@ function freeZone(d: DeskState, pane: PaneId): Zone {
 }
 
 /**
+ * A game the primary's cells cannot hold goes on air where it fits whole (play-w3d: Overlock, four columns wide, took
+ * Gacha Gamblor's three in a six-column frame and stuck out of it, its On-air pill outside the frame). With one other
+ * window on air, the frame splits into two halves that fit them both: the other keeps its half if the game fits the
+ * one beside it, else the two swap sides, else one goes above the other. Otherwise the game fills the frame and the
+ * rest go off air.
+ */
+function makeRoom(d: DeskState, g: DeskWindow, others: DeskWindow[]): void {
+  const F = d.frame
+  if (others.length === 1) {
+    const o = others[0]!
+    const held = (['left', 'right', 'top', 'bottom'] as const).find((z) => same(zoneRect(F, z), o.rect))
+    const pairs: [Zone, Zone][] = held ? [[OPPOSITE[held]!, held], [held, OPPOSITE[held]!]] : []
+    pairs.push(['top', 'bottom'], ['bottom', 'top'], ['right', 'left'], ['left', 'right'])
+    for (const [gz, oz] of pairs) {
+      const G = zoneRect(F, gz)
+      const O = zoneRect(F, oz)
+      if (!fits(G, minOf(g.tabs)) || !fits(O, minOf(o.tabs))) continue
+      g.rect = G
+      o.rect = O
+      return
+    }
+  }
+  g.rect = { ...F }
+  for (const o of others) sendHome(d, o)
+}
+
+/**
  * Alt+digit on a game: the primary-slot rule (look.md 6). With no game on air it takes the biggest part of the frame
  * nothing shows in, so code put in one half keeps it and the game takes the other. look.md's rule 1 says it fills the
  * frame, but that sends the code home, and then look.md's own Alt+4, Alt+Left, Alt+2, Alt+Right leaves half the frame
  * empty instead of giving half code, half Gacha. With a game on air, it takes the primary's place, the on-air game
  * with the most frame cells (the one beneath breaking ties), and the primary goes where the game was if that was
- * visible, or minimizes. A game already on air in a smaller slot swaps with it.
+ * visible and is clear, or home, or minimizes if the game was minimized. A game already on air in a smaller slot swaps
+ * with it. Wherever the game goes, it is wholly inside the frame: when the primary's cells are too few for it, it
+ * makes room (makeRoom).
  */
 function show(d: DeskState, pane: PaneId): string | null {
   const kind = kindOf(pane)
@@ -248,26 +304,42 @@ function show(d: DeskState, pane: PaneId): string | null {
   }
   const primary = games.reduce((a, b) => (frameCellsOf(d, b) > frameCellsOf(d, a) || (frameCellsOf(d, b) === frameCellsOf(d, a) && b.z < a.z) ? b : a))
   if (primary.active === pane) {
+    // Already the primary: it only takes the focus, and the part of it outside the frame comes in.
+    if (!inside(primary.rect, d.frame)) {
+      const g = split(d, pane)
+      const slot = clip(g.rect, d.frame)
+      if (fits(slot, minOf(g.tabs))) g.rect = slot
+      else makeRoom(d, g, d.windows.filter((o) => o !== g && !o.minimized && !isFace(o) && frameCellsOf(d, o) > 0))
+    }
     focus(d, pane)
     return null
   }
+  // As air() does: a face filling the frame goes back to its corner, so the game shows.
+  const face = windowOf(d, 'facecam')
+  if (face && !face.minimized && same(face.rect, d.frame)) toggleFace(d)
   const w0 = windowOf(d, pane)!
   const wasOnAir = w0.active === pane && frameCellsOf(d, w0) > 0
   const g = split(d, pane)
   const old = { ...g.rect }
-  if (wasOnAir) {
-    g.rect = fit(primary.rect, minOf(g.tabs))
-    primary.rect = fit(old, minOf(primary.tabs))
-  } else {
-    const wasVisible = !g.minimized
-    g.home = old
-    g.rect = fit(primary.rect, minOf(g.tabs))
-    g.minimized = false
-    if (wasVisible) primary.rect = fit(old, minOf(primary.tabs))
-    else {
-      primary.rect = primary.home ?? primary.rect
-      primary.minimized = true
-    }
+  const wasVisible = !g.minimized
+  const slot = clip(primary.rect, d.frame)
+  const took = fits(slot, minOf(g.tabs))
+  if (!wasOnAir) g.home = old
+  g.minimized = false
+  if (took) g.rect = slot
+  else {
+    const others = d.windows.filter((o) => o !== g && o !== primary && !o.minimized && !isFace(o) && frameCellsOf(d, o) > 0)
+    makeRoom(d, g, others)
+  }
+  // The primary steps aside: into the game's old slot when both were on air and it fits there whole, else off air.
+  const back = wasOnAir && took ? clip(old, d.frame) : null
+  if (fits(back, minOf(primary.tabs)) && overlap(back, g.rect) === 0) primary.rect = back
+  else if (wasOnAir) sendHome(d, primary)
+  else if (wasVisible) land(d, primary, old, primary.home)
+  else {
+    const home = primary.home && fit(primary.home, minOf(primary.tabs))
+    if (home && overlap(home, d.frame) === 0) primary.rect = home
+    primary.minimized = true
     primary.home = null
   }
   focus(d, pane)
@@ -285,7 +357,11 @@ function place(d: DeskState, w: DeskWindow, rect: Rect, torn = false): void {
   const R = fit(rect, minOf(w.tabs))
   const under = isFace(w) ? [] : d.windows.filter((o) => o !== w && !o.minimized && !isFace(o) && overlap(R, o.rect) * 2 >= area(o.rect))
   const o = under.length === 1 ? under[0]! : null
-  const to = o ? (vacated ?? firstFree(d, o.rect.w, o.rect.h) ?? firstFree(d, minOf(o.tabs).w, minOf(o.tabs).h)) : null
+  // The cells the carried window left, unless a third window lies there (the swapped one would land under it): then
+  // the first free spot, and only with none, those cells anyway, partly covered rather than wholly under this one.
+  const third = vacated && d.windows.some((x) => x !== w && x !== o && !x.minimized && !isFace(x) && overlap(vacated, x.rect) > 0)
+  const free = (): Rect | null => o && (firstFree(d, o.rect.w, o.rect.h, w) ?? firstFree(d, minOf(o.tabs).w, minOf(o.tabs).h, w))
+  const to = o ? (third ? (free() ?? vacated) : (vacated ?? free())) : null
   if (o && to) {
     w.rect = fit(o.rect, minOf(w.tabs))
     o.rect = fit(to, minOf(o.tabs))
