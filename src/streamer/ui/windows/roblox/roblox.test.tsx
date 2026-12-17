@@ -8,8 +8,9 @@ import { TOTAL_POINTS, buildTo, landPoints, stamp } from '../../../sim/systems/b
 import { act, goLive, newGame, playSec } from '../../../sim/testkit'
 import type { GameEvent, GameState } from '../../../sim/types'
 import { ProjectMeter } from '../../live/ProjectMeter'
+import { liveKey } from '../../keys'
 import { loadState } from '../../store'
-import RobloxBody from './body'
+import RobloxBody, { playtestHasKeys } from './body'
 import { NEWS_SEC, lastReport, onBuildEvent } from './events'
 
 const draw = (s: GameState, w = 7, h = 5): string => {
@@ -46,6 +47,23 @@ describe('the Roblox window', () => {
     expect(html).toContain('Report a bug')
     expect(html).toContain('Stop')
     expect(html).not.toContain('rb-play')
+  })
+
+  // Regression (verify-shell-w3e-r2, 2026-12-17): after a reload during a playtest the pause card said "Resume Esc",
+  // but the playtest's window took the Esc, ended the playtest ("Nothing filed, nothing stamped.") and left the stream
+  // paused.
+  it('while the stream is paused, Esc is the desk’s: it resumes the stream and the playtest goes on', () => {
+    const s = fixtureState('playtest')
+    act(s, { type: 'clock/pause', paused: true })
+    expect(playtestHasKeys(s, true)).toBe(false)
+    const esc = liveKey({ code: 'Escape', key: 'Escape' }, s)
+    expect(esc).toEqual([{ type: 'clock/pause', paused: false }])
+    for (const a of esc!) act(s, a)
+    expect(s.clock.paused).toBe(false)
+    expect(s.build.playtest).not.toBeNull()
+    // Streaming again, the focused window's Esc is the playtest's own: it ends the playtest, not the stream.
+    expect(playtestHasKeys(s, true)).toBe(true)
+    expect(playtestHasKeys(s, false)).toBe(false)
   })
 
   it('after a playtest: what the sim filed, by name, until the next one starts', () => {

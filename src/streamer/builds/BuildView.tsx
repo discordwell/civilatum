@@ -38,6 +38,13 @@ export interface BuildViewProps {
    * autopilot between playtests, whose packing panel sat under the window's own report and dock.
    */
   onTheRoad?: boolean
+  /** The stream is paused: the drive stands still, takes no key or click, and tells the stream nothing meanwhile. */
+  paused?: boolean
+  /**
+   * Carry on a drive saved before a reload, from the tick it left, instead of starting the playtest over: its state,
+   * and how many of its moments the stream already has.
+   */
+  from?: { drive: DriveState; sent: number } | null
 }
 
 export interface BuildViewHandle {
@@ -82,9 +89,11 @@ function screenOf(canvas: HTMLCanvasElement, facecam: Cover | null): Screen {
 
 export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function BuildView(props, ref) {
   const { input, onReport, onMoments, keys = true, bot = false, cover = null, onTheRoad = false } = props
+  const { paused = false, from = null } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stateRef = useRef<DriveState | null>(null)
-  const begin = (): DriveState => (onTheRoad ? startOnTheRoad(input) : startPlaytest(input))
+  const begin = (): DriveState =>
+    from ? structuredClone(from.drive) : onTheRoad ? startOnTheRoad(input) : startPlaytest(input)
   if (stateRef.current === null) stateRef.current = begin()
   const cameraRef = useRef<Camera | null>(null)
   /** One-tick inputs (a key press, a click on a card) waiting for the next tick. */
@@ -92,8 +101,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
   const [, setFrame] = useState(0)
   const [noGl, setNoGl] = useState(false)
   // Callbacks and flags change without restarting the playtest.
-  const live = useRef({ onReport, onMoments, keys, bot, cover })
-  live.current = { onReport, onMoments, keys, bot, cover }
+  const live = useRef({ onReport, onMoments, keys, bot, cover, paused })
+  live.current = { onReport, onMoments, keys, bot, cover, paused }
   const inputKey = `${input.tier}|${input.seed}|${[...input.bugs].sort().join(',')}`
 
   useImperativeHandle(ref, () => ({
@@ -112,12 +121,13 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     const edges = edgesRef.current
     const packs: PackCommand[] = []
     let reported = false
-    let momentsSent = 0
+    let momentsSent = from?.sent ?? 0
     let lastMomentsAt = 0
 
     const keyName = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
     const onKey = (e: KeyboardEvent) => {
-      if (!live.current.keys || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (!live.current.keys || live.current.paused) return
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       const k = keyName(e)
       if (GAME_KEYS.has(e.key)) e.preventDefault()
       if (e.repeat) return
@@ -167,7 +177,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     let last = performance.now()
     let frames = 0
     const frame = (now: number) => {
-      acc += Math.min(0.1, (now - last) / 1000)
+      // A paused stream: the drive stands where it was, and goes on from that tick (verify-shell-w3e-r2).
+      if (!live.current.paused) acc += Math.min(0.1, (now - last) / 1000)
       last = now
       // The window the picture is drawn in, and what lies over it, as of the last frame: the engine counts by them.
       const screen = screenOf(canvas, live.current.cover)
@@ -192,12 +203,13 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
       const scene = buildScene(s, now / 1000)
       cameraRef.current = scene.camera
       renderer?.draw(scene)
-      if (live.current.onMoments && s.moments.length > momentsSent && now - lastMomentsAt > 1000) {
+      const sending = !live.current.paused
+      if (sending && live.current.onMoments && s.moments.length > momentsSent && now - lastMomentsAt > 1000) {
         live.current.onMoments(s.moments.slice(momentsSent))
         momentsSent = s.moments.length
         lastMomentsAt = now
       }
-      if (s.phase === 'over' && !reported) {
+      if (sending && s.phase === 'over' && !reported) {
         reported = true
         if (live.current.onMoments && s.moments.length > momentsSent) live.current.onMoments(s.moments.slice(momentsSent))
         live.current.onReport(playtestReport(s))
@@ -207,7 +219,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     }
     raf = requestAnimationFrame(frame)
     const onClick = () => {
-      edges.report = true
+      if (!live.current.paused) edges.report = true
     }
     canvas.addEventListener('pointerdown', onClick)
     return () => {

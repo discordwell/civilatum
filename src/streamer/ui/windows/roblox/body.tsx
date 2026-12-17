@@ -12,7 +12,8 @@ import { TOTAL_POINTS, bugsOf, complete, publishable, stillNeed, unstamped } fro
 import type { Playtest } from '../../../sim/systems/build/types'
 import type { GameState } from '../../../sim/types'
 import { usePaneKeys } from '../../keys'
-import { act, getState, useGame } from '../../store'
+import { lendDrive } from '../../save'
+import { act, getState, resumedFrom, useGame } from '../../store'
 import { camCover } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
@@ -38,15 +39,28 @@ function Idle({ s }: { s: GameState }) {
 }
 
 /**
+ * Does the playtest have the keys? Only while its window has the focus and the stream runs: while the stream is paused
+ * Esc is the desk's, and resumes it (verify-shell-w3e-r2: Esc on the pause card ended the playtest instead).
+ */
+export const playtestHasKeys = (s: GameState, focused: boolean): boolean => focused && !s.clock.paused
+
+/**
  * A playtest: the view drives the build at frame rate and reports to the sim (moments about once a second, the report
  * at the end). Esc while the window has the keys ends the playtest, not the stream; Tab while packing stays in the
- * game instead of moving to the next window.
+ * game instead of moving to the next window. While the stream is paused the drive stands still. After a reload it goes
+ * on from the tick the page left, which the save kept.
  */
-function Play({ pt, focused, cover }: { pt: Playtest; focused: boolean; cover: Cover | null }) {
+function Play(p: { pt: Playtest; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null }) {
+  const { pt, focused, keys, paused, cover } = p
   const view = useRef<BuildViewHandle>(null)
   const input = useMemo(() => ({ tier: pt.tier, seed: pt.seed, bugs: pt.bugs }), [pt.tier, pt.seed, pt.bugs])
+  const [from] = useState(() => {
+    const drive = resumedFrom()?.drive
+    return drive?.seed === pt.seed ? { drive, sent: pt.moments } : null
+  })
+  useEffect(() => lendDrive(() => view.current?.state() ?? null), [])
   useEffect(() => {
-    if (!focused) return
+    if (!keys) return
     const onKey = (e: KeyboardEvent): void => {
       if (e.altKey || e.ctrlKey || e.metaKey) return
       const packing = view.current?.state().phase === 'pack'
@@ -58,7 +72,7 @@ function Play({ pt, focused, cover }: { pt: Playtest; focused: boolean; cover: C
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [focused])
+  }, [keys])
   return (
     <div
       className="rb-game"
@@ -70,7 +84,9 @@ function Play({ pt, focused, cover }: { pt: Playtest; focused: boolean; cover: C
       <BuildView
         ref={view}
         input={input}
-        keys={focused}
+        keys={keys}
+        paused={paused}
+        from={from}
         cover={cover}
         onReport={(report) => act({ type: 'build/report', report })}
         onMoments={(moments) => {
@@ -232,7 +248,18 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
   const roomy = cells.w >= 5 && cells.h >= 4
   return (
     <div className={`sm-roblox${pt ? ' playing' : ''}`} data-cols={cells.w}>
-      {pt ? <Play key={pt.seed} pt={pt} focused={focused} cover={camCover(s, 'roblox')} /> : <Idle s={s} />}
+      {pt ? (
+        <Play
+          key={pt.seed}
+          pt={pt}
+          focused={focused}
+          keys={playtestHasKeys(s, focused)}
+          paused={s.clock.paused}
+          cover={camCover(s, 'roblox')}
+        />
+      ) : (
+        <Idle s={s} />
+      )}
       {!pt && <NewBuild s={s} />}
       {!pt && (
         <div className="rb-over">

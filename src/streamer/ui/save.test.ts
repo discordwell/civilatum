@@ -1,13 +1,16 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { botInput, step as stepDrive, startPlaytest } from '../builds'
+import { clockText } from '../builds/hudText'
+import type { DriveState } from '../builds/types'
 import { PROFILES, botActions, makeBot, playDay } from '../sim/bot'
 import { createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { clockLabel } from '../sim/systems/clock'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
-import { BEST_KEY, SAVE_EVERY_MS, SAVE_KEY, persist, readBest, readSave, saveGame } from './save'
+import { BEST_KEY, SAVE_EVERY_MS, SAVE_KEY, lendDrive, persist, readBest, readSave, saveGame } from './save'
 
 /** A localStorage in memory, so each test starts from nothing. */
 function memoryStorage(): Storage {
@@ -152,7 +155,12 @@ describe('the store', () => {
     const t = getState()
     expect(t.clock).toMatchObject({ phase: 'live', day: s.clock.day, sec: s.clock.sec, paused: true })
     expect(t.rng).toBe(s.rng)
-    expect(resumedFrom()).toEqual({ day: s.clock.day, sec: s.clock.sec, senses: { mic: 'level', camera: true } })
+    expect(resumedFrom()).toEqual({
+      day: s.clock.day,
+      sec: s.clock.sec,
+      senses: { mic: 'level', camera: true },
+      drive: null,
+    })
     // The senses bridge closes the devices on load; the pause card says where the stream was and offers them back.
     dispatch(t, { type: 'stream/senses', mic: 'off', camera: false })
     const { Paused } = await import('./screens/Screens')
@@ -219,6 +227,55 @@ describe('the store', () => {
     vi.resetModules()
     const fresh = await import('./store')
     expect(fresh.refusedSave()).toBeNull()
+  })
+
+  // Regression (verify-shell-w3e-r2, 2026-12-17): a reload during a playtest brought the stream back at its second but
+  // started the playtest's drive over from its title, and that drive ran on under the pause card.
+  it('comes back to a playtest at the tick its drive left, and the drive goes on as it would have', async () => {
+    const s = fixtureState('playtest')
+    const pt = s.build.playtest!
+    const drive = startPlaytest(pt)
+    while (drive.phase !== 'drive') stepDrive(drive, botInput(drive))
+    for (let i = 0; i < 60 * 5; i++) stepDrive(drive, botInput(drive))
+    const unlend = lendDrive(() => drive)
+    saveGame(s)
+    unlend()
+    vi.resetModules()
+    const { getState, resumedFrom } = await import('./store')
+    expect(getState().build.playtest).toEqual(pt)
+    const back = resumedFrom()!.drive!
+    expect(back).toEqual(drive)
+    // The Roblox window draws the drive where it was, frozen under the pause card.
+    const { default: RobloxBody } = await import('./windows/roblox/body')
+    const props = { pane: 'roblox', cells: { w: 7, h: 5 }, onAir: true, focused: true } as const
+    const html = renderToStaticMarkup(createElement(RobloxBody, props))
+    expect(html).toContain('data-phase="drive"')
+    expect(html).toContain(clockText(drive))
+    for (let i = 0; i < 60 * 20; i++) {
+      stepDrive(drive, botInput(drive))
+      stepDrive(back, botInput(back))
+    }
+    expect(back).toEqual(drive)
+  })
+
+  it('keeps no drive that is not the running playtest\'s, or that cannot go on', async () => {
+    const s = fixtureState('playtest')
+    const pt = s.build.playtest!
+    const resumedDrive = async (d: DriveState): Promise<DriveState | null> => {
+      const unlend = lendDrive(() => d)
+      saveGame(s)
+      unlend()
+      vi.resetModules()
+      const { resumedFrom } = await import('./store')
+      return resumedFrom()!.drive
+    }
+    expect(await resumedDrive(startPlaytest(pt))).not.toBeNull()
+    expect(await resumedDrive(startPlaytest({ ...pt, seed: pt.seed + 1 }))).toBeNull()
+    const { car: _, ...noCar } = startPlaytest(pt)
+    expect(await resumedDrive(noCar as DriveState)).toBeNull()
+    const over = startPlaytest(pt)
+    over.phase = 'over'
+    expect(await resumedDrive(over)).toBeNull()
   })
 
   it('carries on the saved run when the page loads', async () => {

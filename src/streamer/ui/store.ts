@@ -2,6 +2,7 @@
 // GameState in place; React re-renders on a version counter. Components read with useGame() and change things only
 // through act(). Nothing here imports Civilatum's store, so loading Streamer Mode never boots Civilatum.
 import { useSyncExternalStore } from 'react'
+import type { DriveState } from '../builds/types'
 import { createGame, dispatch, drainOutbox, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { TICK_SEC } from '../sim/types'
@@ -16,11 +17,15 @@ let version = 0
 const listeners = new Set<() => void>()
 const eventListeners = new Set<(ev: GameEvent, s: GameState) => void>()
 
-/** A stream the page came back to after a reload or a crash: where it stood, and the senses that were on. */
+/**
+ * A stream the page came back to after a reload or a crash: where it stood, the senses that were on, and the drive of
+ * the playtest that was running, at the same tick.
+ */
 export interface Resumed {
   day: number
   sec: number
   senses: SensesConfig
+  drive: DriveState | null
 }
 let resumed: Resumed | null = null
 
@@ -45,7 +50,7 @@ function boot(): GameState {
       const s = save.state
       if (s.clock.phase === 'live') {
         dispatch(s, { type: 'clock/pause', paused: true })
-        resumed = { day: s.clock.day, sec: s.clock.sec, senses: { ...s.senses.config } }
+        resumed = { day: s.clock.day, sec: s.clock.sec, senses: { ...s.senses.config }, drive: save.drive }
       }
       return s
     }
