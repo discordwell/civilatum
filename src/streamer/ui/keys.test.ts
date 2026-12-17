@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, step } from '../sim/core'
-import { onAir, windowOf } from '../sim/systems/desk'
+import { addPane, onAir, windowOf } from '../sim/systems/desk'
 import { overlockHands, playOverlock } from '../sim/systems/overlock/play'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
@@ -81,13 +81,25 @@ describe('window keys', () => {
     expect(windowOf(s.desk, 'inbox')!.minimized).toBe(true)
   })
 
-  it('put the focused pane on air filling the frame with Alt+Enter, and take it off with Alt+Enter again', () => {
+  it('put the focused pane on air filling the frame with Alt+Enter, and take it off with Alt+Backspace', () => {
     const s = live()
     alt(s, 'Digit4')
     alt(s, 'Enter')
     expect(onAir(s.desk).share.terminal).toBe(1)
-    alt(s, 'Enter')
+    alt(s, 'Backspace')
     expect(onAir(s.desk).share.terminal).toBe(0)
+  })
+
+  // play-w3d: Alt+8 filled the frame with the build, and Alt+Enter, pressed to fill it, took it off air instead and
+  // left the frame empty.
+  it('keep a build that fills the frame there when Alt+Enter is pressed after Alt+8', () => {
+    const s = live()
+    addPane(s, 'roblox')
+    alt(s, 'Digit8')
+    expect(onAir(s.desk).share.roblox).toBe(1)
+    alt(s, 'Enter')
+    expect(onAir(s.desk).share.roblox).toBe(1)
+    expect(onAir(s.desk).share.empty).toBe(0)
   })
 
   it('apply a layout with Alt+Shift+digit, and ignore a pane the run does not have yet', () => {

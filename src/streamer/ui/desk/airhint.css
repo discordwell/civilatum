@@ -19,6 +19,12 @@
   overflow: hidden;
   pointer-events: none;
 }
+.sm-air-hint .k {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
 .sm-air-hint .w {
   min-width: 0;
   margin-right: 4px;
