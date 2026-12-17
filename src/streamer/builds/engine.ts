@@ -217,7 +217,7 @@ function tick(s: DriveState, input: DriveInput): void {
 }
 
 /** What the throttle does this tick, after the things that override it: a stop, a softlock, an empty tank. */
-function controlThrottle(s: DriveState, input: DriveInput): number {
+export function controlThrottle(s: DriveState, input: DriveInput): number {
   let t = input.throttle
   if (on(s, 'reverseOnly') && t > 0) t = -t
   if (has(s, 'supplies') && s.fuel <= 0) t = Math.min(0, t)

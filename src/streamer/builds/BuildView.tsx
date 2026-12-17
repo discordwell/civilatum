@@ -6,13 +6,14 @@ import '@fontsource-variable/martian-mono/standard.css'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { botInput, botWantsReport } from './bot'
 import type { Camera } from './camera'
-import { DT, has } from './core'
+import { DT } from './core'
 import { quit, step } from './engine'
 import { Hud } from './Hud'
 import { playtestReport, reportBug, startPlaytest } from './playtest'
 import { createGlRenderer, type Renderer } from './render/gl'
 import { buildScene } from './render/scene'
 import { coverToPicture } from './picture'
+import { inputPlays } from './played'
 import { NO_INPUT, type BugId, type Cover, type DriveInput, type DriveState, type Moment, type PackCommand, type PlaytestInput, type PlaytestReport } from './types'
 import './BuildView.css'
 
@@ -24,8 +25,8 @@ export interface BuildViewProps {
   /** Moments for the stream as they happen, at most about once a second. */
   onMoments?: (moments: Moment[]) => void
   /**
-   * The player's input did something in the game (tookInput), at most twice a second while it does: the stream reads
-   * a playtest as played, not sat in front of.
+   * The player's input did something in the game (played.ts inputPlays), at most twice a second while it does: the
+   * stream reads a playtest as played, not sat in front of.
    */
   onPlayed?: () => void
   /** Listen to the keyboard; off while another window has the focus. */
@@ -63,18 +64,6 @@ const PACK_KEYS: Record<string, PackCommand> = {
   Enter: 'done',
 }
 const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'])
-
-/**
- * Did this tick's input do something in the game as it stands: a stop card's answer, Enter on the title, a pack move,
- * a drive key with a car to drive? A key the moment ignores (W on the pack screen, any key while paused) is not play.
- */
-function tookInput(s: DriveState, i: DriveInput): boolean {
-  if (s.paused) return false
-  if (s.card) return i.choice !== null
-  if (s.phase === 'title') return i.start
-  if (s.phase === 'pack') return i.pack !== null
-  return s.phase === 'drive' && has(s, 'car') && (i.throttle !== 0 || i.steer !== 0)
-}
 
 export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function BuildView(props, ref) {
   const { input, onReport, onMoments, onPlayed, keys = true, bot = false, cover = null } = props
@@ -169,7 +158,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
           tickInput.start = edges.start ?? false
           tickInput.choice = edges.choice ?? null
           if (s.phase === 'pack') tickInput.pack = packs.shift() ?? null
-          if (tookInput(s, tickInput)) played = true
+          if (inputPlays(s, tickInput)) played = true
         }
         // The engine reckons in its own picture (picture.ts PICTURE): the cover goes there.
         const over = live.current.cover
