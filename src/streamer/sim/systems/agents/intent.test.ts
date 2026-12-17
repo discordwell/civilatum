@@ -131,13 +131,15 @@ describe("the owner's intent for the code", () => {
   })
 
   it('sloppy harnesses let more bugs through than careful ones', () => {
-    // Bugs still hidden after two streams of each harness, six seeds each: a few hundred points a stream bring a
-    // handful of bugs, so one stream says little and the pool says it plainly.
+    // Bugs still hidden after two streams of each harness, 24 seeds each: a few hundred points a stream bring a
+    // handful of bugs, so one stream says little and the pool says it plainly. Six seeds were too few (land-desk-w3e):
+    // over 144 seeds SWARM IT lets 2.65x COOK IT's bugs through per point, yet blocks of six seeds ran from 1.35x to
+    // 4.5x, so a change to any system's dice could sink the 2x below. Blocks of 24 stayed at 2.21x or more.
     const played = new Map<SpellWord, { bugs: number; points: number }>()
     const of = (spell: SpellWord) => {
       if (!played.has(spell)) {
         const sum = { bugs: 0, points: 0 }
-        for (const seed of [1, 2, 3, 4, 5, 6]) {
+        for (let seed = 1; seed <= 24; seed++) {
           const s = equipped(seed, [spell])
           const bot = makeBot(coder({ spells: spell }), seed)
           for (let day = 0; day < 2; day++) playDay(s, bot)
