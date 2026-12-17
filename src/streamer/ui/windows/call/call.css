@@ -198,17 +198,23 @@
 }
 
 /* ---------- the frame's bottom edge: deals and the buzz meter ---------- */
+/* One row, however many tags: the windows on air along this edge end above one row (desk.css .above-tags), and a
+   second row lay over the terminal's footer and Gacha Gamblor's Spin row (verify-desk-w3e-r1). A tag too long for its
+   share of the row cuts its words; its bar, meter and button stay whole. */
 .sm-edge-tags {
   position: absolute;
   left: 18px;
   bottom: -16px;
   display: flex;
-  flex-wrap: wrap-reverse;
+  flex-wrap: nowrap;
   gap: 6px;
   max-width: calc(100% - 36px);
   pointer-events: auto;
 }
 .sm-edge-tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -226,10 +232,33 @@
 .sm-edge-tag .sm-deal {
   flex-wrap: nowrap;
   gap: 8px;
-}
-.sm-edge-tag .sm-deal .what {
   overflow: hidden;
+}
+.sm-edge-tag .sm-deal .what,
+.sm-edge-tag.buzz span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
+}
+/* What gives first: the meter's words, down to its name and bar, then a deal's words. A deal's clock stays whole, and
+   an ad read's button. */
+.sm-edge-tag.buzz {
+  flex-shrink: 4;
+  min-width: 132px;
+}
+.sm-edge-tag.deal.adRead {
+  min-width: 152px;
+}
+.sm-edge-tag .sm-deal .left {
+  flex: none;
+}
+.sm-edge-tag.buzz b,
+.sm-edge-tag .meter,
+.sm-edge-tag .sm-deal .warn,
+.sm-edge-tag .sm-deal .ok,
+.sm-edge-tag .sm-deal-go {
+  flex: none;
 }
 .sm-edge-tag .sm-deal-bar {
   flex: none;

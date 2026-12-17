@@ -36,7 +36,7 @@ for (const [W, H] of SIZES) {
   await page.goto(URL_PART)
   await page.waitForFunction(() => window.streamer && document.querySelector('.sm-desk'), null, { timeout: 15000 })
   // Windows glide into place; a check wants where they land, not the way there.
-  await page.addStyleTag({ content: '.sm-win-slot, .sm-interest-bar > i, .sm-say-air { transition: none !important } .sm-toast, .sm-alert, .sm-hint { animation: none !important }' })
+  await page.addStyleTag({ content: '.sm-win-slot, .sm-win-slot > .sm-win, .sm-interest-bar > i, .sm-say-air { transition: none !important } .sm-toast, .sm-alert, .sm-hint { animation: none !important }' })
   await page.evaluate(() => document.fonts.ready)
 
   /** Re-render after a change by hand, and wait for the frame that shows it. */
@@ -301,6 +301,49 @@ for (const [W, H] of SIZES) {
     }, v)
     await check(`top bar: ${name}, nine windows minimized`)
   }
+
+  // ---------- the frame's bottom-edge tags: one row, over no window ----------
+  // verify-desk-w3e-r1: a sponsor's deal and the guest meter wrapped into two rows, and the upper one lay over the
+  // terminal's footer and Gacha Gamblor's Spin row, though the windows along that edge make room for one row only.
+  const DEALS = [
+    { kind: 'onAir', mail: 991, def: 'hypergrip', pays: 4500, source: 'overlock', share: 0.5, seconds: 60, betLevel: 0, startBy: 9999, run: 0 },
+    { kind: 'adRead', mail: 992, def: 'juicer-energy', pays: 6000, due: 9999, reading: false, progress: 0, interestOnRead: 0, mustLookHappy: false },
+  ]
+  for (const deals of [1, 2])
+    for (const slot of [0, 1, 2, 3]) {
+      await page.evaluate(({ slot, deals }) => {
+        const s = window.streamer.getState()
+        Object.assign(s.clock, { day: 9, sec: 60 })
+        window.streamer.act({ type: 'desk/preset', slot })
+        // Something on air in the first layout too, so a window lies along the frame's bottom edge.
+        if (slot === 0) window.streamer.act({ type: 'desk/air', pane: 'term:1', zone: 'fill' })
+        s.inbox.deals = deals
+        Object.assign(s.guests, { visit: null, meter: 60 })
+      }, { slot, deals: DEALS.slice(0, deals) })
+      await settle()
+      const found = await page.evaluate(() => {
+        const R = document.querySelector('.sm-root').getBoundingClientRect()
+        const out = []
+        const tags = [...document.querySelectorAll('.sm-edge-tag')].map((t) => t.getBoundingClientRect())
+        if (new Set(tags.map((t) => Math.round(t.top))).size > 1) out.push(`the tags wrap into ${new Set(tags.map((t) => Math.round(t.top))).size} rows`)
+        const frame = document.querySelector('[data-frame]').getBoundingClientRect()
+        for (const t of tags) {
+          if (t.left < frame.left - 0.5 || t.right > frame.right + 0.5) out.push('a tag runs out of the frame')
+          for (const w of document.querySelectorAll('[data-window]')) {
+            const b = w.querySelector('.sm-win').getBoundingClientRect()
+            if (w.dataset.pane !== 'facecam' && t.left < b.right && b.left < t.right && t.top < b.bottom - 0.5 && b.top < t.bottom) out.push(`a tag lies over ${w.dataset.pane}`)
+          }
+        }
+        return tags.length ? out : [`no tags shown (${R.width})`]
+      })
+      for (const p of found) problems.push({ at, state: `bottom-edge tags: ${deals} deals and the guest meter, layout ${slot + 1}`, problem: p })
+      await check(`bottom-edge tags: ${deals} deals and the guest meter, layout ${slot + 1}`)
+    }
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    s.inbox.deals = []
+    s.guests.meter = 0
+  })
 
   // ---------- private toasts, in each of the five places they go ----------
   const TOASTS = [

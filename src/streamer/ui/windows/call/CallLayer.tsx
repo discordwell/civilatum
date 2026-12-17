@@ -144,7 +144,12 @@ function EdgeTags({ s }: { s: GameState }) {
     )
   }
   if (tags.length === 0) return null
-  return <div className="sm-edge-tags">{tags}</div>
+  // One row, however many tags (call.css): a tag too long for its share cuts its words on purpose.
+  return (
+    <div className="sm-edge-tags" data-nofit>
+      {tags}
+    </div>
+  )
 }
 
 /** Seconds left on the guest's email. */
