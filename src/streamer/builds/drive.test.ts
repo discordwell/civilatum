@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BUG_IDS } from './bugs'
 import { botInput } from './bot'
 import { step } from './engine'
-import { NO_KEYS, keyDriver, keysInput } from './keyDriver'
+import { NO_KEYS, keyDriver, keysInput, type Keys } from './keyDriver'
 import { BUILDS, FEATURES, TIERS, tierAt } from './ladder'
 import { qYaw } from './math'
 import { LOT_PADS } from './world'
@@ -136,6 +136,26 @@ describe('a player on the keyboard', () => {
       return { at, end: s.endReason, goal: s.goalReached }
     })
     expect(ends).toEqual([10, 30, 60].map((at) => ({ at, end: 'storm', goal: false })))
+  })
+
+  // The same 5 s with W held, pinned against something: a mistake, not a stop. When the storm was held 45 m back to
+  // catch the stop, 4 s pinned on the first wreck in Chrome's input lag ended the drive at 58 m.
+  it('is not caught when it stands 5 s pinned with W held, nor when it pauses 3 s', () => {
+    const run = (keys: Keys, secs: number) => {
+      const k = keyDriver({ seed: 2 })
+      let pinned: number[] | null = null
+      return play(6, [], 200, (s) => {
+        const t = s.t - s.driveStart
+        if (s.phase !== 'drive' || s.card || t < 30 || t >= 30 + secs) return k(s)
+        pinned ??= [...s.car.pos]
+        s.car.pos = [pinned[0]!, pinned[1]!, pinned[2]!]
+        s.car.vel = [0, 0, 0]
+        return keysInput(keys)
+      }, { seed: 2 })
+    }
+    expect(run({ ...NO_KEYS, up: true }, 5)).toMatchObject({ goalReached: true, endReason: 'time' })
+    expect(run(NO_KEYS, 3)).toMatchObject({ goalReached: true, endReason: 'time' })
+    expect(run(NO_KEYS, 5)).toMatchObject({ goalReached: false, endReason: 'storm' })
   })
 
   it('is caught by the storm when it dawdles on Last Exit 1.0', () => {

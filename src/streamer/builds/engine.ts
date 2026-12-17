@@ -112,6 +112,7 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
     snacks: 0.8,
     morale: 0.8,
     storm: { z: world.spawn.pos[2] - 70, dir: 1 },
+    idle: 0,
     stops: { at: [...stops.at], cards: [...stops.cards], reached: 0 },
     card: null,
     waitLeft: 0,
@@ -229,6 +230,9 @@ function tick(s: DriveState, input: DriveInput): void {
   else stepAir(s, cfg, air)
   stepLoose(s)
   hitProps(s, cfg)
+  // Letting go of the throttle while the game holds the car (a stop's card or wait, a wreck) is not stopping.
+  const held = s.card !== null || s.waitLeft > 0 || car.wrecked > 0 || car.burst > 0
+  s.idle = input.throttle !== 0 || held ? 0 : s.idle + DT
   stepRun(s, prev)
   capTime(s)
 }

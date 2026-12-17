@@ -483,6 +483,11 @@ export interface DriveState {
   morale: number
   /** The storm front's z, and which way it moves. */
   storm: { z: number; dir: 1 | -1 }
+  /**
+   * Seconds the player has driven with no throttle key down, not held by a stop or a wreck: a driver who stops draws
+   * the storm on (run.ts storm).
+   */
+  idle: number
   /** z of each stop along the road, and how many the car has reached. */
   stops: { at: number[]; cards: string[]; reached: number }
   card: OpenCard | null
