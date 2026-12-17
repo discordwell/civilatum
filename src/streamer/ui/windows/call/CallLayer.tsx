@@ -2,8 +2,8 @@
 // their goodbye a moment after (inside the frame, so it is part of the broadcast); the tags on the frame's bottom
 // edge that track what the mail has put on the stream (a sponsor's deal, the meter that brings the next guest); and
 // the inbox's private toasts. A guest's arrival and the call's end are alerts in the frame's own stack (alerts.tsx).
-// The desk mounts it once; everything it draws comes from the sim, and every answer it offers is an action.
-import { useEffect } from 'react'
+// The desk mounts it once; everything it draws comes from the sim, and every answer it offers is an action. The Say
+// box's reply to an open line is the box's own (ui/say.ts), read from the same sim.
 import { GUESTS, VISIT_TEXT } from '../../../content/mail'
 import type { GuestId, GuestSaid } from '../../../content/mail'
 import { camCorner, rectPx } from '../../../sim/systems/desk'
@@ -11,7 +11,6 @@ import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
-import { prefillSay, sayLine } from '../../say'
 import { act } from '../../store'
 import { DealLine } from '../inbox/DealLine'
 import { MailIcon } from '../inbox/MailIcon'
@@ -23,22 +22,6 @@ const TILE_H = 64
 const LINE_W = 300
 const LINE_MIN = 236
 const GAP = 8
-
-/**
- * A guest's line opens: a keyboard player's Say box gets a reply to them, unless it holds a line of its own (a
- * shout-out chat put there, or one being mashed). A reply left from an earlier line is replaced.
- */
-function usePrefillAnswer(s: GameState): void {
-  const line = openLine(s)
-  const id = line?.id ?? null
-  useEffect(() => {
-    if (!line || !line.def.ask) return
-    const to = sayLine().to
-    if (s.senses.say.chars > 0 || (to !== undefined && !to.startsWith('guest:'))) return
-    const { replies, wrong } = line.def.ask
-    prefillSay(replies[wrong === 0 ? 1 : 0]!, `guest:${line.id}`)
-  }, [id])
-}
 
 function Tile({ guest, speaking, gone = false }: { guest: GuestId; speaking: boolean; gone?: boolean }) {
   const g = GUESTS[guest]
@@ -186,7 +169,6 @@ function inviteLeft(s: GameState): number {
 
 export function CallLayer({ s }: { s: GameState }) {
   useMailToasts()
-  usePrefillAnswer(s)
   const f = rectPx(s.desk.frame)
   const bye = farewell(s)
   return (

@@ -54,45 +54,96 @@ describe('a shout-out line in the Say box', () => {
   })
 })
 
-/** Keys only, live, with a guest on call and a line of theirs open. */
-function guestAsking(): GameState {
+/** Keys only, live, with a guest just on call: their first line opens GUESTS_TUNING.firstLineSec from now. */
+function guestOnCall(): GameState {
   const s = newGame(5)
   act(s, { type: 'stream/senses', mic: 'off', camera: false }, { type: 'desk/show', pane: 'gacha' })
   goLive(s)
   startVisit(s, { guest: ROSTER[0].id, seconds: 180, credit: 0, interest: 0, workers: 0 })
+  return s
+}
+
+function guestAsking(): GameState {
+  const s = guestOnCall()
   playUntil(s, (x) => openLine(x) !== null)
   return s
 }
 
-/** What the call layer puts in the box when a guest's line opens (CallLayer usePrefillAnswer): the right reply. */
-function prefillReply(s: GameState): string {
+/** The reply that reads the open line right, as the call card lists it, and where the Say box sends it. */
+function rightReply(s: GameState): { text: string; to: string } {
   const line = openLine(s)!
   const { replies, wrong } = line.def.ask
-  prefillSay(replies[wrong === 0 ? 1 : 0]!, `guest:${line.id}`)
-  return `guest:${line.id}`
+  return { text: replies[wrong === 0 ? 1 : 0]!, to: `guest:${line.id}` }
 }
 
-// Regression (verify-events-w3c-r2): the call card says "or send the Say line to them" and the box took the reply, but
-// the first key dropped it as a shout-out to a name not in chat, and Enter said the scene's line to no one.
+const press = (s: GameState, key: string): void => {
+  for (const a of sayKey(key, s) ?? []) dispatch(s, a)
+}
+
+// Regressions: the call card says "or send the Say line to them". verify-events-w3c-r2: the box took the reply, but the
+// first key dropped it as a shout-out to a name not in chat. verify-polish-w3e-r1: the reply was put in the box once,
+// as the line opened, and only into an empty box, so a player mid-line when the guest spoke could not answer that line.
 describe("a reply to a guest's line in the Say box", () => {
-  it('stays while the line is open, and Enter answers the guest with it', () => {
+  it('is in the box while the line is open, and Enter answers the guest with it', () => {
     const s = guestAsking()
-    const to = prefillReply(s)
-    const reply = sayLine(s).text
-    expect(sayLine(s).to).toBe(to)
-    const enter = mashAndEnter(s, Math.ceil(reply.length / MASH_CHARS))
-    expect(enter).toEqual([{ type: 'stream/sayEnter', to }])
+    const reply = rightReply(s)
+    expect(sayLine(s)).toEqual(reply)
+    const enter = mashAndEnter(s, Math.ceil(reply.text.length / MASH_CHARS))
+    expect(enter).toEqual([{ type: 'stream/sayEnter', to: reply.to }])
     for (const a of enter!) dispatch(s, a)
     expect(s.guests.visit!.answered).toBe(1)
     expect(s.guests.visit!.open).toBeNull()
   })
 
-  it('lapses once the line is answered some other way, and the box goes back to the stream', () => {
+  it('comes up next when the guest speaks while a line of your own is being mashed', () => {
+    const s = guestOnCall()
+    press(s, 'a')
+    press(s, 'a') // mid-line as the guest speaks
+    const mine = sayLine(s)
+    playUntil(s, (x) => openLine(x) !== null)
+    expect(sayLine(s)).toEqual(mine) // a line being mashed holds still
+    press(s, 'Enter')
+    expect(s.guests.visit!.open).not.toBeNull()
+    expect(sayLine(s)).toEqual(rightReply(s))
+    expect(mashAndEnter(s, 30)).toEqual([{ type: 'stream/sayEnter', to: rightReply(s).to }])
+  })
+
+  it('lapses once the line is answered some other way, even half mashed, and the box goes back to the stream', () => {
     const s = guestAsking()
-    prefillReply(s)
+    const reply = rightReply(s)
+    press(s, 'a')
+    press(s, 'a')
+    expect(sayLine(s)).toEqual(reply)
     const line = openLine(s)!
     act(s, { type: 'guests/answer', id: line.id, option: line.def.ask.wrong === 0 ? 1 : 0 })
     expect(sayLine(s).to).toBeUndefined()
+    expect(sayLine(s).text).not.toBe(reply.text)
     expect(mashAndEnter(s, 5)).toEqual([{ type: 'stream/sayEnter' }])
+  })
+
+  // The play-test's player (play-w3d): talking all the time by keys, 14 letters, Enter, a breath of 0.6 s.
+  it('lets a keys player who keeps talking answer every line of a visit', () => {
+    const s = guestOnCall()
+    let keys = 0
+    let breathUntil = 0
+    playUntil(
+      s,
+      (x) => x.guests.visit === null,
+      (x) => {
+        if (x.clock.sec < breathUntil) return
+        if (keys < 14) {
+          keys++
+          press(x, 'a')
+        } else {
+          press(x, 'Enter')
+          keys = 0
+          breathUntil = x.clock.sec + 0.6
+        }
+      },
+    )
+    const day = s.guests.today
+    expect(day.lines).toBeGreaterThanOrEqual(8)
+    expect(day.missed).toBe(0)
+    expect(day.answered).toBe(day.lines)
   })
 })
