@@ -3,10 +3,13 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch } from '../../sim/core'
-import { camCorner, onAir, windowOf } from '../../sim/systems/desk'
+import { fixtureState } from '../../sim/fixtures'
+import { camCorner, deskProblems, onAir, windowOf } from '../../sim/systems/desk'
+import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { liveKey } from '../keys'
 import type { KeyPress } from '../keys'
+import { paneOfKey } from '../panes'
 import { AirHint, airWords, halfArrows } from './AirHint'
 
 function live(): GameState {
@@ -21,7 +24,7 @@ const press = (s: GameState, code: string): void => {
 }
 
 /** The share of the frame the pane holds. */
-const held = (s: GameState, pane: 'term:1' | 'gacha' | 'chat' | 'inbox'): number =>
+const held = (s: GameState, pane: PaneId): number =>
   (onAir(s.desk).panes[pane] ?? 0) / (s.desk.frame.w * s.desk.frame.h)
 
 describe('the on-air words', () => {
@@ -88,5 +91,42 @@ describe('the on-air words', () => {
     expect(renderToStaticMarkup(<AirHint s={s} />)).not.toContain('←→')
     press(s, 'ArrowUp')
     expect(held(s, 'inbox')).toBeGreaterThan(0.3)
+  })
+
+  // verify-keysplay-w3e-r2: in the 7-column frame Overlock's home crosses the frame's last column, and the build
+  // swapped in from minimized remembered cells inside the frame: "take X off air" left X on air, and the words then
+  // said to fill the stream with it again.
+  it('take a window off air when they say so, in the 7-column frame too', () => {
+    for (const keys of [['Digit3'], ['Digit3', 'Digit8']]) {
+      const s = fixtureState('playtest', 7)
+      expect(s.desk.frame.w).toBe(7)
+      for (const k of keys) press(s, k)
+      const pane = s.desk.focus
+      press(s, 'Enter')
+      expect(airWords(s)).toMatch(/^take .* off air$/)
+      press(s, 'Enter')
+      expect(held(s, pane)).toBe(0)
+      expect(airWords(s)).toMatch(/^put .* on air$/)
+    }
+  })
+
+  it('name what Alt+Enter then does, for every window of every live fixture', () => {
+    for (const name of ['midRun', 'lateRun', 'playtest'] as const) {
+      const base = fixtureState(name, 7)
+      for (let digit = 1; digit <= 9; digit++) {
+        const s = structuredClone(base)
+        press(s, `Digit${digit}`)
+        if (s.desk.focus !== paneOfKey(digit)) continue // not on this desk
+        for (let round = 0; round < 3; round++) {
+          const pane = s.desk.focus // a window taken off with nowhere to go minimizes, and the keys move on
+          const words = airWords(s)!
+          press(s, 'Enter')
+          const at = `${name}, ${pane}, round ${round}: ${words}`
+          if (words.startsWith('take')) expect(held(s, pane), at).toBe(0)
+          else expect([windowOf(s.desk, pane)!.rect, held(s, pane) > 0], at).toEqual([s.desk.frame, true])
+          expect(deskProblems(s.desk), at).toEqual([])
+        }
+      }
+    }
   })
 })

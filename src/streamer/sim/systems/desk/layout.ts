@@ -112,10 +112,16 @@ export function firstFree(d: DeskState, w: number, h: number, skip?: DeskWindow)
   return null
 }
 
-/** Off air: back where it came from, else the first free spot at its size, then at its minimum, else minimized. */
+/**
+ * Off air: back where it came from, else the first free spot at its size, then at its minimum, else minimized. A home
+ * that meets the frame is not off air (verify-keysplay-w3e-r2: Overlock's home crosses a 7-column frame's last column,
+ * and a window swapped in from minimized remembers cells inside the frame, so "take Overlock off air" left it on air).
+ */
 function sendHome(d: DeskState, w: DeskWindow): void {
   const min = minOf(w.tabs)
-  const to = w.home ?? firstFree(d, w.rect.w, w.rect.h, w) ?? firstFree(d, min.w, min.h, w)
+  const home = w.home && fit(w.home, min)
+  const offAir = home && overlap(home, d.frame) === 0 ? home : null
+  const to = offAir ?? firstFree(d, w.rect.w, w.rect.h, w) ?? firstFree(d, min.w, min.h, w)
   if (to) w.rect = fit(to, min)
   else w.minimized = true
   w.home = null
