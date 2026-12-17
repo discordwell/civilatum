@@ -78,6 +78,7 @@ export const SUMMARY_TEXT = {
   viewers: 'Viewers',
   fans: 'Fans',
   guestFans: '{fans} of them came with {guest}', // the day's guests by name: one guest an event
+  guestFansOver: '{fans} came with {guest}, {rest} during the stream', // the guest's fans outnumber the day's gain
   avg: 'avg {avg}',
   peak: 'peak {peak}',
   happened: 'What happened',
