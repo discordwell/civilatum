@@ -16,6 +16,7 @@ import {
   presetHarness,
   promptPower,
   shopItems,
+  UNLOCKS,
   unlockStatus,
 } from '.'
 import type { CardKind, Harness, SlotCard, SpellWord } from './types'
@@ -134,8 +135,8 @@ describe('a job', () => {
     expect(receipt.feature).toBe('car')
     expect(receipt.points).toBeGreaterThan(20)
     expect(receipt.text).toMatch(/^COOK IT done \d+ s · Car \+\d+ \(\d+%\)/)
-    // COOK IT with only Builder cards is two Builders: 40 work seconds of one agent, 10% to coordinate.
-    expect(receipt.cost).toBeCloseTo(40 * AGENTS.workerSec * AGENTS.overhead, 0)
+    // COOK IT with only Builder cards is two Builders: two build stages of one agent, 10% to coordinate.
+    expect(receipt.cost).toBeCloseTo(2 * AGENTS.stageSec.build * AGENTS.workerSec * AGENTS.overhead, 0)
     expect(s.money.tokens).toBeCloseTo(receipt.cost, 6)
   })
 
@@ -381,7 +382,8 @@ describe('unlocks for the shop', () => {
     expect(grant(s, 'planner')).toBe(false)
     expect(grant(s, 'climbing')).toBe(true)
     expect(s.agents.harnesses[0]!.slots).toHaveLength(3)
-    expect(shopItems(s).find((x) => x.id === 'chestRig')).toMatchObject({ status: 'locked', price: 5_000 })
+    const chestRig = UNLOCKS.find((u) => u.id === 'chestRig')!
+    expect(shopItems(s).find((x) => x.id === 'chestRig')).toMatchObject({ status: 'locked', price: chestRig.price })
     expect(grant(s, 'harness2')).toBe(true)
     expect(s.agents.harnesses[1]!.spell).toBe('SWARM IT')
   })

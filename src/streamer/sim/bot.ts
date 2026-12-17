@@ -17,6 +17,9 @@ import type { CodeStyle, Coder } from './systems/agents/bot'
 import type { EndReason } from './systems/clock/types'
 import type { PaneId, Source } from './systems/desk/types'
 import type { Expr } from './systems/senses/types'
+import { owns } from './systems/upgrades'
+import { nextBuy } from './systems/upgrades/bot'
+import type { ShopPolicy } from './systems/upgrades/bot'
 import type { Action, GameState } from './types'
 import { TICK_SEC } from './types'
 
@@ -42,11 +45,16 @@ export interface BotProfile {
   // takes the event to code (user, 2026-12-15: "take some time and just take advantage of it: go and make your own
   // game"). Without it, it codes through an event as on any other stretch.
   codeOnCall?: number
+  shop?: ShopPolicy // what it buys on the bench (systems/upgrades/bot.ts); without it, nothing
 }
 
 const TYPED = { form: 'short', mode: 'type' } as const
 
-/** Coding styles for the profiles: a shy raw prompter, a keyboard player, a fast expert with harnesses. */
+/**
+ * Coding styles for the profiles: a shy raw prompter, a keyboard player, a fast expert with harnesses. These are
+ * hands; how a profile weighs fast mode and its biggest swarm against the money (`thrift`, `big`, `conduct`) is the
+ * profile's, so a test that borrows a style keeps fixed habits.
+ */
 export const CODE_STYLES = {
   shy: {
     ...TYPED,
@@ -65,24 +73,44 @@ export const CODE_STYLES = {
   },
 } satisfies Record<string, CodeStyle>
 
+/**
+ * What each profile buys on the bench, in the order it wants things, keeping `keepSec` of a second's income times
+ * that many in hand. The expert buys all but Claude Auto-Spin, speed first; the keys player the cards for its
+ * harnesses, the first two rungs and a Conductor; the weak player speed first and keeps nothing back. Tuned with
+ * scripts/balance/streamer-season.ts (notes/build-economy-w3e.md).
+ */
+export const SHOPS = {
+  expert: {
+    keepSec: 90,
+    wants: ['swarm', 'workers8', 'climbing', 'planner', 'harness2', 'tester', 'chestRig', 'conductor', 'workers16',
+      'caching', 'racing', 'harness3', 'judge', 'workers32', 'exo'],
+  },
+  keys: {
+    keepSec: 120,
+    wants: ['planner', 'climbing', 'tester', 'swarm', 'harness2', 'workers8', 'chestRig', 'conductor', 'harness3',
+      'workers16'],
+  },
+  weak: { keepSec: 0, wants: ['swarm', 'workers8', 'harness2', 'climbing', 'workers16', 'chestRig'] },
+} satisfies Record<string, ShopPolicy>
+
 export const PROFILES = {
   /** Goes live with whatever the desk shows and does nothing at all: on an empty frame, chat leaves. */
   absent: { name: 'absent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'keep', answers: 0, shouts: 0, spin: 0, overlock: null },
   /** Puts the code on stream and says nothing: it lives to midnight while chat asks after it and fans leave. */
   silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', answers: 0, shouts: 0, spin: 0, overlock: null, code: CODE_STYLES.shy },
   /** No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream. */
-  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: CODE_STYLES.keys },
+  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: 90 }, shop: SHOPS.keys },
   /** Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. */
-  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: CODE_STYLES.expert },
+  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: { ...CODE_STYLES.expert, big: true, conduct: true, thrift: 90 }, shop: SHOPS.expert },
   /** The expert's stream with no code at all: the biggest channel, and a season that ends unpublished. */
   nocode: { name: 'nocode', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', mail: 'answer' },
   /**
    * Streams badly: no devices, talks half the time, reacts late, answers few asks and spins lazily, and codes like
-   * the keys player in fast mode it cannot always pay for. (user, 2026-12-14) "If you're fucking off to vibe code and
-   * you're not keeping your audience engaged, you're not going to get a lot of money and you're basically living
-   * hand to mouth here."
+   * the keys player but in fast mode and its biggest swarm whatever its money says, buying speed first and keeping
+   * nothing back. (user, 2026-12-14) "If you're fucking off to vibe code and you're not keeping your audience
+   * engaged, you're not going to get a lot of money and you're basically living hand to mouth here."
    */
-  weak: { name: 'weak', mic: 'off', camera: false, talk: 0.5, grin: false, swingEverySec: null, react: 0.4, reactSec: 1.5, content: 'gacha', answers: 0.4, shouts: 0.3, spin: 0.5, overlock: 'novice', mail: 'answer', code: { ...CODE_STYLES.keys, fast: true } },
+  weak: { name: 'weak', mic: 'off', camera: false, talk: 0.5, grin: false, swingEverySec: null, react: 0.4, reactSec: 1.5, content: 'gacha', answers: 0.4, shouts: 0.3, spin: 0.5, overlock: 'novice', mail: 'answer', code: { ...CODE_STYLES.keys, fast: true, big: true }, shop: SHOPS.weak },
 } satisfies Record<string, BotProfile>
 
 export interface Bot {
@@ -134,6 +162,8 @@ function layout(s: GameState, bot: Bot): Action[] {
   if (live && s.clock.sec < bot.nextLook) return []
   bot.nextLook = s.clock.sec + (p.content === 'auto' ? 10 : 5)
   if (p.content === 'keep') return []
+  // Broke, the machine takes no bet: Overlock is free (SPEC 3), so a player who plays it goes there until money is back.
+  if (p.content === 'gacha' && p.overlock && s.money.balance < s.gacha.bet) return putOnAir(s, 'overlock')
   if (p.content !== 'auto') return putOnAir(s, p.content)
   const options = (['terminal', 'gacha', 'overlock', 'roblox'] as const).filter((x) => windowOf(s.desk, PANE_OF[x]!))
   const value = (x: Source): number => worth(s, bot, x)
@@ -151,7 +181,7 @@ function worth(s: GameState, bot: Bot, src: Source): number {
   const p = bot.profile
   const i = s.audience.inputs
   const played =
-    src === 'gacha' && p.spin > 0
+    src === 'gacha' && p.spin > 0 && s.money.balance >= s.gacha.bet
       ? { ...i, gacha: { ...i.gacha, rate: p.spin, auto: false } }
       : src === 'overlock' && p.overlock
         ? { ...i, overlock: { perf: OVERLOCK_PERF[p.overlock], autopilot: false, idle: p.overlock === 'idle' } }
@@ -159,12 +189,17 @@ function worth(s: GameState, bot: Bot, src: Source): number {
   return sourceValue(played ? { ...s, audience: { ...s.audience, inputs: played } } : s, src)
 }
 
-/** Its hands, on whichever game is on stream: a ball about every 1 / spin seconds, and its Overlock match. */
+/**
+ * Its hands, on whichever game is on stream: a ball about every 1 / spin seconds, and its Overlock match. The bot's
+ * hands are a sketch: it clicks the machine while it types, which a person cannot. One that owns Claude Auto-Spin
+ * plays it as a person would: while it types a prompt or drives a playtest it leaves the machine to Claude.
+ */
 function hands(s: GameState, bot: Bot): Action[] {
   const p = bot.profile
   const now = s.clock.sec
   const out: Action[] = []
-  if (p.spin > 0 && s.audience.share.gacha > 0 && now >= bot.nextSpin) {
+  const busy = owns(s, 'autoSpin') && (bot.coder.typing !== null || bot.coder.play !== null)
+  if (p.spin > 0 && s.audience.share.gacha > 0 && now >= bot.nextSpin && !busy) {
     bot.nextSpin = now + randRange(bot.dice, 0.8, 1.2) / p.spin
     out.push({ type: 'gacha/spin', count: 1 }) // a broke click is refused
   }
@@ -281,6 +316,9 @@ export function botActions(s: GameState, bot: Bot): Action[] {
   return [...out, ...codeActions(s, bot.coder, style, bot.dice, typing)]
 }
 
+/** Its next purchase on the bench, if it shops. */
+const shop = (s: GameState, bot: Bot): Action | null => (bot.profile.shop ? nextBuy(s, bot.profile.shop) : null)
+
 export interface DayLog {
   day: number
   endedBy: EndReason | null
@@ -300,6 +338,8 @@ export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void):
   if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
   if (s.clock.phase !== 'bench') throw new Error(`the bot cannot start a day from ${s.clock.phase}`)
   dispatch(s, { type: 'stream/senses', mic: bot.profile.mic, camera: bot.profile.camera })
+  // Shopping first, one purchase at a time (one can open the next), then the harnesses are filled with what it owns.
+  for (let buy = shop(s, bot); buy; buy = shop(s, bot)) dispatch(s, buy)
   for (const a of botActions(s, bot)) dispatch(s, a)
   // The bot's times are clock seconds, which start again at 0 each stream.
   Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, nextSpin: 0, due: [], chatDue: [], shoutTo: null })

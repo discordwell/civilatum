@@ -33,9 +33,14 @@ function coder(code: Partial<CodeStyle>): BotProfile {
   return { ...PROFILES.expert, name: 'coder', content: 'keep', code: style }
 }
 
-/** Days of shopping done: every card, the Exo Rig, a worker cap, a harness per spell. */
+/**
+ * Days of shopping done: every card, the Exo Rig, a worker cap, a harness per spell, and the money a channel that
+ * bought all that has. (Since tokens cost $8 a worker-second, build-economy-w3e, a nine-agent swarm burns a first
+ * day's $12,000 in under three minutes; these tests compare speed and cost, not whether day 1 can pay.)
+ */
 function equipped(seed: number, spells: SpellWord[], cap: 4 | 8 | 16 | 32 = 16): GameState {
   const s = createGame(seed)
+  s.money.balance = 200_000
   const a = s.agents
   a.cards = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor'] satisfies CardKind[]
   a.strap = 'exo'
@@ -131,13 +136,14 @@ describe("the owner's intent for the code", () => {
   })
 
   it('sloppy harnesses let more bugs through than careful ones', () => {
-    // Bugs still hidden after two streams of each harness, six seeds each: a few hundred points a stream bring a
-    // handful of bugs, so one stream says little and the pool says it plainly.
+    // Bugs still hidden after two streams of each harness, fifteen seeds each: a few hundred points a stream bring a
+    // handful of bugs, so one stream says little and the pool says it plainly. (Six seeds held the pool until a
+    // worker made 1 point a second, not 2.5, build-economy-w3e: the same pool now takes fifteen.)
     const played = new Map<SpellWord, { bugs: number; points: number }>()
     const of = (spell: SpellWord) => {
       if (!played.has(spell)) {
         const sum = { bugs: 0, points: 0 }
-        for (const seed of [1, 2, 3, 4, 5, 6]) {
+        for (let seed = 1; seed <= 15; seed++) {
           const s = equipped(seed, [spell])
           const bot = makeBot(coder({ spells: spell }), seed)
           for (let day = 0; day < 2; day++) playDay(s, bot)

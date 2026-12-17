@@ -24,17 +24,18 @@ describe('buying', () => {
 
   it('sells only on the bench, only with the money, and the worker ladder one rung at a time', () => {
     const s = newGame(1)
-    s.money.balance = 9_000
+    s.money.balance = UPGRADES.workers8.price
     expect(cannotBuy(s, 'caching')).toBe('money')
     expect(cannotBuy(s, 'workers16')).toBe('locked')
     act(s, { type: 'mods/buy', id: 'workers8' })
     expect(owns(s, 'workers8')).toBe(true)
     expect(cannotBuy(s, 'workers16')).toBe('money')
-    s.money.balance = 50_000
+    const rich = UPGRADES.workers16.price + 1_000
+    s.money.balance = rich
     goLive(s)
     act(s, { type: 'mods/buy', id: 'workers16' })
     expect(owns(s, 'workers16')).toBe(false)
-    expect(s.money.balance).toBe(50_000)
+    expect(s.money.balance).toBe(rich)
   })
 })
 

@@ -49,6 +49,9 @@ export function presetHarness(spell: SpellWord, owned: readonly CardKind[], stra
   return { spell, head: p.head && STRAPS[strap].head && owned.includes('conductor'), slots }
 }
 
+/** What agent i (from 0) of a stage adds, in lone builders: n agents together make n^swarmExp (tuning.ts). */
+export const agentShare = (i: number): number => (i + 1) ** AGENTS.swarmExp - i ** AGENTS.swarmExp
+
 /** The raw prompt, "just do it": one Builder. */
 export const RAW: Harness = { spell: 'COOK IT', head: false, slots: ['builder'] }
 

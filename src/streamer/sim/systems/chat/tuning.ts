@@ -56,22 +56,28 @@ export const CHAT = {
   shoutTalkSec: 0.6,
   shoutPoints: 4, // every shout-out, before what it draws
   rainbowMissPoints: -1, // mildly punished
-  /** What a shout-out draws, and how often. Each brings viewers, money and a burst of chat. */
+  /**
+   * What a shout-out draws, and how often. Each brings viewers, money and a burst of chat. The money is in step with
+   * money's subs and donations, which went up 2.5 times on 2026-12-16 (build-economy-w3e): it was 15, 0, 5, 10, 5.
+   */
   outcomes: {
-    giftSubs: { weight: 0.4, points: 0, viewers: 0.03, giftPer1k: 15 },
+    giftSubs: { weight: 0.4, points: 0, viewers: 0.03, giftPer1k: 38 },
     donation: { weight: 0.25, points: 0, viewers: 0.02, giftPer1k: 0 },
-    raid: { weight: 0.2, points: 0, viewers: 0.08, giftPer1k: 5 },
-    hypeTrain: { weight: 0.1, points: 10, viewers: 0.03, giftPer1k: 10 },
-    copypasta: { weight: 0.05, points: 3, viewers: 0.02, giftPer1k: 5 },
+    raid: { weight: 0.2, points: 0, viewers: 0.08, giftPer1k: 13 },
+    hypeTrain: { weight: 0.1, points: 10, viewers: 0.03, giftPer1k: 25 },
+    copypasta: { weight: 0.05, points: 3, viewers: 0.02, giftPer1k: 13 },
   } satisfies Record<ShoutOutcome, { weight: number; points: number; viewers: number; giftPer1k: number }>,
-  /** A shout-out's donation: this many dollars per 1,000 viewers, times 1 to 2. */
-  donationPer1k: 20,
+  /** A shout-out's donation: this many dollars per 1,000 viewers, times 1 to 2 (20 before the 2.5 times, above). */
+  donationPer1k: 50,
   /** Viewers a shout-out brings arrive over this long. */
   burstSec: 10,
 
   // ---- alerts: the subs money as it comes in ----
-  /** One sub alert stands for this much of the day's subs money. */
-  subsPerAlert: [35, 60] as const,
+  /**
+   * One sub alert stands for this much of the day's subs money. In step with money's subs rate: [35, 60] when it was
+   * $0.35 a second per 1,000 viewers, now $0.90 (build-economy-w3e, 2026-12-16).
+   */
+  subsPerAlert: [90, 155] as const,
   subAlertGapSec: 1.2,
 
   // ---- silence (user, 2026-12-15) "people do ask, 'Are you okay?' People react to silence. You don't have to be

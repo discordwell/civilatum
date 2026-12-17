@@ -32,6 +32,14 @@ export interface Unlock {
   needs: UnlockId | null // bought first
 }
 
+/**
+ * The prices went up with the tokens (build-economy-w3e, 2026-12-16; they were $1,000 to $18,000): a day of a hot
+ * stream now buys $60,000 to $160,000 of things, and a purchase should still be a choice against a day's tokens. The
+ * Planner and the Tester keep $1,500, the price the bench's own test reads. The Swarm opens at the first build (was
+ * the second) and the Conductor at the second (was the third), so a player with the money can put many workers on
+ * one prompt from day 2 and stop typing every prompt from day 3; the best profile does both, and publishes on day 6
+ * where it published on day 7 with them a tier later. Tuned with scripts/balance/streamer-season.ts.
+ */
 export const UNLOCKS: readonly Unlock[] = [
   {
     id: 'planner', kind: 'card', name: 'Planner',
@@ -46,44 +54,44 @@ export const UNLOCKS: readonly Unlock[] = [
   {
     id: 'climbing', kind: 'strap', name: 'Climbing Harness',
     blurb: 'Three sleeves.',
-    price: 2_000, tier: 1, needs: null,
+    price: 5_000, tier: 1, needs: null,
   },
   {
     id: 'harness2', kind: 'harness', name: 'Second harness',
     blurb: 'Another spell: SWARM IT.',
-    price: 1_000, tier: 1, needs: null,
+    price: 2_500, tier: 1, needs: null,
   },
   {
     id: 'judge', kind: 'card', name: 'Judge',
     blurb: 'Grades the work. Sends junk back.',
-    price: 2_500, tier: 2, needs: null,
+    price: 6_000, tier: 2, needs: null,
   },
   {
     id: 'swarm', kind: 'card', name: 'Swarm',
     blurb: 'The next card runs as three.',
-    price: 4_000, tier: 2, needs: null,
+    price: 10_000, tier: 1, needs: null,
   },
   {
     id: 'chestRig', kind: 'strap', name: 'Chest Rig',
     blurb: 'Four sleeves and a head ring.',
-    price: 5_000, tier: 2, needs: 'climbing',
+    price: 8_000, tier: 2, needs: 'climbing',
   },
   {
     id: 'conductor', kind: 'card', name: 'Conductor',
     blurb: 'Takes the next ticket. Forever.',
-    price: 15_000, tier: 3, needs: 'chestRig',
+    price: 20_000, tier: 2, needs: 'chestRig',
   },
   {
     id: 'racing', kind: 'strap', name: 'Racing Harness',
     blurb: 'Five sleeves.',
-    price: 10_000, tier: 3, needs: 'chestRig',
+    price: 20_000, tier: 3, needs: 'chestRig',
   },
   {
     id: 'harness3', kind: 'harness', name: 'Third harness',
     blurb: 'A third spell: FIX IT.',
-    price: 3_000, tier: 3, needs: 'harness2',
+    price: 8_000, tier: 3, needs: 'harness2',
   },
-  { id: 'exo', kind: 'strap', name: 'Exo Rig', blurb: 'Six sleeves.', price: 18_000, tier: 4, needs: 'racing' },
+  { id: 'exo', kind: 'strap', name: 'Exo Rig', blurb: 'Six sleeves.', price: 45_000, tier: 4, needs: 'racing' },
 ]
 
 const STRAP_ORDER: readonly StrapId[] = ['lanyard', 'climbing', 'chestRig', 'racing', 'exo']

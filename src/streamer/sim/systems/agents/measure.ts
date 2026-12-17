@@ -5,7 +5,7 @@
 import { chance, rand } from '../../rng'
 import type { Dice } from '../../rng'
 import { MODS } from '../upgrades/tuning'
-import { compile } from './cards'
+import { agentShare, compile } from './cards'
 import { AGENTS } from './tuning'
 import type { Harness } from './types'
 import { promptPower } from './words'
@@ -92,7 +92,7 @@ export function gauges(h: Harness, o: GaugeOpts = {}): Gauges {
         const turnP = T.turnChance * (st.planned ? T.planTurn : 1) * (st.tired > 0 ? T.tiredTurn : 1)
         let pass = 0
         for (let i = 0; i < n; i++) {
-          const strength = T.tired ** st.tired * (st.planned ? T.planPoints : 1) * T.falloff ** i
+          const strength = T.tired ** st.tired * (st.planned ? T.planPoints : 1) * agentShare(i)
           let u = T.pointsPerSec * st.sec * power * strength
           if (rand(d) < turnP) {
             if (rand(d) < seeTurn) {

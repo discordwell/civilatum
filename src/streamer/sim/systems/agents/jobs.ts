@@ -38,7 +38,7 @@ import {
 import { KINDS, onAir } from '../desk'
 import { canAfford, charge } from '../money'
 import { tokenPrice, workerCap } from '../upgrades'
-import { RAW, cardsInWords, compile } from './cards'
+import { RAW, agentShare, cardsInWords, compile } from './cards'
 import { AGENTS, STRAPS } from './tuning'
 import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, Terminal } from './types'
 import {
@@ -101,6 +101,26 @@ export function burnRate(s: GameState, job: Job, agents = job.held): number {
   const mode = (s.agents.fast ? T.fastCost : 1) * tokenPrice(s)
   const harness = (job.auto ? T.conductorCost : 1) * (job.overhead ? T.overhead : 1)
   return T.rate[st.kind] * agents * T.workerSec * mode * harness
+}
+
+/**
+ * Dollars a second the busiest stage of a harness would burn if it started now: the worker cap, fast mode (as set, or
+ * as asked), prompt caching, the Conductor and the 10% to coordinate, as burnRate() bills them. The terminal's own
+ * start guard and a bot's budget read it.
+ */
+export function harnessBurn(s: GameState, h: Harness, fast = s.agents.fast): number {
+  const stages = compile(h)
+  const overhead = stages.length > 1 || stages.some((st) => st.agents > 1) ? T.overhead : 1
+  const mode = (fast ? T.fastCost : 1) * tokenPrice(s) * (conducts(s, h) ? T.conductorCost : 1) * overhead
+  return Math.max(0, ...stages.map((st) => T.rate[st.kind] * agentsFor(s, st) * T.workerSec * mode))
+}
+
+/** Real seconds until the lit stage stops at this speed: its end, or its permission prompt if that comes first. */
+function untilStop(s: GameState, job: Job): number {
+  const st = job.stages[job.stage]!
+  const ask = job.pass?.ask
+  const stop = ask?.state === 'coming' ? Math.min(st.sec, ask.at) : st.sec
+  return job.reread + Math.max(0, stop - job.done) / (s.agents.fast ? T.fastSpeed : 1)
 }
 
 /** Real seconds the lit stage has left at this speed, for the terminal's mini harness (a slam's re-read included). */
@@ -352,11 +372,21 @@ function nextSteerOrRestore(s: GameState, t: Terminal): void {
   }
 }
 
+/**
+ * A wrong turn's line, unless the line above already says it: in a big swarm two agents can take the same wrong turn
+ * at once, and the terminal says so in other words rather than print the same sentence twice.
+ */
+function sayTurn(t: Terminal, text: string, again: string, tag?: number): void {
+  const last = t.lines[t.lines.length - 1]
+  print(t, last?.text === text ? again : text, 'warn', tag)
+}
+
 function showTurn(s: GameState, t: Terminal, job: Job, turn: Pass['turns'][number]): void {
   turn.state = 'showing'
   turn.left = T.steerSec
   const row = WRONG_TURNS.find((w) => w.id === turn.id)!
-  print(t, row.turn, 'warn', job.stages[job.stage]!.agents > 1 ? turn.agent + 1 : undefined)
+  const tag = job.stages[job.stage]!.agents > 1 ? turn.agent + 1 : undefined
+  sayTurn(t, row.turn, `Agent ${turn.agent + 1} is doing the same thing.`, tag)
   for (const f of row.follow) print(t, f, workKind(f))
   if (t.prompt.kind !== 'steer') {
     t.saved = t.prompt
@@ -370,7 +400,7 @@ function landTurn(s: GameState, t: Terminal, job: Job, turn: Pass['turns'][numbe
   const wasShowing = turn.state === 'showing'
   turn.state = 'landed'
   const row = WRONG_TURNS.find((w) => w.id === turn.id)!
-  print(t, row.landed, 'warn')
+  sayTurn(t, row.landed, `Agent ${turn.agent + 1} landed the same mistake.`)
   noteTrouble(s, job.feature)
   if (wasShowing) nextSteerOrRestore(s, t)
 }
@@ -454,7 +484,9 @@ export function tickJobs(s: GameState, dt: number): void {
       job.wait = null
       t.waitSec = 0
     }
-    const cost = burnRate(s, job) * dt
+    // Workers are paid by the second they work: a stage that ends, or reaches its permission prompt, within this tick
+    // bills only the part of the tick it used.
+    const cost = burnRate(s, job) * Math.min(dt, untilStop(s, job))
     if (job.wait === 'money' && !canAfford(s, burnRate(s, job) * T.resumeSec, 'tokens')) {
       waitFor(s, t, job, 'money', dt)
       continue
@@ -573,6 +605,8 @@ function workingLine(s: GameState, t: Terminal, job: Job): void {
   const card = job.auto && chance(s.agents.dice, 0.15) ? 'conductor' : CARD_OF[st.kind]
   // A Tester's working lines never claim a result: TEST and what it found come when the stage ends.
   const text = card === 'tester' ? say(s, TESTER_WORK, vars, t) : workLine(s, card, f, vars, t)
+  // A short list can run out of lines the terminal has not just shown: then this beat says nothing new, so nothing.
+  if (t.lines[t.lines.length - 1]?.text === text) return
   const swarm = (st.kind === 'build' || st.kind === 'redo') && job.held > 1
   const tag = swarm ? randInt(s.agents.dice, 1, job.held) : undefined
   print(t, text, workKind(text), tag)
@@ -673,7 +707,7 @@ function resolvePass(s: GameState, t: Terminal, job: Job, st: Stage, n: number):
   const lost: { points: number; id: string }[] = []
   for (let i = 0; i < n; i++) {
     const helped = (st.planned ? T.planPoints : 1) * (shared ? T.sharedPoints : 1)
-    const strength = T.tired ** st.tired * T.falloff ** i * helped
+    const strength = T.tired ** st.tired * agentShare(i) * helped
     let u = T.pointsPerSec * buildSec * job.power * strength
     const turn = pass.turns.find((x) => x.agent === i)
     if (turn?.state === 'steered') u *= 1 - T.steerLoss

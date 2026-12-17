@@ -5,6 +5,7 @@ import { act, both, goLive, newGame, nextDay, playSec, playUntil, talking } from
 import type { Script } from '../../testkit'
 import { sourceValue } from '../audience'
 import { UPGRADE_TEXT } from '../../../content/screens'
+import { UPGRADES } from '../upgrades'
 import { GACHA, betsOpen } from '.'
 
 const smile: Script = (s) => act(s, { type: 'stream/face', expr: 'happy' })
@@ -154,7 +155,7 @@ describe('bets', () => {
 
 /** Claude Auto-Spin bought in the shop on the bench, as a player buys it. */
 function bought(s: GameState): void {
-  s.money.balance = Math.max(s.money.balance, 20_000)
+  s.money.balance = Math.max(s.money.balance, UPGRADES.autoSpin.price + 20_000)
   act(s, { type: 'mods/buy', id: 'autoSpin' })
 }
 
@@ -260,4 +261,5 @@ describe("the owner's intent", () => {
     expect(sourceValue(broke, 'gacha')).toBeLessThan(0)
     expect(a).toBeLessThan(b)
   })
+
 })
