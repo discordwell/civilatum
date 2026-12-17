@@ -139,7 +139,9 @@
 .sm-shop-bets .on {
   color: var(--sm-good);
 }
-/* Harness tech: the cards, straps and harnesses the build has opened, one line each, under the upgrades. */
+/* Harness tech: the cards, straps and harnesses the build has opened, one row each, under the upgrades. A row stacks
+   its words over its button, so its height never hangs on the label (Buy, short, Owned): a buy moves no row under the
+   pointer (verify-shell-w3e-r1: Owned is narrower than Buy, the words reflowed and the rows below rose 16-19 px). */
 .sm-shop-tech {
   display: flex;
   flex-direction: column;
@@ -155,9 +157,13 @@
 }
 .sm-shop-tech .item {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.sm-shop-tech .item + .item {
+  padding-top: 8px;
+  border-top: 1px solid var(--sm-line);
 }
 .sm-shop-tech .what {
   min-width: 0;
@@ -169,7 +175,7 @@
 }
 .sm-shop-tech .sm-shop-buy {
   flex: none;
-  align-self: center;
+  align-self: flex-start;
   height: 28px;
   font-size: var(--t-12) !important;
 }
