@@ -373,6 +373,11 @@ export interface CardChoice {
   snacks?: number
   morale?: number
   wait?: number
+  /**
+   * Metres the storm comes on while you stop for this. A stop that froze the car for seconds while the storm came on
+   * read as a car that would not go, and a player who backed out of it met the storm (verify-builds2-w3e-r1).
+   */
+  storm?: number
   damage?: number
   /** A dog joins the family. */
   dog?: boolean

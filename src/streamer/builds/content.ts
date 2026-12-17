@@ -59,7 +59,7 @@ export const CARDS: Record<string, CardDef> = {
     place: 'Last Gas',
     text: 'A gas station with the lights still on. Fill up, or keep ahead of the storm?',
     choices: [
-      { label: 'Fill up', wait: 3, fuel: 0.4, result: 'Full tank. The storm is closer' },
+      { label: 'Fill up', storm: 20, fuel: 0.4, result: 'Full tank. The storm is closer' },
       { label: 'Keep going', result: 'Not stopping' },
     ],
   },

@@ -1,9 +1,9 @@
 // Every build played on the keyboard by a person-like driver (keyDriver.ts), seed after seed, with what each run that
 // missed its goal lost to. Also the bot for comparison, and the drivers a build must beat: one who only holds W, one who
-// stops, one who dawdles. Exits 1 when a clean build misses the bar.
+// stops for 5 s (at 10, 30 or 60 s), one who dawdles. Exits 1 when a clean build misses the bar.
 //
 //   npx tsx src/streamer/builds/keyboard.check.ts [--seeds 1-10] [--tiers 1-6] [--react 0.2] [--bugs id,id]
-//     [--drivers keys,bot,holdW,stops,dawdles] [--every 3] [--quiet]
+//     [--drivers keys,bot,holdW,stop@10,stop@30,stop@60,dawdles] [--every 3] [--quiet]
 import { botInput } from './bot'
 import { step } from './engine'
 import { keyDriver, keysInput, NO_KEYS } from './keyDriver'
@@ -44,6 +44,8 @@ const coarse = (d: Driver): Driver => {
 }
 /** The bar: a person on keys reaches the goal on 8 of 10 seeds, on every tier. */
 const BAR = 0.8
+/** A stop of a few seconds, which the storm must catch wherever in the drive it comes (verify-builds2-w3e-r1). */
+const STOP_SECONDS = 5
 
 type Driver = (s: DriveState) => DriveInput
 
@@ -109,11 +111,20 @@ const drivers: Record<string, (seed: number) => Driver> = {
   bot: () => botInput,
   // W held from start to end, no steering: a build this wins is trivial.
   holdW: () => (s) => (s.phase === 'drive' && !s.card ? keysInput({ ...NO_KEYS, up: true }) : botInput(s)),
-  // The keyboard driver who stops for good 15 s into the drive.
-  stops: (seed) => {
-    const k = keyDriver({ seed, react })
-    return (s) => (s.phase === 'drive' && s.t - s.driveStart > 15 ? keysInput(NO_KEYS) : k(s))
-  },
+  // The keyboard driver who lets go of every key for 5 s, 10, 30 or 60 s into the drive: the storm catches each.
+  ...Object.fromEntries(
+    [10, 30, 60].map((at) => [
+      `stop@${at}`,
+      (seed: number): Driver => {
+        const k = keyDriver({ seed, react })
+        return (s) => {
+          const i = k(s)
+          const t = s.t - s.driveStart
+          return s.phase === 'drive' && !s.card && t >= at && t < at + STOP_SECONDS ? keysInput(NO_KEYS) : i
+        }
+      },
+    ]),
+  ),
   // The keyboard driver who dawdles: lets go of W one second in every two.
   dawdles: (seed) => {
     const k = keyDriver({ seed, react })
@@ -130,7 +141,8 @@ for (const tier of tiers) {
   console.log(`\n== tier ${tier} ${TIERS[tier]!.title}${bugs.length ? ` bugs ${bugs.join(',')}` : ''}`)
   for (const [name, make] of Object.entries(drivers)) {
     const storm = BUILDS[TIERS[tier]!.build].features.includes('storm')
-    if ((name === 'stops' || name === 'dawdles') && !storm) continue
+    const stops = name.startsWith('stop@')
+    if ((stops || name === 'dawdles') && !storm) continue
     if (only.length > 0 && !only.includes(name)) continue
     const runs = seeds.map((seed) => ({ seed, r: drive(tier, seed, make(seed)) }))
     const won = runs.filter((x) => x.r.goal).length
@@ -142,8 +154,8 @@ for (const tier of tiers) {
       console.log(`  FAIL: keys reached the goal on ${won} of ${runs.length}, the bar is ${BAR * 100}%`)
       failed = true
     }
-    if ((name === 'stops' || name === 'dawdles') && runs.some((x) => x.r.goal)) {
-      console.log(`  FAIL: a driver who ${name === 'stops' ? 'stops' : 'dawdles'} reached the goal`)
+    if ((stops || name === 'dawdles') && runs.some((x) => x.r.goal)) {
+      console.log(`  FAIL: a driver who ${stops ? `stops for ${STOP_SECONDS} s at ${name.slice(5)} s` : 'dawdles'} reached the goal`)
       failed = true
     }
     // CAR GAME (1) is the broken driving test whose bugs are the content (design/builds.md): its flag is straight ahead.

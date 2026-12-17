@@ -30,7 +30,8 @@ it.each(CASES)('the picture and the count agree on every tick: %s', (_name, c, s
 // not counted.
 it('the check reports a cloud the picture shows and the engine does not count', () => {
   const s = startPlaytest({ tier: 5, seed: 215, bugs: ['cloudsFall'] })
-  for (let i = 0; i < 60 * 10 && s.t < 5.9; i++) step(s, botInput(s))
+  // Plain in the picture from 4.5 s to 5.7 s; after that the storm's ceiling crosses it and it is only faint.
+  for (let i = 0; i < 60 * 10 && s.t < 5.5; i++) step(s, botInput(s))
   expect(checkTick(s)).toEqual([])
   delete s.seen.cloudsFall
   expect(checkTick(s)).toEqual([expect.objectContaining({ bug: 'cloudsFall', kind: 'drawn' })])

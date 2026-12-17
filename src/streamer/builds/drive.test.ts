@@ -123,10 +123,22 @@ describe('a player on the keyboard', () => {
     expect({ goal: s.goalReached, end: s.endReason }).toEqual({ goal: true, end: 'time' })
   })
 
-  it('is caught by the storm when it stops, or dawdles, on Last Exit 1.0', () => {
-    const k = keyDriver({ seed: 1 })
-    const stops = play(6, [], 200, (s) => (s.phase === 'drive' && s.t - s.driveStart > 15 ? NO_INPUT : k(s)), { seed: 1 })
-    expect(stops.endReason).toBe('storm')
+  // verify-builds2-w3e-r1: the storm crept along at 13 to 18 m/s, so a driver who kept to the road was 250 to 550 m
+  // ahead of it by the middle of the drive, and a stop of 5 or 10 s cost nothing.
+  it.each([5, 6] as Tier[])('is caught by the storm on tier %i when it lets go of every key for 5 s, early, midway or late', (tier) => {
+    const ends = [10, 30, 60].map((at) => {
+      const k = keyDriver({ seed: 2 })
+      const stop: Script = (s) => {
+        const t = s.t - s.driveStart
+        return s.phase === 'drive' && !s.card && t >= at && t < at + 5 ? keysInput(NO_KEYS) : k(s)
+      }
+      const s = play(tier, [], 200, stop, { seed: 2 })
+      return { at, end: s.endReason, goal: s.goalReached }
+    })
+    expect(ends).toEqual([10, 30, 60].map((at) => ({ at, end: 'storm', goal: false })))
+  })
+
+  it('is caught by the storm when it dawdles on Last Exit 1.0', () => {
     const d = keyDriver({ seed: 1 })
     const dawdle: Script = (s) => {
       const i = d(s)
@@ -160,6 +172,21 @@ describe('a player on the keyboard', () => {
     for (let i = 0; i < 18; i++) step(s, keysInput(NO_KEYS))
     expect(turning).toBeGreaterThan(4)
     expect(Math.hypot(...s.car.spin)).toBeLessThan(turning * 0.25)
+  })
+})
+
+describe('the storm', () => {
+  it('waits while a stop’s card is read, and Fill up brings it 20 m closer instead of holding the car', () => {
+    const s = startPlaytest({ tier: 5, seed: 7, bugs: [] })
+    while (!s.card && s.phase !== 'over') step(s, botInput(s))
+    expect(s.card?.card).toBe('gasStation')
+    const at = s.storm.z
+    for (let i = 0; i < 60 * 4; i++) step(s, { ...NO_INPUT, choice: null })
+    expect(s.storm.z).toBe(at)
+    step(s, { ...NO_INPUT, choice: 0 })
+    expect(s.storm.z - at).toBeGreaterThan(20)
+    expect(s.storm.z - at).toBeLessThan(21)
+    expect(s.waitLeft).toBe(0)
   })
 })
 

@@ -109,11 +109,28 @@ function supplies(s: DriveState): void {
 // ---------------------------------------------------------------------------------------------------------------
 // The storm
 
+/** The storm's own speed, m/s. A car that averages less is caught: the driver who lets go of W one second in two. */
+const STORM_SPEED = 13
+/**
+ * How far behind a car that keeps ahead of it the storm lets itself fall, in metres, and how fast it closes what is
+ * past that, per second. A car at full speed keeps it about 55 m back, so 5 s stopped anywhere in the drive is caught.
+ * When it only crept along at its own speed (13 m/s, later 18), a car that drove well was 250 to 550 m ahead by the
+ * middle of the drive, and stops of 5 to 10 s cost nothing (verify-builds2-w3e-r1). Measured with keyboard.check.ts
+ * and the verifier's own keyboard driver, 2026-12-17: a 5 s stop at 10, 30 or 60 s is caught on 60 of 60 seeds, a 3 s
+ * one on about 1 in 10, and both drivers still reach the goal on 38 to 40 of 40 seeds.
+ */
+const STORM_LEASH = 45
+const STORM_PULL = 1
+
 function storm(s: DriveState): void {
   const car = s.car
-  const drive = driveTime(s)
-  s.storm.z += s.storm.dir * (13 + drive * 0.06) * DT
   if (nextRand(s) < DT * 0.5) s.flash = 1
+  // The beta pulls the car over to read a stop's card, as the release pauses for it: the storm waits too. What a choice
+  // costs, it says (CardChoice.storm).
+  if (s.card) return
+  const gap = (car.pos[2] - s.storm.z) * s.storm.dir
+  const pull = s.storm.dir > 0 ? STORM_PULL * Math.max(0, gap - STORM_LEASH) : 0
+  s.storm.z += s.storm.dir * (STORM_SPEED + pull) * DT
   if (s.storm.dir > 0 && s.storm.z > car.pos[2] - 2) end(s, 'storm')
   // stormAhead: it comes down the road at you.
   if (s.storm.dir < 0 && s.storm.z < car.pos[2] + 2) end(s, 'storm')
@@ -175,6 +192,7 @@ export function answerCard(s: DriveState, choice: 0 | 1): void {
     s.snacks = clamp01(s.snacks + (c.snacks ?? 0))
     s.morale = clamp01(s.morale + (c.morale ?? 0))
     s.waitLeft = c.wait ?? 0
+    if (c.storm && has(s, 'storm')) s.storm.z += s.storm.dir * c.storm
     if (c.dog) addDog(s)
     toast(s, c.result)
   }

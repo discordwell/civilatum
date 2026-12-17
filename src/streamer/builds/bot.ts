@@ -20,7 +20,10 @@ export function botInput(s: DriveState): DriveInput {
   const car = s.car
   const target = targetPoint(s)
   const want = Math.atan2(target[0] - car.pos[0], target[2] - car.pos[2])
-  let err = want - car.yaw
+  // Where the nose points now. car.yaw is the heading the wheels set, and stands still while the car is in the air:
+  // steered by it, the bot kept wanting to turn through a whole highway jump while the car spun round under the key.
+  const nose = rotate(car.rot, [0, 0, 1])
+  let err = want - (car.grounded ? car.yaw : Math.atan2(nose[0], nose[2]))
   while (err > Math.PI) err -= Math.PI * 2
   while (err < -Math.PI) err += Math.PI * 2
   const speed = Math.hypot(car.vel[0], car.vel[2])
