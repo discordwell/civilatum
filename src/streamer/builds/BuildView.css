@@ -732,6 +732,11 @@
 .bv-pack-item.bv-person {
   outline: 2px dashed #ffd15c;
 }
+/* A thing one cell wide and longer than that is labelled along its length: a turned Toolbox, one cell across, broke
+   its name as "Toolbo/x" (verify-builds2-w3e-r1). */
+.bv-pack-item.bv-tall {
+  writing-mode: vertical-rl;
+}
 .bv-pack-said {
   margin-top: 0.2em;
   font-size: 1em;

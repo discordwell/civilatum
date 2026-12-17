@@ -419,7 +419,7 @@ function PackingGrid({ s }: { s: DriveState }) {
           return (
             <div
               key={i}
-              className={`bv-pack-item ${d.gives === 'person' ? 'bv-person' : ''}`}
+              className={`bv-pack-item ${d.gives === 'person' ? 'bv-person' : ''} ${it.w === 1 && it.h > 1 ? 'bv-tall' : ''}`}
               style={{ ...cell(it.x, it.y, it.w, it.h), background: rgb(d.color) }}
               {...gives(d.gives === 'person' ? ['familyInTrunk'] : [])}
             >

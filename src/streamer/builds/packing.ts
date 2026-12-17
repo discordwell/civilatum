@@ -42,16 +42,16 @@ export function stepPacking(s: DriveState, input: DriveInput): boolean {
   const item = currentItem(p)
   switch (input.pack) {
     case 'left':
-      c.x = Math.max(0, c.x - 1)
+      c.x--
       break
     case 'right':
-      c.x = Math.min(p.cols - 1, c.x + 1)
+      c.x++
       break
     case 'up':
-      c.y = Math.max(0, c.y - 1)
+      c.y--
       break
     case 'down':
-      c.y = Math.min(p.rows - 1, c.y + 1)
+      c.y++
       break
     case 'rotate':
       c.rotated = !c.rotated
@@ -74,7 +74,21 @@ export function stepPacking(s: DriveState, input: DriveInput): boolean {
     case null:
       break
   }
+  keepInTrunk(p)
   return p.secondsLeft <= 0 || p.queue.length === 0
+}
+
+/**
+ * The cursor is the held item's top-left cell, so it stops where the item's far edge meets the trunk's, for the item in
+ * hand and the way it is turned. When it stopped at the trunk's last cell whatever the item's size, the item hung out of
+ * the trunk and the Pack the car panel, over the game (verify-builds2-w3e-r1).
+ */
+function keepInTrunk(p: Packing): void {
+  const item = currentItem(p)
+  const w = item?.w ?? 1
+  const h = item?.h ?? 1
+  p.cursor.x = Math.max(0, Math.min(p.cols - w, p.cursor.x))
+  p.cursor.y = Math.max(0, Math.min(p.rows - h, p.cursor.y))
 }
 
 /** What the packed trunk gives the drive. */

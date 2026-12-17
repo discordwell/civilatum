@@ -10,7 +10,7 @@ import { DT } from './core'
 import { quit, step } from './engine'
 import { Hud } from './Hud'
 import { keysInput } from './keyDriver'
-import { playtestReport, reportBug, startPlaytest } from './playtest'
+import { playtestReport, reportBug, startOnTheRoad, startPlaytest } from './playtest'
 import { createGlRenderer, type Renderer } from './render/gl'
 import { buildScene } from './render/scene'
 import { PICTURE } from './picture'
@@ -84,11 +84,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
   const { input, onReport, onMoments, keys = true, bot = false, cover = null, onTheRoad = false } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stateRef = useRef<DriveState | null>(null)
-  const begin = (): DriveState => {
-    const s = startPlaytest(input)
-    for (let i = 0; onTheRoad && s.phase !== 'drive' && s.phase !== 'over' && i < 60 * 120; i++) step(s, botInput(s))
-    return s
-  }
+  const begin = (): DriveState => (onTheRoad ? startOnTheRoad(input) : startPlaytest(input))
   if (stateRef.current === null) stateRef.current = begin()
   const cameraRef = useRef<Camera | null>(null)
   /** One-tick inputs (a key press, a click on a card) waiting for the next tick. */
@@ -136,7 +132,10 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     }
     const onKeyUp = (e: KeyboardEvent) => held.delete(keyName(e))
     const onBlur = () => held.clear()
-    window.addEventListener('keydown', onKey)
+    // On the way down (the capture phase): the Roblox window stops Esc, and Tab while packing, there so the desk around
+    // it does not pause the stream or move to the next window. Listening on the way back up, the view never saw them,
+    // and Tab skipped nothing on the desk (verify-builds2-w3e-r1).
+    window.addEventListener('keydown', onKey, true)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
 
@@ -216,7 +215,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
       cancelAnimationFrame(raf)
       resize.disconnect()
       canvas.removeEventListener('pointerdown', onClick)
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
       renderer?.dispose()
