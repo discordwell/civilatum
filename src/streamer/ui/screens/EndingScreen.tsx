@@ -34,9 +34,13 @@ function feats(s: GameState): EndingWhen[] {
   return out
 }
 
-/** How far the build got, for a lost run's words: nothing past the Baseplate, some builds, or Last Exit on its way. */
+/**
+ * How far the build got, for a lost run's words: nothing at all, a start on the Baseplate, some builds, or Last Exit
+ * on its way. Only a run that built nothing hears that it built nothing (verify-shell-w3e-r1: at 290 points, beside
+ * Built 2%, it heard "not one line of VIBESLOP").
+ */
 export const builtBand = (s: GameState): NonNullable<EndingText['built']> =>
-  s.build.tier === 0 ? 'none' : s.build.tier >= 5 ? 'nearly' : 'part'
+  s.build.points <= 0 ? 'none' : s.build.tier === 0 ? 'started' : s.build.tier >= 5 ? 'nearly' : 'part'
 
 /**
  * The ending's title and words: the first kind that fits, one of its lines by the run's seed. A lost run's words fit

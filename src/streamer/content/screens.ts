@@ -170,11 +170,12 @@ export const DAY_RECEIPT = {
 export type EndingWhen = 'early' | 'late' | 'collab' | 'whale' | 'ramen' | 'mainCharacter'
 
 /**
- * How far VIBESLOP got, for a lost run's words: nothing past the Baseplate, some builds (CAR GAME to Trail West), or
- * Last Exit on its way. A lost ending with none fits any. Regression (play-w3d, 2026-12-17): "One build, very well
- * lit" ended a run that never built anything.
+ * How far VIBESLOP got, for a lost run's words: nothing built at all, a start on the Baseplate (some of the car, no
+ * build yet), some builds (CAR GAME to Trail West), or Last Exit on its way. A lost ending with none fits any.
+ * Regression (play-w3d, 2026-12-17): "One build, very well lit" ended a run that never built anything; then
+ * (verify-shell-w3e-r1) "not one line of VIBESLOP" ended one at 290 points, beside Built 2%.
  */
-export type EndingBuilt = 'none' | 'part' | 'nearly'
+export type EndingBuilt = 'none' | 'started' | 'part' | 'nearly'
 
 export interface EndingText {
   title: string
@@ -243,6 +244,11 @@ export const DEAD_ENDINGS: readonly EndingText[] = [
       + 'VIBESLOP is still a folder.',
   },
   {
+    title: 'Chat Left', built: 'started',
+    text: 'Three streams in a row, chat left before midnight. The agents got as far as a grey box on a baseplate. '
+      + 'Nobody saw it.',
+  },
+  {
     title: 'Chat Left', built: 'part',
     text: 'Three streams in a row, chat left before midnight. The agents kept building anyway. VIBESLOP is {pct}% '
       + 'built and nobody saw it.',
@@ -279,6 +285,22 @@ export const SEASON_ENDINGS: readonly EndingText[] = [
     // "next game" (prompts.md 2.28).
     title: 'Next Game', built: 'none',
     text: 'Twenty days, no game. You open a new folder called VIBESLOP 2. VIBESLOP 1 is also empty.',
+  },
+  {
+    // "and remember, don't use your brain. use AI. bye." (prompts.md 4.41).
+    title: 'Season Over', built: 'started',
+    text: 'Twenty days of streaming and VIBESLOP is a baseplate and the start of a car. Chat had a great time. '
+      + 'Remember: don\'t use your brain. Use AI. Bye.',
+  },
+  {
+    title: 'Just Chatting', built: 'started',
+    text: 'Twenty days, {fans} fans, and a car that does not drive yet. Best stream on the platform. Worst game '
+      + 'studio.',
+  },
+  {
+    // "next game" (prompts.md 2.28).
+    title: 'Next Game', built: 'started',
+    text: 'Twenty days, no launch. You open a new folder called VIBESLOP 2. VIBESLOP 1 is a baseplate and half a car.',
   },
   {
     title: 'Chat Moved On', built: 'part',

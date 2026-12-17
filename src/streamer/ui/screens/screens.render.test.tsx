@@ -152,12 +152,18 @@ describe('the endings', () => {
   it('end a lost run with words that fit how far the build got', () => {
     const lost = fixtureState('lost')
     for (const lostBy of ['season', 'channel'] as const)
-      for (const [tier, band] of [[0, 'none'], [3, 'part'], [5, 'nearly'], [6, 'nearly']] as const) {
+      for (const [tier, points, band] of [
+        [0, 0, 'none'],
+        [0, 290, 'started'],
+        [3, 2600, 'part'],
+        [5, 7100, 'nearly'],
+        [6, 9900, 'nearly'],
+      ] as const) {
         const said = new Set<string>()
         for (let seed = 0; seed < 12; seed++) {
           Object.assign(lost, { seed })
           Object.assign(lost.clock, { lostBy })
-          Object.assign(lost.build, { tier })
+          Object.assign(lost.build, { tier, points })
           const e = pickEnding(lost)
           expect(e.built === undefined || e.built === band, `${lostBy}, tier ${tier}: ${e.title}`).toBe(true)
           said.add(e.text)
@@ -165,11 +171,20 @@ describe('the endings', () => {
         expect(said.size, `${lostBy}, tier ${tier}`).toBeGreaterThan(1)
       }
     Object.assign(lost.clock, { lostBy: 'season' })
-    Object.assign(lost.build, { tier: 0 })
+    Object.assign(lost.build, { tier: 0, points: 0 })
     for (let seed = 0; seed < 12; seed++) {
       Object.assign(lost, { seed })
       expect(draw(lost)).not.toMatch(/One build|kept building|Last Exit/)
     }
+    // Regression (verify-shell-w3e-r1, 2026-12-17): at 290 points, still tier 0, the ending said "not one line of
+    // VIBESLOP" beside Built 2%.
+    Object.assign(lost.build, { tier: 0, points: 290 })
+    for (const lostBy of ['season', 'channel'] as const)
+      for (let seed = 0; seed < 12; seed++) {
+        Object.assign(lost, { seed })
+        Object.assign(lost.clock, { lostBy })
+        expect(draw(lost)).not.toMatch(/not one line|empty|still a folder|nothing was built|One build|Last Exit/)
+      }
   })
 
   it('keep to 45 words outside the score panel', () => {
