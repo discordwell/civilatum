@@ -21,8 +21,10 @@ export function blockersOf(s: DriveState): Blockers {
 }
 
 export function showBugs(s: DriveState): void {
-  // Once the end card is up nothing more can be reported.
-  if (s.phase === 'over') return
+  // Once the end card is up nothing more can be reported. A clean build has nothing to count: the Roblox window's
+  // autopilot and the bot's playtests (the simulation's, the ladder tests') spent seven eighths of their time working
+  // out how much of the car the picture showed, for no bug (2026-12-17: 800 ms a clean Last Exit, now 100 ms).
+  if (s.phase === 'over' || s.bugs.length === 0) return
   const at = s.car.pos
   // A line of the HUD that gives a bug away: a toast, a readout, the stuck sign, a card back again, a subtitle, the
   // horn's bubble.

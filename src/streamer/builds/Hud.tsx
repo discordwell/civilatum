@@ -489,15 +489,20 @@ function OverCard({ s }: { s: DriveState }) {
       </div>
     )
   }
-  const headline = { goal: 'Goal reached', time: r.goalReached ? 'Goal reached' : 'Out of time', fuel: 'Out of gas', storm: 'The storm caught you', quit: 'Playtest stopped' }[r.endReason]
+  // A score or a distance does not end the drive, so a playtest that reached its goal may still end by the tank or the
+  // storm: the card leads with the goal, and says how the drive ended after it (verify-builds2-w3e-r1: Last Exit 1.0
+  // reached its safe zone at 1,500 m and the card said only "Out of gas").
+  const ended = { goal: 'Goal reached', time: 'Out of time', fuel: 'Out of gas', storm: 'The storm caught you', quit: 'Playtest stopped' }[r.endReason]
+  const after = { goal: '', time: '', fuel: ', then out of gas', storm: ', then the storm caught you', quit: '' }[r.endReason]
   const found = r.bugs.filter((b) => b.found)
   const missed = r.bugs.filter((b) => !b.found && b.sightings > 0)
   return (
     <div className="bv-over">
-      <h3>{headline}</h3>
+      <h3>{r.goalReached ? 'Goal reached' : ended}</h3>
       <p className="bv-dim">
         {r.seconds}s of play, {thousands(r.distance)} m {configOf(s).world === 'highway' ? 'from home' : 'driven'}
         {r.score !== 0 ? `, score ${thousands(r.score)}` : ''}
+        {r.goalReached ? after : ''}
       </p>
       <p>
         <b>Stamped</b> {r.stamped.length > 0 ? r.stamped.map((f) => FEATURES[f].name).join(', ') : 'nothing yet'}

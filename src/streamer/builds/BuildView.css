@@ -341,16 +341,19 @@
 }
 
 /* ---- Last Exit: the finished game's gauges */
-/* A dark glass plate under the readout, so it reads over a white cloud or the storm's flash: verify-builds-w2-r3 found
+/* A dark plate under the readout, so it reads over a white cloud or the storm's flash: verify-builds-w2-r3 found
    a falling cloud behind the white type made "m from home" unreadable. The plate's padding sits outside the 2% margin,
-   so the type stays where the mirror's sums (picture.ts mirrorRect) expect it. */
+   so the type stays where the mirror's sums (picture.ts mirrorRect) expect it.
+   Every panel the engine counts as cover (Hud.tsx COVER: this plate, the gauges, the family's names, the subtitle,
+   the toasts) is 0.9 dark, so what it covers is hidden: at 0.55 a fallen cloud under the gauges showed through as a
+   white smudge that B was told was not there (verify-builds2-w3e-r1). */
 .bv-exit-dist {
   position: absolute;
   left: calc(2% - 0.2em);
   top: calc(2.5% - 0.1em);
   padding: 0.1em 0.2em 0.25em;
   border-radius: 0.4em;
-  background: rgba(10, 10, 16, 0.55);
+  background: rgba(10, 10, 16, 0.9);
   text-shadow: 0 0 2px #000, 0 1px 6px rgba(0, 0, 0, 0.6);
 }
 .bv-exit-dist b {
@@ -415,8 +418,7 @@
   box-sizing: border-box;
   padding: 0.35em 0.7em;
   border-radius: 0.5em;
-  background: rgba(10, 8, 14, 0.55);
-  backdrop-filter: blur(4px);
+  background: rgba(10, 8, 14, 0.9);
 }
 .bv-exit-sub .bv-exit-time {
   font: 600 1em 'Martian Mono Variable', ui-monospace, monospace;
@@ -498,7 +500,7 @@
 .bv-exit-family span {
   padding: 0.15em 0.5em;
   border-radius: 1em;
-  background: rgba(10, 8, 14, 0.6);
+  background: rgba(10, 8, 14, 0.9);
   font-size: 1em;
   font-weight: 700;
 }
@@ -782,7 +784,7 @@
   margin: 0;
   padding: 0.2em 0.7em;
   border-radius: 0.3em;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.9);
   font-size: 1em;
   line-height: 1.25;
   text-align: center;
@@ -806,7 +808,7 @@
 .bv-toasts div {
   padding: 0.15em 0.7em;
   border-radius: 0.3em;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.9);
   font-size: 1em;
   font-weight: 700;
   line-height: 1.25;
@@ -826,7 +828,7 @@
 .bv-baseplate .bv-toasts div {
   font-family: 'Courier New', monospace;
   border-radius: 0;
-  background: rgba(40, 40, 40, 0.7);
+  background: rgba(40, 40, 40, 0.9);
 }
 .bv-over {
   position: absolute;
@@ -866,6 +868,11 @@
 .bv-over-type {
   visibility: hidden;
   animation: none;
+}
+/* The end card has the bottom row to itself: the gauges and names of a drive that is over poked out round its left and
+   right edges (verify-builds2-w3e-r1). */
+.bv[data-phase='over'] :is(.bv-exit-gauges, .bv-exit-family, .bv-trail-supplies, .bv-faces, .bv-subtitle) {
+  visibility: hidden;
 }
 .bv-baseplate .bv-over {
   font-family: 'Courier New', monospace;

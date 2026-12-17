@@ -121,3 +121,18 @@ it('counts fuelBackwards only once the fuel gauge reads differently from a clean
     expect(firstDiff, `tier ${tier}: the gauge never moved`).not.toBeNull()
   }
 })
+
+// verify-builds2-w3e-r1: Last Exit 1.0 reached its safe zone at 1,500 m, drove on, ran dry, and the end card said only
+// "Out of gas".
+it('leads the end card with the goal when the drive reached it and then ended another way', () => {
+  const s = startPlaytest({ tier: 6, seed: 7, bugs: [] })
+  while (s.phase !== 'drive') step(s, botInput(s))
+  s.goalReached = true
+  s.phase = 'over'
+  s.endReason = 'fuel'
+  const html = draw(s)
+  expect(html).toMatch(/<h3>Goal reached<\/h3>/)
+  expect(html).toContain('then out of gas')
+  s.goalReached = false
+  expect(draw(s)).toMatch(/<h3>Out of gas<\/h3>/)
+})
