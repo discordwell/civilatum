@@ -13,6 +13,7 @@ import {
   gauges,
   grant,
   heldAgents,
+  lockLabel,
   presetHarness,
   promptPower,
   shopItems,
@@ -500,6 +501,22 @@ describe('unlocks for the shop', () => {
     expect(shopItems(s).find((x) => x.id === 'chestRig')).toMatchObject({ status: 'locked', price: chestRig.price })
     expect(grant(s, 'harness2')).toBe(true)
     expect(s.agents.harnesses[1]!.spell).toBe('SWARM IT')
+  })
+})
+
+describe('a locked unlock', () => {
+  // Regression (verify-economy-w3e-r1): at Flip Lot the binder's Conductor said "At Cone Rally", a build already
+  // behind the player; what it waited for was the Chest Rig.
+  it('says what it waits for: its build, then what must be bought first', () => {
+    const s = newGame()
+    s.money.balance = 100_000
+    expect(lockLabel(s, 'conductor')).toBe('At Cone Rally')
+    buildTo(s, 2_500) // Flip Lot
+    expect(lockLabel(s, 'conductor')).toBe('Needs Chest Rig')
+    expect(lockLabel(s, 'chestRig')).toBe('Needs Climbing Harness')
+    act(s, { type: 'agents/buy', id: 'climbing' }, { type: 'agents/buy', id: 'chestRig' })
+    expect(unlockStatus(s, 'conductor')).toBe('open')
+    expect(lockLabel(s, 'exo')).toBe('At Trail West')
   })
 })
 

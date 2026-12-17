@@ -1,7 +1,9 @@
 // What the agents can be given: cards, straps and more harnesses (harness.md 7). The worker cap and prompt caching are
 // the shop's own upgrades (upgrades: workerCap(), tokenPrice()). The bench's shop lists these and sells them through
 // buy(), which charges the price and calls grant(). Each unlocks at a tier of the build, announced at the next bench.
+import { TIERS } from '../../../builds'
 import type { Tier } from '../../../builds'
+import { SHOP_TEXT } from '../../../content/screens'
 import type { GameState } from '../../types'
 import { emit } from '../../util'
 import { charge } from '../money'
@@ -119,6 +121,17 @@ export function unlockStatus(s: GameState, id: UnlockId): 'owned' | 'open' | 'lo
   if (owns(s, id)) return 'owned'
   const u = UNLOCKS.find((x) => x.id === id)!
   return s.build.tier >= u.tier && (u.needs === null || owns(s, u.needs)) ? 'open' : 'locked'
+}
+
+/**
+ * What a locked unlock waits for, in the binder's words: its build ("At Cone Rally") until that is reached, then what
+ * must be bought first ("Needs Chest Rig"). Regression (verify-economy-w3e-r1): at Flip Lot the Conductor said "At
+ * Cone Rally", a build already behind the player, when what it waited for was the Chest Rig.
+ */
+export function lockLabel(s: GameState, id: UnlockId): string {
+  const u = UNLOCKS.find((x) => x.id === id)!
+  if (s.build.tier < u.tier || u.needs === null || owns(s, u.needs)) return `At ${TIERS[u.tier]!.title}`
+  return SHOP_TEXT.locked.replace('{name}', UNLOCKS.find((x) => x.id === u.needs)!.name)
 }
 
 /** Every unlock with where it stands, for the shop. */

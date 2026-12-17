@@ -42,7 +42,7 @@ export {
   presetHarness,
   runnable,
 } from './cards'
-export { UNLOCKS, buy, grant, owns, shopItems, unlockStatus } from './shop'
+export { UNLOCKS, buy, grant, lockLabel, owns, shopItems, unlockStatus } from './shop'
 export type { Unlock, UnlockId } from './shop'
 export {
   agentsWanted,
