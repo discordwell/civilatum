@@ -276,7 +276,8 @@ describe('the store', () => {
     const over = startPlaytest(pt)
     over.phase = 'over'
     expect(await resumedDrive(over)).toBeNull()
-  })
+    // Four fresh imports of the store take about 6 s on a loaded machine, so the limit only guards against a hang.
+  }, 30_000)
 
   it('carries on the saved run when the page loads', async () => {
     const s = createGame(9)
