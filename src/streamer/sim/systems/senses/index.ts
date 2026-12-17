@@ -4,7 +4,7 @@
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit, pushSpan, spanShare } from '../../util'
 import { SENSES } from './tuning'
-import type { CameraRead, Expr, SensesAction, SensesState, TalkTick, Valence, Via } from './types'
+import type { CameraRead, Expr, HandsGame, SensesAction, SensesState, TalkTick, Valence, Via } from './types'
 
 export { SENSES }
 
@@ -147,9 +147,33 @@ export const sensesSystem: System = {
         emit(s, a.to === undefined ? { type: 'stream/said', chars } : { type: 'stream/said', chars, to: a.to })
         break
       }
+      case 'stream/callout': {
+        const game = handsOnGame(s)
+        if (!game) break
+        const until = now + SENSES.calloutSec
+        v.say.airUntil = Math.max(v.say.airUntil, until)
+        emit(s, { type: 'stream/calledOut', game, until })
+        break
+      }
     }
     return true
   },
+}
+
+/**
+ * The game that has the player's keys, or null: Overlock or Gacha Gamblor while its window has focus, the Roblox
+ * window while it has focus and a playtest runs (between playtests its one key is Enter). There every key is the
+ * game's and the Say box, which needs chat's focus, is out of reach, so a call-out (T) is the keys player's mouth.
+ * (user, 2026-12-14) "if you're playing and you're engaging and you're responding, you still have to talk and respond
+ * to people in the chat"; "if you're just sitting around in Overlock or if you're just playing on autopilot, people
+ * are just going to be so annoyed". So a call-out is a press each time, never a held key or an idle one: one press is
+ * one line of SENSES.calloutSec on the air, from the press, and a press while a line is on the air starts the next
+ * from then instead of banking. What it is worth is hearTalk's to say: the same as a Say line's air.
+ */
+export function handsOnGame(s: GameState): HandsGame | null {
+  const p = s.desk.focus
+  if (p === 'gacha' || p === 'overlock') return p
+  return p === 'roblox' && s.build.playtest !== null ? 'roblox' : null
 }
 
 const isPole = (e: Expr): e is 'happy' | 'frustrated' => e === 'happy' || e === 'frustrated'
@@ -195,8 +219,11 @@ function gesture(s: GameState, valence: Valence, via: Via): void {
 }
 
 /**
- * Does chat hear the player talk this tick? The rule, in one place. A Say line on the air counts at once, and so do
- * words the on-device speech model recognized (they arrive only from speech). The level meter's talk counts only once
+ * Does chat hear the player talk this tick? The rule, in one place. A Say line or a call-out on the air (say.airUntil)
+ * counts at once, and so do words the on-device speech model recognized (they arrive only from speech). What chat
+ * hears is all the stream knows of talk: silence ends while it hears (silentSec, so chat stops asking and fans stop
+ * leaving), the talk share counts it, and the ad read moves by it. Two-track does not: it is the microphone's held talk
+ * while prompt keys go in (tick), which a Say line or a call-out never is. The level meter's talk counts only once
  * its stretch has held SENSES.talkHoldSec of talk, the stretch going on across gaps of up to SENSES.talkGapSec: the
  * meter hears the game's own music through speakers as blips of talk, and a blip must not end a silence. Once the
  * stretch holds, its talk counts from its first tick, so real talk is credited whole and a blip never is. The

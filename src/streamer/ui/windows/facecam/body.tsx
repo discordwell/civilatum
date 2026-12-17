@@ -4,9 +4,10 @@
 // never drawn here, nor anywhere: only the cartoon is.
 import { XqcFace } from '../../../senses/avatar/XqcFace'
 import type { FaceMood, PoseInput } from '../../../senses/avatar/types'
-import { SENSES } from '../../../sim/systems/senses'
+import { SENSES, handsOnGame } from '../../../sim/systems/senses'
 import type { Expr } from '../../../sim/systems/senses/types'
 import { MicBars } from '../../live/MicBars'
+import { calloutLine } from '../../say'
 import { cameraPose } from '../../senses/bridge'
 import { useGame } from '../../store'
 import type { BodyProps } from '../types'
@@ -33,20 +34,38 @@ export default function FacecamBody({ cells }: BodyProps) {
   const talking = live && v.talking
   const level = v.config.mic === 'off' ? 0 : v.voice.level
   const yell = live && v.voice.yell && s.clock.sec - v.voice.at <= SENSES.voiceStaleSec
-  // Dead air: the "..." bubble (stream.md 9).
+  // Dead air: the "..." bubble (stream.md 9). A call-out fills the bubble with its line while it is on the air.
   const deadAir = live && v.silentSec >= SENSES.deadAirSec
-  // A keyboard player's face drifts to bored unless they tap: once it has, say which keys fix it.
+  const called = calloutLine(s)
+  // A keyboard player's face drifts to bored unless they tap: once it has, say which keys fix it. Gone quiet while a
+  // game has the keys, say which key talks there.
   const hint = live && !v.config.camera && v.expr === 'bored'
+  const talkHint = deadAir && v.config.mic === 'off' && handsOnGame(s) !== null
   const mood: FaceMood = v.expr === 'away' ? 'neutral' : v.expr
   const pose = v.expr === 'away' ? AWAY : v.config.camera ? cameraPose : undefined
   const talk = talking ? Math.max(level, v.config.mic === 'off' ? SAY_TALK : 0.2) : 0
   return (
     <div className={`sm-facecam${cells.w * cells.h >= 9 ? ' big' : ''}`} data-expr={v.expr}>
       <XqcFace className="sm-face" pose={pose} mood={mood} voice={{ talk, yell }} label={`This is you: ${LABEL[v.expr]}`} />
-      {deadAir && <span className="sm-face-dots">...</span>}
-      {hint && (
+      {called !== null ? (
+        <span className="sm-face-says" data-callout>
+          {called}
+        </span>
+      ) : (
+        deadAir && <span className="sm-face-dots">...</span>
+      )}
+      {(hint || talkHint) && (
         <span className="sm-face-hint">
-          <kbd className="sm-key">=</kbd> grin <kbd className="sm-key">-</kbd> rage
+          {hint && (
+            <>
+              <kbd className="sm-key">=</kbd> grin <kbd className="sm-key">-</kbd> rage
+            </>
+          )}
+          {talkHint && (
+            <>
+              <kbd className="sm-key">T</kbd> talk
+            </>
+          )}
         </span>
       )}
       <span className="sm-face-tag" data-expr={v.expr}>

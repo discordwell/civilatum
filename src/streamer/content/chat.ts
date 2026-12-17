@@ -3608,6 +3608,45 @@ export const SHOUTOUT_SAY: readonly string[] = [
   'wait, {name}? {name}! what is up',
 ]
 
+/**
+ * What xQc calls out while a game has his keys and he presses T (a call-out: three seconds of air). In his manner, as
+ * the Say lines are; short enough to read at a glance while playing. Keyed by the game his hands are on.
+ */
+export const CALLOUT_LINES: Readonly<Record<'roblox' | 'overlock' | 'gacha', readonly string[]>> = {
+  roblox: [
+    'LOOK AT THE CAR CHAT',
+    'GO GO GO GO GO',
+    'NO NO NO NO NO',
+    'chat it is WORKING',
+    'WHY is it doing that',
+    'okay okay okay OKAY',
+    'I made this chat. ME',
+    'that is a feature now',
+    'is this fun? be HONEST',
+    'clip that. CLIP THAT',
+  ],
+  overlock: [
+    'watch this. WATCH THIS',
+    'he PEEKED me chat',
+    'one tap. ONE TAP',
+    'reload reload reload',
+    'nobody touches me chat',
+    'they are LAGGING',
+    'I was pro at this. PRO',
+    'GET DOWN GET DOWN',
+  ],
+  gacha: [
+    'come on come on COME ON',
+    'the MIDDLE. go middle',
+    'chat it is RIGGED',
+    'one more ball. one more',
+    'the pegs HATE me',
+    'that was SO close chat',
+    'jackpot? JACKPOT??',
+    'little bet, nothing crazy',
+  ],
+}
+
 /** What xQc shouts when the face keys react (= grin, - rage): the Say row shows it for a moment. */
 export const REACTION_WORDS: Readonly<Record<'happy' | 'frustrated', readonly string[]>> = {
   happy: ['LETS GOOO', 'OHHHH', 'JUICE', 'YES YES YES', 'WE ARE SO BACK', 'NO WAY'],

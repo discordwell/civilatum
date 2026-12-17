@@ -409,6 +409,15 @@
   background: var(--sm-good);
   transition: width 120ms linear;
 }
+/* A call-out on the air (T while a game has the keys): said whole at once. */
+.sm-say-called b {
+  color: var(--sm-good);
+  font-weight: 800;
+}
+.sm-say-hint .sm-key {
+  margin: 0 2px;
+  vertical-align: 1px;
+}
 
 /* ---------- the frame: what viewers see ---------- */
 .sm-frame-empty {

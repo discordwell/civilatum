@@ -132,6 +132,30 @@ describe('keys only: the mouth and the face (SPEC 6, item 1)', () => {
     expect(s.senses.expr).toBe('frustrated')
   })
 
+  // play-w3d defect 2: in a playtest every key went to the build and Overlock took the mouse, so a player with no
+  // microphone could not talk at all there.
+  it('talk with T while a game has the keys, a press a line, and type T as a letter anywhere else', () => {
+    const s = live()
+    dispatch(s, { type: 'build/playtest' }) // the build's window comes with its first playtest
+    alt(s, 'Digit8')
+    expect(press(s, 'KeyT')).toBe(true)
+    expect(s.senses.say.airUntil).toBeGreaterThan(s.clock.sec)
+    step(s, TICK_SEC)
+    expect(s.senses.talking).toBe(true)
+
+    alt(s, 'Digit3')
+    const air = s.senses.say.airUntil
+    step(s, TICK_SEC)
+    press(s, 'KeyT', { repeat: true }) // held down: no new line
+    expect(s.senses.say.airUntil).toBe(air)
+    press(s, 'KeyT')
+    expect(s.senses.say.airUntil).toBeGreaterThan(air)
+
+    alt(s, 'Digit1')
+    press(s, 'KeyT')
+    expect(s.senses.say.chars).toBe(3) // chat has the keys: T mashes the Say line
+  })
+
   it('pause with Escape, ignore every other key while paused, and resume with Escape', () => {
     const s = live()
     press(s, 'Escape', { key: 'Escape' })

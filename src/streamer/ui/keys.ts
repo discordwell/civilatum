@@ -1,10 +1,12 @@
 // Streamer Mode's keys while live (look.md section 6). Window keys go by KeyboardEvent.code, so Option on a Mac and
 // the keyboard layout make no difference, and never take a bare letter: letters go to the focused pane. A window's
 // body takes its letters with usePaneKeys; chat's letters fill the Say box. The face keys work from any window.
+// The one bare letter taken is T while a game has the keys: there no letter is chat's, and T calls out.
 // Screens outside the live stream listen for their own keys.
 import { useEffect, useRef } from 'react'
 import { windowOf } from '../sim/systems/desk'
 import type { PaneId, PresetSlot, Rect, Zone } from '../sim/systems/desk/types'
+import { handsOnGame } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
 import { installAudio, toggleMute } from './audio/engine'
 import { isGame, paneOfKey } from './panes'
@@ -40,6 +42,9 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     // (stream.md 8) = grins and - rages, from any window: a tap holds the face for 4 s.
     if (k.code === 'Equal' && !k.shift) return [{ type: 'stream/emote', expr: 'happy' }]
     if (k.code === 'Minus' && !k.shift) return [{ type: 'stream/emote', expr: 'frustrated' }]
+    // (play-w3d defect 2) A playtest, Overlock or Gacha Gamblor holds every key, so the Say box is out of reach: T is
+    // the mouth there, a line a press. Anywhere else T is a letter for the pane.
+    if (k.code === 'KeyT' && !k.shift && handsOnGame(s)) return [{ type: 'stream/callout' }]
     return null
   }
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(k.code)?.[1]

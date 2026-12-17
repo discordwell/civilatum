@@ -1,12 +1,14 @@
 // The Say box, drawn by the shell as the chat window's bottom row under whatever body chat has, so talking from the
 // keyboard always works (SPEC section 6, item 1). While chat has focus, mashed letters fill the line and Enter says
 // it; a microphone's talking shows here too. A shout-out's line paints the name it goes to, and the face keys (= and -)
-// shout a word here for a moment, the way he would.
+// shout a word here for a moment, the way he would. While a game has the keys the row says T talks, and shows each
+// call-out's line as it is said.
 import { useEffect, useState } from 'react'
 import { REACTION_WORDS } from '../../content/chat'
+import { handsOnGame } from '../../sim/systems/senses'
 import { keyCap } from '../KeyCap'
 import { MicBars } from '../live/MicBars'
-import { useSayLine } from '../say'
+import { calloutLine, useSayLine } from '../say'
 import { onEvents, useGame } from '../store'
 import '../windows/chat/chat.css'
 
@@ -67,20 +69,33 @@ export function SayRow({ focused }: { focused: boolean }) {
   const air = live ? Math.max(0, v.say.airUntil - s.clock.sec) : 0
   const talking = live && v.talking
   const full = chars >= line.text.length
+  const called = chars === 0 ? calloutLine(s) : null
+  const game = live && handsOnGame(s)
   // A shout-out's line shows in full from the start, so the name it goes to can be read before it is mashed.
   const showLine = focused || chars > 0 || line.to !== undefined
+  const micOff = v.config.mic === 'off'
   return (
     <div className={`sm-say${focused ? ' focus' : ''}${talking ? ' talking' : ''}`} data-say>
       <span className="sm-say-mouth">
-        <MicBars level={v.config.mic === 'off' ? 0 : v.voice.level} talking={talking} bars={3} height={12} />
+        <MicBars level={micOff ? 0 : v.voice.level} talking={talking} bars={3} height={12} />
         {talking ? 'Talking' : 'Say'}
       </span>
       <span className="sm-say-line">
-        {showLine ? (
+        {called !== null ? (
+          <span className="sm-say-called" data-callout>
+            <Line text={called} chars={called.length} caret={false} />
+          </span>
+        ) : showLine ? (
           <Line text={line.text} chars={chars} name={line.to} caret={focused} />
+        ) : game ? (
+          <span className="sm-say-hint" data-callout-hint>
+            {micOff ? '' : 'or '}
+            <kbd className="sm-key">T</kbd>
+            {micOff ? ' to talk while you play' : ' to call out'}
+          </span>
         ) : (
           <span className="sm-say-hint">
-            {v.config.mic === 'off' ? `${keyCap('chat')} to talk` : `or ${keyCap('chat')} to type a line`}
+            {micOff ? `${keyCap('chat')} to talk` : `or ${keyCap('chat')} to type a line`}
           </span>
         )}
       </span>
