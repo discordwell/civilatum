@@ -10,8 +10,14 @@ const failed = { phase: 'failed', heardMs: 1310, needMs: 1500 } as const
 const level: SensesConfig = { mic: 'level', camera: true }
 
 describe('a failed voice calibration', () => {
+  /** The notice as drawn, for a calibration that heard `heardMs` of voice while the level bar reached `loudest`. */
+  const notice = (heardMs: number, loudest: number): string =>
+    renderToStaticMarkup(
+      <CalibrationFailed failed={{ ...failed, heardMs }} loudest={loudest} ways={waysOn(level, true)} onPick={() => {}} />,
+    )
+
   it('says what it heard against what it needs, in plain words, with the ways on', () => {
-    const html = renderToStaticMarkup(<CalibrationFailed failed={failed} ways={waysOn(level, true)} onPick={() => {}} />)
+    const html = notice(1310, 0.6)
     expect(html).toContain('It heard 1.3 s of your voice and needs 1.5 s.')
     for (const label of ['Try again', 'Go on without it', 'Use speech', 'Use the keys']) expect(html).toContain(label)
   })
@@ -22,11 +28,18 @@ describe('a failed voice calibration', () => {
     const goOn = waysOn(level, true).find((w) => w.label === 'Go on without it')!.note as string
     expect(calibrationNote(failed, true)).toBe('Not calibrated.')
     expect(calibrationNote(failed, false)).toBe(`Not calibrated: ${goOn[0]!.toLowerCase()}${goOn.slice(1)}`)
-    const none = renderToStaticMarkup(
-      <CalibrationFailed failed={{ ...failed, heardMs: 20 }} ways={waysOn(level, true)} onPick={() => {}} />,
-    )
+    const none = notice(20, 0.02)
     expect(none).toContain('It heard no voice at all: is this the microphone you talk into?')
     expect(none).not.toContain('0.0 s')
+  })
+
+  // Regression (verify-polish-w3e-r2): a deep voice moved the level bar past half and was asked whether this was the
+  // microphone it talks into.
+  it('does not doubt the microphone when the level bar moved but no voice was heard', () => {
+    const deep = notice(20, 0.56)
+    expect(deep).toContain('Your microphone works, but the meter could not pick out a voice.')
+    expect(deep).toContain('deep ones most')
+    expect(deep).not.toContain('is this the microphone')
   })
 
   it('offers speech only while the microphone is a meter and speech could start', () => {

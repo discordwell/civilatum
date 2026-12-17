@@ -11,7 +11,16 @@ import type { Mic, SensesAction, SensesConfig } from '../../sim/systems/senses/t
 import type { GameState } from '../../sim/types'
 import { act, useGame } from '../store'
 import { keyCap } from '../KeyCap'
-import { cameraPose, cameraSnapshot, isFailed, lastCaption, useSenses, voiceCalibration, voiceReading } from './bridge'
+import {
+  cameraPose,
+  cameraSnapshot,
+  isFailed,
+  lastCaption,
+  useSenses,
+  voiceCalibration,
+  voiceCalibrationLoudest,
+  voiceReading,
+} from './bridge'
 import type { SenseKind, SenseStatus } from './bridge'
 import './gear.css'
 
@@ -141,7 +150,12 @@ function VoiceExtras({ config, speechOffered }: { config: SensesConfig; speechOf
         <span className="sm-gear-note" ref={cal} />
       </div>
       {failed && (
-        <CalibrationFailed failed={failed} ways={waysOn(config, speechOffered)} onPick={() => setFailed(null)} />
+        <CalibrationFailed
+          failed={failed}
+          loudest={voiceCalibrationLoudest()}
+          ways={waysOn(config, speechOffered)}
+          onPick={() => setFailed(null)}
+        />
       )}
     </div>
   )
@@ -166,12 +180,23 @@ export function calibrationNote(c: Calibration | null, noticeUp: boolean): strin
 
 const sec = (ms: number): string => (ms / 1000).toFixed(1)
 
-/** What a failed calibration heard, in words: "It heard 0.0 s" said nothing a player could act on. */
-function heardTooLittle({ heardMs, needMs }: Extract<Calibration, { phase: 'failed' }>): string {
+/** The level bar's fill, from 0 to 1, that shows the microphone brought sound: a fifth of the bar. */
+export const SOUND_LEVEL = 0.2
+
+/**
+ * What a failed calibration heard, in words: "It heard 0.0 s" said nothing a player could act on. With no voice
+ * heard, `loudest` (the level bar's highest while it listened) tells a microphone that brought no sound from one
+ * whose sound held no voice the meter could follow: a deep voice moved the bar and was asked whether this was the
+ * microphone it talks into (verify-polish-w3e-r2).
+ */
+function heardTooLittle({ heardMs, needMs }: Extract<Calibration, { phase: 'failed' }>, loudest: number): string {
   const deep = 'misses some voices, deep ones most.'
-  return sec(heardMs) === '0.0'
-    ? `It heard no voice at all: is this the microphone you talk into? The meter also ${deep}`
-    : `It heard ${sec(heardMs)} s of your voice and needs ${sec(needMs)} s. The meter ${deep}`
+  if (sec(heardMs) !== '0.0') {
+    return `It heard ${sec(heardMs)} s of your voice and needs ${sec(needMs)} s. The meter ${deep}`
+  }
+  return loudest >= SOUND_LEVEL
+    ? `Your microphone works, but the meter could not pick out a voice. It ${deep}`
+    : `It heard no voice at all: is this the microphone you talk into? The meter also ${deep}`
 }
 
 /** A way on from a failed calibration: its button, what it does in a few words, and its action (none: carry on).
@@ -207,11 +232,16 @@ export function waysOn(config: SensesConfig, speechOffered: boolean): WayOn[] {
  * "Say hi to chat" heard too little: say so, and the ways on. The meter misses some voices (a bass voice under 75 Hz,
  * notes/voicefix-open-defects.json): a player whose voice it cannot hear must not be stuck here.
  */
-export function CalibrationFailed(props: { failed: Extract<Calibration, { phase: 'failed' }>; ways: WayOn[]; onPick: () => void }) {
-  const { failed, ways, onPick } = props
+export function CalibrationFailed(props: {
+  failed: Extract<Calibration, { phase: 'failed' }>
+  loudest: number
+  ways: WayOn[]
+  onPick: () => void
+}) {
+  const { failed, loudest, ways, onPick } = props
   return (
     <div className="sm-gear-failed" role="alert" data-calibration="failed">
-      <p className="sm-gear-status bad">{heardTooLittle(failed)}</p>
+      <p className="sm-gear-status bad">{heardTooLittle(failed, loudest)}</p>
       <ul className="sm-gear-ways">
         {ways.map((w) => (
           <li key={w.label}>

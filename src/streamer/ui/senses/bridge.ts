@@ -106,6 +106,8 @@ let lastVoice: VoiceSent = { at: 0, talking: false, yell: false }
 const generation: Record<SenseKind, number> = { voice: 0, speech: 0, camera: 0 }
 /** Lines a script asked the speech fake to say. */
 const fakeSaid: FakeLine[] = []
+/** The highest reading's level while the latest voice calibration listened: whether the microphone brought sound. */
+let calibrationLoudest = 0
 
 const live = (kind: SenseKind): boolean => {
   const p = statuses[kind].phase
@@ -123,6 +125,7 @@ function onVoice(e: VoiceEvent): void {
   if (e.type === 'status') return voiceStatus(e.status)
   if (e.type !== 'reading') return
   const r: VoiceReading = e.reading
+  if (voice?.calibration().phase === 'listening') calibrationLoudest = Math.max(calibrationLoudest, r.level)
   const now = performance.now()
   if (!voiceDue(lastVoice, r, now)) return
   lastVoice = { at: now, talking: r.talking, yell: r.yelling }
@@ -175,6 +178,9 @@ export function voiceCalibration(): Calibration | null {
 export function voiceReading(): VoiceReading | null {
   return voice?.reading() ?? null
 }
+
+/** The highest the level bar reached while the latest voice calibration listened, 0 to 1. */
+export const voiceCalibrationLoudest = (): number => calibrationLoudest
 
 // ---------- speech ----------
 
@@ -350,8 +356,10 @@ function onGame(ev: GameEvent): void {
     case 'stream/configured':
       return follow()
     case 'stream/calibrating':
-      if (ev.sense === 'voice') voice?.calibrate()
-      else camera?.recalibrate()
+      if (ev.sense === 'voice') {
+        calibrationLoudest = 0
+        voice?.calibrate()
+      } else camera?.recalibrate()
       return
     case 'chat/rainbow':
     case 'chat/rainbowLeft':
