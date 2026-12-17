@@ -109,9 +109,13 @@ interface SaveFile {
   state: GameState
 }
 
+/** Why a saved run was not carried on: another build's state shape, or a file that cannot be read or played. */
+export type Refusal = 'old' | 'corrupt'
+
 export type SaveRead =
   | { ok: true; info: SaveInfo; state: GameState }
-  | { ok: false; reason: 'none' | 'old' | 'corrupt' }
+  | { ok: false; reason: 'none' }
+  | { ok: false; reason: Refusal; day: number | null } // the day it had reached, when that much can be read
 
 /** Save the run as it stands. True when saved; false when the run is over or storage refused. */
 export function saveGame(s: GameState, now = Date.now()): boolean {
@@ -155,14 +159,18 @@ function runs(st: GameState): boolean {
 export function readSave(): SaveRead {
   const raw = readRaw(SAVE_KEY)
   if (raw === null) return { ok: false, reason: 'none' }
-  if (!isObj(raw) || !isObj(raw.info) || !isObj(raw.state)) return { ok: false, reason: 'corrupt' }
-  if (raw.version !== SAVE_VERSION || raw.shape !== buildShape()) return { ok: false, reason: 'old' }
+  const refused = (reason: Refusal): SaveRead => {
+    const day = isObj(raw) && isObj(raw.info) && typeof raw.info.day === 'number' ? raw.info.day : null
+    return { ok: false, reason, day }
+  }
+  if (!isObj(raw) || !isObj(raw.info) || !isObj(raw.state)) return refused('corrupt')
+  if (raw.version !== SAVE_VERSION || raw.shape !== buildShape()) return refused('old')
   const { day, phase, savedAt } = raw.info
   if (typeof day !== 'number' || typeof phase !== 'string' || !savedPhase(phase) || typeof savedAt !== 'number')
-    return { ok: false, reason: 'corrupt' }
+    return refused('corrupt')
   const state = raw.state as unknown as GameState
   const matches = isObj(state.clock) && state.clock.phase === phase && state.clock.day === day
-  if (!matches || !runs(state)) return { ok: false, reason: 'corrupt' }
+  if (!matches || !runs(state)) return refused('corrupt')
   return { ok: true, info: { day, phase, savedAt }, state }
 }
 

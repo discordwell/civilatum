@@ -95,7 +95,7 @@ describe('the run\'s save', () => {
     saveGame(createGame(2))
     const file = JSON.parse(store.getItem(SAVE_KEY)!) as { shape: string }
     store.setItem(SAVE_KEY, JSON.stringify({ ...file, shape: 'deadbeef' }))
-    expect(readSave()).toEqual({ ok: false, reason: 'old' })
+    expect(readSave()).toEqual({ ok: false, reason: 'old', day: 1 })
   })
 
   it('is refused when its state cannot play', () => {
@@ -103,7 +103,7 @@ describe('the run\'s save', () => {
     const file = JSON.parse(store.getItem(SAVE_KEY)!) as { state: { desk: { windows: unknown[] } } }
     file.state.desk.windows = []
     store.setItem(SAVE_KEY, JSON.stringify(file))
-    expect(readSave()).toEqual({ ok: false, reason: 'corrupt' })
+    expect(readSave()).toEqual({ ok: false, reason: 'corrupt', day: 1 })
   })
 
   it('is never written by a dev page', () => {
@@ -185,6 +185,40 @@ describe('the store', () => {
     if (!read.ok) return
     expect(read.state.clock.sec).toBeCloseTo(s.clock.sec + 0.7, 5)
     expect(read.state.clock.paused).toBe(true)
+  })
+
+  // Regression (verify-shell-w3e-r1, 2026-12-17): a save of another shape gave way to a new day-1 bench, and nothing
+  // said the old run was gone. Saves now happen mid-stream, so a change to the state's shape would drop a live run.
+  it('says so where yesterday goes when it cannot carry on the saved run', async () => {
+    const s = fixtureState('midRun')
+    saveGame(s)
+    const file = JSON.parse(store.getItem(SAVE_KEY)!) as { shape: string }
+    store.setItem(SAVE_KEY, JSON.stringify({ ...file, shape: 'deadbeef' }))
+    vi.resetModules()
+    const { getState, refusedSave } = await import('./store')
+    expect(getState().clock).toMatchObject({ phase: 'bench', day: 1 })
+    expect(refusedSave()).toEqual({ reason: 'old', day: s.clock.day })
+    const { Yesterday } = await import('./bench/Panels')
+    const panel = renderToStaticMarkup(createElement(Yesterday, { s: getState() }))
+    expect(panel).toContain(`Your day ${s.clock.day} run was saved by another version of Streamer Mode`)
+    expect(panel).toContain('A new run starts here.')
+    dispatch(getState(), { type: 'clock/goLive' })
+    expect(refusedSave()).toBeNull()
+  })
+
+  it('says so when the saved run cannot be read at all, and nothing when there was none', async () => {
+    store.setItem(SAVE_KEY, '{"version":')
+    vi.resetModules()
+    const first = await import('./store')
+    expect(first.refusedSave()).toEqual({ reason: 'corrupt', day: null })
+    const { Yesterday } = await import('./bench/Panels')
+    expect(renderToStaticMarkup(createElement(Yesterday, { s: first.getState() }))).toContain(
+      'Your saved run could not be read. A new run starts here.',
+    )
+    store.clear()
+    vi.resetModules()
+    const fresh = await import('./store')
+    expect(fresh.refusedSave()).toBeNull()
   })
 
   it('carries on the saved run when the page loads', async () => {

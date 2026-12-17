@@ -8,6 +8,7 @@ import { TICK_SEC } from '../sim/types'
 import type { SensesConfig } from '../sim/systems/senses/types'
 import type { Action, GameEvent, GameState } from '../sim/types'
 import { clearSave, persist, readSave, saveGame } from './save'
+import type { Refusal } from './save'
 import { toast } from './toasts'
 import { isDevSession, pickSeed, urlFixture } from './url'
 
@@ -22,6 +23,13 @@ export interface Resumed {
   senses: SensesConfig
 }
 let resumed: Resumed | null = null
+
+/** A saved run this page could not carry on, so it started a new one: why, and the day the old one had reached. */
+export interface Refused {
+  reason: Refusal
+  day: number | null
+}
+let refused: Refused | null = null
 
 /**
  * `?fixture=` opens a named state; otherwise the saved run carries on, or a new one starts. A stream comes back paused
@@ -41,6 +49,7 @@ function boot(): GameState {
       }
       return s
     }
+    if (save.reason !== 'none') refused = { reason: save.reason, day: save.day }
   }
   return createGame(pickSeed())
 }
@@ -50,6 +59,14 @@ let state: GameState = boot()
 export function resumedFrom(s: GameState = state): Resumed | null {
   const r = resumed
   return r && s.clock.phase === 'live' && s.clock.day === r.day && s.clock.sec === r.sec ? r : null
+}
+
+/**
+ * The saved run this page could not carry on, while the new run waits on its first bench; null otherwise. Regression
+ * (verify-shell-w3e-r1): a save of another shape gave way to a new run and nothing said so.
+ */
+export function refusedSave(s: GameState = state): Refused | null {
+  return refused && s.clock.phase === 'bench' && s.clock.day === 1 ? refused : null
 }
 
 /** Hand this step's events to their listeners (sound, juice, toasts), save if it is time, and wake React. */
@@ -76,6 +93,7 @@ export function act(action: Action): void {
 /** A new run: the old save is forgotten. */
 export function newGame(seed = pickSeed()): void {
   clearSave()
+  refused = null
   state = createGame(seed)
   publish()
 }

@@ -236,6 +236,14 @@
   margin-top: 2px;
   color: #777;
 }
+/* A save this build could not carry on: said where yesterday would be, in the wait colour. */
+.bn-refused {
+  padding-left: 10px;
+  border-left: 2px solid var(--sm-wait);
+  color: var(--sm-text);
+  font-size: var(--t-14);
+  line-height: 1.4;
+}
 .bn-yday dl {
   display: grid;
   gap: 8px;

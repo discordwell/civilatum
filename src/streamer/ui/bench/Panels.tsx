@@ -14,7 +14,8 @@ import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { Thumb } from '../live/TopBar'
 import { amountOf, dayReceipt } from '../receipt'
-import { act } from '../store'
+import { act, refusedSave } from '../store'
+import type { Refused } from '../store'
 import { Card } from './Card'
 import type { BenchSection } from './sections'
 import { CARD_ORDER, cardStatus, goals, terminalsTo } from './view'
@@ -46,17 +47,32 @@ export function GoalNote({ s }: { s: GameState }) {
   )
 }
 
+/** Why the new run's first bench is not the run the player left: said once, where yesterday would be. */
+const refusedLine = (r: Refused): string =>
+  r.reason === 'old'
+    ? `Your ${r.day === null ? '' : `day ${r.day} `}run was saved by another version of Streamer Mode, which this one ` +
+      'cannot read. A new run starts here.'
+    : 'Your saved run could not be read. A new run starts here.'
+
 export function Yesterday({ s }: { s: GameState }) {
   const a = s.audience.yesterday
   const m = s.money.yesterday
   const b = s.build.yesterday
-  if (!a || !m || !b)
+  if (!a || !m || !b) {
+    const gone = refusedSave(s)
     return (
       <section className="bn-panel bn-yday">
         <h2>Yesterday</h2>
-        <p className="bn-dim">Day 1. Nothing to look back on yet.</p>
+        {gone ? (
+          <p className="bn-refused" role="status">
+            {refusedLine(gone)}
+          </p>
+        ) : (
+          <p className="bn-dim">Day 1. Nothing to look back on yet.</p>
+        )}
       </section>
     )
+  }
   // Yesterday's money is yesterday's receipt, line for line: the night summary printed the same slip.
   const r = dayReceipt(m, s.clock.day - 1)
   const from = Math.max(0, s.build.points - b.points)
