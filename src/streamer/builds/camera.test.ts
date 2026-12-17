@@ -93,3 +93,17 @@ it('the bus is solid from one end to the other', () => {
   // scrape off round it (engine.ts bump), but never into the bus.
   expect(deepest).toBeGreaterThan(1.3 + 1)
 })
+
+// play-w3d's Flip Lot was "an almost empty orange screen with a small car": with gravityQuits the car floated level at
+// full speed off the map, the camera following it level into an empty sky.
+it('looks down past a car that gravity let go of, at the lot it floats over', () => {
+  const s = startPlaytest({ tier: 3, seed: 7, bugs: ['gravityQuits'] })
+  while (s.t < 9 && s.phase === 'drive') step(s, botInput(s))
+  expect(s.glitch.noGravity).toBe(true)
+  expect(s.car.pos[1]).toBeGreaterThan(40)
+  // Still over the lot, and the camera looks steeply down at it.
+  expect(Math.max(Math.abs(s.car.pos[0]), Math.abs(s.car.pos[2]))).toBeLessThan(120)
+  const cam = buildScene(s, s.t).camera
+  const look = sub(cam.target, cam.eye)
+  expect(-look[1] / Math.hypot(look[0], look[2])).toBeGreaterThan(1)
+})

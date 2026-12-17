@@ -1,7 +1,7 @@
 import { configOf, has, on } from './core'
 import { add, cross, dot, len, norm, scale, sub, type Vec3 } from './math'
 import type { DriveState } from './types'
-import { WATER_Y, riverDepth } from './world'
+import { VOID, WATER_Y, groundHeight, riverDepth } from './world'
 
 // The chase camera's aim: where it settles behind the car. The camera the picture draws eases toward it once a tick
 // (picture.ts). frameAt and inPicture place a point in a camera's frame, for choices such as where a cloud drops.
@@ -24,6 +24,10 @@ export const hasRearCam = (s: DriveState): boolean => has(s, 'storm') && s.phase
 /** The car is under the river's surface (riverFloor). */
 export const underWater = (s: DriveState): boolean => s.car.pos[1] < WATER_Y - 0.6 && riverDepth(s.car.pos[2]) > 0
 
+/** Metres above the ground the camera starts to look down at the car, and how many more until it looks down all the way. */
+const HIGH_FROM = 7
+const HIGH_SPAN = 30
+
 /** Where the chase camera settles while driving. With cameraStuck it never left the spawn. */
 export function chaseAim(s: DriveState): Camera {
   const car = s.car
@@ -42,8 +46,16 @@ export function chaseAim(s: DriveState): Camera {
   // channel is as deep as under the car: you see the family through the windows, under water.
   const under = underWater(s)
   const side: Vec3 = [Math.cos(car.yaw), 0, -Math.sin(car.yaw)]
-  const eye = under ? add(car.pos, add(add(scale(side, 4.6), scale(dir, -1.5)), [0, 0.9, 0])) : add(car.pos, add(scale(dir, -8.5 * huge), [0, 3.4 * huge, 0]))
-  const target = under ? add(car.pos, [0, 0.5, 0]) : add(car.pos, add(scale(dir, 3 * huge), [0, 0.9 * huge, 0]))
+  // A car gravity let go of (gravityQuits) floats up and up: the camera rises and looks down past it at the ground, so
+  // the height reads. Followed level, it read as "an almost empty orange screen with a small car" (play-w3d). Only
+  // then: a car that falls fast (a doubled bounce) would leave a camera that eases down after it behind.
+  const g = groundHeight(cfg.world, s.ramps, car.pos[0], car.pos[2])
+  const floating = s.glitch.noGravity && !under && g !== VOID
+  const high = floating ? Math.min(1, Math.max(0, (car.pos[1] - g - HIGH_FROM) / HIGH_SPAN)) : 0
+  const eye = under
+    ? add(car.pos, add(add(scale(side, 4.6), scale(dir, -1.5)), [0, 0.9, 0]))
+    : add(car.pos, add(scale(dir, -8.5 * huge), [0, 3.4 * huge + 10 * high, 0]))
+  const target = under ? add(car.pos, [0, 0.5, 0]) : add(car.pos, add(scale(dir, 3 * huge), [0, 0.9 * huge - 20 * high, 0]))
   const speed = len(car.vel)
   const fov = cfg.look.detail >= 1 ? 58 + Math.min(14, speed * 0.4) : 60
   return { eye, target, fov }

@@ -24,7 +24,20 @@ import { newChaseView, stepView } from './picture'
 import { CARD_PATIENCE, addDog, answerCard, nearMiss, passenger, seatTheDog, stepRun, togglePause } from './run'
 import { showBugs } from './screen'
 import type { BugId, BuildConfig, BuildId, DriveInput, DriveState } from './types'
-import { PROP_RADIUS, PROP_SPINE, VOID, WATER_Y, groundHeight, groundNormal, isPaved, layout, riverDepth, terrainHeight } from './world'
+import {
+  LOT_PADS,
+  PAD_RADIUS,
+  PROP_RADIUS,
+  PROP_SPINE,
+  VOID,
+  WATER_Y,
+  groundHeight,
+  groundNormal,
+  isPaved,
+  layout,
+  riverDepth,
+  terrainHeight,
+} from './world'
 
 // The shared driving engine. Pure: no DOM, no clock, no Math.random. One call to step() is one fixed 1/60 s tick, so
 // a seed and an input log replay a playtest exactly, in a test or in the browser.
@@ -41,6 +54,8 @@ const TAU = Math.PI * 2
 const ATMOSPHERE = 120
 /** gravityQuits: the upward pull on a car with no gravity. */
 const FLOAT_LIFT = 4
+/** gravityQuits: how fast a floating car loses its speed across the ground, per second. */
+const FLOAT_DRAG = 1.5
 /** The release's title screen starts the game by itself after this long, so a playtest always ends. */
 export const TITLE_SECONDS = 6
 
@@ -379,6 +394,12 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: AirControls): void {
   const car = s.car
   const g = s.glitch.noGravity ? -FLOAT_LIFT : GRAVITY
   car.vel[1] -= g * DT
+  if (s.glitch.noGravity) {
+    // A car with no gravity drifts to a stop as it rises, so it floats up over the place it left, which the camera
+    // looks down at (camera.ts): carried on at full speed it floated off the map into an empty sky.
+    car.vel[0] -= car.vel[0] * FLOAT_DRAG * DT
+    car.vel[2] -= car.vel[2] * FLOAT_DRAG * DT
+  }
   car.pos = add(car.pos, scale(car.vel, DT))
   const right = rotate(car.rot, [1, 0, 0])
   const fwd = rotate(car.rot, [0, 0, 1])
@@ -516,8 +537,23 @@ function scoreTrick(s: DriveState): void {
   toast(s, `${name}  ${points > 0 ? '+' : ''}${points}${s.combo > 1 ? `  x${s.combo}` : ''}`, { bugs, trick: { name, points } })
   if (hint) toast(s, 'Tap W in the air to flip')
   moment(s, { kind: 'trick', t: s.t, name, points, weight: clamp(Math.round(Math.abs(points) / 600), 1, 4) })
+  // A flip or a roll landed on one of Flip Lot's targets pays on top, a toast of its own.
+  if (flips + rolls > 0 && onPad(s)) {
+    const bonus = on(s, 'scoreNegative') ? -BULLSEYE : BULLSEYE
+    s.score += bonus
+    toast(s, `BULLSEYE  ${bonus > 0 ? '+' : ''}${bonus}`, { bugs: on(s, 'scoreNegative') ? ['scoreNegative'] : [] })
+  }
   if (on(s, 'gravityQuits') && flips + rolls > 0) s.glitch.noGravity = true
   if (on(s, 'spinForever') && (spins > 0 || flips + rolls > 0)) s.glitch.spin = 5 * (a.yaw >= 0 ? 1 : -1)
+}
+
+/** What a trick landed on a target pays. */
+const BULLSEYE = 300
+
+/** The car's middle is on one of the lot's landing targets. */
+function onPad(s: DriveState): boolean {
+  if (configOf(s).world !== 'lot' || !has(s, 'ramps')) return false
+  return LOT_PADS.some((p) => Math.hypot(s.car.pos[0] - p.x, s.car.pos[2] - p.z) < PAD_RADIUS)
 }
 
 function crash(s: DriveState): void {

@@ -125,18 +125,27 @@ function RallyHud({ s }: { s: DriveState }) {
 function StuntHud({ s }: { s: DriveState }) {
   const trick = trickPopup(s)
   const clock = clockText(s)
+  const goal = configOf(s).goal
+  const target = goal.kind === 'score' ? goal.target : 1
   return (
     <>
       <div className="bv-stunt">
-        <div className="bv-stunt-score" {...gives(readoutBugs(s, 'score'))}>
+        {/* A new score pops (keyed on it), and the bar under it fills toward what clears the build. */}
+        <div className="bv-stunt-score" key={s.score} {...gives(readoutBugs(s, 'score'))}>
           {thousands(s.score)}
         </div>
-        {/* A score attack: a gate only pays points, and its toast says so. */}
-        <div className="bv-stunt-time">
-          <span className="bv-clock" {...gives(readoutBugs(s, 'clock'))}>
-            {clock}
-          </span>
-          {/^\d+$/.test(clock) ? 's' : ''}
+        <div className="bv-stunt-row">
+          <div className={`bv-stunt-goal ${s.goalReached ? 'bv-done' : ''}`}>
+            <i style={{ width: `${Math.max(0, Math.min(1, s.score / target)) * 100}%` }} />
+            <span>{s.goalReached ? 'cleared' : `${thousands(target)} to clear`}</span>
+          </div>
+          {/* A score attack: a gate only pays points, and its toast says so. */}
+          <div className="bv-stunt-time">
+            <span className="bv-clock" {...gives(readoutBugs(s, 'clock'))}>
+              {clock}
+            </span>
+            {/^\d+$/.test(clock) ? 's' : ''}
+          </div>
         </div>
         {s.combo > 1 && <div className="bv-stunt-combo">combo x{s.combo}</div>}
       </div>

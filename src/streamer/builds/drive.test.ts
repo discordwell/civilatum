@@ -5,6 +5,7 @@ import { step } from './engine'
 import { NO_KEYS, keyDriver, keysInput } from './keyDriver'
 import { BUILDS, FEATURES, TIERS, tierAt } from './ladder'
 import { qYaw } from './math'
+import { LOT_PADS } from './world'
 import { botPlaytest, playtestReport, reportBug, startPlaytest } from './playtest'
 import { allFinite, frame, play, type Script } from './testkit'
 import { NO_INPUT, type DriveState, type Tier } from './types'
@@ -159,6 +160,21 @@ describe('a player on the keyboard', () => {
     for (let i = 0; i < 18; i++) step(s, keysInput(NO_KEYS))
     expect(turning).toBeGreaterThan(4)
     expect(Math.hypot(...s.car.spin)).toBeLessThan(turning * 0.25)
+  })
+})
+
+// play-w3d: Flip Lot read as "an almost empty orange screen with a small car". It should read at a glance as a place
+// to do tricks: ramps, marks, something to aim at, a score that moves.
+describe('Flip Lot', () => {
+  it('paints a target where each side of the loop lands, and a flip landed on one pays BULLSEYE', () => {
+    const { boxes } = frame(play(3, [], 0.1))
+    const red = (b: { col: number[] }) => b.col[0]! > 0.8 && b.col[1]! < 0.3 && b.col[2]! < 0.3
+    for (const p of LOT_PADS) expect(boxes.some((b) => red(b) && Math.hypot(b.c[0] - p.x, b.c[2] - p.z) < 1)).toBe(true)
+    const lines: string[] = []
+    const s = play(3, [], 12, botInput, { each: (x) => lines.push(...x.toasts.filter((t) => t.t === x.t).map((t) => t.text)) })
+    expect(lines).toContain('BULLSEYE  +300')
+    // Only a flip or a roll pays it: a plain jump onto a target does not.
+    expect(lines.filter((l) => l.startsWith('BULLSEYE')).length).toBeLessThanOrEqual(s.stats.tricks)
   })
 })
 

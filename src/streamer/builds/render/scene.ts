@@ -6,7 +6,7 @@ import { blockTop, fallHole, groundGrid, mirrorCamera, pictureCamera, pictureFog
 import { stormNear } from '../run'
 import { ID, carShapes, cloudShapes, personShapes, propShapes, rampShapes, type Emit, type MarkTag } from '../shapes'
 import type { DriveState, Look } from '../types'
-import { LOT, ROAD_HALF, WATER_Y, riverDepth, roadX, roadY, terrainHeight } from '../world'
+import { LOT, LOT_PADS, PAD_RADIUS, ROAD_HALF, WATER_Y, riverDepth, roadX, roadY, terrainHeight } from '../world'
 
 // Turns a drive state into coloured boxes and a camera. Everything in every build is a box: that is the blocky look,
 // and it means one renderer and one draw call cover all of them. No GL in here, so it runs in tests.
@@ -134,6 +134,7 @@ export function buildScene(s: DriveState, wallTime: number, opts: SceneOptions =
       break
     case 'lot':
       lotMarkings()
+      if (s.ramps.length > 0) stuntPark(s)
       break
     case 'highway':
       highway(s, camera.eye, wallTime, hole)
@@ -266,6 +267,59 @@ function lotMarkings(): void {
   for (let z = -40; z < 50; z += 8) {
     out.box([-22, 0.01, z], [0.12, 0.02, 2], ID, yellow)
     out.box([30, 0.01, z], [0.12, 0.02, 2], ID, yellow)
+  }
+}
+
+const RED: Vec3 = [0.88, 0.16, 0.14]
+const YELLOW: Vec3 = [1, 0.8, 0.12]
+
+/**
+ * Flip Lot dressed as a stunt park, in its own blocks: a painted target where each side's jump comes down, chevrons
+ * on the run-up to every ramp, grandstands and floodlights round the edge. play-w3d found it read as "an almost empty
+ * orange screen with a small car"; it should read at a glance as a place to do tricks.
+ */
+function stuntPark(s: DriveState): void {
+  // The targets: a blocky bullseye, white, red, white, on the asphalt.
+  for (const p of LOT_PADS) {
+    const ring = (r: number, w: number, y: number, col: Vec3) => {
+      for (const [dx, dz, hx, hz] of [[0, r, r, w], [0, -r, r, w], [r, 0, w, r - w], [-r, 0, w, r - w]] as const) {
+        out.box([p.x + dx, y, p.z + dz], [hx, 0.02, hz], ID, col)
+      }
+    }
+    ring(PAD_RADIUS, 0.45, 0.012, WHITE)
+    ring(PAD_RADIUS - 1.1, 0.45, 0.012, RED)
+    ring(PAD_RADIUS - 2.2, 0.45, 0.012, WHITE)
+    out.box([p.x, 0.012, p.z], [0.8, 0.02, 0.8], ID, RED)
+  }
+  // Chevrons on the run-up to each ramp, pointing up it.
+  for (const r of s.ramps) {
+    const q = qYaw(r.yaw)
+    for (let k = 1; k <= 3; k++) {
+      const back = r.length / 2 + 2 + k * 3.2
+      for (const side of [-1, 1]) {
+        const at = add([r.x, 0.012, r.z], rotate(q, [side * 1.1, 0, -back]))
+        out.box(at, [1.3, 0.02, 0.28], qYaw(r.yaw + side * 0.6), YELLOW)
+      }
+    }
+  }
+  // Grandstands beyond the edge of the map, rising out of the void on their own walls, a banner on each, and a
+  // floodlight at each corner. Out past where the chase camera can go (the edge and its arm), so never between it and
+  // the car: on the lot's edge, they hid a bouncing car.
+  const team: Vec3[] = [[0.13, 0.45, 0.92], [0.92, 0.28, 0.18], [0.95, 0.95, 0.95]]
+  const out0 = LOT.edge + 14
+  for (let side = 0; side < 4; side++) {
+    const q = qYaw((side * Math.PI) / 2)
+    for (const [i, along] of [-60, 0, 60].entries()) {
+      const col = team[(side + i) % 3]!
+      const base = rotate(q, [along, 0, out0])
+      out.box(add(base, [0, -9, 0]), [14, 10, 3], q, [0.3, 0.3, 0.33])
+      out.box(add(base, rotate(q, [0, 2.6, 1.5])), [14, 1.6, 1.6], q, col)
+      out.box(add(base, rotate(q, [0, 5.4, 3.2])), [14, 1.6, 1.6], q, lerp3(col, [0, 0, 0], 0.2))
+      out.box(add(base, rotate(q, [0, 8.6, 3.8])), [12, 1.6, 0.2], q, YELLOW)
+    }
+    const corner = rotate(q, [out0 - 6, 0, out0 - 6])
+    out.box(add(corner, [0, 4, 0]), [0.45, 22, 0.45], ID, [0.5, 0.52, 0.55])
+    out.box(add(corner, [0, 26.6, 0]), [2.2, 0.8, 0.6], q, [1, 0.97, 0.8], 0.8)
   }
 }
 
