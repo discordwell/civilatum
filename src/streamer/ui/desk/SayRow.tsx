@@ -1,11 +1,11 @@
 // The Say box, drawn by the shell as the chat window's bottom row under whatever body chat has, so talking from the
 // keyboard always works (SPEC section 6, item 1). While chat has focus, mashed letters fill the line and Enter says
 // it; a microphone's talking shows here too. A shout-out's line paints the name it goes to, and the face keys (= and -)
-// shout a word here for a moment, the way he would. While a game has the keys the row says T talks, and shows each
-// call-out's line as it is said.
+// shout a word here for a moment, the way he would. While a game has the keys the row says T talks (once the hands play
+// it: a call-out is about what they do there), and shows each call-out's line as it is said.
 import { useEffect, useState } from 'react'
 import { REACTION_WORDS } from '../../content/chat'
-import { handsOnGame } from '../../sim/systems/senses'
+import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
 import { keyCap } from '../KeyCap'
 import { MicBars } from '../live/MicBars'
 import { calloutLine, useSayLine } from '../say'
@@ -71,6 +71,7 @@ export function SayRow({ focused }: { focused: boolean }) {
   const full = chars >= line.text.length
   const called = chars === 0 ? calloutLine(s) : null
   const game = live && handsOnGame(s)
+  const playing = game && handsPlaying(s)
   // A shout-out's line shows in full from the start, so the name it goes to can be read before it is mashed.
   const showLine = focused || chars > 0 || line.to !== undefined
   const micOff = v.config.mic === 'off'
@@ -91,7 +92,7 @@ export function SayRow({ focused }: { focused: boolean }) {
           <span className="sm-say-hint" data-callout-hint>
             {micOff ? '' : 'or '}
             <kbd className="sm-key">T</kbd>
-            {micOff ? ' to talk while you play' : ' to call out'}
+            {playing ? (micOff ? ' to talk while you play' : ' to call out') : micOff ? ' talks once you play' : ' once you play'}
           </span>
         ) : (
           <span className="sm-say-hint">

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, step } from '../sim/core'
 import { onAir, windowOf } from '../sim/systems/desk'
+import { overlockHands, playOverlock } from '../sim/systems/overlock/play'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
 import { liveKey } from './keys'
@@ -138,12 +139,18 @@ describe('keys only: the mouth and the face (SPEC 6, item 1)', () => {
     const s = live()
     dispatch(s, { type: 'build/playtest' }) // the build's window comes with its first playtest
     alt(s, 'Digit8')
+    dispatch(s, { type: 'stream/played' }) // the car takes a drive key
     expect(press(s, 'KeyT')).toBe(true)
     expect(s.senses.say.airUntil).toBeGreaterThan(s.clock.sec)
     step(s, TICK_SEC)
     expect(s.senses.talking).toBe(true)
 
     alt(s, 'Digit3')
+    const hands = overlockHands('skilled', 1)
+    for (let i = 0; i < 20; i++) {
+      for (const a of playOverlock(hands, TICK_SEC)) dispatch(s, a)
+      step(s, TICK_SEC)
+    }
     const air = s.senses.say.airUntil
     step(s, TICK_SEC)
     press(s, 'KeyT', { repeat: true }) // held down: no new line

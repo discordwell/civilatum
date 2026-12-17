@@ -6,7 +6,7 @@ import '@fontsource-variable/martian-mono/standard.css'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { botInput, botWantsReport } from './bot'
 import type { Camera } from './camera'
-import { DT } from './core'
+import { DT, has } from './core'
 import { quit, step } from './engine'
 import { Hud } from './Hud'
 import { playtestReport, reportBug, startPlaytest } from './playtest'
@@ -23,6 +23,11 @@ export interface BuildViewProps {
   onReport: (report: PlaytestReport) => void
   /** Moments for the stream as they happen, at most about once a second. */
   onMoments?: (moments: Moment[]) => void
+  /**
+   * The player's input did something in the game (tookInput), at most twice a second while it does: the stream reads
+   * a playtest as played, not sat in front of.
+   */
+  onPlayed?: () => void
   /** Listen to the keyboard; off while another window has the focus. */
   keys?: boolean
   /** Let the bot drive, and report the bugs it notices. */
@@ -59,8 +64,20 @@ const PACK_KEYS: Record<string, PackCommand> = {
 }
 const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'])
 
+/**
+ * Did this tick's input do something in the game as it stands: a stop card's answer, Enter on the title, a pack move,
+ * a drive key with a car to drive? A key the moment ignores (W on the pack screen, any key while paused) is not play.
+ */
+function tookInput(s: DriveState, i: DriveInput): boolean {
+  if (s.paused) return false
+  if (s.card) return i.choice !== null
+  if (s.phase === 'title') return i.start
+  if (s.phase === 'pack') return i.pack !== null
+  return s.phase === 'drive' && has(s, 'car') && (i.throttle !== 0 || i.steer !== 0)
+}
+
 export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function BuildView(props, ref) {
-  const { input, onReport, onMoments, keys = true, bot = false, cover = null } = props
+  const { input, onReport, onMoments, onPlayed, keys = true, bot = false, cover = null } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stateRef = useRef<DriveState | null>(null)
   if (stateRef.current === null) stateRef.current = startPlaytest(input)
@@ -70,8 +87,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
   const [, setFrame] = useState(0)
   const [noGl, setNoGl] = useState(false)
   // Callbacks and flags change without restarting the playtest.
-  const live = useRef({ onReport, onMoments, keys, bot, cover })
-  live.current = { onReport, onMoments, keys, bot, cover }
+  const live = useRef({ onReport, onMoments, onPlayed, keys, bot, cover })
+  live.current = { onReport, onMoments, onPlayed, keys, bot, cover }
   const inputKey = `${input.tier}|${input.seed}|${[...input.bugs].sort().join(',')}`
 
   useImperativeHandle(ref, () => ({
@@ -92,6 +109,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     let reported = false
     let momentsSent = 0
     let lastMomentsAt = 0
+    let played = false
+    let lastPlayedAt = 0
 
     const keyName = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
     const onKey = (e: KeyboardEvent) => {
@@ -150,6 +169,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
           tickInput.start = edges.start ?? false
           tickInput.choice = edges.choice ?? null
           if (s.phase === 'pack') tickInput.pack = packs.shift() ?? null
+          if (tookInput(s, tickInput)) played = true
         }
         // The engine reckons in its own picture (picture.ts PICTURE): the cover goes there.
         const over = live.current.cover
@@ -169,6 +189,11 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
         live.current.onMoments(s.moments.slice(momentsSent))
         momentsSent = s.moments.length
         lastMomentsAt = now
+      }
+      if (played && live.current.onPlayed && now - lastPlayedAt >= 500) {
+        live.current.onPlayed()
+        played = false
+        lastPlayedAt = now
       }
       if (s.phase === 'over' && !reported) {
         reported = true

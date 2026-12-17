@@ -4,7 +4,7 @@
 // never drawn here, nor anywhere: only the cartoon is.
 import { XqcFace } from '../../../senses/avatar/XqcFace'
 import type { FaceMood, PoseInput } from '../../../senses/avatar/types'
-import { SENSES, handsOnGame } from '../../../sim/systems/senses'
+import { SENSES, handsPlaying } from '../../../sim/systems/senses'
 import type { Expr } from '../../../sim/systems/senses/types'
 import { MicBars } from '../../live/MicBars'
 import { calloutLine } from '../../say'
@@ -37,10 +37,10 @@ export default function FacecamBody({ cells }: BodyProps) {
   // Dead air: the "..." bubble (stream.md 9). A call-out fills the bubble with its line while it is on the air.
   const deadAir = live && v.silentSec >= SENSES.deadAirSec
   const called = calloutLine(s)
-  // A keyboard player's face drifts to bored unless they tap: once it has, say which keys fix it. Gone quiet while a
-  // game has the keys, say which key talks there.
+  // A keyboard player's face drifts to bored unless they tap: once it has, say which keys fix it. Gone quiet while
+  // playing a game that has the keys, say which key talks there.
   const hint = live && !v.config.camera && v.expr === 'bored'
-  const talkHint = deadAir && v.config.mic === 'off' && handsOnGame(s) !== null
+  const talkHint = deadAir && v.config.mic === 'off' && handsPlaying(s)
   const mood: FaceMood = v.expr === 'away' ? 'neutral' : v.expr
   const pose = v.expr === 'away' ? AWAY : v.config.camera ? cameraPose : undefined
   const talk = talking ? Math.max(level, v.config.mic === 'off' ? SAY_TALK : 0.2) : 0
