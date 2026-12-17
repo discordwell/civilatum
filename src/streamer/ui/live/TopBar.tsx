@@ -2,7 +2,7 @@
 // interest with its 20 line and where it is heading, money and its rate, the build, the minimized windows, the four
 // layouts, the senses, and the clock.
 import { useEffect, useRef, useState } from 'react'
-import { AUDIENCE, interestTarget } from '../../sim/systems/audience'
+import { AUDIENCE, floorOf, interestTarget } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
 import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
@@ -26,13 +26,18 @@ const BROKE_WARN_SEC = 60
 /** Hold a layout this long to save the current one into it, as a right-click does. */
 const HOLD_MS = 600
 
-/** Where interest is heading a second, now: toward the entertainment's target with the sim's 12 s lag. */
+/**
+ * Where interest is heading a second, now: toward the entertainment's target with the sim's 12 s lag; nowhere on a
+ * floor it cannot fall under. Day 1's reading grace only holds it up, so there it reads where interest goes the moment
+ * the grace ends, and a dull stream shows before it costs (verify-desk-w3e-r1: the bar read "55 +0.0/s" whatever was on
+ * air, and then interest fell 33 points in 9 s).
+ */
 export function interestRate(s: GameState): number {
   if (s.clock.phase !== 'live') return 0
   const a = s.audience
   const r = (interestTarget(a.ent) - a.interest) / AUDIENCE.interestTau
-  const floor = s.clock.day === 1 ? AUDIENCE.day1Floor : 0
-  return a.interest <= floor + 1e-6 && r < 0 ? 0 : r
+  if (a.interest > floorOf(s) + 1e-6 || r >= 0) return r
+  return s.clock.day === 1 && s.clock.sec < AUDIENCE.day1GraceSec ? r : 0
 }
 
 /** Seconds until the money runs out at the current net rate, or null when it is not running out. */

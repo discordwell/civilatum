@@ -4,6 +4,7 @@
 // come off). The words come from the key router itself, so they say what the key does, never a copy of the rule.
 import { onAir } from '../../sim/systems/desk'
 import { applyDeskAction } from '../../sim/systems/desk/layout'
+import type { DeskState, PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { shellKey } from '../keys'
 import type { KeyPress } from '../keys'
@@ -15,25 +16,40 @@ const ALT = MAC ? '⌥' : 'Alt '
 
 const altKey = (code: string): KeyPress => ({ code, key: code, alt: true })
 
-/** What Alt+Enter would do now, in a few words, or null when it would do nothing. */
-export function airWords(s: GameState): string | null {
-  const a = shellKey(altKey('Enter'), s)?.[0]
+/** The keys that move the window with the keys on or off stream now, the main one first, with what each does. */
+export interface AirKey {
+  key: '↵' | '⌫'
+  words: string
+}
+
+/** Where every window is: what a key changes when it moves something (a raise alone changes nothing seen). */
+const placesOf = (d: DeskState): string =>
+  JSON.stringify([d.frame, d.windows.map((w) => [w.id, w.rect, w.minimized, w.active])])
+
+/** The pane Alt+`code` would move on or off stream, or null when it moves nothing. Tried on a copy of the desk. */
+function moves(s: GameState, code: string): PaneId | null {
+  const a = shellKey(altKey(code), s)?.[0]
   if (!a || a.type !== 'desk/air') return null
-  const name = a.pane === 'facecam' ? 'your face' : paneTitle(a.pane, s).title
-  if (a.zone === 'off') return `take ${name} off air`
-  return (onAir(s.desk).panes[a.pane] ?? 0) > 0 ? `fill the stream with ${name}` : `put ${name} on air`
+  const desk = structuredClone(s.desk)
+  return applyDeskAction(desk, a) === null && placesOf(desk) !== placesOf(s.desk) ? a.pane : null
 }
 
 /**
- * Alt+Backspace's one press off air, offered where Alt+Enter would first fill: the focused window shows in part of the
- * stream (verify-keysplay-w3e-r2: from a half the words took two presses, fill and then off). Filling the frame,
- * Alt+Enter's own words say how it comes off.
+ * Alt+Enter's words when it would put the focused window on air or fill the stream with it, and Alt+Backspace's when
+ * it is on air: "off" beside Alt+Enter's, or the whole "take X off air" once Alt+Enter has nothing left to do (play-w3d:
+ * Alt+Enter fills and never empties, so a window filling the frame comes off with Alt+Backspace).
  */
-export function offKey(s: GameState): boolean {
-  const a = shellKey(altKey('Backspace'), s)?.[0]
-  const enter = shellKey(altKey('Enter'), s)?.[0]
-  const shown = a?.type === 'desk/air' && (onAir(s.desk).panes[a.pane] ?? 0) > 0
-  return shown && a.zone === 'off' && enter?.type === 'desk/air' && enter.zone !== 'off'
+export function airKeys(s: GameState): AirKey[] {
+  const enter = moves(s, 'Enter')
+  const off = moves(s, 'Backspace')
+  const pane = enter ?? off
+  if (!pane) return []
+  const name = pane === 'facecam' ? 'your face' : paneTitle(pane, s).title
+  const shown = (onAir(s.desk).panes[pane] ?? 0) > 0
+  const out: AirKey[] = []
+  if (enter) out.push({ key: '↵', words: shown ? `fill the stream with ${name}` : `put ${name} on air` })
+  if (off && shown) out.push({ key: '⌫', words: enter ? 'off' : `take ${name} off air` })
+  return out
 }
 
 /**
@@ -50,19 +66,17 @@ export function halfArrows(s: GameState): '←→' | '↑↓' | null {
 }
 
 export function AirHint({ s }: { s: GameState }) {
-  const words = s.clock.phase === 'live' ? airWords(s) : null
-  if (!words) return null
+  const keys = s.clock.phase === 'live' ? airKeys(s) : []
+  if (keys.length === 0) return null
   const half = halfArrows(s)
   return (
     <span className="sm-air-hint" data-air-hint>
-      <kbd className="sm-key">{`${ALT}↵`}</kbd>
-      <span className="w">{words}</span>
-      {offKey(s) && (
-        <>
-          <kbd className="sm-key">{`${ALT}⌫`}</kbd>
-          <span className="off">off</span>
-        </>
-      )}
+      {keys.map(({ key, words }) => (
+        <span key={key} className="k">
+          <kbd className="sm-key">{`${ALT}${key}`}</kbd>
+          <span className={words === 'off' ? 'off' : 'w'}>{words}</span>
+        </span>
+      ))}
       {half && (
         <>
           <kbd className="sm-key">{`${ALT}${half}`}</kbd>

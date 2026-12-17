@@ -3,6 +3,7 @@ import { act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, sp
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
 import { buildTo } from '../build'
+import { onAir } from '../desk'
 import { SENSES } from '../senses'
 import {
   AUDIENCE,
@@ -156,6 +157,27 @@ describe('interest', () => {
     expect(one.audience.deadSec).toBeCloseTo(15, 0)
   })
 
+  // play-w3d: on day 1 the empty frame took interest from 55 to the floor and viewers from 39,000 to 24,000 in 20 s,
+  // before a new player had read the screen.
+  it('gives day 1 time to read: an empty frame holds interest and viewers for 30 s, and only then do they fall', () => {
+    const s = newGame()
+    goLive(s)
+    const opened = { interest: s.audience.interest, viewers: s.audience.viewers }
+    expect(onAir(s.desk).share.empty).toBe(1)
+    playSec(s, AUDIENCE.day1GraceSec - 1)
+    expect(s.audience.interest).toBe(opened.interest)
+    expect(s.audience.viewers).toBeGreaterThan(opened.viewers * 0.98)
+    playSec(s, 20)
+    expect(s.audience.interest).toBeLessThan(opened.interest - 20)
+    const day2 = newGame()
+    playStream(day2)
+    nextDay(day2)
+    goLive(day2)
+    const open2 = day2.audience.interest
+    playSec(day2, 10)
+    expect(day2.audience.interest).toBeLessThan(open2 - 5) // only day 1 waits
+  })
+
   it('opens each day from how the last one closed: 55 on day 1, 30 after a dead stream', () => {
     const s = newGame()
     goLive(s)
@@ -240,8 +262,9 @@ describe('moments', () => {
   it('cost interest when a big one passes with no reaction', () => {
     const s = engagedLive()
     const control = engagedLive()
-    playSec(s, 5, talking)
-    playSec(control, 5, talking)
+    // Past day 1's reading grace, where interest cannot fall under where it opened.
+    playSec(s, AUDIENCE.day1GraceSec + 5, talking)
+    playSec(control, AUDIENCE.day1GraceSec + 5, talking)
     openMoment(s, { kind: 'near miss', valence: -1, size: 3 })
     const events = playSec(s, 3, talking)
     playSec(control, 3, talking)
@@ -258,6 +281,7 @@ describe('moments', () => {
 
   it('a bump never takes interest outside its range', () => {
     const s = engagedLive()
+    playSec(s, AUDIENCE.day1GraceSec, talking)
     bump(s, 500)
     expect(s.audience.interest).toBe(100)
     bump(s, -500)

@@ -13,9 +13,9 @@ import { cue } from '../audio/engine'
 import { Icon } from '../icons'
 import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
-import { CallLayer } from '../windows/call/CallLayer'
-import { FrameEmpty, FrameOutline, frameIsEmpty } from './Frame'
-import { inBox, movedFrame, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
+import { CallLayer, edgeTagsShown } from '../windows/call/CallLayer'
+import { FrameEmpty, FrameOutline } from './Frame'
+import { faceBox, frameIsEmpty, inBox, movedFrame, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
 import { KeysHint } from './KeysHint'
 import { Toasts } from './Toasts'
@@ -265,9 +265,13 @@ export function Desk() {
       return { ...b, x: carried.at.x - carried.grab.x, y: carried.at.y - carried.grab.y }
     }
     if (resizing && resizing.win === w.id && action?.type === 'desk/resize') return rectPx(action.rect)
-    return rectPx(w.rect)
+    return (isFace(w) && faceBox(d)) || rectPx(w.rect)
   }
 
+  // While tags sit on the frame's bottom edge, the windows on air along that edge end above them.
+  const tagged = s.clock.phase === 'live' && edgeTagsShown(s)
+  const aboveTags = (w: DeskWindow): boolean =>
+    tagged && w.rect.r + w.rect.h === d.frame.r + d.frame.h && (air.panes[w.active] ?? 0) > 0
   const frameShown = drag?.kind === 'frame' ? frameRectOf(drag) : d.frame
   const menuWin = menu ? d.windows.find((w) => w.id === menu.win) : undefined
 
@@ -277,7 +281,7 @@ export function Desk() {
       className={`sm-desk${carried ? ' dragging' : ''}${moved >= 3 ? ' layout' : ''}${drag ? ' busy' : ''}`}
       onPointerDown={() => setMenu(null)}
     >
-      {frameIsEmpty(air) && <FrameEmpty frame={d.frame} day={s.clock.day} />}
+      {frameIsEmpty(air) && <FrameEmpty s={s} />}
       {visible.map((w) => (
         <Win
           key={w.id}
@@ -289,6 +293,7 @@ export function Desk() {
           onAirCells={air.panes[w.active] ?? 0}
           carried={carried !== null && !carried.tab && carried.win === w.id}
           resizing={resizing?.win === w.id}
+          aboveTags={aboveTags(w)}
           handlers={handlers}
         />
       ))}

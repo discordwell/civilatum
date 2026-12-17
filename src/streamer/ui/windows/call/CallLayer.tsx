@@ -1,16 +1,18 @@
 // Over the stream frame, for the whole live stream: the guest's call tile and their lines while they are on call, and
-// their goodbye a moment after (inside the frame, so it is part of the broadcast); the tags on the frame's bottom
-// edge that track what the mail has put on the stream (a sponsor's deal, the meter that brings the next guest); and
-// the inbox's private toasts. A guest's arrival and the call's end are alerts in the frame's own stack (alerts.tsx).
+// their goodbye a moment after, with the stream's alerts under them, in the frame's overlay column down one side edge
+// (inside the frame, so they are part of the broadcast); the tags on the frame's bottom edge that track what the mail
+// has put on the stream (a sponsor's deal, the meter that brings the next guest); and the inbox's private toasts. A guest's arrival and the call's end are alerts in the frame's own stack (alerts.tsx).
 // The desk mounts it once; everything it draws comes from the sim, and every answer it offers is an action. The Say
 // box's reply to an open line is the box's own (ui/say.ts), read from the same sim.
 import { GUESTS, VISIT_TEXT } from '../../../content/mail'
 import type { GuestId, GuestSaid } from '../../../content/mail'
 import { CLOCK, clockLabel } from '../../../sim/systems/clock'
-import { camCorner, rectPx } from '../../../sim/systems/desk'
+import { rectPx } from '../../../sim/systems/desk'
 import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
+import { StreamAlerts, useStreamAlerts } from '../../desk/Frame'
+import { CALL_PX, alertsBeside, edgeColumn } from '../../desk/geometry'
 import { fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
 import { act } from '../../store'
@@ -20,12 +22,6 @@ import { waitingInvite } from './invite'
 import { InviteCard } from './InviteCard'
 import { useMailToasts } from './toasts'
 import './call.css'
-
-const TILE_W = 176
-const TILE_H = 64
-const LINE_W = 300
-const LINE_MIN = 236
-const GAP = 8
 
 function Tile({ guest, speaking, gone = false }: { guest: GuestId; speaking: boolean; gone?: boolean }) {
   const g = GUESTS[guest]
@@ -46,34 +42,14 @@ function Tile({ guest, speaking, gone = false }: { guest: GuestId; speaking: boo
   )
 }
 
-type Box = { x: number; y: number; width: number; height: number }
-
-/** The tiles hang under the cam corner, at the frame's right edge. */
-const tilesTop = (s: GameState, frame: Box): number => {
-  const cam = rectPx(camCorner(s.desk.frame))
-  return cam.y + cam.height - frame.y + GAP
-}
-
-/** A line's bubble sits left of the tiles; in a frame too narrow for that, under them. */
-function linePlace(frame: Box): { width: number; under: boolean } {
-  const beside = frame.width - TILE_W - 3 * GAP
-  return beside >= LINE_MIN
-    ? { width: Math.min(LINE_W, beside), under: false }
-    : { width: Math.min(LINE_W, frame.width - 2 * GAP), under: true }
-}
-
 /** The open line: the guest's words (the broadcast hears them), and under them the ways to answer (only you see). */
-function Line({ s, place }: { s: GameState; place: { width: number; under: boolean } }) {
+function Line({ s }: { s: GameState }) {
   const line = openLine(s)
   if (!line || !line.def.ask) return null
   const g = GUESTS[line.guest]
   const left = Math.max(0, line.until - s.clock.sec)
   return (
-    <div
-      className={`sm-call-line${place.under ? ' under' : ''}`}
-      style={{ ['--ring' as string]: g.color, width: place.width }}
-      data-line={line.line}
-    >
+    <div className="sm-call-line" style={{ ['--ring' as string]: g.color }} data-line={line.line}>
       {line.def.setup && <p className="setup">you: {line.def.setup}</p>}
       <p className="said">
         <b>{g.id}</b> {line.def.text}
@@ -94,35 +70,30 @@ function Line({ s, place }: { s: GameState; place: { width: number; under: boole
   )
 }
 
-/** One guest, one tile (user, 2026-12-15: "It doesn't have to be both at once."), with their open line beside it. */
-function OnCall({ s, frame }: { s: GameState; frame: Box }) {
+/**
+ * One guest, one tile (user, 2026-12-15: "It doesn't have to be both at once."), with their open line under it, all in
+ * the frame's overlay column.
+ */
+function OnCall({ s }: { s: GameState }) {
   const v = s.guests.visit!
   const line = openLine(s)
   return (
-    <div className="sm-call" style={{ top: tilesTop(s, frame), right: GAP }}>
+    <div className="sm-call">
       <span className="sm-call-left">{VISIT_TEXT.left.replace('{sec}', fmtTimer(v.endsAt - s.clock.sec))}</span>
-      <div className="sm-call-slot" style={{ top: 22 }}>
-        <Tile guest={v.guest} speaking={line !== null} />
-        {line && <Line s={s} place={linePlace(frame)} />}
-      </div>
+      <Tile guest={v.guest} speaking={line !== null} />
+      {line && <Line s={s} />}
     </div>
   )
 }
 
-/** The call just ended: the tile stays a moment with the guest's goodbye beside it (or under). */
-function Farewell({ s, frame, bye }: { s: GameState; frame: Box; bye: GuestSaid }) {
-  const place = linePlace(frame)
+/** The call just ended: the tile stays a moment with the guest's goodbye under it. */
+function Farewell({ bye }: { bye: GuestSaid }) {
   const g = GUESTS[bye.guest]
   return (
-    <div className="sm-call" style={{ top: tilesTop(s, frame), right: GAP }} data-farewell>
+    <div className="sm-call" data-farewell>
       <span className="sm-call-left">{VISIT_TEXT.alertLeave}</span>
-      <div className="sm-call-slot" style={{ top: 22 }}>
-        <Tile guest={bye.guest} speaking={false} gone />
-      </div>
-      <div
-        className={`sm-call-line bye${place.under ? ' under' : ''}`}
-        style={{ width: place.width, top: place.under ? 22 + TILE_H + GAP : 22, ['--ring' as string]: g.color }}
-      >
+      <Tile guest={bye.guest} speaking={false} gone />
+      <div className="sm-call-line bye" style={{ ['--ring' as string]: g.color }}>
         <p className="said" data-line={bye.id}>
           <b>{g.id}</b> {bye.text}
         </p>
@@ -130,6 +101,15 @@ function Farewell({ s, frame, bye }: { s: GameState; frame: Box; bye: GuestSaid 
     </div>
   )
 }
+
+/** The guest meter's tag shows once the meter matters, while no guest is on call. */
+const meterShown = (s: GameState): boolean => !s.guests.visit && (s.guests.meter >= 25 || s.guests.invite !== 'none')
+
+/**
+ * Whether any tag is on the frame's bottom edge: the windows on air along that edge then end above the tags, so a tag
+ * lies over no footer, prompt or button (play-w3d: a sponsor's tag lay over the terminal's prompt footer).
+ */
+export const edgeTagsShown = (s: GameState): boolean => s.inbox.deals.length > 0 || meterShown(s)
 
 /** The tags on the frame's bottom edge: the mail's deals with their clocks, and the guest meter once it matters. */
 function EdgeTags({ s }: { s: GameState }) {
@@ -144,8 +124,7 @@ function EdgeTags({ s }: { s: GameState }) {
         <DealLine s={s} deal={d} compact />
       </span>,
     )
-  const meter = !g.visit && (g.meter >= 25 || g.invite !== 'none')
-  if (meter) {
+  if (meterShown(s)) {
     const word =
       g.invite === 'sent'
         ? VISIT_TEXT.meterSent.replace('{left}', fmtTimer(inviteLeft(s)))
@@ -165,7 +144,12 @@ function EdgeTags({ s }: { s: GameState }) {
     )
   }
   if (tags.length === 0) return null
-  return <div className="sm-edge-tags">{tags}</div>
+  // One row, however many tags (call.css): a tag too long for its share cuts its words on purpose.
+  return (
+    <div className="sm-edge-tags" data-nofit>
+      {tags}
+    </div>
+  )
 }
 
 /** Seconds left on the guest's email. */
@@ -177,11 +161,32 @@ function inviteLeft(s: GameState): number {
 
 export function CallLayer({ s }: { s: GameState }) {
   useMailToasts()
+  const alerts = useStreamAlerts()
   const f = rectPx(s.desk.frame)
   const bye = farewell(s)
+  const col = edgeColumn(s.desk, s.guests.visit !== null || bye !== null)
+  const callPx = s.guests.visit ? (openLine(s) ? CALL_PX.line : CALL_PX.tile) : bye ? CALL_PX.bye : 0
+  const beside = alertsBeside(s.desk, col, callPx)
   return (
     <div className="sm-call-layer" style={{ left: f.x, top: f.y, width: f.width, height: f.height }} data-call-layer>
-      {s.guests.visit ? <OnCall s={s} frame={f} /> : bye && <Farewell s={s} frame={f} bye={bye} />}
+      {/* The overlay column: the guest's call, then the stream's alerts, docked down one side edge of the frame. */}
+      <div
+        className={`sm-edge-col ${col.side}`}
+        style={{ left: col.x - f.x, top: col.y - f.y, width: col.width, maxHeight: col.height }}
+        data-edge-col={col.side}
+      >
+        {s.guests.visit ? <OnCall s={s} /> : bye && <Farewell bye={bye} />}
+        {!beside && <StreamAlerts alerts={alerts} />}
+      </div>
+      {beside && (
+        <div
+          className={`sm-edge-col ${col.side}`}
+          style={{ left: beside.x - f.x, top: beside.y - f.y, width: beside.width }}
+          data-alerts-beside
+        >
+          <StreamAlerts alerts={alerts} />
+        </div>
+      )}
       <EdgeTags s={s} />
       <InviteCard s={s} frame={f} />
     </div>

@@ -50,6 +50,14 @@
 .sm-win.focus {
   box-shadow: var(--sm-shadow-focus), var(--sm-highlight);
 }
+/* On air along the frame's bottom edge while its tags sit there (call.css .sm-edge-tags, 8 px into the cells): the
+   window ends above them, so no tag lies over its footer. */
+.sm-win-slot > .sm-win {
+  transition: bottom var(--sm-snap-ms) var(--sm-ease);
+}
+.sm-win-slot.above-tags > .sm-win {
+  bottom: 10px;
+}
 .sm-win-slot.carried .sm-win {
   opacity: 0.94;
   transform: scale(1.02);
@@ -464,6 +472,16 @@
   font-weight: 500;
   max-width: 30ch;
 }
+/* Day 1: how long chat waits for the show, under the keys lesson. */
+.sm-frame-empty p.wait {
+  margin-top: 16px;
+  color: var(--sm-text-3);
+  font-size: var(--t-14);
+}
+.sm-frame-empty p.wait b {
+  color: var(--sm-text);
+  font-variant-numeric: tabular-nums;
+}
 
 .sm-frame {
   position: absolute;
@@ -735,14 +753,14 @@
   box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.6);
 }
 
-/* ---------- day 1's keys hint, beside the frame ---------- */
+/* ---------- day 1's keys hint: in the empty frame, then in free cells beside it ---------- */
 .sm-hint {
   position: absolute;
   z-index: 300; /* over the windows, under a carried window and what says where it will land */
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 30px 10px 12px;
+  padding: 10px 24px 10px 10px;
   border-radius: 10px;
   background: rgba(16, 26, 30, 0.97);
   box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 61, 74, 0.35);
@@ -771,11 +789,18 @@
 .sm-hint.done::before {
   border-color: rgba(79, 224, 164, 0.45);
 }
+/* In the empty frame, in the flow under its words: no notch, and it takes clicks (the frame's words do not). */
+.sm-hint.in-frame {
+  position: relative;
+  z-index: auto;
+  margin-top: 26px;
+  pointer-events: auto;
+}
 .sm-hint-line {
   display: grid;
   grid-template-columns: 64px 1fr 14px;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 26px;
   color: var(--sm-text);
   font-size: var(--t-12);
@@ -878,6 +903,13 @@
   color: var(--sm-text-2);
   font-size: var(--t-11);
   overflow-wrap: anywhere;
+}
+/* At the top of chat, in its flow: the log below gives up its oldest lines while these show. */
+.sm-toasts.in-chat {
+  position: relative;
+  z-index: auto;
+  flex: none;
+  margin: 6px 8px 0;
 }
 /* Over the top bar, when the frame leaves no room on the desk: the newest toast, as wide as its words and two lines at
    most, above the bar's glass (z 2000). */

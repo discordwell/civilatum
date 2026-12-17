@@ -10,7 +10,7 @@ import type { GameState } from '../../sim/types'
 import { liveKey } from '../keys'
 import type { KeyPress } from '../keys'
 import { paneOfKey } from '../panes'
-import { AirHint, airWords, halfArrows, offKey } from './AirHint'
+import { AirHint, airKeys, halfArrows } from './AirHint'
 
 function live(): GameState {
   const s = createGame(3)
@@ -27,19 +27,25 @@ const press = (s: GameState, code: string): void => {
 const held = (s: GameState, pane: PaneId): number =>
   (onAir(s.desk).panes[pane] ?? 0) / (s.desk.frame.w * s.desk.frame.h)
 
+/** The words for each key, as the edge shows them. */
+const said = (s: GameState): string[] => airKeys(s).map((k) => `${k.key} ${k.words}`)
+
 describe('the on-air words', () => {
-  it('say, for a tool Alt+digit only focused, how Alt+Enter puts it on stream and then takes it off', () => {
+  // play-w3d: Alt+Enter on a window that already filled the frame took it off air and left the frame empty.
+  it('say, for a tool Alt+digit only focused, how Alt+Enter puts it on stream and Alt+Backspace takes it off', () => {
     const s = live()
     press(s, 'Digit4')
     expect(held(s, 'term:1')).toBe(0)
-    expect(airWords(s)).toBe('put claude 1 on air')
+    expect(said(s)).toEqual(['↵ put claude 1 on air'])
     press(s, 'Enter')
     expect(held(s, 'term:1')).toBeGreaterThan(0.8)
-    expect(airWords(s)).toBe('take claude 1 off air')
+    expect(said(s)).toEqual(['⌫ take claude 1 off air'])
     press(s, 'Enter')
+    expect(held(s, 'term:1')).toBeGreaterThan(0.8) // Alt+Enter never empties the frame
+    press(s, 'Backspace')
     expect(held(s, 'term:1')).toBe(0)
     press(s, 'Digit1')
-    expect(airWords(s)).toBe('put Chat on air')
+    expect(said(s)).toEqual(['↵ put Chat on air'])
   })
 
   it('say a game half on stream fills it, and Alt+Enter does', () => {
@@ -50,7 +56,7 @@ describe('the on-air words', () => {
     const half = held(s, 'gacha')
     expect(half).toBeGreaterThan(0.3)
     expect(half).toBeLessThan(0.6)
-    expect(airWords(s)).toBe('fill the stream with Gacha Gamblor')
+    expect(said(s)).toEqual(['↵ fill the stream with Gacha Gamblor', '⌫ off'])
     press(s, 'Enter')
     expect(held(s, 'gacha')).toBeGreaterThan(0.8)
   })
@@ -72,11 +78,11 @@ describe('the on-air words', () => {
     press(s, 'Enter')
     press(s, 'Digit0') // the face fills the frame
     expect(held(s, 'term:1')).toBe(0)
-    expect(airWords(s)).toBe('put claude 1 on air')
+    expect(said(s)).toEqual(['↵ put claude 1 on air'])
     press(s, 'Enter')
     expect(held(s, 'term:1')).toBeGreaterThan(0.8)
     expect(windowOf(s.desk, 'facecam')!.rect).toEqual(camCorner(s.desk.frame))
-    expect(airWords(s)).toBe('take claude 1 off air')
+    expect(said(s)).toEqual(['⌫ take claude 1 off air'])
   })
 
   // verify-keysplay-w3e-r1: "⌥←→ half" was offered for the inbox, Overlock and the Roblox window, too wide for the
@@ -103,14 +109,14 @@ describe('the on-air words', () => {
       for (const k of keys) press(s, k)
       const pane = s.desk.focus
       press(s, 'Enter')
-      expect(airWords(s)).toMatch(/^take .* off air$/)
-      press(s, 'Enter')
+      expect(said(s)[0]).toMatch(/^⌫ take .* off air$/)
+      press(s, 'Backspace')
       expect(held(s, pane)).toBe(0)
-      expect(airWords(s)).toMatch(/^put .* on air$/)
+      expect(said(s)[0]).toMatch(/^↵ put .* on air$/)
     }
   })
 
-  it('name what Alt+Enter then does, for every window of every live fixture', () => {
+  it('name what their first key then does, for every window of every live fixture', () => {
     for (const name of ['midRun', 'lateRun', 'playtest'] as const) {
       const base = fixtureState(name, 7)
       for (let digit = 1; digit <= 9; digit++) {
@@ -119,10 +125,11 @@ describe('the on-air words', () => {
         if (s.desk.focus !== paneOfKey(digit)) continue // not on this desk
         for (let round = 0; round < 3; round++) {
           const pane = s.desk.focus // a window taken off with nowhere to go minimizes, and the keys move on
-          const words = airWords(s)!
-          press(s, 'Enter')
-          const at = `${name}, ${pane}, round ${round}: ${words}`
-          if (words.startsWith('take')) expect(held(s, pane), at).toBe(0)
+          const first = airKeys(s)[0]
+          if (!first) break
+          press(s, first.key === '↵' ? 'Enter' : 'Backspace')
+          const at = `${name}, ${pane}, round ${round}: ${first.key} ${first.words}`
+          if (first.key === '⌫') expect(held(s, pane), at).toBe(0)
           else expect([windowOf(s.desk, pane)!.rect, held(s, pane) > 0], at).toEqual([s.desk.frame, true])
           expect(deskProblems(s.desk), at).toEqual([])
         }
@@ -136,15 +143,13 @@ describe('the on-air words', () => {
     press(s, 'Digit1')
     press(s, 'ArrowLeft')
     expect(held(s, 'chat')).toBeGreaterThan(0.3)
-    expect(airWords(s)).toBe('fill the stream with Chat')
-    expect(offKey(s)).toBe(true)
+    expect(said(s)).toEqual(['↵ fill the stream with Chat', '⌫ off'])
     expect(renderToStaticMarkup(<AirHint s={s} />)).toMatch(/<kbd class="sm-key">(⌥|Alt )⌫<\/kbd><span class="off">off<\/span>/)
     press(s, 'Backspace')
     expect(held(s, 'chat')).toBe(0)
-    expect(offKey(s)).toBe(false) // off air: Alt+Enter's "put ... on air" is the one way
+    expect(said(s)).toEqual(['↵ put Chat on air']) // off air: Alt+Enter's is the one way
     press(s, 'Digit1')
     press(s, 'Enter')
-    expect(airWords(s)).toBe('take Chat off air')
-    expect(offKey(s)).toBe(false) // filling the frame: Alt+Enter's own words say it
+    expect(said(s)).toEqual(['⌫ take Chat off air']) // filling the frame: Alt+Backspace's is the one way
   })
 })

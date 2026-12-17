@@ -6,6 +6,7 @@ import { rectPx, windowOf } from '../../sim/systems/desk'
 import type { Rect } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { pickTitle } from '../../content/titles'
+import { pick } from '../../sim/rng'
 import { liveKey } from '../keys'
 import { toastFor } from '../toasts'
 import { BAR_PX, meets } from './geometry'
@@ -140,44 +141,40 @@ describe("day 1's keys lesson", () => {
     expect(hintLines(s).map((l) => l.done)).toEqual([true, true])
   })
 
-  it('sits beside the frame, outside it, or not at all', () => {
-    const s = live()
-    const at = hintSpot(s)!
-    expect(at.side).toBe('right')
-    expect(at.x).toBeGreaterThan(rectPx(s.desk.frame).x + rectPx(s.desk.frame).width)
-    s.desk.frame = { c: 0, r: 0, w: 12, h: 8 }
-    expect(hintSpot(s)).toBeNull()
-  })
-
-  /** The title bars the card covers, by the window's active pane. */
-  const barsUnder = (s: GameState): string[] => {
+  /** The windows the card would lie over, by their active pane, and whether it meets the frame. */
+  const under = (s: GameState): { panes: string[]; frame: boolean } => {
     const card = { ...hintSpot(s)!, ...HINT_SIZE }
-    return s.desk.windows
-      .filter((w) => !w.minimized && meets(card, { ...rectPx(w.rect), height: BAR_PX }))
-      .map((w) => w.active)
+    return {
+      panes: s.desk.windows.filter((w) => !w.minimized && meets(card, rectPx(w.rect))).map((w) => w.active),
+      frame: meets(card, rectPx(s.desk.frame)),
+    }
   }
 
-  // Regressions: with the inbox open on day 1, the card sat over the inbox's second row (verify-events-w3c-r2); moved
-  // off the inbox, over the terminal's title bar, the window its "Code beside it" points at (verify-polish-w3e-r1);
-  // then at the frame's bottom, over the eighth row of a day-1 list whose mail was about to lapse (verify-polish-w3e-r2).
-  it('covers no part of an open inbox and no title bar, and waits while the inbox fills its side', () => {
+  // play-w3d: beside the frame a third of the way down, the card lay over the terminal's log and hid the agent's
+  // output. Earlier rounds moved it off an open inbox's rows (verify-events-w3c-r2, verify-polish-w3e-r2) and off a
+  // title bar (verify-polish-w3e-r1); it now lies over no window at all.
+  it('floats only in free cells beside the frame, in the cells Gacha left once it is on stream', () => {
     const s = live()
-    const third = hintSpot(s)!.y
-    expect(barsUnder(s)).toEqual([])
-    dispatch(s, { type: 'desk/show', pane: 'inbox' }) // Alt+9: the inbox's home, every height beside the frame
-    expect(hintSpot(s)).toBeNull()
-    windowOf(s.desk, 'inbox')!.minimized = true
-    expect(hintSpot(s)!.y).toBe(third) // a third of the way down again
+    expect(hintSpot(s)).toBeNull() // the default desk has no free cells: the empty frame holds the card
+    alt(s, 'Digit2')
+    const at = hintSpot(s)!
+    expect(under(s)).toEqual({ panes: [], frame: false })
+    expect(at.side).toBe('right') // touching the frame, the notch pointing at it
+    alt(s, 'Digit9') // the inbox opens over the desk's right half, above chat's Say box: the card leaves its rows
+    expect(hintSpot(s)).not.toEqual(at)
+    if (hintSpot(s)) expect(under(s)).toEqual({ panes: [], frame: false })
+    alt(s, 'Digit9')
+    expect(hintSpot(s)).toEqual(at)
   })
 
-  it("sits at a height clear of an open inbox and every title bar when the frame's side has one", () => {
-    const s = live()
-    dispatch(s, { type: 'desk/show', pane: 'inbox' })
-    const win = windowOf(s.desk, 'inbox')!
-    win.rect = { c: 6, r: 0, w: 6, h: 4 } // the desk's top right, over the terminal and chat's top
-    const at = hintSpot(s)!
-    expect(meets({ ...at, ...HINT_SIZE }, rectPx(win.rect))).toBe(false)
-    expect(barsUnder(s)).toEqual([])
-    expect(at.x).toBeGreaterThan(rectPx(s.desk.frame).x + rectPx(s.desk.frame).width)
+  it('never lies over a window or the frame, however the desk is arranged', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = live()
+      const dice = { rng: seed }
+      for (let i = 0; i < 12; i++) {
+        alt(s, pick(dice, ['Digit2', 'Digit3', 'Digit4', 'Digit9', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'KeyM']))
+        if (hintSpot(s)) expect(under(s)).toEqual({ panes: [], frame: false })
+      }
+    }
   })
 })

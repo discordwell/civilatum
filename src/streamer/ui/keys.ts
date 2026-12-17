@@ -4,8 +4,8 @@
 // The one bare letter taken is T while a game has the keys: there no letter is chat's, and T calls out.
 // Screens outside the live stream listen for their own keys.
 import { useEffect, useRef } from 'react'
-import { onAir, windowOf } from '../sim/systems/desk'
-import type { PaneId, PresetSlot, Rect, Zone } from '../sim/systems/desk/types'
+import { windowOf } from '../sim/systems/desk'
+import type { PaneId, PresetSlot, Zone } from '../sim/systems/desk/types'
 import { handsOnGame } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
 import { installAudio, toggleMute } from './audio/engine'
@@ -31,8 +31,6 @@ const ARROW_ZONE: Partial<Record<string, Zone>> = {
   ArrowUp: 'top',
   ArrowDown: 'bottom',
 }
-
-const same = (a: Rect, b: Rect): boolean => a.c === b.c && a.r === b.r && a.w === b.w && a.h === b.h
 
 /** The window keys and the face keys, as actions. Null when the key is none of them. */
 export function shellKey(k: KeyPress, s: GameState): Action[] | null {
@@ -63,14 +61,11 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   // every bare key is the build's, and the email's 60 s ran out unseen. Null when none waits: the key is not ours.
   if ((k.code === 'KeyY' || k.code === 'KeyN') && !k.shift) return answerInvite(s, k.code === 'KeyY')
   const focused = windowOf(d, d.focus)
-  if (k.code === 'Enter' || k.code === 'NumpadEnter') {
-    if (!focused) return []
-    // (verify-keysplay-w3e-r1) A window that fills the frame under the face (Alt+0) is not on air: viewers see none of
-    // it, so Alt+Enter puts it there instead of taking it off unseen.
-    const fills = same(focused.rect, d.frame) && !focused.minimized && (onAir(d).panes[d.focus] ?? 0) > 0
-    return [{ type: 'desk/air', pane: d.focus, zone: fills ? 'off' : 'fill' }]
-  }
-  // (verify-keysplay-w3e-r2) Off air in one press from a half or a corner too, where Alt+Enter first fills.
+  // (play-w3d) Alt+Enter fills the frame with the focused window and never empties it: after Alt+8 had filled the
+  // frame with the build, Alt+Enter, pressed to fill it, took the build off air and left the frame empty. On a window
+  // that fills the frame already it does nothing; under the face (Alt+0) it brings the window out (air() does).
+  if (k.code === 'Enter' || k.code === 'NumpadEnter') return focused ? [{ type: 'desk/air', pane: d.focus, zone: 'fill' }] : []
+  // (verify-keysplay-w3e-r2) Off air is Alt+Backspace, in one press from the whole frame, a half or a corner.
   if (k.code === 'Backspace') return focused ? [{ type: 'desk/air', pane: d.focus, zone: 'off' }] : []
   const zone = ARROW_ZONE[k.code]
   if (zone) return [{ type: 'desk/air', pane: d.focus, zone }]

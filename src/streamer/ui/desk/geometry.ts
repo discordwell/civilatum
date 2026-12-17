@@ -2,8 +2,8 @@
 // on, which of the frame's nine zones is under the pointer, how an edge drag resizes in whole cells. Pure, so the
 // rules are tested; where things land is always the sim's call (see preview()).
 import { dispatch } from '../../sim/core'
-import { COLS, ROWS, rectPx } from '../../sim/systems/desk'
-import type { DeskAction, DeskState, Rect, Zone } from '../../sim/systems/desk/types'
+import { COLS, ROWS, onAir, rectPx } from '../../sim/systems/desk'
+import type { DeskAction, DeskState, OnAir, Rect, Zone } from '../../sim/systems/desk/types'
 import { GRID_PX } from '../../sim/systems/desk/tuning'
 import type { GameState } from '../../sim/types'
 
@@ -71,8 +71,128 @@ export function zoneBoxes(frame: Rect): { zone: Zone; box: Box }[] {
   return out
 }
 
+/** The frame shows dead pixels and nothing but (at most) the facecam: it says "This is streaming." */
+export const frameIsEmpty = (air: OnAir): boolean =>
+  air.cells.empty > 0 && Object.keys(air.panes).every((p) => p === 'facecam')
+
 /** Height of a title bar. */
 export const BAR_PX = 32
+/** Between a title bar and the facecam drawn under it. */
+const FACE_GAP = 4
+
+/**
+ * Where the facecam is drawn, in stage pixels: its cells, less the strip along its top where the title bar of a window
+ * under it lies, so that bar shows whole and takes its clicks (play-w3d: the face covered Gacha Gamblor's title bar and
+ * logo, and a click on that bar hit the face). Its cells, and so what is on air, stay the sim's. Filling the frame
+ * (just chatting) it covers everything under it anyway. Null when it is minimized.
+ */
+export function faceBox(d: DeskState): Box | null {
+  const face = d.windows.find((w) => w.tabs[0] === 'facecam')
+  if (!face || face.minimized) return null
+  const b = rectPx(face.rect)
+  const F = d.frame
+  if (face.rect.c === F.c && face.rect.r === F.r && face.rect.w === F.w && face.rect.h === F.h) return b
+  let top = b.y
+  for (const w of d.windows) {
+    if (w === face || w.minimized) continue
+    const bar = { ...rectPx(w.rect), height: BAR_PX }
+    if (bar.y >= b.y && bar.y < b.y + BAR_PX && meets(bar, b)) top = Math.max(top, bar.y + BAR_PX + FACE_GAP)
+  }
+  return { ...b, y: top, height: b.y + b.height - top }
+}
+
+/** The overlay column's inset from the frame's edges. */
+const COLUMN_GAP = 8
+
+/** Stage pixels two boxes share. */
+const areaOf = (a: Box, b: Box): number =>
+  Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+
+export interface Column extends Box {
+  side: 'left' | 'right'
+}
+
+/** How far down the column its contents usually reach: the guest's call with an open line, or two alerts. */
+const COLUMN_REACH = { call: 330, alerts: 120 }
+
+/**
+ * The frame's overlay column, in stage pixels: where what the stream lays over the frame docks (the guest's call, the
+ * stream's alerts), two cells wide, the facecam's width, down a side edge of the frame from under the title bars along
+ * its top, or from under the facecam where it sits in that column. It goes on the facecam's side, unless the other
+ * covers clearly fewer pixels of the terminals on air (by a tenth of what it holds) within the reach of what it holds
+ * (play-w3d: the call tile sat in the middle of the frame over the code the guest's visit asks the player to show).
+ */
+export function edgeColumn(d: DeskState, call = false): Column {
+  const f = rectPx(d.frame)
+  const width = Math.min(rectPx({ c: 0, r: 0, w: 2, h: 1 }).width, f.width - 2 * COLUMN_GAP)
+  const panes = onAir(d).panes
+  const code = d.windows.filter((w) => !w.minimized && w.active.startsWith('term:') && (panes[w.active] ?? 0) > 0)
+  const face = faceBox(d)
+  const at = (side: 'left' | 'right'): Column => {
+    const x = side === 'right' ? f.x + f.width - COLUMN_GAP - width : f.x + COLUMN_GAP
+    let y = f.y + BAR_PX + COLUMN_GAP
+    // Under a facecam in the column's top half; one filling the frame (just chatting) it lies over.
+    const inTop = face && face.height < f.height / 2 && face.y < f.y + f.height / 2
+    if (inTop && face.x < x + width && x < face.x + face.width) y = Math.max(y, face.y + face.height + COLUMN_GAP)
+    return { side, x, y, width, height: f.y + f.height - COLUMN_GAP - y }
+  }
+  const reach = call ? COLUMN_REACH.call : COLUMN_REACH.alerts
+  const covers = (b: Column): number =>
+    code.reduce((n, w) => n + areaOf({ ...b, height: Math.min(b.height, reach) }, rectPx(w.rect)), 0)
+  const faceLeft = face !== null && face.x + face.width / 2 < f.x + f.width / 2
+  const [home, other] = faceLeft ? [at('left'), at('right')] : [at('right'), at('left')]
+  const col = covers(other) + 0.1 * width * reach < covers(home) ? other : home
+  // (verify-desk-w3e-r1) Under a game's header when that covers no more code: the column lay over Gacha Gamblor's logo.
+  const y = underHeaders(d, col)
+  const lower = { ...col, y, height: f.y + f.height - COLUMN_GAP - y }
+  return y > col.y && covers(lower) <= covers(col) ? lower : col
+}
+
+/** The games, whose header (logo, HUD) sits at their top left, under the title bar. */
+const GAMES = new Set(['gacha', 'overlock', 'roblox'])
+/** A game's header: Gacha Gamblor's logo at its largest, the build's HUD, Overlock's score. */
+const HEADER = { width: 330, height: 96 }
+
+/** Where a box whose top edge lies in the header of a game on air would start under it: `b.y` when it lies in none. */
+function underHeaders(d: DeskState, b: Box): number {
+  const panes = onAir(d).panes
+  let y = b.y
+  for (const w of d.windows) {
+    if (w.minimized || !GAMES.has(w.active) || !(panes[w.active] ?? 0)) continue
+    const r = rectPx(w.rect)
+    const header = { x: r.x, y: r.y, width: Math.min(r.width, HEADER.width), height: BAR_PX + HEADER.height }
+    if (meets(header, { ...b, height: 1 })) y = Math.max(y, header.y + header.height + COLUMN_GAP)
+  }
+  return y
+}
+
+/** How tall the call in the overlay column is, by what it shows (CallLayer): its tile, and its open line or goodbye. */
+export const CALL_PX = { tile: 96, line: 330, bye: 170 }
+/** Two stacked alerts (Frame.tsx). */
+export const ALERTS_PX = 112
+
+/**
+ * Where the stream's alerts stack while the column holds a call `callPx` tall: under it, in the column's flow (null),
+ * unless there they would lie over a terminal on air or run out of the frame; then beside the column, toward the
+ * frame's middle, from its top or under a game's header there, when that is inside the frame and clear of every
+ * terminal (verify-desk-w3e-r1: in the Show and build layout two donations stacked under the guest's line lay over
+ * claude 1's title bar and header).
+ */
+export function alertsBeside(d: DeskState, col: Column, callPx: number): Box | null {
+  if (callPx === 0) return null
+  const f = rectPx(d.frame)
+  const panes = onAir(d).panes
+  const code = d.windows.filter((w) => !w.minimized && w.active.startsWith('term:') && (panes[w.active] ?? 0) > 0)
+  const clear = (b: Box): boolean => code.every((w) => !meets(b, rectPx(w.rect)))
+  const under = { x: col.x, y: col.y + callPx + COLUMN_GAP, width: col.width, height: ALERTS_PX }
+  if (clear(under) && under.y + under.height <= f.y + f.height - COLUMN_GAP) return null
+  const x = col.side === 'right' ? col.x - COLUMN_GAP - col.width : col.x + col.width + COLUMN_GAP
+  const beside = { x, y: underHeaders(d, { x, y: col.y, width: col.width, height: 1 }), width: col.width, height: ALERTS_PX }
+  const inside = x >= f.x + COLUMN_GAP && x + col.width <= f.x + f.width - COLUMN_GAP && beside.y + ALERTS_PX <= f.y + f.height
+  return inside && clear(beside) ? beside : null
+}
+
 /** A title bar's tab target reaches this far past its last tab or its title, and is never narrower than TAB_MIN. */
 const TAB_PAD = 16
 const TAB_MIN = 120

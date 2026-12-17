@@ -9,7 +9,7 @@ import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
 import { ANY_MOMENT_CHAT, SHAPE_TARGET } from '../../../content/chat'
 import { MOMENTS } from '../../../content/coding'
-import { openMoment } from '../audience'
+import { AUDIENCE, openMoment } from '../audience'
 import { earn } from '../money'
 import { CHAT } from '.'
 import { CUE_WORDS, matchWords } from './match'
@@ -122,6 +122,7 @@ describe('rainbow names', () => {
 describe('asks', () => {
   it('a right reply answers, the wrong one misreads, and silence misses', () => {
     const s = live()
+    playSec(s, AUDIENCE.day1GraceSec, streaming) // past day 1's first seconds, where interest cannot fall
     const a = askUp(s)
     let before = s.audience.interest
     act(s, { type: 'chat/reply', id: a.id, option: rightReply(a) })

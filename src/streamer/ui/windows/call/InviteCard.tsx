@@ -37,7 +37,7 @@ export function inviteSpot(s: GameState): { x: number; y: number; width: number 
   let right = box.x + box.width - GAP
   let y = box.y + BAR_PX + GAP
   const face = windowOf(d, 'facecam')
-  const clear: Box[] = [alertsBox(d.frame)]
+  const clear: Box[] = [alertsBox(d)]
   if (face && !face.minimized && face !== w) clear.unshift(rectPx(face.rect))
   for (const f of clear) {
     if (!meets({ x: left, y, width: right - left, height: HEIGHT }, f)) continue

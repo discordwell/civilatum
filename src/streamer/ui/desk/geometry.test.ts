@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch } from '../../sim/core'
-import { rectPx, windowOf } from '../../sim/systems/desk'
+import { fixtureState } from '../../sim/fixtures'
+import { addPane, rectPx, windowOf } from '../../sim/systems/desk'
 import type { Rect } from '../../sim/systems/desk/types'
-import { PITCH, preview, resized, snapAt, zoneAt } from './geometry'
+import { BAR_PX, PITCH, faceBox, meets, preview, resized, snapAt, zoneAt } from './geometry'
 
 const FRAME: Rect = { c: 0, r: 0, w: 6, h: 8 }
 const f = rectPx(FRAME)
@@ -69,5 +70,37 @@ describe('a landing preview', () => {
     dispatch(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 4, h: 4 } })
     expect(preview(s, { type: 'desk/air', pane: 'overlock', zone: 'tl' }).refused).toMatch(/too small/)
     expect(preview(s, { type: 'desk/air', pane: 'gacha', zone: 'fill' }).refused).toBeNull()
+  })
+})
+
+// play-w3d: the facecam in the frame's top-right corner covered Gacha Gamblor's title bar and logo (the default desk
+// after Alt+2, and the agents fixture), and a click on that title bar hit the facecam.
+describe('the facecam as drawn', () => {
+  const PRESETS = [0, 1, 2, 3] as const
+  it('leaves the title bars under it whole, in every preset, with every pane a run can have', () => {
+    for (const fixture of ['fresh', 'midRun', 'lateRun', 'agents'] as const) {
+      const s = fixtureState(fixture, 7)
+      for (const p of ['roblox', 'term:2', 'term:3', 'term:4'] as const) addPane(s, p)
+      for (const slot of PRESETS) {
+        dispatch(s, { type: 'desk/preset', slot })
+        const face = faceBox(s.desk)!
+        const bars = s.desk.windows
+          .filter((w) => !w.minimized && w.tabs[0] !== 'facecam')
+          .filter((w) => meets({ ...rectPx(w.rect), height: BAR_PX }, face))
+          .map((w) => w.active)
+        expect(bars, `${fixture}, preset ${slot + 1}`).toEqual([])
+        expect(face.height, `${fixture}, preset ${slot + 1}`).toBeGreaterThan(150)
+      }
+    }
+  })
+
+  it('keeps its cells: what is on air does not change', () => {
+    const s = createGame(3)
+    dispatch(s, { type: 'desk/show', pane: 'gacha' })
+    const face = windowOf(s.desk, 'facecam')!
+    expect(face.rect).toEqual({ c: 4, r: 0, w: 2, h: 2 })
+    expect(faceBox(s.desk)).toEqual({ x: 488, y: 60 + BAR_PX + 4, width: 228, height: 200 - BAR_PX - 4 })
+    dispatch(s, { type: 'desk/show', pane: 'facecam' }) // filling the frame, it is drawn over all of it
+    expect(faceBox(s.desk)).toEqual(rectPx(s.desk.frame))
   })
 })

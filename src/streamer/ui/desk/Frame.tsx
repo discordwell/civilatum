@@ -4,51 +4,60 @@
 import { useEffect, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { rectPx } from '../../sim/systems/desk'
-import type { OnAir, Rect } from '../../sim/systems/desk/types'
+import type { DeskState, Rect } from '../../sim/systems/desk/types'
 import { AUDIENCE } from '../../sim/systems/audience'
 import type { GameEvent, GameState } from '../../sim/types'
 import { fmtInt, fmtMoney, fmtTimer } from '../format'
 import { onEvents } from '../store'
 import { callAlert } from '../windows/call/alerts'
 import { AirHint } from './AirHint'
+import { ALERTS_PX, edgeColumn } from './geometry'
+import { KeysHint, hintInFrame } from './KeysHint'
 
-/** The frame shows dead pixels and nothing but (at most) the facecam. */
-export const frameIsEmpty = (air: OnAir): boolean =>
-  air.cells.empty > 0 && Object.keys(air.panes).every((p) => p === 'facecam')
-
-/** Under the windows: the empty frame's words. */
-export function FrameEmpty({ frame, day }: { frame: Rect; day: number }) {
-  const b = rectPx(frame)
+/**
+ * Under the windows: the empty frame's words. On day 1, in a frame tall enough (hintInFrame), the keys lesson sits under
+ * them, where it covers nothing, and while the day's reading grace runs (AUDIENCE.day1GraceSec) a line says how long
+ * chat waits for the show.
+ */
+export function FrameEmpty({ s }: { s: GameState }) {
+  const b = rectPx(s.desk.frame)
+  const day1 = s.clock.day === 1
+  const lesson = day1 && hintInFrame(s)
+  const wait = s.clock.phase === 'live' ? AUDIENCE.day1GraceSec - s.clock.sec : 0
   return (
     <div className="sm-frame-empty" style={{ left: b.x, top: b.y, width: b.width, height: b.height }} data-frame-empty>
       {/* (user, 2026-12-14) "there's a box that takes up the left-hand side of your screen and that just says, 'This
           is streaming.'" The owner's words: keep them. */}
       <div className="inner">
         <h1>This is streaming.</h1>
-        {day === 1 && <p>Viewers see what you put in this box. Drag a window into it.</p>}
+        {day1 && <p>Viewers see what you put in this box. Drag a window into it.</p>}
+        {lesson && <KeysHint s={s} inFrame />}
+        {lesson && wait > 0 && (
+          <p className="wait" data-grace>
+            Chat waits <b>{fmtTimer(wait)}</b> for the show to start.
+          </p>
+        )}
       </div>
     </div>
   )
 }
 
 /**
- * Stream alerts are part of the broadcast, so they draw inside the frame, top centre: in 240 ms, held 2.5 s. Every
- * alert the stream raises goes in this one stack, so two at once sit one under the other and never overlap.
+ * Stream alerts are part of the broadcast, so they draw inside the frame: in 240 ms, held 2.5 s. They dock in the
+ * frame's overlay column (geometry.edgeColumn), under the facecam and under the guest's call when one is on, not at the
+ * top centre where they lay over Gacha Gamblor's logo and the terminal's header (play-w3d). Every alert the stream
+ * raises goes in this one stack, so two at once sit one under the other and never overlap.
  */
 const ALERT_MS = 2900
-/**
- * Where the stack starts below the frame's top edge (px), and the room two stacked alerts take. A donation's or gifts'
- * alert is about 160 px wide; the width leaves a margin each side.
- */
-const ALERTS = { top: 42, width: 240, height: 112 }
 
 /**
  * Where the alerts' stack can be, in the desk's pixels, whether or not one is up: the guest's invite card keeps clear
- * of it rather than jumping when an alert comes (verify-keysplay-w3e-r1: it lay over two donation alerts).
+ * of it rather than jumping when an alert comes (verify-keysplay-w3e-r1: it lay over two donation alerts). The guest
+ * never calls while their email waits, so with an invite up the stack starts at the column's top.
  */
-export function alertsBox(frame: Rect): { x: number; y: number; width: number; height: number } {
-  const b = rectPx(frame)
-  return { x: b.x + (b.width - ALERTS.width) / 2, y: b.y + ALERTS.top, width: ALERTS.width, height: ALERTS.height }
+export function alertsBox(d: DeskState): { x: number; y: number; width: number; height: number } {
+  const col = edgeColumn(d)
+  return { x: col.x, y: col.y, width: col.width, height: ALERTS_PX }
 }
 
 /** An alert as a part of the stream raises it: its gem, its words, and a tone that part's own styles colour. */
@@ -58,7 +67,7 @@ export interface StreamAlert {
   tone?: 'call'
 }
 
-interface Alert extends StreamAlert {
+export interface Alert extends StreamAlert {
   id: number
 }
 
@@ -68,7 +77,26 @@ export function alertFor(ev: GameEvent): StreamAlert | null {
   return callAlert(ev)
 }
 
-function useAlerts(): Alert[] {
+/**
+ * The stack of alerts. CallLayer holds them (useStreamAlerts) and places the stack: in the overlay column's flow, or
+ * beside the column when under the guest's call it would lie over code (geometry.alertsBeside).
+ */
+export function StreamAlerts({ alerts }: { alerts: Alert[] }) {
+  if (alerts.length === 0) return null
+  return (
+    <div className="sm-alerts" data-alerts>
+      {alerts.map((x) => (
+        <div key={x.id} className={`sm-alert${x.tone ? ` ${x.tone}` : ''}`}>
+          <span className="gem">{x.big}</span>
+          <b>{x.title}</b>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** The alerts up now, newest last. One holder for the whole stream, so moving the stack never drops one. */
+export function useStreamAlerts(): Alert[] {
   const [alerts, setAlerts] = useState<Alert[]>([])
   useEffect(() => {
     let id = 0
@@ -110,11 +138,10 @@ export interface FrameProps {
   onGripDown(e: ReactPointerEvent): void
 }
 
-/** Over everything: the outline, the broadcast brackets, the LIVE tag, the grip, and the stream's alerts. */
+/** Over everything: the outline, the broadcast brackets, the LIVE tag and the grip. */
 export function FrameOutline({ s, frame, dragging, onTagDown, onGripDown }: FrameProps) {
   const b = rectPx(frame)
   const cut = useCut()
-  const alerts = useAlerts()
   const a = s.audience
   const leaving = s.clock.phase === 'live' && a.deadSec > 0
   return (
@@ -146,14 +173,6 @@ export function FrameOutline({ s, frame, dragging, onTagDown, onGripDown }: Fram
       <i className="br brr" />
       <span className="sm-frame-size" onPointerDown={onGripDown} title="Drag to resize the frame" />
       <AirHint s={s} />
-      <div className="sm-alerts" style={{ top: ALERTS.top + 4 }}>
-        {alerts.map((x) => (
-          <div key={x.id} className={`sm-alert${x.tone ? ` ${x.tone}` : ''}`}>
-            <span className="gem">{x.big}</span>
-            <b>{x.title}</b>
-          </div>
-        ))}
-      </div>
     </div>
   )
 }
