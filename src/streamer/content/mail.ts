@@ -976,6 +976,9 @@ export const INBOX_TEXT = {
   // today, then a countdown in its last 60 s; one that came late in a stream is due tomorrow.
   due: { today: 'due today', tomorrow: 'due tomorrow' },
   mashHint: 'Type to write the reply',
+  // (play-w3d) What Enter will do, said before it is pressed: it sends the reply only once it is typed.
+  mashSendHint: 'Type to write the reply, then Enter sends it',
+  sendsHint: 'Enter sends it',
   sendHint: 'Send',
   onAirWarning: 'Chat can read this',
   toasts: {
