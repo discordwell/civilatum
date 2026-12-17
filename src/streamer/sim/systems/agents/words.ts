@@ -25,7 +25,7 @@ import { chance, pick } from '../../rng'
 import type { GameState } from '../../types'
 import { bugsOf, complete, register } from '../build'
 import { AGENTS } from './tuning'
-import type { CardKind, LineKind, PromptKind, PromptLine, SpellWord, Terminal } from './types'
+import type { CardKind, LineKind, PromptKind, PromptLine, SpellWord, Stage, StageKind, Terminal } from './types'
 
 const dice = (s: GameState) => s.agents.dice
 
@@ -132,6 +132,26 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
 }
 
 // ---------- what the terminal prints ----------
+
+const KIND_BANNER: Record<StageKind, string> = {
+  plan: 'PLAN',
+  build: 'BUILD',
+  test: 'TEST',
+  judge: 'JUDGE',
+  redo: 'BUILD (redo)',
+}
+
+/**
+ * The banner as stage `i` of a job lights up, with the agents it got. A job's build stages are numbered when it has
+ * more than one (verify-shell-w3e-r2: COOK IT's two BUILD banners read as one line twice); a swarm says how many. A
+ * Tester's result and a Judge's verdict come at the end. The bench's dry run prints the same.
+ */
+export function stageBanner(stages: readonly Stage[], i: number, agents: number): string {
+  const st = stages[i]!
+  const builds = stages.filter((x) => x.kind === 'build')
+  const nth = st.kind === 'build' && builds.length > 1 ? ` ${builds.indexOf(st) + 1}/${builds.length}` : ''
+  return `${KIND_BANNER[st.kind]}${nth}${agents > 1 && st.kind !== 'redo' ? ` x${agents}` : ''}`
+}
 
 /** A working line's look: the agent thinking aloud, or a tool call. */
 export const workKind = (text: string): LineKind => (/^(Thinking|Plan:)/.test(text) ? 'think' : 'tool')

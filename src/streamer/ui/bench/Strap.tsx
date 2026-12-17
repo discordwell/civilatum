@@ -4,9 +4,9 @@
 // that it does nothing there. A dry run lights the sleeves in turn as one job would run.
 import { useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
-import { AGENTS, SPELLS, SPELL_PRESETS, STRAPS, compile } from '../../sim/systems/agents'
+import { AGENTS, SPELLS, SPELL_PRESETS, STRAPS, compile, stageBanner } from '../../sim/systems/agents'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
-import type { CardKind, Harness, SlotCard, SpellWord, Stage } from '../../sim/systems/agents/types'
+import type { CardKind, Harness, SlotCard, SpellWord } from '../../sim/systems/agents/types'
 import type { GameState } from '../../sim/types'
 import { act } from '../store'
 import { Card } from './Card'
@@ -205,8 +205,6 @@ interface DryRunProps {
   onRun(): void
 }
 
-const BANNER: Record<Stage['kind'], string> = { plan: 'PLAN', build: 'BUILD', test: 'TEST', judge: 'JUDGE', redo: 'BUILD' }
-
 /**
  * The dry run's console (harness.md 8: "It teaches order without words"): the stage banners print as their sleeves
  * light, then what the job averages waiting, then the receipt the measured job would print, whose seconds are the sum
@@ -236,8 +234,7 @@ export function DryRun({ h, dry, fast, g, onRun }: DryRunProps) {
         t += st.sec
         return (
           <span key={i} style={{ '--at': `${at}s` } as CSSProperties}>
-            {BANNER[st.kind]}
-            {st.agents > 1 ? ` x${st.agents}` : ''}
+            {stageBanner(stages, i, st.agents)}
             <small>{` ${time.stages[i]} s`}</small>
           </span>
         )

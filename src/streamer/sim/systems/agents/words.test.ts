@@ -14,10 +14,10 @@ import {
 import { PROFILES, makeBot, playDay } from '../../bot'
 import { act, capAt, goLive, newGame, playUntil } from '../../testkit'
 import type { GameState } from '../../types'
-import { presetHarness } from '.'
+import { compile, presetHarness } from '.'
 import { AGENTS } from './tuning'
 import type { CardKind, Line, Terminal } from './types'
-import { askLine, say } from './words'
+import { askLine, say, stageBanner } from './words'
 
 const ALL_CARDS: CardKind[] = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor']
 
@@ -144,6 +144,38 @@ describe('a working line', () => {
     }
     expect(twice.lines()).toBeGreaterThan(400)
     expect(twice.found).toEqual([])
+  })
+
+  // Regression (verify-shell-w3e-r2, 2026-12-17): a COOK IT job printed BUILD as each of its two build stages lit, and
+  // the two banners sat in its view as one line twice.
+  it('numbers a job\'s build stages, so no banner shows twice in one job', () => {
+    const s = newGame(9001)
+    goLive(s)
+    const banners = new Map<number, string[]>()
+    const seen = new WeakSet<Line>()
+    playUntil(
+      s,
+      (x) => x.clock.sec > 200,
+      (x) => {
+        const t = x.agents.terminals[0]!
+        if (t.job?.pass?.ask?.state === 'asking') act(x, { type: 'agents/answer', term: t.id, allow: true })
+        else if (!t.job) act(x, { type: 'agents/mash', term: t.id, keys: 40 }, { type: 'agents/send', term: t.id })
+        for (const l of t.lines) {
+          if (seen.has(l) || !t.job) continue
+          seen.add(l)
+          if (l.kind === 'banner') banners.set(t.job.id, [...(banners.get(t.job.id) ?? []), l.text])
+        }
+      },
+    )
+    const jobs = [...banners.values()]
+    expect(jobs.length).toBeGreaterThan(1)
+    for (const b of jobs) {
+      expect(b).toEqual(['BUILD 1/2', 'BUILD 2/2'])
+      expect(new Set(b).size).toBe(b.length)
+    }
+    const cook = compile(presetHarness('COOK IT', [...ALL_CARDS], 'exo'))
+    expect(cook.map((st, i) => stageBanner(cook, i, st.agents))).toEqual(['PLAN', 'BUILD 1/2 x3', 'TEST', 'BUILD 2/2'])
+    expect(stageBanner(compile({ spell: 'COOK IT', head: false, slots: ['builder'] }), 0, 1)).toBe('BUILD')
   })
 
   it('has as many lines for every feature as a terminal keeps, so a builder always has one not on screen', () => {

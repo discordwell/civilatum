@@ -44,7 +44,7 @@ export {
 export { UNLOCKS, buy, grant, owns, shopItems, unlockStatus } from './shop'
 export type { Unlock, UnlockId } from './shop'
 export { agentsWanted, burnRate, harnessOf, heldAgents, showingTurn, stageLeft, termOf, ticketFor } from './jobs'
-export { promptPower, rambleOf } from './words'
+export { promptPower, rambleOf, stageBanner } from './words'
 export { gauges } from './measure'
 
 const isAgents = (a: Action): a is AgentsAction => a.type.startsWith('agents/')

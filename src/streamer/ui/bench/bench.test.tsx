@@ -272,6 +272,8 @@ describe('the bench by mouse', () => {
       expect(secs.length, `${code} ${head} ${fast}: ${dry}`).toBeGreaterThan(compile({ ...harness(code), head }).length)
       expect(secs.reduce((a, b) => a + b, 0), `${code} ${head} ${fast}: ${dry}`).toBe(total)
       expect(html, `${code} ${head} ${fast}`).toContain(`A job ${total} s`)
+      // Its banners are the terminal's: a job's build stages numbered (verify-shell-w3e-r2).
+      if (code === 'BB') expect(dry).toMatch(/BUILD 1\/2 +\d+ s +BUILD 2\/2 +\d+ s/)
     }
   })
 

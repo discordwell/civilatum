@@ -55,6 +55,7 @@ import {
   print,
   rungReply,
   say,
+  stageBanner,
   startReply,
   suggest,
   workKind,
@@ -74,10 +75,6 @@ const CARD_OF: Record<StageKind, CardKind> = {
   judge: 'judge',
   redo: 'builder',
 }
-
-/** The banner as a stage lights up: a swarm says how many. A Tester's result and a Judge's verdict come at the end. */
-const stageBanner = (kind: StageKind, n: number): string =>
-  ({ plan: 'PLAN', build: n > 1 ? `BUILD x${n}` : 'BUILD', test: 'TEST', judge: 'JUDGE', redo: 'BUILD (redo)' })[kind]
 
 export const termOf = (s: GameState, id: number): Terminal | undefined => s.agents.terminals.find((t) => t.id === id)
 
@@ -293,7 +290,7 @@ function beginStage(s: GameState, t: Terminal, job: Job): void {
   job.held = 0
   job.wait = null
   job.pass = st.kind === 'build' ? rollPass(s, job, st) : null
-  print(t, stageBanner(st.kind, agentsFor(s, st)), 'banner')
+  print(t, stageBanner(job.stages, job.stage, agentsFor(s, st)), 'banner')
   t.lineLeft = randRange(s.agents.dice, 0.6, 1.4)
 }
 
