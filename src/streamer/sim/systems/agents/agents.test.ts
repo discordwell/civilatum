@@ -215,6 +215,25 @@ describe('a job', () => {
     expect(s.money.tokens).toBeGreaterThan(spent)
   })
 
+  // Regression (verify-economy-w3e-r1): one of the slam lines printed "Re-reading everything, {secs} s." unfilled.
+  it('says how many seconds a slam costs, never a bare placeholder', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const s = newGame(seed)
+      goLive(s)
+      act(s, { type: 'agents/chip', term: 1, chip: 0 })
+      prompt(s)
+      playSec(s, 1)
+      const t = s.agents.terminals[0]!
+      for (let n = 1; n <= 3; n++) {
+        prompt(s)
+        const said = t.lines.at(-1)!
+        expect(said.kind).toBe('error')
+        expect(said.text).not.toMatch(/\{\w+\}/)
+      }
+      expect(t.job!.reread).toBe(1 + 2 + 3) // a second per slam so far, each time
+    }
+  })
+
   // Regression (integrate2): the agents billed from a caching flag of their own, so prompt caching bought in the shop
   // took nothing off.
   it('costs a quarter less a worker-second with prompt caching bought in the shop', () => {

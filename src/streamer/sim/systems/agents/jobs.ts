@@ -506,9 +506,11 @@ export function slam(s: GameState, t: Terminal): void {
   const job = t.job!
   t.interrupts = Math.min(T.slamMax, t.interrupts + 1)
   t.fade = T.slamFadeSec
-  job.reread += t.interrupts * T.slamSec
+  const secs = t.interrupts * T.slamSec
+  job.reread += secs
   s.agents.today.slams++
-  print(t, eventReply(s, 'slam') ?? failure('slam', { secs: t.interrupts }), 'error')
+  // Regression (verify-economy-w3e-r1): the line was printed without its seconds, "{secs}" and all.
+  print(t, eventReply(s, 'slam', { secs }) ?? failure('slam', { secs }), 'error')
   if (s.agents.fast) agentMoment(s, t, 'slam', -1, 1)
   resuggest(s, t)
 }
