@@ -375,7 +375,10 @@ function beginStage(s: GameState, t: Terminal, job: Job): void {
   job.held = 0
   job.wait = null
   job.pass = st.kind === 'build' ? rollPass(s, job, st) : null
-  print(t, stageBanner(st.kind, agentsFor(s, st)), 'banner')
+  // A stage that starts right under the same banner (a tired Builder after a Builder that had nothing new to say)
+  // does not print it twice; the mini harness shows which stage is lit.
+  const banner = stageBanner(st.kind, agentsFor(s, st))
+  if (t.lines.at(-1)?.text !== banner) print(t, banner, 'banner')
   t.lineLeft = randRange(s.agents.dice, 0.6, 1.4)
 }
 
@@ -671,10 +674,9 @@ function workingLine(s: GameState, t: Terminal, job: Job): void {
     failed: 0,
   }
   // Nothing the screen still shows: a 40 s stage has more beats than a feature has lines, so once its list is all on
-  // screen the beat says nothing, except a stage's first beat, which takes the line that has been up longest, so each
-  // stage says something under its banner. Regression (verify-economy-w3e-r1): only the line right above was left
-  // out, and one view showed the same Write line three times. A beat takes the same draws from the agents' dice
-  // whatever it prints: they also pick wrong turns and permission prompts, which a line of text must not move.
+  // screen the beat says nothing. Regression (verify-economy-w3e-r1): only the line right above was left out, and one
+  // view showed the same Write line three times. A beat takes the same draws from the agents' dice whatever it
+  // prints: they also pick wrong turns and permission prompts, which a line of text must not move.
   const shown = t.lines.slice(-T.shownLines).map((l) => l.text)
   const unshown = (drawn: string, list: readonly string[]): string | null => {
     if (!shown.includes(drawn)) return drawn
@@ -698,10 +700,7 @@ function workingLine(s: GameState, t: Terminal, job: Job): void {
   const swarm = (st.kind === 'build' || st.kind === 'redo') && job.held > 1
   const tag = swarm ? randInt(s.agents.dice, 1, job.held) : undefined
   const list = card === 'tester' ? TESTER_WORK : card === 'builder' ? BUILDER_LINES[f] : CARD_LINES[card]
-  const lines = list.map((x) => fill(x, vars))
-  const first = t.lines.at(-1)?.kind === 'banner'
-  const oldest = lines.reduce((a, b) => (shown.lastIndexOf(b) < shown.lastIndexOf(a) ? b : a))
-  const text = unshown(drawn, lines) ?? (first ? oldest : null)
+  const text = unshown(drawn, list.map((x) => fill(x, vars)))
   if (text) print(t, text, workKind(text), tag)
 }
 

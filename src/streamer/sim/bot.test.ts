@@ -95,7 +95,7 @@ describe("the owner's intent", () => {
     // Regression (verify-economy-w3e-r1): this was checked on seed 1 only. On the verifier's seeds, 7 to 11, the best
     // was Early on 2 and the expert on seed 10, ahead of it. The best now finishes building late on day 5 and plays
     // its last builds on day 6; a fix that does not hold can cost it one more 90 s playtest that midnight cuts off,
-    // so one seed in about ten publishes on day 7 (notes/fix-economy-w3e-r1.md). Which seed moves with the dice.
+    // so one or two seeds in eleven publish early on day 7 (notes/fix-economy-w3e-r1.md). Which move with the dice.
     const early = [7, 8, 9, 10, 11].filter((seed) => {
       const best = season(PROFILES.best, seed, CLOCK.lastDay).s
       expect(best.clock.phase).toBe('won')
