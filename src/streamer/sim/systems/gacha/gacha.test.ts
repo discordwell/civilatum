@@ -262,4 +262,22 @@ describe("the owner's intent", () => {
     expect(a).toBeLessThan(b)
   })
 
+  // (user, 2026-12-14) "Gacha Gamblor costs money." It buys interest, and through interest income; the machine itself
+  // pays back less than it takes, so a player cannot get rich by spinning alone with nobody watching.
+  it('with nobody watching, spinning only loses money: a thousand balls cost a quarter of what they bet', () => {
+    for (const bet of [GACHA.bets[0]!, GACHA.bets[GACHA.bets.length - 1]!]) {
+      const s = live(4, 200_000) // every bet open
+      playSec(s, 0.1)
+      act(s, { type: 'gacha/bet', bet })
+      s.money.balance = 1_000 * bet
+      const start = s.money.balance
+      const nobody: Script = (x) => void (x.audience.viewers = 0)
+      playSec(s, 300, both(nobody, clicks(2.1, 10, 100))) // a fresh machine's first thousand balls: one whole deck
+      playSec(s, 10, nobody) // the last balls land
+      const m = s.money.today
+      expect(m.spent.gacha).toBe(1_000 * bet)
+      expect(m.income.gacha - m.spent.gacha).toBeCloseTo(-0.24 * 1_000 * bet, 6)
+      expect(s.money.balance).toBeLessThan(start - 0.2 * 1_000 * bet)
+    }
+  })
 })

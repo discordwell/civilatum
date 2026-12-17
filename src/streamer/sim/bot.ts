@@ -20,6 +20,10 @@ import type { Expr } from './systems/senses/types'
 import { owns } from './systems/upgrades'
 import { nextBuy } from './systems/upgrades/bot'
 import type { ShopPolicy } from './systems/upgrades/bot'
+import { betsOpen } from './systems/gacha'
+import { incomeRate } from './systems/money'
+import { SLOT_TABLE } from '../gacha/engine'
+import { CLOCK } from './systems/clock'
 import type { Action, GameState } from './types'
 import { TICK_SEC } from './types'
 
@@ -46,6 +50,9 @@ export interface BotProfile {
   // game"). Without it, it codes through an event as on any other stretch.
   codeOnCall?: number
   shop?: ShopPolicy // what it buys on the bench (systems/upgrades/bot.ts); without it, nothing
+  // The share of its income it will lose at Gacha Gamblor: it takes the biggest open bet whose expected loss at its
+  // pace stays under that. Without it, it never changes the bet.
+  bets?: number
 }
 
 const TYPED = { form: 'short', mode: 'type' } as const
@@ -102,8 +109,11 @@ export const PROFILES = {
   keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: 90 }, shop: SHOPS.keys },
   /** Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. */
   expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: { ...CODE_STYLES.expert, big: true, conduct: true, thrift: 90 }, shop: SHOPS.expert },
-  /** The expert's stream with no code at all: the biggest channel, and a season that ends unpublished. */
-  nocode: { name: 'nocode', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', mail: 'answer' },
+  /**
+   * The expert's stream with no code at all: the biggest channel, and a season that ends unpublished. Both hands are
+   * free for Gacha Gamblor, two balls a second, and with nothing else to buy its income and savings go to the bets.
+   */
+  nocode: { name: 'nocode', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 2, overlock: 'skilled', mail: 'answer', bets: 1 },
   /**
    * Streams badly: no devices, talks half the time, reacts late, answers few asks and spins lazily, and codes like
    * the keys player but in fast mode and its biggest swarm whatever its money says, buying speed first and keeping
@@ -127,6 +137,7 @@ export interface Bot {
   due: { at: number; valence: 1 | -1 }[] // reactions on their way
   nextLook: number // auto: when it next weighs what to put on air
   nextSpin: number // when it next drops a ball
+  nextBet: number // when it next weighs its bet
   overlock: OverlockHands | null // its Overlock match, from the first time it plays
   chatSeen: number[] // asks and rainbow names it has decided about
   chatDue: { at: number; id: number }[] // the ones it will answer, once it has read them
@@ -136,7 +147,7 @@ export interface Bot {
 }
 
 export function makeBot(profile: BotProfile, seed = 1): Bot {
-  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, overlock: null, chatSeen: [], chatDue: [], shoutTo: null, mail: profile.mail ? makeMailBot(profile.mail) : null, coder: makeCoder() }
+  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, nextBet: 0, overlock: null, chatSeen: [], chatDue: [], shoutTo: null, mail: profile.mail ? makeMailBot(profile.mail) : null, coder: makeCoder() }
 }
 
 const GAMES: readonly Source[] = ['gacha', 'overlock', 'roblox']
@@ -189,6 +200,22 @@ function worth(s: GameState, bot: Bot, src: Source): number {
   return sourceValue(played ? { ...s, audience: { ...s.audience, inputs: played } } : s, src)
 }
 
+/** What Gacha Gamblor pays back of a bet, on average (stream.md 10): the rest is what a ball costs. */
+const RETURN = Object.values(SLOT_TABLE).reduce((a, r) => a + r.chance * r.pays, 0)
+
+/**
+ * The biggest open bet whose loss at its pace stays under its share of income, and that the money can stand. A player
+ * who never codes has nothing else to buy, so its savings go to the machine too, spread over what is left of the day.
+ */
+function betFor(s: GameState, bot: Bot): number {
+  const p = bot.profile
+  const open = betsOpen(s)
+  const savings = p.code ? 0 : s.money.balance / Math.max(60, CLOCK.liveSec - s.clock.sec)
+  const budget = (p.bets ?? 0) * (incomeRate(s) + savings)
+  const fits = open.filter((b) => b * p.spin * (1 - RETURN) <= budget && s.money.balance >= b * 60)
+  return fits[fits.length - 1] ?? open[0]!
+}
+
 /**
  * Its hands, on whichever game is on stream: a ball about every 1 / spin seconds, and its Overlock match. The bot's
  * hands are a sketch: it clicks the machine while it types, which a person cannot. One that owns Claude Auto-Spin
@@ -198,6 +225,11 @@ function hands(s: GameState, bot: Bot): Action[] {
   const p = bot.profile
   const now = s.clock.sec
   const out: Action[] = []
+  if (p.bets !== undefined && now >= bot.nextBet) {
+    bot.nextBet = now + 10
+    const bet = betFor(s, bot)
+    if (bet !== s.gacha.bet) out.push({ type: 'gacha/bet', bet })
+  }
   const busy = owns(s, 'autoSpin') && (bot.coder.typing !== null || bot.coder.play !== null)
   if (p.spin > 0 && s.audience.share.gacha > 0 && now >= bot.nextSpin && !busy) {
     bot.nextSpin = now + randRange(bot.dice, 0.8, 1.2) / p.spin
@@ -342,7 +374,7 @@ export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void):
   for (let buy = shop(s, bot); buy; buy = shop(s, bot)) dispatch(s, buy)
   for (const a of botActions(s, bot)) dispatch(s, a)
   // The bot's times are clock seconds, which start again at 0 each stream.
-  Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, nextSpin: 0, due: [], chatDue: [], shoutTo: null })
+  Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, nextSpin: 0, nextBet: 0, due: [], chatDue: [], shoutTo: null })
   if (bot.mail) Object.assign(bot.mail, { nextLook: 0, working: null, answerAt: null })
   bot.coder = makeCoder()
   dispatch(s, { type: 'clock/goLive' })
