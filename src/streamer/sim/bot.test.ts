@@ -87,7 +87,7 @@ describe("the owner's intent", () => {
       let refused = 0
       for (let d = 0; d < days && (s.clock.phase === 'bench' || s.clock.phase === 'summary'); d++)
         playDay(s, bot, (x) => {
-          for (const ev of x.outbox) if (ev.type === 'agents/refused' && ev.why === 'money') refused++
+          for (const ev of x.outbox) if (ev.type === 'agents/refused' && ev.cost !== undefined) refused++
           x.outbox.length = 0
         })
       return { s, refused }

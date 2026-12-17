@@ -19,7 +19,7 @@ import {
   UNLOCKS,
   unlockStatus,
 } from '.'
-import type { CardKind, Harness, SlotCard, SpellWord } from './types'
+import type { CardKind, Harness, SlotCard, SpellWord, Terminal } from './types'
 
 const ALL_CARDS: CardKind[] = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor']
 
@@ -297,7 +297,7 @@ describe('the worker cap', () => {
 
   // Regression (fix-economy-w3e-r1): a swarm that needed the whole cap waited for days. Each time a stage ended on
   // another terminal its Conductor took the agents back within seconds, so they were never all free at once.
-  it('seats stages first come, first served: a swarm that needs the whole cap starts once the running stages end', () => {
+  it('seats stages first come, first served: a swarm needing the whole cap starts once the running stages end', () => {
     const s = newGame(4)
     s.money.balance = 1_000_000
     equip(s, ['COOK IT'], 8)
@@ -322,7 +322,8 @@ describe('the worker cap', () => {
     // the three running stages ends within a stage's 40 s and the Conductors' answers to their permission prompts.
     const ev = playUntil(s, () => t1.job?.held === 8, undefined, 70)
     expect(t1.job?.held).toBe(8)
-    const behind = s.agents.terminals.filter((t) => t.id !== 1 && t.lines.some((l) => /in line behind terminal 1/.test(l.text)))
+    const said = (t: Terminal): boolean => t.lines.some((l) => /in line behind terminal 1/.test(l.text))
+    const behind = s.agents.terminals.filter((t) => t.id !== 1 && said(t))
     expect(behind.length).toBeGreaterThan(0)
     expect(ofType(ev, 'agents/stall').some((e) => e.term !== 1)).toBe(true)
   })
@@ -387,6 +388,39 @@ describe('money', () => {
     const t = s.agents.terminals[0]!
     expect(t.job!.wait).toBe('money')
     expect(t.lines.filter((l) => /balance \$0\.00/.test(l.text))).toHaveLength(1)
+  })
+
+  // Regression (verify-economy-w3e-r1): a fast swarm the money refused said "API balance $0.00. The guys are staring
+  // at you." with $235 in the top bar, and the prompt's foot showed the bare word "money". Nothing said fast mode or
+  // the swarm was why, or that Regular would start it.
+  it('a start the money refuses says what it needs, what there is, why, and what would start it now', () => {
+    const s = newGame(3)
+    equip(s, ['CRANK IT'], 16) // two Swarms and a Builder: nine agents
+    goLive(s)
+    act(s, { type: 'agents/fast', on: true })
+    const t = s.agents.terminals[0]!
+    // Nine agents, $8 a worker-second, fast mode 5x, 10% to coordinate, 10 s to start: $3,960.
+    const tries: [number, string, string][] = [
+      [900, 'Regular mode starts it for $792.', ' · Regular: $792'],
+      [500, 'One agent (RAW) starts for $400.', ' · RAW: $400'],
+      [100, 'One agent (RAW) in Regular mode starts for $80.', ' · RAW, Regular: $80'],
+      [50, 'The guys are staring at you.', ''],
+    ]
+    for (const [balance, then, foot] of tries) {
+      s.money.balance = balance
+      prompt(s)
+      const ev = playSec(s, 0.1)
+      expect(t.job).toBeNull()
+      const have = `$${balance}`
+      expect(t.lines.at(-1)!.text).toBe(`Fast mode with 9 agents needs $3,960 to start; you have ${have}. ${then}`)
+      const why = `Needs $3,960, you have ${have}${foot}`
+      const cost = expect.closeTo(3960, 6)
+      expect(ofType(ev, 'agents/refused')).toEqual([{ type: 'agents/refused', term: 1, why, cost }])
+    }
+    act(s, { type: 'agents/fast', on: false })
+    s.money.balance = 800
+    prompt(s)
+    expect(t.job).not.toBeNull() // Regular mode, as it said
   })
 
   it('a job needs 10 s of its burn to start; at $0 running jobs stall and resume when money comes back', () => {

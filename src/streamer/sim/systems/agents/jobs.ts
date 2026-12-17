@@ -91,6 +91,14 @@ export const heldAgents = (s: GameState): number => s.agents.terminals.reduce((a
 /** Agents a stage gets: what it asks for, never more than the whole cap (a stage that could never start would hang). */
 const agentsFor = (s: GameState, st: Stage): number => Math.min(st.agents, workerCap(s))
 
+/** A wait for agents in numbers, and the terminal whose stage holds the line when it is not this one's. */
+interface AgentsWanted {
+  need: number
+  busy: number
+  cap: number
+  behind: TermNo | null
+}
+
 /** Stages without their agents, the one that has waited longest first: the line the cap seats them in. */
 function lineForAgents(s: GameState): Terminal[] {
   return s.agents.terminals.filter((t) => t.job && t.job.held === 0).sort((x, y) => y.waitSec - x.waitSec)
@@ -100,7 +108,7 @@ function lineForAgents(s: GameState): Terminal[] {
  * What a job's lit stage needs to start and how many agents the other jobs hold now: a wait for agents, in numbers.
  * `behind` is the terminal whose stage asked first and holds the line, when that is not this job's.
  */
-export function agentsWanted(s: GameState, job: Job): { need: number; busy: number; cap: number; behind: TermNo | null } {
+export function agentsWanted(s: GameState, job: Job): AgentsWanted {
   const first = lineForAgents(s)[0]
   const behind = first && first.job !== job && job.held === 0 ? first.id : null
   return { need: agentsFor(s, job.stages[job.stage]!), busy: heldAgents(s) - job.held, cap: workerCap(s), behind }
@@ -109,9 +117,8 @@ export function agentsWanted(s: GameState, job: Job): { need: number; busy: numb
 /**
  * The worker cap seats waiting stages first come, first served: the stage that has waited longest takes its agents
  * first, and one the free agents cannot fit holds the line, so no stage that asked later starts ahead of it.
- * Regression (fix-economy-w3e-r1): terminals took agents in their own order each tick,
- * so a swarm that needed most of the cap waited for days while Conductors on the other terminals took the agents
- * back two seconds after every job.
+ * Regression (fix-economy-w3e-r1): terminals took agents in their own order each tick, so a swarm that needed most
+ * of the cap waited for days while Conductors on the other terminals took the agents back two seconds after a job.
  */
 function seat(s: GameState): void {
   let free = workerCap(s) - heldAgents(s)
@@ -264,6 +271,31 @@ export interface JobOrder {
   kickoff?: boolean // the run's first prompt: the workspace is made
 }
 
+/**
+ * Why the balance turns a start down, in the terminal's words: what the job needs and what there is, what makes it
+ * dear (fast mode, the swarm), and the cheapest change that would start it now; `short` is the prompt foot's version.
+ * Regression (verify-economy-w3e-r1): the line said "API balance $0.00" with $235 in the top bar, and the foot showed
+ * the bare word "money".
+ */
+function cannotStart(s: GameState, job: Job, need: number): { line: string; short: string } {
+  const have = s.money.balance + s.money.credit
+  const fast = s.agents.fast
+  const n = agentsFor(s, job.stages[0]!)
+  const lone = (inFast: boolean): number =>
+    T.rate.build * T.workerSec * (inFast ? T.fastCost : 1) * tokenPrice(s) * T.startGuardSec
+  const options: [boolean, string, string, number][] = [
+    [fast, 'Regular mode starts it for', 'Regular', need / T.fastCost],
+    [n > 1, 'One agent (RAW) starts for', 'RAW', lone(fast)],
+    [fast && n > 1, 'One agent (RAW) in Regular mode starts for', 'RAW, Regular', lone(false)],
+  ]
+  const fits = options.find(([when, , , cost]) => when && cost <= have)
+  const dear = [fast ? 'Fast mode' : null, n > 1 ? `${n} agents` : null].filter((x) => x !== null).join(' with ')
+  const head = `${dear || 'This job'} needs ${money(need)} to start; you have ${money(have)}.`
+  const then = fits ? `${fits[1]} ${money(fits[3])}.` : 'The guys are staring at you.'
+  const short = `Needs ${money(need)}, you have ${money(have)}${fits ? ` · ${fits[2]}: ${money(fits[3])}` : ''}`
+  return { line: `${head} ${then}`, short }
+}
+
 /** Start a job on an idle terminal. False (and a line saying why) when the balance cannot cover its first 10 s. */
 export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
   const a = s.agents
@@ -299,8 +331,9 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
   }
   const guard = burnRate(s, job, agentsFor(s, stages[0]!)) * T.startGuardSec
   if (!canAfford(s, guard, 'tokens')) {
-    print(t, `${failure('broke')} This needs $${Math.ceil(guard)} to start.`, 'error')
-    emit(s, { type: 'agents/refused', term: t.id, why: 'money' })
+    const why = cannotStart(s, job, guard)
+    print(t, why.line, 'error')
+    emit(s, { type: 'agents/refused', term: t.id, why: why.short, cost: guard })
     return false
   }
   t.job = job
@@ -556,7 +589,8 @@ function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', d
       const busy = w.busy >= w.cap ? `all ${w.cap} are` : `${w.busy} of ${w.cap} ${w.busy === 1 ? 'is' : 'are'}`
       const line = w.behind && termOf(s, w.behind)?.job
       const ahead = line ? agentsWanted(s, line).need : 0
-      if (w.behind) print(t, `Waiting in line behind terminal ${w.behind}: it asked first, for ${ahead} agents.`, 'error')
+      const inLine = `Waiting in line behind terminal ${w.behind}: it asked first, for ${ahead} agents.`
+      if (w.behind) print(t, inLine, 'error')
       else print(t, failure('no-agent', { need: w.need, busy }), 'error')
     } else {
       print(t, failure('broke'), 'error')

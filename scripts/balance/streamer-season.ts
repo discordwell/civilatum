@@ -98,7 +98,7 @@ function play(name: string, seed: number): Run {
       if (x.agents.fast) use.fast += 0.1
       if (x.build.playtest) use.play += 0.1
       if (x.agents.terminals.some((t) => t.job?.wait === 'agents')) use.cap += 0.1
-      for (const ev of x.outbox) if (ev.type === 'agents/refused' && ev.why === 'money') refused++
+      for (const ev of x.outbox) if (ev.type === 'agents/refused' && ev.cost !== undefined) refused++
       x.outbox.length = 0
       if (boughtToday === null) {
         // The bench is done once the stream runs: what it bought there shows now.
