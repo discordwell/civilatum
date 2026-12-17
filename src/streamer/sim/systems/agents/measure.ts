@@ -27,7 +27,10 @@ export interface GaugeOpts {
 }
 
 export interface Gauges {
-  sec: number // a job's seconds
+  sec: number // a job's seconds: its stages' work, and the three below
+  askSec: number // of which, waiting on a permission prompt's answer
+  redoSec: number // of which, the Judge's redos
+  gapSec: number // of which, the Conductor walking to its next ticket
   points: number // a job's points
   perSec: number // Speed
   costPerPoint: number // Cost
@@ -53,6 +56,9 @@ export function gauges(h: Harness, o: GaugeOpts = {}): Gauges {
   const permRight = auto ? T.conductorRight : (o.permRight ?? 0.75)
   const cap = o.cap ?? MODS.baseWorkers
   let sec = 0
+  let askSec = 0
+  let redoSec = 0
+  let gapSec = 0
   let cost = 0
   let points = 0
   let qSum = 0
@@ -81,6 +87,7 @@ export function gauges(h: Harness, o: GaugeOpts = {}): Gauges {
         for (const p of pending.splice(0)) {
           if (!chance(d, 1 - T.judgeMiss ** n)) continue
           spend('redo', 1, T.stageSec.redo)
+          redoSec += T.stageSec.redo * tm
           made += p.points
           q += p.q * p.points
           feel -= p.bug
@@ -112,6 +119,7 @@ export function gauges(h: Harness, o: GaugeOpts = {}): Gauges {
         feel += lambda * (1 - T.logicShare)
         if (rand(d) < T.askChance) {
           sec += permSec
+          askSec += permSec
           if (!auto) hands += 1
           const risky = rand(d) < T.riskyShare
           if (rand(d) >= permRight) {
@@ -131,6 +139,7 @@ export function gauges(h: Harness, o: GaugeOpts = {}): Gauges {
     qSum += q
     if (auto) {
       sec += T.autoGap
+      gapSec += T.autoGap
       if (rand(d) < T.sideQuest) moments++
     }
     hidden += logic + feel
@@ -138,6 +147,9 @@ export function gauges(h: Harness, o: GaugeOpts = {}): Gauges {
   const per = (x: number) => (1000 * x) / Math.max(points, 1e-9)
   return {
     sec: sec / jobs,
+    askSec: askSec / jobs,
+    redoSec: redoSec / jobs,
+    gapSec: gapSec / jobs,
     points: points / jobs,
     perSec: points / Math.max(sec, 1e-9),
     costPerPoint: cost / Math.max(points, 1e-9),

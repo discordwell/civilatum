@@ -18,7 +18,7 @@ import { act, refusedSave } from '../store'
 import type { Refused } from '../store'
 import { Card } from './Card'
 import type { BenchSection } from './sections'
-import { CARD_ORDER, cardStatus, goals, terminalsTo } from './view'
+import { CARD_ORDER, cardStatus, goals, jobTime, terminalsTo } from './view'
 
 const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
 const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(5 - n)
@@ -48,11 +48,11 @@ export function GoalNote({ s }: { s: GameState }) {
 }
 
 /** Why the new run's first bench is not the run the player left: said once, where yesterday would be. */
-const refusedLine = (r: Refused): string =>
-  r.reason === 'old'
-    ? `Your ${r.day === null ? '' : `day ${r.day} `}run was saved by another version of Streamer Mode, which this one ` +
-      'cannot read. A new run starts here.'
-    : 'Your saved run could not be read. A new run starts here.'
+const refusedLine = (r: Refused): string => {
+  if (r.reason === 'corrupt') return 'Your saved run could not be read. A new run starts here.'
+  const run = r.day === null ? 'run' : `day ${r.day} run`
+  return `Your ${run} was saved by another version of Streamer Mode, which this one cannot read. A new run starts here.`
+}
 
 export function Yesterday({ s }: { s: GameState }) {
   const a = s.audience.yesterday
@@ -183,7 +183,7 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
         </div>
       ))}
       <p className={`bn-job${need > cap ? ' warn' : ''}`}>
-        {`A job ${Math.round(g.sec)} s · ${need} of ${cap} agents`}
+        {`A job ${jobTime(h, g, s.agents.fast).total} s · ${need} of ${cap} agents`}
       </p>
     </div>
   )

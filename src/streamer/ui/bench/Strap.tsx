@@ -5,11 +5,12 @@
 import { useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { AGENTS, SPELLS, SPELL_PRESETS, STRAPS, compile } from '../../sim/systems/agents'
+import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
 import type { CardKind, Harness, SlotCard, SpellWord, Stage } from '../../sim/systems/agents/types'
 import type { GameState } from '../../sim/types'
 import { act } from '../store'
 import { Card } from './Card'
-import { hasRing, sleeves, tagNotes } from './view'
+import { hasRing, jobTime, sleeves, tagNotes } from './view'
 import type { Sleeve } from './view'
 
 /** What a card's order makes of it, on tags under its name. */
@@ -200,7 +201,7 @@ interface DryRunProps {
   h: Harness
   dry: number
   fast: boolean
-  job: { sec: number; points: number; cost: number }
+  g: GaugeReadout // the measured job: its waits, points and cost
   onRun(): void
 }
 
@@ -208,12 +209,11 @@ const BANNER: Record<Stage['kind'], string> = { plan: 'PLAN', build: 'BUILD', te
 
 /**
  * The dry run's console (harness.md 8: "It teaches order without words"): the stage banners print as their sleeves
- * light, then the receipt the measured job would print. A click or D plays it again (play-w3d: it looked like a
- * button and only the key ran it).
+ * light, then what the job averages waiting, then the receipt the measured job would print, whose seconds are the sum
+ * of the ones above it. A click or D plays it again (play-w3d: it looked like a button and only the key ran it).
  */
-export function DryRun({ h, dry, fast, job, onRun }: DryRunProps) {
+export function DryRun({ h, dry, fast, g, onRun }: DryRunProps) {
   const stages = compile(h)
-  const speed = fast ? AGENTS.fastSpeed : 1
   if (dry === 0 || stages.length === 0)
     return (
       <button type="button" className="bn-dry idle" onClick={onRun} disabled={stages.length === 0}>
@@ -221,6 +221,12 @@ export function DryRun({ h, dry, fast, job, onRun }: DryRunProps) {
         <span>Dry run</span>
       </button>
     )
+  const time = jobTime(h, g, fast)
+  const waits: [string, string, number][] = [
+    ['Y/N', `~${time.ask}`, time.ask],
+    ['redo', `~${time.redo}`, time.redo],
+    ['next ticket', String(time.gap), time.gap],
+  ]
   const total = stages.reduce((a, st) => a + st.sec, 0)
   let t = 0
   return (
@@ -232,12 +238,20 @@ export function DryRun({ h, dry, fast, job, onRun }: DryRunProps) {
           <span key={i} style={{ '--at': `${at}s` } as CSSProperties}>
             {BANNER[st.kind]}
             {st.agents > 1 ? ` x${st.agents}` : ''}
-            <small>{` ${Math.round(st.sec / speed)} s`}</small>
+            <small>{` ${time.stages[i]} s`}</small>
           </span>
         )
       })}
+      {waits
+        .filter(([, , sec]) => sec > 0)
+        .map(([what, sec]) => (
+          <span key={what} className="wait" style={{ '--at': '3s' } as CSSProperties}>
+            {`+ ${what}`}
+            <small>{` ${sec} s`}</small>
+          </span>
+        ))}
       <span className="done" style={{ '--at': '3s' } as CSSProperties}>
-        {`${h.spell} done ${Math.round(job.sec)} s · +${Math.round(job.points)} · $${Math.round(job.cost)}`}
+        {`${h.spell} done ${time.total} s · +${Math.round(g.points)} · $${Math.round(g.points * g.costPerPoint)}`}
       </span>
     </button>
   )

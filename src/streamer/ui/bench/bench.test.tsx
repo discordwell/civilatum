@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import { dispatch } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
-import { compile, grant } from '../../sim/systems/agents'
+import { compile, gauges, grant } from '../../sim/systems/agents'
 import type { Harness, SlotCard } from '../../sim/systems/agents/types'
 import { buildTo } from '../../sim/systems/build'
 import { act, newGame } from '../../sim/testkit'
@@ -15,7 +15,7 @@ import { installKeys } from '../keys'
 import { amountOf, dayReceipt } from '../receipt'
 import { act as storeAct, getState, loadState } from '../store'
 import { BenchScreen } from './BenchScreen'
-import { Yesterday } from './Panels'
+import { Gauges, Yesterday, useGauges } from './Panels'
 import { SECTIONS, sectionsOf } from './sections'
 import { DryRun, TagKey } from './Strap'
 import { benchKey, sleeves, tagNotes, terminalsTo } from './view'
@@ -230,15 +230,49 @@ describe('the bench by mouse', () => {
   // Regression (play-w3d, 2026-12-17): the Dry run bar looked like a button and only the D key ran it.
   it('runs the dry run on a click, as D does', () => {
     let runs = 0
-    const job = { sec: 20, points: 50, cost: 40 }
+    const g = gauges(harness('B'))
     for (const dry of [0, 2]) {
-      const bar = DryRun({ h: harness('B'), dry, fast: false, job, onRun: () => runs++ }) as ReactElement<{
+      const bar = DryRun({ h: harness('B'), dry, fast: false, g, onRun: () => runs++ }) as ReactElement<{
         onClick(): void
       }>
       expect(bar.type).toBe('button')
       bar.props.onClick()
     }
     expect(runs).toBe(2)
+  })
+
+  // Regression (verify-shell-w3e-r1, 2026-12-17): the dry run read BUILD 20 s and BUILD 20 s, then "COOK IT done
+  // 50 s", and the gauges "A job 50 s": the 10 s a job averages waiting on a permission prompt was in the total only.
+  it('adds its seconds up to its done line, which is the job the gauges show', () => {
+    const s = fixtureState('bench')
+    s.agents.cards = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor']
+    s.agents.strap = 'exo'
+    function Both({ h }: { h: Harness }) {
+      const m = useGauges(s, h)
+      return (
+        <>
+          <Gauges s={s} h={h} m={m} />
+          <DryRun h={h} dry={1} fast={s.agents.fast} g={m.g} onRun={() => {}} />
+        </>
+      )
+    }
+    const cases = [
+      ['BB', false, false],
+      ['BB', false, true],
+      ['PSBTJ', false, false],
+      ['BJ', true, false],
+    ] as const
+    for (const [code, head, fast] of cases) {
+      s.agents.fast = fast
+      const html = renderToStaticMarkup(<Both h={{ ...harness(code), head }} />)
+      const dry = html.slice(html.indexOf('class="bn-dry')).replace(/<[^>]+>/g, ' ')
+      const [shown, done] = dry.split(' done ')
+      const secs = [...shown!.matchAll(/(\d+) s\b/g)].map((x) => Number(x[1]))
+      const total = Number(/^(\d+) s/.exec(done!)![1])
+      expect(secs.length, `${code} ${head} ${fast}: ${dry}`).toBeGreaterThan(compile({ ...harness(code), head }).length)
+      expect(secs.reduce((a, b) => a + b, 0), `${code} ${head} ${fast}: ${dry}`).toBe(total)
+      expect(html, `${code} ${head} ${fast}`).toContain(`A job ${total} s`)
+    }
   })
 
   // Regression (play-w3d, 2026-12-17): the terminal numbers 1 to 4 looked like buttons and did nothing.

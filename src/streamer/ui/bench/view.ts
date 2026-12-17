@@ -4,6 +4,7 @@
 import { FEATURES } from '../../builds'
 import type { FeatureId } from '../../builds'
 import { AGENTS, STRAPS, cardNotes, compile, unlockStatus } from '../../sim/systems/agents'
+import type { Gauges } from '../../sim/systems/agents/measure'
 import type { CardKind, Harness, SlotCard, Stage } from '../../sim/systems/agents/types'
 import { complete, featureOpen, riskWord, starsOf } from '../../sim/systems/build'
 import type { PresetSlot } from '../../sim/systems/desk/types'
@@ -36,6 +37,28 @@ export function sleeves(h: Harness): Sleeve[] {
 }
 
 const pct = (x: number): number => Math.round(100 * x)
+
+/**
+ * A job's seconds as the dry run and the gauges show them: each stage's work at this speed, then what a job averages
+ * waiting on a permission prompt's answer, on the Judge's redos and on the Conductor's next ticket (a wait under half a
+ * second shows as none). The total is the sum of the parts shown, so they add up. Regression (verify-shell-w3e-r1): the
+ * dry run read BUILD 20 s and BUILD 20 s, then "COOK IT done 50 s", the 10 s waiting on Y/N shown nowhere.
+ */
+export interface JobTime {
+  stages: number[]
+  ask: number
+  redo: number
+  gap: number
+  total: number
+}
+
+export function jobTime(h: Harness, g: Pick<Gauges, 'askSec' | 'redoSec' | 'gapSec'>, fast: boolean): JobTime {
+  const speed = fast ? AGENTS.fastSpeed : 1
+  const stages = compile(h).map((st) => Math.round(st.sec / speed))
+  const shown = (x: number): number => (x < 0.5 ? 0 : Math.round(x))
+  const [ask, redo, gap] = [shown(g.askSec), shown(g.redoSec), shown(g.gapSec)]
+  return { stages, ask, redo, gap, total: stages.reduce((a, b) => a + b, 0) + ask + redo + gap }
+}
 
 /**
  * What the tags on a strap's cards mean, for the ones it shows: a line each under the gauges (play-w3d: "Tired" sat on

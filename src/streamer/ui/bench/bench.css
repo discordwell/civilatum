@@ -907,6 +907,14 @@
   color: var(--sm-text-3);
   font-weight: 500;
 }
+/* What a job averages waiting (a Y/N prompt, a redo, the next ticket): in the done line's seconds, so shown too. */
+.bn-dry .wait {
+  color: var(--sm-text-2);
+  font-weight: 500;
+}
+.bn-dry .wait::before {
+  color: var(--sm-wait);
+}
 .bn-dry .done {
   padding: 2px 8px;
   border-radius: 5px;
