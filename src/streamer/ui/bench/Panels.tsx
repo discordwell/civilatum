@@ -268,15 +268,22 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
 }
 
 /**
- * Scroll the rail to a section and light one row in it a moment (a CSS selector inside the section). The rail scrolls,
- * and what is under its fold is easy to miss (play-w3d: a new player never found the shop below the gear check).
+ * Scroll the rail to a section, and to one row in it (a CSS selector inside the section) which lights up a moment. The
+ * rail scrolls, and what is under its fold is easy to miss (play-w3d: a new player never found the shop below the gear
+ * check). The section's top comes to the top; a row that would still be below the fold comes up whole.
  */
 export function railJump(section: string, row?: string): void {
-  const rail = document.querySelector<HTMLElement>('.bn-rail')
-  const el = rail?.querySelector<HTMLElement>(`[data-section="${section}"]`)
-  if (!rail || !el) return
-  rail.scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' })
+  const box = document.querySelector<HTMLElement>('.bn-rail-scroll')
+  const el = box?.querySelector<HTMLElement>(`[data-section="${section}"]`)
+  if (!box || !el) return
   const hit = row ? el.querySelector<HTMLElement>(row) : null
+  // Where an edge sits in the box's scrolled content, in its own pixels: the Stage scales the page to the window.
+  const frame = box.getBoundingClientRect()
+  const k = frame.height / box.offsetHeight || 1
+  const within = (r: DOMRect, edge: 'top' | 'bottom'): number => (r[edge] - frame.top) / k + box.scrollTop
+  let top = within(el.getBoundingClientRect(), 'top') - 8
+  if (hit) top = Math.max(top, within(hit.getBoundingClientRect(), 'bottom') + 8 - box.clientHeight)
+  box.scrollTo({ top, behavior: 'smooth' })
   if (!hit) return
   hit.classList.remove('bn-flash')
   void hit.offsetWidth // restart the animation
@@ -285,7 +292,9 @@ export function railJump(section: string, row?: string): void {
 
 /**
  * The rail: the layout to go live with, how many terminals, and the sections other units add. Its foot is a bar that
- * names every section, always in view, so what sits below the fold can be found and reached with one click.
+ * names every section, always in view, so what sits below the fold can be found and reached with one click. The bar
+ * sits under the scrolling part, not over it, so no row is ever under the bar (verify-shell-w3e-r2: after a jump to
+ * the shop the last Buy button lay under it, and a click there hit the bar).
  */
 export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSection[] }) {
   const pick = (slot: PresetSlot): void => {
@@ -295,60 +304,62 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
   const idle = [...terms].reverse().find((t) => !t.job && !t.auto)
   return (
     <aside className="bn-rail">
-      <section className="bn-panel">
-        <h2>Go live with</h2>
-        <div className="bn-layouts">
-          {s.desk.presets.map((layout, i) => (
-            <button
-              key={i}
-              className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
-              onClick={() => pick(i as PresetSlot)}
-              disabled={!layout}
-            >
-              {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
-              <kbd className="sm-key">{i + 1}</kbd>
-            </button>
-          ))}
-        </div>
-      </section>
-      <section className="bn-panel bn-terms">
-        <h2>Terminals</h2>
-        <div className="bn-term-row" role="group" aria-label="How many terminals">
-          {/* A number sets the count (play-w3d: they looked like buttons and did nothing). */}
-          {[1, 2, 3, 4].map((n) => (
-            <button
-              key={n}
-              className={`bn-term${n <= terms.length ? ' on' : ''}`}
-              aria-pressed={n === terms.length}
-              onClick={() => terminalsTo(s, n).forEach(act)}
-            >
-              {n}
-            </button>
-          ))}
-          <button
-            className="bn-term-step less"
-            onClick={() => idle && terms.length > 1 && act({ type: 'agents/close', term: idle.id })}
-            disabled={!idle || terms.length <= 1}
-            aria-label="One terminal fewer"
-          >
-            −
-          </button>
-          <button
-            className="bn-term-step"
-            onClick={() => act({ type: 'agents/open' })}
-            disabled={terms.length >= 4}
-            aria-label="Another terminal"
-          >
-            +
-          </button>
-        </div>
-      </section>
-      {sections.map(({ name, title, Section }) => (
-        <section key={name} className="bn-panel bn-section" data-section={name}>
-          <h2>{title}</h2>
-          <Section />
+      <div className="bn-rail-scroll">
+        <section className="bn-panel">
+          <h2>Go live with</h2>
+          <div className="bn-layouts">
+            {s.desk.presets.map((layout, i) => (
+              <button
+                key={i}
+                className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
+                onClick={() => pick(i as PresetSlot)}
+                disabled={!layout}
+              >
+                {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
+                <kbd className="sm-key">{i + 1}</kbd>
+              </button>
+            ))}
+          </div>
         </section>
-      ))}
+        <section className="bn-panel bn-terms">
+          <h2>Terminals</h2>
+          <div className="bn-term-row" role="group" aria-label="How many terminals">
+            {/* A number sets the count (play-w3d: they looked like buttons and did nothing). */}
+            {[1, 2, 3, 4].map((n) => (
+              <button
+                key={n}
+                className={`bn-term${n <= terms.length ? ' on' : ''}`}
+                aria-pressed={n === terms.length}
+                onClick={() => terminalsTo(s, n).forEach(act)}
+              >
+                {n}
+              </button>
+            ))}
+            <button
+              className="bn-term-step less"
+              onClick={() => idle && terms.length > 1 && act({ type: 'agents/close', term: idle.id })}
+              disabled={!idle || terms.length <= 1}
+              aria-label="One terminal fewer"
+            >
+              −
+            </button>
+            <button
+              className="bn-term-step"
+              onClick={() => act({ type: 'agents/open' })}
+              disabled={terms.length >= 4}
+              aria-label="Another terminal"
+            >
+              +
+            </button>
+          </div>
+        </section>
+        {sections.map(({ name, title, Section }) => (
+          <section key={name} className="bn-panel bn-section" data-section={name}>
+            <h2>{title}</h2>
+            <Section />
+          </section>
+        ))}
+      </div>
       {sections.length > 0 && (
         <nav className="bn-rail-jump" aria-label="Jump to">
           {sections.map(({ name, title, badge }) => {

@@ -305,6 +305,14 @@ describe('the bench by mouse', () => {
     expect(bar).toMatch(/data-jump="shop">Shop<b>4<\/b>/) // Planner, Tester, Climbing Harness, Second harness
     // The binder's price tag is a way to the shop.
     expect(html).toMatch(/<button class="bn-price">\$1,500 in the shop<\/button>/)
+    // The bar is under the part that scrolls, not in it, so no row scrolls under the bar (verify-shell-w3e-r2: after
+    // a jump to the shop the last Buy lay under it, and a click there hit the bar).
+    const from = html.indexOf('<div class="bn-rail-scroll">')
+    expect(from).toBeGreaterThan(-1)
+    let depth = 0
+    const tags = [...html.slice(from).matchAll(/<div\b|<\/div>/g)]
+    const scrollEnd = tags.find((m) => (depth += m[0] === '</div>' ? -1 : 1) === 0)
+    expect(from + scrollEnd!.index!).toBeLessThan(html.indexOf('class="bn-rail-jump"'))
   })
 })
 

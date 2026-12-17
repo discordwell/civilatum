@@ -970,8 +970,7 @@
 }
 
 /* ---------- the rail ---------- */
-/* The rail scrolls: its bar shows, thin, so a player sees there is more below (play-w3d: the shop sat unseen under
-   the gear check). Chrome draws the webkit bar always, where an overlay bar would hide until scrolled. */
+/* The rail: a part that scrolls, and under it the bar, which nothing scrolls beneath. */
 .bn-rail {
   position: absolute;
   right: 22px;
@@ -981,39 +980,48 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+/* The rail scrolls: its bar shows, thin, so a player sees there is more below (play-w3d: the shop sat unseen under
+   the gear check). Chrome draws the webkit bar always, where an overlay bar would hide until scrolled. */
+.bn-rail-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   padding-right: 4px;
   overflow-y: auto;
 }
-.bn-rail::-webkit-scrollbar {
+.bn-rail-scroll > * {
+  flex: none;
+}
+.bn-rail-scroll::-webkit-scrollbar {
   width: 6px;
 }
-.bn-rail::-webkit-scrollbar-track {
+.bn-rail-scroll::-webkit-scrollbar-track {
   background: rgba(214, 236, 240, 0.05);
   border-radius: 3px;
 }
-.bn-rail::-webkit-scrollbar-thumb {
+.bn-rail-scroll::-webkit-scrollbar-thumb {
   background: rgba(214, 236, 240, 0.32);
   border-radius: 3px;
 }
 @supports not selector(::-webkit-scrollbar) {
-  .bn-rail {
+  .bn-rail-scroll {
     scrollbar-width: thin;
     scrollbar-color: rgba(214, 236, 240, 0.32) transparent;
   }
 }
 /* The rail's foot: every section by name, always in view, one click from it. */
 .bn-rail-jump {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
   flex: none;
   display: flex;
   gap: 6px;
-  margin-top: auto;
+  margin-right: 10px; /* under the panels, not the scroll bar's gutter */
   padding: 8px;
   border-radius: var(--sm-r-panel);
   background: #0a2227;
-  box-shadow: inset 0 0 0 1px var(--sm-line-2), 0 -12px 18px -6px rgba(4, 16, 19, 0.9);
+  box-shadow: inset 0 0 0 1px var(--sm-line-2);
 }
 .bn-rail-jump button {
   flex: 1;
