@@ -217,24 +217,26 @@ function focus(d: DeskState, pane: PaneId): void {
 
 /**
  * Where the inbox opens (look.md 4: "It opens off air, over the right half"): where it was if that is off the frame and
- * leaves chat's Say box clear, else the spot that crosses the frame least, then leaves the Say box clear, then is the
- * biggest up to its usual size, then the highest (the facecam is drawn under a title bar on the top row), then the
- * furthest right (verify-desk-w3e-r1: it always opened at 6,1, over chat's Say box, and in a 7- or 8-column frame
- * across the frame's edge with its title under the facecam, where a click hit the face).
+ * clear of chat's Say box and of the facecam, else the spot that crosses the frame least, then leaves the Say box
+ * clear, then the facecam, then is the biggest up to its usual size, then the highest, then the furthest right
+ * (verify-desk-w3e-r1: it always opened at 6,1, over chat's Say box, and in a 7- or 8-column frame across the frame's
+ * edge with its title under the facecam, where a click hit the face).
  */
 function inboxOpensAt(d: DeskState, w: DeskWindow): Rect {
   const chat = windowOf(d, 'chat')
   const say = chat && !chat.minimized && chat.active === 'chat' ? { ...chat.rect, r: chat.rect.r + chat.rect.h - 1, h: 1 } : null
   const covers = (r: Rect): number => (say && overlap(r, say) > 0 ? 1 : 0)
+  const face = windowOf(d, 'facecam')
+  const under = (r: Rect): number => (face && !face.minimized ? overlap(r, face.rect) : 0)
   const crosses = (r: Rect): number => {
     const x = clip(r, d.frame)
     return x ? Math.min(x.w, x.h) : 0
   }
-  if (inGrid(w.rect) && crosses(w.rect) === 0 && covers(w.rect) === 0) return w.rect
+  if (inGrid(w.rect) && crosses(w.rect) + covers(w.rect) + under(w.rect) === 0) return w.rect
   const min = minOf(w.tabs)
   const usual = PANE_HOME.inbox
   let best: Rect | null = null
-  const score = (r: Rect): number[] => [crosses(r), covers(r), -area(r), r.r, -r.c]
+  const score = (r: Rect): number[] => [crosses(r), covers(r), under(r), -area(r), r.r, -r.c]
   const better = (a: number[], b: number[]): boolean => {
     const i = a.findIndex((x, k) => x !== b[k])
     return i >= 0 && a[i]! < b[i]!

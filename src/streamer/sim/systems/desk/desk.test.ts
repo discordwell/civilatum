@@ -393,7 +393,7 @@ describe('windows', () => {
 
   // verify-desk-w3e-r1: the inbox always opened at 6,1, over chat's Say box, and in the 7- and 8-column layouts across
   // the frame's edge with its title under the facecam.
-  it('open the inbox off air, clear of chat\'s Say box, its title on the top row, in every layout', () => {
+  it('open the inbox off air, clear of chat\'s Say box and of the facecam, in every layout', () => {
     for (const slot of [0, 1, 2, 3] as const) {
       const s = newGame()
       for (const p of ['roblox', 'term:2', 'term:3', 'term:4'] as const) addPane(s, p)
@@ -405,8 +405,8 @@ describe('windows', () => {
       // Wholly off air when the inbox fits there (five columns); else across one frame column only.
       expect(Math.max(0, F.c + F.w - inbox.c), `layout ${slot + 1}`).toBe(off >= 5 ? 0 : 1)
       expect(inbox.r + inbox.h, `layout ${slot + 1}`).toBeLessThanOrEqual(chat.r + chat.h - 1)
-      expect(inbox.r).toBe(0)
-      expect(inbox.w * inbox.h).toBeGreaterThanOrEqual(35)
+      expect(overlapsAny(s, 'inbox'), `layout ${slot + 1}`).not.toContain('facecam')
+      expect(inbox.w * inbox.h).toBeGreaterThanOrEqual(25)
     }
   })
 
