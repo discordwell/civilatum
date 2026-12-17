@@ -982,6 +982,8 @@ export const INBOX_TEXT = {
     arrived: 'New email',
     sponsorOffer: 'Sponsor offer: {amount}', // look.md section 14
     payout: 'Payout: {amount}. Claim it.',
+    // (user, 2026-12-15) "Twitch is the one paying us": merch and tips are sold, not paid out.
+    sale: 'Sale: {amount}. Claim it.',
     lapsed: 'Missed: {subject}',
     scammed: 'Scammed: {amount}',
     dealDone: '{sponsor} paid {amount}',

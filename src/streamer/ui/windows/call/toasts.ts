@@ -23,7 +23,7 @@ export function mailToast(ev: GameEvent, s: GameState): ToastInput | null {
       if (ev.kind === 'sponsor' && ev.amount)
         return { title: money(INBOX_TEXT.toasts.sponsorOffer, ev.amount), detail: d.from.name }
       if ((ev.kind === 'payout' || ev.kind === 'sale') && ev.amount)
-        return { title: money(INBOX_TEXT.toasts.payout, ev.amount), detail: d.from.name }
+        return { title: money(INBOX_TEXT.toasts[ev.kind], ev.amount), detail: d.from.name }
       return { title: INBOX_TEXT.toasts.arrived, detail: `${d.from.name}: ${subject}` }
     }
     case 'inbox/lapsed': {
