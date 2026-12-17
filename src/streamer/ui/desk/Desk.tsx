@@ -15,7 +15,7 @@ import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
 import { CallLayer } from '../windows/call/CallLayer'
 import { FrameEmpty, FrameOutline } from './Frame'
-import { frameIsEmpty, inBox, movedFrame, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
+import { faceBox, frameIsEmpty, inBox, movedFrame, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
 import { KeysHint } from './KeysHint'
 import { Toasts } from './Toasts'
@@ -265,7 +265,7 @@ export function Desk() {
       return { ...b, x: carried.at.x - carried.grab.x, y: carried.at.y - carried.grab.y }
     }
     if (resizing && resizing.win === w.id && action?.type === 'desk/resize') return rectPx(action.rect)
-    return rectPx(w.rect)
+    return (isFace(w) && faceBox(d)) || rectPx(w.rect)
   }
 
   const frameShown = drag?.kind === 'frame' ? frameRectOf(drag) : d.frame

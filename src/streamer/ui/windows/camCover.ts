@@ -5,6 +5,7 @@
 import { rectPx, windowOf } from '../../sim/systems/desk'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
+import { faceBox } from '../desk/geometry'
 
 /** The title bar over a window's body (desk.css .sm-win-bar). */
 const BAR_PX = 32
@@ -19,8 +20,8 @@ export interface Cover {
 export function camCover(s: GameState, pane: PaneId): Cover | null {
   const face = windowOf(s.desk, 'facecam')
   const me = windowOf(s.desk, pane)
-  if (!face || face.minimized || !me || me.minimized || face === me) return null
-  const f = rectPx(face.rect)
+  const f = faceBox(s.desk) // where it is drawn, under the title bars along its top
+  if (!face || !f || !me || me.minimized || face === me) return null
   const m = rectPx(me.rect)
   const x0 = Math.max(f.x, m.x)
   const x1 = Math.min(f.x + f.width, m.x + m.width)

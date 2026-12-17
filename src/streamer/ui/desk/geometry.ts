@@ -77,6 +77,30 @@ export const frameIsEmpty = (air: OnAir): boolean =>
 
 /** Height of a title bar. */
 export const BAR_PX = 32
+/** Between a title bar and the facecam drawn under it. */
+const FACE_GAP = 4
+
+/**
+ * Where the facecam is drawn, in stage pixels: its cells, less the strip along its top where the title bar of a window
+ * under it lies, so that bar shows whole and takes its clicks (play-w3d: the face covered Gacha Gamblor's title bar and
+ * logo, and a click on that bar hit the face). Its cells, and so what is on air, stay the sim's. Filling the frame
+ * (just chatting) it covers everything under it anyway. Null when it is minimized.
+ */
+export function faceBox(d: DeskState): Box | null {
+  const face = d.windows.find((w) => w.tabs[0] === 'facecam')
+  if (!face || face.minimized) return null
+  const b = rectPx(face.rect)
+  const F = d.frame
+  if (face.rect.c === F.c && face.rect.r === F.r && face.rect.w === F.w && face.rect.h === F.h) return b
+  let top = b.y
+  for (const w of d.windows) {
+    if (w === face || w.minimized) continue
+    const bar = { ...rectPx(w.rect), height: BAR_PX }
+    if (bar.y >= b.y && bar.y < b.y + BAR_PX && meets(bar, b)) top = Math.max(top, bar.y + BAR_PX + FACE_GAP)
+  }
+  return { ...b, y: top, height: b.y + b.height - top }
+}
+
 /** A title bar's tab target reaches this far past its last tab or its title, and is never narrower than TAB_MIN. */
 const TAB_PAD = 16
 const TAB_MIN = 120
