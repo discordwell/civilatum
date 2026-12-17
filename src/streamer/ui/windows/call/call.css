@@ -6,15 +6,46 @@
   pointer-events: none;
 }
 
+/* ---------- the overlay column: the guest's call, then the stream's alerts, down one side edge ---------- */
+.sm-edge-col {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+.sm-edge-col.right {
+  align-items: flex-end;
+}
+.sm-edge-col.left {
+  align-items: flex-start;
+}
+.sm-edge-col .sm-alerts {
+  position: static;
+  transform: none;
+  align-items: inherit;
+  max-width: 100%;
+}
+.sm-edge-col .sm-alert {
+  max-width: 100%;
+  white-space: normal;
+}
+.sm-edge-col .sm-alert b {
+  line-height: 1.25;
+}
+.sm-edge-col .sm-alert .gem {
+  flex: none;
+}
+
 /* ---------- the guests on call ---------- */
 .sm-call {
-  position: absolute;
-  width: 176px;
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: 6px;
+  width: 100%;
 }
 .sm-call-left {
-  position: absolute;
-  right: 0;
-  top: 0;
   height: 18px;
   padding: 0 8px;
   border-radius: var(--sm-r-pill);
@@ -25,13 +56,9 @@
   line-height: 18px;
   white-space: nowrap;
 }
-.sm-call-slot {
-  position: absolute;
-  right: 0;
-  width: 176px;
-}
 .sm-call-tile {
   --ring: #fff;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -78,13 +105,10 @@
   font-weight: 650;
 }
 
-/* The open line: a bubble to the left of the guest's tile. */
+/* The open line: a bubble under the guest's tile, the column's width. */
 .sm-call-line {
   --ring: #fff;
-  position: absolute;
-  right: 184px;
-  top: 0;
-  width: 300px;
+  width: 100%;
   border-radius: 12px;
   overflow: hidden;
   background: rgba(10, 20, 24, 0.95);
@@ -156,15 +180,10 @@
 .sm-call-tile.gone .who span {
   color: var(--sm-text-3);
 }
-/* In a narrow frame the bubble hangs under the tiles instead. */
-.sm-call-line.under {
-  top: 72px;
-  right: 0;
-}
 @keyframes sm-call-in {
   from {
     opacity: 0;
-    transform: translateX(8px);
+    transform: translateY(-6px);
   }
 }
 

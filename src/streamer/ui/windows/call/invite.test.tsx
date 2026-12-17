@@ -87,7 +87,7 @@ describe("the guest's email while a game has the keys", () => {
       dispatch(s, { type: 'desk/show', pane: fixture === 'playtest' ? 'roblox' : 'overlock' })
       const at = inviteSpot(s)
       const card = { x: at.x, y: at.y, width: at.width, height: 108 }
-      expect(meets(card, alertsBox(s.desk.frame)), fixture).toBe(false)
+      expect(meets(card, alertsBox(s.desk)), fixture).toBe(false)
       expect(meets(card, rectPx(windowOf(s.desk, 'facecam')!.rect)), fixture).toBe(false)
       expect(meets(card, rectPx(windowOf(s.desk, s.desk.focus)!.rect)), fixture).toBe(true)
     }

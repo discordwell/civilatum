@@ -2,7 +2,7 @@
 // on, which of the frame's nine zones is under the pointer, how an edge drag resizes in whole cells. Pure, so the
 // rules are tested; where things land is always the sim's call (see preview()).
 import { dispatch } from '../../sim/core'
-import { COLS, ROWS, rectPx } from '../../sim/systems/desk'
+import { COLS, ROWS, onAir, rectPx } from '../../sim/systems/desk'
 import type { DeskAction, DeskState, OnAir, Rect, Zone } from '../../sim/systems/desk/types'
 import { GRID_PX } from '../../sim/systems/desk/tuning'
 import type { GameState } from '../../sim/types'
@@ -99,6 +99,50 @@ export function faceBox(d: DeskState): Box | null {
     if (bar.y >= b.y && bar.y < b.y + BAR_PX && meets(bar, b)) top = Math.max(top, bar.y + BAR_PX + FACE_GAP)
   }
   return { ...b, y: top, height: b.y + b.height - top }
+}
+
+/** The overlay column's inset from the frame's edges. */
+const COLUMN_GAP = 8
+
+/** Stage pixels two boxes share. */
+const areaOf = (a: Box, b: Box): number =>
+  Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+
+export interface Column extends Box {
+  side: 'left' | 'right'
+}
+
+/** How far down the column its contents usually reach: the guest's call with an open line, or two alerts. */
+const COLUMN_REACH = { call: 330, alerts: 120 }
+
+/**
+ * The frame's overlay column, in stage pixels: where what the stream lays over the frame docks (the guest's call, the
+ * stream's alerts), two cells wide, the facecam's width, down a side edge of the frame from under the title bars along
+ * its top, or from under the facecam where it sits in that column. It goes on the facecam's side, unless the other
+ * covers clearly fewer pixels of the terminals on air (by a tenth of what it holds) within the reach of what it holds
+ * (play-w3d: the call tile sat in the middle of the frame over the code the guest's visit asks the player to show).
+ */
+export function edgeColumn(d: DeskState, call = false): Column {
+  const f = rectPx(d.frame)
+  const width = Math.min(rectPx({ c: 0, r: 0, w: 2, h: 1 }).width, f.width - 2 * COLUMN_GAP)
+  const panes = onAir(d).panes
+  const code = d.windows.filter((w) => !w.minimized && w.active.startsWith('term:') && (panes[w.active] ?? 0) > 0)
+  const face = faceBox(d)
+  const at = (side: 'left' | 'right'): Column => {
+    const x = side === 'right' ? f.x + f.width - COLUMN_GAP - width : f.x + COLUMN_GAP
+    let y = f.y + BAR_PX + COLUMN_GAP
+    // Under a facecam in the column's top half; one filling the frame (just chatting) it lies over.
+    const inTop = face && face.height < f.height / 2 && face.y < f.y + f.height / 2
+    if (inTop && face.x < x + width && x < face.x + face.width) y = Math.max(y, face.y + face.height + COLUMN_GAP)
+    return { side, x, y, width, height: f.y + f.height - COLUMN_GAP - y }
+  }
+  const reach = call ? COLUMN_REACH.call : COLUMN_REACH.alerts
+  const covers = (b: Column): number =>
+    code.reduce((n, w) => n + areaOf({ ...b, height: Math.min(b.height, reach) }, rectPx(w.rect)), 0)
+  const faceLeft = face !== null && face.x + face.width / 2 < f.x + f.width / 2
+  const [home, other] = faceLeft ? [at('left'), at('right')] : [at('right'), at('left')]
+  return covers(other) + 0.1 * width * reach < covers(home) ? other : home
 }
 
 /** A title bar's tab target reaches this far past its last tab or its title, and is never narrower than TAB_MIN. */
