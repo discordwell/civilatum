@@ -26,6 +26,9 @@
   text-overflow: ellipsis;
   color: var(--sm-text);
 }
+.sm-air-hint .off {
+  margin-right: 4px;
+}
 .sm-air-hint .sm-key {
   height: 16px;
   color: #ffc2c6;

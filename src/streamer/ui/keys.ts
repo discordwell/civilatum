@@ -70,6 +70,8 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     const fills = same(focused.rect, d.frame) && !focused.minimized && (onAir(d).panes[d.focus] ?? 0) > 0
     return [{ type: 'desk/air', pane: d.focus, zone: fills ? 'off' : 'fill' }]
   }
+  // (verify-keysplay-w3e-r2) Off air in one press from a half or a corner too, where Alt+Enter first fills.
+  if (k.code === 'Backspace') return focused ? [{ type: 'desk/air', pane: d.focus, zone: 'off' }] : []
   const zone = ARROW_ZONE[k.code]
   if (zone) return [{ type: 'desk/air', pane: d.focus, zone }]
   if (k.code === 'KeyM' && !k.shift) return focused ? [{ type: 'desk/minimize', window: focused.id }] : []

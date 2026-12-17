@@ -10,7 +10,7 @@ import type { GameState } from '../../sim/types'
 import { liveKey } from '../keys'
 import type { KeyPress } from '../keys'
 import { paneOfKey } from '../panes'
-import { AirHint, airWords, halfArrows } from './AirHint'
+import { AirHint, airWords, halfArrows, offKey } from './AirHint'
 
 function live(): GameState {
   const s = createGame(3)
@@ -128,5 +128,23 @@ describe('the on-air words', () => {
         }
       }
     }
+  })
+
+  // verify-keysplay-w3e-r2: from a half the words said "fill the stream with Chat", so off air took two presses.
+  it('offer Alt+Backspace off air in one press from a half, and it takes the window off', () => {
+    const s = live()
+    press(s, 'Digit1')
+    press(s, 'ArrowLeft')
+    expect(held(s, 'chat')).toBeGreaterThan(0.3)
+    expect(airWords(s)).toBe('fill the stream with Chat')
+    expect(offKey(s)).toBe(true)
+    expect(renderToStaticMarkup(<AirHint s={s} />)).toMatch(/<kbd class="sm-key">(⌥|Alt )⌫<\/kbd><span class="off">off<\/span>/)
+    press(s, 'Backspace')
+    expect(held(s, 'chat')).toBe(0)
+    expect(offKey(s)).toBe(false) // off air: Alt+Enter's "put ... on air" is the one way
+    press(s, 'Digit1')
+    press(s, 'Enter')
+    expect(airWords(s)).toBe('take Chat off air')
+    expect(offKey(s)).toBe(false) // filling the frame: Alt+Enter's own words say it
   })
 })

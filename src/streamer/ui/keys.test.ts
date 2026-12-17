@@ -50,6 +50,16 @@ describe('window keys', () => {
     expect(onAir(s.desk).share.empty).toBe(0)
   })
 
+  it('take the focused window off air in one press from a half with Alt+Backspace (verify-keysplay-w3e-r2)', () => {
+    const s = live()
+    alt(s, 'Digit4')
+    alt(s, 'ArrowLeft')
+    expect(onAir(s.desk).share.terminal).toBeGreaterThan(0.4)
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.terminal).toBe(0)
+    expect(s.desk.focus).toBe('term:1')
+  })
+
   it('put a game on air and focus it, but only focus a tool where it is', () => {
     const s = live()
     alt(s, 'Digit2')
