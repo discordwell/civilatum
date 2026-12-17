@@ -47,6 +47,7 @@ import {
   featureVars,
   fill,
   fixReply,
+  fresh,
   money,
   print,
   rungReply,
@@ -302,10 +303,15 @@ function rollPass(s: GameState, job: Job, st: Stage): Pass {
     T.turnChance * (st.planned ? T.planTurn : 1) * (st.tired > 0 ? T.tiredTurn : 1) * (1 - T.rambleTurn * job.ramble)
   const rows = WRONG_TURNS.filter((w) => w.feature === job.feature)
   const turns: Pass['turns'] = []
+  // A turn its terminal is not showing, nor one this pass took already (verify-shell-w3e-r1: one view showed a turn's
+  // whole block twice).
+  const term = s.agents.terminals.find((x) => x.job === job)!
+  const taken: typeof rows = []
   for (let i = 0; i < n; i++) {
     if (!chance(s, p)) continue
     const at = Math.min(fixSec + T.turnAt + 0.7 * turns.length, st.sec - 0.5)
-    turns.push({ agent: i, id: pick(s.agents.dice, rows).id, at, state: 'coming', left: 0 })
+    taken.push(fresh(s, term, rows, (w) => w.turn, taken))
+    turns.push({ agent: i, id: taken.at(-1)!.id, at, state: 'coming', left: 0 })
   }
   let ask: Pass['ask'] = null
   if (fixSec < st.sec - 4 && chance(s, T.askChance)) {
@@ -565,9 +571,10 @@ function workingLine(s: GameState, t: Terminal, job: Job): void {
     passed: randInt(s.agents.dice, 8, 30),
     failed: 0,
   }
+  // A progress reply the terminal is not holding among its kept lines, or a working line instead (verify-shell-w3e-r1).
   if (st.kind === 'build' && chance(s.agents.dice, 0.12)) {
-    const recent = t.lines.slice(-8).map((l) => l.text)
-    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'progress' && !recent.includes(r.text))
+    const held = t.lines.map((l) => l.text)
+    const rows = FEATURE_REPLIES.filter((r) => r.feature === f && r.kind === 'progress' && !held.includes(r.text))
     if (rows.length > 0) return print(t, pick(s.agents.dice, rows).text, 'reply')
   }
   const card = job.auto && chance(s.agents.dice, 0.15) ? 'conductor' : CARD_OF[st.kind]

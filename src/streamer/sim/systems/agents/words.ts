@@ -140,21 +140,33 @@ function pattern(line: string): RegExp {
   return re
 }
 
+/** Where a terminal last holds this entry of a list among its kept lines, or -1. */
+function heldAt(t: Terminal, entry: string): number {
+  const re = pattern(entry)
+  for (let i = t.lines.length - 1; i >= 0; i--) if (re.test(t.lines[i]!.text)) return i
+  return -1
+}
+
 /**
- * A line from a list, filled. For a terminal: one its screen does not show, or else the one it showed longest ago, so
- * no line comes twice in a job's view while the list has lines left (play-w3d: one view showed "Write(Workspace/Car/
- * Body) ... as is tradition" 3 times and "Thinking... a car is a box" 4). One draw of the agents' dice either way.
+ * One of `items` for a terminal to print: at random among those it does not hold among its kept lines (a terminal
+ * filling the stream box shows them all), else among the older half, so lines come in no fixed order. `taken` are
+ * items already picked for lines still to come. One draw of the agents' dice whatever the screen holds.
+ */
+export function fresh<T>(s: GameState, t: Terminal, items: readonly T[], textOf: (x: T) => string, taken: T[] = []): T {
+  const at = items.map((x) => (taken.includes(x) ? t.lines.length : heldAt(t, textOf(x))))
+  const unheld = items.filter((_, i) => at[i] === -1)
+  if (unheld.length > 0) return pick(dice(s), unheld)
+  const cut = [...at].sort((a, b) => a - b)[(items.length - 1) >> 1]!
+  return pick(dice(s), items.filter((_, i) => at[i]! <= cut))
+}
+
+/**
+ * A line from a list, filled; for a terminal, a fresh one. Regression (play-w3d, verify-shell-w3e-r1): one job's view
+ * showed "Write(Workspace/Car/Body) ... as is tradition" 3 times, and then, once only the line shown longest ago was
+ * picked, every job printed the car's 14 lines in the same order.
  */
 export function say(s: GameState, list: readonly string[], vars: Vars = {}, t?: Terminal): string {
-  if (!t) return fill(pick(dice(s), list), vars)
-  const shownAt = (line: string): number => {
-    const re = pattern(line)
-    for (let i = t.lines.length - 1; i >= 0; i--) if (re.test(t.lines[i]!.text)) return i
-    return -1
-  }
-  const at = list.map(shownAt)
-  const longest = Math.min(...at)
-  return fill(pick(dice(s), list.filter((_, i) => at[i] === longest)), vars)
+  return fill(t ? fresh(s, t, list, (x) => x) : pick(dice(s), list), vars)
 }
 
 export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Vars): string {

@@ -1,10 +1,11 @@
-// What the terminals print while they work: no line twice in a job's view while its list has lines left unsaid.
+// What the terminals print while they work: no line twice among a terminal's kept lines, in no fixed order.
 import { describe, expect, it } from 'vitest'
-import { BUILDER_LINES, CARD_LINES } from '../../../content/coding'
+import { BUILDER_LINES, CARD_LINES, FEATURE_REPLIES, WRONG_TURNS } from '../../../content/coding'
 import { PROFILES, makeBot, playDay } from '../../bot'
-import { capAt, newGame } from '../../testkit'
+import { act, capAt, goLive, newGame, playUntil } from '../../testkit'
 import type { GameState } from '../../types'
 import { presetHarness } from '.'
+import { AGENTS } from './tuning'
 import type { CardKind, Line, Terminal } from './types'
 import { say } from './words'
 
@@ -23,20 +24,47 @@ function showing(s: GameState, lines: Line[]): Terminal {
 const asPattern = (x: string): RegExp =>
   new RegExp(`^${x.split(/\{\w+\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`)
 
-/** A filled line's list entry. */
-const entryOf = (list: readonly string[], text: string): string | undefined => list.find((x) => asPattern(x).test(text))
+/**
+ * Every entry a terminal prints from a list, as a pattern, with the list it belongs to: the working lines, the progress
+ * replies, and each wrong turn's own lines.
+ */
+const ENTRIES: { list: string; re: RegExp }[] = [
+  ...Object.entries(BUILDER_LINES).flatMap(([f, xs]) => xs.map((x) => ({ list: `builder ${f}`, re: asPattern(x) }))),
+  ...Object.entries(CARD_LINES).flatMap(([c, xs]) => xs.map((x) => ({ list: c, re: asPattern(x) }))),
+  ...FEATURE_REPLIES.filter((r) => r.kind === 'progress').map((r) => ({ list: r.feature, re: asPattern(r.text) })),
+  ...WRONG_TURNS.flatMap((w) => [w.turn, ...w.follow].map((x) => ({ list: w.id, re: asPattern(x) }))),
+]
+
+/** Watches each terminal's new lines for an entry that terminal already holds among its kept lines. */
+function watchTwice() {
+  const entries = new WeakMap<Line, number>()
+  const entryOf = (l: Line): number => {
+    let i = entries.get(l)
+    if (i === undefined) entries.set(l, (i = ENTRIES.findIndex((e) => e.re.test(l.text))))
+    return i
+  }
+  const seen = new WeakSet<Line>()
+  const found: string[] = []
+  let lines = 0
+  const check = (s: GameState): void => {
+    for (const t of s.agents.terminals)
+      t.lines.forEach((l, i) => {
+        if (seen.has(l)) return
+        seen.add(l)
+        const e = entryOf(l)
+        if (e < 0) return
+        lines++
+        if (t.lines.slice(0, i).some((b) => entryOf(b) === e)) found.push(`${ENTRIES[e]!.list}: ${l.text}`)
+      })
+  }
+  return { check, found, lines: () => lines }
+}
 
 describe('a working line', () => {
   it('is one the terminal does not show, while the list has one', () => {
     const s = newGame(3)
     const list = ['one', 'two', 'three']
     for (let i = 0; i < 20; i++) expect(say(s, list, {}, showing(s, shown('one', 'three')))).toBe('two')
-  })
-
-  it('is the one shown longest ago once the screen shows them all', () => {
-    const s = newGame(3)
-    const list = ['one', 'two', 'three']
-    for (let i = 0; i < 20; i++) expect(say(s, list, {}, showing(s, shown('two', 'one', 'three', 'one')))).toBe('two')
   })
 
   it('counts a line as shown whatever its numbers came out as', () => {
@@ -54,43 +82,58 @@ describe('a working line', () => {
     expect(a.agents.dice.rng).toBe(b.agents.dice.rng)
   })
 
-  // Regression (play-w3d, 2026-12-17): in one job's view "Write(Workspace/Car/Body) ... as is tradition" came 3 times
-  // and "Thinking... a car is a box" 4 times. Through two days of an expert coding with every card, a line from a
-  // card's list comes again in its terminal only once every line of that list is on the terminal already.
-  it('comes again in a terminal only once its whole list is there, through days of play', () => {
-    const s = newGame(5)
-    const a = s.agents
-    a.cards = [...ALL_CARDS]
-    a.strap = 'exo'
-    capAt(s, 16)
-    a.harnesses = (['COOK IT', 'SWARM IT'] as const).map((sp) => presetHarness(sp, a.cards, 'exo'))
-    const lists = [...Object.values(BUILDER_LINES), ...Object.values(CARD_LINES)]
-    const seen = new WeakSet<Line>()
-    let working = 0
-    const again: string[] = []
-    const bot = makeBot(PROFILES.expert, 5)
-    for (let day = 0; day < 2; day++)
-      playDay(s, bot, (x) => {
-        for (const t of x.agents.terminals)
-          t.lines.forEach((l, i) => {
-            if (seen.has(l)) return
-            seen.add(l)
-            if (l.kind !== 'tool' && l.kind !== 'think') return
-            const list = lists.find((xs) => entryOf(xs, l.text))
-            if (!list) return
-            working++
-            const before = t.lines.slice(0, i).map((b) => entryOf(list, b.text))
-            if (before.includes(entryOf(list, l.text)) && !list.every((e) => before.includes(e))) again.push(l.text)
-          })
-      })
-    expect(working).toBeGreaterThan(200)
-    expect(again).toEqual([])
+  it('is one of the older half once the screen shows them all, not always the same one', () => {
+    const list = ['one', 'two', 'three', 'four']
+    const said = new Set<string>()
+    for (let seed = 1; seed < 40; seed++) {
+      const s = newGame(seed)
+      said.add(say(s, list, {}, showing(s, shown('three', 'one', 'four', 'two'))))
+    }
+    expect([...said].sort()).toEqual(['one', 'three'])
   })
 
-  it('has a list long enough for a build stage: 14 lines for every feature', () => {
+  // Regression (play-w3d, then verify-shell-w3e-r1, 2026-12-17): in one job's view "Write(Workspace/Car/Body) ... as
+  // is tradition" came 3 times; then a day-1 COOK IT job of 15 to 21 working lines drew on the car's 14 and repeated
+  // them, a progress reply and a wrong turn's whole block came twice, and a terminal filling the stream box (25 rows)
+  // showed a text twice for 87 of 120 s. A terminal keeps 30 lines, and a big enough window shows them all.
+  it('never sits twice among a terminal\'s kept lines: day-1 COOK IT back to back', () => {
+    const s = newGame(4242)
+    goLive(s)
+    const twice = watchTwice()
+    playUntil(
+      s,
+      (x) => x.clock.sec > 300,
+      (x) => {
+        const t = x.agents.terminals[0]!
+        if (t.job?.pass?.ask?.state === 'asking') act(x, { type: 'agents/answer', term: t.id, allow: true })
+        else if (!t.job) act(x, { type: 'agents/mash', term: t.id, keys: 40 }, { type: 'agents/send', term: t.id })
+        twice.check(x)
+      },
+    )
+    expect(twice.lines()).toBeGreaterThan(100)
+    expect(twice.found).toEqual([])
+  })
+
+  it('never sits twice among a terminal\'s kept lines: days of an expert coding with every card', () => {
+    const twice = watchTwice()
+    for (const seed of [5, 6]) {
+      const s = newGame(seed)
+      const a = s.agents
+      a.cards = [...ALL_CARDS]
+      a.strap = 'exo'
+      capAt(s, 16)
+      a.harnesses = (['COOK IT', 'SWARM IT', 'LOCK IN'] as const).map((sp) => presetHarness(sp, a.cards, 'exo'))
+      const bot = makeBot(PROFILES.expert, seed)
+      for (let day = 0; day < 2; day++) playDay(s, bot, twice.check)
+    }
+    expect(twice.lines()).toBeGreaterThan(400)
+    expect(twice.found).toEqual([])
+  })
+
+  it('has as many lines for every feature as a terminal keeps, so a builder always has one not on screen', () => {
     for (const [f, lines] of Object.entries(BUILDER_LINES)) {
-      expect(lines.length, f).toBeGreaterThanOrEqual(14)
-      expect(new Set(lines).size, f).toBe(lines.length)
+      expect(lines.length, f).toBeGreaterThanOrEqual(AGENTS.keepLines)
+      expect(new Set(lines.map((x) => ENTRIES.findIndex((e) => e.re.test(x)))).size, f).toBe(lines.length)
     }
   })
 })
