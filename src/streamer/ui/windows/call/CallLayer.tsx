@@ -102,6 +102,15 @@ function Farewell({ bye }: { bye: GuestSaid }) {
   )
 }
 
+/** The guest meter's tag shows once the meter matters, while no guest is on call. */
+const meterShown = (s: GameState): boolean => !s.guests.visit && (s.guests.meter >= 25 || s.guests.invite !== 'none')
+
+/**
+ * Whether any tag is on the frame's bottom edge: the windows on air along that edge then end above the tags, so a tag
+ * lies over no footer, prompt or button (play-w3d: a sponsor's tag lay over the terminal's prompt footer).
+ */
+export const edgeTagsShown = (s: GameState): boolean => s.inbox.deals.length > 0 || meterShown(s)
+
 /** The tags on the frame's bottom edge: the mail's deals with their clocks, and the guest meter once it matters. */
 function EdgeTags({ s }: { s: GameState }) {
   const g = s.guests
@@ -115,8 +124,7 @@ function EdgeTags({ s }: { s: GameState }) {
         <DealLine s={s} deal={d} compact />
       </span>,
     )
-  const meter = !g.visit && (g.meter >= 25 || g.invite !== 'none')
-  if (meter) {
+  if (meterShown(s)) {
     const word =
       g.invite === 'sent'
         ? VISIT_TEXT.meterSent.replace('{left}', fmtTimer(inviteLeft(s)))

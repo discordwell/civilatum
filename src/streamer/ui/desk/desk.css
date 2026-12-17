@@ -50,6 +50,14 @@
 .sm-win.focus {
   box-shadow: var(--sm-shadow-focus), var(--sm-highlight);
 }
+/* On air along the frame's bottom edge while its tags sit there (call.css .sm-edge-tags, 8 px into the cells): the
+   window ends above them, so no tag lies over its footer. */
+.sm-win-slot > .sm-win {
+  transition: bottom var(--sm-snap-ms) var(--sm-ease);
+}
+.sm-win-slot.above-tags > .sm-win {
+  bottom: 10px;
+}
 .sm-win-slot.carried .sm-win {
   opacity: 0.94;
   transform: scale(1.02);
@@ -895,6 +903,13 @@
   color: var(--sm-text-2);
   font-size: var(--t-11);
   overflow-wrap: anywhere;
+}
+/* At the top of chat, in its flow: the log below gives up its oldest lines while these show. */
+.sm-toasts.in-chat {
+  position: relative;
+  z-index: auto;
+  flex: none;
+  margin: 6px 8px 0;
 }
 /* Over the top bar, when the frame leaves no room on the desk: the newest toast, as wide as its words and two lines at
    most, above the bar's glass (z 2000). */

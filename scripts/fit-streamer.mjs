@@ -121,7 +121,9 @@ for (const [W, H] of SIZES) {
         if (!el) continue
         const b = box(el)
         const want = px(w.rect)
-        if (['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - want[k]) > 1)) out.push(`window ${w.active}: off its cells`)
+        // The facecam is drawn below a title bar along its top (play-w3d), by at most the bar and a gap.
+        const top = w.active === 'facecam' && b.top >= want.top - 1 && b.top <= want.top + 37 ? b.top : want.top
+        if (['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - { ...want, top }[k]) > 1)) out.push(`window ${w.active}: off its cells`)
       }
 
       // A title bar's parts never run into each other.
@@ -171,10 +173,14 @@ for (const [W, H] of SIZES) {
           for (const c of root.querySelectorAll('[data-cell="interest"], [data-cell="money"], [data-cell="clock"]')) if (meets(b, box(c))) out.push(`${label}: covers the bar's ${c.dataset.cell}`)
         } else if (offDesk(b)) out.push(`${label}: off the desk`)
       }
+      // The hint may sit in the empty frame under its words (play-w3d: beside the frame it hid the terminal's log), and
+      // nowhere else in the frame; it never lies over a window.
       for (const h of root.querySelectorAll('[data-hint]')) {
         const b = box(h)
-        if (inner && meets(b, { ...inner, left: inner.left - 4, right: inner.right + 4 })) out.push('keys hint: inside the frame, where viewers see it')
+        const inWords = h.closest('[data-frame-empty]')
+        if (!inWords && inner && meets(b, { ...inner, left: inner.left - 4, right: inner.right + 4 })) out.push('keys hint: inside the frame, where viewers see it')
         if (offDesk(b)) out.push('keys hint: off the desk')
+        for (const w of root.querySelectorAll('[data-window]')) if (!inWords && meets(b, box(w))) out.push(`keys hint: over ${w.dataset.pane}`)
       }
 
       // Each face the screen uses has loaded (a face nothing uses yet, like the mono before the terminals, loads later).
@@ -201,7 +207,7 @@ for (const [W, H] of SIZES) {
   await page.evaluate(() => (window.streamer.getState().clock.day = 1))
   await page.evaluate(() => window.streamer.act({ type: 'desk/preset', slot: 0 }))
   await settle()
-  if (!(await page.evaluate(() => !!document.querySelector('[data-hint]')))) problems.push({ at, state: 'layout 1, day 1', problem: 'no keys hint beside the frame' })
+  if (!(await page.evaluate(() => !!document.querySelector('[data-hint]')))) problems.push({ at, state: 'layout 1, day 1', problem: 'no keys hint in the empty frame' })
 
   // ---------- crowded and expert desks, the whole frame or most of it on air ----------
   const CROWDED = {

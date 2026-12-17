@@ -1,4 +1,6 @@
-// Private toasts draw over the top of chat, the stalest lines on the screen, at chat's width. With chat minimized,
+// Private toasts sit at the top of chat, under its pinned title, at chat's width, in chat's own flow: chat's log gives
+// up its oldest lines while they show, so no line is half covered (play-w3d: at 1280x720 the toasts lay over the first
+// chat lines, their halves showing between the cards). ChatToasts draws them there. With chat minimized,
 // on air, in the frame or covered there by another window, they go to the top of a strip of desk beside the frame, or
 // under it, where no window is: never inside the frame, where viewers would see them (look.md section 9), and never
 // over a window the player put in that strip. With no such room on the desk the newest one goes over the top bar, from
@@ -12,6 +14,7 @@ import type { DeskWindow } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { onEvents } from '../store'
 import { toast, toastFor, useToasts } from '../toasts'
+import type { Toast } from '../toasts'
 import { meets } from './geometry'
 import type { Box } from './geometry'
 
@@ -123,6 +126,32 @@ function useGearPopover(scale: number): Box | null {
   return pop
 }
 
+/** The toasts' cards. */
+function Cards({ list }: { list: readonly Toast[] }) {
+  return (
+    <>
+      {list.map((t) => (
+        <div key={t.id} className={`sm-toast ${t.tone}`}>
+          <i className="ic" />
+          <b>{t.title}</b>
+          {t.detail && <span>{t.detail}</span>}
+        </div>
+      ))}
+    </>
+  )
+}
+
+/** Inside chat's window, between its pinned title and its body: the toasts while their place is chat. */
+export function ChatToasts({ s }: { s: GameState }) {
+  const toasts = useToasts()
+  if (toasts.length === 0 || toastSpot(s).at !== 'chat') return null
+  return (
+    <div className="sm-toasts in-chat" aria-live="polite" data-toasts="chat">
+      <Cards list={toasts} />
+    </div>
+  )
+}
+
 export function Toasts({ s }: { s: GameState }) {
   const toasts = useToasts()
   // The shell's own events become toasts here; other parts call toast() themselves.
@@ -139,7 +168,8 @@ export function Toasts({ s }: { s: GameState }) {
   const scale = useStageScale()
   const span = useBarSpan(bar && toasts.length > 0, scale)
   const pop = useGearPopover(scale)
-  if (toasts.length === 0) return null
+  // Over chat they are chat's own (ChatToasts).
+  if (toasts.length === 0 || spot.at === 'chat') return null
   let at = bar ? { ...spot, ...span } : spot
   if (!bar && pop && meets({ ...at, height: COLUMN_H }, pop)) at = { ...at, y: pop.y + pop.height + POP_GAP }
   return (
@@ -149,13 +179,7 @@ export function Toasts({ s }: { s: GameState }) {
       aria-live="polite"
       data-toasts={spot.at}
     >
-      {(bar ? toasts.slice(-1) : toasts).map((t) => (
-        <div key={t.id} className={`sm-toast ${t.tone}`}>
-          <i className="ic" />
-          <b>{t.title}</b>
-          {t.detail && <span>{t.detail}</span>}
-        </div>
-      ))}
+      <Cards list={bar ? toasts.slice(-1) : toasts} />
     </div>
   )
 }

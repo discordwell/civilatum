@@ -14,6 +14,7 @@ import { bodyFor } from '../windows/registry'
 import type { Edges } from './geometry'
 import { SayRow } from './SayRow'
 import { TitleRow } from './TitleRow'
+import { ChatToasts } from './Toasts'
 
 interface HostProps {
   pane: PaneId
@@ -62,10 +63,11 @@ export interface WinProps {
   onAirCells: number
   carried: boolean
   resizing: boolean
+  aboveTags?: boolean // on air along the frame's bottom edge while tags sit there: it ends above them
   handlers: WinHandlers
 }
 
-export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, handlers: h }: WinProps) {
+export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, aboveTags = false, handlers: h }: WinProps) {
   const pane = w.active
   const face = pane === 'facecam'
   const onAir = onAirCells > 0
@@ -73,7 +75,7 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, hand
   const { title, sub } = paneTitle(pane, s)
   return (
     <div
-      className={`sm-win-slot${carried ? ' carried' : ''}${resizing ? ' resizing' : ''}`}
+      className={`sm-win-slot${carried ? ' carried' : ''}${resizing ? ' resizing' : ''}${aboveTags ? ' above-tags' : ''}`}
       style={{ left: box.x, top: box.y, width: box.width, height: box.height, zIndex: z }}
       data-window={w.id}
       data-pane={pane}
@@ -134,6 +136,7 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, hand
           </button>
         </header>
         {pane === 'chat' && <TitleRow />}
+        {pane === 'chat' && <ChatToasts s={s} />}
         <div className="sm-win-body">
           <BodyHost pane={pane} w={w.rect.w} h={w.rect.h} onAir={onAir} focused={focused} />
         </div>

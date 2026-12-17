@@ -1,0 +1,86 @@
+// What lies over the desk's windows covers nothing the player needs (play-w3d): private toasts lay over chat's first
+// lines, a sponsor's tag on the frame's bottom edge over the terminal's prompt footer, and the stream's alerts over
+// Gacha Gamblor's logo at the top of the frame.
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { createGame, dispatch } from '../../sim/core'
+import { onAir, rectPx } from '../../sim/systems/desk'
+import type { GameState } from '../../sim/types'
+import { LiveScreen } from '../live/LiveScreen'
+import { loadState } from '../store'
+import { toast } from '../toasts'
+import { alertsBox } from './Frame'
+import { BAR_PX, edgeColumn, faceBox, meets } from './geometry'
+import { ChatToasts, Toasts, toastSpot } from './Toasts'
+
+function live(): GameState {
+  const s = createGame(3)
+  dispatch(s, { type: 'clock/goLive' })
+  return s
+}
+
+/** The live screen as drawn, and the markup of the window holding `pane`. */
+function drawn(s: GameState): { html: string; slot: (pane: string) => string } {
+  loadState(s)
+  const html = renderToStaticMarkup(<LiveScreen />)
+  return {
+    html,
+    slot: (pane) => {
+      const at = html.indexOf(`data-pane="${pane}"`)
+      const start = html.lastIndexOf('<div class="sm-win-slot', at)
+      return html.slice(start, html.indexOf('data-window', at + 1) > 0 ? html.indexOf('data-window', at + 1) : undefined)
+    },
+  }
+}
+
+describe('private toasts over chat', () => {
+  it("sit in chat's own flow, under its pinned title and over its log, instead of over its lines", () => {
+    const s = live()
+    toast({ title: 'New build: Trail West', detail: 'Alt+8 puts it on stream.' })
+    expect(toastSpot(s).at).toBe('chat')
+    expect(renderToStaticMarkup(<Toasts s={s} />)).toBe('')
+    expect(renderToStaticMarkup(<ChatToasts s={s} />)).toContain('New build: Trail West')
+    const chat = drawn(s).slot('chat')
+    const toasts = chat.indexOf('data-toasts="chat"')
+    expect(toasts).toBeGreaterThan(-1)
+    expect(toasts).toBeLessThan(chat.indexOf('sm-win-body'))
+  })
+})
+
+describe("the frame's bottom-edge tags", () => {
+  const keykrush = (s: GameState): void => {
+    s.inbox.deals.push({ kind: 'onAir', mail: 999, def: 'keykrush', pays: 6000, source: 'terminal', share: 0.5, seconds: 45, betLevel: 0, startBy: 9999, run: 1 })
+  }
+
+  it('make the windows on air along that edge end above them, and only while a tag shows', () => {
+    const s = live()
+    dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'left' })
+    dispatch(s, { type: 'desk/air', pane: 'gacha', zone: 'right' })
+    const before = drawn(s)
+    expect(before.html).not.toContain('sm-edge-tag')
+    expect(before.slot('term:1')).not.toContain('above-tags')
+    keykrush(s)
+    const after = drawn(s)
+    expect(after.html).toContain('sm-edge-tag')
+    expect(after.slot('term:1')).toContain('above-tags')
+    expect(after.slot('gacha')).toContain('above-tags')
+    expect(after.slot('chat')).not.toContain('above-tags') // off air
+  })
+})
+
+describe("the stream's alerts", () => {
+  it("dock under the facecam, clear of the frame's top and of the title bars there", () => {
+    const s = live()
+    dispatch(s, { type: 'desk/show', pane: 'gacha' }) // Gacha fills the frame, its logo along the top left
+    const box = alertsBox(s.desk)
+    const f = rectPx(s.desk.frame)
+    const face = faceBox(s.desk)!
+    expect(box.y).toBeGreaterThanOrEqual(face.y + face.height)
+    expect(box.x + box.width).toBeLessThanOrEqual(f.x + f.width)
+    expect(meets(box, { ...f, height: BAR_PX })).toBe(false)
+    // Not in the top centre, where Gacha's logo is.
+    expect(meets(box, { x: f.x, y: f.y, width: f.width * 0.66, height: 140 })).toBe(false)
+    expect(edgeColumn(s.desk).side).toBe('right')
+    expect(onAir(s.desk).share.gacha).toBe(1)
+  })
+})

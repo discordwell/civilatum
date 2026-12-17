@@ -29,6 +29,12 @@ export function hintLines(s: GameState): HintLine[] {
   ]
 }
 
+/**
+ * The empty frame holds the lesson under its words when it is tall enough that they all stay clear of the facecam in
+ * its corner (seven rows or more); a shorter empty frame leaves the lesson to free cells beside it.
+ */
+export const hintInFrame = (s: GameState): boolean => frameIsEmpty(onAir(s.desk)) && s.desk.frame.h >= 7
+
 /** The card: two cells wide, one cell tall. */
 const WIDTH = 228
 const HEIGHT = 86
@@ -102,7 +108,7 @@ const DONE_MS = 2600
 
 /**
  * The lesson's card. `inFrame`: drawn by the empty frame under its words, in the flow; otherwise it floats at
- * hintSpot() and draws nothing while the frame is empty (the frame's own copy shows then).
+ * hintSpot(). Exactly one of the two draws it (hintInFrame).
  */
 export function KeysHint({ s, inFrame = false }: { s: GameState; inFrame?: boolean }) {
   const gone = useSyncExternalStore(subscribe, seen, seen)
@@ -115,7 +121,7 @@ export function KeysHint({ s, inFrame = false }: { s: GameState; inFrame?: boole
     return () => window.clearTimeout(t)
   }, [done, shows])
   if (!shows) return null
-  if (!inFrame && frameIsEmpty(onAir(s.desk))) return null
+  if (inFrame !== hintInFrame(s)) return null
   const at = inFrame ? null : hintSpot(s)
   if (!inFrame && !at) return null
   return (

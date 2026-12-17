@@ -12,15 +12,17 @@ import { onEvents } from '../store'
 import { callAlert } from '../windows/call/alerts'
 import { AirHint } from './AirHint'
 import { edgeColumn } from './geometry'
-import { KeysHint } from './KeysHint'
+import { KeysHint, hintInFrame } from './KeysHint'
 
 /**
- * Under the windows: the empty frame's words. On day 1 the keys lesson sits under them, where it covers nothing, and
- * while the day's reading grace runs (AUDIENCE.day1GraceSec) a line says how long chat waits for the show.
+ * Under the windows: the empty frame's words. On day 1, in a frame tall enough (hintInFrame), the keys lesson sits under
+ * them, where it covers nothing, and while the day's reading grace runs (AUDIENCE.day1GraceSec) a line says how long
+ * chat waits for the show.
  */
 export function FrameEmpty({ s }: { s: GameState }) {
   const b = rectPx(s.desk.frame)
   const day1 = s.clock.day === 1
+  const lesson = day1 && hintInFrame(s)
   const wait = s.clock.phase === 'live' ? AUDIENCE.day1GraceSec - s.clock.sec : 0
   return (
     <div className="sm-frame-empty" style={{ left: b.x, top: b.y, width: b.width, height: b.height }} data-frame-empty>
@@ -29,8 +31,8 @@ export function FrameEmpty({ s }: { s: GameState }) {
       <div className="inner">
         <h1>This is streaming.</h1>
         {day1 && <p>Viewers see what you put in this box. Drag a window into it.</p>}
-        {day1 && <KeysHint s={s} inFrame />}
-        {day1 && wait > 0 && (
+        {lesson && <KeysHint s={s} inFrame />}
+        {lesson && wait > 0 && (
           <p className="wait" data-grace>
             Chat waits <b>{fmtTimer(wait)}</b> for the show to start.
           </p>

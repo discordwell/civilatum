@@ -13,7 +13,7 @@ import { cue } from '../audio/engine'
 import { Icon } from '../icons'
 import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
-import { CallLayer } from '../windows/call/CallLayer'
+import { CallLayer, edgeTagsShown } from '../windows/call/CallLayer'
 import { FrameEmpty, FrameOutline } from './Frame'
 import { faceBox, frameIsEmpty, inBox, movedFrame, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
@@ -268,6 +268,10 @@ export function Desk() {
     return (isFace(w) && faceBox(d)) || rectPx(w.rect)
   }
 
+  // While tags sit on the frame's bottom edge, the windows on air along that edge end above them.
+  const tagged = s.clock.phase === 'live' && edgeTagsShown(s)
+  const aboveTags = (w: DeskWindow): boolean =>
+    tagged && w.rect.r + w.rect.h === d.frame.r + d.frame.h && (air.panes[w.active] ?? 0) > 0
   const frameShown = drag?.kind === 'frame' ? frameRectOf(drag) : d.frame
   const menuWin = menu ? d.windows.find((w) => w.id === menu.win) : undefined
 
@@ -289,6 +293,7 @@ export function Desk() {
           onAirCells={air.panes[w.active] ?? 0}
           carried={carried !== null && !carried.tab && carried.win === w.id}
           resizing={resizing?.win === w.id}
+          aboveTags={aboveTags(w)}
           handlers={handlers}
         />
       ))}
