@@ -1334,6 +1334,12 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   (`AUDIENCE.day1EaseSlow`, `AUDIENCE.day1EaseSec`). The profiles with no microphone now call out with T and show their
   playtests, and `careful` is new.
 
+- **The first look** (2026-12-18, `build-money-w3g`). An early build was worth 0.15 on stream, so a keys player's first
+  playtest of CAR GAME (1) took interest from about 70 to 26. While a build chat has not seen played is playtested on
+  stream it is now worth at least `AUDIENCE.gameLook` times a novelty that wears over about a minute of playtesting
+  (`AUDIENCE.gameLookWearSec`). Interest through a keys player's first playtest of each build went from 0.59 to 0.96 of
+  where it stood when the playtest began (seeds 1 to 6), and the keys player publishes about a day sooner.
+
 ### Balance tests
 
 A test that bounds one seed's outcome fails whenever another change reshuffles the dice. Assert the direction on every

@@ -140,6 +140,40 @@ describe("the owner's intent", () => {
     expect(inOverlock.filter((g) => g === 'overlock').length).toBeGreaterThan(20)
   }, 60_000)
 
+  // Regression (play-w3f): a keys player's first playtest of CAR GAME (1) on stream took interest from 70 to 26, since
+  // an early build was worth 0.15 on stream. A build chat has not seen played is a first look: the first playtest of
+  // each new build holds the stream. Over seeds 1-6 (build-money-w3g) interest through a first playtest averaged 0.96
+  // of where it stood when it began, the lowest 0.87; before, 0.59 and the lowest 0.46.
+  it("a keys player's first look at each new build holds the stream while it drives it", () => {
+    const held: number[] = []
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = createGame(seed)
+      const bot = makeBot(PROFILES.keys, seed)
+      for (let d = 1; d <= 2; d++) {
+        let first: { start: number; sum: number; n: number } | null = null
+        const seen = new Set<number>(s.build.played)
+        playDay(s, bot, (x) => {
+          const pt = x.build.playtest
+          if (pt && !first && !seen.has(pt.tier) && x.audience.share.roblox > 0.5) {
+            first = { start: x.audience.interest, sum: 0, n: 0 }
+            seen.add(pt.tier)
+          }
+          if (first && pt) {
+            first.sum += x.audience.interest
+            first.n++
+          }
+          if (first && !pt) {
+            held.push(first.sum / first.n / first.start)
+            first = null
+          }
+        })
+      }
+    }
+    expect(held.length).toBeGreaterThanOrEqual(10)
+    for (const h of held) expect(h).toBeGreaterThan(0.7)
+    expect(held.reduce((a, b) => a + b, 0) / held.length).toBeGreaterThan(0.85)
+  }, 120_000)
+
   // (user, 2026-12-14) "Gacha Gamblor costs money." "Every time you can click a lot to be entertaining but it's more
   // expensive." Regression (play-w3d): the bot that never codes kept the $20 bet all season, so the machine cost it
   // about $1,000 a day while its channel earned over $100,000, and it ended with $2 million.

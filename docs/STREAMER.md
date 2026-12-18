@@ -83,6 +83,11 @@ stages. They come out of how each source is worth more or less to chat:
    when it drives itself, and fresh again at each new build. Publishing needs clean playtests, so the end of a run is
    playtesting on stream.
 
+Each new build is also a first look. Chat has not seen it played, so its first playtest on stream is worth watching
+however early the build is, about as much as a busy Gacha Gamblor. The first look wears off over about a minute of
+playtesting, and an early build's next playtests are worth little. A late build is worth more than its first look, so
+late builds stay the best thing you can show. The bugs a playtest shows are moments chat reacts to.
+
 A guest event is the exception: while a guest is on call, code on stream is the best thing you can show.
 
 ### Chat's interest
