@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch } from '../../../sim/core'
 import { fixtureState } from '../../../sim/fixtures'
-import { addPane, rectPx, windowOf } from '../../../sim/systems/desk'
+import { addPane, onAir, rectPx, windowOf } from '../../../sim/systems/desk'
 import { openLine } from '../../../sim/systems/guests'
 import type { DeskState } from '../../../sim/systems/desk/types'
 import { playUntil } from '../../../sim/testkit'
@@ -28,6 +28,8 @@ function onCall(code: 'left' | 'right' | 'fill'): GameState {
   playUntil(s, (x) => x.guests.visit?.open != null, undefined, 40)
   return s
 }
+
+const onAirShares = (s: GameState) => Object.fromEntries(Object.entries(onAir(s.desk).share).filter(([, v]) => v > 0))
 
 /** Stage pixels of the terminals on air the box covers. */
 const codeUnder = (d: DeskState, b: { x: number; y: number; width: number; height: number }): number =>
@@ -130,6 +132,19 @@ describe("the guest's call over the frame", () => {
     expect(html).toContain('sm-call-line folded')
     expect(html).toContain('data-call-fold')
     expect(html).toContain('<button') // the replies, to open under the row
+  })
+
+  // (play-w3f) With two terminals filling the frame, the call column and the whole line card lay over claude 2's log.
+  it('folds the open line over a terminal it would hide most of the width of', () => {
+    const s = onCall('left')
+    dispatch(s, { type: 'desk/air', pane: 'gacha', zone: 'off' })
+    addPane(s, 'term:2')
+    dispatch(s, { type: 'desk/focus', pane: 'term:2' })
+    dispatch(s, { type: 'desk/air', pane: 'term:2', zone: 'right' })
+    expect(onAirShares(s)).toEqual({ terminal: 1 })
+    loadState(s)
+    const html = renderToStaticMarkup(<CallLayer s={s} />)
+    expect(html).toContain('sm-call-line folded')
   })
 
   it('shows the open line whole where the column lies over no game', () => {

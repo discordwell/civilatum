@@ -16,7 +16,7 @@ import { timeLeft } from '../../../sim/systems/inbox'
 import { handsOnGame } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { StreamAlerts, useStreamAlerts } from '../../desk/Frame'
-import { CALL_PX, alertsBeside, edgeColumn, overGame } from '../../desk/geometry'
+import { CALL_PX, alertsBeside, edgeColumn, foldsOver } from '../../desk/geometry'
 import type { Drawn } from '../../desk/geometry'
 import { fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
@@ -56,7 +56,8 @@ function Tile({ guest, speaking, left }: { guest: GuestId; speaking: boolean; le
 
 /**
  * The open line: the guest's words (the broadcast hears them), and under them the ways to answer (only you see).
- * Folded (over a game), the ways to answer are one row, which opens them while the pointer is on it (call.css).
+ * Folded (over a game, or most of a terminal: geometry foldsOver), the ways to answer are one row, which opens them
+ * while the pointer is on it (call.css).
  */
 function Line({ s, folded }: { s: GameState; folded: boolean }) {
   const line = openLine(s)
@@ -317,7 +318,7 @@ export function CallLayer({ s }: { s: GameState }) {
   const drawn = useDrawn(s.guests.visit !== null || bye !== null)
   const col = edgeColumn(s.desk, s.guests.visit !== null || bye !== null, drawn)
   const line = s.guests.visit ? openLine(s) : null
-  const folded = line !== null && overGame(s.desk, col)
+  const folded = line !== null && foldsOver(s.desk, col)
   const callPx = s.guests.visit ? (line ? (folded ? CALL_PX.fold : CALL_PX.line) : CALL_PX.tile) : bye ? CALL_PX.bye : 0
   const beside = alertsBeside(s.desk, col, callPx, drawn.headers)
   return (

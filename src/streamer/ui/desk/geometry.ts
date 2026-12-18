@@ -79,6 +79,8 @@ export const frameIsEmpty = (air: OnAir): boolean =>
 export const BAR_PX = 32
 /** Between a title bar and the facecam drawn under it. */
 const FACE_GAP = 4
+/** A terminal's header row under its title bar: ticket, progress, the harness's pips, cost (terminal.css .tm-head). */
+export const TERM_HEAD_PX = 28
 
 /**
  * Where the facecam is drawn, in stage pixels: its cells, less the strip along its top where the title bar of a window
@@ -93,12 +95,22 @@ export function faceBox(d: DeskState): Box | null {
   const F = d.frame
   if (face.rect.c === F.c && face.rect.r === F.r && face.rect.w === F.w && face.rect.h === F.h) return b
   let top = b.y
+  let head = 0
+  let floor = Infinity
   for (const w of d.windows) {
     if (w === face || w.minimized) continue
-    const bar = { ...rectPx(w.rect), height: BAR_PX }
-    if (bar.y >= b.y && bar.y < b.y + BAR_PX && meets(bar, b)) top = Math.max(top, bar.y + BAR_PX + FACE_GAP)
+    const r = rectPx(w.rect)
+    const bar = { ...r, height: BAR_PX }
+    if (!(bar.y >= b.y && bar.y < b.y + BAR_PX && meets(bar, b))) continue
+    top = Math.max(top, bar.y + BAR_PX + FACE_GAP)
+    if (!w.active.startsWith('term:')) continue
+    head = TERM_HEAD_PX
+    floor = Math.min(floor, r.y + r.height)
   }
-  return { ...b, y: top, height: b.y + b.height - top }
+  // (verify-tidyui-w3f) Over a terminal it starts under the terminal's header row too, and keeps its height, its
+  // bottom moving down into the log, unless that would pass the terminal's foot.
+  const height = b.y + b.height - top
+  return { ...b, y: top + head, height: Math.min(height, floor - top - head) }
 }
 
 /** The overlay column's inset from the frame's edges. */
@@ -200,15 +212,23 @@ function underHeaders(d: DeskState, b: Box, headers: Drawn['headers'] = {}): num
 export const CALL_PX = { tile: 96, line: 330, fold: 190, bye: 170 }
 
 /**
- * The column, as far down as a call with a whole open line reaches, meets a game on air: there the line folds to the
- * guest's words and one row (verify-tidyui-w3f-r1: its replies and the alerts beside it covered Last Exit's family
- * tags, and Gacha Gamblor's board and its "Click to drop a ball").
+ * The column, as far down as a call with a whole open line reaches, meets a game on air, or a terminal on air it would
+ * hide more than half the width of: there the line folds to the guest's words and one row (verify-tidyui-w3f-r1: its
+ * replies and the alerts beside it covered Last Exit's family tags, and Gacha Gamblor's board and its "Click to drop
+ * a ball"; play-w3f: with two terminals filling the frame, the whole line card lay over claude 2's log).
  */
-export function overGame(d: DeskState, col: Column): boolean {
+export function foldsOver(d: DeskState, col: Column): boolean {
   const panes = onAir(d).panes
   const reach = { ...col, height: Math.min(col.height, CALL_PX.line) }
-  const game = (w: DeskWindow): boolean => !w.minimized && GAMES.has(w.active) && (panes[w.active] ?? 0) > 0
-  return d.windows.some((w) => game(w) && meets(rectPx(w.rect), reach))
+  const shown = (w: DeskWindow): boolean => !w.minimized && (panes[w.active] ?? 0) > 0
+  const hides = (w: DeskWindow): boolean => {
+    const r = rectPx(w.rect)
+    if (!meets(r, reach)) return false
+    if (GAMES.has(w.active)) return true
+    const across = Math.min(r.x + r.width, col.x + col.width) - Math.max(r.x, col.x)
+    return w.active.startsWith('term:') && across > r.width / 2
+  }
+  return d.windows.some((w) => shown(w) && hides(w))
 }
 /** Two stacked alerts (Frame.tsx). */
 export const ALERTS_PX = 112
