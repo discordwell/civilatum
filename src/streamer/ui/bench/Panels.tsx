@@ -40,9 +40,9 @@ export function noteLine(s: GameState): string | null {
   const L = DAY_RECEIPT.lines
   const slip = dayReceipt(m, s.clock.day - 1).lines
   const tokens = -(slip.find((l) => l.label === L.tokens)?.amount ?? 0)
-  const credit = slip.find((l) => l.label === L.credit)?.note
+  const credit = slip.find((l) => l.label === L.credit)?.amount
   const bugs = `${b.filed} ${b.filed === 1 ? 'BUG' : 'BUGS'} FILED`
-  const paid = [`${L.tokens} ${fmtMoney(tokens)}`, ...(credit ? [`${L.credit} ${credit}`] : [])]
+  const paid = [`${L.tokens} ${fmtMoney(tokens)}`, ...(credit ? [`${L.credit} ${fmtMoney(credit)}`] : [])]
   return [`${fmtInt(b.points)} POINTS`, ...paid, bugs].join(' · ')
 }
 

@@ -156,7 +156,8 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
 - **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
 
 Money never goes below $0. A job starts only if the balance covers its first seconds, and a running job waits when the
-money runs out. Going broke never ends the run, because Overlock is free. When the layout the bench will go live with
+money runs out. Going broke never ends the run, because Overlock is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
+under PAID BY CREDIT, so its lines add up to NET. When the layout the bench will go live with
 puts Gacha Gamblor on stream and the money cannot drop a ball (or Claude Auto-Spin, owned and on, needs more than you
 have), "Go live with" says so, with the sums, and that Overlock is free.
 
