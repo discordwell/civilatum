@@ -70,6 +70,21 @@ describe('a minimized window brought back by its key', () => {
   })
 })
 
+// verify-desk-w3e-r2: in the Wide layout (preset 4) the inbox, five columns at least, opened across the frame's edge
+// with a column on air, though four columns beside the frame were free.
+describe('the inbox opened with Alt+9', () => {
+  it('opens off air in every layout, with every pane a run can have', () => {
+    for (const slot of ['1', '2', '3', '4']) {
+      const s = crowded()
+      alt(s, `!${slot}`)
+      alt(s, '9')
+      expect(s.desk.focus).toBe('inbox')
+      expect(onAir(s.desk).panes.inbox ?? 0, `layout ${slot}`).toBe(0)
+      expect(windowOf(s.desk, 'inbox')!.rect.w, `layout ${slot}`).toBeGreaterThanOrEqual(4)
+    }
+  })
+})
+
 describe('a click that focuses a window', () => {
   it('leaves the code laid over a game in a corner on the stream', () => {
     const s = createGame(3)

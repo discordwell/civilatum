@@ -25,7 +25,7 @@ const errors = []
 // The desk's geometry (look.md section 2; sim/systems/desk/tuning.ts GRID_PX).
 const COLS = 12
 const ROWS = 8
-const MIN = { chat: [2, 3], gacha: [3, 3], overlock: [4, 3], terminal: [3, 2], roblox: [4, 3], inbox: [5, 4], facecam: [2, 2] }
+const MIN = { chat: [2, 3], gacha: [3, 3], overlock: [4, 3], terminal: [3, 2], roblox: [4, 3], inbox: [4, 4], facecam: [2, 2] }
 const PANE_OF = { chat: 'chat', gacha: 'gacha', overlock: 'overlock', terminal: 'term:1', roblox: 'roblox', inbox: 'inbox', facecam: 'facecam' }
 const ALL_PANES = ['chat', 'gacha', 'overlock', 'roblox', 'inbox', 'facecam', 'term:1', 'term:2', 'term:3', 'term:4']
 

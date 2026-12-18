@@ -402,8 +402,8 @@ describe('windows', () => {
       const chat = rectOf(s, 'chat')
       const F = s.desk.frame
       const off = COLS - (F.c + F.w) // columns off the frame, to its right
-      // Wholly off air when the inbox fits there (five columns); else across one frame column only.
-      expect(Math.max(0, F.c + F.w - inbox.c), `layout ${slot + 1}`).toBe(off >= 5 ? 0 : 1)
+      // Wholly off air when the inbox fits there (four columns, verify-desk-w3e-r2); else across one frame column only.
+      expect(Math.max(0, F.c + F.w - inbox.c), `layout ${slot + 1}`).toBe(off >= 4 ? 0 : 1)
       expect(inbox.r + inbox.h, `layout ${slot + 1}`).toBeLessThanOrEqual(chat.r + chat.h - 1)
       expect(overlapsAny(s, 'inbox'), `layout ${slot + 1}`).not.toContain('facecam')
       expect(inbox.w * inbox.h).toBeGreaterThanOrEqual(25)

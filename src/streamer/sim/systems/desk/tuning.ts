@@ -14,7 +14,9 @@ export const KINDS: Record<
   overlock: { min: { w: 4, h: 3 }, watchMin: 9, game: true },
   terminal: { min: { w: 3, h: 2 }, watchMin: 6, game: false },
   roblox: { min: { w: 4, h: 3 }, watchMin: 9, game: true },
-  inbox: { min: { w: 5, h: 4 }, watchMin: 6, game: false },
+  // Four columns: there it shows the list or the open mail, one at a time (verify-desk-w3e-r2: needing five, it opened
+  // across the 8-column frame's edge in the Wide layout, where four columns are free).
+  inbox: { min: { w: 4, h: 4 }, watchMin: 6, game: false },
   facecam: { min: { w: 2, h: 2 }, watchMin: 4, game: false },
 }
 

@@ -3,7 +3,7 @@
 // mail. Every rule is the sim's: opening, typing a reply and choosing are actions; this only draws and sends them.
 // Keys while it has focus: Up and Down move through the list, letters type the reply, Enter answers (sends the typed
 // reply, accepts, claims) and Backspace archives: two keys, two jobs, each shown on its button.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { INBOX_TEXT } from '../../../content/mail'
 import type { MailChoice, MailDef } from '../../../content/mail'
 import { replyOf, timeLeft, unreadCount, waiting } from '../../../sim/systems/inbox'
@@ -168,7 +168,15 @@ function ChoiceButton({ m, d, c, i, focused }: { m: Mail; d: MailDef; c: MailCho
   )
 }
 
-function Reading({ s, m, focused, onAir }: { s: GameState; m: Mail; focused: boolean; onAir: boolean }) {
+interface ReadingProps {
+  s: GameState
+  m: Mail
+  focused: boolean
+  onAir: boolean
+  back?: () => void // one pane at a time: back to the list
+}
+
+function Reading({ s, m, focused, onAir, back }: ReadingProps) {
   const d = defOf(m)
   const open = pending(m)
   const reply = replyOf(d)
@@ -183,6 +191,11 @@ function Reading({ s, m, focused, onAir }: { s: GameState; m: Mail; focused: boo
   return (
     <article className="sm-mail-read" data-open={m.def}>
       {onAir && <div className="sm-mail-onair">{INBOX_TEXT.onAirWarning}</div>}
+      {back && (
+        <button className="sm-mail-back" onClick={back}>
+          ‹ {INBOX_TEXT.folders.inbox}
+        </button>
+      )}
       <h2>{fill(d.subject, m)}</h2>
       <div className="sm-mail-who">
         <Avatar d={d} size={36} />
@@ -253,6 +266,12 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
   const [folder, setFolder] = useState<Folder>('inbox')
   const list = listOf(s, folder)
   const open = s.inbox.mail.find((m) => m.id === s.inbox.open) ?? null
+  // Under five columns one pane shows at a time: the open mail, or the list once its back arrow is pressed (the view's
+  // own choice; opening a mail shows it again).
+  const tiny = cells.w < 5
+  const [listShown, setListShown] = useState(false)
+  useEffect(() => setListShown(false), [open?.id])
+  const reading = open && !(tiny && listShown) ? open : null
 
   const openAt = (i: number): void => {
     const m = list[Math.max(0, Math.min(list.length - 1, i))]
@@ -290,7 +309,10 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
   })
 
   return (
-    <div className={`sm-mail${cells.w < 7 ? ' narrow' : ''}${cells.w < 6 ? ' slim' : ''}`} data-inbox>
+    <div
+      className={`sm-mail${cells.w < 7 ? ' narrow' : ''}${cells.w < 6 ? ' slim' : ''}${tiny ? ` tiny ${reading ? 'reads' : 'lists'}` : ''}`}
+      data-inbox
+    >
       <nav className="sm-mail-nav" aria-label="Folders">
         <div className="sm-mail-me" title={INBOX_TEXT.address}>
           <span className="sm-mail-av me">x</span>
@@ -328,8 +350,8 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
           </ul>
         )}
       </section>
-      {open ? (
-        <Reading s={s} m={open} focused={focused} onAir={onAir} />
+      {reading ? (
+        <Reading s={s} m={reading} focused={focused} onAir={onAir} back={tiny ? () => setListShown(true) : undefined} />
       ) : (
         <article className="sm-mail-read empty">
           <MailIcon name="inbox" size={28} />

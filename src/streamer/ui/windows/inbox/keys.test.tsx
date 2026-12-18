@@ -24,7 +24,7 @@ function opened(def: string): GameState {
 }
 
 const mail = (s: GameState, def: string) => s.inbox.mail.find((x) => x.def === def)!
-const draw = (): string => renderToStaticMarkup(<InboxBody pane="inbox" cells={{ w: 8, h: 6 }} onAir={false} focused />)
+const draw = (w = 8): string => renderToStaticMarkup(<InboxBody pane="inbox" cells={{ w, h: 6 }} onAir={false} focused />)
 const enter = (s: GameState, def: string): void => {
   const choice = enterChoice(MAILS.find((d) => d.id === def)!)
   if (choice >= 0) dispatch(s, { type: 'inbox/choose', id: mail(s, def).id, choice })
@@ -73,5 +73,19 @@ describe('Enter and Backspace in the inbox', () => {
     expect(html).toMatch(/Claim<kbd>↵<\/kbd>/)
     enter(s, d.id)
     expect(d.choices[mail(s, d.id).chose!]!.verb).toBe('claim')
+  })
+})
+
+// verify-desk-w3e-r2: the inbox needed five columns, so in the Wide layout it opened across the frame's edge.
+describe('the inbox at four columns', () => {
+  it('shows the open mail alone, with a way back to the list, and the list when no mail is open', () => {
+    const s = opened(NOISE.id)
+    loadState(s)
+    const html = draw(4)
+    expect(html).toContain('sm-mail narrow slim tiny reads')
+    expect(html).toContain('sm-mail-back')
+    expect(html).toContain(`data-open="${NOISE.id}"`)
+    s.inbox.open = null
+    expect(draw(4)).toContain('sm-mail narrow slim tiny lists')
   })
 })
