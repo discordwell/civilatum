@@ -755,8 +755,10 @@
 .sm-hint {
   position: absolute;
   z-index: 300; /* over the windows, under a carried window and what says where it will land */
-  display: flex;
-  flex-direction: column;
+  /* One grid for both lines, so the keys column is as wide as the widest line's caps and the words line up after it
+     (verify-teach-w3g-r3b: a fixed 64 px column held 75 px of "Alt 4 Alt ←", and its cap ran over "Code"). */
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) 14px;
   gap: 6px;
   padding: 10px 24px 10px 10px;
   border-radius: 10px;
@@ -764,8 +766,11 @@
   box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 61, 74, 0.35);
   animation: sm-toast-in 240ms var(--sm-ease);
 }
-/* The notch points at the frame: a square turned 45 degrees, outlined on the two sides that stick out. */
-.sm-hint::before {
+/* The notch points at the frame: a square turned 45 degrees, outlined on the two sides that stick out. A card that
+   touches no side of the frame has none (play-first10: drawn at its static place, it lay as a dark wedge over the
+   first cap's A). */
+.sm-hint.right::before,
+.sm-hint.left::before {
   content: '';
   position: absolute;
   top: 21px;
@@ -795,10 +800,10 @@
   pointer-events: auto;
 }
 .sm-hint-line {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 64px 1fr 14px;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 6px;
   height: 26px;
   color: var(--sm-text);
   font-size: var(--t-12);
@@ -806,11 +811,16 @@
 }
 .sm-hint-line .keys {
   display: inline-flex;
-  gap: 4px;
+  gap: 3px;
 }
+/* Caps a pixel narrower than elsewhere, so "Gacha on stream" keeps one line in the two cells the card takes. */
 .sm-hint-line .sm-key {
   height: 20px;
+  padding: 0 4px;
   font-size: 11px;
+}
+.sm-hint-line .w {
+  white-space: nowrap;
 }
 .sm-hint-line .tick {
   width: 14px;

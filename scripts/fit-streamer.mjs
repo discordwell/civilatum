@@ -18,7 +18,7 @@ import { chromium } from 'playwright-core'
 const base = process.argv[2] ?? 'http://localhost:5421/'
 const SIZES = (process.argv[3] ?? '1280x720,1440x900,1920x1080').split(',').map((s) => s.split('x').map(Number))
 const URL_PART = `${base}?game=streamer&only=ui-live&fixture=lateRun&panes=all&seed=7`
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
 const problems = []
 const errors = []
 
@@ -192,6 +192,18 @@ for (const [W, H] of SIZES) {
         if (!inWords && inner && meets(b, { ...inner, left: inner.left - 4, right: inner.right + 4 })) out.push('keys hint: inside the frame, where viewers see it')
         if (offDesk(b)) out.push('keys hint: off the desk')
         for (const w of root.querySelectorAll('[data-window]')) if (!inWords && meets(b, box(w))) out.push(`keys hint: over ${w.dataset.pane}`)
+        // Each key cap clears its line's words and the other caps (verify-teach-w3g-r3b: "Alt ←" ran over "Code"), and a
+        // card that touches no side of the frame draws no notch (play-first10: a dark wedge over the first cap).
+        for (const line of h.querySelectorAll('.sm-hint-line')) {
+          const caps = [...line.querySelectorAll('kbd')]
+          const words = line.querySelector('.w')
+          for (const [i, k] of caps.entries()) {
+            if (words && meets(box(k), box(words))) out.push(`keys hint: cap "${k.textContent}" over "${words.textContent}"`)
+            for (const o of caps.slice(i + 1)) if (meets(box(k), box(o))) out.push(`keys hint: cap "${k.textContent}" over "${o.textContent}"`)
+          }
+        }
+        const notch = getComputedStyle(h, '::before')
+        if (!h.matches('.left, .right') && notch.content !== 'none' && notch.display !== 'none') out.push('keys hint: a notch with no side to point at')
       }
 
       // Each face the screen uses has loaded (a face nothing uses yet, like the mono before the terminals, loads later).
