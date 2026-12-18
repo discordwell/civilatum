@@ -10,6 +10,7 @@ import {
   bump,
   faceFactor,
   feedAudience,
+  interestRate,
   interestTarget,
   openMoment,
   sourceValue,
@@ -157,6 +158,34 @@ describe('interest', () => {
     expect(one.audience.deadSec).toBeCloseTo(15, 0)
   })
 
+  // Regression (w3e-open desk, tidysim-w3f): the moment the grace ended interest fell at its usual 12 s lag, 13 points
+  // in 3 s and 32 in 9 s with Gacha Gamblor idle on stream, faster than a new player reads the top bar's arrow. Day 1
+  // now eases down: the fall starts at a quarter of the speed and steepens over 45 s. Rises and later days are as fast.
+  it("eases day 1's interest down as the grace ends, so the fall is seen coming", () => {
+    const s = newGame()
+    act(s, { type: 'desk/show', pane: 'gacha' }) // on stream, and nobody spins it
+    goLive(s)
+    playSec(s, AUDIENCE.day1GraceSec)
+    const atEnd = s.audience.interest
+    expect(interestRate(s)).toBeLessThan(-0.5) // the arrow says it is coming
+    expect(interestRate(s)).toBeGreaterThan(-2)
+    playSec(s, 3)
+    expect(atEnd - s.audience.interest).toBeLessThan(6)
+    playSec(s, 6)
+    expect(atEnd - s.audience.interest).toBeLessThan(16)
+    playSec(s, 50)
+    expect(s.audience.interest).toBe(AUDIENCE.day1Floor)
+
+    // A rise is not slowed: from well under an engaged stream's target, interest climbs at the usual lag.
+    const r = engagedLive()
+    playSec(r, AUDIENCE.day1GraceSec + 3, both(talking, smile, spinning))
+    r.audience.interest = 20
+    const gap = interestTarget(r.audience.ent) - 20
+    playSec(r, 3, both(talking, smile, spinning))
+    expect(gap).toBeGreaterThan(10)
+    expect(r.audience.interest - 20).toBeGreaterThan(0.8 * gap * (1 - Math.exp(-3 / AUDIENCE.interestTau)))
+  })
+
   // play-w3d: on day 1 the empty frame took interest from 55 to the floor and viewers from 39,000 to 24,000 in 20 s,
   // before a new player had read the screen.
   it('gives day 1 time to read: an empty frame holds interest and viewers for 30 s, and only then do they fall', () => {
@@ -169,6 +198,8 @@ describe('interest', () => {
     expect(s.audience.viewers).toBeGreaterThan(opened.viewers * 0.98)
     playSec(s, 20)
     expect(s.audience.interest).toBeLessThan(opened.interest - 20)
+    playSec(s, 40)
+    expect(s.audience.interest).toBe(AUDIENCE.day1Floor)
     const day2 = newGame()
     playStream(day2)
     nextDay(day2)

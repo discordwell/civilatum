@@ -47,9 +47,11 @@ export type { Unlock, UnlockId } from './shop'
 export {
   agentsWanted,
   burnRate,
+  greenfield,
   harnessBurn,
   harnessOf,
   heldAgents,
+  newProject,
   showingTurn,
   stageLeft,
   termOf,
@@ -60,7 +62,11 @@ export { gauges } from './measure'
 
 const isAgents = (a: Action): a is AgentsAction => a.type.startsWith('agents/')
 
-const FAST_ON = 'Fast mode: 2.5x the speed, 5x the money a second'
+/**
+ * The toast fast mode shows as it comes on, read from the tuning when the switch is pressed. Regression (verify-
+ * tidysim-w3f-r1): it was written out as 2.5x and 5x and went on saying so after fast mode became 2x for 2.5x.
+ */
+const fastOn = (): string => `Fast mode: ${AGENTS.fastSpeed}x the speed, ${AGENTS.fastCost}x the money a second`
 
 function freshDay(): AgentsDay {
   const byHarness = [0, 1, 2, 3].map(() => ({ jobs: 0, points: 0, cost: 0, bugs: 0 }))
@@ -254,7 +260,7 @@ function act(s: GameState, a: AgentsAction): void {
       if (st.fast === a.on) return
       st.fast = a.on
       for (const t of st.terminals) if (t.job) print(t, eventReply(s, a.on ? 'fastOn' : 'fastOff') ?? '', 'reply')
-      emit(s, { type: 'agents/notice', text: a.on ? FAST_ON : 'Regular mode' })
+      emit(s, { type: 'agents/notice', text: a.on ? fastOn() : 'Regular mode' })
       return
     case 'agents/pause': {
       if (st.paused === a.paused) return

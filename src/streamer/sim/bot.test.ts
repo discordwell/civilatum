@@ -1,10 +1,14 @@
 // The owner's intent for the stream, played by the bot through actions only (brief, 2026-12-14): talking is the core
 // of streaming, the audience is brutal, and code on stream is novel at first and wears off.
 import { describe, expect, it } from 'vitest'
+import { TIERS } from '../builds'
 import { PROFILES, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
-import { createGame } from './core'
+import { createGame, dispatch } from './core'
 import { fixtureState } from './fixtures'
+import { UNLOCKS, gauges, unlockStatus } from './systems/agents'
+import { presetHarness } from './systems/agents/cards'
+import type { CardKind } from './systems/agents/types'
 import { CLOCK, paceOf } from './systems/clock'
 import { GACHA } from './systems/gacha'
 import type { GameState } from './types'
@@ -36,9 +40,12 @@ describe("the owner's intent", () => {
 
   // (user, 2026-12-14) "They will be interested at first because it's novel but that novelty will wear off."
   it('code alone on stream is good early and poor mid-run', () => {
-    const codeOnly = { ...PROFILES.expert, content: 'terminal' } satisfies BotProfile
+    // Code alone: it does not playtest, since a playtest goes on stream while the bot drives it (tidysim-w3f).
+    const code = { ...PROFILES.expert.code, playtest: false }
+    const codeOnly = { ...PROFILES.expert, content: 'terminal', code } satisfies BotProfile
     const gachaOnly = { ...PROFILES.expert, content: 'gacha' } satisfies BotProfile
     const kept: number[] = []
+    const ahead: number[] = []
     for (const seed of SEEDS) {
       const early = day(createGame(seed), codeOnly, seed)
       expect(early.at2min).toBeGreaterThan(early.openViewers * 1.05)
@@ -52,19 +59,93 @@ describe("the owner's intent", () => {
       kept.push(mid.closeViewers / mid.openViewers)
       expect(mid.avgInterest).toBeLessThan(50)
       const midGacha = day(fixtureState('bench', seed), gachaOnly, seed)
-      expect(midGacha.avgInterest).toBeGreaterThan(mid.avgInterest + 10)
+      expect(midGacha.avgInterest).toBeGreaterThan(mid.avgInterest)
+      ahead.push(midGacha.avgInterest - mid.avgInterest)
     }
+    // Gacha's lead is one day's dice a seed: over seeds 1-12 it ran 12.1 to 20.0 points (mean 16.0, tidysim-w3f), so
+    // the 10 points are held on the five together.
+    expect(ahead.reduce((a, b) => a + b, 0) / ahead.length).toBeGreaterThan(10)
     // The tenth is lost over the five days together. One day's close is one sample, which a late moment lifts
     // (land-desk-w3e): over seeds 1-20 a day kept .76 to .91 of its viewers on three builds, each averaging .83 to .85,
     // and the desk merge's seed 2 kept .839 at 330 s and .909 at the close after a two-track moment and a shout-out.
     expect(kept.reduce((a, b) => a + b, 0) / kept.length).toBeLessThan(0.9)
   })
 
+  // (user, 2026-12-14) "you are going to have to make the partial games because one of the steps is to playtest them".
+  // The first playable build is the hook. Regression (w3e-open economy, tidysim-w3f): a careful first day (one
+  // terminal in Regular mode, a few prompts between Say lines, Gacha on stream) ended at 243 points by hand on seed 61,
+  // short of CAR GAME (1) at 300, and day 2's bench had every card locked and every shop row short of money. On seeds
+  // 1-20 and 61 the careful bot now reaches 300 at 185 to 295 s (most near 190) and plays the build the moment it
+  // comes; it used to end day 1 at 150 to 220 points.
+  it('a careful first day reaches the first playable build with time to play it, and day 2 has something to buy', () => {
+    const SEEN = [61, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    const at: number[] = []
+    for (const seed of SEEN) {
+      const s = createGame(seed)
+      let reached: number | null = null
+      let played: number | null = null
+      playDay(s, makeBot({ ...PROFILES.careful, shop: undefined }, seed), (x) => {
+        for (const ev of x.outbox) if (ev.type === 'build/playtest' && ev.tier === 1) played ??= x.clock.sec
+        x.outbox.length = 0
+        if (x.build.points >= TIERS[1]!.points) reached ??= x.clock.sec
+      })
+      // A minute left at least: the build drives for 30 s.
+      expect(reached, `seed ${seed}`).not.toBeNull()
+      expect(reached!, `seed ${seed}`).toBeLessThanOrEqual(CLOCK.liveSec - 60)
+      expect(played, `seed ${seed}`).not.toBeNull()
+      at.push(reached!)
+
+      // Day 2's bench: an open card the money pays for, and a harness with it does more than the one it has: faster
+      // or with fewer bugs, on the bench's own gauges.
+      dispatch(s, { type: 'clock/nextDay' })
+      const a = s.agents
+      const now = gauges(a.harnesses[0]!)
+      const helps = UNLOCKS.filter((u) => u.kind === 'card' && unlockStatus(s, u.id) === 'open' && u.price <= s.money.balance)
+        .map((u) => gauges(presetHarness(a.harnesses[0]!.spell, [...a.cards, u.id as CardKind], a.strap)))
+        .filter((g) => g.perSec > now.perSec * 1.1 || g.bugsPer1000 < now.bugsPer1000 * 0.9)
+      expect(helps.length, `seed ${seed}`).toBeGreaterThan(0)
+    }
+    expect(at.reduce((x, y) => x + y, 0) / at.length).toBeLessThan(240)
+  }, 120_000)
+
+  // (user, 2026-12-14) "if you're playing and you're engaging and you're responding, you still have to talk and
+  // respond to people in the chat". Regression (w3e-open keysplay and economy, tidysim-w3f): no bot made the T call-out,
+  // the keys player's mouth while a playtest or Overlock has the keys; the keys bots mashed the Say box there, which a
+  // player cannot reach, and drove their playtests off stream behind Gacha Gamblor.
+  it('a keys player shows its playtests and calls out with T while it drives them and while it plays Overlock', () => {
+    const s = fixtureState('bench', 4) // Flip Lot, its first look not yet played
+    const said: { game: string; on: boolean }[] = []
+    let saidInPlaytest = 0
+    playDay(s, makeBot(PROFILES.keys, 4), (x) => {
+      for (const ev of x.outbox) {
+        if (ev.type === 'stream/calledOut') said.push({ game: ev.game, on: x.audience.share.roblox > 0.3 })
+        if (ev.type === 'stream/said' && x.desk.focus === 'roblox' && x.build.playtest) saidInPlaytest++
+      }
+      x.outbox.length = 0
+    })
+    const inPlaytests = said.filter((x) => x.game === 'roblox')
+    expect(s.build.today.playtests).toBeGreaterThan(0)
+    expect(inPlaytests.length).toBeGreaterThan(5)
+    expect(inPlaytests.every((x) => x.on)).toBe(true) // the playtest is what the stream shows
+    expect(saidInPlaytest).toBe(0)
+
+    // Broke, it plays Overlock (it is free) and calls out there.
+    const broke = fixtureState('bench', 4)
+    const inOverlock: string[] = []
+    playDay(broke, makeBot({ ...PROFILES.keys, code: undefined }, 4), (x) => {
+      x.money.balance = 0
+      for (const ev of x.outbox) if (ev.type === 'stream/calledOut') inOverlock.push(ev.game)
+      x.outbox.length = 0
+    })
+    expect(inOverlock.filter((g) => g === 'overlock').length).toBeGreaterThan(20)
+  }, 60_000)
+
   // (user, 2026-12-14) "Gacha Gamblor costs money." "Every time you can click a lot to be entertaining but it's more
   // expensive." Regression (play-w3d): the bot that never codes kept the $20 bet all season, so the machine cost it
   // about $1,000 a day while its channel earned over $100,000, and it ended with $2 million.
   it('a player who never codes pays for its show: the bets its channel opens take a share of what it earns', () => {
-    for (const seed of [1, 2]) {
+    const shares: number[] = []
+    for (const seed of [1, 2, 3, 4]) {
       const s = createGame(seed)
       const bot = makeBot(PROFILES.nocode, seed)
       let earned = 0
@@ -79,8 +160,12 @@ describe("the owner's intent", () => {
       expect(s.gacha.bet).toBeGreaterThan(GACHA.bets[0]!)
       // Six days from a new channel: the bigger bets open as its fans grow ($500 by day 4, $2,500 by day 6). It was
       // about 2% before the bot raised its bet.
-      expect(-net).toBeGreaterThan(0.15 * earned)
+      expect(-net).toBeGreaterThan(0)
+      shares.push(-net / earned)
     }
+    // Six days of one seed are one sample of their jackpots: over seeds 1-8 the machine took 0.26 to 0.83 of what the
+    // channel earned (mean 0.58, tidysim-w3f), so the 15% is held on four seeds together.
+    expect(shares.reduce((a, b) => a + b, 0) / shares.length).toBeGreaterThan(0.15)
   })
 
   // (user, 2026-12-14) "if you are incredibly good, you can get yourself on this super virtuous cycle and just

@@ -12,6 +12,14 @@ export const AUDIENCE = {
    * this long, so a new player's empty frame no longer costs half the viewers before they have read what it says.
    */
   day1GraceSec: 30,
+  /**
+   * After the grace, day 1's chat drifts off before it leaves: interest falls with a lag this many times the usual at
+   * first, easing back to the usual over day1EaseSec. Rises are never slowed. Regression (w3e-open desk, tidysim-w3f):
+   * with Gacha Gamblor idle on stream, interest went from 54 at 30 s to 22 at 39 s, the moment the grace ended, faster
+   * than a new player can read the top bar's arrow and act. Now about 44 at 39 s, and the floor at about 80 s.
+   */
+  day1EaseSlow: 4,
+  day1EaseSec: 45,
   /** Day 1 opens at 55; later days at 50 + 0.4 x (yesterday's close - 50), within 30..70. A dead stream closed at 0. */
   day1Interest: 55,
   carry: 0.4,

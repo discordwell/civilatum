@@ -3,7 +3,7 @@ import { FALL_SEC } from '../../../gacha/board'
 import type { GameEvent, GameState } from '../../types'
 import { act, both, goLive, newGame, nextDay, playSec, playUntil, talking } from '../../testkit'
 import type { Script } from '../../testkit'
-import { sourceValue } from '../audience'
+import { AUDIENCE, sourceValue } from '../audience'
 import { UPGRADE_TEXT } from '../../../content/screens'
 import { UPGRADES } from '../upgrades'
 import { GACHA, autoSpinNeeds, betsOpen } from '.'
@@ -25,11 +25,12 @@ function live(seed = 3, fans?: number): GameState {
   return s
 }
 
-/** A ball every `every` seconds, `count` at a time, as a player clicks; at most `limit` clicks. */
+/** A ball every `every` seconds from the first tick it runs, `count` at a time, as a player clicks; at most `limit`. */
 function clicks(every: number, count: 1 | 10 = 1, limit = Infinity): Script {
-  let next = 0
+  let next: number | null = null
   let n = 0
   return (s) => {
+    next ??= s.clock.sec
     if (s.clock.sec + 1e-9 < next || n >= limit) return
     next += every
     n++
@@ -38,6 +39,15 @@ function clicks(every: number, count: 1 | 10 = 1, limit = Infinity): Script {
 }
 
 /** Play `sec` seconds and return the average interest over them. */
+/**
+ * Past day 1's first 75 s, talking and dropping a ball a second: the grace holds interest up for 30 s and the fall
+ * after it starts slow (audience day1EaseSec), so comparisons of what is on stream are made after both.
+ */
+function pastDay1Grace(s: GameState): GameState {
+  playSec(s, AUDIENCE.day1GraceSec + AUDIENCE.day1EaseSec, both(talking, smile, clicks(1)))
+  return s
+}
+
 function avgInterest(s: GameState, sec: number, script: Script): number {
   let sum = 0
   let n = 0
@@ -234,8 +244,8 @@ describe("the owner's intent", () => {
   // (user, 2026-12-14) "Generally you kind of want to keep a steady stream going."
   it('a steady stream of drops entertains more per dollar than bursts', () => {
     for (const seed of [1, 2, 3]) {
-      const steady = live(seed)
-      const bursts = live(seed)
+      const steady = pastDay1Grace(live(seed))
+      const bursts = pastDay1Grace(live(seed))
       const a = avgInterest(steady, 120, both(talking, smile, clicks(1)))
       const b = avgInterest(bursts, 120, both(talking, smile, clicks(10, 10)))
       expect(steady.money.today.spent.gacha).toBe(bursts.money.today.spent.gacha)
@@ -246,12 +256,13 @@ describe("the owner's intent", () => {
   // (user, 2026-12-14) "you can click a lot to be entertaining but it's more expensive"
   it('clicking a lot entertains more and costs more', () => {
     for (const seed of [1, 2, 3]) {
-      const calm = live(seed)
-      const mash = live(seed)
+      const calm = pastDay1Grace(live(seed))
+      const mash = pastDay1Grace(live(seed))
+      const spent = calm.money.today.spent.gacha // the same for both
       const a = avgInterest(calm, 120, both(talking, smile, clicks(1)))
       const b = avgInterest(mash, 120, both(talking, smile, clicks(1 / 3)))
       expect(b).toBeGreaterThan(a + 3)
-      expect(mash.money.today.spent.gacha).toBeGreaterThan(2.5 * calm.money.today.spent.gacha)
+      expect(mash.money.today.spent.gacha - spent).toBeGreaterThan(2.5 * (calm.money.today.spent.gacha - spent))
     }
   })
 
@@ -259,9 +270,10 @@ describe("the owner's intent", () => {
   it('with no money Gacha Gamblor does nothing: no balls, no charge, a dead machine on stream', () => {
     const broke = live(3, 200)
     const empty = live(3, 200)
-    broke.money.balance = 0
     act(empty, { type: 'desk/air', pane: 'gacha', zone: 'off' })
-    const a = avgInterest(broke, 40, both(talking, smile, clicks(1 / 3)))
+    // Broke all along: a donation that came in would be money, and the machine would rightly take it.
+    const noMoney: Script = (x) => void (x.money.balance = 0)
+    const a = avgInterest(broke, 40, both(noMoney, talking, smile, clicks(1 / 3)))
     const b = avgInterest(empty, 40, both(talking, smile))
     expect(broke.gacha.machine.lastRelease).toBeNull()
     expect(broke.money.today.spent.gacha).toBe(0)

@@ -17,6 +17,7 @@ import type { CodeStyle, Coder } from './systems/agents/bot'
 import type { EndReason } from './systems/clock/types'
 import type { PaneId, Source } from './systems/desk/types'
 import type { Expr } from './systems/senses/types'
+import { handsOnGame, handsPlaying } from './systems/senses'
 import { owns } from './systems/upgrades'
 import { nextBuy } from './systems/upgrades/bot'
 import type { ShopPolicy } from './systems/upgrades/bot'
@@ -88,10 +89,11 @@ export const CODE_STYLES = {
 
 /**
  * What each profile buys on the bench, in the order it wants things, keeping `keepSec` of a second's income times
- * that many in hand. The best buys every card, strap and upgrade, speed and the Conductor first, and keeps 20 s; the
- * expert all but Claude Auto-Spin, and keeps three minutes; the keys player the cards for its harnesses, the first two
- * rungs and a Conductor; the weak player speed first and keeps nothing back. Tuned with
- * scripts/balance/streamer-season.ts (notes/build-economy-w3e.md, notes/fix-economy-w3e-r1.md).
+ * that many in hand. The best buys every card, strap and upgrade, speed and the Conductor first and Claude Auto-Spin
+ * near the end (the bot's hands spin while they type: hands()), and keeps 20 s; the expert all but Claude Auto-Spin,
+ * and keeps three minutes; the keys player the cards for its harnesses, the first two rungs and a Conductor; the weak
+ * player speed first and keeps nothing back. Tuned with scripts/balance/streamer-season.ts
+ * (notes/build-economy-w3e.md, notes/fix-economy-w3e-r1.md).
  */
 export const SHOPS = {
   best: {
@@ -118,18 +120,27 @@ export const PROFILES = {
   /** Puts the code on stream and says nothing: it lives to midnight while chat asks after it and fans leave. */
   silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', answers: 0, shouts: 0, spin: 0, overlock: null, code: CODE_STYLES.shy },
   /**
-   * No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream. The engaged
-   * keyboard streamer the chat, silence and audience intent tests rely on; its stream earns nearly what the expert's
-   * does, so it publishes on time (days 8 to 10), behind the expert. The average keys-only player is `average`.
+   * No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream, and puts each
+   * playtest on stream while it drives it, calling out with T there and in Overlock, where the Say box is out of reach
+   * (as every profile without a microphone does). The engaged keyboard streamer the chat, silence and audience intent
+   * tests rely on; its stream earns nearly what the expert's does, so it publishes on days 9 to 11, behind the expert
+   * (16 seeds, tidysim-w3f). The average keys-only player is `average`.
    */
   keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: 90 }, shop: SHOPS.keys },
   /**
    * The average keys-only player, as the play-test's first days by hand went (notes/play-w3d.md: 59% talking, fans
    * flat, a few prompts between Say lines): talks through the Say box a little over half the time, grins now and
    * then, reacts and answers about half, spins most seconds, codes like the keys player and goes fast only when the
-   * money is plainly there. It publishes late, on days 13 and 14 (the economy brief: "around days 13 to 18").
+   * money is plainly there. It publishes late, on days 13 to 16, most often 14 (28 seeds: 1-16 and 301-312, tidysim-
+   * w3f; the economy brief: "around days 13 to 18").
    */
   average: { name: 'average', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: 180 }, shop: SHOPS.keys, bets: 0.1 },
+  /**
+   * A new player's careful first days, as the verifier played day 1 by hand (w3e-open economy, seed 61): the average
+   * player's stream and keys, one terminal in Regular mode on the first harness, a few prompts a day between Say lines
+   * with Gacha Gamblor on stream. It plays each new build when it comes and shops like the keys player.
+   */
+  careful: { name: 'careful', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, fast: false }, shop: SHOPS.keys },
   /**
    * Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. It
    * plays the money safe: three minutes of income in hand on the bench, and fast mode or its biggest swarm only while
@@ -138,10 +149,12 @@ export const PROFILES = {
    */
   expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: { ...CODE_STYLES.expert, big: true, conduct: true, thrift: 150 }, shop: SHOPS.expert },
   /**
-   * The best play the bot has: the expert's stream, talking while it types (two tracks), every card and upgrade as soon
-   * as it pays, fast mode and the biggest swarm while the money holds, a Conductor that prompts for it, Claude
-   * Auto-Spin while its hands are busy, and every guest event spent coding. (user, 2026-12-14) "if you are incredibly
-   * good, you can get yourself on this super virtuous cycle and just absolutely take off and finish it very quickly."
+   * The best play the bot has: the expert's stream, talking while it types (two tracks), every card and upgrade that
+   * speeds the build as soon as it pays, fast mode and the biggest swarm while the money holds, a Conductor that
+   * prompts for it, and every guest event spent coding. Claude Auto-Spin comes late in its list and is seldom bought
+   * (in 2 seasons of 16, on day 7, the day it published, tidysim-w3f): the bot's hands click the machine while they
+   * type (hands()), so Claude would only take over spins it gets anyway. (user, 2026-12-14) "if you are incredibly good, you can get
+   * yourself on this super virtuous cycle and just absolutely take off and finish it very quickly."
    */
   best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', mail: 'answer', code: CODE_STYLES.best, shop: SHOPS.best, bets: 0.15, codeOnCall: 0.8 },
   /**
@@ -188,12 +201,16 @@ export function makeBot(profile: BotProfile, seed = 1): Bot {
 const GAMES: readonly Source[] = ['gacha', 'overlock', 'roblox']
 const PANE_OF: Partial<Record<Source, PaneId>> = { gacha: 'gacha', overlock: 'overlock', roblox: 'roblox', terminal: 'term:1' }
 
-/** What to put on air: the pane for a source, filling the frame. Games go on air with their key; code with Alt+Enter. */
+/**
+ * What to put on air: the pane for a source, filling the frame. Games go on air with their key, which also gives them
+ * the keys; code with Alt+Enter. A game already on air that lost the keys (to a playtest) gets them back.
+ */
 function putOnAir(s: GameState, src: Source): Action[] {
   const pane = PANE_OF[src]
   if (!pane || !windowOf(s.desk, pane)) return []
-  if (s.audience.share[src] > 0.9 && s.clock.phase === 'live') return []
-  return GAMES.includes(src) ? [{ type: 'desk/show', pane }] : [{ type: 'desk/air', pane, zone: 'fill' }]
+  const game = GAMES.includes(src)
+  if (s.audience.share[src] > 0.9 && s.clock.phase === 'live' && (!game || s.desk.focus === pane)) return []
+  return game ? [{ type: 'desk/show', pane }] : [{ type: 'desk/air', pane, zone: 'fill' }]
 }
 
 /** The source on air with the biggest share. */
@@ -210,6 +227,8 @@ function layout(s: GameState, bot: Bot): Action[] {
   if (p.content === 'keep') return []
   // Broke, the machine takes no bet: Overlock is free (SPEC 3), so one who plays it goes there until money is back.
   if (p.content === 'gacha' && p.overlock && s.money.balance < s.gacha.bet) return putOnAir(s, 'overlock')
+  // Its playtest goes on stream while it drives it: playtests are what chat watches near the end (SPEC 1, stage 3).
+  if (p.content !== 'auto' && bot.coder.play) return putOnAir(s, 'roblox')
   if (p.content !== 'auto') return putOnAir(s, p.content)
   const options = (['terminal', 'gacha', 'overlock', 'roblox'] as const).filter((x) => windowOf(s.desk, PANE_OF[x]!))
   const value = (x: Source): number => worth(s, bot, x)
@@ -253,8 +272,10 @@ function betFor(s: GameState, bot: Bot): number {
 
 /**
  * Its hands, on whichever game is on stream: a ball about every 1 / spin seconds, and its Overlock match. The bot's
- * hands are a sketch: it clicks the machine while it types, which a person cannot. One that owns Claude Auto-Spin
- * plays it as a person would: while it types a prompt or drives a playtest it leaves the machine to Claude.
+ * hands are a sketch: it clicks the machine while it types or drives a playtest, which a person cannot (tidysim-w3f
+ * tried without: the keys and average streams died by day 7 and the best lost its channel, a machine left idle on
+ * stream costing more than an empty frame, so the stream's tuning rests on it). One that owns Claude Auto-Spin plays
+ * it as a person would: while it types a prompt or drives a playtest it leaves the machine to Claude.
  */
 function hands(s: GameState, bot: Bot): Action[] {
   const p = bot.profile
@@ -292,8 +313,18 @@ function mouth(s: GameState, bot: Bot): Action[] {
     const yell = now < bot.yellUntil
     return [{ type: 'stream/voice', speaking: bot.speaking || yell, level: yell ? 0.95 : bot.speaking ? 0.6 : 0.05, yell }]
   }
-  // The Say box: mash a line when the last one is nearly out, about 30 characters a second, then Enter.
   const v = s.senses
+  // A playtest or Overlock has the keys, and the Say box (chat's) is out of reach: T calls out one short line about
+  // the game, as the keys player does (keysplay-w3e). One press as the last line runs out, while its hands play.
+  // Gacha Gamblor is left out: the bot's hands click it while they type (hands()), and it keeps the Say box there.
+  const game = handsOnGame(s)
+  if (game === 'roblox' || game === 'overlock') {
+    if (now < bot.waitUntil || v.say.airUntil - now > 0.3 || !handsPlaying(s)) return []
+    if (chance(bot.dice, p.talk)) return [{ type: 'stream/callout' }]
+    bot.waitUntil = now + randRange(bot.dice, 1, 3) // its eyes on the road a moment
+    return []
+  }
+  // The Say box: mash a line when the last one is nearly out, about 30 characters a second, then Enter.
   if (now < bot.waitUntil || v.say.airUntil - now > 0.6) return []
   if (v.say.chars >= 27) {
     if (!chance(bot.dice, p.talk)) bot.waitUntil = now + randRange(bot.dice, 1, 3) // distracted for a moment
@@ -376,11 +407,15 @@ export function botActions(s: GameState, bot: Bot): Action[] {
   const said = mouth(s, bot)
   const out = [...first, ...said, ...face(s, bot), ...chat(s, bot), ...(bot.mail ? mailActions(s, bot.mail) : [])]
   if (!code) return out
+  const playing = bot.coder.play !== null
   startedPlaytest(s, bot.coder)
   const style = bot.profile.codeOnCall !== undefined && onCall(s) ? { ...code, share: bot.profile.codeOnCall } : code
   // With no microphone the Say box and the prompts share one keyboard: it types prompts between Say lines.
   const typing = bot.profile.mic !== 'off' || said.length === 0
-  return [...out, ...codeActions(s, bot.coder, style, bot.dice, typing)]
+  const coded = codeActions(s, bot.coder, style, bot.dice, typing)
+  // A playtest starting or ending is a reason to look at the layout at once: it goes on stream, then off.
+  if ((bot.coder.play !== null) !== playing) bot.nextLook = 0
+  return [...out, ...coded]
 }
 
 /** Its next purchase on the bench, if it shops. */

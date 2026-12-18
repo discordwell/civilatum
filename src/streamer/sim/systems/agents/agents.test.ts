@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../bot'
+import { TIERS } from '../../../builds'
 import { act, capAt, goLive, newGame, playSec, playUntil } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
 import { buildTo, setBugs } from '../build'
@@ -12,6 +13,7 @@ import {
   compile,
   gauges,
   grant,
+  greenfield,
   heldAgents,
   lockLabel,
   presetHarness,
@@ -141,7 +143,18 @@ describe('a job', () => {
     expect(s.money.tokens).toBeCloseTo(receipt.cost, 6)
   })
 
-  it('fast mode does the work 2.5 times as fast for 5 times the money a second', () => {
+  it('a new project builds faster until the first playable build, and the part past it counts as it is', () => {
+    const s = newGame()
+    const line = TIERS[1]!.points
+    const x = AGENTS.greenfield
+    expect(greenfield(s, 50)).toBeCloseTo(50 * x, 9)
+    s.build.points = line - 50 // 50 points to the line: 50 / x of these fill it, the rest count once
+    expect(greenfield(s, 50)).toBeCloseTo(50 + (50 - 50 / x), 9)
+    s.build.points = line
+    expect(greenfield(s, 50)).toBe(50)
+  })
+
+  it('fast mode does the work fastSpeed times as fast for fastCost times the money a second', () => {
     const run = (fast: boolean) => {
       const s = newGame(4)
       goLive(s)
@@ -419,29 +432,35 @@ describe('money', () => {
     goLive(s)
     act(s, { type: 'agents/fast', on: true })
     const t = s.agents.terminals[0]!
-    // Nine agents, $8 a worker-second, fast mode 5x, 10% to coordinate, 10 s to start: $3,960.
+    // Agents x a worker-second's price x fast mode's spend x 10% to coordinate (more than one agent) x 10 s to start:
+    // nine in fast mode $2,970 at $12 a worker-second and 2.5x.
+    const need = (agents: number, fast: boolean): number =>
+      agents * AGENTS.workerSec * (fast ? AGENTS.fastCost : 1) * (agents > 1 ? AGENTS.overhead : 1) * AGENTS.startGuardSec
+    const usd = (n: number): string => '$' + Math.round(n).toLocaleString('en-US')
+    const [nine, nineRegular, raw, rawRegular] = [need(9, true), need(9, false), need(1, true), need(1, false)]
     const tries: [number, string, string][] = [
-      [900, 'Regular mode starts it for $792.', ' · Regular: $792'],
-      [500, 'One agent (RAW) starts for $400.', ' · RAW: $400'],
-      [100, 'One agent (RAW) in Regular mode starts for $80.', ' · RAW, Regular: $80'],
-      [50, 'The guys are staring at you.', ''],
+      [(nine + nineRegular) / 2, `Regular mode starts it for ${usd(nineRegular)}.`, ` · Regular: ${usd(nineRegular)}`],
+      [(nineRegular + raw) / 2, `One agent (RAW) starts for ${usd(raw)}.`, ` · RAW: ${usd(raw)}`],
+      [(raw + rawRegular) / 2, `One agent (RAW) in Regular mode starts for ${usd(rawRegular)}.`, ` · RAW, Regular: ${usd(rawRegular)}`],
+      [rawRegular / 2, 'The guys are staring at you.', ''],
     ]
     for (const [balance, then, foot] of tries) {
-      s.money.balance = balance
+      s.money.balance = Math.round(balance)
       prompt(s)
       const ev = playSec(s, 0.1)
       expect(t.job).toBeNull()
-      const have = `$${balance}`
-      expect(t.lines.at(-1)!.text).toBe(`Fast mode with 9 agents needs $3,960 to start; you have ${have}. ${then}`)
-      const why = `Needs $3,960, you have ${have}${foot}`
-      const cost = expect.closeTo(3960, 6)
+      const have = usd(balance)
+      expect(t.lines.at(-1)!.text).toBe(`Fast mode with 9 agents needs ${usd(nine)} to start; you have ${have}. ${then}`)
+      const why = `Needs ${usd(nine)}, you have ${have}${foot}`
+      const cost = expect.closeTo(nine, 6)
       expect(ofType(ev, 'agents/refused')).toEqual([{ type: 'agents/refused', term: 1, why, cost }])
     }
     act(s, { type: 'agents/fast', on: false })
-    s.money.balance = 100
+    s.money.balance = Math.round((raw + rawRegular) / 2)
     prompt(s)
-    expect(t.lines.at(-1)!.text).toBe('9 agents need $792 to start; you have $100. One agent (RAW) starts for $80.')
-    s.money.balance = 800
+    const said = `9 agents need ${usd(nineRegular)} to start; you have ${usd(s.money.balance)}.`
+    expect(t.lines.at(-1)!.text).toBe(`${said} One agent (RAW) starts for ${usd(rawRegular)}.`)
+    s.money.balance = nineRegular + 10
     prompt(s)
     expect(t.job).not.toBeNull() // Regular mode, as it said
   })
@@ -449,10 +468,12 @@ describe('money', () => {
   it('a job needs 10 s of its burn to start; at $0 running jobs stall and resume when money comes back', () => {
     const s = newGame()
     goLive(s)
-    s.money.balance = 5
+    // The first harness's two Builders' first stage, 10 s of it, with 10% to coordinate: $132 at $12 a worker-second.
+    const start = AGENTS.workerSec * AGENTS.overhead * AGENTS.startGuardSec
+    s.money.balance = start - 10
     prompt(s)
     expect(s.agents.terminals[0]!.job).toBeNull()
-    s.money.balance = 100
+    s.money.balance = start + 10
     prompt(s)
     const job = s.agents.terminals[0]!.job!
     s.money.balance = 0
