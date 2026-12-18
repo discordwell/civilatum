@@ -134,6 +134,8 @@
   position: absolute;
   left: 50%;
   top: 40%;
+  /* Its own width, not the half board right of left: 50%, so -50% centres it and banner.ts measures it whole. */
+  width: max-content;
   translate: -50% -50%;
   text-align: center;
   white-space: nowrap;
@@ -163,20 +165,20 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 .gg-banner-legendary b {
-  font-size: clamp(28px, 10cqw, 68px);
+  font-size: calc(clamp(28px, 10cqw, 68px) * var(--gg-fit, 1));
   background-image: linear-gradient(#ffe0f2, #ff6ac0 55%, #d42f98);
   filter: drop-shadow(0 3px 0 #4a0a35) drop-shadow(0 0 20px rgba(255, 90, 190, 0.8));
 }
-.gg-banner-legendary span { font-size: clamp(16px, 4.6cqw, 32px); }
+.gg-banner-legendary span { font-size: calc(clamp(16px, 4.6cqw, 32px) * var(--gg-fit, 1)); }
 .gg-banner-jackpot { animation-duration: 3.4s; }
 .gg-banner-jackpot b {
-  font-size: clamp(34px, 12.5cqw, 96px);
+  font-size: calc(clamp(34px, 12.5cqw, 96px) * var(--gg-fit, 1));
   background-image: linear-gradient(90deg, #ff5f6d, #ffb347, #fff275, #6ff7a8, #6fd3ff, #a98bff, #ff7ad9, #ff5f6d);
   background-size: 200% 100%;
   filter: drop-shadow(0 4px 0 #3a0a2e) drop-shadow(0 0 28px rgba(255, 230, 120, 0.9));
   animation: gg-rainbow 0.9s linear infinite;
 }
-.gg-banner-jackpot span { font-size: clamp(20px, 6.4cqw, 46px); box-shadow: inset 0 0 0 2px #ffd15c, 0 0 30px rgba(255, 210, 90, 0.7); }
+.gg-banner-jackpot span { font-size: calc(clamp(20px, 6.4cqw, 46px) * var(--gg-fit, 1)); box-shadow: inset 0 0 0 2px #ffd15c, 0 0 30px rgba(255, 210, 90, 0.7); }
 @keyframes gg-banner {
   0% { opacity: 0; scale: 0.3; }
   14% { opacity: 1; scale: 1.14; }

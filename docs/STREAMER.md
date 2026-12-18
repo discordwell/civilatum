@@ -347,8 +347,9 @@ prompts. `roon` and `bcherny` were not on that call, so theirs are all neutral.
 
 **The facecam** (`You`). The cartoon xQc wearing your expression. (user, 2026-12-14) "You want to be able to see
 yourself because some of it is like funny XQC moments." It sits in the frame's top-right corner, drawn over every
-window but the title bars under it, and below a terminal's header row. Alt+0 makes it fill the frame and brings it
-back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the camera off, the
+window but the title bars under it, and below a terminal's header row. Gacha Gamblor's logo and its big-win banner
+keep clear of it: the banner moves beside it, a little smaller if it must, or under it. Alt+0 makes it fill the frame
+and brings it back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the camera off, the
 face keys and an idle motion drive it. Your video is never drawn.
 
 ### Harnesses and the shop
