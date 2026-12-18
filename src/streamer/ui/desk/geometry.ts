@@ -207,9 +207,28 @@ function underHeaders(d: DeskState, b: Box, headers: Drawn['headers'] = {}): num
 
 /**
  * How tall the call in the overlay column is, by what it shows (CallLayer): its tile, and its open line (whole, or
- * folded over a game), or its goodbye.
+ * folded over a game), or its goodbye; and the least the strip along the frame's bottom edge takes (callStrip), the
+ * tile beside a folded line of two rows of words.
  */
-export const CALL_PX = { tile: 96, line: 330, fold: 190, bye: 170 }
+export const CALL_PX = { tile: 96, line: 330, fold: 190, bye: 170, strip: 88 }
+
+/** A window on air along the frame's bottom edge ends this far above it while the deal tags sit there (call.css). */
+export const TAGS_PX = 10
+
+/**
+ * Whether the guest's call docks in a strip along the frame's bottom edge instead of in the overlay column `col`: the
+ * column, as far down as the call reaches with its line, lies on a terminal on air, so no side edge of the frame is
+ * clear of the code the guest's visit asks the player to show. The windows on air along the bottom edge then end
+ * above the strip, so the call covers no terminal at all (play-w3f, verify-playfix-w3g-r1: with two terminals filling
+ * the frame, the tile and the folded line lay over claude 2's log on either side, the facecam above them).
+ */
+export function callStrip(d: DeskState, col: Column): boolean {
+  const panes = onAir(d).panes
+  const reach = { ...col, height: Math.min(col.height, foldsOver(d, col) ? CALL_PX.fold : CALL_PX.line) }
+  return d.windows.some(
+    (w) => !w.minimized && w.active.startsWith('term:') && (panes[w.active] ?? 0) > 0 && meets(rectPx(w.rect), reach),
+  )
+}
 
 /**
  * The column, as far down as a call with a whole open line reaches, meets a game on air, or a terminal on air it would

@@ -275,7 +275,9 @@ fills later says the guest "writes next stream", and the email comes in the firs
 The email shows as a card over the window that has your keys. Accept with Alt+Y and turn it down with Alt+N, from any
 window, or answer it in the inbox. It has its own short clock, and turning it down or letting it run out drops the meter
 to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for like half a day.")
-the guest is on a call tile in the frame and in chat. Code on stream beats anything else and stops wearing, token credit
+the guest is on a call tile in the frame and in chat. The tile docks down the side of the frame away from the code.
+When code reaches both sides, it docks along the frame's bottom edge and the windows there end above it, so the call
+never covers a terminal. Code on stream beats anything else and stops wearing, token credit
 arrives, more agents may run, and interest jumps. Their lines want answers: say their name or a word of the line, send
 the Say box's reply to them, press T while a game has your keys, or click a reply on the call tile. The reply the keys
 send wears their key on the tile: T in a game, ↵ in chat. A line left on read cuts the call short. Events never

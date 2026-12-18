@@ -63,11 +63,11 @@ export interface WinProps {
   onAirCells: number
   carried: boolean
   resizing: boolean
-  aboveTags?: boolean // on air along the frame's bottom edge while tags sit there: it ends above them
+  lift?: number // px it ends above its cells: on air along the frame's bottom edge, under its tags and the call's strip
   handlers: WinHandlers
 }
 
-export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, aboveTags = false, handlers: h }: WinProps) {
+export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, lift = 0, handlers: h }: WinProps) {
   const pane = w.active
   const face = pane === 'facecam'
   const onAir = onAirCells > 0
@@ -75,13 +75,17 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, abov
   const { title, sub } = paneTitle(pane, s)
   return (
     <div
-      className={`sm-win-slot${carried ? ' carried' : ''}${resizing ? ' resizing' : ''}${aboveTags ? ' above-tags' : ''}`}
+      className={`sm-win-slot${carried ? ' carried' : ''}${resizing ? ' resizing' : ''}${lift > 0 ? ' lifted' : ''}`}
       style={{ left: box.x, top: box.y, width: box.width, height: box.height, zIndex: z }}
       data-window={w.id}
       data-pane={pane}
       onPointerDownCapture={() => h.onDown(w)}
     >
-      <section className={`sm-win${focused ? ' focus' : ''}${face ? ' cam' : ''}`} data-cols={w.rect.w}>
+      <section
+        className={`sm-win${focused ? ' focus' : ''}${face ? ' cam' : ''}`}
+        style={lift > 0 ? { bottom: lift } : undefined}
+        data-cols={w.rect.w}
+      >
         <header
           className="sm-win-bar"
           onPointerDown={(e) => h.onBarDown(e, w, null)}

@@ -13,9 +13,9 @@ import { cue } from '../audio/engine'
 import { Icon } from '../icons'
 import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
-import { CallLayer, edgeTagsShown } from '../windows/call/CallLayer'
+import { CallLayer, callInStrip, edgeTagsShown } from '../windows/call/CallLayer'
 import { FrameEmpty, FrameOutline } from './Frame'
-import { faceBox, frameIsEmpty, inBox, movedFrame, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
+import { CALL_PX, TAGS_PX, faceBox, frameIsEmpty, inBox, movedFrame, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
 import { KeysHint } from './KeysHint'
 import { Toasts } from './Toasts'
@@ -126,6 +126,8 @@ export function Desk() {
   const ref = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [menu, setMenu] = useState<{ win: number; at: Point } | null>(null)
+  // The guest's call in the strip along the frame's bottom edge, as tall as CallLayer last drew it (0: not drawn yet).
+  const [stripPx, setStripPx] = useState(0)
   const dragRef = useRef(drag)
   dragRef.current = drag
 
@@ -268,10 +270,13 @@ export function Desk() {
     return (isFace(w) && faceBox(d)) || rectPx(w.rect)
   }
 
-  // While tags sit on the frame's bottom edge, the windows on air along that edge end above them.
-  const tagged = s.clock.phase === 'live' && edgeTagsShown(s)
-  const aboveTags = (w: DeskWindow): boolean =>
-    tagged && w.rect.r + w.rect.h === d.frame.r + d.frame.h && (air.panes[w.active] ?? 0) > 0
+  // While tags sit on the frame's bottom edge, and the guest's call in a strip above them, the windows on air along
+  // that edge end above them both, so neither lies over a footer, a prompt or a terminal's log.
+  const live = s.clock.phase === 'live'
+  const tagsPx = live && edgeTagsShown(s) ? TAGS_PX : 0
+  const callPx = live && callInStrip(s) ? Math.max(stripPx, CALL_PX.strip) + 16 : 0
+  const liftOf = (w: DeskWindow): number =>
+    w.rect.r + w.rect.h === d.frame.r + d.frame.h && (air.panes[w.active] ?? 0) > 0 ? tagsPx + callPx : 0
   const frameShown = drag?.kind === 'frame' ? frameRectOf(drag) : d.frame
   const menuWin = menu ? d.windows.find((w) => w.id === menu.win) : undefined
 
@@ -293,7 +298,7 @@ export function Desk() {
           onAirCells={air.panes[w.active] ?? 0}
           carried={carried !== null && !carried.tab && carried.win === w.id}
           resizing={resizing?.win === w.id}
-          aboveTags={aboveTags(w)}
+          lift={liftOf(w)}
           handlers={handlers}
         />
       ))}
@@ -306,7 +311,7 @@ export function Desk() {
         onGripDown={frameDown('size')}
       />
       <KeysHint s={s} />
-      <CallLayer s={s} />
+      <CallLayer s={s} onStrip={setStripPx} />
       <Toasts s={s} />
       {menu && menuWin && <WindowMenu at={menu.at} w={menuWin} onClose={() => setMenu(null)} />}
     </div>

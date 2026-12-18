@@ -229,6 +229,49 @@
   }
 }
 
+/* ---------- the call as a lower third: along the frame's bottom edge, when no side edge is clear of code ---------- */
+/* (CallLayer callInStrip) The tile and the line side by side, the frame's width; the windows on air along that edge end
+   above it (Desk lift). The line is folded: its replies open above it while the pointer is on its row. */
+.sm-call-strip {
+  position: absolute;
+  display: flex;
+}
+.sm-call-strip .sm-call {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+}
+.sm-call-strip .sm-call-tile {
+  flex: 0 1 200px;
+  min-width: 150px;
+  height: auto;
+}
+.sm-call-strip .sm-call-line {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: visible;
+}
+.sm-call-strip .sm-call-line .said {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.sm-call-strip .sm-call-fold {
+  border-radius: 0 0 12px 12px;
+}
+.sm-call-strip .sm-call-line.folded:hover .replies {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  width: min(100%, 380px);
+  border-radius: 12px 12px 0 0;
+  background: rgba(10, 20, 24, 0.97);
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
 /* The guests arriving and leaving: an alert in the frame's own stack (ui/desk/Frame.tsx, alerts.tsx), in the call's
    colours instead of the donations' gold. */
 .sm-alert.call {
@@ -240,7 +283,7 @@
 }
 
 /* ---------- the frame's bottom edge: deals and the buzz meter ---------- */
-/* One row, however many tags: the windows on air along this edge end above one row (desk.css .above-tags), and a
+/* One row, however many tags: the windows on air along this edge end above one row (Win lift, geometry TAGS_PX), and a
    second row lay over the terminal's footer and Gacha Gamblor's Spin row (verify-desk-w3e-r1). A tag too long for its
    share of the row cuts its words; its bar, meter and button stay whole. */
 .sm-edge-tags {
