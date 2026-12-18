@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { CALLOUT_LINES } from '../../content/chat'
 import { createGame, dispatch, step } from '../../sim/core'
+import type { BotKind } from '../../overlock/bot'
+import { overlockStatus } from '../../sim/systems/overlock'
 import { overlockHands, playOverlock } from '../../sim/systems/overlock/play'
 import { SENSES } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
@@ -12,13 +14,16 @@ import { act, loadState } from '../store'
 import FacecamBody from '../windows/facecam/body'
 import { SayRow } from './SayRow'
 
-/** Overlock has the keys; `playing`, its scripted skilled player has played it for 2 s and plays on as time runs. */
-function inOverlock(playing = true): { s: GameState; run: (sec: number) => void } {
+/**
+ * Overlock has the keys; `playing`, its scripted skilled player has played it for 2 s and plays on as time runs. `kind`
+ * picks another of Overlock's scripted players.
+ */
+function inOverlock(playing = true, kind: BotKind = 'skilled'): { s: GameState; run: (sec: number) => void } {
   const s = createGame(4)
   dispatch(s, { type: 'stream/senses', mic: 'off', camera: false })
   dispatch(s, { type: 'clock/goLive' })
   dispatch(s, { type: 'desk/show', pane: 'overlock' })
-  const hands = overlockHands('skilled', 1)
+  const hands = overlockHands(kind, 1)
   const run = (sec: number): void => {
     for (let i = 0; i < Math.round(sec / TICK_SEC); i++) {
       if (playing) for (const a of playOverlock(hands, TICK_SEC)) dispatch(s, a)
@@ -67,5 +72,20 @@ describe('a call-out on screen', () => {
     expect(say()).toContain('talks once you play')
     act({ type: 'stream/callout' })
     expect(CALLOUT_LINES.overlock.some((l) => say().includes(l) || face().includes(l))).toBe(false)
+  })
+
+  // (verify-keysplay-w3e-r3) Autopilot is not play: with the aim frozen or the gun sprayed at nothing, T put a line on
+  // the air and earned talk all the same.
+  it('on Overlock autopilot T puts no line on the air and the Say row says T waits for play', () => {
+    for (const kind of ['frozen', 'spray'] as const) {
+      const x = inOverlock(true, kind)
+      x.run(SENSES.calloutSec + 4)
+      expect(overlockStatus(x.s).kind, kind).toBe('autopilot')
+      const air = x.s.senses.say.airUntil
+      act({ type: 'stream/callout' })
+      expect(x.s.senses.say.airUntil, kind).toBe(air)
+      expect(say(), kind).toContain('talks once you play')
+      expect(CALLOUT_LINES.overlock.some((l) => say().includes(l)), kind).toBe(false)
+    }
   })
 })
