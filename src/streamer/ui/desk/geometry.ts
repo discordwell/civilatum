@@ -3,7 +3,7 @@
 // rules are tested; where things land is always the sim's call (see preview()).
 import { dispatch } from '../../sim/core'
 import { COLS, ROWS, onAir, rectPx } from '../../sim/systems/desk'
-import type { DeskAction, DeskState, OnAir, Rect, Zone } from '../../sim/systems/desk/types'
+import type { DeskAction, DeskState, OnAir, PaneId, Rect, Zone } from '../../sim/systems/desk/types'
 import { GRID_PX } from '../../sim/systems/desk/tuning'
 import type { GameState } from '../../sim/types'
 
@@ -117,13 +117,23 @@ export interface Column extends Box {
 const COLUMN_REACH = { call: 330, alerts: 120 }
 
 /**
+ * What the screen as drawn says about the column's neighbours, where it has been measured: the call's height (the
+ * tallest it has been this visit, so the column does not jump as lines open and close) and the bottom of each game's
+ * header in stage pixels (Gacha Gamblor's logo is far shorter than HEADER once the facecam narrows it).
+ */
+export interface Drawn {
+  callPx?: number
+  headers?: Partial<Record<PaneId, number>>
+}
+
+/**
  * The frame's overlay column, in stage pixels: where what the stream lays over the frame docks (the guest's call, the
  * stream's alerts), two cells wide, the facecam's width, down a side edge of the frame from under the title bars along
  * its top, or from under the facecam where it sits in that column. It goes on the facecam's side, unless the other
  * covers clearly fewer pixels of the terminals on air (by a tenth of what it holds) within the reach of what it holds
  * (play-w3d: the call tile sat in the middle of the frame over the code the guest's visit asks the player to show).
  */
-export function edgeColumn(d: DeskState, call = false): Column {
+export function edgeColumn(d: DeskState, call = false, drawn: Drawn = {}): Column {
   const f = rectPx(d.frame)
   const width = Math.min(rectPx({ c: 0, r: 0, w: 2, h: 1 }).width, f.width - 2 * COLUMN_GAP)
   const panes = onAir(d).panes
@@ -137,14 +147,14 @@ export function edgeColumn(d: DeskState, call = false): Column {
     if (inTop && face.x < x + width && x < face.x + face.width) y = Math.max(y, face.y + face.height + COLUMN_GAP)
     return { side, x, y, width, height: f.y + f.height - COLUMN_GAP - y }
   }
-  const reach = call ? COLUMN_REACH.call : COLUMN_REACH.alerts
+  const reach = call ? (drawn.callPx ?? COLUMN_REACH.call) : COLUMN_REACH.alerts
   const covers = (b: Column): number =>
     code.reduce((n, w) => n + areaOf({ ...b, height: Math.min(b.height, reach) }, rectPx(w.rect)), 0)
   const faceLeft = face !== null && face.x + face.width / 2 < f.x + f.width / 2
   const [home, other] = faceLeft ? [at('left'), at('right')] : [at('right'), at('left')]
   const col = covers(other) + 0.1 * width * reach < covers(home) ? other : home
   // (verify-desk-w3e-r1) Under a game's header when that covers no more code: the column lay over Gacha Gamblor's logo.
-  const y = underHeaders(d, col)
+  const y = underHeaders(d, col, drawn.headers)
   const lower = { ...col, y, height: f.y + f.height - COLUMN_GAP - y }
   return y > col.y && covers(lower) <= covers(col) ? lower : col
 }
@@ -154,14 +164,19 @@ const GAMES = new Set(['gacha', 'overlock', 'roblox'])
 /** A game's header: Gacha Gamblor's logo at its largest, the build's HUD, Overlock's score. */
 const HEADER = { width: 330, height: 96 }
 
-/** Where a box whose top edge lies in the header of a game on air would start under it: `b.y` when it lies in none. */
-function underHeaders(d: DeskState, b: Box): number {
+/**
+ * Where a box whose top edge lies in the header of a game on air would start under it: `b.y` when it lies in none. A
+ * header's bottom as drawn (`headers`) stands in for HEADER's height.
+ */
+function underHeaders(d: DeskState, b: Box, headers: Drawn['headers'] = {}): number {
   const panes = onAir(d).panes
   let y = b.y
   for (const w of d.windows) {
     if (w.minimized || !GAMES.has(w.active) || !(panes[w.active] ?? 0)) continue
     const r = rectPx(w.rect)
-    const header = { x: r.x, y: r.y, width: Math.min(r.width, HEADER.width), height: BAR_PX + HEADER.height }
+    const bottom = headers[w.active]
+    const height = bottom === undefined ? BAR_PX + HEADER.height : Math.max(BAR_PX, bottom - r.y)
+    const header = { x: r.x, y: r.y, width: Math.min(r.width, HEADER.width), height }
     if (meets(header, { ...b, height: 1 })) y = Math.max(y, header.y + header.height + COLUMN_GAP)
   }
   return y
@@ -179,7 +194,7 @@ export const ALERTS_PX = 112
  * terminal (verify-desk-w3e-r1: in the Show and build layout two donations stacked under the guest's line lay over
  * claude 1's title bar and header).
  */
-export function alertsBeside(d: DeskState, col: Column, callPx: number): Box | null {
+export function alertsBeside(d: DeskState, col: Column, callPx: number, headers: Drawn['headers'] = {}): Box | null {
   if (callPx === 0) return null
   const f = rectPx(d.frame)
   const panes = onAir(d).panes
@@ -188,7 +203,7 @@ export function alertsBeside(d: DeskState, col: Column, callPx: number): Box | n
   const under = { x: col.x, y: col.y + callPx + COLUMN_GAP, width: col.width, height: ALERTS_PX }
   if (clear(under) && under.y + under.height <= f.y + f.height - COLUMN_GAP) return null
   const x = col.side === 'right' ? col.x - COLUMN_GAP - col.width : col.x + col.width + COLUMN_GAP
-  const beside = { x, y: underHeaders(d, { x, y: col.y, width: col.width, height: 1 }), width: col.width, height: ALERTS_PX }
+  const beside = { x, y: underHeaders(d, { x, y: col.y, width: col.width, height: 1 }, headers), width: col.width, height: ALERTS_PX }
   const inside = x >= f.x + COLUMN_GAP && x + col.width <= f.x + f.width - COLUMN_GAP && beside.y + ALERTS_PX <= f.y + f.height
   return inside && clear(beside) ? beside : null
 }

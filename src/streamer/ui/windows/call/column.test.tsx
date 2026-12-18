@@ -70,6 +70,24 @@ describe("the guest's call over the frame", () => {
     expect(codeUnder(s.desk, col)).toBe(0)
   })
 
+  // verify-desk-w3e-r2: with code in the frame's bottom half and Gacha Gamblor in its top half, the call's countdown pill
+  // sat on the logo's "Gacha": the column took the largest header there could be, and under that its line reached code.
+  it("docks under Gacha Gamblor's logo as drawn when code fills the frame's bottom half, over neither", () => {
+    const s = onCall('fill')
+    for (const code of ['Digit4', 'ArrowDown', 'Digit2']) for (const a of liveKey({ code, key: '', alt: true }, s) ?? []) dispatch(s, a)
+    const gacha = rectPx(windowOf(s.desk, 'gacha')!.rect)
+    const term = rectPx(windowOf(s.desk, 'term:1')!.rect)
+    expect(term.y).toBeGreaterThan(gacha.y) // code below, Gacha above
+    // As Chrome draws them at 1440x900: the logo's header ends 83 px into the window, the call with a line is 266 tall.
+    const logo = { x: gacha.x, y: gacha.y, width: 270, height: 83 }
+    const col = edgeColumn(s.desk, true, { callPx: 266, headers: { gacha: gacha.y + 83 } })
+    expect(meets({ ...col, height: 266 }, logo)).toBe(false)
+    expect(codeUnder(s.desk, { ...col, height: 266 })).toBe(0)
+    loadState(s)
+    const html = renderToStaticMarkup(<CallLayer s={s} />)
+    expect(html).toMatch(/<div class="sm-call-tile[^"]*"[^>]*>.*left on the call/) // the countdown is the tile's own line
+  })
+
   // verify-desk-w3e-r1: in Show and build, two donations stacked under the guest's line lay over claude 1's title bar.
   it('stacks the alerts beside the call when under it they would lie over the code', () => {
     const s = onCall('fill')

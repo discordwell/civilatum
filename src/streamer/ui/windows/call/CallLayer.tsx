@@ -4,6 +4,8 @@
 // has put on the stream (a sponsor's deal, the meter that brings the next guest); and the inbox's private toasts. A guest's arrival and the call's end are alerts in the frame's own stack (alerts.tsx).
 // The desk mounts it once; everything it draws comes from the sim, and every answer it offers is an action. The Say
 // box's reply to an open line is the box's own (ui/say.ts), read from the same sim.
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useStageScale } from '../../../../ui/kit/Stage'
 import { GUESTS, VISIT_TEXT } from '../../../content/mail'
 import type { GuestId, GuestSaid } from '../../../content/mail'
 import { CLOCK, clockLabel } from '../../../sim/systems/clock'
@@ -13,6 +15,7 @@ import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { StreamAlerts, useStreamAlerts } from '../../desk/Frame'
 import { CALL_PX, alertsBeside, edgeColumn } from '../../desk/geometry'
+import type { Drawn } from '../../desk/geometry'
 import { fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
 import { act } from '../../store'
@@ -23,7 +26,13 @@ import { InviteCard, InviteStrip, inviteShows } from './InviteCard'
 import { useMailToasts } from './toasts'
 import './call.css'
 
-function Tile({ guest, speaking, gone = false }: { guest: GuestId; speaking: boolean; gone?: boolean }) {
+/**
+ * The guest's tile: who, and how long the call has left, or that they left. The countdown is the tile's own line, not a
+ * pill over it, so the call takes one row less over the game it docks on (verify-desk-w3e-r1: the pill sat on Gacha
+ * Gamblor's logo).
+ */
+function Tile({ guest, speaking, left }: { guest: GuestId; speaking: boolean; left?: string }) {
+  const gone = left === undefined
   const g = GUESTS[guest]
   return (
     <div
@@ -35,7 +44,7 @@ function Tile({ guest, speaking, gone = false }: { guest: GuestId; speaking: boo
       <span className="who">
         <b>{g.id}</b>
         <span>
-          <MailIcon name="mic" size={11} /> {gone ? VISIT_TEXT.leftCall : VISIT_TEXT.onCall}
+          <MailIcon name="mic" size={11} /> {left ?? VISIT_TEXT.leftCall}
         </span>
       </span>
     </div>
@@ -79,8 +88,7 @@ function OnCall({ s }: { s: GameState }) {
   const line = openLine(s)
   return (
     <div className="sm-call">
-      <span className="sm-call-left">{VISIT_TEXT.left.replace('{sec}', fmtTimer(v.endsAt - s.clock.sec))}</span>
-      <Tile guest={v.guest} speaking={line !== null} />
+      <Tile guest={v.guest} speaking={line !== null} left={VISIT_TEXT.left.replace('{sec}', fmtTimer(v.endsAt - s.clock.sec))} />
       {line && <Line s={s} />}
     </div>
   )
@@ -91,8 +99,7 @@ function Farewell({ bye }: { bye: GuestSaid }) {
   const g = GUESTS[bye.guest]
   return (
     <div className="sm-call" data-farewell>
-      <span className="sm-call-left">{VISIT_TEXT.alertLeave}</span>
-      <Tile guest={bye.guest} speaking={false} gone />
+      <Tile guest={bye.guest} speaking={false} />
       <div className="sm-call-line bye" style={{ ['--ring' as string]: g.color }}>
         <p className="said" data-line={bye.id}>
           <b>{g.id}</b> {bye.text}
@@ -161,14 +168,39 @@ function inviteLeft(s: GameState): number {
   return left === 'tomorrow' ? 0 : left
 }
 
+/**
+ * The call's height and Gacha Gamblor's header as drawn, in stage pixels (geometry.Drawn): the column docks under the
+ * logo as it is drawn, not under the largest logo there could be (verify-desk-w3e-r1: with code in the frame's bottom
+ * half and Gacha Gamblor in its top half, the call's countdown pill sat on the logo's "Gacha"). The call's height is the
+ * tallest of this visit, so the column moves at most once, when the first line opens.
+ */
+function useDrawn(onCall: boolean): Drawn {
+  const scale = useStageScale()
+  const [drawn, setDrawn] = useState<Drawn>({})
+  const ref = useRef(drawn)
+  useLayoutEffect(() => {
+    const root = document.querySelector('.sm-desk')?.getBoundingClientRect()
+    if (!root) return
+    const call = document.querySelector('[data-call-layer] .sm-call')?.getBoundingClientRect()
+    const logo = document.querySelector('[data-pane="gacha"] .gg-head')?.getBoundingClientRect()
+    const was = ref.current
+    const callPx = onCall ? Math.max(was.callPx ?? 0, Math.round((call?.height ?? 0) / scale)) || undefined : undefined
+    const gacha = logo && logo.height > 0 ? Math.round((logo.bottom - root.top) / scale) : undefined
+    if (callPx === was.callPx && gacha === was.headers?.gacha) return
+    setDrawn((ref.current = { ...(callPx ? { callPx } : {}), ...(gacha !== undefined ? { headers: { gacha } } : {}) }))
+  })
+  return drawn
+}
+
 export function CallLayer({ s }: { s: GameState }) {
   useMailToasts()
   const alerts = useStreamAlerts()
   const f = rectPx(s.desk.frame)
   const bye = farewell(s)
-  const col = edgeColumn(s.desk, s.guests.visit !== null || bye !== null)
+  const drawn = useDrawn(s.guests.visit !== null || bye !== null)
+  const col = edgeColumn(s.desk, s.guests.visit !== null || bye !== null, drawn)
   const callPx = s.guests.visit ? (openLine(s) ? CALL_PX.line : CALL_PX.tile) : bye ? CALL_PX.bye : 0
-  const beside = alertsBeside(s.desk, col, callPx)
+  const beside = alertsBeside(s.desk, col, callPx, drawn.headers)
   return (
     <div className="sm-call-layer" style={{ left: f.x, top: f.y, width: f.width, height: f.height }} data-call-layer>
       {/* The overlay column: the guest's call, then the stream's alerts, docked down one side edge of the frame. */}
