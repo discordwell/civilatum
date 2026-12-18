@@ -1350,6 +1350,17 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   (`AUDIENCE.day1EaseSlow`, `AUDIENCE.day1EaseSec`). The profiles with no microphone now call out with T and show their
   playtests, and `careful` is new.
 
+- **A keys player's face** (2026-12-18, `build-playfix-w3g`, `fix-playfix-w3g-r1`). A keys player's face went from
+  every grin straight back to bored, for good, ten seconds into a stream (play-w3f defect 1). A grin by key now
+  restarts the wait for bored, as a camera face does, and holds 10 s a press, not 4 (`SENSES.emoteSec`). A keys player
+  who presses = once every 15 s wears a face of 0.92, 11% under the fake camera's swings (1.03); at 8 s a press it was
+  0.88, just inside the 15% the keys face must stay within. The table above predates it. The players with no camera
+  that do not grin all the time stream better for it: the average publishes on days 12 to 14 on seeds 1-12 (mean
+  12.75; 12.58 at 8 s, 13.25 at 4 s), where it published on days 14 to 16 (mean 14.4). Money holds it back less, so
+  the guest's gifts build less for it: 140 points more on the mean of seeds 1-40, where they built 247, and less on 6
+  of those seeds, where it was 1. Measured with `.drafts/streamer/notes/fix-playfix-w3g-r1/pace.ts` and
+  `.drafts/streamer/notes/build-playfix-w3g/gifts.ts`.
+
 - **The first look** (2026-12-18, `build-money-w3g`). An early build was worth 0.15 on stream, so a keys player's first
   playtest of CAR GAME (1) took interest from about 70 to 26. While a build chat has not seen played is playtested on
   stream it is now worth at least `AUDIENCE.gameLook` times a novelty that wears over about a minute of playtesting

@@ -75,7 +75,7 @@ export type DeskEvent =
 
 /** What the frame shows, from onAir(desk). */
 export interface OnAir {
-  share: Record<Source, number> // of the frame's cells without the facecam; sums to 1
+  share: Record<Source, number> // of the frame's cells, the facecam's counted for what is under them; sums to 1
   cells: Record<Source, number>
   panes: Partial<Record<PaneId, number>> // frame cells each pane is on top in (the facecam's included)
   frameCells: number

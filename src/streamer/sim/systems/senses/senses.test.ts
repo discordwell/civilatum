@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { step } from '../../../builds/engine'
+import { NO_INPUT } from '../../../builds/types'
+import { startPlaytest, wordsReport } from '../../../builds/playtest'
 import { act, goLive, newGame, playSec, talking } from '../../testkit'
+import { faceFactor } from '../audience'
 import type { GameEvent, GameState } from '../../types'
-import { SENSES, faceStats, heardMatch, notePromptKey, soundsLike, talkShare } from '.'
+import { SENSES, faceStats, heardMatch, notePromptKey, soundKey, soundsLike, talkShare } from '.'
 
 function live(mic: 'off' | 'level' | 'speech' = 'off', camera = false): GameState {
   const s = newGame()
@@ -171,17 +175,52 @@ describe("the microphone's talk, timed by the meter's clock", () => {
 })
 
 describe('the face', () => {
-  it('with keys only drifts from neutral to bored after 10 s, and = holds a grin for 4 s', () => {
+  it('with keys only drifts from neutral to bored after 10 s, and = holds a grin for SENSES.emoteSec', () => {
     const s = live()
     playSec(s, 9.9)
     expect(s.senses.expr).toBe('neutral')
     playSec(s, 0.3)
     expect(s.senses.expr).toBe('bored')
     act(s, { type: 'stream/emote', expr: 'happy' })
-    playSec(s, 3.9)
+    playSec(s, SENSES.emoteSec - 0.1)
     expect(s.senses.expr).toBe('happy')
     playSec(s, 0.2)
     expect(s.senses.expr).not.toBe('happy')
+  })
+
+  // (verify-playfix-w3g-r1) A keys player's face must stay within 15% of a camera player's. On the fake camera's swings
+  // (?camera=fake:swings, midRun) Chrome measures a face of 1.03. At 8 s a press, a keys player who pressed = once every
+  // 15 s scored 0.88, just inside, so any retune of the face's weights could tip it out.
+  it("with keys only, a grin every 15 s holds the face within 13% of the fake camera's swings", () => {
+    const s = live()
+    let sum = 0
+    let n = 0
+    for (let t = 0; t < 150; t += 15) {
+      act(s, { type: 'stream/emote', expr: 'happy' })
+      for (let i = 0; i < 30; i++) {
+        playSec(s, 0.5)
+        if (t < 30) continue // the face's window fills
+        sum += faceFactor(s)
+        n++
+      }
+    }
+    expect(s.audience.faceOnAir).toBe(true)
+    expect(sum / n).toBeGreaterThan(0.9)
+  })
+
+  // (play-w3f defect 1) With no camera the face's base is always neutral, and neutralSec grew through every grin, so
+  // ten seconds into a stream the face went from each grin straight back to bored, for good.
+  it('with keys only starts the drift to bored again after a grin, as a camera face does', () => {
+    const s = live()
+    playSec(s, 30)
+    expect(s.senses.expr).toBe('bored')
+    act(s, { type: 'stream/emote', expr: 'happy' })
+    playSec(s, SENSES.emoteSec + 0.2)
+    expect(s.senses.expr).toBe('neutral')
+    playSec(s, SENSES.boredAfterSec - 0.4)
+    expect(s.senses.expr).toBe('neutral')
+    playSec(s, 0.4)
+    expect(s.senses.expr).toBe('bored')
   })
 
   it('follows the camera, and neutral on camera turns bored too', () => {
@@ -345,5 +384,65 @@ describe('what was heard', () => {
     playSec(s, 6)
     expect(heardMatch(s, 'MoonDad', 10)).toBe(false)
     expect(s.senses.heard).toEqual([])
+  })
+})
+
+// (privacy, docs-w3f open question) The words heard were pruned only on live ticks, so words heard in a stream's last
+// seconds, or just before a pause, stayed in the state, and with it the save, through the summary and the bench.
+describe('the words heard', () => {
+  const hear = (s: GameState) => act(s, { type: 'stream/heard', words: ['quiet', 'waffle'], final: true })
+
+  it('are dropped the moment the stream ends', () => {
+    const s = live('speech')
+    playSec(s, 100)
+    hear(s)
+    expect(s.senses.heard).toHaveLength(1)
+    act(s, { type: 'clock/endStream' })
+    expect(s.clock.phase).toBe('summary')
+    expect(s.senses.heard).toEqual([])
+  })
+
+  it('are dropped the moment the stream pauses', () => {
+    const s = live('speech')
+    hear(s)
+    act(s, { type: 'clock/pause', paused: true })
+    expect(s.senses.heard).toEqual([])
+    act(s, { type: 'clock/pause', paused: false })
+    hear(s)
+    expect(heardMatch(s, 'quietwaffle', 1)).toBe(true) // live, they count as before
+  })
+
+  // Regression (verify-playfix-w3g-r1): words said during a pause, and late results of words said before it, went
+  // straight back into the state and out to the stream: "that is a bug" said 6 s into a paused playtest filed its bugs.
+  it('are not taken while the stream is paused, nor anything else the player does live', () => {
+    const s = live('speech')
+    act(s, { type: 'clock/pause', paused: true })
+    s.outbox = []
+    hear(s)
+    act(s, { type: 'stream/emote', expr: 'happy' })
+    act(s, { type: 'stream/say', keys: 12 })
+    expect(s.senses.heard).toEqual([])
+    expect(s.outbox.map((e) => e.type)).not.toContain('stream/words')
+    expect(s.senses.hold.until).toBeLessThanOrEqual(s.clock.sec)
+    expect(s.senses.say.chars).toBe(0)
+    act(s, { type: 'clock/pause', paused: false })
+    hear(s)
+    expect(heardMatch(s, 'quietwaffle', 1)).toBe(true)
+  })
+
+  // Regression (verify-playfix-w3g-r2): the recognizer reports words about a second after they are said, and a playtest
+  // judged its 3 s to report a bug from when they came: a bug named 2 s after it left the screen was never filed.
+  it("tell a playtest how late they may come, so a bug named within its 3 s is filed", () => {
+    const s = live('speech')
+    s.outbox = []
+    act(s, { type: 'stream/heard', words: ['the', 'car', 'fell', 'through', 'the', 'floor'], final: false })
+    const ev = s.outbox.find((e) => e.type === 'stream/words')
+    if (ev?.type !== 'stream/words') throw new Error('no words went out')
+    expect(ev.late).toBe(SENSES.heardLateSec)
+    // The drive: the fall showed and left; the words were said 2 s later and came 1.1 s after that, past its 3 s.
+    const d = startPlaytest({ tier: 1, seed: 3, bugs: ['fallThrough'] })
+    while (!(d.seen.fallThrough && d.t >= d.seen.fallThrough.until + 2 + 1.1)) step(d, NO_INPUT)
+    expect(wordsReport(d, ev.words, soundKey)).toEqual([])
+    expect(wordsReport(d, ev.words, soundKey, ev.late)).toEqual(['fallThrough'])
   })
 })

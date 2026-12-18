@@ -159,6 +159,11 @@
 .sm-call-line button:hover {
   background: rgba(233, 239, 240, 0.14);
 }
+/* The reply the keys send wears their cap at its end: T in a game, the Say line's Enter in chat (play-w3f defect 3). */
+.sm-call-line button .sm-key {
+  flex: none;
+  margin-left: auto;
+}
 /* Over a game the line folds (CallLayer Line): the ways to answer are one row, and the replies open under it while the
    pointer is on the row or on them, over what is under them. The row is the line's only part that takes the pointer,
    so the game under the guest's words still takes its clicks. */
@@ -224,6 +229,54 @@
   }
 }
 
+/* ---------- the call as a lower third: along the frame's bottom edge, when no side edge is clear of code ---------- */
+/* (CallLayer callInStrip) The tile and the line side by side, the frame's width; the windows on air along that edge end
+   above it (Desk lift). The line is folded: its replies open above it, across its width, while the pointer is on it.
+   Here the whole line takes the pointer, the guest's words too (nothing under the strip loses a click), so the line
+   and its open replies are one box: a hand moving from the fold row up to a reply stays on it the whole way
+   (verify-playfix-w3g-r2: the words took no pointer, the first step off the row met the terminal under them and shut
+   the replies, and the two replies the keys do not send could not be chosen). */
+.sm-call-strip {
+  position: absolute;
+  display: flex;
+}
+.sm-call-strip .sm-call {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+}
+.sm-call-strip .sm-call-tile {
+  flex: 0 1 200px;
+  min-width: 150px;
+  height: auto;
+}
+.sm-call-strip .sm-call-line {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: visible;
+  pointer-events: auto;
+}
+.sm-call-strip .sm-call-line .said {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.sm-call-strip .sm-call-fold {
+  border-radius: 0 0 12px 12px;
+}
+.sm-call-strip .sm-call-line.folded:hover .replies {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  border-radius: 12px 12px 0 0;
+  background: rgba(10, 20, 24, 0.97);
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
 /* The guests arriving and leaving: an alert in the frame's own stack (ui/desk/Frame.tsx, alerts.tsx), in the call's
    colours instead of the donations' gold. */
 .sm-alert.call {
@@ -235,7 +288,7 @@
 }
 
 /* ---------- the frame's bottom edge: deals and the buzz meter ---------- */
-/* One row, however many tags: the windows on air along this edge end above one row (desk.css .above-tags), and a
+/* One row, however many tags: the windows on air along this edge end above one row (Win lift, geometry TAGS_PX), and a
    second row lay over the terminal's footer and Gacha Gamblor's Spin row (verify-desk-w3e-r1). A tag too long for its
    share of the row cuts its words; its bar, meter and button stay whole. */
 .sm-edge-tags {

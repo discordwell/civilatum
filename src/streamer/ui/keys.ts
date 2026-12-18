@@ -16,6 +16,7 @@ import type { Action, GameState } from '../sim/types'
 import { installAudio, toggleMute } from './audio/engine'
 import { isGame, paneOfKey } from './panes'
 import { answerInvite } from './windows/call/invite'
+import { shoutOut } from './windows/chat/shout'
 import { MASH_CHARS, sayKey, sayLine } from './say'
 import { act, getState } from './store'
 
@@ -102,7 +103,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   const d = s.desk
   if (!k.alt) {
     if (k.code === 'Tab') return [{ type: 'desk/cycle', dir: k.shift ? -1 : 1 }]
-    // (stream.md 8) = grins and - rages, from any window: a tap holds the face for 4 s.
+    // (stream.md 8) = grins and - rages, from any window: a tap holds the face for SENSES.emoteSec.
     if (k.code === 'Equal' && !k.shift) return [{ type: 'stream/emote', expr: 'happy' }]
     if (k.code === 'Minus' && !k.shift) return [{ type: 'stream/emote', expr: 'frustrated' }]
     // (play-w3d defect 2) A playtest, Overlock or Gacha Gamblor holds every key, so the Say box is out of reach: T is
@@ -124,6 +125,9 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   // (play-w3d defect 10) The guest's email, accepted or turned down from any window, a playtest's included: there
   // every bare key is the build's, and the email's 60 s ran out unseen. Null when none waits: the key is not ours.
   if ((k.code === 'KeyY' || k.code === 'KeyN') && !k.shift) return answerInvite(s, k.code === 'KeyY')
+  // A typed shout-out from any window, chat minimized or not (verify-docs-w3f-r3: its listener was chat's body, which
+  // a minimized window does not mount). Null when no rainbow name waits: the key is not ours.
+  if (k.code === 'KeyS' && !k.shift) return shoutOut(s)
   const focused = windowOf(d, d.focus)
   // (play-w3d) Alt+Enter fills the frame with the focused window and never empties it: after Alt+8 had filled the
   // frame with the build, Alt+Enter, pressed to fill it, took the build off air and left the frame empty. On a window

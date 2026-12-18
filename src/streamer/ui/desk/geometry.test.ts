@@ -3,7 +3,7 @@ import { createGame, dispatch } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
 import { addPane, rectPx, windowOf } from '../../sim/systems/desk'
 import type { Rect } from '../../sim/systems/desk/types'
-import { BAR_PX, PITCH, faceBox, meets, preview, resized, snapAt, zoneAt } from './geometry'
+import { BAR_PX, PITCH, TERM_HEAD_PX, faceBox, meets, preview, resized, snapAt, zoneAt } from './geometry'
 
 const FRAME: Rect = { c: 0, r: 0, w: 6, h: 8 }
 const f = rectPx(FRAME)
@@ -102,5 +102,19 @@ describe('the facecam as drawn', () => {
     expect(faceBox(s.desk)).toEqual({ x: 488, y: 60 + BAR_PX + 4, width: 228, height: 200 - BAR_PX - 4 })
     dispatch(s, { type: 'desk/show', pane: 'facecam' }) // filling the frame, it is drawn over all of it
     expect(faceBox(s.desk)).toEqual(rectPx(s.desk.frame))
+  })
+
+  // (verify-tidyui-w3f) In the frame's right half the facecam lay over a terminal's header row: its progress bar, its
+  // cost and the top of its log.
+  it("leaves a terminal's header row under it whole, the face as tall as over any other window", () => {
+    const s = createGame(8)
+    dispatch(s, { type: 'desk/air', pane: 'gacha', zone: 'left' })
+    dispatch(s, { type: 'desk/focus', pane: 'term:1' })
+    dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'right' })
+    const term = rectPx(windowOf(s.desk, 'term:1')!.rect)
+    const face = faceBox(s.desk)!
+    expect(meets(face, term)).toBe(true) // it does lie over the terminal
+    expect(face.y).toBeGreaterThanOrEqual(term.y + BAR_PX + TERM_HEAD_PX)
+    expect(face.height).toBe(200 - BAR_PX - 4)
   })
 })

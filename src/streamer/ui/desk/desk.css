@@ -50,13 +50,11 @@
 .sm-win.focus {
   box-shadow: var(--sm-shadow-focus), var(--sm-highlight);
 }
-/* On air along the frame's bottom edge while its tags sit there (call.css .sm-edge-tags, 8 px into the cells): the
-   window ends above them, so no tag lies over its footer. */
+/* On air along the frame's bottom edge while its tags sit there (call.css .sm-edge-tags, 8 px into the cells), and the
+   guest's call in a strip above them: the window ends above them (Win's lift, geometry TAGS_PX), so neither lies over
+   its footer or its log. */
 .sm-win-slot > .sm-win {
   transition: bottom var(--sm-snap-ms) var(--sm-ease);
-}
-.sm-win-slot.above-tags > .sm-win {
-  bottom: 10px;
 }
 .sm-win-slot.carried .sm-win {
   opacity: 0.94;

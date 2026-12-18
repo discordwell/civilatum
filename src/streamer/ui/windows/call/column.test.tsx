@@ -4,14 +4,16 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch } from '../../../sim/core'
 import { fixtureState } from '../../../sim/fixtures'
-import { addPane, rectPx, windowOf } from '../../../sim/systems/desk'
+import { addPane, onAir, rectPx, windowOf } from '../../../sim/systems/desk'
+import { openLine } from '../../../sim/systems/guests'
 import type { DeskState } from '../../../sim/systems/desk/types'
 import { playUntil } from '../../../sim/testkit'
 import type { GameState } from '../../../sim/types'
 import { ALERTS_PX, BAR_PX, CALL_PX, alertsBeside, edgeColumn, faceBox, meets } from '../../desk/geometry'
 import { liveKey } from '../../keys'
 import { loadState } from '../../store'
-import { CallLayer } from './CallLayer'
+import { LiveScreen } from '../../live/LiveScreen'
+import { CallLayer, callInStrip } from './CallLayer'
 
 /** Live with a guest on call and their first line open, code in `zone` of the frame and Gacha in the other half. */
 function onCall(code: 'left' | 'right' | 'fill'): GameState {
@@ -27,6 +29,18 @@ function onCall(code: 'left' | 'right' | 'fill'): GameState {
   playUntil(s, (x) => x.guests.visit?.open != null, undefined, 40)
   return s
 }
+
+/** As onCall, with claude 1 in the frame's left half and claude 2 in its right half, as play-w3f laid them. */
+function twoTerminals(): GameState {
+  const s = onCall('left')
+  dispatch(s, { type: 'desk/air', pane: 'gacha', zone: 'off' })
+  addPane(s, 'term:2')
+  dispatch(s, { type: 'desk/focus', pane: 'term:2' })
+  dispatch(s, { type: 'desk/air', pane: 'term:2', zone: 'right' })
+  return s
+}
+
+const onAirShares = (s: GameState) => Object.fromEntries(Object.entries(onAir(s.desk).share).filter(([, v]) => v > 0))
 
 /** Stage pixels of the terminals on air the box covers. */
 const codeUnder = (d: DeskState, b: { x: number; y: number; width: number; height: number }): number =>
@@ -131,12 +145,45 @@ describe("the guest's call over the frame", () => {
     expect(html).toContain('<button') // the replies, to open under the row
   })
 
-  it('shows the open line whole where the column lies over no game', () => {
-    const s = onCall('fill')
-    loadState(s)
-    const html = renderToStaticMarkup(<CallLayer s={s} />)
-    expect(html).toContain('sm-call-line')
-    expect(html).not.toContain('sm-call-line folded')
+  // (play-w3f) With two terminals filling the frame, the call column and the whole line card lay over claude 2's log.
+  // Regression (verify-playfix-w3g-r1): folded, the tile and the line still lay over it, on either side of the frame.
+  it.each(['two terminals', 'one terminal'] as const)(
+    'docks the call along the bottom edge, the windows there ending above it, with %s filling the frame',
+    (code) => {
+      const s = code === 'one terminal' ? onCall('fill') : twoTerminals()
+      expect(onAirShares(s)).toEqual({ terminal: 1 })
+      expect(callInStrip(s)).toBe(true)
+      loadState(s)
+      const html = renderToStaticMarkup(<CallLayer s={s} />)
+      const strip = html.slice(html.indexOf('data-call-strip'))
+      expect(strip).toContain('sm-call-tile')
+      expect(strip).toContain('sm-call-line folded')
+      const column = html.slice(html.indexOf('data-edge-col'), html.indexOf('sm-call-strip'))
+      expect(column).not.toContain('sm-call')
+      // The terminals as the desk draws them, ended above the strip, and the strip at its least height.
+      const f = rectPx(s.desk.frame)
+      const box = { x: f.x + 8, y: f.y + f.height - 8 - CALL_PX.strip, width: f.width - 16, height: CALL_PX.strip }
+      const live = renderToStaticMarkup(<LiveScreen />)
+      const terms = s.desk.windows.filter((w) => !w.minimized && w.active.startsWith('term:') && onAir(s.desk).panes[w.active])
+      expect(terms.length).toBe(code === 'one terminal' ? 1 : 2)
+      for (const w of terms) {
+        const lift = Number(new RegExp(`data-window="${w.id}"[^>]*><section[^>]*style="bottom:(\\d+)px`).exec(live)?.[1])
+        expect(lift, w.active).toBeGreaterThan(CALL_PX.strip)
+        const r = rectPx(w.rect)
+        expect(meets({ ...r, height: r.height - lift }, box), w.active).toBe(false)
+      }
+    },
+  )
+
+  it('keeps the call in the column where a side edge is clear of code', () => {
+    for (const code of ['left', 'right'] as const) {
+      const s = onCall(code)
+      expect(callInStrip(s), code).toBe(false)
+      loadState(s)
+      const html = renderToStaticMarkup(<CallLayer s={s} />)
+      expect(html, code).not.toContain('data-call-strip')
+      expect(renderToStaticMarkup(<LiveScreen />), code).not.toMatch(/<section[^>]*style="bottom:/)
+    }
   })
 
   it('hangs under the facecam on its side, clear of it, with code filling the frame', () => {
@@ -161,5 +208,27 @@ describe("the guest's call over the frame", () => {
         if (face && windowOf(s.desk, 'facecam')!.rect.w < s.desk.frame.w) expect(meets(col, face), at).toBe(false)
       }
     }
+  })
+})
+
+// (play-w3f defect 3) During a playtest every key was the build's, T answered no one and the replies were click-only.
+describe("the open line's replies", () => {
+  const replies = (s: GameState): string[] => {
+    loadState(s)
+    const html = renderToStaticMarkup(<CallLayer s={s} />)
+    return [...html.matchAll(/<button>(.*?)<\/button>/g)].map((m) => m[1]!).filter((b) => !b.startsWith('<'))
+  }
+
+  it('mark the one the keys send with their key: T while a game has the keys, the Say line in chat, else the chat key', () => {
+    const s = onCall('fill')
+    const { wrong } = openLine(s)!.def.ask
+    const keyed = wrong === 0 ? 1 : 0
+    const capOn = (bs: string[]) => bs.map((b) => /<kbd class="sm-key">(.*?)<\/kbd>/.exec(b)?.[1] ?? null)
+    dispatch(s, { type: 'desk/show', pane: 'gacha' })
+    expect(capOn(replies(s))).toEqual([0, 1, 2].map((i) => (i === keyed ? 'T' : null)))
+    dispatch(s, { type: 'desk/focus', pane: 'chat' })
+    expect(capOn(replies(s))).toEqual([0, 1, 2].map((i) => (i === keyed ? '↵' : null)))
+    dispatch(s, { type: 'desk/focus', pane: 'term:1' })
+    expect(capOn(replies(s))[keyed]).toMatch(/1$/)
   })
 })

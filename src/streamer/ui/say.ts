@@ -4,9 +4,12 @@
 // kept here. A shout-out puts its own line in the box, addressed to the rainbow name, and Enter sends the name along.
 // While a guest's line is open, the box's next free line is the reply to it, addressed to `guest:<line id>`, and Enter
 // answers the guest. While a game has the keys the box is out of reach, and T calls out instead: the sim says when
-// (senses handsOnGame); the line it says is kept here, for the Say row and the face to show.
+// (senses handsOnGame); the line it says is kept here, for the Say row and the face to show. With a guest's line open,
+// T sends the same reply the box would.
 import { useSyncExternalStore } from 'react'
 import { CALLOUT_LINES, SAY_LINES, SHOUTOUT_SAY } from '../content/chat'
+import { GUEST_PARTS } from '../content/mail'
+import type { GuestLine } from '../content/mail'
 import type { SayScene } from '../content/chat'
 import type { Source } from '../sim/systems/desk/types'
 import { openLine } from '../sim/systems/guests'
@@ -76,17 +79,45 @@ function shoutUp(s?: GameState): SayLine | null {
 function guestReply(s: GameState): SayLine | null {
   const line = openLine(s)
   if (!line) return null
-  const { replies, wrong } = line.def.ask
-  return { text: replies[wrong === 0 ? 1 : 0]!.slice(0, SENSES.sayMaxChars), to: `guest:${line.id}` }
+  return { text: replyText(line.def), to: `guest:${line.id}` }
+}
+
+/** Which of a guest line's three replies the keys send (the Say box, and T in a game): the first that reads it right. */
+export const keyedReply = (wrong: 0 | 1 | 2): 0 | 1 | 2 => (wrong === 0 ? 1 : 0)
+
+const replyText = (def: GuestLine): string => def.ask.replies[keyedReply(def.ask.wrong)]!.slice(0, SENSES.sayMaxChars)
+
+const GUEST_LINES: ReadonlyMap<string, GuestLine> = new Map(
+  Object.values(GUEST_PARTS).flatMap((p) => [...p.hello, ...p.lines]).map((l) => [l.id, l]),
+)
+
+let bugLine: SayLine | null = null // a bug on screen in a playtest, offered by the Roblox window
+let sent: { text: string; day: number; sec: number } | null = null // the last line Enter said, and when
+
+/**
+ * The Roblox window, while a playtest runs: a line that reports the bug on screen, as the box's free line, or null
+ * when none is there to report (play-w3f: a Say line could report no bug on the desk).
+ */
+export function offerBugLine(text: string | null): void {
+  if ((bugLine?.text ?? null) === text) return
+  bugLine = text === null ? null : { text: text.slice(0, SENSES.sayMaxChars) }
+  changed()
 }
 
 /**
+ * The words of the line the box said just now, for the playtest to hear as a typed report; null when the last Say line
+ * went out some other way (a script's stream/sayEnter) or a while ago.
+ */
+export const lastSaid = (s: GameState): string | null =>
+  sent && sent.day === s.clock.day && Math.abs(s.clock.sec - sent.sec) <= 0.5 ? sent.text : null
+
+/**
  * The line the Say box is filling now: a shout-out or slogan the player asked for, the line being mashed, the reply
- * to a guest's open line, or the next one about what is on stream.
+ * to a guest's open line, the report of a bug on screen in a playtest, or the next one about what is on stream.
  */
 export function sayLine(s?: GameState): SayLine {
   const held = s && s.senses.say.chars === 0 ? null : current // a line is being mashed only while some of it is
-  return shoutUp(s) ?? held ?? (s && guestReply(s)) ?? lineOf(s ? sayScene(s) : scene)
+  return shoutUp(s) ?? held ?? (s && guestReply(s)) ?? bugLine ?? lineOf(s ? sayScene(s) : scene)
 }
 
 /** A shout-out's line for a rainbow name, in turn: "yo quietwaffle, welcome in brother". */
@@ -107,10 +138,14 @@ export function prefillSay(text: string, to?: string): void {
 let calls = 0
 let callout: { text: string; day: number; until: number } | null = null
 
-/** A call-out went on the air: the next line about the game the hands are on, until its air runs out. */
-export function noteCallout(s: GameState, game: HandsGame, until: number): void {
+/**
+ * A call-out went on the air: the next line about the game the hands are on, or, when it answered a guest's line
+ * (`line`, its GuestLine id), the reply the keys send, until its air runs out.
+ */
+export function noteCallout(s: GameState, game: HandsGame, until: number, line?: string): void {
   const pool = CALLOUT_LINES[game]
-  callout = { text: pool[calls++ % pool.length]!, day: s.clock.day, until }
+  const reply = line === undefined ? undefined : GUEST_LINES.get(line)
+  callout = { text: reply ? replyText(reply) : pool[calls++ % pool.length]!, day: s.clock.day, until }
   changed()
 }
 
@@ -122,7 +157,7 @@ export function calloutLine(s: GameState): string | null {
 
 // Whoever sent it (the T key, a click, a script), the line follows the sim's event.
 onEvents((ev, s) => {
-  if (ev.type === 'stream/calledOut') noteCallout(s, ev.game, ev.until)
+  if (ev.type === 'stream/calledOut') noteCallout(s, ev.game, ev.until, ev.line)
 })
 
 /** The line, re-rendered when it changes. */
@@ -154,7 +189,8 @@ export function sayKey(key: string, s: GameState): Action[] | null {
   if (key === 'Enter') {
     if (chars === 0) return []
     if (prefilled) prefilled = null
-    else if (line.to === undefined) index++
+    else if (line.to === undefined && line !== bugLine) index++
+    sent = { text: line.text.slice(0, chars), day: s.clock.day, sec: s.clock.sec }
     current = null
     changed()
     return [line.to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to: line.to }]

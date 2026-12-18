@@ -13,6 +13,7 @@ import { CLOCK } from '../clock'
 import { GACHA } from '../gacha'
 import { startVisit } from '../guests'
 import { INBOX, deliver, replyOf } from './index'
+import { SENSES } from '../senses'
 
 /** Deliver a mail now and open it. */
 function arrive(s: GameState, def: string): number {
@@ -257,7 +258,7 @@ describe("a sponsor's strings cost what they say", () => {
     expect(s.inbox.deals).toHaveLength(1)
     act(s, { type: 'stream/emote', expr: 'happy' })
     playSec(s, 3.5, talking)
-    act(s, { type: 'stream/emote', expr: 'happy' }) // a grin holds 4 s a press
+    act(s, { type: 'stream/emote', expr: 'happy' }) // another grin: the face stays happy
     playSec(s, 2, talking)
     expect(s.money.today.income.sponsors).toBe(payOf(s, id))
   })
@@ -266,7 +267,8 @@ describe("a sponsor's strings cost what they say", () => {
     const s = live()
     respond(s, arrive(s, 'flexframe'))
     act(s, { type: 'inbox/adRead' }, { type: 'stream/emote', expr: 'happy' })
-    const events = playSec(s, 4.5, talking) // the grin lapses at 4 s, a second before the read is done
+    playSec(s, SENSES.emoteSec - 1) // a pause before talking: the grin has a second left
+    const events = playSec(s, 4.5, talking) // the grin lapses after a second of the read
     expect(events.find((e) => e.type === 'inbox/dealDone')).toMatchObject({ def: 'flexframe', paid: false })
     expect(s.inbox.deals).toHaveLength(0)
     expect(s.audience.inputs.adRead).toBe(false)

@@ -3,6 +3,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { CALLOUT_LINES } from '../../content/chat'
+import { ROSTER } from '../../content/mail'
+import { GUESTS_TUNING, openLine, startVisit } from '../../sim/systems/guests'
+import { keyedReply } from '../say'
 import { createGame, dispatch, step } from '../../sim/core'
 import type { BotKind } from '../../overlock/bot'
 import { overlockStatus } from '../../sim/systems/overlock'
@@ -87,5 +90,21 @@ describe('a call-out on screen', () => {
       expect(say(), kind).toContain('talks once you play')
       expect(CALLOUT_LINES.overlock.some((l) => say().includes(l)), kind).toBe(false)
     }
+  })
+})
+
+// (play-w3f defect 3) With a guest's line open in a game, T is the reply: the row says so, then says the reply.
+describe('T with a guest on call, on screen', () => {
+  it('the Say row says T answers the guest, then shows the reply it sent while it is on the air', () => {
+    const { s, run } = inOverlock(false)
+    run(10) // past any call-out an earlier test left on the air (the line on screen is the module's)
+    startVisit(s, { guest: ROSTER[0].id, seconds: 180, credit: 0, interest: 0, workers: 0 })
+    run(GUESTS_TUNING.firstLineSec + 0.2)
+    const line = openLine(s)!
+    expect(say()).toContain(`answers ${line.guest}`)
+    act({ type: 'stream/callout' })
+    const { replies, wrong } = line.def.ask
+    expect(say()).toContain(replies[keyedReply(wrong)])
+    expect(s.guests.visit!.open).toBe(null)
   })
 })

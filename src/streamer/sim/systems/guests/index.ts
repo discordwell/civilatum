@@ -150,7 +150,8 @@ export const guestsSystem: System = {
   onEvent(s, ev) {
     if (s.clock.phase !== 'live') return
     if (ev.type === 'stream/words') heard(s, ev.words)
-    else if (ev.type === 'stream/said' && ev.to !== undefined) {
+    // A Say line sent to them, or T while a game has the keys (senses: a call-out is the reply then).
+    else if ((ev.type === 'stream/said' || ev.type === 'stream/calledOut') && ev.to !== undefined) {
       const open = s.guests.visit?.open
       if (open && (ev.to === `guest:${open.id}` || ev.to === open.guest)) answer(s, true, 'keys')
     }

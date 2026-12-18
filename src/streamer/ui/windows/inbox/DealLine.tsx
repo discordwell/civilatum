@@ -5,7 +5,10 @@ import type { DealSource } from '../../../content/mail'
 import { INBOX } from '../../../sim/systems/inbox'
 import type { Deal } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
+import type { PaneId } from '../../../sim/systems/desk/types'
+import { zoneToMeet } from '../../desk/AirHint'
 import { fmtMoney, fmtTimer } from '../../format'
+import { altCap, keyCap } from '../../KeyCap'
 import { prefillSay } from '../../say'
 import { act } from '../../store'
 
@@ -21,6 +24,20 @@ export function startAdRead(s: GameState, deal: Extract<Deal, { kind: 'adRead' }
   const slogan = MAIL_BY_ID[deal.def]!.slogan
   if (slogan && s.senses.say.chars === 0) prefillSay(slogan)
   act({ type: 'inbox/adRead' })
+}
+
+/** The pane whose key puts a deal's source where the stream is: a game's own window, or the first terminal. */
+const PANE_OF: Record<DealSource, PaneId> = { gacha: 'gacha', overlock: 'overlock', terminal: 'term:1', roblox: 'roblox' }
+
+/**
+ * What meets a deal that is short (play-w3f: the tracker read "45% (needs 50%)" and nothing more): the source's key,
+ * then the half of the frame the frame's own hint offers it, or the whole frame when no half meets the share.
+ */
+function meetBy(s: GameState, source: DealSource, share: number): string {
+  const zone = zoneToMeet(s, PANE_OF[source], source, share)
+  return (zone === '↵' ? AD_TEXT.shortFill : AD_TEXT.shortHalf)
+    .replace('{key}', keyCap(PANE_OF[source]))
+    .replace('{zone}', altCap(zone))
 }
 
 /** How far along a deal is, 0..1. */
@@ -74,12 +91,14 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
     const waiting = deal.run === 0 && live
     const share = Math.round(s.audience.share[deal.source] * 100)
     const need = Math.round(deal.share * 100)
+    const short = live && s.audience.share[deal.source] < deal.share
     return (
       <span className="sm-deal" data-deal="onAir">
         <span className="what">
           {def.from.name} · {SOURCE_NAME[deal.source]} at {share}% (needs {need}%) · {Math.floor(deal.run)}/
           {deal.seconds} s · {pays}
         </span>
+        {short && <span className="warn">{meetBy(s, deal.source, deal.share)}</span>}
         {waiting && <span className="left">start within {fmtTimer(deal.startBy - now)}</span>}
         {bar}
       </span>

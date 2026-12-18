@@ -80,8 +80,21 @@ describe('putting things on air', () => {
     expect(rectOf(s, 'gacha')).toEqual({ c: 3, r: 0, w: 3, h: 8 })
     expect(rectOf(s, 'term:1')).toEqual({ c: 0, r: 0, w: 3, h: 8 })
     const air = onAir(s.desk)
-    expect(air.share.terminal).toBeCloseTo(24 / 44) // the facecam covers 4 of Gacha's cells
-    expect(air.share.gacha).toBeCloseTo(20 / 44)
+    // The facecam covers 4 of Gacha's cells, and they are Gacha's still: the face is an overlay over it.
+    expect(air.share.terminal).toBe(0.5)
+    expect(air.share.gacha).toBe(0.5)
+  })
+
+  // (play-w3f) Alt+3 put Overlock in the frame's top half under the facecam, and the share read 45%: a sponsor's "half
+  // the box or more" was not met by half the box.
+  it('counts a game that takes half the frame as half, the facecam over it or not', () => {
+    const s = newGame()
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'bottom' }, { type: 'desk/show', pane: 'overlock' })
+    const r = rectOf(s, 'overlock')
+    expect(r.w * r.h).toBe((s.desk.frame.w * s.desk.frame.h) / 2)
+    expect(overlapsAny(s, 'overlock')).toContain('facecam')
+    expect(shares(s).overlock).toBe(0.5)
+    expect(shares(s).terminal).toBe(0.5)
   })
 
   it('gives the window that filled the frame the other half', () => {
@@ -449,8 +462,8 @@ describe('presets', () => {
   it('ship four layouts, and Split puts code and Gacha on air', () => {
     const s = newGame()
     act(s, { type: 'desk/preset', slot: 1 })
-    expect(shares(s).terminal).toBeGreaterThan(0.5)
-    expect(shares(s).gacha).toBeGreaterThan(0.4)
+    expect(shares(s).terminal).toBe(0.5) // (user, 2026-12-14) "you could do half Vibe Code, half Gacha"
+    expect(shares(s).gacha).toBe(0.5)
     expect(s.desk.lastPreset).toBe(1)
   })
 

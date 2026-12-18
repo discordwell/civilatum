@@ -91,13 +91,14 @@ describe("the frame's bottom-edge tags", () => {
     dispatch(s, { type: 'desk/air', pane: 'gacha', zone: 'right' })
     const before = drawn(s)
     expect(before.html).not.toContain('sm-edge-tag')
-    expect(before.slot('term:1')).not.toContain('above-tags')
+    const lifted = 'style="bottom:10px"'
+    expect(before.slot('term:1')).not.toContain(lifted)
     keykrush(s)
     const after = drawn(s)
     expect(after.html).toContain('sm-edge-tag')
-    expect(after.slot('term:1')).toContain('above-tags')
-    expect(after.slot('gacha')).toContain('above-tags')
-    expect(after.slot('chat')).not.toContain('above-tags') // off air
+    expect(after.slot('term:1')).toContain(lifted)
+    expect(after.slot('gacha')).toContain(lifted)
+    expect(after.slot('chat')).not.toContain(lifted) // off air
   })
 })
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createOverlock, step } from './engine'
 import { createBot } from './bot'
 import type { BotKind } from './bot'
-import { makeReport } from './report'
+import { IDLE_SEC, makeReport } from './report'
 import type { OverlockReport } from './report'
 
 /** Plays one round with a scripted player, reporting each second the way the view does. */
@@ -112,5 +112,62 @@ describe('Overlock', () => {
     const idle = play('idle', 3).reports.flatMap((r) => r.moments)
     expect(idle.filter((m) => m.kind === 'death').length).toBeGreaterThan(3)
     expect(idle.every((m) => m.kind !== 'death' || m.valence === -1)).toBe(true)
+  })
+})
+
+// (play-w3f) Overlock read idle after 3 s without input: a player behind cover between squads, or pressing T to talk
+// with the mouse at rest, was "idle", and idle is worse than an empty frame on stream.
+describe('what reads as idle', () => {
+  /** A casual player for `playSec`, then `rest` until `untilSec`; the status of every report in the rest. */
+  function rests(rest: 'cover' | 'talk' | 'nothing', seed: number, playSec = 20, untilSec = 32): OverlockReport['status'][] {
+    const s = createOverlock({ seed, matchSec: 0 })
+    const bot = createBot('casual', seed)
+    let prev: OverlockReport | null = null
+    let next = 1
+    const out: OverlockReport['status'][] = []
+    let aim = { x: 0, y: -40 }
+    let talkAt = -99
+    while (s.t < untilSec) {
+      const resting = s.t >= playSec
+      const talk = rest === 'talk' && resting && s.t - talkAt >= 2
+      if (talk) talkAt = s.t
+      const input = resting ? { aim, fire: false, cover: rest === 'cover', reload: false, talk } : bot.input(s)
+      if (!resting) aim = input.aim
+      step(s, input)
+      if (s.t >= next) {
+        prev = makeReport(s, prev, true)
+        if (resting && s.phase === 'play') out.push(prev.status)
+        next += 1
+      }
+    }
+    return out
+  }
+
+  it('holding cover is playing, and so is calling out with the mouse at rest', () => {
+    for (const seed of [1, 2, 3]) {
+      for (const rest of ['cover', 'talk'] as const)
+        expect(rests(rest, seed).map((st) => st.kind), `${rest}, seed ${seed}`).not.toContain('idle')
+    }
+  })
+
+  it('a lull with no input at all reads idle only past IDLE_SEC, longer than any lull a playing human has', () => {
+    expect(IDLE_SEC).toBeGreaterThanOrEqual(6)
+    const st = rests('nothing', 1, 20, 20 + IDLE_SEC + 3)
+    expect(st.slice(0, IDLE_SEC - 1).map((x) => x.kind)).not.toContain('idle')
+    expect(st.at(-1)).toEqual({ kind: 'idle', why: 'no-input' })
+  })
+
+  it("a respawn's wait is no lull of the player's: the still seconds stand while the player is down", () => {
+    for (const seed of [1, 2, 3]) {
+      const s = createOverlock({ seed, matchSec: 0 })
+      const bot = createBot('idle', seed)
+      while (s.t < 60 && s.phase !== 'down') step(s, bot.input(s))
+      expect(s.phase, `seed ${seed}`).toBe('down')
+      const still = s.player.stillSec
+      const at = s.t
+      while (s.phase === 'down') step(s, bot.input(s))
+      expect(s.t - at, `seed ${seed}`).toBeGreaterThan(2.5)
+      expect(s.player.stillSec, `seed ${seed}`).toBeCloseTo(still, 6)
+    }
   })
 })
