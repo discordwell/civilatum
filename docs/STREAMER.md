@@ -420,7 +420,7 @@ What the microphone and camera capture is processed in your browser, and nothing
   the one screen that shows your video.
 - **What is kept.** Everything kept stays in this browser's `localStorage`, and there is no server. Your resting face is
   kept as twenty numbers. The run's save (see "Saves and storage") keeps what the game made of your microphone and
-  camera, never sound or a picture. Its `senses` part holds all of it:
+  camera, never sound or a picture. Its `senses` part holds every reading:
   - From the microphone: its last level, whether it heard talk or a yell, the stretch of talk under way, your talk in
     the last ten seconds, how long you have been quiet, the two-track combo, the day's seconds of talk, of dead air
     and of two-track talk with its longest silence, and the run's best day of two-track talk.
@@ -430,10 +430,10 @@ What the microphone and camera capture is processed in your browser, and nothing
     face shown now and in the last half minute, how long the face has been neutral, and whether the gear check has
     seen your big excited and angry faces since the camera last calibrated.
 
-  The rest of the save keeps only results made from these, such as the face you wore in the day's clip, the seconds
-  you talked at an ask or a rainbow name, which moments you reacted to, and the fans that left in a silence. Words
-  recognized as a stream ends stay in the save until the next stream starts, and the camera's latest mood stays until
-  it reads another. The save is cleared when the run ends. Your preferences live there too.
+  The rest of the save keeps only results made from those readings, such as the face you wore in the day's clip, the
+  seconds you talked at an ask or a rainbow name, which moments you reacted to, and the fans that left in a silence.
+  Words recognized as a stream ends stay in the save until the next stream starts, and the camera's latest mood stays
+  until it reads another. The save is cleared when the run ends. Your preferences live there too.
 
 ## Inside the code
 
