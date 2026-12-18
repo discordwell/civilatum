@@ -277,9 +277,10 @@ shooting, holding cover and calling out with T are all play, and the wait to res
 on you:
 
 - **Asks.** A question wants an answer: click a reply, press 1, 2 or 3 while chat has the keys (the card shows Alt+1
-  while it does not), or select it and talk. Up and Down pick another ask. A demand wants something done, such as a
-  game on half the frame, your face filling it, or a bigger bet. Each ask has a clock, and a reply can misread it. A new
-  ask or rainbow name joins the tray above the cards already there, so they do not move under the pointer.
+  while it does not), or select it and talk. Down selects the card below and Up the card above. A demand wants
+  something done, such as a game on half the frame, your face filling it, or a bigger bet. Each ask has a clock, and a
+  reply can misread it. A new ask or rainbow name joins the tray above the cards already there, so they do not move
+  under the pointer.
 - **A rainbow name.** Now and then a viewer with a rainbow name arrives. Shout them out before they leave: say their
   name, type it, or point at it and talk. Alt+S starts a typed shout-out from any window; once the name has left, it
   says so instead, and a shout-out line still in the Say box says the name left. A shout-out draws viewers,

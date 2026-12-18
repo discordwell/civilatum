@@ -6,7 +6,7 @@ import { act, goLive, newGame, playUntil, talking } from '../../../sim/testkit'
 import type { Ask } from '../../../sim/systems/chat/types'
 import type { GameState } from '../../../sim/types'
 import { loadState } from '../../store'
-import ChatBody from './body'
+import ChatBody, { chatKey } from './body'
 
 function liveWithAskAndRainbow(): GameState {
   const s = newGame(5)
@@ -89,6 +89,28 @@ describe('the chat window', () => {
     playUntil(s, (x) => x.chat.asks.length > 0 && x.chat.rainbow !== null && x.chat.rainbow.id > x.chat.asks[0]!.id, talking)
     const html = draw(s)
     expect(html.indexOf(`data-rainbow="${s.chat.rainbow!.id}"`)).toBeLessThan(html.indexOf(`data-ask="${s.chat.asks[0]!.id}"`))
+  })
+
+  // A regression (verify-hands-w3h-r1): the tray was drawn newest on top while Up and Down walked the sim's order, asks
+  // oldest first and then the rainbow name, so Down moved the selection up the screen and Up moved it down.
+  it('moves the selection down the tray on screen with Down and up it with Up', () => {
+    const s = newGame(5)
+    act(s, { type: 'stream/senses', mic: 'off', camera: false }, { type: 'desk/show', pane: 'gacha' })
+    goLive(s)
+    const ready = (x: GameState): boolean =>
+      x.chat.asks.length > 0 && x.chat.rainbow !== null && x.chat.rainbow.id > x.chat.asks[0]!.id
+    playUntil(s, ready, talking)
+    const drawn = [...draw(s).matchAll(/data-(?:ask|rainbow)="(\d+)"/g)].map((m) => Number(m[1]))
+    expect(drawn.length).toBeGreaterThanOrEqual(2)
+    const press = (code: string): number | null => {
+      chatKey({ code, key: code })
+      return s.chat.selected
+    }
+    expect(press('ArrowDown')).toBe(drawn[0])
+    for (let i = 1; i < drawn.length; i++) expect(press('ArrowDown')).toBe(drawn[i])
+    expect(press('ArrowDown')).toBe(drawn[0])
+    expect(press('ArrowUp')).toBe(drawn[drawn.length - 1])
+    expect(press('ArrowUp')).toBe(drawn[drawn.length - 2])
   })
 
   // A regression (play-first10): 1, 2 and 3 answer only while chat has the keys, and the card did not say so.

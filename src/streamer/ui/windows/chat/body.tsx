@@ -14,6 +14,7 @@ import { act, getState, onEvents, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { HUES, Line, Words } from './Line'
 import { shoutOut } from './shout'
+import { trayCards, trayStep } from './tray'
 import './chat.css'
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
@@ -27,8 +28,8 @@ function startShoutOut(): void {
   for (const a of shoutOut(getState()) ?? []) act(a)
 }
 
-/** Chat's own keys while it has focus: 1, 2, 3 say a reply to the ask in front; Up and Down pick another. */
-function chatKey(k: KeyPress): boolean {
+/** Chat's own keys while it has focus: 1, 2, 3 say a reply to the ask in front; Up and Down walk the tray. */
+export function chatKey(k: KeyPress): boolean {
   if (k.repeat) return false
   const digit = /^(?:Digit|Numpad)([1-3])$/.exec(k.code)?.[1]
   if (digit) {
@@ -37,7 +38,8 @@ function chatKey(k: KeyPress): boolean {
     return true
   }
   if (k.code === 'ArrowUp' || k.code === 'ArrowDown') {
-    act({ type: 'chat/cycle', dir: k.code === 'ArrowUp' ? -1 : 1 })
+    const step = trayStep(getState().chat, k.code === 'ArrowUp' ? -1 : 1)
+    if (step) act(step)
     return true
   }
   return false
@@ -277,10 +279,8 @@ export default function ChatBody({ cells, focused }: BodyProps) {
   const short = cells.h <= 4
   const asks = cells.h <= 5 ? c.asks.filter((a) => a === front) : c.asks
   const hidden = c.asks.length - asks.length
-  // The tray sits on the Say row and grows upward, so a card that arrives goes on top: the cards already waiting hold
-  // still under the pointer (play-first10: a rainbow name arriving under the asks lifted the replies 84 px between the
-  // aim and the click, which hit the name's card instead and only gave chat the keys).
-  const cards: (Ask | Rainbow)[] = [...asks, ...(c.rainbow ? [c.rainbow] : [])].sort((a, b) => b.id - a.id)
+  // Newest on top, the order Up and Down walk (tray.ts).
+  const cards = trayCards(c).filter((x) => x === c.rainbow || asks.includes(x as Ask))
 
   // What waits in the tray is not also in the feed, but for a slim rainbow name's message, which the strip leaves out.
   const open = new Set<number>(c.asks.map((a) => a.id))
