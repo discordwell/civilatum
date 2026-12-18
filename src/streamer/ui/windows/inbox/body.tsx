@@ -361,7 +361,7 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
 
   return (
     <div
-      className={`sm-mail${cells.w < 7 ? ' narrow' : ''}${cells.w < 6 ? ' slim' : ''}${tiny ? ` tiny ${reading ? 'reads' : 'lists'}` : ''}`}
+      className={`sm-mail${cells.w < 7 ? ' narrow' : ''}${cells.w < 6 ? ' slim' : ''}${tiny ? ` tiny ${reading ? 'reads' : 'lists'}` : reading ? '' : ' picking'}`}
       data-inbox
     >
       <nav className="sm-mail-nav" aria-label="Folders">

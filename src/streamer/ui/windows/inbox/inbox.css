@@ -42,6 +42,17 @@
 .sm-mail.slim {
   grid-template-columns: 52px 196px minmax(0, 1fr);
 }
+/* Nothing open: the list takes the room the reading pane is not using, so senders and subjects read whole
+   (play-first10: "AI Growth …" and "Spend alert: $70 in o…" beside a pane that only said "Pick an email"). */
+.sm-mail.picking {
+  grid-template-columns: 148px minmax(236px, 3fr) minmax(0, 2fr);
+}
+.sm-mail.narrow.picking {
+  grid-template-columns: 52px minmax(232px, 3fr) minmax(0, 2fr);
+}
+.sm-mail.slim.picking {
+  grid-template-columns: 52px minmax(196px, 3fr) minmax(0, 2fr);
+}
 /* Under five columns: the folders and one pane, the list or the open mail (body.tsx, tiny). */
 .sm-mail.tiny {
   grid-template-columns: 52px minmax(0, 1fr);
@@ -255,7 +266,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The subject wraps to a second line before it is cut: beside an open mail the list is narrow. */
 .sm-mail-subj {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
   color: var(--sm-ink);
 }
 .sm-mail-snip {
