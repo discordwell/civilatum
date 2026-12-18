@@ -342,6 +342,8 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
   const [listShown, setListShown] = useState(false)
   useEffect(() => setListShown(false), [open?.id])
   const reading = open && !(tiny && listShown) ? open : null
+  // Tiny: one pane at a time. Else, with no mail open, the list takes the room (play-first10).
+  const shows = tiny ? ` tiny ${reading ? 'reads' : 'lists'}` : reading ? '' : ' picking'
   // Without the keys, over chat, it minimizes itself (aside.ts).
   const aside = stepAside(s).length > 0
   useEffect(() => {
@@ -367,7 +369,7 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
 
   return (
     <div
-      className={`sm-mail${cells.w < 7 ? ' narrow' : ''}${cells.w < 6 ? ' slim' : ''}${tiny ? ` tiny ${reading ? 'reads' : 'lists'}` : reading ? '' : ' picking'}`}
+      className={`sm-mail${cells.w < 7 ? ' narrow' : ''}${cells.w < 6 ? ' slim' : ''}${shows}`}
       data-inbox
     >
       <nav className="sm-mail-nav" aria-label="Folders">
