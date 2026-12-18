@@ -3,14 +3,19 @@
 // through, and a broke streamer stalls and builds back.
 import { describe, expect, it } from 'vitest'
 import { BUG_IDS } from '../../../builds'
+import { EVENT_REPLIES } from '../../../content/coding'
+import { MAIL_BY_ID } from '../../../content/mail'
 import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
 import type { BotProfile } from '../../bot'
 import { createGame } from '../../core'
+import { beaten, measureOption } from '../../options'
+import type { Option } from '../../options'
 import { capAt } from '../../testkit'
 import type { GameState } from '../../types'
 import { buildTo } from '../build'
 import type { CodeStyle } from './bot'
 import { presetHarness } from './cards'
+import { AGENTS } from './tuning'
 import type { CardKind, SpellWord } from './types'
 
 const SEEDS = [1, 2, 3]
@@ -63,15 +68,15 @@ function stream(seed: number, spells: CodeStyle['spells'], fast = false) {
 type Measured = { perPoint: number; perSec: number; at600: number[]; cost: number[] }
 const measured = new Map<string, Measured>()
 
-/** Over three streams: dollars a point and points a second (each setup played once and kept). */
-function measure(spells: CodeStyle['spells'], fast = false): Measured {
-  const key = `${spells}:${fast}`
-  if (!measured.has(key)) measured.set(key, measureNow(spells, fast))
+/** Over three streams (or the seeds given): dollars a point and points a second (each setup played once and kept). */
+function measure(spells: CodeStyle['spells'], fast = false, seeds: readonly number[] = SEEDS): Measured {
+  const key = `${spells}:${fast}:${seeds.join()}`
+  if (!measured.has(key)) measured.set(key, measureNow(spells, fast, seeds))
   return measured.get(key)!
 }
 
-function measureNow(spells: CodeStyle['spells'], fast: boolean): Measured {
-  const runs = SEEDS.map((seed) => stream(seed, spells, fast))
+function measureNow(spells: CodeStyle['spells'], fast: boolean, seeds: readonly number[]): Measured {
+  const runs = seeds.map((seed) => stream(seed, spells, fast))
   const points = runs.reduce((a, r) => a + r.points, 0)
   return {
     perPoint: runs.reduce((a, r) => a + r.cost, 0) / points,
@@ -102,15 +107,51 @@ describe("the owner's intent for the code", () => {
     expect(big.perPoint).toBeGreaterThan(2 * raw.perPoint)
   })
 
-  // (user, 2026-12-14) "You can switch between fast mode and regular mode."
+  // (user, 2026-12-14) "You can switch between fast mode and regular mode." Fast mode is 2x the speed for 2.5x the
+  // spend a second (it was 2.5x for 5x, twice the price a point: tidysim-w3f), so a point costs a quarter more in it,
+  // less what a day's wrong turns move. One day's stream is one sample: on seeds 1-12 a raw prompt's price a point in
+  // fast mode ran 0.78 to 1.35 of Regular's, and COOK IT's 1.01 to 1.39 (pooled: 1.13 and 1.20). So the price is held
+  // on the twelve together, where a seed's swing moves the mean by about 0.05; the speed, twice Regular's, on every
+  // pool.
   it('fast mode costs more per point', () => {
+    const twelve = Array.from({ length: 12 }, (_, i) => i + 1)
     for (const spell of ['raw', 'COOK IT'] as const) {
-      const slow = measure(spell)
-      const fast = measure(spell, true)
-      expect(fast.perPoint).toBeGreaterThan(1.6 * slow.perPoint)
-      expect(fast.perSec).toBeGreaterThan(slow.perSec)
+      const slow = measure(spell, false, twelve)
+      const fast = measure(spell, true, twelve)
+      expect(fast.perPoint).toBeGreaterThan(slow.perPoint)
+      expect(fast.perSec).toBeGreaterThan(1.5 * slow.perSec)
     }
+  }, 60_000)
+
+  // The words the game says about fast mode are its numbers (tidysim-w3f: they were written into the mail and the
+  // terminal's reply as text, and would have gone on saying 2.5x and 5x).
+  it('what the terminal and the billing mail say fast mode does is what it does', () => {
+    const said = [
+      ...EVENT_REPLIES.filter((r) => r.event === 'fastOn').map((r) => r.text),
+      MAIL_BY_ID['fast-mode-receipt']!.body,
+    ].filter((text) => /speed/.test(text))
+    expect(said.length).toBe(2)
+    const x = (n: number): string => `(${n}x|${n} times)`
+    for (const text of said) expect(text).toMatch(new RegExp(`${x(AGENTS.fastSpeed)} the speed, ${x(AGENTS.fastCost)} the`))
   })
+
+  // (user, 2026-12-14) "faster results, less efficiency". Every step up in what the agents cost buys speed: no way of
+  // running them is beaten on both price and speed by another the player owns. Regression (w3e-open economy, tidysim-
+  // w3f): a raw prompt in fast mode was both slower and dearer than SWARM IT in Regular ($20.60 a point at 1.29
+  // points a second against $17.00 at 1.32). A prompt has an overhead fast mode does not shorten (typing it, and for
+  // a keys player the Say box on the same keyboard), so fast mode's 2.5x was worth about 1.9x over a stream, as much
+  // as one size of swarm, for twice the price a point. Now fast mode is the small step between swarm sizes.
+  it('every step up in spend buys speed, for a keys player and the best hands, at caps 4 and 8', () => {
+    const steps: Option[] = (['raw', 'SWARM IT', 'CRANK IT'] as const).flatMap((spell) => [
+      { spell, fast: false },
+      { spell, fast: true },
+    ])
+    for (const player of [PROFILES.keys, PROFILES.best])
+      for (const cap of [4, 8]) {
+        const rows = steps.map((o) => measureOption(player, o, cap, [41, 42, 43, 44]))
+        expect(beaten(rows), `${player.name} at cap ${cap}`).toEqual([])
+      }
+  }, 120_000)
 
   // (user, 2026-12-14) "you are going to have to make the partial games because one of the steps is to playtest them"
   it('the game cannot be published without playtesting', () => {

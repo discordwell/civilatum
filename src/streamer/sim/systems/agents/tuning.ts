@@ -8,7 +8,7 @@ export const AGENTS = {
   // ---- cards (harness.md 3), regular mode ----
   /**
    * Work seconds each stage takes. A build stage was 20 and a redo 10 (build-economy-w3e, 2026-12-16): one prompt now
-   * keeps its workers busy twice as long (a lone builder 40 s regular, 16 s fast), so an expert's terminals are not
+   * keeps its workers busy twice as long (a lone builder 40 s regular, 20 s fast), so an expert's terminals are not
    * waiting on its typing. The play-test (notes/play-w3d) had the expert bot typing-bound with 0.7 of 4 agents busy.
    */
   stageSec: { plan: 6, build: 40, test: 6, judge: 5, redo: 20 } as Record<StageKind, number>,
@@ -114,12 +114,27 @@ export const AGENTS = {
    * from day 3 and publishes on day 6, the expert on days 7 and 8, a weak streamer cannot keep fast mode or a swarm
    * going and does not finish (scripts/balance/streamer-season.ts, 3 seeds; notes/build-economy-w3e.md). $6.50 made
    * the best no faster (its first day is typing and its last is playtests) and the average player a day faster.
+   * $12 since fast mode went from 2x the price a point to 1.25x (tidysim-w3f, 2026-12-17): at $8 the players who run
+   * fast mode bought 1.6 times the points with the same money (the best published on day 5, the weak streamer on day
+   * 14); at $11 the weak streamer still finished on 11 seeds of 16, and at $12.50 on none.
    */
-  workerSec: 8,
+  workerSec: 12,
   /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
   overhead: 1.1,
-  fastSpeed: 2.5,
-  fastCost: 5,
+  /**
+   * Fast mode: 2x the speed for 2.5x the spend a second, so a point costs a quarter more. It was 2.5x for 5x (economy.md,
+   * SPEC 4), twice the price a point, and then a raw prompt in fast mode was both slower and dearer than SWARM IT in
+   * Regular (w3e-open economy: $20.60 a point at 1.29 points a second, against $17.00 at 1.32). A prompt carries an
+   * overhead fast mode does not shorten: typing it (for a keys player, between Say lines on the same keyboard) and the
+   * permission prompts. So over a stream fast mode's 2.5x was worth about 1.9x, as much as the next size of swarm
+   * (x2.16), at twice the price a point against the swarm's x1.55. Fast mode is now the small step between swarm
+   * sizes: cheaper a point than the next size up and slower than it, so every step up in price buys speed for the
+   * keys player and the best hands, at worker caps 4 and 8 (scripts/balance/streamer-options.ts; agents
+   * intent.test.ts). (user, 2026-12-14) "You're basically always prompting in a fast mode or at least you should be
+   * able to."
+   */
+  fastSpeed: 2,
+  fastCost: 2.5,
   /** A job starts only if the balance covers this long of its first stage (economy.md). */
   startGuardSec: 10,
   /** A job stalled for money resumes once the balance covers this long of it. */

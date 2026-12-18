@@ -1859,7 +1859,7 @@ export const EVENT_REPLIES: EventReply[] = [
   er('pause', 'Paused. Every stage stopped. Nothing is burning.'),
   er('pause', 'Hands off. All {n} agents frozen mid-sentence.'),
   er('unpause', 'Resumed. Everyone picked up where they stopped.'),
-  er('fastOn', 'Fast mode on: 2.5x the speed, 5x the money a second. The $ counter is going to move.'),
+  er('fastOn', 'Fast mode on: 2x the speed, 2.5x the money a second. The $ counter is going to move.'),
   er('fastOn', 'Fast mode. Receipts come sooner; the bill comes sooner too.'),
   er('fastOff', 'Regular mode. Same work, slower, cheaper.'),
   er('sideQuest', "Added a gacha machine to the gas station. You're welcome."),
