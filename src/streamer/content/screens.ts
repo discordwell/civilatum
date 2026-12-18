@@ -232,6 +232,17 @@ export const WHY_TEXT = {
   },
 } as const
 
+/**
+ * A terminal that waits on the player, on the top bar with its key while it waits (play-first10: an ALLOW? sat behind
+ * another tab for minutes). The words follow the key: Alt and the terminal's number go to it, then what answers it.
+ */
+export const WAIT_TEXT = {
+  ask: 'Allow? 1 or 2',
+  steer: 'Wrong turn {left}s',
+  question: 'asks what next',
+  title: '{name} waits for you. {key} goes there.',
+} as const
+
 // ---------- the levers (ui/bench/levers.ts): a line at each control, and the advice under the pace ----------
 
 /**

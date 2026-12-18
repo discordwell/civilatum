@@ -229,6 +229,34 @@
   font-size: var(--t-16);
 }
 
+/* Terminals waiting on you: the most urgent with its words and key, the rest counted. Amber, the wait color, not red. */
+.sm-waits {
+  display: flex;
+  gap: 3px;
+  flex: none;
+  margin-right: 6px;
+}
+.sm-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px 0 6px;
+  border-radius: var(--sm-r-control);
+  color: var(--sm-wait);
+  font-size: var(--t-11);
+  font-weight: 700;
+  white-space: nowrap;
+  background: rgba(242, 193, 78, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.45);
+}
+.sm-wait.more {
+  padding: 0 6px;
+}
+.sm-wait:hover {
+  background: rgba(242, 193, 78, 0.18);
+}
+
 /* Minimized panes only: a chip each, with its key's number. */
 .sm-strip {
   display: flex;

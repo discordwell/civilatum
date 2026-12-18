@@ -1,6 +1,6 @@
 // The top bar (look.md section 9): 44 px of glass that nothing covers. Left to right: LIVE and the uptime, viewers,
-// interest with its 20 line and where it is heading, money and its rate, the build, the minimized windows, the four
-// layouts, the senses, and the clock.
+// interest with its 20 line and where it is heading, money and its rate, the build, the terminals waiting on you, the
+// minimized windows, the four layouts, the senses, and the clock.
 import { useEffect, useRef, useState } from 'react'
 import { WHY_TEXT } from '../../content/screens'
 import { AUDIENCE, floorOf, interestRate } from '../../sim/systems/audience'
@@ -19,6 +19,7 @@ import { toast } from '../toasts'
 import { MicBars } from './MicBars'
 import { SoundButton } from './SoundButton'
 import { FastChip, ProjectMeter } from './ProjectMeter'
+import { WaitingChips } from './Waiting'
 import { WhyLine, useWhy } from './WhyLine'
 
 /** The line chat leaves at: below it the stream bleeds (economy.md). */
@@ -304,6 +305,7 @@ export function TopBar({ s }: { s: GameState }) {
       <span className="sm-bar-sep" />
       <ProjectMeter s={s} />
       <span className="sm-bar-gap" />
+      <WaitingChips s={s} />
       <Strip s={s} />
       <Presets s={s} />
       <span className="sm-bar-sep" />
