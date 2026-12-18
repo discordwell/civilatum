@@ -159,6 +159,54 @@
 .sm-call-line button:hover {
   background: rgba(233, 239, 240, 0.14);
 }
+/* Over a game the line folds (CallLayer Line): the ways to answer are one row, and the replies open under it while the
+   pointer is on the row or on them, over what is under them. The row is the line's only part that takes the pointer,
+   so the game under the guest's words still takes its clicks. */
+.sm-call-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 7px 15px;
+  color: var(--sm-text-2);
+  font-size: var(--t-11);
+  font-weight: 650;
+  background: rgba(233, 239, 240, 0.06);
+  pointer-events: auto;
+}
+.sm-call-fold span {
+  flex: 1;
+  min-width: 0;
+}
+.sm-call-fold kbd {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--sm-text-2);
+  font: inherit;
+  background: rgba(233, 239, 240, 0.1);
+}
+.sm-call-fold .chev {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: -3px 2px 0 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.sm-call-line.folded .replies {
+  display: none;
+}
+.sm-call-line.folded:hover .replies {
+  display: flex;
+}
+.sm-call-line.folded:hover .sm-call-fold .chev {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+.sm-call-line.folded .replies > .how:first-child {
+  display: none;
+}
 /* The call just ended: both goodbyes in one bubble beside the tiles, the tiles' status gone grey. */
 .sm-call-line.bye .said {
   padding-bottom: 0;

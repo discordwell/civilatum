@@ -15,7 +15,7 @@ import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { StreamAlerts, useStreamAlerts } from '../../desk/Frame'
-import { CALL_PX, alertsBeside, edgeColumn } from '../../desk/geometry'
+import { CALL_PX, alertsBeside, edgeColumn, overGame } from '../../desk/geometry'
 import type { Drawn } from '../../desk/geometry'
 import { fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
@@ -52,19 +52,35 @@ function Tile({ guest, speaking, left }: { guest: GuestId; speaking: boolean; le
   )
 }
 
-/** The open line: the guest's words (the broadcast hears them), and under them the ways to answer (only you see). */
-function Line({ s }: { s: GameState }) {
+/**
+ * The open line: the guest's words (the broadcast hears them), and under them the ways to answer (only you see).
+ * Folded (over a game), the ways to answer are one row, which opens them while the pointer is on it (call.css).
+ */
+function Line({ s, folded }: { s: GameState; folded: boolean }) {
   const line = openLine(s)
   if (!line || !line.def.ask) return null
   const g = GUESTS[line.guest]
   const left = Math.max(0, line.until - s.clock.sec)
   return (
-    <div className="sm-call-line" style={{ ['--ring' as string]: g.color }} data-line={line.line}>
+    <div
+      className={`sm-call-line${folded ? ' folded' : ''}`}
+      style={{ ['--ring' as string]: g.color }}
+      data-line={line.line}
+    >
       {line.def.setup && <p className="setup">you: {line.def.setup}</p>}
       <p className="said">
         <b>{g.id}</b> {line.def.text}
       </p>
       <i className="clock" style={{ ['--f' as string]: (left / GUESTS_TUNING.lineWindow).toFixed(3) }} />
+      {folded && (
+        <div className="sm-call-fold" data-call-fold>
+          <span>
+            {VISIT_TEXT.answer.replace('{name}', g.id)} · {fmtTimer(left)}
+          </span>
+          <kbd>{keyCap('chat')}</kbd>
+          <i className="chev" aria-hidden="true" />
+        </div>
+      )}
       <div className="replies">
         <span className="how">
           {VISIT_TEXT.answer.replace('{name}', g.id)} · {fmtTimer(left)}
@@ -84,13 +100,13 @@ function Line({ s }: { s: GameState }) {
  * One guest, one tile (user, 2026-12-15: "It doesn't have to be both at once."), with their open line under it, all in
  * the frame's overlay column.
  */
-function OnCall({ s }: { s: GameState }) {
+function OnCall({ s, folded }: { s: GameState; folded: boolean }) {
   const v = s.guests.visit!
   const line = openLine(s)
   return (
     <div className="sm-call">
       <Tile guest={v.guest} speaking={line !== null} left={VISIT_TEXT.left.replace('{sec}', fmtTimer(v.endsAt - s.clock.sec))} />
-      {line && <Line s={s} />}
+      {line && <Line s={s} folded={folded} />}
     </div>
   )
 }
@@ -253,7 +269,8 @@ function inviteLeft(s: GameState): number {
  * The call's height and Gacha Gamblor's header as drawn, in stage pixels (geometry.Drawn): the column docks under the
  * logo as it is drawn, not under the largest logo there could be (verify-desk-w3e-r1: with code in the frame's bottom
  * half and Gacha Gamblor in its top half, the call's countdown pill sat on the logo's "Gacha"). The call's height is the
- * tallest of this visit, so the column moves at most once, when the first line opens.
+ * tallest of this visit, so the column moves at most once, when the first line opens; a folded line's replies, open
+ * while the pointer is on them, do not count.
  */
 function useDrawn(onCall: boolean): Drawn {
   const scale = useStageScale()
@@ -263,9 +280,11 @@ function useDrawn(onCall: boolean): Drawn {
     const root = document.querySelector('.sm-desk')?.getBoundingClientRect()
     if (!root) return
     const call = document.querySelector('[data-call-layer] .sm-call')?.getBoundingClientRect()
+    const opened = document.querySelector('[data-call-layer] .sm-call-line.folded .replies')?.getBoundingClientRect()
     const logo = document.querySelector('[data-pane="gacha"] .gg-head')?.getBoundingClientRect()
     const was = ref.current
-    const callPx = onCall ? Math.max(was.callPx ?? 0, Math.round((call?.height ?? 0) / scale)) || undefined : undefined
+    const tall = (call?.height ?? 0) - (opened?.height ?? 0)
+    const callPx = onCall ? Math.max(was.callPx ?? 0, Math.round(tall / scale)) || undefined : undefined
     const gacha = logo && logo.height > 0 ? Math.round((logo.bottom - root.top) / scale) : undefined
     if (callPx === was.callPx && gacha === was.headers?.gacha) return
     setDrawn((ref.current = { ...(callPx ? { callPx } : {}), ...(gacha !== undefined ? { headers: { gacha } } : {}) }))
@@ -280,7 +299,9 @@ export function CallLayer({ s }: { s: GameState }) {
   const bye = farewell(s)
   const drawn = useDrawn(s.guests.visit !== null || bye !== null)
   const col = edgeColumn(s.desk, s.guests.visit !== null || bye !== null, drawn)
-  const callPx = s.guests.visit ? (openLine(s) ? CALL_PX.line : CALL_PX.tile) : bye ? CALL_PX.bye : 0
+  const line = s.guests.visit ? openLine(s) : null
+  const folded = line !== null && overGame(s.desk, col)
+  const callPx = s.guests.visit ? (line ? (folded ? CALL_PX.fold : CALL_PX.line) : CALL_PX.tile) : bye ? CALL_PX.bye : 0
   const beside = alertsBeside(s.desk, col, callPx, drawn.headers)
   return (
     <div className="sm-call-layer" style={{ left: f.x, top: f.y, width: f.width, height: f.height }} data-call-layer>
@@ -290,12 +311,13 @@ export function CallLayer({ s }: { s: GameState }) {
         style={{ left: col.x - f.x, top: col.y - f.y, width: col.width, maxHeight: col.height }}
         data-edge-col={col.side}
       >
-        {s.guests.visit ? <OnCall s={s} /> : bye && <Farewell bye={bye} />}
+        {s.guests.visit ? <OnCall s={s} folded={folded} /> : bye && <Farewell bye={bye} />}
         {!beside && <StreamAlerts alerts={alerts} />}
       </div>
       {beside && (
         <div
-          className={`sm-edge-col ${col.side}`}
+          // Against the frame's edge nearer them: down the other edge they keep to it.
+          className={`sm-edge-col ${beside.x + beside.width / 2 < f.x + f.width / 2 ? 'left' : 'right'}`}
           style={{ left: beside.x - f.x, top: beside.y - f.y, width: beside.width }}
           data-alerts-beside
         >
