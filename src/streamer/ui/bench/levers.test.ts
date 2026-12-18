@@ -41,11 +41,14 @@ describe('a line at each control', () => {
     expect(speedLine()).toContain(`${AGENTS.fastCost}× the money a second`)
   })
 
-  it('the terminals say what another does, and where the worker cap stops them', () => {
+  // verify-teach-w3g-r2: "twice the points ... A point costs the same" measured 1.85× the points for 2.0× the money at
+  // 8 letters a second (terms-ratio.ts): the line says about, and no longer that a point costs the same.
+  it('the terminals say what another does, about, and where the worker cap stops them', () => {
     const s = newGame(3)
-    expect(termsLine(s)).toMatch(/A second terminal runs another: twice the points/)
+    expect(termsLine(s)).toMatch(/A second terminal runs another beside it: about twice the points, for twice the money/)
     act(s, { type: 'agents/open' })
-    expect(termsLine(s)).toMatch(/^2 jobs at a time: 2× the points/)
+    expect(termsLine(s)).toMatch(/^2 jobs at a time: about 2× the points, for 2× the money a second\.$/)
+    expect(termsLine(s)).not.toContain('costs the same')
   })
 
   // verify-teach-w3g-r1: on the careful day-3 bench (cap 4, COOK IT = Planner + Swarm + Builder, 3 agents), one

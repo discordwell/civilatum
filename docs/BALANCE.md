@@ -1330,6 +1330,15 @@ two default days, then the advice pulled on day 3's bench, then one more day
 and the Swarm once, and on one seed only the closest lever, which still landed on day 17. The one miss was told "about
 day 17" and had one slow day. Before, weighed one lever at a time, 16 of 24 got inside: 6 were sent to the Swarm alone.
 
+The levers count a second terminal under a worker cap that feeds both as exactly twice the points for twice the money.
+In play it makes a little less (2026-12-18, `fix-teach-w3g-r2`, from a hand-played day-3 bench, 8 dice variants of 340
+s, Builder + Builder: `.drafts/streamer/notes/verify-teach-w3g-r2/terms-ratio.ts`): 1.78× the points at 4 letters a
+second, 1.85× at 8, 2.0× at 16, always for 2.0× the money. One pair of hands types for both terminals, and the slower
+it types the less the second adds for its money; and near the first playable build a new project's boosted points are a
+fixed sum that a second terminal does not double (with prompts sent at once, the agents made 1.99× the points and the
+build banked 1.89×: `.drafts/streamer/notes/fix-teach-w3g-r2/terms-why.ts`). So the terminals line says "about twice",
+and a lever's line "a point costs about the same".
+
 ### Where the numbers came from
 
 Each pass below measured with the season script, or the bot before it, on its own branch. The comment on each value it

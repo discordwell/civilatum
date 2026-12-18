@@ -165,8 +165,12 @@ export const PACE_TEXT = {
 export const LEVER_TEXT = {
   fast: 'Fast: {speed}× the speed, {cost}× the money a second',
   typing: 'Mash: any key types the next letter. Sooner prompts, same price',
-  termsOne: 'One job at a time. A second terminal runs another: twice the points and the money a second.',
-  terms: '{n} jobs at a time: {n}× the points and the money a second. A point costs the same.',
+  // verify-teach-w3g-r2: "twice the points ... A point costs the same" measured 1.8 to 2.0× the points for 2.0× the
+  // money in play (one pair of hands types for both; near the first build the new project's boost does not double),
+  // while the levers' model counts exactly 2× (docs/BALANCE.md, the pace forecast).
+  termsOne:
+    'One job at a time. A second terminal runs another beside it: about twice the points, for twice the money a second.',
+  terms: '{n} jobs at a time: about {n}× the points, for {n}× the money a second.',
   termsOneCapped:
     'One job at a time. A second terminal adds about {more}%: the worker cap of {cap} agents runs one {peak}-agent ' +
     'stage at a time.',
@@ -188,7 +192,7 @@ export const LEVER_TEXT = {
     fast: 'turn on Fast',
     swarm: 'buy the Swarm for SWARM IT',
     cap: 'raise the worker cap to {cap}',
-    samePoint: 'the same price a point',
+    samePoint: 'a point costs about the same',
     point: 'a point costs {point}×',
     shop: '{price} in the shop',
   },

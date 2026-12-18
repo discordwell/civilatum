@@ -351,8 +351,8 @@ prompt, on a Judge's redos and on the Conductor's next ticket, and the total wit
 
 **The levers.** Each control that sets the pace says, in one line under it, what it does to speed and to money, with the
 numbers the simulation runs on: **Fast** or **Regular** (its speed and its money a second), **Type** or **Mash**, the
-terminal count (each runs its own job: more points and more money a second at the same price a point, as far as the
-worker cap feeds them; on a cap that runs one job's biggest stage at a time, the line says how much a second terminal
+terminal count (each runs its own job: about as many more points as money a second, as far as the worker cap feeds them
+and your hands keep up; on a cap that runs one job's biggest stage at a time, the line says how much a second terminal
 adds, as the levers count it), the worker cap, and each card on the strap (its seconds and money a second, and what it
 does to the cards after it; the money is what its stage bills on that strap, the 10% to coordinate included when the
 strap has more than one stage or a swarm, and a Swarm's is a multiple of the next card's). When the pace runs past the
