@@ -27,8 +27,9 @@ export function installInboxEvents(): void {
 export const refusalFor = (s: GameState, id: number): Refusal | null => (last?.run === s && last.id === id ? last : null)
 
 /**
- * Enter on a mail it takes no answer from, such as the Morse code one whose link is worth a click (verify-teach-w3g-r3b:
- * Enter there did nothing and said nothing). The view's own refusal, not the sim's: it changes nothing but the words.
+ * Enter on a mail it takes no answer from, such as the Morse code one whose link is worth a click
+ * (verify-teach-w3g-r3b: Enter there did nothing and said nothing). The view's own refusal, not the sim's: it changes
+ * nothing but the words.
  */
 export function refuseEnter(s: GameState, id: number): void {
   last = { id, why: 'noEnter', n: (last?.n ?? 0) + 1, run: s }

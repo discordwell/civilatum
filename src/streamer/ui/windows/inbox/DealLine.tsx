@@ -49,9 +49,9 @@ export function dealProgress(d: Deal): number {
 }
 
 /**
- * During a read, the key that talks it from where the keys are (play-first10: "Talk it on stream" named none): T while a
- * game has the keys (a call-out counts once the hands play it), the Say box's Enter while chat has them (the slogan is
- * in the box), else chat's key. With a microphone on, talking aloud does it too.
+ * During a read, the key that talks it from where the keys are (play-first10: "Talk it on stream" named none): T
+ * while a game has the keys (a call-out counts once the hands play it), the Say box's Enter while chat has them (the
+ * slogan is in the box), else chat's key. With a microphone on, talking aloud does it too.
  */
 function TalkKey({ s }: { s: GameState }) {
   const mic = s.senses.config.mic !== 'off' ? 'or ' : ''

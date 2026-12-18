@@ -86,9 +86,12 @@ describe('the chat window', () => {
     const s = newGame(5)
     act(s, { type: 'stream/senses', mic: 'off', camera: false }, { type: 'desk/show', pane: 'gacha' })
     goLive(s)
-    playUntil(s, (x) => x.chat.asks.length > 0 && x.chat.rainbow !== null && x.chat.rainbow.id > x.chat.asks[0]!.id, talking)
+    const ready = (x: GameState): boolean =>
+      x.chat.asks.length > 0 && x.chat.rainbow !== null && x.chat.rainbow.id > x.chat.asks[0]!.id
+    playUntil(s, ready, talking)
     const html = draw(s)
-    expect(html.indexOf(`data-rainbow="${s.chat.rainbow!.id}"`)).toBeLessThan(html.indexOf(`data-ask="${s.chat.asks[0]!.id}"`))
+    const ask = html.indexOf(`data-ask="${s.chat.asks[0]!.id}"`)
+    expect(html.indexOf(`data-rainbow="${s.chat.rainbow!.id}"`)).toBeLessThan(ask)
   })
 
   // A regression (verify-hands-w3h-r1): the tray was drawn newest on top while Up and Down walked the sim's order, asks

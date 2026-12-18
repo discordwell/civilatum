@@ -351,8 +351,8 @@ prompts. `roon` and `bcherny` were not on that call, so theirs are all neutral.
 yourself because some of it is like funny XQC moments." It sits in the frame's top-right corner, drawn over every
 window but the title bars under it, and below a terminal's header row. Gacha Gamblor's logo and its big-win banner
 keep clear of it: the banner moves beside it, a little smaller if it must, or under it. Alt+0 makes it fill the frame
-and brings it back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the camera off, the
-face keys and an idle motion drive it. Your video is never drawn.
+and brings it back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the
+camera off, the face keys and an idle motion drive it. Your video is never drawn.
 
 ### Harnesses and the shop
 

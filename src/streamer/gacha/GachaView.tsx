@@ -47,7 +47,8 @@ export interface GachaViewProps {
   ownKeys?: boolean
   /**
    * The keys reach the view now: Spin, ×10 and Auto wear the caps of the keys that press them (play-first10: Space and
-   * X appeared nowhere). Default: ownKeys. The desk passes its focus, as the inbox shows its keys only while it has them.
+   * X appeared nowhere). Default: ownKeys. The desk passes its focus, as the inbox shows its keys only while it has
+   * them.
    */
   keys?: boolean
   /**

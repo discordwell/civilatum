@@ -59,7 +59,8 @@ describe('the Roblox window', () => {
     const s = fixtureState('lateRun')
     s.build.playtest = null
     expect(draw(s)).toMatch(/<kbd class="sm-key">↵<\/kbd> starts a playtest: you drive\./)
-    for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp']) expect(autopilotKey({ code, key: code }, s)).toBe('how')
+    for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp'])
+      expect(autopilotKey({ code, key: code }, s)).toBe('how')
     expect(autopilotKey({ code: 'Enter', key: 'Enter' }, s)).toBe('play')
     expect(autopilotKey({ code: 'KeyW', key: 'w' }, fixtureState('playtest'))).toBeNull()
   })

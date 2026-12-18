@@ -30,7 +30,17 @@ import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { FLASH_SEC, flashOf, installAgentsEvents, refusalOf } from './events'
 import { useTypingMode } from './typing'
-import { busyNote, featureOf, pips, promptParts, steerTail, termState, terminalKey, ticketLabel, toolParts } from './view'
+import {
+  busyNote,
+  featureOf,
+  pips,
+  promptParts,
+  steerTail,
+  termState,
+  terminalKey,
+  ticketLabel,
+  toolParts,
+} from './view'
 import type { BusyNote, SteerTail, TermState } from './view'
 import './terminal.css'
 

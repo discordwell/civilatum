@@ -61,7 +61,8 @@ describe('Enter and Backspace in the inbox', () => {
     const m = mail(s, morse.id)
     // verify-teach-w3g-r3b: Enter there did nothing and said nothing. It still takes no answer, and says what does.
     expect(draw()).not.toContain('sm-mail-refused')
-    expect(inboxKey({ code: 'Enter', key: 'Enter' }, s, [m], { openAt: () => {}, take: (c) => void taken.push(c) })).toBe(true)
+    const hands = { openAt: () => {}, take: (c: number) => void taken.push(c) }
+    expect(inboxKey({ code: 'Enter', key: 'Enter' }, s, [m], hands)).toBe(true)
     expect(taken).toEqual([])
     expect(mail(s, morse.id).state).not.toBe('done')
     expect(draw()).toContain('Enter takes no answer here: click “Forward to the agents”, or Backspace archives it.')
@@ -183,7 +184,8 @@ describe('Alt+9', () => {
     expect(s.desk.focus).toBe('inbox')
     const open = s.inbox.mail.find((m) => m.id === s.inbox.open)!
     expect(['unread', 'read']).toContain(open.state)
-    expect(open.id).toBe(Math.max(...s.inbox.mail.filter((m) => m.state === 'unread' || m.state === 'read').map((m) => m.id)))
+    const waiting = s.inbox.mail.filter((m) => m.state === 'unread' || m.state === 'read')
+    expect(open.id).toBe(Math.max(...waiting.map((m) => m.id)))
   })
 
   it('keeps the open mail while it still waits', () => {

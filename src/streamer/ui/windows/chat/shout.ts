@@ -21,7 +21,8 @@ onEvents((ev, s) => {
 /** What a shout-out with no rainbow name in chat says: who left a moment ago, or that nobody waits. */
 export function noShoutOut(s: GameState): { title: string; detail: string } {
   const late = left && left.day === s.clock.day && s.clock.sec - left.sec <= LATE_SEC ? left.name : null
-  if (late) return { title: `${late} left`, detail: `A rainbow name stays ${CHAT.rainbowSec} s. Catch the next one sooner.` }
+  if (late)
+    return { title: `${late} left`, detail: `A rainbow name stays ${CHAT.rainbowSec} s. Catch the next one sooner.` }
   return { title: 'No rainbow name in chat', detail: `One comes now and then. ${altCap('S')} while its card shows.` }
 }
 

@@ -178,7 +178,10 @@
   filter: drop-shadow(0 4px 0 #3a0a2e) drop-shadow(0 0 28px rgba(255, 230, 120, 0.9));
   animation: gg-rainbow 0.9s linear infinite;
 }
-.gg-banner-jackpot span { font-size: calc(clamp(20px, 6.4cqw, 46px) * var(--gg-fit, 1)); box-shadow: inset 0 0 0 2px #ffd15c, 0 0 30px rgba(255, 210, 90, 0.7); }
+.gg-banner-jackpot span {
+  font-size: calc(clamp(20px, 6.4cqw, 46px) * var(--gg-fit, 1));
+  box-shadow: inset 0 0 0 2px #ffd15c, 0 0 30px rgba(255, 210, 90, 0.7);
+}
 @keyframes gg-banner {
   0% { opacity: 0; scale: 0.3; }
   14% { opacity: 1; scale: 1.14; }
