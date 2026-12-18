@@ -255,8 +255,10 @@ describe("the owner's intent: what an event is for", () => {
   // and swarms only while the balance allows, coding through the call. The same day is played again with both gifts
   // taken away as the guest arrives. Regression (verify-tidysim-w3f-r1): no test of what the event is for could see
   // them; with both taken out of the game the one above still passed. On seeds 1-20 (tidysim-w3f-r1) the gifts built
-  // 55 to 422 points more (mean 267, spread about 100; the credit and the agents about half each), so more on every
-  // seed and over 100 more on the mean of eight, about five spreads of that mean inside it.
+  // 55 to 422 points more (mean 267, spread about 100; the credit and the agents about half each). Regression
+  // (verify-tidysim-w3f-r2): this asked for more on every seed, and on unseen seeds 21-60 the gap was negative on 3 of
+  // 40 (-16 to -90: the day played again goes another way), so any reshuffle of the dice could fail it. The mean of
+  // eight is the check, and no seed may come out 200 points behind, about twice the worst seen.
   it("the event's credit and agents build more for a player whom money holds back", () => {
     const gaps: number[] = []
     for (let seed = 1; seed <= 8; seed++) {
@@ -284,7 +286,7 @@ describe("the owner's intent: what an event is for", () => {
       gaps.push(given.s.build.points - without.s.build.points)
     }
     const said = gaps.map(Math.round).join(' ')
-    for (const gap of gaps) expect(gap, said).toBeGreaterThan(0)
+    for (const gap of gaps) expect(gap, said).toBeGreaterThan(-200)
     expect(gaps.reduce((a, b) => a + b, 0) / gaps.length, said).toBeGreaterThan(100)
   }, 300_000)
 })
