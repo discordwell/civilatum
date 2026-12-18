@@ -50,6 +50,12 @@ export function promptPower(chars: number): number {
   return base + AGENTS.rambleBonus * rambleOf(chars)
 }
 
+/**
+ * Letters still to type before Enter sends a prompt: the shortest prompt Enter takes (AGENTS.minChars), or all of a
+ * prompt shorter than that. Enter refuses while any are left (index.ts send), and the terminal says how many.
+ */
+export const lettersToSend = (p: PromptLine): number => Math.max(0, Math.min(AGENTS.minChars, p.text.length) - p.at)
+
 /** How far past a full prompt a ramble ran, 0..1. */
 export const rambleOf = (chars: number): number =>
   Math.min(Math.max(chars - AGENTS.fullChars, 0) / (AGENTS.rambleChars - AGENTS.fullChars), 1)

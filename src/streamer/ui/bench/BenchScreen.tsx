@@ -8,11 +8,15 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { CardKind } from '../../sim/systems/agents/types'
 import { fmtInt, fmtMoney } from '../format'
 import { Icon } from '../icons'
+import { RunMenu } from '../screens/RunMenu'
 import { GATES, useScreenKeys } from '../screens/useScreenKeys'
 import { act, useGame } from '../store'
 import { setTypingMode, useTypingMode } from '../windows/terminal/typing'
 import { Card } from './Card'
-import { Binder, GoalNote, Gauges, Rail, Receipts, Yesterday, useGauges } from './Panels'
+import { speedLine, typingLine } from './levers'
+import type { Setup } from './levers'
+import { openingOf } from './opening'
+import { Binder, GoalNote, Gauges, PacePanel, Rail, Receipts, Yesterday, pickOnBench, useGauges } from './Panels'
 import { SECTIONS } from './sections'
 import type { BenchSection } from './sections'
 import { DryRun, Strap, TagKey } from './Strap'
@@ -52,7 +56,11 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
   const mode = useTypingMode()
   const [at, setAt] = useState<BenchAt>({ harness: 0, sleeve: 0 })
   const [dry, setDry] = useState(0)
+  const [asking, setAsking] = useState(false) // the run menu's New run question is open
   const [carry, setCarry] = useState<Carry | null>(null)
+  // The desk as this bench opened, even after a reload: yesterday's pace was made with it, so a change made here shows
+  // as today's (verify-teach-w3g-r2: reloaded after a lever, the bench took the lever's desk for yesterday's).
+  const [from] = useState<Setup>(() => openingOf(s))
   const carryRef = useRef<Carry | null>(null)
   carryRef.current = carry
   const hs = s.agents.harnesses
@@ -79,7 +87,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
         setDry((d) => d + 1)
         break
       case 'preset':
-        if (s.desk.presets[intent.slot]) act({ type: 'desk/preset', slot: intent.slot })
+        pickOnBench(intent.slot)
         break
     }
     return true
@@ -155,6 +163,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
             Before the stream · <b>{fmtMoney(s.money.balance)}</b> · {fmtInt(s.audience.fans)} fans
           </span>
         </div>
+        <RunMenu day={s.clock.day} onAsking={setAsking} />
         <nav className="bn-tabs" role="tablist" aria-label="Harnesses">
           {hs.map((x, i) => (
             <button
@@ -169,32 +178,41 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
           ))}
         </nav>
         <span className="bn-gap" />
-        <div className="bn-seg" role="group" aria-label="Typing">
-          <button className={mode === 'type' ? 'on' : ''} onClick={() => setTypingMode('type')}>
-            Type
-          </button>
-          <button className={mode === 'mash' ? 'on' : ''} onClick={() => setTypingMode('mash')}>
-            Mash
-          </button>
+        {/* Each switch says what it does to speed and to money, under it (play-w3f: they said nothing). */}
+        <div className="bn-lever">
+          <div className="bn-seg" role="group" aria-label="Typing">
+            <button className={mode === 'type' ? 'on' : ''} onClick={() => setTypingMode('type')}>
+              Type
+            </button>
+            <button className={mode === 'mash' ? 'on' : ''} onClick={() => setTypingMode('mash')}>
+              Mash
+            </button>
+          </div>
+          <small>{typingLine()}</small>
         </div>
-        <div className="bn-seg fast" role="group" aria-label="Speed">
-          <button className={s.agents.fast ? 'on' : ''} onClick={() => act({ type: 'agents/fast', on: true })}>
-            <Icon name="bolt" size={11} />
-            Fast
-          </button>
-          <button className={s.agents.fast ? '' : 'on'} onClick={() => act({ type: 'agents/fast', on: false })}>
-            Regular
-          </button>
+        <div className="bn-lever">
+          <div className="bn-seg fast" role="group" aria-label="Speed">
+            <button className={s.agents.fast ? 'on' : ''} onClick={() => act({ type: 'agents/fast', on: true })}>
+              <Icon name="bolt" size={11} />
+              Fast
+            </button>
+            <button className={s.agents.fast ? '' : 'on'} onClick={() => act({ type: 'agents/fast', on: false })}>
+              Regular
+            </button>
+          </div>
+          <small>{speedLine()}</small>
         </div>
         <button className="bn-golive" onClick={goLive} aria-disabled={!ready}>
           <span className="dot" />
           Go live
-          <kbd className="sm-key">↵</kbd>
+          {/* While New run asks, Enter answers it ("Start over"), so only that button shows the key. */}
+          {!asking && <kbd className="sm-key">↵</kbd>}
         </button>
       </header>
 
       <aside className="bn-left">
         <GoalNote s={s} />
+        <PacePanel s={s} from={from} />
         <Yesterday s={s} />
       </aside>
 

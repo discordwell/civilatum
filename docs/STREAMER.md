@@ -37,15 +37,32 @@ A run is a season of up to 20 stream days. Each day has three phases.
    time to think and you get to build your harness and then you can tell your agency to use that harness." Here you
    build harnesses, buy from the shop, read yesterday's receipts, run the gear check, set how many terminals you start
    with, and pick the layout to go live with. The header switches **Type** or **Mash** and **Fast** or **Regular**.
-   **Go live** (Enter) starts the stream.
+   The left column runs the bench's whole height beside the binder of cards: today's goal note, from day 2 where the
+   run is heading (see "The pace" below), and yesterday's peak, receipt and playtests. The rail on the right holds the
+   layout to go live with, the terminals, the gear check and the shop, and the bar at its foot jumps to each:
+   **Terminals** (the layout and the terminals), **Gear check** and **Shop**. **Go live** (Enter) starts the stream.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
-   Esc pauses. The pause card can end the stream early, which only costs you the rest of the day.
+   Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, start a new run, or
+   go back to the front screen.
 3. **The summary.** It says how the stream ended, with one line about the day. Its panels show the viewers and fans you
-   won or lost, what happened (with the clip of the day), and the day's receipt. Under them are the build's progress and
-   the meter that brings the next guest. Enter goes to the next bench.
+   won or lost, what happened (with the clip of the day), and the day's receipt. Under them are the build's progress,
+   the pace, and the meter that brings the next guest. Enter goes to the next bench.
 
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
+
+**The pace.** The bench, the summary and the top bar say where the run is heading if the next days go at the run's pace:
+"At this pace: published on day 31. The season ends on day 20.", with the day's word: **Early**, **On time**, **Late**
+or **Past the season** (`CLOCK.earlyBy` and `CLOCK.lateFrom`, as the ending reads them). The pace is the run's own
+average a stream day, or the last stream day's when that is faster: one slow day does not move the forecast below the
+run's average, and a player who has sped up is paced at the new speed. A day a guest came counts at the run's average,
+since the guest's tokens and agents are a gift. The last stream day is yesterday on the bench, today on the summary, and
+live it is today so far plus the rest of the day at the bench's pace times today's changes to the desk (a terminal
+opened, Fast turned on, a part bought, on the bench or live), so the top bar starts the stream at the bench's "With
+today's changes" day, and the summary and the next bench name the same day. A day that ended early counts as a whole
+day. A new project's boosted points count as the work the agents did for them, so a fast day 1 does not promise a fast
+day 2. Day 1 says nothing until a minute into its stream. With every point in, the line counts the features still to
+stamp instead. `ui/bench/pace.ts` holds the forecast.
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day is lost.
 That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first seconds
@@ -55,8 +72,11 @@ of the way toward where yesterday closed.
 The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
 that was running. Your microphone and camera stay off until you turn them on again.
 
-The game has no link back to the front screen. To switch games, press the browser's Back button, or open the site's
-address without `?game=streamer`. Your run is saved as it would be for a closed tab.
+**Starting over and switching games.** While a run is saved, the front screen's Streamer Mode card says "Continue
+day N", and Enter continues it. **New run** under the card (N), on the pause card and in the bench's menu (⋯ beside
+the day) asks once, "Lose day N?", in the same words everywhere: **Start over** (Enter) discards the run and opens day
+1's bench, and **Keep it** (Esc) closes the question. The pause card and the bench's menu also link back to the front
+screen, "‹ Legends of Vibe Coding". Your run is saved as it would be for a closed tab.
 
 A run ends one of three ways. The ending screen shows the score and the run's numbers, and Enter starts a new run.
 
@@ -112,8 +132,10 @@ entertainment is what the frame shows times how you engage, five factors multipl
   prompt aloud is one track, not two.
 
 Moments are things viewers see happen: a Jackpot, a death in Overlock, a donation, a crash in a playtest, the first look
-at a new build. Each stays open for a reaction for a moment. A face change, a yell, an exclamation ("let's go", "no",
-"what") or a face key reacts. A big moment nobody reacts to costs interest, and chat writes "no reaction??".
+at a new build. Each stays open for a reaction for 2.5 seconds (`AUDIENCE.reactSec`). A face change, a yell, an
+exclamation ("let's go", "no", "what") or a face key (= or -) reacts. A big moment nobody reacts to costs interest, and
+chat writes "no reaction??". The night summary counts the moments you reacted to and says how, by the senses you have
+on: "like a jackpot or a kill: = or - within 2.5 s".
 
 Viewers follow interest and your fans. They leave faster than they come back. When viewers outnumber your fans, some
 follow the channel, and when they fall under, some fans unfollow. Fans carry over between days and open bigger bets at
@@ -134,7 +156,11 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
 - **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
 
 Money never goes below $0. A job starts only if the balance covers its first seconds, and a running job waits when the
-money runs out. Going broke never ends the run, because Overlock is free.
+money runs out. Going broke never ends the run, because Overlock is free. When the layout the bench will go live with
+puts Gacha Gamblor on stream and the money cannot drop a ball (or Claude Auto-Spin, owned and on, needs more than you
+have), "Go live with" says so, with the sums, and that Overlock is free.
+
+No mail says you used fast mode or a swarm: any mail that can come to anyone is true for anyone.
 
 ### Silence
 
@@ -152,8 +178,8 @@ they'll say stuff in chat."
 ### The desk
 
 The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime, viewers, interest
-and where it is heading, money and its rate, the **Fast** switch, the build meter, minimized windows, the four layouts,
-the microphone and camera icons, and the clock.
+and where it is heading, money and its rate, the **Fast** switch, the build meter with the pace's day under it,
+minimized windows, the four layouts, the microphone and camera icons, and the clock.
 
 The desk is a grid of 12 by 8 cells. Windows snap to whole cells. Drag a window by its title bar to move it, drag an
 edge or a corner to resize it, and drop it on another window's title bar to make it a tab there.
@@ -199,8 +225,15 @@ take the log's space in big type:
   the pass, and denying a safe one can bring a bug.
 - **PAUSE IT** stops every stage, and nothing bills while it holds.
 
-Sending into a busy terminal slams it: the agent re-reads for a while, billing and making nothing. You start with one
-terminal and can open more on the bench, up to four.
+Sending into a busy terminal slams it: the agent re-reads for a while, billing and making nothing, and the prompt you
+typed is spent. The work already done stays. While you type into a busy terminal, a band on its own row over the prompt
+says so before you press Enter: how long the job still has, and the seconds the next slam re-reads (one more for each
+slam in the last 20 seconds or so, up to six). Under the shortest prompt Enter sends, Enter is refused and slams
+nothing, so the band says how many letters are left before it would. The band never covers the log's foot, where a
+permission prompt's answers sit, and while the job waits for your answer or for PAUSE IT it says so: waiting alone does
+nothing then. In a two-row terminal that asks, the permission card says it in short under its answers instead. Wait for
+the job, then send. You start with one terminal and can open more on the bench, up to four. One you open on the bench
+joins claude 1's window as its front tab when the layout has no room for it, so the stream never starts with it hidden.
 
 **The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
@@ -209,7 +242,10 @@ HUD, so it never passes for a playtest. A playtest that ends leaves its report t
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug. Words report one too: say what broke, or "bug", and while chat has your keys the
 Say box offers a line that names the bug on screen. Words you say are timed from when you said them, not from when the
-recognizer, about a second behind, passes them on (`SENSES.heardLateSec`). Esc stops. When VIBESLOP is fully built, **Publish** waits beside **Play**.
+recognizer, about a second behind, passes them on (`SENSES.heardLateSec`). Esc stops. When VIBESLOP is fully built,
+**Publish** (P) waits beside **Play**. Publishing ends the run, so with every feature stamped P asks once, in a card just
+above the Publish button, and a second P while it shows publishes. With a feature still to stamp, P says which are
+missing.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
 make the partial games because one of the steps is to playtest them"):
@@ -256,15 +292,17 @@ The **Say box** is chat's bottom row and your mouth without a microphone. While 
 line in xQc's voice about what is on stream, and Enter says it. Each character buys a moment of talk.
 
 **The inbox** (`Inbox`, `xqc@gmail.com`). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
-Down move through the list, letters type a reply, Enter answers, and Backspace archives. Once a reply is begun,
-Backspace edits it. Mail brings money (Twitch payouts, sales), token credit, sponsor deals, noise and scams. (user,
-2026-12-15) "Twitch is the one paying us." What a mail pays scales with the channel: the sum it names is its written
-sum for 120,000 viewers, scaled to the viewers watching when it came (yesterday's average for the morning's mail). A
-scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad read: you start it
-from the deal line and talk the sponsor's line on stream for a few seconds, smiling if the deal says so. Others want a
-game kept on the frame for a stretch, or kept off it until midnight. The deal's tag on the frame's edge shows the
-game's share, and while it is short, the keys that meet it. A missed deal makes that sponsor quiet for a few
-days.
+Down move through the list, letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On
+a mail whose one answer is Archive, or a scam whose only other choice is its trap, Enter archives; a mail with a link
+worth clicking, such as the Morse code one, waits for the click or Backspace. An Enter the mail turns down, such as a
+sponsor's before its reply is typed, shakes the reply and says why in the mail ("Type the reply first: 23 letters to
+go."). Once a reply is begun, Backspace edits it. Mail brings money (Twitch payouts, sales), token credit, sponsor
+deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." What a mail pays scales with the channel: the
+sum it names is its written sum for 120,000 viewers, scaled to the viewers watching when it came (yesterday's average
+for the morning's mail). A scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad read: you
+start it from the deal line and talk the sponsor's line on stream for a few seconds, smiling if the deal says so. Others
+want a game kept on the frame for a stretch, or kept off it until midnight. The deal's tag on the frame's edge shows the
+game's share, and while it is short, the keys that meet it. A missed deal makes that sponsor quiet for a few days.
 
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by
 the end of the stream day it arrives in. One that arrives in the stream's last minute, or overnight, is due by the end
@@ -335,6 +373,30 @@ Every harness needs a Builder. The bench says when a card does nothing where it 
 arrangement will do, and **Dry run** (D) plays it through. On the bench, Left and Right pick a sleeve, Up, Down and
 Space cycle the cards that fit it, Backspace empties it, and Tab goes to the next harness.
 
+A job's seconds are one figure: its stages' work at the current speed. The bench's "A job 80 s" and the terminal's
+start line ("On the stove: one builder, one builder. 80 s") both read it (`workSec` in `sim/systems/agents/cards.ts`).
+The dry run lists the stages, which add up to it, then what a job averages waiting on your answer to a permission
+prompt, on a Judge's redos and on the Conductor's next ticket, and the total with those waits.
+
+**The levers.** Each control that sets the pace says, in one line under it, what it does to speed and to money, with the
+numbers the simulation runs on: **Fast** or **Regular** (its speed and its money a second), **Type** or **Mash**, the
+terminal count (each runs its own job: about as many more points as money a second, as far as the worker cap feeds them
+and your hands keep up; on a cap that runs one job's biggest stage at a time, the line says how much a second terminal
+adds, as the levers count it), the worker cap, and each card on the strap (its seconds and money a second, and what it
+does to the cards after it; the money is what its stage bills on that strap, the 10% to coordinate included when the
+strap has more than one stage or a swarm, and a Swarm's is a multiple of the next card's). When the pace runs past the
+season, the pace panel names the cheapest lever, or set of levers pulled together, that you can afford and that brings
+it inside: another terminal, fast mode, the Swarm run as SWARM IT, and the next rung of the worker cap ("Open a second
+terminal and turn on Fast: about day 14, a point costs 1.25×."). A set never carries a lever that adds no speed on top
+of the rest. Of those inside, one that leaves two days to spare comes before one that only just reaches the line, since
+one day's pace is a noisy sample. Then cheapest means what the rest of the build costs with it, its price included, so a
+lever at the same price a point comes first. You can afford it when its price and half a day of its tokens are within
+your balance (the day's income comes in as the day goes), and a day of its tokens within what is left and a day's
+income. Its button pulls what it can and opens the shop row of a part you buy. If nothing you can afford brings it
+inside, the panel names what comes closest. A change made on the bench shows as "With today's changes: about day N",
+measured against the desk the day's bench opened with, which a reload keeps (`ui/bench/levers.ts`,
+`ui/bench/opening.ts`).
+
 More workers make results faster and cost more for each point. (user, 2026-12-14) "if you use more like large agent
 workflows then you can get more results at the cost of less efficiency: faster results, less efficiency." A cap limits
 the workers running across all terminals, and a job that would pass it waits. A guest raises it while on call.
@@ -383,6 +445,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Tab, Shift+Tab | The next or the previous window. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
 | T | One call-out line, while Gacha Gamblor, Overlock or a playtest has your keys and you are playing it. While a guest's line is open there, T answers it instead, playing or not. |
+| P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature stamped it asks first; P again publishes. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: its line goes in the Say box and chat takes your keys. Type or mash it, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
@@ -521,7 +584,7 @@ In the browser, `window.streamer` drives the running game:
 | `streamer.getState()` | The live `GameState`. It is mutated in place. |
 | `streamer.act(action)` | Dispatch one action, then save, play the events' sounds and re-render. |
 | `streamer.refresh()` | Re-render after a script changed the state by hand. |
-| `streamer.toast({ title, tone, detail })` | Show a private toast. |
+| `streamer.toast({ title, tone, detail, near })` | Show a private toast; `near`, a selector, draws it just above that element while it is drawn. |
 | `streamer.senses.say(text)` | With `?speech=fake`, the fake recognizer hears `text`. |
 | `streamer.senses.status()` | Each sense's phase and the sentence it shows. |
 

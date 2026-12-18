@@ -10,6 +10,11 @@ export interface ToastInput {
   title: string
   detail?: string
   tone?: ToastTone
+  /**
+   * A selector for the element this toast is about: while it is drawn, the toast sits just above it instead of in the
+   * column (verify-teach-w3g-r2: P's publish question showed at the top of chat, 700 px from the Publish button).
+   */
+  near?: string
 }
 
 export interface Toast {
@@ -17,6 +22,7 @@ export interface Toast {
   title: string
   detail?: string
   tone: ToastTone
+  near?: string
 }
 
 export const TOAST_MS = 5000
@@ -32,7 +38,13 @@ const changed = (): void => {
 
 /** Show a toast. Any part of the game may call this. The oldest goes when a third arrives. */
 export function toast(t: ToastInput): void {
-  const one: Toast = { id: nextId++, title: t.title, tone: t.tone ?? 'info', ...(t.detail ? { detail: t.detail } : {}) }
+  const one: Toast = {
+    id: nextId++,
+    title: t.title,
+    tone: t.tone ?? 'info',
+    ...(t.detail ? { detail: t.detail } : {}),
+    ...(t.near ? { near: t.near } : {}),
+  }
   toasts = [...toasts, one].slice(-MAX_TOASTS)
   changed()
   for (const l of shown) l(one)

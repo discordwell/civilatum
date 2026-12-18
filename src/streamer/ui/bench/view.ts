@@ -3,11 +3,11 @@
 // change to a harness is an agents action, so a script builds harnesses the same way.
 import { FEATURES } from '../../builds'
 import type { FeatureId } from '../../builds'
-import { AGENTS, STRAPS, cardNotes, compile, unlockStatus } from '../../sim/systems/agents'
+import { AGENTS, STRAPS, cardNotes, compile, unlockStatus, workSec } from '../../sim/systems/agents'
 import type { Gauges } from '../../sim/systems/agents/measure'
 import type { CardKind, Harness, SlotCard, Stage } from '../../sim/systems/agents/types'
 import { complete, featureOpen, riskWord, starsOf } from '../../sim/systems/build'
-import type { PresetSlot } from '../../sim/systems/desk/types'
+import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { Action, GameState } from '../../sim/types'
 
 /** Every card, in the binder's order: the ones a strap's sleeves take, then the head ring's. */
@@ -39,25 +39,45 @@ export function sleeves(h: Harness): Sleeve[] {
 const pct = (x: number): number => Math.round(100 * x)
 
 /**
- * A job's seconds as the dry run and the gauges show them: each stage's work at this speed, then what a job averages
- * waiting on a permission prompt's answer, on the Judge's redos and on the Conductor's next ticket (a wait under half a
- * second shows as none). The total is the sum of the parts shown, so they add up. Regression (verify-shell-w3e-r1): the
- * dry run read BUILD 20 s and BUILD 20 s, then "COOK IT done 50 s", the 10 s waiting on Y/N shown nowhere.
+ * A job's seconds as the bench shows them. `work` is the job's work at this speed, the one figure the terminal's start
+ * line also prints (agents workSec); the stages' seconds add up to it. Then what a job averages waiting on a permission
+ * prompt's answer, on the Judge's redos and on the Conductor's next ticket (a wait under half a second shows as none),
+ * and the total of all of them. Regressions: (verify-shell-w3e-r1) the dry run read BUILD 20 s and BUILD 20 s, then
+ * "COOK IT done 50 s", the 10 s waiting on Y/N shown nowhere; (play-w3f) the bench said "A job 90 s", waits included,
+ * and the terminal "80 s" for the same job.
  */
 export interface JobTime {
   stages: number[]
+  work: number
   ask: number
   redo: number
   gap: number
   total: number
 }
 
+/** Whole numbers that add up to `total`: each part rounded down, the rest to the largest remainders. */
+function wholeParts(parts: readonly number[], total: number): number[] {
+  const out = parts.map(Math.floor)
+  let missing = total - out.reduce((a, b) => a + b, 0)
+  const order = parts.map((_, i) => i).sort((i, j) => parts[j]! - out[j]! - (parts[i]! - out[i]!))
+  for (const i of order) {
+    if (missing <= 0) break
+    out[i]!++
+    missing--
+  }
+  return out
+}
+
 export function jobTime(h: Harness, g: Pick<Gauges, 'askSec' | 'redoSec' | 'gapSec'>, fast: boolean): JobTime {
   const speed = fast ? AGENTS.fastSpeed : 1
-  const stages = compile(h).map((st) => Math.round(st.sec / speed))
+  const work = Math.round(workSec(h, fast))
+  const stages = wholeParts(
+    compile(h).map((st) => st.sec / speed),
+    work,
+  )
   const shown = (x: number): number => (x < 0.5 ? 0 : Math.round(x))
   const [ask, redo, gap] = [shown(g.askSec), shown(g.redoSec), shown(g.gapSec)]
-  return { stages, ask, redo, gap, total: stages.reduce((a, b) => a + b, 0) + ask + redo + gap }
+  return { stages, work, ask, redo, gap, total: work + ask + redo + gap }
 }
 
 /**
@@ -152,6 +172,31 @@ export function benchKey(key: string, shift: boolean, s: GameState, at: BenchAt)
   const card = choices[(i + (key === 'ArrowUp' ? choices.length - 1 : 1)) % choices.length]!
   return { do: 'act', action: { type: 'agents/slot', harness, slot: at.sleeve, card } }
 }
+
+/**
+ * Bring terminals into view that the bench just opened, or that a layout it just put up does not name: each minimized
+ * one joins the window of the first terminal in view as a tab, and the pane that had focus keeps it. The desk minimizes
+ * a new pane it has no room for, and the usual layouts name only claude 1 (verify-teach-w3g-r1: the bench's lever
+ * opened claude 2, and the stream started with it minimized, reachable only through the top bar's "+2"). A terminal a
+ * saved layout keeps minimized on purpose is the player's choice and stays.
+ */
+export function showTerminals(s: GameState, panes: readonly PaneId[]): Action[] {
+  const d = s.desk
+  const into = d.windows.find((w) => !w.minimized && w.tabs.some((p) => p.startsWith('term:')))
+  const hidden = panes.filter((p) => d.windows.some((w) => w.minimized && w.tabs.includes(p)))
+  if (!into || hidden.length === 0) return []
+  const tabs: Action[] = hidden.map((pane) => ({ type: 'desk/tab', pane, into: into.id }))
+  // The terminal dropped in takes the window's front, where its name shows (a tab behind shows only its icon), and the
+  // keys with it; keys that were in another window go back there.
+  const away = !into.tabs.includes(d.focus)
+  return away ? [...tabs, { type: 'desk/focus', pane: d.focus }] : tabs
+}
+
+/** The terminals a layout does not name: the desk put them where it found room, or minimized them. */
+export const terminalsLeftOut = (s: GameState, layout: DeskLayout): PaneId[] =>
+  s.agents.terminals
+    .map((t): PaneId => `term:${t.id}`)
+    .filter((p) => !layout.windows.some((w) => w.tabs.includes(p)))
 
 /**
  * What a click on a terminal number does: open terminals until there are `n`, or close idle ones from the last until

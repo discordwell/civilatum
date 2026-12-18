@@ -95,11 +95,29 @@ export function compile(h: Harness): Stage[] {
   return out
 }
 
+/**
+ * A job's work seconds at this speed: its stages' work, before any wait on the player (a permission prompt's answer),
+ * a Judge's redo or a slam. The terminal's start line ("80 s") and the bench's "A job" read this one figure.
+ * Regression (play-w3f): the bench said "A job 90 s", the average waits included, and the terminal "80 s".
+ */
+export const workSec = (h: Harness, fast: boolean): number =>
+  compile(h).reduce((a, st) => a + st.sec, 0) / (fast ? AGENTS.fastSpeed : 1)
+
 /** What a harness needs to run: at least one Builder (harness.md 3). */
 export const runnable = (h: Harness): boolean => compile(h).some((st) => st.kind === 'build')
 
 /** The most agents any of its stages asks for: the bench says "needs 9 agents". */
 export const peakAgents = (h: Harness): number => Math.max(1, ...compile(h).map((st) => st.agents))
+
+/**
+ * Whether a harness's jobs coordinate: more than one stage, or a stage of several agents. Every stage of such a job
+ * bills AGENTS.overhead more (economy.md's 10% to coordinate), as a job's `overhead`, harnessBurn() and the gauges
+ * bill it. The bench's card lines read it, so a Planner's price on the strap is what its stage bills.
+ */
+export function coordinated(h: Harness): boolean {
+  const stages = compile(h)
+  return stages.length > 1 || stages.some((st) => st.agents > 1)
+}
 
 /**
  * For each sleeve, why the card there does nothing (harness.md 3: the bench allows useless placements and says so),

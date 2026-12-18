@@ -3,24 +3,29 @@
 import { useMemo } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
-import { DAY_RECEIPT } from '../../content/screens'
+import { DAY_RECEIPT, LEVER_TEXT, PACE_TEXT } from '../../content/screens'
 import { STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
 import { TOTAL_POINTS } from '../../sim/systems/build'
-import type { PresetSlot } from '../../sim/systems/desk/types'
+import type { PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
-import type { GameState } from '../../sim/types'
+import type { Action, GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { Thumb } from '../live/TopBar'
 import { amountOf, dayReceipt } from '../receipt'
-import { act, refusedSave } from '../store'
+import { act, getState, refusedSave } from '../store'
 import type { Refused } from '../store'
 import { Card } from './Card'
+import { advice, capLine, idleGachaLines, leverLine, setupOf, termsLine, todayLine } from './levers'
+import type { Lever, Setup } from './levers'
+import { forecast, paceDayLine, paceWordText, seasonLine } from './pace'
 import type { BenchSection } from './sections'
-import { CARD_ORDER, cardStatus, goals, jobTime, terminalsTo } from './view'
+import { CARD_ORDER, cardStatus, goals, jobTime, showTerminals, terminalsLeftOut, terminalsTo } from './view'
 
 const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
+const fillIn = (t: string, v: Record<string, string | number>): string =>
+  t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
 const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(5 - n)
 
 /**
@@ -64,6 +69,77 @@ export function GoalNote({ s }: { s: GameState }) {
   )
 }
 
+/**
+ * Where the run is heading at yesterday's pace, said against the season (play-w3f: a careful new player made 2% of the
+ * game a day for three days and nothing said the pace was behind). Nothing on day 1, which has no yesterday.
+ */
+export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup }) {
+  const f = forecast(s)
+  if (!f) return null
+  const b = s.build.yesterday
+  const was = b ? Math.max(0, s.build.points - b.points) : s.build.points
+  const tip = advice(s, from)
+  const lever = tip?.lever ?? tip?.closest ?? null
+  return (
+    <section className={`bn-panel bn-pace ${f.word}`} aria-label="The pace" data-pace={f.word}>
+      <h2>
+        {PACE_TEXT.title}
+        <span className="bn-pace-word">{paceWordText(f.word)}</span>
+      </h2>
+      <p className="bn-pace-day">{paceDayLine(s, f)}</p>
+      <p className="bn-pace-season">
+        {!f.built && `${seasonLine()} `}
+        <span>{fillIn(PACE_TEXT.yesterday, { from: pct(was), to: pct(s.build.points) })}</span>
+      </p>
+      {tip?.today && (
+        <p className={`bn-pace-today ${tip.today.word}`} data-today={tip.today.word}>
+          {todayLine(tip.today)}
+        </p>
+      )}
+      {lever && (
+        <div className="bn-pace-lever" data-lever={lever.id}>
+          <small>{tip?.lever ? LEVER_TEXT.inside : LEVER_TEXT.closest}</small>
+          <LeverButton lever={lever} />
+        </div>
+      )}
+    </section>
+  )
+}
+
+/**
+ * Bench actions that may open terminals: done, then each terminal they opened is brought into view (showTerminals), so
+ * the one a lever or the + just opened does not go live minimized.
+ */
+export function openOnBench(actions: readonly Action[]): void {
+  const known = new Set(getState().agents.terminals.map((t) => t.id))
+  actions.forEach(act)
+  const s = getState()
+  const opened = s.agents.terminals.filter((t) => !known.has(t.id)).map((t): PaneId => `term:${t.id}`)
+  showTerminals(s, opened).forEach(act)
+}
+
+/** A layout picked on the bench (its thumbnail, or keys 1 to 4), with any terminal it leaves out brought into view. */
+export function pickOnBench(slot: PresetSlot): void {
+  const layout = getState().desk.presets[slot]
+  if (!layout) return
+  act({ type: 'desk/preset', slot })
+  const s = getState()
+  showTerminals(s, terminalsLeftOut(s, layout)).forEach(act)
+}
+
+/** The lever to pull: a button that pulls what it can, and takes you to the shop row of a part that is bought. */
+function LeverButton({ lever }: { lever: Lever }) {
+  const pull = (): void => {
+    openOnBench(lever.act)
+    if (lever.shop) railJump('shop', lever.shop)
+  }
+  return (
+    <button className={`bn-lever-go ${lever.word}`} onClick={pull}>
+      {leverLine(lever)}
+    </button>
+  )
+}
+
 /** Why the new run's first bench is not the run the player left: said once, where yesterday would be. */
 const refusedLine = (r: Refused): string => {
   if (r.reason === 'corrupt') return 'Your saved run could not be read. A new run starts here.'
@@ -90,20 +166,18 @@ export function Yesterday({ s }: { s: GameState }) {
       </section>
     )
   }
-  // Yesterday's money is yesterday's receipt, line for line: the night summary printed the same slip.
+  // Yesterday's money is yesterday's receipt, line for line: the night summary printed the same slip. The peak sits in
+  // the heading and the playtests in one line under the slip, so the panel fits under the pace and its advice
+  // (verify-teach-w3g-r2: as two rows of their own they pushed the slip's TOKENS and NET below the column's fold).
   const r = dayReceipt(m, s.clock.day - 1)
-  const from = Math.max(0, s.build.points - b.points)
   return (
     <section className="bn-panel bn-yday">
-      <h2>Yesterday</h2>
-      <dl>
-        <div>
-          <dt>Peak</dt>
-          <dd>
-            {fmtInt(a.peakViewers)} <small>viewers</small>
-          </dd>
-        </div>
-      </dl>
+      <h2>
+        Yesterday
+        <span className="bn-yday-peak">
+          Peak <b>{fmtInt(a.peakViewers)}</b> viewers
+        </span>
+      </h2>
       <ul className="bn-slip" aria-label="Yesterday's receipt">
         {r.lines.map((l) => (
           <li key={l.label} className={l.amount < 0 ? 'down' : ''}>
@@ -116,21 +190,11 @@ export function Yesterday({ s }: { s: GameState }) {
           <span>{fmtMoney(Math.round(r.net))}</span>
         </li>
       </ul>
-      <dl>
-        <div>
-          <dt>VIBESLOP</dt>
-          <dd>
-            {pct(from)} <small>to</small> {pct(s.build.points)}
-          </dd>
-        </div>
-        <div>
-          <dt>Playtests</dt>
-          <dd>
-            {b.filed} <small>{b.filed === 1 ? 'bug filed' : 'bugs filed'}</small> {b.stamped}{' '}
-            <small>{b.stamped === 1 ? 'feature stamped' : 'features stamped'}</small>
-          </dd>
-        </div>
-      </dl>
+      <p className="bn-yday-tests">
+        {'Playtests: '}
+        <b>{b.filed}</b> {b.filed === 1 ? 'bug filed' : 'bugs filed'}, <b>{b.stamped}</b>{' '}
+        {b.stamped === 1 ? 'feature stamped' : 'features stamped'}
+      </p>
       {b.tierTo > b.tierFrom && <p className="bn-dim">{`New build: ${TIERS[b.tierTo]!.title}.`}</p>}
     </section>
   )
@@ -207,7 +271,7 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
         </div>
       ))}
       <p className={`bn-job${need > cap ? ' warn' : ''}`}>
-        <span>{`A job ${jobTime(h, g, s.agents.fast).total} s · ${need} of ${cap} agents`}</span>
+        <span>{`A job ${jobTime(h, g, s.agents.fast).work} s · ${need} of ${cap} agents`}</span>
         {fresh && (
           <span className="bn-new">
             {`New project: every point counts ${fresh.boost}× until ${TIERS[1]!.title}, ` +
@@ -289,10 +353,10 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
           <b>{strap.name}</b>
           <small>{`${strap.slots} sleeves${strap.head ? ', head ring' : ''}`}</small>
         </div>
-        <div className="bn-gear">
+        <div className="bn-gear cap">
           <span className="bn-cap">{workerCap(s)}</span>
           <b>Worker cap</b>
-          <small>agents at once</small>
+          <small>{capLine(s)}</small>
         </div>
       </div>
     </section>
@@ -323,68 +387,83 @@ export function railJump(section: string, row?: string): void {
 }
 
 /**
+ * The rail's own top section, the layout to go live with and the terminals, as the jump bar names it: by the panel with
+ * the + a player comes back for, not "Go live", the red button's name a few centimetres above it (verify-teach-w3g-r1).
+ */
+const RAIL_TOP: Pick<BenchSection, 'name' | 'title' | 'badge'> = { name: 'live', title: 'Terminals' }
+
+/**
  * The rail: the layout to go live with, how many terminals, and the sections other units add. Its foot is a bar that
- * names every section, always in view, so what sits below the fold can be found and reached with one click. The bar
- * sits under the scrolling part, not over it, so no row is ever under the bar (verify-shell-w3e-r2: after a jump to
- * the shop the last Buy button lay under it, and a click there hit the bar).
+ * names every section, always in view, so what sits below the fold can be found and reached with one click, and so can
+ * the rail's own top once a jump has scrolled it away (play-w3f). The bar sits under the scrolling part, not over it,
+ * so no row is ever under the bar (verify-shell-w3e-r2: after a jump to the shop the last Buy button lay under it, and
+ * a click there hit the bar).
  */
 export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSection[] }) {
-  const pick = (slot: PresetSlot): void => {
-    if (s.desk.presets[slot]) act({ type: 'desk/preset', slot })
-  }
   const terms = s.agents.terminals
-  const idle = [...terms].reverse().find((t) => !t.job && !t.auto)
+  const idleTerm = [...terms].reverse().find((t) => !t.job && !t.auto)
+  const idle = idleGachaLines(s)
   return (
     <aside className="bn-rail">
       <div className="bn-rail-scroll">
-        <section className="bn-panel">
-          <h2>Go live with</h2>
-          <div className="bn-layouts">
-            {s.desk.presets.map((layout, i) => (
+        {/* The layout and the terminals, together at the rail's top: the jump bar's first tab brings them back
+            (play-w3f: after the Gear check or Shop tab they were out of view with no tab back). */}
+        <div className="bn-rail-live" data-section={RAIL_TOP.name}>
+          <section className="bn-panel">
+            <h2>Go live with</h2>
+            <div className="bn-layouts">
+              {s.desk.presets.map((layout, i) => (
+                <button
+                  key={i}
+                  className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
+                  onClick={() => pickOnBench(i as PresetSlot)}
+                  disabled={!layout}
+                >
+                  {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
+                  <kbd className="sm-key">{i + 1}</kbd>
+                </button>
+              ))}
+            </div>
+            {idle && (
+              <p className="bn-idle-gacha" role="status">
+                {idle[0]} <b>{idle[1]}</b>
+              </p>
+            )}
+          </section>
+          <section className="bn-panel bn-terms">
+            <h2>Terminals</h2>
+            <div className="bn-term-row" role="group" aria-label="How many terminals">
+              {/* A number sets the count (play-w3d: they looked like buttons and did nothing). */}
+              {[1, 2, 3, 4].map((n) => (
+                <button
+                  key={n}
+                  className={`bn-term${n <= terms.length ? ' on' : ''}`}
+                  aria-pressed={n === terms.length}
+                  onClick={() => openOnBench(terminalsTo(s, n))}
+                >
+                  {n}
+                </button>
+              ))}
               <button
-                key={i}
-                className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
-                onClick={() => pick(i as PresetSlot)}
-                disabled={!layout}
+                className="bn-term-step less"
+                onClick={() => idleTerm && terms.length > 1 && act({ type: 'agents/close', term: idleTerm.id })}
+                disabled={!idleTerm || terms.length <= 1}
+                aria-label="One terminal fewer"
               >
-                {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
-                <kbd className="sm-key">{i + 1}</kbd>
+                −
               </button>
-            ))}
-          </div>
-        </section>
-        <section className="bn-panel bn-terms">
-          <h2>Terminals</h2>
-          <div className="bn-term-row" role="group" aria-label="How many terminals">
-            {/* A number sets the count (play-w3d: they looked like buttons and did nothing). */}
-            {[1, 2, 3, 4].map((n) => (
               <button
-                key={n}
-                className={`bn-term${n <= terms.length ? ' on' : ''}`}
-                aria-pressed={n === terms.length}
-                onClick={() => terminalsTo(s, n).forEach(act)}
+                className="bn-term-step"
+                onClick={() => openOnBench([{ type: 'agents/open' }])}
+                disabled={terms.length >= 4}
+                aria-label="Another terminal"
               >
-                {n}
+                +
               </button>
-            ))}
-            <button
-              className="bn-term-step less"
-              onClick={() => idle && terms.length > 1 && act({ type: 'agents/close', term: idle.id })}
-              disabled={!idle || terms.length <= 1}
-              aria-label="One terminal fewer"
-            >
-              −
-            </button>
-            <button
-              className="bn-term-step"
-              onClick={() => act({ type: 'agents/open' })}
-              disabled={terms.length >= 4}
-              aria-label="Another terminal"
-            >
-              +
-            </button>
-          </div>
-        </section>
+            </div>
+            <p className="bn-lever-line">{termsLine(s)}</p>
+          </section>
+        </div>
         {sections.map(({ name, title, Section }) => (
           <section key={name} className="bn-panel bn-section" data-section={name}>
             <h2>{title}</h2>
@@ -394,7 +473,7 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
       </div>
       {sections.length > 0 && (
         <nav className="bn-rail-jump" aria-label="Jump to">
-          {sections.map(({ name, title, badge }) => {
+          {[RAIL_TOP, ...sections].map(({ name, title, badge }) => {
             const b = badge?.(s) ?? null
             return (
               <button key={name} onClick={() => railJump(name)} data-jump={name}>

@@ -1,9 +1,11 @@
 // Over the live screen while paused. The bench, the night summary and the endings have screens of their own
 // (ui/bench/BenchScreen.tsx, SummaryScreen.tsx, EndingScreen.tsx).
+import { useState } from 'react'
 import { clockLabel } from '../../sim/systems/clock'
 import type { SensesConfig } from '../../sim/systems/senses/types'
 import type { GameState } from '../../sim/types'
 import { act, resumedFrom } from '../store'
+import { FrontLink, NewRunButton } from './RunMenu'
 import './screens.css'
 
 /** The devices a config has on, in words: 'microphone', 'camera', 'microphone and camera'; null for none. */
@@ -17,6 +19,7 @@ export function devicesOn(c: SensesConfig): string | null {
  * it left, and says so; a microphone or camera that was on stays off until the player turns it on again.
  */
 export function Paused({ s }: { s: GameState }) {
+  const [asking, setAsking] = useState(false)
   const back = resumedFrom(s)
   const now = s.senses.config
   // What was on before the page went, while it is still off.
@@ -42,11 +45,16 @@ export function Paused({ s }: { s: GameState }) {
         )}
         <div className="sm-row">
           <button className="sm-btn" onClick={() => act({ type: 'clock/pause', paused: false })}>
-            Resume <kbd className="sm-key">Esc</kbd>
+            {/* While New run asks, Esc answers it ("Keep it"), so only that button shows the key. */}
+            Resume {!asking && <kbd className="sm-key">Esc</kbd>}
           </button>
           <button className="sm-btn" onClick={() => act({ type: 'clock/endStream' })}>
             End the stream
           </button>
+        </div>
+        <div className="sm-row sm-run-row">
+          <NewRunButton day={s.clock.day} onAsking={setAsking} />
+          <FrontLink />
         </div>
       </div>
     </div>

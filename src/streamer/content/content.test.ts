@@ -49,6 +49,17 @@ describe('the mail', () => {
     }
   })
 
+  // play-w3f and verify-teach-w3g-r2: mail that can come to any player thanked them for fast mode, refunded their
+  // swarms, counted their "swarm"s and their SWARM IT casts, and they had used none of it. A mail on swarms or fast
+  // mode never says the player did something; one that a player's own act sends (a trigger) may.
+  it('never tells a player they swarmed or used fast mode', () => {
+    const did = /\byou (said|cast|used|ran|turned|kept|swarmed|zerged)\b/i
+    for (const m of MAILS) {
+      const text = `${m.subject} ${m.body}`
+      if (!m.trigger && /swarm|zerg|fast mode/i.test(text)) expect(text, m.id).not.toMatch(did)
+    }
+  })
+
   it('gives every respond choice a reply to type, and every decoy nothing to gain', () => {
     for (const m of MAILS)
       for (const c of m.choices) {
