@@ -57,6 +57,23 @@ describe('the line under the needle', () => {
     expect(onAir(s.desk).share.terminal).toBeGreaterThan(0.9)
   })
 
+  // verify-day1-w3h-r1: Claude Auto-Spin dropping a ball a second, keys in a terminal, and the line said the machine idled.
+  it('never calls a machine that Claude Auto-Spin plays idle, and names a key that makes talk for nobody talking', () => {
+    const s = newGame(1)
+    s.money.balance = 50_000
+    act(s, { type: 'mods/buy', id: 'autoSpin' })
+    goLive(s)
+    act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'gacha/auto', on: true })
+    playSec(s, 40, play)
+    act(s, { type: 'desk/focus', pane: 'term:1' }) // Alt+4
+    playSec(s, 6)
+    const w = interestWhy(s)!
+    expect(w).toMatchObject({ kind: 'quiet', hands: 'terminal' })
+    const said = whySaid(s, w)
+    expect(said.words).not.toMatch(/idle/)
+    expect(said).toEqual({ words: WHY_TEXT.typingQuiet, keys: [altCap(1)], fix: WHY_TEXT.fix.say })
+  })
+
   it('holds a line a few seconds, and changes only to a reason that lasts', () => {
     const a: WhySaid = { words: 'a', keys: [], fix: 'x' }
     const b: WhySaid = { words: 'b', keys: [], fix: 'y' }

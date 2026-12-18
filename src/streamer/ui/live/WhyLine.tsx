@@ -34,10 +34,13 @@ export function whySaid(s: GameState, w: Why): WhySaid {
   const camera = s.senses.config.camera
   // Alt+Enter puts the terminal that has the keys on stream, or fills the stream with it, when the router says so.
   const enter = w.hands === 'terminal' && airKeys(s).some((k) => k.key === '↵')
-  const game = w.main === 'gacha' || w.main === 'overlock' || w.main === 'roblox'
-  // Typing with a game on stream: the machine stops and nobody talks, whichever of the two the audience feels first;
-  // measured, the code on stream loses least (content/screens.ts WHY_TEXT).
-  if (enter && game && (w.kind === 'idle' || w.kind === 'quiet' || w.kind === 'better') && !w.broke)
+  // A game that stops while the keys type: Gacha Gamblor spun by hand, Overlock played by hand. Claude Auto-Spin and
+  // the autopilot play on (verify-day1-w3h-r1: "Gacha Gamblor idle while you type" over a ball a second).
+  const i = s.audience.inputs
+  const stops = (w.main === 'gacha' && !i.gacha.auto) || (w.main === 'overlock' && !i.overlock.autopilot)
+  // Typing with such a game on stream: the machine stops and nobody talks, whichever of the two the audience feels
+  // first; measured, the code on stream loses least (content/screens.ts WHY_TEXT).
+  if (enter && stops && (w.kind === 'idle' || w.kind === 'quiet' || w.kind === 'better') && !w.broke)
     return { words: fill(T.typing, { game: nameOf(s, w.main) }), keys: [altCap('↵')], fix: F.code }
   switch (w.kind) {
     case 'idle':
@@ -51,7 +54,8 @@ export function whySaid(s: GameState, w: Why): WhySaid {
       return { words: T.empty, keys: [altCap(PANE_KEY.gacha)], fix: F.gacha }
     case 'quiet':
       if (mic) return { words: w.hands === 'terminal' ? T.typingQuiet : T.quiet, keys: [], fix: F.speak }
-      if (w.hands === 'terminal') return { words: T.typingQuiet, keys: ['='], fix: F.grin }
+      // The keys type in a terminal, so T is a letter there: a Say line from chat is the talk in reach.
+      if (w.hands === 'terminal') return { words: T.typingQuiet, keys: [altCap(PANE_KEY.chat)], fix: F.say }
       if (w.hands === 'game') return { words: T.quiet, keys: ['T'], fix: F.callout }
       return { words: T.quiet, keys: [altCap(PANE_KEY.chat)], fix: F.say }
     case 'bored':
