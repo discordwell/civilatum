@@ -32,6 +32,18 @@ describe("a deal's tag", () => {
     expect(tag(dealOn(def))).toContain(MAIL_BY_ID[def]!.from.name)
   })
 
+  // play-first10: "Talk it on stream" named no key, and a keys player did not know where to talk it.
+  it('names the key that talks the read, from where the keys are', () => {
+    const s = dealOn('juicer-energy')
+    dispatch(s, { type: 'inbox/adRead' })
+    step(s, TICK_SEC)
+    expect(tag(s)).toMatch(/or\s+Alt 1\s+then type it/)
+    dispatch(s, { type: 'desk/focus', pane: 'chat' })
+    expect(tag(s)).toMatch(/type it, then\s+↵/)
+    dispatch(s, { type: 'desk/show', pane: 'gacha' })
+    expect(tag(s)).toMatch(/T\s+while you play/)
+  })
+
   it('says a read must smile before the click, and while it is read, whether the face smiles now', () => {
     const s = dealOn('flexframe')
     expect(tag(s)).toContain('Read it smiling')

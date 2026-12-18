@@ -295,9 +295,11 @@ worth clicking, such as the Morse code one, waits for the click or Backspace. An
 sponsor's before its reply is typed, shakes the reply and says why in the mail ("Type the reply first: 23 letters to
 go."). Once a reply is begun, Backspace edits it. Mail brings money (Twitch payouts, sales), token credit, sponsor
 deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." A sponsor's deal attaches a string. Some deals
-want an ad read: you start it from the deal line and talk the sponsor's line on stream for a few seconds, smiling if the
-deal says so. Others want a game kept on the frame for a stretch, or kept off it until midnight. The deal's tag on the
-frame's edge shows the game's share, and while it is short, the keys that meet it. A missed deal makes that sponsor
+want an ad read: a click anywhere on the deal line starts it, and you talk the sponsor's line on stream for a few
+seconds, smiling if the deal says so; the line names the key that talks it from where your keys are (Alt+1 and type, Enter
+in the Say box, or T in a game). Others want a game kept on the frame for a stretch, or kept off it until midnight. The
+deal's tag sits just inside the frame's bottom edge and shows the game's share, and while it is short, the keys that
+meet it. A missed deal makes that sponsor
 quiet for a few days.
 
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by

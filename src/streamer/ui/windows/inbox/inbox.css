@@ -607,6 +607,16 @@
 .sm-deal .what {
   min-width: 0;
 }
+.sm-deal.go {
+  cursor: pointer;
+}
+.sm-deal .how {
+  flex: none;
+  white-space: nowrap;
+}
+.sm-deal .how .sm-key {
+  margin: 0 2px;
+}
 .sm-deal .left {
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
