@@ -6,6 +6,7 @@ import { INBOX } from '../../../sim/systems/inbox'
 import type { Deal } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
 import type { PaneId } from '../../../sim/systems/desk/types'
+import { zoneToMeet } from '../../desk/AirHint'
 import { fmtMoney, fmtTimer } from '../../format'
 import { altCap, keyCap } from '../../KeyCap'
 import { prefillSay } from '../../say'
@@ -30,13 +31,13 @@ const PANE_OF: Record<DealSource, PaneId> = { gacha: 'gacha', overlock: 'overloc
 
 /**
  * What meets a deal that is short (play-w3f: the tracker read "45% (needs 50%)" and nothing more): the source's key,
- * then the half of the frame that is its share, or the whole frame for more.
+ * then the half of the frame the frame's own hint offers it, or the whole frame when no half meets the share.
  */
-function meetBy(source: DealSource, share: number): string {
-  const half = share <= 0.5
-  return (half ? AD_TEXT.shortHalf : AD_TEXT.shortFill)
+function meetBy(s: GameState, source: DealSource, share: number): string {
+  const zone = zoneToMeet(s, PANE_OF[source], source, share)
+  return (zone === '↵' ? AD_TEXT.shortFill : AD_TEXT.shortHalf)
     .replace('{key}', keyCap(PANE_OF[source]))
-    .replace('{zone}', altCap(half ? '←' : '↵'))
+    .replace('{zone}', altCap(zone))
 }
 
 /** How far along a deal is, 0..1. */
@@ -97,7 +98,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
           {def.from.name} · {SOURCE_NAME[deal.source]} at {share}% (needs {need}%) · {Math.floor(deal.run)}/
           {deal.seconds} s · {pays}
         </span>
-        {short && <span className="warn">{meetBy(deal.source, deal.share)}</span>}
+        {short && <span className="warn">{meetBy(s, deal.source, deal.share)}</span>}
         {waiting && <span className="left">start within {fmtTimer(deal.startBy - now)}</span>}
         {bar}
       </span>

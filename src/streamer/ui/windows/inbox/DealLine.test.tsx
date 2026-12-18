@@ -6,6 +6,7 @@ import { createGame, dispatch, step } from '../../../sim/core'
 import { deliver } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { TICK_SEC } from '../../../sim/types'
+import { shellKey } from '../../keys'
 import { DealLine } from './DealLine'
 
 /** Live, a sponsor's mail taken: its deal is on. */
@@ -58,6 +59,32 @@ describe("an on-air deal's tag", () => {
     dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
     step(s, TICK_SEC)
     expect(tag(s)).toContain('Overlock at 0% (needs 50%)')
-    expect(tag(s)).toMatch(/(⌥|Alt )3 then (⌥|Alt )← takes half/)
+    expect(tag(s)).toMatch(/(⌥|Alt )3 then (⌥|Alt )↑ takes half/)
+  })
+
+  // Regression (verify-playfix-w3g-r1): the tag always said "then Alt+Left", and the 6-column frame's left half is too
+  // narrow for Overlock: the game refused the key the tag named. The keys named now are the frame hint's, and they work.
+  it.each([
+    ['hypergrip', 'Overlock', 'fill'],
+    ['hypergrip', 'Overlock', 'left'],
+    ['throne-seat', 'Gacha Gamblor', 'fill'],
+    ['throne-seat', 'Gacha Gamblor', 'right'],
+    ['keykrush', 'A terminal', 'off'],
+  ] as const)('%s (%s): the keys the short tag names meet the deal, code at %s', (def, name, code) => {
+    const s = dealOn(def)
+    if (code !== 'off') dispatch(s, { type: 'desk/air', pane: 'term:1', zone: code })
+    else dispatch(s, { type: 'desk/show', pane: 'gacha' })
+    step(s, TICK_SEC)
+    const said = tag(s)
+    expect(said).toContain(`${name} at`)
+    const keys = /(?:⌥|Alt )(\d) then (?:⌥|Alt )(←|↑|↵)/.exec(said)
+    expect(keys, said).not.toBeNull()
+    s.outbox = []
+    const codes = [`Digit${keys![1]}`, { '←': 'ArrowLeft', '↑': 'ArrowUp', '↵': 'Enter' }[keys![2] as '←' | '↑' | '↵']]
+    for (const c of codes) for (const a of shellKey({ code: c, key: c, alt: true }, s) ?? []) dispatch(s, a)
+    expect(s.outbox.filter((e) => e.type === 'desk/refused')).toEqual([])
+    step(s, TICK_SEC)
+    const deal = s.inbox.deals[0]!
+    expect(deal.kind === 'onAir' && s.audience.share[deal.source] >= deal.share, `${said} -> ${tag(s)}`).toBe(true)
   })
 })
