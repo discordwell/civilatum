@@ -280,6 +280,32 @@ describe('the bench by mouse', () => {
     }
   })
 
+  // Regression (verify-tidysim-w3f-r1): day 1's bench read 0.6 pts/s and $20.25 a point, while its first job made
+  // 204 points in about 90 s: a new project's points count AGENTS.greenfield times until CAR GAME (1).
+  it("shows a new project's points as its jobs will make them, and says until when", () => {
+    const s = newGame(3)
+    const h = s.agents.harnesses[0]!
+    function Shown() {
+      return <Gauges s={s} h={h} m={useGauges(s, h)} />
+    }
+    const read = () => {
+      const text = renderToStaticMarkup(<Shown />).replace(/<[^>]+>/g, ' ')
+      const speed = Number(/Speed +([\d.]+) pts\/s/.exec(text)![1])
+      const cost = Number(/Cost +\$([\d.]+) a point/.exec(text)![1])
+      return { text, speed, cost, job: /A job \d+ s/.exec(text)![0] }
+    }
+    const fresh = read()
+    expect(fresh.text).toContain('New project: every point counts 3× until CAR GAME (1), 300 points to go.')
+    buildTo(s, 250)
+    expect(read().text).toContain('until CAR GAME (1), 50 points to go.')
+    buildTo(s, 300)
+    const past = read()
+    expect(past.text).not.toContain('New project')
+    expect(fresh.speed).toBeCloseTo(3 * past.speed, 0)
+    expect(fresh.cost).toBeCloseTo(past.cost / 3, 1)
+    expect(fresh.job).toBe(past.job) // a job takes as long: its points count more
+  })
+
   // Regression (play-w3d, 2026-12-17): the terminal numbers 1 to 4 looked like buttons and did nothing.
   it('sets how many terminals there are by their numbers', () => {
     const s = fixtureState('bench')

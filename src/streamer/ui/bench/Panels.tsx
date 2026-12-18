@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
 import { DAY_RECEIPT } from '../../content/screens'
-import { STRAPS, UNLOCKS, compile, gauges, lockLabel, peakAgents, RAW } from '../../sim/systems/agents'
+import { STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
 import { TOTAL_POINTS } from '../../sim/systems/build'
@@ -151,14 +151,19 @@ export interface Measured {
   raw: GaugeReadout
 }
 
-/** 400 seeded jobs of the strap and of a raw prompt, in today's mode (a few milliseconds), kept per arrangement. */
+/**
+ * 400 seeded jobs of the strap and of a raw prompt, in today's mode (a few milliseconds), kept per arrangement. Under
+ * the first playable build they count a new project's points as its jobs will. Regression (verify-tidysim-w3f-r1):
+ * day 1's bench read 0.6 pts/s and $20.25 a point while its first job made 204 points in 90 s.
+ */
 export function useGauges(s: GameState, h: Harness): Measured {
   const a = s.agents
   const price = tokenPrice(s)
   const cap = workerCap(s)
-  const key = `${h.head}|${h.slots.join()}|${a.fast}|${price}|${cap}|${a.strap}|${a.cards.length}`
+  const boost = newProject(s)?.boost ?? 1
+  const key = `${h.head}|${h.slots.join()}|${a.fast}|${price}|${cap}|${a.strap}|${a.cards.length}|${boost}`
   return useMemo(() => {
-    const opts = { fast: a.fast, price, cap }
+    const opts = { fast: a.fast, price, cap, boost }
     const conductor = h.head && a.cards.includes('conductor') && STRAPS[a.strap].head
     return { g: gauges(h, { ...opts, conductor }), raw: gauges(RAW, opts) }
   }, [key]) // the key names everything the gauges read
@@ -187,6 +192,7 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
     },
   ]
   const need = peakAgents(h)
+  const fresh = newProject(s)
   return (
     <div className="bn-gauges">
       {meters.map((m) => (
@@ -201,7 +207,13 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
         </div>
       ))}
       <p className={`bn-job${need > cap ? ' warn' : ''}`}>
-        {`A job ${jobTime(h, g, s.agents.fast).total} s · ${need} of ${cap} agents`}
+        <span>{`A job ${jobTime(h, g, s.agents.fast).total} s · ${need} of ${cap} agents`}</span>
+        {fresh && (
+          <span className="bn-new">
+            {`New project: every point counts ${fresh.boost}× until ${TIERS[1]!.title}, ` +
+              `${many(Math.ceil(fresh.left), 'point')} to go.`}
+          </span>
+        )}
       </p>
     </div>
   )

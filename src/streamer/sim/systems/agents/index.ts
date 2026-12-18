@@ -51,6 +51,7 @@ export {
   harnessBurn,
   harnessOf,
   heldAgents,
+  newProject,
   showingTurn,
   stageLeft,
   termOf,

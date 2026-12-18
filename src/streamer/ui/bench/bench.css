@@ -841,11 +841,18 @@
 }
 .bn-job {
   grid-column: 1 / -1;
+  display: flex;
+  gap: 16px;
   color: var(--sm-text-2);
   font-size: var(--t-12);
 }
 .bn-job.warn {
   color: var(--sm-wait);
+}
+/* A new project's start, on the job's line so the mat keeps its height. */
+.bn-job .bn-new {
+  margin-left: auto;
+  color: var(--sm-good);
 }
 .bn-receipts {
   font-size: var(--t-12);

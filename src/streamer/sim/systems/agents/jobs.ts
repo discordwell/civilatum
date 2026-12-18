@@ -787,6 +787,15 @@ export function greenfield(s: GameState, points: number): number {
   return points <= under ? points * T.greenfield : line - before + (points - under)
 }
 
+/**
+ * The new project's start, while it lasts: how many times its points count (AGENTS.greenfield) and the build points
+ * still to land before the first playable build. Null from that build on. The bench's gauges read it.
+ */
+export function newProject(s: GameState): { boost: number; left: number } | null {
+  const left = TIERS[1]!.points - s.build.points
+  return left > 0 ? { boost: T.greenfield, left } : null
+}
+
 /** Points land on the build: half on a side quest when the Conductor wandered off. */
 function land(s: GameState, job: Job, f: FeatureId, made: number, polish: number, risk: number): Job['landed'] {
   const points = greenfield(s, made)
