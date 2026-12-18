@@ -93,7 +93,11 @@ export const SUMMARY_TEXT = {
     mail: '{n} new emails, {open} waiting',
     mailOne: '1 new email, {open} waiting',
     talk: '{talk}% talking, {deadAir} s dead air',
-    reacted: 'Reacted to {reacted} of {moments} moments',
+    // play-w3f: "Reacted to 16 of 50 moments" never said what a moment is or which key reacts.
+    reacted: 'Reacted to {reacted} of {moments} moments, like a jackpot or a kill: {how} within {sec} s',
+    reactKeys: '= or -',
+    reactMic: 'a yell, = or -',
+    reactCamera: 'a big face, a yell, = or -',
   },
 } as const
 
@@ -119,6 +123,16 @@ export const RUN_TEXT = {
 export const PUBLISH_TEXT = {
   ask: 'Publish VIBESLOP now?',
   detail: 'It ends the run on day {day}. P again to publish.',
+} as const
+
+/**
+ * Under "Go live with" when the layout puts Gacha Gamblor on stream and the money cannot run it (play-w3f: a broke
+ * player's Gacha layout went live idle, and nothing said money was why or that Overlock is free).
+ */
+export const IDLE_GACHA_TEXT = {
+  ball: 'Gacha Gamblor needs {bet} a ball and you have {have}: on stream it would sit idle.',
+  auto: 'Auto-Spin stops under {need} and you have {have}: Gacha Gamblor sits idle unless you drop the balls by hand.',
+  overlock: 'Overlock is free: Alt+3 puts it on stream.',
 } as const
 
 // ---------- the pace (ui/bench/pace.ts): the bench, the summary and the top bar's meter ----------

@@ -4,7 +4,7 @@
 import { tierAt } from '../../builds/ladder'
 import { CLIP_NAMES, DAY_RECEIPT, SILENCE_TEXT, SUMMARY_MAIL_TEXT as LAPSED, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
 import type { TurnWhen } from '../../content/screens'
-import { dayAverages } from '../../sim/systems/audience'
+import { AUDIENCE, dayAverages } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
 import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
@@ -78,7 +78,11 @@ export function happened(s: GameState): string[] {
   const v = s.senses.today
   const talk = v.liveSec > 0 ? Math.round((v.talkSec / v.liveSec) * 100) : 0
   out.push(fill(e.talk, { talk, deadAir: Math.round(v.deadAirSec) }))
-  if (a.moments > 0) out.push(fill(e.reacted, { reacted: a.reacted, moments: a.moments }))
+  if (a.moments > 0) {
+    const c = s.senses.config
+    const how = c.camera ? e.reactCamera : c.mic !== 'off' ? e.reactMic : e.reactKeys
+    out.push(fill(e.reacted, { reacted: a.reacted, moments: a.moments, how, sec: AUDIENCE.reactSec }))
+  }
   out.push(fill(box.arrived === 1 ? e.mailOne : e.mail, { n: box.arrived, open: waiting(s).length }))
   return out.slice(0, 6)
 }

@@ -17,7 +17,7 @@ import { amountOf, dayReceipt } from '../receipt'
 import { act, refusedSave } from '../store'
 import type { Refused } from '../store'
 import { Card } from './Card'
-import { advice, capLine, leverLine, setupOf, termsLine, todayLine } from './levers'
+import { advice, capLine, idleGachaLines, leverLine, setupOf, termsLine, todayLine } from './levers'
 import type { Lever, Setup } from './levers'
 import { forecast, paceDayLine, paceWordText, seasonLine } from './pace'
 import type { BenchSection } from './sections'
@@ -385,7 +385,8 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
     if (s.desk.presets[slot]) act({ type: 'desk/preset', slot })
   }
   const terms = s.agents.terminals
-  const idle = [...terms].reverse().find((t) => !t.job && !t.auto)
+  const idleTerm = [...terms].reverse().find((t) => !t.job && !t.auto)
+  const idle = idleGachaLines(s)
   return (
     <aside className="bn-rail">
       <div className="bn-rail-scroll">
@@ -407,6 +408,11 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
                 </button>
               ))}
             </div>
+            {idle && (
+              <p className="bn-idle-gacha" role="status">
+                {idle[0]} <b>{idle[1]}</b>
+              </p>
+            )}
           </section>
           <section className="bn-panel bn-terms">
             <h2>Terminals</h2>
@@ -424,8 +430,8 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
               ))}
               <button
                 className="bn-term-step less"
-                onClick={() => idle && terms.length > 1 && act({ type: 'agents/close', term: idle.id })}
-                disabled={!idle || terms.length <= 1}
+                onClick={() => idleTerm && terms.length > 1 && act({ type: 'agents/close', term: idleTerm.id })}
+                disabled={!idleTerm || terms.length <= 1}
                 aria-label="One terminal fewer"
               >
                 −

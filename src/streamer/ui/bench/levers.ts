@@ -2,7 +2,7 @@
 // second terminal were the levers). Each control on the bench says in one line what it does to speed and to money,
 // with the simulation's own numbers; and when the pace runs past the season, the bench names the cheapest lever the
 // player can afford that brings it inside. Pure: the bench draws these and the tests check them.
-import { LEVER_TEXT } from '../../content/screens'
+import { IDLE_GACHA_TEXT, LEVER_TEXT } from '../../content/screens'
 import {
   AGENTS,
   STRAPS,
@@ -15,7 +15,9 @@ import {
 } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import { TOTAL_POINTS } from '../../sim/systems/build'
-import { UPGRADES, cannotBuy, tokenPrice, workerCap } from '../../sim/systems/upgrades'
+import { onAir } from '../../sim/systems/desk'
+import { autoSpinNeeds } from '../../sim/systems/gacha'
+import { UPGRADES, cannotBuy, owns, tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { Action, GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { dayAt, forecast, wordOf, workBetween } from './pace'
@@ -224,3 +226,22 @@ export const leverLine = (l: Lever): string =>
 /** "With today's changes: about day 16." */
 export const todayLine = (t: { day: number | null }): string =>
   t.day === null ? LEVER_TEXT.todayNever : fill(LEVER_TEXT.today, { day: fmtInt(t.day) })
+
+// ---------- a layout the money cannot run ----------
+
+/**
+ * The layout the bench goes live with puts Gacha Gamblor on stream and the money cannot run it: no ball by hand, or
+ * Auto-Spin (owned and on) stops under what there is. Why, with the sums, and that Overlock is free; null when the
+ * machine can run (play-w3f: a broke player's Gacha layout went live idle and only the board's small print said why).
+ */
+export function idleGachaLines(s: GameState): string[] | null {
+  if (!(onAir(s.desk).share.gacha > 0)) return null
+  const have = s.money.balance
+  const g = s.gacha
+  const T = IDLE_GACHA_TEXT
+  if (have < g.bet) return [fill(T.ball, { bet: fmtMoney(g.bet), have: fmtMoney(have) }), T.overlock]
+  const need = autoSpinNeeds(s)
+  if (g.auto && owns(s, 'autoSpin') && have < need)
+    return [fill(T.auto, { need: fmtMoney(need), have: fmtMoney(have) }), T.overlock]
+  return null
+}

@@ -121,8 +121,10 @@ entertainment is what the frame shows times how you engage, five factors multipl
   prompt aloud is one track, not two.
 
 Moments are things viewers see happen: a Jackpot, a death in Overlock, a donation, a crash in a playtest, the first look
-at a new build. Each stays open for a reaction for a moment. A face change, a yell, an exclamation ("let's go", "no",
-"what") or a face key reacts. A big moment nobody reacts to costs interest, and chat writes "no reaction??".
+at a new build. Each stays open for a reaction for 2.5 seconds (`AUDIENCE.reactSec`). A face change, a yell, an
+exclamation ("let's go", "no", "what") or a face key (= or -) reacts. A big moment nobody reacts to costs interest, and
+chat writes "no reaction??". The night summary counts the moments you reacted to and says how, by the senses you have
+on: "like a jackpot or a kill: = or - within 2.5 s".
 
 Viewers follow interest and your fans. They leave faster than they come back. When viewers outnumber your fans, some
 follow the channel, and when they fall under, some fans unfollow. Fans carry over between days and open bigger bets at
@@ -142,7 +144,11 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
 - **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
 
 Money never goes below $0. A job starts only if the balance covers its first seconds, and a running job waits when the
-money runs out. Going broke never ends the run, because Overlock is free.
+money runs out. Going broke never ends the run, because Overlock is free. When the layout the bench will go live with
+puts Gacha Gamblor on stream and the money cannot drop a ball (or Claude Auto-Spin, owned and on, needs more than you
+have), "Go live with" says so, with the sums, and that Overlock is free.
+
+Billing mail never says you used fast mode or a swarm: any mail that can come to anyone is true for anyone.
 
 ### Silence
 
