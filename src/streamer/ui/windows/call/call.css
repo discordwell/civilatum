@@ -200,6 +200,51 @@
   max-width: calc(100% - 36px);
   pointer-events: auto;
 }
+/* The folded row (CallLayer useFold): one tag that opens the list of them above the edge, each whole on its own line. */
+.sm-edge-tag.fold {
+  flex: none;
+  gap: 6px;
+  color: var(--sm-text);
+  cursor: pointer;
+}
+.sm-edge-tag.fold.hot {
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 143, 63, 0.8);
+}
+.sm-edge-tag.fold .chev {
+  width: 6px;
+  height: 6px;
+  margin-top: 3px;
+  border-left: 1.5px solid currentColor;
+  border-top: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.sm-edge-tag.fold.open .chev {
+  margin-top: -3px;
+  transform: rotate(225deg);
+}
+.sm-edge-tags-list {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.sm-edge-tags-list .sm-edge-tag {
+  flex: none;
+  height: auto;
+  min-height: 24px;
+  padding-block: 4px;
+  white-space: normal;
+}
+.sm-edge-tags-list .sm-edge-tag .sm-deal,
+.sm-edge-tags-list .sm-edge-tag .sm-deal .what,
+.sm-edge-tags-list .sm-edge-tag.buzz span {
+  flex-wrap: wrap;
+  white-space: normal;
+  overflow: visible;
+}
 .sm-edge-tag {
   flex: 0 1 auto;
   min-width: 0;

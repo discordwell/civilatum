@@ -326,6 +326,9 @@ for (const [W, H] of SIZES) {
         const out = []
         const tags = [...document.querySelectorAll('.sm-edge-tag')].map((t) => t.getBoundingClientRect())
         if (new Set(tags.map((t) => Math.round(t.top))).size > 1) out.push(`the tags wrap into ${new Set(tags.map((t) => Math.round(t.top))).size} rows`)
+        // Every tag whole: a row too narrow folds (CallLayer useFold), and none is cut to a letter.
+        for (const el of document.querySelectorAll('.sm-edge-tags .sm-edge-tag, .sm-edge-tags .sm-edge-tag *'))
+          if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible') out.push(`a tag's words are cut: "${el.textContent.slice(0, 30)}"`)
         const frame = document.querySelector('[data-frame]').getBoundingClientRect()
         for (const t of tags) {
           if (t.left < frame.left - 0.5 || t.right > frame.right + 0.5) out.push('a tag runs out of the frame')
@@ -338,6 +341,22 @@ for (const [W, H] of SIZES) {
       })
       for (const p of found) problems.push({ at, state: `bottom-edge tags: ${deals} deals and the guest meter, layout ${slot + 1}`, problem: p })
       await check(`bottom-edge tags: ${deals} deals and the guest meter, layout ${slot + 1}`)
+      // verify-desk-w3e-r2: a row too narrow for its tags cut them to "P"; it folds into one tag instead, whose list
+      // opens above the edge with every tag whole, inside the frame.
+      const fold = await page.$('[data-tags-fold]')
+      if (!fold) continue
+      await fold.click()
+      await settle()
+      const list = await page.evaluate(() => {
+        const l = document.querySelector('[data-tags-list]')
+        const frame = document.querySelector('[data-frame]').getBoundingClientRect()
+        if (!l) return ['the folded tag opens no list']
+        const b = l.getBoundingClientRect()
+        return b.left < frame.left - 0.5 || b.right > frame.right + 0.5 || b.top < frame.top ? ['the open list runs out of the frame'] : []
+      })
+      for (const p of list) problems.push({ at, state: `bottom-edge tags folded and open: ${deals} deals, layout ${slot + 1}`, problem: p })
+      await check(`bottom-edge tags folded and open: ${deals} deals, layout ${slot + 1}`)
+      await page.keyboard.press('Escape')
     }
   await page.evaluate(() => {
     const s = window.streamer.getState()

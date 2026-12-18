@@ -4,7 +4,8 @@
 // has put on the stream (a sponsor's deal, the meter that brings the next guest); and the inbox's private toasts. A guest's arrival and the call's end are alerts in the frame's own stack (alerts.tsx).
 // The desk mounts it once; everything it draws comes from the sim, and every answer it offers is an action. The Say
 // box's reply to an open line is the box's own (ui/say.ts), read from the same sim.
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactElement } from 'react'
 import { useStageScale } from '../../../../ui/kit/Stage'
 import { GUESTS, VISIT_TEXT } from '../../../content/mail'
 import type { GuestId, GuestSaid } from '../../../content/mail'
@@ -121,7 +122,7 @@ export const edgeTagsShown = (s: GameState): boolean => s.inbox.deals.length > 0
 /** The tags on the frame's bottom edge: the mail's deals with their clocks, and the guest meter once it matters. */
 function EdgeTags({ s }: { s: GameState }) {
   const g = s.guests
-  const tags = []
+  const tags: ReactElement[] = []
   for (const d of s.inbox.deals)
     tags.push(
       <span
@@ -131,9 +132,9 @@ function EdgeTags({ s }: { s: GameState }) {
         <DealLine s={s} deal={d} compact />
       </span>,
     )
-  // The guest's email, folded from its card: in the meter's place, its own words never cut.
-  if (inviteShows(s)?.as === 'strip') tags.push(<InviteStrip key="invite" s={s} />)
-  else if (meterShown(s)) {
+  // The guest's email, folded from its card: in the meter's place, its own words never cut, never folded away.
+  const invite = inviteShows(s)?.as === 'strip' ? <InviteStrip key="invite" s={s} /> : null
+  if (!invite && meterShown(s)) {
     const word =
       g.invite === 'sent'
         ? VISIT_TEXT.meterSent.replace('{left}', fmtTimer(inviteLeft(s)))
@@ -152,12 +153,92 @@ function EdgeTags({ s }: { s: GameState }) {
       </span>,
     )
   }
-  if (tags.length === 0) return null
-  // One row, however many tags (call.css): a tag too long for its share cuts its words on purpose.
+  const fold = useFold(`${s.desk.frame.w}|${tags.map((t) => t.key).join(',')}`)
+  if (tags.length === 0 && !invite) return null
+  // One row (call.css): the windows on air along this edge end above one row only.
   return (
-    <div className="sm-edge-tags" data-nofit>
-      {tags}
+    <div className="sm-edge-tags" ref={fold.ref}>
+      {fold.folded ? <FoldTag s={s} open={fold.open} onClick={fold.toggle} /> : tags}
+      {invite}
+      {fold.folded && fold.open && (
+        <div className="sm-edge-tags-list" style={{ width: rectPx(s.desk.frame).width - 36 }} data-tags-list>
+          {tags}
+        </div>
+      )}
     </div>
+  )
+}
+
+/** Any text in the row cut short: a tag, or words in it, narrower than what they hold. */
+const cutIn = (row: HTMLElement): boolean =>
+  [...row.querySelectorAll<HTMLElement>('.sm-edge-tag, .sm-edge-tag *')].some(
+    (el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible',
+  )
+
+/**
+ * Whether the row folds (verify-desk-w3e-r2: with two sponsor deals and the guest meter in a six-column frame, the
+ * guest's tag was cut to "P" and a deal to "KeyKrush Keyboards · A termi…"): measured as drawn, it folds as soon as any
+ * tag's words would be cut, and stays folded until the tags or the frame's width change (`key`), so it does not flicker
+ * as a deal's numbers tick. The open list closes on a press elsewhere or Escape.
+ */
+function useFold(key: string) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [st, setSt] = useState({ key, folded: false, open: false })
+  const now = st.key === key ? st : { key, folded: false, open: false }
+  useLayoutEffect(() => {
+    if (now !== st) setSt(now)
+    else if (!st.folded && ref.current && cutIn(ref.current)) setSt({ key, folded: true, open: false })
+  })
+  useEffect(() => {
+    if (!now.open) return
+    const close = (): void => setSt((x) => ({ ...x, open: false }))
+    const press = (e: PointerEvent): void => {
+      if (!ref.current?.contains(e.target as Node)) close()
+    }
+    const esc = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.stopImmediatePropagation()
+      e.preventDefault()
+      close()
+    }
+    window.addEventListener('pointerdown', press, true)
+    window.addEventListener('keydown', esc, true)
+    return () => {
+      window.removeEventListener('pointerdown', press, true)
+      window.removeEventListener('keydown', esc, true)
+    }
+  }, [now.open])
+  const toggle = (): void => setSt((x) => ({ ...x, open: !x.open }))
+  return { ref, folded: now.folded, open: now.open, toggle }
+}
+
+/**
+ * The folded row: how many deals, the soonest clock among them, and the guest meter, as one tag that opens the list of
+ * them. It glows while an ad read waits for its button, which is in the list.
+ */
+function FoldTag({ s, open, onClick }: { s: GameState; open: boolean; onClick: () => void }) {
+  const now = s.clock.sec
+  const deals = s.inbox.deals
+  const clocks = deals.flatMap((d) =>
+    d.kind === 'adRead' && !d.reading ? [d.due - now] : d.kind === 'onAir' && d.run === 0 ? [d.startBy - now] : [],
+  )
+  const waits = deals.some((d) => d.kind === 'adRead' && !d.reading)
+  const meter = meterShown(s) && inviteShows(s)?.as !== 'strip'
+  const parts = [
+    ...(deals.length > 0 ? [`${deals.length} ${deals.length === 1 ? 'deal' : 'deals'}`] : []),
+    ...(clocks.length > 0 ? [fmtTimer(Math.max(0, Math.min(...clocks)))] : []),
+    ...(meter ? [`${VISIT_TEXT.meter} ${Math.floor(s.guests.meter)}%`] : []),
+  ]
+  return (
+    <button
+      className={`sm-edge-tag fold${waits ? ' hot' : ''}${open ? ' open' : ''}`}
+      onClick={onClick}
+      aria-expanded={open}
+      data-tags-fold
+    >
+      <span>{parts.join(' · ')}</span>
+      <i className="chev" aria-hidden="true" />
+    </button>
   )
 }
 
