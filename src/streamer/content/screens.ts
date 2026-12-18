@@ -241,6 +241,7 @@ export const WAIT_TEXT = {
   ask: 'Allow? 1 or 2',
   steer: 'Wrong turn {left}s',
   question: 'asks what next',
+  short: { ask: 'Allow?', steer: 'Steer', question: 'Asks' }, // on a bar with room for a key and one word
   title: '{name} waits for you. {key} goes there.',
 } as const
 

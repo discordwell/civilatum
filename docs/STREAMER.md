@@ -189,8 +189,9 @@ they'll say stuff in chat."
 The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime, viewers, interest
 and where it is heading (with why, while it falls), money and its rate, the **Fast** switch, the build meter with the
 pace's day under it (on day 1, the points to the next build), a terminal waiting on you (an Allow?, a wrong turn or an
-idle terminal's question) with its key while it waits, the most urgent first and the rest counted (on a full bar, its
-key without the words), minimized windows, the four layouts, the microphone and camera icons, and the clock.
+idle terminal's question) with its key while it waits, the most urgent first and the rest counted (on a fuller bar,
+its key and one word, Allow?, Steer or Asks, then its key alone: it gives way before the build's name is cut),
+minimized windows, the four layouts, the microphone and camera icons, and the clock.
 
 The desk is a grid of 12 by 8 cells. Windows snap to whole cells. Drag a window by its title bar to move it, drag an
 edge or a corner to resize it, and drop it on another window's title bar to make it a tab there.

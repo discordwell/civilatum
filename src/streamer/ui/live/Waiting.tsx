@@ -41,34 +41,44 @@ export function waitingTerminals(s: GameState): Waiting[] {
 export const waitWords = (w: Waiting): string =>
   w.why === 'steer' ? WAIT_TEXT.steer.replace('{left}', String(w.left)) : WAIT_TEXT[w.why]
 
+/** One word for the chip on a bar that has room for little more than its key. */
+export const waitWord = (w: Waiting): string => WAIT_TEXT.short[w.why]
+
 /** Before paint in the page; a server render (the tests) has no layout, and no warning. */
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-/** How much of the chip the bar has room for: its key and words, its key alone, or nothing. */
-type Room = 'words' | 'key' | 'none'
+/** How much of the chip the bar has room for: its key and words, its key and a word, its key alone, or nothing. */
+type Room = 'words' | 'short' | 'key' | 'none'
+const SMALLER: Record<Room, Room> = { words: 'short', short: 'key', key: 'none', none: 'none' }
+const LARGER: Record<Room, Room> = { none: 'key', key: 'short', short: 'words', words: 'words' }
+/** The px the bar's gap keeps once the chip grows: the chip's own margin and a pixel's rounding. */
+const SLACK = 8
 
 /**
- * The chip gives way before the build meter: while the meter's name is cut for room (the bar at its fullest: the
- * longest money and viewers at once, nine windows minimized), the words go, then the chip. Each comes back once the
- * bar's gap holds it and a margin, so the two never take turns (build-day1-w3h: the chip with its words ran the build
- * meter's ✓10/15 and 86% out of its cell).
+ * The chip gives way before the build meter: while the meter's name is cut at all, by a single pixel too
+ * (verify-day1-w3h-r1: "Basepl…" beside "Wrong turn 8s", 58 px of name in 57), the words go to one word, then to the
+ * key alone, then the chip. Each comes back once the bar's gap holds the difference, so the two never take turns
+ * (build-day1-w3h: the chip with its words ran the build meter's ✓10/15 and 86% out of its cell). The one word is
+ * there for day 1's bar, whose gap held a key but not "Allow? 1 or 2" (verify-day1-w3h-r1: a bare "Alt 4").
  */
 function useRoom(nav: RefObject<HTMLElement>): Room {
   const [room, setRoom] = useState<Room>('words')
-  const wide = useRef({ words: 0, key: 0 })
+  const wide = useRef<Record<Room, number>>({ words: 0, short: 0, key: 0, none: 0 })
   useBeforePaint(() => {
     const el = nav.current
     const bar = el?.parentElement
     const stage = bar?.querySelector<HTMLElement>('.sm-build .sm-bar-stage')
     const gap = bar?.querySelector<HTMLElement>('.sm-bar-gap')
     if (!el || !stage || !gap) return
-    if (room === 'words') wide.current.words = el.querySelector<HTMLElement>('[data-words]')?.offsetWidth ?? 0
-    if (room === 'key') wide.current.key = el.offsetWidth
-    // Cut by a single pixel shows the ellipsis too (verify-day1-w3h-r1: "Basepl…", 58 px of name in 57).
-    const cut = stage.scrollWidth > stage.clientWidth
-    if (cut && room !== 'none') setRoom(room === 'words' ? 'key' : 'none')
-    else if (!cut && room === 'key' && gap.offsetWidth > wide.current.words + 16) setRoom('words')
-    else if (!cut && room === 'none' && gap.offsetWidth > (wide.current.key || 80) + 16) setRoom('key')
+    wide.current[room] = room === 'none' ? 0 : el.offsetWidth
+    if (stage.scrollWidth > stage.clientWidth) {
+      if (room !== 'none') setRoom(SMALLER[room])
+      return
+    }
+    const up = LARGER[room]
+    // Never measured (the bar has been short of room since the chip came): a guess as wide as a key's chip and a word.
+    const need = (wide.current[up] || 90) - wide.current[room] + (room === 'none' ? SLACK : 2)
+    if (up !== room && gap.offsetWidth > need) setRoom(up)
   })
   return room
 }
@@ -93,6 +103,7 @@ export function WaitingChips({ s }: { s: GameState }) {
       >
         <KeyCap pane={first.pane} />
         {room === 'words' && <span data-words>{waitWords(first)}</span>}
+        {room === 'short' && <span data-words="short">{waitWord(first)}</span>}
       </button>
       {rest.length > 0 && (
         <span className="sm-wait more" title={rest.map(title).join('\n')}>
