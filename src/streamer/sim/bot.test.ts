@@ -45,6 +45,7 @@ describe("the owner's intent", () => {
     const codeOnly = { ...PROFILES.expert, content: 'terminal', code } satisfies BotProfile
     const gachaOnly = { ...PROFILES.expert, content: 'gacha' } satisfies BotProfile
     const kept: number[] = []
+    const ahead: number[] = []
     for (const seed of SEEDS) {
       const early = day(createGame(seed), codeOnly, seed)
       expect(early.at2min).toBeGreaterThan(early.openViewers * 1.05)
@@ -58,8 +59,12 @@ describe("the owner's intent", () => {
       kept.push(mid.closeViewers / mid.openViewers)
       expect(mid.avgInterest).toBeLessThan(50)
       const midGacha = day(fixtureState('bench', seed), gachaOnly, seed)
-      expect(midGacha.avgInterest).toBeGreaterThan(mid.avgInterest + 10)
+      expect(midGacha.avgInterest).toBeGreaterThan(mid.avgInterest)
+      ahead.push(midGacha.avgInterest - mid.avgInterest)
     }
+    // Gacha's lead is one day's dice a seed: over seeds 1-12 it ran 12.1 to 20.0 points (mean 16.0, tidysim-w3f), so
+    // the 10 points are held on the five together.
+    expect(ahead.reduce((a, b) => a + b, 0) / ahead.length).toBeGreaterThan(10)
     // The tenth is lost over the five days together. One day's close is one sample, which a late moment lifts
     // (land-desk-w3e): over seeds 1-20 a day kept .76 to .91 of its viewers on three builds, each averaging .83 to .85,
     // and the desk merge's seed 2 kept .839 at 330 s and .909 at the close after a two-track moment and a shout-out.
@@ -139,7 +144,8 @@ describe("the owner's intent", () => {
   // expensive." Regression (play-w3d): the bot that never codes kept the $20 bet all season, so the machine cost it
   // about $1,000 a day while its channel earned over $100,000, and it ended with $2 million.
   it('a player who never codes pays for its show: the bets its channel opens take a share of what it earns', () => {
-    for (const seed of [1, 2]) {
+    const shares: number[] = []
+    for (const seed of [1, 2, 3, 4]) {
       const s = createGame(seed)
       const bot = makeBot(PROFILES.nocode, seed)
       let earned = 0
@@ -154,8 +160,12 @@ describe("the owner's intent", () => {
       expect(s.gacha.bet).toBeGreaterThan(GACHA.bets[0]!)
       // Six days from a new channel: the bigger bets open as its fans grow ($500 by day 4, $2,500 by day 6). It was
       // about 2% before the bot raised its bet.
-      expect(-net).toBeGreaterThan(0.15 * earned)
+      expect(-net).toBeGreaterThan(0)
+      shares.push(-net / earned)
     }
+    // Six days of one seed are one sample of their jackpots: over seeds 1-8 the machine took 0.26 to 0.83 of what the
+    // channel earned (mean 0.58, tidysim-w3f), so the 15% is held on four seeds together.
+    expect(shares.reduce((a, b) => a + b, 0) / shares.length).toBeGreaterThan(0.15)
   })
 
   // (user, 2026-12-14) "if you are incredibly good, you can get yourself on this super virtuous cycle and just

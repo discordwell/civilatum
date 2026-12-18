@@ -19,6 +19,8 @@ import { AGENTS } from './tuning'
 import type { CardKind, SpellWord } from './types'
 
 const SEEDS = [1, 2, 3]
+/** Seeds 1-24: where a check holds on the seeds together, since one stream is one sample of its dice. */
+const POOL = Array.from({ length: 24 }, (_, i) => i + 1)
 
 /** A streamer who talks and keeps the layout, and codes in one terminal with one spell, typing whenever it is idle. */
 function coder(code: Partial<CodeStyle>): BotProfile {
@@ -95,22 +97,24 @@ function measureNow(spells: CodeStyle['spells'], fast: boolean, seeds: readonly 
 describe("the owner's intent for the code", () => {
   // (user, 2026-12-14) "if you use more like large agent workflows then you can get more results at the cost of less
   // efficiency: faster results, less efficiency"
+  // One stream's price a point is one day's wrong turns: a raw prompt in fast mode cost 0.73 to 1.41 times a Regular
+  // one's on seeds 1-24, and seeds 1-3, the three this was checked on, pooled 1.04 (tidysim-w3f). So 24 together.
   it('a lone regular agent is the cheapest per point and the slowest', () => {
-    const raw = measure('raw')
-    for (const other of [measure('SWARM IT'), measure('COOK IT'), measure('CRANK IT'), measure('raw', true)]) {
-      expect(raw.perPoint).toBeLessThan(other.perPoint)
-      expect(raw.perSec).toBeLessThan(other.perSec)
+    const raw = measure('raw', false, POOL)
+    for (const spell of ['SWARM IT', 'COOK IT', 'CRANK IT', 'raw fast'] as const) {
+      const other = spell === 'raw fast' ? measure('raw', true, POOL) : measure(spell, false, POOL)
+      expect(raw.perPoint, spell).toBeLessThan(other.perPoint)
+      expect(raw.perSec, spell).toBeLessThan(other.perSec)
     }
-  })
+  }, 120_000)
 
   // A day's wrong turns move one stream's price a point: on seeds 1-20 nine builders cost 1.54 to 2.53 times a lone
   // agent's a point (pooled 2.16), and seeds 1-3 pooled came to 1.99 once item 4 of tidysim-w3f moved the dice. So
-  // sooner and dearer are held on every seed, and twice the price a point on the twenty together.
+  // sooner and dearer are held on every seed, and twice the price a point on the 24 together.
   it('a large workflow finishes sooner and wastes more', () => {
-    const pool = Array.from({ length: 20 }, (_, i) => i + 1)
-    const raw = measure('raw', false, pool)
-    const big = measure('CRANK IT', false, pool) // two Swarms: nine builders a job
-    for (let i = 0; i < pool.length; i++) {
+    const raw = measure('raw', false, POOL)
+    const big = measure('CRANK IT', false, POOL) // two Swarms: nine builders a job
+    for (let i = 0; i < POOL.length; i++) {
       expect(big.at600[i]!).toBeLessThan(raw.at600[i]!)
       expect(big.cost[i]!).toBeGreaterThan(raw.cost[i]!)
     }
@@ -123,10 +127,9 @@ describe("the owner's intent for the code", () => {
   // fast mode ran 0.73 to 1.41 of Regular's, and COOK IT's 0.84 to 1.55 (pooled: 1.14 and 1.23). So the price is held
   // on the 24 together, where the mean's own spread is about 0.035; the speed, about twice Regular's, there too.
   it('fast mode costs more per point', () => {
-    const pool = Array.from({ length: 24 }, (_, i) => i + 1)
     for (const spell of ['raw', 'COOK IT'] as const) {
-      const slow = measure(spell, false, pool)
-      const fast = measure(spell, true, pool)
+      const slow = measure(spell, false, POOL)
+      const fast = measure(spell, true, POOL)
       expect(fast.perPoint).toBeGreaterThan(slow.perPoint)
       expect(fast.perSec).toBeGreaterThan(1.5 * slow.perSec)
     }
