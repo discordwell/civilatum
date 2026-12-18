@@ -1,5 +1,6 @@
 // A day's till slip: its lines, as printed, add up to its NET as printed.
 import { describe, expect, it } from 'vitest'
+import { DAY_RECEIPT } from '../content/screens'
 import { PROFILES, makeBot, playDay } from '../sim/bot'
 import { createGame, dispatch } from '../sim/core'
 import type { Receipts } from '../sim/systems/money/types'
@@ -29,6 +30,8 @@ describe('a day\'s receipt', () => {
     const slip = dayReceipt(r, 2)
     expect(printed(slip)).toEqual({ lines: -3645, net: -3645 })
     for (const l of slip.lines) expect(Math.abs(l.amount - Math.round(l.amount))).toBe(0)
+    // Regression (play-first10): "TIPS ×2" read as twice the money; the tips are counted.
+    expect(slip.lines.find((l) => l.label === DAY_RECEIPT.lines.tips)?.note).toBe('(2)')
   })
 
   it('adds up to its NET on every day a bot streams', () => {

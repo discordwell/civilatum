@@ -121,6 +121,8 @@ describe('building a harness with the keys', () => {
     at1('aria-label="Speed"', 'F')
     at1('aria-label="One terminal fewer"', '−')
     at1('aria-label="Another terminal"', '+')
+    // play-first10: with one harness its lone header tab looked like a button and did nothing; it shows from two.
+    expect(html).not.toContain('role="tablist"')
   })
 })
 

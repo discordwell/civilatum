@@ -182,19 +182,23 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
           </span>
         </div>
         <RunMenu day={s.clock.day} onAsking={setAsking} />
-        <nav className="bn-tabs" role="tablist" aria-label="Harnesses">
-          {hs.map((x, i) => (
-            <button
-              key={i}
-              role="tab"
-              aria-selected={i === hi}
-              className={i === hi ? 'on' : ''}
-              onClick={() => setAt({ harness: i, sleeve: 0 })}
-            >
-              {x.spell}
-            </button>
-          ))}
-        </nav>
+        {/* A tab per harness, once there are two to switch between (play-first10: day 1's lone COOK IT tab looked
+            like a button and did nothing). */}
+        {hs.length > 1 && (
+          <nav className="bn-tabs" role="tablist" aria-label="Harnesses">
+            {hs.map((x, i) => (
+              <button
+                key={i}
+                role="tab"
+                aria-selected={i === hi}
+                className={i === hi ? 'on' : ''}
+                onClick={() => setAt({ harness: i, sleeve: 0 })}
+              >
+                {x.spell}
+              </button>
+            ))}
+          </nav>
+        )}
         <span className="bn-gap" />
         {/* Each switch says what it does to speed and to money, under it (play-w3f: they said nothing). */}
         <div className="bn-lever">

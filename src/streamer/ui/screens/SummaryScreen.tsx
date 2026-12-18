@@ -198,6 +198,15 @@ function SilenceFans({ s }: { s: GameState }) {
   )
 }
 
+/**
+ * The clip of the day: its name and its time, or its time alone for a moment with no name (play-first10: "Moment,
+ * 3:40 PM" named nothing).
+ */
+export function clipLine(clip: { kind: string; sec: number }): string {
+  const name = CLIP_NAMES[clip.kind]
+  return name ? `${name}, ${clockLabel(clip.sec)}` : clockLabel(clip.sec)
+}
+
 function Happened({ s }: { s: GameState }) {
   const clip = s.audience.today.clip
   return (
@@ -214,7 +223,7 @@ function Happened({ s }: { s: GameState }) {
         </span>
         <figcaption>
           <span>{SUMMARY_TEXT.clip}</span>
-          <b>{clip ? `${CLIP_NAMES[clip.kind] ?? 'Moment'}, ${clockLabel(clip.sec)}` : SUMMARY_TEXT.noClip}</b>
+          <b>{clip ? clipLine(clip) : SUMMARY_TEXT.noClip}</b>
         </figcaption>
       </figure>
     </section>

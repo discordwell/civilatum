@@ -1210,6 +1210,10 @@
 .bn-rail-scroll > * {
   flex: none;
 }
+/* More below the fold: the line across it fades out, so it reads as more to scroll to, not as cut off. */
+.bn-rail-scroll.more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+}
 /* The rail's own top, the layout and the terminals: one section for the jump bar's first tab. */
 .bn-rail-live {
   display: flex;

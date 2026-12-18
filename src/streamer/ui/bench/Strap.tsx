@@ -227,7 +227,8 @@ export function DryRun({ h, dry, fast, g, onRun }: DryRunProps) {
     )
   const time = jobTime(h, g, fast)
   const waits: [string, string, number][] = [
-    ['Y/N', `~${time.ask}`, time.ask],
+    // The seconds a job averages waiting on your answer to its Allow? (play-first10: "+ Y/N ~10 s" said nothing).
+    ['your Allow?', `~${time.ask}`, time.ask],
     ['redo', `~${time.redo}`, time.redo],
     ['next ticket', String(time.gap), time.gap],
   ]

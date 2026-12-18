@@ -1,6 +1,6 @@
 // The bench's panels around the harness: today's goal note, yesterday, the gauges of the strap in front of you and its
 // receipts, the binder of cards, and the rail with the layout to go live with, the terminals and other units' sections.
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
 import { BOOST_TEXT, DAY_RECEIPT, LAYOUT_TEXT, LEVER_TEXT, PACE_TEXT, RUN_GOAL_TEXT } from '../../content/screens'
@@ -458,9 +458,18 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
   const idleTerm = [...terms].reverse().find((t) => !t.job && !t.auto)
   const idle = idleGachaLines(s)
   const now = layoutNow(s)
+  // While more of the rail lies below its fold, its last line fades out there rather than being cut across
+  // (play-first10: the gear check's keys line and the shop's first title read as cut off).
+  const scroller = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  const fold = (): void => {
+    const b = scroller.current
+    if (b) setMore(b.scrollTop + b.clientHeight < b.scrollHeight - 2)
+  }
+  useEffect(fold)
   return (
     <aside className="bn-rail">
-      <div className="bn-rail-scroll">
+      <div className={`bn-rail-scroll${more ? ' more' : ''}`} ref={scroller} onScroll={fold}>
         {/* The layout and the terminals, together at the rail's top: the jump bar's first tab brings them back
             (play-w3f: after the Gear check or Shop tab they were out of view with no tab back). */}
         <div className="bn-rail-live" data-section={RAIL_TOP.name}>
