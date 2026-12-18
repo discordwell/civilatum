@@ -75,13 +75,20 @@ const CUES = ['bug', 'bugged', 'buggy', 'broken', 'glitch', 'glitched']
  * saying it"): they file the bugs on screen, or there within REPORT_WINDOW, that they name, or with a cue word ("bug",
  * "broken") every one, as B does. `key` puts a word in the form the words came in (speech arrives as sound keys), and
  * the bugs' stems go through it too. Talk that names nothing on screen files nothing and is no false report: a
- * streamer talks all the time (play-w3f: only the builds part page passed words to a report).
+ * streamer talks all the time (play-w3f: only the builds part page passed words to a report). Words that come up to
+ * `late` seconds after they were said (speech) are judged from then: the 3 s are the player's, not the recognizer's
+ * (verify-playfix-w3g-r2: a bug named 2 s after it left the screen arrived past its 3 s and filed nothing).
  */
-export function wordsReport(s: DriveState, words: readonly string[], key: (w: string) => string = lower): BugId[] {
+export function wordsReport(
+  s: DriveState,
+  words: readonly string[],
+  key: (w: string) => string = lower,
+  late = 0,
+): BugId[] {
   if (s.phase === 'over') return []
   const said = ` ${words.map(key).filter((w) => w.length > 0).join(' ')} `
   const says = (stem: string) => said.includes(` ${stem.split(/\s+/).map(key).join(' ')}`)
-  const now = reportable(s)
+  const now = reportable(s, late)
   const named = now.filter((b) => BUGS[b].words.some(says))
   if (named.length > 0) return file(s, named)
   return CUES.some((c) => said.includes(` ${key(c)} `)) ? file(s, now) : []

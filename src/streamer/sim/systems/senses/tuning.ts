@@ -67,6 +67,12 @@ export const SENSES = {
   emoteSec: 10,
   /** Recognized words are kept this long for other systems to match, then dropped. */
   heardKeepSec: 5,
+  // (verify-playfix-w3g-r2) The on-device recognizer reports a line 0.4 to 1.25 s after its first sound
+  // (senses/speech/speech.ts, Chrome 158, 300 lines; the fake keeps that cadence), so words reach the sim up to that
+  // long after they are said. A rule timed from the words, as a playtest's 3 s to report a bug, takes them as said that
+  // much earlier: judged when they arrived, a bug named 2 s after it left the screen was already past its 3 s.
+  /** Words heard reach the game up to this long after they are said. */
+  heardLateSec: 1.25,
   /** One exclamation heard counts once in this long: interim results repeat it. */
   speechGestureGapSec: 1.5,
   /** Exclamation words after normalizing (soundKey: "Let's GOOO" is lets, go), with the reaction they read as. */

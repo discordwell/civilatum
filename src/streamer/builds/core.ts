@@ -92,10 +92,13 @@ export function bugsOnScreen(s: DriveState): BugId[] {
   })
 }
 
-/** Bugs a report would file now: on screen, or on screen within the last 3 seconds, and not reported yet. */
-export function reportable(s: DriveState): BugId[] {
+/**
+ * Bugs a report would file now: on screen, or on screen within the 3 seconds before it, and not reported yet. A report
+ * made `late` seconds before it reached the drive (words heard: speech trails the voice) is timed from when it was made.
+ */
+export function reportable(s: DriveState, late = 0): BugId[] {
   return s.bugs.filter((b) => {
     const g = s.seen[b]
-    return g !== undefined && !s.found.includes(b) && s.t <= g.until + REPORT_WINDOW
+    return g !== undefined && !s.found.includes(b) && s.t - late <= g.until + REPORT_WINDOW
   })
 }

@@ -201,7 +201,8 @@ HUD, so it never passes for a playtest. A playtest that ends leaves its report t
 (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug. Words report one too: say what broke, or "bug", and while chat has your keys the
-Say box offers a line that names the bug on screen. Esc stops. When VIBESLOP is fully built, **Publish** waits beside **Play**.
+Say box offers a line that names the bug on screen. Words you say are timed from when you said them, not from when the
+recognizer, about a second behind, passes them on (`SENSES.heardLateSec`). Esc stops. When VIBESLOP is fully built, **Publish** waits beside **Play**.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
 make the partial games because one of the steps is to playtest them"):
@@ -640,7 +641,7 @@ each value says why it is what it is and which measurement set it.
 | `AUDIENCE` | `sim/systems/audience/tuning.ts` | Interest's lag, every source's value and wear, the talk, face, chat and two-track factors, moments, viewers and fans, dead chat, the day 1 floor, grace and slow first fall, silence's fan loss. |
 | `MONEY` | `sim/systems/money/tuning.ts` | The starting balance, subs and donations. |
 | `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, bursts, asks, rainbow names and what a shout-out draws, the silence lines' timing. |
-| `SENSES` | `sim/systems/senses/tuning.ts` | Talk and the Say box's air, the call-out, the big-face line, the face keys, two tracks. |
+| `SENSES` | `sim/systems/senses/tuning.ts` | Talk and the Say box's air, the call-out, the big-face line, the face keys, two tracks, how late recognized words come. |
 | `GACHA` | `sim/systems/gacha/tuning.ts` | The bet ladder and the fans that open it, Auto-Spin. |
 | `SLOT_TABLE`, `DECK` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets. |
 | `AGENTS`, `STRAPS` | `sim/systems/agents/tuning.ts` | Stage times, the cards' effects, swarm efficiency, bugs, wrong turns, permission prompts, the Conductor, prompt power, the new project's fast start, worker-second prices, fast mode. |

@@ -111,7 +111,9 @@ export type SensesEvent =
   // A call-out went out; its air runs to clock sec `until`. `to` (guest:<line id>) and `line` (its GuestLine id): it is
   // the reply to a guest's open line, which it answers.
   | { type: 'stream/calledOut'; game: HandsGame; until: number; to?: string; line?: string }
-  | { type: 'stream/words'; words: string[]; final: boolean } // recognized words, for chat to match names and keywords once
+  // Recognized words, for chat to match names and keywords once. They may have been said up to `late` s before they
+  // came (SENSES.heardLateSec): a rule timed from when they were said allows for it.
+  | { type: 'stream/words'; words: string[]; final: boolean; late: number }
   | { type: 'stream/twoTrackFull' } // the two-track combo filled: chat spams "HOW"
   | { type: 'stream/configured'; mic: Mic; camera: boolean } // the senses were switched: the browser side follows
   | { type: 'stream/calibrating'; sense: Calibrated } // asked for: the browser side runs it on the device

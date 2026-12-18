@@ -236,4 +236,20 @@ describe('words said or typed in a playtest', () => {
     expect(wordsReport(s, ['chat', 'is', 'this', 'fun'])).toEqual([])
     expect(moments(s).length).toBe(before)
   })
+
+  // Regression (verify-playfix-w3g-r2): speech comes about a second after the words are said, and the 3 s were judged
+  // from when it came, so a bug named 2 to 3 s after it left the screen was never filed.
+  it('that come `late` s after they were said are judged from when they were said', () => {
+    // (The fall shows again 4 s after it leaves: every moment here is before that.)
+    const fell = ['the', 'car', 'fell', 'through', 'the', 'floor']
+    const s = parkedWithFall()
+    const left = s.seen.fallThrough!.until
+    until(s, left + REPORT_WINDOW + 0.5) // said 2.25 s after it left, come 1.25 s later
+    expect(wordsReport(s, fell)).toEqual([]) // judged when they came, they were too late
+    expect(wordsReport(s, fell, undefined, 1.25)).toEqual(['fallThrough'])
+    const t = parkedWithFall()
+    until(t, left + REPORT_WINDOW + 0.2 + 0.5) // said 0.2 s past the 3 s, come 0.5 s later
+    expect(t.seen.fallThrough!.until).toBe(left)
+    expect(wordsReport(t, fell, undefined, 0.5)).toEqual([])
+  })
 })

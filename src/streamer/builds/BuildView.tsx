@@ -64,9 +64,10 @@ export interface BuildViewHandle {
   report(words?: string): BugId[]
   /**
    * Words the player said or typed (playtest.ts wordsReport): they file what they name on screen, or with a cue word
-   * everything there, and are only talk otherwise. `key` is the form they came in (speech: sound keys).
+   * everything there, and are only talk otherwise. `key` is the form they came in (speech: sound keys); `late`, how long
+   * after they were said they may have come (speech trails the voice).
    */
-  say(words: readonly string[], key?: (w: string) => string): BugId[]
+  say(words: readonly string[], key?: (w: string) => string, late?: number): BugId[]
   /** End the playtest now (Esc). */
   quit(): void
   /** The live state, for scripts and checks. */
@@ -124,7 +125,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
 
   useImperativeHandle(ref, () => ({
     report: (words?: string) => reportBug(stateRef.current!, words),
-    say: (words, key) => wordsReport(stateRef.current!, words, key),
+    say: (words, key, late) => wordsReport(stateRef.current!, words, key, late),
     quit: () => quit(stateRef.current!),
     state: () => stateRef.current!,
   }))

@@ -72,7 +72,7 @@ function Play(p: { pt: Playtest; focused: boolean; keys: boolean; paused: boolea
     const stop = onEvents((ev, s) => {
       const v = view.current
       if (!v) return
-      if (ev.type === 'stream/words') v.say(ev.words, soundKey)
+      if (ev.type === 'stream/words') v.say(ev.words, soundKey, ev.late)
       else if (ev.type === 'stream/said') v.say((lastSaid(s) ?? '').split(/\s+/))
     })
     const offer = window.setInterval(() => {

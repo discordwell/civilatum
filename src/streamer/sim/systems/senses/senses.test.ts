@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { step } from '../../../builds/engine'
+import { NO_INPUT } from '../../../builds/types'
+import { startPlaytest, wordsReport } from '../../../builds/playtest'
 import { act, goLive, newGame, playSec, talking } from '../../testkit'
 import { faceFactor } from '../audience'
 import type { GameEvent, GameState } from '../../types'
-import { SENSES, faceStats, heardMatch, notePromptKey, soundsLike, talkShare } from '.'
+import { SENSES, faceStats, heardMatch, notePromptKey, soundKey, soundsLike, talkShare } from '.'
 
 function live(mic: 'off' | 'level' | 'speech' = 'off', camera = false): GameState {
   const s = newGame()
@@ -425,5 +428,21 @@ describe('the words heard', () => {
     act(s, { type: 'clock/pause', paused: false })
     hear(s)
     expect(heardMatch(s, 'quietwaffle', 1)).toBe(true)
+  })
+
+  // Regression (verify-playfix-w3g-r2): the recognizer reports words about a second after they are said, and a playtest
+  // judged its 3 s to report a bug from when they came: a bug named 2 s after it left the screen was never filed.
+  it("tell a playtest how late they may come, so a bug named within its 3 s is filed", () => {
+    const s = live('speech')
+    s.outbox = []
+    act(s, { type: 'stream/heard', words: ['the', 'car', 'fell', 'through', 'the', 'floor'], final: false })
+    const ev = s.outbox.find((e) => e.type === 'stream/words')
+    if (ev?.type !== 'stream/words') throw new Error('no words went out')
+    expect(ev.late).toBe(SENSES.heardLateSec)
+    // The drive: the fall showed and left; the words were said 2 s later and came 1.1 s after that, past its 3 s.
+    const d = startPlaytest({ tier: 1, seed: 3, bugs: ['fallThrough'] })
+    while (!(d.seen.fallThrough && d.t >= d.seen.fallThrough.until + 2 + 1.1)) step(d, NO_INPUT)
+    expect(wordsReport(d, ev.words, soundKey)).toEqual([])
+    expect(wordsReport(d, ev.words, soundKey, ev.late)).toEqual(['fallThrough'])
   })
 })
