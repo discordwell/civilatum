@@ -161,6 +161,10 @@ export const PACE_TEXT = {
   past: 'Past the season',
   short: 'at this pace: day {day}', // the top bar's line under its build meter
   shortNever: 'at this pace: never',
+  next: '{left} points to {build}', // the same line on day 1, which has no pace yet
+  // The night summary of day 1: the forecast and, when it runs past the season, the lever the next bench names.
+  first: 'At this pace: day {day}. The season ends on day {last}.',
+  firstNever: 'Nothing built yet. The season ends on day {last}.',
 } as const
 
 // ---------- why interest falls (ui/live/WhyLine.tsx, from sim/systems/audience/why.ts) ----------

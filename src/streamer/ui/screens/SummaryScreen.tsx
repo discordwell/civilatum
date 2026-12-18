@@ -2,15 +2,28 @@
 // the viewers and fans it won or lost, what happened, and the day's receipt. Under them the build's progress and,
 // once it means something, the meter that brings the next guest. Outside the panels it keeps to look.md's 45 words.
 import { tierAt } from '../../builds/ladder'
-import { CLIP_NAMES, DAY_RECEIPT, SILENCE_TEXT, SUMMARY_MAIL_TEXT as LAPSED, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
+import { useMemo } from 'react'
+import {
+  CLIP_NAMES,
+  DAY_RECEIPT,
+  LEVER_TEXT,
+  PACE_TEXT,
+  SILENCE_TEXT,
+  SUMMARY_MAIL_TEXT as LAPSED,
+  SUMMARY_TEXT,
+  TURN_LINES,
+} from '../../content/screens'
 import type { TurnWhen } from '../../content/screens'
 import { AUDIENCE, dayAverages } from '../../sim/systems/audience'
-import { clockLabel } from '../../sim/systems/clock'
+import { dispatch } from '../../sim/core'
+import { CLOCK, clockLabel } from '../../sim/systems/clock'
 import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { BUILDS, PROJECT } from '../panes'
-import { forecast, paceSentence, paceWordText } from '../bench/pace'
+import { advice, leverLine, setupOf } from '../bench/levers'
+import { builtLine, forecast, paceSentence, paceWordText } from '../bench/pace'
+import type { PaceWord } from '../bench/pace'
 import { amountOf, dayReceipt } from '../receipt'
 import type { DayReceipt } from '../receipt'
 import { act, useGame } from '../store'
@@ -263,8 +276,49 @@ function Progress({ s }: { s: GameState }) {
   )
 }
 
-/** Where the run is heading at today's pace (play-w3f), the same forecast as the next bench's. */
+/** The state the next bench opens on: this one a night later, on a copy. */
+export function nextBench(s: GameState): GameState {
+  const n = structuredClone(s)
+  dispatch(n, { type: 'clock/nextDay' })
+  return n
+}
+
+/**
+ * Day 1's night: the forecast and, in the same breath, the lever the next bench will name, as the next bench reads
+ * them (play-first10: every first summary said "published on day 54-74 ... Past the season" in red, naming no lever, to
+ * a player who had done what the screen offered). No verdict: a day 1 forecast past the season is the normal start.
+ */
+export function firstNight(s: GameState): { line: string; word: PaceWord } | null {
+  const next = nextBench(s)
+  const f = forecast(next)
+  if (!f) return null
+  const last = CLOCK.lastDay
+  const pace = f.built
+    ? builtLine(next)
+    : f.day === null
+      ? fill(PACE_TEXT.firstNever, { last })
+      : fill(PACE_TEXT.first, { day: f.day, last })
+  const tip = advice(next, setupOf(next))
+  const lever = tip?.lever ?? tip?.closest ?? null
+  const how = lever ? ` ${tip?.lever ? LEVER_TEXT.inside : LEVER_TEXT.closest} ${leverLine(lever)}` : ''
+  return { line: `${pace}${how}`, word: f.word }
+}
+
+function FirstPace({ s }: { s: GameState }) {
+  const day = s.clock.day
+  const said = useMemo(() => firstNight(s), [s, day])
+  if (!said) return null
+  return (
+    <p className={`pace first${said.word === 'past' ? '' : ` ${said.word}`}`} data-pace="first">
+      <span>{said.line}</span>
+      {said.word !== 'past' && <em>{paceWordText(said.word)}</em>}
+    </p>
+  )
+}
+
+/** Where the run is heading at today's pace (play-w3f), the same forecast as the next bench's. Day 1 says it gently. */
 function Pace({ s }: { s: GameState }) {
+  if (!s.build.yesterday) return <FirstPace s={s} />
   const f = forecast(s)
   if (!f) return null
   return (

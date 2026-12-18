@@ -63,8 +63,11 @@ live it is today so far plus the rest of the day at the bench's pace times today
 opened, Fast turned on, a part bought, on the bench or live), so the top bar starts the stream at the bench's "With
 today's changes" day, and the summary and the next bench name the same day. A day that ended early counts as a whole
 day. A new project's boosted points count as the work the agents did for them, so a fast day 1 does not promise a fast
-day 2. Day 1 says nothing until a minute into its stream. With every point in, the line counts the features still to
-stamp instead. `ui/bench/pace.ts` holds the forecast.
+day 2. Day 1's stream has no forecast: its own minutes swing it by tens, so the top bar says how many points the next
+build needs instead ("246 points to CAR GAME (1)"). Day 1's night gives the forecast and, in the same line, the lever
+the next bench names ("At this pace: day 54. The season ends on day 20. Cheapest way inside the season: ..."), with no
+Past the season tag: a first day past the season is the normal start. With every point in, the line counts the
+features still to stamp instead. `ui/bench/pace.ts` holds the forecast.
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day is lost.
 That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first seconds
@@ -180,7 +183,7 @@ they'll say stuff in chat."
 ### The desk
 
 The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime, viewers, interest
-and where it is heading (with why, while it falls), money and its rate, the **Fast** switch, the build meter with the pace's day under it,
+and where it is heading (with why, while it falls), money and its rate, the **Fast** switch, the build meter with the pace's day under it (on day 1, the points to the next build),
 minimized windows, the four layouts, the microphone and camera icons, and the clock.
 
 The desk is a grid of 12 by 8 cells. Windows snap to whole cells. Drag a window by its title bar to move it, drag an
