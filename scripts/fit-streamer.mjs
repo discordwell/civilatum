@@ -180,6 +180,9 @@ for (const [W, H] of SIZES) {
           if (b.top < 0 || b.bottom > 44) out.push(`${label}: leaves the top bar`)
           for (const c of root.querySelectorAll('[data-cell="interest"], [data-cell="money"], [data-cell="fast"], [data-cell="build"], [data-cell="clock"]')) if (meets(b, box(c))) out.push(`${label}: covers the bar's ${c.dataset.cell}`)
         } else if (offDesk(b)) out.push(`${label}: off the desk`)
+        // On the desk outside a pane's own flow they lie where no window is (verify-polish-w3e-r2).
+        if (!t.closest('[data-toasts="bar"], .in-pane'))
+          for (const w of root.querySelectorAll('[data-window]')) if (meets(b, box(w))) out.push(`${label}: covers ${w.dataset.pane}`)
       }
       // The hint may sit in the empty frame under its words (play-w3d: beside the frame it hid the terminal's log), and
       // nowhere else in the frame; it never lies over a window.
@@ -378,7 +381,7 @@ for (const [W, H] of SIZES) {
     s.guests.meter = 0
   })
 
-  // ---------- private toasts, in each of the six places they go ----------
+  // ---------- private toasts, in each of the six places they go, and lower in a strip ----------
   const TOASTS = [
     { title: 'That part of the frame is too small for Gacha Gamblor.', tone: 'bad' },
     { title: 'Sponsor offer: $25,000', detail: 'An energy drink wants one read-out on stream, before 9 PM.', tone: 'info' },
@@ -392,6 +395,10 @@ for (const [W, H] of SIZES) {
     // The inbox opened over chat, as Alt+9 opens it on the first layout: in the inbox's own flow.
     inbox: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }, { tabs: ['gacha'], rect: [6, 4, 3, 4] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['inbox'], rect: [6, 0, 6, 7] }]],
     bar: [[0, 0, 12, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['gacha'], rect: [0, 0, 9, 8] }]],
+    // verify-tidyui-w3f-r1: the Wide layout with chat filling the frame, two terminals in the top of the strip beside
+    // it: under them, not over the top bar. And the strip's two free columns beside three stacked terminals.
+    'right, low': [[0, 0, 8, 8], [{ tabs: ['facecam'], rect: [6, 0, 2, 2] }, { tabs: ['chat'], rect: [0, 0, 8, 8] }, { tabs: ['term:1'], rect: [8, 0, 4, 2] }, { tabs: ['term:2'], rect: [8, 2, 4, 2] }]],
+    'right, narrow': [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['chat'], rect: [0, 0, 6, 8] }, { tabs: ['term:1'], rect: [6, 0, 4, 3] }, { tabs: ['term:2'], rect: [6, 3, 4, 3] }, { tabs: ['term:3'], rect: [6, 6, 4, 2] }]],
   }
   // The bar's longest values first, so the toast over the bar is checked where the bar has the least room.
   await page.evaluate(() => {
@@ -406,7 +413,7 @@ for (const [W, H] of SIZES) {
     // Over the top bar only the newest shows; the older waits under it.
     const want = where === 'bar' ? 1 : 2
     if (shown[0] !== want) problems.push({ at, state: `toasts ${where}`, problem: `${shown[0]} toasts showed, not ${want}` })
-    if (shown[1] !== where) problems.push({ at, state: `toasts ${where}`, problem: `they went ${shown[1]}` })
+    if (shown[1] !== where.split(',')[0]) problems.push({ at, state: `toasts ${where}`, problem: `they went ${shown[1]}` })
     await check(`toasts ${where}`)
   }
 

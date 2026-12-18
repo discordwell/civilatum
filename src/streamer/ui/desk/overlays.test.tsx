@@ -4,6 +4,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch } from '../../sim/core'
+import { fixtureState } from '../../sim/fixtures'
 import { onAir, rectPx } from '../../sim/systems/desk'
 import type { GameState } from '../../sim/types'
 import { LiveScreen } from '../live/LiveScreen'
@@ -59,6 +60,23 @@ describe('private toasts over chat', () => {
     expect(toasts).toBeGreaterThan(inbox.indexOf('sm-win-bar'))
     expect(toasts).toBeLessThan(inbox.indexOf('sm-win-body'))
     expect(drawn(s).slot('chat')).not.toContain('data-toasts')
+  })
+
+  // Regression (verify-tidyui-w3f-r1): in the Wide layout with chat filling the frame, two terminals held the top of the
+  // strip beside the frame and nothing lay under them, yet the toasts went over the top bar's layouts.
+  it('sit lower in a strip of desk beside the frame when only its top is taken', () => {
+    const s = fixtureState('agents', 7)
+    dispatch(s, { type: 'clock/goLive' })
+    dispatch(s, { type: 'desk/preset', slot: 3 })
+    dispatch(s, { type: 'desk/air', pane: 'chat', zone: 'fill' })
+    const spot = toastSpot(s)
+    expect(spot.at).toBe('right')
+    const box = { ...spot, height: 110 }
+    for (const w of s.desk.windows.filter((x) => !x.minimized)) expect(meets(rectPx(w.rect), box), w.active).toBe(false)
+    toast({ title: 'New mail', detail: 'KeyKrush Keyboards: a terminal deal' })
+    const html = renderToStaticMarkup(<Toasts s={s} />)
+    expect(html).toContain('data-toasts="right"')
+    expect(html).toContain(`left:${spot.x}px;top:${spot.y}px`)
   })
 })
 

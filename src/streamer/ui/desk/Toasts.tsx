@@ -2,8 +2,9 @@
 // up its oldest lines while they show, so no line is half covered (play-w3d: at 1280x720 the toasts lay over the first
 // chat lines, their halves showing between the cards). PaneToasts draws them there. With chat minimized, on air, in the
 // frame or covered there by another window, they go to the top of a strip of desk beside the frame, or under it, where
-// no window is: never inside the frame, where viewers would see them (look.md section 9), and never over a window the
-// player put in that strip. With no such strip they go in the open inbox's own flow, as in chat's, under its title bar
+// no window is, else further down or along such a strip where a column of them still fits clear of every window: never
+// inside the frame, where viewers would see them (look.md section 9), and never over a window the player put in that
+// strip. With no room in any strip they go in the open inbox's own flow, as in chat's, under its title bar
 // (verify-polish-w3e-r3: the inbox opened over chat, as Alt+9 opens it, sent them over the top bar's Fast chip and the
 // build's progress). With no inbox either, the newest one goes over the top bar, from just after the build's meter to
 // just before the senses, so interest, money, the Fast chip, the build and the clock stay readable; an older one waits
@@ -17,7 +18,7 @@ import type { GameState } from '../../sim/types'
 import { onEvents } from '../store'
 import { toast, toastFor, useToasts } from '../toasts'
 import type { Toast } from '../toasts'
-import { BAR_PX, meets } from './geometry'
+import { BAR_PX, PITCH, meets } from './geometry'
 import type { Box } from './geometry'
 
 const WIDTH = 320
@@ -29,8 +30,10 @@ export const UNDER_CHAT_TOP = 32 + 28 + 6
 const CLEAR = 12
 /** The least room under the frame that takes two toasts. */
 const MIN_BELOW = 120
-/** The column's height with the most toasts it shows (MAX_TOASTS, two lines each). */
+/** The column's height with the most toasts it shows (MAX_TOASTS, two lines each), at its usual width. */
 const COLUMN_H = 110
+/** A narrower column wraps its words onto more lines: taller in proportion. */
+const reach = (width: number): number => Math.ceil((COLUMN_H * WIDTH) / Math.max(width, MIN_WIDTH))
 /** Below the gear popover. */
 const POP_GAP = 8
 /** Over the top bar: where it goes until the bar is measured (the build's meter to the senses at typical values). */
@@ -85,7 +88,7 @@ export function toastSpot(s: GameState): ToastSpot {
   const frame = rectPx(d.frame)
   const shown = d.windows.filter((w) => !w.minimized)
   const clearOf = (spot: ToastSpot, windows: DeskWindow[]): boolean =>
-    !windows.some((w) => meets(rectPx(w.rect), { ...spot, height: COLUMN_H }))
+    !windows.some((w) => meets(rectPx(w.rect), { ...spot, height: reach(spot.width) }))
   if (chat && !chat.minimized && chat.active === 'chat' && !meets(rectPx(chat.rect), frame)) {
     const b = rectPx(chat.rect)
     const column: ToastSpot = { at: 'chat', x: b.x + 8, y: b.y + UNDER_CHAT_TOP, width: b.width - 16 }
@@ -108,8 +111,20 @@ export function toastSpot(s: GameState): ToastSpot {
       : []),
   ]
   // Only where no window is: the strip's corner holds whatever the player put there, and toasts drawn over it covered
-  // an open mail's subject and chat's title bar (verify-polish-w3e-r2).
-  const strip = strips.find((t) => clearOf(t, shown))
+  // an open mail's subject and chat's title bar (verify-polish-w3e-r2). Its top first, at its width, then at the
+  // narrowest along the desk's edge; then a row lower in a side strip, or a column further left in the one under the
+  // frame, wherever the column of toasts fits (verify-tidyui-w3f-r1: with terminals in the top of the strip right of
+  // the frame and nothing under them, or two free columns beside them, they went over the top bar's layouts).
+  const narrow = (t: ToastSpot): ToastSpot[] =>
+    t.at === 'below' || t.width <= MIN_WIDTH ? [] : [{ ...t, x: t.at === 'right' ? t.x + t.width - MIN_WIDTH : t.x, width: MIN_WIDTH }]
+  const lower = (t: ToastSpot): ToastSpot[] => {
+    const out: ToastSpot[] = []
+    if (t.at === 'below') for (let x = t.x - PITCH.x; x >= desk.x; x -= PITCH.x) out.push({ ...t, x })
+    else for (let y = t.y + PITCH.y; y + reach(t.width) <= desk.y + desk.height; y += PITCH.y) out.push({ ...t, y })
+    return out
+  }
+  const tops = [...strips, ...strips.flatMap(narrow)]
+  const strip = [...tops, ...tops.flatMap(lower)].find((t) => clearOf(t, shown))
   if (strip) return strip
   // In the inbox's own flow, as in chat's, while it is off air with nothing drawn over its top (the facecam is drawn
   // over every window).
@@ -196,7 +211,7 @@ export function Toasts({ s }: { s: GameState }) {
   // In chat's flow or the inbox's they are that pane's own (PaneToasts).
   if (toasts.length === 0 || spot.at === 'chat' || spot.at === 'inbox') return null
   let at = bar ? { ...spot, ...span } : spot
-  if (!bar && pop && meets({ ...at, height: COLUMN_H }, pop)) at = { ...at, y: pop.y + pop.height + POP_GAP }
+  if (!bar && pop && meets({ ...at, height: reach(at.width) }, pop)) at = { ...at, y: pop.y + pop.height + POP_GAP }
   return (
     <div
       className={`sm-toasts${bar ? ' bar' : ''}`}
