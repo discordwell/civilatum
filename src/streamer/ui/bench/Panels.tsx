@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
-import { DAY_RECEIPT } from '../../content/screens'
+import { DAY_RECEIPT, PACE_TEXT } from '../../content/screens'
 import { STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
@@ -13,10 +13,12 @@ import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { Thumb } from '../live/TopBar'
+import { PROJECT } from '../panes'
 import { amountOf, dayReceipt } from '../receipt'
 import { act, refusedSave } from '../store'
 import type { Refused } from '../store'
 import { Card } from './Card'
+import { forecast, paceDayLine, paceWordText, seasonLine } from './pace'
 import type { BenchSection } from './sections'
 import { CARD_ORDER, cardStatus, goals, jobTime, terminalsTo } from './view'
 
@@ -64,6 +66,30 @@ export function GoalNote({ s }: { s: GameState }) {
   )
 }
 
+/**
+ * Where the run is heading at yesterday's pace, said against the season (play-w3f: a careful new player made 2% of the
+ * game a day for three days and nothing said the pace was behind). Nothing on day 1, which has no yesterday.
+ */
+export function PacePanel({ s }: { s: GameState }) {
+  const f = forecast(s)
+  if (!f) return null
+  const b = s.build.yesterday
+  const from = b ? Math.max(0, s.build.points - b.points) : s.build.points
+  return (
+    <section className={`bn-panel bn-pace ${f.word}`} aria-label="The pace" data-pace={f.word}>
+      <h2>
+        {PACE_TEXT.title}
+        <span className="bn-pace-word">{paceWordText(f.word)}</span>
+      </h2>
+      <p className="bn-pace-day">{paceDayLine(s, f)}</p>
+      {!f.built && <p className="bn-pace-season">{seasonLine()}</p>}
+      <p className="bn-pace-yday">
+        {`Yesterday ${PROJECT} went ${pct(from)} to ${pct(s.build.points)}.`}
+      </p>
+    </section>
+  )
+}
+
 /** Why the new run's first bench is not the run the player left: said once, where yesterday would be. */
 const refusedLine = (r: Refused): string => {
   if (r.reason === 'corrupt') return 'Your saved run could not be read. A new run starts here.'
@@ -92,7 +118,6 @@ export function Yesterday({ s }: { s: GameState }) {
   }
   // Yesterday's money is yesterday's receipt, line for line: the night summary printed the same slip.
   const r = dayReceipt(m, s.clock.day - 1)
-  const from = Math.max(0, s.build.points - b.points)
   return (
     <section className="bn-panel bn-yday">
       <h2>Yesterday</h2>
@@ -117,12 +142,6 @@ export function Yesterday({ s }: { s: GameState }) {
         </li>
       </ul>
       <dl>
-        <div>
-          <dt>VIBESLOP</dt>
-          <dd>
-            {pct(from)} <small>to</small> {pct(s.build.points)}
-          </dd>
-        </div>
         <div>
           <dt>Playtests</dt>
           <dd>

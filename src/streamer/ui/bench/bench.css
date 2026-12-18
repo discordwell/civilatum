@@ -236,6 +236,60 @@
   margin-top: 2px;
   color: #777;
 }
+/* The pace (play-w3f): where the run is heading at yesterday's pace, its word coloured by where it lands. */
+.bn-pace {
+  flex: none;
+  padding: 12px 16px;
+}
+.bn-pace h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  font-weight: 650;
+}
+.bn-pace-word {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: var(--t-11);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #0b1a1e;
+  background: var(--sm-good);
+}
+.bn-pace.late .bn-pace-word {
+  background: var(--sm-wait);
+}
+.bn-pace.past .bn-pace-word {
+  color: #fff;
+  background: var(--sm-bad);
+}
+.bn-pace-day {
+  font-size: var(--t-18);
+  font-weight: 750;
+  font-stretch: var(--sm-narrow);
+  line-height: 1.2;
+}
+.bn-pace.past .bn-pace-day {
+  color: var(--sm-bad);
+}
+.bn-pace-season,
+.bn-pace-yday {
+  margin-top: 2px;
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  line-height: 1.35;
+}
+.bn-pace-yday {
+  color: var(--sm-text-3);
+}
+.bn-left > .bn-yday {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
 /* A save this build could not carry on: said where yesterday would be, in the wait colour. */
 .bn-refused {
   padding-left: 10px;

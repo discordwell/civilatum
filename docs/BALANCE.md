@@ -1302,6 +1302,16 @@ What the table shows:
   about every six days. The runs that last the season meet about three or more: the weak player 3, and the careful
   player 4 or 5.
 
+### The pace forecast
+
+The bench, the summary and the top bar forecast the publish day from the last stream day's pace (`ui/bench/pace.ts`,
+`docs/STREAMER.md`, "A season"). Checked against the bot on seeds 1 to 4 of `best`, `keys`, `average` and `careful`
+(2026-12-18, `build-teach-w3g`, `.drafts/streamer/notes/build-teach-w3g/forecast-check.ts`): from the third night on,
+each night's forecast averages within about a day of the day the run publishes (best 0.3 to 0.0 days late, keys 1.8 to
+0.0, average 1.3 to -1.0). On the first two nights it is 1 to 7 days late, because those profiles open terminals, turn
+on fast mode and buy cards on days 2 and 3, which the last day's pace cannot know. The careful profile's forecast says
+day 21 to 35 from the third night on, past the season, and it never publishes.
+
 ### Where the numbers came from
 
 Each pass below measured with the season script, or the bot before it, on its own branch. The comment on each value it

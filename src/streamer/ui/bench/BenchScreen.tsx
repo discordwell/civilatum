@@ -12,7 +12,7 @@ import { GATES, useScreenKeys } from '../screens/useScreenKeys'
 import { act, useGame } from '../store'
 import { setTypingMode, useTypingMode } from '../windows/terminal/typing'
 import { Card } from './Card'
-import { Binder, GoalNote, Gauges, Rail, Receipts, Yesterday, useGauges } from './Panels'
+import { Binder, GoalNote, Gauges, PacePanel, Rail, Receipts, Yesterday, useGauges } from './Panels'
 import { SECTIONS } from './sections'
 import type { BenchSection } from './sections'
 import { DryRun, Strap, TagKey } from './Strap'
@@ -195,6 +195,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
 
       <aside className="bn-left">
         <GoalNote s={s} />
+        <PacePanel s={s} />
         <Yesterday s={s} />
       </aside>
 

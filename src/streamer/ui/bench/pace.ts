@@ -1,0 +1,111 @@
+// Where the run is heading (play-w3f: a careful player made about 2% of the game a day and nothing said the pace was
+// behind). One pure function of the state: the day VIBESLOP publishes if the next days go like the last one, and how
+// that day reads against the season, in the clock's own lines. The bench, the night summary and the top bar's meter all
+// print it, so they never disagree.
+import { TIERS } from '../../builds'
+import { ENDING_SCREEN, PACE_TEXT } from '../../content/screens'
+import { AGENTS } from '../../sim/systems/agents'
+import { TOTAL_POINTS, unstamped } from '../../sim/systems/build'
+import { CLOCK, paceOf } from '../../sim/systems/clock'
+import type { GameState } from '../../sim/types'
+
+/** How a publishing day reads: the clock's early, on time and late, and past the season's last day. */
+export type PaceWord = 'early' | 'onTime' | 'late' | 'past'
+
+export interface Forecast {
+  /** The stream day VIBESLOP is published on at this pace; null when the last day built nothing. */
+  day: number | null
+  word: PaceWord
+  /** Every build point is in: only the playtest stamps are left, and they are not paced by points. */
+  built: boolean
+  /** Agents' points a stream day at this pace (a new project's boosted points counted as the agents made them). */
+  perDay: number
+}
+
+/**
+ * The agents' points it takes to build VIBESLOP from `from` to `to` build points. Under the first playable build a new
+ * project's points count AGENTS.greenfield times (agents jobs.ts greenfield), so its first 300 take a third of the
+ * work. Measured in the agents' points, a fast first day does not promise a fast second one.
+ */
+export function workBetween(from: number, to: number): number {
+  const line = TIERS[1]!.points
+  const lo = Math.max(0, Math.min(from, to))
+  const hi = Math.max(lo, to)
+  const under = Math.max(0, Math.min(hi, line) - lo)
+  return under / AGENTS.greenfield + (hi - lo - under)
+}
+
+/** On day 1 there is no yesterday: the stream needs this much of its day behind it before its pace means anything. */
+export const FIRST_PACE_SEC = 60
+
+/**
+ * The pace of the last stream day, and where it leads. The window is one stream day long: on the bench it is
+ * yesterday, on the night summary today, and live it is today so far plus the rest of a day taken from yesterday at
+ * yesterday's rate, so the forecast moves smoothly from the bench's to the summary's. A day that ended early still
+ * counts as a day: the rest of it is lost. Null before there is a pace (day 1 before its first minute), once published,
+ * and on the endings.
+ */
+export function forecast(s: GameState): Forecast | null {
+  const c = s.clock
+  const b = s.build
+  if (b.published || (c.phase !== 'bench' && c.phase !== 'live' && c.phase !== 'summary')) return null
+  // The share of today's stream behind us: none on the bench, all of it on the summary.
+  const done = c.phase === 'live' ? Math.min(1, c.sec / CLOCK.liveSec) : c.phase === 'summary' ? 1 : 0
+  const today = c.phase === 'bench' ? 0 : b.today.points
+  const open = b.points - today // build points when today's stream opened
+  const y = b.yesterday
+  let work = workBetween(open, b.points)
+  let span = done
+  if (y && done < 1) {
+    work += (1 - done) * workBetween(open - y.points, open)
+    span = 1
+  }
+  if (span === 0 || (!y && c.sec < FIRST_PACE_SEC && c.phase === 'live')) return null
+  const perDay = work / span
+  const left = workBetween(b.points, TOTAL_POINTS)
+  const built = left <= 1e-6
+  // What is left of today's stream is the first part of what is left to build; after the summary, tomorrow is.
+  const rest = 1 - done
+  const day = built
+    ? c.day + (c.phase === 'summary' ? 1 : 0)
+    : perDay <= 1e-6
+      ? null
+      : c.day + Math.max(0, Math.ceil(left / perDay - rest))
+  const word: PaceWord = day === null || day > CLOCK.lastDay ? 'past' : paceOf(day)
+  return { day, word, built, perDay }
+}
+
+const fill = (t: string, v: Record<string, string | number>): string =>
+  t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
+
+/** A forecast's word as the screens print it: the ending screen's Early, On time and Late, or past the season. */
+export const paceWordText = (w: PaceWord): string => (w === 'past' ? PACE_TEXT.past : ENDING_SCREEN.pace[w])
+
+/**
+ * The forecast in one sentence: "At this pace: published on day 31. The season ends on day 20." With every point in,
+ * what is left is the stamps.
+ */
+export function paceSentence(s: GameState, f: Forecast): string {
+  if (f.built) return builtLine(s)
+  const last = CLOCK.lastDay
+  return f.day === null ? fill(PACE_TEXT.sentenceNever, { last }) : fill(PACE_TEXT.sentence, { day: f.day, last })
+}
+
+/** With every point in: the features still to stamp. */
+export function builtLine(s: GameState): string {
+  const left = unstamped(s).length
+  return left === 1 ? PACE_TEXT.builtOne : fill(PACE_TEXT.built, { left: `${left} features` })
+}
+
+/** The bench's big line: the day, never, or the stamps left. */
+export function paceDayLine(s: GameState, f: Forecast): string {
+  if (f.built) return builtLine(s)
+  return f.day === null ? PACE_TEXT.never : fill(PACE_TEXT.day, { day: f.day })
+}
+
+/** The line under it: when the season ends. */
+export const seasonLine = (): string => fill(PACE_TEXT.season, { last: CLOCK.lastDay })
+
+/** The top bar's line under its build meter: "at this pace: day 31", or never. */
+export const paceShort = (f: Forecast): string =>
+  f.day === null ? PACE_TEXT.shortNever : fill(PACE_TEXT.short, { day: f.day })

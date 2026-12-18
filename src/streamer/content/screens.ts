@@ -103,6 +103,26 @@ export const SUMMARY_MAIL_TEXT = {
   lapsedOne: '1 email went unanswered',
 } as const
 
+// ---------- the pace (ui/bench/pace.ts): the bench, the summary and the top bar's meter ----------
+
+/**
+ * Where the run is heading at the last stream day's pace (play-w3f: a careful player made 2% of the game a day and
+ * nothing said so). The words of a day are the ending screen's (ENDING_SCREEN.pace), and past the season.
+ */
+export const PACE_TEXT = {
+  title: 'At this pace',
+  day: 'Published on day {day}.',
+  never: 'Never published. Nothing was built yesterday.',
+  built: 'Every point is in. Stamp the last {left} in playtests, then Publish.',
+  builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
+  season: 'The season ends on day {last}.',
+  sentence: 'At this pace: published on day {day}. The season ends on day {last}.',
+  sentenceNever: 'At this pace: never published. The season ends on day {last}.',
+  past: 'Past the season',
+  short: 'at this pace: day {day}', // the top bar's line under its build meter
+  shortNever: 'at this pace: never',
+} as const
+
 /** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */
 export type TurnWhen = 'died' | 'guests' | 'scammed' | 'tierUp' | 'silent' | 'bigSpend' | 'bestDay' | 'ended' | 'quiet'
 

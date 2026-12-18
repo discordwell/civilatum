@@ -10,6 +10,7 @@ import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { BUILDS, PROJECT } from '../panes'
+import { forecast, paceSentence, paceWordText } from '../bench/pace'
 import { amountOf, dayReceipt } from '../receipt'
 import type { DayReceipt } from '../receipt'
 import { act, useGame } from '../store'
@@ -244,6 +245,7 @@ function Progress({ s }: { s: GameState }) {
           {from}% → {to}%
         </b>
       </div>
+      <Pace s={s} />
       {buzz && (
         <div className="buzz">
           <span className="label">{fill(SUMMARY_TEXT.buzz, { name: g.next })}</span>
@@ -254,6 +256,18 @@ function Progress({ s }: { s: GameState }) {
         </div>
       )}
     </section>
+  )
+}
+
+/** Where the run is heading at today's pace (play-w3f), the same forecast as the next bench's. */
+function Pace({ s }: { s: GameState }) {
+  const f = forecast(s)
+  if (!f) return null
+  return (
+    <p className={`pace ${f.word}`} data-pace={f.word}>
+      <span>{paceSentence(s, f)}</span>
+      <em>{paceWordText(f.word)}</em>
+    </p>
   )
 }
 

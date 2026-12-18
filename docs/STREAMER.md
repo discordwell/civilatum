@@ -37,15 +37,25 @@ A run is a season of up to 20 stream days. Each day has three phases.
    time to think and you get to build your harness and then you can tell your agency to use that harness." Here you
    build harnesses, buy from the shop, read yesterday's receipts, run the gear check, set how many terminals you start
    with, and pick the layout to go live with. The header switches **Type** or **Mash** and **Fast** or **Regular**.
-   **Go live** (Enter) starts the stream.
+   From day 2 the left column says where the run is heading (see "The pace" below). **Go live** (Enter) starts the
+   stream.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day.
 3. **The summary.** It says how the stream ended, with one line about the day. Its panels show the viewers and fans you
-   won or lost, what happened (with the clip of the day), and the day's receipt. Under them are the build's progress and
-   the meter that brings the next guest. Enter goes to the next bench.
+   won or lost, what happened (with the clip of the day), and the day's receipt. Under them are the build's progress,
+   the pace, and the meter that brings the next guest. Enter goes to the next bench.
 
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
+
+**The pace.** The bench, the summary and the top bar say where the run is heading if the next days go like the last
+stream day: "At this pace: published on day 31. The season ends on day 20.", with the day's word: **Early**, **On
+time**, **Late** or **Past the season** (`CLOCK.earlyBy` and `CLOCK.lateFrom`, as the ending reads them). The bench
+paces yesterday, the summary today, and the stream today so far plus the rest of a day at yesterday's rate, so the
+summary and the next bench name the same day. A day that ended early counts as a whole day. A new project's boosted
+points count as the work the agents did for them, so a fast day 1 does not promise a fast day 2. Day 1 says nothing
+until a minute into its stream. With every point in, the line counts the features still to stamp instead.
+`ui/bench/pace.ts` holds the forecast.
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day is lost.
 That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first seconds
@@ -145,8 +155,8 @@ they'll say stuff in chat."
 ### The desk
 
 The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime, viewers, interest
-and where it is heading, money and its rate, the **Fast** switch, the build meter, minimized windows, the four layouts,
-the microphone and camera icons, and the clock.
+and where it is heading, money and its rate, the **Fast** switch, the build meter with the pace's day under it,
+minimized windows, the four layouts, the microphone and camera icons, and the clock.
 
 The desk is a grid of 12 by 8 cells. Windows snap to whole cells. Drag a window by its title bar to move it, drag an
 edge or a corner to resize it, and drop it on another window's title bar to make it a tab there.

@@ -332,6 +332,33 @@
 .sm-sum-progress .buzz i {
   background: linear-gradient(90deg, #a98bff, #6fd3ff);
 }
+/* The pace (play-w3f): the sentence, and its word coloured by where it lands against the season. */
+.sm-sum-progress .pace {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--sm-text-2);
+  font-size: var(--t-14);
+}
+.sm-sum-progress .pace em {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-style: normal;
+  font-size: var(--t-12);
+  font-weight: 800;
+  color: #0b1a1e;
+  background: var(--sm-good);
+}
+.sm-sum-progress .pace.late em {
+  background: var(--sm-wait);
+}
+.sm-sum-progress .pace.past {
+  color: var(--sm-text);
+}
+.sm-sum-progress .pace.past em {
+  color: #fff;
+  background: var(--sm-bad);
+}
 
 .sm-sum-foot {
   display: flex;
