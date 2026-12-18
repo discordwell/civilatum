@@ -158,6 +158,14 @@ export const SAFE_COVER_MIN = 0.5
 export const MAX_HP = 100
 export const REGEN_DELAY = 3
 export const REGEN_PER_SEC = 5
+/**
+ * No play for this long reads as idle: no input, no cover held, no call-out, and the game not holding the player
+ * (Player.stillSec). (play-w3f) It was 3 s, the length of a respawn's wait, and a player behind cover between
+ * squads read idle. Six is twice that wait, and over four times the longest stretch a scripted player who rests the
+ * mouse whenever nobody is out of cover goes without input in play (1.4 s over 20 seeds of 120 s each:
+ * .drafts/streamer/notes/build-playfix-w3g/overlock-gaps.ts). A hand off the game that long has left it.
+ */
+export const IDLE_SEC = 6
 export const RESPAWN_SEC = 3
 export const RESPAWN_GRACE = 1.5
 export const INTRO_SEC = 2
@@ -184,7 +192,12 @@ export interface Player {
   nextShotAt: number
   lastHurtAt: number
   invulnUntil: number
-  lastInputAt: number
+  /**
+   * Seconds of the match since the player last played: any input, the cover key held, or a call-out. The seconds the
+   * game holds the player (down, waiting to respawn; the intro's countdown) do not count. Idle is judged by it
+   * (IDLE_SEC).
+   */
+  stillSec: number
   /** When the last shot left the barrel, for the view's recoil. */
   firedAt: number
 }
@@ -271,6 +284,8 @@ export interface OverlockInput {
   cover: boolean
   /** The reload key was pressed this step. */
   reload: boolean
+  /** The player called out (T) this step: talking over the game is playing it. */
+  talk?: boolean
 }
 
 // ---- What the view hears about ----
@@ -360,11 +375,12 @@ function freshPlayer(t: number): Player {
     reloadUntil: null,
     cover: 0,
     coverHeld: false,
-    aim: { x: 0, y: 0 },
+    // Where the view's and the scripted players' crosshair rests before a hand moves it: their first step is no move.
+    aim: { x: 0, y: -40 },
     nextShotAt: t,
     lastHurtAt: -99,
     invulnUntil: t,
-    lastInputAt: t,
+    stillSec: 0,
     firedAt: -99,
   }
 }
@@ -373,12 +389,12 @@ const emptyBucket = (at: number): Bucket => ({ at, shots: 0, aimed: 0, hits: 0, 
 
 function startRound(s: OverlockState): void {
   const aim = s.player.aim
-  const lastInputAt = s.player.lastInputAt
+  const stillSec = s.player.stillSec
   s.round++
   s.roundAt = s.t
   s.phase = 'intro'
   s.phaseAt = s.t
-  s.player = { ...freshPlayer(s.t), aim, lastInputAt }
+  s.player = { ...freshPlayer(s.t), aim, stillSec }
   s.enemies = []
   s.claims = SPOTS.map(() => null)
   s.pending = []
@@ -785,7 +801,11 @@ export function step(s: OverlockState, input: OverlockInput): OverlockEvent[] {
   const travel = Math.hypot(input.aim.x - pl.aim.x, input.aim.y - pl.aim.y)
   const acted = moved || input.fire || input.reload || input.cover !== pl.coverHeld
   pl.aim = { x: input.aim.x, y: input.aim.y }
-  if (acted) pl.lastInputAt = s.t
+  // (play-w3f) A player behind cover between squads, or calling out with the mouse at rest, read idle after 3 s, and
+  // idle is worse than an empty frame on stream. Holding cover and a call-out are play; a respawn's wait and the
+  // intro's countdown, when the game holds the player, are no lull of theirs.
+  if (acted || input.cover || input.talk) pl.stillSec = 0
+  else if (s.phase !== 'down' && s.phase !== 'intro') pl.stillSec += DT
 
   const bucket = currentBucket(s)
   bucket.travel += travel

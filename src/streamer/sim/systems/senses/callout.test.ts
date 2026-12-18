@@ -13,6 +13,7 @@ import { autoPlaying } from '../gacha'
 import { GUESTS_TUNING, startVisit } from '../guests'
 import { AUDIENCE } from '../audience'
 import { overlockHands, playOverlock } from '../overlock/play'
+import { IDLE_SEC } from '../../../overlock/report'
 import { talkShare } from '.'
 import { SENSES, handsOnGame, handsPlaying } from '.'
 import type { HandsGame } from './types'
@@ -133,7 +134,7 @@ describe('a call-out with nothing happening in the game', () => {
     dispatch(s, { type: 'desk/show', pane: 'overlock' })
     expect(callOut(s)).toBeUndefined() // no report: nobody plays it
     const idle = overlockHands('idle', 1)
-    tick(s, 5, (x) => {
+    tick(s, IDLE_SEC + 3, (x) => {
       for (const a of playOverlock(idle, TICK_SEC)) dispatch(x, a)
     })
     expect(s.overlock.last).not.toBe(null)

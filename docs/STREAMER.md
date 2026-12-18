@@ -229,7 +229,8 @@ shop: Claude drops balls for you, worth less to chat than your own hand, and it 
 **Overlock.** A rooftop gallery shooter, and free. The mouse aims and the left button fires. Hold Space, S or Shift to
 duck behind the wall. R reloads. It keeps running when it loses focus, and it reads idle then. (user, 2026-12-14) "if
 you're just sitting around in Overlock or if you're just playing on autopilot, people are just going to be so annoyed."
-Frozen aim, spraying and never shooting all read as autopilot.
+Frozen aim, spraying and never shooting all read as autopilot. Idle is a hand off the game for six seconds: aiming,
+shooting, holding cover and calling out with T are all play, and the wait to respawn counts for nothing either way.
 
 **Chat.** The stream title is pinned at the top and the feed scrolls under it. Below the feed is the tray of what waits
 on you:
