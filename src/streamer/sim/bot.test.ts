@@ -345,8 +345,8 @@ describe("the owner's intent", () => {
     for (const [name, [days, of]] of Object.entries(bound)) expect(days / of, name).toBeGreaterThan(0.5)
     // "may not finish by day 20": since a swarm no longer waits for days behind the other terminals, it finished on
     // day 19 or 20 on about half the seeds and not at all on the rest. Since a guest's rush lifts every prompt
-    // (guestBrief) it finishes on days 17 to 20 on seeds 201-215, and on day 18 on seed 1 (fix-money-w3g-r1): the
-    // floor is the earliest day any of those seeds measured.
+    // (guestBrief) it finished on days 17 to 20 on seeds 201-215, and on day 18 on seed 1; with a beginner's hands on
+    // days 18 to 20 (fix-money-w3g-r1). The floor is the earliest day any of those seeds measured.
     const weak = season(PROFILES.weak, 1, CLOCK.lastDay)
     expect(weak.refused).toBeGreaterThan(100) // the terminal says no to fast mode and swarms it cannot pay for
     // Regression (play-w3f): mail's fixed sums were half or more of a weak streamer's income. It pays in proportion to

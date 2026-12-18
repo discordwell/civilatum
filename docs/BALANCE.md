@@ -1290,7 +1290,7 @@ the fifteen runs. "Earned" leaves out Gacha Gamblor's payouts, and "Tokens" incl
 | `keys` | 15 on time | day 8 (4), day 9 (10), day 10 (1) | 60 of 102 | 2.0 | 0.5 | 11-19% | 2 or 3 | $615k | $394k | 150k |
 | `average` | 14 late, 1 on time | day 12 (1), day 13 (9), day 14 (5) | 113 of 169 | 2.3 | 0.8 | 16-23% | 4, and 5 on two seeds | $541k | $363k | 119k |
 | `careful` | 14 late, 1 on time | day 12 (1), day 13 (8), day 14 (4), day 15 (2) | 110 of 172 | 2.4 | 0.4 | 15-22% | 4, and 5 on three seeds | $523k | $376k | 118k |
-| `weak` | 15 published late | day 17 (1), day 18 (7), day 19 (6), day 20 (1) | 163 of 247 | 1.3 | 0.1 | 24-37% | 7 to 9 | $251k | $297k | 68k |
+| `weak` | 15 published late | day 18 (1), day 19 (9), day 20 (5) | 155 of 259 | 1.5 | 0.1 | 21-35% | 8 or 9 | $267k | $322k | 68k |
 | `nocode` | 15 ran out of season | - | - | - | - | 7-13% | 9 | $5.58M | $0 | 250k |
 | `silent` | 15 ran out of season | - | - | - | - | 0% | 0 | $4k | $16k | 2k |
 | `absent` | 15 lost the channel on day 4 | - | - | - | - | 0% | 0 | $3k | $0 | 24k |
@@ -1309,12 +1309,15 @@ What the table shows:
 - A job waiting for money, or a start the balance turned down, is rare for the bots that look at money: on 10 to 19
   of their building days in all. They step up only when the money carries it, so what money holds back is the step
   up, not a job. The weak streamer, which codes in fast mode with its biggest swarm whatever its money says, waits or
-  is refused on 238 of 247.
+  is refused on 246 of 259.
 - The pace follows how well a run streams and how it plays. The best and the expert stream alike: the best publishes
   on day 6 on 13 seeds of 15, the expert on day 7 on 14, a point costing it more (it steers its agents as the keys
   player does). The keys player publishes on days 8 to 10, the average one, who streams worse and codes in one
   terminal, on days 12 to 14.
-- What a player earns comes from the audience: mail is at most 37% of any profile's season, the weak streamer's.
+- What a player earns comes from the audience: mail is at most 35% of any profile's season, the weak streamer's.
+- The weak streamer is short of money on nearly every day (a job waited or a start was refused on 246 of 259) and
+  publishes on days 18 to 20, five seeds of 15 on the season's last day. It loses no season of these 15: guests come
+  to it every second day, and their credit and rush carry it to the end.
 - Every profile that codes meets its first guest on day 3. The best and the expert then meet one every third day,
   the keys and average players about as often, and the weak player and the one who never codes every second day.
 - A player who never codes builds the biggest channel: fans at the cap, about 470k viewers at the peak and $5.6M
@@ -1417,7 +1420,8 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   12 in two; a dearer token, fewer steers, no Conductor or more bets each moved it half a day at most: a player who
   waits for money fills the guest meter sooner, and the guest's gifts pay back much of a dearer token), and the
   careful player steps up to fast mode and its biggest swarm when its money carries them (in Regular mode it ended
-  its seasons with 11 days of income unspent). A guest's rush now also lifts every prompt to a full ramble's brief
+  its seasons with 11 days of income unspent). The weak streamer has a beginner's hands: a prompt a fifth of the
+  time, and it steers its agents as the shy coder does (with the keys player's it published on days 17 to 20). A guest's rush now also lifts every prompt to a full ramble's brief
   (`guestBrief` in `sim/systems/agents/jobs.ts`): with gifts of money and agents alone, a keys player held back by
   its hands built less with a guest than without on 2 seeds of 8; now every coding profile builds more on 8 seeds of
   8 (121-128, `.drafts/streamer/notes/verify-money-w3g-r1/event.ts`). A build's first look is worth fresh code

@@ -176,12 +176,16 @@ export const PROFILES = {
    */
   nocode: { name: 'nocode', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 2, overlock: 'skilled', mail: 'answer', bets: 1 },
   /**
-   * Streams badly: no devices, talks half the time, reacts late, answers few asks and spins lazily, and codes like
-   * the keys player but in fast mode and its biggest swarm whatever its money says, buying speed first and keeping
-   * nothing back. (user, 2026-12-14) "If you're fucking off to vibe code and you're not keeping your audience
-   * engaged, you're not going to get a lot of money and you're basically living hand to mouth here."
+   * Streams badly: no devices, talks half the time, reacts late, answers few asks and spins lazily, and codes in
+   * fast mode and its biggest swarm whatever its money says, buying speed first and keeping nothing back. Its hands
+   * are a beginner's: two terminals, a prompt a fifth of the time, and it steers its agents and answers their
+   * permission prompts as the shy coder does. (user, 2026-12-14) "If you're fucking off to vibe code and you're not
+   * keeping your audience engaged, you're not going to get a lot of money and you're basically living hand to mouth
+   * here." Regression (fix-money-w3g-r1): with the keys player's hands, once a guest's rush lifted every prompt, it
+   * published on every seed of 15 (201-215, days 17 to 20); with these, on days 18 to 20 there, and on 7 of 8 of
+   * seeds 1-3 and 101-105.
    */
-  weak: { name: 'weak', mic: 'off', camera: false, talk: 0.5, grin: false, swingEverySec: null, react: 0.4, reactSec: 1.5, content: 'gacha', answers: 0.4, shouts: 0.3, spin: 0.5, overlock: 'novice', mail: 'answer', code: { ...CODE_STYLES.keys, fast: true, big: true }, shop: SHOPS.weak },
+  weak: { name: 'weak', mic: 'off', camera: false, talk: 0.5, grin: false, swingEverySec: null, react: 0.4, reactSec: 1.5, content: 'gacha', answers: 0.4, shouts: 0.3, spin: 0.5, overlock: 'novice', mail: 'answer', code: { ...CODE_STYLES.keys, share: 0.2, seeTurn: 0.2, permSec: 10, permRight: 0.75, fast: true, big: true }, shop: SHOPS.weak },
 } satisfies Record<string, BotProfile>
 
 export interface Bot {
