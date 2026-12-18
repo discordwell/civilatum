@@ -231,7 +231,11 @@
 
 /* ---------- the call as a lower third: along the frame's bottom edge, when no side edge is clear of code ---------- */
 /* (CallLayer callInStrip) The tile and the line side by side, the frame's width; the windows on air along that edge end
-   above it (Desk lift). The line is folded: its replies open above it while the pointer is on its row. */
+   above it (Desk lift). The line is folded: its replies open above it, across its width, while the pointer is on it.
+   Here the whole line takes the pointer, the guest's words too (nothing under the strip loses a click), so the line
+   and its open replies are one box: a hand moving from the fold row up to a reply stays on it the whole way
+   (verify-playfix-w3g-r2: the words took no pointer, the first step off the row met the terminal under them and shut
+   the replies, and the two replies the keys do not send could not be chosen). */
 .sm-call-strip {
   position: absolute;
   display: flex;
@@ -254,6 +258,7 @@
   flex-direction: column;
   justify-content: center;
   overflow: visible;
+  pointer-events: auto;
 }
 .sm-call-strip .sm-call-line .said {
   padding-top: 8px;
@@ -264,9 +269,9 @@
 }
 .sm-call-strip .sm-call-line.folded:hover .replies {
   position: absolute;
+  left: 0;
   right: 0;
   bottom: 100%;
-  width: min(100%, 380px);
   border-radius: 12px 12px 0 0;
   background: rgba(10, 20, 24, 0.97);
   box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(255, 255, 255, 0.08);

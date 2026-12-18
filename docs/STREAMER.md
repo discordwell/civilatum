@@ -277,7 +277,8 @@ window, or answer it in the inbox. It has its own short clock, and turning it do
 to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for like half a day.")
 the guest is on a call tile in the frame and in chat. The tile docks down the side of the frame away from the code.
 When code reaches both sides, it docks along the frame's bottom edge and the windows there end above it, so the call
-never covers a terminal. Code on stream beats anything else and stops wearing, token credit
+never covers a terminal. There the line folds to the guest's words and one row, and the pointer anywhere on it opens the
+replies above it, across its width. Code on stream beats anything else and stops wearing, token credit
 arrives, more agents may run, and interest jumps. Their lines want answers: say their name or a word of the line, send
 the Say box's reply to them, press T while a game has your keys, or click a reply on the call tile. The reply the keys
 send wears their key on the tile: T in a game, ↵ in chat. A line left on read cuts the call short. Events never
@@ -607,6 +608,7 @@ judging to you, so its exit code says nothing.
 | `scripts/shoot-mail.mjs` | Screenshots of the inbox, the call layer, the shop, the summary and the endings. |
 | `ui/windows/gacha/desk.check.mjs` | Gacha Gamblor and Overlock on the real desk, with a real mouse and keyboard. |
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
+| `ui/windows/call/strip.check.mjs` | The call docked along the frame's bottom edge: a real mouse moving step by step from its folded row reaches each reply, and a click answers. |
 | `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
