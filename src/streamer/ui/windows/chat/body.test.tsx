@@ -80,6 +80,26 @@ describe('the chat window', () => {
     }
   })
 
+  // A regression (play-first10): the tray grows upward from the Say row, and a rainbow name arriving was drawn under
+  // the asks, so it lifted their replies between the player's aim and the click, which then hit the name's card.
+  it('draws a card that arrives above the cards already waiting, so they hold still', () => {
+    const s = newGame(5)
+    act(s, { type: 'stream/senses', mic: 'off', camera: false }, { type: 'desk/show', pane: 'gacha' })
+    goLive(s)
+    playUntil(s, (x) => x.chat.asks.length > 0 && x.chat.rainbow !== null && x.chat.rainbow.id > x.chat.asks[0]!.id, talking)
+    const html = draw(s)
+    expect(html.indexOf(`data-rainbow="${s.chat.rainbow!.id}"`)).toBeLessThan(html.indexOf(`data-ask="${s.chat.asks[0]!.id}"`))
+  })
+
+  // A regression (play-first10): 1, 2 and 3 answer only while chat has the keys, and the card did not say so.
+  it('names the key that gives chat the keys on the front ask while it lacks them', () => {
+    const s = liveWithAskAndRainbow()
+    loadState(s)
+    const without = renderToStaticMarkup(<ChatBody pane="chat" cells={{ w: 3, h: 8 }} onAir={false} focused={false} />)
+    expect(without).toMatch(/data-ask-keys[^>]*><kbd class="sm-key">Alt 1<\/kbd> then 1-3/)
+    expect(draw(s)).not.toContain('data-ask-keys')
+  })
+
   it('shows a donation as an alert with its message', () => {
     const s = liveWithAskAndRainbow()
     dispatch(s, { type: 'clock/pause', paused: false })

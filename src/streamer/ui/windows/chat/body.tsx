@@ -9,6 +9,7 @@ import type { Ask, ChatLine, Rainbow, Want } from '../../../sim/systems/chat/typ
 import type { GameEvent, GameState } from '../../../sim/types'
 import type { KeyPress } from '../../keys'
 import { usePaneKeys } from '../../keys'
+import { keyCap } from '../../KeyCap'
 import { act, getState, onEvents, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { HUES, Line, Words } from './Line'
@@ -53,7 +54,8 @@ const ASK_END: Record<AskOutcome, string> = {
   answered: 'Answered',
   demandMet: 'Done',
   talkedOut: 'Talked out of it',
-  misread: 'Misread',
+  // (play-first10) A bare "Misread" was read as a mystery: the reply picked misread what was asked (content/chat.ts).
+  misread: 'Misread: the reply missed the ask',
   missed: 'Missed',
 }
 const SHOUT_DREW: Record<ShoutOutcome, string> = {
@@ -124,19 +126,25 @@ const WANTS: Record<Want, { label: string; key?: string }> = {
 
 const KIND: Record<Ask['kind'], string> = { question: 'asks', demand: 'wants', guest: 'guest' }
 
-/** An ask's card. `more` counts the asks waiting behind it, off screen: shown under its clock, it costs no height. */
+/**
+ * An ask's card. `more` counts the asks waiting behind it, off screen: shown under its clock, it costs no height. While
+ * chat does not have the keys (`keys`), the front card names the key that gives them, since 1, 2 and 3 answer only
+ * then (play-first10: pressed with the terminal's keys, they did nothing and nothing said why).
+ */
 function AskCard({
   ask,
   now,
   front,
   selected,
   more,
+  keys,
 }: {
   ask: Ask
   now: number
   front: boolean
   selected: boolean
   more: number
+  keys: boolean
 }) {
   const want = ask.wants ? WANTS[ask.wants] : null
   return (
@@ -162,6 +170,11 @@ function AskCard({
         <div className="sm-ask-head">
           <b style={{ color: HUES[ask.hue % HUES.length] }}>{ask.from}</b>
           <span className={`sm-ask-kind ${ask.kind}`}>{KIND[ask.kind]}</span>
+          {front && !keys && (
+            <span className="sm-ask-keys" data-ask-keys>
+              <kbd className="sm-key">{keyCap('chat')}</kbd> then 1-3
+            </span>
+          )}
         </div>
         {/* Clamped to two lines on purpose (data-nofit): the whole ask is in the feed once it closes. */}
         <div className="sm-ask-text" data-nofit>
@@ -174,7 +187,9 @@ function AskCard({
           </div>
         )}
         {front && (
-          <ol className="sm-ask-replies">
+          // Each reply wraps whole, in a narrow chat too (play-first10: cut with "…", the misreading one could not be
+          // told from the others).
+          <ol className={`sm-ask-replies${keys ? '' : ' off'}`}>
             {ask.replies.map((r, i) => (
               <li
                 key={i}
@@ -184,7 +199,7 @@ function AskCard({
                 }}
               >
                 <kbd className="sm-key">{i + 1}</kbd>
-                <span data-nofit>{r}</span>
+                <span>{r}</span>
               </li>
             ))}
           </ol>
@@ -246,7 +261,7 @@ function useFreeze(log: readonly ChatLine[]) {
   }
 }
 
-export default function ChatBody({ cells }: BodyProps) {
+export default function ChatBody({ cells, focused }: BodyProps) {
   const s = useGame()
   const c = s.chat
   const now = s.clock.sec
@@ -262,6 +277,10 @@ export default function ChatBody({ cells }: BodyProps) {
   const short = cells.h <= 4
   const asks = cells.h <= 5 ? c.asks.filter((a) => a === front) : c.asks
   const hidden = c.asks.length - asks.length
+  // The tray sits on the Say row and grows upward, so a card that arrives goes on top: the cards already waiting hold
+  // still under the pointer (play-first10: a rainbow name arriving under the asks lifted the replies 84 px between the
+  // aim and the click, which hit the name's card instead and only gave chat the keys).
+  const cards: (Ask | Rainbow)[] = [...asks, ...(c.rainbow ? [c.rainbow] : [])].sort((a, b) => b.id - a.id)
 
   // What waits in the tray is not also in the feed, but for a slim rainbow name's message, which the strip leaves out.
   const open = new Set<number>(c.asks.map((a) => a.id))
@@ -290,24 +309,28 @@ export default function ChatBody({ cells }: BodyProps) {
           </button>
         )}
       </div>
-      {(asks.length > 0 || c.rainbow || outcomes.length > 0) && (
+      {(cards.length > 0 || outcomes.length > 0) && (
         <div className="sm-chat-tray">
           {outcomes.map((o) => (
             <div key={`o${o.id}`} className={`sm-outcome${o.good ? ' good' : ' bad'}`}>
               {o.good ? '✓' : '✕'} {o.text}
             </div>
           ))}
-          {asks.map((a) => (
-            <AskCard
-              key={a.id}
-              ask={a}
-              now={now}
-              front={a === front}
-              selected={a.id === c.selected}
-              more={a === front ? hidden : 0}
-            />
-          ))}
-          {c.rainbow && <RainbowCard r={c.rainbow} now={now} s={s} slim={short} />}
+          {cards.map((x) =>
+            x === c.rainbow ? (
+              <RainbowCard key={x.id} r={x} now={now} s={s} slim={short} />
+            ) : (
+              <AskCard
+                key={x.id}
+                ask={x as Ask}
+                now={now}
+                front={x === front}
+                selected={x.id === c.selected}
+                more={x === front ? hidden : 0}
+                keys={focused}
+              />
+            ),
+          )}
         </div>
       )}
     </div>
