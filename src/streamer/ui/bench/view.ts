@@ -1,9 +1,9 @@
 // The bench, read off the sim (harness.md 5 to 8; look.md 12): what each sleeve of a strap holds and what its card does
 // there, the cards the binder shows, what a key does. Pure: the screen draws these and the tests check them. Every
 // change to a harness is an agents action, so a script builds harnesses the same way.
-import { FEATURES } from '../../builds'
+import { FEATURES, TIERS } from '../../builds'
 import type { FeatureId } from '../../builds'
-import { AGENTS, STRAPS, cardNotes, compile, unlockStatus, workSec } from '../../sim/systems/agents'
+import { AGENTS, CARDS, STRAPS, UNLOCKS, cardNotes, compile, unlockStatus, workSec } from '../../sim/systems/agents'
 import type { Gauges } from '../../sim/systems/agents/measure'
 import type { CardKind, Harness, SlotCard, Stage } from '../../sim/systems/agents/types'
 import { complete, featureOpen, riskWord, starsOf } from '../../sim/systems/build'
@@ -81,11 +81,34 @@ export function jobTime(h: Harness, g: Pick<Gauges, 'askSec' | 'redoSec' | 'gapS
   return { stages, work, ask, redo, gap, total: work + ask + redo + gap }
 }
 
+/** The cards that rest a Builder between two (cards.ts compile: a plan, test or judge stage resets tired). */
+const RESTS = ['planner', 'tester', 'judge'] as const satisfies readonly CardKind[]
+
+const orList = (names: readonly string[]): string =>
+  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`
+
+/**
+ * What rests a tired Builder, for this player: the resting cards owned, else the ones for sale, else when the first
+ * comes to the shop (play-first10: day 1's note named a Planner, Tester or Judge, none of which a new player has).
+ */
+export function restLine(s: GameState): string {
+  const named = (cards: readonly CardKind[]): string => orList(cards.map((c) => CARDS[c].name))
+  const owned = RESTS.filter((c) => s.agents.cards.includes(c))
+  if (owned.length > 0) return `A ${named(owned)} between them rests it.`
+  const open = RESTS.filter((c) => unlockStatus(s, c) === 'open')
+  // Short: the note keeps to one line at the mat's width, or the bench keys under it go under the binder (measured on
+  // the page: "A Planner or Tester between them rests it, from CAR GAME (1)." took two).
+  if (open.length > 0) return `A ${named(open)} rests it: in the shop.`
+  const tierOf = (c: CardKind): number => UNLOCKS.find((u) => u.id === c)!.tier
+  const first = Math.min(...RESTS.map(tierOf))
+  return `A ${named(RESTS.filter((c) => tierOf(c) === first))} rests it, from ${TIERS[first]!.title}.`
+}
+
 /**
  * What the tags on a strap's cards mean, for the ones it shows: a line each under the gauges (play-w3d: "Tired" sat on
  * a card and nothing said what it was). The numbers are the ones the jobs run on.
  */
-export function tagNotes(h: Harness): { tag: string; says: string }[] {
+export function tagNotes(s: GameState, h: Harness): { tag: string; says: string }[] {
   const stages = compile(h)
   const out: { tag: string; says: string }[] = []
   if (stages.some((st) => st.kind === 'build' && st.tired > 0))
@@ -93,7 +116,7 @@ export function tagNotes(h: Harness): { tag: string; says: string }[] {
       tag: 'Tired',
       says:
         `a Builder straight after a Builder makes ${pct(1 - AGENTS.tired)}% fewer points and ` +
-        `${pct(AGENTS.tiredTurn - 1)}% more wrong turns. A Planner, Tester or Judge between them rests it.`,
+        `${pct(AGENTS.tiredTurn - 1)}% more wrong turns. ${restLine(s)}`,
     })
   if (stages.some((st) => st.kind === 'build' && st.planned))
     out.push({

@@ -3,6 +3,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
+import { TIERS } from '../../builds'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import { dispatch } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
@@ -136,16 +137,33 @@ describe('what each sleeve says', () => {
 
   // Regression (play-w3d, 2026-12-17): the Tired tag sat on a card and nothing on the bench said what it meant.
   it('says what its tags mean, under the strap, with the numbers the jobs run on', () => {
-    expect(tagNotes(harness('B')).map((n) => n.tag)).toEqual([])
-    expect(tagNotes(harness('BB')).map((n) => n.tag)).toEqual(['Tired'])
-    expect(tagNotes(harness('PSBB')).map((n) => n.tag)).toEqual(['Tired', 'Planned', '×3'])
-    const html = renderToStaticMarkup(<TagKey h={harness('BB')} />)
+    const fresh = newGame(2)
+    expect(tagNotes(fresh, harness('B')).map((n) => n.tag)).toEqual([])
+    expect(tagNotes(fresh, harness('BB')).map((n) => n.tag)).toEqual(['Tired'])
+    expect(tagNotes(fresh, harness('PSBB')).map((n) => n.tag)).toEqual(['Tired', 'Planned', '×3'])
+    const html = renderToStaticMarkup(<TagKey s={fresh} h={harness('BB')} />)
     expect(html).toContain('Tired')
     expect(html).toContain('a Builder straight after a Builder makes 25% fewer points and 30% more wrong turns')
     const s = fixtureState('bench')
     s.agents.harnesses[0]!.slots = ['builder', 'builder']
     loadState(s)
     expect(renderToStaticMarkup(<BenchScreen sections={[]} />)).toContain('straight after a Builder')
+  })
+
+  // Regression (play-first10): day 1's note said "A Planner, Tester or Judge between them rests it" to a player who
+  // owns none of them and can buy none yet.
+  it('names only the resting cards owned, else the ones for sale, else when the first comes', () => {
+    const s = newGame(2)
+    const tired = (): string => tagNotes(s, harness('BB'))[0]!.says
+    expect(tired()).toContain(`A Planner or Tester rests it, from ${TIERS[1]!.title}.`)
+    expect(tired()).not.toContain('Judge')
+    buildTo(s, TIERS[1]!.points)
+    expect(tired()).toContain('A Planner or Tester rests it: in the shop.')
+    expect(grant(s, 'tester')).toBe(true)
+    expect(tired()).toContain('A Tester between them rests it.')
+    expect(tired()).not.toContain('Planner')
+    expect(grant(s, 'planner')).toBe(true)
+    expect(tired()).toContain('A Planner or Tester between them rests it.')
   })
 
   it('a card that does nothing where it sits says so on the mat', () => {

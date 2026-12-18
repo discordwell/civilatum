@@ -189,8 +189,8 @@ export function Strap({ s, h, index, sel, over, dry, onPick, onGrab }: StrapProp
 }
 
 /** What the tags on this strap's cards mean, when it shows any. */
-export function TagKey({ h }: { h: Harness }) {
-  const notes = tagNotes(h)
+export function TagKey({ s, h }: { s: GameState; h: Harness }) {
+  const notes = tagNotes(s, h)
   if (notes.length === 0) return null
   return (
     <ul className="bn-tagkey" aria-label="What the tags mean">
