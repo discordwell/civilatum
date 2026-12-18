@@ -16,7 +16,7 @@ import { loadState } from '../../store'
 import { alertsBox } from '../../desk/Frame'
 import { meets } from '../../desk/geometry'
 import { CallLayer } from './CallLayer'
-import { inviteSpot } from './InviteCard'
+import { CARD_SEC, inviteSpot } from './InviteCard'
 
 /** Day 3, keys only, the guest's email just in, and a playtest of the build under way in the focused Roblox window. */
 function invitedWhilePlaying(): GameState {
@@ -91,6 +91,24 @@ describe("the guest's email while a game has the keys", () => {
       expect(meets(card, rectPx(windowOf(s.desk, 'facecam')!.rect)), fixture).toBe(false)
       expect(meets(card, rectPx(windowOf(s.desk, s.desk.focus)!.rect)), fixture).toBe(true)
     }
+  })
+
+  // verify-keysplay-w3e-r3: for up to 60 s the card lay over the top-left readout of the game being played (the
+  // build's distance and timer, Overlock's score).
+  it("folds after its first seconds into a strip on the frame's bottom edge, still answered by Alt+Y", () => {
+    const s = invitedWhilePlaying()
+    expect(draw(s)).toContain('data-invite="invite-')
+    playSec(s, CARD_SEC + 0.5)
+    const html = draw(s)
+    expect(html).not.toContain('data-invite="')
+    const tags = html.slice(html.indexOf('class="sm-edge-tags"'))
+    expect(tags).toContain('data-invite-strip="invite-')
+    expect(tags).toMatch(/Accept<kbd class="sm-key">(⌥|Alt )Y<\/kbd>/)
+    expect(tags).toMatch(/Not now<kbd class="sm-key">(⌥|Alt )N<\/kbd>/)
+    expect(tags).not.toContain('sm-edge-tag buzz') // the strip takes the meter's place
+    expect(press(s, altY)).toBe(true)
+    expect(onCall(s)).toBe(true)
+    expect(draw(s)).not.toContain('data-invite-strip')
   })
 
   it('gives way to the inbox while the inbox shows that email with its own buttons', () => {

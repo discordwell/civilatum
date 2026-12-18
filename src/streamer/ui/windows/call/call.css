@@ -313,6 +313,84 @@
   }
 }
 
+/* The guest's email folded into a tag on the frame's bottom edge after its first seconds (InviteCard.tsx InviteStrip):
+   who, the seconds left, both answers. It keeps its whole width; the deals beside it give way. */
+.sm-edge-tag.invite {
+  --ring: #fff;
+  --f: 1;
+  flex: none;
+  position: relative;
+  gap: 6px;
+  padding: 0 3px 0 4px;
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px color-mix(in srgb, var(--ring) 70%, transparent);
+}
+/* Its clock: a line along its foot that empties as the email's minute runs out. */
+.sm-edge-tag.invite::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--f) * 100%);
+  height: 2px;
+  background: var(--ring);
+}
+.sm-edge-tag.invite .av {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--ring);
+  color: #10191c;
+  font-weight: 900;
+  font-size: var(--t-11);
+}
+.sm-edge-tag.invite b {
+  color: var(--ring);
+  font-weight: 800;
+}
+.sm-edge-tag.invite .left {
+  color: var(--sm-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.sm-edge-tag.invite.late .left {
+  color: var(--sm-bad);
+}
+.sm-edge-tag.invite button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 18px;
+  padding: 0 3px 0 7px;
+  border-radius: 4px;
+  color: var(--sm-text);
+  font-size: var(--t-11);
+  font-weight: 700;
+  background: rgba(233, 239, 240, 0.1);
+  cursor: pointer;
+}
+.sm-edge-tag.invite button:hover {
+  background: rgba(233, 239, 240, 0.2);
+}
+.sm-edge-tag.invite button.yes {
+  color: #10191c;
+  background: var(--ring);
+}
+.sm-edge-tag.invite .sm-key {
+  height: 14px;
+  min-width: 0;
+  padding: 0 3px;
+  font-size: 10px;
+  line-height: 14px;
+}
+.sm-edge-tag.invite button.yes .sm-key {
+  color: #10191c;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: none;
+}
+
 /* The guest's email over the window that has the keys (InviteCard.tsx): private, so it may sit anywhere, and it takes
    clicks though the layer does not. */
 .sm-invite {

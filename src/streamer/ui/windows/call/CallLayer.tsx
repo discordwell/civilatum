@@ -19,7 +19,7 @@ import { act } from '../../store'
 import { DealLine } from '../inbox/DealLine'
 import { MailIcon } from '../inbox/MailIcon'
 import { waitingInvite } from './invite'
-import { InviteCard } from './InviteCard'
+import { InviteCard, InviteStrip, inviteShows } from './InviteCard'
 import { useMailToasts } from './toasts'
 import './call.css'
 
@@ -124,7 +124,9 @@ function EdgeTags({ s }: { s: GameState }) {
         <DealLine s={s} deal={d} compact />
       </span>,
     )
-  if (meterShown(s)) {
+  // The guest's email, folded from its card: in the meter's place, its own words never cut.
+  if (inviteShows(s)?.as === 'strip') tags.push(<InviteStrip key="invite" s={s} />)
+  else if (meterShown(s)) {
     const word =
       g.invite === 'sent'
         ? VISIT_TEXT.meterSent.replace('{left}', fmtTimer(inviteLeft(s)))

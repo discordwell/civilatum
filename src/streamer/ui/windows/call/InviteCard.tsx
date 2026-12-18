@@ -1,9 +1,13 @@
-// The guest's email as a card over the window that has the keys, for as long as it waits (play-w3d defect 10): who
-// wants to come, the seconds left, and Accept and Not now with their keys, which work from any window. Private, like
-// the toasts: the stream does not see it. The inbox's own card stands in for it while the inbox shows that email.
+// The guest's email as a card over the window that has the keys (play-w3d defect 10): who wants to come, the seconds
+// left, and Accept and Not now with their keys, which work from any window. Private, like the toasts: the stream does
+// not see it. After its first seconds it folds into a slim strip on the frame's bottom edge, where the guest meter's
+// tag was (verify-keysplay-w3e-r3: for up to 60 s the card lay over the top-left readout of the game being played,
+// the build's distance and timer, Overlock's score). The inbox's own card stands in for both while the inbox shows
+// that email.
 import { GUESTS, INBOX_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import { rectPx, windowOf } from '../../../sim/systems/desk'
 import { timeLeft } from '../../../sim/systems/inbox'
+import type { Mail } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
 import { alertsBox } from '../../desk/Frame'
 import { BAR_PX, meets } from '../../desk/geometry'
@@ -23,6 +27,30 @@ const GAP = 8
 const DESK_W = 1440
 
 type Box = { x: number; y: number; width: number; height: number }
+
+/** Seconds the whole card shows over the window being played before it folds into the strip. */
+export const CARD_SEC = 5
+
+/**
+ * How the waiting guest's email shows now: the card over the focused window for its first seconds, then the strip on
+ * the frame's bottom edge; neither while the inbox shows it with its own buttons, or when none waits.
+ */
+export function inviteShows(s: GameState): { mail: Mail; as: 'card' | 'strip' } | null {
+  const m = waitingInvite(s)
+  if (!m || (s.desk.focus === 'inbox' && s.inbox.open === m.id)) return null
+  return { mail: m, as: s.clock.sec - Math.max(0, m.at) < CARD_SEC ? 'card' : 'strip' }
+}
+
+/** The email's seconds left, and its two answers as the inbox's own buttons would take them. */
+function answering(s: GameState, m: Mail) {
+  const d = MAIL_BY_ID[m.def]!
+  const t = timeLeft(s, m)
+  const answer = (yes: boolean) => () => {
+    for (const a of answerInvite(getState(), yes) ?? []) act(a)
+  }
+  const label = (verb: 'accept' | 'archive'): string => d.choices.find((c) => c.verb === verb)!.label
+  return { d, g: GUESTS[d.guest!], left: t === 'tomorrow' ? CLOCK_SEC : t, answer, label }
+}
 
 /**
  * Where the card goes, in the desk's pixels: across the top of the focused window under its title bar, clear of the
@@ -50,21 +78,16 @@ export function inviteSpot(s: GameState): { x: number; y: number; width: number 
   return { x: Math.round(x), y: Math.round(y), width }
 }
 
-/** The card, placed inside the call layer, whose box is the frame's (`frame`). */
+/** The card, placed inside the call layer, whose box is the frame's (`frame`), for its first seconds. */
 export function InviteCard({ s, frame }: { s: GameState; frame: Box }) {
-  const m = waitingInvite(s)
-  if (!m) return null
-  // The inbox shows this email with its own Accept and Not now.
-  if (s.desk.focus === 'inbox' && s.inbox.open === m.id) return null
-  const d = MAIL_BY_ID[m.def]!
-  const g = GUESTS[d.guest!]
-  const t = timeLeft(s, m)
-  const left = t === 'tomorrow' ? CLOCK_SEC : t
+  const shows = inviteShows(s)
+  if (shows?.as !== 'card') return null
+  return <Card s={s} m={shows.mail} frame={frame} />
+}
+
+function Card({ s, m, frame }: { s: GameState; m: Mail; frame: Box }) {
+  const { d, g, left, answer, label } = answering(s, m)
   const at = inviteSpot(s)
-  const answer = (yes: boolean) => () => {
-    for (const a of answerInvite(getState(), yes) ?? []) act(a)
-  }
-  const label = (verb: 'accept' | 'archive'): string => d.choices.find((c) => c.verb === verb)!.label
   return (
     <div
       className="sm-invite"
@@ -94,5 +117,36 @@ export function InviteCard({ s, frame }: { s: GameState; frame: Box }) {
         </button>
       </div>
     </div>
+  )
+}
+
+/**
+ * The folded card: one tag on the frame's bottom edge, which the windows on air along it end above, so it covers no
+ * game's readout. Who, the seconds left, and both answers with their keys. It never gives way to a deal's tag there.
+ */
+export function InviteStrip({ s }: { s: GameState }) {
+  const shows = inviteShows(s)
+  if (shows?.as !== 'strip') return null
+  const { d, g, left, answer, label } = answering(s, shows.mail)
+  return (
+    <span
+      className={`sm-edge-tag invite${left < 15 ? ' late' : ''}`}
+      style={{ ['--ring' as string]: g.color, ['--f' as string]: Math.max(0, Math.min(1, left / CLOCK_SEC)).toFixed(3) }}
+      data-invite-strip={shows.mail.def}
+      title={d.subject}
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      <span className="av">{g.id[0]!.toUpperCase()}</span>
+      <b>{g.id}</b>
+      <span className="left">{fmtTimer(left)}</span>
+      <button className="yes" onClick={answer(true)}>
+        {label('accept')}
+        <kbd className="sm-key">{`${ALT}Y`}</kbd>
+      </button>
+      <button onClick={answer(false)}>
+        {label('archive')}
+        <kbd className="sm-key">{`${ALT}N`}</kbd>
+      </button>
+    </span>
   )
 }
