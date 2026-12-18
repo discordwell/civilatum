@@ -7,7 +7,7 @@ import { AGENTS, STRAPS, cardNotes, compile, unlockStatus, workSec } from '../..
 import type { Gauges } from '../../sim/systems/agents/measure'
 import type { CardKind, Harness, SlotCard, Stage } from '../../sim/systems/agents/types'
 import { complete, featureOpen, riskWord, starsOf } from '../../sim/systems/build'
-import type { PresetSlot } from '../../sim/systems/desk/types'
+import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { Action, GameState } from '../../sim/types'
 
 /** Every card, in the binder's order: the ones a strap's sleeves take, then the head ring's. */
@@ -172,6 +172,28 @@ export function benchKey(key: string, shift: boolean, s: GameState, at: BenchAt)
   const card = choices[(i + (key === 'ArrowUp' ? choices.length - 1 : 1)) % choices.length]!
   return { do: 'act', action: { type: 'agents/slot', harness, slot: at.sleeve, card } }
 }
+
+/**
+ * Bring terminals into view that the bench just opened, or that a layout it just put up does not name: each minimized
+ * one joins the window of the first terminal in view as a tab, and the pane that had focus keeps it. The desk minimizes
+ * a new pane it has no room for, and the usual layouts name only claude 1 (verify-teach-w3g-r1: the bench's lever
+ * opened claude 2, and the stream started with it minimized, reachable only through the top bar's "+2"). A terminal a
+ * saved layout keeps minimized on purpose is the player's choice and stays.
+ */
+export function showTerminals(s: GameState, panes: readonly PaneId[]): Action[] {
+  const d = s.desk
+  const into = d.windows.find((w) => !w.minimized && w.tabs.some((p) => p.startsWith('term:')))
+  const hidden = panes.filter((p) => d.windows.some((w) => w.minimized && w.tabs.includes(p)))
+  if (!into || hidden.length === 0) return []
+  const tabs: Action[] = hidden.map((pane) => ({ type: 'desk/tab', pane, into: into.id }))
+  return [...tabs, { type: 'desk/focus', pane: d.focus }]
+}
+
+/** The terminals a layout does not name: the desk put them where it found room, or minimized them. */
+export const terminalsLeftOut = (s: GameState, layout: DeskLayout): PaneId[] =>
+  s.agents.terminals
+    .map((t): PaneId => `term:${t.id}`)
+    .filter((p) => !layout.windows.some((w) => w.tabs.includes(p)))
 
 /**
  * What a click on a terminal number does: open terminals until there are `n`, or close idle ones from the last until

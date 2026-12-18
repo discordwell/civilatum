@@ -8,20 +8,20 @@ import { STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RA
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
 import { TOTAL_POINTS } from '../../sim/systems/build'
-import type { PresetSlot } from '../../sim/systems/desk/types'
+import type { PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
-import type { GameState } from '../../sim/types'
+import type { Action, GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { Thumb } from '../live/TopBar'
 import { amountOf, dayReceipt } from '../receipt'
-import { act, refusedSave } from '../store'
+import { act, getState, refusedSave } from '../store'
 import type { Refused } from '../store'
 import { Card } from './Card'
 import { advice, capLine, idleGachaLines, leverLine, setupOf, termsLine, todayLine } from './levers'
 import type { Lever, Setup } from './levers'
 import { forecast, paceDayLine, paceWordText, seasonLine } from './pace'
 import type { BenchSection } from './sections'
-import { CARD_ORDER, cardStatus, goals, jobTime, terminalsTo } from './view'
+import { CARD_ORDER, cardStatus, goals, jobTime, showTerminals, terminalsLeftOut, terminalsTo } from './view'
 
 const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
 const fillIn = (t: string, v: Record<string, string | number>): string =>
@@ -106,10 +106,31 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
   )
 }
 
+/**
+ * Bench actions that may open terminals: done, then each terminal they opened is brought into view (showTerminals), so
+ * the one a lever or the + just opened does not go live minimized.
+ */
+export function openOnBench(actions: readonly Action[]): void {
+  const known = new Set(getState().agents.terminals.map((t) => t.id))
+  actions.forEach(act)
+  const s = getState()
+  const opened = s.agents.terminals.filter((t) => !known.has(t.id)).map((t): PaneId => `term:${t.id}`)
+  showTerminals(s, opened).forEach(act)
+}
+
+/** A layout picked on the bench (its thumbnail, or keys 1 to 4), with any terminal it leaves out brought into view. */
+export function pickOnBench(slot: PresetSlot): void {
+  const layout = getState().desk.presets[slot]
+  if (!layout) return
+  act({ type: 'desk/preset', slot })
+  const s = getState()
+  showTerminals(s, terminalsLeftOut(s, layout)).forEach(act)
+}
+
 /** The lever to pull: a button that pulls what it can, and takes you to the shop row of a part that is bought. */
 function LeverButton({ lever }: { lever: Lever }) {
   const pull = (): void => {
-    lever.act.forEach(act)
+    openOnBench(lever.act)
     if (lever.shop) railJump('shop', lever.shop)
   }
   return (
@@ -384,9 +405,6 @@ const RAIL_TOP: Pick<BenchSection, 'name' | 'title' | 'badge'> = { name: 'live',
  * a click there hit the bar).
  */
 export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSection[] }) {
-  const pick = (slot: PresetSlot): void => {
-    if (s.desk.presets[slot]) act({ type: 'desk/preset', slot })
-  }
   const terms = s.agents.terminals
   const idleTerm = [...terms].reverse().find((t) => !t.job && !t.auto)
   const idle = idleGachaLines(s)
@@ -403,7 +421,7 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
                 <button
                   key={i}
                   className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
-                  onClick={() => pick(i as PresetSlot)}
+                  onClick={() => pickOnBench(i as PresetSlot)}
                   disabled={!layout}
                 >
                   {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
@@ -426,7 +444,7 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
                   key={n}
                   className={`bn-term${n <= terms.length ? ' on' : ''}`}
                   aria-pressed={n === terms.length}
-                  onClick={() => terminalsTo(s, n).forEach(act)}
+                  onClick={() => openOnBench(terminalsTo(s, n))}
                 >
                   {n}
                 </button>
@@ -441,7 +459,7 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
               </button>
               <button
                 className="bn-term-step"
-                onClick={() => act({ type: 'agents/open' })}
+                onClick={() => openOnBench([{ type: 'agents/open' }])}
                 disabled={terms.length >= 4}
                 aria-label="Another terminal"
               >

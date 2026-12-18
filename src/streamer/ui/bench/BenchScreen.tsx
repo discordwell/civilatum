@@ -15,7 +15,7 @@ import { setTypingMode, useTypingMode } from '../windows/terminal/typing'
 import { Card } from './Card'
 import { setupOf, speedLine, typingLine } from './levers'
 import type { Setup } from './levers'
-import { Binder, GoalNote, Gauges, PacePanel, Rail, Receipts, Yesterday, useGauges } from './Panels'
+import { Binder, GoalNote, Gauges, PacePanel, Rail, Receipts, Yesterday, pickOnBench, useGauges } from './Panels'
 import { SECTIONS } from './sections'
 import type { BenchSection } from './sections'
 import { DryRun, Strap, TagKey } from './Strap'
@@ -84,7 +84,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
         setDry((d) => d + 1)
         break
       case 'preset':
-        if (s.desk.presets[intent.slot]) act({ type: 'desk/preset', slot: intent.slot })
+        pickOnBench(intent.slot)
         break
     }
     return true

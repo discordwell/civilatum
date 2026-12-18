@@ -217,8 +217,9 @@ Sending into a busy terminal slams it: the agent re-reads for a while, billing a
 typed is spent. The work already done stays. While you type into a busy terminal, a band over its prompt says so before
 you press Enter: how long the job still has, and the seconds the next slam re-reads (one more for each slam in the last
 20 seconds or so, up to six). Under the shortest prompt Enter sends, Enter is refused and slams nothing, so the band
-says how many letters are left before it would. Wait for the job, then send. You start with one terminal and can open more on the bench,
-up to four.
+says how many letters are left before it would. Wait for the job, then send. You start with one terminal and can open
+more on the bench, up to four. One you open on the bench joins claude 1's window as a tab when the layout has no room
+for it, so the stream never starts with it hidden.
 
 **The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot. **Play** (Enter) starts a playtest: the current build with exactly the
@@ -346,21 +347,21 @@ start line ("On the stove: one builder, one builder. 80 s") both read it (`workS
 The dry run lists the stages, which add up to it, then what a job averages waiting on your answer to a permission
 prompt, on a Judge's redos and on the Conductor's next ticket, and the total with those waits.
 
-**The levers.** Each control that sets the pace says, in one line under it, what it does to speed and to money, with
-the numbers the simulation runs on: **Fast** or **Regular** (its speed and its money a second), **Type** or **Mash**,
-the terminal count (each runs its own job: more points and more money a second at the same price a point, as far as the
+**The levers.** Each control that sets the pace says, in one line under it, what it does to speed and to money, with the
+numbers the simulation runs on: **Fast** or **Regular** (its speed and its money a second), **Type** or **Mash**, the
+terminal count (each runs its own job: more points and more money a second at the same price a point, as far as the
 worker cap feeds them; on a cap that runs one job's biggest stage at a time, the line says how much a second terminal
-adds, as the levers count it), the worker cap, and each card on the strap (its seconds and money a second, and what it does to
-the cards after it). When the pace runs past the season, the pace panel names the cheapest lever, or set of levers
-pulled together, that you can afford and that brings it inside: another terminal, fast mode, the Swarm run as SWARM IT,
-and the next rung of the worker cap ("Open a second terminal and turn on Fast: about day 14, a point costs 1.25×."). A
-set never carries a lever that adds no speed on top of the rest. Of those inside, one that leaves two days to spare
-comes before one that only just reaches the line, since one day's pace is a noisy sample. Then cheapest means what the
-rest of the build costs with it, its price included, so a lever at the same price a point comes first. You can afford
-it when its price and half a day of its tokens are within your balance (the day's income comes in as the day goes), and
-a day of its tokens within what is left and a day's income. Its button pulls what it can and opens the shop row of a
-part you buy. If nothing you can afford brings it inside, the panel names what comes closest. A change made on the
-bench shows as "With today's changes: about day N", measured against the desk the bench opened with
+adds, as the levers count it), the worker cap, and each card on the strap (its seconds and money a second, and what it
+does to the cards after it). When the pace runs past the season, the pace panel names the cheapest lever, or set of
+levers pulled together, that you can afford and that brings it inside: another terminal, fast mode, the Swarm run as
+SWARM IT, and the next rung of the worker cap ("Open a second terminal and turn on Fast: about day 14, a point costs
+1.25×."). A set never carries a lever that adds no speed on top of the rest. Of those inside, one that leaves two days
+to spare comes before one that only just reaches the line, since one day's pace is a noisy sample. Then cheapest means
+what the rest of the build costs with it, its price included, so a lever at the same price a point comes first. You can
+afford it when its price and half a day of its tokens are within your balance (the day's income comes in as the day
+goes), and a day of its tokens within what is left and a day's income. Its button pulls what it can and opens the shop
+row of a part you buy. If nothing you can afford brings it inside, the panel names what comes closest. A change made on
+the bench shows as "With today's changes: about day N", measured against the desk the bench opened with
 (`ui/bench/levers.ts`).
 
 More workers make results faster and cost more for each point. (user, 2026-12-14) "if you use more like large agent
