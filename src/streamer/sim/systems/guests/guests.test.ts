@@ -10,6 +10,7 @@ import { workerCap } from '../upgrades'
 import { CLOCK } from '../clock'
 import { GUESTS_TUNING as T, behindPace, farewell, meterRate, offStream, onCall, openLine, startVisit } from './index'
 import type { Job } from '../agents/types'
+import { AGENTS, burnRate, speedOf } from '../agents'
 
 /** Live with a microphone, the game built to `tier` on earlier days, code filling the frame. */
 function codeStream(tier = 3, seed = 2): GameState {
@@ -211,10 +212,29 @@ describe('the visit', () => {
     const cap = workerCap(s)
     accept(s)
     expect(onCall(s)).toBe(true)
-    expect(s.money.credit).toBe(15_000)
+    expect(s.money.credit).toBe(10_000)
     expect(s.audience.interest).toBeGreaterThanOrEqual(Math.min(100, interest + 15) - 1e-9)
     expect(workerCap(s)).toBe(cap + 8)
     expect(sourceValue(s, 'terminal')).toBeGreaterThanOrEqual(1.7)
+  })
+
+  // Regression (play-w3f, verify-tidysim-w3f-r1): the event's gifts were its credit and 8 more agents, which build
+  // nothing for a player held back by its hands or by Regular mode. While a guest is on call every agent runs at fast
+  // mode's speed, and fast mode costs no more than Regular.
+  it('runs every agent at fast speed for the Regular price while the guest is on call', () => {
+    const s = codeStream()
+    act(s, { type: 'agents/fast', on: false })
+    const job = (x: GameState) => x.agents.terminals[0]!.job
+    act(s, { type: 'agents/mash', term: 1, keys: 60 }, { type: 'agents/send', term: 1 })
+    playSec(s, 0.5, lively)
+    expect(job(s)).not.toBeNull()
+    const off = { speed: speedOf(s), burn: burnRate(s, job(s)!) }
+    invited(s)
+    accept(s)
+    expect(speedOf(s)).toBe(AGENTS.fastSpeed * off.speed)
+    expect(burnRate(s, job(s)!)).toBeCloseTo(off.burn, 5)
+    act(s, { type: 'agents/fast', on: true })
+    expect(burnRate(s, job(s)!)).toBeCloseTo(off.burn, 5) // fast mode costs no more than Regular on call
   })
 
   it('lasts 180 s when every line is answered, and adds a tenth to the fans at midnight', () => {
@@ -352,10 +372,11 @@ describe('the roster', () => {
     invited(s)
     accept(s)
     const guest = s.guests.visit!.guest
+    const credit = s.money.credit
     startVisit(s, { guest: ROSTER[3].id, seconds: 180, credit: 15_000, interest: 15, workers: 8 })
     expect(s.guests.visit!.guest).toBe(guest)
     expect(s.guests.visits).toBe(1)
-    expect(s.money.credit).toBe(15_000)
+    expect(s.money.credit).toBe(credit)
   })
 })
 

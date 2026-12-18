@@ -86,6 +86,12 @@ const byeOf = (s: GameState, guest: GuestId): GuestSaid => {
   return bye[(Math.max(1, s.guests.came[guest]) - 1) % bye.length]!
 }
 
+/**
+ * The guest's rush: while a guest is on call every agent runs at fast mode's speed, and fast mode costs no more than
+ * Regular. (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active."
+ */
+export const guestRush = (s: GameState): boolean => T.rush && s.guests.visit !== null
+
 /** Extra agents allowed to work while a guest is on call (economy.md: the swarm cap +8). */
 export const guestWorkers = (s: GameState): number => (s.guests.visit ? s.guests.workers : 0)
 

@@ -19,7 +19,7 @@ import { CLOCK } from '../clock'
 import { GACHA } from '../gacha'
 import { GAP_SEC } from '../../../gacha/engine'
 import type { GuestPolicy } from '../inbox/bot'
-import { onCall } from './index'
+import { GUESTS_TUNING, onCall } from './index'
 
 const SEEDS = [1, 2, 3, 4, 5]
 
@@ -270,7 +270,9 @@ describe("the owner's intent: what an event is for", () => {
   // 55 to 422 points more (mean 267, spread about 100; the credit and the agents about half each). Regression
   // (verify-tidysim-w3f-r2): this asked for more on every seed, and on unseen seeds 21-60 the gap was negative on 3 of
   // 40 (-16 to -90: the day played again goes another way), so any reshuffle of the dice could fail it. The mean of
-  // eight is the check, and no seed may come out 200 points behind, about twice the worst seen.
+  // eight is the check, and no seed may come out 200 points behind, about twice the worst seen. The rush
+  // (GUESTS_TUNING.rush: every agent at fast speed for the Regular price) is a gift too, and goes with them: on seeds
+  // 1-8 and 21-60 (build-money-w3g) the gifts built 53 to 401 points more, mean 193, and pools of eight 178 to 211.
   it("the event's credit and agents build more for a player whom money holds back", () => {
     const gaps: number[] = []
     for (let seed = 1; seed <= 8; seed++) {
@@ -279,15 +281,20 @@ describe("the owner's intent: what an event is for", () => {
         const bot = makeBot({ ...PROFILES.average, codeOnCall: 1, mail: 'answer' }, seed)
         let played = 0
         let taken = false
-        while (days === undefined ? s.guests.visits === 0 && played < 12 : played < days) {
-          playDay(s, bot, (x) => {
-            if (gifts || taken || !x.guests.visit) return
-            taken = true
-            const credit = x.outbox.flatMap((e) => (e.type === 'guests/arrive' ? [e.credit] : [])).at(-1) ?? 0
-            x.money.credit = Math.max(0, x.money.credit - credit)
-            x.guests.workers = 0
-          })
-          played++
+        try {
+          while (days === undefined ? s.guests.visits === 0 && played < 12 : played < days) {
+            playDay(s, bot, (x) => {
+              if (gifts || taken || !x.guests.visit) return
+              taken = true
+              const credit = x.outbox.flatMap((e) => (e.type === 'guests/arrive' ? [e.credit] : [])).at(-1) ?? 0
+              x.money.credit = Math.max(0, x.money.credit - credit)
+              x.guests.workers = 0
+              GUESTS_TUNING.rush = false
+            })
+            played++
+          }
+        } finally {
+          GUESTS_TUNING.rush = true
         }
         return { s, played }
       }

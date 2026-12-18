@@ -27,6 +27,14 @@ export const GUESTS_TUNING = {
   inviteFits: 180 + 60,
 
   // ---- the event ----
+  /**
+   * The rush: while a guest is on call every agent runs at fast mode's speed and fast mode costs no more than Regular
+   * (guests guestRush(), agents speedOf()). Regression (play-w3f, verify-tidysim-w3f-r1): the event's gifts were its
+   * token credit and 8 more agents, which build nothing for a player held back by its hands or by Regular mode (the
+   * careful profile, one terminal in Regular, gained 0 points on 2 seeds of 4), and little for one that keeps money
+   * in hand (the expert, 56 on the mean). The rush lifts both, and makes the credit go twice as far for the rest.
+   */
+  rush: true,
   firstLineSec: 2,
   lineEvery: 16, // a new line opens this long after the last one opened
   lineGap: 3, // and at least this long after it closed

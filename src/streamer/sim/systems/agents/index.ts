@@ -53,6 +53,7 @@ export {
   heldAgents,
   newProject,
   showingTurn,
+  speedOf,
   stageLeft,
   startCost,
   termOf,

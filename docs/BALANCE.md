@@ -1365,6 +1365,14 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   money, and the one who never codes every second day. The worker-second went up again to keep the pace
   (`AGENTS.workerSec`). An email due from the day before goes out the moment the next stream starts.
 
+- **The guest's rush** (2026-12-18, `build-money-w3g`). The event's gifts were its token credit and 8 more agents,
+  which build nothing for a player held back by its hands or by Regular mode: over the first event's 180 s the careful
+  player built nothing more with them than without, on 4 seeds of 4. While a guest is on call every agent now runs at
+  fast mode's speed and fast mode costs no more than Regular (`GUESTS_TUNING.rush`). The gifts now build about 100
+  points more for the careful player, 150 to 550 for the others (seeds 1 to 4). The rush makes a credit go twice as
+  far, so the credit went from $15,000 to $10,000, the worker-second up again, and the expert keeps seven minutes of
+  income in hand live, where three let it publish Early on one seed in eight.
+
 ### Balance tests
 
 A test that bounds one seed's outcome fails whenever another change reshuffles the dice. Assert the direction on every

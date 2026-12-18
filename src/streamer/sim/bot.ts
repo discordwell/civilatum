@@ -145,12 +145,13 @@ export const PROFILES = {
   careful: { name: 'careful', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, fast: false }, shop: SHOPS.keys },
   /**
    * Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. It
-   * plays the money safe: three minutes of income in hand on the bench and live, and fast mode or its biggest swarm
-   * only while the rest covers 150 s of them. It publishes on time, on day 7 (6 seeds, build-money-w3g). Once money is
-   * what limits the build, that reserve is what keeps it behind the best, which streams as well: without it the expert
-   * published Early on half the seeds.
+   * plays the money safe: three minutes of income in hand on the bench and seven live, and fast mode or its biggest
+   * swarm only while the rest covers 150 s of them. It publishes on time, on day 7 on 15 of 17 seeds and day 8 on two
+   * (seeds 1-12 and 21-25, build-money-w3g). Once money is what limits the build, that reserve is what keeps it behind
+   * the best, which streams as well: without one the expert published Early on half the seeds, and with three minutes
+   * on one seed in eight.
    */
-  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: { ...CODE_STYLES.expert, big: true, conduct: true, thrift: 150, reserve: SHOPS.expert.keepSec }, shop: SHOPS.expert },
+  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: { ...CODE_STYLES.expert, big: true, conduct: true, thrift: 150, reserve: 420 }, shop: SHOPS.expert },
   /**
    * The best play the bot has: the expert's stream, talking while it types (two tracks), every card and upgrade that
    * speeds the build as soon as it pays, fast mode and the biggest swarm while the money holds, a Conductor that

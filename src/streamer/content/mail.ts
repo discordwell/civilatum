@@ -161,8 +161,10 @@ export const GUESTS = Object.fromEntries(ROSTER.map((g): [string, GuestDef] => [
   Record<GuestId, GuestDef>
 >
 
-// (user, 2026-12-15) The email comes from the guest, and accepting starts their event at once.
-const GUEST_EVENT = { seconds: 180, credit: 15000, interest: 15, workers: 8 }
+// (user, 2026-12-15) The email comes from the guest, and accepting starts their event at once. The credit was $15,000
+// until the event brought the rush (guests GUESTS_TUNING.rush, build-money-w3g): fast mode at Regular's price makes a
+// credit go twice as far, and at $15,000 the players who meet the most guests published two days sooner.
+const GUEST_EVENT = { seconds: 180, credit: 10000, interest: 15, workers: 8 }
 
 /** A guest's email, one per guest on the roster: the meter brings the next guest's when it fills. */
 const inviteOf = (guest: GuestId): MailDef => ({
@@ -178,8 +180,8 @@ const inviteOf = (guest: GuestId): MailDef => ({
       // (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone is very
       // interested in vibe coding while that event is active."
       does: `The event starts now. For 180 s ${guest} is on call and in chat, code on stream beats anything else you `
-        + 'can show, $15,000 of token credit arrives, 8 more agents may work and interest jumps 15. Their lines need '
-        + 'answers.',
+        + 'can show, $10,000 of token credit arrives, every agent runs at fast speed for the Regular price, 8 more '
+        + 'agents may work and interest jumps 15. Their lines need answers.',
       effects: [{ do: 'guests', ...GUEST_EVENT }],
     },
     {

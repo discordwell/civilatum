@@ -136,9 +136,9 @@ export const AGENTS = {
    * and average players on most days from day 2 (the season script's `bound`), at the paces they had. $24 since the
    * guests come every third day (guests GUESTS_TUNING.fillPerSec): their credit made every coding profile a day
    * faster, and at $25 the best missed day 6 on 2 of seeds 7-11, at $23 the average published on day 12 on half of
-   * seeds 1-6.
+   * seeds 1-6. $27 since a guest's rush runs every agent at fast speed for the Regular price (guests rush).
    */
-  workerSec: 24,
+  workerSec: 27,
   /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
   overhead: 1.1,
   /**

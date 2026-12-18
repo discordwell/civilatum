@@ -40,6 +40,7 @@ import {
 import { KINDS, onAir } from '../desk'
 import { canAfford, charge } from '../money'
 import { tokenPrice, workerCap } from '../upgrades'
+import { guestRush } from '../guests'
 import { RAW, agentShare, cardsInWords, compile } from './cards'
 import { AGENTS, STRAPS } from './tuning'
 import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, TermNo, Terminal } from './types'
@@ -135,10 +136,19 @@ function seat(s: GameState): void {
   }
 }
 
+/**
+ * Work seconds the agents do a real second: fast mode's speed in fast mode, and for everyone while a guest's rush
+ * lasts (guests guestRush()).
+ */
+export const speedOf = (s: GameState): number => (s.agents.fast || guestRush(s) ? T.fastSpeed : 1)
+
+/** What fast mode multiplies the price by: its cost, and nothing more than Regular while a guest's rush lasts. */
+const fastPrice = (s: GameState, fast: boolean): number => (fast && !guestRush(s) ? T.fastCost : 1)
+
 /** Dollars a second the job burns now (economy.md: per worker-second; fast mode's fastCost; prompt caching; SPEC 4). */
 export function burnRate(s: GameState, job: Job, agents = job.held): number {
   const st = job.stages[job.stage]!
-  const mode = (s.agents.fast ? T.fastCost : 1) * tokenPrice(s)
+  const mode = fastPrice(s, s.agents.fast) * tokenPrice(s)
   const harness = (job.auto ? T.conductorCost : 1) * (job.overhead ? T.overhead : 1)
   return T.rate[st.kind] * agents * T.workerSec * mode * harness
 }
@@ -158,7 +168,7 @@ export const startCost = (s: GameState, h: Harness): number => (stageBurns(s, h,
 function stageBurns(s: GameState, h: Harness, fast: boolean): number[] {
   const stages = compile(h)
   const overhead = stages.length > 1 || stages.some((st) => st.agents > 1) ? T.overhead : 1
-  const mode = (fast ? T.fastCost : 1) * tokenPrice(s) * (conducts(s, h) ? T.conductorCost : 1) * overhead
+  const mode = fastPrice(s, fast) * tokenPrice(s) * (conducts(s, h) ? T.conductorCost : 1) * overhead
   return stages.map((st) => T.rate[st.kind] * agentsFor(s, st) * T.workerSec * mode)
 }
 
@@ -167,13 +177,13 @@ function untilStop(s: GameState, job: Job): number {
   const st = job.stages[job.stage]!
   const ask = job.pass?.ask
   const stop = ask?.state === 'coming' ? Math.min(st.sec, ask.at) : st.sec
-  return job.reread + Math.max(0, stop - job.done) / (s.agents.fast ? T.fastSpeed : 1)
+  return job.reread + Math.max(0, stop - job.done) / speedOf(s)
 }
 
 /** Real seconds the lit stage has left at this speed, for the terminal's mini harness (a slam's re-read included). */
 export function stageLeft(s: GameState, job: Job): number {
   const st = job.stages[job.stage]!
-  return job.reread + (st.sec - job.done) / (s.agents.fast ? T.fastSpeed : 1)
+  return job.reread + (st.sec - job.done) / speedOf(s)
 }
 
 function poisson(s: GameState, lambda: number): number {
@@ -357,7 +367,7 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
     ...featureVars(o.feature),
     n: Math.max(...stages.map((st) => st.agents)),
     cards: cardsInWords(stages),
-    secs: Math.round(stages.reduce((x, st) => x + st.sec, 0) / (a.fast ? T.fastSpeed : 1)),
+    secs: Math.round(stages.reduce((x, st) => x + st.sec, 0) / speedOf(s)),
     left: bugsOf(s, o.feature, 'known').length,
   }
   print(t, startReply(s, job.spell, CARD_OF[stages[0]!.kind], vars, t), 'reply')
@@ -598,7 +608,7 @@ export function tickJobs(s: GameState, dt: number): void {
     job.sec += dt
     a.today.cost += cost
     if (job.reread > 0) job.reread = Math.max(0, job.reread - dt)
-    else work(s, t, job, dt * (a.fast ? T.fastSpeed : 1))
+    else work(s, t, job, dt * speedOf(s))
     if (t.job === job && (t.lineLeft -= dt) <= 0) workingLine(s, t, job)
   }
 }
@@ -679,7 +689,7 @@ function escapeOwner(s: GameState, t: Terminal): void {
 
 function workingLine(s: GameState, t: Terminal, job: Job): void {
   const st = job.stages[job.stage]!
-  t.lineLeft = randRange(s.agents.dice, T.lineGap[0], T.lineGap[1]) / (s.agents.fast ? T.fastLines : 1)
+  t.lineLeft = randRange(s.agents.dice, T.lineGap[0], T.lineGap[1]) / (speedOf(s) > 1 ? T.fastLines : 1)
   if (job.wait || job.pass?.ask?.state === 'asking') return
   const f = job.feature
   const x = s.build.features[f]
