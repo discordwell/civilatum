@@ -48,6 +48,7 @@ export {
 export { UNLOCKS, buy, grant, lockLabel, owns, shopItems, unlockStatus } from './shop'
 export type { Unlock, UnlockId } from './shop'
 export {
+  BROKE_WAY_BACK,
   agentsWanted,
   burnRate,
   greenfield,
@@ -343,6 +344,9 @@ function send(s: GameState, t: Terminal): void {
     // A start the balance refuses keeps the prompt for another Enter, so its words are not shown twice.
     const i = t.lines.indexOf(you)
     if (i >= 0) t.lines.splice(i, 1)
+    // The refusal was printed under the prompt, so print() could not see the same refusal above it: said once.
+    const [before, now] = t.lines.slice(-2)
+    if (before?.kind === 'error' && now?.kind === 'error' && before.text === now.text) t.lines.pop()
     return
   }
   a.everSent = true

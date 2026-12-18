@@ -144,12 +144,17 @@ function carefulSwarm(s: GameState): Action[] {
   return slots.map((card, slot) => ({ type: 'agents/slot', harness: 2, slot, card }))
 }
 
-/** Fast mode, if it wants it and can keep every running job and one more of its biggest harness going in it. */
+/**
+ * Fast mode, if it wants it and can keep every running job going in it, and one more of its biggest harness when a
+ * terminal is free to start one. Regression (verify-money-w3g-r2): it always asked for room for that one more job, so
+ * with every terminal busy it stayed in Regular with the money for its running jobs in hand, and `held` counted it.
+ */
 function wantsFast(s: GameState, style: CodeStyle, keep: number): boolean {
   if (!style.fast) return false
   const running = s.agents.terminals.reduce((x, t) => x + (t.job ? burnRate(s, t.job, Math.max(1, t.job.held)) : 0), 0)
   const fastNow = running * (s.agents.fast ? 1 : AGENTS.fastCost)
-  const biggest = Math.max(0, ...s.agents.harnesses.map((h) => harnessBurn(s, h, true)))
+  const free = s.agents.terminals.some((t) => !t.job && ticketFor(s, t) !== null)
+  const biggest = free ? Math.max(0, ...s.agents.harnesses.map((h) => harnessBurn(s, h, true))) : 0
   // A little slack either way, so the switch does not flap at the line.
   const slack = { ...style, thrift: style.thrift && style.thrift * (s.agents.fast ? 0.7 : 1) }
   return affords(s, slack, fastNow + biggest, keep)

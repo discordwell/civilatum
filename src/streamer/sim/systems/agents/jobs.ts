@@ -304,6 +304,9 @@ export interface JobOrder {
   kickoff?: boolean // the run's first prompt: the workspace is made
 }
 
+/** What a refused start says when nothing on the terminal would start it: Overlock costs nothing (SPEC 3). */
+export const BROKE_WAY_BACK = 'Overlock is free: play it on stream while the money comes back.'
+
 /**
  * Why the balance turns a start down, in the terminal's words: what the job needs and what there is, what makes it
  * dear (fast mode, the swarm), and the cheapest change that would start it now; `short` is the prompt foot's version.
@@ -328,7 +331,9 @@ function cannotStart(s: GameState, job: Job, need: number): { line: string; shor
   const dear = [fast ? 'Fast mode' : null, n > 1 ? `${n} agents` : null].filter((x) => x !== null).join(' with ')
   const verb = !fast && n > 1 ? 'need' : 'needs' // "9 agents need", "Fast mode with 9 agents needs"
   const head = `${dear || 'This job'} ${verb} ${money(need)} to start; you have ${money(have)}.`
-  const then = fits ? `${fits[1]} ${money(fits[3])}.` : 'The guys are staring at you.'
+  // Nothing here starts it: the free way back is Overlock (verify-money-w3g-r2: broke at go-live, nothing on screen
+  // but chat's odd "@xQc PLAY OVERLOCK" said so).
+  const then = fits ? `${fits[1]} ${money(fits[3])}.` : `The guys are staring at you. ${BROKE_WAY_BACK}`
   const short = `Needs ${money(need)}, you have ${money(have)}${fits ? ` · ${fits[2]}: ${money(fits[3])}` : ''}`
   return { line: `${head} ${then}`, short }
 }

@@ -49,6 +49,13 @@ export interface BotProfile {
   // takes the event to code (user, 2026-12-15: "take some time and just take advantage of it: go and make your own
   // game"). Without it, it codes through an event as on any other stretch.
   codeOnCall?: number
+  /**
+   * With a microphone: it talks while it types a prompt. Without, it goes quiet for each prompt and talks again after,
+   * as most people do. (user, 2026-12-14) "if you're really an expert, the challenge is in talking to the audience
+   * about Gotcha Gambler while typing prompts ... I'm mostly expecting people to swap back and forth because humans
+   * are not made for two streams of verbal processing at the same time. But if you can then you're very impressive."
+   */
+  twoTracks?: boolean
   shop?: ShopPolicy // what it buys on the bench (systems/upgrades/bot.ts); without it, nothing
   // The share of its income it will lose at Gacha Gamblor: it takes the biggest open bet whose expected loss at its
   // pace stays under that. Without it, it never changes the bet.
@@ -91,10 +98,13 @@ export const CODE_STYLES = {
  * What each profile buys on the bench, in the order it wants things, keeping `keepSec` of a second's income times
  * that many in hand. The best buys every card, strap and upgrade, speed and the Conductor first and Claude Auto-Spin
  * near the end (the bot's hands spin while they type: hands()); the expert all but Claude Auto-Spin; the keys player
- * the cards for its harnesses, the first two rungs and a Conductor; the weak player speed first and keeps nothing
+ * a Swarm and the harness to run it first, then the cards for its harnesses, the first two rungs and a Conductor; the
+ * careful player the Planner and the Tester first and the Swarm after; the weak player speed first and keeps nothing
  * back. The others keep 20 s: what they keep live is the price of the next thing on the list (keepOf). Tuned with
  * scripts/balance/streamer-season.ts (notes/build-economy-w3e.md, notes/fix-economy-w3e-r1.md,
- * notes/fix-money-w3g-r1.md).
+ * notes/fix-money-w3g-r1.md, notes/fix-money-w3g-r2.md). Regression (verify-money-w3g-r2): the keys player bought its
+ * Planner, strap and Tester before the Swarm, so on days 2 and 3 a prompt ran one or two agents, its hands could not
+ * spend its income (fast mode 64-82% of the stream, 1.5-1.9 agents of 4) and money never held it back.
  */
 export const SHOPS = {
   best: {
@@ -108,6 +118,11 @@ export const SHOPS = {
       'caching', 'racing', 'harness3', 'judge', 'workers32', 'exo'],
   },
   keys: {
+    keepSec: 20,
+    wants: ['swarm', 'harness2', 'climbing', 'planner', 'tester', 'workers8', 'chestRig', 'conductor', 'harness3',
+      'workers16'],
+  },
+  careful: {
     keepSec: 20,
     wants: ['planner', 'climbing', 'tester', 'swarm', 'harness2', 'workers8', 'chestRig', 'conductor', 'harness3',
       'workers16'],
@@ -125,40 +140,48 @@ export const PROFILES = {
    * playtest on stream while it drives it, calling out with T there and in Overlock, where the Say box is out of reach
    * (as every profile without a microphone does). The engaged keyboard streamer the chat, silence and audience intent
    * tests rely on; its stream earns about two thirds of what the expert's does, and its hands type a prompt a third of
-   * the time, so it publishes on days 9 and 10, behind the expert (seeds 101-108, fix-money-w3g-r1). It spends what it
-   * earns, as every profile does. The average keys-only player is `average`.
+   * the time. Its money goes into agents a prompt (a Swarm on day 2's bench when it can), so its income, not its hands,
+   * holds it back; it publishes on days 8 to 10 (seeds 721-735, fix-money-w3g-r2). It spends what it earns, as every
+   * profile does. The average keys-only player is `average`.
    */
   keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.keys },
   /**
    * The average keys-only player, as the play-test's first days by hand went (notes/play-w3d.md: 59% talking, fans
    * flat, a few prompts between Say lines): talks through the Say box a little over half the time, grins now and
    * then, reacts and answers about half, spins most seconds, and codes like the keys player but in one terminal, and
-   * prompts less, a fifth of the time to the keys player's third. Its stream earns about two thirds of the keys
-   * player's, and money holds it back on most days; it publishes late, on days 13 to 15 (seeds 101-108,
-   * fix-money-w3g-r1; the economy brief: "around days 13 to 18"). Regression (verify-money-w3g-r1): it kept three
+   * prompts less, a fifth of the time to the keys player's third. It talks and reacts a little over half the time
+   * (0.55; 0.6 until fix-money-w3g-r2: once the bot went fast whenever its money carried its running jobs, it published
+   * on day 12 on 3 of 16 seeds, 701-716; at 0.55 on 2, and 6 on day 14. Prompting a seventh of the time did as well
+   * but left SWARM IT fast beaten on price and speed by CRANK IT for its hands, intent.test.ts). Its stream earns
+   * about two thirds of the keys player's, and money holds it back on days 2 and 4 on most seeds; it publishes late,
+   * on days 13 to 15 (seeds 721-735, fix-money-w3g-r2; the economy brief: "around days 13 to 18"). Regression
+   * (verify-money-w3g-r1): it kept three
    * minutes of income in hand live; with that gone it published on days 11 and 12 in two terminals, and neither a
    * dearer token (+9%: half a day), fewer steers, no Conductor nor more bets slowed it a day: a money-bound player
    * that waits for money meets guests sooner. One terminal is its hands: a few prompts between Say lines.
    */
-  average: { name: 'average', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, share: 0.2, fast: true, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.keys, bets: 0.1 },
+  average: { name: 'average', mic: 'off', camera: false, talk: 0.55, grin: false, swingEverySec: null, react: 0.55, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, share: 0.2, fast: true, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.keys, bets: 0.1 },
   /**
    * A new player's careful first days, as the verifier played day 1 by hand (w3e-open economy, seed 61): the average
    * player's stream and keys, one terminal, a few prompts a day between Say lines with Gacha Gamblor on stream. It
-   * plays each new build when it comes and shops like the keys player. Its hands hold it back, and as its channel grows
+   * plays each new build when it comes and buys the Planner and the Tester before the Swarm, where the average player
+   * buys the Swarm first (verify-money-w3g-r2: shopping alike, the two played the same until day 4, the average's
+   * Conductor and bets the only difference). Its hands hold it back, and as its channel grows
    * it puts the money into that one terminal: fast mode and its biggest swarm when the money carries them. Regression
    * (fix-money-w3g-r1): in Regular mode it ended its seasons with 11 days of income unspent ($720,000 on seed 101). It
-   * publishes on days 13 to 16 (seeds 101-108).
+   * publishes on days 12 to 14 (seeds 721-735, fix-money-w3g-r2; days 13 to 16 on seeds 101-108 before).
    */
-  careful: { name: 'careful', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, fast: true, big: true, thrift: CARRY_SEC }, shop: SHOPS.keys },
+  careful: { name: 'careful', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, fast: true, big: true, thrift: CARRY_SEC }, shop: SHOPS.careful },
   /**
    * Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. Its
    * stream is the best's; its hands are not: three terminals to the best's four, shorter prompts, no Planner and Tester
    * around its swarm, and it codes through a guest's visit as on any stretch where the best spends it coding. A
    * streamer first: it catches its agents' wrong turns and answers their permission prompts as the keys player does,
-   * so a point costs it more than the best. Regression (verify-money-w3g-r1): it kept seven minutes of income in hand
-   * live, which was what kept it behind the best. With that gone it published Early on 4 of 10 seeds (101-108, 1, 10;
-   * fix-money-w3g-r1); without its Conductor or in two terminals it was on time but money held it back on a third of
-   * its days; with these hands, day 7 on 9 and day 6 on one, held back by money on 28 of 49 days.
+   * so a point costs it more than the best. And it swaps: it goes quiet while it types a prompt, where the best talks
+   * through it (`twoTracks`). Regression (verify-money-w3g-r1): it kept seven minutes of income in hand live, which was
+   * what kept it behind the best. With that gone, and talking while it typed, it published Early on 11 of 30 unseen
+   * seeds (verify-money-w3g-r2); quiet while it types, on day 7 on 14 seeds of 15 and day 6 on one (seeds 721-735,
+   * fix-money-w3g-r2).
    */
   expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: { ...CODE_STYLES.expert, seeTurn: 0.4, permRight: 0.8, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.expert },
   /**
@@ -169,7 +192,7 @@ export const PROFILES = {
    * type (hands()), so Claude would only take over spins it gets anyway. (user, 2026-12-14) "if you are incredibly good, you can get
    * yourself on this super virtuous cycle and just absolutely take off and finish it very quickly."
    */
-  best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', mail: 'answer', code: CODE_STYLES.best, shop: SHOPS.best, bets: 0.15, codeOnCall: 0.8 },
+  best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', mail: 'answer', code: CODE_STYLES.best, shop: SHOPS.best, bets: 0.15, codeOnCall: 0.8, twoTracks: true },
   /**
    * The expert's stream with no code at all: the biggest channel, and a season that ends unpublished. Both hands are
    * free for Gacha Gamblor, two balls a second, and with nothing else to buy its income and savings go to the bets.
@@ -324,6 +347,10 @@ function mouth(s: GameState, bot: Bot): Action[] {
     return p.mic === 'level' ? [{ type: 'stream/voice', speaking: false, level: 0.03, yell: false }] : []
   if (p.talk <= 0) return []
   if (p.mic === 'level') {
+    // One track at a time: quiet while it types a prompt or a steer, then on with what it was saying. A playtest has its
+    // hands, not its mouth: a prompt left half typed waits, and it talks through the drive.
+    if (!p.twoTracks && bot.coder.typing !== null && bot.coder.play === null)
+      return [{ type: 'stream/voice', speaking: false, level: 0.05, yell: false }]
     if (now >= bot.voiceUntil) {
       bot.speaking = !bot.speaking
       const burst = randRange(bot.dice, 3, 7)
@@ -429,8 +456,12 @@ export function botActions(s: GameState, bot: Bot): Action[] {
   const playing = bot.coder.play !== null
   startedPlaytest(s, bot.coder)
   const style = bot.profile.codeOnCall !== undefined && onCall(s) ? { ...code, share: bot.profile.codeOnCall } : code
-  // With no microphone the Say box and the prompts share one keyboard: it types prompts between Say lines.
-  const typing = bot.profile.mic !== 'off' || said.length === 0
+  // With no microphone the Say box and the prompts share one keyboard: it types prompts between Say lines. With one,
+  // a player who swaps starts a prompt in a pause for breath and talks again once it is sent, so a stretch of quiet is
+  // one prompt long (verify-money-w3g-r2's fix: typing prompt after prompt, the expert fell quiet long enough for chat
+  // to ask if it was there).
+  const p = bot.profile
+  const typing = p.mic === 'off' ? said.length === 0 : p.twoTracks || bot.coder.typing !== null || !bot.speaking
   const coded = codeActions(s, bot.coder, style, bot.dice, typing, keepOf(s, bot))
   // A playtest starting or ending is a reason to look at the layout at once: it goes on stream, then off.
   if ((bot.coder.play !== null) !== playing) bot.nextLook = 0

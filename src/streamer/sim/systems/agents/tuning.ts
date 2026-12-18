@@ -142,8 +142,12 @@ export const AGENTS = {
    * $32 the weak streamer still won all 8; at $33 it wins some and the average publishes on days 11 to 13. At $36
    * the average moved half a day more and the weak streamer won all 8 again: a player who waits for money fills the
    * guest meter faster (guests stalledPerSec), and the guest's credit and rush pay back much of a dearer token.
+   * $32 since the bot goes fast whenever the money carries its running jobs (fix-money-w3g-r2): the expert, quiet while
+   * it types, published on days 7 to 9 and the best on day 6 on 5 of 8 seeds at $33 and 7 of 8 at $31 (701-708), 8 of
+   * 8 at $32 (709-716), the average on days 12 to 14 at each. At $32 on seeds 721-735: best day 6 on 11 of 15, expert
+   * day 7 on 14, keys days 8 to 10, average days 13 to 15.
    */
-  workerSec: 33,
+  workerSec: 32,
   /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
   overhead: 1.1,
   /**

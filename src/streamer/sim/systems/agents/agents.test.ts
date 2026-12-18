@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { PROFILES, makeBot, playDay } from '../../bot'
+import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
+import { incomeRate } from '../money'
+import { CARRY_SEC, codeActions, makeCoder } from './bot'
 import { TIERS } from '../../../builds'
 import { act, capAt, goLive, newGame, playSec, playUntil } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
@@ -8,12 +10,14 @@ import { startVisit } from '../guests'
 import { fixtureState } from '../../fixtures'
 import {
   AGENTS,
+  BROKE_WAY_BACK,
   agentsWanted,
   cardNotes,
   compile,
   gauges,
   grant,
   greenfield,
+  harnessBurn,
   heldAgents,
   lockLabel,
   presetHarness,
@@ -442,7 +446,7 @@ describe('money', () => {
       [(nine + nineRegular) / 2, `Regular mode starts it for ${usd(nineRegular)}.`, ` · Regular: ${usd(nineRegular)}`],
       [(nineRegular + raw) / 2, `One agent (RAW) starts for ${usd(raw)}.`, ` · RAW: ${usd(raw)}`],
       [(raw + rawRegular) / 2, `One agent (RAW) in Regular mode starts for ${usd(rawRegular)}.`, ` · RAW, Regular: ${usd(rawRegular)}`],
-      [rawRegular / 2, 'The guys are staring at you.', ''],
+      [rawRegular / 2, `The guys are staring at you. ${BROKE_WAY_BACK}`, ''],
     ]
     for (const [balance, then, foot] of tries) {
       s.money.balance = Math.round(balance)
@@ -682,5 +686,33 @@ describe('the bench gauges', () => {
     expect(sb.costPerPoint).toBeGreaterThan(1.4 * b.costPerPoint)
     expect(pb.bugsPer1000).toBeLessThan(0.6 * b.bugsPer1000)
     expect(psbtb.handsPer1000).toBeLessThan(0.4 * b.handsPer1000)
+  })
+})
+
+describe('the bot and fast mode', () => {
+  // Regression (verify-money-w3g-r2): with every terminal busy the bot still asked the money to carry one more job of
+  // its biggest harness before it went fast, so it sat in Regular with the money for its running jobs in hand, and the
+  // season's `held` column counted those seconds as money holding the build back.
+  it('goes fast when the money carries the jobs that run, with no terminal free for another', () => {
+    const s = newGame(3)
+    equip(s, ['COOK IT', 'CRANK IT'])
+    goLive(s)
+    act(s, { type: 'agents/open' })
+    s.money.balance = 1e6
+    prompt(s, 1)
+    prompt(s, 2)
+    playSec(s, 1)
+    expect(s.agents.terminals.every((t) => t.job && !t.job.wait)).toBe(true)
+    const over = (perSec: number): number => CARRY_SEC * Math.max(0, perSec - incomeRate(s))
+    const fastNow = s.agents.burn.perSec * AGENTS.fastCost
+    const another = Math.max(...s.agents.harnesses.map((h) => harnessBurn(s, h, true)))
+    // Enough for what runs, in fast mode; short of that and one more of its biggest harness.
+    s.money.balance = (over(fastNow) + over(fastNow + another)) / 2
+    s.money.credit = 0
+    const coder = makeCoder()
+    const style = { ...CODE_STYLES.keys, fast: true, big: true, thrift: CARRY_SEC }
+    const out = codeActions(s, coder, style, { rng: 5 }, false)
+    expect(out).toContainEqual({ type: 'agents/fast', on: true })
+    expect(coder.heldFast).toBe(false)
   })
 })
