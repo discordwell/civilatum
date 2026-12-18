@@ -58,8 +58,10 @@ running game. `docs/STREAMER.md` has the rest, with how to play.
 Streamer Mode can listen to your microphone and watch your camera, each only after you turn it on. What they capture is
 processed in your browser, and nothing captured leaves it. Speech recognition runs on the device only
 (`processLocally`), and the game refuses to start it rather than use a cloud engine. The face tracker runs in a worker
-whose network is shut, from model files the site serves itself. The game draws a cartoon of xQc with your expression
-and never draws your video. `docs/STREAMER.md`, section "Privacy", has the details.
+whose network is shut, from model files the site serves itself. The game draws a cartoon of xQc with your expression and
+never draws your video (only the camera's dev page, `?game=streamer&only=senses-camera`, shows it). The run's save in
+this browser's `localStorage` keeps what the game made of them, never sound or a picture: the words recognized in the
+last few seconds and the camera's latest mood, among others. `docs/STREAMER.md`, section "Privacy", has the details.
 
 ## Check it
 

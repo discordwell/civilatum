@@ -31,25 +31,25 @@ yourself on this super virtuous cycle and just absolutely take off and finish it
 
 ### A season
 
-A run is a season of stream days. Each day has three phases.
+A run is a season of up to 20 stream days. Each day has three phases.
 
 1. **The bench.** It comes before each stream and has no clock. (user, 2026-12-14) "Before each streaming day you get
    time to think and you get to build your harness." Here you build harnesses, buy from the shop, read yesterday's
    receipts, run the gear check, set how many terminals you start with, and pick the layout to go live with. The header
    switches **Type** or **Mash** and **Fast** or **Regular**. **Go live** (Enter) starts the stream.
-2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock, a few real minutes. Reaching a new build gives no
-   extra time (user, 2026-12-14: "completing your game does not grant you time bonuses"). Esc pauses. The pause card can
-   end the stream early, which only costs you the rest of the day.
+2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
+   Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
+   Esc pauses. The pause card can end the stream early, which only costs you the rest of the day.
 3. **The summary.** It says how the stream ended, with one line about the day. Its panels show the viewers and fans you
    won or lost, what happened (with the clip of the day), and the day's receipt. Under them are the build's progress and
    the meter that brings the next guest. Enter goes to the next bench.
 
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
-A stream also ends when chat leaves: interest that stays at 0 for several seconds ends it, and the rest of that day is
-lost. That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first
-seconds while a new player reads the screen. A later day opens near the middle, pulled part of the way toward where
-yesterday closed.
+A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day is lost.
+That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first seconds
+while a new player reads the screen. A later day opens near the middle, pulled part of the way toward where yesterday
+closed.
 
 The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
 that was running. Your microphone and camera stay off until you turn them on again.
@@ -58,8 +58,8 @@ A run ends one of three ways. The ending screen shows the score and the run's nu
 
 - **Published.** You pressed **Publish** in the Roblox window. The ending reads the day as early, on time or late, and a
   few feats of the run have endings of their own.
-- **Chat left.** Several dead streams in a row end the channel.
-- **Chat moved on.** The season's last day ended with VIBESLOP unpublished.
+- **Chat left.** Three dead streams in a row end the channel. A stream that does not die starts the count again.
+- **Chat moved on.** Day 20, the season's last, ended with VIBESLOP unpublished.
 
 The best score is kept for each class of senses you played with: keys only, microphone, or microphone and camera.
 
@@ -101,9 +101,9 @@ entertainment is what the frame shows times how you engage, five factors multipl
 - **Two tracks.** Talking while you type prompts fills a combo. A full combo is a moment: chat spams "HOW". Reading your
   prompt aloud is one track, not two.
 
-Moments are things viewers see happen: a Jackpot, a death in Overlock, a big donation, a crash in a playtest, the first
-look at a new build. Each stays open for a reaction for a moment. A face change, a yell, an exclamation ("let's go",
-"no", "what") or a face key reacts. A big moment nobody reacts to costs interest, and chat writes "no reaction??".
+Moments are things viewers see happen: a Jackpot, a death in Overlock, a donation, a crash in a playtest, the first look
+at a new build. Each stays open for a reaction for a moment. A face change, a yell, an exclamation ("let's go", "no",
+"what") or a face key reacts. A big moment nobody reacts to costs interest, and chat writes "no reaction??".
 
 Viewers follow interest and your fans. They leave faster than they come back. When viewers outnumber your fans, some
 follow the channel, and when they fall under, some fans unfollow. Fans carry over between days and open bigger bets at
@@ -164,7 +164,10 @@ The four layouts sit on the top bar:
 4. Wide: a wide frame that one game fills.
 
 Hold or right-click a layout to save the desk into it. Alt+Shift+1 to 4 applies one live, and 1 to 4 picks one on the
-bench. A window too small to read pauses the stream and says **Too small**, with **Play anyway**.
+bench.
+
+If the browser window is too small to read the desk in, the screen says **Too small** and a live stream pauses. Make the
+browser window bigger, or press **Play anyway**.
 
 ### The windows
 
@@ -250,10 +253,12 @@ the summary counts the mail that lapsed.
 **Guest events.** (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone
 is very interested in vibe coding while that event is active." The guest meter fills while you are live, faster the
 further VIBESLOP is behind the pace that publishes by the season's last day, and faster the longer code has been off
-stream. It shows on the frame's bottom edge, and chat talks about it as it fills. When it is full, the next guest emails
-you. (user, 2026-12-15) "It's basically if you're playing the game and you're just dicking around and not finishing your
-game because you feel like you're being punished for it. It's sort of an incentive to take some time and just take
-advantage of it: go and make your own game."
+stream. (user, 2026-12-15) "It's basically if you're playing the game and you're just dicking around and not finishing
+your game because you feel like you're being punished for it. It's sort of an incentive to take some time and just take
+advantage of it: go and make your own game." The meter shows on the frame's bottom edge once it is a quarter full, and
+chat talks about it as it fills. When it is full, the next guest emails you, but only early in a stream: by 4 PM on the
+clock, so that the email's answer and the visit fit before midnight. The meter's tooltip gives that time. A meter that
+fills later says the guest "writes next stream", and the email comes in the first seconds of the next stream.
 
 The email shows as a card over the window that has your keys. Accept with Alt+Y and turn it down with Alt+N, from any
 window, or answer it in the inbox. It has its own short clock, and turning it down or letting it run out drops the meter
@@ -346,7 +351,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Tab, Shift+Tab | The next or the previous window. |
 | `=`, `-` | Grin or rage. One press holds the face for a few seconds, from any window. |
 | T | One call-out line, while Gacha Gamblor, Overlock or a playtest has your keys and you are playing it. |
-| Alt+S | Shout out the rainbow name in chat. |
+| Alt+S | Start a typed shout-out to the rainbow name in chat: its line goes in the Say box and chat takes your keys. Type or mash it, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
 | Esc | Pause or resume. |
@@ -405,9 +410,15 @@ What the microphone and camera capture is processed in your browser, and nothing
 - **Camera.** Frames go to MediaPipe's Face Landmarker in a worker of the page, and are dropped there. The model and its
   wasm come from the site's own files, never a CDN. The worker's network is shut except for reading the site's own
   files, so the usage metrics MediaPipe sends to Google are refused before they leave. The game passes on moods and
-  poses only, and draws the cartoon, never your video.
-- **What is kept.** Your resting face, as twenty numbers in this browser's `localStorage`. The run's save and your
-  preferences live there too (see "Saves and storage"). There is no server.
+  poses only, and draws the cartoon, never your video. The camera's dev page, `?game=streamer&only=senses-camera`, is
+  the one screen that shows your video.
+- **What is kept.** Everything kept stays in this browser's `localStorage`, and there is no server. Your resting face is
+  kept as twenty numbers. The run's save (see "Saves and storage") keeps what the game made of your microphone and
+  camera, never sound or a picture: the words recognized in the stream's last few seconds, the microphone's last level
+  and whether you talked in the last ten seconds, the camera's latest mood and how big it was, the face shown in the
+  last half minute, and the day's totals of talk. Words recognized as a stream ends stay in the save until the next
+  stream starts, and the camera's latest mood stays until it reads another. The save is cleared when the run ends. Your
+  preferences live there too.
 
 ## Inside the code
 
@@ -491,7 +502,7 @@ last game picked under `legends/game`, and Civilatum keeps its own under `civila
 
 | Key | What is there |
 |---|---|
-| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a run ends. |
+| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice: the words recognized in the last few seconds (`heard`) and the camera's last read (`camera`). Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a run ends. |
 | `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`). |
 | `streamer/typing` | **Type** or **Mash**. |
 | `streamer/muted` | The mute switch. |
@@ -523,7 +534,8 @@ unknown name lists every part. The parts today are `builds`, `gacha`, `overlock`
 `senses-speech`, `senses-voice`, `ui-audio`, `ui-bench`, `ui-bench-sections-gear`, `ui-bench-sections-shop`, `ui-live`,
 `ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,
 `ui-windows-roblox` and `ui-windows-terminal`. Each part reads parameters of its own, listed in the comment at the top
-of its `part.tsx`. List them again with `find src/streamer -name part.tsx`.
+of its `part.tsx`. List them again with `find src/streamer -name part.tsx`. One part shows your video: `senses-camera`
+draws the live camera beside its readings, to tune the tracker by. The game never does.
 
 ### Scripts and tests
 
@@ -579,8 +591,11 @@ A Chrome you launch yourself for these must carry `--mute-audio`. Chrome can fak
 ### Where the numbers live
 
 Every number the rules run on sits in a tuning table beside the system that reads it. This page names the table and not
-the value, because the balance work retunes them. The comment on each value says why it is what it is and which
-measurement set it.
+the value, because the balance work retunes them. The player part gives the few values a player plans by or should know,
+and changes with them: the stream's length, the season's days, the dead streams and dead chat (`CLOCK`,
+`AUDIENCE.deadSec`), the guest email's last time (`GUESTS_TUNING.inviteFits`, which the meter's tooltip reads), and how
+long the save keeps the senses' readings (`SENSES.heardKeepSec`, `talkWindowSec` and `faceWindowSec`). The comment on
+each value says why it is what it is and which measurement set it.
 
 | Table | File | What it holds |
 |---|---|---|
@@ -600,6 +615,7 @@ measurement set it.
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter, the lines, the call's lift. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
 | `KINDS`, `PRESETS`, `DEFAULT_FRAME` | `sim/systems/desk/tuning.ts` | Each pane's smallest size and the cells it needs on air, the four layouts, the start frame. |
+| `OVERLOCK` | `sim/systems/overlock/tuning.ts` | How long a match can go without a report before it reads idle, and how often Overlock can open a moment. How the match judges idle play, frozen aim and spraying is in `overlock/report.ts`. |
 
 ### The owner's decisions in the code
 
