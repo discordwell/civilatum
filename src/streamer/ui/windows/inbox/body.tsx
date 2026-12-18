@@ -276,7 +276,12 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
     if (!open || !pending(open)) return k.key === 'Enter' && list.length > 0 ? (openAt(0), true) : false
     const d = defOf(open)
     if (k.key === 'Enter') return take(enterChoice(d)), true
-    if (k.key === 'Backspace') return take(archiveChoice(d)), true
+    // Option+Backspace reaches here only as an edit of the reply being typed (keys.ts editsText): a mashed reply has
+    // no letters to take back, and a word deleted never archives the mail.
+    if (k.key === 'Backspace') {
+      if (!k.alt) take(archiveChoice(d))
+      return true
+    }
     if (!k.repeat && /^[\p{L} ]$/u.test(k.key) && replyOf(d) !== undefined) {
       act({ type: 'inbox/type', keys: 1 })
       return true

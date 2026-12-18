@@ -4,6 +4,9 @@ import { addPane, onAir, windowOf } from '../sim/systems/desk'
 import { overlockHands, playOverlock } from '../sim/systems/overlock/play'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
+import { termOf } from '../sim/systems/agents'
+import { deliver } from '../sim/systems/inbox'
+import { MAILS } from '../content/mail'
 import { liveKey } from './keys'
 import type { KeyPress } from './keys'
 import { sayLine } from './say'
@@ -58,6 +61,50 @@ describe('window keys', () => {
     alt(s, 'Backspace')
     expect(onAir(s.desk).share.terminal).toBe(0)
     expect(s.desk.focus).toBe('term:1')
+  })
+
+  // verify-keysplay-w3e-r3: on a Mac Option+Backspace deletes a word, and half way through a prompt it took claude 1
+  // off the stream.
+  it('leave a window where it is on Option+Backspace while text is typed in it: a prompt, the Say box, a reply', () => {
+    const s = live()
+    alt(s, 'Digit4')
+    alt(s, 'Enter')
+    for (const c of termOf(s, 1)!.prompt.text.slice(0, 8)) dispatch(s, { type: 'agents/key', term: 1, key: c })
+    expect(termOf(s, 1)!.prompt.at).toBe(8)
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.terminal).toBe(1)
+    expect(alt(s, 'Delete')).toBe(true) // taken as the edit: the browser's own has nothing to edit here
+    expect(termOf(s, 1)!.prompt.at).toBe(8)
+
+    alt(s, 'Digit1')
+    alt(s, 'Enter')
+    press(s, 'KeyA')
+    expect(s.senses.say.chars).toBeGreaterThan(0)
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.chat).toBe(1)
+
+    const d = MAILS.find((x) => x.choices.some((c) => c.verb === 'respond'))!
+    deliver(s, d.id, s.clock.sec)
+    const m = s.inbox.mail.find((x) => x.def === d.id)!
+    alt(s, 'Digit9')
+    alt(s, 'Enter')
+    dispatch(s, { type: 'inbox/open', id: m.id })
+    dispatch(s, { type: 'inbox/type', keys: 3 })
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.inbox).toBe(1)
+    expect(m.state).toBe('read')
+  })
+
+  it('take the focused window off air with Alt+Backspace once nothing is typed in it', () => {
+    const s = live()
+    alt(s, 'Digit4')
+    alt(s, 'Enter')
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.terminal).toBe(0)
+    alt(s, 'Digit1')
+    alt(s, 'Enter')
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.chat).toBe(0)
   })
 
   it('put a game on air and focus it, but only focus a tool where it is', () => {

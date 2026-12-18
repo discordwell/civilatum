@@ -1,9 +1,11 @@
 // Streamer Mode's keys while live (look.md section 6). Window keys go by KeyboardEvent.code, so Option on a Mac and
 // the keyboard layout make no difference, and never take a bare letter: letters go to the focused pane. A window's
 // body takes its letters with usePaneKeys; chat's letters fill the Say box. The face keys work from any window.
-// The one bare letter taken is T while a game has the keys: there no letter is chat's, and T calls out.
-// Screens outside the live stream listen for their own keys.
+// The one bare letter taken is T while a game has the keys: there no letter is chat's, and T calls out. Where text is
+// being typed, a chord that edits text there stays an edit (typingIn). Screens outside the live stream listen for their
+// own keys.
 import { useEffect, useRef } from 'react'
+import { termOf } from '../sim/systems/agents'
 import { windowOf } from '../sim/systems/desk'
 import type { PaneId, PresetSlot, Zone } from '../sim/systems/desk/types'
 import { handsOnGame } from '../sim/systems/senses'
@@ -31,6 +33,27 @@ const ARROW_ZONE: Partial<Record<string, Zone>> = {
   ArrowUp: 'top',
   ArrowDown: 'bottom',
 }
+
+/**
+ * Text is being typed in the pane that has the keys: a terminal's prompt with letters in it, the Say box with a line
+ * begun, or the open mail's reply begun.
+ */
+export function typingIn(s: GameState): boolean {
+  const p = s.desk.focus
+  if (p.startsWith('term:')) return (termOf(s, Number(p.slice(5)))?.prompt.at ?? 0) > 0
+  if (p === 'chat') return s.senses.say.chars > 0
+  if (p !== 'inbox') return false
+  const m = s.inbox.mail.find((x) => x.id === s.inbox.open)
+  return m !== undefined && m.typed > 0 && (m.state === 'unread' || m.state === 'read')
+}
+
+/**
+ * Option+Backspace deletes a word on a Mac, and Option+Delete the word after the caret (elsewhere that is Ctrl, which
+ * the window keys never take). Where text is being typed they edit it, as the pane's own Backspace, and move no window
+ * (verify-keysplay-w3e-r3: Option+Backspace half way through a prompt took the terminal off air).
+ */
+const editsText = (k: KeyPress, s: GameState): boolean =>
+  !!k.alt && !k.ctrl && !k.meta && (k.code === 'Backspace' || k.code === 'Delete') && typingIn(s)
 
 /** The window keys and the face keys, as actions. Null when the key is none of them. */
 export function shellKey(k: KeyPress, s: GameState): Action[] | null {
@@ -65,7 +88,9 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   // frame with the build, Alt+Enter, pressed to fill it, took the build off air and left the frame empty. On a window
   // that fills the frame already it does nothing; under the face (Alt+0) it brings the window out (air() does).
   if (k.code === 'Enter' || k.code === 'NumpadEnter') return focused ? [{ type: 'desk/air', pane: d.focus, zone: 'fill' }] : []
-  // (verify-keysplay-w3e-r2) Off air is Alt+Backspace, in one press from the whole frame, a half or a corner.
+  // (verify-keysplay-w3e-r2) Off air is Alt+Backspace, in one press from the whole frame, a half or a corner, unless it
+  // edits text being typed there (editsText).
+  if (editsText(k, s)) return null
   if (k.code === 'Backspace') return focused ? [{ type: 'desk/air', pane: d.focus, zone: 'off' }] : []
   const zone = ARROW_ZONE[k.code]
   if (zone) return [{ type: 'desk/air', pane: d.focus, zone }]
@@ -104,6 +129,10 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   if (s.clock.paused) return null
   const shell = shellKey(k, s)
   if (shell) return k.repeat ? [] : shell
+  if (editsText(k, s)) {
+    paneHandlers.get(s.desk.focus)?.(k)
+    return []
+  }
   if (k.alt || k.ctrl || k.meta) return null
   if (paneHandlers.get(s.desk.focus)?.(k)) return []
   if (s.desk.focus === 'chat' && !k.repeat) return sayKey(k.key, s)
