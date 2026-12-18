@@ -1,19 +1,50 @@
 // Starting over, and the way back to the front screen (play-w3f: with a run saved there was no way to start a new one,
 // and neither game linked back to "Legends of Vibe Coding"). The pause card shows these as they are; the bench keeps
-// them in a small menu in its header. New run asks once, since it loses the run.
-import { useState } from 'react'
+// them in a small menu in its header. New run asks once, since it loses the run, in the front screen's words and keys.
+import { useEffect, useRef, useState } from 'react'
 import { FRONT_HREF } from '../../../front/pick'
+import { NEW_RUN_TEXT, newRunAsk } from '../../../front/streamerRun'
 import { RUN_TEXT } from '../../content/screens'
 import { act, newGame } from '../store'
 import './screens.css'
-
-const fill = (t: string, v: Record<string, string | number>): string =>
-  t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
 
 /** A new run: the save is forgotten, the devices close, and day 1's bench opens. */
 export function startOver(): void {
   act({ type: 'stream/senses', mic: 'off', camera: false })
   newGame()
+}
+
+/**
+ * New run's question: Enter starts over and Escape keeps the run, as on the front screen. Its keys are taken in the
+ * capture phase and stopped there while it asks, so the pause card's Escape does not also resume the stream and the
+ * bench's Enter does not also go live.
+ */
+export function NewRunAsk({ day, onStartOver, onKeep }: { day: number; onStartOver(): void; onKeep(): void }) {
+  const on = useRef({ onStartOver, onKeep })
+  on.current = { onStartOver, onKeep }
+  useEffect(() => {
+    const key = (e: KeyboardEvent): void => {
+      if (e.key !== 'Enter' && e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.repeat) return
+      if (e.key === 'Enter') on.current.onStartOver()
+      else on.current.onKeep()
+    }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  }, [])
+  return (
+    <div className="sm-newrun-ask" role="alertdialog" aria-label={newRunAsk(day)}>
+      <span>{newRunAsk(day)}</span>
+      <button className="sm-btn sm-newrun-go" onClick={onStartOver}>
+        {NEW_RUN_TEXT.startOver} <kbd className="sm-key">↵</kbd>
+      </button>
+      <button className="sm-btn" onClick={onKeep}>
+        {NEW_RUN_TEXT.keep} <kbd className="sm-key">Esc</kbd>
+      </button>
+    </div>
+  )
 }
 
 /** New run, then the one question before it loses the run. */
@@ -22,20 +53,10 @@ export function NewRunButton({ day }: { day: number }) {
   if (!asking)
     return (
       <button className="sm-btn sm-newrun" onClick={() => setAsking(true)}>
-        {RUN_TEXT.newRun}
+        {NEW_RUN_TEXT.button}
       </button>
     )
-  return (
-    <div className="sm-newrun-ask" role="alertdialog" aria-label={fill(RUN_TEXT.ask, { day })}>
-      <span>{fill(RUN_TEXT.ask, { day })}</span>
-      <button className="sm-btn sm-newrun-go" onClick={startOver}>
-        {RUN_TEXT.startOver}
-      </button>
-      <button className="sm-btn" onClick={() => setAsking(false)}>
-        {RUN_TEXT.keep}
-      </button>
-    </div>
-  )
+  return <NewRunAsk day={day} onStartOver={startOver} onKeep={() => setAsking(false)} />
 }
 
 /** Back to the front screen that offers both games. The run is saved as it is for a closed tab. */

@@ -8,7 +8,7 @@ import mapUrl from './civ-map.svg'
 import faceUrl from './face.svg'
 import { gameHref } from './pick'
 import type { GameId } from './pick'
-import { discardStreamerRun, readStreamerRun } from './streamerRun'
+import { NEW_RUN_TEXT, discardStreamerRun, newRunAsk, readStreamerRun } from './streamerRun'
 import './FrontScreen.css'
 
 const CARDS = [
@@ -88,21 +88,21 @@ interface NewRunProps {
 }
 
 /** Under Streamer Mode's card while a run is saved: start over, after one question, since it loses the run. */
-function NewRun({ day, asking, onAsk, onKeep, onStartOver }: NewRunProps) {
+export function NewRun({ day, asking, onAsk, onKeep, onStartOver }: NewRunProps) {
   if (!asking)
     return (
       <button type="button" className="front-newrun" onClick={onAsk}>
-        New run <kbd>N</kbd>
+        {NEW_RUN_TEXT.button} <kbd>N</kbd>
       </button>
     )
   return (
-    <div className="front-newrun asking" role="alertdialog" aria-label={`Lose day ${day}?`}>
-      <span>Lose day {day}?</span>
+    <div className="front-newrun asking" role="alertdialog" aria-label={newRunAsk(day)}>
+      <span>{newRunAsk(day)}</span>
       <button type="button" className="go" onClick={onStartOver} autoFocus>
-        Start over <kbd>↵</kbd>
+        {NEW_RUN_TEXT.startOver} <kbd>↵</kbd>
       </button>
       <button type="button" onClick={onKeep}>
-        Keep it <kbd>Esc</kbd>
+        {NEW_RUN_TEXT.keep} <kbd>Esc</kbd>
       </button>
     </div>
   )

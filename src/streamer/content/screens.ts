@@ -109,13 +109,12 @@ export const SUMMARY_MAIL_TEXT = {
 
 // ---------- starting over (ui/screens/RunMenu.tsx): the pause card and the bench's menu ----------
 
-/** New run asks once before it loses the run (play-w3f: a saved run could not be started over). */
+/**
+ * The run menu (play-w3f: a saved run could not be started over). New run's question and its buttons are worded once,
+ * with the front screen's, in src/front/streamerRun.ts (NEW_RUN_TEXT).
+ */
 export const RUN_TEXT = {
   menu: 'Run menu',
-  newRun: 'New run',
-  ask: 'Lose day {day} and start over?',
-  startOver: 'Start over',
-  keep: 'Keep this run',
   front: '‹ Legends of Vibe Coding',
 } as const
 

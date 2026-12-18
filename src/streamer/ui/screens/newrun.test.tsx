@@ -7,7 +7,8 @@ import { STREAMER_SAVE_KEY, readStreamerRun } from '../../../front/streamerRun'
 import { fixtureState } from '../../sim/fixtures'
 import { SAVE_KEY, saveGame } from '../save'
 import { getState, loadState } from '../store'
-import { startOver } from './RunMenu'
+import { NewRun } from '../../../front/FrontScreen'
+import { NewRunAsk, startOver } from './RunMenu'
 import { Paused } from './Screens'
 
 function memoryStorage(): Storage {
@@ -44,6 +45,16 @@ describe('a new run', () => {
     expect(text(html)).toContain('New run')
     expect(html).toContain('href="./"')
     expect(text(html)).toContain('Legends of Vibe Coding')
+  })
+
+  // verify-teach-w3g-r1: the front asked "Lose day 3?" with "Start over ↵" and "Keep it Esc"; the pause card and the
+  // bench menu asked "Lose day 3 and start over?" with "Start over" and "Keep this run", and no keys.
+  it('asks in the game as on the front screen: the same words and the same keys', () => {
+    const none = (): void => {}
+    const front = text(renderToStaticMarkup(<NewRun day={3} asking onAsk={none} onKeep={none} onStartOver={none} />))
+    const game = text(renderToStaticMarkup(<NewRunAsk day={3} onStartOver={none} onKeep={none} />))
+    expect(game.trim()).toBe(front.trim())
+    expect(game).toContain('Lose day 3? Start over ↵ Keep it Esc')
   })
 
   it('starting over replaces the saved run with day 1\'s bench', () => {

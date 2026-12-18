@@ -23,3 +23,16 @@ export function discardStreamerRun(): void {
     // storage blocked: there is no save to keep either
   }
 }
+
+/**
+ * New run's one question, worded once for the front screen and the game's pause card and bench menu, with the same keys
+ * in all three: Enter starts over, Escape keeps the run (verify-teach-w3g-r1: the front asked "Lose day 3?" with keys,
+ * the game "Lose day 3 and start over?" with none).
+ */
+export const NEW_RUN_TEXT = {
+  button: 'New run',
+  startOver: 'Start over',
+  keep: 'Keep it',
+} as const
+
+export const newRunAsk = (day: number): string => `Lose day ${day}?`

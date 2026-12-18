@@ -71,9 +71,9 @@ that was running. Your microphone and camera stay off until you turn them on aga
 
 **Starting over and switching games.** While a run is saved, the front screen's Streamer Mode card says "Continue
 day N", and Enter continues it. **New run** under the card (N), on the pause card and in the bench's menu (⋯ beside
-the day) asks once, "Lose day N?", before it discards the run and opens day 1's bench. The pause card and the bench's
-menu also link back to the front screen, "‹ Legends of Vibe Coding". Your run is saved as it would be for a closed
-tab.
+the day) asks once, "Lose day N?", in the same words everywhere: **Start over** (Enter) discards the run and opens day
+1's bench, and **Keep it** (Esc) closes the question. The pause card and the bench's menu also link back to the front
+screen, "‹ Legends of Vibe Coding". Your run is saved as it would be for a closed tab.
 
 A run ends one of three ways. The ending screen shows the score and the run's numbers, and Enter starts a new run.
 
