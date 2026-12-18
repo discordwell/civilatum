@@ -902,6 +902,23 @@
   font-size: var(--t-11);
   overflow-wrap: anywhere;
 }
+/* By the element it is about (the publish question at the Publish button): its foot just above it, a notch pointing
+   down at it (verify-teach-w3g-r2). */
+.sm-toasts.near {
+  transform: translateY(-100%);
+}
+.sm-toasts.near .sm-toast {
+  position: relative;
+}
+.sm-toasts.near .sm-toast::after {
+  content: '';
+  position: absolute;
+  left: 22px;
+  bottom: -6px;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: rgba(16, 26, 30, 0.96);
+}
 /* At the top of chat or the inbox, in its flow: what is below gives up room while these show. */
 .sm-toasts.in-pane {
   position: relative;

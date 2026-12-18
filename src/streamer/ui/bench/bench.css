@@ -29,6 +29,10 @@
 .sm-bench-screen > * {
   z-index: 1;
 }
+/* The header's run menu opens down over the mat. */
+.sm-bench-screen > .bn-head {
+  z-index: 3;
+}
 
 /* ---------- header: the day, the straps, typing and speed, Go live ---------- */
 .bn-head {
@@ -173,11 +177,40 @@
   position: absolute;
   left: 32px;
   top: 108px;
-  width: 268px;
-  bottom: 228px;
+  width: 282px; /* the panels keep their 268 px from x 32; the bar runs in the gutter right of them */
+  bottom: 26px; /* down to the binder's foot: the binder starts under the mat */
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+  /* With the pace, its advice and a long receipt the column can outgrow its room: it scrolls, its bar shows, thin, as
+     the rail's does, and its foot fades out, so a cut panel reads as more below (verify-teach-w3g-r2: with no bar,
+     Yesterday's NET under the fold was reached only by the wheel). The note's tilt and the panels' shadows keep a
+     little room at the sides. */
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 0 4px 12px;
+  margin: 0 -10px 0 -4px;
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+.bn-left::-webkit-scrollbar {
+  width: 6px;
+}
+.bn-left::-webkit-scrollbar-track {
+  background: rgba(214, 236, 240, 0.05);
+  border-radius: 3px;
+}
+.bn-left::-webkit-scrollbar-thumb {
+  background: rgba(214, 236, 240, 0.32);
+  border-radius: 3px;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .bn-left {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(214, 236, 240, 0.32) transparent;
+  }
+}
+.bn-left > * {
+  flex: none;
 }
 /* His note, typed in Paint: white canvas, caps, a dash a line. */
 .bn-note-paper {
@@ -236,6 +269,140 @@
   margin-top: 2px;
   color: #777;
 }
+/* The pace (play-w3f): where the run is heading at yesterday's pace, its word coloured by where it lands. */
+.bn-pace {
+  flex: none;
+  padding: 12px 16px;
+}
+.bn-pace h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  font-weight: 650;
+}
+.bn-pace-word {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: var(--t-11);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #0b1a1e;
+  background: var(--sm-good);
+}
+.bn-pace.late .bn-pace-word {
+  background: var(--sm-wait);
+}
+.bn-pace.past .bn-pace-word {
+  color: #fff;
+  background: var(--sm-bad);
+}
+.bn-pace-day {
+  font-size: var(--t-18);
+  font-weight: 750;
+  font-stretch: var(--sm-narrow);
+  line-height: 1.2;
+}
+.bn-pace.past .bn-pace-day {
+  color: var(--sm-bad);
+}
+.bn-pace-season {
+  margin-top: 2px;
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  line-height: 1.35;
+}
+.bn-pace-season span {
+  color: var(--sm-text-3);
+}
+/* Under the pace: today's changes and the lever to pull (play-w3f). */
+.bn-pace-today {
+  margin-top: 6px;
+  color: var(--sm-good);
+  font-size: var(--t-12);
+  font-weight: 650;
+}
+.bn-pace-today.late {
+  color: var(--sm-wait);
+}
+.bn-pace-today.past {
+  color: var(--sm-bad);
+}
+.bn-pace-lever {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sm-line);
+}
+.bn-pace-lever small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--sm-text-2);
+  font-size: var(--t-11);
+}
+.bn-lever-go {
+  display: block;
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: 8px;
+  text-align: left;
+  color: var(--sm-text);
+  font-size: var(--t-12);
+  font-weight: 650;
+  line-height: 1.3;
+  background: rgba(79, 224, 164, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(79, 224, 164, 0.4);
+}
+.bn-lever-go:hover {
+  background: rgba(79, 224, 164, 0.2);
+}
+.bn-lever-go.past {
+  background: rgba(242, 193, 78, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.4);
+}
+/* A switch and what it does to speed and money, under it. */
+.bn-lever {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.bn-lever small {
+  color: var(--sm-text-3);
+  font-size: var(--t-11);
+  white-space: nowrap;
+}
+.bn-lever-line {
+  margin-top: 8px;
+  color: var(--sm-text-3);
+  font-size: var(--t-11);
+  line-height: 1.35;
+}
+/* Under a card on the strap: its seconds and money. */
+.bn-does {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -6px;
+  right: -6px;
+  color: var(--sm-text-2);
+  font-size: var(--t-11);
+  line-height: 1.3;
+  text-align: center;
+  pointer-events: none;
+}
+/* A Gacha layout the money cannot run (play-w3f): why, and that Overlock is free. */
+.bn-idle-gacha {
+  margin-top: 10px;
+  padding-left: 10px;
+  border-left: 2px solid var(--sm-wait);
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  line-height: 1.4;
+}
+.bn-idle-gacha b {
+  color: var(--sm-text);
+}
 /* A save this build could not carry on: said where yesterday would be, in the wait colour. */
 .bn-refused {
   padding-left: 10px;
@@ -244,33 +411,31 @@
   font-size: var(--t-14);
   line-height: 1.4;
 }
-.bn-yday dl {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-}
-.bn-yday dl div {
+.bn-yday h2 {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--sm-line);
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
 }
-.bn-yday dt {
+.bn-yday-peak {
+  color: var(--sm-text-3);
+  font-size: var(--t-12);
+  font-weight: 500;
+}
+.bn-yday-peak b {
+  color: var(--sm-text);
+  font-size: var(--t-14);
+  font-weight: 700;
+  font-stretch: var(--sm-narrow);
+}
+.bn-yday-tests {
   color: var(--sm-text-2);
   font-size: var(--t-12);
 }
-.bn-yday dd {
-  margin: 0;
-  font-size: var(--t-18);
+.bn-yday-tests b {
+  color: var(--sm-text);
   font-weight: 650;
-  font-stretch: var(--sm-narrow);
-}
-.bn-yday dd small {
-  color: var(--sm-text-3);
-  font-size: var(--t-11);
-  font-weight: 500;
-  font-stretch: 100%;
 }
 .bn-yday .up {
   color: var(--sm-good);
@@ -279,15 +444,18 @@
   color: var(--sm-bad);
 }
 .bn-yday > p {
-  margin-top: 10px;
+  margin-top: 6px;
   font-size: var(--t-12);
+}
+.bn-yday > .bn-yday-tests {
+  margin-top: 0;
 }
 /* Yesterday's money: the night's receipt, the same lines in the same till-slip type, so the two read as one. */
 .bn-slip {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 8px 0 10px;
+  margin: 0 0 8px;
   padding: 8px 10px;
   list-style: none;
   border-radius: 6px;
@@ -1002,6 +1170,12 @@
 .bn-rail-scroll > * {
   flex: none;
 }
+/* The rail's own top, the layout and the terminals: one section for the jump bar's first tab. */
+.bn-rail-live {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .bn-rail-scroll::-webkit-scrollbar {
   width: 6px;
 }
@@ -1141,9 +1315,11 @@
 }
 
 /* ---------- the binder ---------- */
+/* The binder starts under the mat, so the left column runs the bench's whole height beside it (verify-teach-w3g-r2:
+   ending above the binder, the column cut Yesterday's receipt under the pace and its advice). */
 .bn-binder {
   position: absolute;
-  left: 32px;
+  left: 324px;
   right: 32px;
   bottom: 26px;
   height: 188px;
@@ -1211,6 +1387,10 @@
 .bn-gear small {
   color: var(--sm-text-3);
   font-size: var(--t-11);
+}
+/* The worker cap's line says what it does to speed and money (play-w3f): a little more room for it. */
+.bn-gear.cap {
+  width: 176px;
 }
 .bn-swatch {
   /* a cut of the strap's webbing */

@@ -50,8 +50,16 @@ export const snippetOf = (m: Mail): string => fill(defOf(m).body, m).split('\n')
 /**
  * Two keys, two jobs: Enter answers (sends the reply once it is typed, accepts, claims) and Backspace archives. The
  * index each key takes, or -1. (play-w3d: Enter took the first choice, so it archived some mail and sent the reply of
- * others, by an order the player could not see.) Enter never archives and never follows a link: a link is a click.
+ * others, by an order the player could not see.) Enter never follows a link: a link is a click. A mail whose one
+ * answer is Archive is archived by Enter too (play-w3f: Enter did nothing on "You were silent for 53 seconds", the key
+ * every other mail answers with), and so is a scam whose only other choice is its trap. A mail with a link worth
+ * clicking keeps Enter off (verify-teach-w3g-r1: Enter archived the Morse code mail, whose "Forward to the agents"
+ * plays the "How to escape my owner" moment).
  */
 const ANSWERS: readonly MailVerb[] = ['respond', 'accept', 'claim']
-export const enterChoice = (d: MailDef): number => d.choices.findIndex((c) => ANSWERS.includes(c.verb))
 export const archiveChoice = (d: MailDef): number => d.choices.findIndex((c) => c.verb === 'archive')
+export function enterChoice(d: MailDef): number {
+  const answer = d.choices.findIndex((c) => ANSWERS.includes(c.verb))
+  if (answer >= 0) return answer
+  return d.choices.every((c) => c.verb === 'archive' || c.decoy) ? archiveChoice(d) : -1
+}

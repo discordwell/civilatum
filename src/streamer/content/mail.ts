@@ -648,7 +648,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'local-pond', kind: 'notice', label: 'Platform', minTier: 2,
     from: { name: 'Local Pond Authority', address: 'levels@localpond.example' },
     subject: 'The local pond is low',
-    body: 'Water at the local pond is down 40% since your swarms began. We cannot prove anything. We are just saying.',
+    body: 'Water at the local pond is down 40% since your agents began. We cannot prove anything. We are just saying.',
     choices: [archive(), decoy('swarm it until theres no more water. kidding. mostly')],
   },
 
@@ -656,8 +656,9 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'claude-refund', kind: 'bill', label: 'Billing', amount: 900,
     from: { name: 'Claude API Billing', address: 'billing@claude.example' },
-    subject: 'Refund: duplicate fast mode charge',
-    body: 'One swarm was billed twice at 3:12 AM. Here is $900 back. The swarm itself was billed correctly.',
+    // play-w3f: it named a fast mode charge and a swarm to players who never used either. Now true for anyone.
+    subject: 'Refund: duplicate charge',
+    body: 'One job was billed twice at 3:12 AM. Here is $900 back. The job itself was billed correctly.',
     choices: [claim(900)],
   },
   {
@@ -665,7 +666,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'api-invoice', kind: 'bill', label: 'Billing', minDay: 2,
     from: { name: 'Claude API Billing', address: 'billing@claude.example' },
     subject: 'Your invoice: {spentYesterday}',
-    body: 'Yesterday\'s tokens: {spentYesterday}. Most of it went between 9 and 11 PM, when you kept saying "swarm '
+    body: 'Yesterday\'s tokens: {spentYesterday}. Most of it went between 9 and 11 PM, while chat kept saying "swarm '
       + 'it". Already paid.',
     choices: [archive(), decoy('its a write-off')],
   },
@@ -679,9 +680,11 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'fast-mode-receipt', kind: 'bill', label: 'Billing', minTier: 1,
     from: { name: 'Claude API Billing', address: 'billing@claude.example' },
-    subject: 'Fast mode receipt',
-    body: 'Fast mode: 2 times the speed, 2.5 times the spend per second. You knew that. You turned it on anyway. A '
-      + 'lot.',
+    // play-w3f: "You turned it on anyway. A lot." came to players who never turned it on. Now its fine print, true
+    // for anyone. Its numbers are fast mode's (agents intent.test.ts checks them against AGENTS).
+    subject: 'Fast mode: the fine print',
+    body: 'Fast mode: 2 times the speed, 2.5 times the spend per second. Some streamers leave it on all day. We do not '
+      + 'judge. We bill.',
     choices: [archive()],
   },
   {
@@ -698,7 +701,7 @@ export const MAILS: readonly MailDef[] = [
     from: { name: 'Corner PC Repair', address: 'shop@cornerpc.example' },
     subject: 'Your PC: what we found',
     body: 'We replaced a fan and a power supply. The technician says it sounded like screaming. Already paid. Please '
-      + 'swarm less.',
+      + 'run fewer agents.',
     choices: [archive()],
   },
   {
@@ -759,12 +762,14 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive(), decoy('mine was a hallway too. good hallway')],
   },
   {
-    // "swarming times 10": his definition of zerging, verbatim as quoted (prompts.md 2.21).
+    // "swarming times 10": his definition of zerging, verbatim as quoted (prompts.md 2.21). verify-teach-w3g-r2: "every
+    // spell you cast. SWARM IT is 41% of the book" came to players who never swarmed. The spells are on every stream
+    // (the terminals' chips; chat's SWARM IT and ZERG IT), so the book is of those.
     id: 'fan-spellbook', kind: 'fan', label: 'Fans', minDay: 2,
     from: { name: 'Mira', address: 'mira.spells@mail.example' },
     subject: 'I made a spellbook from your stream',
-    body: 'I wrote down every spell you cast. SWARM IT is 41% of the book. ZERG IT is swarming times 10, so it gets '
-      + '10 pages.',
+    body: 'Every spell on your stream gets a page. COOK IT has one. SWARM IT has one. ZERG IT is swarming times 10, '
+      + 'so it gets 10 pages.',
     choices: [archive(), decoy('ZERG IT. 10 pages. correct')],
   },
   {
@@ -823,10 +828,11 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive(), decoy('thanks for watching')],
   },
   {
+    // verify-teach-w3g-r2: "You said swarm 411 times" came to players who never swarmed. Chat says it on every stream.
     id: 'hate-swarm-count', kind: 'hate', label: 'Fans', minDay: 2,
     from: { name: 'Disappointed Viewer', address: 'disappointed@mail.example' },
     subject: 'I counted the word "swarm"',
-    body: 'You said "swarm" 411 times in one stream. I am unsubscribing. I will be back at 12 PM.',
+    body: 'Your chat said "swarm" 411 times in one stream. I am unsubscribing. I will be back at 12 PM.',
     choices: [archive()],
   },
   {

@@ -409,6 +409,44 @@
 .sm-mail-reply.ready {
   background: #eef8f6;
 }
+/* An Enter the mail turned down (play-w3f): the reply box shakes and goes amber once, and a line says why. */
+.sm-mail-reply.refused {
+  animation: sm-mail-refused 600ms var(--sm-ease, ease) both;
+}
+@keyframes sm-mail-refused {
+  0% {
+    box-shadow: inset 0 0 0 2px #d98a00;
+    background: #fff4dc;
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  100% {
+    box-shadow: inset 0 0 0 1.5px #d98a00;
+    background: #fff8e8;
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-mail-reply.refused {
+    animation: none;
+    box-shadow: inset 0 0 0 1.5px #d98a00;
+  }
+}
+.sm-mail-refused {
+  margin-top: 8px;
+  color: #8a5200;
+  font-size: var(--t-12);
+  font-weight: 650;
+  line-height: 1.4;
+}
 .sm-mail-reply .to {
   color: var(--sm-ink-3);
   font-size: var(--t-11);

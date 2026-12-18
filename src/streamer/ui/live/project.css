@@ -109,3 +109,30 @@
     box-shadow: 0 0 0 1px rgba(255, 209, 92, 0.6);
   }
 }
+
+/* The pace while live (play-w3f): the forecast's day on a second line under the meter, inside the width the meter
+   already takes, as the viewers' silence line does: beside it, the bar at its longest values cut the stamp count. */
+.sm-bar-cell.sm-build.paced {
+  display: grid;
+  grid-template-columns: auto minmax(0, auto) auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 7px;
+  row-gap: 1px;
+}
+.sm-build.paced .sm-bar-pace {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font-size: 10.5px;
+  font-weight: 650;
+  font-stretch: var(--sm-narrow);
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--sm-good);
+}
+.sm-build.paced .sm-bar-pace.late {
+  color: var(--sm-wait);
+}
+.sm-build.paced .sm-bar-pace.past {
+  color: var(--sm-bad);
+}

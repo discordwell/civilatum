@@ -163,6 +163,53 @@ function useGearPopover(scale: number): Box | null {
   return pop
 }
 
+/**
+ * The element a toast names, while it is drawn on the desk: the toast sits by it and not in the column (the publish
+ * question at the Publish button, verify-teach-w3g-r2). With no such element, null, and the toast joins the column.
+ */
+const anchorOf = (t: Toast): HTMLElement | null =>
+  t.near && typeof document !== 'undefined' ? document.querySelector<HTMLElement>(`.sm-desk ${t.near}`) : null
+
+/** The toasts that go in the column: all but those drawn by their element. */
+const inColumn = (list: readonly Toast[]): readonly Toast[] =>
+  list.some((t) => t.near) ? list.filter((t) => !anchorOf(t)) : list
+
+/** A near toast's width, and its gap above its element, in stage pixels. */
+const NEAR_W = 300
+const NEAR_GAP = 10
+
+/**
+ * A toast by the element it names: its foot just above the element, its left at the element's, kept on the desk. It
+ * draws over whatever window holds the element, on stream when that window is, as the element itself is: it is a
+ * question about that window's own button, the way a terminal's permission card is.
+ */
+function NearToast({ t }: { t: Toast }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null)
+  useLayoutEffect(() => {
+    const el = anchorOf(t)
+    const desk = ref.current?.closest<HTMLElement>('.sm-desk')
+    if (!el || !desk) return
+    const d = desk.getBoundingClientRect()
+    const k = d.width / desk.offsetWidth || 1 // the Stage scales the board to the window
+    const r = el.getBoundingClientRect()
+    const x = Math.round(Math.max(CLEAR, Math.min((r.left - d.left) / k, desk.offsetWidth - CLEAR - NEAR_W)))
+    const y = Math.round((r.top - d.top) / k - NEAR_GAP)
+    if (at?.x !== x || at?.y !== y) setAt({ x, y })
+  })
+  return (
+    <div
+      ref={ref}
+      className="sm-toasts near"
+      style={at ? { left: at.x, top: at.y, width: NEAR_W } : { visibility: 'hidden' }}
+      aria-live="polite"
+      data-toasts="near"
+    >
+      <Cards list={[t]} />
+    </div>
+  )
+}
+
 /** The toasts' cards. */
 function Cards({ list }: { list: readonly Toast[] }) {
   return (
@@ -183,7 +230,7 @@ function Cards({ list }: { list: readonly Toast[] }) {
  * their place is that pane.
  */
 export function PaneToasts({ s, pane }: { s: GameState; pane: FlowAt }) {
-  const toasts = useToasts()
+  const toasts = inColumn(useToasts())
   if (toasts.length === 0 || toastSpot(s).at !== pane) return null
   return (
     <div className={`sm-toasts in-pane ${pane}`} aria-live="polite" data-toasts={pane}>
@@ -193,7 +240,9 @@ export function PaneToasts({ s, pane }: { s: GameState; pane: FlowAt }) {
 }
 
 export function Toasts({ s }: { s: GameState }) {
-  const toasts = useToasts()
+  const all = useToasts()
+  const toasts = inColumn(all)
+  const near = all.filter((t) => !toasts.includes(t))
   // The shell's own events become toasts here; other parts call toast() themselves.
   useEffect(
     () =>
@@ -208,18 +257,22 @@ export function Toasts({ s }: { s: GameState }) {
   const scale = useStageScale()
   const span = useBarSpan(bar && toasts.length > 0, scale)
   const pop = useGearPopover(scale)
+  const nearby = near.map((t) => <NearToast key={t.id} t={t} />)
   // In chat's flow or the inbox's they are that pane's own (PaneToasts).
-  if (toasts.length === 0 || spot.at === 'chat' || spot.at === 'inbox') return null
+  if (toasts.length === 0 || spot.at === 'chat' || spot.at === 'inbox') return nearby.length > 0 ? <>{nearby}</> : null
   let at = bar ? { ...spot, ...span } : spot
   if (!bar && pop && meets({ ...at, height: reach(at.width) }, pop)) at = { ...at, y: pop.y + pop.height + POP_GAP }
   return (
-    <div
-      className={`sm-toasts${bar ? ' bar' : ''}`}
-      style={{ left: at.x, top: at.y, width: at.width }}
-      aria-live="polite"
-      data-toasts={spot.at}
-    >
-      <Cards list={bar ? toasts.slice(-1) : toasts} />
-    </div>
+    <>
+      <div
+        className={`sm-toasts${bar ? ' bar' : ''}`}
+        style={{ left: at.x, top: at.y, width: at.width }}
+        aria-live="polite"
+        data-toasts={spot.at}
+      >
+        <Cards list={bar ? toasts.slice(-1) : toasts} />
+      </div>
+      {nearby}
+    </>
   )
 }

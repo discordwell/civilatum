@@ -93,7 +93,11 @@ export const SUMMARY_TEXT = {
     mail: '{n} new emails, {open} waiting',
     mailOne: '1 new email, {open} waiting',
     talk: '{talk}% talking, {deadAir} s dead air',
-    reacted: 'Reacted to {reacted} of {moments} moments',
+    // play-w3f: "Reacted to 16 of 50 moments" never said what a moment is or which key reacts.
+    reacted: 'Reacted to {reacted} of {moments} moments, like a jackpot or a kill: {how} within {sec} s',
+    reactKeys: '= or -',
+    reactMic: 'a yell, = or -',
+    reactCamera: 'a big face, a yell, = or -',
   },
 } as const
 
@@ -101,6 +105,103 @@ export const SUMMARY_TEXT = {
 export const SUMMARY_MAIL_TEXT = {
   lapsed: '{n} emails went unanswered',
   lapsedOne: '1 email went unanswered',
+} as const
+
+// ---------- starting over (ui/screens/RunMenu.tsx): the pause card and the bench's menu ----------
+
+/**
+ * The run menu (play-w3f: a saved run could not be started over). New run's question and its buttons are worded once,
+ * with the front screen's, in src/front/streamerRun.ts (NEW_RUN_TEXT).
+ */
+export const RUN_TEXT = {
+  menu: 'Run menu',
+  front: '‹ Legends of Vibe Coding',
+} as const
+
+/** P in the Roblox window asks once before it publishes, since publishing ends the run (play-w3f: mouse-only). */
+export const PUBLISH_TEXT = {
+  ask: 'Publish VIBESLOP now?',
+  detail: 'It ends the run on day {day}. P again to publish.',
+} as const
+
+/**
+ * Under "Go live with" when the layout puts Gacha Gamblor on stream and the money cannot run it (play-w3f: a broke
+ * player's Gacha layout went live idle, and nothing said money was why or that Overlock is free).
+ */
+export const IDLE_GACHA_TEXT = {
+  ball: 'Gacha Gamblor needs {bet} a ball and you have {have}: on stream it would sit idle.',
+  auto: 'Auto-Spin stops under {need} and you have {have}: Gacha Gamblor sits idle unless you drop the balls by hand.',
+  overlock: 'Overlock is free: Alt+3 puts it on stream.',
+} as const
+
+// ---------- the pace (ui/bench/pace.ts): the bench, the summary and the top bar's meter ----------
+
+/**
+ * Where the run is heading at the last stream day's pace (play-w3f: a careful player made 2% of the game a day and
+ * nothing said so). The words of a day are the ending screen's (ENDING_SCREEN.pace), and past the season.
+ */
+export const PACE_TEXT = {
+  title: 'At this pace',
+  day: 'Published on day {day}.',
+  never: 'Never published. Nothing is built yet.',
+  built: 'Every point is in. Stamp the last {left} in playtests, then Publish.',
+  builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
+  season: 'The season ends on day {last}.',
+  yesterday: 'Yesterday: {from} to {to}.',
+  sentence: 'At this pace: published on day {day}. The season ends on day {last}.',
+  sentenceNever: 'At this pace: never published. The season ends on day {last}.',
+  past: 'Past the season',
+  short: 'at this pace: day {day}', // the top bar's line under its build meter
+  shortNever: 'at this pace: never',
+} as const
+
+// ---------- the levers (ui/bench/levers.ts): a line at each control, and the advice under the pace ----------
+
+/**
+ * What each control on the bench does to speed and to money, in one line at the control (play-w3f: Fast and Regular,
+ * Type and Mash had no word of explanation, and nothing said Fast and terminals were the levers of pace). The numbers
+ * in braces are the simulation's, filled by the bench.
+ */
+export const LEVER_TEXT = {
+  fast: 'Fast: {speed}× the speed, {cost}× the money a second',
+  typing: 'Mash: any key types the next letter. Sooner prompts, same price',
+  // verify-teach-w3g-r2: "twice the points ... A point costs the same" measured 1.8 to 2.0× the points for 2.0× the
+  // money in play (one pair of hands types for both; near the first build the new project's boost does not double),
+  // while the levers' model counts exactly 2× (docs/BALANCE.md, the pace forecast).
+  termsOne:
+    'One job at a time. A second terminal runs another beside it: about twice the points, for twice the money a second.',
+  terms: '{n} jobs at a time: about {n}× the points, for {n}× the money a second.',
+  termsOneCapped:
+    'One job at a time. A second terminal adds about {more}%: the worker cap of {cap} agents runs one {peak}-agent ' +
+    'stage at a time.',
+  termsCapped:
+    'The worker cap of {cap} agents runs {fed} of these jobs at a time. The rest wait: {n} terminals make {x}× ' +
+    'one\'s points.',
+  cap: 'agents at once, all terminals together. A job that needs more waits; more agents, more money a second.',
+  cards: {
+    builder: '{sec} s at {points} pt/s and {money}/s',
+    planner: '{sec} s at {money}/s. Builders after it: +{more}% points',
+    tester: '{sec} s at {money}/s. Finds {found}% of logic bugs',
+    judge: '{sec} s at {money}/s. Sends {caught}% of wrong turns back',
+    swarm: 'Runs the next card as {n}: {points}× its points for {money}× its money',
+    conductor: 'Prompts itself: no typing, {money}× the money',
+  },
+  // Clauses: the bench joins the levers it names together ("Open a second terminal and turn on Fast").
+  levers: {
+    terminal: 'open a {nth} terminal',
+    fast: 'turn on Fast',
+    swarm: 'buy the Swarm for SWARM IT',
+    cap: 'raise the worker cap to {cap}',
+    samePoint: 'a point costs about the same',
+    point: 'a point costs {point}×',
+    shop: '{price} in the shop',
+  },
+  inside: 'Cheapest way inside the season:',
+  closest: 'Nothing you can afford brings it inside. Closest:',
+  lever: '{says}: about day {day}, {why}.',
+  leverNever: '{says}: {why}.',
+  today: 'With today\'s changes: about day {day}.',
+  todayNever: 'With today\'s changes: still nothing built.',
 } as const
 
 /** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */

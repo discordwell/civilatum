@@ -13,12 +13,16 @@ Coding and you can choose between Civilatum and Streamer Mode, which is what we'
 
 - The screen is `src/front/FrontScreen.tsx`. Its title is "Legends of Vibe Coding", and it shows two cards. Civilatum's
   says "You play a Treasury CIO" and "One more turn. One more breach.", with the best score in days once there is one.
-  Streamer Mode's says "You play xQc" and "Go live. Keep chat. Ship the game.", with a "New" tag.
+  Streamer Mode's says "You play xQc" and "Go live. Keep chat. Ship the game.", with a "New" tag, or "Continue day N"
+  while a run is saved. Under it, **New run** (N) asks "Lose day N?" once: **Start over** (Enter) discards the saved
+  run and opens a new one, and **Keep it** (Esc) closes the question. The front reads only the save's day
+  (`src/front/streamerRun.ts`); the game checks the whole save when it opens.
 - 1 or Left picks Civilatum, 2 or Right picks Streamer Mode, and Enter opens the picked game. Pointing at a card or
   focusing it picks it, and a click opens it. Keys do nothing for the screen's first 600 ms.
 - The pick is kept in `localStorage` under `legends/game`. A first visit picks Streamer Mode.
-- Neither game links back to the front screen. The browser's Back button returns to it from a game opened there, and
-  the site's address with no query always shows it.
+- Both games link back to the front screen: Civilatum's title screen has "‹ Legends of Vibe Coding" over its
+  wordmark, and Streamer Mode has it on the pause card and in the bench's menu. The site's address with no query
+  always shows the front screen too.
 - There is no footer line (user, 2026-12-15: "we don't need the footer"). Civilatum's own title screen keeps its line,
   "A parody. Everyone in it is fictional."
 

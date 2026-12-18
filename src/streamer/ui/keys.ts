@@ -7,7 +7,9 @@
 import { useEffect, useRef } from 'react'
 import { keyedChars } from '../../ui/typing/model'
 import { MAIL_BY_ID } from '../content/mail'
+import { PUBLISH_TEXT } from '../content/screens'
 import { termOf } from '../sim/systems/agents'
+import { TOTAL_POINTS, publishable } from '../sim/systems/build'
 import { windowOf } from '../sim/systems/desk'
 import { INBOX, replyOf } from '../sim/systems/inbox'
 import type { PaneId, PresetSlot, Zone } from '../sim/systems/desk/types'
@@ -19,6 +21,7 @@ import { answerInvite } from './windows/call/invite'
 import { shoutOut } from './windows/chat/shout'
 import { MASH_CHARS, sayKey, sayLine } from './say'
 import { act, getState } from './store'
+import { TOAST_MS, toast } from './toasts'
 
 /** A key press, as the router reads it: a KeyboardEvent, or a test's or a script's stand-in. */
 export interface KeyPress {
@@ -143,6 +146,36 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   return null
 }
 
+// ---------- Publish ----------
+
+/** When P last asked to publish, by the page's clock: a second P within the toast's time answers it. */
+let publishAskedAt = -Infinity
+
+/** The Roblox window's Publish button, which P's question is drawn by. */
+export const PUBLISH_BUTTON = '.rb-publish'
+
+/**
+ * P publishes from the Roblox window once every point is in (play-w3f: Publish was mouse-only). It ends the run, so
+ * with every feature stamped the first P asks in a toast and a second P while the toast shows sends it. With a stamp
+ * missing P sends it at once and the sim refuses it in its own words. Null when it is not this key: P is no other
+ * key in the Roblox window, and while a playtest runs every key is the build's.
+ */
+export function publishKey(k: KeyPress, s: GameState, now = Date.now()): Action[] | null {
+  if (k.code !== 'KeyP' || k.shift || k.alt || k.ctrl || k.meta) return null
+  if (s.desk.focus !== 'roblox' || s.build.playtest || s.build.points < TOTAL_POINTS) return null
+  if (k.repeat) return []
+  if (!publishable(s)) return [{ type: 'build/publish' }]
+  if (now - publishAskedAt <= TOAST_MS) {
+    publishAskedAt = -Infinity
+    return [{ type: 'build/publish' }]
+  }
+  publishAskedAt = now
+  // Asked at the button the player is looking at (verify-teach-w3g-r2: in chat's column it was 700 px away).
+  const detail = PUBLISH_TEXT.detail.replace('{day}', String(s.clock.day))
+  toast({ title: PUBLISH_TEXT.ask, detail, tone: 'wait', near: PUBLISH_BUTTON })
+  return []
+}
+
 // ---------- letters for the focused pane ----------
 
 /** A body's key handler: true when it used the key. */
@@ -174,6 +207,8 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   if (s.clock.paused) return null
   const shell = shellKey(k, s)
   if (shell) return k.repeat ? [] : shell
+  const pub = publishKey(k, s)
+  if (pub) return pub
   const edit = editsText(k, s)
   if (!edit && (k.alt || k.ctrl || k.meta)) return null
   if (paneHandlers.get(s.desk.focus)?.(k)) return []

@@ -8,12 +8,21 @@ import type { ReactNode } from 'react'
 import { FEATURES } from '../../../builds'
 import { WRONG_TURNS } from '../../../content/coding'
 import { pressKey } from '../../../../ui/typing/model'
-import { AGENTS, agentsWanted, gauges, harnessOf, promptPower, showingTurn, termOf } from '../../../sim/systems/agents'
+import {
+  AGENTS,
+  agentsWanted,
+  gauges,
+  harnessOf,
+  lettersToSend,
+  promptPower,
+  showingTurn,
+  termOf,
+} from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import { bugsOf } from '../../../sim/systems/build'
 import { tokenPrice, workerCap } from '../../../sim/systems/upgrades'
 import type { GameState } from '../../../sim/types'
-import { fmtCompact, fmtMoney } from '../../format'
+import { fmtCompact, fmtMoney, fmtTimer } from '../../format'
 import { Icon } from '../../icons'
 import { usePaneKeys } from '../../keys'
 import { PROJECT } from '../../panes'
@@ -21,8 +30,8 @@ import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { FLASH_SEC, flashOf, installAgentsEvents, refusalOf } from './events'
 import { useTypingMode } from './typing'
-import { featureOf, pips, promptParts, termState, terminalKey, ticketLabel, toolParts } from './view'
-import type { TermState } from './view'
+import { busyNote, featureOf, pips, promptParts, termState, terminalKey, ticketLabel, toolParts } from './view'
+import type { BusyNote, TermState } from './view'
 import './terminal.css'
 
 installAgentsEvents()
@@ -153,8 +162,12 @@ function TurnCard({ t }: { t: Terminal }) {
   )
 }
 
-/** A permission prompt: the command in big type and the two answers, by key or by click. */
-function AskCard({ t }: { t: Terminal }) {
+/**
+ * A permission prompt: the command in big type and the two answers, by key or by click. `busy`: the player is typing
+ * the next prompt into this compact terminal, where the band's own row would leave the card no room: what Enter would
+ * do is said here, under the answers, in short.
+ */
+function AskCard({ t, busy }: { t: Terminal; busy: BusyNote | null }) {
   const ask = t.job!.pass!.ask!
   const answer = (allow: boolean) => () => act({ type: 'agents/answer', term: t.id, allow })
   return (
@@ -169,6 +182,11 @@ function AskCard({ t }: { t: Terminal }) {
           <kbd className="sm-key">2</kbd>No
         </button>
       </span>
+      {busy && (
+        <span className="tm-ask-busy" role="status">
+          {`${interruptsWhen(busy)}: ${busy.reread} s re-read, billed.`}
+        </span>
+      )}
     </div>
   )
 }
@@ -210,7 +228,7 @@ function Welcome({ s, t }: { s: GameState; t: Terminal }) {
   )
 }
 
-function Log({ s, t, state }: { s: GameState; t: Terminal; state: TermState }) {
+function Log({ s, t, state, busy }: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | null }) {
   const flash = flashOf(s, t.id)
   const held = heldText(s, t, state)
   return (
@@ -222,7 +240,7 @@ function Log({ s, t, state }: { s: GameState; t: Terminal; state: TermState }) {
         ))}
       </div>
       {state === 'steer' && <TurnCard t={t} />}
-      {state === 'ask' && <AskCard t={t} />}
+      {state === 'ask' && <AskCard t={t} busy={busy} />}
       {held && <span className={`tm-held ${state}`}>{held}</span>}
       {flash && (
         <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
@@ -241,9 +259,39 @@ interface PromptProps {
   mark: Mark | null
   state: TermState
   keep: number // typed characters shown before the cursor (promptParts)
+  busy: boolean // typed into while a job runs: the band over it says what Enter would do
 }
 
-function Prompt({ s, t, focused, mark, state, keep }: PromptProps) {
+/**
+ * Between the log and the prompt of a busy terminal while the player types into it: Enter now would interrupt the job
+ * (play-w3f: a new player sent the next prompt mid-job by accident and lost it). Said before it happens, with the sim's
+ * figures. It takes its own row, so nothing at the log's foot is under it, and it says what holds the job, since
+ * waiting does nothing while the job waits for the player (verify-teach-w3g-r2: drawn over the log's foot, it covered a
+ * permission prompt's 1 Yes and 2 No, and said "Wait, then ↵" while the job waited for that answer).
+ */
+/** Under the shortest prompt, Enter is refused and interrupts nothing: say when it starts to (verify-teach-w3g-r1). */
+const interruptsWhen = (note: BusyNote): string =>
+  note.short > 0 ? `After ${note.short} more letters, ↵ interrupts it` : '↵ now interrupts it'
+
+function BusyBand({ note, state }: { note: BusyNote; state: TermState }) {
+  const left = fmtTimer(note.left)
+  const when = interruptsWhen(note)
+  const [now, then] =
+    state === 'ask'
+      ? [`Waiting for your answer (1 or 2), then ${left} of work.`, 'Answer, wait, then ↵.']
+      : state === 'paused'
+        ? [`Paused, ${left} of work left.`, 'Resume, wait, then ↵.']
+        : state === 'agents' || state === 'money'
+          ? [`On hold, then ${left} of work.`, 'Wait, then ↵.']
+          : [`Still working, ${left} left.`, 'Wait, then ↵.']
+  return (
+    <span className="tm-busy" role="status">
+      {`${now} ${when}: this prompt is spent and the agent re-reads ${note.reread} s, billed. ${then}`}
+    </span>
+  )
+}
+
+function Prompt({ s, t, focused, mark, state, keep, busy }: PromptProps) {
   const p = t.prompt
   const parts = promptParts(p, keep)
   const steer = p.kind === 'steer'
@@ -252,7 +300,7 @@ function Prompt({ s, t, focused, mark, state, keep }: PromptProps) {
   const nextChip = (): void => act({ type: 'agents/chip', term: t.id, chip: (t.chip + 1) % (s.agents.harnesses.length + 1) })
   const chip = SPELL_OF(s, t.chip)
   return (
-    <div className={`tm-prompt${steer ? ' steer' : ''}${focused ? ' focus' : ''}`}>
+    <div className={`tm-prompt${steer ? ' steer' : ''}${focused ? ' focus' : ''}${busy ? ' busy' : ''}`}>
       <button className={`tm-chip${t.chip === 0 ? ' raw' : ''}`} onClick={nextChip} title="The harness this prompt runs: [ and ]">
         {chip}
       </button>
@@ -305,14 +353,34 @@ const STATUS: Record<TermState, string> = {
   paused: 'Paused',
 }
 
-function Foot({ s, t, state, focused }: { s: GameState; t: Terminal; state: TermState; focused: boolean }) {
+interface FootProps {
+  s: GameState
+  t: Terminal
+  state: TermState
+  focused: boolean
+  band: boolean // the busy band is up, with the figures
+}
+
+function Foot({ s, t, state, focused, band }: FootProps) {
   const refused = refusalOf(s, t.id)
   const p = t.prompt
   let hint: ReactNode
   if (refused) hint = <span className="tm-refused">{refused}</span>
   else if (p.kind === 'steer') hint = <span className="tm-steer-hint">Type the steer, ↵ before it lands</span>
-  else if (state !== 'idle') hint = <span className="tm-warn-hint">↵ now interrupts: it starts over</span>
-  else if (p.at < AGENTS.minChars) hint = <span>{AGENTS.minChars - p.at} more to send</span>
+  else if (state !== 'idle') {
+    // play-w3f: it said "it starts over", which it does not: the work stays, the prompt and a re-read are the cost.
+    // The re-read is said here only until the band says it, and not in a narrow terminal, where the line was cut
+    // mid-word ("10 more, then ↵ interrupts: 1 s r...", verify-teach-w3g-r2).
+    const note = busyNote(s, t)
+    const when = note && note.short > 0 ? `${note.short} more, then ↵ interrupts` : '↵ interrupts'
+    hint = (
+      <span className="tm-warn-hint">
+        {when}
+        {!band && <span className="tm-hint-more">{`: ${note?.reread ?? 1} s re-read`}</span>}
+      </span>
+    )
+  }
+  else if (lettersToSend(p) > 0) hint = <span>{lettersToSend(p)} more to send</span>
   else hint = <span>↵ sends</span>
   const power = Math.round(100 * promptPower(p.at))
   return (
@@ -382,6 +450,7 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
   if (!t) return <div className="sm-term gone">This terminal is closed.</div>
   const state = termState(s, t)
   const compact = cells.h <= 2
+  const busy = focused && t.prompt.at > 0 ? busyNote(s, t) : null
   return (
     <div
       className={`sm-term${compact ? ' compact' : ''}${onAir ? ' air' : ''}${mode === 'mash' ? ' mash' : ''}`}
@@ -389,9 +458,19 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
       data-cols={cells.w}
     >
       <Header s={s} t={t} state={state} />
-      <Log s={s} t={t} state={state} />
-      <Prompt s={s} t={t} focused={focused} mark={mark} state={state} keep={compact ? KEEP_COMPACT : KEEP} />
-      {!compact && <Foot s={s} t={t} state={state} focused={focused} />}
+      {/* In a compact terminal that asks, the card says it in short: the band's row would leave the card no room. */}
+      <Log s={s} t={t} state={state} busy={compact ? busy : null} />
+      {busy && !(compact && state === 'ask') && <BusyBand note={busy} state={state} />}
+      <Prompt
+        s={s}
+        t={t}
+        focused={focused}
+        mark={mark}
+        state={state}
+        keep={compact ? KEEP_COMPACT : KEEP}
+        busy={busy !== null}
+      />
+      {!compact && <Foot s={s} t={t} state={state} focused={focused} band={busy !== null} />}
     </div>
   )
 }

@@ -1302,6 +1302,59 @@ What the table shows:
   about every six days. The runs that last the season meet about three or more: the weak player 3, and the careful
   player 4 or 5.
 
+### The pace forecast
+
+The bench, the summary and the top bar forecast the publish day at the run's pace (`ui/bench/pace.ts`,
+`docs/STREAMER.md`, "The pace"): the run's average a stream day, or the last day's when faster, with a guest's day
+counted at the average. Checked against the bot on seeds 1 to 8 (2026-12-18, `fix-teach-w3g-r1`,
+`.drafts/streamer/notes/fix-teach-w3g-r1/pace-series.ts` and `estimators.py`): from the third night on, the nights
+average 0.4 days late for `keys` (each seed's mean -0.3 to +1.0) and 0.5 for `average` (-0.1 to +1.2), and no night
+tells a run that publishes on day 15 or sooner that it is past the season. A single night can still be up to 3 (`keys`)
+or 5 (`average`) days late: those profiles buy the worker cap's next rung and get a guest after it, which the run's pace
+cannot know. Nights 3 to 5 of `average` average 1.4 to 2.4 days late for that reason. The biggest change from one night
+to the next, from the third, is 4 days. `best` stays within a day, `expert` within 3 days. `weak` ends on the season's
+edge (published on day 17 to 20, or every point in by day 20 with stamps left), and its nights say day 14 to 26, about a
+day early on average. `careful` never publishes, and it is told past the season on 134 of its 136 nights from the
+third. On the first two nights all profiles are 1 to 7 days late, because they open terminals, turn on fast mode and
+buy cards on days 2 and 3.
+
+Before (`build-teach-w3g`), the forecast read the last stream day alone, and one slow day moved it by 3 to 9 days. On
+`average` seed 6, night 5 said day 23, past the season, to a run that published on day 14; `weak` nights swung up to
+day 107. `ui/bench/pace.season.test.ts` plays seasons of `best` (seeds 1 to 4), `keys` (1 to 4) and `average` (1 to 6)
+and checks, for each, no false "past" on any night, and over the pool a mean error from the third night between -1.5
+and +2 days with at least 80% of the nights within 2 days.
+
+Rechecked on three profiles (2026-12-18, `fix-teach-w3g-r2`, `.drafts/streamer/notes/verify-teach-w3g-r2/
+pace-accuracy.ts`), nights from the third: on seeds 1 to 8, `best` -0.08 days (24 of 24 within 2 days, worst 1),
+`keys` +0.36 (57 of 64, worst 3), `average` +0.48 (80 of 90, worst 5); on seeds 9 to 16, -0.04 (23 of 24), -0.07 (66
+of 67) and -0.04 (91 of 97, worst 4). No false "past" on either pool. The nights 3 or more days off are mostly `keys`'
+fourth night and `average`'s third to fifth, after a day the bot bought something and before the speed it bought shows.
+A forecast that takes the faster of the last two days (with a guest's day at the run's average) would cut `keys` to
+none off by more than 2 days and `average` to 8 of 86, but it reads `weak` about half a day earlier still (on seeds 1
+to 8, 19 of 64 nights more than 2 days early, against 11): it would warn the player nearest the season's edge later. So the forecast keeps the last day alone (`.drafts/streamer/notes/fix-teach-w3g-r2/estimators2.py`).
+
+Live, the rest of the day runs at the bench's pace times today's changes to the desk (`ui/bench/opening.ts`), so the
+top bar starts the stream where the bench's "With today's changes" left off. On the hand-played day-3 save after the
+advised lever (a second terminal and Fast, the bench said about day 13), the top bar read day 13 at the first second and
+10 to 12 through the day, and the summary said day 12 (2026-12-18, `fix-teach-w3g-r2`, `f2-topbar.mjs`). Before, it read
+day 39 in red at the first second, 21 at two minutes and 13 only at five.
+
+The advice under a forecast past the season (`ui/bench/levers.ts`) was checked the same day with the `careful` profile:
+two default days, then the advice pulled on day 3's bench, then one more day
+(`.drafts/streamer/notes/fix-teach-w3g-r1/careful-lever.ts`). On seeds 1 to 48, 47 runs read inside the season on day
+4's bench. It advised a second terminal 17 times, Fast 16, both together 10, a terminal and the cap's next rung 3, Fast
+and the Swarm once, and on one seed only the closest lever, which still landed on day 17. The one miss was told "about
+day 17" and had one slow day. Before, weighed one lever at a time, 16 of 24 got inside: 6 were sent to the Swarm alone.
+
+The levers count a second terminal under a worker cap that feeds both as exactly twice the points for twice the money.
+In play it makes a little less (2026-12-18, `fix-teach-w3g-r2`, from a hand-played day-3 bench, 8 dice variants of 340
+s, Builder + Builder: `.drafts/streamer/notes/verify-teach-w3g-r2/terms-ratio.ts`): 1.78× the points at 4 letters a
+second, 1.85× at 8, 2.0× at 16, always for 2.0× the money. One pair of hands types for both terminals, and the slower
+it types the less the second adds for its money; and near the first playable build a new project's boosted points are a
+fixed sum that a second terminal does not double (with prompts sent at once, the agents made 1.99× the points and the
+build banked 1.89×: `.drafts/streamer/notes/fix-teach-w3g-r2/terms-why.ts`). So the terminals line says "about twice",
+and a lever's line "a point costs about the same".
+
 ### Where the numbers came from
 
 Each pass below measured with the season script, or the bot before it, on its own branch. The comment on each value it

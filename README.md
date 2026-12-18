@@ -22,8 +22,9 @@ pnpm install
 pnpm dev          # http://localhost:5173
 ```
 
-The front screen offers both games. Press 1 or 2, or the arrows, to choose, and Enter to play. Neither game links
-back: to switch, press the browser's Back button or open `http://localhost:5173/` again. `?game=civilatum` and
+The front screen offers both games. Press 1 or 2, or the arrows, to choose, and Enter to play. To switch, take the
+"‹ Legends of Vibe Coding" link (Civilatum's title screen; Streamer Mode's pause card and bench menu) or open
+`http://localhost:5173/` again. `?game=civilatum` and
 `?game=streamer` open a game directly. A link that has only Civilatum's own parameters below opens Civilatum, so links
 made before the front screen still work.
 
