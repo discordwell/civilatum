@@ -1,5 +1,6 @@
 // What each way of running the agents buys: points a second of stream and dollars a point, one terminal kept busy for
-// a whole stream by a player, every harness in Regular and in fast mode (sim/options.ts). The rule: no option is
+// a whole stream by a player, every harness in Regular and in fast mode (sim/options.ts), counted over the jobs the
+// stream finished (the one midnight cuts off finishes the next day, so it is left out). The rule: no option is
 // beaten on both price and speed by another the player owns at the same time (w3e-open economy: a raw prompt in fast
 // mode was both slower and dearer than SWARM IT in Regular, $20.60 a point at 1.29 points a second against $17.00 at
 // 1.32). A harness with other cards in it (LOCK IN and COOK IT have a Planner) is a choice of cards, which trade on

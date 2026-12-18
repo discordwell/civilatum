@@ -160,17 +160,34 @@ describe("the owner's intent for the code", () => {
   // points a second against $17.00 at 1.32). A prompt has an overhead fast mode does not shorten (typing it, and for
   // a keys player the Say box on the same keyboard), so fast mode's 2.5x was worth about 1.9x over a stream, as much
   // as one size of swarm, for twice the price a point. Now fast mode is the small step between swarm sizes.
-  it('every step up in spend buys speed, for a keys player and the best hands, at caps 4 and 8', () => {
+  // The narrowest steps are about 10% apart in price (SWARM IT to CRANK IT at cap 4, SWARM IT fast to CRANK IT at cap
+  // 8): over ten pools of six seeds (41-100) the narrowest ran 9.7% to 10.6% on the mean with a spread of 1.7% to
+  // 2.9% between pools, and no option was beaten in any pool (verify-tidysim-w3f-r1). Twelve seeds together put the
+  // rule four or five spreads from failing.
+  it('every step up in spend buys speed, for the average and keys players and the best hands, at caps 4 and 8', () => {
     const steps: Option[] = (['raw', 'SWARM IT', 'CRANK IT'] as const).flatMap((spell) => [
       { spell, fast: false },
       { spell, fast: true },
     ])
-    for (const player of [PROFILES.keys, PROFILES.best])
+    const seeds = Array.from({ length: 12 }, (_, i) => 51 + i)
+    for (const player of [PROFILES.average, PROFILES.keys, PROFILES.best])
       for (const cap of [4, 8]) {
-        const rows = steps.map((o) => measureOption(player, o, cap, [41, 42, 43, 44]))
+        const rows = steps.map((o) => measureOption(player, o, cap, seeds))
         expect(beaten(rows), `${player.name} at cap ${cap}`).toEqual([])
       }
-  }, 120_000)
+  }, 240_000)
+
+  // Regression (verify-tidysim-w3f-r1): on seeds 51-56 the average player's CRANK IT at cap 4 came out at $29.50 a
+  // point, tied with SWARM IT fast, which needs a Swarm and a sleeve fewer. The stream's last job was billed to
+  // midnight and its points left for the next day; that job is a bigger share of a Regular stream than of a fast one.
+  // Priced by the jobs it finished, CRANK IT costs about 13% less a point.
+  it('the options measure prices finished jobs: CRANK IT at cap 4 costs less a point than SWARM IT fast', () => {
+    const seeds = [51, 52, 53, 54, 55, 56]
+    const crank = measureOption(PROFILES.average, { spell: 'CRANK IT', fast: false }, 4, seeds)
+    const swarmFast = measureOption(PROFILES.average, { spell: 'SWARM IT', fast: true }, 4, seeds)
+    expect(crank.perPoint).toBeLessThan(swarmFast.perPoint)
+    expect(crank.perSec).toBeLessThan(swarmFast.perSec)
+  }, 60_000)
 
   // (user, 2026-12-14) "you are going to have to make the partial games because one of the steps is to playtest them"
   it('the game cannot be published without playtesting', () => {

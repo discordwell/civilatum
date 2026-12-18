@@ -2,6 +2,11 @@
 // for a whole stream by a player's own hands, money no object. The options are a spell's preset harness (raw is the
 // bare prompt) in Regular mode or fast mode. scripts/balance/streamer-options.ts prints them all; the agents' intent
 // test holds the spend ladder to its rule: every step up in price buys speed.
+//
+// Both figures come from the jobs the stream finished. The job running at midnight is billed to the second while its
+// points land only when it ends, the next day (jobs wait overnight), so counting it charged a Regular stream about 7%
+// more a point than the game does and a fast one about 2% (its stages are half as long). Regression (verify-tidysim-
+// w3f-r1): with it counted, CRANK IT at cap 4 ($26.30 a point a finished job) tied SWARM IT fast ($28.99) at $29.50.
 import { botActions, makeBot } from './bot'
 import type { BotProfile } from './bot'
 import { createGame, dispatch, step } from './core'
@@ -21,7 +26,7 @@ export interface Option {
 
 export interface OptionMeasure {
   option: string // 'SWARM IT fast'
-  perSec: number // build points a second of stream
+  perSec: number // build points a second of stream, to the end of the last finished job
   perPoint: number // dollars of tokens a build point
 }
 
@@ -38,7 +43,10 @@ const OWNED: UnlockId[] = ['planner', 'tester', 'swarm', 'climbing', 'chestRig',
 
 export const optionName = (o: Option): string => `${o.spell}${o.fast ? ' fast' : ''}`
 
-/** Points made and dollars spent by one stream of one option, from a new run's bench with the build at Flip Lot. */
+/**
+ * Points made and dollars spent by the jobs one stream of one option finished, and the second the last one ended, from
+ * a new run's bench with the build at Flip Lot.
+ */
 function playOption(player: BotProfile, o: Option, cap: number, seed: number): { points: number; cost: number; sec: number } {
   if (!player.code) throw new Error(`${player.name} does not code`)
   const s = createGame(seed)
@@ -57,15 +65,20 @@ function playOption(player: BotProfile, o: Option, cap: number, seed: number): {
   dispatch(s, { type: 'stream/senses', mic: profile.mic, camera: profile.camera })
   const bot = makeBot(profile, seed)
   for (const a of botActions(s, bot)) dispatch(s, a)
-  const points = s.build.points
-  const tokens = s.money.tokens
+  const done = { points: 0, cost: 0, sec: 0 }
   dispatch(s, { type: 'clock/goLive' })
   while (s.clock.phase === 'live') {
     for (const a of botActions(s, bot)) dispatch(s, a)
     step(s, TICK_SEC)
+    for (const e of s.outbox) {
+      if (e.type !== 'agents/receipt') continue
+      done.points += e.points
+      done.cost += e.cost
+      done.sec = s.clock.sec
+    }
     s.outbox.length = 0
   }
-  return { points: s.build.points - points, cost: s.money.tokens - tokens, sec: s.clock.sec }
+  return done
 }
 
 /** An option's points a second and dollars a point over the seeds together. */

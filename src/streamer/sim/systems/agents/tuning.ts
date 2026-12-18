@@ -138,9 +138,9 @@ export const AGENTS = {
    * permission prompts. So over a stream fast mode's 2.5x was worth about 1.9x, as much as the next size of swarm
    * (x2.16), at twice the price a point against the swarm's x1.55. Fast mode is now the small step between swarm
    * sizes: cheaper a point than the next size up and slower than it, so every step up in price buys speed for the
-   * keys player and the best hands, at worker caps 4 and 8 (scripts/balance/streamer-options.ts; agents
-   * intent.test.ts). (user, 2026-12-14) "You're basically always prompting in a fast mode or at least you should be
-   * able to."
+   * average and keys players and the best hands, at worker caps 4 and 8, by about 10% at the narrowest step
+   * (scripts/balance/streamer-options.ts, priced by finished jobs; agents intent.test.ts). (user, 2026-12-14) "You're
+   * basically always prompting in a fast mode or at least you should be able to."
    */
   fastSpeed: 2,
   fastCost: 2.5,
