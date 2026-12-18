@@ -1320,8 +1320,18 @@ buy cards on days 2 and 3.
 
 Before (`build-teach-w3g`), the forecast read the last stream day alone, and one slow day moved it by 3 to 9 days. On
 `average` seed 6, night 5 said day 23, past the season, to a run that published on day 14; `weak` nights swung up to
-day 107. `ui/bench/pace.season.test.ts` plays 8 seasons of `average` and checks both claims: no false "past", and the
-pool's mean.
+day 107. `ui/bench/pace.season.test.ts` plays seasons of `best` (seeds 1 to 4), `keys` (1 to 4) and `average` (1 to 6)
+and checks, for each, no false "past" on any night, and over the pool a mean error from the third night between -1.5
+and +2 days with at least 80% of the nights within 2 days.
+
+Rechecked on three profiles (2026-12-18, `fix-teach-w3g-r2`, `.drafts/streamer/notes/verify-teach-w3g-r2/
+pace-accuracy.ts`), nights from the third: on seeds 1 to 8, `best` -0.08 days (24 of 24 within 2 days, worst 1),
+`keys` +0.36 (57 of 64, worst 3), `average` +0.48 (80 of 90, worst 5); on seeds 9 to 16, -0.04 (23 of 24), -0.07 (66
+of 67) and -0.04 (91 of 97, worst 4). No false "past" on either pool. The nights 3 or more days off are mostly `keys`'
+fourth night and `average`'s third to fifth, after a day the bot bought something and before the speed it bought shows.
+A forecast that takes the faster of the last two days (with a guest's day at the run's average) would cut `keys` to
+none off by more than 2 days and `average` to 8 of 86, but it reads `weak` about half a day earlier still (on seeds 1
+to 8, 19 of 64 nights more than 2 days early, against 11): it would warn the player nearest the season's edge later. So the forecast keeps the last day alone (`.drafts/streamer/notes/fix-teach-w3g-r2/estimators2.py`).
 
 Live, the rest of the day runs at the bench's pace times today's changes to the desk (`ui/bench/opening.ts`), so the
 top bar starts the stream where the bench's "With today's changes" left off. On the hand-played day-3 save after the
