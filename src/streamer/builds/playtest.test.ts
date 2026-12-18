@@ -3,7 +3,7 @@ import { BUG_IDS } from './bugs'
 import { botInput, botWantsReport } from './bot'
 import { REPORT_WINDOW } from './core'
 import { quit, step } from './engine'
-import { botPlaytest, bugsOnScreen, bugsThatCanShow, playtestReport, reportBug, reportable, startPlaytest } from './playtest'
+import { botPlaytest, bugsOnScreen, bugsThatCanShow, playtestReport, reportBug, reportable, startPlaytest, wordsReport } from './playtest'
 import { distanceFromHome, gateText } from './hudText'
 import { afterPacking, frame, hold, play } from './testkit'
 import { NO_INPUT, type DriveState } from './types'
@@ -206,5 +206,34 @@ it('has the family say it the moment a quiet bug of the release shows', () => {
   expect(Object.fromEntries(said)).toEqual({
     headlightsOff: 'Grandma: why are the headlights off',
     nightNeverEnds: "Mom: shouldn't the sun be up by now",
+  })
+})
+
+// (play-w3f) SPEC 5 lists saying a bug and typing it as ways to report one, and only the builds part page passed words
+// to a report: on the desk, words said or a Say line sent during a playtest filed nothing.
+describe('words said or typed in a playtest', () => {
+  /** A sound key, the form speech's words reach the window in (sim/systems/senses/sound.ts). */
+  const key = (w: string) => w.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/ck|c|q/g, 'k')
+  const moments = (s: DriveState) => s.moments.map((m) => m.kind)
+
+  it('file the bugs they name that are on screen, or were within 3 s, and nothing else', () => {
+    const s = parkedWithFall()
+    expect(wordsReport(s, ['bro', 'the', 'horn', 'is', 'stuck'])).toEqual(['hornStuck'])
+    expect(wordsReport(s, ['the', 'car', 'fell', 'through', 'the', 'floor'].map(key), key)).toEqual(['fallThrough'])
+    expect(s.found).toEqual(['hornStuck', 'fallThrough'])
+  })
+
+  it('file every bug on screen with a cue word, as B does', () => {
+    const s = parkedWithFall()
+    expect(wordsReport(s, ['thats', 'a', 'BUG'])).toEqual(['fallThrough', 'hornStuck'])
+  })
+
+  it('are talk, not a false report, when they name nothing on screen or come too late', () => {
+    const s = parkedWithFall()
+    until(s, s.seen.fallThrough!.until + REPORT_WINDOW + 0.2)
+    const before = moments(s).length
+    expect(wordsReport(s, ['the', 'car', 'fell', 'through', 'the', 'floor'])).toEqual([])
+    expect(wordsReport(s, ['chat', 'is', 'this', 'fun'])).toEqual([])
+    expect(moments(s).length).toBe(before)
   })
 })

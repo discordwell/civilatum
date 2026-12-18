@@ -4,16 +4,18 @@
 // the unfixed bugs on, driven by the player while the window has focus. B or a click on the game reports a bug; the
 // report comes back here as the sim filed it. Publish waits at the end.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BUGS, FEATURES, TIERS, buildOfTier } from '../../../builds'
+import { BUGS, FEATURES, TIERS, buildOfTier, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import type { FeatureId } from '../../../builds'
 import { TOTAL_POINTS, bugsOf, complete, publishable, stillNeed, unstamped } from '../../../sim/systems/build'
 import type { Playtest } from '../../../sim/systems/build/types'
+import { soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { usePaneKeys } from '../../keys'
 import { lendDrive } from '../../save'
-import { act, getState, resumedFrom, useGame } from '../../store'
+import { lastSaid, offerBugLine } from '../../say'
+import { act, getState, onEvents, resumedFrom, useGame } from '../../store'
 import { camCover } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
@@ -22,6 +24,9 @@ import type { Filed } from './events'
 import './roblox.css'
 
 installBuildEvents()
+
+/** The Say box's line while a bug is on screen in a playtest: the cue and the bug's name, so it files that bug. */
+const BUG_SAY = 'BUG. {bug}'
 
 /**
  * The build playing itself between playtests: no bugs on (they show only when you play), a new drive each time, from
@@ -60,6 +65,27 @@ function Play(p: { pt: Playtest; focused: boolean; keys: boolean; paused: boolea
     return drive?.seed === pt.seed ? { drive, sent: pt.moments } : null
   })
   useEffect(() => lendDrive(() => view.current?.state() ?? null), [])
+  // (play-w3f) SPEC 5: a bug is reported "by a key, a click, a typed prompt or (with speech) by saying it", within its
+  // 3 s. Words heard and Say lines sent go to the drive, which files what they name on screen (BuildView say). While a
+  // bug is there to report, the Say box offers a line that names it.
+  useEffect(() => {
+    const stop = onEvents((ev, s) => {
+      const v = view.current
+      if (!v) return
+      if (ev.type === 'stream/words') v.say(ev.words, soundKey)
+      else if (ev.type === 'stream/said') v.say((lastSaid(s) ?? '').split(/\s+/))
+    })
+    const offer = window.setInterval(() => {
+      const d = view.current?.state()
+      const b = d && d.phase === 'drive' ? reportable(d)[0] : undefined
+      offerBugLine(b ? BUG_SAY.replace('{bug}', BUGS[b].name.toLowerCase()) : null)
+    }, 250)
+    return () => {
+      stop()
+      window.clearInterval(offer)
+      offerBugLine(null)
+    }
+  }, [])
   useEffect(() => {
     if (!keys) return
     const onKey = (e: KeyboardEvent): void => {

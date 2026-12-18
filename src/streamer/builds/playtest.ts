@@ -55,6 +55,10 @@ export function reportBug(s: DriveState, words?: string): BugId[] {
     moment(s, { kind: 'falseReport', t: s.t, weight: 1 })
     return []
   }
+  return file(s, hit)
+}
+
+function file(s: DriveState, hit: BugId[]): BugId[] {
   for (const b of hit) {
     s.found.push(b)
     toast(s, `Bug noted: ${BUGS[b].name}`)
@@ -62,6 +66,28 @@ export function reportBug(s: DriveState, words?: string): BugId[] {
   }
   return hit
 }
+
+/** Words that report whatever broke on screen, as B does. */
+const CUES = ['bug', 'bugged', 'buggy', 'broken', 'glitch', 'glitched']
+
+/**
+ * Words the player said or typed during a playtest (SPEC 5: "by a key, a click, a typed prompt or (with speech) by
+ * saying it"): they file the bugs on screen, or there within REPORT_WINDOW, that they name, or with a cue word ("bug",
+ * "broken") every one, as B does. `key` puts a word in the form the words came in (speech arrives as sound keys), and
+ * the bugs' stems go through it too. Talk that names nothing on screen files nothing and is no false report: a
+ * streamer talks all the time (play-w3f: only the builds part page passed words to a report).
+ */
+export function wordsReport(s: DriveState, words: readonly string[], key: (w: string) => string = lower): BugId[] {
+  if (s.phase === 'over') return []
+  const said = ` ${words.map(key).filter((w) => w.length > 0).join(' ')} `
+  const says = (stem: string) => said.includes(` ${stem.split(/\s+/).map(key).join(' ')}`)
+  const now = reportable(s)
+  const named = now.filter((b) => BUGS[b].words.some(says))
+  if (named.length > 0) return file(s, named)
+  return CUES.some((c) => said.includes(` ${key(c)} `)) ? file(s, now) : []
+}
+
+const lower = (w: string): string => w.toLowerCase().replace(/[^a-z0-9'/]/g, '')
 
 /** What the playtest hands the simulation. Call it once the drive is over (or at any time, for a live readout). */
 export function playtestReport(s: DriveState): PlaytestReport {

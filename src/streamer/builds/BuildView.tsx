@@ -10,7 +10,7 @@ import { DT } from './core'
 import { quit, step } from './engine'
 import { Hud } from './Hud'
 import { keysInput } from './keyDriver'
-import { playtestReport, reportBug, startOnTheRoad, startPlaytest } from './playtest'
+import { playtestReport, reportBug, startOnTheRoad, startPlaytest, wordsReport } from './playtest'
 import { createGlRenderer, type Renderer } from './render/gl'
 import { buildScene } from './render/scene'
 import { PICTURE } from './picture'
@@ -62,6 +62,11 @@ export interface BuildViewProps {
 export interface BuildViewHandle {
   /** Report a bug: B, a click, or words a typed prompt or speech supplied. Returns the bugs filed. */
   report(words?: string): BugId[]
+  /**
+   * Words the player said or typed (playtest.ts wordsReport): they file what they name on screen, or with a cue word
+   * everything there, and are only talk otherwise. `key` is the form they came in (speech: sound keys).
+   */
+  say(words: readonly string[], key?: (w: string) => string): BugId[]
   /** End the playtest now (Esc). */
   quit(): void
   /** The live state, for scripts and checks. */
@@ -119,6 +124,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
 
   useImperativeHandle(ref, () => ({
     report: (words?: string) => reportBug(stateRef.current!, words),
+    say: (words, key) => wordsReport(stateRef.current!, words, key),
     quit: () => quit(stateRef.current!),
     state: () => stateRef.current!,
   }))

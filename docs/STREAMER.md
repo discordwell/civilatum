@@ -200,7 +200,8 @@ playtest it drives the build on autopilot, drained of colour under an **AUTOPILO
 HUD, so it never passes for a playtest. A playtest that ends leaves its report there, headed "Playtest over". **Play**
 (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
-within a few seconds of seeing a bug. Esc stops. When VIBESLOP is fully built, **Publish** waits beside **Play**.
+within a few seconds of seeing a bug. Words report one too: say what broke, or "bug", and while chat has your keys the
+Say box offers a line that names the bug on screen. Esc stops. When VIBESLOP is fully built, **Publish** waits beside **Play**.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
 make the partial games because one of the steps is to playtest them"):
@@ -390,9 +391,9 @@ processed in this browser. Nothing is recorded or sent anywhere."
   counts once a stretch of it has held. Calibrate it to your normal voice, and a yell is judged against that. Talking at
   a selected ask answers it, and pointing at a rainbow name while you talk shouts it out.
 - **Names by voice.** The browser's speech recognition, on the device only. It needs the microphone. It hears the
-  rainbow names, the guests' names, the words of chat's asks, and exclamations. The game says which browsers can:
-  "Chrome 139 or later, or Firefox 160 or later, on a desktop computer can." If the browser lacks its English model, it
-  downloads the model once, from a click, and then works offline.
+  rainbow names, the guests' names, the words of chat's asks, exclamations, and in a playtest what broke. The game
+  says which browsers can: "Chrome 139 or later, or Firefox 160 or later, on a desktop computer can." If the browser
+  lacks its English model, it downloads the model once, from a click, and then works offline.
 - **Camera.** It reads your expression and your head's pose. It reads your resting face when it starts, and the gear
   check can read it again. The gear check then asks you to show chat excited and show chat angry, big, past its line. It
   says "Ready" once it has seen both.

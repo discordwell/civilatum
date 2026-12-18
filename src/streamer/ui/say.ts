@@ -91,13 +91,33 @@ const GUEST_LINES: ReadonlyMap<string, GuestLine> = new Map(
   Object.values(GUEST_PARTS).flatMap((p) => [...p.hello, ...p.lines]).map((l) => [l.id, l]),
 )
 
+let bugLine: SayLine | null = null // a bug on screen in a playtest, offered by the Roblox window
+let sent: { text: string; day: number; sec: number } | null = null // the last line Enter said, and when
+
+/**
+ * The Roblox window, while a playtest runs: a line that reports the bug on screen, as the box's free line, or null
+ * when none is there to report (play-w3f: a Say line could report no bug on the desk).
+ */
+export function offerBugLine(text: string | null): void {
+  if ((bugLine?.text ?? null) === text) return
+  bugLine = text === null ? null : { text: text.slice(0, SENSES.sayMaxChars) }
+  changed()
+}
+
+/**
+ * The words of the line the box said just now, for the playtest to hear as a typed report; null when the last Say line
+ * went out some other way (a script's stream/sayEnter) or a while ago.
+ */
+export const lastSaid = (s: GameState): string | null =>
+  sent && sent.day === s.clock.day && Math.abs(s.clock.sec - sent.sec) <= 0.5 ? sent.text : null
+
 /**
  * The line the Say box is filling now: a shout-out or slogan the player asked for, the line being mashed, the reply
- * to a guest's open line, or the next one about what is on stream.
+ * to a guest's open line, the report of a bug on screen in a playtest, or the next one about what is on stream.
  */
 export function sayLine(s?: GameState): SayLine {
   const held = s && s.senses.say.chars === 0 ? null : current // a line is being mashed only while some of it is
-  return shoutUp(s) ?? held ?? (s && guestReply(s)) ?? lineOf(s ? sayScene(s) : scene)
+  return shoutUp(s) ?? held ?? (s && guestReply(s)) ?? bugLine ?? lineOf(s ? sayScene(s) : scene)
 }
 
 /** A shout-out's line for a rainbow name, in turn: "yo quietwaffle, welcome in brother". */
@@ -169,7 +189,8 @@ export function sayKey(key: string, s: GameState): Action[] | null {
   if (key === 'Enter') {
     if (chars === 0) return []
     if (prefilled) prefilled = null
-    else if (line.to === undefined) index++
+    else if (line.to === undefined && line !== bugLine) index++
+    sent = { text: line.text.slice(0, chars), day: s.clock.day, sec: s.clock.sec }
     current = null
     changed()
     return [line.to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to: line.to }]
