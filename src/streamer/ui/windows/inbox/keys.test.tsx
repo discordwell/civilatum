@@ -188,12 +188,31 @@ describe('Alt+9', () => {
     expect(open.id).toBe(Math.max(...waiting.map((m) => m.id)))
   })
 
-  it('keeps the open mail while it still waits', () => {
+  // verify-hands-w3h-r2: an older mail left open while it still waited stayed open on Alt+9, while the new mail's
+  // toast said "Alt 9 opens it".
+  const newest = (s: GameState) => s.inbox.mail.reduce((a, b) => (b.id > a.id ? b : a))
+
+  it('opens the newest waiting mail, not an older one left open, and keeps what was typed in that one', () => {
     const s = opened('twitch-payout')
+    const old = newest(s)
+    dispatch(s, { type: 'inbox/open', id: old.id })
+    dispatch(s, { type: 'inbox/type', keys: 4 })
+    const typed = old.typed
     deliver(s, 'fan-pizza', s.clock.sec)
     dispatch(s, { type: 'desk/focus', pane: 'term:1' })
-    const was = s.inbox.open
     alt9(s)
-    expect(s.inbox.open).toBe(was)
+    expect(s.inbox.open).toBe(newest(s).id)
+    expect(newest(s).def).toBe('fan-pizza')
+    expect(old.state).toBe('read')
+    expect(old.typed).toBe(typed)
+  })
+
+  it('keeps the open mail when it is the first still waiting', () => {
+    const s = opened('fan-pizza')
+    dispatch(s, { type: 'inbox/open', id: newest(s).id })
+    dispatch(s, { type: 'desk/focus', pane: 'term:1' })
+    alt9(s)
+    expect(s.inbox.open).toBe(newest(s).id)
+    expect(s.desk.focus).toBe('inbox')
   })
 })

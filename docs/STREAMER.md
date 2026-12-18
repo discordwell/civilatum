@@ -437,7 +437,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+1 | Focus chat, and with it the Say box. |
 | Alt+2, Alt+3, Alt+8 | Put Gacha Gamblor, Overlock or the Roblox window on stream, in the free part of the frame or in place of the game there. |
 | Alt+4 to Alt+7 | Focus terminal 1 to 4. |
-| Alt+9 | Open the inbox, on the first waiting mail when the open one is answered or lapsed. Again: minimize it. |
+| Alt+9 | Open the inbox on the first mail still waiting, the newest. Again: minimize it. |
 | Alt+0 | The facecam fills the frame. Again: back to its corner. |
 | Alt+Enter | The focused window fills the frame. |
 | Alt+Left, Right, Up, Down | The focused window takes that half of the frame. |
