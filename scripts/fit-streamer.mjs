@@ -138,6 +138,10 @@ for (const [W, H] of SIZES) {
       const cells = [...root.querySelectorAll('.sm-bar > [data-cell]')]
       for (let i = 1; i < cells.length; i++) if (meets(box(cells[i - 1]), box(cells[i])) || box(cells[i]).left < box(cells[i - 1]).right - 0.5) out.push(`bar: ${cells[i - 1].dataset.cell} runs into ${cells[i].dataset.cell}`)
       for (const c of cells) if (box(c).left < 0 || box(c).right > 1440) out.push(`bar ${c.dataset.cell}: off the stage`)
+      // The waiting chip gives way before the build meter's name, by a single pixel too (verify-day1-w3h-r1: "Basepl…").
+      const stage = root.querySelector('.sm-build .sm-bar-stage')
+      if (root.querySelector('[data-cell="waits"]') && stage && stage.scrollWidth > stage.clientWidth)
+        out.push(`bar: the waiting chip cuts the build meter's name "${stage.textContent}"`)
 
       // The empty frame's words are not hidden behind the facecam in its corner (at its corner size: a facecam the
       // player made big is meant to cover the frame).
@@ -314,6 +318,8 @@ for (const [W, H] of SIZES) {
     'broke soon, with gifted credit': { viewers: 99_999, balance: 20_000, rate: { in: 12, out: 420 }, credit: 250_000, interest: 64, day: 12, sec: 200 },
     // Every terminal waiting on you too: the bar's waiting chip shows where there is room, and on the fullest bar gives
     // way before the build meter (build-day1-w3h).
+    // Day 1's bar, a terminal asking: its key and as many of its words as fit, the build's name whole (verify-day1-w3h-r1).
+    'day 1, a terminal asking': { viewers: 60, balance: 3_010, rate: { in: 14, out: 0 }, interest: 34, day: 1, sec: 120, waits: 'shown' },
     'chat leaving': { viewers: 8_000, balance: 0, rate: { in: 0, out: 0 }, interest: 0, deadSec: 3, day: 9, sec: 61, waits: 'shown' },
     'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 20, sec: 359, waits: 'room' },
     // A long silence late in a run, with a guest's gifted credit: the fans figure must leave the project meter's stamp

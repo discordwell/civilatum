@@ -64,7 +64,8 @@ function useRoom(nav: RefObject<HTMLElement>): Room {
     if (!el || !stage || !gap) return
     if (room === 'words') wide.current.words = el.querySelector<HTMLElement>('[data-words]')?.offsetWidth ?? 0
     if (room === 'key') wide.current.key = el.offsetWidth
-    const cut = stage.scrollWidth > stage.clientWidth + 1
+    // Cut by a single pixel shows the ellipsis too (verify-day1-w3h-r1: "Basepl…", 58 px of name in 57).
+    const cut = stage.scrollWidth > stage.clientWidth
     if (cut && room !== 'none') setRoom(room === 'words' ? 'key' : 'none')
     else if (!cut && room === 'key' && gap.offsetWidth > wide.current.words + 16) setRoom('words')
     else if (!cut && room === 'none' && gap.offsetWidth > (wide.current.key || 80) + 16) setRoom('key')
