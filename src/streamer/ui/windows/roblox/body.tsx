@@ -301,6 +301,11 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
   const s = useGame()
   const pt = s.build.playtest
   const [nudge, setNudge] = useState(0)
+  // The line comes back after each playtest: it flashes again only for a new drive key, not for an old one.
+  const playing = pt !== null
+  useEffect(() => {
+    if (playing) setNudge(0)
+  }, [playing])
   // Enter plays; while a playtest runs, every key is the game's.
   usePaneKeys('roblox', (k) => {
     const does = autopilotKey(k, getState())
