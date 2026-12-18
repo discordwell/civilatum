@@ -133,9 +133,12 @@ export const AGENTS = {
    * 14); at $11 the weak streamer still finished on 11 seeds of 16, and at $12.50 on none.
    * $19 since build-money-w3g (2026-12-18), with a point 1.5 times a worker-second: a point costs 5% more and an
    * engaged player can spend half as much again a second, so money, not the hands or the cap, limits the expert, keys
-   * and average players on most days from day 2 (the season script's `bound`), at the paces they had.
+   * and average players on most days from day 2 (the season script's `bound`), at the paces they had. $24 since the
+   * guests come every third day (guests GUESTS_TUNING.fillPerSec): their credit made every coding profile a day
+   * faster, and at $25 the best missed day 6 on 2 of seeds 7-11, at $23 the average published on day 12 on half of
+   * seeds 1-6.
    */
-  workerSec: 19,
+  workerSec: 24,
   /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
   overhead: 1.1,
   /**

@@ -1357,6 +1357,14 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   of 74 (seeds 1 to 6), where it held back the keys player on at most half and the expert on few. The careful player
   now publishes, on days 17 and 18.
 
+- **Guests reach players on pace** (2026-12-18, `build-money-w3g`). Over 8 seeds the best met no guest, the expert
+  and keys player one, on day 6 or 7, and the average player two. The guest meter now fills at
+  `GUESTS_TUNING.fillPerSec` 0.125 a second (was 0.034), with less for being behind the pace (`behindPerSec`) and a
+  new share while a job waits for money (`stalledPerSec`): a player who cannot pay to code is not coding. Every
+  coding profile meets its first guest on day 3 and then one every third day; the weak streamer, often waiting for
+  money, and the one who never codes every second day. The worker-second went up again to keep the pace
+  (`AGENTS.workerSec`). An email due from the day before goes out the moment the next stream starts.
+
 ### Balance tests
 
 A test that bounds one seed's outcome fails whenever another change reshuffles the dice. Assert the direction on every

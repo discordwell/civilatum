@@ -184,14 +184,17 @@ describe("the owner's intent: the guest meter", () => {
     }
   })
 
-  // Regression (verify-events-w3c-r1): a player exactly on pace got two events, on days 7 and 14, and one 5 to 10%
-  // short of it got four to seven.
-  it('offers a player on the pace that publishes by day 20 three events, and one a little short of it as many', () => {
+  // Regression (play-w3f): players who code met their first event on day 6 or 7, and the best none in a run. A player
+  // on the pace that publishes by day 20 meets its first by day 3 and then one about every third day.
+  it('offers a player on the pace that publishes by day 20 an event by day 3, and one about every third day after', () => {
     for (const seed of [1, 2]) {
-      expect(held(1, seed).came.length).toBe(3)
-      const short = held(0.9, seed).came.length
-      expect(short).toBeGreaterThanOrEqual(3)
-      expect(short).toBeLessThanOrEqual(4)
+      const r = held(1, seed)
+      expect(r.offers[0]!.day).toBeLessThanOrEqual(3)
+      const gaps = r.offers.slice(1).map((o, i) => o.day - r.offers[i]!.day)
+      const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length
+      expect(mean, gaps.join(' ')).toBeGreaterThanOrEqual(2.5)
+      expect(mean, gaps.join(' ')).toBeLessThanOrEqual(3.5)
+      expect(held(0.9, seed).came.length).toBeGreaterThanOrEqual(r.came.length)
     }
   }, 60_000)
 
@@ -199,8 +202,17 @@ describe("the owner's intent: the guest meter", () => {
     const counts = [1, 0.8, 0.6, 0.4].map((share) => held(share, 1).came.length)
     counts.push(run(NEVER_CODES, 1, CLOCK.lastDay).came.length)
     for (let i = 1; i < counts.length; i++) expect(counts[i], counts.join(' ')).toBeGreaterThanOrEqual(counts[i - 1]!)
-    expect(counts.at(-1)! - counts[0]!).toBeGreaterThanOrEqual(5)
+    expect(counts.at(-1)! - counts[0]!).toBeGreaterThanOrEqual(2)
   }, 60_000)
+
+  // "every player meets the first one by day 3" (play-w3f's brief): the bots who code, as they play.
+  it('brings every coding player its first event by day 3', () => {
+    for (const name of ['best', 'expert', 'keys', 'average', 'weak'] as const)
+      for (const seed of [1, 2]) {
+        const r = run({ ...PROFILES[name], mail: 'answer' }, seed, 3)
+        expect(r.came.length, `${name}, seed ${seed}`).toBeGreaterThan(0)
+      }
+  }, 120_000)
 
   it('brings one guest at a time, and every guest before any comes twice', () => {
     const r = run(NEVER_CODES, 1, CLOCK.lastDay)

@@ -223,7 +223,10 @@ export function playScript(s: GameState, t: Terminal, dt: number): void {
   while (sc.beat < m.beats.length && m.beats[sc.beat]!.t <= sc.t) {
     const b = m.beats[sc.beat++]!
     const text = fill(b.text, vars)
-    if (b.where === 'terminal') print(t, text, 'tool')
+    // A line the terminal still shows is not printed again (the 'broke' script plays at every stall for money).
+    if (b.where === 'terminal') {
+      if (!t.lines.slice(-T.shownLines).some((l) => l.text === text)) print(t, text, 'tool')
+    }
     else if (b.where === 'banner') print(t, text, 'banner')
     else if (b.where === 'warning') print(t, text, 'warn')
     else if (b.where === 'toast' || b.where === 'notification') emit(s, { type: 'agents/notice', text })

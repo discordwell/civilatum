@@ -265,13 +265,15 @@ the summary counts the mail that lapsed.
 
 **Guest events.** (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone
 is very interested in vibe coding while that event is active." The guest meter fills while you are live, faster the
-further VIBESLOP is behind the pace that publishes by the season's last day, and faster the longer code has been off
-stream. (user, 2026-12-15) "It's basically if you're playing the game and you're just dicking around and not finishing
-your game because you feel like you're being punished for it. It's sort of an incentive to take some time and just take
-advantage of it: go and make your own game." The meter shows on the frame's bottom edge once it is a quarter full, and
-chat talks about it as it fills. When it is full, the next guest emails you, but only early in a stream: by 4 PM on the
-clock, so that the email's answer and the visit fit before midnight. The meter's tooltip gives that time. A meter that
-fills later says the guest "writes next stream", and the email comes in the first seconds of the next stream.
+further VIBESLOP is behind the pace that publishes by the season's last day, faster the longer code has been off stream,
+and faster while a job waits for money. Every player meets the first guest by day 3, and a player on pace one about
+every third day after that. A player who is not coding meets them more often, about every second day. (user, 2026-12-15)
+"It's basically if you're playing the game and you're just dicking around and not finishing your game because you feel
+like you're being punished for it. It's sort of an incentive to take some time and just take advantage of it: go and
+make your own game." The meter shows on the frame's bottom edge once it is a quarter full, and chat talks about it as it
+fills. When it is full, the next guest emails you, but only early in a stream: by 4 PM on the clock, so that the email's
+answer and the visit fit before midnight. The meter's tooltip gives that time. A meter that fills later says the guest
+"writes next stream", and the email comes the moment the next stream starts.
 
 The email shows as a card over the window that has your keys. Accept with Alt+Y and turn it down with Alt+N, from any
 window, or answer it in the inbox. It has its own short clock, and turning it down or letting it run out drops the meter

@@ -8,7 +8,8 @@ import { sourceValue } from '../audience'
 import { buildTo } from '../build'
 import { workerCap } from '../upgrades'
 import { CLOCK } from '../clock'
-import { GUESTS_TUNING as T, behindPace, farewell, offStream, onCall, openLine, startVisit } from './index'
+import { GUESTS_TUNING as T, behindPace, farewell, meterRate, offStream, onCall, openLine, startVisit } from './index'
+import type { Job } from '../agents/types'
 
 /** Live with a microphone, the game built to `tier` on earlier days, code filling the frame. */
 function codeStream(tier = 3, seed = 2): GameState {
@@ -97,8 +98,11 @@ describe('the guest meter', () => {
     expect(behindPace(onPace)).toBeLessThan(0.1)
     expect(behindPace(behind)).toBeCloseTo(1 - 4 / (5 + behind.clock.sec / CLOCK.liveSec), 2) // the share missing
     expect(behindPace(farBehind)).toBe(1)
-    expect(behind.guests.meter).toBeGreaterThan(onPace.guests.meter + 1.5)
-    expect(farBehind.guests.meter).toBeGreaterThan(behind.guests.meter + 3)
+    // 60 s at T.behindPerSec times the share of the pace missing, less a margin for the meter's other terms
+    const gap = (a: GameState, b: GameState): number => 60 * T.behindPerSec * (behindPace(a) - behindPace(b)) * 0.8
+    expect(behind.guests.meter - onPace.guests.meter).toBeGreaterThan(gap(behind, onPace))
+    expect(farBehind.guests.meter - behind.guests.meter).toBeGreaterThan(gap(farBehind, behind))
+    expect(farBehind.guests.meter - onPace.guests.meter).toBeGreaterThan(3)
   })
 
   // Regression (verify-events-w3c-r1): counted in days behind, a build 5% short of the pace was 0.5 days behind by
@@ -117,6 +121,16 @@ describe('the guest meter', () => {
     expect(behindPace(s)).toBeLessThan(0.1)
   })
 
+  // A player whose agents wait for money is not coding either: the meter fills faster while they wait.
+  it('fills faster while a job waits for money', () => {
+    const s = codeStream()
+    const before = meterRate(s)
+    const t = s.agents.terminals[0]!
+    t.job = { wait: 'money' } as Job
+    expect(meterRate(s)).toBeCloseTo(before + T.stalledPerSec, 5)
+    t.job = null
+  })
+
   it('stands still while a guest is on call and while their email waits', () => {
     const s = codeStream()
     invited(s)
@@ -133,11 +147,25 @@ describe("the guest's email", () => {
   it('comes when the meter is full, from the guest whose turn it is, with no tier and no code on stream', () => {
     const s = gachaStream(1, 0)
     s.guests.meter = 99.99
-    playSec(s, T.inviteNextStreamSec + 1, both(lively, spinning))
+    playSec(s, 1, both(lively, spinning))
     const m = s.inbox.mail.find((x) => x.kind === 'invite')!
     expect(MAIL_BY_ID[m.def]!.from.name).toBe(ROSTER[0].id)
     expect(MAIL_BY_ID[m.def]!.guest).toBe(ROSTER[0].id)
     expect(s.audience.inputs.tier).toBe(0)
+  })
+
+  // Regression (play-w3f): the email went out 5 s into the next stream, and until then the meter's tag said "writes
+  // next stream: too late today for a visit" in the stream the guest was about to write in.
+  it('due from yesterday, goes out the moment the stream starts', () => {
+    const s = codeStream()
+    playSec(s, CLOCK.liveSec - T.inviteFits + 5, talking)
+    s.guests.meter = 100
+    playUntil(s, () => false, talking)
+    expect(s.guests.invite).toBe('due')
+    act(s, { type: 'clock/nextDay' }, { type: 'clock/goLive' })
+    expect(s.clock.sec).toBe(0)
+    expect(s.guests.invite).toBe('sent')
+    expect(s.inbox.mail.some((m) => m.kind === 'invite' && m.day === s.clock.day && m.at === 0)).toBe(true)
   })
 
   it('waits for the next stream when the visit would not fit before midnight', () => {
@@ -211,11 +239,13 @@ describe('the visit', () => {
     accept(s)
     playUntil(s, (x) => openLine(x) !== null, talking)
     const ends = s.guests.visit!.endsAt
+    // Its last tenth of a second: interest still climbs with the call, so it is read just before the line runs out.
+    playUntil(s, (x) => openLine(x)!.until - x.clock.sec < 0.15, talking)
     const interest = s.audience.interest
     const missed = playUntil(s, (x) => openLine(x) === null, talking)
     expect(missed.some((e) => e.type === 'guests/missed')).toBe(true)
     expect(s.guests.visit!.endsAt).toBeCloseTo(ends - 7.5, 5)
-    expect(s.audience.interest).toBeLessThan(interest)
+    expect(s.audience.interest).toBeLessThan(interest - 2)
 
     playUntil(s, (x) => openLine(x) !== null, talking)
     const line = openLine(s)!

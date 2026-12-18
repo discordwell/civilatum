@@ -4,21 +4,27 @@ export const GUESTS_TUNING = {
   // (user, 2026-12-15) "It's basically if you're playing the game and you're just dicking around and not finishing your
   // game because you feel like you're being punished for it. It's sort of an incentive to take some time and just
   // take advantage of it: go and make your own game." The meter fills with live time, faster the further the build is
-  // behind the pace that publishes by day 20 and the longer code has been off the stream. Tuned with the bot: a player
-  // on pace gets about three events a run, one who never codes one about every second day, the first by day 3.
-  // Measured over 20 days (a bot held at a share of the pace, Gacha Gamblor on stream): on pace 3 (days 6, 12, 18),
-  // 90% of it 4, 60% 6, 40% 7, never coding 9. Regression (verify-events-w3c-r1): at 0.025 a player on pace waited
-  // 6.2 days an event and got two in 20.
-  fillPerSec: 0.034, // always, while live
-  behindPerSec: 0.165, // more, with nothing built (behindPace 1), in proportion to the share of the pace missing
+  // behind the pace that publishes by day 20, the longer code has been off the stream, and while the agents wait for
+  // money: a player who cannot pay to code is not coding either. Every player meets the first event by day 3, a player
+  // on pace one about every third day after, and one who never codes one about every second day. Regression
+  // (play-w3f): at 0.034 a second, players who code met their first event on day 6 or 7 and the best met none: over 8
+  // seeds the best had no event, the expert and keys player one and the average player two. Measured over seeds 1-6
+  // (build-money-w3g), every coding profile's first event came on day 3, then every third day; the weak streamer, its
+  // agents often waiting for money, every second or third day; the one who never codes every second day.
+  fillPerSec: 0.125, // always, while live
+  behindPerSec: 0.07, // more, with nothing built (behindPace 1), in proportion to the share of the pace missing
   behindWarmDays: 2, // the pace is measured over at least this many days, so a run's first minutes are not behind
   offPerSec: 0.02, // more, once code has been off the stream for T.offFullSec
   offFullSec: 180,
+  stalledPerSec: 0.09, // more, while a job waits for money (agents stalledForMoney)
   codeShare: 0.25, // code at this share of the frame or more is code on stream
   quarters: [25, 50, 75, 100],
-  /** The email arrives only while the event and its 60 s answer still fit before midnight; else at the next stream. */
+  /**
+   * The email arrives only while the event and its 60 s answer still fit before midnight; else as the next stream
+   * starts. Regression (play-w3f): it waited 5 s into the next stream, and the meter's tag said "writes next stream:
+   * too late today for a visit" in the first seconds of the stream the guest was about to write in.
+   */
   inviteFits: 180 + 60,
-  inviteNextStreamSec: 5,
 
   // ---- the event ----
   firstLineSec: 2,
