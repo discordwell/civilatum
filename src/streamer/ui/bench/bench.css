@@ -1141,6 +1141,12 @@
 .bn-rail-scroll > * {
   flex: none;
 }
+/* The rail's own top, the layout and the terminals: one section for the jump bar's first tab. */
+.bn-rail-live {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .bn-rail-scroll::-webkit-scrollbar {
   width: 6px;
 }

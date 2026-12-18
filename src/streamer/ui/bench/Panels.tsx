@@ -370,11 +370,15 @@ export function railJump(section: string, row?: string): void {
   hit.classList.add('bn-flash')
 }
 
+/** The rail's own top section, the layout to go live with and the terminals, as the jump bar names it. */
+const RAIL_TOP: Pick<BenchSection, 'name' | 'title' | 'badge'> = { name: 'live', title: 'Go live' }
+
 /**
  * The rail: the layout to go live with, how many terminals, and the sections other units add. Its foot is a bar that
- * names every section, always in view, so what sits below the fold can be found and reached with one click. The bar
- * sits under the scrolling part, not over it, so no row is ever under the bar (verify-shell-w3e-r2: after a jump to
- * the shop the last Buy button lay under it, and a click there hit the bar).
+ * names every section, always in view, so what sits below the fold can be found and reached with one click, and so can
+ * the rail's own top once a jump has scrolled it away (play-w3f). The bar sits under the scrolling part, not over it,
+ * so no row is ever under the bar (verify-shell-w3e-r2: after a jump to the shop the last Buy button lay under it, and
+ * a click there hit the bar).
  */
 export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSection[] }) {
   const pick = (slot: PresetSlot): void => {
@@ -385,55 +389,59 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
   return (
     <aside className="bn-rail">
       <div className="bn-rail-scroll">
-        <section className="bn-panel">
-          <h2>Go live with</h2>
-          <div className="bn-layouts">
-            {s.desk.presets.map((layout, i) => (
+        {/* The layout and the terminals, together at the rail's top: the jump bar's first tab brings them back
+            (play-w3f: after the Gear check or Shop tab they were out of view with no tab back). */}
+        <div className="bn-rail-live" data-section={RAIL_TOP.name}>
+          <section className="bn-panel">
+            <h2>Go live with</h2>
+            <div className="bn-layouts">
+              {s.desk.presets.map((layout, i) => (
+                <button
+                  key={i}
+                  className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
+                  onClick={() => pick(i as PresetSlot)}
+                  disabled={!layout}
+                >
+                  {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
+                  <kbd className="sm-key">{i + 1}</kbd>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="bn-panel bn-terms">
+            <h2>Terminals</h2>
+            <div className="bn-term-row" role="group" aria-label="How many terminals">
+              {/* A number sets the count (play-w3d: they looked like buttons and did nothing). */}
+              {[1, 2, 3, 4].map((n) => (
+                <button
+                  key={n}
+                  className={`bn-term${n <= terms.length ? ' on' : ''}`}
+                  aria-pressed={n === terms.length}
+                  onClick={() => terminalsTo(s, n).forEach(act)}
+                >
+                  {n}
+                </button>
+              ))}
               <button
-                key={i}
-                className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
-                onClick={() => pick(i as PresetSlot)}
-                disabled={!layout}
+                className="bn-term-step less"
+                onClick={() => idle && terms.length > 1 && act({ type: 'agents/close', term: idle.id })}
+                disabled={!idle || terms.length <= 1}
+                aria-label="One terminal fewer"
               >
-                {layout ? <Thumb layout={layout} /> : <span className="mini empty" />}
-                <kbd className="sm-key">{i + 1}</kbd>
+                −
               </button>
-            ))}
-          </div>
-        </section>
-        <section className="bn-panel bn-terms">
-          <h2>Terminals</h2>
-          <div className="bn-term-row" role="group" aria-label="How many terminals">
-            {/* A number sets the count (play-w3d: they looked like buttons and did nothing). */}
-            {[1, 2, 3, 4].map((n) => (
               <button
-                key={n}
-                className={`bn-term${n <= terms.length ? ' on' : ''}`}
-                aria-pressed={n === terms.length}
-                onClick={() => terminalsTo(s, n).forEach(act)}
+                className="bn-term-step"
+                onClick={() => act({ type: 'agents/open' })}
+                disabled={terms.length >= 4}
+                aria-label="Another terminal"
               >
-                {n}
+                +
               </button>
-            ))}
-            <button
-              className="bn-term-step less"
-              onClick={() => idle && terms.length > 1 && act({ type: 'agents/close', term: idle.id })}
-              disabled={!idle || terms.length <= 1}
-              aria-label="One terminal fewer"
-            >
-              −
-            </button>
-            <button
-              className="bn-term-step"
-              onClick={() => act({ type: 'agents/open' })}
-              disabled={terms.length >= 4}
-              aria-label="Another terminal"
-            >
-              +
-            </button>
-          </div>
-          <p className="bn-lever-line">{termsLine(s)}</p>
-        </section>
+            </div>
+            <p className="bn-lever-line">{termsLine(s)}</p>
+          </section>
+        </div>
         {sections.map(({ name, title, Section }) => (
           <section key={name} className="bn-panel bn-section" data-section={name}>
             <h2>{title}</h2>
@@ -443,7 +451,7 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
       </div>
       {sections.length > 0 && (
         <nav className="bn-rail-jump" aria-label="Jump to">
-          {sections.map(({ name, title, badge }) => {
+          {[RAIL_TOP, ...sections].map(({ name, title, badge }) => {
             const b = badge?.(s) ?? null
             return (
               <button key={name} onClick={() => railJump(name)} data-jump={name}>
