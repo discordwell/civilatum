@@ -3,7 +3,7 @@
 // change to a harness is an agents action, so a script builds harnesses the same way.
 import { FEATURES } from '../../builds'
 import type { FeatureId } from '../../builds'
-import { AGENTS, STRAPS, cardNotes, compile, unlockStatus } from '../../sim/systems/agents'
+import { AGENTS, STRAPS, cardNotes, compile, unlockStatus, workSec } from '../../sim/systems/agents'
 import type { Gauges } from '../../sim/systems/agents/measure'
 import type { CardKind, Harness, SlotCard, Stage } from '../../sim/systems/agents/types'
 import { complete, featureOpen, riskWord, starsOf } from '../../sim/systems/build'
@@ -39,25 +39,45 @@ export function sleeves(h: Harness): Sleeve[] {
 const pct = (x: number): number => Math.round(100 * x)
 
 /**
- * A job's seconds as the dry run and the gauges show them: each stage's work at this speed, then what a job averages
- * waiting on a permission prompt's answer, on the Judge's redos and on the Conductor's next ticket (a wait under half a
- * second shows as none). The total is the sum of the parts shown, so they add up. Regression (verify-shell-w3e-r1): the
- * dry run read BUILD 20 s and BUILD 20 s, then "COOK IT done 50 s", the 10 s waiting on Y/N shown nowhere.
+ * A job's seconds as the bench shows them. `work` is the job's work at this speed, the one figure the terminal's start
+ * line also prints (agents workSec); the stages' seconds add up to it. Then what a job averages waiting on a permission
+ * prompt's answer, on the Judge's redos and on the Conductor's next ticket (a wait under half a second shows as none),
+ * and the total of all of them. Regressions: (verify-shell-w3e-r1) the dry run read BUILD 20 s and BUILD 20 s, then
+ * "COOK IT done 50 s", the 10 s waiting on Y/N shown nowhere; (play-w3f) the bench said "A job 90 s", waits included,
+ * and the terminal "80 s" for the same job.
  */
 export interface JobTime {
   stages: number[]
+  work: number
   ask: number
   redo: number
   gap: number
   total: number
 }
 
+/** Whole numbers that add up to `total`: each part rounded down, the rest to the largest remainders. */
+function wholeParts(parts: readonly number[], total: number): number[] {
+  const out = parts.map(Math.floor)
+  let missing = total - out.reduce((a, b) => a + b, 0)
+  const order = parts.map((_, i) => i).sort((i, j) => parts[j]! - out[j]! - (parts[i]! - out[i]!))
+  for (const i of order) {
+    if (missing <= 0) break
+    out[i]!++
+    missing--
+  }
+  return out
+}
+
 export function jobTime(h: Harness, g: Pick<Gauges, 'askSec' | 'redoSec' | 'gapSec'>, fast: boolean): JobTime {
   const speed = fast ? AGENTS.fastSpeed : 1
-  const stages = compile(h).map((st) => Math.round(st.sec / speed))
+  const work = Math.round(workSec(h, fast))
+  const stages = wholeParts(
+    compile(h).map((st) => st.sec / speed),
+    work,
+  )
   const shown = (x: number): number => (x < 0.5 ? 0 : Math.round(x))
   const [ask, redo, gap] = [shown(g.askSec), shown(g.redoSec), shown(g.gapSec)]
-  return { stages, ask, redo, gap, total: stages.reduce((a, b) => a + b, 0) + ask + redo + gap }
+  return { stages, work, ask, redo, gap, total: work + ask + redo + gap }
 }
 
 /**

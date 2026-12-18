@@ -116,11 +116,51 @@ export const PACE_TEXT = {
   built: 'Every point is in. Stamp the last {left} in playtests, then Publish.',
   builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
   season: 'The season ends on day {last}.',
+  yesterday: 'Yesterday: {from} to {to}.',
   sentence: 'At this pace: published on day {day}. The season ends on day {last}.',
   sentenceNever: 'At this pace: never published. The season ends on day {last}.',
   past: 'Past the season',
   short: 'at this pace: day {day}', // the top bar's line under its build meter
   shortNever: 'at this pace: never',
+} as const
+
+// ---------- the levers (ui/bench/levers.ts): a line at each control, and the advice under the pace ----------
+
+/**
+ * What each control on the bench does to speed and to money, in one line at the control (play-w3f: Fast and Regular,
+ * Type and Mash had no word of explanation, and nothing said Fast and terminals were the levers of pace). The numbers
+ * in braces are the simulation's, filled by the bench.
+ */
+export const LEVER_TEXT = {
+  fast: 'Fast: {speed}× the speed, {cost}× the money a second',
+  typing: 'Mash: any key types the next letter. Sooner prompts, same price',
+  termsOne: 'One job at a time. A second terminal runs another: twice the points and the money a second.',
+  terms: '{n} jobs at a time: {n}× the points and the money a second. A point costs the same.',
+  termsCapped: 'The worker cap of {cap} agents runs {fed} of these jobs at a time. The rest wait.',
+  cap: 'agents at once, all terminals together. A job that needs more waits.',
+  cards: {
+    builder: '{sec} s at {points} pt/s and {money}/s',
+    planner: '{sec} s at {money}/s. Builders after it: +{more}% points',
+    tester: '{sec} s at {money}/s. Finds {found}% of logic bugs',
+    judge: '{sec} s at {money}/s. Sends {caught}% of wrong turns back',
+    swarm: 'Runs the next card as {n}: {points}× its points for {money}× its money',
+    conductor: 'Prompts itself: no typing, {money}× the money',
+  },
+  levers: {
+    terminal: 'Open a {nth} terminal',
+    terminalWhy: 'the same price a point',
+    fast: 'Turn on Fast',
+    fastWhy: 'a point costs {point}×',
+    swarm: 'Buy the Swarm and run SWARM IT',
+    cap: 'Raise the worker cap to {cap}',
+    shopWhy: '{price} in the shop',
+  },
+  inside: 'Cheapest way inside the season:',
+  closest: 'Nothing you can afford brings it inside alone. Closest:',
+  lever: '{says}: about day {day}, {why}.',
+  leverNever: '{says}: {why}.',
+  today: 'With today\'s changes: about day {day}.',
+  todayNever: 'With today\'s changes: still nothing built.',
 } as const
 
 /** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */

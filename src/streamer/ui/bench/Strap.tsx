@@ -10,6 +10,7 @@ import type { CardKind, Harness, SlotCard, SpellWord } from '../../sim/systems/a
 import type { GameState } from '../../sim/types'
 import { act } from '../store'
 import { Card } from './Card'
+import { cardLine } from './levers'
 import { hasRing, jobTime, sleeves, tagNotes } from './view'
 import type { Sleeve } from './view'
 
@@ -131,7 +132,10 @@ export function Strap({ s, h, index, sel, over, dry, onPick, onGrab }: StrapProp
           >
             <span className="bn-ring big" />
             {h.head ? (
-              <Card card="conductor" size="small" className="bn-hung" />
+              <>
+                <Card card="conductor" size="small" className="bn-hung" />
+                <span className="bn-does">{cardLine('conductor', s)}</span>
+              </>
             ) : (
               <span className="bn-head-empty">{s.agents.cards.includes('conductor') ? 'Conductor' : 'Head ring'}</span>
             )}
@@ -168,6 +172,8 @@ export function Strap({ s, h, index, sel, over, dry, onPick, onGrab }: StrapProp
                       />
                     ))}
                     {x.note && <span className="bn-note">{x.note}</span>}
+                    {/* What the card does to speed and money, with the sim's numbers (play-w3f). */}
+                    <span className="bn-does">{cardLine(x.card, s)}</span>
                   </>
                 ) : (
                   <span className="bn-slot">Empty</span>

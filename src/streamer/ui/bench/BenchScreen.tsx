@@ -12,6 +12,8 @@ import { GATES, useScreenKeys } from '../screens/useScreenKeys'
 import { act, useGame } from '../store'
 import { setTypingMode, useTypingMode } from '../windows/terminal/typing'
 import { Card } from './Card'
+import { setupOf, speedLine, typingLine } from './levers'
+import type { Setup } from './levers'
 import { Binder, GoalNote, Gauges, PacePanel, Rail, Receipts, Yesterday, useGauges } from './Panels'
 import { SECTIONS } from './sections'
 import type { BenchSection } from './sections'
@@ -53,6 +55,8 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
   const [at, setAt] = useState<BenchAt>({ harness: 0, sleeve: 0 })
   const [dry, setDry] = useState(0)
   const [carry, setCarry] = useState<Carry | null>(null)
+  // The desk as this bench opened: yesterday's pace was made with it, so a change made here shows as today's.
+  const [from] = useState<Setup>(() => setupOf(s))
   const carryRef = useRef<Carry | null>(null)
   carryRef.current = carry
   const hs = s.agents.harnesses
@@ -169,22 +173,29 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
           ))}
         </nav>
         <span className="bn-gap" />
-        <div className="bn-seg" role="group" aria-label="Typing">
-          <button className={mode === 'type' ? 'on' : ''} onClick={() => setTypingMode('type')}>
-            Type
-          </button>
-          <button className={mode === 'mash' ? 'on' : ''} onClick={() => setTypingMode('mash')}>
-            Mash
-          </button>
+        {/* Each switch says what it does to speed and to money, under it (play-w3f: they said nothing). */}
+        <div className="bn-lever">
+          <div className="bn-seg" role="group" aria-label="Typing">
+            <button className={mode === 'type' ? 'on' : ''} onClick={() => setTypingMode('type')}>
+              Type
+            </button>
+            <button className={mode === 'mash' ? 'on' : ''} onClick={() => setTypingMode('mash')}>
+              Mash
+            </button>
+          </div>
+          <small>{typingLine()}</small>
         </div>
-        <div className="bn-seg fast" role="group" aria-label="Speed">
-          <button className={s.agents.fast ? 'on' : ''} onClick={() => act({ type: 'agents/fast', on: true })}>
-            <Icon name="bolt" size={11} />
-            Fast
-          </button>
-          <button className={s.agents.fast ? '' : 'on'} onClick={() => act({ type: 'agents/fast', on: false })}>
-            Regular
-          </button>
+        <div className="bn-lever">
+          <div className="bn-seg fast" role="group" aria-label="Speed">
+            <button className={s.agents.fast ? 'on' : ''} onClick={() => act({ type: 'agents/fast', on: true })}>
+              <Icon name="bolt" size={11} />
+              Fast
+            </button>
+            <button className={s.agents.fast ? '' : 'on'} onClick={() => act({ type: 'agents/fast', on: false })}>
+              Regular
+            </button>
+          </div>
+          <small>{speedLine()}</small>
         </div>
         <button className="bn-golive" onClick={goLive} aria-disabled={!ready}>
           <span className="dot" />
@@ -195,7 +206,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
 
       <aside className="bn-left">
         <GoalNote s={s} />
-        <PacePanel s={s} />
+        <PacePanel s={s} from={from} />
         <Yesterday s={s} />
       </aside>
 

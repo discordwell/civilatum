@@ -11,7 +11,8 @@ import { newGame, nextDay, playSec, playStream } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { forecast, workBetween } from './pace'
 
-const day = (points: number): BuildDay => ({ points, filed: 0, fixed: 0, stamped: 0, playtests: 0, tierFrom: 1, tierTo: 1 })
+const day = (points: number): BuildDay =>
+  ({ points, filed: 0, fixed: 0, stamped: 0, playtests: 0, tierFrom: 1, tierTo: 1 })
 
 /** Day `n`'s bench, with `points` built and `yesterday` of them made yesterday. */
 function bench(n: number, points: number, yesterday: number): GameState {
@@ -31,7 +32,7 @@ describe('the forecast', () => {
     expect(forecast(s)).toBeNull()
   })
 
-  it('on the bench, paces the rest of the build at yesterday\'s points: 2,000 left at 500 a day is day 4 to day 7', () => {
+  it('on the bench, paces the rest at yesterday\'s points: 2,000 left at 500 a day is days 4 to 7', () => {
     const f = forecast(bench(4, 8000, 500))!
     expect(f.perDay).toBeCloseTo(500)
     expect(f.day).toBe(7) // days 4, 5, 6 and 7
@@ -52,7 +53,7 @@ describe('the forecast', () => {
     expect(f.word).toBe('past')
   })
 
-  it('counts a new project\'s boosted points as the work they took, so a fast first day promises no fast second', () => {
+  it('counts a new project\'s boosted points as the work they took: a fast day 1 promises no fast day 2', () => {
     // 300 points made under the boost took the agents a third of the work of 300 points later on.
     const f = forecast(bench(2, 300, 300))!
     expect(f.perDay).toBeCloseTo(300 / 3)

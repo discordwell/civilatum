@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import { dispatch } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
-import { compile, gauges, grant } from '../../sim/systems/agents'
+import { compile, gauges, grant, workSec } from '../../sim/systems/agents'
 import type { Harness, SlotCard } from '../../sim/systems/agents/types'
 import { buildTo } from '../../sim/systems/build'
 import { giftCredit } from '../../sim/systems/money'
@@ -246,7 +246,7 @@ describe('the bench by mouse', () => {
 
   // Regression (verify-shell-w3e-r1, 2026-12-17): the dry run read BUILD 20 s and BUILD 20 s, then "COOK IT done
   // 50 s", and the gauges "A job 50 s": the 10 s a job averages waiting on a permission prompt was in the total only.
-  it('adds its seconds up to its done line, which is the job the gauges show', () => {
+  it('adds its seconds up to its done line; its stages add up to the job the gauges show and the terminal prints', () => {
     const s = fixtureState('bench')
     s.agents.cards = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor']
     s.agents.strap = 'exo'
@@ -274,7 +274,12 @@ describe('the bench by mouse', () => {
       const total = Number(/^(\d+) s/.exec(done!)![1])
       expect(secs.length, `${code} ${head} ${fast}: ${dry}`).toBeGreaterThan(compile({ ...harness(code), head }).length)
       expect(secs.reduce((a, b) => a + b, 0), `${code} ${head} ${fast}: ${dry}`).toBe(total)
-      expect(html, `${code} ${head} ${fast}`).toContain(`A job ${total} s`)
+      // play-w3f: the gauges said "A job 90 s", the waits included, where the terminal said "80 s". The job is its
+      // work (agents workSec), the stages above the waits; the done line adds the waits.
+      const stages = secs.slice(0, compile({ ...harness(code), head }).length)
+      const work = Math.round(workSec({ ...harness(code), head }, fast))
+      expect(stages.reduce((a, b) => a + b, 0), `${code} ${head} ${fast}: ${dry}`).toBe(work)
+      expect(html, `${code} ${head} ${fast}`).toContain(`A job ${work} s`)
       // Its banners are the terminal's: a job's build stages numbered (verify-shell-w3e-r2).
       if (code === 'BB') expect(dry).toMatch(/BUILD 1\/2 +\d+ s +BUILD 2\/2 +\d+ s/)
     }

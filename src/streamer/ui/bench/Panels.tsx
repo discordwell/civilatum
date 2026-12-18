@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
-import { DAY_RECEIPT, PACE_TEXT } from '../../content/screens'
+import { DAY_RECEIPT, LEVER_TEXT, PACE_TEXT } from '../../content/screens'
 import { STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
@@ -13,16 +13,19 @@ import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { Thumb } from '../live/TopBar'
-import { PROJECT } from '../panes'
 import { amountOf, dayReceipt } from '../receipt'
 import { act, refusedSave } from '../store'
 import type { Refused } from '../store'
 import { Card } from './Card'
+import { advice, capLine, leverLine, setupOf, termsLine, todayLine } from './levers'
+import type { Lever, Setup } from './levers'
 import { forecast, paceDayLine, paceWordText, seasonLine } from './pace'
 import type { BenchSection } from './sections'
 import { CARD_ORDER, cardStatus, goals, jobTime, terminalsTo } from './view'
 
 const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
+const fillIn = (t: string, v: Record<string, string | number>): string =>
+  t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
 const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(5 - n)
 
 /**
@@ -70,11 +73,13 @@ export function GoalNote({ s }: { s: GameState }) {
  * Where the run is heading at yesterday's pace, said against the season (play-w3f: a careful new player made 2% of the
  * game a day for three days and nothing said the pace was behind). Nothing on day 1, which has no yesterday.
  */
-export function PacePanel({ s }: { s: GameState }) {
+export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup }) {
   const f = forecast(s)
   if (!f) return null
   const b = s.build.yesterday
-  const from = b ? Math.max(0, s.build.points - b.points) : s.build.points
+  const was = b ? Math.max(0, s.build.points - b.points) : s.build.points
+  const tip = advice(s, from)
+  const lever = tip?.lever ?? tip?.closest ?? null
   return (
     <section className={`bn-panel bn-pace ${f.word}`} aria-label="The pace" data-pace={f.word}>
       <h2>
@@ -82,11 +87,35 @@ export function PacePanel({ s }: { s: GameState }) {
         <span className="bn-pace-word">{paceWordText(f.word)}</span>
       </h2>
       <p className="bn-pace-day">{paceDayLine(s, f)}</p>
-      {!f.built && <p className="bn-pace-season">{seasonLine()}</p>}
-      <p className="bn-pace-yday">
-        {`Yesterday ${PROJECT} went ${pct(from)} to ${pct(s.build.points)}.`}
+      <p className="bn-pace-season">
+        {!f.built && `${seasonLine()} `}
+        <span>{fillIn(PACE_TEXT.yesterday, { from: pct(was), to: pct(s.build.points) })}</span>
       </p>
+      {tip?.today && (
+        <p className={`bn-pace-today ${tip.today.word}`} data-today={tip.today.word}>
+          {todayLine(tip.today)}
+        </p>
+      )}
+      {lever && (
+        <div className="bn-pace-lever" data-lever={lever.id}>
+          <small>{tip?.lever ? LEVER_TEXT.inside : LEVER_TEXT.closest}</small>
+          <LeverButton lever={lever} />
+        </div>
+      )}
     </section>
+  )
+}
+
+/** The lever to pull: a button that pulls it, or that takes you to its row in the shop. */
+function LeverButton({ lever }: { lever: Lever }) {
+  const pull = (): void => {
+    if (lever.act.length > 0) lever.act.forEach(act)
+    else if (lever.shop) railJump('shop', lever.shop)
+  }
+  return (
+    <button className={`bn-lever-go ${lever.word}`} onClick={pull}>
+      {leverLine(lever)}
+    </button>
   )
 }
 
@@ -226,7 +255,7 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
         </div>
       ))}
       <p className={`bn-job${need > cap ? ' warn' : ''}`}>
-        <span>{`A job ${jobTime(h, g, s.agents.fast).total} s · ${need} of ${cap} agents`}</span>
+        <span>{`A job ${jobTime(h, g, s.agents.fast).work} s · ${need} of ${cap} agents`}</span>
         {fresh && (
           <span className="bn-new">
             {`New project: every point counts ${fresh.boost}× until ${TIERS[1]!.title}, ` +
@@ -311,7 +340,7 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
         <div className="bn-gear">
           <span className="bn-cap">{workerCap(s)}</span>
           <b>Worker cap</b>
-          <small>agents at once</small>
+          <small>{capLine(s)}</small>
         </div>
       </div>
     </section>
@@ -403,6 +432,7 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
               +
             </button>
           </div>
+          <p className="bn-lever-line">{termsLine(s)}</p>
         </section>
         {sections.map(({ name, title, Section }) => (
           <section key={name} className="bn-panel bn-section" data-section={name}>

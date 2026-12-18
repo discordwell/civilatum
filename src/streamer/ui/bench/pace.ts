@@ -49,8 +49,7 @@ export function forecast(s: GameState): Forecast | null {
   const c = s.clock
   const b = s.build
   if (b.published || (c.phase !== 'bench' && c.phase !== 'live' && c.phase !== 'summary')) return null
-  // The share of today's stream behind us: none on the bench, all of it on the summary.
-  const done = c.phase === 'live' ? Math.min(1, c.sec / CLOCK.liveSec) : c.phase === 'summary' ? 1 : 0
+  const done = streamed(s)
   const today = c.phase === 'bench' ? 0 : b.today.points
   const open = b.points - today // build points when today's stream opened
   const y = b.yesterday
@@ -62,18 +61,28 @@ export function forecast(s: GameState): Forecast | null {
   }
   if (span === 0 || (!y && c.sec < FIRST_PACE_SEC && c.phase === 'live')) return null
   const perDay = work / span
-  const left = workBetween(b.points, TOTAL_POINTS)
-  const built = left <= 1e-6
-  // What is left of today's stream is the first part of what is left to build; after the summary, tomorrow is.
-  const rest = 1 - done
-  const day = built
-    ? c.day + (c.phase === 'summary' ? 1 : 0)
-    : perDay <= 1e-6
-      ? null
-      : c.day + Math.max(0, Math.ceil(left / perDay - rest))
-  const word: PaceWord = day === null || day > CLOCK.lastDay ? 'past' : paceOf(day)
-  return { day, word, built, perDay }
+  const day = dayAt(s, perDay)
+  return { day, word: wordOf(day), built: workBetween(b.points, TOTAL_POINTS) <= 1e-6, perDay }
 }
+
+/** The share of today's stream behind us: none on the bench, all of it on the night summary. */
+const streamed = (s: GameState): number =>
+  s.clock.phase === 'live' ? Math.min(1, s.clock.sec / CLOCK.liveSec) : s.clock.phase === 'summary' ? 1 : 0
+
+/**
+ * The stream day the build is all in at `perDay` agents' points a day, from where the run stands now: the rest of
+ * today's stream comes first, and after the summary tomorrow's. Null when the pace builds nothing.
+ */
+export function dayAt(s: GameState, perDay: number): number | null {
+  const c = s.clock
+  const left = workBetween(s.build.points, TOTAL_POINTS)
+  if (left <= 1e-6) return c.day + (c.phase === 'summary' ? 1 : 0)
+  if (perDay <= 1e-6) return null
+  return c.day + Math.max(0, Math.ceil(left / perDay - (1 - streamed(s))))
+}
+
+/** A forecast's word for a day: the clock's early, on time and late, and past the season after its last day. */
+export const wordOf = (day: number | null): PaceWord => (day === null || day > CLOCK.lastDay ? 'past' : paceOf(day))
 
 const fill = (t: string, v: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))

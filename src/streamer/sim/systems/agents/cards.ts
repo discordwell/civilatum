@@ -95,6 +95,14 @@ export function compile(h: Harness): Stage[] {
   return out
 }
 
+/**
+ * A job's work seconds at this speed: its stages' work, before any wait on the player (a permission prompt's answer),
+ * a Judge's redo or a slam. The terminal's start line ("80 s") and the bench's "A job" read this one figure.
+ * Regression (play-w3f): the bench said "A job 90 s", the average waits included, and the terminal "80 s".
+ */
+export const workSec = (h: Harness, fast: boolean): number =>
+  compile(h).reduce((a, st) => a + st.sec, 0) / (fast ? AGENTS.fastSpeed : 1)
+
 /** What a harness needs to run: at least one Builder (harness.md 3). */
 export const runnable = (h: Harness): boolean => compile(h).some((st) => st.kind === 'build')
 

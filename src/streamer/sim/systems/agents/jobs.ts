@@ -40,7 +40,7 @@ import {
 import { KINDS, onAir } from '../desk'
 import { canAfford, charge } from '../money'
 import { tokenPrice, workerCap } from '../upgrades'
-import { RAW, agentShare, cardsInWords, compile } from './cards'
+import { RAW, agentShare, cardsInWords, compile, workSec } from './cards'
 import { AGENTS, STRAPS } from './tuning'
 import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, TermNo, Terminal } from './types'
 import {
@@ -347,7 +347,7 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
     ...featureVars(o.feature),
     n: Math.max(...stages.map((st) => st.agents)),
     cards: cardsInWords(stages),
-    secs: Math.round(stages.reduce((x, st) => x + st.sec, 0) / (a.fast ? T.fastSpeed : 1)),
+    secs: Math.round(workSec(h, a.fast)),
     left: bugsOf(s, o.feature, 'known').length,
   }
   print(t, startReply(s, job.spell, CARD_OF[stages[0]!.kind], vars, t), 'reply')
