@@ -64,6 +64,16 @@ describe('the Roblox window', () => {
     expect(autopilotKey({ code: 'KeyW', key: 'w' }, fixtureState('playtest'))).toBeNull()
   })
 
+  // verify-hands-w3h-r1: a run starts on the Baseplate, whose playtest is an empty plate with no car to drive.
+  it('on the Baseplate: says there is no car yet, not that you drive', () => {
+    const s = newGame(3)
+    goLive(s)
+    expect(s.build.tier).toBe(0)
+    const html = draw(s)
+    expect(html).toContain('An empty plate: no car yet.')
+    expect(html).not.toContain('you drive')
+  })
+
   it('in a playtest: the report key and Stop, and no Play', () => {
     const s = fixtureState('playtest')
     expect(s.build.playtest).not.toBeNull()
