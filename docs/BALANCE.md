@@ -1,6 +1,11 @@
-# Civilatum: balance
+# Balance
 
-This page records the numbers the balance pass settled on, the rules it added, what the balance bot (`src/bot/`)
+This page records the balance of both games: Civilatum's under "Civilatum", and Streamer Mode's under "Streamer Mode",
+at the end. The design and the owner's rules are in `docs/DESIGN.md` and `docs/STREAMER.md`.
+
+## Civilatum
+
+This part records the numbers the balance pass settled on, the rules it added, what the balance bot (`src/bot/`)
 does with them, and what the adversarial playtest that followed found and fixed ("Exploit hunt"). The tables in
 "Results" are from the merged build of round 3, 2026-12-01 (commit `4671a75`): the work laptop's Respond or Archive
 and Slacker, the agents pass (no research clicks, wrong turns and steering, workflows, efficiency) and type mode, which
@@ -12,7 +17,7 @@ neighbours pay"). The before-and-after tables in "After the browser playtest", "
 measured; the two round-3 units each measured on their own branch, before the other merged. The design and the user's
 rules are in `docs/DESIGN.md`.
 
-## Reproduce
+### Reproduce
 
 Each batch below is 30 seeds (1-30) with a 25-day limit and runs in a few seconds on 8 worker threads.
 
@@ -80,7 +85,7 @@ a win and of a loss, with the range in brackets. Then it gives the following:
 - your boss's texts: how many a game, in how many games, the first one's day, by kind, and in how many games one
   put you on a performance improvement plan.
 
-## Results
+### Results
 
 Standard realism, 30 games each, on the merged build of round 3 (2026-12-01, commit `4671a75`). "Won day" is the
 median in-game day of the win, with the range in brackets. The tier numbers count tier 6 as shipping. "Before round 3"
@@ -104,7 +109,7 @@ branch, and where they do not explain a move, the row says the rerun does not is
 | card-sharp | 30 won | 9 (9-10) | - | Realism probe, below. |
 | coin-flip | 30 won | 9 (9-10) | - | Realism probe, below. |
 
-### Realism modes
+#### Realism modes
 
 Real minutes to ship, median of 30:
 
@@ -126,7 +131,7 @@ breach, on day 11. Vibes is still the slowest mode for the expert, 2.4 minutes b
 deck is 140 cards. In 28 of them the agent's own plan is the right answer, so "the agent is always wrong" is no longer
 a way to answer unread.
 
-### Round 3's probes
+#### Round 3's probes
 
 Standard realism, 30 games each. "Earlier / same / later" compares each game with the expert's on the same seed
 (`--json`). Efficiency is the fleet's output per usage unit by day, median of 30.
@@ -150,7 +155,7 @@ and 63.4; the ignorer day 16 and 86.7, now day 16.5 and 90.1. The work unit is t
 these: type mode does not touch the bot, and the scorecards of the nine round-3 profiles are the same line for line
 before and after it merged. Which part of the work unit moved noworkflow a day, the rerun does not isolate.
 
-### One game, day by day
+#### One game, day by day
 
 The expert on seed 1 (`fleet-trace.ts expert 1 10`). "Working" is the mean number of agents working, "limited" the
 mean number out of usage. "Research done" counts the projects finished that day. Money is at bedtime. It ships on day
@@ -179,7 +184,7 @@ stops it at the floor, 20: of the 60 security that day took, skipped meetings to
 emails 10.6 and showing Away 6.6 (the deputy gave 0.3 back). With the floor set to 0 the same trace fires it at 15:12
 (16:39 before round 3: missed mail costs more since Respond or Archive). On day 2 it is fired at 13:49 (12:44 before).
 
-### Against the targets
+#### Against the targets
 
 1. **Pace: met for the expert; for the average on standard and vibes, not on staff.** The targets are the expert on
    about day 9 (8-10) and the average on day 13 to 15.
@@ -304,7 +309,7 @@ emails 10.6 and showing Away 6.6 (the deputy gave 0.3 back). With the floor set 
     - The expert still ships on day 9 (9-10), 1.5 minutes later than before the unit (52.8).
     - Nothing was tuned: the first pass met all three.
 
-## Exploit hunt
+### Exploit hunt
 
 The adversarial playtest after the balance pass reran every table above (each reproduced exactly) and then
 played the expert with one degenerate habit at a time (`Profile.quirks`, probes listed in `src/bot/README.md`).
@@ -351,11 +356,11 @@ sleeping at 5 PM sharp costs 7 days (was 4; see "Results"). A 30-day soak in eac
 non-finite, no timer below zero, every list within its bound, and a game saved on day 4 replays identically from
 the live game's inputs. The soaks and `compute.scenario.test.ts` pass on the build of 2026-11-29.
 
-## After the browser playtest (2026-11-28)
+### After the browser playtest (2026-11-28)
 
 Eight testers played the game in a browser, three teams fixed what they found, and the decision deck was rebuilt.
-Every table on this page was rerun afterwards; the tables below record that rerun. What changed in the rules the
-bots play by:
+Every Civilatum table on this page was rerun afterwards; the tables below record that rerun. What changed in the
+rules the bots play by:
 
 - A phish handed to the deputy is a wrong call (`WORK.email.wrong`), and still uses up a delegation.
 - Every email carries a reply text (decoys for the kinds that want no reply), so sending a reply to the wrong
@@ -389,7 +394,7 @@ Against the tables from before (the lock's "After" column below and the first ed
   average signs in on 11%, 9%, 5% and 2% of its turns to work on days 1 to 4 and never after; the novice on 38%,
   40%, 27% and 5%.
 
-## The lock (user rule, 2026-11-27)
+### The lock (user rule, 2026-11-27)
 
 "The alerts that you get on your work computer are better: they're easier and you don't have to parse anything.
 But [the feed] has the advantage that you don't have to get up and get back in. You don't have to change
@@ -445,7 +450,7 @@ What it shows:
 - When the lock came in, the exploit probes on standard finished as before, to the day; lazy, the probe that stays
   off work longest, shipped in 52.0 minutes against 52.1.
 
-## The neighbours pay (economy pass, 2026-11-29)
+### The neighbours pay (economy pass, 2026-11-29)
 
 (user, 2026-11-28) "it's not stated that he has to care about his neighbors at the beginning but eventually he does
 in order to get more Claude accounts because you're limited and the only way is to get other people."
@@ -542,7 +547,7 @@ The bot plays the new economy (`src/bot/policies.ts`):
   overage for it, and counts itself short once every account is spent. Before, the expert with overage paid about $390
   a night at Closed Beta with half its usage unspent and shipped on day 14.
 
-## The first day and your boss (user, 2026-11-29)
+### The first day and your boss (user, 2026-11-29)
 
 "I think a bit of a grace period on the first day is fine but if you're not doing your job, you get fired. ... maybe
 just for the first day". Then, of the warning: "so let's make the threats less of an unmistakeable thing. When I got
@@ -589,7 +594,7 @@ before (the build of 2026-11-29, commit `c0f2eeb`) and after:
   compounded miss took it past two rungs at once, only the deeper one used to text, and 9 games of 30 had no text
   at 30. Now each rung it passes texts in turn.
 
-## Respond or archive, and Slacker (user, 2026-11-30)
+### Respond or archive, and Slacker (user, 2026-11-30)
 
 "Approve/deny/reply/archive/phish = confusing. Respond or archive." "Emails should have a longer timer and can be
 batched. Office messages should be more noticeable. Maybe like a second tab, 'Slacker'." `docs/DESIGN.md` ("The job")
@@ -636,7 +641,7 @@ before (the build of 2026-11-29) and after:
   for it. It still never ships.
 - **The slacker is fired on day 2**, as the rule wants.
 
-## Prompting like real programming (agents pass, 2026-11-30)
+### Prompting like real programming (agents pass, 2026-11-30)
 
 The owner, after playing the live game: "If you're slamming more prompts into the agent, it doesn't always help. I
 would like it to be more like real-life programming. If you're carefully watching the CoT and prompting a lot you're
@@ -726,7 +731,7 @@ What it costs elsewhere: the ignorer, bound by usage all late game, ships on day
 6 days instead of 4. Staff no longer beats standard for the expert (52.4 against 52.8 minutes; it was 47.6 against
 54.9): steering and cards compete for the same attention, and the bot steers less on staff (33.5 a game against 44).
 
-### Fix round, after the independent check
+#### Fix round, after the independent check
 
 An independent check of the pass found four ways round the rules and one picture that lied. Each is fixed at its
 cause and has a regression test; `.drafts/check/exploits.ts` of the unit measures them (one agent or a fleet, 600 s,
@@ -773,7 +778,7 @@ So "a profile without workflows cannot match the expert's finish day" needs late
 price (cheaper overage or more accounts than the 12 neighbours), an economy change outside this unit. Making
 workflows as efficient as a steered agent would break "less efficient per token".
 
-### Recheck: from Closed Beta, wrong turns come twice as often (2026-12-01)
+#### Recheck: from Closed Beta, wrong turns come twice as often (2026-12-01)
 
 The second check found the workflow target still missed, and that reading of its cause was half right. Usage does
 cap the late game, but a player who steers by hand had a way round attention that workflows could not beat: in
@@ -877,7 +882,7 @@ orchestrator pay most. The ignorer, bound by usage and with no workflows, ships 
 pays 7 days. The average on staff ships on day 17 (was 16; it was 17 before this round). Staff's expert, without the
 workflow research it never used, is within a minute of where it was.
 
-## Hunger sends you out (user, 2026-12-02; the four parts, 2026-12-06)
+### Hunger sends you out (user, 2026-12-02; the four parts, 2026-12-06)
 
 (user, 2026-12-02) "Ideally it's an incentive to explore the world. If you can just buy frozen pizzas at the end of
 the day, it's just an inconvenience." The owner approved four parts (user, 2026-12-06): groceries only at the bodega,
@@ -943,9 +948,9 @@ What it cost the other profiles (standard, 30 seeds, `pnpm bot ... --card`; minu
   a night and then ordered delivery late) but walks for its food, 24 s a day off the laptops (13 before), on a job it
   was already losing. It still never ships.
 
-## Final numbers
+### Final numbers
 
-### The tower (`content/tiers.ts`)
+#### The tower (`content/tiers.ts`)
 
 | Tier | 0 | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
@@ -957,7 +962,7 @@ What it cost the other profiles (standard, 30 seeds, `pnpm bot ... --card`; minu
 Tiers 4 and 5 needed 1250 and 2600 before the economy pass; their usage multiplier was 1. Their wrong-turn multiplier
 was 1 before the recheck of round 3.
 
-### Agents
+#### Agents
 
 | Value | Number |
 |---|---|
@@ -983,7 +988,7 @@ was 1 before the recheck of round 3.
 | Drift floor with the reviewer agent | +0.3 |
 | Long-running usage (`workflowUsageMult`) | x1.4 (was x1.5); Prompt Caching -0.2, Swarm -0.1 |
 
-### Compute (`content/plans.ts`)
+#### Compute (`content/plans.ts`)
 
 | Plan | Pro | Max 5x | Max 20x |
 |---|---|---|---|
@@ -992,7 +997,7 @@ was 1 before the recheck of round 3.
 
 Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max 20x's price per unit.
 
-### Neighbours (`NEIGHBOR_TUNING`, `sim/systems/neighbors`)
+#### Neighbours (`NEIGHBOR_TUNING`, `sim/systems/neighbors`)
 
 | Value | Number |
 |---|---|
@@ -1003,7 +1008,7 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 | Each recruit's demands (`demandEverySec`) | once per 250 s per point of friendship, at least one (was every 100-170 s for all, divided by 1 + 0.25 per recruit past the first) |
 | Gap jitter (`demandJitter`) | ±25% |
 
-### Research (`content/upgrades.ts`)
+#### Research (`content/upgrades.ts`)
 
 - Research is money, then agent work: no clicks (user, 2026-11-30).
 - Token Meter (tier 0, $50, 4 units) shows efficiency. Prompt Caching (tier 3, $230, 62 units) cuts workflow usage.
@@ -1015,7 +1020,7 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 - The orchestrator moved from tier 3 to tier 2.
 - Early access costs $350 and earns $200 a night.
 
-### Money
+#### Money
 
 | Value | Number |
 |---|---|
@@ -1026,7 +1031,7 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 | Bonus for a B | $70 |
 | Wishlist payout | $0.15 a night |
 
-### Food (`ECONOMY`, `sim/systems/economy`; `content/food.ts`; the hunger unit, 2026-12-06)
+#### Food (`ECONOMY`, `sim/systems/economy`; `content/food.ts`; the hunger unit, 2026-12-06)
 
 | Value | Number |
 |---|---|
@@ -1041,7 +1046,7 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 | An errand's food (`AskDef.fed`) | 12 asks of 36, one a person: +25 to +40 |
 | The regulars share (`sharesAt`) | at friendship 2, once a day: Mina +15, Pax +25, Gus +40 |
 
-### Work (`sim/systems/work/tuning.ts`)
+#### Work (`sim/systems/work/tuning.ts`)
 
 | Item | Arrives every | Clock | Right | Wrong | Missed |
 |---|---|---|---|---|---|
@@ -1061,13 +1066,13 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 - Job security starts at 80.
 - A D costs 3 security and an F costs 6.
 
-### The breach (`sim/systems/incident/tuning.ts`)
+#### The breach (`sim/systems/incident/tuning.ts`)
 
 - The meter gains 0.07/s for each compromised system.
 - Each compromised system drains security 0.012/s.
 - The hackers probe 20% faster each day after day 2.
 
-### Feed and job
+#### Feed and job
 
 - Each open issue drags output 2.5%, up to 20%.
 - Commit heat is 0.035 per visible unit, unchanged.
@@ -1075,7 +1080,7 @@ Cloud boxes are $30 a day each. Overage is $0.25 a usage unit, eight times a Max
 - Your boss texts at 60, 45 and 30, and puts you on a performance improvement plan at 20 (`JOB_TUNING.boss`). A rung
   texts again 10 above it; the plan ends at 40. A fall past several rungs texts each, 8 s apart.
 
-## Rule changes
+### Rule changes
 
 These are rules, not just numbers. Each is also written into `docs/DESIGN.md`.
 
@@ -1135,7 +1140,7 @@ These are rules, not just numbers. Each is also written into `docs/DESIGN.md`.
   orchestrator hands it its next ticket, a new pane reading the codebase first; without the orchestrator the agent
   asks for a task.
 
-## The bot, changed
+### The bot, changed
 
 Round 4, the hunger unit (2026-12-06; `src/bot/policies.ts`, `README.md`): the night summary hook it shopped from is
 gone (the night sells nothing). It stocks the fridge at the bodega when the fridge will not last the day: in the
@@ -1186,3 +1191,152 @@ Some profiles were failing for reasons in the bot, which would have misled the t
 - **Mail and Slacker** (2026-11-30). The bot judges Respond or Archive by skill, archives a run of emails in one
   action, and pays an action and a reaction time for every switch between the mail app and Slacker. It no longer
   delegates: the deputy acts on its own.
+
+## Streamer Mode
+
+This part records what Streamer Mode's bot does with the numbers on the build it names, and where those numbers came
+from. The rules are in `docs/STREAMER.md`. Each number sits in a tuning table beside the system that reads it, and
+`docs/STREAMER.md`, section "Where the numbers live", lists the tables. The comment on each value says which measurement
+set it.
+
+### Reproduce
+
+`scripts/balance/streamer-season.ts` plays the bot's profiles through whole seasons, through actions only, and prints a
+row a run, then a row a day for each profile's runs.
+
+```sh
+# The table under "Results": nine profiles, seeds 1 to 10, up to 20 days, no day rows. Up to about 10 s a run, one thread.
+npx tsx scripts/balance/streamer-season.ts 10 best,expert,keys,average,careful,weak,nocode,silent,absent 20 none
+# Every run, with its days, as JSON.
+SEASON_JSON=season.json npx tsx scripts/balance/streamer-season.ts 10 best,expert,keys,average,careful,weak,nocode,silent,absent 20 none
+# Every day of one profile's runs.
+npx tsx scripts/balance/streamer-season.ts 3 keys 20 all
+```
+
+A day's row has how the day ended, the build points in all and those made today, the build, interest, viewers and fans,
+what was earned, the tokens, Gacha Gamblor's net, the upgrades, the balance, the workers running against the cap, the
+seconds a job waited for money, the job starts the balance turned down, the T call-outs, the seconds Claude Auto-Spin
+played, the prompts, the bet, the fans lost to silence, the playtests with the bugs filed and fixed and the features
+stamped, the shares of the stream in fast mode, in a playtest, waiting for agents and typing a prompt, where the money
+came from (subs, donations, gifts and mail), the guests and what was bought.
+
+`scripts/balance/streamer-options.ts` prices each way of running the agents. One terminal is kept busy for a whole
+stream by a profile's own hands, with every harness in Regular and in fast mode, and the script prints the points a
+second and the dollars a point of the jobs the stream finished. Its rule is that no option is beaten on both by another
+the player owns at the same time.
+
+```sh
+npx tsx scripts/balance/streamer-options.ts 41,42,43,44,45,46 average,keys,best 8   # seeds, profiles, worker cap
+```
+
+### What it aims at
+
+- (user, 2026-12-14) "if you are incredibly good, you can get yourself on this super virtuous cycle and just absolutely
+  take off and finish it very quickly."
+- (user, 2026-12-14) "If you're struggling or you make some bad decisions and you run out of money (because, again,
+  money is your primary limit), you have to spend money on Claude tokens."
+- (user, 2026-12-14) "If you're fucking off to vibe code and you're not keeping your audience engaged, you're not going
+  to get a lot of money and you're basically living hand to mouth here."
+- (user, 2026-12-14) "running out of audience interest is much more brutal."
+
+So money limits the player, and the day a run publishes follows from how well it streams. Publishing by `CLOCK.earlyBy`
+is early, and from `CLOCK.lateFrom` it is late. The guest meter aims at about three events in a season for a player on
+pace, about one every second day for a player who never codes, and the first by day 3. Silence must hurt a streamer who
+is silent for minutes and be a rounding error for one who pauses for breath.
+
+### The profiles
+
+A profile is a rough person, not a strategy (`PROFILES` in `src/streamer/sim/bot.ts`). Each one combines how it streams,
+a coding style (`CODE_STYLES`), what it buys on the bench (`SHOPS`) and how it reads mail. The bot reads the state the
+way a player reads the screen, and it has its own dice, so it never moves the game's. A profile with no microphone
+talks through the Say box, and calls out with T while a playtest or Overlock has its keys.
+
+| Profile | Devices | How it plays |
+|---|---|---|
+| `best` | Microphone and camera | The best play the bot has: the expert's stream, talking while it types, every card and upgrade as soon as it pays, fast mode and the biggest swarm while the money holds, a Conductor, Auto-Spin while its hands are busy, and every guest event spent coding. |
+| `expert` | Microphone and camera | Talks most of the time, smiles with swings, reacts fast, keeps the best source on stream, and plays the money safe. |
+| `keys` | None | The engaged keyboard streamer: mashes the Say box, taps = to grin, keeps Gacha Gamblor on stream, puts each playtest on stream while it drives it, and codes in two terminals. |
+| `average` | None | The average keys-only player of the first play-test: talks a little over half the time, answers about half, and goes fast only when the money is plainly there. |
+| `careful` | None | A new player's careful first days: the average player's stream and the keys player's shop, with one terminal in Regular mode all season. |
+| `weak` | None | Streams badly, and codes in fast mode with its biggest swarm whatever its money says. |
+| `nocode` | Microphone and camera | The expert's stream with no code at all. |
+| `silent` | None | Puts code on stream and says nothing. |
+| `absent` | None | Goes live with whatever the desk shows and does nothing. |
+
+### Results
+
+The code of `streamer/main` at `150cbd5` (2026-12-18), seeds 1 to 10, a 20-day season. "Published" is the day of
+publishing, with the number of seeds in brackets. The money and the fans are medians over the ten runs. "Earned" leaves
+out Gacha Gamblor's payouts, and "Tokens" includes gifted credit.
+
+| Profile | Outcomes | Published | Guest events a run | Earned | Tokens | Fans at the end |
+|---|---|---|---|---|---|---|
+| `best` | 10 published early | day 6 (10) | 0 | $514k | $303k | 115k |
+| `expert` | 10 published on time | day 7 (8), day 8 (2) | 1 | $659k | $382k | 149k |
+| `keys` | 7 published on time, 3 late | day 9 (2), day 10 (5), day 11 (3) | 1 | $571k | $365k | 105k |
+| `average` | 10 published late | day 14 (7), day 15 (2), day 16 (1) | 2 | $282k | $249k | 40k |
+| `careful` | 10 ran out of season | - | 4, and 5 on two seeds | $433k | $160k | 47k |
+| `weak` | 4 published late, 6 ran out of season | day 17 (1), day 20 (3) | 3, and 2 on one seed | $279k | $298k | 21k |
+| `nocode` | 10 ran out of season | - | 9 | $5.36M | $0 | 250k |
+| `silent` | 10 ran out of season | - | 0 | $2.9k | $15k | 2.0k |
+| `absent` | 10 lost the channel on day 4 | - | 0 | $2.3k | $0 | 24k |
+
+What the table shows:
+
+- The pace follows how well a run streams. The keys player and the average player code with the same hands
+  (`CODE_STYLES.keys`), and the keys player publishes four days sooner (day 10 against day 14, the medians). Its
+  interest averages 72 over a day, against the average player's 38 (medians of the ten runs).
+- The best profile publishes on day 6 on every seed. The expert plays the money safer and publishes on days 7 and 8.
+- Money limits the weak player. On 9 seeds of 10 it spends more on tokens than it earns, and gifted credit and its
+  starting balance pay the difference. It publishes in 4 of 10. Four more runs finish building VIBESLOP on day 19 or 20
+  and run out of season with 13 or 14 of its 15 features stamped.
+- The careful player never publishes. One terminal in Regular mode reaches 7,500 to 8,200 of VIBESLOP's 10,000 points by
+  day 20, and the season ends with about $200k unspent. The profile models a new player's first days, not a season.
+- A player who never codes builds the biggest channel: fans at the cap, about 470k viewers at the peak and $5.4M earned.
+  It never publishes.
+- Silence never ends a stream. `silent` lives through every day of the season, and its fans fall to the floor
+  (`AUDIENCE.fanFloor`). On day 1 it loses 22% of its starting fans to silence, on every seed.
+- An empty frame does end a stream. `absent` lives through day 1 on its floor and dies on days 2, 3 and 4.
+- The never-coder gets 9 guest events, on days 3, 5, 7 and on to 19. That meets the aim of one about every second day
+  and the first by day 3. A run that codes meets fewer, because it publishes before more come: on pace, the meter fills
+  about every six days. The runs that last the season meet about three or more: the weak player 3, and the careful
+  player 4 or 5.
+
+### Where the numbers came from
+
+Each pass below measured with the season script, or the bot before it, on its own branch. The comment on each value it
+changed has the before and the after, and the unit's notes are in `.drafts/streamer/notes/<label>.md`, outside git.
+
+- **The economy pass** (2026-12-16, `build-economy-w3e`, then `fix-economy-w3e-r1`). Before it, mail was most of an
+  average streamer's money, and a day of tokens cost an expert a small part of what it earned. Subs and donations went
+  up, and so did the price of a worker-second. One builder makes fewer points a second, and a build stage takes longer,
+  so speed comes from more workers. A card run by n workers now makes n^0.7 of one worker's points for n times the
+  money. Under the old falloff, the 16- and 32-worker rungs bought almost nothing. The shop's prices went up with the
+  tokens, the Swarm opens at the first build and the Conductor at the second. `CLOCK.earlyBy` moved to the day the best
+  profile publishes. The files: `money/tuning.ts`, `chat/tuning.ts`, `agents/tuning.ts`, `agents/shop.ts`,
+  `upgrades/tuning.ts` and `clock/tuning.ts`, under `src/streamer/sim/systems/`.
+- **Silence** (2026-12-15, `build-silence-w3c`). The owner's rule replaced a fade that took the talk factor to zero.
+  Fans leave only after `AUDIENCE.silenceFansSec`, at `AUDIENCE.silenceFanRate`. It was tuned so that a pause for breath
+  costs nothing, a minute of silence costs about 1.6% of the fans and a whole silent stream about 22%.
+- **The guest meter** (2026-12-15, `build-events-w3c`, then `verify-events-w3c-r1`). Measured over 20 days with a bot
+  held at a share of the pace, Gacha Gamblor on stream: on pace 3 events, at 90% of it 4, at 60% 6, at 40% 7, and never
+  coding 9. A slower fill had given a player on pace two in 20 days.
+- **Day 1** (`play-w3d`). Interest on day 1 has a floor, and it does not fall under its opening value for a grace at the
+  open (`AUDIENCE.day1Floor`, `AUDIENCE.day1GraceSec`). Before the grace, a new player's empty frame cost half the
+  viewers before they had read what it says.
+- **Fast mode, the first build and day 1's ease** (2026-12-17, `build-tidysim-w3f`, then `fix-tidysim-w3f-r1`). Fast
+  mode was 2.5 times the speed for 5 times the spend a second, and a raw prompt in fast mode was both slower and dearer
+  a point than SWARM IT in Regular. It is now 2 times the speed for 2.5 times the spend (`AGENTS.fastSpeed`,
+  `AGENTS.fastCost`), a quarter more a point. `scripts/balance/streamer-options.ts` showed every step up in price then
+  buys speed. The worker-second went up to keep the pace (`AGENTS.workerSec`). A careful first day ended before the
+  first playable build, so a new project's points now count several times over until CAR GAME (1)
+  (`AGENTS.greenfield`). Day 1's interest fell steeply the moment the grace ended, and now it falls slowly at first
+  (`AUDIENCE.day1EaseSlow`, `AUDIENCE.day1EaseSec`). The profiles with no microphone now call out with T and show their
+  playtests, and `careful` is new.
+
+### Balance tests
+
+A test that bounds one seed's outcome fails whenever another change reshuffles the dice. Assert the direction on every
+seed. Assert a magnitude on the mean over a pool of seeds, with the bound outside the noise you measured.
+`src/streamer/builds/camera.test.ts` is one: it checks every tick of every seed, and it bounds the mean of each seed's
+longest blocked run.
