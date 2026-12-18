@@ -370,8 +370,11 @@ export function railJump(section: string, row?: string): void {
   hit.classList.add('bn-flash')
 }
 
-/** The rail's own top section, the layout to go live with and the terminals, as the jump bar names it. */
-const RAIL_TOP: Pick<BenchSection, 'name' | 'title' | 'badge'> = { name: 'live', title: 'Go live' }
+/**
+ * The rail's own top section, the layout to go live with and the terminals, as the jump bar names it: by the panel with
+ * the + a player comes back for, not "Go live", the red button's name a few centimetres above it (verify-teach-w3g-r1).
+ */
+const RAIL_TOP: Pick<BenchSection, 'name' | 'title' | 'badge'> = { name: 'live', title: 'Terminals' }
 
 /**
  * The rail: the layout to go live with, how many terminals, and the sections other units add. Its foot is a bar that

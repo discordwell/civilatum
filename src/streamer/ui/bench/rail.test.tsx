@@ -18,6 +18,8 @@ describe('the rail', () => {
     const top = scroll.slice(scroll.indexOf(`data-section="${tabs[0]}"`), scroll.indexOf(`data-section="${tabs[1]}"`))
     expect(top).toContain('Go live with')
     expect(top).toContain('Terminals')
-    expect(html).toMatch(/data-jump="live">Go live</)
+    // Named by the panel the player comes back for, never as the red Go live button above it (verify-teach-w3g-r1).
+    expect(html).toMatch(/data-jump="live">Terminals</)
+    expect(html).not.toMatch(/data-jump="[^"]+">Go live</)
   })
 })
