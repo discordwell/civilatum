@@ -1412,6 +1412,9 @@ export const VISIT_TEXT = {
   // (play-w3d defect 4) The replies had no key caps, though chat's asks do: the keyboard's way is the Say box, by its
   // key.
   answerHow: 'Or say their name, or {key} and send the Say line to them',
+  // (play-w3f defect 3) A game holds every key, so T is the way to answer there; in chat it is the Say line.
+  answerHowT: 'T sends the reply marked T. Or say their name',
+  answerHowSay: 'The Say line sends the reply marked ↵. Or say their name',
   left: '{sec} left on the call',
   // (user, 2026-12-15) The meter shows where the buzz meter did, in words for what it now measures: time live, the
   // build behind its pace, and code off the stream.

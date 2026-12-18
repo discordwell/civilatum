@@ -13,12 +13,14 @@ import { CLOCK, clockLabel } from '../../../sim/systems/clock'
 import { rectPx } from '../../../sim/systems/desk'
 import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
+import { handsOnGame } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { StreamAlerts, useStreamAlerts } from '../../desk/Frame'
 import { CALL_PX, alertsBeside, edgeColumn, overGame } from '../../desk/geometry'
 import type { Drawn } from '../../desk/geometry'
 import { fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
+import { keyedReply } from '../../say'
 import { act } from '../../store'
 import { DealLine } from '../inbox/DealLine'
 import { MailIcon } from '../inbox/MailIcon'
@@ -61,6 +63,8 @@ function Line({ s, folded }: { s: GameState; folded: boolean }) {
   if (!line || !line.def.ask) return null
   const g = GUESTS[line.guest]
   const left = Math.max(0, line.until - s.clock.sec)
+  const keys = replyKeys(s)
+  const keyed = keyedReply(line.def.ask.wrong)
   return (
     <div
       className={`sm-call-line${folded ? ' folded' : ''}`}
@@ -77,7 +81,7 @@ function Line({ s, folded }: { s: GameState; folded: boolean }) {
           <span>
             {VISIT_TEXT.answer.replace('{name}', g.id)} · {fmtTimer(left)}
           </span>
-          <kbd>{keyCap('chat')}</kbd>
+          <kbd>{keys.cap}</kbd>
           <i className="chev" aria-hidden="true" />
         </div>
       )}
@@ -88,12 +92,25 @@ function Line({ s, folded }: { s: GameState; folded: boolean }) {
         {line.def.ask.replies.map((r, i) => (
           <button key={i} onClick={() => act({ type: 'guests/answer', id: line.id, option: i as 0 | 1 | 2 })}>
             {r}
+            {i === keyed && <kbd className="sm-key">{keys.cap}</kbd>}
           </button>
         ))}
-        <span className="how">{VISIT_TEXT.answerHow.replace('{key}', keyCap('chat'))}</span>
+        <span className="how">{keys.how}</span>
       </div>
     </div>
   )
+}
+
+/**
+ * The key that sends the keyed reply from where the keys are, and how the card says so (play-w3f defect 3: during a
+ * playtest every key was the build's and the replies were click-only). A game that has the keys: T. Chat: the Say line's
+ * Enter. Anywhere else: the chat key, then the Say line. The other two replies are a click: no key is free for them in
+ * every game and every pane (digits answer chat's asks, a build's stop cards and a terminal's permission prompts).
+ */
+function replyKeys(s: GameState): { cap: string; how: string } {
+  if (handsOnGame(s)) return { cap: 'T', how: VISIT_TEXT.answerHowT }
+  if (s.desk.focus === 'chat') return { cap: '↵', how: VISIT_TEXT.answerHowSay }
+  return { cap: keyCap('chat'), how: VISIT_TEXT.answerHow.replace('{key}', keyCap('chat')) }
 }
 
 /**

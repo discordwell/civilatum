@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { createGame, dispatch } from '../../../sim/core'
 import { fixtureState } from '../../../sim/fixtures'
 import { addPane, rectPx, windowOf } from '../../../sim/systems/desk'
+import { openLine } from '../../../sim/systems/guests'
 import type { DeskState } from '../../../sim/systems/desk/types'
 import { playUntil } from '../../../sim/testkit'
 import type { GameState } from '../../../sim/types'
@@ -161,5 +162,27 @@ describe("the guest's call over the frame", () => {
         if (face && windowOf(s.desk, 'facecam')!.rect.w < s.desk.frame.w) expect(meets(col, face), at).toBe(false)
       }
     }
+  })
+})
+
+// (play-w3f defect 3) During a playtest every key was the build's, T answered no one and the replies were click-only.
+describe("the open line's replies", () => {
+  const replies = (s: GameState): string[] => {
+    loadState(s)
+    const html = renderToStaticMarkup(<CallLayer s={s} />)
+    return [...html.matchAll(/<button>(.*?)<\/button>/g)].map((m) => m[1]!).filter((b) => !b.startsWith('<'))
+  }
+
+  it('mark the one the keys send with their key: T while a game has the keys, the Say line in chat, else the chat key', () => {
+    const s = onCall('fill')
+    const { wrong } = openLine(s)!.def.ask
+    const keyed = wrong === 0 ? 1 : 0
+    const capOn = (bs: string[]) => bs.map((b) => /<kbd class="sm-key">(.*?)<\/kbd>/.exec(b)?.[1] ?? null)
+    dispatch(s, { type: 'desk/show', pane: 'gacha' })
+    expect(capOn(replies(s))).toEqual([0, 1, 2].map((i) => (i === keyed ? 'T' : null)))
+    dispatch(s, { type: 'desk/focus', pane: 'chat' })
+    expect(capOn(replies(s))).toEqual([0, 1, 2].map((i) => (i === keyed ? '↵' : null)))
+    dispatch(s, { type: 'desk/focus', pane: 'term:1' })
+    expect(capOn(replies(s))[keyed]).toMatch(/1$/)
   })
 })

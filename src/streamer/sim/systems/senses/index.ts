@@ -4,6 +4,7 @@
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit, pushSpan, spanShare } from '../../util'
 import { handPlaying } from '../gacha'
+import { openLine } from '../guests'
 import { overlockStatus } from '../overlock'
 import { soundKey } from './sound'
 import { SENSES } from './tuning'
@@ -162,10 +163,13 @@ export const sensesSystem: System = {
         break
       case 'stream/callout': {
         const game = handsOnGame(s)
-        if (!game || !handsPlaying(s)) break
+        // (play-w3f defect 3) With a guest's line open, T is the reply to them: every key is the game's, so it is the
+        // keys player's one way to answer there. A reply is about the line, not the game, so it needs no play.
+        const line = openLine(s)
+        if (!game || (!line && !handsPlaying(s))) break
         const until = now + SENSES.calloutSec
         v.say.airUntil = Math.max(v.say.airUntil, until)
-        emit(s, { type: 'stream/calledOut', game, until })
+        emit(s, line ? { type: 'stream/calledOut', game, until, to: `guest:${line.id}`, line: line.line } : { type: 'stream/calledOut', game, until })
         break
       }
     }
@@ -181,7 +185,8 @@ export const sensesSystem: System = {
  * to people in the chat"; "if you're just sitting around in Overlock or if you're just playing on autopilot, people
  * are just going to be so annoyed". So a call-out is a press each time, never a held key or an idle one: one press is
  * one line of SENSES.calloutSec on the air, from the press, and a press while a line is on the air starts the next
- * from then instead of banking. What it is worth is hearTalk's to say: the same as a Say line's air.
+ * from then instead of banking. What it is worth is hearTalk's to say: the same as a Say line's air. While a guest's
+ * line is open a call-out is the reply to it instead, and answers it (play-w3f defect 3).
  */
 export function handsOnGame(s: GameState): HandsGame | null {
   const p = s.desk.focus

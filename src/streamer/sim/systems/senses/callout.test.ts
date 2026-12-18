@@ -8,7 +8,9 @@ import { createGame, dispatch, drainOutbox, step } from '../../core'
 import { fixtureState } from '../../fixtures'
 import type { GameState } from '../../types'
 import { TICK_SEC } from '../../types'
+import { ROSTER } from '../../../content/mail'
 import { autoPlaying } from '../gacha'
+import { GUESTS_TUNING, startVisit } from '../guests'
 import { overlockHands, playOverlock } from '../overlock/play'
 import { talkShare } from '.'
 import { SENSES, handsOnGame, handsPlaying } from '.'
@@ -215,5 +217,44 @@ describe("the owner's intent: a keys player who plays on stream still has to tal
       expect(mute.interest, `seed ${seed}`).toBeLessThan(talks.interest * 0.75)
       expect(mute.silenceFans).toBeGreaterThan(0)
     }
+  })
+})
+
+// (play-w3f defect 3) With a guest on call during a playtest, every key was the build's, T called out but answered no
+// one, and the call card's replies were click-only: 0 of 3 lines answered, 2 missed.
+describe('T with a guest on call', () => {
+  const onCall = (s: GameState): number => {
+    startVisit(s, { guest: ROSTER[0].id, seconds: 180, credit: 0, interest: 0, workers: 0 })
+    tick(s, GUESTS_TUNING.firstLineSec + 0.2)
+    expect(s.guests.visit?.open).not.toBe(null)
+    return s.guests.visit!.open!.id
+  }
+
+  it('answers the open line from any game that has the keys, playing or not, and is heard', () => {
+    for (const pane of ['roblox', 'overlock', 'gacha'] as const) {
+      const s = live()
+      if (pane === 'roblox') dispatch(s, { type: 'build/playtest' })
+      dispatch(s, pane === 'roblox' ? { type: 'desk/focus', pane } : { type: 'desk/show', pane })
+      expect(handsOnGame(s)).toBe(pane)
+      expect(handsPlaying(s)).toBe(false)
+      const id = onCall(s)
+      drainOutbox(s)
+      dispatch(s, { type: 'stream/callout' })
+      const events = drainOutbox(s)
+      expect(events.find((e) => e.type === 'guests/answered'), pane).toMatchObject({ id, right: true, via: 'keys' })
+      expect(events.find((e) => e.type === 'stream/calledOut'), pane).toMatchObject({ game: pane, to: `guest:${id}` })
+      expect(s.guests.visit!.open).toBe(null)
+      expect(s.senses.say.airUntil).toBeCloseTo(s.clock.sec + SENSES.calloutSec, 6)
+    }
+  })
+
+  it('is a call-out about the game again once the line is answered, and talks only while the hands play', () => {
+    const s = live()
+    dispatch(s, { type: 'desk/show', pane: 'overlock' })
+    onCall(s)
+    dispatch(s, { type: 'stream/callout' })
+    expect(callOut(s)).toBeUndefined() // no line open, nobody playing: says nothing
+    tick(s, 2, playing('overlock'))
+    expect(callOut(s)).toEqual({ type: 'stream/calledOut', game: 'overlock', until: s.clock.sec + SENSES.calloutSec })
   })
 })

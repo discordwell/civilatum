@@ -272,7 +272,8 @@ window, or answer it in the inbox. It has its own short clock, and turning it do
 to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for like half a day.")
 the guest is on a call tile in the frame and in chat. Code on stream beats anything else and stops wearing, token credit
 arrives, more agents may run, and interest jumps. Their lines want answers: say their name or a word of the line, send
-the Say box's reply to them, or click a reply on the call tile. A line left on read cuts the call short. Events never
+the Say box's reply to them, press T while a game has your keys, or click a reply on the call tile. The reply the keys
+send wears their key on the tile: T in a game, ↵ in chat. A line left on read cuts the call short. Events never
 overlap, and the guests take turns, so nobody comes twice before everyone has come.
 
 | Guest | Who | The owner's words |
@@ -358,7 +359,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+Shift+1 to 4 | Apply a layout. |
 | Tab, Shift+Tab | The next or the previous window. |
 | `=`, `-` | Grin or rage. One press holds the face for 8 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
-| T | One call-out line, while Gacha Gamblor, Overlock or a playtest has your keys and you are playing it. |
+| T | One call-out line, while Gacha Gamblor, Overlock or a playtest has your keys and you are playing it. While a guest's line is open there, T answers it instead, playing or not. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: its line goes in the Say box and chat takes your keys. Type or mash it, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
@@ -368,7 +369,8 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there. One press says one
 short line about the game, about as long as a shout, and it never banks. It counts only while your hands play: a ball
 dropped by hand lately, active play in Overlock, or input to the playtest. (user, 2026-12-14) "if you're playing and
-you're engaging and you're responding, you still have to talk and respond to people in the chat".
+you're engaging and you're responding, you still have to talk and respond to people in the chat". With a guest's line
+open, T is your reply to them: it answers the line and goes on the air whether or not your hands play.
 
 The hard way to play is two streams at once. (user, 2026-12-14) "if you're really an expert, the challenge is in talking
 to the audience about [Gacha Gamblor] while typing prompts suggested in the same style into Claude. This is really

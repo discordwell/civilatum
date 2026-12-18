@@ -96,7 +96,9 @@ export type SensesAction =
   | { type: 'stream/say'; keys: number } // keys mashed into the Say box
   | { type: 'stream/sayBack'; to: number } // Backspace, Option+Backspace: the Say line filled only up to `to` chars
   | { type: 'stream/sayEnter'; to?: string } // send the Say line; `to` is a chat message it shouts out (chat matches it)
-  | { type: 'stream/callout' } // T while a game has the keys: one short line about that game (handsOnGame)
+  // T while a game has the keys: one short line about that game (handsOnGame), or, while a guest's line is open, the
+  // reply to it
+  | { type: 'stream/callout' }
   // The playtest took the player's input just now (a drive key while driving, a pack move, a stop card's answer, Enter on
   // the title): the Roblox window sends it about twice a second while they play. Overlock and Gacha Gamblor need none:
   // their reports and hand spins say it.
@@ -106,7 +108,9 @@ export type SensesEvent =
   | { type: 'stream/gesture'; valence: Valence; via: Via } // something that reads as a reaction: a face change, a yell, an exclamation, an emote key
   | { type: 'stream/deadAir' } // 5 s of silence: the "..." bubble (chat waits longer: CHAT.silence)
   | { type: 'stream/said'; chars: number; to?: string } // a Say line went out
-  | { type: 'stream/calledOut'; game: HandsGame; until: number } // a call-out went out; its air runs to clock sec `until`
+  // A call-out went out; its air runs to clock sec `until`. `to` (guest:<line id>) and `line` (its GuestLine id): it is
+  // the reply to a guest's open line, which it answers.
+  | { type: 'stream/calledOut'; game: HandsGame; until: number; to?: string; line?: string }
   | { type: 'stream/words'; words: string[]; final: boolean } // recognized words, for chat to match names and keywords once
   | { type: 'stream/twoTrackFull' } // the two-track combo filled: chat spams "HOW"
   | { type: 'stream/configured'; mic: Mic; camera: boolean } // the senses were switched: the browser side follows
