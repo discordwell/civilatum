@@ -40,9 +40,29 @@ describe('Enter and Backspace in the inbox', () => {
       if (answers.length > 0) {
         expect(['respond', 'accept', 'claim'], d.id).toContain(d.choices[e]!.verb)
         if (b >= 0) expect(e).not.toBe(b)
-      } else expect(e, d.id).toBe(b)
+      } else if (d.choices.every((c) => c.verb === 'archive' || c.decoy)) expect(e, d.id).toBe(b)
+      else expect(e, d.id).toBe(-1)
       if (e >= 0) expect(d.choices[e]!.verb, d.id).not.toBe('click')
     }
+  })
+
+  // verify-teach-w3g-r1: Enter archived the Morse code mail, whose other answer, "Forward to the agents", plays the
+  // "How to escape my owner" moment. Enter archives only a mail with nothing else to do but a trap.
+  it('leave Enter off a mail whose link is an answer, and show no ↵ on it', () => {
+    const morse = MAILS.find((d) => d.id === 'fan-morse')!
+    expect(morse.choices.some((c) => c.verb === 'click' && !c.decoy)).toBe(true)
+    expect(enterChoice(morse)).toBe(-1)
+    const s = opened(morse.id)
+    loadState(s)
+    expect(draw()).not.toContain('<kbd>↵</kbd>')
+    expect(draw()).toMatch(/Archive<kbd>⌫<\/kbd>/)
+    const taken: number[] = []
+    const m = mail(s, morse.id)
+    inboxKey({ code: 'Enter', key: 'Enter' }, s, [m], { openAt: () => {}, take: (c) => void taken.push(c) })
+    expect(taken).toEqual([-1])
+    expect(mail(s, morse.id).state).not.toBe('done')
+    const scam = MAILS.find((d) => d.choices.some((c) => c.verb === 'click' && c.decoy))!
+    expect(scam.choices[enterChoice(scam)]!.verb).toBe('archive')
   })
 
   // play-w3f: 'You were silent for 53 seconds' has only Archive, and Enter, the key every other mail answers with,
