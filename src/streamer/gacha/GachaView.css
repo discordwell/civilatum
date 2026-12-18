@@ -236,6 +236,22 @@
   box-shadow: 0 4px 0 #7d0f55, 0 8px 20px -8px rgba(255, 90, 200, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 .gg-ten small { color: #fff; }
+/* The key that presses a button, while the keys reach the view (GachaView keys). */
+.gg-cap {
+  flex: none;
+  padding: 1px 5px 2px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-stretch: 100%;
+  letter-spacing: 0.02em;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22), 0 1px 0 rgba(0, 0, 0, 0.18);
+}
+.gg-compact .gg-cap { padding: 0 4px 1px; font-size: 9.5px; }
+.gg-large .gg-cap { font-size: 12px; padding: 2px 7px 3px; }
 .gg-auto {
   flex: none;
   gap: 5px;

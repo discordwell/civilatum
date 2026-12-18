@@ -258,8 +258,8 @@ stop's card. On the packing screen, the arrows or W, A, S and D move the item, S
 it, and Enter is done.
 
 **Gacha Gamblor.** Balls drop through pegs into prize bins, and each ball costs the bet. Space spins one ball, X spins
-ten, and [ and ] step the bet. A click on the board spins only when the window already has focus, so a click to focus
-never spends. The board pays back less than it takes, on average. Its odds are dealt from a shuffled deck of tickets, so
+ten, and [ and ] step the bet; while the window has focus, Spin, ×10 and Auto show their keys. A click on the board
+spins only when the window already has focus, so a click to focus never spends. The board pays back less than it takes, on average. Its odds are dealt from a shuffled deck of tickets, so
 each deck's worth of drops holds every bin's exact share. Bigger bets open as your fans grow and stay open. (user,
 2026-12-14) "everyone just kind of loves [Gacha Gamblor] so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the
 shop: Claude drops balls for you, worth less to chat than your own hand, and it stops when money runs low. A toggles it.

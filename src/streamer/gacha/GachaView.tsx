@@ -45,6 +45,11 @@ export interface GachaViewProps {
    */
   ownKeys?: boolean
   /**
+   * The keys reach the view now: Spin, ×10 and Auto wear the caps of the keys that press them (play-first10: Space and
+   * X appeared nowhere). Default: ownKeys. The desk passes its focus, as the inbox shows its keys only while it has them.
+   */
+  keys?: boolean
+  /**
    * What covers the view (the desk's facecam), in its pixels: the logo keeps clear of it. Null when nothing does;
    * left out, the desk's cam corner is assumed (look.md 3: the top-right 228x200 px).
    */
@@ -134,6 +139,7 @@ function newScene(): Scene {
 
 export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function GachaView(props, ref) {
   const { bet, bets, auto, money: wallet, boardSpins = true, ownKeys = true } = props
+  const caps = props.keys ?? ownKeys
   const rootRef = useRef<HTMLDivElement>(null)
   const boardRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -407,7 +413,13 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   // Auto-spin is on and the money is under what it needs: it waits, and says what for (verify:gacha:r1).
   const autoNeeds = props.autoNeeds ?? bet
   const starved = auto === true && wallet !== undefined && wallet < autoNeeds
-  const invite = starved ? `Auto-spin waits for ${money(autoNeeds)}` : boardSpins ? 'Click to drop a ball' : 'Click to play'
+  const invite = starved
+    ? `Auto-spin waits for ${money(autoNeeds)}`
+    : boardSpins
+      ? caps
+        ? 'Space drops a ball'
+        : 'Click to drop a ball'
+      : 'Click to play'
 
   return (
     <div
@@ -478,13 +490,16 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         )}
         <button ref={spinRef} className={`gg-spin${short(1) ? ' gg-short' : ''}`} {...press(() => ask(1))}>
           Spin <small>{refusal?.count === 1 ? refusal.text : money(bet)}</small>
+          {caps && <kbd className="gg-cap">Space</kbd>}
         </button>
         <button ref={tenRef} className={`gg-ten${short(10) ? ' gg-short' : ''}`} aria-label={`Spin ten times for ${money(bet * 10)}`} {...press(() => ask(10))}>
           ×10 {size !== 'compact' && <small>{refusal?.count === 10 ? refusal.text : money(bet * 10)}</small>}
+          {caps && <kbd className="gg-cap">X</kbd>}
         </button>
         {auto !== undefined && (
           <button className={`gg-auto${auto ? ' gg-on' : ''}${starved ? ' gg-short' : ''}`} aria-pressed={auto} {...press(() => props.onAuto?.(!auto))}>
             Auto{auto && <small>{starved ? `Need ${money(autoNeeds)}` : '1/s'}</small>}
+            {caps && <kbd className="gg-cap">A</kbd>}
           </button>
         )}
       </div>
