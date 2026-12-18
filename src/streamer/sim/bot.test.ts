@@ -40,7 +40,9 @@ describe("the owner's intent", () => {
 
   // (user, 2026-12-14) "They will be interested at first because it's novel but that novelty will wear off."
   it('code alone on stream is good early and poor mid-run', () => {
-    const codeOnly = { ...PROFILES.expert, content: 'terminal' } satisfies BotProfile
+    // Code alone: it does not playtest, since a playtest goes on stream while the bot drives it (tidysim-w3f).
+    const code = { ...PROFILES.expert.code, playtest: false }
+    const codeOnly = { ...PROFILES.expert, content: 'terminal', code } satisfies BotProfile
     const gachaOnly = { ...PROFILES.expert, content: 'gacha' } satisfies BotProfile
     const kept: number[] = []
     for (const seed of SEEDS) {
@@ -100,6 +102,38 @@ describe("the owner's intent", () => {
     }
     expect(at.reduce((x, y) => x + y, 0) / at.length).toBeLessThan(240)
   }, 120_000)
+
+  // (user, 2026-12-14) "if you're playing and you're engaging and you're responding, you still have to talk and
+  // respond to people in the chat". Regression (w3e-open keysplay and economy, tidysim-w3f): no bot made the T call-out,
+  // the keys player's mouth while a playtest or Overlock has the keys; the keys bots mashed the Say box there, which a
+  // player cannot reach, and drove their playtests off stream behind Gacha Gamblor.
+  it('a keys player shows its playtests and calls out with T while it drives them and while it plays Overlock', () => {
+    const s = fixtureState('bench', 4) // Flip Lot, its first look not yet played
+    const said: { game: string; on: boolean }[] = []
+    let saidInPlaytest = 0
+    playDay(s, makeBot(PROFILES.keys, 4), (x) => {
+      for (const ev of x.outbox) {
+        if (ev.type === 'stream/calledOut') said.push({ game: ev.game, on: x.audience.share.roblox > 0.3 })
+        if (ev.type === 'stream/said' && x.desk.focus === 'roblox' && x.build.playtest) saidInPlaytest++
+      }
+      x.outbox.length = 0
+    })
+    const inPlaytests = said.filter((x) => x.game === 'roblox')
+    expect(s.build.today.playtests).toBeGreaterThan(0)
+    expect(inPlaytests.length).toBeGreaterThan(5)
+    expect(inPlaytests.every((x) => x.on)).toBe(true) // the playtest is what the stream shows
+    expect(saidInPlaytest).toBe(0)
+
+    // Broke, it plays Overlock (it is free) and calls out there.
+    const broke = fixtureState('bench', 4)
+    const inOverlock: string[] = []
+    playDay(broke, makeBot({ ...PROFILES.keys, code: undefined }, 4), (x) => {
+      x.money.balance = 0
+      for (const ev of x.outbox) if (ev.type === 'stream/calledOut') inOverlock.push(ev.game)
+      x.outbox.length = 0
+    })
+    expect(inOverlock.filter((g) => g === 'overlock').length).toBeGreaterThan(20)
+  }, 60_000)
 
   // (user, 2026-12-14) "Gacha Gamblor costs money." "Every time you can click a lot to be entertaining but it's more
   // expensive." Regression (play-w3d): the bot that never codes kept the $20 bet all season, so the machine cost it

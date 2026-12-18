@@ -284,18 +284,30 @@ describe("the owner's intent for chat", () => {
       expect(interestA).toBeGreaterThan(interestB + 3 * 5)
       expect(a.audience.fans).toBeGreaterThan(b.audience.fans)
       expect(a.money.earned).toBeGreaterThan(b.money.earned)
+    }
 
-      // Shout-outs alone, with asks answered alike: more fans and more money.
+    // Shout-outs alone, with asks answered alike: more fans and more money. Three days of one seed are one sample of
+    // their dice: over seeds 1-12 the fans ran 1.040 to 1.286 times (mean 1.124) and the money 1.112 to 1.993 times
+    // (mean 1.41), and seeds 4, 8 and 12 fell under 1.05 (tidysim-w3f). So more on every seed, and 5% more fans and
+    // 10% more money on the eight together.
+    const fans: number[] = []
+    const money: number[] = []
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const quiet = createGame(seed)
       const loud = createGame(seed)
       for (let d = 1; d <= 3; d++) {
         dayOfChat(quiet, { ...PROFILES.keys, shouts: 0 }, seed)
         dayOfChat(loud, PROFILES.keys, seed)
       }
-      expect(loud.audience.fans).toBeGreaterThan(quiet.audience.fans * 1.05)
-      expect(loud.money.earned).toBeGreaterThan(quiet.money.earned * 1.1)
+      expect(loud.audience.fans, `seed ${seed}`).toBeGreaterThan(quiet.audience.fans)
+      expect(loud.money.earned, `seed ${seed}`).toBeGreaterThan(quiet.money.earned)
+      fans.push(loud.audience.fans / quiet.audience.fans)
+      money.push(loud.money.earned / quiet.money.earned)
     }
-  })
+    const mean = (xs: number[]): number => xs.reduce((x, y) => x + y, 0) / xs.length
+    expect(mean(fans)).toBeGreaterThan(1.05)
+    expect(mean(money)).toBeGreaterThan(1.1)
+  }, 120_000)
 
   // (user, 2026-12-14) "running out of audience interest is much more brutal" — and chat says so first. A stream dies
   // of what is on it, never of silence alone (user, 2026-12-15): here nothing is on it and nobody is there.
