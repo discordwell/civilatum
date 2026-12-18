@@ -230,8 +230,9 @@ joins claude 1's window as its front tab when the layout has no room for it, so 
 
 **The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
-HUD, so it never passes for a playtest. A playtest that ends leaves its report there, headed "Playtest over". **Play**
-(Enter) starts a playtest: the current build with exactly the
+HUD, so it never passes for a playtest; a line over the Play button says Enter starts a playtest, and flashes when
+W, A, S, D or an arrow is pressed there. A playtest that ends leaves its report there, headed "Playtest over".
+**Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug. Words report one too: say what broke, or "bug", and while chat has your keys the
 Say box offers a line that names the bug on screen. Words you say are timed from when you said them, not from when the

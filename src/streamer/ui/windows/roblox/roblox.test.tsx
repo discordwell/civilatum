@@ -10,7 +10,7 @@ import type { GameEvent, GameState } from '../../../sim/types'
 import { ProjectMeter } from '../../live/ProjectMeter'
 import { liveKey } from '../../keys'
 import { loadState } from '../../store'
-import RobloxBody, { playtestHasKeys } from './body'
+import RobloxBody, { autopilotKey, playtestHasKeys } from './body'
 import { NEWS_SEC, lastReport, onBuildEvent } from './events'
 
 const draw = (s: GameState, w = 7, h = 5): string => {
@@ -52,6 +52,16 @@ describe('the Roblox window', () => {
     for (const live of ['bv-exit-dist', 'm from home', 'rear cam', 'bv-exit-family', 'bv-exit-gauges']) expect(idle).not.toContain(live)
     const playing = draw(fixtureState('playtest'))
     expect(playing).not.toContain('AUTOPILOT')
+  })
+
+  // play-first10: on autopilot W does nothing until Enter, and nothing said so; a player held W, A and D for 28 s.
+  it('on autopilot: says Enter starts a playtest, and a drive key answers with that line', () => {
+    const s = fixtureState('lateRun')
+    s.build.playtest = null
+    expect(draw(s)).toMatch(/<kbd class="sm-key">↵<\/kbd> starts a playtest: you drive\./)
+    for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp']) expect(autopilotKey({ code, key: code }, s)).toBe('how')
+    expect(autopilotKey({ code: 'Enter', key: 'Enter' }, s)).toBe('play')
+    expect(autopilotKey({ code: 'KeyW', key: 'w' }, fixtureState('playtest'))).toBeNull()
   })
 
   it('in a playtest: the report key and Stop, and no Play', () => {
