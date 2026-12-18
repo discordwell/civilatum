@@ -55,6 +55,9 @@ closed.
 The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
 that was running. Your microphone and camera stay off until you turn them on again.
 
+The game has no link back to the front screen. To switch games, press the browser's Back button, or open the site's
+address without `?game=streamer`. Your run is saved as it would be for a closed tab.
+
 A run ends one of three ways. The ending screen shows the score and the run's numbers, and Enter starts a new run.
 
 - **Published.** You pressed **Publish** in the Roblox window. The ending reads the day as early, on time or late, and a

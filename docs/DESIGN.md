@@ -17,6 +17,8 @@ Coding and you can choose between Civilatum and Streamer Mode, which is what we'
 - 1 or Left picks Civilatum, 2 or Right picks Streamer Mode, and Enter opens the picked game. Pointing at a card or
   focusing it picks it, and a click opens it. Keys do nothing for the screen's first 600 ms.
 - The pick is kept in `localStorage` under `legends/game`. A first visit picks Streamer Mode.
+- Neither game links back to the front screen. The browser's Back button returns to it from a game opened there, and
+  the site's address with no query always shows it.
 - There is no footer line (user, 2026-12-15: "we don't need the footer"). Civilatum's own title screen keeps its line,
   "A parody. Everyone in it is fictional."
 
