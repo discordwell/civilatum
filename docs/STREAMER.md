@@ -194,7 +194,9 @@ Sending into a busy terminal slams it: the agent re-reads for a while, billing a
 terminal and can open more on the bench, up to four.
 
 **The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
-playtest it drives the build on autopilot. **Play** (Enter) starts a playtest: the current build with exactly the
+playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
+HUD, so it never passes for a playtest. A playtest that ends leaves its report there, headed "Playtest over". **Play**
+(Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug. Esc stops. When VIBESLOP is fully built, **Publish** waits beside **Play**.
 

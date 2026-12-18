@@ -25,7 +25,8 @@ installBuildEvents()
 
 /**
  * The build playing itself between playtests: no bugs on (they show only when you play), a new drive each time, from
- * the road (its packing panel sat under the report and the dock, text poking out: play-w3d).
+ * the road (its packing panel sat under the report and the dock, text poking out: play-w3d), drawn as a demo with none
+ * of a live run's HUD, so a playtest that ended reads as over (play-w3f defect 6).
  */
 function Idle({ s }: { s: GameState }) {
   const [run, setRun] = useState(0)
@@ -33,7 +34,7 @@ function Idle({ s }: { s: GameState }) {
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [] }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
-      <BuildView input={input} bot onTheRoad keys={false} onReport={() => setRun((r) => r + 1)} />
+      <BuildView input={input} bot demo onTheRoad keys={false} onReport={() => setRun((r) => r + 1)} />
     </div>
   )
 }
@@ -163,7 +164,7 @@ function Report({ r }: { r: Filed }) {
   return (
     <section className="rb-report" aria-label="Playtest report">
       <header>
-        Playtest report
+        Playtest over
         <button aria-label="Close" onClick={closeReport}>
           ×
         </button>

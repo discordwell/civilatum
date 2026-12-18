@@ -42,6 +42,40 @@
   pointer-events: none;
   font-size: var(--u);
 }
+
+/* A demo, not a playtest: the picture drained of colour under one tag where the build's readout would be, and no HUD,
+   so it cannot pass for a run that counts (play-w3f defect 6). */
+.bv-demo .bv-canvas {
+  filter: saturate(0.35) brightness(0.78);
+  cursor: default;
+}
+.bv-demo-tag {
+  position: absolute;
+  left: 3cqh;
+  top: 3cqh;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  padding: 0.45em 0.8em 0.5em;
+  border-radius: 8px;
+  font-size: calc(var(--u) * 1.15);
+  line-height: 1.05;
+  color: #fff;
+  background: rgba(10, 14, 18, 0.82);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+.bv-demo-tag b {
+  font-weight: 900;
+  font-stretch: 115%;
+  letter-spacing: 0.14em;
+}
+.bv-demo-tag small {
+  font-size: calc(var(--u) * 0.85);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: #c8d2dc;
+}
 .bv-hud button {
   pointer-events: auto;
 }

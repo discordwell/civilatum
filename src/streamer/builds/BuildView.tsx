@@ -44,6 +44,12 @@ export interface BuildViewProps {
    * autopilot between playtests, whose packing panel sat under the window's own report and dock.
    */
   onTheRoad?: boolean
+  /**
+   * A demo, not a playtest (the Roblox window between playtests): the picture drives on, desaturated, under an AUTOPILOT
+   * tag, and none of the run's HUD or its rear cam is drawn. Read once, when the view starts. (play-w3f defect 6: after a playtest ended, the autopilot drove on under
+   * the live HUD, distance and timer running, and the player steered on for a minute believing it was the playtest.)
+   */
+  demo?: boolean
   /** The stream is paused: the drive stands still, takes no key or click, and tells the stream nothing meanwhile. */
   paused?: boolean
   /**
@@ -95,7 +101,7 @@ function screenOf(canvas: HTMLCanvasElement, facecam: Cover | null): Screen {
 
 export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function BuildView(props, ref) {
   const { input, onReport, onMoments, onPlayed, keys = true, bot = false, cover = null, onTheRoad = false } = props
-  const { paused = false, from = null } = props
+  const { paused = false, from = null, demo = false } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stateRef = useRef<DriveState | null>(null)
   const begin = (): DriveState =>
@@ -121,7 +127,8 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     const canvas = canvasRef.current!
     const s = begin()
     stateRef.current = s
-    const renderer: Renderer | null = createGlRenderer(canvas)
+    // A demo draws no rear cam: its mirror is a live run's (and the second pass costs a frame's GPU time for nothing).
+    const renderer: Renderer | null = createGlRenderer(canvas, { mirror: !demo })
     setNoGl(renderer === null)
     const held = new Set<string>()
     const edges = edgesRef.current
@@ -251,9 +258,16 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
 
   const s = stateRef.current
   return (
-    <div className={`bv bv-${s.build}`} data-phase={s.phase}>
+    <div className={`bv bv-${s.build}${demo ? ' bv-demo' : ''}`} data-phase={s.phase}>
       <canvas ref={canvasRef} className="bv-canvas" />
-      <Hud s={s} camera={cameraRef.current} canvas={canvasRef.current} onChoice={(c) => (edgesRef.current.choice = c)} />
+      {demo ? (
+        <div className="bv-demo-tag">
+          <b>AUTOPILOT</b>
+          <small>Not a playtest</small>
+        </div>
+      ) : (
+        <Hud s={s} camera={cameraRef.current} canvas={canvasRef.current} onChoice={(c) => (edgesRef.current.choice = c)} />
+      )}
       {noGl && <p className="bv-nogl">This browser cannot draw the game (no WebGL2). The playtest still runs.</p>}
     </div>
   )
