@@ -290,7 +290,8 @@ on you:
 
 The **Say box** is chat's bottom row and your mouth without a microphone. While chat has focus, mashed letters fill a
 line in xQc's voice about what is on stream, and Enter says it. Before the first key the box shows that line after
-"Any key types:", since your own words are not what it says. Each character buys a moment of talk.
+"Any key types:", since your own words are not what it says. While an ad read is talked, the line is the
+sponsor's slogan. Each character buys a moment of talk.
 
 **The inbox** (`Inbox`, `xqc@gmail.com`). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
 Down move through the list, letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On

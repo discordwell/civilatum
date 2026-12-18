@@ -8,7 +8,7 @@
 // T sends the same reply the box would.
 import { useSyncExternalStore } from 'react'
 import { CALLOUT_LINES, SAY_LINES, SHOUTOUT_SAY } from '../content/chat'
-import { GUEST_PARTS } from '../content/mail'
+import { GUEST_PARTS, MAIL_BY_ID } from '../content/mail'
 import type { GuestLine } from '../content/mail'
 import type { SayScene } from '../content/chat'
 import type { Source } from '../sim/systems/desk/types'
@@ -47,7 +47,7 @@ export function sayScene(s: GameState): SayScene {
 let index = 0
 let scene: SayScene = 'empty' // the scene the last key was mashed in
 let current: SayLine | null = null // the scene's line being mashed: it holds still until Enter, whatever goes on air
-let prefilled: SayLine | null = null // a line the player asked for: a shout-out, an ad read's slogan
+let prefilled: SayLine | null = null // a line the player asked for: a shout-out
 let ver = 0
 const subs = new Set<() => void>()
 function changed(): void {
@@ -84,6 +84,17 @@ function guestReply(s: GameState): SayLine | null {
 
 /** Which of a guest line's three replies the keys send (the Say box, and T in a game): the first that reads it right. */
 export const keyedReply = (wrong: 0 | 1 | 2): 0 | 1 | 2 => (wrong === 0 ? 1 : 0)
+
+/**
+ * The slogan of the ad read being talked, while it is (the sim's deal.reading). Read from the sim each time, as a
+ * guest's reply is: verify-hands-w3h-r2 found that after a typed pass that did not finish the read, the box offered an
+ * ordinary line while the deal's tag still said "type it, then ↵".
+ */
+function sloganUp(s: GameState): SayLine | null {
+  const read = s.inbox.deals.find((d) => d.kind === 'adRead' && d.reading)
+  const slogan = read && MAIL_BY_ID[read.def]?.slogan
+  return slogan ? { text: slogan.slice(0, SENSES.sayMaxChars) } : null
+}
 
 const replyText = (def: GuestLine): string => def.ask.replies[keyedReply(def.ask.wrong)]!.slice(0, SENSES.sayMaxChars)
 
@@ -123,12 +134,13 @@ export const lastSaid = (s: GameState): string | null =>
   sent && sent.day === s.clock.day && Math.abs(s.clock.sec - sent.sec) <= 0.5 ? sent.text : null
 
 /**
- * The line the Say box is filling now: a shout-out or slogan the player asked for, the line being mashed, the reply
- * to a guest's open line, the report of a bug on screen in a playtest, or the next one about what is on stream.
+ * The line the Say box is filling now: a shout-out the player asked for, the line being mashed, the reply to a guest's
+ * open line, the slogan of the ad read being talked, the report of a bug on screen in a playtest, or the next one about
+ * what is on stream.
  */
 export function sayLine(s?: GameState): SayLine {
   const held = s && s.senses.say.chars === 0 ? null : current // a line is being mashed only while some of it is
-  return shoutUp(s) ?? held ?? (s && guestReply(s)) ?? bugLine ?? lineOf(s ? sayScene(s) : scene)
+  return shoutUp(s) ?? held ?? (s && (guestReply(s) ?? sloganUp(s))) ?? bugLine ?? lineOf(s ? sayScene(s) : scene)
 }
 
 /** A shout-out's line for a rainbow name, in turn: "yo quietwaffle, welcome in brother". */

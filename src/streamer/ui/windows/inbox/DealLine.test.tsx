@@ -7,7 +7,9 @@ import { deliver } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { TICK_SEC } from '../../../sim/types'
 import { shellKey } from '../../keys'
-import { DealLine } from './DealLine'
+import { sayKey, sayLine } from '../../say'
+import { loadState } from '../../store'
+import { DealLine, startAdRead } from './DealLine'
 
 /** Live, a sponsor's mail taken: its deal is on. */
 function dealOn(def: string): GameState {
@@ -53,6 +55,26 @@ describe("a deal's tag", () => {
     dispatch(s, { type: 'stream/emote', expr: 'happy' })
     step(s, TICK_SEC)
     expect(tag(s)).toContain('Smiling')
+  })
+})
+
+// verify-hands-w3h-r2: the slogan went into the Say box once, at the click; after a typed pass that did not finish the
+// read, the box offered an ordinary line while the tag still said "type it, then ↵".
+describe('the Say box during an ad read', () => {
+  it('offers the slogan for as long as the read is talked, a pass after a pass', () => {
+    const s = dealOn('juicer-energy')
+    const slogan = MAIL_BY_ID['juicer-energy']!.slogan!
+    loadState(s)
+    dispatch(s, { type: 'desk/focus', pane: 'chat' })
+    expect(sayLine(s).text).not.toBe(slogan)
+    startAdRead()
+    expect(sayLine(s).text).toBe(slogan)
+    for (const key of ['a', 'a', 'Enter']) for (const a of sayKey(key, s) ?? []) dispatch(s, a)
+    step(s, TICK_SEC)
+    const read = s.inbox.deals[0]!
+    expect(read.kind === 'adRead' && read.reading && read.progress < 1).toBe(true)
+    expect(s.senses.say.chars).toBe(0)
+    expect(sayLine(s).text).toBe(slogan)
   })
 })
 

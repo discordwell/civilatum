@@ -10,7 +10,6 @@ import type { PaneId } from '../../../sim/systems/desk/types'
 import { zoneToMeet } from '../../desk/AirHint'
 import { fmtMoney, fmtTimer } from '../../format'
 import { altCap, keyCap } from '../../KeyCap'
-import { prefillSay } from '../../say'
 import { act } from '../../store'
 
 export const SOURCE_NAME: Record<DealSource, string> = {
@@ -20,10 +19,8 @@ export const SOURCE_NAME: Record<DealSource, string> = {
   roblox: 'The game',
 }
 
-/** Start the ad read, and put its line in the Say box for a player who talks by keys. */
-export function startAdRead(s: GameState, deal: Extract<Deal, { kind: 'adRead' }>): void {
-  const slogan = MAIL_BY_ID[deal.def]!.slogan
-  if (slogan && s.senses.say.chars === 0) prefillSay(slogan)
+/** Start the ad read. While it is talked, the Say box offers its slogan (say.ts) to a player who talks by keys. */
+export function startAdRead(): void {
   act({ type: 'inbox/adRead' })
 }
 
@@ -104,7 +101,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
       <span
         className={`sm-deal${live ? ' go' : ''}`}
         data-deal="adRead"
-        onClick={live ? () => startAdRead(s, deal) : undefined}
+        onClick={live ? startAdRead : undefined}
         title={live ? `Talk it for ${INBOX.adReadSec} s` : undefined}
       >
         <span className="what">
