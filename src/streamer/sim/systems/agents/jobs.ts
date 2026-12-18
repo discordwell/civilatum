@@ -304,10 +304,13 @@ function cannotStart(s: GameState, job: Job, need: number): { line: string; shor
   const have = s.money.balance + s.money.credit
   const fast = s.agents.fast
   const n = agentsFor(s, job.stages[0]!)
+  // Each option at the price it has now: in a guest's rush fast mode costs what Regular does, so Regular starts
+  // nothing fast mode cannot. Regression (verify-money-w3g-r1): during the rush the line offered "Regular mode starts
+  // it for $119" for a start that Regular refused again at $297.
   const lone = (inFast: boolean): number =>
-    T.rate.build * T.workerSec * (inFast ? T.fastCost : 1) * tokenPrice(s) * T.startGuardSec
+    T.rate.build * T.workerSec * fastPrice(s, inFast) * tokenPrice(s) * T.startGuardSec
   const options: [boolean, string, string, number][] = [
-    [fast, 'Regular mode starts it for', 'Regular', need / T.fastCost],
+    [fast, 'Regular mode starts it for', 'Regular', need / fastPrice(s, fast)],
     [n > 1, 'One agent (RAW) starts for', 'RAW', lone(fast)],
     [fast && n > 1, 'One agent (RAW) in Regular mode starts for', 'RAW, Regular', lone(false)],
   ]

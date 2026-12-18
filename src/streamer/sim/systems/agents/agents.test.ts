@@ -465,6 +465,44 @@ describe('money', () => {
     expect(t.job).not.toBeNull() // Regular mode, as it said
   })
 
+  // Regression (verify-money-w3g-r1): during a guest's rush fast mode costs what Regular does, and a refused fast start
+  // said "Regular mode starts it for $119" for a start that Regular then refused again at $297.
+  it("during a guest's rush a refused start offers only a change that would start it", () => {
+    for (const harnessed of [false, true]) {
+      const s = newGame(3)
+      if (harnessed) equip(s, ['CRANK IT'], 16)
+      goLive(s)
+      act(s, { type: 'agents/fast', on: true })
+      startVisit(s, { guest: 'trq212', seconds: 180, credit: 0, interest: 0, workers: 8 })
+      const t = s.agents.terminals[0]!
+      for (const balance of [50, 150, 300, 600, 1_200, 2_400]) {
+        act(s, { type: 'agents/fast', on: true })
+        s.money.balance = balance
+        prompt(s)
+        if (t.job) {
+          t.job = null
+          continue
+        }
+        const line = t.lines.at(-1)!.text
+        const offer = /(Regular mode|One agent \(RAW\)|One agent \(RAW\) in Regular mode) starts (?:it )?for \$([\d,]+)\./
+        const m = offer.exec(line)
+        if (!m) continue
+        expect(Number(m[2]!.replace(/,/g, '')), line).toBeLessThanOrEqual(balance)
+        if (m[1] === 'Regular mode') {
+          act(s, { type: 'agents/fast', on: false })
+          prompt(s)
+          expect(t.job, `${line} (then Regular)`).not.toBeNull()
+          t.job = null
+        }
+      }
+      // The rush prices fast mode at Regular's rate, so Regular is never the cheaper way in.
+      s.money.balance = 150
+      act(s, { type: 'agents/fast', on: true })
+      prompt(s)
+      expect(t.lines.at(-1)!.text).not.toMatch(/Regular mode starts/)
+    }
+  })
+
   it('a job needs 10 s of its burn to start; at $0 running jobs stall and resume when money comes back', () => {
     const s = newGame()
     goLive(s)
