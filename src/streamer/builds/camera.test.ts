@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest'
 import { botInput } from './bot'
 import { DT } from './core'
-import { step } from './engine'
+import { createDrive, step } from './engine'
 import { qYaw, rotate, sub, type Quat, type Vec3 } from './math'
+import { pictureCamera } from './picture'
 import { startPlaytest } from './playtest'
 import { STRIDE, buildScene, type Scene } from './render/scene'
+import { gateHeight, gatePosts } from './shapes'
 import type { Tier } from './types'
 
 // What the chase camera shows: the car, not the back of whatever stands between them.
@@ -106,4 +108,56 @@ it('looks down past a car that gravity let go of, at the lot it floats over', ()
   const cam = buildScene(s, s.t).camera
   const look = sub(cam.target, cam.eye)
   expect(-look[1] / Math.hypot(look[0], look[2])).toBeGreaterThan(1)
+})
+
+// verify-builds2-w3e-r2: on Flip Lot (seed 42, 12 s) the chase camera sat behind a gate's post, which filled the middle
+// third of the picture, and later in the drive inside one: the camera's pull-in did not know the posts were solid.
+it("keeps Flip Lot's camera out of the gates' posts, and a post between it and the car only for a moment", () => {
+  const post = 0.3 // a post's half width (shapes.ts gatePosts)
+  let blocked = 0
+  let longest = 0
+  const seeds = Array.from({ length: 16 }, (_, i) => i + 1)
+  for (const seed of seeds) {
+    const s = createDrive('flipLot', seed, [])
+    s.screen = { w: 818, h: 480, covers: [] }
+    const posts: Vec3[] = []
+    for (const g of s.gates) gatePosts(g, gateHeight(true), [0, 0, 0], (c) => posts.push(c))
+    let run = 0
+    for (let i = 0; i < 60 / DT && s.phase !== 'over'; i++) {
+      step(s, botInput(s))
+      if (s.phase !== 'drive') continue
+      const eye = pictureCamera(s).eye
+      const car = s.car.pos
+      let between = false
+      for (const p of posts) {
+        const g = s.gates.find((x) => Math.hypot(x.x - p[0], x.z - p[2]) <= x.width / 2 + 0.01)!
+        const q: Quat = qYaw(-g.yaw)
+        const e = rotate(q, sub(eye, p))
+        const c = rotate(q, sub(car, p))
+        expect(Math.abs(e[0]) < post && Math.abs(e[2]) < post && eye[1] < gateHeight(true), `seed ${seed} at ${s.t.toFixed(2)} s: the eye in a post`).toBe(false)
+        // The sight line from the eye to the car crosses the post's square in plan, below its top.
+        let t0 = 0
+        let t1 = 1
+        for (const k of [0, 2] as const) {
+          const d = c[k]! - e[k]!
+          if (Math.abs(d) < 1e-9) {
+            if (Math.abs(e[k]!) > post) t0 = 2
+            continue
+          }
+          const ta = (-post - e[k]!) / d
+          const tb = (post - e[k]!) / d
+          t0 = Math.max(t0, Math.min(ta, tb))
+          t1 = Math.min(t1, Math.max(ta, tb))
+        }
+        if (t0 <= t1 && t0 < 1 && eye[1] + (car[1] - eye[1]) * t0 < gateHeight(true)) between = true
+      }
+      if (between) blocked++
+      run = between ? run + 1 : 0
+      longest = Math.max(longest, run)
+    }
+  }
+  // Measured over these 16 seeds: before, 30 ticks at most in a row and 31 a seed on average; now 8 and 8, only where
+  // the car itself scrapes a post.
+  expect(longest).toBeLessThanOrEqual(15)
+  expect(blocked / seeds.length).toBeLessThan(18)
 })

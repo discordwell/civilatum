@@ -1,7 +1,7 @@
 import { chaseAim, hasRearCam, underWater, type Camera } from './camera'
 import { configOf, floorGone, has, on } from './core'
 import { add, cross, len, lerp, lerp3, norm, rotate, scale, sub, type Quat, type Vec3 } from './math'
-import { carShapes, cloudShapes, propShapes, rampShapes, type Emit, type MarkTag } from './shapes'
+import { carShapes, cloudShapes, gateHeight, gatePosts, propShapes, rampShapes, type Emit, type MarkTag } from './shapes'
 import type { Cover, DriveState, Screen, WorldKind } from './types'
 import { LOT, PLATE, WATER_Y, riverDepth, roadX, terrainHeight } from './world'
 
@@ -296,10 +296,34 @@ function armCamera(s: DriveState): Camera {
 export function pictureCamera(s: DriveState): Camera {
   const cam = armCamera(s)
   // With cameraStuck the camera is bolted to the spawn, and seeing the car drive off behind things is the joke.
-  if (!has(s, 'car') || on(s, 'cameraStuck') || s.view.reach >= 1) return cam
+  if (!has(s, 'car') || on(s, 'cameraStuck')) return cam
   const focus = add(s.car.pos, [0, 0.5, 0])
   const arm = sub(cam.eye, focus)
-  return len(arm) < CLOSEST ? cam : { ...cam, eye: add(focus, scale(arm, s.view.reach)) }
+  const eye = s.view.reach >= 1 || len(arm) < CLOSEST ? cam.eye : add(focus, scale(arm, s.view.reach))
+  return { ...cam, eye: s.phase === 'drive' ? outOfPosts(s, eye) : eye }
+}
+
+/** How near a gate post's middle the eye may come, in plan: its corner, and the clearance. */
+const POST_REACH = 0.3 * Math.SQRT2 + CLEARANCE
+
+/**
+ * The eye pushed sideways out of any gate post it stands in or against: a car that scrapes a post brings the camera,
+ * at its shortest arm, through it (verify-builds2-w3e-r2: on Flip Lot the camera sat behind and in a gate's post).
+ */
+function outOfPosts(s: DriveState, eye: Vec3): Vec3 {
+  const height = gateHeight(configOf(s).world === 'lot')
+  const posts: Vec3[] = []
+  for (const g of s.gates) if (Math.hypot(g.x - eye[0], g.z - eye[2]) < g.width) gatePosts(g, height, [0, 0, 0], (c) => posts.push(c))
+  let out = eye
+  for (const p of posts) {
+    const dx = out[0] - p[0]
+    const dz = out[2] - p[2]
+    const d = Math.hypot(dx, dz)
+    if (out[1] >= height || d >= POST_REACH) continue
+    const k = POST_REACH / Math.max(d, 1e-6)
+    out = d > 1e-6 ? [p[0] + dx * k, out[1], p[2] + dz * k] : [p[0] + POST_REACH, out[1], p[2]]
+  }
+  return out
 }
 
 /** The rear camera's view, drawn small at the top: the builds with the storm, while driving. */
@@ -347,7 +371,7 @@ export function stepView(s: DriveState): void {
   v.reach = Math.min(want, v.reach + (1 - v.reach) * 0.08)
 }
 
-/** The solid boxes within `r` metres of `p`: ramps, trees, rocks, wrecks, the bus, clouds that came down. */
+/** The solid boxes within `r` metres of `p`: ramps, trees, rocks, wrecks, the bus, clouds that came down, gates' posts. */
 function forSolids(s: DriveState, p: Vec3, r: number, each: (c: Vec3, h: Vec3, q: Quat) => void): void {
   const look = configOf(s).look
   const emit: Emit = (c, h, q, _col, _glow, solid) => {
@@ -358,6 +382,8 @@ function forSolids(s: DriveState, p: Vec3, r: number, each: (c: Vec3, h: Vec3, q
   for (const ramp of s.ramps) if (near(ramp.x, ramp.z)) rampShapes(ramp, look, emit)
   for (const prop of s.props) if (!prop.hit && near(prop.pos[0], prop.pos[2])) propShapes(prop, look, s.t, emit)
   for (const c of s.clouds) if (c.state === 'down' && near(c.pos[0], c.pos[2])) cloudShapes(c, emit)
+  const height = gateHeight(configOf(s).world === 'lot')
+  for (const g of s.gates) if (near(g.x, g.z)) gatePosts(g, height, [0, 0, 0], emit)
 }
 
 /**

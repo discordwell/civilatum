@@ -1,7 +1,7 @@
 import { cargoDef } from './content'
 import { on } from './core'
 import { add, hash2, qAxisAngle, qIdentity, qMul, qYaw, rotate, scale, type Quat, type Vec3 } from './math'
-import type { BugId, Cloud, DriveState, Look, Passenger, Prop, Ramp } from './types'
+import type { BugId, Cloud, DriveState, Gate, Look, Passenger, Prop, Ramp } from './types'
 import { roadYaw } from './world'
 
 // The boxes of the things that stand in the world, as the scene draws them and as the engine reckons with them: the
@@ -25,6 +25,18 @@ export const SKIN: Vec3 = [0.93, 0.74, 0.58]
 /** A box placed in another box's frame. */
 function part(emit: Emit, origin: Vec3, rot: Quat, local: Vec3, h: Vec3, col: Vec3, glow = 0, localRot?: Quat, solid = false, tag: MarkTag | null = null): void {
   emit(add(origin, rotate(rot, local)), h, localRot ? qMul(rot, localRot) : rot, col, glow, solid, tag)
+}
+
+/** A gate's height: the lot's arches, and the highway's gantries, tall enough that the chase camera passes under the beam. */
+export const gateHeight = (lot: boolean): number => (lot ? 7 : 7.5)
+
+/**
+ * A gate's two posts, solid (verify-builds2-w3e-r2: Flip Lot's chase camera sat behind a post, which filled the middle
+ * of the picture, because the camera did not know the posts were there).
+ */
+export function gatePosts(g: Gate, height: number, col: Vec3, emit: Emit): void {
+  const q = qYaw(g.yaw)
+  for (const side of [-1, 1]) part(emit, [g.x, g.y, g.z], q, [side * (g.width / 2), height / 2, 0], [0.3, height / 2, 0.3], col, 0, undefined, true)
 }
 
 export function rampShapes(r: Ramp, look: Look, emit: Emit): void {
