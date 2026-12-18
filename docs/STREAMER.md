@@ -1,0 +1,633 @@
+# Streamer Mode: game design and build contract
+
+Streamer Mode is the second game on the site, beside Civilatum, behind the front screen "Legends of Vibe Coding". You
+are the streamer xQc, live. You vibe code a Roblox game called VIBESLOP with Claude agents, and you keep chat
+entertained while they work. Chat's interest brings viewers, viewers bring money, and money buys agent time. **Score:
+the stream day and the clock time you publish VIBESLOP. Lower is better.**
+
+Streamer Mode is on the branch `streamer/main`. It has not been released.
+
+This page has two parts. "Playing" is for a player: how a season goes, what each window does, the keys, and what the
+game does with your microphone and camera. "Inside the code" is for a maintainer: where each part lives, the rules the
+code keeps, the dev pages, the scripts, the tests, and where the numbers and the owner's decisions are. The front screen
+and Civilatum are in `docs/DESIGN.md`. The bot's results for both games are in `docs/BALANCE.md`.
+
+The player is xQc, drawn as an original cartoon. The guests are four real people: three under their own handles, and
+Lauren as `Potoooooooo` (see "Guest events"). Simulated chat uses made-up handles. Real brand names appear as text only:
+Claude, Fable, Opus, Codex, Astra, Roblox, Twitch, OpenAI and Gmail (`src/streamer/content/mail.ts` keeps the list). The
+game draws no real logo (user, 2026-12-15): "Real brand names are fine in text. Don't need logos. We can make our own
+fake logos."
+
+## Playing
+
+### Feel
+
+A crowded, clean desk on one big screen, and a stream that never stops asking for you. (user, 2026-12-14) "This should
+look like you're a successful streamer and you have a high-technology setup. You have the best gear. It kind of reflects
+that in your visuals: your visuals are clean and you can freely organize them." The verbs are talking, typing prompts,
+spinning, shooting and moving windows. (user, 2026-12-14) "this is a game that you play by switching between tabs and
+yelling at your computer". A strong player can snowball: (user, 2026-12-14) "if you are incredibly good, you can get
+yourself on this super virtuous cycle and just absolutely take off and finish it very quickly."
+
+### A season
+
+A run is a season of stream days. Each day has three phases.
+
+1. **The bench.** It comes before each stream and has no clock. (user, 2026-12-14) "Before each streaming day you get
+   time to think and you get to build your harness." Here you build harnesses, buy from the shop, read yesterday's
+   receipts, run the gear check, set how many terminals you start with, and pick the layout to go live with. The header
+   switches **Type** or **Mash** and **Fast** or **Regular**. **Go live** (Enter) starts the stream.
+2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock, a few real minutes. Reaching a new build gives no
+   extra time (user, 2026-12-14: "completing your game does not grant you time bonuses"). Esc pauses. The pause card can
+   end the stream early, which only costs you the rest of the day.
+3. **The summary.** It says how the stream ended, with one line about the day. Its panels show the viewers and fans you
+   won or lost, what happened (with the clip of the day), and the day's receipt. Under them are the build's progress and
+   the meter that brings the next guest. Enter goes to the next bench.
+
+Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
+
+A stream also ends when chat leaves: interest that stays at 0 for several seconds ends it, and the rest of that day is
+lost. That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first
+seconds while a new player reads the screen. A later day opens near the middle, pulled part of the way toward where
+yesterday closed.
+
+The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
+that was running. Your microphone and camera stay off until you turn them on again.
+
+A run ends one of three ways. The ending screen shows the score and the run's numbers, and Enter starts a new run.
+
+- **Published.** You pressed **Publish** in the Roblox window. The ending reads the day as early, on time or late, and a
+  few feats of the run have endings of their own.
+- **Chat left.** Several dead streams in a row end the channel.
+- **Chat moved on.** The season's last day ended with VIBESLOP unpublished.
+
+The best score is kept for each class of senses you played with: keys only, microphone, or microphone and camera.
+
+### Three stages
+
+The owner described three stages: chat likes vibe coding at first, then wants to be entertained, then likes it again
+once the game is nearly done and progress depends on playtesting. (user, 2026-12-14) "They will be interested at first
+because it's novel but that novelty will wear off. You can switch fully to streaming your vibe coding when you're near
+the end, when your game is nearly complete and a lot of the progress is dependent on playtesting." No script makes the
+stages. They come out of how each source is worth more or less to chat:
+
+1. **Early.** Code on stream is new to chat, so a terminal in the frame entertains. Code's freshness wears while it is
+   on stream, and over the whole run. Off stream it comes back only to where that day began.
+2. **The long middle.** Code bores chat. You carry the stream with Gacha Gamblor, Overlock, your voice and your face,
+   while the agents work in windows off stream.
+3. **The end.** The build in the Roblox window is worth more the further VIBESLOP is built, more when you play it than
+   when it drives itself, and fresh again at each new build. Publishing needs clean playtests, so the end of a run is
+   playtesting on stream.
+
+A guest event is the exception: while a guest is on call, code on stream is the best thing you can show.
+
+### Chat's interest
+
+Interest runs from 0 to 100 on the top bar. It follows the stream's entertainment, a few seconds behind. The
+entertainment is what the frame shows times how you engage, five factors multiplied together:
+
+- **Content.** Each source's share of the frame times what it is worth now. Gacha Gamblor is worth more the faster balls
+  drop and the bigger the bet, and a still machine is worth less than nothing. Overlock is worth your skill, and idle or
+  autopilot play is worse than an empty frame. Chat on stream is worth a little, the inbox less, and an empty frame
+  nothing. A window too small to watch counts as clutter. Every game wears while it stays on stream and comes back off
+  it.
+- **Talk.** The share of the last few seconds you talked, up to a cap. Silence holds this factor at its floor and never
+  takes it to zero.
+- **Face.** Looking happy most of the time scores best, and swings to frustrated and back add more. (user, 2026-12-14)
+  "the most entertaining is if you cycle between happy and frustrated a lot. But being happy most of the time". A
+  neutral face held for a while reads bored, which costs, and so does long frustration. A face kept off stream earns no
+  more than a neutral one.
+- **Chat.** The share of chat's asks you answered lately.
+- **Two tracks.** Talking while you type prompts fills a combo. A full combo is a moment: chat spams "HOW". Reading your
+  prompt aloud is one track, not two.
+
+Moments are things viewers see happen: a Jackpot, a death in Overlock, a big donation, a crash in a playtest, the first
+look at a new build. Each stays open for a reaction for a moment. A face change, a yell, an exclamation ("let's go",
+"no", "what") or a face key reacts. A big moment nobody reacts to costs interest, and chat writes "no reaction??".
+
+Viewers follow interest and your fans. They leave faster than they come back. When viewers outnumber your fans, some
+follow the channel, and when they fall under, some fans unfollow. Fans carry over between days and open bigger bets at
+Gacha Gamblor.
+
+### Money
+
+(user, 2026-12-14) "For streamer mode you have a lot of money, like you are making a lot more money. ... But your money
+only lasts as long as you keep your audience's attention." A run starts with a balance, and it moves like this:
+
+- **In.** Subs and bits, a steady trickle with viewers and interest. Donations, which grow with interest squared, so a
+  hyped chat is rich. What a shout-out draws: gift subs, a donation, a raid, a hype train. Mail: Twitch payouts, sales,
+  sponsor deals. Gacha Gamblor's payouts.
+- **Out.** Agents bill money for every worker-second they run. There are no tokens to buy ahead: xQc pays by the API.
+  Fast mode works faster and costs more a second. Gacha Gamblor's bets, the shop, and the link in a scam mail.
+- **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
+
+Money never goes below $0. A job starts only if the balance covers its first seconds, and a running job waits when the
+money runs out. Going broke never ends the run, because Overlock is free.
+
+### Silence
+
+(user, 2026-12-15) "Silence doesn't end a stream but people do ask, 'Are you okay?' People react to silence. You don't
+have to be talking all the time but people will start wondering what's going on. You'll start losing followers and
+they'll say stuff in chat."
+
+- A short pause is free. After a few seconds of quiet, a "..." bubble shows over your face.
+- After a longer quiet, chat starts asking, harder each time: "are you ok?", "mic muted?", "is he afk", "hello??". When
+  you talk again, chat sends one relieved wave ("HE LIVES").
+- After a longer silence still, fans start to leave, a few each second, and stop the moment you talk. The top bar shows
+  the loss as it happens, and the summary has a line for it. A pause for breath costs nothing, and minutes of silence
+  cost a share of your fans.
+
+### The desk
+
+The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime, viewers, interest
+and where it is heading, money and its rate, the **Fast** switch, the build meter, minimized windows, the four layouts,
+the microphone and camera icons, and the clock.
+
+The desk is a grid of 12 by 8 cells. Windows snap to whole cells. Drag a window by its title bar to move it, drag an
+edge or a corner to resize it, and drop it on another window's title bar to make it a tab there.
+
+The stream frame is a region of those cells with a red outline. Whatever is on top inside it is what viewers see. It
+starts as the left half of the desk, and while nothing but the facecam is in it, it says "This is streaming." (user,
+2026-12-14): "there's a box that takes up the left-hand side of your screen and that just says, 'This is streaming.'"
+Drag its tag to move it and its grip to resize it. A window dropped on the frame snaps to the whole frame, a half or a
+quarter. A window on air wears an **On air** pill, whose ring empties as chat tires of it. Putting a window on air
+flashes the frame with a shutter click.
+
+The four layouts sit on the top bar:
+
+1. The start: the frame on the left half and empty, with the terminal, Gacha Gamblor and chat beside it. On day 1 the
+   empty frame shows the two keys that put a game on stream and code beside it.
+2. Half code, half Gacha: a terminal in the frame's left half and Gacha Gamblor in its right half. (user, 2026-12-14)
+   "you could do half Vibe Code, half Gacha".
+3. Show and build: the Roblox window over most of a wider frame, with Gacha Gamblor and a terminal under it and the
+   other terminals beside it.
+4. Wide: a wide frame that one game fills.
+
+Hold or right-click a layout to save the desk into it. Alt+Shift+1 to 4 applies one live, and 1 to 4 picks one on the
+bench. A window too small to read pauses the stream and says **Too small**, with **Play anyway**.
+
+### The windows
+
+**Terminals** (`claude 1` to `claude 4`). Each terminal is a Claude Code session on VIBESLOP. It shows its ticket, the
+harness as a row of pips with the lit card's seconds, the job's cost, and a log. The prompt line holds a suggested
+prompt in xQc's voice. In **Type** you type it letter by letter. In **Mash** any keys fill it. Enter sends it. A short
+prompt is a shout and a long one a ramble, and \ swaps between them. A longer prompt is a stronger brief, and a ramble
+also makes fewer wrong turns. The chip before the prompt picks the raw prompt ("just do it": one Builder) or one of your
+harnesses, with [ and ]. Click the backlog to pick a ticket, or let the terminal take the next one. Things that want you
+take the log's space in big type:
+
+- **A wrong turn.** An agent heads the wrong way. The prompt line becomes the steer. Send it in time, or the wrong turn
+  lands, costs points and may bring a bug.
+- **A permission prompt.** The lit card stops until you answer: 1 allows, 2 denies. Allowing a risky command can blow up
+  the pass, and denying a safe one can bring a bug.
+- **PAUSE IT** stops every stage, and nothing bills while it holds.
+
+Sending into a busy terminal slams it: the agent re-reads for a while, billing and making nothing. You start with one
+terminal and can open more on the bench, up to four.
+
+**The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
+playtest it drives the build on autopilot. **Play** (Enter) starts a playtest: the current build with exactly the
+unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
+within a few seconds of seeing a bug. Esc stops. When VIBESLOP is fully built, **Publish** waits beside **Play**.
+
+The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
+make the partial games because one of the steps is to playtest them"):
+
+| Build | What it is |
+|---|---|
+| Baseplate | An empty place. |
+| CAR GAME (1) | Drive to the green thing. |
+| Cone Rally | One lap through the gates in order. |
+| Flip Lot | Land flips for points. |
+| Trail West | Drive the family west, three stops. |
+| Last Exit (beta) | Pack the car, then get your family as far as you can. |
+| Last Exit 1.0 | Pack the car, then outrun the storm. |
+
+Drive with W, A, S and D or the arrows. In the air, up flips and left and right spin. H is the horn. 1 and 2 answer a
+stop's card. On the packing screen, the arrows or W, A, S and D move the item, Space places it, Q rotates it, Tab skips
+it, and Enter is done.
+
+**Gacha Gamblor.** Balls drop through pegs into prize bins, and each ball costs the bet. Space spins one ball, X spins
+ten, and [ and ] step the bet. A click on the board spins only when the window already has focus, so a click to focus
+never spends. The board pays back less than it takes, on average. Its odds are dealt from a shuffled deck of tickets, so
+each deck's worth of drops holds every bin's exact share. Bigger bets open as your fans grow and stay open. (user,
+2026-12-14) "everyone just kind of loves [Gacha Gamblor] so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the
+shop: Claude drops balls for you, worth less to chat than your own hand, and it stops when money runs low. A toggles it.
+
+**Overlock.** A rooftop gallery shooter, and free. The mouse aims and the left button fires. Hold Space, S or Shift to
+duck behind the wall. R reloads. It keeps running when it loses focus, and it reads idle then. (user, 2026-12-14) "if
+you're just sitting around in Overlock or if you're just playing on autopilot, people are just going to be so annoyed."
+Frozen aim, spraying and never shooting all read as autopilot.
+
+**Chat.** The stream title is pinned at the top and the feed scrolls under it. Below the feed is the tray of what waits
+on you:
+
+- **Asks.** A question wants an answer: press 1, 2 or 3 for a reply, or select it and talk. Up and Down pick another
+  ask. A demand wants something done, such as a game on half the frame, your face filling it, or a bigger bet. Each ask
+  has a clock, and a reply can misread it.
+- **A rainbow name.** Now and then a viewer with a rainbow name arrives. Shout them out before they leave: say their
+  name, type it, or point at it and talk. Alt+S starts a typed shout-out from any window. A shout-out draws viewers,
+  money and a burst of chat. (user, 2026-12-14) "if you shout out to that audience member, generally good things
+  happen."
+
+The **Say box** is chat's bottom row and your mouth without a microphone. While chat has focus, mashed letters fill a
+line in xQc's voice about what is on stream, and Enter says it. Each character buys a moment of talk.
+
+**The inbox** (`Inbox`, `xqc@gmail.com`). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
+Down move through the list, letters type a reply, Enter answers, and Backspace archives. Once a reply is begun,
+Backspace edits it. Mail brings money (Twitch payouts, sales), token credit, sponsor deals, noise and scams. (user,
+2026-12-15) "Twitch is the one paying us." A sponsor's deal attaches a string. Some deals want an ad read: you start it
+from the deal line and talk the sponsor's line on stream for a few seconds, smiling if the deal says so. Others want a
+game kept on the frame for a stretch, or kept off it until midnight. A missed deal makes that sponsor quiet for a few
+days.
+
+Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by
+the end of the stream day it arrives in. One that arrives in the stream's last minute, or overnight, is due by the end
+of the next stream day. A mail with its own shorter clock keeps it. Any choice answers a mail, archive included. A mail
+not answered in time lapses as if you had turned it down. The list says "due today" and counts down the last minute, and
+the summary counts the mail that lapsed.
+
+**Guest events.** (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone
+is very interested in vibe coding while that event is active." The guest meter fills while you are live, faster the
+further VIBESLOP is behind the pace that publishes by the season's last day, and faster the longer code has been off
+stream. It shows on the frame's bottom edge, and chat talks about it as it fills. When it is full, the next guest emails
+you. (user, 2026-12-15) "It's basically if you're playing the game and you're just dicking around and not finishing your
+game because you feel like you're being punished for it. It's sort of an incentive to take some time and just take
+advantage of it: go and make your own game."
+
+The email shows as a card over the window that has your keys. Accept with Alt+Y and turn it down with Alt+N, from any
+window, or answer it in the inbox. It has its own short clock, and turning it down or letting it run out drops the meter
+to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for like half a day.")
+the guest is on a call tile in the frame and in chat. Code on stream beats anything else and stops wearing, token credit
+arrives, more agents may run, and interest jumps. Their lines want answers: say their name or a word of the line, send
+the Say box's reply to them, or click a reply on the call tile. A line left on read cuts the call short. Events never
+overlap, and the guests take turns, so nobody comes twice before everyone has come.
+
+| Guest | Who | The owner's words |
+|---|---|---|
+| `Potoooooooo` | Lauren, as "Pot" and eight o's | (user, 2026-12-15) "You could actually go call Poteto Potoooooooo instead (after the famous horse)" |
+| `trq212` | Thariq, of OpenAI | (user, 2026-12-14) "look up the actual OpenAI guy's name or his Twitter handle" |
+| `roon` | roon, of OpenAI | (user, 2026-12-15) "instead of Tibo let's do roon, another OpenAI Employee and well-known Twitter poster" |
+| `bcherny` | Boris Cherny, who made Claude Code | (user, 2026-12-15) "we could get somebody from Claude too" (the pick is the coordinator's) |
+
+A guest says only a line the research shows that person said to xQc on his call, or neutral talk about the game and the
+prompts. `roon` and `bcherny` were not on that call, so theirs are all neutral.
+
+**The facecam** (`You`). The cartoon xQc wearing your expression. (user, 2026-12-14) "You want to be able to see
+yourself because some of it is like funny XQC moments." It sits in the frame's top-right corner, drawn over every
+window. Alt+0 makes it fill the frame and brings it back. With the camera on, your head's pose moves the cartoon and
+your mood sets its face. With the camera off, the face keys and an idle motion drive it. Your video is never drawn.
+
+### Harnesses and the shop
+
+(user, 2026-12-14) "All the harnesses look kind of like physical harnesses with card slots so it's like a loose
+interpretation of reality. ... You actually get to set up your harnesses. That's part of the game." A harness is a strap
+of sleeves on the bench's felt. Cards sit in the sleeves and run left to right. Its tag carries a spell word such as
+COOK IT, SWARM IT or FIX IT, and picking a spell fills its preset with the cards you own. You start with one harness and
+can buy two more.
+
+| Card | What it does |
+|---|---|
+| Builder | Builds. Fixes known bugs first. A Builder straight after a Builder is tired. |
+| Planner | Every Builder after it makes fewer bugs and wrong turns. |
+| Tester | Runs tests. Finds logic bugs. |
+| Judge | Grades the work and sends wrong turns that landed back. |
+| Swarm | The next card runs as three. Two in a row make nine. |
+| Conductor | Clips into the head ring. The terminal takes the next ticket by itself, forever. |
+
+Every harness needs a Builder. The bench says when a card does nothing where it sits, its gauges show what the
+arrangement will do, and **Dry run** (D) plays it through. On the bench, Left and Right pick a sleeve, Up, Down and
+Space cycle the cards that fit it, Backspace empties it, and Tab goes to the next harness.
+
+More workers make results faster and cost more for each point. (user, 2026-12-14) "if you use more like large agent
+workflows then you can get more results at the cost of less efficiency: faster results, less efficiency." A cap limits
+the workers running across all terminals, and a job that would pass it waits. A guest raises it while on call.
+
+The shop sells, for money and on the bench only:
+
+- **Harness tech:** the cards past the Builder, bigger straps (more sleeves, and a head ring from the Chest Rig up), and
+  the second and third harness. Each opens at a build of VIBESLOP, and some need another item first.
+- **Upgrades:** Claude Auto-Spin, the rungs of the worker cap, and prompt caching, which makes agent time cheaper.
+- Gacha Gamblor's bigger bets are listed too. They open free with fans.
+
+Fast mode is one switch for every terminal, on the bench header and on the top bar. (user, 2026-12-14) "You can switch
+between fast mode and regular mode."
+
+### Bugs, playtests and publishing
+
+VIBESLOP is fifteen features in five departments, built across seven builds. Build points fill the features a few at a
+time. The work brings bugs, each a named way the build breaks. Logic bugs can be found by a Tester. Feel bugs show only
+in a playtest. A found bug waits for a fix, and a Builder on that feature fixes it first. Now and then a fix does not
+hold, and the bug comes back in a later playtest ("IT'S BACK").
+
+A playtest stamps a feature clean when you reach the build's goal with nothing of that feature showing, the feature
+fully built, and no known bug on it. A bug found on it later takes the stamp away. To publish, VIBESLOP must be fully
+built and every feature stamped. The Roblox window says how many still need a clean playtest.
+
+### Playing with keys alone
+
+The game is whole with no microphone and no camera. The Say box is your mouth, and the face keys are your face. The gear
+check says what the keys do in place of each sense that is off.
+
+Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the layout does not matter.
+
+| Key | What it does, live |
+|---|---|
+| Alt+1 | Focus chat, and with it the Say box. |
+| Alt+2, Alt+3, Alt+8 | Put Gacha Gamblor, Overlock or the Roblox window on stream, in the free part of the frame or in place of the game there. |
+| Alt+4 to Alt+7 | Focus terminal 1 to 4. |
+| Alt+9 | Open the inbox. Again: minimize it. |
+| Alt+0 | The facecam fills the frame. Again: back to its corner. |
+| Alt+Enter | The focused window fills the frame. |
+| Alt+Left, Right, Up, Down | The focused window takes that half of the frame. |
+| Alt+Backspace | The focused window goes off stream. |
+| Alt+M | Minimize the focused window. |
+| Alt+Shift+1 to 4 | Apply a layout. |
+| Tab, Shift+Tab | The next or the previous window. |
+| `=`, `-` | Grin or rage. One press holds the face for a few seconds, from any window. |
+| T | One call-out line, while Gacha Gamblor, Overlock or a playtest has your keys and you are playing it. |
+| Alt+S | Shout out the rainbow name in chat. |
+| Alt+Y, Alt+N | Accept or turn down a guest's email. |
+| Backspace, Alt+Backspace | While you type: take back a key, or a word. |
+| Esc | Pause or resume. |
+| Alt+Shift+M | Mute every sound, on every screen. |
+
+A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there. One press says one
+short line about the game, about as long as a shout, and it never banks. It counts only while your hands play: a ball
+dropped by hand lately, active play in Overlock, or input to the playtest. (user, 2026-12-14) "if you're playing and
+you're engaging and you're responding, you still have to talk and respond to people in the chat".
+
+The hard way to play is two streams at once. (user, 2026-12-14) "if you're really an expert, the challenge is in talking
+to the audience about [Gacha Gamblor] while typing prompts suggested in the same style into Claude. This is really
+hard." The two-track combo rewards it.
+
+### Playing with voice and camera
+
+Each sense is separate, and each is optional. Turn them on in the bench's **Gear check**, or from the top bar's
+microphone and camera icons while live. Before any device opens, the game says: "Your microphone and camera are
+processed in this browser. Nothing is recorded or sent anywhere."
+
+- **Microphone.** A voice meter: talking, yelling and silence. It tells a voice from key clatter by pitch, and its talk
+  counts once a stretch of it has held. Calibrate it to your normal voice, and a yell is judged against that. Talking at
+  a selected ask answers it, and pointing at a rainbow name while you talk shouts it out.
+- **Names by voice.** The browser's speech recognition, on the device only. It needs the microphone. It hears the
+  rainbow names, the guests' names, the words of chat's asks, and exclamations. The game says which browsers can:
+  "Chrome 139 or later, or Firefox 160 or later, on a desktop computer can." If the browser lacks its English model, it
+  downloads the model once, from a click, and then works offline.
+- **Camera.** It reads your expression and your head's pose. It reads your resting face when it starts, and the gear
+  check can read it again. The gear check then asks you to show chat excited and show chat angry, big, past its line. It
+  says "Ready" once it has seen both.
+
+The owner's three rules for the senses (2026-12-14):
+
+- (user) "It should force you to have visibly angry or visibly excited expressions. I'm fine with it making you look a
+  little bit ridiculous while you're playing the damn thing." Only a big expression, held for a moment, counts as happy
+  or frustrated. A polite smile reads neutral.
+- (user) "shoutouts should be fairly generous about name recognition." Any reasonable try fires a shout-out: the whole
+  name, a close hearing of it, either of its words, or pointing at it while you talk. No cue word is needed, and a wrong
+  shout-out costs nothing.
+- (user) "make sure that the users with special names should sound like real Twitch usernames but they should also be
+  something you can say and the model can pick up." A rainbow name is two or three common English words run together,
+  with digits or underscores that are never spoken, such as `quietwaffle`. Every name was said by three synthetic voices
+  into Chrome's on-device recognizer, and a name heard by fewer than two of them was replaced.
+
+A refused, missing or failed device switches its sense off, says so once in plain words, and the stream goes on with
+keys. Speech that is not available falls back to the voice meter with point-and-talk.
+
+### Privacy
+
+What the microphone and camera capture is processed in your browser, and nothing captured leaves it.
+
+- **Microphone.** A small audio worklet hands the page short blocks of samples, and the meter runs on the page. It keeps
+  no audio past the few milliseconds its pitch search reads, and it makes no request.
+- **Speech.** Recognition runs with `processLocally` set, on the device. If the browser cannot recognize English on the
+  device, the sense refuses to start and says why. The game never uses a cloud speech engine.
+- **Camera.** Frames go to MediaPipe's Face Landmarker in a worker of the page, and are dropped there. The model and its
+  wasm come from the site's own files, never a CDN. The worker's network is shut except for reading the site's own
+  files, so the usage metrics MediaPipe sends to Google are refused before they leave. The game passes on moods and
+  poses only, and draws the cartoon, never your video.
+- **What is kept.** Your resting face, as twenty numbers in this browser's `localStorage`. The run's save and your
+  preferences live there too (see "Saves and storage"). There is no server.
+
+## Inside the code
+
+Paths in this part are under `src/streamer/` unless they start with `src/`, `scripts/` or `docs/`.
+
+### Code layout
+
+`src/main.tsx` loads Streamer Mode with `import()` only when the address asks for it (see `docs/DESIGN.md`, "The front
+screen"). `index.tsx` is its entry. Each side game has a pure, seeded engine with no DOM, plus a view. Each sense has a
+pure core, the browser code around it, and a fake.
+
+| Folder | What is there |
+|---|---|
+| `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day; each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
+| `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the grid, frame and windows, `windows/<kind>/body.tsx` each window's body, `live/` the top bar, `bench/` the bench and its sections, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
+| `builds/` | The driving engine of VIBESLOP's builds, its WebGL renderer, the build ladder (`ladder.ts`), the named bugs (`bugs.ts`) and the bots that drive it. |
+| `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
+| `overlock/` | Overlock: the match engine, the report it sends the sim (`report.ts`), the bot, and the view. |
+| `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
+| `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, agent lines, wrong turns, spells), `mail.ts` (mail and the guest roster), `screens.ts` (shop, summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |
+
+Streamer Mode shares a few store-free modules with Civilatum: the 1440x900 `Stage` (`src/ui/kit/Stage.tsx`), the typing
+rules (`src/ui/typing/model.ts`), the synth and music of `src/ui/audio/`, and the dice (`src/sim/rng.ts`). It never
+imports `src/ui/store.ts`, `src/ui/audio/index.ts`, `src/ui/shell/*` or `src/ui/screens/*`, because they start Civilatum
+when loaded. `ui/imports.test.ts` follows every import from `src/streamer` and fails with the chain that reaches one of
+them.
+
+### The simulation
+
+- `sim/types.ts` composes the state from the systems' own declarations. Each system declares its slice, its actions and
+  its events in `systems/<name>/types.ts`. Every action and event type starts with the system's prefix (`desk/`,
+  `gacha/`, `stream/` for the senses), and a declaration that breaks the rule does not compile.
+- `sim/core.ts` owns the day's transitions (`clock/goLive`, `clock/endStream`, `clock/nextDay`) and event delivery.
+  `step()` runs one fixed tick of `TICK_SEC` while live and unpaused. The systems run in the order of `SYSTEMS`, and the
+  comment above it says why each comes where it does.
+- A system writes only its own slice and reaches the others through the functions their `index.ts` exports, such as
+  `charge()` and `giftCredit()` in money, `feedAudience()`, `openMoment()` and `bump()` in the audience.
+- No `Math.random`, `Date`, timers or browser objects. All dice come from the run's seed, and the inbox, the agents'
+  words and the Gacha machine keep dice of their own, so text and mail never move the game's dice. `sim/purity.test.ts`
+  checks every sim file, and the side-game engines and content the sim imports, for these rules.
+- The fast games run at frame rate in their views and report to the sim through actions. Overlock sends
+  `overlock/report` about once a second. A playtest's drive runs in the Roblox window and sends `build/moment`,
+  `build/report` and `stream/played`. Gacha Gamblor is the other way round: `gacha/spin` charges the bet and the pure
+  engine decides every ball at once, and the view replays the falls on the sim's clock.
+
+### Everything is an action
+
+Everything a player can do is an `Action` sent through `act()`, and a view holds no rule the simulation needs. A key, a
+click, a script and the bot send the same actions, so a script can play every mode and the bot can play whole seasons
+with no browser. The senses are actions too: `stream/senses` turns them on, and the bridge turns devices into
+`stream/voice`, `stream/heard` and `stream/face`. The keys send `stream/say`, `stream/emote` and `stream/callout`.
+
+In the browser, `window.streamer` drives the running game:
+
+| Call | What it does |
+|---|---|
+| `streamer.getState()` | The live `GameState`. It is mutated in place. |
+| `streamer.act(action)` | Dispatch one action, then save, play the events' sounds and re-render. |
+| `streamer.refresh()` | Re-render after a script changed the state by hand. |
+| `streamer.toast({ title, tone, detail })` | Show a private toast. |
+| `streamer.senses.say(text)` | With `?speech=fake`, the fake recognizer hears `text`. |
+| `streamer.senses.status()` | Each sense's phase and the sentence it shows. |
+
+`window.streamerAudio` controls the sound and `window.streamerAudioCheck()` runs the offline level check.
+
+### Extension points
+
+These let a new part arrive without edits to the shell:
+
+- A window's body is `ui/windows/<kind>/body.tsx`, default-exporting a component. `ui/windows/registry.tsx` finds it.
+- A bench section is `ui/bench/sections/<name>/section.tsx`, default-exporting a component, with `title` and `order`
+  exported beside it, and `badge` if it wants one. The gear check and the shop are the two today.
+- A part page is any `part.tsx` under `src/streamer/`, default-exporting a component (see "Dev pages").
+- A new system is one line in `sim/types.ts` and one in `SYSTEMS` in `sim/core.ts`.
+
+### Saves and storage
+
+Streamer Mode keeps everything in the visitor's `localStorage`, under the `streamer/` prefix. The front screen keeps the
+last game picked under `legends/game`, and Civilatum keeps its own under `civilatum/`.
+
+| Key | What is there |
+|---|---|
+| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a run ends. |
+| `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`). |
+| `streamer/typing` | **Type** or **Mash**. |
+| `streamer/muted` | The mute switch. |
+| `streamer/hint/onStream` | Day 1's keys hint has been done. |
+| `streamer/camera/resting-face` | The camera's resting face, twenty numbers. |
+
+A save of another shape is refused and a new run starts, and the bench says so. `ui/save.ts` fingerprints the state's
+shape, so a field change needs no `SAVE_VERSION` bump. A change of meaning does. A dev page reads the save and never
+writes or clears it.
+
+### Dev pages
+
+Run `pnpm dev` and open these on `http://localhost:5173/`:
+
+| Query | What it does |
+|---|---|
+| `?game=streamer` | Streamer Mode. The front screen's card links here. |
+| `&seed=<n>` | Pins the run's dice. |
+| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `lost`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. |
+| `&only=<part>` | Draws one part alone (below). |
+| `&typing=type\|mash` | Picks the typing mode for this page. |
+| `&voice=fake`, `&speech=fake`, `&camera=fake` | Puts each sense's scripted fake behind the bridge, so a script plays through the same path as a device. A variant after a colon picks what the fake browser does, such as `&camera=fake:refused`, `&voice=fake:denied` or `&speech=fake:no-api`. `ui/senses/fakes.ts` lists them all. |
+
+`?fixture=` and `?only=` make a dev page. A dev page never writes the save, the best scores or the preferences. The game
+on a dev page opens no device until you turn a sense on.
+
+A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
+unknown name lists every part. The parts today are `builds`, `gacha`, `overlock`, `senses-avatar`, `senses-camera`,
+`senses-speech`, `senses-voice`, `ui-audio`, `ui-bench`, `ui-bench-sections-gear`, `ui-bench-sections-shop`, `ui-live`,
+`ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,
+`ui-windows-roblox` and `ui-windows-terminal`. Each part reads parameters of its own, listed in the comment at the top
+of its `part.tsx`. List them again with `find src/streamer -name part.tsx`.
+
+### Scripts and tests
+
+Run the tests:
+
+```
+pnpm typecheck
+pnpm test                    # both games
+pnpm test src/streamer       # Streamer Mode alone
+```
+
+The tests sit beside the code. `sim/testkit.ts` plays streams through `createGame`, `dispatch` and `step` with a
+scripted player. `sim/bot.test.ts` checks the owner's intents with the bot's profiles: an engaged talker grows its
+audience, code alone on stream is good early and poor mid-run, the pace follows the money. A view is checked through its
+part page in Chrome.
+
+The season script plays every bot profile through whole seasons and prints how each run went, then a row a day:
+
+```
+npx tsx scripts/balance/streamer-season.ts [seeds] [profiles] [days] [detail]
+npx tsx scripts/balance/streamer-season.ts 3 best,expert,keys,weak,nocode,silent,absent 20 all
+```
+
+`docs/BALANCE.md`, section "Streamer Mode", has its results and the profiles.
+
+These check the real page in headless Chrome. Each prints its problems and exits 1 if there is one. The comment at the
+top of each has its exact usage.
+
+| Script | What it checks |
+|---|---|
+| `scripts/fit-streamer.mjs` | Everything on the live screen fits where it is drawn, at 1280x720, 1440x900 and 1920x1080: the layouts, every pane at every size, the top bar at its longest, the toasts, the hint, and drags. |
+| `scripts/drive-events.mjs` | The guest events and the mail clocks, played by keys and clicks. |
+| `scripts/drive-mail.mjs` | A day of mail: arrival, the inbox keys, a sponsor's reply, a deal, a guest's email, the summary. |
+| `scripts/shoot-mail.mjs` | Screenshots of the inbox, the call layer, the shop, the summary and the endings. |
+| `ui/windows/gacha/desk.check.mjs` | Gacha Gamblor and Overlock on the real desk, with a real mouse and keyboard. |
+| `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
+| `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
+| `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
+
+Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
+the bug the count counts. `builds/keyboard.check.ts` plays every build with a person-like driver on keys and fails when
+a clean build misses its goal. The voice meter's bench (`senses/voice/bench/`), the camera's check
+(`senses/camera/check/`) and the face line's reel (`ui/senses/bench/face-reel.mjs`) measure the senses against recorded
+clips. Their measurements are in the comments of the tuning they set.
+
+A Chrome you launch yourself for these must carry `--mute-audio`. Chrome can fake a microphone and a camera from files:
+
+```
+--use-fake-device-for-media-stream --use-fake-ui-for-media-stream
+--use-file-for-fake-audio-capture=<file.wav> --use-file-for-fake-video-capture=<file.y4m or file.mjpeg>
+```
+
+### Where the numbers live
+
+Every number the rules run on sits in a tuning table beside the system that reads it. This page names the table and not
+the value, because the balance work retunes them. The comment on each value says why it is what it is and which
+measurement set it.
+
+| Table | File | What it holds |
+|---|---|---|
+| `CLOCK` | `sim/systems/clock/tuning.ts` | The stream's length, the last day, the dead streams that lose, the early and late days. |
+| `AUDIENCE` | `sim/systems/audience/tuning.ts` | Interest's lag, every source's value and wear, the talk, face, chat and two-track factors, moments, viewers and fans, dead chat, the day 1 floor and grace, silence's fan loss. |
+| `MONEY` | `sim/systems/money/tuning.ts` | The starting balance, subs and donations. |
+| `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, bursts, asks, rainbow names and what a shout-out draws, the silence lines' timing. |
+| `SENSES` | `sim/systems/senses/tuning.ts` | Talk and the Say box's air, the call-out, the big-face line, the face keys, two tracks. |
+| `GACHA` | `sim/systems/gacha/tuning.ts` | The bet ladder and the fans that open it, Auto-Spin. |
+| `SLOT_TABLE`, `DECK` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets. |
+| `AGENTS`, `STRAPS` | `sim/systems/agents/tuning.ts` | Stage times, the cards' effects, swarm efficiency, bugs, wrong turns, permission prompts, the Conductor, prompt power, worker-second prices, fast mode. |
+| `UNLOCKS` | `sim/systems/agents/shop.ts` | Harness tech: price, the build it opens at, what it needs. |
+| `UPGRADES`, `MODS` | `sim/systems/upgrades/tuning.ts` | Auto-Spin, the worker cap's rungs, prompt caching. |
+| `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
+| `TIERS`, `FEATURES`, `BUILDS` | `builds/ladder.ts` | The build points of each build, the features, each build's goal. |
+| `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, the late-mail window, ad reads, sponsors that go quiet. |
+| `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter, the lines, the call's lift. |
+| `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
+| `KINDS`, `PRESETS`, `DEFAULT_FRAME` | `sim/systems/desk/tuning.ts` | Each pane's smallest size and the cells it needs on air, the four layouts, the start frame. |
+
+### The owner's decisions in the code
+
+The owner's words are in `.drafts/streamer/brief.md`, and `.drafts/streamer/SPEC.md` section 12 has the decisions of
+2026-12-15. Git ignores `.drafts/`, so a fresh clone has neither. Code that keeps one of the owner's details carries a
+dated comment that quotes the owner, such as `// (user, 2026-12-14) "This is streaming."`. Keep the detail when you
+change the code around it, and change it only when the owner asks. Find them all with:
+
+```
+grep -rnE '\((user|owner),? 2026-12-1' src/streamer src/front
+```
+
+The decisions and where they are kept:
+
+| Decision | Where |
+|---|---|
+| The front screen says "Legends of Vibe Coding" and offers both games, with no footer. | `src/front/FrontScreen.tsx` |
+| "This is streaming." in the empty frame, which starts as the left half. | `sim/systems/desk/tuning.ts`, `ui/desk/Frame.tsx` |
+| The project is VIBESLOP. | `ui/panes.ts` |
+| Silence never ends a stream: chat asks, fans leave. | `sim/systems/audience/tuning.ts`, `sim/systems/chat/silence.ts` |
+| Guest events, one guest at a time, as an incentive to build. | `content/mail.ts`, `sim/systems/guests/` |
+| Every mail is due within a day. | `sim/systems/inbox/index.ts` |
+| Twitch pays. | `content/mail.ts`, `content/pay.test.ts` |
+| Only a big expression counts. | `sim/systems/senses/tuning.ts`, `senses/camera/expression.ts` |
+| Shout-outs are generous. | `sim/systems/chat/match.ts`, `sim/systems/chat/tuning.ts` |
+| Rainbow names are sayable. | `content/chat.ts`, `content/rainbowHeard.ts`, `ui/senses/bench/names.ts` |
+| Bigger agent workflows: faster results, less efficiency. | `sim/systems/agents/tuning.ts` |
+| A lot of money. | `sim/systems/money/tuning.ts` |
+
+Code comments also cite the design drafts (`stream.md`, `economy.md`, `harness.md`, `builds.md`, `look.md`) and the
+agents' notes (`notes/<label>.md`, `play-w3d`). Those are in `.drafts/streamer/design/` and `.drafts/streamer/notes/`,
+outside git. This page is the record in the repository.
