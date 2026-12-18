@@ -38,6 +38,7 @@ export {
   cardNotes,
   cardsInWords,
   compile,
+  coordinated,
   peakAgents,
   presetHarness,
   runnable,

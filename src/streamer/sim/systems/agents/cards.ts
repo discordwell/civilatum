@@ -110,6 +110,16 @@ export const runnable = (h: Harness): boolean => compile(h).some((st) => st.kind
 export const peakAgents = (h: Harness): number => Math.max(1, ...compile(h).map((st) => st.agents))
 
 /**
+ * Whether a harness's jobs coordinate: more than one stage, or a stage of several agents. Every stage of such a job
+ * bills AGENTS.overhead more (economy.md's 10% to coordinate), as a job's `overhead`, harnessBurn() and the gauges
+ * bill it. The bench's card lines read it, so a Planner's price on the strap is what its stage bills.
+ */
+export function coordinated(h: Harness): boolean {
+  const stages = compile(h)
+  return stages.length > 1 || stages.some((st) => st.agents > 1)
+}
+
+/**
  * For each sleeve, why the card there does nothing (harness.md 3: the bench allows useless placements and says so),
  * or null when it does its job.
  */

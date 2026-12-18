@@ -7,6 +7,7 @@ import {
   AGENTS,
   STRAPS,
   UNLOCKS,
+  coordinated,
   gauges,
   harnessOf,
   peakAgents,
@@ -71,12 +72,17 @@ export function termsLine(s: GameState): string {
 /** Under the worker cap: agents at once across every terminal. */
 export const capLine = (s: GameState): string => fill(LEVER_TEXT.cap, { cap: workerCap(s) })
 
-/** Under a card on the strap: its seconds and its money a second at this speed, and what it does to the others. */
-export function cardLine(card: CardKind, s: GameState): string {
+/**
+ * Under a card on strap `h`: its seconds and its money a second at this speed, and what it does to the others. The
+ * money is what its stage bills in a job of `h`, the 10% to coordinate included when `h` has more than one stage or a
+ * swarm (verify-teach-w3g-r1: a Planner said $9/s where COOK IT with the Swarm billed $9.90/s). A Swarm's money is a
+ * multiple of the next card's line on the same strap, which already counts that 10%.
+ */
+export function cardLine(card: CardKind, s: GameState, h: Harness): string {
   const fast = s.agents.fast
   const speed = fast ? AGENTS.fastSpeed : 1
-  const dollars = (kind: keyof typeof AGENTS.rate): string =>
-    fmtMoney(AGENTS.rate[kind] * AGENTS.workerSec * (fast ? AGENTS.fastCost : 1) * tokenPrice(s))
+  const each = AGENTS.workerSec * (fast ? AGENTS.fastCost : 1) * tokenPrice(s) * (coordinated(h) ? AGENTS.overhead : 1)
+  const dollars = (kind: keyof typeof AGENTS.rate): string => fmtMoney(AGENTS.rate[kind] * each)
   const sec = (kind: keyof typeof AGENTS.stageSec): string => `${+(AGENTS.stageSec[kind] / speed).toFixed(1)}`
   const T = LEVER_TEXT.cards
   switch (card) {
@@ -90,7 +96,7 @@ export function cardLine(card: CardKind, s: GameState): string {
       return fill(T.judge, { sec: sec('judge'), money: dollars('judge'), caught: pct(1 - AGENTS.judgeMiss) })
     case 'swarm': {
       const n = AGENTS.swarmN
-      return fill(T.swarm, { n, points: times(n ** AGENTS.swarmExp), money: times(n * AGENTS.overhead) })
+      return fill(T.swarm, { n, points: times(n ** AGENTS.swarmExp), money: n })
     }
     case 'conductor':
       return fill(T.conductor, { money: times(AGENTS.conductorCost) })

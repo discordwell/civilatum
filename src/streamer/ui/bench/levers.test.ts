@@ -1,7 +1,8 @@
 // The levers of pace as the bench shows them: a line at each control with the sim's numbers, one figure for a job's
 // seconds in the terminal and on the bench, and the cheapest lever that brings a forecast past the season inside it.
 import { describe, expect, it } from 'vitest'
-import { AGENTS, gauges, harnessOf, peakAgents } from '../../sim/systems/agents'
+import { AGENTS, burnRate, gauges, harnessOf, peakAgents } from '../../sim/systems/agents'
+import type { Harness, SlotCard } from '../../sim/systems/agents/types'
 import { workerCap } from '../../sim/systems/upgrades'
 import { buildTo } from '../../sim/systems/build'
 import { CLOCK } from '../../sim/systems/clock'
@@ -9,6 +10,7 @@ import { act, goLive, newGame } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { SPARE_DAYS, advice, cardLine, deskRate, leverLine, levers, setupOf, speedLine, termsLine } from './levers'
 import { forecast } from './pace'
+import { fmtMoney } from '../format'
 import { jobTime } from './view'
 
 /**
@@ -68,11 +70,35 @@ describe('a line at each control', () => {
   it('a card on the strap says its seconds and money a second; fast mode halves the one and raises the other', () => {
     const s = newGame(3)
     const A = AGENTS
-    expect(cardLine('builder', s)).toBe(`${A.stageSec.build} s at ${A.pointsPerSec} pt/s and $${A.workerSec}/s`)
+    const lone: Harness = { spell: 'COOK IT', head: false, slots: ['builder'] }
+    expect(cardLine('builder', s, lone)).toBe(`${A.stageSec.build} s at ${A.pointsPerSec} pt/s and $${A.workerSec}/s`)
     act(s, { type: 'agents/fast', on: true })
-    expect(cardLine('builder', s)).toContain(`${AGENTS.stageSec.build / AGENTS.fastSpeed} s`)
-    expect(cardLine('builder', s)).toContain(`$${AGENTS.workerSec * AGENTS.fastCost}/s`)
-    expect(cardLine('swarm', s)).toContain(`as ${AGENTS.swarmN}`)
+    expect(cardLine('builder', s, lone)).toContain(`${AGENTS.stageSec.build / AGENTS.fastSpeed} s`)
+    expect(cardLine('builder', s, lone)).toContain(`$${AGENTS.workerSec * AGENTS.fastCost}/s`)
+    expect(cardLine('swarm', s, lone)).toContain(`as ${AGENTS.swarmN}`)
+  })
+
+  // verify-teach-w3g-r1: in COOK IT with the Swarm the Planner's card said $9/s, and the sim billed $9.90/s: the 10% a
+  // job of several stages or a swarm pays to coordinate. Each card's money is now what its stage bills in that strap.
+  it('a card\'s money a second is what its stage bills in a job of that strap', () => {
+    const straps: SlotCard[][] = [['builder'], ['planner', 'builder'], ['planner', 'swarm', 'builder']]
+    for (const slots of straps) {
+      const s = newGame(3)
+      s.agents.cards = ['builder', 'planner', 'swarm']
+      const h: Harness = { spell: 'COOK IT', head: false, slots }
+      s.agents.harnesses[0] = h
+      goLive(s)
+      const t = s.agents.terminals[0]!
+      act(s, { type: 'agents/chip', term: t.id, chip: 1 })
+      act(s, { type: 'agents/mash', term: t.id, keys: 40 }, { type: 'agents/send', term: t.id })
+      const job = t.job!
+      expect(job).not.toBeNull()
+      job.stages.forEach((st, i) => {
+        const card = st.kind === 'plan' ? 'planner' : 'builder'
+        const billed = burnRate(s, Object.assign({}, job, { stage: i }), 1) // one agent: a Swarm's line multiplies it
+        expect(cardLine(card, s, h), `${slots.join('+')} ${card}`).toContain(`${fmtMoney(billed)}/s`)
+      })
+    }
   })
 })
 
