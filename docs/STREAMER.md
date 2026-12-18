@@ -536,8 +536,11 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 | `&typing=type\|mash` | Picks the typing mode for this page. |
 | `&voice=fake`, `&speech=fake`, `&camera=fake` | Puts each sense's scripted fake behind the bridge, so a script plays through the same path as a device. A variant after a colon picks what the fake browser does, such as `&camera=fake:refused`, `&voice=fake:denied` or `&speech=fake:no-api`. `ui/senses/fakes.ts` lists them all. |
 
-`?fixture=` and `?only=` make a dev page. A dev page never writes the save, the best scores or the preferences. The game
-on a dev page opens no device until you turn a sense on.
+`?fixture=` and `?only=` make a dev page. A dev page never writes the save, the best scores or the preferences. It can
+open your real microphone and camera without a click, though. Every fixture but `fresh` and `lost` has both switched on.
+The game on a dev page opens only the fakes as it loads, but whenever the switches are sent again (`stream/configured`),
+it opens every device they have on. The `playtest` fixture sends them as it loads. A fake that fails sends them too, so
+`&fixture=bench&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.
 
 A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
 unknown name lists every part. The parts today are `builds`, `gacha`, `overlock`, `senses-avatar`, `senses-camera`,

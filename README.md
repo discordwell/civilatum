@@ -45,7 +45,7 @@ Useful Streamer Mode URLs, each after `?game=streamer`:
 | Query | What it does |
 |---|---|
 | `&seed=<n>` | Pins the dice. |
-| `&fixture=fresh\|bench\|midRun\|lateRun\|summary\|won\|lost\|agents\|playtest` | Opens a named state that the rules can reach. |
+| `&fixture=fresh\|bench\|midRun\|lateRun\|summary\|won\|lost\|agents\|playtest` | Opens a named state that the rules can reach. Most have the microphone and camera switched on, and the page can open them: add the fakes below to keep the real devices closed. |
 | `&only=<part>` | Draws one part alone. An unknown name lists every part. |
 | `&typing=type\|mash` | Picks how prompts are typed. |
 | `&voice=fake&speech=fake&camera=fake` | Plays each sense from a scripted fake instead of a device. |
