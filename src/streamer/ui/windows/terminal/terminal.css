@@ -484,6 +484,27 @@
 .tm-prompt.focus {
   box-shadow: inset 0 0 0 1px rgba(233, 239, 240, 0.35);
 }
+/* A busy terminal being typed into: Enter now would interrupt the job (play-w3f). The band sits over the prompt, on the
+   log's foot, in the wait colour; the prompt box takes the same edge. */
+.tm-prompt.busy {
+  z-index: 4; /* the band reaches up over the log, above its flash and cards */
+  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.7);
+}
+.tm-busy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 4px);
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #2a2210;
+  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.6);
+  color: #f2d48a;
+  font-family: var(--sm-font);
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: normal;
+}
 .tm-prompt.steer {
   background: #2a1210;
   box-shadow: inset 0 0 0 1px rgba(255, 106, 106, 0.6);

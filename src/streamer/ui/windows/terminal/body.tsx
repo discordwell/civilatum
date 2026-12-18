@@ -13,7 +13,7 @@ import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import { bugsOf } from '../../../sim/systems/build'
 import { tokenPrice, workerCap } from '../../../sim/systems/upgrades'
 import type { GameState } from '../../../sim/types'
-import { fmtCompact, fmtMoney } from '../../format'
+import { fmtCompact, fmtMoney, fmtTimer } from '../../format'
 import { Icon } from '../../icons'
 import { usePaneKeys } from '../../keys'
 import { PROJECT } from '../../panes'
@@ -21,7 +21,7 @@ import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { FLASH_SEC, flashOf, installAgentsEvents, refusalOf } from './events'
 import { useTypingMode } from './typing'
-import { featureOf, pips, promptParts, termState, terminalKey, ticketLabel, toolParts } from './view'
+import { busyNote, featureOf, pips, promptParts, termState, terminalKey, ticketLabel, toolParts } from './view'
 import type { TermState } from './view'
 import './terminal.css'
 
@@ -243,6 +243,19 @@ interface PromptProps {
   keep: number // typed characters shown before the cursor (promptParts)
 }
 
+/**
+ * Over the prompt line of a busy terminal while the player types into it: Enter now would interrupt the job (play-w3f:
+ * a new player sent the next prompt mid-job by accident and lost it). Said before it happens, with the sim's figures.
+ */
+function BusyBand({ note }: { note: { left: number; reread: number } }) {
+  return (
+    <span className="tm-busy" role="status">
+      {`Still working, ${fmtTimer(note.left)} left. ↵ now interrupts it: this prompt is spent and the agent ` +
+        `re-reads ${note.reread} s, billed. Wait, then ↵.`}
+    </span>
+  )
+}
+
 function Prompt({ s, t, focused, mark, state, keep }: PromptProps) {
   const p = t.prompt
   const parts = promptParts(p, keep)
@@ -251,8 +264,10 @@ function Prompt({ s, t, focused, mark, state, keep }: PromptProps) {
   const marked = mark && mark.text === p.text && mark.at === p.at ? mark : null
   const nextChip = (): void => act({ type: 'agents/chip', term: t.id, chip: (t.chip + 1) % (s.agents.harnesses.length + 1) })
   const chip = SPELL_OF(s, t.chip)
+  const busy = focused && p.at > 0 ? busyNote(s, t) : null
   return (
-    <div className={`tm-prompt${steer ? ' steer' : ''}${focused ? ' focus' : ''}`}>
+    <div className={`tm-prompt${steer ? ' steer' : ''}${focused ? ' focus' : ''}${busy ? ' busy' : ''}`}>
+      {busy && <BusyBand note={busy} />}
       <button className={`tm-chip${t.chip === 0 ? ' raw' : ''}`} onClick={nextChip} title="The harness this prompt runs: [ and ]">
         {chip}
       </button>
@@ -311,7 +326,11 @@ function Foot({ s, t, state, focused }: { s: GameState; t: Terminal; state: Term
   let hint: ReactNode
   if (refused) hint = <span className="tm-refused">{refused}</span>
   else if (p.kind === 'steer') hint = <span className="tm-steer-hint">Type the steer, ↵ before it lands</span>
-  else if (state !== 'idle') hint = <span className="tm-warn-hint">↵ now interrupts: it starts over</span>
+  else if (state !== 'idle') {
+    // play-w3f: it said "it starts over", which it does not: the work stays, the prompt and a re-read are the cost.
+    const note = busyNote(s, t)
+    hint = <span className="tm-warn-hint">{`↵ interrupts: ${note?.reread ?? 1} s re-read`}</span>
+  }
   else if (p.at < AGENTS.minChars) hint = <span>{AGENTS.minChars - p.at} more to send</span>
   else hint = <span>↵ sends</span>
   const power = Math.round(100 * promptPower(p.at))

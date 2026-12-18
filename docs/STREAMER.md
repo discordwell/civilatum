@@ -200,8 +200,11 @@ take the log's space in big type:
   the pass, and denying a safe one can bring a bug.
 - **PAUSE IT** stops every stage, and nothing bills while it holds.
 
-Sending into a busy terminal slams it: the agent re-reads for a while, billing and making nothing. You start with one
-terminal and can open more on the bench, up to four.
+Sending into a busy terminal slams it: the agent re-reads for a while, billing and making nothing, and the prompt you
+typed is spent. The work already done stays. While you type into a busy terminal, a band over its prompt says so before
+you press Enter: how long the job still has, and the seconds the next slam re-reads (one more for each slam in the last
+20 seconds or so, up to six). Wait for the job, then send. You start with one terminal and can open more on the bench,
+up to four.
 
 **The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot. **Play** (Enter) starts a playtest: the current build with exactly the

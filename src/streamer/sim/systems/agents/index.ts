@@ -53,6 +53,7 @@ export {
   harnessOf,
   heldAgents,
   newProject,
+  nextSlamSec,
   showingTurn,
   stageLeft,
   termOf,
