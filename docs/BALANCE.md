@@ -1205,8 +1205,8 @@ set it.
 row a run, then a row a day for each profile's runs.
 
 ```sh
-# The table under "Results": nine profiles, seeds 1 to 10, up to 20 days, no day rows. Up to about 10 s a run, one thread.
-npx tsx scripts/balance/streamer-season.ts 10 best,expert,keys,average,careful,weak,nocode,silent,absent 20 none
+# The table under "Results": nine profiles, seeds 1 to 10 and 21 to 25, up to 20 days, no day rows. About 6 s a run.
+npx tsx scripts/balance/streamer-season.ts 1,2,3,4,5,6,7,8,9,10,21,22,23,24,25 best,expert,keys,average,careful,weak,nocode,silent,absent 20 none
 # Every run, with its days, as JSON.
 SEASON_JSON=season.json npx tsx scripts/balance/streamer-season.ts 10 best,expert,keys,average,careful,weak,nocode,silent,absent 20 none
 # Every day of one profile's runs.
@@ -1240,11 +1240,17 @@ npx tsx scripts/balance/streamer-options.ts 41,42,43,44,45,46 average,keys,best 
 - (user, 2026-12-14) "If you're fucking off to vibe code and you're not keeping your audience engaged, you're not going
   to get a lot of money and you're basically living hand to mouth here."
 - (user, 2026-12-14) "running out of audience interest is much more brutal."
+- (user, 2026-12-14) "You get money from audience engagement."
 
-So money limits the player, and the day a run publishes follows from how well it streams. Publishing by `CLOCK.earlyBy`
-is early, and from `CLOCK.lateFrom` it is late. The guest meter aims at about three events in a season for a player on
-pace, about one every second day for a player who never codes, and the first by day 3. Silence must hurt a streamer who
-is silent for minutes and be a rounding error for one who pauses for breath.
+So money limits the player, and the day a run publishes follows from how well it streams. From day 2 until it
+publishes, money should be what holds back the expert, keys and average players' build on most days (the season
+script's `bound`), and what a player earns should come mostly from the audience (mail at most about a third, the
+script's `mail`). Publishing by `CLOCK.earlyBy` is early, and from `CLOCK.lateFrom` it is late: the best publishes early
+on at least 4 seeds in 5 and never later than day 7, the expert and the keys player on time, the average player late on
+days 13 to 18, the careful player before the season ends on most seeds, and the weak player loses some seasons. Every
+player meets the first guest by day 3, a player on pace one about every third day after that, and one who is not coding
+one about every second day. Silence must hurt a streamer who is silent for minutes and be a rounding error for one who
+pauses for breath.
 
 ### The profiles
 
@@ -1267,42 +1273,50 @@ talks through the Say box, and calls out with T while a playtest or Overlock has
 
 ### Results
 
-The code of `streamer/main` at `150cbd5` (2026-12-18), seeds 1 to 10, a 20-day season. "Published" is the day of
-publishing, with the number of seeds in brackets. The money and the fans are medians over the ten runs. "Earned" leaves
-out Gacha Gamblor's payouts, and "Tokens" includes gifted credit.
+The code of `streamer/money` (2026-12-18, `build-money-w3g`), seeds 1 to 10 and 21 to 25, a 20-day season. "Published"
+is the day of publishing, with the number of seeds in brackets. "Bound" counts the days from day 2 until it published
+on which money held the build back for at least a quarter of the stream, of all those days. "Mail" is the range of
+mail's share of a season's income. The money and the fans are medians over the fifteen runs. "Earned" leaves out Gacha
+Gamblor's payouts, and "Tokens" includes gifted credit.
 
-| Profile | Outcomes | Published | Guest events a run | Earned | Tokens | Fans at the end |
-|---|---|---|---|---|---|---|
-| `best` | 10 published early | day 6 (10) | 0 | $514k | $303k | 115k |
-| `expert` | 10 published on time | day 7 (8), day 8 (2) | 1 | $659k | $382k | 149k |
-| `keys` | 7 published on time, 3 late | day 9 (2), day 10 (5), day 11 (3) | 1 | $571k | $365k | 105k |
-| `average` | 10 published late | day 14 (7), day 15 (2), day 16 (1) | 2 | $282k | $249k | 40k |
-| `careful` | 10 ran out of season | - | 4, and 5 on two seeds | $433k | $160k | 47k |
-| `weak` | 4 published late, 6 ran out of season | day 17 (1), day 20 (3) | 3, and 2 on one seed | $279k | $298k | 21k |
-| `nocode` | 10 ran out of season | - | 9 | $5.36M | $0 | 250k |
-| `silent` | 10 ran out of season | - | 0 | $2.9k | $15k | 2.0k |
-| `absent` | 10 lost the channel on day 4 | - | 0 | $2.3k | $0 | 24k |
+| Profile | Outcomes | Published | Bound | Mail | Guest events a run | Earned | Tokens | Fans at the end |
+|---|---|---|---|---|---|---|---|---|
+| `best` | 14 early, 1 on time | day 6 (14), day 7 (1) | 38 of 61 | 8-17% | 2 | $638k | $368k | 158k |
+| `expert` | 15 on time | day 7 (13), day 8 (2) | 76 of 77 | 9-13% | 2 | $772k | $275k | 169k |
+| `keys` | 15 on time | day 9 (12), day 10 (3) | 88 of 108 | 11-20% | 3 | $631k | $370k | 146k |
+| `average` | 15 late | day 13 (7), day 14 (7), day 15 (1) | 148 of 174 | 16-25% | 4, and 5 on six seeds | $282k | $261k | 62k |
+| `careful` | 15 late | day 16 (2), day 17 (10), day 18 (3) | 3 of 226 | 15-25% | 5, and 6 on five seeds | $373k | $268k | 72k |
+| `weak` | 7 published late, 8 ran out of season | day 20 (7) | 154 of 278 | 23-30% | 9 | $200k | $287k | 43k |
+| `nocode` | 15 ran out of season | - | - | 9-13% | 9 | $5.60M | $0 | 250k |
+| `silent` | 15 ran out of season | - | - | 0% | 0 | $7k | $19k | 2.0k |
+| `absent` | 15 lost the channel on day 4 | - | - | 0% | 0 | $5k | $0 | 24k |
 
 What the table shows:
 
+- Money is what limits the build. From day 2 until it publishes, money held back the expert on 76 of 77 days, the keys
+  player on 88 of 108 and the average player on 148 of 174: a job waited for money, or it held back from fast mode or
+  its biggest swarm because the balance could not carry it. Over 8 seeds before this pass, no job of the best, expert,
+  keys or average player waited for money on any day.
 - The pace follows how well a run streams. The keys player and the average player code with the same hands
-  (`CODE_STYLES.keys`), and the keys player publishes four days sooner (day 10 against day 14, the medians). Its
-  interest averages 72 over a day, against the average player's 38 (medians of the ten runs).
-- The best profile publishes on day 6 on every seed. The expert plays the money safer and publishes on days 7 and 8.
-- Money limits the weak player. On 9 seeds of 10 it spends more on tokens than it earns, and gifted credit and its
-  starting balance pay the difference. It publishes in 4 of 10. Four more runs finish building VIBESLOP on day 19 or 20
-  and run out of season with 13 or 14 of its 15 features stamped.
-- The careful player never publishes. One terminal in Regular mode reaches 7,500 to 8,200 of VIBESLOP's 10,000 points by
-  day 20, and the season ends with about $200k unspent. The profile models a new player's first days, not a season.
-- A player who never codes builds the biggest channel: fans at the cap, about 470k viewers at the peak and $5.4M earned.
-  It never publishes.
+  (`CODE_STYLES.keys`), and the keys player publishes four to five days sooner (day 9 against days 13 and 14). Its
+  interest averages 74 over a day, against the average player's 42 (medians of the days).
+- The best publishes on day 6 on 14 seeds of 15 and on day 7 on the other. The expert streams as well and keeps seven
+  minutes of income in hand, which keeps it a day behind: day 7 on 13 seeds, day 8 on 2.
+- What a player earns comes from the audience: mail is at most 30% of any profile's season, where it was 76 to 81% of
+  the weak streamer's and over half the average player's. A mail pays in proportion to the viewers it comes to.
+- The weak player is short of money on most days (154 of 278) and publishes on day 20 in 7 seasons of 15. Its guest
+  events, every second day since its agents wait for money so often, are what carry it to the end.
+- The careful player, one terminal in Regular mode all season, publishes on days 16 to 18. Its hands, not its money,
+  hold it back, and a guest's rush is what speeds it up.
+- A player who never codes builds the biggest channel: fans at the cap, about 470k viewers at the peak and $5.6M
+  earned. It never publishes.
 - Silence never ends a stream. `silent` lives through every day of the season, and its fans fall to the floor
   (`AUDIENCE.fanFloor`). On day 1 it loses 22% of its starting fans to silence, on every seed.
 - An empty frame does end a stream. `absent` lives through day 1 on its floor and dies on days 2, 3 and 4.
-- The never-coder gets 9 guest events, on days 3, 5, 7 and on to 19. That meets the aim of one about every second day
-  and the first by day 3. A run that codes meets fewer, because it publishes before more come: on pace, the meter fills
-  about every six days. The runs that last the season meet about three or more: the weak player 3, and the careful
-  player 4 or 5.
+- Every profile that codes meets its first guest on day 3. The best and the expert then meet one on day 6, the keys
+  player on days 6 and 9, and the average player every third day; the weak player and the one who never codes meet one
+  every second day.
+- Gacha Gamblor pays back 76% of every bet at every bet size (`SLOT_TABLE`), unchanged.
 
 ### Where the numbers came from
 
@@ -1378,4 +1392,7 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
 A test that bounds one seed's outcome fails whenever another change reshuffles the dice. Assert the direction on every
 seed. Assert a magnitude on the mean over a pool of seeds, with the bound outside the noise you measured.
 `src/streamer/builds/camera.test.ts` is one: it checks every tick of every seed, and it bounds the mean of each seed's
-longest blocked run.
+longest blocked run. So are the guest gifts' check in `sim/systems/guests/intent.test.ts` (the mean of eight seeds,
+where its pools ran 178 to 211 points against a bound of 100) and the pace test in `sim/bot.test.ts`, which asks money
+to hold back the expert, keys and average players on some day of every run and on more than half of their days
+together.
