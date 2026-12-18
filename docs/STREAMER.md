@@ -34,9 +34,10 @@ yourself on this super virtuous cycle and just absolutely take off and finish it
 A run is a season of up to 20 stream days. Each day has three phases.
 
 1. **The bench.** It comes before each stream and has no clock. (user, 2026-12-14) "Before each streaming day you get
-   time to think and you get to build your harness." Here you build harnesses, buy from the shop, read yesterday's
-   receipts, run the gear check, set how many terminals you start with, and pick the layout to go live with. The header
-   switches **Type** or **Mash** and **Fast** or **Regular**. **Go live** (Enter) starts the stream.
+   time to think and you get to build your harness and then you can tell your agency to use that harness." Here you
+   build harnesses, buy from the shop, read yesterday's receipts, run the gear check, set how many terminals you start
+   with, and pick the layout to go live with. The header switches **Type** or **Mash** and **Fast** or **Regular**.
+   **Go live** (Enter) starts the stream.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day.
@@ -112,7 +113,7 @@ Gacha Gamblor.
 ### Money
 
 (user, 2026-12-14) "For streamer mode you have a lot of money, like you are making a lot more money. ... But your money
-only lasts as long as you keep your audience's attention." A run starts with a balance, and it moves like this:
+only lasts as long as you keep your audience's attention ..." A run starts with a balance, and it moves like this:
 
 - **In.** Subs and bits, a steady trickle with viewers and interest. Donations, which grow with interest squared, so a
   hyped chat is rich. What a shout-out draws: gift subs, a donation, a raid, a hype train. Mail: Twitch payouts, sales,
