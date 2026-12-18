@@ -135,7 +135,7 @@ function seat(s: GameState): void {
   }
 }
 
-/** Dollars a second the job burns now (economy.md: per worker-second; fast mode 5x; prompt caching; SPEC 4). */
+/** Dollars a second the job burns now (economy.md: per worker-second; fast mode's fastCost; prompt caching; SPEC 4). */
 export function burnRate(s: GameState, job: Job, agents = job.held): number {
   const st = job.stages[job.stage]!
   const mode = (s.agents.fast ? T.fastCost : 1) * tokenPrice(s)

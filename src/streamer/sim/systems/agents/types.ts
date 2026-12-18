@@ -25,7 +25,7 @@ export type StageKind = 'plan' | 'build' | 'test' | 'judge' | 'redo'
 export interface Stage {
   kind: StageKind
   agents: number // as the harness asks: a Swarm before it makes 3, two Swarms 9; the worker cap may give fewer
-  sec: number // work seconds; fast mode does 2.5 of them a second
+  sec: number // work seconds; fast mode does AGENTS.fastSpeed of them a second
   planned: boolean // a Planner ran before it in this job
   tired: number // Builders straight before it: each one makes it 0.75 as strong and 1.3 as wayward
   restore?: Landed // redo only

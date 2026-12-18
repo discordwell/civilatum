@@ -7,7 +7,7 @@ import { EVENT_REPLIES } from '../../../content/coding'
 import { MAIL_BY_ID } from '../../../content/mail'
 import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
 import type { BotProfile } from '../../bot'
-import { createGame } from '../../core'
+import { createGame, dispatch } from '../../core'
 import { beaten, measureOption } from '../../options'
 import type { Option } from '../../options'
 import { capAt } from '../../testkit'
@@ -136,15 +136,22 @@ describe("the owner's intent for the code", () => {
   }, 120_000)
 
   // The words the game says about fast mode are its numbers (tidysim-w3f: they were written into the mail and the
-  // terminal's reply as text, and would have gone on saying 2.5x and 5x).
-  it('what the terminal and the billing mail say fast mode does is what it does', () => {
+  // terminal's reply as text, and would have gone on saying 2.5x and 5x). Regression (verify-tidysim-w3f-r1): the
+  // toast the switch shows still said 2.5x and 5x.
+  it('what the terminal, the toast and the billing mail say fast mode does is what it does', () => {
+    const s = createGame(1)
+    dispatch(s, { type: 'agents/fast', on: true })
+    const toast = s.outbox.flatMap((e) => (e.type === 'agents/notice' ? [e.text] : []))
+    expect(toast.length).toBe(1)
     const said = [
       ...EVENT_REPLIES.filter((r) => r.event === 'fastOn').map((r) => r.text),
       MAIL_BY_ID['fast-mode-receipt']!.body,
+      ...toast,
     ].filter((text) => /speed/.test(text))
-    expect(said.length).toBe(2)
+    expect(said.length).toBe(3)
     const x = (n: number): string => `(${n}x|${n} times)`
-    for (const text of said) expect(text).toMatch(new RegExp(`${x(AGENTS.fastSpeed)} the speed, ${x(AGENTS.fastCost)} the`))
+    const numbers = new RegExp(`${x(AGENTS.fastSpeed)} the speed, ${x(AGENTS.fastCost)} the`)
+    for (const text of said) expect(text).toMatch(numbers)
   })
 
   // (user, 2026-12-14) "faster results, less efficiency". Every step up in what the agents cost buys speed: no way of
