@@ -50,8 +50,13 @@ export const snippetOf = (m: Mail): string => fill(defOf(m).body, m).split('\n')
 /**
  * Two keys, two jobs: Enter answers (sends the reply once it is typed, accepts, claims) and Backspace archives. The
  * index each key takes, or -1. (play-w3d: Enter took the first choice, so it archived some mail and sent the reply of
- * others, by an order the player could not see.) Enter never archives and never follows a link: a link is a click.
+ * others, by an order the player could not see.) Enter never follows a link: a link is a click. A mail with no answer
+ * but Archive is archived by Enter too, its one answer (play-w3f: Enter did nothing on "You were silent for 53
+ * seconds", the key every other mail answers with).
  */
 const ANSWERS: readonly MailVerb[] = ['respond', 'accept', 'claim']
-export const enterChoice = (d: MailDef): number => d.choices.findIndex((c) => ANSWERS.includes(c.verb))
 export const archiveChoice = (d: MailDef): number => d.choices.findIndex((c) => c.verb === 'archive')
+export function enterChoice(d: MailDef): number {
+  const answer = d.choices.findIndex((c) => ANSWERS.includes(c.verb))
+  return answer >= 0 ? answer : archiveChoice(d)
+}

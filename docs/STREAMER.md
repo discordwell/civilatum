@@ -261,7 +261,9 @@ The **Say box** is chat's bottom row and your mouth without a microphone. While 
 line in xQc's voice about what is on stream, and Enter says it. Each character buys a moment of talk.
 
 **The inbox** (`Inbox`, `xqc@gmail.com`). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
-Down move through the list, letters type a reply, Enter answers, and Backspace archives. Once a reply is begun,
+Down move through the list, letters type a reply, Enter answers, and Backspace archives. Enter never follows a link,
+and on a mail with no answer but Archive it archives. An Enter the mail turns down, such as a sponsor's before its reply
+is typed, shakes the reply and says why in the mail ("Type the reply first: 23 letters to go."). Once a reply is begun,
 Backspace edits it. Mail brings money (Twitch payouts, sales), token credit, sponsor deals, noise and scams. (user,
 2026-12-15) "Twitch is the one paying us." A sponsor's deal attaches a string. Some deals want an ad read: you start it
 from the deal line and talk the sponsor's line on stream for a few seconds, smiling if the deal says so. Others want a

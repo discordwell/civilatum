@@ -19,7 +19,12 @@ import { DealLine } from './DealLine'
 import { MailIcon } from './MailIcon'
 import type { MailIconName } from './MailIcon'
 import { LABEL_TINT, archiveChoice, defOf, enterChoice, fill, initialOf, snippetOf, whenLabel } from './mailText'
+import { installInboxEvents, refusalFor } from './refusal'
+import type { Refusal } from './refusal'
 import './inbox.css'
+
+// An answer the sim turns down (a reply not typed yet, an invite off stream) is said in that mail.
+installInboxEvents()
 
 type Folder = 'inbox' | 'sponsors' | 'deals' | 'archive'
 
@@ -127,11 +132,11 @@ function outcome(m: Mail, d: MailDef): string {
  * The reply being typed: what is in, a caret, and what is left; and, when Enter is the key that sends it (a mail whose
  * Enter claims instead says nothing of Enter here), what Enter does with it before it is pressed.
  */
-function Reply(p: { text: string; typed: number; focused: boolean; enterSends: boolean }) {
-  const { text, typed, focused, enterSends } = p
+function Reply(p: { text: string; typed: number; focused: boolean; enterSends: boolean; refused: boolean }) {
+  const { text, typed, focused, enterSends, refused } = p
   const done = typed >= text.length
   return (
-    <div className={`sm-mail-reply${done ? ' ready' : ''}${focused ? ' focus' : ''}`}>
+    <div className={`sm-mail-reply${done ? ' ready' : ''}${focused ? ' focus' : ''}${refused ? ' refused' : ''}`}>
       <span className="to">Reply</span>
       <p>
         <b>{text.slice(0, typed)}</b>
@@ -170,19 +175,28 @@ function ChoiceButton({ m, d, c, i, focused }: { m: Mail; d: MailDef; c: MailCho
   )
 }
 
+/** Why Enter did nothing, in the mail's words: the letters still to type, or that it waits for the stream. */
+function refusalLine(r: Refusal, m: Mail): string | null {
+  if (r.why === 'notLive') return 'This one is answered on stream: go live, then Enter.'
+  const left = (replyOf(defOf(m)) ?? '').length - m.typed
+  return left > 0 ? `Type the reply first: ${left} ${left === 1 ? 'letter' : 'letters'} to go. Then Enter sends it.` : null
+}
+
 interface ReadingProps {
   s: GameState
   m: Mail
   focused: boolean
   onAir: boolean
+  refusal: Refusal | null // a refused answer to this mail
   back?: () => void // one pane at a time: back to the list
 }
 
-function Reading({ s, m, focused, onAir, back }: ReadingProps) {
+function Reading({ s, m, focused, onAir, refusal, back }: ReadingProps) {
   const d = defOf(m)
   const open = pending(m)
   const reply = replyOf(d)
   const deal = s.inbox.deals.find((x) => x.mail === m.id)
+  const refused = refusal && open ? refusalLine(refusal, m) : null
   const actions = (
     <div className="sm-mail-acts">
       {d.choices.map((c, i) => (
@@ -237,13 +251,20 @@ function Reading({ s, m, focused, onAir, back }: ReadingProps) {
         <>
           {reply !== undefined && (
             <Reply
+              key={refused ? `refused-${refusal!.n}` : 'reply'}
               text={reply}
               typed={m.typed}
               focused={focused}
               enterSends={d.choices[enterChoice(d)]?.verb === 'respond'}
+              refused={refused !== null && refusal!.why === 'untyped'}
             />
           )}
           {actions}
+          {refused && (
+            <p key={refusal!.n} className="sm-mail-refused" role="status">
+              {refused}
+            </p>
+          )}
           {d.kind === 'sponsor' && <p className="sm-mail-fine">{d.choices[0]!.does}</p>}
         </>
       ) : (
@@ -366,7 +387,14 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
         )}
       </section>
       {reading ? (
-        <Reading s={s} m={reading} focused={focused} onAir={onAir} back={tiny ? () => setListShown(true) : undefined} />
+        <Reading
+          s={s}
+          m={reading}
+          focused={focused}
+          onAir={onAir}
+          refusal={refusalFor(s, reading.id)}
+          back={tiny ? () => setListShown(true) : undefined}
+        />
       ) : (
         <article className="sm-mail-read empty">
           <MailIcon name="inbox" size={28} />

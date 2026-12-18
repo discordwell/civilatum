@@ -7,7 +7,7 @@ import { MAILS } from '../../../content/mail'
 import { createGame, dispatch } from '../../../sim/core'
 import { deliver, replyOf } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
-import { loadState } from '../../store'
+import { act as storeAct, loadState } from '../../store'
 import InboxBody, { inboxKey } from './body'
 import { archiveChoice, enterChoice } from './mailText'
 
@@ -31,14 +31,46 @@ const enter = (s: GameState, def: string): void => {
 }
 
 describe('Enter and Backspace in the inbox', () => {
-  it('give every mail two jobs on two keys: Enter never archives and never follows a link', () => {
+  it('give every mail two jobs on two keys: Enter answers, archives only a mail with no other answer, never a link', () => {
     for (const d of MAILS) {
       const e = enterChoice(d)
-      if (e >= 0) expect(['respond', 'accept', 'claim'], d.id).toContain(d.choices[e]!.verb)
       const b = archiveChoice(d)
       if (b >= 0) expect(d.choices[b]!.verb).toBe('archive')
-      if (e >= 0 && b >= 0) expect(e).not.toBe(b)
+      const answers = d.choices.filter((c) => ['respond', 'accept', 'claim'].includes(c.verb))
+      if (answers.length > 0) {
+        expect(['respond', 'accept', 'claim'], d.id).toContain(d.choices[e]!.verb)
+        if (b >= 0) expect(e).not.toBe(b)
+      } else expect(e, d.id).toBe(b)
+      if (e >= 0) expect(d.choices[e]!.verb, d.id).not.toBe('click')
     }
+  })
+
+  // play-w3f: 'You were silent for 53 seconds' has only Archive, and Enter, the key every other mail answers with,
+  // did nothing on it.
+  it('archive a mail whose only answer is Archive, and show ↵ on its button', () => {
+    const only = MAILS.find((d) => d.choices.length === 1 && d.choices[0]!.verb === 'archive')!
+    const s = opened(only.id)
+    loadState(s)
+    expect(draw()).toMatch(/Archive<kbd>↵<\/kbd>/)
+    const taken: number[] = []
+    const m = mail(s, only.id)
+    expect(inboxKey({ code: 'Enter', key: 'Enter' }, s, [m], { openAt: () => {}, take: (c) => void taken.push(c) })).toBe(true)
+    expect(taken).toEqual([archiveChoice(only)])
+    enter(s, only.id)
+    expect(mail(s, only.id).state).toBe('done')
+  })
+
+  // play-w3f: a sponsor's Enter before its reply was typed was turned down with nothing on screen.
+  it('say in the mail why Enter did nothing while its reply is not typed', () => {
+    const d = MAILS.find((x) => x.kind === 'sponsor')!
+    const s = opened(d.id)
+    loadState(s)
+    expect(draw()).not.toContain('sm-mail-refused')
+    storeAct({ type: 'inbox/choose', id: mail(s, d.id).id, choice: enterChoice(d) })
+    expect(mail(s, d.id).state).toBe('read')
+    const left = replyOf(d)!.length
+    expect(draw()).toContain(`Type the reply first: ${left} letters to go. Then Enter sends it.`)
+    expect(draw()).toMatch(/class="sm-mail-reply[^"]* refused"/)
   })
 
   it('leave a noise mail waiting on Enter until its reply is typed, then Enter sends the reply', () => {
