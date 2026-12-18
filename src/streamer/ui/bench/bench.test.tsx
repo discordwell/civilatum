@@ -415,7 +415,7 @@ describe("the bench's figures", () => {
     expect(note).toContain(`${L.credit} ${credit.note}`)
     expect(note).toMatch(/\d+ BUGS? FILED/)
     expect(text(<Receipts s={s} index={0} />)).toMatch(/\$[\d,]+ billed · \d+ bugs? made\./)
-    expect(text(<Yesterday s={s} />)).toMatch(/Playtests \d+ bugs? filed \d+ features? stamped/)
+    expect(text(<Yesterday s={s} />)).toMatch(/Playtests: \d+ bugs? filed, \d+ features? stamped/)
   })
 })
 

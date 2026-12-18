@@ -177,21 +177,37 @@
   position: absolute;
   left: 32px;
   top: 108px;
-  width: 268px;
-  bottom: 228px;
+  width: 282px; /* the panels keep their 268 px from x 32; the bar runs in the gutter right of them */
+  bottom: 26px; /* down to the binder's foot: the binder starts under the mat */
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  /* With the pace and its advice the column can outgrow its room: it scrolls, and its foot fades out so a cut panel
-     reads as more below. The note's tilt and the panels' shadows keep a little room at the sides. */
+  gap: 12px;
+  /* With the pace, its advice and a long receipt the column can outgrow its room: it scrolls, its bar shows, thin, as
+     the rail's does, and its foot fades out, so a cut panel reads as more below (verify-teach-w3g-r2: with no bar,
+     Yesterday's NET under the fold was reached only by the wheel). The note's tilt and the panels' shadows keep a
+     little room at the sides. */
   overflow-y: auto;
-  scrollbar-width: none;
+  scrollbar-gutter: stable;
   padding: 0 4px 12px;
-  margin: 0 -4px;
+  margin: 0 -10px 0 -4px;
   mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
 }
 .bn-left::-webkit-scrollbar {
-  display: none;
+  width: 6px;
+}
+.bn-left::-webkit-scrollbar-track {
+  background: rgba(214, 236, 240, 0.05);
+  border-radius: 3px;
+}
+.bn-left::-webkit-scrollbar-thumb {
+  background: rgba(214, 236, 240, 0.32);
+  border-radius: 3px;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .bn-left {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(214, 236, 240, 0.32) transparent;
+  }
 }
 .bn-left > * {
   flex: none;
@@ -395,33 +411,31 @@
   font-size: var(--t-14);
   line-height: 1.4;
 }
-.bn-yday dl {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-}
-.bn-yday dl div {
+.bn-yday h2 {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--sm-line);
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
 }
-.bn-yday dt {
+.bn-yday-peak {
+  color: var(--sm-text-3);
+  font-size: var(--t-12);
+  font-weight: 500;
+}
+.bn-yday-peak b {
+  color: var(--sm-text);
+  font-size: var(--t-14);
+  font-weight: 700;
+  font-stretch: var(--sm-narrow);
+}
+.bn-yday-tests {
   color: var(--sm-text-2);
   font-size: var(--t-12);
 }
-.bn-yday dd {
-  margin: 0;
-  font-size: var(--t-18);
+.bn-yday-tests b {
+  color: var(--sm-text);
   font-weight: 650;
-  font-stretch: var(--sm-narrow);
-}
-.bn-yday dd small {
-  color: var(--sm-text-3);
-  font-size: var(--t-11);
-  font-weight: 500;
-  font-stretch: 100%;
 }
 .bn-yday .up {
   color: var(--sm-good);
@@ -430,15 +444,18 @@
   color: var(--sm-bad);
 }
 .bn-yday > p {
-  margin-top: 10px;
+  margin-top: 6px;
   font-size: var(--t-12);
+}
+.bn-yday > .bn-yday-tests {
+  margin-top: 0;
 }
 /* Yesterday's money: the night's receipt, the same lines in the same till-slip type, so the two read as one. */
 .bn-slip {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 8px 0 10px;
+  margin: 0 0 8px;
   padding: 8px 10px;
   list-style: none;
   border-radius: 6px;
@@ -1298,9 +1315,11 @@
 }
 
 /* ---------- the binder ---------- */
+/* The binder starts under the mat, so the left column runs the bench's whole height beside it (verify-teach-w3g-r2:
+   ending above the binder, the column cut Yesterday's receipt under the pace and its advice). */
 .bn-binder {
   position: absolute;
-  left: 32px;
+  left: 324px;
   right: 32px;
   bottom: 26px;
   height: 188px;

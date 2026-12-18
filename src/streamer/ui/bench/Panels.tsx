@@ -166,19 +166,18 @@ export function Yesterday({ s }: { s: GameState }) {
       </section>
     )
   }
-  // Yesterday's money is yesterday's receipt, line for line: the night summary printed the same slip.
+  // Yesterday's money is yesterday's receipt, line for line: the night summary printed the same slip. The peak sits in
+  // the heading and the playtests in one line under the slip, so the panel fits under the pace and its advice
+  // (verify-teach-w3g-r2: as two rows of their own they pushed the slip's TOKENS and NET below the column's fold).
   const r = dayReceipt(m, s.clock.day - 1)
   return (
     <section className="bn-panel bn-yday">
-      <h2>Yesterday</h2>
-      <dl>
-        <div>
-          <dt>Peak</dt>
-          <dd>
-            {fmtInt(a.peakViewers)} <small>viewers</small>
-          </dd>
-        </div>
-      </dl>
+      <h2>
+        Yesterday
+        <span className="bn-yday-peak">
+          Peak <b>{fmtInt(a.peakViewers)}</b> viewers
+        </span>
+      </h2>
       <ul className="bn-slip" aria-label="Yesterday's receipt">
         {r.lines.map((l) => (
           <li key={l.label} className={l.amount < 0 ? 'down' : ''}>
@@ -191,15 +190,11 @@ export function Yesterday({ s }: { s: GameState }) {
           <span>{fmtMoney(Math.round(r.net))}</span>
         </li>
       </ul>
-      <dl>
-        <div>
-          <dt>Playtests</dt>
-          <dd>
-            {b.filed} <small>{b.filed === 1 ? 'bug filed' : 'bugs filed'}</small> {b.stamped}{' '}
-            <small>{b.stamped === 1 ? 'feature stamped' : 'features stamped'}</small>
-          </dd>
-        </div>
-      </dl>
+      <p className="bn-yday-tests">
+        {'Playtests: '}
+        <b>{b.filed}</b> {b.filed === 1 ? 'bug filed' : 'bugs filed'}, <b>{b.stamped}</b>{' '}
+        {b.stamped === 1 ? 'feature stamped' : 'features stamped'}
+      </p>
       {b.tierTo > b.tierFrom && <p className="bn-dim">{`New build: ${TIERS[b.tierTo]!.title}.`}</p>}
     </section>
   )
