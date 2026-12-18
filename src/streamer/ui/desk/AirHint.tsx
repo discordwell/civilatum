@@ -2,6 +2,7 @@
 // name, Alt+Backspace's one press off air, and the Alt+arrows that put it in half the stream (play-w3d: Alt+digit puts
 // a game on stream but only focuses chat, a terminal or the inbox, and nothing on screen said how those go on air or
 // come off). The words come from the key router itself, so they say what the key does, never a copy of the rule.
+import { useLayoutEffect, useRef, useState } from 'react'
 import { onAir } from '../../sim/systems/desk'
 import { applyDeskAction } from '../../sim/systems/desk/layout'
 import type { DeskState, PaneId } from '../../sim/systems/desk/types'
@@ -67,17 +68,27 @@ export function halfArrows(s: GameState): '←→' | '↑↓' | null {
 
 export function AirHint({ s }: { s: GameState }) {
   const keys = s.clock.phase === 'live' ? airKeys(s) : []
+  const half = keys.length > 0 ? halfArrows(s) : null
+  // The arrows give way when the words would not fit beside the LIVE tag (a four-column frame cut "fill the stream
+  // with your face"): measured as drawn, for these words in this frame.
+  const said = JSON.stringify([keys, half, s.desk.frame.w])
+  const [tight, setTight] = useState<string | null>(null)
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    const cut = el && [el, ...el.querySelectorAll<HTMLElement>('.w')].some((x) => x.scrollWidth > x.clientWidth + 1)
+    if (cut && half && tight !== said) setTight(said)
+  })
   if (keys.length === 0) return null
-  const half = halfArrows(s)
   return (
-    <span className="sm-air-hint" data-air-hint>
+    <span className="sm-air-hint" ref={ref} data-air-hint>
       {keys.map(({ key, words }) => (
         <span key={key} className="k">
           <kbd className="sm-key">{`${ALT}${key}`}</kbd>
           <span className={words === 'off' ? 'off' : 'w'}>{words}</span>
         </span>
       ))}
-      {half && (
+      {half && tight !== said && (
         <>
           <kbd className="sm-key">{`${ALT}${half}`}</kbd>
           <span>half</span>

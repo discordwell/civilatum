@@ -149,6 +149,14 @@ for (const [W, H] of SIZES) {
         if ([...words.getClientRects()].map(board).some((line) => meets(line, box(cam)))) out.push(`empty frame: the facecam covers "${el.textContent.slice(0, 20)}"`)
       }
 
+      // A terminal's prompt shows its tail cut at its last line on purpose (data-nofit), but the next letter to type is
+      // always above the cut.
+      for (const w of root.querySelectorAll('[data-window]')) {
+        const text = w.querySelector('.tm-text')
+        const next = text?.querySelector('.tm-next')
+        if (next && box(next).bottom > box(text).bottom + 0.5) out.push(`window ${w.dataset.pane}: the next letter of the prompt is cut off`)
+      }
+
       // The facecam's tag and meter stay apart, inside it.
       for (const cam of root.querySelectorAll('.sm-facecam')) {
         const tag = cam.querySelector('.sm-face-tag')
@@ -259,6 +267,12 @@ for (const [W, H] of SIZES) {
     await setDesk(frame, layout)
     await check(`crowded: ${name}`)
   }
+  // Each terminal at its smallest with most of a long prompt typed: the next letter stays above the prompt's cut.
+  await setDesk(...CROWDED['every pane at its smallest'])
+  await page.evaluate(() => {
+    for (const t of window.streamer.getState().agents.terminals) t.prompt.at = Math.max(0, Math.min(t.prompt.text.length - 1, 70))
+  })
+  await check('crowded: every pane at its smallest, prompts typed deep')
 
   // ---------- every pane kind at every size it may take, on air ----------
   for (const [kind, [mw, mh]] of Object.entries(MIN)) {
@@ -372,7 +386,8 @@ for (const [W, H] of SIZES) {
   const WHERE = {
     chat: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['chat'], rect: [10, 0, 2, 3] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }]],
     right: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }]],
-    left: [[6, 0, 6, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [6, 0, 3, 8] }, { tabs: ['term:1'], rect: [0, 0, 3, 8] }]],
+    // claude 1 low in the left strip: toasts go only where no window is (b78259a), here the strip's top.
+    left: [[6, 0, 6, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [6, 0, 3, 8] }, { tabs: ['term:1'], rect: [0, 3, 3, 5] }]],
     below: [[0, 0, 12, 5], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [0, 0, 3, 5] }, { tabs: ['term:1'], rect: [0, 5, 3, 3] }]],
     // The inbox opened over chat, as Alt+9 opens it on the first layout: in the inbox's own flow.
     inbox: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }, { tabs: ['gacha'], rect: [6, 4, 3, 4] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['inbox'], rect: [6, 0, 6, 7] }]],
