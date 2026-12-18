@@ -429,6 +429,16 @@
   height: 15px;
   font-size: 10px;
 }
+/* Where the head has no room for the name, its kind and that key, the key goes to a line of its own and the name reads
+   whole (verify-hands-w3h-r1: in a 2-column chat the hint cut the asker's name to "tts_enj…"). */
+.sm-ask .sm-ask-head {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.sm-ask .sm-ask-head b {
+  flex-shrink: 0;
+  max-width: 100%;
+}
 
 /* The clock: a ring that empties as time runs out. The sim moves it ten times a second; registered, it glides. */
 @property --left {
