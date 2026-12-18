@@ -115,7 +115,7 @@ it('looks down past a car that gravity let go of, at the lot it floats over', ()
 it("keeps Flip Lot's camera out of the gates' posts, and a post between it and the car only for a moment", () => {
   const post = 0.3 // a post's half width (shapes.ts gatePosts)
   let blocked = 0
-  let longest = 0
+  let longest = 0 // the sum over the seeds of each one's longest run
   const seeds = Array.from({ length: 16 }, (_, i) => i + 1)
   for (const seed of seeds) {
     const s = createDrive('flipLot', seed, [])
@@ -123,6 +123,7 @@ it("keeps Flip Lot's camera out of the gates' posts, and a post between it and t
     const posts: Vec3[] = []
     for (const g of s.gates) gatePosts(g, gateHeight(true), [0, 0, 0], (c) => posts.push(c))
     let run = 0
+    let most = 0
     for (let i = 0; i < 60 / DT && s.phase !== 'over'; i++) {
       step(s, botInput(s))
       if (s.phase !== 'drive') continue
@@ -153,11 +154,14 @@ it("keeps Flip Lot's camera out of the gates' posts, and a post between it and t
       }
       if (between) blocked++
       run = between ? run + 1 : 0
-      longest = Math.max(longest, run)
+      most = Math.max(most, run)
     }
+    longest += most
   }
-  // Measured over these 16 seeds: before, 30 ticks at most in a row and 31 a seed on average; now 8 and 8, only where
-  // the car itself scrapes a post.
-  expect(longest).toBeLessThanOrEqual(15)
+  // The eye in a post is checked on every tick of every seed above; the magnitudes are means over the pool, so another
+  // unit's reshuffled dice cannot decide them (verify-tidyui-w3f-r1: the bound was the longest run of one seed).
+  // Measured over these 16 seeds: before, a seed's longest run averaged 14.6 ticks (11 to 30) and 29.9 ticks a seed were
+  // blocked; now 6.7 (1 to 8, spread about 2.2) and 8.4, only where the car itself scrapes a post.
+  expect(longest / seeds.length).toBeLessThan(11)
   expect(blocked / seeds.length).toBeLessThan(18)
 })
