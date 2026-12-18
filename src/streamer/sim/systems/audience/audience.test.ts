@@ -77,6 +77,26 @@ describe('what each source is worth (stream.md 3)', () => {
     expect(sourceValue(s, 'roblox')).toBe(late)
   })
 
+  // Regression (verify-money-w3g-r1): the first look wore from its first second, so by hand a first playtest of Cone
+  // Rally (a 45 s lap) took interest from 77 to 44 while code on stream from the same moment held 77 to 68.
+  it("holds a build's first look through its first laps of playtesting on stream, then wears it", () => {
+    const s = newGame()
+    buildTo(s, 1_000) // Cone Rally
+    goLive(s)
+    act(s, { type: 'build/playtest' }, { type: 'desk/show', pane: 'roblox' })
+    const played: Script = (x) => act(x, { type: 'stream/played' })
+    playSec(s, 50, played)
+    expect(s.build.playtest, 'still driving its first lap').not.toBeNull()
+    expect(s.audience.share.roblox).toBeGreaterThan(0.9)
+    expect(sourceValue(s, 'roblox')).toBeCloseTo(AUDIENCE.gameLook)
+    // As fresh code: no worse on stream than the code it took the frame from.
+    expect(AUDIENCE.gameLook).toBeGreaterThanOrEqual(AUDIENCE.codeBase + AUDIENCE.codeFresh)
+    s.audience.novelty.look = 1
+    feedAudience(s, { playtesting: true })
+    playSec(s, 60, played)
+    if (s.build.playtest) expect(sourceValue(s, 'roblox')).toBeLessThan(AUDIENCE.gameLook * 0.5)
+  })
+
   it('Overlock left idle is worse than an empty frame', () => {
     const s = newGame()
     feedAudience(s, { overlock: { perf: 0.7, autopilot: false, idle: false } })

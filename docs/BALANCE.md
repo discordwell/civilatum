@@ -1205,8 +1205,8 @@ set it.
 row a run, then a row a day for each profile's runs.
 
 ```sh
-# The table under "Results": nine profiles, seeds 1 to 10 and 21 to 25, up to 20 days, no day rows. About 6 s a run.
-npx tsx scripts/balance/streamer-season.ts 1,2,3,4,5,6,7,8,9,10,21,22,23,24,25 best,expert,keys,average,careful,weak,nocode,silent,absent 20 none
+# The table under "Results": nine profiles, seeds 201 to 215, up to 20 days, no day rows. About 10 s a run.
+npx tsx scripts/balance/streamer-season.ts 201,202,203,204,205,206,207,208,209,210,211,212,213,214,215 best,expert,keys,average,careful,weak,nocode,silent,absent 20 none
 # Every run, with its days, as JSON.
 SEASON_JSON=season.json npx tsx scripts/balance/streamer-season.ts 10 best,expert,keys,average,careful,weak,nocode,silent,absent 20 none
 # Every day of one profile's runs.
@@ -1220,7 +1220,10 @@ turned down, the T call-outs, the seconds Claude Auto-Spin played, the prompts, 
 playtests with the bugs filed and fixed and the features stamped, the shares of the stream in fast mode, in a playtest,
 waiting for agents and typing a prompt, where the money came from (subs, donations, gifts and mail), the guests and what
 was bought. A run's row adds the days from day 2 until it published on which money held the build back for at least a
-quarter of the stream (`bound`), and mail's share of the season's income (`mail`).
+quarter of the stream (`bound`), and mail's share of the season's income (`mail`). Over those days it adds the days a
+job waited for money or a start was refused (`waitd`), the seconds jobs waited for money (`waits`) and the starts
+refused (`refd`); then the money in hand at the end in days of the run's mean daily income (`left`), the same at the
+end of its last building day (`lb`) and the tick its build had every point (`atB`).
 
 `scripts/balance/streamer-options.ts` prices each way of running the agents. One terminal is kept busy for a whole
 stream by a profile's own hands, with every harness in Regular and in fast mode, and the script prints the points a
@@ -1262,10 +1265,10 @@ talks through the Say box, and calls out with T while a playtest or Overlock has
 | Profile | Devices | How it plays |
 |---|---|---|
 | `best` | Microphone and camera | The best play the bot has: the expert's stream, talking while it types, every card and upgrade as soon as it pays, fast mode and the biggest swarm while the money holds, a Conductor, Auto-Spin while its hands are busy, and every guest event spent coding. |
-| `expert` | Microphone and camera | Talks most of the time, smiles with swings, reacts fast, keeps the best source on stream, and plays the money safe. |
+| `expert` | Microphone and camera | Talks most of the time, smiles with swings, reacts fast, keeps the best source on stream, and codes in three terminals with fast mode and its biggest swarm while the money carries them. It steers its agents as the keys player does. |
 | `keys` | None | The engaged keyboard streamer: mashes the Say box, taps = to grin, keeps Gacha Gamblor on stream, puts each playtest on stream while it drives it, and codes in two terminals. |
-| `average` | None | The average keys-only player of the first play-test: talks a little over half the time, answers about half, and goes fast only when the money is plainly there. |
-| `careful` | None | A new player's careful first days: the average player's stream and the keys player's shop, with one terminal in Regular mode all season. |
+| `average` | None | The average keys-only player of the first play-test: talks a little over half the time, answers about half, types a few prompts between Say lines in one terminal, and bets a tenth of its income. |
+| `careful` | None | A new player's careful first days: the average player's stream and the keys player's shop, with one terminal and no Conductor. |
 | `weak` | None | Streams badly, and codes in fast mode with its biggest swarm whatever its money says. |
 | `nocode` | Microphone and camera | The expert's stream with no code at all. |
 | `silent` | None | Puts code on stream and says nothing. |
@@ -1273,49 +1276,51 @@ talks through the Say box, and calls out with T while a playtest or Overlock has
 
 ### Results
 
-The code of `streamer/money` (2026-12-18, `build-money-w3g`), seeds 1 to 10 and 21 to 25, a 20-day season. "Published"
-is the day of publishing, with the number of seeds in brackets. "Bound" counts the days from day 2 until it published
-on which money held the build back for at least a quarter of the stream, of all those days. "Mail" is the range of
-mail's share of a season's income. The money and the fans are medians over the fifteen runs. "Earned" leaves out Gacha
-Gamblor's payouts, and "Tokens" includes gifted credit.
+The code of `streamer/money` (2026-12-18, `fix-money-w3g-r1`), seeds 201 to 215, a 20-day season. "Published" is the
+day of publishing, with the number of seeds in brackets. "Bound" counts the days from day 2 until it published on
+which money held the build back for at least a quarter of the stream, of all those days. "Left" is the money in hand
+at the win in days of the run's mean daily income, and "At 10,000" the same the tick its build had every point (the
+median of each). "Mail" is the range of mail's share of a season's income. The money and the fans are medians over
+the fifteen runs. "Earned" leaves out Gacha Gamblor's payouts, and "Tokens" includes gifted credit.
 
-| Profile | Outcomes | Published | Bound | Mail | Guest events a run | Earned | Tokens | Fans at the end |
-|---|---|---|---|---|---|---|---|---|
-| `best` | 14 early, 1 on time | day 6 (14), day 7 (1) | 38 of 61 | 8-17% | 2 | $638k | $368k | 158k |
-| `expert` | 15 on time | day 7 (13), day 8 (2) | 76 of 77 | 9-13% | 2 | $772k | $275k | 169k |
-| `keys` | 15 on time | day 9 (12), day 10 (3) | 88 of 108 | 11-20% | 3 | $631k | $370k | 146k |
-| `average` | 15 late | day 13 (7), day 14 (7), day 15 (1) | 148 of 174 | 16-25% | 4, and 5 on six seeds | $282k | $261k | 62k |
-| `careful` | 15 late | day 16 (2), day 17 (10), day 18 (3) | 3 of 226 | 15-25% | 5, and 6 on five seeds | $373k | $268k | 72k |
-| `weak` | 7 published late, 8 ran out of season | day 20 (7) | 154 of 278 | 23-30% | 9 | $200k | $287k | 43k |
-| `nocode` | 15 ran out of season | - | - | 9-13% | 9 | $5.60M | $0 | 250k |
-| `silent` | 15 ran out of season | - | - | 0% | 0 | $7k | $19k | 2.0k |
-| `absent` | 15 lost the channel on day 4 | - | - | 0% | 0 | $5k | $0 | 24k |
+| Profile | Outcomes | Published | Bound | Left | At 10,000 | Mail | Guest events a run | Earned | Tokens | Fans at the end |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `best` | 13 early, 2 on time | day 6 (13), day 7 (2) | 30 of 62 | 1.6 | 0.2 | 10-17% | 2 | $627k | $391k | 155k |
+| `expert` | 1 early, 14 on time | day 6 (1), day 7 (14) | 40 of 74 | 1.0 | 0.6 | 10-17% | 2 | $696k | $383k | 161k |
+| `keys` | 15 on time | day 8 (4), day 9 (10), day 10 (1) | 60 of 102 | 2.0 | 0.5 | 11-19% | 2 or 3 | $615k | $394k | 150k |
+| `average` | 14 late, 1 on time | day 12 (1), day 13 (9), day 14 (5) | 113 of 169 | 2.3 | 0.8 | 16-23% | 4, and 5 on two seeds | $541k | $363k | 119k |
+| `careful` | 14 late, 1 on time | day 12 (1), day 13 (8), day 14 (4), day 15 (2) | 110 of 172 | 2.4 | 0.4 | 15-22% | 4, and 5 on three seeds | $523k | $376k | 118k |
+| `weak` | 15 published late | day 17 (1), day 18 (7), day 19 (6), day 20 (1) | 163 of 247 | 1.3 | 0.1 | 24-37% | 7 to 9 | $251k | $297k | 68k |
+| `nocode` | 15 ran out of season | - | - | - | - | 7-13% | 9 | $5.58M | $0 | 250k |
+| `silent` | 15 ran out of season | - | - | - | - | 0% | 0 | $4k | $16k | 2k |
+| `absent` | 15 lost the channel on day 4 | - | - | - | - | 0% | 0 | $3k | $0 | 24k |
 
 What the table shows:
 
-- Money is what limits the build. From day 2 until it publishes, money held back the expert on 76 of 77 days, the keys
-  player on 88 of 108 and the average player on 148 of 174: a job waited for money, or it held back from fast mode or
-  its biggest swarm because the balance could not carry it. Over 8 seeds before this pass, no job of the best, expert,
-  keys or average player waited for money on any day.
-- The pace follows how well a run streams. The keys player and the average player code with the same hands
-  (`CODE_STYLES.keys`), and the keys player publishes four to five days sooner (day 9 against days 13 and 14). Its
-  interest averages 74 over a day, against the average player's 42 (medians of the days).
-- The best publishes on day 6 on 14 seeds of 15 and on day 7 on the other. The expert streams as well and keeps seven
-  minutes of income in hand, which keeps it a day behind: day 7 on 13 seeds, day 8 on 2.
-- What a player earns comes from the audience: mail is at most 30% of any profile's season, where it was 76 to 81% of
-  the weak streamer's and over half the average player's. A mail pays in proportion to the viewers it comes to.
-- The weak player is short of money on most days (154 of 278) and publishes on day 20 in 7 seasons of 15. Its guest
-  events, every second day since its agents wait for money so often, are what carry it to the end.
-- The careful player, one terminal in Regular mode all season, publishes on days 16 to 18. Its hands, not its money,
-  hold it back, and a guest's rush is what speeds it up.
+- Money is what limits the build, and nothing keeps it back. No profile keeps income in hand live: past a floor of
+  ten of the machine's balls, a bot keeps only the price of the next thing it wants on the bench, and steps up to
+  fast mode or its biggest swarm whenever its money carries the step for 30 s (`CARRY_SEC`). From day 2 until it
+  publishes, money held back the average player on 113 of 169 days, the keys player on 60 of 102, the expert on 40
+  of 74 and the best on 30 of 62. A building day ends with about 1.5 minutes of income past the next purchase in hand
+  (seeds 1-3, expert and keys), where the reserves left 3 to 5.
+- Where the money goes at the end: at the tick its build has every point, a run holds 0.1 to 0.8 days of its mean
+  income. What it holds at the win, 1 to 2.4 such days, is earned after that, while it drives the final playtests,
+  which money does not speed, on its last and richest day (one to two times its mean day).
+- A job waiting for money, or a start the balance turned down, is rare for the bots that look at money: on 10 to 19
+  of their building days in all. They step up only when the money carries it, so what money holds back is the step
+  up, not a job. The weak streamer, which codes in fast mode with its biggest swarm whatever its money says, waits or
+  is refused on 238 of 247.
+- The pace follows how well a run streams and how it plays. The best and the expert stream alike: the best publishes
+  on day 6 on 13 seeds of 15, the expert on day 7 on 14, a point costing it more (it steers its agents as the keys
+  player does). The keys player publishes on days 8 to 10, the average one, who streams worse and codes in one
+  terminal, on days 12 to 14.
+- What a player earns comes from the audience: mail is at most 37% of any profile's season, the weak streamer's.
+- Every profile that codes meets its first guest on day 3. The best and the expert then meet one every third day,
+  the keys and average players about as often, and the weak player and the one who never codes every second day.
 - A player who never codes builds the biggest channel: fans at the cap, about 470k viewers at the peak and $5.6M
   earned. It never publishes.
-- Silence never ends a stream. `silent` lives through every day of the season, and its fans fall to the floor
-  (`AUDIENCE.fanFloor`). On day 1 it loses 22% of its starting fans to silence, on every seed.
-- An empty frame does end a stream. `absent` lives through day 1 on its floor and dies on days 2, 3 and 4.
-- Every profile that codes meets its first guest on day 3. The best and the expert then meet one on day 6, the keys
-  player on days 6 and 9, and the average player every third day; the weak player and the one who never codes meet one
-  every second day.
+- Silence never ends a stream: `silent` lives through every day of the season, and its fans fall to the floor
+  (`AUDIENCE.fanFloor`). An empty frame does: `absent` loses the channel on day 4.
 - Gacha Gamblor pays back 76% of every bet at every bet size (`SLOT_TABLE`), unchanged.
 
 ### Where the numbers came from
@@ -1377,8 +1382,8 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   day for the best, expert, keys and average players: their hands, terminals and worker cap built less than their
   money could buy. A worker makes half as many points again (`AGENTS.pointsPerSec`) and a worker-second costs more
   (`AGENTS.workerSec`), so the same hands could spend half as much again a second while a point costs about the same.
-  A profile that keeps money in hand on the bench now keeps it live too (`CodeStyle.reserve`). From day 2 until it
-  publishes, money holds back the expert on 30 of 30 such days, the keys player on 37 of 43 and the average one on 73
+  A profile that kept money in hand on the bench kept it live too (`CodeStyle.reserve`, gone since the next pass but
+  one). From day 2 until it published, money held back the expert on 30 of 30 such days, the keys player on 37 of 43 and the average one on 73
   of 74 (seeds 1 to 6), where it held back the keys player on at most half and the expert on few. The careful player
   now publishes, on days 17 and 18.
 
@@ -1395,8 +1400,30 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   player built nothing more with them than without, on 4 seeds of 4. While a guest is on call every agent now runs at
   fast mode's speed and fast mode costs no more than Regular (`GUESTS_TUNING.rush`). The gifts now build about 100
   points more for the careful player, 150 to 550 for the others (seeds 1 to 4). The rush makes a credit go twice as
-  far, so the credit went from $15,000 to $10,000, the worker-second up again, and the expert keeps seven minutes of
-  income in hand live, where three let it publish Early on one seed in eight.
+  far, so the credit went from $15,000 to $10,000, the worker-second up again, and the expert kept seven minutes of
+  income in hand live, where three let it publish Early on one seed in eight (gone in the next pass).
+
+- **Money binds, with nothing kept back** (2026-12-18, `fix-money-w3g-r1`). The expert kept seven minutes of income
+  in hand live, the keys and average players two and three (`CodeStyle.reserve`), so each building day ended with
+  $49,000 to $132,000 in hand, a job waited for money on no day, and thrift was what set the expert behind the best.
+  No bot keeps a reserve now: past ten of the machine's balls it keeps only the price of the next thing it wants on
+  the bench (`savingFor` in `sim/systems/upgrades/bot.ts`), and it steps up to fast mode or its biggest swarm whenever
+  its money carries the step for 30 s (`CARRY_SEC` in `sim/systems/agents/bot.ts`). The bench keeps 20 s of income.
+  Past the next purchase, a building day of seeds 1-3 ends with 1.7 minutes of the day's income in the expert's hands
+  and 1.4 in the keys player's, where it was 5.3 and 3.0. With the reserves gone the profiles differ by how they
+  stream and play. A better stream earns more a viewer again (`MONEY.subPower` 0.75, `MONEY.donoPower` 2.25), and
+  the worker-second went up to keep the paces (`AGENTS.workerSec`). The expert steers its agents as the keys player
+  does (it published Early on 4 of 10 seeds with the best's hands), the average codes in one terminal (on days 11 and
+  12 in two; a dearer token, fewer steers, no Conductor or more bets each moved it half a day at most: a player who
+  waits for money fills the guest meter sooner, and the guest's gifts pay back much of a dearer token), and the
+  careful player steps up to fast mode and its biggest swarm when its money carries them (in Regular mode it ended
+  its seasons with 11 days of income unspent). A guest's rush now also lifts every prompt to a full ramble's brief
+  (`guestBrief` in `sim/systems/agents/jobs.ts`): with gifts of money and agents alone, a keys player held back by
+  its hands built less with a guest than without on 2 seeds of 8; now every coding profile builds more on 8 seeds of
+  8 (121-128, `.drafts/streamer/notes/verify-money-w3g-r1/event.ts`). A build's first look is worth fresh code
+  (`AUDIENCE.gameLook` 1.25) and is held whole for its first 1.5 laps (`AUDIENCE.gameLookLaps`): by hand, a first
+  playtest of Cone Rally on stream took interest from 77 to 44 while code held 77 to 68; now 58 to 67 against 62 to
+  65.
 
 ### Balance tests
 

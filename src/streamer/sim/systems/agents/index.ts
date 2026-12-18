@@ -12,6 +12,7 @@ import { CARDS, presetHarness, runnable } from './cards'
 import {
   agentMoment,
   answer,
+  guestBrief,
   harnessOf,
   heldAgents,
   resuggest,
@@ -332,7 +333,7 @@ function send(s: GameState, t: Terminal): void {
   if (!feature) return refuse(s, t.id, 'Nothing left to build.')
   const auto = t.chip > 0 && h.head && a.cards.includes('conductor') && STRAPS[a.strap].head
   const chars = p.at
-  const order = { chip: t.chip, feature, power: promptPower(chars), ramble: rambleOf(chars), auto }
+  const order = { chip: t.chip, feature, power: guestBrief(s, promptPower(chars)), ramble: rambleOf(chars), auto }
   print(t, said, 'you')
   const you = t.lines[t.lines.length - 1]!
   if (!startJob(s, t, { ...order, rung: p.rung, kickoff: !a.everSent })) {

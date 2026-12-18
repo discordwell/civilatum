@@ -137,8 +137,13 @@ export const AGENTS = {
    * guests come every third day (guests GUESTS_TUNING.fillPerSec): their credit made every coding profile a day
    * faster, and at $25 the best missed day 6 on 2 of seeds 7-11, at $23 the average published on day 12 on half of
    * seeds 1-6. $27 since a guest's rush runs every agent at fast speed for the Regular price (guests rush).
+   * $33 since no bot keeps income in hand live (fix-money-w3g-r1): at $27 the expert's and keys player's money,
+   * no longer held back, made the average publish on days 9 to 12 and the weak streamer on every seed (101-108). At
+   * $32 the weak streamer still won all 8; at $33 it wins some and the average publishes on days 11 to 13. At $36
+   * the average moved half a day more and the weak streamer won all 8 again: a player who waits for money fills the
+   * guest meter faster (guests stalledPerSec), and the guest's credit and rush pay back much of a dearer token.
    */
-  workerSec: 27,
+  workerSec: 33,
   /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
   overhead: 1.1,
   /**

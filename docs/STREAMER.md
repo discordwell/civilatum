@@ -84,8 +84,9 @@ stages. They come out of how each source is worth more or less to chat:
    playtesting on stream.
 
 Each new build is also a first look. Chat has not seen it played, so its first playtest on stream is worth watching
-however early the build is, about as much as a busy Gacha Gamblor. The first look wears off over about a minute of
-playtesting, and an early build's next playtests are worth little. A late build is worth more than its first look, so
+however early the build is, about as much as fresh code. The first look holds through the build's first lap and a
+half of playtesting on stream, then wears off over about a minute, and an early build's next playtests are worth
+little. A late build is worth more than its first look, so
 late builds stay the best thing you can show. The bugs a playtest shows are moments chat reacts to.
 
 A guest event is the exception: while a guest is on call, code on stream is the best thing you can show.
@@ -290,7 +291,8 @@ the guest is on a call tile in the frame and in chat. The tile docks down the si
 When code reaches both sides, it docks along the frame's bottom edge and the windows there end above it, so the call
 never covers a terminal. There the line folds to the guest's words and one row, and the pointer anywhere on it opens the
 replies above it, across its width. Code on stream beats anything else and stops wearing, token credit
-arrives, every agent runs at fast mode's speed for the Regular price, more agents may run, and interest jumps. Their
+arrives, every agent runs at fast mode's speed for the Regular price, every prompt lands as a full ramble's brief,
+more agents may run, and interest jumps. Their
 lines want answers: say their name or a word of the line, send the Say box's reply to them, press T while a game has
 your keys, or click a reply on the call tile. The reply the keys send wears their key on the tile: T in a game, ↵ in
 chat. A line left on read cuts the call short. Events never overlap, and the guests take turns, so nobody comes twice

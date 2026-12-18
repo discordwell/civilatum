@@ -27,7 +27,9 @@ export interface AudienceInputs {
 export interface Novelty {
   code: number // run-long; recovers off stream only up to today's opening value
   game: number // fresh at each tier
-  look: number // the current build's first look: fresh at each tier, worn by playtesting it on stream
+  // The current build's first look: fresh at each tier, worn by playtesting it on stream. Above 1 it is held whole:
+  // 1 + the seconds of first laps left over AUDIENCE.gameLookWearSec.
+  look: number
   gacha: number // fresh each morning
   overlock: number // fresh each morning
 }

@@ -38,16 +38,14 @@ export interface CodeStyle {
   /** Its swarm harness gets a Planner before the swarms and a Tester after the builder, as the sleeves allow. */
   careful?: boolean
   /**
-   * How it treats money: fast mode and its biggest harness only while the balance, with this many seconds of today's
-   * income, covers this many seconds of what they would burn. Without it, it never looks at the balance: it asks for
-   * both whatever the money says, and the terminals turn it down.
+   * How it treats money: fast mode and its biggest harness only while the balance and credit, past what it keeps
+   * (codeActions' `keep`), carry this many seconds of what they burn over its income. Without it, it never looks at
+   * the balance: it asks for both whatever the money says, and the terminals turn it down. Every profile that looks
+   * uses the same few seconds (CARRY_SEC): profiles differ by how well they stream and how they play, not by thrift.
+   * Regression (verify-money-w3g-r1): the expert kept seven minutes of income in hand live and the keys player two,
+   * so they ended won seasons with 2 to 4 days of income unspent and money never ran out on them.
    */
   thrift?: number
-  /**
-   * With thrift: seconds of today's income it keeps in hand, live as on the bench, before it pays for fast mode or its
-   * biggest swarm. Playing the money safe once money is the limit (build-money-w3g): a reserve is money not building.
-   */
-  reserve?: number
   playtest: boolean
   /** Seconds it waits after a playtest before the next one; without it, 20 (a breath, a look at chat). */
   playGap?: number
@@ -66,8 +64,9 @@ export interface Coder {
   play: { endAt: number; at: number; report: PlaytestReport; sent: number; playedAt: number } | null
   lastPlay: number // clock sec the last playtest ended
   sentAt: Record<number, number> // clock sec it last pressed Enter in each terminal: a refused start waits a moment
-  // What the money held back this tick: fast mode it wants and the balance cannot carry, and per terminal the chip it
-  // chose because its biggest swarm, with room for it under the cap, was more than the balance could carry.
+  // What money that is not there held back this tick: fast mode it wants and the balance and credit, with nothing kept
+  // back, cannot carry, and per terminal the chip it chose because its biggest swarm, with room for it under the cap,
+  // was more than they could carry. What it keeps for its next purchase is not counted: that money is there.
   heldFast: boolean
   lean: Record<number, number>
 }
@@ -109,15 +108,18 @@ export function benchCode(s: GameState, style: CodeStyle): Action[] {
   return out
 }
 
+/** The seconds of a step up's burn over income that the balance must carry before a bot that looks takes it. */
+export const CARRY_SEC = 30
+
 /**
  * Whether a burn of `perSec` can be kept up for `thrift` seconds, or to midnight if that is sooner: the balance and
- * that long of income cover it. Late in a stream it spends what it has; nothing runs overnight.
+ * credit past `keep`, and that long of income, cover it. Late in a stream it spends what it has; nothing runs
+ * overnight.
  */
-function affords(s: GameState, style: CodeStyle, perSec: number): boolean {
+function affords(s: GameState, style: CodeStyle, perSec: number, keep: number): boolean {
   if (style.thrift === undefined) return true
   const sec = Math.min(style.thrift, CLOCK.liveSec - s.clock.sec)
-  const kept = (style.reserve ?? 0) * incomeRate(s)
-  return s.money.balance + s.money.credit - kept >= sec * Math.max(0, perSec - incomeRate(s))
+  return s.money.balance + s.money.credit - keep >= sec * Math.max(0, perSec - incomeRate(s))
 }
 
 /**
@@ -143,23 +145,24 @@ function carefulSwarm(s: GameState): Action[] {
 }
 
 /** Fast mode, if it wants it and can keep every running job and one more of its biggest harness going in it. */
-function wantsFast(s: GameState, style: CodeStyle): boolean {
+function wantsFast(s: GameState, style: CodeStyle, keep: number): boolean {
   if (!style.fast) return false
   const running = s.agents.terminals.reduce((x, t) => x + (t.job ? burnRate(s, t.job, Math.max(1, t.job.held)) : 0), 0)
   const fastNow = running * (s.agents.fast ? 1 : AGENTS.fastCost)
   const biggest = Math.max(0, ...s.agents.harnesses.map((h) => harnessBurn(s, h, true)))
   // A little slack either way, so the switch does not flap at the line.
-  return affords(s, { ...style, thrift: style.thrift && style.thrift * (s.agents.fast ? 0.7 : 1) }, fastNow + biggest)
+  const slack = { ...style, thrift: style.thrift && style.thrift * (s.agents.fast ? 0.7 : 1) }
+  return affords(s, slack, fastNow + biggest, keep)
 }
 
 /** Whether the balance carries its biggest swarm on top of what runs now (false when it owns none). */
-function crankPays(s: GameState, style: CodeStyle): boolean {
+function crankPays(s: GameState, style: CodeStyle, keep: number): boolean {
   const h = s.agents.harnesses.find((x) => x.spell === 'CRANK IT')
-  return h !== undefined && affords(s, style, s.agents.burn.perSec + harnessBurn(s, h))
+  return h !== undefined && affords(s, style, s.agents.burn.perSec + harnessBurn(s, h), keep)
 }
 
 /** The chip for a terminal's next job: FIX IT for known bugs, its biggest swarm while it can pay, else COOK IT. */
-function chipFor(s: GameState, t: Terminal, style: CodeStyle): number {
+function chipFor(s: GameState, t: Terminal, style: CodeStyle, keep: number): number {
   const hs = s.agents.harnesses
   if (style.spells === 'raw') return 0
   if (style.spells !== 'best') {
@@ -173,7 +176,7 @@ function chipFor(s: GameState, t: Terminal, style: CodeStyle): number {
   // and building nothing, while a smaller harness would have started.
   const crank = hs.findIndex((h) => h.spell === 'CRANK IT')
   const room = workerCap(s) - heldAgents(s) >= Math.min(peakAgents(hs[crank] ?? RAW), workerCap(s))
-  if (style.big && room && crankPays(s, style)) return crank + 1
+  if (style.big && room && crankPays(s, style, keep)) return crank + 1
   const cook = hs.findIndex((h) => h.spell === 'COOK IT')
   return cook >= 0 ? cook + 1 : hs.length > 0 ? 1 : 0
 }
@@ -199,17 +202,26 @@ function keys(t: Terminal, n: number, mode: CodeStyle['mode'], until: number): A
 /**
  * Its coding this tick. `hands`: whether its hands are free of the Say box (a bot with no microphone mashes Say with
  * the same keyboard). It types only when it has the hands and the budget, and never while it drives a playtest.
+ * `keep`: money it keeps in hand past what it codes with (sim/bot.ts keepOf: the machine's next balls, and the price
+ * of its next purchase while it saves for one).
  */
-export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice, hands: boolean): Action[] {
+export function codeActions(
+  s: GameState,
+  c: Coder,
+  style: CodeStyle,
+  dice: Dice,
+  hands: boolean,
+  keep = 0,
+): Action[] {
   const a = s.agents
   const now = s.clock.sec
   const out: Action[] = []
-  const fast = wantsFast(s, style)
+  const fast = wantsFast(s, style, keep)
   if (a.fast !== fast) out.push({ type: 'agents/fast', on: fast })
-  // wantsFast says no only when the balance cannot carry it. A terminal kept lean for money (a Conductor goes on with
-  // the chip it was given) is held back by money only while the money still could not carry the swarm.
-  c.heldFast = style.fast && !fast
-  if (crankPays(s, style)) c.lean = {}
+  // Held back by money only where the balance and credit, keeping nothing, could not carry it either. A terminal kept
+  // lean for money (a Conductor goes on with the chip it was given) is held back only while that is still so.
+  c.heldFast = style.fast && !fast && !wantsFast(s, style, 0)
+  if (crankPays(s, style, 0)) c.lean = {}
 
   // Permission prompts: it reads the command, and after a while says yes to the safe ones (mostly).
   for (const t of a.terminals) {
@@ -273,10 +285,11 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
     if (t) {
       c.typing = { term: t.id, steer: false }
       c.carry = 0
-      const chip = chipFor(s, t, style)
+      const chip = chipFor(s, t, style, keep)
       const owned = chip === 0 || harnessOf(s, chip) !== RAW
       if (chip !== t.chip && owned) out.push({ type: 'agents/chip', term: t.id, chip })
-      if (chip !== chipFor(s, t, { ...style, thrift: undefined })) c.lean[t.id] = chip
+      const lean = chip !== chipFor(s, t, { ...style, thrift: undefined }, 0) && chip === chipFor(s, t, style, 0)
+      if (lean) c.lean[t.id] = chip
       else delete c.lean[t.id]
     }
   }
@@ -303,10 +316,12 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
 }
 
 /**
- * Whether money is what holds its build back now: a job waits for money, an idle terminal with a ticket cannot pay to
- * start, or it holds back from fast mode or from its biggest swarm (with room for it under the cap) because the
- * balance cannot carry them. Its hands, terminals and the worker cap are the other limits; this one is the owner's
- * (user, 2026-12-14) "money is your primary limit". The season script reports its share of each stream.
+ * Whether money that is not there holds its build back now: a job waits for money, an idle terminal with a ticket
+ * cannot pay to start, or it holds back from fast mode or from its biggest swarm (with room for it under the cap)
+ * because the balance and credit, keeping nothing back, cannot carry them. Its hands, terminals and the worker cap are
+ * the other limits; this one is the owner's (user, 2026-12-14) "money is your primary limit". The season script
+ * reports its share of each stream. Regression (verify-money-w3g-r1): it counted fast mode the expert held back to
+ * keep seven minutes of income in hand, so the column measured the bot's caution and not a shortage.
  */
 export function moneyHolds(s: GameState, c: Coder): boolean {
   if (c.heldFast) return true

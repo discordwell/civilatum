@@ -244,11 +244,13 @@ describe("the owner's intent for the code", () => {
   // spend money on Claude tokens." Going broke never ends the run (SPEC 3): the jobs wait, and the stream builds back.
   it('a player who runs out of money stalls and recovers', () => {
     for (const seed of SEEDS) {
-      // Three jobs of nine builders in fast mode burn faster than a lively stream earns; two no longer do, now that
-      // chat, Overlock and the donations they bring pay a stream like this one.
+      // Nine builders in fast mode burn many times what a first stream earns. Since a worker-second costs $33 and the
+      // money follows interest more steeply (fix-money-w3g-r1) three such jobs, stalled together, take back so little
+      // a slice that no stage ends before midnight: the way back from broke is a smaller burn (the owner: "You can
+      // switch between fast mode and regular mode"), and one job of nine is still far past what the stream pays.
       const s = equipped(seed, ['CRANK IT'], 32)
       s.money.balance = 2_000
-      const bot = makeBot({ ...coder({ spells: 'CRANK IT', fast: true, terminals: 3 }), content: 'auto' }, seed)
+      const bot = makeBot({ ...coder({ spells: 'CRANK IT', fast: true, terminals: 1 }), content: 'auto' }, seed)
       let stalledAt: number | null = null
       let pointsAtStall = 0
       const log = playDay(s, bot, (x) => {

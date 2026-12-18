@@ -503,6 +503,24 @@ describe('money', () => {
     }
   })
 
+  // Regression (verify-money-w3g-r1): the event's gifts were all money and agents, so a keys player already in fast mode
+  // with agents to spare, its hands the limit, built less with a guest than without on 2 seeds of 8. A prompt sent while
+  // a guest is on call lands as a full ramble, whatever was typed.
+  it("a short prompt sent while a guest is on call lands as a full ramble's brief", () => {
+    const power = (rush: boolean): number => {
+      const s = newGame(3)
+      goLive(s)
+      s.money.balance = 50_000
+      if (rush) startVisit(s, { guest: 'trq212', seconds: 180, credit: 0, interest: 0, workers: 8 })
+      prompt(s, 1, 12)
+      const t = s.agents.terminals[0]!
+      expect(t.job, t.lines.at(-1)?.text).not.toBeNull()
+      return t.job!.power
+    }
+    expect(power(false)).toBeLessThan(1 + AGENTS.rambleBonus)
+    expect(power(true)).toBe(1 + AGENTS.rambleBonus)
+  })
+
   it('a job needs 10 s of its burn to start; at $0 running jobs stall and resume when money comes back', () => {
     const s = newGame()
     goLive(s)

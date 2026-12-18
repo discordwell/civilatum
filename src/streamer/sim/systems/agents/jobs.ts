@@ -142,6 +142,16 @@ function seat(s: GameState): void {
  */
 export const speedOf = (s: GameState): number => (s.agents.fast || guestRush(s) ? T.fastSpeed : 1)
 
+/**
+ * A prompt sent while a guest is on call lands as a full ramble (AGENTS.rambleBonus): the guest is in chat talking
+ * about your game and your prompts, and what you send is the better for it. (user, 2026-12-15) "everyone is very
+ * interested in vibe coding while that event is active." Regression (verify-money-w3g-r1): the event's gifts were
+ * all money and agents, so a keys player already in fast mode with agents to spare, its hands the limit, built less
+ * with a guest than without on 2 seeds of 8.
+ */
+export const guestBrief = (s: GameState, power: number): number =>
+  guestRush(s) ? Math.max(power, 1 + T.rambleBonus) : power
+
 /** What fast mode multiplies the price by: its cost, and nothing more than Regular while a guest's rush lasts. */
 const fastPrice = (s: GameState, fast: boolean): number => (fast && !guestRush(s) ? T.fastCost : 1)
 
@@ -682,7 +692,8 @@ function autoTicket(s: GameState, t: Terminal): void {
     print(t, 'No open tickets in this department. Standing by.', 'reply')
     return
   }
-  if (!startJob(s, t, { chip: t.chip, feature: f, power: T.autoPower, ramble: 0, auto: true })) t.autoLeft = T.autoGap
+  const power = guestBrief(s, T.autoPower)
+  if (!startJob(s, t, { chip: t.chip, feature: f, power, ramble: 0, auto: true })) t.autoLeft = T.autoGap
 }
 
 function escapeOwner(s: GameState, t: Terminal): void {

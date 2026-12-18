@@ -4,7 +4,10 @@
 //   npx tsx scripts/balance/streamer-season.ts [seeds] [profiles] [days] [detail]
 //   npx tsx scripts/balance/streamer-season.ts 3 best,expert,keys,weak,nocode,silent,absent 20 all
 // seeds: a count (1..N) or a list (1,4,9). detail: 'all' prints every run's days, 'first' the first seed's, 'none'.
-// A JSON of every run goes to $SEASON_JSON when it is set.
+// A JSON of every run goes to $SEASON_JSON when it is set. Per run: bound (days money held the build back of the days
+// from day 2 to publishing), waitd (of those, days some job waited for money or a start was refused), waits (seconds
+// waited for money over them), refd (starts refused), left (money at the end in days of the run's mean daily income)
+// lb (the same at the end of its last building day) and atB (the same the tick the build reached 10,000 points).
 import { writeFileSync } from 'node:fs'
 import { PROFILES, makeBot, playDay } from '../../src/streamer/sim/bot'
 import type { BotProfile } from '../../src/streamer/sim/bot'
@@ -13,6 +16,7 @@ import type { GameState } from '../../src/streamer/sim/types'
 import { dayAverages } from '../../src/streamer/sim/systems/audience'
 import { CLOCK, clockLabel, paceOf } from '../../src/streamer/sim/systems/clock'
 import { heldAgents } from '../../src/streamer/sim/systems/agents'
+import { TOTAL_POINTS } from '../../src/streamer/sim/systems/build'
 import { moneyHolds } from '../../src/streamer/sim/systems/agents/bot'
 import { autoPlaying } from '../../src/streamer/sim/systems/gacha'
 import { workerCap } from '../../src/streamer/sim/systems/upgrades'
@@ -78,8 +82,21 @@ interface Run {
   bought: { day: number; what: string }[]
   guests: number[]
   // Days from day 2 until it published (or the season's end) on which money held the build back for at least
-  // BOUND_SHARE of the stream, of all those days: the owner's (user, 2026-12-14) "money is your primary limit".
+  // BOUND_SHARE of the stream, of all those days: the owner's (user, 2026-12-14) "money is your primary limit". Only
+  // money that is not there counts (agents/bot.ts moneyHolds).
   bound: [number, number]
+  // Over those building days: the seconds some job waited for money, the starts the balance turned down, and the days
+  // on which either happened (verify-money-w3g-r1's measures (a)).
+  waited: number
+  refused: number
+  waitDays: number
+  // Money in hand at the end, in days of the run's mean daily income (measure (b)); at the end of its last building
+  // day, the same.
+  left: number
+  leftBuilt: number
+  // Money in hand the tick the build reached its last point, in the same days: what follows is stage 3, the last
+  // playtests, which money does not speed.
+  atBuilt: number
   ended: Record<string, number>
   days: Day[]
 }
@@ -97,9 +114,10 @@ function play(name: string, seed: number): Run {
   const profile: BotProfile = given.mail || given.talk <= 0 ? given : { ...given, mail: 'answer' }
   const s = createGame(seed)
   const bot = makeBot(profile, seed)
-  const run: Run = { profile: name, seed, result: 'playing', pace: '', day: 0, at: '', money: 0, fans: 0, peakViewers: 0, tokens: 0, earned: 0, mail: 0, bought: [], guests: [], bound: [0, 0], ended: {}, days: [] }
+  const run: Run = { profile: name, seed, result: 'playing', pace: '', day: 0, at: '', money: 0, fans: 0, peakViewers: 0, tokens: 0, earned: 0, mail: 0, bought: [], guests: [], bound: [0, 0], waited: 0, refused: 0, waitDays: 0, left: 0, leftBuilt: 0, atBuilt: -1, ended: {}, days: [] }
   let had = owned(s)
   const next = (): number => (s.clock.phase === 'bench' ? s.clock.day : s.clock.day + 1)
+  let builtAt = -1
   while ((s.clock.phase === 'bench' || s.clock.phase === 'summary') && next() <= lastDay) {
     let agentSec = 0
     let moneyWait = 0
@@ -127,6 +145,7 @@ function play(name: string, seed: number): Run {
         had = now
       }
       liveSec += 0.1
+      if (builtAt < 0 && x.build.points >= TOTAL_POINTS) builtAt = x.money.balance
       agentSec += heldAgents(x) * 0.1
       if (x.agents.terminals.some((t) => t.job?.wait === 'money')) moneyWait += 0.1
       if (profile.code && moneyHolds(x, bot.coder)) held += 0.1
@@ -188,6 +207,13 @@ function play(name: string, seed: number): Run {
   run.mail = sum((d) => d.mail) / Math.max(1, sum((d) => d.earned + d.mailCredit))
   const building = run.days.filter((d) => d.day >= 2 && (c.phase !== 'won' || d.day < run.day))
   run.bound = [building.filter((d) => d.held >= BOUND_SHARE).length, building.length]
+  run.waited = Math.round(building.reduce((a, d) => a + d.moneyWait, 0))
+  run.refused = building.reduce((a, d) => a + d.refused, 0)
+  run.waitDays = building.filter((d) => d.moneyWait > 0 || d.refused > 0).length
+  const perDay = run.earned / Math.max(1, run.days.length)
+  run.left = run.money / Math.max(1, perDay)
+  run.leftBuilt = (building.at(-1)?.money ?? 0) / Math.max(1, perDay)
+  run.atBuilt = builtAt < 0 ? -1 : builtAt / Math.max(1, perDay)
   return run
 }
 
@@ -199,7 +225,7 @@ function summaryRow(r: Run): string {
   const res = r.result === 'won' ? `won d${r.day} ${r.at}` : `${r.result} d${r.day}`
   const ended = Object.entries(r.ended).map(([w, n]) => `${w} ${n}`).join(', ')
   const bought = r.bought.map((b) => `${b.what}@${b.day}`).join(' ')
-  return [padR(r.profile, 7), pad(r.seed, 3), padR(res, 18), padR(r.pace, 8), pad(`${r.bound[0]}/${r.bound[1]}`, 5), pad(`$${k(r.money)}`, 8), pad(k(r.fans), 6), pad(k(r.peakViewers), 6), pad(`$${k(r.tokens)}`, 8), pad(`$${k(r.earned)}`, 8), pad(`${Math.round(100 * r.mail)}%`, 4), padR(r.guests.join(',') || '-', 12), padR(ended, 18), bought || '-'].join(' | ')
+  return [padR(r.profile, 7), pad(r.seed, 3), padR(res, 18), padR(r.pace, 8), pad(`${r.bound[0]}/${r.bound[1]}`, 5), pad(`${r.waitDays}/${r.bound[1]}`, 5), pad(r.waited, 5), pad(r.refused, 4), pad(`$${k(r.money)}`, 8), pad(r.left.toFixed(1), 4), pad(r.leftBuilt.toFixed(1), 4), pad(r.atBuilt.toFixed(1), 4), pad(k(r.fans), 6), pad(k(r.peakViewers), 6), pad(`$${k(r.tokens)}`, 8), pad(`$${k(r.earned)}`, 8), pad(`${Math.round(100 * r.mail)}%`, 4), padR(r.guests.join(',') || '-', 12), padR(ended, 18), bought || '-'].join(' | ')
 }
 
 function dayRow(d: Day): string {
@@ -215,7 +241,7 @@ for (const name of names) for (const seed of seeds) {
   process.stderr.write(`${name} ${seed}: ${r.result} d${r.day} (${((Date.now() - t0) / 1000).toFixed(1)} s)\n`)
 }
 
-console.log(['profile', 'seed', 'result            ', 'pace    ', 'bound', 'money   ', 'fans  ', 'peakV ', 'tokens  ', 'earned  ', 'mail', 'guest days  ', 'streams ended     ', 'bought@day'].join(' | '))
+console.log(['profile', 'seed', 'result            ', 'pace    ', 'bound', 'waitd', 'waits', 'refd', 'money   ', 'left', 'lb  ', 'atB ', 'fans  ', 'peakV ', 'tokens  ', 'earned  ', 'mail', 'guest days  ', 'streams ended     ', 'bought@day'].join(' | '))
 for (const r of runs) console.log(summaryRow(r))
 if (detail !== 'none') {
   const header = '  d end   points  today ti  int  views   fans  earned  tokens   gacha   upgr   money  agents wait held ref  co auto  pr   bet silent pt/fd/fx/st fst/pt/cap/ty sub/don/gift/mail$k  guests     bought'
