@@ -234,9 +234,18 @@ function Log({ s, t, state }: { s: GameState; t: Terminal; state: TermState }) {
   )
 }
 
-function Prompt({ s, t, focused, mark, state }: { s: GameState; t: Terminal; focused: boolean; mark: Mark | null; state: TermState }) {
+interface PromptProps {
+  s: GameState
+  t: Terminal
+  focused: boolean
+  mark: Mark | null
+  state: TermState
+  keep: number // typed characters shown before the cursor (promptParts)
+}
+
+function Prompt({ s, t, focused, mark, state, keep }: PromptProps) {
   const p = t.prompt
-  const parts = promptParts(p)
+  const parts = promptParts(p, keep)
   const steer = p.kind === 'steer'
   const turn = steer ? showingTurn(t.job) : null
   const marked = mark && mark.text === p.text && mark.at === p.at ? mark : null
@@ -247,7 +256,8 @@ function Prompt({ s, t, focused, mark, state }: { s: GameState; t: Terminal; foc
       <button className={`tm-chip${t.chip === 0 ? ' raw' : ''}`} onClick={nextChip} title="The harness this prompt runs: [ and ]">
         {chip}
       </button>
-      <p className="tm-text">
+      {/* Its tail is a preview, cut at its last line on purpose: the fit check skips it and checks the next letter. */}
+      <p className="tm-text" data-nofit>
         <span className="tm-caret">›</span>
         {parts.cut && <span className="tm-dim">…</span>}
         <span className="tm-typed">{parts.typed}</span>
@@ -334,6 +344,14 @@ function Foot({ s, t, state, focused }: { s: GameState; t: Terminal; state: Term
   )
 }
 
+/**
+ * Typed characters the prompt shows before the cursor: about two of its three lines in a terminal, and one of a
+ * compact terminal's two, so the next letter to type is never under the cut at its last line (a 64-character window
+ * put it on a third line in a 3x2 terminal).
+ */
+const KEEP = 64
+const KEEP_COMPACT = 28
+
 export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps) {
   const s = useGame()
   const id = Number(pane.slice(5))
@@ -341,8 +359,12 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
   const [mark, setMark] = useState<Mark | null>(null)
   usePaneKeys(pane, (k) => {
     if (k.key === 'Backspace') {
+      // A struck wrong key goes first; then Backspace takes back the last letter, Option+Backspace the word (keys.ts
+      // takeBack).
+      const t = termOf(getState(), id)
+      const struck = mark !== null && t !== undefined && mark.text === t.prompt.text && mark.at === t.prompt.at
       setMark(null)
-      return termOf(getState(), id) !== undefined
+      return struck && !k.alt
     }
     const now = getState()
     const out = terminalKey(k, now, id, mode)
@@ -368,7 +390,7 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
     >
       <Header s={s} t={t} state={state} />
       <Log s={s} t={t} state={state} />
-      <Prompt s={s} t={t} focused={focused} mark={mark} state={state} />
+      <Prompt s={s} t={t} focused={focused} mark={mark} state={state} keep={compact ? KEEP_COMPACT : KEEP} />
       {!compact && <Foot s={s} t={t} state={state} focused={focused} />}
     </div>
   )

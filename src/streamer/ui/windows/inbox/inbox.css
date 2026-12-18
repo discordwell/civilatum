@@ -42,6 +42,27 @@
 .sm-mail.slim {
   grid-template-columns: 52px 196px minmax(0, 1fr);
 }
+/* Under five columns: the folders and one pane, the list or the open mail (body.tsx, tiny). */
+.sm-mail.tiny {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.sm-mail.tiny.reads .sm-mail-list,
+.sm-mail.tiny.lists .sm-mail-read {
+  display: none;
+}
+.sm-mail.tiny .sm-mail-read {
+  padding: 12px 14px;
+}
+.sm-mail-back {
+  display: block;
+  margin: -4px 0 8px;
+  padding: 2px 0;
+  color: var(--sm-ink-2);
+  font-weight: 650 !important;
+}
+.sm-mail-back:hover {
+  color: var(--sm-ink);
+}
 .sm-mail button {
   font: inherit;
   color: inherit;

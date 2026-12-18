@@ -1,7 +1,8 @@
 // The builds' HUD at the Roblox window's on-stream size, checked in headless Chrome: every run of text a player reads
 // is set at the HUD's smallest size or more (12 px at 590x400, 3% of the window's height, BuildView.css --u), no two
 // HUD blocks overlap, no text runs off the panel it is written on, nothing sits in the facecam's corner, past the window's edge or
-// in the strip a window keeps for its own controls (floor=38, the Roblox window's Report a bug and Stop).
+// in the strip a window keeps for its own controls (floor=38, the Roblox window's Report a bug and Stop), and every panel
+// the bug check counts as cover (data-cover) is opaque.
 // Each case opens the part page, lets the bot play (or scripts a moment: packing, a pause just after a toast), and
 // samples the HUD every 100 ms. Exits 1 on a failure.
 //
@@ -159,6 +160,13 @@ async function runCase(c) {
             const oy = Math.min(a.b.bottom, c.b.bottom) - Math.max(a.b.top, c.b.top)
             if (ox > 1 && oy > 1) problems.push(`overlap: ${a.sel} "${a.text}" x ${c.sel} "${c.text}"`)
           }
+        }
+        // A panel the bug check counts as cover hides what is under it (verify-builds2-w3e-r2: a fallen cloud showed
+        // through the gauges' 90% panel while the check said nothing was broken there).
+        for (const e of document.querySelectorAll('.bv-hud [data-cover]')) {
+          if (!visible(e) || e.getBoundingClientRect().width === 0) continue
+          const a = /rgba\(([^)]+)\)/.exec(getComputedStyle(e).backgroundColor)?.[1].split(',').map(Number)
+          if (a && a[3] < 1) problems.push(`see-through cover: ${e.className || e.tagName.toLowerCase()} (alpha ${a[3]})`)
         }
         const s = window.__builds.state()
         // The end card is the playtest's summary, over a finished game.

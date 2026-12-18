@@ -143,6 +143,9 @@ export const sensesSystem: System = {
       case 'stream/say':
         v.say.chars = Math.min(SENSES.sayMaxChars, v.say.chars + Math.max(0, Math.floor(a.keys)))
         break
+      case 'stream/sayBack':
+        if (a.to >= 0 && a.to < v.say.chars) v.say.chars = Math.floor(a.to)
+        break
       case 'stream/sayEnter': {
         const chars = v.say.chars
         if (chars === 0) break
@@ -186,13 +189,15 @@ export function handsOnGame(s: GameState): HandsGame | null {
 /**
  * Are the hands playing the game that has the keys? A call-out is a line about what they are doing there, so with
  * nothing happening in the game it says nothing (verify-keysplay-w3e-r1: T mashed on a playtest's pack screen, never
- * packing or driving, held chat better than driving and calling out). Overlock: its report reads anything but idle.
- * Gacha Gamblor: a ball dropped by hand lately; auto-spin's balls are not the hands. A playtest: the build took the
- * player's input within SENSES.playedSec (stream/played).
+ * packing or driving, held chat better than driving and calling out). Overlock: its report reads active play, neither
+ * idle nor autopilot (verify-keysplay-w3e-r3: T earned talk while the aim sat frozen; the owner's "if you're just
+ * playing on autopilot, people are just going to be so annoyed" above). Gacha Gamblor: a ball dropped by hand lately;
+ * auto-spin's balls are not the hands. A playtest: the build took the player's input within SENSES.playedSec
+ * (stream/played).
  */
 export function handsPlaying(s: GameState): boolean {
   const game = handsOnGame(s)
-  if (game === 'overlock') return overlockStatus(s).kind !== 'idle'
+  if (game === 'overlock') return overlockStatus(s).kind === 'active'
   if (game === 'gacha') return handPlaying(s)
   return game === 'roblox' && s.clock.sec - s.senses.playedAt <= SENSES.playedSec
 }

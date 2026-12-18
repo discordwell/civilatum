@@ -4,6 +4,9 @@
 // has put on the stream (a sponsor's deal, the meter that brings the next guest); and the inbox's private toasts. A guest's arrival and the call's end are alerts in the frame's own stack (alerts.tsx).
 // The desk mounts it once; everything it draws comes from the sim, and every answer it offers is an action. The Say
 // box's reply to an open line is the box's own (ui/say.ts), read from the same sim.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactElement } from 'react'
+import { useStageScale } from '../../../../ui/kit/Stage'
 import { GUESTS, VISIT_TEXT } from '../../../content/mail'
 import type { GuestId, GuestSaid } from '../../../content/mail'
 import { CLOCK, clockLabel } from '../../../sim/systems/clock'
@@ -12,18 +15,25 @@ import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { StreamAlerts, useStreamAlerts } from '../../desk/Frame'
-import { CALL_PX, alertsBeside, edgeColumn } from '../../desk/geometry'
+import { CALL_PX, alertsBeside, edgeColumn, overGame } from '../../desk/geometry'
+import type { Drawn } from '../../desk/geometry'
 import { fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
 import { act } from '../../store'
 import { DealLine } from '../inbox/DealLine'
 import { MailIcon } from '../inbox/MailIcon'
 import { waitingInvite } from './invite'
-import { InviteCard } from './InviteCard'
+import { InviteCard, InviteStrip, inviteShows } from './InviteCard'
 import { useMailToasts } from './toasts'
 import './call.css'
 
-function Tile({ guest, speaking, gone = false }: { guest: GuestId; speaking: boolean; gone?: boolean }) {
+/**
+ * The guest's tile: who, and how long the call has left, or that they left. The countdown is the tile's own line, not a
+ * pill over it, so the call takes one row less over the game it docks on (verify-desk-w3e-r1: the pill sat on Gacha
+ * Gamblor's logo).
+ */
+function Tile({ guest, speaking, left }: { guest: GuestId; speaking: boolean; left?: string }) {
+  const gone = left === undefined
   const g = GUESTS[guest]
   return (
     <div
@@ -35,26 +45,42 @@ function Tile({ guest, speaking, gone = false }: { guest: GuestId; speaking: boo
       <span className="who">
         <b>{g.id}</b>
         <span>
-          <MailIcon name="mic" size={11} /> {gone ? VISIT_TEXT.leftCall : VISIT_TEXT.onCall}
+          <MailIcon name="mic" size={11} /> {left ?? VISIT_TEXT.leftCall}
         </span>
       </span>
     </div>
   )
 }
 
-/** The open line: the guest's words (the broadcast hears them), and under them the ways to answer (only you see). */
-function Line({ s }: { s: GameState }) {
+/**
+ * The open line: the guest's words (the broadcast hears them), and under them the ways to answer (only you see).
+ * Folded (over a game), the ways to answer are one row, which opens them while the pointer is on it (call.css).
+ */
+function Line({ s, folded }: { s: GameState; folded: boolean }) {
   const line = openLine(s)
   if (!line || !line.def.ask) return null
   const g = GUESTS[line.guest]
   const left = Math.max(0, line.until - s.clock.sec)
   return (
-    <div className="sm-call-line" style={{ ['--ring' as string]: g.color }} data-line={line.line}>
+    <div
+      className={`sm-call-line${folded ? ' folded' : ''}`}
+      style={{ ['--ring' as string]: g.color }}
+      data-line={line.line}
+    >
       {line.def.setup && <p className="setup">you: {line.def.setup}</p>}
       <p className="said">
         <b>{g.id}</b> {line.def.text}
       </p>
       <i className="clock" style={{ ['--f' as string]: (left / GUESTS_TUNING.lineWindow).toFixed(3) }} />
+      {folded && (
+        <div className="sm-call-fold" data-call-fold>
+          <span>
+            {VISIT_TEXT.answer.replace('{name}', g.id)} · {fmtTimer(left)}
+          </span>
+          <kbd>{keyCap('chat')}</kbd>
+          <i className="chev" aria-hidden="true" />
+        </div>
+      )}
       <div className="replies">
         <span className="how">
           {VISIT_TEXT.answer.replace('{name}', g.id)} · {fmtTimer(left)}
@@ -74,14 +100,13 @@ function Line({ s }: { s: GameState }) {
  * One guest, one tile (user, 2026-12-15: "It doesn't have to be both at once."), with their open line under it, all in
  * the frame's overlay column.
  */
-function OnCall({ s }: { s: GameState }) {
+function OnCall({ s, folded }: { s: GameState; folded: boolean }) {
   const v = s.guests.visit!
   const line = openLine(s)
   return (
     <div className="sm-call">
-      <span className="sm-call-left">{VISIT_TEXT.left.replace('{sec}', fmtTimer(v.endsAt - s.clock.sec))}</span>
-      <Tile guest={v.guest} speaking={line !== null} />
-      {line && <Line s={s} />}
+      <Tile guest={v.guest} speaking={line !== null} left={VISIT_TEXT.left.replace('{sec}', fmtTimer(v.endsAt - s.clock.sec))} />
+      {line && <Line s={s} folded={folded} />}
     </div>
   )
 }
@@ -91,8 +116,7 @@ function Farewell({ bye }: { bye: GuestSaid }) {
   const g = GUESTS[bye.guest]
   return (
     <div className="sm-call" data-farewell>
-      <span className="sm-call-left">{VISIT_TEXT.alertLeave}</span>
-      <Tile guest={bye.guest} speaking={false} gone />
+      <Tile guest={bye.guest} speaking={false} />
       <div className="sm-call-line bye" style={{ ['--ring' as string]: g.color }}>
         <p className="said" data-line={bye.id}>
           <b>{g.id}</b> {bye.text}
@@ -114,7 +138,7 @@ export const edgeTagsShown = (s: GameState): boolean => s.inbox.deals.length > 0
 /** The tags on the frame's bottom edge: the mail's deals with their clocks, and the guest meter once it matters. */
 function EdgeTags({ s }: { s: GameState }) {
   const g = s.guests
-  const tags = []
+  const tags: ReactElement[] = []
   for (const d of s.inbox.deals)
     tags.push(
       <span
@@ -124,7 +148,9 @@ function EdgeTags({ s }: { s: GameState }) {
         <DealLine s={s} deal={d} compact />
       </span>,
     )
-  if (meterShown(s)) {
+  // The guest's email, folded from its card: in the meter's place, its own words never cut, never folded away.
+  const invite = inviteShows(s)?.as === 'strip' ? <InviteStrip key="invite" s={s} /> : null
+  if (!invite && meterShown(s)) {
     const word =
       g.invite === 'sent'
         ? VISIT_TEXT.meterSent.replace('{left}', fmtTimer(inviteLeft(s)))
@@ -143,12 +169,92 @@ function EdgeTags({ s }: { s: GameState }) {
       </span>,
     )
   }
-  if (tags.length === 0) return null
-  // One row, however many tags (call.css): a tag too long for its share cuts its words on purpose.
+  const fold = useFold(`${s.desk.frame.w}|${tags.map((t) => t.key).join(',')}`)
+  if (tags.length === 0 && !invite) return null
+  // One row (call.css): the windows on air along this edge end above one row only.
   return (
-    <div className="sm-edge-tags" data-nofit>
-      {tags}
+    <div className="sm-edge-tags" ref={fold.ref}>
+      {fold.folded ? <FoldTag s={s} open={fold.open} onClick={fold.toggle} /> : tags}
+      {invite}
+      {fold.folded && fold.open && (
+        <div className="sm-edge-tags-list" style={{ width: rectPx(s.desk.frame).width - 36 }} data-tags-list>
+          {tags}
+        </div>
+      )}
     </div>
+  )
+}
+
+/** Any text in the row cut short: a tag, or words in it, narrower than what they hold. */
+const cutIn = (row: HTMLElement): boolean =>
+  [...row.querySelectorAll<HTMLElement>('.sm-edge-tag, .sm-edge-tag *')].some(
+    (el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible',
+  )
+
+/**
+ * Whether the row folds (verify-desk-w3e-r2: with two sponsor deals and the guest meter in a six-column frame, the
+ * guest's tag was cut to "P" and a deal to "KeyKrush Keyboards · A termi…"): measured as drawn, it folds as soon as any
+ * tag's words would be cut, and stays folded until the tags or the frame's width change (`key`), so it does not flicker
+ * as a deal's numbers tick. The open list closes on a press elsewhere or Escape.
+ */
+function useFold(key: string) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [st, setSt] = useState({ key, folded: false, open: false })
+  const now = st.key === key ? st : { key, folded: false, open: false }
+  useLayoutEffect(() => {
+    if (now !== st) setSt(now)
+    else if (!st.folded && ref.current && cutIn(ref.current)) setSt({ key, folded: true, open: false })
+  })
+  useEffect(() => {
+    if (!now.open) return
+    const close = (): void => setSt((x) => ({ ...x, open: false }))
+    const press = (e: PointerEvent): void => {
+      if (!ref.current?.contains(e.target as Node)) close()
+    }
+    const esc = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.stopImmediatePropagation()
+      e.preventDefault()
+      close()
+    }
+    window.addEventListener('pointerdown', press, true)
+    window.addEventListener('keydown', esc, true)
+    return () => {
+      window.removeEventListener('pointerdown', press, true)
+      window.removeEventListener('keydown', esc, true)
+    }
+  }, [now.open])
+  const toggle = (): void => setSt((x) => ({ ...x, open: !x.open }))
+  return { ref, folded: now.folded, open: now.open, toggle }
+}
+
+/**
+ * The folded row: how many deals, the soonest clock among them, and the guest meter, as one tag that opens the list of
+ * them. It glows while an ad read waits for its button, which is in the list.
+ */
+function FoldTag({ s, open, onClick }: { s: GameState; open: boolean; onClick: () => void }) {
+  const now = s.clock.sec
+  const deals = s.inbox.deals
+  const clocks = deals.flatMap((d) =>
+    d.kind === 'adRead' && !d.reading ? [d.due - now] : d.kind === 'onAir' && d.run === 0 ? [d.startBy - now] : [],
+  )
+  const waits = deals.some((d) => d.kind === 'adRead' && !d.reading)
+  const meter = meterShown(s) && inviteShows(s)?.as !== 'strip'
+  const parts = [
+    ...(deals.length > 0 ? [`${deals.length} ${deals.length === 1 ? 'deal' : 'deals'}`] : []),
+    ...(clocks.length > 0 ? [fmtTimer(Math.max(0, Math.min(...clocks)))] : []),
+    ...(meter ? [`${VISIT_TEXT.meter} ${Math.floor(s.guests.meter)}%`] : []),
+  ]
+  return (
+    <button
+      className={`sm-edge-tag fold${waits ? ' hot' : ''}${open ? ' open' : ''}`}
+      onClick={onClick}
+      aria-expanded={open}
+      data-tags-fold
+    >
+      <span>{parts.join(' · ')}</span>
+      <i className="chev" aria-hidden="true" />
+    </button>
   )
 }
 
@@ -159,14 +265,44 @@ function inviteLeft(s: GameState): number {
   return left === 'tomorrow' ? 0 : left
 }
 
+/**
+ * The call's height and Gacha Gamblor's header as drawn, in stage pixels (geometry.Drawn): the column docks under the
+ * logo as it is drawn, not under the largest logo there could be (verify-desk-w3e-r1: with code in the frame's bottom
+ * half and Gacha Gamblor in its top half, the call's countdown pill sat on the logo's "Gacha"). The call's height is the
+ * tallest of this visit, so the column moves at most once, when the first line opens; a folded line's replies, open
+ * while the pointer is on them, do not count.
+ */
+function useDrawn(onCall: boolean): Drawn {
+  const scale = useStageScale()
+  const [drawn, setDrawn] = useState<Drawn>({})
+  const ref = useRef(drawn)
+  useLayoutEffect(() => {
+    const root = document.querySelector('.sm-desk')?.getBoundingClientRect()
+    if (!root) return
+    const call = document.querySelector('[data-call-layer] .sm-call')?.getBoundingClientRect()
+    const opened = document.querySelector('[data-call-layer] .sm-call-line.folded .replies')?.getBoundingClientRect()
+    const logo = document.querySelector('[data-pane="gacha"] .gg-head')?.getBoundingClientRect()
+    const was = ref.current
+    const tall = (call?.height ?? 0) - (opened?.height ?? 0)
+    const callPx = onCall ? Math.max(was.callPx ?? 0, Math.round(tall / scale)) || undefined : undefined
+    const gacha = logo && logo.height > 0 ? Math.round((logo.bottom - root.top) / scale) : undefined
+    if (callPx === was.callPx && gacha === was.headers?.gacha) return
+    setDrawn((ref.current = { ...(callPx ? { callPx } : {}), ...(gacha !== undefined ? { headers: { gacha } } : {}) }))
+  })
+  return drawn
+}
+
 export function CallLayer({ s }: { s: GameState }) {
   useMailToasts()
   const alerts = useStreamAlerts()
   const f = rectPx(s.desk.frame)
   const bye = farewell(s)
-  const col = edgeColumn(s.desk, s.guests.visit !== null || bye !== null)
-  const callPx = s.guests.visit ? (openLine(s) ? CALL_PX.line : CALL_PX.tile) : bye ? CALL_PX.bye : 0
-  const beside = alertsBeside(s.desk, col, callPx)
+  const drawn = useDrawn(s.guests.visit !== null || bye !== null)
+  const col = edgeColumn(s.desk, s.guests.visit !== null || bye !== null, drawn)
+  const line = s.guests.visit ? openLine(s) : null
+  const folded = line !== null && overGame(s.desk, col)
+  const callPx = s.guests.visit ? (line ? (folded ? CALL_PX.fold : CALL_PX.line) : CALL_PX.tile) : bye ? CALL_PX.bye : 0
+  const beside = alertsBeside(s.desk, col, callPx, drawn.headers)
   return (
     <div className="sm-call-layer" style={{ left: f.x, top: f.y, width: f.width, height: f.height }} data-call-layer>
       {/* The overlay column: the guest's call, then the stream's alerts, docked down one side edge of the frame. */}
@@ -175,12 +311,13 @@ export function CallLayer({ s }: { s: GameState }) {
         style={{ left: col.x - f.x, top: col.y - f.y, width: col.width, maxHeight: col.height }}
         data-edge-col={col.side}
       >
-        {s.guests.visit ? <OnCall s={s} /> : bye && <Farewell bye={bye} />}
+        {s.guests.visit ? <OnCall s={s} folded={folded} /> : bye && <Farewell bye={bye} />}
         {!beside && <StreamAlerts alerts={alerts} />}
       </div>
       {beside && (
         <div
-          className={`sm-edge-col ${col.side}`}
+          // Against the frame's edge nearer them: down the other edge they keep to it.
+          className={`sm-edge-col ${beside.x + beside.width / 2 < f.x + f.width / 2 ? 'left' : 'right'}`}
           style={{ left: beside.x - f.x, top: beside.y - f.y, width: beside.width }}
           data-alerts-beside
         >

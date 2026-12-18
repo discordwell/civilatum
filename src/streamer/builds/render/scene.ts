@@ -4,7 +4,7 @@ import { configOf, driveTime, has, on } from '../core'
 import { add, hash2, lerp, lerp3, qAxisAngle, qMul, qYaw, rotate, scale, type Quat, type Vec3 } from '../math'
 import { blockTop, fallHole, groundGrid, mirrorCamera, pictureCamera, pictureFog, rainDrops, type GroundGrid, type Hole } from '../picture'
 import { stormNear } from '../run'
-import { ID, carShapes, cloudShapes, personShapes, propShapes, rampShapes, type Emit, type MarkTag } from '../shapes'
+import { ID, carShapes, cloudShapes, gateHeight, gatePosts, personShapes, propShapes, rampShapes, type Emit, type MarkTag } from '../shapes'
 import type { DriveState, Look } from '../types'
 import { LOT, LOT_PADS, PAD_RADIUS, ROAD_HALF, WATER_Y, riverDepth, roadX, roadY, terrainHeight } from '../world'
 
@@ -456,9 +456,8 @@ function gate(s: DriveState, g: DriveState['gates'][number], i: number): void {
   const finish = lot && i === s.gates.length - 1
   const prairie = configOf(s).look.biome === 'prairie'
   const post: Vec3 = lot ? [0.92, 0.2, 0.18] : prairie ? [0.45, 0.32, 0.2] : [0.35, 0.37, 0.4]
-  // Tall enough that the chase camera passes under the beam, not through it.
-  const h = lot ? 7 : 7.5
-  for (const side of [-1, 1]) out.part([g.x, g.y, g.z], q, [side * (g.width / 2), h / 2, 0], [0.3, h / 2, 0.3], post)
+  const h = gateHeight(lot)
+  gatePosts(g, h, post, draw)
   const banner: Vec3 = finish ? [0.95, 0.95, 0.95] : lot ? [0.15, 0.5, 0.95] : prairie ? [0.62, 0.44, 0.26] : [0.1, 0.45, 0.25]
   out.part([g.x, g.y, g.z], q, [0, h, 0], [g.width / 2 + 0.3, 0.6, 0.25], banner, next ? 0.6 : 0)
   if (finish) {

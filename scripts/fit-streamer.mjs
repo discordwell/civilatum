@@ -2,7 +2,7 @@
 // browser, on the live screen's part page with every pane a run can have, at 1280x720, 1440x900 and 1920x1080 (the
 // Stage scales the 1440x900 board to each), this walks the four layouts, crowded and expert desks, every pane kind at
 // every size it may take, the frame at every size while it is empty, the top bar with its longest values, private
-// toasts in each of the five places they go (over the top bar with its longest values too), day 1's keys hint, the words a drag shows while a window is carried, a
+// toasts in each of the six places they go (over the top bar with its longest values too), day 1's keys hint, the words a drag shows while a window is carried, a
 // carry along the top row (it must not tab), and a press beside each corner (it must resize that window). It exits 1
 // if any text is cut, any window leaves its cells, a toast or the hint covers what it must not, the bar's meters run
 // into each other, or a gesture lands on the wrong thing.
@@ -25,7 +25,7 @@ const errors = []
 // The desk's geometry (look.md section 2; sim/systems/desk/tuning.ts GRID_PX).
 const COLS = 12
 const ROWS = 8
-const MIN = { chat: [2, 3], gacha: [3, 3], overlock: [4, 3], terminal: [3, 2], roblox: [4, 3], inbox: [5, 4], facecam: [2, 2] }
+const MIN = { chat: [2, 3], gacha: [3, 3], overlock: [4, 3], terminal: [3, 2], roblox: [4, 3], inbox: [4, 4], facecam: [2, 2] }
 const PANE_OF = { chat: 'chat', gacha: 'gacha', overlock: 'overlock', terminal: 'term:1', roblox: 'roblox', inbox: 'inbox', facecam: 'facecam' }
 const ALL_PANES = ['chat', 'gacha', 'overlock', 'roblox', 'inbox', 'facecam', 'term:1', 'term:2', 'term:3', 'term:4']
 
@@ -149,6 +149,14 @@ for (const [W, H] of SIZES) {
         if ([...words.getClientRects()].map(board).some((line) => meets(line, box(cam)))) out.push(`empty frame: the facecam covers "${el.textContent.slice(0, 20)}"`)
       }
 
+      // A terminal's prompt shows its tail cut at its last line on purpose (data-nofit), but the next letter to type is
+      // always above the cut.
+      for (const w of root.querySelectorAll('[data-window]')) {
+        const text = w.querySelector('.tm-text')
+        const next = text?.querySelector('.tm-next')
+        if (next && box(next).bottom > box(text).bottom + 0.5) out.push(`window ${w.dataset.pane}: the next letter of the prompt is cut off`)
+      }
+
       // The facecam's tag and meter stay apart, inside it.
       for (const cam of root.querySelectorAll('.sm-facecam')) {
         const tag = cam.querySelector('.sm-face-tag')
@@ -157,8 +165,8 @@ for (const [W, H] of SIZES) {
       }
 
       // Private toasts and the keys hint: never in the frame, where viewers see them. Toasts never over the Say box,
-      // and on the desk, or over the top bar when the frame leaves no room; in the bar they leave interest, money and
-      // the clock readable.
+      // and on the desk, or over the top bar when the frame leaves no room; in the bar they leave interest, money, the
+      // Fast chip, the build's meter and the clock readable (verify-polish-w3e-r3).
       const frame = document.querySelector('[data-frame]')
       const fr = frame && box(frame)
       const inner = fr && { left: fr.left + 4, top: fr.top + 4, right: fr.right - 4, bottom: fr.bottom - 4 }
@@ -170,8 +178,11 @@ for (const [W, H] of SIZES) {
         for (const say of root.querySelectorAll('[data-say]')) if (meets(b, box(say))) out.push(`${label}: covers the Say box`)
         if (t.closest('[data-toasts="bar"]')) {
           if (b.top < 0 || b.bottom > 44) out.push(`${label}: leaves the top bar`)
-          for (const c of root.querySelectorAll('[data-cell="interest"], [data-cell="money"], [data-cell="clock"]')) if (meets(b, box(c))) out.push(`${label}: covers the bar's ${c.dataset.cell}`)
+          for (const c of root.querySelectorAll('[data-cell="interest"], [data-cell="money"], [data-cell="fast"], [data-cell="build"], [data-cell="clock"]')) if (meets(b, box(c))) out.push(`${label}: covers the bar's ${c.dataset.cell}`)
         } else if (offDesk(b)) out.push(`${label}: off the desk`)
+        // On the desk outside a pane's own flow they lie where no window is (verify-polish-w3e-r2).
+        if (!t.closest('[data-toasts="bar"], .in-pane'))
+          for (const w of root.querySelectorAll('[data-window]')) if (meets(b, box(w))) out.push(`${label}: covers ${w.dataset.pane}`)
       }
       // The hint may sit in the empty frame under its words (play-w3d: beside the frame it hid the terminal's log), and
       // nowhere else in the frame; it never lies over a window.
@@ -259,6 +270,12 @@ for (const [W, H] of SIZES) {
     await setDesk(frame, layout)
     await check(`crowded: ${name}`)
   }
+  // Each terminal at its smallest with most of a long prompt typed: the next letter stays above the prompt's cut.
+  await setDesk(...CROWDED['every pane at its smallest'])
+  await page.evaluate(() => {
+    for (const t of window.streamer.getState().agents.terminals) t.prompt.at = Math.max(0, Math.min(t.prompt.text.length - 1, 70))
+  })
+  await check('crowded: every pane at its smallest, prompts typed deep')
 
   // ---------- every pane kind at every size it may take, on air ----------
   for (const [kind, [mw, mh]] of Object.entries(MIN)) {
@@ -326,6 +343,9 @@ for (const [W, H] of SIZES) {
         const out = []
         const tags = [...document.querySelectorAll('.sm-edge-tag')].map((t) => t.getBoundingClientRect())
         if (new Set(tags.map((t) => Math.round(t.top))).size > 1) out.push(`the tags wrap into ${new Set(tags.map((t) => Math.round(t.top))).size} rows`)
+        // Every tag whole: a row too narrow folds (CallLayer useFold), and none is cut to a letter.
+        for (const el of document.querySelectorAll('.sm-edge-tags .sm-edge-tag, .sm-edge-tags .sm-edge-tag *'))
+          if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible') out.push(`a tag's words are cut: "${el.textContent.slice(0, 30)}"`)
         const frame = document.querySelector('[data-frame]').getBoundingClientRect()
         for (const t of tags) {
           if (t.left < frame.left - 0.5 || t.right > frame.right + 0.5) out.push('a tag runs out of the frame')
@@ -338,6 +358,22 @@ for (const [W, H] of SIZES) {
       })
       for (const p of found) problems.push({ at, state: `bottom-edge tags: ${deals} deals and the guest meter, layout ${slot + 1}`, problem: p })
       await check(`bottom-edge tags: ${deals} deals and the guest meter, layout ${slot + 1}`)
+      // verify-desk-w3e-r2: a row too narrow for its tags cut them to "P"; it folds into one tag instead, whose list
+      // opens above the edge with every tag whole, inside the frame.
+      const fold = await page.$('[data-tags-fold]')
+      if (!fold) continue
+      await fold.click()
+      await settle()
+      const list = await page.evaluate(() => {
+        const l = document.querySelector('[data-tags-list]')
+        const frame = document.querySelector('[data-frame]').getBoundingClientRect()
+        if (!l) return ['the folded tag opens no list']
+        const b = l.getBoundingClientRect()
+        return b.left < frame.left - 0.5 || b.right > frame.right + 0.5 || b.top < frame.top ? ['the open list runs out of the frame'] : []
+      })
+      for (const p of list) problems.push({ at, state: `bottom-edge tags folded and open: ${deals} deals, layout ${slot + 1}`, problem: p })
+      await check(`bottom-edge tags folded and open: ${deals} deals, layout ${slot + 1}`)
+      await page.keyboard.press('Escape')
     }
   await page.evaluate(() => {
     const s = window.streamer.getState()
@@ -345,7 +381,7 @@ for (const [W, H] of SIZES) {
     s.guests.meter = 0
   })
 
-  // ---------- private toasts, in each of the five places they go ----------
+  // ---------- private toasts, in each of the six places they go, and lower in a strip ----------
   const TOASTS = [
     { title: 'That part of the frame is too small for Gacha Gamblor.', tone: 'bad' },
     { title: 'Sponsor offer: $25,000', detail: 'An energy drink wants one read-out on stream, before 9 PM.', tone: 'info' },
@@ -353,9 +389,16 @@ for (const [W, H] of SIZES) {
   const WHERE = {
     chat: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['chat'], rect: [10, 0, 2, 3] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }]],
     right: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }]],
-    left: [[6, 0, 6, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [6, 0, 3, 8] }, { tabs: ['term:1'], rect: [0, 0, 3, 8] }]],
+    // claude 1 low in the left strip: toasts go only where no window is (b78259a), here the strip's top.
+    left: [[6, 0, 6, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [6, 0, 3, 8] }, { tabs: ['term:1'], rect: [0, 3, 3, 5] }]],
     below: [[0, 0, 12, 5], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [0, 0, 3, 5] }, { tabs: ['term:1'], rect: [0, 5, 3, 3] }]],
+    // The inbox opened over chat, as Alt+9 opens it on the first layout: in the inbox's own flow.
+    inbox: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }, { tabs: ['gacha'], rect: [6, 4, 3, 4] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['inbox'], rect: [6, 0, 6, 7] }]],
     bar: [[0, 0, 12, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['gacha'], rect: [0, 0, 9, 8] }]],
+    // verify-tidyui-w3f-r1: the Wide layout with chat filling the frame, two terminals in the top of the strip beside
+    // it: under them, not over the top bar. And the strip's two free columns beside three stacked terminals.
+    'right, low': [[0, 0, 8, 8], [{ tabs: ['facecam'], rect: [6, 0, 2, 2] }, { tabs: ['chat'], rect: [0, 0, 8, 8] }, { tabs: ['term:1'], rect: [8, 0, 4, 2] }, { tabs: ['term:2'], rect: [8, 2, 4, 2] }]],
+    'right, narrow': [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['chat'], rect: [0, 0, 6, 8] }, { tabs: ['term:1'], rect: [6, 0, 4, 3] }, { tabs: ['term:2'], rect: [6, 3, 4, 3] }, { tabs: ['term:3'], rect: [6, 6, 4, 2] }]],
   }
   // The bar's longest values first, so the toast over the bar is checked where the bar has the least room.
   await page.evaluate(() => {
@@ -370,7 +413,7 @@ for (const [W, H] of SIZES) {
     // Over the top bar only the newest shows; the older waits under it.
     const want = where === 'bar' ? 1 : 2
     if (shown[0] !== want) problems.push({ at, state: `toasts ${where}`, problem: `${shown[0]} toasts showed, not ${want}` })
-    if (shown[1] !== where) problems.push({ at, state: `toasts ${where}`, problem: `they went ${shown[1]}` })
+    if (shown[1] !== where.split(',')[0]) problems.push({ at, state: `toasts ${where}`, problem: `they went ${shown[1]}` })
     await check(`toasts ${where}`)
   }
 

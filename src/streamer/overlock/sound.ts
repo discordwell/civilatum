@@ -43,7 +43,8 @@ export function createSound(volume = 0.5): OverlockSound {
         comp.connect(ctx.destination)
         out = { ctx, dest: master }
       }
-      if (ctx.state === 'suspended') void ctx.resume()
+      // Closed while it wakes (the window went in the same press): nothing is left to wake.
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
     },
     play(events, s) {
       if (!ctx || !out || ctx.state !== 'running') return
@@ -144,7 +145,7 @@ export function createSound(volume = 0.5): OverlockSound {
       mallet(out, { t: now(), f: mtof(sec === 1 ? 84 : 77), peak: 0.2 })
     },
     dispose() {
-      void ctx?.close()
+      void ctx?.close().catch(() => {})
       ctx = null
       out = null
     },

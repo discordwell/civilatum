@@ -70,6 +70,24 @@ describe("the guest's call over the frame", () => {
     expect(codeUnder(s.desk, col)).toBe(0)
   })
 
+  // verify-desk-w3e-r2: with code in the frame's bottom half and Gacha Gamblor in its top half, the call's countdown pill
+  // sat on the logo's "Gacha": the column took the largest header there could be, and under that its line reached code.
+  it("docks under Gacha Gamblor's logo as drawn when code fills the frame's bottom half, over neither", () => {
+    const s = onCall('fill')
+    for (const code of ['Digit4', 'ArrowDown', 'Digit2']) for (const a of liveKey({ code, key: '', alt: true }, s) ?? []) dispatch(s, a)
+    const gacha = rectPx(windowOf(s.desk, 'gacha')!.rect)
+    const term = rectPx(windowOf(s.desk, 'term:1')!.rect)
+    expect(term.y).toBeGreaterThan(gacha.y) // code below, Gacha above
+    // As Chrome draws them at 1440x900: the logo's header ends 83 px into the window, the call with a line is 266 tall.
+    const logo = { x: gacha.x, y: gacha.y, width: 270, height: 83 }
+    const col = edgeColumn(s.desk, true, { callPx: 266, headers: { gacha: gacha.y + 83 } })
+    expect(meets({ ...col, height: 266 }, logo)).toBe(false)
+    expect(codeUnder(s.desk, { ...col, height: 266 })).toBe(0)
+    loadState(s)
+    const html = renderToStaticMarkup(<CallLayer s={s} />)
+    expect(html).toMatch(/<div class="sm-call-tile[^"]*"[^>]*>.*left on the call/) // the countdown is the tile's own line
+  })
+
   // verify-desk-w3e-r1: in Show and build, two donations stacked under the guest's line lay over claude 1's title bar.
   it('stacks the alerts beside the call when under it they would lie over the code', () => {
     const s = onCall('fill')
@@ -82,9 +100,43 @@ describe("the guest's call over the frame", () => {
     expect(beside).not.toBeNull()
     expect(codeUnder(s.desk, beside)).toBe(0)
     expect(meets(beside, col)).toBe(false)
-    expect(alertsBeside(s.desk, col, CALL_PX.tile)).toBeNull() // a tile alone leaves room under it
+    // Under a tile alone they would lie over the build's gauges and family row, its HUD along its bottom: they go down
+    // the frame's other edge, clear of the code still (verify-tidyui-w3f-r1: Last Exit's family row).
+    const flow = { x: col.x, y: col.y + CALL_PX.tile + 8, width: col.width, height: ALERTS_PX }
+    const tile = alertsBeside(s.desk, col, CALL_PX.tile) ?? flow
+    const build = rectPx(windowOf(s.desk, 'roblox')!.rect)
+    expect(meets(tile, { ...build, y: build.y + build.height - 80, height: 80 })).toBe(false)
+    expect(codeUnder(s.desk, tile)).toBe(0)
+  })
+
+  // verify-tidyui-w3f-r1: with Gacha Gamblor in the frame's top half, the call docked under its logo, and its replies
+  // and the alerts stacked beside it covered the board's left and middle, "Click to drop a ball" with them.
+  it("folds the open line over a game, and stacks the alerts down the frame's other edge, off the board's middle", () => {
+    const s = onCall('fill')
+    for (const code of ['Digit4', 'ArrowDown', 'Digit2']) for (const a of liveKey({ code, key: '', alt: true }, s) ?? []) dispatch(s, a)
+    const gacha = rectPx(windowOf(s.desk, 'gacha')!.rect)
+    // As Chrome draws them at 1440x900: the folded call is 141 tall, the logo's header ends 83 px into the window.
+    const headers = { gacha: gacha.y + 83 }
+    const col = edgeColumn(s.desk, true, { callPx: 141, headers })
+    const alerts = alertsBeside(s.desk, col, CALL_PX.fold, headers)!
+    expect(alerts).not.toBeNull() // under the call they would reach the code
+    expect(codeUnder(s.desk, alerts)).toBe(0)
+    // The board's middle, where Chrome draws "Click to drop a ball" (40% to 60% of the window's width).
+    expect(meets(alerts, { ...gacha, x: gacha.x + gacha.width * 0.36, width: gacha.width * 0.28 })).toBe(false)
+    expect(meets(alerts, { ...gacha, height: 83 })).toBe(false) // the logo
     loadState(s)
-    expect(renderToStaticMarkup(<CallLayer s={s} />)).toContain('data-alerts-beside')
+    const html = renderToStaticMarkup(<CallLayer s={s} />)
+    expect(html).toContain('sm-call-line folded')
+    expect(html).toContain('data-call-fold')
+    expect(html).toContain('<button') // the replies, to open under the row
+  })
+
+  it('shows the open line whole where the column lies over no game', () => {
+    const s = onCall('fill')
+    loadState(s)
+    const html = renderToStaticMarkup(<CallLayer s={s} />)
+    expect(html).toContain('sm-call-line')
+    expect(html).not.toContain('sm-call-line folded')
   })
 
   it('hangs under the facecam on its side, clear of it, with code filling the frame', () => {

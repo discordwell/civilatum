@@ -200,6 +200,14 @@ function act(s: GameState, a: AgentsAction): void {
       notePromptKey(s, { mash: a.type === 'agents/mash', words: p.text.split(/\s+/) })
       return
     }
+    case 'agents/back': {
+      // (verify-tidyui-w3f-r1) Option+Backspace takes back a word: the typed part only shrinks.
+      const t = termOf(s, a.term)
+      if (!t || !live || !(a.to >= 0 && a.to < t.prompt.at)) return
+      t.prompt.at = Math.floor(a.to)
+      st.lastKeyAt = s.clock.sec
+      return
+    }
     case 'agents/send': {
       const t = termOf(s, a.term)
       if (!t || !live) return

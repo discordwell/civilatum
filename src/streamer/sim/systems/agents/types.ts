@@ -177,6 +177,7 @@ export interface AgentsState {
 export type AgentsAction =
   | { type: 'agents/key'; term: number; key: string } // type mode: one key into the prompt line
   | { type: 'agents/mash'; term: number; keys: number } // mash mode: keys mashed into the prompt line
+  | { type: 'agents/back'; term: number; to: number } // Backspace, Option+Backspace: the prompt typed only up to `to`
   | { type: 'agents/send'; term: number } // Enter
   | { type: 'agents/form'; term: number; form: Form } // a shout or a ramble
   | { type: 'agents/chip'; term: number; chip: number } // [ and ]: raw, or one of the harnesses

@@ -1,17 +1,22 @@
 // Streamer Mode's keys while live (look.md section 6). Window keys go by KeyboardEvent.code, so Option on a Mac and
 // the keyboard layout make no difference, and never take a bare letter: letters go to the focused pane. A window's
 // body takes its letters with usePaneKeys; chat's letters fill the Say box. The face keys work from any window.
-// The one bare letter taken is T while a game has the keys: there no letter is chat's, and T calls out.
-// Screens outside the live stream listen for their own keys.
+// The one bare letter taken is T while a game has the keys: there no letter is chat's, and T calls out. Where text is
+// being typed, a chord that edits text there stays an edit (typingIn), and Backspace takes back a key, Option+Backspace
+// a word (takeBack). Screens outside the live stream listen for their own keys.
 import { useEffect, useRef } from 'react'
+import { keyedChars } from '../../ui/typing/model'
+import { MAIL_BY_ID } from '../content/mail'
+import { termOf } from '../sim/systems/agents'
 import { windowOf } from '../sim/systems/desk'
+import { INBOX, replyOf } from '../sim/systems/inbox'
 import type { PaneId, PresetSlot, Zone } from '../sim/systems/desk/types'
 import { handsOnGame } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
 import { installAudio, toggleMute } from './audio/engine'
 import { isGame, paneOfKey } from './panes'
 import { answerInvite } from './windows/call/invite'
-import { sayKey } from './say'
+import { MASH_CHARS, sayKey, sayLine } from './say'
 import { act, getState } from './store'
 
 /** A key press, as the router reads it: a KeyboardEvent, or a test's or a script's stand-in. */
@@ -30,6 +35,65 @@ const ARROW_ZONE: Partial<Record<string, Zone>> = {
   ArrowRight: 'right',
   ArrowUp: 'top',
   ArrowDown: 'bottom',
+}
+
+/**
+ * Text is being typed in the pane that has the keys: a terminal's prompt with letters in it, the Say box with a line
+ * begun, or the open mail's reply begun.
+ */
+export function typingIn(s: GameState): boolean {
+  const p = s.desk.focus
+  if (p.startsWith('term:')) return (termOf(s, Number(p.slice(5)))?.prompt.at ?? 0) > 0
+  if (p === 'chat') return s.senses.say.chars > 0
+  if (p !== 'inbox') return false
+  const m = s.inbox.mail.find((x) => x.id === s.inbox.open)
+  return m !== undefined && m.typed > 0 && (m.state === 'unread' || m.state === 'read')
+}
+
+/**
+ * Option+Backspace deletes a word on a Mac, and Option+Delete the word after the caret (elsewhere that is Ctrl, which
+ * the window keys never take). Where text is being typed they edit it (takeBack; after the caret is only the text
+ * still to type, so Option+Delete edits nothing) and move no window (verify-keysplay-w3e-r3: Option+Backspace half way
+ * through a prompt took the terminal off air).
+ */
+const editsText = (k: KeyPress, s: GameState): boolean =>
+  !!k.alt && !k.ctrl && !k.meta && (k.code === 'Backspace' || k.code === 'Delete') && typingIn(s)
+
+const IN_WORD = /[\p{L}\p{N}'’]/u
+
+/** Where the word before `at` starts, as Option+Backspace finds it: back over the spaces and stops, then the word. */
+export function wordStart(text: string, at: number): number {
+  let i = Math.min(at, text.length)
+  while (i > 0 && !IN_WORD.test(text[i - 1]!)) i--
+  while (i > 0 && IN_WORD.test(text[i - 1]!)) i--
+  return i
+}
+
+/**
+ * Backspace takes back the last key, Option+Backspace the last word, of the text being typed in the focused pane: a
+ * prompt's last typed letter (its stops came with the letter before them), a mashed key's characters in the Say box or
+ * a reply (verify-tidyui-w3f-r1: the typing models could take nothing back, so Option+Backspace deleted nothing, and in
+ * the inbox Backspace archived the mail whose reply was half typed). Null when it is not that key or nothing is typed.
+ */
+export function takeBack(k: KeyPress, s: GameState): Action[] | null {
+  if (k.code !== 'Backspace' || k.ctrl || k.meta || !typingIn(s)) return null
+  const word = !!k.alt
+  const p = s.desk.focus
+  if (p.startsWith('term:')) {
+    const term = Number(p.slice(5))
+    const { text, at } = termOf(s, term)!.prompt
+    const keyed = keyedChars(text)
+    let to = at - 1
+    while (to > 0 && !keyed[to]) to--
+    return [{ type: 'agents/back', term, to: word ? wordStart(text, at) : Math.max(0, to) }]
+  }
+  if (p === 'chat') {
+    const chars = s.senses.say.chars
+    return [{ type: 'stream/sayBack', to: word ? wordStart(sayLine(s).text, chars) : Math.max(0, chars - MASH_CHARS) }]
+  }
+  const m = s.inbox.mail.find((x) => x.id === s.inbox.open)!
+  const reply = replyOf(MAIL_BY_ID[m.def]!) ?? ''
+  return [{ type: 'inbox/back', to: word ? wordStart(reply, m.typed) : Math.max(0, m.typed - INBOX.mashChars) }]
 }
 
 /** The window keys and the face keys, as actions. Null when the key is none of them. */
@@ -65,7 +129,9 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   // frame with the build, Alt+Enter, pressed to fill it, took the build off air and left the frame empty. On a window
   // that fills the frame already it does nothing; under the face (Alt+0) it brings the window out (air() does).
   if (k.code === 'Enter' || k.code === 'NumpadEnter') return focused ? [{ type: 'desk/air', pane: d.focus, zone: 'fill' }] : []
-  // (verify-keysplay-w3e-r2) Off air is Alt+Backspace, in one press from the whole frame, a half or a corner.
+  // (verify-keysplay-w3e-r2) Off air is Alt+Backspace, in one press from the whole frame, a half or a corner, unless it
+  // edits text being typed there (editsText).
+  if (editsText(k, s)) return null
   if (k.code === 'Backspace') return focused ? [{ type: 'desk/air', pane: d.focus, zone: 'off' }] : []
   const zone = ARROW_ZONE[k.code]
   if (zone) return [{ type: 'desk/air', pane: d.focus, zone }]
@@ -104,8 +170,11 @@ export function liveKey(k: KeyPress, s: GameState): Action[] | null {
   if (s.clock.paused) return null
   const shell = shellKey(k, s)
   if (shell) return k.repeat ? [] : shell
-  if (k.alt || k.ctrl || k.meta) return null
+  const edit = editsText(k, s)
+  if (!edit && (k.alt || k.ctrl || k.meta)) return null
   if (paneHandlers.get(s.desk.focus)?.(k)) return []
+  const back = takeBack(k, s)
+  if (back || edit) return back ?? []
   if (s.desk.focus === 'chat' && !k.repeat) return sayKey(k.key, s)
   return null
 }

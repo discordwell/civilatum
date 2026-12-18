@@ -171,9 +171,10 @@ function land(d: DeskState, w: DeskWindow, ...prefer: (Rect | null)[]): void {
   const to = wants.find((r) => clearFor(d, w, r)) ?? sizes.reduce<Rect | null>((at, z) => at ?? firstFree(d, z.w, z.h, w), null)
   if (to) w.rect = fit(to, min)
   else {
-    // Minimized where it comes back off air, if it has such a place.
-    const off = wants.find((r) => overlap(r, d.frame) === 0)
-    if (off) w.rect = off
+    // Minimized where it comes back off air: its place off the frame, or the off-air spot it would come back to now,
+    // never the frame's cells it left (verify-keysplay-w3e-r3: the inbox taken off air from filling the frame kept
+    // the frame's cells and came back filling it).
+    w.rect = wants.find((r) => overlap(r, d.frame) === 0) ?? offAirAt(d, w)
     w.minimized = true
   }
   w.home = null
@@ -206,6 +207,7 @@ function fixFocus(d: DeskState): void {
   d.focus = focusable(d)[0] ?? 'facecam'
 }
 
+/** Bring a pane up and give it the keys: restored, its tab shown, on top. Putting it on air uses this. */
 function focus(d: DeskState, pane: PaneId): void {
   const w = windowOf(d, pane)!
   if (pane === 'inbox' && w.minimized) w.rect = inboxOpensAt(d, w)
@@ -213,6 +215,96 @@ function focus(d: DeskState, pane: PaneId): void {
   w.active = pane
   raise(d, w)
   if (!isFace(w)) d.focus = pane
+}
+
+/**
+ * Give a pane the keys, as a click, its key, Tab or its strip chip do: no visible window moves and nothing goes on air
+ * or off it. A minimized window comes back where it was minimized from if that is free, else off air (restoreAt), the
+ * facecam pinned where it was, and the raise stops under every window on top in a frame cell it covers
+ * (verify-desk-w3e-r2 and verify-keysplay-w3e-r3: a terminal came back across the frame's edge, on air, over claude 1;
+ * another on top of claude 3; and a click to focus Gacha Gamblor hid the code laid over it in a quarter).
+ */
+function focusWhere(d: DeskState, pane: PaneId): void {
+  const w = windowOf(d, pane)!
+  // The facecam comes back pinned where it was: it is the stream's overlay, never a window off air.
+  if (w.minimized && !isFace(w)) w.rect = pane === 'inbox' ? inboxOpensAt(d, w) : restoreAt(d, w)
+  w.minimized = false
+  w.active = pane
+  raiseOffAir(d, w)
+  if (!isFace(w)) d.focus = pane
+}
+
+/** `a` comes before `b`, comparing their numbers in order. */
+function before(a: number[], b: number[]): boolean {
+  const i = a.findIndex((x, k) => x !== b[k])
+  return i >= 0 && a[i]! < b[i]!
+}
+
+/**
+ * Where a minimized window comes back when it is focused: where it was minimized from, when nothing but the facecam
+ * (an overlay) has come into those cells since and they lie wholly in the frame or wholly off it, so a window minimized
+ * on air comes back on air (verify-tidyui-w3f-r1: claude 1, minimized from the frame's right half, came back off air
+ * at its smallest and left the half empty). A window that went off air with nowhere to go off the frame was minimized
+ * at an off-air place (land), so this never puts it back on air. Otherwise off air (offAirAt).
+ */
+function restoreAt(d: DeskState, w: DeskWindow): Rect {
+  const own = fit(w.rect, minOf(w.tabs))
+  const there = overlap(own, d.frame)
+  if (there > 0 && there === area(own) && besides(d, w).every((o) => overlap(o.rect, own) === 0)) return own
+  return offAirAt(d, w)
+}
+
+/**
+ * Off air, covering nothing: its place if that is off the frame and clear (clearFor), else the clear spot nearest it
+ * at the largest size up to its own that has one (verify-tidyui-w3f-r1: it dropped to its minimum though a spot twice
+ * that was free). With none, off the frame over the fewest cells of other windows, and with nothing off the frame that
+ * fits, the spot that crosses the frame least.
+ */
+function offAirAt(d: DeskState, w: DeskWindow): Rect {
+  const min = minOf(w.tabs)
+  const own = fit(w.rect, min)
+  if (clearFor(d, w, own)) return own
+  const far = (r: Rect): number => Math.abs(r.c - own.c) + Math.abs(r.r - own.r)
+  const others = d.windows.filter((o) => o !== w && !o.minimized)
+  const covers = (r: Rect): number => others.reduce((n, o) => n + overlap(r, o.rect), 0)
+  const spots = (z: { w: number; h: number }): Rect[] => {
+    const out: Rect[] = []
+    for (let r = 0; r + z.h <= ROWS; r++) for (let c = 0; c + z.w <= COLS; c++) out.push({ c, r, w: z.w, h: z.h })
+    return out
+  }
+  const clearAt = (z: { w: number; h: number }): Rect[] => spots(z).filter((at) => clearFor(d, w, at))
+  // A clear spot of any size holds a clear spot of the minimum, so with none of those there is none at all.
+  if (clearAt(min).length > 0) {
+    const sizes: { w: number; h: number }[] = []
+    for (let wd = own.w; wd >= min.w; wd--) for (let ht = own.h; ht >= min.h; ht--) sizes.push({ w: wd, h: ht })
+    for (const z of sizes.sort((a, b) => b.w * b.h - a.w * a.h)) {
+      const clear = clearAt(z)
+      if (clear.length > 0) return clear.reduce((a, b) => (far(b) < far(a) ? b : a))
+    }
+  }
+  const score = (r: Rect): number[] => [overlap(r, d.frame), covers(r), far(r)]
+  return spots(min).reduce((a, b) => (before(score(b), score(a)) ? b : a))
+}
+
+/**
+ * Raise `w` as high as it goes without changing what the frame shows: just under the lowest window on top in a frame
+ * cell it covers, or to the top when it covers none. Every window between moves no cell on air.
+ */
+function raiseOffAir(d: DeskState, w: DeskWindow): void {
+  const shown = d.windows.filter((o) => !o.minimized && !isFace(o))
+  const F = d.frame
+  let floor = Infinity
+  for (let r = Math.max(F.r, w.rect.r); r < Math.min(F.r + F.h, w.rect.r + w.rect.h); r++)
+    for (let c = Math.max(F.c, w.rect.c); c < Math.min(F.c + F.w, w.rect.c + w.rect.w); c++) {
+      const at = { c, r, w: 1, h: 1 }
+      const top = shown.filter((o) => overlap(o.rect, at) > 0).reduce<DeskWindow | null>((a, o) => (!a || o.z > a.z ? o : a), null)
+      if (top && top !== w) floor = Math.min(floor, top.z)
+    }
+  if (floor === Infinity) return raise(d, w)
+  if (w.z >= floor) return
+  for (const o of d.windows) if (o !== w && o.z >= floor) o.z++
+  w.z = floor
+  d.nextZ++
 }
 
 /**
@@ -237,16 +329,12 @@ function inboxOpensAt(d: DeskState, w: DeskWindow): Rect {
   const usual = PANE_HOME.inbox
   let best: Rect | null = null
   const score = (r: Rect): number[] => [crosses(r), covers(r), under(r), -area(r), r.r, -r.c]
-  const better = (a: number[], b: number[]): boolean => {
-    const i = a.findIndex((x, k) => x !== b[k])
-    return i >= 0 && a[i]! < b[i]!
-  }
   for (let wd = Math.max(min.w, usual.w); wd >= min.w; wd--)
     for (let ht = Math.max(min.h, usual.h); ht >= min.h; ht--)
       for (let r = 0; r + ht <= ROWS; r++)
         for (let c = 0; c + wd <= COLS; c++) {
           const at = { c, r, w: wd, h: ht }
-          if (!best || better(score(at), score(best))) best = at
+          if (!best || before(score(at), score(best))) best = at
         }
   return best ?? w.rect
 }
@@ -391,7 +479,7 @@ function show(d: DeskState, pane: PaneId): string | null {
     return null
   }
   if (!KINDS[kind].game) {
-    focus(d, pane)
+    focusWhere(d, pane)
     return null
   }
   const games = d.windows.filter((w) => !isFace(w) && KINDS[kindOf(w.active)].game && frameCellsOf(d, w) > 0)
@@ -439,8 +527,9 @@ function show(d: DeskState, pane: PaneId): string | null {
     land(d, primary, old, primary.home)
     if (primary.minimized || overlap(primary.rect, old) === 0) g.home = old
   } else {
+    // Minimized off air, as land minimizes: never at the slot it gave up, which focusing it would put back on air.
     const home = primary.home && fit(primary.home, minOf(primary.tabs))
-    if (home && overlap(home, d.frame) === 0) primary.rect = home
+    primary.rect = home && overlap(home, d.frame) === 0 ? home : offAirAt(d, primary)
     primary.minimized = true
     primary.home = null
   }
@@ -602,13 +691,13 @@ export function applyDeskAction(d: DeskState, a: DeskAction): string | null {
   switch (a.type) {
     case 'desk/focus':
       if (!has(a.pane)) return `There is no ${paneName(a.pane)} yet.`
-      focus(d, a.pane)
+      focusWhere(d, a.pane)
       break
     case 'desk/cycle': {
       const list = focusable(d)
       if (list.length === 0) return null
       const at = list.indexOf(d.focus)
-      focus(d, list[(at + a.dir + list.length) % list.length]!)
+      focusWhere(d, list[(at + a.dir + list.length) % list.length]!)
       break
     }
     case 'desk/show':
@@ -649,7 +738,7 @@ export function applyDeskAction(d: DeskState, a: DeskAction): string | null {
     }
     case 'desk/restore':
       if (!has(a.pane)) return `There is no ${paneName(a.pane)} yet.`
-      focus(d, a.pane)
+      focusWhere(d, a.pane)
       break
     case 'desk/frame':
       refused = moveFrame(d, a.rect)

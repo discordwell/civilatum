@@ -17,14 +17,16 @@ export function useAudio(mute: boolean, level: number): Out | null {
     master.gain.value = level
     master.connect(comp)
     comp.connect(ctx.destination)
-    const wake = () => void ctx.resume()
+    // A press that wakes the audio can also close the window it plays for (Alt+3 puts Overlock in Gacha Gamblor's
+    // slot): the wake then rejects, as nothing is left to wake (verify-keysplay-w3e-r1: "AudioContext is closed").
+    const wake = () => void ctx.resume().catch(() => {})
     window.addEventListener('pointerdown', wake, { capture: true })
     window.addEventListener('keydown', wake, { capture: true })
     setOut({ ctx, dest: master })
     return () => {
       window.removeEventListener('pointerdown', wake, { capture: true })
       window.removeEventListener('keydown', wake, { capture: true })
-      void ctx.close()
+      void ctx.close().catch(() => {})
     }
   }, [mute, level])
   return out

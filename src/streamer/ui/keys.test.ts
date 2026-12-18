@@ -4,6 +4,9 @@ import { addPane, onAir, windowOf } from '../sim/systems/desk'
 import { overlockHands, playOverlock } from '../sim/systems/overlock/play'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
+import { termOf } from '../sim/systems/agents'
+import { deliver } from '../sim/systems/inbox'
+import { MAILS } from '../content/mail'
 import { liveKey } from './keys'
 import type { KeyPress } from './keys'
 import { sayLine } from './say'
@@ -58,6 +61,101 @@ describe('window keys', () => {
     alt(s, 'Backspace')
     expect(onAir(s.desk).share.terminal).toBe(0)
     expect(s.desk.focus).toBe('term:1')
+  })
+
+  // verify-keysplay-w3e-r3: on a Mac Option+Backspace deletes a word, and half way through a prompt it took claude 1
+  // off the stream. verify-tidyui-w3f-r1: then it deleted nothing.
+  it('take back a word on Option+Backspace while text is typed in a window, and leave the window where it is', () => {
+    const s = live()
+    alt(s, 'Digit4')
+    alt(s, 'Enter')
+    const text = termOf(s, 1)!.prompt.text
+    // Two letters into the third word: "okay chat, we" (the apostrophe after it comes in with it).
+    const third = text.indexOf(' ', text.indexOf(' ') + 1) + 1
+    for (const c of text.slice(0, third + 2)) dispatch(s, { type: 'agents/key', term: 1, key: c })
+    const at = termOf(s, 1)!.prompt.at
+    const word = /^[\p{L}'’]+[^\p{L}'’]*$/u // one word, and the stops and space after it
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.terminal).toBe(1)
+    const one = termOf(s, 1)!.prompt.at
+    expect(text.slice(one, at)).toMatch(word)
+    expect(text[one - 1]).toBe(' ')
+    alt(s, 'Backspace')
+    const two = termOf(s, 1)!.prompt.at
+    expect(text.slice(two, one)).toMatch(word)
+    expect(two).toBe(text.indexOf(' ') + 1)
+    expect(alt(s, 'Delete')).toBe(true) // taken as an edit: after the caret is only the text still to type
+    expect(termOf(s, 1)!.prompt.at).toBe(two)
+    expect(onAir(s.desk).share.terminal).toBe(1)
+
+    alt(s, 'Digit1')
+    alt(s, 'Enter')
+    for (let i = 0; i < 6; i++) press(s, 'KeyA')
+    const said = s.senses.say.chars
+    const line = sayLine(s).text
+    expect(line.slice(0, said)).toMatch(/\w\W+\w/) // two words in, at least
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.chat).toBe(1)
+    expect(s.senses.say.chars).toBeLessThan(said)
+    expect(line.slice(0, said).startsWith(line.slice(0, s.senses.say.chars))).toBe(true)
+    expect(line.slice(s.senses.say.chars, said)).toMatch(word)
+
+    const d = MAILS.find((x) => x.choices.some((c) => c.verb === 'respond' && (c.reply ?? '').split(' ').length > 2))!
+    deliver(s, d.id, s.clock.sec)
+    const m = s.inbox.mail.find((x) => x.def === d.id)!
+    alt(s, 'Digit9')
+    alt(s, 'Enter')
+    dispatch(s, { type: 'inbox/open', id: m.id })
+    dispatch(s, { type: 'inbox/type', keys: 4 })
+    const typed = m.typed
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.inbox).toBe(1)
+    expect(m.state).toBe('read')
+    expect(m.typed).toBeLessThan(typed)
+  })
+
+  // verify-tidyui-w3f-r1: in the inbox, Backspace with a reply half typed archived the mail.
+  it("take back the last key on Backspace while text is typed: a prompt's letter, a mashed key, a reply's", () => {
+    const s = live()
+    alt(s, 'Digit4')
+    const text = termOf(s, 1)!.prompt.text
+    for (const c of text.slice(0, 6)) dispatch(s, { type: 'agents/key', term: 1, key: c })
+    const at = termOf(s, 1)!.prompt.at
+    press(s, 'Backspace')
+    expect(termOf(s, 1)!.prompt.at).toBeLessThan(at)
+    expect(termOf(s, 1)!.prompt.at).toBeGreaterThanOrEqual(at - 2) // one letter, with a stop that came with it
+
+    alt(s, 'Digit1')
+    press(s, 'KeyA')
+    press(s, 'KeyA')
+    const said = s.senses.say.chars
+    press(s, 'Backspace')
+    expect(s.senses.say.chars).toBe(said - 3)
+
+    const d = MAILS.find((x) => x.choices.some((c) => c.verb === 'respond'))!
+    deliver(s, d.id, s.clock.sec)
+    const m = s.inbox.mail.find((x) => x.def === d.id)!
+    alt(s, 'Digit9')
+    dispatch(s, { type: 'inbox/open', id: m.id })
+    dispatch(s, { type: 'inbox/type', keys: 2 })
+    expect(press(s, 'Backspace')).toBe(true)
+    expect(m.typed).toBe(3)
+    expect(m.state).toBe('read')
+    press(s, 'Backspace')
+    expect(m.typed).toBe(0)
+    expect(press(s, 'Backspace')).toBe(false) // nothing typed: the inbox's own Backspace (archive) has it
+  })
+
+  it('take the focused window off air with Alt+Backspace once nothing is typed in it', () => {
+    const s = live()
+    alt(s, 'Digit4')
+    alt(s, 'Enter')
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.terminal).toBe(0)
+    alt(s, 'Digit1')
+    alt(s, 'Enter')
+    alt(s, 'Backspace')
+    expect(onAir(s.desk).share.chat).toBe(0)
   })
 
   it('put a game on air and focus it, but only focus a tool where it is', () => {

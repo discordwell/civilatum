@@ -103,6 +103,7 @@ export interface InboxState {
 export type InboxAction =
   | { type: 'inbox/open'; id: number } // into the reading pane; an unread mail is read
   | { type: 'inbox/type'; keys: number } // mash the open mail's reply
+  | { type: 'inbox/back'; to: number } // Backspace, Option+Backspace: the open mail's reply typed only up to `to`
   | { type: 'inbox/choose'; id: number; choice: number } // take a choice; a reply must be typed out first
   | { type: 'inbox/adRead' } // start reading the ad that is due soonest
 
