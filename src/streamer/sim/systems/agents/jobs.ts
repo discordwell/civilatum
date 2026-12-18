@@ -149,10 +149,17 @@ export function burnRate(s: GameState, job: Job, agents = job.held): number {
  * start guard and a bot's budget read it.
  */
 export function harnessBurn(s: GameState, h: Harness, fast = s.agents.fast): number {
+  return Math.max(0, ...stageBurns(s, h, fast))
+}
+
+/** What a job on this harness needs in hand to start now: its first stage's burn for AGENTS.startGuardSec. */
+export const startCost = (s: GameState, h: Harness): number => (stageBurns(s, h, s.agents.fast)[0] ?? 0) * T.startGuardSec
+
+function stageBurns(s: GameState, h: Harness, fast: boolean): number[] {
   const stages = compile(h)
   const overhead = stages.length > 1 || stages.some((st) => st.agents > 1) ? T.overhead : 1
   const mode = (fast ? T.fastCost : 1) * tokenPrice(s) * (conducts(s, h) ? T.conductorCost : 1) * overhead
-  return Math.max(0, ...stages.map((st) => T.rate[st.kind] * agentsFor(s, st) * T.workerSec * mode))
+  return stages.map((st) => T.rate[st.kind] * agentsFor(s, st) * T.workerSec * mode)
 }
 
 /** Real seconds until the lit stage stops at this speed: its end, or its permission prompt if that comes first. */

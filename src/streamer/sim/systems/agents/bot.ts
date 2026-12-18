@@ -11,10 +11,10 @@ import { TICK_SEC } from '../../types'
 import { bugsOf, complete, publishable } from '../build'
 import { buildOfTier } from '../../../builds'
 import { CLOCK } from '../clock'
-import { incomeRate } from '../money'
+import { canAfford, incomeRate } from '../money'
 import { workerCap } from '../upgrades'
 import { RAW, peakAgents } from './cards'
-import { burnRate, harnessBurn, harnessOf, heldAgents, showingTurn, ticketFor } from './jobs'
+import { burnRate, harnessBurn, harnessOf, heldAgents, showingTurn, startCost, ticketFor } from './jobs'
 import { AGENTS, STRAPS } from './tuning'
 import type { Form, SlotCard, SpellWord, Terminal } from './types'
 
@@ -61,6 +61,10 @@ export interface Coder {
   play: { endAt: number; at: number; report: PlaytestReport; sent: number; playedAt: number } | null
   lastPlay: number // clock sec the last playtest ended
   sentAt: Record<number, number> // clock sec it last pressed Enter in each terminal: a refused start waits a moment
+  // What the money held back this tick: fast mode it wants and the balance cannot carry, and per terminal the chip it
+  // chose because its biggest swarm, with room for it under the cap, was more than the balance could carry.
+  heldFast: boolean
+  lean: Record<number, number>
 }
 
 export const makeCoder = (): Coder => ({
@@ -72,6 +76,8 @@ export const makeCoder = (): Coder => ({
   play: null,
   lastPlay: -1e9,
   sentAt: {},
+  heldFast: false,
+  lean: {},
 })
 
 /**
@@ -140,6 +146,12 @@ function wantsFast(s: GameState, style: CodeStyle): boolean {
   return affords(s, { ...style, thrift: style.thrift && style.thrift * (s.agents.fast ? 0.7 : 1) }, fastNow + biggest)
 }
 
+/** Whether the balance carries its biggest swarm on top of what runs now (false when it owns none). */
+function crankPays(s: GameState, style: CodeStyle): boolean {
+  const h = s.agents.harnesses.find((x) => x.spell === 'CRANK IT')
+  return h !== undefined && affords(s, style, s.agents.burn.perSec + harnessBurn(s, h))
+}
+
 /** The chip for a terminal's next job: FIX IT for known bugs, its biggest swarm while it can pay, else COOK IT. */
 function chipFor(s: GameState, t: Terminal, style: CodeStyle): number {
   const hs = s.agents.harnesses
@@ -155,8 +167,7 @@ function chipFor(s: GameState, t: Terminal, style: CodeStyle): number {
   // and building nothing, while a smaller harness would have started.
   const crank = hs.findIndex((h) => h.spell === 'CRANK IT')
   const room = workerCap(s) - heldAgents(s) >= Math.min(peakAgents(hs[crank] ?? RAW), workerCap(s))
-  const pays = crank >= 0 && affords(s, style, s.agents.burn.perSec + harnessBurn(s, hs[crank]!))
-  if (style.big && room && pays) return crank + 1
+  if (style.big && room && crankPays(s, style)) return crank + 1
   const cook = hs.findIndex((h) => h.spell === 'COOK IT')
   return cook >= 0 ? cook + 1 : hs.length > 0 ? 1 : 0
 }
@@ -189,6 +200,10 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
   const out: Action[] = []
   const fast = wantsFast(s, style)
   if (a.fast !== fast) out.push({ type: 'agents/fast', on: fast })
+  // wantsFast says no only when the balance cannot carry it. A terminal kept lean for money (a Conductor goes on with
+  // the chip it was given) is held back by money only while the money still could not carry the swarm.
+  c.heldFast = style.fast && !fast
+  if (crankPays(s, style)) c.lean = {}
 
   // Permission prompts: it reads the command, and after a while says yes to the safe ones (mostly).
   for (const t of a.terminals) {
@@ -255,6 +270,8 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
       const chip = chipFor(s, t, style)
       const owned = chip === 0 || harnessOf(s, chip) !== RAW
       if (chip !== t.chip && owned) out.push({ type: 'agents/chip', term: t.id, chip })
+      if (chip !== chipFor(s, t, { ...style, thrift: undefined })) c.lean[t.id] = chip
+      else delete c.lean[t.id]
     }
   }
   if (!c.typing || !hands) return out
@@ -277,6 +294,20 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
     c.typing = null
   }
   return out
+}
+
+/**
+ * Whether money is what holds its build back now: a job waits for money, an idle terminal with a ticket cannot pay to
+ * start, or it holds back from fast mode or from its biggest swarm (with room for it under the cap) because the
+ * balance cannot carry them. Its hands, terminals and the worker cap are the other limits; this one is the owner's
+ * (user, 2026-12-14) "money is your primary limit". The season script reports its share of each stream.
+ */
+export function moneyHolds(s: GameState, c: Coder): boolean {
+  if (c.heldFast) return true
+  return s.agents.terminals.some((t) => {
+    if (t.job) return t.job.wait === 'money' || t.job.chip === c.lean[t.id]
+    return !t.auto && ticketFor(s, t) !== null && !canAfford(s, startCost(s, harnessOf(s, t.chip)), 'tokens')
+  })
 }
 
 /**
