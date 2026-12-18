@@ -22,6 +22,15 @@ export const AGENTS = {
    */
   pointsPerSec: 1,
   /**
+   * A new project goes fast: nothing to read yet. Until the first playable build (CAR GAME (1), 300 points) points
+   * count this many times (jobs.ts greenfield). (user, 2026-12-14) "you are going to have to make the partial games
+   * because one of the steps is to playtest them. The very first ones: the game is going to be like a driving game."
+   * Regression (w3e-open economy, tidysim-w3f): a careful first day (one terminal in Regular mode, a few prompts
+   * between Say lines and the Gacha) ended at 243 points, before the first build, and day 2's bench had nothing open
+   * to buy. At 3x such a day reaches CAR GAME (1) with its second or fourth job, three minutes or more before midnight.
+   */
+  greenfield: 3,
+  /**
    * A Swarm runs the next card as three; two Swarms in a row, nine; three, twenty-seven. n builders make n^0.7 of
    * one builder's points for n times the money (economy.md's workers^0.7), so agent i adds (i+1)^0.7 - i^0.7: each
    * worker past the first is worth less, and none is worth nothing. (user, 2026-12-14) "if you use more like large

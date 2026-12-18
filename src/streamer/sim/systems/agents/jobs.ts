@@ -1,7 +1,7 @@
 // Jobs as they run: stages that take work seconds, agents held out of the worker cap, money billed per worker-second,
 // wrong turns the player can steer, permission prompts that stop the lit card, and what lands on the build at the end
 // of each stage (harness.md 3 and 4). The system's index.ts turns actions into these calls.
-import { FEATURES, FEATURE_IDS } from '../../../builds'
+import { FEATURES, FEATURE_IDS, TIERS } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import {
   BUILDER_LINES,
@@ -775,8 +775,21 @@ function endStage(s: GameState, t: Terminal, job: Job): void {
   else finishJob(s, t, job)
 }
 
+/**
+ * A new project builds fast: under the first playable build (TIERS[1], CAR GAME (1) at 300 points) the agents' points
+ * count AGENTS.greenfield times, and the part of them that crosses the line counts as it is.
+ */
+export function greenfield(s: GameState, points: number): number {
+  const line = TIERS[1]!.points
+  const before = s.build.points
+  if (before >= line || points <= 0) return points
+  const under = (line - before) / T.greenfield // of these points, the ones that fill the build up to the line
+  return points <= under ? points * T.greenfield : line - before + (points - under)
+}
+
 /** Points land on the build: half on a side quest when the Conductor wandered off. */
-function land(s: GameState, job: Job, f: FeatureId, points: number, polish: number, risk: number): Job['landed'] {
+function land(s: GameState, job: Job, f: FeatureId, made: number, polish: number, risk: number): Job['landed'] {
+  const points = greenfield(s, made)
   const q = T.sideQuestShare
   const parts: [FeatureId, number][] = job.sideQuest
     ? [

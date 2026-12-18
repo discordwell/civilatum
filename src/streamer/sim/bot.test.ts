@@ -1,10 +1,14 @@
 // The owner's intent for the stream, played by the bot through actions only (brief, 2026-12-14): talking is the core
 // of streaming, the audience is brutal, and code on stream is novel at first and wears off.
 import { describe, expect, it } from 'vitest'
+import { TIERS } from '../builds'
 import { PROFILES, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
-import { createGame } from './core'
+import { createGame, dispatch } from './core'
 import { fixtureState } from './fixtures'
+import { UNLOCKS, gauges, unlockStatus } from './systems/agents'
+import { presetHarness } from './systems/agents/cards'
+import type { CardKind } from './systems/agents/types'
 import { CLOCK, paceOf } from './systems/clock'
 import { GACHA } from './systems/gacha'
 import type { GameState } from './types'
@@ -59,6 +63,43 @@ describe("the owner's intent", () => {
     // and the desk merge's seed 2 kept .839 at 330 s and .909 at the close after a two-track moment and a shout-out.
     expect(kept.reduce((a, b) => a + b, 0) / kept.length).toBeLessThan(0.9)
   })
+
+  // (user, 2026-12-14) "you are going to have to make the partial games because one of the steps is to playtest them".
+  // The first playable build is the hook. Regression (w3e-open economy, tidysim-w3f): a careful first day (one
+  // terminal in Regular mode, a few prompts between Say lines, Gacha on stream) ended at 243 points by hand on seed 61,
+  // short of CAR GAME (1) at 300, and day 2's bench had every card locked and every shop row short of money. On seeds
+  // 1-20 and 61 the careful bot now reaches 300 at 185 to 295 s (most near 190) and plays the build the moment it
+  // comes; it used to end day 1 at 150 to 220 points.
+  it('a careful first day reaches the first playable build with time to play it, and day 2 has something to buy', () => {
+    const SEEN = [61, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    const at: number[] = []
+    for (const seed of SEEN) {
+      const s = createGame(seed)
+      let reached: number | null = null
+      let played: number | null = null
+      playDay(s, makeBot({ ...PROFILES.careful, shop: undefined }, seed), (x) => {
+        for (const ev of x.outbox) if (ev.type === 'build/playtest' && ev.tier === 1) played ??= x.clock.sec
+        x.outbox.length = 0
+        if (x.build.points >= TIERS[1]!.points) reached ??= x.clock.sec
+      })
+      // A minute left at least: the build drives for 30 s.
+      expect(reached, `seed ${seed}`).not.toBeNull()
+      expect(reached!, `seed ${seed}`).toBeLessThanOrEqual(CLOCK.liveSec - 60)
+      expect(played, `seed ${seed}`).not.toBeNull()
+      at.push(reached!)
+
+      // Day 2's bench: an open card the money pays for, and a harness with it does more than the one it has: faster
+      // or with fewer bugs, on the bench's own gauges.
+      dispatch(s, { type: 'clock/nextDay' })
+      const a = s.agents
+      const now = gauges(a.harnesses[0]!)
+      const helps = UNLOCKS.filter((u) => u.kind === 'card' && unlockStatus(s, u.id) === 'open' && u.price <= s.money.balance)
+        .map((u) => gauges(presetHarness(a.harnesses[0]!.spell, [...a.cards, u.id as CardKind], a.strap)))
+        .filter((g) => g.perSec > now.perSec * 1.1 || g.bugsPer1000 < now.bugsPer1000 * 0.9)
+      expect(helps.length, `seed ${seed}`).toBeGreaterThan(0)
+    }
+    expect(at.reduce((x, y) => x + y, 0) / at.length).toBeLessThan(240)
+  }, 120_000)
 
   // (user, 2026-12-14) "Gacha Gamblor costs money." "Every time you can click a lot to be entertaining but it's more
   // expensive." Regression (play-w3d): the bot that never codes kept the $20 bet all season, so the machine cost it

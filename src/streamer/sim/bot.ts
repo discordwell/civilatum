@@ -131,6 +131,12 @@ export const PROFILES = {
    */
   average: { name: 'average', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: 180 }, shop: SHOPS.keys, bets: 0.1 },
   /**
+   * A new player's careful first days, as the verifier played day 1 by hand (w3e-open economy, seed 61): the average
+   * player's stream and keys, one terminal in Regular mode on the first harness, a few prompts a day between Say lines
+   * with Gacha Gamblor on stream. It plays each new build when it comes and shops like the keys player.
+   */
+  careful: { name: 'careful', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, fast: false }, shop: SHOPS.keys },
+  /**
    * Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. It
    * plays the money safe: three minutes of income in hand on the bench, and fast mode or its biggest swarm only while
    * the balance covers 150 s of them. It publishes on time, days 7 and 8; spending like the best (90 s) it reached

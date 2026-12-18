@@ -2,7 +2,7 @@
 // speed with efficiency, fast mode costs more, the game ships only after playtesting, sloppy harnesses let bugs
 // through, and a broke streamer stalls and builds back.
 import { describe, expect, it } from 'vitest'
-import { BUG_IDS } from '../../../builds'
+import { BUG_IDS, TIERS } from '../../../builds'
 import { EVENT_REPLIES } from '../../../content/coding'
 import { MAIL_BY_ID } from '../../../content/mail'
 import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
@@ -54,15 +54,21 @@ function equipped(seed: number, spells: SpellWord[], cap: 4 | 8 | 16 | 32 = 16):
   return s
 }
 
-/** One stream of coding with a spell (or raw): points made, dollars of tokens, seconds, and when 600 points were in. */
+/**
+ * One stream of coding with a spell (or raw): points made, dollars of tokens, seconds, and when 600 points were in.
+ * It starts at the first playable build, past the new project's fast start (AGENTS.greenfield), which would make the
+ * first 300 points of every harness alike.
+ */
 function stream(seed: number, spells: CodeStyle['spells'], fast = false) {
   const s = equipped(seed, ['COOK IT', 'SWARM IT', 'CRANK IT'])
+  buildTo(s, TIERS[1]!.points)
+  const start = s.build.points
   let at600: number | null = null
   const log = playDay(s, makeBot(coder({ spells, fast }), seed), (x) => {
-    if (at600 === null && x.build.points >= 600) at600 = x.clock.sec
+    if (at600 === null && x.build.points - start >= 600) at600 = x.clock.sec
   })
   expect(log.endedBy).toBe('time')
-  return { points: s.build.points, cost: s.money.tokens, sec: log.sec, at600 }
+  return { points: s.build.points - start, cost: s.money.tokens, sec: log.sec, at600 }
 }
 
 type Measured = { perPoint: number; perSec: number; at600: number[]; cost: number[] }
@@ -109,19 +115,18 @@ describe("the owner's intent for the code", () => {
 
   // (user, 2026-12-14) "You can switch between fast mode and regular mode." Fast mode is 2x the speed for 2.5x the
   // spend a second (it was 2.5x for 5x, twice the price a point: tidysim-w3f), so a point costs a quarter more in it,
-  // less what a day's wrong turns move. One day's stream is one sample: on seeds 1-12 a raw prompt's price a point in
-  // fast mode ran 0.78 to 1.35 of Regular's, and COOK IT's 1.01 to 1.39 (pooled: 1.13 and 1.20). So the price is held
-  // on the twelve together, where a seed's swing moves the mean by about 0.05; the speed, twice Regular's, on every
-  // pool.
+  // less what a day's wrong turns move. One day's stream is one sample: on seeds 1-24 a raw prompt's price a point in
+  // fast mode ran 0.73 to 1.41 of Regular's, and COOK IT's 0.84 to 1.55 (pooled: 1.14 and 1.23). So the price is held
+  // on the 24 together, where the mean's own spread is about 0.035; the speed, about twice Regular's, there too.
   it('fast mode costs more per point', () => {
-    const twelve = Array.from({ length: 12 }, (_, i) => i + 1)
+    const pool = Array.from({ length: 24 }, (_, i) => i + 1)
     for (const spell of ['raw', 'COOK IT'] as const) {
-      const slow = measure(spell, false, twelve)
-      const fast = measure(spell, true, twelve)
+      const slow = measure(spell, false, pool)
+      const fast = measure(spell, true, pool)
       expect(fast.perPoint).toBeGreaterThan(slow.perPoint)
       expect(fast.perSec).toBeGreaterThan(1.5 * slow.perSec)
     }
-  }, 60_000)
+  }, 120_000)
 
   // The words the game says about fast mode are its numbers (tidysim-w3f: they were written into the mail and the
   // terminal's reply as text, and would have gone on saying 2.5x and 5x).

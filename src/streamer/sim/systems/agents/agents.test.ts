@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../bot'
+import { TIERS } from '../../../builds'
 import { act, capAt, goLive, newGame, playSec, playUntil } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
 import { buildTo, setBugs } from '../build'
@@ -12,6 +13,7 @@ import {
   compile,
   gauges,
   grant,
+  greenfield,
   heldAgents,
   lockLabel,
   presetHarness,
@@ -141,7 +143,18 @@ describe('a job', () => {
     expect(s.money.tokens).toBeCloseTo(receipt.cost, 6)
   })
 
-  it('fast mode does the work 2.5 times as fast for 5 times the money a second', () => {
+  it('a new project builds faster until the first playable build, and the part past it counts as it is', () => {
+    const s = newGame()
+    const line = TIERS[1]!.points
+    const x = AGENTS.greenfield
+    expect(greenfield(s, 50)).toBeCloseTo(50 * x, 9)
+    s.build.points = line - 50 // 50 points to the line: 50 / x of these fill it, the rest count once
+    expect(greenfield(s, 50)).toBeCloseTo(50 + (50 - 50 / x), 9)
+    s.build.points = line
+    expect(greenfield(s, 50)).toBe(50)
+  })
+
+  it('fast mode does the work fastSpeed times as fast for fastCost times the money a second', () => {
     const run = (fast: boolean) => {
       const s = newGame(4)
       goLive(s)

@@ -47,6 +47,7 @@ export type { Unlock, UnlockId } from './shop'
 export {
   agentsWanted,
   burnRate,
+  greenfield,
   harnessBurn,
   harnessOf,
   heldAgents,
