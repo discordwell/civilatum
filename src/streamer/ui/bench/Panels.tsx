@@ -23,12 +23,29 @@ import { CARD_ORDER, cardStatus, goals, jobTime, terminalsTo } from './view'
 const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
 const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(5 - n)
 
+/**
+ * Yesterday in one line, under the names the night receipt uses for the same figures: its TOKENS line and, when
+ * credit paid for some, its PAID BY CREDIT. Regression (w3e-open economy and shell, tidysim-w3f): the note said
+ * "618 POINTS · $423 · 0 BUGS FILED", tokens and credit together under no name, a figure the receipt has nowhere.
+ */
+export function noteLine(s: GameState): string | null {
+  const b = s.build.yesterday
+  const m = s.money.yesterday
+  if (!b || !m) return null
+  const L = DAY_RECEIPT.lines
+  const slip = dayReceipt(m, s.clock.day - 1).lines
+  const tokens = -(slip.find((l) => l.label === L.tokens)?.amount ?? 0)
+  const credit = slip.find((l) => l.label === L.credit)?.note
+  const bugs = `${b.filed} ${b.filed === 1 ? 'BUG' : 'BUGS'} FILED`
+  const paid = [`${L.tokens} ${fmtMoney(tokens)}`, ...(credit ? [`${L.credit} ${credit}`] : [])]
+  return [`${fmtInt(b.points)} POINTS`, ...paid, bugs].join(' · ')
+}
+
 /** His real note, in Paint (research/timeline): today's open features, and yesterday in one line. */
 export function GoalNote({ s }: { s: GameState }) {
   const list = goals(s)
   const shown = list.slice(0, 5)
-  const b = s.build.yesterday
-  const spent = s.money.yesterday ? s.money.yesterday.spent.tokens + s.money.yesterday.creditUsed : 0
+  const line = noteLine(s)
   return (
     <section className="bn-note-paper" aria-label="Daily goal">
       <h2>DAILY AI SLOP GOAL:</h2>
@@ -42,7 +59,7 @@ export function GoalNote({ s }: { s: GameState }) {
         {list.length === 0 && <li>PUBLISH IT</li>}
       </ul>
       {list.length > shown.length && <p className="more">{`AND ${list.length - shown.length} MORE`}</p>}
-      {b && <p>{`${fmtInt(b.points)} POINTS · ${fmtMoney(spent)} · ${b.filed} ${b.filed === 1 ? 'BUG' : 'BUGS'} FILED`}</p>}
+      {line && <p>{line}</p>}
     </section>
   )
 }
@@ -107,9 +124,10 @@ export function Yesterday({ s }: { s: GameState }) {
           </dd>
         </div>
         <div>
-          <dt>Bugs</dt>
+          <dt>Playtests</dt>
           <dd>
-            {b.filed} <small>filed</small> {b.stamped} <small>stamped</small>
+            {b.filed} <small>{b.filed === 1 ? 'bug filed' : 'bugs filed'}</small> {b.stamped}{' '}
+            <small>{b.stamped === 1 ? 'feature stamped' : 'features stamped'}</small>
           </dd>
         </div>
       </dl>
@@ -195,7 +213,9 @@ const many = (n: number, one: string, more = `${one}s`): string => `${fmtInt(n)}
  * Yesterday's work on this strap (harness.md 8: receipts under each strap): the jobs it finished, each whole, and the
  * ones still running when the stream ended, which wait overnight. The goal note and the slip count the whole day, so
  * the two parts here add up to them when every job ran on this strap (verify-shell-w3e-r2: "3 jobs · 219 points"
- * beside 267 POINTS read as a mistake, and "1 bugs").
+ * beside 267 POINTS read as a mistake, and "1 bugs"). Each figure says what it counts: what the jobs were billed,
+ * credit included, and the bugs they made, found or not, which the note's BUGS FILED (found in a playtest) is not
+ * (w3e-open shell, tidysim-w3f: "2 new bugs" beside "0 BUGS FILED" read as a contradiction).
  */
 export function Receipts({ s, index }: { s: GameState; index: number }) {
   const r = s.agents.yesterday?.byHarness[index + 1]
@@ -205,7 +225,7 @@ export function Receipts({ s, index }: { s: GameState; index: number }) {
     return <p className="bn-receipts bn-dim">No receipts from this strap yesterday.</p>
   const parts: string[] = []
   if (done > 0)
-    parts.push(`${many(done, 'job')} done · ${many(r.points, 'point')} · ${fmtMoney(r.cost)} · ${many(r.bugs, 'new bug')}.`)
+    parts.push(`${many(done, 'job')} done · ${many(r.points, 'point')} · ${fmtMoney(r.cost)} billed · ${many(r.bugs, 'bug')} made.`)
   if (running.length > 0) {
     const points = running.reduce((a, j) => a + j.points, 0)
     const cost = running.reduce((a, j) => a + j.cost, 0)

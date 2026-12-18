@@ -9,8 +9,11 @@ import { fixtureState } from '../../sim/fixtures'
 import { compile, gauges, grant } from '../../sim/systems/agents'
 import type { Harness, SlotCard } from '../../sim/systems/agents/types'
 import { buildTo } from '../../sim/systems/build'
+import { giftCredit } from '../../sim/systems/money'
 import { act, newGame } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
+import { DAY_RECEIPT } from '../../content/screens'
+import { fmtMoney } from '../format'
 import { installKeys } from '../keys'
 import { amountOf, dayReceipt } from '../receipt'
 import { act as storeAct, getState, loadState } from '../store'
@@ -345,16 +348,43 @@ describe("the strap's receipts", () => {
     dispatch(s, { type: 'clock/nextDay' })
     const text = (el: ReactElement): string => renderToStaticMarkup(el).replace(/<[^>]+>/g, ' ')
     const line = text(<Receipts s={s} index={0} />)
-    const done = /(\d+) jobs? done · ([\d,]+) points? · \$([\d,]+) · (\d+) new bugs?\./.exec(line)
+    const done = /(\d+) jobs? done · ([\d,]+) points? · \$([\d,]+) billed · (\d+) bugs? made\./.exec(line)
     const running = /(\d+) still running: ([\d,]+) points? · \$([\d,]+) so far\./.exec(line)
     expect(done, line).not.toBeNull()
     expect(running, line).not.toBeNull()
     expect(line).not.toMatch(/\b1 (bugs|jobs|points)\b/)
     const n = (x: string): number => Number(x.replace(/,/g, ''))
-    // Every job ran on this strap: its two parts are the goal note's points and money.
-    const note = /([\d,]+) POINTS · \$([\d,]+)/.exec(text(<GoalNote s={s} />))!
+    // Every job ran on this strap: its two parts are the goal note's points and money (no credit on a first day).
+    const note = /([\d,]+) POINTS · TOKENS \$([\d,]+) · /.exec(text(<GoalNote s={s} />))!
     expect(Math.abs(n(done![2]!) + n(running![2]!) - n(note[1]!))).toBeLessThanOrEqual(1)
     expect(Math.abs(n(done![3]!) + n(running![3]!) - n(note[2]!))).toBeLessThanOrEqual(1)
+  })
+})
+
+describe("the bench's figures", () => {
+  // Regression (w3e-open economy and shell, tidysim-w3f): the goal note said "618 POINTS · $423 · 0 BUGS FILED", tokens
+  // and credit together under no name, and the strap line beside it "2 new bugs", which read as a contradiction of
+  // "0 BUGS FILED" (one counted the bugs the jobs made, the other the ones a playtest found).
+  it('the note names its money as the night receipt does, and each bug count says what it counts', () => {
+    const s = newGame(1)
+    playDay(s, makeBot(PROFILES.keys, 1), (x) => {
+      if (x.clock.sec < 0.15) giftCredit(x, 2_000) // a guest's tokens: credit pays before money
+    })
+    dispatch(s, { type: 'clock/nextDay' })
+    const m = s.money.yesterday!
+    expect(m.creditUsed).toBeGreaterThan(0)
+    expect(s.agents.yesterday!.byHarness[1]!.bugs).toBeGreaterThan(s.build.yesterday!.filed)
+    const L = DAY_RECEIPT.lines
+    const slip = dayReceipt(m, 1).lines
+    const tokens = slip.find((l) => l.label === L.tokens)!
+    const credit = slip.find((l) => l.label === L.credit)!
+    const text = (el: ReactElement): string => renderToStaticMarkup(el).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    const note = text(<GoalNote s={s} />)
+    expect(note).toContain(`${L.tokens} ${fmtMoney(-tokens.amount)}`)
+    expect(note).toContain(`${L.credit} ${credit.note}`)
+    expect(note).toMatch(/\d+ BUGS? FILED/)
+    expect(text(<Receipts s={s} index={0} />)).toMatch(/\$[\d,]+ billed · \d+ bugs? made\./)
+    expect(text(<Yesterday s={s} />)).toMatch(/Playtests \d+ bugs? filed \d+ features? stamped/)
   })
 })
 
