@@ -150,7 +150,7 @@ money runs out. Going broke never ends the run, because Overlock is free. When t
 puts Gacha Gamblor on stream and the money cannot drop a ball (or Claude Auto-Spin, owned and on, needs more than you
 have), "Go live with" says so, with the sums, and that Overlock is free.
 
-Billing mail never says you used fast mode or a swarm: any mail that can come to anyone is true for anyone.
+No mail says you used fast mode or a swarm: any mail that can come to anyone is true for anyone.
 
 ### Silence
 

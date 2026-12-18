@@ -762,12 +762,14 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive(), decoy('mine was a hallway too. good hallway')],
   },
   {
-    // "swarming times 10": his definition of zerging, verbatim as quoted (prompts.md 2.21).
+    // "swarming times 10": his definition of zerging, verbatim as quoted (prompts.md 2.21). verify-teach-w3g-r2: "every
+    // spell you cast. SWARM IT is 41% of the book" came to players who never swarmed. The spells are on every stream
+    // (the terminals' chips; chat's SWARM IT and ZERG IT), so the book is of those.
     id: 'fan-spellbook', kind: 'fan', label: 'Fans', minDay: 2,
     from: { name: 'Mira', address: 'mira.spells@mail.example' },
     subject: 'I made a spellbook from your stream',
-    body: 'I wrote down every spell you cast. SWARM IT is 41% of the book. ZERG IT is swarming times 10, so it gets '
-      + '10 pages.',
+    body: 'Every spell on your stream gets a page. COOK IT has one. SWARM IT has one. ZERG IT is swarming times 10, '
+      + 'so it gets 10 pages.',
     choices: [archive(), decoy('ZERG IT. 10 pages. correct')],
   },
   {
@@ -826,10 +828,11 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive(), decoy('thanks for watching')],
   },
   {
+    // verify-teach-w3g-r2: "You said swarm 411 times" came to players who never swarmed. Chat says it on every stream.
     id: 'hate-swarm-count', kind: 'hate', label: 'Fans', minDay: 2,
     from: { name: 'Disappointed Viewer', address: 'disappointed@mail.example' },
     subject: 'I counted the word "swarm"',
-    body: 'You said "swarm" 411 times in one stream. I am unsubscribing. I will be back at 12 PM.',
+    body: 'Your chat said "swarm" 411 times in one stream. I am unsubscribing. I will be back at 12 PM.',
     choices: [archive()],
   },
   {
