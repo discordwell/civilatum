@@ -24,31 +24,31 @@ function bench(n: number, points: number, made: number): GameState {
 describe('the pace on screen', () => {
   it('the bench says the day, its word and the season\'s end; day 1 says nothing', () => {
     expect(renderToStaticMarkup(<PacePanel s={newGame(8)} />)).toBe('')
-    const slow = text(renderToStaticMarkup(<PacePanel s={bench(3, 1000, 300)} />))
+    const slow = text(renderToStaticMarkup(<PacePanel s={bench(3, 600, 300)} />))
     expect(slow).toContain('At this pace')
-    expect(slow).toContain('Published on day 32.')
+    expect(slow).toContain('Published on day 34.')
     expect(slow).toContain('Past the season')
     expect(slow).toContain('The season ends on day 20.')
-    const ok = text(renderToStaticMarkup(<PacePanel s={bench(4, 6000, 1000)} />))
-    expect(ok).toContain('Published on day 7.')
+    const ok = text(renderToStaticMarkup(<PacePanel s={bench(7, 6000, 1300)} />))
+    expect(ok).toContain('Published on day 10.')
     expect(ok).toContain('On time')
   })
 
   it('the night summary prints the sentence, and the top bar the same day while live', () => {
-    const s = bench(3, 1000, 300)
+    const s = bench(3, 600, 300)
     playStream(s)
     s.build.today.points = 300 // as if today had gone like yesterday
     loadState(s)
     const summary = text(renderToStaticMarkup(<SummaryScreen />))
-    expect(summary).toContain('At this pace: published on day 33. The season ends on day 20.')
-    const live = bench(3, 1000, 300)
+    expect(summary).toContain('At this pace: published on day 35. The season ends on day 20.')
+    const live = bench(3, 600, 300)
     live.clock.phase = 'live'
-    live.clock.sec = 90 // a quarter of the stream at yesterday's pace: the bench's day 32 holds
-    buildTo(live, 1075)
+    live.clock.sec = 90 // a quarter of the stream at yesterday's pace: the bench's day 34 holds
+    buildTo(live, 675)
     live.build.today.points = 75
     const meter = renderToStaticMarkup(<ProjectMeter s={live} />)
     expect(meter).toContain('data-pace="past"')
-    expect(text(meter)).toContain('day 32')
-    expect(meter).toContain('At this pace: published on day 32.')
+    expect(text(meter)).toContain('day 34')
+    expect(meter).toContain('At this pace: published on day 34.')
   })
 })

@@ -144,7 +144,7 @@ export const IDLE_GACHA_TEXT = {
 export const PACE_TEXT = {
   title: 'At this pace',
   day: 'Published on day {day}.',
-  never: 'Never published. Nothing was built yesterday.',
+  never: 'Never published. Nothing is built yet.',
   built: 'Every point is in. Stamp the last {left} in playtests, then Publish.',
   builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
   season: 'The season ends on day {last}.',

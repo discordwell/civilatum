@@ -1304,13 +1304,24 @@ What the table shows:
 
 ### The pace forecast
 
-The bench, the summary and the top bar forecast the publish day from the last stream day's pace (`ui/bench/pace.ts`,
-`docs/STREAMER.md`, "A season"). Checked against the bot on seeds 1 to 4 of `best`, `keys`, `average` and `careful`
-(2026-12-18, `build-teach-w3g`, `.drafts/streamer/notes/build-teach-w3g/forecast-check.ts`): from the third night on,
-each night's forecast averages within about a day of the day the run publishes (best 0.3 to 0.0 days late, keys 1.8 to
-0.0, average 1.3 to -1.0). On the first two nights it is 1 to 7 days late, because those profiles open terminals, turn
-on fast mode and buy cards on days 2 and 3, which the last day's pace cannot know. The careful profile's forecast says
-day 21 to 35 from the third night on, past the season, and it never publishes.
+The bench, the summary and the top bar forecast the publish day at the run's pace (`ui/bench/pace.ts`,
+`docs/STREAMER.md`, "The pace"): the run's average a stream day, or the last day's when faster, with a guest's day
+counted at the average. Checked against the bot on seeds 1 to 8 (2026-12-18, `fix-teach-w3g-r1`,
+`.drafts/streamer/notes/fix-teach-w3g-r1/pace-series.ts` and `estimators.py`): from the third night on, the nights
+average 0.4 days late for `keys` (each seed's mean -0.3 to +1.0) and 0.5 for `average` (-0.1 to +1.2), and no night
+tells a run that publishes on day 15 or sooner that it is past the season. A single night can still be up to 3 (`keys`)
+or 5 (`average`) days late: those profiles buy the worker cap's next rung and get a guest after it, which the run's pace
+cannot know. Nights 3 to 5 of `average` average 1.4 to 2.4 days late for that reason. The biggest change from one night
+to the next, from the third, is 4 days. `best` stays within a day, `expert` within 3 days. `weak` ends on the season's
+edge (published on day 17 to 20, or every point in by day 20 with stamps left), and its nights say day 14 to 26, about a
+day early on average. `careful` never publishes, and it is told past the season on 134 of its 136 nights from the
+third. On the first two nights all profiles are 1 to 7 days late, because they open terminals, turn on fast mode and
+buy cards on days 2 and 3.
+
+Before (`build-teach-w3g`), the forecast read the last stream day alone, and one slow day moved it by 3 to 9 days. On
+`average` seed 6, night 5 said day 23, past the season, to a run that published on day 14; `weak` nights swung up to
+day 107. `ui/bench/pace.season.test.ts` plays 8 seasons of `average` and checks both claims: no false "past", and the
+pool's mean.
 
 ### Where the numbers came from
 

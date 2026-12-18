@@ -1,5 +1,5 @@
 // Where the run is heading (play-w3f: a careful player made about 2% of the game a day and nothing said the pace was
-// behind). One pure function of the state: the day VIBESLOP publishes if the next days go like the last one, and how
+// behind). One pure function of the state: the day VIBESLOP publishes if the next days go at the run's pace, and how
 // that day reads against the season, in the clock's own lines. The bench, the night summary and the top bar's meter all
 // print it, so they never disagree.
 import { TIERS } from '../../builds'
@@ -13,12 +13,15 @@ import type { GameState } from '../../sim/types'
 export type PaceWord = 'early' | 'onTime' | 'late' | 'past'
 
 export interface Forecast {
-  /** The stream day VIBESLOP is published on at this pace; null when the last day built nothing. */
+  /** The stream day VIBESLOP is published on at this pace; null when the run has built nothing. */
   day: number | null
   word: PaceWord
   /** Every build point is in: only the playtest stamps are left, and they are not paced by points. */
   built: boolean
-  /** Agents' points a stream day at this pace (a new project's boosted points counted as the agents made them). */
+  /**
+   * Agents' points a stream day at this pace (a new project's boosted points counted as the agents made them): the
+   * run's average, or the last day's when faster.
+   */
   perDay: number
 }
 
@@ -39,28 +42,37 @@ export function workBetween(from: number, to: number): number {
 export const FIRST_PACE_SEC = 60
 
 /**
- * The pace of the last stream day, and where it leads. The window is one stream day long: on the bench it is
- * yesterday, on the night summary today, and live it is today so far plus the rest of a day taken from yesterday at
- * yesterday's rate, so the forecast moves smoothly from the bench's to the summary's. A day that ended early still
- * counts as a day: the rest of it is lost. Null before there is a pace (day 1 before its first minute), once published,
- * and on the endings.
+ * The run's pace, and where it leads: the run's own average a stream day, or the last stream day's when that is faster.
+ * One stream day is a noisy sample (verify-teach-w3g-r1: read alone, a day after a bench purchase, when the money ran
+ * thin, told a player who published on day 14 "day 23, past the season"), so the average is the floor, and the last
+ * day leads when the player has sped up. A day a guest came counts at the run's average: the guest's tokens and agents
+ * are a gift, not a pace the player keeps.
+ *
+ * The last day's window is one stream day long: on the bench it is yesterday, on the night summary today, and live it
+ * is today so far plus the rest of a day taken from yesterday at yesterday's rate; the average counts the stream days
+ * behind us, today's share included. So the forecast moves smoothly from the bench's to the summary's, and the summary
+ * and the next bench agree. A day that ended early still counts as a day: the rest of it is lost. Null before there is
+ * a pace (day 1 before its first minute), once published, and on the endings.
  */
 export function forecast(s: GameState): Forecast | null {
   const c = s.clock
   const b = s.build
   if (b.published || (c.phase !== 'bench' && c.phase !== 'live' && c.phase !== 'summary')) return null
   const done = streamed(s)
+  const days = c.day - 1 + done // stream days behind us
+  const y = b.yesterday
+  if (days <= 0 || (!y && c.sec < FIRST_PACE_SEC && c.phase === 'live')) return null
+  const run = workBetween(0, b.points) / days
   const today = c.phase === 'bench' ? 0 : b.today.points
   const open = b.points - today // build points when today's stream opened
-  const y = b.yesterday
-  let work = workBetween(open, b.points)
+  const g = s.guests
+  let work = g.today.guests.length > 0 && c.phase !== 'bench' ? run * done : workBetween(open, b.points)
   let span = done
   if (y && done < 1) {
-    work += (1 - done) * workBetween(open - y.points, open)
+    work += (1 - done) * ((g.yesterday?.guests.length ?? 0) > 0 ? run : workBetween(open - y.points, open))
     span = 1
   }
-  if (span === 0 || (!y && c.sec < FIRST_PACE_SEC && c.phase === 'live')) return null
-  const perDay = work / span
+  const perDay = Math.max(span > 0 ? work / span : 0, run)
   const day = dayAt(s, perDay)
   return { day, word: wordOf(day), built: workBetween(b.points, TOTAL_POINTS) <= 1e-6, perDay }
 }

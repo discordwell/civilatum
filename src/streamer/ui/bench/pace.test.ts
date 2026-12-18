@@ -1,5 +1,5 @@
 // The pace forecast as the bench, the summary and the top bar read it: the day VIBESLOP publishes if the next days go
-// like the last stream day, said against the season's lines.
+// at the run's pace (its own average a stream day, or the last day's when faster), said against the season's lines.
 import { describe, expect, it } from 'vitest'
 import { TIERS } from '../../builds'
 import { dispatch } from '../../sim/core'
@@ -11,10 +11,12 @@ import { newGame, nextDay, playSec, playStream } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { forecast, workBetween } from './pace'
 
+const ROON = 'roon' as const
+
 const day = (points: number): BuildDay =>
   ({ points, filed: 0, fixed: 0, stamped: 0, playtests: 0, tierFrom: 1, tierTo: 1 })
 
-/** Day `n`'s bench, with `points` built and `yesterday` of them made yesterday. */
+/** Day `n`'s bench, with `points` built over the days before it and `yesterday` of them made yesterday. */
 function bench(n: number, points: number, yesterday: number): GameState {
   const s = newGame(5)
   buildTo(s, points)
@@ -32,23 +34,44 @@ describe('the forecast', () => {
     expect(forecast(s)).toBeNull()
   })
 
-  it('on the bench, paces the rest at yesterday\'s points: 2,000 left at 500 a day is days 4 to 7', () => {
-    const f = forecast(bench(4, 8000, 500))!
-    expect(f.perDay).toBeCloseTo(500)
-    expect(f.day).toBe(7) // days 4, 5, 6 and 7
-    expect(f.word).toBe('onTime')
+  it('paces a player who sped up at yesterday\'s points: 2,000 left at 1,200 a day is days 10 and 11', () => {
+    const s = bench(10, 8000, 1200)
+    expect(workBetween(0, 8000) / 9).toBeLessThan(1200) // the run's average is slower
+    const f = forecast(s)!
+    expect(f.perDay).toBeCloseTo(1200)
+    expect(f.day).toBe(11)
+  })
+
+  // verify-teach-w3g-r1: read alone, one slow day (the morning after a bench purchase) told the average bot "day 23,
+  // past the season" on night 5 of a run it published on day 14.
+  it('paces the rest at the run\'s own average when yesterday was slower than it', () => {
+    const s = bench(6, 3100, 200)
+    const run = workBetween(0, 3100) / 5
+    const f = forecast(s)!
+    expect(f.perDay).toBeCloseTo(run)
+    expect(f.day).toBe(6 + Math.ceil(workBetween(3100, TOTAL_POINTS) / run - 1))
+    expect(6 + Math.ceil(workBetween(3100, TOTAL_POINTS) / 200 - 1)).toBeGreaterThan(CLOCK.lastDay) // yesterday's
+    expect(f.word).not.toBe('past')
+  })
+
+  it('counts a day a guest came at the run\'s average: the guest\'s tokens are a gift, not a pace', () => {
+    const s = bench(6, 3100, 1500)
+    s.guests.yesterday = { ...s.guests.today, guests: [ROON], visitSec: 180 }
+    expect(forecast(s)!.perDay).toBeCloseTo(workBetween(0, 3100) / 5)
+    s.guests.yesterday = { ...s.guests.today, guests: [] }
+    expect(forecast(s)!.perDay).toBeCloseTo(1500)
   })
 
   it('reads the day against the clock\'s lines: early, on time, late, and past the season', () => {
-    expect(forecast(bench(2, 6000, 2000))!.word).toBe('early') // day 3
-    expect(forecast(bench(9, 8000, 400))!.word).toBe('late') // day 13
-    const past = forecast(bench(3, 1000, 200))!
+    expect(forecast(bench(3, 6000, 3500))!.word).toBe('early') // day 4
+    expect(forecast(bench(9, 6000, 700))!.word).toBe('late') // day 14
+    const past = forecast(bench(3, 1000, 400))!
     expect(past.day).toBeGreaterThan(CLOCK.lastDay)
     expect(past.word).toBe('past')
   })
 
-  it('says never when the last stream built nothing', () => {
-    const f = forecast(bench(5, 3000, 0))!
+  it('says never while the run has built nothing', () => {
+    const f = forecast(bench(5, 0, 0))!
     expect(f.day).toBeNull()
     expect(f.word).toBe('past')
   })
@@ -82,23 +105,36 @@ describe('the forecast', () => {
   })
 
   it('the night summary and the next bench forecast the same day', () => {
-    const s = bench(3, 2000, 600)
+    const s = bench(3, 1200, 600)
     playStream(s) // nobody at the keys: the stream builds nothing, and the day is played to its end
     expect(s.clock.phase).toBe('summary')
-    buildTo(s, 2700) // as if the stream had made 700
+    buildTo(s, 1900) // as if the stream had made 700, faster than the run's average
     s.build.today.points = 700
     const summary = forecast(s)!
-    expect(summary.day).toBe(3 + Math.ceil(7300 / 700))
+    expect(summary.day).toBe(3 + Math.ceil(workBetween(1900, TOTAL_POINTS) / 700))
+    nextDay(s)
+    expect(forecast(s)).toEqual(summary)
+  })
+
+  it('a night summary of a day a guest came forecasts at the run\'s average, and the next bench agrees', () => {
+    const s = bench(3, 1200, 600)
+    playStream(s)
+    buildTo(s, 3200)
+    s.build.today.points = 2000
+    s.guests.today.guests = [ROON]
+    const summary = forecast(s)!
+    expect(summary.perDay).toBeCloseTo(workBetween(0, 3200) / 3)
     nextDay(s)
     expect(forecast(s)).toEqual(summary)
   })
 
   it('live, slides from yesterday\'s pace toward today\'s: half a day at twice the rate lands between the two', () => {
-    const s = bench(6, 5000, 500)
+    const s = bench(6, 2100, 500)
     const atBench = forecast(s)!
+    expect(atBench.perDay).toBeCloseTo(500)
     dispatch(s, { type: 'clock/goLive' })
     s.clock.sec = CLOCK.liveSec / 2
-    buildTo(s, 5500)
+    buildTo(s, 2600)
     s.build.today.points = 500 // half a day at 1,000 a day
     const mid = forecast(s)!
     expect(mid.perDay).toBeCloseTo(500 + 0.5 * 500)

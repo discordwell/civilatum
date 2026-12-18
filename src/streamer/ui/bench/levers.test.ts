@@ -11,8 +11,8 @@ import { forecast } from './pace'
 import { jobTime } from './view'
 
 /**
- * A careful player's bench (play-w3f): day `day`, one terminal in Regular, `made` points yesterday at `points`, the
- * money and a day's income of a first week.
+ * A careful player's bench (play-w3f): day `day`, one terminal in Regular, `made` points yesterday at `points` (no faster
+ * than yesterday on the days before it, so yesterday is the pace), the money and a day's income of a first week.
  */
 function careful(day: number, points: number, made: number, balance = 30_000): GameState {
   const s = newGame(3)
@@ -77,7 +77,7 @@ describe('one figure for a job\'s seconds', () => {
 
 describe('the lever to pull when the pace is past the season', () => {
   it('a careful player is pointed at a second terminal, the cheapest lever that brings the forecast inside', () => {
-    const s = careful(3, 1500, 300)
+    const s = careful(3, 600, 300)
     expect(forecast(s)!.word).toBe('past')
     const tip = advice(s, setupOf(s))!
     expect(tip.lever?.id).toBe('terminal')
@@ -86,7 +86,7 @@ describe('the lever to pull when the pace is past the season', () => {
   })
 
   it('pulling it shows as today\'s change, and the advice stops once the forecast is inside', () => {
-    const s = careful(3, 1500, 300)
+    const s = careful(3, 600, 300)
     const from = setupOf(s)
     act(s, ...advice(s, from)!.lever!.act)
     const tip = advice(s, from)!
@@ -96,11 +96,11 @@ describe('the lever to pull when the pace is past the season', () => {
   })
 
   it('names the closest lever when none brings it inside alone, and none it cannot pay a day of', () => {
-    const slow = careful(10, 2000, 100)
+    const slow = careful(10, 1000, 100)
     const tip = advice(slow, setupOf(slow))!
     expect(tip.lever).toBeNull()
     expect(tip.closest).not.toBeNull()
-    const broke = careful(3, 1500, 300, 0)
+    const broke = careful(3, 600, 300, 0)
     broke.money.yesterday!.income.subs = 0
     const none = advice(broke, setupOf(broke))!
     expect(none.lever).toBeNull()
@@ -108,7 +108,7 @@ describe('the lever to pull when the pace is past the season', () => {
   })
 
   it('every lever it offers makes the forecast sooner than the desk as it stands', () => {
-    const s = careful(4, 2500, 400, 60_000)
+    const s = careful(4, 1300, 400, 60_000)
     const f = forecast(s)!
     for (const l of levers(s, setupOf(s))!) expect(l.day ?? Infinity).toBeLessThan(f.day ?? Infinity)
   })
