@@ -171,17 +171,32 @@ describe("the microphone's talk, timed by the meter's clock", () => {
 })
 
 describe('the face', () => {
-  it('with keys only drifts from neutral to bored after 10 s, and = holds a grin for 4 s', () => {
+  it('with keys only drifts from neutral to bored after 10 s, and = holds a grin for SENSES.emoteSec', () => {
     const s = live()
     playSec(s, 9.9)
     expect(s.senses.expr).toBe('neutral')
     playSec(s, 0.3)
     expect(s.senses.expr).toBe('bored')
     act(s, { type: 'stream/emote', expr: 'happy' })
-    playSec(s, 3.9)
+    playSec(s, SENSES.emoteSec - 0.1)
     expect(s.senses.expr).toBe('happy')
     playSec(s, 0.2)
     expect(s.senses.expr).not.toBe('happy')
+  })
+
+  // (play-w3f defect 1) With no camera the face's base is always neutral, and neutralSec grew through every grin, so
+  // ten seconds into a stream the face went from each grin straight back to bored, for good.
+  it('with keys only starts the drift to bored again after a grin, as a camera face does', () => {
+    const s = live()
+    playSec(s, 30)
+    expect(s.senses.expr).toBe('bored')
+    act(s, { type: 'stream/emote', expr: 'happy' })
+    playSec(s, SENSES.emoteSec + 0.2)
+    expect(s.senses.expr).toBe('neutral')
+    playSec(s, SENSES.boredAfterSec - 0.4)
+    expect(s.senses.expr).toBe('neutral')
+    playSec(s, 0.4)
+    expect(s.senses.expr).toBe('bored')
   })
 
   it('follows the camera, and neutral on camera turns bored too', () => {

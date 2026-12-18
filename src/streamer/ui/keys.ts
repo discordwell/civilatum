@@ -102,7 +102,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   const d = s.desk
   if (!k.alt) {
     if (k.code === 'Tab') return [{ type: 'desk/cycle', dir: k.shift ? -1 : 1 }]
-    // (stream.md 8) = grins and - rages, from any window: a tap holds the face for 4 s.
+    // (stream.md 8) = grins and - rages, from any window: a tap holds the face for SENSES.emoteSec.
     if (k.code === 'Equal' && !k.shift) return [{ type: 'stream/emote', expr: 'happy' }]
     if (k.code === 'Minus' && !k.shift) return [{ type: 'stream/emote', expr: 'frustrated' }]
     // (play-w3d defect 2) A playtest, Overlock or Gacha Gamblor holds every key, so the Say box is out of reach: T is

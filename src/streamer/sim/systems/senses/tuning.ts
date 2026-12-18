@@ -51,8 +51,16 @@ export const SENSES = {
   bigFaceKeep: 0.4,
   /** A big face counts once held this long. */
   bigFaceHoldSec: 1,
+  // (play-w3f defect 1) "Keyboard players get the same two states from keys" (SPEC 6), and big expressions rewarded, not a
+  // key pressed every few seconds. Measured with notes/build-playfix-w3g/face.ts (4 seeds, days 1-2, the keys bot's
+  // play under each face): a keys player who presses = or - at each moment it sees, and only then, scores a face of
+  // 0.93 / 0.72 / 0.92 with Gacha Gamblor / code / Overlock on stream at 4 s a press, 0.99 / 0.78 / 0.97 at 8 s, 1.00 /
+  // 0.82 / 0.99 at 10 s. A camera player who shows a big face for 3 s at every moment scores 0.89 / 0.67 / 0.88, one who
+  // mugs (a big grin always, a scowl every 12 s) 1.16 in all three. At 8 s the reacting keys player sits above the
+  // reacting camera player and its interest within 1-7% of the mugger's on the games (61 / 61 against 66 / 60), and one
+  // press covers a 5 s ad read said smiling. Longer gains little.
   /** An emote key holds the face this long a press. */
-  emoteSec: 4,
+  emoteSec: 8,
   /** Recognized words are kept this long for other systems to match, then dropped. */
   heardKeepSec: 5,
   /** One exclamation heard counts once in this long: interim results repeat it. */

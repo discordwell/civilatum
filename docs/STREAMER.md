@@ -355,7 +355,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+M | Minimize the focused window. |
 | Alt+Shift+1 to 4 | Apply a layout. |
 | Tab, Shift+Tab | The next or the previous window. |
-| `=`, `-` | Grin or rage. One press holds the face for a few seconds, from any window. |
+| `=`, `-` | Grin or rage. One press holds the face for 8 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
 | T | One call-out line, while Gacha Gamblor, Overlock or a playtest has your keys and you are playing it. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: its line goes in the Say box and chat takes your keys. Type or mash it, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |

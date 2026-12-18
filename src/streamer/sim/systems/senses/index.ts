@@ -79,12 +79,15 @@ export const sensesSystem: System = {
     if (v.silentSec > SENSES.deadAirSec) v.today.deadAirSec += dt
     v.today.longestSilentSec = Math.max(v.today.longestSilentSec, v.silentSec)
 
-    // The face: a held emote or reaction first, else the camera's read, else (keys) neutral, drifting to bored.
+    // The face: a held emote or reaction first, else the camera's read, else (keys) neutral, drifting to bored. A held
+    // face is a face shown, so the drift starts again after it, as after a face the camera counted: a keys player's
+    // grin is the same state from keys (SPEC 6). (play-w3f defect 1: with no camera the drift never restarted, and a
+    // keys player was bored from ten seconds in, every grin snapping back to bored.)
     settleCamera(s)
     const base: Expr = v.config.camera && v.camera ? v.camera.shown : 'neutral'
-    v.neutralSec = base === 'neutral' ? v.neutralSec + dt : 0
-    const resting: Expr = base === 'neutral' && v.neutralSec > SENSES.boredAfterSec ? 'bored' : base
-    v.expr = now < v.hold.until ? v.hold.expr : resting
+    const shown: Expr = now < v.hold.until ? v.hold.expr : base
+    v.neutralSec = shown === 'neutral' ? v.neutralSec + dt : 0
+    v.expr = shown === 'neutral' && v.neutralSec > SENSES.boredAfterSec ? 'bored' : shown
     pushSpan(v.faceLog, v.expr, dt, SENSES.faceWindowSec)
 
     v.heard = v.heard.filter((h) => now - h.at <= SENSES.heardKeepSec)
