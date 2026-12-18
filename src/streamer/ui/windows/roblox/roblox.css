@@ -21,12 +21,7 @@
 }
 
 /* ---------- between playtests: report, checklist and the dock, stacked bottom-left ---------- */
-/* That corner is theirs: the build's own gauges there would poke out between them (play-w3d). */
-.sm-roblox:not(.playing) .bv-exit-gauges,
-.sm-roblox:not(.playing) .bv-trail-supplies {
-  visibility: hidden;
-}
-/* A scrim in that corner, so the build's own HUD under the dock reads as background, not clutter. */
+/* A scrim in that corner, so the autopilot's picture under the dock reads as background, not clutter. */
 .sm-roblox:not(.playing)::after {
   content: '';
   position: absolute;

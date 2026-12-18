@@ -1,15 +1,14 @@
 // What Overlock tells the simulation, about once a second: the counts since the last report, and the evidence the
 // audience model needs (stream.md section 11) to tell good play from idling and from autopilot. Pure: the view calls
 // makeReport, and the simulation imports these types.
-import { BUCKET_SEC, FRAME_W, timeLeft } from './engine'
+import { BUCKET_SEC, FRAME_W, IDLE_SEC, timeLeft } from './engine'
 import type { MomentKind, OverlockMoment, OverlockState, Phase, Totals } from './engine'
 
 export type { MomentKind, OverlockMoment, Totals }
 
 /** The audience's window (stream.md 11). */
 export const WINDOW_SEC = 8
-/** No input for this long reads as idle. */
-export const IDLE_SEC = 3
+export { IDLE_SEC }
 /** Autopilot is judged only over a window where the gang was out of cover at least this long. */
 export const JUDGE_UP_SEC = 3
 /** Under this much crosshair travel in the window, the aim is frozen: one spot held (stream.md 11: 10% of a width). */
@@ -69,7 +68,7 @@ export interface OverlockReport {
   /** Skill over the window, 0..1: min(1, kills / 3) x (0.5 + 0.5 x accuracy) (stream.md 11). */
   perf: number
   status: OverlockStatus
-  /** Seconds since the player's last input. */
+  /** Seconds since the player last played, the seconds the game held them left out (engine Player.stillSec). */
   idleSec: number
   focused: boolean
   phase: Phase
@@ -115,7 +114,7 @@ export function perfOf(w: OverlockWindow): number {
 
 export function statusOf(s: OverlockState, w: OverlockWindow, focused: boolean): OverlockStatus {
   if (!focused) return { kind: 'idle', why: 'unfocused' }
-  if (s.t - s.player.lastInputAt >= IDLE_SEC) return { kind: 'idle', why: 'no-input' }
+  if (s.player.stillSec >= IDLE_SEC - 1e-9) return { kind: 'idle', why: 'no-input' }
   if (w.enemyUpSec < JUDGE_UP_SEC) return { kind: 'active' }
   if (w.aimTravel * FRAME_W < FROZEN_TRAVEL) return { kind: 'autopilot', why: 'frozen-aim' }
   if (w.shots === 0) return { kind: 'autopilot', why: 'not-shooting' }
@@ -145,7 +144,7 @@ export function makeReport(s: OverlockState, prev: OverlockReport | null, focuse
     window: w,
     perf: perfOf(w),
     status: statusOf(s, w, focused),
-    idleSec: Math.max(0, s.t - s.player.lastInputAt),
+    idleSec: s.player.stillSec,
     focused,
     phase: s.phase,
     hp: Math.round(s.player.hp),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, step } from '../sim/core'
 import { addPane, onAir, windowOf } from '../sim/systems/desk'
 import { overlockHands, playOverlock } from '../sim/systems/overlock/play'
+import { playUntil } from '../sim/testkit'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
 import { termOf } from '../sim/systems/agents'
@@ -331,5 +332,25 @@ describe('the owner\'s intent: a person can keep a stream alive from the keyboar
     expect(keys.clock.endedBy).toBe('time')
     expect(keys.audience.today.closeViewers).toBeGreaterThan(keys.audience.today.openViewers)
     expect(alone.clock.endedBy).toBe('dead')
+  })
+})
+
+// (verify-docs-w3f-r3) Alt+S did nothing while chat was minimized: its listener was chat's body, which the desk does
+// not mount for a minimized window.
+describe('Alt+S', () => {
+  it('starts a typed shout-out from any window, chat minimized or not', () => {
+    const s = live(31)
+    playUntil(s, (x) => x.chat.rainbow !== null)
+    const r = s.chat.rainbow!
+    alt(s, 'Digit1')
+    alt(s, 'KeyM')
+    expect(windowOf(s.desk, 'chat')!.minimized).toBe(true)
+    alt(s, 'Digit2')
+    expect(s.desk.focus).toBe('gacha')
+    alt(s, 'KeyS')
+    expect(s.desk.focus).toBe('chat')
+    expect(windowOf(s.desk, 'chat')!.minimized).toBe(false)
+    expect(s.chat.selected).toBe(r.id)
+    expect(sayLine(s)).toMatchObject({ to: r.name })
   })
 })

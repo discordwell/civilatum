@@ -8,8 +8,12 @@ import { createGame, dispatch, drainOutbox, step } from '../../core'
 import { fixtureState } from '../../fixtures'
 import type { GameState } from '../../types'
 import { TICK_SEC } from '../../types'
+import { ROSTER } from '../../../content/mail'
 import { autoPlaying } from '../gacha'
+import { GUESTS_TUNING, startVisit } from '../guests'
+import { AUDIENCE } from '../audience'
 import { overlockHands, playOverlock } from '../overlock/play'
+import { IDLE_SEC } from '../../../overlock/report'
 import { talkShare } from '.'
 import { SENSES, handsOnGame, handsPlaying } from '.'
 import type { HandsGame } from './types'
@@ -130,7 +134,7 @@ describe('a call-out with nothing happening in the game', () => {
     dispatch(s, { type: 'desk/show', pane: 'overlock' })
     expect(callOut(s)).toBeUndefined() // no report: nobody plays it
     const idle = overlockHands('idle', 1)
-    tick(s, 5, (x) => {
+    tick(s, IDLE_SEC + 3, (x) => {
       for (const a of playOverlock(idle, TICK_SEC)) dispatch(x, a)
     })
     expect(s.overlock.last).not.toBe(null)
@@ -161,11 +165,13 @@ describe('a call-out with nothing happening in the game', () => {
         tick(s, 60, (x) => {
           if (mash && Math.round((x.clock.sec - from) * 10) % 2 === 0) dispatch(x, { type: 'stream/callout' })
         })
-        return { silent: s.senses.silentSec, fans: s.audience.today.silenceFans, interest: s.audience.interest }
+        // Idle Overlock is worse than an empty frame, and chat may leave before the minute is up: the clock stops there.
+        const sec = s.clock.sec - from
+        return { sec, silent: s.senses.silentSec, fans: s.audience.today.silenceFans, interest: s.audience.interest }
       }
       const mashed = run(true)
-      expect(mashed.silent, fixture).toBeGreaterThan(59)
-      expect(mashed.fans, fixture).toBeGreaterThan(0)
+      expect(mashed.silent, fixture).toBeGreaterThan(mashed.sec - 1e-6) // chat heard nothing all the while
+      if (mashed.silent > AUDIENCE.silenceFansSec + 1) expect(mashed.fans, fixture).toBeGreaterThan(0)
       expect(mashed).toEqual(run(false))
     }
   })
@@ -215,5 +221,44 @@ describe("the owner's intent: a keys player who plays on stream still has to tal
       expect(mute.interest, `seed ${seed}`).toBeLessThan(talks.interest * 0.75)
       expect(mute.silenceFans).toBeGreaterThan(0)
     }
+  })
+})
+
+// (play-w3f defect 3) With a guest on call during a playtest, every key was the build's, T called out but answered no
+// one, and the call card's replies were click-only: 0 of 3 lines answered, 2 missed.
+describe('T with a guest on call', () => {
+  const onCall = (s: GameState): number => {
+    startVisit(s, { guest: ROSTER[0].id, seconds: 180, credit: 0, interest: 0, workers: 0 })
+    tick(s, GUESTS_TUNING.firstLineSec + 0.2)
+    expect(s.guests.visit?.open).not.toBe(null)
+    return s.guests.visit!.open!.id
+  }
+
+  it('answers the open line from any game that has the keys, playing or not, and is heard', () => {
+    for (const pane of ['roblox', 'overlock', 'gacha'] as const) {
+      const s = live()
+      if (pane === 'roblox') dispatch(s, { type: 'build/playtest' })
+      dispatch(s, pane === 'roblox' ? { type: 'desk/focus', pane } : { type: 'desk/show', pane })
+      expect(handsOnGame(s)).toBe(pane)
+      expect(handsPlaying(s)).toBe(false)
+      const id = onCall(s)
+      drainOutbox(s)
+      dispatch(s, { type: 'stream/callout' })
+      const events = drainOutbox(s)
+      expect(events.find((e) => e.type === 'guests/answered'), pane).toMatchObject({ id, right: true, via: 'keys' })
+      expect(events.find((e) => e.type === 'stream/calledOut'), pane).toMatchObject({ game: pane, to: `guest:${id}` })
+      expect(s.guests.visit!.open).toBe(null)
+      expect(s.senses.say.airUntil).toBeCloseTo(s.clock.sec + SENSES.calloutSec, 6)
+    }
+  })
+
+  it('is a call-out about the game again once the line is answered, and talks only while the hands play', () => {
+    const s = live()
+    dispatch(s, { type: 'desk/show', pane: 'overlock' })
+    onCall(s)
+    dispatch(s, { type: 'stream/callout' })
+    expect(callOut(s)).toBeUndefined() // no line open, nobody playing: says nothing
+    tick(s, 2, playing('overlock'))
+    expect(callOut(s)).toEqual({ type: 'stream/calledOut', game: 'overlock', until: s.clock.sec + SENSES.calloutSec })
   })
 })

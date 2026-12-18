@@ -9,10 +9,10 @@ import type { Ask, ChatLine, Rainbow, Want } from '../../../sim/systems/chat/typ
 import type { GameEvent, GameState } from '../../../sim/types'
 import type { KeyPress } from '../../keys'
 import { usePaneKeys } from '../../keys'
-import { prefillSay, shoutLine } from '../../say'
 import { act, getState, onEvents, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { HUES, Line, Words } from './Line'
+import { shoutOut } from './shout'
 import './chat.css'
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
@@ -21,30 +21,9 @@ const ALT = MAC ? '⌥' : 'Alt '
 /** Lines kept on screen: more than the tallest chat shows, so the top is always cut, never empty. */
 const SHOWN = 48
 
-/**
- * The shout-out by keys (and the button): aim at the rainbow name, fill the Say box with a line to it, and give chat
- * the keys, so mashing the line and Enter says it to them (stream.md section 7).
- */
-export function startShoutOut(): void {
-  const s = getState()
-  const r = s.chat.rainbow
-  if (!r || s.clock.phase !== 'live' || s.clock.paused) return
-  act({ type: 'chat/select', id: r.id })
-  prefillSay(shoutLine(r.name), r.name)
-  if (s.desk.focus !== 'chat') act({ type: 'desk/focus', pane: 'chat' })
-}
-
-/** Alt+S shouts out from any window, like the face keys: chat is where the name is, not where the hands are. */
-function useShoutKey(): void {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyS') return
-      e.preventDefault()
-      if (!e.repeat) startShoutOut()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+/** The shout-out button (Alt+S is the shell's: ui/keys.ts). */
+function startShoutOut(): void {
+  for (const a of shoutOut(getState()) ?? []) act(a)
 }
 
 /** Chat's own keys while it has focus: 1, 2, 3 say a reply to the ask in front; Up and Down pick another. */
@@ -272,7 +251,6 @@ export default function ChatBody({ cells }: BodyProps) {
   const c = s.chat
   const now = s.clock.sec
   usePaneKeys('chat', chatKey)
-  useShoutKey()
   const outcomes = useOutcomes()
   const { frozen, hold, letGo } = useFreeze(c.log)
 

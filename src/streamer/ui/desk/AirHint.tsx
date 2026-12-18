@@ -5,11 +5,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { onAir } from '../../sim/systems/desk'
 import { applyDeskAction } from '../../sim/systems/desk/layout'
-import type { DeskState, PaneId } from '../../sim/systems/desk/types'
+import type { DeskAction, DeskState, PaneId, Source } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { shellKey, typingIn } from '../keys'
 import type { KeyPress } from '../keys'
-import { paneTitle } from '../panes'
+import { PANE_KEY, paneTitle } from '../panes'
 import './airhint.css'
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
@@ -64,6 +64,28 @@ export function halfArrows(s: GameState): '←→' | '↑↓' | null {
     return a?.type === 'desk/air' && applyDeskAction(structuredClone(s.desk), a) === null
   }
   return works('ArrowLeft') ? '←→' : works('ArrowUp') ? '↑↓' : null
+}
+
+/** The game after Alt+`code`, its desk changed on a copy: the rest is the same objects, read only. */
+function pressed(s: GameState, code: string): GameState {
+  const desk = structuredClone(s.desk)
+  for (const a of shellKey(altKey(code), s) ?? []) if (a.type.startsWith('desk/')) applyDeskAction(desk, a as DeskAction)
+  return { ...s, desk }
+}
+
+/**
+ * The Alt key that, pressed after `pane`'s own key, gives `source` at least `share` of the stream: the half the
+ * frame's hint offers then (halfArrows), else filling the frame (verify-playfix-w3g-r1: a short deal's tag told an
+ * Overlock player "Alt+3 then Alt+Left", and the 6-column frame's left half is too narrow for Overlock). Each press is
+ * tried on a copy of the desk, so the rule stays the desk's.
+ */
+export function zoneToMeet(s: GameState, pane: PaneId, source: Source, share: number): '←' | '↑' | '↵' {
+  const after = pressed(s, `Digit${PANE_KEY[pane]}`)
+  const half = halfArrows(after)
+  if (!half) return '↵'
+  const arrow = half === '←→' ? '←' : '↑'
+  const taken = onAir(pressed(after, arrow === '←' ? 'ArrowLeft' : 'ArrowUp').desk).share[source]
+  return taken >= share ? arrow : '↵'
 }
 
 export function AirHint({ s }: { s: GameState }) {

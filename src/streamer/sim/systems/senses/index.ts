@@ -4,6 +4,7 @@
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit, pushSpan, spanShare } from '../../util'
 import { handPlaying } from '../gacha'
+import { openLine } from '../guests'
 import { overlockStatus } from '../overlock'
 import { soundKey } from './sound'
 import { SENSES } from './tuning'
@@ -62,8 +63,14 @@ export const sensesSystem: System = {
     const c = v.camera
     s.senses = fresh({ ...v, camera: c && { ...c, at: 0, bigSince: c.big ? LONG_AGO : 0 } })
   },
+  // (privacy) The words heard are pruned on live ticks, which stop with the stream and while it pauses: they go then,
+  // so no word the player said waits in the state (and its save) through a pause, the summary or the bench.
   onDayEnd(s) {
     s.senses.bestTwoTrackSec = Math.max(s.senses.bestTwoTrackSec, s.senses.today.twoTrackSec)
+    s.senses.heard = []
+  },
+  onEvent(s, ev) {
+    if (ev.type === 'clock/paused' && ev.paused) s.senses.heard = []
   },
   tick(s, dt) {
     const v = s.senses
@@ -79,12 +86,16 @@ export const sensesSystem: System = {
     if (v.silentSec > SENSES.deadAirSec) v.today.deadAirSec += dt
     v.today.longestSilentSec = Math.max(v.today.longestSilentSec, v.silentSec)
 
-    // The face: a held emote or reaction first, else the camera's read, else (keys) neutral, drifting to bored.
+    // The face: a held emote or reaction first, else the camera's read, else (keys) neutral, drifting to bored. A held
+    // face is a face shown, so the drift starts again after it, as after a face the camera counted: a keys player's
+    // grin is the same state from keys (SPEC 6). (user, 2026-12-14) "as the player you should look like you're having
+    // fun while you're talking to this game." (play-w3f defect 1: with no camera the drift never restarted, and a
+    // keys player was bored from ten seconds in, every grin snapping back to bored.)
     settleCamera(s)
     const base: Expr = v.config.camera && v.camera ? v.camera.shown : 'neutral'
-    v.neutralSec = base === 'neutral' ? v.neutralSec + dt : 0
-    const resting: Expr = base === 'neutral' && v.neutralSec > SENSES.boredAfterSec ? 'bored' : base
-    v.expr = now < v.hold.until ? v.hold.expr : resting
+    const shown: Expr = now < v.hold.until ? v.hold.expr : base
+    v.neutralSec = shown === 'neutral' ? v.neutralSec + dt : 0
+    v.expr = shown === 'neutral' && v.neutralSec > SENSES.boredAfterSec ? 'bored' : shown
     pushSpan(v.faceLog, v.expr, dt, SENSES.faceWindowSec)
 
     v.heard = v.heard.filter((h) => now - h.at <= SENSES.heardKeepSec)
@@ -113,7 +124,9 @@ export const sensesSystem: System = {
       if (a.sense === 'camera') v.gear = { excited: false, angry: false }
       emit(s, { type: 'stream/calibrating', sense: a.sense })
     }
-    if (s.clock.phase !== 'live') return true
+    // A paused stream takes no play, as Overlock and Gacha Gamblor take none (verify-playfix-w3g-r1: words said in a
+    // pause went back into `heard` and filed a playtest's bugs, and STREAMER.md says the words go when it pauses).
+    if (s.clock.phase !== 'live' || s.clock.paused) return true
     switch (a.type) {
       case 'stream/voice': {
         const yelled = a.yell && !(v.voice.yell && now - v.voice.at <= SENSES.voiceStaleSec)
@@ -128,7 +141,7 @@ export const sensesSystem: System = {
         if (words.length === 0) break
         v.heardAt = now
         v.heard.push({ words, at: now })
-        emit(s, { type: 'stream/words', words, final: a.final })
+        emit(s, { type: 'stream/words', words, final: a.final, late: SENSES.heardLateSec })
         const shout = words.find((w) => w in SENSES.exclaim)
         if (shout && now - v.speechGestureAt >= SENSES.speechGestureGapSec) {
           v.speechGestureAt = now
@@ -159,10 +172,13 @@ export const sensesSystem: System = {
         break
       case 'stream/callout': {
         const game = handsOnGame(s)
-        if (!game || !handsPlaying(s)) break
+        // (play-w3f defect 3) With a guest's line open, T is the reply to them: every key is the game's, so it is the
+        // keys player's one way to answer there. A reply is about the line, not the game, so it needs no play.
+        const line = openLine(s)
+        if (!game || (!line && !handsPlaying(s))) break
         const until = now + SENSES.calloutSec
         v.say.airUntil = Math.max(v.say.airUntil, until)
-        emit(s, { type: 'stream/calledOut', game, until })
+        emit(s, line ? { type: 'stream/calledOut', game, until, to: `guest:${line.id}`, line: line.line } : { type: 'stream/calledOut', game, until })
         break
       }
     }
@@ -178,7 +194,8 @@ export const sensesSystem: System = {
  * to people in the chat"; "if you're just sitting around in Overlock or if you're just playing on autopilot, people
  * are just going to be so annoyed". So a call-out is a press each time, never a held key or an idle one: one press is
  * one line of SENSES.calloutSec on the air, from the press, and a press while a line is on the air starts the next
- * from then instead of banking. What it is worth is hearTalk's to say: the same as a Say line's air.
+ * from then instead of banking. What it is worth is hearTalk's to say: the same as a Say line's air. While a guest's
+ * line is open a call-out is the reply to it instead, and answers it (play-w3f defect 3).
  */
 export function handsOnGame(s: GameState): HandsGame | null {
   const p = s.desk.focus

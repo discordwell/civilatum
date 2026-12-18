@@ -6,7 +6,7 @@ import { dispatch } from '../sim/core'
 import { openLine, startVisit } from '../sim/systems/guests'
 import { act, goLive, newGame, playUntil } from '../sim/testkit'
 import type { GameState } from '../sim/types'
-import { MASH_CHARS, prefillSay, sayKey, sayLine, shoutLine } from './say'
+import { MASH_CHARS, lastSaid, offerBugLine, prefillSay, sayKey, sayLine, shoutLine } from './say'
 
 function rainbowWaiting(): GameState {
   const s = newGame(5)
@@ -145,5 +145,27 @@ describe("a reply to a guest's line in the Say box", () => {
     expect(day.lines).toBeGreaterThanOrEqual(8)
     expect(day.missed).toBe(0)
     expect(day.answered).toBe(day.lines)
+  })
+})
+
+// (play-w3f) A Say line could report no bug on the desk: the box now offers a line naming the bug on screen in a
+// playtest, and keeps what Enter said for the playtest to hear.
+describe("the Say box during a playtest's bug", () => {
+  it('offers the line the Roblox window gives it, and Enter says what was mashed of it', () => {
+    const s = newGame(5)
+    act(s, { type: 'stream/senses', mic: 'off', camera: false })
+    goLive(s)
+    offerBugLine('BUG. the horn never stops')
+    try {
+      expect(sayLine(s).text).toBe('BUG. the horn never stops')
+      for (let i = 0; i < 3; i++) for (const a of sayKey('a', s) ?? []) dispatch(s, a)
+      for (const a of sayKey('Enter', s) ?? []) dispatch(s, a)
+      expect(lastSaid(s)).toBe('BUG. the ') // three keys of three characters
+      s.clock.sec += 1
+      expect(lastSaid(s)).toBe(null) // a while ago: some other line's
+    } finally {
+      offerBugLine(null)
+    }
+    expect(sayLine(s).text).not.toContain('BUG')
   })
 })

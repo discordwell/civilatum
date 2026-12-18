@@ -40,6 +40,20 @@ describe('the Roblox window', () => {
     expect(html).not.toContain('Pack the car')
   })
 
+  // play-w3f defect 6: after a Last Exit 1.0 playtest ended, the autopilot drove on under the full live HUD (distance
+  // running, the timer, REAR CAM, the family chips), and the player steered on for a minute believing it was the
+  // playtest.
+  it('between playtests the autopilot says it is no playtest, and draws none of a live run’s HUD', () => {
+    const s = fixtureState('lateRun')
+    s.build.playtest = null
+    const idle = draw(s)
+    expect(idle).toContain('AUTOPILOT')
+    expect(idle).toContain('Not a playtest')
+    for (const live of ['bv-exit-dist', 'm from home', 'rear cam', 'bv-exit-family', 'bv-exit-gauges']) expect(idle).not.toContain(live)
+    const playing = draw(fixtureState('playtest'))
+    expect(playing).not.toContain('AUTOPILOT')
+  })
+
   it('in a playtest: the report key and Stop, and no Play', () => {
     const s = fixtureState('playtest')
     expect(s.build.playtest).not.toBeNull()

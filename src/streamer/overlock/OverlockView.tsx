@@ -1,9 +1,9 @@
 // Overlock's view: draws a match on a canvas that fills its parent, takes the mouse and keys while it has focus, steps
 // the engine at a fixed rate whatever the display does, and reports to its parent about once a second.
 //
-// Controls: the mouse aims and the left button fires; Space, S or Shift held ducks behind the wall; R reloads. Keys
-// reach it only while it has focus (a click gives it focus), so playing takes both hands. Pointer lock is optional
-// (`pointerLock`); without it the crosshair follows the cursor inside the window.
+// Controls: the mouse aims and the left button fires; Space, S or Shift held ducks behind the wall; R reloads; T (the
+// desk's call-out) counts as play. Keys reach it only while it has focus (a click gives it focus), so playing takes
+// both hands. Pointer lock is optional (`pointerLock`); without it the crosshair follows the cursor inside the window.
 import { useEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import '@fontsource-variable/archivo/wdth.css'
@@ -98,6 +98,8 @@ export function OverlockView(props: OverlockViewProps) {
     clicks: [] as { x: number; y: number }[],
     held: new Set<string>(),
     reload: false,
+    /** T went down since the last step: a call-out, which is play (engine stillSec). */
+    talk: false,
   })
   const soundRef = useRef(createSound())
 
@@ -138,8 +140,10 @@ export function OverlockView(props: OverlockViewProps) {
       const inp = input.current
       const click = inp.clicks.shift()
       const reload = inp.reload
+      const talk = inp.talk
       inp.reload = false
-      return { aim: click ?? inp.aim, fire: click !== undefined, cover: inp.held.size > 0, reload }
+      inp.talk = false
+      return { aim: click ?? inp.aim, fire: click !== undefined, cover: inp.held.size > 0, reload, talk }
     }
 
     const stepOnce = () => {
@@ -245,6 +249,8 @@ export function OverlockView(props: OverlockViewProps) {
       onKeyDown={(e) => {
         if (e.altKey || e.ctrlKey || e.metaKey) return
         soundRef.current.unlock()
+        // T is the desk's call-out (ui/keys.ts), and goes on to it; here it says the player is at the game.
+        if (e.code === 'KeyT' && !e.shiftKey) input.current.talk = true
         if (COVER_KEYS.has(e.code)) input.current.held.add(e.code)
         else if (e.code === 'KeyR') input.current.reload = true
         else return

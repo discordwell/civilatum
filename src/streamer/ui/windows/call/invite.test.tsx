@@ -135,10 +135,13 @@ describe('a guest meter full too late in the stream', () => {
 
 describe("a guest's open line", () => {
   // play-w3d defect 4: the replies showed no key, though chat's asks do.
-  it("names the key that reaches the Say box, the keyboard's way to answer", () => {
+  // play-w3f defect 3: in a playtest the card named only Alt+1, which takes the keys from the car.
+  it("names the keyboard's way to answer: T in the playtest, the key that reaches the Say box elsewhere", () => {
     const s = invitedWhilePlaying()
     press(s, altY)
     playUntil(s, (x) => x.guests.visit?.open != null, undefined, 30)
+    expect(draw(s)).toContain('T sends the reply marked T')
+    dispatch(s, { type: 'desk/focus', pane: 'term:1' })
     expect(draw(s)).toMatch(/or (⌥|Alt )1 and send the Say line to them/)
   })
 })

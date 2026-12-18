@@ -2,9 +2,11 @@
 // keyboard always works (SPEC section 6, item 1). While chat has focus, mashed letters fill the line and Enter says
 // it; a microphone's talking shows here too. A shout-out's line paints the name it goes to, and the face keys (= and -)
 // shout a word here for a moment, the way he would. While a game has the keys the row says T talks (once the hands play
-// it: a call-out is about what they do there), and shows each call-out's line as it is said.
+// it: a call-out is about what they do there), or that T answers the guest whose line is open, and shows each
+// call-out's line as it is said.
 import { useEffect, useState } from 'react'
 import { REACTION_WORDS } from '../../content/chat'
+import { openLine } from '../../sim/systems/guests'
 import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
 import { keyCap } from '../KeyCap'
 import { MicBars } from '../live/MicBars'
@@ -72,8 +74,11 @@ export function SayRow({ focused }: { focused: boolean }) {
   const called = chars === 0 ? calloutLine(s) : null
   const game = live && handsOnGame(s)
   const playing = game && handsPlaying(s)
-  // A shout-out's line shows in full from the start, so the name it goes to can be read before it is mashed.
-  const showLine = focused || chars > 0 || line.to !== undefined
+  // (play-w3f defect 3) A guest's line open while a game has the keys: T answers it, playing or not.
+  const guest = game ? openLine(s) : null
+  // A shout-out's line shows in full from the start, so the name it goes to can be read before it is mashed. A guest's
+  // reply in a game is T's to send, not the box's to mash: the row says so instead.
+  const showLine = focused || chars > 0 || (line.to !== undefined && !guest)
   const micOff = v.config.mic === 'off'
   return (
     <div className={`sm-say${focused ? ' focus' : ''}${talking ? ' talking' : ''}`} data-say>
@@ -89,6 +94,10 @@ export function SayRow({ focused }: { focused: boolean }) {
           </span>
         ) : showLine ? (
           <Line text={line.text} chars={chars} name={line.to} caret={focused} />
+        ) : game && guest ? (
+          <span className="sm-say-hint" data-callout-hint>
+            <kbd className="sm-key">T</kbd> answers {guest.guest}
+          </span>
         ) : game ? (
           <span className="sm-say-hint" data-callout-hint>
             {micOff ? '' : 'or '}

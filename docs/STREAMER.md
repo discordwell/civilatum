@@ -151,9 +151,11 @@ the microphone and camera icons, and the clock.
 The desk is a grid of 12 by 8 cells. Windows snap to whole cells. Drag a window by its title bar to move it, drag an
 edge or a corner to resize it, and drop it on another window's title bar to make it a tab there.
 
-The stream frame is a region of those cells with a red outline. Whatever is on top inside it is what viewers see. It
-starts as the left half of the desk, and while nothing but the facecam is in it, it says "This is streaming." (user,
-2026-12-14): "there's a box that takes up the left-hand side of your screen and that just says, 'This is streaming.'"
+The stream frame is a region of those cells with a red outline. Whatever is on top inside it is what viewers see,
+and the facecam lies over it as a streamer's camera does: a window under the face keeps the cells it covers, so a game
+in half the frame counts as half. It starts as the left half of the desk, and while nothing but the facecam is in it,
+it says "This is streaming." (user, 2026-12-14): "there's a box that takes up the left-hand side of your screen and
+that just says, 'This is streaming.'"
 Drag its tag to move it and its grip to resize it. A window dropped on the frame snaps to the whole frame, a half or a
 quarter. A window on air wears an **On air** pill, whose ring empties as chat tires of it. Putting a window on air
 flashes the frame with a shutter click.
@@ -194,9 +196,13 @@ Sending into a busy terminal slams it: the agent re-reads for a while, billing a
 terminal and can open more on the bench, up to four.
 
 **The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
-playtest it drives the build on autopilot. **Play** (Enter) starts a playtest: the current build with exactly the
+playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
+HUD, so it never passes for a playtest. A playtest that ends leaves its report there, headed "Playtest over". **Play**
+(Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
-within a few seconds of seeing a bug. Esc stops. When VIBESLOP is fully built, **Publish** waits beside **Play**.
+within a few seconds of seeing a bug. Words report one too: say what broke, or "bug", and while chat has your keys the
+Say box offers a line that names the bug on screen. Words you say are timed from when you said them, not from when the
+recognizer, about a second behind, passes them on (`SENSES.heardLateSec`). Esc stops. When VIBESLOP is fully built, **Publish** waits beside **Play**.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
 make the partial games because one of the steps is to playtest them"):
@@ -225,7 +231,8 @@ shop: Claude drops balls for you, worth less to chat than your own hand, and it 
 **Overlock.** A rooftop gallery shooter, and free. The mouse aims and the left button fires. Hold Space, S or Shift to
 duck behind the wall. R reloads. It keeps running when it loses focus, and it reads idle then. (user, 2026-12-14) "if
 you're just sitting around in Overlock or if you're just playing on autopilot, people are just going to be so annoyed."
-Frozen aim, spraying and never shooting all read as autopilot.
+Frozen aim, spraying and never shooting all read as autopilot. Idle is a hand off the game for six seconds: aiming,
+shooting, holding cover and calling out with T are all play, and the wait to respawn counts for nothing either way.
 
 **Chat.** The stream title is pinned at the top and the feed scrolls under it. Below the feed is the tray of what waits
 on you:
@@ -246,7 +253,8 @@ Down move through the list, letters type a reply, Enter answers, and Backspace a
 Backspace edits it. Mail brings money (Twitch payouts, sales), token credit, sponsor deals, noise and scams. (user,
 2026-12-15) "Twitch is the one paying us." A sponsor's deal attaches a string. Some deals want an ad read: you start it
 from the deal line and talk the sponsor's line on stream for a few seconds, smiling if the deal says so. Others want a
-game kept on the frame for a stretch, or kept off it until midnight. A missed deal makes that sponsor quiet for a few
+game kept on the frame for a stretch, or kept off it until midnight. The deal's tag on the frame's edge shows the
+game's share, and while it is short, the keys that meet it. A missed deal makes that sponsor quiet for a few
 days.
 
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by
@@ -268,9 +276,13 @@ fills later says the guest "writes next stream", and the email comes in the firs
 The email shows as a card over the window that has your keys. Accept with Alt+Y and turn it down with Alt+N, from any
 window, or answer it in the inbox. It has its own short clock, and turning it down or letting it run out drops the meter
 to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for like half a day.")
-the guest is on a call tile in the frame and in chat. Code on stream beats anything else and stops wearing, token credit
+the guest is on a call tile in the frame and in chat. The tile docks down the side of the frame away from the code.
+When code reaches both sides, it docks along the frame's bottom edge and the windows there end above it, so the call
+never covers a terminal. There the line folds to the guest's words and one row, and the pointer anywhere on it opens the
+replies above it, across its width. Code on stream beats anything else and stops wearing, token credit
 arrives, more agents may run, and interest jumps. Their lines want answers: say their name or a word of the line, send
-the Say box's reply to them, or click a reply on the call tile. A line left on read cuts the call short. Events never
+the Say box's reply to them, press T while a game has your keys, or click a reply on the call tile. The reply the keys
+send wears their key on the tile: T in a game, ↵ in chat. A line left on read cuts the call short. Events never
 overlap, and the guests take turns, so nobody comes twice before everyone has come.
 
 | Guest | Who | The owner's words |
@@ -285,8 +297,9 @@ prompts. `roon` and `bcherny` were not on that call, so theirs are all neutral.
 
 **The facecam** (`You`). The cartoon xQc wearing your expression. (user, 2026-12-14) "You want to be able to see
 yourself because some of it is like funny XQC moments." It sits in the frame's top-right corner, drawn over every
-window. Alt+0 makes it fill the frame and brings it back. With the camera on, your head's pose moves the cartoon and
-your mood sets its face. With the camera off, the face keys and an idle motion drive it. Your video is never drawn.
+window but the title bars under it, and below a terminal's header row. Alt+0 makes it fill the frame and brings it
+back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the camera off, the
+face keys and an idle motion drive it. Your video is never drawn.
 
 ### Harnesses and the shop
 
@@ -355,8 +368,8 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+M | Minimize the focused window. |
 | Alt+Shift+1 to 4 | Apply a layout. |
 | Tab, Shift+Tab | The next or the previous window. |
-| `=`, `-` | Grin or rage. One press holds the face for a few seconds, from any window. |
-| T | One call-out line, while Gacha Gamblor, Overlock or a playtest has your keys and you are playing it. |
+| `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
+| T | One call-out line, while Gacha Gamblor, Overlock or a playtest has your keys and you are playing it. While a guest's line is open there, T answers it instead, playing or not. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: its line goes in the Say box and chat takes your keys. Type or mash it, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
@@ -366,7 +379,8 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there. One press says one
 short line about the game, about as long as a shout, and it never banks. It counts only while your hands play: a ball
 dropped by hand lately, active play in Overlock, or input to the playtest. (user, 2026-12-14) "if you're playing and
-you're engaging and you're responding, you still have to talk and respond to people in the chat".
+you're engaging and you're responding, you still have to talk and respond to people in the chat". With a guest's line
+open, T is your reply to them: it answers the line and goes on the air whether or not your hands play.
 
 The hard way to play is two streams at once. (user, 2026-12-14) "if you're really an expert, the challenge is in talking
 to the audience about [Gacha Gamblor] while typing prompts suggested in the same style into Claude. This is really
@@ -382,9 +396,9 @@ processed in this browser. Nothing is recorded or sent anywhere."
   counts once a stretch of it has held. Calibrate it to your normal voice, and a yell is judged against that. Talking at
   a selected ask answers it, and pointing at a rainbow name while you talk shouts it out.
 - **Names by voice.** The browser's speech recognition, on the device only. It needs the microphone. It hears the
-  rainbow names, the guests' names, the words of chat's asks, and exclamations. The game says which browsers can:
-  "Chrome 139 or later, or Firefox 160 or later, on a desktop computer can." If the browser lacks its English model, it
-  downloads the model once, from a click, and then works offline.
+  rainbow names, the guests' names, the words of chat's asks, exclamations, and in a playtest what broke. The game
+  says which browsers can: "Chrome 139 or later, or Firefox 160 or later, on a desktop computer can." If the browser
+  lacks its English model, it downloads the model once, from a click, and then works offline.
 - **Camera.** It reads your expression and your head's pose. It reads your resting face when it starts, and the gear
   check can read it again. The gear check then asks you to show chat excited and show chat angry, big, past its line. It
   says "Ready" once it has seen both.
@@ -420,20 +434,21 @@ What the microphone and camera capture is processed in your browser, and nothing
   the one screen that shows your video.
 - **What is kept.** Everything kept stays in this browser's `localStorage`, and there is no server. Your resting face is
   kept as twenty numbers. The run's save (see "Saves and storage") keeps what the game made of your microphone and
-  camera, never sound or a picture. Its `senses` part holds every reading:
+  camera, never sound, a picture or a word you said. Its `senses` part holds every reading:
   - From the microphone: its last level, whether it heard talk or a yell, the stretch of talk under way, your talk in
     the last ten seconds, how long you have been quiet, the two-track combo, the day's seconds of talk, of dead air
     and of two-track talk with its longest silence, and the run's best day of two-track talk.
-  - From speech: the words recognized in the stream's last few seconds, and when it last heard words and an
-    exclamation.
+  - From speech: when it last heard words and an exclamation. The words recognized stay in the page for a few
+    seconds while the stream runs, for the shout-outs and the guests to match, and go when it ends or pauses. Words
+    heard while it is paused are not taken at all. No save holds them.
   - From the camera: its latest mood, how big it was and when, whether and since when that mood has been big, the
     face shown now and in the last half minute, how long the face has been neutral, and whether the gear check has
     seen your big excited and angry faces since the camera last calibrated.
 
   The rest of the save keeps only results made from those readings, such as the face you wore in the day's clip, the
   seconds you talked at an ask or a rainbow name, which moments you reacted to, and the fans that left in a silence.
-  Words recognized as a stream ends stay in the save until the next stream starts, and the camera's latest mood stays
-  until it reads another. The save is cleared when the run ends. Your preferences live there too.
+  The camera's latest mood stays until it reads another. The save is cleared when the run ends. Your preferences
+  live there too.
 
 ## Inside the code
 
@@ -517,7 +532,7 @@ last game picked under `legends/game`, and Civilatum keeps its own under `civila
 
 | Key | What is there |
 |---|---|
-| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice, with the words recognized in the last few seconds (`heard`) and the camera's last read (`camera`): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a run ends. |
+| `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a run ends. |
 | `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`). |
 | `streamer/typing` | **Type** or **Mash**. |
 | `streamer/muted` | The mute switch. |
@@ -594,6 +609,7 @@ judging to you, so its exit code says nothing.
 | `scripts/shoot-mail.mjs` | Screenshots of the inbox, the call layer, the shop, the summary and the endings. |
 | `ui/windows/gacha/desk.check.mjs` | Gacha Gamblor and Overlock on the real desk, with a real mouse and keyboard. |
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
+| `ui/windows/call/strip.check.mjs` | The call docked along the frame's bottom edge: a real mouse moving step by step from its folded row reaches each reply, and a click answers. |
 | `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
@@ -625,7 +641,7 @@ each value says why it is what it is and which measurement set it.
 | `AUDIENCE` | `sim/systems/audience/tuning.ts` | Interest's lag, every source's value and wear, the talk, face, chat and two-track factors, moments, viewers and fans, dead chat, the day 1 floor, grace and slow first fall, silence's fan loss. |
 | `MONEY` | `sim/systems/money/tuning.ts` | The starting balance, subs and donations. |
 | `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, bursts, asks, rainbow names and what a shout-out draws, the silence lines' timing. |
-| `SENSES` | `sim/systems/senses/tuning.ts` | Talk and the Say box's air, the call-out, the big-face line, the face keys, two tracks. |
+| `SENSES` | `sim/systems/senses/tuning.ts` | Talk and the Say box's air, the call-out, the big-face line, the face keys, two tracks, how late recognized words come. |
 | `GACHA` | `sim/systems/gacha/tuning.ts` | The bet ladder and the fans that open it, Auto-Spin. |
 | `SLOT_TABLE`, `DECK` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets. |
 | `AGENTS`, `STRAPS` | `sim/systems/agents/tuning.ts` | Stage times, the cards' effects, swarm efficiency, bugs, wrong turns, permission prompts, the Conductor, prompt power, the new project's fast start, worker-second prices, fast mode. |

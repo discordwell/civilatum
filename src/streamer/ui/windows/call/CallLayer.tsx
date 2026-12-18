@@ -13,12 +13,14 @@ import { CLOCK, clockLabel } from '../../../sim/systems/clock'
 import { rectPx } from '../../../sim/systems/desk'
 import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
+import { handsOnGame } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { StreamAlerts, useStreamAlerts } from '../../desk/Frame'
-import { CALL_PX, alertsBeside, edgeColumn, overGame } from '../../desk/geometry'
+import { CALL_PX, TAGS_PX, alertsBeside, callStrip, edgeColumn, foldsOver } from '../../desk/geometry'
 import type { Drawn } from '../../desk/geometry'
 import { fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
+import { keyedReply } from '../../say'
 import { act } from '../../store'
 import { DealLine } from '../inbox/DealLine'
 import { MailIcon } from '../inbox/MailIcon'
@@ -54,13 +56,16 @@ function Tile({ guest, speaking, left }: { guest: GuestId; speaking: boolean; le
 
 /**
  * The open line: the guest's words (the broadcast hears them), and under them the ways to answer (only you see).
- * Folded (over a game), the ways to answer are one row, which opens them while the pointer is on it (call.css).
+ * Folded (over a game, or most of a terminal: geometry foldsOver), the ways to answer are one row, which opens them
+ * while the pointer is on it (call.css).
  */
 function Line({ s, folded }: { s: GameState; folded: boolean }) {
   const line = openLine(s)
   if (!line || !line.def.ask) return null
   const g = GUESTS[line.guest]
   const left = Math.max(0, line.until - s.clock.sec)
+  const keys = replyKeys(s)
+  const keyed = keyedReply(line.def.ask.wrong)
   return (
     <div
       className={`sm-call-line${folded ? ' folded' : ''}`}
@@ -77,7 +82,7 @@ function Line({ s, folded }: { s: GameState; folded: boolean }) {
           <span>
             {VISIT_TEXT.answer.replace('{name}', g.id)} · {fmtTimer(left)}
           </span>
-          <kbd>{keyCap('chat')}</kbd>
+          <kbd>{keys.cap}</kbd>
           <i className="chev" aria-hidden="true" />
         </div>
       )}
@@ -88,12 +93,25 @@ function Line({ s, folded }: { s: GameState; folded: boolean }) {
         {line.def.ask.replies.map((r, i) => (
           <button key={i} onClick={() => act({ type: 'guests/answer', id: line.id, option: i as 0 | 1 | 2 })}>
             {r}
+            {i === keyed && <kbd className="sm-key">{keys.cap}</kbd>}
           </button>
         ))}
-        <span className="how">{VISIT_TEXT.answerHow.replace('{key}', keyCap('chat'))}</span>
+        <span className="how">{keys.how}</span>
       </div>
     </div>
   )
+}
+
+/**
+ * The key that sends the keyed reply from where the keys are, and how the card says so (play-w3f defect 3: during a
+ * playtest every key was the build's and the replies were click-only). A game that has the keys: T. Chat: the Say line's
+ * Enter. Anywhere else: the chat key, then the Say line. The other two replies are a click: no key is free for them in
+ * every game and every pane (digits answer chat's asks, a build's stop cards and a terminal's permission prompts).
+ */
+function replyKeys(s: GameState): { cap: string; how: string } {
+  if (handsOnGame(s)) return { cap: 'T', how: VISIT_TEXT.answerHowT }
+  if (s.desk.focus === 'chat') return { cap: '↵', how: VISIT_TEXT.answerHowSay }
+  return { cap: keyCap('chat'), how: VISIT_TEXT.answerHow.replace('{key}', keyCap('chat')) }
 }
 
 /**
@@ -124,6 +142,31 @@ function Farewell({ bye }: { bye: GuestSaid }) {
       </div>
     </div>
   )
+}
+
+/**
+ * The call (a guest on it, or their goodbye) docks in the strip along the frame's bottom edge: no side edge of the frame
+ * is clear of the code on air (geometry callStrip). The desk then ends the windows on air along that edge above it.
+ */
+export const callInStrip = (s: GameState): boolean =>
+  (s.guests.visit !== null || farewell(s) !== null) && callStrip(s.desk, edgeColumn(s.desk, true))
+
+/**
+ * The strip's height as drawn, in stage pixels, reported to the desk (`onStrip`): the tallest it has been this visit,
+ * so the windows above it move at most once more as lines of other lengths open and close; 0 when there is none.
+ */
+function useStripPx(on: boolean, onStrip?: (px: number) => void) {
+  const scale = useStageScale()
+  const ref = useRef<HTMLDivElement>(null)
+  const tallest = useRef(0)
+  useLayoutEffect(() => {
+    const h = on && ref.current ? Math.round(ref.current.getBoundingClientRect().height / scale) : 0
+    const px = on ? Math.max(tallest.current, h) : 0
+    if (px === tallest.current) return
+    tallest.current = px
+    onStrip?.(px)
+  })
+  return ref
 }
 
 /** The guest meter's tag shows once the meter matters, while no guest is on call. */
@@ -292,17 +335,22 @@ function useDrawn(onCall: boolean): Drawn {
   return drawn
 }
 
-export function CallLayer({ s }: { s: GameState }) {
+export function CallLayer({ s, onStrip }: { s: GameState; onStrip?: (px: number) => void }) {
   useMailToasts()
   const alerts = useStreamAlerts()
   const f = rectPx(s.desk.frame)
   const bye = farewell(s)
-  const drawn = useDrawn(s.guests.visit !== null || bye !== null)
-  const col = edgeColumn(s.desk, s.guests.visit !== null || bye !== null, drawn)
+  const strip = callInStrip(s)
+  const stripRef = useStripPx(strip, onStrip)
+  // In the strip the call is not the column's: the column holds the stream's alerts alone.
+  const inCol = (s.guests.visit !== null || bye !== null) && !strip
+  const drawn = useDrawn(inCol)
+  const col = edgeColumn(s.desk, inCol, drawn)
   const line = s.guests.visit ? openLine(s) : null
-  const folded = line !== null && overGame(s.desk, col)
-  const callPx = s.guests.visit ? (line ? (folded ? CALL_PX.fold : CALL_PX.line) : CALL_PX.tile) : bye ? CALL_PX.bye : 0
+  const folded = line !== null && (strip || foldsOver(s.desk, col))
+  const callPx = !inCol ? 0 : s.guests.visit ? (line ? (folded ? CALL_PX.fold : CALL_PX.line) : CALL_PX.tile) : CALL_PX.bye
   const beside = alertsBeside(s.desk, col, callPx, drawn.headers)
+  const call = s.guests.visit ? <OnCall s={s} folded={folded} /> : bye && <Farewell bye={bye} />
   return (
     <div className="sm-call-layer" style={{ left: f.x, top: f.y, width: f.width, height: f.height }} data-call-layer>
       {/* The overlay column: the guest's call, then the stream's alerts, docked down one side edge of the frame. */}
@@ -311,9 +359,20 @@ export function CallLayer({ s }: { s: GameState }) {
         style={{ left: col.x - f.x, top: col.y - f.y, width: col.width, maxHeight: col.height }}
         data-edge-col={col.side}
       >
-        {s.guests.visit ? <OnCall s={s} folded={folded} /> : bye && <Farewell bye={bye} />}
+        {inCol && call}
         {!beside && <StreamAlerts alerts={alerts} />}
       </div>
+      {strip && (
+        // The lower third: along the frame's bottom edge, above its tags, the frame's width.
+        <div
+          className="sm-call-strip"
+          ref={stripRef}
+          style={{ left: 8, right: 8, bottom: 8 + (edgeTagsShown(s) ? TAGS_PX : 0), minHeight: CALL_PX.strip }}
+          data-call-strip
+        >
+          {call}
+        </div>
+      )}
       {beside && (
         <div
           // Against the frame's edge nearer them: down the other edge they keep to it.
