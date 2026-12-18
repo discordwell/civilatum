@@ -118,6 +118,11 @@
   background: rgba(233, 239, 240, 0.12);
   box-shadow: inset 0 0 0 1px rgba(233, 239, 240, 0.25);
 }
+/* The switch's key, at its end. */
+.bn-seg > .sm-key {
+  align-self: center;
+  margin: 0 5px 0 4px;
+}
 .bn-seg.fast button.on:first-child {
   color: var(--sm-hype-2);
   background: rgba(255, 209, 92, 0.12);
@@ -1343,6 +1348,20 @@
 }
 .bn-term-step.less {
   margin-left: auto;
+}
+/* The key's cap at the button's corner, as the layouts wear theirs. */
+.bn-term-step {
+  position: relative;
+}
+.bn-term-step .sm-key {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 10px;
+  background: #0b1a1e;
 }
 .bn-term-step:disabled {
   opacity: 0.3;

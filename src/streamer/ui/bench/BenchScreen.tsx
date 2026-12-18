@@ -16,11 +16,23 @@ import { Card } from './Card'
 import { speedLine, typingLine } from './levers'
 import type { Setup } from './levers'
 import { openingOf } from './opening'
-import { Binder, GoalNote, Gauges, PacePanel, Rail, Receipts, RunGoal, Yesterday, pickOnBench, useGauges } from './Panels'
+import {
+  Binder,
+  GoalNote,
+  Gauges,
+  PacePanel,
+  Rail,
+  Receipts,
+  RunGoal,
+  Yesterday,
+  openOnBench,
+  pickOnBench,
+  useGauges,
+} from './Panels'
 import { SECTIONS } from './sections'
 import type { BenchSection } from './sections'
 import { DryRun, Strap, TagKey } from './Strap'
-import { benchKey, hasRing } from './view'
+import { BENCH_SWITCH_KEYS, benchKey, hasRing } from './view'
 import type { BenchAt } from './view'
 import './bench.css'
 
@@ -88,6 +100,12 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
         break
       case 'preset':
         pickOnBench(intent.slot)
+        break
+      case 'typing':
+        setTypingMode(mode === 'type' ? 'mash' : 'type')
+        break
+      case 'terminals':
+        openOnBench(intent.actions)
         break
     }
     return true
@@ -187,6 +205,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
             <button className={mode === 'mash' ? 'on' : ''} onClick={() => setTypingMode('mash')}>
               Mash
             </button>
+            <kbd className="sm-key">{BENCH_SWITCH_KEYS.typing}</kbd>
           </div>
           <small>{typingLine()}</small>
         </div>
@@ -199,6 +218,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
             <button className={s.agents.fast ? '' : 'on'} onClick={() => act({ type: 'agents/fast', on: false })}>
               Regular
             </button>
+            <kbd className="sm-key">{BENCH_SWITCH_KEYS.fast}</kbd>
           </div>
           <small>{speedLine()}</small>
         </div>

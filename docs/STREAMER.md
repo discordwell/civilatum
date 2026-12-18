@@ -36,7 +36,8 @@ A run is a season of up to 20 stream days. Each day has three phases.
 1. **The bench.** It comes before each stream and has no clock. (user, 2026-12-14) "Before each streaming day you get
    time to think and you get to build your harness and then you can tell your agency to use that harness." Here you
    build harnesses, buy from the shop, read yesterday's receipts, run the gear check, set how many terminals you start
-   with, and pick the layout to go live with. The header switches **Type** or **Mash** and **Fast** or **Regular**.
+   with, and pick the layout to go live with. The header switches **Type** or **Mash** (M) and **Fast** or **Regular**
+   (F), and + and − open and close a terminal; each key's cap sits at its control.
    The left column runs the bench's whole height beside the binder of cards: today's goal note, on day 1 the run's
    goal (what VIBESLOP is, publish it, scored by the day and hour you publish), from day 2 where the run is heading
    (see "The pace" below), and yesterday's peak, receipt and playtests. The rail on the right holds the

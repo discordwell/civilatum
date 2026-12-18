@@ -22,7 +22,17 @@ import { advice, capLine, idleGachaLines, leverLine, setupOf, termsLine, todayLi
 import type { Lever, Setup } from './levers'
 import { forecast, paceDayLine, paceWordText, seasonLine } from './pace'
 import type { BenchSection } from './sections'
-import { CARD_ORDER, cardStatus, goals, jobTime, layoutNow, showTerminals, terminalsLeftOut, terminalsTo } from './view'
+import {
+  BENCH_SWITCH_KEYS,
+  CARD_ORDER,
+  cardStatus,
+  goals,
+  jobTime,
+  layoutNow,
+  showTerminals,
+  terminalsLeftOut,
+  terminalsTo,
+} from './view'
 
 const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
 const fillIn = (t: string, v: Record<string, string | number>): string =>
@@ -490,21 +500,22 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
                   {n}
                 </button>
               ))}
+              {/* The keys' caps at their corners, as the layouts wear theirs (play-first10: no key said it). */}
               <button
                 className="bn-term-step less"
-                onClick={() => idleTerm && terms.length > 1 && act({ type: 'agents/close', term: idleTerm.id })}
+                onClick={() => openOnBench(terminalsTo(s, terms.length - 1))}
                 disabled={!idleTerm || terms.length <= 1}
                 aria-label="One terminal fewer"
               >
-                −
+                −<kbd className="sm-key">{BENCH_SWITCH_KEYS.fewer}</kbd>
               </button>
               <button
                 className="bn-term-step"
-                onClick={() => openOnBench([{ type: 'agents/open' }])}
+                onClick={() => openOnBench(terminalsTo(s, terms.length + 1))}
                 disabled={terms.length >= 4}
                 aria-label="Another terminal"
               >
-                +
+                +<kbd className="sm-key">{BENCH_SWITCH_KEYS.more}</kbd>
               </button>
             </div>
             <p className="bn-lever-line">{termsLine(s)}</p>

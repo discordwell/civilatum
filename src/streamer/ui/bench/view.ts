@@ -140,11 +140,17 @@ export type BenchIntent =
   | { do: 'act'; action: Action }
   | { do: 'dry' }
   | { do: 'preset'; slot: PresetSlot }
+  | { do: 'typing' } // Type or Mash: this browser's setting (ui/windows/terminal/typing), not the game's
+  | { do: 'terminals'; actions: Action[] }
+
+/** The bench's switch keys, each with its cap at its control (play-first10: Fast, Mash and the terminals had none). */
+export const BENCH_SWITCH_KEYS = { fast: 'F', typing: 'M', more: '+', fewer: '−' } as const
 
 /**
  * What a key does on the bench (harness.md 8, with Enter kept for Go live as look.md 12 has it): Left and Right pick a
  * sleeve (the head ring is left of the first), Up, Down and Space cycle the cards that fit it, Backspace empties it,
- * Tab goes to the next strap, D runs a dry run, 1 to 4 pick the layout to go live with. Null when not the bench's.
+ * Tab goes to the next strap, D runs a dry run, 1 to 4 pick the layout to go live with, F switches Fast and Regular,
+ * M Type and Mash, + and - (= and _ too, unshifted) open and close a terminal. Null when not the bench's.
  */
 export function benchKey(key: string, shift: boolean, s: GameState, at: BenchAt): BenchIntent | null {
   const hs = s.agents.harnesses
@@ -152,6 +158,11 @@ export function benchKey(key: string, shift: boolean, s: GameState, at: BenchAt)
   if (key === 'Enter') return { do: 'goLive' }
   if (/^[1-4]$/.test(key)) return { do: 'preset', slot: (Number(key) - 1) as PresetSlot }
   if (key === 'd' || key === 'D') return { do: 'dry' }
+  if (key === 'f' || key === 'F') return { do: 'act', action: { type: 'agents/fast', on: !s.agents.fast } }
+  if (key === 'm' || key === 'M') return { do: 'typing' }
+  const terms = s.agents.terminals.length
+  if (key === '+' || key === '=') return { do: 'terminals', actions: terminalsTo(s, terms + 1) }
+  if (key === '-' || key === '_' || key === '−') return { do: 'terminals', actions: terminalsTo(s, terms - 1) }
   if (key === 'Tab') return { do: 'at', at: { harness: (at.harness + (shift ? hs.length - 1 : 1)) % hs.length, sleeve: 0 } }
   if (!h) return null
   const first = hasRing(s) ? -1 : 0
@@ -193,12 +204,15 @@ export function showTerminals(s: GameState, panes: readonly PaneId[]): Action[] 
   return away ? [...tabs, { type: 'desk/focus', pane: d.focus }] : tabs
 }
 
-/** Where every window is and what it shows, whatever its id or stacking: what a viewer and the player see. */
+/**
+ * Where every window is and what it holds, whatever its id or stacking: what a viewer and the player see. Which tab is
+ * in front is not the layout (closing a terminal on the bench brings another tab to the front).
+ */
 const placesOf = (d: DeskState): string =>
   JSON.stringify([
     d.frame,
     d.windows
-      .map((w) => [w.tabs.join(), w.active, w.rect, w.minimized])
+      .map((w) => [[...w.tabs].sort().join(), w.rect, w.minimized])
       .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
   ])
 

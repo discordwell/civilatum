@@ -8,7 +8,7 @@ import type { PaneId } from '../../sim/systems/desk/types'
 import { act, goLive, newGame, nextDay, playStream } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { Rail } from './Panels'
-import { layoutNow, showTerminals } from './view'
+import { layoutNow, showTerminals, terminalsTo } from './view'
 
 /** The layouts the rail lights, by their key. */
 const lit = (s: GameState): number[] =>
@@ -53,5 +53,18 @@ describe('the layout to go live with', () => {
     const opened = s.agents.terminals.filter((t) => !known.has(t.id)).map((t): PaneId => `term:${t.id}`)
     act(s, ...showTerminals(s, opened))
     expect(layoutNow(s)).toBe(0)
+  })
+
+  // Found on the page (build-day1-w3h): + twice then - put claude 1 in front of the window, where the layout's key
+  // leaves claude 2, and "Go live with" went dark over the same windows. Which tab is in front is not the layout.
+  it('stays lit when the bench closes a terminal out of it', () => {
+    const s = newGame(11)
+    for (const n of [2, 3, 2]) {
+      const known = new Set(s.agents.terminals.map((t) => t.id))
+      act(s, ...terminalsTo(s, n))
+      const opened = s.agents.terminals.filter((t) => !known.has(t.id)).map((t): PaneId => `term:${t.id}`)
+      act(s, ...showTerminals(s, opened))
+      expect(layoutNow(s), `${n} terminals`).toBe(0)
+    }
   })
 })
