@@ -13,8 +13,9 @@ import { GATES, useScreenKeys } from '../screens/useScreenKeys'
 import { act, useGame } from '../store'
 import { setTypingMode, useTypingMode } from '../windows/terminal/typing'
 import { Card } from './Card'
-import { setupOf, speedLine, typingLine } from './levers'
+import { speedLine, typingLine } from './levers'
 import type { Setup } from './levers'
+import { openingOf } from './opening'
 import { Binder, GoalNote, Gauges, PacePanel, Rail, Receipts, Yesterday, pickOnBench, useGauges } from './Panels'
 import { SECTIONS } from './sections'
 import type { BenchSection } from './sections'
@@ -57,8 +58,9 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
   const [dry, setDry] = useState(0)
   const [asking, setAsking] = useState(false) // the run menu's New run question is open
   const [carry, setCarry] = useState<Carry | null>(null)
-  // The desk as this bench opened: yesterday's pace was made with it, so a change made here shows as today's.
-  const [from] = useState<Setup>(() => setupOf(s))
+  // The desk as this bench opened, even after a reload: yesterday's pace was made with it, so a change made here shows
+  // as today's (verify-teach-w3g-r2: reloaded after a lever, the bench took the lever's desk for yesterday's).
+  const [from] = useState<Setup>(() => openingOf(s))
   const carryRef = useRef<Carry | null>(null)
   carryRef.current = carry
   const hs = s.agents.harnesses

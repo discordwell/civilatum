@@ -49,12 +49,15 @@ export const FIRST_PACE_SEC = 60
  * are a gift, not a pace the player keeps.
  *
  * The last day's window is one stream day long: on the bench it is yesterday, on the night summary today, and live it
- * is today so far plus the rest of a day taken from yesterday at yesterday's rate; the average counts the stream days
- * behind us, today's share included. So the forecast moves smoothly from the bench's to the summary's, and the summary
- * and the next bench agree. A day that ended early still counts as a day: the rest of it is lost. Null before there is
- * a pace (day 1 before its first minute), once published, and on the endings.
+ * is today so far plus the rest of the day at the pace the bench read (yesterday's, or the run's average when faster)
+ * times `ratio`, today's desk against the one the day opened with (opening.ts todayRatio): live right after a lever,
+ * the forecast is the bench's "With today's changes" (verify-teach-w3g-r2: it read yesterday's pace, day 39, for two
+ * minutes after the bench said day 13). The average counts the stream days behind us, today's share included. So the
+ * forecast moves smoothly from the bench's to the summary's, and the summary and the next bench agree. A day that ended
+ * early still counts as a day: the rest of it is lost. Null before there is a pace (day 1 before its first minute),
+ * once published, and on the endings.
  */
-export function forecast(s: GameState): Forecast | null {
+export function forecast(s: GameState, ratio = 1): Forecast | null {
   const c = s.clock
   const b = s.build
   if (b.published || (c.phase !== 'bench' && c.phase !== 'live' && c.phase !== 'summary')) return null
@@ -66,13 +69,18 @@ export function forecast(s: GameState): Forecast | null {
   const today = c.phase === 'bench' ? 0 : b.today.points
   const open = b.points - today // build points when today's stream opened
   const g = s.guests
-  let work = g.today.guests.length > 0 && c.phase !== 'bench' ? run * done : workBetween(open, b.points)
+  const guest = g.today.guests.length > 0 && c.phase !== 'bench'
+  let work = guest ? run * done : workBetween(open, b.points)
   let span = done
+  let floor = run
   if (y && done < 1) {
-    work += (1 - done) * ((g.yesterday?.guests.length ?? 0) > 0 ? run : workBetween(open - y.points, open))
+    const last = (g.yesterday?.guests.length ?? 0) > 0 ? run : workBetween(open - y.points, open)
+    const k = guest ? 1 : ratio // a guest's agents are part of the gift, and the day counts at the run's average
+    work += (1 - done) * Math.max(last, run) * k
+    floor = run * (done + (1 - done) * k) // the run's average, for the rest of the day at today's desk too
     span = 1
   }
-  const perDay = Math.max(span > 0 ? work / span : 0, run)
+  const perDay = Math.max(span > 0 ? work / span : 0, floor)
   const day = dayAt(s, perDay)
   return { day, word: wordOf(day), built: workBetween(b.points, TOTAL_POINTS) <= 1e-6, perDay }
 }

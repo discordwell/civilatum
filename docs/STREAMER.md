@@ -51,16 +51,18 @@ A run is a season of up to 20 stream days. Each day has three phases.
 
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
-**The pace.** The bench, the summary and the top bar say where the run is heading if the next days go at the run's
-pace: "At this pace: published on day 31. The season ends on day 20.", with the day's word: **Early**, **On time**,
-**Late** or **Past the season** (`CLOCK.earlyBy` and `CLOCK.lateFrom`, as the ending reads them). The pace is the run's
-own average a stream day, or the last stream day's when that is faster: one slow day does not move the forecast below
-the run's average, and a player who has sped up is paced at the new speed. A day a guest came counts at the run's
-average, since the guest's tokens and agents are a gift. The last stream day is yesterday on the bench, today on the
-summary, and live it is today so far plus the rest of a day at yesterday's rate, so the summary and the next bench name
-the same day. A day that ended early counts as a whole day. A new project's boosted points count as the work the agents
-did for them, so a fast day 1 does not promise a fast day 2. Day 1 says nothing until a minute into its stream. With
-every point in, the line counts the features still to stamp instead. `ui/bench/pace.ts` holds the forecast.
+**The pace.** The bench, the summary and the top bar say where the run is heading if the next days go at the run's pace:
+"At this pace: published on day 31. The season ends on day 20.", with the day's word: **Early**, **On time**, **Late**
+or **Past the season** (`CLOCK.earlyBy` and `CLOCK.lateFrom`, as the ending reads them). The pace is the run's own
+average a stream day, or the last stream day's when that is faster: one slow day does not move the forecast below the
+run's average, and a player who has sped up is paced at the new speed. A day a guest came counts at the run's average,
+since the guest's tokens and agents are a gift. The last stream day is yesterday on the bench, today on the summary, and
+live it is today so far plus the rest of the day at the bench's pace times today's changes to the desk (a terminal
+opened, Fast turned on, a part bought, on the bench or live), so the top bar starts the stream at the bench's "With
+today's changes" day, and the summary and the next bench name the same day. A day that ended early counts as a whole
+day. A new project's boosted points count as the work the agents did for them, so a fast day 1 does not promise a fast
+day 2. Day 1 says nothing until a minute into its stream. With every point in, the line counts the features still to
+stamp instead. `ui/bench/pace.ts` holds the forecast.
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day is lost.
 That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first seconds
@@ -366,7 +368,8 @@ lever at the same price a point comes first. You can afford it when its price an
 your balance (the day's income comes in as the day goes), and a day of its tokens within what is left and a day's
 income. Its button pulls what it can and opens the shop row of a part you buy. If nothing you can afford brings it
 inside, the panel names what comes closest. A change made on the bench shows as "With today's changes: about day N",
-measured against the desk the bench opened with (`ui/bench/levers.ts`).
+measured against the desk the day's bench opened with, which a reload keeps (`ui/bench/levers.ts`,
+`ui/bench/opening.ts`).
 
 More workers make results faster and cost more for each point. (user, 2026-12-14) "if you use more like large agent
 workflows then you can get more results at the cost of less efficiency: faster results, less efficiency." A cap limits

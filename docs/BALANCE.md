@@ -1323,6 +1323,12 @@ Before (`build-teach-w3g`), the forecast read the last stream day alone, and one
 day 107. `ui/bench/pace.season.test.ts` plays 8 seasons of `average` and checks both claims: no false "past", and the
 pool's mean.
 
+Live, the rest of the day runs at the bench's pace times today's changes to the desk (`ui/bench/opening.ts`), so the
+top bar starts the stream where the bench's "With today's changes" left off. On the hand-played day-3 save after the
+advised lever (a second terminal and Fast, the bench said about day 13), the top bar read day 13 at the first second and
+10 to 12 through the day, and the summary said day 12 (2026-12-18, `fix-teach-w3g-r2`, `f2-topbar.mjs`). Before, it read
+day 39 in red at the first second, 21 at two minutes and 13 only at five.
+
 The advice under a forecast past the season (`ui/bench/levers.ts`) was checked the same day with the `careful` profile:
 two default days, then the advice pulled on day 3's bench, then one more day
 (`.drafts/streamer/notes/fix-teach-w3g-r1/careful-lever.ts`). On seeds 1 to 48, 47 runs read inside the season on day
