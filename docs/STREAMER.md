@@ -421,7 +421,7 @@ pure core, the browser code around it, and a fake.
 
 | Folder | What is there |
 |---|---|
-| `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day; each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
+| `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the grid, frame and windows, `windows/<kind>/body.tsx` each window's body, `live/` the top bar, `bench/` the bench and its sections, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | The driving engine of VIBESLOP's builds, its WebGL renderer, the build ladder (`ladder.ts`), the named bugs (`bugs.ts`) and the bots that drive it. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
@@ -471,7 +471,8 @@ In the browser, `window.streamer` drives the running game:
 | `streamer.senses.say(text)` | With `?speech=fake`, the fake recognizer hears `text`. |
 | `streamer.senses.status()` | Each sense's phase and the sentence it shows. |
 
-`window.streamerAudio` controls the sound and `window.streamerAudioCheck()` runs the offline level check.
+For scripts, `window.streamerAudio` plays a cue, mutes and reads the sound's levels. On the sound bench
+(`?game=streamer&only=ui-audio`), `window.streamerAudioCheck()` runs the offline level check.
 
 ### Extension points
 
@@ -625,6 +626,7 @@ The decisions and where they are kept:
 | Only a big expression counts. | `sim/systems/senses/tuning.ts`, `senses/camera/expression.ts` |
 | Shout-outs are generous. | `sim/systems/chat/match.ts`, `sim/systems/chat/tuning.ts` |
 | Rainbow names are sayable. | `content/chat.ts`, `content/rainbowHeard.ts`, `ui/senses/bench/names.ts` |
+| Claude Auto-Spin is an upgrade. | `content/screens.ts`, `sim/systems/gacha/index.ts` |
 | Bigger agent workflows: faster results, less efficiency. | `sim/systems/agents/tuning.ts` |
 | A lot of money. | `sim/systems/money/tuning.ts` |
 
