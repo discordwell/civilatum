@@ -435,8 +435,8 @@ What the microphone and camera capture is processed in your browser, and nothing
     the last ten seconds, how long you have been quiet, the two-track combo, the day's seconds of talk, of dead air
     and of two-track talk with its longest silence, and the run's best day of two-track talk.
   - From speech: when it last heard words and an exclamation. The words recognized stay in the page for a few
-    seconds while the stream runs, for the shout-outs and the guests to match, and go when it ends or pauses. No save
-    holds them.
+    seconds while the stream runs, for the shout-outs and the guests to match, and go when it ends or pauses. Words
+    heard while it is paused are not taken at all. No save holds them.
   - From the camera: its latest mood, how big it was and when, whether and since when that mood has been big, the
     face shown now and in the last half minute, how long the face has been neutral, and whether the gear check has
     seen your big excited and angry faces since the camera last calibrated.

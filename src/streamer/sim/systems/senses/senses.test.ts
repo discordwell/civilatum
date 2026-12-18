@@ -387,4 +387,22 @@ describe('the words heard', () => {
     hear(s)
     expect(heardMatch(s, 'quietwaffle', 1)).toBe(true) // live, they count as before
   })
+
+  // Regression (verify-playfix-w3g-r1): words said during a pause, and late results of words said before it, went
+  // straight back into the state and out to the stream: "that is a bug" said 6 s into a paused playtest filed its bugs.
+  it('are not taken while the stream is paused, nor anything else the player does live', () => {
+    const s = live('speech')
+    act(s, { type: 'clock/pause', paused: true })
+    s.outbox = []
+    hear(s)
+    act(s, { type: 'stream/emote', expr: 'happy' })
+    act(s, { type: 'stream/say', keys: 12 })
+    expect(s.senses.heard).toEqual([])
+    expect(s.outbox.map((e) => e.type)).not.toContain('stream/words')
+    expect(s.senses.hold.until).toBeLessThanOrEqual(s.clock.sec)
+    expect(s.senses.say.chars).toBe(0)
+    act(s, { type: 'clock/pause', paused: false })
+    hear(s)
+    expect(heardMatch(s, 'quietwaffle', 1)).toBe(true)
+  })
 })

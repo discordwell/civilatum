@@ -124,7 +124,9 @@ export const sensesSystem: System = {
       if (a.sense === 'camera') v.gear = { excited: false, angry: false }
       emit(s, { type: 'stream/calibrating', sense: a.sense })
     }
-    if (s.clock.phase !== 'live') return true
+    // A paused stream takes no play, as Overlock and Gacha Gamblor take none (verify-playfix-w3g-r1: words said in a
+    // pause went back into `heard` and filed a playtest's bugs, and STREAMER.md says the words go when it pauses).
+    if (s.clock.phase !== 'live' || s.clock.paused) return true
     switch (a.type) {
       case 'stream/voice': {
         const yelled = a.yell && !(v.voice.yell && now - v.voice.at <= SENSES.voiceStaleSec)
