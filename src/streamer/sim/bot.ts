@@ -18,10 +18,9 @@ import type { EndReason } from './systems/clock/types'
 import type { PaneId, Source } from './systems/desk/types'
 import type { Expr } from './systems/senses/types'
 import { handsOnGame, handsPlaying } from './systems/senses'
-import { owns } from './systems/upgrades'
 import { nextBuy } from './systems/upgrades/bot'
 import type { ShopPolicy } from './systems/upgrades/bot'
-import { betsOpen } from './systems/gacha'
+import { autoSpins, betsOpen } from './systems/gacha'
 import { incomeRate } from './systems/money'
 import { SLOT_TABLE } from '../gacha/engine'
 import { CLOCK } from './systems/clock'
@@ -279,7 +278,9 @@ function betFor(s: GameState, bot: Bot): number {
  * hands are a sketch: it clicks the machine while it types or drives a playtest, which a person cannot (tidysim-w3f
  * tried without: the keys and average streams died by day 7 and the best lost its channel, a machine left idle on
  * stream costing more than an empty frame, so the stream's tuning rests on it). One that owns Claude Auto-Spin plays
- * it as a person would: while it types a prompt or drives a playtest it leaves the machine to Claude.
+ * it as a person would: while it types a prompt or drives a playtest it leaves the machine to Claude, but only while
+ * Claude spins it. Regression (play-w3f): under Auto-Spin's floor (GACHA.autoFloor) Claude does not spin, and the keys
+ * bot, broke on day 6 with $900, left the machine idle on stream while it typed and lost three streams in a row.
  */
 function hands(s: GameState, bot: Bot): Action[] {
   const p = bot.profile
@@ -290,7 +291,7 @@ function hands(s: GameState, bot: Bot): Action[] {
     const bet = betFor(s, bot)
     if (bet !== s.gacha.bet) out.push({ type: 'gacha/bet', bet })
   }
-  const busy = owns(s, 'autoSpin') && (bot.coder.typing !== null || bot.coder.play !== null)
+  const busy = autoSpins(s) && (bot.coder.typing !== null || bot.coder.play !== null)
   if (p.spin > 0 && s.audience.share.gacha > 0 && now >= bot.nextSpin && !busy) {
     bot.nextSpin = now + randRange(bot.dice, 0.8, 1.2) / p.spin
     out.push({ type: 'gacha/spin', count: 1 }) // a broke click is refused

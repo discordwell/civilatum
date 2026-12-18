@@ -2,9 +2,9 @@
 // of streaming, the audience is brutal, and code on stream is novel at first and wears off.
 import { describe, expect, it } from 'vitest'
 import { TIERS } from '../builds'
-import { PROFILES, makeBot, playDay } from './bot'
+import { PROFILES, botActions, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
-import { createGame, dispatch } from './core'
+import { createGame, dispatch, step } from './core'
 import { fixtureState } from './fixtures'
 import { UNLOCKS, gauges, unlockStatus } from './systems/agents'
 import { moneyHolds } from './systems/agents/bot'
@@ -182,6 +182,31 @@ describe("the owner's intent", () => {
     for (const h of held) expect(h).toBeGreaterThan(0.7)
     expect(held.reduce((a, b) => a + b, 0) / held.length).toBeGreaterThan(0.85)
   }, 120_000)
+
+  // (user, 2026-12-14) "So playing Overlock is like your recovery mode because if you're playing and you're engaging
+  // and you're responding, you still have to talk and respond to people in the chat." Regression (play-w3f): from a
+  // broke day-6 state ($899, Claude Auto-Spin owned), the keys bot left an idle Gacha Gamblor on stream, its streams
+  // died three days running and it lost the channel. Under Auto-Spin's floor Claude does not spin, and the bot left the
+  // machine to Claude while it typed. It clicks the machine itself then, and plays Overlock once it cannot pay a ball.
+  it('a bot that owns Auto-Spin spins by hand while it types if Claude cannot, and plays Overlock once broke', () => {
+    const s = fixtureState('bench', 4)
+    s.mods.owned.push('autoSpin')
+    dispatch(s, { type: 'desk/show', pane: 'gacha' })
+    dispatch(s, { type: 'clock/goLive' })
+    step(s) // the machine's share of the frame is the audience's, read each tick
+    const bot = makeBot(PROFILES.keys, 4)
+    const spinsWhileTyping = (balance: number): boolean => {
+      s.money.balance = balance
+      bot.coder.typing = { term: 1, steer: false }
+      bot.nextSpin = 0
+      return botActions(s, bot).some((a) => a.type === 'gacha/spin')
+    }
+    expect(spinsWhileTyping(GACHA.autoFloor - 100)).toBe(true) // Claude cannot spin: the hands do
+    expect(spinsWhileTyping(GACHA.autoFloor + 5_000)).toBe(false) // Claude spins it
+    s.money.balance = GACHA.bets[0]! - 1 // not one ball
+    bot.nextLook = 0
+    expect(botActions(s, bot)).toContainEqual({ type: 'desk/show', pane: 'overlock' })
+  })
 
   // (user, 2026-12-14) "Gacha Gamblor costs money." "Every time you can click a lot to be entertaining but it's more
   // expensive." Regression (play-w3d): the bot that never codes kept the $20 bet all season, so the machine cost it
