@@ -1348,6 +1348,15 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   (`MONEY.donoPower`), so that the weakest streams live on what they earn on stream. Mail's share of a season's income
   is now 10% to 32% for every profile.
 
+- **Money binds** (2026-12-18, `build-money-w3g`). Over 8 seeds the seconds a job waited for money were 0 on every
+  day for the best, expert, keys and average players: their hands, terminals and worker cap built less than their
+  money could buy. A worker makes half as many points again (`AGENTS.pointsPerSec`) and a worker-second costs more
+  (`AGENTS.workerSec`), so the same hands could spend half as much again a second while a point costs about the same.
+  A profile that keeps money in hand on the bench now keeps it live too (`CodeStyle.reserve`). From day 2 until it
+  publishes, money holds back the expert on 30 of 30 such days, the keys player on 37 of 43 and the average one on 73
+  of 74 (seeds 1 to 6), where it held back the keys player on at most half and the expert on few. The careful player
+  now publishes, on days 17 and 18.
+
 ### Balance tests
 
 A test that bounds one seed's outcome fails whenever another change reshuffles the dice. Assert the direction on every

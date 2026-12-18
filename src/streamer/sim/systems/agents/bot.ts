@@ -43,6 +43,11 @@ export interface CodeStyle {
    * both whatever the money says, and the terminals turn it down.
    */
   thrift?: number
+  /**
+   * With thrift: seconds of today's income it keeps in hand, live as on the bench, before it pays for fast mode or its
+   * biggest swarm. Playing the money safe once money is the limit (build-money-w3g): a reserve is money not building.
+   */
+  reserve?: number
   playtest: boolean
   /** Seconds it waits after a playtest before the next one; without it, 20 (a breath, a look at chat). */
   playGap?: number
@@ -111,7 +116,8 @@ export function benchCode(s: GameState, style: CodeStyle): Action[] {
 function affords(s: GameState, style: CodeStyle, perSec: number): boolean {
   if (style.thrift === undefined) return true
   const sec = Math.min(style.thrift, CLOCK.liveSec - s.clock.sec)
-  return s.money.balance + s.money.credit >= sec * Math.max(0, perSec - incomeRate(s))
+  const kept = (style.reserve ?? 0) * incomeRate(s)
+  return s.money.balance + s.money.credit - kept >= sec * Math.max(0, perSec - incomeRate(s))
 }
 
 /**

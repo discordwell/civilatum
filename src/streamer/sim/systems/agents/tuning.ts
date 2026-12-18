@@ -19,8 +19,13 @@ export const AGENTS = {
    * is slow, so speed comes from more workers (swarms, the worker cap, fast mode), and workers cost money. Tuned with
    * scripts/balance/streamer-season.ts so that a player who keeps two terminals of COOK IT, as the average keyboard
    * player does, publishes around day 13 to 14, and the players with the money to run swarms much sooner.
+   * 1.5 since build-money-w3g (2026-12-18), with workerSec raised more: (user, 2026-12-14) "money is your primary
+   * limit". At 1 an engaged player's hands, terminals and worker cap made fewer points than its money could buy (the
+   * season script's seconds waiting for money were 0 on every day for best, expert, keys and average); now the same
+   * hands could build half as much again, and what holds the expert, keys and average players back on most days is
+   * what they can pay for.
    */
-  pointsPerSec: 1,
+  pointsPerSec: 1.5,
   /**
    * A new project goes fast: nothing to read yet. Until the first playable build (CAR GAME (1), 300 points) points
    * count this many times (jobs.ts greenfield). (user, 2026-12-14) "you are going to have to make the partial games
@@ -126,8 +131,11 @@ export const AGENTS = {
    * $12 since fast mode went from 2x the price a point to 1.25x (tidysim-w3f, 2026-12-17): at $8 the players who run
    * fast mode bought 1.6 times the points with the same money (the best published on day 5, the weak streamer on day
    * 14); at $11 the weak streamer still finished on 11 seeds of 16, and at $12.50 on none.
+   * $19 since build-money-w3g (2026-12-18), with a point 1.5 times a worker-second: a point costs 5% more and an
+   * engaged player can spend half as much again a second, so money, not the hands or the cap, limits the expert, keys
+   * and average players on most days from day 2 (the season script's `bound`), at the paces they had.
    */
-  workerSec: 12,
+  workerSec: 19,
   /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
   overhead: 1.1,
   /**

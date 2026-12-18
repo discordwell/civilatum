@@ -7,6 +7,7 @@ import type { BotProfile } from './bot'
 import { createGame, dispatch } from './core'
 import { fixtureState } from './fixtures'
 import { UNLOCKS, gauges, unlockStatus } from './systems/agents'
+import { moneyHolds } from './systems/agents/bot'
 import { presetHarness } from './systems/agents/cards'
 import type { CardKind } from './systems/agents/types'
 import { CLOCK, paceOf } from './systems/clock'
@@ -212,17 +213,39 @@ describe("the owner's intent", () => {
       let refused = 0
       let income = 0
       let mail = 0
+      const held: number[] = [] // each day's share of the stream in which money held the build back
       for (let d = 0; d < days && (s.clock.phase === 'bench' || s.clock.phase === 'summary'); d++) {
+        let ticks = 0
+        let holds = 0
         playDay(s, bot, (x) => {
           for (const ev of x.outbox) if (ev.type === 'agents/refused' && ev.cost !== undefined) refused++
           x.outbox.length = 0
+          ticks++
+          if (moneyHolds(x, bot.coder)) holds++
         })
+        held.push(holds / ticks)
         const m = s.money.today.income
         const credit = s.inbox.today.credit
         income += m.subs + m.donations + m.gifts + m.payouts + m.sponsors + credit
         mail += m.payouts + m.sponsors + credit
       }
-      return { s, refused, mail: mail / income }
+      // Days 2 until it published (the season script's `bound`): on which money held it back a quarter of the stream.
+      const building = held.slice(1, s.clock.phase === 'won' ? s.clock.score!.day - 1 : undefined)
+      const bound = [building.filter((h) => h >= 0.25).length, building.length] as const
+      return { s, refused, mail: mail / income, bound }
+    }
+    // (user, 2026-12-14) "money is your primary limit". Regression (play-w3f): over 8 seeds the seconds a job waited
+    // for money were 0 on every day for the best, expert, keys and average players. From day 2 until they publish,
+    // money is now what holds back the expert, keys and average players' build on most days: a job waits for it, or
+    // they hold back from fast mode or their biggest swarm because the balance cannot carry it. Over seeds 1-6
+    // (build-money-w3g) that was 30 of 30 such days for the expert, 37 of 43 for the keys player and 73 of 74 for the
+    // average one; before, 0 to 4 of 8 for the keys player and 0 to 3 of 5 for the expert.
+    const bound: Record<string, [number, number]> = {}
+    const binds = (name: string, run: { bound: readonly [number, number] }): void => {
+      expect(run.bound[0], `${name}: money held back no day`).toBeGreaterThan(0)
+      const b = (bound[name] ??= [0, 0])
+      b[0] += run.bound[0]
+      b[1] += run.bound[1]
     }
     // Regression (verify-economy-w3e-r1): this was checked on seed 1 only. On the verifier's seeds, 7 to 11, the best
     // was Early on 2 and the expert on seed 10, ahead of it. The best now finishes building late on day 5 and plays
@@ -235,10 +258,11 @@ describe("the owner's intent", () => {
       return paceOf(best.clock.score!.day) === 'early'
     })
     expect(early.length).toBeGreaterThanOrEqual(4)
-    for (const seed of [1, 10]) {
-      const expert = season(PROFILES.expert, seed, CLOCK.lastDay).s
-      expect(expert.clock.phase).toBe('won')
-      expect(paceOf(expert.clock.score!.day), `expert, seed ${seed}`).toBe('onTime')
+    for (const [name, seed] of [['expert', 1], ['expert', 10], ['keys', 1], ['keys', 2]] as const) {
+      const run = season(PROFILES[name], seed, CLOCK.lastDay)
+      expect(run.s.clock.phase).toBe('won')
+      expect(paceOf(run.s.clock.score!.day), `${name}, seed ${seed}`).toBe('onTime')
+      binds(name, run)
     }
     // The economy brief: "an average keys-only player publishes around days 13 to 18".
     const avg = season(PROFILES.average, 1, CLOCK.lastDay)
@@ -246,6 +270,8 @@ describe("the owner's intent", () => {
     expect(average.clock.phase).toBe('won')
     expect(average.clock.score!.day).toBeGreaterThanOrEqual(13)
     expect(average.clock.score!.day).toBeLessThanOrEqual(18)
+    binds('average', avg)
+    for (const [name, [days, of]] of Object.entries(bound)) expect(days / of, name).toBeGreaterThan(0.5)
     // "may not finish by day 20": since a swarm no longer waits for days behind the other terminals, it finishes on
     // day 19 or 20 on about half the seeds and not at all on the rest.
     const weak = season(PROFILES.weak, 1, CLOCK.lastDay)
