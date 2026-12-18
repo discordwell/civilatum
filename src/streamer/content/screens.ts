@@ -125,6 +125,14 @@ export const PUBLISH_TEXT = {
 } as const
 
 /**
+ * Under "Go live with" when the desk is in none of the layouts: going live keeps the desk as it is (play-first10: day 2
+ * opened on yesterday's hand-made desk while the bench lit layout 1).
+ */
+export const LAYOUT_TEXT = {
+  none: 'You go live with the desk as you left it. 1 to 4 picks a layout.',
+} as const
+
+/**
  * Under "Go live with" when the layout puts Gacha Gamblor on stream and the money cannot run it (play-w3f: a broke
  * player's Gacha layout went live idle, and nothing said money was why or that Overlock is free).
  */

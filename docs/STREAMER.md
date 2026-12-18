@@ -41,6 +41,8 @@ A run is a season of up to 20 stream days. Each day has three phases.
    run is heading (see "The pace" below), and yesterday's peak, receipt and playtests. The rail on the right holds the
    layout to go live with, the terminals, the gear check and the shop, and the bar at its foot jumps to each:
    **Terminals** (the layout and the terminals), **Gear check** and **Shop**. **Go live** (Enter) starts the stream.
+   Going live keeps the desk as it is, so "Go live with" lights the layout the desk is in. A desk rearranged during the
+   last stream is in none: none is lit, a line says the stream opens with the desk as you left it, and 1 to 4 pick one.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, start a new run, or
@@ -74,7 +76,7 @@ that was running. Your microphone and camera stay off until you turn them on aga
 
 **Starting over and switching games.** While a run is saved, the front screen's Streamer Mode card says "Continue
 day N", and Enter continues it. **New run** under the card (N), on the pause card and in the bench's menu (⋯ beside
-the day) asks once, "Lose day N?", in the same words everywhere: **Start over** (Enter) discards the run and opens day
+the day; Esc or a click outside closes it) asks once, "Lose day N?", in the same words everywhere: **Start over** (Enter) discards the run and opens day
 1's bench, and **Keep it** (Esc) closes the question. The pause card and the bench's menu also link back to the front
 screen, "‹ Legends of Vibe Coding". Your run is saved as it would be for a closed tab.
 

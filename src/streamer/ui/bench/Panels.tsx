@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
-import { DAY_RECEIPT, LEVER_TEXT, PACE_TEXT } from '../../content/screens'
+import { DAY_RECEIPT, LAYOUT_TEXT, LEVER_TEXT, PACE_TEXT } from '../../content/screens'
 import { STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
@@ -21,7 +21,7 @@ import { advice, capLine, idleGachaLines, leverLine, setupOf, termsLine, todayLi
 import type { Lever, Setup } from './levers'
 import { forecast, paceDayLine, paceWordText, seasonLine } from './pace'
 import type { BenchSection } from './sections'
-import { CARD_ORDER, cardStatus, goals, jobTime, showTerminals, terminalsLeftOut, terminalsTo } from './view'
+import { CARD_ORDER, cardStatus, goals, jobTime, layoutNow, showTerminals, terminalsLeftOut, terminalsTo } from './view'
 
 const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
 const fillIn = (t: string, v: Record<string, string | number>): string =>
@@ -403,6 +403,7 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
   const terms = s.agents.terminals
   const idleTerm = [...terms].reverse().find((t) => !t.job && !t.auto)
   const idle = idleGachaLines(s)
+  const now = layoutNow(s)
   return (
     <aside className="bn-rail">
       <div className="bn-rail-scroll">
@@ -415,7 +416,7 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
               {s.desk.presets.map((layout, i) => (
                 <button
                   key={i}
-                  className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
+                  className={`bn-layout${now === i ? ' on' : ''}`}
                   onClick={() => pickOnBench(i as PresetSlot)}
                   disabled={!layout}
                 >
@@ -424,6 +425,7 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
                 </button>
               ))}
             </div>
+            {now === null && <p className="bn-layout-none">{LAYOUT_TEXT.none}</p>}
             {idle && (
               <p className="bn-idle-gacha" role="status">
                 {idle[0]} <b>{idle[1]}</b>

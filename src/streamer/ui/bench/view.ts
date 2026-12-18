@@ -7,7 +7,8 @@ import { AGENTS, STRAPS, cardNotes, compile, unlockStatus, workSec } from '../..
 import type { Gauges } from '../../sim/systems/agents/measure'
 import type { CardKind, Harness, SlotCard, Stage } from '../../sim/systems/agents/types'
 import { complete, featureOpen, riskWord, starsOf } from '../../sim/systems/build'
-import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
+import { applyDeskAction } from '../../sim/systems/desk/layout'
+import type { DeskAction, DeskLayout, DeskState, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { Action, GameState } from '../../sim/types'
 
 /** Every card, in the binder's order: the ones a strap's sleeves take, then the head ring's. */
@@ -190,6 +191,34 @@ export function showTerminals(s: GameState, panes: readonly PaneId[]): Action[] 
   // keys with it; keys that were in another window go back there.
   const away = !into.tabs.includes(d.focus)
   return away ? [...tabs, { type: 'desk/focus', pane: d.focus }] : tabs
+}
+
+/** Where every window is and what it shows, whatever its id or stacking: what a viewer and the player see. */
+const placesOf = (d: DeskState): string =>
+  JSON.stringify([
+    d.frame,
+    d.windows
+      .map((w) => [w.tabs.join(), w.active, w.rect, w.minimized])
+      .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+  ])
+
+/**
+ * The layout the desk is in now, as a press of its key on the bench leaves it (the layout, then the terminals it
+ * leaves out brought into view): null when the desk is in none of them. Going live keeps the desk as it is, so this is
+ * the layout the stream opens with (play-first10: all three sessions opened day 2 on yesterday's hand-made desk while
+ * "Go live with" lit desk.lastPreset, the last layout picked). Each layout is tried on a copy of the desk.
+ */
+export function layoutNow(s: GameState): PresetSlot | null {
+  const now = placesOf(s.desk)
+  for (const [i, layout] of s.desk.presets.entries()) {
+    if (!layout) continue
+    const desk = structuredClone(s.desk)
+    if (applyDeskAction(desk, { type: 'desk/preset', slot: i as PresetSlot }) !== null) continue
+    const tried = { ...s, desk }
+    for (const a of showTerminals(tried, terminalsLeftOut(tried, layout))) applyDeskAction(desk, a as DeskAction)
+    if (placesOf(desk) === now) return i as PresetSlot
+  }
+  return null
 }
 
 /** The terminals a layout does not name: the desk put them where it found room, or minimized them. */

@@ -392,6 +392,13 @@
   pointer-events: none;
 }
 /* A Gacha layout the money cannot run (play-w3f): why, and that Overlock is free. */
+/* No layout lit: the desk goes live as it was left. */
+.bn-layout-none {
+  margin-top: 8px;
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  line-height: 1.4;
+}
 .bn-idle-gacha {
   margin-top: 10px;
   padding-left: 10px;
