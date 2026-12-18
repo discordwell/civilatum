@@ -10,10 +10,13 @@ import type { Action, GameState } from '../../types'
 import { TICK_SEC } from '../../types'
 import { bugsOf, complete, publishable } from '../build'
 import { buildOfTier } from '../../../builds'
-import { RAW } from './cards'
-import { harnessOf, showingTurn, ticketFor } from './jobs'
-import { AGENTS } from './tuning'
-import type { Form, SpellWord, Terminal } from './types'
+import { CLOCK } from '../clock'
+import { incomeRate } from '../money'
+import { workerCap } from '../upgrades'
+import { RAW, peakAgents } from './cards'
+import { burnRate, harnessBurn, harnessOf, heldAgents, showingTurn, ticketFor } from './jobs'
+import { AGENTS, STRAPS } from './tuning'
+import type { Form, SlotCard, SpellWord, Terminal } from './types'
 
 /** How a bot codes. A profile without one never touches the terminals. */
 export interface CodeStyle {
@@ -27,8 +30,22 @@ export interface CodeStyle {
   permSec: number // how long it takes to answer a permission prompt
   permRight: number // how often it answers one right
   spells: 'raw' | 'best' | SpellWord // the chip: raw, the best for the ticket, or one spell's harness
-  fast: boolean
+  fast: boolean // it wants fast mode
+  /** With 'best': it runs its biggest swarm (CRANK IT, once it owns a Swarm) whenever the money allows. */
+  big?: boolean
+  /** With a Conductor bought: COOK IT and its swarm wear the head ring, and those terminals prompt themselves. */
+  conduct?: boolean
+  /** Its swarm harness gets a Planner before the swarms and a Tester after the builder, as the sleeves allow. */
+  careful?: boolean
+  /**
+   * How it treats money: fast mode and its biggest harness only while the balance, with this many seconds of today's
+   * income, covers this many seconds of what they would burn. Without it, it never looks at the balance: it asks for
+   * both whatever the money says, and the terminals turn it down.
+   */
+  thrift?: number
   playtest: boolean
+  /** Seconds it waits after a playtest before the next one; without it, 20 (a breath, a look at chat). */
+  playGap?: number
   publish: boolean
 }
 
@@ -55,19 +72,73 @@ export const makeCoder = (): Coder => ({
   sentAt: {},
 })
 
-/** Before a stream: open its terminals, fill each harness from its spell's preset, set shouts or rambles. */
+/**
+ * Before a stream: open its terminals, fill each harness from its spell's preset with the cards it owns now, set
+ * shouts or rambles. A big spender's second harness is CRANK IT once it owns a Swarm; a conducting one puts the
+ * Conductor on COOK IT and that swarm.
+ */
 export function benchCode(s: GameState, style: CodeStyle): Action[] {
   const a = s.agents
   const out: Action[] = []
   for (let n = a.terminals.length; n < style.terminals; n++) out.push({ type: 'agents/open' })
-  a.harnesses.forEach((h, i) => out.push({ type: 'agents/spell', harness: i + 1, spell: h.spell, preset: true }))
+  a.harnesses.forEach((h, i) => {
+    const spell: SpellWord = i === 1 && style.big && a.cards.includes('swarm') ? 'CRANK IT' : h.spell
+    out.push({ type: 'agents/spell', harness: i + 1, spell, preset: true })
+  })
+  if (style.careful && style.big && a.harnesses.length >= 2) out.push(...carefulSwarm(s))
+  // The ring goes on the harnesses it builds with (COOK IT and its swarm); FIX IT stays a prompt of its own.
+  const ring = STRAPS[a.strap].head && a.cards.includes('conductor')
+  if (style.conduct && ring)
+    a.harnesses.slice(0, 2).forEach((_, i) => out.push({ type: 'agents/head', harness: i + 1, on: true }))
   for (const t of a.terminals) {
     if (t.form !== style.form) out.push({ type: 'agents/form', term: t.id, form: style.form })
   }
   return out
 }
 
-/** The chip it would use for a terminal's next job. */
+/**
+ * Whether a burn of `perSec` can be kept up for `thrift` seconds, or to midnight if that is sooner: the balance and
+ * that long of income cover it. Late in a stream it spends what it has; nothing runs overnight.
+ */
+function affords(s: GameState, style: CodeStyle, perSec: number): boolean {
+  if (style.thrift === undefined) return true
+  const sec = Math.min(style.thrift, CLOCK.liveSec - s.clock.sec)
+  return s.money.balance + s.money.credit >= sec * Math.max(0, perSec - incomeRate(s))
+}
+
+/**
+ * The swarm harness made careful: a Planner, two Swarms, the Builder, a Tester, cut to the strap's sleeves from the
+ * least needed (the Tester, then the Planner, then a Swarm). Nine builders only while they are at most half the worker
+ * cap: wider, the stage waits for the other terminals' agents and holds them all up behind it. Slots it does not own
+ * the card for are left as the preset filled them.
+ */
+function carefulSwarm(s: GameState): Action[] {
+  const a = s.agents
+  const n = STRAPS[a.strap].slots
+  const nine = AGENTS.swarmN ** 2 <= workerCap(s) / 2
+  const order: SlotCard[] = ['planner', ...(nine ? ['swarm' as const] : []), 'swarm', 'builder', 'tester']
+  const want = order.filter((c) => a.cards.includes(c))
+  for (const drop of ['tester', 'planner', 'swarm'] as const) {
+    if (want.length <= n) break
+    const i = want.lastIndexOf(drop)
+    if (i >= 0) want.splice(i, 1)
+  }
+  if (!want.includes('builder')) return []
+  const slots = [...want, ...Array<SlotCard | null>(n).fill(null)].slice(0, n)
+  return slots.map((card, slot) => ({ type: 'agents/slot', harness: 2, slot, card }))
+}
+
+/** Fast mode, if it wants it and can keep every running job and one more of its biggest harness going in it. */
+function wantsFast(s: GameState, style: CodeStyle): boolean {
+  if (!style.fast) return false
+  const running = s.agents.terminals.reduce((x, t) => x + (t.job ? burnRate(s, t.job, Math.max(1, t.job.held)) : 0), 0)
+  const fastNow = running * (s.agents.fast ? 1 : AGENTS.fastCost)
+  const biggest = Math.max(0, ...s.agents.harnesses.map((h) => harnessBurn(s, h, true)))
+  // A little slack either way, so the switch does not flap at the line.
+  return affords(s, { ...style, thrift: style.thrift && style.thrift * (s.agents.fast ? 0.7 : 1) }, fastNow + biggest)
+}
+
+/** The chip for a terminal's next job: FIX IT for known bugs, its biggest swarm while it can pay, else COOK IT. */
 function chipFor(s: GameState, t: Terminal, style: CodeStyle): number {
   const hs = s.agents.harnesses
   if (style.spells === 'raw') return 0
@@ -78,6 +149,12 @@ function chipFor(s: GameState, t: Terminal, style: CodeStyle): number {
   const f = ticketFor(s, t)
   const fix = f !== null && bugsOf(s, f, 'known').length > 0 ? hs.findIndex((h) => h.spell === 'FIX IT') : -1
   if (fix >= 0) return fix + 1
+  // The swarm only while the worker cap has room for it now: a stage that cannot get its agents waits, burning nothing
+  // and building nothing, while a smaller harness would have started.
+  const crank = hs.findIndex((h) => h.spell === 'CRANK IT')
+  const room = workerCap(s) - heldAgents(s) >= Math.min(peakAgents(hs[crank] ?? RAW), workerCap(s))
+  const pays = crank >= 0 && affords(s, style, s.agents.burn.perSec + harnessBurn(s, hs[crank]!))
+  if (style.big && room && pays) return crank + 1
   const cook = hs.findIndex((h) => h.spell === 'COOK IT')
   return cook >= 0 ? cook + 1 : hs.length > 0 ? 1 : 0
 }
@@ -108,7 +185,8 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
   const a = s.agents
   const now = s.clock.sec
   const out: Action[] = []
-  if (a.fast !== style.fast) out.push({ type: 'agents/fast', on: style.fast })
+  const fast = wantsFast(s, style)
+  if (a.fast !== fast) out.push({ type: 'agents/fast', on: fast })
 
   // Permission prompts: it reads the command, and after a while says yes to the safe ones (mostly).
   for (const t of a.terminals) {
@@ -140,7 +218,7 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
     return out
   }
   if (style.publish && publishable(s)) return [...out, { type: 'build/publish' }]
-  if (style.playtest && wantsPlaytest(s, c)) {
+  if (style.playtest && wantsPlaytest(s, c, style.playGap ?? 20)) {
     out.push({ type: 'build/playtest' })
     return out
   }
@@ -197,9 +275,11 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
  * It plays the build when there is something to see: a tier it has not played, or a finished feature to stamp once
  * every bug it filed is fixed (a known blocker would only stop the run again).
  */
-function wantsPlaytest(s: GameState, c: Coder): boolean {
+function wantsPlaytest(s: GameState, c: Coder, gap: number): boolean {
   const b = s.build
-  if (b.playtest || s.clock.sec - c.lastPlay < 20 || b.points <= 0) return false
+  if (b.playtest || s.clock.sec - c.lastPlay < gap || b.points <= 0) return false
+  // A playtest the stream ends before it is over files nothing: with too little of the day left, it waits.
+  if (CLOCK.liveSec - s.clock.sec < buildOfTier(b.tier).seconds + 10) return false
   if (!b.played.includes(b.tier) && b.tier >= 1) return true
   const fs = buildOfTier(b.tier).features
   if (fs.some((f) => bugsOf(s, f, 'known').length > 0)) return false

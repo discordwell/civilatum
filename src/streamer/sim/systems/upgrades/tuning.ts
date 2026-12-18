@@ -1,26 +1,27 @@
+import { GACHA } from '../gacha/tuning'
 import type { UpgradeId } from './types'
 
 /**
  * The shop's catalogue (economy.md's first version). The worker cap ladder is 4, 8, 16, 32 (SPEC section 10): a run
- * starts at 4 and buys each rung in turn, at economy.md's prices for those rungs.
+ * starts at 4 and buys each rung in turn. Prices raised with the tokens (build-economy-w3e, 2026-12-16; they were
+ * $8,000, $8,000, $20,000, $40,000 and $10,000): the rungs are what lets money buy speed, so the best profile buys 8
+ * on day 2 and 16 by day 4 to 6 out of a hot stream's $60,000 to $160,000 a day, and the average player its 8 on day
+ * 6 or 7 (scripts/balance/streamer-season.ts).
  */
 export const UPGRADES: Record<UpgradeId, { price: number; after?: UpgradeId; workers?: number }> = {
-  autoSpin: { price: 8_000 },
-  workers8: { price: 8_000, workers: 8 },
-  workers16: { price: 20_000, after: 'workers8', workers: 16 },
-  workers32: { price: 40_000, after: 'workers16', workers: 32 },
-  caching: { price: 10_000 },
+  autoSpin: { price: 20_000 },
+  workers8: { price: 15_000, workers: 8 },
+  workers16: { price: 30_000, after: 'workers8', workers: 16 },
+  workers32: { price: 60_000, after: 'workers16', workers: 32 },
+  caching: { price: 25_000 },
 }
 
 export const MODS = {
   /** Agents at once before any rung is bought. */
   baseWorkers: 4,
-  /** Auto-spin: one ball a second at the current bet (SPEC section 10), and none once money is under this. */
-  autoSpinPerSec: 1,
-  autoSpinFloor: 1_000,
   /** Prompt caching: tokens cost this share of their price. */
   cachedPrice: 0.75,
-  /** Gacha Gamblor's bets unlock at these fans, free (economy.md): $20, $100, $500, $2,500. */
-  betFans: [0, 50_000, 80_000, 150_000],
-  bets: [20, 100, 500, 2_500],
+  /** Gacha Gamblor's bets and the fans that open them, free (the shop lists them): Gacha Gamblor's own numbers. */
+  betFans: GACHA.betFans,
+  bets: GACHA.bets,
 }

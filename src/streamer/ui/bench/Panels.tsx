@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
 import { DAY_RECEIPT } from '../../content/screens'
-import { STRAPS, UNLOCKS, compile, gauges, peakAgents, RAW } from '../../sim/systems/agents'
+import { STRAPS, UNLOCKS, compile, gauges, lockLabel, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
 import { TOTAL_POINTS } from '../../sim/systems/build'
@@ -246,7 +246,7 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
                   {`${fmtMoney(u!.price)} in the shop`}
                 </button>
               ) : (
-                <span className="bn-price">{`At ${TIERS[u!.tier]!.title}`}</span>
+                <span className="bn-price">{lockLabel(s, u!.id)}</span>
               )}
             </div>
           )

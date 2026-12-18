@@ -32,6 +32,8 @@ export interface GachaViewProps {
   /** Auto-spin switched on (one ball a second, SPEC 10); leave it out while the upgrade isn't owned: no button. */
   auto?: boolean
   onAuto?: (on: boolean) => void
+  /** The money auto-spin needs before it drops (a floor of its own, or the bet); the bet when left out. */
+  autoNeeds?: number
   /**
    * A press on the board drops a ball. Default true. The desk passes its focus: a click that only brings the window
    * forward never spends (SPEC 10).
@@ -402,9 +404,10 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
 
   const short = (count: number) => wallet !== undefined && wallet < bet * count
   const betIndex = bets ? bets.indexOf(bet) : -1
-  // Auto-spin is on and the money cannot cover the bet: it waits, and says what for (verify:gacha:r1).
-  const starved = auto === true && short(1)
-  const invite = starved ? `Auto-spin waits for ${money(bet)}` : boardSpins ? 'Click to drop a ball' : 'Click to play'
+  // Auto-spin is on and the money is under what it needs: it waits, and says what for (verify:gacha:r1).
+  const autoNeeds = props.autoNeeds ?? bet
+  const starved = auto === true && wallet !== undefined && wallet < autoNeeds
+  const invite = starved ? `Auto-spin waits for ${money(autoNeeds)}` : boardSpins ? 'Click to drop a ball' : 'Click to play'
 
   return (
     <div
@@ -481,7 +484,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         </button>
         {auto !== undefined && (
           <button className={`gg-auto${auto ? ' gg-on' : ''}${starved ? ' gg-short' : ''}`} aria-pressed={auto} {...press(() => props.onAuto?.(!auto))}>
-            Auto{auto && <small>{starved ? `Need ${money(bet)}` : '1/s'}</small>}
+            Auto{auto && <small>{starved ? `Need ${money(autoNeeds)}` : '1/s'}</small>}
           </button>
         )}
       </div>

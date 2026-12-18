@@ -5,7 +5,7 @@
 import { DEAD_ENDINGS, ENDING_SCREEN, RANKS, SEASON_ENDINGS, WON_ENDINGS } from '../../content/screens'
 import type { EndingText, EndingWhen } from '../../content/screens'
 import { AUDIENCE } from '../../sim/systems/audience'
-import { clockLabel, scoreLabel, scoreValue } from '../../sim/systems/clock'
+import { clockLabel, paceOf, scoreLabel, scoreValue } from '../../sim/systems/clock'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { readBest, sensesClass } from '../save'
@@ -17,11 +17,10 @@ import './ending.css'
 
 export type EndingKind = 'early' | 'onTime' | 'late' | 'channel' | 'season'
 
-/** Published by day 4 is early (economy.md's speedrun), from day 11 late; the losses by how the run was lost. */
+/** Published early, on time or late by the clock's lines (CLOCK.earlyBy, lateFrom); the losses by how it was lost. */
 export function endingKind(s: GameState): EndingKind {
   if (s.clock.phase === 'lost') return s.clock.lostBy === 'season' ? 'season' : 'channel'
-  const day = s.clock.score?.day ?? s.clock.day
-  return day <= 4 ? 'early' : day >= 11 ? 'late' : 'onTime'
+  return paceOf(s.clock.score?.day ?? s.clock.day)
 }
 
 /** What the run did that an ending can be about. */

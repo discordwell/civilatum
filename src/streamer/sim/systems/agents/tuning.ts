@@ -6,15 +6,31 @@ import type { StageKind, StrapId } from './types'
  */
 export const AGENTS = {
   // ---- cards (harness.md 3), regular mode ----
-  /** Work seconds each stage takes. */
-  stageSec: { plan: 6, build: 20, test: 6, judge: 5, redo: 10 } as Record<StageKind, number>,
+  /**
+   * Work seconds each stage takes. A build stage was 20 and a redo 10 (build-economy-w3e, 2026-12-16): one prompt now
+   * keeps its workers busy twice as long (a lone builder 40 s regular, 16 s fast), so an expert's terminals are not
+   * waiting on its typing. The play-test (notes/play-w3d) had the expert bot typing-bound with 0.7 of 4 agents busy.
+   */
+  stageSec: { plan: 6, build: 40, test: 6, judge: 5, redo: 20 } as Record<StageKind, number>,
   /** Worker-seconds a second, per agent. */
   rate: { plan: 0.75, build: 1, test: 0.5, judge: 0.75, redo: 1 } as Record<StageKind, number>,
-  /** Build points a second, one builder at prompt power 1. */
-  pointsPerSec: 2.5,
-  /** A Swarm runs the next card as three; two Swarms in a row, nine. Agent i of a swarmed Builder makes 0.6^i. */
+  /**
+   * Build points a second, one builder at prompt power 1. It was 2.5 (build-economy-w3e, 2026-12-16): a single worker
+   * is slow, so speed comes from more workers (swarms, the worker cap, fast mode), and workers cost money. Tuned with
+   * scripts/balance/streamer-season.ts so that a player who keeps two terminals of COOK IT, as the average keyboard
+   * player does, publishes around day 13 to 14, and the players with the money to run swarms much sooner.
+   */
+  pointsPerSec: 1,
+  /**
+   * A Swarm runs the next card as three; two Swarms in a row, nine; three, twenty-seven. n builders make n^0.7 of
+   * one builder's points for n times the money (economy.md's workers^0.7), so agent i adds (i+1)^0.7 - i^0.7: each
+   * worker past the first is worth less, and none is worth nothing. (user, 2026-12-14) "if you use more like large
+   * agent workflows then you can get more results at the cost of less efficiency: faster results, less
+   * efficiency." Regression (build-economy-w3e): it was 0.6^i, so nine builders made 2.5 of one and the 16- and
+   * 32-agent rungs bought almost nothing.
+   */
   swarmN: 3,
-  falloff: 0.6,
+  swarmExp: 0.7,
   swarmBugs: 1.3,
   /** A Builder straight after a Builder is tired: power x0.75, wrong turns x1.3, per Builder before it. */
   tired: 0.75,
@@ -34,6 +50,8 @@ export const AGENTS = {
   polishPower: 0.3,
   /** Known bugs are fixed first: 1.5 work seconds each, shared by the stage's agents. */
   fixSec: 1.5,
+  /** With the whole game built, a build stage is its fixes alone, and at least this long. */
+  fixOnlySec: 2,
 
   // ---- bugs: about a third of harness.md's rates (SPEC 5), since each feature holds only its named bugs ----
   /** Bugs a build point brings, before the Planner and the swarm. harness.md's 0.008, over three. */
@@ -90,8 +108,14 @@ export const AGENTS = {
   slamFadeSec: 20,
 
   // ---- money (economy.md; SPEC 4) ----
-  /** Dollars a worker-second, regular mode. */
-  workerSec: 1.2,
+  /**
+   * Dollars a worker-second, regular mode. It was $1.20 (build-economy-w3e, 2026-12-16), when a day of tokens cost an
+   * expert $1,500 against $27,000 to $118,000 earned. At $8 the best profile spends most of what it earns on tokens
+   * from day 3 and publishes on day 6, the expert on days 7 and 8, a weak streamer cannot keep fast mode or a swarm
+   * going and does not finish (scripts/balance/streamer-season.ts, 3 seeds; notes/build-economy-w3e.md). $6.50 made
+   * the best no faster (its first day is typing and its last is playtests) and the average player a day faster.
+   */
+  workerSec: 8,
   /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
   overhead: 1.1,
   fastSpeed: 2.5,
@@ -109,6 +133,8 @@ export const AGENTS = {
   lineGap: [1.4, 2.8] as [number, number],
   fastLines: 1.6,
   keepLines: 30,
+  /** About the lines a terminal shows at the desk's default size: a working line is not printed while still there. */
+  shownLines: 16,
   idleAskSec: 20,
   /** A stage waiting this long for agents in fast mode is a moment (the PC is screaming). */
   capMomentSec: 5,

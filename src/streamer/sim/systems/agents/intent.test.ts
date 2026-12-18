@@ -33,9 +33,14 @@ function coder(code: Partial<CodeStyle>): BotProfile {
   return { ...PROFILES.expert, name: 'coder', content: 'keep', code: style }
 }
 
-/** Days of shopping done: every card, the Exo Rig, a worker cap, a harness per spell. */
+/**
+ * Days of shopping done: every card, the Exo Rig, a worker cap, a harness per spell, and the money a channel that
+ * bought all that has. (Since tokens cost $8 a worker-second, build-economy-w3e, a nine-agent swarm burns a first
+ * day's $12,000 in under three minutes; these tests compare speed and cost, not whether day 1 can pay.)
+ */
 function equipped(seed: number, spells: SpellWord[], cap: 4 | 8 | 16 | 32 = 16): GameState {
   const s = createGame(seed)
+  s.money.balance = 200_000
   const a = s.agents
   a.cards = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor'] satisfies CardKind[]
   a.strap = 'exo'
@@ -134,7 +139,8 @@ describe("the owner's intent for the code", () => {
     // Bugs still hidden after two streams of each harness, 24 seeds each: a few hundred points a stream bring a
     // handful of bugs, so one stream says little and the pool says it plainly. Six seeds were too few (land-desk-w3e):
     // over 144 seeds SWARM IT lets 2.65x COOK IT's bugs through per point, yet blocks of six seeds ran from 1.35x to
-    // 4.5x, so a change to any system's dice could sink the 2x below. Blocks of 24 stayed at 2.21x or more.
+    // 4.5x, so a change to any system's dice could sink the 2x below. Blocks of 24 stayed at 2.21x or more. (A worker
+    // makes 1 point a second since build-economy-w3e, not 2.5, so each stream brings fewer bugs than when that ran.)
     const played = new Map<SpellWord, { bugs: number; points: number }>()
     const of = (spell: SpellWord) => {
       if (!played.has(spell)) {

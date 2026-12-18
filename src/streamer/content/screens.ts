@@ -21,8 +21,7 @@ export const UPGRADE_TEXT: Record<UpgradeId, UpgradeText> = {
   // (user, 2026-12-14) "There actually is an upgrade that makes Claude auto-spin for you."
   autoSpin: {
     name: 'Claude Auto-Spin',
-    effect: 'While Gacha Gamblor is on stream and you work in another window, Claude drops 1 ball a second at your '
-      + 'bet. Stops under $1,000.',
+    effect: 'On stream, Claude drops 1 ball a second at your bet while your hands are elsewhere. Stops under $1,000.',
     flavor: 'Claude drops the balls. You talk about the balls. Chat says he\'s not even clicking.',
   },
   workers8: {
@@ -166,7 +165,7 @@ export const DAY_RECEIPT = {
 // economy.md: pick the first ending whose `when` holds, else one with none (Civilatum's pickEnding). The ending
 // screen shows one of five kinds: published early, on time or late, the channel died, or the season ran out.
 
-/** When a won ending fits: early (published by day 4), late (day 11 or later), or a feat of the run. */
+/** When a won ending fits: early (by CLOCK.earlyBy, day 6), late (day 11 or later), or a feat of the run. */
 export type EndingWhen = 'early' | 'late' | 'collab' | 'whale' | 'ramen' | 'mainCharacter'
 
 /**

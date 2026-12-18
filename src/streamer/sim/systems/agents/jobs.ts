@@ -4,6 +4,7 @@
 import { FEATURES, FEATURE_IDS } from '../../../builds'
 import type { FeatureId } from '../../../builds'
 import {
+  BUILDER_LINES,
   CARD_LINES,
   EXPLOSIONS,
   FEATURE_REPLIES,
@@ -21,6 +22,7 @@ import type { GameState } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, openMoment } from '../audience'
 import {
+  TOTAL_POINTS,
   addBug,
   bugsOf,
   complete,
@@ -38,9 +40,9 @@ import {
 import { KINDS, onAir } from '../desk'
 import { canAfford, charge } from '../money'
 import { tokenPrice, workerCap } from '../upgrades'
-import { RAW, cardsInWords, compile } from './cards'
+import { RAW, agentShare, cardsInWords, compile } from './cards'
 import { AGENTS, STRAPS } from './tuning'
-import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, Terminal } from './types'
+import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, TermNo, Terminal } from './types'
 import {
   answerLine,
   askLine,
@@ -91,9 +93,46 @@ export const heldAgents = (s: GameState): number => s.agents.terminals.reduce((a
 /** Agents a stage gets: what it asks for, never more than the whole cap (a stage that could never start would hang). */
 const agentsFor = (s: GameState, st: Stage): number => Math.min(st.agents, workerCap(s))
 
-/** What a job's lit stage needs to start and how many agents the other jobs hold now: a wait for agents, in numbers. */
-export function agentsWanted(s: GameState, job: Job): { need: number; busy: number; cap: number } {
-  return { need: agentsFor(s, job.stages[job.stage]!), busy: heldAgents(s) - job.held, cap: workerCap(s) }
+/** A wait for agents in numbers, and the terminal whose stage holds the line when it is not this one's. */
+interface AgentsWanted {
+  need: number
+  busy: number
+  cap: number
+  behind: TermNo | null
+}
+
+/** Stages without their agents, the one that has waited longest first: the line the cap seats them in. */
+function lineForAgents(s: GameState): Terminal[] {
+  return s.agents.terminals.filter((t) => t.job && t.job.held === 0).sort((x, y) => y.waitSec - x.waitSec)
+}
+
+/**
+ * What a job's lit stage needs to start and how many agents the other jobs hold now: a wait for agents, in numbers.
+ * `behind` is the terminal whose stage asked first and holds the line, when that is not this job's.
+ */
+export function agentsWanted(s: GameState, job: Job): AgentsWanted {
+  const first = lineForAgents(s)[0]
+  const behind = first && first.job !== job && job.held === 0 ? first.id : null
+  return { need: agentsFor(s, job.stages[job.stage]!), busy: heldAgents(s) - job.held, cap: workerCap(s), behind }
+}
+
+/**
+ * The worker cap seats waiting stages first come, first served: the stage that has waited longest takes its agents
+ * first, and one the free agents cannot fit holds the line, so no stage that asked later starts ahead of it.
+ * Regression (fix-economy-w3e-r1): terminals took agents in their own order each tick, so a swarm that needed most
+ * of the cap waited for days while Conductors on the other terminals took the agents back two seconds after a job.
+ */
+function seat(s: GameState): void {
+  let free = workerCap(s) - heldAgents(s)
+  for (const t of lineForAgents(s)) {
+    const job = t.job!
+    const need = agentsFor(s, job.stages[job.stage]!)
+    if (need > free) return
+    job.held = need
+    job.wait = null
+    t.waitSec = 0
+    free -= need
+  }
 }
 
 /** Dollars a second the job burns now (economy.md: per worker-second; fast mode 5x; prompt caching; SPEC 4). */
@@ -102,6 +141,26 @@ export function burnRate(s: GameState, job: Job, agents = job.held): number {
   const mode = (s.agents.fast ? T.fastCost : 1) * tokenPrice(s)
   const harness = (job.auto ? T.conductorCost : 1) * (job.overhead ? T.overhead : 1)
   return T.rate[st.kind] * agents * T.workerSec * mode * harness
+}
+
+/**
+ * Dollars a second the busiest stage of a harness would burn if it started now: the worker cap, fast mode (as set, or
+ * as asked), prompt caching, the Conductor and the 10% to coordinate, as burnRate() bills them. The terminal's own
+ * start guard and a bot's budget read it.
+ */
+export function harnessBurn(s: GameState, h: Harness, fast = s.agents.fast): number {
+  const stages = compile(h)
+  const overhead = stages.length > 1 || stages.some((st) => st.agents > 1) ? T.overhead : 1
+  const mode = (fast ? T.fastCost : 1) * tokenPrice(s) * (conducts(s, h) ? T.conductorCost : 1) * overhead
+  return Math.max(0, ...stages.map((st) => T.rate[st.kind] * agentsFor(s, st) * T.workerSec * mode))
+}
+
+/** Real seconds until the lit stage stops at this speed: its end, or its permission prompt if that comes first. */
+function untilStop(s: GameState, job: Job): number {
+  const st = job.stages[job.stage]!
+  const ask = job.pass?.ask
+  const stop = ask?.state === 'coming' ? Math.min(st.sec, ask.at) : st.sec
+  return job.reread + Math.max(0, stop - job.done) / (s.agents.fast ? T.fastSpeed : 1)
 }
 
 /** Real seconds the lit stage has left at this speed, for the terminal's mini harness (a slam's re-read included). */
@@ -214,6 +273,32 @@ export interface JobOrder {
   kickoff?: boolean // the run's first prompt: the workspace is made
 }
 
+/**
+ * Why the balance turns a start down, in the terminal's words: what the job needs and what there is, what makes it
+ * dear (fast mode, the swarm), and the cheapest change that would start it now; `short` is the prompt foot's version.
+ * Regression (verify-economy-w3e-r1): the line said "API balance $0.00" with $235 in the top bar, and the foot showed
+ * the bare word "money".
+ */
+function cannotStart(s: GameState, job: Job, need: number): { line: string; short: string } {
+  const have = s.money.balance + s.money.credit
+  const fast = s.agents.fast
+  const n = agentsFor(s, job.stages[0]!)
+  const lone = (inFast: boolean): number =>
+    T.rate.build * T.workerSec * (inFast ? T.fastCost : 1) * tokenPrice(s) * T.startGuardSec
+  const options: [boolean, string, string, number][] = [
+    [fast, 'Regular mode starts it for', 'Regular', need / T.fastCost],
+    [n > 1, 'One agent (RAW) starts for', 'RAW', lone(fast)],
+    [fast && n > 1, 'One agent (RAW) in Regular mode starts for', 'RAW, Regular', lone(false)],
+  ]
+  const fits = options.find(([when, , , cost]) => when && cost <= have)
+  const dear = [fast ? 'Fast mode' : null, n > 1 ? `${n} agents` : null].filter((x) => x !== null).join(' with ')
+  const verb = !fast && n > 1 ? 'need' : 'needs' // "9 agents need", "Fast mode with 9 agents needs"
+  const head = `${dear || 'This job'} ${verb} ${money(need)} to start; you have ${money(have)}.`
+  const then = fits ? `${fits[1]} ${money(fits[3])}.` : 'The guys are staring at you.'
+  const short = `Needs ${money(need)}, you have ${money(have)}${fits ? ` · ${fits[2]}: ${money(fits[3])}` : ''}`
+  return { line: `${head} ${then}`, short }
+}
+
 /** Start a job on an idle terminal. False (and a line saying why) when the balance cannot cover its first 10 s. */
 export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
   const a = s.agents
@@ -249,8 +334,9 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
   }
   const guard = burnRate(s, job, agentsFor(s, stages[0]!)) * T.startGuardSec
   if (!canAfford(s, guard, 'tokens')) {
-    print(t, `${failure('broke')} This needs $${Math.ceil(guard)} to start.`, 'error')
-    emit(s, { type: 'agents/refused', term: t.id, why: 'money' })
+    const why = cannotStart(s, job, guard)
+    print(t, why.line, 'error')
+    emit(s, { type: 'agents/refused', term: t.id, why: why.short, cost: guard })
     return false
   }
   t.job = job
@@ -290,15 +376,25 @@ function beginStage(s: GameState, t: Terminal, job: Job): void {
   job.held = 0
   job.wait = null
   job.pass = st.kind === 'build' ? rollPass(s, job, st) : null
-  print(t, stageBanner(job.stages, job.stage, agentsFor(s, st)), 'banner')
+  // A stage that starts right under the same banner (a second redo after one that had nothing new to say) does not
+  // print it twice; the mini harness shows which stage is lit.
+  const banner = stageBanner(job.stages, job.stage, agentsFor(s, st))
+  if (t.lines.at(-1)?.text !== banner) print(t, banner, 'banner')
   t.lineLeft = randRange(s.agents.dice, 0.6, 1.4)
 }
 
-/** What a build stage rolls as it starts (harness.md 4): fixes first, each agent's wrong turn, a permission prompt. */
+/**
+ * What a build stage rolls as it starts (harness.md 4): fixes first, each agent's wrong turn, a permission prompt. With
+ * the whole game built there is nothing to build after the fixes, so the pass is its fixes alone: no wrong turn, no
+ * prompt. Regression (fix-economy-w3e-r1): a fix job on a finished game worked on for the rest of its 40 s, and its
+ * wrong turns brought bugs back while the player was stamping the last features.
+ */
 function rollPass(s: GameState, job: Job, st: Stage): Pass {
   const n = agentsFor(s, st)
   const known = bugsOf(s, job.feature, 'known').length
   const fixSec = Math.min(st.sec, (known * T.fixSec) / n)
+  const fixOnly = s.build.points >= TOTAL_POINTS
+  if (fixOnly) st.sec = Math.max(fixSec, T.fixOnlySec)
   const p =
     T.turnChance * (st.planned ? T.planTurn : 1) * (st.tired > 0 ? T.tiredTurn : 1) * (1 - T.rambleTurn * job.ramble)
   const rows = WRONG_TURNS.filter((w) => w.feature === job.feature)
@@ -307,7 +403,7 @@ function rollPass(s: GameState, job: Job, st: Stage): Pass {
   // whole block twice): a wrong turn it is not showing nor already taken in this pass, a prompt it is not showing.
   const term = s.agents.terminals.find((x) => x.job === job)!
   const taken: typeof rows = []
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < (fixOnly ? 0 : n); i++) {
     if (!chance(s, p)) continue
     const at = Math.min(fixSec + T.turnAt + 0.7 * turns.length, st.sec - 0.5)
     taken.push(fresh(s, term, rows, (w) => w.turn, taken))
@@ -360,11 +456,21 @@ function nextSteerOrRestore(s: GameState, t: Terminal): void {
   }
 }
 
+/**
+ * A wrong turn's line, unless the line above already says it: in a big swarm two agents can take the same wrong turn
+ * at once, and the terminal says so in other words rather than print the same sentence twice.
+ */
+function sayTurn(t: Terminal, text: string, again: string, tag?: number): void {
+  const last = t.lines[t.lines.length - 1]
+  print(t, last?.text === text ? again : text, 'warn', tag)
+}
+
 function showTurn(s: GameState, t: Terminal, job: Job, turn: Pass['turns'][number]): void {
   turn.state = 'showing'
   turn.left = T.steerSec
   const row = WRONG_TURNS.find((w) => w.id === turn.id)!
-  print(t, row.turn, 'warn', job.stages[job.stage]!.agents > 1 ? turn.agent + 1 : undefined)
+  const tag = job.stages[job.stage]!.agents > 1 ? turn.agent + 1 : undefined
+  sayTurn(t, row.turn, `Agent ${turn.agent + 1} is doing the same thing.`, tag)
   for (const f of row.follow) print(t, f, workKind(f))
   if (t.prompt.kind !== 'steer') {
     t.saved = t.prompt
@@ -378,7 +484,7 @@ function landTurn(s: GameState, t: Terminal, job: Job, turn: Pass['turns'][numbe
   const wasShowing = turn.state === 'showing'
   turn.state = 'landed'
   const row = WRONG_TURNS.find((w) => w.id === turn.id)!
-  print(t, row.landed, 'warn')
+  sayTurn(t, row.landed, `Agent ${turn.agent + 1} landed the same mistake.`)
   noteTrouble(s, job.feature)
   if (wasShowing) nextSteerOrRestore(s, t)
 }
@@ -413,9 +519,11 @@ export function slam(s: GameState, t: Terminal): void {
   const job = t.job!
   t.interrupts = Math.min(T.slamMax, t.interrupts + 1)
   t.fade = T.slamFadeSec
-  job.reread += t.interrupts * T.slamSec
+  const secs = t.interrupts * T.slamSec
+  job.reread += secs
   s.agents.today.slams++
-  print(t, eventReply(s, 'slam') ?? failure('slam', { secs: t.interrupts }), 'error')
+  // Regression (verify-economy-w3e-r1): the line was printed without its seconds, "{secs}" and all.
+  print(t, eventReply(s, 'slam', { secs }) ?? failure('slam', { secs }), 'error')
   if (s.agents.fast) agentMoment(s, t, 'slam', -1, 1)
   resuggest(s, t)
 }
@@ -428,6 +536,7 @@ export function tickJobs(s: GameState, dt: number): void {
   const now = s.clock.sec
   if (now - a.lastKeyAt <= 0.5) a.today.typingSec += dt
   const progressing: { t: Terminal; job: Job; cost: number }[] = []
+  if (!a.paused) seat(s)
   for (const t of a.terminals) {
     if (t.fade > 0 && (t.fade -= dt) <= 0 && t.interrupts > 0) {
       t.interrupts--
@@ -452,17 +561,12 @@ export function tickJobs(s: GameState, dt: number): void {
       answer(s, t, chance(s, T.conductorRight) === !pass.ask.risky)
     }
     if (job.held === 0) {
-      const st = job.stages[job.stage]!
-      const need = agentsFor(s, st)
-      if (workerCap(s) - heldAgents(s) < need) {
-        waitFor(s, t, job, 'agents', dt)
-        continue
-      }
-      job.held = need
-      job.wait = null
-      t.waitSec = 0
+      waitFor(s, t, job, 'agents', dt)
+      continue
     }
-    const cost = burnRate(s, job) * dt
+    // Workers are paid by the second they work: a stage that ends, or reaches its permission prompt, within this tick
+    // bills only the part of the tick it used.
+    const cost = burnRate(s, job) * Math.min(dt, untilStop(s, job))
     if (job.wait === 'money' && !canAfford(s, burnRate(s, job) * T.resumeSec, 'tokens')) {
       waitFor(s, t, job, 'money', dt)
       continue
@@ -498,7 +602,11 @@ function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', d
     if (why === 'agents') {
       const w = agentsWanted(s, job)
       const busy = w.busy >= w.cap ? `all ${w.cap} are` : `${w.busy} of ${w.cap} ${w.busy === 1 ? 'is' : 'are'}`
-      print(t, failure('no-agent', { need: w.need, busy }), 'error')
+      const line = w.behind && termOf(s, w.behind)?.job
+      const ahead = line ? agentsWanted(s, line).need : 0
+      const inLine = `Waiting in line behind terminal ${w.behind}: it asked first, for ${ahead} agents.`
+      if (w.behind) print(t, inLine, 'error')
+      else print(t, failure('no-agent', { need: w.need, busy }), 'error')
     } else {
       print(t, failure('broke'), 'error')
       // The first terminal to stall says it on stream: the guys are staring at you.
@@ -573,6 +681,16 @@ function workingLine(s: GameState, t: Terminal, job: Job): void {
     passed: randInt(s.agents.dice, 8, 30),
     failed: 0,
   }
+  // Nothing the screen still shows: a 40 s stage has more beats than a feature has lines, so once its list is all on
+  // screen the beat says nothing. Regression (verify-economy-w3e-r1): only the line right above was left out, and one
+  // view showed the same Write line three times. A beat takes the same draws from the agents' dice whatever it
+  // prints: they also pick wrong turns and permission prompts, which a line of text must not move.
+  const shown = t.lines.slice(-T.shownLines).map((l) => l.text)
+  const unshown = (drawn: string, list: readonly string[]): string | null => {
+    if (!shown.includes(drawn)) return drawn
+    const others = list.filter((x) => !shown.includes(x))
+    return others.length > 0 ? others[t.lines.length % others.length]! : null
+  }
   // A progress reply the terminal is not holding among its kept lines, or a working line instead (verify-shell-w3e-r1).
   if (st.kind === 'build' && chance(s.agents.dice, 0.12)) {
     const held = t.lines.map((l) => l.text)
@@ -581,10 +699,13 @@ function workingLine(s: GameState, t: Terminal, job: Job): void {
   }
   const card = job.auto && chance(s.agents.dice, 0.15) ? 'conductor' : CARD_OF[st.kind]
   // A Tester's working lines never claim a result: TEST and what it found come when the stage ends.
-  const text = card === 'tester' ? say(s, TESTER_WORK, vars, t) : workLine(s, card, f, vars, t)
+  const drawn = card === 'tester' ? say(s, TESTER_WORK, vars, t) : workLine(s, card, f, vars, t)
+  if (t.lines[t.lines.length - 1]?.text === drawn) return
   const swarm = (st.kind === 'build' || st.kind === 'redo') && job.held > 1
   const tag = swarm ? randInt(s.agents.dice, 1, job.held) : undefined
-  print(t, text, workKind(text), tag)
+  const list = card === 'tester' ? TESTER_WORK : card === 'builder' ? BUILDER_LINES[f] : CARD_LINES[card]
+  const text = unshown(drawn, list.map((x) => fill(x, vars)))
+  if (text) print(t, text, workKind(text), tag)
 }
 
 /** Work seconds go into the lit stage: fixes, wrong turns and the permission prompt as their time comes. */
@@ -682,7 +803,7 @@ function resolvePass(s: GameState, t: Terminal, job: Job, st: Stage, n: number):
   const lost: { points: number; id: string }[] = []
   for (let i = 0; i < n; i++) {
     const helped = (st.planned ? T.planPoints : 1) * (shared ? T.sharedPoints : 1)
-    const strength = T.tired ** st.tired * T.falloff ** i * helped
+    const strength = T.tired ** st.tired * agentShare(i) * helped
     let u = T.pointsPerSec * buildSec * job.power * strength
     const turn = pass.turns.find((x) => x.agent === i)
     if (turn?.state === 'steered') u *= 1 - T.steerLoss
@@ -696,15 +817,17 @@ function resolvePass(s: GameState, t: Terminal, job: Job, st: Stage, n: number):
   const polish = Math.min(1, T.polishBase + T.polishPower * job.power + (st.planned ? T.planPolish : 0))
   const crowd = (n > 1 ? T.swarmBugs : 1) * (shared ? T.sharedBugs : 1)
   const bugRate = T.bugsPerPoint * (st.planned ? T.planBugs : 1) * crowd
-  const lambda = total * bugRate
-  const landed = land(s, job, job.feature, total, polish, lambda + lost.length * T.turnBug)
+  const landed = land(s, job, job.feature, total, polish, total * bugRate + lost.length * T.turnBug)
+  const sum = landed.reduce((x, l) => x + l.points, 0)
   const where = (): FeatureId => {
-    const sum = landed.reduce((x, l) => x + l.points, 0)
     let r = rand(s) * sum
     for (const l of landed) if ((r -= l.points) < 0) return l.feature
     return job.feature
   }
-  for (let k = poisson(s, lambda); k > 0; k--) {
+  // Bugs come with the points that land: past 10,000, or on a finished feature with nothing open, the work brings
+  // none. Regression (fix-economy-w3e-r1): they came with every point the agents would have made, so a swarm fixing
+  // the last bug of a finished game brought new ones and a fixed bug came back.
+  for (let k = poisson(s, sum * bugRate); k > 0; k--) {
     if (addBug(s, where(), chance(s, T.logicShare) ? 'logic' : 'feel')) job.bugs++
   }
   for (const l of lost) {

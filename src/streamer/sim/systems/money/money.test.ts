@@ -18,12 +18,12 @@ describe('income', () => {
     expect(s.money.today.income.subs - before).toBeCloseTo((viewers / 1000) * MONEY.subPer1k * (interest / 100) * 0.1, 3)
   })
 
-  it('brings donations of about $50 at a rate that goes with interest squared', () => {
+  it('brings donations of about $108 at a rate that goes with interest squared', () => {
     const dice = { rng: 5 }
     let sum = 0
     for (let i = 0; i < 20_000; i++) sum += pickWeighted(dice, MONEY.donoSizes, MONEY.donoWeights)
-    expect(sum / 20_000).toBeGreaterThan(45)
-    expect(sum / 20_000).toBeLessThan(55)
+    expect(sum / 20_000).toBeGreaterThan(98)
+    expect(sum / 20_000).toBeLessThan(118)
     const count = (interest: number) => {
       const s = newGame(3)
       goLive(s)

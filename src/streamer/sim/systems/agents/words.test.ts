@@ -153,9 +153,11 @@ describe('a working line', () => {
     goLive(s)
     const banners = new Map<number, string[]>()
     const seen = new WeakSet<Line>()
+    // Whole jobs: the window ends when a job does, so the last job is not cut between its two banners (land-economy-w3e:
+    // with 40 s stages, 200 s ended as the third job's second stage lit).
     playUntil(
       s,
-      (x) => x.clock.sec > 200,
+      (x) => x.clock.sec > 200 && !x.agents.terminals[0]!.job,
       (x) => {
         const t = x.agents.terminals[0]!
         if (t.job?.pass?.ask?.state === 'asking') act(x, { type: 'agents/answer', term: t.id, allow: true })

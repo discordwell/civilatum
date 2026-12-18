@@ -2,7 +2,7 @@
 // sound keys) or typed (a Say line's addressee), and one generous matcher takes both.
 // (user, 2026-12-14) "Also shoutouts should be fairly generous about name recognition." Either word of a rainbow name
 // is enough, so is a near miss, and no cue word is needed (SPEC section 6). A wrong shout-out costs nothing.
-import { soundKey } from '../senses'
+import { soundKey } from '../senses/sound'
 
 /**
  * Words a streamer says around a shout-out, and ordinary filler. One of these alone never names a viewer: the speech

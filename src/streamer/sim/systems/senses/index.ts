@@ -5,10 +5,11 @@ import type { Action, GameState, System } from '../../types'
 import { clamp, emit, pushSpan, spanShare } from '../../util'
 import { handPlaying } from '../gacha'
 import { overlockStatus } from '../overlock'
+import { soundKey } from './sound'
 import { SENSES } from './tuning'
 import type { CameraRead, Expr, HandsGame, SensesAction, SensesState, TalkTick, Valence, Via } from './types'
 
-export { SENSES }
+export { SENSES, soundKey }
 
 /** A time long before any stream's 0 s. Not -Infinity: a save is JSON, and JSON has no infinities. */
 const LONG_AGO = -1e9
@@ -376,20 +377,6 @@ export function notePromptKey(s: GameState, prompt: { mash: boolean; words: read
   t.keyAt = s.clock.sec
   t.mash = prompt.mash
   t.words = prompt.words.map(soundKey).filter((w) => w.length > 0)
-}
-
-/**
- * A word as speech matching compares it: lower case, letters and digits only, sounds that spell alike made one
- * (ph f, ck c q k, z s), and doubled letters single. "Let's GOOO" is lets, go; "MoonDad" is mondad.
- */
-export function soundKey(word: string): string {
-  return word
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '')
-    .replace(/ph/g, 'f')
-    .replace(/ck|c|q/g, 'k')
-    .replace(/z/g, 's')
-    .replace(/(.)\1+/g, '$1')
 }
 
 function editDistance(a: string, b: string): number {

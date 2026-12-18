@@ -23,7 +23,7 @@ export interface ModsTypes {
 
 /**
  * What the upgrades change, as the systems that own those things read it:
- * - autoSpin: gacha. Claude drops balls for you (autoSpinRate() says how many a second right now).
+ * - autoSpin: gacha. Claude drops balls for you (gacha autoSpins() says when, GACHA.autoRate how many a second).
  * - workerCap: agents. How many workers may run at once across all terminals, the guests' extra ones included.
  * - tokenPrice: agents. What a worker-second costs, as a share of its list price (0.75 with prompt caching).
  */

@@ -5,14 +5,16 @@ import { PROFILES, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
 import { createGame } from './core'
 import { fixtureState } from './fixtures'
+import { CLOCK, paceOf } from './systems/clock'
+import { GACHA } from './systems/gacha'
 import type { GameState } from './types'
 
 const SEEDS = [1, 2, 3, 4, 5]
 
 /** Play a day and note the viewers 2 minutes in. */
-function day(s: GameState, profile: BotProfile, seed: number) {
+function day(s: GameState, profile: BotProfile, seed: number, bot = makeBot(profile, seed)) {
   let at2min = 0
-  const log = playDay(s, makeBot(profile, seed), (x) => {
+  const log = playDay(s, bot, (x) => {
     if (at2min === 0 && x.clock.sec >= 120) at2min = x.audience.viewers
   })
   return { ...log, at2min }
@@ -57,6 +59,73 @@ describe("the owner's intent", () => {
     // and the desk merge's seed 2 kept .839 at 330 s and .909 at the close after a two-track moment and a shout-out.
     expect(kept.reduce((a, b) => a + b, 0) / kept.length).toBeLessThan(0.9)
   })
+
+  // (user, 2026-12-14) "Gacha Gamblor costs money." "Every time you can click a lot to be entertaining but it's more
+  // expensive." Regression (play-w3d): the bot that never codes kept the $20 bet all season, so the machine cost it
+  // about $1,000 a day while its channel earned over $100,000, and it ended with $2 million.
+  it('a player who never codes pays for its show: the bets its channel opens take a share of what it earns', () => {
+    for (const seed of [1, 2]) {
+      const s = createGame(seed)
+      const bot = makeBot(PROFILES.nocode, seed)
+      let earned = 0
+      let net = 0
+      for (let d = 1; d <= 6; d++) {
+        day(s, PROFILES.nocode, seed, bot)
+        const m = s.money.today
+        earned += m.income.subs + m.income.donations + m.income.gifts + m.income.payouts + m.income.sponsors
+        net += m.income.gacha - m.spent.gacha
+      }
+      expect(s.build.points).toBe(0)
+      expect(s.gacha.bet).toBeGreaterThan(GACHA.bets[0]!)
+      // Six days from a new channel: the bigger bets open as its fans grow ($500 by day 4, $2,500 by day 6). It was
+      // about 2% before the bot raised its bet.
+      expect(-net).toBeGreaterThan(0.15 * earned)
+    }
+  })
+
+  // (user, 2026-12-14) "if you are incredibly good, you can get yourself on this super virtuous cycle and just
+  // absolutely take off and finish it very quickly." "money is your primary limit". The pace follows from the
+  // stream: the best play publishes early, the average keyboard player late, a weak streamer lives hand to mouth.
+  it('the pace of a run follows from the money its stream makes', () => {
+    const season = (profile: BotProfile, seed: number, days: number) => {
+      const s = createGame(seed)
+      const bot = makeBot(profile, seed)
+      let refused = 0
+      for (let d = 0; d < days && (s.clock.phase === 'bench' || s.clock.phase === 'summary'); d++)
+        playDay(s, bot, (x) => {
+          for (const ev of x.outbox) if (ev.type === 'agents/refused' && ev.cost !== undefined) refused++
+          x.outbox.length = 0
+        })
+      return { s, refused }
+    }
+    // Regression (verify-economy-w3e-r1): this was checked on seed 1 only. On the verifier's seeds, 7 to 11, the best
+    // was Early on 2 and the expert on seed 10, ahead of it. The best now finishes building late on day 5 and plays
+    // its last builds on day 6; a fix that does not hold can cost it one more 90 s playtest that midnight cuts off,
+    // so one or two seeds in eleven publish early on day 7 (notes/fix-economy-w3e-r1.md). Which move with the dice.
+    const early = [7, 8, 9, 10, 11].filter((seed) => {
+      const best = season(PROFILES.best, seed, CLOCK.lastDay).s
+      expect(best.clock.phase).toBe('won')
+      expect(best.clock.score!.day, `best, seed ${seed}`).toBeLessThanOrEqual(CLOCK.earlyBy + 1)
+      return paceOf(best.clock.score!.day) === 'early'
+    })
+    expect(early.length).toBeGreaterThanOrEqual(4)
+    for (const seed of [1, 10]) {
+      const expert = season(PROFILES.expert, seed, CLOCK.lastDay).s
+      expect(expert.clock.phase).toBe('won')
+      expect(paceOf(expert.clock.score!.day), `expert, seed ${seed}`).toBe('onTime')
+    }
+    // The economy brief: "an average keys-only player publishes around days 13 to 18".
+    const average = season(PROFILES.average, 1, CLOCK.lastDay).s
+    expect(average.clock.phase).toBe('won')
+    expect(average.clock.score!.day).toBeGreaterThanOrEqual(13)
+    expect(average.clock.score!.day).toBeLessThanOrEqual(18)
+    // "may not finish by day 20": since a swarm no longer waits for days behind the other terminals, it finishes on
+    // day 19 or 20 on about half the seeds and not at all on the rest.
+    const weak = season(PROFILES.weak, 1, CLOCK.lastDay)
+    expect(weak.refused).toBeGreaterThan(100) // the terminal says no to fast mode and swarms it cannot pay for
+    if (weak.s.clock.phase === 'won') expect(weak.s.clock.score!.day).toBeGreaterThanOrEqual(19)
+    else expect(weak.s.clock.phase).toBe('lost')
+  }, 400_000)
 
   it('more engagement grows a bigger channel: the expert outgrows the keys-only talker', () => {
     for (const seed of SEEDS) {

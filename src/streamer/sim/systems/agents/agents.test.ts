@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../bot'
 import { act, capAt, goLive, newGame, playSec, playUntil } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
-import { buildTo } from '../build'
+import { buildTo, setBugs } from '../build'
 import { startVisit } from '../guests'
 import { fixtureState } from '../../fixtures'
 import {
@@ -13,12 +13,14 @@ import {
   gauges,
   grant,
   heldAgents,
+  lockLabel,
   presetHarness,
   promptPower,
   shopItems,
+  UNLOCKS,
   unlockStatus,
 } from '.'
-import type { CardKind, Harness, SlotCard, SpellWord } from './types'
+import type { CardKind, Harness, SlotCard, SpellWord, Terminal } from './types'
 
 const ALL_CARDS: CardKind[] = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor']
 
@@ -134,8 +136,8 @@ describe('a job', () => {
     expect(receipt.feature).toBe('car')
     expect(receipt.points).toBeGreaterThan(20)
     expect(receipt.text).toMatch(/^COOK IT done \d+ s · Car \+\d+ \(\d+%\)/)
-    // COOK IT with only Builder cards is two Builders: 40 work seconds of one agent, 10% to coordinate.
-    expect(receipt.cost).toBeCloseTo(40 * AGENTS.workerSec * AGENTS.overhead, 0)
+    // COOK IT with only Builder cards is two Builders: two build stages of one agent, 10% to coordinate.
+    expect(receipt.cost).toBeCloseTo(2 * AGENTS.stageSec.build * AGENTS.workerSec * AGENTS.overhead, 0)
     expect(s.money.tokens).toBeCloseTo(receipt.cost, 6)
   })
 
@@ -214,6 +216,25 @@ describe('a job', () => {
     expect(s.money.tokens).toBeGreaterThan(spent)
   })
 
+  // Regression (verify-economy-w3e-r1): one of the slam lines printed "Re-reading everything, {secs} s." unfilled.
+  it('says how many seconds a slam costs, never a bare placeholder', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const s = newGame(seed)
+      goLive(s)
+      act(s, { type: 'agents/chip', term: 1, chip: 0 })
+      prompt(s)
+      playSec(s, 1)
+      const t = s.agents.terminals[0]!
+      for (let n = 1; n <= 3; n++) {
+        prompt(s)
+        const said = t.lines.at(-1)!
+        expect(said.kind).toBe('error')
+        expect(said.text).not.toMatch(/\{\w+\}/)
+      }
+      expect(t.job!.reread).toBe(1 + 2 + 3) // a second per slam so far, each time
+    }
+  })
+
   // Regression (integrate2): the agents billed from a caching flag of their own, so prompt caching bought in the shop
   // took nothing off.
   it('costs a quarter less a worker-second with prompt caching bought in the shop', () => {
@@ -257,7 +278,7 @@ describe('the worker cap', () => {
     expect(s.agents.terminals[1]!.job!.wait).toBe('agents')
     expect(ofType(ev, 'agents/stall')).toContainEqual({ type: 'agents/stall', term: 2, why: 'agents' })
     // verify-project-w2-r1: the line said "All 4 are on something; this step needs 3" with one of the four free.
-    expect(agentsWanted(s, s.agents.terminals[1]!.job!)).toEqual({ need: 3, busy: 3, cap: 4 })
+    expect(agentsWanted(s, s.agents.terminals[1]!.job!)).toEqual({ need: 3, busy: 3, cap: 4, behind: null })
     expect(s.agents.terminals[1]!.lines.at(-1)?.text).toBe(
       'Waiting for a free agent. This step needs 3 and 3 of 4 are on something.',
     )
@@ -294,6 +315,39 @@ describe('the worker cap', () => {
     expect(heldAgents(s)).toBe(9)
   })
 
+  // Regression (fix-economy-w3e-r1): a swarm that needed the whole cap waited for days. Each time a stage ended on
+  // another terminal its Conductor took the agents back within seconds, so they were never all free at once.
+  it('seats stages first come, first served: a swarm needing the whole cap starts once the running stages end', () => {
+    const s = newGame(4)
+    s.money.balance = 1_000_000
+    equip(s, ['COOK IT'], 8)
+    const swarm9 = harness('SSB') // nine asked, the cap's eight given
+    const conducted = (code: string): Harness => ({ ...harness(code), head: true })
+    s.agents.harnesses = [swarm9, conducted('SB'), conducted('B')]
+    act(s, { type: 'agents/open' }, { type: 'agents/open' }, { type: 'agents/open' })
+    goLive(s)
+    const chips: [number, number][] = [[2, 2], [3, 2], [4, 3], [1, 1]]
+    for (const [term, chip] of chips) act(s, { type: 'agents/chip', term, chip })
+    // A player's terminals, prompted a few seconds apart: their stages end at different times.
+    for (const term of [2, 3, 4]) {
+      prompt(s, term)
+      playSec(s, 12)
+    }
+    prompt(s, 1) // the swarm asks last
+    const t1 = s.agents.terminals[0]!
+    playSec(s, 0.5)
+    expect(t1.job!.wait).toBe('agents')
+    expect(t1.lines.at(-1)?.text).toBe('Waiting for a free agent. This step needs 8 and 7 of 8 are on something.')
+    // The Conductors keep prompting; the swarm holds the line, and the others wait behind it and say so. The last of
+    // the three running stages ends within a stage's 40 s and the Conductors' answers to their permission prompts.
+    const ev = playUntil(s, () => t1.job?.held === 8, undefined, 70)
+    expect(t1.job?.held).toBe(8)
+    const said = (t: Terminal): boolean => t.lines.some((l) => /in line behind terminal 1/.test(l.text))
+    const behind = s.agents.terminals.filter((t) => t.id !== 1 && said(t))
+    expect(behind.length).toBeGreaterThan(0)
+    expect(ofType(ev, 'agents/stall').some((e) => e.term !== 1)).toBe(true)
+  })
+
   // verify-project-w2-r1: every job and every stage read "Waiting for a free agent" for a tick with the cap empty.
   it('a job waits for agents only when the cap is full, never as a stage starts', () => {
     const s = newGame(3)
@@ -314,6 +368,35 @@ describe('the worker cap', () => {
   })
 })
 
+describe('bugs', () => {
+  // Regression (fix-economy-w3e-r1): a build stage rolled bugs for every point its agents would have made, landed or
+  // not, and on a finished game it went on for its whole 40 s after the fixes, taking wrong turns that bring bugs. So
+  // a swarm sent to fix the last bug brought new ones, and a fixed bug came back (a fixed bug returns once a feature
+  // has every other one); the best bot lost most of a day to it.
+  it('come only with points that land: a fix job on a finished game fixes, ends, and brings no new bug', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const s = newGame(seed)
+      s.money.balance = 1_000_000
+      equip(s, ['COOK IT'], 16)
+      s.agents.harnesses = [harness('SSB')]
+      buildTo(s, 10_000)
+      setBugs(s, ['nightNeverEnds'], 'known')
+      goLive(s)
+      act(s, { type: 'agents/fast', on: true })
+      prompt(s)
+      const job = s.agents.terminals[0]!.job!
+      playUntil(s, () => !s.agents.terminals[0]!.job, (x) => {
+        const ask = x.agents.terminals[0]!.job?.pass?.ask
+        if (ask?.state === 'asking') act(x, { type: 'agents/answer', term: 1, allow: !ask.risky })
+      })
+      expect(job.points).toBe(0)
+      expect(job.bugs, `seed ${seed}`).toBe(0)
+      expect(job.sec).toBeLessThan(AGENTS.fixOnlySec + 1)
+      expect(s.build.bugs.nightNeverEnds).not.toBe('known')
+    }
+  })
+})
+
 describe('money', () => {
   // verify-project-w2-r1: the stall's line came twice, once as the error and once from the broke moment's script.
   it('at $0 the terminal says it is broke once', () => {
@@ -325,6 +408,42 @@ describe('money', () => {
     const t = s.agents.terminals[0]!
     expect(t.job!.wait).toBe('money')
     expect(t.lines.filter((l) => /balance \$0\.00/.test(l.text))).toHaveLength(1)
+  })
+
+  // Regression (verify-economy-w3e-r1): a fast swarm the money refused said "API balance $0.00. The guys are staring
+  // at you." with $235 in the top bar, and the prompt's foot showed the bare word "money". Nothing said fast mode or
+  // the swarm was why, or that Regular would start it.
+  it('a start the money refuses says what it needs, what there is, why, and what would start it now', () => {
+    const s = newGame(3)
+    equip(s, ['CRANK IT'], 16) // two Swarms and a Builder: nine agents
+    goLive(s)
+    act(s, { type: 'agents/fast', on: true })
+    const t = s.agents.terminals[0]!
+    // Nine agents, $8 a worker-second, fast mode 5x, 10% to coordinate, 10 s to start: $3,960.
+    const tries: [number, string, string][] = [
+      [900, 'Regular mode starts it for $792.', ' · Regular: $792'],
+      [500, 'One agent (RAW) starts for $400.', ' · RAW: $400'],
+      [100, 'One agent (RAW) in Regular mode starts for $80.', ' · RAW, Regular: $80'],
+      [50, 'The guys are staring at you.', ''],
+    ]
+    for (const [balance, then, foot] of tries) {
+      s.money.balance = balance
+      prompt(s)
+      const ev = playSec(s, 0.1)
+      expect(t.job).toBeNull()
+      const have = `$${balance}`
+      expect(t.lines.at(-1)!.text).toBe(`Fast mode with 9 agents needs $3,960 to start; you have ${have}. ${then}`)
+      const why = `Needs $3,960, you have ${have}${foot}`
+      const cost = expect.closeTo(3960, 6)
+      expect(ofType(ev, 'agents/refused')).toEqual([{ type: 'agents/refused', term: 1, why, cost }])
+    }
+    act(s, { type: 'agents/fast', on: false })
+    s.money.balance = 100
+    prompt(s)
+    expect(t.lines.at(-1)!.text).toBe('9 agents need $792 to start; you have $100. One agent (RAW) starts for $80.')
+    s.money.balance = 800
+    prompt(s)
+    expect(t.job).not.toBeNull() // Regular mode, as it said
   })
 
   it('a job needs 10 s of its burn to start; at $0 running jobs stall and resume when money comes back', () => {
@@ -381,9 +500,26 @@ describe('unlocks for the shop', () => {
     expect(grant(s, 'planner')).toBe(false)
     expect(grant(s, 'climbing')).toBe(true)
     expect(s.agents.harnesses[0]!.slots).toHaveLength(3)
-    expect(shopItems(s).find((x) => x.id === 'chestRig')).toMatchObject({ status: 'locked', price: 5_000 })
+    const chestRig = UNLOCKS.find((u) => u.id === 'chestRig')!
+    expect(shopItems(s).find((x) => x.id === 'chestRig')).toMatchObject({ status: 'locked', price: chestRig.price })
     expect(grant(s, 'harness2')).toBe(true)
     expect(s.agents.harnesses[1]!.spell).toBe('SWARM IT')
+  })
+})
+
+describe('a locked unlock', () => {
+  // Regression (verify-economy-w3e-r1): at Flip Lot the binder's Conductor said "At Cone Rally", a build already
+  // behind the player; what it waited for was the Chest Rig.
+  it('says what it waits for: its build, then what must be bought first', () => {
+    const s = newGame()
+    s.money.balance = 100_000
+    expect(lockLabel(s, 'conductor')).toBe('At Cone Rally')
+    buildTo(s, 2_500) // Flip Lot
+    expect(lockLabel(s, 'conductor')).toBe('Needs Chest Rig')
+    expect(lockLabel(s, 'chestRig')).toBe('Needs Climbing Harness')
+    act(s, { type: 'agents/buy', id: 'climbing' }, { type: 'agents/buy', id: 'chestRig' })
+    expect(unlockStatus(s, 'conductor')).toBe('open')
+    expect(lockLabel(s, 'exo')).toBe('At Trail West')
   })
 })
 
@@ -400,6 +536,33 @@ describe('what the terminals print', () => {
     const bot = makeBot(PROFILES.expert, 5)
     for (let day = 0; day < 3; day++) playDay(s, bot)
     expect(repeats(s)).toEqual([])
+  })
+
+  // Regression (verify-economy-w3e-r1, and the play-test before it): one view of an ordinary COOK IT job showed the
+  // same Write line three times and the same Thinking line four. The guard dropped only a line equal to the one right
+  // above it, and a 40 s stage prints twice the working lines of the old 20 s one.
+  it('prints a working line again only once it has left the screen', () => {
+    const s = newGame(5)
+    equip(s, ['COOK IT', 'SWARM IT'])
+    act(s, { type: 'agents/open' })
+    const bot = makeBot(PROFILES.expert, 5)
+    const checked = new WeakSet<object>()
+    const again: string[] = []
+    let working = 0
+    for (let day = 0; day < 2; day++)
+      playDay(s, bot, (x) => {
+        for (const t of x.agents.terminals) {
+          const last = t.lines.at(-1)
+          if (!last || checked.has(last)) continue
+          checked.add(last)
+          if (last.kind !== 'tool' && last.kind !== 'think') continue
+          working++
+          const shown = t.lines.slice(-AGENTS.shownLines, -1)
+          if (shown.some((l) => l.text === last.text)) again.push(last.text)
+        }
+      })
+    expect(working).toBeGreaterThan(200)
+    expect(again).toEqual([])
   })
 
   it('fills every placeholder, through days of a bot coding with every card', () => {

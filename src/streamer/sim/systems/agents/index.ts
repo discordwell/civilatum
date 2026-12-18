@@ -32,6 +32,7 @@ export { AGENTS, STRAPS }
 export {
   CARDS,
   RAW,
+  agentShare,
   SPELLS,
   SPELL_PRESETS,
   cardNotes,
@@ -41,9 +42,19 @@ export {
   presetHarness,
   runnable,
 } from './cards'
-export { UNLOCKS, buy, grant, owns, shopItems, unlockStatus } from './shop'
+export { UNLOCKS, buy, grant, lockLabel, owns, shopItems, unlockStatus } from './shop'
 export type { Unlock, UnlockId } from './shop'
-export { agentsWanted, burnRate, harnessOf, heldAgents, showingTurn, stageLeft, termOf, ticketFor } from './jobs'
+export {
+  agentsWanted,
+  burnRate,
+  harnessBurn,
+  harnessOf,
+  heldAgents,
+  showingTurn,
+  stageLeft,
+  termOf,
+  ticketFor,
+} from './jobs'
 export { promptPower, rambleOf, stageBanner } from './words'
 export { gauges } from './measure'
 

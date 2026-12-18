@@ -202,7 +202,8 @@ export type AgentsEvent =
   | { type: 'agents/stall'; term: number; why: 'agents' | 'money' }
   | { type: 'agents/moment'; kind: MomentKind; term: number | null; seen: boolean } // chat picks its lines by kind
   | { type: 'agents/notice'; text: string } // a toast or a desktop notification
-  | { type: 'agents/refused'; term: number | null; why: string }
+  // why: what the player reads; cost: what a start needed that the balance could not cover (a refusal for money)
+  | { type: 'agents/refused'; term: number | null; why: string; cost?: number }
 
 export interface AgentsTypes {
   slice: AgentsState

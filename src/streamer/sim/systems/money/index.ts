@@ -3,6 +3,7 @@
 import { chancePerSec, pickWeighted } from '../../rng'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
+import { CLOCK } from '../clock/tuning'
 import { MONEY } from './tuning'
 import type { IncomeKind, Receipts, SpendKind } from './types'
 
@@ -112,6 +113,16 @@ export function charge(s: GameState, amount: number, kind: SpendKind): boolean {
 /** Gifted tokens (the guests, a promotional email): spent on tokens before money, and gone when the stream ends. */
 export function giftCredit(s: GameState, amount: number): void {
   if (amount > 0) s.money.credit += amount
+}
+
+/** What a day earned outside Gacha Gamblor's own payouts: subs, donations, gifts and mail. */
+export const earnedOf = (r: Receipts): number =>
+  r.income.subs + r.income.donations + r.income.gifts + r.income.payouts + r.income.sponsors
+
+/** Income a live second, Gacha Gamblor's payouts left out: today's so far, or yesterday's before a minute is in. */
+export function incomeRate(s: GameState): number {
+  if (s.clock.phase === 'live' && s.clock.sec >= 60) return earnedOf(s.money.today) / s.clock.sec
+  return s.money.yesterday ? earnedOf(s.money.yesterday) / CLOCK.liveSec : 0
 }
 
 /** Broke: under the smallest Gacha bet. */

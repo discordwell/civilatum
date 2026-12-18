@@ -1,6 +1,6 @@
 // The upgrades system: the shop sells on the bench, and every upgrade is a flag the system it changes reads here.
-// Auto-spin is read by Gacha Gamblor, the worker cap and the token price by the agents: those systems call
-// autoSpinRate(), workerCap() and tokenPrice() rather than this slice.
+// Auto-spin is Gacha Gamblor's to run (gacha autoSpins(), which reads owns()); the worker cap and the token price are
+// the agents', through workerCap() and tokenPrice() rather than this slice.
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { guestWorkers } from '../guests'
@@ -50,16 +50,6 @@ export function workerCap(s: GameState): number {
 /** A worker-second's cost as a share of its list price: prompt caching takes a quarter off, fast mode or not. */
 export const tokenPrice = (s: GameState): number => (owns(s, 'caching') ? MODS.cachedPrice : 1)
 
-/**
- * Balls a second Claude drops for you now: one, at your bet, while Gacha Gamblor is on stream, your keys are in
- * another window and money is at least $1,000; otherwise none. Gacha Gamblor's system drops them.
- */
-export function autoSpinRate(s: GameState): number {
-  if (!owns(s, 'autoSpin') || s.clock.phase !== 'live') return 0
-  const busy = s.desk.focus !== 'gacha'
-  return s.audience.share.gacha > 0 && busy && s.money.balance >= MODS.autoSpinFloor ? MODS.autoSpinPerSec : 0
-}
-
 /** Every upgrade's effect at once, for a system or a readout. */
 export const modFlags = (s: GameState): ModFlags => ({
   autoSpin: owns(s, 'autoSpin'),
@@ -67,5 +57,5 @@ export const modFlags = (s: GameState): ModFlags => ({
   tokenPrice: tokenPrice(s),
 })
 
-/** The highest Gacha Gamblor bet level the channel's fans have unlocked (0 is $20). */
-export const betUnlocked = (s: GameState): number => MODS.betFans.filter((f) => s.audience.fans >= f).length - 1
+/** The highest Gacha Gamblor bet level the channel has opened (0 is the first bet); opened bets stay open. */
+export const betUnlocked = (s: GameState): number => s.gacha.open - 1

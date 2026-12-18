@@ -8,7 +8,7 @@ import { createGame, dispatch, drainOutbox, step } from '../../core'
 import { fixtureState } from '../../fixtures'
 import type { GameState } from '../../types'
 import { TICK_SEC } from '../../types'
-import { autoPlaying, grantAutoSpin } from '../gacha'
+import { autoPlaying } from '../gacha'
 import { overlockHands, playOverlock } from '../overlock/play'
 import { talkShare } from '.'
 import { SENSES, handsOnGame, handsPlaying } from '.'
@@ -137,7 +137,7 @@ describe('a call-out with nothing happening in the game', () => {
     expect(callOut(s)).toBeUndefined()
 
     dispatch(s, { type: 'desk/show', pane: 'gacha' })
-    grantAutoSpin(s)
+    s.mods.owned.push('autoSpin') // bought on an earlier bench
     dispatch(s, { type: 'gacha/auto', on: true })
     tick(s, 5)
     expect(autoPlaying(s) && s.gacha.machine.lastRelease !== null).toBe(true)
