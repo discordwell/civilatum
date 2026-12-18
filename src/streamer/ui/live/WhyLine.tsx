@@ -34,6 +34,8 @@ export function whySaid(s: GameState, w: Why): WhySaid {
   const camera = s.senses.config.camera
   // Alt+Enter puts the terminal that has the keys on stream, or fills the stream with it, when the router says so.
   const enter = w.hands === 'terminal' && airKeys(s).some((k) => k.key === '↵')
+  // Alt+Enter fills the stream with the code when it is already in a half, else puts it on (AirHint airKeys).
+  const code = s.audience.share.terminal > 0 ? F.fill : F.code
   // A game that stops while the keys type: Gacha Gamblor spun by hand, Overlock played by hand. Claude Auto-Spin and
   // the autopilot play on (verify-day1-w3h-r1: "Gacha Gamblor idle while you type" over a ball a second).
   const i = s.audience.inputs
@@ -41,7 +43,7 @@ export function whySaid(s: GameState, w: Why): WhySaid {
   // Typing with such a game on stream: the machine stops and nobody talks, whichever of the two the audience feels
   // first; measured, the code on stream loses least (content/screens.ts WHY_TEXT).
   if (enter && stops && (w.kind === 'idle' || w.kind === 'quiet' || w.kind === 'better') && !w.broke)
-    return { words: fill(T.typing, { game: nameOf(s, w.main) }), keys: [altCap('↵')], fix: F.code }
+    return { words: fill(T.typing, { game: nameOf(s, w.main) }), keys: [altCap('↵')], fix: code }
   switch (w.kind) {
     case 'idle':
       if (w.broke) return { words: T.broke, keys: [altCap(PANE_KEY.overlock)], fix: F.free }
@@ -61,12 +63,10 @@ export function whySaid(s: GameState, w: Why): WhySaid {
     case 'bored':
       return camera ? { words: T.bored, keys: [], fix: F.bigFace } : { words: T.bored, keys: ['='], fix: F.grin }
     case 'better': {
+      if (w.source === 'terminal' && enter)
+        return { words: fill(T.better, { best: nameOf(s, w.source) }), keys: [altCap('↵')], fix: s.audience.share.terminal > 0 ? F.fill : F.show }
       const keys =
-        w.source === 'terminal'
-          ? enter
-            ? [altCap('↵')]
-            : [altCap(PANE_KEY['term:1']), altCap('↵')]
-          : [altCap(PANE_KEY[PANE[w.source] ?? 'gacha'])]
+        w.source === 'terminal' ? [altCap(PANE_KEY['term:1']), altCap('↵')] : [altCap(PANE_KEY[PANE[w.source] ?? 'gacha'])]
       return { words: fill(T.better, { best: nameOf(s, w.source) }), keys, fix: F.show }
     }
     case 'asks':

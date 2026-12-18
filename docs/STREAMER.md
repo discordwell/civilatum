@@ -135,7 +135,9 @@ entertainment is what the frame shows times how you engage, five factors multipl
 While interest falls, sits on day 1's floor, or is stuck under 25, one line under the needle says what holds it back
 most and what to press: a game idle on stream ("Gacha Gamblor idle while you type", Alt+Enter puts the code there; over
 a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
-nothing on stream, nobody talking, a bored face, unanswered questions, or another source that would hold chat better.
+nothing on stream, nobody talking (while you type with no microphone, Alt+1 and a Say line), a bored face, unanswered
+questions, or another source that would hold chat better than what is on played by hand, counting the talk the move
+costs (keys moved into a terminal cannot call out). Day 1's first 30 seconds, while interest is held, it says nothing.
 On day 1's floor the rate reads "floor 10". The line holds at least 4 seconds and changes only to a reason that lasts.
 `sim/systems/audience/why.ts` reads the reason off the factors above; `ui/live/WhyLine.tsx` words it.
 

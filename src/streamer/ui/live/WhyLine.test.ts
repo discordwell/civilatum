@@ -57,6 +57,15 @@ describe('the line under the needle', () => {
     expect(onAir(s.desk).share.terminal).toBeGreaterThan(0.9)
   })
 
+  it('tells a typist whose code is already in a half that Alt+Enter fills the stream with it', () => {
+    const s = typingOverGacha()
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' }) // Alt+←
+    playSec(s, 12)
+    const said = whySaid(s, interestWhy(s)!)
+    expect(said.keys).toEqual([altCap('↵')])
+    expect(said.fix).toBe(WHY_TEXT.fix.fill)
+  })
+
   // verify-day1-w3h-r1: Claude Auto-Spin dropping a ball a second, keys in a terminal, and the line said the machine idled.
   it('never calls a machine that Claude Auto-Spin plays idle, and names a key that makes talk for nobody talking', () => {
     const s = newGame(1)

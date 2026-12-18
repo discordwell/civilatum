@@ -217,6 +217,7 @@ export const WHY_TEXT = {
   floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest
   fix: {
     code: 'code on stream',
+    fill: 'fills the stream',
     spin: 'drops a ball',
     shoot: 'move and shoot',
     free: 'Overlock is free',
