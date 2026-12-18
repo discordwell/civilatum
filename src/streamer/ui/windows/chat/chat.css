@@ -725,3 +725,9 @@
     opacity: 0;
   }
 }
+
+/* A shout-out's line whose rainbow name left before Enter: the box says so for a moment (say.ts shoutLapsed). */
+.sm-say-line .sm-say-gone {
+  color: var(--sm-bad);
+  font-weight: 700;
+}

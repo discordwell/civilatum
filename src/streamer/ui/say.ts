@@ -92,6 +92,17 @@ const GUEST_LINES: ReadonlyMap<string, GuestLine> = new Map(
 )
 
 let bugLine: SayLine | null = null // a bug on screen in a playtest, offered by the Roblox window
+let lapsed: { name: string; day: number; sec: number } | null = null // a shout-out line whose name left before Enter
+
+/** How long the Say box says a shout-out's name left, in stream seconds, unless a key comes first. */
+const LAPSE_SEC = 3
+
+/**
+ * The rainbow name whose shout-out line was in the box when they left chat, for the box to say so for a moment
+ * (play-first10: the line turned silently into an ordinary one, which read as if the shout-out had worked).
+ */
+export const shoutLapsed = (s: GameState): string | null =>
+  lapsed && lapsed.day === s.clock.day && s.clock.sec - lapsed.sec <= LAPSE_SEC ? lapsed.name : null
 let sent: { text: string; day: number; sec: number } | null = null // the last line Enter said, and when
 
 /**
@@ -158,6 +169,11 @@ export function calloutLine(s: GameState): string | null {
 // Whoever sent it (the T key, a click, a script), the line follows the sim's event.
 onEvents((ev, s) => {
   if (ev.type === 'stream/calledOut') noteCallout(s, ev.game, ev.until, ev.line)
+  if (ev.type === 'chat/rainbowLeft' && prefilled?.to === ev.name) {
+    lapsed = { name: ev.name, day: s.clock.day, sec: s.clock.sec }
+    prefilled = null
+    changed()
+  }
 })
 
 /** The line, re-rendered when it changes. */
@@ -181,6 +197,10 @@ const MASHES = /^[\p{L} ]$/u
  * Say box's. An empty list: the key is the box's but changes nothing (the line is already full).
  */
 export function sayKey(key: string, s: GameState): Action[] | null {
+  if (lapsed) {
+    lapsed = null
+    changed()
+  }
   scene = sayScene(s)
   prefilled = shoutUp(s)
   const chars = s.senses.say.chars

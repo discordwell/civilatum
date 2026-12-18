@@ -10,7 +10,7 @@ import { openLine } from '../../sim/systems/guests'
 import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
 import { keyCap } from '../KeyCap'
 import { MicBars } from '../live/MicBars'
-import { calloutLine, useSayLine } from '../say'
+import { calloutLine, shoutLapsed, useSayLine } from '../say'
 import { onEvents, useGame } from '../store'
 import '../windows/chat/chat.css'
 
@@ -80,6 +80,7 @@ export function SayRow({ focused }: { focused: boolean }) {
   // reply in a game is T's to send, not the box's to mash: the row says so instead.
   const showLine = focused || chars > 0 || (line.to !== undefined && !guest)
   const micOff = v.config.mic === 'off'
+  const gone = called === null ? shoutLapsed(s) : null
   return (
     <div className={`sm-say${focused ? ' focus' : ''}${talking ? ' talking' : ''}`} data-say>
       <span className="sm-say-mouth">
@@ -91,6 +92,10 @@ export function SayRow({ focused }: { focused: boolean }) {
         {called !== null ? (
           <span className="sm-say-called" data-callout>
             <Line text={called} chars={called.length} caret={false} />
+          </span>
+        ) : gone !== null ? (
+          <span className="sm-say-gone" data-say-gone>
+            ✕ <b className="sm-rb">{gone}</b> left
           </span>
         ) : showLine ? (
           <Line text={line.text} chars={chars} name={line.to} caret={focused} />

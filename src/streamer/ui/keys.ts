@@ -129,7 +129,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   // every bare key is the build's, and the email's 60 s ran out unseen. Null when none waits: the key is not ours.
   if ((k.code === 'KeyY' || k.code === 'KeyN') && !k.shift) return answerInvite(s, k.code === 'KeyY')
   // A typed shout-out from any window, chat minimized or not (verify-docs-w3f-r3: its listener was chat's body, which
-  // a minimized window does not mount). Null when no rainbow name waits: the key is not ours.
+  // a minimized window does not mount). With no rainbow name in chat it says so (play-first10) and changes nothing.
   if (k.code === 'KeyS' && !k.shift) return shoutOut(s)
   const focused = windowOf(d, d.focus)
   // (play-w3d) Alt+Enter fills the frame with the focused window and never empties it: after Alt+8 had filled the
