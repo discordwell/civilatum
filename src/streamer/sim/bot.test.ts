@@ -200,9 +200,9 @@ describe("the owner's intent", () => {
       expect(paceOf(expert.clock.score!.day), `expert, seed ${seed}`).toBe('onTime')
     }
     // The economy brief: "an average keys-only player publishes around days 13 to 18". Since a keys player's face rests
-    // neutral after a grin and not bored (play-w3f defect 1, build-playfix-w3g) the average publishes on day 12 or 13
-    // on every one of seeds 1-12 (mean 12.6; 14.4 before, days 14 to 16), so one seed's day sat on the old bound. The
-    // mean of three seeds, with its floor a day outside what any seed measured.
+    // neutral after a grin and not bored (play-w3f defect 1, build-playfix-w3g) the average publishes on days 12 to 14
+    // on seeds 1-12 (mean 12.75 at 10 s a grin, fix-playfix-w3g-r1; 14.4 before, days 14 to 16), so one seed's day sat
+    // on the old bound. The mean of three seeds, with its floor at the earliest day any seed measured.
     const average = [1, 2, 3].map((seed) => season(PROFILES.average, seed, CLOCK.lastDay).s)
     for (const a of average) expect(a.clock.phase).toBe('won')
     const days = average.map((a) => a.clock.score!.day)

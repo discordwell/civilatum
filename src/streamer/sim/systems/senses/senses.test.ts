@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { act, goLive, newGame, playSec, talking } from '../../testkit'
+import { faceFactor } from '../audience'
 import type { GameEvent, GameState } from '../../types'
 import { SENSES, faceStats, heardMatch, notePromptKey, soundsLike, talkShare } from '.'
 
@@ -182,6 +183,26 @@ describe('the face', () => {
     expect(s.senses.expr).toBe('happy')
     playSec(s, 0.2)
     expect(s.senses.expr).not.toBe('happy')
+  })
+
+  // (verify-playfix-w3g-r1) A keys player's face must stay within 15% of a camera player's. On the fake camera's swings
+  // (?camera=fake:swings, midRun) Chrome measures a face of 1.03. At 8 s a press, a keys player who pressed = once every
+  // 15 s scored 0.88, just inside, so any retune of the face's weights could tip it out.
+  it("with keys only, a grin every 15 s holds the face within 13% of the fake camera's swings", () => {
+    const s = live()
+    let sum = 0
+    let n = 0
+    for (let t = 0; t < 150; t += 15) {
+      act(s, { type: 'stream/emote', expr: 'happy' })
+      for (let i = 0; i < 30; i++) {
+        playSec(s, 0.5)
+        if (t < 30) continue // the face's window fills
+        sum += faceFactor(s)
+        n++
+      }
+    }
+    expect(s.audience.faceOnAir).toBe(true)
+    expect(sum / n).toBeGreaterThan(0.9)
   })
 
   // (play-w3f defect 1) With no camera the face's base is always neutral, and neutralSec grew through every grin, so

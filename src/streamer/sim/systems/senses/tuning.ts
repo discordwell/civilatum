@@ -58,9 +58,13 @@ export const SENSES = {
   // 0.82 / 0.99 at 10 s. A camera player who shows a big face for 3 s at every moment scores 0.89 / 0.67 / 0.88, one who
   // mugs (a big grin always, a scowl every 12 s) 1.16 in all three. At 8 s the reacting keys player sits above the
   // reacting camera player and its interest within 1-7% of the mugger's on the games (61 / 61 against 66 / 60), and one
-  // press covers a 5 s ad read said smiling. Longer gains little.
+  // press covers a 5 s ad read said smiling. On code, where moments come every 8 s or so and not every 3 s, the hold
+  // is what the face is made of: a keys player who presses = once every 15 s scores 0.88 at 8 s a press, 14.5% under
+  // the fake camera's swings (1.03), just inside the 15% the keys face must stay within (verify-playfix-w3g-r1); 0.92
+  // at 10 s, 11% under. The average profile publishes on day 12.75 at 10 s and 12.58 at 8 s, the same within the noise
+  // of seeds 1-12 (notes/fix-playfix-w3g-r1/pace.ts).
   /** An emote key holds the face this long a press. */
-  emoteSec: 8,
+  emoteSec: 10,
   /** Recognized words are kept this long for other systems to match, then dropped. */
   heardKeepSec: 5,
   /** One exclamation heard counts once in this long: interim results repeat it. */

@@ -258,9 +258,9 @@ describe("the owner's intent: what an event is for", () => {
   // 55 to 422 points more (mean 267, spread about 100; the credit and the agents about half each), so more on every
   // seed and over 100 more on the mean of eight, about five spreads of that mean inside it. Since a keys player's face
   // rests neutral after a grin (play-w3f defect 1, build-playfix-w3g) the average earns more and money holds it back
-  // less: on seeds 1-40 the gifts built -206 to 370 points more (mean 146), less on 6 seeds of 40, where the event
-  // comes on another day or under other dice, and the means of five pools of eight were 108 to 189. So the mean of
-  // eight only, over 40: the lowest pool's mean was 68 above that, more than twice the pools' spread of about 30.
+  // less: on seeds 1-40 the gifts built -206 to 382 points more (mean 140 at 10 s a grin, fix-playfix-w3g-r1), less on
+  // 6 seeds of 40, where the event comes on another day or under other dice, and the means of five pools of eight were
+  // 76 to 170. So the mean of eight only, over 40: every pool's mean was above that, the lowest by 36.
   it("the event's credit and agents build more for a player whom money holds back", () => {
     const gaps: number[] = []
     for (let seed = 1; seed <= 8; seed++) {

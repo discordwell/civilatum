@@ -370,7 +370,11 @@ describe("the strap's receipts", () => {
   // running when the stream ended, and did not say so.
   it('count the jobs done and the ones still running, which add up to the day', () => {
     const s = newGame(1)
-    playDay(s, makeBot(PROFILES.keys, 1))
+    // The stream ends with a job of this strap running, whatever the dice do with the day's last minutes (a change to
+    // the keys face, fix-playfix-w3g-r1, left none running at midnight on this seed).
+    playDay(s, makeBot(PROFILES.keys, 1), (x) => {
+      if (x.clock.sec > 240 && x.agents.terminals.some((t) => t.job?.chip === 1)) dispatch(x, { type: 'clock/endStream' })
+    })
     dispatch(s, { type: 'clock/nextDay' })
     const text = (el: ReactElement): string => renderToStaticMarkup(el).replace(/<[^>]+>/g, ' ')
     const line = text(<Receipts s={s} index={0} />)
