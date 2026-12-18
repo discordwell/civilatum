@@ -1323,6 +1323,13 @@ Before (`build-teach-w3g`), the forecast read the last stream day alone, and one
 day 107. `ui/bench/pace.season.test.ts` plays 8 seasons of `average` and checks both claims: no false "past", and the
 pool's mean.
 
+The advice under a forecast past the season (`ui/bench/levers.ts`) was checked the same day with the `careful` profile:
+two default days, then the advice pulled on day 3's bench, then one more day
+(`.drafts/streamer/notes/fix-teach-w3g-r1/careful-lever.ts`). On seeds 1 to 48, 47 runs read inside the season on day
+4's bench. It advised a second terminal 17 times, Fast 16, both together 10, a terminal and the cap's next rung 3, Fast
+and the Swarm once, and on one seed only the closest lever, which still landed on day 17. The one miss was told "about
+day 17" and had one slow day. Before, weighed one lever at a time, 16 of 24 got inside: 6 were sent to the Swarm alone.
+
 ### Where the numbers came from
 
 Each pass below measured with the season script, or the bot before it, on its own branch. The comment on each value it
