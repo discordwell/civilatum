@@ -22,6 +22,7 @@ export interface GaugeOpts {
   permSec?: number // how long a permission prompt waits for the player
   permRight?: number
   typeCps?: number // the player's characters a second
+  boost?: number // points count this many times: a new project's start (jobs.ts newProject)
   jobs?: number
   seed?: number
 }
@@ -55,6 +56,7 @@ export function gauges(h: Harness, o: GaugeOpts = {}): Gauges {
   const permSec = auto ? T.conductorAskSec : (o.permSec ?? 10)
   const permRight = auto ? T.conductorRight : (o.permRight ?? 0.75)
   const cap = o.cap ?? MODS.baseWorkers
+  const boost = o.boost ?? 1
   let sec = 0
   let askSec = 0
   let redoSec = 0
@@ -100,7 +102,8 @@ export function gauges(h: Harness, o: GaugeOpts = {}): Gauges {
         let pass = 0
         for (let i = 0; i < n; i++) {
           const strength = T.tired ** st.tired * (st.planned ? T.planPoints : 1) * agentShare(i)
-          let u = T.pointsPerSec * st.sec * power * strength
+          // A boost counts every point the pass makes, its wrong turns' losses and their redos too, as land() does.
+          let u = T.pointsPerSec * st.sec * power * strength * boost
           if (rand(d) < turnP) {
             if (rand(d) < seeTurn) {
               u *= 1 - T.steerLoss

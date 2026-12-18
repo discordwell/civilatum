@@ -680,7 +680,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'fast-mode-receipt', kind: 'bill', label: 'Billing', minTier: 1,
     from: { name: 'Claude API Billing', address: 'billing@claude.example' },
     subject: 'Fast mode receipt',
-    body: 'Fast mode: 2.5 times the speed, 5 times the spend per second. You knew that. You turned it on anyway. A '
+    body: 'Fast mode: 2 times the speed, 2.5 times the spend per second. You knew that. You turned it on anyway. A '
       + 'lot.',
     choices: [archive()],
   },

@@ -13,6 +13,7 @@ import type { GameState } from '../../src/streamer/sim/types'
 import { dayAverages } from '../../src/streamer/sim/systems/audience'
 import { CLOCK, clockLabel, paceOf } from '../../src/streamer/sim/systems/clock'
 import { heldAgents } from '../../src/streamer/sim/systems/agents'
+import { autoPlaying } from '../../src/streamer/sim/systems/gacha'
 import { workerCap } from '../../src/streamer/sim/systems/upgrades'
 
 const seedArg = process.argv[2] ?? '3'
@@ -49,6 +50,8 @@ interface Day {
   prompts: number
   bet: number // the Gacha Gamblor bet at the day's end
   refused: number // job starts the balance turned down
+  callouts: number // T call-outs: a keys player's lines while a playtest or Overlock has the keys
+  autoSpins: number // seconds Claude Auto-Spin was dropping the balls
   stage3: string // playtests / bugs filed / fixed / features stamped (of 15), today
   use: string // shares of the stream: fast mode on / a playtest on / some job waiting for agents / typing a prompt
 }
@@ -93,12 +96,18 @@ function play(name: string, seed: number): Run {
     let liveSec = 0
     let boughtToday: string[] | null = null
     let refused = 0
+    let callouts = 0
+    let autoSpins = 0
     const use = { fast: 0, play: 0, cap: 0 }
     const log = playDay(s, bot, (x) => {
       if (x.agents.fast) use.fast += 0.1
       if (x.build.playtest) use.play += 0.1
       if (x.agents.terminals.some((t) => t.job?.wait === 'agents')) use.cap += 0.1
-      for (const ev of x.outbox) if (ev.type === 'agents/refused' && ev.cost !== undefined) refused++
+      for (const ev of x.outbox) {
+        if (ev.type === 'agents/refused' && ev.cost !== undefined) refused++
+        if (ev.type === 'stream/calledOut') callouts++
+      }
+      if (autoPlaying(x)) autoSpins += 0.1
       x.outbox.length = 0
       if (boughtToday === null) {
         // The bench is done once the stream runs: what it bought there shows now.
@@ -140,6 +149,8 @@ function play(name: string, seed: number): Run {
       prompts: s.agents.today.prompts,
       bet: s.gacha.bet,
       refused,
+      callouts,
+      autoSpins,
       use: [use.fast, use.play, use.cap, s.agents.today.typingSec].map((v) => Math.round((100 * v) / Math.max(1, liveSec))).join('/'),
       stage3: [s.build.today.playtests, s.build.today.filed, s.build.today.fixed, Object.values(s.build.features).filter((f) => f.stamped).length].join('/'),
     }
@@ -174,7 +185,7 @@ function summaryRow(r: Run): string {
 
 function dayRow(d: Day): string {
   const g = d.guests.length > 0 ? d.guests.join(',') : ''
-  return [pad(d.day, 3), padR(d.ended, 5), pad(Math.round(d.points), 6), pad(`+${Math.round(d.made)}`, 6), pad(d.tier, 2), pad(Math.round(d.interest), 4), pad(k(d.viewers), 6), pad(k(d.fans), 6), pad(`$${k(d.earned)}`, 7), pad(`$${k(d.tokens)}`, 7), pad(`$${k(d.gachaNet)}`, 7), pad(`$${k(d.upgrades)}`, 6), pad(`$${k(d.money)}`, 7), pad(`${d.agents.toFixed(1)}/${d.cap}`, 7), pad(Math.round(d.moneyWait), 4), pad(d.refused, 3), pad(d.prompts, 3), pad(d.bet, 5), pad(k(-d.silenceFans), 6), padR(d.stage3, 10), padR(d.use, 12), padR(d.split, 19), padR(g, 10), d.bought.join(' ')].join(' ')
+  return [pad(d.day, 3), padR(d.ended, 5), pad(Math.round(d.points), 6), pad(`+${Math.round(d.made)}`, 6), pad(d.tier, 2), pad(Math.round(d.interest), 4), pad(k(d.viewers), 6), pad(k(d.fans), 6), pad(`$${k(d.earned)}`, 7), pad(`$${k(d.tokens)}`, 7), pad(`$${k(d.gachaNet)}`, 7), pad(`$${k(d.upgrades)}`, 6), pad(`$${k(d.money)}`, 7), pad(`${d.agents.toFixed(1)}/${d.cap}`, 7), pad(Math.round(d.moneyWait), 4), pad(d.refused, 3), pad(d.callouts, 3), pad(Math.round(d.autoSpins), 4), pad(d.prompts, 3), pad(d.bet, 5), pad(k(-d.silenceFans), 6), padR(d.stage3, 10), padR(d.use, 12), padR(d.split, 19), padR(g, 10), d.bought.join(' ')].join(' ')
 }
 
 const runs: Run[] = []
@@ -188,7 +199,7 @@ for (const name of names) for (const seed of seeds) {
 console.log(['profile', 'seed', 'result            ', 'pace    ', 'money   ', 'fans  ', 'peakV ', 'tokens  ', 'earned  ', 'guest days  ', 'streams ended     ', 'bought@day'].join(' | '))
 for (const r of runs) console.log(summaryRow(r))
 if (detail !== 'none') {
-  const header = '  d end   points  today ti  int  views   fans  earned  tokens   gacha   upgr   money  agents wait ref  pr   bet silent pt/fd/fx/st fst/pt/cap/ty sub/don/gift/mail$k  guests     bought'
+  const header = '  d end   points  today ti  int  views   fans  earned  tokens   gacha   upgr   money  agents wait ref  co auto  pr   bet silent pt/fd/fx/st fst/pt/cap/ty sub/don/gift/mail$k  guests     bought'
   for (const r of runs) {
     if (detail === 'first' && r.seed !== seeds[0]) continue
     console.log(`\n${r.profile} seed ${r.seed}\n${header}`)

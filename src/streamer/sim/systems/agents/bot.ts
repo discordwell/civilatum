@@ -56,7 +56,9 @@ export interface Coder {
   typedSec: number // seconds of today's stream spent typing
   decided: string[] // wrong turns it has looked at
   asks: { term: number; job: number; at: number; allow: boolean }[]
-  play: { endAt: number; at: number; report: PlaytestReport; sent: number } | null
+  // Its playtest: when it started and ends, the builds' autopilot report it replays, the moments sent, and when it last
+  // told the sim its hands were driving (stream/played, as the Roblox window does about twice a second).
+  play: { endAt: number; at: number; report: PlaytestReport; sent: number; playedAt: number } | null
   lastPlay: number // clock sec the last playtest ended
   sentAt: Record<number, number> // clock sec it last pressed Enter in each terminal: a refused start waits a moment
 }
@@ -205,11 +207,16 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
   }
   if (c.asks.length > 20) c.asks.splice(0, c.asks.length - 20)
 
-  // A playtest under way: the builds' autopilot drove it already; its moments go out live, then its report.
+  // A playtest under way: the builds' autopilot drove it already; its moments go out live, then its report. While the
+  // drive lasts the hands are on it, as the Roblox window tells the sim for a player.
   if (c.play) {
     const p = c.play
     const ms = p.report.moments
     while (p.sent < ms.length && now - p.at >= ms[p.sent]!.t) out.push({ type: 'build/moment', moment: ms[p.sent++]! })
+    if (now - p.at <= p.report.seconds && now - p.playedAt >= 0.5) {
+      p.playedAt = now
+      out.push({ type: 'stream/played' })
+    }
     if (now >= p.endAt) {
       out.push({ type: 'build/report', report: p.report })
       c.play = null
@@ -219,7 +226,8 @@ export function codeActions(s: GameState, c: Coder, style: CodeStyle, dice: Dice
   }
   if (style.publish && publishable(s)) return [...out, { type: 'build/publish' }]
   if (style.playtest && wantsPlaytest(s, c, style.playGap ?? 20)) {
-    out.push({ type: 'build/playtest' })
+    // Play is pressed in the Roblox window, which has the keys from then on.
+    out.push({ type: 'build/playtest' }, { type: 'desk/focus', pane: 'roblox' })
     return out
   }
 
@@ -292,5 +300,5 @@ export function startedPlaytest(s: GameState, c: Coder): void {
   if (!pt || c.play) return
   const report = botPlaytest({ tier: pt.tier, seed: pt.seed, bugs: pt.bugs })
   const last = report.moments.reduce((x, m) => Math.max(x, m.t), 0)
-  c.play = { at: s.clock.sec, endAt: s.clock.sec + Math.max(last + 1, report.seconds + 6), report, sent: 0 }
+  c.play = { at: s.clock.sec, endAt: s.clock.sec + Math.max(last + 1, report.seconds + 6), report, sent: 0, playedAt: -1e9 }
 }

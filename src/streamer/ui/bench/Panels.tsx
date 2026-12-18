@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
 import { DAY_RECEIPT } from '../../content/screens'
-import { STRAPS, UNLOCKS, compile, gauges, lockLabel, peakAgents, RAW } from '../../sim/systems/agents'
+import { STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
 import { TOTAL_POINTS } from '../../sim/systems/build'
@@ -23,12 +23,29 @@ import { CARD_ORDER, cardStatus, goals, jobTime, terminalsTo } from './view'
 const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
 const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(5 - n)
 
+/**
+ * Yesterday in one line, under the names the night receipt uses for the same figures: its TOKENS line and, when
+ * credit paid for some, its PAID BY CREDIT. Regression (w3e-open economy and shell, tidysim-w3f): the note said
+ * "618 POINTS · $423 · 0 BUGS FILED", tokens and credit together under no name, a figure the receipt has nowhere.
+ */
+export function noteLine(s: GameState): string | null {
+  const b = s.build.yesterday
+  const m = s.money.yesterday
+  if (!b || !m) return null
+  const L = DAY_RECEIPT.lines
+  const slip = dayReceipt(m, s.clock.day - 1).lines
+  const tokens = -(slip.find((l) => l.label === L.tokens)?.amount ?? 0)
+  const credit = slip.find((l) => l.label === L.credit)?.note
+  const bugs = `${b.filed} ${b.filed === 1 ? 'BUG' : 'BUGS'} FILED`
+  const paid = [`${L.tokens} ${fmtMoney(tokens)}`, ...(credit ? [`${L.credit} ${credit}`] : [])]
+  return [`${fmtInt(b.points)} POINTS`, ...paid, bugs].join(' · ')
+}
+
 /** His real note, in Paint (research/timeline): today's open features, and yesterday in one line. */
 export function GoalNote({ s }: { s: GameState }) {
   const list = goals(s)
   const shown = list.slice(0, 5)
-  const b = s.build.yesterday
-  const spent = s.money.yesterday ? s.money.yesterday.spent.tokens + s.money.yesterday.creditUsed : 0
+  const line = noteLine(s)
   return (
     <section className="bn-note-paper" aria-label="Daily goal">
       <h2>DAILY AI SLOP GOAL:</h2>
@@ -42,7 +59,7 @@ export function GoalNote({ s }: { s: GameState }) {
         {list.length === 0 && <li>PUBLISH IT</li>}
       </ul>
       {list.length > shown.length && <p className="more">{`AND ${list.length - shown.length} MORE`}</p>}
-      {b && <p>{`${fmtInt(b.points)} POINTS · ${fmtMoney(spent)} · ${b.filed} ${b.filed === 1 ? 'BUG' : 'BUGS'} FILED`}</p>}
+      {line && <p>{line}</p>}
     </section>
   )
 }
@@ -107,9 +124,10 @@ export function Yesterday({ s }: { s: GameState }) {
           </dd>
         </div>
         <div>
-          <dt>Bugs</dt>
+          <dt>Playtests</dt>
           <dd>
-            {b.filed} <small>filed</small> {b.stamped} <small>stamped</small>
+            {b.filed} <small>{b.filed === 1 ? 'bug filed' : 'bugs filed'}</small> {b.stamped}{' '}
+            <small>{b.stamped === 1 ? 'feature stamped' : 'features stamped'}</small>
           </dd>
         </div>
       </dl>
@@ -133,14 +151,19 @@ export interface Measured {
   raw: GaugeReadout
 }
 
-/** 400 seeded jobs of the strap and of a raw prompt, in today's mode (a few milliseconds), kept per arrangement. */
+/**
+ * 400 seeded jobs of the strap and of a raw prompt, in today's mode (a few milliseconds), kept per arrangement. Under
+ * the first playable build they count a new project's points as its jobs will. Regression (verify-tidysim-w3f-r1):
+ * day 1's bench read 0.6 pts/s and $20.25 a point while its first job made 204 points in 90 s.
+ */
 export function useGauges(s: GameState, h: Harness): Measured {
   const a = s.agents
   const price = tokenPrice(s)
   const cap = workerCap(s)
-  const key = `${h.head}|${h.slots.join()}|${a.fast}|${price}|${cap}|${a.strap}|${a.cards.length}`
+  const boost = newProject(s)?.boost ?? 1
+  const key = `${h.head}|${h.slots.join()}|${a.fast}|${price}|${cap}|${a.strap}|${a.cards.length}|${boost}`
   return useMemo(() => {
-    const opts = { fast: a.fast, price, cap }
+    const opts = { fast: a.fast, price, cap, boost }
     const conductor = h.head && a.cards.includes('conductor') && STRAPS[a.strap].head
     return { g: gauges(h, { ...opts, conductor }), raw: gauges(RAW, opts) }
   }, [key]) // the key names everything the gauges read
@@ -169,6 +192,7 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
     },
   ]
   const need = peakAgents(h)
+  const fresh = newProject(s)
   return (
     <div className="bn-gauges">
       {meters.map((m) => (
@@ -183,7 +207,13 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
         </div>
       ))}
       <p className={`bn-job${need > cap ? ' warn' : ''}`}>
-        {`A job ${jobTime(h, g, s.agents.fast).total} s · ${need} of ${cap} agents`}
+        <span>{`A job ${jobTime(h, g, s.agents.fast).total} s · ${need} of ${cap} agents`}</span>
+        {fresh && (
+          <span className="bn-new">
+            {`New project: every point counts ${fresh.boost}× until ${TIERS[1]!.title}, ` +
+              `${many(Math.ceil(fresh.left), 'point')} to go.`}
+          </span>
+        )}
       </p>
     </div>
   )
@@ -195,7 +225,9 @@ const many = (n: number, one: string, more = `${one}s`): string => `${fmtInt(n)}
  * Yesterday's work on this strap (harness.md 8: receipts under each strap): the jobs it finished, each whole, and the
  * ones still running when the stream ended, which wait overnight. The goal note and the slip count the whole day, so
  * the two parts here add up to them when every job ran on this strap (verify-shell-w3e-r2: "3 jobs · 219 points"
- * beside 267 POINTS read as a mistake, and "1 bugs").
+ * beside 267 POINTS read as a mistake, and "1 bugs"). Each figure says what it counts: what the jobs were billed,
+ * credit included, and the bugs they made, found or not, which the note's BUGS FILED (found in a playtest) is not
+ * (w3e-open shell, tidysim-w3f: "2 new bugs" beside "0 BUGS FILED" read as a contradiction).
  */
 export function Receipts({ s, index }: { s: GameState; index: number }) {
   const r = s.agents.yesterday?.byHarness[index + 1]
@@ -205,7 +237,7 @@ export function Receipts({ s, index }: { s: GameState; index: number }) {
     return <p className="bn-receipts bn-dim">No receipts from this strap yesterday.</p>
   const parts: string[] = []
   if (done > 0)
-    parts.push(`${many(done, 'job')} done · ${many(r.points, 'point')} · ${fmtMoney(r.cost)} · ${many(r.bugs, 'new bug')}.`)
+    parts.push(`${many(done, 'job')} done · ${many(r.points, 'point')} · ${fmtMoney(r.cost)} billed · ${many(r.bugs, 'bug')} made.`)
   if (running.length > 0) {
     const points = running.reduce((a, j) => a + j.points, 0)
     const cost = running.reduce((a, j) => a + j.cost, 0)

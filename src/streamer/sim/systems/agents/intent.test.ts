@@ -2,18 +2,25 @@
 // speed with efficiency, fast mode costs more, the game ships only after playtesting, sloppy harnesses let bugs
 // through, and a broke streamer stalls and builds back.
 import { describe, expect, it } from 'vitest'
-import { BUG_IDS } from '../../../builds'
+import { BUG_IDS, TIERS } from '../../../builds'
+import { EVENT_REPLIES } from '../../../content/coding'
+import { MAIL_BY_ID } from '../../../content/mail'
 import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
 import type { BotProfile } from '../../bot'
-import { createGame } from '../../core'
+import { createGame, dispatch } from '../../core'
+import { beaten, measureOption } from '../../options'
+import type { Option } from '../../options'
 import { capAt } from '../../testkit'
 import type { GameState } from '../../types'
 import { buildTo } from '../build'
 import type { CodeStyle } from './bot'
 import { presetHarness } from './cards'
+import { AGENTS } from './tuning'
 import type { CardKind, SpellWord } from './types'
 
 const SEEDS = [1, 2, 3]
+/** Seeds 1-24: where a check holds on the seeds together, since one stream is one sample of its dice. */
+const POOL = Array.from({ length: 24 }, (_, i) => i + 1)
 
 /** A streamer who talks and keeps the layout, and codes in one terminal with one spell, typing whenever it is idle. */
 function coder(code: Partial<CodeStyle>): BotProfile {
@@ -49,29 +56,35 @@ function equipped(seed: number, spells: SpellWord[], cap: 4 | 8 | 16 | 32 = 16):
   return s
 }
 
-/** One stream of coding with a spell (or raw): points made, dollars of tokens, seconds, and when 600 points were in. */
+/**
+ * One stream of coding with a spell (or raw): points made, dollars of tokens, seconds, and when 600 points were in.
+ * It starts at the first playable build, past the new project's fast start (AGENTS.greenfield), which would make the
+ * first 300 points of every harness alike.
+ */
 function stream(seed: number, spells: CodeStyle['spells'], fast = false) {
   const s = equipped(seed, ['COOK IT', 'SWARM IT', 'CRANK IT'])
+  buildTo(s, TIERS[1]!.points)
+  const start = s.build.points
   let at600: number | null = null
   const log = playDay(s, makeBot(coder({ spells, fast }), seed), (x) => {
-    if (at600 === null && x.build.points >= 600) at600 = x.clock.sec
+    if (at600 === null && x.build.points - start >= 600) at600 = x.clock.sec
   })
   expect(log.endedBy).toBe('time')
-  return { points: s.build.points, cost: s.money.tokens, sec: log.sec, at600 }
+  return { points: s.build.points - start, cost: s.money.tokens, sec: log.sec, at600 }
 }
 
 type Measured = { perPoint: number; perSec: number; at600: number[]; cost: number[] }
 const measured = new Map<string, Measured>()
 
-/** Over three streams: dollars a point and points a second (each setup played once and kept). */
-function measure(spells: CodeStyle['spells'], fast = false): Measured {
-  const key = `${spells}:${fast}`
-  if (!measured.has(key)) measured.set(key, measureNow(spells, fast))
+/** Over three streams (or the seeds given): dollars a point and points a second (each setup played once and kept). */
+function measure(spells: CodeStyle['spells'], fast = false, seeds: readonly number[] = SEEDS): Measured {
+  const key = `${spells}:${fast}:${seeds.join()}`
+  if (!measured.has(key)) measured.set(key, measureNow(spells, fast, seeds))
   return measured.get(key)!
 }
 
-function measureNow(spells: CodeStyle['spells'], fast: boolean): Measured {
-  const runs = SEEDS.map((seed) => stream(seed, spells, fast))
+function measureNow(spells: CodeStyle['spells'], fast: boolean, seeds: readonly number[]): Measured {
+  const runs = seeds.map((seed) => stream(seed, spells, fast))
   const points = runs.reduce((a, r) => a + r.points, 0)
   return {
     perPoint: runs.reduce((a, r) => a + r.cost, 0) / points,
@@ -84,33 +97,97 @@ function measureNow(spells: CodeStyle['spells'], fast: boolean): Measured {
 describe("the owner's intent for the code", () => {
   // (user, 2026-12-14) "if you use more like large agent workflows then you can get more results at the cost of less
   // efficiency: faster results, less efficiency"
+  // One stream's price a point is one day's wrong turns: a raw prompt in fast mode cost 0.73 to 1.41 times a Regular
+  // one's on seeds 1-24, and seeds 1-3, the three this was checked on, pooled 1.04 (tidysim-w3f). So 24 together.
   it('a lone regular agent is the cheapest per point and the slowest', () => {
-    const raw = measure('raw')
-    for (const other of [measure('SWARM IT'), measure('COOK IT'), measure('CRANK IT'), measure('raw', true)]) {
-      expect(raw.perPoint).toBeLessThan(other.perPoint)
-      expect(raw.perSec).toBeLessThan(other.perSec)
+    const raw = measure('raw', false, POOL)
+    for (const spell of ['SWARM IT', 'COOK IT', 'CRANK IT', 'raw fast'] as const) {
+      const other = spell === 'raw fast' ? measure('raw', true, POOL) : measure(spell, false, POOL)
+      expect(raw.perPoint, spell).toBeLessThan(other.perPoint)
+      expect(raw.perSec, spell).toBeLessThan(other.perSec)
     }
-  })
+  }, 120_000)
 
+  // A day's wrong turns move one stream's price a point: on seeds 1-20 nine builders cost 1.54 to 2.53 times a lone
+  // agent's a point (pooled 2.16), and seeds 1-3 pooled came to 1.99 once item 4 of tidysim-w3f moved the dice. So
+  // sooner and dearer are held on every seed, and twice the price a point on the 24 together.
   it('a large workflow finishes sooner and wastes more', () => {
-    const raw = measure('raw')
-    const big = measure('CRANK IT') // two Swarms: nine builders a job
-    for (let i = 0; i < SEEDS.length; i++) {
+    const raw = measure('raw', false, POOL)
+    const big = measure('CRANK IT', false, POOL) // two Swarms: nine builders a job
+    for (let i = 0; i < POOL.length; i++) {
       expect(big.at600[i]!).toBeLessThan(raw.at600[i]!)
       expect(big.cost[i]!).toBeGreaterThan(raw.cost[i]!)
     }
     expect(big.perPoint).toBeGreaterThan(2 * raw.perPoint)
-  })
+  }, 120_000)
 
-  // (user, 2026-12-14) "You can switch between fast mode and regular mode."
+  // (user, 2026-12-14) "You can switch between fast mode and regular mode." Fast mode is 2x the speed for 2.5x the
+  // spend a second (it was 2.5x for 5x, twice the price a point: tidysim-w3f), so a point costs a quarter more in it,
+  // less what a day's wrong turns move. One day's stream is one sample: on seeds 1-24 a raw prompt's price a point in
+  // fast mode ran 0.73 to 1.41 of Regular's, and COOK IT's 0.84 to 1.55 (pooled: 1.14 and 1.23). So the price is held
+  // on the 24 together, where the mean's own spread is about 0.035; the speed, about twice Regular's, there too.
   it('fast mode costs more per point', () => {
     for (const spell of ['raw', 'COOK IT'] as const) {
-      const slow = measure(spell)
-      const fast = measure(spell, true)
-      expect(fast.perPoint).toBeGreaterThan(1.6 * slow.perPoint)
-      expect(fast.perSec).toBeGreaterThan(slow.perSec)
+      const slow = measure(spell, false, POOL)
+      const fast = measure(spell, true, POOL)
+      expect(fast.perPoint).toBeGreaterThan(slow.perPoint)
+      expect(fast.perSec).toBeGreaterThan(1.5 * slow.perSec)
     }
+  }, 120_000)
+
+  // The words the game says about fast mode are its numbers (tidysim-w3f: they were written into the mail and the
+  // terminal's reply as text, and would have gone on saying 2.5x and 5x). Regression (verify-tidysim-w3f-r1): the
+  // toast the switch shows still said 2.5x and 5x.
+  it('what the terminal, the toast and the billing mail say fast mode does is what it does', () => {
+    const s = createGame(1)
+    dispatch(s, { type: 'agents/fast', on: true })
+    const toast = s.outbox.flatMap((e) => (e.type === 'agents/notice' ? [e.text] : []))
+    expect(toast.length).toBe(1)
+    const said = [
+      ...EVENT_REPLIES.filter((r) => r.event === 'fastOn').map((r) => r.text),
+      MAIL_BY_ID['fast-mode-receipt']!.body,
+      ...toast,
+    ].filter((text) => /speed/.test(text))
+    expect(said.length).toBe(3)
+    const x = (n: number): string => `(${n}x|${n} times)`
+    const numbers = new RegExp(`${x(AGENTS.fastSpeed)} the speed, ${x(AGENTS.fastCost)} the`)
+    for (const text of said) expect(text).toMatch(numbers)
   })
+
+  // (user, 2026-12-14) "faster results, less efficiency". Every step up in what the agents cost buys speed: no way of
+  // running them is beaten on both price and speed by another the player owns. Regression (w3e-open economy, tidysim-
+  // w3f): a raw prompt in fast mode was both slower and dearer than SWARM IT in Regular ($20.60 a point at 1.29
+  // points a second against $17.00 at 1.32). A prompt has an overhead fast mode does not shorten (typing it, and for
+  // a keys player the Say box on the same keyboard), so fast mode's 2.5x was worth about 1.9x over a stream, as much
+  // as one size of swarm, for twice the price a point. Now fast mode is the small step between swarm sizes.
+  // The narrowest steps are about 10% apart in price (SWARM IT to CRANK IT at cap 4, SWARM IT fast to CRANK IT at cap
+  // 8): over ten pools of six seeds (41-100) the narrowest ran 9.7% to 10.6% on the mean with a spread of 1.7% to
+  // 2.9% between pools, and no option was beaten in any pool (verify-tidysim-w3f-r1). Twelve seeds together put the
+  // rule four or five spreads from failing.
+  it('every step up in spend buys speed, for the average and keys players and the best hands, at caps 4 and 8', () => {
+    const steps: Option[] = (['raw', 'SWARM IT', 'CRANK IT'] as const).flatMap((spell) => [
+      { spell, fast: false },
+      { spell, fast: true },
+    ])
+    const seeds = Array.from({ length: 12 }, (_, i) => 51 + i)
+    for (const player of [PROFILES.average, PROFILES.keys, PROFILES.best])
+      for (const cap of [4, 8]) {
+        const rows = steps.map((o) => measureOption(player, o, cap, seeds))
+        expect(beaten(rows), `${player.name} at cap ${cap}`).toEqual([])
+      }
+  }, 240_000)
+
+  // Regression (verify-tidysim-w3f-r1): on seeds 51-56 the average player's CRANK IT at cap 4 came out at $29.50 a
+  // point, tied with SWARM IT fast, which needs a Swarm and a sleeve fewer. The stream's last job was billed to
+  // midnight and its points left for the next day; that job is a bigger share of a Regular stream than of a fast one.
+  // Priced by the jobs it finished, CRANK IT costs about 13% less a point.
+  it('the options measure prices finished jobs: CRANK IT at cap 4 costs less a point than SWARM IT fast', () => {
+    const seeds = [51, 52, 53, 54, 55, 56]
+    const crank = measureOption(PROFILES.average, { spell: 'CRANK IT', fast: false }, 4, seeds)
+    const swarmFast = measureOption(PROFILES.average, { spell: 'SWARM IT', fast: true }, 4, seeds)
+    expect(crank.perPoint).toBeLessThan(swarmFast.perPoint)
+    expect(crank.perSec).toBeLessThan(swarmFast.perSec)
+  }, 60_000)
 
   // (user, 2026-12-14) "you are going to have to make the partial games because one of the steps is to playtest them"
   it('the game cannot be published without playtesting', () => {
