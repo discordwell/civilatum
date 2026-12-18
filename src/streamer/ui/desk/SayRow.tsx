@@ -98,7 +98,12 @@ export function SayRow({ focused }: { focused: boolean }) {
             ✕ <b className="sm-rb">{gone}</b> left
           </span>
         ) : showLine ? (
-          <Line text={line.text} chars={chars} name={line.to} caret={focused} />
+          <>
+            {/* (play-first10) Before the first key, the box says it mashes: a typist who typed his own words saw this
+                line said in their place. */}
+            {focused && chars === 0 && <span className="sm-say-mash">Any key types:</span>}
+            <Line text={line.text} chars={chars} name={line.to} caret={focused} />
+          </>
         ) : game && guest ? (
           <span className="sm-say-hint" data-callout-hint>
             <kbd className="sm-key">T</kbd> answers {guest.guest}
