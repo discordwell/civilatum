@@ -31,7 +31,7 @@ import type { BodyProps } from '../types'
 import { FLASH_SEC, flashOf, installAgentsEvents, refusalOf } from './events'
 import { useTypingMode } from './typing'
 import { busyNote, featureOf, pips, promptParts, termState, terminalKey, ticketLabel, toolParts } from './view'
-import type { TermState } from './view'
+import type { BusyNote, TermState } from './view'
 import './terminal.css'
 
 installAgentsEvents()
@@ -250,24 +250,36 @@ interface PromptProps {
   mark: Mark | null
   state: TermState
   keep: number // typed characters shown before the cursor (promptParts)
+  busy: boolean // typed into while a job runs: the band over it says what Enter would do
 }
 
 /**
- * Over the prompt line of a busy terminal while the player types into it: Enter now would interrupt the job (play-w3f:
- * a new player sent the next prompt mid-job by accident and lost it). Said before it happens, with the sim's figures.
+ * Between the log and the prompt of a busy terminal while the player types into it: Enter now would interrupt the job
+ * (play-w3f: a new player sent the next prompt mid-job by accident and lost it). Said before it happens, with the sim's
+ * figures. It takes its own row, so nothing at the log's foot is under it, and it says what holds the job, since
+ * waiting does nothing while the job waits for the player (verify-teach-w3g-r2: drawn over the log's foot, it covered a
+ * permission prompt's 1 Yes and 2 No, and said "Wait, then ↵" while the job waited for that answer).
  */
-function BusyBand({ note }: { note: { left: number; reread: number; short: number } }) {
+function BusyBand({ note, state }: { note: BusyNote; state: TermState }) {
+  const left = fmtTimer(note.left)
   // Under the shortest prompt, Enter is refused and interrupts nothing: say when it starts to (verify-teach-w3g-r1).
   const when = note.short > 0 ? `After ${note.short} more letters, ↵ interrupts it` : '↵ now interrupts it'
+  const [now, then] =
+    state === 'ask'
+      ? [`Waiting for your answer (1 or 2), then ${left} of work.`, 'Answer, wait, then ↵.']
+      : state === 'paused'
+        ? [`Paused, ${left} of work left.`, 'Resume, wait, then ↵.']
+        : state === 'agents' || state === 'money'
+          ? [`On hold, then ${left} of work.`, 'Wait, then ↵.']
+          : [`Still working, ${left} left.`, 'Wait, then ↵.']
   return (
     <span className="tm-busy" role="status">
-      {`Still working, ${fmtTimer(note.left)} left. ${when}: this prompt is spent and the agent ` +
-        `re-reads ${note.reread} s, billed. Wait, then ↵.`}
+      {`${now} ${when}: this prompt is spent and the agent re-reads ${note.reread} s, billed. ${then}`}
     </span>
   )
 }
 
-function Prompt({ s, t, focused, mark, state, keep }: PromptProps) {
+function Prompt({ s, t, focused, mark, state, keep, busy }: PromptProps) {
   const p = t.prompt
   const parts = promptParts(p, keep)
   const steer = p.kind === 'steer'
@@ -275,10 +287,8 @@ function Prompt({ s, t, focused, mark, state, keep }: PromptProps) {
   const marked = mark && mark.text === p.text && mark.at === p.at ? mark : null
   const nextChip = (): void => act({ type: 'agents/chip', term: t.id, chip: (t.chip + 1) % (s.agents.harnesses.length + 1) })
   const chip = SPELL_OF(s, t.chip)
-  const busy = focused && p.at > 0 ? busyNote(s, t) : null
   return (
     <div className={`tm-prompt${steer ? ' steer' : ''}${focused ? ' focus' : ''}${busy ? ' busy' : ''}`}>
-      {busy && <BusyBand note={busy} />}
       <button className={`tm-chip${t.chip === 0 ? ' raw' : ''}`} onClick={nextChip} title="The harness this prompt runs: [ and ]">
         {chip}
       </button>
@@ -331,7 +341,15 @@ const STATUS: Record<TermState, string> = {
   paused: 'Paused',
 }
 
-function Foot({ s, t, state, focused }: { s: GameState; t: Terminal; state: TermState; focused: boolean }) {
+interface FootProps {
+  s: GameState
+  t: Terminal
+  state: TermState
+  focused: boolean
+  band: boolean // the busy band is up, with the figures
+}
+
+function Foot({ s, t, state, focused, band }: FootProps) {
   const refused = refusalOf(s, t.id)
   const p = t.prompt
   let hint: ReactNode
@@ -339,9 +357,16 @@ function Foot({ s, t, state, focused }: { s: GameState; t: Terminal; state: Term
   else if (p.kind === 'steer') hint = <span className="tm-steer-hint">Type the steer, ↵ before it lands</span>
   else if (state !== 'idle') {
     // play-w3f: it said "it starts over", which it does not: the work stays, the prompt and a re-read are the cost.
+    // The re-read is said here only until the band says it, and not in a narrow terminal, where the line was cut
+    // mid-word ("10 more, then ↵ interrupts: 1 s r...", verify-teach-w3g-r2).
     const note = busyNote(s, t)
     const when = note && note.short > 0 ? `${note.short} more, then ↵ interrupts` : '↵ interrupts'
-    hint = <span className="tm-warn-hint">{`${when}: ${note?.reread ?? 1} s re-read`}</span>
+    hint = (
+      <span className="tm-warn-hint">
+        {when}
+        {!band && <span className="tm-hint-more">{`: ${note?.reread ?? 1} s re-read`}</span>}
+      </span>
+    )
   }
   else if (lettersToSend(p) > 0) hint = <span>{lettersToSend(p)} more to send</span>
   else hint = <span>↵ sends</span>
@@ -413,6 +438,7 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
   if (!t) return <div className="sm-term gone">This terminal is closed.</div>
   const state = termState(s, t)
   const compact = cells.h <= 2
+  const busy = focused && t.prompt.at > 0 ? busyNote(s, t) : null
   return (
     <div
       className={`sm-term${compact ? ' compact' : ''}${onAir ? ' air' : ''}${mode === 'mash' ? ' mash' : ''}`}
@@ -421,8 +447,17 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
     >
       <Header s={s} t={t} state={state} />
       <Log s={s} t={t} state={state} />
-      <Prompt s={s} t={t} focused={focused} mark={mark} state={state} keep={compact ? KEEP_COMPACT : KEEP} />
-      {!compact && <Foot s={s} t={t} state={state} focused={focused} />}
+      {busy && <BusyBand note={busy} state={state} />}
+      <Prompt
+        s={s}
+        t={t}
+        focused={focused}
+        mark={mark}
+        state={state}
+        keep={compact ? KEEP_COMPACT : KEEP}
+        busy={busy !== null}
+      />
+      {!compact && <Foot s={s} t={t} state={state} focused={focused} band={busy !== null} />}
     </div>
   )
 }

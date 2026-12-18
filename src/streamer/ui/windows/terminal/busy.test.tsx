@@ -3,10 +3,10 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { lettersToSend, termOf } from '../../../sim/systems/agents'
-import { act, goLive, newGame } from '../../../sim/testkit'
+import { act, goLive, newGame, playUntil } from '../../../sim/testkit'
 import { loadState } from '../../store'
 import TerminalBody from './body'
-import { busyNote } from './view'
+import { busyNote, termState } from './view'
 
 const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
@@ -54,6 +54,9 @@ describe('typing into a busy terminal', () => {
     expect(draw()).toContain(`After ${short} more letters, ↵ interrupts it`)
     expect(draw()).not.toContain('↵ now interrupts it')
     expect(draw()).toContain(`${short} more, then ↵ interrupts`)
+    // The foot leaves the re-read to the band while it is up: in a half-width terminal the whole line was cut mid-word
+    // beside Shout and PAUSE IT (verify-teach-w3g-r2).
+    expect(draw()).not.toMatch(/↵ interrupts: \d+ s re-read/)
     // Enter now is refused, as the band says: no re-read, and the letters stay.
     const before = t.job!.reread
     act(s, { type: 'agents/send', term: 1 })
@@ -62,6 +65,35 @@ describe('typing into a busy terminal', () => {
     act(s, { type: 'agents/mash', term: 1, keys: short })
     expect(busyNote(s, t)!.short).toBe(0)
     expect(draw()).toContain('↵ now interrupts it')
+  })
+
+  // verify-teach-w3g-r2: the band lay over the log's foot, on a permission prompt's 1 Yes and 2 No, and said "Still
+  // working, 0:25 left ... Wait, then ↵." while the job stood still waiting for that answer. It now has its own row
+  // under the log, and while the job waits for the player it says so, and never just "Wait".
+  it('while the job waits for an answer or for PAUSE IT, says so and never tells the player only to wait', () => {
+    const s = newGame(6)
+    goLive(s)
+    const t = termOf(s, 1)!
+    const feed = (x: typeof s): void => {
+      if (!termOf(x, 1)!.job) act(x, { type: 'agents/mash', term: 1, keys: 40 }, { type: 'agents/send', term: 1 })
+    }
+    playUntil(s, (x) => termOf(x, 1)!.job?.pass?.ask?.state === 'asking', feed, 600)
+    expect(termState(s, t)).toBe('ask')
+    loadState(s)
+    const draw = () => text(renderToStaticMarkup(<TerminalBody pane="term:1" cells={{ w: 4, h: 4 }} onAir={false} focused />))
+    act(s, { type: 'agents/mash', term: 1, keys: 2 })
+    const band = draw()
+    expect(band).toContain('Waiting for your answer (1 or 2)')
+    expect(band).toContain('Answer, wait, then ↵.')
+    expect(band).not.toContain('Still working')
+    expect(band).toContain('Yes') // the ask's answers are drawn beside the band, not under it (Chrome: e4-ask-band)
+    act(s, { type: 'agents/answer', term: 1, allow: true }, { type: 'agents/pause', paused: true })
+    expect(termState(s, t)).toBe('paused')
+    expect(draw()).toContain('Paused,')
+    expect(draw()).toContain('Resume, wait, then ↵.')
+    act(s, { type: 'agents/pause', paused: false })
+    expect(draw()).toContain('Still working')
+    expect(draw()).toContain('Wait, then ↵.')
   })
 
   it('says nothing while idle, nor over a steer, where Enter saves the wrong turn', () => {

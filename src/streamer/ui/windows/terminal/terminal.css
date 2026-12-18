@@ -484,17 +484,16 @@
 .tm-prompt.focus {
   box-shadow: inset 0 0 0 1px rgba(233, 239, 240, 0.35);
 }
-/* A busy terminal being typed into: Enter now would interrupt the job (play-w3f). The band sits over the prompt, on the
-   log's foot, in the wait colour; the prompt box takes the same edge. */
+/* A busy terminal being typed into: Enter now would interrupt the job (play-w3f). The band takes its own row over the
+   prompt, in the wait colour, and the log gives up its last lines to it: nothing at the log's foot (a permission
+   prompt's answers, the held bar, a moment) is ever under it (verify-teach-w3g-r2: drawn over the log's foot, it
+   covered a permission prompt's 1 Yes and 2 No). The prompt box takes the same edge. */
 .tm-prompt.busy {
-  z-index: 4; /* the band reaches up over the log, above its flash and cards */
   box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.7);
 }
 .tm-busy {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 4px);
+  flex: none;
+  margin: 4px 8px 0;
   padding: 4px 8px;
   border-radius: 5px;
   background: #2a2210;
@@ -503,7 +502,6 @@
   font-family: var(--sm-font);
   font-size: 11px;
   line-height: 1.3;
-  white-space: normal;
 }
 .tm-prompt.steer {
   background: #2a1210;
@@ -686,6 +684,10 @@
   .tm-pip em {
     display: none;
   }
+  /* The foot's hint keeps its words whole beside Shout and PAUSE IT; the band says the re-read once typing starts. */
+  .tm-hint-more {
+    display: none;
+  }
 }
 @container (max-width: 370px) {
   .tm-pip {
@@ -704,6 +706,9 @@
 }
 .sm-term.compact .tm-head {
   height: 24px;
+}
+.sm-term.compact .tm-busy {
+  margin: 2px 6px 0;
 }
 .sm-term.compact .tm-prompt {
   margin: 2px 6px 5px;

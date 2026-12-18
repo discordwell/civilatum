@@ -74,7 +74,13 @@ export function pips(s: GameState, t: Terminal): Pip[] {
  * the band said Enter interrupts, but under the shortest prompt Enter is refused and interrupts nothing). Null while
  * idle, and while the prompt is a steer (Enter there saves the wrong turn).
  */
-export function busyNote(s: GameState, t: Terminal): { left: number; reread: number; short: number } | null {
+export interface BusyNote {
+  left: number // seconds of work the job has left, at this speed
+  reread: number // seconds the next slam re-reads
+  short: number // letters still to type before Enter sends at all
+}
+
+export function busyNote(s: GameState, t: Terminal): BusyNote | null {
   const job = t.job
   if (!job || t.prompt.kind === 'steer') return null
   const speed = s.agents.fast ? AGENTS.fastSpeed : 1
