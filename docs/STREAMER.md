@@ -261,10 +261,11 @@ it, and Enter is done.
 
 **Gacha Gamblor.** Balls drop through pegs into prize bins, and each ball costs the bet. Space spins one ball, X spins
 ten, and [ and ] step the bet; while the window has focus, Spin, ×10 and Auto show their keys. A click on the board
-spins only when the window already has focus, so a click to focus never spends. The board pays back less than it takes, on average. Its odds are dealt from a shuffled deck of tickets, so
-each deck's worth of drops holds every bin's exact share. Bigger bets open as your fans grow and stay open. (user,
-2026-12-14) "everyone just kind of loves [Gacha Gamblor] so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the
-shop: Claude drops balls for you, worth less to chat than your own hand, and it stops when money runs low. A toggles it.
+spins only when the window already has focus, so a click to focus never spends. The board pays back less than it takes,
+on average. Its odds are dealt from a shuffled deck of tickets, so each deck's worth of drops holds every bin's exact
+share. Bigger bets open as your fans grow and stay open. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
+so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the shop: Claude drops balls for you, worth less to chat than
+your own hand, and it stops when money runs low. A toggles it.
 
 **Overlock.** A rooftop gallery shooter, and free. The mouse aims and the left button fires. Hold Space, S or Shift to
 duck behind the wall. R reloads. It keeps running when it loses focus, and it reads idle then. (user, 2026-12-14) "if
@@ -292,16 +293,17 @@ line in xQc's voice about what is on stream, and Enter says it. Before the first
 **The inbox** (`Inbox`, `xqc@gmail.com`). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
 Down move through the list, letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On
 a mail whose one answer is Archive, or a scam whose only other choice is its trap, Enter archives; a mail with a link
-worth clicking, such as the Morse code one, waits for the click or Backspace, and Enter there says so. An Enter the mail turns down, such as a
-sponsor's before its reply is typed, shakes the reply and says why in the mail ("Type the reply first: 23 letters to
-go."). Once a reply is begun, Backspace edits it. Mail brings money (Twitch payouts, sales), token credit, sponsor
-deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." A sponsor's deal attaches a string. Some deals
-want an ad read: a click anywhere on the deal line starts it, and you talk the sponsor's line on stream for a few
-seconds, smiling if the deal says so; the line names the key that talks it from where your keys are (Alt+1 and type, Enter
-in the Say box, or T in a game). Others want a game kept on the frame for a stretch, or kept off it until midnight. The
-deal's tag sits just inside the frame's bottom edge and shows the game's share, and while it is short, the keys that
-meet it. A missed deal makes that sponsor
-quiet for a few days.
+worth clicking, such as the Morse code one, waits for the click or Backspace, and Enter there says so. An Enter the
+mail turns down, such as a sponsor's before its reply is typed, shakes the reply and says why in the mail ("Type the
+reply first: 23 letters to go."). Once a reply is begun, Backspace edits it. With no mail open the list takes most of
+the window. The inbox opens off air over chat; once another window has the keys, it minimizes itself rather than hide
+chat, unless chat lies over it or it is on air, and Alt+9 brings it back where it was. Mail brings money (Twitch
+payouts, sales), token credit, sponsor deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." A
+sponsor's deal attaches a string. Some deals want an ad read: a click anywhere on the deal line starts it, and you talk
+the sponsor's line on stream for a few seconds, smiling if the deal says so; the line names the key that talks it from
+where your keys are (Alt+1 and type, Enter in the Say box, or T in a game). Others want a game kept on the frame for a
+stretch, or kept off it until midnight. The deal's tag sits just inside the frame's bottom edge and shows the game's
+share, and while it is short, the keys that meet it. A missed deal makes that sponsor quiet for a few days.
 
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by
 the end of the stream day it arrives in. One that arrives in the stream's last minute, or overnight, is due by the end

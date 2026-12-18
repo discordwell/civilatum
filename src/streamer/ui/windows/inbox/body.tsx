@@ -15,6 +15,7 @@ import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
 import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
+import { stepAside } from './aside'
 import { DealLine } from './DealLine'
 import { MailIcon } from './MailIcon'
 import type { MailIconName } from './MailIcon'
@@ -341,6 +342,11 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
   const [listShown, setListShown] = useState(false)
   useEffect(() => setListShown(false), [open?.id])
   const reading = open && !(tiny && listShown) ? open : null
+  // Without the keys, over chat, it minimizes itself (aside.ts).
+  const aside = stepAside(s).length > 0
+  useEffect(() => {
+    if (aside) for (const a of stepAside(getState())) act(a)
+  }, [aside])
 
   const openAt = (i: number): void => {
     const m = list[Math.max(0, Math.min(list.length - 1, i))]
