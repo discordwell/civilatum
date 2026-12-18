@@ -22,12 +22,13 @@ describe("a new mail's toast", () => {
     dispatch(s, { type: 'clock/goLive' })
     for (const def of ['twitch-payout', 'juicer-energy', 'claude-refund']) {
       const t = arriving(s, def)
-      expect(t.detail, def).toMatch(/ · due tonight · Alt 9 opens it$/)
+      expect(t.detail, def).toMatch(/ · due\u00a0tonight · Alt\u00a09\u00a0opens\u00a0it$/)
     }
-    expect(arriving(s, 'fan-morse').detail).toMatch(/ · Alt 9 opens it$/)
+    // verify-hands-w3h-r1: the key's phrase broke between "Alt" and "9": it wraps whole.
+    expect(arriving(s, 'fan-morse').detail).toMatch(/ · Alt\u00a09\u00a0opens\u00a0it$/)
     expect(arriving(s, 'fan-morse').detail).not.toContain('due')
     dispatch(s, { type: 'desk/focus', pane: 'inbox' })
-    expect(arriving(s, 'claude-refund').detail).not.toContain('Alt 9')
+    expect(arriving(s, 'claude-refund').detail).not.toMatch(/Alt\s9/)
   })
 })
 

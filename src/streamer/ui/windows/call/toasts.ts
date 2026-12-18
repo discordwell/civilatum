@@ -19,18 +19,22 @@ const money = (t: string, n: number): string => t.replace('{amount}', fmtMoney(n
 /** Mail with money in it: a payout, a sale, a sponsor's offer, or any with an amount (a refund). */
 const MONEY_KINDS: readonly MailKind[] = ['payout', 'sale', 'sponsor']
 
+/** A toast's phrase held on one line: it wraps before or after it, never inside (verify-hands-w3h-r1: "Alt / 9"). */
+const whole = (t: string): string => t.replace(/ /g, '\u00a0')
+
 /**
  * What a new mail's toast adds after who sent it (play-first10: a keys player first learned mail is due today from the
  * day's summary, "10 emails went unanswered"): for mail with money in it, when it lapses, and the key that opens the
- * inbox, unless the inbox has the keys already.
+ * inbox, unless the inbox has the keys already. Each phrase keeps to one line.
  */
 export function arrivedTail(s: GameState, m: Mail | undefined, kind: MailKind, amount?: number): string[] {
   const out: string[] = []
   if (m && (MONEY_KINDS.includes(kind) || (amount ?? 0) > 0)) {
     const left = timeLeft(s, m)
-    out.push(left === 'tomorrow' ? 'due tomorrow' : m.due.sec < CLOCK.liveSec ? `due in ${fmtTimer(left)}` : 'due tonight')
+    if (left === 'tomorrow') out.push(whole('due tomorrow'))
+    else out.push(whole(m.due.sec < CLOCK.liveSec ? `due in ${fmtTimer(left)}` : 'due tonight'))
   }
-  if (s.desk.focus !== 'inbox') out.push(`${keyCap('inbox')} opens it`)
+  if (s.desk.focus !== 'inbox') out.push(whole(`${keyCap('inbox')} opens it`))
   return out
 }
 
