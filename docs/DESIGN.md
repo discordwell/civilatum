@@ -1,13 +1,52 @@
-# Civilatum: game design and build contract
+# Legends of Vibe Coding: game design and build contract
 
-Civilatum is a browser parody game for `discordwell.com/civilatum/`. You play an unnamed, fictional Treasury CIO
-working from home. A Treasury bureau is being hacked. You are vibe-coding a hex strategy game called Civilatum
-with a fleet of Claude agents. **Score: how few in-game days it takes to ship Civilatum 1.0 without getting fired.**
+The site holds two browser parody games behind one front screen that says "Legends of Vibe Coding": Civilatum and
+Streamer Mode. This page has the front screen, how the two games share one page, and Civilatum's design. Streamer Mode's
+design, its controls and what it does with the player's microphone and camera are in `docs/STREAMER.md`. Streamer Mode
+is on the branch `streamer/main` and has not been released.
 
-Everything in the game is fiction. No real person is named or depicted. Product names that may appear: Claude,
-Claude Code, GitHub, AWS. No logos, no Treasury seal.
+## The front screen
 
-## Feel
+(user, 2026-12-14) "Both games will stay under the same screen but the screen is going to say 'Legends of Vibe Coding'
+and you're going to choose between Civilatum and The Streamer". (user, 2026-12-14) "Now it's going to be Legends of Vibe
+Coding and you can choose between Civilatum and Streamer Mode, which is what we're going to call it."
+
+- The screen is `src/front/FrontScreen.tsx`. Its title is "Legends of Vibe Coding", and it shows two cards. Civilatum's
+  says "You play a Treasury CIO" and "One more turn. One more breach.", with the best score in days once there is one.
+  Streamer Mode's says "You play xQc" and "Go live. Keep chat. Ship the game.", with a "New" tag.
+- 1 or Left picks Civilatum, 2 or Right picks Streamer Mode, and Enter opens the picked game. Pointing at a card or
+  focusing it picks it, and a click opens it. Keys do nothing for the screen's first 600 ms.
+- The pick is kept in `localStorage` under `legends/game`. A first visit picks Streamer Mode.
+- There is no footer line (user, 2026-12-15: "we don't need the footer"). Civilatum's own title screen keeps its line,
+  "A parody. Everyone in it is fictional."
+
+## Two games on one page
+
+- `src/main.tsx` reads the address with `pickGame()` (`src/front/pick.ts`) and loads exactly one thing with `import()`:
+  the front screen, Civilatum (`src/civilatum.tsx`) or Streamer Mode (`src/streamer/index.tsx`). Each game is its own
+  chunk of the build, and each is its own page load, so neither one's keys, clock or sound can reach the other.
+- `?game=civilatum` and `?game=streamer` open a game, and any other `?game=` opens the front screen. An address with no
+  `game` but one of Civilatum's own parameters (`seed`, `realism`, `input`, `fixture`, `only`) opens Civilatum, so links
+  made before the front screen still work. Streamer Mode's dev pages need `?game=streamer`.
+- The games share only modules that start nothing when imported: the 1440x900 Stage (`src/ui/kit/`), the typing rules
+  (`src/ui/typing/model.ts`), parts of `src/ui/audio/` (the synth, the sounds and the music), and the dice
+  (`src/sim/rng.ts`). Civilatum's `src/ui/store.ts`, `src/ui/audio/index.ts`, `src/ui/shell/` and `src/ui/screens/`
+  start Civilatum when imported, so Streamer Mode never imports them. `src/streamer/ui/imports.test.ts` follows every
+  import from `src/streamer` and fails on a chain that reaches one. `src/front/imports.test.ts` keeps the front screen
+  to its own folder and React.
+- Each game keeps its saves and settings in the visitor's `localStorage` under its own prefix: `civilatum/` and
+  `streamer/`.
+
+## Civilatum
+
+Civilatum is a browser parody game. You play an unnamed, fictional Treasury CIO working from home. A Treasury bureau is
+being hacked. You are vibe-coding a hex strategy game called Civilatum with a fleet of Claude agents. **Score: how few
+in-game days it takes to ship Civilatum 1.0 without getting fired.**
+
+Everything in the game is fiction. No real person is named or depicted. Product names that may appear: Claude, Claude
+Code, GitHub, AWS. No logos, no Treasury seal.
+
+### Feel
 
 Hype, not horror. Halfway between the frenzy of a Five Nights game and a pure incremental. Two laptops, one pair
 of eyes. Every second you spend on one screen, the other is getting worse. Numbers go up, popups celebrate, the
@@ -17,7 +56,7 @@ The verb of the game is **typing**: you mash the keyboard to write prompts on th
 work laptop (each keystroke fills several characters of a canned text). Everything else is one click or one key.
 Or you type the words themselves, and the whole game runs slower to match (see "Type mode").
 
-## The loop
+### The loop
 
 - A day runs in real time: 2 in-game minutes per real second. It starts at 9:00 AM. Work hours end at 5:00 PM.
   Bedtime starts at 6:00 PM and moves later with every tier of Civilatum you reach (inspiration) and some upgrades.
@@ -42,7 +81,7 @@ Or you type the words themselves, and the whole game runs slower to match (see "
   else, and sitting back down at it asks for a code from your phone. A player who alternates every 10 to 20
   seconds never sees it.
 
-### The world
+#### The world
 
 (user, 2026-11-28) "You're like an actual avatar and you walk around your apartment. Ultimately when you go to buy
 Claude accounts from other people, you walk outside your apartment and you can walk to... I don't know. There's a
@@ -94,7 +133,7 @@ and the stairwell between places, and the route finder. Positions are in paces f
   couch 6.7 s; the vending machine 7.2 s; the bodega 10 s, and 10.3 s back to the desk with the sit. A bodega run
   there and back is under the 25 s Away grace only if you do not linger at the window.
 
-### The world as drawn
+#### The world as drawn
 
 (user, 2026-11-28) "You're like an actual avatar and you walk around your apartment." One view (`ui/world/WorldView`)
 draws whichever place you stand in, with you in it: a side-on figure in a bathrobe (`Avatar`), running in step with
@@ -146,7 +185,7 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   when someone knocks. No words. A click on a level walks you there, on the diamond to the errand, on the ring to
   your door.
 
-### Controls
+#### Controls
 
 - (user, 2026-11-28) "You're like an actual avatar and you walk around your apartment." Left and Right walk while
   held (`player/walk`) and stop when let go; with both held, letting one go walks on toward the other. A tap let go
@@ -220,7 +259,7 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
   deny a command", and under the list "Typing the words: the day runs 1.7 times slower." (`shell/Overlays.tsx
   controls`).
 
-### Type mode
+#### Type mode
 
 (user, 2026-11-30) "I'd like to try a system where you have to type the words instead of keyboard mashing--slow the
 game progression down proportionately." An input mode the player picks on the title beside the realism mode: **Mash**
@@ -293,7 +332,7 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   Enter after picking the other mode is no surprise; with Type picked, Vibes reads "Just type". Score is still days,
   and the records are kept per input mode (below).
 
-### Toasts
+#### Toasts
 
 - Each side (work, home, room) keeps at most 4 toasts (`TOAST` in `sim/util.ts`) and drops its oldest one that is
   not bad news first; the newest always shows. The same text again brings the old toast back to the front. Info,
@@ -311,7 +350,7 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   of the account rail. Out of your apartment the room's sit under the HUD, one line each, clear of the errand's
   note.
 
-### Screens outside the day, and saves
+#### Screens outside the day, and saves
 
 - The title, brief, summary and ending take no key until `minMs` after they open and no key has gone down for
   `quietMs` (`KEY_GATES`, `ui/screens/hooks.ts`): title 600/700 ms, brief 1200/800, summary 1500/800, ending
@@ -378,11 +417,11 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
 - Until React mounts, `index.html` shows the wordmark and "Booting two laptops. The government one is installing
   updates." The "Game Signs" font uses `font-display: swap`.
 
-## Systems
+### Systems
 
 Numbers are starting values. The balance bot tunes them. Durations are real seconds unless they say minutes.
 
-### Agents (home laptop)
+#### Agents (home laptop)
 
 Each agent is a terminal pane. Status: `idle | working | drifting | blocked | deciding | limited | offline`.
 
@@ -525,7 +564,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   positive. It reads "off the rails" (red, tilted chip) and counts as needing you only once its output is below 0
   (`offRails`); before that the menu bar counts it as working and the fleet strip as busy.
 
-### Compute and accounts
+#### Compute and accounts
 
 - Accounts hold usage. Plans: Pro 150 units/day at $5, Max 5x 400 at $18, Max 20x 800 at $24 (the cheapest usage
   you can buy). Usage resets each morning. Subscriptions are billed at day end.
@@ -548,7 +587,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 - The Cloud tab's "Tonight's bill" is what leaves the account at bedtime. Overage already charged during the day
   stays on its line, marked paid, and is not counted again in the total.
 
-### The project (your main tower)
+#### The project (your main tower)
 
 - Tiers 0 to 6 in `content/tiers.ts`: 35, 90, 230, 560, 1000 and 1400 units (about 2.1-2.6x the last through
   tier 3; the later tiers lean on a fleet that grows with research, and tiers 4 and 5 need fewer units because each
@@ -562,7 +601,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   `visible = units * commitVisibility`. Emit `output` events about once a second with the visible share.
 - `feed/postScreenshot` (once per tier reached): wishlists and hype, plus heat.
 
-### Research
+#### Research
 
 - An upgrade costs money up front, then needs **Claude attention**: `agentWork` output units from an agent targeted
   at it. Done when that is full: `owned`, `recomputeMods`, emit `upgradeDone`. (user, 2026-11-30) "requiring manual
@@ -582,7 +621,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   come from Keyword Alerts (tier 0, `feedRadar` +0.5) and Social Listening Suite (tier 2, +0.5 more). The early-access
   page (tier 4) earns $200 a night and each wishlist $0.15 a night.
 
-### The job (work laptop)
+#### The job (work laptop)
 
 - **Email** (user, 2026-11-30): "email has a few too many options. Approve/deny/reply/archive/phish = confusing. Respond
   or archive. Responding to something you should have archived costs little but time." Arrives every 19-35 s in work
@@ -690,7 +729,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   the work laptop ends day 1 at the floor, on a performance improvement plan, and is fired on day 2, jiggler or
   not (see "Job security, heat and snark").
 
-### The breach (work laptop, SOC panel)
+#### The breach (work laptop, SOC panel)
 
 - Sixteen systems. Day 1 is quiet. The breach starts on day 2 around 10:00.
 - The SOC console is on the work laptop from day 1, all clear at 0%, though the brief shows the breach only once
@@ -712,7 +751,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   feeds the work laptop's glow: a probe climbs from 0.45 to 1 as its clock runs out, and a compromised system is 1,
   never less urgent than the probe it fell from.
 
-### Job security, heat and snark
+#### Job security, heat and snark
 
 - Security 0..100, starts at 80. **Zero = fired**, from day 2.
 - **Day 1 cannot fire you** (user, 2026-11-29): "I think a bit of a grace period on the first day is fine but if
@@ -763,7 +802,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   marks follow the rounded change they print, so "0 today" is never marked bad. Up to three headlines: one of the
   era of a tier reached today, the breach, the heat.
 
-### The feed (home laptop tab) and GitHub issues
+#### The feed (home laptop tab) and GitHub issues
 
 - Posts arrive every 4-10 s (3-7 s while the breach is on), and 7-11 overnight posts are waiting each morning.
   Most are noise: unrelated posts and decoys (`content/feed-noise.ts`) are 68-88% of the mix by heat stage; the
@@ -797,7 +836,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   cites the Code of Conduct: instant, and callouts add heat. `feed/fixIssue` on a real bug costs 15 output units
   from the progress pool and gives a small hype post.
 
-### Money and food
+#### Money and food
 
 (user, 2026-12-02) "Help me figure out the hunger mechanic because right now I'm not sure what it adds besides a
 little bit of realism. Ideally it's an incentive to explore the world. If you can just buy frozen pizzas at the end of
@@ -842,7 +881,7 @@ the bodega's window; one who lives on delivery meets nobody.
 - **The building feeds people who go out** (user, 2026-12-06): an errand's thanks and the regulars' food, eaten there
   and then (no time, no money, hunger up to 100 at most). The rules are in "Neighbours".
 
-### Neighbours (the hallway, the roof, the lobby, the bodega)
+#### Neighbours (the hallway, the roof, the lobby, the bodega)
 
 (user, 2026-11-28) "it's not stated that he has to care about his neighbors at the beginning but eventually he does
 in order to get more Claude accounts because you're limited and the only way is to get other people. He has to
@@ -922,7 +961,7 @@ these people.'"
   only when it changes the answer: on a visit the digits are the visit's, the band is a click that says it walks
   off the visit, and "They wait while you talk to …". A knock names a regular by place: "Gus from the bodega".
 
-## Architecture
+### Architecture
 
 - `src/sim` is pure and deterministic. `types.ts` is the contract: `GameState`, `Action`, `GameEvent`, `Mods`,
   `System`. `core.ts` owns the clock and the day cycle; `world.ts` is the map and the route finder, `player.ts`
@@ -949,7 +988,7 @@ these people.'"
   populated. `?fixture=` and `?only=` pages never write or clear the save, the best scores, the mode pick or the
   laptops looked at. The UI holds no game rules: if a rule is missing, it belongs in the sim.
 
-### Ownership
+#### Ownership
 
 | Unit | Owns |
 |---|---|
