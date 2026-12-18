@@ -1,6 +1,8 @@
 // Terminals that wait on the player, on the top bar with their keys while they wait (play-first10: an ALLOW? sat in a
 // tab behind another for minutes, and a terminal's question went unseen). Most urgent first: a permission prompt stops
 // its job, a wrong turn lands when its seconds run out, an idle terminal's question waits for a prompt.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
 import { WAIT_TEXT } from '../../content/screens'
 import { AGENTS, showingTurn } from '../../sim/systems/agents'
 import type { PaneId } from '../../sim/systems/desk/types'
@@ -39,17 +41,49 @@ export function waitingTerminals(s: GameState): Waiting[] {
 export const waitWords = (w: Waiting): string =>
   w.why === 'steer' ? WAIT_TEXT.steer.replace('{left}', String(w.left)) : WAIT_TEXT[w.why]
 
+/** Before paint in the page; a server render (the tests) has no layout, and no warning. */
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+/** How much of the chip the bar has room for: its key and words, its key alone, or nothing. */
+type Room = 'words' | 'key' | 'none'
+
 /**
- * The most urgent with its words and its key, the rest counted, each named in the count's title: at 1280x720 with a full
- * strip the bar has room for no more (build-day1-w3h: a second chip with its key ran over the build meter).
+ * The chip gives way before the build meter: while the meter's name is cut for room (the bar at its fullest: the
+ * longest money and viewers at once, nine windows minimized), the words go, then the chip. Each comes back once the
+ * bar's gap holds it and a margin, so the two never take turns (build-day1-w3h: the chip with its words ran the build
+ * meter's ✓10/15 and 86% out of its cell).
  */
+function useRoom(nav: RefObject<HTMLElement>): Room {
+  const [room, setRoom] = useState<Room>('words')
+  const wide = useRef({ words: 0, key: 0 })
+  useBeforePaint(() => {
+    const el = nav.current
+    const bar = el?.parentElement
+    const stage = bar?.querySelector<HTMLElement>('.sm-build .sm-bar-stage')
+    const gap = bar?.querySelector<HTMLElement>('.sm-bar-gap')
+    if (!el || !stage || !gap) return
+    if (room === 'words') wide.current.words = el.querySelector<HTMLElement>('[data-words]')?.offsetWidth ?? 0
+    if (room === 'key') wide.current.key = el.offsetWidth
+    const cut = stage.scrollWidth > stage.clientWidth + 1
+    if (cut && room !== 'none') setRoom(room === 'words' ? 'key' : 'none')
+    else if (!cut && room === 'key' && gap.offsetWidth > wide.current.words + 16) setRoom('words')
+    else if (!cut && room === 'none' && gap.offsetWidth > (wide.current.key || 80) + 16) setRoom('key')
+  })
+  return room
+}
+
+/** The most urgent with its key and words, the rest counted, each named in the count's title. */
 export function WaitingChips({ s }: { s: GameState }) {
+  const nav = useRef<HTMLElement>(null)
+  const room = useRoom(nav)
   const [first, ...rest] = waitingTerminals(s)
   if (!first) return null
   const title = (w: Waiting): string =>
     `${WAIT_TEXT.title.replace('{name}', paneTitle(w.pane, s).title).replace('{key}', keyCap(w.pane))} ${waitWords(w)}`
+  // With no room the chip stays in the page, unseen, to measure the bar by.
+  if (room === 'none') return <nav className="sm-waits" hidden ref={nav} />
   return (
-    <nav className="sm-waits" aria-label="Terminals waiting" data-cell="waits">
+    <nav className="sm-waits" aria-label="Terminals waiting" data-cell="waits" ref={nav}>
       <button
         className={`sm-wait ${first.why}`}
         data-wait={first.why}
@@ -57,7 +91,7 @@ export function WaitingChips({ s }: { s: GameState }) {
         onClick={() => act({ type: 'desk/focus', pane: first.pane })}
       >
         <KeyCap pane={first.pane} />
-        <span>{waitWords(first)}</span>
+        {room === 'words' && <span data-words>{waitWords(first)}</span>}
       </button>
       {rest.length > 0 && (
         <span className="sm-wait more" title={rest.map(title).join('\n')}>

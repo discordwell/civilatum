@@ -230,11 +230,15 @@
 }
 
 /* Terminals waiting on you: the most urgent with its words and key, the rest counted. Amber, the wait color, not red. */
+/* On a full bar its words go, then the chip (Waiting.tsx useRoom). */
 .sm-waits {
   display: flex;
   gap: 3px;
   flex: none;
   margin-right: 6px;
+}
+.sm-waits[hidden] {
+  display: none;
 }
 .sm-wait {
   display: inline-flex;

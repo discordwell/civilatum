@@ -312,8 +312,10 @@ for (const [W, H] of SIZES) {
   const BAR = {
     'the most viewers and money': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 0 }, interest: 100, day: 20, sec: 359 },
     'broke soon, with gifted credit': { viewers: 99_999, balance: 20_000, rate: { in: 12, out: 420 }, credit: 250_000, interest: 64, day: 12, sec: 200 },
-    'chat leaving': { viewers: 8_000, balance: 0, rate: { in: 0, out: 0 }, interest: 0, deadSec: 3, day: 9, sec: 61 },
-    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 20, sec: 359 },
+    // Every terminal waiting on you too: the bar's waiting chip shows where there is room, and on the fullest bar gives
+    // way before the build meter (build-day1-w3h).
+    'chat leaving': { viewers: 8_000, balance: 0, rate: { in: 0, out: 0 }, interest: 0, deadSec: 3, day: 9, sec: 61, waits: 'shown' },
+    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 20, sec: 359, waits: 'room' },
     // A long silence late in a run, with a guest's gifted credit: the fans figure must leave the project meter's stamp
     // count whole, not "✓…" (verify-silence-w3c-r1).
     'fans leaving late in a run, with gifted credit': { viewers: 88_400, balance: 31_250, rate: { in: 260, out: 900 }, credit: 15_000, interest: 30, silenceLoss: 10_640, day: 11, sec: 180 },
@@ -327,8 +329,13 @@ for (const [W, H] of SIZES) {
       Object.assign(s.clock, { day: v.day, sec: v.sec })
       Object.assign(s.audience.inputs, { progress: 0.99, tier: 5 })
       s.senses.config = { mic: 'level', camera: true }
+      // An idle terminal that asked its question waits on you (ui/live/Waiting.tsx).
+      for (const t of v.waits ? s.agents.terminals : [])
+        if (!t.job) Object.assign(t, { auto: false, idleSec: 60, prompt: { ...t.prompt, at: 0 }, lines: [...t.lines, { text: 'Should I proceed?', kind: 'ask' }] })
     }, v)
     await check(`top bar: ${name}, nine windows minimized`)
+    if (v.waits === 'shown' && !(await page.evaluate(() => !!document.querySelector('[data-cell="waits"]'))))
+      problems.push({ at, state: `top bar: ${name}`, problem: 'no waiting chip for terminals that asked' })
   }
 
   // ---------- the frame's bottom-edge tags: one row, over no window ----------
