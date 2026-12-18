@@ -1021,8 +1021,23 @@
   background: rgba(233, 239, 240, 0.6);
 }
 .bn-gauge small {
+  display: flex;
+  gap: 8px;
   color: var(--sm-text-3);
   font-size: var(--t-11);
+}
+/* The new project's boost at the Cost gauge: on in the new project's green, over in plain text, never red. */
+.bn-boost {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.bn-boost.on {
+  color: var(--sm-good);
+}
+.bn-boost.over {
+  color: var(--sm-text);
 }
 .bn-job {
   grid-column: 1 / -1;
@@ -1038,6 +1053,9 @@
 .bn-job .bn-new {
   margin-left: auto;
   color: var(--sm-good);
+}
+.bn-job .bn-new.over {
+  color: var(--sm-text);
 }
 .bn-receipts {
   font-size: var(--t-12);

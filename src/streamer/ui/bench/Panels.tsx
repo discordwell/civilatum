@@ -3,8 +3,8 @@
 import { useMemo } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
-import { DAY_RECEIPT, LAYOUT_TEXT, LEVER_TEXT, PACE_TEXT, RUN_GOAL_TEXT } from '../../content/screens'
-import { STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
+import { BOOST_TEXT, DAY_RECEIPT, LAYOUT_TEXT, LEVER_TEXT, PACE_TEXT, RUN_GOAL_TEXT } from '../../content/screens'
+import { AGENTS, STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
 import { TOTAL_POINTS } from '../../sim/systems/build'
@@ -218,6 +218,19 @@ interface Meter {
   value: string
   of: number // the harness's figure against raw's: 1 is raw
   better: 'more' | 'less'
+  tag?: { text: string; kind: 'on' | 'over' }
+}
+
+/**
+ * The new project's boost at the Cost gauge: on while a new project's points count AGENTS.greenfield times, over on the
+ * first bench after the stream that crossed the first build (yesterday began under it, its points now count once).
+ */
+export function boostTag(s: GameState): Meter['tag'] {
+  const fresh = newProject(s)
+  if (fresh) return { text: BOOST_TEXT.on.replace('{boost}', String(fresh.boost)), kind: 'on' }
+  if (s.clock.phase === 'bench' && s.build.yesterday?.tierFrom === 0)
+    return { text: BOOST_TEXT.over.replace('{boost}', String(AGENTS.greenfield)), kind: 'over' }
+  return undefined
 }
 
 /** A gauge's bar: raw sits at 40%, so a harness twice as much as raw fills 80%. */
@@ -259,7 +272,13 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
     )
   const meters: Meter[] = [
     { label: 'Speed', value: `${g.perSec.toFixed(1)} pts/s`, of: g.perSec / raw.perSec, better: 'more' },
-    { label: 'Cost', value: `$${g.costPerPoint.toFixed(2)} a point`, of: g.costPerPoint / raw.costPerPoint, better: 'less' },
+    {
+      label: 'Cost',
+      value: `$${g.costPerPoint.toFixed(2)} a point`,
+      of: g.costPerPoint / raw.costPerPoint,
+      better: 'less',
+      tag: boostTag(s),
+    },
     { label: 'Bugs', value: `${g.bugsPer1000.toFixed(1)} per 1k pts`, of: g.bugsPer1000 / raw.bugsPer1000, better: 'less' },
     {
       label: 'Hands',
@@ -280,7 +299,14 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
             <i style={{ width: `${100 * fill(m.of)}%` }} />
             <em style={{ left: '40%' }} title="Raw prompt" />
           </span>
-          <small>{m.of >= 0.995 && m.of <= 1.005 ? 'same as raw' : `${m.of.toFixed(1)}× raw`}</small>
+          <small>
+            {m.of >= 0.995 && m.of <= 1.005 ? 'same as raw' : `${m.of.toFixed(1)}× raw`}
+            {m.tag && (
+              <em className={`bn-boost ${m.tag.kind}`} data-boost={m.tag.kind}>
+                {m.tag.text}
+              </em>
+            )}
+          </small>
         </div>
       ))}
       <p className={`bn-job${need > cap ? ' warn' : ''}`}>
@@ -289,6 +315,11 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
           <span className="bn-new">
             {`New project: every point counts ${fresh.boost}× until ${TIERS[1]!.title}, ` +
               `${many(Math.ceil(fresh.left), 'point')} to go.`}
+          </span>
+        )}
+        {meters[1]!.tag?.kind === 'over' && (
+          <span className="bn-new over">
+            {BOOST_TEXT.ended.replace('{boost}', String(AGENTS.greenfield)).replace('{build}', TIERS[1]!.title)}
           </span>
         )}
       </p>

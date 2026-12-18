@@ -416,7 +416,8 @@ between fast mode and regular mode."
 
 VIBESLOP is fifteen features in five departments, built across seven builds. Build points fill the features a few at a
 time. A new project builds fast: until the first playable build, CAR GAME (1), the agents' points count several times
-over. The work brings bugs, each a named way the build breaks. Logic bugs can be found by a Tester. Feel bugs show only
+over. The bench's Cost gauge says so ("3× boost"), and on the first bench after it ends, that it is over. The work
+brings bugs, each a named way the build breaks. Logic bugs can be found by a Tester. Feel bugs show only
 in a playtest. A found bug waits for a fix, and a Builder on that feature fixes it first. Now and then a fix does not
 hold, and the bug comes back in a later playtest ("IT'S BACK").
 

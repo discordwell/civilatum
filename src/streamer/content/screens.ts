@@ -156,6 +156,19 @@ export const RUN_GOAL_TEXT = {
   score: 'Score: the day and hour you publish. Sooner is better: by day {early} is Early. The season ends after day {last}.',
 } as const
 
+// ---------- the new project's boost (ui/bench/Panels.tsx Gauges) ----------
+
+/**
+ * A new project's points count AGENTS.greenfield times until the first build (agents newProject). The Cost gauge says
+ * so while it holds and, on the first bench after it ended, that it is over (play-first10: day 2's price a point read
+ * three times day 1's with nothing said).
+ */
+export const BOOST_TEXT = {
+  on: '{boost}× boost',
+  over: '{boost}× boost over',
+  ended: "The new project's {boost}× ended at {build}: a point counts once now.",
+} as const
+
 // ---------- the pace (ui/bench/pace.ts): the bench, the summary and the top bar's meter ----------
 
 /**
