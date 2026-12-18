@@ -1205,17 +1205,29 @@ set it.
 row a run, then a row a day for each profile's runs.
 
 ```sh
-# The table under "Results": eight profiles, seeds 1 to 10, up to 20 days, no day rows. About 6 s a run, one thread.
-npx tsx scripts/balance/streamer-season.ts 10 best,expert,keys,average,weak,nocode,silent,absent 20 none
+# The table under "Results": nine profiles, seeds 1 to 10, up to 20 days, no day rows. Up to about 10 s a run, one thread.
+npx tsx scripts/balance/streamer-season.ts 10 best,expert,keys,average,careful,weak,nocode,silent,absent 20 none
 # Every run, with its days, as JSON.
-SEASON_JSON=season.json npx tsx scripts/balance/streamer-season.ts 10 best,expert,keys,average,weak,nocode,silent,absent 20 none
+SEASON_JSON=season.json npx tsx scripts/balance/streamer-season.ts 10 best,expert,keys,average,careful,weak,nocode,silent,absent 20 none
 # Every day of one profile's runs.
 npx tsx scripts/balance/streamer-season.ts 3 keys 20 all
 ```
 
-A day's row has the build points, interest, viewers and fans, what was earned and where it came from (subs, donations,
-gifts and mail), the tokens, Gacha Gamblor's net, the upgrades, the workers running against the cap, the seconds a job
-waited for money, the prompts, the guests and what was bought.
+A day's row has how the day ended, the build points in all and those made today, the build, interest, viewers and fans,
+what was earned, the tokens, Gacha Gamblor's net, the upgrades, the balance, the workers running against the cap, the
+seconds a job waited for money, the job starts the balance turned down, the T call-outs, the seconds Claude Auto-Spin
+played, the prompts, the bet, the fans lost to silence, the playtests with the bugs filed and fixed and the features
+stamped, the shares of the stream in fast mode, in a playtest, waiting for agents and typing a prompt, where the money
+came from (subs, donations, gifts and mail), the guests and what was bought.
+
+`scripts/balance/streamer-options.ts` prices each way of running the agents. One terminal is kept busy for a whole
+stream by a profile's own hands, with every harness in Regular and in fast mode, and the script prints the points a
+second and the dollars a point of the jobs the stream finished. Its rule is that no option is beaten on both by another
+the player owns at the same time.
+
+```sh
+npx tsx scripts/balance/streamer-options.ts 41,42,43,44,45,46 average,keys,best 8   # seeds, profiles, worker cap
+```
 
 ### What it aims at
 
@@ -1236,14 +1248,16 @@ is silent for minutes and be a rounding error for one who pauses for breath.
 
 A profile is a rough person, not a strategy (`PROFILES` in `src/streamer/sim/bot.ts`). Each one combines how it streams,
 a coding style (`CODE_STYLES`), what it buys on the bench (`SHOPS`) and how it reads mail. The bot reads the state the
-way a player reads the screen, and it has its own dice, so it never moves the game's.
+way a player reads the screen, and it has its own dice, so it never moves the game's. A profile with no microphone
+talks through the Say box, and calls out with T while a playtest or Overlock has its keys.
 
 | Profile | Devices | How it plays |
 |---|---|---|
 | `best` | Microphone and camera | The best play the bot has: the expert's stream, talking while it types, every card and upgrade as soon as it pays, fast mode and the biggest swarm while the money holds, a Conductor, Auto-Spin while its hands are busy, and every guest event spent coding. |
 | `expert` | Microphone and camera | Talks most of the time, smiles with swings, reacts fast, keeps the best source on stream, and plays the money safe. |
-| `keys` | None | The engaged keyboard streamer: mashes the Say box, taps = to grin, keeps Gacha Gamblor on stream, and codes in two terminals. |
+| `keys` | None | The engaged keyboard streamer: mashes the Say box, taps = to grin, keeps Gacha Gamblor on stream, puts each playtest on stream while it drives it, and codes in two terminals. |
 | `average` | None | The average keys-only player of the first play-test: talks a little over half the time, answers about half, and goes fast only when the money is plainly there. |
+| `careful` | None | A new player's careful first days: the average player's stream and the keys player's shop, with one terminal in Regular mode all season. |
 | `weak` | None | Streams badly, and codes in fast mode with its biggest swarm whatever its money says. |
 | `nocode` | Microphone and camera | The expert's stream with no code at all. |
 | `silent` | None | Puts code on stream and says nothing. |
@@ -1251,37 +1265,42 @@ way a player reads the screen, and it has its own dice, so it never moves the ga
 
 ### Results
 
-Commit `4417da7` on `streamer/main` (2026-12-17), seeds 1 to 10, a 20-day season. "Published" is the day of publishing,
-with the number of seeds in brackets. The money and the fans are medians over the ten runs. "Earned" leaves out Gacha
-Gamblor's payouts, and "Tokens" includes gifted credit.
+The code of `streamer/main` at `150cbd5` (2026-12-18), seeds 1 to 10, a 20-day season. "Published" is the day of
+publishing, with the number of seeds in brackets. The money and the fans are medians over the ten runs. "Earned" leaves
+out Gacha Gamblor's payouts, and "Tokens" includes gifted credit.
 
 | Profile | Outcomes | Published | Guest events a run | Earned | Tokens | Fans at the end |
 |---|---|---|---|---|---|---|
-| `best` | 10 published early | day 6 (10) | 0 | $531k | $314k | 116k |
-| `expert` | 10 published on time | day 7 (6), day 8 (4) | 1 | $675k | $339k | 157k |
-| `keys` | 10 published on time | day 8 (5), day 9 (5) | 1 | $605k | $364k | 121k |
-| `average` | 10 published late | day 13 (6), day 14 (4) | 2 | $309k | $224k | 42k |
-| `weak` | 2 published late, 8 ran out of season | day 18 (1), day 20 (1) | 3, and 4 on one seed | $291k | $317k | 22k |
-| `nocode` | 10 ran out of season | - | 9 | $5.38M | $0 | 250k |
-| `silent` | 10 ran out of season | - | 0 | $2.7k | $15k | 2.0k |
-| `absent` | 10 lost the channel on day 4 | - | 0 | $2.1k | $0 | 24k |
+| `best` | 10 published early | day 6 (10) | 0 | $514k | $303k | 115k |
+| `expert` | 10 published on time | day 7 (8), day 8 (2) | 1 | $659k | $382k | 149k |
+| `keys` | 7 published on time, 3 late | day 9 (2), day 10 (5), day 11 (3) | 1 | $571k | $365k | 105k |
+| `average` | 10 published late | day 14 (7), day 15 (2), day 16 (1) | 2 | $282k | $249k | 40k |
+| `careful` | 10 ran out of season | - | 4, and 5 on two seeds | $433k | $160k | 47k |
+| `weak` | 4 published late, 6 ran out of season | day 17 (1), day 20 (3) | 3, and 2 on one seed | $279k | $298k | 21k |
+| `nocode` | 10 ran out of season | - | 9 | $5.36M | $0 | 250k |
+| `silent` | 10 ran out of season | - | 0 | $2.9k | $15k | 2.0k |
+| `absent` | 10 lost the channel on day 4 | - | 0 | $2.3k | $0 | 24k |
 
 What the table shows:
 
 - The pace follows how well a run streams. The keys player and the average player code with the same hands
-  (`CODE_STYLES.keys`), and the keys player publishes five days sooner. Its interest averages 77 over a day, against the
-  average player's 38 (medians of the ten runs).
+  (`CODE_STYLES.keys`), and the keys player publishes four days sooner (day 10 against day 14, the medians). Its
+  interest averages 72 over a day, against the average player's 38 (medians of the ten runs).
 - The best profile publishes on day 6 on every seed. The expert plays the money safer and publishes on days 7 and 8.
-- Money limits the weak player. It spends more on tokens than it earns, and gifted credit and its starting balance pay
-  the difference. It ends most seasons with under $1,000 and publishes in 2 of 10.
+- Money limits the weak player. On 9 seeds of 10 it spends more on tokens than it earns, and gifted credit and its
+  starting balance pay the difference. It publishes in 4 of 10. Four more runs finish building VIBESLOP on day 19 or 20
+  and run out of season with 13 or 14 of its 15 features stamped.
+- The careful player never publishes. One terminal in Regular mode reaches 7,500 to 8,200 of VIBESLOP's 10,000 points by
+  day 20, and the season ends with about $200k unspent. The profile models a new player's first days, not a season.
 - A player who never codes builds the biggest channel: fans at the cap, about 470k viewers at the peak and $5.4M earned.
   It never publishes.
 - Silence never ends a stream. `silent` lives through every day of the season, and its fans fall to the floor
-  (`AUDIENCE.fanFloor`). On day 1 it loses 22% of its fans to silence, on every seed.
+  (`AUDIENCE.fanFloor`). On day 1 it loses 22% of its starting fans to silence, on every seed.
 - An empty frame does end a stream. `absent` lives through day 1 on its floor and dies on days 2, 3 and 4.
 - The never-coder gets 9 guest events, on days 3, 5, 7 and on to 19. That meets the aim of one about every second day
   and the first by day 3. A run that codes meets fewer, because it publishes before more come: on pace, the meter fills
-  about every six days. The aim of about three a run holds only for a run that lasts the season.
+  about every six days. The runs that last the season meet about three or more: the weak player 3, and the careful
+  player 4 or 5.
 
 ### Where the numbers came from
 
@@ -1305,6 +1324,15 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
 - **Day 1** (`play-w3d`). Interest on day 1 has a floor, and it does not fall under its opening value for a grace at the
   open (`AUDIENCE.day1Floor`, `AUDIENCE.day1GraceSec`). Before the grace, a new player's empty frame cost half the
   viewers before they had read what it says.
+- **Fast mode, the first build and day 1's ease** (2026-12-17, `build-tidysim-w3f`, then `fix-tidysim-w3f-r1`). Fast
+  mode was 2.5 times the speed for 5 times the spend a second, and a raw prompt in fast mode was both slower and dearer
+  a point than SWARM IT in Regular. It is now 2 times the speed for 2.5 times the spend (`AGENTS.fastSpeed`,
+  `AGENTS.fastCost`), a quarter more a point. `scripts/balance/streamer-options.ts` showed every step up in price then
+  buys speed. The worker-second went up to keep the pace (`AGENTS.workerSec`). A careful first day ended before the
+  first playable build, so a new project's points now count several times over until CAR GAME (1)
+  (`AGENTS.greenfield`). Day 1's interest fell steeply the moment the grace ended, and now it falls slowly at first
+  (`AUDIENCE.day1EaseSlow`, `AUDIENCE.day1EaseSec`). The profiles with no microphone now call out with T and show their
+  playtests, and `careful` is new.
 
 ### Balance tests
 

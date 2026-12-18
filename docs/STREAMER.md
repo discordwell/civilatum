@@ -49,8 +49,8 @@ Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted to
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day is lost.
 That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first seconds
-while a new player reads the screen. A later day opens near the middle, pulled part of the way toward where yesterday
-closed.
+while a new player reads the screen. After that it falls slowly at first. A later day opens near the middle, pulled part
+of the way toward where yesterday closed.
 
 The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
 that was running. Your microphone and camera stay off until you turn them on again.
@@ -122,7 +122,8 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
   hyped chat is rich. What a shout-out draws: gift subs, a donation, a raid, a hype train. Mail: Twitch payouts, sales,
   sponsor deals. Gacha Gamblor's payouts.
 - **Out.** Agents bill money for every worker-second they run. There are no tokens to buy ahead: xQc pays by the API.
-  Fast mode works faster and costs more a second. Gacha Gamblor's bets, the shop, and the link in a scam mail.
+  Fast mode works faster, costs more a second, and costs a little more a point. Gacha Gamblor's bets, the shop, and the
+  link in a scam mail.
 - **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
 
 Money never goes below $0. A job starts only if the balance covers its first seconds, and a running job waits when the
@@ -325,7 +326,8 @@ between fast mode and regular mode."
 ### Bugs, playtests and publishing
 
 VIBESLOP is fifteen features in five departments, built across seven builds. Build points fill the features a few at a
-time. The work brings bugs, each a named way the build breaks. Logic bugs can be found by a Tester. Feel bugs show only
+time. A new project builds fast: until the first playable build, CAR GAME (1), the agents' points count several times
+over. The work brings bugs, each a named way the build breaks. Logic bugs can be found by a Tester. Feel bugs show only
 in a playtest. A found bug waits for a fix, and a Builder on that feature fixes it first. Now and then a fix does not
 hold, and the bug comes back in a later playtest ("IT'S BACK").
 
@@ -575,7 +577,9 @@ npx tsx scripts/balance/streamer-season.ts [seeds] [profiles] [days] [detail]
 npx tsx scripts/balance/streamer-season.ts 3 best,expert,keys,weak,nocode,silent,absent 20 all
 ```
 
-`docs/BALANCE.md`, section "Streamer Mode", has its results and the profiles.
+`scripts/balance/streamer-options.ts` prices each way of running the agents over a stream: the points a second and the
+dollars a point of every harness, in Regular and in fast mode. `docs/BALANCE.md`, section "Streamer Mode", has the
+season's results, the profiles and how to run both scripts.
 
 These run the real page in headless Chrome, and the comment at the top of each has its exact usage. The checks print
 their problems and exit 1 if there is one. Two are screenshot tools: `scripts/shoot-mail.mjs` and `builds/shots.mjs`
@@ -618,13 +622,13 @@ each value says why it is what it is and which measurement set it.
 | Table | File | What it holds |
 |---|---|---|
 | `CLOCK` | `sim/systems/clock/tuning.ts` | The stream's length, the last day, the dead streams that lose, the early and late days. |
-| `AUDIENCE` | `sim/systems/audience/tuning.ts` | Interest's lag, every source's value and wear, the talk, face, chat and two-track factors, moments, viewers and fans, dead chat, the day 1 floor and grace, silence's fan loss. |
+| `AUDIENCE` | `sim/systems/audience/tuning.ts` | Interest's lag, every source's value and wear, the talk, face, chat and two-track factors, moments, viewers and fans, dead chat, the day 1 floor, grace and slow first fall, silence's fan loss. |
 | `MONEY` | `sim/systems/money/tuning.ts` | The starting balance, subs and donations. |
 | `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, bursts, asks, rainbow names and what a shout-out draws, the silence lines' timing. |
 | `SENSES` | `sim/systems/senses/tuning.ts` | Talk and the Say box's air, the call-out, the big-face line, the face keys, two tracks. |
 | `GACHA` | `sim/systems/gacha/tuning.ts` | The bet ladder and the fans that open it, Auto-Spin. |
 | `SLOT_TABLE`, `DECK` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets. |
-| `AGENTS`, `STRAPS` | `sim/systems/agents/tuning.ts` | Stage times, the cards' effects, swarm efficiency, bugs, wrong turns, permission prompts, the Conductor, prompt power, worker-second prices, fast mode. |
+| `AGENTS`, `STRAPS` | `sim/systems/agents/tuning.ts` | Stage times, the cards' effects, swarm efficiency, bugs, wrong turns, permission prompts, the Conductor, prompt power, the new project's fast start, worker-second prices, fast mode. |
 | `UNLOCKS` | `sim/systems/agents/shop.ts` | Harness tech: price, the build it opens at, what it needs. |
 | `UPGRADES`, `MODS` | `sim/systems/upgrades/tuning.ts` | Auto-Spin, the worker cap's rungs, prompt caching. |
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
