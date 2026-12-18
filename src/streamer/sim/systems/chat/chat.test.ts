@@ -221,9 +221,11 @@ describe('alerts', () => {
         x.audience.viewers = viewers
         x.audience.interest = interest
       }
-      playSec(s, 60, both(talking, hold))
-      return s.chat.log.filter((l) => l.kind === 'alert' && l.amount === 0).length
+      // Counted as they come, not in chat's log: a busy chat scrolls its oldest lines away.
+      return playSec(s, 60, both(talking, hold)).filter((e) => e.type === 'chat/alert' && e.amount === 0).length
     }
+    // Subs pay with viewers and interest^0.4 (money MONEY.subPower): 80,000 viewers at 90 pay about ten times what
+    // 10,000 at 30 do.
     expect(count(80_000, 90)).toBeGreaterThan(count(10_000, 30) * 3)
   })
 })

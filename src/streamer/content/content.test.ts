@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { GUESTS, GUEST_PARTS, INBOX_TEXT, MAILS, MAIL_VARS, ROSTER, VISIT_TEXT } from './mail'
 import { DEAD_ENDINGS, SEASON_ENDINGS, TURN_LINES, UPGRADE_TEXT, WON_ENDINGS } from './screens'
+import { INBOX } from '../sim/systems/inbox/tuning'
 
 const words = (t: string): number => t.split(/\s+/).filter(Boolean).length
 const dollars = (n: number): string => `$${Math.abs(n).toLocaleString('en-US')}`
@@ -26,15 +27,25 @@ describe('the mail', () => {
   })
 
   // "Reading and choosing is an action with the effect the content describes": the words name every sum the
-  // simulation moves, so a player who reads the mail knows what the choice costs or pays.
+  // simulation moves, so a player who reads the mail knows what the choice costs or pays. Pay scales with the channel
+  // (sim/systems/inbox INBOX.payKinds), so its words name it {pay}, the mail's own amount as the inbox scaled it; a
+  // fixed sum is written out.
   it('says in words every sum of money each choice moves', () => {
     for (const m of MAILS)
       for (const c of m.choices)
         for (const e of c.effects) {
           const sum = e.do === 'money' || e.do === 'credit' ? e.amount : 'pays' in e ? e.pays : null
-          if (sum !== null) expect(c.does, `${m.id}: ${c.label}`).toContain(dollars(sum))
+          const scaled = sum !== null && sum > 0 && INBOX.payKinds.includes(m.kind)
+          if (scaled) expect(sum, `${m.id}: the sum {pay} names`).toBe(m.amount)
+          if (sum !== null) expect(c.does, `${m.id}: ${c.label}`).toContain(scaled ? '{pay}' : dollars(sum))
           if (e.do === 'guests') expect(c.does).toContain(dollars(e.credit))
         }
+    // and nothing names {pay} that has no pay to name
+    for (const m of MAILS) {
+      const words = [m.subject, m.body, ...m.choices.map((c) => c.does)].join(' ')
+      if (words.includes('{pay}')) expect(INBOX.payKinds, m.id).toContain(m.kind)
+      if (INBOX.payKinds.includes(m.kind) && m.amount !== undefined) expect(words, m.id).not.toContain(dollars(m.amount))
+    }
   })
 
   it('gives every respond choice a reply to type, and every decoy nothing to gain', () => {

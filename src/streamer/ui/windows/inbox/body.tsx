@@ -117,7 +117,7 @@ function outcome(m: Mail, d: MailDef): string {
   const c = m.chose === null ? undefined : d.choices[m.chose]
   if (!c) return ''
   if (c.verb === 'archive') return 'Archived.'
-  if (c.verb === 'claim') return c.does
+  if (c.verb === 'claim') return fill(c.does, m)
   if (d.tell && c.decoy) return `${c.does.split('.')[0]}. ${d.tell}`
   if (c.verb === 'respond' && c.decoy) return 'Sent. Nothing happened.'
   return c.verb === 'accept' ? 'Accepted.' : 'Sent. Deal on.'
@@ -158,7 +158,7 @@ function ChoiceButton({ m, d, c, i, focused }: { m: Mail; d: MailDef; c: MailCho
     <button
       className={`sm-mail-btn${primary ? ' primary' : ''}`}
       aria-disabled={untyped}
-      title={untyped ? 'Type the reply first' : c.does}
+      title={untyped ? 'Type the reply first' : fill(c.does, m)}
       onClick={() => {
         if (untyped) return act({ type: 'desk/focus', pane: 'inbox' })
         act({ type: 'inbox/choose', id: m.id, choice: i })
@@ -244,7 +244,7 @@ function Reading({ s, m, focused, onAir, back }: ReadingProps) {
             />
           )}
           {actions}
-          {d.kind === 'sponsor' && <p className="sm-mail-fine">{d.choices[0]!.does}</p>}
+          {d.kind === 'sponsor' && <p className="sm-mail-fine">{fill(d.choices[0]!.does, m)}</p>}
         </>
       ) : (
         <p className="sm-mail-outcome">{outcome(m, d)}</p>

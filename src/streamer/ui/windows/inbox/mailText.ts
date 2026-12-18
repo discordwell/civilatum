@@ -20,6 +20,7 @@ export function fill(text: string, m: Mail): string {
     spentYesterday: fmtMoney(v.spentYesterday),
     silentYesterday: String(v.silentYesterday),
     inboxSec: String(v.inboxSec),
+    pay: fmtMoney(v.pay),
   }
   return text.replace(/\{(\w+)\}/g, (all, k: string) => values[k] ?? all)
 }

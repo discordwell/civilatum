@@ -417,3 +417,13 @@ export function dayAverages(d: AudienceDay): { interest: number; viewers: number
   const sec = Math.max(d.liveSec, 1e-9)
   return { interest: d.interestSec / sec, viewers: d.viewerSec / sec }
 }
+
+/**
+ * The channel's size in viewers, for what it is paid by the piece (mail's payouts and sponsors): those watching now
+ * while live, and off stream yesterday's average, so the morning's mail does not hang on how the last minute went.
+ */
+export function channelViewers(s: GameState): number {
+  const y = s.audience.yesterday
+  if (s.clock.phase === 'live' || !y || y.liveSec <= 0) return s.audience.viewers
+  return dayAverages(y).viewers
+}

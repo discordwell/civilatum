@@ -1215,10 +1215,12 @@ npx tsx scripts/balance/streamer-season.ts 3 keys 20 all
 
 A day's row has how the day ended, the build points in all and those made today, the build, interest, viewers and fans,
 what was earned, the tokens, Gacha Gamblor's net, the upgrades, the balance, the workers running against the cap, the
-seconds a job waited for money, the job starts the balance turned down, the T call-outs, the seconds Claude Auto-Spin
-played, the prompts, the bet, the fans lost to silence, the playtests with the bugs filed and fixed and the features
-stamped, the shares of the stream in fast mode, in a playtest, waiting for agents and typing a prompt, where the money
-came from (subs, donations, gifts and mail), the guests and what was bought.
+seconds a job waited for money, the share of the stream in which money held the build back, the job starts the balance
+turned down, the T call-outs, the seconds Claude Auto-Spin played, the prompts, the bet, the fans lost to silence, the
+playtests with the bugs filed and fixed and the features stamped, the shares of the stream in fast mode, in a playtest,
+waiting for agents and typing a prompt, where the money came from (subs, donations, gifts and mail), the guests and what
+was bought. A run's row adds the days from day 2 until it published on which money held the build back for at least a
+quarter of the stream (`bound`), and mail's share of the season's income (`mail`).
 
 `scripts/balance/streamer-options.ts` prices each way of running the agents. One terminal is kept busy for a whole
 stream by a profile's own hands, with every harness in Regular and in fast mode, and the script prints the points a
@@ -1339,6 +1341,12 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   stream it is now worth at least `AUDIENCE.gameLook` times a novelty that wears over about a minute of playtesting
   (`AUDIENCE.gameLookWearSec`). Interest through a keys player's first playtest of each build went from 0.59 to 0.96 of
   where it stood when the playtest began (seeds 1 to 6), and the keys player publishes about a day sooner.
+- **Mail scales with the channel** (2026-12-18, `build-money-w3g`). Mail paid fixed sums, $2,000 to $25,000 a mail:
+  about three quarters of the weak streamer's money and a tenth of the best's. A mail's written sum is now what a
+  channel of `INBOX.payViewers` viewers is paid, and a smaller or bigger one gets its share. Subs went from following
+  interest to following interest^0.4 (`MONEY.subPower`), and donations from interest squared to interest^1.5
+  (`MONEY.donoPower`), so that the weakest streams live on what they earn on stream. Mail's share of a season's income
+  is now 10% to 32% for every profile.
 
 ### Balance tests
 

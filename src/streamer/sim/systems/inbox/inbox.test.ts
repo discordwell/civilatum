@@ -22,6 +22,9 @@ function arrive(s: GameState, def: string): number {
   return m.id
 }
 
+/** What a mail pays this channel: its written sum scaled to the viewers it came to ({pay}). */
+const payOf = (s: GameState, id: number): number => s.inbox.mail.find((m) => m.id === id)!.vars.pay
+
 /** Type out a mail's reply and take its respond choice. */
 function respond(s: GameState, id: number): void {
   const m = s.inbox.mail.find((x) => x.id === id)!
@@ -102,6 +105,52 @@ describe('mail arriving', () => {
   })
 })
 
+// Regression (play-w3f): mail paid fixed sums, $2,000 to $25,000 a mail, more than half of a weak streamer's money and
+// a rounding error for a strong one. A sponsor, a payout, a sale or token credit pays its written sum scaled to the
+// viewers it came to, and its words name that sum.
+describe('mail pays in proportion to the channel', () => {
+  const at = (viewers: number, def: string): { s: GameState; id: number } => {
+    const s = live()
+    s.audience.viewers = viewers
+    return { s, id: arrive(s, def) }
+  }
+
+  it('a channel with four times the viewers is paid four times the sum, for pay of every kind', () => {
+    for (const def of ['juicer-energy', 'twitch-payout', 'merch-vibeslop', 'claude-creator-credit']) {
+      const small = at(30_000, def)
+      const big = at(120_000, def)
+      expect(payOf(big.s, big.id), def).toBe(MAIL_BY_ID[def]!.amount)
+      expect(payOf(small.s, small.id), def).toBeCloseTo(payOf(big.s, big.id) / 4, -2)
+    }
+    const small = at(30_000, 'twitch-payout')
+    act(small.s, { type: 'inbox/choose', id: small.id, choice: 0 })
+    expect(small.s.money.today.income.payouts).toBe(payOf(small.s, small.id))
+    expect(small.s.outbox.some((e) => e.type === 'inbox/arrived' && e.amount === payOf(small.s, small.id))).toBe(true)
+  })
+
+  it('a deal pays the sum its mail named, and a scam takes what it says whatever the channel', () => {
+    const { s, id } = at(15_000, 'juicer-energy')
+    respond(s, id)
+    expect(s.inbox.deals[0]!.pays).toBe(payOf(s, id))
+    expect(payOf(s, id)).toBeLessThan(MAIL_BY_ID['juicer-energy']!.amount!)
+    const scam = at(15_000, 'scam-token-broker')
+    const before = scam.s.money.balance
+    act(scam.s, { type: 'inbox/choose', id: scam.id, choice: 1 })
+    expect(before - scam.s.money.balance).toBe(5000)
+  })
+
+  it('morning mail is paid by yesterday\'s average viewers, not by how the last minute went', () => {
+    const s = live()
+    playSec(s, 360, talking)
+    const avg = s.audience.today.viewerSec / s.audience.today.liveSec
+    act(s, { type: 'clock/nextDay' })
+    s.audience.viewers = 1 // as if the stream's last second had emptied the room
+    deliver(s, 'twitch-payout', -1)
+    const pay = s.inbox.mail.at(-1)!.vars.pay
+    expect(pay / ((3200 * avg) / INBOX.payViewers)).toBeCloseTo(1, 1)
+  })
+})
+
 describe('choosing', () => {
   it('pays a payout exactly once, and only once it was opened', () => {
     const s = live()
@@ -111,8 +160,9 @@ describe('choosing', () => {
     act(s, { type: 'inbox/choose', id, choice: 0 })
     expect(s.money.balance).toBe(before)
     act(s, { type: 'inbox/open', id }, { type: 'inbox/choose', id, choice: 0 }, { type: 'inbox/choose', id, choice: 0 })
-    expect(s.money.balance).toBe(before + 3200)
-    expect(s.money.today.income.payouts).toBe(3200)
+    expect(payOf(s, id)).toBeGreaterThan(0)
+    expect(s.money.balance).toBe(before + payOf(s, id))
+    expect(s.money.today.income.payouts).toBe(payOf(s, id))
   })
 
   it('sends a reply only once it is typed out', () => {
@@ -163,8 +213,8 @@ describe("a sponsor's strings cost what they say", () => {
     playSec(s, 3, talking)
     expect(s.money.today.income.sponsors).toBe(0)
     playSec(s, 2.2, talking)
-    expect(s.money.today.income.sponsors).toBe(6000)
-    expect(s.money.balance - before).toBeGreaterThanOrEqual(6000)
+    expect(s.money.today.income.sponsors).toBe(payOf(s, id))
+    expect(s.money.balance - before).toBeGreaterThanOrEqual(payOf(s, id))
     expect(s.audience.inputs.adRead).toBe(false)
   })
 
@@ -193,14 +243,15 @@ describe("a sponsor's strings cost what they say", () => {
       talking(x)
       dispatch(x, { type: 'stream/emote', expr: 'happy' })
     })
-    expect(s.money.today.income.sponsors).toBe(6500)
+    expect(s.money.today.income.sponsors).toBe(payOf(s, again))
   })
 
   // Regression (verify-mail-w2-r1): the face was checked from the click on, so a grin a quarter second after the click
   // lost the $6,500 although every second talked was smiled.
   it('a read that must smile looks at the face only while it is talked: a grin just after the click is in time', () => {
     const s = live()
-    respond(s, arrive(s, 'flexframe'))
+    const id = arrive(s, 'flexframe')
+    respond(s, id)
     act(s, { type: 'inbox/adRead' })
     playSec(s, 0.25) // clicked with a neutral face, not talking yet
     expect(s.inbox.deals).toHaveLength(1)
@@ -208,7 +259,7 @@ describe("a sponsor's strings cost what they say", () => {
     playSec(s, 3.5, talking)
     act(s, { type: 'stream/emote', expr: 'happy' }) // a grin holds 4 s a press
     playSec(s, 2, talking)
-    expect(s.money.today.income.sponsors).toBe(6500)
+    expect(s.money.today.income.sponsors).toBe(payOf(s, id))
   })
 
   it('a read that must smile ends unpaid the moment the smile slips while it is talked', () => {
@@ -237,13 +288,14 @@ describe("a sponsor's strings cost what they say", () => {
 
   it('an overlay deal pays after 60 s in a row at half the box, and a break after its start window loses it', () => {
     const kept = live()
-    respond(kept, arrive(kept, 'throne-seat'))
+    const id = arrive(kept, 'throne-seat')
+    respond(kept, id)
     act(kept, { type: 'desk/show', pane: 'gacha' })
     expect(kept.audience.share.gacha).toBeGreaterThanOrEqual(0.5)
     playSec(kept, 59, talking)
     expect(kept.money.today.income.sponsors).toBe(0)
     playSec(kept, 1.2, talking)
-    expect(kept.money.today.income.sponsors).toBe(5000)
+    expect(kept.money.today.income.sponsors).toBe(payOf(kept, id))
 
     const broken = live()
     respond(broken, arrive(broken, 'throne-seat'))
@@ -260,21 +312,23 @@ describe("a sponsor's strings cost what they say", () => {
     const s = live()
     s.clock.day = 3
     s.audience.fans = 60_000
-    respond(s, arrive(s, 'gamblor-high-roller'))
+    const id = arrive(s, 'gamblor-high-roller')
+    respond(s, id)
     act(s, { type: 'desk/show', pane: 'gacha' })
     playSec(s, 40, both(talking, spinning))
     expect(s.money.today.income.sponsors).toBe(0)
     act(s, { type: 'gacha/bet', bet: GACHA.bets[1]! }) // $100, open at 50,000 fans
     playSec(s, 31, both(talking, spinning))
-    expect(s.money.today.income.sponsors).toBe(7000)
+    expect(s.money.today.income.sponsors).toBe(payOf(s, id))
   })
 
   it('an exclusive pays at midnight only if Overlock never shows again', () => {
     const clean = live()
     clean.clock.day = 2
-    respond(clean, arrive(clean, 'gridfall-exclusive'))
+    const id = arrive(clean, 'gridfall-exclusive')
+    respond(clean, id)
     playUntil(clean, () => false, talking)
-    expect(clean.money.today.income.sponsors).toBe(8000)
+    expect(clean.money.today.income.sponsors).toBe(payOf(clean, id))
 
     const broken = live()
     broken.clock.day = 2
@@ -289,9 +343,10 @@ describe("a sponsor's strings cost what they say", () => {
   it('pays an exclusive before the day closes, so the day\'s net counts it', () => {
     const s = live()
     s.clock.day = 2
-    respond(s, arrive(s, 'gridfall-exclusive'))
+    const id = arrive(s, 'gridfall-exclusive')
+    respond(s, id)
     playUntil(s, () => false, talking)
-    expect(s.money.today.income.sponsors).toBe(8000)
+    expect(s.money.today.income.sponsors).toBe(payOf(s, id))
     expect(s.money.today.closeBalance).toBe(s.money.balance)
   })
 

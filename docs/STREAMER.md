@@ -123,9 +123,10 @@ Gacha Gamblor.
 (user, 2026-12-14) "For streamer mode you have a lot of money, like you are making a lot more money. ... But your money
 only lasts as long as you keep your audience's attention ..." A run starts with a balance, and it moves like this:
 
-- **In.** Subs and bits, a steady trickle with viewers and interest. Donations, which grow with interest squared, so a
-  hyped chat is rich. What a shout-out draws: gift subs, a donation, a raid, a hype train. Mail: Twitch payouts, sales,
-  sponsor deals. Gacha Gamblor's payouts.
+- **In.** Subs and bits, a steady trickle that grows with viewers and, more slowly, with interest. Donations, which
+  grow faster than interest, so a hyped chat is rich. What a shout-out draws: gift subs, a donation, a raid, a hype
+  train. Mail: Twitch payouts, sales, sponsor deals, each paid in proportion to the viewers it comes to. Gacha
+  Gamblor's payouts.
 - **Out.** Agents bill money for every worker-second they run. There are no tokens to buy ahead: xQc pays by the API.
   Fast mode works faster, costs more a second, and costs a little more a point. Gacha Gamblor's bets, the shop, and the
   link in a scam mail.
@@ -249,7 +250,9 @@ line in xQc's voice about what is on stream, and Enter says it. Each character b
 **The inbox** (`Inbox`, `xqc@gmail.com`). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
 Down move through the list, letters type a reply, Enter answers, and Backspace archives. Once a reply is begun,
 Backspace edits it. Mail brings money (Twitch payouts, sales), token credit, sponsor deals, noise and scams. (user,
-2026-12-15) "Twitch is the one paying us." A sponsor's deal attaches a string. Some deals want an ad read: you start it
+2026-12-15) "Twitch is the one paying us." What a mail pays scales with the channel: the sum it names is its written
+sum for 120,000 viewers, scaled to the viewers watching when it came (yesterday's average for the morning's mail). A
+scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad read: you start it
 from the deal line and talk the sponsor's line on stream for a few seconds, smiling if the deal says so. Others want a
 game kept on the frame for a stretch, or kept off it until midnight. A missed deal makes that sponsor quiet for a few
 days.
@@ -638,7 +641,7 @@ each value says why it is what it is and which measurement set it.
 | `UPGRADES`, `MODS` | `sim/systems/upgrades/tuning.ts` | Auto-Spin, the worker cap's rungs, prompt caching. |
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
 | `TIERS`, `FEATURES`, `BUILDS` | `builds/ladder.ts` | The build points of each build, the features, each build's goal. |
-| `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, the late-mail window, ad reads, sponsors that go quiet. |
+| `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter, the lines, the call's lift. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
 | `KINDS`, `PRESETS`, `DEFAULT_FRAME` | `sim/systems/desk/tuning.ts` | Each pane's smallest size and the cells it needs on air, the four layouts, the start frame. |

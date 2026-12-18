@@ -210,12 +210,19 @@ describe("the owner's intent", () => {
       const s = createGame(seed)
       const bot = makeBot(profile, seed)
       let refused = 0
-      for (let d = 0; d < days && (s.clock.phase === 'bench' || s.clock.phase === 'summary'); d++)
+      let income = 0
+      let mail = 0
+      for (let d = 0; d < days && (s.clock.phase === 'bench' || s.clock.phase === 'summary'); d++) {
         playDay(s, bot, (x) => {
           for (const ev of x.outbox) if (ev.type === 'agents/refused' && ev.cost !== undefined) refused++
           x.outbox.length = 0
         })
-      return { s, refused }
+        const m = s.money.today.income
+        const credit = s.inbox.today.credit
+        income += m.subs + m.donations + m.gifts + m.payouts + m.sponsors + credit
+        mail += m.payouts + m.sponsors + credit
+      }
+      return { s, refused, mail: mail / income }
     }
     // Regression (verify-economy-w3e-r1): this was checked on seed 1 only. On the verifier's seeds, 7 to 11, the best
     // was Early on 2 and the expert on seed 10, ahead of it. The best now finishes building late on day 5 and plays
@@ -234,7 +241,8 @@ describe("the owner's intent", () => {
       expect(paceOf(expert.clock.score!.day), `expert, seed ${seed}`).toBe('onTime')
     }
     // The economy brief: "an average keys-only player publishes around days 13 to 18".
-    const average = season(PROFILES.average, 1, CLOCK.lastDay).s
+    const avg = season(PROFILES.average, 1, CLOCK.lastDay)
+    const average = avg.s
     expect(average.clock.phase).toBe('won')
     expect(average.clock.score!.day).toBeGreaterThanOrEqual(13)
     expect(average.clock.score!.day).toBeLessThanOrEqual(18)
@@ -242,6 +250,11 @@ describe("the owner's intent", () => {
     // day 19 or 20 on about half the seeds and not at all on the rest.
     const weak = season(PROFILES.weak, 1, CLOCK.lastDay)
     expect(weak.refused).toBeGreaterThan(100) // the terminal says no to fast mode and swarms it cannot pay for
+    // Regression (play-w3f): mail's fixed sums were half or more of a weak streamer's income. It pays in proportion to
+    // the channel now, and the weakest streams, whose channels are smallest, still earn most of their money on stream.
+    // Over seeds 1-6 (build-money-w3g) the weak player's mail was 25-32% of its season's income, the average's 18-26%.
+    expect(weak.mail).toBeLessThan(0.36)
+    expect(avg.mail).toBeLessThan(0.36)
     if (weak.s.clock.phase === 'won') expect(weak.s.clock.score!.day).toBeGreaterThanOrEqual(19)
     else expect(weak.s.clock.phase).toBe('lost')
   }, 400_000)

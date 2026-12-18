@@ -15,10 +15,11 @@ describe('income', () => {
     const before = s.money.today.income.subs
     playSec(s, 0.1, holdAt(70))
     const { viewers, interest } = s.audience
-    expect(s.money.today.income.subs - before).toBeCloseTo((viewers / 1000) * MONEY.subPer1k * (interest / 100) * 0.1, 3)
+    const rate = (viewers / 1000) * MONEY.subPer1k * (interest / 100) ** MONEY.subPower
+    expect(s.money.today.income.subs - before).toBeCloseTo(rate * 0.1, 3)
   })
 
-  it('brings donations of about $108 at a rate that goes with interest squared', () => {
+  it('brings donations of about $108 at a rate that grows faster than interest', () => {
     const dice = { rng: 5 }
     let sum = 0
     for (let i = 0; i < 20_000; i++) sum += pickWeighted(dice, MONEY.donoSizes, MONEY.donoWeights)
@@ -30,7 +31,8 @@ describe('income', () => {
       playUntil(s, () => false, holdAt(interest))
       return s.money.today.donations
     }
-    expect(count(80) / count(40)).toBeGreaterThan(2.5) // (80/40)^2 = 4, less the viewers' own difference
+    // (80/40)^1.5 = 2.8 (MONEY.donoPower), times the viewers' own difference
+    expect(count(80) / count(40)).toBeGreaterThan(2.5)
   })
 
   it('stops when chat is dead', () => {

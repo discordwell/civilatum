@@ -49,8 +49,8 @@ export const moneySystem: System = {
   tick(s, dt) {
     const m = s.money
     const { viewers, interest } = s.audience
-    earn(s, (viewers / 1000) * MONEY.subPer1k * (interest / 100) * dt, 'subs')
-    const donoRate = MONEY.donoPer50k * (viewers / 50_000) * (interest / 100) ** 2
+    earn(s, (viewers / 1000) * MONEY.subPer1k * (interest / 100) ** MONEY.subPower * dt, 'subs')
+    const donoRate = MONEY.donoPer50k * (viewers / 50_000) * (interest / 100) ** MONEY.donoPower
     if (chancePerSec(s, donoRate, dt)) {
       const amount = pickWeighted(s, MONEY.donoSizes, MONEY.donoWeights)
       m.today.donations++

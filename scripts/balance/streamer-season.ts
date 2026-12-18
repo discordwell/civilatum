@@ -39,6 +39,8 @@ interface Day {
   fans: number
   money: number
   earned: number // income today, Gacha Gamblor's payouts left out
+  mail: number // what mail paid today: payouts and sponsors, and the token credit claimed from it
+  mailCredit: number // that credit
   split: string // subs / donations / gifts / mail, in $k
   tokens: number // tokens today, gifted credit included
   credit: number // gifted credit used today
@@ -72,6 +74,7 @@ interface Run {
   peakViewers: number
   tokens: number
   earned: number
+  mail: number // mail's share of the run's income, its token credit counted in both
   bought: { day: number; what: string }[]
   guests: number[]
   // Days from day 2 until it published (or the season's end) on which money held the build back for at least
@@ -94,7 +97,7 @@ function play(name: string, seed: number): Run {
   const profile: BotProfile = given.mail || given.talk <= 0 ? given : { ...given, mail: 'answer' }
   const s = createGame(seed)
   const bot = makeBot(profile, seed)
-  const run: Run = { profile: name, seed, result: 'playing', pace: '', day: 0, at: '', money: 0, fans: 0, peakViewers: 0, tokens: 0, earned: 0, bought: [], guests: [], bound: [0, 0], ended: {}, days: [] }
+  const run: Run = { profile: name, seed, result: 'playing', pace: '', day: 0, at: '', money: 0, fans: 0, peakViewers: 0, tokens: 0, earned: 0, mail: 0, bought: [], guests: [], bound: [0, 0], ended: {}, days: [] }
   let had = owned(s)
   const next = (): number => (s.clock.phase === 'bench' ? s.clock.day : s.clock.day + 1)
   while ((s.clock.phase === 'bench' || s.clock.phase === 'summary') && next() <= lastDay) {
@@ -144,6 +147,8 @@ function play(name: string, seed: number): Run {
       fans: s.audience.fans,
       money: s.money.balance,
       earned,
+      mail: income.payouts + income.sponsors + s.inbox.today.credit,
+      mailCredit: s.inbox.today.credit,
       split: [income.subs, income.donations, income.gifts, income.payouts + income.sponsors].map((x) => (x / 1000).toFixed(1)).join('/'),
       tokens: m.spent.tokens + m.creditUsed,
       credit: m.creditUsed,
@@ -179,6 +184,8 @@ function play(name: string, seed: number): Run {
   run.money = s.money.balance
   run.fans = s.audience.fans
   run.tokens = s.money.tokens
+  const sum = (f: (d: Day) => number): number => run.days.reduce((a, d) => a + f(d), 0)
+  run.mail = sum((d) => d.mail) / Math.max(1, sum((d) => d.earned + d.mailCredit))
   const building = run.days.filter((d) => d.day >= 2 && (c.phase !== 'won' || d.day < run.day))
   run.bound = [building.filter((d) => d.held >= BOUND_SHARE).length, building.length]
   return run
@@ -192,7 +199,7 @@ function summaryRow(r: Run): string {
   const res = r.result === 'won' ? `won d${r.day} ${r.at}` : `${r.result} d${r.day}`
   const ended = Object.entries(r.ended).map(([w, n]) => `${w} ${n}`).join(', ')
   const bought = r.bought.map((b) => `${b.what}@${b.day}`).join(' ')
-  return [padR(r.profile, 7), pad(r.seed, 3), padR(res, 18), padR(r.pace, 8), pad(`${r.bound[0]}/${r.bound[1]}`, 5), pad(`$${k(r.money)}`, 8), pad(k(r.fans), 6), pad(k(r.peakViewers), 6), pad(`$${k(r.tokens)}`, 8), pad(`$${k(r.earned)}`, 8), padR(r.guests.join(',') || '-', 12), padR(ended, 18), bought || '-'].join(' | ')
+  return [padR(r.profile, 7), pad(r.seed, 3), padR(res, 18), padR(r.pace, 8), pad(`${r.bound[0]}/${r.bound[1]}`, 5), pad(`$${k(r.money)}`, 8), pad(k(r.fans), 6), pad(k(r.peakViewers), 6), pad(`$${k(r.tokens)}`, 8), pad(`$${k(r.earned)}`, 8), pad(`${Math.round(100 * r.mail)}%`, 4), padR(r.guests.join(',') || '-', 12), padR(ended, 18), bought || '-'].join(' | ')
 }
 
 function dayRow(d: Day): string {
@@ -208,7 +215,7 @@ for (const name of names) for (const seed of seeds) {
   process.stderr.write(`${name} ${seed}: ${r.result} d${r.day} (${((Date.now() - t0) / 1000).toFixed(1)} s)\n`)
 }
 
-console.log(['profile', 'seed', 'result            ', 'pace    ', 'bound', 'money   ', 'fans  ', 'peakV ', 'tokens  ', 'earned  ', 'guest days  ', 'streams ended     ', 'bought@day'].join(' | '))
+console.log(['profile', 'seed', 'result            ', 'pace    ', 'bound', 'money   ', 'fans  ', 'peakV ', 'tokens  ', 'earned  ', 'mail', 'guest days  ', 'streams ended     ', 'bought@day'].join(' | '))
 for (const r of runs) console.log(summaryRow(r))
 if (detail !== 'none') {
   const header = '  d end   points  today ti  int  views   fans  earned  tokens   gacha   upgr   money  agents wait held ref  co auto  pr   bet silent pt/fd/fx/st fst/pt/cap/ty sub/don/gift/mail$k  guests     bought'

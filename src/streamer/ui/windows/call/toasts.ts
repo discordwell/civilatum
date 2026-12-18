@@ -28,7 +28,9 @@ export function mailToast(ev: GameEvent, s: GameState): ToastInput | null {
     }
     case 'inbox/lapsed': {
       const d = MAIL_BY_ID[ev.def]!
-      return { title: INBOX_TEXT.toasts.lapsed.replace('{subject}', d.subject), tone: 'bad' }
+      const m = s.inbox.mail.find((x) => x.id === ev.id)
+      const subject = m ? fill(d.subject, m) : d.subject
+      return { title: INBOX_TEXT.toasts.lapsed.replace('{subject}', subject), tone: 'bad' }
     }
     case 'inbox/scammed':
       return { title: money(INBOX_TEXT.toasts.scammed, ev.amount), detail: MAIL_BY_ID[ev.def]!.tell ?? '', tone: 'bad' }

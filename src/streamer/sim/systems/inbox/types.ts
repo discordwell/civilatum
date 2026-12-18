@@ -11,6 +11,7 @@ export interface MailVars {
   spentYesterday: number
   silentYesterday: number // the longest silence of yesterday's stream, in seconds
   inboxSec: number
+  pay: number // the sum the mail pays this channel ({pay}): its written amount scaled to the viewers (INBOX.payViewers)
 }
 
 /** unread, then read once opened; done once a choice was taken; lapsed when its clock ran out first. */
