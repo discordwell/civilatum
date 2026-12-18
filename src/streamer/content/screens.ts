@@ -169,7 +169,7 @@ export const LEVER_TEXT = {
   termsOne: 'One job at a time. A second terminal runs another: twice the points and the money a second.',
   terms: '{n} jobs at a time: {n}× the points and the money a second. A point costs the same.',
   termsCapped: 'The worker cap of {cap} agents runs {fed} of these jobs at a time. The rest wait.',
-  cap: 'agents at once, all terminals together. A job that needs more waits.',
+  cap: 'agents at once, all terminals together. A job that needs more waits; more agents, more money a second.',
   cards: {
     builder: '{sec} s at {points} pt/s and {money}/s',
     planner: '{sec} s at {money}/s. Builders after it: +{more}% points',

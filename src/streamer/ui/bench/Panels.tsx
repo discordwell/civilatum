@@ -337,7 +337,7 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
           <b>{strap.name}</b>
           <small>{`${strap.slots} sleeves${strap.head ? ', head ring' : ''}`}</small>
         </div>
-        <div className="bn-gear">
+        <div className="bn-gear cap">
           <span className="bn-cap">{workerCap(s)}</span>
           <b>Worker cap</b>
           <small>{capLine(s)}</small>
