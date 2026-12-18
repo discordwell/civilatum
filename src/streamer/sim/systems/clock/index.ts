@@ -19,7 +19,9 @@ export const clockSystem: System = {
   },
   handle(s, a) {
     if (a.type !== 'clock/pause') return false
-    if (s.clock.phase === 'live') s.clock.paused = a.paused
+    if (s.clock.phase !== 'live') return true
+    s.clock.paused = a.paused
+    emit(s, { type: 'clock/paused', paused: a.paused })
     return true
   },
   // Runs first at the end of a stream (clock is first in SYSTEMS), so every later system sees the phase it ends in.

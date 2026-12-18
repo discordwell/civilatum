@@ -39,6 +39,7 @@ export type ClockAction =
 export type ClockEvent =
   | { type: 'clock/bench'; day: number }
   | { type: 'clock/live'; day: number }
+  | { type: 'clock/paused'; paused: boolean } // the live stream paused or resumed
   | { type: 'clock/end'; day: number; by: EndReason }
   | { type: 'clock/won'; day: number; sec: number }
   | { type: 'clock/lost'; by: LostBy }

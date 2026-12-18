@@ -8,6 +8,7 @@ import { PROFILES, botActions, makeBot, playDay } from '../sim/bot'
 import { createGame, dispatch, step } from '../sim/core'
 import { fixtureState } from '../sim/fixtures'
 import { clockLabel } from '../sim/systems/clock'
+import { soundKey } from '../sim/systems/senses'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
 import { BEST_KEY, SAVE_EVERY_MS, SAVE_KEY, lendDrive, persist, readBest, readSave, saveGame } from './save'
@@ -92,6 +93,19 @@ describe('the run\'s save', () => {
     const bare = (x: GameState): string => JSON.stringify({ ...x, pending: [], outbox: [] })
     for (const profile of [PROFILES.keys, PROFILES.expert])
       expect(bare(day2(profile, true))).toBe(bare(day2(profile, false)))
+  })
+
+  // (privacy) The words recognized in a stream's last seconds went into the save with the senses slice.
+  it('keeps none of the words the speech model heard', () => {
+    const s = fixtureState('midRun')
+    dispatch(s, { type: 'stream/senses', mic: 'speech', camera: false })
+    dispatch(s, { type: 'stream/heard', words: ['quiet', 'waffle'], final: true })
+    expect(s.senses.heard).toHaveLength(1)
+    expect(saveGame(s)).toBe(true)
+    expect(store.getItem(SAVE_KEY)).not.toContain(soundKey('waffle'))
+    const read = readSave()
+    expect(read.ok && read.state.senses.heard).toEqual([])
+    expect(s.senses.heard).toHaveLength(1) // the stream itself still hears them for its few seconds
   })
 
   it('is refused when a build with another state shape wrote it', () => {

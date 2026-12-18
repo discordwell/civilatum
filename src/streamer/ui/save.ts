@@ -147,7 +147,8 @@ export function saveGame(s: GameState, now = Date.now()): boolean {
     version: SAVE_VERSION,
     shape: buildShape(),
     info: { day: s.clock.day, phase, savedAt: now },
-    state: { ...s, pending: [], outbox: [] },
+    // (privacy) No word the player said: the words heard in the stream's last seconds stay out of every save.
+    state: { ...s, pending: [], outbox: [], senses: { ...s.senses, heard: [] } },
   }
   const pt = s.build.playtest
   const drive = pt ? lentDrive?.() : null

@@ -63,8 +63,14 @@ export const sensesSystem: System = {
     const c = v.camera
     s.senses = fresh({ ...v, camera: c && { ...c, at: 0, bigSince: c.big ? LONG_AGO : 0 } })
   },
+  // (privacy) The words heard are pruned on live ticks, which stop with the stream and while it pauses: they go then,
+  // so no word the player said waits in the state (and its save) through a pause, the summary or the bench.
   onDayEnd(s) {
     s.senses.bestTwoTrackSec = Math.max(s.senses.bestTwoTrackSec, s.senses.today.twoTrackSec)
+    s.senses.heard = []
+  },
+  onEvent(s, ev) {
+    if (ev.type === 'clock/paused' && ev.paused) s.senses.heard = []
   },
   tick(s, dt) {
     const v = s.senses

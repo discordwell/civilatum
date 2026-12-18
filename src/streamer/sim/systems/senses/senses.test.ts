@@ -362,3 +362,29 @@ describe('what was heard', () => {
     expect(s.senses.heard).toEqual([])
   })
 })
+
+// (privacy, docs-w3f open question) The words heard were pruned only on live ticks, so words heard in a stream's last
+// seconds, or just before a pause, stayed in the state, and with it the save, through the summary and the bench.
+describe('the words heard', () => {
+  const hear = (s: GameState) => act(s, { type: 'stream/heard', words: ['quiet', 'waffle'], final: true })
+
+  it('are dropped the moment the stream ends', () => {
+    const s = live('speech')
+    playSec(s, 100)
+    hear(s)
+    expect(s.senses.heard).toHaveLength(1)
+    act(s, { type: 'clock/endStream' })
+    expect(s.clock.phase).toBe('summary')
+    expect(s.senses.heard).toEqual([])
+  })
+
+  it('are dropped the moment the stream pauses', () => {
+    const s = live('speech')
+    hear(s)
+    act(s, { type: 'clock/pause', paused: true })
+    expect(s.senses.heard).toEqual([])
+    act(s, { type: 'clock/pause', paused: false })
+    hear(s)
+    expect(heardMatch(s, 'quietwaffle', 1)).toBe(true) // live, they count as before
+  })
+})
