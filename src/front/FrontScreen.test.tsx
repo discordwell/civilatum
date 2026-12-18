@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FrontScreen } from './FrontScreen'
+import { STREAMER_SAVE_KEY, discardStreamerRun, readStreamerRun } from './streamerRun'
 
 function memoryStorage(): Storage {
   const items = new Map<string, string>()
@@ -100,5 +101,38 @@ describe('front screen', () => {
   it('picks Streamer Mode with no remembered game', () => {
     expect(links(renderFront()).filter((link) => link.includes('data-picked="true"')).map(href))
       .toEqual(['?game=streamer'])
+  })
+})
+
+// play-w3f: with a save the card said "New", Enter resumed it, and there was no way to start over.
+describe('a saved Streamer Mode run', () => {
+  const save = (day: number) => localStorage.setItem(STREAMER_SAVE_KEY, JSON.stringify({ info: { day, phase: 'bench' } }))
+
+  it('says Continue with its day on the card, and offers New run outside the two game links', () => {
+    save(6)
+    const html = renderFront()
+    const plain = readableText(html)
+
+    expect(plain).toContain('Continue day 6')
+    expect(plain).not.toMatch(/\bNew\b(?! run)/)
+    expect(plain).toContain('New run N')
+    expect(links(html).map(href)).toEqual(['?game=civilatum', '?game=streamer'])
+    const words = plain.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word))
+    expect(words.length, words.join(' ')).toBeLessThanOrEqual(45)
+  })
+
+  it('says New with no save, or with one it cannot read', () => {
+    expect(readableText(renderFront())).toMatch(/\bNew\b/)
+    expect(readableText(renderFront())).not.toContain('New run')
+    localStorage.setItem(STREAMER_SAVE_KEY, '{junk')
+    expect(readableText(renderFront())).not.toContain('Continue')
+  })
+
+  it('is discarded only by starting over', () => {
+    save(3)
+    expect(readStreamerRun()).toEqual({ day: 3 })
+    discardStreamerRun()
+    expect(readStreamerRun()).toBeNull()
+    expect(localStorage.getItem(STREAMER_SAVE_KEY)).toBeNull()
   })
 })

@@ -8,6 +8,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { CardKind } from '../../sim/systems/agents/types'
 import { fmtInt, fmtMoney } from '../format'
 import { Icon } from '../icons'
+import { RunMenu } from '../screens/RunMenu'
 import { GATES, useScreenKeys } from '../screens/useScreenKeys'
 import { act, useGame } from '../store'
 import { setTypingMode, useTypingMode } from '../windows/terminal/typing'
@@ -159,6 +160,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
             Before the stream · <b>{fmtMoney(s.money.balance)}</b> · {fmtInt(s.audience.fans)} fans
           </span>
         </div>
+        <RunMenu day={s.clock.day} />
         <nav className="bn-tabs" role="tablist" aria-label="Harnesses">
           {hs.map((x, i) => (
             <button

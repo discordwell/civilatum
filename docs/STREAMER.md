@@ -41,7 +41,8 @@ A run is a season of up to 20 stream days. Each day has three phases.
    stream.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
-   Esc pauses. The pause card can end the stream early, which only costs you the rest of the day.
+   Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, start a new run, or
+   go back to the front screen.
 3. **The summary.** It says how the stream ended, with one line about the day. Its panels show the viewers and fans you
    won or lost, what happened (with the clip of the day), and the day's receipt. Under them are the build's progress,
    the pace, and the meter that brings the next guest. Enter goes to the next bench.
@@ -65,8 +66,11 @@ of the way toward where yesterday closed.
 The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
 that was running. Your microphone and camera stay off until you turn them on again.
 
-The game has no link back to the front screen. To switch games, press the browser's Back button, or open the site's
-address without `?game=streamer`. Your run is saved as it would be for a closed tab.
+**Starting over and switching games.** While a run is saved, the front screen's Streamer Mode card says "Continue
+day N", and Enter continues it. **New run** under the card (N), on the pause card and in the bench's menu (⋯ beside
+the day) asks once, "Lose day N?", before it discards the run and opens day 1's bench. The pause card and the bench's
+menu also link back to the front screen, "‹ Legends of Vibe Coding". Your run is saved as it would be for a closed
+tab.
 
 A run ends one of three ways. The ending screen shows the score and the run's numbers, and Enter starts a new run.
 

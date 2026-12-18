@@ -29,6 +29,10 @@
 .sm-bench-screen > * {
   z-index: 1;
 }
+/* The header's run menu opens down over the mat. */
+.sm-bench-screen > .bn-head {
+  z-index: 3;
+}
 
 /* ---------- header: the day, the straps, typing and speed, Go live ---------- */
 .bn-head {

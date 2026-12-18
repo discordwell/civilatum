@@ -1,6 +1,7 @@
 // The title: the finished game glowing behind a big leaning wordmark, the realism mode and the input mode, Start or
 // Continue, and the keys on one strip.
 import { useState } from 'react'
+import { FRONT_HREF } from '../../front/pick'
 import type { Realism } from '../../sim/types'
 import { fmtMoney } from '../../sim/util'
 import { initAudio, sfx } from '../audio'
@@ -97,6 +98,11 @@ export function TitleScreen({ onStart, lost = false }: { onStart: () => void; lo
         {/* (user, 2026-11-28) "Too many words. Having words at the beginning makes it hard." The title is the logo,
             the tagline, three modes and two ways to type, Start and a strip of keys: no pitch, no paragraphs. Play
             teaches the rest. */}
+        {/* The way back to the front screen that offers both games (play-w3f: neither game linked back). */}
+        <a className="sc-front-link" href={FRONT_HREF}>
+          ‹ Legends of Vibe Coding
+        </a>
+
         <header className="sc-title-head">
           <h1 className="sc-wordmark">Civilatum</h1>
           <p className="sc-tagline">One more turn. One more breach.</p>

@@ -4,6 +4,7 @@ import { clockLabel } from '../../sim/systems/clock'
 import type { SensesConfig } from '../../sim/systems/senses/types'
 import type { GameState } from '../../sim/types'
 import { act, resumedFrom } from '../store'
+import { FrontLink, NewRunButton } from './RunMenu'
 import './screens.css'
 
 /** The devices a config has on, in words: 'microphone', 'camera', 'microphone and camera'; null for none. */
@@ -47,6 +48,10 @@ export function Paused({ s }: { s: GameState }) {
           <button className="sm-btn" onClick={() => act({ type: 'clock/endStream' })}>
             End the stream
           </button>
+        </div>
+        <div className="sm-row sm-run-row">
+          <NewRunButton day={s.clock.day} />
+          <FrontLink />
         </div>
       </div>
     </div>

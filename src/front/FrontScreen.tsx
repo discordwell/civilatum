@@ -8,6 +8,7 @@ import mapUrl from './civ-map.svg'
 import faceUrl from './face.svg'
 import { gameHref } from './pick'
 import type { GameId } from './pick'
+import { discardStreamerRun, readStreamerRun } from './streamerRun'
 import './FrontScreen.css'
 
 const CARDS = [
@@ -78,16 +79,56 @@ function MiniDesk() {
   )
 }
 
+interface NewRunProps {
+  day: number
+  asking: boolean
+  onAsk(): void
+  onKeep(): void
+  onStartOver(): void
+}
+
+/** Under Streamer Mode's card while a run is saved: start over, after one question, since it loses the run. */
+function NewRun({ day, asking, onAsk, onKeep, onStartOver }: NewRunProps) {
+  if (!asking)
+    return (
+      <button type="button" className="front-newrun" onClick={onAsk}>
+        New run <kbd>N</kbd>
+      </button>
+    )
+  return (
+    <div className="front-newrun asking" role="alertdialog" aria-label={`Lose day ${day}?`}>
+      <span>Lose day {day}?</span>
+      <button type="button" className="go" onClick={onStartOver} autoFocus>
+        Start over <kbd>↵</kbd>
+      </button>
+      <button type="button" onClick={onKeep}>
+        Keep it <kbd>Esc</kbd>
+      </button>
+    </div>
+  )
+}
+
 export function FrontScreen() {
   const cardIdPrefix = useId()
   const [picked, setPicked] = useState(readPick)
   const [best] = useState(readBestDays)
+  // A saved Streamer Mode run: its card continues it, and New run starts over after asking once (play-w3f).
+  const [run] = useState(readStreamerRun)
+  const [asking, setAsking] = useState(false)
+  const askingRef = useRef(asking)
+  askingRef.current = asking
   const pickedRef = useRef(picked)
   const links = useRef<Record<GameId, HTMLAnchorElement | null>>({ civilatum: null, streamer: null })
 
   const pick = useCallback((id: GameId) => {
     pickedRef.current = id
     setPicked(id)
+  }, [])
+
+  /** The answer to "Lose day N?": the save goes, and the game opens on a new run. */
+  const startOver = useCallback(() => {
+    discardStreamerRun()
+    links.current.streamer?.click()
   }, [])
 
   useEffect(() => {
@@ -103,10 +144,26 @@ export function FrontScreen() {
         return
       }
 
+      // While New run asks, Enter starts over and Escape keeps the run.
+      if (askingRef.current) {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          startOver()
+        } else if (e.key === 'Escape') setAsking(false)
+        return
+      }
+
       if (e.key === 'Enter') {
         if (onCard) return
         e.preventDefault()
         links.current[pickedRef.current]?.click()
+        return
+      }
+
+      if ((e.key === 'n' || e.key === 'N') && run) {
+        e.preventDefault()
+        pick('streamer')
+        setAsking(true)
         return
       }
 
@@ -123,7 +180,7 @@ export function FrontScreen() {
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [pick])
+  }, [pick, run, startOver])
 
   return (
     <main className="front">
@@ -137,40 +194,60 @@ export function FrontScreen() {
           const pitchId = `${cardIdPrefix}-${card.id}-pitch`
 
           return (
-            <a
-              key={card.id}
-              ref={(link) => { links.current[card.id] = link }}
-              className={`legend ${card.style}-card`}
-              data-picked={picked === card.id ? 'true' : undefined}
-              href={gameHref(card.id)}
-              aria-labelledby={nameId}
-              aria-describedby={`${typeId} ${pitchId}`}
-              onPointerEnter={(e) => {
-                pick(card.id)
-                const active = document.activeElement
-                if (active === links.current.civilatum || active === links.current.streamer) {
-                  e.currentTarget.focus({ preventScroll: true })
-                }
-              }}
-              onFocus={() => pick(card.id)}
-              onClick={() => rememberPick(card.id)}
-            >
-              <div className="lc-inner">
-                <header id={nameId} className={`lc-name ${card.style}-name`}>{card.name}</header>
-                {card.id === 'civilatum' ? (
-                  <div className="lc-art civ-art"><img className="civ-map" src={mapUrl} alt="" /></div>
-                ) : <MiniDesk />}
-                <p id={typeId} className="lc-type">{card.who}</p>
-                <p id={pitchId} className="lc-line">{card.pitch}</p>
-                <div className="lc-foot">
-                  {card.id === 'streamer' && <span className="lc-best lc-new">New</span>}
-                  {card.id === 'civilatum' && best !== undefined && (
-                    <span className="lc-best">Best <b>{best} {best === 1 ? 'day' : 'days'}</b></span>
-                  )}
-                  <kbd className="lc-key">{card.key}</kbd>
+            <div key={card.id} className="legend-slot">
+              <a
+                ref={(link) => { links.current[card.id] = link }}
+                className={`legend ${card.style}-card`}
+                data-picked={picked === card.id ? 'true' : undefined}
+                href={gameHref(card.id)}
+                aria-labelledby={nameId}
+                aria-describedby={`${typeId} ${pitchId}`}
+                onPointerEnter={(e) => {
+                  pick(card.id)
+                  const active = document.activeElement
+                  if (active === links.current.civilatum || active === links.current.streamer) {
+                    e.currentTarget.focus({ preventScroll: true })
+                  }
+                }}
+                onFocus={() => pick(card.id)}
+                onClick={() => rememberPick(card.id)}
+              >
+                <div className="lc-inner">
+                  <header id={nameId} className={`lc-name ${card.style}-name`}>{card.name}</header>
+                  {card.id === 'civilatum' ? (
+                    <div className="lc-art civ-art"><img className="civ-map" src={mapUrl} alt="" /></div>
+                  ) : <MiniDesk />}
+                  <p id={typeId} className="lc-type">{card.who}</p>
+                  <p id={pitchId} className="lc-line">{card.pitch}</p>
+                  <div className="lc-foot">
+                    {card.id === 'streamer' &&
+                      (run ? (
+                        <span className="lc-best lc-continue">
+                          Continue <b>day {run.day}</b>
+                        </span>
+                      ) : (
+                        <span className="lc-best lc-new">New</span>
+                      ))}
+                    {card.id === 'civilatum' && best !== undefined && (
+                      <span className="lc-best">Best <b>{best} {best === 1 ? 'day' : 'days'}</b></span>
+                    )}
+                    <kbd className="lc-key">{card.key}</kbd>
+                  </div>
                 </div>
-              </div>
-            </a>
+              </a>
+              {card.id === 'streamer' && run && (
+                <NewRun
+                  day={run.day}
+                  asking={asking}
+                  onAsk={() => {
+                    pick('streamer')
+                    setAsking(true)
+                  }}
+                  onKeep={() => setAsking(false)}
+                  onStartOver={startOver}
+                />
+              )}
+            </div>
           )
         })}
       </nav>

@@ -103,6 +103,18 @@ export const SUMMARY_MAIL_TEXT = {
   lapsedOne: '1 email went unanswered',
 } as const
 
+// ---------- starting over (ui/screens/RunMenu.tsx): the pause card and the bench's menu ----------
+
+/** New run asks once before it loses the run (play-w3f: a saved run could not be started over). */
+export const RUN_TEXT = {
+  menu: 'Run menu',
+  newRun: 'New run',
+  ask: 'Lose day {day} and start over?',
+  startOver: 'Start over',
+  keep: 'Keep this run',
+  front: '‹ Legends of Vibe Coding',
+} as const
+
 // ---------- the pace (ui/bench/pace.ts): the bench, the summary and the top bar's meter ----------
 
 /**

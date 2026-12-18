@@ -382,6 +382,69 @@
   opacity: 1;
 }
 
+/* A saved Streamer Mode run (play-w3f): the card continues it, and New run under the card starts over after asking. */
+.front .lc-continue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: max(16px, calc(22 * var(--u)));
+  padding: 0 calc(9 * var(--u));
+  border-radius: 999px;
+  background: rgba(238, 241, 242, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(238, 241, 242, 0.3);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.front .legend-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.front .front-newrun {
+  position: absolute;
+  top: calc(100% + 18 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  white-space: nowrap;
+  color: var(--sm-text-2);
+  font: inherit;
+  font-size: max(11px, calc(14 * var(--u)));
+  font-weight: 650;
+}
+
+.front button.front-newrun,
+.front .front-newrun button {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  padding: calc(4 * var(--u)) calc(10 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: rgba(214, 236, 240, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(214, 236, 240, 0.18);
+  color: var(--sm-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.front .front-newrun button.go {
+  background: var(--sm-live);
+  box-shadow: none;
+  color: #fff;
+}
+
+.front .front-newrun kbd {
+  height: max(14px, calc(20 * var(--u)));
+  min-width: max(14px, calc(20 * var(--u)));
+  border-radius: calc(4 * var(--u));
+  font-size: max(10px, calc(11 * var(--u)));
+}
+
 .front .sm-card .lc-key {
   color: #0b1a1e;
   background: #eef1f2;
@@ -501,6 +564,13 @@
     --u: calc(100cqw / 392);
     width: 100%;
     font-size: max(11px, calc(12 * var(--u)));
+  }
+
+  .front .front-newrun {
+    position: static;
+    transform: none;
+    align-self: center;
+    margin-top: 16px;
   }
 
   .front .legend[data-picked='true'] {
