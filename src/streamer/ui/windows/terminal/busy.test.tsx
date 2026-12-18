@@ -53,7 +53,7 @@ describe('typing into a busy terminal', () => {
     expect(busyNote(s, t)!.short).toBe(short)
     expect(draw()).toContain(`After ${short} more letters, ↵ interrupts it`)
     expect(draw()).not.toContain('↵ now interrupts it')
-    expect(draw()).toContain(`${short} more, then ↵ interrupts`)
+    expect(draw()).toContain(`${short} more letters, then ↵ interrupts`)
     // The foot leaves the re-read to the band while it is up: in a half-width terminal the whole line was cut mid-word
     // beside Shout and PAUSE IT (verify-teach-w3g-r2).
     expect(draw()).not.toMatch(/↵ interrupts: \d+ s re-read/)
@@ -117,7 +117,11 @@ describe('typing into a busy terminal', () => {
     const s = newGame(6)
     goLive(s)
     const t = termOf(s, 1)!
-    act(s, { type: 'agents/mash', term: 1, keys: 20 })
+    act(s, { type: 'agents/mash', term: 1, keys: 2 })
+    loadState(s)
+    const body = <TerminalBody pane="term:1" cells={{ w: 4, h: 4 }} onAir={false} focused />
+    expect(text(renderToStaticMarkup(body))).toContain(`${lettersToSend(t.prompt)} more letters to send`)
+    act(s, { type: 'agents/mash', term: 1, keys: 18 })
     expect(busyNote(s, t)).toBeNull()
     act(s, { type: 'agents/send', term: 1 })
     t.prompt = { ...t.prompt, kind: 'steer' }

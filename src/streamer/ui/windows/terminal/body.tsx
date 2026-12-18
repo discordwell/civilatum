@@ -361,6 +361,9 @@ interface FootProps {
   band: boolean // the busy band is up, with the figures
 }
 
+// play-first10: "12 more to send" never said more of what, so the player guessed words.
+const moreLetters = (n: number) => `${n} more letter${n === 1 ? '' : 's'}`
+
 function Foot({ s, t, state, focused, band }: FootProps) {
   const refused = refusalOf(s, t.id)
   const p = t.prompt
@@ -372,7 +375,7 @@ function Foot({ s, t, state, focused, band }: FootProps) {
     // The re-read is said here only until the band says it, and not in a narrow terminal, where the line was cut
     // mid-word ("10 more, then ↵ interrupts: 1 s r...", verify-teach-w3g-r2).
     const note = busyNote(s, t)
-    const when = note && note.short > 0 ? `${note.short} more, then ↵ interrupts` : '↵ interrupts'
+    const when = note && note.short > 0 ? `${moreLetters(note.short)}, then ↵ interrupts` : '↵ interrupts'
     hint = (
       <span className="tm-warn-hint">
         {when}
@@ -380,7 +383,7 @@ function Foot({ s, t, state, focused, band }: FootProps) {
       </span>
     )
   }
-  else if (lettersToSend(p) > 0) hint = <span>{lettersToSend(p)} more to send</span>
+  else if (lettersToSend(p) > 0) hint = <span>{moreLetters(lettersToSend(p))} to send</span>
   else hint = <span>↵ sends</span>
   const power = Math.round(100 * promptPower(p.at))
   return (
