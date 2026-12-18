@@ -291,7 +291,7 @@ line in xQc's voice about what is on stream, and Enter says it. Before the first
 **The inbox** (`Inbox`, `xqc@gmail.com`). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
 Down move through the list, letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On
 a mail whose one answer is Archive, or a scam whose only other choice is its trap, Enter archives; a mail with a link
-worth clicking, such as the Morse code one, waits for the click or Backspace. An Enter the mail turns down, such as a
+worth clicking, such as the Morse code one, waits for the click or Backspace, and Enter there says so. An Enter the mail turns down, such as a
 sponsor's before its reply is typed, shakes the reply and says why in the mail ("Type the reply first: 23 letters to
 go."). Once a reply is begun, Backspace edits it. Mail brings money (Twitch payouts, sales), token credit, sponsor
 deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." A sponsor's deal attaches a string. Some deals
@@ -305,7 +305,9 @@ quiet for a few days.
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by
 the end of the stream day it arrives in. One that arrives in the stream's last minute, or overnight, is due by the end
 of the next stream day. A mail with its own shorter clock keeps it. Any choice answers a mail, archive included. A mail
-not answered in time lapses as if you had turned it down. The list says "due today" and counts down the last minute, and
+not answered in time lapses as if you had turned it down. The toast of a mail arriving live names Alt+9, and for mail
+with money in it (a payout, a sale, a sponsor's offer, a refund) says when it is due. The list says "due today" and
+counts down the last minute, and
 the summary counts the mail that lapsed.
 
 **Guest events.** (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone
@@ -429,7 +431,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+1 | Focus chat, and with it the Say box. |
 | Alt+2, Alt+3, Alt+8 | Put Gacha Gamblor, Overlock or the Roblox window on stream, in the free part of the frame or in place of the game there. |
 | Alt+4 to Alt+7 | Focus terminal 1 to 4. |
-| Alt+9 | Open the inbox. Again: minimize it. |
+| Alt+9 | Open the inbox, on the first waiting mail when the open one is answered or lapsed. Again: minimize it. |
 | Alt+0 | The facecam fills the frame. Again: back to its corner. |
 | Alt+Enter | The focused window fills the frame. |
 | Alt+Left, Right, Up, Down | The focused window takes that half of the frame. |

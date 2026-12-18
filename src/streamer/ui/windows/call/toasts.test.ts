@@ -2,7 +2,34 @@
 import { describe, expect, it } from 'vitest'
 import { MAILS } from '../../../content/mail'
 import { createGame, dispatch, drainOutbox } from '../../../sim/core'
+import { deliver } from '../../../sim/systems/inbox'
+import type { GameState } from '../../../sim/types'
 import { mailToast } from './toasts'
+
+/** The toast of `def` arriving now, delivered as the sim delivers mail. */
+function arriving(s: GameState, def: string) {
+  deliver(s, def, s.clock.sec)
+  const ev = s.pending.find((e) => e.type === 'inbox/arrived')!
+  s.pending.length = 0
+  return mailToast(ev, s)!
+}
+
+// Regression (play-first10): a keys player never opened the inbox, and first learned mail is due today from the day's
+// summary ("10 emails went unanswered"): the toasts said neither the key nor the deadline.
+describe("a new mail's toast", () => {
+  it('names the key that opens the inbox, and for mail with money in it, that it is due tonight', () => {
+    const s = createGame(3)
+    dispatch(s, { type: 'clock/goLive' })
+    for (const def of ['twitch-payout', 'juicer-energy', 'claude-refund']) {
+      const t = arriving(s, def)
+      expect(t.detail, def).toMatch(/ · due tonight · Alt 9 opens it$/)
+    }
+    expect(arriving(s, 'fan-morse').detail).toMatch(/ · Alt 9 opens it$/)
+    expect(arriving(s, 'fan-morse').detail).not.toContain('due')
+    dispatch(s, { type: 'desk/focus', pane: 'inbox' })
+    expect(arriving(s, 'claude-refund').detail).not.toContain('Alt 9')
+  })
+})
 
 describe("a money mail's toast", () => {
   // Regression (verify-polish-w3e-r2): merch sold toasted "Payout: $7,500. Claim it." over "Merch Desk".
@@ -14,7 +41,7 @@ describe("a money mail's toast", () => {
     expect(money.map((m) => m.kind)).toContain('sale')
     for (const m of money) {
       const t = mailToast({ type: 'inbox/arrived', id: 1, def: m.id, kind: m.kind, amount: m.amount }, s)!
-      expect(t.detail, m.id).toBe(m.from.name)
+      expect(t.detail!.split(' · ')[0], m.id).toBe(m.from.name)
       if (/^Payout\b/.test(t.title)) expect(m.from.name, m.id).toMatch(/^Twitch\b/)
       else expect(t.title, m.id).toMatch(/^Sale: \$[\d,]+\. Claim it\.$/)
     }

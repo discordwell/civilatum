@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { INBOX_TEXT } from '../../../content/mail'
 import type { MailChoice, MailDef } from '../../../content/mail'
-import { replyOf, timeLeft, unreadCount, waiting } from '../../../sim/systems/inbox'
+import { replyOf, timeLeft, unreadCount } from '../../../sim/systems/inbox'
 import type { Deal, Mail } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
@@ -19,7 +19,8 @@ import { DealLine } from './DealLine'
 import { MailIcon } from './MailIcon'
 import type { MailIconName } from './MailIcon'
 import { LABEL_TINT, archiveChoice, defOf, enterChoice, fill, initialOf, snippetOf, whenLabel } from './mailText'
-import { installInboxEvents, refusalFor } from './refusal'
+import { waitingList } from './open'
+import { installInboxEvents, refusalFor, refuseEnter } from './refusal'
 import type { Refusal } from './refusal'
 import './inbox.css'
 
@@ -43,7 +44,7 @@ function listOf(s: GameState, folder: Folder): Mail[] {
   const mail = s.inbox.mail
   switch (folder) {
     case 'inbox':
-      return waiting(s).sort(newestFirst)
+      return waitingList(s)
     case 'sponsors':
       return mail.filter((m) => m.kind === 'sponsor' && pending(m)).sort(newestFirst)
     case 'deals': {
@@ -175,9 +176,18 @@ function ChoiceButton({ m, d, c, i, focused }: { m: Mail; d: MailDef; c: MailCho
   )
 }
 
-/** Why Enter did nothing, in the mail's words: the letters still to type, or that it waits for the stream. */
+/**
+ * Why Enter did nothing, in the mail's words: the letters still to type, that it waits for the stream, or that Enter
+ * takes no answer here and what does.
+ */
 function refusalLine(r: Refusal, m: Mail): string | null {
   if (r.why === 'notLive') return 'This one is answered on stream: go live, then Enter.'
+  if (r.why === 'noEnter') {
+    const d = defOf(m)
+    const links = d.choices.filter((c) => c.verb === 'click').map((c) => `“${c.label}”`)
+    const click = links.length > 0 ? `click ${links.join(' or ')}` : 'click an answer'
+    return `Enter takes no answer here: ${click}${archiveChoice(d) >= 0 ? ', or Backspace archives it' : ''}.`
+  }
   const left = (replyOf(defOf(m)) ?? '').length - m.typed
   return left > 0 ? `Type the reply first: ${left} ${left === 1 ? 'letter' : 'letters'} to go. Then Enter sends it.` : null
 }
@@ -302,7 +312,12 @@ export function inboxKey(
   if (k.key === 'ArrowUp') return go.openAt(at < 0 ? 0 : at - 1), true
   if (!open || !pending(open)) return k.key === 'Enter' && list.length > 0 ? (go.openAt(0), true) : false
   const d = defOf(open)
-  if (k.key === 'Enter') return go.take(enterChoice(d)), true
+  if (k.key === 'Enter') {
+    const choice = enterChoice(d)
+    if (choice < 0) refuseEnter(s, open.id)
+    else go.take(choice)
+    return true
+  }
   if (k.key === 'Backspace') {
     if (open.typed > 0) return false
     go.take(archiveChoice(d))

@@ -7,6 +7,7 @@ import { MAILS } from '../../../content/mail'
 import { createGame, dispatch } from '../../../sim/core'
 import { deliver, replyOf } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
+import { liveKey } from '../../keys'
 import { act as storeAct, loadState } from '../../store'
 import InboxBody, { inboxKey } from './body'
 import { archiveChoice, enterChoice } from './mailText'
@@ -58,9 +59,12 @@ describe('Enter and Backspace in the inbox', () => {
     expect(draw()).toMatch(/Archive<kbd>⌫<\/kbd>/)
     const taken: number[] = []
     const m = mail(s, morse.id)
-    inboxKey({ code: 'Enter', key: 'Enter' }, s, [m], { openAt: () => {}, take: (c) => void taken.push(c) })
-    expect(taken).toEqual([-1])
+    // verify-teach-w3g-r3b: Enter there did nothing and said nothing. It still takes no answer, and says what does.
+    expect(draw()).not.toContain('sm-mail-refused')
+    expect(inboxKey({ code: 'Enter', key: 'Enter' }, s, [m], { openAt: () => {}, take: (c) => void taken.push(c) })).toBe(true)
+    expect(taken).toEqual([])
     expect(mail(s, morse.id).state).not.toBe('done')
+    expect(draw()).toContain('Enter takes no answer here: click “Forward to the agents”, or Backspace archives it.')
     const scam = MAILS.find((d) => d.choices.some((c) => c.verb === 'click' && c.decoy))!
     expect(scam.choices[enterChoice(scam)]!.verb).toBe('archive')
   })
@@ -159,5 +163,35 @@ describe('the inbox at four columns', () => {
     expect(html).toContain(`data-open="${NOISE.id}"`)
     s.inbox.open = null
     expect(draw(4)).toContain('sm-mail narrow slim tiny lists')
+  })
+})
+
+// play-first10: Alt+9 opened the reading pane on day 1's lapsed "Auto-reload is off", which says "This is the setting
+// you chose on day 1" to a player who chose nothing, instead of the first mail still waiting.
+describe('Alt+9', () => {
+  const alt9 = (s: GameState): void => {
+    for (const a of liveKey({ code: 'Digit9', key: '9', alt: true }, s) ?? []) dispatch(s, a)
+  }
+
+  it('opens the reading pane on the first waiting mail when the open one has lapsed', () => {
+    const s = opened('auto-reload-off')
+    deliver(s, 'twitch-payout', s.clock.sec)
+    deliver(s, 'fan-pizza', s.clock.sec)
+    mail(s, 'auto-reload-off').state = 'lapsed'
+    dispatch(s, { type: 'desk/focus', pane: 'term:1' })
+    alt9(s)
+    expect(s.desk.focus).toBe('inbox')
+    const open = s.inbox.mail.find((m) => m.id === s.inbox.open)!
+    expect(['unread', 'read']).toContain(open.state)
+    expect(open.id).toBe(Math.max(...s.inbox.mail.filter((m) => m.state === 'unread' || m.state === 'read').map((m) => m.id)))
+  })
+
+  it('keeps the open mail while it still waits', () => {
+    const s = opened('twitch-payout')
+    deliver(s, 'fan-pizza', s.clock.sec)
+    dispatch(s, { type: 'desk/focus', pane: 'term:1' })
+    const was = s.inbox.open
+    alt9(s)
+    expect(s.inbox.open).toBe(was)
   })
 })
