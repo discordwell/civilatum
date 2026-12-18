@@ -103,15 +103,19 @@ describe("the owner's intent for the code", () => {
     }
   })
 
+  // A day's wrong turns move one stream's price a point: on seeds 1-20 nine builders cost 1.54 to 2.53 times a lone
+  // agent's a point (pooled 2.16), and seeds 1-3 pooled came to 1.99 once item 4 of tidysim-w3f moved the dice. So
+  // sooner and dearer are held on every seed, and twice the price a point on the twenty together.
   it('a large workflow finishes sooner and wastes more', () => {
-    const raw = measure('raw')
-    const big = measure('CRANK IT') // two Swarms: nine builders a job
-    for (let i = 0; i < SEEDS.length; i++) {
+    const pool = Array.from({ length: 20 }, (_, i) => i + 1)
+    const raw = measure('raw', false, pool)
+    const big = measure('CRANK IT', false, pool) // two Swarms: nine builders a job
+    for (let i = 0; i < pool.length; i++) {
       expect(big.at600[i]!).toBeLessThan(raw.at600[i]!)
       expect(big.cost[i]!).toBeGreaterThan(raw.cost[i]!)
     }
     expect(big.perPoint).toBeGreaterThan(2 * raw.perPoint)
-  })
+  }, 120_000)
 
   // (user, 2026-12-14) "You can switch between fast mode and regular mode." Fast mode is 2x the speed for 2.5x the
   // spend a second (it was 2.5x for 5x, twice the price a point: tidysim-w3f), so a point costs a quarter more in it,

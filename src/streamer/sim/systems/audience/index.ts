@@ -115,7 +115,7 @@ export const audienceSystem: System = {
     // The stream's entertainment, and interest moving toward where it settles.
     a.ent = content(s) * talkFactor(s) * faceFactor(s) * chatFactor(s) * twoTrackFactor(s)
     const target = interestTarget(a.ent)
-    a.interest += (target - a.interest) * Math.min(1, dt / T.interestTau)
+    a.interest += (target - a.interest) * Math.min(1, dt / lagOf(s, target))
     if (target < T.zeroBelow && a.interest < T.zeroBelow) a.interest = 0
     a.interest = clamp(a.interest, floorOf(s), 100)
 
@@ -201,6 +201,31 @@ function seeFrame(s: GameState): void {
 /** Day 1 never falls under its floor, nor in its first AUDIENCE.day1GraceSec under where it opened (play-w3d). */
 export const floorOf = (s: GameState): number =>
   s.clock.day !== 1 ? 0 : s.clock.sec < T.day1GraceSec ? T.day1Interest : T.day1Floor
+
+/**
+ * The lag, in seconds, with which interest moves toward `target`: AUDIENCE.interestTau, except that on day 1 a fall
+ * starts slow as the reading grace ends and eases to the usual lag over AUDIENCE.day1EaseSec (tuning.ts says why).
+ */
+function lagOf(s: GameState, target: number): number {
+  if (s.clock.day !== 1 || target >= s.audience.interest) return T.interestTau
+  const eased = Math.min(1, Math.max(0, s.clock.sec - T.day1GraceSec) / T.day1EaseSec)
+  return T.interestTau * (T.day1EaseSlow - (T.day1EaseSlow - 1) * eased)
+}
+
+/**
+ * Where interest is heading, points a second, now: toward the entertainment's target at its lag; nowhere on a floor it
+ * cannot fall under. Day 1's reading grace only holds it up, so there it reads how fast interest starts to fall the
+ * moment the grace ends, and a dull stream shows before it costs (verify-desk-w3e-r1: the bar read "55 +0.0/s"
+ * whatever was on air, and then interest fell 33 points in 9 s). The top bar's arrow.
+ */
+export function interestRate(s: GameState): number {
+  if (s.clock.phase !== 'live') return 0
+  const a = s.audience
+  const target = interestTarget(a.ent)
+  const r = (target - a.interest) / lagOf(s, target)
+  if (a.interest > floorOf(s) + 1e-6 || r >= 0) return r
+  return s.clock.day === 1 && s.clock.sec < T.day1GraceSec ? r : 0
+}
 
 /** Novelty wears while a source is on stream, in proportion to its share, and recovers while it is off (stream.md 3). */
 function wear(s: GameState, dt: number): void {

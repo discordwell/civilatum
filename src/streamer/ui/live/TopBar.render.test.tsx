@@ -2,10 +2,10 @@
 // silence costs show beside the viewers while it lasts, and go the moment the player talks.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
-import { AUDIENCE } from '../../sim/systems/audience'
+import { AUDIENCE, interestRate } from '../../sim/systems/audience'
 import { act, goLive, newGame, playSec, spinning } from '../../sim/testkit'
 import { fmtInt } from '../format'
-import { TopBar, interestRate } from './TopBar'
+import { TopBar } from './TopBar'
 
 const leaving = (html: string): string | null =>
   html.match(/data-cell="fans-leaving"[^>]*>(.*?)<\/span>/)?.[1]?.replace(/<!-- -->/g, '') ?? null

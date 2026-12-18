@@ -221,17 +221,26 @@ const CODES_ON_CALL: BotProfile = {
 }
 
 describe("the owner's intent: what an event is for", () => {
+  // One run's gap is one sample of every day's dice: on streamer/main over seeds 1-12 the six-day gap ran from -125 to
+  // 1,519 points (three seeds behind), and seed 1 passed at 610. Since a new project builds fast (AGENTS.greenfield,
+  // tidysim-w3f) this bot is nearer the pace and its first event comes on day 6 to 9, so the runs are nine days. Over
+  // seeds 1-8 the gap then ran 127 to 921 (mean about 520): it is held positive on every seed, 300 on their mean.
   it('a bot that codes through its events has more built than the same bot turning them down', () => {
-    const built = (mail: GuestPolicy): { points: number; events: number } => {
-      const s = createGame(1)
-      const bot = makeBot({ ...CODES_ON_CALL, mail }, 1)
-      for (let d = 0; d < 6; d++) playDay(s, bot)
+    const built = (mail: GuestPolicy, seed: number): { points: number; events: number } => {
+      const s = createGame(seed)
+      const bot = makeBot({ ...CODES_ON_CALL, mail }, seed)
+      for (let d = 0; d < 9; d++) playDay(s, bot)
       return { points: s.build.points, events: s.guests.visits }
     }
-    const took = built('answer')
-    const turnedDown = built('decline')
-    expect(took.events).toBeGreaterThanOrEqual(1)
-    expect(turnedDown.events).toBe(0)
-    expect(took.points).toBeGreaterThan(turnedDown.points + 300)
-  })
+    const gaps: number[] = []
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const took = built('answer', seed)
+      const turnedDown = built('decline', seed)
+      expect(took.events, `seed ${seed}`).toBeGreaterThanOrEqual(1)
+      expect(turnedDown.events).toBe(0)
+      expect(took.points, `seed ${seed}`).toBeGreaterThan(turnedDown.points)
+      gaps.push(took.points - turnedDown.points)
+    }
+    expect(gaps.reduce((a, b) => a + b, 0) / gaps.length, gaps.map(Math.round).join(' ')).toBeGreaterThan(300)
+  }, 300_000)
 })
