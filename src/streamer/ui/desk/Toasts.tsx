@@ -1,12 +1,14 @@
 // Private toasts sit at the top of chat, under its pinned title, at chat's width, in chat's own flow: chat's log gives
 // up its oldest lines while they show, so no line is half covered (play-w3d: at 1280x720 the toasts lay over the first
-// chat lines, their halves showing between the cards). ChatToasts draws them there. With chat minimized,
-// on air, in the frame or covered there by another window, they go to the top of a strip of desk beside the frame, or
-// under it, where no window is: never inside the frame, where viewers would see them (look.md section 9), and never
-// over a window the player put in that strip. With no such room on the desk the newest one goes over the top bar, from
-// just after money to just before the senses, so interest, money and the clock stay readable; an older one waits under
-// it until the newest goes. The top bar's gear popover hangs over the desk's top right: toasts there drop below it
-// rather than draw under it.
+// chat lines, their halves showing between the cards). PaneToasts draws them there. With chat minimized, on air, in the
+// frame or covered there by another window, they go to the top of a strip of desk beside the frame, or under it, where
+// no window is: never inside the frame, where viewers would see them (look.md section 9), and never over a window the
+// player put in that strip. With no such strip they go in the open inbox's own flow, as in chat's, under its title bar
+// (verify-polish-w3e-r3: the inbox opened over chat, as Alt+9 opens it, sent them over the top bar's Fast chip and the
+// build's progress). With no inbox either, the newest one goes over the top bar, from just after the build's meter to
+// just before the senses, so interest, money, the Fast chip, the build and the clock stay readable; an older one waits
+// under it until the newest goes. The top bar's gear popover hangs over the desk's top right: toasts there drop below
+// it rather than draw under it.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStageScale } from '../../../ui/kit/Stage'
 import { rectPx, windowOf } from '../../sim/systems/desk'
@@ -15,7 +17,7 @@ import type { GameState } from '../../sim/types'
 import { onEvents } from '../store'
 import { toast, toastFor, useToasts } from '../toasts'
 import type { Toast } from '../toasts'
-import { meets } from './geometry'
+import { BAR_PX, meets } from './geometry'
 import type { Box } from './geometry'
 
 const WIDTH = 320
@@ -32,13 +34,14 @@ const COLUMN_H = 110
 /** Below the gear popover. */
 const POP_GAP = 8
 /** Over the top bar: where it goes until the bar is measured (the build's meter to the senses at typical values). */
-export const BAR_SPOT = { x: 614, y: 4, width: 620 }
+export const BAR_SPOT = { x: 836, y: 4, width: 390 }
 /** Clear of the bar's cells on each side. */
 const BAR_CLEAR = 12
 
 /**
- * The stretch of the top bar a toast may cover: after money (and anything the bar puts beside it) and before the
- * senses, in stage pixels, measured from the bar as drawn, since its cells grow with their values.
+ * The stretch of the top bar a toast may cover: after the build's meter and before the senses (the minimized windows'
+ * strip and the layouts, whose clicks pass through it), in stage pixels, measured from the bar as drawn, since its
+ * cells grow with their values. Where that is too narrow for a toast, from just after money.
  */
 function useBarSpan(on: boolean, scale: number): { x: number; width: number } {
   const [span, setSpan] = useState({ x: BAR_SPOT.x, width: BAR_SPOT.width })
@@ -48,18 +51,26 @@ function useBarSpan(on: boolean, scale: number): { x: number; width: number } {
     const bar = document.querySelector('.sm-bar')
     const root = bar?.parentElement?.getBoundingClientRect()
     const money = bar?.querySelector('[data-cell="money"]')
+    const build = bar?.querySelector('[data-cell="build"]')
     const senses = bar?.querySelector('[data-cell="senses"]')
     if (!root || !money || !senses) return
-    const left = (money.getBoundingClientRect().right - root.left) / scale + BAR_CLEAR
     const right = (senses.getBoundingClientRect().left - root.left) / scale - BAR_CLEAR
+    const after = (el: Element): number => (el.getBoundingClientRect().right - root.left) / scale + BAR_CLEAR
+    const left = build && right - after(build) >= MIN_WIDTH ? after(build) : after(money)
     const next = { x: Math.round(left), width: Math.round(right - left) }
     if (next.x !== ref.current.x || next.width !== ref.current.width) setSpan((ref.current = next))
   })
   return span
 }
 
-/** Where the toasts go: over chat, in the strip of desk beside the frame or under it, or over the top bar. */
-export type ToastAt = 'chat' | 'right' | 'left' | 'below' | 'bar'
+/**
+ * Where the toasts go: in chat's flow, in the strip of desk beside the frame or under it, in the open inbox's flow, or
+ * over the top bar.
+ */
+export type ToastAt = 'chat' | 'right' | 'left' | 'below' | 'inbox' | 'bar'
+
+/** The panes whose own flow can hold the toasts. */
+type FlowAt = Extract<ToastAt, 'chat' | 'inbox'>
 
 export interface ToastSpot {
   at: ToastAt
@@ -98,7 +109,18 @@ export function toastSpot(s: GameState): ToastSpot {
   ]
   // Only where no window is: the strip's corner holds whatever the player put there, and toasts drawn over it covered
   // an open mail's subject and chat's title bar (verify-polish-w3e-r2).
-  return strips.find((t) => clearOf(t, shown)) ?? { at: 'bar', ...BAR_SPOT }
+  const strip = strips.find((t) => clearOf(t, shown))
+  if (strip) return strip
+  // In the inbox's own flow, as in chat's, while it is off air with nothing drawn over its top (the facecam is drawn
+  // over every window).
+  const inbox = windowOf(d, 'inbox')
+  if (inbox && !inbox.minimized && inbox.active === 'inbox' && !meets(rectPx(inbox.rect), frame)) {
+    const b = rectPx(inbox.rect)
+    const column: ToastSpot = { at: 'inbox', x: b.x + 8, y: b.y + BAR_PX + 6, width: b.width - 16 }
+    const over = shown.filter((w) => w !== inbox && (w.z > inbox.z || w.tabs[0] === 'facecam'))
+    if (clearOf(column, over)) return column
+  }
+  return { at: 'bar', ...BAR_SPOT }
 }
 
 /** The top bar's gear popover while it is open, in stage pixels: it draws over the desk with the bar (z 2000). */
@@ -141,12 +163,15 @@ function Cards({ list }: { list: readonly Toast[] }) {
   )
 }
 
-/** Inside chat's window, between its pinned title and its body: the toasts while their place is chat. */
-export function ChatToasts({ s }: { s: GameState }) {
+/**
+ * Inside chat's window between its pinned title and its body, or the inbox's under its title bar: the toasts while
+ * their place is that pane.
+ */
+export function PaneToasts({ s, pane }: { s: GameState; pane: FlowAt }) {
   const toasts = useToasts()
-  if (toasts.length === 0 || toastSpot(s).at !== 'chat') return null
+  if (toasts.length === 0 || toastSpot(s).at !== pane) return null
   return (
-    <div className="sm-toasts in-chat" aria-live="polite" data-toasts="chat">
+    <div className={`sm-toasts in-pane ${pane}`} aria-live="polite" data-toasts={pane}>
       <Cards list={toasts} />
     </div>
   )
@@ -168,8 +193,8 @@ export function Toasts({ s }: { s: GameState }) {
   const scale = useStageScale()
   const span = useBarSpan(bar && toasts.length > 0, scale)
   const pop = useGearPopover(scale)
-  // Over chat they are chat's own (ChatToasts).
-  if (toasts.length === 0 || spot.at === 'chat') return null
+  // In chat's flow or the inbox's they are that pane's own (PaneToasts).
+  if (toasts.length === 0 || spot.at === 'chat' || spot.at === 'inbox') return null
   let at = bar ? { ...spot, ...span } : spot
   if (!bar && pop && meets({ ...at, height: COLUMN_H }, pop)) at = { ...at, y: pop.y + pop.height + POP_GAP }
   return (

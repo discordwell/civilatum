@@ -14,7 +14,7 @@ import { bodyFor } from '../windows/registry'
 import type { Edges } from './geometry'
 import { SayRow } from './SayRow'
 import { TitleRow } from './TitleRow'
-import { ChatToasts } from './Toasts'
+import { PaneToasts } from './Toasts'
 
 interface HostProps {
   pane: PaneId
@@ -136,7 +136,8 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, abov
           </button>
         </header>
         {pane === 'chat' && <TitleRow />}
-        {pane === 'chat' && <ChatToasts s={s} />}
+        {pane === 'chat' && <PaneToasts s={s} pane="chat" />}
+        {pane === 'inbox' && <PaneToasts s={s} pane="inbox" />}
         <div className="sm-win-body">
           <BodyHost pane={pane} w={w.rect.w} h={w.rect.h} onAir={onAir} focused={focused} />
         </div>

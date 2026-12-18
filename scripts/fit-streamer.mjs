@@ -2,7 +2,7 @@
 // browser, on the live screen's part page with every pane a run can have, at 1280x720, 1440x900 and 1920x1080 (the
 // Stage scales the 1440x900 board to each), this walks the four layouts, crowded and expert desks, every pane kind at
 // every size it may take, the frame at every size while it is empty, the top bar with its longest values, private
-// toasts in each of the five places they go (over the top bar with its longest values too), day 1's keys hint, the words a drag shows while a window is carried, a
+// toasts in each of the six places they go (over the top bar with its longest values too), day 1's keys hint, the words a drag shows while a window is carried, a
 // carry along the top row (it must not tab), and a press beside each corner (it must resize that window). It exits 1
 // if any text is cut, any window leaves its cells, a toast or the hint covers what it must not, the bar's meters run
 // into each other, or a gesture lands on the wrong thing.
@@ -157,8 +157,8 @@ for (const [W, H] of SIZES) {
       }
 
       // Private toasts and the keys hint: never in the frame, where viewers see them. Toasts never over the Say box,
-      // and on the desk, or over the top bar when the frame leaves no room; in the bar they leave interest, money and
-      // the clock readable.
+      // and on the desk, or over the top bar when the frame leaves no room; in the bar they leave interest, money, the
+      // Fast chip, the build's meter and the clock readable (verify-polish-w3e-r3).
       const frame = document.querySelector('[data-frame]')
       const fr = frame && box(frame)
       const inner = fr && { left: fr.left + 4, top: fr.top + 4, right: fr.right - 4, bottom: fr.bottom - 4 }
@@ -170,7 +170,7 @@ for (const [W, H] of SIZES) {
         for (const say of root.querySelectorAll('[data-say]')) if (meets(b, box(say))) out.push(`${label}: covers the Say box`)
         if (t.closest('[data-toasts="bar"]')) {
           if (b.top < 0 || b.bottom > 44) out.push(`${label}: leaves the top bar`)
-          for (const c of root.querySelectorAll('[data-cell="interest"], [data-cell="money"], [data-cell="clock"]')) if (meets(b, box(c))) out.push(`${label}: covers the bar's ${c.dataset.cell}`)
+          for (const c of root.querySelectorAll('[data-cell="interest"], [data-cell="money"], [data-cell="fast"], [data-cell="build"], [data-cell="clock"]')) if (meets(b, box(c))) out.push(`${label}: covers the bar's ${c.dataset.cell}`)
         } else if (offDesk(b)) out.push(`${label}: off the desk`)
       }
       // The hint may sit in the empty frame under its words (play-w3d: beside the frame it hid the terminal's log), and
@@ -345,7 +345,7 @@ for (const [W, H] of SIZES) {
     s.guests.meter = 0
   })
 
-  // ---------- private toasts, in each of the five places they go ----------
+  // ---------- private toasts, in each of the six places they go ----------
   const TOASTS = [
     { title: 'That part of the frame is too small for Gacha Gamblor.', tone: 'bad' },
     { title: 'Sponsor offer: $25,000', detail: 'An energy drink wants one read-out on stream, before 9 PM.', tone: 'info' },
@@ -355,6 +355,8 @@ for (const [W, H] of SIZES) {
     right: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }]],
     left: [[6, 0, 6, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [6, 0, 3, 8] }, { tabs: ['term:1'], rect: [0, 0, 3, 8] }]],
     below: [[0, 0, 12, 5], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [0, 0, 3, 5] }, { tabs: ['term:1'], rect: [0, 5, 3, 3] }]],
+    // The inbox opened over chat, as Alt+9 opens it on the first layout: in the inbox's own flow.
+    inbox: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }, { tabs: ['gacha'], rect: [6, 4, 3, 4] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['inbox'], rect: [6, 0, 6, 7] }]],
     bar: [[0, 0, 12, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['gacha'], rect: [0, 0, 9, 8] }]],
   }
   // The bar's longest values first, so the toast over the bar is checked where the bar has the least room.

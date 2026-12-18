@@ -11,7 +11,7 @@ import { loadState } from '../store'
 import { toast } from '../toasts'
 import { alertsBox } from './Frame'
 import { BAR_PX, edgeColumn, faceBox, meets } from './geometry'
-import { ChatToasts, Toasts, toastSpot } from './Toasts'
+import { PaneToasts, Toasts, toastSpot } from './Toasts'
 
 function live(): GameState {
   const s = createGame(3)
@@ -39,11 +39,26 @@ describe('private toasts over chat', () => {
     toast({ title: 'New build: Trail West', detail: 'Alt+8 puts it on stream.' })
     expect(toastSpot(s).at).toBe('chat')
     expect(renderToStaticMarkup(<Toasts s={s} />)).toBe('')
-    expect(renderToStaticMarkup(<ChatToasts s={s} />)).toContain('New build: Trail West')
+    expect(renderToStaticMarkup(<PaneToasts s={s} pane="chat" />)).toContain('New build: Trail West')
     const chat = drawn(s).slot('chat')
     const toasts = chat.indexOf('data-toasts="chat"')
     expect(toasts).toBeGreaterThan(-1)
     expect(toasts).toBeLessThan(chat.indexOf('sm-win-body'))
+  })
+
+  // Regression (verify-polish-w3e-r3): the inbox opened over chat, as Alt+9 opens it on the first layout, left the
+  // toasts no strip of desk, and they went over the top bar's Fast chip and the build's progress.
+  it("sit in the inbox's own flow, under its title bar, when the inbox is open over chat", () => {
+    const s = live()
+    dispatch(s, { type: 'desk/focus', pane: 'inbox' })
+    toast({ title: 'New mail', detail: 'KeyKrush Keyboards: a terminal deal' })
+    expect(toastSpot(s).at).toBe('inbox')
+    expect(renderToStaticMarkup(<Toasts s={s} />)).toBe('')
+    const inbox = drawn(s).slot('inbox')
+    const toasts = inbox.indexOf('data-toasts="inbox"')
+    expect(toasts).toBeGreaterThan(inbox.indexOf('sm-win-bar'))
+    expect(toasts).toBeLessThan(inbox.indexOf('sm-win-body'))
+    expect(drawn(s).slot('chat')).not.toContain('data-toasts')
   })
 })
 

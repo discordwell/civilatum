@@ -60,6 +60,7 @@ describe('private toasts', () => {
   const covers = (s: GameState): string[] => {
     const at = toastSpot(s)
     if (at.at === 'bar') return [] // over the top bar, above the desk
+    if (at.at === 'inbox') return [] // in the inbox's own flow: its mail moves down under them
     const column = { ...at, height: 110 }
     return s.desk.windows
       .filter((w) => !w.minimized)
