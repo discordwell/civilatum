@@ -347,7 +347,8 @@ prompt, on a Judge's redos and on the Conductor's next ticket, and the total wit
 **The levers.** Each control that sets the pace says, in one line under it, what it does to speed and to money, with
 the numbers the simulation runs on: **Fast** or **Regular** (its speed and its money a second), **Type** or **Mash**,
 the terminal count (each runs its own job: more points and more money a second at the same price a point, as far as the
-worker cap feeds them), the worker cap, and each card on the strap (its seconds and money a second, and what it does to
+worker cap feeds them; on a cap that runs one job's biggest stage at a time, the line says how much a second terminal
+adds, as the levers count it), the worker cap, and each card on the strap (its seconds and money a second, and what it does to
 the cards after it). When the pace runs past the season, the pace panel names the cheapest lever, or set of levers
 pulled together, that you can afford and that brings it inside: another terminal, fast mode, the Swarm run as SWARM IT,
 and the next rung of the worker cap ("Open a second terminal and turn on Fast: about day 14, a point costs 1.25×."). A

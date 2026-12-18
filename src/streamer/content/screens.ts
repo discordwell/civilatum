@@ -168,7 +168,12 @@ export const LEVER_TEXT = {
   typing: 'Mash: any key types the next letter. Sooner prompts, same price',
   termsOne: 'One job at a time. A second terminal runs another: twice the points and the money a second.',
   terms: '{n} jobs at a time: {n}× the points and the money a second. A point costs the same.',
-  termsCapped: 'The worker cap of {cap} agents runs {fed} of these jobs at a time. The rest wait.',
+  termsOneCapped:
+    'One job at a time. A second terminal adds about {more}%: the worker cap of {cap} agents runs one {peak}-agent ' +
+    'stage at a time.',
+  termsCapped:
+    'The worker cap of {cap} agents runs {fed} of these jobs at a time. The rest wait: {n} terminals make {x}× ' +
+    'one\'s points.',
   cap: 'agents at once, all terminals together. A job that needs more waits; more agents, more money a second.',
   cards: {
     builder: '{sec} s at {points} pt/s and {money}/s',

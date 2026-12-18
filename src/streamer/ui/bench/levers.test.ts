@@ -1,12 +1,13 @@
 // The levers of pace as the bench shows them: a line at each control with the sim's numbers, one figure for a job's
 // seconds in the terminal and on the bench, and the cheapest lever that brings a forecast past the season inside it.
 import { describe, expect, it } from 'vitest'
-import { AGENTS, gauges, harnessOf } from '../../sim/systems/agents'
+import { AGENTS, gauges, harnessOf, peakAgents } from '../../sim/systems/agents'
+import { workerCap } from '../../sim/systems/upgrades'
 import { buildTo } from '../../sim/systems/build'
 import { CLOCK } from '../../sim/systems/clock'
 import { act, goLive, newGame } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
-import { SPARE_DAYS, advice, cardLine, leverLine, levers, setupOf, speedLine, termsLine } from './levers'
+import { SPARE_DAYS, advice, cardLine, deskRate, leverLine, levers, setupOf, speedLine, termsLine } from './levers'
 import { forecast } from './pace'
 import { jobTime } from './view'
 
@@ -40,9 +41,28 @@ describe('a line at each control', () => {
 
   it('the terminals say what another does, and where the worker cap stops them', () => {
     const s = newGame(3)
-    expect(termsLine(s)).toMatch(/A second terminal runs another/)
+    expect(termsLine(s)).toMatch(/A second terminal runs another: twice the points/)
     act(s, { type: 'agents/open' })
     expect(termsLine(s)).toMatch(/^2 jobs at a time: 2× the points/)
+  })
+
+  // verify-teach-w3g-r1: on the careful day-3 bench (cap 4, COOK IT = Planner + Swarm + Builder, 3 agents), one
+  // terminal said a second made "twice the points"; open it, and the same line said the cap runs one job at a time.
+  it('never promises twice the points when the worker cap runs one job\'s swarm at a time', () => {
+    const s = newGame(3)
+    s.agents.cards = [...s.agents.cards, 'planner', 'swarm']
+    s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'swarm', 'builder'] }
+    expect(peakAgents(s.agents.harnesses[0]!)).toBe(3)
+    expect(workerCap(s)).toBe(4)
+    const one = termsLine(s)
+    expect(one).not.toMatch(/twice/)
+    expect(one).toContain('adds about 33%')
+    expect(one).toContain('the worker cap of 4 agents runs one 3-agent stage at a time')
+    const from = setupOf(s)
+    act(s, { type: 'agents/open' })
+    expect(termsLine(s)).toContain('runs 1 of these jobs at a time. The rest wait: 2 terminals make 1.3× one\'s')
+    // The levers count the second terminal the same way: a third more.
+    expect(deskRate(setupOf(s)) / deskRate(from)).toBeCloseTo(4 / 3)
   })
 
   it('a card on the strap says its seconds and money a second; fast mode halves the one and raises the other', () => {

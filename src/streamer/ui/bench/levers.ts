@@ -40,14 +40,32 @@ export const speedLine = (): string =>
 /** Under Type | Mash: what the typing mode does to speed and to money. */
 export const typingLine = (): string => fill(LEVER_TEXT.typing, { chars: AGENTS.mashChars })
 
-/** Under the terminal count: what more terminals do, and where the worker cap stops them. */
+/**
+ * Jobs that run at once on `terms` terminals under the worker cap, as the levers count them: each terminal runs one,
+ * and the cap fits `cap / peak` of a harness whose busiest stage needs `peak` agents (its smaller stages fill the gaps,
+ * so the fraction counts). The terminals line and the levers both read it, so they never disagree.
+ */
+export const jobsAtOnce = (terms: number, cap: number, peak: number): number =>
+  Math.min(terms, cap / Math.min(peak, cap))
+
+/**
+ * Under the terminal count: what more terminals do, and where the worker cap stops them, in the levers' own figures.
+ * verify-teach-w3g-r1: on a cap of 4 with a 3-agent COOK IT, one terminal promised that a second made "twice the
+ * points", and the same line said "runs 1 of these jobs at a time" the moment the second was open.
+ */
 export function termsLine(s: GameState): string {
   const n = s.agents.terminals.length
   const cap = workerCap(s)
-  const peak = peakAgents(harnessOf(s, s.agents.terminals[0]?.chip ?? 1))
-  const fed = Math.floor(cap / Math.min(peak, cap))
-  if (n > fed) return fill(LEVER_TEXT.termsCapped, { n, cap, fed })
-  return n === 1 ? LEVER_TEXT.termsOne : fill(LEVER_TEXT.terms, { n })
+  const peak = Math.min(peakAgents(harnessOf(s, s.agents.terminals[0]?.chip ?? 1)), cap)
+  const fed = Math.floor(cap / peak)
+  const now = jobsAtOnce(n, cap, peak)
+  if (n === 1) {
+    const more = jobsAtOnce(2, cap, peak) / now
+    if (more >= 1.95) return LEVER_TEXT.termsOne
+    return fill(LEVER_TEXT.termsOneCapped, { cap, peak, more: pct(more - 1) })
+  }
+  if (n > fed) return fill(LEVER_TEXT.termsCapped, { n, cap, fed, x: times(now) })
+  return fill(LEVER_TEXT.terms, { n })
 }
 
 /** Under the worker cap: agents at once across every terminal. */
@@ -114,10 +132,9 @@ function measure(x: Setup): { perSec: number; costPerPoint: number } {
   return m
 }
 
-/** Agents' points a second of the whole desk: one terminal's jobs, times the terminals the worker cap can feed. */
+/** Agents' points a second of the whole desk: one terminal's jobs, times the jobs the worker cap runs at once. */
 export function deskRate(x: Setup): number {
-  const peak = Math.min(peakAgents(x.h), x.cap)
-  return measure(x).perSec * Math.min(x.terms, x.cap / peak)
+  return measure(x).perSec * jobsAtOnce(x.terms, x.cap, peakAgents(x.h))
 }
 
 export type LeverId = 'terminal' | 'fast' | 'swarm' | 'cap'
