@@ -131,7 +131,8 @@ export const PROFILES = {
    * The average keys-only player, as the play-test's first days by hand went (notes/play-w3d.md: 59% talking, fans
    * flat, a few prompts between Say lines): talks through the Say box a little over half the time, grins now and
    * then, reacts and answers about half, spins most seconds, codes like the keys player and goes fast only when the
-   * money is plainly there. It publishes late, on days 13 and 14 (the economy brief: "around days 13 to 18").
+   * money is plainly there. It publishes late, on days 13 to 16, most often 14 (28 seeds: 1-16 and 301-312, tidysim-
+   * w3f; the economy brief: "around days 13 to 18").
    */
   average: { name: 'average', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: 180 }, shop: SHOPS.keys, bets: 0.1 },
   /**
