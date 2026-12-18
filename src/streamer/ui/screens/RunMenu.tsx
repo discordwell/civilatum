@@ -47,9 +47,13 @@ export function NewRunAsk({ day, onStartOver, onKeep }: { day: number; onStartOv
   )
 }
 
-/** New run, then the one question before it loses the run. */
-export function NewRunButton({ day }: { day: number }) {
+/** New run, then the one question before it loses the run. `onAsking` hears when the question opens and closes. */
+export function NewRunButton({ day, onAsking }: { day: number; onAsking?(asking: boolean): void }) {
   const [asking, setAsking] = useState(false)
+  const heard = useRef(onAsking)
+  heard.current = onAsking
+  useEffect(() => heard.current?.(asking), [asking])
+  useEffect(() => () => heard.current?.(false), []) // a menu that closes takes the question with it
   if (!asking)
     return (
       <button className="sm-btn sm-newrun" onClick={() => setAsking(true)}>
@@ -69,7 +73,7 @@ export function FrontLink() {
 }
 
 /** The bench's run menu: a small button in its header that opens New run and the way back to the front screen. */
-export function RunMenu({ day }: { day: number }) {
+export function RunMenu({ day, onAsking }: { day: number; onAsking?(asking: boolean): void }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="sm-runmenu">
@@ -84,7 +88,7 @@ export function RunMenu({ day }: { day: number }) {
       </button>
       {open && (
         <div className="sm-runmenu-pop" role="menu">
-          <NewRunButton day={day} />
+          <NewRunButton day={day} onAsking={onAsking} />
           <FrontLink />
         </div>
       )}

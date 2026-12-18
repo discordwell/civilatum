@@ -55,6 +55,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
   const mode = useTypingMode()
   const [at, setAt] = useState<BenchAt>({ harness: 0, sleeve: 0 })
   const [dry, setDry] = useState(0)
+  const [asking, setAsking] = useState(false) // the run menu's New run question is open
   const [carry, setCarry] = useState<Carry | null>(null)
   // The desk as this bench opened: yesterday's pace was made with it, so a change made here shows as today's.
   const [from] = useState<Setup>(() => setupOf(s))
@@ -160,7 +161,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
             Before the stream · <b>{fmtMoney(s.money.balance)}</b> · {fmtInt(s.audience.fans)} fans
           </span>
         </div>
-        <RunMenu day={s.clock.day} />
+        <RunMenu day={s.clock.day} onAsking={setAsking} />
         <nav className="bn-tabs" role="tablist" aria-label="Harnesses">
           {hs.map((x, i) => (
             <button
@@ -202,7 +203,8 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
         <button className="bn-golive" onClick={goLive} aria-disabled={!ready}>
           <span className="dot" />
           Go live
-          <kbd className="sm-key">↵</kbd>
+          {/* While New run asks, Enter answers it ("Start over"), so only that button shows the key. */}
+          {!asking && <kbd className="sm-key">↵</kbd>}
         </button>
       </header>
 

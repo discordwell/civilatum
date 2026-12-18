@@ -186,7 +186,10 @@ export function showTerminals(s: GameState, panes: readonly PaneId[]): Action[] 
   const hidden = panes.filter((p) => d.windows.some((w) => w.minimized && w.tabs.includes(p)))
   if (!into || hidden.length === 0) return []
   const tabs: Action[] = hidden.map((pane) => ({ type: 'desk/tab', pane, into: into.id }))
-  return [...tabs, { type: 'desk/focus', pane: d.focus }]
+  // The terminal dropped in takes the window's front, where its name shows (a tab behind shows only its icon), and the
+  // keys with it; keys that were in another window go back there.
+  const away = !into.tabs.includes(d.focus)
+  return away ? [...tabs, { type: 'desk/focus', pane: d.focus }] : tabs
 }
 
 /** The terminals a layout does not name: the desk put them where it found room, or minimized them. */
