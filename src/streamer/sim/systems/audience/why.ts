@@ -26,7 +26,8 @@ import {
  * - empty: half the frame or more shows nothing worth watching.
  * - quiet: the talk factor sits near its silent value.
  * - bored: the face factor sits under a neutral face's (a bored face, or none).
- * - better: another source would be clearly worth more on stream than what is on (by chat's own demand edge).
+ * - better: another source would be clearly worth more on stream than what is on played by hand (by chat's own demand
+ *   edge), counting the talk the keys lose on the way there.
  * - asks: chat's questions go unanswered.
  */
 export type WhyKind = 'idle' | 'empty' | 'quiet' | 'bored' | 'better' | 'asks'
@@ -66,6 +67,17 @@ function worth(s: GameState, src: Source): number {
   const i = s.audience.inputs
   const played = { ...i, gacha: { ...i.gacha, rate: 1, auto: false } }
   return sourceValue({ ...s, audience: { ...s.audience, inputs: played } }, 'gacha')
+}
+
+/**
+ * The talk factor once the keys go to `src`: a player with no microphone talks by call-out (T) on a game or by a Say
+ * line from chat, and in a terminal his keys type, so keys moved into one take the talk to its silent value
+ * (verify-day1-w3h-r1: "Code would hold chat better" while Gacha Gamblor was spun and called out; following it, the
+ * code filling the stream and the keys in a terminal, took interest from 57 to 37 in a minute).
+ */
+function talkWith(s: GameState, src: Source): number {
+  const keysMove = src === 'terminal' && !s.desk.focus.startsWith('term:')
+  return keysMove && s.senses.config.mic === 'off' ? T.talkSilent : talkFactor(s)
 }
 
 const PANE_OF: Partial<Record<Source, PaneId>> = { gacha: 'gacha', overlock: 'overlock', roblox: 'roblox', terminal: 'term:1' }
@@ -122,8 +134,10 @@ export function interestWhy(s: GameState): Why | null {
   if (a.inputs.asksAnswered !== null && a.inputs.asksAnswered < 0.5) options.push(['asks', main, chatFactor(s) / (T.chatBase + T.chatGain)])
   const sources = (Object.keys(PANE_OF) as Source[]).filter((x) => windowOf(s.desk, PANE_OF[x]!))
   const best = sources.reduce<Source | null>((b, x) => (b === null || worth(s, x) > worth(s, b) ? x : b), null)
-  if (best && best !== main && e.content > 0 && worth(s, best) > CHAT.demandEdge * e.content)
-    options.push(['better', best, e.content / worth(s, best)])
+  // What is on, with Gacha Gamblor spun by hand (Space is the fix for a machine running down), as it is talked over.
+  const played = (e.content + sh.gacha * Math.max(0, worth(s, 'gacha') - sourceValue(s, 'gacha'))) * e.talk
+  const there = best ? worth(s, best) * talkWith(s, best) : 0
+  if (best && best !== main && e.content > 0 && there > CHAT.demandEdge * played) options.push(['better', best, played / there])
   const pick = options.filter((o) => o[2] < SHORT).sort((x, y) => x[2] - y[2])[0]
   return pick ? why(pick[0], pick[1]) : null
 }

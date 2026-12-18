@@ -109,6 +109,27 @@ describe('why interest falls', () => {
     expect(interestWhy(s)).toMatchObject({ kind: 'empty', floor: 10 })
   })
 
+  // verify-day1-w3h-r1: "Code would hold chat better [Alt 4][Alt ↵]" while Gacha Gamblor was spun and called out; the
+  // keys in a terminal silence the call-outs, and following it took interest from 57 to 37 in a minute.
+  it('never sends a player who spins and calls out to the code, which would silence him', () => {
+    for (const seed of [1, 2, 3]) {
+      const s = newGame(seed)
+      goLive(s)
+      act(s, { type: 'desk/show', pane: 'gacha' })
+      playUntil(s, () => false, all(spin, callout(3), grin))
+      nextDay(s)
+      goLive(s)
+      playSec(s, 3)
+      act(s, { type: 'desk/show', pane: 'gacha' }) // Alt+2
+      const kinds = new Set<string>()
+      for (let i = 0; i < 40; i++) {
+        playSec(s, 0.5, all(spin, callout(2)))
+        kinds.add(interestWhy(s)?.kind ?? '-')
+      }
+      expect([...kinds]).not.toContain('better')
+    }
+  })
+
   it('is quiet on the bench and the summary', () => {
     const s = newGame(2)
     expect(interestWhy(s)).toBeNull()
