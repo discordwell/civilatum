@@ -42,3 +42,22 @@ describe("a deal's tag", () => {
     expect(tag(s)).toContain('Smiling')
   })
 })
+
+// (play-w3f) The tracker read "Overlock at 45% (needs 50%)" with Overlock in the frame's top half under the facecam,
+// and said nothing of how to close the gap.
+describe("an on-air deal's tag", () => {
+  it('counts half the frame as half, the facecam over it, and says how to meet it while it is short', () => {
+    const s = dealOn('hypergrip')
+    dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'bottom' })
+    dispatch(s, { type: 'desk/show', pane: 'overlock' })
+    step(s, TICK_SEC)
+    expect(tag(s)).toContain('Overlock at 50% (needs 50%)')
+    expect(tag(s)).not.toContain('takes half')
+    step(s, 1)
+    expect(s.inbox.deals[0]!.kind === 'onAir' && s.inbox.deals[0]!.run).toBeGreaterThan(0.9)
+    dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
+    step(s, TICK_SEC)
+    expect(tag(s)).toContain('Overlock at 0% (needs 50%)')
+    expect(tag(s)).toMatch(/(⌥|Alt )3 then (⌥|Alt )← takes half/)
+  })
+})

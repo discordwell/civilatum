@@ -1007,6 +1007,9 @@ export const AD_TEXT = {
   paid: 'Ad read: +{pays}',
   missed: '{sponsor} pulled the deal. Nothing from them for 2 days.',
   frowned: 'You stopped smiling. {sponsor} pays nothing.',
+  // (play-w3f) The tracker showed a deal's gap ("45% (needs 50%)") and not how to close it.
+  shortHalf: '{key} then {zone} takes half',
+  shortFill: '{key} then {zone} fills it',
 } as const
 
 // ---------- the guests' lines (SPEC section 12) ----------

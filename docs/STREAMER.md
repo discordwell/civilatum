@@ -151,9 +151,11 @@ the microphone and camera icons, and the clock.
 The desk is a grid of 12 by 8 cells. Windows snap to whole cells. Drag a window by its title bar to move it, drag an
 edge or a corner to resize it, and drop it on another window's title bar to make it a tab there.
 
-The stream frame is a region of those cells with a red outline. Whatever is on top inside it is what viewers see. It
-starts as the left half of the desk, and while nothing but the facecam is in it, it says "This is streaming." (user,
-2026-12-14): "there's a box that takes up the left-hand side of your screen and that just says, 'This is streaming.'"
+The stream frame is a region of those cells with a red outline. Whatever is on top inside it is what viewers see,
+and the facecam lies over it as a streamer's camera does: a window under the face keeps the cells it covers, so a game
+in half the frame counts as half. It starts as the left half of the desk, and while nothing but the facecam is in it,
+it says "This is streaming." (user, 2026-12-14): "there's a box that takes up the left-hand side of your screen and
+that just says, 'This is streaming.'"
 Drag its tag to move it and its grip to resize it. A window dropped on the frame snaps to the whole frame, a half or a
 quarter. A window on air wears an **On air** pill, whose ring empties as chat tires of it. Putting a window on air
 flashes the frame with a shutter click.
@@ -248,7 +250,8 @@ Down move through the list, letters type a reply, Enter answers, and Backspace a
 Backspace edits it. Mail brings money (Twitch payouts, sales), token credit, sponsor deals, noise and scams. (user,
 2026-12-15) "Twitch is the one paying us." A sponsor's deal attaches a string. Some deals want an ad read: you start it
 from the deal line and talk the sponsor's line on stream for a few seconds, smiling if the deal says so. Others want a
-game kept on the frame for a stretch, or kept off it until midnight. A missed deal makes that sponsor quiet for a few
+game kept on the frame for a stretch, or kept off it until midnight. The deal's tag on the frame's edge shows the
+game's share, and while it is short, the keys that meet it. A missed deal makes that sponsor quiet for a few
 days.
 
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by

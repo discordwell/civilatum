@@ -776,31 +776,38 @@ export const noSources = (): Record<Source, number> => ({ gacha: 0, overlock: 0,
 
 /**
  * The composition chat sees (look.md 3): for each frame cell, the pane on top of it, the facecam above everything.
- * Shares are of the frame without the facecam, which is an overlay. A frame the facecam fills is just chatting.
+ * The facecam is an overlay over the broadcast, as a streamer's camera is: the cells it lies on count for what is
+ * under them, so a game that takes half the frame is half, the face in its corner or not (play-w3f: Overlock in the
+ * frame's top half read 45%, and a sponsor's "half the box" was not met by half the box). Whether a pane is big enough
+ * to watch goes by the cells of it that show. A frame the facecam fills is just chatting.
  */
 export function onAir(d: DeskState): OnAir {
   const shown = d.windows.filter((w) => !w.minimized && overlap(w.rect, d.frame) > 0).sort((a, b) => Number(isFace(b)) - Number(isFace(a)) || b.z - a.z)
   const panes: Partial<Record<PaneId, number>> = {}
+  const underFace: Partial<Record<PaneId, number>> = {}
   let empty = 0
   for (let r = d.frame.r; r < d.frame.r + d.frame.h; r++)
     for (let c = d.frame.c; c < d.frame.c + d.frame.w; c++) {
-      const top = shown.find((w) => c >= w.rect.c && c < w.rect.c + w.rect.w && r >= w.rect.r && r < w.rect.r + w.rect.h)
+      const at = (w: DeskWindow) => c >= w.rect.c && c < w.rect.c + w.rect.w && r >= w.rect.r && r < w.rect.r + w.rect.h
+      const top = shown.find(at)
       if (top) panes[top.active] = (panes[top.active] ?? 0) + 1
-      else empty++
+      const under = top && isFace(top) ? shown.find((w) => !isFace(w) && at(w)) : top
+      if (!under) empty++
+      else if (under !== top) underFace[under.active] = (underFace[under.active] ?? 0) + 1
     }
   const frameCells = area(d.frame)
   const faceCells = panes.facecam ?? 0
   const cells = noSources()
   cells.empty = empty
-  for (const [p, n] of Object.entries(panes) as [PaneId, number][]) {
+  for (const p of new Set([...Object.keys(panes), ...Object.keys(underFace)]) as Set<PaneId>) {
     const kind = kindOf(p)
     if (kind === 'facecam') continue
-    cells[n < KINDS[kind].watchMin ? 'other' : SOURCE_OF[kind]] += n
+    const n = panes[p] ?? 0
+    cells[n < KINDS[kind].watchMin ? 'other' : SOURCE_OF[kind]] += n + (underFace[p] ?? 0)
   }
-  const base = frameCells - faceCells
   const share = noSources()
-  if (base === 0) share.chat = 1
-  else for (const s of SOURCES) share[s] = cells[s] / base
+  if (faceCells === frameCells) share.chat = 1
+  else for (const s of SOURCES) share[s] = cells[s] / frameCells
   return { share, cells, panes, frameCells, faceCells, faceOnAir: faceCells >= KINDS.facecam.watchMin }
 }
 

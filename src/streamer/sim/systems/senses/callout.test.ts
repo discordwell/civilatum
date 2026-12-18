@@ -11,6 +11,7 @@ import { TICK_SEC } from '../../types'
 import { ROSTER } from '../../../content/mail'
 import { autoPlaying } from '../gacha'
 import { GUESTS_TUNING, startVisit } from '../guests'
+import { AUDIENCE } from '../audience'
 import { overlockHands, playOverlock } from '../overlock/play'
 import { talkShare } from '.'
 import { SENSES, handsOnGame, handsPlaying } from '.'
@@ -163,11 +164,13 @@ describe('a call-out with nothing happening in the game', () => {
         tick(s, 60, (x) => {
           if (mash && Math.round((x.clock.sec - from) * 10) % 2 === 0) dispatch(x, { type: 'stream/callout' })
         })
-        return { silent: s.senses.silentSec, fans: s.audience.today.silenceFans, interest: s.audience.interest }
+        // Idle Overlock is worse than an empty frame, and chat may leave before the minute is up: the clock stops there.
+        const sec = s.clock.sec - from
+        return { sec, silent: s.senses.silentSec, fans: s.audience.today.silenceFans, interest: s.audience.interest }
       }
       const mashed = run(true)
-      expect(mashed.silent, fixture).toBeGreaterThan(59)
-      expect(mashed.fans, fixture).toBeGreaterThan(0)
+      expect(mashed.silent, fixture).toBeGreaterThan(mashed.sec - 1e-6) // chat heard nothing all the while
+      if (mashed.silent > AUDIENCE.silenceFansSec + 1) expect(mashed.fans, fixture).toBeGreaterThan(0)
       expect(mashed).toEqual(run(false))
     }
   })
