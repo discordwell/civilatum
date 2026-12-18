@@ -143,6 +143,9 @@ export const sensesSystem: System = {
       case 'stream/say':
         v.say.chars = Math.min(SENSES.sayMaxChars, v.say.chars + Math.max(0, Math.floor(a.keys)))
         break
+      case 'stream/sayBack':
+        if (a.to >= 0 && a.to < v.say.chars) v.say.chars = Math.floor(a.to)
+        break
       case 'stream/sayEnter': {
         const chars = v.say.chars
         if (chars === 0) break

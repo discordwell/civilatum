@@ -8,7 +8,7 @@ import { createGame, dispatch } from '../../../sim/core'
 import { deliver, replyOf } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { loadState } from '../../store'
-import InboxBody from './body'
+import InboxBody, { inboxKey } from './body'
 import { archiveChoice, enterChoice } from './mailText'
 
 /** A noise mail: Archive first, a reply that does nothing second (content/mail.ts decoy). */
@@ -73,6 +73,26 @@ describe('Enter and Backspace in the inbox', () => {
     expect(html).toMatch(/Claim<kbd>↵<\/kbd>/)
     enter(s, d.id)
     expect(d.choices[mail(s, d.id).chose!]!.verb).toBe('claim')
+  })
+})
+
+// verify-tidyui-w3f-r1: day 1 seed 61, two letters of the throne-seat mail's reply typed, Backspace archived it and
+// opened the next mail.
+describe('Backspace with a reply begun', () => {
+  it('is the reply\'s edit and never archives; with nothing typed it archives, and only then its button says so', () => {
+    const s = opened(NOISE.id)
+    loadState(s)
+    const taken: number[] = []
+    const go = { openAt: (): void => {}, take: (c: number): void => void taken.push(c) }
+    const backspace = { code: 'Backspace', key: 'Backspace' }
+    dispatch(s, { type: 'inbox/type', keys: 1 })
+    expect(inboxKey(backspace, s, [], go)).toBe(false) // left to the key router's take-back
+    expect(taken).toEqual([])
+    expect(draw()).not.toMatch(/Archive<kbd>/)
+    dispatch(s, { type: 'inbox/back', to: 0 })
+    expect(inboxKey(backspace, s, [], go)).toBe(true)
+    expect(taken).toEqual([archiveChoice(NOISE)])
+    expect(draw()).toMatch(/Archive<kbd>⌫<\/kbd>/)
   })
 })
 

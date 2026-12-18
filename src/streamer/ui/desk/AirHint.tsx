@@ -7,7 +7,7 @@ import { onAir } from '../../sim/systems/desk'
 import { applyDeskAction } from '../../sim/systems/desk/layout'
 import type { DeskState, PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
-import { shellKey } from '../keys'
+import { shellKey, typingIn } from '../keys'
 import type { KeyPress } from '../keys'
 import { paneTitle } from '../panes'
 import './airhint.css'
@@ -67,11 +67,15 @@ export function halfArrows(s: GameState): '←→' | '↑↓' | null {
 }
 
 export function AirHint({ s }: { s: GameState }) {
-  const keys = s.clock.phase === 'live' ? airKeys(s) : []
-  const half = keys.length > 0 ? halfArrows(s) : null
+  const live = s.clock.phase === 'live'
+  const keys = live ? airKeys(s) : []
+  // While text is typed, Alt+Backspace edits it, so the off-air words go; the arrows still work and stay, named, when
+  // nothing else is left to say (verify-tidyui-w3f-r1: a terminal filling the frame showed no hint at all mid-prompt).
+  const lone = live && keys.length === 0 && typingIn(s)
+  const half = keys.length > 0 || lone ? halfArrows(s) : null
   // The arrows give way when the words would not fit beside the LIVE tag (a four-column frame cut "fill the stream
   // with your face"): measured as drawn, for these words in this frame.
-  const said = JSON.stringify([keys, half, s.desk.frame.w])
+  const said = JSON.stringify([keys, half, lone && s.desk.focus, s.desk.frame.w])
   const [tight, setTight] = useState<string | null>(null)
   const ref = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
@@ -79,7 +83,8 @@ export function AirHint({ s }: { s: GameState }) {
     const cut = el && [el, ...el.querySelectorAll<HTMLElement>('.w')].some((x) => x.scrollWidth > x.clientWidth + 1)
     if (cut && half && tight !== said) setTight(said)
   })
-  if (keys.length === 0) return null
+  const arrows = half !== null && tight !== said
+  if (keys.length === 0 && !arrows) return null
   return (
     <span className="sm-air-hint" ref={ref} data-air-hint>
       {keys.map(({ key, words }) => (
@@ -88,10 +93,12 @@ export function AirHint({ s }: { s: GameState }) {
           <span className={words === 'off' ? 'off' : 'w'}>{words}</span>
         </span>
       ))}
-      {half && tight !== said && (
+      {arrows && (
         <>
           <kbd className="sm-key">{`${ALT}${half}`}</kbd>
-          <span>half</span>
+          <span className={lone ? 'w' : undefined}>
+            {lone ? `${paneTitle(s.desk.focus, s).title} in half` : 'half'}
+          </span>
         </>
       )}
     </span>

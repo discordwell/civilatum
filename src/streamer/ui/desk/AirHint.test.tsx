@@ -61,6 +61,22 @@ describe('the on-air words', () => {
     expect(held(s, 'gacha')).toBeGreaterThan(0.8)
   })
 
+  // verify-tidyui-w3f-r1: mid-prompt, Alt+Backspace edits the prompt, and with claude 1 filling the frame the edge then
+  // said nothing at all, though the arrows still put it in half the stream.
+  it('drop the off-air key while text is typed, and keep the arrows, named, when nothing else is left', () => {
+    const s = live()
+    press(s, 'Digit4')
+    press(s, 'Enter')
+    dispatch(s, { type: 'agents/key', term: 1, key: 'o' })
+    expect(said(s)).toEqual([])
+    const html = renderToStaticMarkup(<AirHint s={s} />)
+    expect(html).not.toContain('⌫')
+    expect(html).toMatch(/(⌥|Alt )←→<\/kbd><span class="w">claude 1 in half<\/span>/)
+    press(s, 'ArrowLeft')
+    expect(held(s, 'term:1')).toBeGreaterThan(0.3)
+    expect(held(s, 'term:1')).toBeLessThan(0.6)
+  })
+
   it('are drawn with their keys while live, and not on the bench', () => {
     const s = live()
     press(s, 'Digit4')

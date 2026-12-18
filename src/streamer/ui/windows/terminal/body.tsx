@@ -359,8 +359,12 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
   const [mark, setMark] = useState<Mark | null>(null)
   usePaneKeys(pane, (k) => {
     if (k.key === 'Backspace') {
+      // A struck wrong key goes first; then Backspace takes back the last letter, Option+Backspace the word (keys.ts
+      // takeBack).
+      const t = termOf(getState(), id)
+      const struck = mark !== null && t !== undefined && mark.text === t.prompt.text && mark.at === t.prompt.at
       setMark(null)
-      return termOf(getState(), id) !== undefined
+      return struck && !k.alt
     }
     const now = getState()
     const out = terminalKey(k, now, id, mode)

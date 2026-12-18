@@ -135,6 +135,11 @@ export const inboxSystem: System = {
         if (m && reply !== undefined) m.typed = Math.min(reply.length, m.typed + Math.max(0, a.keys) * INBOX.mashChars)
         return true
       }
+      case 'inbox/back': {
+        const m = box.mail.find((x) => x.id === box.open)
+        if (m && pending(m) && a.to >= 0 && a.to < m.typed) m.typed = Math.floor(a.to)
+        return true
+      }
       case 'inbox/choose':
         choose(s, a.id, a.choice)
         return true

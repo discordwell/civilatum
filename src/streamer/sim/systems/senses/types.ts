@@ -94,6 +94,7 @@ export type SensesAction =
   | { type: 'stream/calibrate'; sense: Calibrated } // the gear check reads the player's normal voice or resting face again
   | { type: 'stream/emote'; expr: 'happy' | 'frustrated' } // the = (grin) and - (rage) keys
   | { type: 'stream/say'; keys: number } // keys mashed into the Say box
+  | { type: 'stream/sayBack'; to: number } // Backspace, Option+Backspace: the Say line filled only up to `to` chars
   | { type: 'stream/sayEnter'; to?: string } // send the Say line; `to` is a chat message it shouts out (chat matches it)
   | { type: 'stream/callout' } // T while a game has the keys: one short line about that game (handsOnGame)
   // The playtest took the player's input just now (a drive key while driving, a pack move, a stop card's answer, Enter on

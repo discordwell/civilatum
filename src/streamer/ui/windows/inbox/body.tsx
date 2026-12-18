@@ -2,7 +2,8 @@
 // as a webmail at a glance without anyone's logo or a copy of a real layout. Folders on the left, the list, the open
 // mail. Every rule is the sim's: opening, typing a reply and choosing are actions; this only draws and sends them.
 // Keys while it has focus: Up and Down move through the list, letters type the reply, Enter answers (sends the typed
-// reply, accepts, claims) and Backspace archives: two keys, two jobs, each shown on its button.
+// reply, accepts, claims) and Backspace archives: two keys, two jobs, each shown on its button. Once a reply is begun,
+// Backspace edits it instead (keys.ts takeBack).
 import { useEffect, useState } from 'react'
 import { INBOX_TEXT } from '../../../content/mail'
 import type { MailChoice, MailDef } from '../../../content/mail'
@@ -12,7 +13,7 @@ import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
 import { usePaneKeys } from '../../keys'
 import type { KeyPress } from '../../keys'
-import { act, useGame } from '../../store'
+import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { DealLine } from './DealLine'
 import { MailIcon } from './MailIcon'
@@ -151,7 +152,8 @@ function Reply(p: { text: string; typed: number; focused: boolean; enterSends: b
 function ChoiceButton({ m, d, c, i, focused }: { m: Mail; d: MailDef; c: MailChoice; i: number; focused: boolean }) {
   const untyped = c.verb === 'respond' && m.typed < (c.reply ?? '').length
   const primary = i === enterChoice(d)
-  const key = primary ? '↵' : i === archiveChoice(d) ? '⌫' : null
+  // Backspace archives only while no reply is begun; then it edits the reply.
+  const key = primary ? '↵' : i === archiveChoice(d) && m.typed === 0 ? '⌫' : null
   return (
     <button
       className={`sm-mail-btn${primary ? ' primary' : ''}`}
@@ -261,6 +263,37 @@ function DealCard({ s, deal }: { s: GameState; deal: Deal }) {
   )
 }
 
+/**
+ * The inbox's keys while it has focus, `list` being the mail its folder lists: true when it used the key. Up and Down
+ * move through the list, letters type the reply, Enter answers, and Backspace archives only while no reply is begun:
+ * with one, Backspace and Option+Backspace take letters of it back (keys.ts takeBack) and never archive
+ * (verify-tidyui-w3f-r1: two letters typed, Backspace archived the mail and opened the next).
+ */
+export function inboxKey(
+  k: KeyPress,
+  s: GameState,
+  list: Mail[],
+  go: { openAt(i: number): void; take(choice: number): void },
+): boolean {
+  const open = s.inbox.mail.find((m) => m.id === s.inbox.open) ?? null
+  const at = open ? list.findIndex((m) => m.id === open.id) : -1
+  if (k.key === 'ArrowDown') return go.openAt(at + 1), true
+  if (k.key === 'ArrowUp') return go.openAt(at < 0 ? 0 : at - 1), true
+  if (!open || !pending(open)) return k.key === 'Enter' && list.length > 0 ? (go.openAt(0), true) : false
+  const d = defOf(open)
+  if (k.key === 'Enter') return go.take(enterChoice(d)), true
+  if (k.key === 'Backspace') {
+    if (open.typed > 0) return false
+    go.take(archiveChoice(d))
+    return true
+  }
+  if (!k.repeat && /^[\p{L} ]$/u.test(k.key) && replyOf(d) !== undefined) {
+    act({ type: 'inbox/type', keys: 1 })
+    return true
+  }
+  return false
+}
+
 export default function InboxBody({ cells, onAir, focused }: BodyProps) {
   const s = useGame()
   const [folder, setFolder] = useState<Folder>('inbox')
@@ -288,25 +321,7 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
     if (m) act({ type: 'inbox/open', id: m.id })
   }
 
-  usePaneKeys('inbox', (k: KeyPress) => {
-    const at = open ? list.findIndex((m) => m.id === open.id) : -1
-    if (k.key === 'ArrowDown') return openAt(at + 1), true
-    if (k.key === 'ArrowUp') return openAt(at < 0 ? 0 : at - 1), true
-    if (!open || !pending(open)) return k.key === 'Enter' && list.length > 0 ? (openAt(0), true) : false
-    const d = defOf(open)
-    if (k.key === 'Enter') return take(enterChoice(d)), true
-    // Option+Backspace reaches here only as an edit of the reply being typed (keys.ts editsText): a mashed reply has
-    // no letters to take back, and a word deleted never archives the mail.
-    if (k.key === 'Backspace') {
-      if (!k.alt) take(archiveChoice(d))
-      return true
-    }
-    if (!k.repeat && /^[\p{L} ]$/u.test(k.key) && replyOf(d) !== undefined) {
-      act({ type: 'inbox/type', keys: 1 })
-      return true
-    }
-    return false
-  })
+  usePaneKeys('inbox', (k: KeyPress) => inboxKey(k, getState(), list, { openAt, take }))
 
   return (
     <div
