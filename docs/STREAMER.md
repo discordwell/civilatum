@@ -217,14 +217,14 @@ take the log's space in big type:
 - **PAUSE IT** stops every stage, and nothing bills while it holds.
 
 Sending into a busy terminal slams it: the agent re-reads for a while, billing and making nothing, and the prompt you
-typed is spent. The work already done stays. While you type into a busy terminal, a band on its own row over the
-prompt says so before you press Enter: how long the job still has, and the seconds the next slam re-reads (one more for
-each slam in the last 20 seconds or so, up to six). Under the shortest prompt Enter sends, Enter is refused and slams
+typed is spent. The work already done stays. While you type into a busy terminal, a band on its own row over the prompt
+says so before you press Enter: how long the job still has, and the seconds the next slam re-reads (one more for each
+slam in the last 20 seconds or so, up to six). Under the shortest prompt Enter sends, Enter is refused and slams
 nothing, so the band says how many letters are left before it would. The band never covers the log's foot, where a
 permission prompt's answers sit, and while the job waits for your answer or for PAUSE IT it says so: waiting alone does
-nothing then. Wait for the job, then send. You start with one terminal and can open
-more on the bench, up to four. One you open on the bench joins claude 1's window as its front tab when the layout has
-no room for it, so the stream never starts with it hidden.
+nothing then. In a two-row terminal that asks, the permission card says it in short under its answers instead. Wait for
+the job, then send. You start with one terminal and can open more on the bench, up to four. One you open on the bench
+joins claude 1's window as its front tab when the layout has no room for it, so the stream never starts with it hidden.
 
 **The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot. **Play** (Enter) starts a playtest: the current build with exactly the

@@ -376,6 +376,12 @@
 .tm-answers button:hover {
   background: rgba(255, 255, 255, 0.18);
 }
+/* The band's words in short, under a compact terminal's permission answers while the player types (body.tsx). */
+.tm-ask-busy {
+  color: #f2d48a;
+  font-size: 10.5px;
+  line-height: 1.25;
+}
 .tm-left {
   display: block;
   height: 3px;

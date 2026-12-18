@@ -162,8 +162,12 @@ function TurnCard({ t }: { t: Terminal }) {
   )
 }
 
-/** A permission prompt: the command in big type and the two answers, by key or by click. */
-function AskCard({ t }: { t: Terminal }) {
+/**
+ * A permission prompt: the command in big type and the two answers, by key or by click. `busy`: the player is typing
+ * the next prompt into this compact terminal, where the band's own row would leave the card no room: what Enter would
+ * do is said here, under the answers, in short.
+ */
+function AskCard({ t, busy }: { t: Terminal; busy: BusyNote | null }) {
   const ask = t.job!.pass!.ask!
   const answer = (allow: boolean) => () => act({ type: 'agents/answer', term: t.id, allow })
   return (
@@ -178,6 +182,11 @@ function AskCard({ t }: { t: Terminal }) {
           <kbd className="sm-key">2</kbd>No
         </button>
       </span>
+      {busy && (
+        <span className="tm-ask-busy" role="status">
+          {`${interruptsWhen(busy)}: ${busy.reread} s re-read, billed.`}
+        </span>
+      )}
     </div>
   )
 }
@@ -219,7 +228,7 @@ function Welcome({ s, t }: { s: GameState; t: Terminal }) {
   )
 }
 
-function Log({ s, t, state }: { s: GameState; t: Terminal; state: TermState }) {
+function Log({ s, t, state, busy }: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | null }) {
   const flash = flashOf(s, t.id)
   const held = heldText(s, t, state)
   return (
@@ -231,7 +240,7 @@ function Log({ s, t, state }: { s: GameState; t: Terminal; state: TermState }) {
         ))}
       </div>
       {state === 'steer' && <TurnCard t={t} />}
-      {state === 'ask' && <AskCard t={t} />}
+      {state === 'ask' && <AskCard t={t} busy={busy} />}
       {held && <span className={`tm-held ${state}`}>{held}</span>}
       {flash && (
         <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
@@ -260,10 +269,13 @@ interface PromptProps {
  * waiting does nothing while the job waits for the player (verify-teach-w3g-r2: drawn over the log's foot, it covered a
  * permission prompt's 1 Yes and 2 No, and said "Wait, then ↵" while the job waited for that answer).
  */
+/** Under the shortest prompt, Enter is refused and interrupts nothing: say when it starts to (verify-teach-w3g-r1). */
+const interruptsWhen = (note: BusyNote): string =>
+  note.short > 0 ? `After ${note.short} more letters, ↵ interrupts it` : '↵ now interrupts it'
+
 function BusyBand({ note, state }: { note: BusyNote; state: TermState }) {
   const left = fmtTimer(note.left)
-  // Under the shortest prompt, Enter is refused and interrupts nothing: say when it starts to (verify-teach-w3g-r1).
-  const when = note.short > 0 ? `After ${note.short} more letters, ↵ interrupts it` : '↵ now interrupts it'
+  const when = interruptsWhen(note)
   const [now, then] =
     state === 'ask'
       ? [`Waiting for your answer (1 or 2), then ${left} of work.`, 'Answer, wait, then ↵.']
@@ -446,8 +458,9 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
       data-cols={cells.w}
     >
       <Header s={s} t={t} state={state} />
-      <Log s={s} t={t} state={state} />
-      {busy && <BusyBand note={busy} state={state} />}
+      {/* In a compact terminal that asks, the card says it in short: the band's row would leave the card no room. */}
+      <Log s={s} t={t} state={state} busy={compact ? busy : null} />
+      {busy && !(compact && state === 'ask') && <BusyBand note={busy} state={state} />}
       <Prompt
         s={s}
         t={t}

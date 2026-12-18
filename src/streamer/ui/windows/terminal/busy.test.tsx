@@ -96,6 +96,23 @@ describe('typing into a busy terminal', () => {
     expect(draw()).toContain('Wait, then ↵.')
   })
 
+  // A compact terminal (2 rows) has no room for the band's row and the permission card both: there the card says it in
+  // short under its answers, and there is no band.
+  it('in a compact terminal that asks, says what Enter does inside the permission card', () => {
+    const s = newGame(6)
+    goLive(s)
+    const feed = (x: typeof s): void => {
+      if (!termOf(x, 1)!.job) act(x, { type: 'agents/mash', term: 1, keys: 40 }, { type: 'agents/send', term: 1 })
+    }
+    playUntil(s, (x) => termOf(x, 1)!.job?.pass?.ask?.state === 'asking', feed, 600)
+    loadState(s)
+    act(s, { type: 'agents/mash', term: 1, keys: 2 })
+    const html = renderToStaticMarkup(<TerminalBody pane="term:1" cells={{ w: 3, h: 2 }} onAir={false} focused />)
+    expect(html).not.toContain('tm-busy')
+    const short = lettersToSend(termOf(s, 1)!.prompt)
+    expect(text(html)).toContain(`After ${short} more letters, ↵ interrupts it: ${busyNote(s, termOf(s, 1)!)!.reread} s re-read`)
+  })
+
   it('says nothing while idle, nor over a steer, where Enter saves the wrong turn', () => {
     const s = newGame(6)
     goLive(s)
