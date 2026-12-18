@@ -239,19 +239,22 @@
 .sm-mail-row-main {
   min-width: 0;
 }
+/* The sender wraps rather than end in "…" (verify-hands-w3h-r2: "GPU Giveaway O…" beside an open mail's half empty
+   pane); when it is due stays on the first line, at the right. */
 .sm-mail-from {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 6px;
   color: var(--sm-ink);
   font-weight: 500;
-  white-space: nowrap;
 }
 .sm-mail-from .name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+.sm-mail-from > :not(.name) {
+  white-space: nowrap;
 }
 .sm-mail-from .when {
   flex: none;
@@ -266,11 +269,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* The subject wraps to a second line before it is cut: beside an open mail the list is narrow. */
+/* The subject wraps to a third line before it is cut: beside an open mail the list is narrow. */
 .sm-mail-subj {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   white-space: normal;
   color: var(--sm-ink);
 }
