@@ -16,7 +16,7 @@ import { Card } from './Card'
 import { speedLine, typingLine } from './levers'
 import type { Setup } from './levers'
 import { openingOf } from './opening'
-import { Binder, GoalNote, Gauges, PacePanel, Rail, Receipts, Yesterday, pickOnBench, useGauges } from './Panels'
+import { Binder, GoalNote, Gauges, PacePanel, Rail, Receipts, RunGoal, Yesterday, pickOnBench, useGauges } from './Panels'
 import { SECTIONS } from './sections'
 import type { BenchSection } from './sections'
 import { DryRun, Strap, TagKey } from './Strap'
@@ -212,6 +212,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
 
       <aside className="bn-left">
         <GoalNote s={s} />
+        <RunGoal s={s} />
         <PacePanel s={s} from={from} />
         <Yesterday s={s} />
       </aside>

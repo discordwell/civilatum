@@ -142,6 +142,20 @@ export const IDLE_GACHA_TEXT = {
   overlock: 'Overlock is free: Alt+3 puts it on stream.',
 } as const
 
+// ---------- the run's goal (ui/bench/Panels.tsx RunGoal): day 1's bench, before the first Go live ----------
+
+/**
+ * What the run is, said once before the first stream (play-first10: at ten minutes none of three new players could say
+ * how the run is scored). The front card says who you are; this says what VIBESLOP is, the goal, the deadline and the
+ * score, true of build.publishable (every point in and every feature stamped), CLOCK.earlyBy, CLOCK.lastDay and the
+ * ending screen's score (the day and the clock time of publishing, ranked by the day).
+ */
+export const RUN_GOAL_TEXT = {
+  title: 'The goal',
+  what: 'VIBESLOP is the Roblox game you vibe code on stream. Build it, stamp every feature in a playtest, then Publish.',
+  score: 'Score: the day and hour you publish. Sooner is better: by day {early} is Early. The season ends after day {last}.',
+} as const
+
 // ---------- the pace (ui/bench/pace.ts): the bench, the summary and the top bar's meter ----------
 
 /**

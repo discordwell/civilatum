@@ -3,11 +3,12 @@
 import { useMemo } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
-import { DAY_RECEIPT, LAYOUT_TEXT, LEVER_TEXT, PACE_TEXT } from '../../content/screens'
+import { DAY_RECEIPT, LAYOUT_TEXT, LEVER_TEXT, PACE_TEXT, RUN_GOAL_TEXT } from '../../content/screens'
 import { STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
 import { TOTAL_POINTS } from '../../sim/systems/build'
+import { CLOCK } from '../../sim/systems/clock'
 import type { PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { Action, GameState } from '../../sim/types'
@@ -140,6 +141,21 @@ function LeverButton({ lever }: { lever: Lever }) {
   )
 }
 
+/**
+ * Day 1's bench, where the pace stands from day 2: what VIBESLOP is, the goal, the deadline and the score, once, before
+ * the first stream (play-first10: no new player could say how the run is scored).
+ */
+export function RunGoal({ s }: { s: GameState }) {
+  if (s.build.yesterday) return null
+  return (
+    <section className="bn-panel bn-goal" aria-label={RUN_GOAL_TEXT.title} data-goal>
+      <h2>{RUN_GOAL_TEXT.title}</h2>
+      <p>{RUN_GOAL_TEXT.what}</p>
+      <p>{fillIn(RUN_GOAL_TEXT.score, { early: CLOCK.earlyBy, last: CLOCK.lastDay })}</p>
+    </section>
+  )
+}
+
 /** Why the new run's first bench is not the run the player left: said once, where yesterday would be. */
 const refusedLine = (r: Refused): string => {
   if (r.reason === 'corrupt') return 'Your saved run could not be read. A new run starts here.'
@@ -153,16 +169,13 @@ export function Yesterday({ s }: { s: GameState }) {
   const b = s.build.yesterday
   if (!a || !m || !b) {
     const gone = refusedSave(s)
+    if (!gone) return null // day 1: the goal stands here instead (RunGoal)
     return (
       <section className="bn-panel bn-yday">
         <h2>Yesterday</h2>
-        {gone ? (
-          <p className="bn-refused" role="status">
-            {refusedLine(gone)}
-          </p>
-        ) : (
-          <p className="bn-dim">Day 1. Nothing to look back on yet.</p>
-        )}
+        <p className="bn-refused" role="status">
+          {refusedLine(gone)}
+        </p>
       </section>
     )
   }

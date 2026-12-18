@@ -37,8 +37,9 @@ A run is a season of up to 20 stream days. Each day has three phases.
    time to think and you get to build your harness and then you can tell your agency to use that harness." Here you
    build harnesses, buy from the shop, read yesterday's receipts, run the gear check, set how many terminals you start
    with, and pick the layout to go live with. The header switches **Type** or **Mash** and **Fast** or **Regular**.
-   The left column runs the bench's whole height beside the binder of cards: today's goal note, from day 2 where the
-   run is heading (see "The pace" below), and yesterday's peak, receipt and playtests. The rail on the right holds the
+   The left column runs the bench's whole height beside the binder of cards: today's goal note, on day 1 the run's
+   goal (what VIBESLOP is, publish it, scored by the day and hour you publish), from day 2 where the run is heading
+   (see "The pace" below), and yesterday's peak, receipt and playtests. The rail on the right holds the
    layout to go live with, the terminals, the gear check and the shop, and the bar at its foot jumps to each:
    **Terminals** (the layout and the terminals), **Gear check** and **Shop**. **Go live** (Enter) starts the stream.
    Going live keeps the desk as it is, so "Go live with" lights the layout the desk is in. A desk rearranged during the
