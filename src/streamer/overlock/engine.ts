@@ -159,6 +159,8 @@ export const MAX_HP = 100
 export const REGEN_DELAY = 3
 export const REGEN_PER_SEC = 5
 /**
+ * (user, 2026-12-14) "if you're just sitting around in Overlock or if you're just playing on autopilot, people are
+ * just going to be so annoyed." Sitting around, not a breath between squads.
  * No play for this long reads as idle: no input, no cover held, no call-out, and the game not holding the player
  * (Player.stillSec). (play-w3f) It was 3 s, the length of a respawn's wait, and a player behind cover between
  * squads read idle. Six is twice that wait, and over four times the longest stretch a scripted player who rests the

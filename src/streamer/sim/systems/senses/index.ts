@@ -88,7 +88,8 @@ export const sensesSystem: System = {
 
     // The face: a held emote or reaction first, else the camera's read, else (keys) neutral, drifting to bored. A held
     // face is a face shown, so the drift starts again after it, as after a face the camera counted: a keys player's
-    // grin is the same state from keys (SPEC 6). (play-w3f defect 1: with no camera the drift never restarted, and a
+    // grin is the same state from keys (SPEC 6). (user, 2026-12-14) "as the player you should look like you're having
+    // fun while you're talking to this game." (play-w3f defect 1: with no camera the drift never restarted, and a
     // keys player was bored from ten seconds in, every grin snapping back to bored.)
     settleCamera(s)
     const base: Expr = v.config.camera && v.camera ? v.camera.shown : 'neutral'
