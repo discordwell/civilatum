@@ -213,7 +213,8 @@ harnesses, with [ and ]. Click the backlog to pick a ticket, or let the terminal
 take the log's space in big type:
 
 - **A wrong turn.** An agent heads the wrong way. The prompt line becomes the steer. Send it in time, or the wrong turn
-  lands, costs points and may bring a bug.
+  lands, costs points and may bring a bug. The prompt comes back when it lands; the steer's last keys, still coming,
+  and its Enter are dropped until you pause typing, and the foot says "Too late".
 - **A permission prompt.** The lit card stops until you answer: 1 allows, 2 denies. Allowing a risky command can blow up
   the pass, and denying a safe one can bring a bug.
 - **PAUSE IT** stops every stage, and nothing bills while it holds.

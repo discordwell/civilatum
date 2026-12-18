@@ -146,3 +146,38 @@ export function terminalKey(k: KeyPress, s: GameState, term: number, mode: Typin
   if (k.key === '1' || k.key === '2') return [{ type: 'agents/answer', term, allow: k.key === '1' }]
   return mode === 'mash' ? [{ type: 'agents/mash', term, keys: 1 }] : [{ type: 'agents/key', term, key: k.key }]
 }
+
+/** A typist does not stop the instant a wrong turn lands: keys this close together still belong to its steer. */
+export const STEER_BURST_MS = 800
+
+/**
+ * The steer the player was last typing: its text, the letters it had left, and when its last key came. When the wrong
+ * turn lands, the sim gives the prompt back at once (or offers the next steer), and the rest of the steer fell into
+ * that prompt as red typos while its Enter sent or interrupted the job (play-first10).
+ */
+export interface SteerTail {
+  text: string
+  left: number
+  ms: number
+}
+
+/**
+ * What to do with key `k` in terminal `t` at `ms`, whose actions are `out`: keys in the same burst as a steer that is
+ * no longer the prompt, at most its letters left and its Enter, are dropped. A pause, or a steer sent, ends the burst.
+ * The tail to keep comes back with the answer.
+ */
+export function steerTail(
+  tail: SteerTail | null,
+  t: Terminal,
+  k: KeyPress,
+  out: Action[],
+  ms: number,
+): { tail: SteerTail | null; drop: boolean } {
+  const typing = out.some((a) => a.type === 'agents/key' || a.type === 'agents/mash' || a.type === 'agents/send')
+  if (!typing) return { tail, drop: false }
+  const p = t.prompt
+  const late = tail !== null && tail.text !== p.text && tail.left > 0 && ms - tail.ms <= STEER_BURST_MS
+  if (late) return { tail: k.key === 'Enter' ? null : { ...tail, left: tail.left - 1, ms }, drop: true }
+  if (p.kind !== 'steer' || k.key === 'Enter') return { tail: null, drop: false }
+  return { tail: { text: p.text, left: p.text.length - p.at, ms }, drop: false }
+}

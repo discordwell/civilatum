@@ -3,7 +3,7 @@
 // The log scrolls in the mono face with the player's own words in it. The prompt line shows xQc's suggested prompt
 // with what the player has typed over it, after the spell chip. A wrong turn, a permission prompt and the funny moments
 // take the log's space in big type, so they read from across the desk. Everything the player does here is an action.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FEATURES } from '../../../builds'
 import { WRONG_TURNS } from '../../../content/coding'
@@ -30,8 +30,8 @@ import { act, getState, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { FLASH_SEC, flashOf, installAgentsEvents, refusalOf } from './events'
 import { useTypingMode } from './typing'
-import { busyNote, featureOf, pips, promptParts, termState, terminalKey, ticketLabel, toolParts } from './view'
-import type { BusyNote, TermState } from './view'
+import { busyNote, featureOf, pips, promptParts, steerTail, termState, terminalKey, ticketLabel, toolParts } from './view'
+import type { BusyNote, SteerTail, TermState } from './view'
 import './terminal.css'
 
 installAgentsEvents()
@@ -359,16 +359,18 @@ interface FootProps {
   state: TermState
   focused: boolean
   band: boolean // the busy band is up, with the figures
+  late: boolean // keys meant for a steer that landed were just dropped
 }
 
 // play-first10: "12 more to send" never said more of what, so the player guessed words.
 const moreLetters = (n: number) => `${n} more letter${n === 1 ? '' : 's'}`
 
-function Foot({ s, t, state, focused, band }: FootProps) {
+function Foot({ s, t, state, focused, band, late }: FootProps) {
   const refused = refusalOf(s, t.id)
   const p = t.prompt
   let hint: ReactNode
-  if (refused) hint = <span className="tm-refused">{refused}</span>
+  if (late) hint = <span className="tm-refused">Too late: the wrong turn landed</span>
+  else if (refused) hint = <span className="tm-refused">{refused}</span>
   else if (p.kind === 'steer') hint = <span className="tm-steer-hint">Type the steer, ↵ before it lands</span>
   else if (state !== 'idle') {
     // play-w3f: it said "it starts over", which it does not: the work stays, the prompt and a re-read are the cost.
@@ -428,6 +430,13 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
   const id = Number(pane.slice(5))
   const mode = useTypingMode()
   const [mark, setMark] = useState<Mark | null>(null)
+  const tail = useRef<SteerTail | null>(null)
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    if (!late) return
+    const id = setTimeout(() => setLate(false), 2000)
+    return () => clearTimeout(id)
+  }, [late])
   usePaneKeys(pane, (k) => {
     if (k.key === 'Backspace') {
       // A struck wrong key goes first; then Backspace takes back the last letter, Option+Backspace the word (keys.ts
@@ -441,6 +450,10 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
     const out = terminalKey(k, now, id, mode)
     if (!out) return false
     const t = termOf(now, id)!
+    const after = steerTail(tail.current, t, k, out, performance.now())
+    tail.current = after.tail
+    setLate(after.drop)
+    if (after.drop) return true
     const typed = out[0]?.type === 'agents/key'
     if (typed) {
       const r = pressKey(t.prompt.text, t.prompt.at, k.key)
@@ -473,7 +486,7 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
         keep={compact ? KEEP_COMPACT : KEEP}
         busy={busy !== null}
       />
-      {!compact && <Foot s={s} t={t} state={state} focused={focused} band={busy !== null} />}
+      {!compact && <Foot s={s} t={t} state={state} focused={focused} band={busy !== null} late={late} />}
     </div>
   )
 }
