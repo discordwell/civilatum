@@ -1,0 +1,86 @@
+// The line under the interest needle: its words name keys that do what it says, and it holds still while the reason
+// underneath it moves (play-first10: typing a prompt with Gacha Gamblor idle on stream, nothing said why or what to do).
+import { describe, expect, it } from 'vitest'
+import { dispatch } from '../../sim/core'
+import { onAir } from '../../sim/systems/desk'
+import { interestWhy } from '../../sim/systems/audience/why'
+import { act, goLive, newGame, nextDay, playSec, playUntil } from '../../sim/testkit'
+import type { Script } from '../../sim/testkit'
+import type { GameState } from '../../sim/types'
+import { WHY_TEXT } from '../../content/screens'
+import { altCap } from '../KeyCap'
+import { shellKey } from '../keys'
+import { WHY_HOLD_SEC, WHY_SETTLE_SEC, holdWhy, whySaid } from './WhyLine'
+import type { WhySaid } from './WhyLine'
+
+const spin: Script = (s) => {
+  const last = s.gacha.machine.lastRelease
+  if (s.audience.share.gacha > 0 && (last === null || s.clock.sec - last >= 1)) dispatch(s, { type: 'gacha/spin', count: 1 })
+}
+const play: Script = (s) => {
+  spin(s)
+  if (Math.round(s.clock.sec * 10) % 30 === 0) dispatch(s, { type: 'stream/callout' })
+  if (Math.round(s.clock.sec * 10) % 80 === 0) dispatch(s, { type: 'stream/emote', expr: 'happy' })
+}
+
+function typingOverGacha(): GameState {
+  const s = newGame(1)
+  goLive(s)
+  act(s, { type: 'desk/show', pane: 'gacha' })
+  playUntil(s, () => false, play)
+  nextDay(s)
+  goLive(s)
+  act(s, { type: 'desk/show', pane: 'gacha' }) // Alt+2
+  playSec(s, 60, play)
+  act(s, { type: 'desk/focus', pane: 'term:1' }) // Alt+4: the keys type a prompt
+  return s
+}
+
+describe('the line under the needle', () => {
+  it('tells a typist with Gacha Gamblor on stream to put the code there, by a key that does it', () => {
+    const s = typingOverGacha()
+    const shown: string[] = []
+    let h = null as ReturnType<typeof holdWhy> | null
+    for (let i = 0; i < 120; i++) {
+      playSec(s, 0.1)
+      const w = interestWhy(s)
+      h = holdWhy(h, w ? whySaid(s, w) : null, s.clock.sec)
+      if (h.key !== shown[shown.length - 1]) shown.push(h.key)
+    }
+    // The reason underneath moves (unanswered questions, silence, code worth more, the idle machine); the line shown
+    // changes at most once, to the typist's, and stays.
+    expect(shown.filter((k) => k !== '').length).toBeLessThanOrEqual(2)
+    const w = interestWhy(s)!
+    expect(whySaid(s, w)).toEqual({ words: 'Gacha Gamblor idle while you type', keys: [altCap('↵')], fix: WHY_TEXT.fix.code })
+    expect(h!.said).toEqual(whySaid(s, w))
+    for (const a of shellKey({ code: 'Enter', key: 'Enter', alt: true }, s) ?? []) dispatch(s, a)
+    expect(onAir(s.desk).share.terminal).toBeGreaterThan(0.9)
+  })
+
+  it('holds a line a few seconds, and changes only to a reason that lasts', () => {
+    const a: WhySaid = { words: 'a', keys: [], fix: 'x' }
+    const b: WhySaid = { words: 'b', keys: [], fix: 'y' }
+    let h = holdWhy(null, a, 10)
+    expect(h.said).toBe(a)
+    // A reason that flips every half second never replaces the line, nor does a gap.
+    for (let t = 10.5; t < 20; t += 0.5) {
+      h = holdWhy(h, Math.round(t * 2) % 2 ? b : null, t)
+      expect(h.said).toBe(a)
+    }
+    // One that lasts does, once the line has held.
+    h = holdWhy(h, null, 20)
+    expect(h.said).toBe(a)
+    const from = 20.25
+    for (let t = from; t < from + WHY_SETTLE_SEC; t += 0.25) h = holdWhy(h, b, t)
+    expect(h.said).toBe(a)
+    h = holdWhy(h, b, from + WHY_SETTLE_SEC)
+    expect(h.said).toBe(b)
+    // And then it holds again, even when the reason goes away at once.
+    h = holdWhy(h, null, from + WHY_SETTLE_SEC + 2)
+    expect(h.said).toBe(b)
+    h = holdWhy(h, null, from + WHY_SETTLE_SEC + WHY_HOLD_SEC - 0.1)
+    expect(h.said).toBe(b)
+    h = holdWhy(h, null, from + WHY_SETTLE_SEC + WHY_HOLD_SEC)
+    expect(h.said).toBeNull()
+  })
+})

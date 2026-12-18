@@ -1,0 +1,118 @@
+// Why interest falls, as the top bar says it: each case the play-test met (play-first10), and that the fix the line
+// names for a keys player typing a prompt is one the stream rewards.
+import { describe, expect, it } from 'vitest'
+import { dispatch } from '../../core'
+import { act, goLive, newGame, nextDay, playSec, playStream, playUntil } from '../../testkit'
+import type { Script } from '../../testkit'
+import type { GameState } from '../../types'
+import { interestWhy } from './why'
+
+const spin: Script = (s) => {
+  const last = s.gacha.machine.lastRelease
+  if (s.audience.share.gacha > 0 && (last === null || s.clock.sec - last >= 1)) dispatch(s, { type: 'gacha/spin', count: 1 })
+}
+/** T every `sec` seconds while the hands play: a keys player's mouth. */
+const callout = (sec: number): Script => {
+  let next = 0
+  return (s) => {
+    if (s.clock.sec < next) return
+    next = s.clock.sec + sec
+    dispatch(s, { type: 'stream/callout' })
+  }
+}
+const grin: Script = (s) => {
+  if (Math.round(s.clock.sec * 10) % 80 === 0) dispatch(s, { type: 'stream/emote', expr: 'happy' })
+}
+const all =
+  (...f: Script[]): Script =>
+  (s) =>
+    f.forEach((g) => g(s))
+
+/** Day `day` live with Gacha Gamblor on stream (Alt+2), spun, called out and grinned at for a minute. */
+function spinning(day: 1 | 2, seed = 1): GameState {
+  const s = newGame(seed)
+  if (day === 2) {
+    goLive(s)
+    act(s, { type: 'desk/show', pane: 'gacha' })
+    playUntil(s, () => false, all(spin, callout(3), grin))
+    nextDay(s)
+  }
+  goLive(s)
+  act(s, { type: 'desk/show', pane: 'gacha' })
+  playSec(s, 60, all(spin, callout(3), grin))
+  return s
+}
+
+describe('why interest falls', () => {
+  it('says nothing while a spun, talked-over, grinned-at Gacha Gamblor holds chat', () => {
+    const s = spinning(1)
+    expect(interestWhy(s)).toBeNull()
+  })
+
+  // play-first10 (A t140-163, t474, t594; B t125): typing a prompt with Gacha Gamblor idle on stream cost 10-40 each time.
+  it('names the idle Gacha Gamblor while the keys type in a terminal', () => {
+    const s = spinning(2)
+    act(s, { type: 'desk/focus', pane: 'term:1' }) // Alt+4
+    playSec(s, 10) // the machine's drop rate runs down: chat hears silence, then code is worth more, then it idles
+    expect(interestWhy(s)).toMatchObject({ kind: 'idle', source: 'gacha', hands: 'terminal', broke: false })
+  })
+
+  it('and its fix, the code on stream while he types, loses less than leaving the machine idle or taking it off', () => {
+    const after12 = (fix: (s: GameState) => void): number => {
+      const s = spinning(2, 3)
+      act(s, { type: 'desk/focus', pane: 'term:1' })
+      fix(s)
+      playSec(s, 12) // a prompt typed: no ball, no talk
+      return s.audience.interest
+    }
+    const idle = after12(() => {})
+    const code = after12((s) => act(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })) // Alt+Enter
+    const off = after12((s) => act(s, { type: 'desk/air', pane: 'gacha', zone: 'off' })) // Alt+Backspace
+    expect(code).toBeGreaterThan(idle + 4)
+    expect(code).toBeGreaterThan(off + 4)
+  })
+
+  it('names nobody talking when the machine is spun and the face grins in silence', () => {
+    const s = spinning(2)
+    playSec(s, 14, all(spin, grin))
+    expect(interestWhy(s)?.kind).toBe('quiet')
+  })
+
+  it('names a bored face when the machine is spun and called out with no face shown', () => {
+    const s = spinning(2)
+    playSec(s, 25, all(spin, callout(3)))
+    expect(interestWhy(s)?.kind).toBe('bored')
+  })
+
+  // play-first10 (A t277-289): Gacha Gamblor spun the whole time and interest sat at 13-19, neither falling nor said.
+  it('still names what holds interest low once it has stopped falling there', () => {
+    const s = spinning(2)
+    playSec(s, 90, spin) // spun, never a word or a face
+    expect(s.audience.interest).toBeLessThan(25)
+    expect(Math.abs(s.audience.interest - 16)).toBeLessThan(10)
+    expect(interestWhy(s)?.kind).toMatch(/^(quiet|bored)$/)
+  })
+
+  it('names an empty frame', () => {
+    const s = spinning(2)
+    act(s, { type: 'desk/air', pane: 'gacha', zone: 'off' })
+    playSec(s, 2, all(callout(3), grin))
+    expect(interestWhy(s)?.kind).toBe('empty')
+  })
+
+  // play-first10 (B t147-434): interest sat at exactly 10, "+0.0/s", for five minutes and nothing said why.
+  it("says when day 1's floor holds interest, and what holds it there", () => {
+    const s = newGame(2)
+    goLive(s)
+    playSec(s, 150) // the empty frame, nobody talking
+    expect(s.audience.interest).toBeCloseTo(10, 5)
+    expect(interestWhy(s)).toMatchObject({ kind: 'empty', floor: 10 })
+  })
+
+  it('is quiet on the bench and the summary', () => {
+    const s = newGame(2)
+    expect(interestWhy(s)).toBeNull()
+    playStream(s)
+    expect(interestWhy(s)).toBeNull()
+  })
+})

@@ -163,6 +163,44 @@ export const PACE_TEXT = {
   shortNever: 'at this pace: never',
 } as const
 
+// ---------- why interest falls (ui/live/WhyLine.tsx, from sim/systems/audience/why.ts) ----------
+
+/**
+ * One line under the top bar's interest needle while interest falls or day 1's floor holds it: why, in the audience
+ * system's terms, and what to press (play-first10: a keys player typing a prompt with Gacha Gamblor idle on stream lost
+ * 10-40 interest each time and nothing said why). Measured on day 1 and day 2 (notes/build-day1-w3h.md): over a 12 s
+ * prompt typed with Gacha Gamblor idle on stream interest fell 15-16; with the code filling the stream (Alt+Enter) 3-8;
+ * with the machine taken off air 18-19. So the line sends a typist to the code, not to taking the machine off.
+ */
+export const WHY_TEXT = {
+  typing: '{game} idle while you type',
+  typingQuiet: 'Nobody talks while you type',
+  idle: '{game} sits idle',
+  idleAway: '{game} sits idle on stream',
+  broke: 'No money for a ball',
+  empty: 'Nothing on stream',
+  quiet: 'Nobody is talking',
+  bored: 'Your face reads bored',
+  better: '{best} would hold chat better',
+  asks: 'Questions go unanswered',
+  floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest
+  fix: {
+    code: 'code on stream',
+    spin: 'drops a ball',
+    shoot: 'move and shoot',
+    free: 'Overlock is free',
+    play: 'play it',
+    gacha: 'Gacha Gamblor on',
+    callout: 'talks',
+    say: 'to talk',
+    speak: 'say something',
+    grin: 'grins',
+    bigFace: 'pull a big face',
+    show: 'on stream',
+    answer: 'then 1 to 3',
+  },
+} as const
+
 // ---------- the levers (ui/bench/levers.ts): a line at each control, and the advice under the pace ----------
 
 /**

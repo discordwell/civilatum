@@ -127,6 +127,13 @@ entertainment is what the frame shows times how you engage, five factors multipl
 - **Two tracks.** Talking while you type prompts fills a combo. A full combo is a moment: chat spams "HOW". Reading your
   prompt aloud is one track, not two.
 
+While interest falls, sits on day 1's floor, or is stuck under 25, one line under the needle says what holds it back
+most and what to press: a game idle on stream ("Gacha Gamblor idle while you type", Alt+Enter puts the code there; over
+a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
+nothing on stream, nobody talking, a bored face, unanswered questions, or another source that would hold chat better.
+On day 1's floor the rate reads "floor 10". The line holds at least 4 seconds and changes only to a reason that lasts.
+`sim/systems/audience/why.ts` reads the reason off the factors above; `ui/live/WhyLine.tsx` words it.
+
 Moments are things viewers see happen: a Jackpot, a death in Overlock, a donation, a crash in a playtest, the first look
 at a new build. Each stays open for a reaction for 2.5 seconds (`AUDIENCE.reactSec`). A face change, a yell, an
 exclamation ("let's go", "no", "what") or a face key (= or -) reacts. A big moment nobody reacts to costs interest, and
@@ -173,7 +180,7 @@ they'll say stuff in chat."
 ### The desk
 
 The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime, viewers, interest
-and where it is heading, money and its rate, the **Fast** switch, the build meter with the pace's day under it,
+and where it is heading (with why, while it falls), money and its rate, the **Fast** switch, the build meter with the pace's day under it,
 minimized windows, the four layouts, the microphone and camera icons, and the clock.
 
 The desk is a grid of 12 by 8 cells. Windows snap to whole cells. Drag a window by its title bar to move it, drag an
