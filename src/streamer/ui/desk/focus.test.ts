@@ -40,7 +40,9 @@ const over = (s: GameState, pane: PaneId): number => {
   return s.desk.windows.filter((o) => o !== w && !o.minimized).reduce((n, o) => n + overlap(w.rect, o.rect), 0)
 }
 
-const airOf = (s: GameState): string => JSON.stringify(Object.entries(onAir(s.desk).panes).sort())
+/** The frame cells each pane is on top in, leaving out `but`. */
+const airOf = (s: GameState, but?: PaneId): string =>
+  JSON.stringify(Object.entries(onAir(s.desk).panes).filter(([p]) => p !== but).sort())
 
 describe('a minimized window brought back by its key', () => {
   it('comes back off air, and what is on air stays as it was', () => {
@@ -67,6 +69,36 @@ describe('a minimized window brought back by its key', () => {
     alt(s, '!1', 'Enter', '6', '1', 'Backspace', '6', '5')
     expect(over(s, 'term:2')).toBe(0)
     expect(over(s, 'term:3')).toBe(0)
+  })
+
+  // verify-tidyui-w3f-r1: claude 1, minimized from the frame's right half, came back off air at its smallest size and
+  // left the half empty. Minimize's undo puts it back where it was, on air.
+  it('comes back where it was minimized from while nothing has come there, on air if it was on air', () => {
+    const s = crowded()
+    alt(s, '2', 'Enter', '4', 'Right')
+    const was = { ...windowOf(s.desk, 'term:1')!.rect }
+    const air = airOf(s)
+    expect(onAir(s.desk).panes['term:1']).toBeGreaterThan(0)
+    for (const a of liveKey({ code: 'KeyM', key: 'µ', alt: true }, s) ?? []) dispatch(s, a)
+    expect(windowOf(s.desk, 'term:1')!.minimized).toBe(true)
+    alt(s, '4')
+    expect(windowOf(s.desk, 'term:1')!.rect).toEqual(was)
+    expect(airOf(s)).toBe(air)
+  })
+
+  // verify-keysplay-w3e-r3: a window taken off air with no room beside the frame minimized on the frame's cells, and its
+  // key brought it back filling the stream.
+  it('stays off air when it was taken off air', () => {
+    const s = crowded()
+    alt(s, '!3', '4', 'Enter')
+    expect(onAir(s.desk).panes['term:1']).toBeGreaterThan(0)
+    alt(s, 'Backspace')
+    expect(windowOf(s.desk, 'term:1')!.minimized).toBe(true)
+    const air = airOf(s)
+    alt(s, '4')
+    expect(s.desk.focus).toBe('term:1')
+    expect(onAir(s.desk).panes['term:1'] ?? 0).toBe(0)
+    expect(airOf(s)).toBe(air)
   })
 })
 
@@ -100,7 +132,7 @@ describe('a click that focuses a window', () => {
 })
 
 describe('focus, on any desk', () => {
-  it('moves no visible window and changes nothing on air, and a window it restores is off air if one fits there', () => {
+  it('moves no visible window and changes nothing else on air; a window it restores is where it was or off air', () => {
     const s = createGame(5)
     dispatch(s, { type: 'clock/goLive' })
     for (const p of ['roblox', 'term:2', 'term:3'] as const) addPane(s, p)
@@ -127,6 +159,7 @@ describe('focus, on any desk', () => {
       for (const p of panes()) {
         const copy = structuredClone(s)
         const was = windowOf(copy.desk, p)!.minimized
+        const place = { ...windowOf(copy.desk, p)!.rect }
         const visible = copy.desk.windows.filter((w) => !w.minimized).map((w) => [w.id, JSON.stringify(w.rect)])
         const air = airOf(copy)
         for (const a of [{ type: 'desk/focus', pane: p }, { type: 'desk/cycle', dir: 1 }] as DeskAction[]) {
@@ -137,7 +170,12 @@ describe('focus, on any desk', () => {
           // A pane in a stack shows when focused: that is the tab picked, not focus moving anything. The facecam
           // comes back where it is pinned, on air.
           const one = a.type === 'desk/cycle' || windowOf(t.desk, p)!.tabs.length === 1
-          if (one && (a.type === 'desk/cycle' || !was || (roomOff(p) && p !== 'facecam'))) expect(airOf(t), at).toBe(air)
+          if (!one || !(a.type === 'desk/cycle' || !was || (roomOff(p) && p !== 'facecam'))) continue
+          // A minimized window comes back on air only where it was minimized from, and over no other pane's cells.
+          const back = was && a.type === 'desk/focus' && (onAir(t.desk).panes[p] ?? 0) > 0
+          if (back) expect({ ...windowOf(t.desk, p)!.rect }, at).toEqual(place)
+          expect(airOf(t, back ? p : undefined), at).toBe(airOf(copy, back ? p : undefined))
+          if (!back) expect(airOf(t), at).toBe(air)
         }
       }
     }
