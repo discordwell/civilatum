@@ -227,7 +227,9 @@ describe("the owner's intent: what an event is for", () => {
   // this tree (tidysim-w3f) the event-day gap runs -74 to 761 over seeds 1-12, a mean of 287, behind on three seeds:
   // fast mode is now 2x, not 2.5x, so a call of coding builds less than it did, and the $15,000 credit is not what
   // limits it (at $22,500 the gaps were the same to the point). So more is built on the twelve together; one seed is
-  // not asked to show it.
+  // not asked to show it. What it shows is the bot's own coding through the call: this bot's money and worker cap
+  // never hold it back, so the event's credit and extra agents build nothing for it (verify-tidysim-w3f-r1: with both
+  // taken away the gaps were the same on every seed). The test below holds the gifts.
   it('a bot that codes through its events has more built than the same bot turning them down', () => {
     const gaps: number[] = []
     for (let seed = 1; seed <= 12; seed++) {
@@ -246,5 +248,43 @@ describe("the owner's intent: what an event is for", () => {
       gaps.push(took.build.points - turnedDown.build.points)
     }
     expect(gaps.reduce((a, b) => a + b, 0) / gaps.length, gaps.map(Math.round).join(' ')).toBeGreaterThan(0)
+  }, 300_000)
+
+  // (user, 2026-12-14) "It will give you a fuck ton of free tokens". The event's gifts, its token credit and the agents
+  // it adds to the worker cap, build more for a player whom money holds back: the average keys player, who goes fast
+  // and swarms only while the balance allows, coding through the call. The same day is played again with both gifts
+  // taken away as the guest arrives. Regression (verify-tidysim-w3f-r1): no test of what the event is for could see
+  // them; with both taken out of the game the one above still passed. On seeds 1-20 (tidysim-w3f-r1) the gifts built
+  // 55 to 422 points more (mean 267, spread about 100; the credit and the agents about half each), so more on every
+  // seed and over 100 more on the mean of eight, about five spreads of that mean inside it.
+  it("the event's credit and agents build more for a player whom money holds back", () => {
+    const gaps: number[] = []
+    for (let seed = 1; seed <= 8; seed++) {
+      const play = (gifts: boolean, days?: number) => {
+        const s = createGame(seed)
+        const bot = makeBot({ ...PROFILES.average, codeOnCall: 1, mail: 'answer' }, seed)
+        let played = 0
+        let taken = false
+        while (days === undefined ? s.guests.visits === 0 && played < 12 : played < days) {
+          playDay(s, bot, (x) => {
+            if (gifts || taken || !x.guests.visit) return
+            taken = true
+            const credit = x.outbox.flatMap((e) => (e.type === 'guests/arrive' ? [e.credit] : [])).at(-1) ?? 0
+            x.money.credit = Math.max(0, x.money.credit - credit)
+            x.guests.workers = 0
+          })
+          played++
+        }
+        return { s, played }
+      }
+      const given = play(true)
+      expect(given.s.guests.visits, `seed ${seed}`).toBe(1)
+      const without = play(false, given.played)
+      expect(without.s.guests.visits, `seed ${seed}`).toBe(1)
+      gaps.push(given.s.build.points - without.s.build.points)
+    }
+    const said = gaps.map(Math.round).join(' ')
+    for (const gap of gaps) expect(gap, said).toBeGreaterThan(0)
+    expect(gaps.reduce((a, b) => a + b, 0) / gaps.length, said).toBeGreaterThan(100)
   }, 300_000)
 })
