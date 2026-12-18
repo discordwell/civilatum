@@ -99,6 +99,9 @@ function handsFor(s: GameState, src: Source): Hands {
  */
 export function interestWhy(s: GameState): Why | null {
   if (s.clock.phase !== 'live' || s.clock.paused) return null
+  // Day 1's opening grace holds the needle where it opened whatever is on air, and the bar counts it down ("Chat
+  // waits"): nothing falls yet (verify-day1-w3h-r1: five reasons came and went while interest never moved).
+  if (s.clock.day === 1 && s.clock.sec < T.day1GraceSec) return null
   const a = s.audience
   const e = engagement(s)
   const target = interestTarget(e.content * e.talk * e.face * e.chat * e.twoTrack)

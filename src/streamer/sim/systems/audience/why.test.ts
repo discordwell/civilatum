@@ -130,6 +130,17 @@ describe('why interest falls', () => {
     }
   })
 
+  // verify-day1-w3h-r1: in day 1's first 30 s interest is held at 55 ("Chat waits 0:29"), yet five reasons came and went.
+  it("says nothing while day 1's opening grace holds the needle", () => {
+    const s = newGame(2)
+    goLive(s)
+    playSec(s, 20) // the empty frame, nobody talking: held where it opened
+    expect(s.audience.interest).toBeCloseTo(55, 5)
+    expect(interestWhy(s)).toBeNull()
+    playSec(s, 15)
+    expect(interestWhy(s)?.kind).toBe('empty')
+  })
+
   it('is quiet on the bench and the summary', () => {
     const s = newGame(2)
     expect(interestWhy(s)).toBeNull()
