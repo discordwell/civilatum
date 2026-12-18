@@ -115,6 +115,12 @@ export const RUN_TEXT = {
   front: '‹ Legends of Vibe Coding',
 } as const
 
+/** P in the Roblox window asks once before it publishes, since publishing ends the run (play-w3f: mouse-only). */
+export const PUBLISH_TEXT = {
+  ask: 'Publish VIBESLOP now?',
+  detail: 'It ends the run on day {day}. P again to publish.',
+} as const
+
 // ---------- the pace (ui/bench/pace.ts): the bench, the summary and the top bar's meter ----------
 
 /**

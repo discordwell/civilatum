@@ -227,6 +227,7 @@ function Dock({ s }: { s: GameState }) {
           title={ready ? 'Ship it' : stillNeed(left)}
         >
           Publish
+          <kbd className="sm-key">P</kbd>
         </button>
       )}
       <span className="rb-what">

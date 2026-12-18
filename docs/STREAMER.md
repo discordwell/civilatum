@@ -213,7 +213,9 @@ up to four.
 **The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot. **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
-within a few seconds of seeing a bug. Esc stops. When VIBESLOP is fully built, **Publish** waits beside **Play**.
+within a few seconds of seeing a bug. Esc stops. When VIBESLOP is fully built, **Publish** (P) waits beside **Play**.
+Publishing ends the run, so with every feature stamped P asks once in a toast, and a second P while it shows
+publishes. With a feature still to stamp, P says which are missing.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
 make the partial games because one of the steps is to playtest them"):
@@ -391,6 +393,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Tab, Shift+Tab | The next or the previous window. |
 | `=`, `-` | Grin or rage. One press holds the face for a few seconds, from any window. |
 | T | One call-out line, while Gacha Gamblor, Overlock or a playtest has your keys and you are playing it. |
+| P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature stamped it asks first; P again publishes. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: its line goes in the Say box and chat takes your keys. Type or mash it, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
