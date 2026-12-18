@@ -262,7 +262,8 @@ export function sourceValue(s: GameState, src: Source): number {
       return i.guests ? Math.max(T.guestsCode, code) : code
     }
     case 'roblox': {
-      const built = (T.gameBase + T.gameBuilt * i.progress ** 2 * (i.playtesting ? 1 : T.gameWatched)) * (0.5 + 0.5 * n.game)
+      const shown = T.gameBase + T.gameBuilt * i.progress ** 2 * (i.playtesting ? 1 : T.gameWatched)
+      const built = shown * (0.5 + 0.5 * n.game)
       return i.playtesting ? Math.max(built, T.gameLook * n.look) : built
     }
     case 'gacha': {

@@ -163,7 +163,8 @@ export function harnessBurn(s: GameState, h: Harness, fast = s.agents.fast): num
 }
 
 /** What a job on this harness needs in hand to start now: its first stage's burn for AGENTS.startGuardSec. */
-export const startCost = (s: GameState, h: Harness): number => (stageBurns(s, h, s.agents.fast)[0] ?? 0) * T.startGuardSec
+export const startCost = (s: GameState, h: Harness): number =>
+  (stageBurns(s, h, s.agents.fast)[0] ?? 0) * T.startGuardSec
 
 function stageBurns(s: GameState, h: Harness, fast: boolean): number[] {
   const stages = compile(h)

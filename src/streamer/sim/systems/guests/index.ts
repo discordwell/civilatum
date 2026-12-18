@@ -62,8 +62,10 @@ export function behindPace(s: GameState): number {
 export const offStream = (s: GameState): number => clamp(s.guests.offSec / T.offFullSec, 0, 1)
 
 /** The meter's fill a live second, now. */
-export const meterRate = (s: GameState): number =>
-  T.fillPerSec + T.behindPerSec * behindPace(s) + T.offPerSec * offStream(s) + (stalledForMoney(s) ? T.stalledPerSec : 0)
+export function meterRate(s: GameState): number {
+  const stalled = stalledForMoney(s) ? T.stalledPerSec : 0
+  return T.fillPerSec + T.behindPerSec * behindPace(s) + T.offPerSec * offStream(s) + stalled
+}
 
 /** The line a guest is waiting on an answer to, with its words. Chat draws it; the call tile shows it. */
 export function openLine(s: GameState): (OpenLine & { def: GuestLine }) | null {

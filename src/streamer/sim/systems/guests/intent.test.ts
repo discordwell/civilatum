@@ -186,7 +186,7 @@ describe("the owner's intent: the guest meter", () => {
 
   // Regression (play-w3f): players who code met their first event on day 6 or 7, and the best none in a run. A player
   // on the pace that publishes by day 20 meets its first by day 3 and then one about every third day.
-  it('offers a player on the pace that publishes by day 20 an event by day 3, and one about every third day after', () => {
+  it('offers a player on the pace that publishes by day 20 an event by day 3, then one about every third day', () => {
     for (const seed of [1, 2]) {
       const r = held(1, seed)
       expect(r.offers[0]!.day).toBeLessThanOrEqual(3)

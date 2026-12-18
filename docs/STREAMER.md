@@ -279,9 +279,10 @@ The email shows as a card over the window that has your keys. Accept with Alt+Y 
 window, or answer it in the inbox. It has its own short clock, and turning it down or letting it run out drops the meter
 to half. Accepting starts the event at once. For half a stream day (user, 2026-12-14: "It lasts for like half a day.")
 the guest is on a call tile in the frame and in chat. Code on stream beats anything else and stops wearing, token credit
-arrives, every agent runs at fast mode's speed for the Regular price, more agents may run, and interest jumps. Their lines want answers: say their name or a word of the line, send
-the Say box's reply to them, or click a reply on the call tile. A line left on read cuts the call short. Events never
-overlap, and the guests take turns, so nobody comes twice before everyone has come.
+arrives, every agent runs at fast mode's speed for the Regular price, more agents may run, and interest jumps. Their
+lines want answers: say their name or a word of the line, send the Say box's reply to them, or click a reply on the call
+tile. A line left on read cuts the call short. Events never overlap, and the guests take turns, so nobody comes twice
+before everyone has come.
 
 | Guest | Who | The owner's words |
 |---|---|---|

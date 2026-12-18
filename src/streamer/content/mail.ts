@@ -108,10 +108,10 @@ export interface MailDef {
 }
 
 /**
- * Every placeholder the mails use, filled when a mail arrives. A test checks no other brace survives. {pay} is the sum a
- * sponsor, payout, sale or token mail pays: its `amount` is what a channel of INBOX.payViewers viewers is paid, and the
- * inbox scales it to the channel the mail came to (play-w3f: fixed sums carried weak streamers and meant nothing to
- * strong ones).
+ * Every placeholder the mails use, filled when a mail arrives. A test checks no other brace survives. {pay} is the sum
+ * a sponsor, payout, sale or token mail pays: its `amount` is what a channel of INBOX.payViewers viewers is paid, and
+ * the inbox scales it to the channel the mail came to (play-w3f: fixed sums carried weak streamers and meant nothing
+ * to strong ones).
  */
 export const MAIL_VARS = ['day', 'build', 'viewers', 'spentYesterday', 'silentYesterday', 'inboxSec', 'pay'] as const
 export type MailVar = (typeof MAIL_VARS)[number]

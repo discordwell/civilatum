@@ -241,7 +241,8 @@ describe("the owner's intent", () => {
   // stream: the best play publishes early, the average keyboard player late, a weak streamer lives hand to mouth.
   it('the pace of a run follows from the money its stream makes', () => {
     const season = (given: BotProfile, seed: number, days: number) => {
-      // As scripts/balance/streamer-season.ts plays a season: a profile that talks reads its mail and takes every guest.
+      // As scripts/balance/streamer-season.ts plays a season: a profile that talks reads its mail and takes every
+      // guest.
       const profile: BotProfile = given.mail || given.talk <= 0 ? given : { ...given, mail: 'answer' }
       const s = createGame(seed)
       const bot = makeBot(profile, seed)

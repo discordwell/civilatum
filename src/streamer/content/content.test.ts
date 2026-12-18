@@ -44,7 +44,8 @@ describe('the mail', () => {
     for (const m of MAILS) {
       const words = [m.subject, m.body, ...m.choices.map((c) => c.does)].join(' ')
       if (words.includes('{pay}')) expect(INBOX.payKinds, m.id).toContain(m.kind)
-      if (INBOX.payKinds.includes(m.kind) && m.amount !== undefined) expect(words, m.id).not.toContain(dollars(m.amount))
+      const scaled = INBOX.payKinds.includes(m.kind) && m.amount !== undefined
+      if (scaled) expect(words, m.id).not.toContain(dollars(m.amount!))
     }
   })
 

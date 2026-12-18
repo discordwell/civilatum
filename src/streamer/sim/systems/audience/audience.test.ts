@@ -60,7 +60,7 @@ describe('what each source is worth (stream.md 3)', () => {
 
   // Regression (play-w3f): an early build was worth 0.15 on stream, the worst content on the desk, while the first
   // build's toast invites the player to play it for chat's first look.
-  it('a build chat has not seen played is a first look: worth watching while it is new, while late builds stay best', () => {
+  it('a build chat has not seen played is a first look worth watching while new, and late builds stay best', () => {
     const s = newGame()
     feedAudience(s, { progress: 0.035, playtesting: true }) // CAR GAME (1)
     expect(sourceValue(s, 'roblox')).toBeCloseTo(AUDIENCE.gameLook)
