@@ -230,8 +230,8 @@ no room for it, so the stream never starts with it hidden.
 playtest it drives the build on autopilot. **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug. Esc stops. When VIBESLOP is fully built, **Publish** (P) waits beside **Play**.
-Publishing ends the run, so with every feature stamped P asks once in a toast, and a second P while it shows
-publishes. With a feature still to stamp, P says which are missing.
+Publishing ends the run, so with every feature stamped P asks once, in a card just above the Publish button, and a
+second P while it shows publishes. With a feature still to stamp, P says which are missing.
 
 The builds get better with the build points, and each is a playable game (user, 2026-12-14: "you are going to have to
 make the partial games because one of the steps is to playtest them"):
@@ -556,7 +556,7 @@ In the browser, `window.streamer` drives the running game:
 | `streamer.getState()` | The live `GameState`. It is mutated in place. |
 | `streamer.act(action)` | Dispatch one action, then save, play the events' sounds and re-render. |
 | `streamer.refresh()` | Re-render after a script changed the state by hand. |
-| `streamer.toast({ title, tone, detail })` | Show a private toast. |
+| `streamer.toast({ title, tone, detail, near })` | Show a private toast; `near`, a selector, draws it just above that element while it is drawn. |
 | `streamer.senses.say(text)` | With `?speech=fake`, the fake recognizer hears `text`. |
 | `streamer.senses.status()` | Each sense's phase and the sentence it shows. |
 

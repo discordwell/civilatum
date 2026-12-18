@@ -147,6 +147,9 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
 /** When P last asked to publish, by the page's clock: a second P within the toast's time answers it. */
 let publishAskedAt = -Infinity
 
+/** The Roblox window's Publish button, which P's question is drawn by. */
+export const PUBLISH_BUTTON = '.rb-publish'
+
 /**
  * P publishes from the Roblox window once every point is in (play-w3f: Publish was mouse-only). It ends the run, so
  * with every feature stamped the first P asks in a toast and a second P while the toast shows sends it. With a stamp
@@ -163,7 +166,9 @@ export function publishKey(k: KeyPress, s: GameState, now = Date.now()): Action[
     return [{ type: 'build/publish' }]
   }
   publishAskedAt = now
-  toast({ title: PUBLISH_TEXT.ask, detail: PUBLISH_TEXT.detail.replace('{day}', String(s.clock.day)), tone: 'wait' })
+  // Asked at the button the player is looking at (verify-teach-w3g-r2: in chat's column it was 700 px away).
+  const detail = PUBLISH_TEXT.detail.replace('{day}', String(s.clock.day))
+  toast({ title: PUBLISH_TEXT.ask, detail, tone: 'wait', near: PUBLISH_BUTTON })
   return []
 }
 
