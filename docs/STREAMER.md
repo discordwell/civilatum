@@ -562,8 +562,10 @@ npx tsx scripts/balance/streamer-season.ts 3 best,expert,keys,weak,nocode,silent
 
 `docs/BALANCE.md`, section "Streamer Mode", has its results and the profiles.
 
-These check the real page in headless Chrome. Each prints its problems and exits 1 if there is one. The comment at the
-top of each has its exact usage.
+These run the real page in headless Chrome, and the comment at the top of each has its exact usage. The checks print
+their problems and exit 1 if there is one. Two are screenshot tools: `scripts/shoot-mail.mjs` and `builds/shots.mjs`
+exit 1 only when the page reports an error. `ui/senses/bench/stream.mjs` prints what reached the game and leaves the
+judging to you, so its exit code says nothing.
 
 | Script | What it checks |
 |---|---|
