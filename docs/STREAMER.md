@@ -216,7 +216,8 @@ take the log's space in big type:
 Sending into a busy terminal slams it: the agent re-reads for a while, billing and making nothing, and the prompt you
 typed is spent. The work already done stays. While you type into a busy terminal, a band over its prompt says so before
 you press Enter: how long the job still has, and the seconds the next slam re-reads (one more for each slam in the last
-20 seconds or so, up to six). Wait for the job, then send. You start with one terminal and can open more on the bench,
+20 seconds or so, up to six). Under the shortest prompt Enter sends, Enter is refused and slams nothing, so the band
+says how many letters are left before it would. Wait for the job, then send. You start with one terminal and can open more on the bench,
 up to four.
 
 **The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no

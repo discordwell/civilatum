@@ -26,7 +26,7 @@ import {
 import { buy } from './shop'
 import { AGENTS, STRAPS } from './tuning'
 import type { AgentsAction, AgentsDay, CardKind, TermNo, Terminal } from './types'
-import { eventReply, print, promptPower, rambleOf } from './words'
+import { eventReply, lettersToSend, print, promptPower, rambleOf } from './words'
 
 export { AGENTS, STRAPS }
 export {
@@ -59,7 +59,7 @@ export {
   termOf,
   ticketFor,
 } from './jobs'
-export { promptPower, rambleOf, stageBanner } from './words'
+export { lettersToSend, promptPower, rambleOf, stageBanner } from './words'
 export { gauges } from './measure'
 
 const isAgents = (a: Action): a is AgentsAction => a.type.startsWith('agents/')
@@ -318,7 +318,7 @@ function act(s: GameState, a: AgentsAction): void {
 function send(s: GameState, t: Terminal): void {
   const a = s.agents
   const p = t.prompt
-  if (p.at < Math.min(AGENTS.minChars, p.text.length)) return refuse(s, t.id, 'Type a little more first.')
+  if (lettersToSend(p) > 0) return refuse(s, t.id, 'Type a little more first.')
   const said = p.text.slice(0, p.at)
   if (t.job) {
     print(t, said, 'you')

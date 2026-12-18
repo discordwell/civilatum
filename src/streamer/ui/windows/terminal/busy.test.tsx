@@ -2,7 +2,7 @@
 // and lost it. The terminal says so over the prompt before Enter, with the figures the sim's slam then bills.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { termOf } from '../../../sim/systems/agents'
+import { lettersToSend, termOf } from '../../../sim/systems/agents'
 import { act, goLive, newGame } from '../../../sim/testkit'
 import { loadState } from '../../store'
 import TerminalBody from './body'
@@ -35,6 +35,33 @@ describe('typing into a busy terminal', () => {
     // A second interrupt costs more, and the band says so.
     act(s, { type: 'agents/mash', term: 1, keys: 20 })
     expect(busyNote(s, t)!.reread).toBeGreaterThan(note.reread)
+  })
+
+  // verify-teach-w3g-r1: from the first key the band said "↵ now interrupts it", but under the shortest prompt Enter is
+  // refused ("Type a little more first.") and the job runs on: six letters and Enter interrupted nothing.
+  it('says how many letters before Enter interrupts, while Enter would only be refused', () => {
+    const s = newGame(6)
+    goLive(s)
+    const t = termOf(s, 1)!
+    act(s, { type: 'agents/mash', term: 1, keys: 40 }, { type: 'agents/send', term: 1 })
+    loadState(s)
+    const body = <TerminalBody pane="term:1" cells={{ w: 4, h: 4 }} onAir={false} focused />
+    const draw = () => text(renderToStaticMarkup(body))
+    act(s, { type: 'agents/mash', term: 1, keys: 6 })
+    const short = lettersToSend(t.prompt)
+    expect(short).toBeGreaterThan(0)
+    expect(busyNote(s, t)!.short).toBe(short)
+    expect(draw()).toContain(`After ${short} more letters, ↵ interrupts it`)
+    expect(draw()).not.toContain('↵ now interrupts it')
+    expect(draw()).toContain(`${short} more, then ↵ interrupts`)
+    // Enter now is refused, as the band says: no re-read, and the letters stay.
+    const before = t.job!.reread
+    act(s, { type: 'agents/send', term: 1 })
+    expect(t.job!.reread).toBe(before)
+    expect(t.prompt.at).toBe(6)
+    act(s, { type: 'agents/mash', term: 1, keys: short })
+    expect(busyNote(s, t)!.short).toBe(0)
+    expect(draw()).toContain('↵ now interrupts it')
   })
 
   it('says nothing while idle, nor over a steer, where Enter saves the wrong turn', () => {

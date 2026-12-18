@@ -8,7 +8,16 @@ import type { ReactNode } from 'react'
 import { FEATURES } from '../../../builds'
 import { WRONG_TURNS } from '../../../content/coding'
 import { pressKey } from '../../../../ui/typing/model'
-import { AGENTS, agentsWanted, gauges, harnessOf, promptPower, showingTurn, termOf } from '../../../sim/systems/agents'
+import {
+  AGENTS,
+  agentsWanted,
+  gauges,
+  harnessOf,
+  lettersToSend,
+  promptPower,
+  showingTurn,
+  termOf,
+} from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import { bugsOf } from '../../../sim/systems/build'
 import { tokenPrice, workerCap } from '../../../sim/systems/upgrades'
@@ -247,10 +256,12 @@ interface PromptProps {
  * Over the prompt line of a busy terminal while the player types into it: Enter now would interrupt the job (play-w3f:
  * a new player sent the next prompt mid-job by accident and lost it). Said before it happens, with the sim's figures.
  */
-function BusyBand({ note }: { note: { left: number; reread: number } }) {
+function BusyBand({ note }: { note: { left: number; reread: number; short: number } }) {
+  // Under the shortest prompt, Enter is refused and interrupts nothing: say when it starts to (verify-teach-w3g-r1).
+  const when = note.short > 0 ? `After ${note.short} more letters, ↵ interrupts it` : '↵ now interrupts it'
   return (
     <span className="tm-busy" role="status">
-      {`Still working, ${fmtTimer(note.left)} left. ↵ now interrupts it: this prompt is spent and the agent ` +
+      {`Still working, ${fmtTimer(note.left)} left. ${when}: this prompt is spent and the agent ` +
         `re-reads ${note.reread} s, billed. Wait, then ↵.`}
     </span>
   )
@@ -329,9 +340,10 @@ function Foot({ s, t, state, focused }: { s: GameState; t: Terminal; state: Term
   else if (state !== 'idle') {
     // play-w3f: it said "it starts over", which it does not: the work stays, the prompt and a re-read are the cost.
     const note = busyNote(s, t)
-    hint = <span className="tm-warn-hint">{`↵ interrupts: ${note?.reread ?? 1} s re-read`}</span>
+    const when = note && note.short > 0 ? `${note.short} more, then ↵ interrupts` : '↵ interrupts'
+    hint = <span className="tm-warn-hint">{`${when}: ${note?.reread ?? 1} s re-read`}</span>
   }
-  else if (p.at < AGENTS.minChars) hint = <span>{AGENTS.minChars - p.at} more to send</span>
+  else if (lettersToSend(p) > 0) hint = <span>{lettersToSend(p)} more to send</span>
   else hint = <span>↵ sends</span>
   const power = Math.round(100 * promptPower(p.at))
   return (

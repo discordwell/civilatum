@@ -8,6 +8,7 @@ import {
   AGENTS,
   compile,
   harnessOf,
+  lettersToSend,
   nextSlamSec,
   showingTurn,
   stageLeft,
@@ -68,15 +69,17 @@ export function pips(s: GameState, t: Terminal): Pip[] {
 
 /**
  * A busy terminal, before Enter interrupts it (play-w3f: a new player typed the next prompt while a job ran, sent it,
- * and lost it): the job's seconds still to work, and what Enter would cost now, the prompt spent and the re-read the
- * sim's slam would bill. Null while idle, and while the prompt is a steer (Enter there saves the wrong turn).
+ * and lost it): the job's seconds still to work, and what Enter would cost, the prompt spent and the re-read the sim's
+ * slam would bill. `short`: letters still to type before Enter sends at all (verify-teach-w3g-r1: from the first key
+ * the band said Enter interrupts, but under the shortest prompt Enter is refused and interrupts nothing). Null while
+ * idle, and while the prompt is a steer (Enter there saves the wrong turn).
  */
-export function busyNote(s: GameState, t: Terminal): { left: number; reread: number } | null {
+export function busyNote(s: GameState, t: Terminal): { left: number; reread: number; short: number } | null {
   const job = t.job
   if (!job || t.prompt.kind === 'steer') return null
   const speed = s.agents.fast ? AGENTS.fastSpeed : 1
   const after = job.stages.slice(job.stage + 1).reduce((a, st) => a + st.sec, 0) / speed
-  return { left: Math.max(0, stageLeft(s, job)) + after, reread: nextSlamSec(t) }
+  return { left: Math.max(0, stageLeft(s, job)) + after, reread: nextSlamSec(t), short: lettersToSend(t.prompt) }
 }
 
 /** The prompt line around the cursor: what is typed, the punctuation the next key fills in, the next letter, the rest. */
