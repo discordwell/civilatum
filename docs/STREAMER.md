@@ -348,13 +348,17 @@ prompt, on a Judge's redos and on the Conductor's next ticket, and the total wit
 the numbers the simulation runs on: **Fast** or **Regular** (its speed and its money a second), **Type** or **Mash**,
 the terminal count (each runs its own job: more points and more money a second at the same price a point, as far as the
 worker cap feeds them), the worker cap, and each card on the strap (its seconds and money a second, and what it does to
-the cards after it). When the pace runs past the season, the pace panel names the cheapest lever you can afford that
-brings it inside: another terminal, fast mode, the Swarm run as SWARM IT, or the next rung of the worker cap. Cheapest
-means what the rest of the build costs with it, its price included, so a lever at the same price a point comes first.
-You can afford it when its price is within your balance and a day of its tokens within what is left and a day's
-income. Its button pulls it, or opens its row in the shop. If no lever brings it inside on its own, the panel names the
-one that comes closest. A change made on the bench shows as "With today's changes: about day N", measured against the
-desk the bench opened with (`ui/bench/levers.ts`).
+the cards after it). When the pace runs past the season, the pace panel names the cheapest lever, or set of levers
+pulled together, that you can afford and that brings it inside: another terminal, fast mode, the Swarm run as SWARM IT,
+and the next rung of the worker cap ("Open a second terminal and turn on Fast: about day 14, a point costs 1.25×."). A
+set never carries a lever that adds no speed on top of the rest. Of those inside, one that leaves two days to spare
+comes before one that only just reaches the line, since one day's pace is a noisy sample. Then cheapest means what the
+rest of the build costs with it, its price included, so a lever at the same price a point comes first. You can afford
+it when its price and half a day of its tokens are within your balance (the day's income comes in as the day goes), and
+a day of its tokens within what is left and a day's income. Its button pulls what it can and opens the shop row of a
+part you buy. If nothing you can afford brings it inside, the panel names what comes closest. A change made on the
+bench shows as "With today's changes: about day N", measured against the desk the bench opened with
+(`ui/bench/levers.ts`).
 
 More workers make results faster and cost more for each point. (user, 2026-12-14) "if you use more like large agent
 workflows then you can get more results at the cost of less efficiency: faster results, less efficiency." A cap limits

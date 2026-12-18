@@ -106,11 +106,11 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
   )
 }
 
-/** The lever to pull: a button that pulls it, or that takes you to its row in the shop. */
+/** The lever to pull: a button that pulls what it can, and takes you to the shop row of a part that is bought. */
 function LeverButton({ lever }: { lever: Lever }) {
   const pull = (): void => {
-    if (lever.act.length > 0) lever.act.forEach(act)
-    else if (lever.shop) railJump('shop', lever.shop)
+    lever.act.forEach(act)
+    if (lever.shop) railJump('shop', lever.shop)
   }
   return (
     <button className={`bn-lever-go ${lever.word}`} onClick={pull}>

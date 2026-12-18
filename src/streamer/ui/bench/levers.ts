@@ -15,6 +15,7 @@ import {
 } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import { TOTAL_POINTS } from '../../sim/systems/build'
+import { CLOCK } from '../../sim/systems/clock'
 import { onAir } from '../../sim/systems/desk'
 import { autoSpinNeeds } from '../../sim/systems/gacha'
 import { UPGRADES, cannotBuy, owns, tokenPrice, workerCap } from '../../sim/systems/upgrades'
@@ -121,67 +122,117 @@ export function deskRate(x: Setup): number {
 
 export type LeverId = 'terminal' | 'fast' | 'swarm' | 'cap'
 
-export interface Lever {
+/** One lever on its own: what it changes on the desk, what to do, its price, its button or its shop row. */
+interface Move {
   id: LeverId
-  says: string // what to do: "Open a second terminal"
-  why: string // what it costs: "the same price a point"
+  apply(x: Setup): Setup
+  says: string // what to do, as a clause: "open a second terminal"
+  price: number // paid now
+  act: Action[] // what its button does; empty when it is bought in the shop
+  shop: string | null // the shop row it is bought at: a selector inside the shop section
+}
+
+/** A lever to pull: one move, or several pulled together, with the forecast they make. */
+export interface Lever {
+  ids: LeverId[]
+  id: string // the ids joined by '+': 'terminal', 'terminal+fast'
+  says: string // what to do: "Open a second terminal and turn on Fast"
+  why: string // what it costs: "a point costs 1.25×", "$10,000 in the shop"
   day: number | null // the forecast with it
   word: PaceWord
   price: number // paid now
   finish: number // what the rest of the build costs with it: its price, and every point left at its price a point
   daily: number // a day of its tokens at the forecast's pace
-  act: Action[] // what its button does; empty when it is bought in the shop
-  shop: string | null // the shop row it is bought at: a selector inside the shop section
+  act: Action[] // what its button does; empty when all of it is bought in the shop
+  shop: string | null // the shop row its first bought part is at
 }
 
 const ORDINAL = ['first', 'second', 'third', 'fourth']
 
+/** The levers the desk has left: another terminal, fast mode, the Swarm card run as SWARM IT, the next cap rung. */
+function moves(s: GameState, now: Setup): Move[] {
+  const L = LEVER_TEXT.levers
+  const a = s.agents
+  const out: Move[] = []
+  if (now.terms < AGENTS.maxTerminals) {
+    const says = fill(L.terminal, { nth: ORDINAL[now.terms] ?? 'another' })
+    const apply = (x: Setup): Setup => ({ ...x, terms: x.terms + 1 })
+    out.push({ id: 'terminal', apply, says, price: 0, act: [{ type: 'agents/open' }], shop: null })
+  }
+  if (!now.fast) {
+    const apply = (x: Setup): Setup => ({ ...x, fast: true })
+    out.push({ id: 'fast', apply, says: L.fast, price: 0, act: [{ type: 'agents/fast', on: true }], shop: null })
+  }
+  if (unlockStatus(s, 'swarm') === 'open') {
+    const { price } = UNLOCKS.find((u) => u.id === 'swarm')!
+    const h = presetHarness('SWARM IT', [...a.cards, 'swarm'], a.strap)
+    const apply = (x: Setup): Setup => ({ ...x, h, conductor: false })
+    out.push({ id: 'swarm', apply, says: L.swarm, price, act: [], shop: '[data-unlock="swarm"]' })
+  }
+  const rung = (['workers8', 'workers16', 'workers32'] as const).find((id) => cannotBuy(s, id) !== 'owned')
+  if (rung && cannotBuy(s, rung) !== 'locked') {
+    const { price, workers } = UPGRADES[rung]
+    const apply = (x: Setup): Setup => ({ ...x, cap: workers! })
+    out.push({ id: 'cap', apply, says: fill(L.cap, { cap: workers! }), price, act: [], shop: `[data-rung="${rung}"]` })
+  }
+  return out
+}
+
+/** "a", "a and b", "a, b and c", with its first letter raised. */
+function clauses(parts: string[]): string {
+  const said = parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+  return said.charAt(0).toUpperCase() + said.slice(1)
+}
+
 /**
- * Every lever the desk has left, each with the forecast it would make, measured from `from` (the desk as the bench
- * opened, whose pace yesterday was): another terminal, fast mode, the Swarm card run as SWARM IT, the next rung of
- * the worker cap. Null when there is no forecast.
+ * Every lever the desk has left, and every set of them pulled together, each with the forecast it would make,
+ * measured from `from` (the desk as the bench opened, whose pace yesterday was). verify-teach-w3g-r1: weighed one at a
+ * time, a careful player whose every single lever stayed past the season was sent to a $10,000 Swarm that left it past,
+ * while a second terminal and Fast together, both free, reached day 11 to 14. A set is kept only when it makes this
+ * desk faster, and only when each of its levers adds speed on top of the rest. Null when there is no forecast.
  */
 export function levers(s: GameState, from: Setup): Lever[] | null {
   const f = forecast(s)
   if (!f || f.built) return null
   const now = setupOf(s)
-  const base = deskRate(from)
+  const base = Math.max(deskRate(from), 1e-9)
   const left = workBetween(s.build.points, TOTAL_POINTS)
   const m = s.money.yesterday
   const bill = m ? m.spent.tokens + m.creditUsed : 0
   const cpp = measure(now).costPerPoint
+  const all = moves(s, now)
+  const pulled = (set: Move[]): Setup => set.reduce((x, mv) => mv.apply(x), now)
+  const L = LEVER_TEXT.levers
   const out: Lever[] = []
-  /** A lever as `x`, the desk with it pulled: kept only when it makes this desk faster. */
-  const add = (id: LeverId, x: Setup, says: string, why: string, price = 0, act: Action[] = [], shop?: string) => {
-    const ratio = deskRate(x) / Math.max(base, 1e-9)
-    if (ratio <= deskRate(now) / Math.max(base, 1e-9) + 1e-3) return
+  for (let bits = 1; bits < 1 << all.length; bits++) {
+    const set = all.filter((_, i) => bits & (1 << i))
+    const x = pulled(set)
+    const rate = deskRate(x)
+    if (rate <= deskRate(now) * (1 + 1e-3)) continue
+    const idle = (mv: Move): boolean => deskRate(pulled(set.filter((o) => o !== mv))) >= rate * (1 - 1e-3)
+    if (set.length > 1 && set.some(idle)) continue
+    const ratio = rate / base
     const day = dayAt(s, f.perDay * ratio)
     const xc = measure(x).costPerPoint
-    const daily = bill * ratio * (xc / cpp)
-    const finish = price + left * xc
-    out.push({ id, says, why, day, word: wordOf(day), price, finish, daily, act, shop: shop ?? null })
-  }
-  const L = LEVER_TEXT.levers
-  const a = s.agents
-  if (now.terms < AGENTS.maxTerminals) {
-    const says = fill(L.terminal, { nth: ORDINAL[now.terms] ?? 'another' })
-    add('terminal', { ...now, terms: now.terms + 1 }, says, L.terminalWhy, 0, [{ type: 'agents/open' }])
-  }
-  if (!now.fast) {
-    const why = fill(L.fastWhy, { point: times(AGENTS.fastCost / AGENTS.fastSpeed, 2) })
-    add('fast', { ...now, fast: true }, L.fast, why, 0, [{ type: 'agents/fast', on: true }])
-  }
-  if (unlockStatus(s, 'swarm') === 'open') {
-    const { price } = UNLOCKS.find((u) => u.id === 'swarm')!
-    const h = presetHarness('SWARM IT', [...a.cards, 'swarm'], a.strap)
-    const why = fill(L.shopWhy, { price: fmtMoney(price) })
-    add('swarm', { ...now, h, conductor: false }, L.swarm, why, price, [], '[data-unlock="swarm"]')
-  }
-  const rung = (['workers8', 'workers16', 'workers32'] as const).find((id) => cannotBuy(s, id) !== 'owned')
-  if (rung && cannotBuy(s, rung) !== 'locked') {
-    const { price, workers } = UPGRADES[rung]
-    const why = fill(L.shopWhy, { price: fmtMoney(price) })
-    add('cap', { ...now, cap: workers! }, fill(L.cap, { cap: workers! }), why, price, [], `[data-rung="${rung}"]`)
+    const price = set.reduce((a, mv) => a + mv.price, 0)
+    const point = xc / cpp
+    const why = [
+      Math.abs(point - 1) < 0.02 ? L.samePoint : fill(L.point, { point: times(point, 2) }),
+      ...(price > 0 ? [fill(L.shop, { price: fmtMoney(price) })] : []),
+    ].join(', ')
+    out.push({
+      ids: set.map((mv) => mv.id),
+      id: set.map((mv) => mv.id).join('+'),
+      says: clauses(set.map((mv) => mv.says)),
+      why,
+      day,
+      word: wordOf(day),
+      price,
+      finish: price + left * xc,
+      daily: bill * ratio * point,
+      act: set.flatMap((mv) => mv.act),
+      shop: set.find((mv) => mv.shop)?.shop ?? null,
+    })
   }
   return out
 }
@@ -190,16 +241,26 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
 export interface Advice {
   /** The forecast with the changes made on this bench, when they changed it. */
   today: { day: number | null; word: PaceWord } | null
-  /** The cheapest lever the player can afford that brings the forecast inside the season. */
+  /** The cheapest lever, or set of levers, the player can afford that brings the forecast inside the season. */
   lever: Lever | null
-  /** No lever on its own brings it inside: the affordable one that comes closest. */
+  /** Nothing the player can afford brings it inside: the affordable lever that comes closest. */
   closest: Lever | null
 }
 
 /**
- * The advice under a forecast past the season. Affordable: its price within the balance, and a day of its tokens
- * within what is left and a day's income. Cheapest: what finishing the build costs with it, price included, so a
- * lever that buys speed at the same price a point (another terminal) comes before one that charges more a point.
+ * Days to spare a lever should leave before the season's last day to come first. One stream day is a noisy sample
+ * (verify-teach-w3g-r1: a second terminal said "about day 17" and "about day 19", and after one slow day the next bench
+ * read day 21), so a lever that only just reaches the line comes after one with room.
+ */
+export const SPARE_DAYS = 2
+
+/**
+ * The advice under a forecast past the season. Affordable: its price and half a day of its tokens within the balance
+ * (the day's income comes in as the day goes, and a job the money cannot start waits: verify-teach-w3g-r1 sent a
+ * careful player with $17,705 to a $15,000 worker cap, and the next day's jobs starved at $1), and a day of its tokens
+ * within what is left and a day's income. Among those inside the season, the ones with SPARE_DAYS to spare come first,
+ * then the cheapest: what finishing the build costs with it, price included, so a lever that buys speed at the same
+ * price a point (another terminal) comes before one that charges more a point.
  */
 export function advice(s: GameState, from: Setup): Advice | null {
   const f = forecast(s)
@@ -213,9 +274,13 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const m = s.money.yesterday
   const income = m ? Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha : 0
   const have = s.money.balance + s.money.credit
-  const affordable = list.filter((l) => l.price <= have && l.daily <= have - l.price + income)
-  const inside = affordable.filter((l) => l.word !== 'past').sort((x, y) => x.finish - y.finish)
-  const nearest = [...affordable].sort((x, y) => (x.day ?? Infinity) - (y.day ?? Infinity))[0] ?? null
+  const affordable = list.filter((l) => l.price + l.daily / 2 <= have && l.daily <= have - l.price + income)
+  const tight = (l: Lever): number => (l.day !== null && l.day <= CLOCK.lastDay - SPARE_DAYS ? 0 : 1)
+  const inside = affordable
+    .filter((l) => l.word !== 'past')
+    .sort((x, y) => tight(x) - tight(y) || x.finish - y.finish)
+  const soonest = (x: Lever, y: Lever): number => (x.day ?? Infinity) - (y.day ?? Infinity) || x.finish - y.finish
+  const nearest = [...affordable].sort(soonest)[0] ?? null
   return { today, lever: inside[0] ?? null, closest: inside[0] ? null : nearest }
 }
 

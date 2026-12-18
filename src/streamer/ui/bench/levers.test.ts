@@ -6,15 +6,15 @@ import { buildTo } from '../../sim/systems/build'
 import { CLOCK } from '../../sim/systems/clock'
 import { act, goLive, newGame } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
-import { advice, cardLine, levers, setupOf, speedLine, termsLine } from './levers'
+import { SPARE_DAYS, advice, cardLine, leverLine, levers, setupOf, speedLine, termsLine } from './levers'
 import { forecast } from './pace'
 import { jobTime } from './view'
 
 /**
- * A careful player's bench (play-w3f): day `day`, one terminal in Regular, `made` points yesterday at `points` (no faster
- * than yesterday on the days before it, so yesterday is the pace), the money and a day's income of a first week.
+ * A careful player's bench (play-w3f): day `day`, one terminal in Regular, `made` points yesterday at `points` (no
+ * faster than yesterday on the days before it, so yesterday is the pace), the money and a day's income of a first week.
  */
-function careful(day: number, points: number, made: number, balance = 30_000): GameState {
+function careful(day: number, points: number, made: number, balance = 30_000, subs = 8_000): GameState {
   const s = newGame(3)
   buildTo(s, points)
   s.clock.day = day
@@ -23,7 +23,7 @@ function careful(day: number, points: number, made: number, balance = 30_000): G
   s.money.yesterday = {
     openBalance: balance - 6_000,
     closeBalance: balance,
-    income: { ...zero, subs: 8_000 } as typeof s.money.today.income,
+    income: { ...zero, subs } as typeof s.money.today.income,
     spent: { tokens: 2_000, gacha: 0, upgrades: 0 } as typeof s.money.today.spent,
     creditUsed: 0,
     donations: 0,
@@ -95,7 +95,47 @@ describe('the lever to pull when the pace is past the season', () => {
     expect(tip.closest).toBeNull()
   })
 
-  it('names the closest lever when none brings it inside alone, and none it cannot pay a day of', () => {
+  // verify-teach-w3g-r1: a careful player whose day 2 made about 200 points was sent, as the closest lever, to a
+  // $10,000 Swarm that left it past the season, while a second terminal and Fast together, both free, reached day
+  // 11 to 14.
+  it('names two levers together when no single one brings the forecast inside, and one button pulls both', () => {
+    const s = careful(3, 450, 200)
+    const all = levers(s, setupOf(s))!
+    for (const l of all.filter((x) => x.ids.length === 1)) expect(l.word, l.id).toBe('past')
+    const tip = advice(s, setupOf(s))!
+    expect(tip.lever?.ids).toEqual(['terminal', 'fast'])
+    expect(tip.lever!.word).not.toBe('past')
+    const line = /^Open a second terminal and turn on Fast: about day \d+, a point costs 1\.25×\.$/
+    expect(leverLine(tip.lever!)).toMatch(line)
+    expect(tip.lever!.act).toEqual([{ type: 'agents/open' }, { type: 'agents/fast', on: true }])
+    const from = setupOf(s)
+    act(s, ...tip.lever!.act)
+    expect(advice(s, from)!.today?.word).not.toBe('past')
+  })
+
+  it('never names a lever that adds nothing on top of the others it is named with', () => {
+    const s = careful(10, 1000, 100, 60_000)
+    for (const l of levers(s, setupOf(s))!)
+      for (const id of l.ids.filter(() => l.ids.length > 1)) {
+        const without = levers(s, setupOf(s))!.find((o) => o.id === l.ids.filter((x) => x !== id).join('+'))
+        if (without) expect(l.day ?? Infinity, `${l.id} without ${id}`).toBeLessThan(without.day ?? Infinity)
+      }
+  })
+
+  // verify-teach-w3g-r1: a second terminal said "about day 17" and "about day 19", and after one slow day the next
+  // bench read day 21. One stream day is a noisy sample, so a lever that only just reaches the line comes second.
+  it('puts a lever that leaves days to spare before one that only just reaches the season', () => {
+    const s = careful(3, 560, 280)
+    const all = levers(s, setupOf(s))!
+    const terminal = all.find((l) => l.id === 'terminal')!
+    expect(terminal.word).not.toBe('past')
+    expect(terminal.day!).toBeGreaterThan(CLOCK.lastDay - SPARE_DAYS)
+    const tip = advice(s, setupOf(s))!
+    expect(tip.lever!.day!).toBeLessThanOrEqual(CLOCK.lastDay - SPARE_DAYS)
+    expect(tip.lever!.finish).toBeGreaterThan(terminal.finish)
+  })
+
+  it('names the closest when nothing it can afford brings it inside, and nothing it cannot pay a day of', () => {
     const slow = careful(10, 1000, 100)
     const tip = advice(slow, setupOf(slow))!
     expect(tip.lever).toBeNull()
@@ -105,6 +145,18 @@ describe('the lever to pull when the pace is past the season', () => {
     const none = advice(broke, setupOf(broke))!
     expect(none.lever).toBeNull()
     expect(none.closest).toBeNull()
+  })
+
+  // Found while fixing verify-teach-w3g-r1: a careful player with $17,705 was sent to a $15,000 worker cap; the day's
+  // income arrives as the day goes, so the next day's jobs starved at $1 and it made 231 points.
+  it('names nothing whose price leaves less than half a day of its tokens in hand', () => {
+    const rich = careful(10, 1000, 100, 45_000, 40_000)
+    const tip = advice(rich, setupOf(rich))!
+    expect(tip.lever?.ids).toContain('cap')
+    const thin = careful(10, 1000, 100, tip.lever!.price + tip.lever!.daily / 2 - 1, 40_000)
+    const after = advice(thin, setupOf(thin))!
+    expect(after.lever?.ids ?? []).not.toContain('cap')
+    expect(after.closest?.ids ?? []).not.toContain('cap')
   })
 
   it('every lever it offers makes the forecast sooner than the desk as it stands', () => {
