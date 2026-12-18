@@ -1,6 +1,5 @@
 // Chat's written content holds to the owner's rules: rainbow names anyone can say, ids from the code that exists, the
 // guests named as the owner asked, and Say lines that fit the Say box.
-import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import * as content from '../../../content/chat'
 import {
@@ -43,6 +42,21 @@ const TALK = [
   'viewers', 'chatter', 'clip', 'clipped', 'content', 'vibes', 'cooking', 'locked', 'back', 'over', 'done', 'loading',
 ]
 
+/**
+ * The dictionary words a rainbow name may be made of. Every word here was looked up in Webster's Second, the word list
+ * macOS ships, where this check read it until 2026-12-18. The list is kept here because a test must give the same
+ * answer on every machine: Debian's `american-english` has no "turbo", so the same names failed there. To add a name,
+ * look its words up in a dictionary first, then add them here.
+ */
+const DICTIONARY = [
+  'anchor', 'badger', 'bagel', 'bandit', 'baron', 'biscuit', 'brass', 'bubble', 'cherry', 'club', 'coffee', 'cosmic',
+  'crispy', 'denim', 'dragon', 'falcon', 'farmer', 'fortress', 'gentle', 'ghost', 'goose', 'grumpy', 'hammer',
+  'hippo', 'jelly', 'kettle', 'lazy', 'lemon', 'llama', 'mango', 'maple', 'marble', 'midnight', 'monday', 'monk',
+  'moon', 'moose', 'muffin', 'noodle', 'orbit', 'panda', 'paper', 'penguin', 'pickle', 'pilot', 'pizza', 'pocket',
+  'quiet', 'royal', 'rusty', 'silver', 'sunday', 'teacup', 'thunder', 'tidal', 'tofu', 'tornado', 'turbo', 'turnip',
+  'velvet', 'waffle', 'walrus', 'wizard', 'wolf',
+]
+
 const words = (say: string): string[] => say.split(' ')
 
 describe('rainbow names', () => {
@@ -61,8 +75,8 @@ describe('rainbow names', () => {
     }
   })
 
-  it.skipIf(!existsSync('/usr/share/dict/words'))('use only words in the dictionary', () => {
-    const dict = new Set(readFileSync('/usr/share/dict/words', 'utf8').toLowerCase().split('\n'))
+  it('use only words in the dictionary', () => {
+    const dict = new Set(DICTIONARY)
     const missing = RAINBOW_VIEWERS.flatMap((v) => words(v.say)).filter((w) => !dict.has(w))
     expect(missing).toEqual([])
   })
