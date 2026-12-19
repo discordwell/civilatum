@@ -12,7 +12,7 @@ import { CHAT } from '../chat'
 import { CLOCK } from '../clock'
 import { GACHA } from '../gacha'
 import { startVisit } from '../guests'
-import { INBOX, deliver, replyOf } from './index'
+import { INBOX, deliver, inboxSystem, payAt, replyOf } from './index'
 import { SENSES } from '../senses'
 
 /** Deliver a mail now and open it. */
@@ -107,26 +107,48 @@ describe('mail arriving', () => {
 })
 
 // Regression (play-w3f): mail paid fixed sums, $2,000 to $25,000 a mail, more than half of a weak streamer's money and
-// a rounding error for a strong one. A sponsor, a payout, a sale or token credit pays its written sum scaled to the
-// viewers it came to, and its words name that sum.
-describe('mail pays in proportion to the channel', () => {
+// a rounding error for a strong one; build-money-w3g made them a straight line through the viewers. (user, 2026-12-19)
+// "also offers do scale based on stream size. nonlinearly, but they do scale." A sponsor, a payout, a sale or token
+// credit pays its written sum on a curve of the viewers it came to, and its words name that sum.
+describe('mail pays on a curve of the stream', () => {
   const at = (viewers: number, def: string): { s: GameState; id: number } => {
     const s = live()
     s.audience.viewers = viewers
     return { s, id: arrive(s, def) }
   }
+  const PAY = ['juicer-energy', 'titanbox', 'twitch-payout', 'merch-vibeslop', 'claude-creator-credit']
 
-  it('a channel with four times the viewers is paid four times the sum, for pay of every kind', () => {
-    for (const def of ['juicer-energy', 'twitch-payout', 'merch-vibeslop', 'claude-creator-credit']) {
-      const small = at(30_000, def)
-      const big = at(120_000, def)
-      expect(payOf(big.s, big.id), def).toBe(MAIL_BY_ID[def]!.amount)
-      expect(payOf(small.s, small.id), def).toBeCloseTo(payOf(big.s, big.id) / 4, -2)
+  it('pays the written sum at the reference size, and what the curve says elsewhere, for pay of every kind', () => {
+    for (const def of PAY) {
+      const amount = MAIL_BY_ID[def]!.amount!
+      const ref = at(INBOX.payViewers, def)
+      expect(payOf(ref.s, ref.id), def).toBe(amount)
+      for (const viewers of [2_000, 12_000, 50_000, 370_000]) {
+        const m = at(viewers, def)
+        expect(payOf(m.s, m.id), `${def} at ${viewers}`).toBe(payAt(amount, viewers))
+      }
     }
     const small = at(30_000, 'twitch-payout')
     act(small.s, { type: 'inbox/choose', id: small.id, choice: 0 })
     expect(small.s.money.today.income.payouts).toBe(payOf(small.s, small.id))
     expect(small.s.outbox.some((e) => e.type === 'inbox/arrived' && e.amount === payOf(small.s, small.id))).toBe(true)
+  })
+
+  it('rises with the viewers with no jump, and pays a big stream far more a viewer than a small one', () => {
+    for (const def of PAY) {
+      const amount = MAIL_BY_ID[def]!.amount!
+      let last = 0
+      for (let viewers = 500; viewers <= 400_000; viewers = Math.ceil(viewers * 1.01)) {
+        const pay = payAt(amount, viewers)
+        expect(pay, `${def} at ${viewers}`).toBeGreaterThanOrEqual(last)
+        if (last >= 100) expect(pay / last, `${def} at ${viewers}`).toBeLessThan(1.03)
+        last = pay
+      }
+      const perViewer = (viewers: number): number => payAt(amount, viewers) / viewers
+      expect(perViewer(370_000), def).toBeGreaterThan(3 * perViewer(12_000))
+      expect(perViewer(50_000), def).toBeGreaterThan(perViewer(12_000))
+      expect(payAt(amount, 2_000), def).toBeLessThan(amount / 50)
+    }
   })
 
   it('a deal pays the sum its mail named, and a scam takes what it says whatever the channel', () => {
@@ -147,8 +169,7 @@ describe('mail pays in proportion to the channel', () => {
     act(s, { type: 'clock/nextDay' })
     s.audience.viewers = 1 // as if the stream's last second had emptied the room
     deliver(s, 'twitch-payout', -1)
-    const pay = s.inbox.mail.at(-1)!.vars.pay
-    expect(pay / ((3200 * avg) / INBOX.payViewers)).toBeCloseTo(1, 1)
+    expect(s.inbox.mail.at(-1)!.vars.pay / payAt(3200, avg)).toBeCloseTo(1, 2)
   })
 })
 
@@ -427,6 +448,46 @@ describe('every mail has a clock', () => {
   })
 })
 
+// Regression (money-open-defects): Gridfall's "No Overlock on stream" was on offer while the broke line told the player
+// to put Overlock on stream. Overlock, the free game, is the way back from broke and from a channel far down.
+describe('the sponsor who wants Overlock off', () => {
+  const comes = (story: (s: GameState) => void): boolean => {
+    const s = newGame(3)
+    playStream(s)
+    nextDay(s)
+    s.money.balance = 50_000
+    story(s)
+    for (let i = 0; i < 100; i++) inboxSystem.onDayStart!(s)
+    return s.inbox.sent['gridfall-exclusive'] !== undefined
+  }
+
+  it('writes to a player who is fine, and not to one who is broke or far under the peak', () => {
+    expect(comes(() => {})).toBe(true)
+    expect(comes((s) => (s.money.balance = 0))).toBe(false)
+    expect(comes((s) => (s.audience.fans = s.inbox.peakFans * INBOX.farDown - 1))).toBe(false)
+    expect(comes((s) => (s.audience.fans = s.inbox.peakFans * INBOX.farDown + 1))).toBe(true)
+  })
+})
+
+// Regression (build-offers-w3i): the API invoice came the morning after a day whose agents spent nothing and read
+// "Your invoice: $0", "Most of it went between 9 and 11 PM".
+describe("yesterday's bill", () => {
+  it('comes only after a day that cost something', () => {
+    const named = MAILS.filter((d) => `${d.subject} ${d.body}`.includes('{spentYesterday}')).map((d) => d.id)
+    expect(named).toContain('api-invoice')
+    const mornings = (spent: number): string[] => {
+      const s = newGame(3)
+      playStream(s)
+      nextDay(s)
+      s.money.yesterday!.spent.tokens = spent
+      for (let i = 0; i < 100; i++) inboxSystem.onDayStart!(s) // a hundred mornings' mail after that day
+      return named.filter((id) => s.inbox.sent[id])
+    }
+    expect(mornings(0)).toEqual([])
+    expect(mornings(800)).toEqual(named)
+  })
+})
+
 // Regression (build-polish-w3d, item 4): the counter's letter summed every quiet past the "..." bubble, so a day of
 // short pauses brought "You were silent for 20 seconds" though no silence lasted 20 s and chat never asked; and a day
 // with one long silence named the day's total, not that silence.
@@ -460,5 +521,25 @@ describe("the counter's letter", () => {
     expect(s.senses.today.longestSilentSec).toBeLessThan(CHAT.silence.steps[0])
     nextDay(s)
     expect(letters(s)).toEqual([])
+  })
+
+  // Regression (build-hands-w3h): delivered in a stream's first seconds, the letter read the stream just begun and said
+  // "You were silent for 1 seconds". Its number is the last stream's, kept at that stream's end.
+  it("names the last stream's silence, never the one just begun, and comes only overnight", () => {
+    const s = live()
+    playSec(s, 30, talking)
+    playSec(s, 25)
+    playUntil(s, () => false, talking)
+    const longest = Math.round(s.senses.today.longestSilentSec)
+    nextDay(s)
+    const overnight = letters(s)
+    expect(overnight.map((m) => [m.at, m.vars.silentYesterday])).toEqual([[-1, longest]])
+    act(s, { type: 'stream/senses', mic: 'level', camera: false })
+    goLive(s)
+    playSec(s, 1.5)
+    deliver(s, 'fan-silence', s.clock.sec)
+    expect(letters(s).at(-1)!.vars.silentYesterday).toBe(longest)
+    playUntil(s, () => false, talking)
+    expect(letters(s).filter((m) => m.at >= 0)).toHaveLength(1) // the one delivered by hand: the game sent none live
   })
 })

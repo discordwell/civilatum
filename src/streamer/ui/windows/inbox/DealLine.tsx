@@ -2,7 +2,6 @@
 // inbox shows it under the mail it came from; the call layer shows it on the frame's edge, where the stream is.
 import { AD_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import type { DealSource } from '../../../content/mail'
-import { INBOX } from '../../../sim/systems/inbox'
 import { handsOnGame } from '../../../sim/systems/senses'
 import type { Deal } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
@@ -102,7 +101,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
         className={`sm-deal${live ? ' go' : ''}`}
         data-deal="adRead"
         onClick={live ? startAdRead : undefined}
-        title={live ? `Talk it for ${INBOX.adReadSec} s` : undefined}
+        title={live ? AD_TEXT.tip : undefined}
       >
         <span className="what">
           {compact ? def.from.name : `${def.from.name} ad read`} · {pays}

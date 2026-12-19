@@ -36,8 +36,8 @@ const changed = (): void => {
   for (const l of subs) l()
 }
 
-/** Show a toast. Any part of the game may call this. The oldest goes when a third arrives. */
-export function toast(t: ToastInput): void {
+/** Show a toast. Any part of the game may call this. The oldest goes when a third arrives. Returns its id. */
+export function toast(t: ToastInput): number {
   const one: Toast = {
     id: nextId++,
     title: t.title,
@@ -53,6 +53,14 @@ export function toast(t: ToastInput): void {
       toasts = toasts.filter((x) => x.id !== one.id)
       changed()
     }, TOAST_MS)
+  return one.id
+}
+
+/** Change the words of a toast still showing (a mail's toast drops "Alt 9 opens it" once a newer mail has the key). */
+export function revise(id: number, words: Partial<Pick<ToastInput, 'title' | 'detail'>>): void {
+  if (!toasts.some((x) => x.id === id)) return
+  toasts = toasts.map((x) => (x.id === id ? { ...x, ...words } : x))
+  changed()
 }
 
 /** Called for each toast as it shows (the audio engine chimes). Returns the unsubscribe. */

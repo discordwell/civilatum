@@ -1,7 +1,7 @@
 // What a deal's tag on the frame's edge tells the player: whose deal it is, and for a read that must smile, the smile.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { MAIL_BY_ID } from '../../../content/mail'
+import { MAILS, MAIL_BY_ID } from '../../../content/mail'
 import { createGame, dispatch, step } from '../../../sim/core'
 import { deliver } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
@@ -75,6 +75,30 @@ describe('the Say box during an ad read', () => {
     expect(read.kind === 'adRead' && read.reading && read.progress < 1).toBe(true)
     expect(s.senses.say.chars).toBe(0)
     expect(sayLine(s).text).toBe(slogan)
+  })
+
+  // Regression (play-first10): a typist typed MealPrompt's line in full and sent it, and the read stopped at 92% and
+  // was pulled: the read needed 5 s of talk and a slogan of 32 to 37 letters airs in 4.0 to 4.6 s.
+  it.each(MAILS.filter((m) => m.slogan).map((m) => m.id))('%s: its slogan typed once as the box shows it pays', (def) => {
+    const s = createGame(1)
+    dispatch(s, { type: 'stream/senses', mic: 'off', camera: false })
+    dispatch(s, { type: 'clock/goLive' })
+    deliver(s, def, s.clock.sec)
+    const m = s.inbox.mail.at(-1)!
+    dispatch(s, { type: 'inbox/open', id: m.id })
+    dispatch(s, { type: 'inbox/type', keys: 30 })
+    dispatch(s, { type: 'inbox/choose', id: m.id, choice: MAIL_BY_ID[def]!.choices.findIndex((c) => c.verb === 'respond') })
+    loadState(s)
+    dispatch(s, { type: 'desk/focus', pane: 'chat' })
+    startAdRead()
+    if (MAIL_BY_ID[def]!.choices.some((c) => c.effects.some((e) => e.do === 'adRead' && e.mustLookHappy)))
+      dispatch(s, { type: 'stream/emote', expr: 'happy' }) // = : a read that must smile is typed grinning
+    const shown = sayLine(s).text
+    expect(shown).toBe(MAIL_BY_ID[def]!.slogan)
+    for (const key of [...shown, 'Enter']) for (const a of sayKey(key, s) ?? []) dispatch(s, a)
+    for (let t = 0; t < 8 / TICK_SEC; t++) step(s, TICK_SEC)
+    expect(s.inbox.deals).toEqual([])
+    expect(s.money.today.income.sponsors).toBe(m.vars.pay)
   })
 })
 

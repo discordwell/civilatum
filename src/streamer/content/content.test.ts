@@ -4,16 +4,21 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { GUESTS, GUEST_PARTS, INBOX_TEXT, MAILS, MAIL_VARS, ROSTER, VISIT_TEXT } from './mail'
 import { DEAD_ENDINGS, SEASON_ENDINGS, TURN_LINES, UPGRADE_TEXT, WON_ENDINGS } from './screens'
-import { INBOX } from '../sim/systems/inbox/tuning'
+import { INBOX, scales } from '../sim/systems/inbox'
 
 const words = (t: string): number => t.split(/\s+/).filter(Boolean).length
+
+// (user, 2026-12-19) The owner's sentence, word for word, his spelling of "millenials" included.
+const OWNER_PITCH = 'but you still have some name recognition with millenials and we\'d like to do a shoot with you using '
+  + 'some of our products like bathtub stability bars and large button phones'
 const dollars = (n: number): string => `$${Math.abs(n).toLocaleString('en-US')}`
 
 describe('the mail', () => {
-  it('keeps to its budgets: subject 48 characters, body 40 words, reply 60 characters', () => {
+  // The washed streamer's first mail carries the owner's sentence (31 words) and her voice around it.
+  it('keeps to its budgets: subject 48 characters, body 40 words (50 with the owner\'s sentence), reply 60', () => {
     for (const m of MAILS) {
       expect(m.subject.length, m.id).toBeLessThanOrEqual(48)
-      expect(words(m.body), m.id).toBeLessThanOrEqual(40)
+      expect(words(m.body), m.id).toBeLessThanOrEqual(m.body.includes(OWNER_PITCH) ? 50 : 40)
       for (const c of m.choices) expect((c.reply ?? '').length, m.id).toBeLessThanOrEqual(60)
     }
   })
@@ -35,7 +40,7 @@ describe('the mail', () => {
       for (const c of m.choices)
         for (const e of c.effects) {
           const sum = e.do === 'money' || e.do === 'credit' ? e.amount : 'pays' in e ? e.pays : null
-          const scaled = sum !== null && sum > 0 && INBOX.payKinds.includes(m.kind)
+          const scaled = sum !== null && sum > 0 && scales(m)
           if (scaled) expect(sum, `${m.id}: the sum {pay} names`).toBe(m.amount)
           if (sum !== null) expect(c.does, `${m.id}: ${c.label}`).toContain(scaled ? '{pay}' : dollars(sum))
           if (e.do === 'guests') expect(c.does).toContain(dollars(e.credit))
@@ -44,8 +49,7 @@ describe('the mail', () => {
     for (const m of MAILS) {
       const words = [m.subject, m.body, ...m.choices.map((c) => c.does)].join(' ')
       if (words.includes('{pay}')) expect(INBOX.payKinds, m.id).toContain(m.kind)
-      const scaled = INBOX.payKinds.includes(m.kind) && m.amount !== undefined
-      if (scaled) expect(words, m.id).not.toContain(dollars(m.amount!))
+      if (scales(m)) expect(words, m.id).not.toContain(dollars(m.amount!))
     }
   })
 
@@ -80,6 +84,36 @@ describe('the mail', () => {
   it('presents no guest\'s post as mail after the visit', () => {
     for (const m of MAILS.filter((x) => x.trigger === 'guestsLeft'))
       expect(Object.keys(GUESTS)).not.toContain(m.from.name)
+  })
+
+  // (user, 2026-12-19) "let's not have a time limit or fail state": no mail threatens what no longer exists.
+  it('speaks of no season, no last day and no lost run', () => {
+    for (const m of MAILS) {
+      const text = [m.subject, m.body, ...m.choices.map((c) => `${c.does} ${c.reply ?? ''}`)].join(' ')
+      expect(text, m.id).not.toMatch(/season|last day|day 20|lose the run|lost the run|game over|fail/i)
+    }
+  })
+})
+
+// (user, 2026-12-19) "maybe there's even, like, some emails from a clearly gen z marketing chick at  who straight up
+// calls you a washed streamer", "this is more of an easter egg for someone who intentionally fucks the game up".
+describe("the washed streamer's mail", () => {
+  const washed = MAILS.filter((m) => m.trigger === 'washed')
+
+  it('carries the owner\'s sentence word for word, and calls the player a washed streamer outright', () => {
+    expect(washed.length).toBeGreaterThanOrEqual(1)
+    expect(washed[0]!.body).toContain(OWNER_PITCH)
+    expect(`${washed[0]!.subject} ${washed[0]!.body}`).toMatch(/washed streamer/)
+  })
+
+  it('comes from one made-up sender at a made-up company, and pays a flat fee off the curve', () => {
+    for (const m of washed) {
+      expect(m.from, m.id).toEqual(washed[0]!.from)
+      expect(m.from.address, m.id).toMatch(/\.example$/)
+      expect(scales(m), m.id).toBe(false)
+      const paid = m.choices.flatMap((c) => c.effects).filter((e) => e.do === 'money')
+      for (const e of paid) expect(e.do === 'money' && e.amount > 0 && e.amount <= 500, m.id).toBe(true)
+    }
   })
 })
 
