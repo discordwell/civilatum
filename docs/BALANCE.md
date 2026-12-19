@@ -1291,60 +1291,77 @@ talks through the Say box, and calls out with T while a playtest or Overlock has
 
 ### Results
 
-The code of `streamer/rules` (2026-12-19, `build-rules-w3i`, commit c9ee677). The six profiles that code
-played seeds 1001 to 1016 with the script's cap at 40 days, and `brute` and the three that never publish played seeds
-1001 to 1008 with the cap at 60. "Published" is the day of publishing, with the number of seeds in brackets. "Bound"
-counts the days from day 2 until it published on which money held the build back for at least a quarter of the stream,
-of all those days; "Waited" the days of those on which a job waited for money or a start was refused. "Left" is the
-money in hand at the win in days of the run's mean daily income, "At 10,000" the same the tick its build had every
-point, and "Tail" the live seconds from that tick to publishing (the median of each). "Mail" is the range of mail's
-share of a run's income. The money and the fans are medians over the runs. "Earned" leaves out Gacha Gamblor's
-payouts, and "Tokens" includes gifted credit.
+The code of `streamer/rules` (2026-12-19, `fix-rules-w3i-r1`, commit b71cbf2: the rules unit with the offers unit's
+mail curve merged in, and the best buying prompt caching after the Swarm). The six profiles that code played seeds 1001
+to 1016 with the script's cap at 40 days, and `brute` and the three that never publish played seeds 1001 to 1008 with
+the cap at 60. "Published" is the day of publishing, with the number of seeds in brackets. "Bound" counts the days from
+day 2 until it published on which money held the build back for at least a quarter of the stream, of all those days;
+"Waited" the days of those on which a job waited for money or a start was refused. "Left" is the money in hand at the
+win in days of the run's mean daily income, "At 10,000" the same the tick its build had every point, and "Tail" the
+live seconds from that tick to publishing (the median of each). "Mail" is the range of mail's share of a run's income.
+The money and the fans are medians over the runs. "Earned" leaves out Gacha Gamblor's payouts, and "Tokens" includes
+gifted credit.
 
 | Profile | Outcomes | Published | Bound | Waited | Left | At 10,000 | Tail | Mail | Guest events a run | Earned | Tokens | Fans at the end |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `best` | 11 early, 5 on time | day 6 (11), day 7 (5) | 26 of 69 | 9 of 69 | 1.6 | 0.2 | 295 s | 9-16% | 2 | $639k | $384k | 159k |
-| `expert` | 16 on time | day 7 (16) | 23 of 80 | 4 of 80 | 1.6 | 0.6 | 404 s | 9-16% | 2 | $647k | $349k | 155k |
-| `keys` | 16 on time | day 8 (3), day 9 (12), day 10 (1) | 57 of 110 | 23 of 110 | 1.8 | 0.2 | 316 s | 11-19% | 2 or 3 | $605k | $403k | 147k |
-| `average` | 16 late | day 12 (2), day 13 (8), day 14 (5), day 15 (1) | 70 of 181 | 39 of 181 | 1.9 | 0.4 | 297 s | 14-23% | 4 or 5 | $496k | $370k | 113k |
-| `careful` | 16 late | day 12 (1), day 13 (9), day 14 (5), day 15 (1) | 66 of 182 | 14 of 182 | 2.3 | 0.5 | 289 s | 14-22% | 4 or 5 | $512k | $362k | 116k |
-| `weak` | 16 late | day 18 (3), day 19 (10), day 20 (2), day 21 (1) | 173 of 273 | 265 of 273 | 2.4 | 0.4 | 328 s | 23-34% | 8 to 10 | $285k | $320k | 76k |
-| `brute` | 8 late | day 28 (3), day 29 (5) | 0 of 213 | 0 of 213 | 28.1 | 26.8 | 318 s | 10-13% | 11 | $6.52M | $271k | 250k |
-| `nocode` | 8 still playing on day 60 | - | - | - | - | - | - | 9-12% | 29 | $19.56M | $0 | 250k |
+| `best` | 15 early, 1 on time | day 6 (15), day 7 (1) | 17 of 65 | 0 of 65 | 1.6 | 0.1 | 278 s | 14-23% | 2 | $648k | $345k | 155k |
+| `expert` | 14 on time, 2 early | day 6 (2), day 7 (14) | 15 of 78 | 4 of 78 | 1.3 | 0.7 | 314 s | 14-22% | 2 | $630k | $348k | 152k |
+| `keys` | 16 on time | day 8 (5), day 9 (11) | 49 of 107 | 17 of 107 | 1.9 | 0.1 | 264 s | 15-30% | 2 or 3 | $635k | $429k | 151k |
+| `average` | 16 late | day 12 (6), day 13 (6), day 14 (3), day 15 (1) | 80 of 175 | 54 of 175 | 2.0 | 0.3 | 265 s | 15-24% | 4 or 5 | $489k | $376k | 111k |
+| `careful` | 16 late | day 13 (11), day 14 (4), day 15 (1) | 60 of 182 | 16 of 182 | 2.7 | 0.4 | 351 s | 16-26% | 4 or 5 | $524k | $365k | 116k |
+| `weak` | 16 late | day 17 (1), day 18 (2), day 19 (4), day 20 (7), day 21 (2) | 154 of 279 | 264 of 279 | 2.0 | 0.7 | 351 s | 21-31% | 8 to 10 | $284k | $317k | 75k |
+| `brute` | 8 late | day 29 (7), day 30 (1) | 0 of 217 | 0 of 217 | 28.3 | 26.7 | 402 s | 19-26% | 11 or 12 | $7.47M | $272k | 250k |
+| `nocode` | 8 still playing on day 60 | - | - | - | - | - | - | 21-26% | 29 | $22.36M | $0 | 250k |
 | `silent` | 8 still playing on day 60 | - | - | - | - | - | - | 0% | 0 | $4k | $16k | 2k |
 | `absent` | 8 still playing on day 60, 59 dead streams each | - | - | - | - | - | - | 0% | 0 | $3k | $0 | 2k |
 
 What the table shows:
 
 - Money binds a run's first building days and lets go late. No profile keeps income in hand live: past a floor of ten
-  of the machine's balls, a bot keeps only the price of the next thing it wants on the bench, and steps up to fast mode
-  or its biggest swarm whenever its money carries the step for 30 s (`CARRY_SEC`). Counting only money that is not
-  there, it held back the keys player on 11 of 16 day 2s and 10 of 16 day 4s, the average on 15 and 12, the expert on
-  8 and 9 and the best on 9 and 1. A guest's day (day 3 for every profile that codes: the rush, the credit) is held
-  back on at most one seed in 16. Later, the income of a growing channel outgrows what the bot's hands and terminals
-  can spend, and money holds it back on 19% (expert) to 71% (best) of days 5 on. In all, 26 of 69 building days for
-  the best, 23 of 80 for the expert, 57 of 110 for the keys player and 70 of 181 for the average one. The count
-  fix-money-w3g-r1 printed (40 of 74 for the expert, 113 of 169 for the average) kept fast mode back for one more
-  biggest swarm than a free terminal could start, money that was there.
-- A job waiting for money, or a start refused, is most common on the average player's day 2 (11 of 16 seeds, a mean
-  100 s waited) and day 4 (7 of 16). The keys player meets one on 23 of its 110 building days, the expert on 4 of 80.
+  of the machine's balls, a bot keeps only what its next purchase on the bench needs (the price and 20 s of income),
+  and steps up to fast mode or its biggest swarm whenever its money carries the step for 30 s (`CARRY_SEC`). Counting
+  only money that is not there, it held back the keys player on 12 of 16 day 2s and 10 of 16 day 4s, the average on
+  16 and 11, the expert on 6 and 2 and the best on 7 and 0. A guest's day (day 3 for every profile that codes: the
+  rush, the credit) is held back on at most two seeds in 16. Later, the income of a growing channel outgrows what the
+  bot's hands and terminals can spend, and money holds it back on 23% (expert) to 59% (best) of days 5 on. In all, 17
+  of 65 building days for the best, 15 of 78 for the expert, 49 of 107 for the keys player and 80 of 175 for the
+  average one. On seeds 1201 to 1216 the same code held back the expert on 28 of 80 (35%), the keys player on 49% and
+  the average on 47%, where the main line before this unit (7dadefc) held them on 25%, 42% and 42%, and the money
+  verifier measured 28%, 50% and 42% (`verify-money-w3g-r3`). The count fix-money-w3g-r1 printed (40 of 74 for the
+  expert, 113 of 169 for the average) kept fast mode back for one more biggest swarm than a free terminal could
+  start, money that was there.
+- A job waiting for money, or a start refused, is most common on the average player's day 2 (16 of 16 seeds, a mean
+  80 s waited) and day 4 (9 of 16). The keys player meets one on 17 of its 107 building days, the expert on 4 of 78.
   The weak streamer, which codes in fast mode with its biggest swarm whatever its money says, waits or is refused on
-  265 of 273.
-- Where the money goes at the end: at the tick its build has every point, a run holds 0.2 to 0.6 days of its mean
-  income. What it holds at the win, 1.6 to 2.4 such days, is earned after that, in the tail of playtests that stamps
-  the last features (a median of 289 to 404 live seconds), which money does not speed, on its last and richest day.
+  264 of 279.
+- Where the money goes at the end: at the tick its build has every point, a run holds 0.1 to 0.7 days of its mean
+  income. What it holds at the win, 1.3 to 2.7 such days, is earned after that, in the tail of playtests that stamps
+  the last features (a median of 264 to 351 live seconds), which money does not speed, on its last and richest day.
 - The pace follows how well a run streams and how it plays. The best and the expert stream alike; the expert swaps
-  between talking and typing and steers its agents as the keys player does, and publishes on day 7 on all 16 seeds.
-  The best publishes on day 6 on 11 of 16 and on day 7 on the other 5. The keys player publishes on days 8 to 10, the
-  average one, who streams worse and codes in one terminal, on days 12 to 15. On the same seed and day, of two
-  profiles whose streams held chat 5 or more points apart, the better stream earned more on 99.5% of 866 such pairs of
-  days and built more on 90.2% (`.drafts/streamer/notes/build-rules-w3i/sameday.py`; 99.7% and 92.9% on the code
-  before).
-- What a player earns comes from the audience: mail is at most 34% of any profile's income, the weak streamer's.
-- The weak streamer is short of money on nearly every day and publishes on days 18 to 21, on all 16 seeds: guests come
+  between talking and typing and steers its agents as the keys player does, and publishes on day 7 on 14 of 16 seeds
+  and late on day 6 on 2 (on the main line before this unit, on 4). The best publishes on day 6 on 15 of 16 and on
+  day 7 on the other: over seeds 7 to 14, 1001 to 1016, 1201 to 1216 and 1301 to 1372 it was Early on 106 of 112, and
+  never later than day 7 (`.drafts/streamer/notes/fix-rules-w3i-r1/proto.ts`). Before it bought prompt caching right
+  after the Swarm, it was Early on 28 of seeds 1301 to 1340. The keys player publishes on days 8 and 9, the average
+  one, who streams worse and codes in one terminal, on days 12 to 15.
+- On the same seed and day, of two profiles whose streams held chat 5 or more points apart, the better stream earned
+  more on 99.1% of 1,326 such pairs of days and built more on 89.1% (on seeds 1201 to 1216, 99.3% and 89.9%; the main
+  line before this unit, 99.3% and 88.1%; `.drafts/streamer/notes/verify-rules-w3i-r1/analyse.py`). Of the 144 pairs
+  where it built less, 129 were a guest's day, 86 of them with the guest on the worse stream's side only: the guest
+  meter fills faster for a run further behind, so the weak player meets one every second day and its rush carries
+  that day. On days with no guest on either side the better stream built more on 97.7%. And 138 of the 144 ended the
+  day with more money in hand than the worse one, or had spent more that morning on the bench: the money was there,
+  kept for or spent on the next purchase (`.drafts/streamer/notes/fix-rules-w3i-r1/sameday2.py`). From the same bench,
+  with only the stream changed (talk 0.45, no grin, reacting and answering 0.4: `stream.ts` of verify-money-w3g-r3, on
+  days 2, 4 and 5 of seeds 1201 to 1208), the better stream built more on 24 of 24 for the keys player (1.45 times the
+  points), 19 of 24 for the average one (1.31) and 12 of 24 for the careful one (1.11); main 7dadefc: 22, 19 and 14.
+  The careful player codes in one terminal with one keyboard for its Say lines and its prompts, so a stream that talks
+  less types more: its hands, not its money, bind those days.
+- What a player earns comes from the audience: mail is at most 31% of any profile's income, the weak streamer's.
+- The weak streamer is short of money on nearly every day and publishes on days 17 to 21, on all 16 seeds: guests come
   to it every second day, and their credit and rush carry it. Nothing ends its run first, the owner's call of
   2026-12-19 ("What it aims at").
-- A player who buys nothing and changes nothing publishes on day 28 or 29, on all 8 seeds (`brute`): the keys player's
+- A player who buys nothing and changes nothing publishes on day 29 or 30, on all 8 seeds (`brute`): the keys player's
   stream and hands, day 1's one terminal and its COOK IT harness in Regular mode, and nothing from the bench. Money
   never holds it back, as it spends only what one COOK IT job at a time costs; its channel grows to the cap of fans
   and it ends with 28 days of income in hand. What sets its pace is one terminal, a feature at a time, and the
@@ -1356,7 +1373,7 @@ What the table shows:
 - Every profile that codes meets its first guest on day 3. The best and the expert then meet one every third day,
   the keys and average players about as often, `brute` about every two and a half days, and the weak player and the
   one who never codes every second day.
-- A player who never codes builds the biggest channel: fans at the cap, about 470k viewers at the peak and $19.6M
+- A player who never codes builds the biggest channel: fans at the cap, about 470k viewers at the peak and $22.4M
   earned in 60 days. It never publishes, and on day 60 it is still playing.
 - Silence never ends a stream: `silent` lives through every day, its fans fall to the floor (`AUDIENCE.fanFloor`) and
   stay there, and on day 60 it is still playing. An empty frame's streams die from day 2, each one costs a fifth of the
@@ -1389,7 +1406,7 @@ you do have to play deadwatch to build up a critical audience again. but you can
 
 From the floor, broke (fixture `floored`: the absent streamer's channel on its next bench with $0), with the keys
 player's stream and Overlock on stream all day, the days to the critical audience on seeds 1001 to 1008
-(`.drafts/streamer/notes/build-rules-w3i/recover.ts`):
+(`.drafts/streamer/notes/build-rules-w3i/recover.ts`; every row the same again on commit b71cbf2, `fix-rules-w3i-r1`):
 
 | Overlock played | Interest | Days to 31,973 fans | Fans each night (seed 1001) |
 |---|---|---|---|
@@ -1418,11 +1435,15 @@ three runs of three days each lived to midnight every day, and every night close
 | 9 | 2,003 to 2,573; 2,588 to 3,852; 3,869 to 5,382 | 26 to 29 | $166, $937, $1,324 |
 
 Such a hand kills about a third of what the novice bot kills and keeps chat at the edge of bored (interest 22 to 29,
-against the novice bot's 44 to 48), so it climbs slower than any row above; the square root in the comeback is what
-lets it climb at all. Headless Chrome draws the desk at 7 to 13 frames a second with the windows' blur on, so the
-driver takes the blur off (38 to 61 frames). This unit's first hand runs, which died, played Overlock at 10 frames,
-clicked the facecam, which sits over Overlock's corner and takes its keys, and never started the next round. The
-fakes keep the real microphone, the on-device speech engine and the camera's face reading out of this check.
+against the novice bot's 44 to 48), so it climbs slower than any row above; the square root in the comeback is what lets
+it climb at all. The verifier's own hand (`verify-rules-w3i-r1`, seeds 1201 to 1203) lived to midnight on all nine days
+and closed each night higher, from 2,003 fans to 4,117, 5,944 and 5,951 in three days. Nobody has yet played by hand
+from the floor all the way to the critical audience; the bot's rows above put it at three days for a hand that holds
+chat as well as its casual aim, and seven for its novice aim with a person's chat habits. Headless Chrome draws the desk
+at 7 to 13 frames a second with the windows' blur on, so the driver takes the blur off (38 to 61 frames). This unit's
+first hand runs, which died, played Overlock at 10 frames, clicked the facecam, which sits over Overlock's corner and
+takes its keys, and never started the next round. The fakes keep the real microphone, the on-device speech engine and
+the camera's face reading out of this check.
 
 From the verifier's saves of seed 841 (`verify-money-w3g-r3`, stamped with this build's save shape), a day of Overlock
 by the same hand lived to midnight with money in hand each time: day 4, broke with two fast jobs on hold, went from
@@ -1657,8 +1678,8 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   stop (the best on 5 of 8; 4 before). The best's take-off is not carried by mail: 12-23% of its income on its last
   three days, a mean of 18% (8-13% and 11% before). The paces hold: the best publishes on day 6 on 7 seeds of 8 (6
   before), the expert on day 7 on all 8, the keys player on days 8 to 10 (8 and 9 before), the average on days 13 and
-  14 (12 to 14), the careful on days 12 to 15 (13 and 14) and the weak streamer on days 19 and 20, with one run unpublished
-  at the 20-day cap (days 18 to 20 and one unpublished before).
+  14 (12 to 14), the careful on days 12 to 15 (13 and 14) and the weak streamer on days 19 and 20, with one run
+  unpublished at the 20-day cap (days 18 to 20 and one unpublished before).
 - **The washed streamer** (2026-12-19, `build-offers-w3i`). (user, 2026-12-19) "this is more of an easter egg for
   someone who intentionally fucks the game up". Three mails from a made-up brand, each once a run, in order, each for
   a flat $250 off the curve. The first comes the morning a channel that once closed a stream with
@@ -1669,6 +1690,16 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   brute-force one (the average player who never shops and never changes a lever) had no dead stream and no washed
   mail. A player who grows the channel for 3, 4 or 6 days and then lets every stream die got all three on every seed,
   from day 27 to 30 on this code and from day 9 to 12 with a dead-stream cost of a fifth of the fans.
+- **The best buys prompt caching first** (2026-12-19, `fix-rules-w3i-r1`). With the rules and offers units together,
+  the best published Early on 28 of seeds 1301 to 1340 and on 3 of `bot.test.ts`'s seeds 7 to 11: the stamps of its
+  last build ran a playtest past day 6's midnight, after money held its days 4 and 5 back (held for 70 to 98% of
+  those streams). Its list put prompt caching (a quarter off every token, $25,000) after workers16 and the Tester, so
+  it never owned it before it published. Right after the Swarm, it is Early on 106 of 112 seeds (7 to 14, 1001 to
+  1016, 1201 to 1216, 1301 to 1372) and never later than day 7; after workers8, on 34 of 40. No price or income
+  changed. `bot.test.ts`'s pace test now asks each run for the direction (money held it back on some building day; the
+  weak player is refused and held back on most) and keeps the quarter-of-a-stream share for the pool: the expert's
+  seed 1 had no day held a quarter of its stream (19%, 20% and 18% on days 2, 4 and 5), and on seeds 1201 to 1216
+  three expert runs of the main line before had none either.
 
 ### Balance tests
 
@@ -1677,12 +1708,12 @@ seed. Assert a magnitude on the mean over a pool of seeds, with the bound outsid
 `src/streamer/builds/camera.test.ts` is one: it checks every tick of every seed, and it bounds the mean of each seed's
 longest blocked run. So are the guest gifts' check in `sim/systems/guests/intent.test.ts` (the mean of eight seeds,
 where its pools ran 178 to 211 points against a bound of 100) and the pace test in `sim/bot.test.ts`, which asks money
-to hold back the expert, keys and average players on some day of every run and on more than 15% of their days
-together (on its seeds, 3 of 10, 5 of 14 and 16 of 35). The way back is checked the same way: `sim/recover.test.ts`
-asks every climb from the floor to live each day, close higher each night and get there, with the skilled hand ahead
-of the casual one each night, on every seed, and bounds the days only on the mean of four seeds (casual 2 to 4, where
-each seed took 3; novice at most 8, where each took 4 or 5). `sim/systems/money/money.test.ts` bounds the critical
-audience's income on the mean of eight seeds (within 15% of one agent's price), and its direction on each.
-`sim/brute.test.ts` asks the brute-force player to publish on two seeds with day 1's desk unchanged every day, and
-`sim/longrun.test.ts` plays runs that never publish to day 45 and day 60, asks that nothing ends them, and bills and
-builds on day 120 by day 6's rules.
+to hold back the expert, keys and average players for some of the stream on some day of every run, and for a quarter of
+the stream on more than 15% of their days together (on its seeds, 2 of 10, 6 of 15 and 13 of 32 on commit b71cbf2). The
+way back is checked the same way: `sim/recover.test.ts` asks every climb from the floor to live each day, close higher
+each night and get there, with the skilled hand ahead of the casual one each night, on every seed, and bounds the days
+only on the mean of four seeds (casual 2 to 4, where each seed took 3; novice at most 8, where each took 4 or 5).
+`sim/systems/money/money.test.ts` bounds the critical audience's income on the mean of eight seeds (within 15% of one
+agent's price), and its direction on each. `sim/brute.test.ts` asks the brute-force player to publish on two seeds with
+day 1's desk unchanged every day, and `sim/longrun.test.ts` plays runs that never publish to day 45 and day 60, asks
+that nothing ends them, and bills and builds on day 120 by day 6's rules.

@@ -95,8 +95,8 @@ streams in a row end nothing. Each dead stream costs a fifth of the channel's fa
 down to a floor of 2,000 (`AUDIENCE.fanFloor`), and money is not fined. The way back is Overlock, which is free: played
 well enough that chat is not bored, a stream under the 40,000 fans a channel starts with wins fans back. From the floor
 the bot's keys player, with its casual aim, reaches the critical audience (about 32,000 fans, where an ordinary
-stream's income pays one agent again) in three days. A hand in Chrome that kept chat just past bored climbed from 2,000
-fans to between 4,100 and 6,000 in three days: the better chat is held, the faster the climb.
+stream's income pays one agent again) in three days. Hands in Chrome that kept chat just past bored climbed from 2,000
+fans to between 3,700 and 6,000 in three days: the better chat is held, the faster the climb.
 
 The best score is kept for each class of senses you played with: keys only, microphone, or microphone and camera.
 
