@@ -89,3 +89,52 @@ describe('the lever the bench names, taken', () => {
     expect(mean).toBeLessThanOrEqual(5)
   })
 })
+
+// verify-screens-w3i-r2: a careful player who buys nothing (the owner's player who "didn't realize the uprade menu
+// existed", user 2026-12-19) was told on day 2's bench that a free second terminal needed $10,532 in hand, $5,451 short
+// (seed 1302, with $5,081), on 8 of 15 such benches; opened anyway, it came sooner on 15 of 16 and never waited for
+// money on 14. The bench asked for half a day of tokens in hand, which the day's own income pays as it comes.
+describe('a second terminal, on day 2\'s bench of a player who buys nothing', () => {
+  interface Bench {
+    where: string
+    named: 'lever' | 'wanting' | null // what the bench calls the second terminal
+    taken: number
+    not: number
+    held: number // seconds a job waited for money, the terminal taken
+  }
+  let benches: Bench[] = []
+  beforeAll(() => {
+    benches = [1301, 1302, 1303, 1304, 1305, 1306, 1307, 1308, 1309, 1310, 1311, 1312].flatMap((seed): Bench[] => {
+      const s = createGame(seed)
+      playDay(s, makeBot(FOLLOWS, seed))
+      if (s.clock.phase !== 'summary') return []
+      dispatch(s, { type: 'clock/nextDay' })
+      const tip = advice(s, setupOf(s))
+      const l = tip?.lever ?? tip?.wanting?.lever
+      if (l?.id !== 'terminal') return []
+      let held = 0
+      const t = structuredClone(s)
+      take(t, l)
+      playDay(t, makeBot(FOLLOWS, seed * 100 + 2), (x) => {
+        if (x.agents.terminals.some((term) => term.job?.wait === 'money')) held += 0.1
+      })
+      const not = nextDay(s, seed * 100 + 2, null)
+      if (t.clock.phase !== 'summary' || !not) return []
+      dispatch(t, { type: 'clock/nextDay' })
+      const taken = forecast(t)?.day
+      if (!taken) return []
+      return [{ where: `seed ${seed}`, named: tip?.lever ? 'lever' : 'wanting', taken, not, held }]
+    })
+  }, 600_000)
+
+  it('names it as the lever to pull where, opened, it comes sooner and never waits for money', () => {
+    const good = benches.filter((b) => b.taken < b.not && b.held < 1)
+    expect(good.length).toBeGreaterThanOrEqual(6)
+    const called = good.filter((b) => b.named === 'lever')
+    expect(called.length / good.length, JSON.stringify(good)).toBeGreaterThanOrEqual(0.75)
+  })
+
+  it('named as the lever, it comes sooner than the same day without it, on every seed', () => {
+    for (const b of benches.filter((x) => x.named === 'lever')) expect(b.taken, JSON.stringify(b)).toBeLessThan(b.not)
+  })
+})

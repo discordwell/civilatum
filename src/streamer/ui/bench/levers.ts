@@ -289,20 +289,33 @@ export interface Advice {
   maxed: boolean
 }
 
+/** The share of a day's tokens a lever needs in hand at the open (needOf): with a price, and free. */
+const START = { priced: 1 / 2, free: 1 / 8 }
+
 /**
- * The money a lever needs in hand to run, by the bench's rule: its price and half a day of its tokens within the
- * balance (the day's income comes in as the day goes, and a job the money cannot start waits: verify-teach-w3g-r1 sent
- * a careful player with $17,705 to a $15,000 worker cap, and the next day's jobs starved at $1), and a day of its tokens
- * within what is left and a day's income. A day of its tokens is the run's pace, sped up by what the lever does to each
- * job, at its price a point (Lever.daily): the money has to pay for the points the desk makes now before a lever can
- * add any. Measured (fix-screens-w3i-r1, measure.ts): a day at the run's pace on the bench's desk costs about what the
- * day then bills (1.06x, the median of 422 bot days), while a second terminal took 0.2x to 1.1x more money, not the 2x
- * its speed would bill, since one pair of hands types for both. Billed at its own speed (verify-screens-w3i-r1), the
- * rule told 28 of 30 new players on day 1's night that a free second terminal needed thousands more than they had,
- * when 83 of 125 who opened it anyway never waited for money. Where the money cannot pay the run's own pace (a stream
- * that died with $196 left), no lever can add speed, and none is called affordable.
+ * The money a lever needs in hand to run, by the bench's rule: a day of its tokens within the money and a day's income,
+ * its price on top, and in hand at the open enough of the day's tokens to carry its start, when the jobs bill before
+ * the income has come in. A day of its tokens is the run's pace, sped up by what the lever does to each job, at its
+ * price a point (Lever.daily): the money has to pay for the points the desk makes now before a lever can add any.
+ * Measured (fix-screens-w3i-r1, measure.ts): a day at the run's pace on the bench's desk costs about what the day then
+ * bills (1.06x, the median of 422 bot days), while a second terminal took 0.2x to 1.1x more money, not the 2x its speed
+ * would bill, since one pair of hands types for both. Where the money cannot pay the run's own pace (a stream that died
+ * with $196 left), no lever can add speed, and none is called affordable.
+ *
+ * The start of the day: a lever with a price is paid from the money in hand at the open, and keeps half a day of its
+ * tokens beside it (verify-teach-w3g-r1 sent a careful player with $17,705 to a $15,000 worker cap, and the next day's
+ * jobs starved at $1). A free lever leaves the money in hand as it is, and keeps an eighth (START). verify-screens-w3i-r2:
+ * at half a day, the bench told careful players who buy nothing, on 8 of 15 day 1 nights, that a free second terminal
+ * was $5,451 short (seed 1302: $10,532 in hand for a day billed $21,064, with $5,081 and a stream that made $18,212),
+ * while opened anyway it came sooner on 15 of 16 such benches and waited 0 s for money on 14. Measured
+ * (fix-screens-w3i-r2, bill.ts, Late benches of careful and average players who buy nothing, seeds 1301-1330): what
+ * the start of a day takes in hand beyond the day's tokens less its income is 0.2% of the day's tokens on the median,
+ * 12.5% at the 90th percentile and 28% at most (582 days that never waited for money), of a day that bills about 0.8x
+ * Lever.daily; at an eighth, a second terminal is called affordable on 279 of 300 benches, and taken it came sooner on
+ * 272 and never waited for money on 271.
  */
-export const needOf = (l: Lever, income: number): number => Math.max(l.price + l.daily / 2, l.price + l.daily - income)
+export const needOf = (l: Lever, income: number): number =>
+  l.price + Math.max(l.daily * (l.price > 0 ? START.priced : START.free), l.daily - income)
 
 /**
  * The advice under a Late forecast (user, 2026-12-19: "let's not have a time limit or fail state"; Late has no end, so

@@ -452,8 +452,9 @@ of the rest. Cheapest means what the rest of the build costs with it, its price 
 point comes first, and of two that cost the same the sooner. Another terminal counts only when the worker cap runs its
 job whole beside the others. A day of a lever's tokens is a day at the run's pace on the desk as it stands, sped up by
 what the lever does to each job (Fast, a bigger swarm), at its price a point: not by the jobs another terminal adds,
-since one pair of hands types their prompts. You can afford it when its price and half a day of those tokens are within
-your balance (the day's income comes in as the day goes), and a day of them within what is left and a day's income. So
+since one pair of hands types their prompts. You can afford it when a day of those tokens is within your balance and a
+day's income, its price on top, and your balance carries the start of the day, before the income has come in: an eighth
+of a day of its tokens for a free lever, and for one with a price, half a day beside the price. So
 a channel whose money cannot pay its own pace (broke after a dead stream) is offered no lever: money sets the pace
 there. Its button pulls what it can and opens the shop row of a part you buy. If nothing you can afford brings the day
 sooner, the panel names the one that needs the least money, what it needs, how much is missing, and what the last
