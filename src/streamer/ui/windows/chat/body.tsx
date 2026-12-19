@@ -133,7 +133,7 @@ const KIND: Record<Ask['kind'], string> = { question: 'asks', demand: 'wants', g
  * chat does not have the keys (`keys`), the front card names the key that gives them, since 1, 2 and 3 answer only
  * then (play-first10: pressed with the terminal's keys, they did nothing and nothing said why).
  */
-function AskCard({
+export function AskCard({
   ask,
   now,
   front,
