@@ -9,9 +9,9 @@ export interface MailVars {
   tier: number
   viewers: number
   spentYesterday: number
-  silentYesterday: number // the longest silence of yesterday's stream, in seconds
+  silentYesterday: number // the longest silence of the last stream that ended, in seconds
   inboxSec: number
-  pay: number // the sum the mail pays this channel ({pay}): its written amount scaled to the viewers (INBOX.payViewers)
+  pay: number // the sum the mail pays this channel ({pay}): its written amount on the curve of the viewers (payAt)
 }
 
 /** unread, then read once opened; done once a choice was taken; lapsed when its clock ran out first. */
@@ -42,7 +42,7 @@ interface DealBase {
   pays: number
 }
 
-/** Talk the sponsor's line on stream for AD_READ_SEC by `due`; content is worth less while you do. */
+/** Say the sponsor's line once on stream (index.ts readSec) by `due`; content is worth less while you do. */
 export interface AdRead extends DealBase {
   kind: 'adRead'
   due: number
@@ -99,6 +99,11 @@ export interface InboxState {
   dice: number // the inbox's own dice (mulberry32 state), so mail never moves the game's
   today: InboxDay
   yesterday: InboxDay | null
+  // The channel's story, kept from the audience's fans and the clock's ends: the washed streamer's mail and the
+  // sponsors who want Overlock off stream read it (index.ts deliverWashed, overlockIsTheWayBack).
+  peakFans: number // the most fans the channel had at a stream's close (its start before the first)
+  deadRun: number // streams in a row that chat left (clock/end by 'dead'), since the last washed mail
+  lastSilentSec: number // the longest silence of the last stream that ended: the counter's letter names it
 }
 
 export type InboxAction =

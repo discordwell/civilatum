@@ -28,9 +28,11 @@ describe('day 1 and its pace', () => {
     }
   })
 
+  // land-offers-w3i: since mail pays on a curve of the stream's viewers (the unit offers), which careful seeds can
+  // afford a lever on day 2 moved (of seeds 1-20, before: 5, 17, 18, 19; after: 3, 17); seed 17's names one on both.
   it('its night gives the forecast with the lever the next bench names, and no season or verdict', () => {
-    const s = newGame(5)
-    playDay(s, makeBot(PROFILES.careful, 5)) // a careful new player: one terminal, Regular
+    const s = newGame(17)
+    playDay(s, makeBot(PROFILES.careful, 17)) // a careful new player: one terminal, Regular
     expect(s.clock.phase).toBe('summary')
     const night = firstNight(s)!
     const next = nextBench(s)

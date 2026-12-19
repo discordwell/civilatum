@@ -46,6 +46,7 @@ export type MailTrigger =
   | 'spent10k' // the run's token spend passes $10,000
   | 'inboxOnAir' // the inbox sat in the stream box for 3 s
   | 'longSilence' // the morning after a day with a silence long enough that chat asked if he was ok
+  | 'washed' // the morning after a grown channel was wrecked on purpose (sim/systems/inbox deliverWashed): once each
 
 export type MailVerb =
   | 'claim' // one click
@@ -59,7 +60,7 @@ export type MailEffect =
   | { do: 'money'; amount: number } // now: payouts and gifts in, a scam's loss out (never below $0)
   | { do: 'credit'; amount: number } // free token dollars, spent before money, gone at midnight
   | { do: 'interest'; amount: number } // now
-  // An ad read due within `withinSec`: talk the line for 5 s on stream, content worth less meanwhile (stream.md 12).
+  // An ad read due within `withinSec`: say the slogan once on stream (inbox readSec), content worth less meanwhile.
   | { do: 'adRead'; withinSec: number; pays: number; interestOnRead?: number; mustLookHappy?: boolean }
   // Keep `source` at `share` of the stream box or more for `seconds` in a row, starting within `withinSec`.
   | {
@@ -109,9 +110,9 @@ export interface MailDef {
 
 /**
  * Every placeholder the mails use, filled when a mail arrives. A test checks no other brace survives. {pay} is the sum
- * a sponsor, payout, sale or token mail pays: its `amount` is what a channel of INBOX.payViewers viewers is paid, and
- * the inbox scales it to the channel the mail came to (play-w3f: fixed sums carried weak streamers and meant nothing
- * to strong ones).
+ * a sponsor, payout, sale or token mail pays: its `amount` is what a stream of INBOX.payViewers viewers is paid, and
+ * the inbox scales it on a curve to the stream the mail came to (inbox payAt; play-w3f: fixed sums carried weak
+ * streamers and meant nothing to strong ones).
  */
 export const MAIL_VARS = ['day', 'build', 'viewers', 'spentYesterday', 'silentYesterday', 'inboxSec', 'pay'] as const
 export type MailVar = (typeof MAIL_VARS)[number]
@@ -198,7 +199,7 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'juicer-energy', kind: 'sponsor', label: 'Sponsor', amount: 6000,
     from: { name: 'JUICER Energy', address: 'partners@juicer-energy.example' },
-    subject: 'Paid read: 5 seconds, {pay}',
+    subject: 'Paid read: one line, {pay}',
     body: 'Hey xQc! Read our line on stream in the next 90 seconds. High energy, please. Tired energy is a different '
       + 'brand.',
     slogan: 'JUICER Energy. Juiced up. Locked in.',
@@ -316,8 +317,10 @@ export const MAILS: readonly MailDef[] = [
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'chat gets to watch me type. lucky chat',
+        // build-offers-w3i: "Cheap on day 1 ... costly in the middle of the run" read wrong to a run with no end, on day
+        // 45 or 120. Code wears on chat as it stays on stream and is fresh again after a guest (audience codeWearSec).
         does: 'Within 2 minutes, keep a terminal at half the stream box or more for 45 s in a row: pays {pay}. Cheap '
-          + 'on day 1, when code is fun to watch; costly in the middle of the run, when it bores chat.',
+          + 'while code is fresh to chat; costly once it bores them.',
         effects: [{ do: 'onAir', source: 'terminal', share: 0.5, seconds: 45, withinSec: 120, pays: 6000 }],
       },
       archive(),
@@ -416,6 +419,63 @@ export const MAILS: readonly MailDef[] = [
         does: 'Within 3 minutes, keep Gacha Gamblor at half the box or more for 150 s in a row: pays {pay}. That '
           + 'many balls is not free, and Gacha wears thin in that time.',
         effects: [{ do: 'onAir', source: 'gacha', share: 0.5, seconds: 150, withinSec: 180, pays: 25000 }],
+      },
+      archive(),
+    ],
+  },
+
+  // ---------- the washed streamer: an easter egg ----------
+  // (user, 2026-12-19) "maybe there's even, like, some emails from a clearly gen z marketing chick at  who straight up
+  // calls you a washed streamer", "this is more of an easter egg for someone who intentionally fucks the game up and a
+  // joke about how millenials are basically so old that they're selling elder help products to them". They come only
+  // to a grown channel wrecked on purpose, dead stream after dead stream (sim/systems/inbox deliverWashed), each once a
+  // run and in this order. SteadyEra and Brynlee are made up (the owner's message lost the company's name). Answered,
+  // one pays a flat fee, never the curve: a punchline, not a way to earn.
+  {
+    id: 'washed-shoot', kind: 'sponsor', label: 'Sponsor', trigger: 'washed',
+    from: { name: 'Brynlee from SteadyEra', address: 'brynlee@steadyera.example' },
+    subject: 'ur washed but hear me out (brand deal!!)',
+    // (user, 2026-12-19) "but you still have some name recognition with millenials and we'd like to do a shoot with
+    // you using some of our products like bathtub stability bars and large button phones": the owner's sentence,
+    // word for word, his spelling of "millenials" included.
+    body: 'hiii xQc!! ok so ur a washed streamer now (no hate, it happens to everyone ur age) but you still have some '
+      + 'name recognition with millenials and we\'d like to do a shoot with you using some of our products like '
+      + 'bathtub stability bars and large button phones',
+    choices: [
+      {
+        verb: 'respond', label: 'Accept', reply: 'i am NOT washed. what does it pay',
+        does: 'Money +$250, a flat fee for the shoot. Nothing else happens.',
+        effects: [{ do: 'money', amount: 250 }],
+      },
+      archive(),
+    ],
+  },
+  {
+    id: 'washed-pendant', kind: 'sponsor', label: 'Sponsor', trigger: 'washed',
+    from: { name: 'Brynlee from SteadyEra', address: 'brynlee@steadyera.example' },
+    subject: 'following up!! (new product drop)',
+    body: 'hiii again!! saw ur last few streams and thought of you instantly. we\'re dropping a medical alert pendant: '
+      + 'one big button, and it calls someone if you fall off. like, physically this time. shoot this week??',
+    choices: [
+      {
+        verb: 'respond', label: 'Accept', reply: 'i did not fall off. how much',
+        does: 'Money +$250, a flat fee for the shoot. Nothing else happens.',
+        effects: [{ do: 'money', amount: 250 }],
+      },
+      archive(),
+    ],
+  },
+  {
+    id: 'washed-walker', kind: 'sponsor', label: 'Sponsor', trigger: 'washed',
+    from: { name: 'Brynlee from SteadyEra', address: 'brynlee@steadyera.example' },
+    subject: 'last one i promise (ur perfect for this)',
+    body: 'ok last one!! our walker with a ring light built in. made for people who still want to feel seen. legal '
+      + 'said i can\'t say who it\'s for but bestie it\'s u. we pay the same as the bars!!',
+    choices: [
+      {
+        verb: 'respond', label: 'Accept', reply: 'a WALKER?? ...fine. send it',
+        does: 'Money +$250, a flat fee for the shoot. Nothing else happens.',
+        effects: [{ do: 'money', amount: 250 }],
       },
       archive(),
     ],
@@ -592,7 +652,9 @@ export const MAILS: readonly MailDef[] = [
     id: 'weekly-allowance', kind: 'notice', label: 'Tokens', minDay: 3,
     from: { name: 'Codex', address: 'usage@openai.example' },
     subject: 'You have used 60% of your weekly allowance',
-    body: 'It is day {day}. You have used 60% of the week. We admire the pace.',
+    // build-offers-w3i: "It is day {day}. You have used 60% of the week." read wrong on day 45 or 120: the run has no
+    // weeks to count from.
+    body: 'You have used 60% of the week. We admire the pace.',
     choices: [archive(), decoy('I don\'t care, dude, just fucking give me the live thing')],
   },
   {
@@ -685,7 +747,9 @@ export const MAILS: readonly MailDef[] = [
     id: 'auto-reload-off', kind: 'bill', label: 'Billing',
     from: { name: 'Claude API Billing', address: 'billing@claude.example' },
     subject: 'Auto-reload is off',
-    body: 'When your balance hits $0, your agents stop and stare at you. This is the setting you chose on day 1.',
+    // play-first10: "This is the setting you chose on day 1" came to a player who chose nothing. Now true for anyone.
+    body: 'It is off for everyone who pays as they go. When your balance hits $0, your agents stop and stare at you '
+      + 'until money comes in.',
     choices: [archive()],
   },
   {
@@ -1014,6 +1078,8 @@ export const INBOX_TEXT = {
 /** The ad read (stream.md sections 8 and 12): an accepted sponsor's line, talked through on stream. */
 export const AD_TEXT = {
   button: 'Read the ad',
+  // The read needs its line said once (sim/systems/inbox readSec): typed in the Say box, or a few seconds aloud.
+  tip: 'Click, then say its line once on stream',
   sayIt: 'Talk it on stream: "{slogan}"',
   // A read that must smile: the tag says so before the click, and while you read it shows what the face reads now.
   smileTag: 'Read it smiling',
