@@ -58,20 +58,24 @@ export function whySaid(s: GameState, w: Why): WhySaid {
  * not true: the code waits for money (verify-screens-w3i-r1: "Code would hold chat better" while broke on Overlock),
  * so the line says what the hands can do there. The code waits for money above the broke line too, when a job cannot
  * pay its next seconds (verify-screens-w3i-r2: "Code would hold chat better" for 6 s at $48-196, interest near 3, while
- * the terminal said "On hold: out of money"), and then the line says that.
+ * the terminal said "On hold: out of money"), and then the line says that. It says it at any interest
+ * (verify-screens-w3i-r3: "Code would hold chat better" on Overlock at interest 20 and over, while the code was on
+ * hold for money): what the hands can do there does not wait for chat to be nearly gone.
  */
 function wayBack(s: GameState, w: Why, said: WhySaid): WhySaid {
   const broke = isBroke(s)
   const hands = handsOnGame(s)
+  if (said.fix === WHY_TEXT.fix.free || hands === 'roblox') return said
+  if (hands === 'overlock') {
+    const costs = w.kind === 'empty' || (w.kind === 'better' && (w.source === 'terminal' || w.source === 'gacha'))
+    const codeWaits = w.kind === 'better' && w.source === 'terminal' && stalledForMoney(s)
+    if (!costs || !(broke || codeWaits)) return said
+    const words = broke ? WHY_TEXT.noMoney : WHY_TEXT.codeWaits
+    return handsPlaying(s) ? { words, keys: ['T'], fix: WHY_TEXT.fix.callout } : { words, keys: [], fix: WHY_TEXT.fix.shoot }
+  }
   const low = s.audience.interest < NEAR_ZERO && floorOf(s) === 0
-  if (!(broke || low) || said.fix === WHY_TEXT.fix.free || hands === 'roblox') return said
-  if (hands !== 'overlock')
-    return { words: broke ? WHY_TEXT.noMoney : WHY_TEXT.nearZero, keys: [altCap(PANE_KEY.overlock)], fix: WHY_TEXT.fix.free }
-  const costs = w.kind === 'empty' || (w.kind === 'better' && (w.source === 'terminal' || w.source === 'gacha'))
-  const codeWaits = w.kind === 'better' && w.source === 'terminal' && stalledForMoney(s)
-  if (!costs || !(broke || codeWaits)) return said
-  const words = broke ? WHY_TEXT.noMoney : WHY_TEXT.codeWaits
-  return handsPlaying(s) ? { words, keys: ['T'], fix: WHY_TEXT.fix.callout } : { words, keys: [], fix: WHY_TEXT.fix.shoot }
+  if (!(broke || low)) return said
+  return { words: broke ? WHY_TEXT.noMoney : WHY_TEXT.nearZero, keys: [altCap(PANE_KEY.overlock)], fix: WHY_TEXT.fix.free }
 }
 
 function sayWhy(s: GameState, w: Why): WhySaid {

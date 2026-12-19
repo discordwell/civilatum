@@ -190,6 +190,27 @@ describe('live, the line under the needle', () => {
     expect([WHY_TEXT.fix.callout, WHY_TEXT.fix.shoot]).toContain(said.fix)
   })
 
+  // verify-screens-w3i-r3: on Overlock with interest at 20 and over, the line said "Code would hold chat better" while
+  // the code was on hold for money: the check waited for interest near 0.
+  it('sends hands on Overlock to no code that waits for money, at any interest', () => {
+    const s = live()
+    const t = s.agents.terminals[0]!
+    act(s, { type: 'agents/mash', term: t.id, keys: 40 }, { type: 'agents/send', term: t.id })
+    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
+    s.clock.day = 2
+    s.money.balance = 150
+    const code: Why = { kind: 'better', source: 'terminal', main: 'overlock', hands: 'game', broke: false, floor: null }
+    for (const interest of [NEAR_ZERO, 45, 90]) {
+      s.audience.interest = interest
+      t.job!.wait = null
+      expect(whySaid(s, code).words, `interest ${interest}`).toBe('Code would hold chat better')
+      t.job!.wait = 'money'
+      const said = whySaid(s, code)
+      expect(said.words, `interest ${interest}`).toBe(WHY_TEXT.codeWaits)
+      expect(said.keys.join()).not.toMatch(/Alt/)
+    }
+  })
+
   it('keeps a line that already names it, and tells hands already playing it the reason', () => {
     const s = live()
     s.money.balance = 0
