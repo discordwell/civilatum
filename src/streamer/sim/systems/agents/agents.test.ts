@@ -580,11 +580,13 @@ describe('money', () => {
       const spent = s.money.today.spent.tokens
       const earned = (): number => earnedOf(s.money.today)
       const [before, had] = [earned(), s.money.balance]
-      playUntil(s, () => s.money.balance >= resume - 200, undefined, 60)
-      // Every dollar that came in on hold is still there: nothing went to tokens.
-      expect(s.money.today.spent.tokens).toBe(spent)
-      expect(s.money.balance - had).toBeGreaterThan(0)
+      // Half a minute on hold. The old rule started the job again at 2 s of its burn, and it took each dollar after that
+      // as it came in (fix-rules-w3i-r1: this fails there on the tokens bought). Now every dollar is still in hand.
+      playSec(s, 30)
+      expect(s.money.today.spent.tokens, `seed ${seed}: tokens bought on hold`).toBe(spent)
       expect(s.money.balance - had).toBeCloseTo(earned() - before, 0)
+      expect(s.money.balance, `seed ${seed}: the money piled up`).toBeGreaterThan(3 * burnRate(s, job))
+      expect(s.money.balance).toBeLessThan(resume)
       expect(job.wait).toBe('money')
     }
   })
