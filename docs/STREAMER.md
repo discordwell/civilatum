@@ -64,8 +64,9 @@ reads "at this pace: day 31, Late"; `CLOCK.earlyBy` and
 `CLOCK.lateFrom`, as the ending reads them). The word informs and does not threaten: Late is slate grey, not red, and
 has no end. With nothing built yet the line says so: "No pace yet: nothing is built." The pace is the run's own average
 a stream day, or the last stream day's when that is faster: one slow day does not move the forecast below the run's
-average, and a player who has sped up is paced at the new speed. A day a guest came counts at the run's average, since
-the guest's tokens and agents are a gift. The last stream day is yesterday on the bench, today on the summary, and live
+average, and a player who has sped up is paced at the new speed. A day a guest came counts the visit's share of it at
+the run's average and the rest as it went, since the guest's tokens and agents are a gift while the rest of the day is
+your own pace (counted all at the average, it hid a terminal you opened that morning). The last stream day is yesterday on the bench, today on the summary, and live
 it is today so far plus the rest of the day at the bench's pace times today's changes to the desk (a terminal opened,
 Fast turned on, a part bought, on the bench or live), so the top bar starts the stream at the bench's "With today's
 changes" day, and the summary and the next bench name the same day. A day that ended early counts as a whole day. A new
@@ -84,12 +85,14 @@ pulled part of the way toward where yesterday closed. A dead stream costs fans a
 ends the run. (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience
 each time and you do have to play deadwatch to build up a critical audience again. but you can do that" Its night says
 when chat left, how many fans left that day, that nothing else was lost, and the way back: Overlock is free, and Alt+3
-puts it on stream. The next bench says it again in one line under the pace, and so does the bench of a channel whose
+puts it on stream. Its line about the day says the agents kept working through it only on a day one ran ("Nobody was
+watching. No agent was working either." on one none did). The next bench says it again in one line under the pace, and so does the bench of a channel whose
 money is gone or whose fans are under half of where the run began. Live, with the money gone or interest under 20, the
 line under the interest needle says so and names Overlock ("Chat is nearly gone [Alt 3] Overlock is free";
 `ui/bench/wayBack.ts`, `ui/live/WhyLine.tsx`). Day 1, whose floor keeps chat from leaving, keeps the reason's own fix
 under 20. With your hands already on Overlock and the money gone, the line sends you to nothing that costs money: "The
-money is gone [T] talks". It never sends them to code that is on hold for money either: "Code waits for money".
+money is gone [T] talks". It never sends them to code that is on hold for money either, whatever the interest: "Code
+waits for money".
 
 The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
 that was running. Your microphone and camera stay off until you turn them on again.
@@ -195,9 +198,11 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
   link in a scam mail.
 - **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
 
-Money never goes below $0. A job starts only if the balance covers its first seconds, and a running job waits when the
-money runs out, until the balance carries every job for 30 s (`AGENTS.resumeSec`): the money that comes in till then
-stays yours, and PAUSE IT keeps it all. A start the balance turns down says what it needs, what you have, and the
+Money never goes below $0. A job starts only if the balance covers its first 10 s (`AGENTS.startGuardSec`), and a
+running job waits when the money runs out, until the balance carries every job for 30 s (`AGENTS.resumeSec`): the money
+that comes in till then stays yours, and PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held
+jobs wait for their 30 s. While jobs are on hold for money the top bar counts no "Broke in": the money already ran
+out for them, and they spend nothing till it is back. A start the balance turns down says what it needs, what you have, and the
 cheapest change that would start it now (Regular mode, one agent); when nothing would, it says that Overlock is free,
 as a job put on hold for money does. Going broke never ends the run, because Overlock is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
 under PAID BY CREDIT, so its lines add up to NET. When the layout the bench will go live with
@@ -222,7 +227,8 @@ they'll say stuff in chat."
 ### The desk
 
 The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime, viewers, interest
-and where it is heading (with why, while it falls), money and its rate, the **Fast** switch, the build meter with the
+and where it is heading (with why, while it falls), money and its rate (or "Broke in 0:40" when the money would run out
+within a minute, never while jobs are on hold for money), the **Fast** switch, the build meter with the
 pace's day under it (on day 1, the points to the next build), a terminal waiting on you (an Allow?, a wrong turn or an
 idle terminal's question) with its key while it waits, the most urgent first and the rest counted (on a fuller bar,
 its key and one word, Allow?, Steer or Asks, then nothing, never its key alone: it gives way before the build's name
@@ -415,7 +421,8 @@ prompts. `roon` and `bcherny` were not on that call, so theirs are all neutral.
 
 **The facecam** (`You`). The cartoon xQc wearing your expression. (user, 2026-12-14) "You want to be able to see
 yourself because some of it is like funny XQC moments." It sits in the frame's top-right corner, drawn over every
-window but the title bars under it, and below a terminal's header row. Gacha Gamblor's logo and its big-win banner
+window but the title bars under it, and below a terminal's header row. It takes no keys: a click on it leaves them
+where they are, with the window under it (Overlock's top-right corner) or wherever they were. Gacha Gamblor's logo and its big-win banner
 keep clear of it: the banner moves beside it, a little smaller if it must, or under it. Alt+0 makes it fill the frame
 and brings it back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the
 camera off, the face keys and an idle motion drive it. Your video is never drawn.
@@ -458,19 +465,26 @@ day sooner: another terminal, fast mode, the Swarm run as SWARM IT, and the next
 terminal and turn on Fast: about day 14, a point costs 1.25×."). A set never carries a lever that adds no speed on top
 of the rest. Cheapest means what the rest of the build costs with it, its price included, so a lever at the same price a
 point comes first, and of two that cost the same the sooner. Another terminal counts only when the worker cap runs its
-job whole beside the others. A day of a lever's tokens is a day at the run's pace on the desk as it stands, sped up by
-what the lever does to each job (Fast, a bigger swarm), at its price a point: not by the jobs another terminal adds,
-since one pair of hands types their prompts. You can afford it when a day of those tokens is within your balance and a
-day's income, its price on top, and your balance carries the start of the day, before the income has come in: an eighth
-of a day of its tokens for a free lever, and for one with a price, half a day beside the price. So
-a channel whose money cannot pay its own pace (broke after a dead stream) is offered no lever: money sets the pace
-there. Its button pulls what it can and opens the shop row of a part you buy. If nothing you can afford brings the day
-sooner, the panel names the one that needs the least money, what it needs, how much is missing, and what the last
-stream earned ("It needs $4,993 in hand for a day at your pace: $4,797 short. Chat earns it: the last stream made
-$63."). If no lever is left at all, it says so: "No lever left brings it sooner. Keep a prompt in every terminal."
-Early and On time name no lever. Taken, the lever is true: a careful player who takes it, buys nothing else and plays
-the day reads a sooner forecast on the next bench than the same day played without it
-(`ui/bench/levers.taken.test.ts`). A change made on the bench
+job whole beside the others. The day a lever says counts your hands: one pair of hands types every terminal's prompts,
+so a terminal past the first runs a share of the day set by the seconds your hands took a prompt yesterday against a
+job's seconds (`deskPace`; a careful player's second terminal says about 1.55× the points, not twice, and a faster
+typist's more). A day of a lever's tokens is a day at the run's pace on the desk as it stands, sped up by what the
+lever does to each job (Fast, a bigger swarm), at its price a point: not by the jobs another terminal adds. You can
+afford it when a day of those tokens is within your balance and a day's income, its price on top; your balance carries
+the start of the day, before the income has come in: an eighth of a day of its tokens for a free lever, and for one
+with a price, half a day beside the price; and your balance and a day's income carry the lever's desk all day at full
+tilt in Regular, every terminal running. Where they cannot, money is the limit, and a lever that spends it faster
+builds less: a careful player with $13,684 on day 5 was once told a second terminal was affordable; taken, its jobs
+waited 135 s for money and the next bench read 2 days later than without it. So a channel whose money cannot pay its own pace
+(broke after a dead stream) is offered no lever: money sets the pace there. Its button pulls what it can and opens the
+shop row of a part you buy. If nothing you can afford brings the day sooner, the panel names the one that needs the
+least money, what it needs, how much is missing, and what the last stream earned ("It needs $4,993 in hand so the money
+lasts the day: $4,797 short. Chat earns it: the last stream made $63."), and with Fast on, the cheaper point ("Fast is
+on: in Regular a point costs 0.8×, so the same money builds more."). If no lever is left at all, it says so: "No lever
+left brings it sooner. Keep a prompt in every terminal." Early and On time name no lever. Taken, the lever is true: a
+careful player who takes it, buys nothing else and plays the day reads a sooner forecast on the next bench than the
+same day played without it, and for careful and average players who buy nothing the next bench lands within a day and
+a half of the day the lever said, on the mean (`ui/bench/levers.taken.test.ts`, `ui/bench/levers.said.test.ts`). A change made on the bench
 shows as "With today's changes: about day N", measured against the desk the day's bench opened with, which a reload
 keeps (`ui/bench/levers.ts`, `ui/bench/opening.ts`).
 
@@ -766,6 +780,7 @@ judging to you, so its exit code says nothing.
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
 | `ui/windows/call/strip.check.mjs` | The call docked along the frame's bottom edge: a real mouse moving step by step from its folded row reaches each reply, and a click answers. |
 | `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
+| `ui/desk/face.check.mjs` | A click on the facecam over Overlock's corner, and a press on its title bar, leave Overlock the keyboard; its title bar still carries it. |
 | `ui/live/waits.check.mjs` | The top bar's waiting chip on a bar of every width, a pixel at a time: it settles at each and the page never throws, at 1440x900 and 1280x720. |
 | `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
