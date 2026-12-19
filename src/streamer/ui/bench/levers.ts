@@ -125,24 +125,72 @@ export function setupOf(s: GameState): Setup {
   return { terms: a.terminals.length, fast: a.fast, cap: workerCap(s), price: tokenPrice(s), h, conductor }
 }
 
-const measured = new Map<string, { perSec: number; costPerPoint: number }>()
+interface Measured {
+  perSec: number // agents' points a second of a job
+  costPerPoint: number
+  sec: number // a job's seconds
+}
 
-/** One terminal's measured job: agents' points a second and dollars a point (the gauges' seeded jobs, kept). */
-function measure(x: Setup): { perSec: number; costPerPoint: number } {
+const measured = new Map<string, Measured>()
+
+/** One terminal's measured job: its points a second, dollars a point and seconds (the gauges' seeded jobs, kept). */
+function measure(x: Setup): Measured {
   const key = `${x.h.head}|${x.h.slots.join()}|${x.fast}|${x.cap}|${x.price}|${x.conductor}`
   let m = measured.get(key)
   if (!m) {
     const g = gauges(x.h, { fast: x.fast, cap: x.cap, price: x.price, conductor: x.conductor, jobs: 200 })
-    m = { perSec: g.perSec, costPerPoint: g.costPerPoint }
+    m = { perSec: g.perSec, costPerPoint: g.costPerPoint, sec: g.sec }
     if (measured.size > 200) measured.clear()
     measured.set(key, m)
   }
   return m
 }
 
-/** Agents' points a second of the whole desk: one terminal's jobs, times the jobs the worker cap runs at once. */
+/**
+ * Agents' points a second of the whole desk at full tilt: one terminal's jobs, times the jobs the worker cap runs at
+ * once. What the money must carry (Lever.carry); the pace the hands keep is deskPace.
+ */
 export function deskRate(x: Setup): number {
   return measure(x).perSec * jobsAtOnce(x.terms, x.cap, peakAgents(x.h))
+}
+
+/** A prompt's seconds before there is a yesterday: the gauges' 30 characters at 3.5 a second (agents/measure.ts). */
+const PROMPT_SEC = 30 / 3.5
+
+/** The seconds the hands took a prompt yesterday: typing against prompts sent (agents' day). */
+export function handsOf(s: GameState): number {
+  const y = s.agents.yesterday
+  return y && y.prompts > 0 ? y.typingSec / y.prompts : PROMPT_SEC
+}
+
+/**
+ * What a terminal past the first loses to the hands for each prompt they type: a share HANDS x k x hands / a job's
+ * seconds of the day for the k-th (deskPace). Fitted (fix-screens-w3i-r3, bench.mts, seeds 1501-1540, benches of days
+ * 2-6, the second terminal taken and not on the same dice): careful and average players who buy nothing typed 9 s a
+ * prompt against jobs of 49 s, and a second terminal built 1.71x and 1.43x the day without it (their typing ceilings
+ * differ, which one terminal never reaches; nothing on one terminal tells them apart), 1.56x for the two; the brute
+ * player, 9 s against jobs of 89 s, 1.79x. At HANDS 1 (the prompts alone) the share gives 1.63x and 1.80x, and the
+ * next bench read 1.6 days later than the day said on the two's pool; at 1.25, 1.55x and 1.75x, and 1.0 days (careful
+ * 0.0, average 2.0; 4.2 at a93e080, which counted twice the desk).
+ */
+const HANDS = 1.25
+
+/**
+ * Agents' points a second of the desk as one pair of hands feeds it, `hands` seconds a prompt. The first terminal's
+ * jobs run as the run's pace already counts them; the k-th more runs a share 1 - HANDS x k x hands / a job's seconds
+ * of the day, since the hands that type its prompt are typing the others' (none with a Conductor, which prompts
+ * itself). verify-screens-w3i-r3: counted as twice the desk, a second terminal's "about day N" landed 3 to 5 days late.
+ */
+export function deskPace(x: Setup, hands: number): number {
+  const m = measure(x)
+  const rho = x.conductor ? 0 : hands / Math.max(m.sec, 1e-9)
+  const jobs = jobsAtOnce(x.terms, x.cap, peakAgents(x.h))
+  let fed = 0
+  for (let k = 1; k - 1 < jobs; k++) {
+    const share = k === 1 ? 1 : Math.max(0, 1 - HANDS * k * rho)
+    fed += Math.min(1, jobs - (k - 1)) * share
+  }
+  return m.perSec * fed
 }
 
 export type LeverId = 'terminal' | 'fast' | 'swarm' | 'cap'
@@ -225,9 +273,11 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   const f = forecast(s)
   if (!f || f.built) return null
   const now = setupOf(s)
-  const base = Math.max(deskRate(from), 1e-9)
+  const hands = handsOf(s)
+  const rateOf = (x: Setup): number => deskPace(x, hands)
+  const base = Math.max(rateOf(from), 1e-9)
   const left = workBetween(s.build.points, TOTAL_POINTS)
-  const pace = f.perDay * (deskRate(now) / base) // agents' points a day at the run's pace, on the desk as it stands
+  const pace = f.perDay * (rateOf(now) / base) // agents' points a day at the run's pace, on the desk as it stands
   const cpp = measure(now).costPerPoint
   const all = moves(s, now)
   const pulled = (set: Move[]): Setup => set.reduce((x, mv) => mv.apply(x), now)
@@ -241,9 +291,9 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     // there; the second terminal's job waited for agents 105-242 s of the day and the day built -20% to +35% (about
     // +2% on the mean), and the next forecast came no sooner on 3 of 4 such benches.
     if (set.some((mv) => mv.id === 'terminal') && Math.floor(x.cap / Math.min(peakAgents(x.h), x.cap)) < x.terms) continue
-    const rate = deskRate(x)
-    if (rate <= deskRate(now) * (1 + 1e-3)) continue
-    const idle = (mv: Move): boolean => deskRate(pulled(set.filter((o) => o !== mv))) >= rate * (1 - 1e-3)
+    const rate = rateOf(x)
+    if (rate <= rateOf(now) * (1 + 1e-3)) continue
+    const idle = (mv: Move): boolean => rateOf(pulled(set.filter((o) => o !== mv))) >= rate * (1 - 1e-3)
     if (set.length > 1 && set.some(idle)) continue
     const ratio = rate / base
     const day = dayAt(s, f.perDay * ratio)
@@ -252,7 +302,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     const price = set.reduce((a, mv) => a + mv.price, 0)
     const point = xc / cpp
     // What it does to each job (Fast, a bigger swarm, a cap that feeds it), without the jobs another terminal adds.
-    const each = deskRate({ ...x, terms: now.terms }) / deskRate(now)
+    const each = rateOf({ ...x, terms: now.terms }) / rateOf(now)
     const why = [
       Math.abs(point - 1) < 0.02 ? L.samePoint : fill(L.point, { point: times(point, 2) }),
       ...(price > 0 ? [fill(L.shop, { price: fmtMoney(price) })] : []),
@@ -352,7 +402,7 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const f = forecast(s)
   const list = levers(s, from)
   if (!f || !list) return null
-  const ratio = deskRate(setupOf(s)) / Math.max(deskRate(from), 1e-9)
+  const ratio = deskPace(setupOf(s), handsOf(s)) / Math.max(deskPace(from, handsOf(s)), 1e-9)
   const changed = Math.abs(ratio - 1) > 1e-3
   const todayDay = changed ? dayAt(s, f.perDay * ratio) : null
   const today = changed ? { day: todayDay, word: wordOf(todayDay) } : null

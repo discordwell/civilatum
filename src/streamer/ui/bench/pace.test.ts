@@ -54,10 +54,15 @@ describe('the forecast', () => {
     expect(6 + Math.ceil(workBetween(3100, TOTAL_POINTS) / 200 - 1)).toBeGreaterThan(f.day! + 9) // yesterday's
   })
 
-  it('counts a day a guest came at the run\'s average: the guest\'s tokens are a gift, not a pace', () => {
+  // fix-screens-w3i-r3: counted all at the run's average, a guest's day hid what the player changed on it (a second
+  // terminal opened that morning read on the next bench as if it had not been).
+  it('counts a day a guest came by its visit: that share at the run\'s average, the rest of the day as it went', () => {
     const s = bench(6, 3100, 1500)
+    const run = workBetween(0, 3100) / 5
     s.guests.yesterday = { ...s.guests.today, guests: [ROON], visitSec: 180 }
-    expect(forecast(s)!.perDay).toBeCloseTo(workBetween(0, 3100) / 5)
+    expect(forecast(s)!.perDay).toBeCloseTo(1500 - (1500 - run) * (180 / CLOCK.liveSec))
+    s.guests.yesterday = { ...s.guests.today, guests: [ROON], visitSec: CLOCK.liveSec }
+    expect(forecast(s)!.perDay).toBeCloseTo(run) // the guest's tokens all day are a gift, not a pace
     s.guests.yesterday = { ...s.guests.today, guests: [] }
     expect(forecast(s)!.perDay).toBeCloseTo(1500)
   })
@@ -117,14 +122,16 @@ describe('the forecast', () => {
     expect(forecast(s)).toEqual(summary)
   })
 
-  it('a night summary of a day a guest came forecasts at the run\'s average, and the next bench agrees', () => {
+  it('a night summary of a day a guest came counts its visit at the run\'s average, and the next bench agrees', () => {
     const s = bench(3, 1200, 600)
     playStream(s)
     buildTo(s, 3200)
     s.build.today.points = 2000
     s.guests.today.guests = [ROON]
+    s.guests.today.visitSec = 180
+    const run = workBetween(0, 3200) / 3
     const summary = forecast(s)!
-    expect(summary.perDay).toBeCloseTo(workBetween(0, 3200) / 3)
+    expect(summary.perDay).toBeCloseTo(2000 - (2000 - run) * (180 / CLOCK.liveSec))
     nextDay(s)
     expect(forecast(s)).toEqual(summary)
   })

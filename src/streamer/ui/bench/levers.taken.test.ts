@@ -8,28 +8,15 @@
 // starved the lever's jobs (fix-screens-w3i-r1, measure.ts).
 import { beforeAll, describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
-import type { BotProfile } from '../../sim/bot'
 import { createGame, dispatch } from '../../sim/core'
-import type { Action, GameState } from '../../sim/types'
 import { advice, setupOf } from './levers'
-import type { Lever } from './levers'
 import { forecast } from './pace'
-
-/** What the lever's button and its shop rows do: the button's own actions, and each part bought where it is sold. */
-function take(s: GameState, l: Lever): void {
-  const bought: Action[] = l.ids.flatMap((id): Action[] =>
-    id === 'swarm'
-      ? [{ type: 'agents/buy', id: 'swarm' }, { type: 'agents/spell', harness: 1, spell: 'SWARM IT', preset: true }]
-      : id === 'cap'
-        ? [{ type: 'mods/buy', id: /data-rung="(\w+)"/.exec(l.shop!)![1] } as Action]
-        : [],
-  )
-  for (const a of [...l.act, ...bought]) dispatch(s, a)
-}
+import { FOLLOWS, mean, nextDay } from './taken.testkit'
 
 interface Taken {
   where: string
   said: number // the day the lever said
+  was: number // the bench's own forecast, without it
   taken: number // the next bench's forecast, the lever taken and the day played with it
   not: number // the next bench's forecast, the same day played without it
 }
@@ -38,22 +25,6 @@ interface Taken {
 // 1-12 name a lever on 11 benches, each the second terminal on day 3: the pool stays at 12 benches or more.
 const SEEDS = Array.from({ length: 16 }, (_, i) => i + 1)
 const BENCHES = [3, 4, 5] // the bench of this day, after its stream days
-/** The careful player on the day the bench advised: it follows the advice and buys nothing else. */
-const FOLLOWS: BotProfile = { ...PROFILES.careful, shop: undefined }
-
-/** The next bench's forecast after `s` plays its day, the lever taken or not, and the seconds a job waited for money. */
-function nextDay(s0: GameState, seed: number, lever: Lever | null): { day: number; held: number } | null {
-  const s = structuredClone(s0)
-  if (lever) take(s, lever)
-  let held = 0
-  playDay(s, makeBot(FOLLOWS, seed), (x) => {
-    if (x.agents.terminals.some((term) => term.job?.wait === 'money')) held += 0.1
-  })
-  if (s.clock.phase !== 'summary') return null
-  dispatch(s, { type: 'clock/nextDay' })
-  const day = forecast(s)?.day
-  return day ? { day, held } : null
-}
 
 /** A careful player's run to its last bench: at each of BENCHES, the lever its advice names, taken and not. */
 function play(seed: number): Taken[] {
@@ -68,7 +39,9 @@ function play(seed: number): Taken[] {
     if (lever?.day && !lever.ids.includes('fast')) {
       const taken = nextDay(s, seed * 100 + day, lever)?.day
       const not = nextDay(s, seed * 100 + day, null)?.day
-      if (taken && not) out.push({ where: `seed ${seed} day ${day}: ${lever.id}`, said: lever.day, taken, not })
+      const was = forecast(s)?.day
+      const where = `seed ${seed} day ${day}: ${lever.id}`
+      if (taken && not && was) out.push({ where, said: lever.day, was, taken, not })
     }
     if (day >= BENCHES[BENCHES.length - 1]!) return out
     playDay(s, bot)
@@ -88,15 +61,17 @@ describe('the lever the bench names, taken', () => {
     for (const t of taken) expect(t.taken, `${t.where}, ${JSON.stringify(t)}`).toBeLessThan(t.not)
   })
 
-  // The day said is the desk's, each terminal's jobs at the gauges' rate ("about twice the points" for a second one,
-  // which play-testers measured at 1.8-2.0x: verify-teach-w3g-r2). The careful bot types for both with one pair of
-  // hands and gets less of it: measured (fix-screens-w3i-r1, taken.ts on seeds 1-12), 14 benches named a second
-  // terminal, every one came sooner than the same day without it (by 4 to 9 days), and the next bench read 3.4 days
-  // later than the day said, on the mean.
+  // What the lever said it does against what it did: the days it takes off the bench's forecast, said, against the
+  // days it took off the same day played without it. Held against the next bench alone, the day played moves the
+  // forecast by itself: the careful player shops to the bench and buys nothing on the day played, which comes about
+  // 2.8 days sooner than the bench's forecast with or without the lever (fix-screens-w3i-r3, bench.mts, seeds 1-20 and
+  // 1501-1540), so a said day that was right read 2.8 days late. Counted at twice the desk (fix-screens-w3i-r1: "the
+  // next bench read 3.4 days later than the day said") the second terminal's said effect was 6.6 days too big on these
+  // seeds at a93e080 (18 benches); with the hands that type both prompts (levers.ts deskPace), 0.2 (14 benches).
   it('lands near the day it said, over the pool', () => {
-    const mean = taken.reduce((a, t) => a + (t.taken - t.said), 0) / taken.length
-    expect(mean).toBeGreaterThanOrEqual(-2.5)
-    expect(mean).toBeLessThanOrEqual(5)
+    const over = taken.reduce((a, t) => a + (t.was - t.said) - (t.not - t.taken), 0) / taken.length
+    expect(over, JSON.stringify(taken)).toBeGreaterThanOrEqual(-1.5)
+    expect(over, JSON.stringify(taken)).toBeLessThanOrEqual(1.5)
   })
 })
 
@@ -119,7 +94,6 @@ describe('a second terminal, on day 2\'s bench of a player who buys nothing', ()
   }
   const SEEDS_DAY2 = Array.from({ length: 30 }, (_, i) => 1301 + i)
   const DRAWS = [0, 1, 2]
-  const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length
   let benches: Bench[] = []
   beforeAll(() => {
     benches = SEEDS_DAY2.flatMap((seed): Bench[] => {
@@ -148,8 +122,8 @@ describe('a second terminal, on day 2\'s bench of a player who buys nothing', ()
 
   it('names it as the lever to pull where, opened, it comes sooner and never waits for money', () => {
     // Measured: 11 of the 30 benches, sooner on the mean of three draws and waiting for money on none of them. Most
-    // day-2 benches wait on some draw since the unit rules merged (jobs.ts resumes held jobs at AGENTS.resumeSec of every
-    // job's burn), and come sooner all the same.
+    // day-2 benches wait on some draw since the unit rules merged (jobs.ts resumes held jobs at AGENTS.resumeSec of
+    // every job's burn), and come sooner all the same.
     const good = benches.filter((b) => b.taken < b.not && b.held < 1)
     expect(good.length).toBeGreaterThanOrEqual(10)
     const called = good.filter((b) => b.named === 'lever')

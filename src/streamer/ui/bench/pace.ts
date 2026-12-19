@@ -44,8 +44,11 @@ export function workBetween(from: number, to: number): number {
  * The run's pace, and where it leads: the run's own average a stream day, or the last stream day's when that is faster.
  * One stream day is a noisy sample (verify-teach-w3g-r1: read alone, a day after a bench purchase, when the money ran
  * thin, told a player who published on day 14 "day 23", nine days late), so the average is the floor, and the last
- * day leads when the player has sped up. A day a guest came counts at the run's average: the guest's tokens and agents
- * are a gift, not a pace the player keeps.
+ * day leads when the player has sped up. A day a guest came counts the visit's share of it at the run's average, and
+ * the rest as it went: the guest's tokens and agents are a gift, not a pace the player keeps, while the rest of the day
+ * is (fix-screens-w3i-r3: counted all at the run's average, a guest's day hid what the player changed that day, and the
+ * bench after a second terminal opened on such a day read as if it had not; a guest comes on about a day in four, and
+ * the visit is 180 s of the 360).
  *
  * The last day's window is one stream day long: on the bench it is yesterday, on the night summary today, and live it
  * is today so far plus the rest of the day at the pace the bench read (yesterday's, or the run's average when faster)
@@ -71,12 +74,15 @@ export function forecast(s: GameState, ratio = 1): Forecast | null {
   const open = b.points - today // build points when today's stream opened
   const g = s.guests
   const guest = g.today.guests.length > 0 && c.phase !== 'bench'
-  let work = guest ? run * done : workBetween(open, b.points)
+  const made = workBetween(open, b.points)
+  let work = guest ? kept(made, run * done, g.today.visitSec / Math.max(done * CLOCK.liveSec, 1e-9)) : made
   let span = done
   let floor = run
   if (y && done < 1) {
-    const last = (g.yesterday?.guests.length ?? 0) > 0 ? run : workBetween(open - y.points, open)
-    const k = guest ? 1 : ratio // a guest's agents are part of the gift, and the day counts at the run's average
+    const was = workBetween(open - y.points, open)
+    const visited = (g.yesterday?.guests.length ?? 0) > 0
+    const last = visited ? kept(was, run, g.yesterday!.visitSec / CLOCK.liveSec) : was
+    const k = guest ? 1 : ratio // a guest's agents are part of the gift: the rest of the day at the opening desk
     work += (1 - done) * Math.max(last, run) * k
     floor = run * (done + (1 - done) * k) // the run's average, for the rest of the day at today's desk too
     span = 1
@@ -85,6 +91,10 @@ export function forecast(s: GameState, ratio = 1): Forecast | null {
   const day = dayAt(s, perDay)
   return { day, word: wordOf(day), built: workBetween(b.points, TOTAL_POINTS) <= 1e-6, perDay }
 }
+
+/** A guest's day as the player keeps it: the `visit` share of it at the run's `average`, the rest of its `work`. */
+const kept = (work: number, average: number, visit: number): number =>
+  work - (work - average) * Math.min(1, Math.max(0, visit))
 
 /** The share of today's stream behind us: none on the bench, all of it on the night summary. */
 const streamed = (s: GameState): number =>
