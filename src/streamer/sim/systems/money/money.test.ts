@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { pickWeighted } from '../../rng'
 import { act, goLive, newGame, nextDay, playSec, playStream, playUntil, talking } from '../../testkit'
 import type { Script } from '../../testkit'
-import { MONEY, canAfford, charge, earn, giftCredit, isBroke } from '.'
+import { AGENTS } from '../agents/tuning'
+import { interestTarget, viewerTarget } from '../audience'
+import { MONEY, canAfford, charge, criticalFans, earn, earnedOf, giftCredit, isBroke } from '.'
 
 const holdAt = (interest: number): Script => (s) => {
   s.audience.interest = interest
@@ -56,6 +58,38 @@ describe('income', () => {
     })
     expect(s.money.rate.out).toBeCloseTo(5, 0)
     expect(s.money.rate.in).toBeGreaterThan(10)
+  })
+})
+
+// (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again. but you can do that"
+describe('the critical audience', () => {
+  it("is where an ordinary stream's income pays one agent's raw prompt in Regular mode", () => {
+    const agent = AGENTS.rate.build * AGENTS.workerSec
+    const perSec = (fans: number, seed: number): number => {
+      const s = newGame(seed)
+      s.audience.fans = fans
+      goLive(s)
+      // An ordinary stream: entertainment 1, chat where that settles it, viewers where that interest settles them.
+      const interest = interestTarget(1)
+      const hold: Script = (x) => {
+        x.audience.interest = interest
+        x.audience.viewers = viewerTarget(x.audience.fans, interest)
+      }
+      playSec(s, 5, hold)
+      const from = earnedOf(s.money.today)
+      playSec(s, 300, hold)
+      return (earnedOf(s.money.today) - from) / 300
+    }
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8]
+    const at = seeds.map((seed) => perSec(criticalFans(), seed))
+    const mean = at.reduce((a, x) => a + x, 0) / at.length
+    expect(mean / agent).toBeGreaterThan(0.85)
+    expect(mean / agent).toBeLessThan(1.15)
+    // Under it a stream buys only a share of one agent's time; well over it, more than one.
+    for (const seed of seeds.slice(0, 3)) {
+      expect(perSec(criticalFans() / 4, seed)).toBeLessThan(agent)
+      expect(perSec(criticalFans() * 3, seed)).toBeGreaterThan(agent)
+    }
   })
 })
 

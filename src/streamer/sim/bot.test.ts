@@ -193,7 +193,7 @@ describe("the owner's intent", () => {
   // (user, 2026-12-14) "So playing Overlock is like your recovery mode because if you're playing and you're engaging
   // and you're responding, you still have to talk and respond to people in the chat." Regression (play-w3f): from a
   // broke day-6 state ($899, Claude Auto-Spin owned), the keys bot left an idle Gacha Gamblor on stream, its streams
-  // died three days running and it lost the channel. Under Auto-Spin's floor Claude does not spin, and the bot left the
+  // died three days running, which then ended the run. Under Auto-Spin's floor Claude does not spin, and the bot left the
   // machine to Claude while it typed. It clicks the machine itself then, and plays Overlock once it cannot pay a ball.
   it('a bot that owns Auto-Spin spins by hand while it types if Claude cannot, and plays Overlock once broke', () => {
     const s = fixtureState('bench', 4)
@@ -366,15 +366,24 @@ describe("the owner's intent", () => {
     expect(weak.s.clock.score!.day).toBeGreaterThanOrEqual(17)
   }, 400_000)
 
+  // The engagement on every seed, the channel on the pool's mean: a shout-out's outcome is a draw (a raid or a hype
+  // train), and one lucky raid outweighs three days of the expert's edge in fans. Regression (build-rules-w3i): on seed
+  // 5 the keys player's shout-outs brought 6,288 fans on day 3 to the expert's 2,616 and it closed day 3 with 63,015 fans
+  // to 61,196, after a change that only moved the dice; before that change seeds 10 and 14 did the same.
   it('more engagement grows a bigger channel: the expert outgrows the keys-only talker', () => {
+    const fans = { keys: 0, expert: 0 }
     for (const seed of SEEDS) {
       const keys = createGame(seed)
       const expert = createGame(seed)
+      const interest = { keys: 0, expert: 0 }
       for (let d = 1; d <= 3; d++) {
-        day(keys, PROFILES.keys, seed)
-        day(expert, PROFILES.expert, seed)
+        interest.keys += day(keys, PROFILES.keys, seed).avgInterest
+        interest.expert += day(expert, PROFILES.expert, seed).avgInterest
       }
-      expect(expert.audience.fans).toBeGreaterThan(keys.audience.fans)
+      expect(interest.expert, `seed ${seed}`).toBeGreaterThan(interest.keys)
+      fans.keys += keys.audience.fans / SEEDS.length
+      fans.expert += expert.audience.fans / SEEDS.length
     }
+    expect(fans.expert).toBeGreaterThan(fans.keys)
   })
 })

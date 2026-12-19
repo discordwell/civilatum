@@ -46,6 +46,8 @@ export interface CodeStyle {
    * so they ended won seasons with 2 to 4 days of income unspent and money never ran out on them.
    */
   thrift?: number
+  /** False: it leaves the terminals, harnesses and prompt forms as day 1 set them (benchCode does nothing). */
+  setup?: boolean
   playtest: boolean
   /** Seconds it waits after a playtest before the next one; without it, 20 (a breath, a look at chat). */
   playGap?: number
@@ -92,6 +94,7 @@ export const makeCoder = (): Coder => ({
 export function benchCode(s: GameState, style: CodeStyle): Action[] {
   const a = s.agents
   const out: Action[] = []
+  if (style.setup === false) return out
   for (let n = a.terminals.length; n < style.terminals; n++) out.push({ type: 'agents/open' })
   a.harnesses.forEach((h, i) => {
     const spell: SpellWord = i === 1 && style.big && a.cards.includes('swarm') ? 'CRANK IT' : h.spell

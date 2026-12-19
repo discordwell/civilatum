@@ -144,6 +144,7 @@ export const audienceSystem: System = {
     if (dead) a.fans -= a.fans * T.deadUnfollow * dt
     else if (a.viewers > a.fans) a.fans += T.followRate * (a.viewers - a.fans) * (1 - a.fans / T.fanCap) * dt
     else a.fans -= T.unfollowRate * (a.fans - a.viewers) * dt
+    a.fans += comeback(s) * dt
     for (const b of a.bursts) {
       a.viewers += b.perSec * dt
       a.fans += b.perSec * dt * T.burstFollow
@@ -327,6 +328,22 @@ function leaveInSilence(s: GameState, dt: number): void {
   a.fans -= lost
   a.silenceLoss += lost
   a.today.silenceFans += lost
+}
+
+/**
+ * Fans a live second who come back to a channel that has fallen under the size it started at, while its stream is
+ * worth watching. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again. but you can
+ * do that": the people who left still know the name, and a played stream wins them back, more of them the more fans
+ * there are to bring them and the better chat likes it, none while chat is bored (interest under
+ * AUDIENCE.comebackFrom), so an idle or autopiloted Overlock, a silent stream or an empty frame wins none back. How
+ * much chat likes it is the square root of how far interest is over that line: a rough hand that keeps chat just past
+ * bored climbs too, only slower (build-rules-w3i, by hand in Chrome: interest about 24, kills a third of the novice
+ * bot's). Over AUDIENCE.startFans it is nothing: growth past that is the ordinary follow. Chosen in build-rules-w3i.
+ */
+export function comeback(s: GameState): number {
+  const a = s.audience
+  const liked = Math.sqrt(clamp((a.interest - T.comebackFrom) / (100 - T.comebackFrom), 0, 1))
+  return Math.max(0, T.comebackRate * a.fans * (1 - a.fans / T.startFans) * liked)
 }
 
 /** Face: mostly happy with swings is best, bored is worst; a face off stream earns no more than a neutral one. */

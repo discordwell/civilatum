@@ -129,6 +129,16 @@ export const AUDIENCE = {
   fanCap: 250_000,
   fanFloor: 2_000,
   startFans: 40_000,
+  /**
+   * The comeback (audience comeback()): under startFans, this share of the fans a second, times what is left to win
+   * back (1 - fans / startFans), times how much chat likes the stream over comebackFrom, chat's bored band. From the
+   * floor (fanFloor, broke) Overlock played with the keys player's stream and a casual hand reaches the critical
+   * audience (money criticalFans()) in 3 days, a novice's in 4 or 5, a skilled hand's in 3 with more fans each night;
+   * idle, autopiloted or silent, never (recover.test.ts). (user, 2026-12-19) "you do have to play deadwatch to build up
+   * a critical audience again. but you can do that". Chosen in build-rules-w3i.
+   */
+  comebackRate: 0.006,
+  comebackFrom: 25,
   /** Of the viewers a burst brings (a raid, gift subs), this share follow the channel and come back tomorrow. */
   burstFollow: 0.25,
 

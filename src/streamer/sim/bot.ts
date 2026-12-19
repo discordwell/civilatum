@@ -209,6 +209,14 @@ export const PROFILES = {
    * seeds 1-3 and 101-105.
    */
   weak: { name: 'weak', mic: 'off', camera: false, talk: 0.5, grin: false, swingEverySec: null, react: 0.4, reactSec: 1.5, content: 'gacha', answers: 0.4, shouts: 0.3, spin: 0.5, overlock: 'novice', mail: 'answer', code: { ...CODE_STYLES.keys, share: 0.2, seeTurn: 0.2, permSec: 10, permRight: 0.75, fast: true, big: true }, shop: SHOPS.weak },
+  /**
+   * Brute force: the keys player's stream and hands on day 1's desk, kept as it is for the whole run. It buys nothing,
+   * opens no second terminal, never touches a harness, a prompt's form, fast mode or the bet, and types prompt after
+   * prompt into the one terminal day 1 gave it, playtests each build and publishes. Broke, it plays Overlock till the
+   * machine's bet is back. (user, 2026-12-19) "if you suck as a player or didn't realize the uprade menu existed you
+   * can still brute-force it."
+   */
+  brute: { name: 'brute', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: { ...CODE_STYLES.keys, terminals: 1, setup: false } },
 } satisfies Record<string, BotProfile>
 
 export interface Bot {

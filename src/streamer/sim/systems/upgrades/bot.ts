@@ -30,19 +30,24 @@ function nextWant(s: GameState, policy: ShopPolicy): { id: UpgradeId | UnlockId;
 }
 
 /**
- * What it keeps in hand live for its next purchase: that price, while it has one to make, so the next bench can buy
- * the next rung of its ladder (spending it all live and saving nothing left the best with no Swarm on day 3 and
- * $75,000 it could not spend, fix-money-w3g-r1). Nothing once the build will be done within a day at today's pace: a
- * purchase then would build nothing. Regression (verify-money-w3g-r1): bots kept minutes of income in hand live
- * whatever they meant to buy, and ended won seasons with days of it.
+ * What it keeps in hand live for its next purchase: what nextBuy needs to make it, that price and `keepSec` seconds of
+ * its income, while it has one to make, so the next bench can buy the next rung of its ladder (spending it all live
+ * and saving nothing left the best with no Swarm on day 3 and $75,000 it could not spend, fix-money-w3g-r1). Nothing
+ * once the build will be done within a day at today's pace: a purchase then would build nothing. Regression
+ * (verify-money-w3g-r1): bots kept minutes of income in hand live whatever they meant to buy, and ended won seasons
+ * with days of it. Regression (build-rules-w3i): it kept the bare price, so a bench short of the `keepSec` seconds
+ * nextBuy also wants bought nothing and the day's saving waited a day.
  */
 export function savingFor(s: GameState, policy: ShopPolicy): number {
   const want = nextWant(s, policy)
   if (!want) return 0
   const pace = s.clock.sec >= 60 ? (s.build.today.points / s.clock.sec) * CLOCK.liveSec : 0
   if (TOTAL_POINTS - s.build.points <= pace) return 0
-  return want.price
+  return need(want.price, s, policy)
 }
+
+/** The balance that buys a thing at this price and keeps `keepSec` seconds of income in hand after it. */
+const need = (price: number, s: GameState, policy: ShopPolicy): number => price + policy.keepSec * incomeRate(s)
 
 /**
  * Its next purchase on this bench, or null when nothing more fits. It goes down its list in order: one still locked is
@@ -53,6 +58,6 @@ export function nextBuy(s: GameState, policy: ShopPolicy): Action | null {
   // The first bench has no receipts to go by, and nothing of the agents' is open before the build begins.
   if (s.clock.phase !== 'bench' || !s.money.yesterday) return null
   const want = nextWant(s, policy)
-  if (!want || s.money.balance - want.price < policy.keepSec * incomeRate(s)) return null
+  if (!want || s.money.balance < need(want.price, s, policy)) return null
   return isUpgrade(want.id) ? { type: 'mods/buy', id: want.id } : { type: 'agents/buy', id: want.id }
 }

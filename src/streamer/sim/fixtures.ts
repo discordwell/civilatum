@@ -6,6 +6,7 @@ import { CODE_STYLES, PROFILES, botActions, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
 import { createGame, dispatch, step } from './core'
 import { grant } from './systems/agents'
+import { CARRY_SEC } from './systems/agents/bot'
 import { AUDIENCE } from './systems/audience'
 import type { UnlockId } from './systems/agents'
 import { TOTAL_POINTS, buildTo, setBugs, stamp } from './systems/build'
@@ -83,7 +84,7 @@ function agentsDay(seed: number): GameState {
     dispatch(s, { type: 'agents/spell', harness: i + 1, spell: h.spell, preset: true })
   })
   // A quick typist who spends more of the stream on prompts keeps three terminals busy.
-  const coding: BotProfile = { ...expertKeeping, code: { ...CODE_STYLES.expert, cps: 9, share: 0.6, playtest: false } }
+  const coding: BotProfile = { ...expertKeeping, code: { ...CODE_STYLES.expert, cps: 9, share: 0.6, playtest: false, thrift: CARRY_SEC } }
   const running = (x: GameState): number => x.agents.terminals.filter((t) => t.job && !t.job.wait).length
   playFor(s, coding, 200, seed, (x) => x.clock.sec >= 90 && running(x) >= 2)
   return s
