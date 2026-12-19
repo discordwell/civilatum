@@ -7,6 +7,7 @@ import { WHY_TEXT } from '../../content/screens'
 import { interestWhy } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
+import { handsOnGame } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
 import { airKeys } from '../desk/AirHint'
 import { altCap } from '../KeyCap'
@@ -65,6 +66,9 @@ export function whySaid(s: GameState, w: Why): WhySaid {
     case 'bored':
       return camera ? { words: T.bored, keys: [], fix: F.bigFace } : { words: T.bored, keys: ['='], fix: F.grin }
     case 'better': {
+      // A playtest the hands drive is the game's own ask (it stamps features), and it ends by itself: the better
+      // source waits for it (verify-day1-w3h-r2: "Code would hold chat better [Alt 4 Alt ↵]" all through the first drive).
+      if (handsOnGame(s) === 'roblox') return { words: fill(T.better, { best: nameOf(s, w.source) }), keys: [], fix: F.drive }
       if (w.source === 'terminal' && enter)
         return { words: fill(T.better, { best: nameOf(s, w.source) }), keys: [altCap('↵')], fix: s.audience.share.terminal > 0 ? F.fill : F.show }
       const keys =

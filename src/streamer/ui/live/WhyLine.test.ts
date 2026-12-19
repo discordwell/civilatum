@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { dispatch } from '../../sim/core'
 import { onAir } from '../../sim/systems/desk'
 import { interestWhy } from '../../sim/systems/audience/why'
-import { act, goLive, newGame, nextDay, playSec, playUntil } from '../../sim/testkit'
+import { act, goLive, newGame, nextDay, playSec, playUntil, reachTier } from '../../sim/testkit'
 import type { Script } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { WHY_TEXT } from '../../content/screens'
@@ -71,6 +71,27 @@ describe('the line under the needle', () => {
       }
       expect(h?.said?.words, `seed ${seed}`).toBe('Gacha Gamblor idle while you type')
     }
+  })
+
+  // verify-day1-w3h-r2: day 1's first playtest, which the game asks for, and the line said "Code would hold chat better
+  // [Alt 4 Alt ↵]" all through the drive: following it ends the drive.
+  it('sends no key away from a playtest the hands drive', () => {
+    const s = newGame(1)
+    goLive(s)
+    act(s, { type: 'desk/show', pane: 'gacha' })
+    playSec(s, 40, play)
+    reachTier(s, 1)
+    act(s, { type: 'desk/show', pane: 'roblox' }, { type: 'desk/focus', pane: 'roblox' }, { type: 'build/playtest' })
+    const said: WhySaid[] = []
+    for (let i = 0; i < 20; i++) {
+      playSec(s, 1, (x) => Math.round(x.clock.sec * 10) % 30 === 0 && dispatch(x, { type: 'stream/callout' }))
+      const w = interestWhy(s)
+      if (w) said.push(whySaid(s, w))
+    }
+    expect(s.build.playtest).not.toBeNull()
+    expect(said.length).toBeGreaterThan(0)
+    for (const x of said) expect(x.keys).toEqual([])
+    expect(said.at(-1)).toEqual({ words: 'Code would hold chat better', keys: [], fix: WHY_TEXT.fix.drive })
   })
 
   it('tells a typist whose code is already in a half that Alt+Enter fills the stream with it', () => {
