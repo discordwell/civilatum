@@ -17,7 +17,7 @@ import type { TurnWhen } from '../../content/screens'
 import { AUDIENCE, dayAverages } from '../../sim/systems/audience'
 import { dispatch } from '../../sim/core'
 import { clockLabel } from '../../sim/systems/clock'
-import { isBroke } from '../../sim/systems/money'
+import { earnedOf, isBroke } from '../../sim/systems/money'
 import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
@@ -50,6 +50,16 @@ export function headline(s: GameState): string {
     : SUMMARY_TEXT.headline.time
 }
 
+/**
+ * The money ran out today: the till closes broke, or under a minute of the day's income (verify-screens-w3i-r1: a day
+ * on Overlock with jobs on hold for money took each dollar as it came and closed at $20-60, over the broke line, and
+ * read "A normal day").
+ */
+function moneyGone(s: GameState): boolean {
+  const perSec = earnedOf(s.money.today) / Math.max(1, s.audience.today.liveSec)
+  return isBroke(s) || s.money.balance < perSec * 60
+}
+
 /** The one funny line: what defined the day, the first case that holds (content/screens.ts TURN_LINES). */
 export function turnLine(s: GameState): string {
   const a = s.audience.today
@@ -64,7 +74,7 @@ export function turnLine(s: GameState): string {
     ['bigSpend', tokens >= 10_000],
     ['bestDay', s.audience.yesterday !== null && a.peakViewers > s.audience.yesterday.peakViewers * 1.05],
     ['ended', s.clock.endedBy === 'quit'],
-    ['brokeDown', isBroke(s) && a.closeFans < a.openFans],
+    ['brokeDown', moneyGone(s) && a.closeFans < a.openFans],
     ['quiet', true],
   ]
   const when = cases.find(([, holds]) => holds)![0]

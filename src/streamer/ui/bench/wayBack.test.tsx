@@ -187,4 +187,21 @@ describe('the night of a broke day that lost fans', () => {
     s.clock.endedBy = 'time'
     expect(turnLine(s)).not.toBe(TURN_LINES.quiet)
   })
+
+  // verify-screens-w3i-r1: the line looked only at the closing balance, under $20; a day on Overlock with jobs on hold
+  // for money takes each dollar as it comes and closes a little over it.
+  it('is not called a normal day when the till closes over the broke line with under a minute of income left', () => {
+    const s = newGame(5)
+    goLive(s)
+    playSec(s, 30)
+    dispatch(s, { type: 'clock/endStream' })
+    const a = s.audience.today
+    Object.assign(a, { openProgress: s.audience.inputs.progress, silenceFans: 0, liveSec: 360, closeFans: a.openFans - 400 })
+    s.money.today.income.subs = 1_800 // $5 a second
+    s.money.balance = 60
+    s.clock.endedBy = 'time'
+    expect(turnLine(s)).toBe(TURN_LINES.brokeDown)
+    s.money.balance = 5_000 // well off: the fans drifted for another reason
+    expect(turnLine(s)).toBe(TURN_LINES.quiet)
+  })
 })
