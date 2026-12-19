@@ -383,9 +383,9 @@ Every mail is due within a day. (user, 2026-12-15) "All emails have to be respon
 the end of the stream day it arrives in. One that arrives in the stream's last minute, or overnight, is due by the end
 of the next stream day. A mail with its own shorter clock keeps it. Any choice answers a mail, archive included. A mail
 not answered in time lapses as if you had turned it down. The toast of a mail arriving live names Alt+9, and for mail
-with money in it (a payout, a sale, a sponsor's offer, a refund) says when it is due. The list says "due today" and
-counts down the last minute, and
-the summary counts the mail that lapsed.
+with money in it (a payout, a sale, a sponsor's offer, a refund) says when it is due. Only the newest mail's toast
+names the key, and none does once the inbox has the keys: the phrase goes the moment you press Alt+9. The list says
+"due today" and counts down the last minute, and the summary counts the mail that lapsed.
 
 **Guest events.** (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone
 is very interested in vibe coding while that event is active." The guest meter fills while you are live, faster the

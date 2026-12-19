@@ -9,7 +9,7 @@ import type { Mail } from '../../../sim/systems/inbox/types'
 import type { GameEvent, GameState } from '../../../sim/types'
 import { fmtMoney, fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
-import { onEvents } from '../../store'
+import { onEvents, onPublish } from '../../store'
 import { revise, toast } from '../../toasts'
 import type { ToastInput } from '../../toasts'
 import { fill } from '../inbox/mailText'
@@ -53,9 +53,18 @@ function dropKey(): void {
   keyed = []
 }
 
+/**
+ * Once the inbox has the keys, no toast names its key: dropped at the publish that gave them, Alt+9's or a click's.
+ * Regression (verify-offers-w3i-r1): after Alt+9 opened the newest mail, its toast read "Alt 9 opens it" for seconds,
+ * until the next event, as focusing the inbox raises none.
+ */
+export function dropKeyOnceInbox(s: GameState): void {
+  if (keyed.length > 0 && s.desk.focus === 'inbox') dropKey()
+}
+
 /** Raise the toast an event earns, after taking the key's phrase off the older mail toasts it makes untrue. */
 export function raiseMailToast(ev: GameEvent, s: GameState): void {
-  if (s.desk.focus === 'inbox') dropKey()
+  dropKeyOnceInbox(s)
   const t = mailToast(ev, s)
   if (!t) return
   if (ev.type === 'inbox/arrived') dropKey()
@@ -117,7 +126,17 @@ export function mailToast(ev: GameEvent, s: GameState): ToastInput | null {
   }
 }
 
+/** The mail's toasts: raised by events, and the key's phrase dropped the moment the inbox has the keys. */
+export function installMailToasts(): () => void {
+  const offEvents = onEvents(raiseMailToast)
+  const offPublish = onPublish(dropKeyOnceInbox)
+  return () => {
+    offEvents()
+    offPublish()
+  }
+}
+
 /** Raise the mail's toasts while mounted. */
 export function useMailToasts(): void {
-  useEffect(() => onEvents(raiseMailToast), [])
+  useEffect(() => installMailToasts(), [])
 }
