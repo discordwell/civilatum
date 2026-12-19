@@ -106,8 +106,10 @@ screen, "‹ Legends of Vibe Coding". Your run is saved as it would be for a clo
 
 A run ends when you press **Publish** in the Roblox window, and only then. The ending screen reads the day as Early, On
 time or Late, however late, with a rank for the day; a few feats of the run have endings of their own. It shows the
-score and the run's numbers, and Enter starts a new run. A save an older build left at one of its old endings opens as
-the next day's bench, with its money, fans and build as they were.
+score and the run's numbers, and Enter starts a new run. A save of this build's state shape left in the old lost phase
+opens as the next day's bench, with its money, fans and build as they were (`ui/save.ts` goesOn). No build ever left
+one: the last build that could lose cleared its save at the loss, and a save from it has another shape, which is
+refused as old like any other (below).
 
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
 streams in a row end nothing. Each dead stream costs a fifth of the channel's fans at once (`AUDIENCE.deadStreamFans`),

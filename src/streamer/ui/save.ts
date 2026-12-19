@@ -198,9 +198,10 @@ function drivable(d: unknown, pt: Playtest | null): d is DriveState {
 }
 
 /**
- * A run an older build ended unpublished, as it had it: in no phase a run is saved in, and with no score. Nothing ends
- * a run but publishing now (user, 2026-12-19: "let's not have a time limit or fail state"), so it goes on as the next
- * day's bench, its money, fans and build as they were.
+ * A run saved ended unpublished, in this build's shape: in no phase a run is saved in (the old lost phase), and with no
+ * score. Nothing ends a run but publishing now (user, 2026-12-19: "let's not have a time limit or fail state"), so it
+ * goes on as the next day's bench, its money, fans and build as they were. A save from an older build of another shape
+ * never gets here: readSave refuses it as old (verify-screens-w3i-r4).
  */
 function goesOn(st: GameState): boolean {
   if (savedPhase(st.clock.phase) || st.clock.score !== null || st.clock.phase === 'won') return false
