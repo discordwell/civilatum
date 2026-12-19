@@ -7,12 +7,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BUGS, FEATURES, TIERS, buildOfTier, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
-import type { FeatureId } from '../../../builds'
+import type { FeatureId, Tier } from '../../../builds'
 import { TOTAL_POINTS, bugsOf, complete, publishable, stillNeed, unstamped } from '../../../sim/systems/build'
 import type { Playtest } from '../../../sim/systems/build/types'
 import { soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { usePaneKeys } from '../../keys'
+import type { KeyPress } from '../../keys'
+import { keyCap } from '../../KeyCap'
 import { lendDrive } from '../../save'
 import { lastSaid, offerBugLine } from '../../say'
 import { act, getState, onEvents, resumedFrom, useGame } from '../../store'
@@ -265,14 +267,51 @@ function Dock({ s }: { s: GameState }) {
   )
 }
 
+/** Keys a player tries to drive with: on autopilot they answer with the line that says how to drive. */
+const DRIVE_KEYS = /^(?:Key[WASD]|Arrow(?:Up|Down|Left|Right))$/
+
+/**
+ * A key in the Roblox window between playtests: Enter plays, a drive key shows how to play ('how'). Null when it is
+ * not the window's key, and always while a playtest runs: then every key is the build's.
+ */
+export function autopilotKey(k: KeyPress, s: GameState): 'play' | 'how' | null {
+  if (s.build.playtest) return null
+  if (DRIVE_KEYS.test(k.code)) return 'how'
+  return k.key === 'Enter' ? 'play' : null
+}
+
+/**
+ * On autopilot, which key starts a playtest, said plainly over the dock (play-first10: a player held W, A and D for
+ * 28 s while chat said "its just a menu"). A drive key pressed on autopilot flashes it (`nudge` counts them). The
+ * Baseplate has no car yet (builds/ladder.ts: look car 'none'), so there it says so rather than "you drive"
+ * (verify-hands-w3h-r1).
+ */
+function HowToPlay({ tier, focused, nudge }: { tier: Tier; focused: boolean; nudge: number }) {
+  const car = buildOfTier(tier).look.car !== 'none'
+  return (
+    <p key={nudge} className={`rb-how${nudge > 0 ? ' nudge' : ''}`} data-how>
+      Autopilot. {!focused && <kbd className="sm-key">{keyCap('roblox')}</kbd>}
+      {!focused && ' then '}
+      <kbd className="sm-key">↵</kbd> starts a playtest{car ? ': you drive.' : '. An empty plate: no car yet.'}
+    </p>
+  )
+}
+
 export default function RobloxBody({ cells, focused }: BodyProps) {
   const s = useGame()
   const pt = s.build.playtest
+  const [nudge, setNudge] = useState(0)
+  // The line comes back after each playtest: it flashes again only for a new drive key, not for an old one.
+  const playing = pt !== null
+  useEffect(() => {
+    if (playing) setNudge(0)
+  }, [playing])
   // Enter plays; while a playtest runs, every key is the game's.
   usePaneKeys('roblox', (k) => {
-    if (getState().build.playtest || k.key !== 'Enter') return false
-    if (!k.repeat) act({ type: 'build/playtest' })
-    return true
+    const does = autopilotKey(k, getState())
+    if (does === 'how' && !k.repeat) setNudge((n) => n + 1)
+    if (does === 'play' && !k.repeat) act({ type: 'build/playtest' })
+    return does !== null
   })
   const report = lastReport(s)
   const roomy = cells.w >= 5 && cells.h >= 4
@@ -295,6 +334,7 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
         <div className="rb-over">
           {report && <Report r={report} />}
           {roomy && !report && <Checklist s={s} />}
+          <HowToPlay tier={s.build.tier} focused={focused} nudge={nudge} />
           <Dock s={s} />
         </div>
       )}

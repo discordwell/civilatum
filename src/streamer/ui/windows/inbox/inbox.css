@@ -42,6 +42,17 @@
 .sm-mail.slim {
   grid-template-columns: 52px 196px minmax(0, 1fr);
 }
+/* Nothing open: the list takes the room the reading pane is not using, so senders and subjects read whole
+   (play-first10: "AI Growth …" and "Spend alert: $70 in o…" beside a pane that only said "Pick an email"). */
+.sm-mail.picking {
+  grid-template-columns: 148px minmax(236px, 3fr) minmax(0, 2fr);
+}
+.sm-mail.narrow.picking {
+  grid-template-columns: 52px minmax(232px, 3fr) minmax(0, 2fr);
+}
+.sm-mail.slim.picking {
+  grid-template-columns: 52px minmax(196px, 3fr) minmax(0, 2fr);
+}
 /* Under five columns: the folders and one pane, the list or the open mail (body.tsx, tiny). */
 .sm-mail.tiny {
   grid-template-columns: 52px minmax(0, 1fr);
@@ -228,19 +239,22 @@
 .sm-mail-row-main {
   min-width: 0;
 }
+/* The sender wraps rather than end in "…" (verify-hands-w3h-r2: "GPU Giveaway O…" beside an open mail's half empty
+   pane); when it is due stays on the first line, at the right. */
 .sm-mail-from {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 6px;
   color: var(--sm-ink);
   font-weight: 500;
-  white-space: nowrap;
 }
 .sm-mail-from .name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+.sm-mail-from > :not(.name) {
+  white-space: nowrap;
 }
 .sm-mail-from .when {
   flex: none;
@@ -255,7 +269,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The subject wraps to a third line before it is cut: beside an open mail the list is narrow. */
 .sm-mail-subj {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
   color: var(--sm-ink);
 }
 .sm-mail-snip {
@@ -606,6 +625,16 @@
 }
 .sm-deal .what {
   min-width: 0;
+}
+.sm-deal.go {
+  cursor: pointer;
+}
+.sm-deal .how {
+  flex: none;
+  white-space: nowrap;
+}
+.sm-deal .how .sm-key {
+  margin: 0 2px;
 }
 .sm-deal .left {
   font-variant-numeric: tabular-nums;

@@ -6,7 +6,7 @@ import { act, goLive, newGame, playUntil, talking } from '../../../sim/testkit'
 import type { Ask } from '../../../sim/systems/chat/types'
 import type { GameState } from '../../../sim/types'
 import { loadState } from '../../store'
-import ChatBody from './body'
+import ChatBody, { chatKey } from './body'
 
 function liveWithAskAndRainbow(): GameState {
   const s = newGame(5)
@@ -78,6 +78,51 @@ describe('the chat window', () => {
         }
       dispatch(s, { type: 'chat/cycle', dir: 1 })
     }
+  })
+
+  // A regression (play-first10): the tray grows upward from the Say row, and a rainbow name arriving was drawn under
+  // the asks, so it lifted their replies between the player's aim and the click, which then hit the name's card.
+  it('draws a card that arrives above the cards already waiting, so they hold still', () => {
+    const s = newGame(5)
+    act(s, { type: 'stream/senses', mic: 'off', camera: false }, { type: 'desk/show', pane: 'gacha' })
+    goLive(s)
+    const ready = (x: GameState): boolean =>
+      x.chat.asks.length > 0 && x.chat.rainbow !== null && x.chat.rainbow.id > x.chat.asks[0]!.id
+    playUntil(s, ready, talking)
+    const html = draw(s)
+    const ask = html.indexOf(`data-ask="${s.chat.asks[0]!.id}"`)
+    expect(html.indexOf(`data-rainbow="${s.chat.rainbow!.id}"`)).toBeLessThan(ask)
+  })
+
+  // A regression (verify-hands-w3h-r1): the tray was drawn newest on top while Up and Down walked the sim's order, asks
+  // oldest first and then the rainbow name, so Down moved the selection up the screen and Up moved it down.
+  it('moves the selection down the tray on screen with Down and up it with Up', () => {
+    const s = newGame(5)
+    act(s, { type: 'stream/senses', mic: 'off', camera: false }, { type: 'desk/show', pane: 'gacha' })
+    goLive(s)
+    const ready = (x: GameState): boolean =>
+      x.chat.asks.length > 0 && x.chat.rainbow !== null && x.chat.rainbow.id > x.chat.asks[0]!.id
+    playUntil(s, ready, talking)
+    const drawn = [...draw(s).matchAll(/data-(?:ask|rainbow)="(\d+)"/g)].map((m) => Number(m[1]))
+    expect(drawn.length).toBeGreaterThanOrEqual(2)
+    const press = (code: string): number | null => {
+      chatKey({ code, key: code })
+      return s.chat.selected
+    }
+    expect(press('ArrowDown')).toBe(drawn[0])
+    for (let i = 1; i < drawn.length; i++) expect(press('ArrowDown')).toBe(drawn[i])
+    expect(press('ArrowDown')).toBe(drawn[0])
+    expect(press('ArrowUp')).toBe(drawn[drawn.length - 1])
+    expect(press('ArrowUp')).toBe(drawn[drawn.length - 2])
+  })
+
+  // A regression (play-first10): 1, 2 and 3 answer only while chat has the keys, and the card did not say so.
+  it('names the key that gives chat the keys on the front ask while it lacks them', () => {
+    const s = liveWithAskAndRainbow()
+    loadState(s)
+    const without = renderToStaticMarkup(<ChatBody pane="chat" cells={{ w: 3, h: 8 }} onAir={false} focused={false} />)
+    expect(without).toMatch(/data-ask-keys[^>]*><kbd class="sm-key">Alt 1<\/kbd> then 1-3/)
+    expect(draw(s)).not.toContain('data-ask-keys')
   })
 
   it('shows a donation as an alert with its message', () => {

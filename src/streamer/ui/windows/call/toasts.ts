@@ -2,14 +2,41 @@
 // live, a deal paid or pulled, a scam's cost, a guest left on read, the guest meter passing a quarter.
 import { useEffect } from 'react'
 import { AD_TEXT, INBOX_TEXT, MAIL_BY_ID, VISIT_TEXT } from '../../../content/mail'
+import type { MailKind } from '../../../content/mail'
+import { CLOCK } from '../../../sim/systems/clock'
+import { timeLeft } from '../../../sim/systems/inbox'
+import type { Mail } from '../../../sim/systems/inbox/types'
 import type { GameEvent, GameState } from '../../../sim/types'
-import { fmtMoney } from '../../format'
+import { fmtMoney, fmtTimer } from '../../format'
+import { keyCap } from '../../KeyCap'
 import { onEvents } from '../../store'
 import { toast } from '../../toasts'
 import type { ToastInput } from '../../toasts'
 import { fill } from '../inbox/mailText'
 
 const money = (t: string, n: number): string => t.replace('{amount}', fmtMoney(n))
+
+/** Mail with money in it: a payout, a sale, a sponsor's offer, or any with an amount (a refund). */
+const MONEY_KINDS: readonly MailKind[] = ['payout', 'sale', 'sponsor']
+
+/** A toast's phrase held on one line: it wraps before or after it, never inside (verify-hands-w3h-r1: "Alt / 9"). */
+const whole = (t: string): string => t.replace(/ /g, '\u00a0')
+
+/**
+ * What a new mail's toast adds after who sent it (play-first10: a keys player first learned mail is due today from the
+ * day's summary, "10 emails went unanswered"): for mail with money in it, when it lapses, and the key that opens the
+ * inbox, unless the inbox has the keys already. Each phrase keeps to one line.
+ */
+export function arrivedTail(s: GameState, m: Mail | undefined, kind: MailKind, amount?: number): string[] {
+  const out: string[] = []
+  if (m && (MONEY_KINDS.includes(kind) || (amount ?? 0) > 0)) {
+    const left = timeLeft(s, m)
+    if (left === 'tomorrow') out.push(whole('due tomorrow'))
+    else out.push(whole(m.due.sec < CLOCK.liveSec ? `due in ${fmtTimer(left)}` : 'due tonight'))
+  }
+  if (s.desk.focus !== 'inbox') out.push(whole(`${keyCap('inbox')} opens it`))
+  return out
+}
 
 /** The toast a mail or guest event earns, if any. */
 export function mailToast(ev: GameEvent, s: GameState): ToastInput | null {
@@ -20,11 +47,12 @@ export function mailToast(ev: GameEvent, s: GameState): ToastInput | null {
       const m = s.inbox.mail.find((x) => x.id === ev.id)
       const subject = m ? fill(d.subject, m) : d.subject
       if (ev.kind === 'invite') return { title: `${d.from.name}: ${subject}`, detail: d.from.address, tone: 'good' }
+      const tail = (who: string): string => [who, ...arrivedTail(s, m, ev.kind, ev.amount)].join(' · ')
       if (ev.kind === 'sponsor' && ev.amount)
-        return { title: money(INBOX_TEXT.toasts.sponsorOffer, ev.amount), detail: d.from.name }
+        return { title: money(INBOX_TEXT.toasts.sponsorOffer, ev.amount), detail: tail(d.from.name) }
       if ((ev.kind === 'payout' || ev.kind === 'sale') && ev.amount)
-        return { title: money(INBOX_TEXT.toasts[ev.kind], ev.amount), detail: d.from.name }
-      return { title: INBOX_TEXT.toasts.arrived, detail: `${d.from.name}: ${subject}` }
+        return { title: money(INBOX_TEXT.toasts[ev.kind], ev.amount), detail: tail(d.from.name) }
+      return { title: INBOX_TEXT.toasts.arrived, detail: tail(`${d.from.name}: ${subject}`) }
     }
     case 'inbox/lapsed': {
       // Filled as the arrived toast is (play-w3f: "Missed: Your invoice: {spentYesterday}").

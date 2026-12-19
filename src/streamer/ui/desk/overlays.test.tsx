@@ -11,7 +11,7 @@ import { LiveScreen } from '../live/LiveScreen'
 import { loadState } from '../store'
 import { toast } from '../toasts'
 import { alertsBox } from './Frame'
-import { BAR_PX, edgeColumn, faceBox, meets } from './geometry'
+import { BAR_PX, TAGS_PX, edgeColumn, faceBox, meets } from './geometry'
 import { PaneToasts, Toasts, toastSpot } from './Toasts'
 
 function live(): GameState {
@@ -91,7 +91,7 @@ describe("the frame's bottom-edge tags", () => {
     dispatch(s, { type: 'desk/air', pane: 'gacha', zone: 'right' })
     const before = drawn(s)
     expect(before.html).not.toContain('sm-edge-tag')
-    const lifted = 'style="bottom:10px"'
+    const lifted = `style="bottom:${TAGS_PX}px"`
     expect(before.slot('term:1')).not.toContain(lifted)
     keykrush(s)
     const after = drawn(s)

@@ -3,13 +3,13 @@
 import { AD_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import type { DealSource } from '../../../content/mail'
 import { INBOX } from '../../../sim/systems/inbox'
+import { handsOnGame } from '../../../sim/systems/senses'
 import type { Deal } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
 import type { PaneId } from '../../../sim/systems/desk/types'
 import { zoneToMeet } from '../../desk/AirHint'
 import { fmtMoney, fmtTimer } from '../../format'
 import { altCap, keyCap } from '../../KeyCap'
-import { prefillSay } from '../../say'
 import { act } from '../../store'
 
 export const SOURCE_NAME: Record<DealSource, string> = {
@@ -19,10 +19,8 @@ export const SOURCE_NAME: Record<DealSource, string> = {
   roblox: 'The game',
 }
 
-/** Start the ad read, and put its line in the Say box for a player who talks by keys. */
-export function startAdRead(s: GameState, deal: Extract<Deal, { kind: 'adRead' }>): void {
-  const slogan = MAIL_BY_ID[deal.def]!.slogan
-  if (slogan && s.senses.say.chars === 0) prefillSay(slogan)
+/** Start the ad read. While it is talked, the Say box offers its slogan (say.ts) to a player who talks by keys. */
+export function startAdRead(): void {
   act({ type: 'inbox/adRead' })
 }
 
@@ -47,6 +45,34 @@ export function dealProgress(d: Deal): number {
   return 0
 }
 
+/**
+ * During a read, the key that talks it from where the keys are (play-first10: "Talk it on stream" named none): T
+ * while a game has the keys (a call-out counts once the hands play it), the Say box's Enter while chat has them (the
+ * slogan is in the box), else chat's key. With a microphone on, talking aloud does it too.
+ */
+function TalkKey({ s }: { s: GameState }) {
+  const mic = s.senses.config.mic !== 'off' ? 'or ' : ''
+  if (handsOnGame(s))
+    return (
+      <span className="how">
+        {mic}
+        <kbd className="sm-key">T</kbd> while you play
+      </span>
+    )
+  if (s.desk.focus === 'chat')
+    return (
+      <span className="how">
+        {mic}type it, then <kbd className="sm-key">↵</kbd>
+      </span>
+    )
+  return (
+    <span className="how">
+      {mic}
+      <kbd className="sm-key">{keyCap('chat')}</kbd> then type it
+    </span>
+  )
+}
+
 /** During a read that must smile: what the face reads now. Only a face read while you talk counts. */
 function SmileNow({ s }: { s: GameState }) {
   if (s.senses.expr === 'happy') return <span className="ok">{AD_TEXT.smiling}</span>
@@ -64,26 +90,26 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
       return (
         <span className="sm-deal reading" data-deal="adRead">
           <span className="what">{AD_TEXT.sayIt.replace('{slogan}', def.slogan ?? '')}</span>
+          {live && <TalkKey s={s} />}
           {deal.mustLookHappy && <SmileNow s={s} />}
           {bar}
         </span>
       )
+    // The whole line starts the read, its button included (play-first10: three clicks on the strip's words did
+    // nothing; only the button, half under the frame's edge, did).
     return (
-      <span className="sm-deal" data-deal="adRead">
+      <span
+        className={`sm-deal${live ? ' go' : ''}`}
+        data-deal="adRead"
+        onClick={live ? startAdRead : undefined}
+        title={live ? `Talk it for ${INBOX.adReadSec} s` : undefined}
+      >
         <span className="what">
           {compact ? def.from.name : `${def.from.name} ad read`} · {pays}
         </span>
         {deal.mustLookHappy && <span className="warn">{AD_TEXT.smileTag}</span>}
         {live && <span className="left">{fmtTimer(deal.due - now)}</span>}
-        {live && (
-          <button
-            className="sm-deal-go"
-            onClick={() => startAdRead(s, deal)}
-            title={`Talk it for ${INBOX.adReadSec} s`}
-          >
-            {AD_TEXT.button}
-          </button>
-        )}
+        {live && <button className="sm-deal-go">{AD_TEXT.button}</button>}
       </span>
     )
   }

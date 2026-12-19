@@ -19,6 +19,7 @@ import { installAudio, toggleMute } from './audio/engine'
 import { isGame, paneOfKey } from './panes'
 import { answerInvite } from './windows/call/invite'
 import { shoutOut } from './windows/chat/shout'
+import { openWaiting } from './windows/inbox/open'
 import { MASH_CHARS, sayKey, sayLine } from './say'
 import { act, getState } from './store'
 import { TOAST_MS, toast } from './toasts'
@@ -123,13 +124,13 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     if (!w) return [] // not on this desk yet: the Roblox window before the first build, a terminal not opened
     if (isGame(pane)) return [{ type: 'desk/show', pane }]
     if (pane === 'inbox' && d.focus === 'inbox' && !w.minimized) return [{ type: 'desk/minimize', window: w.id }]
-    return [{ type: 'desk/focus', pane }]
+    return [{ type: 'desk/focus', pane }, ...(pane === 'inbox' ? openWaiting(s) : [])]
   }
   // (play-w3d defect 10) The guest's email, accepted or turned down from any window, a playtest's included: there
   // every bare key is the build's, and the email's 60 s ran out unseen. Null when none waits: the key is not ours.
   if ((k.code === 'KeyY' || k.code === 'KeyN') && !k.shift) return answerInvite(s, k.code === 'KeyY')
   // A typed shout-out from any window, chat minimized or not (verify-docs-w3f-r3: its listener was chat's body, which
-  // a minimized window does not mount). Null when no rainbow name waits: the key is not ours.
+  // a minimized window does not mount). With no rainbow name in chat it says so (play-first10) and changes nothing.
   if (k.code === 'KeyS' && !k.shift) return shoutOut(s)
   const focused = windowOf(d, d.focus)
   // (play-w3d) Alt+Enter fills the frame with the focused window and never empties it: after Alt+8 had filled the

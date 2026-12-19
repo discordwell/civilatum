@@ -407,6 +407,38 @@
   height: 17px;
   padding: 0;
 }
+.sm-ask-replies li {
+  align-items: start;
+}
+/* Chat does not have the keys: the digits wait for them, and the card's head names the key that gives them. */
+.sm-ask-replies.off .sm-key {
+  opacity: 0.45;
+}
+.sm-ask-keys {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--sm-text-2);
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.sm-ask-keys .sm-key {
+  height: 15px;
+  font-size: 10px;
+}
+/* Where the head has no room for the name, its kind and that key, the key goes to a line of its own and the name reads
+   whole (verify-hands-w3h-r1: in a 2-column chat the hint cut the asker's name to "tts_enj…"). */
+.sm-ask .sm-ask-head {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.sm-ask .sm-ask-head b {
+  flex-shrink: 0;
+  max-width: 100%;
+}
 
 /* The clock: a ring that empties as time runs out. The sim moves it ten times a second; registered, it glides. */
 @property --left {
@@ -636,17 +668,12 @@
   padding-top: 1px;
   padding-bottom: 1px;
 }
-/* Short or narrow: a reply is one line, cut with an ellipsis. */
+/* Short or narrow: a reply a notch smaller, and whole, wrapped under its key (play-first10: cut with "…", the reply
+   that misreads the ask could not be told apart). */
 .sm-chat.short .sm-ask-replies li,
 .sm-chat.narrow .sm-ask-replies li {
   font-size: 11px;
-}
-.sm-chat.short .sm-ask-replies li span,
-.sm-chat.narrow .sm-ask-replies li span {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.25;
 }
 .sm-chat.short .sm-ask-text {
   -webkit-line-clamp: 1;
@@ -707,4 +734,16 @@
   100% {
     opacity: 0;
   }
+}
+
+/* A shout-out's line whose rainbow name left before Enter: the box says so for a moment (say.ts shoutLapsed). */
+.sm-say-line .sm-say-gone {
+  color: var(--sm-bad);
+  font-weight: 700;
+}
+/* Before the first key: the box mashes its own line, and says so (desk/SayRow.tsx). */
+.sm-say-line .sm-say-mash {
+  margin-right: 4px;
+  color: var(--sm-text-2);
+  font-weight: 650;
 }

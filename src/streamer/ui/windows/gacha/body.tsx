@@ -48,6 +48,7 @@ export default function GachaBody({ pane, focused }: BodyProps) {
       autoNeeds={autoSpinNeeds(s)}
       boardSpins={focused}
       ownKeys={false}
+      keys={focused}
       cover={camCover(s, pane)}
       audio={audio}
     />

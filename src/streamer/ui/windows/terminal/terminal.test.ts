@@ -9,8 +9,8 @@ import type { Terminal } from '../../../sim/systems/agents/types'
 import { act, goLive, newGame, playUntil } from '../../../sim/testkit'
 import type { GameState } from '../../../sim/types'
 import type { KeyPress } from '../../keys'
-import { pips, promptParts, termState, terminalKey, toolParts } from './view'
-import type { TypingMode } from './view'
+import { STEER_BURST_MS, pips, promptParts, steerTail, termState, terminalKey, toolParts } from './view'
+import type { SteerTail, TypingMode } from './view'
 
 const key = (k: string, more: Partial<KeyPress> = {}): KeyPress => ({ code: '', key: k, ...more })
 
@@ -119,6 +119,53 @@ describe('what the window reads off the sim', () => {
     press(s, t.id, 'type', key('Enter'))
     expect(t.job!.steered).toBe(1)
     expect(lastLine(t, 'you')?.text).toBe(steer)
+  })
+
+  // play-first10: the steer's last letters, typed just after its wrong turn landed, fell into the prompt that came
+  // back as red typos, and its Enter went to that prompt.
+  it('keys still coming for a steer whose wrong turn landed are dropped, until the player pauses', () => {
+    const s = fixtureState('agents')
+    playUntil(s, (x) => x.agents.terminals.some((t) => showingTurn(t.job)), expert(), 300)
+    const t = s.agents.terminals.find((x) => showingTurn(x.job))!
+    let tail: SteerTail | null = null
+    let ms = 0
+    const dropped = (k: KeyPress): boolean => {
+      const out = terminalKey(k, s, t.id, 'type') ?? []
+      const r = steerTail(tail, t, k, out, (ms += 150))
+      tail = r.tail
+      if (!r.drop) act(s, ...out)
+      return r.drop
+    }
+    const steer = t.prompt.text
+    for (const ch of steer.slice(0, 4)) expect(dropped(key(ch))).toBe(false)
+    expect(t.prompt.at).toBeGreaterThan(0)
+    playUntil(s, () => !showingTurn(t.job), undefined, 30)
+    expect(t.prompt.text).not.toBe(steer)
+    const back = { ...t.prompt }
+    const said = t.lines.length
+    for (const ch of steer.slice(4, 8)) expect(dropped(key(ch))).toBe(true)
+    expect(dropped(key('Enter'))).toBe(true)
+    expect(t.prompt).toEqual(back)
+    expect(t.lines.length).toBe(said)
+    // A pause ends it: the next key is the prompt's own.
+    ms += STEER_BURST_MS + 1
+    expect(dropped(key(back.text[back.at]!))).toBe(false)
+  })
+
+  it('a steer sent in time ends its burst: the next keys type the prompt', () => {
+    const s = fixtureState('agents')
+    playUntil(s, (x) => x.agents.terminals.some((t) => showingTurn(t.job)), expert(), 300)
+    const t = s.agents.terminals.find((x) => showingTurn(x.job))!
+    let tail: SteerTail | null = null
+    for (const k of [...[...t.prompt.text].map((ch) => key(ch)), key('Enter')]) {
+      const out = terminalKey(k, s, t.id, 'type') ?? []
+      const r = steerTail(tail, t, k, out, 0)
+      tail = r.tail
+      expect(r.drop).toBe(false)
+      act(s, ...out)
+    }
+    expect(t.job!.steered).toBe(1)
+    expect(tail).toBeNull()
   })
 
   it('an idle terminal shows the stages its chip’s harness would run', () => {

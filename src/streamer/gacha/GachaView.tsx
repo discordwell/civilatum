@@ -1,8 +1,9 @@
 // Gacha Gamblor's window: the board, the drops replayed on it, and the buttons. It decides nothing. The parent spins
 // the engine when asked, passes the drops back, and the view replays each fall the engine already decided, landing on
 // the parent's clock so the money and the ball arrive together.
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import type { Out } from '../../ui/audio/synth'
+import { bannerAt } from './banner'
 import { BINS, FALL_SEC, JACKPOT_HALF, Y_CHUTE, Y_FLOOR, ballAt, ballPath } from './board'
 import type { BallPath } from './board'
 import { BALL_COLORS, SLOT_LOOK, ballSprite, ballY, geometry, glowColumn, paintPops, paintSparks, paintStatic, pegSpots, px, py, tileRect } from './draw'
@@ -45,6 +46,12 @@ export interface GachaViewProps {
    */
   ownKeys?: boolean
   /**
+   * The keys reach the view now: Spin, ×10 and Auto wear the caps of the keys that press them (play-first10: Space and
+   * X appeared nowhere). Default: ownKeys. The desk passes its focus, as the inbox shows its keys only while it has
+   * them.
+   */
+  keys?: boolean
+  /**
    * What covers the view (the desk's facecam), in its pixels: the logo keeps clear of it. Null when nothing does;
    * left out, the desk's cam corner is assumed (look.md 3: the top-right 228x200 px).
    */
@@ -74,6 +81,10 @@ const LOGO_WIDTH = 9.8
 const LOGO_STACKED_WIDTH = 5.6
 /** The desk's cam corner (look.md 3): where the facecam sits over a window when nobody says otherwise. */
 const CAM = { w: 228, h: 200 }
+/** The cover as given, or the desk's cam corner when the parent says nothing. */
+const coverOf = (w: number, cover: Cover | null | undefined): Cover | null =>
+  cover === undefined ? { x: w - CAM.w, y: 0, w: CAM.w, h: CAM.h } : cover
+
 /** How far down the logo reaches: a cover lower than this leaves it alone. */
 const LOGO_ROW = 70
 
@@ -84,7 +95,7 @@ const LOGO_ROW = 70
 function layoutFor(w: number, h: number, cover: Cover | null | undefined): { size: Size; logo: number; stack: boolean } {
   const size: Size = h < 360 || w < 400 ? 'compact' : w >= 560 && h >= 560 ? 'large' : 'normal'
   const pad = size === 'large' ? 26 : 12
-  const cv = cover === undefined ? { x: w - CAM.w, y: 0, w: CAM.w, h: CAM.h } : cover
+  const cv = coverOf(w, cover)
   const room = cv && cv.y < LOGO_ROW && cv.x > pad ? cv.x - pad - 8 : w - 2 * pad
   const cap = LOGO_PX[size]
   if (room / LOGO_WIDTH >= LOGO_PX.compact) return { size, logo: Math.min(cap, room / LOGO_WIDTH), stack: false }
@@ -134,6 +145,7 @@ function newScene(): Scene {
 
 export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function GachaView(props, ref) {
   const { bet, bets, auto, money: wallet, boardSpins = true, ownKeys = true } = props
+  const caps = props.keys ?? ownKeys
   const rootRef = useRef<HTMLDivElement>(null)
   const boardRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -367,6 +379,26 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
     const id = setTimeout(() => setBanner(null), banner.slot === 'jackpot' ? 3400 : 2300)
     return () => clearTimeout(id)
   }, [banner])
+  // The banner keeps clear of the cover (banner.ts), measured in layout pixels: the desk may scale the whole view.
+  const bannerRef = useRef<HTMLDivElement>(null)
+  const cv = coverOf(box.w, props.cover)
+  useLayoutEffect(() => {
+    const el = bannerRef.current
+    const root = rootRef.current
+    const board = boardRef.current
+    if (!el || !root || !board) return
+    let x = 0
+    let y = 0
+    for (let n: HTMLElement | null = board; n && n !== root; n = n.offsetParent as HTMLElement | null) {
+      x += n.offsetLeft
+      y += n.offsetTop
+    }
+    el.style.removeProperty('--gg-fit') // measured at its full size
+    const at = bannerAt({ x, y, w: board.clientWidth, h: board.clientHeight }, cv, el.offsetWidth, el.offsetHeight)
+    el.style.left = at ? `${at.x}px` : ''
+    el.style.top = at ? `${at.y}px` : ''
+    if (at && at.fit < 1) el.style.setProperty('--gg-fit', at.fit.toFixed(3))
+  }, [banner, box.w, box.h, cv?.x, cv?.y, cv?.w, cv?.h])
 
   const stepBet = (dir: 1 | -1) => {
     if (!bets || !props.onBet) return
@@ -407,7 +439,13 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
   // Auto-spin is on and the money is under what it needs: it waits, and says what for (verify:gacha:r1).
   const autoNeeds = props.autoNeeds ?? bet
   const starved = auto === true && wallet !== undefined && wallet < autoNeeds
-  const invite = starved ? `Auto-spin waits for ${money(autoNeeds)}` : boardSpins ? 'Click to drop a ball' : 'Click to play'
+  const invite = starved
+    ? `Auto-spin waits for ${money(autoNeeds)}`
+    : boardSpins
+      ? caps
+        ? 'Space drops a ball'
+        : 'Click to drop a ball'
+      : 'Click to play'
 
   return (
     <div
@@ -448,7 +486,7 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
           </div>
         )}
         {banner && (
-          <div key={banner.id} className={`gg-banner gg-banner-${banner.slot}`} role="status">
+          <div key={banner.id} ref={bannerRef} className={`gg-banner gg-banner-${banner.slot}`} role="status">
             <b>{banner.slot === 'jackpot' ? 'JACKPOT' : 'Legendary!'}</b>
             <span>+{money(banner.amount)}</span>
           </div>
@@ -478,13 +516,16 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
         )}
         <button ref={spinRef} className={`gg-spin${short(1) ? ' gg-short' : ''}`} {...press(() => ask(1))}>
           Spin <small>{refusal?.count === 1 ? refusal.text : money(bet)}</small>
+          {caps && <kbd className="gg-cap">Space</kbd>}
         </button>
         <button ref={tenRef} className={`gg-ten${short(10) ? ' gg-short' : ''}`} aria-label={`Spin ten times for ${money(bet * 10)}`} {...press(() => ask(10))}>
           ×10 {size !== 'compact' && <small>{refusal?.count === 10 ? refusal.text : money(bet * 10)}</small>}
+          {caps && <kbd className="gg-cap">X</kbd>}
         </button>
         {auto !== undefined && (
           <button className={`gg-auto${auto ? ' gg-on' : ''}${starved ? ' gg-short' : ''}`} aria-pressed={auto} {...press(() => props.onAuto?.(!auto))}>
             Auto{auto && <small>{starved ? `Need ${money(autoNeeds)}` : '1/s'}</small>}
+            {caps && <kbd className="gg-cap">A</kbd>}
           </button>
         )}
       </div>

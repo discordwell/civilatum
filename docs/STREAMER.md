@@ -213,7 +213,8 @@ harnesses, with [ and ]. Click the backlog to pick a ticket, or let the terminal
 take the log's space in big type:
 
 - **A wrong turn.** An agent heads the wrong way. The prompt line becomes the steer. Send it in time, or the wrong turn
-  lands, costs points and may bring a bug.
+  lands, costs points and may bring a bug. The prompt comes back when it lands; the steer's last keys, still coming,
+  and its Enter are dropped until you pause typing, and the foot says "Too late".
 - **A permission prompt.** The lit card stops until you answer: 1 allows, 2 denies. Allowing a risky command can blow up
   the pass, and denying a safe one can bring a bug.
 - **PAUSE IT** stops every stage, and nothing bills while it holds.
@@ -230,8 +231,10 @@ joins claude 1's window as its front tab when the layout has no room for it, so 
 
 **The Roblox window.** It joins the desk with the first work that lands, titled with VIBESLOP's current build. With no
 playtest it drives the build on autopilot, drained of colour under an **AUTOPILOT** tag and with none of the build's
-HUD, so it never passes for a playtest. A playtest that ends leaves its report there, headed "Playtest over". **Play**
-(Enter) starts a playtest: the current build with exactly the
+HUD, so it never passes for a playtest; a line over the Play button says Enter starts a playtest (on the Baseplate,
+that the plate is empty and has no car yet), and flashes when W, A, S, D or an arrow is pressed there. A playtest that
+ends leaves its report there, headed "Playtest over".
+**Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug. Words report one too: say what broke, or "bug", and while chat has your keys the
 Say box offers a line that names the bug on screen. Words you say are timed from when you said them, not from when the
@@ -258,11 +261,12 @@ stop's card. On the packing screen, the arrows or W, A, S and D move the item, S
 it, and Enter is done.
 
 **Gacha Gamblor.** Balls drop through pegs into prize bins, and each ball costs the bet. Space spins one ball, X spins
-ten, and [ and ] step the bet. A click on the board spins only when the window already has focus, so a click to focus
-never spends. The board pays back less than it takes, on average. Its odds are dealt from a shuffled deck of tickets, so
-each deck's worth of drops holds every bin's exact share. Bigger bets open as your fans grow and stay open. (user,
-2026-12-14) "everyone just kind of loves [Gacha Gamblor] so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the
-shop: Claude drops balls for you, worth less to chat than your own hand, and it stops when money runs low. A toggles it.
+ten, and [ and ] step the bet; while the window has focus, Spin, ×10 and Auto show their keys. A click on the board
+spins only when the window already has focus, so a click to focus never spends. The board pays back less than it takes,
+on average. Its odds are dealt from a shuffled deck of tickets, so each deck's worth of drops holds every bin's exact
+share. Bigger bets open as your fans grow and stay open. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
+so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the shop: Claude drops balls for you, worth less to chat than
+your own hand, and it stops when money runs low. A toggles it.
 
 **Overlock.** A rooftop gallery shooter, and free. The mouse aims and the left button fires. Hold Space, S or Shift to
 duck behind the wall. R reloads. It keeps running when it loses focus, and it reads idle then. (user, 2026-12-14) "if
@@ -273,33 +277,43 @@ shooting, holding cover and calling out with T are all play, and the wait to res
 **Chat.** The stream title is pinned at the top and the feed scrolls under it. Below the feed is the tray of what waits
 on you:
 
-- **Asks.** A question wants an answer: press 1, 2 or 3 for a reply, or select it and talk. Up and Down pick another
-  ask. A demand wants something done, such as a game on half the frame, your face filling it, or a bigger bet. Each ask
-  has a clock, and a reply can misread it.
+- **Asks.** A question wants an answer: click a reply, press 1, 2 or 3 while chat has the keys (the card shows Alt+1
+  while it does not), or select it and talk. Down selects the card below and Up the card above. A demand wants
+  something done, such as a game on half the frame, your face filling it, or a bigger bet. Each ask has a clock, and a
+  reply can misread it. A new ask or rainbow name joins the tray above the cards already there, so they do not move
+  under the pointer.
 - **A rainbow name.** Now and then a viewer with a rainbow name arrives. Shout them out before they leave: say their
-  name, type it, or point at it and talk. Alt+S starts a typed shout-out from any window. A shout-out draws viewers,
+  name, type it, or point at it and talk. Alt+S starts a typed shout-out from any window; once the name has left, it
+  says so instead, and a shout-out line still in the Say box says the name left. A shout-out draws viewers,
   money and a burst of chat. (user, 2026-12-14) "if you shout out to that audience member, generally good things
   happen."
 
 The **Say box** is chat's bottom row and your mouth without a microphone. While chat has focus, mashed letters fill a
-line in xQc's voice about what is on stream, and Enter says it. Each character buys a moment of talk.
+line in xQc's voice about what is on stream, and Enter says it. Before the first key the box shows that line after
+"Any key types:", since your own words are not what it says. While an ad read is talked, the line is the
+sponsor's slogan. Each character buys a moment of talk.
 
 **The inbox** (`Inbox`, `xqc@gmail.com`). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
 Down move through the list, letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On
 a mail whose one answer is Archive, or a scam whose only other choice is its trap, Enter archives; a mail with a link
-worth clicking, such as the Morse code one, waits for the click or Backspace. An Enter the mail turns down, such as a
-sponsor's before its reply is typed, shakes the reply and says why in the mail ("Type the reply first: 23 letters to
-go."). Once a reply is begun, Backspace edits it. Mail brings money (Twitch payouts, sales), token credit, sponsor
-deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." A sponsor's deal attaches a string. Some deals
-want an ad read: you start it from the deal line and talk the sponsor's line on stream for a few seconds, smiling if the
-deal says so. Others want a game kept on the frame for a stretch, or kept off it until midnight. The deal's tag on the
-frame's edge shows the game's share, and while it is short, the keys that meet it. A missed deal makes that sponsor
-quiet for a few days.
+worth clicking, such as the Morse code one, waits for the click or Backspace, and Enter there says so. An Enter the
+mail turns down, such as a sponsor's before its reply is typed, shakes the reply and says why in the mail ("Type the
+reply first: 23 letters to go."). Once a reply is begun, Backspace edits it. With no mail open the list takes most of
+the window. The inbox opens off air over chat; once another window has the keys, it minimizes itself rather than hide
+chat, unless chat lies over it or it is on air, and Alt+9 brings it back where it was. Mail brings money (Twitch
+payouts, sales), token credit, sponsor deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." A
+sponsor's deal attaches a string. Some deals want an ad read: a click anywhere on the deal line starts it, and you talk
+the sponsor's line on stream for a few seconds, smiling if the deal says so; the line names the key that talks it from
+where your keys are (Alt+1 and type, Enter in the Say box, or T in a game). Others want a game kept on the frame for a
+stretch, or kept off it until midnight. The deal's tag sits just inside the frame's bottom edge and shows the game's
+share, and while it is short, the keys that meet it. A missed deal makes that sponsor quiet for a few days.
 
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by
 the end of the stream day it arrives in. One that arrives in the stream's last minute, or overnight, is due by the end
 of the next stream day. A mail with its own shorter clock keeps it. Any choice answers a mail, archive included. A mail
-not answered in time lapses as if you had turned it down. The list says "due today" and counts down the last minute, and
+not answered in time lapses as if you had turned it down. The toast of a mail arriving live names Alt+9, and for mail
+with money in it (a payout, a sale, a sponsor's offer, a refund) says when it is due. The list says "due today" and
+counts down the last minute, and
 the summary counts the mail that lapsed.
 
 **Guest events.** (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone
@@ -336,9 +350,10 @@ prompts. `roon` and `bcherny` were not on that call, so theirs are all neutral.
 
 **The facecam** (`You`). The cartoon xQc wearing your expression. (user, 2026-12-14) "You want to be able to see
 yourself because some of it is like funny XQC moments." It sits in the frame's top-right corner, drawn over every
-window but the title bars under it, and below a terminal's header row. Alt+0 makes it fill the frame and brings it
-back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the camera off, the
-face keys and an idle motion drive it. Your video is never drawn.
+window but the title bars under it, and below a terminal's header row. Gacha Gamblor's logo and its big-win banner
+keep clear of it: the banner moves beside it, a little smaller if it must, or under it. Alt+0 makes it fill the frame
+and brings it back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the
+camera off, the face keys and an idle motion drive it. Your video is never drawn.
 
 ### Harnesses and the shop
 
@@ -423,7 +438,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+1 | Focus chat, and with it the Say box. |
 | Alt+2, Alt+3, Alt+8 | Put Gacha Gamblor, Overlock or the Roblox window on stream, in the free part of the frame or in place of the game there. |
 | Alt+4 to Alt+7 | Focus terminal 1 to 4. |
-| Alt+9 | Open the inbox. Again: minimize it. |
+| Alt+9 | Open the inbox on the first mail still waiting, the newest. Again: minimize it. |
 | Alt+0 | The facecam fills the frame. Again: back to its corner. |
 | Alt+Enter | The focused window fills the frame. |
 | Alt+Left, Right, Up, Down | The focused window takes that half of the frame. |

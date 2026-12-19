@@ -212,8 +212,11 @@ function underHeaders(d: DeskState, b: Box, headers: Drawn['headers'] = {}): num
  */
 export const CALL_PX = { tile: 96, line: 330, fold: 190, bye: 170, strip: 88 }
 
-/** A window on air along the frame's bottom edge ends this far above it while the deal tags sit there (call.css). */
-export const TAGS_PX = 10
+/**
+ * A window on air along the frame's bottom edge ends this far above it while the deal tags sit there: the tags' row,
+ * 24 px tall, sits 3 px above the edge, inside the frame (call.css), with 4 px clear above it.
+ */
+export const TAGS_PX = 31
 
 /**
  * Whether the guest's call docks in a strip along the frame's bottom edge instead of in the overlay column `col`: the
