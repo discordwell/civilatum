@@ -346,6 +346,40 @@ for (const [W, H] of SIZES) {
     await check(`top bar: ${name}, nine windows minimized`)
     if (v.waits === 'shown' && !(await page.evaluate(() => !!document.querySelector('[data-cell="waits"]'))))
       problems.push({ at, state: `top bar: ${name}`, problem: 'no waiting chip for terminals that asked' })
+    // The why line under the needle (WhyLine.tsx), its two longest: the bar must not move when it shows, and the line
+    // must stop before what follows the cell (verify-day1-w3h-r2: the bar shifted 6-7 px each time it showed).
+    for (const p of await page.evaluate(() => {
+      const cell = document.querySelector('[data-cell="interest"]')
+      const out = []
+      // A line the game shows now steps aside while the drawn ones are measured, then comes back as it was.
+      const had = cell.classList.contains('why')
+      const real = [...cell.querySelectorAll('.sm-why')]
+      for (const r of real) r.style.display = 'none'
+      cell.classList.remove('why')
+      for (const [words, keys, fix] of [
+        ['Gacha Gamblor idle while you type', ['Alt ↵'], 'code on stream'],
+        ['Last Exit (beta) would hold chat better', ['Alt 8'], 'on stream'],
+      ]) {
+        const plain = cell.getBoundingClientRect().right
+        cell.classList.add('why')
+        const el = document.createElement('span')
+        el.className = 'sm-why'
+        el.innerHTML = `<span class="w">${words}</span>${keys.map((k) => `<kbd class="sm-key">${k}</kbd>`).join('')}<span class="f">${fix}</span>`
+        cell.appendChild(el)
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const end = range.getBoundingClientRect().right
+        const next = cell.nextElementSibling?.getBoundingClientRect().left ?? Infinity
+        if (Math.abs(cell.getBoundingClientRect().right - plain) > 0.5) out.push(`why line "${words}": the interest cell grows`)
+        if (end > next) out.push(`why line "${words}": runs ${Math.round(end - next)} px over what follows the cell`)
+        el.remove()
+        cell.classList.remove('why')
+      }
+      for (const r of real) r.style.display = ''
+      if (had) cell.classList.add('why')
+      return out
+    }))
+      problems.push({ at, state: `top bar: ${name}`, problem: p })
   }
 
   // ---------- the frame's bottom-edge tags: one row, over no window ----------
