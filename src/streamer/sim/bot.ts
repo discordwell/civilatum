@@ -96,8 +96,13 @@ export const CODE_STYLES = {
 
 /**
  * What each profile buys on the bench, in the order it wants things, keeping `keepSec` of a second's income times
- * that many in hand. The best buys every card, strap and upgrade, speed and the Conductor first and Claude Auto-Spin
- * near the end (the bot's hands spin while they type: hands()); the expert all but Claude Auto-Spin; the keys player
+ * that many in hand. The best buys every card, strap and upgrade: prompt caching right after the Swarm, then speed and
+ * the Conductor, and Claude Auto-Spin near the end (the bot's hands spin while they type: hands()). Regression
+ * (verify-rules-w3i-r1): it bought caching after workers16 and the Tester, so never before it published, and on its
+ * money-bound days 4 and 5 every token cost it full price: Early on 28 of seeds 1301-1340, under 4 in 5. With caching
+ * (a quarter off every token, for $25,000) right after the Swarm, 38 of 40, and 106 of 112 over seeds 7-14, 1001-1016,
+ * 1201-1216 and 1301-1372, never past day 7 (fix-rules-w3i-r1). The expert buys all but Claude Auto-Spin, caching after
+ * workers16; the keys player
  * a Swarm and the harness to run it first, then the cards for its harnesses, the first two rungs and a Conductor; the
  * careful player the Planner and the Tester first and the Swarm after; the weak player speed first and keeps nothing
  * back. The others keep 20 s: what they keep live is the price of the next thing on the list (keepOf). Tuned with
@@ -109,8 +114,8 @@ export const CODE_STYLES = {
 export const SHOPS = {
   best: {
     keepSec: 20,
-    wants: ['swarm', 'workers8', 'climbing', 'chestRig', 'conductor', 'planner', 'harness2', 'workers16', 'tester',
-      'caching', 'racing', 'workers32', 'autoSpin', 'judge', 'harness3', 'exo'],
+    wants: ['swarm', 'caching', 'workers8', 'climbing', 'chestRig', 'conductor', 'planner', 'harness2', 'workers16',
+      'tester', 'racing', 'workers32', 'autoSpin', 'judge', 'harness3', 'exo'],
   },
   expert: {
     keepSec: 20,

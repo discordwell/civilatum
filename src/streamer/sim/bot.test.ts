@@ -301,7 +301,7 @@ describe("the owner's intent", () => {
       // Days 2 until it published (the season script's `bound`): on which money held it back a quarter of the stream.
       const building = held.slice(1, s.clock.phase === 'won' ? s.clock.score!.day - 1 : undefined)
       const bound = [building.filter((h) => h >= 0.25).length, building.length] as const
-      return { s, refused, mail: mail / income, bound }
+      return { s, refused, mail: mail / income, bound, heldSome: building.filter((h) => h > 0).length }
     }
     // (user, 2026-12-14) "money is your primary limit". Regression (play-w3f): over 8 seeds the seconds a job waited
     // for money were 0 on every day for the best, expert, keys and average players. From day 2 until they publish,
@@ -312,9 +312,14 @@ describe("the owner's intent", () => {
     // money that was there (verify-money-w3g-r2). Counting only money that is not there (fix-money-w3g-r2), seeds 721-735:
     // 24 of 74, 48 of 104 and 67 of 172; here (seeds below) 3 of 10, 5 of 14 and 16 of 35. Days 2 and 4 bind; a guest's
     // day (the rush, the credit) never does, and late in a run the income outgrows what the bot's hands can spend.
+    // The quarter of a stream is a magnitude, so it is asked of the pool; each run is asked the direction, that money
+    // held it back on some day. Regression (fix-rules-w3i-r1): asked of each run, it failed on the expert's seed 1 when
+    // the offers and rules units landed together, held 19%, 20% and 18% of days 2, 4 and 5 (0 of 5 days at a quarter);
+    // on seeds 1201-1216 three expert runs of main 7dadefc and two of the merge had no such day, while the pools held
+    // the expert back on 25% and 35% of its building days.
     const bound: Record<string, [number, number]> = {}
-    const binds = (name: string, run: { bound: readonly [number, number] }): void => {
-      expect(run.bound[0], `${name}: money held back no day`).toBeGreaterThan(0)
+    const binds = (name: string, run: { bound: readonly [number, number]; heldSome: number }): void => {
+      expect(run.heldSome, `${name}: money held back no day`).toBeGreaterThan(0)
       const b = (bound[name] ??= [0, 0])
       b[0] += run.bound[0]
       b[1] += run.bound[1]
@@ -356,7 +361,12 @@ describe("the owner's intent", () => {
     // day 18 on seed 1; with a beginner's hands on days 18 to 20 (fix-money-w3g-r1). The floor is the earliest day any
     // of those seeds measured.
     const weak = season(PROFILES.weak, 1, CAP)
-    expect(weak.refused).toBeGreaterThan(100) // the terminal says no to fast mode and swarms it cannot pay for
+    // The terminal says no to fast mode and swarms it cannot pay for, and money holds it back on most building days.
+    // Regression (fix-rules-w3i-r1): this asked for over 100 refusals. A job held for money now waits for 30 s of its
+    // burn (AGENTS.resumeSec), and a terminal holding one starts nothing else, so a weak streamer is refused less and
+    // waits more: on seeds 1201-1216, 165 refusals a run and 2,557 s waited, against 480 and 2,063 on main 7dadefc.
+    expect(weak.refused).toBeGreaterThan(0)
+    expect(weak.heldSome).toBeGreaterThan(weak.bound[1] / 2)
     // Regression (play-w3f): mail's fixed sums were half or more of a weak streamer's income. It pays in proportion to
     // the channel now, and the weakest streams, whose channels are smallest, still earn most of their money on stream.
     // Over seeds 1-6 (build-money-w3g) the weak player's mail was 25-32% of its season's income, the average's 18-26%.
