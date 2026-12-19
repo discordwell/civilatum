@@ -25,7 +25,9 @@ const CARDS = [
     style: 'sm',
     name: 'Streamer Mode',
     who: 'You play xQc',
-    pitch: 'Go live. Keep chat. Ship the game.',
+    // The deadline on the card (play-first10: the goal and the score were never stated); the bench says the rest.
+    // The front imports nothing from the game, so the bench's goal test checks this day against the season's last.
+    pitch: 'Go live. Keep chat. Ship the game by day 20.',
     key: '2',
   },
 ] as const

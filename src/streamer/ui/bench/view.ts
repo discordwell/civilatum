@@ -1,13 +1,14 @@
 // The bench, read off the sim (harness.md 5 to 8; look.md 12): what each sleeve of a strap holds and what its card does
 // there, the cards the binder shows, what a key does. Pure: the screen draws these and the tests check them. Every
 // change to a harness is an agents action, so a script builds harnesses the same way.
-import { FEATURES } from '../../builds'
+import { FEATURES, TIERS } from '../../builds'
 import type { FeatureId } from '../../builds'
-import { AGENTS, STRAPS, cardNotes, compile, unlockStatus, workSec } from '../../sim/systems/agents'
+import { AGENTS, CARDS, STRAPS, UNLOCKS, cardNotes, compile, unlockStatus, workSec } from '../../sim/systems/agents'
 import type { Gauges } from '../../sim/systems/agents/measure'
 import type { CardKind, Harness, SlotCard, Stage } from '../../sim/systems/agents/types'
 import { complete, featureOpen, riskWord, starsOf } from '../../sim/systems/build'
-import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
+import { applyDeskAction } from '../../sim/systems/desk/layout'
+import type { DeskAction, DeskLayout, DeskState, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { Action, GameState } from '../../sim/types'
 
 /** Every card, in the binder's order: the ones a strap's sleeves take, then the head ring's. */
@@ -80,11 +81,34 @@ export function jobTime(h: Harness, g: Pick<Gauges, 'askSec' | 'redoSec' | 'gapS
   return { stages, work, ask, redo, gap, total: work + ask + redo + gap }
 }
 
+/** The cards that rest a Builder between two (cards.ts compile: a plan, test or judge stage resets tired). */
+const RESTS = ['planner', 'tester', 'judge'] as const satisfies readonly CardKind[]
+
+const orList = (names: readonly string[]): string =>
+  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`
+
+/**
+ * What rests a tired Builder, for this player: the resting cards owned, else the ones for sale, else when the first
+ * comes to the shop (play-first10: day 1's note named a Planner, Tester or Judge, none of which a new player has).
+ */
+export function restLine(s: GameState): string {
+  const named = (cards: readonly CardKind[]): string => orList(cards.map((c) => CARDS[c].name))
+  const owned = RESTS.filter((c) => s.agents.cards.includes(c))
+  if (owned.length > 0) return `A ${named(owned)} between them rests it.`
+  const open = RESTS.filter((c) => unlockStatus(s, c) === 'open')
+  // Short: the note keeps to one line at the mat's width, or the bench keys under it go under the binder (measured on
+  // the page: "A Planner or Tester between them rests it, from CAR GAME (1)." took two).
+  if (open.length > 0) return `A ${named(open)} rests it: in the shop.`
+  const tierOf = (c: CardKind): number => UNLOCKS.find((u) => u.id === c)!.tier
+  const first = Math.min(...RESTS.map(tierOf))
+  return `A ${named(RESTS.filter((c) => tierOf(c) === first))} rests it, from ${TIERS[first]!.title}.`
+}
+
 /**
  * What the tags on a strap's cards mean, for the ones it shows: a line each under the gauges (play-w3d: "Tired" sat on
  * a card and nothing said what it was). The numbers are the ones the jobs run on.
  */
-export function tagNotes(h: Harness): { tag: string; says: string }[] {
+export function tagNotes(s: GameState, h: Harness): { tag: string; says: string }[] {
   const stages = compile(h)
   const out: { tag: string; says: string }[] = []
   if (stages.some((st) => st.kind === 'build' && st.tired > 0))
@@ -92,7 +116,7 @@ export function tagNotes(h: Harness): { tag: string; says: string }[] {
       tag: 'Tired',
       says:
         `a Builder straight after a Builder makes ${pct(1 - AGENTS.tired)}% fewer points and ` +
-        `${pct(AGENTS.tiredTurn - 1)}% more wrong turns. A Planner, Tester or Judge between them rests it.`,
+        `${pct(AGENTS.tiredTurn - 1)}% more wrong turns. ${restLine(s)}`,
     })
   if (stages.some((st) => st.kind === 'build' && st.planned))
     out.push({
@@ -139,11 +163,17 @@ export type BenchIntent =
   | { do: 'act'; action: Action }
   | { do: 'dry' }
   | { do: 'preset'; slot: PresetSlot }
+  | { do: 'typing' } // Type or Mash: this browser's setting (ui/windows/terminal/typing), not the game's
+  | { do: 'terminals'; actions: Action[] }
+
+/** The bench's switch keys, each with its cap at its control (play-first10: Fast, Mash and the terminals had none). */
+export const BENCH_SWITCH_KEYS = { fast: 'F', typing: 'M', more: '+', fewer: '−' } as const
 
 /**
  * What a key does on the bench (harness.md 8, with Enter kept for Go live as look.md 12 has it): Left and Right pick a
  * sleeve (the head ring is left of the first), Up, Down and Space cycle the cards that fit it, Backspace empties it,
- * Tab goes to the next strap, D runs a dry run, 1 to 4 pick the layout to go live with. Null when not the bench's.
+ * Tab goes to the next strap, D runs a dry run, 1 to 4 pick the layout to go live with, F switches Fast and Regular,
+ * M Type and Mash, + and - (= and _ too, unshifted) open and close a terminal. Null when not the bench's.
  */
 export function benchKey(key: string, shift: boolean, s: GameState, at: BenchAt): BenchIntent | null {
   const hs = s.agents.harnesses
@@ -151,6 +181,11 @@ export function benchKey(key: string, shift: boolean, s: GameState, at: BenchAt)
   if (key === 'Enter') return { do: 'goLive' }
   if (/^[1-4]$/.test(key)) return { do: 'preset', slot: (Number(key) - 1) as PresetSlot }
   if (key === 'd' || key === 'D') return { do: 'dry' }
+  if (key === 'f' || key === 'F') return { do: 'act', action: { type: 'agents/fast', on: !s.agents.fast } }
+  if (key === 'm' || key === 'M') return { do: 'typing' }
+  const terms = s.agents.terminals.length
+  if (key === '+' || key === '=') return { do: 'terminals', actions: terminalsTo(s, terms + 1) }
+  if (key === '-' || key === '_' || key === '−') return { do: 'terminals', actions: terminalsTo(s, terms - 1) }
   if (key === 'Tab') return { do: 'at', at: { harness: (at.harness + (shift ? hs.length - 1 : 1)) % hs.length, sleeve: 0 } }
   if (!h) return null
   const first = hasRing(s) ? -1 : 0
@@ -190,6 +225,37 @@ export function showTerminals(s: GameState, panes: readonly PaneId[]): Action[] 
   // keys with it; keys that were in another window go back there.
   const away = !into.tabs.includes(d.focus)
   return away ? [...tabs, { type: 'desk/focus', pane: d.focus }] : tabs
+}
+
+/**
+ * Where every window is and what it holds, whatever its id or stacking: what a viewer and the player see. Which tab is
+ * in front is not the layout (closing a terminal on the bench brings another tab to the front).
+ */
+const placesOf = (d: DeskState): string =>
+  JSON.stringify([
+    d.frame,
+    d.windows
+      .map((w) => [[...w.tabs].sort().join(), w.rect, w.minimized])
+      .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+  ])
+
+/**
+ * The layout the desk is in now, as a press of its key on the bench leaves it (the layout, then the terminals it
+ * leaves out brought into view): null when the desk is in none of them. Going live keeps the desk as it is, so this is
+ * the layout the stream opens with (play-first10: all three sessions opened day 2 on yesterday's hand-made desk while
+ * "Go live with" lit desk.lastPreset, the last layout picked). Each layout is tried on a copy of the desk.
+ */
+export function layoutNow(s: GameState): PresetSlot | null {
+  const now = placesOf(s.desk)
+  for (const [i, layout] of s.desk.presets.entries()) {
+    if (!layout) continue
+    const desk = structuredClone(s.desk)
+    if (applyDeskAction(desk, { type: 'desk/preset', slot: i as PresetSlot }) !== null) continue
+    const tried = { ...s, desk }
+    for (const a of showTerminals(tried, terminalsLeftOut(tried, layout))) applyDeskAction(desk, a as DeskAction)
+    if (placesOf(desk) === now) return i as PresetSlot
+  }
+  return null
 }
 
 /** The terminals a layout does not name: the desk put them where it found room, or minimized them. */

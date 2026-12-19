@@ -154,6 +154,49 @@
 .sm-interest .sm-bar-num {
   min-width: 22px;
 }
+/* Why it falls, under the needle (WhyLine.tsx): a second row, as the pace hangs under the build meter. The cell keeps
+   the row's width: one column per figure above (label, needle, number, rate; needle and countdown while chat leaves),
+   no spare one and its gap, and the line adds no width (contain: inline-size), so a line longer than the row runs on
+   into the gap after the cell and the bar never moves when it shows (verify-day1-w3h-r2: it shifted 6-7 px). */
+.sm-bar-cell.sm-interest.why {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  align-content: center;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+.sm-bar-cell.sm-interest.why.leaving {
+  grid-template-columns: repeat(2, max-content);
+}
+.sm-interest.why > :not(.sm-why) {
+  grid-row: 1;
+}
+.sm-why {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  contain: inline-size;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 650;
+  font-stretch: var(--sm-narrow);
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--sm-wait);
+}
+.sm-why .sm-key {
+  height: 15px;
+  min-width: 15px;
+  padding: 0 4px;
+  font-size: 9.5px;
+  color: var(--sm-text);
+}
+.sm-why .f {
+  color: var(--sm-text-2);
+}
 
 .sm-credit {
   display: inline-flex;
@@ -190,6 +233,38 @@
 }
 .sm-build .sm-bar-num {
   font-size: var(--t-16);
+}
+
+/* Terminals waiting on you: the most urgent with its words and key, the rest counted. Amber, the wait color, not red. */
+/* On a full bar its words go, then the chip (Waiting.tsx useRoom). */
+.sm-waits {
+  display: flex;
+  gap: 3px;
+  flex: none;
+  margin-right: 6px;
+}
+.sm-waits[hidden] {
+  display: none;
+}
+.sm-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px 0 6px;
+  border-radius: var(--sm-r-control);
+  color: var(--sm-wait);
+  font-size: var(--t-11);
+  font-weight: 700;
+  white-space: nowrap;
+  background: rgba(242, 193, 78, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.45);
+}
+.sm-wait.more {
+  padding: 0 6px;
+}
+.sm-wait:hover {
+  background: rgba(242, 193, 78, 0.18);
 }
 
 /* Minimized panes only: a chip each, with its key's number. */

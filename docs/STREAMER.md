@@ -36,11 +36,15 @@ A run is a season of up to 20 stream days. Each day has three phases.
 1. **The bench.** It comes before each stream and has no clock. (user, 2026-12-14) "Before each streaming day you get
    time to think and you get to build your harness and then you can tell your agency to use that harness." Here you
    build harnesses, buy from the shop, read yesterday's receipts, run the gear check, set how many terminals you start
-   with, and pick the layout to go live with. The header switches **Type** or **Mash** and **Fast** or **Regular**.
-   The left column runs the bench's whole height beside the binder of cards: today's goal note, from day 2 where the
-   run is heading (see "The pace" below), and yesterday's peak, receipt and playtests. The rail on the right holds the
+   with, and pick the layout to go live with. The header switches **Type** or **Mash** (M) and **Fast** or **Regular**
+   (F), and + and − open and close a terminal; each key's cap sits at its control.
+   The left column runs the bench's whole height beside the binder of cards: today's goal note, on day 1 the run's
+   goal (what VIBESLOP is, publish it, scored by the day and hour you publish), from day 2 where the run is heading
+   (see "The pace" below), and yesterday's peak, receipt and playtests. The rail on the right holds the
    layout to go live with, the terminals, the gear check and the shop, and the bar at its foot jumps to each:
    **Terminals** (the layout and the terminals), **Gear check** and **Shop**. **Go live** (Enter) starts the stream.
+   Going live keeps the desk as it is, so "Go live with" lights the layout the desk is in. A desk rearranged during the
+   last stream is in none: none is lit, a line says the stream opens with the desk as you left it, and 1 to 4 pick one.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, start a new run, or
@@ -61,8 +65,12 @@ live it is today so far plus the rest of the day at the bench's pace times today
 opened, Fast turned on, a part bought, on the bench or live), so the top bar starts the stream at the bench's "With
 today's changes" day, and the summary and the next bench name the same day. A day that ended early counts as a whole
 day. A new project's boosted points count as the work the agents did for them, so a fast day 1 does not promise a fast
-day 2. Day 1 says nothing until a minute into its stream. With every point in, the line counts the features still to
-stamp instead. `ui/bench/pace.ts` holds the forecast.
+day 2. Day 1's stream has no forecast: its own minutes swing it by tens, so the top bar says how many points the next
+build needs instead ("246 points to CAR GAME (1)"). Day 1's night gives the forecast and, in the same line, the lever
+the next bench names, when it names one ("At this pace: day 22. The season ends on day 20. Cheapest way inside the
+season: Open a second terminal: about day 12, ..."), with no Past the season tag: a first day past the season is the
+normal start. Money binds, so most careful first days can afford no lever on day 2, and the night names none either.
+With every point in, the line counts the features still to stamp instead. `ui/bench/pace.ts` holds the forecast.
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day is lost.
 That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first seconds
@@ -74,7 +82,7 @@ that was running. Your microphone and camera stay off until you turn them on aga
 
 **Starting over and switching games.** While a run is saved, the front screen's Streamer Mode card says "Continue
 day N", and Enter continues it. **New run** under the card (N), on the pause card and in the bench's menu (⋯ beside
-the day) asks once, "Lose day N?", in the same words everywhere: **Start over** (Enter) discards the run and opens day
+the day; Esc or a click outside closes it) asks once, "Lose day N?", in the same words everywhere: **Start over** (Enter) discards the run and opens day
 1's bench, and **Keep it** (Esc) closes the question. The pause card and the bench's menu also link back to the front
 screen, "‹ Legends of Vibe Coding". Your run is saved as it would be for a closed tab.
 
@@ -131,6 +139,18 @@ entertainment is what the frame shows times how you engage, five factors multipl
 - **Two tracks.** Talking while you type prompts fills a combo. A full combo is a moment: chat spams "HOW". Reading your
   prompt aloud is one track, not two.
 
+While interest falls, sits on day 1's floor, or is stuck under 25, one line under the needle says what holds it back
+most and what to press: a game idle on stream ("Gacha Gamblor idle while you type", Alt+Enter puts the code there; over
+a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
+nothing on stream, nobody talking (while you type with no microphone, Alt+1 and a Say line), a bored face, unanswered
+questions, or another source that would hold chat better than what is on played by hand, counting the talk the move
+costs (keys moved into a terminal cannot call out). While you drive a playtest, a line whose key would take your hands
+to another window names no key and says "after the drive"; T and the face keys stay. Day 1's first 30 seconds, while
+interest is held, it says nothing.
+On day 1's floor the rate reads "floor 10". A line shows once its reason has lasted 1.5 seconds, holds at least 4
+seconds, and changes only to a reason that lasts; while it is up, falling stays a reason until interest rises.
+`sim/systems/audience/why.ts` reads the reason off the factors above; `ui/live/WhyLine.tsx` words it.
+
 Moments are things viewers see happen: a Jackpot, a death in Overlock, a donation, a crash in a playtest, the first look
 at a new build. Each stays open for a reaction for 2.5 seconds (`AUDIENCE.reactSec`). A face change, a yell, an
 exclamation ("let's go", "no", "what") or a face key (= or -) reacts. A big moment nobody reacts to costs interest, and
@@ -182,7 +202,10 @@ they'll say stuff in chat."
 ### The desk
 
 The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime, viewers, interest
-and where it is heading, money and its rate, the **Fast** switch, the build meter with the pace's day under it,
+and where it is heading (with why, while it falls), money and its rate, the **Fast** switch, the build meter with the
+pace's day under it (on day 1, the points to the next build), a terminal waiting on you (an Allow?, a wrong turn or an
+idle terminal's question) with its key while it waits, the most urgent first and the rest counted (on a fuller bar,
+its key and one word, Allow?, Steer or Asks, then its key alone: it gives way before the build's name is cut),
 minimized windows, the four layouts, the microphone and camera icons, and the clock.
 
 The desk is a grid of 12 by 8 cells. Windows snap to whole cells. Drag a window by its title bar to move it, drag an
@@ -435,7 +458,8 @@ between fast mode and regular mode."
 
 VIBESLOP is fifteen features in five departments, built across seven builds. Build points fill the features a few at a
 time. A new project builds fast: until the first playable build, CAR GAME (1), the agents' points count several times
-over. The work brings bugs, each a named way the build breaks. Logic bugs can be found by a Tester. Feel bugs show only
+over. The bench's Cost gauge says so ("3× boost"), and on the first bench after it ends, that it is over. The work
+brings bugs, each a named way the build breaks. Logic bugs can be found by a Tester. Feel bugs show only
 in a playtest. A found bug waits for a fix, and a Builder on that feature fixes it first. Now and then a fix does not
 hold, and the bug comes back in a later playtest ("IT'S BACK").
 

@@ -13,7 +13,7 @@ Coding and you can choose between Civilatum and Streamer Mode, which is what we'
 
 - The screen is `src/front/FrontScreen.tsx`. Its title is "Legends of Vibe Coding", and it shows two cards. Civilatum's
   says "You play a Treasury CIO" and "One more turn. One more breach.", with the best score in days once there is one.
-  Streamer Mode's says "You play xQc" and "Go live. Keep chat. Ship the game.", with a "New" tag, or "Continue day N"
+  Streamer Mode's says "You play xQc" and "Go live. Keep chat. Ship the game by day 20.", with a "New" tag, or "Continue day N"
   while a run is saved. Under it, **New run** (N) asks "Lose day N?" once: **Start over** (Enter) discards the saved
   run and opens a new one, and **Keep it** (Esc) closes the question. The front reads only the save's day
   (`src/front/streamerRun.ts`); the game checks the whole save when it opens.

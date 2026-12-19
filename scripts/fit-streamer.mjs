@@ -18,7 +18,7 @@ import { chromium } from 'playwright-core'
 const base = process.argv[2] ?? 'http://localhost:5421/'
 const SIZES = (process.argv[3] ?? '1280x720,1440x900,1920x1080').split(',').map((s) => s.split('x').map(Number))
 const URL_PART = `${base}?game=streamer&only=ui-live&fixture=lateRun&panes=all&seed=7`
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
 const problems = []
 const errors = []
 
@@ -138,6 +138,10 @@ for (const [W, H] of SIZES) {
       const cells = [...root.querySelectorAll('.sm-bar > [data-cell]')]
       for (let i = 1; i < cells.length; i++) if (meets(box(cells[i - 1]), box(cells[i])) || box(cells[i]).left < box(cells[i - 1]).right - 0.5) out.push(`bar: ${cells[i - 1].dataset.cell} runs into ${cells[i].dataset.cell}`)
       for (const c of cells) if (box(c).left < 0 || box(c).right > 1440) out.push(`bar ${c.dataset.cell}: off the stage`)
+      // The waiting chip gives way before the build meter's name, by a single pixel too (verify-day1-w3h-r1: "Basepl…").
+      const stage = root.querySelector('.sm-build .sm-bar-stage')
+      if (root.querySelector('[data-cell="waits"]') && stage && stage.scrollWidth > stage.clientWidth)
+        out.push(`bar: the waiting chip cuts the build meter's name "${stage.textContent}"`)
 
       // The empty frame's words are not hidden behind the facecam in its corner (at its corner size: a facecam the
       // player made big is meant to cover the frame).
@@ -192,6 +196,18 @@ for (const [W, H] of SIZES) {
         if (!inWords && inner && meets(b, { ...inner, left: inner.left - 4, right: inner.right + 4 })) out.push('keys hint: inside the frame, where viewers see it')
         if (offDesk(b)) out.push('keys hint: off the desk')
         for (const w of root.querySelectorAll('[data-window]')) if (!inWords && meets(b, box(w))) out.push(`keys hint: over ${w.dataset.pane}`)
+        // Each key cap clears its line's words and the other caps (verify-teach-w3g-r3b: "Alt ←" ran over "Code"), and a
+        // card that touches no side of the frame draws no notch (play-first10: a dark wedge over the first cap).
+        for (const line of h.querySelectorAll('.sm-hint-line')) {
+          const caps = [...line.querySelectorAll('kbd')]
+          const words = line.querySelector('.w')
+          for (const [i, k] of caps.entries()) {
+            if (words && meets(box(k), box(words))) out.push(`keys hint: cap "${k.textContent}" over "${words.textContent}"`)
+            for (const o of caps.slice(i + 1)) if (meets(box(k), box(o))) out.push(`keys hint: cap "${k.textContent}" over "${o.textContent}"`)
+          }
+        }
+        const notch = getComputedStyle(h, '::before')
+        if (!h.matches('.left, .right') && notch.content !== 'none' && notch.display !== 'none') out.push('keys hint: a notch with no side to point at')
       }
 
       // Each face the screen uses has loaded (a face nothing uses yet, like the mono before the terminals, loads later).
@@ -214,11 +230,15 @@ for (const [W, H] of SIZES) {
         window.streamer.act({ type: 'desk/preset', slot })
       }, { slot, day })
       await check(`layout ${slot + 1}, day ${day}`)
+      // The hint is there in day 1's empty frame, looked for before a layout puts a game and a terminal on air: with
+      // both lines ticked it goes for good 2.6 s later (KeysHint DONE_MS), so a look after the other layouts found it
+      // or not by how long they took (verify-day1-w3h-r2: missing on a busy machine).
+      if (day === 1 && slot === 0 && !(await page.evaluate(() => !!document.querySelector('[data-hint]'))))
+        problems.push({ at, state: 'layout 1, day 1', problem: 'no keys hint in the empty frame' })
     }
   await page.evaluate(() => (window.streamer.getState().clock.day = 1))
   await page.evaluate(() => window.streamer.act({ type: 'desk/preset', slot: 0 }))
   await settle()
-  if (!(await page.evaluate(() => !!document.querySelector('[data-hint]')))) problems.push({ at, state: 'layout 1, day 1', problem: 'no keys hint in the empty frame' })
 
   // ---------- crowded and expert desks, the whole frame or most of it on air ----------
   const CROWDED = {
@@ -300,8 +320,12 @@ for (const [W, H] of SIZES) {
   const BAR = {
     'the most viewers and money': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 0 }, interest: 100, day: 20, sec: 359 },
     'broke soon, with gifted credit': { viewers: 99_999, balance: 20_000, rate: { in: 12, out: 420 }, credit: 250_000, interest: 64, day: 12, sec: 200 },
-    'chat leaving': { viewers: 8_000, balance: 0, rate: { in: 0, out: 0 }, interest: 0, deadSec: 3, day: 9, sec: 61 },
-    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 20, sec: 359 },
+    // Every terminal waiting on you too: the bar's waiting chip shows where there is room, and on the fullest bar gives
+    // way before the build meter (build-day1-w3h).
+    // Day 1's bar, a terminal asking: its key and as many of its words as fit, the build's name whole (verify-day1-w3h-r1).
+    'day 1, a terminal asking': { viewers: 60, balance: 3_010, rate: { in: 14, out: 0 }, interest: 34, day: 1, sec: 120, waits: 'shown' },
+    'chat leaving': { viewers: 8_000, balance: 0, rate: { in: 0, out: 0 }, interest: 0, deadSec: 3, day: 9, sec: 61, waits: 'shown' },
+    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 20, sec: 359, waits: 'room' },
     // A long silence late in a run, with a guest's gifted credit: the fans figure must leave the project meter's stamp
     // count whole, not "✓…" (verify-silence-w3c-r1).
     'fans leaving late in a run, with gifted credit': { viewers: 88_400, balance: 31_250, rate: { in: 260, out: 900 }, credit: 15_000, interest: 30, silenceLoss: 10_640, day: 11, sec: 180 },
@@ -315,8 +339,47 @@ for (const [W, H] of SIZES) {
       Object.assign(s.clock, { day: v.day, sec: v.sec })
       Object.assign(s.audience.inputs, { progress: 0.99, tier: 5 })
       s.senses.config = { mic: 'level', camera: true }
+      // An idle terminal that asked its question waits on you (ui/live/Waiting.tsx).
+      for (const t of v.waits ? s.agents.terminals : [])
+        if (!t.job) Object.assign(t, { auto: false, idleSec: 60, prompt: { ...t.prompt, at: 0 }, lines: [...t.lines, { text: 'Should I proceed?', kind: 'ask' }] })
     }, v)
     await check(`top bar: ${name}, nine windows minimized`)
+    if (v.waits === 'shown' && !(await page.evaluate(() => !!document.querySelector('[data-cell="waits"]'))))
+      problems.push({ at, state: `top bar: ${name}`, problem: 'no waiting chip for terminals that asked' })
+    // The why line under the needle (WhyLine.tsx), its two longest: the bar must not move when it shows, and the line
+    // must stop before what follows the cell (verify-day1-w3h-r2: the bar shifted 6-7 px each time it showed).
+    for (const p of await page.evaluate(() => {
+      const cell = document.querySelector('[data-cell="interest"]')
+      const out = []
+      // A line the game shows now steps aside while the drawn ones are measured, then comes back as it was.
+      const had = cell.classList.contains('why')
+      const real = [...cell.querySelectorAll('.sm-why')]
+      for (const r of real) r.style.display = 'none'
+      cell.classList.remove('why')
+      for (const [words, keys, fix] of [
+        ['Gacha Gamblor idle while you type', ['Alt ↵'], 'code on stream'],
+        ['Last Exit (beta) would hold chat better', ['Alt 8'], 'on stream'],
+      ]) {
+        const plain = cell.getBoundingClientRect().right
+        cell.classList.add('why')
+        const el = document.createElement('span')
+        el.className = 'sm-why'
+        el.innerHTML = `<span class="w">${words}</span>${keys.map((k) => `<kbd class="sm-key">${k}</kbd>`).join('')}<span class="f">${fix}</span>`
+        cell.appendChild(el)
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const end = range.getBoundingClientRect().right
+        const next = cell.nextElementSibling?.getBoundingClientRect().left ?? Infinity
+        if (Math.abs(cell.getBoundingClientRect().right - plain) > 0.5) out.push(`why line "${words}": the interest cell grows`)
+        if (end > next) out.push(`why line "${words}": runs ${Math.round(end - next)} px over what follows the cell`)
+        el.remove()
+        cell.classList.remove('why')
+      }
+      for (const r of real) r.style.display = ''
+      if (had) cell.classList.add('why')
+      return out
+    }))
+      problems.push({ at, state: `top bar: ${name}`, problem: p })
   }
 
   // ---------- the frame's bottom-edge tags: one row, over no window ----------

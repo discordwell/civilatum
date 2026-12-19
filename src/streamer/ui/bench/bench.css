@@ -118,6 +118,11 @@
   background: rgba(233, 239, 240, 0.12);
   box-shadow: inset 0 0 0 1px rgba(233, 239, 240, 0.25);
 }
+/* The switch's key, at its end. */
+.bn-seg > .sm-key {
+  align-self: center;
+  margin: 0 5px 0 4px;
+}
 .bn-seg.fast button.on:first-child {
   color: var(--sm-hype-2);
   background: rgba(255, 209, 92, 0.12);
@@ -392,6 +397,23 @@
   pointer-events: none;
 }
 /* A Gacha layout the money cannot run (play-w3f): why, and that Overlock is free. */
+/* Day 1's goal, where the pace stands from day 2. */
+.bn-goal p {
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  line-height: 1.45;
+}
+.bn-goal p + p {
+  margin-top: 8px;
+  color: var(--sm-text);
+}
+/* No layout lit: the desk goes live as it was left. */
+.bn-layout-none {
+  margin-top: 8px;
+  color: var(--sm-text-2);
+  font-size: var(--t-12);
+  line-height: 1.4;
+}
 .bn-idle-gacha {
   margin-top: 10px;
   padding-left: 10px;
@@ -1004,8 +1026,23 @@
   background: rgba(233, 239, 240, 0.6);
 }
 .bn-gauge small {
+  display: flex;
+  gap: 8px;
   color: var(--sm-text-3);
   font-size: var(--t-11);
+}
+/* The new project's boost at the Cost gauge: on in the new project's green, over in plain text, never red. */
+.bn-boost {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.bn-boost.on {
+  color: var(--sm-good);
+}
+.bn-boost.over {
+  color: var(--sm-text);
 }
 .bn-job {
   grid-column: 1 / -1;
@@ -1021,6 +1058,9 @@
 .bn-job .bn-new {
   margin-left: auto;
   color: var(--sm-good);
+}
+.bn-job .bn-new.over {
+  color: var(--sm-text);
 }
 .bn-receipts {
   font-size: var(--t-12);
@@ -1170,6 +1210,10 @@
 .bn-rail-scroll > * {
   flex: none;
 }
+/* More below the fold: the line across it fades out, so it reads as more to scroll to, not as cut off. */
+.bn-rail-scroll.more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+}
 /* The rail's own top, the layout and the terminals: one section for the jump bar's first tab. */
 .bn-rail-live {
   display: flex;
@@ -1308,6 +1352,20 @@
 }
 .bn-term-step.less {
   margin-left: auto;
+}
+/* The key's cap at the button's corner, as the layouts wear theirs. */
+.bn-term-step {
+  position: relative;
+}
+.bn-term-step .sm-key {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 10px;
+  background: #0b1a1e;
 }
 .bn-term-step:disabled {
   opacity: 0.3;

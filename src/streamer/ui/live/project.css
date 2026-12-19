@@ -136,3 +136,6 @@
 .sm-build.paced .sm-bar-pace.past {
   color: var(--sm-bad);
 }
+.sm-build.paced .sm-bar-pace.next {
+  color: var(--sm-text-2);
+}

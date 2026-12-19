@@ -16,11 +16,23 @@ import { Card } from './Card'
 import { speedLine, typingLine } from './levers'
 import type { Setup } from './levers'
 import { openingOf } from './opening'
-import { Binder, GoalNote, Gauges, PacePanel, Rail, Receipts, Yesterday, pickOnBench, useGauges } from './Panels'
+import {
+  Binder,
+  GoalNote,
+  Gauges,
+  PacePanel,
+  Rail,
+  Receipts,
+  RunGoal,
+  Yesterday,
+  openOnBench,
+  pickOnBench,
+  useGauges,
+} from './Panels'
 import { SECTIONS } from './sections'
 import type { BenchSection } from './sections'
 import { DryRun, Strap, TagKey } from './Strap'
-import { benchKey, hasRing } from './view'
+import { BENCH_SWITCH_KEYS, benchKey, hasRing } from './view'
 import type { BenchAt } from './view'
 import './bench.css'
 
@@ -88,6 +100,12 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
         break
       case 'preset':
         pickOnBench(intent.slot)
+        break
+      case 'typing':
+        setTypingMode(mode === 'type' ? 'mash' : 'type')
+        break
+      case 'terminals':
+        openOnBench(intent.actions)
         break
     }
     return true
@@ -164,19 +182,23 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
           </span>
         </div>
         <RunMenu day={s.clock.day} onAsking={setAsking} />
-        <nav className="bn-tabs" role="tablist" aria-label="Harnesses">
-          {hs.map((x, i) => (
-            <button
-              key={i}
-              role="tab"
-              aria-selected={i === hi}
-              className={i === hi ? 'on' : ''}
-              onClick={() => setAt({ harness: i, sleeve: 0 })}
-            >
-              {x.spell}
-            </button>
-          ))}
-        </nav>
+        {/* A tab per harness, once there are two to switch between (play-first10: day 1's lone COOK IT tab looked
+            like a button and did nothing). */}
+        {hs.length > 1 && (
+          <nav className="bn-tabs" role="tablist" aria-label="Harnesses">
+            {hs.map((x, i) => (
+              <button
+                key={i}
+                role="tab"
+                aria-selected={i === hi}
+                className={i === hi ? 'on' : ''}
+                onClick={() => setAt({ harness: i, sleeve: 0 })}
+              >
+                {x.spell}
+              </button>
+            ))}
+          </nav>
+        )}
         <span className="bn-gap" />
         {/* Each switch says what it does to speed and to money, under it (play-w3f: they said nothing). */}
         <div className="bn-lever">
@@ -187,6 +209,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
             <button className={mode === 'mash' ? 'on' : ''} onClick={() => setTypingMode('mash')}>
               Mash
             </button>
+            <kbd className="sm-key">{BENCH_SWITCH_KEYS.typing}</kbd>
           </div>
           <small>{typingLine()}</small>
         </div>
@@ -199,6 +222,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
             <button className={s.agents.fast ? '' : 'on'} onClick={() => act({ type: 'agents/fast', on: false })}>
               Regular
             </button>
+            <kbd className="sm-key">{BENCH_SWITCH_KEYS.fast}</kbd>
           </div>
           <small>{speedLine()}</small>
         </div>
@@ -212,6 +236,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
 
       <aside className="bn-left">
         <GoalNote s={s} />
+        <RunGoal s={s} />
         <PacePanel s={s} from={from} />
         <Yesterday s={s} />
       </aside>
@@ -229,7 +254,7 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
         />
         <Gauges s={s} h={h} m={m} />
         <Receipts s={s} index={hi} />
-        <TagKey h={h} />
+        <TagKey s={s} h={h} />
         <DryRun h={h} dry={dry} fast={s.agents.fast} g={m.g} onRun={() => setDry((d) => d + 1)} />
         <p className="bn-keys">
           <kbd className="sm-key">←→</kbd> sleeve <kbd className="sm-key">↑↓</kbd> card <kbd className="sm-key">⌫</kbd>

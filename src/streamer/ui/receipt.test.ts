@@ -30,6 +30,8 @@ describe('a day\'s receipt', () => {
     const slip = dayReceipt(r, 2)
     expect(printed(slip)).toEqual({ lines: -3645, net: -3645 })
     for (const l of slip.lines) expect(Math.abs(l.amount - Math.round(l.amount))).toBe(0)
+    // Regression (play-first10): "TIPS ×2" read as twice the money; the tips are counted.
+    expect(slip.lines.find((l) => l.label === DAY_RECEIPT.lines.tips)?.note).toBe('(2)')
   })
 
   // Regression (verify-money-w3g-r1 nit 7, -r2): on a guest's day the slip printed PAID BY CREDIT $10,200 in the
