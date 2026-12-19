@@ -17,12 +17,13 @@ export const MIN_READABLE_SCALE = 0.72
 
 /**
  * The screen for the run's phase. Publishing is the only end (user, 2026-12-19: "let's not have a time limit or fail
- * state"), so the ending is drawn for a published run alone, and no phase draws a lost screen: any phase the run goes
- * on from that is not live or the night is drawn as the bench (save.ts turns an older build's lost run into one).
+ * state"), so the ending is drawn for a published run alone (save.ts turns an older build's lost run into a bench).
  */
 export function PhaseScreen() {
   const s = useGame()
   switch (s.clock.phase) {
+    case 'bench':
+      return <BenchScreen />
     case 'live':
       return (
         <>
@@ -34,8 +35,6 @@ export function PhaseScreen() {
       return <SummaryScreen />
     case 'won':
       return <EndingScreen />
-    default:
-      return <BenchScreen />
   }
 }
 

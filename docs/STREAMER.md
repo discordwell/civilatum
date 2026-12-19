@@ -106,18 +106,17 @@ screen, "‹ Legends of Vibe Coding". Your run is saved as it would be for a clo
 
 A run ends when you press **Publish** in the Roblox window, and only then. The ending screen reads the day as Early, On
 time or Late, however late, with a rank for the day; a few feats of the run have endings of their own. It shows the
-score and the run's numbers, and Enter starts a new run. A save of this build's state shape left in the old lost phase
-opens as the next day's bench, with its money, fans and build as they were (`ui/save.ts` goesOn). No build ever left
-one: the last build that could lose cleared its save at the loss, and a save from it has another shape, which is
-refused as old like any other (below).
+score and the run's numbers, and Enter starts a new run.
 
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
 streams in a row end nothing. Each dead stream costs a fifth of the channel's fans at once (`AUDIENCE.deadStreamFans`),
-down to a floor of 2,000 (`AUDIENCE.fanFloor`), and money is not fined. The way back is Overlock, which is free: played
-well enough that chat is not bored, a stream under the 40,000 fans a channel starts with wins fans back. From the floor
-the bot's keys player, with its casual aim, reaches the critical audience (about 32,000 fans, where an ordinary
-stream's income pays one agent again) in three days. Hands in Chrome that kept chat just past bored climbed from 2,000
-fans to between 3,700 and 6,000 in three days: the better chat is held, the faster the climb.
+down to a floor of 2,000 (`AUDIENCE.fanFloor`), and money is not fined. The way back is Overlock, which is free. Under
+the 40,000 fans a channel starts with, a stream wins fans back only while chat's interest is over 25, chat's bored band
+(`AUDIENCE.comebackFrom`), and the further over, the faster (`comeback()` in `sim/systems/audience`). Talking alone does
+not get there: played by hand, Overlock with T called out held interest near 10 to 12, and the gun with nothing said 4
+to 5, and neither won a fan back. Over 25 takes the play, the talk, reactions to the moments (= or −) and the face
+together. That climb leads to the critical audience, about 32,000 fans, where an ordinary stream's income pays one
+agent again; `docs/BALANCE.md`, "The way back", has it as measured.
 
 The best score is kept for each class of senses you played with: keys only, microphone, or microphone and camera.
 
@@ -712,8 +711,11 @@ last game picked under `legends/game`, and Civilatum keeps its own under `civila
 | `streamer/camera/resting-face` | The camera's resting face, twenty numbers. |
 
 A save of another shape is refused and a new run starts, and the bench says so. `ui/save.ts` fingerprints the state's
-shape, so a field change needs no `SAVE_VERSION` bump. A change of meaning does. A dev page reads the save and never
-writes or clears it.
+shape, so a field change needs no `SAVE_VERSION` bump. A change of meaning does. One older shape is carried on: the
+builds up to commit 471535b kept a field in the clock for how a run was lost, always empty in them, and the loader drops
+it. A save of theirs left at one of the old endings, had one been written, would open as the next day's bench with its
+money, fans, build and upgrades as they were. None was: the last build that could lose cleared its save at the loss
+and stamped another shape, refused as old like any other. A dev page reads the save and never writes or clears it.
 
 ### Dev pages
 
@@ -723,13 +725,14 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 |---|---|
 | `?game=streamer` | Streamer Mode. The front screen's card links here. |
 | `&seed=<n>` | Pins the run's dice. |
-| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `lost`, `floored`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. `floored` (and `lost`, kept as its old name) is a channel dead streams took to the floor of fans, broke, on its next bench. |
+| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, on its next bench. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
 | `&voice=fake`, `&speech=fake`, `&camera=fake` | Puts each sense's scripted fake behind the bridge, so a script plays through the same path as a device. A variant after a colon picks what the fake browser does, such as `&camera=fake:refused`, `&voice=fake:denied` or `&speech=fake:no-api`. `ui/senses/fakes.ts` lists them all. |
 
 `?fixture=` and `?only=` make a dev page. A dev page never writes the save, the best scores or the preferences. It can
-open your real microphone and camera without a click, though. Every fixture but `fresh`, `lost` and `floored` has both switched on.
+open your real microphone and camera without a click, though. Every fixture but `fresh` and `floored` has both switched
+on.
 The game on a dev page opens only the fakes as it loads, but whenever the switches are sent again (`stream/configured`),
 it opens every device they have on. The `playtest` fixture sends them as it loads. A fake that fails sends them too, so
 `&fixture=bench&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.
@@ -813,7 +816,7 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 
 | Table | File | What it holds |
 |---|---|---|
-| `CLOCK` | `sim/systems/clock/tuning.ts` | The stream's length, and the early and late days that read the score. (`lastDay` and `deadStreakLoses` end nothing; they wait for a sweep.) |
+| `CLOCK` | `sim/systems/clock/tuning.ts` | The stream's length, and the early and late days that read the score. No day is the last. |
 | `AUDIENCE` | `sim/systems/audience/tuning.ts` | Interest's lag, every source's value and wear, the talk, face, chat and two-track factors, moments, viewers and fans, dead chat, a dead stream's cost and the fans' floor, the comeback under the starting fans, the day 1 floor, grace and slow first fall, silence's fan loss. |
 | `MONEY` | `sim/systems/money/tuning.ts` | The starting balance, subs and donations. |
 | `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, bursts, asks, rainbow names and what a shout-out draws, the silence lines' timing. |

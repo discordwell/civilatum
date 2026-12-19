@@ -8,26 +8,11 @@ import type { BotProfile } from '../../bot'
 import { dispatch } from '../../core'
 import { act, newGame, playStream } from '../../testkit'
 import type { GameState } from '../../types'
-import { CLOCK } from '../clock'
 import { INBOX, inboxSystem } from './index'
 
 const FAMILY = MAILS.filter((m) => m.trigger === 'washed').map((m) => m.id)
 /** The washed streamer's mails that came this run, in order. */
 const washed = (s: GameState): string[] => FAMILY.filter((id) => s.inbox.sent[id])
-
-/**
- * (user, 2026-12-19) "let's not have a time limit or fail state." The unit rules takes the clock's two endings out;
- * until that lands on this branch, a long run here sets them out of reach while it plays.
- */
-function noEnding<T>(play: () => T): T {
-  const was = { lastDay: CLOCK.lastDay, deadStreakLoses: CLOCK.deadStreakLoses }
-  Object.assign(CLOCK, { lastDay: Number.MAX_SAFE_INTEGER, deadStreakLoses: Number.MAX_SAFE_INTEGER })
-  try {
-    return play()
-  } finally {
-    Object.assign(CLOCK, was)
-  }
-}
 
 /** A stream ends with the channel's story as given, and the next morning's mail comes. */
 function dawnAfter(story: { peak: number; fans: number; deadRun: number }, s = newGame(5)): GameState {
@@ -69,33 +54,33 @@ describe("the washed streamer's trigger", () => {
     expect(s.inbox.deadRun).toBe(0)
   })
 
-  it('sends each mail once a run, in order, each after as many dead streams in a row again', () =>
-    noEnding(() => {
-      const s = dawnAfter({ peak, fans: down - 1, deadRun })
-      expect(s.inbox.deadRun).toBe(0)
-      for (let i = 1; i < FAMILY.length + 2; i++) {
-        for (let d = 1; d < deadRun; d++) dawnAfter({ peak, fans: down - 1, deadRun: d }, s)
-        expect(washed(s), `after ${deadRun - 1} more`).toHaveLength(Math.min(i, FAMILY.length))
-        dawnAfter({ peak, fans: down - 1, deadRun }, s)
-        expect(washed(s)).toEqual(FAMILY.slice(0, Math.min(i + 1, FAMILY.length)))
-      }
-    }))
+  it('sends each mail once a run, in order, each after as many dead streams in a row again', () => {
+    const s = dawnAfter({ peak, fans: down - 1, deadRun })
+    expect(s.inbox.deadRun).toBe(0)
+    for (let i = 1; i < FAMILY.length + 2; i++) {
+      for (let d = 1; d < deadRun; d++) dawnAfter({ peak, fans: down - 1, deadRun: d }, s)
+      expect(washed(s), `after ${deadRun - 1} more`).toHaveLength(Math.min(i, FAMILY.length))
+      dawnAfter({ peak, fans: down - 1, deadRun }, s)
+      expect(washed(s)).toEqual(FAMILY.slice(0, Math.min(i + 1, FAMILY.length)))
+    }
+  })
 })
 
-/** Play up to `days` days, each with the profile `who` names for it, until a washed mail comes. */
+/**
+ * Play up to `days` days, each with the profile `who` names for it, until a washed mail comes. No day or run of dead
+ * streams ends a run (user, 2026-12-19: "let's not have a time limit or fail state"), so the days run on.
+ */
 function play(seed: number, days: number, who: (day: number) => BotProfile): GameState {
-  return noEnding(() => {
-    const s = newGame(seed)
-    const bots = new Map<BotProfile, ReturnType<typeof makeBot>>()
-    for (let day = 1; day <= days; day++) {
-      if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
-      if (s.clock.phase !== 'bench' || washed(s).length > 0) break
-      const p = who(day)
-      if (!bots.has(p)) bots.set(p, makeBot(p, seed))
-      playDay(s, bots.get(p)!)
-    }
-    return s
-  })
+  const s = newGame(seed)
+  const bots = new Map<BotProfile, ReturnType<typeof makeBot>>()
+  for (let day = 1; day <= days; day++) {
+    if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
+    if (s.clock.phase !== 'bench' || washed(s).length > 0) break
+    const p = who(day)
+    if (!bots.has(p)) bots.set(p, makeBot(p, seed))
+    playDay(s, bots.get(p)!)
+  }
+  return s
 }
 
 describe('the washed streamer, played', () => {

@@ -8,8 +8,9 @@ export const MONEY = {
   /**
    * Subs and bits: $0.85 a second per 1,000 viewers at interest 100, and interest^subPower of that below it. Subs are
    * the steady trickle: they were in proportion to interest, so a weak stream earned a fifth of a hyped one per viewer
-   * and mail carried it. Since mail pays in proportion to the channel (inbox INBOX.payViewers, build-money-w3g,
-   * 2026-12-18) they go with interest^0.4: at interest 25 subs pay 57% of the top rate (was 25%), at 90 96% (was 90%),
+   * and mail carried it. Since mail scales with the stream (a straight line through INBOX.payViewers in
+   * build-money-w3g, 2026-12-18; a curve of the viewers since build-offers-w3i, 2026-12-19: inbox/tuning.ts and inbox
+   * payAt) they went with interest^0.4: at interest 25 subs paid 57% of the top rate (was 25%), at 90 96% (was 90%),
    * so a better stream still earns more a viewer and far more through its viewers, and the weakest one still lives.
    * 0.75 since no bot keeps income in hand live (fix-money-w3g-r1): the profiles differ by how they stream, not by
    * what they keep, so a better stream earns more a viewer again: at 25 subs pay 35% of the top rate, at 90 92%.

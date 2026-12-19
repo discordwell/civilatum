@@ -1629,8 +1629,8 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
 
 - **Nothing loses a run** (2026-12-19, `build-rules-w3i`). The owner's calls of that day: no time limit and no fail
   state, and the weak player always publishes. Day 20 and three dead streams in a row ended a run; now only publishing
-  does (`clock` never enters 'lost'), and everything that read the last day reads its own number (`GUESTS_TUNING.
-  paceDays` for the guests' rhythm). A dead stream costs a fifth of the fans at once (`AUDIENCE.deadStreamFans`), down
+  does, and everything that read the last day reads its own number (`GUESTS_TUNING.paceDays` for the guests' rhythm).
+  A dead stream costs a fifth of the fans at once (`AUDIENCE.deadStreamFans`), down
   to the floor (`AUDIENCE.fanFloor`), and a played stream under the starting fans wins fans back
   (`AUDIENCE.comebackRate`, "The way back"). Jobs held for money wait for 30 s of their burn (`AGENTS.resumeSec`, was
   2 s), so what comes in while they wait stays in hand: by hand from a broke day-4 bench with jobs running, a player on
