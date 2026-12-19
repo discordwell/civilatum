@@ -10,7 +10,7 @@ import type { GameState } from '../../sim/types'
 import { WHY_TEXT } from '../../content/screens'
 import { altCap } from '../KeyCap'
 import { shellKey } from '../keys'
-import { WHY_HOLD_SEC, WHY_SETTLE_SEC, holdWhy, whySaid } from './WhyLine'
+import { WHY_HOLD_SEC, WHY_SETTLE_SEC, holdWhy, stepWhy, whySaid } from './WhyLine'
 import type { WhySaid } from './WhyLine'
 
 const spin: Script = (s) => {
@@ -43,8 +43,7 @@ describe('the line under the needle', () => {
     let h = null as ReturnType<typeof holdWhy> | null
     for (let i = 0; i < 120; i++) {
       playSec(s, 0.1)
-      const w = interestWhy(s)
-      h = holdWhy(h, w ? whySaid(s, w) : null, s.clock.sec)
+      h = stepWhy(h, s)
       if (h.key !== shown[shown.length - 1]) shown.push(h.key)
     }
     // The reason underneath moves (unanswered questions, silence, code worth more, the idle machine); the line shown
@@ -86,7 +85,9 @@ describe('the line under the needle', () => {
   it('holds a line a few seconds, and changes only to a reason that lasts', () => {
     const a: WhySaid = { words: 'a', keys: [], fix: 'x' }
     const b: WhySaid = { words: 'b', keys: [], fix: 'y' }
-    let h = holdWhy(null, a, 10)
+    let h = holdWhy(null, a, 10 - WHY_SETTLE_SEC)
+    expect(h.said).toBeNull()
+    h = holdWhy(h, a, 10)
     expect(h.said).toBe(a)
     // A reason that flips every half second never replaces the line, nor does a gap.
     for (let t = 10.5; t < 20; t += 0.5) {
@@ -108,5 +109,53 @@ describe('the line under the needle', () => {
     expect(h.said).toBe(b)
     h = holdWhy(h, null, from + WHY_SETTLE_SEC + WHY_HOLD_SEC)
     expect(h.said).toBeNull()
+  })
+
+  // verify-day1-w3h-r2: a line after nothing showed at once, so a reason that dropped out for 1.5 s came back 0.1 s
+  // after its line went.
+  it('shows a line after nothing only once its reason lasts, so a line that went does not blink back', () => {
+    const a: WhySaid = { words: 'a', keys: [], fix: 'x' }
+    let h = holdWhy(null, null, 0)
+    h = holdWhy(h, a, 0.5)
+    h = holdWhy(h, a, 0.5 + WHY_SETTLE_SEC)
+    expect(h.said).toBe(a)
+    h = holdWhy(h, null, 6)
+    h = holdWhy(h, null, 6 + WHY_SETTLE_SEC)
+    expect(h.said).toBeNull()
+    h = holdWhy(h, a, 7.6)
+    expect(h.said).toBeNull()
+    h = holdWhy(h, a, 7.6 + WHY_SETTLE_SEC)
+    expect(h.said).toBe(a)
+  })
+
+  // verify-day1-w3h-r2 on the page: day 2, Alt+2, Space every 2 s, T every 4 s, = every 11 s, no answers. Interest crept
+  // up 38 to 41 while its rate dipped to -0.3/s and back, and "Questions go unanswered" went and came back every 2-6 s.
+  it('keeps a line up while the stream it explains stays as it is, for a lazy spinner on day 2', () => {
+    const lazy: Script = (s) => {
+      const t = Math.round(s.clock.sec * 10)
+      if (t % 20 === 0 && s.money.balance >= s.gacha.bet) dispatch(s, { type: 'gacha/spin', count: 1 })
+      if (t % 40 === 0) dispatch(s, { type: 'stream/callout' })
+      if (t % 110 === 0) dispatch(s, { type: 'stream/emote', expr: 'happy' })
+    }
+    for (const seed of [1, 2, 3, 4]) {
+      const s = newGame(seed)
+      goLive(s)
+      act(s, { type: 'desk/show', pane: 'gacha' })
+      playUntil(s, () => false, play)
+      nextDay(s)
+      goLive(s)
+      act(s, { type: 'desk/show', pane: 'gacha' }) // Alt+2
+      let h = null as ReturnType<typeof holdWhy> | null
+      let offAt = -Infinity
+      const back: number[] = []
+      for (let i = 0; i < 1800; i++) {
+        const was = h?.said ?? null
+        playSec(s, 0.1, lazy)
+        h = stepWhy(h, s)
+        if (was && !h.said) offAt = s.clock.sec
+        if (!was && h.said && s.clock.sec - offAt < 6) back.push(s.clock.sec - offAt)
+      }
+      expect(back, `seed ${seed}`).toEqual([])
+    }
   })
 })

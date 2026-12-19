@@ -88,23 +88,30 @@ interface Held {
 const keyOf = (w: WhySaid | null): string => (w ? `${w.words}|${w.keys.join()}|${w.fix}` : '')
 
 /**
- * What the line shows at stream second `now`, given what it showed: the first reason at once, then a change only once
- * the shown one has held WHY_HOLD_SEC and the new one (or nothing) has lasted WHY_SETTLE_SEC. Pure, for the test.
+ * What the line shows at stream second `now`, given what it showed: a new reason, or none, shows only once it has
+ * lasted WHY_SETTLE_SEC, a line after nothing too (verify-day1-w3h-r2: a line shown at once came back 0.1 s after it
+ * went), and a line holds at least WHY_HOLD_SEC. Pure, for the test.
  */
 export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): Held {
   const key = keyOf(said)
-  if (!prev || (prev.said === null && said !== null) || now < prev.since) return { said, key, since: now, next: null }
-  if (key === prev.key) return { ...prev, said, next: null }
-  const next = prev.next?.key === key ? prev.next : { key, since: now }
-  if (now - prev.since >= WHY_HOLD_SEC && now - next.since >= WHY_SETTLE_SEC) return { said, key, since: now, next: null }
-  return { ...prev, next }
+  const p: Held = !prev || now < prev.since ? { said: null, key: '', since: now, next: null } : prev
+  if (key === p.key) return { ...p, said, next: null }
+  const next = p.next?.key === key ? p.next : { key, since: now }
+  const held = p.said === null || now - p.since >= WHY_HOLD_SEC
+  if (held && now - next.since >= WHY_SETTLE_SEC) return { said, key, since: now, next: null }
+  return { ...p, next }
+}
+
+/** One step of the line: the audience's reason (held up while a line is up), worded, then held. */
+export function stepWhy(prev: Held | null, s: GameState): Held {
+  const w = interestWhy(s, !!prev?.said)
+  return holdWhy(prev, w ? whySaid(s, w) : null, s.clock.sec)
 }
 
 /** The line to show now, held: null while there is nothing to say. */
 export function useWhy(s: GameState): WhySaid | null {
   const held = useRef<Held | null>(null)
-  const w = interestWhy(s)
-  held.current = holdWhy(held.current, w ? whySaid(s, w) : null, s.clock.sec)
+  held.current = stepWhy(held.current, s)
   return s.clock.phase === 'live' ? held.current.said : null
 }
 

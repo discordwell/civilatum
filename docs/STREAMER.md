@@ -138,7 +138,8 @@ a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, a
 nothing on stream, nobody talking (while you type with no microphone, Alt+1 and a Say line), a bored face, unanswered
 questions, or another source that would hold chat better than what is on played by hand, counting the talk the move
 costs (keys moved into a terminal cannot call out). Day 1's first 30 seconds, while interest is held, it says nothing.
-On day 1's floor the rate reads "floor 10". The line holds at least 4 seconds and changes only to a reason that lasts.
+On day 1's floor the rate reads "floor 10". A line shows once its reason has lasted 1.5 seconds, holds at least 4
+seconds, and changes only to a reason that lasts; while it is up, falling stays a reason until interest rises.
 `sim/systems/audience/why.ts` reads the reason off the factors above; `ui/live/WhyLine.tsx` words it.
 
 Moments are things viewers see happen: a Jackpot, a death in Overlock, a donation, a crash in a playtest, the first look

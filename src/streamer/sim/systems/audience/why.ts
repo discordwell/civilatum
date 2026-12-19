@@ -52,6 +52,13 @@ export interface Why {
 export const WHY_FALLING = 0.25
 
 /**
+ * With a line up, falling stops being a reason only once interest rises this fast, the top bar's up arrow
+ * (verify-day1-w3h-r2: a rate that dipped to -0.3/s and back while interest crept up 38 to 41 took "Questions go
+ * unanswered" off and on every 2-6 s).
+ */
+export const WHY_RISING = 0.05
+
+/**
  * Interest under this, heading to under WHY_STUCK_TARGET, is stuck low even when it no longer falls (play-first10, A
  * t277-289: Gacha Gamblor spun, T and = the whole time, and interest sat at 13-19 with nothing said).
  */
@@ -95,9 +102,10 @@ function handsFor(s: GameState, src: Source): Hands {
 
 /**
  * Why interest is falling, held at a floor or stuck low now, live; null when it is not, or when nothing in reach would
- * lift it (interest easing back down after a bump toward a target that is still good).
+ * lift it (interest easing back down after a bump toward a target that is still good). `up`: a line is up now, so
+ * falling stays a reason until interest rises (WHY_RISING).
  */
-export function interestWhy(s: GameState): Why | null {
+export function interestWhy(s: GameState, up = false): Why | null {
   if (s.clock.phase !== 'live' || s.clock.paused) return null
   // Day 1's opening grace holds the needle where it opened whatever is on air, and the bar counts it down ("Chat
   // waits"): nothing falls yet (verify-day1-w3h-r1: five reasons came and went while interest never moved).
@@ -108,7 +116,7 @@ export function interestWhy(s: GameState): Why | null {
   const floor = floorOf(s)
   const held = floor > 0 && a.interest <= floor + 0.5 && target < floor
   const stuck = a.interest < WHY_LOW && target < WHY_STUCK_TARGET
-  if (!held && !stuck && interestRate(s) > -WHY_FALLING) return null
+  if (!held && !stuck && interestRate(s) > (up ? WHY_RISING : -WHY_FALLING)) return null
   const at = held ? floor : null
   const sh = a.share
   const main = mainSource(s)
