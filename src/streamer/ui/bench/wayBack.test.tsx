@@ -105,6 +105,22 @@ describe('the way back on a bench that needs it', () => {
     expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain('The money is gone')
   })
 
+  // verify-screens-w3i-r4: the floored bench ($0 after a dead stream) said only the dead stream's line, nothing beside
+  // the $0.
+  it('a broke channel after a dead stream is told both, then the way back', () => {
+    const s = deadDay()
+    const y = s.audience.today
+    const left = Math.round(y.openFans - y.closeFans)
+    dispatch(s, { type: 'clock/nextDay' })
+    s.money.balance = 0
+    expect(wayBackLine(benchBack(s)!)).toBe(
+      `${fmtInt(left)} fans left with chat yesterday, and nothing else. The money is gone: tokens and balls wait for ` +
+        `chat to pay. The way back: Overlock is free. ${KEY} puts it on stream.`,
+    )
+    const bench = renderToStaticMarkup(<PacePanel s={s} />)
+    expect(bench.match(/data-way-back/g)).toHaveLength(1)
+  })
+
   it('a channel under half its first fans is told how far down and the way back', () => {
     const s = bench()
     s.audience.fans = 12_345

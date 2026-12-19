@@ -43,19 +43,21 @@ export function deadNight(s: GameState): WayBack | null {
 }
 
 /**
- * The bench's way back, in one line where the pace and the levers are: after a dead stream, on a broke till, or on a
- * channel under FAR_DOWN of its first fans, the first that holds. Null on a channel doing fine.
+ * The bench's way back, in one line where the pace and the levers are: after a dead stream, on a broke till, both when
+ * both hold (verify-screens-w3i-r4: the floored bench, $0 after a dead stream, said only the dead stream's line), or
+ * else on a channel under FAR_DOWN of its first fans. Null on a channel doing fine.
  */
 export function benchBack(s: GameState): WayBack | null {
   const y = s.audience.yesterday
+  const leads: string[] = []
   if (s.clock.endedBy === 'dead' && y) {
     const left = Math.round(y.openFans - y.closeFans)
-    return way(left > 0 ? fill(W.dead, { fans: fmtInt(left) }) : W.deadNone)
+    leads.push(left > 0 ? fill(W.dead, { fans: fmtInt(left) }) : W.deadNone)
   }
-  if (isBroke(s)) return way(W.broke)
-  if (s.audience.fans < AUDIENCE.startFans * FAR_DOWN)
-    return way(fill(W.down, { fans: fmtInt(s.audience.fans), start: fmtInt(AUDIENCE.startFans) }))
-  return null
+  if (isBroke(s)) leads.push(W.broke)
+  if (!leads.length && s.audience.fans < AUDIENCE.startFans * FAR_DOWN)
+    leads.push(fill(W.down, { fans: fmtInt(s.audience.fans), start: fmtInt(AUDIENCE.startFans) }))
+  return leads.length ? way(leads.join(' ')) : null
 }
 
 /** The whole line as text: "… The way back: Overlock is free. Alt 3 puts it on stream." */

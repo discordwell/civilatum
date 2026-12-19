@@ -86,10 +86,11 @@ ends the run. (user, 2026-12-19) "If you really run dead streams and burn yourse
 each time and you do have to play deadwatch to build up a critical audience again. but you can do that" Its night says
 when chat left, how many fans left that day, that nothing else was lost, and the way back: Overlock is free, and Alt+3
 puts it on stream. Its line about the day says the agents kept working through it only on a day one ran ("Nobody was
-watching. No agent was working either." on one none did). The next bench says it again in one line under the pace, and so does the bench of a channel whose
-money is gone or whose fans are under half of where the run began. Live, with the money gone or interest under 20, the
-line under the interest needle says so and names Overlock ("Chat is nearly gone [Alt 3] Overlock is free";
-`ui/bench/wayBack.ts`, `ui/live/WhyLine.tsx`). Day 1, whose floor keeps chat from leaving, keeps the reason's own fix
+watching. No agent was working either." on one none did). The next bench says it again in one line under the pace, and
+so does the bench of a channel whose money is gone (after a dead stream as well, the line says both) or whose fans are
+under half of where the run began. Live, with the money gone or interest under 20, the line under the interest needle
+says so and names Overlock ("Chat is nearly gone [Alt 3] Overlock is free"; `ui/bench/wayBack.ts`,
+`ui/live/WhyLine.tsx`). Day 1, whose floor keeps chat from leaving, keeps the reason's own fix
 under 20. With your hands already on Overlock and the money gone, the line sends you to nothing that costs money: "The
 money is gone [T] talks". It never sends them to code that is on hold for money either, whatever the interest: "Code
 waits for money".
