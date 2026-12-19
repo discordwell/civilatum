@@ -8,6 +8,7 @@ import type { BotProfile } from './bot'
 import { createGame, dispatch } from './core'
 import { fixtureState } from './fixtures'
 import { burnRate } from './systems/agents/jobs'
+import { AUDIENCE } from './systems/audience'
 import { stateProblems } from './testkit'
 import type { GameState } from './types'
 
@@ -42,12 +43,14 @@ interface DayOf {
   mail: { due: number }[]
   overdueOpen: number
   guests: number
+  opening: { phase: string; interest: number; fans: number } // the state after the stream's first tick
 }
 
 function playDays(s: GameState, profile: BotProfile, seed: number, upTo: number, into: DayOf[]): void {
   const bot = makeBot(profile, seed)
   while (s.clock.day < upTo || s.clock.phase === 'bench') {
-    playDay(s, bot)
+    let opening: DayOf['opening'] | null = null
+    playDay(s, bot, (x) => void (opening ??= { phase: x.clock.phase, interest: x.audience.interest, fans: x.audience.fans }))
     const d = s.clock.day
     into.push({
       day: d,
@@ -56,6 +59,7 @@ function playDays(s: GameState, profile: BotProfile, seed: number, upTo: number,
       mail: s.inbox.mail.filter((m) => m.day === d).map((m) => ({ due: m.due.day })),
       overdueOpen: s.inbox.mail.filter((m) => (m.state === 'unread' || m.state === 'read') && m.due.day <= d).length,
       guests: s.guests.today.guests.length,
+      opening: opening!,
     })
   }
 }
@@ -120,14 +124,13 @@ describe('a run with no last day', () => {
     expect(days.map((d) => d.phase)).toEqual(Array(60).fill('summary'))
     expect(days.slice(1).every((d) => d.ended === 'dead')).toBe(true)
     expect(s.clock.deadStreak).toBe(59)
-    const opening = (day: number): { interest: number; phase: string } => {
-      const x = structuredClone(s)
-      x.clock.day = day - 1
-      dispatch(x, { type: 'clock/nextDay' })
-      dispatch(x, { type: 'clock/goLive' })
-      return { interest: x.audience.interest, phase: x.clock.phase }
-    }
-    expect(opening(61)).toEqual(opening(5))
-    expect(opening(61)).toMatchObject({ phase: 'live', interest: 30 })
+    // The run's own days 5 and 60, each after a dead stream: live, and chat opens where it did. Only the fans differ,
+    // taken down to the floor by the dead streams between.
+    const [fifth, sixtieth] = [days[4]!.opening, days[59]!.opening]
+    expect(sixtieth.phase).toBe('live')
+    expect(sixtieth.phase).toBe(fifth.phase)
+    expect(sixtieth.interest).toBeCloseTo(fifth.interest, 6)
+    expect(sixtieth.fans).toBeCloseTo(AUDIENCE.fanFloor, -1)
+    expect(fifth.fans).toBeGreaterThan(2 * AUDIENCE.fanFloor)
   }, 60_000)
 })

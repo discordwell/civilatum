@@ -18,7 +18,7 @@ const POOLS: { profile: BotProfile; seeds: number[] }[] = [
   { profile: PROFILES.keys, seeds: [1, 2, 3, 4] },
   { profile: PROFILES.average, seeds: [1, 2, 3, 4, 5, 6] },
 ]
-/** A run with this many days to spare is on pace: no night may tell it that it is past the season. */
+/** A run with this many days to spare is on pace: no night may tell it the season is lost. */
 const SPARE = 3
 /** From this night on the forecast has two days behind it, a sample of the run's pace. */
 const FROM_NIGHT = 3

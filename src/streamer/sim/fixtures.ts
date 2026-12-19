@@ -109,7 +109,8 @@ function playtestStage(seed: number): GameState {
  * the channel down to AUDIENCE.fanFloor, and the money is gone on tokens. (user, 2026-12-19) "If you really run dead
  * streams and burn yourself into poverty you just lose audience each time and you do have to play deadwatch to build
  * up a critical audience again. but you can do that". Day 1 cannot die (its floor); from day 2 an empty frame nobody
- * is at dies every day (silence alone never ends a stream, user 2026-12-15), until the fans are at the floor.
+ * is at dies every day, until the fans are at the floor. Silence alone never ends a stream (user, 2026-12-15): these
+ * die of an empty frame nobody is at.
  */
 function flooredBench(seed: number): GameState {
   const s = createGame(seed)
