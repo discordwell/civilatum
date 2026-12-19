@@ -336,15 +336,22 @@ export function firstNight(
   return { pace, how, line: how ? `${pace} ${how}` : pace, word: f.word }
 }
 
+/**
+ * The forecast with its word, then the lever under it on a line of its own (verify-screens-w3i-r1: as one paragraph
+ * beside the pill, the night's forecast read as a bill).
+ */
 function FirstPace({ s }: { s: GameState }) {
   const day = s.clock.day
   const said = useMemo(() => firstNight(s), [s, day])
   if (!said) return null
   return (
-    <p className={`pace first ${said.word ?? 'none'}`} data-pace="first">
-      <span>{said.line}</span>
-      {said.word && <em>{paceWordText(said.word)}</em>}
-    </p>
+    <div className={`pace first ${said.word ?? 'none'}`} data-pace="first">
+      <p>
+        <span>{said.pace}</span>
+        {said.word && <em>{paceWordText(said.word)}</em>}
+      </p>
+      {said.how && <small>{said.how}</small>}
+    </div>
   )
 }
 
