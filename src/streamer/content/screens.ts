@@ -225,6 +225,7 @@ export const WHY_TEXT = {
   // to build up a critical audience again").
   noMoney: 'The money is gone',
   nearZero: 'Chat is nearly gone',
+  codeWaits: 'Code waits for money', // hands on Overlock, the code on hold for money above the broke line
   floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest
   fix: {
     code: 'code on stream',

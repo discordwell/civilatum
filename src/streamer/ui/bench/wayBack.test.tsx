@@ -10,6 +10,7 @@ import { createGame, dispatch } from '../../sim/core'
 import type { Why } from '../../sim/systems/audience/why'
 import { AUDIENCE } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
+import { isBroke } from '../../sim/systems/money'
 import { act, goLive, newGame, playSec } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { TURN_LINES, WHY_TEXT } from '../../content/screens'
@@ -166,6 +167,27 @@ describe('live, the line under the needle', () => {
     expect([WHY_TEXT.fix.callout, WHY_TEXT.fix.shoot]).toContain(said.fix)
     const gacha: Why = { ...code, source: 'gacha' }
     expect(whySaid(s, gacha).words).toBe(WHY_TEXT.noMoney)
+  })
+
+  // verify-screens-w3i-r2: on Overlock with $48-196 (over the broke line) and interest near 3, the line said "Code would
+  // hold chat better [Alt 4][Alt ↵] on stream" for 6 s while the terminal said "On hold: out of money".
+  it('sends hands on Overlock to no code that waits for money, over the broke line too', () => {
+    const s = live()
+    const t = s.agents.terminals[0]!
+    act(s, { type: 'agents/mash', term: t.id, keys: 40 }, { type: 'agents/send', term: t.id })
+    expect(t.job).not.toBeNull()
+    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
+    s.clock.day = 2
+    s.audience.interest = 3
+    s.money.balance = 150
+    expect(isBroke(s)).toBe(false)
+    const code: Why = { kind: 'better', source: 'terminal', main: 'overlock', hands: 'game', broke: false, floor: null }
+    expect(whySaid(s, code).words).toBe('Code would hold chat better') // the job runs: the code is a true fix
+    t.job!.wait = 'money'
+    const said = whySaid(s, code)
+    expect(said.words).toBe(WHY_TEXT.codeWaits)
+    expect(said.keys.join()).not.toMatch(/Alt/)
+    expect([WHY_TEXT.fix.callout, WHY_TEXT.fix.shoot]).toContain(said.fix)
   })
 
   it('keeps a line that already names it, and tells hands already playing it the reason', () => {
