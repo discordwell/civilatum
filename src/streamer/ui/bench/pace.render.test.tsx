@@ -59,8 +59,9 @@ describe('the pace on screen', () => {
     live.build.today.points = 75
     const meter = renderToStaticMarkup(<ProjectMeter s={live} />)
     expect(meter).toContain('data-pace="late"')
-    expect(text(meter)).toContain('day 34')
-    expect(meter).toContain('At this pace: published on day 34.')
+    // verify-screens-w3i-r1: the top bar gave the day, and its word only as a colour.
+    expect(text(meter)).toContain('at this pace: day 34, Late')
+    expect(meter).toContain('At this pace: published on day 34, Late.')
   })
 
   // verify-teach-w3g-r2: the bench said "With today's changes: about day 13"; live, the top bar said "at this pace: day
@@ -77,7 +78,7 @@ describe('the pace on screen', () => {
     )
     act(s, { type: 'clock/goLive' })
     const meter = text(renderToStaticMarkup(<ProjectMeter s={s} />))
-    expect(meter).toContain(`at this pace: day ${today.day}`)
+    expect(meter).toContain(`at this pace: day ${today.day}, `)
     expect(before).not.toContain(`day ${today.day}`)
   })
 

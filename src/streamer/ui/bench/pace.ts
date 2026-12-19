@@ -140,6 +140,12 @@ export function paceDayLine(s: GameState, f: Forecast): string {
   return f.day === null ? PACE_TEXT.none : fill(PACE_TEXT.day, { day: f.day })
 }
 
-/** The top bar's line under its build meter: "at this pace: day 31", or no pace yet. */
+/** The top bar's line under its build meter: "at this pace: day 31, Late", or no pace yet. */
 export const paceShort = (f: Forecast): string =>
-  f.day === null ? PACE_TEXT.shortNone : fill(PACE_TEXT.short, { day: f.day })
+  f.day === null || !f.word ? PACE_TEXT.shortNone : fill(PACE_TEXT.short, { day: f.day, word: paceWordText(f.word) })
+
+/** The top bar's tooltip: "At this pace: published on day 31, Late.", or the stamps left, or no pace yet. */
+export function paceTip(s: GameState, f: Forecast): string {
+  if (f.built || f.day === null || !f.word) return paceSentence(s, f)
+  return fill(PACE_TEXT.tip, { day: f.day, word: paceWordText(f.word) })
+}

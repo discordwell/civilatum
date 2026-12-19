@@ -59,7 +59,8 @@ existed you can still brute-force it." Each day has three phases.
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
 **The pace.** The bench, the summary and the top bar say where the run is heading if the next days go at the run's pace:
-"At this pace: published on day 31.", with that day's word: **Early**, **On time** or **Late** (`CLOCK.earlyBy` and
+"At this pace: published on day 31.", with that day's word: **Early**, **On time** or **Late** (the top bar's line
+reads "at this pace: day 31, Late"; `CLOCK.earlyBy` and
 `CLOCK.lateFrom`, as the ending reads them). The word informs and does not threaten: Late is slate grey, not red, and
 has no end. With nothing built yet the line says so: "No pace yet: nothing is built." The pace is the run's own average
 a stream day, or the last stream day's when that is faster: one slow day does not move the forecast below the run's

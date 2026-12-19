@@ -11,7 +11,7 @@ import { Icon } from '../icons'
 import { PROJECT } from '../panes'
 import { act } from '../store'
 import { liveForecast } from '../bench/opening'
-import { paceSentence, paceShort } from '../bench/pace'
+import { paceShort, paceTip } from '../bench/pace'
 import { newBuild } from '../windows/roblox/events'
 import './project.css'
 
@@ -56,8 +56,8 @@ export function ProjectMeter({ s }: { s: GameState }) {
   const title = `${TIERS[b.tier]!.title}: ${fmtInt(b.points)} of ${fmtInt(TOTAL_POINTS)} points. ${
     n ? `Next: ${n.title} at ${fmtInt(n.points)}.` : 'Every build reached.'
   } ${stamped} of ${FEATURE_IDS.length} features have a clean playtest.`
-  // The pace while live (play-w3f): the bench's forecast, its day beside the meter and its sentence in the tooltip,
-  // with today's changes to the desk counted from the first second (verify-teach-w3g-r2).
+  // The pace while live (play-w3f): the bench's forecast, its day and word beside the meter and in the tooltip, with
+  // today's changes to the desk counted from the first second (verify-teach-w3g-r2).
   const f = liveForecast(s)
   const pace = f && !f.built ? f : null
   // Day 1 has no forecast live (pace.ts): its line says how far the next build is, which only counts down.
@@ -67,7 +67,7 @@ export function ProjectMeter({ s }: { s: GameState }) {
       key={fresh ? `new-${fresh.tier}` : 'meter'}
       className={`sm-bar-cell sm-build${ready ? ' ready' : ''}${fresh ? ' news' : ''}${pace || first ? ' paced' : ''}`}
       data-cell="build"
-      title={pace ? `${title} ${paceSentence(s, pace)}` : title}
+      title={pace ? `${title} ${paceTip(s, pace)}` : title}
     >
       {/* (user, 2026-12-14) "VIBESLOP is a good name" */}
       <span className="sm-bar-label">{PROJECT}</span>

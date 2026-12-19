@@ -191,7 +191,10 @@ export const PACE_TEXT = {
   builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
   yesterday: 'Yesterday: {from} to {to}.',
   sentence: 'At this pace: published on day {day}.',
-  short: 'at this pace: day {day}', // the top bar's line under its build meter
+  // The top bar's line under its build meter, and its tooltip: the day and its word (verify-screens-w3i-r1: the word
+  // was only the line's colour).
+  short: 'at this pace: day {day}, {word}',
+  tip: 'At this pace: published on day {day}, {word}.',
   shortNone: 'no pace yet: nothing built',
   next: '{left} points to {build}', // the same line on day 1, which has no pace yet
   // The night summary of day 1: the forecast and, when it is Late, the lever the next bench names.
