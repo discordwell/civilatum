@@ -24,10 +24,14 @@
   box-shadow: inset 0 0 0 1px rgba(255, 209, 92, 0.42);
 }
 
-/* 40 px, not the shell's 60: with the Fast chip beside the money, the bar still fits at its longest values. */
+/* 40 px, not the shell's 60: with the Fast chip beside the money, the bar still fits at its longest values. On a full
+   bar it gives way to 20 px before the stamp count does (below). */
 .sm-build .sm-build-bar {
   position: relative;
+  flex: 0 1 40px;
   width: 40px;
+  min-width: 20px;
+  max-width: 40px;
   overflow: visible;
 }
 .sm-build .sm-build-bar i {
@@ -63,6 +67,13 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* The stamp count and "Ship it" are what is left to publish, and short: they never shorten. The meter's bar gives way
+   first (verify-screens-w3i-r4: a three-digit day on the fullest bar cut "✓10/15" to "✓10/…"); the waiting chip goes
+   before either (Waiting.tsx useRoom). */
+.sm-build .sm-stamps,
+.sm-build.ready .sm-bar-stage {
+  min-width: max-content;
 }
 
 /* A new build: the meter glows gold and the build's name pops, for as long as the Roblox window's banner shows. The
@@ -114,11 +125,15 @@
    already takes, as the viewers' silence line does: beside it, the bar at its longest values cut the stamp count. */
 .sm-bar-cell.sm-build.paced {
   display: grid;
-  grid-template-columns: auto minmax(0, auto) auto auto;
+  /* The stage's column takes its item's minimum: none for a build's name, the whole of a stamp count. */
+  grid-template-columns: auto auto minmax(20px, 40px) auto;
   align-content: center;
   align-items: center;
   column-gap: 7px;
   row-gap: 1px;
+}
+.sm-build.paced .sm-build-bar {
+  width: auto;
 }
 .sm-build.paced .sm-bar-pace {
   grid-column: 1 / -1;

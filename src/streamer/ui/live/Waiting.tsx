@@ -68,7 +68,14 @@ const besides = (el: HTMLElement, bar: HTMLElement): number =>
   (parseFloat(getComputedStyle(el).marginRight) || 0) + (parseFloat(getComputedStyle(bar).columnGap) || 0)
 
 /**
- * The chip gives way before the build meter: while the meter's name is cut at all, by a single pixel too
+ * The build meter has given way: its name is cut, or its bar is narrower than its full width (the bar goes first when
+ * the stage is a stamp count, which never shortens: project.css). Layout widths, which the 1280 scale leaves alone.
+ */
+const squeezed = (stage: HTMLElement, meter: HTMLElement): boolean =>
+  stage.scrollWidth > stage.clientWidth || meter.offsetWidth < (parseFloat(getComputedStyle(meter).maxWidth) || 0)
+
+/**
+ * The chip gives way before the build meter: while the meter is squeezed at all, its name by a single pixel too
  * (verify-day1-w3h-r1: "Basepl…" beside "Wrong turn 8s", 58 px of name in 57), the words go to one word, then the
  * chip goes. Each comes back once the bar's gap holds the difference, so the two never take turns
  * (build-day1-w3h: the chip with its words ran the build meter's ✓10/15 and 86% out of its cell). The one word is
@@ -81,10 +88,11 @@ function useRoom(nav: RefObject<HTMLElement>): Room {
     const el = nav.current
     const bar = el?.parentElement
     const stage = bar?.querySelector<HTMLElement>('.sm-build .sm-bar-stage')
+    const meter = bar?.querySelector<HTMLElement>('.sm-build .sm-build-bar')
     const gap = bar?.querySelector<HTMLElement>('.sm-bar-gap')
-    if (!el || !bar || !stage || !gap) return
+    if (!el || !bar || !stage || !meter || !gap) return
     wide.current[room] = room === 'none' ? 0 : el.offsetWidth
-    if (stage.scrollWidth > stage.clientWidth) {
+    if (squeezed(stage, meter)) {
       if (room !== 'none') setRoom(SMALLER[room])
       return
     }

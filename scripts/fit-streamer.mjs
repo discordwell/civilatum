@@ -154,6 +154,10 @@ for (const [W, H] of SIZES) {
       const stage = root.querySelector('.sm-build .sm-bar-stage')
       if (root.querySelector('[data-cell="waits"]') && stage && stage.scrollWidth > stage.clientWidth)
         out.push(`bar: the waiting chip cuts the build meter's name "${stage.textContent}"`)
+      // The meter's bar gives way before its stamp count (project.css), and the chip before the bar.
+      const meter = root.querySelector('.sm-build .sm-build-bar')
+      if (root.querySelector('[data-cell="waits"]') && meter && meter.offsetWidth < parseFloat(getComputedStyle(meter).maxWidth))
+        out.push(`bar: the waiting chip squeezes the build meter's bar to ${meter.offsetWidth} px`)
 
       // The empty frame's words are not hidden behind the facecam in its corner (at its corner size: a facecam the
       // player made big is meant to cover the frame).
