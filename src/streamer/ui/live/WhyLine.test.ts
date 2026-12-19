@@ -56,6 +56,23 @@ describe('the line under the needle', () => {
     expect(onAir(s.desk).share.terminal).toBeGreaterThan(0.9)
   })
 
+  // verify-day1-w3h-r2: a prompt typed over Gacha Gamblor read "Questions go unanswered" for its first 6-7 s.
+  it('gives a typist his own line first, whatever reason the audience names first', () => {
+    for (const seed of [1, 2, 3]) {
+      const s = newGame(seed)
+      goLive(s)
+      act(s, { type: 'desk/show', pane: 'gacha' })
+      playSec(s, 60, play)
+      act(s, { type: 'desk/focus', pane: 'term:1' }) // Alt+4: the keys type a prompt
+      let h = null as ReturnType<typeof holdWhy> | null
+      for (let i = 0; i < 150 && !h?.said; i++) {
+        playSec(s, 0.1)
+        h = stepWhy(h, s)
+      }
+      expect(h?.said?.words, `seed ${seed}`).toBe('Gacha Gamblor idle while you type')
+    }
+  })
+
   it('tells a typist whose code is already in a half that Alt+Enter fills the stream with it', () => {
     const s = typingOverGacha()
     act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' }) // Alt+←

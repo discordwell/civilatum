@@ -41,8 +41,10 @@ export function whySaid(s: GameState, w: Why): WhySaid {
   const i = s.audience.inputs
   const stops = (w.main === 'gacha' && !i.gacha.auto) || (w.main === 'overlock' && !i.overlock.autopilot)
   // Typing with such a game on stream: the machine stops and nobody talks, whichever of the two the audience feels
-  // first; measured, the code on stream loses least (content/screens.ts WHY_TEXT).
-  if (enter && stops && (w.kind === 'idle' || w.kind === 'quiet' || w.kind === 'better') && !w.broke)
+  // first; measured, the code on stream loses least (content/screens.ts WHY_TEXT). Whatever the reason the audience
+  // names first, unanswered questions or a face (= types in a terminal) included: the typing is what changed
+  // (verify-day1-w3h-r2: "Questions go unanswered" for 6-7 s before the typist's line).
+  if (enter && stops && !w.broke)
     return { words: fill(T.typing, { game: nameOf(s, w.main) }), keys: [altCap('↵')], fix: code }
   switch (w.kind) {
     case 'idle':
