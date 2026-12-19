@@ -8,6 +8,7 @@ import { SENSES } from '../senses'
 import {
   AUDIENCE,
   bump,
+  comeback,
   faceFactor,
   feedAudience,
   interestRate,
@@ -246,6 +247,50 @@ describe('interest', () => {
     const open2 = day2.audience.interest
     playSec(day2, 10)
     expect(day2.audience.interest).toBeLessThan(open2 - 5) // only day 1 waits
+  })
+
+  // (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience each time":
+  // a dead stream costs a share of the fans at once, every time, and that is the whole penalty.
+  it('a dead stream costs a fifth of the fans at once, before the close, never under the floor, and no money', () => {
+    for (const fans of [40_000, AUDIENCE.fanFloor + 300]) {
+      const s = newGame()
+      playStream(s)
+      nextDay(s)
+      s.audience.fans = fans
+      goLive(s)
+      let last = { fans: 0, money: 0 }
+      playUntil(s, () => false, (x) => void (last = { fans: x.audience.fans, money: x.money.balance }))
+      expect(s.clock.endedBy).toBe('dead')
+      // The last tick's own leaving is a hair; the cut is the fifth.
+      const cut = last.fans * (1 - AUDIENCE.deadStreamFans)
+      if (cut <= AUDIENCE.fanFloor) expect(s.audience.fans).toBe(AUDIENCE.fanFloor)
+      else expect(s.audience.fans / cut).toBeGreaterThan(0.999)
+      expect(s.audience.fans).toBeLessThanOrEqual(Math.max(AUDIENCE.fanFloor, cut))
+      expect(s.audience.today.closeFans).toBe(s.audience.fans)
+      expect(s.audience.today.openFans - s.audience.today.closeFans).toBeGreaterThan(0)
+      expect(s.money.balance).toBeGreaterThanOrEqual(last.money)
+    }
+    // A stream that lives to midnight pays nothing of the kind.
+    const t = newGame()
+    playStream(t)
+    expect(t.clock.endedBy).toBe('time')
+    expect(t.audience.today.closeFans).toBeGreaterThan(t.audience.today.openFans * 0.7)
+  })
+
+  it('wins fans back under a new channel while chat likes the stream, none while it is bored or over the start', () => {
+    const s = engagedLive(2)
+    const at = (fans: number, interest: number): number => {
+      s.audience.fans = fans
+      s.audience.interest = interest
+      return comeback(s)
+    }
+    expect(at(AUDIENCE.fanFloor, 0)).toBe(0)
+    expect(at(AUDIENCE.fanFloor, AUDIENCE.comebackFrom)).toBe(0) // a bored chat brings nobody back
+    expect(at(AUDIENCE.fanFloor, 40)).toBeGreaterThan(0)
+    expect(at(AUDIENCE.fanFloor, 70)).toBeGreaterThan(at(AUDIENCE.fanFloor, 40))
+    expect(at(10_000, 60)).toBeGreaterThan(at(AUDIENCE.fanFloor, 60)) // more fans bring more back
+    expect(at(AUDIENCE.startFans, 90)).toBe(0)
+    expect(at(AUDIENCE.startFans * 2, 90)).toBe(0)
   })
 
   it('opens each day from how the last one closed: 55 on day 1, 30 after a dead stream', () => {

@@ -96,8 +96,13 @@ export const CODE_STYLES = {
 
 /**
  * What each profile buys on the bench, in the order it wants things, keeping `keepSec` of a second's income times
- * that many in hand. The best buys every card, strap and upgrade, speed and the Conductor first and Claude Auto-Spin
- * near the end (the bot's hands spin while they type: hands()); the expert all but Claude Auto-Spin; the keys player
+ * that many in hand. The best buys every card, strap and upgrade: prompt caching right after the Swarm, then speed and
+ * the Conductor, and Claude Auto-Spin near the end (the bot's hands spin while they type: hands()). Regression
+ * (verify-rules-w3i-r1): it bought caching after workers16 and the Tester, so never before it published, and on its
+ * money-bound days 4 and 5 every token cost it full price: Early on 28 of seeds 1301-1340, under 4 in 5. With caching
+ * (a quarter off every token, for $25,000) right after the Swarm, 38 of 40, and 106 of 112 over seeds 7-14, 1001-1016,
+ * 1201-1216 and 1301-1372, never past day 7 (fix-rules-w3i-r1). The expert buys all but Claude Auto-Spin, caching after
+ * workers16; the keys player
  * a Swarm and the harness to run it first, then the cards for its harnesses, the first two rungs and a Conductor; the
  * careful player the Planner and the Tester first and the Swarm after; the weak player speed first and keeps nothing
  * back. The others keep 20 s: what they keep live is the price of the next thing on the list (keepOf). Tuned with
@@ -109,8 +114,8 @@ export const CODE_STYLES = {
 export const SHOPS = {
   best: {
     keepSec: 20,
-    wants: ['swarm', 'workers8', 'climbing', 'chestRig', 'conductor', 'planner', 'harness2', 'workers16', 'tester',
-      'caching', 'racing', 'workers32', 'autoSpin', 'judge', 'harness3', 'exo'],
+    wants: ['swarm', 'caching', 'workers8', 'climbing', 'chestRig', 'conductor', 'planner', 'harness2', 'workers16',
+      'tester', 'racing', 'workers32', 'autoSpin', 'judge', 'harness3', 'exo'],
   },
   expert: {
     keepSec: 20,
@@ -209,6 +214,14 @@ export const PROFILES = {
    * seeds 1-3 and 101-105.
    */
   weak: { name: 'weak', mic: 'off', camera: false, talk: 0.5, grin: false, swingEverySec: null, react: 0.4, reactSec: 1.5, content: 'gacha', answers: 0.4, shouts: 0.3, spin: 0.5, overlock: 'novice', mail: 'answer', code: { ...CODE_STYLES.keys, share: 0.2, seeTurn: 0.2, permSec: 10, permRight: 0.75, fast: true, big: true }, shop: SHOPS.weak },
+  /**
+   * Brute force: the keys player's stream and hands on day 1's desk, kept as it is for the whole run. It buys nothing,
+   * opens no second terminal, never touches a harness, a prompt's form, fast mode or the bet, and types prompt after
+   * prompt into the one terminal day 1 gave it, playtests each build and publishes. Broke, it plays Overlock till the
+   * machine's bet is back. (user, 2026-12-19) "if you suck as a player or didn't realize the uprade menu existed you
+   * can still brute-force it."
+   */
+  brute: { name: 'brute', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: { ...CODE_STYLES.keys, terminals: 1, setup: false } },
 } satisfies Record<string, BotProfile>
 
 export interface Bot {

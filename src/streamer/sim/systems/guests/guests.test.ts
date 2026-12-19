@@ -63,8 +63,8 @@ function gachaStream(day: number, points: number): GameState {
   return s
 }
 
-/** The pace that publishes on the last day: points a day. */
-const PACE = TIERS[6]!.points / CLOCK.lastDay
+/** The pace the meter measures against (the whole build by day T.paceDays): points a day. */
+const PACE = TIERS[6]!.points / T.paceDays
 
 // (user, 2026-12-15) "It's sort of an incentive to take some time and just take advantage of it: go and make your
 // own game." The meter fills with time live, faster the further the build is behind its pace and the longer code has

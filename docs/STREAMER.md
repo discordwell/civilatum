@@ -86,12 +86,17 @@ the day; Esc or a click outside closes it) asks once, "Lose day N?", in the same
 1's bench, and **Keep it** (Esc) closes the question. The pause card and the bench's menu also link back to the front
 screen, "‹ Legends of Vibe Coding". Your run is saved as it would be for a closed tab.
 
-A run ends one of three ways. The ending screen shows the score and the run's numbers, and Enter starts a new run.
+A run ends when you publish: you pressed **Publish** in the Roblox window. The ending screen shows the score and the
+run's numbers, reads the day as early, on time or late, and a few feats of the run have endings of their own. Enter
+starts a new run.
 
-- **Published.** You pressed **Publish** in the Roblox window. The ending reads the day as early, on time or late, and a
-  few feats of the run have endings of their own.
-- **Chat left.** Three dead streams in a row end the channel. A stream that does not die starts the count again.
-- **Chat moved on.** Day 20, the season's last, ended with VIBESLOP unpublished.
+Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
+streams in a row end nothing. Each dead stream costs a fifth of the channel's fans at once (`AUDIENCE.deadStreamFans`),
+down to a floor of 2,000 (`AUDIENCE.fanFloor`), and money is not fined. The way back is Overlock, which is free: played
+well enough that chat is not bored, a stream under the 40,000 fans a channel starts with wins fans back. From the floor
+the bot's keys player, with its casual aim, reaches the critical audience (about 32,000 fans, where an ordinary
+stream's income pays one agent again) in three days. Hands in Chrome that kept chat just past bored climbed from 2,000
+fans to between 3,700 and 6,000 in three days: the better chat is held, the faster the climb.
 
 The best score is kept for each class of senses you played with: keys only, microphone, or microphone and camera.
 
@@ -176,10 +181,10 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
 - **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
 
 Money never goes below $0. A job starts only if the balance covers its first seconds, and a running job waits when the
-money runs out. A start the balance turns down says what it needs, what you have, and the cheapest change that would
-start it now (Regular mode, one agent); when nothing would, it says that Overlock is free, as a job put on hold for
-money does. Going broke never ends the
-run, because Overlock is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
+money runs out, until the balance carries every job for 30 s (`AGENTS.resumeSec`): the money that comes in till then
+stays yours, and PAUSE IT keeps it all. A start the balance turns down says what it needs, what you have, and the
+cheapest change that would start it now (Regular mode, one agent); when nothing would, it says that Overlock is free,
+as a job put on hold for money does. Going broke never ends the run, because Overlock is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
 under PAID BY CREDIT, so its lines add up to NET. When the layout the bench will go live with
 puts Gacha Gamblor on stream and the money cannot drop a ball (or Claude Auto-Spin, owned and on, needs more than you
 have), "Go live with" says so, with the sums, and that Overlock is free.
@@ -675,13 +680,13 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 |---|---|
 | `?game=streamer` | Streamer Mode. The front screen's card links here. |
 | `&seed=<n>` | Pins the run's dice. |
-| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `lost`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. |
+| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `lost`, `floored`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. `floored` (and `lost`, kept as its old name) is a channel dead streams took to the floor of fans, broke, on its next bench. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
 | `&voice=fake`, `&speech=fake`, `&camera=fake` | Puts each sense's scripted fake behind the bridge, so a script plays through the same path as a device. A variant after a colon picks what the fake browser does, such as `&camera=fake:refused`, `&voice=fake:denied` or `&speech=fake:no-api`. `ui/senses/fakes.ts` lists them all. |
 
 `?fixture=` and `?only=` make a dev page. A dev page never writes the save, the best scores or the preferences. It can
-open your real microphone and camera without a click, though. Every fixture but `fresh` and `lost` has both switched on.
+open your real microphone and camera without a click, though. Every fixture but `fresh`, `lost` and `floored` has both switched on.
 The game on a dev page opens only the fakes as it loads, but whenever the switches are sent again (`stream/configured`),
 it opens every device they have on. The `playtest` fixture sends them as it loads. A fake that fails sends them too, so
 `&fixture=bench&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.
@@ -754,21 +759,21 @@ A Chrome you launch yourself for these must carry `--mute-audio`. Chrome can fak
 
 Every number the rules run on sits in a tuning table beside the system that reads it. This page names the table and not
 the value, because the balance work retunes them. The player part gives the few values a player plans by or should know,
-and changes with them: the stream's length, the season's days, the dead streams and dead chat (`CLOCK`,
-`AUDIENCE.deadSec`), the guest email's last time (`GUESTS_TUNING.inviteFits`, which the meter's tooltip reads), and how
+and changes with them: the stream's length, dead chat and what a dead stream costs (`CLOCK`, `AUDIENCE.deadSec`,
+`AUDIENCE.deadStreamFans`), the guest email's last time (`GUESTS_TUNING.inviteFits`, which the meter's tooltip reads), and how
 long the save keeps the senses' readings (`SENSES.heardKeepSec`, `talkWindowSec` and `faceWindowSec`). The comment on
 each value says why it is what it is and which measurement set it.
 
 | Table | File | What it holds |
 |---|---|---|
-| `CLOCK` | `sim/systems/clock/tuning.ts` | The stream's length, the last day, the dead streams that lose, the early and late days. |
-| `AUDIENCE` | `sim/systems/audience/tuning.ts` | Interest's lag, every source's value and wear, the talk, face, chat and two-track factors, moments, viewers and fans, dead chat, the day 1 floor, grace and slow first fall, silence's fan loss. |
+| `CLOCK` | `sim/systems/clock/tuning.ts` | The stream's length, the early and late days. (`lastDay` and `deadStreakLoses` end nothing; they wait for a sweep.) |
+| `AUDIENCE` | `sim/systems/audience/tuning.ts` | Interest's lag, every source's value and wear, the talk, face, chat and two-track factors, moments, viewers and fans, dead chat, a dead stream's cost and the fans' floor, the comeback under the starting fans, the day 1 floor, grace and slow first fall, silence's fan loss. |
 | `MONEY` | `sim/systems/money/tuning.ts` | The starting balance, subs and donations. |
 | `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, bursts, asks, rainbow names and what a shout-out draws, the silence lines' timing. |
 | `SENSES` | `sim/systems/senses/tuning.ts` | Talk and the Say box's air, the call-out, the big-face line, the face keys, two tracks, how late recognized words come. |
 | `GACHA` | `sim/systems/gacha/tuning.ts` | The bet ladder and the fans that open it, Auto-Spin. |
 | `SLOT_TABLE`, `DECK` | `gacha/engine.ts` | The prize bins' odds and payouts, the deck of tickets. |
-| `AGENTS`, `STRAPS` | `sim/systems/agents/tuning.ts` | Stage times, the cards' effects, swarm efficiency, bugs, wrong turns, permission prompts, the Conductor, prompt power, the new project's fast start, worker-second prices, fast mode. |
+| `AGENTS`, `STRAPS` | `sim/systems/agents/tuning.ts` | Stage times, the cards' effects, swarm efficiency, bugs, wrong turns, permission prompts, the Conductor, prompt power, the new project's fast start, worker-second prices, fast mode, what a job held for money waits for. |
 | `UNLOCKS` | `sim/systems/agents/shop.ts` | Harness tech: price, the build it opens at, what it needs. |
 | `UPGRADES`, `MODS` | `sim/systems/upgrades/tuning.ts` | Auto-Spin, the worker cap's rungs, prompt caching. |
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |

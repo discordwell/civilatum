@@ -1,9 +1,12 @@
-// Streamer Mode's season, played by the bot: every profile over N seeds for up to 20 days, and what money did to the
-// pace. The lever for the economy (notes/build-economy-w3e.md): money should limit the player, and the day a run
-// publishes should follow from how well it streams. One summary row a run, then a row a day for each profile's runs.
+// Streamer Mode's runs, played by the bot: every profile over N seeds until it publishes or the days run out, and what
+// money did to the pace. The lever for the economy (notes/build-economy-w3e.md): money should limit the player, and
+// the day a run publishes should follow from how well it streams. One summary row a run, then a row a day for each
+// profile's runs.
 //   npx tsx scripts/balance/streamer-season.ts [seeds] [profiles] [days] [detail]
-//   npx tsx scripts/balance/streamer-season.ts 3 best,expert,keys,weak,nocode,silent,absent 20 all
-// seeds: a count (1..N) or a list (1,4,9). detail: 'all' prints every run's days, 'first' the first seed's, 'none'.
+//   npx tsx scripts/balance/streamer-season.ts 3 best,expert,keys,weak,brute,nocode,silent,absent 60 all
+// seeds: a count (1..N) or a list (1,4,9). days: the most days a run is played, a cap on the script and not a season:
+// nothing ends a run but publishing (user, 2026-12-19: "let's not have a time limit or fail state"); 60 when left out.
+// A run the cap stops is 'playing'. detail: 'all' prints every run's days, 'first' the first seed's, 'none'.
 // A JSON of every run goes to $SEASON_JSON when it is set. Per run: bound (days money held the build back of the days
 // from day 2 to publishing, counting only money that is not there: agents/bot.ts moneyHolds), waitd (of those, days
 // some job waited for money or a start was refused), waits (seconds waited for money over them), refd (starts
@@ -16,7 +19,7 @@ import type { BotProfile } from '../../src/streamer/sim/bot'
 import { createGame } from '../../src/streamer/sim/core'
 import type { GameState } from '../../src/streamer/sim/types'
 import { dayAverages } from '../../src/streamer/sim/systems/audience'
-import { CLOCK, clockLabel, paceOf } from '../../src/streamer/sim/systems/clock'
+import { clockLabel, paceOf } from '../../src/streamer/sim/systems/clock'
 import { heldAgents } from '../../src/streamer/sim/systems/agents'
 import { TOTAL_POINTS } from '../../src/streamer/sim/systems/build'
 import { moneyHolds } from '../../src/streamer/sim/systems/agents/bot'
@@ -26,7 +29,7 @@ import { workerCap } from '../../src/streamer/sim/systems/upgrades'
 const seedArg = process.argv[2] ?? '3'
 const seeds = seedArg.includes(',') ? seedArg.split(',').map(Number) : Array.from({ length: Number(seedArg) }, (_, i) => i + 1)
 const names = (process.argv[3] ?? Object.keys(PROFILES).join(',')).split(',')
-const lastDay = Number(process.argv[4] ?? CLOCK.lastDay)
+const capDays = Number(process.argv[4] ?? 60)
 const detail = process.argv[5] ?? 'first'
 
 const ALL = PROFILES as Record<string, BotProfile>
@@ -71,8 +74,8 @@ interface Day {
 interface Run {
   profile: string
   seed: number
-  result: string // 'won' | 'channel' | 'season' | 'playing'
-  pace: string // early | onTime | late, or the loss
+  result: string // 'won', or 'playing' when the cap stopped it
+  pace: string // early | onTime | late, or 'playing'
   day: number
   at: string // clock time of publishing
   money: number
@@ -83,7 +86,7 @@ interface Run {
   mail: number // mail's share of the run's income, its token credit counted in both
   bought: { day: number; what: string }[]
   guests: number[]
-  // Days from day 2 until it published (or the season's end) on which money held the build back for at least
+  // Days from day 2 until it published (or the cap) on which money held the build back for at least
   // BOUND_SHARE of the stream, of all those days: the owner's (user, 2026-12-14) "money is your primary limit". Only
   // money that is not there counts (agents/bot.ts moneyHolds).
   bound: [number, number]
@@ -99,7 +102,7 @@ interface Run {
   // Money in hand the tick the build reached its last point, in the same days: what follows is stage 3, the last
   // playtests, which money does not speed.
   atBuilt: number
-  // Live seconds from the last point to publishing (or the season's end).
+  // Live seconds from the last point to publishing (or the cap).
   tail: number
   ended: Record<string, number>
   days: Day[]
@@ -114,7 +117,7 @@ function owned(s: GameState): string[] {
 function play(name: string, seed: number): Run {
   const given = ALL[name]
   if (!given) throw new Error(`no profile ${name}: ${Object.keys(ALL).join(', ')}`)
-  // A season has mail to answer: a profile that talks and was given no policy reads it and takes every guest.
+  // A run has mail to answer: a profile that talks and was given no policy reads it and takes every guest.
   const profile: BotProfile = given.mail || given.talk <= 0 ? given : { ...given, mail: 'answer' }
   const s = createGame(seed)
   const bot = makeBot(profile, seed)
@@ -122,7 +125,7 @@ function play(name: string, seed: number): Run {
   let had = owned(s)
   const next = (): number => (s.clock.phase === 'bench' ? s.clock.day : s.clock.day + 1)
   let builtAt = -1
-  while ((s.clock.phase === 'bench' || s.clock.phase === 'summary') && next() <= lastDay) {
+  while ((s.clock.phase === 'bench' || s.clock.phase === 'summary') && next() <= capDays) {
     let agentSec = 0
     let moneyWait = 0
     let held = 0
@@ -201,7 +204,7 @@ function play(name: string, seed: number): Run {
     run.earned += earned
   }
   const c = s.clock
-  run.result = c.phase === 'won' ? 'won' : c.phase === 'lost' ? (c.lostBy ?? 'lost') : 'playing'
+  run.result = c.phase === 'won' ? 'won' : 'playing'
   run.pace = c.phase === 'won' ? paceOf(c.score!.day) : run.result
   run.day = c.score?.day ?? c.day
   run.at = c.score ? clockLabel(c.score.sec) : ''

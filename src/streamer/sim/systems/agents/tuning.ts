@@ -166,8 +166,13 @@ export const AGENTS = {
   fastCost: 2.5,
   /** A job starts only if the balance covers this long of its first stage (economy.md). */
   startGuardSec: 10,
-  /** A job stalled for money resumes once the balance covers this long of it. */
-  resumeSec: 2,
+  /**
+   * Jobs stalled for money resume once the balance covers this long of every job that would then burn: a real stretch
+   * of work, the bot's own CARRY_SEC, and till then the money that comes in stays in hand (jobs tickJobs). It was 2 s,
+   * and held jobs took each dollar as it came (verify-money-w3g-r3). (user, 2026-12-19) "you can pretty much always
+   * recover your run, at least for now"
+   */
+  resumeSec: 30,
 
   // ---- terminals (the worker cap is the shop's: upgrades workerCap()) ----
   maxTerminals: 4,

@@ -31,10 +31,11 @@ describe('day 1 and its pace', () => {
   // land-day1-w3h: since money binds (the unit money) most careful first days can afford no lever on day 2's bench, and
   // the bench names none. The next test holds the nights whose bench names none. land-offers-w3i: since mail pays on a
   // curve of the stream's viewers (the unit offers), which careful seeds can afford one moved (of seeds 1-20, before:
-  // 5, 17, 18, 19; after: 3, 17); seed 17's names one on both.
+  // 5, 17, 18, 19; after: 3, 17); seed 17's names one on both. fix-rules-w3i-r1: the unit rules moved them again
+  // (seed 17's first day earned $15,155, against $28,610, and names none); seed 3's names one on both.
   it('its night gives the forecast with the next bench\'s lever, and no "Past the season"', () => {
-    const s = newGame(17)
-    playDay(s, makeBot(PROFILES.careful, 17)) // a careful new player: one terminal, Regular
+    const s = newGame(3)
+    playDay(s, makeBot(PROFILES.careful, 3)) // a careful new player: one terminal, Regular
     expect(s.clock.phase).toBe('summary')
     const night = firstNight(s)!
     const next = nextBench(s)

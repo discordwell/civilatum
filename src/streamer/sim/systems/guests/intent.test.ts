@@ -159,8 +159,10 @@ function run(profile: BotProfile, seed: number, days: number, hold?: (s: GameSta
   return out
 }
 
-/** The pace that publishes on the last day: points a day. */
-const PACE = TIERS[TIERS.length - 1]!.points / CLOCK.lastDay
+/** The pace the meter measures against (the whole build by day GUESTS_TUNING.paceDays): points a day. */
+const PACE = TIERS[TIERS.length - 1]!.points / GUESTS_TUNING.paceDays
+/** The days a run is played here: the 20 the meter's rhythm was measured over. Nothing ends a run on its last. */
+const RUN_DAYS = 20
 
 /**
  * A whole run of a player whose build stays at `share` of that pace: the never-coding bot, its build set by hand after
@@ -168,13 +170,13 @@ const PACE = TIERS[TIERS.length - 1]!.points / CLOCK.lastDay
  */
 function held(share: number, seed: number): RunOfGuests {
   const days = (s: GameState): number => s.clock.day - 1 + s.clock.sec / CLOCK.liveSec
-  return run(NEVER_CODES, seed, CLOCK.lastDay, (s) => buildTo(s, share * PACE * days(s)))
+  return run(NEVER_CODES, seed, RUN_DAYS, (s) => buildTo(s, share * PACE * days(s)))
 }
 
 describe("the owner's intent: the guest meter", () => {
   it('offers a player who never codes an event by day 3, and about every second day after', () => {
     for (const seed of [1, 2]) {
-      const r = run(NEVER_CODES, seed, CLOCK.lastDay)
+      const r = run(NEVER_CODES, seed, RUN_DAYS)
       expect(r.offers[0]!.day).toBeLessThanOrEqual(3)
       const gaps = r.offers.slice(1).map((o, i) => o.day - r.offers[i]!.day)
       const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length
@@ -200,7 +202,7 @@ describe("the owner's intent: the guest meter", () => {
 
   it('offers more events the further the build falls behind the pace, up to the one who never codes', () => {
     const counts = [1, 0.8, 0.6, 0.4].map((share) => held(share, 1).came.length)
-    counts.push(run(NEVER_CODES, 1, CLOCK.lastDay).came.length)
+    counts.push(run(NEVER_CODES, 1, RUN_DAYS).came.length)
     for (let i = 1; i < counts.length; i++) expect(counts[i], counts.join(' ')).toBeGreaterThanOrEqual(counts[i - 1]!)
     expect(counts.at(-1)! - counts[0]!).toBeGreaterThanOrEqual(2)
   }, 60_000)
@@ -215,7 +217,7 @@ describe("the owner's intent: the guest meter", () => {
   }, 120_000)
 
   it('brings one guest at a time, and every guest before any comes twice', () => {
-    const r = run(NEVER_CODES, 1, CLOCK.lastDay)
+    const r = run(NEVER_CODES, 1, RUN_DAYS)
     expect(r.overlap).toBe(false)
     for (let i = 0; i < r.came.length; i++) {
       const counts = ROSTER.map((g) => r.came.slice(0, i + 1).filter((x) => x === g.id).length)

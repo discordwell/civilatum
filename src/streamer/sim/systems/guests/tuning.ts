@@ -13,6 +13,12 @@ export const GUESTS_TUNING = {
   // agents often waiting for money, every second or third day; the one who never codes every second day.
   fillPerSec: 0.125, // always, while live
   behindPerSec: 0.07, // more, with nothing built (behindPace 1), in proportion to the share of the pace missing
+  /**
+   * The pace the meter measures behind against: the whole build in this many stream days. It was the season's last
+   * day (CLOCK.lastDay), which ends nothing since 2026-12-19 (user: "let's not have a time limit or fail state"); the
+   * meter keeps its old reference so its measured rhythm stands.
+   */
+  paceDays: 20,
   behindWarmDays: 2, // the pace is measured over at least this many days, so a run's first minutes are not behind
   offPerSec: 0.02, // more, once code has been off the stream for T.offFullSec
   offFullSec: 180,

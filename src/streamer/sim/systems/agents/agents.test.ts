@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
-import { incomeRate } from '../money'
+import { earnedOf, incomeRate } from '../money'
 import { CARRY_SEC, codeActions, makeCoder } from './bot'
 import { TIERS } from '../../../builds'
 import { act, capAt, goLive, newGame, playSec, playUntil } from '../../testkit'
@@ -11,6 +11,7 @@ import { fixtureState } from '../../fixtures'
 import {
   AGENTS,
   BROKE_WAY_BACK,
+  burnRate,
   agentsWanted,
   cardNotes,
   compile,
@@ -529,10 +530,10 @@ describe('money', () => {
     expect(power(true)).toBe(1 + AGENTS.rambleBonus)
   })
 
-  it('a job needs 10 s of its burn to start; at $0 running jobs stall and resume when money comes back', () => {
+  it('a job needs 10 s of its burn to start; at $0 running jobs stall and resume when money carries them 30 s', () => {
     const s = newGame()
     goLive(s)
-    // The first harness's two Builders' first stage, 10 s of it, with 10% to coordinate: $132 at $12 a worker-second.
+    // The first harness's first stage, 10 s of it, with 10% to coordinate.
     const start = AGENTS.workerSec * AGENTS.overhead * AGENTS.startGuardSec
     s.money.balance = start - 10
     prompt(s)
@@ -545,10 +546,65 @@ describe('money', () => {
     expect(job.wait).toBe('money')
     expect(ofType(ev, 'agents/stall')).toContainEqual({ type: 'agents/stall', term: 1, why: 'money' })
     const done = job.done
-    s.money.balance = 500
+    const resume = burnRate(s, job) * AGENTS.resumeSec
+    s.money.balance = resume - 50
+    playSec(s, 0.1, (x) => void (x.money.balance = resume - 50))
+    expect(job.wait).toBe('money')
+    s.money.balance = resume + 50
     playSec(s, 1)
     expect(job.wait).toBeNull()
     expect(job.done).toBeGreaterThan(done)
+  })
+
+  // Regression (verify-money-w3g-r3, by hand from d4-broke-841): held jobs restarted at 2 s of burn and took each dollar
+  // as it came, so a broke player on Overlock earned $1,823 and ended the day with $59. (user, 2026-12-19) "you can
+  // pretty much always recover your run"
+  it('broke with jobs on hold, the money that comes in stays in hand until it carries them 30 s', () => {
+    for (const seed of [1, 2, 3]) {
+      const s = newGame(seed)
+      goLive(s)
+      act(s, { type: 'agents/fast', on: true })
+      prompt(s)
+      const t = s.agents.terminals[0]!
+      const job = t.job!
+      s.money.balance = 0
+      playSec(s, 0.1)
+      expect(job.wait).toBe('money')
+      const resume = burnRate(s, job) * AGENTS.resumeSec
+      // The hold line says when the work picks up, and what keeps the money meanwhile: Regular and PAUSE IT.
+      const line = t.lines.find((l) => /balance \$0\.00/.test(l.text))!.text
+      expect(line).toContain(`Back to work at $${Math.round(resume).toLocaleString('en-US')}, 30 s of the burn`)
+      expect(line).toContain('Regular mode costs less.')
+      expect(line).toContain('PAUSE IT keeps it all.')
+      expect(line).toContain(BROKE_WAY_BACK)
+      const spent = s.money.today.spent.tokens
+      const earned = (): number => earnedOf(s.money.today)
+      const [before, had] = [earned(), s.money.balance]
+      // Half a minute on hold. The old rule started the job again at 2 s of its burn, and it took each dollar after that
+      // as it came in (fix-rules-w3i-r1: this fails there on the tokens bought). Now every dollar is still in hand.
+      playSec(s, 30)
+      expect(s.money.today.spent.tokens, `seed ${seed}: tokens bought on hold`).toBe(spent)
+      expect(s.money.balance - had).toBeCloseTo(earned() - before, 0)
+      expect(s.money.balance, `seed ${seed}: the money piled up`).toBeGreaterThan(3 * burnRate(s, job))
+      expect(s.money.balance).toBeLessThan(resume)
+      expect(job.wait).toBe('money')
+    }
+  })
+
+  it('PAUSE IT keeps every dollar while jobs are on hold for money', () => {
+    const s = newGame(2)
+    goLive(s)
+    prompt(s)
+    const job = s.agents.terminals[0]!.job!
+    s.money.balance = 0
+    playSec(s, 0.1)
+    expect(job.wait).toBe('money')
+    act(s, { type: 'agents/pause', paused: true })
+    const resume = burnRate(s, job) * AGENTS.resumeSec
+    s.money.balance = resume * 2
+    playSec(s, 5)
+    expect(s.money.balance).toBeGreaterThanOrEqual(resume * 2)
+    expect(job.wait).toBe('money')
   })
 })
 

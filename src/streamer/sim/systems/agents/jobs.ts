@@ -308,6 +308,15 @@ export interface JobOrder {
 export const BROKE_WAY_BACK = 'Overlock is free: play it on stream while the money comes back.'
 
 /**
+ * When jobs on hold for money start again, and the two ways to keep what comes in meanwhile: Regular mode's lower bill
+ * (in fast mode) and PAUSE IT, which holds every job till it is pressed again.
+ */
+export function holdLine(s: GameState, resume: number): string {
+  const regular = s.agents.fast && !guestRush(s) ? ' Regular mode costs less.' : ''
+  return `Back to work at ${money(resume)}, ${T.resumeSec} s of the burn; till then the money is yours.${regular} PAUSE IT keeps it all.`
+}
+
+/**
  * Why the balance turns a start down, in the terminal's words: what the job needs and what there is, what makes it
  * dear (fast mode, the swarm), and the cheapest change that would start it now; `short` is the prompt foot's version.
  * Regression (verify-economy-w3e-r1): the line said "API balance $0.00" with $235 in the top bar, and the foot showed
@@ -577,7 +586,7 @@ export function tickJobs(s: GameState, dt: number): void {
   const a = s.agents
   const now = s.clock.sec
   if (now - a.lastKeyAt <= 0.5) a.today.typingSec += dt
-  const progressing: { t: Terminal; job: Job; cost: number }[] = []
+  let progressing: { t: Terminal; job: Job; cost: number; burn: number }[] = []
   if (!a.paused) seat(s)
   for (const t of a.terminals) {
     if (t.fade > 0 && (t.fade -= dt) <= 0 && t.interrupts > 0) {
@@ -608,16 +617,22 @@ export function tickJobs(s: GameState, dt: number): void {
     }
     // Workers are paid by the second they work: a stage that ends, or reaches its permission prompt, within this tick
     // bills only the part of the tick it used.
-    const cost = burnRate(s, job) * Math.min(dt, untilStop(s, job))
-    if (job.wait === 'money' && !canAfford(s, burnRate(s, job) * T.resumeSec, 'tokens')) {
-      waitFor(s, t, job, 'money', dt)
-      continue
-    }
-    progressing.push({ t, job, cost })
+    const burn = burnRate(s, job)
+    progressing.push({ t, job, cost: burn * Math.min(dt, untilStop(s, job)), burn })
+  }
+  // Jobs on hold for money start again only once the balance carries every job that would then burn for
+  // AGENTS.resumeSec; till then what comes in stays in hand. Regression (verify-money-w3g-r3): held jobs restarted at 2 s
+  // of burn and took each dollar as it came, so a broke player on Overlock ended the day with $59 of $1,823 earned.
+  // (user, 2026-12-19) "you can pretty much always recover your run"
+  const burning = progressing.reduce((x, p) => x + p.burn, 0)
+  const resume = burning * T.resumeSec
+  if (progressing.some((p) => p.job.wait === 'money') && !canAfford(s, resume, 'tokens')) {
+    for (const p of progressing) if (p.job.wait === 'money') waitFor(s, p.t, p.job, 'money', dt, resume)
+    progressing = progressing.filter((p) => p.job.wait !== 'money')
   }
   const total = progressing.reduce((x, p) => x + p.cost, 0)
   if (total > 0 && !canAfford(s, total, 'tokens')) {
-    for (const p of progressing) waitFor(s, p.t, p.job, 'money', dt)
+    for (const p of progressing) waitFor(s, p.t, p.job, 'money', dt, resume)
     return
   }
   charge(s, total, 'tokens')
@@ -635,7 +650,8 @@ export function tickJobs(s: GameState, dt: number): void {
   }
 }
 
-function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', dt: number): void {
+/** Put a job on hold; `resume` is what the balance must reach for a hold for money to end. */
+function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', dt: number, resume = 0): void {
   const first = job.wait !== why || t.waitSec === 0
   job.wait = why
   t.waitSec += dt
@@ -651,8 +667,8 @@ function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', d
       else print(t, failure('no-agent', { need: w.need, busy }), 'error')
     } else {
       // A job on hold names the free way back too (fix-money-w3g-r2: broke at go-live with jobs running, the hold line
-      // was all the screen said, and nothing pointed to Overlock).
-      print(t, `${failure('broke')} ${BROKE_WAY_BACK}`, 'error')
+      // was all the screen said, and nothing pointed to Overlock), and when it starts again, and what keeps the money.
+      print(t, `${failure('broke')} ${holdLine(s, resume)} ${BROKE_WAY_BACK}`, 'error')
       // The first terminal to stall says it on stream: the guys are staring at you.
       const others = s.agents.terminals.some((o) => o !== t && o.job?.wait === 'money')
       if (!others) agentMoment(s, t, 'broke', -1, 2, 'broke')

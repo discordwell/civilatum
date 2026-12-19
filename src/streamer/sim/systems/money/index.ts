@@ -3,6 +3,8 @@
 import { chancePerSec, pickWeighted } from '../../rng'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
+import { AGENTS } from '../agents/tuning'
+import { interestTarget, viewerTarget } from '../audience'
 import { CLOCK } from '../clock/tuning'
 import { MONEY } from './tuning'
 import type { IncomeKind, Receipts, SpendKind } from './types'
@@ -127,3 +129,25 @@ export function incomeRate(s: GameState): number {
 
 /** Broke: under the smallest Gacha bet. */
 export const isBroke = (s: GameState): boolean => s.money.balance < MONEY.brokeUnder
+
+/** A donation's mean size: MONEY.donoSizes at their shares. */
+const MEAN_DONATION = MONEY.donoSizes.reduce((a, x, i) => a + x * MONEY.donoWeights[i]!, 0)
+
+/** What subs and donations bring a live second, on average, at these viewers and this interest (the tick's rates). */
+export const incomeAt = (viewers: number, interest: number): number =>
+  (viewers / 1000) * MONEY.subPer1k * (interest / 100) ** MONEY.subPower +
+  MONEY.donoPer50k * (viewers / 50_000) * (interest / 100) ** MONEY.donoPower * MEAN_DONATION
+
+/**
+ * The critical audience: the fans from which an ordinary stream's income pays for agent time again. An ordinary stream
+ * is entertainment S of 1 (interest interestTarget(1), 60), with viewers where that interest settles them; agent time
+ * is the cheapest way to build, one agent on a raw prompt in Regular mode at list price (AGENTS.workerSec a second).
+ * Under it, a stream's income buys only a share of one agent's time: coding goes on, slowly. About 32,000 fans, under
+ * a new channel's 40,000 (AUDIENCE.startFans). (user, 2026-12-19) "you do have to play deadwatch to build up a critical
+ * audience again. but you can do that"
+ */
+export function criticalFans(): number {
+  const interest = interestTarget(1)
+  const perFan = incomeAt(viewerTarget(1, interest), interest)
+  return (AGENTS.rate.build * AGENTS.workerSec) / perFan
+}

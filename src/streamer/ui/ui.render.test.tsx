@@ -25,7 +25,6 @@ describe('one screen per phase', () => {
     ['lateRun', 'LIVE'],
     ['summary', 'Next day'],
     ['won', 'Published.'],
-    ['lost', 'Chat left.'],
   ] as const)('%s shows its screen and its way onward', (name, words) => {
     expect(draw(name)).toContain(words)
   })

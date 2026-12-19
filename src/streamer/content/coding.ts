@@ -1846,7 +1846,7 @@ const er = (event: EventReply['event'], text: EventReply['text']): EventReply =>
 /** The agent's lines for the loop's events. */
 export const EVENT_REPLIES: EventReply[] = [
   er('broke', "The guys are still staring. It's been 40 seconds."),
-  er('broke', 'Waiting for money. Every job resumes the second the balance can pay for one.'),
+  er('broke', 'Waiting for money. The jobs pick up once the balance can carry them 30 s.'),
   er('broke', "Out of money mid-step. Nothing lost yet; it's all paused where it was."),
   er('explosion', 'Ran it. The map fell into the void. Restoring from 30 s ago.'),
   er('explosion', 'That command took the island with it. Rebuilding from the last save; 30% of this pass is lost.'),

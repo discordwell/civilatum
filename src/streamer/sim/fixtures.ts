@@ -6,12 +6,14 @@ import { CODE_STYLES, PROFILES, botActions, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
 import { createGame, dispatch, step } from './core'
 import { grant } from './systems/agents'
+import { CARRY_SEC } from './systems/agents/bot'
+import { AUDIENCE } from './systems/audience'
 import type { UnlockId } from './systems/agents'
 import { TOTAL_POINTS, buildTo, setBugs, stamp } from './systems/build'
 import type { GameState } from './types'
 import { TICK_SEC } from './types'
 
-export const FIXTURES = ['fresh', 'bench', 'midRun', 'lateRun', 'summary', 'won', 'lost', 'agents', 'playtest'] as const
+export const FIXTURES = ['fresh', 'bench', 'midRun', 'lateRun', 'summary', 'won', 'lost', 'floored', 'agents', 'playtest'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 
 /** The expert, leaving whatever layout the fixture gave it. */
@@ -82,7 +84,7 @@ function agentsDay(seed: number): GameState {
     dispatch(s, { type: 'agents/spell', harness: i + 1, spell: h.spell, preset: true })
   })
   // A quick typist who spends more of the stream on prompts keeps three terminals busy.
-  const coding: BotProfile = { ...expertKeeping, code: { ...CODE_STYLES.expert, cps: 9, share: 0.6, playtest: false } }
+  const coding: BotProfile = { ...expertKeeping, code: { ...CODE_STYLES.expert, cps: 9, share: 0.6, playtest: false, thrift: CARRY_SEC } }
   const running = (x: GameState): number => x.agents.terminals.filter((t) => t.job && !t.job.wait).length
   playFor(s, coding, 200, seed, (x) => x.clock.sec >= 90 && running(x) >= 2)
   return s
@@ -99,6 +101,24 @@ function playtestStage(seed: number): GameState {
   playFor(s, { ...expertKeeping, code: undefined }, 20, seed)
   dispatch(s, { type: 'build/playtest' })
   step(s, TICK_SEC)
+  return s
+}
+
+/**
+ * The worst floor a run can reach, and the bench the way back starts from: dead stream after dead stream has taken
+ * the channel down to AUDIENCE.fanFloor, and the money is gone on tokens. (user, 2026-12-19) "If you really run dead
+ * streams and burn yourself into poverty you just lose audience each time and you do have to play deadwatch to build
+ * up a critical audience again. but you can do that". Day 1 cannot die (its floor); from day 2 an empty frame nobody
+ * is at dies every day, until the fans are at the floor. Silence alone never ends a stream (user, 2026-12-15): these
+ * die of an empty frame nobody is at.
+ */
+function flooredBench(seed: number): GameState {
+  const s = createGame(seed)
+  const bot = makeBot(PROFILES.absent, seed)
+  for (let day = 1; day <= 60 && s.audience.fans > AUDIENCE.fanFloor; day++) playDay(s, bot)
+  dispatch(s, { type: 'clock/nextDay' })
+  s.money.balance = 0
+  s.money.today.openBalance = 0
   return s
 }
 
@@ -133,14 +153,10 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       step(s, TICK_SEC)
       return s
     }
-    case 'lost': {
-      // Three dead streams in a row: day 1 cannot die (its floor), days 2 to 4 do. Silence alone never ends a stream
-      // (user, 2026-12-15): these die of an empty frame nobody is at.
-      const s = createGame(seed)
-      const bot = makeBot(PROFILES.absent, seed)
-      for (let day = 1; day <= 4 && s.clock.phase !== 'lost'; day++) playDay(s, bot)
-      return s
-    }
+    // 'lost' is the old name of 'floored', kept until the sweep after wave 3i: nothing loses a run since 2026-12-19.
+    case 'lost':
+    case 'floored':
+      return flooredBench(seed)
     case 'agents':
       return agentsDay(seed)
     case 'playtest':

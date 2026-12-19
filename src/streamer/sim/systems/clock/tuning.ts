@@ -3,9 +3,17 @@ export const CLOCK = {
   liveSec: 360,
   startMin: 12 * 60,
   minPerSec: 2,
-  /** Day 20 ending unpublished loses the run: it bounds a run as Civilatum's 25 days do. */
+  /**
+   * Ends nothing since 2026-12-19 (user: "let's not have a time limit or fail state"): the day count runs on until the
+   * game is published. Day 20 ending unpublished lost the run until then. No rule of the sim reads it; the screens still
+   * do on this branch, and the sweep after waves 3i removes it.
+   */
   lastDay: 20,
-  /** Dead streams in a row that lose the run. A stream that survives resets the count. */
+  /**
+   * Ends nothing since 2026-12-19 (user: "If you really run dead streams and burn yourself into poverty you just lose
+   * audience each time"): three dead streams in a row lost the channel until then; a dead stream now costs fans
+   * (AUDIENCE.deadStreamFans) every time. Kept for the screens until the sweep removes it; clock.deadStreak still counts.
+   */
   deadStreakLoses: 3,
   /**
    * Published by this day is early; from lateFrom on it is late; between, on time. Early was day 4 (economy.md's

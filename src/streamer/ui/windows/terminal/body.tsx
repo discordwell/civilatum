@@ -210,7 +210,8 @@ function heldText(s: GameState, t: Terminal, state: TermState): string | null {
     case 'paused':
       return 'Paused. Nothing burns.'
     case 'money':
-      return 'On hold: out of money'
+      // Held jobs start again once the balance carries them AGENTS.resumeSec (build-rules-w3i): money is in hand till then.
+      return `On hold till the money carries ${AGENTS.resumeSec} s`
     case 'reread':
       return 'Re-reading from the top'
     case 'agents': {
