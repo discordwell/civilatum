@@ -3,7 +3,7 @@
 // focused terminal, as actions. Pure: the body draws these, the tests check them, and no rule lives here.
 import { FEATURES } from '../../../builds'
 import type { FeatureId } from '../../../builds'
-import { cursorAt, typesText } from '../../../../ui/typing/model'
+import { cursorAt, keyedChars, typesText } from '../../../../ui/typing/model'
 import {
   AGENTS,
   compile,
@@ -70,14 +70,14 @@ export function pips(s: GameState, t: Terminal): Pip[] {
 /**
  * A busy terminal, before Enter interrupts it (play-w3f: a new player typed the next prompt while a job ran, sent it,
  * and lost it): the job's seconds still to work, and what Enter would cost, the prompt spent and the re-read the sim's
- * slam would bill. `short`: letters still to type before Enter sends at all (verify-teach-w3g-r1: from the first key
+ * slam would bill. `short`: keys still to press before Enter sends at all (verify-teach-w3g-r1: from the first key
  * the band said Enter interrupts, but under the shortest prompt Enter is refused and interrupts nothing). Null while
  * idle, and while the prompt is a steer (Enter there saves the wrong turn).
  */
 export interface BusyNote {
   left: number // seconds of work the job has left, at this speed
   reread: number // seconds the next slam re-reads
-  short: number // letters still to type before Enter sends at all
+  short: number // keys still to press before Enter sends at all (keysToSend)
 }
 
 export function busyNote(s: GameState, t: Terminal): BusyNote | null {
@@ -85,7 +85,21 @@ export function busyNote(s: GameState, t: Terminal): BusyNote | null {
   if (!job || t.prompt.kind === 'steer') return null
   const speed = s.agents.fast ? AGENTS.fastSpeed : 1
   const after = job.stages.slice(job.stage + 1).reduce((a, st) => a + st.sec, 0) / speed
-  return { left: Math.max(0, stageLeft(s, job)) + after, reread: nextSlamSec(t), short: lettersToSend(t.prompt) }
+  return { left: Math.max(0, stageLeft(s, job)) + after, reread: nextSlamSec(t), short: keysToSend(t.prompt) }
+}
+
+/**
+ * Keys still to press before Enter sends a prompt: of the characters the sim still wants typed (lettersToSend), the
+ * ones that take a key, a letter or the space between two words, in either mode; the punctuation between them fills
+ * itself in (keyedChars). verify-screens-w3i-r2: "4 more keys to send" when 3 presses sent it, the comma counted.
+ */
+export function keysToSend(p: PromptLine): number {
+  const short = lettersToSend(p)
+  if (short <= 0) return 0
+  const keyed = keyedChars(p.text)
+  let n = 0
+  for (let i = p.at; i < p.at + short; i++) if (keyed[i]) n++
+  return Math.max(1, n) // the cursor on a mark before the line: the next key types past it
 }
 
 /** The prompt line around the cursor: what is typed, the punctuation the next key fills in, the next letter, the rest. */

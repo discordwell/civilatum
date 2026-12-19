@@ -8,7 +8,6 @@ import { AGENTS, STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAg
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
 import { TOTAL_POINTS } from '../../sim/systems/build'
-import { CLOCK } from '../../sim/systems/clock'
 import type { PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { Action, GameState } from '../../sim/types'
@@ -18,9 +17,11 @@ import { amountOf, dayReceipt } from '../receipt'
 import { act, getState, refusedSave } from '../store'
 import type { Refused } from '../store'
 import { Card } from './Card'
-import { advice, capLine, idleGachaLines, leverLine, setupOf, termsLine, todayLine } from './levers'
+import { advice, capLine, idleGachaLines, leverLine, setupOf, termsLine, todayLine, wantingLine } from './levers'
 import type { Lever, Setup } from './levers'
-import { forecast, paceDayLine, paceWordText, seasonLine } from './pace'
+import { forecast, paceDayLine, paceWordText, scaleLine } from './pace'
+import { benchBack } from './wayBack'
+import type { WayBack } from './wayBack'
 import type { BenchSection } from './sections'
 import {
   BENCH_SWITCH_KEYS,
@@ -81,8 +82,10 @@ export function GoalNote({ s }: { s: GameState }) {
 }
 
 /**
- * Where the run is heading at yesterday's pace, said against the season (play-w3f: a careful new player made 2% of the
- * game a day for three days and nothing said the pace was behind). Nothing on day 1, which has no yesterday.
+ * Where the run is heading at yesterday's pace, and the score's lines it reads against (play-w3f: a careful new player
+ * made 2% of the game a day for three days and nothing said the pace was behind). It informs: Late has no end (user,
+ * 2026-12-19: "let's not have a time limit or fail state"), so no colour of it is an alarm, and under a Late forecast
+ * it names the cheapest way to publish sooner, or what that way still needs. Nothing on day 1, which has no yesterday.
  */
 export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup }) {
   const f = forecast(s)
@@ -90,30 +93,51 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
   const b = s.build.yesterday
   const was = b ? Math.max(0, s.build.points - b.points) : s.build.points
   const tip = advice(s, from)
-  const lever = tip?.lever ?? tip?.closest ?? null
+  const lever = tip?.lever ?? tip?.wanting?.lever ?? null
+  const back = benchBack(s)
   return (
-    <section className={`bn-panel bn-pace ${f.word}`} aria-label="The pace" data-pace={f.word}>
+    <section className={`bn-panel bn-pace ${f.word ?? 'none'}`} aria-label="The pace" data-pace={f.word ?? 'none'}>
       <h2>
         {PACE_TEXT.title}
-        <span className="bn-pace-word">{paceWordText(f.word)}</span>
+        {f.word && <span className="bn-pace-word">{paceWordText(f.word)}</span>}
       </h2>
       <p className="bn-pace-day">{paceDayLine(s, f)}</p>
-      <p className="bn-pace-season">
-        {!f.built && `${seasonLine()} `}
+      {back && <WayBackLine w={back} className="bn-pace-back" />}
+      <p className="bn-pace-scale">
+        {!f.built && `${scaleLine()} `}
         <span>{fillIn(PACE_TEXT.yesterday, { from: pct(was), to: pct(s.build.points) })}</span>
       </p>
       {tip?.today && (
-        <p className={`bn-pace-today ${tip.today.word}`} data-today={tip.today.word}>
+        <p className={`bn-pace-today ${tip.today.word ?? 'none'}`} data-today={tip.today.word ?? 'none'}>
           {todayLine(tip.today)}
         </p>
       )}
       {lever && (
-        <div className="bn-pace-lever" data-lever={lever.id}>
-          <small>{tip?.lever ? LEVER_TEXT.inside : LEVER_TEXT.closest}</small>
+        <div className={`bn-pace-lever${tip?.wanting ? ' wanting' : ''}`} data-lever={lever.id}>
+          <small>{tip?.lever ? LEVER_TEXT.sooner : LEVER_TEXT.wanting}</small>
           <LeverButton lever={lever} />
+          {tip?.wanting && (
+            <p className="bn-pace-short" data-short>
+              {wantingLine(tip.wanting)}
+            </p>
+          )}
         </div>
       )}
+      {tip?.maxed && (
+        <p className="bn-pace-short" data-maxed>
+          {LEVER_TEXT.maxed}
+        </p>
+      )}
     </section>
+  )
+}
+
+/** The way back, its key in a cap: after a dead stream on the night, and on the bench of a channel that needs it. */
+export function WayBackLine({ w, className }: { w: WayBack; className: string }) {
+  return (
+    <p className={className} data-way-back>
+      {w.lead} <b>{w.way}</b> <kbd className="sm-key">{w.key}</kbd> {w.then}
+    </p>
   )
 }
 
@@ -145,15 +169,16 @@ function LeverButton({ lever }: { lever: Lever }) {
     if (lever.shop) railJump('shop', lever.shop)
   }
   return (
-    <button className={`bn-lever-go ${lever.word}`} onClick={pull}>
+    <button className={`bn-lever-go ${lever.word ?? 'none'}`} onClick={pull}>
       {leverLine(lever)}
     </button>
   )
 }
 
 /**
- * Day 1's bench, where the pace stands from day 2: what VIBESLOP is, the goal, the deadline and the score, once, before
- * the first stream (play-first10: no new player could say how the run is scored).
+ * Day 1's bench, where the pace stands from day 2: what VIBESLOP is, the goal and the score, once, before the first
+ * stream (play-first10: no new player could say how the run is scored). No day ends the run (user, 2026-12-19: "let's
+ * not have a time limit or fail state"), so it names no deadline.
  */
 export function RunGoal({ s }: { s: GameState }) {
   if (s.build.yesterday) return null
@@ -161,7 +186,7 @@ export function RunGoal({ s }: { s: GameState }) {
     <section className="bn-panel bn-goal" aria-label={RUN_GOAL_TEXT.title} data-goal>
       <h2>{RUN_GOAL_TEXT.title}</h2>
       <p>{RUN_GOAL_TEXT.what}</p>
-      <p>{fillIn(RUN_GOAL_TEXT.score, { early: CLOCK.earlyBy, last: CLOCK.lastDay })}</p>
+      <p>{scaleLine()}</p>
     </section>
   )
 }

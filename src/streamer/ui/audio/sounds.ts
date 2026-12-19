@@ -173,14 +173,6 @@ const TABLE = {
     duck: 0,
     play: (o, t) => CIVILATUM.won.play(softer(o, 0.72), t, {}),
   },
-  lost: {
-    label: 'Run over',
-    when: 'clock/lost: three dead streams in a row, or day 20 ends unpublished',
-    bus: 'alert',
-    prio: 9,
-    duck: 0,
-    play: (o, t) => CIVILATUM.fired.play(o, t, {}),
-  },
 
   // ---------- money and the broadcast's alerts ----------
   moneyIn: {

@@ -123,6 +123,37 @@ describe('the run\'s save', () => {
     expect(readSave()).toEqual({ ok: false, reason: 'corrupt', day: 1 })
   })
 
+  // Regression (user, 2026-12-19: "let's not have a time limit or fail state"): an older build ended a run at three
+  // dead streams in a row or at day 20's end, and drew it lost. Such a run, stored, goes on as the next day's bench.
+  it('carries on a run an older build stored as lost, as the next day\'s bench with its money, fans and build', () => {
+    const s = createGame(5)
+    const bot = makeBot(PROFILES.absent, 5)
+    playDay(s, bot)
+    playDay(s, bot) // day 1 cannot die; day 2 does
+    expect(s.clock).toMatchObject({ phase: 'summary', day: 2, endedBy: 'dead' })
+    const next = structuredClone(s)
+    dispatch(next, { type: 'clock/nextDay' })
+    saveGame(s)
+    const file = JSON.parse(store.getItem(SAVE_KEY)!) as { info: Record<string, unknown>; state: GameState }
+    // As the older build had it: the phase it drew the lost screen in, and why (raw JSON: this build has no such run).
+    Object.assign(file.info, { phase: 'lost' })
+    Object.assign(file.state.clock, { phase: 'lost', lostBy: 'channel', deadStreak: 3 })
+    store.setItem(SAVE_KEY, JSON.stringify(file))
+    const read = readSave()
+    expect(read.ok).toBe(true)
+    if (!read.ok) return
+    expect(read.info).toMatchObject({ day: 3, phase: 'bench' })
+    expect(read.state.clock).toMatchObject({ phase: 'bench', day: 3, score: null })
+    expect(read.state.money.balance).toBe(next.money.balance)
+    expect(read.state.audience.fans).toBe(next.audience.fans)
+    expect(read.state.build.points).toBe(next.build.points)
+    // It goes live and streams, and the screen for it is the bench, not an ending.
+    const live = structuredClone(read.state)
+    dispatch(live, { type: 'clock/goLive' })
+    for (let i = 0; i < 100; i++) step(live, TICK_SEC)
+    expect(live.clock).toMatchObject({ phase: 'live', day: 3 })
+  }, 30_000)
+
   it('is never written by a dev page', () => {
     vi.stubGlobal('location', { search: '?game=streamer&fixture=bench' })
     expect(saveGame(fixtureState('bench'))).toBe(false)
@@ -160,6 +191,8 @@ describe('the run\'s save', () => {
 
 // Each builds the midRun fixture, a day the expert plays: since it plays its second build on day 1 (fix-money-w3g-r2)
 // these took 5 to 6 s alone and 8 to 9 s in the whole suite, past vitest's default 5 s.
+// Each slow test carries its own timeout: vitest 2.1.9 did not apply this describe's to them (verify-day1-w3h-r3: the two
+// below timed out at 5 s under load).
 describe('the store', { timeout: 30_000 }, () => {
   // Regression (play-w3d, 2026-12-17): the page came back to the day's bench after a reload mid-stream.
   it('comes back to a stream paused at the second it left, and says so', async () => {
@@ -186,7 +219,7 @@ describe('the store', { timeout: 30_000 }, () => {
     dispatch(t, { type: 'clock/pause', paused: false })
     step(t, TICK_SEC)
     expect(resumedFrom()).toBeNull()
-  })
+  }, 30_000)
 
   it('saves the stream where it stands when the page is hidden or closed', async () => {
     const on: Record<string, () => void> = {}
@@ -272,7 +305,7 @@ describe('the store', { timeout: 30_000 }, () => {
       stepDrive(back, botInput(back))
     }
     expect(back).toEqual(drive)
-  })
+  }, 30_000)
 
   it('keeps no drive that is not the running playtest\'s, or that cannot go on', async () => {
     const s = fixtureState('playtest')

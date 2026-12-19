@@ -9,7 +9,7 @@
 // it a reload counts the desk as it stands as the one the day opened with. A dev page never writes it.
 import type { GameState } from '../../sim/types'
 import { isDevSession } from '../url'
-import { deskRate, setupOf } from './levers'
+import { deskPace, handsOf, setupOf } from './levers'
 import type { Setup } from './levers'
 import { forecast } from './pace'
 import type { Forecast } from './pace'
@@ -92,7 +92,8 @@ export function openingOf(s: GameState): Setup {
 }
 
 /** Today's desk against the one the day opened with, as the levers measure it: 1 when nothing changed. */
-export const todayRatio = (s: GameState): number => deskRate(setupOf(s)) / Math.max(deskRate(openingOf(s)), 1e-9)
+export const todayRatio = (s: GameState): number =>
+  deskPace(setupOf(s), handsOf(s)) / Math.max(deskPace(openingOf(s), handsOf(s)), 1e-9)
 
 /** The forecast the top bar prints while live: the rest of the day at today's desk (pace.ts forecast). */
 export const liveForecast = (s: GameState): Forecast | null => forecast(s, todayRatio(s))

@@ -1,5 +1,6 @@
 // The pace forecast as the bench, the summary and the top bar read it: the day VIBESLOP publishes if the next days go
-// at the run's pace (its own average a stream day, or the last day's when faster), said against the season's lines.
+// at the run's pace (its own average a stream day, or the last day's when faster), read in the score's lines: Early, On
+// time, Late, and Late has no end (user, 2026-12-19: "let's not have a time limit or fail state").
 import { describe, expect, it } from 'vitest'
 import { TIERS } from '../../builds'
 import { dispatch } from '../../sim/core'
@@ -42,38 +43,43 @@ describe('the forecast', () => {
     expect(f.day).toBe(11)
   })
 
-  // verify-teach-w3g-r1: read alone, one slow day (the morning after a bench purchase) told the average bot "day 23,
-  // past the season" on night 5 of a run it published on day 14.
+  // verify-teach-w3g-r1: read alone, one slow day (the morning after a bench purchase) told the average bot "day 23"
+  // on night 5 of a run it published on day 14.
   it('paces the rest at the run\'s own average when yesterday was slower than it', () => {
     const s = bench(6, 3100, 200)
     const run = workBetween(0, 3100) / 5
     const f = forecast(s)!
     expect(f.perDay).toBeCloseTo(run)
     expect(f.day).toBe(6 + Math.ceil(workBetween(3100, TOTAL_POINTS) / run - 1))
-    expect(6 + Math.ceil(workBetween(3100, TOTAL_POINTS) / 200 - 1)).toBeGreaterThan(CLOCK.lastDay) // yesterday's
-    expect(f.word).not.toBe('past')
+    expect(6 + Math.ceil(workBetween(3100, TOTAL_POINTS) / 200 - 1)).toBeGreaterThan(f.day! + 9) // yesterday's
   })
 
-  it('counts a day a guest came at the run\'s average: the guest\'s tokens are a gift, not a pace', () => {
+  // fix-screens-w3i-r3: counted all at the run's average, a guest's day hid what the player changed on it (a second
+  // terminal opened that morning read on the next bench as if it had not been).
+  it('counts a day a guest came by its visit: that share at the run\'s average, the rest of the day as it went', () => {
     const s = bench(6, 3100, 1500)
+    const run = workBetween(0, 3100) / 5
     s.guests.yesterday = { ...s.guests.today, guests: [ROON], visitSec: 180 }
-    expect(forecast(s)!.perDay).toBeCloseTo(workBetween(0, 3100) / 5)
+    expect(forecast(s)!.perDay).toBeCloseTo(1500 - (1500 - run) * (180 / CLOCK.liveSec))
+    s.guests.yesterday = { ...s.guests.today, guests: [ROON], visitSec: CLOCK.liveSec }
+    expect(forecast(s)!.perDay).toBeCloseTo(run) // the guest's tokens all day are a gift, not a pace
     s.guests.yesterday = { ...s.guests.today, guests: [] }
     expect(forecast(s)!.perDay).toBeCloseTo(1500)
   })
 
-  it('reads the day against the clock\'s lines: early, on time, late, and past the season', () => {
+  it('reads the day in the clock\'s lines: early, on time, and late however late', () => {
     expect(forecast(bench(3, 6000, 3500))!.word).toBe('early') // day 4
+    expect(forecast(bench(7, 6000, 1300))!.word).toBe('onTime') // day 10
     expect(forecast(bench(9, 6000, 700))!.word).toBe('late') // day 14
-    const past = forecast(bench(3, 1000, 400))!
-    expect(past.day).toBeGreaterThan(CLOCK.lastDay)
-    expect(past.word).toBe('past')
+    const far = forecast(bench(3, 1000, 400))!
+    expect(far.day).toBeGreaterThan(CLOCK.lateFrom + 10)
+    expect(far.word).toBe('late')
   })
 
-  it('says never while the run has built nothing', () => {
+  it('has a forecast with no day and no word while the run has built nothing', () => {
     const f = forecast(bench(5, 0, 0))!
     expect(f.day).toBeNull()
-    expect(f.word).toBe('past')
+    expect(f.word).toBeNull()
   })
 
   it('counts a new project\'s boosted points as the work they took: a fast day 1 promises no fast day 2', () => {
@@ -116,14 +122,16 @@ describe('the forecast', () => {
     expect(forecast(s)).toEqual(summary)
   })
 
-  it('a night summary of a day a guest came forecasts at the run\'s average, and the next bench agrees', () => {
+  it('a night summary of a day a guest came counts its visit at the run\'s average, and the next bench agrees', () => {
     const s = bench(3, 1200, 600)
     playStream(s)
     buildTo(s, 3200)
     s.build.today.points = 2000
     s.guests.today.guests = [ROON]
+    s.guests.today.visitSec = 180
+    const run = workBetween(0, 3200) / 3
     const summary = forecast(s)!
-    expect(summary.perDay).toBeCloseTo(workBetween(0, 3200) / 3)
+    expect(summary.perDay).toBeCloseTo(2000 - (2000 - run) * (180 / CLOCK.liveSec))
     nextDay(s)
     expect(forecast(s)).toEqual(summary)
   })

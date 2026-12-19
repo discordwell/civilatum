@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { GUESTS, GUEST_PARTS, INBOX_TEXT, MAILS, MAIL_VARS, ROSTER, VISIT_TEXT } from './mail'
-import { DEAD_ENDINGS, SEASON_ENDINGS, TURN_LINES, UPGRADE_TEXT, WON_ENDINGS } from './screens'
+import { TURN_LINES, UPGRADE_TEXT, WON_ENDINGS } from './screens'
 import { INBOX, scales } from '../sim/systems/inbox'
 
 const words = (t: string): number => t.split(/\s+/).filter(Boolean).length
@@ -198,7 +198,7 @@ describe('the guests', () => {
 describe('the screens\' words', () => {
   it('keep to their budgets: a turn line 14 words, an ending 30, an upgrade\'s effect 24', () => {
     for (const t of Object.values(TURN_LINES)) expect(words(t), t).toBeLessThanOrEqual(14)
-    for (const e of [...WON_ENDINGS, ...DEAD_ENDINGS, ...SEASON_ENDINGS])
+    for (const e of WON_ENDINGS)
       expect(words(e.text), e.title).toBeLessThanOrEqual(30)
     for (const u of Object.values(UPGRADE_TEXT)) expect(words(u.effect), u.name).toBeLessThanOrEqual(24)
   })
