@@ -7,13 +7,18 @@ import { DEAD_ENDINGS, SEASON_ENDINGS, TURN_LINES, UPGRADE_TEXT, WON_ENDINGS } f
 import { INBOX, scales } from '../sim/systems/inbox'
 
 const words = (t: string): number => t.split(/\s+/).filter(Boolean).length
+
+// (user, 2026-12-19) The owner's sentence, word for word, his spelling of "millenials" included.
+const OWNER_PITCH = 'but you still have some name recognition with millenials and we\'d like to do a shoot with you using '
+  + 'some of our products like bathtub stability bars and large button phones'
 const dollars = (n: number): string => `$${Math.abs(n).toLocaleString('en-US')}`
 
 describe('the mail', () => {
-  it('keeps to its budgets: subject 48 characters, body 40 words, reply 60 characters', () => {
+  // The washed streamer's first mail carries the owner's sentence (31 words) and her voice around it.
+  it('keeps to its budgets: subject 48 characters, body 40 words (50 with the owner\'s sentence), reply 60', () => {
     for (const m of MAILS) {
       expect(m.subject.length, m.id).toBeLessThanOrEqual(48)
-      expect(words(m.body), m.id).toBeLessThanOrEqual(40)
+      expect(words(m.body), m.id).toBeLessThanOrEqual(m.body.includes(OWNER_PITCH) ? 50 : 40)
       for (const c of m.choices) expect((c.reply ?? '').length, m.id).toBeLessThanOrEqual(60)
     }
   })
@@ -79,6 +84,28 @@ describe('the mail', () => {
   it('presents no guest\'s post as mail after the visit', () => {
     for (const m of MAILS.filter((x) => x.trigger === 'guestsLeft'))
       expect(Object.keys(GUESTS)).not.toContain(m.from.name)
+  })
+})
+
+// (user, 2026-12-19) "maybe there's even, like, some emails from a clearly gen z marketing chick at  who straight up
+// calls you a washed streamer", "this is more of an easter egg for someone who intentionally fucks the game up".
+describe("the washed streamer's mail", () => {
+  const washed = MAILS.filter((m) => m.trigger === 'washed')
+
+  it('carries the owner\'s sentence word for word, and calls the player a washed streamer outright', () => {
+    expect(washed.length).toBeGreaterThanOrEqual(1)
+    expect(washed[0]!.body).toContain(OWNER_PITCH)
+    expect(`${washed[0]!.subject} ${washed[0]!.body}`).toMatch(/washed streamer/)
+  })
+
+  it('comes from one made-up sender at a made-up company, and pays a flat fee off the curve', () => {
+    for (const m of washed) {
+      expect(m.from, m.id).toEqual(washed[0]!.from)
+      expect(m.from.address, m.id).toMatch(/\.example$/)
+      expect(scales(m), m.id).toBe(false)
+      const paid = m.choices.flatMap((c) => c.effects).filter((e) => e.do === 'money')
+      for (const e of paid) expect(e.do === 'money' && e.amount > 0 && e.amount <= 500, m.id).toBe(true)
+    }
   })
 })
 

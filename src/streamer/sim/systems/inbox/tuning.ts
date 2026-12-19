@@ -43,6 +43,12 @@ export const INBOX = {
   payPower: 1.5,
   payMin: 5,
   payKinds: ['sponsor', 'payout', 'sale', 'tokens'] as readonly MailKind[],
+  /**
+   * The washed streamer's mail (index.ts deliverWashed), for a channel wrecked on purpose: it had grown to grownFans,
+   * half again the fans it starts with, and is down to downShare of that peak or under, and the last deadRun streams
+   * all died. A third of the peak and three dead streams in a row: an honest bad stretch has a stream that lives.
+   */
+  washed: { grownFans: 60_000, downShare: 1 / 3, deadRun: 3 },
   /** Tokens worth this much within one minute send the spend alert, and this much in the run the limit notice. */
   burnAlert: 70,
   spentAlert: 10_000,

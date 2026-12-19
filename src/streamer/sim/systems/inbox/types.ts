@@ -99,6 +99,10 @@ export interface InboxState {
   dice: number // the inbox's own dice (mulberry32 state), so mail never moves the game's
   today: InboxDay
   yesterday: InboxDay | null
+  // The channel's story, kept from the audience's fans and the clock's ends: the washed streamer's mail reads it
+  // (index.ts deliverWashed).
+  peakFans: number // the most fans the channel had at a stream's close (its start before the first)
+  deadRun: number // streams in a row that chat left (clock/end by 'dead'), since the last washed mail
 }
 
 export type InboxAction =

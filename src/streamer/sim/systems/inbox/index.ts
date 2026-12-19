@@ -75,10 +75,13 @@ export const inboxSystem: System = {
       dice: (s.seed ^ 0x6d61696c) | 0, // 'mail'
       today: freshDay(),
       yesterday: null,
+      peakFans: s.audience.fans,
+      deadRun: 0,
     }
   },
-  // Mail that came overnight: 2 to 4 from the pool, and the counter's letter after a day with a silence long enough
-  // that chat asked where he went. Many short pauses never bring it, however much quiet they add up to.
+  // Mail that came overnight: 2 to 4 from the pool, the counter's letter after a day with a silence long enough that
+  // chat asked where he went (many short pauses never bring it, however much quiet they add up to), and the washed
+  // streamer's after a channel wrecked on purpose.
   onDayStart(s) {
     const box = s.inbox
     if (s.clock.day > 1) box.yesterday = box.today
@@ -87,6 +90,7 @@ export const inboxSystem: System = {
     if (s.clock.day > 1 && chatAsked) deliverTriggered(s, 'longSilence', -1)
     const n = randInt(dice(s), INBOX.dawn[0], INBOX.dawn[1])
     for (let i = 0; i < n; i++) deliverRandom(s, -1)
+    deliverWashed(s) // last, so it tops the list and Alt+9 opens it
   },
   onGoLive(s) {
     const box = s.inbox
@@ -160,13 +164,16 @@ export const inboxSystem: System = {
     }
   },
   onEvent(s, ev) {
+    if (ev.type === 'clock/end') s.inbox.deadRun = ev.by === 'dead' ? s.inbox.deadRun + 1 : 0
     if (ev.type === 'guests/invite') deliver(s, `invite-${ev.guest}`, s.clock.sec)
     else if (ev.type === 'guests/leave') deliverTriggered(s, 'guestsLeft', s.clock.sec, ev.guest)
     else if (ev.type === 'money/out' && ev.kind === 'tokens' && s.clock.phase === 'live') burn(s, ev.amount)
   },
-  // Midnight: the deals still open are settled, and every mail due today and still waiting lapses.
+  // Midnight: the deals still open are settled, and every mail due today and still waiting lapses. The channel's close
+  // is kept for the morning's mail. The audience runs first: a dead stream's cost is in the fans by now.
   onDayEnd(s) {
     const box = s.inbox
+    box.peakFans = Math.max(box.peakFans, s.audience.fans)
     for (const d of box.deals) {
       if (d.kind === 'offAir' && !d.broken) settle(s, d, true)
       else if (d.kind !== 'offAir') missDeal(s, d)
@@ -217,6 +224,24 @@ function deliverTriggered(s: GameState, trigger: MailTrigger, at: number, guest?
   if (!def) return
   if (oneOff) box.once.push(trigger)
   deliver(s, def.id, at)
+}
+
+/**
+ * The washed streamer's mail, an easter egg for a player who wrecks the channel on purpose. (user, 2026-12-19) "this
+ * is more of an easter egg for someone who intentionally fucks the game up". It comes in the morning once the channel
+ * grew to INBOX.washed.grownFans or more at some stream's close, has fallen to INBOX.washed.downShare of that peak or
+ * under, and the last INBOX.washed.deadRun streams all died. Each mail of the family comes once a run, in order, and
+ * the next needs that many dead streams in a row again. A player who is small, new or struggling in the ordinary way
+ * never meets the three at once: a channel that never grew past its start, or a stream that lived, keeps it away.
+ */
+function deliverWashed(s: GameState): void {
+  const box = s.inbox
+  const W = INBOX.washed
+  if (box.peakFans < W.grownFans || s.audience.fans > box.peakFans * W.downShare || box.deadRun < W.deadRun) return
+  const next = MAILS.find((d) => d.trigger === 'washed' && box.sent[d.id] === undefined)
+  if (!next) return
+  box.deadRun = 0
+  deliver(s, next.id, -1)
 }
 
 /**

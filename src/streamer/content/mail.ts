@@ -46,6 +46,7 @@ export type MailTrigger =
   | 'spent10k' // the run's token spend passes $10,000
   | 'inboxOnAir' // the inbox sat in the stream box for 3 s
   | 'longSilence' // the morning after a day with a silence long enough that chat asked if he was ok
+  | 'washed' // the morning after a grown channel was wrecked on purpose (sim/systems/inbox deliverWashed): once each
 
 export type MailVerb =
   | 'claim' // one click
@@ -416,6 +417,63 @@ export const MAILS: readonly MailDef[] = [
         does: 'Within 3 minutes, keep Gacha Gamblor at half the box or more for 150 s in a row: pays {pay}. That '
           + 'many balls is not free, and Gacha wears thin in that time.',
         effects: [{ do: 'onAir', source: 'gacha', share: 0.5, seconds: 150, withinSec: 180, pays: 25000 }],
+      },
+      archive(),
+    ],
+  },
+
+  // ---------- the washed streamer: an easter egg ----------
+  // (user, 2026-12-19) "maybe there's even, like, some emails from a clearly gen z marketing chick at  who straight up
+  // calls you a washed streamer", "this is more of an easter egg for someone who intentionally fucks the game up and a
+  // joke about how millenials are basically so old that they're selling elder help products to them". They come only
+  // to a grown channel wrecked on purpose, dead stream after dead stream (sim/systems/inbox deliverWashed), each once a
+  // run and in this order. SteadyEra and Brynlee are made up (the owner's message lost the company's name). Answered,
+  // one pays a flat fee, never the curve: a punchline, not a way to earn.
+  {
+    id: 'washed-shoot', kind: 'sponsor', label: 'Sponsor', trigger: 'washed',
+    from: { name: 'Brynlee from SteadyEra', address: 'brynlee@steadyera.example' },
+    subject: 'ur washed but hear me out (brand deal!!)',
+    // (user, 2026-12-19) "but you still have some name recognition with millenials and we'd like to do a shoot with
+    // you using some of our products like bathtub stability bars and large button phones": the owner's sentence,
+    // word for word, his spelling of "millenials" included.
+    body: 'hiii xQc!! ok so ur a washed streamer now (no hate, it happens to everyone ur age) but you still have some '
+      + 'name recognition with millenials and we\'d like to do a shoot with you using some of our products like '
+      + 'bathtub stability bars and large button phones',
+    choices: [
+      {
+        verb: 'respond', label: 'Accept', reply: 'i am NOT washed. what does it pay',
+        does: 'Money +$250, a flat fee for the shoot. Nothing else happens.',
+        effects: [{ do: 'money', amount: 250 }],
+      },
+      archive(),
+    ],
+  },
+  {
+    id: 'washed-pendant', kind: 'sponsor', label: 'Sponsor', trigger: 'washed',
+    from: { name: 'Brynlee from SteadyEra', address: 'brynlee@steadyera.example' },
+    subject: 'following up!! (new product drop)',
+    body: 'hiii again!! saw ur last few streams and thought of you instantly. we\'re dropping a medical alert pendant: '
+      + 'one big button, and it calls someone if you fall off. like, physically this time. shoot this week??',
+    choices: [
+      {
+        verb: 'respond', label: 'Accept', reply: 'i did not fall off. how much',
+        does: 'Money +$250, a flat fee for the shoot. Nothing else happens.',
+        effects: [{ do: 'money', amount: 250 }],
+      },
+      archive(),
+    ],
+  },
+  {
+    id: 'washed-walker', kind: 'sponsor', label: 'Sponsor', trigger: 'washed',
+    from: { name: 'Brynlee from SteadyEra', address: 'brynlee@steadyera.example' },
+    subject: 'last one i promise (ur perfect for this)',
+    body: 'ok last one!! our walker with a ring light built in. made for people who still want to feel seen. legal '
+      + 'said i can\'t say who it\'s for but bestie it\'s u. we pay the same as the bars!!',
+    choices: [
+      {
+        verb: 'respond', label: 'Accept', reply: 'a WALKER?? ...fine. send it',
+        does: 'Money +$250, a flat fee for the shoot. Nothing else happens.',
+        effects: [{ do: 'money', amount: 250 }],
       },
       archive(),
     ],

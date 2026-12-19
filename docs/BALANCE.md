@@ -1544,6 +1544,16 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   before), the expert on day 7 on all 8, the keys player on days 8 to 10 (8 and 9 before), the average on days 13 and
   14 (12 to 14), the careful on days 12 to 15 (13 and 14) and the weak streamer on days 19 and 20, with one season lost
   (days 18 to 20 and one lost before).
+- **The washed streamer** (2026-12-19, `build-offers-w3i`). (user, 2026-12-19) "this is more of an easter egg for
+  someone who intentionally fucks the game up". Three mails from a made-up brand, each once a run, in order, each for
+  a flat $250 off the curve. The first comes the morning a channel that once closed a stream with
+  `INBOX.washed.grownFans` (60,000) fans or more is down to `INBOX.washed.downShare` (a third) of that peak or less,
+  after `INBOX.washed.deadRun` (3) dead streams in a row; each next one after 3 more. Over 60 days on seeds 1101-1108
+  (`.drafts/streamer/notes/build-offers-w3i/washed.ts`, the clock's two endings set out of reach as the owner's "let's
+  not have a time limit or fail state" will), the weak, careful, average, keys, never-coding and silent players and a
+  brute-force one (the average player who never shops and never changes a lever) had no dead stream and no washed
+  mail. A player who grows the channel for 3, 4 or 6 days and then lets every stream die got all three on every seed,
+  from day 27 to 30 on this code and from day 9 to 12 with a dead-stream cost of a fifth of the fans.
 
 ### Balance tests
 
