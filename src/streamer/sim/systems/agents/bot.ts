@@ -153,11 +153,13 @@ function wantsFast(s: GameState, style: CodeStyle, keep: number): boolean {
   if (!style.fast) return false
   const running = s.agents.terminals.reduce((x, t) => x + (t.job ? burnRate(s, t.job, Math.max(1, t.job.held)) : 0), 0)
   const fastNow = running * (s.agents.fast ? 1 : AGENTS.fastCost)
-  const free = s.agents.terminals.some((t) => !t.job && ticketFor(s, t) !== null)
-  const biggest = free ? Math.max(0, ...s.agents.harnesses.map((h) => harnessBurn(s, h, true))) : 0
   // A little slack either way, so the switch does not flap at the line.
   const slack = { ...style, thrift: style.thrift && style.thrift * (s.agents.fast ? 0.7 : 1) }
-  return affords(s, slack, fastNow + biggest, keep)
+  if (!affords(s, slack, fastNow, keep)) return false
+  const biggest = Math.max(0, ...s.agents.harnesses.map((h) => harnessBurn(s, h, true)))
+  // Whether a terminal is free to start one is asked last, only when it decides: ticketFor scans every feature, and
+  // asking it of each idle terminal twice a tick made an expert's day three times slower (fix-money-w3g-r2).
+  return affords(s, slack, fastNow + biggest, keep) || !s.agents.terminals.some((t) => !t.job && ticketFor(s, t) !== null)
 }
 
 /** Whether the balance carries its biggest swarm on top of what runs now (false when it owns none). */

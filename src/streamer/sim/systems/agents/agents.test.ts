@@ -416,7 +416,9 @@ describe('bugs', () => {
 
 describe('money', () => {
   // verify-project-w2-r1: the stall's line came twice, once as the error and once from the broke moment's script.
-  it('at $0 the terminal says it is broke once', () => {
+  // Regression (verify-money-w3g-r2 nit 8, by hand at go-live broke with jobs running, fix-money-w3g-r2): the hold
+  // line was all the screen said, and nothing on it pointed to Overlock, the free way back.
+  it('at $0 the terminal says it is broke once, and that Overlock is free', () => {
     const s = newGame(3)
     goLive(s)
     act(s, { type: 'agents/chip', term: 1, chip: 0 })
@@ -424,7 +426,9 @@ describe('money', () => {
     playSec(s, 4, (x) => void (x.money.balance = 0))
     const t = s.agents.terminals[0]!
     expect(t.job!.wait).toBe('money')
-    expect(t.lines.filter((l) => /balance \$0\.00/.test(l.text))).toHaveLength(1)
+    const broke = t.lines.filter((l) => /balance \$0\.00/.test(l.text))
+    expect(broke).toHaveLength(1)
+    expect(broke[0]!.text).toContain(BROKE_WAY_BACK)
   })
 
   // Regression (verify-economy-w3e-r1): a fast swarm the money refused said "API balance $0.00. The guys are staring

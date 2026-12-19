@@ -158,7 +158,9 @@ describe('the run\'s save', () => {
   })
 })
 
-describe('the store', () => {
+// Each builds the midRun fixture, a day the expert plays: since it plays its second build on day 1 (fix-money-w3g-r2)
+// these took 5 to 6 s alone and 8 to 9 s in the whole suite, past vitest's default 5 s.
+describe('the store', { timeout: 30_000 }, () => {
   // Regression (play-w3d, 2026-12-17): the page came back to the day's bench after a reload mid-stream.
   it('comes back to a stream paused at the second it left, and says so', async () => {
     const s = fixtureState('midRun')

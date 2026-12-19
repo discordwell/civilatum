@@ -1504,9 +1504,10 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   quiet for each prompt, started in a pause; only the best, `twoTracks`, talks through it): talking while it typed, it
   published Early on 11 of 30 unseen seeds. The average talks and reacts at 0.55, and the worker-second went from $33
   to $32 (`AGENTS.workerSec`) to keep the paces. A start the balance turns down with nothing that would start it now
-  says that Overlock is free (`BROKE_WAY_BACK` in `sim/systems/agents/jobs.ts`). What holds back fewer days than the
-  old count said is the honest count: money binds a run's first building days, a guest's day never, and late income
-  outgrows what the bots' hands can spend.
+  says that Overlock is free (`BROKE_WAY_BACK` in `sim/systems/agents/jobs.ts`), and so does a job put on hold for
+  money (by hand, broke at go-live with jobs running, the hold line was all the screen said). What holds back fewer
+  days than the old count said is the honest count: money binds a run's first building days, a guest's day never, and
+  late income outgrows what the bots' hands can spend.
 
 ### Balance tests
 

@@ -650,7 +650,9 @@ function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', d
       if (w.behind) print(t, inLine, 'error')
       else print(t, failure('no-agent', { need: w.need, busy }), 'error')
     } else {
-      print(t, failure('broke'), 'error')
+      // A job on hold names the free way back too (fix-money-w3g-r2: broke at go-live with jobs running, the hold line
+      // was all the screen said, and nothing pointed to Overlock).
+      print(t, `${failure('broke')} ${BROKE_WAY_BACK}`, 'error')
       // The first terminal to stall says it on stream: the guys are staring at you.
       const others = s.agents.terminals.some((o) => o !== t && o.job?.wait === 'money')
       if (!others) agentMoment(s, t, 'broke', -1, 2, 'broke')
