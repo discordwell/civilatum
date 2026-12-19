@@ -331,7 +331,7 @@ function worth(s: GameState, bot: Bot, src: Source): number {
     src === 'gacha' && p.spin > 0 && s.money.balance >= s.gacha.bet
       ? { ...i, gacha: { ...i.gacha, rate: p.spin, auto: false } }
       : src === 'overlock' && p.overlock
-        ? { ...i, overlock: { perf: OVERLOCK_PERF[p.overlock], autopilot: false, idle: p.overlock === 'idle' } }
+        ? { ...i, overlock: { perf: OVERLOCK_PERF[p.overlock], autopilot: false, idle: p.overlock === 'idle', away: false } }
         : null
   return played ? sourceValue({ ...s, audience: { ...s.audience, inputs: played } }, src) : worthOnAir(s, src)
 }

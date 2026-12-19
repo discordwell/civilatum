@@ -28,19 +28,25 @@ export function overlockHands(kind: OverlockPlayer, seed: number): OverlockHands
 }
 
 /**
+ * Where the player's hands are: on the match, playing it; on its window doing nothing (still); or elsewhere on the
+ * desk, the keys in another window while the match runs on (away: its reports say "unfocused", as OverlockView's do).
+ */
+export type HandsAt = 'play' | 'still' | 'away'
+
+/**
  * Play `dt` real seconds of the match at the engine's own step, and return the reports that fell due, as actions. A
  * player who plays clicks "play again" on the results card; the idle one never does.
  */
-export function playOverlock(h: OverlockHands, dt: number): Action[] {
+export function playOverlock(h: OverlockHands, dt: number, at: HandsAt = 'play'): Action[] {
   const out: Action[] = []
   const m = h.match
   for (h.acc += dt; h.acc >= DT - 1e-9; h.acc -= DT) {
-    const input = h.player.input(m)
+    const input = at === 'play' ? h.player.input(m) : { aim: m.player.aim, fire: false, cover: false, reload: false }
     // A person's hands click the card themselves, when they get to it (hand.ts).
-    const again = m.phase === 'over' && h.player.kind !== 'idle' && !isHand(h.player.kind) && m.t - m.phaseAt >= RESTART_AFTER
+    const again = at === 'play' && m.phase === 'over' && h.player.kind !== 'idle' && !isHand(h.player.kind) && m.t - m.phaseAt >= RESTART_AFTER
     step(m, again ? { ...input, fire: true } : input)
     if (m.t < h.nextReportAt) continue
-    h.prev = makeReport(m, h.prev, true)
+    h.prev = makeReport(m, h.prev, at !== 'away')
     h.nextReportAt += 1
     out.push({ type: 'overlock/report', report: h.prev })
   }

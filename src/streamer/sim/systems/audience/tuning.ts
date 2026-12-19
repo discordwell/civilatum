@@ -92,7 +92,8 @@ export const AUDIENCE = {
   overlockBase: 0.45,
   overlockSkill: 1.0,
   overlockAutopilot: -0.3,
-  overlockIdle: -0.5, // worse than an empty frame: leaving Overlock up while you type elsewhere
+  overlockIdle: -0.5, // worse than an empty frame: leaving Overlock up while you type elsewhere, past OVERLOCK.awaySec
+  overlockAway: 0, // the keys off the match a moment (a prompt, a card, an ask): a paused game, worth nothing yet
   overlockWearSec: 180,
   overlockFloor: 0.35,
   overlockRecoverPerSec: 1 / 120,

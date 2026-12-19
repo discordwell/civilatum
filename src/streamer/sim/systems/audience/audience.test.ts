@@ -100,9 +100,9 @@ describe('what each source is worth (stream.md 3)', () => {
 
   it('Overlock left idle is worse than an empty frame', () => {
     const s = newGame()
-    feedAudience(s, { overlock: { perf: 0.7, autopilot: false, idle: false } })
+    feedAudience(s, { overlock: { perf: 0.7, autopilot: false, idle: false, away: false } })
     expect(sourceValue(s, 'overlock')).toBeCloseTo(1.15) // 0.45 + 1.0 x 0.7, fresh (build-comeback-w3j; was 0.25 + 1.2 x 0.7, 1.09)
-    feedAudience(s, { overlock: { perf: 0, autopilot: false, idle: true } })
+    feedAudience(s, { overlock: { perf: 0, autopilot: false, idle: true, away: false } })
     expect(sourceValue(s, 'overlock')).toBeLessThan(sourceValue(s, 'empty'))
   })
 

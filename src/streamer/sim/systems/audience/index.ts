@@ -21,7 +21,7 @@ export const DEFAULT_INPUTS: AudienceInputs = {
   tier: 0,
   playtesting: false,
   gacha: { rate: 1, bet: 0, auto: false },
-  overlock: { perf: 0.5, autopilot: false, idle: false },
+  overlock: { perf: 0.5, autopilot: false, idle: false, away: false },
   asksAnswered: null,
   codeCan: false,
   guests: false,
@@ -286,6 +286,7 @@ export function sourceValue(s: GameState, src: Source): number {
     }
     case 'overlock':
       if (i.overlock.idle) return T.overlockIdle
+      if (i.overlock.away) return T.overlockAway
       if (i.overlock.autopilot) return T.overlockAutopilot
       return (T.overlockBase + T.overlockSkill * i.overlock.perf) * (0.35 + 0.65 * n.overlock)
     case 'chat':
