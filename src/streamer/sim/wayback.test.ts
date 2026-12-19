@@ -21,7 +21,7 @@ const HAND = 'ordinary' as const
 const STREAM: BotProfile = { ...PROFILES.keys, answers: 0, shouts: 0, code: undefined, shop: undefined, mail: undefined }
 
 const KINDS = ['overlock', 'refused', 'held', 'chat', 'inbox', 'roblox', 'gacha'] as const
-type Kind = (typeof KINDS)[number]
+type Kind = (typeof KINDS)[number] | 'idle'
 
 /** What each kind keeps on stream all day, and with what hands. */
 function profileOf(kind: Kind): BotProfile {
@@ -32,6 +32,7 @@ function profileOf(kind: Kind): BotProfile {
       // playtest (a built game's playtest is the Roblox window, not the terminal)
       return { ...STREAM, content: 'terminal', overlock: null, code: { ...CODE_STYLES.keys, terminals: 1, setup: false, fast: false, playtest: false } }
     case 'held': // the jobs on hold for money, left as they are
+    case 'idle': // the terminal on stream, nothing typed into it
       return { ...STREAM, content: 'terminal', overlock: null }
     case 'gacha': // the machine on stream, never spun
       return { ...STREAM, content: 'gacha', overlock: null, spin: 0 }
@@ -52,14 +53,29 @@ function benchFor(bench: GameState, kind: Kind): GameState {
 
 /**
  * Fans one day of this kind gains from the bench (a dead stream's loss included). `broke`: the money and credit stay
- * at 0 all day, whatever comes in, so nothing on the bench can be paid for.
+ * at 0 all day, whatever comes in, so nothing on the bench can be paid for. `hands`: what else the player does each tick.
  */
-function gain(bench: GameState, kind: Kind, botSeed: number, broke = false): number {
+function gain(bench: GameState, kind: Kind, botSeed: number, broke = false, hands?: (s: GameState) => void): number {
   const s = benchFor(bench, kind)
   const before = s.audience.fans
   const spent = (x: GameState): void => void Object.assign(x.money, { balance: 0, credit: 0 })
-  playDay(s, makeBot(profileOf(kind), botSeed), broke ? spent : undefined)
+  playDay(s, makeBot(profileOf(kind), botSeed), (x) => {
+    if (broke) spent(x)
+    hands?.(x)
+  })
   return s.audience.fans - before
+}
+
+/** A prompt key into terminal 1 every `sec` seconds, the prompt taken back whenever it is full; never sent. */
+function typeAndTakeBack(sec: number): (s: GameState) => void {
+  let next = 0
+  return (s) => {
+    const t = s.agents.terminals[0]!
+    if (s.clock.phase !== 'live' || t.job || s.clock.sec < next) return
+    next = s.clock.sec + sec
+    if (t.prompt.at >= t.prompt.text.length - 1) dispatch(s, { type: 'agents/back', term: t.id, to: 0 })
+    else dispatch(s, { type: 'agents/mash', term: t.id, keys: 1 })
+  }
 }
 
 /**
@@ -112,6 +128,23 @@ describe('the free way back is Overlock', () => {
       const why = `seed ${seed}: overlock +${Math.round(ol)}, ${got.map(([k, g]) => `${k} ${Math.round(g)}`).join(', ')}`
       expect(ol, why).toBeGreaterThan(0)
       for (const [, g] of got) expect(g, why).toBeLessThan(ol)
+    }
+  })
+
+  // Regression (verify-comeback-w3j-r1): with a start the money could pay, a terminal with no job and nothing typed was
+  // fresh code; from the floor with $1,000 in hand it won +6,000 fans a day against Overlock's +2,100 to +2,900, and by
+  // hand in Chrome +11,125 against +6,759. And (fix-comeback-w3j-r1) one prompt key every 2 s, the prompt taken back
+  // whenever it was full and never sent, held fresh code all day under the 10 s grace: +4,000.
+  it('with money in hand, a terminal where nothing is sent wins fewer fans back than Overlock (fixture floored)', () => {
+    for (const seed of [2111, 1, 2, 3, 4]) {
+      const bench = fixtureState('floored', seed)
+      bench.money.balance = 1000
+      const ol = gain(bench, 'overlock', seed)
+      const idle = gain(bench, 'idle', seed)
+      const loop = gain(bench, 'idle', seed, false, typeAndTakeBack(2))
+      const why = `seed ${seed}: overlock +${Math.round(ol)}, idle terminal +${Math.round(idle)}, prompt typed and taken back +${Math.round(loop)}`
+      expect(idle, why).toBeLessThan(ol)
+      expect(loop, why).toBeLessThan(ol)
     }
   })
 

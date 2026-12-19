@@ -37,12 +37,14 @@ export const AUDIENCE = {
   codeWearSec: 300, // novelty x e^(-share dt / 300) while on stream
   codeRecoverPerSec: 1 / 900, // off stream, up to today's opening value
   /**
-   * A terminal where no job is at work and none can start (no money for one, or every job on hold for money) is code
-   * for this long, then worth no more than just chatting (chatValue), and wears no novelty: chat sees nothing happen.
-   * Long enough to read a refusal or a receipt and type the next prompt; much shorter than a day of it. Regression
-   * (play3-climb): a terminal on stream with no money and the job refused counted as fresh code all day, so a floored
-   * channel's fastest way back was code it could not pay for. (user, 2026-12-19) "you do have to play deadwatch to
-   * build up a critical audience again". Chosen in build-comeback-w3j.
+   * A terminal where no job is at work (none, or every one on hold for money) and no prompt is being typed is code for
+   * this long after the last job was at work, then worth no more than just chatting (chatValue), and wears no novelty:
+   * chat sees nothing happen. Long enough to read a refusal or a receipt and start typing the next prompt; much shorter
+   * than a day of it. A prompt being typed is code while the keys come (AGENTS.typingSec), with no grace after.
+   * Regressions: (play3-climb) a terminal on stream with no money and the job refused counted as fresh code all day, so
+   * a floored channel's fastest way back was code it could not pay for; (verify-comeback-w3j-r1) a terminal with no job
+   * and nothing typed was fresh code whenever the money covered a start. (user, 2026-12-19) "you do have to play
+   * deadwatch to build up a critical audience again". Chosen in build-comeback-w3j.
    */
   codeGraceSec: 10,
   // (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active": while a guest is on

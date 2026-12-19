@@ -24,6 +24,7 @@ export const DEFAULT_INPUTS: AudienceInputs = {
   overlock: { perf: 0.5, autopilot: false, idle: false, away: false },
   asksAnswered: null,
   codeCan: false,
+  codeTyping: false,
   guests: false,
   adRead: false,
 }
@@ -300,13 +301,19 @@ export function sourceValue(s: GameState, src: Source): number {
   }
 }
 
-/** Whether a terminal on stream shows code now: code can be on, or could AUDIENCE.codeGraceSec ago. */
-const codeShows = (s: GameState): boolean => s.audience.inputs.codeCan || s.audience.codeIdleSec < T.codeGraceSec
+/**
+ * Whether a terminal on stream shows code now: code at work, or at work AUDIENCE.codeGraceSec ago, or a prompt being
+ * typed (no grace after that: fix-comeback-w3j-r1, a key every 9 s held fresh code all day).
+ */
+const codeShows = (s: GameState): boolean => codeOn(s) || s.audience.codeIdleSec < T.codeGraceSec
+
+/** Code on now, with no grace: at work, or a prompt being typed (agents canCode). */
+const codeOn = (s: GameState): boolean => s.audience.inputs.codeCan || s.audience.inputs.codeTyping
 
 /**
  * Code on stream: fresh code (0.25 + 1.0 x novelty) while it shows, no more than just chatting while it does not (a
- * terminal where no job is at work and none can start), and while a guest is on call at least AUDIENCE.guestsCode
- * whatever the terminals do (user, 2026-12-15).
+ * terminal where no job is at work and no prompt is being typed), and while a guest is on call at least
+ * AUDIENCE.guestsCode whatever the terminals do (user, 2026-12-15).
  */
 function codeValue(s: GameState, shows: boolean): number {
   const code = T.codeBase + T.codeFresh * s.audience.novelty.code
@@ -315,13 +322,13 @@ function codeValue(s: GameState, shows: boolean): number {
 }
 
 /**
- * What a source would be worth put on stream now, for a line that names it and a bot's choice: as
- * sourceValue, except that code counts as fresh only while it can be on (a job at work, or a start the money covers),
- * not in a refused start's grace. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience
- * again": a floored player is never sent to a terminal that cannot run.
+ * What a source would be worth put on stream now, for a line that names it and a bot's choice: as sourceValue, except
+ * that code counts as fresh only while it is on (a job at work, or a prompt being typed that the money can start), not
+ * in the grace after. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again": a
+ * player is never sent to a terminal that cannot run, nor to one where nothing happens.
  */
 export function worthOnAir(s: GameState, src: Source): number {
-  return src === 'terminal' ? codeValue(s, s.audience.inputs.codeCan) : sourceValue(s, src)
+  return src === 'terminal' ? codeValue(s, codeOn(s)) : sourceValue(s, src)
 }
 
 /**

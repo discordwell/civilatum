@@ -305,25 +305,46 @@ export interface JobOrder {
 }
 
 /**
- * Whether code can be on now, which is what chat watches when a terminal is on stream: a job at work, or a terminal
- * free to start its next ticket for what the balance and credit can pay (a prompt typed there is code; one typed
- * where no start can be paid for is refused, and shows nothing happen). A job is at work unless it waits (on hold
- * for money, or in line for agents another job holds), PAUSE IT stops it, or it stopped at a permission card nobody
- * has answered for AUDIENCE.codeGraceSec (a card being answered is code; one left alone costs nothing and shows nothing
- * happen). Regression (play3-climb): with no money and the job refused, a terminal on stream still counted as fresh
- * code, and a floored channel climbed 2,000 to 5,033 fans in a day on it where played Overlock gave +712.
+ * Code is on now, which is what chat watches when a terminal is on stream: code being written or asked for (codeAtWork
+ * or codeTyped). A terminal with no job and nothing being typed into it is no code, whatever the money: chat sees
+ * nothing happen. Regressions: (play3-climb) with no money and the job refused, a terminal on stream still counted as
+ * fresh code, and a floored channel climbed 2,000 to 5,033 fans in a day on it where played Overlock gave +712;
+ * (verify-comeback-w3j-r1) with a start the money could pay, a terminal with no job and nothing typed was fresh code,
+ * and from the floor with $1,000 in hand it won +6,000 fans a day where Overlock won +2,100 to +2,900.
  * (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again".
  */
-export function canCode(s: GameState): boolean {
+export const canCode = (s: GameState): boolean => codeAtWork(s) || codeTyped(s)
+
+/** Whether a terminal's next start is one the balance and credit can pay. */
+const startPaid = (s: GameState, t: Terminal): boolean =>
+  ticketFor(s, t) !== null && canAfford(s, startCost(s, harnessOf(s, t.chip)), 'tokens')
+
+/**
+ * Code at work: a job working, or a Conductor between tickets whose next start the money pays (it takes it in
+ * AGENTS.autoGap). A job is at work unless it waits (on hold for money, or in line for agents another job holds),
+ * PAUSE IT stops it, or it stopped at a permission card nobody has answered for AUDIENCE.codeGraceSec (a card being
+ * answered is code; one left alone costs nothing and shows nothing happen).
+ */
+export function codeAtWork(s: GameState): boolean {
   const a = s.agents
   const atWork = (job: Job): boolean => {
     const ask = job.pass?.ask
     const leftAtCard = ask?.state === 'asking' && ask.waited > AUDIENCE.codeGraceSec
     return !a.paused && job.wait === null && !leftAtCard
   }
-  return a.terminals.some((t) =>
-    t.job ? atWork(t.job) : ticketFor(s, t) !== null && canAfford(s, startCost(s, harnessOf(s, t.chip)), 'tokens'),
-  )
+  return a.terminals.some((t) => (t.job ? atWork(t.job) : t.auto && !a.paused && startPaid(s, t)))
+}
+
+/**
+ * A prompt being typed (its last key within AGENTS.typingSec) into a terminal with no job whose start the money pays,
+ * within the day's AGENTS.typedCodePerJob seconds of typing for each job started and one more. A prompt typed where no
+ * start can be paid for is refused, and is no code.
+ */
+export function codeTyped(s: GameState): boolean {
+  const a = s.agents
+  if (s.clock.sec - a.lastKeyAt > T.typingSec) return false
+  if (a.today.typingSec > T.typedCodePerJob * (a.today.prompts + 1)) return false
+  return a.terminals.some((t) => !t.job && t.prompt.at > 0 && startPaid(s, t))
 }
 
 /** What a refused start says when nothing on the terminal would start it: Overlock costs nothing (SPEC 3). */
@@ -607,7 +628,7 @@ export function slam(s: GameState, t: Terminal): void {
 export function tickJobs(s: GameState, dt: number): void {
   const a = s.agents
   const now = s.clock.sec
-  if (now - a.lastKeyAt <= 0.5) a.today.typingSec += dt
+  if (now - a.lastKeyAt <= T.typingSec) a.today.typingSec += dt
   let progressing: { t: Terminal; job: Job; cost: number; burn: number }[] = []
   if (!a.paused) seat(s)
   for (const t of a.terminals) {

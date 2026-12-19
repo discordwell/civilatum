@@ -26,6 +26,10 @@ const callout = (sec: number): Script => {
 const grin: Script = (s) => {
   if (Math.round(s.clock.sec * 10) % 80 === 0) dispatch(s, { type: 'stream/emote', expr: 'happy' })
 }
+/** A prompt typed into terminal 1, a key every 0.3 s, till it is full. */
+const typing: Script = (s) => {
+  if (Math.round(s.clock.sec * 10) % 3 === 0) dispatch(s, { type: 'agents/mash', term: 1, keys: 1 })
+}
 const all =
   (...f: Script[]): Script =>
   (s) =>
@@ -65,7 +69,7 @@ describe('why interest falls', () => {
       const s = spinning(2, 3)
       act(s, { type: 'desk/focus', pane: 'term:1' })
       fix(s)
-      playSec(s, 12) // a prompt typed: no ball, no talk
+      playSec(s, 12, typing) // a prompt typed: no ball, no talk
       return s.audience.interest
     }
     const idle = after12(() => {})
@@ -164,6 +168,26 @@ describe('why interest falls', () => {
         if (why.source === 'gacha') expect(x.money.balance, at).toBeGreaterThanOrEqual(x.gacha.bet)
       })
       expect(lines, `seed ${seed}: the line had its say`).toBeGreaterThan(100)
+    }
+  })
+
+  // Regression (verify-comeback-w3j-r1): with $465 to $1,402 in hand and the terminal idle, "Code would hold chat
+  // better" was the most shown line on the climb's stream days 2 to 6, for a terminal where nothing happened; a player
+  // who followed it and typed the prompt gained less than on Overlock.
+  it('never names a terminal where nothing is happening, whatever the money', () => {
+    for (const seed of [1, 2, 3]) {
+      const s = fixtureState('floored', seed)
+      s.money.balance = 1000
+      const quiet = { talk: 0.4, grin: false, code: undefined, shop: undefined }
+      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'overlock', overlock: 'novice' }, seed)
+      let better = 0
+      playDay(s, bot, (x) => {
+        const why = interestWhy(x)
+        if (why?.kind !== 'better') return
+        better++
+        expect(why.source, `seed ${seed} at ${x.clock.sec.toFixed(1)} s, balance ${Math.round(x.money.balance)}`).not.toBe('terminal')
+      })
+      expect(better, `seed ${seed}: the line named something better`).toBeGreaterThan(0)
     }
   })
 

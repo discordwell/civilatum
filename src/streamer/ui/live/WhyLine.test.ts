@@ -82,7 +82,9 @@ describe('the line under the needle', () => {
   // [Alt 4 Alt ↵]" all through the drive: following it ends the drive. land-day1-w3h: a build's first look is worth
   // watching now (AUDIENCE.gameLook, the unit money), so the code is no longer better on the first drive; a minute into
   // it chat's questions are the reason, and the line said "Questions go unanswered [Alt 1]". The hands drive as the
-  // Roblox window says they do (stream/played twice a second), call out and react.
+  // Roblox window says they do (stream/played twice a second), call out and react. fix-comeback-w3j-r1: an idle
+  // terminal is no code to chat now (nothing typed, no job), so Gacha Gamblor is what would hold chat better once the
+  // first look has worn (from about 70 s into the drive), after the questions.
   it('sends no key away from a playtest the hands drive', () => {
     const s = newGame(1)
     goLive(s)
@@ -105,7 +107,8 @@ describe('the line under the needle', () => {
     expect(s.build.playtest).not.toBeNull()
     expect(said.length).toBeGreaterThan(0)
     for (const x of said) expect(x.keys).toEqual([])
-    expect(said.at(-1)).toEqual({ words: 'Questions go unanswered', keys: [], fix: WHY_TEXT.fix.drive })
+    expect(said).toContainEqual({ words: 'Questions go unanswered', keys: [], fix: WHY_TEXT.fix.drive })
+    expect(said.at(-1)).toEqual({ words: 'Gacha Gamblor would hold chat better', keys: [], fix: WHY_TEXT.fix.drive })
   })
 
   // land-day1-w3h: only the better source waited for the drive, so a reason the tuning put first instead sent the hands

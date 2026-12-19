@@ -71,10 +71,13 @@ const SHORT = 0.85
 
 /**
  * What the games and the code would be worth on stream played by hand now: Gacha Gamblor at a ball a second while the
- * balance pays one, idle while it does not; code fresh only while a job is at work or a start is paid for (worthOnAir).
+ * balance pays one, idle while it does not; code fresh only while a job is at work or a prompt the money can start is
+ * being typed (worthOnAir).
  * Regression (play3-climb): on the floor, with $22 to $104 and every start refused, "Code would hold chat better" was
  * the most shown line of the day, 100 to 240 s of 360, and sent the player away from Overlock to a terminal that said
- * "Overlock is free". (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again".
+ * "Overlock is free". (verify-comeback-w3j-r1) With $465 to $1,402 in hand and the terminal idle, it was the most shown
+ * line on the climb's stream days 2 to 6, for a terminal where nothing happened. (user, 2026-12-19) "you do have to
+ * play deadwatch to build up a critical audience again".
  */
 function worth(s: GameState, src: Source): number {
   if (src !== 'gacha') return worthOnAir(s, src)

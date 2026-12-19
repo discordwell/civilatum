@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { act, both, goLive, newGame, nextDay, playSec, playStream, playUntil, spinning, talking } from '../../testkit'
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
+import { dispatch } from '../../core'
+import { lettersToSend } from '../agents'
 import { buildTo } from '../build'
 import { onAir } from '../desk'
 import { SENSES } from '../senses'
@@ -19,6 +21,18 @@ import {
   viewerBurst,
   viewerTarget,
 } from '.'
+
+/**
+ * Terminal 1 kept at work: its prompt typed a key a tick and sent as soon as it can be, again after each job, and its
+ * permission cards allowed at once.
+ */
+const coding: Script = (s) => {
+  const t = s.agents.terminals[0]!
+  if (t.job?.pass?.ask?.state === 'asking') dispatch(s, { type: 'agents/answer', term: t.id, allow: true })
+  if (t.job) return
+  if (lettersToSend(t.prompt) > 0) dispatch(s, { type: 'agents/mash', term: t.id, keys: 1 })
+  else dispatch(s, { type: 'agents/send', term: t.id })
+}
 
 /** A stream that holds chat: Gacha Gamblor on air and played, the microphone hearing talk, a grin on camera. */
 function engagedLive(day = 1): GameState {
@@ -47,9 +61,12 @@ describe('what each source is worth (stream.md 3)', () => {
 
   it('code is as good as Gacha on day 1 and weak once its novelty is spent', () => {
     const s = newGame()
+    feedAudience(s, { codeCan: true }) // a job at work
     expect(sourceValue(s, 'terminal')).toBe(1.25)
     s.audience.novelty.code = 0.35
     expect(sourceValue(s, 'terminal')).toBeCloseTo(0.6)
+    feedAudience(s, { codeCan: false }) // nothing at work and nothing typed: no more than just chatting
+    expect(sourceValue(s, 'terminal')).toBe(AUDIENCE.chatValue)
   })
 
   it('the game window is worth little until the game is playable, then as much as Gacha while playtesting', () => {
@@ -130,9 +147,10 @@ it('sees the frame change on the bench, before the stream starts', () => {
 describe('novelty', () => {
   it('wears while a source is on air and comes back off air, code only up to where the day opened', () => {
     const s = newGame()
+    s.money.balance = 1e5
     act(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
     goLive(s)
-    playSec(s, 300, talking)
+    playSec(s, 300, both(talking, coding)) // code wears while chat sees it written and at work
     expect(s.audience.novelty.code).toBeCloseTo(Math.exp(-1), 2)
     act(s, { type: 'desk/show', pane: 'gacha' })
     playSec(s, 59, talking)
