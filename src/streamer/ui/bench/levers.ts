@@ -166,7 +166,9 @@ export interface Lever {
   word: PaceWord | null
   price: number // paid now
   finish: number // what the rest of the build costs with it: its price, and every point left at its price a point
-  daily: number // a day of its tokens at the forecast's pace
+  // A day of its tokens: the run's pace on the desk as it stands, sped up by what the lever does to each job, at its
+  // price a point. Not by the jobs another terminal adds: one pair of hands types their prompts (needOf).
+  daily: number
   act: Action[] // what its button does; empty when all of it is bought in the shop
   shop: string | null // the shop row its first bought part is at
 }
@@ -221,8 +223,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   const now = setupOf(s)
   const base = Math.max(deskRate(from), 1e-9)
   const left = workBetween(s.build.points, TOTAL_POINTS)
-  const m = s.money.yesterday
-  const bill = m ? m.spent.tokens + m.creditUsed : 0
+  const pace = f.perDay * (deskRate(now) / base) // agents' points a day at the run's pace, on the desk as it stands
   const cpp = measure(now).costPerPoint
   const all = moves(s, now)
   const pulled = (set: Move[]): Setup => set.reduce((x, mv) => mv.apply(x), now)
@@ -231,6 +232,11 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   for (let bits = 1; bits < 1 << all.length; bits++) {
     const set = all.filter((_, i) => bits & (1 << i))
     const x = pulled(set)
+    // Another terminal counts only when the worker cap runs its job whole beside the others. Measured
+    // (fix-screens-w3i-r1, why5.ts): on a cap of 4 with a 3-agent stage, the third more its fraction counts was not
+    // there; the second terminal's job waited for agents 105-242 s of the day and the day built -20% to +35% (about
+    // +2% on the mean), and the next forecast came no sooner on 3 of 4 such benches.
+    if (set.some((mv) => mv.id === 'terminal') && Math.floor(x.cap / Math.min(peakAgents(x.h), x.cap)) < x.terms) continue
     const rate = deskRate(x)
     if (rate <= deskRate(now) * (1 + 1e-3)) continue
     const idle = (mv: Move): boolean => deskRate(pulled(set.filter((o) => o !== mv))) >= rate * (1 - 1e-3)
@@ -240,6 +246,8 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     const xc = measure(x).costPerPoint
     const price = set.reduce((a, mv) => a + mv.price, 0)
     const point = xc / cpp
+    // What it does to each job (Fast, a bigger swarm, a cap that feeds it), without the jobs another terminal adds.
+    const each = deskRate({ ...x, terms: now.terms }) / deskRate(now)
     const why = [
       Math.abs(point - 1) < 0.02 ? L.samePoint : fill(L.point, { point: times(point, 2) }),
       ...(price > 0 ? [fill(L.shop, { price: fmtMoney(price) })] : []),
@@ -253,7 +261,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       word: wordOf(day),
       price,
       finish: price + left * xc,
-      daily: bill * ratio * point,
+      daily: pace * each * xc,
       act: set.flatMap((mv) => mv.act),
       shop: set.find((mv) => mv.shop)?.shop ?? null,
     })
@@ -277,13 +285,22 @@ export interface Advice {
   lever: Lever | null
   /** Late, and nothing the player can afford brings it sooner: the lever that needs the least, and what it lacks. */
   wanting: Wanting | null
+  /** Late, and no lever left on the desk brings it sooner at all: the bench says so, and what still does. */
+  maxed: boolean
 }
 
 /**
  * The money a lever needs in hand to run, by the bench's rule: its price and half a day of its tokens within the
  * balance (the day's income comes in as the day goes, and a job the money cannot start waits: verify-teach-w3g-r1 sent
  * a careful player with $17,705 to a $15,000 worker cap, and the next day's jobs starved at $1), and a day of its tokens
- * within what is left and a day's income.
+ * within what is left and a day's income. A day of its tokens is the run's pace, sped up by what the lever does to each
+ * job, at its price a point (Lever.daily): the money has to pay for the points the desk makes now before a lever can
+ * add any. Measured (fix-screens-w3i-r1, measure.ts): a day at the run's pace on the bench's desk costs about what the
+ * day then bills (1.06x, the median of 422 bot days), while a second terminal took 0.2x to 1.1x more money, not the 2x
+ * its speed would bill, since one pair of hands types for both. Billed at its own speed (verify-screens-w3i-r1), the
+ * rule told 28 of 30 new players on day 1's night that a free second terminal needed thousands more than they had,
+ * when 83 of 125 who opened it anyway never waited for money. Where the money cannot pay the run's own pace (a stream
+ * that died with $196 left), no lever can add speed, and none is called affordable.
  */
 export const needOf = (l: Lever, income: number): number => Math.max(l.price + l.daily / 2, l.price + l.daily - income)
 
@@ -305,20 +322,23 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const todayDay = changed ? dayAt(s, f.perDay * ratio) : null
   const today = changed ? { day: todayDay, word: wordOf(todayDay) } : null
   const at = today ?? f
-  if (at.word !== 'late' || at.day === null) return { today, lever: null, wanting: null }
+  if (at.word !== 'late' || at.day === null) return { today, lever: null, wanting: null, maxed: false }
   const m = s.money.yesterday
   const income = m ? Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha : 0
   const have = s.money.balance + s.money.credit
   const sooner = list.filter((l) => l.day !== null && l.day < at.day!)
   const cheapest = (x: Lever, y: Lever): number => x.finish - y.finish || x.day! - y.day!
   const lever = sooner.filter((l) => needOf(l, income) <= have).sort(cheapest)[0] ?? null
-  if (lever) return { today, lever, wanting: null }
+  if (lever) return { today, lever, wanting: null, maxed: false }
   const least = [...sooner].sort((x, y) => needOf(x, income) - needOf(y, income) || x.day! - y.day!)[0]
   const earned = m ? earnedOf(m) : 0
-  return { today, lever: null, wanting: least ? { lever: least, need: needOf(least, income), have, earned } : null }
+  // fix-screens-w3i-r1: a careful run (seed 1211, day 7) with Fast on, a Swarm harness and 8 agents had no lever left
+  // that brings the day sooner, and a Late bench said nothing.
+  if (!least) return { today, lever: null, wanting: null, maxed: true }
+  return { today, lever: null, wanting: { lever: least, need: needOf(least, income), have, earned }, maxed: false }
 }
 
-/** "It needs $17,400 in hand to run: you have $14,800, $2,600 short. Chat earns it: the last stream made $21,000." */
+/** "It needs $17,400 in hand for a day at your pace: $2,600 short. Chat earns it: the last stream made $21,000." */
 export const wantingLine = (w: Wanting): string =>
   fill(LEVER_TEXT.short, {
     need: fmtMoney(w.need),

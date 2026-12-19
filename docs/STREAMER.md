@@ -70,12 +70,11 @@ Fast turned on, a part bought, on the bench or live), so the top bar starts the 
 changes" day, and the summary and the next bench name the same day. A day that ended early counts as a whole day. A new
 project's boosted points count as the work the agents did for them, so a fast day 1 does not promise a fast day 2. Day
 1's stream has no forecast: its own minutes swing it by tens, so the top bar says how many points the next build needs
-instead ("246 points to CAR GAME (1)"). Day 1's night gives the forecast and, in the same line, the lever the next bench
-names ("At this pace: day 22. Cheapest way to publish sooner, once you can pay for it: Open a second terminal: about day
-12, a point costs the same. It needs $14,200 in hand to run: you have $10,668, $3,532 short. Chat earns it: the last
-stream made $9,800."). Money binds, so most careful first days can afford no lever on day 2, and the night says what the
-cheapest one lacks. With every point in, the line counts the features still to stamp instead. `ui/bench/pace.ts` holds
-the forecast.
+instead ("246 points to CAR GAME (1)"). Day 1's night gives the forecast with its word and, on the line under it, the
+lever the next bench names ("At this pace: day 22." and "Cheapest way to publish sooner: Open a second terminal: about
+day 12, a point costs about the same."). A new player who spent everything on day 1 is told what the cheapest lever
+lacks instead. With every point in, the line counts the features still to stamp instead. `ui/bench/pace.ts` holds the
+forecast.
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day's stream
 with it. That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first
@@ -447,12 +446,19 @@ pace panel names the cheapest lever, or set of levers pulled together, that you 
 day sooner: another terminal, fast mode, the Swarm run as SWARM IT, and the next rung of the worker cap ("Open a second
 terminal and turn on Fast: about day 14, a point costs 1.25×."). A set never carries a lever that adds no speed on top
 of the rest. Cheapest means what the rest of the build costs with it, its price included, so a lever at the same price a
-point comes first, and of two that cost the same the sooner. You can afford it when its price and half a day of its
-tokens are within your balance (the day's income comes in as the day goes), and a day of its tokens within what is left
-and a day's income. Its button pulls what it can and opens the shop row of a part you buy. If nothing you can afford
-brings the day sooner, the panel names the one that needs the least money, what it needs, how much is missing, and what
-the last stream earned. Early and On time name no lever. Taken, the lever is true: a careful player who takes it and
-plays the day reads a sooner forecast on the next bench (`ui/bench/levers.taken.test.ts`). A change made on the bench
+point comes first, and of two that cost the same the sooner. Another terminal counts only when the worker cap runs its
+job whole beside the others. A day of a lever's tokens is a day at the run's pace on the desk as it stands, sped up by
+what the lever does to each job (Fast, a bigger swarm), at its price a point: not by the jobs another terminal adds,
+since one pair of hands types their prompts. You can afford it when its price and half a day of those tokens are within
+your balance (the day's income comes in as the day goes), and a day of them within what is left and a day's income. So
+a channel whose money cannot pay its own pace (broke after a dead stream) is offered no lever: money sets the pace
+there. Its button pulls what it can and opens the shop row of a part you buy. If nothing you can afford brings the day
+sooner, the panel names the one that needs the least money, what it needs, how much is missing, and what the last
+stream earned ("It needs $4,993 in hand for a day at your pace: $4,797 short. Chat earns it: the last stream made
+$63."). If no lever is left at all, it says so: "No lever left brings it sooner. Keep a prompt in every terminal."
+Early and On time name no lever. Taken, the lever is true: a careful player who takes it, buys nothing else and plays
+the day reads a sooner forecast on the next bench than the same day played without it
+(`ui/bench/levers.taken.test.ts`). A change made on the bench
 shows as "With today's changes: about day N", measured against the desk the day's bench opened with, which a reload
 keeps (`ui/bench/levers.ts`, `ui/bench/opening.ts`).
 

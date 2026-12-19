@@ -1,10 +1,13 @@
 // The levers of pace as the bench shows them: a line at each control with the sim's numbers, one figure for a job's
 // seconds in the terminal and on the bench, and the cheapest lever that brings a Late forecast sooner.
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { AGENTS, burnRate, gauges, harnessOf, peakAgents } from '../../sim/systems/agents'
 import type { Harness, SlotCard } from '../../sim/systems/agents/types'
 import { workerCap } from '../../sim/systems/upgrades'
 import { buildTo } from '../../sim/systems/build'
+import { PROFILES, makeBot, playDay } from '../../sim/bot'
+import { dispatch } from '../../sim/core'
 import { act, goLive, newGame } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import {
@@ -20,6 +23,7 @@ import {
   wantingLine,
 } from './levers'
 import { forecast } from './pace'
+import { PacePanel } from './Panels'
 import { fmtMoney } from '../format'
 import { jobTime } from './view'
 
@@ -217,7 +221,7 @@ describe('the lever to pull when the pace reads Late', () => {
     expect(w.need).toBeGreaterThan(0)
     expect(w.earned).toBe(1_234)
     const line = wantingLine(w)
-    expect(line).toContain(`It needs ${fmtMoney(w.need)} in hand to run: you have $0, ${fmtMoney(w.need)} short.`)
+    expect(line).toContain(`It needs ${fmtMoney(w.need)} in hand for a day at your pace: ${fmtMoney(w.need)} short.`)
     expect(line).toContain(`the last stream made ${fmtMoney(1_234)}.`)
   })
 
@@ -239,5 +243,40 @@ describe('the lever to pull when the pace reads Late', () => {
     const s = careful(4, 1300, 400, 60_000)
     const f = forecast(s)!
     for (const l of levers(s, setupOf(s))!) expect(l.day ?? Infinity).toBeLessThan(f.day ?? Infinity)
+  })
+
+  // fix-screens-w3i-r1: a careful run (seed 1211, day 7) with Fast on, a Swarm harness and 8 agents had no lever left
+  // that brings the day sooner, and its Late bench said nothing.
+  it('says no lever is left, and what still makes points, when the desk has pulled every one', () => {
+    const s = careful(10, 1000, 100, 60_000)
+    for (let n = s.agents.terminals.length; n < AGENTS.maxTerminals; n++) act(s, { type: 'agents/open' })
+    act(s, { type: 'agents/fast', on: true })
+    s.agents.cards.push('swarm')
+    s.mods.owned.push('workers8', 'workers16', 'workers32')
+    expect(forecast(s)!.word).toBe('late')
+    const tip = advice(s, setupOf(s))!
+    expect(tip).toMatchObject({ lever: null, wanting: null, maxed: true })
+    const panel = renderToStaticMarkup(<PacePanel s={s} />)
+    expect(panel).toContain('No lever left brings it sooner. Keep a prompt in every terminal.')
+  })
+
+  // verify-screens-w3i-r1: the day after a stream that died with nothing billed, a channel with $196 was told a second
+  // terminal was an affordable way to publish sooner (its money was billed from yesterday's tokens: $0). Taken, its jobs
+  // waited for money 182-245 s of the day and the next forecast came later than without it.
+  it('calls nothing affordable to a channel whose money cannot pay the run\'s own pace', () => {
+    const s = newGame(4)
+    const careful = makeBot(PROFILES.careful, 4)
+    playDay(s, careful)
+    playDay(s, careful)
+    playDay(s, makeBot(PROFILES.absent, 4))
+    expect(s.clock.endedBy).toBe('dead')
+    dispatch(s, { type: 'clock/nextDay' })
+    Object.assign(s.money.yesterday!, { creditUsed: 0 }) // the verifier's stream billed nothing before chat left
+    s.money.yesterday!.spent.tokens = 0
+    s.money.balance = 196
+    expect(forecast(s)!.word).toBe('late')
+    const tip = advice(s, setupOf(s))!
+    expect(tip.lever).toBeNull()
+    expect(tip.wanting!.need).toBeGreaterThan(196)
   })
 })

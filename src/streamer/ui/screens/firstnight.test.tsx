@@ -49,29 +49,35 @@ describe('day 1 and its pace', () => {
 
   // land-day1-w3h: since money binds, most careful first days can afford no lever on day 2's bench, and the bench and the
   // night named none. The brief (2026-12-19): when it is Late and nothing is affordable, name the cheapest lever, what
-  // it costs, how much is missing, and what earns it; never empty on day 1's night or day 2's bench.
+  // it costs, how much is missing, and what earns it; never empty on day 1's night or day 2's bench. verify-screens-w3i-r1:
+  // the money a lever needs was billed at its own speed, and 28 of 30 new players were told a free second terminal they
+  // could run needed thousands more; billed at the run's pace (levers.ts needOf) they are pointed at it.
   it('on a Late first night, the night and day 2\'s bench always name a lever, or the one it lacks money for', () => {
-    let wanting = 0
+    const said = { sooner: 0, wanting: 0 }
     for (const profile of [PROFILES.careful, PROFILES.average])
-      for (const seed of [1, 2, 3, 4, 5, 6]) {
-        const s = newGame(seed)
-        playDay(s, makeBot(profile, seed))
-        const next = nextBench(s)
-        const f = forecast(next)
-        if (f?.word !== 'late') continue
-        const where = `${profile.name} seed ${seed}`
-        const night = firstNight(s)!.line
-        const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
-        for (const said of [night, bench]) {
-          expect(said, where).toMatch(new RegExp(`${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}`))
-          expect(said, where).not.toMatch(/season|never|past/i)
+      for (const seed of [1, 2, 3, 4, 5, 6])
+        for (const left of [null, 50]) {
+          const s = newGame(seed)
+          playDay(s, makeBot(profile, seed))
+          if (left !== null) s.money.balance = left // a first day that spent all it had
+          const next = nextBench(s)
+          const f = forecast(next)
+          if (f?.word !== 'late') continue
+          const where = `${profile.name} seed ${seed}${left === null ? '' : ` left with ${left} dollars`}`
+          const night = firstNight(s)!.line
+          const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
+          for (const line of [night, bench]) {
+            expect(line, where).toMatch(new RegExp(`${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}`))
+            expect(line, where).not.toMatch(/season|never|past/i)
+          }
+          if (bench.includes(LEVER_TEXT.wanting)) {
+            said.wanting++
+            expect(left, `${where}: as played, a new player can run a second terminal`).not.toBeNull()
+            expect(bench, where).toMatch(/It needs \$[\d,]+ in hand for a day at your pace: \$[\d,]+ short\./)
+            expect(bench, where).toMatch(/Chat earns it: the last stream made \$[\d,]+\./)
+          } else said.sooner++
         }
-        if (bench.includes(LEVER_TEXT.wanting)) {
-          wanting++
-          expect(bench, where).toMatch(/It needs \$[\d,]+ in hand to run: you have \$[\d,]+, \$[\d,]+ short\./)
-          expect(bench, where).toMatch(/Chat earns it: the last stream made \$[\d,]+\./)
-        }
-      }
-    expect(wanting).toBeGreaterThan(0)
-  }, 60_000)
+    expect(said.sooner).toBeGreaterThan(0)
+    expect(said.wanting).toBeGreaterThan(0)
+  }, 120_000)
 })

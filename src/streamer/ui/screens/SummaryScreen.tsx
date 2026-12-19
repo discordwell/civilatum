@@ -308,18 +308,22 @@ export function nextBench(s: GameState): GameState {
  * offered). When no lever is affordable, the one that needs least and what it lacks: that is most new players' first
  * advice (land-day1-w3h), and it must not be empty. Late is no verdict: no day ends the run (user, 2026-12-19).
  */
-export function firstNight(s: GameState): { line: string; word: PaceWord | null } | null {
+export function firstNight(
+  s: GameState,
+): { pace: string; how: string; line: string; word: PaceWord | null } | null {
   const next = nextBench(s)
   const f = forecast(next)
   if (!f) return null
   const pace = f.built ? builtLine(next) : f.day === null ? PACE_TEXT.none : fill(PACE_TEXT.first, { day: f.day })
   const tip = advice(next, setupOf(next))
   const how = tip?.lever
-    ? ` ${LEVER_TEXT.sooner} ${leverLine(tip.lever)}`
+    ? `${LEVER_TEXT.sooner} ${leverLine(tip.lever)}`
     : tip?.wanting
-      ? ` ${LEVER_TEXT.wanting} ${leverLine(tip.wanting.lever)} ${wantingLine(tip.wanting)}`
-      : ''
-  return { line: `${pace}${how}`, word: f.word }
+      ? `${LEVER_TEXT.wanting} ${leverLine(tip.wanting.lever)} ${wantingLine(tip.wanting)}`
+      : tip?.maxed
+        ? LEVER_TEXT.maxed
+        : ''
+  return { pace, how, line: how ? `${pace} ${how}` : pace, word: f.word }
 }
 
 function FirstPace({ s }: { s: GameState }) {

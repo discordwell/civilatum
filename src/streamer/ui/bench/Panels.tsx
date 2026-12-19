@@ -123,6 +123,11 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
           )}
         </div>
       )}
+      {tip?.maxed && (
+        <p className="bn-pace-short" data-maxed>
+          {LEVER_TEXT.maxed}
+        </p>
+      )}
     </section>
   )
 }
