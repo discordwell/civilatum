@@ -59,7 +59,7 @@ export type MailEffect =
   | { do: 'money'; amount: number } // now: payouts and gifts in, a scam's loss out (never below $0)
   | { do: 'credit'; amount: number } // free token dollars, spent before money, gone at midnight
   | { do: 'interest'; amount: number } // now
-  // An ad read due within `withinSec`: talk the line for 5 s on stream, content worth less meanwhile (stream.md 12).
+  // An ad read due within `withinSec`: say the slogan once on stream (inbox readSec), content worth less meanwhile.
   | { do: 'adRead'; withinSec: number; pays: number; interestOnRead?: number; mustLookHappy?: boolean }
   // Keep `source` at `share` of the stream box or more for `seconds` in a row, starting within `withinSec`.
   | {
@@ -109,9 +109,9 @@ export interface MailDef {
 
 /**
  * Every placeholder the mails use, filled when a mail arrives. A test checks no other brace survives. {pay} is the sum
- * a sponsor, payout, sale or token mail pays: its `amount` is what a channel of INBOX.payViewers viewers is paid, and
- * the inbox scales it to the channel the mail came to (play-w3f: fixed sums carried weak streamers and meant nothing
- * to strong ones).
+ * a sponsor, payout, sale or token mail pays: its `amount` is what a stream of INBOX.payViewers viewers is paid, and
+ * the inbox scales it on a curve to the stream the mail came to (inbox payAt; play-w3f: fixed sums carried weak
+ * streamers and meant nothing to strong ones).
  */
 export const MAIL_VARS = ['day', 'build', 'viewers', 'spentYesterday', 'silentYesterday', 'inboxSec', 'pay'] as const
 export type MailVar = (typeof MAIL_VARS)[number]
@@ -198,7 +198,7 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'juicer-energy', kind: 'sponsor', label: 'Sponsor', amount: 6000,
     from: { name: 'JUICER Energy', address: 'partners@juicer-energy.example' },
-    subject: 'Paid read: 5 seconds, {pay}',
+    subject: 'Paid read: one line, {pay}',
     body: 'Hey xQc! Read our line on stream in the next 90 seconds. High energy, please. Tired energy is a different '
       + 'brand.',
     slogan: 'JUICER Energy. Juiced up. Locked in.',
@@ -1014,6 +1014,8 @@ export const INBOX_TEXT = {
 /** The ad read (stream.md sections 8 and 12): an accepted sponsor's line, talked through on stream. */
 export const AD_TEXT = {
   button: 'Read the ad',
+  // The read needs its line said once (sim/systems/inbox readSec): typed in the Say box, or a few seconds aloud.
+  tip: 'Click, then say its line once on stream',
   sayIt: 'Talk it on stream: "{slogan}"',
   // A read that must smile: the tag says so before the click, and while you read it shows what the face reads now.
   smileTag: 'Read it smiling',

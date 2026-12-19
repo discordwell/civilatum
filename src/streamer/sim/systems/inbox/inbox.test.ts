@@ -12,7 +12,7 @@ import { CHAT } from '../chat'
 import { CLOCK } from '../clock'
 import { GACHA } from '../gacha'
 import { startVisit } from '../guests'
-import { INBOX, deliver, replyOf } from './index'
+import { INBOX, deliver, payAt, replyOf } from './index'
 import { SENSES } from '../senses'
 
 /** Deliver a mail now and open it. */
@@ -107,26 +107,48 @@ describe('mail arriving', () => {
 })
 
 // Regression (play-w3f): mail paid fixed sums, $2,000 to $25,000 a mail, more than half of a weak streamer's money and
-// a rounding error for a strong one. A sponsor, a payout, a sale or token credit pays its written sum scaled to the
-// viewers it came to, and its words name that sum.
-describe('mail pays in proportion to the channel', () => {
+// a rounding error for a strong one; build-money-w3g made them a straight line through the viewers. (user, 2026-12-19)
+// "also offers do scale based on stream size. nonlinearly, but they do scale." A sponsor, a payout, a sale or token
+// credit pays its written sum on a curve of the viewers it came to, and its words name that sum.
+describe('mail pays on a curve of the stream', () => {
   const at = (viewers: number, def: string): { s: GameState; id: number } => {
     const s = live()
     s.audience.viewers = viewers
     return { s, id: arrive(s, def) }
   }
+  const PAY = ['juicer-energy', 'titanbox', 'twitch-payout', 'merch-vibeslop', 'claude-creator-credit']
 
-  it('a channel with four times the viewers is paid four times the sum, for pay of every kind', () => {
-    for (const def of ['juicer-energy', 'twitch-payout', 'merch-vibeslop', 'claude-creator-credit']) {
-      const small = at(30_000, def)
-      const big = at(120_000, def)
-      expect(payOf(big.s, big.id), def).toBe(MAIL_BY_ID[def]!.amount)
-      expect(payOf(small.s, small.id), def).toBeCloseTo(payOf(big.s, big.id) / 4, -2)
+  it('pays the written sum at the reference size, and what the curve says elsewhere, for pay of every kind', () => {
+    for (const def of PAY) {
+      const amount = MAIL_BY_ID[def]!.amount!
+      const ref = at(INBOX.payViewers, def)
+      expect(payOf(ref.s, ref.id), def).toBe(amount)
+      for (const viewers of [2_000, 12_000, 50_000, 370_000]) {
+        const m = at(viewers, def)
+        expect(payOf(m.s, m.id), `${def} at ${viewers}`).toBe(payAt(amount, viewers))
+      }
     }
     const small = at(30_000, 'twitch-payout')
     act(small.s, { type: 'inbox/choose', id: small.id, choice: 0 })
     expect(small.s.money.today.income.payouts).toBe(payOf(small.s, small.id))
     expect(small.s.outbox.some((e) => e.type === 'inbox/arrived' && e.amount === payOf(small.s, small.id))).toBe(true)
+  })
+
+  it('rises with the viewers with no jump, and pays a big stream far more a viewer than a small one', () => {
+    for (const def of PAY) {
+      const amount = MAIL_BY_ID[def]!.amount!
+      let last = 0
+      for (let viewers = 500; viewers <= 400_000; viewers = Math.ceil(viewers * 1.01)) {
+        const pay = payAt(amount, viewers)
+        expect(pay, `${def} at ${viewers}`).toBeGreaterThanOrEqual(last)
+        if (last >= 100) expect(pay / last, `${def} at ${viewers}`).toBeLessThan(1.03)
+        last = pay
+      }
+      const perViewer = (viewers: number): number => payAt(amount, viewers) / viewers
+      expect(perViewer(370_000), def).toBeGreaterThan(3 * perViewer(12_000))
+      expect(perViewer(50_000), def).toBeGreaterThan(perViewer(12_000))
+      expect(payAt(amount, 2_000), def).toBeLessThan(amount / 50)
+    }
   })
 
   it('a deal pays the sum its mail named, and a scam takes what it says whatever the channel', () => {
@@ -147,8 +169,7 @@ describe('mail pays in proportion to the channel', () => {
     act(s, { type: 'clock/nextDay' })
     s.audience.viewers = 1 // as if the stream's last second had emptied the room
     deliver(s, 'twitch-payout', -1)
-    const pay = s.inbox.mail.at(-1)!.vars.pay
-    expect(pay / ((3200 * avg) / INBOX.payViewers)).toBeCloseTo(1, 1)
+    expect(s.inbox.mail.at(-1)!.vars.pay / payAt(3200, avg)).toBeCloseTo(1, 2)
   })
 })
 

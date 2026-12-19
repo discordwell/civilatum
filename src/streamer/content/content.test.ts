@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { GUESTS, GUEST_PARTS, INBOX_TEXT, MAILS, MAIL_VARS, ROSTER, VISIT_TEXT } from './mail'
 import { DEAD_ENDINGS, SEASON_ENDINGS, TURN_LINES, UPGRADE_TEXT, WON_ENDINGS } from './screens'
-import { INBOX } from '../sim/systems/inbox/tuning'
+import { INBOX, scales } from '../sim/systems/inbox'
 
 const words = (t: string): number => t.split(/\s+/).filter(Boolean).length
 const dollars = (n: number): string => `$${Math.abs(n).toLocaleString('en-US')}`
@@ -35,7 +35,7 @@ describe('the mail', () => {
       for (const c of m.choices)
         for (const e of c.effects) {
           const sum = e.do === 'money' || e.do === 'credit' ? e.amount : 'pays' in e ? e.pays : null
-          const scaled = sum !== null && sum > 0 && INBOX.payKinds.includes(m.kind)
+          const scaled = sum !== null && sum > 0 && scales(m)
           if (scaled) expect(sum, `${m.id}: the sum {pay} names`).toBe(m.amount)
           if (sum !== null) expect(c.does, `${m.id}: ${c.label}`).toContain(scaled ? '{pay}' : dollars(sum))
           if (e.do === 'guests') expect(c.does).toContain(dollars(e.credit))
@@ -44,8 +44,7 @@ describe('the mail', () => {
     for (const m of MAILS) {
       const words = [m.subject, m.body, ...m.choices.map((c) => c.does)].join(' ')
       if (words.includes('{pay}')) expect(INBOX.payKinds, m.id).toContain(m.kind)
-      const scaled = INBOX.payKinds.includes(m.kind) && m.amount !== undefined
-      if (scaled) expect(words, m.id).not.toContain(dollars(m.amount!))
+      if (scales(m)) expect(words, m.id).not.toContain(dollars(m.amount!))
     }
   })
 

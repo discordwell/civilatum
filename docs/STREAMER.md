@@ -312,14 +312,18 @@ mail turns down, such as a sponsor's before its reply is typed, shakes the reply
 reply first: 23 letters to go."). Once a reply is begun, Backspace edits it. With no mail open the list takes most of
 the window. The inbox opens off air over chat; once another window has the keys, it minimizes itself rather than hide
 chat, unless chat lies over it or it is on air, and Alt+9 brings it back where it was. Mail brings money (Twitch
-payouts, sales), token credit, sponsor deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." What a
-mail pays scales with the channel: the sum it names is its written sum for 120,000 viewers, scaled to the viewers
-watching when it came (yesterday's average for the morning's mail). A scam takes what it says. A sponsor's deal
-attaches a string. Some deals want an ad read: a click anywhere on the deal line starts it, and you talk the sponsor's
-line on stream for a few seconds, smiling if the deal says so; the line names the key that talks it from where your
-keys are (Alt+1 and type, Enter in the Say box, or T in a game). Others want a game kept on the frame for a stretch, or
-kept off it until midnight. The deal's tag sits just inside the frame's bottom edge and shows the game's share, and
-while it is short, the keys that meet it. A missed deal makes that sponsor quiet for a few days.
+payouts, sales), token credit, sponsor deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." (user,
+2026-12-19) "also offers do scale based on stream size. nonlinearly, but they do scale." What a mail pays grows faster
+than the stream: the sum it names is its written sum times the stream's viewers over 95,000 to the power 1.5, counting
+those watching when it came, or yesterday's average for the morning's mail (`INBOX.payViewers`, `INBOX.payPower`). A
+stream of 12,000 viewers is paid a twenty-second of the written sum, one of 50,000 about two fifths, and one of 370,000
+nearly eight times it. A scam takes what it says. A sponsor's deal attaches a string. Some deals want an ad read: a
+click anywhere on the deal line starts it, and you say the sponsor's line on stream once, smiling if the deal says so;
+the line names the key that talks it from where your keys are (Alt+1 and type, Enter in the Say box, or T in a game).
+Typed into the Say box as shown, the line is the read; spoken, it takes as long of talking as the line takes to show,
+never more than 5 s. Others want a game kept on the frame for a stretch, or kept off it until midnight. The deal's tag
+sits just inside the frame's bottom edge and shows the game's share, and while it is short, the keys that meet it. A
+missed deal makes that sponsor quiet for a few days.
 
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by
 the end of the stream day it arrives in. One that arrives in the stream's last minute, or overnight, is due by the end

@@ -18,7 +18,7 @@ export const INBOX = {
   maxMail: 40,
   /** Characters one mashed key types into a reply (the Say box's rate). */
   mashChars: 3,
-  /** An ad read takes this long of talking on stream. */
+  /** An ad read takes its slogan said once on stream, and never more than this long of talking (index.ts readSec). */
   adReadSec: 5,
   /** A mail that arrives this close to the end of a stream is due by the end of the next one. */
   lateSec: 60,
@@ -27,12 +27,21 @@ export const INBOX = {
   /** The inbox in the stream box this long sends the "new sign-in" notice. */
   onAirNoticeSec: 3,
   /**
-   * What mail pays scales with the channel it is paid to: a mail's sum as written (MailDef.amount) is what a channel of
-   * this many viewers gets, and a smaller or bigger one gets its share, to two figures. Regression (play-w3f): the
-   * fixed sums ($2,000 to $25,000 a mail) were more than half of a weak streamer's money and a rounding error for a
-   * strong one. Only pay scales: a scam takes what it says, and a fan's gift and a refund are what they are.
+   * What mail pays follows the stream's size on a curve (index.ts payAt). (user, 2026-12-19) "also offers do scale
+   * based on stream size. nonlinearly, but they do scale." A mail's sum as written (MailDef.amount) is what a stream of
+   * payViewers viewers is paid (audience channelViewers: those watching, or off air yesterday's average); one of v
+   * viewers gets (v / payViewers)^payPower of it, so a big stream is paid more a viewer and a small one little.
+   * Regression (play-w3f): fixed sums ($2,000 to $25,000 a mail) were more than half of a weak streamer's money and a
+   * rounding error for a strong one. build-money-w3g made pay a straight line through 120,000 viewers. This curve pays
+   * a stream of 60,000 viewers what the line did, one of 40,000 a fifth less, one of 12,000 under half and one of
+   * 370,000 two and a half times. Through 100,000 fans at a power of 2 the best published Early on 3 of seeds 7-11
+   * (sim/bot.test.ts), and through 100,000 viewers the average's third night on seed 6 forecast day 25 for a run that
+   * published on day 13 (ui/bench/pace.season.test.ts): both cut the early days' pay. Only pay scales: a scam takes
+   * what it says, and a fan's gift and a refund are what they are.
    */
-  payViewers: 120_000,
+  payViewers: 95_000,
+  payPower: 1.5,
+  payMin: 5,
   payKinds: ['sponsor', 'payout', 'sale', 'tokens'] as readonly MailKind[],
   /** Tokens worth this much within one minute send the spend alert, and this much in the run the limit notice. */
   burnAlert: 70,

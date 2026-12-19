@@ -11,7 +11,7 @@ export interface MailVars {
   spentYesterday: number
   silentYesterday: number // the longest silence of yesterday's stream, in seconds
   inboxSec: number
-  pay: number // the sum the mail pays this channel ({pay}): its written amount scaled to the viewers (INBOX.payViewers)
+  pay: number // the sum the mail pays this channel ({pay}): its written amount on the curve of the viewers (payAt)
 }
 
 /** unread, then read once opened; done once a choice was taken; lapsed when its clock ran out first. */
@@ -42,7 +42,7 @@ interface DealBase {
   pays: number
 }
 
-/** Talk the sponsor's line on stream for AD_READ_SEC by `due`; content is worth less while you do. */
+/** Say the sponsor's line once on stream (index.ts readSec) by `due`; content is worth less while you do. */
 export interface AdRead extends DealBase {
   kind: 'adRead'
   due: number
