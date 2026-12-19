@@ -25,9 +25,10 @@ const CARDS = [
     style: 'sm',
     name: 'Streamer Mode',
     who: 'You play xQc',
-    // The deadline on the card (play-first10: the goal and the score were never stated); the bench says the rest.
-    // The front imports nothing from the game, so the bench's goal test checks this day against the season's last.
-    pitch: 'Go live. Keep chat. Ship the game by day 20.',
+    // The goal and the score on the card (play-first10: they were never stated), in the clock's lines (CLOCK.earlyBy,
+    // lateFrom), which the bench's goal test checks; the front's 45 words leave the card 14, and the bench says the
+    // rest. No day ends the run (user, 2026-12-19: "let's not have a time limit or fail state"), so no deadline.
+    pitch: 'Go live, publish your game: by day 6 is early, by 10 on time.',
     key: '2',
   },
 ] as const

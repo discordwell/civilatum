@@ -136,7 +136,8 @@ export const lastSaid = (s: GameState): string | null =>
 /**
  * The line the Say box is filling now: a shout-out the player asked for, the line being mashed, the reply to a guest's
  * open line, the slogan of the ad read being talked, the report of a bug on screen in a playtest, or the next one about
- * what is on stream.
+ * what is on stream. The slogan comes before the bug on purpose: an ad read is paid only if it is talked through before
+ * it is due, while a bug stays on screen to report once the read is done.
  */
 export function sayLine(s?: GameState): SayLine {
   const held = s && s.senses.say.chars === 0 ? null : current // a line is being mashed only while some of it is

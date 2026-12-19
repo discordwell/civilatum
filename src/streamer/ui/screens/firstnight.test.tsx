@@ -1,11 +1,11 @@
 // Day 1 does not call the run a failure (play-first10: "at this pace: never" in red one minute into the first stream,
 // then "published on day 54-74 ... Past the season" in red on every first summary, with no lever named). Live, day 1
-// says how far the next build is; its night says the forecast with the lever the next bench names, and no verdict.
+// says how far the next build is; its night says the forecast with the lever the next bench names, and no verdict
+// (user, 2026-12-19: "let's not have a time limit or fail state").
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { PACE_TEXT } from '../../content/screens'
+import { LEVER_TEXT } from '../../content/screens'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
-import { CLOCK } from '../../sim/systems/clock'
 import { goLive, newGame, playSec } from '../../sim/testkit'
 import { PacePanel } from '../bench/Panels'
 import { forecast } from '../bench/pace'
@@ -28,41 +28,48 @@ describe('day 1 and its pace', () => {
     }
   })
 
-  // land-day1-w3h: since money binds (the unit money) most careful first days can afford no lever on day 2's bench, and
-  // the bench names none (seed 3: half a day of a second terminal's tokens is more than the $14,837 in hand); seed 5's
-  // names one. The next test holds the nights whose bench names none.
-  it('its night gives the forecast with the next bench\'s lever, and no "Past the season"', () => {
+  it('its night gives the forecast with the lever the next bench names, and no season or verdict', () => {
     const s = newGame(5)
     playDay(s, makeBot(PROFILES.careful, 5)) // a careful new player: one terminal, Regular
     expect(s.clock.phase).toBe('summary')
     const night = firstNight(s)!
     const next = nextBench(s)
     const f = forecast(next)!
-    expect(f.word).toBe('past') // a default first day runs past the season at its pace
+    expect(f.word).toBe('late') // a default first day publishes late at its pace
     expect(night.line).toContain(`At this pace: day ${f.day}.`)
-    expect(night.line).not.toContain(PACE_TEXT.past)
+    expect(night.line).not.toMatch(/season|never|past/i)
     // The lever is the one the next bench's pace panel shows.
     const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
-    const lever = /(Cheapest way inside the season:|Nothing you can afford brings it inside\. Closest:) (.+?\.)\s*$/.exec(bench)
+    const lever = /(Cheapest way to publish sooner(?:, once you can pay for it)?:) (.+?\.)\s/.exec(bench)
     expect(lever).not.toBeNull()
     expect(night.line).toContain(`${lever![1]} ${lever![2]}`)
   })
 
-  it('names no lever where the next bench names none: the forecast and the season, and no "Past the season"', () => {
-    let none = 0
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const s = newGame(seed)
-      playDay(s, makeBot(PROFILES.careful, seed))
-      const next = nextBench(s)
-      const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
-      if (/Cheapest way inside the season:|Closest:/.test(bench)) continue
-      none++
-      const f = forecast(next)!
-      expect(firstNight(s), `seed ${seed}`).toEqual({
-        line: PACE_TEXT.first.replace('{day}', String(f.day)).replace('{last}', String(CLOCK.lastDay)),
-        word: f.word,
-      })
-    }
-    expect(none).toBeGreaterThan(0)
-  }, 30_000)
+  // land-day1-w3h: since money binds, most careful first days can afford no lever on day 2's bench, and the bench and the
+  // night named none. The brief (2026-12-19): when it is Late and nothing is affordable, name the cheapest lever, what
+  // it costs, how much is missing, and what earns it; never empty on day 1's night or day 2's bench.
+  it('on a Late first night, the night and day 2\'s bench always name a lever, or the one it lacks money for', () => {
+    let wanting = 0
+    for (const profile of [PROFILES.careful, PROFILES.average])
+      for (const seed of [1, 2, 3, 4, 5, 6]) {
+        const s = newGame(seed)
+        playDay(s, makeBot(profile, seed))
+        const next = nextBench(s)
+        const f = forecast(next)
+        if (f?.word !== 'late') continue
+        const where = `${profile.name} seed ${seed}`
+        const night = firstNight(s)!.line
+        const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
+        for (const said of [night, bench]) {
+          expect(said, where).toMatch(new RegExp(`${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}`))
+          expect(said, where).not.toMatch(/season|never|past/i)
+        }
+        if (bench.includes(LEVER_TEXT.wanting)) {
+          wanting++
+          expect(bench, where).toMatch(/It needs \$[\d,]+ in hand to run: you have \$[\d,]+, \$[\d,]+ short\./)
+          expect(bench, where).toMatch(/Chat earns it: the last stream made \$[\d,]+\./)
+        }
+      }
+    expect(wanting).toBeGreaterThan(0)
+  }, 60_000)
 })

@@ -47,23 +47,27 @@ export const waitWord = (w: Waiting): string => WAIT_TEXT.short[w.why]
 /** Before paint in the page; a server render (the tests) has no layout, and no warning. */
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-/** How much of the chip the bar has room for: its key and words, its key and a word, its key alone, or nothing. */
-type Room = 'words' | 'short' | 'key' | 'none'
-const SMALLER: Record<Room, Room> = { words: 'short', short: 'key', key: 'none', none: 'none' }
-const LARGER: Record<Room, Room> = { none: 'key', key: 'short', short: 'words', words: 'words' }
+/**
+ * How much of the chip the bar has room for: its key and words, its key and a word, or nothing. Never its key alone
+ * (verify-day1-w3h-r3: a bare "Alt 4" on day 1's bar at 1440x900 said nothing of what waited); the terminal's own
+ * window says it then.
+ */
+type Room = 'words' | 'short' | 'none'
+const SMALLER: Record<Room, Room> = { words: 'short', short: 'none', none: 'none' }
+const LARGER: Record<Room, Room> = { none: 'short', short: 'words', words: 'words' }
 /** The px the bar's gap keeps once the chip grows: the chip's own margin and a pixel's rounding. */
 const SLACK = 8
 
 /**
  * The chip gives way before the build meter: while the meter's name is cut at all, by a single pixel too
- * (verify-day1-w3h-r1: "Basepl…" beside "Wrong turn 8s", 58 px of name in 57), the words go to one word, then to the
- * key alone, then the chip. Each comes back once the bar's gap holds the difference, so the two never take turns
+ * (verify-day1-w3h-r1: "Basepl…" beside "Wrong turn 8s", 58 px of name in 57), the words go to one word, then the
+ * chip goes. Each comes back once the bar's gap holds the difference, so the two never take turns
  * (build-day1-w3h: the chip with its words ran the build meter's ✓10/15 and 86% out of its cell). The one word is
  * there for day 1's bar, whose gap held a key but not "Allow? 1 or 2" (verify-day1-w3h-r1: a bare "Alt 4").
  */
 function useRoom(nav: RefObject<HTMLElement>): Room {
   const [room, setRoom] = useState<Room>('words')
-  const wide = useRef<Record<Room, number>>({ words: 0, short: 0, key: 0, none: 0 })
+  const wide = useRef<Record<Room, number>>({ words: 0, short: 0, none: 0 })
   useBeforePaint(() => {
     const el = nav.current
     const bar = el?.parentElement

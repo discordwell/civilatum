@@ -193,12 +193,18 @@ function AskCard({
           // told from the others).
           <ol className={`sm-ask-replies${keys ? '' : ' off'}`}>
             {ask.replies.map((r, i) => (
+              // The press answers, not the release (verify-day1-w3h: while chat lacked the keys, the press gave them
+              // to it, the replies lost their "off" look and moved in the narrow strip, and a held click's release
+              // landed off the reply, so it answered nothing). The click after it only stays off the card.
               <li
                 key={i}
-                onClick={(e) => {
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return
+                  e.preventDefault()
                   e.stopPropagation()
                   act({ type: 'chat/reply', id: ask.id, option: i })
                 }}
+                onClick={(e) => e.stopPropagation()}
               >
                 <kbd className="sm-key">{i + 1}</kbd>
                 <span>{r}</span>

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import { createGame } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
-import { DEAD_ENDINGS, SEASON_ENDINGS, SILENCE_TEXT, TURN_LINES, WON_ENDINGS } from '../../content/screens'
+import { SILENCE_TEXT, TURN_LINES, WON_ENDINGS } from '../../content/screens'
 import type { GameState } from '../../sim/types'
 import { PhaseScreen } from '../App'
 import { fmtInt } from '../format'
@@ -90,7 +90,10 @@ describe('the night summary', () => {
     expect(s.clock.endedBy).toBe('dead')
     const dead = wordsOutsidePanels(renderToStaticMarkup((loadState(s), <SummaryScreen />)))
     expect(dead.join(' ')).toMatch(/Chat left at/)
-    expect(dead.join(' ')).toMatch(/Dead streams in a row: 1 of 3/)
+    // The way back, and no count of dead streams toward an ending (user, 2026-12-19: "let's not have a time limit or
+    // fail state").
+    expect(dead.join(' ')).toMatch(/The way back: Overlock is free\./)
+    expect(dead.join(' ')).not.toMatch(/in a row|of 3/)
     expect(dead.length, dead.join(' ')).toBeLessThanOrEqual(BUDGET)
   })
 })
@@ -138,57 +141,20 @@ describe('the endings', () => {
     expect(draw(won(3))).toContain('Published on day 3 at 6:28 PM')
   })
 
-  it('end a lost run as the channel dying or the season running out', () => {
-    const lost = fixtureState('lost')
-    expect(endingKind(lost)).toBe('channel')
-    expect(DEAD_ENDINGS).toContain(pickEnding(lost))
-    expect(draw(lost)).toContain('Chat left.')
-    lost.clock.lostBy = 'season'
-    expect(SEASON_ENDINGS).toContain(pickEnding(lost))
-    expect(draw(lost)).toContain('Chat moved on.')
-  })
-
-  // Regression (play-w3d, 2026-12-17): a run that lost the season with 0% built ended on "One build, very well lit".
-  it('end a lost run with words that fit how far the build got', () => {
-    const lost = fixtureState('lost')
-    for (const lostBy of ['season', 'channel'] as const)
-      for (const [tier, points, band] of [
-        [0, 0, 'none'],
-        [0, 290, 'started'],
-        [3, 2600, 'part'],
-        [5, 7100, 'nearly'],
-        [6, 9900, 'nearly'],
-      ] as const) {
-        const said = new Set<string>()
-        for (let seed = 0; seed < 12; seed++) {
-          Object.assign(lost, { seed })
-          Object.assign(lost.clock, { lostBy })
-          Object.assign(lost.build, { tier, points })
-          const e = pickEnding(lost)
-          expect(e.built === undefined || e.built === band, `${lostBy}, tier ${tier}: ${e.title}`).toBe(true)
-          said.add(e.text)
-        }
-        expect(said.size, `${lostBy}, tier ${tier}`).toBeGreaterThan(1)
-      }
-    Object.assign(lost.clock, { lostBy: 'season' })
-    Object.assign(lost.build, { tier: 0, points: 0 })
-    for (let seed = 0; seed < 12; seed++) {
-      Object.assign(lost, { seed })
-      expect(draw(lost)).not.toMatch(/One build|kept building|Last Exit/)
+  // (user, 2026-12-19) "let's not have a time limit or fail state": a run goes on until it publishes, so a game
+  // published on day 37 or 120 is late and nothing more, with a rank and no word of a season.
+  it('end a run published long after day 10 as a late publish, with a rank', () => {
+    for (const day of [11, 21, 37, 120]) {
+      expect(endingKind(won(day))).toBe('late')
+      const said = draw(won(day)).replace(/<[^>]+>/g, ' ')
+      expect(said).toContain(`Published on day ${day} at 6:28 PM`)
+      expect(said).toMatch(/Rank: [A-Z]/)
+      expect(said).not.toMatch(/season|last day|twenty|chat left|chat moved on|lost/i)
     }
-    // Regression (verify-shell-w3e-r1, 2026-12-17): at 290 points, still tier 0, the ending said "not one line of
-    // VIBESLOP" beside Built 2%.
-    Object.assign(lost.build, { tier: 0, points: 290 })
-    for (const lostBy of ['season', 'channel'] as const)
-      for (let seed = 0; seed < 12; seed++) {
-        Object.assign(lost, { seed })
-        Object.assign(lost.clock, { lostBy })
-        expect(draw(lost)).not.toMatch(/not one line|empty|still a folder|nothing was built|One build|Last Exit/)
-      }
   })
 
   it('keep to 45 words outside the score panel', () => {
-    for (const s of [won(3), won(7), won(12), fixtureState('lost')]) {
+    for (const s of [won(3), won(7), won(12), won(120)]) {
       const words = wordsOutsidePanels(renderToStaticMarkup((loadState(s), <EndingScreen />)))
       expect(words.length, words.join(' ')).toBeLessThanOrEqual(BUDGET)
     }

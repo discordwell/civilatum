@@ -1,8 +1,8 @@
-// The end of a run (economy.md, "Winning, losing and the endings"): published early, on time or late, the channel
-// died after three dead streams, or day 20 ran out. The cartoon wears how it went; the ending's words are picked the
-// way Civilatum picks them (the first kind that fits, one of its lines by the run's seed); the score and the run's
-// numbers sit in one panel. Enter starts a new run.
-import { DEAD_ENDINGS, ENDING_SCREEN, RANKS, SEASON_ENDINGS, WON_ENDINGS } from '../../content/screens'
+// The end of a run (economy.md, "Winning, losing and the endings"): published early, on time or late. Publishing is
+// the only way a run ends (user, 2026-12-19): "let's not have a time limit or fail state." The cartoon wears how it
+// went; the ending's words are picked the way Civilatum picks them (the first kind that fits, one of its lines by the
+// run's seed); the score and the run's numbers sit in one panel. Enter starts a new run.
+import { ENDING_SCREEN, RANKS, WON_ENDINGS } from '../../content/screens'
 import type { EndingText, EndingWhen } from '../../content/screens'
 import { AUDIENCE } from '../../sim/systems/audience'
 import { clockLabel, paceOf, scoreLabel, scoreValue } from '../../sim/systems/clock'
@@ -15,13 +15,10 @@ import { GATES, useScreenKeys } from './useScreenKeys'
 import '../windows/facecam/facecam.css'
 import './ending.css'
 
-export type EndingKind = 'early' | 'onTime' | 'late' | 'channel' | 'season'
+export type EndingKind = 'early' | 'onTime' | 'late'
 
-/** Published early, on time or late by the clock's lines (CLOCK.earlyBy, lateFrom); the losses by how it was lost. */
-export function endingKind(s: GameState): EndingKind {
-  if (s.clock.phase === 'lost') return s.clock.lostBy === 'season' ? 'season' : 'channel'
-  return paceOf(s.clock.score?.day ?? s.clock.day)
-}
+/** Published early, on time or late by the clock's lines (CLOCK.earlyBy, lateFrom). Late has no end. */
+export const endingKind = (s: GameState): EndingKind => paceOf(s.clock.score?.day ?? s.clock.day)
 
 /** What the run did that an ending can be about. */
 function feats(s: GameState): EndingWhen[] {
@@ -33,28 +30,14 @@ function feats(s: GameState): EndingWhen[] {
   return out
 }
 
-/**
- * How far the build got, for a lost run's words: nothing at all, a start on the Baseplate, some builds, or Last Exit
- * on its way. Only a run that built nothing hears that it built nothing (verify-shell-w3e-r1: at 290 points, beside
- * Built 2%, it heard "not one line of VIBESLOP").
- */
-export const builtBand = (s: GameState): NonNullable<EndingText['built']> =>
-  s.build.points <= 0 ? 'none' : s.build.tier === 0 ? 'started' : s.build.tier >= 5 ? 'nearly' : 'part'
-
-/**
- * The ending's title and words: the first kind that fits, one of its lines by the run's seed. A lost run's words fit
- * how far the build got.
- */
+/** The ending's title and words: the first kind that fits, one of its lines by the run's seed. */
 export function pickEnding(s: GameState): EndingText {
   const kind = endingKind(s)
-  const built = builtBand(s)
-  const fits = (e: EndingText): boolean => e.built === undefined || e.built === built
   const pool =
-    kind === 'channel' ? DEAD_ENDINGS.filter(fits)
-    : kind === 'season' ? SEASON_ENDINGS.filter(fits)
-    : kind !== 'onTime' ? WON_ENDINGS.filter((e) => e.when === kind)
-    : (feats(s).map((f) => WON_ENDINGS.filter((e) => e.when === f)).find((x) => x.length > 0)
-      ?? WON_ENDINGS.filter((e) => e.when === undefined))
+    kind !== 'onTime'
+      ? WON_ENDINGS.filter((e) => e.when === kind)
+      : (feats(s).map((f) => WON_ENDINGS.filter((e) => e.when === f)).find((x) => x.length > 0) ??
+        WON_ENDINGS.filter((e) => e.when === undefined))
   return pool[Math.abs(s.seed) % pool.length]!
 }
 
@@ -67,7 +50,6 @@ function words(s: GameState, text: string): string {
     money: fmtMoney(s.money.balance),
     fans: fmtInt(s.audience.fans),
     spent: fmtMoney(s.money.tokens),
-    pct: String(Math.floor(Math.max(0, Math.min(1, s.audience.inputs.progress)) * 100)),
   }
   return text.replace(/\{(\w+)\}/g, (a, k: string) => v[k] ?? a)
 }
@@ -85,13 +67,12 @@ function Stats({ s }: { s: GameState }) {
       ? fill(t.newBest, { senses })
       : fill(t.best, { senses, day: String(best.day), clock: clockLabel(best.sec) })
   const gained = s.audience.fans - AUDIENCE.startFans
-  const built = s.clock.phase === 'won' ? 100 : Math.floor(Math.max(0, Math.min(1, s.audience.inputs.progress)) * 100)
   const rows: [string, string][] = [
     [t.stats.days, String(score?.day ?? s.clock.day)],
     [t.stats.fans, `${gained >= 0 ? '+' : '−'}${fmtInt(Math.abs(gained))}`],
     [t.stats.earned, fmtMoney(s.money.earned)],
     [t.stats.tokens, fmtMoney(s.money.tokens)],
-    [t.stats.built, `${built}%`],
+    [t.stats.built, '100%'], // published: every point in, every feature stamped
   ]
   return (
     <section className="sm-end-stats" data-panel>
@@ -123,18 +104,17 @@ export function EndingScreen() {
     if (e.key === 'Enter') return again(), true
   }, GATES.ending)
   const kind = endingKind(s)
-  const won = s.clock.phase === 'won'
   const ending = pickEnding(s)
   return (
-    <div className={`sm-screen sm-end ${won ? 'won' : 'lost'}`} data-ending={kind}>
+    <div className="sm-screen sm-end won" data-ending={kind}>
       <div className="sm-end-light" aria-hidden="true" />
       <figure className="sm-end-face">
-        <XqcFace mood={won ? 'happy' : kind === 'season' ? 'bored' : 'frustrated'} label="xQc" />
+        <XqcFace mood="happy" label="xQc" />
       </figure>
       <div className="sm-end-words">
         <p className="sm-end-kicker">
           {ENDING_SCREEN.kicker[kind]}
-          {won && <span className={`pace ${kind}`}>{ENDING_SCREEN.pace[kind as 'early' | 'onTime' | 'late']}</span>}
+          <span className={`pace ${kind}`}>{ENDING_SCREEN.pace[kind]}</span>
         </p>
         <h1 className="sm-end-title">{ending.title}</h1>
         <p className="sm-end-text">{words(s, ending.text)}</p>

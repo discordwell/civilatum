@@ -1,0 +1,160 @@
+// A dead stream's night and the bench after it (user, 2026-12-19: "If you really run dead streams and burn yourself into
+// poverty you just lose audience each time and you do have to play deadwatch to build up a critical audience again.
+// but you can do that"): the night says chat left and when, the fans that left, that nothing else was lost, and the way
+// back with Overlock's key; a broke or far-down bench says the same in one line; live, the line under the needle names
+// Overlock when the money is gone or interest is near 0. Nothing counts dead streams toward anything.
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { PROFILES, makeBot, playDay } from '../../sim/bot'
+import { createGame, dispatch } from '../../sim/core'
+import type { Why } from '../../sim/systems/audience/why'
+import { AUDIENCE } from '../../sim/systems/audience'
+import { clockLabel } from '../../sim/systems/clock'
+import { act, goLive, newGame, playSec } from '../../sim/testkit'
+import type { GameState } from '../../sim/types'
+import { TURN_LINES, WHY_TEXT } from '../../content/screens'
+import { fmtInt } from '../format'
+import { altCap } from '../KeyCap'
+import { NEAR_ZERO, whySaid } from '../live/WhyLine'
+import { headline, turnLine } from '../screens/SummaryScreen'
+import { SummaryScreen } from '../screens/SummaryScreen'
+import { loadState } from '../store'
+import { PacePanel } from './Panels'
+import { benchBack, deadNight, wayBackLine } from './wayBack'
+
+const text = (html: string): string =>
+  html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#x27;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+
+/** Day 2 of a player who never touches the desk: day 1 cannot die, day 2 does (as save.test.ts's older run). */
+function deadDay(): GameState {
+  const s = createGame(5)
+  const bot = makeBot(PROFILES.absent, 5)
+  playDay(s, bot)
+  playDay(s, bot)
+  expect(s.clock).toMatchObject({ phase: 'summary', day: 2, endedBy: 'dead' })
+  return s
+}
+
+const KEY = altCap(3)
+
+describe('a dead stream\'s night', () => {
+  it('says chat left and when, the fans that left today, that nothing else was lost, and Overlock with its key', () => {
+    const s = deadDay()
+    const a = s.audience.today
+    const left = Math.round(a.openFans - a.closeFans)
+    expect(left).toBeGreaterThan(0)
+    expect(headline(s)).toBe(`Chat left at ${clockLabel(s.clock.sec)}.`)
+    const w = deadNight(s)!
+    expect(wayBackLine(w)).toBe(
+      `${fmtInt(left)} fans left today. Nothing else was lost: your money and the build stay. ` +
+        `The way back: Overlock is free. ${KEY} puts it on stream.`,
+    )
+    loadState(s)
+    const night = text(renderToStaticMarkup(<SummaryScreen />))
+    expect(night).toContain(`Chat left at ${clockLabel(s.clock.sec)}.`)
+    expect(night).toContain(`${fmtInt(left)} fans left today.`)
+    expect(night).toContain(`The way back: Overlock is free. ${KEY} puts it on stream.`)
+    // No count of dead streams, and no ending at the end of them.
+    expect(night).not.toMatch(/in a row|of 3|strike|streak|channel|season/i)
+  })
+
+  it('says nothing of it on a night chat stayed', () => {
+    const s = newGame(5)
+    playDay(s, makeBot(PROFILES.careful, 5))
+    expect(s.clock.endedBy).not.toBe('dead')
+    expect(deadNight(s)).toBeNull()
+  })
+
+  it('the next bench says the same in one line, where the pace and the levers are', () => {
+    const s = deadDay()
+    const y = s.audience.today
+    const left = Math.round(y.openFans - y.closeFans)
+    dispatch(s, { type: 'clock/nextDay' })
+    expect(wayBackLine(benchBack(s)!)).toBe(
+      `${fmtInt(left)} fans left with chat yesterday, and nothing else. The way back: Overlock is free. ${KEY} puts it on stream.`,
+    )
+    const bench = renderToStaticMarkup(<PacePanel s={s} />)
+    expect(bench.match(/data-way-back/g)).toHaveLength(1)
+    expect(text(bench)).toContain(`${fmtInt(left)} fans left with chat yesterday, and nothing else.`)
+  })
+})
+
+describe('the way back on a bench that needs it', () => {
+  function bench(): GameState {
+    const s = newGame(5)
+    playDay(s, makeBot(PROFILES.careful, 5))
+    dispatch(s, { type: 'clock/nextDay' })
+    return s
+  }
+
+  it('a channel doing fine is told nothing', () => {
+    expect(benchBack(bench())).toBeNull()
+  })
+
+  it('a broke channel is told the money is gone and the way back', () => {
+    const s = bench()
+    s.money.balance = 0
+    expect(wayBackLine(benchBack(s)!)).toBe(
+      `The money is gone: tokens and balls wait for chat to pay. The way back: Overlock is free. ${KEY} puts it on stream.`,
+    )
+    expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain('The money is gone')
+  })
+
+  it('a channel under half its first fans is told how far down and the way back', () => {
+    const s = bench()
+    s.audience.fans = 12_345
+    expect(wayBackLine(benchBack(s)!)).toBe(
+      `Fans are down to 12,345, from ${fmtInt(AUDIENCE.startFans)}. The way back: Overlock is free. ${KEY} puts it on stream.`,
+    )
+  })
+})
+
+describe('live, the line under the needle', () => {
+  const quiet: Why = { kind: 'quiet', source: 'gacha', main: 'gacha', hands: 'game', broke: false, floor: null }
+
+  function live(): GameState {
+    const s = newGame(5)
+    goLive(s)
+    act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/focus', pane: 'gacha' })
+    playSec(s, 40)
+    return s
+  }
+
+  it('names Overlock, free, with its key, when the money is gone', () => {
+    const s = live()
+    s.audience.interest = 60
+    expect(whySaid(s, quiet).fix).not.toBe(WHY_TEXT.fix.free)
+    s.money.balance = 0
+    expect(whySaid(s, quiet)).toEqual({ words: 'The money is gone', keys: [KEY], fix: 'Overlock is free' })
+  })
+
+  it('names Overlock when interest is near 0', () => {
+    const s = live()
+    s.audience.interest = NEAR_ZERO - 1
+    expect(whySaid(s, quiet)).toEqual({ words: 'Chat is nearly gone', keys: [KEY], fix: 'Overlock is free' })
+  })
+
+  it('keeps a line that already names it, and tells hands already playing it the reason', () => {
+    const s = live()
+    s.money.balance = 0
+    const idle: Why = { kind: 'idle', source: 'gacha', main: 'gacha', hands: 'game', broke: true, floor: null }
+    expect(whySaid(s, idle)).toEqual({ words: WHY_TEXT.broke, keys: [KEY], fix: WHY_TEXT.fix.free })
+    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
+    expect(whySaid(s, { ...quiet, source: 'overlock', main: 'overlock' }).words).toBe(WHY_TEXT.quiet)
+  })
+})
+
+describe('the night of a broke day that lost fans', () => {
+  it('is not called a normal day', () => {
+    const s = newGame(5)
+    playDay(s, makeBot(PROFILES.careful, 5))
+    s.money.balance = 0
+    s.audience.today.closeFans = s.audience.today.openFans - 500
+    s.clock.endedBy = 'time'
+    expect(turnLine(s)).not.toBe(TURN_LINES.quiet)
+  })
+})

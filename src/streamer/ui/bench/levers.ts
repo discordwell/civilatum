@@ -1,7 +1,8 @@
 // The levers of pace (play-w3f: a careful new player stayed on one terminal in Regular and nothing said Fast or a
 // second terminal were the levers). Each control on the bench says in one line what it does to speed and to money,
-// with the simulation's own numbers; and when the pace runs past the season, the bench names the cheapest lever the
-// player can afford that brings it inside. Pure: the bench draws these and the tests check them.
+// with the simulation's own numbers; and when the pace reads Late, the bench names the cheapest lever the player can
+// afford that brings the publish day sooner, or, when none is affordable, the cheapest that would and what it lacks.
+// Pure: the bench draws these and the tests check them.
 import { IDLE_GACHA_TEXT, LEVER_TEXT } from '../../content/screens'
 import {
   AGENTS,
@@ -16,9 +17,9 @@ import {
 } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import { TOTAL_POINTS } from '../../sim/systems/build'
-import { CLOCK } from '../../sim/systems/clock'
 import { onAir } from '../../sim/systems/desk'
 import { autoSpinNeeds } from '../../sim/systems/gacha'
+import { earnedOf } from '../../sim/systems/money'
 import { UPGRADES, cannotBuy, owns, tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { Action, GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
@@ -162,7 +163,7 @@ export interface Lever {
   says: string // what to do: "Open a second terminal and turn on Fast"
   why: string // what it costs: "a point costs 1.25×", "$10,000 in the shop"
   day: number | null // the forecast with it
-  word: PaceWord
+  word: PaceWord | null
   price: number // paid now
   finish: number // what the rest of the build costs with it: its price, and every point left at its price a point
   daily: number // a day of its tokens at the forecast's pace
@@ -210,7 +211,7 @@ function clauses(parts: string[]): string {
 /**
  * Every lever the desk has left, and every set of them pulled together, each with the forecast it would make,
  * measured from `from` (the desk as the bench opened, whose pace yesterday was). verify-teach-w3g-r1: weighed one at a
- * time, a careful player whose every single lever stayed past the season was sent to a $10,000 Swarm that left it past,
+ * time, a careful player whose every single lever left it near day 20 was sent to a $10,000 Swarm that did as little,
  * while a second terminal and Fast together, both free, reached day 11 to 14. A set is kept only when it makes this
  * desk faster, and only when each of its levers adds speed on top of the rest. Null when there is no forecast.
  */
@@ -260,30 +261,40 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   return out
 }
 
+/** A lever the player cannot pay for yet: what it needs in hand, what there is, and what the last stream earned. */
+export interface Wanting {
+  lever: Lever
+  need: number
+  have: number
+  earned: number
+}
+
 /** What the bench says under the pace: today's changes, and the lever to pull. */
 export interface Advice {
   /** The forecast with the changes made on this bench, when they changed it. */
-  today: { day: number | null; word: PaceWord } | null
-  /** The cheapest lever, or set of levers, the player can afford that brings the forecast inside the season. */
+  today: { day: number | null; word: PaceWord | null } | null
+  /** Late: the cheapest lever, or set of levers, the player can afford that brings the publish day sooner. */
   lever: Lever | null
-  /** Nothing the player can afford brings it inside: the affordable lever that comes closest. */
-  closest: Lever | null
+  /** Late, and nothing the player can afford brings it sooner: the lever that needs the least, and what it lacks. */
+  wanting: Wanting | null
 }
 
 /**
- * Days to spare a lever should leave before the season's last day to come first. One stream day is a noisy sample
- * (verify-teach-w3g-r1: a second terminal said "about day 17" and "about day 19", and after one slow day the next bench
- * read day 21), so a lever that only just reaches the line comes after one with room.
+ * The money a lever needs in hand to run, by the bench's rule: its price and half a day of its tokens within the
+ * balance (the day's income comes in as the day goes, and a job the money cannot start waits: verify-teach-w3g-r1 sent
+ * a careful player with $17,705 to a $15,000 worker cap, and the next day's jobs starved at $1), and a day of its tokens
+ * within what is left and a day's income.
  */
-export const SPARE_DAYS = 2
+export const needOf = (l: Lever, income: number): number => Math.max(l.price + l.daily / 2, l.price + l.daily - income)
 
 /**
- * The advice under a forecast past the season. Affordable: its price and half a day of its tokens within the balance
- * (the day's income comes in as the day goes, and a job the money cannot start waits: verify-teach-w3g-r1 sent a
- * careful player with $17,705 to a $15,000 worker cap, and the next day's jobs starved at $1), and a day of its tokens
- * within what is left and a day's income. Among those inside the season, the ones with SPARE_DAYS to spare come first,
- * then the cheapest: what finishing the build costs with it, price included, so a lever that buys speed at the same
- * price a point (another terminal) comes before one that charges more a point.
+ * The advice under a Late forecast (user, 2026-12-19: "let's not have a time limit or fail state"; Late has no end, so
+ * the advice is how to publish sooner, not how to beat a line). Of the levers that bring the publish day sooner, the
+ * cheapest the player can afford: what finishing the build costs with it, price included, so a lever that buys speed
+ * at the same price a point (another terminal) comes before one that charges more a point, and of two at the same cost
+ * the sooner. When none is affordable, the one that needs the least money in hand, with what it lacks: money binds, so
+ * on day 2 most new players can afford none (land-day1-w3h: 9 of 10 careful and average ones), and an empty bench told
+ * them nothing. Early and On time get no advice: the run is where the score wants it.
  */
 export function advice(s: GameState, from: Setup): Advice | null {
   const f = forecast(s)
@@ -293,27 +304,35 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const changed = Math.abs(ratio - 1) > 1e-3
   const todayDay = changed ? dayAt(s, f.perDay * ratio) : null
   const today = changed ? { day: todayDay, word: wordOf(todayDay) } : null
-  if ((today?.word ?? f.word) !== 'past') return { today, lever: null, closest: null }
+  const at = today ?? f
+  if (at.word !== 'late' || at.day === null) return { today, lever: null, wanting: null }
   const m = s.money.yesterday
   const income = m ? Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha : 0
   const have = s.money.balance + s.money.credit
-  const affordable = list.filter((l) => l.price + l.daily / 2 <= have && l.daily <= have - l.price + income)
-  const tight = (l: Lever): number => (l.day !== null && l.day <= CLOCK.lastDay - SPARE_DAYS ? 0 : 1)
-  const inside = affordable
-    .filter((l) => l.word !== 'past')
-    .sort((x, y) => tight(x) - tight(y) || x.finish - y.finish)
-  const soonest = (x: Lever, y: Lever): number => (x.day ?? Infinity) - (y.day ?? Infinity) || x.finish - y.finish
-  const nearest = [...affordable].sort(soonest)[0] ?? null
-  return { today, lever: inside[0] ?? null, closest: inside[0] ? null : nearest }
+  const sooner = list.filter((l) => l.day !== null && l.day < at.day!)
+  const cheapest = (x: Lever, y: Lever): number => x.finish - y.finish || x.day! - y.day!
+  const lever = sooner.filter((l) => needOf(l, income) <= have).sort(cheapest)[0] ?? null
+  if (lever) return { today, lever, wanting: null }
+  const least = [...sooner].sort((x, y) => needOf(x, income) - needOf(y, income) || x.day! - y.day!)[0]
+  const earned = m ? earnedOf(m) : 0
+  return { today, lever: null, wanting: least ? { lever: least, need: needOf(least, income), have, earned } : null }
 }
 
-/** A lever's line: what to do and the day it makes. */
-export const leverLine = (l: Lever): string =>
-  fill(l.day === null ? LEVER_TEXT.leverNever : LEVER_TEXT.lever, { says: l.says, day: l.day ?? '', why: l.why })
+/** "It needs $17,400 in hand to run: you have $14,800, $2,600 short. Chat earns it: the last stream made $21,000." */
+export const wantingLine = (w: Wanting): string =>
+  fill(LEVER_TEXT.short, {
+    need: fmtMoney(w.need),
+    have: fmtMoney(w.have),
+    missing: fmtMoney(Math.max(1, w.need - w.have)),
+    earned: fmtMoney(w.earned),
+  })
+
+/** A lever's line: what to do and the day it makes (a lever the bench names always has one). */
+export const leverLine = (l: Lever): string => fill(LEVER_TEXT.lever, { says: l.says, day: l.day ?? '', why: l.why })
 
 /** "With today's changes: about day 16." */
 export const todayLine = (t: { day: number | null }): string =>
-  t.day === null ? LEVER_TEXT.todayNever : fill(LEVER_TEXT.today, { day: fmtInt(t.day) })
+  t.day === null ? LEVER_TEXT.todayNone : fill(LEVER_TEXT.today, { day: fmtInt(t.day) })
 
 // ---------- a layout the money cannot run ----------
 

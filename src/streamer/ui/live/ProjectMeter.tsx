@@ -88,7 +88,7 @@ export function ProjectMeter({ s }: { s: GameState }) {
       </span>
       <span className="sm-bar-num">{Math.floor(p * 100)}%</span>
       {pace && (
-        <span className={`sm-bar-pace ${pace.word}`} data-pace={pace.word}>
+        <span className={`sm-bar-pace ${pace.word ?? 'none'}`} data-pace={pace.word ?? 'none'}>
           {paceShort(pace)}
         </span>
       )}

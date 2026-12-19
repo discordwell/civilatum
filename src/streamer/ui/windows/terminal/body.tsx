@@ -281,7 +281,7 @@ interface PromptProps {
  */
 /** Under the shortest prompt, Enter is refused and interrupts nothing: say when it starts to (verify-teach-w3g-r1). */
 const interruptsWhen = (note: BusyNote): string =>
-  note.short > 0 ? `After ${note.short} more letters, ↵ interrupts it` : '↵ now interrupts it'
+  note.short > 0 ? `After ${moreKeys(note.short)}, ↵ interrupts it` : '↵ now interrupts it'
 
 function BusyBand({ note, state }: { note: BusyNote; state: TermState }) {
   const left = fmtTimer(note.left)
@@ -373,7 +373,11 @@ interface FootProps {
 }
 
 // play-first10: "12 more to send" never said more of what, so the player guessed words.
-const moreLetters = (n: number) => `${n} more letter${n === 1 ? '' : 's'}`
+/**
+ * Keys, not letters: the count is characters, spaces included, and each key types one in either mode
+ * (verify-day1-w3h-r3: "4 more letters to send" with two letters and two spaces left).
+ */
+const moreKeys = (n: number) => `${n} more key${n === 1 ? '' : 's'}`
 
 function Foot({ s, t, state, focused, band, late }: FootProps) {
   const refused = refusalOf(s, t.id)
@@ -387,7 +391,7 @@ function Foot({ s, t, state, focused, band, late }: FootProps) {
     // The re-read is said here only until the band says it, and not in a narrow terminal, where the line was cut
     // mid-word ("10 more, then ↵ interrupts: 1 s r...", verify-teach-w3g-r2).
     const note = busyNote(s, t)
-    const when = note && note.short > 0 ? `${moreLetters(note.short)}, then ↵ interrupts` : '↵ interrupts'
+    const when = note && note.short > 0 ? `${moreKeys(note.short)}, then ↵ interrupts` : '↵ interrupts'
     hint = (
       <span className="tm-warn-hint">
         {when}
@@ -395,7 +399,7 @@ function Foot({ s, t, state, focused, band, late }: FootProps) {
       </span>
     )
   }
-  else if (lettersToSend(p) > 0) hint = <span>{moreLetters(lettersToSend(p))} to send</span>
+  else if (lettersToSend(p) > 0) hint = <span>{moreKeys(lettersToSend(p))} to send</span>
   else hint = <span>↵ sends</span>
   const power = Math.round(100 * promptPower(p.at))
   return (

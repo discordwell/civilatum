@@ -318,17 +318,19 @@ for (const [W, H] of SIZES) {
 
   // ---------- the top bar's longest values ----------
   const BAR = {
-    'the most viewers and money': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 0 }, interest: 100, day: 20, sec: 359 },
+    // Days run on past the old season's 20 (user, 2026-12-19: "let's not have a time limit or fail state"): the bar holds
+    // a three-digit day.
+    'the most viewers and money': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 0 }, interest: 100, day: 120, sec: 359 },
     'broke soon, with gifted credit': { viewers: 99_999, balance: 20_000, rate: { in: 12, out: 420 }, credit: 250_000, interest: 64, day: 12, sec: 200 },
     // Every terminal waiting on you too: the bar's waiting chip shows where there is room, and on the fullest bar gives
     // way before the build meter (build-day1-w3h).
     // Day 1's bar, a terminal asking: its key and as many of its words as fit, the build's name whole (verify-day1-w3h-r1).
     'day 1, a terminal asking': { viewers: 60, balance: 3_010, rate: { in: 14, out: 0 }, interest: 34, day: 1, sec: 120, waits: 'shown' },
     'chat leaving': { viewers: 8_000, balance: 0, rate: { in: 0, out: 0 }, interest: 0, deadSec: 3, day: 9, sec: 61, waits: 'shown' },
-    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 20, sec: 359, waits: 'room' },
+    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 120, sec: 359, waits: 'room' },
     // A long silence late in a run, with a guest's gifted credit: the fans figure must leave the project meter's stamp
     // count whole, not "✓…" (verify-silence-w3c-r1).
-    'fans leaving late in a run, with gifted credit': { viewers: 88_400, balance: 31_250, rate: { in: 260, out: 900 }, credit: 15_000, interest: 30, silenceLoss: 10_640, day: 11, sec: 180 },
+    'fans leaving late in a run, with gifted credit': { viewers: 88_400, balance: 31_250, rate: { in: 260, out: 900 }, credit: 15_000, interest: 30, silenceLoss: 10_640, day: 45, sec: 180 },
   }
   await setDesk([0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }])
   for (const [name, v] of Object.entries(BAR)) {
@@ -346,6 +348,9 @@ for (const [W, H] of SIZES) {
     await check(`top bar: ${name}, nine windows minimized`)
     if (v.waits === 'shown' && !(await page.evaluate(() => !!document.querySelector('[data-cell="waits"]'))))
       problems.push({ at, state: `top bar: ${name}`, problem: 'no waiting chip for terminals that asked' })
+    // verify-day1-w3h-r3: a bare "Alt 4" with no word said nothing of what waited.
+    if (await page.evaluate(() => [...document.querySelectorAll('[data-cell="waits"] [data-wait]')].some((c) => !c.querySelector('[data-words]'))))
+      problems.push({ at, state: `top bar: ${name}`, problem: 'a waiting chip shows its key with no word' })
     // The why line under the needle (WhyLine.tsx), its two longest: the bar must not move when it shows, and the line
     // must stop before what follows the cell (verify-day1-w3h-r2: the bar shifted 6-7 px each time it showed).
     for (const p of await page.evaluate(() => {
@@ -359,6 +364,8 @@ for (const [W, H] of SIZES) {
       for (const [words, keys, fix] of [
         ['Gacha Gamblor idle while you type', ['Alt ↵'], 'code on stream'],
         ['Last Exit (beta) would hold chat better', ['Alt 8'], 'on stream'],
+        // Broke or near 0, the line names Overlock (WhyLine.tsx wayBack).
+        ['Chat is nearly gone', ['Alt 3'], 'Overlock is free'],
       ]) {
         const plain = cell.getBoundingClientRect().right
         cell.classList.add('why')

@@ -130,11 +130,14 @@
   white-space: nowrap;
   color: var(--sm-good);
 }
-.sm-build.paced .sm-bar-pace.late {
-  color: var(--sm-wait);
+/* No alarm colour: Late has no end and no day ends the run (user, 2026-12-19: "let's not have a time limit or fail
+   state"). Early green, On time blue, Late slate. */
+.sm-build.paced .sm-bar-pace.onTime {
+  color: var(--sm-info);
 }
-.sm-build.paced .sm-bar-pace.past {
-  color: var(--sm-bad);
+.sm-build.paced .sm-bar-pace.late,
+.sm-build.paced .sm-bar-pace.none {
+  color: var(--sm-cold);
 }
 .sm-build.paced .sm-bar-pace.next {
   color: var(--sm-text-2);

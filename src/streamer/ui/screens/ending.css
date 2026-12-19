@@ -1,5 +1,5 @@
-/* The ending: the cartoon in a pool of light on the left, the words on the right. Gold when the game shipped,
-   cold when chat left. */
+/* The ending: the cartoon in a pool of light on the left, the words on the right, gold: a run ends only when the game
+   ships. */
 .sm-end {
   display: grid;
   grid-template-columns: 520px 600px;
@@ -18,9 +18,6 @@
   pointer-events: none;
   background: radial-gradient(closest-side, rgba(255, 209, 92, 0.22), rgba(255, 143, 63, 0.08) 55%, transparent);
 }
-.sm-end.lost .sm-end-light {
-  background: radial-gradient(closest-side, rgba(125, 151, 168, 0.2), rgba(255, 61, 74, 0.06) 55%, transparent);
-}
 .sm-end-face {
   position: relative;
   justify-self: end;
@@ -34,10 +31,6 @@
 .sm-end.won .sm-end-face {
   box-shadow: 0 0 0 3px var(--sm-hype-2), 0 0 0 10px rgba(255, 209, 92, 0.14), 0 0 80px rgba(255, 209, 92, 0.25),
     0 40px 90px -30px rgba(0, 0, 0, 0.8);
-}
-.sm-end.lost .sm-end-face {
-  filter: saturate(0.6) brightness(0.85);
-  box-shadow: 0 0 0 2px var(--sm-line-2), 0 40px 90px -30px rgba(0, 0, 0, 0.8);
 }
 .sm-end-words {
   position: relative;
@@ -84,9 +77,6 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-}
-.sm-end.lost .sm-end-title {
-  color: var(--sm-text);
 }
 .sm-end-text {
   max-width: 44ch;

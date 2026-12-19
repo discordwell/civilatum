@@ -1,5 +1,6 @@
 // The forecast where the player reads it: the bench's pace panel, the night summary and the top bar's build meter all
-// print the same day (play-w3f: nothing said a careful player's pace would not publish in the season).
+// print the same day and its word (play-w3f: nothing said a careful player's pace was slow), with no alarm colour and
+// no last day (user, 2026-12-19: "let's not have a time limit or fail state").
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildTo } from '../../sim/systems/build'
@@ -26,16 +27,21 @@ function bench(n: number, points: number, made: number): GameState {
 }
 
 describe('the pace on screen', () => {
-  it('the bench says the day, its word and the season\'s end; day 1 says nothing', () => {
+  it('the bench says the day, its word and the score\'s lines; day 1 says nothing', () => {
     expect(renderToStaticMarkup(<PacePanel s={newGame(8)} />)).toBe('')
     const slow = text(renderToStaticMarkup(<PacePanel s={bench(3, 600, 300)} />))
     expect(slow).toContain('At this pace')
     expect(slow).toContain('Published on day 34.')
-    expect(slow).toContain('Past the season')
-    expect(slow).toContain('The season ends on day 20.')
+    expect(slow).toContain('Late')
+    expect(slow).toContain(
+      'The day you publish is the score: Early by day 6, On time on days 7 to 10, Late after that. No day is too late.',
+    )
+    expect(slow).not.toMatch(/season|never|past/i)
     const ok = text(renderToStaticMarkup(<PacePanel s={bench(7, 6000, 1300)} />))
     expect(ok).toContain('Published on day 10.')
     expect(ok).toContain('On time')
+    const none = text(renderToStaticMarkup(<PacePanel s={bench(3, 0, 0)} />))
+    expect(none).toContain('No pace yet: nothing is built.')
   })
 
   it('the night summary prints the sentence, and the top bar the same day while live', () => {
@@ -44,14 +50,15 @@ describe('the pace on screen', () => {
     s.build.today.points = 300 // as if today had gone like yesterday
     loadState(s)
     const summary = text(renderToStaticMarkup(<SummaryScreen />))
-    expect(summary).toContain('At this pace: published on day 35. The season ends on day 20.')
+    expect(summary).toContain('At this pace: published on day 35.')
+    expect(summary).not.toMatch(/season|never/i)
     const live = bench(3, 600, 300)
     live.clock.phase = 'live'
     live.clock.sec = 90 // a quarter of the stream at yesterday's pace: the bench's day 34 holds
     buildTo(live, 675)
     live.build.today.points = 75
     const meter = renderToStaticMarkup(<ProjectMeter s={live} />)
-    expect(meter).toContain('data-pace="past"')
+    expect(meter).toContain('data-pace="late"')
     expect(text(meter)).toContain('day 34')
     expect(meter).toContain('At this pace: published on day 34.')
   })

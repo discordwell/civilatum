@@ -438,7 +438,7 @@ function pumpMusic(bed: ReturnType<typeof bedOf>, now: number, dt: number): void
   const tau = bed.energy > music.energy ? 3 : 8 // quick to lift with chat, slow to settle
   music.energy += (bed.energy - music.energy) * (1 - Math.exp(-dt / tau))
   const vol = g!.musicVol.gain
-  const want = bed.music.phase !== 'won' && bed.music.phase !== 'lost'
+  const want = bed.music.phase !== 'won' // the launch's own fanfare plays over silence
   if (!want) {
     if (music.on) vol.setTargetAtTime(0, now, 0.3)
     music.on = false
