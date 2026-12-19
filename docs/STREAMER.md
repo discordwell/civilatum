@@ -87,7 +87,9 @@ when chat left, how many fans left that day, that nothing else was lost, and the
 puts it on stream. The next bench says it again in one line under the pace, and so does the bench of a channel whose
 money is gone or whose fans are under half of where the run began. Live, with the money gone or interest under 20, the
 line under the interest needle says so and names Overlock ("Chat is nearly gone [Alt 3] Overlock is free";
-`ui/bench/wayBack.ts`, `ui/live/WhyLine.tsx`).
+`ui/bench/wayBack.ts`, `ui/live/WhyLine.tsx`). Day 1, whose floor keeps chat from leaving, keeps the reason's own fix
+under 20. With your hands already on Overlock and the money gone, the line sends you to nothing that costs money: "The
+money is gone [T] talks".
 
 The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
 that was running. Your microphone and camera stay off until you turn them on again.

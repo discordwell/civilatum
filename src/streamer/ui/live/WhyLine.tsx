@@ -4,6 +4,7 @@
 // the router takes. It holds a few seconds and waits for a new reason to last before it changes, so it never flickers.
 import { useRef } from 'react'
 import { WHY_TEXT } from '../../content/screens'
+import { floorOf } from '../../sim/systems/audience'
 import { interestWhy } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
@@ -43,21 +44,31 @@ export function whySaid(s: GameState, w: Why): WhySaid {
   const hands = handsOnGame(s)
   const away = said.keys.some((k) => k.startsWith(altCap('')))
   if (away && hands === 'roblox') return { ...said, keys: [], fix: WHY_TEXT.fix.drive }
-  return wayBack(s, said)
+  return wayBack(s, w, said)
 }
 
 /**
  * With the money gone or interest near 0, the line names Overlock, free to play (user, 2026-12-19: "you do have to play
  * deadwatch to build up a critical audience again"), in place of the reason's own fix: both on one line ran 40-50 px
- * past the interest cell (fit-streamer.mjs). Not while the hands already play it, or a playtest drive has them (a key
- * away would end it).
+ * past the interest cell (fit-streamer.mjs). Not while a playtest drive has the hands (a key away would end it). Near 0
+ * only where a stream can die: day 1's floor holds interest up, and there the reason's own fix is worth more
+ * (verify-screens-w3i-r1: "Chat is nearly gone" replaced "Gacha Gamblor idle while you type [Alt ↵] code on stream").
+ * With the hands already on Overlock and the money gone, a reason whose fix costs money (the code, Gacha Gamblor) is
+ * not true: the code waits for money (verify-screens-w3i-r1: "Code would hold chat better" while broke on Overlock),
+ * so the line says what the hands can do there.
  */
-function wayBack(s: GameState, said: WhySaid): WhySaid {
+function wayBack(s: GameState, w: Why, said: WhySaid): WhySaid {
   const broke = isBroke(s)
   const hands = handsOnGame(s)
-  if (!(broke || s.audience.interest < NEAR_ZERO) || said.fix === WHY_TEXT.fix.free) return said
-  if (hands === 'overlock' || hands === 'roblox') return said
-  return { words: broke ? WHY_TEXT.noMoney : WHY_TEXT.nearZero, keys: [altCap(PANE_KEY.overlock)], fix: WHY_TEXT.fix.free }
+  const low = s.audience.interest < NEAR_ZERO && floorOf(s) === 0
+  if (!(broke || low) || said.fix === WHY_TEXT.fix.free || hands === 'roblox') return said
+  if (hands !== 'overlock')
+    return { words: broke ? WHY_TEXT.noMoney : WHY_TEXT.nearZero, keys: [altCap(PANE_KEY.overlock)], fix: WHY_TEXT.fix.free }
+  const costs = w.kind === 'empty' || (w.kind === 'better' && (w.source === 'terminal' || w.source === 'gacha'))
+  if (!broke || !costs) return said
+  return handsPlaying(s)
+    ? { words: WHY_TEXT.noMoney, keys: ['T'], fix: WHY_TEXT.fix.callout }
+    : { words: WHY_TEXT.noMoney, keys: [], fix: WHY_TEXT.fix.shoot }
 }
 
 function sayWhy(s: GameState, w: Why): WhySaid {

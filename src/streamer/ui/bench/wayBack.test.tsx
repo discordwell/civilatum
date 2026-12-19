@@ -132,10 +132,40 @@ describe('live, the line under the needle', () => {
     expect(whySaid(s, quiet)).toEqual({ words: 'The money is gone', keys: [KEY], fix: 'Overlock is free' })
   })
 
-  it('names Overlock when interest is near 0', () => {
+  it('names Overlock when interest is near 0 on a day a stream can die', () => {
     const s = live()
     s.audience.interest = NEAR_ZERO - 1
+    s.clock.day = 2
     expect(whySaid(s, quiet)).toEqual({ words: 'Chat is nearly gone', keys: [KEY], fix: 'Overlock is free' })
+  })
+
+  // verify-screens-w3i-r1: on day 1 the floor holds interest up and the stream cannot die, yet from 99 s the line read
+  // "Chat is nearly gone [Alt 3] Overlock is free" in place of the typist's own fix, with money in hand.
+  it('keeps the reason\'s own fix near 0 on day 1, where the floor holds and money is in hand', () => {
+    const s = live()
+    s.audience.interest = NEAR_ZERO - 1
+    expect(s.clock.day).toBe(1)
+    expect(whySaid(s, quiet).fix).not.toBe(WHY_TEXT.fix.free)
+    s.money.balance = 0
+    expect(whySaid(s, quiet).fix).toBe(WHY_TEXT.fix.free) // the money gone is real on any day
+  })
+
+  // verify-screens-w3i-r1: broke at interest 7 with the hands on Overlock, the line said "Code would hold chat better
+  // [Alt 4][Alt ↵] on stream" while the code was on hold for money.
+  it('sends hands already on Overlock to nothing that costs money while the money is gone', () => {
+    const s = live()
+    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
+    s.clock.day = 2
+    s.audience.interest = 7
+    const code: Why = { kind: 'better', source: 'terminal', main: 'overlock', hands: 'game', broke: false, floor: null }
+    expect(whySaid(s, code).words).toBe('Code would hold chat better') // with money, the code is a true fix
+    s.money.balance = 0
+    const said = whySaid(s, code)
+    expect(said.words).toBe(WHY_TEXT.noMoney)
+    expect(said.keys.join()).not.toMatch(/Alt/)
+    expect([WHY_TEXT.fix.callout, WHY_TEXT.fix.shoot]).toContain(said.fix)
+    const gacha: Why = { ...code, source: 'gacha' }
+    expect(whySaid(s, gacha).words).toBe(WHY_TEXT.noMoney)
   })
 
   it('keeps a line that already names it, and tells hands already playing it the reason', () => {
