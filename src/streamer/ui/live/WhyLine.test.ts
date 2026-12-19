@@ -9,6 +9,9 @@ import type { Source } from '../../sim/systems/desk/types'
 import { act, goLive, newGame, nextDay, playSec, playUntil, reachTier } from '../../sim/testkit'
 import type { Script } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
+import { TICK_SEC } from '../../sim/types'
+import { overlockHands, playOverlock } from '../../sim/systems/overlock/play'
+import type { BotKind } from '../../overlock/bot'
 import { WHY_TEXT } from '../../content/screens'
 import { altCap } from '../KeyCap'
 import { shellKey } from '../keys'
@@ -230,5 +233,35 @@ describe('the line under the needle', () => {
       }
       expect(back, `seed ${seed}`).toEqual([])
     }
+  })
+})
+
+describe('the line under the needle on Overlock', () => {
+  /** Day 2, Overlock filling the frame with the keys on it, played by one of the match's scripted players. */
+  function overlock(kind: BotKind): GameState {
+    const s = newGame(4)
+    s.clock.day = 2
+    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
+    goLive(s)
+    const hands = overlockHands(kind, 4)
+    playSec(s, 20, (x) => {
+      for (const a of playOverlock(hands, TICK_SEC)) act(x, a)
+    })
+    return s
+  }
+
+  // verify-screens-w3i-r4: shots swept across the match with no aim read "Overlock sits idle move and shoot".
+  it('says play read as autopilot looks like it, and what the hands can do, not that it sits idle', () => {
+    for (const [kind, fix] of [
+      ['spray', WHY_TEXT.fix.aim],
+      ['frozen', WHY_TEXT.fix.moveAim],
+    ] as const) {
+      const s = overlock(kind)
+      const w = interestWhy(s)!
+      expect(w, kind).toMatchObject({ kind: 'idle', source: 'overlock', hands: 'game' })
+      expect(whySaid(s, w), kind).toEqual({ words: 'Overlock looks like autopilot', keys: [], fix })
+    }
+    const idle = overlock('idle')
+    expect(whySaid(idle, interestWhy(idle)!)).toEqual({ words: 'Overlock sits idle', keys: [], fix: WHY_TEXT.fix.shoot })
   })
 })

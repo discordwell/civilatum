@@ -215,6 +215,9 @@ export const WHY_TEXT = {
   typingQuiet: 'Nobody talks while you type',
   idle: '{game} sits idle',
   idleAway: '{game} sits idle on stream',
+  // Overlock played but read as autopilot (overlock/report statusOf): chat says "wake up" (verify-screens-w3i-r4: shots
+  // swept with no aim read "Overlock sits idle move and shoot").
+  autopilot: '{game} looks like autopilot',
   broke: 'No money for a ball',
   empty: 'Nothing on stream',
   quiet: 'Nobody is talking',
@@ -232,6 +235,9 @@ export const WHY_TEXT = {
     fill: 'fills the stream',
     spin: 'drops a ball',
     shoot: 'move and shoot',
+    aim: 'aim at them', // autopilot: shots mostly nowhere near anyone
+    moveAim: 'move your aim', // autopilot: the crosshair barely moved while the gang was up
+    fire: 'shoot at them', // autopilot: not one shot while the gang was up
     free: 'Overlock is free',
     play: 'play it',
     gacha: 'Gacha Gamblor on',

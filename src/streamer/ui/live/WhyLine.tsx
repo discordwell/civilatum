@@ -10,7 +10,9 @@ import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
 import { isBroke } from '../../sim/systems/money'
+import { overlockStatus } from '../../sim/systems/overlock'
 import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
+import type { AutopilotWhy } from '../../overlock/report'
 import type { GameState } from '../../sim/types'
 import { airKeys } from '../desk/AirHint'
 import { altCap } from '../KeyCap'
@@ -29,6 +31,13 @@ export interface WhySaid {
 export const NEAR_ZERO = 20
 
 const PANE: Partial<Record<Source, PaneId>> = { gacha: 'gacha', overlock: 'overlock', roblox: 'roblox', terminal: 'term:1' }
+
+/** What the hands can do about each autopilot reading (overlock/report statusOf). */
+const AIM: Record<AutopilotWhy, string> = {
+  spraying: WHY_TEXT.fix.aim,
+  'frozen-aim': WHY_TEXT.fix.moveAim,
+  'not-shooting': WHY_TEXT.fix.fire,
+}
 
 const nameOf = (s: GameState, src: Source): string =>
   src === 'gacha' ? 'Gacha Gamblor' : src === 'overlock' ? 'Overlock' : src === 'roblox' ? BUILDS[s.build.tier]! : 'Code'
@@ -100,10 +109,14 @@ function sayWhy(s: GameState, w: Why): WhySaid {
   switch (w.kind) {
     case 'idle':
       if (w.broke) return { words: T.broke, keys: [altCap(PANE_KEY.overlock)], fix: F.free }
-      if (w.hands === 'game')
-        return w.source === 'gacha'
-          ? { words: fill(T.idle, { game: nameOf(s, 'gacha') }), keys: ['Space'], fix: F.spin }
-          : { words: fill(T.idle, { game: nameOf(s, w.source) }), keys: [], fix: F.shoot }
+      if (w.hands === 'game' && w.source === 'gacha')
+        return { words: fill(T.idle, { game: nameOf(s, 'gacha') }), keys: ['Space'], fix: F.spin }
+      if (w.hands === 'game') {
+        // Played, but read as autopilot: what the match judged, not "sits idle" (verify-screens-w3i-r4).
+        const o = overlockStatus(s)
+        if (o.kind === 'autopilot') return { words: fill(T.autopilot, { game: nameOf(s, w.source) }), keys: [], fix: AIM[o.why] }
+        return { words: fill(T.idle, { game: nameOf(s, w.source) }), keys: [], fix: F.shoot }
+      }
       return { words: fill(T.idleAway, { game: nameOf(s, w.source) }), keys: [altCap(PANE_KEY[PANE[w.source]!])], fix: F.play }
     case 'empty':
       return { words: T.empty, keys: [altCap(PANE_KEY.gacha)], fix: F.gacha }
