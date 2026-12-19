@@ -230,11 +230,15 @@ for (const [W, H] of SIZES) {
         window.streamer.act({ type: 'desk/preset', slot })
       }, { slot, day })
       await check(`layout ${slot + 1}, day ${day}`)
+      // The hint is there in day 1's empty frame, looked for before a layout puts a game and a terminal on air: with
+      // both lines ticked it goes for good 2.6 s later (KeysHint DONE_MS), so a look after the other layouts found it
+      // or not by how long they took (verify-day1-w3h-r2: missing on a busy machine).
+      if (day === 1 && slot === 0 && !(await page.evaluate(() => !!document.querySelector('[data-hint]'))))
+        problems.push({ at, state: 'layout 1, day 1', problem: 'no keys hint in the empty frame' })
     }
   await page.evaluate(() => (window.streamer.getState().clock.day = 1))
   await page.evaluate(() => window.streamer.act({ type: 'desk/preset', slot: 0 }))
   await settle()
-  if (!(await page.evaluate(() => !!document.querySelector('[data-hint]')))) problems.push({ at, state: 'layout 1, day 1', problem: 'no keys hint in the empty frame' })
 
   // ---------- crowded and expert desks, the whole frame or most of it on air ----------
   const CROWDED = {
