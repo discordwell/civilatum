@@ -1,8 +1,9 @@
 // The top bar (look.md section 9): 44 px of glass that nothing covers. Left to right: LIVE and the uptime, viewers,
-// interest with its 20 line and where it is heading, money and its rate, the build, the minimized windows, the four
-// layouts, the senses, and the clock.
+// interest with its 20 line and where it is heading, money and its rate, the build, the terminals waiting on you, the
+// minimized windows, the four layouts, the senses, and the clock.
 import { useEffect, useRef, useState } from 'react'
-import { AUDIENCE, interestRate } from '../../sim/systems/audience'
+import { WHY_TEXT } from '../../content/screens'
+import { AUDIENCE, floorOf, interestRate } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
 import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
@@ -18,6 +19,8 @@ import { toast } from '../toasts'
 import { MicBars } from './MicBars'
 import { SoundButton } from './SoundButton'
 import { FastChip, ProjectMeter } from './ProjectMeter'
+import { WaitingChips } from './Waiting'
+import { WhyLine, useWhy } from './WhyLine'
 
 /** The line chat leaves at: below it the stream bleeds (economy.md). */
 export const LEAVING_LINE = 20
@@ -39,8 +42,12 @@ function Interest({ s }: { s: GameState }) {
   const leaving = live && a.deadSec > 0
   const rate = interestRate(s)
   const tone = a.interest >= 80 ? 'hot' : a.interest < LEAVING_LINE ? 'cold' : ''
+  const why = useWhy(s)
+  // Day 1's floor holds the needle: the rate says so where it would read "+0.0/s" (play-first10: five minutes at 10).
+  const floor = floorOf(s)
+  const held = live && floor > 0 && rate === 0 && a.interest <= floor + 1e-6
   return (
-    <span className="sm-bar-cell sm-interest" data-cell="interest">
+    <span className={`sm-bar-cell sm-interest${why ? ' why' : ''}${leaving ? ' leaving' : ''}`} data-cell="interest">
       {/* While chat leaves, the countdown takes the label's room: the bar says what it is. */}
       {!leaving && <span className="sm-bar-label">Interest</span>}
       <span className={`sm-interest-bar ${tone}`}>
@@ -52,14 +59,17 @@ function Interest({ s }: { s: GameState }) {
       ) : (
         <>
           <span className="sm-bar-num">{Math.floor(a.interest)}</span>
-          <span className={`sm-bar-sub ${rate < -0.05 ? 'down' : rate > 0.05 ? 'up' : ''}`}>
-            {fmtRate(rate, false)}
+          <span className={`sm-bar-sub ${rate < -0.05 ? 'down' : rate > 0.05 ? 'up' : ''}`} data-floor={held || undefined}>
+            {held ? fillFloor(floor) : fmtRate(rate, false)}
           </span>
         </>
       )}
+      {why && <WhyLine said={why} />}
     </span>
   )
 }
+
+const fillFloor = (floor: number): string => WHY_TEXT.floor.replace('{floor}', String(floor))
 
 /**
  * Viewers, and while a long silence costs fans, how many have left in it so far (user, 2026-12-15: "You'll start
@@ -295,6 +305,7 @@ export function TopBar({ s }: { s: GameState }) {
       <span className="sm-bar-sep" />
       <ProjectMeter s={s} />
       <span className="sm-bar-gap" />
+      <WaitingChips s={s} />
       <Strip s={s} />
       <Presets s={s} />
       <span className="sm-bar-sep" />

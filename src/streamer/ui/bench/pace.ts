@@ -38,9 +38,6 @@ export function workBetween(from: number, to: number): number {
   return under / AGENTS.greenfield + (hi - lo - under)
 }
 
-/** On day 1 there is no yesterday: the stream needs this much of its day behind it before its pace means anything. */
-export const FIRST_PACE_SEC = 60
-
 /**
  * The run's pace, and where it leads: the run's own average a stream day, or the last stream day's when that is faster.
  * One stream day is a noisy sample (verify-teach-w3g-r1: read alone, a day after a bench purchase, when the money ran
@@ -54,8 +51,10 @@ export const FIRST_PACE_SEC = 60
  * the forecast is the bench's "With today's changes" (verify-teach-w3g-r2: it read yesterday's pace, day 39, for two
  * minutes after the bench said day 13). The average counts the stream days behind us, today's share included. So the
  * forecast moves smoothly from the bench's to the summary's, and the summary and the next bench agree. A day that ended
- * early still counts as a day: the rest of it is lost. Null before there is a pace (day 1 before its first minute),
- * once published, and on the endings.
+ * early still counts as a day: the rest of it is lost. Null once published, on the endings, and live on a day with no
+ * yesterday: day 1's stream has only its own minutes to go on, and read live they swung by tens in red (71, 40, 44 in
+ * its first two minutes: verify-teach-w3g-r3b), telling a new player he had failed before he knew a lever existed
+ * (play-first10: "at this pace: never" at 1:00). The top bar says what the build is heading for instead (ProjectMeter).
  */
 export function forecast(s: GameState, ratio = 1): Forecast | null {
   const c = s.clock
@@ -64,7 +63,7 @@ export function forecast(s: GameState, ratio = 1): Forecast | null {
   const done = streamed(s)
   const days = c.day - 1 + done // stream days behind us
   const y = b.yesterday
-  if (days <= 0 || (!y && c.sec < FIRST_PACE_SEC && c.phase === 'live')) return null
+  if (days <= 0 || (!y && c.phase === 'live')) return null
   const run = workBetween(0, b.points) / days
   const today = c.phase === 'bench' ? 0 : b.today.points
   const open = b.points - today // build points when today's stream opened

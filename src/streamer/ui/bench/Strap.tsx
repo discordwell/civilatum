@@ -189,8 +189,8 @@ export function Strap({ s, h, index, sel, over, dry, onPick, onGrab }: StrapProp
 }
 
 /** What the tags on this strap's cards mean, when it shows any. */
-export function TagKey({ h }: { h: Harness }) {
-  const notes = tagNotes(h)
+export function TagKey({ s, h }: { s: GameState; h: Harness }) {
+  const notes = tagNotes(s, h)
   if (notes.length === 0) return null
   return (
     <ul className="bn-tagkey" aria-label="What the tags mean">
@@ -227,7 +227,8 @@ export function DryRun({ h, dry, fast, g, onRun }: DryRunProps) {
     )
   const time = jobTime(h, g, fast)
   const waits: [string, string, number][] = [
-    ['Y/N', `~${time.ask}`, time.ask],
+    // The seconds a job averages waiting on your answer to its Allow? (play-first10: "+ Y/N ~10 s" said nothing).
+    ['your Allow?', `~${time.ask}`, time.ask],
     ['redo', `~${time.redo}`, time.redo],
     ['next ticket', String(time.gap), time.gap],
   ]

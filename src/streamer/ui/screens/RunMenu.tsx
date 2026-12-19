@@ -72,11 +72,31 @@ export function FrontLink() {
   )
 }
 
-/** The bench's run menu: a small button in its header that opens New run and the way back to the front screen. */
+/**
+ * The bench's run menu: a small button in its header that opens New run and the way back to the front screen. Esc and
+ * a press outside it close it, as the top bar's gear check does (play-first10: only a second click on ⋯ closed it). An
+ * Esc New run's question took (it answers "Keep it") leaves the menu open.
+ */
 export function RunMenu({ day, onAsking }: { day: number; onAsking?(asking: boolean): void }) {
   const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent): void => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false)
+    }
+    const esc = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape' && !e.defaultPrevented) setOpen(false)
+    }
+    window.addEventListener('pointerdown', away)
+    window.addEventListener('keydown', esc) // the bubble phase: New run's question takes its Esc first, in capture
+    return () => {
+      window.removeEventListener('pointerdown', away)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [open])
   return (
-    <div className="sm-runmenu">
+    <div className="sm-runmenu" ref={box}>
       <button
         className="sm-runmenu-toggle"
         aria-expanded={open}

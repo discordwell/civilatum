@@ -5,13 +5,16 @@ import { MAILS, MAIL_BY_ID } from '../../../content/mail'
 import type { GuestId, MailDef, MailEffect, MailKind, MailTrigger } from '../../../content/mail'
 import { pickWeighted, randInt, randRange } from '../../rng'
 import type { Dice } from '../../rng'
+import { TICK_SEC } from '../../types'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, bump, channelViewers, feedAudience, openMoment } from '../audience'
 import { CHAT } from '../chat'
 import { CLOCK } from '../clock'
 import { setMeter, startVisit } from '../guests'
-import { charge, earn, giftCredit } from '../money'
+import { stalledForMoney } from '../agents/stall'
+import { charge, earn, giftCredit, isBroke } from '../money'
+import { SENSES } from '../senses'
 import { INBOX } from './tuning'
 import type { Deal, Due, InboxDay, Mail, MailVars } from './types'
 
@@ -73,18 +76,22 @@ export const inboxSystem: System = {
       dice: (s.seed ^ 0x6d61696c) | 0, // 'mail'
       today: freshDay(),
       yesterday: null,
+      peakFans: s.audience.fans,
+      deadRun: 0,
+      lastSilentSec: 0,
     }
   },
-  // Mail that came overnight: 2 to 4 from the pool, and the counter's letter after a day with a silence long enough
-  // that chat asked where he went. Many short pauses never bring it, however much quiet they add up to.
+  // Mail that came overnight: 2 to 4 from the pool, the counter's letter after a day with a silence long enough that
+  // chat asked where he went (many short pauses never bring it, however much quiet they add up to), and the washed
+  // streamer's after a channel wrecked on purpose.
   onDayStart(s) {
     const box = s.inbox
     if (s.clock.day > 1) box.yesterday = box.today
     box.today = freshDay()
-    const chatAsked = s.senses.today.longestSilentSec >= CHAT.silence.steps[0]
-    if (s.clock.day > 1 && chatAsked) deliverTriggered(s, 'longSilence', -1)
+    if (s.clock.day > 1 && box.lastSilentSec >= CHAT.silence.steps[0]) deliverTriggered(s, 'longSilence', -1)
     const n = randInt(dice(s), INBOX.dawn[0], INBOX.dawn[1])
     for (let i = 0; i < n; i++) deliverRandom(s, -1)
+    deliverWashed(s) // last, so it tops the list and Alt+9 opens it
   },
   onGoLive(s) {
     const box = s.inbox
@@ -158,13 +165,18 @@ export const inboxSystem: System = {
     }
   },
   onEvent(s, ev) {
+    if (ev.type === 'clock/end') s.inbox.deadRun = ev.by === 'dead' ? s.inbox.deadRun + 1 : 0
     if (ev.type === 'guests/invite') deliver(s, `invite-${ev.guest}`, s.clock.sec)
     else if (ev.type === 'guests/leave') deliverTriggered(s, 'guestsLeft', s.clock.sec, ev.guest)
     else if (ev.type === 'money/out' && ev.kind === 'tokens' && s.clock.phase === 'live') burn(s, ev.amount)
   },
-  // Midnight: the deals still open are settled, and every mail due today and still waiting lapses.
+  // Midnight: the deals still open are settled, and every mail due today and still waiting lapses. The channel's close
+  // and the stream's longest silence are kept for the morning's mail. The audience runs first: a dead stream's cost is
+  // in the fans by now.
   onDayEnd(s) {
     const box = s.inbox
+    box.peakFans = Math.max(box.peakFans, s.audience.fans)
+    box.lastSilentSec = s.senses.today.longestSilentSec
     for (const d of box.deals) {
       if (d.kind === 'offAir' && !d.broken) settle(s, d, true)
       else if (d.kind !== 'offAir') missDeal(s, d)
@@ -182,6 +194,32 @@ const eligible = (s: GameState, d: MailDef): boolean =>
   && (d.minTier ?? 0) <= s.audience.inputs.tier
   && (d.minFans ?? 0) <= s.audience.fans
   && (s.inbox.pulled[d.id] ?? 0) <= s.clock.day
+  && !(keepsOverlockOff(d) && overlockIsTheWayBack(s))
+  && !(namesSpend(d) && spentYesterday(s) < 1)
+
+/**
+ * A mail that names yesterday's token bill. It comes only after a day that cost something (build-offers-w3i: the API
+ * invoice came to a player whose agents had spent nothing and read "Your invoice: $0").
+ */
+const namesSpend = (d: MailDef): boolean => `${d.subject} ${d.body}`.includes('{spentYesterday}')
+
+/** What yesterday's tokens cost, credit included, to the dollar. */
+function spentYesterday(s: GameState): number {
+  const y = s.money.yesterday
+  return y ? Math.round(y.spent.tokens + y.creditUsed) : 0
+}
+
+/** A deal that keeps Overlock off the stream. */
+const keepsOverlockOff = (d: MailDef): boolean =>
+  d.choices.some((c) => c.effects.some((e) => e.do === 'offAir' && e.source === 'overlock'))
+
+/**
+ * Overlock, the free game, is the way back: the player is broke, a job waits for money, or the channel is far under
+ * its peak. A sponsor who wants it off the stream does not write then (money-open-defects: Gridfall's "No Overlock on
+ * stream" was on offer while the broke line told the player to put Overlock on stream).
+ */
+const overlockIsTheWayBack = (s: GameState): boolean =>
+  isBroke(s) || stalledForMoney(s) || s.audience.fans < s.inbox.peakFans * INBOX.farDown
 
 /**
  * A mail from the pool: a kind by its share, then the one of that kind sent least this run. A mail that came today, or
@@ -217,15 +255,39 @@ function deliverTriggered(s: GameState, trigger: MailTrigger, at: number, guest?
   deliver(s, def.id, at)
 }
 
-/** A sum to two figures, and never under $100: what a mail written for INBOX.payViewers pays this channel. */
-function payFor(s: GameState, amount: number): number {
-  const raw = (amount * channelViewers(s)) / INBOX.payViewers
-  const step = 10 ** Math.max(2, Math.floor(Math.log10(Math.max(raw, 1))) - 1)
-  return Math.max(100, Math.round(raw / step) * step)
+/**
+ * The washed streamer's mail, an easter egg for a player who wrecks the channel on purpose. (user, 2026-12-19) "this
+ * is more of an easter egg for someone who intentionally fucks the game up". It comes in the morning once the channel
+ * grew to INBOX.washed.grownFans or more at some stream's close, has fallen to INBOX.washed.downShare of that peak or
+ * under, and the last INBOX.washed.deadRun streams all died. Each mail of the family comes once a run, in order, and
+ * the next needs that many dead streams in a row again. A player who is small, new or struggling in the ordinary way
+ * never meets the three at once: a channel that never grew past its start, or a stream that lived, keeps it away.
+ */
+function deliverWashed(s: GameState): void {
+  const box = s.inbox
+  const W = INBOX.washed
+  if (box.peakFans < W.grownFans || s.audience.fans > box.peakFans * W.downShare || box.deadRun < W.deadRun) return
+  const next = MAILS.find((d) => d.trigger === 'washed' && box.sent[d.id] === undefined)
+  if (!next) return
+  box.deadRun = 0
+  deliver(s, next.id, -1)
+}
+
+/**
+ * What a mail whose written sum is `amount` pays a stream of `viewers` viewers: the sum times (viewers /
+ * INBOX.payViewers) to the INBOX.payPower, to three figures (to the dollar under $1,000), and never under INBOX.payMin.
+ * (user, 2026-12-19) "also offers do scale based on stream size. nonlinearly, but they do scale." The curve is smooth
+ * and rises with the viewers, and a big stream is paid more for each viewer than a small one. From $100 up, rounding
+ * moves a sum by half a percent at most, so a few more viewers never pay less and never jump.
+ */
+export function payAt(amount: number, viewers: number): number {
+  const raw = amount * (Math.max(0, viewers) / INBOX.payViewers) ** INBOX.payPower
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(raw, 1))) - 2)
+  return Math.max(INBOX.payMin, Math.round(raw / step) * step)
 }
 
 /** Whether a mail's sums scale with the channel (INBOX.payKinds). */
-const scales = (d: MailDef): boolean => d.amount !== undefined && INBOX.payKinds.includes(d.kind)
+export const scales = (d: MailDef): boolean => d.amount !== undefined && INBOX.payKinds.includes(d.kind)
 
 /** What a sum a mail's choice names pays, for this mail: its amount as the channel was when the mail came. */
 const paid = (m: Mail, sum: number): number => {
@@ -234,15 +296,14 @@ const paid = (m: Mail, sum: number): number => {
 }
 
 function varsNow(s: GameState, d: MailDef): MailVars {
-  const y = s.money.yesterday
   return {
     day: s.clock.day,
     tier: s.audience.inputs.tier,
     viewers: Math.round(s.audience.viewers),
-    spentYesterday: y ? Math.round(y.spent.tokens + y.creditUsed) : 0,
-    silentYesterday: Math.round(s.senses.today.longestSilentSec), // read at dawn: yesterday's stream
+    spentYesterday: spentYesterday(s),
+    silentYesterday: Math.round(s.inbox.lastSilentSec), // the last stream's, kept at its end: never today's
     inboxSec: Math.round(s.inbox.onAirSec),
-    pay: d.amount === undefined ? 0 : scales(d) ? payFor(s, d.amount) : d.amount,
+    pay: d.amount === undefined ? 0 : scales(d) ? payAt(d.amount, channelViewers(s)) : d.amount,
   }
 }
 
@@ -370,6 +431,18 @@ function apply(s: GameState, m: Mail, e: MailEffect): void {
 
 // ---------- deals ----------
 
+/**
+ * The talk an ad read needs: its slogan said once in the Say box (its letters at SENSES.airCharsPerSec), and never
+ * more than INBOX.adReadSec, which is what a read by voice needed before. Talk reaches the read by the tick, from the
+ * tick after the Say line is sent, so a line's air comes in up to a tick short, and the read asks a tick less.
+ * Regression (play-first10): every read needed 5 s, and a slogan of 32 to 37 letters airs in 4.0 to 4.6 s, so a
+ * typist who typed MealPrompt's line in full saw the read stop at 92% and the deal pulled.
+ */
+export function readSec(d: MailDef): number {
+  const air = d.slogan ? d.slogan.length / SENSES.airCharsPerSec : INBOX.adReadSec
+  return Math.min(INBOX.adReadSec, air) - TICK_SEC
+}
+
 function keepDeal(s: GameState, d: Deal, dt: number): void {
   const now = s.clock.sec
   const share = s.audience.share
@@ -379,8 +452,8 @@ function keepDeal(s: GameState, d: Deal, dt: number): void {
       // a moment after the click is in time. A face that is not happy while you talk loses the pay there and then.
       if (d.reading && s.senses.talkCredit > 0) {
         if (d.mustLookHappy && s.senses.expr !== 'happy') return settle(s, d, false)
-        d.progress = Math.min(1, d.progress + s.senses.talkCredit / INBOX.adReadSec)
-        if (d.progress >= 1) return settle(s, d, true)
+        d.progress = Math.min(1, d.progress + s.senses.talkCredit / readSec(MAIL_BY_ID[d.def]!))
+        if (d.progress >= 1 - 1e-9) return settle(s, d, true)
       }
       if (now > d.due) missDeal(s, d)
       return

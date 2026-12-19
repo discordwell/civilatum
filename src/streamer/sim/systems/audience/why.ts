@@ -1,0 +1,154 @@
+// Why chat's interest is falling, or held at day 1's floor, read off the audience system's own factors (play-first10:
+// a keys player typed a prompt with Gacha Gamblor idle on stream and lost 10-40 interest each time, and nothing on
+// screen said why or what to do; day 1 sat on its floor of 10 for five minutes with no word). Pure: the top bar words
+// it, a test or a bot reads it. Nothing here moves interest: S = content x talk x face x chat x two-track is index.ts's.
+import type { GameState } from '../../types'
+import { CHAT } from '../chat/tuning'
+import { windowOf } from '../desk/layout'
+import type { PaneId, Source } from '../desk/types'
+import { handsOnGame, talkShare } from '../senses'
+import {
+  AUDIENCE as T,
+  chatFactor,
+  engagement,
+  faceFactor,
+  floorOf,
+  interestRate,
+  interestTarget,
+  sourceValue,
+  talkFactor,
+} from '.'
+
+/**
+ * What holds the stream back most, as one thing the player can change:
+ * - idle: a game sits on stream worth less than an empty frame (Gacha Gamblor with no ball dropping, Overlock idle or
+ *   on autopilot). Nothing else counts until it goes: a stream's content under 0 takes its target to 0 whatever else.
+ * - empty: half the frame or more shows nothing worth watching.
+ * - quiet: the talk factor sits near its silent value.
+ * - bored: the face factor sits under a neutral face's (a bored face, or none).
+ * - better: another source would be clearly worth more on stream than what is on played by hand (by chat's own demand
+ *   edge), counting the talk the keys lose on the way there.
+ * - asks: chat's questions go unanswered.
+ */
+export type WhyKind = 'idle' | 'empty' | 'quiet' | 'bored' | 'better' | 'asks'
+
+/** Where the keys are: on the game the reason names, in a terminal, or elsewhere (chat, the inbox, another game). */
+export type Hands = 'game' | 'terminal' | 'other'
+
+export interface Why {
+  kind: WhyKind
+  /** idle: the idle game; better: the source worth more; else the source with most of the frame. */
+  source: Source
+  /** The source with most of the frame. */
+  main: Source
+  hands: Hands
+  /** idle Gacha Gamblor: the balance is under one ball's bet, so a press cannot drop one. */
+  broke: boolean
+  /** Day 1's floor holds interest here; without it the stream would fall further. Null when no floor holds it. */
+  floor: number | null
+}
+
+/** Interest falling at least this fast, points a second, reads as falling (the top bar's arrow shows from 0.05). */
+export const WHY_FALLING = 0.25
+
+/**
+ * With a line up, falling stops being a reason only once interest rises this fast, the top bar's up arrow
+ * (verify-day1-w3h-r2: a rate that dipped to -0.3/s and back while interest crept up 38 to 41 took "Questions go
+ * unanswered" off and on every 2-6 s).
+ */
+export const WHY_RISING = 0.05
+
+/**
+ * Interest under this, heading to under WHY_STUCK_TARGET, is stuck low even when it no longer falls (play-first10, A
+ * t277-289: Gacha Gamblor spun, T and = the whole time, and interest sat at 13-19 with nothing said).
+ */
+export const WHY_LOW = 25
+export const WHY_STUCK_TARGET = 35
+
+/** A factor this far under what a press makes it is a reason; nearer than this it is not worth a line. */
+const SHORT = 0.85
+
+/** What the games and the code are worth on stream played by hand now: Gacha Gamblor at a ball a second. */
+function worth(s: GameState, src: Source): number {
+  if (src !== 'gacha') return sourceValue(s, src)
+  const i = s.audience.inputs
+  const played = { ...i, gacha: { ...i.gacha, rate: 1, auto: false } }
+  return sourceValue({ ...s, audience: { ...s.audience, inputs: played } }, 'gacha')
+}
+
+/**
+ * The talk factor once the keys go to `src`: a player with no microphone talks by call-out (T) on a game or by a Say
+ * line from chat, and in a terminal his keys type, so keys moved into one take the talk to its silent value
+ * (verify-day1-w3h-r1: "Code would hold chat better" while Gacha Gamblor was spun and called out; following it, the
+ * code filling the stream and the keys in a terminal, took interest from 57 to 37 in a minute).
+ */
+function talkWith(s: GameState, src: Source): number {
+  const keysMove = src === 'terminal' && !s.desk.focus.startsWith('term:')
+  return keysMove && s.senses.config.mic === 'off' ? T.talkSilent : talkFactor(s)
+}
+
+const PANE_OF: Partial<Record<Source, PaneId>> = { gacha: 'gacha', overlock: 'overlock', roblox: 'roblox', terminal: 'term:1' }
+
+function mainSource(s: GameState): Source {
+  const sh = s.audience.share
+  return (Object.keys(sh) as Source[]).reduce((a, b) => (sh[b] > sh[a] ? b : a))
+}
+
+function handsFor(s: GameState, src: Source): Hands {
+  const f = s.desk.focus
+  if (f.startsWith('term:')) return 'terminal'
+  return handsOnGame(s) === src || (src === 'roblox' && f === 'roblox') ? 'game' : 'other'
+}
+
+/**
+ * Why interest is falling, held at a floor or stuck low now, live; null when it is not, or when nothing in reach would
+ * lift it (interest easing back down after a bump toward a target that is still good). `up`: a line is up now, so
+ * falling stays a reason until interest rises (WHY_RISING).
+ */
+export function interestWhy(s: GameState, up = false): Why | null {
+  if (s.clock.phase !== 'live' || s.clock.paused) return null
+  // Day 1's opening grace holds the needle where it opened whatever is on air, and the bar counts it down ("Chat
+  // waits"): nothing falls yet (verify-day1-w3h-r1: five reasons came and went while interest never moved).
+  if (s.clock.day === 1 && s.clock.sec < T.day1GraceSec) return null
+  const a = s.audience
+  const e = engagement(s)
+  const target = interestTarget(e.content * e.talk * e.face * e.chat * e.twoTrack)
+  const floor = floorOf(s)
+  const held = floor > 0 && a.interest <= floor + 0.5 && target < floor
+  const stuck = a.interest < WHY_LOW && target < WHY_STUCK_TARGET
+  if (!held && !stuck && interestRate(s) > (up ? WHY_RISING : -WHY_FALLING)) return null
+  const at = held ? floor : null
+  const sh = a.share
+  const main = mainSource(s)
+  const why = (kind: WhyKind, source: Source, broke = false): Why => ({
+    kind,
+    source,
+    main,
+    hands: handsFor(s, source),
+    broke,
+    floor: at,
+  })
+
+  // A game worth less than nothing on stream: the worst on air first.
+  const idle = (['gacha', 'overlock'] as const)
+    .filter((g) => sh[g] > 0 && sourceValue(s, g) < 0)
+    .sort((x, y) => sh[y] * sourceValue(s, y) - sh[x] * sourceValue(s, x))[0]
+  if (idle) return why('idle', idle, idle === 'gacha' && s.money.balance < s.gacha.bet)
+  if (sh.empty + sh.other >= 0.5) return why('empty', main)
+
+  // The factors a press changes, each against what pressing makes of it; the furthest short is the reason.
+  const talkTop = T.talkSilent + T.talkGain * T.talkCap
+  const faceTop = a.faceOnAir ? T.faceBase + T.faceHappy : T.faceHidden
+  const options: [WhyKind, Source, number][] = []
+  if (talkShare(s) < 0.25) options.push(['quiet', main, talkFactor(s) / talkTop])
+  options.push(['bored', main, faceFactor(s) / faceTop])
+  if (a.inputs.asksAnswered !== null && a.inputs.asksAnswered < 0.5) options.push(['asks', main, chatFactor(s) / (T.chatBase + T.chatGain)])
+  const sources = (Object.keys(PANE_OF) as Source[]).filter((x) => windowOf(s.desk, PANE_OF[x]!))
+  const best = sources.reduce<Source | null>((b, x) => (b === null || worth(s, x) > worth(s, b) ? x : b), null)
+  // What is on, with Gacha Gamblor spun by hand (Space is the fix for a machine running down), as it is talked over.
+  const played = (e.content + sh.gacha * Math.max(0, worth(s, 'gacha') - sourceValue(s, 'gacha'))) * e.talk
+  const there = best ? worth(s, best) * talkWith(s, best) : 0
+  if (best && best !== main && e.content > 0 && there > CHAT.demandEdge * played) options.push(['better', best, played / there])
+  const pick = options.filter((o) => o[2] < SHORT).sort((x, y) => x[2] - y[2])[0]
+  return pick ? why(pick[0], pick[1]) : null
+}

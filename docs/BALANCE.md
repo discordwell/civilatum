@@ -1621,6 +1621,51 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   player now asserts the interest on each seed and the fans on the pool's mean: one shout-out's raid brought the keys
   player 6,288 fans on seed 5's day 3, and the old per-seed check of fans failed on seeds 10 and 14 of the code before
   as well.
+- **Mail on a curve** (2026-12-19, `build-offers-w3i`). (user, 2026-12-19) "also offers do scale based on stream size.
+  nonlinearly, but they do scale." Mail paid in proportion to the viewers (`INBOX.payViewers`, above), the same for
+  each viewer at every size. A sponsor, payout, sale or token mail now pays its written sum times (viewers /
+  `INBOX.payViewers`)^`INBOX.payPower`, through 95,000 viewers at a power of 1.5, to three figures and never under
+  `INBOX.payMin` ($5) (`payAt` in `sim/systems/inbox/index.ts`; the viewers are `channelViewers`, as before). A small
+  stream gets small sums and a big one far more a viewer: 5.5 times as much a viewer at 370,000 viewers as at 12,000.
+  Every sum a mail names is the sum it pays. Measured in fans, at a power of 2 through 100,000, the curve cut the early
+  days' pay: the best published Early on 3 of seeds 7-11 (`sim/bot.test.ts` asks 4) and the average's forecast missed
+  by 2.1 days on the mean (`ui/bench/pace.season.test.ts` asks under 2). In viewers through 100,000, the average's
+  third night on seed 6 forecast day 25 for a run that published on day 13. Through 95,000 the best is Early on 4 of
+  seeds 7-11, as on the line, and the forecast misses by 1.4 days on the mean (1.4 on the line). The reference deal is
+  JUICER Energy's paid read ($6,000 written). Below, a channel held at each size for days 2 to 4
+  (`.drafts/streamer/notes/build-offers-w3i/sizeday.ts`, seeds 1101-1104, the keys, expert and average players; a
+  share is of that stream day's income):
+
+  | Fans | The read pays | Its share | Mail's share | Before: the read | Its share | Mail's share |
+  |---|---|---|---|---|---|---|
+  | 2,000 (the floor) | $17-32 | 1.4-2.0% | 10-21% | $100-133 | 4.8-9.1% | 20-42% |
+  | 10,000 | $187-362 | 3.2-4.5% | 8-13% | $458-750 | 6.1-12.4% | 13-25% |
+  | 40,000 | $1.8k-2.8k | 6.2-7.9% | 13-16% | $2.1k-2.9k | 6.0-10.0% | 13-19% |
+  | 120,000 | $10k-17k | 8.4-12.3% | 23-27% | $7.2k-9.6k | 5.2-8.1% | 14-17% |
+  | 250,000 | $37k-47k | 12.2-13.1% | 30-34% | $16k-18k | 5.9-7.0% | 15-18% |
+
+  At every size the day's mail paid less than the day's tokens: about half of them at 250,000 fans. Over a 20-day run
+  on seeds 1101-1108 (`streamer-season.ts` on `build-offers-w3i`'s finished code), mail's share of the run's income
+  went to 13-20% for the best (was 11-13%), 15-23% for the expert (12-16%), 15-24% for the keys player (13-18%), 19-28%
+  for the average one (17-25%), 20-26% for the careful one (16-20%), 19-27% for the weak streamer (27-33%) and 20-25%
+  for the one who never codes (9-13%). A day's mail paid that day's tokens on one building day of 462: a guest's day for
+  the careful player (seed 1106, day 9: $21,960 of mail, $16,937 of tokens, the guest's rush running every agent at
+  fast mode's speed for Regular's price). It did on a few finishing days, after the last point lands and the agents
+  stop (the best on 5 of 8; 4 before). The best's take-off is not carried by mail: 12-23% of its income on its last
+  three days, a mean of 18% (8-13% and 11% before). The paces hold: the best publishes on day 6 on 7 seeds of 8 (6
+  before), the expert on day 7 on all 8, the keys player on days 8 to 10 (8 and 9 before), the average on days 13 and
+  14 (12 to 14), the careful on days 12 to 15 (13 and 14) and the weak streamer on days 19 and 20, with one season lost
+  (days 18 to 20 and one lost before).
+- **The washed streamer** (2026-12-19, `build-offers-w3i`). (user, 2026-12-19) "this is more of an easter egg for
+  someone who intentionally fucks the game up". Three mails from a made-up brand, each once a run, in order, each for
+  a flat $250 off the curve. The first comes the morning a channel that once closed a stream with
+  `INBOX.washed.grownFans` (60,000) fans or more is down to `INBOX.washed.downShare` (a third) of that peak or less,
+  after `INBOX.washed.deadRun` (3) dead streams in a row; each next one after 3 more. Over 60 days on seeds 1101-1108
+  (`.drafts/streamer/notes/build-offers-w3i/washed.ts`, the clock's two endings set out of reach as the owner's "let's
+  not have a time limit or fail state" will), the weak, careful, average, keys, never-coding and silent players and a
+  brute-force one (the average player who never shops and never changes a lever) had no dead stream and no washed
+  mail. A player who grows the channel for 3, 4 or 6 days and then lets every stream die got all three on every seed,
+  from day 27 to 30 on this code and from day 9 to 12 with a dead-stream cost of a fifth of the fans.
 
 ### Balance tests
 

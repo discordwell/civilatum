@@ -1,13 +1,14 @@
 // The bench's panels around the harness: today's goal note, yesterday, the gauges of the strap in front of you and its
 // receipts, the binder of cards, and the rail with the layout to go live with, the terminals and other units' sections.
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
-import { DAY_RECEIPT, LEVER_TEXT, PACE_TEXT } from '../../content/screens'
-import { STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
+import { BOOST_TEXT, DAY_RECEIPT, LAYOUT_TEXT, LEVER_TEXT, PACE_TEXT, RUN_GOAL_TEXT } from '../../content/screens'
+import { AGENTS, STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import type { Gauges as GaugeReadout } from '../../sim/systems/agents/measure'
 import { TOTAL_POINTS } from '../../sim/systems/build'
+import { CLOCK } from '../../sim/systems/clock'
 import type { PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { Action, GameState } from '../../sim/types'
@@ -21,7 +22,17 @@ import { advice, capLine, idleGachaLines, leverLine, setupOf, termsLine, todayLi
 import type { Lever, Setup } from './levers'
 import { forecast, paceDayLine, paceWordText, seasonLine } from './pace'
 import type { BenchSection } from './sections'
-import { CARD_ORDER, cardStatus, goals, jobTime, showTerminals, terminalsLeftOut, terminalsTo } from './view'
+import {
+  BENCH_SWITCH_KEYS,
+  CARD_ORDER,
+  cardStatus,
+  goals,
+  jobTime,
+  layoutNow,
+  showTerminals,
+  terminalsLeftOut,
+  terminalsTo,
+} from './view'
 
 const pct = (points: number): string => `${Math.floor((100 * points) / TOTAL_POINTS)}%`
 const fillIn = (t: string, v: Record<string, string | number>): string =>
@@ -140,6 +151,21 @@ function LeverButton({ lever }: { lever: Lever }) {
   )
 }
 
+/**
+ * Day 1's bench, where the pace stands from day 2: what VIBESLOP is, the goal, the deadline and the score, once, before
+ * the first stream (play-first10: no new player could say how the run is scored).
+ */
+export function RunGoal({ s }: { s: GameState }) {
+  if (s.build.yesterday) return null
+  return (
+    <section className="bn-panel bn-goal" aria-label={RUN_GOAL_TEXT.title} data-goal>
+      <h2>{RUN_GOAL_TEXT.title}</h2>
+      <p>{RUN_GOAL_TEXT.what}</p>
+      <p>{fillIn(RUN_GOAL_TEXT.score, { early: CLOCK.earlyBy, last: CLOCK.lastDay })}</p>
+    </section>
+  )
+}
+
 /** Why the new run's first bench is not the run the player left: said once, where yesterday would be. */
 const refusedLine = (r: Refused): string => {
   if (r.reason === 'corrupt') return 'Your saved run could not be read. A new run starts here.'
@@ -153,16 +179,13 @@ export function Yesterday({ s }: { s: GameState }) {
   const b = s.build.yesterday
   if (!a || !m || !b) {
     const gone = refusedSave(s)
+    if (!gone) return null // day 1: the goal stands here instead (RunGoal)
     return (
       <section className="bn-panel bn-yday">
         <h2>Yesterday</h2>
-        {gone ? (
-          <p className="bn-refused" role="status">
-            {refusedLine(gone)}
-          </p>
-        ) : (
-          <p className="bn-dim">Day 1. Nothing to look back on yet.</p>
-        )}
+        <p className="bn-refused" role="status">
+          {refusedLine(gone)}
+        </p>
       </section>
     )
   }
@@ -205,6 +228,19 @@ interface Meter {
   value: string
   of: number // the harness's figure against raw's: 1 is raw
   better: 'more' | 'less'
+  tag?: { text: string; kind: 'on' | 'over' }
+}
+
+/**
+ * The new project's boost at the Cost gauge: on while a new project's points count AGENTS.greenfield times, over on the
+ * first bench after the stream that crossed the first build (yesterday began under it, its points now count once).
+ */
+export function boostTag(s: GameState): Meter['tag'] {
+  const fresh = newProject(s)
+  if (fresh) return { text: BOOST_TEXT.on.replace('{boost}', String(fresh.boost)), kind: 'on' }
+  if (s.clock.phase === 'bench' && s.build.yesterday?.tierFrom === 0)
+    return { text: BOOST_TEXT.over.replace('{boost}', String(AGENTS.greenfield)), kind: 'over' }
+  return undefined
 }
 
 /** A gauge's bar: raw sits at 40%, so a harness twice as much as raw fills 80%. */
@@ -246,7 +282,13 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
     )
   const meters: Meter[] = [
     { label: 'Speed', value: `${g.perSec.toFixed(1)} pts/s`, of: g.perSec / raw.perSec, better: 'more' },
-    { label: 'Cost', value: `$${g.costPerPoint.toFixed(2)} a point`, of: g.costPerPoint / raw.costPerPoint, better: 'less' },
+    {
+      label: 'Cost',
+      value: `$${g.costPerPoint.toFixed(2)} a point`,
+      of: g.costPerPoint / raw.costPerPoint,
+      better: 'less',
+      tag: boostTag(s),
+    },
     { label: 'Bugs', value: `${g.bugsPer1000.toFixed(1)} per 1k pts`, of: g.bugsPer1000 / raw.bugsPer1000, better: 'less' },
     {
       label: 'Hands',
@@ -267,7 +309,14 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
             <i style={{ width: `${100 * fill(m.of)}%` }} />
             <em style={{ left: '40%' }} title="Raw prompt" />
           </span>
-          <small>{m.of >= 0.995 && m.of <= 1.005 ? 'same as raw' : `${m.of.toFixed(1)}× raw`}</small>
+          <small>
+            {m.of >= 0.995 && m.of <= 1.005 ? 'same as raw' : `${m.of.toFixed(1)}× raw`}
+            {m.tag && (
+              <em className={`bn-boost ${m.tag.kind}`} data-boost={m.tag.kind}>
+                {m.tag.text}
+              </em>
+            )}
+          </small>
         </div>
       ))}
       <p className={`bn-job${need > cap ? ' warn' : ''}`}>
@@ -276,6 +325,11 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
           <span className="bn-new">
             {`New project: every point counts ${fresh.boost}× until ${TIERS[1]!.title}, ` +
               `${many(Math.ceil(fresh.left), 'point')} to go.`}
+          </span>
+        )}
+        {meters[1]!.tag?.kind === 'over' && (
+          <span className="bn-new over">
+            {BOOST_TEXT.ended.replace('{boost}', String(AGENTS.greenfield)).replace('{build}', TIERS[1]!.title)}
           </span>
         )}
       </p>
@@ -403,9 +457,19 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
   const terms = s.agents.terminals
   const idleTerm = [...terms].reverse().find((t) => !t.job && !t.auto)
   const idle = idleGachaLines(s)
+  const now = layoutNow(s)
+  // While more of the rail lies below its fold, its last line fades out there rather than being cut across
+  // (play-first10: the gear check's keys line and the shop's first title read as cut off).
+  const scroller = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  const fold = (): void => {
+    const b = scroller.current
+    if (b) setMore(b.scrollTop + b.clientHeight < b.scrollHeight - 2)
+  }
+  useEffect(fold)
   return (
     <aside className="bn-rail">
-      <div className="bn-rail-scroll">
+      <div className={`bn-rail-scroll${more ? ' more' : ''}`} ref={scroller} onScroll={fold}>
         {/* The layout and the terminals, together at the rail's top: the jump bar's first tab brings them back
             (play-w3f: after the Gear check or Shop tab they were out of view with no tab back). */}
         <div className="bn-rail-live" data-section={RAIL_TOP.name}>
@@ -415,7 +479,7 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
               {s.desk.presets.map((layout, i) => (
                 <button
                   key={i}
-                  className={`bn-layout${s.desk.lastPreset === i ? ' on' : ''}`}
+                  className={`bn-layout${now === i ? ' on' : ''}`}
                   onClick={() => pickOnBench(i as PresetSlot)}
                   disabled={!layout}
                 >
@@ -424,6 +488,7 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
                 </button>
               ))}
             </div>
+            {now === null && <p className="bn-layout-none">{LAYOUT_TEXT.none}</p>}
             {idle && (
               <p className="bn-idle-gacha" role="status">
                 {idle[0]} <b>{idle[1]}</b>
@@ -444,21 +509,22 @@ export function Rail({ s, sections }: { s: GameState; sections: readonly BenchSe
                   {n}
                 </button>
               ))}
+              {/* The keys' caps at their corners, as the layouts wear theirs (play-first10: no key said it). */}
               <button
                 className="bn-term-step less"
-                onClick={() => idleTerm && terms.length > 1 && act({ type: 'agents/close', term: idleTerm.id })}
+                onClick={() => openOnBench(terminalsTo(s, terms.length - 1))}
                 disabled={!idleTerm || terms.length <= 1}
                 aria-label="One terminal fewer"
               >
-                −
+                −<kbd className="sm-key">{BENCH_SWITCH_KEYS.fewer}</kbd>
               </button>
               <button
                 className="bn-term-step"
-                onClick={() => openOnBench([{ type: 'agents/open' }])}
+                onClick={() => openOnBench(terminalsTo(s, terms.length + 1))}
                 disabled={terms.length >= 4}
                 aria-label="Another terminal"
               >
-                +
+                +<kbd className="sm-key">{BENCH_SWITCH_KEYS.more}</kbd>
               </button>
             </div>
             <p className="bn-lever-line">{termsLine(s)}</p>

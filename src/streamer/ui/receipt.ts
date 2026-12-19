@@ -3,7 +3,7 @@
 // (play-w3d: the bench's Earned counted Gacha Gamblor's payouts and left out its bets, so it matched nothing).
 import { DAY_RECEIPT } from '../content/screens'
 import type { Receipts } from '../sim/systems/money/types'
-import { fmtMoney } from './format'
+import { fmtInt, fmtMoney } from './format'
 
 export interface ReceiptLine {
   label: string
@@ -37,7 +37,11 @@ export function dayReceipt(r: Receipts, day: number): DayReceipt {
   const L = DAY_RECEIPT.lines
   const all: ReceiptLine[] = [
     { label: L.subs, amount: r.income.subs },
-    { label: L.tips, amount: r.income.donations, note: r.donations > 0 ? `×${r.donations}` : undefined },
+    {
+      label: L.tips,
+      amount: r.income.donations,
+      note: r.donations > 0 ? DAY_RECEIPT.tipCount.replace('{n}', fmtInt(r.donations)) : undefined,
+    },
     { label: L.gifts, amount: r.income.gifts },
     { label: L.sponsors, amount: r.income.sponsors },
     { label: L.payouts, amount: r.income.payouts },

@@ -125,6 +125,14 @@ export const PUBLISH_TEXT = {
 } as const
 
 /**
+ * Under "Go live with" when the desk is in none of the layouts: going live keeps the desk as it is (play-first10: day 2
+ * opened on yesterday's hand-made desk while the bench lit layout 1).
+ */
+export const LAYOUT_TEXT = {
+  none: 'You go live with the desk as you left it. 1 to 4 picks a layout.',
+} as const
+
+/**
  * Under "Go live with" when the layout puts Gacha Gamblor on stream and the money cannot run it (play-w3f: a broke
  * player's Gacha layout went live idle, and nothing said money was why or that Overlock is free).
  */
@@ -132,6 +140,33 @@ export const IDLE_GACHA_TEXT = {
   ball: 'Gacha Gamblor needs {bet} a ball and you have {have}: on stream it would sit idle.',
   auto: 'Auto-Spin stops under {need} and you have {have}: Gacha Gamblor sits idle unless you drop the balls by hand.',
   overlock: 'Overlock is free: Alt+3 puts it on stream.',
+} as const
+
+// ---------- the run's goal (ui/bench/Panels.tsx RunGoal): day 1's bench, before the first Go live ----------
+
+/**
+ * What the run is, said once before the first stream (play-first10: at ten minutes none of three new players could say
+ * how the run is scored). The front card says who you are; this says what VIBESLOP is, the goal, the deadline and the
+ * score, true of build.publishable (every point in and every feature stamped), CLOCK.earlyBy, CLOCK.lastDay and the
+ * ending screen's score (the day and the clock time of publishing, ranked by the day).
+ */
+export const RUN_GOAL_TEXT = {
+  title: 'The goal',
+  what: 'VIBESLOP is the Roblox game you vibe code on stream. Build it, stamp every feature in a playtest, then Publish.',
+  score: 'Score: the day and hour you publish. Sooner is better: by day {early} is Early. The season ends after day {last}.',
+} as const
+
+// ---------- the new project's boost (ui/bench/Panels.tsx Gauges) ----------
+
+/**
+ * A new project's points count AGENTS.greenfield times until the first build (agents newProject). The Cost gauge says
+ * so while it holds and, on the first bench after it ended, that it is over (play-first10: day 2's price a point read
+ * three times day 1's with nothing said).
+ */
+export const BOOST_TEXT = {
+  on: '{boost}× boost',
+  over: '{boost}× boost over',
+  ended: "The new project's {boost}× ended at {build}: a point counts once now.",
 } as const
 
 // ---------- the pace (ui/bench/pace.ts): the bench, the summary and the top bar's meter ----------
@@ -153,6 +188,62 @@ export const PACE_TEXT = {
   past: 'Past the season',
   short: 'at this pace: day {day}', // the top bar's line under its build meter
   shortNever: 'at this pace: never',
+  next: '{left} points to {build}', // the same line on day 1, which has no pace yet
+  // The night summary of day 1: the forecast and, when it runs past the season, the lever the next bench names.
+  first: 'At this pace: day {day}. The season ends on day {last}.',
+  firstNever: 'Nothing built yet. The season ends on day {last}.',
+} as const
+
+// ---------- why interest falls (ui/live/WhyLine.tsx, from sim/systems/audience/why.ts) ----------
+
+/**
+ * One line under the top bar's interest needle while interest falls or day 1's floor holds it: why, in the audience
+ * system's terms, and what to press (play-first10: a keys player typing a prompt with Gacha Gamblor idle on stream lost
+ * 10-40 interest each time and nothing said why). Measured on day 1 and day 2 (notes/build-day1-w3h.md): over a 12 s
+ * prompt typed with Gacha Gamblor idle on stream interest fell 15-16; with the code filling the stream (Alt+Enter) 3-8;
+ * with the machine taken off air 18-19. So the line sends a typist to the code, not to taking the machine off.
+ */
+export const WHY_TEXT = {
+  typing: '{game} idle while you type',
+  typingQuiet: 'Nobody talks while you type',
+  idle: '{game} sits idle',
+  idleAway: '{game} sits idle on stream',
+  broke: 'No money for a ball',
+  empty: 'Nothing on stream',
+  quiet: 'Nobody is talking',
+  bored: 'Your face reads bored',
+  better: '{best} would hold chat better',
+  asks: 'Questions go unanswered',
+  floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest
+  fix: {
+    code: 'code on stream',
+    fill: 'fills the stream',
+    spin: 'drops a ball',
+    shoot: 'move and shoot',
+    free: 'Overlock is free',
+    play: 'play it',
+    gacha: 'Gacha Gamblor on',
+    callout: 'talks',
+    say: 'to talk',
+    speak: 'say something',
+    grin: 'grins',
+    bigFace: 'pull a big face',
+    show: 'on stream',
+    drive: 'after the drive', // a playtest the hands drive: it ends by itself, then a key to another window
+    answer: 'then 1 to 3',
+  },
+} as const
+
+/**
+ * A terminal that waits on the player, on the top bar with its key while it waits (play-first10: an ALLOW? sat behind
+ * another tab for minutes). The words follow the key: Alt and the terminal's number go to it, then what answers it.
+ */
+export const WAIT_TEXT = {
+  ask: 'Allow? 1 or 2',
+  steer: 'Wrong turn {left}s',
+  question: 'asks what next',
+  short: { ask: 'Allow?', steer: 'Steer', question: 'Asks' }, // on a bar with room for a key and one word
+  title: '{name} waits for you. {key} goes there.',
 } as const
 
 // ---------- the levers (ui/bench/levers.ts): a line at each control, and the advice under the pace ----------
@@ -224,15 +315,44 @@ export const CLIP_NAMES: Record<string, string> = {
   jackpot: 'Jackpot',
   legendary: 'Legendary',
   epic: 'Epic',
-  nearMiss: 'Near miss',
+  rare: 'Rare drop',
+  common: 'A drop',
+  'near miss': 'Near miss', // Gacha Gamblor's
+  nearMiss: 'Near miss', // a playtest's
+  broke: 'Broke',
   multikill: 'Multikill',
   headshot: 'Headshot',
   death: 'Died in Overlock',
   donation: 'Big tip',
   rainbow: 'Shout-out',
+  shoutout: 'Shout-out',
   tier: 'New build',
+  firstLook: 'First look',
+  fire: 'The build is fire',
+  slop: 'Slop on stream',
+  itsBack: "IT'S BACK",
+  gag: 'A bug on stream',
+  filed: 'Bug filed',
+  falseReport: 'False report',
+  trick: 'Trick',
+  crash: 'Crash',
+  goal: 'Goal',
+  emptyBaseplate: 'Empty baseplate',
   agent: 'Agent moment',
+  firstSwarm: 'First swarm',
+  firstConductor: 'First Conductor',
+  steer: 'Steered',
+  judge: 'The Judge',
+  explosion: 'It blew up',
+  sideQuest: 'Side quest',
   escapeOwner: 'How to escape my owner',
+  burnRecord: 'Burn record',
+  tierUp: 'New build',
+  mergeConflict: 'Merge conflict',
+  slam: 'Slam',
+  pause: 'PAUSE IT',
+  permission: 'Allow?',
+  agentCap: 'Agent cap',
   guests: 'A guest arrives',
   'two-track': 'HOW',
 }
@@ -253,6 +373,8 @@ export const DAY_RECEIPT = {
     scams: 'SCAMS',
     net: 'NET',
   },
+  // How many tips came, beside TIPS (play-first10: "TIPS ×20" read as twenty times the money).
+  tipCount: '({n})',
   footers: [
     'THANK YOU FOR SWARMING',
     'NO REFUNDS ON SLOP',
