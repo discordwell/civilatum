@@ -46,6 +46,24 @@ export const AUDIENCE = {
   gameWatched: 0.7,
   gameWearSec: 240,
   gameFloor: 0.5,
+  /**
+   * A build chat has not seen played yet is a first look: while it is playtested on stream it is worth at least this
+   * times its look novelty, which is fresh at each new build, held through its first laps and then worn over about a
+   * minute of playtesting it. So the first playtest of a build is worth watching (spun Gacha Gamblor is 1.1, fresh
+   * code 1.25) and the next ones much less, while a late build's own worth (1.95 at the end) stays above it.
+   * Regression (play-w3f): an early build was worth 0.15 on stream, the worst content on the desk, and the first
+   * build's toast invites the player to play it for chat's first look; a keys player's first playtests took interest
+   * from 70 to 26.
+   */
+  gameLook: 1.25,
+  gameLookWearSec: 60,
+  /**
+   * The first look is held whole for this many of the build's laps (builds ladder `seconds`) of playtesting it on
+   * stream, and wears after. Regression (verify-money-w3g-r1): it wore from the first second, so by hand a first
+   * playtest of Cone Rally (a 45 s lap) took interest from 77 to 44 while code on stream from the same moment held 77
+   * to 68: CAR GAME (1)'s 6 s run had hidden it. And it was worth 1.1, under fresh code's 1.25; now the same.
+   */
+  gameLookLaps: 1.5,
   gachaTop: 1.6, // gacha = 1.6 (1 - e^(-rate / 0.8)) (1 + 0.2 bet) (0.7 + 0.3 novelty) (auto ? 0.85 : 1)
   gachaRateScale: 0.8,
   gachaBetBonus: 0.2,

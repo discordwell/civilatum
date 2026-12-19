@@ -8,6 +8,8 @@ import { SOURCES, noSources, onAir } from '../desk'
 import type { Source } from '../desk/types'
 import { faceStats, holdFace, talkShare } from '../senses'
 import { AUDIENCE } from './tuning'
+import { buildOfTier } from '../../../builds'
+import type { Tier } from '../../../builds'
 import type { AudienceDay, AudienceInputs, MoodBand } from './types'
 
 export { AUDIENCE }
@@ -69,7 +71,7 @@ export const audienceSystem: System = {
       ent: 0,
       share: air.share,
       faceOnAir: air.faceOnAir,
-      novelty: { code: 1, game: 1, gacha: 1, overlock: 1 },
+      novelty: { code: 1, game: 1, look: 1, gacha: 1, overlock: 1 },
       codeOpen: 1,
       tier: 0,
       guestsWere: false,
@@ -235,6 +237,7 @@ function wear(s: GameState, dt: number): void {
   if (a.inputs.tier !== a.tier) {
     a.tier = a.inputs.tier
     n.game = 1
+    n.look = 1 + (T.gameLookLaps * buildOfTier(a.tier as Tier).seconds) / T.gameLookWearSec
   }
   if (a.guestsWere && !a.inputs.guests) n.code = Math.min(1, n.code + T.guestsLeaveCode)
   a.guestsWere = a.inputs.guests
@@ -243,6 +246,11 @@ function wear(s: GameState, dt: number): void {
   } else if (sh.terminal > 0) n.code *= Math.exp((-sh.terminal * dt) / T.codeWearSec)
   else if (n.code < a.codeOpen) n.code = Math.min(a.codeOpen, n.code + T.codeRecoverPerSec * dt)
   if (sh.roblox > 0) n.game = Math.max(T.gameFloor, n.game * Math.exp((-sh.roblox * dt) / T.gameWearSec))
+  // Above 1 the first look is held whole (the build's first laps) and wears by the second; below, as a novelty does.
+  if (sh.roblox > 0 && a.inputs.playtesting) {
+    const worn = (sh.roblox * dt) / T.gameLookWearSec
+    n.look = n.look > 1 ? Math.max(1, n.look - worn) : n.look * Math.exp(-worn)
+  }
   if (sh.gacha > 0) n.gacha = Math.max(T.gachaFloor, n.gacha * Math.exp((-sh.gacha * dt) / T.gachaWearSec))
   else n.gacha = Math.min(1, n.gacha + T.gachaRecoverPerSec * dt)
   if (sh.overlock > 0) n.overlock = Math.max(T.overlockFloor, n.overlock * Math.exp((-sh.overlock * dt) / T.overlockWearSec))
@@ -259,8 +267,11 @@ export function sourceValue(s: GameState, src: Source): number {
       const code = T.codeBase + T.codeFresh * n.code
       return i.guests ? Math.max(T.guestsCode, code) : code
     }
-    case 'roblox':
-      return (T.gameBase + T.gameBuilt * i.progress ** 2 * (i.playtesting ? 1 : T.gameWatched)) * (0.5 + 0.5 * n.game)
+    case 'roblox': {
+      const shown = T.gameBase + T.gameBuilt * i.progress ** 2 * (i.playtesting ? 1 : T.gameWatched)
+      const built = shown * (0.5 + 0.5 * n.game)
+      return i.playtesting ? Math.max(built, T.gameLook * Math.min(1, n.look)) : built
+    }
     case 'gacha': {
       if (i.gacha.rate < T.gachaIdleRate) return T.gachaIdle
       const spin = 1 - Math.exp(-i.gacha.rate / T.gachaRateScale)
@@ -412,4 +423,14 @@ export function engagement(s: GameState): { content: number; talk: number; face:
 export function dayAverages(d: AudienceDay): { interest: number; viewers: number } {
   const sec = Math.max(d.liveSec, 1e-9)
   return { interest: d.interestSec / sec, viewers: d.viewerSec / sec }
+}
+
+/**
+ * The channel's size in viewers, for what it is paid by the piece (mail's payouts and sponsors): those watching now
+ * while live, and off stream yesterday's average, so the morning's mail does not hang on how the last minute went.
+ */
+export function channelViewers(s: GameState): number {
+  const y = s.audience.yesterday
+  if (s.clock.phase === 'live' || !y || y.liveSec <= 0) return s.audience.viewers
+  return dayAverages(y).viewers
 }

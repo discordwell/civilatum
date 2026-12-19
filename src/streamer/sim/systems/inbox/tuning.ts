@@ -26,6 +26,14 @@ export const INBOX = {
   pulledDays: 2,
   /** The inbox in the stream box this long sends the "new sign-in" notice. */
   onAirNoticeSec: 3,
+  /**
+   * What mail pays scales with the channel it is paid to: a mail's sum as written (MailDef.amount) is what a channel of
+   * this many viewers gets, and a smaller or bigger one gets its share, to two figures. Regression (play-w3f): the
+   * fixed sums ($2,000 to $25,000 a mail) were more than half of a weak streamer's money and a rounding error for a
+   * strong one. Only pay scales: a scam takes what it says, and a fan's gift and a refund are what they are.
+   */
+  payViewers: 120_000,
+  payKinds: ['sponsor', 'payout', 'sale', 'tokens'] as readonly MailKind[],
   /** Tokens worth this much within one minute send the spend alert, and this much in the run the limit notice. */
   burnAlert: 70,
   spentAlert: 10_000,

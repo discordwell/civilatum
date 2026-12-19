@@ -103,6 +103,12 @@ stages. They come out of how each source is worth more or less to chat:
    when it drives itself, and fresh again at each new build. Publishing needs clean playtests, so the end of a run is
    playtesting on stream.
 
+Each new build is also a first look. Chat has not seen it played, so its first playtest on stream is worth watching
+however early the build is, about as much as fresh code. The first look holds through the build's first lap and a
+half of playtesting on stream, then wears off over about a minute, and an early build's next playtests are worth
+little. A late build is worth more than its first look, so
+late builds stay the best thing you can show. The bugs a playtest shows are moments chat reacts to.
+
 A guest event is the exception: while a guest is on call, code on stream is the best thing you can show.
 
 ### Chat's interest
@@ -140,16 +146,21 @@ Gacha Gamblor.
 (user, 2026-12-14) "For streamer mode you have a lot of money, like you are making a lot more money. ... But your money
 only lasts as long as you keep your audience's attention ..." A run starts with a balance, and it moves like this:
 
-- **In.** Subs and bits, a steady trickle with viewers and interest. Donations, which grow with interest squared, so a
-  hyped chat is rich. What a shout-out draws: gift subs, a donation, a raid, a hype train. Mail: Twitch payouts, sales,
-  sponsor deals. Gacha Gamblor's payouts.
+- **In.** Subs and bits, a steady trickle that grows with viewers and, more slowly, with interest. Donations, which
+  grow faster than interest, so a hyped chat is rich. What a shout-out draws: gift subs, a donation, a raid, a hype
+  train. Mail: Twitch payouts, sales, sponsor deals, each paid in proportion to the viewers it comes to. Gacha
+  Gamblor's payouts.
 - **Out.** Agents bill money for every worker-second they run. There are no tokens to buy ahead: xQc pays by the API.
   Fast mode works faster, costs more a second, and costs a little more a point. Gacha Gamblor's bets, the shop, and the
   link in a scam mail.
 - **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
 
 Money never goes below $0. A job starts only if the balance covers its first seconds, and a running job waits when the
-money runs out. Going broke never ends the run, because Overlock is free. When the layout the bench will go live with
+money runs out. A start the balance turns down says what it needs, what you have, and the cheapest change that would
+start it now (Regular mode, one agent); when nothing would, it says that Overlock is free, as a job put on hold for
+money does. Going broke never ends the
+run, because Overlock is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
+under PAID BY CREDIT, so its lines add up to NET. When the layout the bench will go live with
 puts Gacha Gamblor on stream and the money cannot drop a ball (or Claude Auto-Spin, owned and on, needs more than you
 have), "Go live with" says so, with the sums, and that Overlock is free.
 
@@ -301,12 +312,14 @@ mail turns down, such as a sponsor's before its reply is typed, shakes the reply
 reply first: 23 letters to go."). Once a reply is begun, Backspace edits it. With no mail open the list takes most of
 the window. The inbox opens off air over chat; once another window has the keys, it minimizes itself rather than hide
 chat, unless chat lies over it or it is on air, and Alt+9 brings it back where it was. Mail brings money (Twitch
-payouts, sales), token credit, sponsor deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." A
-sponsor's deal attaches a string. Some deals want an ad read: a click anywhere on the deal line starts it, and you talk
-the sponsor's line on stream for a few seconds, smiling if the deal says so; the line names the key that talks it from
-where your keys are (Alt+1 and type, Enter in the Say box, or T in a game). Others want a game kept on the frame for a
-stretch, or kept off it until midnight. The deal's tag sits just inside the frame's bottom edge and shows the game's
-share, and while it is short, the keys that meet it. A missed deal makes that sponsor quiet for a few days.
+payouts, sales), token credit, sponsor deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." What a
+mail pays scales with the channel: the sum it names is its written sum for 120,000 viewers, scaled to the viewers
+watching when it came (yesterday's average for the morning's mail). A scam takes what it says. A sponsor's deal
+attaches a string. Some deals want an ad read: a click anywhere on the deal line starts it, and you talk the sponsor's
+line on stream for a few seconds, smiling if the deal says so; the line names the key that talks it from where your
+keys are (Alt+1 and type, Enter in the Say box, or T in a game). Others want a game kept on the frame for a stretch, or
+kept off it until midnight. The deal's tag sits just inside the frame's bottom edge and shows the game's share, and
+while it is short, the keys that meet it. A missed deal makes that sponsor quiet for a few days.
 
 Every mail is due within a day. (user, 2026-12-15) "All emails have to be responded to within a day." A mail is due by
 the end of the stream day it arrives in. One that arrives in the stream's last minute, or overnight, is due by the end
@@ -318,13 +331,15 @@ the summary counts the mail that lapsed.
 
 **Guest events.** (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone
 is very interested in vibe coding while that event is active." The guest meter fills while you are live, faster the
-further VIBESLOP is behind the pace that publishes by the season's last day, and faster the longer code has been off
-stream. (user, 2026-12-15) "It's basically if you're playing the game and you're just dicking around and not finishing
-your game because you feel like you're being punished for it. It's sort of an incentive to take some time and just take
-advantage of it: go and make your own game." The meter shows on the frame's bottom edge once it is a quarter full, and
-chat talks about it as it fills. When it is full, the next guest emails you, but only early in a stream: by 4 PM on the
-clock, so that the email's answer and the visit fit before midnight. The meter's tooltip gives that time. A meter that
-fills later says the guest "writes next stream", and the email comes in the first seconds of the next stream.
+further VIBESLOP is behind the pace that publishes by the season's last day, faster the longer code has been off stream,
+and faster while a job waits for money. Every player meets the first guest by day 3, and a player on pace one about
+every third day after that. A player who is not coding meets them more often, about every second day. (user, 2026-12-15)
+"It's basically if you're playing the game and you're just dicking around and not finishing your game because you feel
+like you're being punished for it. It's sort of an incentive to take some time and just take advantage of it: go and
+make your own game." The meter shows on the frame's bottom edge once it is a quarter full, and chat talks about it as it
+fills. When it is full, the next guest emails you, but only early in a stream: by 4 PM on the clock, so that the email's
+answer and the visit fit before midnight. The meter's tooltip gives that time. A meter that fills later says the guest
+"writes next stream", and the email comes the moment the next stream starts.
 
 The email shows as a card over the window that has your keys. Accept with Alt+Y and turn it down with Alt+N, from any
 window, or answer it in the inbox. It has its own short clock, and turning it down or letting it run out drops the meter
@@ -333,10 +348,12 @@ the guest is on a call tile in the frame and in chat. The tile docks down the si
 When code reaches both sides, it docks along the frame's bottom edge and the windows there end above it, so the call
 never covers a terminal. There the line folds to the guest's words and one row, and the pointer anywhere on it opens the
 replies above it, across its width. Code on stream beats anything else and stops wearing, token credit
-arrives, more agents may run, and interest jumps. Their lines want answers: say their name or a word of the line, send
-the Say box's reply to them, press T while a game has your keys, or click a reply on the call tile. The reply the keys
-send wears their key on the tile: T in a game, ↵ in chat. A line left on read cuts the call short. Events never
-overlap, and the guests take turns, so nobody comes twice before everyone has come.
+arrives, every agent runs at fast mode's speed for the Regular price, every prompt lands as a full ramble's brief,
+more agents may run, and interest jumps. Their
+lines want answers: say their name or a word of the line, send the Say box's reply to them, press T while a game has
+your keys, or click a reply on the call tile. The reply the keys send wears their key on the tile: T in a game, ↵ in
+chat. A line left on read cuts the call short. Events never overlap, and the guests take turns, so nobody comes twice
+before everyone has come.
 
 | Guest | Who | The owner's words |
 |---|---|---|
@@ -728,7 +745,7 @@ each value says why it is what it is and which measurement set it.
 | `UPGRADES`, `MODS` | `sim/systems/upgrades/tuning.ts` | Auto-Spin, the worker cap's rungs, prompt caching. |
 | `BUILD` | `sim/systems/build/tuning.ts` | Feature opening, fixes that hold, the risk word, first looks. |
 | `TIERS`, `FEATURES`, `BUILDS` | `builds/ladder.ts` | The build points of each build, the features, each build's goal. |
-| `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, the late-mail window, ad reads, sponsors that go quiet. |
+| `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter, the lines, the call's lift. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
 | `KINDS`, `PRESETS`, `DEFAULT_FRAME` | `sim/systems/desk/tuning.ts` | Each pane's smallest size and the cells it needs on air, the four layouts, the start frame. |

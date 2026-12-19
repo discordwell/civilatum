@@ -1,7 +1,9 @@
 // Test kit for the sim's tests: streams played through createGame / dispatch / step with a scripted player. Scripts
 // dispatch actions, as a player would.
-import { TIERS } from '../builds'
+import { TIERS, buildOfTier } from '../builds'
+import type { Tier } from '../builds'
 import { createGame, dispatch, drainOutbox, step } from './core'
+import { AUDIENCE } from './systems/audience'
 import { landPoints, openFeatures } from './systems/build'
 import { deskProblems } from './systems/desk'
 import { UPGRADES, workerCap } from './systems/upgrades'
@@ -92,7 +94,10 @@ export function stateProblems(s: GameState): string[] {
   if (a.interest < 0 || a.interest > 100) out.push(`interest ${a.interest}`)
   if (a.viewers < 0 || a.fans < 0) out.push('negative viewers or fans')
   if (s.money.balance < 0 || s.money.credit < 0) out.push('negative money')
-  for (const [k, n] of Object.entries(a.novelty)) if (n < 0 || n > 1) out.push(`novelty.${k} ${n}`)
+  const lookTop = 1 + (AUDIENCE.gameLookLaps * buildOfTier(a.tier as Tier).seconds) / AUDIENCE.gameLookWearSec
+  for (const [k, n] of Object.entries(a.novelty)) {
+    if (n < 0 || n > (k === 'look' ? lookTop + 1e-9 : 1)) out.push(`novelty.${k} ${n}`)
+  }
   if (s.outbox.length > 300) out.push('outbox unbounded')
   if (a.moments.length > 50) out.push('moments unbounded')
   if (a.bursts.length > 20) out.push('viewer bursts unbounded')

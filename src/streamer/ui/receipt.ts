@@ -42,22 +42,23 @@ export function dayReceipt(r: Receipts, day: number): DayReceipt {
     { label: L.sponsors, amount: r.income.sponsors },
     { label: L.payouts, amount: r.income.payouts },
     { label: L.gacha, amount: r.income.gacha - r.spent.gacha },
-    { label: L.tokens, amount: -r.spent.tokens },
-    { label: L.credit, amount: 0, note: r.creditUsed > 0 ? fmtMoney(r.creditUsed) : undefined },
+    // TOKENS is the whole token bill and PAID BY CREDIT the part a guest's or a mail's credit paid, so every line the
+    // slip prints adds up to NET. Regression (verify-money-w3g-r1, -r2): TOKENS was the money part alone and the credit
+    // a bare figure in the same column, which read as income NET left out ($10,200 of credit, lines -$12,058, NET
+    // -$22,258).
+    { label: L.tokens, amount: -(r.spent.tokens + r.creditUsed) },
+    { label: L.credit, amount: r.creditUsed },
     { label: L.upgrades, amount: -r.spent.upgrades },
     { label: L.scams, amount: -(r.spent.scams ?? 0) },
   ]
-  // The lines add up to the net: what came in and went out is every change to the balance. Credit moves no money.
+  // The lines add up to the net: what came in and went out is every change to the balance.
   const net = r.closeBalance - r.openBalance
-  const money = all.filter((l) => l.label !== L.credit)
   const whole = wholeDollars(
-    money.map((l) => l.amount),
+    all.map((l) => l.amount),
     Math.round(net),
   )
-  money.forEach((l, i) => (l.amount = whole[i]!))
-  const shown = (l: ReceiptLine, i: number): boolean =>
-    i === 0 || l.amount !== 0 || (l.label === L.credit && l.note !== undefined)
-  const lines = all.filter(shown)
+  all.forEach((l, i) => (l.amount = whole[i]!))
+  const lines = all.filter((l, i) => i === 0 || l.amount !== 0)
   const footer = DAY_RECEIPT.footers[day % DAY_RECEIPT.footers.length]!
   return { lines, net, footer }
 }

@@ -14,6 +14,7 @@ import { bump, dropLift, fanBonusTonight, feedAudience, liftViewers, openMoment 
 import { chatEcho } from '../chat'
 import { CLOCK } from '../clock'
 import { giftCredit } from '../money'
+import { stalledForMoney } from '../agents/stall'
 import type { Via } from '../senses/types'
 import { GUESTS_TUNING } from './tuning'
 import type { GuestsDay, GuestsState, OpenLine } from './types'
@@ -61,8 +62,10 @@ export function behindPace(s: GameState): number {
 export const offStream = (s: GameState): number => clamp(s.guests.offSec / T.offFullSec, 0, 1)
 
 /** The meter's fill a live second, now. */
-export const meterRate = (s: GameState): number =>
-  T.fillPerSec + T.behindPerSec * behindPace(s) + T.offPerSec * offStream(s)
+export function meterRate(s: GameState): number {
+  const stalled = stalledForMoney(s) ? T.stalledPerSec : 0
+  return T.fillPerSec + T.behindPerSec * behindPace(s) + T.offPerSec * offStream(s) + stalled
+}
 
 /** The line a guest is waiting on an answer to, with its words. Chat draws it; the call tile shows it. */
 export function openLine(s: GameState): (OpenLine & { def: GuestLine }) | null {
@@ -84,6 +87,12 @@ const byeOf = (s: GameState, guest: GuestId): GuestSaid => {
   const bye = GUEST_PARTS[guest].bye
   return bye[(Math.max(1, s.guests.came[guest]) - 1) % bye.length]!
 }
+
+/**
+ * The guest's rush: while a guest is on call every agent runs at fast mode's speed, and fast mode costs no more than
+ * Regular. (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active."
+ */
+export const guestRush = (s: GameState): boolean => T.rush && s.guests.visit !== null
 
 /** Extra agents allowed to work while a guest is on call (economy.md: the swarm cap +8). */
 export const guestWorkers = (s: GameState): number => (s.guests.visit ? s.guests.workers : 0)
@@ -114,10 +123,12 @@ export const guestsSystem: System = {
     if (s.clock.day > 1) g.yesterday = g.today
     g.today = freshDay(g.meter)
   },
+  // A meter that filled too late yesterday sends its email as the stream starts.
   onGoLive(s) {
     const g = s.guests
     g.today = freshDay(g.meter)
     g.bye = null
+    if (g.invite === 'due') invite(s)
   },
   tick(s, dt) {
     const g = s.guests
@@ -127,12 +138,7 @@ export const guestsSystem: System = {
       fillMeter(s, meterRate(s) * dt)
       if (g.meter >= 100) g.invite = 'due'
     }
-    if (g.invite === 'due' && now <= CLOCK.liveSec - T.inviteFits && now >= T.inviteNextStreamSec) {
-      g.invite = 'sent'
-      g.asked[g.next]++
-      emit(s, { type: 'guests/invite', guest: g.next })
-      chatEcho(s, named(GUEST_EVENT_CHAT.invite, g.next), 3)
-    }
+    if (g.invite === 'due' && now <= CLOCK.liveSec - T.inviteFits) invite(s)
     if (g.visit) visitTick(s, dt)
   },
   handle(s, a) {
@@ -154,6 +160,15 @@ export const guestsSystem: System = {
   onDayEnd(s) {
     if (s.guests.visit) endVisit(s)
   },
+}
+
+/** The next guest's email goes out: the inbox delivers it. */
+function invite(s: GameState): void {
+  const g = s.guests
+  g.invite = 'sent'
+  g.asked[g.next]++
+  emit(s, { type: 'guests/invite', guest: g.next })
+  chatEcho(s, named(GUEST_EVENT_CHAT.invite, g.next), 3)
 }
 
 function fillMeter(s: GameState, points: number): void {

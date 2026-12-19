@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { PROFILES, makeBot, playDay } from '../../bot'
+import { CODE_STYLES, PROFILES, makeBot, playDay } from '../../bot'
+import { incomeRate } from '../money'
+import { CARRY_SEC, codeActions, makeCoder } from './bot'
 import { TIERS } from '../../../builds'
 import { act, capAt, goLive, newGame, playSec, playUntil } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
@@ -8,12 +10,14 @@ import { startVisit } from '../guests'
 import { fixtureState } from '../../fixtures'
 import {
   AGENTS,
+  BROKE_WAY_BACK,
   agentsWanted,
   cardNotes,
   compile,
   gauges,
   grant,
   greenfield,
+  harnessBurn,
   heldAgents,
   lockLabel,
   presetHarness,
@@ -412,7 +416,9 @@ describe('bugs', () => {
 
 describe('money', () => {
   // verify-project-w2-r1: the stall's line came twice, once as the error and once from the broke moment's script.
-  it('at $0 the terminal says it is broke once', () => {
+  // Regression (verify-money-w3g-r2 nit 8, by hand at go-live broke with jobs running, fix-money-w3g-r2): the hold
+  // line was all the screen said, and nothing on it pointed to Overlock, the free way back.
+  it('at $0 the terminal says it is broke once, and that Overlock is free', () => {
     const s = newGame(3)
     goLive(s)
     act(s, { type: 'agents/chip', term: 1, chip: 0 })
@@ -420,7 +426,9 @@ describe('money', () => {
     playSec(s, 4, (x) => void (x.money.balance = 0))
     const t = s.agents.terminals[0]!
     expect(t.job!.wait).toBe('money')
-    expect(t.lines.filter((l) => /balance \$0\.00/.test(l.text))).toHaveLength(1)
+    const broke = t.lines.filter((l) => /balance \$0\.00/.test(l.text))
+    expect(broke).toHaveLength(1)
+    expect(broke[0]!.text).toContain(BROKE_WAY_BACK)
   })
 
   // Regression (verify-economy-w3e-r1): a fast swarm the money refused said "API balance $0.00. The guys are staring
@@ -442,7 +450,7 @@ describe('money', () => {
       [(nine + nineRegular) / 2, `Regular mode starts it for ${usd(nineRegular)}.`, ` · Regular: ${usd(nineRegular)}`],
       [(nineRegular + raw) / 2, `One agent (RAW) starts for ${usd(raw)}.`, ` · RAW: ${usd(raw)}`],
       [(raw + rawRegular) / 2, `One agent (RAW) in Regular mode starts for ${usd(rawRegular)}.`, ` · RAW, Regular: ${usd(rawRegular)}`],
-      [rawRegular / 2, 'The guys are staring at you.', ''],
+      [rawRegular / 2, `The guys are staring at you. ${BROKE_WAY_BACK}`, ''],
     ]
     for (const [balance, then, foot] of tries) {
       s.money.balance = Math.round(balance)
@@ -463,6 +471,62 @@ describe('money', () => {
     s.money.balance = nineRegular + 10
     prompt(s)
     expect(t.job).not.toBeNull() // Regular mode, as it said
+  })
+
+  // Regression (verify-money-w3g-r1): during a guest's rush fast mode costs what Regular does, and a refused fast start
+  // said "Regular mode starts it for $119" for a start that Regular then refused again at $297.
+  it("during a guest's rush a refused start offers only a change that would start it", () => {
+    for (const harnessed of [false, true]) {
+      const s = newGame(3)
+      if (harnessed) equip(s, ['CRANK IT'], 16)
+      goLive(s)
+      act(s, { type: 'agents/fast', on: true })
+      startVisit(s, { guest: 'trq212', seconds: 180, credit: 0, interest: 0, workers: 8 })
+      const t = s.agents.terminals[0]!
+      for (const balance of [50, 150, 300, 600, 1_200, 2_400]) {
+        act(s, { type: 'agents/fast', on: true })
+        s.money.balance = balance
+        prompt(s)
+        if (t.job) {
+          t.job = null
+          continue
+        }
+        const line = t.lines.at(-1)!.text
+        const offer = /(Regular mode|One agent \(RAW\)|One agent \(RAW\) in Regular mode) starts (?:it )?for \$([\d,]+)\./
+        const m = offer.exec(line)
+        if (!m) continue
+        expect(Number(m[2]!.replace(/,/g, '')), line).toBeLessThanOrEqual(balance)
+        if (m[1] === 'Regular mode') {
+          act(s, { type: 'agents/fast', on: false })
+          prompt(s)
+          expect(t.job, `${line} (then Regular)`).not.toBeNull()
+          t.job = null
+        }
+      }
+      // The rush prices fast mode at Regular's rate, so Regular is never the cheaper way in.
+      s.money.balance = 150
+      act(s, { type: 'agents/fast', on: true })
+      prompt(s)
+      expect(t.lines.at(-1)!.text).not.toMatch(/Regular mode starts/)
+    }
+  })
+
+  // Regression (verify-money-w3g-r1): the event's gifts were all money and agents, so a keys player already in fast mode
+  // with agents to spare, its hands the limit, built less with a guest than without on 2 seeds of 8. A prompt sent while
+  // a guest is on call lands as a full ramble, whatever was typed.
+  it("a short prompt sent while a guest is on call lands as a full ramble's brief", () => {
+    const power = (rush: boolean): number => {
+      const s = newGame(3)
+      goLive(s)
+      s.money.balance = 50_000
+      if (rush) startVisit(s, { guest: 'trq212', seconds: 180, credit: 0, interest: 0, workers: 8 })
+      prompt(s, 1, 12)
+      const t = s.agents.terminals[0]!
+      expect(t.job, t.lines.at(-1)?.text).not.toBeNull()
+      return t.job!.power
+    }
+    expect(power(false)).toBeLessThan(1 + AGENTS.rambleBonus)
+    expect(power(true)).toBe(1 + AGENTS.rambleBonus)
   })
 
   it('a job needs 10 s of its burn to start; at $0 running jobs stall and resume when money comes back', () => {
@@ -626,5 +690,33 @@ describe('the bench gauges', () => {
     expect(sb.costPerPoint).toBeGreaterThan(1.4 * b.costPerPoint)
     expect(pb.bugsPer1000).toBeLessThan(0.6 * b.bugsPer1000)
     expect(psbtb.handsPer1000).toBeLessThan(0.4 * b.handsPer1000)
+  })
+})
+
+describe('the bot and fast mode', () => {
+  // Regression (verify-money-w3g-r2): with every terminal busy the bot still asked the money to carry one more job of
+  // its biggest harness before it went fast, so it sat in Regular with the money for its running jobs in hand, and the
+  // season's `held` column counted those seconds as money holding the build back.
+  it('goes fast when the money carries the jobs that run, with no terminal free for another', () => {
+    const s = newGame(3)
+    equip(s, ['COOK IT', 'CRANK IT'])
+    goLive(s)
+    act(s, { type: 'agents/open' })
+    s.money.balance = 1e6
+    prompt(s, 1)
+    prompt(s, 2)
+    playSec(s, 1)
+    expect(s.agents.terminals.every((t) => t.job && !t.job.wait)).toBe(true)
+    const over = (perSec: number): number => CARRY_SEC * Math.max(0, perSec - incomeRate(s))
+    const fastNow = s.agents.burn.perSec * AGENTS.fastCost
+    const another = Math.max(...s.agents.harnesses.map((h) => harnessBurn(s, h, true)))
+    // Enough for what runs, in fast mode; short of that and one more of its biggest harness.
+    s.money.balance = (over(fastNow) + over(fastNow + another)) / 2
+    s.money.credit = 0
+    const coder = makeCoder()
+    const style = { ...CODE_STYLES.keys, fast: true, big: true, thrift: CARRY_SEC }
+    const out = codeActions(s, coder, style, { rng: 5 }, false)
+    expect(out).toContainEqual({ type: 'agents/fast', on: true })
+    expect(coder.heldFast).toBe(false)
   })
 })

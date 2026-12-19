@@ -107,8 +107,13 @@ export interface MailDef {
   choices: MailChoice[]
 }
 
-/** Every placeholder the mails use, filled when a mail arrives. A test checks no other brace survives. */
-export const MAIL_VARS = ['day', 'build', 'viewers', 'spentYesterday', 'silentYesterday', 'inboxSec'] as const
+/**
+ * Every placeholder the mails use, filled when a mail arrives. A test checks no other brace survives. {pay} is the sum
+ * a sponsor, payout, sale or token mail pays: its `amount` is what a channel of INBOX.payViewers viewers is paid, and
+ * the inbox scales it to the channel the mail came to (play-w3f: fixed sums carried weak streamers and meant nothing
+ * to strong ones).
+ */
+export const MAIL_VARS = ['day', 'build', 'viewers', 'spentYesterday', 'silentYesterday', 'inboxSec', 'pay'] as const
 export type MailVar = (typeof MAIL_VARS)[number]
 
 const archive = (does = 'Nothing happens.'): MailChoice => ({ verb: 'archive', label: 'Archive', does, effects: [] })
@@ -118,6 +123,10 @@ const decoy = (reply: string): MailChoice => ({
 })
 const claim = (amount: number): MailChoice => ({
   verb: 'claim', label: 'Claim', does: `Money +$${amount.toLocaleString('en-US')}.`, effects: [{ do: 'money', amount }],
+})
+/** A claim of pay, which scales with the channel: its words name the sum {pay} (sim/systems/inbox INBOX.payKinds). */
+const claimPay = (amount: number): MailChoice => ({
+  verb: 'claim', label: 'Claim', does: 'Money +{pay}.', effects: [{ do: 'money', amount }],
 })
 const AD_SEC = 90 // stream.md section 12: an accepted ad read is due within 90 s (3 in-game hours)
 
@@ -152,8 +161,10 @@ export const GUESTS = Object.fromEntries(ROSTER.map((g): [string, GuestDef] => [
   Record<GuestId, GuestDef>
 >
 
-// (user, 2026-12-15) The email comes from the guest, and accepting starts their event at once.
-const GUEST_EVENT = { seconds: 180, credit: 15000, interest: 15, workers: 8 }
+// (user, 2026-12-15) The email comes from the guest, and accepting starts their event at once. The credit was $15,000
+// until the event brought the rush (guests GUESTS_TUNING.rush, build-money-w3g): fast mode at Regular's price makes a
+// credit go twice as far, and at $15,000 the players who meet the most guests published two days sooner.
+const GUEST_EVENT = { seconds: 180, credit: 10000, interest: 15, workers: 8 }
 
 /** A guest's email, one per guest on the roster: the meter brings the next guest's when it fills. */
 const inviteOf = (guest: GuestId): MailDef => ({
@@ -169,8 +180,8 @@ const inviteOf = (guest: GuestId): MailDef => ({
       // (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone is very
       // interested in vibe coding while that event is active."
       does: `The event starts now. For 180 s ${guest} is on call and in chat, code on stream beats anything else you `
-        + 'can show, $15,000 of token credit arrives, 8 more agents may work and interest jumps 15. Their lines need '
-        + 'answers.',
+        + 'can show, $10,000 of token credit arrives, every agent runs at fast speed for the Regular price, 8 more '
+        + 'agents may work and interest jumps 15. Their lines need answers.',
       effects: [{ do: 'guests', ...GUEST_EVENT }],
     },
     {
@@ -187,14 +198,14 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'juicer-energy', kind: 'sponsor', label: 'Sponsor', amount: 6000,
     from: { name: 'JUICER Energy', address: 'partners@juicer-energy.example' },
-    subject: 'Paid read: 5 seconds, $6,000',
+    subject: 'Paid read: 5 seconds, {pay}',
     body: 'Hey xQc! Read our line on stream in the next 90 seconds. High energy, please. Tired energy is a different '
       + 'brand.',
     slogan: 'JUICER Energy. Juiced up. Locked in.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'kk send it. juiced up locked in',
-        does: 'An ad read is due within 90 s. Reading the line on stream pays $6,000. Missing it pays nothing.',
+        does: 'An ad read is due within 90 s. Reading the line on stream pays {pay}. Missing it pays nothing.',
         effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 6000 }],
       },
       archive(),
@@ -203,13 +214,13 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'throne-seat', kind: 'sponsor', label: 'Sponsor', amount: 5000,
     from: { name: 'ThroneSeat Chairs', address: 'deals@throneseat.example' },
-    subject: 'Overlay deal: $5,000 for 60 seconds',
+    subject: 'Overlay deal: {pay} for 60 seconds',
     body: 'Keep Gacha Gamblor on stream with our chair in the corner for 60 seconds. Half the box or more. Sit however '
       + 'you want.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'deal. chair in the corner. chair is fine',
-        does: 'Within 2 minutes, keep Gacha Gamblor at half the stream box or more for 60 s in a row: pays $5,000.',
+        does: 'Within 2 minutes, keep Gacha Gamblor at half the stream box or more for 60 s in a row: pays {pay}.',
         effects: [{ do: 'onAir', source: 'gacha', share: 0.5, seconds: 60, withinSec: 120, pays: 5000 }],
       },
       archive(),
@@ -226,7 +237,7 @@ export const MAILS: readonly MailDef[] = [
       {
         // He prompted by foot pedal on 2026-12-13 ("I can push my toe into the machine", prompts.md 4.32).
         verb: 'respond', label: 'Accept', reply: 'my toe is ready. send the pedal',
-        does: 'An ad read is due within 90 s. Reading it on stream pays $4,000.',
+        does: 'An ad read is due within 90 s. Reading it on stream pays {pay}.',
         effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 4000 }],
       },
       archive(),
@@ -235,14 +246,14 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'ghost-tunnel', kind: 'sponsor', label: 'Sponsor', amount: 5500,
     from: { name: 'GhostTunnel VPN', address: 'creators@ghosttunnel.example' },
-    subject: 'Sponsored read: $5,500',
+    subject: 'Sponsored read: {pay}',
     body: 'One short line, read on stream within 90 seconds. Your viewers will understand. Their attention spans are '
       + 'shorter than the line.',
     slogan: 'GhostTunnel. Browse like nobody is watching.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'nobody is watching. except chat. sure',
-        does: 'An ad read is due within 90 s. Reading it on stream pays $5,500.',
+        does: 'An ad read is due within 90 s. Reading it on stream pays {pay}.',
         effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 5500 }],
       },
       archive(),
@@ -251,12 +262,12 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'hypergrip', kind: 'sponsor', label: 'Sponsor', amount: 4500,
     from: { name: 'HyperGrip Mice', address: 'aim@hypergrip.example' },
-    subject: 'Aim sponsor: play Overlock, $4,500',
+    subject: 'Aim sponsor: play Overlock, {pay}',
     body: 'Play Overlock on stream for 60 seconds with our crosshair on. Half the box or more. Please hit something.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'i hit everything. watch',
-        does: 'Within 2 minutes, keep Overlock at half the stream box or more for 60 s in a row: pays $4,500.',
+        does: 'Within 2 minutes, keep Overlock at half the stream box or more for 60 s in a row: pays {pay}.',
         effects: [{ do: 'onAir', source: 'overlock', share: 0.5, seconds: 60, withinSec: 120, pays: 4500 }],
       },
       archive(),
@@ -265,13 +276,13 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'gridfall-exclusive', kind: 'sponsor', label: 'Sponsor', amount: 8000, minDay: 2,
     from: { name: 'Gridfall', address: 'bd@gridfall.example' },
-    subject: 'Exclusive: no Overlock today, $8,000',
-    body: 'We make a shooter too. Keep Overlock off your stream until midnight and $8,000 is yours. Gridfall comes out '
+    subject: 'Exclusive: no Overlock today, {pay}',
+    body: 'We make a shooter too. Keep Overlock off your stream until midnight and {pay} is yours. Gridfall comes out '
       + 'soon. Ish.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'fine. no fucking overlock. i have gacha',
-        does: 'Pays $8,000 at midnight if Overlock never shows in the stream box again today. The free game that '
+        does: 'Pays {pay} at midnight if Overlock never shows in the stream box again today. The free game that '
           + 'brings you back from broke is gone until then.',
         effects: [{ do: 'offAir', source: 'overlock', pays: 8000 }],
       },
@@ -281,7 +292,7 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'cratecoin', kind: 'sponsor', label: 'Sponsor', amount: 14000, minDay: 3, sketchy: true,
     from: { name: 'CrateCoin Foundation', address: 'moon@cratecoin-official.example' },
-    subject: 'PARTNERSHIP $14,000 guarenteed!!',
+    subject: 'PARTNERSHIP {pay} guarenteed!!',
     body: 'Read our coin on stream! Guarenteed 40x returns for your viewers, garanteed. We pay double what others pay. '
       + 'Legal team: yes.',
     slogan: 'CrateCoin. Number go up. Guaranteed.',
@@ -289,7 +300,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'double money. chat relax',
-        does: 'An ad read due within 90 s pays $14,000, twice a normal read. Starting it costs 12 interest at once '
+        does: 'An ad read due within 90 s pays {pay}, twice a normal read. Starting it costs 12 interest at once '
           + 'and chat spams SCAM.',
         effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 14000, interestOnRead: -12 }],
       },
@@ -299,13 +310,13 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'keykrush', kind: 'sponsor', label: 'Sponsor', amount: 6000,
     from: { name: 'KeyKrush Keyboards', address: 'clack@keykrush.example' },
-    subject: 'Show your typing: $6,000',
+    subject: 'Show your typing: {pay}',
     body: 'Put a terminal on stream for 45 seconds, half the box or more, while you type. Our switches do the rest. '
       + 'They are very loud.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'chat gets to watch me type. lucky chat',
-        does: 'Within 2 minutes, keep a terminal at half the stream box or more for 45 s in a row: pays $6,000. Cheap '
+        does: 'Within 2 minutes, keep a terminal at half the stream box or more for 45 s in a row: pays {pay}. Cheap '
           + 'on day 1, when code is fun to watch; costly in the middle of the run, when it bores chat.',
         effects: [{ do: 'onAir', source: 'terminal', share: 0.5, seconds: 45, withinSec: 120, pays: 6000 }],
       },
@@ -315,7 +326,7 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'mealprompt', kind: 'sponsor', label: 'Sponsor', amount: 3500,
     from: { name: 'MealPrompt', address: 'eat@mealprompt.example' },
-    subject: 'Dinner sponsor: one read, $3,500',
+    subject: 'Dinner sponsor: one read, {pay}',
     body: 'Meals that cook themselves, for a man whose agents cook everything else. Read our line on stream within 90 '
       + 'seconds.',
     // "make no mistakes": his sign-off on day 1 prompts (prompts.md 2.1).
@@ -323,7 +334,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'claude cooks. dinner cooks. send it',
-        does: 'An ad read is due within 90 s. Reading it on stream pays $3,500.',
+        does: 'An ad read is due within 90 s. Reading it on stream pays {pay}.',
         effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 3500 }],
       },
       archive(),
@@ -332,13 +343,13 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'gamblor-high-roller', kind: 'sponsor', label: 'Sponsor', amount: 7000, minDay: 3, minFans: 50000,
     from: { name: 'Gacha Gamblor Publishing', address: 'promo@gachagamblor.example' },
-    subject: 'High roller promo: $7,000',
+    subject: 'High roller promo: {pay}',
     body: 'Run Gacha Gamblor at the $100 bet on stream for 30 seconds. We cover the promo. We do not cover the balls.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'big bet. chat. BIG BET',
         does: 'Within 2 minutes, keep Gacha Gamblor at half the box or more for 30 s at the $100 bet or higher: pays '
-          + '$7,000. The balls you drop are still yours to pay for.',
+          + '{pay}. The balls you drop are still yours to pay for.',
         effects: [{ do: 'onAir', source: 'gacha', share: 0.5, seconds: 30, withinSec: 120, pays: 7000, betLevel: 1 }],
       },
       archive(),
@@ -347,14 +358,14 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'flexframe', kind: 'sponsor', label: 'Sponsor', amount: 6500,
     from: { name: 'FlexFrame Desks', address: 'stand@flexframe.example' },
-    subject: 'Read it smiling: $6,500',
+    subject: 'Read it smiling: {pay}',
     body: 'Our desks make people happier. Prove it: read our line within 90 seconds and look happy the whole time. No '
       + 'smile, no money.',
     slogan: 'FlexFrame. Stand up for yourself.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'im always happy. watch my face',
-        does: 'An ad read is due within 90 s. It pays $6,500 only if the face reads happy for the whole read (camera, '
+        does: 'An ad read is due within 90 s. It pays {pay} only if the face reads happy for the whole read (camera, '
           + 'or the = key).',
         effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 6500, mustLookHappy: true }],
       },
@@ -364,14 +375,14 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'saplings', kind: 'sponsor', label: 'Sponsor', amount: 3000, minTier: 2,
     from: { name: 'Saplings for Swarms', address: 'grow@saplings.example' },
-    subject: 'One swarm, one tree: $3,000',
+    subject: 'One swarm, one tree: {pay}',
     body: 'Somewhere a pond gets a little lower every time you swarm. Read our line within 90 seconds and we plant a '
       + 'tree.',
     slogan: 'Saplings for Swarms. One swarm, one tree.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'SWARM IT. plant the tree',
-        does: 'An ad read is due within 90 s. Reading it on stream pays $3,000.',
+        does: 'An ad read is due within 90 s. Reading it on stream pays {pay}.',
         effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 3000 }],
       },
       archive(),
@@ -380,13 +391,13 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'promptpal', kind: 'sponsor', label: 'Sponsor', amount: 4000, minDay: 2,
     from: { name: 'PromptPal', address: 'nice@promptpal.example' },
-    subject: 'Read: say it nicer, $4,000',
+    subject: 'Read: say it nicer, {pay}',
     body: 'Our app rewrites angry prompts into polite ones. Our lawyers asked us to sponsor you specifically.',
     slogan: 'PromptPal. Say it nicer. Ship it faster.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'i am nice. I SAID I AM NICE',
-        does: 'An ad read is due within 90 s. Reading it on stream pays $4,000.',
+        does: 'An ad read is due within 90 s. Reading it on stream pays {pay}.',
         effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 4000 }],
       },
       archive(),
@@ -396,13 +407,13 @@ export const MAILS: readonly MailDef[] = [
     // The look proposal's example toast is "Sponsor offer: $25,000" (look.md section 14).
     id: 'titanbox', kind: 'sponsor', label: 'Sponsor', amount: 25000, minDay: 5,
     from: { name: 'TitanBox PCs', address: 'flagship@titanbox.example' },
-    subject: 'Sponsor offer: $25,000',
+    subject: 'Sponsor offer: {pay}',
     body: 'Run Gacha Gamblor on stream with our logo for two and a half minutes. Our PC can take it. Can your wallet?',
     choices: [
       {
         // His PC "let out an actual scream" during a swarm (research/chat.md, VOD Remembers 3:59).
         verb: 'respond', label: 'Accept', reply: 'my pc screamed once. it can take it',
-        does: 'Within 3 minutes, keep Gacha Gamblor at half the box or more for 150 s in a row: pays $25,000. That '
+        does: 'Within 3 minutes, keep Gacha Gamblor at half the box or more for 150 s in a row: pays {pay}. That '
           + 'many balls is not free, and Gacha wears thin in that time.',
         effects: [{ do: 'onAir', source: 'gacha', share: 0.5, seconds: 150, withinSec: 180, pays: 25000 }],
       },
@@ -416,9 +427,9 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'twitch-payout', kind: 'payout', label: 'Money', amount: 3200,
     from: { name: 'Twitch Payouts', address: 'payouts@twitch.example' },
-    subject: 'Your payout is ready: $3,200',
+    subject: 'Your payout is ready: {pay}',
     body: 'Subs, bits and ads for the period. Claim it before you spend it on swarms.',
-    choices: [claim(3200)],
+    choices: [claimPay(3200)],
   },
   {
     id: 'milestone-bonus', kind: 'payout', label: 'Money', amount: 5000, trigger: 'tierUp', minTier: 2, dueSec: 60,
@@ -428,7 +439,7 @@ export const MAILS: readonly MailDef[] = [
     choices: [
       {
         verb: 'claim', label: 'Claim',
-        does: 'Money +$5,000, if claimed within 60 s of arriving. After that it is gone.',
+        does: 'Money +{pay}, if claimed within 60 s of arriving. After that it is gone.',
         effects: [{ do: 'money', amount: 5000 }],
       },
     ],
@@ -437,23 +448,23 @@ export const MAILS: readonly MailDef[] = [
     // "repopulate the sweatshop": his line from the 4.06M-view clip (prompts.md 1.6).
     id: 'clip-royalties', kind: 'payout', label: 'Money', amount: 2100,
     from: { name: 'Twitch Clips', address: 'clips@twitch.example' },
-    subject: 'Your clips earned $2,100',
+    subject: 'Your clips earned {pay}',
     body: 'Top clip: "repopulate the sweatshop". 4 million views. You get a share. The clipper got a bigger share.',
-    choices: [claim(2100)],
+    choices: [claimPay(2100)],
   },
   {
     id: 'vod-payout', kind: 'payout', label: 'Money', amount: 1800,
     from: { name: 'Twitch Highlights', address: 'highlights@twitch.example' },
-    subject: 'Highlights payout: $1,800',
+    subject: 'Highlights payout: {pay}',
     body: 'Your 9-hour stream became a 24-minute video. It did better than the stream.',
-    choices: [claim(1800)],
+    choices: [claimPay(1800)],
   },
   {
     id: 'gift-sub-bonus', kind: 'payout', label: 'Money', amount: 2600, minDay: 2,
     from: { name: 'Twitch Payouts', address: 'payouts@twitch.example' },
-    subject: 'Gift sub bonus: $2,600',
-    body: 'Chat gifted 520 subs yesterday. Most went to people who only ever type FASTER.',
-    choices: [claim(2600)],
+    subject: 'Gift sub bonus: {pay}',
+    body: 'Chat gifted a pile of subs yesterday. Most went to people who only ever type FASTER. This is your cut.',
+    choices: [claimPay(2600)],
   },
 
   // ---------- sales: money for something sold besides the stream, claim with one click ----------
@@ -463,28 +474,28 @@ export const MAILS: readonly MailDef[] = [
     from: { name: 'Merch Desk', address: 'orders@merchdesk.example' },
     subject: 'VIBESLOP hoodies sold out',
     body: 'The VIBESLOP hoodie sold out in 9 minutes. The back says MAKE NO MISTAKES. The sleeve has two typos.',
-    choices: [claim(7500)],
+    choices: [claimPay(7500)],
   },
   {
     // Trail West is the tier 4 build; Grandma rides along (design/builds.md section 2.2).
     id: 'early-access-tips', kind: 'sale', label: 'Money', amount: 4000, minTier: 4,
     from: { name: 'Early Access Tips', address: 'tips@earlyaccess.example' },
     subject: 'People played Trail West and tipped',
-    body: '$4,000 in tips from the early access build. One tip says "grandma is on the roof again". It is a five-star '
+    body: '{pay} in tips from the early access build. One tip says "grandma is on the roof again". It is a five-star '
       + 'tip.',
-    choices: [claim(4000)],
+    choices: [claimPay(4000)],
   },
 
   // ---------- tokens: promotional credit, spent before money, gone at midnight ----------
   {
     id: 'claude-creator-credit', kind: 'tokens', label: 'Tokens', amount: 2000,
     from: { name: 'Claude', address: 'creators@claude.example' },
-    subject: 'Creator credit: $2,000 in API tokens',
+    subject: 'Creator credit: {pay} in API tokens',
     body: 'For people who build on stream. The credit is spent before your card and runs out at midnight. Please spend '
       + 'it on the game.',
     choices: [
       {
-        verb: 'claim', label: 'Claim', does: 'Token credit +$2,000 for today. Agents spend it before money.',
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today. Agents spend it before money.',
         effects: [{ do: 'credit', amount: 2000 }],
       },
     ],
@@ -493,12 +504,12 @@ export const MAILS: readonly MailDef[] = [
     // "I'll check how to answer that": Astra, asked something simple (prompts.md 5.14).
     id: 'codex-starter', kind: 'tokens', label: 'Tokens', amount: 1500, minDay: 2,
     from: { name: 'OpenAI', address: 'codex@openai.example' },
-    subject: 'Codex starter credits: $1,500',
+    subject: 'Codex starter credits: {pay}',
     body: 'Here are some credits to try Codex. Astra is very excited. It will tell you how excited once it checks how '
       + 'to answer that.',
     choices: [
       {
-        verb: 'claim', label: 'Claim', does: 'Token credit +$1,500 for today. Agents spend it before money.',
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today. Agents spend it before money.',
         effects: [{ do: 'credit', amount: 1500 }],
       },
     ],
@@ -523,11 +534,11 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'expiring-credit', kind: 'tokens', label: 'Tokens', amount: 500, minDay: 2,
     from: { name: 'Claude', address: 'credits@claude.example' },
-    subject: '$500 credit expires at midnight',
+    subject: '{pay} credit expires at midnight',
     body: 'Use it or lose it. It was always going to be midnight.',
     choices: [
       {
-        verb: 'claim', label: 'Claim', does: 'Token credit +$500 for today.',
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today.',
         effects: [{ do: 'credit', amount: 500 }],
       },
     ],
@@ -542,7 +553,7 @@ export const MAILS: readonly MailDef[] = [
     body: 'Your credits reserve was topped up during the call. The number is 2,500,000. The unit is a mystery.',
     choices: [
       {
-        verb: 'claim', label: 'Claim', does: 'Token credit +$2,500 for the rest of today.',
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for the rest of today.',
         effects: [{ do: 'credit', amount: 2500 }],
       },
       // "it was supposed to be like 100K total. 2.5 mil": xQc, verbatim as quoted by @dummerspast39 (prompts.md 4.13).

@@ -7,7 +7,7 @@ import { pickWeighted, randInt, randRange } from '../../rng'
 import type { Dice } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
-import { AUDIENCE, bump, feedAudience, openMoment } from '../audience'
+import { AUDIENCE, bump, channelViewers, feedAudience, openMoment } from '../audience'
 import { CHAT } from '../chat'
 import { CLOCK } from '../clock'
 import { setMeter, startVisit } from '../guests'
@@ -217,7 +217,23 @@ function deliverTriggered(s: GameState, trigger: MailTrigger, at: number, guest?
   deliver(s, def.id, at)
 }
 
-function varsNow(s: GameState): MailVars {
+/** A sum to two figures, and never under $100: what a mail written for INBOX.payViewers pays this channel. */
+function payFor(s: GameState, amount: number): number {
+  const raw = (amount * channelViewers(s)) / INBOX.payViewers
+  const step = 10 ** Math.max(2, Math.floor(Math.log10(Math.max(raw, 1))) - 1)
+  return Math.max(100, Math.round(raw / step) * step)
+}
+
+/** Whether a mail's sums scale with the channel (INBOX.payKinds). */
+const scales = (d: MailDef): boolean => d.amount !== undefined && INBOX.payKinds.includes(d.kind)
+
+/** What a sum a mail's choice names pays, for this mail: its amount as the channel was when the mail came. */
+const paid = (m: Mail, sum: number): number => {
+  const d = MAIL_BY_ID[m.def]!
+  return scales(d) && sum === d.amount ? m.vars.pay : sum
+}
+
+function varsNow(s: GameState, d: MailDef): MailVars {
   const y = s.money.yesterday
   return {
     day: s.clock.day,
@@ -226,6 +242,7 @@ function varsNow(s: GameState): MailVars {
     spentYesterday: y ? Math.round(y.spent.tokens + y.creditUsed) : 0,
     silentYesterday: Math.round(s.senses.today.longestSilentSec), // read at dawn: yesterday's stream
     inboxSec: Math.round(s.inbox.onAirSec),
+    pay: d.amount === undefined ? 0 : scales(d) ? payFor(s, d.amount) : d.amount,
   }
 }
 
@@ -242,7 +259,7 @@ export function deliver(s: GameState, def: string, at: number): void {
     at,
     state: 'unread',
     due: dueOf(s, at, d.dueSec),
-    vars: varsNow(s),
+    vars: varsNow(s, d),
     chose: null,
     typed: 0,
   }
@@ -250,7 +267,7 @@ export function deliver(s: GameState, def: string, at: number): void {
   box.sent[def] = (box.sent[def] ?? 0) + 1
   box.today.arrived++
   trim(s)
-  const amount = d.amount !== undefined ? { amount: d.amount } : {}
+  const amount = d.amount !== undefined ? { amount: m.vars.pay } : {}
   emit(s, { type: 'inbox/arrived', id: m.id, def, kind: d.kind, ...amount })
 }
 
@@ -307,8 +324,9 @@ function apply(s: GameState, m: Mail, e: MailEffect): void {
   switch (e.do) {
     case 'money':
       if (e.amount > 0) {
-        earn(s, e.amount, m.kind === 'sponsor' ? 'sponsors' : 'payouts')
-        box.today.paid += e.amount
+        const pay = paid(m, e.amount)
+        earn(s, pay, m.kind === 'sponsor' ? 'sponsors' : 'payouts')
+        box.today.paid += pay
       } else {
         const lost = Math.min(s.money.balance, -e.amount)
         if (lost > 0) charge(s, lost, 'scams')
@@ -317,26 +335,26 @@ function apply(s: GameState, m: Mail, e: MailEffect): void {
       }
       return
     case 'credit':
-      giftCredit(s, e.amount)
-      box.today.credit += e.amount
+      giftCredit(s, paid(m, e.amount))
+      box.today.credit += paid(m, e.amount)
       return
     case 'interest':
       bump(s, e.amount)
       return
     case 'adRead':
       box.deals.push({
-        ...base, kind: 'adRead', pays: e.pays, due: now + e.withinSec, reading: false, progress: 0,
+        ...base, kind: 'adRead', pays: paid(m, e.pays), due: now + e.withinSec, reading: false, progress: 0,
         interestOnRead: e.interestOnRead ?? 0, mustLookHappy: e.mustLookHappy ?? false,
       })
       return
     case 'onAir':
       box.deals.push({
-        ...base, kind: 'onAir', pays: e.pays, source: e.source, share: e.share, seconds: e.seconds,
+        ...base, kind: 'onAir', pays: paid(m, e.pays), source: e.source, share: e.share, seconds: e.seconds,
         betLevel: e.betLevel ?? 0, startBy: now + e.withinSec, run: 0,
       })
       return
     case 'offAir':
-      box.deals.push({ ...base, kind: 'offAir', pays: e.pays, source: e.source, broken: false })
+      box.deals.push({ ...base, kind: 'offAir', pays: paid(m, e.pays), source: e.source, broken: false })
       return
     case 'guests':
       startVisit(s, { ...e, guest: MAIL_BY_ID[m.def]!.guest! })

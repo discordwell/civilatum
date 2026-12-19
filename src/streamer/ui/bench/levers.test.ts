@@ -74,10 +74,10 @@ describe('a line at each control', () => {
     const s = newGame(3)
     const A = AGENTS
     const lone: Harness = { spell: 'COOK IT', head: false, slots: ['builder'] }
-    expect(cardLine('builder', s, lone)).toBe(`${A.stageSec.build} s at ${A.pointsPerSec} pt/s and $${A.workerSec}/s`)
+    expect(cardLine('builder', s, lone)).toBe(`${A.stageSec.build} s at ${A.pointsPerSec} pt/s and ${fmtMoney(A.workerSec)}/s`)
     act(s, { type: 'agents/fast', on: true })
     expect(cardLine('builder', s, lone)).toContain(`${AGENTS.stageSec.build / AGENTS.fastSpeed} s`)
-    expect(cardLine('builder', s, lone)).toContain(`$${AGENTS.workerSec * AGENTS.fastCost}/s`)
+    expect(cardLine('builder', s, lone)).toContain(`${fmtMoney(AGENTS.workerSec * AGENTS.fastCost)}/s`)
     expect(cardLine('swarm', s, lone)).toContain(`as ${AGENTS.swarmN}`)
   })
 

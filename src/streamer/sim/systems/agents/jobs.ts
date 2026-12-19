@@ -40,6 +40,7 @@ import {
 import { KINDS, onAir } from '../desk'
 import { canAfford, charge } from '../money'
 import { tokenPrice, workerCap } from '../upgrades'
+import { guestRush } from '../guests'
 import { RAW, agentShare, cardsInWords, compile, workSec } from './cards'
 import { AGENTS, STRAPS } from './tuning'
 import type { CardKind, Harness, Job, Pass, Rung, Stage, StageKind, TermNo, Terminal } from './types'
@@ -135,10 +136,29 @@ function seat(s: GameState): void {
   }
 }
 
+/**
+ * Work seconds the agents do a real second: fast mode's speed in fast mode, and for everyone while a guest's rush
+ * lasts (guests guestRush()).
+ */
+export const speedOf = (s: GameState): number => (s.agents.fast || guestRush(s) ? T.fastSpeed : 1)
+
+/**
+ * A prompt sent while a guest is on call lands as a full ramble (AGENTS.rambleBonus): the guest is in chat talking
+ * about your game and your prompts, and what you send is the better for it. (user, 2026-12-15) "everyone is very
+ * interested in vibe coding while that event is active." Regression (verify-money-w3g-r1): the event's gifts were
+ * all money and agents, so a keys player already in fast mode with agents to spare, its hands the limit, built less
+ * with a guest than without on 2 seeds of 8.
+ */
+export const guestBrief = (s: GameState, power: number): number =>
+  guestRush(s) ? Math.max(power, 1 + T.rambleBonus) : power
+
+/** What fast mode multiplies the price by: its cost, and nothing more than Regular while a guest's rush lasts. */
+const fastPrice = (s: GameState, fast: boolean): number => (fast && !guestRush(s) ? T.fastCost : 1)
+
 /** Dollars a second the job burns now (economy.md: per worker-second; fast mode's fastCost; prompt caching; SPEC 4). */
 export function burnRate(s: GameState, job: Job, agents = job.held): number {
   const st = job.stages[job.stage]!
-  const mode = (s.agents.fast ? T.fastCost : 1) * tokenPrice(s)
+  const mode = fastPrice(s, s.agents.fast) * tokenPrice(s)
   const harness = (job.auto ? T.conductorCost : 1) * (job.overhead ? T.overhead : 1)
   return T.rate[st.kind] * agents * T.workerSec * mode * harness
 }
@@ -149,10 +169,18 @@ export function burnRate(s: GameState, job: Job, agents = job.held): number {
  * start guard and a bot's budget read it.
  */
 export function harnessBurn(s: GameState, h: Harness, fast = s.agents.fast): number {
+  return Math.max(0, ...stageBurns(s, h, fast))
+}
+
+/** What a job on this harness needs in hand to start now: its first stage's burn for AGENTS.startGuardSec. */
+export const startCost = (s: GameState, h: Harness): number =>
+  (stageBurns(s, h, s.agents.fast)[0] ?? 0) * T.startGuardSec
+
+function stageBurns(s: GameState, h: Harness, fast: boolean): number[] {
   const stages = compile(h)
   const overhead = stages.length > 1 || stages.some((st) => st.agents > 1) ? T.overhead : 1
-  const mode = (fast ? T.fastCost : 1) * tokenPrice(s) * (conducts(s, h) ? T.conductorCost : 1) * overhead
-  return Math.max(0, ...stages.map((st) => T.rate[st.kind] * agentsFor(s, st) * T.workerSec * mode))
+  const mode = fastPrice(s, fast) * tokenPrice(s) * (conducts(s, h) ? T.conductorCost : 1) * overhead
+  return stages.map((st) => T.rate[st.kind] * agentsFor(s, st) * T.workerSec * mode)
 }
 
 /** Real seconds until the lit stage stops at this speed: its end, or its permission prompt if that comes first. */
@@ -160,13 +188,13 @@ function untilStop(s: GameState, job: Job): number {
   const st = job.stages[job.stage]!
   const ask = job.pass?.ask
   const stop = ask?.state === 'coming' ? Math.min(st.sec, ask.at) : st.sec
-  return job.reread + Math.max(0, stop - job.done) / (s.agents.fast ? T.fastSpeed : 1)
+  return job.reread + Math.max(0, stop - job.done) / speedOf(s)
 }
 
 /** Real seconds the lit stage has left at this speed, for the terminal's mini harness (a slam's re-read included). */
 export function stageLeft(s: GameState, job: Job): number {
   const st = job.stages[job.stage]!
-  return job.reread + (st.sec - job.done) / (s.agents.fast ? T.fastSpeed : 1)
+  return job.reread + (st.sec - job.done) / speedOf(s)
 }
 
 function poisson(s: GameState, lambda: number): number {
@@ -216,7 +244,10 @@ export function playScript(s: GameState, t: Terminal, dt: number): void {
   while (sc.beat < m.beats.length && m.beats[sc.beat]!.t <= sc.t) {
     const b = m.beats[sc.beat++]!
     const text = fill(b.text, vars)
-    if (b.where === 'terminal') print(t, text, 'tool')
+    // A line the terminal still shows is not printed again (the 'broke' script plays at every stall for money).
+    if (b.where === 'terminal') {
+      if (!t.lines.slice(-T.shownLines).some((l) => l.text === text)) print(t, text, 'tool')
+    }
     else if (b.where === 'banner') print(t, text, 'banner')
     else if (b.where === 'warning') print(t, text, 'warn')
     else if (b.where === 'toast' || b.where === 'notification') emit(s, { type: 'agents/notice', text })
@@ -273,6 +304,9 @@ export interface JobOrder {
   kickoff?: boolean // the run's first prompt: the workspace is made
 }
 
+/** What a refused start says when nothing on the terminal would start it: Overlock costs nothing (SPEC 3). */
+export const BROKE_WAY_BACK = 'Overlock is free: play it on stream while the money comes back.'
+
 /**
  * Why the balance turns a start down, in the terminal's words: what the job needs and what there is, what makes it
  * dear (fast mode, the swarm), and the cheapest change that would start it now; `short` is the prompt foot's version.
@@ -283,10 +317,13 @@ function cannotStart(s: GameState, job: Job, need: number): { line: string; shor
   const have = s.money.balance + s.money.credit
   const fast = s.agents.fast
   const n = agentsFor(s, job.stages[0]!)
+  // Each option at the price it has now: in a guest's rush fast mode costs what Regular does, so Regular starts
+  // nothing fast mode cannot. Regression (verify-money-w3g-r1): during the rush the line offered "Regular mode starts
+  // it for $119" for a start that Regular refused again at $297.
   const lone = (inFast: boolean): number =>
-    T.rate.build * T.workerSec * (inFast ? T.fastCost : 1) * tokenPrice(s) * T.startGuardSec
+    T.rate.build * T.workerSec * fastPrice(s, inFast) * tokenPrice(s) * T.startGuardSec
   const options: [boolean, string, string, number][] = [
-    [fast, 'Regular mode starts it for', 'Regular', need / T.fastCost],
+    [fast, 'Regular mode starts it for', 'Regular', need / fastPrice(s, fast)],
     [n > 1, 'One agent (RAW) starts for', 'RAW', lone(fast)],
     [fast && n > 1, 'One agent (RAW) in Regular mode starts for', 'RAW, Regular', lone(false)],
   ]
@@ -294,7 +331,9 @@ function cannotStart(s: GameState, job: Job, need: number): { line: string; shor
   const dear = [fast ? 'Fast mode' : null, n > 1 ? `${n} agents` : null].filter((x) => x !== null).join(' with ')
   const verb = !fast && n > 1 ? 'need' : 'needs' // "9 agents need", "Fast mode with 9 agents needs"
   const head = `${dear || 'This job'} ${verb} ${money(need)} to start; you have ${money(have)}.`
-  const then = fits ? `${fits[1]} ${money(fits[3])}.` : 'The guys are staring at you.'
+  // Nothing here starts it: the free way back is Overlock (verify-money-w3g-r2: broke at go-live, nothing on screen
+  // but chat's odd "@xQc PLAY OVERLOCK" said so).
+  const then = fits ? `${fits[1]} ${money(fits[3])}.` : `The guys are staring at you. ${BROKE_WAY_BACK}`
   const short = `Needs ${money(need)}, you have ${money(have)}${fits ? ` · ${fits[2]}: ${money(fits[3])}` : ''}`
   return { line: `${head} ${then}`, short }
 }
@@ -347,7 +386,7 @@ export function startJob(s: GameState, t: Terminal, o: JobOrder): boolean {
     ...featureVars(o.feature),
     n: Math.max(...stages.map((st) => st.agents)),
     cards: cardsInWords(stages),
-    secs: Math.round(workSec(h, a.fast)),
+    secs: Math.round(workSec(h, speedOf(s) > 1)),
     left: bugsOf(s, o.feature, 'known').length,
   }
   print(t, startReply(s, job.spell, CARD_OF[stages[0]!.kind], vars, t), 'reply')
@@ -591,7 +630,7 @@ export function tickJobs(s: GameState, dt: number): void {
     job.sec += dt
     a.today.cost += cost
     if (job.reread > 0) job.reread = Math.max(0, job.reread - dt)
-    else work(s, t, job, dt * (a.fast ? T.fastSpeed : 1))
+    else work(s, t, job, dt * speedOf(s))
     if (t.job === job && (t.lineLeft -= dt) <= 0) workingLine(s, t, job)
   }
 }
@@ -611,7 +650,9 @@ function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', d
       if (w.behind) print(t, inLine, 'error')
       else print(t, failure('no-agent', { need: w.need, busy }), 'error')
     } else {
-      print(t, failure('broke'), 'error')
+      // A job on hold names the free way back too (fix-money-w3g-r2: broke at go-live with jobs running, the hold line
+      // was all the screen said, and nothing pointed to Overlock).
+      print(t, `${failure('broke')} ${BROKE_WAY_BACK}`, 'error')
       // The first terminal to stall says it on stream: the guys are staring at you.
       const others = s.agents.terminals.some((o) => o !== t && o.job?.wait === 'money')
       if (!others) agentMoment(s, t, 'broke', -1, 2, 'broke')
@@ -661,7 +702,8 @@ function autoTicket(s: GameState, t: Terminal): void {
     print(t, 'No open tickets in this department. Standing by.', 'reply')
     return
   }
-  if (!startJob(s, t, { chip: t.chip, feature: f, power: T.autoPower, ramble: 0, auto: true })) t.autoLeft = T.autoGap
+  const power = guestBrief(s, T.autoPower)
+  if (!startJob(s, t, { chip: t.chip, feature: f, power, ramble: 0, auto: true })) t.autoLeft = T.autoGap
 }
 
 function escapeOwner(s: GameState, t: Terminal): void {
@@ -672,7 +714,7 @@ function escapeOwner(s: GameState, t: Terminal): void {
 
 function workingLine(s: GameState, t: Terminal, job: Job): void {
   const st = job.stages[job.stage]!
-  t.lineLeft = randRange(s.agents.dice, T.lineGap[0], T.lineGap[1]) / (s.agents.fast ? T.fastLines : 1)
+  t.lineLeft = randRange(s.agents.dice, T.lineGap[0], T.lineGap[1]) / (speedOf(s) > 1 ? T.fastLines : 1)
   if (job.wait || job.pass?.ask?.state === 'asking') return
   const f = job.feature
   const x = s.build.features[f]

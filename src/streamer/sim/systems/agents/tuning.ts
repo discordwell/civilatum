@@ -19,8 +19,13 @@ export const AGENTS = {
    * is slow, so speed comes from more workers (swarms, the worker cap, fast mode), and workers cost money. Tuned with
    * scripts/balance/streamer-season.ts so that a player who keeps two terminals of COOK IT, as the average keyboard
    * player does, publishes around day 13 to 14, and the players with the money to run swarms much sooner.
+   * 1.5 since build-money-w3g (2026-12-18), with workerSec raised more: (user, 2026-12-14) "money is your primary
+   * limit". At 1 an engaged player's hands, terminals and worker cap made fewer points than its money could buy (the
+   * season script's seconds waiting for money were 0 on every day for best, expert, keys and average); now the same
+   * hands could build half as much again, and what holds the expert, keys and average players back on most days is
+   * what they can pay for.
    */
-  pointsPerSec: 1,
+  pointsPerSec: 1.5,
   /**
    * A new project goes fast: nothing to read yet. Until the first playable build (CAR GAME (1), 300 points) points
    * count this many times (jobs.ts greenfield). (user, 2026-12-14) "you are going to have to make the partial games
@@ -126,8 +131,23 @@ export const AGENTS = {
    * $12 since fast mode went from 2x the price a point to 1.25x (tidysim-w3f, 2026-12-17): at $8 the players who run
    * fast mode bought 1.6 times the points with the same money (the best published on day 5, the weak streamer on day
    * 14); at $11 the weak streamer still finished on 11 seeds of 16, and at $12.50 on none.
+   * $19 since build-money-w3g (2026-12-18), with a point 1.5 times a worker-second: a point costs 5% more and an
+   * engaged player can spend half as much again a second, so money, not the hands or the cap, limits the expert, keys
+   * and average players on most days from day 2 (the season script's `bound`), at the paces they had. $24 since the
+   * guests come every third day (guests GUESTS_TUNING.fillPerSec): their credit made every coding profile a day
+   * faster, and at $25 the best missed day 6 on 2 of seeds 7-11, at $23 the average published on day 12 on half of
+   * seeds 1-6. $27 since a guest's rush runs every agent at fast speed for the Regular price (guests rush).
+   * $33 since no bot keeps income in hand live (fix-money-w3g-r1): at $27 the expert's and keys player's money,
+   * no longer held back, made the average publish on days 9 to 12 and the weak streamer on every seed (101-108). At
+   * $32 the weak streamer still won all 8; at $33 it wins some and the average publishes on days 11 to 13. At $36
+   * the average moved half a day more and the weak streamer won all 8 again: a player who waits for money fills the
+   * guest meter faster (guests stalledPerSec), and the guest's credit and rush pay back much of a dearer token.
+   * $32 since the bot goes fast whenever the money carries its running jobs (fix-money-w3g-r2): the expert, quiet while
+   * it types, published on days 7 to 9 and the best on day 6 on 5 of 8 seeds at $33 and 7 of 8 at $31 (701-708), 8 of
+   * 8 at $32 (709-716), the average on days 12 to 14 at each. At $32 on seeds 721-735: best day 6 on 11 of 15, expert
+   * day 7 on 14, keys days 8 to 10, average days 13 to 15.
    */
-  workerSec: 12,
+  workerSec: 32,
   /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
   overhead: 1.1,
   /**

@@ -416,7 +416,7 @@ describe("the bench's figures", () => {
     const text = (el: ReactElement): string => renderToStaticMarkup(el).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
     const note = text(<GoalNote s={s} />)
     expect(note).toContain(`${L.tokens} ${fmtMoney(-tokens.amount)}`)
-    expect(note).toContain(`${L.credit} ${credit.note}`)
+    expect(note).toContain(`${L.credit} ${fmtMoney(credit.amount)}`)
     expect(note).toMatch(/\d+ BUGS? FILED/)
     expect(text(<Receipts s={s} index={0} />)).toMatch(/\$[\d,]+ billed · \d+ bugs? made\./)
     expect(text(<Yesterday s={s} />)).toMatch(/Playtests: \d+ bugs? filed, \d+ features? stamped/)
