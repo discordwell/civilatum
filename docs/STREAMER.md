@@ -696,13 +696,13 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 |---|---|
 | `?game=streamer` | Streamer Mode. The front screen's card links here. |
 | `&seed=<n>` | Pins the run's dice. |
-| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `lost`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. |
+| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
 | `&voice=fake`, `&speech=fake`, `&camera=fake` | Puts each sense's scripted fake behind the bridge, so a script plays through the same path as a device. A variant after a colon picks what the fake browser does, such as `&camera=fake:refused`, `&voice=fake:denied` or `&speech=fake:no-api`. `ui/senses/fakes.ts` lists them all. |
 
 `?fixture=` and `?only=` make a dev page. A dev page never writes the save, the best scores or the preferences. It can
-open your real microphone and camera without a click, though. Every fixture but `fresh` and `lost` has both switched on.
+open your real microphone and camera without a click, though. Every fixture but `fresh` has both switched on.
 The game on a dev page opens only the fakes as it loads, but whenever the switches are sent again (`stream/configured`),
 it opens every device they have on. The `playtest` fixture sends them as it loads. A fake that fails sends them too, so
 `&fixture=bench&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.

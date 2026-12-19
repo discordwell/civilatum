@@ -41,9 +41,9 @@ describe("the run's goal", () => {
   it('is on the front card: publish the game, scored by the day you publish, in the clock\'s lines, no deadline', () => {
     // The front imports nothing from the game, so its words are checked here.
     const front = readFileSync(new URL('../../../front/FrontScreen.tsx', import.meta.url), 'utf8')
-    const pitch = /pitch:\s*'(Go live[^']*)'(?:\s*\+\s*'([^']*)')?/.exec(front)?.slice(1).join('') ?? ''
-    expect(pitch).toContain('publish your game')
-    expect(pitch).toContain(`by day ${CLOCK.earlyBy} is early, by ${CLOCK.lateFrom - 1} on time.`)
+    const pitch = /pitch:\s*'(Publish[^']*)'(?:\s*\+\s*'([^']*)')?/.exec(front)?.slice(1).join('') ?? ''
+    expect(pitch).toContain('Publish your game')
+    expect(pitch).toContain(`early by day ${CLOCK.earlyBy}, on time by ${CLOCK.lateFrom - 1}, or late, whenever.`)
     expect(pitch).not.toMatch(/season|last day|deadline/i)
   })
 })

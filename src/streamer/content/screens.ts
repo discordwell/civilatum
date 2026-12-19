@@ -454,7 +454,9 @@ export const WON_ENDINGS: readonly EndingText[] = [
   {
     // "now we're entering prompt godhood" (prompts.md 4.37).
     title: 'Prompt Godhood', when: 'early',
-    text: 'Day {day}, {clock}. Not one line of code written by hand, and not one read. It is out anyway.',
+    // Its words as written (verify-screens-w3i-r1: build-screens-w3i reworded it only to clear "never" from a search
+    // for a run's verdict; this "never" is the joke, not a verdict).
+    text: 'Day {day}, {clock}. You never wrote a line of code. You never read one either. It is out anyway.',
   },
   {
     title: 'It\'s Out', when: 'late',
