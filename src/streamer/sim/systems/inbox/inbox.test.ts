@@ -12,7 +12,7 @@ import { CHAT } from '../chat'
 import { CLOCK } from '../clock'
 import { GACHA } from '../gacha'
 import { startVisit } from '../guests'
-import { INBOX, deliver, payAt, replyOf } from './index'
+import { INBOX, deliver, inboxSystem, payAt, replyOf } from './index'
 import { SENSES } from '../senses'
 
 /** Deliver a mail now and open it. */
@@ -448,6 +448,46 @@ describe('every mail has a clock', () => {
   })
 })
 
+// Regression (money-open-defects): Gridfall's "No Overlock on stream" was on offer while the broke line told the player
+// to put Overlock on stream. Overlock, the free game, is the way back from broke and from a channel far down.
+describe('the sponsor who wants Overlock off', () => {
+  const comes = (story: (s: GameState) => void): boolean => {
+    const s = newGame(3)
+    playStream(s)
+    nextDay(s)
+    s.money.balance = 50_000
+    story(s)
+    for (let i = 0; i < 100; i++) inboxSystem.onDayStart!(s)
+    return s.inbox.sent['gridfall-exclusive'] !== undefined
+  }
+
+  it('writes to a player who is fine, and not to one who is broke or far under the peak', () => {
+    expect(comes(() => {})).toBe(true)
+    expect(comes((s) => (s.money.balance = 0))).toBe(false)
+    expect(comes((s) => (s.audience.fans = s.inbox.peakFans * INBOX.farDown - 1))).toBe(false)
+    expect(comes((s) => (s.audience.fans = s.inbox.peakFans * INBOX.farDown + 1))).toBe(true)
+  })
+})
+
+// Regression (build-offers-w3i): the API invoice came the morning after a day whose agents spent nothing and read
+// "Your invoice: $0", "Most of it went between 9 and 11 PM".
+describe("yesterday's bill", () => {
+  it('comes only after a day that cost something', () => {
+    const named = MAILS.filter((d) => `${d.subject} ${d.body}`.includes('{spentYesterday}')).map((d) => d.id)
+    expect(named).toContain('api-invoice')
+    const mornings = (spent: number): string[] => {
+      const s = newGame(3)
+      playStream(s)
+      nextDay(s)
+      s.money.yesterday!.spent.tokens = spent
+      for (let i = 0; i < 100; i++) inboxSystem.onDayStart!(s) // a hundred mornings' mail after that day
+      return named.filter((id) => s.inbox.sent[id])
+    }
+    expect(mornings(0)).toEqual([])
+    expect(mornings(800)).toEqual(named)
+  })
+})
+
 // Regression (build-polish-w3d, item 4): the counter's letter summed every quiet past the "..." bubble, so a day of
 // short pauses brought "You were silent for 20 seconds" though no silence lasted 20 s and chat never asked; and a day
 // with one long silence named the day's total, not that silence.
@@ -481,5 +521,25 @@ describe("the counter's letter", () => {
     expect(s.senses.today.longestSilentSec).toBeLessThan(CHAT.silence.steps[0])
     nextDay(s)
     expect(letters(s)).toEqual([])
+  })
+
+  // Regression (build-hands-w3h): delivered in a stream's first seconds, the letter read the stream just begun and said
+  // "You were silent for 1 seconds". Its number is the last stream's, kept at that stream's end.
+  it("names the last stream's silence, never the one just begun, and comes only overnight", () => {
+    const s = live()
+    playSec(s, 30, talking)
+    playSec(s, 25)
+    playUntil(s, () => false, talking)
+    const longest = Math.round(s.senses.today.longestSilentSec)
+    nextDay(s)
+    const overnight = letters(s)
+    expect(overnight.map((m) => [m.at, m.vars.silentYesterday])).toEqual([[-1, longest]])
+    act(s, { type: 'stream/senses', mic: 'level', camera: false })
+    goLive(s)
+    playSec(s, 1.5)
+    deliver(s, 'fan-silence', s.clock.sec)
+    expect(letters(s).at(-1)!.vars.silentYesterday).toBe(longest)
+    playUntil(s, () => false, talking)
+    expect(letters(s).filter((m) => m.at >= 0)).toHaveLength(1) // the one delivered by hand: the game sent none live
   })
 })

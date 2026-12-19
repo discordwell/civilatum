@@ -317,8 +317,10 @@ export const MAILS: readonly MailDef[] = [
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'chat gets to watch me type. lucky chat',
+        // build-offers-w3i: "Cheap on day 1 ... costly in the middle of the run" read wrong to a run with no end, on day
+        // 45 or 120. Code wears on chat as it stays on stream and is fresh again after a guest (audience codeWearSec).
         does: 'Within 2 minutes, keep a terminal at half the stream box or more for 45 s in a row: pays {pay}. Cheap '
-          + 'on day 1, when code is fun to watch; costly in the middle of the run, when it bores chat.',
+          + 'while code is fresh to chat; costly once it bores them.',
         effects: [{ do: 'onAir', source: 'terminal', share: 0.5, seconds: 45, withinSec: 120, pays: 6000 }],
       },
       archive(),
@@ -650,7 +652,9 @@ export const MAILS: readonly MailDef[] = [
     id: 'weekly-allowance', kind: 'notice', label: 'Tokens', minDay: 3,
     from: { name: 'Codex', address: 'usage@openai.example' },
     subject: 'You have used 60% of your weekly allowance',
-    body: 'It is day {day}. You have used 60% of the week. We admire the pace.',
+    // build-offers-w3i: "It is day {day}. You have used 60% of the week." read wrong on day 45 or 120: the run has no
+    // weeks to count from.
+    body: 'You have used 60% of the week. We admire the pace.',
     choices: [archive(), decoy('I don\'t care, dude, just fucking give me the live thing')],
   },
   {
@@ -743,7 +747,9 @@ export const MAILS: readonly MailDef[] = [
     id: 'auto-reload-off', kind: 'bill', label: 'Billing',
     from: { name: 'Claude API Billing', address: 'billing@claude.example' },
     subject: 'Auto-reload is off',
-    body: 'When your balance hits $0, your agents stop and stare at you. This is the setting you chose on day 1.',
+    // play-first10: "This is the setting you chose on day 1" came to a player who chose nothing. Now true for anyone.
+    body: 'It is off for everyone who pays as they go. When your balance hits $0, your agents stop and stare at you '
+      + 'until money comes in.',
     choices: [archive()],
   },
   {

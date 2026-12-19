@@ -49,6 +49,8 @@ export const INBOX = {
    * all died. A third of the peak and three dead streams in a row: an honest bad stretch has a stream that lives.
    */
   washed: { grownFans: 60_000, downShare: 1 / 3, deadRun: 3 },
+  /** A channel under this share of its peak is far down: Overlock is the way back (index.ts overlockIsTheWayBack). */
+  farDown: 0.5,
   /** Tokens worth this much within one minute send the spend alert, and this much in the run the limit notice. */
   burnAlert: 70,
   spentAlert: 10_000,

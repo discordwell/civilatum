@@ -85,6 +85,14 @@ describe('the mail', () => {
     for (const m of MAILS.filter((x) => x.trigger === 'guestsLeft'))
       expect(Object.keys(GUESTS)).not.toContain(m.from.name)
   })
+
+  // (user, 2026-12-19) "let's not have a time limit or fail state": no mail threatens what no longer exists.
+  it('speaks of no season, no last day and no lost run', () => {
+    for (const m of MAILS) {
+      const text = [m.subject, m.body, ...m.choices.map((c) => `${c.does} ${c.reply ?? ''}`)].join(' ')
+      expect(text, m.id).not.toMatch(/season|last day|day 20|lose the run|lost the run|game over|fail/i)
+    }
+  })
 })
 
 // (user, 2026-12-19) "maybe there's even, like, some emails from a clearly gen z marketing chick at  who straight up

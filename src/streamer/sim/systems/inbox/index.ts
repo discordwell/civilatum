@@ -12,7 +12,8 @@ import { AUDIENCE, bump, channelViewers, feedAudience, openMoment } from '../aud
 import { CHAT } from '../chat'
 import { CLOCK } from '../clock'
 import { setMeter, startVisit } from '../guests'
-import { charge, earn, giftCredit } from '../money'
+import { stalledForMoney } from '../agents/stall'
+import { charge, earn, giftCredit, isBroke } from '../money'
 import { SENSES } from '../senses'
 import { INBOX } from './tuning'
 import type { Deal, Due, InboxDay, Mail, MailVars } from './types'
@@ -77,6 +78,7 @@ export const inboxSystem: System = {
       yesterday: null,
       peakFans: s.audience.fans,
       deadRun: 0,
+      lastSilentSec: 0,
     }
   },
   // Mail that came overnight: 2 to 4 from the pool, the counter's letter after a day with a silence long enough that
@@ -86,8 +88,7 @@ export const inboxSystem: System = {
     const box = s.inbox
     if (s.clock.day > 1) box.yesterday = box.today
     box.today = freshDay()
-    const chatAsked = s.senses.today.longestSilentSec >= CHAT.silence.steps[0]
-    if (s.clock.day > 1 && chatAsked) deliverTriggered(s, 'longSilence', -1)
+    if (s.clock.day > 1 && box.lastSilentSec >= CHAT.silence.steps[0]) deliverTriggered(s, 'longSilence', -1)
     const n = randInt(dice(s), INBOX.dawn[0], INBOX.dawn[1])
     for (let i = 0; i < n; i++) deliverRandom(s, -1)
     deliverWashed(s) // last, so it tops the list and Alt+9 opens it
@@ -170,10 +171,12 @@ export const inboxSystem: System = {
     else if (ev.type === 'money/out' && ev.kind === 'tokens' && s.clock.phase === 'live') burn(s, ev.amount)
   },
   // Midnight: the deals still open are settled, and every mail due today and still waiting lapses. The channel's close
-  // is kept for the morning's mail. The audience runs first: a dead stream's cost is in the fans by now.
+  // and the stream's longest silence are kept for the morning's mail. The audience runs first: a dead stream's cost is
+  // in the fans by now.
   onDayEnd(s) {
     const box = s.inbox
     box.peakFans = Math.max(box.peakFans, s.audience.fans)
+    box.lastSilentSec = s.senses.today.longestSilentSec
     for (const d of box.deals) {
       if (d.kind === 'offAir' && !d.broken) settle(s, d, true)
       else if (d.kind !== 'offAir') missDeal(s, d)
@@ -191,6 +194,32 @@ const eligible = (s: GameState, d: MailDef): boolean =>
   && (d.minTier ?? 0) <= s.audience.inputs.tier
   && (d.minFans ?? 0) <= s.audience.fans
   && (s.inbox.pulled[d.id] ?? 0) <= s.clock.day
+  && !(keepsOverlockOff(d) && overlockIsTheWayBack(s))
+  && !(namesSpend(d) && spentYesterday(s) < 1)
+
+/**
+ * A mail that names yesterday's token bill. It comes only after a day that cost something (build-offers-w3i: the API
+ * invoice came to a player whose agents had spent nothing and read "Your invoice: $0").
+ */
+const namesSpend = (d: MailDef): boolean => `${d.subject} ${d.body}`.includes('{spentYesterday}')
+
+/** What yesterday's tokens cost, credit included, to the dollar. */
+function spentYesterday(s: GameState): number {
+  const y = s.money.yesterday
+  return y ? Math.round(y.spent.tokens + y.creditUsed) : 0
+}
+
+/** A deal that keeps Overlock off the stream. */
+const keepsOverlockOff = (d: MailDef): boolean =>
+  d.choices.some((c) => c.effects.some((e) => e.do === 'offAir' && e.source === 'overlock'))
+
+/**
+ * Overlock, the free game, is the way back: the player is broke, a job waits for money, or the channel is far under
+ * its peak. A sponsor who wants it off the stream does not write then (money-open-defects: Gridfall's "No Overlock on
+ * stream" was on offer while the broke line told the player to put Overlock on stream).
+ */
+const overlockIsTheWayBack = (s: GameState): boolean =>
+  isBroke(s) || stalledForMoney(s) || s.audience.fans < s.inbox.peakFans * INBOX.farDown
 
 /**
  * A mail from the pool: a kind by its share, then the one of that kind sent least this run. A mail that came today, or
@@ -267,13 +296,12 @@ const paid = (m: Mail, sum: number): number => {
 }
 
 function varsNow(s: GameState, d: MailDef): MailVars {
-  const y = s.money.yesterday
   return {
     day: s.clock.day,
     tier: s.audience.inputs.tier,
     viewers: Math.round(s.audience.viewers),
-    spentYesterday: y ? Math.round(y.spent.tokens + y.creditUsed) : 0,
-    silentYesterday: Math.round(s.senses.today.longestSilentSec), // read at dawn: yesterday's stream
+    spentYesterday: spentYesterday(s),
+    silentYesterday: Math.round(s.inbox.lastSilentSec), // the last stream's, kept at its end: never today's
     inboxSec: Math.round(s.inbox.onAirSec),
     pay: d.amount === undefined ? 0 : scales(d) ? payAt(d.amount, channelViewers(s)) : d.amount,
   }

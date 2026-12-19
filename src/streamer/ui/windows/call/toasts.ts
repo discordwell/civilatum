@@ -10,7 +10,7 @@ import type { GameEvent, GameState } from '../../../sim/types'
 import { fmtMoney, fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
 import { onEvents } from '../../store'
-import { toast } from '../../toasts'
+import { revise, toast } from '../../toasts'
 import type { ToastInput } from '../../toasts'
 import { fill } from '../inbox/mailText'
 
@@ -34,8 +34,33 @@ export function arrivedTail(s: GameState, m: Mail | undefined, kind: MailKind, a
     if (left === 'tomorrow') out.push(whole('due tomorrow'))
     else out.push(whole(m.due.sec < CLOCK.liveSec ? `due in ${fmtTimer(left)}` : 'due tonight'))
   }
-  if (s.desk.focus !== 'inbox') out.push(whole(`${keyCap('inbox')} opens it`))
+  if (s.desk.focus !== 'inbox') out.push(keyPhrase())
   return out
+}
+
+/** The phrase a mail's toast names the inbox's key with. */
+const keyPhrase = (): string => whole(`${keyCap('inbox')} opens it`)
+
+/**
+ * The mail toasts showing that name the inbox's key. Alt+9 opens the newest waiting mail (inbox/open.ts), so the phrase
+ * is true of the newest mail's toast alone: once a newer mail toasts, or the inbox has the keys, the older ones drop it
+ * (hands-open-defects: an older toast went on saying "Alt 9 opens it" of a mail Alt+9 no longer opened).
+ */
+let keyed: { id: number; detail: string }[] = []
+
+function dropKey(): void {
+  for (const k of keyed) revise(k.id, { detail: k.detail.split(' · ').filter((p) => p !== keyPhrase()).join(' · ') })
+  keyed = []
+}
+
+/** Raise the toast an event earns, after taking the key's phrase off the older mail toasts it makes untrue. */
+export function raiseMailToast(ev: GameEvent, s: GameState): void {
+  if (s.desk.focus === 'inbox') dropKey()
+  const t = mailToast(ev, s)
+  if (!t) return
+  if (ev.type === 'inbox/arrived') dropKey()
+  const id = toast(t)
+  if (t.detail?.split(' · ').includes(keyPhrase())) keyed.push({ id, detail: t.detail })
 }
 
 /** The toast a mail or guest event earns, if any. */
@@ -94,12 +119,5 @@ export function mailToast(ev: GameEvent, s: GameState): ToastInput | null {
 
 /** Raise the mail's toasts while mounted. */
 export function useMailToasts(): void {
-  useEffect(
-    () =>
-      onEvents((ev, s) => {
-        const t = mailToast(ev, s)
-        if (t) toast(t)
-      }),
-    [],
-  )
+  useEffect(() => onEvents(raiseMailToast), [])
 }
