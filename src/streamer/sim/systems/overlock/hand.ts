@@ -32,10 +32,13 @@ interface Aim {
  * The three hands the play-test measured (play3-climb, CSS px at 1440x900): careless 14 px / 450 ms / 180 ms / 350 ms,
  * a fifth of the clicks at the head, no ducking; ordinary 8 px / 300 ms / 120 ms / 250 ms, half at the head, ducking a
  * red keyhole seen 250 ms past the reaction; good 4 px / 220 ms / 80 ms / 180 ms, four in five at the head, 150 ms.
+ * The misses are fitted (build-comeback-w3j, 8 seeds, two days from the floor): with the driver's own 14 and 8 px the
+ * careless hand killed 33 a day where the person's killed 28 and 29, and the ordinary 38 where it killed 42 and 51; at
+ * 16 and 6 px they kill 29 and 47 (perf 0.15 and 0.27, the runs' 0.14 and 0.27). The good hand matched at its 4 px.
  */
 export const HANDS: Record<HandKind, Aim> = {
-  careless: { err: 14 * PX, react: 0.45, move: 0.18, gap: 0.35, head: 0.2, duck: null },
-  ordinary: { err: 8 * PX, react: 0.3, move: 0.12, gap: 0.25, head: 0.5, duck: 0.25 },
+  careless: { err: 16 * PX, react: 0.45, move: 0.18, gap: 0.35, head: 0.2, duck: null },
+  ordinary: { err: 6 * PX, react: 0.3, move: 0.12, gap: 0.25, head: 0.5, duck: 0.25 },
   good: { err: 4 * PX, react: 0.22, move: 0.08, gap: 0.18, head: 0.8, duck: 0.15 },
 }
 
@@ -50,11 +53,11 @@ export const HANDS: Record<HandKind, Aim> = {
  * the play-test's 700 px canvas): nothing there is seen, and a click there would land on the camera, so none is made.
  */
 export const EYES = {
-  look: 0.022,
+  look: 0.06,
   rest: 0.03,
-  lag: 0,
-  seeErr: 0,
-  moveOver: 0,
+  lag: 0.02,
+  seeErr: 12,
+  moveOver: 0.06,
   click: 0.035,
   drift: 0.2,
   driftEvery: 0.8,

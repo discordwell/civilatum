@@ -305,9 +305,9 @@ export interface JobOrder {
 }
 
 /**
- * Whether code can be on now, which is what chat watches when a terminal is on stream: a prompt being typed (a key in
- * the last half second, as AgentsDay.typingSec counts), a job at work, or a terminal free to start its next ticket for
- * what the balance and credit can pay. A job is at work unless it waits (on hold
+ * Whether code can be on now, which is what chat watches when a terminal is on stream: a job at work, or a terminal
+ * free to start its next ticket for what the balance and credit can pay (a prompt typed there is code; one typed
+ * where no start can be paid for is refused, and shows nothing happen). A job is at work unless it waits (on hold
  * for money, or in line for agents another job holds), PAUSE IT stops it, or it stopped at a permission card nobody
  * has answered for AUDIENCE.codeGraceSec (a card being answered is code; one left alone costs nothing and shows nothing
  * happen). Regression (play3-climb): with no money and the job refused, a terminal on stream still counted as fresh
@@ -321,7 +321,6 @@ export function canCode(s: GameState): boolean {
     const leftAtCard = ask?.state === 'asking' && ask.waited > AUDIENCE.codeGraceSec
     return !a.paused && job.wait === null && !leftAtCard
   }
-  if (s.clock.sec - a.lastKeyAt <= 0.5) return true
   return a.terminals.some((t) =>
     t.job ? atWork(t.job) : ticketFor(s, t) !== null && canAfford(s, startCost(s, harnessOf(s, t.chip)), 'tokens'),
   )

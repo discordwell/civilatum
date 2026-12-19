@@ -370,11 +370,12 @@ function leaveInSilence(s: GameState, dt: number): void {
  * Fans a live second who come back to a channel that has fallen under the size it started at, while its stream is
  * worth watching. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again. but you can
  * do that": the people who left still know the name, and a played stream wins them back, more of them the more fans
- * there are to bring them and the better chat likes it, none while chat is bored (interest under
+ * there are to bring them and the better chat likes it, none while chat has all but left (interest under
  * AUDIENCE.comebackFrom), so an idle or autopiloted Overlock, a silent stream or an empty frame wins none back. How
- * much chat likes it is the square root of how far interest is over that line: a rough hand that keeps chat just past
- * bored climbs too, only slower (build-rules-w3i, by hand in Chrome: interest about 24, kills a third of the novice
- * bot's). Over AUDIENCE.startFans it is nothing: growth past that is the ordinary follow. Chosen in build-rules-w3i.
+ * much chat likes it is the square root of how far interest is over that line: a rough hand that keeps chat in the
+ * twenties climbs too, only slower (play3-climb, by hand in Chrome: a careless aim at interest 21, an ordinary one at
+ * 25 to 28). Over AUDIENCE.startFans it is nothing: growth past that is the ordinary follow. Chosen in build-rules-w3i;
+ * its line and rate retuned in build-comeback-w3j (tuning.ts).
  */
 export function comeback(s: GameState): number {
   const a = s.audience

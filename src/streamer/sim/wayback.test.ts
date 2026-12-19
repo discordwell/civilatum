@@ -14,8 +14,8 @@ import { harnessOf, startCost } from './systems/agents'
 import type { PaneId } from './systems/desk/types'
 import type { GameState } from './types'
 
-/** How the climbers play Overlock: the scripted hand. */
-const HAND = 'novice' as const
+/** How the climbers play Overlock: a person's ordinary aim, as the play-test measured it (systems/overlock/hand.ts). */
+const HAND = 'ordinary' as const
 
 /** The stream every kind shares: the keys player's talk, reactions and grin; no asks, no shout-outs, no shop or mail. */
 const STREAM: BotProfile = { ...PROFILES.keys, answers: 0, shouts: 0, code: undefined, shop: undefined, mail: undefined }
@@ -28,8 +28,9 @@ function profileOf(kind: Kind): BotProfile {
   switch (kind) {
     case 'overlock':
       return { ...STREAM, content: 'overlock', overlock: HAND }
-    case 'refused': // prompts typed and sent into the one terminal, every start refused while the money is short
-      return { ...STREAM, content: 'terminal', overlock: null, code: { ...CODE_STYLES.keys, terminals: 1, setup: false, fast: false } }
+    case 'refused': // prompts typed and sent into the one terminal, every start refused while the money is short; no
+      // playtest (a built game's playtest is the Roblox window, not the terminal)
+      return { ...STREAM, content: 'terminal', overlock: null, code: { ...CODE_STYLES.keys, terminals: 1, setup: false, fast: false, playtest: false } }
     case 'held': // the jobs on hold for money, left as they are
       return { ...STREAM, content: 'terminal', overlock: null }
     case 'gacha': // the machine on stream, never spun

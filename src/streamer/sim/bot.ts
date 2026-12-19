@@ -226,12 +226,16 @@ export const PROFILES = {
 } satisfies Record<string, BotProfile>
 
 /** The keys player's stream on Overlock, as the play-test's hands played it: no asks, no shout-outs, no code or shop. */
-const CLIMBING: BotProfile = { ...PROFILES.keys, content: 'overlock', answers: 0, shouts: 0, code: undefined, shop: undefined, mail: undefined }
+const CLIMBING: BotProfile = {
+  ...{ ...PROFILES.keys, content: 'overlock', swingEverySec: 14, answers: 0, shouts: 0 },
+  ...{ code: undefined, shop: undefined, mail: undefined },
+}
 
 /**
- * The play-test's hands climbing from the floor (play3-climb, in Chrome): Overlock on stream all day with a careless,
- * an ordinary or a good aim (systems/overlock/hand.ts), T every few seconds, = or - on a kill or a death, a grin; no
- * asks answered, no shout-outs. `gun` plays the ordinary aim and does nothing else (no word, no face); `gunT` calls out
+ * The play-test's hands climbing from the floor (play3-climb kind D, in Chrome): Overlock on stream all day with a
+ * careless, an ordinary or a good aim (systems/overlock/hand.ts), T every few seconds, = or - on a moment, a grin, and
+ * a - every 14 s with = 2.5 s after (swings); no asks answered, no shout-outs. `gun` plays the ordinary aim and does
+ * nothing else (no word, no face); `gunT` calls out
  * with T too. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again. but you can do
  * that"
  */
@@ -239,8 +243,8 @@ export const CLIMBERS = {
   careless: { ...CLIMBING, name: 'careless', overlock: 'careless' },
   ordinary: { ...CLIMBING, name: 'ordinary', overlock: 'ordinary' },
   good: { ...CLIMBING, name: 'good', overlock: 'good' },
-  gun: { ...CLIMBING, name: 'gun', overlock: 'ordinary', talk: 0, grin: false, react: 0 },
-  gunT: { ...CLIMBING, name: 'gunT', overlock: 'ordinary', grin: false, react: 0 },
+  gun: { ...CLIMBING, name: 'gun', overlock: 'ordinary', talk: 0, grin: false, swingEverySec: null, react: 0 },
+  gunT: { ...CLIMBING, name: 'gunT', overlock: 'ordinary', grin: false, swingEverySec: null, react: 0 },
 } satisfies Record<string, BotProfile>
 
 export interface Bot {
@@ -447,9 +451,21 @@ function face(s: GameState, bot: Bot): Action[] {
       bot.nextSwing = now + p.swingEverySec * randRange(bot.dice, 0.8, 1.2)
       showFace('frustrated', now + 1.2)
     } else if (now >= bot.faceUntil && bot.face !== resting) showFace(resting, now)
-  } else if (p.grin && s.senses.hold.until - now < 0.4 && ready.length === 0) out.push({ type: 'stream/emote', expr: 'happy' })
+  } else if (p.swingEverySec && now >= bot.nextSwing) {
+    // Keys: a swing is - and = KEY_SWING_SEC later, as the play-test's hands pressed them (play3-climb kind D).
+    bot.nextSwing = now + p.swingEverySec * randRange(bot.dice, 0.8, 1.2)
+    bot.faceUntil = now + KEY_SWING_SEC
+    out.push({ type: 'stream/emote', expr: 'frustrated' })
+  } else if (p.swingEverySec && bot.faceUntil > 0 && now >= bot.faceUntil) {
+    bot.faceUntil = 0
+    out.push({ type: 'stream/emote', expr: 'happy' })
+  } else if (p.grin && now >= bot.faceUntil && s.senses.hold.until - now < 0.4 && ready.length === 0)
+    out.push({ type: 'stream/emote', expr: 'happy' })
   return out
 }
+
+/** Seconds from a keys swing's - to its =. */
+const KEY_SWING_SEC = 2.5
 
 /**
  * Chat: it reads each ask and rainbow name for a moment, then answers the ones it means to. Keys: a reply key, and a

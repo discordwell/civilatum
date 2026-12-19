@@ -82,8 +82,15 @@ export const AUDIENCE = {
   gachaWearSec: 900,
   gachaFloor: 0.7,
   gachaRecoverPerSec: 1 / 300,
-  overlockBase: 0.25, // overlock = (0.25 + 1.2 perf) (0.35 + 0.65 novelty)
-  overlockSkill: 1.2,
+  /**
+   * overlock = (0.45 + 1.0 perf) (0.35 + 0.65 novelty): a game being played reads to chat before the kills do, and
+   * a perfect aim is worth what it was (1.45). Regression (build-comeback-w3j, the play-test's hands in the sim): at
+   * (0.25 + 1.2 perf) a worn Overlock by a person's ordinary aim (perf 0.27) was worth 0.33, just chatting's 0.3, and
+   * from a broke bench a refused terminal or chat kept as many fans as playing it. Bending perf instead (perf to the
+   * power 0.6) lifted the scripted skilled hand's stream too and moved the expert's seed 10 to Early.
+   */
+  overlockBase: 0.45,
+  overlockSkill: 1.0,
   overlockAutopilot: -0.3,
   overlockIdle: -0.5, // worse than an empty frame: leaving Overlock up while you type elsewhere
   overlockWearSec: 180,
@@ -140,14 +147,18 @@ export const AUDIENCE = {
   startFans: 40_000,
   /**
    * The comeback (audience comeback()): under startFans, this share of the fans a second, times what is left to win
-   * back (1 - fans / startFans), times how much chat likes the stream over comebackFrom, chat's bored band. From the
-   * floor (fanFloor, broke) Overlock played with the keys player's stream and a casual hand reaches the critical
-   * audience (money criticalFans()) in 3 days, a novice's in 4 or 5, a skilled hand's in 3 with more fans each night;
-   * idle, autopiloted or silent, never (recover.test.ts). (user, 2026-12-19) "you do have to play deadwatch to build up
-   * a critical audience again. but you can do that". Chosen in build-rules-w3i.
+   * back (1 - fans / startFans), times how much chat likes the stream over comebackFrom, where chat has all but left.
+   * From the floor (fanFloor, broke), Overlock played with the play-test's keys (T, = and - on a moment, a grin and
+   * swings; no asks) reaches the critical audience (money criticalFans()) in 5 stream days with an ordinary person's
+   * aim, 4 or 5 with a good one's and 6 to 8 with a careless one's, gaining every day (systems/overlock/hand.ts,
+   * calibrated on the play-test's days; seeds 1-8); the scripted casual, novice and skilled hands in 3; idle,
+   * autopiloted, silent or absent, never (recover.test.ts). Just chatting (interest about 20) and the gun alone win
+   * none back; the gun and T with no face win a little in each day's opening minute (2,000 to 2,100-2,500 in 8 days). (user, 2026-12-19) "you do have to play deadwatch to
+   * build up a critical audience again. but you can do that". Chosen in build-comeback-w3j with overlockBase; it was
+   * 0.006 over 25, where the person's ordinary aim climbed about 14 days and a careless one never (play3-climb).
    */
-  comebackRate: 0.006,
-  comebackFrom: 25,
+  comebackRate: 0.008,
+  comebackFrom: 22,
   /** Of the viewers a burst brings (a raid, gift subs), this share follow the channel and come back tomorrow. */
   burstFollow: 0.25,
 
