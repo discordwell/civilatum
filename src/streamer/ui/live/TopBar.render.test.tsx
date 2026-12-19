@@ -43,3 +43,18 @@ it("prints no fall through day 1's grace, where the needle holds, and the fall o
   expect(interestRate(s)).toBeLessThan(-0.05)
   expect(renderToStaticMarkup(<TopBar s={s} />)).toMatch(/sm-bar-sub down/)
 })
+
+// verify-screens-w3i-r3: "Broke in 0:05" while the jobs were on hold for money and the balance held and grew: the rate
+// still fell from the last seconds billed.
+it('prints no countdown to broke while the jobs are on hold for money', () => {
+  const s = newGame()
+  goLive(s)
+  const t = s.agents.terminals[0]!
+  act(s, { type: 'agents/mash', term: t.id, keys: 40 }, { type: 'agents/send', term: t.id })
+  expect(t.job).not.toBeNull()
+  s.money.balance = 100
+  s.money.rate = { in: 5, out: 60 }
+  expect(renderToStaticMarkup(<TopBar s={s} />)).toContain('Broke in')
+  t.job!.wait = 'money'
+  expect(renderToStaticMarkup(<TopBar s={s} />)).not.toContain('Broke in')
+})

@@ -14,6 +14,19 @@ export interface Box {
   height: number
 }
 
+/**
+ * What a press on window `w` does with the keys: brings it up with them, unless it has them on top already. The facecam
+ * takes no keys (the sim's focus passes over it), so a press on it asks for nothing; Win keeps the browser's focus
+ * where it was too (verify-screens-w3i-r3: the facecam lies over Overlock's top-right corner, and a click there took
+ * the keyboard from Overlock's game while the desk still said Overlock had the keys).
+ */
+export function pressFocus(d: DeskState, w: DeskWindow): DeskAction | null {
+  const face = (o: DeskWindow): boolean => o.tabs[0] === 'facecam'
+  if (face(w)) return null
+  const top = d.windows.every((o) => o === w || o.minimized || face(o) || o.z < w.z)
+  return w.active !== d.focus || !top ? { type: 'desk/focus', pane: w.active } : null
+}
+
 /** One cell and its gap: 118 x 104 px. */
 export const PITCH = { x: GRID_PX.cellW + GRID_PX.gap, y: GRID_PX.cellH + GRID_PX.gap }
 

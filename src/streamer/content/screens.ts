@@ -335,6 +335,7 @@ export const WAY_BACK_TEXT = {
 /** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */
 export type TurnWhen =
   | 'died'
+  | 'diedIdle'
   | 'guests'
   | 'scammed'
   | 'tierUp'
@@ -347,6 +348,7 @@ export type TurnWhen =
 
 export const TURN_LINES: Record<TurnWhen, string> = {
   died: 'The agents kept working through it. Nobody was watching.',
+  diedIdle: 'Nobody was watching. No agent was working either.', // a dead day no agent ran
   guests: '{guest} dropped by. Chat watched code on purpose.',
   scammed: 'You paid {amount} to a stranger. The tell was right there.',
   tierUp: '{build} came out. Chat said GOTY. Chat says that a lot.',

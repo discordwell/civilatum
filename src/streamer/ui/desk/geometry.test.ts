@@ -3,7 +3,7 @@ import { createGame, dispatch } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
 import { addPane, rectPx, windowOf } from '../../sim/systems/desk'
 import type { Rect } from '../../sim/systems/desk/types'
-import { BAR_PX, PITCH, TERM_HEAD_PX, faceBox, meets, preview, resized, snapAt, zoneAt } from './geometry'
+import { BAR_PX, PITCH, TERM_HEAD_PX, faceBox, meets, pressFocus, preview, resized, snapAt, zoneAt } from './geometry'
 
 const FRAME: Rect = { c: 0, r: 0, w: 6, h: 8 }
 const f = rectPx(FRAME)
@@ -116,5 +116,29 @@ describe('the facecam as drawn', () => {
     expect(meets(face, term)).toBe(true) // it does lie over the terminal
     expect(face.y).toBeGreaterThanOrEqual(term.y + BAR_PX + TERM_HEAD_PX)
     expect(face.height).toBe(200 - BAR_PX - 4)
+  })
+})
+
+describe('a press on a window', () => {
+  // verify-screens-w3i-r3: the facecam lies over Overlock's top-right corner, and a click on it took the keyboard from
+  // Overlock. The browser's focus is checked on the real desk (face.check.mjs); here, the desk's.
+  it('leaves the keys where they are when it lands on the facecam, and brings up any other window with them', () => {
+    const s = createGame(5)
+    dispatch(s, { type: 'clock/goLive' })
+    dispatch(s, { type: 'desk/show', pane: 'overlock' })
+    dispatch(s, { type: 'desk/focus', pane: 'overlock' })
+    expect(s.desk.focus).toBe('overlock')
+    const press = (pane: 'facecam' | 'overlock' | 'term:1'): void => {
+      const a = pressFocus(s.desk, windowOf(s.desk, pane)!)
+      if (a) dispatch(s, a)
+    }
+    press('facecam')
+    expect(s.desk.focus).toBe('overlock')
+    press('overlock')
+    expect(s.desk.focus).toBe('overlock')
+    press('term:1')
+    expect(s.desk.focus).toBe('term:1')
+    press('facecam')
+    expect(s.desk.focus).toBe('term:1')
   })
 })

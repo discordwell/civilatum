@@ -248,3 +248,18 @@ describe('the night of a broke day that lost fans', () => {
     expect(turnLine(s)).toBe(TURN_LINES.quiet)
   })
 })
+
+describe('the night of a dead day', () => {
+  // verify-screens-w3i-r3: "The agents kept working through it. Nobody was watching." on a dead day no agent ran.
+  it('says the agents kept working only when one ran', () => {
+    const s = newGame(5)
+    goLive(s)
+    playSec(s, 30)
+    dispatch(s, { type: 'clock/endStream' })
+    s.clock.endedBy = 'dead'
+    s.agents.today.cost = 0
+    expect(turnLine(s)).toBe(TURN_LINES.diedIdle)
+    s.agents.today.cost = 120
+    expect(turnLine(s)).toBe(TURN_LINES.died)
+  })
+})

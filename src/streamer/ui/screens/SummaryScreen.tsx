@@ -66,7 +66,9 @@ export function turnLine(s: GameState): string {
   const tokens = (s.money.today.spent.tokens ?? 0) + s.money.today.creditUsed
   const tierUp = tierAt(s.audience.inputs.progress * 10_000) > tierAt(a.openProgress * 10_000)
   const cases: [TurnWhen, boolean][] = [
-    ['died', s.clock.endedBy === 'dead'],
+    // verify-screens-w3i-r3: "The agents kept working through it" on a dead day no agent ran.
+    ['died', s.clock.endedBy === 'dead' && s.agents.today.cost > 0],
+    ['diedIdle', s.clock.endedBy === 'dead'],
     ['guests', s.guests.today.visitSec > 0],
     ['scammed', s.inbox.today.scammed > 0],
     ['tierUp', tierUp],

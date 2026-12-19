@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { WHY_TEXT } from '../../content/screens'
 import { AUDIENCE, floorOf, interestRate } from '../../sim/systems/audience'
+import { stalledForMoney } from '../../sim/systems/agents/stall'
 import { clockLabel } from '../../sim/systems/clock'
 import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
@@ -29,8 +30,13 @@ const BROKE_WARN_SEC = 60
 /** Hold a layout this long to save the current one into it, as a right-click does. */
 const HOLD_MS = 600
 
-/** Seconds until the money runs out at the current net rate, or null when it is not running out. */
+/**
+ * Seconds until the money runs out at the current net rate, or null when it is not running out. Not while jobs are on
+ * hold for money: they spend nothing till the balance is back (verify-screens-w3i-r3: "Broke in 0:05" under a balance
+ * that held and grew, the rate still falling from the last seconds billed).
+ */
 export function brokeIn(s: GameState): number | null {
+  if (stalledForMoney(s)) return null
   const m = s.money
   const net = m.rate.in - m.rate.out
   return net < -1e-6 ? m.balance / -net : null
