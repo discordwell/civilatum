@@ -13,7 +13,6 @@ import {
   agentsWanted,
   gauges,
   harnessOf,
-  lettersToSend,
   promptPower,
   showingTurn,
   termOf,
@@ -33,6 +32,7 @@ import { useTypingMode } from './typing'
 import {
   busyNote,
   featureOf,
+  keysToSend,
   pips,
   promptParts,
   steerTail,
@@ -374,8 +374,9 @@ interface FootProps {
 
 // play-first10: "12 more to send" never said more of what, so the player guessed words.
 /**
- * Keys, not letters: the count is characters, spaces included, and each key types one in either mode
- * (verify-day1-w3h-r3: "4 more letters to send" with two letters and two spaces left).
+ * Keys, not letters: the count is the keys to press, spaces between words included, and each key types one in either
+ * mode (verify-day1-w3h-r3: "4 more letters to send" with two letters and two spaces left); punctuation fills itself in
+ * and is not counted (view.ts keysToSend).
  */
 const moreKeys = (n: number) => `${n} more key${n === 1 ? '' : 's'}`
 
@@ -399,7 +400,7 @@ function Foot({ s, t, state, focused, band, late }: FootProps) {
       </span>
     )
   }
-  else if (lettersToSend(p) > 0) hint = <span>{moreKeys(lettersToSend(p))} to send</span>
+  else if (keysToSend(p) > 0) hint = <span>{moreKeys(keysToSend(p))} to send</span>
   else hint = <span>↵ sends</span>
   const power = Math.round(100 * promptPower(p.at))
   return (

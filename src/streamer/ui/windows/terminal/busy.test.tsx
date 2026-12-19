@@ -2,11 +2,12 @@
 // and lost it. The terminal says so over the prompt before Enter, with the figures the sim's slam then bills.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { lettersToSend, termOf } from '../../../sim/systems/agents'
+import { cursorAt } from '../../../../ui/typing/model'
+import { termOf } from '../../../sim/systems/agents'
 import { act, goLive, newGame, playUntil } from '../../../sim/testkit'
 import { loadState } from '../../store'
 import TerminalBody from './body'
-import { busyNote, termState } from './view'
+import { busyNote, keysToSend, termState } from './view'
 
 const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
@@ -48,7 +49,7 @@ describe('typing into a busy terminal', () => {
     const body = <TerminalBody pane="term:1" cells={{ w: 4, h: 4 }} onAir={false} focused />
     const draw = () => text(renderToStaticMarkup(body))
     act(s, { type: 'agents/mash', term: 1, keys: 6 })
-    const short = lettersToSend(t.prompt)
+    const short = keysToSend(t.prompt)
     expect(short).toBeGreaterThan(0)
     expect(busyNote(s, t)!.short).toBe(short)
     expect(draw()).toContain(`After ${short} more keys, ↵ interrupts it`)
@@ -109,7 +110,7 @@ describe('typing into a busy terminal', () => {
     act(s, { type: 'agents/mash', term: 1, keys: 2 })
     const html = renderToStaticMarkup(<TerminalBody pane="term:1" cells={{ w: 3, h: 2 }} onAir={false} focused />)
     expect(html).not.toContain('tm-busy')
-    const short = lettersToSend(termOf(s, 1)!.prompt)
+    const short = keysToSend(termOf(s, 1)!.prompt)
     expect(text(html)).toContain(`After ${short} more keys, ↵ interrupts it: ${busyNote(s, termOf(s, 1)!)!.reread} s re-read`)
   })
 
@@ -120,11 +121,33 @@ describe('typing into a busy terminal', () => {
     act(s, { type: 'agents/mash', term: 1, keys: 2 })
     loadState(s)
     const body = <TerminalBody pane="term:1" cells={{ w: 4, h: 4 }} onAir={false} focused />
-    expect(text(renderToStaticMarkup(body))).toContain(`${lettersToSend(t.prompt)} more keys to send`)
+    expect(text(renderToStaticMarkup(body))).toContain(`${keysToSend(t.prompt)} more keys to send`)
     act(s, { type: 'agents/mash', term: 1, keys: 18 })
     expect(busyNote(s, t)).toBeNull()
     act(s, { type: 'agents/send', term: 1 })
     t.prompt = { ...t.prompt, kind: 'steer' }
     expect(busyNote(s, t)).toBeNull()
+  })
+})
+
+// verify-screens-w3i-r2: "4 more keys to send" when 3 presses sent the prompt: the comma the cursor fills in by itself
+// was counted as a key.
+describe('the keys a prompt needs before Enter sends it', () => {
+  it('counts the keys that send it, not the punctuation that fills itself in', () => {
+    const s = newGame(6)
+    goLive(s)
+    const t = termOf(s, 1)!
+    t.prompt = { ...t.prompt, text: 'ok, make it jump higher, xqc style', at: 0 }
+    loadState(s)
+    const body = <TerminalBody pane="term:1" cells={{ w: 4, h: 4 }} onAir={false} focused />
+    const said = Number(/(\d+) more keys? to send/.exec(text(renderToStaticMarkup(body)))?.[1])
+    let pressed = 0
+    while (!text(renderToStaticMarkup(body)).includes('↵ sends') && pressed < 40) {
+      act(s, { type: 'agents/key', term: 1, key: t.prompt.text[cursorAt(t.prompt.text, t.prompt.at)]! })
+      pressed++
+    }
+    expect(said).toBe(pressed)
+    act(s, { type: 'agents/send', term: 1 })
+    expect(t.job).not.toBeNull()
   })
 })
