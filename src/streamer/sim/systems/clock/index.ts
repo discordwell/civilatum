@@ -1,6 +1,6 @@
 // The clock's slice and rules. The core runs the day's transitions (bench, live, summary) because they call every
 // system; this system keeps time while live, asks for the stream to end, and decides on that end whether the run goes
-// on, is won or is lost.
+// on or is won. Nothing loses a run (user, 2026-12-19): "let's not have a time limit or fail state."
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { CLOCK } from './tuning'
@@ -25,6 +25,10 @@ export const clockSystem: System = {
     return true
   },
   // Runs first at the end of a stream (clock is first in SYSTEMS), so every later system sees the phase it ends in.
+  // (user, 2026-12-19) "let's not have a time limit or fail state." A run goes on until the game is published: no
+  // day, no run of dead streams and no state of money or fans ends it. What a dead stream costs is fans (the
+  // audience's onDayEnd), and that is the whole penalty. Regression (build-rules-w3i): three dead streams in a row
+  // lost the channel and day 20 ended unpublished lost the season.
   onDayEnd(s) {
     const c = s.clock
     if (c.endedBy === 'won') {
@@ -34,12 +38,7 @@ export const clockSystem: System = {
       return
     }
     c.deadStreak = c.endedBy === 'dead' ? c.deadStreak + 1 : 0
-    const lostBy = c.deadStreak >= CLOCK.deadStreakLoses ? 'channel' : c.day >= CLOCK.lastDay ? 'season' : null
-    if (lostBy) {
-      c.phase = 'lost'
-      c.lostBy = lostBy
-      emit(s, { type: 'clock/lost', by: lostBy })
-    } else c.phase = 'summary'
+    c.phase = 'summary'
   },
 }
 
@@ -65,11 +64,11 @@ export function clockLabel(sec: number): string {
   return `${h12}:${String(min % 60).padStart(2, '0')} ${h24 < 12 ? 'AM' : 'PM'}`
 }
 
-/** How a publishing day reads against the season: early, on time or late (the ending screen's pace). */
+/** How a publishing day reads: early, on time or late (the ending screen's pace). Late has no end. */
 export const paceOf = (day: number): 'early' | 'onTime' | 'late' =>
   day <= CLOCK.earlyBy ? 'early' : day >= CLOCK.lateFrom ? 'late' : 'onTime'
 
-/** Real seconds of the season used before publishing: the number best scores compare. */
+/** Real seconds of the run used before publishing: the number best scores compare. */
 export const scoreValue = (score: Score): number => (score.day - 1) * CLOCK.liveSec + score.sec
 
 /** 'Published on day 4 at 6:28 PM'. */

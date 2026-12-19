@@ -120,6 +120,12 @@ export const AUDIENCE = {
   followRate: 0.0015, // a second, of viewers above fans, slowing toward the cap
   unfollowRate: 0.0004, // a second, of the gap when viewers are under fans
   deadUnfollow: 0.003, // a second of dead chat, of fans
+  /**
+   * The share of the fans a dead stream costs at once when it ends, on top of those who left while chat was dying.
+   * (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience each
+   * time": the same rule on every dead stream, and nothing else is taken (no money, no day). Chosen in build-rules-w3i.
+   */
+  deadStreamFans: 0.2,
   fanCap: 250_000,
   fanFloor: 2_000,
   startFans: 40_000,

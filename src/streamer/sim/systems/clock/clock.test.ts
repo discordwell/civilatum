@@ -58,19 +58,26 @@ describe('how a run ends', () => {
     expect(scoreValue({ day: 2, sec: 10 })).toBeLessThan(scoreValue({ day: 3, sec: 0 }))
   })
 
-  it('is lost after three dead streams in a row', () => {
+  // (user, 2026-12-19) "let's not have a time limit or fail state." Regression (build-rules-w3i): three dead streams in
+  // a row lost the channel.
+  it('is never lost to dead streams, however many come in a row', () => {
     const s = newGame()
     playStream(s) // day 1 cannot die: its interest floor holds the empty frame up
     expect(s.clock.endedBy).toBe('time')
-    for (const day of [2, 3, 4]) {
+    const ends: string[] = []
+    for (let day = 2; day <= 12; day++) {
       nextDay(s)
-      playStream(s) // nobody talks and nothing is on air
-      expect(s.clock).toMatchObject({ day, endedBy: 'dead' })
+      const events = playStream(s) // nobody talks and nothing is on air
+      ends.push(...events.filter((e) => e.type === 'clock/end' || e.type === 'clock/lost').map((e) => e.type))
+      expect(s.clock).toMatchObject({ day, endedBy: 'dead', phase: 'summary', deadStreak: day - 1, lostBy: null })
     }
-    expect(s.clock).toMatchObject({ phase: 'lost', lostBy: 'channel', deadStreak: 3 })
+    expect(ends).toEqual(Array(11).fill('clock/end'))
+    nextDay(s)
+    goLive(s)
+    expect(s.clock).toMatchObject({ day: 13, phase: 'live' })
   })
 
-  it('forgives a dead stream once a stream survives', () => {
+  it('counts dead streams in a row, and a stream that survives starts the count again', () => {
     const s = newGame()
     playStream(s)
     nextDay(s)
@@ -82,13 +89,20 @@ describe('how a run ends', () => {
     expect(s.clock.deadStreak).toBe(0)
   })
 
-  it('is lost when day 20 ends unpublished', () => {
+  // Regression (build-rules-w3i): day 20 ending unpublished lost the season.
+  it('has no last day: the days run on unpublished, and day 121 goes live like day 2', () => {
     const s = newGame()
-    for (let day = 1; day <= CLOCK.lastDay; day++) {
+    for (let day = 1; day <= 120; day++) {
       if (day > 1) nextDay(s)
       goLive(s)
       act(s, { type: 'clock/endStream' })
+      expect(s.clock).toMatchObject({ day, phase: 'summary', lostBy: null })
     }
-    expect(s.clock).toMatchObject({ day: 20, phase: 'lost', lostBy: 'season' })
+    nextDay(s)
+    expect(s.clock).toMatchObject({ day: 121, phase: 'bench', sec: 0 })
+    goLive(s)
+    playSec(s, 10)
+    expect(s.clock).toMatchObject({ day: 121, phase: 'live' })
+    expect(s.clock.sec).toBeCloseTo(10)
   })
 })

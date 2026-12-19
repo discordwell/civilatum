@@ -17,6 +17,11 @@ import { savingFor } from './systems/upgrades/bot'
 import type { GameState } from './types'
 
 const SEEDS = [1, 2, 3, 4, 5]
+/**
+ * The most days a run is played here. A cap on the test, not a season: nothing ends a run but publishing (user,
+ * 2026-12-19: "let's not have a time limit or fail state"), and every profile that codes publishes well inside it.
+ */
+const CAP = 40
 
 /** Play a day and note the viewers 2 minutes in. */
 function day(s: GameState, profile: BotProfile, seed: number, bot = makeBot(profile, seed)) {
@@ -252,7 +257,7 @@ describe("the owner's intent", () => {
         const profile: BotProfile = { ...PROFILES[name], mail: 'answer' }
         const s = createGame(seed)
         const bot = makeBot(profile, seed)
-        for (let d = 1; d <= CLOCK.lastDay; d++) {
+        for (let d = 1; d <= CAP; d++) {
           playDay(s, bot)
           if (s.clock.phase === 'won' || s.build.published) break
           if (d === 1) continue
@@ -319,14 +324,14 @@ describe("the owner's intent", () => {
     // its last builds on day 6; a fix that does not hold can cost it one more 90 s playtest that midnight cuts off,
     // so one or two seeds in eleven publish early on day 7 (notes/fix-economy-w3e-r1.md). Which move with the dice.
     const early = [7, 8, 9, 10, 11].filter((seed) => {
-      const best = season(PROFILES.best, seed, CLOCK.lastDay).s
+      const best = season(PROFILES.best, seed, CAP).s
       expect(best.clock.phase).toBe('won')
       expect(best.clock.score!.day, `best, seed ${seed}`).toBeLessThanOrEqual(CLOCK.earlyBy + 1)
       return paceOf(best.clock.score!.day) === 'early'
     })
     expect(early.length).toBeGreaterThanOrEqual(4)
     for (const [name, seed] of [['expert', 1], ['expert', 10], ['keys', 1], ['keys', 2]] as const) {
-      const run = season(PROFILES[name], seed, CLOCK.lastDay)
+      const run = season(PROFILES[name], seed, CAP)
       expect(run.s.clock.phase).toBe('won')
       expect(paceOf(run.s.clock.score!.day), `${name}, seed ${seed}`).toBe('onTime')
       binds(name, run)
@@ -336,7 +341,7 @@ describe("the owner's intent", () => {
     // on seeds 1-12 (mean 12.75 at 10 s a grin, fix-playfix-w3g-r1; 14.4 before, days 14 to 16), so one seed's day sat
     // on the old bound. The mean of three seeds, with its floor at the earliest day any seed measured. With no income
     // kept in hand it published on day 11 on seeds 1-3 in two terminals; in one, days 12 to 14 on seeds 201-215.
-    const avgRuns = [1, 2, 3].map((seed) => season(PROFILES.average, seed, CLOCK.lastDay))
+    const avgRuns = [1, 2, 3].map((seed) => season(PROFILES.average, seed, CAP))
     const average = avgRuns.map((r) => r.s)
     for (const a of average) expect(a.clock.phase).toBe('won')
     const days = average.map((a) => a.clock.score!.day)
@@ -345,19 +350,20 @@ describe("the owner's intent", () => {
     expect(mean, days.join(' ')).toBeLessThanOrEqual(18)
     for (const r of avgRuns) binds('average', r)
     for (const [name, [days, of]] of Object.entries(bound)) expect(days / of, name).toBeGreaterThan(0.15)
-    // "may not finish by day 20": since a swarm no longer waits for days behind the other terminals, it finished on
-    // day 19 or 20 on about half the seeds and not at all on the rest. Since a guest's rush lifts every prompt
-    // (guestBrief) it finished on days 17 to 20 on seeds 201-215, and on day 18 on seed 1; with a beginner's hands on
-    // days 18 to 20 (fix-money-w3g-r1). The floor is the earliest day any of those seeds measured.
-    const weak = season(PROFILES.weak, 1, CLOCK.lastDay)
+    // (user, 2026-12-19) "you can pretty much always recover your run, at least for now", and "if you suck as a player
+    // or didn't realize the uprade menu existed you can still brute-force it": the weak streamer always publishes,
+    // late. Since a guest's rush lifts every prompt (guestBrief) it finished on days 17 to 20 on seeds 201-215, and on
+    // day 18 on seed 1; with a beginner's hands on days 18 to 20 (fix-money-w3g-r1). The floor is the earliest day any
+    // of those seeds measured.
+    const weak = season(PROFILES.weak, 1, CAP)
     expect(weak.refused).toBeGreaterThan(100) // the terminal says no to fast mode and swarms it cannot pay for
     // Regression (play-w3f): mail's fixed sums were half or more of a weak streamer's income. It pays in proportion to
     // the channel now, and the weakest streams, whose channels are smallest, still earn most of their money on stream.
     // Over seeds 1-6 (build-money-w3g) the weak player's mail was 25-32% of its season's income, the average's 18-26%.
     expect(weak.mail).toBeLessThan(0.36)
     for (const r of avgRuns) expect(r.mail).toBeLessThan(0.36)
-    if (weak.s.clock.phase === 'won') expect(weak.s.clock.score!.day).toBeGreaterThanOrEqual(17)
-    else expect(weak.s.clock.phase).toBe('lost')
+    expect(weak.s.clock.phase).toBe('won')
+    expect(weak.s.clock.score!.day).toBeGreaterThanOrEqual(17)
   }, 400_000)
 
   it('more engagement grows a bigger channel: the expert outgrows the keys-only talker', () => {

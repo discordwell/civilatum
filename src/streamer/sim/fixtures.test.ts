@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PROFILES, botActions, makeBot } from './bot'
 import { dispatch, step } from './core'
 import { FIXTURES, fixtureState } from './fixtures'
+import { AUDIENCE } from './systems/audience'
 import { stateProblems } from './testkit'
 import type { GameState } from './types'
 import { TICK_SEC } from './types'
@@ -27,7 +28,15 @@ describe('fixtures', () => {
     expect(fixtureState('lateRun').audience.share.roblox).toBeGreaterThan(0.5)
     expect(fixtureState('summary').clock).toMatchObject({ phase: 'summary', endedBy: 'time' })
     expect(fixtureState('won').clock.score).not.toBeNull()
-    expect(fixtureState('lost').clock).toMatchObject({ phase: 'lost', lostBy: 'channel' })
+    // (user, 2026-12-19) "burn yourself into poverty you just lose audience each time": the floor of a channel, broke,
+    // on the bench of the day after its dead streams. 'lost' is its old name until the sweep.
+    for (const name of ['floored', 'lost'] as const) {
+      const s = fixtureState(name)
+      expect(s.clock).toMatchObject({ phase: 'bench', lostBy: null })
+      expect(s.clock.deadStreak).toBeGreaterThanOrEqual(3)
+      expect(s.audience.fans).toBe(AUDIENCE.fanFloor)
+      expect(s.money).toMatchObject({ balance: 0, credit: 0 })
+    }
   })
 })
 

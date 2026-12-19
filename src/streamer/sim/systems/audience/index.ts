@@ -182,6 +182,10 @@ export const audienceSystem: System = {
     const before = a.fans
     a.fans = Math.min(T.fanCap, a.fans * (1 + a.fanBonus))
     a.today.bonusFans = a.fans - before
+    // (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience each
+    // time": a stream chat left costs a share of the fans at once, every time, down to the floor. It is the whole
+    // penalty of a dead stream; it is taken before the close is recorded, so openFans - closeFans is the day's loss.
+    if (s.clock.endedBy === 'dead') a.fans = Math.max(T.fanFloor, a.fans * (1 - T.deadStreamFans))
     a.fanBonus = 0
     a.lifts = {}
     a.closing = s.clock.endedBy === 'dead' ? 0 : a.interest

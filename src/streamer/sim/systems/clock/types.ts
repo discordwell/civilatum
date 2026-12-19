@@ -2,14 +2,18 @@
 
 /**
  * bench: before a stream, untimed (harnesses, upgrades, yesterday's receipts, the layout). live: the stream.
- * summary: the night after. won: published. lost: three dead streams in a row, or day 20 over unpublished.
+ * summary: the night after. won: published. lost: never entered since 2026-12-19 (user: "let's not have a time limit
+ * or fail state"); kept for the screens until the sweep after wave 3i removes it.
  */
 export type Phase = 'bench' | 'live' | 'summary' | 'won' | 'lost'
 
 /** How a stream ended: the clock ran out, chat left (15 s at interest 0), the player ended it, or it was published. */
 export type EndReason = 'time' | 'dead' | 'quit' | 'won'
 
-/** channel: three dead streams in a row ("Chat left"). season: day 20 ended unpublished ("Chat moved on"). */
+/**
+ * How a run used to be lost: channel, three dead streams in a row; season, day 20 ended unpublished. Nothing sets it
+ * since 2026-12-19; kept for the screens until the sweep.
+ */
 export type LostBy = 'channel' | 'season'
 
 /** When the game was published. Lower is better: earlier day, then earlier in the stream. */
@@ -19,15 +23,15 @@ export interface Score {
 }
 
 export interface ClockState {
-  day: number // 1-based
+  day: number // 1-based, with no last day: it runs on until the game is published
   phase: Phase
   sec: number // real seconds into today's stream, 0..360; 12:00 PM at 0, 12:00 AM at 360
   paused: boolean
   ending: EndReason | null // set during a tick by whatever ends the stream; the core ends it when the tick is done
   endedBy: EndReason | null // how the last stream ended, for the summary
-  deadStreak: number // dead streams in a row
+  deadStreak: number // dead streams in a row; ends nothing
   score: Score | null // set on publishing
-  lostBy: LostBy | null
+  lostBy: LostBy | null // always null since 2026-12-19: nothing loses a run (kept for the screens until the sweep)
 }
 
 export type ClockAction =
@@ -42,7 +46,7 @@ export type ClockEvent =
   | { type: 'clock/paused'; paused: boolean } // the live stream paused or resumed
   | { type: 'clock/end'; day: number; by: EndReason }
   | { type: 'clock/won'; day: number; sec: number }
-  | { type: 'clock/lost'; by: LostBy }
+  | { type: 'clock/lost'; by: LostBy } // never emitted since 2026-12-19; kept for the screens until the sweep
 
 export interface ClockTypes {
   slice: ClockState
