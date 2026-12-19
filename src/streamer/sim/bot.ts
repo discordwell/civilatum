@@ -4,14 +4,13 @@
 import { dispatch, step } from './core'
 import { chance, randRange } from './rng'
 import type { Dice } from './rng'
-import { dayAverages, sourceValue } from './systems/audience'
+import { dayAverages, sourceValue, worthOnAir } from './systems/audience'
 import { windowOf } from './systems/desk'
 import { onCall } from './systems/guests'
 import { makeMailBot, mailActions } from './systems/inbox/bot'
 import type { GuestPolicy, MailBot } from './systems/inbox/bot'
 import { overlockHands, playOverlock } from './systems/overlock/play'
-import type { OverlockHands } from './systems/overlock/play'
-import type { BotKind } from '../overlock/bot'
+import type { OverlockHands, OverlockPlayer } from './systems/overlock/play'
 import { CARRY_SEC, benchCode, codeActions, makeCoder, startedPlaytest } from './systems/agents/bot'
 import type { CodeStyle, Coder } from './systems/agents/bot'
 import type { EndReason } from './systems/clock/types'
@@ -41,7 +40,9 @@ export interface BotProfile {
   answers: number // the chance it answers an ask in chat: a reply key, or (with a microphone) selecting it and talking
   shouts: number // the chance it shouts out a rainbow name: a Say line to it, or (microphone) pointing at it and talking
   spin: number // Gacha Gamblor drops a second while the machine is on stream: 0 never touches it
-  overlock: BotKind | null // how it plays Overlock while Overlock is on stream: null leaves it sitting there
+  // How it plays Overlock while Overlock is on stream: one of Overlock's scripted players or a person's hands
+  // (systems/overlock/hand.ts); null leaves it sitting there.
+  overlock: OverlockPlayer | null
   mail?: GuestPolicy // reads its mail (systems/inbox/bot.ts), treating the guests this way; without it, never looks
   code?: CodeStyle // how it prompts, picks spells, playtests and publishes (systems/agents/bot.ts); none: hands off
   quiet?: { at: number; sec: number } // says nothing for `sec` from clock second `at` each day: a long think, a call
@@ -224,6 +225,24 @@ export const PROFILES = {
   brute: { name: 'brute', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: { ...CODE_STYLES.keys, terminals: 1, setup: false } },
 } satisfies Record<string, BotProfile>
 
+/** The keys player's stream on Overlock, as the play-test's hands played it: no asks, no shout-outs, no code or shop. */
+const CLIMBING: BotProfile = { ...PROFILES.keys, content: 'overlock', answers: 0, shouts: 0, code: undefined, shop: undefined, mail: undefined }
+
+/**
+ * The play-test's hands climbing from the floor (play3-climb, in Chrome): Overlock on stream all day with a careless,
+ * an ordinary or a good aim (systems/overlock/hand.ts), T every few seconds, = or - on a kill or a death, a grin; no
+ * asks answered, no shout-outs. `gun` plays the ordinary aim and does nothing else (no word, no face); `gunT` calls out
+ * with T too. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again. but you can do
+ * that"
+ */
+export const CLIMBERS = {
+  careless: { ...CLIMBING, name: 'careless', overlock: 'careless' },
+  ordinary: { ...CLIMBING, name: 'ordinary', overlock: 'ordinary' },
+  good: { ...CLIMBING, name: 'good', overlock: 'good' },
+  gun: { ...CLIMBING, name: 'gun', overlock: 'ordinary', talk: 0, grin: false, react: 0 },
+  gunT: { ...CLIMBING, name: 'gunT', overlock: 'ordinary', grin: false, react: 0 },
+} satisfies Record<string, BotProfile>
+
 export interface Bot {
   profile: BotProfile
   dice: Dice // the bot's own, never the game's
@@ -291,8 +310,14 @@ function layout(s: GameState, bot: Bot): Action[] {
   return keep ? [] : putOnAir(s, best)
 }
 
-/** How well each kind of Overlock player reads to chat, on average (the scripted players' reports over 200 s). */
-const OVERLOCK_PERF: Record<BotKind, number> = { skilled: 0.95, casual: 0.9, novice: 0.55, frozen: 0, spray: 0, idle: 0 }
+/**
+ * How well each kind of Overlock player reads to chat, on average (the scripted players' reports over 200 s; the hands'
+ * over a day, build-comeback-w3j handperf.ts).
+ */
+const OVERLOCK_PERF: Record<OverlockPlayer, number> = {
+  ...{ skilled: 0.95, casual: 0.9, novice: 0.55, frozen: 0, spray: 0, idle: 0 },
+  ...{ careless: 0.15, ordinary: 0.25, good: 0.33 },
+}
 
 /** What a source would be worth on air with the bot playing it: a game at the bot's own pace and skill. */
 function worth(s: GameState, bot: Bot, src: Source): number {
@@ -304,7 +329,7 @@ function worth(s: GameState, bot: Bot, src: Source): number {
       : src === 'overlock' && p.overlock
         ? { ...i, overlock: { perf: OVERLOCK_PERF[p.overlock], autopilot: false, idle: p.overlock === 'idle' } }
         : null
-  return sourceValue(played ? { ...s, audience: { ...s.audience, inputs: played } } : s, src)
+  return played ? sourceValue({ ...s, audience: { ...s.audience, inputs: played } }, src) : worthOnAir(s, src)
 }
 
 /** What Gacha Gamblor pays back of a bet, on average (stream.md 10): the rest is what a ball costs. */

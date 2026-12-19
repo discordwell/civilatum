@@ -17,6 +17,11 @@ export interface AudienceInputs {
   overlock: { perf: number; autopilot: boolean; idle: boolean }
   /** Share of the chat asks closed in the last 60 s that the player answered; null when none closed. Set by chat. */
   asksAnswered: number | null
+  /**
+   * Code can be on now: a job at work, or a terminal free to start one for what the money can pay. While it cannot (and
+   * AUDIENCE.codeGraceSec after), a terminal on stream is worth no more than just chatting. Set by the agents system.
+   */
+  codeCan: boolean
   /** A guest is in chat: code on stream beats every other source and does not wear. Set by the guests system. */
   guests: boolean
   /** A sponsor's ad read is under way: content is worth 0.6, or 0.9 while you grin. Set by the inbox. */
@@ -80,6 +85,7 @@ export interface AudienceState {
   faceOnAir: boolean
   novelty: Novelty
   codeOpen: number // code novelty when today's stream opened
+  codeIdleSec: number // live seconds since code could last be on (inputs.codeCan); past AUDIENCE.codeGraceSec it is dull
   tier: number // the tier the game window's novelty last reset at
   guestsWere: boolean // the guests were in chat last tick: their leaving refreshes code
   deadSec: number // seconds at interest 0; 15 end the stream

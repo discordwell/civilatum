@@ -36,6 +36,15 @@ export const AUDIENCE = {
   codeFresh: 1, // code = 0.25 + 1.0 x novelty
   codeWearSec: 300, // novelty x e^(-share dt / 300) while on stream
   codeRecoverPerSec: 1 / 900, // off stream, up to today's opening value
+  /**
+   * A terminal where no job is at work and none can start (no money for one, or every job on hold for money) is code
+   * for this long, then worth no more than just chatting (chatValue), and wears no novelty: chat sees nothing happen.
+   * Long enough to read a refusal or a receipt and type the next prompt; much shorter than a day of it. Regression
+   * (play3-climb): a terminal on stream with no money and the job refused counted as fresh code all day, so a floored
+   * channel's fastest way back was code it could not pay for. (user, 2026-12-19) "you do have to play deadwatch to
+   * build up a critical audience again". Chosen in build-comeback-w3j.
+   */
+  codeGraceSec: 10,
   // (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active": while a guest is on
   // call, code on stream is worth at least this and does not wear. 1.7 lost to a playtest of the last build (1.95)
   // and to Gacha Gamblor at the top bets (2.56 at the $2,500 bet and five balls a second); 2.6 beats both.

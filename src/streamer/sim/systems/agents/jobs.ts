@@ -304,6 +304,29 @@ export interface JobOrder {
   kickoff?: boolean // the run's first prompt: the workspace is made
 }
 
+/**
+ * Whether code can be on now, which is what chat watches when a terminal is on stream: a prompt being typed (a key in
+ * the last half second, as AgentsDay.typingSec counts), a job at work, or a terminal free to start its next ticket for
+ * what the balance and credit can pay. A job is at work unless it waits (on hold
+ * for money, or in line for agents another job holds), PAUSE IT stops it, or it stopped at a permission card nobody
+ * has answered for AUDIENCE.codeGraceSec (a card being answered is code; one left alone costs nothing and shows nothing
+ * happen). Regression (play3-climb): with no money and the job refused, a terminal on stream still counted as fresh
+ * code, and a floored channel climbed 2,000 to 5,033 fans in a day on it where played Overlock gave +712.
+ * (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again".
+ */
+export function canCode(s: GameState): boolean {
+  const a = s.agents
+  const atWork = (job: Job): boolean => {
+    const ask = job.pass?.ask
+    const leftAtCard = ask?.state === 'asking' && ask.waited > AUDIENCE.codeGraceSec
+    return !a.paused && job.wait === null && !leftAtCard
+  }
+  if (s.clock.sec - a.lastKeyAt <= 0.5) return true
+  return a.terminals.some((t) =>
+    t.job ? atWork(t.job) : ticketFor(s, t) !== null && canAfford(s, startCost(s, harnessOf(s, t.chip)), 'tokens'),
+  )
+}
+
 /** What a refused start says when nothing on the terminal would start it: Overlock costs nothing (SPEC 3). */
 export const BROKE_WAY_BACK = 'Overlock is free: play it on stream while the money comes back.'
 

@@ -23,6 +23,7 @@ export const DEFAULT_INPUTS: AudienceInputs = {
   gacha: { rate: 1, bet: 0, auto: false },
   overlock: { perf: 0.5, autopilot: false, idle: false },
   asksAnswered: null,
+  codeCan: false,
   guests: false,
   adRead: false,
 }
@@ -73,6 +74,7 @@ export const audienceSystem: System = {
       faceOnAir: air.faceOnAir,
       novelty: { code: 1, game: 1, look: 1, gacha: 1, overlock: 1 },
       codeOpen: 1,
+      codeIdleSec: T.codeGraceSec,
       tier: 0,
       guestsWere: false,
       deadSec: 0,
@@ -104,6 +106,7 @@ export const audienceSystem: System = {
     a.novelty.gacha = 1
     a.novelty.overlock = 1
     a.codeOpen = a.novelty.code
+    a.codeIdleSec = a.inputs.codeCan ? 0 : T.codeGraceSec
     a.mood = moodOf(a.interest)
     seeFrame(s)
     a.today = freshDay(s)
@@ -112,6 +115,7 @@ export const audienceSystem: System = {
     const a = s.audience
     const now = s.clock.sec
     seeFrame(s)
+    a.codeIdleSec = a.inputs.codeCan ? 0 : a.codeIdleSec + dt
     wear(s, dt)
 
     // The stream's entertainment, and interest moving toward where it settles.
@@ -248,7 +252,7 @@ function wear(s: GameState, dt: number): void {
   a.guestsWere = a.inputs.guests
   if (a.inputs.guests) {
     // While the guests are here code does not wear.
-  } else if (sh.terminal > 0) n.code *= Math.exp((-sh.terminal * dt) / T.codeWearSec)
+  } else if (sh.terminal > 0 && codeShows(s)) n.code *= Math.exp((-sh.terminal * dt) / T.codeWearSec)
   else if (n.code < a.codeOpen) n.code = Math.min(a.codeOpen, n.code + T.codeRecoverPerSec * dt)
   if (sh.roblox > 0) n.game = Math.max(T.gameFloor, n.game * Math.exp((-sh.roblox * dt) / T.gameWearSec))
   // Above 1 the first look is held whole (the build's first laps) and wears by the second; below, as a novelty does.
@@ -268,10 +272,8 @@ export function sourceValue(s: GameState, src: Source): number {
   const n = a.novelty
   const i = a.inputs
   switch (src) {
-    case 'terminal': {
-      const code = T.codeBase + T.codeFresh * n.code
-      return i.guests ? Math.max(T.guestsCode, code) : code
-    }
+    case 'terminal':
+      return codeValue(s, codeShows(s))
     case 'roblox': {
       const shown = T.gameBase + T.gameBuilt * i.progress ** 2 * (i.playtesting ? 1 : T.gameWatched)
       const built = shown * (0.5 + 0.5 * n.game)
@@ -295,6 +297,40 @@ export function sourceValue(s: GameState, src: Source): number {
     case 'empty':
       return 0
   }
+}
+
+/** Whether a terminal on stream shows code now: code can be on, or could AUDIENCE.codeGraceSec ago. */
+const codeShows = (s: GameState): boolean => s.audience.inputs.codeCan || s.audience.codeIdleSec < T.codeGraceSec
+
+/**
+ * Code on stream: fresh code (0.25 + 1.0 x novelty) while it shows, no more than just chatting while it does not (a
+ * terminal where no job is at work and none can start), and while a guest is on call at least AUDIENCE.guestsCode
+ * whatever the terminals do (user, 2026-12-15).
+ */
+function codeValue(s: GameState, shows: boolean): number {
+  const code = T.codeBase + T.codeFresh * s.audience.novelty.code
+  if (s.audience.inputs.guests) return Math.max(T.guestsCode, code)
+  return shows ? code : Math.min(code, T.chatValue)
+}
+
+/**
+ * What a source would be worth put on stream now, for a line that names it and a bot's choice: as
+ * sourceValue, except that code counts as fresh only while it can be on (a job at work, or a start the money covers),
+ * not in a refused start's grace. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience
+ * again": a floored player is never sent to a terminal that cannot run.
+ */
+export function worthOnAir(s: GameState, src: Source): number {
+  return src === 'terminal' ? codeValue(s, s.audience.inputs.codeCan) : sourceValue(s, src)
+}
+
+/**
+ * What chat wants when it demands a source not on stream: as sourceValue, except that code is wanted fresh whether or
+ * not a job can run. Viewers do not see the balance (the line that tells the player what would do better does:
+ * worthOnAir); a terminal on stream with nothing at work is worth what it shows (sourceValue), so chat watching one
+ * asks for something else.
+ */
+export function wantedOnAir(s: GameState, src: Source): number {
+  return src === 'terminal' ? codeValue(s, true) : sourceValue(s, src)
 }
 
 /** The frame's content: each source's share times its value. */

@@ -1,8 +1,11 @@
 // Why interest falls, as the top bar says it: each case the play-test met (play-first10), and that the fix the line
 // names for a keys player typing a prompt is one the stream rewards.
 import { describe, expect, it } from 'vitest'
+import { PROFILES, makeBot, playDay } from '../../bot'
 import { dispatch } from '../../core'
+import { fixtureState } from '../../fixtures'
 import { act, goLive, newGame, nextDay, playSec, playStream, playUntil } from '../../testkit'
+import { canCode } from '../agents'
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
 import { interestWhy } from './why'
@@ -139,6 +142,29 @@ describe('why interest falls', () => {
     expect(interestWhy(s)).toBeNull()
     playSec(s, 15)
     expect(interestWhy(s)?.kind).toBe('empty')
+  })
+
+  // Regression (play3-climb): on the floor, with $22 to $104 and every start refused ("This job needs $352 to start"),
+  // "Code would hold chat better [Alt 4][Alt ↵] on stream" was the most shown line of every day, 100 to 240 s of 360,
+  // while the terminal, the night and the bench said "Overlock is free". (user, 2026-12-19) "you do have to play
+  // deadwatch to build up a critical audience again"
+  it('never names code that cannot run, nor a Gacha Gamblor the money cannot spin, as what would do better', () => {
+    for (const seed of [1, 2, 3]) {
+      const s = fixtureState('floored', seed)
+      // Overlock on stream, played, with T now and then and no face: chat sits low and the line has its say all day.
+      const quiet = { talk: 0.4, grin: false, code: undefined, shop: undefined }
+      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'overlock', overlock: 'novice' }, seed)
+      let lines = 0
+      playDay(s, bot, (x) => {
+        const why = interestWhy(x)
+        if (why) lines++
+        if (why?.kind !== 'better') return
+        const at = `seed ${seed} at ${x.clock.sec.toFixed(1)} s, balance ${Math.round(x.money.balance)}`
+        if (why.source === 'terminal') expect(canCode(x), at).toBe(true)
+        if (why.source === 'gacha') expect(x.money.balance, at).toBeGreaterThanOrEqual(x.gacha.bet)
+      })
+      expect(lines, `seed ${seed}: the line had its say`).toBeGreaterThan(100)
+    }
   })
 
   it('is quiet on the bench and the summary', () => {

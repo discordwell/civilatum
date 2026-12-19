@@ -17,6 +17,7 @@ import {
   interestTarget,
   sourceValue,
   talkFactor,
+  worthOnAir,
 } from '.'
 
 /**
@@ -68,11 +69,18 @@ export const WHY_STUCK_TARGET = 35
 /** A factor this far under what a press makes it is a reason; nearer than this it is not worth a line. */
 const SHORT = 0.85
 
-/** What the games and the code are worth on stream played by hand now: Gacha Gamblor at a ball a second. */
+/**
+ * What the games and the code would be worth on stream played by hand now: Gacha Gamblor at a ball a second while the
+ * balance pays one, idle while it does not; code fresh only while a job is at work or a start is paid for (worthOnAir).
+ * Regression (play3-climb): on the floor, with $22 to $104 and every start refused, "Code would hold chat better" was
+ * the most shown line of the day, 100 to 240 s of 360, and sent the player away from Overlock to a terminal that said
+ * "Overlock is free". (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again".
+ */
 function worth(s: GameState, src: Source): number {
-  if (src !== 'gacha') return sourceValue(s, src)
+  if (src !== 'gacha') return worthOnAir(s, src)
   const i = s.audience.inputs
-  const played = { ...i, gacha: { ...i.gacha, rate: 1, auto: false } }
+  const rate = s.money.balance < s.gacha.bet ? 0 : 1
+  const played = { ...i, gacha: { ...i.gacha, rate, auto: false } }
   return sourceValue({ ...s, audience: { ...s.audience, inputs: played } }, 'gacha')
 }
 

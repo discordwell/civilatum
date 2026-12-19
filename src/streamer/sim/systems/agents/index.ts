@@ -4,6 +4,7 @@ import { cursorAt, pressKey } from '../../../../ui/typing/model'
 import { chance } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
+import { feedAudience } from '../audience'
 import { addPane, removePane } from '../desk'
 import { TIERS } from '../../../builds'
 import { bugsOf, featureOpen, unstamped } from '../build'
@@ -12,6 +13,7 @@ import { CARDS, presetHarness, runnable } from './cards'
 import {
   agentMoment,
   answer,
+  canCode,
   guestBrief,
   harnessOf,
   heldAgents,
@@ -51,6 +53,7 @@ export {
   BROKE_WAY_BACK,
   agentsWanted,
   burnRate,
+  canCode,
   greenfield,
   harnessBurn,
   harnessOf,
@@ -143,6 +146,7 @@ export const agentsSystem: System = {
     const a = s.agents
     if (s.clock.day > 1) a.yesterday = a.today
     a.today = freshDay()
+    feedAudience(s, { codeCan: canCode(s) })
   },
   // Jobs wait overnight where they stopped (nothing runs off stream); clock times start again at 0. An idle terminal's
   // idle time carries on: it asked its question once for this idle stretch, and a new day does not make it ask again.
@@ -156,9 +160,11 @@ export const agentsSystem: System = {
       t.lineLeft = 0
       if (t.prompt.at === 0 && t.prompt.kind !== 'steer') resuggest(s, t)
     }
+    feedAudience(s, { codeCan: canCode(s) })
   },
   tick(s, dt) {
     tickJobs(s, dt)
+    feedAudience(s, { codeCan: canCode(s) })
   },
   handle(s, a) {
     if (!isAgents(a)) return false
