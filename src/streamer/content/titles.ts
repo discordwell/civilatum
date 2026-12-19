@@ -58,9 +58,10 @@ const DAY_TITLES: Title[] = [
   { day: 17, text: '🚨LIVE🚨ALERT🚨SWARM IT🚨ZERG IT🚨MASS DISTRIBUTE IT🚨IT WILL BE OUT🚨PLEASE🚨' },
   // "and remember, don't use your brain. use AI. bye." (research/prompts.md 4.41).
   { day: 18, text: '🫠LIVE🫠ALMOST🫠SO CLOSE🫠DONT USE YOUR BRAIN🫠USE AI🫠PULL UP🫠' },
-  { day: 19, text: '🧨LIVE🧨LAST CHANCE🧨TOMORROW IS DAY 20🧨NO PRESSURE🧨ALL THE PRESSURE🧨' },
+  // No day is the last (user, 2026-12-19: "let's not have a time limit or fail state"): days 19 and 20 said one was.
+  { day: 19, text: '🧨LIVE🧨ALERT🧨NO PRESSURE🧨ALL THE PRESSURE🧨SWARMING🧨PULL UP🧨' },
   // "once i'm done with this game, everybody's fired", verbatim as quoted by @RezAIT00 (research/twitter.md 4).
-  { day: 20, text: '🏁LIVE🏁FINAL DAY🏁SHIP OR DIE🏁EVERYBODY IS FIRED AFTER🏁PULL UP🏁' },
+  { day: 20, text: '🏁LIVE🏁DAY 20🏁STILL COOKING🏁EVERYBODY IS FIRED AFTER🏁PULL UP🏁' },
 ]
 
 const STAGE_TITLES: Title[] = [

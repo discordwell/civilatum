@@ -15,7 +15,7 @@ import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
 import { CallLayer, callInStrip, edgeTagsShown } from '../windows/call/CallLayer'
 import { FrameEmpty, FrameOutline } from './Frame'
-import { CALL_PX, TAGS_PX, faceBox, frameIsEmpty, inBox, movedFrame, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
+import { CALL_PX, TAGS_PX, faceBox, frameIsEmpty, inBox, movedFrame, pressFocus, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
 import { KeysHint } from './KeysHint'
 import { Toasts } from './Toasts'
@@ -197,7 +197,8 @@ export function Desk() {
   const handlers: WinHandlers = {
     onDown(w) {
       setMenu(null)
-      if (w.active !== d.focus || !isTop(d, w)) act({ type: 'desk/focus', pane: w.active })
+      const focus = pressFocus(d, w)
+      if (focus) act(focus)
     },
     onBarDown(e, w, tab) {
       if (e.button !== 0) return
@@ -317,10 +318,6 @@ export function Desk() {
     </div>
   )
 }
-
-/** Is `w` the topmost visible window? A click on one that is not raises it. */
-const isTop = (d: DeskState, w: DeskWindow): boolean =>
-  d.windows.every((o) => o === w || o.minimized || isFace(o) || o.z < w.z)
 
 /** Windows that a landing would move, outlined where they would go. */
 interface GhostsProps {

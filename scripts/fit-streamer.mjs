@@ -65,7 +65,8 @@ for (const [W, H] of SIZES) {
         d.windows = windows
         d.nextId = id + 1
         d.nextZ = id + 1
-        const up = windows.find((w) => !w.minimized && w.active !== 'facecam') ?? windows.find((w) => !w.minimized)
+        const up =
+          windows.find((w, i) => layout[i]?.focus) ?? windows.find((w) => !w.minimized && w.active !== 'facecam') ?? windows.find((w) => !w.minimized)
         d.focus = up.active
         s.clock.day = day ?? 9
       },
@@ -121,9 +122,20 @@ for (const [W, H] of SIZES) {
         if (!el) continue
         const b = box(el)
         const want = px(w.rect)
-        // The facecam is drawn below a title bar along its top (play-w3d), by at most the bar and a gap.
-        const top = w.active === 'facecam' && b.top >= want.top - 1 && b.top <= want.top + 37 ? b.top : want.top
-        if (['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - { ...want, top }[k]) > 1)) out.push(`window ${w.active}: off its cells`)
+        // The facecam is drawn below a title bar along its top (play-w3d), by at most the bar and a gap. Below a
+        // terminal's bar it starts under the header row too and keeps its height, its bottom moving down into the log
+        // as far as the terminal's foot (verify-tidyui-w3f); the fit, older than that, called it off its cells.
+        let face = want
+        if (w.active === 'facecam' && b.top > want.top + 1) {
+          const terms = s.desk.windows
+            .filter((o) => !o.minimized && o.active.startsWith('term:'))
+            .map((o) => px(o.rect))
+            .filter((t) => t.top >= want.top && t.top < want.top + 32 && t.left < want.right && want.left < t.right)
+          const head = terms.length ? 28 : 0
+          const bottom = head ? Math.min(want.bottom + head, ...terms.map((t) => t.bottom)) : want.bottom
+          if (b.top <= want.top + 37 + head) face = { ...want, top: b.top, bottom }
+        }
+        if (['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - face[k]) > 1)) out.push(`window ${w.active}: off its cells`)
       }
 
       // A title bar's parts never run into each other.
@@ -142,6 +154,10 @@ for (const [W, H] of SIZES) {
       const stage = root.querySelector('.sm-build .sm-bar-stage')
       if (root.querySelector('[data-cell="waits"]') && stage && stage.scrollWidth > stage.clientWidth)
         out.push(`bar: the waiting chip cuts the build meter's name "${stage.textContent}"`)
+      // The meter's bar gives way before its stamp count (project.css), and the chip before the bar.
+      const meter = root.querySelector('.sm-build .sm-build-bar')
+      if (root.querySelector('[data-cell="waits"]') && meter && meter.offsetWidth < parseFloat(getComputedStyle(meter).maxWidth))
+        out.push(`bar: the waiting chip squeezes the build meter's bar to ${meter.offsetWidth} px`)
 
       // The empty frame's words are not hidden behind the facecam in its corner (at its corner size: a facecam the
       // player made big is meant to cover the frame).
@@ -318,17 +334,19 @@ for (const [W, H] of SIZES) {
 
   // ---------- the top bar's longest values ----------
   const BAR = {
-    'the most viewers and money': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 0 }, interest: 100, day: 20, sec: 359 },
+    // Days run on past the old season's 20 (user, 2026-12-19: "let's not have a time limit or fail state"): the bar holds
+    // a three-digit day.
+    'the most viewers and money': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 0 }, interest: 100, day: 120, sec: 359 },
     'broke soon, with gifted credit': { viewers: 99_999, balance: 20_000, rate: { in: 12, out: 420 }, credit: 250_000, interest: 64, day: 12, sec: 200 },
     // Every terminal waiting on you too: the bar's waiting chip shows where there is room, and on the fullest bar gives
     // way before the build meter (build-day1-w3h).
     // Day 1's bar, a terminal asking: its key and as many of its words as fit, the build's name whole (verify-day1-w3h-r1).
     'day 1, a terminal asking': { viewers: 60, balance: 3_010, rate: { in: 14, out: 0 }, interest: 34, day: 1, sec: 120, waits: 'shown' },
     'chat leaving': { viewers: 8_000, balance: 0, rate: { in: 0, out: 0 }, interest: 0, deadSec: 3, day: 9, sec: 61, waits: 'shown' },
-    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 20, sec: 359, waits: 'room' },
+    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 120, sec: 359, waits: 'room' },
     // A long silence late in a run, with a guest's gifted credit: the fans figure must leave the project meter's stamp
     // count whole, not "✓…" (verify-silence-w3c-r1).
-    'fans leaving late in a run, with gifted credit': { viewers: 88_400, balance: 31_250, rate: { in: 260, out: 900 }, credit: 15_000, interest: 30, silenceLoss: 10_640, day: 11, sec: 180 },
+    'fans leaving late in a run, with gifted credit': { viewers: 88_400, balance: 31_250, rate: { in: 260, out: 900 }, credit: 15_000, interest: 30, silenceLoss: 10_640, day: 45, sec: 180 },
   }
   await setDesk([0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }])
   for (const [name, v] of Object.entries(BAR)) {
@@ -346,6 +364,9 @@ for (const [W, H] of SIZES) {
     await check(`top bar: ${name}, nine windows minimized`)
     if (v.waits === 'shown' && !(await page.evaluate(() => !!document.querySelector('[data-cell="waits"]'))))
       problems.push({ at, state: `top bar: ${name}`, problem: 'no waiting chip for terminals that asked' })
+    // verify-day1-w3h-r3: a bare "Alt 4" with no word said nothing of what waited.
+    if (await page.evaluate(() => [...document.querySelectorAll('[data-cell="waits"] [data-wait]')].some((c) => !c.querySelector('[data-words]'))))
+      problems.push({ at, state: `top bar: ${name}`, problem: 'a waiting chip shows its key with no word' })
     // The why line under the needle (WhyLine.tsx), its two longest: the bar must not move when it shows, and the line
     // must stop before what follows the cell (verify-day1-w3h-r2: the bar shifted 6-7 px each time it showed).
     for (const p of await page.evaluate(() => {
@@ -359,6 +380,8 @@ for (const [W, H] of SIZES) {
       for (const [words, keys, fix] of [
         ['Gacha Gamblor idle while you type', ['Alt ↵'], 'code on stream'],
         ['Last Exit (beta) would hold chat better', ['Alt 8'], 'on stream'],
+        // Broke or near 0, the line names Overlock (WhyLine.tsx wayBack).
+        ['Chat is nearly gone', ['Alt 3'], 'Overlock is free'],
       ]) {
         const plain = cell.getBoundingClientRect().right
         cell.classList.add('why')
@@ -455,8 +478,9 @@ for (const [W, H] of SIZES) {
     // claude 1 low in the left strip: toasts go only where no window is (b78259a), here the strip's top.
     left: [[6, 0, 6, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [6, 0, 3, 8] }, { tabs: ['term:1'], rect: [0, 3, 3, 5] }]],
     below: [[0, 0, 12, 5], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [0, 0, 3, 5] }, { tabs: ['term:1'], rect: [0, 5, 3, 3] }]],
-    // The inbox opened over chat, as Alt+9 opens it on the first layout: in the inbox's own flow.
-    inbox: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }, { tabs: ['gacha'], rect: [6, 4, 3, 4] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['inbox'], rect: [6, 0, 6, 7] }]],
+    // The inbox opened over chat, as Alt+9 opens it on the first layout: in the inbox's own flow. With the keys, as
+    // Alt+9 leaves it: without them, over chat, it steps aside (9becb63), and the fit, older than that, saw toasts in chat.
+    inbox: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }, { tabs: ['gacha'], rect: [6, 4, 3, 4] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['inbox'], rect: [6, 0, 6, 7], focus: true }]],
     bar: [[0, 0, 12, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['gacha'], rect: [0, 0, 9, 8] }]],
     // verify-tidyui-w3f-r1: the Wide layout with chat filling the frame, two terminals in the top of the strip beside
     // it: under them, not over the top bar. And the strip's two free columns beside three stacked terminals.

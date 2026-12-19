@@ -80,6 +80,9 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, lift
       data-window={w.id}
       data-pane={pane}
       onPointerDownCapture={() => h.onDown(w)}
+      // The facecam takes no keys: a press on it, its title bar included, leaves the browser's focus where it was, so a
+      // game under it keeps the keyboard (verify-screens-w3i-r3: a click on it over Overlock's corner took Overlock's).
+      onMouseDown={face ? (e) => e.preventDefault() : undefined}
     >
       <section
         className={`sm-win${focused ? ' focus' : ''}${face ? ' cam' : ''}`}

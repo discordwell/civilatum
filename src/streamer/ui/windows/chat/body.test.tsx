@@ -1,12 +1,13 @@
 // The chat window as drawn from the sim: what waits on the streamer sits in the tray, once, with its way to answer.
+import type { ReactElement, ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { dispatch } from '../../../sim/core'
 import { act, goLive, newGame, playUntil, talking } from '../../../sim/testkit'
 import type { Ask } from '../../../sim/systems/chat/types'
 import type { GameState } from '../../../sim/types'
-import { loadState } from '../../store'
-import ChatBody, { chatKey } from './body'
+import { act as press, getState, loadState } from '../../store'
+import ChatBody, { AskCard, chatKey } from './body'
 
 function liveWithAskAndRainbow(): GameState {
   const s = newGame(5)
@@ -22,6 +23,15 @@ const draw = (s: GameState, cells = { w: 3, h: 8 }): string => {
 }
 
 const count = (html: string, text: string): number => html.split(text).length - 1
+
+/** The <li> elements of a card's element tree, as React made them (no DOM in the suite). */
+function itemsOf(node: ReactNode): ReactElement<{ onPointerDown?: (e: unknown) => void; onClick?: (e: unknown) => void }>[] {
+  if (Array.isArray(node)) return node.flatMap(itemsOf)
+  if (!node || typeof node !== 'object' || !('props' in node)) return []
+  const el = node as ReactElement<{ children?: ReactNode }>
+  const own = el.type === 'li' ? [el as ReturnType<typeof itemsOf>[number]] : []
+  return [...own, ...itemsOf(el.props.children)]
+}
 
 /** The ask a reply key (1, 2 or 3, with no card clicked) closes now, found by pressing one on a copy of the stream. */
 function askTheKeysAnswer(s: GameState): Ask {
@@ -123,6 +133,29 @@ describe('the chat window', () => {
     const without = renderToStaticMarkup(<ChatBody pane="chat" cells={{ w: 3, h: 8 }} onAir={false} focused={false} />)
     expect(without).toMatch(/data-ask-keys[^>]*><kbd class="sm-key">Alt 1<\/kbd> then 1-3/)
     expect(draw(s)).not.toContain('data-ask-keys')
+  })
+
+  // A regression (verify-day1-w3h, hands-open-defects): a held click on a reply while another window had the keys
+  // answered nothing. The press gave chat the keys, the replies lost their "off" look and moved in the narrow strip, and
+  // the release landed off the reply, so no click fired on it. The press answers now, whatever the release does.
+  it('answers an ask on the press of a reply, held across the focus change the press makes', () => {
+    const s = liveWithAskAndRainbow()
+    act(s, { type: 'desk/focus', pane: 'gacha' })
+    loadState(s)
+    expect(getState().desk.focus).not.toBe('chat')
+    const ask = s.chat.asks[0]!
+    const card = AskCard({ ask, now: s.clock.sec, front: true, selected: false, more: 0, keys: false })
+    const replies = itemsOf(card)
+    expect(replies).toHaveLength(ask.replies.length)
+    let kept = false
+    const event = (button: number) => ({ button, preventDefault: () => (kept = true), stopPropagation: () => {} })
+    replies[0]!.props.onPointerDown?.(event(2)) // a right press answers nothing
+    expect(getState().chat.asks.some((a) => a.id === ask.id)).toBe(true)
+    replies[0]!.props.onPointerDown?.(event(0)) // the press, held
+    press({ type: 'desk/focus', pane: 'chat' }) // the window takes the keys under the held button; the replies move
+    // ...and the release lands off the reply: no click reaches it.
+    expect(getState().chat.asks.some((a) => a.id === ask.id)).toBe(false)
+    expect(kept).toBe(true) // the press keeps its default from moving the keys under the button
   })
 
   it('shows a donation as an alert with its message', () => {

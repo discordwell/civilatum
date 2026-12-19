@@ -7,7 +7,7 @@ the stream day and the clock time you publish VIBESLOP. Lower is better.**
 
 Streamer Mode is on the branch `streamer/main`. It has not been released.
 
-This page has two parts. "Playing" is for a player: how a season goes, what each window does, the keys, and what the
+This page has two parts. "Playing" is for a player: how a run goes, what each window does, the keys, and what the
 game does with your microphone and camera. "Inside the code" is for a maintainer: where each part lives, the rules the
 code keeps, the dev pages, the scripts, the tests, and where the numbers and the owner's decisions are. The front screen
 and Civilatum are in `docs/DESIGN.md`. The bot's results for both games are in `docs/BALANCE.md`.
@@ -29,9 +29,12 @@ spinning, shooting and moving windows. (user, 2026-12-14) "this is a game that y
 yelling at your computer". A strong player can snowball: (user, 2026-12-14) "if you are incredibly good, you can get
 yourself on this super virtuous cycle and just absolutely take off and finish it very quickly."
 
-### A season
+### A run
 
-A run is a season of up to 20 stream days. Each day has three phases.
+A run is VIBESLOP built and published, a stream day at a time, and the day you publish is the score: **Early** by day 6,
+**On time** on days 7 to 10, **Late** after that, and no day is too late. No day is the last and nothing fails the run.
+(user, 2026-12-19) "let's not have a time limit or fail state. if you suck as a player or didn't realize the uprade menu
+existed you can still brute-force it." Each day has three phases.
 
 1. **The bench.** It comes before each stream and has no clock. (user, 2026-12-14) "Before each streaming day you get
    time to think and you get to build your harness and then you can tell your agency to use that harness." Here you
@@ -56,26 +59,41 @@ A run is a season of up to 20 stream days. Each day has three phases.
 Nothing runs overnight. Mail sent overnight waits for you at dawn, and gifted token credit is gone at midnight.
 
 **The pace.** The bench, the summary and the top bar say where the run is heading if the next days go at the run's pace:
-"At this pace: published on day 31. The season ends on day 20.", with the day's word: **Early**, **On time**, **Late**
-or **Past the season** (`CLOCK.earlyBy` and `CLOCK.lateFrom`, as the ending reads them). The pace is the run's own
-average a stream day, or the last stream day's when that is faster: one slow day does not move the forecast below the
-run's average, and a player who has sped up is paced at the new speed. A day a guest came counts at the run's average,
-since the guest's tokens and agents are a gift. The last stream day is yesterday on the bench, today on the summary, and
-live it is today so far plus the rest of the day at the bench's pace times today's changes to the desk (a terminal
-opened, Fast turned on, a part bought, on the bench or live), so the top bar starts the stream at the bench's "With
-today's changes" day, and the summary and the next bench name the same day. A day that ended early counts as a whole
-day. A new project's boosted points count as the work the agents did for them, so a fast day 1 does not promise a fast
-day 2. Day 1's stream has no forecast: its own minutes swing it by tens, so the top bar says how many points the next
-build needs instead ("246 points to CAR GAME (1)"). Day 1's night gives the forecast and, in the same line, the lever
-the next bench names, when it names one ("At this pace: day 22. The season ends on day 20. Cheapest way inside the
-season: Open a second terminal: about day 12, ..."), with no Past the season tag: a first day past the season is the
-normal start. Money binds, so most careful first days can afford no lever on day 2, and the night names none either.
-With every point in, the line counts the features still to stamp instead. `ui/bench/pace.ts` holds the forecast.
+"At this pace: published on day 31.", with that day's word: **Early**, **On time** or **Late** (the top bar's line
+reads "at this pace: day 31, Late"; `CLOCK.earlyBy` and
+`CLOCK.lateFrom`, as the ending reads them). The word informs and does not threaten: Late is slate grey, not red, and
+has no end. With nothing built yet the line says so: "No pace yet: nothing is built." The pace is the run's own average
+a stream day, or the last stream day's when that is faster: one slow day does not move the forecast below the run's
+average, and a player who has sped up is paced at the new speed. A day a guest came counts the visit's share of it at
+the run's average and the rest as it went, since the guest's tokens and agents are a gift while the rest of the day is
+your own pace (counted all at the average, it hid a terminal you opened that morning). The last stream day is yesterday on the bench, today on the summary, and live
+it is today so far plus the rest of the day at the bench's pace times today's changes to the desk (a terminal opened,
+Fast turned on, a part bought, on the bench or live), so the top bar starts the stream at the bench's "With today's
+changes" day, and the summary and the next bench name the same day. A day that ended early counts as a whole day. A new
+project's boosted points count as the work the agents did for them, so a fast day 1 does not promise a fast day 2. Day
+1's stream has no forecast: its own minutes swing it by tens, so the top bar says how many points the next build needs
+instead ("246 points to CAR GAME (1)"). Day 1's night gives the forecast with its word and, on the line under it, the
+lever the next bench names ("At this pace: day 22." and "Cheapest way to publish sooner: Open a second terminal: about
+day 12, a point costs about the same."). A new player who spent everything on day 1 is told what the cheapest lever
+lacks instead. With every point in, the line counts the features still to stamp instead. `ui/bench/pace.ts` holds the
+forecast.
 
-A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day is lost.
-That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first seconds
-while a new player reads the screen. After that it falls slowly at first. A later day opens near the middle, pulled part
-of the way toward where yesterday closed.
+A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day's stream
+with it. That is a dead stream. Day 1 cannot die: its interest has a floor, and it holds its opening value for its first
+seconds while a new player reads the screen. After that it falls slowly at first. A later day opens near the middle,
+pulled part of the way toward where yesterday closed. A dead stream costs fans and nothing else, and no number of them
+ends the run. (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience
+each time and you do have to play deadwatch to build up a critical audience again. but you can do that" Its night says
+when chat left, how many fans left that day, that nothing else was lost, and the way back: Overlock is free, and Alt+3
+puts it on stream. Its line about the day says the agents kept working through it only on a day one ran ("Nobody was
+watching. No agent was working either." on one none did). The next bench says it again in one line under the pace, and
+so does the bench of a channel whose money is gone (after a dead stream as well, the line says both) or whose fans are
+under half of where the run began. Live, with the money gone or interest under 20, the line under the interest needle
+says so and names Overlock ("Chat is nearly gone [Alt 3] Overlock is free"; `ui/bench/wayBack.ts`,
+`ui/live/WhyLine.tsx`). Day 1, whose floor keeps chat from leaving, keeps the reason's own fix
+under 20. With your hands already on Overlock and the money gone, the line sends you to nothing that costs money: "The
+money is gone [T] talks". It never sends them to code that is on hold for money either, whatever the interest: "Code
+waits for money".
 
 The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
 that was running. Your microphone and camera stay off until you turn them on again.
@@ -86,9 +104,12 @@ the day; Esc or a click outside closes it) asks once, "Lose day N?", in the same
 1's bench, and **Keep it** (Esc) closes the question. The pause card and the bench's menu also link back to the front
 screen, "‹ Legends of Vibe Coding". Your run is saved as it would be for a closed tab.
 
-A run ends when you publish: you pressed **Publish** in the Roblox window. The ending screen shows the score and the
-run's numbers, reads the day as early, on time or late, and a few feats of the run have endings of their own. Enter
-starts a new run.
+A run ends when you press **Publish** in the Roblox window, and only then. The ending screen reads the day as Early, On
+time or Late, however late, with a rank for the day; a few feats of the run have endings of their own. It shows the
+score and the run's numbers, and Enter starts a new run. A save of this build's state shape left in the old lost phase
+opens as the next day's bench, with its money, fans and build as they were (`ui/save.ts` goesOn). No build ever left
+one: the last build that could lose cleared its save at the loss, and a save from it has another shape, which is
+refused as old like any other (below).
 
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
 streams in a row end nothing. Each dead stream costs a fifth of the channel's fans at once (`AUDIENCE.deadStreamFans`),
@@ -147,11 +168,12 @@ entertainment is what the frame shows times how you engage, five factors multipl
 While interest falls, sits on day 1's floor, or is stuck under 25, one line under the needle says what holds it back
 most and what to press: a game idle on stream ("Gacha Gamblor idle while you type", Alt+Enter puts the code there; over
 a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
-nothing on stream, nobody talking (while you type with no microphone, Alt+1 and a Say line), a bored face, unanswered
-questions, or another source that would hold chat better than what is on played by hand, counting the talk the move
-costs (keys moved into a terminal cannot call out). While you drive a playtest, a line whose key would take your hands
-to another window names no key and says "after the drive"; T and the face keys stay. Day 1's first 30 seconds, while
-interest is held, it says nothing.
+Overlock played but read as autopilot ("Overlock looks like autopilot", then "aim at them" for spraying, "move your
+aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, nobody talking (while you type with no
+microphone, Alt+1 and a Say line), a bored face, unanswered questions, or another source that would hold chat better
+than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). While
+you drive a playtest, a line whose key would take your hands to another window names no key and says "after the
+drive"; T and the face keys stay. Day 1's first 30 seconds, while interest is held, it says nothing.
 On day 1's floor the rate reads "floor 10". A line shows once its reason has lasted 1.5 seconds, holds at least 4
 seconds, and changes only to a reason that lasts; while it is up, falling stays a reason until interest rises.
 `sim/systems/audience/why.ts` reads the reason off the factors above; `ui/live/WhyLine.tsx` words it.
@@ -180,9 +202,11 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
   link in a scam mail.
 - **Credit.** Gifted token credit, from mail and guests, pays for agent time before money does. It is gone at midnight.
 
-Money never goes below $0. A job starts only if the balance covers its first seconds, and a running job waits when the
-money runs out, until the balance carries every job for 30 s (`AGENTS.resumeSec`): the money that comes in till then
-stays yours, and PAUSE IT keeps it all. A start the balance turns down says what it needs, what you have, and the
+Money never goes below $0. A job starts only if the balance covers its first 10 s (`AGENTS.startGuardSec`), and a
+running job waits when the money runs out, until the balance carries every job for 30 s (`AGENTS.resumeSec`): the money
+that comes in till then stays yours, and PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held
+jobs wait for their 30 s. While jobs are on hold for money the top bar counts no "Broke in": the money already ran
+out for them, and they spend nothing till it is back. A start the balance turns down says what it needs, what you have, and the
 cheapest change that would start it now (Regular mode, one agent); when nothing would, it says that Overlock is free,
 as a job put on hold for money does. Going broke never ends the run, because Overlock is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
 under PAID BY CREDIT, so its lines add up to NET. When the layout the bench will go live with
@@ -207,10 +231,12 @@ they'll say stuff in chat."
 ### The desk
 
 The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime, viewers, interest
-and where it is heading (with why, while it falls), money and its rate, the **Fast** switch, the build meter with the
+and where it is heading (with why, while it falls), money and its rate (or "Broke in 0:40" when the money would run out
+within a minute, never while jobs are on hold for money), the **Fast** switch, the build meter with the
 pace's day under it (on day 1, the points to the next build), a terminal waiting on you (an Allow?, a wrong turn or an
 idle terminal's question) with its key while it waits, the most urgent first and the rest counted (on a fuller bar,
-its key and one word, Allow?, Steer or Asks, then its key alone: it gives way before the build's name is cut),
+its key and one word, Allow?, Steer or Asks, then nothing, never its key alone: it gives way before the build's name
+is cut; the terminal's window still says what it waits for),
 minimized windows, the four layouts, the microphone and camera icons, and the clock.
 
 The desk is a grid of 12 by 8 cells. Windows snap to whole cells. Drag a window by its title bar to move it, drag an
@@ -262,7 +288,7 @@ Sending into a busy terminal slams it: the agent re-reads for a while, billing a
 typed is spent. The work already done stays. While you type into a busy terminal, a band on its own row over the prompt
 says so before you press Enter: how long the job still has, and the seconds the next slam re-reads (one more for each
 slam in the last 20 seconds or so, up to six). Under the shortest prompt Enter sends, Enter is refused and slams
-nothing, so the band says how many letters are left before it would. The band never covers the log's foot, where a
+nothing, so the band says how many keys are left before it would. The band never covers the log's foot, where a
 permission prompt's answers sit, and while the job waits for your answer or for PAUSE IT it says so: waiting alone does
 nothing then. In a two-row terminal that asks, the permission card says it in short under its answers instead. Wait for
 the job, then send. You start with one terminal and can open more on the bench, up to four. One you open on the bench
@@ -316,8 +342,8 @@ shooting, holding cover and calling out with T are all play, and the wait to res
 **Chat.** The stream title is pinned at the top and the feed scrolls under it. Below the feed is the tray of what waits
 on you:
 
-- **Asks.** A question wants an answer: click a reply, press 1, 2 or 3 while chat has the keys (the card shows Alt+1
-  while it does not), or select it and talk. Down selects the card below and Up the card above. A demand wants
+- **Asks.** A question wants an answer: click a reply (the press answers, so a slow click while another window has the
+  keys answers too), press 1, 2 or 3 while chat has the keys (the card shows Alt+1 while it does not), or select it and talk. Down selects the card below and Up the card above. A demand wants
   something done, such as a game on half the frame, your face filling it, or a bigger bet. Each ask has a clock, and a
   reply can misread it. A new ask or rainbow name joins the tray above the cards already there, so they do not move
   under the pointer.
@@ -363,7 +389,7 @@ the summary counts the mail that lapsed.
 
 **Guest events.** (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone
 is very interested in vibe coding while that event is active." The guest meter fills while you are live, faster the
-further VIBESLOP is behind the pace that publishes by the season's last day, faster the longer code has been off stream,
+further VIBESLOP is behind a pace that builds it in 20 days, faster the longer code has been off stream,
 and faster while a job waits for money. Every player meets the first guest by day 3, and a player on pace one about
 every third day after that. A player who is not coding meets them more often, about every second day. (user, 2026-12-15)
 "It's basically if you're playing the game and you're just dicking around and not finishing your game because you feel
@@ -399,7 +425,8 @@ prompts. `roon` and `bcherny` were not on that call, so theirs are all neutral.
 
 **The facecam** (`You`). The cartoon xQc wearing your expression. (user, 2026-12-14) "You want to be able to see
 yourself because some of it is like funny XQC moments." It sits in the frame's top-right corner, drawn over every
-window but the title bars under it, and below a terminal's header row. Gacha Gamblor's logo and its big-win banner
+window but the title bars under it, and below a terminal's header row. It takes no keys: a click on it leaves them
+where they are, with the window under it (Overlock's top-right corner) or wherever they were. Gacha Gamblor's logo and its big-win banner
 keep clear of it: the banner moves beside it, a little smaller if it must, or under it. Alt+0 makes it fill the frame
 and brings it back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the
 camera off, the face keys and an idle motion drive it. Your video is never drawn.
@@ -436,18 +463,34 @@ terminal count (each runs its own job: about as many more points as money a seco
 and your hands keep up; on a cap that runs one job's biggest stage at a time, the line says how much a second terminal
 adds, as the levers count it), the worker cap, and each card on the strap (its seconds and money a second, and what it
 does to the cards after it; the money is what its stage bills on that strap, the 10% to coordinate included when the
-strap has more than one stage or a swarm, and a Swarm's is a multiple of the next card's). When the pace runs past the
-season, the pace panel names the cheapest lever, or set of levers pulled together, that you can afford and that brings
-it inside: another terminal, fast mode, the Swarm run as SWARM IT, and the next rung of the worker cap ("Open a second
+strap has more than one stage or a swarm, and a Swarm's is a multiple of the next card's). When the pace reads Late, the
+pace panel names the cheapest lever, or set of levers pulled together, that you can afford and that brings the publish
+day sooner: another terminal, fast mode, the Swarm run as SWARM IT, and the next rung of the worker cap ("Open a second
 terminal and turn on Fast: about day 14, a point costs 1.25×."). A set never carries a lever that adds no speed on top
-of the rest. Of those inside, one that leaves two days to spare comes before one that only just reaches the line, since
-one day's pace is a noisy sample. Then cheapest means what the rest of the build costs with it, its price included, so a
-lever at the same price a point comes first. You can afford it when its price and half a day of its tokens are within
-your balance (the day's income comes in as the day goes), and a day of its tokens within what is left and a day's
-income. Its button pulls what it can and opens the shop row of a part you buy. If nothing you can afford brings it
-inside, the panel names what comes closest. A change made on the bench shows as "With today's changes: about day N",
-measured against the desk the day's bench opened with, which a reload keeps (`ui/bench/levers.ts`,
-`ui/bench/opening.ts`).
+of the rest. Cheapest means what the rest of the build costs with it, its price included, so a lever at the same price a
+point comes first, and of two that cost the same the sooner. Another terminal counts only when the worker cap runs its
+job whole beside the others. The day a lever says counts your hands: one pair of hands types every terminal's prompts,
+so a terminal past the first runs a share of the day set by the seconds your hands took a prompt yesterday against a
+job's seconds (`deskPace`; a careful player's second terminal says about 1.55× the points, not twice, and a faster
+typist's more). A day of a lever's tokens is a day at the run's pace on the desk as it stands, sped up by what the
+lever does to each job (Fast, a bigger swarm), at its price a point: not by the jobs another terminal adds. You can
+afford it when a day of those tokens is within your balance and a day's income, its price on top; your balance carries
+the start of the day, before the income has come in: an eighth of a day of its tokens for a free lever, and for one
+with a price, half a day beside the price; and your balance and a day's income carry the lever's desk all day at full
+tilt in Regular, every terminal running. Where they cannot, money is the limit, and a lever that spends it faster
+builds less: a careful player with $13,684 on day 5 was once told a second terminal was affordable; taken, its jobs
+waited 135 s for money and the next bench read 2 days later than without it. So a channel whose money cannot pay its own pace
+(broke after a dead stream) is offered no lever: money sets the pace there. Its button pulls what it can and opens the
+shop row of a part you buy. If nothing you can afford brings the day sooner, the panel names the one that needs the
+least money, what it needs, how much is missing, and what the last stream earned ("It needs $4,993 in hand so the money
+lasts the day: $4,797 short. Chat earns it: the last stream made $63."), and with Fast on, the cheaper point ("Fast is
+on: in Regular a point costs 0.8×, so the same money builds more."). If no lever is left at all, it says so: "No lever
+left brings it sooner. Keep a prompt in every terminal." Early and On time name no lever. Taken, the lever is true: a
+careful player who takes it, buys nothing else and plays the day reads a sooner forecast on the next bench than the
+same day played without it, and for careful and average players who buy nothing the next bench lands within a day and
+a half of the day the lever said, on the mean (`ui/bench/levers.taken.test.ts`, `ui/bench/levers.said.test.ts`). A change made on the bench
+shows as "With today's changes: about day N", measured against the desk the day's bench opened with, which a reload
+keeps (`ui/bench/levers.ts`, `ui/bench/opening.ts`).
 
 More workers make results faster and cost more for each point. (user, 2026-12-14) "if you use more like large agent
 workflows then you can get more results at the cost of less efficiency: faster results, less efficiency." A cap limits
@@ -626,7 +669,7 @@ them.
 ### Everything is an action
 
 Everything a player can do is an `Action` sent through `act()`, and a view holds no rule the simulation needs. A key, a
-click, a script and the bot send the same actions, so a script can play every mode and the bot can play whole seasons
+click, a script and the bot send the same actions, so a script can play every mode and the bot can play whole runs
 with no browser. The senses are actions too: `stream/senses` turns them on, and the bridge turns devices into
 `stream/voice`, `stream/heard` and `stream/face`. The keys send `stream/say`, `stream/emote` and `stream/callout`.
 
@@ -714,7 +757,8 @@ scripted player. `sim/bot.test.ts` checks the owner's intents with the bot's pro
 audience, code alone on stream is good early and poor mid-run, the pace follows the money. A view is checked through its
 part page in Chrome.
 
-The season script plays every bot profile through whole seasons and prints how each run went, then a row a day:
+`scripts/balance/streamer-season.ts` plays every bot profile through whole runs, up to the days it is given, and
+prints how each run went, then a row a day:
 
 ```
 npx tsx scripts/balance/streamer-season.ts [seeds] [profiles] [days] [detail]
@@ -723,7 +767,7 @@ npx tsx scripts/balance/streamer-season.ts 3 best,expert,keys,weak,nocode,silent
 
 `scripts/balance/streamer-options.ts` prices each way of running the agents over a stream: the points a second and the
 dollars a point of every harness, in Regular and in fast mode. `docs/BALANCE.md`, section "Streamer Mode", has the
-season's results, the profiles and how to run both scripts.
+runs' results, the profiles and how to run both scripts.
 
 These run the real page in headless Chrome, and the comment at the top of each has its exact usage. The checks print
 their problems and exit 1 if there is one. Two are screenshot tools: `scripts/shoot-mail.mjs` and `builds/shots.mjs`
@@ -739,6 +783,9 @@ judging to you, so its exit code says nothing.
 | `ui/windows/gacha/desk.check.mjs` | Gacha Gamblor and Overlock on the real desk, with a real mouse and keyboard. |
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
 | `ui/windows/call/strip.check.mjs` | The call docked along the frame's bottom edge: a real mouse moving step by step from its folded row reaches each reply, and a click answers. |
+| `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
+| `ui/desk/face.check.mjs` | A click on the facecam over Overlock's corner, and a press on its title bar, leave Overlock the keyboard; its title bar still carries it. |
+| `ui/live/waits.check.mjs` | The top bar's waiting chip on a bar of every width, a pixel at a time: it settles at each and the page never throws, at 1440x900 and 1280x720. |
 | `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
 
@@ -759,14 +806,14 @@ A Chrome you launch yourself for these must carry `--mute-audio`. Chrome can fak
 
 Every number the rules run on sits in a tuning table beside the system that reads it. This page names the table and not
 the value, because the balance work retunes them. The player part gives the few values a player plans by or should know,
-and changes with them: the stream's length, dead chat and what a dead stream costs (`CLOCK`, `AUDIENCE.deadSec`,
-`AUDIENCE.deadStreamFans`), the guest email's last time (`GUESTS_TUNING.inviteFits`, which the meter's tooltip reads), and how
-long the save keeps the senses' readings (`SENSES.heardKeepSec`, `talkWindowSec` and `faceWindowSec`). The comment on
-each value says why it is what it is and which measurement set it.
+and changes with them: the stream's length, the early and late days, dead chat and what a dead stream costs (`CLOCK`,
+`AUDIENCE.deadSec`, `AUDIENCE.deadStreamFans`), the guest email's last time (`GUESTS_TUNING.inviteFits`, which the
+meter's tooltip reads), and how long the save keeps the senses' readings (`SENSES.heardKeepSec`, `talkWindowSec` and
+`faceWindowSec`). The comment on each value says why it is what it is and which measurement set it.
 
 | Table | File | What it holds |
 |---|---|---|
-| `CLOCK` | `sim/systems/clock/tuning.ts` | The stream's length, the early and late days. (`lastDay` and `deadStreakLoses` end nothing; they wait for a sweep.) |
+| `CLOCK` | `sim/systems/clock/tuning.ts` | The stream's length, and the early and late days that read the score. (`lastDay` and `deadStreakLoses` end nothing; they wait for a sweep.) |
 | `AUDIENCE` | `sim/systems/audience/tuning.ts` | Interest's lag, every source's value and wear, the talk, face, chat and two-track factors, moments, viewers and fans, dead chat, a dead stream's cost and the fans' floor, the comeback under the starting fans, the day 1 floor, grace and slow first fall, silence's fan loss. |
 | `MONEY` | `sim/systems/money/tuning.ts` | The starting balance, subs and donations. |
 | `CHAT` | `sim/systems/chat/tuning.ts` | The feed's speed, bursts, asks, rainbow names and what a shout-out draws, the silence lines' timing. |
