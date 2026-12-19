@@ -65,7 +65,8 @@ for (const [W, H] of SIZES) {
         d.windows = windows
         d.nextId = id + 1
         d.nextZ = id + 1
-        const up = windows.find((w) => !w.minimized && w.active !== 'facecam') ?? windows.find((w) => !w.minimized)
+        const up =
+          windows.find((w, i) => layout[i]?.focus) ?? windows.find((w) => !w.minimized && w.active !== 'facecam') ?? windows.find((w) => !w.minimized)
         d.focus = up.active
         s.clock.day = day ?? 9
       },
@@ -121,9 +122,20 @@ for (const [W, H] of SIZES) {
         if (!el) continue
         const b = box(el)
         const want = px(w.rect)
-        // The facecam is drawn below a title bar along its top (play-w3d), by at most the bar and a gap.
-        const top = w.active === 'facecam' && b.top >= want.top - 1 && b.top <= want.top + 37 ? b.top : want.top
-        if (['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - { ...want, top }[k]) > 1)) out.push(`window ${w.active}: off its cells`)
+        // The facecam is drawn below a title bar along its top (play-w3d), by at most the bar and a gap. Below a
+        // terminal's bar it starts under the header row too and keeps its height, its bottom moving down into the log
+        // as far as the terminal's foot (verify-tidyui-w3f); the fit, older than that, called it off its cells.
+        let face = want
+        if (w.active === 'facecam' && b.top > want.top + 1) {
+          const terms = s.desk.windows
+            .filter((o) => !o.minimized && o.active.startsWith('term:'))
+            .map((o) => px(o.rect))
+            .filter((t) => t.top >= want.top && t.top < want.top + 32 && t.left < want.right && want.left < t.right)
+          const head = terms.length ? 28 : 0
+          const bottom = head ? Math.min(want.bottom + head, ...terms.map((t) => t.bottom)) : want.bottom
+          if (b.top <= want.top + 37 + head) face = { ...want, top: b.top, bottom }
+        }
+        if (['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - face[k]) > 1)) out.push(`window ${w.active}: off its cells`)
       }
 
       // A title bar's parts never run into each other.
@@ -462,8 +474,9 @@ for (const [W, H] of SIZES) {
     // claude 1 low in the left strip: toasts go only where no window is (b78259a), here the strip's top.
     left: [[6, 0, 6, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [6, 0, 3, 8] }, { tabs: ['term:1'], rect: [0, 3, 3, 5] }]],
     below: [[0, 0, 12, 5], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [0, 0, 3, 5] }, { tabs: ['term:1'], rect: [0, 5, 3, 3] }]],
-    // The inbox opened over chat, as Alt+9 opens it on the first layout: in the inbox's own flow.
-    inbox: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }, { tabs: ['gacha'], rect: [6, 4, 3, 4] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['inbox'], rect: [6, 0, 6, 7] }]],
+    // The inbox opened over chat, as Alt+9 opens it on the first layout: in the inbox's own flow. With the keys, as
+    // Alt+9 leaves it: without them, over chat, it steps aside (9becb63), and the fit, older than that, saw toasts in chat.
+    inbox: [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [6, 0, 3, 4] }, { tabs: ['gacha'], rect: [6, 4, 3, 4] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['inbox'], rect: [6, 0, 6, 7], focus: true }]],
     bar: [[0, 0, 12, 8], [{ tabs: ['facecam'], rect: [10, 0, 2, 2] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['gacha'], rect: [0, 0, 9, 8] }]],
     // verify-tidyui-w3f-r1: the Wide layout with chat filling the frame, two terminals in the top of the strip beside
     // it: under them, not over the top bar. And the strip's two free columns beside three stacked terminals.
