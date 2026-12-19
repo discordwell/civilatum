@@ -17,6 +17,7 @@ import {
 } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
 import { TOTAL_POINTS } from '../../sim/systems/build'
+import { CLOCK } from '../../sim/systems/clock'
 import { onAir } from '../../sim/systems/desk'
 import { autoSpinNeeds } from '../../sim/systems/gacha'
 import { earnedOf } from '../../sim/systems/money'
@@ -169,6 +170,9 @@ export interface Lever {
   // A day of its tokens: the run's pace on the desk as it stands, sped up by what the lever does to each job, at its
   // price a point. Not by the jobs another terminal adds: one pair of hands types their prompts (needOf).
   daily: number
+  // A stream day of the lever's desk at full tilt in Regular, every terminal running: what the money in hand and a
+  // day's income carry before the lever is called affordable (needOf).
+  carry: number
   act: Action[] // what its button does; empty when all of it is bought in the shop
   shop: string | null // the shop row its first bought part is at
 }
@@ -244,6 +248,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     const ratio = rate / base
     const day = dayAt(s, f.perDay * ratio)
     const xc = measure(x).costPerPoint
+    const regular = { ...x, fast: false }
     const price = set.reduce((a, mv) => a + mv.price, 0)
     const point = xc / cpp
     // What it does to each job (Fast, a bigger swarm, a cap that feeds it), without the jobs another terminal adds.
@@ -262,6 +267,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       price,
       finish: price + left * xc,
       daily: pace * each * xc,
+      carry: deskRate(regular) * measure(regular).costPerPoint * CLOCK.liveSec,
       act: set.flatMap((mv) => mv.act),
       shop: set.find((mv) => mv.shop)?.shop ?? null,
     })
@@ -275,6 +281,8 @@ export interface Wanting {
   need: number
   have: number
   earned: number
+  /** With Fast on, what a point costs in Regular against Fast: the same money builds more. Null in Regular. */
+  regular: number | null
 }
 
 /** What the bench says under the pace: today's changes, and the lever to pull. */
@@ -313,9 +321,23 @@ const START = { priced: 1 / 2, free: 1 / 8 }
  * 12.5% at the 90th percentile and 28% at most (582 days that never waited for money), of a day that bills about 0.8x
  * Lever.daily; at an eighth, a second terminal is called affordable on 279 of 300 benches, and taken it came sooner on
  * 272 and never waited for money on 271.
+ *
+ * The end of the day: the money in hand and a day's income carry the lever's desk all day at full tilt in Regular, its
+ * cheapest mode, every terminal running (Lever.carry). Where they cannot, money is the limit (user, 2026-12-14: "money
+ * is your primary limit"), and a lever that spends it faster builds less. land-screens-w3i held a93e080 on it: a
+ * careful player with $13,684 and Fast on (seed 9, day 5, a stream that made $32,955) was told a second terminal was
+ * affordable; opened, its jobs waited 135 s for money (jobs.ts resumes held jobs at AGENTS.resumeSec of every job's
+ * burn), the day built 412 points against 666 without it, and the publish day came 2 days later. Measured
+ * (fix-screens-w3i-r3, bench.mts and model.py, seeds 1501-1540 and 1-20, benches of days 2-6, taken and not on the same
+ * dice): no rule on the money in hand, the income, the burn against the income or yesterday's waits told such benches
+ * apart; this one does. A careful player who shops (seeds 1501-1540, days 3-6) was named a lever on 74 benches, 11 of
+ * which came later or no sooner; with it, 42, every one sooner (seeds 1-20, days 3-5: 22 with 2 later, then 18 with
+ * none). It names fewer: of that player's 59 benches where a second terminal came sooner and never waited for money,
+ * 42 against 56. A new player keeps his: on day 2 of careful players who buy nothing, 23 of 27 such benches (25
+ * before), and 16 of 17 on seeds 1301-1330, as before.
  */
 export const needOf = (l: Lever, income: number): number =>
-  l.price + Math.max(l.daily * (l.price > 0 ? START.priced : START.free), l.daily - income)
+  l.price + Math.max(l.daily * (l.price > 0 ? START.priced : START.free), l.daily - income, l.carry - income)
 
 /**
  * The advice under a Late forecast (user, 2026-12-19: "let's not have a time limit or fail state"; Late has no end, so
@@ -348,17 +370,27 @@ export function advice(s: GameState, from: Setup): Advice | null {
   // fix-screens-w3i-r1: a careful run (seed 1211, day 7) with Fast on, a Swarm harness and 8 agents had no lever left
   // that brings the day sooner, and a Late bench said nothing.
   if (!least) return { today, lever: null, wanting: null, maxed: true }
-  return { today, lever: null, wanting: { lever: least, need: needOf(least, income), have, earned }, maxed: false }
+  // Money is the limit: what earns it, and with Fast on the cheaper point (the brief of fix-screens-w3i-r3: "Where money
+  // held the build back, give the other kind of advice: income ... or a cheaper point").
+  const now = setupOf(s)
+  const regular = now.fast ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
+  const wanting = { lever: least, need: needOf(least, income), have, earned, regular }
+  return { today, lever: null, wanting, maxed: false }
 }
 
-/** "It needs $17,400 in hand for a day at your pace: $2,600 short. Chat earns it: the last stream made $21,000." */
-export const wantingLine = (w: Wanting): string =>
-  fill(LEVER_TEXT.short, {
+/**
+ * "It needs $17,400 in hand so the money lasts the day: $2,600 short. Chat earns it: the last stream made $21,000."
+ * With Fast on: "Fast is on: in Regular a point costs 0.8×, so the same money builds more."
+ */
+export function wantingLine(w: Wanting): string {
+  const short = fill(LEVER_TEXT.short, {
     need: fmtMoney(w.need),
     have: fmtMoney(w.have),
     missing: fmtMoney(Math.max(1, w.need - w.have)),
     earned: fmtMoney(w.earned),
   })
+  return w.regular === null ? short : `${short} ${fill(LEVER_TEXT.regular, { point: times(w.regular, 2) })}`
+}
 
 /** A lever's line: what to do and the day it makes (a lever the bench names always has one). */
 export const leverLine = (l: Lever): string => fill(LEVER_TEXT.lever, { says: l.says, day: l.day ?? '', why: l.why })

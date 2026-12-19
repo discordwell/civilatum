@@ -306,7 +306,9 @@ export const LEVER_TEXT = {
   // 10 careful and average new players can afford no lever on day 2, and that is their first advice).
   sooner: 'Cheapest way to publish sooner:',
   wanting: 'Cheapest way to publish sooner, once you can pay for it:',
-  short: 'It needs {need} in hand for a day at your pace: {missing} short. Chat earns it: the last stream made {earned}.',
+  short: 'It needs {need} in hand so the money lasts the day: {missing} short. Chat earns it: the last stream made {earned}.',
+  // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
+  regular: 'Fast is on: in Regular a point costs {point}×, so the same money builds more.',
   maxed: 'No lever left brings it sooner. Keep a prompt in every terminal.',
   lever: '{says}: about day {day}, {why}.',
   today: 'With today\'s changes: about day {day}.',

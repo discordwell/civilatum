@@ -221,19 +221,47 @@ describe('the lever to pull when the pace reads Late', () => {
     expect(w.need).toBeGreaterThan(0)
     expect(w.earned).toBe(1_234)
     const line = wantingLine(w)
-    expect(line).toContain(`It needs ${fmtMoney(w.need)} in hand for a day at your pace: ${fmtMoney(w.need)} short.`)
+    expect(line).toContain(`It needs ${fmtMoney(w.need)} in hand so the money lasts the day: ${fmtMoney(w.need)} short.`)
     expect(line).toContain(`the last stream made ${fmtMoney(1_234)}.`)
+    expect(line).not.toContain('Regular')
+  })
+
+  // land-screens-w3i held a93e080: a careful player with $13,684 and Fast on (seed 9, day 5, a stream that made
+  // $32,955) was told a free second terminal was affordable, since a day of its tokens at the run's pace fit the money
+  // and the day's income; opened, its jobs waited 135 s for money and the publish day came 2 days later. Money was the
+  // limit (user, 2026-12-14: "money is your primary limit"): the bench says what it needs and the cheaper point.
+  it('calls a lever affordable only when the money and a day\'s income run its desk all day in Regular', () => {
+    const fastBench = (balance: number): GameState => {
+      const s = careful(3, 600, 300, balance, 8_000)
+      act(s, { type: 'agents/fast', on: true })
+      return s
+    }
+    const terminal = (s: GameState) => levers(s, setupOf(s))!.find((l) => l.id === 'terminal')!
+    const l = terminal(fastBench(0))
+    const dayAtPace = Math.max(l.daily / 8, l.daily - 8_000)
+    const short = fastBench(l.carry - 8_000 - 1)
+    expect(short.money.balance).toBeGreaterThan(dayAtPace) // a day at the run's pace fits, as on seed 9's bench
+    const tip = advice(short, setupOf(short))!
+    expect(tip.lever?.ids ?? []).not.toContain('terminal')
+    expect(tip.wanting?.lever.id).toBe('terminal')
+    const line = wantingLine(tip.wanting!)
+    expect(line).toContain(`It needs ${fmtMoney(l.carry - 8_000)} in hand so the money lasts the day: $1 short.`)
+    const point = +(AGENTS.fastSpeed / AGENTS.fastCost).toFixed(2)
+    expect(line).toContain(`Fast is on: in Regular a point costs ${point}×, so the same money builds more.`)
+    const enough = fastBench(l.carry - 8_000)
+    expect(advice(enough, setupOf(enough))!.lever?.id).toBe('terminal')
   })
 
   // Found while fixing verify-teach-w3g-r1: a careful player with $17,705 was sent to a $15,000 worker cap; the day's
   // income arrives as the day goes, so the next day's jobs starved at $1 and it made 231 points.
+  // The day's income is $80,000, enough that the end of the day (Lever.carry) asks less than the start does here.
   it('names nothing to pull whose price leaves less than half a day of its tokens in hand', () => {
-    const rich = careful(10, 1000, 100, 45_000, 40_000)
+    const rich = careful(10, 1000, 100, 45_000, 80_000)
     const caps = levers(rich, setupOf(rich))!.filter((l) => l.ids.includes('cap'))
     expect(caps.length).toBeGreaterThan(0)
     const least = Math.min(...caps.map((l) => l.price + l.daily / 2))
-    expect(least).toBe(Math.min(...caps.map((l) => needOf(l, 40_000))))
-    const thin = careful(10, 1000, 100, least - 1, 40_000)
+    expect(least).toBe(Math.min(...caps.map((l) => needOf(l, 80_000))))
+    const thin = careful(10, 1000, 100, least - 1, 80_000)
     const after = advice(thin, setupOf(thin))!
     expect(after.lever).not.toBeNull()
     expect(after.lever!.ids).not.toContain('cap')

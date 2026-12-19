@@ -76,7 +76,7 @@ describe('day 1 and its pace', () => {
           if (bench.includes(LEVER_TEXT.wanting)) {
             said.wanting++
             expect(left, `${where}: as played, a new player can run a second terminal`).not.toBeNull()
-            expect(bench, where).toMatch(/It needs \$[\d,]+ in hand for a day at your pace: \$[\d,]+ short\./)
+            expect(bench, where).toMatch(/It needs \$[\d,]+ in hand so the money lasts the day: \$[\d,]+ short\./)
             expect(bench, where).toMatch(/Chat earns it: the last stream made \$[\d,]+\./)
           } else said.sooner++
         }
