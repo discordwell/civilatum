@@ -4,10 +4,13 @@
 // the router takes. It holds a few seconds and waits for a new reason to last before it changes, so it never flickers.
 import { useRef } from 'react'
 import { WHY_TEXT } from '../../content/screens'
+import { floorOf } from '../../sim/systems/audience'
 import { interestWhy } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
+import { stalledForMoney } from '../../sim/systems/agents/stall'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
-import { handsOnGame } from '../../sim/systems/senses'
+import { isBroke } from '../../sim/systems/money'
+import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
 import { airKeys } from '../desk/AirHint'
 import { altCap } from '../KeyCap'
@@ -21,6 +24,9 @@ export interface WhySaid {
   keys: string[]
   fix: string
 }
+
+/** The needle's cold mark: interest under it is near 0, and the line names Overlock (TopBar LEAVING_LINE). */
+export const NEAR_ZERO = 20
 
 const PANE: Partial<Record<Source, PaneId>> = { gacha: 'gacha', overlock: 'overlock', roblox: 'roblox', terminal: 'term:1' }
 
@@ -36,8 +42,36 @@ const nameOf = (s: GameState, src: Source): string =>
  */
 export function whySaid(s: GameState, w: Why): WhySaid {
   const said = sayWhy(s, w)
+  const hands = handsOnGame(s)
   const away = said.keys.some((k) => k.startsWith(altCap('')))
-  return away && handsOnGame(s) === 'roblox' ? { ...said, keys: [], fix: WHY_TEXT.fix.drive } : said
+  if (away && hands === 'roblox') return { ...said, keys: [], fix: WHY_TEXT.fix.drive }
+  return wayBack(s, w, said)
+}
+
+/**
+ * With the money gone or interest near 0, the line names Overlock, free to play (user, 2026-12-19: "you do have to play
+ * deadwatch to build up a critical audience again"), in place of the reason's own fix: both on one line ran 40-50 px
+ * past the interest cell (fit-streamer.mjs). Not while a playtest drive has the hands (a key away would end it). Near 0
+ * only where a stream can die: day 1's floor holds interest up, and there the reason's own fix is worth more
+ * (verify-screens-w3i-r1: "Chat is nearly gone" replaced "Gacha Gamblor idle while you type [Alt ↵] code on stream").
+ * With the hands already on Overlock and the money gone, a reason whose fix costs money (the code, Gacha Gamblor) is
+ * not true: the code waits for money (verify-screens-w3i-r1: "Code would hold chat better" while broke on Overlock),
+ * so the line says what the hands can do there. The code waits for money above the broke line too, when a job cannot
+ * pay its next seconds (verify-screens-w3i-r2: "Code would hold chat better" for 6 s at $48-196, interest near 3, while
+ * the terminal said "On hold: out of money"), and then the line says that.
+ */
+function wayBack(s: GameState, w: Why, said: WhySaid): WhySaid {
+  const broke = isBroke(s)
+  const hands = handsOnGame(s)
+  const low = s.audience.interest < NEAR_ZERO && floorOf(s) === 0
+  if (!(broke || low) || said.fix === WHY_TEXT.fix.free || hands === 'roblox') return said
+  if (hands !== 'overlock')
+    return { words: broke ? WHY_TEXT.noMoney : WHY_TEXT.nearZero, keys: [altCap(PANE_KEY.overlock)], fix: WHY_TEXT.fix.free }
+  const costs = w.kind === 'empty' || (w.kind === 'better' && (w.source === 'terminal' || w.source === 'gacha'))
+  const codeWaits = w.kind === 'better' && w.source === 'terminal' && stalledForMoney(s)
+  if (!costs || !(broke || codeWaits)) return said
+  const words = broke ? WHY_TEXT.noMoney : WHY_TEXT.codeWaits
+  return handsPlaying(s) ? { words, keys: ['T'], fix: WHY_TEXT.fix.callout } : { words, keys: [], fix: WHY_TEXT.fix.shoot }
 }
 
 function sayWhy(s: GameState, w: Why): WhySaid {
@@ -73,7 +107,10 @@ function sayWhy(s: GameState, w: Why): WhySaid {
       if (mic) return { words: w.hands === 'terminal' ? T.typingQuiet : T.quiet, keys: [], fix: F.speak }
       // The keys type in a terminal, so T is a letter there: a Say line from chat is the talk in reach.
       if (w.hands === 'terminal') return { words: T.typingQuiet, keys: [altCap(PANE_KEY.chat)], fix: F.say }
-      if (w.hands === 'game') return { words: T.quiet, keys: ['T'], fix: F.callout }
+      // T calls out what the hands are doing, so with nothing happening in the game it says nothing (senses
+      // handsPlaying): the line names no key then (verify-day1-w3h-r3, a drive whose hands sent no input).
+      if (w.hands === 'game')
+        return handsPlaying(s) ? { words: T.quiet, keys: ['T'], fix: F.callout } : { words: T.quiet, keys: [], fix: F.playFirst }
       return { words: T.quiet, keys: [altCap(PANE_KEY.chat)], fix: F.say }
     case 'bored':
       return camera ? { words: T.bored, keys: [], fix: F.bigFace } : { words: T.bored, keys: ['='], fix: F.grin }

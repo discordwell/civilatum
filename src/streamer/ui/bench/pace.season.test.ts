@@ -1,7 +1,7 @@
-// The pace forecast against where a run really ends up: three bots play whole seasons (the best player, a keyboard
-// player who codes well, the average player), and each night's forecast is held against the day it publishes. A player
-// on pace is never told the run is past the season, and over each profile's pool of seeds the forecast lands near the
-// publish day on most nights. Seasons, so this file takes a minute and a half.
+// The pace forecast against where a run really ends up: three bots play whole runs to the day they publish (the best
+// player, a keyboard player who codes well, the average player), and each night's forecast is held against that day. A
+// run that publishes on time with days to spare is never told it is Late, and over each profile's pool of seeds the
+// forecast lands near the publish day on most nights. Whole runs, so this file takes a minute and a half.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import type { BotProfile } from '../../sim/bot'
@@ -18,8 +18,10 @@ const POOLS: { profile: BotProfile; seeds: number[] }[] = [
   { profile: PROFILES.keys, seeds: [1, 2, 3, 4] },
   { profile: PROFILES.average, seeds: [1, 2, 3, 4, 5, 6] },
 ]
-/** A run with this many days to spare is on pace: no night may tell it the season is lost. */
+/** A run that publishes this many days before Late is on pace: no night may tell it Late. */
 const SPARE = 3
+/** A bound for the test, not the game's: nothing ends a run but publishing (user, 2026-12-19). */
+const LONGEST = 40
 /** From this night on the forecast has two days behind it, a sample of the run's pace. */
 const FROM_NIGHT = 3
 
@@ -34,7 +36,7 @@ function season(profile: BotProfile, seed: number): Season {
   const bot = makeBot(profile, seed)
   const nights: Season['nights'] = []
   const more = (): boolean =>
-    s.clock.phase === 'bench' || (s.clock.phase === 'summary' && s.clock.day < CLOCK.lastDay)
+    s.clock.phase === 'bench' || (s.clock.phase === 'summary' && s.clock.day < LONGEST)
   while (more()) {
     playDay(s, bot)
     if (s.clock.phase !== 'summary') break
@@ -58,15 +60,15 @@ describe.each(POOLS)('the pace forecast over whole seasons of the $profile.name 
   }, 300_000)
 
   // verify-teach-w3g-r1: read from the last day alone, the forecast swung 3 to 9 days from night 3 on; on average seed
-  // 6 the fifth night said "day 23, past the season" to a run that published on day 14, and the bench offered a lever.
-  it('never tells a run that publishes with days to spare that it is past the season', () => {
-    const onPace = runs.filter((r) => r.published !== null && r.published <= CLOCK.lastDay - SPARE)
-    expect(onPace.length, `the ${profile.name} bot no longer publishes with days to spare`).toBeGreaterThan(0)
+  // 6 the fifth night said "day 23" to a run that published on day 14, and the bench offered a lever.
+  it('never tells a run that publishes on time with days to spare that it is Late', () => {
+    expect(runs.every((r) => r.published !== null), `a ${profile.name} run did not publish by day ${LONGEST}`).toBe(true)
+    const onPace = runs.filter((r) => r.published! < CLOCK.lateFrom - SPARE)
     for (const r of onPace)
       for (const n of r.nights.filter((x) => x.day >= FROM_NIGHT)) {
         const where = `seed ${r.seed} night ${n.day}, published on day ${r.published}`
         expect(n.forecast, where).not.toBeNull()
-        expect(n.forecast!, where).toBeLessThanOrEqual(CLOCK.lastDay)
+        expect(n.forecast!, where).toBeLessThan(CLOCK.lateFrom)
       }
   })
 

@@ -72,8 +72,6 @@ export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
       return ev.by === 'dead' ? [{ id: 'chatLeft' }] : ev.by === 'won' ? [] : [{ id: 'streamEnd' }]
     case 'clock/won':
       return [{ id: 'won' }]
-    case 'clock/lost':
-      return [{ id: 'lost' }]
     case 'money/in':
       // Gacha Gamblor's wins sound in its own window; the steady subs never come as an event.
       if (ev.kind === 'donations') return [{ id: 'donation' }]
@@ -148,13 +146,9 @@ export interface Bed {
   room: boolean
 }
 
-const PHASE: Record<GameState['clock']['phase'], MusicInputs['phase']> = {
-  bench: 'brief',
-  live: 'day',
-  summary: 'summary',
-  won: 'won',
-  lost: 'lost',
-}
+/** The score's phase for the run's: the bench's calm, the stream's groove, the night, and the launch at the end. */
+const musicPhase = (p: GameState['clock']['phase']): MusicInputs['phase'] =>
+  p === 'live' ? 'day' : p === 'summary' ? 'summary' : p === 'won' ? 'won' : 'brief'
 
 export function bedOf(s: GameState): Bed {
   const c = s.clock
@@ -163,7 +157,7 @@ export function bedOf(s: GameState): Bed {
   const hype = Math.min(1, Math.max(0, (s.audience.interest - 25) / 65))
   return {
     music: {
-      phase: PHASE[c.phase],
+      phase: musicPhase(c.phase),
       urgency: hype,
       dayFrac,
       // The second half of the stream, from 6 PM, plays the evening's chords: the six minutes do not loop one bar.

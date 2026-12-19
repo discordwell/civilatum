@@ -20,10 +20,10 @@ import { MicBars } from './MicBars'
 import { SoundButton } from './SoundButton'
 import { FastChip, ProjectMeter } from './ProjectMeter'
 import { WaitingChips } from './Waiting'
-import { WhyLine, useWhy } from './WhyLine'
+import { NEAR_ZERO, WhyLine, useWhy } from './WhyLine'
 
-/** The line chat leaves at: below it the stream bleeds (economy.md). */
-export const LEAVING_LINE = 20
+/** The line chat leaves at: below it the stream bleeds (economy.md), and the why line names Overlock. */
+export const LEAVING_LINE = NEAR_ZERO
 /** "Broke in" shows when the money would run out within this long at the current burn. */
 const BROKE_WARN_SEC = 60
 /** Hold a layout this long to save the current one into it, as a right-click does. */
@@ -40,7 +40,10 @@ function Interest({ s }: { s: GameState }) {
   const a = s.audience
   const live = s.clock.phase === 'live'
   const leaving = live && a.deadSec > 0
-  const rate = interestRate(s)
+  // Day 1's opening grace holds the needle where it opened, so the bar prints no fall while it runs (verify-day1-w3h:
+  // "-0.4/s" under a needle that never moved, the frame saying "Chat waits").
+  const grace = live && s.clock.day === 1 && s.clock.sec < AUDIENCE.day1GraceSec
+  const rate = grace ? Math.max(0, interestRate(s)) : interestRate(s)
   const tone = a.interest >= 80 ? 'hot' : a.interest < LEAVING_LINE ? 'cold' : ''
   const why = useWhy(s)
   // Day 1's floor holds the needle: the rate says so where it would read "+0.0/s" (play-first10: five minutes at 10).

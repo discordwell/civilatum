@@ -27,8 +27,8 @@ const SHOTS = {
   'end-early': ['only=ui-screens&show=early'],
   'end-ontime': ['only=ui-screens&show=onTime'],
   'end-late': ['only=ui-screens&show=late'],
-  'end-channel': ['only=ui-screens&show=channel'],
-  'end-season': ['only=ui-screens&show=season'],
+  'end-late-37': ['only=ui-screens&show=late&day=37'],
+  'end-late-120': ['only=ui-screens&show=late&day=120'],
   'shop': ['only=ui-bench-sections-shop'],
   'shop-poor': ['only=ui-bench-sections-shop&money=4000&fans=30000'],
   'shop-bought': ['only=ui-bench-sections-shop&money=60000', async (p) => {

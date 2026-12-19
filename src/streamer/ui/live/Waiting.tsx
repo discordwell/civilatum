@@ -47,29 +47,42 @@ export const waitWord = (w: Waiting): string => WAIT_TEXT.short[w.why]
 /** Before paint in the page; a server render (the tests) has no layout, and no warning. */
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-/** How much of the chip the bar has room for: its key and words, its key and a word, its key alone, or nothing. */
-type Room = 'words' | 'short' | 'key' | 'none'
-const SMALLER: Record<Room, Room> = { words: 'short', short: 'key', key: 'none', none: 'none' }
-const LARGER: Record<Room, Room> = { none: 'key', key: 'short', short: 'words', words: 'words' }
-/** The px the bar's gap keeps once the chip grows: the chip's own margin and a pixel's rounding. */
-const SLACK = 8
+/**
+ * How much of the chip the bar has room for: its key and words, its key and a word, or nothing. Never its key alone
+ * (verify-day1-w3h-r3: a bare "Alt 4" on day 1's bar at 1440x900 said nothing of what waited); the terminal's own
+ * window says it then.
+ */
+type Room = 'words' | 'short' | 'none'
+const SMALLER: Record<Room, Room> = { words: 'short', short: 'none', none: 'none' }
+const LARGER: Record<Room, Room> = { none: 'short', short: 'words', words: 'words' }
+/** The px the bar's gap keeps once the chip grows: a pixel's rounding either way. */
+const SLACK = 2
+
+/**
+ * What the chip takes from the bar besides its own width when it shows: its margin, and the bar's gap between two
+ * cells, which a hidden chip does not take. fix-screens-w3i-r2: counted as 8 px where they are 14 (6 + 8), on a bar
+ * whose gap held 9 to 14 px more than the chip the chip came back, cut the meter's name, went, and came back again in
+ * the same frame, until React stopped the page (error #185, verify-screens-w3i-r2 on the playtest fixture; band.mjs).
+ */
+const besides = (el: HTMLElement, bar: HTMLElement): number =>
+  (parseFloat(getComputedStyle(el).marginRight) || 0) + (parseFloat(getComputedStyle(bar).columnGap) || 0)
 
 /**
  * The chip gives way before the build meter: while the meter's name is cut at all, by a single pixel too
- * (verify-day1-w3h-r1: "Basepl…" beside "Wrong turn 8s", 58 px of name in 57), the words go to one word, then to the
- * key alone, then the chip. Each comes back once the bar's gap holds the difference, so the two never take turns
+ * (verify-day1-w3h-r1: "Basepl…" beside "Wrong turn 8s", 58 px of name in 57), the words go to one word, then the
+ * chip goes. Each comes back once the bar's gap holds the difference, so the two never take turns
  * (build-day1-w3h: the chip with its words ran the build meter's ✓10/15 and 86% out of its cell). The one word is
  * there for day 1's bar, whose gap held a key but not "Allow? 1 or 2" (verify-day1-w3h-r1: a bare "Alt 4").
  */
 function useRoom(nav: RefObject<HTMLElement>): Room {
   const [room, setRoom] = useState<Room>('words')
-  const wide = useRef<Record<Room, number>>({ words: 0, short: 0, key: 0, none: 0 })
+  const wide = useRef<Record<Room, number>>({ words: 0, short: 0, none: 0 })
   useBeforePaint(() => {
     const el = nav.current
     const bar = el?.parentElement
     const stage = bar?.querySelector<HTMLElement>('.sm-build .sm-bar-stage')
     const gap = bar?.querySelector<HTMLElement>('.sm-bar-gap')
-    if (!el || !stage || !gap) return
+    if (!el || !bar || !stage || !gap) return
     wide.current[room] = room === 'none' ? 0 : el.offsetWidth
     if (stage.scrollWidth > stage.clientWidth) {
       if (room !== 'none') setRoom(SMALLER[room])
@@ -77,7 +90,7 @@ function useRoom(nav: RefObject<HTMLElement>): Room {
     }
     const up = LARGER[room]
     // Never measured (the bar has been short of room since the chip came): a guess as wide as a key's chip and a word.
-    const need = (wide.current[up] || 90) - wide.current[room] + (room === 'none' ? SLACK : 2)
+    const need = (wide.current[up] || 90) - wide.current[room] + (room === 'none' ? besides(el, bar) : 0) + SLACK
     if (up !== room && gap.offsetWidth > need) setRoom(up)
   })
   return room

@@ -119,6 +119,9 @@ describe('the line under the needle', () => {
     const elsewhere = [why('asks', 'roblox'), why('empty', 'roblox'), why('idle', 'gacha'), why('idle', 'gacha', 'other', true),
       why('idle', 'overlock'), why('quiet', 'roblox'), why('better', 'gacha'), why('better', 'overlock')]
     for (const w of elsewhere) expect(whySaid(s, w), `${w.kind} ${w.source}`).toMatchObject({ keys: [], fix: WHY_TEXT.fix.drive })
+    // verify-day1-w3h-r3: a drive whose hands send no input named T, and T says nothing then. Driving, it does.
+    expect(whySaid(s, why('quiet', 'roblox', 'game'))).toEqual({ words: WHY_TEXT.quiet, keys: [], fix: WHY_TEXT.fix.playFirst })
+    act(s, { type: 'stream/played' })
     expect(whySaid(s, why('quiet', 'roblox', 'game'))).toEqual({ words: WHY_TEXT.quiet, keys: ['T'], fix: WHY_TEXT.fix.callout })
     expect(whySaid(s, why('bored', 'roblox'))).toEqual({ words: WHY_TEXT.bored, keys: ['='], fix: WHY_TEXT.fix.grin })
     act(s, { type: 'desk/focus', pane: 'gacha' }) // Alt+2: the hands leave the drive

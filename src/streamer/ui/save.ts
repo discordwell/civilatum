@@ -91,7 +91,7 @@ export function buildShape(): string {
   return reference
 }
 
-/** The phases a run is saved in: every one it goes on from. A won or lost run is over and has no save. */
+/** The phases a run is saved in: every one it goes on from. A published run is over and has no save. */
 export type SavedPhase = 'bench' | 'live' | 'summary'
 
 const savedPhase = (p: string): p is SavedPhase => p === 'bench' || p === 'live' || p === 'summary'
@@ -197,6 +197,20 @@ function drivable(d: unknown, pt: Playtest | null): d is DriveState {
   }
 }
 
+/**
+ * A run an older build ended unpublished, as it had it: in no phase a run is saved in, and with no score. Nothing ends
+ * a run but publishing now (user, 2026-12-19: "let's not have a time limit or fail state"), so it goes on as the next
+ * day's bench, its money, fans and build as they were.
+ */
+function goesOn(st: GameState): boolean {
+  if (savedPhase(st.clock.phase) || st.clock.score !== null || st.clock.phase === 'won') return false
+  st.clock.phase = 'summary'
+  dispatch(st, { type: 'clock/nextDay' })
+  st.pending = []
+  st.outbox = []
+  return (st.clock.phase as GameState['clock']['phase']) === 'bench' // nextDay moved it on from the summary
+}
+
 /** The saved run, or why there is none: nothing saved, saved by a build with another state shape, or unreadable. */
 export function readSave(): SaveRead {
   const raw = readRaw(SAVE_KEY)
@@ -208,13 +222,18 @@ export function readSave(): SaveRead {
   if (!isObj(raw) || !isObj(raw.info) || !isObj(raw.state)) return refused('corrupt')
   if (raw.version !== SAVE_VERSION || raw.shape !== buildShape()) return refused('old')
   const { day, phase, savedAt } = raw.info
-  if (typeof day !== 'number' || typeof phase !== 'string' || !savedPhase(phase) || typeof savedAt !== 'number')
-    return refused('corrupt')
+  if (typeof day !== 'number' || typeof phase !== 'string' || typeof savedAt !== 'number') return refused('corrupt')
   const state = raw.state as unknown as GameState
-  const matches = isObj(state.clock) && state.clock.phase === phase && state.clock.day === day
-  if (!matches || !runs(state)) return refused('corrupt')
-  const drive = phase === 'live' && drivable(raw.drive, state.build.playtest) ? raw.drive : null
-  return { ok: true, info: { day, phase, savedAt }, state, drive }
+  if (!isObj(state.clock) || state.clock.phase !== phase || state.clock.day !== day) return refused('corrupt')
+  try {
+    if (!savedPhase(phase) && !goesOn(state)) return refused('corrupt')
+  } catch {
+    return refused('corrupt')
+  }
+  const at = state.clock.phase as SavedPhase
+  if (!runs(state)) return refused('corrupt')
+  const drive = at === 'live' && drivable(raw.drive, state.build.playtest) ? raw.drive : null
+  return { ok: true, info: { day: state.clock.day, phase: at, savedAt }, state, drive }
 }
 
 // ---------- best scores, one per senses class: a microphone raises the ceiling (stream.md 8) ----------
@@ -248,8 +267,8 @@ export function recordBest(s: GameState): boolean {
 }
 
 /**
- * What the store calls after every publish: keep a win's score and forget an ended run; save at once when a day's
- * phase changes (the bench, going live, the stream's end), and otherwise every SAVE_EVERY_MS.
+ * What the store calls after every publish: keep a win's score and forget the published run, the only way a run ends;
+ * save at once when a day's phase changes (the bench, going live, the stream's end), and otherwise every SAVE_EVERY_MS.
  */
 export function persist(s: GameState, events: readonly GameEvent[], now = Date.now()): void {
   let due = now - lastSaveAt >= SAVE_EVERY_MS
@@ -258,7 +277,6 @@ export function persist(s: GameState, events: readonly GameEvent[], now = Date.n
       recordBest(s)
       return clearSave()
     }
-    if (ev.type === 'clock/lost') return clearSave()
     if (ev.type === 'clock/bench' || ev.type === 'clock/live' || ev.type === 'clock/end') due = true
   }
   if (due) saveGame(s, now)

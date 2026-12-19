@@ -1,11 +1,11 @@
 // Day 1 does not call the run a failure (play-first10: "at this pace: never" in red one minute into the first stream,
 // then "published on day 54-74 ... Past the season" in red on every first summary, with no lever named). Live, day 1
-// says how far the next build is; its night says the forecast with the lever the next bench names, and no verdict.
+// says how far the next build is; its night says the forecast with the lever the next bench names, and no verdict
+// (user, 2026-12-19: "let's not have a time limit or fail state").
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { PACE_TEXT } from '../../content/screens'
+import { LEVER_TEXT } from '../../content/screens'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
-import { CLOCK } from '../../sim/systems/clock'
 import { goLive, newGame, playSec } from '../../sim/testkit'
 import { PacePanel } from '../bench/Panels'
 import { forecast } from '../bench/pace'
@@ -28,43 +28,59 @@ describe('day 1 and its pace', () => {
     }
   })
 
-  // land-day1-w3h: since money binds (the unit money) most careful first days can afford no lever on day 2's bench, and
-  // the bench names none. The next test holds the nights whose bench names none. land-offers-w3i: since mail pays on a
-  // curve of the stream's viewers (the unit offers), which careful seeds can afford one moved (of seeds 1-20, before:
-  // 5, 17, 18, 19; after: 3, 17); seed 17's names one on both. fix-rules-w3i-r1: the unit rules moved them again
-  // (seed 17's first day earned $15,155, against $28,610, and names none); seed 3's names one on both.
-  it('its night gives the forecast with the next bench\'s lever, and no "Past the season"', () => {
+  // land-offers-w3i: since mail pays on a curve of the stream's viewers (the unit offers), which careful seeds can
+  // afford a lever on day 2 moved (of seeds 1-20, before: 5, 17, 18, 19; after: 3, 17); seed 17's names one on both.
+  // fix-rules-w3i-r1: the unit rules moved them again (seed 17's first day earned $15,155, against $28,610). With the
+  // levers billed at the run's pace (the unit screens) all of seeds 1-20 name one (land-screens-w3i), seed 17 the one it
+  // lacks money for; seed 3's names one it can pay for, before and after either unit.
+  it('its night gives the forecast with the lever the next bench names, and no season or verdict', () => {
     const s = newGame(3)
     playDay(s, makeBot(PROFILES.careful, 3)) // a careful new player: one terminal, Regular
     expect(s.clock.phase).toBe('summary')
     const night = firstNight(s)!
     const next = nextBench(s)
     const f = forecast(next)!
-    expect(f.word).toBe('past') // a default first day runs past the season at its pace
+    expect(f.word).toBe('late') // a default first day publishes late at its pace
     expect(night.line).toContain(`At this pace: day ${f.day}.`)
-    expect(night.line).not.toContain(PACE_TEXT.past)
+    expect(night.line).not.toMatch(/season|never|past/i)
     // The lever is the one the next bench's pace panel shows.
     const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
-    const lever = /(Cheapest way inside the season:|Nothing you can afford brings it inside\. Closest:) (.+?\.)\s*$/.exec(bench)
+    const lever = /(Cheapest way to publish sooner(?:, once you can pay for it)?:) (.+?\.)\s/.exec(bench)
     expect(lever).not.toBeNull()
     expect(night.line).toContain(`${lever![1]} ${lever![2]}`)
   })
 
-  it('names no lever where the next bench names none: the forecast and the season, and no "Past the season"', () => {
-    let none = 0
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const s = newGame(seed)
-      playDay(s, makeBot(PROFILES.careful, seed))
-      const next = nextBench(s)
-      const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
-      if (/Cheapest way inside the season:|Closest:/.test(bench)) continue
-      none++
-      const f = forecast(next)!
-      expect(firstNight(s), `seed ${seed}`).toEqual({
-        line: PACE_TEXT.first.replace('{day}', String(f.day)).replace('{last}', String(CLOCK.lastDay)),
-        word: f.word,
-      })
-    }
-    expect(none).toBeGreaterThan(0)
-  }, 30_000)
+  // land-day1-w3h: since money binds, most careful first days can afford no lever on day 2's bench, and the bench and the
+  // night named none. The brief (2026-12-19): when it is Late and nothing is affordable, name the cheapest lever, what
+  // it costs, how much is missing, and what earns it; never empty on day 1's night or day 2's bench. verify-screens-w3i-r1:
+  // the money a lever needs was billed at its own speed, and 28 of 30 new players were told a free second terminal they
+  // could run needed thousands more; billed at the run's pace (levers.ts needOf) they are pointed at it.
+  it('on a Late first night, the night and day 2\'s bench always name a lever, or the one it lacks money for', () => {
+    const said = { sooner: 0, wanting: 0 }
+    for (const profile of [PROFILES.careful, PROFILES.average])
+      for (const seed of [1, 2, 3, 4, 5, 6])
+        for (const left of [null, 50]) {
+          const s = newGame(seed)
+          playDay(s, makeBot(profile, seed))
+          if (left !== null) s.money.balance = left // a first day that spent all it had
+          const next = nextBench(s)
+          const f = forecast(next)
+          if (f?.word !== 'late') continue
+          const where = `${profile.name} seed ${seed}${left === null ? '' : ` left with ${left} dollars`}`
+          const night = firstNight(s)!.line
+          const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
+          for (const line of [night, bench]) {
+            expect(line, where).toMatch(new RegExp(`${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}`))
+            expect(line, where).not.toMatch(/season|never|past/i)
+          }
+          if (bench.includes(LEVER_TEXT.wanting)) {
+            said.wanting++
+            expect(left, `${where}: as played, a new player can run a second terminal`).not.toBeNull()
+            expect(bench, where).toMatch(/It needs \$[\d,]+ in hand for a day at your pace: \$[\d,]+ short\./)
+            expect(bench, where).toMatch(/Chat earns it: the last stream made \$[\d,]+\./)
+          } else said.sooner++
+        }
+    expect(said.sooner).toBeGreaterThan(0)
+    expect(said.wanting).toBeGreaterThan(0)
+  }, 120_000)
 })

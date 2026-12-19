@@ -73,7 +73,6 @@ export const SHOP_TEXT = {
 export const SUMMARY_TEXT = {
   headline: { time: 'Stream over. 12 AM.', quit: 'You ended the stream at {clock}.', dead: 'Chat left at {clock}.' },
   next: 'Next day',
-  streak: 'Dead streams in a row: {n} of 3',
   viewers: 'Viewers',
   fans: 'Fans',
   guestFans: '{fans} of them came with {guest}', // the day's guests by name: one guest an event
@@ -146,15 +145,23 @@ export const IDLE_GACHA_TEXT = {
 
 /**
  * What the run is, said once before the first stream (play-first10: at ten minutes none of three new players could say
- * how the run is scored). The front card says who you are; this says what VIBESLOP is, the goal, the deadline and the
- * score, true of build.publishable (every point in and every feature stamped), CLOCK.earlyBy, CLOCK.lastDay and the
- * ending screen's score (the day and the clock time of publishing, ranked by the day).
+ * how the run is scored). The front card says who you are; this says what VIBESLOP is, the goal and the score, true of
+ * build.publishable (every point in and every feature stamped) and the clock's lines (CLOCK.earlyBy, lateFrom), which
+ * the ending screen reads the same way. No day ends the run (user, 2026-12-19): "let's not have a time limit or fail
+ * state. if you suck as a player or didn't realize the uprade menu existed you can still brute-force it."
  */
 export const RUN_GOAL_TEXT = {
   title: 'The goal',
   what: 'VIBESLOP is the Roblox game you vibe code on stream. Build it, stamp every feature in a playtest, then Publish.',
-  score: 'Score: the day and hour you publish. Sooner is better: by day {early} is Early. The season ends after day {last}.',
 } as const
+
+/**
+ * The score in one sentence, on day 1's goal and under every bench's pace, in the ending screen's words. Late has no
+ * end (user, 2026-12-19: "let's not have a time limit or fail state").
+ */
+export const SCALE_TEXT =
+  'The day you publish is the score: {early} by day {earlyBy}, {onTime} on days {onTimeFrom} to {onTimeTo}, {late} after '
+  + 'that. No day is too late.'
 
 // ---------- the new project's boost (ui/bench/Panels.tsx Gauges) ----------
 
@@ -173,25 +180,25 @@ export const BOOST_TEXT = {
 
 /**
  * Where the run is heading at the last stream day's pace (play-w3f: a careful player made 2% of the game a day and
- * nothing said so). The words of a day are the ending screen's (ENDING_SCREEN.pace), and past the season.
+ * nothing said so). The words of a day are the ending screen's (ENDING_SCREEN.pace): Early, On time, Late, and Late has
+ * no end (user, 2026-12-19: "let's not have a time limit or fail state"). It informs; nothing in it is a verdict.
  */
 export const PACE_TEXT = {
   title: 'At this pace',
   day: 'Published on day {day}.',
-  never: 'Never published. Nothing is built yet.',
+  none: 'No pace yet: nothing is built.',
   built: 'Every point is in. Stamp the last {left} in playtests, then Publish.',
   builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
-  season: 'The season ends on day {last}.',
   yesterday: 'Yesterday: {from} to {to}.',
-  sentence: 'At this pace: published on day {day}. The season ends on day {last}.',
-  sentenceNever: 'At this pace: never published. The season ends on day {last}.',
-  past: 'Past the season',
-  short: 'at this pace: day {day}', // the top bar's line under its build meter
-  shortNever: 'at this pace: never',
+  sentence: 'At this pace: published on day {day}.',
+  // The top bar's line under its build meter, and its tooltip: the day and its word (verify-screens-w3i-r1: the word
+  // was only the line's colour).
+  short: 'at this pace: day {day}, {word}',
+  tip: 'At this pace: published on day {day}, {word}.',
+  shortNone: 'no pace yet: nothing built',
   next: '{left} points to {build}', // the same line on day 1, which has no pace yet
-  // The night summary of day 1: the forecast and, when it runs past the season, the lever the next bench names.
-  first: 'At this pace: day {day}. The season ends on day {last}.',
-  firstNever: 'Nothing built yet. The season ends on day {last}.',
+  // The night summary of day 1: the forecast and, when it is Late, the lever the next bench names.
+  first: 'At this pace: day {day}.',
 } as const
 
 // ---------- why interest falls (ui/live/WhyLine.tsx, from sim/systems/audience/why.ts) ----------
@@ -214,6 +221,11 @@ export const WHY_TEXT = {
   bored: 'Your face reads bored',
   better: '{best} would hold chat better',
   asks: 'Questions go unanswered',
+  // The money gone or interest near 0: the line names Overlock, free (user, 2026-12-19: "you do have to play deadwatch
+  // to build up a critical audience again").
+  noMoney: 'The money is gone',
+  nearZero: 'Chat is nearly gone',
+  codeWaits: 'Code waits for money', // hands on Overlock, the code on hold for money above the broke line
   floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest
   fix: {
     code: 'code on stream',
@@ -224,6 +236,8 @@ export const WHY_TEXT = {
     play: 'play it',
     gacha: 'Gacha Gamblor on',
     callout: 'talks',
+    // verify-day1-w3h-r3: a drive with no input named T, and T says nothing while the hands do not play.
+    playFirst: 'play, and T will talk',
     say: 'to talk',
     speak: 'say something',
     grin: 'grins',
@@ -287,16 +301,47 @@ export const LEVER_TEXT = {
     point: 'a point costs {point}×',
     shop: '{price} in the shop',
   },
-  inside: 'Cheapest way inside the season:',
-  closest: 'Nothing you can afford brings it inside. Closest:',
+  // Under a Late forecast: the cheapest lever the player can afford that brings the publish day sooner, or, when none
+  // is affordable, the cheapest that would, with what it needs and what earns it (land-day1-w3h: money binds, so 9 of
+  // 10 careful and average new players can afford no lever on day 2, and that is their first advice).
+  sooner: 'Cheapest way to publish sooner:',
+  wanting: 'Cheapest way to publish sooner, once you can pay for it:',
+  short: 'It needs {need} in hand for a day at your pace: {missing} short. Chat earns it: the last stream made {earned}.',
+  maxed: 'No lever left brings it sooner. Keep a prompt in every terminal.',
   lever: '{says}: about day {day}, {why}.',
-  leverNever: '{says}: {why}.',
   today: 'With today\'s changes: about day {day}.',
-  todayNever: 'With today\'s changes: still nothing built.',
+  todayNone: 'With today\'s changes: still nothing built.',
+} as const
+
+/**
+ * The way back after a dead stream, on its night and on a broke or far-down channel's bench (user, 2026-12-19: "If you
+ * really run dead streams and burn yourself into poverty you just lose audience each time and you do have to play
+ * deadwatch to build up a critical audience again. but you can do that"). A dead stream costs fans and nothing else,
+ * and Overlock costs nothing to play. No count of dead streams: none of them ends anything.
+ */
+export const WAY_BACK_TEXT = {
+  fans: '{fans} fans left today.', // the night: the day's fans, open less close
+  kept: 'Nothing else was lost: your money and the build stay.',
+  way: 'The way back: Overlock is free.',
+  key: '{key} puts it on stream.',
+  dead: '{fans} fans left with chat yesterday, and nothing else.', // the bench after a dead stream
+  deadNone: 'Chat left yesterday. It cost nothing else.',
+  broke: 'The money is gone: tokens and balls wait for chat to pay.', // the bench of a broke channel
+  down: 'Fans are down to {fans}, from {start}.', // the bench of a channel under half its first fans
 } as const
 
 /** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */
-export type TurnWhen = 'died' | 'guests' | 'scammed' | 'tierUp' | 'silent' | 'bigSpend' | 'bestDay' | 'ended' | 'quiet'
+export type TurnWhen =
+  | 'died'
+  | 'guests'
+  | 'scammed'
+  | 'tierUp'
+  | 'silent'
+  | 'bigSpend'
+  | 'bestDay'
+  | 'ended'
+  | 'brokeDown'
+  | 'quiet'
 
 export const TURN_LINES: Record<TurnWhen, string> = {
   died: 'The agents kept working through it. Nobody was watching.',
@@ -307,6 +352,8 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   bigSpend: '{spent} on tokens. The guys were very busy. Some of them were working.',
   bestDay: 'Best day yet: {peak} at the peak.',
   ended: 'You ended it early. Chat assumes you rage quit. Chat is right.',
+  // verify-day1 nit (build-screens-w3i): a broke day that lost fans read "A normal day".
+  brokeDown: 'No money, no tokens. Fans drifted off. Overlock is still free.',
   quiet: 'A normal day. Chat came, chat stayed, the guys cooked.',
 }
 
@@ -386,24 +433,16 @@ export const DAY_RECEIPT = {
 
 // ---------- endings ----------
 // economy.md: pick the first ending whose `when` holds, else one with none (Civilatum's pickEnding). The ending
-// screen shows one of five kinds: published early, on time or late, the channel died, or the season ran out.
+// screen shows one of three kinds: published early, on time or late. Publishing is the only way a run ends
+// (user, 2026-12-19): "let's not have a time limit or fail state."
 
 /** When a won ending fits: early (by CLOCK.earlyBy, day 6), late (day 11 or later), or a feat of the run. */
 export type EndingWhen = 'early' | 'late' | 'collab' | 'whale' | 'ramen' | 'mainCharacter'
-
-/**
- * How far VIBESLOP got, for a lost run's words: nothing built at all, a start on the Baseplate (some of the car, no
- * build yet), some builds (CAR GAME to Trail West), or Last Exit on its way. A lost ending with none fits any.
- * Regression (play-w3d, 2026-12-17): "One build, very well lit" ended a run that never built anything; then
- * (verify-shell-w3e-r1) "not one line of VIBESLOP" ended one at 290 points, beside Built 2%.
- */
-export type EndingBuilt = 'none' | 'started' | 'part' | 'nearly'
 
 export interface EndingText {
   title: string
   text: string
   when?: EndingWhen
-  built?: EndingBuilt
 }
 
 export const WON_ENDINGS: readonly EndingText[] = [
@@ -416,6 +455,8 @@ export const WON_ENDINGS: readonly EndingText[] = [
   {
     // "now we're entering prompt godhood" (prompts.md 4.37).
     title: 'Prompt Godhood', when: 'early',
+    // Its words as written (verify-screens-w3i-r1: build-screens-w3i reworded it only to clear "never" from a search
+    // for a run's verdict; this "never" is the joke, not a verdict).
     text: 'Day {day}, {clock}. You never wrote a line of code. You never read one either. It is out anyway.',
   },
   {
@@ -458,111 +499,9 @@ export const WON_ENDINGS: readonly EndingText[] = [
   },
 ]
 
-/** Three dead streams in a row (economy.md: "Lose: the channel died"). */
-export const DEAD_ENDINGS: readonly EndingText[] = [
-  {
-    title: 'Chat Left', built: 'none',
-    text: 'Three streams in a row, chat left before midnight. Nobody watched, and nothing was built to watch. '
-      + 'VIBESLOP is still a folder.',
-  },
-  {
-    title: 'Chat Left', built: 'started',
-    text: 'Three streams in a row, chat left before midnight. The agents got as far as a grey box on a baseplate. '
-      + 'Nobody saw it.',
-  },
-  {
-    title: 'Chat Left', built: 'part',
-    text: 'Three streams in a row, chat left before midnight. The agents kept building anyway. VIBESLOP is {pct}% '
-      + 'built and nobody saw it.',
-  },
-  {
-    title: 'Chat Left', built: 'nearly',
-    text: 'Three streams in a row, chat left before midnight, with Last Exit {pct}% built. The storm was coming. '
-      + 'Chat did not wait for it.',
-  },
-  {
-    // (user, 2026-12-14) "This is streaming." The owner's words for the empty stream box.
-    title: 'This Is Streaming',
-    text: 'For three days the box said "This is streaming." It was right. It was not entertaining.',
-  },
-  {
-    title: 'Unwatchable',
-    text: 'Chat said it three days running, and chat was right. The game is {pct}% built and 0% watched.',
-  },
-]
-
-/** Day 20 ended without publishing (economy.md: "Chat moved on."). */
-export const SEASON_ENDINGS: readonly EndingText[] = [
-  {
-    // "and remember, don't use your brain. use AI. bye." (prompts.md 4.41).
-    title: 'Season Over', built: 'none',
-    text: 'Twenty days of streaming and VIBESLOP is still an empty baseplate. Chat had a great time. Remember: '
-      + 'don\'t use your brain. Use AI. Bye.',
-  },
-  {
-    title: 'Just Chatting', built: 'none',
-    text: 'Twenty days, {fans} fans, not one line of VIBESLOP. Best stream on the platform. Worst game studio.',
-  },
-  {
-    // "next game" (prompts.md 2.28).
-    title: 'Next Game', built: 'none',
-    text: 'Twenty days, no game. You open a new folder called VIBESLOP 2. VIBESLOP 1 is also empty.',
-  },
-  {
-    // "and remember, don't use your brain. use AI. bye." (prompts.md 4.41).
-    title: 'Season Over', built: 'started',
-    text: 'Twenty days of streaming and VIBESLOP is a baseplate and the start of a car. Chat had a great time. '
-      + 'Remember: don\'t use your brain. Use AI. Bye.',
-  },
-  {
-    title: 'Just Chatting', built: 'started',
-    text: 'Twenty days, {fans} fans, and a car that does not drive yet. Best stream on the platform. Worst game '
-      + 'studio.',
-  },
-  {
-    // "next game" (prompts.md 2.28).
-    title: 'Next Game', built: 'started',
-    text: 'Twenty days, no launch. You open a new folder called VIBESLOP 2. VIBESLOP 1 is a baseplate and half a car.',
-  },
-  {
-    title: 'Chat Moved On', built: 'part',
-    text: 'Day 20. The game is {pct}% built. Chat moved on to a new streamer who also vibe codes. He makes no '
-      + 'mistakes.',
-  },
-  {
-    // "and remember, don't use your brain. use AI. bye." (prompts.md 4.41).
-    title: 'Season Over', built: 'part',
-    text: 'Twenty days and {spent} in tokens for a game {pct}% built. Very well lit, though. Remember: don\'t use '
-      + 'your brain. Use AI. Bye.',
-  },
-  {
-    // "You're fired. No, you're rehired." (xqcstack, prompts.md 9.14); "next game" (prompts.md 2.28).
-    title: 'Next Game', built: 'part',
-    text: 'Twenty days, no launch. You open a new folder called VIBESLOP 2 and rehire everyone. Nobody asked them.',
-  },
-  {
-    title: 'So Close', built: 'nearly',
-    text: 'Day 20 ended with Last Exit {pct}% built. Like the family in it, you were one stretch of road from safety.',
-  },
-  {
-    // "and remember, don't use your brain. use AI. bye." (prompts.md 4.41).
-    title: 'Season Over', built: 'nearly',
-    text: 'Twenty days and {spent} in tokens. Last Exit is {pct}% built and very well lit. Remember: don\'t use your '
-      + 'brain. Use AI. Bye.',
-  },
-  {
-    // "You're fired. No, you're rehired." (xqcstack, prompts.md 9.14); "next game" (prompts.md 2.28).
-    title: 'Next Game', built: 'nearly',
-    text: 'Twenty days, no launch, {pct}% of a real game. You open a folder called VIBESLOP 2 and rehire everyone. '
-      + 'Nobody asked them.',
-  },
-]
-
 /** The ending screen's words (economy.md: Score). The kicker names how the run ended. */
 export const ENDING_SCREEN = {
-  kicker: {
-    early: 'Published.', onTime: 'Published.', late: 'Published.', channel: 'Chat left.', season: 'Chat moved on.',
-  },
+  kicker: { early: 'Published.', onTime: 'Published.', late: 'Published.' },
   pace: { early: 'Early', onTime: 'On time', late: 'Late' },
   score: 'Published on day {day} at {clock}', // economy.md's own wording
   rank: 'Rank',
@@ -573,7 +512,10 @@ export const ENDING_SCREEN = {
   again: 'Go again',
 } as const
 
-/** Rank by the day the game was published, best first: the latest day that still earns the title. */
+/**
+ * Rank by the day the game was published, best first: the latest day that still earns the title. The last has no
+ * latest day: a run goes on until it publishes (user, 2026-12-19: "let's not have a time limit or fail state").
+ */
 export const RANKS: readonly { maxDay: number; rank: string }[] = [
   { maxDay: 3, rank: 'Prompt Godhood' }, // his phrase (prompts.md 4.37)
   { maxDay: 4, rank: 'Generational Prompter' }, // a guest's word for him (twitter.md section 2)
@@ -582,7 +524,7 @@ export const RANKS: readonly { maxDay: number; rank: string }[] = [
   { maxDay: 10, rank: 'Senior Swarmer' },
   { maxDay: 13, rank: 'Rageprompter' }, // his word (prompts.md 3.2)
   { maxDay: 16, rank: 'Neanderthal-Style Prompter' }, // his phrase (prompts.md 4.32)
-  { maxDay: 20, rank: 'Writer of Slop Prompts' }, // "My job is to write slop prompt" (prompts.md 4.31)
+  { maxDay: Infinity, rank: 'Writer of Slop Prompts' }, // "My job is to write slop prompt" (prompts.md 4.31)
 ]
 
 // ---------- silence (build-silence-w3c) ----------

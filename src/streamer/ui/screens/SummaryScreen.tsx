@@ -16,14 +16,17 @@ import {
 import type { TurnWhen } from '../../content/screens'
 import { AUDIENCE, dayAverages } from '../../sim/systems/audience'
 import { dispatch } from '../../sim/core'
-import { CLOCK, clockLabel } from '../../sim/systems/clock'
+import { clockLabel } from '../../sim/systems/clock'
+import { earnedOf, isBroke } from '../../sim/systems/money'
 import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { BUILDS, PROJECT } from '../panes'
-import { advice, leverLine, setupOf } from '../bench/levers'
+import { advice, leverLine, setupOf, wantingLine } from '../bench/levers'
 import { builtLine, forecast, paceSentence, paceWordText } from '../bench/pace'
 import type { PaceWord } from '../bench/pace'
+import { WayBackLine } from '../bench/Panels'
+import { deadNight } from '../bench/wayBack'
 import { amountOf, dayReceipt } from '../receipt'
 import type { DayReceipt } from '../receipt'
 import { act, useGame } from '../store'
@@ -47,6 +50,16 @@ export function headline(s: GameState): string {
     : SUMMARY_TEXT.headline.time
 }
 
+/**
+ * The money ran out today: the till closes broke, or under a minute of the day's income (verify-screens-w3i-r1: a day
+ * on Overlock with jobs on hold for money took each dollar as it came and closed at $20-60, over the broke line, and
+ * read "A normal day").
+ */
+function moneyGone(s: GameState): boolean {
+  const perSec = earnedOf(s.money.today) / Math.max(1, s.audience.today.liveSec)
+  return isBroke(s) || s.money.balance < perSec * 60
+}
+
 /** The one funny line: what defined the day, the first case that holds (content/screens.ts TURN_LINES). */
 export function turnLine(s: GameState): string {
   const a = s.audience.today
@@ -61,6 +74,7 @@ export function turnLine(s: GameState): string {
     ['bigSpend', tokens >= 10_000],
     ['bestDay', s.audience.yesterday !== null && a.peakViewers > s.audience.yesterday.peakViewers * 1.05],
     ['ended', s.clock.endedBy === 'quit'],
+    ['brokeDown', moneyGone(s) && a.closeFans < a.openFans],
     ['quiet', true],
   ]
   const when = cases.find(([, holds]) => holds)![0]
@@ -285,6 +299,12 @@ function Progress({ s }: { s: GameState }) {
   )
 }
 
+/** The night of a dead stream: the fans that left, that nothing else was lost, and the way back. No count of them. */
+function DeadNight({ s }: { s: GameState }) {
+  const w = deadNight(s)
+  return w && <WayBackLine w={w} className="sm-sum-back" />
+}
+
 /** The state the next bench opens on: this one a night later, on a copy. */
 export function nextBench(s: GameState): GameState {
   const n = structuredClone(s)
@@ -294,46 +314,56 @@ export function nextBench(s: GameState): GameState {
 
 /**
  * Day 1's night: the forecast and, in the same breath, the lever the next bench will name, as the next bench reads
- * them (play-first10: every first summary said "published on day 54-74 ... Past the season" in red, naming no lever, to
- * a player who had done what the screen offered). No verdict: a day 1 forecast past the season is the normal start.
+ * them (play-first10: every first summary gave a red verdict, naming no lever, to a player who had done what the screen
+ * offered). When no lever is affordable, the one that needs least and what it lacks: that is most new players' first
+ * advice (land-day1-w3h), and it must not be empty. Late is no verdict: no day ends the run (user, 2026-12-19).
  */
-export function firstNight(s: GameState): { line: string; word: PaceWord } | null {
+export function firstNight(
+  s: GameState,
+): { pace: string; how: string; line: string; word: PaceWord | null } | null {
   const next = nextBench(s)
   const f = forecast(next)
   if (!f) return null
-  const last = CLOCK.lastDay
-  const pace = f.built
-    ? builtLine(next)
-    : f.day === null
-      ? fill(PACE_TEXT.firstNever, { last })
-      : fill(PACE_TEXT.first, { day: f.day, last })
+  const pace = f.built ? builtLine(next) : f.day === null ? PACE_TEXT.none : fill(PACE_TEXT.first, { day: f.day })
   const tip = advice(next, setupOf(next))
-  const lever = tip?.lever ?? tip?.closest ?? null
-  const how = lever ? ` ${tip?.lever ? LEVER_TEXT.inside : LEVER_TEXT.closest} ${leverLine(lever)}` : ''
-  return { line: `${pace}${how}`, word: f.word }
+  const how = tip?.lever
+    ? `${LEVER_TEXT.sooner} ${leverLine(tip.lever)}`
+    : tip?.wanting
+      ? `${LEVER_TEXT.wanting} ${leverLine(tip.wanting.lever)} ${wantingLine(tip.wanting)}`
+      : tip?.maxed
+        ? LEVER_TEXT.maxed
+        : ''
+  return { pace, how, line: how ? `${pace} ${how}` : pace, word: f.word }
 }
 
+/**
+ * The forecast with its word, then the lever under it on a line of its own (verify-screens-w3i-r1: as one paragraph
+ * beside the pill, the night's forecast read as a bill).
+ */
 function FirstPace({ s }: { s: GameState }) {
   const day = s.clock.day
   const said = useMemo(() => firstNight(s), [s, day])
   if (!said) return null
   return (
-    <p className={`pace first${said.word === 'past' ? '' : ` ${said.word}`}`} data-pace="first">
-      <span>{said.line}</span>
-      {said.word !== 'past' && <em>{paceWordText(said.word)}</em>}
-    </p>
+    <div className={`pace first ${said.word ?? 'none'}`} data-pace="first">
+      <p>
+        <span>{said.pace}</span>
+        {said.word && <em>{paceWordText(said.word)}</em>}
+      </p>
+      {said.how && <small>{said.how}</small>}
+    </div>
   )
 }
 
-/** Where the run is heading at today's pace (play-w3f), the same forecast as the next bench's. Day 1 says it gently. */
+/** Where the run is heading at today's pace (play-w3f), the same forecast as the next bench's. */
 function Pace({ s }: { s: GameState }) {
   if (!s.build.yesterday) return <FirstPace s={s} />
   const f = forecast(s)
   if (!f) return null
   return (
-    <p className={`pace ${f.word}`} data-pace={f.word}>
+    <p className={`pace ${f.word ?? 'none'}`} data-pace={f.word ?? 'none'}>
       <span>{paceSentence(s, f)}</span>
-      <em>{paceWordText(f.word)}</em>
+      {f.word && <em>{paceWordText(f.word)}</em>}
     </p>
   )
 }
@@ -358,6 +388,7 @@ export function SummaryScreen() {
           </span>
         </header>
         <p className="sm-sum-turn">{turnLine(s)}</p>
+        <DeadNight s={s} />
         <div className="sm-sum-grid">
           <Viewers s={s} />
           <Happened s={s} />
@@ -365,9 +396,6 @@ export function SummaryScreen() {
         </div>
         <Progress s={s} />
         <footer className="sm-sum-foot">
-          {s.clock.deadStreak > 0 && (
-            <p className="sm-sum-streak">{fill(SUMMARY_TEXT.streak, { n: s.clock.deadStreak })}</p>
-          )}
           <button className="sm-btn" onClick={next} aria-disabled={!ready}>
             {SUMMARY_TEXT.next}
             <kbd className="sm-key">{'↵'}</kbd>

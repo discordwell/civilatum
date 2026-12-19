@@ -26,13 +26,20 @@ it('shows the fans leaving while a long silence lasts, and drops them once the p
   expect(leaving(renderToStaticMarkup(<TopBar s={s} />))).toBeNull()
 })
 
-// verify-desk-w3e-r1: through day 1's grace the bar read "55 +0.0/s" whatever was on air, so a dull stream looked fine
-// until interest fell.
-it("says interest is heading down through day 1's grace when the stream is dull, though it holds", () => {
+// verify-day1-w3h-r3: through day 1's grace the bar read a red "−1.1/s" while the needle held at 55, a fall that was
+// not happening (verify-desk-w3e-r1 had asked for it, when nothing else said a dull stream would soon fall). The frame
+// now counts the grace down ("Chat waits 0:20 for the show to start"), so the bar prints no fall until it ends, and
+// the fall the moment it does.
+it("prints no fall through day 1's grace, where the needle holds, and the fall once the grace ends", () => {
   const s = newGame()
   goLive(s)
   playSec(s, 10)
   expect(s.audience.interest).toBe(AUDIENCE.day1Interest)
   expect(interestRate(s)).toBeLessThan(-1)
+  const held = renderToStaticMarkup(<TopBar s={s} />)
+  expect(held).not.toMatch(/sm-bar-sub down/)
+  expect(held).not.toMatch(/[−-]\d+(\.\d)?\/s/)
+  playSec(s, AUDIENCE.day1GraceSec - 10 + 1)
+  expect(interestRate(s)).toBeLessThan(-0.05)
   expect(renderToStaticMarkup(<TopBar s={s} />)).toMatch(/sm-bar-sub down/)
 })
