@@ -10,7 +10,7 @@ import { feedAudience, openMoment } from '../audience'
 import { publish } from '../clock'
 import { addPane, onAir, windowOf } from '../desk'
 import { BUILD } from './tuning'
-import type { BugStatus, BuildAction, BuildDay, FeatureState } from './types'
+import type { BugStatus, BuildAction, BuildDay, FeatureState, Playtest, TestEnd } from './types'
 
 export { BUILD }
 
@@ -99,8 +99,12 @@ export const buildSystem: System = {
     }
     return true
   },
-  // A playtest the stream ended before its report came back files nothing.
+  // (play3-season: tests cut at midnight on days 5 and 11 filed nothing, and on day 13 a test was skipped for fear of
+  // it.) A playtest the stream ends under keeps what it had earned, exactly as Esc at that moment would: the bugs filed
+  // and, with its goal reached, the stamps, from the moments it has sent.
   onDayEnd(s) {
+    const pt = s.build.playtest
+    if (pt) fileReport(s, cutShort(pt), 'stream')
     s.build.playtest = null
     s.build.today.tierTo = s.build.tier
     feed(s)
@@ -346,7 +350,7 @@ function startPlaytest(s: GameState): void {
   const seed = randInt(s, 1, 2_000_000_000)
   const bugs = unfixedBugs(s)
   const known = bugs.filter((x) => b.bugs[x] === 'known')
-  b.playtest = { tier: b.tier, seed, bugs, known, sec: 0, moments: 0, returned: [] }
+  b.playtest = { tier: b.tier, seed, bugs, known, sec: 0, moments: 0, returned: [], showed: [], filed: [], kept: null }
   b.today.playtests++
   emit(s, { type: 'build/playtest', tier: b.tier, seed, bugs })
   feed(s)
@@ -375,6 +379,12 @@ const MOMENT_VALENCE: Record<DriveMoment['kind'], 1 | -1> = {
 function playtestMoment(s: GameState, m: DriveMoment): void {
   const pt = s.build.playtest!
   pt.moments++
+  if (m.kind === 'gag' && !pt.showed.includes(m.bug)) pt.showed.push(m.bug)
+  if (m.kind === 'filed' && !pt.filed.includes(m.bug)) pt.filed.push(m.bug)
+  if (m.kind === 'goal' && pt.kept === null) {
+    const showed = new Set(pt.showed.map((x) => BUGS[x].feature))
+    pt.kept = buildOfTier(pt.tier).features.filter((f) => !showed.has(f))
+  }
   openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size: clamp(m.weight, 1, 5), source: 'roblox' })
   if (m.kind === 'gag') itsBack(s, m.bug)
 }
@@ -388,7 +398,29 @@ function itsBack(s: GameState, bug: BugId): void {
   openMoment(s, { kind: 'itsBack', valence: -1, size: 3, source: 'roblox' })
 }
 
-function fileReport(s: GameState, r: PlaytestReport): void {
+/** The report Esc would hand in now, from what the playtest's moments have told the sim. */
+function cutShort(pt: Playtest): PlaytestReport {
+  const cfg = buildOfTier(pt.tier)
+  return {
+    tier: pt.tier,
+    build: cfg.id,
+    seed: pt.seed,
+    seconds: Math.round(pt.sec * 10) / 10,
+    endReason: 'quit',
+    heldBy: null,
+    goalReached: pt.kept !== null,
+    goalSec: null,
+    stamped: pt.kept ?? [],
+    distance: 0,
+    progress: { have: 0, need: 0 },
+    score: 0,
+    stats: { distance: 0, topSpeed: 0, airtime: 0, tricks: 0, crashes: 0, respawns: 0, falls: 0 },
+    bugs: pt.bugs.map((id) => ({ id, sightings: pt.showed.includes(id) ? 1 : 0, found: pt.filed.includes(id) })),
+    moments: [],
+  }
+}
+
+function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReason): void {
   const b = s.build
   const pt = b.playtest
   if (!pt || r.tier !== pt.tier) return
@@ -417,7 +449,7 @@ function fileReport(s: GameState, r: PlaytestReport): void {
   }
   b.lastTest = {
     tier: pt.tier,
-    ended: r.endReason,
+    ended,
     heldBy: r.heldBy,
     goalReached: r.goalReached,
     goalSec: r.goalSec,
@@ -431,7 +463,7 @@ function fileReport(s: GameState, r: PlaytestReport): void {
     day: s.clock.day,
     at: s.clock.sec,
   }
-  emit(s, { type: 'build/report', found, stamped, back, ended: r.endReason })
+  emit(s, { type: 'build/report', found, stamped, back, ended })
   feed(s)
 }
 

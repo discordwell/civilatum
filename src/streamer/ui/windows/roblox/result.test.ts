@@ -14,7 +14,8 @@ import { TOTAL_POINTS, buildTo, setBugs, stamp } from '../../../sim/systems/buil
 import type { TestResult } from '../../../sim/systems/build/types'
 import { act, goLive, newGame } from '../../../sim/testkit'
 import type { GameState } from '../../../sim/types'
-import { goalLine, lateLine, nextLine, whyLine } from './result'
+import { happened } from '../../screens/SummaryScreen'
+import { goalLine, lateLine, nextLine, nightLine, whyLine } from './result'
 
 const POINTS: Record<number, number> = { 0: 50, 1: 300, 2: 1000, 3: 2500, 4: 4500, 5: 7000, 6: TOTAL_POINTS }
 
@@ -173,5 +174,36 @@ describe('a test the stream may end first', () => {
     const exit = before(6)
     exit.clock.sec = 250 // the title (6 s), the packing (up to 60) and the drive (90)
     expect(lateLine(exit)).toBe('The stream ends in 110 s: this test needs up to 156.')
+  })
+})
+
+// play3-season: tests cut at midnight filed nothing and nothing said so.
+describe('a playtest the stream ended under', () => {
+  it('the report says it kept what Esc would, and the night says what that was', () => {
+    const s = before(3, (x) => setBugs(x, ['hornStuck'], 'hidden'))
+    act(s, { type: 'build/playtest' })
+    act(s, { type: 'build/moment', moment: { kind: 'gag', t: 2, bug: 'hornStuck', weight: 3 } })
+    act(s, { type: 'build/moment', moment: { kind: 'filed', t: 3, bug: 'hornStuck', weight: 1 } })
+    act(s, { type: 'build/moment', moment: { kind: 'goal', t: 20, weight: 5 } })
+    s.build.playtest!.sec = 41.2
+    act(s, { type: 'clock/endStream' })
+    const r = s.build.lastTest!
+    expect(whyLine(r)).toBe('The stream ended 41 s into the test: it keeps what it had, as Esc would.')
+    const line = 'The stream ended during a playtest of Flip Lot: it kept what it had, as Esc would (Track and Checkpoints, Blocky World and 2 more stamped, 1 bug filed).'
+    expect(nightLine(s)).toBe(line)
+    expect(happened(s)).toContain(line)
+  })
+
+  it('one that had earned nothing says so', () => {
+    const s = before(1)
+    act(s, { type: 'build/playtest' })
+    act(s, { type: 'clock/endStream' })
+    expect(nightLine(s)).toBe('The stream ended during a playtest of CAR GAME (1): it had earned nothing yet.')
+  })
+
+  it('a day with no test cut short says nothing of it', () => {
+    const { s } = filed(1, drive(1, 60, hold(NO_INPUT)))
+    act(s, { type: 'clock/endStream' })
+    expect(nightLine(s)).toBeNull()
   })
 })

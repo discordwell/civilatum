@@ -27,9 +27,16 @@ export interface Playtest {
   bugs: BugId[] // every unfixed bug the build can show
   known: BugId[] // of those, the ones filed before it began: the drive ends itself once nothing else is left to find
   sec: number // seconds it has run
+  // What its moments have told so far, the way Esc would file it now: the stream can end before the report comes.
+  showed: BugId[] // bugs that have shown (a gag)
+  filed: BugId[] // bugs the player reported in time
+  kept: FeatureId[] | null // what its goal stamped, once reached: the features none of whose bugs had shown
   moments: number // live moments the view has sent
   returned: BugId[] // bugs whose fix did not hold that showed again: "IT'S BACK"
 }
+
+/** Why a filed playtest ended: its drive's own end reason, or the stream ending under it ('stream'). */
+export type TestEnd = EndReason | 'stream'
 
 /**
  * A playtest as filed (play3-season: the box read "Playtest over. Nothing filed, nothing stamped." whether the storm
@@ -38,7 +45,7 @@ export interface Playtest {
  */
 export interface TestResult {
   tier: Tier
-  ended: EndReason
+  ended: TestEnd
   heldBy: BugId | null // the filed bug that held the car, when that ended it
   goalReached: boolean
   goalSec: number | null // seconds of driving when it reached the goal
@@ -91,7 +98,7 @@ export type BuildEvent =
   | { type: 'build/bug'; bug: BugId; status: BugStatus; was: BugStatus } // a bug changed status
   | { type: 'build/playtest'; tier: Tier; seed: number; bugs: BugId[] } // the view starts the engine with these
   // A playtest's result as filed (build.lastTest holds the rest). back: bugs whose fix did not hold, seen again.
-  | { type: 'build/report'; found: BugId[]; stamped: FeatureId[]; back: BugId[]; ended: EndReason }
+  | { type: 'build/report'; found: BugId[]; stamped: FeatureId[]; back: BugId[]; ended: TestEnd }
   | { type: 'build/published' }
   | { type: 'build/refused'; why: string } // a playtest or a publish the rules turn down, said in words
 

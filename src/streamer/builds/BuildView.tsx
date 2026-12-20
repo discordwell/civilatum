@@ -23,7 +23,7 @@ export interface BuildViewProps {
   input: PlaytestInput
   /** Called once, when the playtest ends: its goal, its cap, the storm, an empty tank or Esc. */
   onReport: (report: PlaytestReport) => void
-  /** Moments for the stream as they happen, at most about once a second. */
+  /** Moments for the stream as they happen, at most about once a second, and at once for a bug filed or the goal. */
   onMoments?: (moments: Moment[]) => void
   /**
    * The player's input did something in the game (played.ts inputPlays), at most twice a second while it does: the
@@ -227,7 +227,9 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
       cameraRef.current = scene.camera
       renderer?.draw(scene)
       const sending = !live.current.paused
-      if (sending && live.current.onMoments && s.moments.length > momentsSent && now - lastMomentsAt > 1000) {
+      // A bug filed or the goal reached goes at once: the sim files from them what the stream keeps if it ends now.
+      const urgent = s.moments.slice(momentsSent).some((m) => m.kind === 'filed' || m.kind === 'goal')
+      if (sending && live.current.onMoments && s.moments.length > momentsSent && (urgent || now - lastMomentsAt > 1000)) {
         live.current.onMoments(s.moments.slice(momentsSent))
         momentsSent = s.moments.length
         lastMomentsAt = now

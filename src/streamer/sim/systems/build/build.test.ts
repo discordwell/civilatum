@@ -189,7 +189,7 @@ describe('a playtest', () => {
     expect(s.build.features.car.stamped).toBe(false)
   })
 
-  it('ignores a report when nothing is being played, and drops one the stream ended before', () => {
+  it('ignores a report when nothing is being played, and one that comes back after the stream ended under it', () => {
     const s = newGame()
     buildTo(s, 300)
     goLive(s)
@@ -199,6 +199,53 @@ describe('a playtest', () => {
     act(s, { type: 'build/playtest' })
     act(s, { type: 'clock/endStream' })
     expect(s.build.playtest).toBeNull()
+    act(s, { type: 'build/report', report })
+    expect(s.build.lastTest).toMatchObject({ ended: 'stream', stamped: [] })
+  })
+
+  // play3-season: tests cut at midnight on days 5 and 11 filed nothing (it read "A playtest the stream ended before its
+  // report came back files nothing"), and on day 13 the player skipped one for fear of it.
+  it('a playtest the stream ends under keeps what Esc would have kept: the goal reached, its stamps, the bugs filed', () => {
+    const s = newGame()
+    buildTo(s, 2500) // Flip Lot: its score goal does not end the drive
+    setBugs(s, ['hornStuck', 'scoreNegative'], 'hidden')
+    goLive(s)
+    act(s, { type: 'build/playtest' })
+    const pt = s.build.playtest!
+    // The drive as the window ran it: hornStuck filed early, the goal reached, then the stream ends under it.
+    const sent = [
+      { kind: 'gag', t: 2, bug: 'hornStuck', weight: 3 },
+      { kind: 'filed', t: 3, bug: 'hornStuck', weight: 1 },
+      { kind: 'goal', t: 20, weight: 5 },
+      { kind: 'gag', t: 24, bug: 'scoreNegative', weight: 3 },
+    ] as const
+    for (const moment of sent) act(s, { type: 'build/moment', moment })
+    events(s)
+    s.clock.sec = 359.95
+    const night = playSec(s, 0.2)
+    expect(s.clock.phase).toBe('summary')
+    expect(s.build.playtest).toBeNull()
+    expect(s.build.bugs.hornStuck).toBe('known')
+    // The goal came before scoreNegative showed: Flip Lot's own features are stamped; Car showed the horn, so not it.
+    const flipLot = ['ramps', 'tricks'] as const
+    for (const f of flipLot) expect(s.build.features[f].stamped, f).toBe(true)
+    expect(s.build.features.car.stamped).toBe(false)
+    expect(s.build.lastTest).toMatchObject({ tier: pt.tier, ended: 'stream', goalReached: true, found: ['hornStuck'] })
+    expect(night).toContainEqual(expect.objectContaining({ type: 'build/report', ended: 'stream', found: ['hornStuck'] }))
+  })
+
+  it('a playtest the stream ends under before its goal stamps nothing and still files what it found', () => {
+    const s = newGame()
+    buildTo(s, 300)
+    setBugs(s, ['hornStuck'], 'hidden')
+    goLive(s)
+    act(s, { type: 'build/playtest' })
+    act(s, { type: 'build/moment', moment: { kind: 'gag', t: 1, bug: 'hornStuck', weight: 3 } })
+    act(s, { type: 'build/moment', moment: { kind: 'filed', t: 2, bug: 'hornStuck', weight: 1 } })
+    act(s, { type: 'clock/endStream' })
+    expect(s.build.bugs.hornStuck).toBe('known')
+    expect(s.build.features.car.stamped).toBe(false)
+    expect(s.build.lastTest).toMatchObject({ ended: 'stream', goalReached: false, stamped: [], found: ['hornStuck'] })
   })
 })
 

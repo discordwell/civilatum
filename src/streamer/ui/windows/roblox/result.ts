@@ -35,6 +35,7 @@ export function whyLine(r: TestResult): string {
     bug: r.heldBy ? BUGS[r.heldBy].name : 'A filed bug',
   }
   if (goal.kind === 'none') return T.empty
+  if (r.ended === 'stream') return fill(T.stream, v)
   if (r.goalReached) {
     const at = { ...v, sec: secs(r.goalSec ?? r.seconds) }
     return fill(T.goal[goal.kind], at) + fill(T.then[r.ended], v)
@@ -89,6 +90,21 @@ export function lateLine(s: GameState): string | null {
   const left = Math.ceil(CLOCK.liveSec - s.clock.sec)
   const needs = longestTest(s.build.tier)
   return left < needs ? fill(T.late, { left, needs }) : null
+}
+
+/**
+ * The night's line for a playtest the stream ended under today: that it kept what Esc would have, and what that was.
+ * Null when no test was cut short today.
+ */
+export function nightLine(s: GameState): string | null {
+  const r = s.build.lastTest
+  if (!r || r.ended !== 'stream' || r.day !== s.clock.day) return null
+  const build = buildOfTier(r.tier).title
+  const what = [
+    ...(r.stamped.length > 0 ? [fill(T.night.stamped, { features: names(r.stamped) })] : []),
+    ...(r.found.length === 1 ? [T.night.filedOne] : r.found.length > 1 ? [fill(T.night.filed, { n: r.found.length })] : []),
+  ]
+  return what.length === 0 ? fill(T.night.none, { build }) : fill(T.night.kept, { build, what: what.join(', ') })
 }
 
 /** Features a clean playtest stamps now: complete, and no filed bug on them. */

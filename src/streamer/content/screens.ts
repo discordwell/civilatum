@@ -201,6 +201,8 @@ export const PLAYTEST_TEXT = {
   // A bug already filed held the car for good (play3-season: Trail West's stop card held the car at Dry Fork until
   // the cap after its bug was filed): the test is done for this build.
   held: '{bug} held the car at {sec} s: {progress}. Done until it is fixed.',
+  // The stream ended under the test (play3-season: tests cut at midnight filed nothing): it keeps what Esc would.
+  stream: 'The stream ended {sec} s into the test: it keeps what it had, as Esc would.',
   empty: 'There is nothing to play yet: an empty plate.', // the Baseplate, which has no car and no goal
   falls: { one: 'You fell off the map once.', more: 'You fell off the map {n} times.' },
   // The goal, by its kind; then, when the drive went on past it, how it ended.
@@ -236,6 +238,14 @@ export const PLAYTEST_TEXT = {
   // A test that may run past midnight still starts (play3-season: two tests cut at midnight filed nothing, and a third
   // was skipped for fear of it).
   late: 'The stream ends in {left} s: this test needs up to {needs}.',
+  // The night's "What happened" line for a test the stream ended under (ui/screens/SummaryScreen.tsx happened).
+  night: {
+    none: 'The stream ended during a playtest of {build}: it had earned nothing yet.',
+    kept: 'The stream ended during a playtest of {build}: it kept what it had, as Esc would ({what}).',
+    stamped: '{features} stamped',
+    filedOne: '1 bug filed',
+    filed: '{n} bugs filed',
+  },
   showed: '{features} showed a bug, so no stamp.',
   fixFirst: 'Fix the filed bugs, then test again.',
   building: 'Nothing to stamp yet: {feature} is {pct}% built.',
