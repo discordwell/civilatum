@@ -3834,13 +3834,21 @@ export const GUEST_EVENT_CHAT = {
     'ur clip is everywhere @xqc',
     'the AI people are watching Aware',
     'someone tag the labs',
-    'call {guest} CALLIT', // adapted: research/chat.md, log 12-13 23:03:46, "call poteto CALLIT"
     '{guest} is watching the stream LOL',
     'generational prompter', // Lauren's own post about his prompting (research/twitter.md section 5), as chat's meme
     'clipped already LOL',
   ],
-  // The email is in.
-  invite: ['CHECK UR EMAIL', 'OPEN IT', 'is that {guest}???', 'OOOO the email', 'ACCEPT IT', 'NAHH no way, {guest}?'],
+  // The email is in. Accepting it is how the player calls the guest, so chat asks for the call here and not while the
+  // meter fills, when there is no one to call yet (verify-busy-w3l-r1).
+  invite: [
+    'CHECK UR EMAIL',
+    'OPEN IT',
+    'is that {guest}???',
+    'OOOO the email',
+    'ACCEPT IT',
+    'NAHH no way, {guest}?',
+    'call {guest} CALLIT', // adapted: research/chat.md, log 12-13 23:03:46, "call poteto CALLIT"
+  ],
   arrive: [
     '{GUEST} IN CHAT OOOO',
     'PagMan Super Overlord {guest}', // adapted: research/chat.md, log 12-13 23:25:39 (x4)
