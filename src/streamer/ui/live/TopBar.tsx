@@ -21,7 +21,7 @@ import { toast } from '../toasts'
 import { MicBars } from './MicBars'
 import { SoundButton } from './SoundButton'
 import { FastChip, ProjectMeter } from './ProjectMeter'
-import { WaitingChips, anyWaits, useRoom } from './Waiting'
+import { WaitingChips, anyWaits, showsPresets, showsStrip, useRoom } from './Waiting'
 import { NEAR_ZERO, WhyLine, useWhy } from './WhyLine'
 
 /** The line chat leaves at: below it the stream bleeds (economy.md), and the why line names Overlock. */
@@ -302,9 +302,9 @@ function Senses({ s }: { s: GameState }) {
 export function TopBar({ s }: { s: GameState }) {
   const nav = useRef<HTMLElement>(null)
   const room = useRoom(nav)
-  // On a bar too full for the waiting chips' words, the minimized strip and the layouts step aside for them: their keys
+  // On a bar too full for the waiting chips, the minimized strip and then the layouts step aside for them: their keys
   // still work (Waiting.tsx useRoom).
-  const tight = room === 'tight' && anyWaits(s)
+  const waits = anyWaits(s)
   return (
     <header className="sm-bar">
       <span className="sm-live-pill" data-cell="live">
@@ -321,8 +321,8 @@ export function TopBar({ s }: { s: GameState }) {
       <ProjectMeter s={s} />
       <span className="sm-bar-gap" />
       <WaitingChips s={s} room={room} nav={nav} />
-      {!tight && <Strip s={s} />}
-      {!tight && <Presets s={s} />}
+      {(!waits || showsStrip(room)) && <Strip s={s} />}
+      {(!waits || showsPresets(room)) && <Presets s={s} />}
       <span className="sm-bar-sep" />
       <Senses s={s} />
       <span className="sm-clock" data-cell="clock">

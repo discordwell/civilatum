@@ -35,6 +35,27 @@ for (const [width, height] of [
     .waitForFunction(() => !!document.querySelector('.sm-waits'), null, { timeout: 30000 })
     .then(() => true, () => false)
   expect(waiting, `${at}: a terminal waits, and the bar has its chip`)
+  // One chip, as the walk was made for: every terminal waits on the bar with its own chip now (verify-desk-w3k-r1), and
+  // more come as the walk goes, so the other terminals' asks are answered, their wrong turns steered and their idle
+  // questions kept from coming. The fit script and fix-desk-w3k-r1's chipwalk.mjs walk the bar with several chips.
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    // The first chip's terminal (Alt 4 to Alt 7 are claude 1 to 4) keeps waiting: a wrong turn's seconds held.
+    const keep = Number(/\d/.exec(document.querySelector('.sm-waits [data-wait] kbd').textContent)[0]) - 3
+    const hold = () => {
+      for (const t of s.agents.terminals) {
+        if (t.id === keep) {
+          for (const turn of t.job?.pass?.turns ?? []) if (turn.state === 'showing') turn.left = 9
+          continue
+        }
+        if (t.job?.pass?.ask?.state === 'asking') window.streamer.act({ type: 'agents/answer', term: t.id, allow: !t.job.pass.ask.risky })
+        for (const turn of t.job?.pass?.turns ?? []) if (turn.state === 'showing') turn.state = 'steered'
+        t.idleSec = 0
+      }
+      requestAnimationFrame(hold)
+    }
+    hold()
+  })
   await page.evaluate(() => {
     const st = document.createElement('style')
     st.id = 'waits-check'
@@ -75,7 +96,8 @@ for (const [width, height] of [
       first ??= `padding ${pad}: ${seen.join(' ')}`
     }
   }
-  expect(full > 0 && full < 600, `${at}: the layouts give way on a full bar (from padding ${full})`)
+  const chips = await page.evaluate(() => document.querySelector('.sm-waits')?.textContent.replace(/\s+/g, ' ').trim())
+  expect(full > 0 && full < 600, `${at}: the layouts give way on a full bar (from padding ${full}; on the bar: ${chips})`)
   expect(shown > full / 4, `${at}: the layouts showed on ${shown} of ${full + 1} widths`)
   expect(none.length === 0, `${at}: the chip shows at every width${none.length ? ` (gone at padding ${none[0]})` : ''}`)
   expect(flips === 0, `${at}: the chip settles at every width${first ? ` (first flip at ${first})` : ''}`)

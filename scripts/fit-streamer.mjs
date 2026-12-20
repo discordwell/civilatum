@@ -534,6 +534,17 @@ for (const [W, H] of SIZES) {
     // verify-day1-w3h-r3: a bare "Alt 4" with no word said nothing of what waited.
     if (await page.evaluate(() => [...document.querySelectorAll('[data-cell="waits"] [data-wait]')].some((c) => !c.querySelector('[data-words]'))))
       problems.push({ at, state: `top bar: ${name}`, problem: 'a waiting chip shows its key with no word' })
+    // verify-desk-w3k-r1: a second and third terminal waiting read "+2", their keys and seconds only in its title.
+    for (const p of await page.evaluate(() => {
+      const s = window.streamer.getState()
+      const asked = s.agents.terminals.filter((t) => !t.job && t.lines.at(-1)?.kind === 'ask' && t.prompt.at === 0).length
+      const chips = [...document.querySelectorAll('[data-cell="waits"] .sm-wait')]
+      const out = chips.filter((c) => !c.dataset.wait || !c.querySelector('kbd, .sm-key')).map((c) => `"${c.textContent.trim()}" on the bar waits with no key of its own`)
+      const terms = chips.filter((c) => c.dataset.wait === 'question').reduce((n, c) => n + c.querySelectorAll('kbd').length, 0)
+      if (terms < asked) out.push(`${asked} terminals ask, ${terms} have a key on the bar`)
+      return out
+    }))
+      problems.push({ at, state: `top bar: ${name}`, problem: p })
     // The why line under the needle (WhyLine.tsx), its two longest: the bar must not move when it shows, and the line
     // must stop before what follows the cell (verify-day1-w3h-r2: the bar shifted 6-7 px each time it showed).
     for (const p of await page.evaluate(() => {

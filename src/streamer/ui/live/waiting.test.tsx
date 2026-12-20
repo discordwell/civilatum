@@ -7,7 +7,8 @@ import { AGENTS } from '../../sim/systems/agents'
 import { openAsk } from '../../sim/systems/chat'
 import { act, goLive, newGame, playSec, playUntil } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
-import { keyCap } from '../KeyCap'
+import { altCap, keyCap } from '../KeyCap'
+import { PANE_KEY } from '../panes'
 import { WaitingChips, chatTrayHidden, waitWord, waitingTerminals } from './Waiting'
 
 const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
@@ -99,4 +100,46 @@ describe("chat's tray out of sight", () => {
     act(s, { type: 'desk/minimize', window: chat.id })
     expect(bar(s), 'chat minimized').toContain(WAIT_TEXT.chatAsk)
   })
+})
+
+// Regression (verify-desk-w3k-r1): claude 2 on an Allow card, claude 1 and 3 on wrong turns, and the bar read
+// "Alt 5 Allow? +2": the wrong turns' keys and seconds were only in the count's hover title.
+describe('several terminals waiting at once', () => {
+  it('each has its own chip with its key, and a wrong turn its seconds, at every room', () => {
+    const s = newGame(5)
+    goLive(s)
+    act(s, { type: 'agents/open' }, { type: 'agents/open' })
+    const [one, two, three] = s.agents.terminals
+    const turn = (left: number) => ({ agent: 0, id: 'w', at: 0, state: 'showing' as const, left })
+    const job = (pass: object) => ({ pass: { fixSec: 0, fixed: true, turns: [], ask: null, exploded: false, ...pass } }) as never
+    two!.job = job({ ask: { at: 0, state: 'asking', risky: false } })
+    one!.job = job({ turns: [turn(8)] })
+    three!.job = job({ turns: [turn(4)] })
+    expect(waitingTerminals(s).map((w) => w.pane)).toEqual(['term:2', 'term:1', 'term:3'])
+    for (const room of ['words', 'short', 'keys', 'nostrip', 'tight'] as const) {
+      const html = text(renderToStaticMarkup(<WaitingChips s={s} room={room} />))
+      // From the keys room on, one Alt leads the keys.
+      const one = room !== 'words' && room !== 'short'
+      const cap = (p: 'term:1' | 'term:2' | 'term:3'): string => (one ? String(PANE_KEY[p]) : keyCap(p))
+      if (one) expect(html.trim().startsWith(altCap('').trim()), html).toBe(true)
+      expect(html, room).toContain(`${cap('term:2')} ${room === 'words' ? WAIT_TEXT.ask : WAIT_TEXT.short.ask}`)
+      expect(html, room).toMatch(new RegExp(` ${cap('term:1')} [A-Za-z ]*8s`))
+      expect(html, room).toMatch(new RegExp(` ${cap('term:3')} [A-Za-z ]*4s`))
+      expect(html, room).not.toMatch(/\+\d/)
+    }
+  })
+})
+
+// verify-desk-w3k-r1: three terminals asking, chat's ask and a rainbow name squeezed the build meter on the fullest bar.
+it('on the fullest bar, terminals waiting the same way share a chip with every key, and a wrong turn keeps its own', () => {
+  const s = newGame(6)
+  goLive(s)
+  act(s, { type: 'agents/open' }, { type: 'agents/open' })
+  const [one, two, three] = s.agents.terminals
+  const job = (pass: object) => ({ pass: { fixSec: 0, fixed: true, turns: [], ask: null, exploded: false, ...pass } }) as never
+  one!.job = job({ ask: { at: 0, state: 'asking', risky: false } })
+  three!.job = job({ ask: { at: 0, state: 'asking', risky: false } })
+  two!.job = job({ turns: [{ agent: 0, id: 'w', at: 0, state: 'showing', left: 5 }] })
+  const html = text(renderToStaticMarkup(<WaitingChips s={s} room="tight" />))
+  expect(html.trim()).toBe(`${altCap('').trim()} ${PANE_KEY['term:1']} ${PANE_KEY['term:3']} ${WAIT_TEXT.short.ask} ${PANE_KEY['term:2']} Steer 5s`)
 })
