@@ -19,7 +19,8 @@ type Hand = 'practised' | 'sharp' | 'pro'
 
 /**
  * The keys player's stream with Overlock on air all day and this aim (skilled, casual, novice: the aimbots); silent
- * plays casually and says nothing; autopilot holds the aim frozen; absent leaves Overlock up and does nothing at all.
+ * plays with the casual aimbot and says nothing (an upper bound: even so it wins nothing back); autopilot holds the
+ * aim frozen; absent leaves Overlock up and does nothing at all.
  * The hands: bot.ts CLIMBERS, and the practised ones on the climbers' stream.
  */
 function climber(kind: Kind | Hand): BotProfile {

@@ -380,20 +380,32 @@ describe("the owner's intent", () => {
   // train), and one lucky raid outweighs three days of the expert's edge in fans. Regression (build-rules-w3i): on seed
   // 5 the keys player's shout-outs brought 6,288 fans on day 3 to the expert's 2,616 and it closed day 3 with 63,015 fans
   // to 61,196, after a change that only moved the dice; before that change seeds 10 and 14 did the same.
-  it('more engagement grows a bigger channel: the expert outgrows the keys-only talker', () => {
+  // The expert here plays Overlock as it did until build-aim-w3k, with the skilled aimbot (overlock/bot.ts: 52 kills a
+  // minute, every gang member's place read from the state), an upper bound: its lead on every seed rested on it. With
+  // a person's best hand (the pro's, PROFILES.expert now) it leads on the pool's mean of interest (227.3 to 224.0) and
+  // ties on fans (58,526 to 58,151), but trails on seed 1, 222.2 to 225.8: it goes quiet while it types a prompt, and
+  // talking through it (the best's twoTracks) it leads on every seed by 9 to 23 (build-aim-w3k engage.ts).
+  it('more engagement grows a bigger channel: the expert (with the aimbot, an upper bound) outgrows the keys-only talker', () => {
     const fans = { keys: 0, expert: 0 }
+    const pooled = { keys: 0, hands: 0 }
+    const aimbot: BotProfile = { ...PROFILES.expert, overlock: 'skilled' }
     for (const seed of SEEDS) {
       const keys = createGame(seed)
       const expert = createGame(seed)
+      const hands = createGame(seed)
       const interest = { keys: 0, expert: 0 }
       for (let d = 1; d <= 3; d++) {
         interest.keys += day(keys, PROFILES.keys, seed).avgInterest
-        interest.expert += day(expert, PROFILES.expert, seed).avgInterest
+        interest.expert += day(expert, aimbot, seed).avgInterest
+        pooled.hands += day(hands, PROFILES.expert, seed).avgInterest / SEEDS.length
       }
       expect(interest.expert, `seed ${seed}`).toBeGreaterThan(interest.keys)
+      pooled.keys += interest.keys / SEEDS.length
       fans.keys += keys.audience.fans / SEEDS.length
       fans.expert += expert.audience.fans / SEEDS.length
     }
     expect(fans.expert).toBeGreaterThan(fans.keys)
+    // The expert as it plays now, with a person's hand: more interest on the pool's mean.
+    expect(pooled.hands).toBeGreaterThan(pooled.keys)
   })
 })

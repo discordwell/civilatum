@@ -136,6 +136,14 @@ export const SHOPS = {
   weak: { keepSec: 0, wants: ['swarm', 'workers8', 'harness2', 'climbing', 'workers16', 'chestRig'] },
 } satisfies Record<string, ShopPolicy>
 
+/**
+ * Each profile plays Overlock with a person's hand (systems/overlock/hand.ts), never with Overlock's scripted players,
+ * the aimbots that read the state: weak an ordinary aim (about 8 kills a minute), average and careful a good one (9),
+ * keys and brute a practised one (15), expert, best and nocode the pro's (29, the top; the expert's stream is the
+ * best's, and with a sharp aim, 25, it streamed Gacha more and published Early on seed 10, build-aim-w3k). Only best
+ * and expert choose Overlock in a run; the others go there when broke. (user, 2026-12-19) "we could have issues where
+ * the scripted players are either like perfect aimbots or really, really, really bad".
+ */
 export const PROFILES = {
   /** Goes live with whatever the desk shows and does nothing at all: on an empty frame, chat leaves. */
   absent: { name: 'absent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'keep', answers: 0, shouts: 0, spin: 0, overlock: null },
@@ -150,7 +158,7 @@ export const PROFILES = {
    * holds it back; it publishes on days 8 to 10 (seeds 721-735, fix-money-w3g-r2). It spends what it earns, as every
    * profile does. The average keys-only player is `average`.
    */
-  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.keys },
+  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'practised', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.keys },
   /**
    * The average keys-only player, as the play-test's first days by hand went (notes/play-w3d.md: 59% talking, fans
    * flat, a few prompts between Say lines): talks through the Say box a little over half the time, grins now and
@@ -166,7 +174,7 @@ export const PROFILES = {
    * dearer token (+9%: half a day), fewer steers, no Conductor nor more bets slowed it a day: a money-bound player
    * that waits for money meets guests sooner. One terminal is its hands: a few prompts between Say lines.
    */
-  average: { name: 'average', mic: 'off', camera: false, talk: 0.55, grin: false, swingEverySec: null, react: 0.55, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, share: 0.2, fast: true, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.keys, bets: 0.1 },
+  average: { name: 'average', mic: 'off', camera: false, talk: 0.55, grin: false, swingEverySec: null, react: 0.55, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'good', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, share: 0.2, fast: true, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.keys, bets: 0.1 },
   /**
    * A new player's careful first days, as the verifier played day 1 by hand (w3e-open economy, seed 61): the average
    * player's stream and keys, one terminal, a few prompts a day between Say lines with Gacha Gamblor on stream. It
@@ -177,7 +185,7 @@ export const PROFILES = {
    * (fix-money-w3g-r1): in Regular mode it ended its seasons with 11 days of income unspent ($720,000 on seed 101). It
    * publishes on days 12 to 14 (seeds 721-735, fix-money-w3g-r2; days 13 to 16 on seeds 101-108 before).
    */
-  careful: { name: 'careful', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'casual', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, fast: true, big: true, thrift: CARRY_SEC }, shop: SHOPS.careful },
+  careful: { name: 'careful', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'good', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, fast: true, big: true, thrift: CARRY_SEC }, shop: SHOPS.careful },
   /**
    * Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. Its
    * stream is the best's; its hands are not: three terminals to the best's four, shorter prompts, no Planner and Tester
@@ -189,7 +197,7 @@ export const PROFILES = {
    * seeds (verify-money-w3g-r2); quiet while it types, on day 7 on 14 seeds of 15 and day 6 on one (seeds 721-735,
    * fix-money-w3g-r2).
    */
-  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', code: { ...CODE_STYLES.expert, seeTurn: 0.4, permRight: 0.8, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.expert },
+  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'pro', code: { ...CODE_STYLES.expert, seeTurn: 0.4, permRight: 0.8, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.expert },
   /**
    * The best play the bot has: the expert's stream, talking while it types (two tracks), every card and upgrade that
    * speeds the build as soon as it pays, fast mode and the biggest swarm while the money holds, a Conductor that
@@ -198,12 +206,12 @@ export const PROFILES = {
    * type (hands()), so Claude would only take over spins it gets anyway. (user, 2026-12-14) "if you are incredibly good, you can get
    * yourself on this super virtuous cycle and just absolutely take off and finish it very quickly."
    */
-  best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'skilled', mail: 'answer', code: CODE_STYLES.best, shop: SHOPS.best, bets: 0.15, codeOnCall: 0.8, twoTracks: true },
+  best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'pro', mail: 'answer', code: CODE_STYLES.best, shop: SHOPS.best, bets: 0.15, codeOnCall: 0.8, twoTracks: true },
   /**
-   * The expert's stream with no code at all: the biggest channel, and a season that ends unpublished. Both hands are
+   * The expert's stream with no code at all: the biggest channel, and a run that never publishes. Both hands are
    * free for Gacha Gamblor, two balls a second, and with nothing else to buy its income and savings go to the bets.
    */
-  nocode: { name: 'nocode', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 2, overlock: 'skilled', mail: 'answer', bets: 1 },
+  nocode: { name: 'nocode', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 2, overlock: 'pro', mail: 'answer', bets: 1 },
   /**
    * Streams badly: no devices, talks half the time, reacts late, answers few asks and spins lazily, and codes in
    * fast mode and its biggest swarm whatever its money says, buying speed first and keeping nothing back. Its hands
@@ -214,7 +222,7 @@ export const PROFILES = {
    * published on every seed of 15 (201-215, days 17 to 20); with these, on days 18 to 20 there, and on 7 of 8 of
    * seeds 1-3 and 101-105.
    */
-  weak: { name: 'weak', mic: 'off', camera: false, talk: 0.5, grin: false, swingEverySec: null, react: 0.4, reactSec: 1.5, content: 'gacha', answers: 0.4, shouts: 0.3, spin: 0.5, overlock: 'novice', mail: 'answer', code: { ...CODE_STYLES.keys, share: 0.2, seeTurn: 0.2, permSec: 10, permRight: 0.75, fast: true, big: true }, shop: SHOPS.weak },
+  weak: { name: 'weak', mic: 'off', camera: false, talk: 0.5, grin: false, swingEverySec: null, react: 0.4, reactSec: 1.5, content: 'gacha', answers: 0.4, shouts: 0.3, spin: 0.5, overlock: 'ordinary', mail: 'answer', code: { ...CODE_STYLES.keys, share: 0.2, seeTurn: 0.2, permSec: 10, permRight: 0.75, fast: true, big: true }, shop: SHOPS.weak },
   /**
    * Brute force: the keys player's stream and hands on day 1's desk, kept as it is for the whole run. It buys nothing,
    * opens no second terminal, never touches a harness, a prompt's form, fast mode or the bet, and types prompt after
@@ -222,7 +230,7 @@ export const PROFILES = {
    * machine's bet is back. (user, 2026-12-19) "if you suck as a player or didn't realize the uprade menu existed you
    * can still brute-force it."
    */
-  brute: { name: 'brute', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'casual', code: { ...CODE_STYLES.keys, terminals: 1, setup: false } },
+  brute: { name: 'brute', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'practised', code: { ...CODE_STYLES.keys, terminals: 1, setup: false } },
 } satisfies Record<string, BotProfile>
 
 /** The keys player's stream on Overlock, as the play-test's hands played it: no asks, no shout-outs, no code or shop. */

@@ -8,6 +8,7 @@ import { showingTurn, termOf } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
 import { act, goLive, newGame, playUntil } from '../../../sim/testkit'
 import type { GameState } from '../../../sim/types'
+import { typesText } from '../../../../ui/typing/model'
 import type { KeyPress } from '../../keys'
 import { STEER_BURST_MS, pips, promptParts, steerTail, termState, terminalKey, toolParts } from './view'
 import type { SteerTail, TypingMode } from './view'
@@ -143,7 +144,9 @@ describe('what the window reads off the sim', () => {
     expect(t.prompt.text).not.toBe(steer)
     const back = { ...t.prompt }
     const said = t.lines.length
-    for (const ch of steer.slice(4, 8)) expect(dropped(key(ch))).toBe(true)
+    // Its next four letters or spaces: a key that types nothing (a full stop) has nothing to drop (build-aim-w3k: the
+    // fixture's steer had one there once the expert's day 1 was played with a person's Overlock hand).
+    for (const ch of [...steer.slice(4)].filter(typesText).slice(0, 4)) expect(dropped(key(ch))).toBe(true)
     expect(dropped(key('Enter'))).toBe(true)
     expect(t.prompt).toEqual(back)
     expect(t.lines.length).toBe(said)

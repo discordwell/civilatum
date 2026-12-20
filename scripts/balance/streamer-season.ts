@@ -23,6 +23,7 @@ import type { GameState } from '../../src/streamer/sim/types'
 import { dayAverages } from '../../src/streamer/sim/systems/audience'
 import { clockLabel, paceOf } from '../../src/streamer/sim/systems/clock'
 import { heldAgents } from '../../src/streamer/sim/systems/agents'
+import { earnedOf } from '../../src/streamer/sim/systems/money'
 import { TOTAL_POINTS } from '../../src/streamer/sim/systems/build'
 import { moneyHolds } from '../../src/streamer/sim/systems/agents/bot'
 import { autoPlaying } from '../../src/streamer/sim/systems/gacha'
@@ -116,12 +117,6 @@ interface Run {
   days: Day[]
 }
 
-/** Income so far today, Gacha Gamblor's payouts left out: what a Day counts as earned. */
-function earnedOf(s: GameState): number {
-  const i = s.money.today.income
-  return i.subs + i.donations + i.gifts + i.payouts + i.sponsors
-}
-
 /** Everything bought so far: upgrades, cards, the strap, harnesses. */
 function owned(s: GameState): string[] {
   const a = s.agents
@@ -169,7 +164,7 @@ function play(name: string, seed: number): Run {
         had = now
       }
       liveSec += 0.1
-      const nowEarned = earnedOf(x)
+      const nowEarned = earnedOf(x.money.today)
       if (x.audience.share.overlock > 0) {
         olSec += 0.1
         if (lastEarned !== null && nowEarned >= lastEarned) olEarned += nowEarned - lastEarned
@@ -184,7 +179,7 @@ function play(name: string, seed: number): Run {
     const m = s.money.today
     const a = s.audience.today
     const income = m.income
-    const earned = earnedOf(s)
+    const earned = earnedOf(s.money.today)
     const day: Day = {
       day: log.day,
       ended: log.endedBy ?? '?',
