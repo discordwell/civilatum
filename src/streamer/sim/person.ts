@@ -143,8 +143,8 @@ export const PERSON = {
   /**
    * The microphone's share of the time it talks: most of the time while the hands spin, shoot, drive or click (a
    * streamer narrates play: the keys profile's 0.85), and a third of that share's time while the hands do something that
-   * takes thought, typing a prompt or a mail or reading a permission prompt. (user, 2026-12-14) "humans are not made
-   * for two streams of verbal processing at the same time ... I'm mostly expecting people to swap back and forth":
+   * takes thought, typing a prompt or a mail or reading a permission prompt. (user, 2026-12-14) "I'm mostly expecting
+   * people to swap back and forth because humans are not made for two streams of verbal processing at the same time":
    * mostly quiet while typing, a few words now and then.
    */
   talkFree: 0.85,
