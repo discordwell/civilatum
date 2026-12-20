@@ -4,6 +4,7 @@ import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
 import type { GameState } from '../../types'
 import { harnessOf, showingTurn, startCost, ticketFor } from '../agents/jobs'
+import { pausedGame } from '../audience'
 import { publishable } from '../build'
 import { betsOpen } from '../gacha'
 import { canAfford } from '../money'
@@ -29,13 +30,17 @@ const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   ball: (s) => canAfford(s, s.gacha.bet, 'gacha'),
   car: (s) => s.build.tier >= 1,
   publish: (s) => s.build.published || publishable(s),
+  left: (s) => !(['gacha', 'overlock'] as const).some((g) => s.audience.share[g] > 0 && pausedGame(s, g)),
+}
+
+/** What `text` needs to be true: nothing for most lines. */
+export function needsOf(text: string): readonly LineNeed[] {
+  const need = Object.hasOwn(LINE_NEEDS, text) ? LINE_NEEDS[text]! : []
+  return typeof need === 'string' ? [need] : need
 }
 
 /** Whether chat can say `text` now. */
-export function canSay(s: GameState, text: string): boolean {
-  const need = Object.hasOwn(LINE_NEEDS, text) ? LINE_NEEDS[text] : undefined
-  return need === undefined || HOLDS[need](s)
-}
+export const canSay = (s: GameState, text: string): boolean => needsOf(text).every((n) => HOLDS[n](s))
 
 /** The lines of `pool` chat can say now (every pool has lines that need nothing: needs.test.ts). */
 export function sayable(s: GameState, pool: readonly string[]): readonly string[] {

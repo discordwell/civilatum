@@ -10,7 +10,7 @@ import { TICK_SEC } from '../../types'
 import { reachTier } from '../../testkit'
 import { TOTAL_POINTS, ensureProject } from '../build'
 import { earn } from '../money'
-import { canSay, claudeWaits } from './needs'
+import { canSay, claudeWaits, needsOf } from './needs'
 
 const WAITING = ["IT'S WAITING FOR U LOL", 'CLAUDE IS WAITING ON U'] // verbatim: chat.md, logs 12-09 03:18:51, 12-11 04:58:08
 
@@ -83,7 +83,7 @@ function everyMood(s: GameState, hands: (s: GameState) => void): string[] {
 }
 
 /** Lines in `texts` that need `need`. */
-const needing = (texts: string[], need: LineNeed): string[] => texts.filter((x) => LINE_NEEDS[x] === need)
+const needing = (texts: string[], need: LineNeed): string[] => texts.filter((x) => needsOf(x).includes(need))
 
 /** Keys that keep a job at work on terminal 1: a prompt typed and sent whenever none runs, every Allow card answered. */
 function working(s: GameState): void {
@@ -214,7 +214,8 @@ describe('what chat says needs to be true', () => {
       expect(canPublish(s)).toBe(false)
       const lines = [15, 40, 60, 90].flatMap((at) => said(s, 40, testing, at, canPublish))
       expect(lines.length, `seed ${seed}: chat talks`).toBeGreaterThan(100)
-      for (const l of lines) if (LINE_NEEDS[l.text] === 'publish') expect(l.waits, `seed ${seed}: "${l.text}"`).toBe(true)
+      for (const l of lines)
+        if (needsOf(l.text).includes('publish')) expect(l.waits, `seed ${seed}: "${l.text}"`).toBe(true)
       for (const f of FEATURE_IDS) s.build.features[f].stamped = true
       expect(canPublish(s)).toBe(true)
       expect(needing(everyMood(s, testing), 'publish').length, `seed ${seed}`).toBeGreaterThan(0)
@@ -222,7 +223,7 @@ describe('what chat says needs to be true', () => {
   })
 
   it('and no donation asks him to ship the game before it can be', () => {
-    const ship = DONATIONS.find((d) => LINE_NEEDS[d.tts] === 'publish')!
+    const ship = DONATIONS.find((d) => needsOf(d.tts).includes('publish'))!
     expect(ship, 'a donation that asks to ship').toBeTruthy()
     /** 40 huge donations while the build is on stream: [how many were read aloud, how many asked to ship]. */
     const read = (s: GameState): [number, number] => {
@@ -246,6 +247,40 @@ describe('what chat says needs to be true', () => {
     expect(read(s)).toEqual([40, 0])
     for (const f of FEATURE_IDS) s.build.features[f].stamped = true
     expect(read(s)[1]).toBeGreaterThan(0)
+  })
+
+  // verify-busy-w3l-r1: through a 12 s prompt typed over a machine spun by hand, chat said "idle slot machine Cinema"
+  // and "the balls are on strike", while the stream held it as paused.
+  it('calls a game idle only once it is left, not while a short trip of the hands pauses it', () => {
+    const IDLE = [
+      'idle slot machine Cinema',
+      'the balls are on strike',
+      'not even gambling Aware',
+      'idle gacha stream LOL',
+      'he forgot to spin',
+    ]
+    const typing = (x: GameState): void => {
+      const p = x.agents.terminals[0]!.prompt
+      if (Math.round(x.clock.sec * 10) % 3 !== 0) return
+      if (p.at >= p.text.length) dispatch(x, { type: 'agents/back', term: 1, to: 0 })
+      else dispatch(x, { type: 'agents/mash', term: 1, keys: 1 })
+    }
+    for (const seed of [1, 2]) {
+      const s = day2(seed)
+      dispatch(s, { type: 'desk/show', pane: 'gacha' })
+      const trip: string[] = []
+      const left: string[] = []
+      for (const at of [15, 40, 60, 90])
+        for (let k = 0; k < 4; k++) {
+          dispatch(s, { type: 'desk/focus', pane: 'gacha' })
+          said(s, 8, spinning, at)
+          dispatch(s, { type: 'desk/focus', pane: 'term:1' }) // Alt+4: a prompt typed for 12 s
+          trip.push(...said(s, 12, typing, at).map((l) => l.text))
+          left.push(...said(s, 25, () => {}, at).map((l) => l.text)) // the keys sit in the terminal: the game is left
+        }
+      expect(trip.filter((x) => IDLE.includes(x)), `seed ${seed}`).toEqual([])
+      expect(left.filter((x) => IDLE.includes(x)).length, `seed ${seed}`).toBeGreaterThan(0)
+    }
   })
 
   it('asks to see the cars only once the build has one', () => {

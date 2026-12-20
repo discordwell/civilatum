@@ -272,17 +272,18 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - ball: the money pays a ball at the machine's bet.
  * - car: the build has a car (CAR GAME and up).
  * - publish: the Publish key works now (10,000 points and every feature stamped), or the game is out.
+ * - left: no game on stream is paused while the hands make a short trip (audience pausedGame): the game is left.
  */
-export type LineNeed = 'waits' | 'biggerBet' | 'swarm' | 'ball' | 'car' | 'publish'
+export type LineNeed = 'waits' | 'biggerBet' | 'swarm' | 'ball' | 'car' | 'publish' | 'left'
 
 /**
  * Lines chat says only while what they claim or ask holds, keyed by the line's exact text wherever it appears (the
- * scene pools, a burst's tokens, an ask's text, a donation's message read aloud). Every other line can be said any
- * time. Regression (play-first10 D11, play3-first): "CLAUDE IS WAITING ON U" and "IT'S WAITING FOR U LOL" were drawn
- * whenever chat was bored at the code, while claude 1 read Working; to a new player they read as a cue that he was
- * holding up the build.
+ * scene pools, a burst's tokens, an ask's text, a donation's message read aloud); a line with two needs lists both.
+ * Every other line can be said any time. Regression (play-first10 D11, play3-first): "CLAUDE IS WAITING ON U" and
+ * "IT'S WAITING FOR U LOL" were drawn whenever chat was bored at the code, while claude 1 read Working; to a new player
+ * they read as a cue that he was holding up the build.
  */
-export const LINE_NEEDS: Readonly<Record<string, LineNeed>> = {
+export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>> = {
   "IT'S WAITING FOR U LOL": 'waits',
   'CLAUDE IS WAITING ON U': 'waits',
   // Chat demands only what the player can do (play-first10 D8, play3-first: "MAX BET", "raise the bet" and "SWARM IT"
@@ -312,7 +313,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed>> = {
   '@xqc SPIN': 'ball',
   'SPIN IT': 'ball',
   'spin it FASTER': 'ball',
-  'he forgot to spin': 'ball',
+  'he forgot to spin': ['ball', 'left'],
   'one more': 'ball',
   '@xqc one more': 'ball',
   'one more spin trust': 'ball',
@@ -341,6 +342,17 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed>> = {
   'ship it now': 'publish',
   'ship it': 'publish',
   'ship the game. that is the whole message. ship it.': 'publish',
+  // Lines that call a game on stream idle or abandoned are not said while it is only paused by a short trip of the
+  // hands (verify-busy-w3l-r1: "idle slot machine", "the balls are on strike" through a 12 s prompt over a machine
+  // spun by hand). Chat's lines for a still game that are true of a pause stay ("SPIN", "its just sitting there", "he
+  // is typing in the other window LOL").
+  'idle slot machine Cinema': 'left',
+  'the balls are on strike': 'left',
+  'not even gambling Aware': 'left',
+  'idle gacha stream LOL': 'left',
+  'idle shooter Cinema': 'left',
+  'he left the shooter on and left Aware': 'left',
+  'AFK stream im out': 'left',
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
