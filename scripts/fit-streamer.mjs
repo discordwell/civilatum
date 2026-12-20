@@ -234,10 +234,17 @@ for (const [W, H] of SIZES) {
         if (!h.matches('.left, .right') && notch.content !== 'none' && notch.display !== 'none') out.push('keys hint: a notch with no side to point at')
       }
 
-      // play3: the frame's top-edge hint lay over the facecam's title bar.
+      // play3: the frame's top-edge hint lay over the facecam's title bar. It goes beside the cam, or below it; over the
+      // cam's picture only when the cam is as tall as the frame and leaves no room below.
       const airHint = root.querySelector('[data-air-hint]')
       const camWin = root.querySelector('[data-pane="facecam"]')
-      if (airHint && camWin && meets(box(airHint), box(camWin))) out.push('the frame\'s hint lies over the facecam')
+      if (airHint && camWin) {
+        const hint = box(airHint)
+        const cam = box(camWin)
+        if (meets(hint, box(camWin.querySelector('.sm-win-bar')))) out.push('the frame\'s hint lies over the facecam\'s title bar')
+        else if (meets(hint, cam) && cam.bottom + 34 < box(root.querySelector('[data-frame]')).bottom)
+          out.push('the frame\'s hint lies over the facecam, with room below it')
+      }
       // play3: a wrong turn's card and a red $0.00 lay over a terminal's log lines.
       for (const w of root.querySelectorAll('[data-window]'))
         for (const c of w.querySelectorAll('.tm-card, .tm-flash'))
