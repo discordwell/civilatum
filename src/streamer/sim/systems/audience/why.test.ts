@@ -1,8 +1,11 @@
 // Why interest falls, as the top bar says it: each case the play-test met (play-first10), and that the fix the line
 // names for a keys player typing a prompt is one the stream rewards.
 import { describe, expect, it } from 'vitest'
+import { PROFILES, makeBot, playDay } from '../../bot'
 import { dispatch } from '../../core'
+import { fixtureState } from '../../fixtures'
 import { act, goLive, newGame, nextDay, playSec, playStream, playUntil } from '../../testkit'
+import { canCode } from '../agents'
 import type { Script } from '../../testkit'
 import type { GameState } from '../../types'
 import { interestWhy } from './why'
@@ -22,6 +25,10 @@ const callout = (sec: number): Script => {
 }
 const grin: Script = (s) => {
   if (Math.round(s.clock.sec * 10) % 80 === 0) dispatch(s, { type: 'stream/emote', expr: 'happy' })
+}
+/** A prompt typed into terminal 1, a key every 0.3 s, till it is full. */
+const typing: Script = (s) => {
+  if (Math.round(s.clock.sec * 10) % 3 === 0) dispatch(s, { type: 'agents/mash', term: 1, keys: 1 })
 }
 const all =
   (...f: Script[]): Script =>
@@ -62,7 +69,7 @@ describe('why interest falls', () => {
       const s = spinning(2, 3)
       act(s, { type: 'desk/focus', pane: 'term:1' })
       fix(s)
-      playSec(s, 12) // a prompt typed: no ball, no talk
+      playSec(s, 12, typing) // a prompt typed: no ball, no talk
       return s.audience.interest
     }
     const idle = after12(() => {})
@@ -139,6 +146,49 @@ describe('why interest falls', () => {
     expect(interestWhy(s)).toBeNull()
     playSec(s, 15)
     expect(interestWhy(s)?.kind).toBe('empty')
+  })
+
+  // Regression (play3-climb): on the floor, with $22 to $104 and every start refused ("This job needs $352 to start"),
+  // "Code would hold chat better [Alt 4][Alt ↵] on stream" was the most shown line of every day, 100 to 240 s of 360,
+  // while the terminal, the night and the bench said "Overlock is free". (user, 2026-12-19) "you do have to play
+  // deadwatch to build up a critical audience again"
+  it('never names code that cannot run, nor a Gacha Gamblor the money cannot spin, as what would do better', () => {
+    for (const seed of [1, 2, 3]) {
+      const s = fixtureState('floored', seed)
+      // Overlock on stream, played, with T now and then and no face: chat sits low and the line has its say all day.
+      const quiet = { talk: 0.4, grin: false, code: undefined, shop: undefined }
+      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'overlock', overlock: 'novice' }, seed)
+      let lines = 0
+      playDay(s, bot, (x) => {
+        const why = interestWhy(x)
+        if (why) lines++
+        if (why?.kind !== 'better') return
+        const at = `seed ${seed} at ${x.clock.sec.toFixed(1)} s, balance ${Math.round(x.money.balance)}`
+        if (why.source === 'terminal') expect(canCode(x), at).toBe(true)
+        if (why.source === 'gacha') expect(x.money.balance, at).toBeGreaterThanOrEqual(x.gacha.bet)
+      })
+      expect(lines, `seed ${seed}: the line had its say`).toBeGreaterThan(100)
+    }
+  })
+
+  // Regression (verify-comeback-w3j-r1): with $465 to $1,402 in hand and the terminal idle, "Code would hold chat
+  // better" was the most shown line on the climb's stream days 2 to 6, for a terminal where nothing happened; a player
+  // who followed it and typed the prompt gained less than on Overlock.
+  it('never names a terminal where nothing is happening, whatever the money', () => {
+    for (const seed of [1, 2, 3]) {
+      const s = fixtureState('floored', seed)
+      s.money.balance = 1000
+      const quiet = { talk: 0.4, grin: false, code: undefined, shop: undefined }
+      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'overlock', overlock: 'novice' }, seed)
+      let better = 0
+      playDay(s, bot, (x) => {
+        const why = interestWhy(x)
+        if (why?.kind !== 'better') return
+        better++
+        expect(why.source, `seed ${seed} at ${x.clock.sec.toFixed(1)} s, balance ${Math.round(x.money.balance)}`).not.toBe('terminal')
+      })
+      expect(better, `seed ${seed}: the line named something better`).toBeGreaterThan(0)
+    }
   })
 
   it('is quiet on the bench and the summary', () => {

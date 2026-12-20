@@ -36,7 +36,7 @@ import { MOMENTS } from '../../../content/coding'
 import { chance, pick, pickWeighted, randInt, randRange } from '../../rng'
 import type { Action, GameEvent, GameState, System } from '../../types'
 import { emit } from '../../util'
-import { bump, feedAudience, openMoment, sourceValue, viewerBurst } from '../audience'
+import { bump, feedAudience, openMoment, sourceValue, viewerBurst, wantedOnAir } from '../audience'
 import { windowOf } from '../desk'
 import type { PaneId, Source } from '../desk/types'
 import { earn } from '../money'
@@ -235,7 +235,7 @@ function demandWant(s: GameState): Want | null {
   let bestValue = sourceValue(s, main) * CHAT.demandEdge
   for (const [want, w] of Object.entries(WANT_SOURCE) as [Want, { src: Source; pane: PaneId }][]) {
     if (sh[w.src] >= CHAT.demandShare || !windowOf(s.desk, w.pane)) continue
-    const v = sourceValue(s, w.src)
+    const v = wantedOnAir(s, w.src)
     if (v > bestValue) {
       best = want
       bestValue = v

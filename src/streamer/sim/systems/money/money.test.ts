@@ -69,9 +69,12 @@ describe('the critical audience', () => {
       const s = newGame(seed)
       s.audience.fans = fans
       goLive(s)
-      // An ordinary stream: entertainment 1, chat where that settles it, viewers where that interest settles them.
+      // An ordinary stream: entertainment 1, chat where that settles it, viewers where that interest settles them, and
+      // the fans held where they were set (under startFans a liked stream wins fans back as it plays: build-comeback-w3j
+      // made that comeback faster, and five minutes of it took the critical audience a third higher than it was set).
       const interest = interestTarget(1)
       const hold: Script = (x) => {
+        x.audience.fans = fans
         x.audience.interest = interest
         x.audience.viewers = viewerTarget(x.audience.fans, interest)
       }

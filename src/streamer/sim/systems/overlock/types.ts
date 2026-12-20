@@ -6,6 +6,8 @@ import type { OverlockReport, OverlockStatus } from '../../../overlock/report'
 export interface OverlockSimState {
   /** The last report this stream, at clock sec; null before the first. */
   last: { at: number; perf: number; status: OverlockStatus } | null
+  /** Clock sec the reports began to say the keys are elsewhere ("unfocused"); null while they do not. */
+  awayFrom: number | null
   /** Clock sec before which Overlock raises no new moment (OVERLOCK.momentGapSec after the last). */
   momentUntil: number
   /** How the play last read while Overlock was on stream; null while it is off stream. */
