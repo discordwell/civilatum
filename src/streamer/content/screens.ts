@@ -280,6 +280,15 @@ export const READ_TEXT = {
   reading: '{sponsor} ad',
 } as const
 
+/**
+ * The Say box while a line is typed and not sent: chat hears nothing of it until Enter (play3: the box read "Talking"
+ * beside the needle's "Nobody is talking"). The mouth says the line is not said yet, the key says what sends it.
+ */
+export const SAY_TEXT = {
+  unsaid: 'Unsaid',
+  enter: '↵ say it',
+} as const
+
 // ---------- the levers (ui/bench/levers.ts): a line at each control, and the advice under the pace ----------
 
 /**
