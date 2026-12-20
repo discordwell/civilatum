@@ -281,6 +281,10 @@ export function sourceValue(s: GameState, src: Source): number {
     case 'terminal':
       return codeValue(s, codeShows(s))
     case 'roblox': {
+      // (user, 2026-12-20) "honestly if you move towards playtests when your game is actually getting good THIS IS
+      // TOTALLY FINE AND GOOD EMERGENT GAMEPLAY". Measured (notes/build-busy-w3l.md, item 2): a late build (7,000
+      // points and up) played well by a talking player settles chat above code with a job at work, and level with or
+      // above Overlock, at its first test and its third; past the third nothing wears further.
       const shown = T.gameBase + T.gameBuilt * i.progress ** 2 * (i.playtesting ? 1 : T.gameWatched)
       const built = shown * (0.5 + 0.5 * n.game)
       return i.playtesting ? Math.max(built, T.gameLook * Math.min(1, n.look)) : built
