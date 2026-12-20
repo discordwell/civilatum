@@ -27,13 +27,13 @@ describe("a new mail's toast", () => {
     dispatch(s, { type: 'clock/goLive' })
     for (const def of ['twitch-payout', 'juicer-energy', 'claude-refund']) {
       const t = arriving(s, def)
-      expect(t.detail, def).toMatch(/ · due\u00a0tonight · Alt\u00a09\u00a0opens\u00a0it$/)
+      expect(t.detail, def).toMatch(/ · due\u00a0tonight · (?:⌥|Alt\u00a0)9\u00a0opens\u00a0it$/)
     }
     // verify-hands-w3h-r1: the key's phrase broke between "Alt" and "9": it wraps whole.
-    expect(arriving(s, 'fan-morse').detail).toMatch(/ · Alt\u00a09\u00a0opens\u00a0it$/)
+    expect(arriving(s, 'fan-morse').detail).toMatch(/ · (?:⌥|Alt\u00a0)9\u00a0opens\u00a0it$/)
     expect(arriving(s, 'fan-morse').detail).not.toContain('due')
     dispatch(s, { type: 'desk/focus', pane: 'inbox' })
-    expect(arriving(s, 'claude-refund').detail).not.toMatch(/Alt\s9/)
+    expect(arriving(s, 'claude-refund').detail).not.toMatch(/(?:⌥|Alt\s)9/)
   })
 })
 
@@ -74,7 +74,7 @@ describe("an older mail's toast", () => {
     s.pending.length = 0
     raiseMailToast(ev, s)
   }
-  const KEY = /Alt\u00a09\u00a0opens\u00a0it/
+  const KEY = /(?:⌥|Alt\u00a0)9\u00a0opens\u00a0it/
 
   it('drops "Alt 9 opens it" once a newer mail has it, and once the inbox has the keys', () => {
     const s = createGame(3)

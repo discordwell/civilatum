@@ -126,6 +126,21 @@ describe('the run\'s save', () => {
     expect(readSave()).toEqual({ ok: false, reason: 'old', day: 1 })
   })
 
+  // Regression (found on the Mac, 2026-12-20): Node 25 has a localStorage whose getItem is not a function until it is
+  // given a file, and a browser with site data blocked throws on every read. Both read as a spoiled save, so a new
+  // run opened with "Your saved run could not be read."
+  it('is no save at all when the storage refuses to be read', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+    })
+    expect(readSave()).toEqual({ ok: false, reason: 'none' })
+    vi.stubGlobal('localStorage', {})
+    expect(readSave()).toEqual({ ok: false, reason: 'none' })
+    expect(readBest()).toEqual({})
+  })
+
   it('is refused when its state cannot play', () => {
     saveGame(createGame(2))
     const file = JSON.parse(store.getItem(SAVE_KEY)!) as { state: { desk: { windows: unknown[] } } }

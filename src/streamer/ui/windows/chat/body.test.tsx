@@ -131,7 +131,7 @@ describe('the chat window', () => {
     const s = liveWithAskAndRainbow()
     loadState(s)
     const without = renderToStaticMarkup(<ChatBody pane="chat" cells={{ w: 3, h: 8 }} onAir={false} focused={false} />)
-    expect(without).toMatch(/data-ask-keys[^>]*><kbd class="sm-key">Alt 1<\/kbd> then 1-3/)
+    expect(without).toMatch(/data-ask-keys[^>]*><kbd class="sm-key">(?:⌥|Alt )1<\/kbd> then 1-3/)
     expect(draw(s)).not.toContain('data-ask-keys')
   })
 

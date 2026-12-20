@@ -40,7 +40,7 @@ describe("a deal's tag", () => {
     const s = dealOn('juicer-energy')
     dispatch(s, { type: 'inbox/adRead' })
     step(s, TICK_SEC)
-    expect(tag(s)).toMatch(/say it or\s+Alt 1\s+then type it/)
+    expect(tag(s)).toMatch(/say it or\s+(?:⌥|Alt )1\s+then type it/)
     dispatch(s, { type: 'desk/focus', pane: 'chat' })
     expect(tag(s)).toMatch(/type it, then\s+↵/)
     // verify-desk-w3k-r1: the tag read "JUICER Energy ad or type it, then ↵", an "or" with nothing before it.

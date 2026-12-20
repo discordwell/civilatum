@@ -31,9 +31,15 @@ function storage(): Storage | null {
 }
 
 function readRaw(key: string): unknown {
+  let raw: string | null | undefined
   try {
-    const raw = storage()?.getItem(key)
-    return raw ? (JSON.parse(raw) as unknown) : null
+    raw = storage()?.getItem(key)
+  } catch {
+    return null // a storage that refuses to be read holds no run this page can speak of
+  }
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as unknown
   } catch {
     return undefined // present but unreadable
   }
