@@ -11,12 +11,15 @@ import { canAfford } from '../money'
 
 /**
  * Claude waits on the player: a job stopped at an Allow card or at a wrong turn to steer, or a terminal with nothing
- * running (no job, no Conductor to start one) and a ticket the money can start.
+ * running (no job, no Conductor to start one), nobody started on its next prompt, and a ticket the money can start.
+ * Regression (verify-busy-w3l-r1): "CLAUDE IS WAITING ON U" came while the player was already writing the prompt,
+ * which the top bar's Waiting list leaves out (ui/live/Waiting.tsx: "nobody has started the next prompt").
  */
 export function claudeWaits(s: GameState): boolean {
   return s.agents.terminals.some((t) => {
     if (t.job) return t.job.pass?.ask?.state === 'asking' || showingTurn(t.job) !== null
-    return !t.auto && ticketFor(s, t) !== null && canAfford(s, startCost(s, harnessOf(s, t.chip)), 'tokens')
+    if (t.auto || t.prompt.at > 0) return false
+    return ticketFor(s, t) !== null && canAfford(s, startCost(s, harnessOf(s, t.chip)), 'tokens')
   })
 }
 

@@ -10,6 +10,7 @@ import { TICK_SEC } from '../../types'
 import { reachTier } from '../../testkit'
 import { TOTAL_POINTS, ensureProject } from '../build'
 import { earn } from '../money'
+import { termState } from '../../../ui/windows/terminal/view'
 import { canSay, claudeWaits, needsOf } from './needs'
 
 const WAITING = ["IT'S WAITING FOR U LOL", 'CLAUDE IS WAITING ON U'] // verbatim: chat.md, logs 12-09 03:18:51, 12-11 04:58:08
@@ -116,13 +117,37 @@ describe('what chat says needs to be true', () => {
   })
 
   // play-first10 D11, play3-first: "CLAUDE IS WAITING ON U" and "IT'S WAITING FOR U LOL" while claude 1 read Working.
+  // verify-busy-w3l-r1: and while the player was already typing the next prompt into the idle terminal. The judge
+  // reads the terminals as the screen shows them, not claudeWaits: the terminal window's state (an Allow card, a wrong
+  // turn to steer), and the top bar's rule that an idle terminal waits until someone starts its next prompt
+  // (ui/live/Waiting.tsx).
   it('says Claude is waiting only while a terminal waits on the player', () => {
+    const waitsOnPlayer = (x: GameState): boolean =>
+      x.agents.terminals.some((t) => {
+        const st = termState(x, t)
+        return st === 'ask' || st === 'steer' || (st === 'idle' && !t.auto && t.prompt.at === 0)
+      })
     for (const seed of [1, 2, 3]) {
       const s = boredAtTheCode(seed)
-      const lines = said(s, 300, working)
-      const waiting = lines.filter((l) => WAITING.includes(l.text))
+      const lines = said(s, 300, working, 40, waitsOnPlayer)
       expect(lines.length, `seed ${seed}: chat talks`).toBeGreaterThan(200)
-      for (const l of waiting) expect(l.waits, `seed ${seed}: "${l.text}"`).toBe(true)
+      expect(lines.filter((l) => !l.waits).length, `seed ${seed}: the terminals busy`).toBeGreaterThan(200)
+      for (const l of lines) if (WAITING.includes(l.text)) expect(l.waits, `seed ${seed}: "${l.text}"`).toBe(true)
+    }
+  })
+
+  it('and not while the player types the next prompt into the idle terminal', () => {
+    const typing = (x: GameState): void => {
+      const p = x.agents.terminals[0]!.prompt
+      if (Math.round(x.clock.sec * 10) % 3 !== 0) return
+      if (p.at >= p.text.length) dispatch(x, { type: 'agents/back', term: 1, to: 0 }) // read back, start over
+      else dispatch(x, { type: 'agents/mash', term: 1, keys: 1 })
+    }
+    for (const seed of [1, 2]) {
+      const s = boredAtTheCode(seed)
+      const lines = everyMood(s, typing)
+      expect(s.agents.terminals[0]!.job, 'never sent').toBeNull()
+      expect(lines.filter((x) => WAITING.includes(x)), `seed ${seed}`).toEqual([])
     }
   })
 
