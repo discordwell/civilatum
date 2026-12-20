@@ -15,6 +15,12 @@
 // publishing: the last playtests, which money does not speed). ol live and ol $: the share of the run's live seconds
 // with Overlock on stream, and the share of the run's income earned in those seconds (build-aim-w3k: what rested on
 // the bots' Overlock aim).
+// After them, what limits the build (build-person-w3m, scripts/balance/limits.ts), for every profile: by day and over
+// the run, the shares of the live seconds in which the hands held a ready ticket back (a free terminal, the money
+// there, the hands elsewhere), money did (a job waited for it, or a start could not be paid: only money that is not
+// there), the agents did (every terminal busy), and a playtest ran; mean interest; and per run the day it published,
+// income and token cost a day, money in hand each night in days of the run's mean income, and money left at the end.
+// Its JSON goes to $SEASON_LIMITS_JSON when it is set ($SEASON_JSON is unchanged by it).
 import { writeFileSync } from 'node:fs'
 import { PROFILES, makeBot, playDay } from '../../src/streamer/sim/bot'
 import type { BotProfile } from '../../src/streamer/sim/bot'
@@ -28,6 +34,8 @@ import { TOTAL_POINTS } from '../../src/streamer/sim/systems/build'
 import { moneyHolds } from '../../src/streamer/sim/systems/agents/bot'
 import { autoPlaying } from '../../src/streamer/sim/systems/gacha'
 import { workerCap } from '../../src/streamer/sim/systems/upgrades'
+import { limitShares, noLimits, tickLimits } from './limits'
+import type { Limits } from './limits'
 
 const seedArg = process.argv[2] ?? '3'
 const seeds = seedArg.includes(',') ? seedArg.split(',').map(Number) : Array.from({ length: Number(seedArg) }, (_, i) => i + 1)
@@ -117,6 +125,18 @@ interface Run {
   days: Day[]
 }
 
+/** What limited the build in a run, by day (scripts/balance/limits.ts), kept apart from Run so SEASON_JSON stays as it was. */
+interface LimitRun {
+  profile: string
+  seed: number
+  published: number | null // the day, or null when the cap stopped it
+  income: number // a day, mean (Gacha Gamblor's payouts left out)
+  tokens: number // a day, mean, gifted credit included
+  left: number // money at the end
+  days: { day: number; limits: Limits; interest: number; money: number; nights: number }[] // nights: money / mean income
+}
+const limitRuns: LimitRun[] = []
+
 /** Everything bought so far: upgrades, cards, the strap, harnesses. */
 function owned(s: GameState): string[] {
   const a = s.agents
@@ -134,7 +154,9 @@ function play(name: string, seed: number): Run {
   let had = owned(s)
   const next = (): number => (s.clock.phase === 'bench' ? s.clock.day : s.clock.day + 1)
   let builtAt = -1
+  const lim: LimitRun = { profile: name, seed, published: null, income: 0, tokens: 0, left: 0, days: [] }
   while ((s.clock.phase === 'bench' || s.clock.phase === 'summary') && next() <= capDays) {
+    const limits = noLimits()
     let agentSec = 0
     let moneyWait = 0
     let held = 0
@@ -175,6 +197,7 @@ function play(name: string, seed: number): Run {
       agentSec += heldAgents(x) * 0.1
       if (x.agents.terminals.some((t) => t.job?.wait === 'money')) moneyWait += 0.1
       if (profile.code && moneyHolds(x, bot.coder)) held += 0.1
+      tickLimits(limits, x, bot.coder, 0.1)
     })
     const m = s.money.today
     const a = s.audience.today
@@ -218,6 +241,7 @@ function play(name: string, seed: number): Run {
       stage3: [s.build.today.playtests, s.build.today.filed, s.build.today.fixed, Object.values(s.build.features).filter((f) => f.stamped).length].join('/'),
     }
     run.days.push(day)
+    lim.days.push({ day: day.day, limits, interest: day.interest, money: day.money, nights: 0 })
     for (const b of day.bought) run.bought.push({ day: day.day, what: b })
     if (day.guests.length > 0) run.guests.push(day.day)
     run.ended[day.ended] = (run.ended[day.ended] ?? 0) + 1
@@ -245,6 +269,12 @@ function play(name: string, seed: number): Run {
   run.atBuilt = builtAt < 0 ? -1 : builtAt / Math.max(1, perDay)
   run.olLive = sum((d) => d.olSec) / Math.max(1, sum((d) => d.live))
   run.olIncome = sum((d) => d.olEarned) / Math.max(1, run.earned)
+  lim.published = c.phase === 'won' ? run.day : null
+  lim.income = perDay
+  lim.tokens = sum((d) => d.tokens) / Math.max(1, run.days.length)
+  lim.left = run.money
+  for (const d of lim.days) d.nights = d.money / Math.max(1, perDay)
+  limitRuns.push(lim)
   return run
 }
 
@@ -283,3 +313,14 @@ if (detail !== 'none') {
   }
 }
 if (process.env.SEASON_JSON) writeFileSync(process.env.SEASON_JSON, JSON.stringify(runs, null, 1))
+
+// What limits the build: the shares of the live seconds (hands / money / agents / playtest), the run's and each day's.
+console.log('\nwhat limits the build: % of live seconds, hands/money/agents/playtest; int = mean interest; nights = money in hand each night in days of the run\'s mean income')
+console.log(['profile  ', 'seed', 'published', 'income/d', 'tokens/d', 'left    ', 'run h/m/a/p', ' int', 'by day: h/m/a/p int nights'].join(' | '))
+for (const r of limitRuns) {
+  const tot = noLimits()
+  for (const d of r.days) for (const key of Object.keys(tot) as (keyof Limits)[]) tot[key] += d.limits[key]
+  const byDay = r.days.map((d) => `d${d.day} ${limitShares(d.limits).replaceAll(' ', '')} ${Math.round(d.interest)} ${d.nights.toFixed(1)}`).join(', ')
+  console.log([padR(r.profile, 9), pad(r.seed, 4), padR(r.published === null ? 'no' : `d${r.published}`, 9), pad(`$${k(r.income)}`, 8), pad(`$${k(r.tokens)}`, 8), pad(`$${k(r.left)}`, 8), pad(limitShares(tot), 11), pad(Math.round(tot.interestSec / Math.max(1, tot.live)), 4), byDay].join(' | '))
+}
+if (process.env.SEASON_LIMITS_JSON) writeFileSync(process.env.SEASON_LIMITS_JSON, JSON.stringify(limitRuns, null, 1))
