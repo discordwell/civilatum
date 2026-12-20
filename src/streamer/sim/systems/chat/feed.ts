@@ -243,10 +243,14 @@ export function tickFeed(s: GameState, dt: number): void {
   const now = s.clock.sec
   c.owed += lineRate(s) * dt
   for (; c.owed >= 1; c.owed -= 1) feedLine(s)
+  // A wave's tokens and a reaction's line hold when they show, not only when they were drawn (needs.ts): a wave started
+  // while the money paid a ball stops its GAMBA the moment it does not, and an echo that no longer holds is not said.
   for (const w of c.waves) {
     w.owed += w.perSec * dt
+    const tokens = sayable(s, w.tokens)
+    if (tokens.length === 0) w.left = 0
     for (; w.owed >= 1 && w.left > 0; w.owed -= 1, w.left--) {
-      const token = pick(s, w.tokens)
+      const token = pick(s, tokens)
       say(s, Array.from({ length: randInt(s, w.repeat[0], w.repeat[1]) }, () => token).join(' '))
     }
   }
@@ -254,7 +258,8 @@ export function tickFeed(s: GameState, dt: number): void {
   if (c.echoes.some((e) => e.at <= now)) {
     const due = c.echoes.filter((e) => e.at <= now).sort((a, b) => a.at - b.at)
     c.echoes = c.echoes.filter((e) => e.at > now)
-    for (const e of due) say(s, e.text, e.from ?? chatter(s), e.paint === 'plain' ? undefined : e.paint)
+    for (const e of due)
+      if (canSay(s, e.text)) say(s, e.text, e.from ?? chatter(s), e.paint === 'plain' ? undefined : e.paint)
   }
   if (now >= c.nextWave) {
     c.nextWave = now + randRange(s, CHAT.waveEvery[0], CHAT.waveEvery[1])

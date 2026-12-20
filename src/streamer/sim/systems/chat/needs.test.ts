@@ -184,7 +184,11 @@ describe('what chat says needs to be true', () => {
       }
       broke(s)
       expect(canSay(s, 'SPIN')).toBe(false)
-      expect(needing(everyMood(s, broke), 'ball'), `seed ${seed}`).toEqual([])
+      const lines = everyMood(s, broke)
+      expect(needing(lines, 'ball'), `seed ${seed}`).toEqual([])
+      // verify-busy-w3l-r1: SPIN went, and "GAMBA", the same demand, stayed (77-101 times in 160 s).
+      const spinAsks = /^(@xqc )?(GAMBA|SPIN|DROP ONE|press the button|drop a ball buddy)\b/
+      expect(lines.filter((x) => spinAsks.test(x)), `seed ${seed}`).toEqual([])
       s.money.balance = 1e6
       expect(needing(everyMood(s, () => {}), 'ball').length, `seed ${seed}`).toBeGreaterThan(0)
     }

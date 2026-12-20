@@ -312,6 +312,16 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed>> = {
   '@xqc one more': 'ball',
   'one more spin trust': 'ball',
   'play gacha while it cooks': 'ball',
+  // Regression (verify-busy-w3l-r1): broke at the machine, with the line under the needle saying "No money for a ball",
+  // chat said "GAMBA" 77-101 times in 160 s. GAMBA asks for a spin wherever chat says it.
+  GAMBA: 'ball',
+  'GAMBA GAMBA GAMBA': 'ball',
+  'GAMBA??': 'ball',
+  'DROP ONE': 'ball',
+  'press the button': 'ball',
+  'drop a ball buddy': 'ball',
+  'press it yourself': 'ball',
+  '@xqc click it yourself': 'ball',
   'SHOW THE CARS': 'car',
   'show us driving': 'car',
   // Regression (verify-busy-w3l-r1): at Last Exit 1.0 with 10,000 points and features still unstamped, chat said
@@ -1879,7 +1889,7 @@ export const BURSTS: readonly Burst[] = [
     cues: ['slowAgents', 'workersOnBreak'],
   },
   { id: 'sleep', tokens: ['zzz', 'Wokege', 'Bedge', 'ResidentSleeper'], repeat: [1, 2], cues: ['bored', 'leaving'] },
-  { id: 'what', tokens: ['??', '???', 'HUH'], repeat: [1, 1], cues: ['deadAir', 'bored'] },
+  { id: 'what', tokens: ['??', '???', 'HUH'], repeat: [1, 1], cues: ['deadAir', 'bored', 'gachaIdle'] },
   { id: 'deadStream', tokens: ['dead stream'], repeat: [1, 1], cues: ['leaving'] },
   { id: 'salute', tokens: ['o7'], repeat: [1, 2], cues: ['leaving', 'death', 'streamEnd'] },
   { id: 'gambaDemand', tokens: ['GAMBA', 'SPIN'], repeat: [1, 2], cues: ['gachaIdle', 'bored'] },
@@ -1939,7 +1949,13 @@ export const BURSTS: readonly Burst[] = [
   },
 
   // Gacha Gamblor and Overlock.
-  { id: 'oooo', tokens: ['OOOO'], repeat: [1, 2], cues: ['bigWin', 'jackpot', 'tierUp', 'multikill', 'firstLook'] },
+  // A bet up also draws OOOO: the bigBet burst's GAMBA asks for a ball, which chat does not ask for broke (LINE_NEEDS).
+  {
+    id: 'oooo',
+    tokens: ['OOOO'],
+    repeat: [1, 2],
+    cues: ['bigWin', 'jackpot', 'tierUp', 'multikill', 'firstLook', 'betUp'],
+  },
   { id: 'maxwin', tokens: ['MAXWIN', 'OOOO MAXWIN'], repeat: [1, 2], cues: ['jackpot'] }, // OOOO MAXWIN verbatim (x32)
   { id: 'scream', tokens: ['SOYSCREAM'], repeat: [1, 2], cues: ['jackpot', 'bigWin'] },
   { id: 'bigBet', tokens: ['GAMBA'], repeat: [1, 2], cues: ['betUp'] },
