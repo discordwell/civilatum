@@ -1,5 +1,10 @@
-// Scripted players for Overlock: the tests' players and the part page's `script=` mode. Each reads the match state and
-// answers with the input a person would give that step. They are seeded, so a bot's match replays like any other.
+// Scripted players for Overlock: the part page's `script=` mode and the tests' players. Each reads the match state and
+// answers with an input. skilled, casual and novice are aimbots: they read where every gang member is from the state,
+// behind cover and under the desk's facecam, trace each shot before they fire, and kill about 52, 41 and 20 a minute
+// with 99%, 81% and 39% hits, nearly every kill a headshot and almost no deaths (build-aim-w3k handperf.ts). No
+// person plays like that: the sim's bots play Overlock with a person's hands (sim/systems/overlock/hand.ts), and these
+// stay for the part page and as an upper bound in tests. frozen, spray and idle are the ways of not playing. They are
+// seeded, so a bot's match replays like any other.
 import { DT, MAG, SPOTS, cameraOf, enemyShape, exposed, fireIn, project, traceShot } from './engine'
 import type { Box2, Enemy, OverlockInput, OverlockState } from './engine'
 
@@ -75,7 +80,8 @@ const SKILLS: Record<Player, Skill> = {
 }
 
 /**
- * A player who plays: notices an enemy a reaction time after it steps out, swings the crosshair over at a human speed,
+ * An aimbot with a human's pace: notices an enemy a reaction time after it steps out (read from the state, wherever it
+ * is), swings the crosshair over at a human speed,
  * shoots at the head with some error, takes whoever is about to fire first, ducks for a shot it cannot stop, reloads
  * behind the wall, and keeps the crosshair on the cover where the next one will come out.
  */

@@ -1,5 +1,6 @@
-// A headless Overlock player for the sim's bot and tests: the real match and one of Overlock's own scripted players,
-// stepped and reported exactly as the window does it, so a bot's report is one a person's play would send.
+// A headless Overlock player for the sim's bot and tests: the real match and a person's hands (hand.ts) or one of
+// Overlock's own scripted players (the aimbots skilled, casual and novice, or a way of not playing), stepped and
+// reported exactly as the window does it, so a bot's report is one a person's play would send.
 import { createBot } from '../../../overlock/bot'
 import type { BotKind } from '../../../overlock/bot'
 import { DT, RESTART_AFTER, createOverlock, step } from '../../../overlock/engine'
@@ -10,7 +11,7 @@ import type { Action } from '../../types'
 import { createHand, isHand } from './hand'
 import type { HandKind } from './hand'
 
-/** Who plays: one of Overlock's scripted players, or a person's hands (hand.ts). */
+/** Who plays: a person's hands (hand.ts), or one of Overlock's scripted players (overlock/bot.ts: aimbots, or idle). */
 export type OverlockPlayer = BotKind | HandKind
 
 export interface OverlockHands {

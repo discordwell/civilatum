@@ -5,7 +5,8 @@
 //   seed=7            the match's seed
 //   w=960&h=540       the window's size in pixels (440x300 to 1400x800 is the range it must play well in)
 //   match=90          seconds a round lasts; 0 plays forever
-//   script=skilled    a scripted player: skilled, casual, frozen, spray or idle
+//   script=skilled    a scripted player: skilled, casual, novice (aimbots that read every enemy's place from the state
+//                     and trace the shot), frozen, spray or idle
 //   speed=1           the clock's speed, for scripts
 //   sound=0           mute
 //   lock=1            offer pointer lock on click (optional; the crosshair follows the cursor without it)
@@ -21,6 +22,7 @@ import type { BotKind } from './bot'
 import { cameraOf, enemyShape, exposed, traceShot } from './engine'
 import type { OverlockState } from './engine'
 import { toScreen, viewportFor } from './render'
+import { killsAMinute, roundHitRate } from './report'
 import type { OverlockReport } from './report'
 
 declare global {
@@ -176,13 +178,19 @@ export default function OverlockPart() {
             />
           </div>
         </div>
-        {showPanel && <ReportPanel report={report} width={side ? 290 : w} />}
+        {showPanel && <ReportPanel report={report} match={match.current} width={side ? 290 : w} />}
       </div>
     </div>
   )
 }
 
-function ReportPanel({ report, width }: { report: OverlockReport | null; width: number }) {
+interface PanelProps {
+  report: OverlockReport | null
+  match: OverlockState | null
+  width: number
+}
+
+function ReportPanel({ report, match, width }: PanelProps) {
   const row = (label: string, value: string) => (
     <div style={ROW}>
       <span style={{ color: '#a2b4b9' }}>{label}</span>
@@ -190,6 +198,8 @@ function ReportPanel({ report, width }: { report: OverlockReport | null; width: 
     </div>
   )
   const st = report?.status
+  // The round so far, as its results card will say it: a person's kills a minute (report.ts FULL_MARKS_KPM).
+  const hitRate = match ? roundHitRate(match) : null
   return (
     <div style={{ ...PANEL, width }}>
       <div style={{ fontWeight: 800, marginBottom: 8 }}>What the audience sees</div>
@@ -203,6 +213,8 @@ function ReportPanel({ report, width }: { report: OverlockReport | null; width: 
       )}
       {report && (
         <>
+          {match && row('Kills a minute (round)', killsAMinute(match).toFixed(1))}
+          {match && row('Hits (round)', hitRate === null ? '–' : `${Math.round(100 * hitRate)}%`)}
           {row('Skill (last 8 s)', report.perf.toFixed(2))}
           {row('Kills / shots / hits (8 s)', `${report.window.kills} / ${report.window.shots} / ${report.window.hits}`)}
           {row('Aim travel (8 s)', `${report.window.aimTravel.toFixed(2)} widths`)}

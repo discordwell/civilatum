@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { BotKind } from '../../../overlock/bot'
 import { makeReport } from '../../../overlock/report'
 import { createOverlock } from '../../../overlock/engine'
 import { act, both, goLive, newGame, playSec, playUntil, replying, spinning, talking } from '../../testkit'
@@ -9,12 +8,19 @@ import { TICK_SEC } from '../../types'
 import { sourceValue } from '../audience'
 import { GACHA } from '../gacha'
 import { overlockStatus } from '.'
+import { HAND_KINDS } from './hand'
 import { overlockHands, playOverlock } from './play'
+import type { OverlockPlayer } from './play'
 
 const smile: Script = (s) => act(s, { type: 'stream/face', expr: 'happy' })
 
-/** A person at Overlock: the real match, played by one of Overlock's scripted players, reporting as the window does. */
-function playing(kind: BotKind, seed = 5): Script {
+/**
+ * Someone at Overlock: the real match, reporting as the window does, played by a person's hands (hand.ts: careless
+ * about 5 kills a minute up to pro about 29, the honest top) or by one of Overlock's scripted players (overlock/bot.ts:
+ * skilled, casual and novice are aimbots that read the state, an upper bound; frozen, spray and idle are ways of not
+ * playing).
+ */
+function playing(kind: OverlockPlayer, seed = 5): Script {
   const hands = overlockHands(kind, seed)
   return (s) => {
     if (s.audience.share.overlock > 0) for (const a of playOverlock(hands, TICK_SEC)) act(s, a)
@@ -44,6 +50,8 @@ function avgInterest(s: GameState, sec: number, script: Script): number {
   return sum / n
 }
 
+// The report's plumbing, driven by the skilled aimbot where a test needs a steady stream of kills (an upper bound, not
+// a person: no balance number here rests on it).
 describe('reports', () => {
   it('turn into what the audience reads: skill while played, idle with no input, autopilot for a frozen aim', () => {
     const s = live()
@@ -95,11 +103,13 @@ describe('reports', () => {
 
 describe("the owner's intent", () => {
   // (user, 2026-12-14) "You can play OverLock, Which is like a basic shooting game. It does not cost money."
+  // Played well: the pro hand, about 29 kills a minute, the fastest honest one (fix-aim-w3k-r1, seed 5: interest 66.6;
+  // the sharp hand, about 25, 63.1; the practised, about 15, 52.3; the skilled aimbot 69.5).
   it('Overlock played well is free entertainment', () => {
     const played = live({ day: 2 })
     const empty = live({ day: 2, overlock: false })
     const money = played.money.balance
-    const a = avgInterest(played, 90, both(talking, smile, replying, playing('skilled')))
+    const a = avgInterest(played, 90, both(talking, smile, replying, playing('pro')))
     const b = avgInterest(empty, 90, both(talking, smile, replying))
     expect(a).toBeGreaterThan(b + 30)
     expect(a).toBeGreaterThan(60)
@@ -128,20 +138,28 @@ describe("the owner's intent", () => {
   })
 
   // (user, 2026-12-14) "So playing Overlock is like your recovery mode"
+  // Every hand from careless (about 5 kills a minute) to pro (about 29) lives to midnight with more viewers than it
+  // opened with and money for the machine; the pro closes at interest 58.1 from 30 (fix-aim-w3k-r1, seed 5: careless
+  // 37.1, ordinary 35.5, good 44.0, practised 40.5, sharp 52.6; the skilled aimbot 60.2). Over days from the floor:
+  // recover.test.ts.
   it('a broke player can recover on Overlock, where the dead machine loses the stream', () => {
-    const atMachine = live({ day: 2, fans: 2_000, overlock: false })
-    act(atMachine, { type: 'desk/show', pane: 'gacha' })
-    const onOverlock = live({ day: 2, fans: 2_000 })
-    for (const s of [atMachine, onOverlock]) {
+    const broke = (s: GameState): GameState => {
       s.money.balance = 0
       s.audience.interest = 30
+      return s
     }
+    const atMachine = broke(live({ day: 2, fans: 2_000, overlock: false }))
+    act(atMachine, { type: 'desk/show', pane: 'gacha' })
     playUntil(atMachine, () => false, both(talking, smile, replying, spinning))
-    playUntil(onOverlock, () => false, both(talking, smile, replying, playing('skilled')))
     expect(atMachine.clock.endedBy).toBe('dead')
-    expect(onOverlock.clock.endedBy).toBe('time')
-    expect(onOverlock.audience.today.closeInterest).toBeGreaterThan(45) // from 30
-    expect(onOverlock.audience.today.closeViewers).toBeGreaterThan(onOverlock.audience.today.openViewers)
-    expect(onOverlock.money.balance).toBeGreaterThan(GACHA.bets[0]! * 2) // back at the machine, twice over
+    for (const hand of HAND_KINDS) {
+      const onOverlock = broke(live({ day: 2, fans: 2_000 }))
+      playUntil(onOverlock, () => false, both(talking, smile, replying, playing(hand)))
+      const t = onOverlock.audience.today
+      expect(onOverlock.clock.endedBy, hand).toBe('time')
+      expect(t.closeViewers, hand).toBeGreaterThan(t.openViewers)
+      expect(onOverlock.money.balance, hand).toBeGreaterThan(GACHA.bets[0]! * 2) // back at the machine, twice over
+      if (hand === 'pro') expect(t.closeInterest).toBeGreaterThan(45) // from 30
+    }
   })
 })
