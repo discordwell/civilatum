@@ -158,9 +158,9 @@ export function dayAt(s: GameState, perDay: number): number | null {
 /**
  * The share of a stream day the last build's longest playtest takes: what stamping needs after the last point, at the
  * least. A run ends in playtests of a nearly finished game and that is meant: "honestly if you move towards playtests
- * when your game is actually getting good THIS IS TOTALLY FINE AND GOOD EMERGENT GAMEPLAY" (user, 2026-12-20), measured
- * as a share of the run: "maybe if it's like 3/8 days that's too much, but 3/15 feels absolutely fine" (user,
- * 2026-12-20). So the forecast counts those days as the run's last work, never as slow.
+ * when your game is actually getting good THIS IS TOTALLY FINE AND GOOD EMERGENT GAMEPLAY" (user, 2026-12-20),
+ * measured as a share of the run: "maybe if it's like 3/8 days that's too much, but 3/15 feels absolutely fine"
+ * (user, 2026-12-20). So the forecast counts those days as the run's last work, never as slow.
  */
 export const STAMP_DAY = longestTest(TIERS[TIERS.length - 1]!.tier) / CLOCK.liveSec
 
