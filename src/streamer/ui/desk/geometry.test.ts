@@ -89,7 +89,8 @@ describe('the facecam as drawn', () => {
           .filter((w) => meets({ ...rectPx(w.rect), height: BAR_PX }, face))
           .map((w) => w.active)
         expect(bars, `${fixture}, preset ${slot + 1}`).toEqual([])
-        expect(face.height, `${fixture}, preset ${slot + 1}`).toBeGreaterThan(150)
+        // Over a game's play it is drawn smaller (camFit), but its face, under its 28 px bar, stays big enough to read.
+        expect(Math.min(face.width, face.height - 28), `${fixture}, preset ${slot + 1}`).toBeGreaterThan(70)
       }
     }
   })

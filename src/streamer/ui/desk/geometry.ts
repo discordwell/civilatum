@@ -6,6 +6,7 @@ import { COLS, ROWS, onAir, rectPx } from '../../sim/systems/desk'
 import type { DeskAction, DeskState, DeskWindow, OnAir, PaneId, Rect, Zone } from '../../sim/systems/desk/types'
 import { GRID_PX } from '../../sim/systems/desk/tuning'
 import type { GameState } from '../../sim/types'
+import { fitCam } from './camFit'
 
 export interface Box {
   x: number
@@ -123,7 +124,8 @@ export function faceBox(d: DeskState): Box | null {
   // (verify-tidyui-w3f) Over a terminal it starts under the terminal's header row too, and keeps its height, its
   // bottom moving down into the log, unless that would pass the terminal's foot.
   const height = b.y + b.height - top
-  return { ...b, y: top + head, height: Math.min(height, floor - top - head) }
+  // (play3) Then as big as it can be while it leaves the play of the window under it clear (camFit).
+  return fitCam(d, face, { ...b, y: top + head, height: Math.min(height, floor - top - head) })
 }
 
 /** The overlay column's inset from the frame's edges. */

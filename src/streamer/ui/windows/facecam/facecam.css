@@ -141,3 +141,16 @@
   overflow: hidden;
   border-radius: var(--sm-r-window);
 }
+/* Drawn small over a game's play (desk/camFit.ts, Win's .small and .tiny): the mood's word goes before it would lie
+   under the mic's bars, and the face keeps the room. The face itself shows the mood. */
+.sm-win.cam.small .sm-face-tag {
+  left: 5px;
+  bottom: 5px;
+}
+.sm-win.cam.small .sm-face-meter {
+  right: 5px;
+  bottom: 5px;
+}
+.sm-win.cam.tiny .sm-face-tag {
+  display: none;
+}

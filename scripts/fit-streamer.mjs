@@ -127,7 +127,8 @@ for (const [W, H] of SIZES) {
         const want = px(w.rect)
         // The facecam is drawn below a title bar along its top (play-w3d), by at most the bar and a gap. Below a
         // terminal's bar it starts under the header row too and keeps its height, its bottom moving down into the log
-        // as far as the terminal's foot (verify-tidyui-w3f); the fit, older than that, called it off its cells.
+        // as far as the terminal's foot (verify-tidyui-w3f); the fit, older than that, called it off its cells. Over a
+        // game's play it is drawn smaller, in a corner of that box (play3, desk/camFit.ts).
         let face = want
         if (w.active === 'facecam' && b.top > want.top + 1) {
           const terms = s.desk.windows
@@ -138,7 +139,8 @@ for (const [W, H] of SIZES) {
           const bottom = head ? Math.min(want.bottom + head, ...terms.map((t) => t.bottom)) : want.bottom
           if (b.top <= want.top + 37 + head) face = { ...want, top: b.top, bottom }
         }
-        if (['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - face[k]) > 1)) out.push(`window ${w.active}: off its cells`)
+        const corner = w.active === 'facecam' && b.left >= face.left - 1 && b.right <= face.right + 1 && b.bottom <= face.bottom + 1 && Math.abs(b.top - face.top) <= 1 && (Math.abs(b.left - face.left) <= 1 || Math.abs(b.right - face.right) <= 1)
+        if (!corner && ['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - face[k]) > 1)) out.push(`window ${w.active}: off its cells`)
       }
 
       // A title bar's parts never run into each other.
@@ -255,6 +257,64 @@ for (const [W, H] of SIZES) {
       if (day === 1 && slot === 0 && !(await page.evaluate(() => !!document.querySelector('[data-hint]'))))
         problems.push({ at, state: 'layout 1, day 1', problem: 'no keys hint in the empty frame' })
     }
+  // ---------- the facecam never over the play ----------
+  // play3: it lay over Overlock's gang and HUD, a playtest's course, Gacha Gamblor's banner and a full-frame terminal's
+  // log. Every layout key, and Alt+Enter on each window (Overlock in every zone too), then the window under the cam.
+  /** What of the play under the cam it hides, as short lines (desk/camFit.ts has the games' play). */
+  const underCamProblems = () =>
+    page.evaluate(async () => {
+      const fit = await import('/src/streamer/ui/desk/camFit.ts')
+      const out = []
+      const R = document.querySelector('.sm-root').getBoundingClientRect()
+      const k = R.width / 1440
+      const board = (r) => ({ x: (r.left - R.left) / k, y: (r.top - R.top) / k, width: r.width / k, height: r.height / k })
+      const meets = (a, b) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5
+      const camEl = document.querySelector('[data-pane="facecam"]')
+      if (!camEl) return out
+      const cam = board(camEl.getBoundingClientRect())
+      const s = window.streamer.getState()
+      const face = s.desk.windows.find((w) => w.tabs[0] === 'facecam')
+      if (face.rect.w === s.desk.frame.w && face.rect.h === s.desk.frame.h) return out // filling the frame is the point
+      const under = fit.underCam(s.desk, face)
+      if (!under) return out
+      const body = board(document.querySelector(`[data-window="${under.id}"] .sm-win-body`).getBoundingClientRect())
+      if (!meets(cam, body)) return out
+      const local = { ...cam, x: cam.x - body.x, y: cam.y - body.y }
+      const kind = under.active.startsWith('term:') ? 'terminal' : under.active
+      if (kind === 'overlock' && fit.overlockKeep(body.width, body.height).some((b) => meets(b, local))) out.push('the facecam hides Overlock\'s gang or HUD')
+      if (kind === 'roblox' && local.y + local.height > body.height * fit.ROBLOX_SKY + 0.5) out.push(`the facecam reaches ${Math.round(((local.y + local.height) / body.height) * 100)}% down the playtest, below its sky`)
+      if (kind === 'gacha') {
+        for (const el of document.querySelectorAll(`[data-window="${under.id}"] .gg-head *`)) {
+          const words = document.createRange()
+          words.selectNodeContents(el)
+          if (el.childElementCount === 0 && [...words.getClientRects()].map(board).some((r) => r.width > 0 && meets(r, cam))) out.push(`the facecam hides Gacha Gamblor's banner "${el.textContent.slice(0, 20)}"`)
+        }
+        const mid = body.x + body.width / 2
+        if (meets(cam, { x: mid - body.width * fit.GACHA_DROP, y: body.y, width: 2 * body.width * fit.GACHA_DROP, height: body.height })) out.push("the facecam hides Gacha Gamblor's drop")
+      }
+      if (kind === 'terminal')
+        for (const l of document.querySelectorAll(`[data-window="${under.id}"] .tm-l`)) {
+          const b = board(l.getBoundingClientRect())
+          const log = board(l.closest('.tm-log').getBoundingClientRect())
+          if (b.y >= log.y - 0.5 && meets(b, cam)) out.push(`the facecam hides a log line: "${l.textContent.slice(0, 30)}"`)
+        }
+      return out
+    })
+  const CAM_STATES = [
+    ...[0, 1, 2, 3].map((slot) => ({ name: `layout ${slot + 1}`, acts: [{ type: 'desk/preset', slot }] })),
+    ...['overlock', 'roblox', 'gacha', 'term:1', 'chat', 'inbox'].map((pane) => ({ name: `Alt+Enter on ${pane}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane, zone: 'fill' }] })),
+    ...['left', 'right', 'top', 'bottom', 'tl', 'tr', 'bl', 'br'].map((zone) => ({ name: `Overlock at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'term:1', zone: 'fill' }, { type: 'desk/air', pane: 'overlock', zone }] })),
+    ...['top', 'left', 'tr'].map((zone) => ({ name: `the playtest at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'term:1', zone: 'fill' }, { type: 'desk/air', pane: 'roblox', zone }] })),
+    ...['top', 'right'].map((zone) => ({ name: `claude 1 at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'gacha', zone: 'fill' }, { type: 'desk/air', pane: 'term:1', zone }] })),
+  ]
+  await page.evaluate(() => (window.streamer.getState().clock.day = 9))
+  for (const st of CAM_STATES) {
+    await page.evaluate((acts) => acts.forEach((a) => window.streamer.act(a)), st.acts)
+    await settle()
+    for (const p of await underCamProblems()) problems.push({ at, state: `the facecam over the play: ${st.name}`, problem: p })
+    await check(`the facecam over the play: ${st.name}`)
+  }
+
   await page.evaluate(() => (window.streamer.getState().clock.day = 1))
   await page.evaluate(() => window.streamer.act({ type: 'desk/preset', slot: 0 }))
   await settle()

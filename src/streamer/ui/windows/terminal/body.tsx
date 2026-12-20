@@ -3,7 +3,7 @@
 // The log scrolls in the mono face with the player's own words in it. The prompt line shows xQc's suggested prompt
 // with what the player has typed over it, after the spell chip. A wrong turn, a permission prompt and the funny moments
 // take the log's space in big type, so they read from across the desk. Everything the player does here is an action.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FEATURES } from '../../../builds'
 import { WRONG_TURNS } from '../../../content/coding'
@@ -26,6 +26,8 @@ import { Icon } from '../../icons'
 import { usePaneKeys } from '../../keys'
 import { PROJECT } from '../../panes'
 import { act, getState, useGame } from '../../store'
+import { camCover } from '../camCover'
+import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { FLASH_SEC, flashOf, installAgentsEvents, refusalOf } from './events'
 import { useTypingMode } from './typing'
@@ -239,26 +241,53 @@ function Welcome({ s, t }: { s: GameState; t: Terminal }) {
   )
 }
 
-function Log({ s, t, state, busy }: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | null }) {
+/** Before paint in the page; a server render (the tests) has no layout, and no warning. */
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+/**
+ * The log starts under the facecam where the cam lies over it (play3: a full-frame terminal's log lines ran under the
+ * cam), so no line is hidden: the log box's top, as laid out, against the cam's bottom in the body's pixels.
+ */
+function useUnderCam(cover: Cover | null) {
+  const box = useRef<HTMLDivElement>(null)
+  const log = useRef<HTMLDivElement>(null)
+  useBeforePaint(() => {
+    const b = box.current
+    const l = log.current
+    const root = b?.closest<HTMLElement>('.sm-term')
+    if (!b || !l || !root) return
+    const k = root.getBoundingClientRect().height / (root.offsetHeight || 1) || 1
+    const top = (b.getBoundingClientRect().top - root.getBoundingClientRect().top) / k
+    const inset = cover ? Math.max(0, Math.ceil(cover.y + cover.h + 2 - top)) : 0
+    l.style.top = inset > 0 ? `${inset}px` : ''
+  })
+  return { box, log }
+}
+
+function Log(p: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | null; cover: Cover | null }) {
+  const { s, t, state, busy } = p
   const flash = flashOf(s, t.id)
   const held = heldText(s, t, state)
+  const refs = useUnderCam(p.cover)
   return (
-    <div className={`tm-log-box${held ? ' held' : ''}`}>
-      <div className="tm-log" data-nofit>
+    <div className={`tm-log-box${held ? ' held' : ''}`} ref={refs.box}>
+      {/* A wrong turn, a permission prompt and a moment's flash end the log, in its flow, so the log's last lines move
+          up over them rather than under them (play3: a wrong turn's card, and a red $0.00, lay over the log's lines). */}
+      <div className="tm-log" data-nofit ref={refs.log}>
         {t.lines.length === 0 && <Welcome s={s} t={t} />}
         {t.lines.map((l, i) => (
           <LogLine key={i} l={l} />
         ))}
+        {flash && (
+          <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
+            <b>{flash.head}</b>
+            {flash.line && <span>{flash.line}</span>}
+          </div>
+        )}
+        {state === 'steer' && <TurnCard t={t} />}
+        {state === 'ask' && <AskCard t={t} busy={busy} />}
       </div>
-      {state === 'steer' && <TurnCard t={t} />}
-      {state === 'ask' && <AskCard t={t} busy={busy} />}
       {held && <span className={`tm-held ${state}`}>{held}</span>}
-      {flash && (
-        <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
-          <b>{flash.head}</b>
-          {flash.line && <span>{flash.line}</span>}
-        </div>
-      )}
     </div>
   )
 }
@@ -491,7 +520,7 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
     >
       <Header s={s} t={t} state={state} />
       {/* In a compact terminal that asks, the card says it in short: the band's row would leave the card no room. */}
-      <Log s={s} t={t} state={state} busy={compact ? busy : null} />
+      <Log s={s} t={t} state={state} busy={compact ? busy : null} cover={camCover(s, pane)} />
       {busy && !(compact && state === 'ask') && <BusyBand note={busy} state={state} />}
       <Prompt
         s={s}

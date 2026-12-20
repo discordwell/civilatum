@@ -85,7 +85,8 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, lift
       onMouseDown={face ? (e) => e.preventDefault() : undefined}
     >
       <section
-        className={`sm-win${focused ? ' focus' : ''}${face ? ' cam' : ''}`}
+        // A facecam drawn small over a game's play (camFit) keeps its name and key on its bar, and drops the rest.
+        className={`sm-win${focused ? ' focus' : ''}${face ? ' cam' : ''}${face && box.width < 200 ? ' small' : ''}${face && box.width < 130 ? ' tiny' : ''}`}
         style={lift > 0 ? { bottom: lift } : undefined}
         data-cols={w.rect.w}
       >
