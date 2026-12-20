@@ -235,6 +235,9 @@ export const PLAYTEST_TEXT = {
   before: '{how} within {cap} s to stamp {features}.',
   beforeNothing: '{how} within {cap} s. {why}',
   fixBefore: 'Nothing stamps until the filed bugs are fixed.',
+  // A filed bug that holds the car before the goal (verify-playtest-w3k-r1: Trail West promised its three stops over a
+  // filed stop card that holds the car at the first).
+  heldBefore: 'The filed bug "{bug}" holds the car, so nothing stamps until it is fixed.',
   // A test that may run past midnight still starts (play3-season: two tests cut at midnight filed nothing, and a third
   // was skipped for fear of it).
   late: 'The stream ends in {left} s: this test needs up to {needs}.',

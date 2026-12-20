@@ -1,8 +1,8 @@
 // What the Roblox window says of a playtest: before it, the goal and what it stamps, and whether the stream has time
 // for it; after it, why its drive ended, in the engine's own end reason and numbers, and, when it stamped nothing, what
 // would stamp or why nothing can yet. Pure, so each line is a test.
-import { BUGS, FEATURES, buildOfTier, longestTest } from '../../../builds'
-import type { BuildConfig, FeatureId } from '../../../builds'
+import { BUGS, FEATURES, buildOfTier, carHolders, longestTest } from '../../../builds'
+import type { BugId, BuildConfig, FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
 import { bugsOf, complete } from '../../../sim/systems/build'
 import type { TestResult } from '../../../sim/systems/build/types'
@@ -56,7 +56,7 @@ export function nextLine(r: TestResult, s: GameState): string | null {
   const open = cfg.features.filter((f) => !s.build.features[f].stamped)
   if (open.length === 0) return fill(T.allStamped, { build: cfg.title })
   // A bug that holds the car for good keeps every goal out of reach until it is fixed.
-  if (r.ended === 'held') return T.fixFirst
+  if (r.ended === 'held' || heldBy(s, cfg)) return T.fixFirst
   const ready = readyOf(s, open)
   if (ready.length > 0) {
     if (r.goalReached) return fill(T.showed, { features: names(ready) })
@@ -77,6 +77,9 @@ export function goalLine(s: GameState): string | null {
   if (open.length === 0) return null
   const ready = readyOf(s, open)
   const v = { how: howOf(cfg), cap: cfg.seconds }
+  // verify-playtest-w3k-r1: Trail West promised its three stops over a filed stop card that holds the car at the first.
+  const held = heldBy(s, cfg)
+  if (held) return fill(T.beforeNothing, { ...v, why: fill(T.heldBefore, { bug: BUGS[held].name }) })
   if (ready.length > 0) return fill(T.before, { ...v, features: names(ready) })
   const why = notYet(s, open)
   return fill(T.beforeNothing, { ...v, why: why === T.fixFirst ? T.fixBefore : why })
@@ -106,6 +109,10 @@ export function nightLine(s: GameState): string | null {
   ]
   return what.length === 0 ? fill(T.night.none, { build }) : fill(T.night.kept, { build, what: what.join(', ') })
 }
+
+/** A filed bug that holds the car for good before this build's goal (builds carHolders), if one is on. */
+const heldBy = (s: GameState, cfg: BuildConfig): BugId | undefined =>
+  carHolders(cfg).find((b) => s.build.bugs[b] === 'known')
 
 /** Features a clean playtest stamps now: complete, and no filed bug on them. */
 const readyOf = (s: GameState, open: readonly FeatureId[]): FeatureId[] =>

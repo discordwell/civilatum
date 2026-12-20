@@ -15,6 +15,7 @@ export {
 } from './playtest'
 export { quit, step } from './engine'
 export { botInput } from './bot'
+export { carHolders } from './run'
 export { REPORT_WINDOW } from './core'
 export type {
   BugDef,

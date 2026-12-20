@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { botInput } from './bot'
+import { BUGS } from './bugs'
 import { glimpse, goalStamps } from './core'
+import { TIERS, buildOfTier } from './ladder'
+import { carHolders } from './run'
 import { step } from './engine'
 import { testClock } from './hudText'
 import { playtestReport, reportBug, startPlaytest } from './playtest'
 import { afterPacking, play } from './testkit'
-import type { BugId, DriveState, PlaytestInput } from './types'
+import type { BugId, DriveState, PlaytestInput, Tier } from './types'
 
 // A test does not outstay its point (play3-season): a reached goal is safe, a drive with nothing left to find ends itself
 // a few seconds after its goal, and one that a filed bug holds for good says it is done.
@@ -135,6 +138,18 @@ describe('a filed bug that holds the car for good', () => {
       if (x.phase === 'drive' && x.closing) seen.add(`${testClock(x).big} | ${testClock(x).small}`)
     })
     expect([...seen]).toContain('Test done | A filed bug holds the car. Ends in 2 s')
+  })
+
+  // verify-playtest-w3k-r1: before Play, Trail West promised its three stops over a filed stop card. carHolders is
+  // what the window says before Play; a real drive with the bug filed is what happens.
+  it.each(TIERS.map((t) => t.tier))('tier %i: the bugs said to hold the car before the goal are the ones that do', (tier) => {
+    const cfg = buildOfTier(tier as Tier)
+    const holders = carHolders(cfg)
+    for (const bug of ['stopEverySecond', 'pauseSoftlock'] as const) {
+      if (!cfg.features.includes(BUGS[bug].feature)) continue
+      const r = playtestReport(drive({ tier: tier as Tier, seed: 7, bugs: [bug], known: [bug] }))
+      expect(r.endReason === 'held' && !r.goalReached, `${cfg.id} ${bug}`).toBe(holders.includes(bug))
+    }
   })
 
   it('a stop card bug not filed yet keeps the test on: there is still something to report', () => {
