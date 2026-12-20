@@ -265,7 +265,8 @@ export const PROFILES = {
   /**
    * The same hands with a microphone and a camera, which are not hands: it talks and shows its face while it types,
    * drives and shoots, at PERSON.talkFree of the time while its hands play and PERSON.talkThought while they think, and
-   * answers asks and names by selecting or pointing (a click) and talking. Its hands no longer type Say lines or T.
+   * answers asks and names by selecting or pointing (a click) and talking. Its hands no longer type Say lines or press
+   * = and -, and press T only to answer a guest's line while a game has the keys (person.ts choose()).
    */
   personMic: { name: 'personMic', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], overlock: 'ordinary', mail: 'answer', code: PERSON_CODE, shop: SHOPS.person, person: PERSON_PLAN },
   /**
