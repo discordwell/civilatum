@@ -173,14 +173,13 @@ await page.keyboard.press('Enter')
 await run(0.5)
 check(await S(() => window.streamer.getState().clock.phase === 'bench'), 'Enter goes to the next bench')
 
-// The endings, from the fixtures the shell offers.
-for (const [fx, name] of [['won', '11-end-won'], ['lost', '12-end-lost']]) {
-  await page.goto(`${base}?game=streamer&fixture=${fx}`)
-  await page.waitForFunction(() => window.streamer, null, { timeout: 15000 })
-  await page.evaluate(() => document.fonts.ready)
-  await run(0.6)
-  await shot(name)
-}
+// The ending, from the fixture the shell offers: publishing is the only one (user, 2026-12-19: "let's not have a time
+// limit or fail state").
+await page.goto(`${base}?game=streamer&fixture=won`)
+await page.waitForFunction(() => window.streamer, null, { timeout: 15000 })
+await page.evaluate(() => document.fonts.ready)
+await run(0.6)
+await shot('11-end-won')
 
 await browser.close()
 if (errors.length) console.error(errors.join('\n'))

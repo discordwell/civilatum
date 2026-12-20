@@ -6,8 +6,10 @@ import { MAILS } from '../../../content/mail'
 import { createGame, dispatch, drainOutbox } from '../../../sim/core'
 import { deliver } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
+import { liveKey } from '../../keys'
+import { act, getState, refresh } from '../../store'
 import { useToasts } from '../../toasts'
-import { mailToast, raiseMailToast } from './toasts'
+import { installMailToasts, mailToast, raiseMailToast } from './toasts'
 
 /** The toast of `def` arriving now, delivered as the sim delivers mail. */
 function arriving(s: GameState, def: string) {
@@ -88,5 +90,28 @@ describe("an older mail's toast", () => {
     dispatch(s, { type: 'desk/focus', pane: 'inbox' })
     raiseMailToast({ type: 'stream/deadAir' }, s)
     expect(showing().at(-1)!.detail).toBe('Grandma Ruth: Are the computer men paid')
+  })
+
+  // Regression (verify-offers-w3i-r1): after Alt+9 opened the inbox on the newest mail, that mail's toast read "Alt 9
+  // opens it" for seconds, until the next event: focusing the inbox raises none.
+  it('drops "Alt 9 opens it" the moment Alt+9 is pressed, with no event after it', () => {
+    const off = installMailToasts()
+    try {
+      act({ type: 'clock/goLive' })
+      const s = getState()
+      deliver(s, 'fan-grandma', s.clock.sec)
+      act({ type: 'clock/pause', paused: false }) // any action hands the arrival on, as the stream's next frame does
+      expect(showing().at(-1)!.detail).toMatch(KEY)
+      // Alt+9 as the keys router sends it: the inbox takes the keys and opens on the newest waiting mail.
+      const alt9 = liveKey({ code: 'Digit9', key: '9', alt: true }, s) ?? []
+      expect(alt9.map((a) => a.type)).toEqual(['desk/focus', 'inbox/open'])
+      for (const a of alt9) dispatch(s, a)
+      expect(s.desk.focus).toBe('inbox')
+      expect(s.outbox).toEqual([]) // no event follows the press
+      refresh() // what act() does after it dispatches
+      expect(showing().at(-1)!.detail).toBe('Grandma Ruth: Are the computer men paid')
+    } finally {
+      off()
+    }
   })
 })

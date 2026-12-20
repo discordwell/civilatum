@@ -10,7 +10,7 @@ import { CLOCK } from '../../sim/systems/clock'
 import { forecast } from './pace'
 
 /**
- * The pools: the best player's seasons are short and its forecast within a day, so a few seeds do; the average player's
+ * The pools: the best player's runs are short and its forecast within a day, so a few seeds do; the average player's
  * are the longest and the noisiest (verify-teach-w3g-r2: the test played only these, where three profiles were asked).
  */
 const POOLS: { profile: BotProfile; seeds: number[] }[] = [
@@ -53,7 +53,7 @@ const errors = (runs: Season[]): number[] =>
       : r.nights.filter((n) => n.day >= FROM_NIGHT).map((n) => (n.forecast ?? 99) - r.published!),
   )
 
-describe.each(POOLS)('the pace forecast over whole seasons of the $profile.name bot', ({ profile, seeds }) => {
+describe.each(POOLS)('the pace forecast over whole runs of the $profile.name bot', ({ profile, seeds }) => {
   let runs: Season[] = []
   beforeAll(() => {
     runs = seeds.map((seed) => season(profile, seed))

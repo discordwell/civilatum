@@ -84,12 +84,28 @@ export function stateShape(s: unknown): string {
   return (h >>> 0).toString(16).padStart(8, '0')
 }
 
-let reference: string | null = null
-/** This build's shape: a new run and a stream in the middle of a run, whose lists and records are filled in. */
-export function buildShape(): string {
-  reference ??= stateShape([createGame(1), fixtureState('midRun')])
+/**
+ * A clock as the builds before the sweep after wave 3i (to 471535b) kept it: with `lostBy`, how a run was lost, a field
+ * always null in those builds and gone since (user, 2026-12-19: "let's not have a time limit or fail state").
+ */
+type ClockBeforeSweep = Omit<GameState['clock'], 'phase'> & { phase: string; lostBy?: unknown }
+
+let reference: { now: string; beforeSweep: string } | null = null
+/**
+ * This build's shape, from a new run and a stream in the middle of a run, whose lists and records are filled in; and
+ * the shape the builds before the sweep stamped on the same states, which differs by the clock's `lostBy` alone.
+ */
+function referenceShapes(): { now: string; beforeSweep: string } {
+  if (!reference) {
+    const states = [createGame(1), fixtureState('midRun')]
+    const withLostBy = states.map((s) => ({ ...s, clock: { ...s.clock, lostBy: null } }))
+    reference = { now: stateShape(states), beforeSweep: stateShape(withLostBy) }
+  }
   return reference
 }
+
+/** This build's shape: a new run and a stream in the middle of a run, whose lists and records are filled in. */
+export const buildShape = (): string => referenceShapes().now
 
 /** The phases a run is saved in: every one it goes on from. A published run is over and has no save. */
 export type SavedPhase = 'bench' | 'live' | 'summary'
@@ -198,13 +214,17 @@ function drivable(d: unknown, pt: Playtest | null): d is DriveState {
 }
 
 /**
- * A run saved ended unpublished, in this build's shape: in no phase a run is saved in (the old lost phase), and with no
- * score. Nothing ends a run but publishing now (user, 2026-12-19: "let's not have a time limit or fail state"), so it
- * goes on as the next day's bench, its money, fans and build as they were. A save from an older build of another shape
- * never gets here: readSave refuses it as old (verify-screens-w3i-r4).
+ * A save the builds before the sweep after wave 3i stamped, made this build's: the clock's `lostBy` goes, and a run
+ * left in the old lost phase (its channel lost to three dead streams in a row, or its season to the end of day 20) goes
+ * on as the next day's bench, its money, fans, build and upgrades as they were: nothing ends a run but publishing now
+ * (user, 2026-12-19: "let's not have a time limit or fail state"). False for one that cannot go on. The last build that
+ * could lose (7dadefc) cleared its save at the loss and stamped another shape, refused as old like any other.
  */
-function goesOn(st: GameState): boolean {
-  if (savedPhase(st.clock.phase) || st.clock.score !== null || st.clock.phase === 'won') return false
+function fromBeforeSweep(st: GameState): boolean {
+  const clock = st.clock as unknown as ClockBeforeSweep
+  delete clock.lostBy
+  if (clock.phase !== 'lost') return true
+  if (clock.score !== null) return false
   st.clock.phase = 'summary'
   dispatch(st, { type: 'clock/nextDay' })
   st.pending = []
@@ -221,18 +241,20 @@ export function readSave(): SaveRead {
     return { ok: false, reason, day }
   }
   if (!isObj(raw) || !isObj(raw.info) || !isObj(raw.state)) return refused('corrupt')
-  if (raw.version !== SAVE_VERSION || raw.shape !== buildShape()) return refused('old')
+  const shapes = referenceShapes()
+  const beforeSweep = raw.shape === shapes.beforeSweep
+  if (raw.version !== SAVE_VERSION || (raw.shape !== shapes.now && !beforeSweep)) return refused('old')
   const { day, phase, savedAt } = raw.info
   if (typeof day !== 'number' || typeof phase !== 'string' || typeof savedAt !== 'number') return refused('corrupt')
   const state = raw.state as unknown as GameState
   if (!isObj(state.clock) || state.clock.phase !== phase || state.clock.day !== day) return refused('corrupt')
   try {
-    if (!savedPhase(phase) && !goesOn(state)) return refused('corrupt')
+    if (beforeSweep && !fromBeforeSweep(state)) return refused('corrupt')
   } catch {
     return refused('corrupt')
   }
-  const at = state.clock.phase as SavedPhase
-  if (!runs(state)) return refused('corrupt')
+  const at = state.clock.phase
+  if (!savedPhase(at) || !runs(state)) return refused('corrupt')
   const drive = at === 'live' && drivable(raw.drive, state.build.playtest) ? raw.drive : null
   return { ok: true, info: { day: state.clock.day, phase: at, savedAt }, state, drive }
 }

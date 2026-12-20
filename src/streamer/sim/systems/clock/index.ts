@@ -11,7 +11,7 @@ export { CLOCK }
 export const clockSystem: System = {
   id: 'clock',
   init(s) {
-    s.clock = { day: 1, phase: 'bench', sec: 0, paused: false, ending: null, endedBy: null, deadStreak: 0, score: null, lostBy: null }
+    s.clock = { day: 1, phase: 'bench', sec: 0, paused: false, ending: null, endedBy: null, deadStreak: 0, score: null }
   },
   tick(s, dt) {
     s.clock.sec = Math.min(CLOCK.liveSec, s.clock.sec + dt)

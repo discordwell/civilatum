@@ -1,7 +1,8 @@
 // The live screen alone, on any fixture: `?game=streamer&only=ui-live&fixture=<fresh|bench|midRun|lateRun|summary|
-// won|lost>`. A fixture on the bench goes live at 0:00. The state holds still unless `&run=1`, so a screenshot or a
-// check sees the same thing every time; the mouse and the keys still act on it. `&panes=all` adds every pane a run
-// can have (the Roblox window and terminals 2 to 4), for checking crowded layouts.
+// won|floored|agents|playtest>`.
+// A fixture on the bench goes live at 0:00. The state holds still unless `&run=1`, so a screenshot or a check sees the
+// same thing every time; the mouse and the keys still act on it. `&panes=all` adds every pane a run can have (the
+// Roblox window and terminals 2 to 4), for checking crowded layouts.
 import { useEffect } from 'react'
 import { addPane } from '../../sim/systems/desk'
 import type { PaneId } from '../../sim/systems/desk/types'

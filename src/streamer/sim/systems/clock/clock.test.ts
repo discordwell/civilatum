@@ -68,8 +68,8 @@ describe('how a run ends', () => {
     for (let day = 2; day <= 12; day++) {
       nextDay(s)
       const events = playStream(s) // nobody talks and nothing is on air
-      ends.push(...events.filter((e) => e.type === 'clock/end' || e.type === 'clock/lost').map((e) => e.type))
-      expect(s.clock).toMatchObject({ day, endedBy: 'dead', phase: 'summary', deadStreak: day - 1, lostBy: null })
+      ends.push(...events.filter((e) => e.type === 'clock/end' || e.type === 'clock/won').map((e) => e.type))
+      expect(s.clock).toMatchObject({ day, endedBy: 'dead', phase: 'summary', deadStreak: day - 1 })
     }
     expect(ends).toEqual(Array(11).fill('clock/end'))
     nextDay(s)
@@ -96,7 +96,7 @@ describe('how a run ends', () => {
       if (day > 1) nextDay(s)
       goLive(s)
       act(s, { type: 'clock/endStream' })
-      expect(s.clock).toMatchObject({ day, phase: 'summary', lostBy: null })
+      expect(s.clock).toMatchObject({ day, phase: 'summary' })
     }
     nextDay(s)
     expect(s.clock).toMatchObject({ day: 121, phase: 'bench', sec: 0 })

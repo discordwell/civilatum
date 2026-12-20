@@ -1445,19 +1445,26 @@ first hand runs, which died, played Overlock at 10 frames, clicked the facecam, 
 takes its keys, and never started the next round. The fakes keep the real microphone, the on-device speech engine and
 the camera's face reading out of this check.
 
-From the verifier's saves of seed 841 (`verify-money-w3g-r3`, stamped with this build's save shape), a day of Overlock
-by the same hand lived to midnight with money in hand each time: day 4, broke with two fast jobs on hold, went from
-$787 to $7,252 (before this change its money stayed at $9 to $60 all day while it earned $1,823); day 2, broke, from
-$24 to $3,978; and day 2's bench with a fast job running from $10,639 to $13,696.
+From the verifier's saves of seed 841 (`verify-money-w3g-r3`, stamped with the rules unit's save shape; 2026-12-19,
+commit c9ee677), a day of Overlock by the same hand lived to midnight with money in hand each time: day 4's bench,
+broke, from $787 to $7,252; day 2, broke, from $24 to $3,978; and day 2's bench with a fast job running from $10,639 to
+$13,696. On day 4 no job was held for money: its two fast jobs sat all day at the agents' permission prompts, which the
+hand never answered, so that run says nothing of the hold (the money verifier's hand, which answered them, had seen the
+held jobs take the money back every 2 s: $1,823 earned and $9 to $60 in hand all day). The rules unit's verifier
+played the saves again by hand on commit e2985b1 (`verify-rules-w3i-r2`, 2026-12-19). Day 2, broke: the job was held
+for money from the fourth second, the money rose untouched from $41 to $2,594 by 155 s, the job started again on its
+own and finished at 157 s, and the day ended alive with $4,577. Day 4 with the prompts answered: one job finished by
+25 s, the other sat at its stage all day, no hold, from $737 to $7,039.
 
 ### The pace forecast
 
 The bench, the summary and the top bar forecast the publish day at the run's pace (`ui/bench/pace.ts`,
 `docs/STREAMER.md`, "The pace"): the run's average a stream day, or the last day's when faster, with a guest's day
-counted at the average. The checks below date from 2026-12-18, when day 20 still ended a run and the forecast warned a
-run that would publish after it ("past"); since 2026-12-19 no day is the last, and the forecast's word is Early, On
-time or Late. Checked against the bot on seeds 1 to 8 (2026-12-18, `fix-teach-w3g-r1`,
-`.drafts/streamer/notes/fix-teach-w3g-r1/pace-series.ts` and `estimators.py`): from the third night on, the nights
+counted at the average. The checks below date from 2026-12-18, on the teach unit's code (merged as commit 1f29194),
+when day 20 still ended a run and the forecast warned a run that would publish after it ("past"); since 2026-12-19 no
+day is the last, and the forecast's word is Early, On time or Late. Checked against the bot on seeds 1 to 8
+(2026-12-18, `fix-teach-w3g-r1`, `.drafts/streamer/notes/fix-teach-w3g-r1/pace-series.ts` and `estimators.py`): from
+the third night on, the nights
 averaged 0.4 days late for `keys` (each seed's mean -0.3 to +1.0) and 0.5 for `average` (-0.1 to +1.2), and no night
 warned a run that published on day 15 or sooner. A single night can still be up to 3 (`keys`)
 or 5 (`average`) days late: those profiles buy the worker cap's next rung and get a guest after it, which the run's pace
@@ -1470,11 +1477,13 @@ buy cards on days 2 and 3.
 
 Before (`build-teach-w3g`), the forecast read the last stream day alone, and one slow day moved it by 3 to 9 days. On
 `average` seed 6, night 5 said day 23 to a run that published on day 14; `weak` nights swung up to day 107.
-`ui/bench/pace.season.test.ts` plays runs of `best` (seeds 1 to 4), `keys` (1 to 4) and `average` (1 to 6) and checks,
-for each, no false "past" on any night, and over the pool a mean error from the third night between -1.5 and +2 days
-with at least 80% of the nights within 2 days (60% for `average`). Since money binds the average player's
-first building days (`fix-money-w3g-r2`), it builds slowly while money holds it and speeds up as its rungs and guests
-come, so its early nights run 2 to 4 days late: 69% and 71% of its nights land within 2 days on that pool.
+`ui/bench/pace.season.test.ts` plays runs of `best` (seeds 1 to 4), `keys` (1 to 4) and `average` (1 to 6) to the day
+they publish (at most 40) and checks, for each, that no night from the third tells a run that publishes by day 7 that it
+is Late, and over the pool a mean error from the third night between -1.5 and +2 days with at least 80% of the nights
+within 2 days (60% for `average`). Until 2026-12-19 it checked for no false "past" instead. Since money binds the
+average player's first building days (`fix-money-w3g-r2`), it builds slowly while money holds it and speeds up as its
+rungs and guests come, so its early nights run 2 to 4 days late: 69% and 71% of its nights land within 2 days on that
+pool.
 
 Rechecked on three profiles (2026-12-18, `fix-teach-w3g-r2`, `.drafts/streamer/notes/verify-teach-w3g-r2/
 pace-accuracy.ts`), nights from the third: on seeds 1 to 8, `best` -0.08 days (24 of 24 within 2 days, worst 1),
@@ -1492,7 +1501,8 @@ advised lever (a second terminal and Fast, the bench said about day 13), the top
 10 to 12 through the day, and the summary said day 12 (2026-12-18, `fix-teach-w3g-r2`, `f2-topbar.mjs`). Before, it read
 day 39 in red at the first second, 21 at two minutes and 13 only at five.
 
-The advice under a forecast past day 20 (`ui/bench/levers.ts`) was checked the same day with the `careful` profile:
+The advice under a forecast past day 20 (`ui/bench/levers.ts`, then) was checked the same day, 2026-12-18, on the
+same code, with the `careful` profile:
 two default days, then the advice pulled on day 3's bench, then one more day
 (`.drafts/streamer/notes/fix-teach-w3g-r1/careful-lever.ts`). On seeds 1 to 48, 47 runs read day 20 or sooner on day
 4's bench. It advised a second terminal 17 times, Fast 16, both together 10, a terminal and the cap's next rung 3, Fast
@@ -1560,8 +1570,8 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   about three quarters of the weak streamer's money and a tenth of the best's. A mail's written sum is now what a
   channel of `INBOX.payViewers` viewers is paid, and a smaller or bigger one gets its share. Subs went from following
   interest to following interest^0.4 (`MONEY.subPower`), and donations from interest squared to interest^1.5
-  (`MONEY.donoPower`), so that the weakest streams live on what they earn on stream. Mail's share of a season's income
-  is now 10% to 32% for every profile.
+  (`MONEY.donoPower`), so that the weakest streams live on what they earn on stream. Mail's share of a 20-day run's
+  income went to 10% to 32% for every profile.
 
 - **Money binds** (2026-12-18, `build-money-w3g`). Over 8 seeds the seconds a job waited for money were 0 on every
   day for the best, expert, keys and average players: their hands, terminals and worker cap built less than their
@@ -1602,7 +1612,7 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   12 in two; a dearer token, fewer steers, no Conductor or more bets each moved it half a day at most: a player who
   waits for money fills the guest meter sooner, and the guest's gifts pay back much of a dearer token), and the
   careful player steps up to fast mode and its biggest swarm when its money carries them (in Regular mode it ended
-  its seasons with 11 days of income unspent). The weak streamer has a beginner's hands: a prompt a fifth of the
+  its runs with 11 days of income unspent). The weak streamer has a beginner's hands: a prompt a fifth of the
   time, and it steers its agents as the shy coder does (with the keys player's it published on days 17 to 20). A guest's rush now also lifts every prompt to a full ramble's brief
   (`guestBrief` in `sim/systems/agents/jobs.ts`): with gifts of money and agents alone, a keys player held back by
   its hands built less with a guest than without on 2 seeds of 8; now every coding profile builds more on 8 seeds of
@@ -1629,22 +1639,23 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
 
 - **Nothing loses a run** (2026-12-19, `build-rules-w3i`). The owner's calls of that day: no time limit and no fail
   state, and the weak player always publishes. Day 20 and three dead streams in a row ended a run; now only publishing
-  does (`clock` never enters 'lost'), and everything that read the last day reads its own number (`GUESTS_TUNING.
-  paceDays` for the guests' rhythm). A dead stream costs a fifth of the fans at once (`AUDIENCE.deadStreamFans`), down
-  to the floor (`AUDIENCE.fanFloor`), and a played stream under the starting fans wins fans back
-  (`AUDIENCE.comebackRate`, "The way back"). Jobs held for money wait for 30 s of their burn (`AGENTS.resumeSec`, was
-  2 s), so what comes in while they wait stays in hand: by hand from a broke day-4 bench with jobs running, a player on
-  Overlock earned $1,823 and ended the day with $59 (verify-money-w3g-r3); now that day ends with $7,252 ("The way
-  back"). The bench shopper keeps live what the next bench needs to buy (`savingFor`: the price and 20 s of income; it
-  kept the bare price, so the next bench bought nothing and the saving waited a day). A new profile, `brute`, never
-  shops or changes the desk, and publishes on day 28 or 29. Against the same seeds on the code before (cda8ac0, seeds
-  1001 to 1016), the paces held: `best` 11 of 16 early either way, `expert` and `keys` on time, `average` 13.3 days on
-  average either way, `careful` 13.4 against 12.7, `weak` 19.1 either way. Money holds the best back on more of its
-  building days (26 of 69, against 15; which of the two changes moved it was not measured), the expert on 23 of 80
-  against 25, and the keys player on 57 of 110 against 51. `bot.test.ts`'s check that the expert outgrows the keys
-  player now asserts the interest on each seed and the fans on the pool's mean: one shout-out's raid brought the keys
-  player 6,288 fans on seed 5's day 3, and the old per-seed check of fans failed on seeds 10 and 14 of the code before
-  as well.
+  does, and everything that read the last day reads its own number (`GUESTS_TUNING.paceDays` for the guests' rhythm). A
+  dead stream costs a fifth of the fans at once (`AUDIENCE.deadStreamFans`), down to the floor (`AUDIENCE.fanFloor`),
+  and a played stream under the starting fans wins fans back (`AUDIENCE.comebackRate`, "The way back"). Jobs held for
+  money wait for 30 s of their burn (`AGENTS.resumeSec`, was 2 s), so what comes in while they wait stays in hand: by
+  hand from a broke day-4 bench with jobs running, a player on Overlock earned $1,823 and ended the day with $59, the
+  held jobs taking it back every 2 s (verify-money-w3g-r3); by hand from a broke day-2 bench on this code, the job held
+  from the fourth second while the money rose untouched from $41 to $2,594, then ran and finished, and the day ended
+  with $4,577 (`verify-rules-w3i-r2`, "The way back"). The bench shopper keeps live what the next bench needs to buy
+  (`savingFor`: the price and 20 s of income; it kept the bare price, so the next bench bought nothing and the saving
+  waited a day). A new profile, `brute`, never shops or changes the desk, and publishes on day 28 or 29. Against the
+  same seeds on the code before (cda8ac0, seeds 1001 to 1016), the paces held: `best` 11 of 16 early either way,
+  `expert` and `keys` on time, `average` 13.3 days on average either way, `careful` 13.4 against 12.7, `weak` 19.1
+  either way. Money holds the best back on more of its building days (26 of 69, against 15; which of the two changes
+  moved it was not measured), the expert on 23 of 80 against 25, and the keys player on 57 of 110 against 51.
+  `bot.test.ts`'s check that the expert outgrows the keys player now asserts the interest on each seed and the fans on
+  the pool's mean: one shout-out's raid brought the keys player 6,288 fans on seed 5's day 3, and the old per-seed check
+  of fans failed on seeds 10 and 14 of the code before as well.
 - **Mail on a curve** (2026-12-19, `build-offers-w3i`). (user, 2026-12-19) "also offers do scale based on stream size.
   nonlinearly, but they do scale." Mail paid in proportion to the viewers (`INBOX.payViewers`, above), the same for
   each viewer at every size. A sponsor, payout, sale or token mail now pays its written sum times (viewers /
@@ -1679,17 +1690,24 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   three days, a mean of 18% (8-13% and 11% before). The paces hold: the best publishes on day 6 on 7 seeds of 8 (6
   before), the expert on day 7 on all 8, the keys player on days 8 to 10 (8 and 9 before), the average on days 13 and
   14 (12 to 14), the careful on days 12 to 15 (13 and 14) and the weak streamer on days 19 and 20, with one run
-  unpublished at the 20-day cap (days 18 to 20 and one unpublished before).
+  unpublished at the 20-day cap (days 18 to 20 and one unpublished before); on that code day 20 still ended a run.
+  Under the rules as landed, where no day ends a run, the weak streamer publishes on all eight of those seeds, on day
+  19 (3) or 20 (5), with mail 23% to 31% of its income (2026-12-19, `build-sweep-w3i`, at a 40-day cap, on the
+  simulation of commit 471535b: `.drafts/streamer/notes/build-sweep-w3i/measure.sh`).
 - **The washed streamer** (2026-12-19, `build-offers-w3i`). (user, 2026-12-19) "this is more of an easter egg for
   someone who intentionally fucks the game up". Three mails from a made-up brand, each once a run, in order, each for
   a flat $250 off the curve. The first comes the morning a channel that once closed a stream with
   `INBOX.washed.grownFans` (60,000) fans or more is down to `INBOX.washed.downShare` (a third) of that peak or less,
   after `INBOX.washed.deadRun` (3) dead streams in a row; each next one after 3 more. Over 60 days on seeds 1101-1108
-  (`.drafts/streamer/notes/build-offers-w3i/washed.ts`, the clock's two endings set out of reach as the owner's "let's
-  not have a time limit or fail state" will), the weak, careful, average, keys, never-coding and silent players and a
-  brute-force one (the average player who never shops and never changes a lever) had no dead stream and no washed
-  mail. A player who grows the channel for 3, 4 or 6 days and then lets every stream die got all three on every seed,
-  from day 27 to 30 on this code and from day 9 to 12 with a dead-stream cost of a fifth of the fans.
+  (`.drafts/streamer/notes/build-offers-w3i/washed.ts`; on the offers unit's code three dead streams in a row and day
+  20 still ended a run, and the script set both out of reach), the weak, careful, average, keys, never-coding and
+  silent players and a brute-force one (the average player who never shops and never changes a lever) had no dead
+  stream and no washed mail. A player who grows the channel for 3, 4 or 6 days and then lets every stream die got all
+  three on every seed, from day 27 to 30 on that code and from day 9 to 12 with the rules unit's fifth of the fans per
+  dead stream emulated. Measured again under the rules as landed, with nothing set by the script (2026-12-19,
+  `build-sweep-w3i`, on the simulation of commit 471535b): the same, with the wrecker's first mail on day 9, 10 or 12
+  (grown for 3, 4 or 6 days) on every seed and the next two 3 and 6 days later, its channel at the floor of 2,000 fans
+  and still playing on day 60.
 - **The best buys prompt caching first** (2026-12-19, `fix-rules-w3i-r1`). With the rules and offers units together,
   the best published Early on 28 of seeds 1301 to 1340 and on 3 of `bot.test.ts`'s seeds 7 to 11: the stamps of its
   last build ran a playtest past day 6's midnight, after money held its days 4 and 5 back (held for 70 to 98% of

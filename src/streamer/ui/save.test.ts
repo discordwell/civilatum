@@ -11,7 +11,18 @@ import { clockLabel } from '../sim/systems/clock'
 import { soundKey } from '../sim/systems/senses'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
-import { BEST_KEY, SAVE_EVERY_MS, SAVE_KEY, lendDrive, persist, readBest, readSave, saveGame } from './save'
+import {
+  BEST_KEY,
+  SAVE_EVERY_MS,
+  SAVE_KEY,
+  buildShape,
+  lendDrive,
+  persist,
+  readBest,
+  readSave,
+  saveGame,
+  stateShape,
+} from './save'
 
 /** A localStorage in memory, so each test starts from nothing. */
 function memoryStorage(): Storage {
@@ -123,37 +134,6 @@ describe('the run\'s save', () => {
     expect(readSave()).toEqual({ ok: false, reason: 'corrupt', day: 1 })
   })
 
-  // Regression (user, 2026-12-19: "let's not have a time limit or fail state"): an older build ended a run at three
-  // dead streams in a row or at day 20's end, and drew it lost. Such a run, stored, goes on as the next day's bench.
-  it('carries on a run an older build stored as lost, as the next day\'s bench with its money, fans and build', () => {
-    const s = createGame(5)
-    const bot = makeBot(PROFILES.absent, 5)
-    playDay(s, bot)
-    playDay(s, bot) // day 1 cannot die; day 2 does
-    expect(s.clock).toMatchObject({ phase: 'summary', day: 2, endedBy: 'dead' })
-    const next = structuredClone(s)
-    dispatch(next, { type: 'clock/nextDay' })
-    saveGame(s)
-    const file = JSON.parse(store.getItem(SAVE_KEY)!) as { info: Record<string, unknown>; state: GameState }
-    // As the older build had it: the phase it drew the lost screen in, and why (raw JSON: this build has no such run).
-    Object.assign(file.info, { phase: 'lost' })
-    Object.assign(file.state.clock, { phase: 'lost', lostBy: 'channel', deadStreak: 3 })
-    store.setItem(SAVE_KEY, JSON.stringify(file))
-    const read = readSave()
-    expect(read.ok).toBe(true)
-    if (!read.ok) return
-    expect(read.info).toMatchObject({ day: 3, phase: 'bench' })
-    expect(read.state.clock).toMatchObject({ phase: 'bench', day: 3, score: null })
-    expect(read.state.money.balance).toBe(next.money.balance)
-    expect(read.state.audience.fans).toBe(next.audience.fans)
-    expect(read.state.build.points).toBe(next.build.points)
-    // It goes live and streams, and the screen for it is the bench, not an ending.
-    const live = structuredClone(read.state)
-    dispatch(live, { type: 'clock/goLive' })
-    for (let i = 0; i < 100; i++) step(live, TICK_SEC)
-    expect(live.clock).toMatchObject({ phase: 'live', day: 3 })
-  }, 30_000)
-
   it('is never written by a dev page', () => {
     vi.stubGlobal('location', { search: '?game=streamer&fixture=bench' })
     expect(saveGame(fixtureState('bench'))).toBe(false)
@@ -187,6 +167,106 @@ describe('the run\'s save', () => {
     expect(store.getItem(BEST_KEY)).not.toBeNull()
     expect(readBest().micCamera).toEqual(won.clock.score)
   })
+})
+
+// (user, 2026-12-19) "let's not have a time limit or fail state." The builds before the sweep after wave 3i (to
+// 471535b) kept `lostBy` in the clock, and the builds before them ended a run in the phase 'lost': by its channel
+// (three dead streams in a row) or its season (the end of day 20). Their saves, stamped with their shape, go on.
+describe('a save from a build before the sweep', { timeout: 60_000 }, () => {
+  let stamp: string | null = null
+  /**
+   * The shape those builds stamped: this build's reference states (a new run, the midRun fixture) with the clock's
+   * `lostBy`, the one field they had that this build has not. Worked out here, apart from the loader's own.
+   */
+  const stampBeforeSweep = (): string => {
+    const withLostBy = (x: GameState) => ({ ...x, clock: { ...x.clock, lostBy: null } })
+    stamp ??= stateShape([withLostBy(createGame(1)), withLostBy(fixtureState('midRun'))])
+    return stamp
+  }
+  /** Store `s` as such a build wrote it: its stamp, the clock's `lostBy`, and the phase and why it gave. */
+  const storeBeforeSweep = (s: GameState, clock: { phase?: string; lostBy: string | null }): void => {
+    expect(saveGame(s)).toBe(true)
+    const file = JSON.parse(store.getItem(SAVE_KEY)!) as { shape: string; info: { phase: string }; state: GameState }
+    file.shape = stampBeforeSweep()
+    Object.assign(file.state.clock, clock)
+    file.info.phase = file.state.clock.phase
+    store.setItem(SAVE_KEY, JSON.stringify(file))
+  }
+  const bare = (x: GameState): string => JSON.stringify({ ...x, pending: [], outbox: [] })
+  /** A run that has bought upgrades on day 1's bench, with money given for them. */
+  const withUpgrades = (seed: number): GameState => {
+    const s = createGame(seed)
+    s.money.balance += 35_000
+    dispatch(s, { type: 'mods/buy', id: 'workers8' })
+    dispatch(s, { type: 'mods/buy', id: 'autoSpin' })
+    expect(s.mods.owned).toEqual(['workers8', 'autoSpin'])
+    return s
+  }
+  /** It goes live and streams. */
+  const streams = (x: GameState): void => {
+    const live = structuredClone(x)
+    dispatch(live, { type: 'clock/goLive' })
+    for (let i = 0; i < 100; i++) step(live, TICK_SEC)
+    expect(live.clock).toMatchObject({ phase: 'live', day: x.clock.day })
+  }
+
+  it('is not this build\'s own stamp: the loader carries it on, nothing else would', () => {
+    expect(stampBeforeSweep()).not.toBe(buildShape())
+  }, 60_000)
+
+  it('left lost by its channel goes on as the next day\'s bench, with its money, fans, build and upgrades', () => {
+    const s = withUpgrades(5)
+    const bot = makeBot(PROFILES.absent, 5)
+    for (let day = 1; day <= 4; day++) playDay(s, bot) // day 1 cannot die; days 2 to 4 do
+    expect(s.clock).toMatchObject({ phase: 'summary', day: 4, endedBy: 'dead', deadStreak: 3, score: null })
+    const next = structuredClone(s)
+    dispatch(next, { type: 'clock/nextDay' })
+    storeBeforeSweep(s, { phase: 'lost', lostBy: 'channel' })
+    const read = readSave()
+    expect(read.ok).toBe(true)
+    if (!read.ok) return
+    expect(read.info).toMatchObject({ day: 5, phase: 'bench' })
+    expect(read.state.clock).toMatchObject({ phase: 'bench', day: 5, score: null })
+    expect('lostBy' in read.state.clock).toBe(false)
+    expect(read.state.mods.owned).toEqual(['workers8', 'autoSpin'])
+    // Every slice as the night it was lost would have opened the next bench: money, fans, build, upgrades, all.
+    expect(bare(read.state)).toBe(bare(next))
+    streams(read.state)
+  }, 60_000)
+
+  it('left lost by its season, at the end of day 20, goes on as day 21\'s bench as it was', () => {
+    const s = withUpgrades(6)
+    const bot = makeBot(PROFILES.nocode, 6)
+    for (let day = 1; day <= 20; day++) playDay(s, bot)
+    expect(s.clock).toMatchObject({ phase: 'summary', day: 20, score: null })
+    const next = structuredClone(s)
+    dispatch(next, { type: 'clock/nextDay' })
+    storeBeforeSweep(s, { phase: 'lost', lostBy: 'season' })
+    const read = readSave()
+    expect(read.ok).toBe(true)
+    if (!read.ok) return
+    expect(read.info).toMatchObject({ day: 21, phase: 'bench' })
+    expect(read.state.mods.owned).toEqual(['workers8', 'autoSpin'])
+    expect(bare(read.state)).toBe(bare(next))
+    streams(read.state)
+  }, 60_000)
+
+  it('in any other phase goes on where it was, without the field', () => {
+    const bench = createGame(7)
+    const live = structuredClone(bench)
+    dispatch(live, { type: 'clock/goLive' })
+    for (let i = 0; i < 30; i++) step(live, TICK_SEC)
+    const summary = createGame(7)
+    playDay(summary, makeBot(PROFILES.keys, 7))
+    for (const s of [bench, live, summary]) {
+      storeBeforeSweep(s, { lostBy: null })
+      const read = readSave()
+      expect(read.ok, s.clock.phase).toBe(true)
+      if (!read.ok) return
+      expect(read.info.phase).toBe(s.clock.phase)
+      expect(bare(read.state)).toBe(bare(s))
+    }
+  }, 60_000)
 })
 
 // Each builds the midRun fixture, a day the expert plays: since it plays its second build on day 1 (fix-money-w3g-r2)

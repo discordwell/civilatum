@@ -15,8 +15,8 @@ export const GUESTS_TUNING = {
   behindPerSec: 0.07, // more, with nothing built (behindPace 1), in proportion to the share of the pace missing
   /**
    * The pace the meter measures behind against: the whole build in this many stream days. It was the season's last
-   * day (CLOCK.lastDay), which ends nothing since 2026-12-19 (user: "let's not have a time limit or fail state"); the
-   * meter keeps its old reference so its measured rhythm stands.
+   * day, day 20, until no day was the last (user, 2026-12-19: "let's not have a time limit or fail state"); the meter
+   * keeps that reference, so its measured rhythm stands, and it ends nothing.
    */
   paceDays: 20,
   behindWarmDays: 2, // the pace is measured over at least this many days, so a run's first minutes are not behind

@@ -115,6 +115,16 @@ export function onEvents(cb: (ev: GameEvent, s: GameState) => void): () => void 
   return () => void eventListeners.delete(cb)
 }
 
+/**
+ * Run `cb` with the state after every publish (each action, each frame that stepped the stream, each load), events or
+ * none: for what follows the state rather than an event. Returns the unsubscribe.
+ */
+export function onPublish(cb: (s: GameState) => void): () => void {
+  const l = (): void => cb(state)
+  listeners.add(l)
+  return () => void listeners.delete(l)
+}
+
 /** The live game state. The object is mutated in place; this hook re-renders the caller on every publish. */
 export function useGame(): GameState {
   useSyncExternalStore(

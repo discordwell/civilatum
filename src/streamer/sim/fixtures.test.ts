@@ -29,14 +29,12 @@ describe('fixtures', () => {
     expect(fixtureState('summary').clock).toMatchObject({ phase: 'summary', endedBy: 'time' })
     expect(fixtureState('won').clock.score).not.toBeNull()
     // (user, 2026-12-19) "burn yourself into poverty you just lose audience each time": the floor of a channel, broke,
-    // on the bench of the day after its dead streams. 'lost' is its old name until the sweep.
-    for (const name of ['floored', 'lost'] as const) {
-      const s = fixtureState(name)
-      expect(s.clock).toMatchObject({ phase: 'bench', lostBy: null })
-      expect(s.clock.deadStreak).toBeGreaterThanOrEqual(3)
-      expect(s.audience.fans).toBe(AUDIENCE.fanFloor)
-      expect(s.money).toMatchObject({ balance: 0, credit: 0 })
-    }
+    // on the bench of the day after its dead streams.
+    const floored = fixtureState('floored')
+    expect(floored.clock.phase).toBe('bench')
+    expect(floored.clock.deadStreak).toBeGreaterThanOrEqual(3)
+    expect(floored.audience.fans).toBe(AUDIENCE.fanFloor)
+    expect(floored.money).toMatchObject({ balance: 0, credit: 0 })
   })
 })
 
