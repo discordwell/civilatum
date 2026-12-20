@@ -15,10 +15,14 @@ export { IDLE_SEC }
  * (sim/systems/overlock/hand.ts) span about 5 to 29 kills a minute (the pro hand, the fastest the loop of looking and
  * acting allows with the facecam over the frame's corner), Overlock's scripted players read the state and kill 20 to
  * 52. A person's round-over card states the round's kills a minute (killsAMinute): once the owner's own round gives
- * his number, this is the one line that moves the game to him (build-aim-w3k: the climb with it at 15 and 30). A
+ * his number, this is the line that moves the game to him (build-aim-w3k: the climb with it at 15 and 30). A
  * person's play reads by it at once. The season bots weigh Overlock by each hand's mean perf, OVERLOCK_PERF in
  * sim/bot.ts, measured at this constant: when it moves, run scripts/balance/overlock-aim.ts and put the hands' line it
- * prints there (hands.test.ts fails until then).
+ * prints there (hands.test.ts fails until then). Where it can go (fix-aim-w3k-r1, the climb from the floor, seeds
+ * 1-8): sim/recover.test.ts passes with it at 10 and at 32.5. At 30 the careless hand (about 5 kills a minute) takes 8
+ * to 10 days (mean 8.9) and the good hand 5, its most; at 35 the good hand takes 5.4 (the test fails) and one careless
+ * seed 11; at 40 the careless hand takes 10.6 and the ordinary 6.75, past their 10 and 6. At 10 the ordinary hand
+ * takes 4, its least. Past those ends, the comeback (audience tuning comebackRate) has to move with it.
  * (user, 2026-12-19) "why? explain how this happened through game mechanics; this indicates that something is
  * probably untuned. I mean we could have issues where the scripted players are either like perfect aimbots or really,
  * really, really bad"
