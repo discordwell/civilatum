@@ -349,7 +349,7 @@ export const LEVER_TEXT = {
   // 10 careful and average new players can afford no lever on day 2, and that is their first advice).
   sooner: 'Cheapest way to publish sooner:',
   wanting: 'Cheapest way to publish sooner, once you can pay for it:',
-  short: 'It needs {need} in hand so the money lasts the day: {missing} short. Chat earns it: the last stream made {earned}.',
+  short: 'It needs {need} in hand so the money lasts the day: {missing} short. Chat earns it: the last stream earned {earned}.',
   // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
   regular: 'Fast is on: in Regular a point costs {point}×, so the same money builds more.',
   maxed: 'No lever left brings it sooner. Keep a prompt in every terminal.',
@@ -391,9 +391,11 @@ export type TurnWhen =
   | 'silent'
   | 'bigSpend'
   | 'bestDay'
+  | 'betterDay'
   | 'ended'
   | 'brokeDown'
   | 'quiet'
+  | 'quietIdle'
 
 export const TURN_LINES: Record<TurnWhen, string> = {
   died: 'The agents kept working through it. Nobody was watching.',
@@ -403,11 +405,14 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   tierUp: '{build} came out. Chat said GOTY. Chat says that a lot.',
   silent: 'Chat asked if you were okay. {fans} fans left without an answer.', // (user, 2026-12-15) silence costs fans
   bigSpend: '{spent} on tokens. The guys were very busy. Some of them were working.',
-  bestDay: 'Best day yet: {peak} at the peak.',
+  bestDay: 'Best day yet: {peak} at the peak.', // the channel at its biggest: no close ever had more fans
+  // play3: "Best day yet" on a channel climbing back, which had once been far bigger.
+  betterDay: 'Up on yesterday: {peak} at the peak.',
   ended: 'You ended it early. Chat assumes you rage quit. Chat is right.',
   // verify-day1 nit (build-screens-w3i): a broke day that lost fans read "A normal day".
   brokeDown: 'No money, no tokens. Fans drifted off. Overlock is still free.',
   quiet: 'A normal day. Chat came, chat stayed, the guys cooked.',
+  quietIdle: 'A quiet day. Chat came, chat stayed. No agent ran.', // play3: "the guys cooked" on a day none ran
 }
 
 /** The clip of the day's caption by the moment's kind (audience moments carry these kinds). Others read "Moment". */

@@ -300,7 +300,44 @@ describe('the night of a broke day that lost fans', () => {
     s.clock.endedBy = 'time'
     expect(turnLine(s)).toBe(TURN_LINES.brokeDown)
     s.money.balance = 5_000 // well off: the fans drifted for another reason
+    s.agents.today.cost = 120 // and an agent ran
     expect(turnLine(s)).toBe(TURN_LINES.quiet)
+  })
+})
+
+describe('the night of a quiet day', () => {
+  /** A day's end with nothing that defines it: no guest, no silence, no big spend, no new build. */
+  function quietNight(): GameState {
+    const s = newGame(5)
+    goLive(s)
+    playSec(s, 30)
+    dispatch(s, { type: 'clock/endStream' })
+    const a = s.audience.today
+    Object.assign(a, { openProgress: s.audience.inputs.progress, silenceFans: 0, closeFans: a.openFans + 100 })
+    s.money.balance = 5_000
+    s.clock.endedBy = 'time'
+    return s
+  }
+
+  // play3: "Chat came, chat stayed, the guys cooked" on a day no agent ran.
+  it('says no agent ran when none did', () => {
+    const s = quietNight()
+    s.agents.today.cost = 0
+    expect(turnLine(s)).toBe(TURN_LINES.quietIdle)
+    s.agents.today.cost = 120
+    expect(turnLine(s)).toBe(TURN_LINES.quiet)
+  })
+
+  // play3: "Best day yet" on a channel climbing back, which had once been far bigger.
+  it('calls it the best day only on a channel at its biggest', () => {
+    const s = quietNight()
+    s.agents.today.cost = 120
+    const a = s.audience.today
+    s.audience.yesterday = { ...a, peakViewers: a.peakViewers / 2 }
+    s.inbox.peakFans = a.closeFans * 3 // a channel once three times this size
+    expect(turnLine(s)).toBe(TURN_LINES.betterDay.replace('{peak}', fmtInt(a.peakViewers)))
+    s.inbox.peakFans = a.closeFans
+    expect(turnLine(s)).toBe(TURN_LINES.bestDay.replace('{peak}', fmtInt(a.peakViewers)))
   })
 })
 

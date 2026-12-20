@@ -4,12 +4,19 @@
 // src/streamer/ui/screens checks it). A save the game cannot read starts a new run there, and says so.
 export const STREAMER_SAVE_KEY = 'streamer/save'
 
-/** The saved run's day, or null when there is none or it cannot be read. */
+/**
+ * The day the saved run opens on, or null when there is none or it cannot be read. A save left in the old lost phase
+ * opens on the next day's bench (save.ts fromBeforeSweep), so its card says that day (play3: "Continue day 6" opened
+ * day 7).
+ */
 export function readStreamerRun(): { day: number } | null {
   try {
-    const raw = JSON.parse(localStorage.getItem(STREAMER_SAVE_KEY) ?? 'null') as { info?: { day?: unknown } } | null
+    const raw = JSON.parse(localStorage.getItem(STREAMER_SAVE_KEY) ?? 'null') as {
+      info?: { day?: unknown; phase?: unknown }
+    } | null
     const day = raw?.info?.day
-    return typeof day === 'number' && Number.isInteger(day) && day >= 1 ? { day } : null
+    if (typeof day !== 'number' || !Number.isInteger(day) || day < 1) return null
+    return { day: raw?.info?.phase === 'lost' ? day + 1 : day }
   } catch {
     return null // storage blocked, or a save that is not JSON: the game decides what to do with it
   }
