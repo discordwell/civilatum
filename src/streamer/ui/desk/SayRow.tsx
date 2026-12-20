@@ -120,14 +120,16 @@ export function SayRow({ focused }: { focused: boolean }) {
           </span>
         )}
       </span>
-      {chars > 0 && <kbd className={`sm-key${full ? ' ready' : ''}`}>{full ? '↵ say it' : '↵'}</kbd>}
-      {air > 0 && <i className="sm-say-air" style={{ width: `${Math.min(100, (air / AIR_MAX) * 100)}%` }} />}
-      {/* One thing said at a time: during a call-out the face key's word would lie over the line (the face reacts). */}
-      {shout && called === null && (
-        <b key={shout.n} className={`sm-say-shout ${shout.mood}`}>
+      {/* The face key's word takes the Enter key's place for a moment, in the row's flow, so it lies over no typed
+          word (play3). One thing said at a time: during a call-out the face reacts and the row says the call-out. */}
+      {shout && called === null ? (
+        <b key={shout.n} className={`sm-say-shout ${shout.mood}`} data-say-shout>
           {shout.word}
         </b>
+      ) : (
+        chars > 0 && <kbd className={`sm-key${full ? ' ready' : ''}`}>{full ? '↵ say it' : '↵'}</kbd>
       )}
+      {air > 0 && <i className="sm-say-air" style={{ width: `${Math.min(100, (air / AIR_MAX) * 100)}%` }} />}
     </div>
   )
 }

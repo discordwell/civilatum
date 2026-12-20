@@ -3,13 +3,15 @@
 // a game on stream but only focuses chat, a terminal or the inbox, and nothing on screen said how those go on air or
 // come off). The words come from the key router itself, so they say what the key does, never a copy of the rule.
 import { useLayoutEffect, useRef, useState } from 'react'
-import { onAir } from '../../sim/systems/desk'
+import type { CSSProperties } from 'react'
+import { onAir, rectPx } from '../../sim/systems/desk'
 import { applyDeskAction } from '../../sim/systems/desk/layout'
 import type { DeskAction, DeskState, PaneId, Source } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { shellKey, typingIn } from '../keys'
 import type { KeyPress } from '../keys'
 import { PANE_KEY, paneTitle } from '../panes'
+import { faceBox } from './geometry'
 import './airhint.css'
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
@@ -88,6 +90,22 @@ export function zoneToMeet(s: GameState, pane: PaneId, source: Source, share: nu
   return taken >= share ? arrow : '↵'
 }
 
+/** The hint's right inset in the frame's outline (airhint.css): 18 px. */
+const RIGHT = 18
+
+/**
+ * Where the hint sits on the frame's top edge: at its right, or left of the facecam where the cam is up there (play3:
+ * the hint lay over the facecam's title bar), its words given the room that leaves beside the LIVE tag.
+ */
+function besideCam(s: GameState): CSSProperties | undefined {
+  const cam = faceBox(s.desk)
+  const F = rectPx(s.desk.frame)
+  const outRight = F.x + F.width + 4
+  if (!cam || cam.y > F.y + 30 || cam.x + cam.width < outRight - RIGHT - 4) return undefined
+  const right = outRight - cam.x + 8
+  return { right, maxWidth: `calc(100% - ${182 + right}px)` }
+}
+
 export function AirHint({ s }: { s: GameState }) {
   const live = s.clock.phase === 'live'
   const keys = live ? airKeys(s) : []
@@ -108,7 +126,7 @@ export function AirHint({ s }: { s: GameState }) {
   const arrows = half !== null && tight !== said
   if (keys.length === 0 && !arrows) return null
   return (
-    <span className="sm-air-hint" ref={ref} data-air-hint>
+    <span className="sm-air-hint" ref={ref} style={besideCam(s)} data-air-hint>
       {keys.map(({ key, words }) => (
         <span key={key} className="k">
           <kbd className="sm-key">{`${ALT}${key}`}</kbd>

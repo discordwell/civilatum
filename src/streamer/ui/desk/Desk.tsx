@@ -128,6 +128,7 @@ export function Desk() {
   const [menu, setMenu] = useState<{ win: number; at: Point } | null>(null)
   // The guest's call in the strip along the frame's bottom edge, as tall as CallLayer last drew it (0: not drawn yet).
   const [stripPx, setStripPx] = useState(0)
+  const [listPx, setListPx] = useState(0) // the bottom-edge tags' open list (CallLayer useListPx)
   const dragRef = useRef(drag)
   dragRef.current = drag
 
@@ -274,7 +275,7 @@ export function Desk() {
   // While tags sit on the frame's bottom edge, and the guest's call in a strip above them, the windows on air along
   // that edge end above them both, so neither lies over a footer, a prompt or a terminal's log.
   const live = s.clock.phase === 'live'
-  const tagsPx = live && edgeTagsShown(s) ? TAGS_PX : 0
+  const tagsPx = live && edgeTagsShown(s) ? TAGS_PX + listPx : 0
   const callPx = live && callInStrip(s) ? Math.max(stripPx, CALL_PX.strip) + 16 : 0
   const liftOf = (w: DeskWindow): number =>
     w.rect.r + w.rect.h === d.frame.r + d.frame.h && (air.panes[w.active] ?? 0) > 0 ? tagsPx + callPx : 0
@@ -312,7 +313,7 @@ export function Desk() {
         onGripDown={frameDown('size')}
       />
       <KeysHint s={s} />
-      <CallLayer s={s} onStrip={setStripPx} />
+      <CallLayer s={s} onStrip={setStripPx} onList={setListPx} />
       <Toasts s={s} />
       {menu && menuWin && <WindowMenu at={menu.at} w={menuWin} onClose={() => setMenu(null)} />}
     </div>

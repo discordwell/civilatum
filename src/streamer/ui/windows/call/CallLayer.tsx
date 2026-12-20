@@ -185,7 +185,7 @@ export const edgeTagsShown = (s: GameState): boolean => s.inbox.deals.length > 0
  * read being talked keeps its own tag out of the fold, whole, as the guest's email does (play3: "Read the ad" folded
  * the row to "1 deal · Guest 31%", the read and its clock gone), and a deal just settled says so for a moment.
  */
-function EdgeTags({ s }: { s: GameState }) {
+function EdgeTags({ s, onList }: { s: GameState; onList?: (px: number) => void }) {
   const g = s.guests
   const tags: ReactElement[] = []
   const reading = s.inbox.deals.find((d) => d.kind === 'adRead' && d.reading)
@@ -229,21 +229,41 @@ function EdgeTags({ s }: { s: GameState }) {
     )
   }
   const fold = useFold(`${s.desk.frame.w}|${read ? 'read,' : ''}${done ? 'done,' : ''}${tags.map((t) => t.key).join(',')}`)
+  const list = useListPx(fold.folded && fold.open, onList)
   if (tags.length === 0 && !invite && !read && !done) return null
   // One row (call.css): the windows on air along this edge end above one row only.
   return (
     <div className="sm-edge-tags" ref={fold.ref}>
       {read}
       {done}
-      {tags.length > 0 && (fold.folded ? <FoldTag s={s} deals={others} open={fold.open} onClick={fold.toggle} /> : tags)}
+      {tags.length > 0 && (fold.folded ? <FoldTag s={s} deals={others} count={tags.length} short={!!read} open={fold.open} onClick={fold.toggle} /> : tags)}
       {invite}
       {fold.folded && fold.open && (
-        <div className="sm-edge-tags-list" style={{ width: rectPx(s.desk.frame).width - 36 }} data-tags-list>
+        <div className="sm-edge-tags-list" ref={list} style={{ width: rectPx(s.desk.frame).width - 36 }} data-tags-list>
           {tags}
         </div>
       )}
     </div>
   )
+}
+
+/**
+ * The open list's height above the row as drawn, in stage pixels, reported to the desk (`onList`): the windows on air
+ * along the frame's bottom edge end above it while it is open (play3: the open list lay over claude 1's prompt line
+ * and its Working and Shout row). 0 while it is closed.
+ */
+function useListPx(open: boolean, onList?: (px: number) => void) {
+  const scale = useStageScale()
+  const ref = useRef<HTMLDivElement>(null)
+  const was = useRef(0)
+  useLayoutEffect(() => {
+    const px = open && ref.current ? Math.ceil(ref.current.getBoundingClientRect().height / scale) + 6 : 0
+    if (px === was.current) return
+    was.current = px
+    onList?.(px)
+  })
+  useEffect(() => () => onList?.(0), [])
+  return ref
 }
 
 /** Any text in the row cut short: a tag, or words in it, narrower than what they hold. */
@@ -291,9 +311,10 @@ function useFold(key: string) {
 
 /**
  * The folded row: how many deals, the soonest clock among them, and the guest meter, as one tag that opens the list of
- * them. It glows while an ad read waits for its button, which is in the list.
+ * them (`short`: only how many, `count`). It glows while an ad read waits for its button, which is in the list.
  */
-function FoldTag({ s, deals, open, onClick }: { s: GameState; deals: Deal[]; open: boolean; onClick: () => void }) {
+function FoldTag(p: { s: GameState; deals: Deal[]; count: number; short: boolean; open: boolean; onClick: () => void }) {
+  const { s, deals, open, onClick } = p
   const now = s.clock.sec
   const clocks = deals.flatMap((d) =>
     d.kind === 'adRead' && !d.reading ? [d.due - now] : d.kind === 'onAir' && d.run === 0 ? [d.startBy - now] : [],
@@ -312,7 +333,8 @@ function FoldTag({ s, deals, open, onClick }: { s: GameState; deals: Deal[]; ope
       aria-expanded={open}
       data-tags-fold
     >
-      <span>{parts.join(' · ')}</span>
+      {/* Beside an ad read being talked, whose tag keeps its width, it is only how many more there are. */}
+      <span title={p.short ? parts.join(' · ') : undefined}>{p.short ? `+${p.count}` : parts.join(' · ')}</span>
       <i className="chev" aria-hidden="true" />
     </button>
   )
@@ -352,7 +374,8 @@ function useDrawn(onCall: boolean): Drawn {
   return drawn
 }
 
-export function CallLayer({ s, onStrip }: { s: GameState; onStrip?: (px: number) => void }) {
+export function CallLayer(p: { s: GameState; onStrip?: (px: number) => void; onList?: (px: number) => void }) {
+  const { s, onStrip } = p
   useMailToasts()
   const alerts = useStreamAlerts()
   const f = rectPx(s.desk.frame)
@@ -400,7 +423,7 @@ export function CallLayer({ s, onStrip }: { s: GameState; onStrip?: (px: number)
           <StreamAlerts alerts={alerts} />
         </div>
       )}
-      <EdgeTags s={s} />
+      <EdgeTags s={s} onList={p.onList} />
       <InviteCard s={s} frame={f} />
     </div>
   )
