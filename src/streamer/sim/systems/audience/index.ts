@@ -354,13 +354,15 @@ export function wantedOnAir(s: GameState, src: Source): number {
 
 /**
  * The keys are on a short trip of the hands: in chat (an ask, a Say line, a name) or the inbox (a mail read), or in a
- * terminal with a prompt key in the last AUDIENCE.tripKeySec (a prompt or a steer typed). Keys that sit in a terminal
- * typing nothing are not on one: there the agents work, not the hands.
+ * terminal with a prompt key in the last AUDIENCE.tripKeySec (a prompt or a steer typed, with a person's pauses), or as
+ * long since the hands left Overlock (the prompt read before the first key; Gacha Gamblor's machine running down covers
+ * its first seconds). Keys that sit in a terminal typing nothing are not on one: there the agents work, not the hands.
  */
 export function onTrip(s: GameState): boolean {
   const f = s.desk.focus
   if (f === 'chat' || f === 'inbox') return true
-  return f.startsWith('term:') && s.clock.sec - s.agents.lastKeyAt <= T.tripKeySec
+  const since = Math.max(s.agents.lastKeyAt, s.overlock.awayFrom ?? -Infinity)
+  return f.startsWith('term:') && s.clock.sec - since <= T.tripKeySec
 }
 
 /**

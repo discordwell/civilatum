@@ -15,8 +15,11 @@ import { interestWhy } from './why'
 import { whySaid } from '../../../ui/live/WhyLine'
 
 type Game = 'gacha' | 'overlock'
-/** Where the hands go: a prompt typed (7 keys a second, sent when full, the next one typed), chat, or nowhere. */
-type Trip = 'prompt' | 'ask' | 'still'
+/**
+ * Where the hands go: a prompt typed (7 keys a second, sent when full, the next one typed), the same typed as a person
+ * does (1.5 s reading it first, 4 s typing, 4 s reading it back, then typing on), chat, or nowhere.
+ */
+type Trip = 'prompt' | 'human' | 'ask' | 'still'
 
 /** A keys player's hands on `game`: a ball a second or the practised hand's match, T every 3 s, = at each moment. */
 function playing(s: GameState, game: Game, ol: OverlockHands, seen: Set<number>): void {
@@ -67,13 +70,16 @@ function away(seed: number, game: Game, trip: Trip, sec: number, at?: number): A
   if (at !== undefined) s.audience.interest = at
   const open = s.audience.interest
   const term = s.agents.terminals[0]!
-  if (trip === 'prompt') dispatch(s, { type: 'desk/focus', pane: `term:${term.id}` })
+  if (trip === 'prompt' || trip === 'human') dispatch(s, { type: 'desk/focus', pane: `term:${term.id}` })
   if (trip === 'ask') dispatch(s, { type: 'desk/focus', pane: 'chat' })
   const out: Away = { open, end: open, kinds: [], words: [], paused: [] }
   let key = 0
+  const from = s.clock.sec
+  const typing = (t: number): boolean => trip === 'prompt' || (trip === 'human' && ((t >= 1.5 && t < 5.5) || t >= 9.5))
   for (const until = s.clock.sec + sec; s.clock.sec < until - TICK_SEC / 2; ) {
     if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC, trip === 'still' ? 'still' : 'away')) dispatch(s, a)
-    if (trip === 'prompt' && s.clock.sec >= key) {
+    if (typing(s.clock.sec - from) && s.clock.sec >= key) {
+
       key = s.clock.sec + 1 / 7
       const p = term.prompt
       dispatch(s, p.at >= p.text.length ? { type: 'agents/send', term: term.id } : { type: 'agents/mash', term: term.id, keys: 1 })
@@ -127,6 +133,20 @@ describe('a game left on stream while the hands are on a short trip', () => {
         // The grace runs out: from then the game is left, as it always was.
         expect(a.paused.slice(-Math.round(5 / TICK_SEC)).some((p) => p), `seed ${seed} ${game}`).toBe(false)
         expect(a.kinds.slice(-Math.round(2 / TICK_SEC)), `seed ${seed} ${game}`).toContain('idle')
+      }
+    }
+  })
+
+  // verify-busy-w3l-r1: a key every 3 s or less kept the trip, so a person reading the prompt before typing or reading
+  // back what he typed broke the pause each time: the line read idle and Overlock's practised hand fell 46.8 -> 30.3.
+  it("holds through a person's pauses inside a prompt as through steady typing", () => {
+    for (const seed of [1, 2, 6]) {
+      for (const game of ['gacha', 'overlock'] as const) {
+        const human = away(seed, game, 'human', 12)
+        const steady = away(seed, game, 'prompt', 12)
+        expect(human.kinds, `seed ${seed} ${game}`).not.toContain('idle')
+        if (game === 'overlock') expect(human.paused.every((p) => p), `seed ${seed} ${game}`).toBe(true)
+        expect(human.end, `seed ${seed} ${game}`).toBeGreaterThan(steady.end - 1.5)
       }
     }
   })

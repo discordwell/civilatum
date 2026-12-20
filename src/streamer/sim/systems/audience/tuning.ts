@@ -103,8 +103,12 @@ export const AUDIENCE = {
   pausedShare: 0.8,
   /** What a game was worth played follows its worth with this lag, for its pause (index.ts notePlay). */
   playedTau: 10,
-  /** A prompt key this recent means the keys in a terminal are typing: a trip, not sitting there (index.ts onTrip). */
-  tripKeySec: 3,
+  /**
+   * A prompt key this recent, or the hands off Overlock this recently, means the keys in a terminal are on a trip, not
+   * sitting there (index.ts onTrip). 6 s holds a person's pauses inside a prompt (verify-busy-w3l-r1: 1.5 s reading it
+   * first, 4 s reading back what he typed, a key every 3.5 s), where 3 s let each pause read as the game left.
+   */
+  tripKeySec: 6,
   overlockWearSec: 180,
   overlockFloor: 0.35,
   overlockRecoverPerSec: 1 / 120,
