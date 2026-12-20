@@ -25,6 +25,8 @@ import { writeFileSync } from 'node:fs'
 import { PROFILES, makeBot, playDay } from '../../src/streamer/sim/bot'
 import type { BotProfile } from '../../src/streamer/sim/bot'
 import { createGame } from '../../src/streamer/sim/core'
+import { FIXTURES, fixtureState } from '../../src/streamer/sim/fixtures'
+import type { FixtureName } from '../../src/streamer/sim/fixtures'
 import type { GameState } from '../../src/streamer/sim/types'
 import { dayAverages } from '../../src/streamer/sim/systems/audience'
 import { clockLabel, paceOf } from '../../src/streamer/sim/systems/clock'
@@ -44,6 +46,12 @@ const capDays = Number(process.argv[4] ?? 60)
 const detail = process.argv[5] ?? 'first'
 
 const ALL = PROFILES as Record<string, BotProfile>
+/**
+ * $SEASON_FROM: a fixture each run starts from in place of a new game (sim/fixtures.ts), for example `floored`, the
+ * channel dead streams took to the floor with $0 on its next bench: a run driven broke by the game's own rules.
+ */
+const FROM = process.env.SEASON_FROM as FixtureName | undefined
+if (FROM && !FIXTURES.includes(FROM)) throw new Error(`no fixture ${FROM}: ${FIXTURES.join(', ')}`)
 /** A day on which money held the build back this much of the stream counts as one money bound. */
 const BOUND_SHARE = 0.25
 
@@ -148,7 +156,7 @@ function play(name: string, seed: number): Run {
   if (!given) throw new Error(`no profile ${name}: ${Object.keys(ALL).join(', ')}`)
   // A run has mail to answer: a profile that talks and was given no policy reads it and takes every guest.
   const profile: BotProfile = given.mail || given.talk <= 0 ? given : { ...given, mail: 'answer' }
-  const s = createGame(seed)
+  const s = FROM ? fixtureState(FROM, seed) : createGame(seed)
   const bot = makeBot(profile, seed)
   const run: Run = { profile: name, seed, result: 'playing', pace: '', day: 0, at: '', money: 0, fans: 0, peakViewers: 0, tokens: 0, earned: 0, mail: 0, bought: [], guests: [], bound: [0, 0], waited: 0, refused: 0, waitDays: 0, left: 0, leftBuilt: 0, atBuilt: -1, tail: 0, olLive: 0, olIncome: 0, ended: {}, days: [] }
   let had = owned(s)

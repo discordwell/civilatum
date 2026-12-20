@@ -718,6 +718,13 @@ function homePress(s: GameState, bot: Bot, p: PersonState): Task | null {
   const prof = bot.profile
   const keys = keysPlayer(bot)
   const home = homePane(p)
+  // Overlock at home: the keys go back to it (Alt+3) once a task has taken them, as a spin's pane brings them back to
+  // Gacha Gamblor; hands.mjs pressed the home key after every task (its step 9). Regression (verify-person-w3m-r3):
+  // Overlock has no step of its own (T needs the keys there already, = and - work from any window), so after the go-live
+  // mail, a refused prompt's Enter or a shout-out the keys stayed away, Overlock idled on stream and a broke person's
+  // stream died: from the floor, seed 4502, dead at 46 s with Overlock played 0 s.
+  if (home === 'overlock' && s.desk.focus !== 'overlock')
+    return { kind: 'press', steps: [{ sec: PERSON.switchSec, acts: [switchTo('overlock')] }], thought: false, eyes: false }
   const opts: { at: number; step: Step; then: () => void }[] = []
   const press = (acts: Action[], pane?: PaneId): Step => ({ sec: PERSON.pressSec, acts, pane })
   if (keys && prof.swingEverySec && p.swingBack > 0)

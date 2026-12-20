@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
 import { createGame } from './core'
-import { PERSON } from './person'
+import { fixtureState } from './fixtures'
+import { PERSON, personTask } from './person'
 import { onCall } from './systems/guests'
 import { handsOnGame } from './systems/senses'
 import type { PaneId } from './systems/desk/types'
@@ -23,17 +24,20 @@ interface Sent {
   steer: boolean // an agents action on a terminal whose prompt is a steer
 }
 
+/** playDay's `sent`: each action into `day`, with where the keys were as it went. */
+const record = (day: Sent[]) => (x: GameState, a: Action): void => {
+  const term = 'term' in a ? x.agents.terminals.find((t) => t.id === a.term) : undefined
+  const steer = term?.prompt.kind === 'steer'
+  day.push({ t: x.clock.sec, a, focus: x.desk.focus, game: handsOnGame(x) !== null, call: onCall(x), steer })
+}
+
 function play(profile: BotProfile, seed: number, days: number): Sent[][] {
   const s = createGame(seed)
   const bot = makeBot(profile, seed)
   const out: Sent[][] = []
   for (let d = 0; d < days; d++) {
     const day: Sent[] = []
-    playDay(s, bot, undefined, (x: GameState, a: Action) => {
-      const term = 'term' in a ? x.agents.terminals.find((t) => t.id === a.term) : undefined
-      const steer = term?.prompt.kind === 'steer'
-      day.push({ t: x.clock.sec, a, focus: x.desk.focus, game: handsOnGame(x) !== null, call: onCall(x), steer })
-    })
+    playDay(s, bot, undefined, record(day))
     out.push(day)
     if (s.clock.phase === 'won') break
   }
@@ -202,8 +206,43 @@ describe('a person has one pair of hands', () => {
   // Regression (verify-person-w3m-r2): PERSON.promptGapSec was credited to hands.mjs, but the person timed the gap from
   // the Enter (3 to 7 s after it, so never straight on to the next terminal); hands.mjs times it from the prompt's start.
   it("times the gap between prompts from the last one's start, as hands.mjs did", () => {
-    // 9, 12 and 6 on seeds 11, 12 and 13 (0 on each with the gap from the Enter).
-    for (const seed of [11, 12, 13]) expect(straight(play(PROFILES.person, seed, 4)), `seed ${seed}`).toBeGreaterThan(0)
+    // 5, 10 and 8 on seeds 11, 12 and 13 (9, 10 and 8 before build-personfix-w3o, whose way back to Overlock moved a
+    // broke day of seed 11); with the gap from the Enter, 1, 0 and 0 (notes/build-personfix-w3o/straight.ts).
+    for (const seed of [11, 12, 13]) expect(straight(play(PROFILES.person, seed, 4)), `seed ${seed}`).toBeGreaterThanOrEqual(3)
+  })
+
+  // Regression (verify-person-w3m-r3): broke, the person's home is Overlock, and nothing brought the keys back to it
+  // once a task took them (the go-live mail, a refused prompt's Enter, a shout-out): its hands rested with the keys in
+  // chat, the inbox or a terminal while Overlock idled on stream, and chat left. From the floor on cf53a015, seeds
+  // 4501-4503 over three days, they rested off Overlock on day 12 of every seed (2 to 26 s for person, 4 to 32 s for
+  // personMic; 85 s on personMic's 4502 day 13), and seed 4502 had two of person's streams and one of personMic's end
+  // dead with Overlock filling the frame. (user, 2026-12-19) "you do have to play deadwatch to build up a critical
+  // audience again. but you can do that"
+  it('broke, it plays the Overlock it puts on stream: from the floor, no stream dies of an idle Overlock', () => {
+    for (const name of ['person', 'personMic'] as const) {
+      for (const seed of [4501, 4502, 4503]) {
+        const s = fixtureState('floored', seed)
+        const bot = makeBot(PROFILES[name], seed)
+        for (let d = 0; d < 3; d++) {
+          let away = 0 // seconds with Overlock filling the frame, the keys elsewhere and the hands free
+          let overlock = 0
+          const sent: Sent[] = []
+          const log = playDay(
+            s,
+            bot,
+            (x) => {
+              overlock = x.audience.share.overlock
+              if (overlock > PERSON.homeUpShare && x.desk.focus !== 'overlock' && personTask(bot) === null) away += TICK_SEC
+            },
+            record(sent),
+          )
+          const day = `${name} ${seed}: day ${log.day}`
+          expect(away, `${day}: free hands off Overlock`).toBe(0)
+          expect(log.endedBy === 'dead' && overlock > PERSON.homeUpShare, `${day} dead on Overlock`).toBe(false)
+          expect(problems([sent]), day).toEqual([]) // the way back is one pair of hands too
+        }
+      }
+    }
   })
 
   it('the check finds a second pair of hands', () => {
