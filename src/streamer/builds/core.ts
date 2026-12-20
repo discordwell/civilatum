@@ -90,6 +90,23 @@ export function showedFeatures(s: DriveState): Set<FeatureId> {
 }
 
 /**
+ * What the goal stamps, as the drive stands now: the features it kept (none of whose bugs had shown when it was
+ * reached) that are stampable, less any whose bug the player filed after it (filed, a bug is known, and a feature with
+ * a known bug carries no stamp). Empty before the goal. The simulation files the report by the same rule, so the
+ * clock's "Stamps kept" is true of it (verify-playtest-w3k-r1: it said so over a build whose one open feature was 37%
+ * built, and the test stamped nothing).
+ */
+export function goalStamps(s: DriveState): FeatureId[] {
+  const filed = new Set(s.found.map((b) => BUGS[b].feature))
+  return (s.kept ?? []).filter((f) => s.stampable.includes(f) && !filed.has(f))
+}
+
+/** Tell the drive what a clean goal stamps now: of `features`, those this build has. */
+export function setStampable(s: DriveState, features: readonly FeatureId[]): void {
+  s.stampable = configOf(s).features.filter((f) => features.includes(f))
+}
+
+/**
  * A reached goal is safe: its stamps are fixed the moment it is reached, so driving on to find bugs can only add to
  * what the test files (play3-season: nothing said a reached goal was safe, and a cleared Flip Lot ran on to its cap).
  */

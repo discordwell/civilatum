@@ -568,6 +568,13 @@ export interface DriveState {
   /** The features the goal stamped, fixed when it was reached: a bug that shows after it takes no stamp away. */
   kept: FeatureId[] | null
   /**
+   * The build's features a clean goal stamps now, by the simulation's rule (complete, unstamped, nothing filed on them):
+   * the Roblox window keeps it up to date while the drive runs (BuildView stampable). Every feature of the build when
+   * no project stands behind the drive (the builds page). The clock's words at the goal are true of it (core
+   * goalStamps).
+   */
+  stampable: FeatureId[]
+  /**
    * The drive will end itself on this tick: 'goal', the goal reached with nothing left to find; 'held', a bug already
    * filed holds the car for good (`bug`). Null while it runs on.
    */
@@ -583,6 +590,8 @@ export interface PlaytestInput {
   bugs: readonly BugId[]
   /** Those already filed (known): with every other one found too, the drive ends itself after its goal. */
   known?: readonly BugId[]
+  /** What a clean goal stamps now (DriveState stampable); left out, every feature of the build. */
+  stampable?: readonly FeatureId[]
 }
 
 /** What a playtest hands the simulation when it ends. */
@@ -598,7 +607,10 @@ export interface PlaytestReport {
   goalReached: boolean
   /** Seconds of driving when it reached its goal. */
   goalSec: number | null
-  /** Features this playtest stamps: the goal was met and none of the feature's bugs showed before it. */
+  /**
+   * Features this playtest stamps (core goalStamps): the goal was met, none of the feature's bugs showed before it or
+   * was filed after it, and the feature was stampable.
+   */
   stamped: FeatureId[]
   /** How far it got: metres from home on the highway, as its HUD counts them, and metres driven elsewhere. */
   distance: number

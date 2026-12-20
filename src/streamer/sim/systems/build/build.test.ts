@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { BUGS, FEATURES, botPlaytest } from '../../../builds'
-import type { BugId, PlaytestReport } from '../../../builds'
+import { BUGS, FEATURES, FEATURE_IDS, botInput, botPlaytest, playtestReport, startPlaytest, step } from '../../../builds'
+import type { BugId, FeatureId, PlaytestReport } from '../../../builds'
+import { testClock } from '../../../builds/hudText'
+import { afterPacking } from '../../../builds/testkit'
 import { act, goLive, newGame, playSec } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
 import { drainOutbox } from '../../core'
@@ -16,6 +18,7 @@ import {
   fixKnown,
   landPoints,
   openFeatures,
+  playtestInput,
   publishable,
   setBugs,
   stamp,
@@ -247,6 +250,58 @@ describe('a playtest', () => {
     expect(s.build.bugs.hornStuck).toBe('known')
     expect(s.build.features.car.stamped).toBe(false)
     expect(s.build.lastTest).toMatchObject({ ended: 'stream', goalReached: false, stamped: [], found: ['hornStuck'] })
+  })
+})
+
+// verify-playtest-w3k-r1: the clock said "Stamps kept" at the goal of a build whose one open feature was 37% built,
+// and the test stamped nothing. The drive is started as the Roblox window starts it (playtestInput), so its words at
+// the goal are of what the sim's report will stamp.
+describe('the playtest clock at the goal', () => {
+  /** Drive the playtest the sim starts with the builds' bot, as the window would; the clock's words at the goal. */
+  function atGoal(s: GameState): { said: string | null; stamped: string[] } {
+    goLive(s)
+    act(s, { type: 'build/playtest' })
+    const d = startPlaytest(playtestInput(s, s.build.playtest!))
+    const go = afterPacking(botInput)
+    let said: string | null = null
+    for (let i = 0; i < 60 * 240 && d.phase !== 'over'; i++) {
+      step(d, go(d))
+      if (said === null && d.phase === 'drive' && d.goalReached) said = testClock(d).small.replace(/\. .*$/, '')
+    }
+    act(s, { type: 'build/report', report: playtestReport(d) })
+    return { said, stamped: s.build.lastTest!.stamped }
+  }
+
+  /** A build every earlier feature of which is stamped, with `from` short of `n` points (moved on to `to`). */
+  function partly(points: number, from: FeatureId, to: FeatureId, n: number, stamped: number): GameState {
+    const s = newGame()
+    buildTo(s, points)
+    s.build.features[from].done -= n
+    s.build.features[to].done += n
+    stamp(s, FEATURE_IDS.slice(0, stamped))
+    return s
+  }
+
+  it('says nothing is to stamp on a build whose open feature is still being built, and nothing stamps', () => {
+    // Last Exit (beta) with Damage 37% built, every other feature stamped; Flip Lot with Air Tricks 62% built.
+    for (const s of [partly(7000, 'damage', 'weather', 500, 10), partly(2500, 'tricks', 'family', 300, 4)]) {
+      expect(atGoal(s)).toEqual({ said: 'Nothing to stamp', stamped: [] })
+    }
+  })
+
+  it('says a bug showed when the only feature to stamp showed one before the goal, and nothing stamps', () => {
+    const s = newGame()
+    buildTo(s, 2500)
+    stamp(s, FEATURE_IDS.slice(0, 4)) // only Air Tricks is left
+    setBugs(s, ['spinForever', 'gravityQuits', 'everythingKickflip'], 'hidden')
+    expect(atGoal(s)).toEqual({ said: 'A bug showed: no stamp', stamped: [] })
+  })
+
+  it('says the stamps are kept exactly when the report stamps something', () => {
+    const s = newGame()
+    buildTo(s, 2500)
+    stamp(s, FEATURE_IDS.slice(0, 3))
+    expect(atGoal(s)).toEqual({ said: 'Stamps kept', stamped: ['ramps', 'tricks'] })
   })
 })
 

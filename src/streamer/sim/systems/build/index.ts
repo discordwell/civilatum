@@ -2,7 +2,7 @@
 // cannot, and publishing. Agents reach it only through the functions exported below; the Roblox window's view starts
 // the driving engine from `build.playtest` and reports back through actions, so a bot can play every part of it.
 import { BUGS, BUG_IDS, FEATURES, FEATURE_IDS, TIERS, bugsThatCanShow, buildOfTier, tierAt } from '../../../builds'
-import type { BugId, Department, FeatureId, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
+import type { BugId, Department, FeatureId, Moment as DriveMoment, PlaytestInput, PlaytestReport, Tier } from '../../../builds'
 import { chance, pick, randInt } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
@@ -403,6 +403,22 @@ function itsBack(s: GameState, bug: BugId): void {
   openMoment(s, { kind: 'itsBack', valence: -1, size: 3, source: 'roblox' })
 }
 
+/**
+ * The features of a build a clean goal stamps now: complete, not stamped yet, nothing filed (known) on them. The rule
+ * fileReport stamps by; the Roblox window hands it to the drive while it runs (playtestInput, BuildView stampable), so
+ * the clock's words at the goal are true of what the report will stamp.
+ */
+export function stampable(s: GameState, tier: Tier): FeatureId[] {
+  return buildOfTier(tier).features.filter(
+    (f) => complete(s, f) && bugsOf(s, f, 'known').length === 0 && !s.build.features[f].stamped,
+  )
+}
+
+/** What the Roblox window starts the drive of a playtest with: its build, seed and bugs, and what a goal stamps now. */
+export function playtestInput(s: GameState, pt: Playtest): PlaytestInput {
+  return { tier: pt.tier, seed: pt.seed, bugs: pt.bugs, known: pt.known, stampable: stampable(s, pt.tier) }
+}
+
 /** The report Esc would hand in now, from what the playtest's moments have told the sim. */
 function cutShort(pt: Playtest): PlaytestReport {
   const cfg = buildOfTier(pt.tier)
@@ -438,9 +454,8 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
   file(s, found)
   for (const x of showed) if (!x.found) b.features[BUGS[x.id].feature].riskEst += BUILD.seenRisk
   // A stamp: the build's goal reached with nothing of the feature showing, the feature at 100%, nothing known on it.
-  const inBuild = buildOfTier(pt.tier).features
-  const clean = (f: FeatureId) => complete(s, f) && bugsOf(s, f, 'known').length === 0 && !b.features[f].stamped
-  const stamped = r.stamped.filter((f) => inBuild.includes(f) && clean(f))
+  const clean = stampable(s, pt.tier)
+  const stamped = r.stamped.filter((f) => clean.includes(f))
   for (const f of stamped) {
     const x = b.features[f]
     x.stamped = true

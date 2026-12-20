@@ -172,6 +172,7 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
     goalReached: false,
     goalAt: null,
     kept: null,
+    stampable: [...cfg.features],
     closing: null,
     endReason: null,
   }

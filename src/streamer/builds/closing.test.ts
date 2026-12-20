@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botInput } from './bot'
-import { glimpse } from './core'
+import { glimpse, goalStamps } from './core'
 import { step } from './engine'
 import { testClock } from './hudText'
 import { playtestReport, reportBug, startPlaytest } from './playtest'
@@ -70,6 +70,19 @@ describe('a reached goal with nothing left to find', () => {
 })
 
 describe('a reached goal is safe', () => {
+  // verify-playtest-w3k-r1: the clock said "Stamps kept" where nothing would stamp.
+  it('keeps only stampable features, and a bug filed after the goal takes its feature out', () => {
+    const s = startPlaytest({ tier: 3, seed: 7, bugs: [], stampable: ['ramps', 'tricks'] })
+    for (let i = 0; i < 60 * 120 && !s.goalReached; i++) step(s, botInput(s))
+    expect(goalStamps(s)).toEqual(['ramps', 'tricks'])
+    expect(testClock(s).small).toMatch(/^Stamps kept\./)
+    s.found.push('spinForever', 'bounceDoubles') // an Air Tricks bug and a Ramps bug, filed after the goal
+    expect(goalStamps(s)).toEqual([])
+    expect(testClock(s).small).toMatch(/^A bug showed: no stamp\./)
+    s.stampable = []
+    expect(testClock(s).small).toMatch(/^Nothing to stamp\./)
+  })
+
   // A bug that first shows after the goal used to take the stamp of its feature away when the drive ended.
   it('a bug that shows after the goal takes no stamp away', () => {
     // The horn sticks only once the goal is reached: switched on then, and on screen at once.

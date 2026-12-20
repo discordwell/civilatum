@@ -8,7 +8,16 @@ import { BUGS, FEATURES, TIERS, buildOfTier, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import type { FeatureId, Tier } from '../../../builds'
-import { TOTAL_POINTS, bugsOf, complete, publishable, stillNeed, unstamped } from '../../../sim/systems/build'
+import {
+  TOTAL_POINTS,
+  bugsOf,
+  complete,
+  playtestInput,
+  publishable,
+  stampable,
+  stillNeed,
+  unstamped,
+} from '../../../sim/systems/build'
 import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
@@ -86,10 +95,13 @@ export const playtestHasKeys = (s: GameState, focused: boolean): boolean => focu
  * game instead of moving to the next window. While the stream is paused the drive stands still. After a reload it goes
  * on from the tick the page left, which the save kept.
  */
-function Play(p: { pt: Playtest; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null }) {
+function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null }) {
   const { pt, focused, keys, paused, cover } = p
   const view = useRef<BuildViewHandle>(null)
-  const input = useMemo(() => ({ tier: pt.tier, seed: pt.seed, bugs: pt.bugs, known: pt.known }), [pt.tier, pt.seed, pt.bugs, pt.known])
+  const input = useMemo(() => playtestInput(getState(), pt), [pt.tier, pt.seed, pt.bugs, pt.known])
+  // The same list while it says the same, so the drive is told only of a change.
+  const stampsKey = p.stamps.join(',')
+  const stamps = useMemo(() => p.stamps, [stampsKey])
   const [from] = useState(() => {
     const drive = resumedFrom()?.drive
     return drive?.seed === pt.seed ? { drive, sent: pt.moments } : null
@@ -141,6 +153,7 @@ function Play(p: { pt: Playtest; focused: boolean; keys: boolean; paused: boolea
       <BuildView
         ref={view}
         input={input}
+        stampable={stamps}
         keys={keys}
         paused={paused}
         from={from}
@@ -372,6 +385,7 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
         <Play
           key={pt.seed}
           pt={pt}
+          stamps={stampable(s, pt.tier)}
           focused={focused}
           keys={playtestHasKeys(s, focused)}
           paused={s.clock.paused}

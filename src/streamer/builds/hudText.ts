@@ -1,4 +1,4 @@
-import { DT, PAUSE_SLACK, configOf, driveTime, on, ticksDriven } from './core'
+import { DT, PAUSE_SLACK, configOf, driveTime, goalStamps, on, ticksDriven } from './core'
 import type { BugId, BuildId, DriveState, GoalProgress, Toast } from './types'
 
 // The words a build's HUD shows, as pure functions, so a bug in the HUD (timerHours) is a change you can test, and the
@@ -189,7 +189,7 @@ export function testClock(s: DriveState): { big: string; small: string; low: boo
   const ends = c ? `Ends in ${Math.max(1, Math.ceil((c.tick - s.tick) * DT - 1e-6))} s` : ''
   if (c?.why === 'held') return { big: 'Test done', small: `A filed bug holds the car. ${ends}`, low: false }
   if (s.goalReached) {
-    const kept = s.kept && s.kept.length > 0 ? 'Stamps kept' : 'A bug showed: no stamp'
+    const kept = goalStamps(s).length > 0 ? 'Stamps kept' : s.stampable.length === 0 ? 'Nothing to stamp' : 'A bug showed: no stamp'
     return { big: 'Goal reached', small: `${kept}. ${c ? ends : 'Esc ends the test'}`, low: false }
   }
   const left = Math.ceil(timeLeft(s) - 1e-6)

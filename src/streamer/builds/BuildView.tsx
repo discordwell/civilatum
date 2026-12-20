@@ -6,7 +6,7 @@ import '@fontsource-variable/martian-mono/standard.css'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react'
 import { botInput, botWantsReport } from './bot'
 import type { Camera } from './camera'
-import { DT } from './core'
+import { DT, setStampable } from './core'
 import { quit, step } from './engine'
 import { Hud } from './Hud'
 import { keysInput } from './keyDriver'
@@ -15,12 +15,28 @@ import { createGlRenderer, type Renderer } from './render/gl'
 import { buildScene } from './render/scene'
 import { PICTURE } from './picture'
 import { inputPlays } from './played'
-import type { BugId, Cover, DriveInput, DriveState, Moment, PackCommand, PlaytestInput, PlaytestReport, Screen } from './types'
+import type {
+  BugId,
+  Cover,
+  DriveInput,
+  DriveState,
+  FeatureId,
+  Moment,
+  PackCommand,
+  PlaytestInput,
+  PlaytestReport,
+  Screen,
+} from './types'
 import './BuildView.css'
 
 export interface BuildViewProps {
   /** Which build, with which bugs on. A new value starts a new playtest. */
   input: PlaytestInput
+  /**
+   * What a clean goal stamps now, by the simulation's rule, while the drive runs: a feature finished or a bug filed
+   * meanwhile changes it, and the clock's words at the goal follow (DriveState stampable). Left out, the input's.
+   */
+  stampable?: readonly FeatureId[]
   /** Called once, when the playtest ends: its goal, its cap, the storm, an empty tank or Esc. */
   onReport: (report: PlaytestReport) => void
   /** Moments for the stream as they happen, at most about once a second, and at once for a bug filed or the goal. */
@@ -121,8 +137,9 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
   const [, setFrame] = useState(0)
   const [noGl, setNoGl] = useState(false)
   // Callbacks and flags change without restarting the playtest.
-  const live = useRef({ onReport, onMoments, onPlayed, keys, bot, cover, paused })
-  live.current = { onReport, onMoments, onPlayed, keys, bot, cover, paused }
+  const { stampable } = props
+  const live = useRef({ onReport, onMoments, onPlayed, keys, bot, cover, paused, stampable })
+  live.current = { onReport, onMoments, onPlayed, keys, bot, cover, paused, stampable }
   const inputKey = `${input.tier}|${input.seed}|${[...input.bugs].sort().join(',')}`
 
   useImperativeHandle(ref, () => ({
@@ -147,6 +164,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     let lastMomentsAt = 0
     let played = false
     let lastPlayedAt = 0
+    let stamps: readonly FeatureId[] | undefined
 
     const keyName = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
     const onKey = (e: KeyboardEvent) => {
@@ -206,6 +224,10 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
       last = now
       // The window the picture is drawn in, and what lies over it, as of the last frame: the engine counts by them.
       const screen = screenOf(canvas, live.current.cover)
+      if (live.current.stampable && live.current.stampable !== stamps) {
+        stamps = live.current.stampable
+        setStampable(s, stamps)
+      }
       let ticks = 0
       while (acc >= DT && ticks < 5) {
         const tickInput = live.current.bot ? botInput(s) : keyInput()

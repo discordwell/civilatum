@@ -1,5 +1,5 @@
 import { BUGS, namesBug } from './bugs'
-import { REPORT_WINDOW, bugsOnScreen, configOf, moment, reportable, toast } from './core'
+import { REPORT_WINDOW, bugsOnScreen, configOf, goalStamps, moment, reportable, setStampable, toast } from './core'
 import { botInput, botWantsReport } from './bot'
 import { TITLE_SECONDS, createDrive, step } from './engine'
 import { distanceFromHome, goalProgress } from './hudText'
@@ -32,7 +32,9 @@ export function longestTest(tier: Tier): number {
 }
 
 export function startPlaytest(input: PlaytestInput): DriveState {
-  return createDrive(buildOfTier(input.tier).id, input.seed, input.bugs, input.known)
+  const s = createDrive(buildOfTier(input.tier).id, input.seed, input.bugs, input.known)
+  if (input.stampable) setStampable(s, input.stampable)
+  return s
 }
 
 /**
@@ -121,7 +123,7 @@ export function playtestReport(s: DriveState): PlaytestReport {
     heldBy: s.endReason === 'held' ? (s.closing?.bug ?? null) : null,
     goalReached: s.goalReached,
     goalSec: s.goalAt === null ? null : Math.round(s.goalAt * 10) / 10,
-    stamped: s.kept ?? [],
+    stamped: goalStamps(s),
     distance: cfg.world === 'highway' ? distanceFromHome(s) : Math.round(s.stats.distance),
     progress: goalProgress(s),
     score: s.score,
