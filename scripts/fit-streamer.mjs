@@ -335,12 +335,38 @@ for (const [W, H] of SIZES) {
     ...['top', 'right'].map((zone) => ({ name: `claude 1 at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'gacha', zone: 'fill' }, { type: 'desk/air', pane: 'term:1', zone }] })),
   ]
   await page.evaluate(() => (window.streamer.getState().clock.day = 9))
+  // A call-out in the facecam's bubble all along, its longest line (verify-desk-w3k-r1: in the cam shrunk beside Gacha
+  // Gamblor's drop the bubble took four lines and hid the face). It keeps above the eyes, 40% down the picture.
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    for (let i = 0; i < 4; i++) s.outbox.push({ type: 'stream/calledOut', game: 'gacha', until: s.clock.sec + 1e6 })
+  })
+  const bubbleProblems = () =>
+    page.evaluate(() => {
+      const out = []
+      for (const cam of document.querySelectorAll('.sm-facecam')) {
+        const says = cam.querySelector('[data-callout]')
+        if (!says) continue
+        const c = cam.getBoundingClientRect()
+        const b = says.getBoundingClientRect()
+        const down = (b.bottom - c.top) / c.height
+        if (down > 0.4) out.push(`the facecam's bubble "${says.textContent.slice(0, 20)}" reaches ${Math.round(down * 100)}% down its ${Math.round(c.width)}x${Math.round(c.height)} picture, over the face`)
+      }
+      return out
+    })
   for (const st of CAM_STATES) {
     await page.evaluate((acts) => acts.forEach((a) => window.streamer.act(a)), st.acts)
     await settle()
     for (const p of await underCamProblems()) problems.push({ at, state: `the facecam over the play: ${st.name}`, problem: p })
+    for (const p of await bubbleProblems()) problems.push({ at, state: `the facecam over the play: ${st.name}`, problem: p })
     await check(`the facecam over the play: ${st.name}`)
   }
+  if (!(await page.evaluate(() => !!document.querySelector('[data-callout]'))))
+    problems.push({ at, state: 'the facecam over the play', problem: 'no call-out bubble shown' })
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    s.outbox.push({ type: 'stream/calledOut', game: 'gacha', until: -1 })
+  })
 
   // ---------- what pops up over the play: a terminal's flash, the face key's word, day 1's lesson ----------
   // play3: a red $0.00 over a terminal's log; "WE ARE SO BACK" over the Say line's typed words; the day-1 checklist
