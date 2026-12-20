@@ -22,6 +22,17 @@ export const floorGone = (s: DriveState): boolean =>
 /** Seconds of driving so far. */
 export const driveTime = (s: DriveState): number => (s.phase === 'drive' || s.phase === 'over' ? s.t - s.driveStart : 0)
 
+/** Seconds after its goal that a drive with nothing left to find ends itself (engine closeWhenDone). */
+export const GOAL_LINGER = 3
+/** Seconds after a bug already filed takes hold of the car for good that the drive ends itself. */
+export const HELD_LINGER = 2
+
+/** Seconds a playtest may stand paused on top of its cap: the cap still counts while paused (engine capTime). */
+export const PAUSE_SLACK = 30
+
+/** Ticks since the drive began, in seconds, paused or not: what PAUSE_SLACK is measured against. */
+export const ticksDriven = (s: DriveState): number => (s.phase === 'drive' || s.phase === 'over' ? (s.tick - s.driveStartTick) * DT : 0)
+
 /**
  * The bug is on screen now. `hold` keeps it there for a while after an event (a trick named wrong stays readable for
  * as long as its toast). This is the only way a playtest learns a bug showed, so finding one always means "it showed
@@ -67,14 +78,44 @@ export function end(s: DriveState, why: EndReason): void {
     fuel: 'Out of gas',
     storm: 'The storm caught you',
     quit: 'Quit',
+    held: 'Test done',
   }
   toast(s, words[why])
   if (s.build === 'baseplate') moment(s, { kind: 'emptyBaseplate', t: s.t, weight: 1 })
 }
 
+/** Features of the build one of whose bugs has shown in this drive: a goal stamps none of them. */
+export function showedFeatures(s: DriveState): Set<FeatureId> {
+  return new Set(s.bugs.filter((b) => s.seen[b]).map((b) => BUGS[b].feature))
+}
+
+/**
+ * What the goal stamps, as the drive stands now: the features it kept (none of whose bugs had shown when it was
+ * reached) that are stampable, less any whose bug the player filed after it (filed, a bug is known, and a feature with
+ * a known bug carries no stamp). Empty before the goal. The simulation files the report by the same rule, so the
+ * clock's "Stamps kept" is true of it (verify-playtest-w3k-r1: it said so over a build whose one open feature was 37%
+ * built, and the test stamped nothing).
+ */
+export function goalStamps(s: DriveState): FeatureId[] {
+  const filed = new Set(s.found.map((b) => BUGS[b].feature))
+  return (s.kept ?? []).filter((f) => s.stampable.includes(f) && !filed.has(f))
+}
+
+/** Tell the drive what a clean goal stamps now: of `features`, those this build has. */
+export function setStampable(s: DriveState, features: readonly FeatureId[]): void {
+  s.stampable = configOf(s).features.filter((f) => features.includes(f))
+}
+
+/**
+ * A reached goal is safe: its stamps are fixed the moment it is reached, so driving on to find bugs can only add to
+ * what the test files (play3-season: nothing said a reached goal was safe, and a cleared Flip Lot ran on to its cap).
+ */
 export function reachGoal(s: DriveState): void {
   if (s.goalReached) return
   s.goalReached = true
+  s.goalAt = driveTime(s)
+  const showed = showedFeatures(s)
+  s.kept = configOf(s).features.filter((f) => !showed.has(f))
   const goal = configOf(s).goal
   toast(s, goal.kind === 'reach' ? 'YOU WIN (probably)' : goal.kind === 'lap' ? 'LAP COMPLETE' : 'Goal reached')
   moment(s, { kind: 'goal', t: s.t, weight: 5 })

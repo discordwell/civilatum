@@ -8,8 +8,17 @@ import { BUGS, FEATURES, TIERS, buildOfTier, reportable } from '../../../builds'
 import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import type { FeatureId, Tier } from '../../../builds'
-import { TOTAL_POINTS, bugsOf, complete, publishable, stillNeed, unstamped } from '../../../sim/systems/build'
-import type { Playtest } from '../../../sim/systems/build/types'
+import {
+  TOTAL_POINTS,
+  bugsOf,
+  complete,
+  playtestInput,
+  publishable,
+  stampable,
+  stillNeed,
+  unstamped,
+} from '../../../sim/systems/build'
+import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { usePaneKeys } from '../../keys'
@@ -22,7 +31,7 @@ import { camCover } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { NEWS_SEC, closeReport, installBuildEvents, lastReport, newBuild } from './events'
-import type { Filed } from './events'
+import { goalLine, lateLine, nextLine, whyLine } from './result'
 import './roblox.css'
 
 installBuildEvents()
@@ -35,14 +44,42 @@ const BUG_SAY = 'BUG. {bug}'
  * the road (its packing panel sat under the report and the dock, text poking out: play-w3d), drawn as a demo with none
  * of a live run's HUD, so a playtest that ended reads as over (play-w3f defect 6).
  */
-function Idle({ s }: { s: GameState }) {
+function Idle({ s, focused, nudge }: { s: GameState; focused: boolean; nudge: number }) {
   const [run, setRun] = useState(0)
   const tier = s.build.tier
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [] }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
-      <BuildView input={input} bot demo onTheRoad keys={false} onReport={() => setRun((r) => r + 1)} />
+      <BuildView
+        input={input}
+        bot
+        demo
+        demoKey={<StartKey focused={focused} />}
+        onTheRoad
+        keys={false}
+        onReport={() => setRun((r) => r + 1)}
+      />
+      {nudge > 0 && (
+        <p key={nudge} className="rb-start">
+          Autopilot: <StartKey focused={focused} />
+        </p>
+      )}
     </div>
+  )
+}
+
+/**
+ * The key that starts a playtest, as the autopilot's tag and a drive key's nudge say it, where the eye is: on the
+ * picture, not under it (play3-first: W did nothing until Enter, and a new player held W for 28 s on "AUTOPILOT, Not a
+ * playtest" before reading the line over the dock).
+ */
+function StartKey({ focused }: { focused: boolean }) {
+  return (
+    <>
+      {!focused && <kbd>{keyCap('roblox')}</kbd>}
+      {!focused && ' then '}
+      <kbd>↵</kbd> starts a playtest
+    </>
   )
 }
 
@@ -58,10 +95,13 @@ export const playtestHasKeys = (s: GameState, focused: boolean): boolean => focu
  * game instead of moving to the next window. While the stream is paused the drive stands still. After a reload it goes
  * on from the tick the page left, which the save kept.
  */
-function Play(p: { pt: Playtest; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null }) {
+function Play(p: { pt: Playtest; stamps: FeatureId[]; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null }) {
   const { pt, focused, keys, paused, cover } = p
   const view = useRef<BuildViewHandle>(null)
-  const input = useMemo(() => ({ tier: pt.tier, seed: pt.seed, bugs: pt.bugs }), [pt.tier, pt.seed, pt.bugs])
+  const input = useMemo(() => playtestInput(getState(), pt), [pt.tier, pt.seed, pt.bugs, pt.known])
+  // The same list while it says the same, so the drive is told only of a change.
+  const stampsKey = p.stamps.join(',')
+  const stamps = useMemo(() => p.stamps, [stampsKey])
   const [from] = useState(() => {
     const drive = resumedFrom()?.drive
     return drive?.seed === pt.seed ? { drive, sent: pt.moments } : null
@@ -113,6 +153,7 @@ function Play(p: { pt: Playtest; focused: boolean; keys: boolean; paused: boolea
       <BuildView
         ref={view}
         input={input}
+        stampable={stamps}
         keys={keys}
         paused={paused}
         from={from}
@@ -187,17 +228,23 @@ function Names({ names, tone }: { names: string[]; tone: string }) {
   )
 }
 
-function Report({ r }: { r: Filed }) {
-  const none = r.found.length === 0 && r.stamped.length === 0 && r.back.length === 0
+/**
+ * The playtest as the sim filed it: why it ended, what came back, was filed and stamped, and what would stamp when
+ * nothing did (play3-season: the box read "Nothing filed, nothing stamped." whatever ended the drive).
+ */
+function Report({ s, r }: { s: GameState; r: TestResult }) {
+  const next = nextLine(r, s)
   return (
     <section className="rb-report" aria-label="Playtest report">
       <header>
         Playtest over
-        <button aria-label="Close" onClick={closeReport}>
+        <button aria-label="Close" onClick={() => closeReport(s)}>
           ×
         </button>
       </header>
-      {none && <p className="rb-none">Nothing filed, nothing stamped.</p>}
+      <p className="rb-why" data-ended={r.ended}>
+        {whyLine(r)}
+      </p>
       {r.back.length > 0 && (
         <>
           <h4 className="rb-back">IT'S BACK</h4>
@@ -216,7 +263,24 @@ function Report({ r }: { r: Filed }) {
           <Names names={r.stamped.map((f) => FEATURES[f].name)} tone="stamped" />
         </>
       )}
+      {next && <p className="rb-next">{next}</p>}
     </section>
+  )
+}
+
+/**
+ * Before Play: the build's goal within its cap and what it stamps (left out while a report says what would stamp), and
+ * a warning when the stream ends before the longest this test can take. Play starts it either way.
+ */
+function Before({ s, report }: { s: GameState; report: boolean }) {
+  const goal = report ? null : goalLine(s)
+  const late = lateLine(s)
+  if (!goal && !late) return null
+  return (
+    <div className="rb-before">
+      {goal && <p className="rb-goal">{goal}</p>}
+      {late && <p className="rb-late">{late}</p>}
+    </div>
   )
 }
 
@@ -321,20 +385,23 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
         <Play
           key={pt.seed}
           pt={pt}
+          stamps={stampable(s, pt.tier)}
           focused={focused}
           keys={playtestHasKeys(s, focused)}
           paused={s.clock.paused}
           cover={camCover(s, 'roblox')}
         />
       ) : (
-        <Idle s={s} />
+        <Idle s={s} focused={focused} nudge={nudge} />
       )}
       {!pt && <NewBuild s={s} />}
       {!pt && (
         <div className="rb-over">
-          {report && <Report r={report} />}
+          {report && <Report s={s} r={report} />}
           {roomy && !report && <Checklist s={s} />}
-          <HowToPlay tier={s.build.tier} focused={focused} nudge={nudge} />
+          <Before s={s} report={report !== null} />
+          {/* A small window has no room for it under a report: the AUTOPILOT tag and Play say the key. */}
+          {(roomy || !report) && <HowToPlay tier={s.build.tier} focused={focused} nudge={nudge} />}
           <Dock s={s} />
         </div>
       )}

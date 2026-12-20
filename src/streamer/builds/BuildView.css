@@ -27,6 +27,12 @@
   --u: clamp(10px, 3cqh, 18px);
   --cam-w: 228px;
   --cam-h: 200px;
+  /* The top centre between the build's readout and the cam corner: Last Exit's mirror (picture.ts mirrorRect has the
+     same sums) and the playtest's clock are centred in it. */
+  --mx: max(min(36%, calc(100% - var(--cam-w) - 8px - 28%)), calc(2% + 15 * var(--u)));
+  --mw: min(28%, calc(100% - var(--cam-w) - 8px - var(--mx)));
+  /* Where the build's top-left readout ends: the playtest's clock keeps right of it. */
+  --lane: calc(2% + 15 * var(--u));
 }
 .bv-canvas {
   position: absolute;
@@ -70,6 +76,12 @@
   font-stretch: 115%;
   letter-spacing: 0.14em;
 }
+.bv-demo-tag .bv-demo-key {
+  margin-top: 0.3em;
+  font-size: calc(var(--u) * 0.85);
+  font-weight: 750;
+  color: #fff;
+}
 .bv-demo-tag small {
   font-size: calc(var(--u) * 0.85);
   font-weight: 650;
@@ -104,11 +116,11 @@
   left: 1.2%;
   top: 1.5%;
   margin: 0;
-  max-width: calc(100% - var(--cam-w) - 2.4%);
+  max-width: min(calc(100% - var(--cam-w) - 2.4%), calc((var(--lane) + 100% - var(--cam-w) - 8px) / 2 - 3.8em - 1.2%));
   font: 600 var(--u) / 1.3 'Courier New', ui-monospace, monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
-  /* Full float precision is the joke; a long line wraps short of the cam corner. */
+  /* Full float precision is the joke; a long line wraps short of the playtest's clock (.bv-left) and the cam corner. */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -160,6 +172,7 @@
   line-height: 1;
 }
 .bv-stunt-score {
+  width: max-content;
   font-size: 3.1em;
   color: #fff3c4;
   -webkit-text-stroke: 0.06em #3a1407;
@@ -433,8 +446,6 @@
 }
 /* Under the mirror, which picture.ts keeps left of the cam corner and right of the distance readout: its sums. */
 .bv-rearcam {
-  --mx: max(min(36%, calc(100% - var(--cam-w) - 8px - 28%)), calc(2% + 15 * var(--u)));
-  --mw: min(28%, calc(100% - var(--cam-w) - 8px - var(--mx)));
   position: absolute;
   left: calc(var(--mx) + var(--mw) / 2);
   top: calc(16% + 0.2em);
@@ -446,6 +457,77 @@
   /* A dark rim, so the label reads over a fallen white cloud as over the road (builds-open-defects). */
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 0 0.2em #000, 0 0 0.45em rgba(0, 0, 0, 0.8), 0.06em 0.06em 0 #000;
+}
+/* The playtest's clock (Hud.tsx TestClock), on every build: centred over the sky between the build's readout (--lane)
+   and the cam corner, and on Last Exit under the mirror's label. It is the window's clock, not the build's, so it
+   wears the window's own plate, the same on every build. A window too small to have that lane (at 4x3 cells, 371 px,
+   the cam corner alone is 228) gives it 10em right of the readout, over the cam corner's sky: there the lane came to
+   nothing, and the clock and its goal and held words stood in a 30 px column over the picture (verify-playtest-w3k-r1). */
+.bv-left {
+  --room: max(calc(100% - var(--cam-w) - 8px - var(--lane)), min(10em, calc(100% - var(--lane) - 8px)));
+  position: absolute;
+  left: calc(var(--lane) + var(--room) / 2);
+  top: 2.5%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  max-width: var(--room);
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  padding: 0.05em 0.6em 0.15em;
+  border-radius: 0.5em;
+  background: rgb(10, 10, 16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bv-left b {
+  font-size: 1.7em;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.bv-left-low b {
+  color: #ff6b5e;
+}
+/* The goal reached, or a filed bug holding the car: what is kept and what Esc does, within the clock's lane. */
+.bv-left-done {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: max-content;
+  padding: 0.15em 0.7em 0.3em;
+  box-shadow: inset 0 0 0 1px rgba(125, 255, 168, 0.6);
+  text-align: center;
+  white-space: normal;
+}
+.bv-left-done b {
+  font-size: 1.15em;
+  color: #7dffa8;
+}
+.bv-left-done span {
+  line-height: 1.25;
+}
+.bv-left-held {
+  box-shadow: inset 0 0 0 1px rgba(255, 200, 97, 0.6);
+}
+.bv-left-held b {
+  color: #ffc861;
+}
+.bv-lastExitBeta .bv-left,
+.bv-lastExit .bv-left {
+  --room: max(var(--mw), min(10em, calc(100% - var(--mx) - 8px)));
+  left: calc(var(--mx) + var(--room) / 2);
+  top: calc(16% + 1.8em);
+}
+/* Trail West's route card is wider than the other readouts. */
+.bv-trailWest {
+  --lane: calc(40% + 0.5 * var(--u));
+}
+/* There the toasts' band starts under the clock. */
+.bv-lastExitBeta[data-phase='drive'] .bv-toasts,
+.bv-lastExit[data-phase='drive'] .bv-toasts {
+  top: max(25%, 8.4em, calc(16% + 4.6em));
 }
 .bv-exit-gauges {
   position: absolute;

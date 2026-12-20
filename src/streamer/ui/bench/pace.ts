@@ -3,7 +3,7 @@
 // that day reads in the clock's own lines, as the ending reads it: Early, On time or Late. Late has no end and no day
 // ends the run (user, 2026-12-19: "let's not have a time limit or fail state"), so the forecast informs and threatens
 // nothing. The bench, the night summary and the top bar's meter all print it, so they never disagree.
-import { TIERS } from '../../builds'
+import { TIERS, longestTest } from '../../builds'
 import { ENDING_SCREEN, PACE_TEXT, SCALE_TEXT } from '../../content/screens'
 import { AGENTS } from '../../sim/systems/agents'
 import { TOTAL_POINTS, unstamped } from '../../sim/systems/build'
@@ -70,16 +70,19 @@ export function forecast(s: GameState, ratio = 1): Forecast | null {
   const y = b.yesterday
   if (days <= 0 || (!y && c.phase === 'live')) return null
   const run = workBetween(0, b.points) / days
+  const usual = b.testSec / (days * CLOCK.liveSec) // the share of its stream the run spends in playtests
+  const cost = testCost(s, days)
+  const evened = (work: number, share: number): number => even(work, share, usual, cost)
   const today = c.phase === 'bench' ? 0 : b.today.points
   const open = b.points - today // build points when today's stream opened
   const g = s.guests
   const guest = g.today.guests.length > 0 && c.phase !== 'bench'
-  const made = workBetween(open, b.points)
+  const made = evened(workBetween(open, b.points), b.today.testSec / Math.max(done * CLOCK.liveSec, 1e-9))
   let work = guest ? kept(made, run * done, g.today.visitSec / Math.max(done * CLOCK.liveSec, 1e-9)) : made
   let span = done
   let floor = run
   if (y && done < 1) {
-    const was = workBetween(open - y.points, open)
+    const was = evened(workBetween(open - y.points, open), y.testSec / CLOCK.liveSec)
     const visited = (g.yesterday?.guests.length ?? 0) > 0
     const last = visited ? kept(was, run, g.yesterday!.visitSec / CLOCK.liveSec) : was
     const k = guest ? 1 : ratio // a guest's agents are part of the gift: the rest of the day at the opening desk
@@ -92,6 +95,40 @@ export function forecast(s: GameState, ratio = 1): Forecast | null {
   return { day, word: wordOf(day), built: workBetween(b.points, TOTAL_POINTS) <= 1e-6, perDay }
 }
 
+/**
+ * A day's `work` as if it had spent the run's `usual` share of its stream in playtests, not its own `share`: what the
+ * day says of the pace once its stamping is counted. A day spent stamping built less because the hands were in the
+ * Roblox window, and the stamps it earned are work the run has done (verify-screens-w3i-r5: careful seed 1490's day 6
+ * went to four playtests and a stamp, and the next bench said day 19 to a run that published on day 15). A day that
+ * tested less than usual counts for less: the days ahead will test. Each second in playtests is taken to cost `cost` of
+ * a second's building, as the run has measured it (testCost); shares count up to MOST_TESTED of a day.
+ */
+function even(work: number, share: number, usual: number, cost: number): number {
+  const part = (x: number) => cost * Math.min(Math.max(x, 0), MOST_TESTED)
+  return (work * (1 - part(usual))) / (1 - part(share))
+}
+
+/**
+ * The share of a second's building that a second of playtesting costs, as this run has measured it: 1 less its build
+ * work a second while a playtest ran over its work a second otherwise, 0 to 1. Agents go on building while the player
+ * drives (verify-playtest-w3k-r1: careful seed 2730's day 7 spent 199 s of 360 in playtests and still made 84% of the
+ * run's average day; counted as a day with no building in its tests, it read as 1.84 days' work and the next bench said
+ * day 16 to a run that published on day 21). On 6 runs of careful and average players it measured 0.2 to 0.7 by the
+ * middle of the run. 0 until the run has tested. Points that land in a playtest count as work one for one: the new
+ * project's boost (workBetween) is spent before the first playtest that lasts.
+ */
+function testCost(s: GameState, days: number): number {
+  const b = s.build
+  const outSec = days * CLOCK.liveSec - b.testSec
+  if (b.testSec <= 0 || outSec <= 0) return 0
+  const outside = (workBetween(0, b.points) - b.testPoints) / outSec
+  if (outside <= 0) return 0
+  return Math.min(1, Math.max(0, 1 - b.testPoints / b.testSec / outside))
+}
+
+/** The most of a day `even` counts as spent in playtests: a day all in tests still built a little, by its agents. */
+const MOST_TESTED = 0.8
+
 /** A guest's day as the player keeps it: the `visit` share of it at the run's `average`, the rest of its `work`. */
 const kept = (work: number, average: number, visit: number): number =>
   work - (work - average) * Math.min(1, Math.max(0, visit))
@@ -101,16 +138,31 @@ const streamed = (s: GameState): number =>
   s.clock.phase === 'live' ? Math.min(1, s.clock.sec / CLOCK.liveSec) : s.clock.phase === 'summary' ? 1 : 0
 
 /**
- * The stream day the build is all in at `perDay` agents' points a day, from where the run stands now: the rest of
- * today's stream comes first, and after the summary tomorrow's. Null when the pace builds nothing.
+ * The stream day VIBESLOP can be published on at `perDay` agents' points a day, from where the run stands now: the
+ * rest of today's stream comes first, and after the summary tomorrow's. That is the day the last point lands when the
+ * rest of that day holds the playtest that stamps what is still unstamped (the last build's longest, STAMP_DAY of a
+ * day), else the next: never a day on which the stamps could not be done. Null when the pace builds nothing.
  */
 export function dayAt(s: GameState, perDay: number): number | null {
   const c = s.clock
   const left = workBetween(s.build.points, TOTAL_POINTS)
-  if (left <= 1e-6) return c.day + (c.phase === 'summary' ? 1 : 0)
+  const tail = unstamped(s).length > 0 ? STAMP_DAY : 0
+  const at = streamed(s)
+  if (left <= 1e-6) return c.day + (c.phase === 'summary' || at + tail > 1 ? 1 : 0)
   if (perDay <= 1e-6) return null
-  return c.day + Math.max(0, Math.ceil(left / perDay - (1 - streamed(s))))
+  const end = at + left / perDay // stream days from this morning's start to the last point
+  const k = Math.max(0, Math.ceil(end - 1)) // the days after today's it lands on
+  return c.day + k + (end - k + tail > 1 ? 1 : 0)
 }
+
+/**
+ * The share of a stream day the last build's longest playtest takes: what stamping needs after the last point, at the
+ * least. A run ends in playtests of a nearly finished game and that is meant: "honestly if you move towards playtests
+ * when your game is actually getting good THIS IS TOTALLY FINE AND GOOD EMERGENT GAMEPLAY" (user, 2026-12-20),
+ * measured as a share of the run: "maybe if it's like 3/8 days that's too much, but 3/15 feels absolutely fine"
+ * (user, 2026-12-20). So the forecast counts those days as the run's last work, never as slow.
+ */
+export const STAMP_DAY = longestTest(TIERS[TIERS.length - 1]!.tier) / CLOCK.liveSec
 
 /** A forecast's word for a day: the clock's early, on time and late; none with no day. */
 export const wordOf = (day: number | null): PaceWord | null => (day === null ? null : paceOf(day))
@@ -138,9 +190,10 @@ export function paceSentence(s: GameState, f: Forecast): string {
   return f.day === null ? PACE_TEXT.none : fill(PACE_TEXT.sentence, { day: f.day })
 }
 
-/** With every point in: the features still to stamp. */
+/** With every point in: the features still to stamp, or that only Publish is left. */
 export function builtLine(s: GameState): string {
   const left = unstamped(s).length
+  if (left === 0) return PACE_TEXT.builtAll
   return left === 1 ? PACE_TEXT.builtOne : fill(PACE_TEXT.built, { left: `${left} features` })
 }
 

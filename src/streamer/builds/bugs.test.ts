@@ -25,6 +25,7 @@ function pair(
   secs: number,
   script: Script = botInput,
   setup?: (s: DriveState) => void,
+  offBugs: BugId[] = [],
 ): { on: DriveState; off: DriveState; onTrace: DriveState[]; offTrace: DriveState[] } {
   const trace = (bugs: BugId[]) => {
     const states: DriveState[] = []
@@ -32,10 +33,17 @@ function pair(
     return { s, states }
   }
   const a = trace([bug])
-  const b = trace([])
+  const b = trace(offBugs)
   expect(a.s.seen[bug], `${bug} never showed`).toBeDefined()
   return { on: a.s, off: b.s, onTrace: a.states, offTrace: b.states }
 }
+
+/**
+ * The clean game kept on the road past its goal, for a check that compares later: a drive with nothing to find ends
+ * itself 3 s after its goal (engine closeWhenDone), and hornStuck, a sound and a bubble that touch neither the car nor
+ * the dice ("a bug draws no dice the clean game does not draw"), leaves one to find.
+ */
+const RUNS_ON: BugId[] = ['hornStuck']
 
 /** The few fields the checks read, per tick (a full copy of every tick would be slow). */
 function snapshot(s: DriveState): DriveState {
@@ -343,7 +351,7 @@ const CHECKS: Record<BugId, () => void> = {
     expect(off.car.pos[2] - off.startZ).toBeGreaterThan(30)
   },
   nightNeverEnds() {
-    const { on, off } = pair('nightNeverEnds', 6, 95)
+    const { on, off } = pair('nightNeverEnds', 6, 95, botInput, undefined, RUNS_ON)
     expect(on.night).toBe(1)
     expect(off.night).toBe(0)
   },
@@ -606,7 +614,7 @@ it('bounceDoubles is on screen for the whole flight of every doubled bounce', ()
 it('nightNeverEnds is on screen only while the clean game would be visibly lighter', () => {
   const brightness = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!
   const a = startPlaytest({ tier: 6, seed: 7, bugs: ['nightNeverEnds'] })
-  const b = startPlaytest({ tier: 6, seed: 7, bugs: [] })
+  const b = startPlaytest({ tier: 6, seed: 7, bugs: RUNS_ON })
   let shown = 0
   for (let i = 0; i < 60 * 120 && a.phase !== 'over'; i++) {
     step(a, botInput(a))

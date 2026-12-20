@@ -1,10 +1,21 @@
 import { BUGS, namesBug } from './bugs'
-import { REPORT_WINDOW, bugsOnScreen, configOf, moment, reportable, toast } from './core'
+import {
+  PAUSE_SLACK,
+  REPORT_WINDOW,
+  bugsOnScreen,
+  configOf,
+  goalStamps,
+  moment,
+  reportable,
+  setStampable,
+  toast,
+} from './core'
 import { botInput, botWantsReport } from './bot'
-import { createDrive, step } from './engine'
-import { distanceFromHome } from './hudText'
+import { TITLE_SECONDS, createDrive, step } from './engine'
+import { distanceFromHome, goalProgress } from './hudText'
 import { buildOfTier } from './ladder'
-import type { BugId, DriveState, FeatureId, PlaytestInput, PlaytestReport, Tier } from './types'
+import { PACK_SECONDS } from './packing'
+import type { BugId, DriveState, PlaytestInput, PlaytestReport, Tier } from './types'
 
 // A playtest as a thing the player does (design/builds.md section 4): the current tier's build, with exactly the
 // unfixed bugs switched on, driven until its goal, its cap or Esc. A bug counts as found only when the player reports
@@ -18,8 +29,31 @@ export function bugsThatCanShow(tier: Tier, bugs: readonly BugId[]): BugId[] {
 
 export { bugsOnScreen, reportable }
 
+/**
+ * The most seconds a playtest of this tier takes when nobody pauses it: its title screen, its packing and its cap, as
+ * createDrive starts them. A pause or a release's stop card stops the drive's clock, and the cap then allows
+ * PAUSE_SLACK more.
+ */
+export function longestTest(tier: Tier): number {
+  const cfg = buildOfTier(tier)
+  const title = cfg.features.includes('menus') ? TITLE_SECONDS : 0
+  const packing = cfg.features.includes('packing') ? PACK_SECONDS : 0
+  return title + packing + cfg.seconds
+}
+
+/**
+ * The most seconds a playtest of this tier can take, pauses included: longestTest, and PAUSE_SLACK more in a build
+ * with menus, whose pause key and stop cards stop the drive's clock (verify-playtest-w3k-r2: Last Exit 1.0's late line
+ * said "needs up to 156" of a test the cap lets run to 186).
+ */
+export function mostTest(tier: Tier): number {
+  return longestTest(tier) + (buildOfTier(tier).features.includes('menus') ? PAUSE_SLACK : 0)
+}
+
 export function startPlaytest(input: PlaytestInput): DriveState {
-  return createDrive(buildOfTier(input.tier).id, input.seed, input.bugs)
+  const s = createDrive(buildOfTier(input.tier).id, input.seed, input.bugs, input.known)
+  if (input.stampable) setStampable(s, input.stampable)
+  return s
 }
 
 /**
@@ -99,16 +133,18 @@ const lower = (w: string): string => w.toLowerCase().replace(/[^a-z0-9'/]/g, '')
 /** What the playtest hands the simulation. Call it once the drive is over (or at any time, for a live readout). */
 export function playtestReport(s: DriveState): PlaytestReport {
   const cfg = configOf(s)
-  const showed = new Set<FeatureId>(s.bugs.filter((b) => s.seen[b]).map((b) => BUGS[b].feature))
   return {
     tier: cfg.tier,
     build: s.build,
     seed: s.seed,
     seconds: s.phase === 'drive' || s.phase === 'over' ? Math.round((s.t - s.driveStart) * 10) / 10 : 0,
     endReason: s.endReason ?? 'quit',
+    heldBy: s.endReason === 'held' ? (s.closing?.bug ?? null) : null,
     goalReached: s.goalReached,
-    stamped: s.goalReached ? cfg.features.filter((f) => !showed.has(f)) : [],
+    goalSec: s.goalAt === null ? null : Math.round(s.goalAt * 10) / 10,
+    stamped: goalStamps(s),
     distance: cfg.world === 'highway' ? distanceFromHome(s) : Math.round(s.stats.distance),
+    progress: goalProgress(s),
     score: s.score,
     stats: { ...s.stats },
     bugs: s.bugs.map((id) => ({ id, sightings: s.seen[id]?.episodes ?? 0, found: s.found.includes(id) })),

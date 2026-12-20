@@ -27,6 +27,7 @@ import { builtLine, forecast, paceSentence, paceWordText } from '../bench/pace'
 import type { PaceWord } from '../bench/pace'
 import { WayBackLine } from '../bench/Panels'
 import { nightBack } from '../bench/wayBack'
+import { nightLine } from '../windows/roblox/result'
 import { amountOf, dayReceipt } from '../receipt'
 import type { DayReceipt } from '../receipt'
 import { act, useGame } from '../store'
@@ -105,6 +106,8 @@ export function happened(s: GameState): string[] {
   const out: string[] = []
   if (tierAt(s.audience.inputs.progress * 10_000) > tierAt(a.openProgress * 10_000))
     out.push(fill(e.tier, { build: buildOf(s.audience.inputs.progress) }))
+  const cut = nightLine(s) // a playtest the stream ended under: what it kept
+  if (cut) out.push(cut)
   if (g.visitSec > 0) out.push(fill(e.guests, { guest: g.guests.join(' and '), answered: g.answered, lines: g.lines }))
   if (box.lapsed > 0) out.push(fill(box.lapsed === 1 ? LAPSED.lapsedOne : LAPSED.lapsed, { n: box.lapsed }))
   if (box.dealsDone + box.dealsMissed > 0) out.push(fill(e.deals, { done: box.dealsDone, missed: box.dealsMissed }))

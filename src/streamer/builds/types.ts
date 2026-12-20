@@ -437,7 +437,17 @@ export interface Seen {
 }
 
 export type Phase = 'title' | 'pack' | 'drive' | 'over'
-export type EndReason = 'time' | 'goal' | 'fuel' | 'storm' | 'quit'
+/**
+ * Why a drive ended: its cap, its goal, an empty tank, the storm, Esc, or a bug already filed that holds the car for
+ * good (stopEverySecond's card back again, pauseSoftlock's lock: engine closeWhenDone).
+ */
+export type EndReason = 'time' | 'goal' | 'fuel' | 'storm' | 'quit' | 'held'
+
+/** How far a drive got toward its goal, in the goal's own unit: metres, gates, points or stops. */
+export interface GoalProgress {
+  have: number
+  need: number
+}
 
 export interface DriveState {
   build: BuildId
@@ -542,14 +552,33 @@ export interface DriveState {
   flash: number
   /** Splash: the car is in the river. */
   wet: boolean
-  stats: { distance: number; topSpeed: number; airtime: number; tricks: number; crashes: number; respawns: number }
+  /** falls: respawns after the car fell off the edge of the map (respawns counts every respawn). */
+  stats: { distance: number; topSpeed: number; airtime: number; tricks: number; crashes: number; respawns: number; falls: number }
   seen: Partial<Record<BugId, Seen>>
   /** Bugs the player reported in time, in the order reported. */
   found: BugId[]
+  /** Bugs filed before this playtest began (PlaytestInput known): nothing to find there. */
+  known: BugId[]
   moments: Moment[]
   /** HUD toasts, newest last. */
   toasts: Toast[]
   goalReached: boolean
+  /** Seconds of driving when the goal was reached. */
+  goalAt: number | null
+  /** The features the goal stamped, fixed when it was reached: a bug that shows after it takes no stamp away. */
+  kept: FeatureId[] | null
+  /**
+   * The build's features a clean goal stamps now, by the simulation's rule (complete, unstamped, nothing filed on them):
+   * the Roblox window keeps it up to date while the drive runs (BuildView stampable). Every feature of the build when
+   * no project stands behind the drive (the builds page). The clock's words at the goal are true of it (core
+   * goalStamps).
+   */
+  stampable: FeatureId[]
+  /**
+   * The drive will end itself on this tick: 'goal', the goal reached with nothing left to find; 'held', a bug already
+   * filed holds the car for good (`bug`). Null while it runs on.
+   */
+  closing: { tick: number; why: 'goal' | 'held'; bug: BugId | null } | null
   endReason: EndReason | null
 }
 
@@ -559,6 +588,10 @@ export interface PlaytestInput {
   seed: number
   /** Every bug still unfixed (hidden or known). Bugs of features this build lacks are ignored. */
   bugs: readonly BugId[]
+  /** Those already filed (known): with every other one found too, the drive ends itself after its goal. */
+  known?: readonly BugId[]
+  /** What a clean goal stamps now (DriveState stampable); left out, every feature of the build. */
+  stampable?: readonly FeatureId[]
 }
 
 /** What a playtest hands the simulation when it ends. */
@@ -569,11 +602,20 @@ export interface PlaytestReport {
   /** Seconds of driving. */
   seconds: number
   endReason: EndReason
+  /** The filed bug that held the car, when that ended it ('held'). */
+  heldBy: BugId | null
   goalReached: boolean
-  /** Features this playtest stamps: the goal was met and none of the feature's bugs showed. */
+  /** Seconds of driving when it reached its goal. */
+  goalSec: number | null
+  /**
+   * Features this playtest stamps (core goalStamps): the goal was met, none of the feature's bugs showed before it or
+   * was filed after it, and the feature was stampable.
+   */
   stamped: FeatureId[]
   /** How far it got: metres from home on the highway, as its HUD counts them, and metres driven elsewhere. */
   distance: number
+  /** How far toward the goal, in the goal's unit (hudText.ts goalProgress). */
+  progress: GoalProgress
   score: number
   stats: DriveState['stats']
   /** Every bug that was switched on: how often it showed, and whether the player reported it in time. */

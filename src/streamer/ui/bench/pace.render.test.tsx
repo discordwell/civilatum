@@ -22,7 +22,7 @@ function bench(n: number, points: number, made: number): GameState {
   const s = newGame(8)
   buildTo(s, points)
   s.clock.day = n
-  s.build.yesterday = { points: made, filed: 0, fixed: 0, stamped: 0, playtests: 0, tierFrom: 2, tierTo: 2 }
+  s.build.yesterday = { points: made, filed: 0, fixed: 0, stamped: 0, playtests: 0, testSec: 0, tierFrom: 2, tierTo: 2 }
   return s
 }
 

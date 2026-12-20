@@ -20,6 +20,11 @@ export const TIERS: readonly TierDef[] = [
   { tier: 3, build: 'flipLot', points: 2500, title: 'Flip Lot' },
   { tier: 4, build: 'trailWest', points: 4500, title: 'Trail West' },
   { tier: 5, build: 'lastExitBeta', points: 7000, title: 'Last Exit (beta)' },
+  // Last Exit 1.0 arrives with the last point, so a run ends in playtests of a nearly finished game, and that is meant:
+  // "honestly if you move towards playtests when your game is actually getting good THIS IS TOTALLY FINE AND GOOD
+  // EMERGENT GAMEPLAY" (user, 2026-12-20). The measure is the share of the run those last days take: "maybe if it's
+  // like 3/8 days that's too much, but 3/15 feels absolutely fine" (user, 2026-12-20). On seeds 1-8 of the seven season
+  // profiles the tail is at most a quarter of a run (build-playtest-w3k notes, "For the docs").
   { tier: 6, build: 'lastExit', points: 10000, title: 'Last Exit 1.0' },
 ]
 

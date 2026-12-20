@@ -1,10 +1,10 @@
 import { inPicture, type Camera } from './camera'
-import { CARDS, HINT_LINES, VOICE_LINES } from './content'
+import { CARDS, HINT_LINES, STOPS, VOICE_LINES } from './content'
 import { DT, GRAVITY, configOf, driveTime, end, glimpse, has, moment, on, reachGoal, toast } from './core'
 import { fuelPercent, shows } from './hudText'
 import { hash2, len, nextRand, scale, type Vec3 } from './math'
 import { pictureCamera } from './picture'
-import type { BugId, Cloud, DriveState, Passenger, PassengerName } from './types'
+import type { BugId, BuildConfig, Cloud, DriveState, Passenger, PassengerName } from './types'
 import { ROAD_HALF, groundHeight, roadX } from './world'
 
 // The systems around the car: gates, supplies, the storm, stops and their cards, night, rain, the family's voices,
@@ -153,6 +153,22 @@ export function stormNear(s: DriveState): number {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Stops along the long road, each with a card
+
+/**
+ * The bugs that, once on, hold the car for good before this build's goal: stopEverySecond brings the first stop's card
+ * back every second, and in the release (menus) that card pauses the game, which pauseSoftlock never lets go of. Filed,
+ * one ends the drive 2 s after it takes hold (engine closeWhenDone), and no goal is in reach until it is fixed: the
+ * Roblox window says so before Play (verify-playtest-w3k-r1: Trail West promised its three stops over a filed stop
+ * card).
+ */
+export function carHolders(cfg: BuildConfig): BugId[] {
+  const st = STOPS[cfg.id]
+  if (!cfg.features.includes('longRoad') || !st || st.cards.length === 0) return []
+  const g = cfg.goal
+  const cardFirst = g.kind === 'stops' ? g.count > 1 : g.kind === 'distance' && st.at[0]! < g.target
+  if (!cardFirst) return []
+  return cfg.features.includes('menus') ? ['stopEverySecond', 'pauseSoftlock'] : ['stopEverySecond']
+}
 
 function stops(s: DriveState): void {
   const car = s.car

@@ -346,7 +346,8 @@ function send(s: GameState, t: Terminal): void {
   const h = harnessOf(s, t.chip)
   if (!runnable(h)) return refuse(s, t.id, 'That harness has no Builder.')
   const feature = ticketFor(s, t)
-  if (!feature) return refuse(s, t.id, 'Nothing left to build.')
+  // A fix typed for a bug fixed meanwhile says so (play3-season: it said "Nothing left to build.").
+  if (!feature) return refuse(s, t.id, `${p.kind === 'fix' ? 'That bug is fixed already. ' : ''}Nothing left to build.`)
   const auto = t.chip > 0 && h.head && a.cards.includes('conductor') && STRAPS[a.strap].head
   const chars = p.at
   const order = { chip: t.chip, feature, power: guestBrief(s, promptPower(chars)), ramble: rambleOf(chars), auto }
