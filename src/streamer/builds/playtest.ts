@@ -1,5 +1,15 @@
 import { BUGS, namesBug } from './bugs'
-import { REPORT_WINDOW, bugsOnScreen, configOf, goalStamps, moment, reportable, setStampable, toast } from './core'
+import {
+  PAUSE_SLACK,
+  REPORT_WINDOW,
+  bugsOnScreen,
+  configOf,
+  goalStamps,
+  moment,
+  reportable,
+  setStampable,
+  toast,
+} from './core'
 import { botInput, botWantsReport } from './bot'
 import { TITLE_SECONDS, createDrive, step } from './engine'
 import { distanceFromHome, goalProgress } from './hudText'
@@ -29,6 +39,15 @@ export function longestTest(tier: Tier): number {
   const title = cfg.features.includes('menus') ? TITLE_SECONDS : 0
   const packing = cfg.features.includes('packing') ? PACK_SECONDS : 0
   return title + packing + cfg.seconds
+}
+
+/**
+ * The most seconds a playtest of this tier can take, pauses included: longestTest, and PAUSE_SLACK more in a build
+ * with menus, whose pause key and stop cards stop the drive's clock (verify-playtest-w3k-r2: Last Exit 1.0's late line
+ * said "needs up to 156" of a test the cap lets run to 186).
+ */
+export function mostTest(tier: Tier): number {
+  return longestTest(tier) + (buildOfTier(tier).features.includes('menus') ? PAUSE_SLACK : 0)
 }
 
 export function startPlaytest(input: PlaytestInput): DriveState {

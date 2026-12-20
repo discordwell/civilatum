@@ -237,7 +237,16 @@ describe('a test the stream may end first', () => {
     expect(lateLine(s)).toBe('The stream ends in 20 s: this test needs up to 30.')
     const exit = before(6)
     exit.clock.sec = 250 // the title (6 s), the packing (up to 60) and the drive (90)
-    expect(lateLine(exit)).toBe('The stream ends in 110 s: this test needs up to 156.')
+    // verify-playtest-w3k-r2: it said 156, but Last Exit 1.0's pause and stop cards stop the drive's clock, and its
+    // cap then lets the test stand 30 s more.
+    expect(lateLine(exit)).toBe('The stream ends in 110 s: this test needs up to 186.')
+    exit.clock.sec = 190
+    expect(lateLine(exit)).toBe('The stream ends in 170 s: this test needs up to 186.')
+    exit.clock.sec = 170
+    expect(lateLine(exit)).toBeNull()
+    const beta = before(5) // no menus, so no pause: its packing and its drive
+    beta.clock.sec = 250
+    expect(lateLine(beta)).toBe('The stream ends in 110 s: this test needs up to 150.')
   })
 })
 

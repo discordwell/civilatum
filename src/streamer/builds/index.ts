@@ -7,6 +7,7 @@ export {
   bugsOnScreen,
   bugsThatCanShow,
   longestTest,
+  mostTest,
   playtestReport,
   reportBug,
   reportable,

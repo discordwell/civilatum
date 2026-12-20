@@ -1,7 +1,7 @@
 // What the Roblox window says of a playtest: before it, the goal and what it stamps, and whether the stream has time
 // for it; after it, why its drive ended, in the engine's own end reason and numbers, and, when it stamped nothing, what
 // would stamp or why nothing can yet. Pure, so each line is a test.
-import { BUGS, FEATURES, buildOfTier, carHolders, longestTest } from '../../../builds'
+import { BUGS, FEATURES, buildOfTier, carHolders, mostTest } from '../../../builds'
 import type { BugId, BuildConfig, FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
 import { bugsOf, complete } from '../../../sim/systems/build'
@@ -103,12 +103,12 @@ export function goalLine(s: GameState): string | null {
 }
 
 /**
- * When the stream has less left than this build's longest playtest: the one line that says so. Play still starts the
- * test, and what it has earned when the stream ends is kept.
+ * When the stream has less left than this build's longest playtest, pauses included: the one line that says so. Play
+ * still starts the test, and what it has earned when the stream ends is kept.
  */
 export function lateLine(s: GameState): string | null {
   const left = Math.ceil(CLOCK.liveSec - s.clock.sec)
-  const needs = longestTest(s.build.tier)
+  const needs = mostTest(s.build.tier)
   return left < needs ? fill(T.late, { left, needs }) : null
 }
 
