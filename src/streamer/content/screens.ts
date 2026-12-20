@@ -224,6 +224,14 @@ export const PLAYTEST_TEXT = {
     distance: 'Reach the safe zone, {need} m,',
   },
   toStamp: '{how} to stamp {features}.',
+  // Before the drive, over the Play button: the goal, its cap, and what it stamps (play3-first: the first build's goal
+  // was said only after the test, by "Nothing filed, nothing stamped.").
+  before: '{how} within {cap} s to stamp {features}.',
+  beforeNothing: '{how} within {cap} s. {why}',
+  fixBefore: 'Nothing stamps until the filed bugs are fixed.',
+  // A test that may run past midnight still starts (play3-season: two tests cut at midnight filed nothing, and a third
+  // was skipped for fear of it).
+  late: 'The stream ends in {left} s: this test needs up to {needs}.',
   showed: '{features} showed a bug, so no stamp.',
   fixFirst: 'Fix the filed bugs, then test again.',
   building: 'Nothing to stamp yet: {feature} is {pct}% built.',

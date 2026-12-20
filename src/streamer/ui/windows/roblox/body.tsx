@@ -22,7 +22,7 @@ import { camCover } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { NEWS_SEC, closeReport, installBuildEvents, lastReport, newBuild } from './events'
-import { nextLine, whyLine } from './result'
+import { goalLine, lateLine, nextLine, whyLine } from './result'
 import './roblox.css'
 
 installBuildEvents()
@@ -227,6 +227,22 @@ function Report({ s, r }: { s: GameState; r: TestResult }) {
   )
 }
 
+/**
+ * Before Play: the build's goal within its cap and what it stamps (left out while a report says what would stamp), and
+ * a warning when the stream ends before the longest this test can take. Play starts it either way.
+ */
+function Before({ s, report }: { s: GameState; report: boolean }) {
+  const goal = report ? null : goalLine(s)
+  const late = lateLine(s)
+  if (!goal && !late) return null
+  return (
+    <div className="rb-before">
+      {goal && <p className="rb-goal">{goal}</p>}
+      {late && <p className="rb-late">{late}</p>}
+    </div>
+  )
+}
+
 /** A new build, big across the window for a few seconds: on stream it is the reveal (harness.md 13). */
 function NewBuild({ s }: { s: GameState }) {
   const fresh = newBuild(s)
@@ -341,6 +357,7 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
         <div className="rb-over">
           {report && <Report s={s} r={report} />}
           {roomy && !report && <Checklist s={s} />}
+          <Before s={s} report={report !== null} />
           <HowToPlay tier={s.build.tier} focused={focused} nudge={nudge} />
           <Dock s={s} />
         </div>

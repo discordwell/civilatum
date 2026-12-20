@@ -34,6 +34,7 @@ const BLOCKS = [
   '.bv-rearcam',
   '.bv-exit-gauges',
   '.bv-exit-family',
+  '.bv-left',
   '.bv-toasts > div',
   '.bv-subtitle',
   '.bv-card',
@@ -48,7 +49,7 @@ const BLOCKS = [
 ]
 
 /** The blocks drawn as a panel with its own backing, whose text must stay on the panel. */
-const PANELS = ['.bv-trail', '.bv-trail-supplies', '.bv-exit-gauges', '.bv-card', '.bv-pack', '.bv-over']
+const PANELS = ['.bv-trail', '.bv-trail-supplies', '.bv-exit-gauges', '.bv-card', '.bv-pack', '.bv-over', '.bv-left']
 
 /** Each case: a query, how long to sample, and what to do first. */
 const CASES = [

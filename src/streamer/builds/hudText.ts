@@ -1,4 +1,4 @@
-import { configOf, driveTime, on } from './core'
+import { PAUSE_SLACK, configOf, driveTime, on, ticksDriven } from './core'
 import type { BugId, BuildId, DriveState, GoalProgress, Toast } from './types'
 
 // The words a build's HUD shows, as pure functions, so a bug in the HUD (timerHours) is a change you can test, and the
@@ -168,6 +168,15 @@ export function goalProgress(s: DriveState): GoalProgress {
     case 'distance':
       return { have: distanceFromHome(s), need: goal.target }
   }
+}
+
+/**
+ * Seconds the playtest has left: its cap less the driving so far, and never more than the pause slack leaves (the cap
+ * counts while paused; engine capTime). What the playtest's own clock shows, whatever the build's HUD says.
+ */
+export function timeLeft(s: DriveState): number {
+  const cap = configOf(s).seconds
+  return Math.max(0, Math.min(cap - driveTime(s), cap + PAUSE_SLACK - ticksDriven(s)))
 }
 
 /** Metres to the next stop, or null past the last one. */

@@ -20,6 +20,7 @@ import {
   stuckSign,
   subtitle,
   thousands,
+  timeLeft,
   toNextStop,
   trickPopup,
 } from './hudText'
@@ -44,6 +45,7 @@ export function Hud({ s, camera, canvas, onChoice }: HudProps) {
       {s.phase === 'title' && <TitleScreen />}
       {s.phase === 'pack' && <PackingGrid s={s} />}
       {driving && <BuildHud s={s} />}
+      {s.phase === 'drive' && <TestClock s={s} />}
       {s.phase === 'drive' && <Bubble s={s} camera={camera} canvas={canvas} />}
       {s.card && <StopCard s={s} onChoice={onChoice} />}
       {s.paused && !s.card && <PauseMenu />}
@@ -93,6 +95,20 @@ function BuildHud({ s }: { s: DriveState }) {
     case 'lastExit':
       return <ExitHud s={s} />
   }
+}
+
+/**
+ * The playtest's own clock, on every build and apart from the build's HUD: the seconds its cap leaves, top centre over
+ * the sky (under the mirror on Last Exit), red for the last ten. play3-first: a new player's first test ended on a 30 s
+ * cap he could not see, having driven past the green pad.
+ */
+function TestClock({ s }: { s: DriveState }) {
+  const left = Math.ceil(timeLeft(s) - 1e-6)
+  return (
+    <div className={`bv-left${left <= 10 ? ' bv-left-low' : ''}`} {...COVER}>
+      <b>{left}</b> s left
+    </div>
+  )
 }
 
 /** CAR GAME (1): whatever the agent printed first, at full float precision. */

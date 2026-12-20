@@ -14,7 +14,7 @@ import { TOTAL_POINTS, buildTo, setBugs, stamp } from '../../../sim/systems/buil
 import type { TestResult } from '../../../sim/systems/build/types'
 import { act, goLive, newGame } from '../../../sim/testkit'
 import type { GameState } from '../../../sim/types'
-import { nextLine, whyLine } from './result'
+import { goalLine, lateLine, nextLine, whyLine } from './result'
 
 const POINTS: Record<number, number> = { 0: 50, 1: 300, 2: 1000, 3: 2500, 4: 4500, 5: 7000, 6: TOTAL_POINTS }
 
@@ -112,5 +112,53 @@ describe('when it stamped nothing, the report says what would, or why nothing ca
     expect(r.goalReached).toBe(true)
     expect(r.stamped).toEqual([])
     expect(nextLine(r, s)).toBe('Car showed a bug, so no stamp.')
+  })
+})
+
+/** A run built to `tier` and live, before any playtest. */
+function before(tier: Tier, edit?: (s: GameState) => void): GameState {
+  const s = newGame(9)
+  buildTo(s, POINTS[tier]!)
+  edit?.(s)
+  goLive(s)
+  return s
+}
+
+// play3-first: the first build's goal was said only after the test ("Nothing filed, nothing stamped.").
+describe('before the drive, the window says the goal, its cap and what it stamps', () => {
+  it('the first build: the green pad stamps the car', () => {
+    expect(goalLine(before(1))).toBe('Touch the green pad within 30 s to stamp Car.')
+  })
+
+  it('a feature not yet built, or a filed bug: the goal, and why nothing stamps yet', () => {
+    expect(goalLine(before(1, (x) => void (x.build.features.car.done = 270)))).toBe(
+      'Touch the green pad within 30 s. Nothing to stamp yet: Car is 90% built.',
+    )
+    expect(goalLine(before(1, (x) => setBugs(x, ['wheelsOff'], 'known')))).toBe(
+      'Touch the green pad within 30 s. Nothing stamps until the filed bugs are fixed.',
+    )
+  })
+
+  it('each goal in its own words, and nothing on the Baseplate or a build stamped through', () => {
+    expect(goalLine(before(2))).toMatch(/^Drive one lap through the gates within 45 s to stamp /)
+    expect(goalLine(before(3))).toMatch(/^Score 2,000 points within 60 s to stamp /)
+    expect(goalLine(before(4))).toMatch(/^Make all 3 stops within 90 s to stamp /)
+    expect(goalLine(before(6))).toMatch(/^Reach the safe zone, 1,500 m, within 90 s to stamp /)
+    expect(goalLine(before(0))).toBeNull()
+    expect(goalLine(before(1, (x) => stamp(x, ['car'])))).toBeNull()
+  })
+})
+
+// play3-season: tests started late on days 5 and 11 were cut at midnight with no warning.
+describe('a test the stream may end first', () => {
+  it('says how long the stream has and how long the test can take, only when the stream has less', () => {
+    const s = before(1)
+    s.clock.sec = 300
+    expect(lateLine(s)).toBeNull()
+    s.clock.sec = 340
+    expect(lateLine(s)).toBe('The stream ends in 20 s: this test needs up to 30.')
+    const exit = before(6)
+    exit.clock.sec = 250 // the title (6 s), the packing (up to 60) and the drive (90)
+    expect(lateLine(exit)).toBe('The stream ends in 110 s: this test needs up to 156.')
   })
 })

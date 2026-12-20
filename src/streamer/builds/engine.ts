@@ -1,6 +1,21 @@
 import { BUG_IDS, BUGS } from './bugs'
 import { STOPS, cargoDef } from './content'
-import { DT, GRAVITY, configOf, driveTime, end, floorGone, glimpse, has, moment, on, reachGoal, toast } from './core'
+import {
+  DT,
+  GRAVITY,
+  PAUSE_SLACK,
+  configOf,
+  driveTime,
+  end,
+  floorGone,
+  glimpse,
+  has,
+  moment,
+  on,
+  reachGoal,
+  ticksDriven,
+  toast,
+} from './core'
 import { BUILDS } from './ladder'
 import {
   add,
@@ -269,8 +284,7 @@ function airControls(s: DriveState, input: DriveInput): AirControls {
 function capTime(s: DriveState): void {
   const cfg = configOf(s)
   if (s.phase !== 'drive') return
-  const real = (s.tick - s.driveStartTick) * DT
-  if (driveTime(s) >= cfg.seconds || real >= cfg.seconds + 30) end(s, 'time')
+  if (driveTime(s) >= cfg.seconds || ticksDriven(s) >= cfg.seconds + PAUSE_SLACK) end(s, 'time')
 }
 
 function startDrive(s: DriveState): void {

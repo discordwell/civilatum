@@ -2,7 +2,17 @@
 // run a playtest with no screen. The React view is imported on its own, from './BuildView', by the UI.
 export { BUGS, BUG_IDS, namesBug } from './bugs'
 export { BUILDS, FEATURES, FEATURE_IDS, TIERS, buildOfTier, tierAt, type TierDef } from './ladder'
-export { botPlaytest, bugsOnScreen, bugsThatCanShow, playtestReport, reportBug, reportable, startPlaytest, wordsReport } from './playtest'
+export {
+  botPlaytest,
+  bugsOnScreen,
+  bugsThatCanShow,
+  longestTest,
+  playtestReport,
+  reportBug,
+  reportable,
+  startPlaytest,
+  wordsReport,
+} from './playtest'
 export { quit, step } from './engine'
 export { botInput } from './bot'
 export { REPORT_WINDOW } from './core'

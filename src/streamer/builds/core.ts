@@ -22,6 +22,12 @@ export const floorGone = (s: DriveState): boolean =>
 /** Seconds of driving so far. */
 export const driveTime = (s: DriveState): number => (s.phase === 'drive' || s.phase === 'over' ? s.t - s.driveStart : 0)
 
+/** Seconds a playtest may stand paused on top of its cap: the cap still counts while paused (engine capTime). */
+export const PAUSE_SLACK = 30
+
+/** Ticks since the drive began, in seconds, paused or not: what PAUSE_SLACK is measured against. */
+export const ticksDriven = (s: DriveState): number => (s.phase === 'drive' || s.phase === 'over' ? (s.tick - s.driveStartTick) * DT : 0)
+
 /**
  * The bug is on screen now. `hold` keeps it there for a while after an event (a trick named wrong stays readable for
  * as long as its toast). This is the only way a playtest learns a bug showed, so finding one always means "it showed

@@ -1,9 +1,10 @@
 import { BUGS, namesBug } from './bugs'
 import { REPORT_WINDOW, bugsOnScreen, configOf, moment, reportable, toast } from './core'
 import { botInput, botWantsReport } from './bot'
-import { createDrive, step } from './engine'
+import { TITLE_SECONDS, createDrive, step } from './engine'
 import { distanceFromHome, goalProgress } from './hudText'
 import { buildOfTier } from './ladder'
+import { PACK_SECONDS } from './packing'
 import type { BugId, DriveState, FeatureId, PlaytestInput, PlaytestReport, Tier } from './types'
 
 // A playtest as a thing the player does (design/builds.md section 4): the current tier's build, with exactly the
@@ -17,6 +18,18 @@ export function bugsThatCanShow(tier: Tier, bugs: readonly BugId[]): BugId[] {
 }
 
 export { bugsOnScreen, reportable }
+
+/**
+ * The most seconds a playtest of this tier takes when nobody pauses it: its title screen, its packing and its cap, as
+ * createDrive starts them. A pause or a release's stop card stops the drive's clock, and the cap then allows
+ * PAUSE_SLACK more.
+ */
+export function longestTest(tier: Tier): number {
+  const cfg = buildOfTier(tier)
+  const title = cfg.features.includes('menus') ? TITLE_SECONDS : 0
+  const packing = cfg.features.includes('packing') ? PACK_SECONDS : 0
+  return title + packing + cfg.seconds
+}
 
 export function startPlaytest(input: PlaytestInput): DriveState {
   return createDrive(buildOfTier(input.tier).id, input.seed, input.bugs)

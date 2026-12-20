@@ -27,6 +27,10 @@
   --u: clamp(10px, 3cqh, 18px);
   --cam-w: 228px;
   --cam-h: 200px;
+  /* The top centre between the build's readout and the cam corner: Last Exit's mirror (picture.ts mirrorRect has the
+     same sums) and the playtest's clock are centred in it. */
+  --mx: max(min(36%, calc(100% - var(--cam-w) - 8px - 28%)), calc(2% + 15 * var(--u)));
+  --mw: min(28%, calc(100% - var(--cam-w) - 8px - var(--mx)));
 }
 .bv-canvas {
   position: absolute;
@@ -104,11 +108,11 @@
   left: 1.2%;
   top: 1.5%;
   margin: 0;
-  max-width: calc(100% - var(--cam-w) - 2.4%);
+  max-width: min(calc(100% - var(--cam-w) - 2.4%), calc(var(--mx) + var(--mw) / 2 - 3.8em - 1.2%));
   font: 600 var(--u) / 1.3 'Courier New', ui-monospace, monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
-  /* Full float precision is the joke; a long line wraps short of the cam corner. */
+  /* Full float precision is the joke; a long line wraps short of the playtest's clock (.bv-left) and the cam corner. */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -160,6 +164,7 @@
   line-height: 1;
 }
 .bv-stunt-score {
+  width: max-content;
   font-size: 3.1em;
   color: #fff3c4;
   -webkit-text-stroke: 0.06em #3a1407;
@@ -433,8 +438,6 @@
 }
 /* Under the mirror, which picture.ts keeps left of the cam corner and right of the distance readout: its sums. */
 .bv-rearcam {
-  --mx: max(min(36%, calc(100% - var(--cam-w) - 8px - 28%)), calc(2% + 15 * var(--u)));
-  --mw: min(28%, calc(100% - var(--cam-w) - 8px - var(--mx)));
   position: absolute;
   left: calc(var(--mx) + var(--mw) / 2);
   top: calc(16% + 0.2em);
@@ -446,6 +449,42 @@
   /* A dark rim, so the label reads over a fallen white cloud as over the road (builds-open-defects). */
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 0 0.2em #000, 0 0 0.45em rgba(0, 0, 0, 0.8), 0.06em 0.06em 0 #000;
+}
+/* The playtest's clock (Hud.tsx TestClock), on every build: centred where the mirror is, over the sky between the
+   build's readout and the cam corner, and under the mirror's label where there is one. It is the window's clock, not
+   the build's, so it wears the window's own plate, the same on every build. */
+.bv-left {
+  position: absolute;
+  left: calc(var(--mx) + var(--mw) / 2);
+  top: 2.5%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  padding: 0.05em 0.6em 0.15em;
+  border-radius: 0.5em;
+  background: rgb(10, 10, 16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bv-left b {
+  font-size: 1.7em;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.bv-left-low b {
+  color: #ff6b5e;
+}
+.bv-lastExitBeta .bv-left,
+.bv-lastExit .bv-left {
+  top: calc(16% + 1.8em);
+}
+/* There the toasts' band starts under the clock. */
+.bv-lastExitBeta[data-phase='drive'] .bv-toasts,
+.bv-lastExit[data-phase='drive'] .bv-toasts {
+  top: max(25%, 8.4em, calc(16% + 4.6em));
 }
 .bv-exit-gauges {
   position: absolute;
