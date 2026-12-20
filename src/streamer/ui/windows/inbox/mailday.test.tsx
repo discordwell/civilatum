@@ -85,10 +85,14 @@ describe("a sponsor's clock against the day", () => {
     const html = draw()
     expect(html).toContain('data-day-short')
     expect(html).toContain('Needs 1:00 on stream; 0:45 left today.')
+    // verify-desk-w3k-r1: the fine print under that warning still said "Within 2 minutes".
+    expect(html).not.toMatch(/Within \d+ minutes/)
+    expect(html).toContain('Within 45 s, when the stream ends, keep')
     expect(html.indexOf('data-day-short')).toBeLessThan(html.indexOf('sm-mail-btn'))
     const early = opened(timed.id, 30)
     loadState(early)
     expect(draw()).not.toContain('data-day-short')
+    expect(draw()).toMatch(/Within \d+ minutes, keep/)
   })
 
   it('an ad read never promises more than the day has left, in the mail or on its tag', () => {

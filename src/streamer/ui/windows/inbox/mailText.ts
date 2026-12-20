@@ -30,13 +30,20 @@ export function fill(text: string, m: Mail): string {
 /** Stream seconds left today while live; a whole day before the stream. Every deal not done by then is missed. */
 export const dayLeft = (s: GameState): number => (s.clock.phase === 'live' ? CLOCK.liveSec - s.clock.sec : CLOCK.liveSec)
 
+const UNIT_SEC: Record<string, number> = { s: 1, seconds: 1, minute: 60, minutes: 60 }
+
 /**
- * A mail's words with no "within N s" longer than the stream has left today (play3: "An ad read is due within 90 s"
- * with 40 s of the day left; every deal not done by the stream's end is missed, inbox onDayEnd).
+ * A mail's words with no "within N s" or "Within N minutes" longer than the stream has left today (play3: "An ad read
+ * is due within 90 s" with 40 s of the day left; every deal not done by the stream's end is missed, inbox onDayEnd.
+ * verify-desk-w3k-r1: a timed deal's "Within 2 minutes" stood under "Needs 1:00 on stream; 0:45 left today.").
  */
 export function dueWithin(text: string, s: GameState): string {
   const left = Math.floor(dayLeft(s))
-  return text.replace(/within (\d+) s\b/g, (all, n: string) => (Number(n) > left ? MAIL_TEXT.byEnd.replace('{left}', String(left)) : all))
+  return text.replace(/\b([Ww])ithin (\d+) (s|seconds|minutes?)\b/g, (all, w: string, n: string, unit: string) => {
+    if (Number(n) * UNIT_SEC[unit]! <= left) return all
+    const by = MAIL_TEXT.byEnd.replace('{left}', String(left))
+    return w === 'W' ? by[0]!.toUpperCase() + by.slice(1) : by
+  })
 }
 
 /** A sponsor's timed deal the day cannot hold: "Needs 1:00 on stream; 0:45 left today." Else null. */
