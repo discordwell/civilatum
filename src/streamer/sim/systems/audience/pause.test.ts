@@ -12,7 +12,10 @@ import type { OverlockHands } from '../overlock/play'
 import { OVERLOCK } from '../overlock/tuning'
 import { AUDIENCE, pausedGame, sourceValue } from '.'
 import { interestWhy } from './why'
-import { whySaid } from '../../../ui/live/WhyLine'
+import { WHY_TEXT } from '../../../content/screens'
+import { stepWhy, whySaid } from '../../../ui/live/WhyLine'
+
+const fill = (t: string, v: Record<string, string>): string => t.replace(/\{(\w+)\}/g, (a, k: string) => v[k] ?? a)
 
 type Game = 'gacha' | 'overlock'
 /**
@@ -79,7 +82,6 @@ function away(seed: number, game: Game, trip: Trip, sec: number, at?: number): A
   for (const until = s.clock.sec + sec; s.clock.sec < until - TICK_SEC / 2; ) {
     if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC, trip === 'still' ? 'still' : 'away')) dispatch(s, a)
     if (typing(s.clock.sec - from) && s.clock.sec >= key) {
-
       key = s.clock.sec + 1 / 7
       const p = term.prompt
       dispatch(s, p.at >= p.text.length ? { type: 'agents/send', term: term.id } : { type: 'agents/mash', term: term.id, keys: 1 })
@@ -147,6 +149,33 @@ describe('a game left on stream while the hands are on a short trip', () => {
         expect(human.kinds, `seed ${seed} ${game}`).not.toContain('idle')
         if (game === 'overlock') expect(human.paused.every((p) => p), `seed ${seed} ${game}`).toBe(true)
         expect(human.end, `seed ${seed} ${game}`).toBeGreaterThan(steady.end - 1.5)
+      }
+    }
+  })
+
+  // verify-busy-w3l-r1: "Overlock looks like autopilot" held 0.7-2.4 s into a trip, the match already paused: the
+  // line's hold kept a reason the trip had made untrue.
+  it('takes back a held line that calls the game idle the moment a short trip pauses it', () => {
+    const idle = fill(WHY_TEXT.idle, { game: 'Gacha Gamblor' })
+    for (const seed of [1, 2, 3]) {
+      const s = createGame(seed)
+      dispatch(s, { type: 'clock/goLive' })
+      dispatch(s, { type: 'desk/show', pane: 'gacha' })
+      let h: ReturnType<typeof stepWhy> | null = null
+      for (let i = 0; i < 600 && h?.said?.words !== idle; i++) {
+        if (i < 100 && i % 10 === 0) dispatch(s, { type: 'gacha/spin', count: 1 }) // spun, then the hands stop
+        step(s, TICK_SEC)
+        h = stepWhy(h, s)
+      }
+      expect(h?.said?.words, `seed ${seed}: the still machine is called idle`).toBe(idle)
+      dispatch(s, { type: 'gacha/spin', count: 1 }) // one more ball, and Alt+4: a prompt typed
+      dispatch(s, { type: 'desk/focus', pane: 'term:1' })
+      for (let i = 0; i < 50; i++) {
+        dispatch(s, { type: 'agents/mash', term: 1, keys: 1 })
+        step(s, TICK_SEC)
+        h = stepWhy(h, s)
+        expect(pausedGame(s, 'gacha')).toBe(true)
+        expect(h.said?.words, `seed ${seed} at ${s.clock.sec.toFixed(1)} s`).not.toBe(idle)
       }
     }
   })

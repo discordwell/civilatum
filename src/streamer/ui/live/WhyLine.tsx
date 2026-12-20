@@ -176,8 +176,14 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
  * A line that names the player's own face or talk is not true the moment the facecam or the senses say otherwise
  * (audience why.ts names them only as the screen shows them). Such a line goes at once, with no hold (play3-first:
  * "Your face reads bored" beside a facecam labelled Happy, and it stayed while the player grinned). build-busy-w3l.
+ * So does a line that calls a game idle or on autopilot once a short trip of the hands pauses it (verify-busy-w3l-r1:
+ * "Overlock looks like autopilot" held 0.7-2.4 s into a trip, the match already paused).
  */
 function belied(s: GameState, said: WhySaid): boolean {
+  const T = WHY_TEXT
+  const idleWords = (g: 'gacha' | 'overlock'): string[] =>
+    [T.idle, T.idleAway, T.autopilot, T.typing].map((t) => fill(t, { game: nameOf(s, g) }))
+  if ((['gacha', 'overlock'] as const).some((g) => pausedGame(s, g) && idleWords(g).includes(said.words))) return true
   if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking
 }
