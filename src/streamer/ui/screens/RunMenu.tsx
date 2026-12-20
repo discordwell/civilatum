@@ -2,7 +2,7 @@
 // and neither game linked back to "Legends of Vibe Coding"). The pause card shows these as they are; the bench keeps
 // them in a small menu in its header. New run asks once, since it loses the run, in the front screen's words and keys.
 import { useEffect, useRef, useState } from 'react'
-import { FRONT_HREF } from '../../../front/pick'
+import { FRONT_HREF, ONLY_GAME } from '../../../front/pick'
 import { NEW_RUN_TEXT, newRunAsk } from '../../../front/streamerRun'
 import { RUN_TEXT } from '../../content/screens'
 import { act, newGame } from '../store'
@@ -63,8 +63,12 @@ export function NewRunButton({ day, onAsking }: { day: number; onAsking?(asking:
   return <NewRunAsk day={day} onStartOver={startOver} onKeep={() => setAsking(false)} />
 }
 
-/** Back to the front screen that offers both games. The run is saved as it is for a closed tab. */
+/**
+ * Back to the front screen that offers both games. The run is saved as it is for a closed tab. A build that is one
+ * game has no front screen, so it shows no link (front/pick.ts ONLY_GAME; the owner, 2026-12-20).
+ */
 export function FrontLink() {
+  if (ONLY_GAME) return null
   return (
     <a className="sm-front-link" href={FRONT_HREF}>
       {RUN_TEXT.front}
