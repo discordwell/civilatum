@@ -7,7 +7,7 @@
 // if any text is cut, any window leaves its cells, a toast or the hint covers what it must not, the bar's meters run
 // into each other, or a gesture lands on the wrong thing.
 //
-//   npx vite --port 5421 &                                   (or: pnpm build && python3 -m http.server 5421 -d dist &)
+//   npx vite --port 5421 &                          (or: pnpm build:streamer && python3 -m http.server 5421 -d dist &)
 //   node scripts/fit-streamer.mjs http://localhost:5421/ [1440x900,1280x720]
 //
 // States are set by hand through window.streamer (getState, act, refresh, toast). A log or a ticker that is cut on

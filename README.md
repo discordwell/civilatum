@@ -1,6 +1,8 @@
-# Legends of Vibe Coding
+# Civilatum and Streamer Mode
 
-Two parody browser games about vibe coding, behind one front screen that says "Legends of Vibe Coding".
+Two parody browser games about vibe coding, in one repository. Each is a game of its own, on its own page at its own
+address, built by its own command: Civilatum at `discordwell.com/civilatum/` (`pnpm build`), Streamer Mode at
+`discordwell.com/streamer/` (`pnpm build:streamer`).
 
 - **Civilatum.** You are a government CIO working from home between two laptops. On the work laptop your bureau is
   being hacked. On the home laptop a fleet of Claude agents is building your hex strategy game. Ship Civilatum 1.0 in
@@ -9,7 +11,7 @@ Two parody browser games about vibe coding, behind one front screen that says "L
   while you keep chat entertained: you talk, spin Gacha Gamblor, shoot in Overlock, answer chat and your inbox, and
   arrange one crowded screen so that what is on stream is worth watching. Your microphone and camera can be part of how
   you play, and every sense also has keys. Publish VIBESLOP in as few stream days as you can. Streamer Mode is on the
-  branch `streamer/main` and has not been released.
+  branch `streamer/main`.
 
 Everything in Civilatum is fiction: every person, bureau, outlet and hacker group is made up. Streamer Mode's player is
 xQc, drawn as an original cartoon, and its guests are real people. Its chat uses made-up handles. Both games use real
@@ -22,11 +24,8 @@ pnpm install
 pnpm dev          # http://localhost:5173
 ```
 
-The front screen offers both games. Press 1 or 2, or the arrows, to choose, and Enter to play. To switch, take the
-"‹ Legends of Vibe Coding" link (Civilatum's title screen; Streamer Mode's pause card and bench menu) or open
-`http://localhost:5173/` again. `?game=civilatum` and
-`?game=streamer` open a game directly. A link that has only Civilatum's own parameters below opens Civilatum, so links
-made before the front screen still work.
+The dev server holds both games: `http://localhost:5173/` is Civilatum, and `http://localhost:5173/?game=streamer` is
+Streamer Mode. A built page is one game, and neither game links to the other.
 
 Useful Civilatum URLs while developing:
 
@@ -42,12 +41,12 @@ In the browser console, `civ.getState()`, `civ.act(action)`, `civ.newGame(realis
 `civ.loadState(state, input)`, `civ.inputMode()`, `civ.timeScale()` and `civ.simRate()` (the scale, a little less while
 an early tick is repaid) read and drive the running game.
 
-Useful Streamer Mode URLs, each after `?game=streamer`:
+Useful Streamer Mode URLs, each after `?game=streamer` (a Streamer Mode build needs no `?game=`):
 
 | Query | What it does |
 |---|---|
 | `&seed=<n>` | Pins the dice. |
-| `&fixture=fresh\|bench\|midRun\|lateRun\|summary\|won\|lost\|agents\|playtest` | Opens a named state that the rules can reach. Most have the microphone and camera switched on, and the page can open them: add the fakes below to keep the real devices closed. |
+| `&fixture=fresh\|bench\|midRun\|lateRun\|summary\|won\|floored\|agents\|playtest` | Opens a named state that the rules can reach. Most have the microphone and camera switched on, and the page can open them: add the fakes below to keep the real devices closed. |
 | `&only=<part>` | Draws one part alone. An unknown name lists every part. |
 | `&typing=type\|mash` | Picks how prompts are typed. |
 | `&voice=fake&speech=fake&camera=fake` | Plays each sense from a scripted fake instead of a device. |
@@ -79,9 +78,9 @@ time) and prints how each profile fared. `scripts/balance/streamer-season.ts` do
 profiles over whole seasons. `docs/BALANCE.md` has the current tables of both and the commands that reproduce them.
 
 ```
-pnpm build && python3 -m http.server 5391 -d dist   # plain `vite` answers 403 for the fonts
+pnpm build && python3 -m http.server 5391 -d dist   # Civilatum; plain `vite` answers 403 for the fonts
 node scripts/fit.mjs http://127.0.0.1:5391/         # in another shell; needs Chrome
-node scripts/fit-streamer.mjs http://127.0.0.1:5391/
+node scripts/fit-streamer.mjs http://localhost:5173/   # Streamer Mode, on `pnpm dev`
 ```
 
 `scripts/fit.mjs` checks in a real browser that every word Civilatum's HUD can show fits its cell (each tier, word, day
@@ -93,36 +92,47 @@ everything on Streamer Mode's live screen fits at 1280x720, 1440x900 and 1920x10
 ## Build and deploy
 
 ```
-pnpm build        # writes dist/
+pnpm build                                    # Civilatum into dist/: scripts/deploy.sh runs this
+pnpm build:civilatum                          # the same
+pnpm build:streamer                           # Streamer Mode into dist/
+node scripts/smoke-page.mjs dist streamer     # serve dist at /streamer/ and open it in headless Chrome
 ```
 
-The build uses relative asset paths (`base: './'`), so `dist/` works from any folder of a site. To publish at
-`example.com/civilatum/`, copy the contents of `dist/` into that folder. Nothing else is needed: there is no server
-side. Each game is its own chunk, loaded only when it is chosen, and Streamer Mode's face tracker model and wasm sit in
-`dist/streamer/face/`. Saves, best scores and settings live in the visitor's `localStorage`: Civilatum's under
-`civilatum/`, Streamer Mode's under `streamer/`, and the front screen's last pick under `legends/game`.
+Each game is its own page: Civilatum's is `index.html`, Streamer Mode's `streamer.html`. A build takes one of them,
+writes it out as `dist/index.html` with only that game's code, and copies only that game's static files,
+`public/civilatum/` or `public/streamer/`. `scripts/smoke-page.mjs` fails on any failed request, console error or page
+error; for Streamer Mode it also goes live and opens two dev pages. The build uses relative asset paths (`base: './'`),
+so `dist/` works from any folder of a site: copy the contents of Civilatum's into `discordwell.com/civilatum/` and
+Streamer Mode's into `discordwell.com/streamer/`. Nothing else is needed: there is no server side. Streamer Mode's face
+tracker model and wasm sit in its `dist/streamer/face/`. Saves, best scores and settings live in the visitor's
+`localStorage`: Civilatum's under `civilatum/`, Streamer Mode's under `streamer/`.
 
 ```
 cp deploy/deploy.env.example deploy/deploy.env # once: your ssh target, server folder and public URL
 scripts/deploy.sh                              # typecheck, build, upload, check the live page
 ```
 
-`scripts/deploy.sh` uploads `dist/` over ssh to `$DEPLOY_DIR/site` and checks that `$DEPLOY_URL` serves the new build.
-With `CADDY_SITE_FILE` and `CADDY_ROUTE` set it also installs a Caddy route for the path, as a file of its own (see
-`deploy/Caddyfile.example`), after Caddy validates the whole config with it. `deploy/deploy.env` and any
+`scripts/deploy.sh` builds Civilatum, uploads `dist/` over ssh to `$DEPLOY_DIR/site` and checks that `$DEPLOY_URL`
+serves the new build. With `CADDY_SITE_FILE` and `CADDY_ROUTE` set it also installs a Caddy route for the path, as a
+file of its own (see `deploy/Caddyfile.example`), after Caddy validates the whole config with it. `deploy/deploy.env` and any
 `deploy/*.local` file stay out of git.
 
-`index.html` carries link-preview tags that point at `https://discordwell.com/civilatum/`. Change them, and regenerate
-`public/og.png` from the title screen at 1200x630, if the game is published somewhere else.
+`index.html` carries Civilatum's link-preview tags, which point at `https://discordwell.com/civilatum/`, and
+`streamer.html` Streamer Mode's, which point at `https://discordwell.com/streamer/`. Change them if a game is published
+somewhere else. Civilatum's image, `public/civilatum/og.png`, is its title screen at 1200x630. Streamer Mode's,
+`public/streamer/og.png`, is drawn from the game's own look by `npx tsx scripts/og-streamer.tsx`.
 
 ## Where things are
 
 | Path | What is there |
 |---|---|
-| `docs/DESIGN.md` | The front screen, and Civilatum's design: the feel, the loop, every system's rules and numbers, the architecture. |
+| `docs/DESIGN.md` | How the two games are two pages, and Civilatum's design: the feel, the loop, every system's rules and numbers, the architecture. |
 | `docs/STREAMER.md` | Streamer Mode: how to play, what it does with your microphone and camera, and how its code is built. |
 | `docs/BALANCE.md` | Balance targets and bot results for both games, and Civilatum's exploit hunt. |
-| `src/main.tsx`, `src/front/` | The page's entry, which loads the front screen or one game, and the front screen. |
+| `index.html`, `src/main.tsx` | Civilatum's page and its entry. |
+| `streamer.html`, `src/streamer/main.tsx` | Streamer Mode's page and its entry. |
+| `vite.config.ts` | Which page a build is, and the dev server that serves both. |
+| `public/civilatum/`, `public/streamer/` | Each game's static files, copied into that game's build alone. |
 | `src/sim/` | Civilatum as a pure, deterministic simulation: one `GameState`, actions in, events out. No DOM. |
 | `src/sim/systems/<name>/` | One folder per Civilatum system (agents, compute, project, upgrades, economy, job, work, incident, neighbors, feed), each with a tuning table. |
 | `src/content/` | Everything written for Civilatum: emails, pings, meetings, decision cards, feed posts, neighbours, upgrades, tiers. |
@@ -130,7 +140,7 @@ With `CADDY_SITE_FILE` and `CADDY_ROUTE` set it also installs a Caddy route for 
 | `src/ui/` | Civilatum's React. `store.ts` is the only bridge to the sim. `shell/` is the stage, HUD and keys; `work/`, `home/`, `hallway/` and `screens/` are the views. `kit/`, `typing/model.ts` and parts of `audio/` are shared with Streamer Mode. |
 | `src/bot/` | Civilatum's headless player, used for balance and soak tests. |
 | `src/streamer/` | Streamer Mode: `sim/` (its simulation and bot), `ui/`, `builds/`, `gacha/`, `overlock/`, `senses/` and `content/`. |
-| `scripts/` | Content builders, balance traces and the browser checks. |
+| `scripts/` | Content builders, balance traces, the browser checks, the smoke test of a build and Streamer Mode's preview image. |
 
 ## License
 
