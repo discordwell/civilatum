@@ -15,7 +15,7 @@ import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
 import { CallLayer, callInStrip, edgeTagsShown } from '../windows/call/CallLayer'
 import { FrameEmpty, FrameOutline } from './Frame'
-import { CALL_PX, TAGS_PX, faceBox, frameIsEmpty, inBox, movedFrame, pressFocus, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
+import { CALL_PX, TAGS_PX, faceBox, frameIsEmpty, inBox, liftOf, movedFrame, pressFocus, preview, resized, setEdgeLift, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
 import { KeysHint } from './KeysHint'
 import { Toasts } from './Toasts'
@@ -277,8 +277,7 @@ export function Desk() {
   const live = s.clock.phase === 'live'
   const tagsPx = live && edgeTagsShown(s) ? TAGS_PX + listPx : 0
   const callPx = live && callInStrip(s) ? Math.max(stripPx, CALL_PX.strip) + 16 : 0
-  const liftOf = (w: DeskWindow): number =>
-    w.rect.r + w.rect.h === d.frame.r + d.frame.h && (air.panes[w.active] ?? 0) > 0 ? tagsPx + callPx : 0
+  setEdgeLift(tagsPx + callPx) // before the windows draw: the facecam fits the play as they are drawn
   const frameShown = drag?.kind === 'frame' ? frameRectOf(drag) : d.frame
   const menuWin = menu ? d.windows.find((w) => w.id === menu.win) : undefined
 
@@ -300,7 +299,7 @@ export function Desk() {
           onAirCells={air.panes[w.active] ?? 0}
           carried={carried !== null && !carried.tab && carried.win === w.id}
           resizing={resizing?.win === w.id}
-          lift={liftOf(w)}
+          lift={liftOf(d, w, air)}
           handlers={handlers}
         />
       ))}

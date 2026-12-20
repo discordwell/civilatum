@@ -143,7 +143,11 @@ for (const [W, H] of SIZES) {
           if (b.top <= want.top + 37 + head) face = { ...want, top: b.top, bottom }
         }
         const corner = w.active === 'facecam' && b.left >= face.left - 1 && b.right <= face.right + 1 && b.bottom <= face.bottom + 1 && Math.abs(b.top - face.top) <= 1 && (Math.abs(b.left - face.left) <= 1 || Math.abs(b.right - face.right) <= 1)
-        if (!corner && ['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - face[k]) > 1)) out.push(`window ${w.active}: off its cells`)
+        // When no box in its corner leaves the game clear, it slides off the play, still inside the frame on air
+        // (camFit slide, verify-desk-w3k-r1); whether that spot is clear the cam states below check.
+        const fr = px(s.desk.frame)
+        const slid = w.active === 'facecam' && !corner && b.left >= fr.left - 1 && b.right <= fr.right + 1 && b.top >= fr.top - 1 && b.bottom <= fr.bottom + 1
+        if (!corner && !slid && ['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - face[k]) > 1)) out.push(`window ${w.active}: off its cells`)
       }
 
       // A title bar's parts never run into each other.
@@ -333,6 +337,9 @@ for (const [W, H] of SIZES) {
     ...['left', 'right', 'top', 'bottom', 'tl', 'tr', 'bl', 'br'].map((zone) => ({ name: `Overlock at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'term:1', zone: 'fill' }, { type: 'desk/air', pane: 'overlock', zone }] })),
     ...['top', 'left', 'tr'].map((zone) => ({ name: `the playtest at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'term:1', zone: 'fill' }, { type: 'desk/air', pane: 'roblox', zone }] })),
     ...['top', 'right'].map((zone) => ({ name: `claude 1 at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'gacha', zone: 'fill' }, { type: 'desk/air', pane: 'term:1', zone }] })),
+    // verify-desk-w3k-r1: moved by the player over a full-frame Overlock, the cam lay over the score, the health, the
+    // cylinder or the gang. Window -1 is the facecam's.
+    ...[[0, 0], [0, 6], [4, 6], [2, 3]].map(([c, r]) => ({ name: `the facecam moved to ${c},${r} over Overlock filling the frame`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'overlock', zone: 'fill' }, { type: 'desk/place', window: -1, rect: { c, r, w: 2, h: 2 } }] })),
   ]
   await page.evaluate(() => (window.streamer.getState().clock.day = 9))
   // A call-out in the facecam's bubble all along, its longest line (verify-desk-w3k-r1: in the cam shrunk beside Gacha
@@ -355,7 +362,10 @@ for (const [W, H] of SIZES) {
       return out
     })
   for (const st of CAM_STATES) {
-    await page.evaluate((acts) => acts.forEach((a) => window.streamer.act(a)), st.acts)
+    await page.evaluate((acts) => {
+      const face = () => window.streamer.getState().desk.windows.find((w) => w.tabs[0] === 'facecam').id
+      for (const a of acts) window.streamer.act(a.window === -1 ? { ...a, window: face() } : a)
+    }, st.acts)
     await settle()
     for (const p of await underCamProblems()) problems.push({ at, state: `the facecam over the play: ${st.name}`, problem: p })
     for (const p of await bubbleProblems()) problems.push({ at, state: `the facecam over the play: ${st.name}`, problem: p })

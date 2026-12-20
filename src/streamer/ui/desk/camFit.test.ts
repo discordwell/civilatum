@@ -84,3 +84,22 @@ describe('the facecam over the play', () => {
     }
   })
 })
+
+// Regression (verify-desk-w3k-r1): moved by the player over a full-frame Overlock, the cam shrank in its corner and still
+// covered the score and kills (top left), the health (bottom left) or the cylinder (bottom right), and in the middle the
+// gang. Where its corner cannot be cleared it slides off the play, inside the frame.
+describe('the facecam moved over a full-frame Overlock', () => {
+  const corners = { 'top left': [0, 0], 'bottom left': [0, 6], 'bottom right': [4, 6], middle: [2, 3] } as const
+  it.each(Object.keys(corners) as (keyof typeof corners)[])('at the %s: no part of the gang, nor the HUD, under it, on air', (where) => {
+    const s = onAir('overlock', 'fill')
+    const face = windowOf(s.desk, 'facecam')!
+    const [c, r] = corners[where]
+    face.rect = { c, r, w: 2, h: 2 }
+    const { under, body, local, cam } = camOver(s)
+    expect(under.active).toBe('overlock')
+    expect(overlockKeep(body.width, body.height).some((b) => meets(b, local))).toBe(false)
+    const F = rectPx(s.desk.frame)
+    expect(cam.x >= F.x && cam.y >= F.y && cam.x + cam.width <= F.x + F.width && cam.y + cam.height <= F.y + F.height).toBe(true)
+    expect(cam.width).toBeGreaterThanOrEqual(Math.round(rectPx(face.rect).width * CAM_MIN_SCALE))
+  })
+})
