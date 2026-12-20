@@ -71,16 +71,18 @@ export function forecast(s: GameState, ratio = 1): Forecast | null {
   if (days <= 0 || (!y && c.phase === 'live')) return null
   const run = workBetween(0, b.points) / days
   const usual = b.testSec / (days * CLOCK.liveSec) // the share of its stream the run spends in playtests
+  const cost = testCost(s, days)
+  const evened = (work: number, share: number): number => even(work, share, usual, cost)
   const today = c.phase === 'bench' ? 0 : b.today.points
   const open = b.points - today // build points when today's stream opened
   const g = s.guests
   const guest = g.today.guests.length > 0 && c.phase !== 'bench'
-  const made = evened(workBetween(open, b.points), b.today.testSec / Math.max(done * CLOCK.liveSec, 1e-9), usual)
+  const made = evened(workBetween(open, b.points), b.today.testSec / Math.max(done * CLOCK.liveSec, 1e-9))
   let work = guest ? kept(made, run * done, g.today.visitSec / Math.max(done * CLOCK.liveSec, 1e-9)) : made
   let span = done
   let floor = run
   if (y && done < 1) {
-    const was = evened(workBetween(open - y.points, open), y.testSec / CLOCK.liveSec, usual)
+    const was = evened(workBetween(open - y.points, open), y.testSec / CLOCK.liveSec)
     const visited = (g.yesterday?.guests.length ?? 0) > 0
     const last = visited ? kept(was, run, g.yesterday!.visitSec / CLOCK.liveSec) : was
     const k = guest ? 1 : ratio // a guest's agents are part of the gift: the rest of the day at the opening desk
@@ -98,12 +100,33 @@ export function forecast(s: GameState, ratio = 1): Forecast | null {
  * day says of the pace once its stamping is counted. A day spent stamping built less because the hands were in the
  * Roblox window, and the stamps it earned are work the run has done (verify-screens-w3i-r5: careful seed 1490's day 6
  * went to four playtests and a stamp, and the next bench said day 19 to a run that published on day 15). A day that
- * tested less than usual counts for less: the days ahead will test. Shares count up to MOST_TESTED of a day.
+ * tested less than usual counts for less: the days ahead will test. Each second in playtests is taken to cost `cost` of
+ * a second's building, as the run has measured it (testCost); shares count up to MOST_TESTED of a day.
  */
-const evened = (work: number, share: number, usual: number): number =>
-  (work * (1 - Math.min(Math.max(usual, 0), MOST_TESTED))) / (1 - Math.min(Math.max(share, 0), MOST_TESTED))
+function even(work: number, share: number, usual: number, cost: number): number {
+  const part = (x: number) => cost * Math.min(Math.max(x, 0), MOST_TESTED)
+  return (work * (1 - part(usual))) / (1 - part(share))
+}
 
-/** The most of a day `evened` counts as spent in playtests: a day all in tests still built a little, by its agents. */
+/**
+ * The share of a second's building that a second of playtesting costs, as this run has measured it: 1 less its build
+ * work a second while a playtest ran over its work a second otherwise, 0 to 1. Agents go on building while the player
+ * drives (verify-playtest-w3k-r1: careful seed 2730's day 7 spent 199 s of 360 in playtests and still made 84% of the
+ * run's average day; counted as a day with no building in its tests, it read as 1.84 days' work and the next bench said
+ * day 16 to a run that published on day 21). On 6 runs of careful and average players it measured 0.2 to 0.7 by the
+ * middle of the run. 0 until the run has tested. Points that land in a playtest count as work one for one: the new
+ * project's boost (workBetween) is spent before the first playtest that lasts.
+ */
+function testCost(s: GameState, days: number): number {
+  const b = s.build
+  const outSec = days * CLOCK.liveSec - b.testSec
+  if (b.testSec <= 0 || outSec <= 0) return 0
+  const outside = (workBetween(0, b.points) - b.testPoints) / outSec
+  if (outside <= 0) return 0
+  return Math.min(1, Math.max(0, 1 - b.testPoints / b.testSec / outside))
+}
+
+/** The most of a day `even` counts as spent in playtests: a day all in tests still built a little, by its agents. */
 const MOST_TESTED = 0.8
 
 /** A guest's day as the player keeps it: the `visit` share of it at the run's `average`, the rest of its `work`. */

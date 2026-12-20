@@ -53,6 +53,7 @@ export const buildSystem: System = {
       today: freshDay(0),
       yesterday: null,
       testSec: 0,
+      testPoints: 0,
     }
   },
   onDayStart(s) {
@@ -228,6 +229,7 @@ export function landPoints(
   }
   b.points = FEATURE_IDS.reduce((a, f) => a + b.features[f].done, 0)
   b.today.points += points - left
+  if (b.playtest) b.testPoints += points - left
   if (b.points > 0) ensureProject(s)
   const tier = tierAt(b.points)
   if (tier > b.tier) tierUp(s, tier)

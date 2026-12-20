@@ -85,6 +85,7 @@ export interface BuildState {
   today: BuildDay
   yesterday: BuildDay | null
   testSec: number // live seconds of playtests over the run (BuildDay.testSec, every day's)
+  testPoints: number // build points that landed while a playtest ran, over the run: how far building goes on meanwhile
 }
 
 export type BuildAction =

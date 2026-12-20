@@ -175,6 +175,7 @@ describe('the forecast', () => {
     const stamping = bench(6, 3100, 600)
     stamping.build.yesterday!.testSec = 240 // two thirds of yesterday's stream in playtests
     stamping.build.testSec = 240 // and that was all the run's testing: 13% of its five days
+    // Nothing was built while it tested (testPoints 0): each second in a playtest cost a second's building.
     expect(forecast(stamping)!.perDay).toBeCloseTo((600 * (1 - 240 / (5 * CLOCK.liveSec))) / (1 - 240 / CLOCK.liveSec))
     expect(forecast(stamping)!.day!).toBeLessThan(forecast(plain)!.day!)
     // A day that tested less than the run does counts for less: the days ahead will test. Here the run's own average
@@ -182,5 +183,32 @@ describe('the forecast', () => {
     const light = bench(6, 3100, 600)
     light.build.testSec = 0.3 * 5 * CLOCK.liveSec
     expect(forecast(light)!.perDay).toBeCloseTo(workBetween(0, 3100) / 5)
+  })
+
+  // verify-playtest-w3k-r1: careful seed 2730's day 7 spent 199 s in playtests and still made 84% of the run's average
+  // day, because the agents build on while the player drives. Read as a day with no building in its tests, it counted
+  // 1.84 days' work, and the next bench said day 16 to a run that published on day 21.
+  it('counts only what a second of testing has cost this run: agents build on while the player tests', () => {
+    const yesterday = 600
+    const made = (testPoints: number): GameState => {
+      const s = bench(6, 3100, yesterday)
+      s.build.yesterday!.testSec = 240
+      s.build.testSec = 240
+      s.build.testPoints = testPoints
+      return s
+    }
+    const work = workBetween(0, 3100)
+    const run = 5 * CLOCK.liveSec
+    // Building went on at the same pace through the tests: a day of tests is read as just what it built.
+    expect(forecast(made((work * 240) / run))!.perDay).toBeCloseTo(yesterday)
+    // At half the run's share of the work in its tests, testing has cost part of a second's building, and the day is
+    // evened by that part.
+    const s = made((0.5 * work * 240) / run)
+    const inside = s.build.testPoints / 240
+    const cost = 1 - inside / ((work - s.build.testPoints) / (run - 240))
+    expect(cost).toBeGreaterThan(0.4)
+    expect(cost).toBeLessThan(0.6)
+    expect(forecast(s)!.perDay).toBeCloseTo((yesterday * (1 - (cost * 240) / run)) / (1 - (cost * 240) / CLOCK.liveSec))
+    expect(forecast(s)!.perDay).toBeLessThan(forecast(made(0))!.perDay)
   })
 })
