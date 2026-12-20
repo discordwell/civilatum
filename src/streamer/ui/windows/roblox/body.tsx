@@ -9,7 +9,7 @@ import type { BuildViewHandle } from '../../../builds/BuildView'
 import { BuildView } from '../../../builds/BuildView'
 import type { FeatureId, Tier } from '../../../builds'
 import { TOTAL_POINTS, bugsOf, complete, publishable, stillNeed, unstamped } from '../../../sim/systems/build'
-import type { Playtest } from '../../../sim/systems/build/types'
+import type { Playtest, TestResult } from '../../../sim/systems/build/types'
 import { soundKey } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { usePaneKeys } from '../../keys'
@@ -22,7 +22,7 @@ import { camCover } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { NEWS_SEC, closeReport, installBuildEvents, lastReport, newBuild } from './events'
-import type { Filed } from './events'
+import { nextLine, whyLine } from './result'
 import './roblox.css'
 
 installBuildEvents()
@@ -187,17 +187,23 @@ function Names({ names, tone }: { names: string[]; tone: string }) {
   )
 }
 
-function Report({ r }: { r: Filed }) {
-  const none = r.found.length === 0 && r.stamped.length === 0 && r.back.length === 0
+/**
+ * The playtest as the sim filed it: why it ended, what came back, was filed and stamped, and what would stamp when
+ * nothing did (play3-season: the box read "Nothing filed, nothing stamped." whatever ended the drive).
+ */
+function Report({ s, r }: { s: GameState; r: TestResult }) {
+  const next = nextLine(r, s)
   return (
     <section className="rb-report" aria-label="Playtest report">
       <header>
         Playtest over
-        <button aria-label="Close" onClick={closeReport}>
+        <button aria-label="Close" onClick={() => closeReport(s)}>
           ×
         </button>
       </header>
-      {none && <p className="rb-none">Nothing filed, nothing stamped.</p>}
+      <p className="rb-why" data-ended={r.ended}>
+        {whyLine(r)}
+      </p>
       {r.back.length > 0 && (
         <>
           <h4 className="rb-back">IT'S BACK</h4>
@@ -216,6 +222,7 @@ function Report({ r }: { r: Filed }) {
           <Names names={r.stamped.map((f) => FEATURES[f].name)} tone="stamped" />
         </>
       )}
+      {next && <p className="rb-next">{next}</p>}
     </section>
   )
 }
@@ -332,7 +339,7 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
       {!pt && <NewBuild s={s} />}
       {!pt && (
         <div className="rb-over">
-          {report && <Report r={report} />}
+          {report && <Report s={s} r={report} />}
           {roomy && !report && <Checklist s={s} />}
           <HowToPlay tier={s.build.tier} focused={focused} nudge={nudge} />
           <Dock s={s} />

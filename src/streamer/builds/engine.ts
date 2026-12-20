@@ -146,12 +146,13 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
     },
     flash: 0,
     wet: false,
-    stats: { distance: 0, topSpeed: 0, airtime: 0, tricks: 0, crashes: 0, respawns: 0 },
+    stats: { distance: 0, topSpeed: 0, airtime: 0, tricks: 0, crashes: 0, respawns: 0, falls: 0 },
     seen: {},
     found: [],
     moments: [],
     toasts: [],
     goalReached: false,
+    goalAt: null,
     endReason: null,
   }
   s.glitch.floorGoneAt = 3 + nextRand(s) * 3
@@ -435,6 +436,7 @@ function stepAir(s: DriveState, cfg: BuildConfig, input: AirControls): void {
   if (car.pos[1] < -60 || car.pos[1] > ATMOSPHERE) {
     // Off the edge of the map is the place's own fall, so it says so; a fall through the floor is the bug's joke.
     const offMap = terrainHeight(cfg.world, car.pos[0], car.pos[2]) === VOID
+    if (car.pos[1] < 0 && offMap) s.stats.falls++
     respawn(s, car.pos[1] > 0 ? 'The car left the atmosphere' : offMap ? 'You fell off the map' : null)
     return
   }

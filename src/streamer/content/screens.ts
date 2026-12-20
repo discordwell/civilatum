@@ -176,6 +176,60 @@ export const BOOST_TEXT = {
   ended: "The new project's {boost}× ended at {build}: a point counts once now.",
 } as const
 
+// ---------- a playtest's report (ui/windows/roblox/result.ts): the Roblox window's box after a playtest ----------
+
+/**
+ * Why a playtest ended and what would stamp, under "Playtest over" (play3-season: the box read "Nothing filed, nothing
+ * stamped." when the storm caught the car and when the cap ran out 62 m short; play3-first: a new player's first test
+ * ended on a 30 s cap he could not see, past the green pad). One line for why, from the drive's end reason and its
+ * numbers; one for what would stamp when nothing did. {progress} is one of `progress`, by the build's goal.
+ */
+export const PLAYTEST_TEXT = {
+  progress: {
+    none: 'nothing to drive to',
+    reach: '{have} of {need} m to the green pad',
+    lap: '{have} of {need} gates',
+    score: '{have} of {need} points',
+    stops: '{have} of {need} stops, {distance} m from home',
+    distance: '{have} of {need} m',
+  },
+  // The drive ended before its goal.
+  time: 'Out of time at {sec} s: {progress}.',
+  storm: 'The storm caught you: {progress}.',
+  fuel: 'Out of gas: {progress}.',
+  quit: 'You stopped it at {sec} s: {progress}.',
+  empty: 'There is nothing to play yet: an empty plate.', // the Baseplate, which has no car and no goal
+  falls: { one: 'You fell off the map once.', more: 'You fell off the map {n} times.' },
+  // The goal, by its kind; then, when the drive went on past it, how it ended.
+  goal: {
+    reach: 'You reached the green pad at {sec} s',
+    lap: 'One lap done at {sec} s',
+    score: '{need} points at {sec} s',
+    stops: 'All {need} stops made at {sec} s',
+    distance: 'The safe zone, {need} m, at {sec} s',
+  },
+  then: {
+    goal: '.',
+    time: ', then the time ran out at {sec} s.',
+    storm: ', then the storm caught you.',
+    fuel: ', then out of gas.',
+    quit: ', then you stopped it at {sec} s.',
+  },
+  // What would stamp, when the playtest stamped nothing.
+  how: {
+    reach: 'Touch the green pad',
+    lap: 'Drive one lap through the gates',
+    score: 'Score {need} points',
+    stops: 'Make all {need} stops',
+    distance: 'Reach the safe zone, {need} m,',
+  },
+  toStamp: '{how} to stamp {features}.',
+  showed: '{features} showed a bug, so no stamp.',
+  fixFirst: 'Fix the filed bugs, then test again.',
+  building: 'Nothing to stamp yet: {feature} is {pct}% built.',
+  allStamped: 'Every feature of {build} is stamped.',
+} as const
+
 // ---------- the pace (ui/bench/pace.ts): the bench, the summary and the top bar's meter ----------
 
 /**

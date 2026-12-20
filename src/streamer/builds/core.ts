@@ -75,6 +75,7 @@ export function end(s: DriveState, why: EndReason): void {
 export function reachGoal(s: DriveState): void {
   if (s.goalReached) return
   s.goalReached = true
+  s.goalAt = driveTime(s)
   const goal = configOf(s).goal
   toast(s, goal.kind === 'reach' ? 'YOU WIN (probably)' : goal.kind === 'lap' ? 'LAP COMPLETE' : 'Goal reached')
   moment(s, { kind: 'goal', t: s.t, weight: 5 })

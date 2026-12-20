@@ -237,7 +237,12 @@
 .rb-names.back {
   --dot: var(--sm-hype);
 }
-.rb-none {
+/* Why the drive ended, first; what would stamp, last (result.ts). */
+.rb-why {
+  font-weight: 650;
+}
+.rb-next {
+  margin-top: 4px;
   color: var(--sm-text-2);
 }
 

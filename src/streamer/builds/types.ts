@@ -437,7 +437,14 @@ export interface Seen {
 }
 
 export type Phase = 'title' | 'pack' | 'drive' | 'over'
+/** Why a drive ended: its cap, its goal, an empty tank, the storm, or Esc. */
 export type EndReason = 'time' | 'goal' | 'fuel' | 'storm' | 'quit'
+
+/** How far a drive got toward its goal, in the goal's own unit: metres, gates, points or stops. */
+export interface GoalProgress {
+  have: number
+  need: number
+}
 
 export interface DriveState {
   build: BuildId
@@ -542,7 +549,8 @@ export interface DriveState {
   flash: number
   /** Splash: the car is in the river. */
   wet: boolean
-  stats: { distance: number; topSpeed: number; airtime: number; tricks: number; crashes: number; respawns: number }
+  /** falls: respawns after the car fell off the edge of the map (respawns counts every respawn). */
+  stats: { distance: number; topSpeed: number; airtime: number; tricks: number; crashes: number; respawns: number; falls: number }
   seen: Partial<Record<BugId, Seen>>
   /** Bugs the player reported in time, in the order reported. */
   found: BugId[]
@@ -550,6 +558,8 @@ export interface DriveState {
   /** HUD toasts, newest last. */
   toasts: Toast[]
   goalReached: boolean
+  /** Seconds of driving when the goal was reached. */
+  goalAt: number | null
   endReason: EndReason | null
 }
 
@@ -570,10 +580,14 @@ export interface PlaytestReport {
   seconds: number
   endReason: EndReason
   goalReached: boolean
+  /** Seconds of driving when it reached its goal. */
+  goalSec: number | null
   /** Features this playtest stamps: the goal was met and none of the feature's bugs showed. */
   stamped: FeatureId[]
   /** How far it got: metres from home on the highway, as its HUD counts them, and metres driven elsewhere. */
   distance: number
+  /** How far toward the goal, in the goal's unit (hudText.ts goalProgress). */
+  progress: GoalProgress
   score: number
   stats: DriveState['stats']
   /** Every bug that was switched on: how often it showed, and whether the player reported it in time. */

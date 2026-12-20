@@ -1,5 +1,5 @@
 import { configOf, driveTime, on } from './core'
-import type { BugId, BuildId, DriveState, Toast } from './types'
+import type { BugId, BuildId, DriveState, GoalProgress, Toast } from './types'
 
 // The words a build's HUD shows, as pure functions, so a bug in the HUD (timerHours) is a change you can test, and the
 // engine can know a bug is on screen exactly while the HUD shows it.
@@ -141,6 +141,34 @@ export function dogBarks(s: DriveState): boolean {
 
 /** Metres from home on the highway. */
 export const distanceFromHome = (s: DriveState): number => Math.max(0, Math.round(s.car.pos[2] - s.startZ))
+
+/**
+ * How far the drive got toward its goal, in the goal's own unit, for the playtest's report: the metres of the way to
+ * the green pad (the way less what is left of it), gates passed of the lap's (the finish counted), points of the
+ * target, stops reached, metres from home of the safe zone's. The Baseplate has no goal: nothing of nothing.
+ */
+export function goalProgress(s: DriveState): GoalProgress {
+  const goal = configOf(s).goal
+  switch (goal.kind) {
+    case 'none':
+      return { have: 0, need: 0 }
+    case 'reach': {
+      const flag = s.props.find((p) => p.kind === 'flag')
+      const at = flag ? flag.pos : [0, 0, goal.z]
+      const need = Math.round(Math.hypot(at[0] - s.spawn.pos[0], at[2] - s.spawn.pos[2]))
+      const left = Math.hypot(at[0] - s.car.pos[0], at[2] - s.car.pos[2])
+      return { have: s.goalReached ? need : Math.max(0, Math.min(need, Math.round(need - left))), need }
+    }
+    case 'lap':
+      return { have: s.goalReached ? s.gates.length : s.lap.passed, need: s.gates.length }
+    case 'score':
+      return { have: Math.round(s.score), need: goal.target }
+    case 'stops':
+      return { have: Math.min(s.stops.reached, goal.count), need: goal.count }
+    case 'distance':
+      return { have: distanceFromHome(s), need: goal.target }
+  }
+}
 
 /** Metres to the next stop, or null past the last one. */
 export function toNextStop(s: DriveState): number | null {

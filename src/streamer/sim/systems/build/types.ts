@@ -1,7 +1,7 @@
 // The build: VIBESLOP itself (SPEC 5, harness.md 2 and 12, builds.md 3 and 4). Build points fill fifteen features in
 // tier bands, each feature carries polish and named bugs, playtests of the current tier's build find the bugs that
 // testers cannot and stamp features clean, and publishing needs a stamp on every feature at the last tier.
-import type { BugId, FeatureId, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
+import type { BugId, EndReason, FeatureId, GoalProgress, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
 
 /**
  * Where a named bug stands. absent: never switched on. hidden: on, nobody knows. known: found (a Tester, a playtest),
@@ -30,6 +30,27 @@ export interface Playtest {
   returned: BugId[] // bugs whose fix did not hold that showed again: "IT'S BACK"
 }
 
+/**
+ * A playtest as filed (play3-season: the box read "Playtest over. Nothing filed, nothing stamped." whether the storm
+ * caught the car or the cap ran out 62 m short): why its drive ended, in the engine's terms, how far it got, and what
+ * the sim filed and stamped from it. The Roblox window's report and a script read it.
+ */
+export interface TestResult {
+  tier: Tier
+  ended: EndReason
+  goalReached: boolean
+  goalSec: number | null // seconds of driving when it reached the goal
+  seconds: number // of driving
+  progress: GoalProgress
+  distance: number // metres: from home on the highway, driven elsewhere
+  falls: number // times the car fell off the map
+  found: BugId[] // filed now: hidden until this playtest
+  stamped: FeatureId[]
+  back: BugId[] // fixes that did not hold, seen again
+  day: number
+  at: number // clock sec it was filed
+}
+
 export interface BuildDay {
   points: number
   filed: number // bugs found and filed (testers and playtests)
@@ -48,6 +69,7 @@ export interface BuildState {
   /** Bugs whose fix did not hold: hidden again, and "IT'S BACK" the next time they show in a playtest. */
   back: BugId[]
   playtest: Playtest | null
+  lastTest: TestResult | null // the last playtest filed
   played: Tier[] // tiers whose build has been playtested: the first playtest of a tier is its first look
   published: boolean
   today: BuildDay
@@ -66,8 +88,8 @@ export type BuildEvent =
   | { type: 'build/tier'; tier: Tier } // a new build: the Roblox window's title changes
   | { type: 'build/bug'; bug: BugId; status: BugStatus; was: BugStatus } // a bug changed status
   | { type: 'build/playtest'; tier: Tier; seed: number; bugs: BugId[] } // the view starts the engine with these
-  // A playtest's result as filed. back: bugs whose fix did not hold, seen again.
-  | { type: 'build/report'; found: BugId[]; stamped: FeatureId[]; back: BugId[] }
+  // A playtest's result as filed (build.lastTest holds the rest). back: bugs whose fix did not hold, seen again.
+  | { type: 'build/report'; found: BugId[]; stamped: FeatureId[]; back: BugId[]; ended: EndReason }
   | { type: 'build/published' }
   | { type: 'build/refused'; why: string } // a playtest or a publish the rules turn down, said in words
 

@@ -47,6 +47,7 @@ export const buildSystem: System = {
       bugs: Object.fromEntries(BUG_IDS.map((b) => [b, 'absent'])) as Record<BugId, BugStatus>,
       back: [],
       playtest: null,
+      lastTest: null,
       played: [],
       published: false,
       today: freshDay(0),
@@ -413,7 +414,22 @@ function fileReport(s: GameState, r: PlaytestReport): void {
     if (fire) openMoment(s, { kind: 'fire', valence: 1, size: 3, source: 'roblox' })
     else if (polish < BUILD.slopUnder) openMoment(s, { kind: 'slop', valence: -1, size: 2, source: 'roblox' })
   }
-  emit(s, { type: 'build/report', found, stamped, back })
+  b.lastTest = {
+    tier: pt.tier,
+    ended: r.endReason,
+    goalReached: r.goalReached,
+    goalSec: r.goalSec,
+    seconds: r.seconds,
+    progress: { ...r.progress },
+    distance: r.distance,
+    falls: r.stats.falls,
+    found,
+    stamped,
+    back,
+    day: s.clock.day,
+    at: s.clock.sec,
+  }
+  emit(s, { type: 'build/report', found, stamped, back, ended: r.endReason })
   feed(s)
 }
 
