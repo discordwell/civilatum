@@ -489,9 +489,10 @@ function donated(s: GameState, amount: number): void {
   if (own) c.pendingDono = null
   const from = own?.from ?? chatter(s)
   const size = sizeOf(amount)
-  // About what is on stream when one is written for it: chat's money follows the show.
+  // About what is on stream when one is written for it: chat's money follows the show. A message that asks for what
+  // the player cannot do now is not sent (needs.ts: "ship the game" only once it can be published).
   const about = ABOUT[mainSource(s)] ?? 'any'
-  const sized = DONATIONS.filter((x) => x.size === size)
+  const sized = DONATIONS.filter((x) => x.size === size && canSay(s, x.tts))
   const topical = sized.filter((x) => x.about === about)
   const d = pick(s, topical.length > 0 && chance(s, 0.6) ? topical : sized)
   alertLine(s, 'donation', from, { amount }, amount, d.tts)

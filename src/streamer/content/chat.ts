@@ -271,14 +271,16 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - swarm: the Swarm card is bought.
  * - ball: the money pays a ball at the machine's bet.
  * - car: the build has a car (CAR GAME and up).
+ * - publish: the Publish key works now (10,000 points and every feature stamped), or the game is out.
  */
-export type LineNeed = 'waits' | 'biggerBet' | 'swarm' | 'ball' | 'car'
+export type LineNeed = 'waits' | 'biggerBet' | 'swarm' | 'ball' | 'car' | 'publish'
 
 /**
  * Lines chat says only while what they claim or ask holds, keyed by the line's exact text wherever it appears (the
- * scene pools, a burst's tokens, an ask's text). Every other line can be said any time. Regression (play-first10 D11,
- * play3-first): "CLAUDE IS WAITING ON U" and "IT'S WAITING FOR U LOL" were drawn whenever chat was bored at the code,
- * while claude 1 read Working; to a new player they read as a cue that he was holding up the build.
+ * scene pools, a burst's tokens, an ask's text, a donation's message read aloud). Every other line can be said any
+ * time. Regression (play-first10 D11, play3-first): "CLAUDE IS WAITING ON U" and "IT'S WAITING FOR U LOL" were drawn
+ * whenever chat was bored at the code, while claude 1 read Working; to a new player they read as a cue that he was
+ * holding up the build.
  */
 export const LINE_NEEDS: Readonly<Record<string, LineNeed>> = {
   "IT'S WAITING FOR U LOL": 'waits',
@@ -312,6 +314,18 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed>> = {
   'play gacha while it cooks': 'ball',
   'SHOW THE CARS': 'car',
   'show us driving': 'car',
+  // Regression (verify-busy-w3l-r1): at Last Exit 1.0 with 10,000 points and features still unstamped, chat said
+  // "PUBLISH", "SHIP IT", "just publish it" and "publish or im out" 72-97 times a stream while the Publish key refused
+  // with "N features still need a clean playtest"; a natural run sits there for a day (keys, seeds 3701-3702).
+  'PUBLISH IT': 'publish',
+  PUBLISH: 'publish',
+  'SHIP IT': 'publish',
+  '@xqc ship it': 'publish',
+  'just publish it': 'publish',
+  'publish or im out': 'publish',
+  'ship it now': 'publish',
+  'ship it': 'publish',
+  'ship the game. that is the whole message. ship it.': 'publish',
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

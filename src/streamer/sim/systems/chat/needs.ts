@@ -4,6 +4,7 @@ import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
 import type { GameState } from '../../types'
 import { harnessOf, showingTurn, startCost, ticketFor } from '../agents/jobs'
+import { publishable } from '../build'
 import { betsOpen } from '../gacha'
 import { canAfford } from '../money'
 
@@ -27,6 +28,7 @@ const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   swarm: (s) => s.agents.cards.includes('swarm'),
   ball: (s) => canAfford(s, s.gacha.bet, 'gacha'),
   car: (s) => s.build.tier >= 1,
+  publish: (s) => s.build.published || publishable(s),
 }
 
 /** Whether chat can say `text` now. */

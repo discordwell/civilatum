@@ -1,13 +1,15 @@
 // Chat says a line that claims or asks something only while it holds (content/chat.ts LINE_NEEDS, chat/needs.ts).
 import { describe, expect, it } from 'vitest'
+import { FEATURE_IDS } from '../../../builds'
 import * as CONTENT from '../../../content/chat'
-import { ASKS, BURSTS, LINE_NEEDS } from '../../../content/chat'
+import { ASKS, BURSTS, DONATIONS, LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
 import { createGame, dispatch, step } from '../../core'
 import type { GameState } from '../../types'
 import { TICK_SEC } from '../../types'
 import { reachTier } from '../../testkit'
-import { ensureProject } from '../build'
+import { TOTAL_POINTS, ensureProject } from '../build'
+import { earn } from '../money'
 import { canSay, claudeWaits } from './needs'
 
 const WAITING = ["IT'S WAITING FOR U LOL", 'CLAUDE IS WAITING ON U'] // verbatim: chat.md, logs 12-09 03:18:51, 12-11 04:58:08
@@ -47,15 +49,21 @@ function boredAtTheCode(seed: number): GameState {
 }
 
 /**
- * Play `sec` seconds with `hands` acting each tick; each line chat says, with whether Claude waited on the player as
- * chat drew it (chat runs before the agents in a tick, so it sees the state as it was before the tick).
+ * Play `sec` seconds with `hands` acting each tick; each line chat says, with what `judge` read off the state as chat
+ * drew it (chat runs before the agents in a tick, so it sees the state as it was before the tick).
  */
-function said(s: GameState, sec: number, hands: (s: GameState) => void, interest = 40): { text: string; waits: boolean }[] {
+function said(
+  s: GameState,
+  sec: number,
+  hands: (s: GameState) => void,
+  interest = 40,
+  judge: (s: GameState) => boolean = claudeWaits,
+): { text: string; waits: boolean }[] {
   const out: { text: string; waits: boolean }[] = []
   for (let i = 0; i < Math.round(sec / TICK_SEC) && s.clock.phase === 'live'; i++) {
     hands(s)
     s.audience.interest = interest
-    const waits = claudeWaits(s)
+    const waits = judge(s)
     const last = s.chat.log.at(-1)?.id ?? -1
     step(s, TICK_SEC)
     for (const l of s.chat.log) if (l.id > last && l.kind === 'msg') out.push({ text: l.text, waits })
@@ -94,9 +102,12 @@ describe('what chat says needs to be true', () => {
     const said = new Set([...pools.values()].flat())
     for (const b of BURSTS) b.tokens.forEach((x) => said.add(x))
     for (const a of ASKS) said.add(a.text)
+    for (const d of DONATIONS) said.add(d.tts)
     for (const text of Object.keys(LINE_NEEDS)) expect(said.has(text), text).toBe(true)
     const free = (x: string): boolean => !Object.hasOwn(LINE_NEEDS, x)
     for (const [where, pool] of pools) if (pool.length > 0) expect(pool.some(free), where).toBe(true)
+    for (const size of new Set(DONATIONS.map((d) => d.size)))
+      expect(DONATIONS.some((d) => d.size === size && free(d.tts)), `${size} donation`).toBe(true)
     for (const cue of new Set(BURSTS.flatMap((b) => b.cues)))
       expect(BURSTS.some((b) => b.cues.includes(cue) && b.tokens.some(free)), `cue ${cue}`).toBe(true)
     for (const want of new Set(ASKS.map((a) => a.wants ?? null)))
@@ -177,6 +188,57 @@ describe('what chat says needs to be true', () => {
       s.money.balance = 1e6
       expect(needing(everyMood(s, () => {}), 'ball').length, `seed ${seed}`).toBeGreaterThan(0)
     }
+  })
+
+  // verify-busy-w3l-r1: at Last Exit 1.0 with 10,000 points and features unstamped, "PUBLISH", "SHIP IT", "just publish
+  // it" and "publish or im out" 72-97 times a stream while the Publish key refused.
+  it('asks him to publish only once the Publish key works', () => {
+    // The Publish key's own rule, read off the build: 10,000 points and no feature without a clean stamp.
+    const canPublish = (x: GameState): boolean =>
+      x.build.points >= TOTAL_POINTS && FEATURE_IDS.every((f) => x.build.features[f].stamped)
+    const testing = (x: GameState): void => {
+      if (x.build.playtest === null) dispatch(x, { type: 'build/playtest' })
+      if (Math.round(x.clock.sec * 10) % 5 === 0) dispatch(x, { type: 'stream/played' })
+    }
+    for (const seed of [1, 2]) {
+      const s = day2(seed)
+      reachTier(s, 6) // Last Exit 1.0: 10,000 points, its features not yet stamped by a clean playtest
+      dispatch(s, { type: 'desk/show', pane: 'roblox' })
+      expect(canPublish(s)).toBe(false)
+      const lines = [15, 40, 60, 90].flatMap((at) => said(s, 40, testing, at, canPublish))
+      expect(lines.length, `seed ${seed}: chat talks`).toBeGreaterThan(100)
+      for (const l of lines) if (LINE_NEEDS[l.text] === 'publish') expect(l.waits, `seed ${seed}: "${l.text}"`).toBe(true)
+      for (const f of FEATURE_IDS) s.build.features[f].stamped = true
+      expect(canPublish(s)).toBe(true)
+      expect(needing(everyMood(s, testing), 'publish').length, `seed ${seed}`).toBeGreaterThan(0)
+    }
+  })
+
+  it('and no donation asks him to ship the game before it can be', () => {
+    const ship = DONATIONS.find((d) => LINE_NEEDS[d.tts] === 'publish')!
+    expect(ship, 'a donation that asks to ship').toBeTruthy()
+    /** 40 huge donations while the build is on stream: [how many were read aloud, how many asked to ship]. */
+    const read = (s: GameState): [number, number] => {
+      let all = 0
+      let n = 0
+      for (let i = 0; i < 40; i++) {
+        const last = s.chat.log.at(-1)?.id ?? -1
+        earn(s, 5000, 'donations')
+        step(s, TICK_SEC)
+        for (const l of s.chat.log)
+          if (l.id > last && l.kind === 'alert' && l.alert === 'donation') {
+            all++
+            if (l.message === ship.tts) n++
+          }
+      }
+      return [all, n]
+    }
+    const s = day2(1)
+    reachTier(s, 6)
+    dispatch(s, { type: 'desk/show', pane: 'roblox' })
+    expect(read(s)).toEqual([40, 0])
+    for (const f of FEATURE_IDS) s.build.features[f].stamped = true
+    expect(read(s)[1]).toBeGreaterThan(0)
   })
 
   it('asks to see the cars only once the build has one', () => {
