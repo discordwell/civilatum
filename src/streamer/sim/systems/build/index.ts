@@ -2,7 +2,7 @@
 // cannot, and publishing. Agents reach it only through the functions exported below; the Roblox window's view starts
 // the driving engine from `build.playtest` and reports back through actions, so a bot can play every part of it.
 import { BUGS, BUG_IDS, FEATURES, FEATURE_IDS, TIERS, bugsThatCanShow, buildOfTier, tierAt } from '../../../builds'
-import type { BugId, Department, FeatureId, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
+import type { BugId, Department, FeatureId, Moment as DriveMoment, PlaytestInput, PlaytestReport, Tier } from '../../../builds'
 import { chance, pick, randInt } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
@@ -10,7 +10,7 @@ import { feedAudience, openMoment } from '../audience'
 import { publish } from '../clock'
 import { addPane, onAir, windowOf } from '../desk'
 import { BUILD } from './tuning'
-import type { BugStatus, BuildAction, BuildDay, FeatureState } from './types'
+import type { BugStatus, BuildAction, BuildDay, FeatureState, Playtest, TestEnd } from './types'
 
 export { BUILD }
 
@@ -34,7 +34,7 @@ const freshFeature = (): FeatureState => ({
 })
 
 function freshDay(tier: Tier): BuildDay {
-  return { points: 0, filed: 0, fixed: 0, stamped: 0, playtests: 0, tierFrom: tier, tierTo: tier }
+  return { points: 0, filed: 0, fixed: 0, stamped: 0, playtests: 0, testSec: 0, tierFrom: tier, tierTo: tier }
 }
 
 export const buildSystem: System = {
@@ -47,10 +47,13 @@ export const buildSystem: System = {
       bugs: Object.fromEntries(BUG_IDS.map((b) => [b, 'absent'])) as Record<BugId, BugStatus>,
       back: [],
       playtest: null,
+      lastTest: null,
       played: [],
       published: false,
       today: freshDay(0),
       yesterday: null,
+      testSec: 0,
+      testPoints: 0,
     }
   },
   onDayStart(s) {
@@ -68,7 +71,11 @@ export const buildSystem: System = {
   },
   tick(s, dt) {
     const b = s.build
-    if (b.playtest) b.playtest.sec += dt
+    if (b.playtest) {
+      b.playtest.sec += dt
+      b.today.testSec += dt
+      b.testSec += dt
+    }
     const now = s.clock.sec
     for (const f of FEATURE_IDS) {
       const t = b.features[f].trouble
@@ -98,8 +105,12 @@ export const buildSystem: System = {
     }
     return true
   },
-  // A playtest the stream ended before its report came back files nothing.
+  // (play3-season: tests cut at midnight on days 5 and 11 filed nothing, and on day 13 a test was skipped for fear of
+  // it.) A playtest the stream ends under keeps what it had earned, exactly as Esc at that moment would: the bugs filed
+  // and, with its goal reached, the stamps, from the moments it has sent.
   onDayEnd(s) {
+    const pt = s.build.playtest
+    if (pt) fileReport(s, cutShort(pt), 'stream')
     s.build.playtest = null
     s.build.today.tierTo = s.build.tier
     feed(s)
@@ -218,6 +229,7 @@ export function landPoints(
   }
   b.points = FEATURE_IDS.reduce((a, f) => a + b.features[f].done, 0)
   b.today.points += points - left
+  if (b.playtest) b.testPoints += points - left
   if (b.points > 0) ensureProject(s)
   const tier = tierAt(b.points)
   if (tier > b.tier) tierUp(s, tier)
@@ -344,7 +356,8 @@ function startPlaytest(s: GameState): void {
   ensureProject(s)
   const seed = randInt(s, 1, 2_000_000_000)
   const bugs = unfixedBugs(s)
-  b.playtest = { tier: b.tier, seed, bugs, sec: 0, moments: 0, returned: [] }
+  const known = bugs.filter((x) => b.bugs[x] === 'known')
+  b.playtest = { tier: b.tier, seed, bugs, known, sec: 0, moments: 0, returned: [], showed: [], filed: [], kept: null }
   b.today.playtests++
   emit(s, { type: 'build/playtest', tier: b.tier, seed, bugs })
   feed(s)
@@ -373,6 +386,12 @@ const MOMENT_VALENCE: Record<DriveMoment['kind'], 1 | -1> = {
 function playtestMoment(s: GameState, m: DriveMoment): void {
   const pt = s.build.playtest!
   pt.moments++
+  if (m.kind === 'gag' && !pt.showed.includes(m.bug)) pt.showed.push(m.bug)
+  if (m.kind === 'filed' && !pt.filed.includes(m.bug)) pt.filed.push(m.bug)
+  if (m.kind === 'goal' && pt.kept === null) {
+    const showed = new Set(pt.showed.map((x) => BUGS[x].feature))
+    pt.kept = buildOfTier(pt.tier).features.filter((f) => !showed.has(f))
+  }
   openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size: clamp(m.weight, 1, 5), source: 'roblox' })
   if (m.kind === 'gag') itsBack(s, m.bug)
 }
@@ -386,7 +405,45 @@ function itsBack(s: GameState, bug: BugId): void {
   openMoment(s, { kind: 'itsBack', valence: -1, size: 3, source: 'roblox' })
 }
 
-function fileReport(s: GameState, r: PlaytestReport): void {
+/**
+ * The features of a build a clean goal stamps now: complete, not stamped yet, nothing filed (known) on them. The rule
+ * fileReport stamps by; the Roblox window hands it to the drive while it runs (playtestInput, BuildView stampable), so
+ * the clock's words at the goal are true of what the report will stamp.
+ */
+export function stampable(s: GameState, tier: Tier): FeatureId[] {
+  return buildOfTier(tier).features.filter(
+    (f) => complete(s, f) && bugsOf(s, f, 'known').length === 0 && !s.build.features[f].stamped,
+  )
+}
+
+/** What the Roblox window starts the drive of a playtest with: its build, seed and bugs, and what a goal stamps now. */
+export function playtestInput(s: GameState, pt: Playtest): PlaytestInput {
+  return { tier: pt.tier, seed: pt.seed, bugs: pt.bugs, known: pt.known, stampable: stampable(s, pt.tier) }
+}
+
+/** The report Esc would hand in now, from what the playtest's moments have told the sim. */
+function cutShort(pt: Playtest): PlaytestReport {
+  const cfg = buildOfTier(pt.tier)
+  return {
+    tier: pt.tier,
+    build: cfg.id,
+    seed: pt.seed,
+    seconds: Math.round(pt.sec * 10) / 10,
+    endReason: 'quit',
+    heldBy: null,
+    goalReached: pt.kept !== null,
+    goalSec: null,
+    stamped: pt.kept ?? [],
+    distance: 0,
+    progress: { have: 0, need: 0 },
+    score: 0,
+    stats: { distance: 0, topSpeed: 0, airtime: 0, tricks: 0, crashes: 0, respawns: 0, falls: 0 },
+    bugs: pt.bugs.map((id) => ({ id, sightings: pt.showed.includes(id) ? 1 : 0, found: pt.filed.includes(id) })),
+    moments: [],
+  }
+}
+
+function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReason): void {
   const b = s.build
   const pt = b.playtest
   if (!pt || r.tier !== pt.tier) return
@@ -399,9 +456,8 @@ function fileReport(s: GameState, r: PlaytestReport): void {
   file(s, found)
   for (const x of showed) if (!x.found) b.features[BUGS[x.id].feature].riskEst += BUILD.seenRisk
   // A stamp: the build's goal reached with nothing of the feature showing, the feature at 100%, nothing known on it.
-  const inBuild = buildOfTier(pt.tier).features
-  const clean = (f: FeatureId) => complete(s, f) && bugsOf(s, f, 'known').length === 0 && !b.features[f].stamped
-  const stamped = r.stamped.filter((f) => inBuild.includes(f) && clean(f))
+  const clean = stampable(s, pt.tier)
+  const stamped = r.stamped.filter((f) => clean.includes(f))
   for (const f of stamped) {
     const x = b.features[f]
     x.stamped = true
@@ -413,7 +469,24 @@ function fileReport(s: GameState, r: PlaytestReport): void {
     if (fire) openMoment(s, { kind: 'fire', valence: 1, size: 3, source: 'roblox' })
     else if (polish < BUILD.slopUnder) openMoment(s, { kind: 'slop', valence: -1, size: 2, source: 'roblox' })
   }
-  emit(s, { type: 'build/report', found, stamped, back })
+  b.lastTest = {
+    tier: pt.tier,
+    ended,
+    heldBy: r.heldBy,
+    goalReached: r.goalReached,
+    goalSec: r.goalSec,
+    seconds: r.seconds,
+    progress: { ...r.progress },
+    distance: r.distance,
+    falls: r.stats.falls,
+    found,
+    missed: showed.filter((x) => !x.found).map((x) => x.id),
+    stamped,
+    back,
+    day: s.clock.day,
+    at: s.clock.sec,
+  }
+  emit(s, { type: 'build/report', found, stamped, back, ended })
   feed(s)
 }
 

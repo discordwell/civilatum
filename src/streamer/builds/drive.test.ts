@@ -103,7 +103,8 @@ describe('a player on the keyboard', () => {
       if (s.phase !== 'drive' || s.card) return b
       return s.car.grounded ? { ...b, throttle: 1, pitch: 1 } : s.car.air.time < 0.1 ? { ...b, pitch: 0 } : b
     }
-    const tapped = play(3, [], 30, tapper)
+    // A bug left to find (hornStuck: a sound and a bubble) keeps the drive on past its 2,000 points.
+    const tapped = play(3, ['hornStuck'], 30, tapper)
     expect(tapped.moments.filter((m) => m.kind === 'trick' && /Frontflip/.test(m.name)).length).toBeGreaterThan(2)
   })
 
@@ -119,8 +120,8 @@ describe('a player on the keyboard', () => {
     [3, 4],
   ] as [Tier, number][])('reaches the goal of tier %i on seed %i by key presses alone', (tier, seed) => {
     const s = play(tier, [], 200, keyDriver({ seed }), { seed })
-    // A score or a distance does not end the drive: it runs on to its time.
-    expect({ goal: s.goalReached, end: s.endReason }).toEqual({ goal: true, end: 'time' })
+    // A score or a distance does not end the drive at once; with no bug on to find, it ends itself 3 s after.
+    expect({ goal: s.goalReached, end: s.endReason }).toEqual({ goal: true, end: 'goal' })
   })
 
   // verify-builds2-w3e-r1: the storm crept along at 13 to 18 m/s, so a driver who kept to the road was 250 to 550 m
@@ -153,8 +154,8 @@ describe('a player on the keyboard', () => {
         return keysInput(keys)
       }, { seed: 2 })
     }
-    expect(run({ ...NO_KEYS, up: true }, 5)).toMatchObject({ goalReached: true, endReason: 'time' })
-    expect(run(NO_KEYS, 3)).toMatchObject({ goalReached: true, endReason: 'time' })
+    expect(run({ ...NO_KEYS, up: true }, 5)).toMatchObject({ goalReached: true, endReason: 'goal' })
+    expect(run(NO_KEYS, 3)).toMatchObject({ goalReached: true, endReason: 'goal' })
     expect(run(NO_KEYS, 5)).toMatchObject({ goalReached: false, endReason: 'storm' })
   })
 
@@ -308,6 +309,18 @@ describe('the ladder', () => {
     expect(s.stats.respawns).toBe(1)
     expect(s.toasts.map((t) => t.text)).toContain('You fell off the map')
     expect(Math.abs(s.car.pos[2])).toBeLessThan(120)
+  })
+
+  // play3-first: a new player drove over the green pad, past its pole, and the cap ran out: only the pole counted.
+  it('CAR GAME: driving onto the green pad reaches the goal, not only hitting its pole', () => {
+    const onPad = startPlaytest({ tier: 1, seed: 7, bugs: [] })
+    onPad.car.pos = [2.5, 0.95, 87.5] // a corner of the 6 m pad, 3.5 m from the pole
+    step(onPad, NO_INPUT)
+    expect(onPad.goalReached).toBe(true)
+    const short = startPlaytest({ tier: 1, seed: 7, bugs: [] })
+    short.car.pos = [0, 0.95, 84] // the nose short of the pad's edge
+    step(short, NO_INPUT)
+    expect(short.goalReached).toBe(false)
   })
 
   it('shows an empty baseplate for 5 seconds and says there is nothing to play yet', () => {

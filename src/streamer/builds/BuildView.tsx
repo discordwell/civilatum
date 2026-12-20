@@ -3,10 +3,10 @@
 import '@fontsource-variable/archivo/standard.css'
 import '@fontsource-variable/archivo/standard-italic.css'
 import '@fontsource-variable/martian-mono/standard.css'
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react'
 import { botInput, botWantsReport } from './bot'
 import type { Camera } from './camera'
-import { DT } from './core'
+import { DT, setStampable } from './core'
 import { quit, step } from './engine'
 import { Hud } from './Hud'
 import { keysInput } from './keyDriver'
@@ -15,15 +15,31 @@ import { createGlRenderer, type Renderer } from './render/gl'
 import { buildScene } from './render/scene'
 import { PICTURE } from './picture'
 import { inputPlays } from './played'
-import type { BugId, Cover, DriveInput, DriveState, Moment, PackCommand, PlaytestInput, PlaytestReport, Screen } from './types'
+import type {
+  BugId,
+  Cover,
+  DriveInput,
+  DriveState,
+  FeatureId,
+  Moment,
+  PackCommand,
+  PlaytestInput,
+  PlaytestReport,
+  Screen,
+} from './types'
 import './BuildView.css'
 
 export interface BuildViewProps {
   /** Which build, with which bugs on. A new value starts a new playtest. */
   input: PlaytestInput
+  /**
+   * What a clean goal stamps now, by the simulation's rule, while the drive runs: a feature finished or a bug filed
+   * meanwhile changes it, and the clock's words at the goal follow (DriveState stampable). Left out, the input's.
+   */
+  stampable?: readonly FeatureId[]
   /** Called once, when the playtest ends: its goal, its cap, the storm, an empty tank or Esc. */
   onReport: (report: PlaytestReport) => void
-  /** Moments for the stream as they happen, at most about once a second. */
+  /** Moments for the stream as they happen, at most about once a second, and at once for a bug filed or the goal. */
   onMoments?: (moments: Moment[]) => void
   /**
    * The player's input did something in the game (played.ts inputPlays), at most twice a second while it does: the
@@ -50,6 +66,8 @@ export interface BuildViewProps {
    * the live HUD, distance and timer running, and the player steered on for a minute believing it was the playtest.)
    */
   demo?: boolean
+  /** Under the AUTOPILOT tag: the key that starts a playtest, where a new player's eye is (the Roblox window's). */
+  demoKey?: ReactNode
   /** The stream is paused: the drive stands still, takes no key or click, and tells the stream nothing meanwhile. */
   paused?: boolean
   /**
@@ -119,8 +137,9 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
   const [, setFrame] = useState(0)
   const [noGl, setNoGl] = useState(false)
   // Callbacks and flags change without restarting the playtest.
-  const live = useRef({ onReport, onMoments, onPlayed, keys, bot, cover, paused })
-  live.current = { onReport, onMoments, onPlayed, keys, bot, cover, paused }
+  const { stampable } = props
+  const live = useRef({ onReport, onMoments, onPlayed, keys, bot, cover, paused, stampable })
+  live.current = { onReport, onMoments, onPlayed, keys, bot, cover, paused, stampable }
   const inputKey = `${input.tier}|${input.seed}|${[...input.bugs].sort().join(',')}`
 
   useImperativeHandle(ref, () => ({
@@ -145,6 +164,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
     let lastMomentsAt = 0
     let played = false
     let lastPlayedAt = 0
+    let stamps: readonly FeatureId[] | undefined
 
     const keyName = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
     const onKey = (e: KeyboardEvent) => {
@@ -204,6 +224,10 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
       last = now
       // The window the picture is drawn in, and what lies over it, as of the last frame: the engine counts by them.
       const screen = screenOf(canvas, live.current.cover)
+      if (live.current.stampable && live.current.stampable !== stamps) {
+        stamps = live.current.stampable
+        setStampable(s, stamps)
+      }
       let ticks = 0
       while (acc >= DT && ticks < 5) {
         const tickInput = live.current.bot ? botInput(s) : keyInput()
@@ -227,7 +251,9 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
       cameraRef.current = scene.camera
       renderer?.draw(scene)
       const sending = !live.current.paused
-      if (sending && live.current.onMoments && s.moments.length > momentsSent && now - lastMomentsAt > 1000) {
+      // A bug filed or the goal reached goes at once: the sim files from them what the stream keeps if it ends now.
+      const urgent = s.moments.slice(momentsSent).some((m) => m.kind === 'filed' || m.kind === 'goal')
+      if (sending && live.current.onMoments && s.moments.length > momentsSent && (urgent || now - lastMomentsAt > 1000)) {
         live.current.onMoments(s.moments.slice(momentsSent))
         momentsSent = s.moments.length
         lastMomentsAt = now
@@ -271,6 +297,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
         <div className="bv-demo-tag">
           <b>AUTOPILOT</b>
           <small>Not a playtest</small>
+          {props.demoKey && <span className="bv-demo-key">{props.demoKey}</span>}
         </div>
       ) : (
         <Hud s={s} camera={cameraRef.current} canvas={canvasRef.current} onChoice={(c) => (edgesRef.current.choice = c)} />

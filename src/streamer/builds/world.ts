@@ -285,7 +285,9 @@ export const PROP_SPINE: Partial<Record<PropKind, number>> = { bus: 4.2 }
 /** Collision radius of a prop in the ground plane, round its spine if it has one. */
 export const PROP_RADIUS: Record<PropKind, number> = {
   cone: 0.5,
-  flag: 0.6,
+  // The flag's green pad, 6 m across (shapes.ts): driving onto the pad reaches it, not only hitting the pole. play3-first:
+  // "15 s to the green pad", and a new player drove past the pad that stamps the car.
+  flag: 3,
   tree: 0.9,
   wreck: 2.1,
   rock: 1.6,

@@ -3,7 +3,8 @@
 // build as a moment: a chime, a toast with the keys that put it on stream, the window's banner and the top bar's meter
 // lit for a few seconds. One subscription, made when this module loads, as the terminals' is.
 import { TIERS } from '../../../builds'
-import type { BugId, FeatureId, Tier } from '../../../builds'
+import type { Tier } from '../../../builds'
+import type { TestResult } from '../../../sim/systems/build/types'
 import { onAir, windowOf } from '../../../sim/systems/desk'
 import type { GameEvent, GameState } from '../../../sim/types'
 import { PROJECT } from '../../panes'
@@ -11,28 +12,24 @@ import { onEvents } from '../../store'
 import { toast } from '../../toasts'
 import { chime } from './chime'
 
-/** A playtest's report as filed: bugs found, features stamped, fixes that did not hold. `at` is the clock sec. */
-export interface Filed {
-  found: BugId[]
-  stamped: FeatureId[]
-  back: BugId[]
-  at: number
-  day: number
-}
-
 /** The report stays up this long (clock seconds) unless closed or a new playtest starts. */
 export const REPORT_SEC = 20
 
-let last: Filed | null = null
+/** The report the player closed with its ×: the window's own memory, not the run's. */
+let closed: TestResult | null = null
 
-export function lastReport(s: GameState): Filed | null {
-  if (!last || last.day !== s.clock.day || s.build.playtest) return null
+/** The last playtest the sim filed (build.lastTest), while the window shows it: today, for REPORT_SEC, until closed. */
+export function lastReport(s: GameState): TestResult | null {
+  const last = s.build.lastTest
+  if (!last || last.day !== s.clock.day || s.build.playtest || sameTest(last, closed)) return null
   const age = s.clock.sec - last.at
   return age >= 0 && age < REPORT_SEC ? last : null
 }
 
-export function closeReport(): void {
-  last = null
+const sameTest = (a: TestResult, b: TestResult | null): boolean => b !== null && a.day === b.day && a.at === b.at
+
+export function closeReport(s: GameState): void {
+  closed = s.build.lastTest
 }
 
 /** A new build stays news this long (clock seconds): the window's banner and the meter's glow. */
@@ -73,11 +70,7 @@ export function onBuildEvent(ev: GameEvent, s: GameState): void {
       chime(ev.tier)
       toast({ ...newBuildToast(s, ev.tier), tone: 'good' })
       return
-    case 'build/playtest':
-      last = null
-      return
     case 'build/report':
-      last = { found: ev.found, stamped: ev.stamped, back: ev.back, at: s.clock.sec, day: s.clock.day }
       if (hidden(s))
         toast({
           title: 'Playtest report',

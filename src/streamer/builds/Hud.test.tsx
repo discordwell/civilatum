@@ -6,7 +6,7 @@ import { bugsOnScreen } from './core'
 import { step } from './engine'
 import { Hud } from './Hud'
 import { READOUTS, clockText } from './hudText'
-import { TIERS } from './ladder'
+import { TIERS, buildOfTier } from './ladder'
 import { reportBug, startPlaytest } from './playtest'
 import { play } from './testkit'
 import type { BugId, DriveState, Tier } from './types'
@@ -135,4 +135,30 @@ it('leads the end card with the goal when the drive reached it and then ended an
   expect(html).toContain('then out of gas')
   s.goalReached = false
   expect(draw(s)).toMatch(/<h3>Out of gas<\/h3>/)
+})
+
+// play3-first: a new player's first test ended on a 30 s cap he could not see. Every build shows the playtest's own
+// clock while it drives, whatever its HUD is.
+it.each(TIERS.map((t) => t.tier))('tier %i shows the seconds the playtest has left while it drives', (tier) => {
+  const s = startPlaytest({ tier: tier as Tier, seed: 7, bugs: [] })
+  while (s.phase !== 'drive') step(s, botInput(s))
+  for (let i = 0; i < 60; i++) step(s, botInput(s))
+  const cap = buildOfTier(tier as Tier).seconds
+  expect(draw(s)).toMatch(new RegExp(`<div class="bv-left[ a-z-]*" data-cover=""><b>${cap - 1}</b> s left</div>`))
+})
+
+// play3-season: nothing said that a reached goal is safe, so a cleared test ran on to its cap on stream.
+it('says on the clock, once the goal is reached, that the stamps are kept and what Esc does', () => {
+  // A bug still hidden (the horn, never drawn here: no camera) leaves something to find: the test runs on.
+  const s = startPlaytest({ tier: 3, seed: 7, bugs: ['hornStuck'] })
+  while (!s.goalReached) step(s, botInput(s))
+  expect(draw(s)).toContain(
+    '<div class="bv-left bv-left-done" data-cover=""><b>Goal reached</b><span>Stamps kept. Esc ends the test</span></div>',
+  )
+  s.kept = []
+  expect(draw(s)).toContain('<b>Goal reached</b><span>A bug showed: no stamp. Esc ends the test</span>')
+  const clean = startPlaytest({ tier: 3, seed: 7, bugs: [] })
+  while (!clean.goalReached) step(clean, botInput(clean))
+  step(clean, botInput(clean))
+  expect(draw(clean)).toContain('<b>Goal reached</b><span>Stamps kept. Ends in 3 s</span>')
 })

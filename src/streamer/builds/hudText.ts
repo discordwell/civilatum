@@ -1,5 +1,5 @@
-import { configOf, driveTime, on } from './core'
-import type { BugId, BuildId, DriveState, Toast } from './types'
+import { DT, PAUSE_SLACK, configOf, driveTime, goalStamps, on, ticksDriven } from './core'
+import type { BugId, BuildId, DriveState, GoalProgress, Toast } from './types'
 
 // The words a build's HUD shows, as pure functions, so a bug in the HUD (timerHours) is a change you can test, and the
 // engine can know a bug is on screen exactly while the HUD shows it.
@@ -118,9 +118,12 @@ export function clockText(s: DriveState): string {
 
 /** The gate counter: "2/3" on the lot, the checkpoint count on the highway. */
 export function gateText(s: DriveState): string {
-  if (configOf(s).world === 'lot') return `${s.lap.passed}/${s.gates.length - 1}`
+  if (configOf(s).world === 'lot') return `${s.lap.passed}/${lapGates(s)}`
   return `${s.lap.passed}`
 }
+
+/** The gates a lap passes before its finish on the lot (the finish ends the lap); every checkpoint on the highway. */
+const lapGates = (s: DriveState): number => (configOf(s).world === 'lot' ? s.gates.length - 1 : s.gates.length)
 
 
 /**
@@ -141,6 +144,64 @@ export function dogBarks(s: DriveState): boolean {
 
 /** Metres from home on the highway. */
 export const distanceFromHome = (s: DriveState): number => Math.max(0, Math.round(s.car.pos[2] - s.startZ))
+
+/**
+ * How far the drive got toward its goal, in the goal's own unit, for the playtest's report: the metres of the way to
+ * the green pad (the way less what is left of it), gates passed of those before the lap's finish, points of the
+ * target, stops reached, metres from home of the safe zone's. The Baseplate has no goal: nothing of nothing.
+ */
+export function goalProgress(s: DriveState): GoalProgress {
+  const goal = configOf(s).goal
+  switch (goal.kind) {
+    case 'none':
+      return { have: 0, need: 0 }
+    case 'reach': {
+      const flag = s.props.find((p) => p.kind === 'flag')
+      const at = flag ? flag.pos : [0, 0, goal.z]
+      const need = Math.round(Math.hypot(at[0] - s.spawn.pos[0], at[2] - s.spawn.pos[2]))
+      const left = Math.hypot(at[0] - s.car.pos[0], at[2] - s.car.pos[2])
+      return { have: s.goalReached ? need : Math.max(0, Math.min(need, Math.round(need - left))), need }
+    }
+    case 'lap': {
+      // The gates before the finish, as the HUD's counter reads them (gateText; verify-playtest-w3k-r2: the HUD read
+      // "GATE 0/3" and the report "1 of 4 gates").
+      const need = lapGates(s)
+      return { have: s.goalReached ? need : s.lap.passed, need }
+    }
+    case 'score':
+      return { have: Math.round(s.score), need: goal.target }
+    case 'stops':
+      return { have: Math.min(s.stops.reached, goal.count), need: goal.count }
+    case 'distance':
+      return { have: distanceFromHome(s), need: goal.target }
+  }
+}
+
+/**
+ * Seconds the playtest has left: its cap less the driving so far, and never more than the pause slack leaves (the cap
+ * counts while paused; engine capTime). What the playtest's own clock shows, whatever the build's HUD says.
+ */
+export function timeLeft(s: DriveState): number {
+  const cap = configOf(s).seconds
+  return Math.max(0, Math.min(cap - driveTime(s), cap + PAUSE_SLACK - ticksDriven(s)))
+}
+
+/**
+ * The playtest's clock in words: the seconds left (`low` for the last ten); once the goal is reached, that its stamps
+ * are kept (or that a bug showed and none is) and what Esc does now, or, with nothing left to find, when it ends; once a
+ * filed bug holds the car for good, that the test is done.
+ */
+export function testClock(s: DriveState): { big: string; small: string; low: boolean } {
+  const c = s.closing
+  const ends = c ? `Ends in ${Math.max(1, Math.ceil((c.tick - s.tick) * DT - 1e-6))} s` : ''
+  if (c?.why === 'held') return { big: 'Test done', small: `A filed bug holds the car. ${ends}`, low: false }
+  if (s.goalReached) {
+    const kept = goalStamps(s).length > 0 ? 'Stamps kept' : s.stampable.length === 0 ? 'Nothing to stamp' : 'A bug showed: no stamp'
+    return { big: 'Goal reached', small: `${kept}. ${c ? ends : 'Esc ends the test'}`, low: false }
+  }
+  const left = Math.ceil(timeLeft(s) - 1e-6)
+  return { big: String(left), small: 's left', low: left <= 10 }
+}
 
 /** Metres to the next stop, or null past the last one. */
 export function toNextStop(s: DriveState): number | null {

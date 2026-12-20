@@ -176,6 +176,86 @@ export const BOOST_TEXT = {
   ended: "The new project's {boost}× ended at {build}: a point counts once now.",
 } as const
 
+// ---------- a playtest's report (ui/windows/roblox/result.ts): the Roblox window's box after a playtest ----------
+
+/**
+ * Why a playtest ended and what would stamp, under "Playtest over" (play3-season: the box read "Nothing filed, nothing
+ * stamped." when the storm caught the car and when the cap ran out 62 m short; play3-first: a new player's first test
+ * ended on a 30 s cap he could not see, past the green pad). One line for why, from the drive's end reason and its
+ * numbers; one for what would stamp when nothing did. {progress} is one of `progress`, by the build's goal.
+ */
+export const PLAYTEST_TEXT = {
+  progress: {
+    none: 'nothing to drive to',
+    reach: '{have} of {need} m to the green pad',
+    lap: '{have} of {need} gates before the finish',
+    score: '{have} of {need} points',
+    stops: '{have} of {need} stops, {distance} m from home',
+    distance: '{have} of {need} m',
+  },
+  // The drive ended before its goal.
+  time: 'Out of time at {sec} s: {progress}.',
+  storm: 'The storm caught you: {progress}.',
+  fuel: 'Out of gas: {progress}.',
+  quit: 'You stopped it at {sec} s: {progress}.',
+  // A bug already filed held the car for good (play3-season: Trail West's stop card held the car at Dry Fork until
+  // the cap after its bug was filed): the test is done for this build.
+  held: '{bug} held the car at {sec} s: {progress}. Done until it is fixed.',
+  // The stream ended under the test (play3-season: tests cut at midnight filed nothing): it keeps what Esc would.
+  stream: 'The stream ended {sec} s into the test: it keeps what it had, as Esc would.',
+  empty: 'There is nothing to play yet: an empty plate.', // the Baseplate, which has no car and no goal
+  falls: { one: 'You fell off the map once.', more: 'You fell off the map {n} times.' },
+  // The goal, by its kind; then, when the drive went on past it, how it ended.
+  goal: {
+    reach: 'You reached the green pad at {sec} s',
+    lap: 'One lap done at {sec} s',
+    score: '{need} points at {sec} s',
+    stops: 'All {need} stops made at {sec} s',
+    distance: 'The safe zone, {need} m, at {sec} s',
+  },
+  then: {
+    goal: '.',
+    time: ', then the time ran out at {sec} s.',
+    storm: ', then the storm caught you.',
+    fuel: ', then out of gas.',
+    quit: ', then you stopped it at {sec} s.',
+    held: ', then {bug} held the car.',
+  },
+  // What would stamp, when the playtest stamped nothing.
+  how: {
+    reach: 'Touch the green pad',
+    lap: 'Drive one lap through the gates',
+    score: 'Score {need} points',
+    stops: 'Make all {need} stops',
+    distance: 'Reach the safe zone, {need} m,',
+  },
+  toStamp: '{how} to stamp {features}.',
+  // Before the drive, over the Play button: the goal, its cap, and what it stamps (play3-first: the first build's goal
+  // was said only after the test, by "Nothing filed, nothing stamped.").
+  before: '{how} within {cap} s to stamp {features}.',
+  beforeNothing: '{how} within {cap} s. {why}',
+  fixBefore: 'Nothing stamps until the filed bugs are fixed.',
+  // A filed bug that holds the car before the goal (verify-playtest-w3k-r1: Trail West promised its three stops over a
+  // filed stop card that holds the car at the first).
+  heldBefore: 'The filed bug “{bug}” holds the car, so nothing stamps until it is fixed.',
+  // A test that may run past midnight still starts (play3-season: two tests cut at midnight filed nothing, and a third
+  // was skipped for fear of it).
+  late: 'The stream ends in {left} s: this test needs up to {needs}.',
+  // The night's "What happened" line for a test the stream ended under (ui/screens/SummaryScreen.tsx happened).
+  night: {
+    none: 'The stream ended during a playtest of {build}: it had earned nothing yet.',
+    kept: 'The stream ended during a playtest of {build}: it kept what it had, as Esc would ({what}).',
+    stamped: '{features} stamped',
+    filedOne: '1 bug filed',
+    filed: '{n} bugs filed',
+  },
+  showed: '{features} showed a bug, so no stamp.',
+  showedBug: '{features} showed a bug, so no stamp: {bugs}. Press B when a bug shows to file it.',
+  fixFirst: 'Fix the filed bugs, then test again.',
+  building: 'Nothing to stamp yet: {feature} is {pct}% built.',
+  allStamped: 'Every feature of {build} is stamped.',
+} as const
+
 // ---------- the pace (ui/bench/pace.ts): the bench, the summary and the top bar's meter ----------
 
 /**
@@ -189,6 +269,9 @@ export const PACE_TEXT = {
   none: 'No pace yet: nothing is built.',
   built: 'Every point is in. Stamp the last {left} in playtests, then Publish.',
   builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
+  // verify-playtest-w3k-r2: a test the stream ended under stamped the last four features, and the night said "Stamp
+  // the last 0 features in playtests, then Publish."
+  builtAll: 'Every point is in and every feature is stamped. Publish on stream: P in the Roblox window.',
   yesterday: 'Yesterday: {from} to {to}.',
   sentence: 'At this pace: published on day {day}.',
   // The top bar's line under its build meter, and its tooltip: the day and its word (verify-screens-w3i-r1: the word

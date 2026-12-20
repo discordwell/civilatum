@@ -138,7 +138,8 @@ describe('what the window reads off the sim', () => {
       return r.drop
     }
     const steer = t.prompt.text
-    for (const ch of steer.slice(0, 4)) expect(dropped(key(ch))).toBe(false)
+    const keyed = [...steer].filter((ch) => typesText(ch)) // the keys a player types: punctuation is not typed
+    for (const ch of keyed.slice(0, 4)) expect(dropped(key(ch))).toBe(false)
     expect(t.prompt.at).toBeGreaterThan(0)
     playUntil(s, () => !showingTurn(t.job), undefined, 30)
     expect(t.prompt.text).not.toBe(steer)
@@ -146,7 +147,7 @@ describe('what the window reads off the sim', () => {
     const said = t.lines.length
     // Its next four letters or spaces: a key that types nothing (a full stop) has nothing to drop (build-aim-w3k: the
     // fixture's steer had one there once the expert's day 1 was played with a person's Overlock hand).
-    for (const ch of [...steer.slice(4)].filter(typesText).slice(0, 4)) expect(dropped(key(ch))).toBe(true)
+    for (const ch of keyed.slice(4, 8)) expect(dropped(key(ch))).toBe(true)
     expect(dropped(key('Enter'))).toBe(true)
     expect(t.prompt).toEqual(back)
     expect(t.lines.length).toBe(said)
