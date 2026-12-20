@@ -4,7 +4,7 @@
 // the router takes. It holds a few seconds and waits for a new reason to last before it changes, so it never flickers.
 import { useRef } from 'react'
 import { WHY_TEXT } from '../../content/screens'
-import { floorOf } from '../../sim/systems/audience'
+import { floorOf, pausedGame } from '../../sim/systems/audience'
 import { interestWhy } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
@@ -103,8 +103,9 @@ function sayWhy(s: GameState, w: Why): WhySaid {
   // Typing with such a game on stream: the machine stops and nobody talks, whichever of the two the audience feels
   // first; measured, the code on stream loses least (content/screens.ts WHY_TEXT). Whatever the reason the audience
   // names first, unanswered questions or a face (= types in a terminal) included: the typing is what changed
-  // (verify-day1-w3h-r2: "Questions go unanswered" for 6-7 s before the typist's line).
-  if (enter && stops && !w.broke)
+  // (verify-day1-w3h-r2: "Questions go unanswered" for 6-7 s before the typist's line). A game paused while the keys
+  // type is not idle (audience pausedGame): the audience's own reason is the true one then (build-busy-w3l).
+  if (enter && stops && !w.broke && !pausedGame(s, w.main))
     return { words: fill(T.typing, { game: nameOf(s, w.main) }), keys: [altCap('↵')], fix: code }
   switch (w.kind) {
     case 'idle':
@@ -171,10 +172,27 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
   return { ...p, next }
 }
 
+/**
+ * A line that names the player's own face or talk is not true the moment the facecam or the senses say otherwise
+ * (audience why.ts names them only as the screen shows them). Such a line goes at once, with no hold (play3-first:
+ * "Your face reads bored" beside a facecam labelled Happy, and it stayed while the player grinned). build-busy-w3l.
+ * So does a line that calls a game idle or on autopilot once a short trip of the hands pauses it (verify-busy-w3l-r1:
+ * "Overlock looks like autopilot" held 0.7-2.4 s into a trip, the match already paused).
+ */
+function belied(s: GameState, said: WhySaid): boolean {
+  const T = WHY_TEXT
+  const idleWords = (g: 'gacha' | 'overlock'): string[] =>
+    [T.idle, T.idleAway, T.autopilot, T.typing].map((t) => fill(t, { game: nameOf(s, g) }))
+  if ((['gacha', 'overlock'] as const).some((g) => pausedGame(s, g) && idleWords(g).includes(said.words))) return true
+  if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
+  return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking
+}
+
 /** One step of the line: the audience's reason (held up while a line is up), worded, then held. */
 export function stepWhy(prev: Held | null, s: GameState): Held {
-  const w = interestWhy(s, !!prev?.said)
-  return holdWhy(prev, w ? whySaid(s, w) : null, s.clock.sec)
+  const was = prev?.said && belied(s, prev.said) ? null : prev
+  const w = interestWhy(s, !!was?.said)
+  return holdWhy(was, w ? whySaid(s, w) : null, s.clock.sec)
 }
 
 /** The line to show now, held: null while there is nothing to say. */

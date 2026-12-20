@@ -41,6 +41,7 @@ import { windowOf } from '../desk'
 import type { PaneId, Source } from '../desk/types'
 import { earn } from '../money'
 import { SENSES } from '../senses'
+import { biggerBet, canSay, sayable } from './needs'
 import { alertLine, buildOf, chatter, echo, fill, hueOf, notice, say, startWave, tickFeed } from './feed'
 import { answersAsk, matchWords, namesViewer } from './match'
 import { tickSilence } from './silence'
@@ -230,7 +231,8 @@ function demandWant(s: GameState): Want | null {
   const sh = s.audience.share
   if (sh.empty >= 0.5) return 'anything'
   const main = mainSource(s)
-  if (main === 'gacha' && s.audience.inputs.gacha.bet < 3 && chance(s, 0.25)) return 'bet'
+  // A bigger bet only where one can be chosen (needs.ts), asked after the dice are drawn as they always were.
+  if (main === 'gacha' && s.audience.inputs.gacha.bet < 3 && chance(s, 0.25) && biggerBet(s)) return 'bet'
   let best: Want | null = null
   let bestValue = sourceValue(s, main) * CHAT.demandEdge
   for (const [want, w] of Object.entries(WANT_SOURCE) as [Want, { src: Source; pane: PaneId }][]) {
@@ -253,9 +255,10 @@ function newAsk(s: GameState): void {
   const about = ABOUT[mainSource(s)] ?? 'any'
   const spending = s.money.rate.out > s.money.rate.in || s.audience.inputs.gacha.bet >= 2
   const fits = (d: AskDef): boolean =>
-    want
+    canSay(s, d.text) &&
+    (want
       ? d.kind === 'demand' && WANT_OF[d.wants ?? 'anything'] === want
-      : d.kind === 'question' && (d.about === about || d.about === 'any' || (spending && d.about === 'money'))
+      : d.kind === 'question' && (d.about === about || d.about === 'any' || (spending && d.about === 'money')))
   let options = ASKS.filter((d) => fits(d) && !c.asksSeen.includes(d.id))
   if (options.length === 0) options = ASKS.filter(fits)
   if (options.length === 0) return
@@ -469,7 +472,8 @@ function subAlerts(s: GameState): void {
   const months = randInt(s, 2, 80)
   const count = kind === 'giftBomb' ? pick(s, [1, 2, 3, 5, 5, 10, 20]) : kind === 'watchStreak' ? randInt(s, 3, 30) : 1
   const resub = kind === 'resub' || kind === 'primeRenew'
-  const message = resub && chance(s, 0.4) ? fill(s, pick(s, RESUB_MESSAGES), { months }) : ''
+  // Read aloud as a donation's message is: one that does not hold is not drawn (needs.ts), with the same one die.
+  const message = resub && chance(s, 0.4) ? fill(s, pick(s, sayable(s, RESUB_MESSAGES)), { months }) : ''
   alertLine(s, kind, name, { months, count }, 0, message)
   const beat = kind === 'giftBomb' ? 'giftBomb' : kind === 'gift' ? 'giftSmall' : resub ? 'resub' : 'sub'
   if (chance(s, 0.6)) echo(s, MONEY_CHAT[beat], 1, null, 'plain', { months, count })
@@ -486,11 +490,15 @@ function donated(s: GameState, amount: number): void {
   if (own) c.pendingDono = null
   const from = own?.from ?? chatter(s)
   const size = sizeOf(amount)
-  // About what is on stream when one is written for it: chat's money follows the show.
+  // About what is on stream when one is written for it: chat's money follows the show. A message that asks for what
+  // the player cannot do now is not sent (needs.ts: "ship the game" only once it can be published), and leaving it out
+  // costs no die: the chance and the pick fall as with every message, the pick among those that hold.
   const about = ABOUT[mainSource(s)] ?? 'any'
   const sized = DONATIONS.filter((x) => x.size === size)
   const topical = sized.filter((x) => x.about === about)
-  const d = pick(s, topical.length > 0 && chance(s, 0.6) ? topical : sized)
+  const drawn = topical.length > 0 && chance(s, 0.6) ? topical : sized
+  const holds = (list: typeof DONATIONS): typeof DONATIONS => list.filter((x) => canSay(s, x.tts))
+  const d = pick(s, holds(drawn).length > 0 ? holds(drawn) : holds(sized))
   alertLine(s, 'donation', from, { amount }, amount, d.tts)
   echo(s, d.chat, 1)
   const big = size === 'big' || size === 'huge'
