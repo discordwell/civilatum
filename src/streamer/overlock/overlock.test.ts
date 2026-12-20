@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createOverlock, step } from './engine'
 import { createBot } from './bot'
 import type { BotKind } from './bot'
-import { FULL_MARKS_KPM, IDLE_SEC, WINDOW_SEC, killsAMinute, makeReport, perfOf, roundHitRate, roundPlayedSec } from './report'
+import { FULL_MARKS_KPM, IDLE_SEC, WINDOW_SEC, killsAMinute, makeReport, perfOf } from './report'
+import { roundHitRate, roundPlayedSec } from './report'
 import type { OverlockReport } from './report'
 
 /** Plays one round with a scripted player, reporting each second the way the view does. */
@@ -207,7 +208,8 @@ describe("a person's own number", () => {
   })
 
   it('full marks to chat come at FULL_MARKS_KPM kills a minute, every shot a hit', () => {
-    const full = { sec: WINDOW_SEC, shots: 10, aimedShots: 10, aimTravel: 1, enemyUpSec: WINDOW_SEC, inputSec: WINDOW_SEC }
+    const up = { enemyUpSec: WINDOW_SEC, inputSec: WINDOW_SEC }
+    const full = { sec: WINDOW_SEC, shots: 10, aimedShots: 10, aimTravel: 1, ...up }
     const at = (kpm: number, accuracy = 1): number =>
       perfOf({ ...full, kills: (kpm * WINDOW_SEC) / 60, hits: 10 * accuracy, accuracy })
     expect(at(FULL_MARKS_KPM)).toBe(1)

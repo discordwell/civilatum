@@ -315,12 +315,13 @@ function layout(s: GameState, bot: Bot): Action[] {
 }
 
 /**
- * How well each kind of Overlock player reads to chat, on average (the scripted players' reports over 200 s; the hands'
- * over a day, build-comeback-w3j handperf.ts).
+ * How well each kind of Overlock player reads to chat, on average: the report's perf over a 360-s day of the engine,
+ * the seconds it reads idle or autopilot at 0 (build-aim-w3k handperf.ts, seeds 1-8; the aimbots' over 200 s). It
+ * follows from overlock/report.ts FULL_MARKS_KPM; overlock/hands.test.ts measures it again.
  */
-const OVERLOCK_PERF: Record<OverlockPlayer, number> = {
+export const OVERLOCK_PERF: Record<OverlockPlayer, number> = {
   ...{ skilled: 0.95, casual: 0.9, novice: 0.55, frozen: 0, spray: 0, idle: 0 },
-  ...{ careless: 0.15, ordinary: 0.25, good: 0.33 },
+  ...{ careless: 0.15, ordinary: 0.26, good: 0.32, practised: 0.49, sharp: 0.76, pro: 0.84 },
 }
 
 /** What a source would be worth on air with the bot playing it: a game at the bot's own pace and skill. */

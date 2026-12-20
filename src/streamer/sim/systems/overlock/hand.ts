@@ -1,14 +1,18 @@
 // A person's hands on Overlock, for the sim's bot and tests: they see what the screen shows, react, move the mouse
 // over a travel time and click with a miss, as the play-test's driver did in Chrome (play3-climb hand.mjs, driver v2:
 // the Padlock Gang found by their suits and red keyholes, a reaction time, a hand's travel, an aim error, a gap between
-// clicks, ducking on a red keyhole). Overlock's own scripted players (overlock/bot.ts) know where every head is and
-// whether a shot will reach it, and kill 20 to 51 a minute; these kill 5 to 11, as people did (build-comeback-w3j
-// calibrates them on the measured runs). Seeded: a hand's match replays like any other.
-import { FRAME_H, MAG, cameraOf, enemyShape, exposed, fireIn, traceShot } from '../../../overlock/engine'
+// clicks, ducking on a red keyhole). Overlock's own scripted players (overlock/bot.ts) are aimbots: they read where
+// every head is from the state, behind cover and under the facecam, and whether a shot will reach it, and kill 20 to
+// 52 a minute. These kill 5 to 30: the careless, ordinary and good hands about 5, 8 and 9, as the play-test's runs did
+// (build-comeback-w3j calibrates them), and three practised hands about 15, 25 and 29 (build-aim-w3k), the last the
+// fastest the loop of looking and acting allows with the facecam over the frame's top right. Seeded: a hand's match
+// replays like any other.
+import { FRAME_H, MAG, RELOAD_SEC, cameraOf, enemyShape, exposed, fireIn, traceShot } from '../../../overlock/engine'
 import type { Box2, OverlockInput, OverlockState } from '../../../overlock/engine'
 
-export type HandKind = 'careless' | 'ordinary' | 'good'
-export const HAND_KINDS: readonly HandKind[] = ['careless', 'ordinary', 'good']
+export type HandKind = 'careless' | 'ordinary' | 'good' | 'practised' | 'sharp' | 'pro'
+/** Slowest to fastest. */
+export const HAND_KINDS: readonly HandKind[] = ['careless', 'ordinary', 'good', 'practised', 'sharp', 'pro']
 
 /** Frame units in a CSS pixel of the play-test's screen (Overlock's canvas: 700 px for 1,600 units). */
 const PX = 1600 / 700
@@ -26,6 +30,10 @@ interface Aim {
   head: number
   /** Seconds past the reaction that a red keyhole is watched before ducking for it; null: never ducks. */
   duck: number | null
+  /** A practised shooter's habits (PRACTICE); without, the play-test driver's ways. */
+  practised?: boolean
+  /** Where this hand's eyes are quicker or surer than EYES'. */
+  eyes?: Partial<Pick<typeof EYES, 'look' | 'rest' | 'seeErr' | 'moveOver'>>
 }
 
 /**
@@ -40,7 +48,34 @@ export const HANDS: Record<HandKind, Aim> = {
   careless: { err: 16 * PX, react: 0.45, move: 0.18, gap: 0.35, head: 0.2, duck: null },
   ordinary: { err: 6 * PX, react: 0.3, move: 0.12, gap: 0.25, head: 0.5, duck: 0.25 },
   good: { err: 4 * PX, react: 0.22, move: 0.08, gap: 0.18, head: 0.8, duck: 0.15 },
+  // Three hands past the play-test's (build-aim-w3k, 8 seeds of a 360-s day on the engine): what a practised shooter
+  // would have, each quicker and surer than the last, with PRACTICE's habits, ducking for a lock-on later (it shoots
+  // the one locking on first, and times the duck to the windup). The practised hand is the good hand's numbers with
+  // those habits: about 15 kills a minute. The sharp one about 25, its eyes surer. The pro about 29, its look quicker:
+  // the top of the range. 40 is past what the loop allows: even at 120 ms to react, 1 px and 20 ms looks a hand kills
+  // 31 a minute, held by the facecam over the frame's top right (36 to 38 with it gone: those who stand there are
+  // neither seen nor shot, and shoot back), by the reaction to each new one and its settling after it steps out, and
+  // by the reloads and ducks. The aimbots kill 52 because they see through cover and the facecam and never miss.
+  practised: { err: 4 * PX, react: 0.22, move: 0.08, gap: 0.18, head: 0.8, duck: 0.5, practised: true },
+  sharp: {
+    ...{ err: 2.5 * PX, react: 0.18, move: 0.06, gap: 0.13, head: 0.9, duck: 0.6, practised: true },
+    eyes: { seeErr: 8 },
+  },
+  pro: {
+    ...{ err: 2 * PX, react: 0.15, move: 0.05, gap: 0.12, head: 0.95, duck: 0.7, practised: true },
+    eyes: { look: 0.04, rest: 0.02, seeErr: 5, moveOver: 0.04 },
+  },
 }
+
+/**
+ * What a practised shooter does that the play-test's driver did not (the careless, ordinary and good hands keep the
+ * driver's ways, as they were calibrated): it sees a padlock head over low cover, not only once its keyhole glows red;
+ * one it already saw while it shot another needs no new reaction when its turn comes; it holds fire on one that moved
+ * more than `steady` frame units since its last look and follows it instead, until it stops; nobody in sight, the
+ * crosshair waits `preAimSec` where the last one went out of sight before it drifts; and with nobody in sight and
+ * `reloadAt` rounds fired it reloads, and makes no click while it does.
+ */
+export const PRACTICE = { steady: 12, preAimSec: 1.2, reloadAt: 3 }
 
 /**
  * What every hand shares, the eyes and the loop of looking and acting: a look at the screen takes `look` seconds and
@@ -98,8 +133,8 @@ function dice(seed: number): () => number {
   }
 }
 
-/** The gang members in sight: a suit that shows, or a red keyhole over low cover. */
-function look(s: OverlockState): Seen[] {
+/** The gang members in sight: a suit that shows, or a red keyhole over low cover; `heads`: or a padlock head. */
+function look(s: OverlockState, heads: boolean): Seen[] {
   const cam = cameraOf(s)
   const out: Seen[] = []
   for (const e of s.enemies) {
@@ -115,14 +150,15 @@ function look(s: OverlockState): Seen[] {
     const seenBody = shows(body) ? body : null
     const seenHead = shows(head) ? head : null
     const red = seenHead !== null && fireIn(e, s.t) !== null
-    if (seenBody || red) out.push({ id: e.id, head: seenHead, body: seenBody, red, near: sh.z })
+    if (seenBody || red || (heads && seenHead)) out.push({ id: e.id, head: seenHead, body: seenBody, red, near: sh.z })
   }
   return out.sort((a, b) => a.near - b.near)
 }
 
 export function createHand(kind: HandKind, seed = 1): OverlockHand {
   const k = HANDS[kind]
-  const E = EYES
+  const E = { ...EYES, ...k.eyes }
+  const P = k.practised ? PRACTICE : null
   const r = dice(seed)
   const gauss = (): number => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r())
   const jit = (sec: number, f = 0.25): number => sec * (1 - f + 2 * f * r())
@@ -138,6 +174,10 @@ export function createHand(kind: HandKind, seed = 1): OverlockHand {
   let target: { id: number; seenAt: number } | null = null
   let lastTarget: { id: number; at: number; seenAt: number } | null = null
   const redSince = new Map<number, number>()
+  const firstSeen = new Map<number, number>() // practised: when each one in sight was first seen
+  const lastAt = new Map<number, { x: number; y: number }>() // practised: where each one was at the last look
+  let lastGone: { x: number; y: number } | null = null // practised: where the last one aimed at was last seen
+  let reloadingTill = -1
   let lastClick = -99
   let lastSeen = 0
   let lastDrift = 0
@@ -170,16 +210,29 @@ export function createHand(kind: HandKind, seed = 1): OverlockHand {
       return
     }
     overSince = null
-    const seen = look(s)
+    const seen = look(s, P !== null)
+    const was = new Map(lastAt)
+    if (P) {
+      for (const id of [...firstSeen.keys()]) if (!seen.some((x) => x.id === id)) firstSeen.delete(id)
+      for (const x of seen) if (!firstSeen.has(x.id)) firstSeen.set(x.id, now)
+      lastAt.clear()
+      for (const x of seen) lastAt.set(x.id, (x.head ?? x.body)!)
+    }
     if (seen.length === 0) {
       target = null
-      if (now - lastDrift > jit(E.driftEvery)) {
+      // Practised: for a moment the crosshair waits where the last one went out of sight; then it drifts as any hand's.
+      if (P && lastGone && now - lastSeen > P.preAimSec) lastGone = null
+      if (lastGone && Math.hypot(lastGone.x - aim.x, lastGone.y - aim.y) > 4 * PX) {
+        moveTo(lastGone, k.move + E.moveOver, at, false)
+      } else if (!lastGone && now - lastDrift > jit(E.driftEvery)) {
         lastDrift = now
         moveTo({ x: (r() - 0.5) * 260 * PX, y: -FRAME_H / 2 + FRAME_H * (0.42 + r() * 0.1) }, E.drift, at, false)
       } else if (now - lastSeen > E.wake) {
         lastSeen = now
         moveTo(aim, 0, at, true)
         if (shots > 0) reload = true
+      } else if (P && shots >= P.reloadAt && now >= reloadingTill) {
+        reload = true
       }
       return
     }
@@ -210,10 +263,19 @@ export function createHand(kind: HandKind, seed = 1): OverlockHand {
     }
     if (!t) {
       t = seen[0]!
-      target = { id: t.id, seenAt: now }
+      target = { id: t.id, seenAt: P ? (firstSeen.get(t.id) ?? now) : now }
     }
     lastTarget = { id: t.id, at: now, seenAt: target!.seenAt }
+    const here = (t.head ?? t.body)!
+    if (P) lastGone = here
     if (now - target!.seenAt < k.react || now - lastClick < k.gap) return
+    if (P && now < reloadingTill) return
+    const before = was.get(t.id)
+    if (P && (!before || Math.hypot(here.x - before.x, here.y - before.y) > P.steady)) {
+      // Still moving, or seen for the first time: it follows and waits for it to stop.
+      moveTo(here, k.move * 0.4 + E.moveOver, at, false)
+      return
+    }
     const want = (r() < k.head ? t.head ?? t.body : t.body ?? t.head)!
     const off = Math.hypot(k.err, E.seeErr)
     const to = { x: want.x + gauss() * off, y: want.y + gauss() * off }
@@ -241,6 +303,7 @@ export function createHand(kind: HandKind, seed = 1): OverlockHand {
       if (reload) {
         reload = false
         shots = 0
+        reloadingTill = now + RELOAD_SEC
       }
       if (now >= busyUntil && now >= nextLook) {
         decide(s)
