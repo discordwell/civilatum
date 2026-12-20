@@ -1479,9 +1479,9 @@ function drawResults(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, cv: Bo
   text(ctx, rank, x + 70 * uu, y + 125 * uu, 96 * uu, rankColor, 'center', 900, true)
   text(ctx, s.score.toLocaleString('en-US'), x + 140 * uu, y + 78 * uu, 34 * uu, '#ffffff', 'left', 900)
   const acc = Math.round(100 * (roundHitRate(s) ?? 0))
-  // The round's kills a minute beside its hits: a person's own aim as a number (report.ts FULL_MARKS_KPM). (user,
-  // 2026-12-19) "we could have issues where the scripted players are either like perfect aimbots or really, really,
-  // really bad"
+  // The round's kills a minute beside its hits: a person's own aim as a number (report.ts FULL_MARKS_KPM).
+  // (user, 2026-12-19) "we could have issues where the scripted players are either like perfect aimbots or really,
+  // really, really bad"
   const rows: [string, string][] = [
     ['Kills', `${t.kills}`],
     ['Headshots', `${t.headshots}`],
