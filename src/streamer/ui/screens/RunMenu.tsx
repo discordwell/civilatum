@@ -1,12 +1,23 @@
-// Starting over, and the way back to the front screen (play-w3f: with a run saved there was no way to start a new one,
-// and neither game linked back to "Legends of Vibe Coding"). The pause card shows these as they are; the bench keeps
-// them in a small menu in its header. New run asks once, since it loses the run, in the front screen's words and keys.
+// Starting over (play-w3f: with a run saved there was no way to start a new one). The pause card shows New run as it
+// is; the bench keeps it in a small menu in its header. New run asks once, since it loses the run. Streamer Mode is its
+// own page (the owner, 2026-12-20: "each should be its own thing"), so neither place links to another game or a front.
 import { useEffect, useRef, useState } from 'react'
-import { FRONT_HREF, ONLY_GAME } from '../../../front/pick'
-import { NEW_RUN_TEXT, newRunAsk } from '../../../front/streamerRun'
 import { RUN_TEXT } from '../../content/screens'
 import { act, newGame } from '../store'
 import './screens.css'
+
+/**
+ * New run's one question, worded once for the pause card and the bench menu, with the same keys in both: Enter starts
+ * over, Escape keeps the run (verify-teach-w3g-r1: one place asked "Lose day 3?" with keys, another "Lose day 3 and
+ * start over?" with none).
+ */
+export const NEW_RUN_TEXT = {
+  button: 'New run',
+  startOver: 'Start over',
+  keep: 'Keep it',
+} as const
+
+export const newRunAsk = (day: number): string => `Lose day ${day}?`
 
 /** A new run: the save is forgotten, the devices close, and day 1's bench opens. */
 export function startOver(): void {
@@ -15,8 +26,7 @@ export function startOver(): void {
 }
 
 /**
- * New run's question: Enter starts over and Escape keeps the run, as on the front screen. Its keys are taken in the
- * capture phase and stopped there while it asks, so the pause card's Escape does not also resume the stream and the
+ * New run's question: Enter starts over and Escape keeps the run. Its keys are taken in the capture phase and stopped there while it asks, so the pause card's Escape does not also resume the stream and the
  * bench's Enter does not also go live.
  */
 export function NewRunAsk({ day, onStartOver, onKeep }: { day: number; onStartOver(): void; onKeep(): void }) {
@@ -64,22 +74,9 @@ export function NewRunButton({ day, onAsking }: { day: number; onAsking?(asking:
 }
 
 /**
- * Back to the front screen that offers both games. The run is saved as it is for a closed tab. A build that is one
- * game has no front screen, so it shows no link (front/pick.ts ONLY_GAME; the owner, 2026-12-20).
- */
-export function FrontLink() {
-  if (ONLY_GAME) return null
-  return (
-    <a className="sm-front-link" href={FRONT_HREF}>
-      {RUN_TEXT.front}
-    </a>
-  )
-}
-
-/**
- * The bench's run menu: a small button in its header that opens New run and the way back to the front screen. Esc and
- * a press outside it close it, as the top bar's gear check does (play-first10: only a second click on ⋯ closed it). An
- * Esc New run's question took (it answers "Keep it") leaves the menu open.
+ * The bench's run menu: a small button in its header that opens New run. Esc and a press outside it close it, as the
+ * top bar's gear check does (play-first10: only a second click on ⋯ closed it). An Esc New run's question took (it
+ * answers "Keep it") leaves the menu open.
  */
 export function RunMenu({ day, onAsking }: { day: number; onAsking?(asking: boolean): void }) {
   const [open, setOpen] = useState(false)
@@ -113,7 +110,6 @@ export function RunMenu({ day, onAsking }: { day: number; onAsking?(asking: bool
       {open && (
         <div className="sm-runmenu-pop" role="menu">
           <NewRunButton day={day} onAsking={onAsking} />
-          <FrontLink />
         </div>
       )}
     </div>

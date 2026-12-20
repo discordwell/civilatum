@@ -4,9 +4,11 @@
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
+  "//": "Each game is its own page and its own build (vite.config.ts). pnpm build is Civilatum's, as build:civilatum is, because scripts/deploy.sh on main runs pnpm build.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:civilatum": "tsc --noEmit && VITE_GAME=civilatum vite build",
     "build:streamer": "tsc --noEmit && VITE_GAME=streamer vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
