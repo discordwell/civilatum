@@ -172,10 +172,21 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
   return { ...p, next }
 }
 
+/**
+ * A line that names the player's own face or talk is not true the moment the facecam or the senses say otherwise
+ * (audience why.ts names them only as the screen shows them). Such a line goes at once, with no hold (play3-first:
+ * "Your face reads bored" beside a facecam labelled Happy, and it stayed while the player grinned). build-busy-w3l.
+ */
+function belied(s: GameState, said: WhySaid): boolean {
+  if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
+  return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking
+}
+
 /** One step of the line: the audience's reason (held up while a line is up), worded, then held. */
 export function stepWhy(prev: Held | null, s: GameState): Held {
-  const w = interestWhy(s, !!prev?.said)
-  return holdWhy(prev, w ? whySaid(s, w) : null, s.clock.sec)
+  const was = prev?.said && belied(s, prev.said) ? null : prev
+  const w = interestWhy(s, !!was?.said)
+  return holdWhy(was, w ? whySaid(s, w) : null, s.clock.sec)
 }
 
 /** The line to show now, held: null while there is nothing to say. */

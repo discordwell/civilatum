@@ -26,8 +26,8 @@ import {
  * - idle: a game sits on stream worth less than an empty frame (Gacha Gamblor with no ball dropping, Overlock idle or
  *   on autopilot). Nothing else counts until it goes: a stream's content under 0 takes its target to 0 whatever else.
  * - empty: half the frame or more shows nothing worth watching.
- * - quiet: the talk factor sits near its silent value.
- * - bored: the face factor sits under a neutral face's (a bored face, or none).
+ * - quiet: the talk factor sits near its silent value, and nobody talks now.
+ * - bored: the face reads bored now (a face left neutral drifts there), and its factor sits short of what a grin makes.
  * - better: another source would be clearly worth more on stream than what is on played by hand (by chat's own demand
  *   edge), counting the talk the keys lose on the way there.
  * - asks: chat's questions go unanswered.
@@ -153,8 +153,13 @@ export function interestWhy(s: GameState, up = false): Why | null {
   const talkTop = T.talkSilent + T.talkGain * T.talkCap
   const faceTop = a.faceOnAir ? T.faceBase + T.faceHappy : T.faceHidden
   const options: [WhyKind, Source, number][] = []
-  if (talkShare(s) < 0.25) options.push(['quiet', main, talkFactor(s) / talkTop])
-  options.push(['bored', main, faceFactor(s) / faceTop])
+  // Talk and the face are named only as the screen shows them: nobody talking while the senses hear no talk now (the
+  // microphone, a Say line or a call-out on the air), the face bored while it reads bored (the facecam's label says
+  // Bored). Regression (play3-first, seen 5 times): the face was named whenever its factor sat under 0.85 of an
+  // all-happy face, so "Your face reads bored [=] grins" showed beside a facecam labelled Happy, a neutral face read
+  // bored too, and grinning harder changed nothing; and "Nobody is talking" stayed up through the first seconds of talk.
+  if (talkShare(s) < 0.25 && !s.senses.talking) options.push(['quiet', main, talkFactor(s) / talkTop])
+  if (s.senses.expr === 'bored') options.push(['bored', main, faceFactor(s) / faceTop])
   if (a.inputs.asksAnswered !== null && a.inputs.asksAnswered < 0.5) options.push(['asks', main, chatFactor(s) / (T.chatBase + T.chatGain)])
   const sources = (Object.keys(PANE_OF) as Source[]).filter((x) => windowOf(s.desk, PANE_OF[x]!))
   const best = sources.reduce<Source | null>((b, x) => (b === null || worth(s, x) > worth(s, b) ? x : b), null)
