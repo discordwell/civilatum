@@ -83,6 +83,18 @@ function everyMood(s: GameState, hands: (s: GameState) => void): string[] {
   return [15, 40, 60, 90].flatMap((at) => said(s, 40, hands, at).map((l) => l.text))
 }
 
+/** The messages read aloud with `n` donations of `amount` dollars, a tick apart. */
+function readAloud(s: GameState, amount: number, n = 40): string[] {
+  const out: string[] = []
+  for (let i = 0; i < n; i++) {
+    const last = s.chat.log.at(-1)?.id ?? -1
+    earn(s, amount, 'donations')
+    step(s, TICK_SEC)
+    for (const l of s.chat.log) if (l.id > last && l.kind === 'alert' && l.alert === 'donation') out.push(l.message)
+  }
+  return out
+}
+
 /** Lines in `texts` that need `need`. */
 const needing = (texts: string[], need: LineNeed): string[] => texts.filter((x) => needsOf(x).includes(need))
 
@@ -186,6 +198,24 @@ describe('what chat says needs to be true', () => {
       const after = everyMood(s, spinning)
       expect(s.gacha.open).toBe(2)
       expect(needing(after, 'biggerBet').length, `seed ${seed}`).toBeGreaterThan(0)
+    }
+  })
+
+  // verify-busy-w3l-r2: the big donation "big bet. one ball. I want to see it." was read aloud at $20 with no bigger bet
+  // open, 4 times on day 1 of the page and 39-166 times in four natural runs of each profile.
+  it('reads no donation that asks for a bigger bet before one can be chosen', () => {
+    const bigBet = /\b(big bet|max bet|bet bigger|raise the bet)\b/i
+    for (const seed of [1, 2]) {
+      const s = day2(seed)
+      dispatch(s, { type: 'desk/show', pane: 'gacha' })
+      expect(s.gacha.open, 'only the first bet is open on day 2').toBe(1)
+      const read = readAloud(s, 300)
+      expect(read.length, `seed ${seed}: every big donation read aloud`).toBe(40)
+      expect(read.filter((x) => bigBet.test(x)), `seed ${seed}`).toEqual([])
+      s.audience.fans = 60_000 // the second bet opens
+      step(s, TICK_SEC)
+      expect(s.gacha.open).toBe(2)
+      expect(readAloud(s, 300).filter((x) => bigBet.test(x)).length, `seed ${seed}`).toBeGreaterThan(0)
     }
   })
 

@@ -296,6 +296,9 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   'bet more or leave': 'biggerBet',
   'small bets Aware': 'biggerBet',
   '@xqc raise it': 'biggerBet',
+  // Regression (verify-busy-w3l-r2): the big donation's message was read aloud at $20 with no bigger bet open, beside
+  // the player's own "LITTLE BET, NOTHING CRAZY" (39-166 times in four natural runs of a profile).
+  'big bet. one ball. I want to see it.': 'biggerBet',
   'SWARM IT': 'swarm',
   '@xqc SWARM IT': 'swarm',
   'JARVIS SWARM IT': 'swarm',
