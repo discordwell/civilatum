@@ -178,6 +178,13 @@ export const PERSON = {
   burstSec: [3, 7] as const,
   /** Talk this long after selecting an ask or pointing at a name (CHAT.answerTalkSec, CHAT.shoutTalkSec), plus a breath. */
   talkAfterClickSec: 0.3,
+  /**
+   * What a person keeps in hand after a purchase on the bench (SHOPS.person, SHOPS.personBest): this many seconds of the
+   * last stream's income, 1/18 of it (CLOCK.liveSec 360), the sketch profiles' choice (SHOPS best, expert, keys,
+   * careful). Not a number of the hand's: it kept $15.5k to $20.0k after its purchases (play3-season.md, days 2, 4 and
+   * 8) and bought on the days it chose; the person buys down its list as soon as the price and these seconds are there.
+   */
+  shopKeepSec: 20,
 } as const
 
 /** What a profile's person does that is a choice, not a speed: its terminals by day, and its guests' days. */
