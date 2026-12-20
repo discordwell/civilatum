@@ -15,6 +15,7 @@ import {
   floorOf,
   interestRate,
   interestTarget,
+  pausedGame,
   sourceValue,
   talkFactor,
   worthOnAir,
@@ -140,9 +141,10 @@ export function interestWhy(s: GameState, up = false): Why | null {
     floor: at,
   })
 
-  // A game worth less than nothing on stream, or a match nobody is at: the worst on air first.
+  // A game worth less than nothing on stream, or a match nobody is at: the worst on air first. A game paused while the
+  // hands are on a short trip is neither (index.ts pausedGame): the line never calls it idle.
   const idle = (['gacha', 'overlock'] as const)
-    .filter((g) => sh[g] > 0 && (sourceValue(s, g) < 0 || (g === 'overlock' && a.inputs.overlock.away)))
+    .filter((g) => sh[g] > 0 && !pausedGame(s, g) && (sourceValue(s, g) < 0 || (g === 'overlock' && a.inputs.overlock.away)))
     .sort((x, y) => sh[y] * sourceValue(s, y) - sh[x] * sourceValue(s, x))[0]
   if (idle) return why('idle', idle, idle === 'gacha' && s.money.balance < s.gacha.bet)
   if (sh.empty + sh.other >= 0.5) return why('empty', main)

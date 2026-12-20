@@ -95,6 +95,11 @@ export interface AudienceState {
   novelty: Novelty
   codeOpen: number // code novelty when today's stream opened
   codeIdleSec: number // live seconds since code was last at work (inputs.codeCan); past AUDIENCE.codeGraceSec it is dull
+  /**
+   * What each game was worth the last tick the hands played it on today's stream (0 till they do): a paused game holds
+   * AUDIENCE.pausedShare of it (pausedGame).
+   */
+  played: { gacha: number; overlock: number }
   tier: number // the tier the game window's novelty last reset at
   guestsWere: boolean // the guests were in chat last tick: their leaving refreshes code
   deadSec: number // seconds at interest 0; 15 end the stream

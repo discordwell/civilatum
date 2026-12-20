@@ -4,7 +4,7 @@
 // the router takes. It holds a few seconds and waits for a new reason to last before it changes, so it never flickers.
 import { useRef } from 'react'
 import { WHY_TEXT } from '../../content/screens'
-import { floorOf } from '../../sim/systems/audience'
+import { floorOf, pausedGame } from '../../sim/systems/audience'
 import { interestWhy } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
@@ -103,8 +103,9 @@ function sayWhy(s: GameState, w: Why): WhySaid {
   // Typing with such a game on stream: the machine stops and nobody talks, whichever of the two the audience feels
   // first; measured, the code on stream loses least (content/screens.ts WHY_TEXT). Whatever the reason the audience
   // names first, unanswered questions or a face (= types in a terminal) included: the typing is what changed
-  // (verify-day1-w3h-r2: "Questions go unanswered" for 6-7 s before the typist's line).
-  if (enter && stops && !w.broke)
+  // (verify-day1-w3h-r2: "Questions go unanswered" for 6-7 s before the typist's line). A game paused while the keys
+  // type is not idle (audience pausedGame): the audience's own reason is the true one then (build-busy-w3l).
+  if (enter && stops && !w.broke && !pausedGame(s, w.main))
     return { words: fill(T.typing, { game: nameOf(s, w.main) }), keys: [altCap('↵')], fix: code }
   switch (w.kind) {
     case 'idle':
