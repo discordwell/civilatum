@@ -22,7 +22,7 @@ import type { Terminal } from './systems/agents/types'
 import { publishable } from './systems/build'
 import { onCall, openLine } from './systems/guests'
 import { pick } from './systems/inbox/bot'
-import { replyOf, timeLeft, waiting } from './systems/inbox'
+import { INBOX, replyOf, timeLeft, waiting } from './systems/inbox'
 import type { Mail } from './systems/inbox/types'
 import { overlockHands, playOverlock } from './systems/overlock/play'
 import { handsOnGame, handsPlaying } from './systems/senses'
@@ -52,10 +52,17 @@ export const PERSON = {
    * two hands, and the rate the test holds the hands to.
    */
   mashKeysPerSec: 10,
+  /** Characters a mashed key writes in the Say box (ui/say.ts MASH_CHARS; a mail's reply: INBOX.mashChars, also 3). */
+  sayCharsPerPress: 3,
   /** Presses for a Say line: the lines are 43 characters on average (content's SAY_LINES, measured), 3 a press. */
   sayPresses: 15,
   /** Presses for a shout-out: "yo {name}, welcome in brother" and its like, about 35 characters. */
   shoutPresses: 12,
+  /**
+   * A shout-out is a Say line on air (12 presses, 36 characters: about 4.5 s at SENSES.airCharsPerSec), so the next
+   * Say line comes no sooner than this after it. A person's breath between two lines, not a number of the hand's.
+   */
+  sayAfterShoutSec: 3,
   /**
    * Moving the keys to another window (Alt+1..9) and finding your place there: hands.mjs waited 300 ms after each
    * switch before the next key, and a person's eyes need the moment too.
@@ -75,6 +82,11 @@ export const PERSON = {
    */
   askReadSec: [2, 4] as const,
   nameReadSec: 1.15,
+  /**
+   * What it took in and has not acted on for this long, it lets go: longer than an ask stays up (CHAT.askSec, 15 s) or
+   * a rainbow name (CHAT.rainbowSec, 20 s), so what goes has already left the screen.
+   */
+  letGoSec: 30,
   /** Asks, guests' lines and permission prompts answered right: hands.mjs chose the right reply 85% of the time. */
   right: 0.85,
   /** Reading a permission prompt's command before the key: hands.mjs waited 1.5 s. */
@@ -86,8 +98,12 @@ export const PERSON = {
   /** Gaps the hands keep at home on Gacha Gamblor, as hands.mjs: Space every 0.6 to 0.7 s, X every 5 to 6 s. */
   spinGapSec: [0.6, 0.7] as const,
   tenGapSec: [5, 6] as const,
-  /** T on a game while the last line runs out: hands.mjs pressed it every 1.5 to 2.5 s. */
+  /**
+   * T on a game while the last line runs out (this little of its air left: bot.ts mouth()'s 0.3 s): hands.mjs pressed
+   * it every 1.5 to 2.5 s.
+   */
   calloutGapSec: [1.5, 2.5] as const,
+  calloutLeadSec: 0.3,
   /** A Say line every 7 to 9 s (hands.mjs: Alt+1, the line, Enter, back to the game). */
   sayGapSec: [7, 9] as const,
   /** = every 5 s to hold the grin (SENSES.emoteSec is 10), and a swing: - every 15 s and = 2.5 s after (hands.mjs). */
@@ -98,14 +114,23 @@ export const PERSON = {
   promptGapSec: [3, 7] as const,
   promptMinInterest: 30,
   /**
+   * A start the terminal refused (money short, or a prompt it would not take) waits this long before the hands try
+   * that terminal again: agents/bot.ts codeActions's 3 s.
+   */
+  refusedRestSec: 3,
+  /**
    * A playtest waits for chat's interest at 50 or more, and for the first `mailOpenSec` of a stream: a drive takes the
    * hands for a minute and a half and costs 20 to 50 interest (the hand's), so a person starts one on a warm stream, not
    * a cold open. Without it the person drove its first minute away on a new build and the stream died (seed 4201,
    * three terminals from day 2: day 4 dead at 97 s, interest 14).
    */
   playMinInterest: 50,
+  /** Seconds after a playtest before the next: agents/bot.ts's default (CodeStyle.playGap: a breath, a look at chat). */
+  playGapSec: 20,
   /** Seconds between looks at what is on stream: broke goes to Overlock, a guest's call puts the code up (bot.ts's 5). */
   lookSec: 5,
+  /** Home is up when it fills more than this share of the frame (audience.share; a game shown whole fills all of it). */
+  homeUpShare: 0.9,
   /**
    * Mail is answered in a sitting, not one at a time: when this many wait, when one is due within `mailSoonSec`, or at
    * go-live (the hand answered most of its mail as the stream opened; the guest's email it took at once, with Alt+Y).
@@ -124,8 +149,19 @@ export const PERSON = {
    */
   talkFree: 0.85,
   talkThought: 0.3,
+  /** The microphone's level for a yell, for talk and between words: bot.ts mouth()'s. */
+  voiceLevel: { yell: 0.95, talk: 0.6, quiet: 0.05 },
   /** The camera: the resting grin holds while the hands play, and a third of the time while they think (a typing face). */
   faceThought: 0.3,
+  /**
+   * The camera's reactions, as bot.ts face(): a moment's face held 1.5 s; when the face already smiles at a good one
+   * and the microphone is on, a 0.3-s yell instead; a swing's frown held 1.2 s, the swings `swingGapSec` times 0.8 to
+   * 1.2 apart.
+   */
+  reactFaceSec: 1.5,
+  yellSec: 0.3,
+  swingFaceSec: 1.2,
+  swingJitter: [0.8, 1.2] as const,
   /** The burst a person talks in before a breath: bot.ts's 3 to 7 s. */
   burstSec: [3, 7] as const,
   /** Talk this long after selecting an ask or pointing at a name (CHAT.answerTalkSec, CHAT.shoutTalkSec), plus a breath. */
@@ -496,7 +532,7 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     const steps: Step[] = [{ sec: s.desk.focus === 'chat' ? PERSON.pressSec : PERSON.switchSec, acts: alt, guard: g }]
     for (let i = 0; i < PERSON.shoutPresses; i++) steps.push(mash('chat', g))
     steps.push({ sec: PERSON.pressSec, acts: [{ type: 'stream/sayEnter', to: r.name }], pane: 'chat', guard: g })
-    p.nextSay = Math.max(p.nextSay, now + 3) // a shout-out is a line on air
+    p.nextSay = Math.max(p.nextSay, now + PERSON.sayAfterShoutSec) // a shout-out is a line on air
     return { kind: 'shout', steps, thought: false, eyes: false }
   }
   // An ask: read it, then the reply clicked (keys) or selected and talked to (microphone), one selection at a time.
@@ -516,7 +552,7 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     const option = chance(bot.dice, PERSON.right) || ask.wrong === null ? rightOne : ask.wrong
     return { kind: 'ask', steps: [{ sec: PERSON.clickSec, acts: [{ type: 'chat/reply', id, option }], guard: g }], thought: false, eyes: false }
   }
-  p.due = p.due.filter((d) => d.at > now - 30) // what it saw and let go
+  p.due = p.due.filter((d) => d.at > now - PERSON.letGoSec) // what it saw and let go
 
   if (code?.publish && publishable(s)) {
     // Publish: to the Roblox window, P and P again.
@@ -531,7 +567,7 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     // coding (the hand's guest days: the code filling the frame, prompt after prompt).
     const coding = plan.codeOnCall && onCall(s)
     const warm = now >= PERSON.mailOpenSec && s.audience.interest >= PERSON.playMinInterest
-    if (code.playtest && warm && !coding && !s.build.playtest && wantsPlaytest(s, bot.coder, code.playGap ?? 20)) {
+    if (code.playtest && warm && !coding && !s.build.playtest && wantsPlaytest(s, bot.coder, code.playGap ?? PERSON.playGapSec)) {
       return { kind: 'playtest', steps: [{ sec: PERSON.pressSec, acts: [{ type: 'build/playtest' }], pane: 'roblox' }], thought: false, eyes: false, drive: { waited: 0 } }
     }
   }
@@ -553,7 +589,7 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
 }
 
 function mash(pane: PaneId, guard?: Guard): Step {
-  return { sec: 1 / PERSON.mashKeysPerSec, acts: [{ type: 'stream/say', keys: 3 }], pane, guard }
+  return { sec: 1 / PERSON.mashKeysPerSec, acts: [{ type: 'stream/say', keys: PERSON.sayCharsPerPress }], pane, guard }
 }
 
 /** A prompt or a steer: to the terminal, a look (prompts), the letters one by one, Enter. */
@@ -572,7 +608,7 @@ function promptTask(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan, co
   const now = s.clock.sec
   const call = plan.codeOnCall && onCall(s)
   if (!call && (now - p.lastPrompt < p.promptGap || s.audience.interest < PERSON.promptMinInterest)) return null
-  const rested = (id: number): boolean => now - (bot.coder.sentAt[id] ?? -1e9) >= 3 // a refused start waits a moment
+  const rested = (id: number): boolean => now - (bot.coder.sentAt[id] ?? -1e9) >= PERSON.refusedRestSec
   const t = s.agents.terminals.find(
     (x) => !x.job && !x.auto && rested(x.id) && !taken(p, `idle:${x.id}`) && ticketFor(s, x) !== null,
   )
@@ -595,7 +631,7 @@ function sayTask(s: GameState, bot: Bot, p: PersonState): Task {
   const now = s.clock.sec
   p.nextSay = now + randRange(bot.dice, PERSON.sayGapSec[0], PERSON.sayGapSec[1])
   const steps: Step[] = []
-  const left = Math.max(0, PERSON.sayPresses - Math.ceil(s.senses.say.chars / 3))
+  const left = Math.max(0, PERSON.sayPresses - Math.ceil(s.senses.say.chars / PERSON.sayCharsPerPress))
   for (let i = 0; i < left; i++) steps.push(mash('chat'))
   steps.push({ sec: PERSON.pressSec, acts: [{ type: 'stream/sayEnter' }], pane: 'chat' })
   return { kind: 'say', steps, thought: false, eyes: false }
@@ -627,7 +663,7 @@ function mailTask(s: GameState, bot: Bot, p: PersonState): Task | null {
     steps.push({ sec: PERSON.clickSec, acts: [{ type: 'inbox/open', id: m.id }], pane: 'inbox', guard: g })
     steps.push({ sec: PERSON.mailReadSec, acts: [], pane: 'inbox', guard: g })
     const reply = d.choices[choice]?.verb === 'respond' ? (replyOf(d) ?? '') : ''
-    for (let i = Math.ceil((reply.length - m.typed) / 3); i > 0; i--)
+    for (let i = Math.ceil((reply.length - m.typed) / INBOX.mashChars); i > 0; i--)
       steps.push({ sec: 1 / PERSON.mashKeysPerSec, acts: [{ type: 'inbox/type', keys: 1 }], pane: 'inbox', guard: g })
     steps.push({ sec: PERSON.pressSec, acts: [{ type: 'inbox/choose', id: m.id, choice }], pane: 'inbox', guard: g })
   }
@@ -638,7 +674,7 @@ function mailTask(s: GameState, bot: Bot, p: PersonState): Task | null {
 function placeTask(s: GameState, p: PersonState): Task | null {
   const sh = s.audience.share
   if (p.home === 'code') {
-    if (sh.terminal > 0.9) return null
+    if (sh.terminal > PERSON.homeUpShare) return null
     return {
       kind: 'place',
       steps: [
@@ -650,7 +686,7 @@ function placeTask(s: GameState, p: PersonState): Task | null {
     }
   }
   const pane = homePane(p)!
-  if (sh[p.home === 'gacha' ? 'gacha' : 'overlock'] > 0.9) return null
+  if (sh[p.home === 'gacha' ? 'gacha' : 'overlock'] > PERSON.homeUpShare) return null
   return { kind: 'place', steps: [{ sec: PERSON.switchSec, acts: [{ type: 'desk/show', pane }] }], thought: false, eyes: false }
 }
 
@@ -686,7 +722,7 @@ function homePress(s: GameState, bot: Bot, p: PersonState): Task | null {
       } })
   }
   // T while the last line runs out, on a game the hands play.
-  if (keys && home && s.desk.focus === home && handsPlaying(s) && s.senses.say.airUntil - now <= 0.3)
+  if (keys && home && s.desk.focus === home && handsPlaying(s) && s.senses.say.airUntil - now <= PERSON.calloutLeadSec)
     opts.push({ at: p.nextCall, step: press([{ type: 'stream/callout' }], home), then: () => {
       p.nextCall = now + randRange(bot.dice, PERSON.calloutGapSec[0], PERSON.calloutGapSec[1])
     } })
@@ -795,7 +831,7 @@ function mouth(s: GameState, bot: Bot, p: PersonState): Action[] {
   }
   const yell = now < p.yellUntil
   const speaking = p.speaking || yell || now < p.talkUntil
-  return [{ type: 'stream/voice', speaking, level: yell ? 0.95 : speaking ? 0.6 : 0.05, yell }]
+  return [{ type: 'stream/voice', speaking, level: PERSON.voiceLevel[yell ? 'yell' : speaking ? 'talk' : 'quiet'], yell }]
 }
 
 /** The camera: a grin at rest (a third of the time while thinking), reactions to what it sees, and the swings. */
@@ -813,14 +849,14 @@ function face(s: GameState, bot: Bot, p: PersonState): Action[] {
     drop(p, d.key)
     const m = s.audience.moments.find((x) => x.id === Number(d.key.slice(2)))
     if (!m || m.until <= now) continue
-    if (m.valence > 0 && prof.mic === 'level') p.yellUntil = now + 0.3 // smiling already: a yell is the reaction
-    else show(m.valence > 0 ? 'happy' : 'frustrated', now + 1.5)
+    if (m.valence > 0 && prof.mic === 'level') p.yellUntil = now + PERSON.yellSec // smiling already: a yell is the reaction
+    else show(m.valence > 0 ? 'happy' : 'frustrated', now + PERSON.reactFaceSec)
   }
   const think = thinking(p)
   const resting: Expr = prof.grin && (!think || p.thinkFace) ? 'happy' : 'neutral'
   if (prof.swingEverySec && now >= p.nextSwing) {
-    p.nextSwing = now + PERSON.swingGapSec * randRange(bot.dice, 0.8, 1.2)
-    show('frustrated', now + 1.2)
+    p.nextSwing = now + PERSON.swingGapSec * randRange(bot.dice, PERSON.swingJitter[0], PERSON.swingJitter[1])
+    show('frustrated', now + PERSON.swingFaceSec)
   } else if (now >= p.faceUntil && p.face !== resting) show(resting, now)
   return out
 }
