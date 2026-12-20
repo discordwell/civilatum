@@ -12,10 +12,11 @@ export { IDLE_SEC }
 /**
  * The kills a minute chat counts as full marks: perf (perfOf) rises with the window's kills to 1 at this rate, so at
  * 22.5 three kills in WINDOW_SEC are full marks. Nobody has measured where a real person's aim sits: the hands
- * (sim/systems/overlock/hand.ts) span about 5 to 40 kills a minute, Overlock's scripted players read the state and
- * kill 20 to 52. A person's round-over card states the round's kills a minute (killsAMinute): once the owner's own
- * round gives his number, this is the one line that moves the game to him (build-aim-w3k: the climb with it at 15 and
- * 30). (user, 2026-12-19) "why? explain how this happened through game mechanics; this indicates that something is
+ * (sim/systems/overlock/hand.ts) span about 5 to 29 kills a minute (the pro hand, the fastest the loop of looking and
+ * acting allows with the facecam over the frame's corner), Overlock's scripted players read the state and kill 20 to
+ * 52. A person's round-over card states the round's kills a minute (killsAMinute): once the owner's own round gives
+ * his number, this is the one line that moves the game to him (build-aim-w3k: the climb with it at 15 and 30).
+ * (user, 2026-12-19) "why? explain how this happened through game mechanics; this indicates that something is
  * probably untuned. I mean we could have issues where the scripted players are either like perfect aimbots or really,
  * really, really bad"
  */
