@@ -490,11 +490,14 @@ function donated(s: GameState, amount: number): void {
   const from = own?.from ?? chatter(s)
   const size = sizeOf(amount)
   // About what is on stream when one is written for it: chat's money follows the show. A message that asks for what
-  // the player cannot do now is not sent (needs.ts: "ship the game" only once it can be published).
+  // the player cannot do now is not sent (needs.ts: "ship the game" only once it can be published), and leaving it out
+  // costs no die: the chance and the pick fall as with every message, the pick among those that hold.
   const about = ABOUT[mainSource(s)] ?? 'any'
-  const sized = DONATIONS.filter((x) => x.size === size && canSay(s, x.tts))
+  const sized = DONATIONS.filter((x) => x.size === size)
   const topical = sized.filter((x) => x.about === about)
-  const d = pick(s, topical.length > 0 && chance(s, 0.6) ? topical : sized)
+  const drawn = topical.length > 0 && chance(s, 0.6) ? topical : sized
+  const holds = (list: typeof DONATIONS): typeof DONATIONS => list.filter((x) => canSay(s, x.tts))
+  const d = pick(s, holds(drawn).length > 0 ? holds(drawn) : holds(sized))
   alertLine(s, 'donation', from, { amount }, amount, d.tts)
   echo(s, d.chat, 1)
   const big = size === 'big' || size === 'huge'

@@ -1,5 +1,8 @@
 // Whether chat can say a line now: a line that claims or asks something (content/chat.ts LINE_NEEDS) is said only
-// while that holds. The feed draws from a pool minus the lines that do not hold, with one pick as before.
+// while that holds. The dice: chat draws from the game's one random stream, so a line left out costs the dice it would
+// have drawn said. The feed draws from a pool minus the lines that do not hold, with one pick as before; a donation's
+// message, a wave's token and an echo left out draw theirs all the same. A need moves no later draw, and a season plays
+// out the same whatever chat may say (dice.test.ts).
 import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
 import type { GameState } from '../../types'
