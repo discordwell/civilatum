@@ -19,8 +19,8 @@ import {
   shows,
   stuckSign,
   subtitle,
+  testClock,
   thousands,
-  timeLeft,
   toNextStop,
   trickPopup,
 } from './hudText'
@@ -99,14 +99,23 @@ function BuildHud({ s }: { s: DriveState }) {
 
 /**
  * The playtest's own clock, on every build and apart from the build's HUD: the seconds its cap leaves, top centre over
- * the sky (under the mirror on Last Exit), red for the last ten. play3-first: a new player's first test ended on a 30 s
- * cap he could not see, having driven past the green pad.
+ * the sky (under the mirror on Last Exit), red for the last ten; once the goal is reached, that the stamps are kept and
+ * what Esc does. play3-first: a new player's first test ended on a 30 s cap he could not see, having driven past the
+ * green pad; play3-season: nothing said a reached goal was safe.
  */
 function TestClock({ s }: { s: DriveState }) {
-  const left = Math.ceil(timeLeft(s) - 1e-6)
+  const c = testClock(s)
+  if (s.goalReached || s.closing) {
+    return (
+      <div className={`bv-left bv-left-done${s.closing?.why === 'held' ? ' bv-left-held' : ''}`} {...COVER}>
+        <b>{c.big}</b>
+        <span>{c.small}</span>
+      </div>
+    )
+  }
   return (
-    <div className={`bv-left${left <= 10 ? ' bv-left-low' : ''}`} {...COVER}>
-      <b>{left}</b> s left
+    <div className={`bv-left${c.low ? ' bv-left-low' : ''}`} {...COVER}>
+      <b>{c.big}</b> {c.small}
     </div>
   )
 }
@@ -508,8 +517,22 @@ function OverCard({ s }: { s: DriveState }) {
   // A score or a distance does not end the drive, so a playtest that reached its goal may still end by the tank or the
   // storm: the card leads with the goal, and says how the drive ended after it (verify-builds2-w3e-r1: Last Exit 1.0
   // reached its safe zone at 1,500 m and the card said only "Out of gas").
-  const ended = { goal: 'Goal reached', time: 'Out of time', fuel: 'Out of gas', storm: 'The storm caught you', quit: 'Playtest stopped' }[r.endReason]
-  const after = { goal: '', time: '', fuel: ', then out of gas', storm: ', then the storm caught you', quit: '' }[r.endReason]
+  const ended = {
+    goal: 'Goal reached',
+    time: 'Out of time',
+    fuel: 'Out of gas',
+    storm: 'The storm caught you',
+    quit: 'Playtest stopped',
+    held: 'Test done: a filed bug holds the car',
+  }[r.endReason]
+  const after = {
+    goal: '',
+    time: '',
+    fuel: ', then out of gas',
+    storm: ', then the storm caught you',
+    quit: '',
+    held: ', then a filed bug held the car',
+  }[r.endReason]
   const found = r.bugs.filter((b) => b.found)
   const missed = r.bugs.filter((b) => !b.found && b.sightings > 0)
   return (

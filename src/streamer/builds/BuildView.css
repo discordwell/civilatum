@@ -31,6 +31,8 @@
      same sums) and the playtest's clock are centred in it. */
   --mx: max(min(36%, calc(100% - var(--cam-w) - 8px - 28%)), calc(2% + 15 * var(--u)));
   --mw: min(28%, calc(100% - var(--cam-w) - 8px - var(--mx)));
+  /* Where the build's top-left readout ends: the playtest's clock keeps right of it. */
+  --lane: calc(2% + 15 * var(--u));
 }
 .bv-canvas {
   position: absolute;
@@ -108,7 +110,7 @@
   left: 1.2%;
   top: 1.5%;
   margin: 0;
-  max-width: min(calc(100% - var(--cam-w) - 2.4%), calc(var(--mx) + var(--mw) / 2 - 3.8em - 1.2%));
+  max-width: min(calc(100% - var(--cam-w) - 2.4%), calc((var(--lane) + 100% - var(--cam-w) - 8px) / 2 - 3.8em - 1.2%));
   font: 600 var(--u) / 1.3 'Courier New', ui-monospace, monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
@@ -450,14 +452,16 @@
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 0 0.2em #000, 0 0 0.45em rgba(0, 0, 0, 0.8), 0.06em 0.06em 0 #000;
 }
-/* The playtest's clock (Hud.tsx TestClock), on every build: centred where the mirror is, over the sky between the
-   build's readout and the cam corner, and under the mirror's label where there is one. It is the window's clock, not
-   the build's, so it wears the window's own plate, the same on every build. */
+/* The playtest's clock (Hud.tsx TestClock), on every build: centred over the sky between the build's readout (--lane)
+   and the cam corner, and on Last Exit under the mirror's label. It is the window's clock, not the build's, so it
+   wears the window's own plate, the same on every build. */
 .bv-left {
   position: absolute;
-  left: calc(var(--mx) + var(--mw) / 2);
+  left: calc((var(--lane) + 100% - var(--cam-w) - 8px) / 2);
   top: 2.5%;
   transform: translateX(-50%);
+  box-sizing: border-box;
+  max-width: calc(100% - var(--cam-w) - 8px - var(--lane));
   display: flex;
   align-items: baseline;
   gap: 0.3em;
@@ -477,9 +481,39 @@
 .bv-left-low b {
   color: #ff6b5e;
 }
+/* The goal reached, or a filed bug holding the car: what is kept and what Esc does, within the clock's lane. */
+.bv-left-done {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: max-content;
+  padding: 0.15em 0.7em 0.3em;
+  box-shadow: inset 0 0 0 1px rgba(125, 255, 168, 0.6);
+  text-align: center;
+  white-space: normal;
+}
+.bv-left-done b {
+  font-size: 1.15em;
+  color: #7dffa8;
+}
+.bv-left-done span {
+  line-height: 1.25;
+}
+.bv-left-held {
+  box-shadow: inset 0 0 0 1px rgba(255, 200, 97, 0.6);
+}
+.bv-left-held b {
+  color: #ffc861;
+}
 .bv-lastExitBeta .bv-left,
 .bv-lastExit .bv-left {
+  left: calc(var(--mx) + var(--mw) / 2);
   top: calc(16% + 1.8em);
+  max-width: var(--mw);
+}
+/* Trail West's route card is wider than the other readouts. */
+.bv-trailWest {
+  --lane: calc(40% + 0.5 * var(--u));
 }
 /* There the toasts' band starts under the clock. */
 .bv-lastExitBeta[data-phase='drive'] .bv-toasts,

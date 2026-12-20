@@ -345,7 +345,8 @@ function startPlaytest(s: GameState): void {
   ensureProject(s)
   const seed = randInt(s, 1, 2_000_000_000)
   const bugs = unfixedBugs(s)
-  b.playtest = { tier: b.tier, seed, bugs, sec: 0, moments: 0, returned: [] }
+  const known = bugs.filter((x) => b.bugs[x] === 'known')
+  b.playtest = { tier: b.tier, seed, bugs, known, sec: 0, moments: 0, returned: [] }
   b.today.playtests++
   emit(s, { type: 'build/playtest', tier: b.tier, seed, bugs })
   feed(s)
@@ -417,6 +418,7 @@ function fileReport(s: GameState, r: PlaytestReport): void {
   b.lastTest = {
     tier: pt.tier,
     ended: r.endReason,
+    heldBy: r.heldBy,
     goalReached: r.goalReached,
     goalSec: r.goalSec,
     seconds: r.seconds,

@@ -123,9 +123,11 @@ describe('a second terminal, on day 2\'s bench of a player who buys nothing', ()
   it('names it as the lever to pull where, opened, it comes sooner and never waits for money', () => {
     // Measured: 11 of the 30 benches, sooner on the mean of three draws and waiting for money on none of them. Most
     // day-2 benches wait on some draw since the unit rules merged (jobs.ts resumes held jobs at AGENTS.resumeSec of
-    // every job's burn), and come sooner all the same.
+    // every job's burn), and come sooner all the same. 8 since a playtest with nothing left to find ends itself and the
+    // green pad counts as CAR GAME's goal (build-playtest-w3k): the bots code more of the day, and more day-2 benches
+    // wait on some draw; every bench still comes sooner.
     const good = benches.filter((b) => b.taken < b.not && b.held < 1)
-    expect(good.length).toBeGreaterThanOrEqual(10)
+    expect(good.length).toBeGreaterThanOrEqual(8)
     const called = good.filter((b) => b.named === 'lever')
     expect(called.length / good.length, JSON.stringify(good)).toBeGreaterThanOrEqual(0.75)
   })

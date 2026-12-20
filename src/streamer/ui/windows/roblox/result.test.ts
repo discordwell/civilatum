@@ -7,7 +7,7 @@ import type { DriveState, Tier } from '../../../builds'
 import { botInput } from '../../../builds/bot'
 import { quit } from '../../../builds/engine'
 import { keyDriver } from '../../../builds/keyDriver'
-import { playtestReport } from '../../../builds/playtest'
+import { playtestReport, reportBug } from '../../../builds/playtest'
 import { afterPacking, hold, play, type Script } from '../../../builds/testkit'
 import { NO_INPUT } from '../../../builds/types'
 import { TOTAL_POINTS, buildTo, setBugs, stamp } from '../../../sim/systems/build'
@@ -78,10 +78,23 @@ describe('the report says why the playtest ended', () => {
   })
 
   it('a goal that does not end the drive: the goal first, then how the drive ended', () => {
-    const { r } = filed(6, drive(6, 200, keyDriver({ seed: 2 }), { seed: 2 }))
+    // A bug left to find (hornStuck, never reported) keeps the drive on past the safe zone to its cap.
+    const run = () => play(6, ['hornStuck'], 200, keyDriver({ seed: 2 }), { seed: 2 })
+    const { r } = filed(6, run, (x) => setBugs(x, ['hornStuck'], 'hidden'))
     expect(r.goalReached).toBe(true)
     expect(r.ended).toBe('time')
     expect(whyLine(r)).toMatch(/^The safe zone, 1,500 m, at \d+ s, then the time ran out at 90 s\.$/)
+  })
+
+  // play3-season: Trail West's stop card held the car at Dry Fork until the cap after its bug was filed.
+  it('a filed bug held the car for good: which, where, and that the test is done until it is fixed', () => {
+    const card = 'stopEverySecond'
+    const run = () =>
+      play(4, [card], 120, botInput, { each: (x) => void ((x.card?.reopened ?? 0) > 0 && x.found.length === 0 && reportBug(x)) })
+    const { s, r } = filed(4, run, (x) => setBugs(x, [card], 'hidden'))
+    expect(r).toMatchObject({ ended: 'held', heldBy: card, found: [card] })
+    expect(whyLine(r)).toMatch(/^A stop card every second held the car at \d+ s: 1 of 3 stops, \d+ m from home\. Done until it is fixed\.$/)
+    expect(nextLine(r, s)).toBe('Fix the filed bugs, then test again.')
   })
 
   it('the Baseplate: nothing to play yet', () => {

@@ -1,7 +1,7 @@
 // What the Roblox window says of a playtest: before it, the goal and what it stamps, and whether the stream has time
 // for it; after it, why its drive ended, in the engine's own end reason and numbers, and, when it stamped nothing, what
 // would stamp or why nothing can yet. Pure, so each line is a test.
-import { FEATURES, buildOfTier, longestTest } from '../../../builds'
+import { BUGS, FEATURES, buildOfTier, longestTest } from '../../../builds'
 import type { BuildConfig, FeatureId } from '../../../builds'
 import { PLAYTEST_TEXT as T } from '../../../content/screens'
 import { bugsOf, complete } from '../../../sim/systems/build'
@@ -32,6 +32,7 @@ export function whyLine(r: TestResult): string {
     have: num(r.progress.have),
     need: num(r.progress.need),
     distance: num(r.distance),
+    bug: r.heldBy ? BUGS[r.heldBy].name : 'A filed bug',
   }
   if (goal.kind === 'none') return T.empty
   if (r.goalReached) {
@@ -53,6 +54,8 @@ export function nextLine(r: TestResult, s: GameState): string | null {
   if (cfg.goal.kind === 'none') return null
   const open = cfg.features.filter((f) => !s.build.features[f].stamped)
   if (open.length === 0) return fill(T.allStamped, { build: cfg.title })
+  // A bug that holds the car for good keeps every goal out of reach until it is fixed.
+  if (r.ended === 'held') return T.fixFirst
   const ready = readyOf(s, open)
   if (ready.length > 0) {
     if (r.goalReached) return fill(T.showed, { features: names(ready) })

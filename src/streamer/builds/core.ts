@@ -22,6 +22,11 @@ export const floorGone = (s: DriveState): boolean =>
 /** Seconds of driving so far. */
 export const driveTime = (s: DriveState): number => (s.phase === 'drive' || s.phase === 'over' ? s.t - s.driveStart : 0)
 
+/** Seconds after its goal that a drive with nothing left to find ends itself (engine closeWhenDone). */
+export const GOAL_LINGER = 3
+/** Seconds after a bug already filed takes hold of the car for good that the drive ends itself. */
+export const HELD_LINGER = 2
+
 /** Seconds a playtest may stand paused on top of its cap: the cap still counts while paused (engine capTime). */
 export const PAUSE_SLACK = 30
 
@@ -73,15 +78,27 @@ export function end(s: DriveState, why: EndReason): void {
     fuel: 'Out of gas',
     storm: 'The storm caught you',
     quit: 'Quit',
+    held: 'Test done',
   }
   toast(s, words[why])
   if (s.build === 'baseplate') moment(s, { kind: 'emptyBaseplate', t: s.t, weight: 1 })
 }
 
+/** Features of the build one of whose bugs has shown in this drive: a goal stamps none of them. */
+export function showedFeatures(s: DriveState): Set<FeatureId> {
+  return new Set(s.bugs.filter((b) => s.seen[b]).map((b) => BUGS[b].feature))
+}
+
+/**
+ * A reached goal is safe: its stamps are fixed the moment it is reached, so driving on to find bugs can only add to
+ * what the test files (play3-season: nothing said a reached goal was safe, and a cleared Flip Lot ran on to its cap).
+ */
 export function reachGoal(s: DriveState): void {
   if (s.goalReached) return
   s.goalReached = true
   s.goalAt = driveTime(s)
+  const showed = showedFeatures(s)
+  s.kept = configOf(s).features.filter((f) => !showed.has(f))
   const goal = configOf(s).goal
   toast(s, goal.kind === 'reach' ? 'YOU WIN (probably)' : goal.kind === 'lap' ? 'LAP COMPLETE' : 'Goal reached')
   moment(s, { kind: 'goal', t: s.t, weight: 5 })

@@ -1,4 +1,4 @@
-import { PAUSE_SLACK, configOf, driveTime, on, ticksDriven } from './core'
+import { DT, PAUSE_SLACK, configOf, driveTime, on, ticksDriven } from './core'
 import type { BugId, BuildId, DriveState, GoalProgress, Toast } from './types'
 
 // The words a build's HUD shows, as pure functions, so a bug in the HUD (timerHours) is a change you can test, and the
@@ -177,6 +177,23 @@ export function goalProgress(s: DriveState): GoalProgress {
 export function timeLeft(s: DriveState): number {
   const cap = configOf(s).seconds
   return Math.max(0, Math.min(cap - driveTime(s), cap + PAUSE_SLACK - ticksDriven(s)))
+}
+
+/**
+ * The playtest's clock in words: the seconds left (`low` for the last ten); once the goal is reached, that its stamps
+ * are kept (or that a bug showed and none is) and what Esc does now, or, with nothing left to find, when it ends; once a
+ * filed bug holds the car for good, that the test is done.
+ */
+export function testClock(s: DriveState): { big: string; small: string; low: boolean } {
+  const c = s.closing
+  const ends = c ? `Ends in ${Math.max(1, Math.ceil((c.tick - s.tick) * DT - 1e-6))} s` : ''
+  if (c?.why === 'held') return { big: 'Test done', small: `A filed bug holds the car. ${ends}`, low: false }
+  if (s.goalReached) {
+    const kept = s.kept && s.kept.length > 0 ? 'Stamps kept' : 'A bug showed: no stamp'
+    return { big: 'Goal reached', small: `${kept}. ${c ? ends : 'Esc ends the test'}`, low: false }
+  }
+  const left = Math.ceil(timeLeft(s) - 1e-6)
+  return { big: String(left), small: 's left', low: left <= 10 }
 }
 
 /** Metres to the next stop, or null past the last one. */

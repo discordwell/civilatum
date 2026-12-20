@@ -5,7 +5,7 @@ import { TITLE_SECONDS, createDrive, step } from './engine'
 import { distanceFromHome, goalProgress } from './hudText'
 import { buildOfTier } from './ladder'
 import { PACK_SECONDS } from './packing'
-import type { BugId, DriveState, FeatureId, PlaytestInput, PlaytestReport, Tier } from './types'
+import type { BugId, DriveState, PlaytestInput, PlaytestReport, Tier } from './types'
 
 // A playtest as a thing the player does (design/builds.md section 4): the current tier's build, with exactly the
 // unfixed bugs switched on, driven until its goal, its cap or Esc. A bug counts as found only when the player reports
@@ -32,7 +32,7 @@ export function longestTest(tier: Tier): number {
 }
 
 export function startPlaytest(input: PlaytestInput): DriveState {
-  return createDrive(buildOfTier(input.tier).id, input.seed, input.bugs)
+  return createDrive(buildOfTier(input.tier).id, input.seed, input.bugs, input.known)
 }
 
 /**
@@ -112,16 +112,16 @@ const lower = (w: string): string => w.toLowerCase().replace(/[^a-z0-9'/]/g, '')
 /** What the playtest hands the simulation. Call it once the drive is over (or at any time, for a live readout). */
 export function playtestReport(s: DriveState): PlaytestReport {
   const cfg = configOf(s)
-  const showed = new Set<FeatureId>(s.bugs.filter((b) => s.seen[b]).map((b) => BUGS[b].feature))
   return {
     tier: cfg.tier,
     build: s.build,
     seed: s.seed,
     seconds: s.phase === 'drive' || s.phase === 'over' ? Math.round((s.t - s.driveStart) * 10) / 10 : 0,
     endReason: s.endReason ?? 'quit',
+    heldBy: s.endReason === 'held' ? (s.closing?.bug ?? null) : null,
     goalReached: s.goalReached,
     goalSec: s.goalAt === null ? null : Math.round(s.goalAt * 10) / 10,
-    stamped: s.goalReached ? cfg.features.filter((f) => !showed.has(f)) : [],
+    stamped: s.kept ?? [],
     distance: cfg.world === 'highway' ? distanceFromHome(s) : Math.round(s.stats.distance),
     progress: goalProgress(s),
     score: s.score,

@@ -8,6 +8,7 @@ import { showingTurn, termOf } from '../../../sim/systems/agents'
 import type { Terminal } from '../../../sim/systems/agents/types'
 import { act, goLive, newGame, playUntil } from '../../../sim/testkit'
 import type { GameState } from '../../../sim/types'
+import { typesText } from '../../../../ui/typing/model'
 import type { KeyPress } from '../../keys'
 import { STEER_BURST_MS, pips, promptParts, steerTail, termState, terminalKey, toolParts } from './view'
 import type { SteerTail, TypingMode } from './view'
@@ -137,13 +138,14 @@ describe('what the window reads off the sim', () => {
       return r.drop
     }
     const steer = t.prompt.text
-    for (const ch of steer.slice(0, 4)) expect(dropped(key(ch))).toBe(false)
+    const keyed = [...steer].filter((ch) => typesText(ch)) // the keys a player types: punctuation is not typed
+    for (const ch of keyed.slice(0, 4)) expect(dropped(key(ch))).toBe(false)
     expect(t.prompt.at).toBeGreaterThan(0)
     playUntil(s, () => !showingTurn(t.job), undefined, 30)
     expect(t.prompt.text).not.toBe(steer)
     const back = { ...t.prompt }
     const said = t.lines.length
-    for (const ch of steer.slice(4, 8)) expect(dropped(key(ch))).toBe(true)
+    for (const ch of keyed.slice(4, 8)) expect(dropped(key(ch))).toBe(true)
     expect(dropped(key('Enter'))).toBe(true)
     expect(t.prompt).toEqual(back)
     expect(t.lines.length).toBe(said)

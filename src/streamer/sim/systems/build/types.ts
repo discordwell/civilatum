@@ -25,6 +25,7 @@ export interface Playtest {
   tier: Tier
   seed: number
   bugs: BugId[] // every unfixed bug the build can show
+  known: BugId[] // of those, the ones filed before it began: the drive ends itself once nothing else is left to find
   sec: number // seconds it has run
   moments: number // live moments the view has sent
   returned: BugId[] // bugs whose fix did not hold that showed again: "IT'S BACK"
@@ -38,6 +39,7 @@ export interface Playtest {
 export interface TestResult {
   tier: Tier
   ended: EndReason
+  heldBy: BugId | null // the filed bug that held the car, when that ended it
   goalReached: boolean
   goalSec: number | null // seconds of driving when it reached the goal
   seconds: number // of driving

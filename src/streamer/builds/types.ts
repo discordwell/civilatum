@@ -437,8 +437,11 @@ export interface Seen {
 }
 
 export type Phase = 'title' | 'pack' | 'drive' | 'over'
-/** Why a drive ended: its cap, its goal, an empty tank, the storm, or Esc. */
-export type EndReason = 'time' | 'goal' | 'fuel' | 'storm' | 'quit'
+/**
+ * Why a drive ended: its cap, its goal, an empty tank, the storm, Esc, or a bug already filed that holds the car for
+ * good (stopEverySecond's card back again, pauseSoftlock's lock: engine closeWhenDone).
+ */
+export type EndReason = 'time' | 'goal' | 'fuel' | 'storm' | 'quit' | 'held'
 
 /** How far a drive got toward its goal, in the goal's own unit: metres, gates, points or stops. */
 export interface GoalProgress {
@@ -554,12 +557,21 @@ export interface DriveState {
   seen: Partial<Record<BugId, Seen>>
   /** Bugs the player reported in time, in the order reported. */
   found: BugId[]
+  /** Bugs filed before this playtest began (PlaytestInput known): nothing to find there. */
+  known: BugId[]
   moments: Moment[]
   /** HUD toasts, newest last. */
   toasts: Toast[]
   goalReached: boolean
   /** Seconds of driving when the goal was reached. */
   goalAt: number | null
+  /** The features the goal stamped, fixed when it was reached: a bug that shows after it takes no stamp away. */
+  kept: FeatureId[] | null
+  /**
+   * The drive will end itself on this tick: 'goal', the goal reached with nothing left to find; 'held', a bug already
+   * filed holds the car for good (`bug`). Null while it runs on.
+   */
+  closing: { tick: number; why: 'goal' | 'held'; bug: BugId | null } | null
   endReason: EndReason | null
 }
 
@@ -569,6 +581,8 @@ export interface PlaytestInput {
   seed: number
   /** Every bug still unfixed (hidden or known). Bugs of features this build lacks are ignored. */
   bugs: readonly BugId[]
+  /** Those already filed (known): with every other one found too, the drive ends itself after its goal. */
+  known?: readonly BugId[]
 }
 
 /** What a playtest hands the simulation when it ends. */
@@ -579,10 +593,12 @@ export interface PlaytestReport {
   /** Seconds of driving. */
   seconds: number
   endReason: EndReason
+  /** The filed bug that held the car, when that ended it ('held'). */
+  heldBy: BugId | null
   goalReached: boolean
   /** Seconds of driving when it reached its goal. */
   goalSec: number | null
-  /** Features this playtest stamps: the goal was met and none of the feature's bugs showed. */
+  /** Features this playtest stamps: the goal was met and none of the feature's bugs showed before it. */
   stamped: FeatureId[]
   /** How far it got: metres from home on the highway, as its HUD counts them, and metres driven elsewhere. */
   distance: number

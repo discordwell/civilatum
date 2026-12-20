@@ -62,6 +62,8 @@ const CASES = [
   { name: 'trail west, all bugs', q: 'tier=4&bugs=all&bot=1', secs: 40 },
   { name: 'trail west, cards and dog', q: 'tier=4&bugs=stopEverySecond,dogDriving,grandmaRoof&bot=1', secs: 40 },
   { name: 'trail west, clean', q: 'tier=4&bot=1', secs: 40 },
+  // The bot files the stop card that keeps coming back, and the playtest's clock says the test is done.
+  { name: 'trail west, a filed stop card holds the car', q: 'tier=4&bugs=stopEverySecond&bot=1', secs: 40 },
   { name: 'last exit beta, packing', q: 'tier=5', secs: 4 },
   // The Roblox window during a playtest keeps 38 px along its bottom for its buttons (roblox.css).
   { name: 'last exit beta, packing over the window buttons', q: 'tier=5&floor=38', secs: 4 },
@@ -70,7 +72,8 @@ const CASES = [
   { name: 'last exit beta, all bugs', q: 'tier=5&bugs=all&bot=1', secs: 40 },
   { name: 'last exit, title', q: 'tier=6', secs: 3 },
   { name: 'last exit, all bugs', q: 'tier=6&bugs=all&bot=1', secs: 40 },
-  { name: 'last exit, clean', q: 'tier=6&bot=1', secs: 60 },
+  // On past the safe zone, where the playtest's clock says the stamps are kept and when the test ends.
+  { name: 'last exit, clean', q: 'tier=6&bot=1', secs: 100 },
   { name: 'last exit, cards and voices', q: 'tier=6&bugs=voiceLoop,stopEverySecond,grandmaRoof&bot=1', secs: 50 },
   { name: 'last exit, paused after a toast', q: 'tier=6', secs: 3, pause: true },
   { name: 'last exit, softlocked', q: 'tier=6&bugs=pauseSoftlock', secs: 3, pause: 'twice' },

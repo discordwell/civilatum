@@ -61,7 +61,7 @@ export const playtestHasKeys = (s: GameState, focused: boolean): boolean => focu
 function Play(p: { pt: Playtest; focused: boolean; keys: boolean; paused: boolean; cover: Cover | null }) {
   const { pt, focused, keys, paused, cover } = p
   const view = useRef<BuildViewHandle>(null)
-  const input = useMemo(() => ({ tier: pt.tier, seed: pt.seed, bugs: pt.bugs }), [pt.tier, pt.seed, pt.bugs])
+  const input = useMemo(() => ({ tier: pt.tier, seed: pt.seed, bugs: pt.bugs, known: pt.known }), [pt.tier, pt.seed, pt.bugs, pt.known])
   const [from] = useState(() => {
     const drive = resumedFrom()?.drive
     return drive?.seed === pt.seed ? { drive, sent: pt.moments } : null

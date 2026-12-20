@@ -146,3 +146,19 @@ it.each(TIERS.map((t) => t.tier))('tier %i shows the seconds the playtest has le
   const cap = buildOfTier(tier as Tier).seconds
   expect(draw(s)).toMatch(new RegExp(`<div class="bv-left[ a-z-]*" data-cover=""><b>${cap - 1}</b> s left</div>`))
 })
+
+// play3-season: nothing said that a reached goal is safe, so a cleared test ran on to its cap on stream.
+it('says on the clock, once the goal is reached, that the stamps are kept and what Esc does', () => {
+  // A bug still hidden (the horn, never drawn here: no camera) leaves something to find: the test runs on.
+  const s = startPlaytest({ tier: 3, seed: 7, bugs: ['hornStuck'] })
+  while (!s.goalReached) step(s, botInput(s))
+  expect(draw(s)).toContain(
+    '<div class="bv-left bv-left-done" data-cover=""><b>Goal reached</b><span>Stamps kept. Esc ends the test</span></div>',
+  )
+  s.kept = []
+  expect(draw(s)).toContain('<b>Goal reached</b><span>A bug showed: no stamp. Esc ends the test</span>')
+  const clean = startPlaytest({ tier: 3, seed: 7, bugs: [] })
+  while (!clean.goalReached) step(clean, botInput(clean))
+  step(clean, botInput(clean))
+  expect(draw(clean)).toContain('<b>Goal reached</b><span>Stamps kept. Ends in 3 s</span>')
+})

@@ -198,6 +198,9 @@ export const PLAYTEST_TEXT = {
   storm: 'The storm caught you: {progress}.',
   fuel: 'Out of gas: {progress}.',
   quit: 'You stopped it at {sec} s: {progress}.',
+  // A bug already filed held the car for good (play3-season: Trail West's stop card held the car at Dry Fork until
+  // the cap after its bug was filed): the test is done for this build.
+  held: '{bug} held the car at {sec} s: {progress}. Done until it is fixed.',
   empty: 'There is nothing to play yet: an empty plate.', // the Baseplate, which has no car and no goal
   falls: { one: 'You fell off the map once.', more: 'You fell off the map {n} times.' },
   // The goal, by its kind; then, when the drive went on past it, how it ended.
@@ -214,6 +217,7 @@ export const PLAYTEST_TEXT = {
     storm: ', then the storm caught you.',
     fuel: ', then out of gas.',
     quit: ', then you stopped it at {sec} s.',
+    held: ', then {bug} held the car.',
   },
   // What would stamp, when the playtest stamped nothing.
   how: {

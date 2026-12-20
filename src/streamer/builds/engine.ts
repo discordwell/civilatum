@@ -2,7 +2,9 @@ import { BUG_IDS, BUGS } from './bugs'
 import { STOPS, cargoDef } from './content'
 import {
   DT,
+  GOAL_LINGER,
   GRAVITY,
+  HELD_LINGER,
   PAUSE_SLACK,
   configOf,
   driveTime,
@@ -74,7 +76,7 @@ const FLOAT_DRAG = 1.5
 /** The release's title screen starts the game by itself after this long, so a playtest always ends. */
 export const TITLE_SECONDS = 6
 
-export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]): DriveState {
+export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[], known: readonly BugId[] = []): DriveState {
   const cfg: BuildConfig = BUILDS[build]
   const dice = { rng: seed | 0 }
   const world = layout(cfg, dice)
@@ -164,12 +166,16 @@ export function createDrive(build: BuildId, seed: number, bugs: readonly BugId[]
     stats: { distance: 0, topSpeed: 0, airtime: 0, tricks: 0, crashes: 0, respawns: 0, falls: 0 },
     seen: {},
     found: [],
+    known: [],
     moments: [],
     toasts: [],
     goalReached: false,
     goalAt: null,
+    kept: null,
+    closing: null,
     endReason: null,
   }
+  s.known = s.bugs.filter((b) => known.includes(b))
   s.glitch.floorGoneAt = 3 + nextRand(s) * 3
   if (on(s, 'stormAhead')) s.storm = { z: s.startZ + 320, dir: -1 }
   if (features.has('family')) {
@@ -189,6 +195,33 @@ export function step(s: DriveState, input: DriveInput): void {
   tick(s, input)
   stepView(s)
   showBugs(s)
+  closeWhenDone(s)
+}
+
+/**
+ * A test does not outstay its point (play3-season: a cleared Flip Lot ran on to its 60 s cap, and Trail West's stop
+ * card held the car at Dry Fork until the cap after its bug was filed). Once the goal is reached with nothing left to
+ * find (every bug the build carries is filed, before this test or in it, or it carries none), the drive ends itself
+ * GOAL_LINGER seconds later; once a filed bug holds the car for good, HELD_LINGER seconds later. Counted in ticks, so a
+ * pause does not hold it off.
+ */
+function closeWhenDone(s: DriveState): void {
+  if (s.phase !== 'drive') return
+  if (s.closing) {
+    if (s.tick >= s.closing.tick) end(s, s.closing.why)
+    return
+  }
+  const filed = (b: BugId) => s.found.includes(b) || s.known.includes(b)
+  const bug = holdsTheCar(s)
+  if (bug && filed(bug)) s.closing = { tick: s.tick + Math.round(HELD_LINGER / DT), why: 'held', bug }
+  else if (s.goalReached && s.bugs.every(filed)) s.closing = { tick: s.tick + Math.round(GOAL_LINGER / DT), why: 'goal', bug: null }
+}
+
+/** The bug that holds the car for good, if one does: pauseSoftlock's lock, or stopEverySecond's card come back. */
+function holdsTheCar(s: DriveState): BugId | null {
+  if (s.softlocked) return 'pauseSoftlock'
+  if (s.card && s.card.reopened > 0) return 'stopEverySecond'
+  return null
 }
 
 /**
