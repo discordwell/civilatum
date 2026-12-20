@@ -68,10 +68,11 @@ export function dealProgress(d: Deal): number {
 /**
  * During a read, the key that talks it from where the keys are (play-first10: "Talk it on stream" named none): T
  * while a game has the keys (a call-out counts once the hands play it), the Say box's Enter while chat has them (the
- * slogan is in the box), else chat's key. With a microphone on, talking aloud does it too.
+ * slogan is in the box), else chat's key. With a microphone on, talking aloud does it too: "or" after the slogan, and
+ * "say it or" after the sponsor's name on the frame's edge (verify-desk-w3k-r1: "JUICER Energy ad or type it").
  */
-function TalkKey({ s }: { s: GameState }) {
-  const mic = s.senses.config.mic !== 'off' ? 'or ' : ''
+function TalkKey({ s, compact }: { s: GameState; compact: boolean }) {
+  const mic = s.senses.config.mic === 'off' ? '' : compact ? READ_TEXT.aloud : 'or '
   if (handsOnGame(s))
     return (
       <span className="how">
@@ -115,7 +116,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
               ? READ_TEXT.reading.replace('{sponsor}', def.from.name)
               : AD_TEXT.sayIt.replace('{slogan}', def.slogan ?? '')}
           </span>
-          {live && <TalkKey s={s} />}
+          {live && <TalkKey s={s} compact={compact} />}
           {deal.mustLookHappy && <SmileNow s={s} />}
           {live && <span className="left">{fmtTimer(dealLeft(s, deal)!)}</span>}
           {bar}

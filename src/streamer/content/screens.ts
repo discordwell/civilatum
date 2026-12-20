@@ -277,7 +277,8 @@ export const WAIT_TEXT = {
 
 /** An ad read on the frame's edge while it is talked: whose, then how to talk it and its clock. */
 export const READ_TEXT = {
-  reading: '{sponsor} ad',
+  reading: '{sponsor} ad:',
+  aloud: 'say it or ',
 } as const
 
 /**
