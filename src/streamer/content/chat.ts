@@ -303,6 +303,11 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed>> = {
   'FASTER ZERG IT': 'swarm',
   'ZERG IT': 'swarm',
   'FASTER SPAWN SWARMS INSIDE THE SWARMS': 'swarm',
+  // Lines that say he swarms (verify-busy-w3l-r1: 18-27 a stream at the code with no Swarm bought).
+  SWARM: 'swarm',
+  SWARMING: 'swarm',
+  'u swarmed every prompt lol': 'swarm',
+  'FASTER STOP SWARMING': 'swarm',
   SPIN: 'ball',
   '@xqc SPIN': 'ball',
   'SPIN IT': 'ball',

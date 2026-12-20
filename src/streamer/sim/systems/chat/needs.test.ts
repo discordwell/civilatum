@@ -168,7 +168,10 @@ describe('what chat says needs to be true', () => {
     for (const seed of [1, 2]) {
       const s = boredAtTheCode(seed)
       expect(s.agents.cards).not.toContain('swarm')
-      expect(needing(everyMood(s, working), 'swarm'), `seed ${seed}`).toEqual([])
+      const lines = everyMood(s, working)
+      expect(needing(lines, 'swarm'), `seed ${seed}`).toEqual([])
+      // verify-busy-w3l-r1: "SWARM", "SWARMING", "u swarmed every prompt lol" with no Swarm bought.
+      expect(lines.filter((x) => /^(SWARM|SWARMING|u swarmed every prompt lol)$/.test(x)), `seed ${seed}`).toEqual([])
       s.agents.cards.push('swarm')
       expect(needing(everyMood(s, working), 'swarm').length, `seed ${seed}`).toBeGreaterThan(0)
     }
