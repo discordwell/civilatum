@@ -248,9 +248,13 @@ describe("the owner's intent for the code", () => {
       // money follows interest more steeply (fix-money-w3g-r1) three such jobs, stalled together, take back so little
       // a slice that no stage ends before midnight: the way back from broke is a smaller burn (the owner: "You can
       // switch between fast mode and regular mode"), and one job of nine is still far past what the stream pays.
+      // Its Overlock is the skilled aimbot, as until build-aim-w3k (overlock/bot.ts), an upper bound: with a person's
+      // best hand (the pro's) seed 1's stream earns $24,134 and the balance reaches $16,958 of the $23,760 that starts
+      // the job again, so no work comes back before midnight; seeds 2 and 3 recover (build-aim-w3k broke.ts).
       const s = equipped(seed, ['CRANK IT'], 32)
       s.money.balance = 2_000
-      const bot = makeBot({ ...coder({ spells: 'CRANK IT', fast: true, terminals: 1 }), content: 'auto' }, seed)
+      const crank = coder({ spells: 'CRANK IT', fast: true, terminals: 1 })
+      const bot = makeBot({ ...crank, content: 'auto', overlock: 'skilled' }, seed)
       let stalledAt: number | null = null
       let pointsAtStall = 0
       const log = playDay(s, bot, (x) => {

@@ -145,6 +145,8 @@ describe('what the window reads off the sim', () => {
     expect(t.prompt.text).not.toBe(steer)
     const back = { ...t.prompt }
     const said = t.lines.length
+    // Its next four letters or spaces: a key that types nothing (a full stop) has nothing to drop (build-aim-w3k: the
+    // fixture's steer had one there once the expert's day 1 was played with a person's Overlock hand).
     for (const ch of keyed.slice(4, 8)) expect(dropped(key(ch))).toBe(true)
     expect(dropped(key('Enter'))).toBe(true)
     expect(t.prompt).toEqual(back)
