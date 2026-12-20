@@ -680,6 +680,39 @@ for (const [W, H] of SIZES) {
     }
     for (const p of out) problems.push({ at, state: 'a click on an ask\'s reply while Overlock is played', problem: p })
   }
+  // play3: new mail at the top of the list moved the row under the arrows. It waits above the list instead, in the
+  // header, while the inbox has the keys; at the inbox's narrowest width with the folders' column too.
+  for (const w of [8, 5]) {
+    await setDesk([0, 0, 12 - w, 8], [{ tabs: ['facecam'], rect: [10 - w, 0, 2, 2] }, { tabs: ['chat'], rect: [0, 0, 12 - w, 8] }, { tabs: ['inbox'], rect: [12 - w, 0, w, 8], focus: true }])
+    const before = await page.evaluate(() => {
+      const s = window.streamer.getState()
+      const waiting = s.inbox.mail.filter((m) => m.state === 'unread' || m.state === 'read').sort((a, b) => b.id - a.id)
+      if (waiting.length < 2) return null
+      window.streamer.act({ type: 'inbox/open', id: waiting[1].id })
+      return waiting[1].def
+    })
+    await settle()
+    if (!before) {
+      problems.push({ at, state: `new mail under the arrows, inbox ${w} wide`, problem: 'fewer than two mails wait' })
+      continue
+    }
+    const rowY = () => page.evaluate(() => document.querySelector('.sm-mail-row.sel')?.getBoundingClientRect().top ?? null)
+    const y0 = await rowY()
+    await page.evaluate(() => {
+      const s = window.streamer.getState()
+      const m = s.inbox.mail.find((x) => x.state === 'unread' || x.state === 'read')
+      s.inbox.mail.push({ ...structuredClone(m), id: Math.max(...s.inbox.mail.map((x) => x.id)) + 1, state: 'unread' })
+    })
+    await settle()
+    const y1 = await rowY()
+    const out = []
+    if (y0 === null || y1 === null) out.push('no open row in the list')
+    else if (Math.abs(y1 - y0) > 0.5) out.push(`the open row moved ${Math.round(y1 - y0)} px when mail came`)
+    if (!(await page.$('[data-held]'))) out.push('nothing says new mail waits above the list')
+    for (const p of out) problems.push({ at, state: `new mail under the arrows, inbox ${w} wide`, problem: p })
+    await check(`new mail under the arrows, inbox ${w} wide`)
+    await page.evaluate(() => window.streamer.getState().inbox.mail.pop())
+  }
 
   // ---------- private toasts, in each of the six places they go, and lower in a strip ----------
   const TOASTS = [

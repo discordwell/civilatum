@@ -23,7 +23,7 @@ import { fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
 import { keyedReply } from '../../say'
 import { act } from '../../store'
-import { DealLine } from '../inbox/DealLine'
+import { DealLine, dealLeft } from '../inbox/DealLine'
 import { dealDone } from './dealDone'
 import { MailIcon } from '../inbox/MailIcon'
 import { waitingInvite } from './invite'
@@ -315,9 +315,8 @@ function useFold(key: string) {
  */
 function FoldTag(p: { s: GameState; deals: Deal[]; count: number; short: boolean; open: boolean; onClick: () => void }) {
   const { s, deals, open, onClick } = p
-  const now = s.clock.sec
   const clocks = deals.flatMap((d) =>
-    d.kind === 'adRead' && !d.reading ? [d.due - now] : d.kind === 'onAir' && d.run === 0 ? [d.startBy - now] : [],
+    (d.kind === 'adRead' && !d.reading) || (d.kind === 'onAir' && d.run === 0) ? [dealLeft(s, d)!] : [],
   )
   const waits = deals.some((d) => d.kind === 'adRead' && !d.reading)
   const meter = meterShown(s) && inviteShows(s)?.as !== 'strip'

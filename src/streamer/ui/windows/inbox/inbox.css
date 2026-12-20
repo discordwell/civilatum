@@ -197,6 +197,20 @@
   font-size: var(--t-11);
   font-weight: 600;
 }
+/* New mail waiting above the list while the arrows move through it (body.tsx steadyList): in the header, so no row moves. */
+.sm-mail-list > header .sm-mail-held {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: #1a73e8;
+  color: #fff;
+  font: inherit;
+  font-size: var(--t-11);
+  font-weight: 700;
+  cursor: pointer;
+}
 .sm-mail-list ul {
   list-style: none;
   margin: 0;

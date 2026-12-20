@@ -3,6 +3,7 @@
 import { AD_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import type { DealSource } from '../../../content/mail'
 import { READ_TEXT } from '../../../content/screens'
+import { CLOCK } from '../../../sim/systems/clock'
 import { handsOnGame } from '../../../sim/systems/senses'
 import type { Deal } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
@@ -17,6 +18,18 @@ export const SOURCE_NAME: Record<DealSource, string> = {
   overlock: 'Overlock',
   terminal: 'A terminal',
   roblox: 'The game',
+}
+
+/**
+ * A deal's clock: an ad read's time to its due, a timed deal's time to its last start that still finishes; neither
+ * past the stream's end, where every deal not done is missed (inbox onDayEnd). (play3: a read taken with 40 s of the
+ * day left said 1:30.) Null for a deal with no clock.
+ */
+export function dealLeft(s: GameState, d: Deal): number | null {
+  const end = CLOCK.liveSec
+  if (d.kind === 'adRead') return Math.max(0, Math.min(d.due, end) - s.clock.sec)
+  if (d.kind === 'onAir') return Math.max(0, Math.min(d.startBy, end - (d.seconds - d.run)) - s.clock.sec)
+  return null
 }
 
 /**
@@ -88,7 +101,6 @@ function SmileNow({ s }: { s: GameState }) {
 
 export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Deal; compact?: boolean }) {
   const def = MAIL_BY_ID[deal.def]!
-  const now = s.clock.sec
   const live = s.clock.phase === 'live'
   const pays = fmtMoney(deal.pays)
   const bar = <i className="sm-deal-bar" style={{ ['--p' as string]: dealProgress(deal).toFixed(3) }} />
@@ -105,7 +117,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
           </span>
           {live && <TalkKey s={s} />}
           {deal.mustLookHappy && <SmileNow s={s} />}
-          {live && <span className="left">{fmtTimer(deal.due - now)}</span>}
+          {live && <span className="left">{fmtTimer(dealLeft(s, deal)!)}</span>}
           {bar}
         </span>
       )
@@ -122,7 +134,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
           {compact ? def.from.name : `${def.from.name} ad read`} · {pays}
         </span>
         {deal.mustLookHappy && <span className="warn">{AD_TEXT.smileTag}</span>}
-        {live && <span className="left">{fmtTimer(deal.due - now)}</span>}
+        {live && <span className="left">{fmtTimer(dealLeft(s, deal)!)}</span>}
         {live && <button className="sm-deal-go">{AD_TEXT.button}</button>}
       </span>
     )
@@ -139,7 +151,7 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
           {deal.seconds} s · {pays}
         </span>
         {short && <span className="warn">{meetBy(s, deal.source, deal.share)}</span>}
-        {waiting && <span className="left">start within {fmtTimer(deal.startBy - now)}</span>}
+        {waiting && <span className="left">start within {fmtTimer(dealLeft(s, deal)!)}</span>}
         {bar}
       </span>
     )

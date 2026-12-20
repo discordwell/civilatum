@@ -281,6 +281,20 @@ export const READ_TEXT = {
 } as const
 
 /**
+ * Mail's own words beside the sim's (content/mail.ts is the mail's). A guest's invite asks before one Backspace says Not
+ * now (play3: one Backspace lost the visit), and the toast says who was turned down. A sponsor's timed deal the day
+ * cannot hold says so before Accept, and no "within N s" promises more than the stream has left today.
+ */
+export const MAIL_TEXT = {
+  declineAsk: '⌫ again says Not now to {name}.',
+  declined: 'You said Not now to {name}',
+  short: 'Needs {need} on stream; {left} left today.',
+  byEnd: 'within {left} s, when the stream ends',
+  held: '{n} new ↑', // mail that came while the arrows moved through the list, waiting above it
+  heldTitle: 'New mail waits above the list so no row moves under the arrows. Click, or ↑ from the top, shows it.',
+} as const
+
+/**
  * The Say box while a line is typed and not sent: chat hears nothing of it until Enter (play3: the box read "Talking"
  * beside the needle's "Nobody is talking"). The mouth says the line is not said yet, the key says what sends it.
  */
