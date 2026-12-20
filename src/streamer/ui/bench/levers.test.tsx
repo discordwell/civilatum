@@ -223,7 +223,7 @@ describe('the lever to pull when the pace reads Late', () => {
     const line = wantingLine(w)
     const need = fmtMoney(w.need)
     expect(line).toContain(`It needs ${need} in hand so the money lasts the day: ${need} short.`)
-    expect(line).toContain(`the last stream made ${fmtMoney(1_234)}.`)
+    expect(line).toContain(`the last stream earned ${fmtMoney(1_234)}.`)
     expect(line).not.toContain('Regular')
   })
 

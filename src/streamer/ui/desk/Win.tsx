@@ -67,6 +67,9 @@ export interface WinProps {
   handlers: WinHandlers
 }
 
+/** A press inside an element marked data-keeps-keys: it acts where it is and takes no keys. */
+const keepsKeys = (t: EventTarget): boolean => t instanceof Element && t.closest('[data-keeps-keys]') !== null
+
 export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, lift = 0, handlers: h }: WinProps) {
   const pane = w.active
   const face = pane === 'facecam'
@@ -79,13 +82,16 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, lift
       style={{ left: box.x, top: box.y, width: box.width, height: box.height, zIndex: z }}
       data-window={w.id}
       data-pane={pane}
-      onPointerDownCapture={() => h.onDown(w)}
+      // A press on a control that answers in place (an ask's reply, data-keeps-keys) leaves the keys where they are, with
+      // the game being played (play3: a click on a reply gave chat the keys, and Overlock read idle until Alt 3).
+      onPointerDownCapture={(e) => keepsKeys(e.target) || h.onDown(w)}
       // The facecam takes no keys: a press on it, its title bar included, leaves the browser's focus where it was, so a
       // game under it keeps the keyboard (verify-screens-w3i-r3: a click on it over Overlock's corner took Overlock's).
       onMouseDown={face ? (e) => e.preventDefault() : undefined}
     >
       <section
-        className={`sm-win${focused ? ' focus' : ''}${face ? ' cam' : ''}`}
+        // A facecam drawn small over a game's play (camFit) keeps its name and key on its bar, and drops the rest.
+        className={`sm-win${focused ? ' focus' : ''}${face ? ' cam' : ''}${face && box.width < 200 ? ' small' : ''}${face && box.width < 130 ? ' tiny' : ''}`}
         style={lift > 0 ? { bottom: lift } : undefined}
         data-cols={w.rect.w}
       >

@@ -15,7 +15,7 @@ import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
 import { CallLayer, callInStrip, edgeTagsShown } from '../windows/call/CallLayer'
 import { FrameEmpty, FrameOutline } from './Frame'
-import { CALL_PX, TAGS_PX, faceBox, frameIsEmpty, inBox, movedFrame, pressFocus, preview, resized, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
+import { CALL_PX, TAGS_PX, faceBox, frameIsEmpty, inBox, liftOf, movedFrame, pressFocus, preview, resized, setEdgeLift, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
 import { KeysHint } from './KeysHint'
 import { Toasts } from './Toasts'
@@ -128,6 +128,7 @@ export function Desk() {
   const [menu, setMenu] = useState<{ win: number; at: Point } | null>(null)
   // The guest's call in the strip along the frame's bottom edge, as tall as CallLayer last drew it (0: not drawn yet).
   const [stripPx, setStripPx] = useState(0)
+  const [listPx, setListPx] = useState(0) // the bottom-edge tags' open list (CallLayer useListPx)
   const dragRef = useRef(drag)
   dragRef.current = drag
 
@@ -274,10 +275,9 @@ export function Desk() {
   // While tags sit on the frame's bottom edge, and the guest's call in a strip above them, the windows on air along
   // that edge end above them both, so neither lies over a footer, a prompt or a terminal's log.
   const live = s.clock.phase === 'live'
-  const tagsPx = live && edgeTagsShown(s) ? TAGS_PX : 0
+  const tagsPx = live && edgeTagsShown(s) ? TAGS_PX + listPx : 0
   const callPx = live && callInStrip(s) ? Math.max(stripPx, CALL_PX.strip) + 16 : 0
-  const liftOf = (w: DeskWindow): number =>
-    w.rect.r + w.rect.h === d.frame.r + d.frame.h && (air.panes[w.active] ?? 0) > 0 ? tagsPx + callPx : 0
+  setEdgeLift(tagsPx + callPx) // before the windows draw: the facecam fits the play as they are drawn
   const frameShown = drag?.kind === 'frame' ? frameRectOf(drag) : d.frame
   const menuWin = menu ? d.windows.find((w) => w.id === menu.win) : undefined
 
@@ -299,7 +299,7 @@ export function Desk() {
           onAirCells={air.panes[w.active] ?? 0}
           carried={carried !== null && !carried.tab && carried.win === w.id}
           resizing={resizing?.win === w.id}
-          lift={liftOf(w)}
+          lift={liftOf(d, w, air)}
           handlers={handlers}
         />
       ))}
@@ -312,7 +312,7 @@ export function Desk() {
         onGripDown={frameDown('size')}
       />
       <KeysHint s={s} />
-      <CallLayer s={s} onStrip={setStripPx} />
+      <CallLayer s={s} onStrip={setStripPx} onList={setListPx} />
       <Toasts s={s} />
       {menu && menuWin && <WindowMenu at={menu.at} w={menuWin} onClose={() => setMenu(null)} />}
     </div>

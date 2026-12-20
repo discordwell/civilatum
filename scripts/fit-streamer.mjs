@@ -17,6 +17,9 @@ import { chromium } from 'playwright-core'
 
 const base = process.argv[2] ?? 'http://localhost:5421/'
 const SIZES = (process.argv[3] ?? '1280x720,1440x900,1920x1080').split(',').map((s) => s.split('x').map(Number))
+// FIT_SKIP=sizes leaves out the two longest walks (every pane kind at every size, the empty frame at every size), for a
+// quick look while building; a full run checks everything.
+const SKIP = new Set((process.env.FIT_SKIP ?? '').split(','))
 const URL_PART = `${base}?game=streamer&only=ui-live&fixture=lateRun&panes=all&seed=7`
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
 const problems = []
@@ -32,9 +35,12 @@ const ALL_PANES = ['chat', 'gacha', 'overlock', 'roblox', 'inbox', 'facecam', 't
 for (const [W, H] of SIZES) {
   const at = `${W}x${H}`
   const page = await browser.newPage({ viewport: { width: W, height: H } })
-  page.on('pageerror', (e) => errors.push(`${at}: ${e}`))
+  // A page error names the last state checked before it, so it can be found again.
+  let lastState = 'loading'
+  page.on('pageerror', (e) => errors.push(`${at} after "${lastState}": ${e}`))
   await page.goto(URL_PART)
-  await page.waitForFunction(() => window.streamer && document.querySelector('.sm-desk'), null, { timeout: 15000 })
+  // The late-run fixture plays nine days before it draws: slow on a busy machine.
+  await page.waitForFunction(() => window.streamer && document.querySelector('.sm-desk'), null, { timeout: 90000 })
   // Windows glide into place; a check wants where they land, not the way there.
   await page.addStyleTag({ content: '.sm-win-slot, .sm-win-slot > .sm-win, .sm-interest-bar > i, .sm-say-air { transition: none !important } .sm-toast, .sm-alert, .sm-hint { animation: none !important }' })
   await page.evaluate(() => document.fonts.ready)
@@ -124,7 +130,8 @@ for (const [W, H] of SIZES) {
         const want = px(w.rect)
         // The facecam is drawn below a title bar along its top (play-w3d), by at most the bar and a gap. Below a
         // terminal's bar it starts under the header row too and keeps its height, its bottom moving down into the log
-        // as far as the terminal's foot (verify-tidyui-w3f); the fit, older than that, called it off its cells.
+        // as far as the terminal's foot (verify-tidyui-w3f); the fit, older than that, called it off its cells. Over a
+        // game's play it is drawn smaller, in a corner of that box (play3, desk/camFit.ts).
         let face = want
         if (w.active === 'facecam' && b.top > want.top + 1) {
           const terms = s.desk.windows
@@ -135,7 +142,12 @@ for (const [W, H] of SIZES) {
           const bottom = head ? Math.min(want.bottom + head, ...terms.map((t) => t.bottom)) : want.bottom
           if (b.top <= want.top + 37 + head) face = { ...want, top: b.top, bottom }
         }
-        if (['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - face[k]) > 1)) out.push(`window ${w.active}: off its cells`)
+        const corner = w.active === 'facecam' && b.left >= face.left - 1 && b.right <= face.right + 1 && b.bottom <= face.bottom + 1 && Math.abs(b.top - face.top) <= 1 && (Math.abs(b.left - face.left) <= 1 || Math.abs(b.right - face.right) <= 1)
+        // When no box in its corner leaves the game clear, it slides off the play, still inside the frame on air
+        // (camFit slide, verify-desk-w3k-r1); whether that spot is clear the cam states below check.
+        const fr = px(s.desk.frame)
+        const slid = w.active === 'facecam' && !corner && b.left >= fr.left - 1 && b.right <= fr.right + 1 && b.top >= fr.top - 1 && b.bottom <= fr.bottom + 1
+        if (!corner && !slid && ['left', 'top', 'right', 'bottom'].some((k) => Math.abs(b[k] - face[k]) > 1)) out.push(`window ${w.active}: off its cells`)
       }
 
       // A title bar's parts never run into each other.
@@ -226,6 +238,29 @@ for (const [W, H] of SIZES) {
         if (!h.matches('.left, .right') && notch.content !== 'none' && notch.display !== 'none') out.push('keys hint: a notch with no side to point at')
       }
 
+      // play3: the frame's top-edge hint lay over the facecam's title bar. It goes beside the cam, or below it; over the
+      // cam's picture only when the cam is as tall as the frame and leaves no room below.
+      const airHint = root.querySelector('[data-air-hint]')
+      const camWin = root.querySelector('[data-pane="facecam"]')
+      if (airHint && camWin) {
+        const hint = box(airHint)
+        const cam = box(camWin)
+        if (meets(hint, box(camWin.querySelector('.sm-win-bar')))) out.push('the frame\'s hint lies over the facecam\'s title bar')
+        else if (meets(hint, cam) && cam.bottom + 34 < box(root.querySelector('[data-frame]')).bottom)
+          out.push('the frame\'s hint lies over the facecam, with room below it')
+      }
+      // play3: a wrong turn's card and a red $0.00 lay over a terminal's log lines.
+      for (const w of root.querySelectorAll('[data-window]'))
+        for (const c of w.querySelectorAll('.tm-card, .tm-flash'))
+          for (const l of w.querySelectorAll('.tm-l'))
+            if (box(l).bottom > box(l.closest('.tm-log')).top + 0.5 && meets(box(c), box(l))) out.push(`window ${w.dataset.pane}: "${c.textContent.slice(0, 20)}" lies over a log line`)
+      // play3: the face key's word ("WE ARE SO BACK") lay over the Say line's typed words.
+      for (const sh of root.querySelectorAll('[data-say-shout]')) {
+        const words = document.createRange()
+        words.selectNodeContents(sh.closest('[data-say]').querySelector('.sm-say-line'))
+        if ([...words.getClientRects()].map(board).some((r) => r.width > 0 && meets(r, box(sh)))) out.push(`the Say box's "${sh.textContent}" lies over its line`)
+      }
+
       // Each face the screen uses has loaded (a face nothing uses yet, like the mono before the terminals, loads later).
       const loaded = (family) => [...document.fonts].some((f) => f.family === family && f.status === 'loaded')
       const used = (family) => [...root.querySelectorAll('*')].some((el) => getComputedStyle(el).fontFamily.startsWith(`"${family}"`) && el.textContent.trim())
@@ -234,6 +269,7 @@ for (const [W, H] of SIZES) {
     })
 
   async function check(state) {
+    lastState = state
     await settle()
     for (const p of await look()) problems.push({ at, state, problem: p })
   }
@@ -252,9 +288,180 @@ for (const [W, H] of SIZES) {
       if (day === 1 && slot === 0 && !(await page.evaluate(() => !!document.querySelector('[data-hint]'))))
         problems.push({ at, state: 'layout 1, day 1', problem: 'no keys hint in the empty frame' })
     }
+  // ---------- the facecam never over the play ----------
+  // play3: it lay over Overlock's gang and HUD, a playtest's course, Gacha Gamblor's banner and a full-frame terminal's
+  // log. Every layout key, and Alt+Enter on each window (Overlock in every zone too), then the window under the cam.
+  /** What of the play under the cam it hides, as short lines (desk/camFit.ts has the games' play). */
+  const underCamProblems = () =>
+    page.evaluate(async () => {
+      const fit = await import('/src/streamer/ui/desk/camFit.ts')
+      const out = []
+      const R = document.querySelector('.sm-root').getBoundingClientRect()
+      const k = R.width / 1440
+      const board = (r) => ({ x: (r.left - R.left) / k, y: (r.top - R.top) / k, width: r.width / k, height: r.height / k })
+      const meets = (a, b) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5
+      const camEl = document.querySelector('[data-pane="facecam"]')
+      if (!camEl) return out
+      const cam = board(camEl.getBoundingClientRect())
+      const s = window.streamer.getState()
+      const face = s.desk.windows.find((w) => w.tabs[0] === 'facecam')
+      if (face.rect.w === s.desk.frame.w && face.rect.h === s.desk.frame.h) return out // filling the frame is the point
+      const under = fit.underCam(s.desk, face)
+      if (!under) return out
+      const body = board(document.querySelector(`[data-window="${under.id}"] .sm-win-body`).getBoundingClientRect())
+      if (!meets(cam, body)) return out
+      const local = { ...cam, x: cam.x - body.x, y: cam.y - body.y }
+      const kind = under.active.startsWith('term:') ? 'terminal' : under.active
+      if (kind === 'overlock' && fit.overlockKeep(body.width, body.height).some((b) => meets(b, local))) out.push('the facecam hides Overlock\'s gang or HUD')
+      if (kind === 'roblox' && local.y + local.height > body.height * fit.ROBLOX_SKY + 0.5) out.push(`the facecam reaches ${Math.round(((local.y + local.height) / body.height) * 100)}% down the playtest, below its sky`)
+      if (kind === 'gacha') {
+        for (const el of document.querySelectorAll(`[data-window="${under.id}"] .gg-head *`)) {
+          const words = document.createRange()
+          words.selectNodeContents(el)
+          if (el.childElementCount === 0 && [...words.getClientRects()].map(board).some((r) => r.width > 0 && meets(r, cam))) out.push(`the facecam hides Gacha Gamblor's banner "${el.textContent.slice(0, 20)}"`)
+        }
+        const mid = body.x + body.width / 2
+        if (meets(cam, { x: mid - body.width * fit.GACHA_DROP, y: body.y, width: 2 * body.width * fit.GACHA_DROP, height: body.height })) out.push("the facecam hides Gacha Gamblor's drop")
+      }
+      if (kind === 'terminal') {
+        for (const l of document.querySelectorAll(`[data-window="${under.id}"] .tm-l`)) {
+          const b = board(l.getBoundingClientRect())
+          const log = board(l.closest('.tm-log').getBoundingClientRect())
+          if (b.y >= log.y - 0.5 && meets(b, cam)) out.push(`the facecam hides a log line: "${l.textContent.slice(0, 30)}"`)
+        }
+        // verify-desk-w3k-r1: the log started under the cam across its whole width, the room beside the cam empty. It
+        // flows around the cam now (terminal body.tsx useUnderCam).
+        const log = board(document.querySelector(`[data-window="${under.id}"] .tm-log`).getBoundingClientRect())
+        if (log.width > cam.width + 120 && log.y >= cam.y + cam.height - 1) out.push('the log starts under the facecam, the room beside it empty')
+      }
+      return out
+    })
+  const CAM_STATES = [
+    ...[0, 1, 2, 3].map((slot) => ({ name: `layout ${slot + 1}`, acts: [{ type: 'desk/preset', slot }] })),
+    ...['overlock', 'roblox', 'gacha', 'term:1', 'chat', 'inbox'].map((pane) => ({ name: `Alt+Enter on ${pane}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane, zone: 'fill' }] })),
+    ...['left', 'right', 'top', 'bottom', 'tl', 'tr', 'bl', 'br'].map((zone) => ({ name: `Overlock at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'term:1', zone: 'fill' }, { type: 'desk/air', pane: 'overlock', zone }] })),
+    ...['top', 'left', 'tr'].map((zone) => ({ name: `the playtest at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'term:1', zone: 'fill' }, { type: 'desk/air', pane: 'roblox', zone }] })),
+    ...['top', 'right'].map((zone) => ({ name: `claude 1 at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'gacha', zone: 'fill' }, { type: 'desk/air', pane: 'term:1', zone }] })),
+    // verify-desk-w3k-r1: moved by the player over a full-frame Overlock, the cam lay over the score, the health, the
+    // cylinder or the gang. Window -1 is the facecam's.
+    ...[[0, 0], [0, 6], [4, 6], [2, 3]].map(([c, r]) => ({ name: `the facecam moved to ${c},${r} over Overlock filling the frame`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'overlock', zone: 'fill' }, { type: 'desk/place', window: -1, rect: { c, r, w: 2, h: 2 } }] })),
+  ]
+  await page.evaluate(() => (window.streamer.getState().clock.day = 9))
+  // A call-out in the facecam's bubble all along, its longest line (verify-desk-w3k-r1: in the cam shrunk beside Gacha
+  // Gamblor's drop the bubble took four lines and hid the face). It keeps above the eyes, 40% down the picture.
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    for (let i = 0; i < 4; i++) s.outbox.push({ type: 'stream/calledOut', game: 'gacha', until: s.clock.sec + 1e6 })
+  })
+  const bubbleProblems = () =>
+    page.evaluate(() => {
+      const out = []
+      for (const cam of document.querySelectorAll('.sm-facecam')) {
+        const says = cam.querySelector('[data-callout]')
+        if (!says) continue
+        const c = cam.getBoundingClientRect()
+        const b = says.getBoundingClientRect()
+        const down = (b.bottom - c.top) / c.height
+        if (down > 0.4) out.push(`the facecam's bubble "${says.textContent.slice(0, 20)}" reaches ${Math.round(down * 100)}% down its ${Math.round(c.width)}x${Math.round(c.height)} picture, over the face`)
+      }
+      return out
+    })
+  for (const st of CAM_STATES) {
+    await page.evaluate((acts) => {
+      const face = () => window.streamer.getState().desk.windows.find((w) => w.tabs[0] === 'facecam').id
+      for (const a of acts) window.streamer.act(a.window === -1 ? { ...a, window: face() } : a)
+    }, st.acts)
+    await settle()
+    for (const p of await underCamProblems()) problems.push({ at, state: `the facecam over the play: ${st.name}`, problem: p })
+    for (const p of await bubbleProblems()) problems.push({ at, state: `the facecam over the play: ${st.name}`, problem: p })
+    await check(`the facecam over the play: ${st.name}`)
+  }
+  if (!(await page.evaluate(() => !!document.querySelector('[data-callout]'))))
+    problems.push({ at, state: 'the facecam over the play', problem: 'no call-out bubble shown' })
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    s.outbox.push({ type: 'stream/calledOut', game: 'gacha', until: -1 })
+  })
+
+  // ---------- what pops up over the play: a terminal's flash, the face key's word, day 1's lesson ----------
+  // play3: a red $0.00 over a terminal's log; "WE ARE SO BACK" over the Say line's typed words; the day-1 checklist
+  // floating between the windows all day.
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    window.streamer.act({ type: 'desk/preset', slot: 0 })
+    window.streamer.act({ type: 'desk/air', pane: 'term:1', zone: 'fill' })
+    s.outbox.push({ type: 'agents/moment', kind: 'broke', term: 1 })
+  })
+  await check('a moment flashed in a terminal filling the frame')
+  if (!(await page.evaluate(() => !!document.querySelector('.tm-flash')))) problems.push({ at, state: 'a moment flashed', problem: 'no flash shown' })
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    window.streamer.act({ type: 'desk/focus', pane: 'chat' })
+    s.senses.say.chars = 24
+    s.outbox.push({ type: 'stream/gesture', via: 'keys', valence: 1 })
+  })
+  await check("the face key's word, a Say line half typed")
+  if (!(await page.evaluate(() => !!document.querySelector('[data-say-shout]')))) problems.push({ at, state: "the face key's word", problem: 'no word shown' })
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    s.senses.say.chars = 0
+    s.clock.day = 1
+    window.streamer.act({ type: 'desk/preset', slot: 0 })
+    window.streamer.act({ type: 'desk/air', pane: 'gacha', zone: 'fill' })
+  })
+  await settle()
+  await page.evaluate(() => (window.streamer.getState().clock.sec += 120))
+  await settle()
+  if (await page.evaluate(() => !!document.querySelector('[data-hint]:not(.in-frame)')))
+    problems.push({ at, state: 'day 1, Gacha Gamblor on air for two minutes', problem: 'the keys hint still floats beside the frame' })
+
   await page.evaluate(() => (window.streamer.getState().clock.day = 1))
   await page.evaluate(() => window.streamer.act({ type: 'desk/preset', slot: 0 }))
   await settle()
+
+  // ---------- a layout picked on a run without every pane it names ----------
+  // verify-desk-w3k-r1: layout 3 on a new run (no game window before the first build, one terminal) went live with the
+  // frame's top five rows empty and a 350 px band between the frame and chat. The layout's key, pressed as a player
+  // presses it, on a desk without those panes.
+  const MISSING = [
+    ['layout 3 before the first build, one terminal', ['roblox', 'term:2', 'term:3', 'term:4'], 3],
+    ['layout 3 with the game window, one terminal', ['term:2', 'term:3', 'term:4'], 3],
+    ['layout 3 with the game window, two terminals', ['term:3', 'term:4'], 3],
+    ['layout 4, one terminal', ['term:2', 'term:3', 'term:4'], 4],
+  ]
+  for (const [name, gone, n] of MISSING) {
+    // The Start layout's desk, then the panes this run does not have taken off it.
+    await setDesk([0, 0, 6, 8], [
+      { tabs: ['term:1'], rect: [6, 0, 3, 4], focus: true },
+      { tabs: ['gacha'], rect: [6, 4, 3, 4] },
+      { tabs: ['chat'], rect: [9, 0, 3, 8] },
+      { tabs: ['facecam'], rect: [4, 0, 2, 2] },
+    ])
+    await page.evaluate((gone) => {
+      const d = window.streamer.getState().desk
+      d.windows = d.windows.filter((w) => !w.tabs.some((p) => gone.includes(p)))
+    }, gone)
+    await settle()
+    await page.keyboard.down('Alt')
+    await page.keyboard.down('Shift')
+    await page.keyboard.press(`Digit${n}`)
+    await page.keyboard.up('Shift')
+    await page.keyboard.up('Alt')
+    await settle()
+    const holes = await page.evaluate(() => {
+      const d = window.streamer.getState().desk
+      const shown = d.windows.filter((w) => !w.minimized)
+      const at = (w, c, r) => c >= w.rect.c && c < w.rect.c + w.rect.w && r >= w.rect.r && r < w.rect.r + w.rect.h
+      let empty = 0
+      for (let r = d.frame.r; r < d.frame.r + d.frame.h; r++)
+        for (let c = d.frame.c; c < d.frame.c + d.frame.w; c++) if (!shown.some((w) => w.tabs[0] !== 'facecam' && at(w, c, r))) empty++
+      const cols = [...Array(12).keys()].filter((c) => !shown.some((w) => c >= w.rect.c && c < w.rect.c + w.rect.w))
+      return { empty, cols, frame: d.frame.w }
+    })
+    if (holes.empty > 0) problems.push({ at, state: name, problem: `${holes.empty} cells of the ${holes.frame}-column frame show nothing` })
+    if (holes.cols.length > 0) problems.push({ at, state: name, problem: `desk columns ${holes.cols.join(', ')} are empty` })
+    await check(name)
+  }
 
   // ---------- crowded and expert desks, the whole frame or most of it on air ----------
   const CROWDED = {
@@ -314,7 +521,7 @@ for (const [W, H] of SIZES) {
   await check('crowded: every pane at its smallest, prompts typed deep')
 
   // ---------- every pane kind at every size it may take, on air ----------
-  for (const [kind, [mw, mh]] of Object.entries(MIN)) {
+  for (const [kind, [mw, mh]] of SKIP.has('sizes') ? [] : Object.entries(MIN)) {
     for (let w = mw; w <= COLS; w++)
       for (let h = mh; h <= ROWS; h++) {
         await setDesk([0, 0, 12, 8], [{ tabs: [PANE_OF[kind]], rect: [0, 0, w, h] }])
@@ -323,7 +530,7 @@ for (const [W, H] of SIZES) {
   }
 
   // ---------- the empty frame at every size, on day 1 (it says the most then) ----------
-  for (let w = 4; w <= COLS; w++)
+  for (let w = 4; w <= (SKIP.has('sizes') ? 0 : COLS); w++)
     for (let h = 4; h <= ROWS; h++) {
       await setDesk([0, 0, w, h], [{ tabs: ['facecam'], rect: [w - 2, 0, 2, 2] }], 1)
       await settle()
@@ -343,7 +550,8 @@ for (const [W, H] of SIZES) {
     // Day 1's bar, a terminal asking: its key and as many of its words as fit, the build's name whole (verify-day1-w3h-r1).
     'day 1, a terminal asking': { viewers: 60, balance: 3_010, rate: { in: 14, out: 0 }, interest: 34, day: 1, sec: 120, waits: 'shown' },
     'chat leaving': { viewers: 8_000, balance: 0, rate: { in: 0, out: 0 }, interest: 0, deadSec: 3, day: 9, sec: 61, waits: 'shown' },
-    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 120, sec: 359, waits: 'room' },
+    // play3: on the fullest bar the chip went, Allow and all; the layouts step aside for it instead.
+    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 120, sec: 359, waits: 'shown' },
     // A long silence late in a run, with a guest's gifted credit: the fans figure must leave the project meter's stamp
     // count whole, not "✓…" (verify-silence-w3c-r1).
     'fans leaving late in a run, with gifted credit': { viewers: 88_400, balance: 31_250, rate: { in: 260, out: 900 }, credit: 15_000, interest: 30, silenceLoss: 10_640, day: 45, sec: 180 },
@@ -367,6 +575,17 @@ for (const [W, H] of SIZES) {
     // verify-day1-w3h-r3: a bare "Alt 4" with no word said nothing of what waited.
     if (await page.evaluate(() => [...document.querySelectorAll('[data-cell="waits"] [data-wait]')].some((c) => !c.querySelector('[data-words]'))))
       problems.push({ at, state: `top bar: ${name}`, problem: 'a waiting chip shows its key with no word' })
+    // verify-desk-w3k-r1: a second and third terminal waiting read "+2", their keys and seconds only in its title.
+    for (const p of await page.evaluate(() => {
+      const s = window.streamer.getState()
+      const asked = s.agents.terminals.filter((t) => !t.job && t.lines.at(-1)?.kind === 'ask' && t.prompt.at === 0).length
+      const chips = [...document.querySelectorAll('[data-cell="waits"] .sm-wait')]
+      const out = chips.filter((c) => !c.dataset.wait || !c.querySelector('kbd, .sm-key')).map((c) => `"${c.textContent.trim()}" on the bar waits with no key of its own`)
+      const terms = chips.filter((c) => c.dataset.wait === 'question').reduce((n, c) => n + c.querySelectorAll('kbd').length, 0)
+      if (terms < asked) out.push(`${asked} terminals ask, ${terms} have a key on the bar`)
+      return out
+    }))
+      problems.push({ at, state: `top bar: ${name}`, problem: p })
     // The why line under the needle (WhyLine.tsx), its two longest: the bar must not move when it shows, and the line
     // must stop before what follows the cell (verify-day1-w3h-r2: the bar shifted 6-7 px each time it showed).
     for (const p of await page.evaluate(() => {
@@ -412,17 +631,23 @@ for (const [W, H] of SIZES) {
     { kind: 'onAir', mail: 991, def: 'hypergrip', pays: 4500, source: 'overlock', share: 0.5, seconds: 60, betLevel: 0, startBy: 9999, run: 0 },
     { kind: 'adRead', mail: 992, def: 'juicer-energy', pays: 6000, due: 9999, reading: false, progress: 0, interestOnRead: 0, mustLookHappy: false },
   ]
-  for (const deals of [1, 2])
-    for (const slot of [0, 1, 2, 3]) {
+  // The four layouts, and frames of four and five columns with code filling them (play3: a deal's price cut to "$5…"),
+  // with one deal, two, and an ad read being talked beside another deal.
+  const READING = [DEALS[0], { ...DEALS[1], reading: true, progress: 0.3 }]
+  for (const [deals, dealSet] of [[1, DEALS.slice(0, 1)], [2, DEALS], ['a read talked and 1', READING]])
+    for (const slot of [0, 1, 2, 3, 4, 5]) {
       await page.evaluate(({ slot, deals }) => {
         const s = window.streamer.getState()
         Object.assign(s.clock, { day: 9, sec: 60 })
-        window.streamer.act({ type: 'desk/preset', slot })
+        window.streamer.act({ type: 'desk/preset', slot: Math.min(slot, 0) })
         // Something on air in the first layout too, so a window lies along the frame's bottom edge.
-        if (slot === 0) window.streamer.act({ type: 'desk/air', pane: 'term:1', zone: 'fill' })
+        if (slot === 0 || slot > 3) window.streamer.act({ type: 'desk/air', pane: 'term:1', zone: 'fill' })
+        if (slot > 0 && slot <= 3) window.streamer.act({ type: 'desk/preset', slot })
         s.inbox.deals = deals
         Object.assign(s.guests, { visit: null, meter: 60 })
-      }, { slot, deals: DEALS.slice(0, deals) })
+      }, { slot, deals: dealSet })
+      // Layouts 5 and 6 here: code filling a frame four and five columns wide.
+      if (slot > 3) await setDesk([0, 0, slot, 8], [{ tabs: ['facecam'], rect: [slot - 2, 0, 2, 2] }, { tabs: ['term:1'], rect: [0, 0, slot, 8] }], 9)
       await settle()
       const found = await page.evaluate(() => {
         const R = document.querySelector('.sm-root').getBoundingClientRect()
@@ -455,7 +680,13 @@ for (const [W, H] of SIZES) {
         const frame = document.querySelector('[data-frame]').getBoundingClientRect()
         if (!l) return ['the folded tag opens no list']
         const b = l.getBoundingClientRect()
-        return b.left < frame.left - 0.5 || b.right > frame.right + 0.5 || b.top < frame.top ? ['the open list runs out of the frame'] : []
+        const out = b.left < frame.left - 0.5 || b.right > frame.right + 0.5 || b.top < frame.top ? ['the open list runs out of the frame'] : []
+        // play3: the open list lay over claude 1's prompt line and its Working and Shout row.
+        for (const w of document.querySelectorAll('[data-window]')) {
+          const r = w.querySelector('.sm-win').getBoundingClientRect()
+          if (w.dataset.pane !== 'facecam' && b.left < r.right && r.left < b.right && b.top < r.bottom - 0.5 && r.top < b.bottom - 0.5) out.push(`the open list lies over ${w.dataset.pane}`)
+        }
+        return out
       })
       for (const p of list) problems.push({ at, state: `bottom-edge tags folded and open: ${deals} deals, layout ${slot + 1}`, problem: p })
       await check(`bottom-edge tags folded and open: ${deals} deals, layout ${slot + 1}`)
@@ -466,6 +697,125 @@ for (const [W, H] of SIZES) {
     s.inbox.deals = []
     s.guests.meter = 0
   })
+
+  // ---------- nothing the player must act on hides behind a window ----------
+  // play3: "Read the ad" loaded its slogan into a Say box under the open inbox, and the strip folded the read away; an
+  // ask that came while the inbox lay over chat came and went unseen.
+  const OVER_CHAT = [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [0, 4, 6, 4] }, { tabs: ['gacha'], rect: [6, 4, 3, 4] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['inbox'], rect: [6, 1, 6, 7], focus: true }]]
+  await setDesk(...OVER_CHAT)
+  await page.evaluate((deal) => {
+    const s = window.streamer.getState()
+    Object.assign(s.clock, { day: 9, sec: 60 })
+    s.inbox.deals = [deal]
+    Object.assign(s.guests, { visit: null, meter: 60 })
+  }, DEALS[1])
+  await settle()
+  const go = await page.evaluate(() => {
+    const b = document.querySelector('.sm-edge-tags .sm-deal-go')?.getBoundingClientRect()
+    return b ? [b.left + b.width / 2, b.top + b.height / 2] : null
+  })
+  if (!go) problems.push({ at, state: 'read the ad', problem: "no Read the ad on the frame's edge" })
+  else {
+    await page.mouse.click(...go)
+    await settle()
+    for (const p of await page.evaluate(() => {
+      const out = []
+      const say = document.querySelector('[data-pane="chat"] [data-say]')
+      if (!say) return ['no Say box in chat']
+      const b = say.getBoundingClientRect()
+      const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+      if (hit?.closest('[data-pane]')?.dataset.pane !== 'chat') out.push(`the Say box is under ${hit?.closest('[data-pane]')?.dataset.pane ?? hit?.className}`)
+      if (!say.textContent.includes('JUICER')) out.push(`the Say box does not show the slogan: "${say.textContent.slice(0, 40)}"`)
+      const read = document.querySelector('[data-edge-read]')
+      if (!read) out.push("the frame's edge does not show the read")
+      else if (!/\d:\d\d/.test(read.querySelector('.left')?.textContent ?? '')) out.push("the read on the frame's edge shows no clock")
+      return out
+    }))
+      problems.push({ at, state: 'read the ad, the inbox over chat', problem: p })
+    await check('read the ad, the inbox over chat')
+  }
+  // An ask and a rainbow name in chat with the inbox over it: on the top bar with their keys.
+  await setDesk(...OVER_CHAT)
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    Object.assign(s.clock, { day: 9, sec: 60 })
+    s.inbox.deals = []
+    s.chat.asks = [{ id: 99001, kind: 'question', from: 'quietwaffle', hue: 2, text: 'what are you building', keywords: ['build'], replies: ['A game', 'Nothing', 'Ask later'], wrong: null, wants: null, betAt: 0, at: 50, until: 80, talk: 0, answer: 1, miss: 1 }]
+    s.chat.rainbow = { id: 99002, viewer: 'v', name: 'neonbagel', say: 'neon bagel', text: 'first time here', at: 50, until: 90, talk: 0 }
+  })
+  await settle()
+  for (const p of await page.evaluate(() => {
+    const out = []
+    const chip = (kind) => document.querySelector(`[data-cell="waits"] [data-wait="${kind}"]`)
+    if (!chip('chat')?.querySelector('kbd')) out.push('no chip with its key for the ask under the inbox')
+    if (!chip('rainbow')?.querySelector('kbd')) out.push('no chip with its key for the rainbow name under the inbox')
+    return out
+  }))
+    problems.push({ at, state: 'an ask and a rainbow name under the inbox', problem: p })
+  await check('an ask and a rainbow name under the inbox')
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    s.chat.asks = []
+    s.chat.rainbow = null
+  })
+  // play3: a click on an ask's reply gave chat the keys, and Overlock read idle until Alt 3. The click answers it and
+  // the game being played keeps them.
+  await setDesk([0, 0, 9, 8], [{ tabs: ['facecam'], rect: [7, 0, 2, 2] }, { tabs: ['overlock'], rect: [0, 0, 9, 8], focus: true }, { tabs: ['chat'], rect: [9, 0, 3, 8] }])
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    Object.assign(s.clock, { day: 9, sec: 60 })
+    s.chat.asks = [{ id: 99003, kind: 'question', from: 'quietwaffle', hue: 2, text: 'what are you building', keywords: ['build'], replies: ['A game', 'Nothing', 'Ask later'], wrong: null, wants: null, betAt: 0, at: 50, until: 80, talk: 0, answer: 1, miss: 1 }]
+  })
+  await settle()
+  {
+    const reply = await page.$('.sm-ask-replies li')
+    const out = []
+    if (!reply) out.push('no reply to click on the ask')
+    else {
+      await reply.click()
+      await settle()
+      const after = await page.evaluate(() => {
+        const s = window.streamer.getState()
+        return { focus: s.desk.focus, open: s.chat.asks.some((a) => a.id === 99003) }
+      })
+      if (after.open) out.push('the click on a reply did not answer the ask')
+      if (after.focus !== 'overlock') out.push(`the click on a reply gave the keys to ${after.focus}, not Overlock being played`)
+    }
+    for (const p of out) problems.push({ at, state: 'a click on an ask\'s reply while Overlock is played', problem: p })
+  }
+  // play3: new mail at the top of the list moved the row under the arrows. It waits above the list instead, in the
+  // header, while the inbox has the keys; at the inbox's narrowest width with the folders' column too.
+  for (const w of [8, 5]) {
+    await setDesk([0, 0, 12 - w, 8], [{ tabs: ['facecam'], rect: [10 - w, 0, 2, 2] }, { tabs: ['chat'], rect: [0, 0, 12 - w, 8] }, { tabs: ['inbox'], rect: [12 - w, 0, w, 8], focus: true }])
+    const before = await page.evaluate(() => {
+      const s = window.streamer.getState()
+      const waiting = s.inbox.mail.filter((m) => m.state === 'unread' || m.state === 'read').sort((a, b) => b.id - a.id)
+      if (waiting.length < 2) return null
+      window.streamer.act({ type: 'inbox/open', id: waiting[1].id })
+      return waiting[1].def
+    })
+    await settle()
+    if (!before) {
+      problems.push({ at, state: `new mail under the arrows, inbox ${w} wide`, problem: 'fewer than two mails wait' })
+      continue
+    }
+    const rowY = () => page.evaluate(() => document.querySelector('.sm-mail-row.sel')?.getBoundingClientRect().top ?? null)
+    const y0 = await rowY()
+    await page.evaluate(() => {
+      const s = window.streamer.getState()
+      const m = s.inbox.mail.find((x) => x.state === 'unread' || x.state === 'read')
+      s.inbox.mail.push({ ...structuredClone(m), id: Math.max(...s.inbox.mail.map((x) => x.id)) + 1, state: 'unread' })
+    })
+    await settle()
+    const y1 = await rowY()
+    const out = []
+    if (y0 === null || y1 === null) out.push('no open row in the list')
+    else if (Math.abs(y1 - y0) > 0.5) out.push(`the open row moved ${Math.round(y1 - y0)} px when mail came`)
+    if (!(await page.$('[data-held]'))) out.push('nothing says new mail waits above the list')
+    for (const p of out) problems.push({ at, state: `new mail under the arrows, inbox ${w} wide`, problem: p })
+    await check(`new mail under the arrows, inbox ${w} wide`)
+    await page.evaluate(() => window.streamer.getState().inbox.mail.pop())
+  }
 
   // ---------- private toasts, in each of the six places they go, and lower in a strip ----------
   const TOASTS = [

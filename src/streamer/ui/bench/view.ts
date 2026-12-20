@@ -10,6 +10,7 @@ import { complete, featureOpen, riskWord, starsOf } from '../../sim/systems/buil
 import { applyDeskAction } from '../../sim/systems/desk/layout'
 import type { DeskAction, DeskLayout, DeskState, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { Action, GameState } from '../../sim/types'
+import { presetActions } from '../desk/fill'
 
 /** Every card, in the binder's order: the ones a strap's sleeves take, then the head ring's. */
 export const CARD_ORDER: readonly CardKind[] = ['builder', 'planner', 'tester', 'judge', 'swarm', 'conductor']
@@ -249,11 +250,16 @@ export function layoutNow(s: GameState): PresetSlot | null {
   const now = placesOf(s.desk)
   for (const [i, layout] of s.desk.presets.entries()) {
     if (!layout) continue
-    const desk = structuredClone(s.desk)
-    if (applyDeskAction(desk, { type: 'desk/preset', slot: i as PresetSlot }) !== null) continue
-    const tried = { ...s, desk }
-    for (const a of showTerminals(tried, terminalsLeftOut(tried, layout))) applyDeskAction(desk, a as DeskAction)
-    if (placesOf(desk) === now) return i as PresetSlot
+    // As a click or key leaves it, the windows grown into the cells of panes the run lacks (desk/fill.ts), or as the
+    // layout alone leaves it (a script's desk/preset, a fixture).
+    const picks = presetActions(s.desk, i as PresetSlot)
+    for (const tried of picks.length > 1 ? [picks, picks.slice(0, 1)] : [picks]) {
+      const desk = structuredClone(s.desk)
+      if (tried.some((a) => applyDeskAction(desk, a) !== null)) continue
+      const after = { ...s, desk }
+      for (const a of showTerminals(after, terminalsLeftOut(after, layout))) applyDeskAction(desk, a as DeskAction)
+      if (placesOf(desk) === now) return i as PresetSlot
+    }
   }
   return null
 }

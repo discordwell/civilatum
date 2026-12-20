@@ -1,6 +1,6 @@
 // The top bar (look.md section 9): 44 px of glass that nothing covers. Left to right: LIVE and the uptime, viewers,
-// interest with its 20 line and where it is heading, money and its rate, the build, the terminals waiting on you, the
-// minimized windows, the four layouts, the senses, and the clock.
+// interest with its 20 line and where it is heading, money and its rate, the build, the terminals waiting on you (and
+// chat's asks while its tray is out of sight), the minimized windows, the four layouts, the senses, and the clock.
 import { useEffect, useRef, useState } from 'react'
 import { WHY_TEXT } from '../../content/screens'
 import { AUDIENCE, floorOf, interestRate } from '../../sim/systems/audience'
@@ -8,6 +8,7 @@ import { stalledForMoney } from '../../sim/systems/agents/stall'
 import { clockLabel } from '../../sim/systems/clock'
 import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
+import { presetActions } from '../desk/fill'
 import { MINUS, fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
 import { Icon } from '../icons'
 import { KeyCap } from '../KeyCap'
@@ -15,12 +16,12 @@ import { iconOf, PANE_KEY, paneTitle } from '../panes'
 import { GearPanel } from '../senses/GearPanel'
 import { isFailed, useSenses } from '../senses/bridge'
 import type { SenseKind } from '../senses/bridge'
-import { act } from '../store'
+import { act, getState } from '../store'
 import { toast } from '../toasts'
 import { MicBars } from './MicBars'
 import { SoundButton } from './SoundButton'
 import { FastChip, ProjectMeter } from './ProjectMeter'
-import { WaitingChips } from './Waiting'
+import { WaitingChips, anyWaits, showsPresets, showsStrip, useRoom } from './Waiting'
 import { NEAR_ZERO, WhyLine, useWhy } from './WhyLine'
 
 /** The line chat leaves at: below it the stream bleeds (economy.md), and the why line names Overlock. */
@@ -211,7 +212,7 @@ function Presets({ s }: { s: GameState }) {
             onPointerUp={() => {
               if (held.current === -1) return
               window.clearTimeout(held.current)
-              if (layout) act({ type: 'desk/preset', slot })
+              if (layout) presetActions(getState().desk, slot).forEach(act)
             }}
             onPointerLeave={() => window.clearTimeout(held.current)}
             onContextMenu={(e) => {
@@ -299,6 +300,11 @@ function Senses({ s }: { s: GameState }) {
 }
 
 export function TopBar({ s }: { s: GameState }) {
+  const nav = useRef<HTMLElement>(null)
+  const room = useRoom(nav)
+  // On a bar too full for the waiting chips, the minimized strip and then the layouts step aside for them: their keys
+  // still work (Waiting.tsx useRoom).
+  const waits = anyWaits(s)
   return (
     <header className="sm-bar">
       <span className="sm-live-pill" data-cell="live">
@@ -314,9 +320,9 @@ export function TopBar({ s }: { s: GameState }) {
       <span className="sm-bar-sep" />
       <ProjectMeter s={s} />
       <span className="sm-bar-gap" />
-      <WaitingChips s={s} />
-      <Strip s={s} />
-      <Presets s={s} />
+      <WaitingChips s={s} room={room} nav={nav} />
+      {(!waits || showsStrip(room)) && <Strip s={s} />}
+      {(!waits || showsPresets(room)) && <Presets s={s} />}
       <span className="sm-bar-sep" />
       <Senses s={s} />
       <span className="sm-clock" data-cell="clock">

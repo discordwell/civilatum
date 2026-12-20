@@ -38,6 +38,14 @@ describe('a new run', () => {
     expect(readStreamerRun()).toEqual({ day: s.clock.day })
   })
 
+  // play3: the card said "Continue day 6" for a save left lost on day 6, which the game opens on day 7's bench.
+  it('the front screen says the day a save left lost opens on: the next one', () => {
+    localStorage.setItem(STREAMER_SAVE_KEY, JSON.stringify({ info: { day: 6, phase: 'lost' } }))
+    expect(readStreamerRun()).toEqual({ day: 7 })
+    localStorage.setItem(STREAMER_SAVE_KEY, JSON.stringify({ info: { day: 6, phase: 'summary' } }))
+    expect(readStreamerRun()).toEqual({ day: 6 })
+  })
+
   it('the pause card offers New run and the way back to the front screen', () => {
     const s = fixtureState('midRun')
     s.clock.paused = true

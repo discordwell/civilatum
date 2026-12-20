@@ -11,6 +11,7 @@ import { TOTAL_POINTS } from '../../sim/systems/build'
 import type { PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import { tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { Action, GameState } from '../../sim/types'
+import { presetActions } from '../desk/fill'
 import { fmtInt, fmtMoney } from '../format'
 import { Thumb } from '../live/TopBar'
 import { amountOf, dayReceipt } from '../receipt'
@@ -136,7 +137,13 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
 export function WayBackLine({ w, className }: { w: WayBack; className: string }) {
   return (
     <p className={className} data-way-back>
-      {w.lead} <b>{w.way}</b> <kbd className="sm-key">{w.key}</kbd> {w.then}
+      {w.lead && `${w.lead} `}
+      {w.climb && (
+        <span data-climb title={w.climbWhy}>
+          {w.climb}{' '}
+        </span>
+      )}
+      <b>{w.way}</b> <kbd className="sm-key">{w.key}</kbd> {w.then}
     </p>
   )
 }
@@ -157,7 +164,7 @@ export function openOnBench(actions: readonly Action[]): void {
 export function pickOnBench(slot: PresetSlot): void {
   const layout = getState().desk.presets[slot]
   if (!layout) return
-  act({ type: 'desk/preset', slot })
+  presetActions(getState().desk, slot).forEach(act)
   const s = getState()
   showTerminals(s, terminalsLeftOut(s, layout)).forEach(act)
 }

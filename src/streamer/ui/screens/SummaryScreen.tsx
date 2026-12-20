@@ -26,7 +26,7 @@ import { advice, leverLine, setupOf, wantingLine } from '../bench/levers'
 import { builtLine, forecast, paceSentence, paceWordText } from '../bench/pace'
 import type { PaceWord } from '../bench/pace'
 import { WayBackLine } from '../bench/Panels'
-import { deadNight } from '../bench/wayBack'
+import { nightBack } from '../bench/wayBack'
 import { nightLine } from '../windows/roblox/result'
 import { amountOf, dayReceipt } from '../receipt'
 import type { DayReceipt } from '../receipt'
@@ -66,6 +66,7 @@ export function turnLine(s: GameState): string {
   const a = s.audience.today
   const tokens = (s.money.today.spent.tokens ?? 0) + s.money.today.creditUsed
   const tierUp = tierAt(s.audience.inputs.progress * 10_000) > tierAt(a.openProgress * 10_000)
+  const up = s.audience.yesterday !== null && a.peakViewers > s.audience.yesterday.peakViewers * 1.05
   const cases: [TurnWhen, boolean][] = [
     // verify-screens-w3i-r3: "The agents kept working through it" on a dead day no agent ran.
     ['died', s.clock.endedBy === 'dead' && s.agents.today.cost > 0],
@@ -75,10 +76,14 @@ export function turnLine(s: GameState): string {
     ['tierUp', tierUp],
     ['silent', Math.round(a.silenceFans) > 0],
     ['bigSpend', tokens >= 10_000],
-    ['bestDay', s.audience.yesterday !== null && a.peakViewers > s.audience.yesterday.peakViewers * 1.05],
+    // Best yet only on a channel at its biggest (inbox peakFans, the most fans at any close, today's included): play3
+    // read "Best day yet" on a climb back from the floor.
+    ['bestDay', up && a.closeFans >= s.inbox.peakFans - 0.5],
+    ['betterDay', up],
     ['ended', s.clock.endedBy === 'quit'],
     ['brokeDown', moneyGone(s) && a.closeFans < a.openFans],
-    ['quiet', true],
+    ['quiet', s.agents.today.cost > 0],
+    ['quietIdle', true],
   ]
   const when = cases.find(([, holds]) => holds)![0]
   return fill(TURN_LINES[when], {
@@ -304,9 +309,12 @@ function Progress({ s }: { s: GameState }) {
   )
 }
 
-/** The night of a dead stream: the fans that left, that nothing else was lost, and the way back. No count of them. */
-function DeadNight({ s }: { s: GameState }) {
-  const w = deadNight(s)
+/**
+ * The night of a dead stream (the fans that left, that nothing else was lost) or of a day that closed under the critical
+ * audience (the fans that came back), with how far the climb has come and the way back. No count of dead streams.
+ */
+function NightBack({ s }: { s: GameState }) {
+  const w = nightBack(s)
   return w && <WayBackLine w={w} className="sm-sum-back" />
 }
 
@@ -393,7 +401,7 @@ export function SummaryScreen() {
           </span>
         </header>
         <p className="sm-sum-turn">{turnLine(s)}</p>
-        <DeadNight s={s} />
+        <NightBack s={s} />
         <div className="sm-sum-grid">
           <Viewers s={s} />
           <Happened s={s} />
