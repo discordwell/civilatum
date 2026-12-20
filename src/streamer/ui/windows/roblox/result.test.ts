@@ -108,7 +108,7 @@ describe('the report says why the playtest ended', () => {
       play(4, [card], 120, botInput, { each: (x) => void ((x.card?.reopened ?? 0) > 0 && x.found.length === 0 && reportBug(x)) })
     const { s, r } = filed(4, run, (x) => setBugs(x, [card], 'hidden'))
     expect(r).toMatchObject({ ended: 'held', heldBy: card, found: [card] })
-    expect(whyLine(r)).toMatch(/^A stop card every second held the car at \d+ s: 1 of 3 stops, \d+ m from home\. Done until it is fixed\.$/)
+    expect(whyLine(r)).toMatch(/^“A stop card every second” held the car at \d+ s: 1 of 3 stops, \d+ m from home\. Done until it is fixed\.$/)
     expect(nextLine(r, s)).toBe('Fix the filed bugs, then test again.')
   })
 

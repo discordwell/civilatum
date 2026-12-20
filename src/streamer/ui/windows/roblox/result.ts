@@ -36,7 +36,8 @@ export function whyLine(r: TestResult): string {
     have: num(r.progress.have),
     need: num(r.progress.need),
     distance: num(r.distance),
-    bug: r.heldBy ? BUGS[r.heldBy].name : 'A filed bug',
+    // Curly quotes, as the line before Play has them (verify-playtest-w3k-r2: "Pausing locks the game held the car").
+    bug: r.heldBy ? `“${BUGS[r.heldBy].name}”` : 'A filed bug',
   }
   if (goal.kind === 'none') return T.empty
   if (r.ended === 'stream') return fill(T.stream, v)
