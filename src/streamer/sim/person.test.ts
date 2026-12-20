@@ -8,6 +8,7 @@ import { PROFILES, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
 import { createGame } from './core'
 import { PERSON } from './person'
+import { onCall } from './systems/guests'
 import { handsOnGame } from './systems/senses'
 import type { PaneId } from './systems/desk/types'
 import type { Action, GameState } from './types'
@@ -18,6 +19,8 @@ interface Sent {
   a: Action
   focus: PaneId // where the keys were as it went
   game: boolean // a game had the keys (T is a call-out there)
+  call: boolean // a guest on call
+  steer: boolean // an agents action on a terminal whose prompt is a steer
 }
 
 function play(profile: BotProfile, seed: number, days: number): Sent[][] {
@@ -27,7 +30,9 @@ function play(profile: BotProfile, seed: number, days: number): Sent[][] {
   for (let d = 0; d < days; d++) {
     const day: Sent[] = []
     playDay(s, bot, undefined, (x: GameState, a: Action) => {
-      day.push({ t: x.clock.sec, a, focus: x.desk.focus, game: handsOnGame(x) !== null })
+      const term = 'term' in a ? x.agents.terminals.find((t) => t.id === a.term) : undefined
+      const steer = term?.prompt.kind === 'steer'
+      day.push({ t: x.clock.sec, a, focus: x.desk.focus, game: handsOnGame(x) !== null, call: onCall(x), steer })
     })
     out.push(day)
     if (s.clock.phase === 'won') break
@@ -144,6 +149,33 @@ function problems(days: Sent[][]): string[] {
 
 const count = (days: Sent[][], type: Action['type']): number => days.flat().filter((x) => x.a.type === type).length
 
+/**
+ * Prompts the hands took up sooner than PERSON.promptGapSec[0] after the last prompt's Enter. hands.mjs's gap (sim/
+ * person.ts PERSON.promptGapSec) runs from the moment the hands take a prompt up and a prompt takes longer than the gap,
+ * so the next can be taken up as soon as the hands are free, a Say line after the Enter or none. A prompt is taken up
+ * with the key that moves the keys to its terminal, or, with the keys there, its chip or its look before the first
+ * letter. Not on a guest's call, where the person types back to back whatever the gap (PersonPlan.codeOnCall).
+ */
+function straight(days: Sent[][]): number {
+  let n = 0
+  for (const day of days) {
+    const hand = day.filter((x) => !NOT_HANDS.has(x.a.type))
+    let enter = -Infinity // the last prompt's Enter
+    hand.forEach((x, i) => {
+      const a = x.a
+      const prev = hand[i - 1]
+      const first = (a.type === 'agents/mash' || a.type === 'agents/chip') && !x.steer
+      if (first && !(prev?.a.type === 'agents/mash' || prev?.a.type === 'agents/chip')) {
+        const moved = prev?.a.type === 'desk/focus' && prev.a.pane === `term:${a.term}`
+        const up = moved ? prev.t : a.type === 'agents/chip' ? x.t : x.t - PERSON.readPromptSec
+        if (!x.call && up < enter + PERSON.promptGapSec[0] - 1e-6) n++
+      }
+      if (a.type === 'agents/send' && !x.steer) enter = x.t
+    })
+  }
+  return n
+}
+
 describe('a person has one pair of hands', () => {
   // Over whole days on several seeds: the opening day's one terminal, day 2's three, a guest's day 3, the playtests.
   it('never does two things at once nor types faster than PERSON says, on keys alone', () => {
@@ -165,6 +197,13 @@ describe('a person has one pair of hands', () => {
     expect(count(days, 'agents/send')).toBeGreaterThan(15)
     expect(count(days, 'stream/say')).toBe(0) // its mouth is the microphone
     expect(days.flat().some((x) => x.a.type === 'stream/voice' && x.a.speaking)).toBe(true)
+  })
+
+  // Regression (verify-person-w3m-r2): PERSON.promptGapSec was credited to hands.mjs, but the person timed the gap from
+  // the Enter (3 to 7 s after it, so never straight on to the next terminal); hands.mjs times it from the prompt's start.
+  it("times the gap between prompts from the last one's start, as hands.mjs did", () => {
+    // 9, 12 and 6 on seeds 11, 12 and 13 (0 on each with the gap from the Enter).
+    for (const seed of [11, 12, 13]) expect(straight(play(PROFILES.person, seed, 4)), `seed ${seed}`).toBeGreaterThan(0)
   })
 
   it('the check finds a second pair of hands', () => {

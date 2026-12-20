@@ -110,7 +110,19 @@ export const PERSON = {
   grinGapSec: 5,
   swingGapSec: 15,
   swingBackSec: 2.5,
-  /** A prompt waits 3 to 7 s after the last one, and for chat's interest at 30 or more (hands.mjs: 25 to 40). */
+  /**
+   * The prompt cadence. The gap is hands.mjs's: a prompt waits 3 to 7 s from the moment the hands took up the last one
+   * (hands.mjs sets `last.prompt = now` at the top of its loop's pass, before the terminal's key and the letters; a steer
+   * leaves it alone), and for chat's interest at 30 or more. The hand's plans (play3-season/commands.log) set that gap to
+   * 3, 4, 5, 6 or 7 s with interest 25 to 35 on its Gacha days from day 3 (10 to 12 s and 40 on days 1 and 2, as it
+   * learned; 0 to 1.5 s and 0 on a guest's call, which `codeOnCall` gives). A prompt takes the hands 9 to 12 s, so the
+   * gap never holds them: with no Say line due they go from one idle terminal straight to the next.
+   * The order is the person's, not hands.mjs's: a due Say line (`sayGapSec`) goes before a prompt, where hands.mjs
+   * checked a prompt first (step 8 of its loop; the Say line is step 9). With hands.mjs's order the person on the hand's
+   * own build and seed (471535b, 270575650) streams worse than the hand did: $17.3k a day against its $22.1k, a job
+   * waiting for money on 6 days against its 1, $41k left against its $98k. With the line first: $23.6k, 1 day, $96k
+   * (notes/fix-person-w3m-r2.md).
+   */
   promptGapSec: [3, 7] as const,
   promptMinInterest: 30,
   /**
@@ -242,7 +254,7 @@ export interface PersonState {
   due: Seen[]
   home: 'gacha' | 'overlock' | 'code'
   nextLook: number
-  lastPrompt: number // clock sec its last prompt was sent
+  lastPrompt: number // clock sec the hands took up its last prompt
   promptGap: number
   nextSpin: number
   nextTen: number
@@ -579,8 +591,8 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     if (ad && ad.kind === 'adRead' && !ad.reading && !s.inbox.deals.some((x) => x.kind === 'adRead' && x.reading))
       return { kind: 'ad', steps: [{ sec: PERSON.clickSec, acts: [{ type: 'inbox/adRead' }] }], thought: false, eyes: false }
   }
-  // The Say line when it is due, before a prompt: the hand kept its lines coming between prompts. Not from Overlock:
-  // there the hands stay on the game and T is the mouth (the hand's climbs, play3-climb kind D).
+  // The Say line when it is due, before a prompt: the person's order, not hands.mjs's (PERSON.promptGapSec says why).
+  // Not from Overlock: there the hands stay on the game and T is the mouth (the hand's climbs, play3-climb kind D).
   if (keysPlayer(bot) && p.home !== 'overlock' && now >= p.nextSay && bot.profile.talk > 0) return sayTask(s, bot, p)
   // A prompt.
   const prompt = code ? promptTask(s, bot, p, plan, code) : null
@@ -618,6 +630,9 @@ function promptTask(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan, co
   const owned = chip === 0 || harnessOf(s, chip) !== RAW
   const want = Math.min(code.chars, t.prompt.text.length)
   const letters = Math.max(AGENTS.minChars, want) - t.prompt.at
+  // The gap runs from now, as the hands take the prompt up (hands.mjs's last.prompt = now).
+  p.lastPrompt = now
+  p.promptGap = randRange(bot.dice, PERSON.promptGapSec[0], PERSON.promptGapSec[1])
   return typing('prompt', t.id, Math.max(0, letters), { k: 'idle', term: t.id }, true, chip !== t.chip && owned ? chip : undefined)
 }
 
@@ -782,13 +797,7 @@ function began(s: GameState, bot: Bot, p: PersonState, st: Step): void {
   for (const a of st.acts) {
     if (a.type === 'chat/point') talk(CHAT.shoutTalkSec)
     if (a.type === 'chat/select') talk(CHAT.answerTalkSec)
-    if (a.type === 'agents/send') {
-      bot.coder.sentAt[a.term] = s.clock.sec
-      if (termOf(s, a.term)?.prompt.kind !== 'steer') {
-        p.lastPrompt = s.clock.sec
-        p.promptGap = randRange(bot.dice, PERSON.promptGapSec[0], PERSON.promptGapSec[1])
-      }
-    }
+    if (a.type === 'agents/send') bot.coder.sentAt[a.term] = s.clock.sec
   }
 }
 
