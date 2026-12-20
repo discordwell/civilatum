@@ -151,7 +151,7 @@ function scene(s: GameState, src: Source): ByMood {
     case 'gacha':
       return i.gacha.rate < 0.1 ? SCENE_CHAT.gachaIdle : i.gacha.auto ? SCENE_CHAT.gachaAuto : SCENE_CHAT.gacha
     case 'overlock':
-      if (i.overlock.idle) return SCENE_CHAT.overlockIdle
+      if (i.overlock.idle || i.overlock.away) return SCENE_CHAT.overlockIdle
       if (i.overlock.autopilot) return SCENE_CHAT.overlockAutopilot
       return i.overlock.perf >= 0.5 ? SCENE_CHAT.overlockGood : SCENE_CHAT.overlockBad
     case 'roblox':

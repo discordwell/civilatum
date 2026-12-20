@@ -18,10 +18,17 @@ export function overlockStatus(s: GameState): OverlockStatus {
   return r !== null && s.clock.sec - r.at <= OVERLOCK.staleSec ? r.status : IDLE
 }
 
+/** The keys are off the match on a short trip: its reports say "unfocused", for no longer than OVERLOCK.awaySec yet. */
+function awayNow(s: GameState, status: OverlockStatus): boolean {
+  const from = s.overlock.awayFrom
+  return status.kind === 'idle' && status.why === 'unfocused' && from !== null && s.clock.sec - from < OVERLOCK.awaySec
+}
+
 function feed(s: GameState): void {
   const status = overlockStatus(s)
   const perf = status.kind === 'active' ? s.overlock.last!.perf : 0
-  feedAudience(s, { overlock: { perf, autopilot: status.kind === 'autopilot', idle: status.kind === 'idle' } })
+  const away = awayNow(s, status)
+  feedAudience(s, { overlock: { perf, autopilot: status.kind === 'autopilot', idle: status.kind === 'idle' && !away, away } })
 }
 
 export const overlockSystem: System = {
@@ -29,6 +36,7 @@ export const overlockSystem: System = {
   init(s) {
     s.overlock = {
       last: null,
+      awayFrom: null,
       momentUntil: 0,
       reading: null,
       today: { kills: 0, headshots: 0, deaths: 0, playSec: 0, autopilotSec: 0, idleSec: 0 },
@@ -41,6 +49,7 @@ export const overlockSystem: System = {
   },
   onGoLive(s) {
     s.overlock.last = null
+    s.overlock.awayFrom = null
     s.overlock.momentUntil = 0
     s.overlock.reading = null
     feed(s)
@@ -65,6 +74,7 @@ export const overlockSystem: System = {
     const o = s.overlock
     const r = a.report
     o.last = { at: s.clock.sec, perf: r.perf, status: r.status }
+    o.awayFrom = r.status.kind === 'idle' && r.status.why === 'unfocused' ? (o.awayFrom ?? s.clock.sec) : null
     o.today.kills += r.kills
     o.today.headshots += r.headshots
     o.today.deaths += r.deaths

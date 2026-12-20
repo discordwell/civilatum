@@ -375,6 +375,7 @@ describe("a sponsor's strings cost what they say", () => {
 
   it('a terminal on stream for a sponsor is cheap on day 1 and costly mid-run, as its email says', () => {
     const s = live()
+    playSec(s, 0.1, (x) => act(x, { type: 'agents/mash', term: 1, keys: 1 })) // "while you type": code to chat
     expect(sourceValue(s, 'terminal')).toBeGreaterThan(1)
     s.audience.novelty.code = 0.2
     expect(sourceValue(s, 'terminal')).toBeLessThan(0.5)

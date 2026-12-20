@@ -39,7 +39,7 @@ function bestOther(s: GameState): number {
   const as = (inputs: Partial<typeof i>): GameState => ({ ...s, audience: { ...s.audience, inputs: { ...i, ...inputs } } })
   return Math.max(
     sourceValue(as({ gacha: { rate: 1 / GAP_SEC, bet: GACHA.bets.length - 1, auto: false } }), 'gacha'),
-    sourceValue(as({ overlock: { perf: 1, autopilot: false, idle: false } }), 'overlock'),
+    sourceValue(as({ overlock: { perf: 1, autopilot: false, idle: false, away: false } }), 'overlock'),
     sourceValue(as({ playtesting: true, progress: 1 }), 'roblox'),
     sourceValue(s, 'chat'),
     sourceValue(s, 'inbox'),
