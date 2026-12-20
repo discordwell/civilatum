@@ -35,7 +35,7 @@ function careful(day: number, points: number, made: number, balance = 30_000, su
   const s = newGame(3)
   buildTo(s, points)
   s.clock.day = day
-  s.build.yesterday = { points: made, filed: 0, fixed: 0, stamped: 0, playtests: 0, tierFrom: 2, tierTo: 2 }
+  s.build.yesterday = { points: made, filed: 0, fixed: 0, stamped: 0, playtests: 0, testSec: 0, tierFrom: 2, tierTo: 2 }
   const zero = { subs: 0, donations: 0, gifts: 0, sponsors: 0, payouts: 0, gacha: 0, mail: 0 }
   s.money.yesterday = {
     openBalance: balance - 6_000,

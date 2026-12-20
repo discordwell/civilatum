@@ -66,6 +66,7 @@ export interface BuildDay {
   fixed: number
   stamped: number
   playtests: number
+  testSec: number // live seconds a playtest was running: the stamping the day did (the pace forecast evens it out)
   tierFrom: Tier
   tierTo: Tier
 }
@@ -83,6 +84,7 @@ export interface BuildState {
   published: boolean
   today: BuildDay
   yesterday: BuildDay | null
+  testSec: number // live seconds of playtests over the run (BuildDay.testSec, every day's)
 }
 
 export type BuildAction =

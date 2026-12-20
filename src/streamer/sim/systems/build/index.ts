@@ -34,7 +34,7 @@ const freshFeature = (): FeatureState => ({
 })
 
 function freshDay(tier: Tier): BuildDay {
-  return { points: 0, filed: 0, fixed: 0, stamped: 0, playtests: 0, tierFrom: tier, tierTo: tier }
+  return { points: 0, filed: 0, fixed: 0, stamped: 0, playtests: 0, testSec: 0, tierFrom: tier, tierTo: tier }
 }
 
 export const buildSystem: System = {
@@ -52,6 +52,7 @@ export const buildSystem: System = {
       published: false,
       today: freshDay(0),
       yesterday: null,
+      testSec: 0,
     }
   },
   onDayStart(s) {
@@ -69,7 +70,11 @@ export const buildSystem: System = {
   },
   tick(s, dt) {
     const b = s.build
-    if (b.playtest) b.playtest.sec += dt
+    if (b.playtest) {
+      b.playtest.sec += dt
+      b.today.testSec += dt
+      b.testSec += dt
+    }
     const now = s.clock.sec
     for (const f of FEATURE_IDS) {
       const t = b.features[f].trouble
