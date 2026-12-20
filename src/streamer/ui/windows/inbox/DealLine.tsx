@@ -2,6 +2,7 @@
 // inbox shows it under the mail it came from; the call layer shows it on the frame's edge, where the stream is.
 import { AD_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import type { DealSource } from '../../../content/mail'
+import { READ_TEXT } from '../../../content/screens'
 import { handsOnGame } from '../../../sim/systems/senses'
 import type { Deal } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
@@ -9,7 +10,7 @@ import type { PaneId } from '../../../sim/systems/desk/types'
 import { zoneToMeet } from '../../desk/AirHint'
 import { fmtMoney, fmtTimer } from '../../format'
 import { altCap, keyCap } from '../../KeyCap'
-import { act } from '../../store'
+import { act, getState } from '../../store'
 
 export const SOURCE_NAME: Record<DealSource, string> = {
   gacha: 'Gacha Gamblor',
@@ -18,9 +19,16 @@ export const SOURCE_NAME: Record<DealSource, string> = {
   roblox: 'The game',
 }
 
-/** Start the ad read. While it is talked, the Say box offers its slogan (say.ts) to a player who talks by keys. */
+/**
+ * Start the ad read. While it is talked, the Say box offers its slogan (say.ts) to a player who talks by keys, so chat
+ * takes the keys and comes to the front, over whatever lay on it, unless a game has the hands, where T talks the read.
+ * Regression (play3 climb): the read loaded its slogan into a Say box under the open inbox, and nothing visible changed.
+ */
 export function startAdRead(): void {
   act({ type: 'inbox/adRead' })
+  const s = getState()
+  if (s.inbox.deals.some((d) => d.kind === 'adRead' && d.reading) && !handsOnGame(s) && s.desk.focus !== 'chat')
+    act({ type: 'desk/focus', pane: 'chat' })
 }
 
 /** The pane whose key puts a deal's source where the stream is: a game's own window, or the first terminal. */
@@ -85,12 +93,19 @@ export function DealLine({ s, deal, compact = false }: { s: GameState; deal: Dea
   const pays = fmtMoney(deal.pays)
   const bar = <i className="sm-deal-bar" style={{ ['--p' as string]: dealProgress(deal).toFixed(3) }} />
   if (deal.kind === 'adRead') {
+    // On the frame's edge, whose read it is (the slogan is in the Say box, which has come to the front: startAdRead);
+    // in the inbox, the slogan. Both with the read's clock (play3: the strip folded the read away, clock and all).
     if (deal.reading)
       return (
-        <span className="sm-deal reading" data-deal="adRead">
-          <span className="what">{AD_TEXT.sayIt.replace('{slogan}', def.slogan ?? '')}</span>
+        <span className="sm-deal reading" data-deal="adRead" data-reading>
+          <span className="what">
+            {compact
+              ? READ_TEXT.reading.replace('{sponsor}', def.from.name)
+              : AD_TEXT.sayIt.replace('{slogan}', def.slogan ?? '')}
+          </span>
           {live && <TalkKey s={s} />}
           {deal.mustLookHappy && <SmileNow s={s} />}
+          {live && <span className="left">{fmtTimer(deal.due - now)}</span>}
           {bar}
         </span>
       )

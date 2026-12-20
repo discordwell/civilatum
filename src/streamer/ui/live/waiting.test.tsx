@@ -4,10 +4,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { WAIT_TEXT } from '../../content/screens'
 import { AGENTS } from '../../sim/systems/agents'
+import { openAsk } from '../../sim/systems/chat'
 import { act, goLive, newGame, playSec, playUntil } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { keyCap } from '../KeyCap'
-import { WaitingChips, waitingTerminals } from './Waiting'
+import { WaitingChips, chatTrayHidden, waitWord, waitingTerminals } from './Waiting'
 
 const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 const bar = (s: GameState): string => text(renderToStaticMarkup(<WaitingChips s={s} />))
@@ -67,5 +68,35 @@ describe('a terminal waiting on you, on the top bar', () => {
   it('is off the stream: nothing on the bench', () => {
     const s = newGame(2)
     expect(waitingTerminals(s)).toEqual([])
+  })
+})
+
+// Regression (play3): with the shortest chip a wrong turn read "Steer", its seconds gone.
+it("a wrong turn's one word keeps its seconds", () => {
+  expect(waitWord({ pane: 'term:1', why: 'steer', left: 6 })).toBe('Steer 6s')
+})
+
+// Regression (play3): an ask came and went while the inbox lay over chat; nothing said it was there.
+describe("chat's tray out of sight", () => {
+  const ask = (s: GameState): void =>
+    void openAsk(s, { kind: 'question', text: 'what are we building', keywords: ['game'], replies: ['A', 'B', 'C'] })
+
+  it('puts an ask on the bar with chat\'s key while a window lies over the tray, and not while chat is on top', () => {
+    const s = newGame(3)
+    goLive(s)
+    ask(s)
+    act(s, { type: 'desk/focus', pane: 'chat' })
+    expect(chatTrayHidden(s.desk)).toBe(false)
+    expect(bar(s)).not.toContain(WAIT_TEXT.chatAsk)
+    const chat = s.desk.windows.find((w) => w.tabs.includes('chat'))!
+    act(s, { type: 'desk/focus', pane: 'inbox' })
+    const inbox = s.desk.windows.find((w) => w.tabs.includes('inbox'))!
+    inbox.rect = { ...chat.rect } // the inbox moved over chat, as a player may drag it
+    expect(chatTrayHidden(s.desk)).toBe(true)
+    expect(bar(s)).toContain(`${keyCap('chat')} ${WAIT_TEXT.chatAsk}`)
+    act(s, { type: 'desk/minimize', window: inbox.id })
+    expect(bar(s)).not.toContain(WAIT_TEXT.chatAsk)
+    act(s, { type: 'desk/minimize', window: chat.id })
+    expect(bar(s), 'chat minimized').toContain(WAIT_TEXT.chatAsk)
   })
 })

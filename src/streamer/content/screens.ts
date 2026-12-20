@@ -262,8 +262,22 @@ export const WAIT_TEXT = {
   ask: 'Allow? 1 or 2',
   steer: 'Wrong turn {left}s',
   question: 'asks what next',
-  short: { ask: 'Allow?', steer: 'Steer', question: 'Asks' }, // on a bar with room for a key and one word
+  // On a bar with room for a key and one word. A wrong turn keeps its seconds (play3: they went with the chip).
+  short: { ask: 'Allow?', steer: 'Steer {left}s', question: 'Asks' },
   title: '{name} waits for you. {key} goes there.',
+  // Chat's tray under another window, or chat minimized (play3: an ask came and went under the open inbox): on the
+  // bar, an ask with chat's key, and a rainbow name with the shout-out's.
+  chatAsk: 'Chat asks',
+  chatAskShort: 'Ask',
+  chatAskTitle: 'An ask waits in chat. {key} goes there, then 1, 2 or 3 answers.',
+  rainbow: 'Shout out {name}',
+  rainbowShort: 'Shout',
+  rainbowTitle: '{name} is new in chat. {key} shouts them out.',
+} as const
+
+/** An ad read on the frame's edge while it is talked: whose, then how to talk it and its clock. */
+export const READ_TEXT = {
+  reading: '{sponsor} ad',
 } as const
 
 // ---------- the levers (ui/bench/levers.ts): a line at each control, and the advice under the pace ----------

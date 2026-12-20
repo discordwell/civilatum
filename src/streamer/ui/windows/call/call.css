@@ -433,6 +433,21 @@
 .sm-edge-tag.deal.adRead.reading {
   background: linear-gradient(90deg, rgba(120, 58, 8, 0.96), rgba(10, 20, 24, 0.96));
 }
+/* The read being talked keeps its whole width, out of the fold (CallLayer EdgeTags); the other tags give way. */
+.sm-edge-tag[data-edge-read] {
+  flex: none;
+}
+/* A deal settled just now (dealDone.ts), for a few seconds where its tag was. */
+.sm-edge-tag.done {
+  flex: none;
+}
+.sm-edge-tag.done.paid {
+  color: var(--sm-good);
+  box-shadow: var(--sm-shadow-pop), inset 0 0 0 1px rgba(80, 200, 140, 0.6);
+}
+.sm-edge-tag.done.unpaid {
+  color: var(--sm-bad);
+}
 .sm-edge-tag.buzz b {
   color: #c9b8ff;
   font-weight: 800;

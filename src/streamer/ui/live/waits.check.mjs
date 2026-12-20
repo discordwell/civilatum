@@ -1,7 +1,7 @@
 // The top bar's waiting chip on a bar of every width, in headless Chrome: a live playtest with terminals waiting on the
 // player, the bar's right padding walked a pixel at a time from a full bar to an empty one, so the room left for the
-// chip passes through every width. At each width the chip must settle (over several frames it changes its room once at
-// most, as the bar's numbers tick, and never goes back) and the page must not throw. fix-screens-w3i-r2: the chip
+// chip passes through every width. At each width the chip must show, and settle (over several frames it changes its
+// room once at most, as the bar's numbers tick, and never goes back) and the page must not throw. fix-screens-w3i-r2: the chip
 // counted 8 px for its margin and the bar's gap where they take 14, and on a bar whose gap held 9 to 14 px more than
 // the chip it came back and went in the same frame until React stopped the page (error #185, verify-screens-w3i-r2).
 // At 1440x900 and 1280x720; a few minutes, since the playtest draws slowly without a GPU. Exits 1 on a failure.
@@ -46,7 +46,7 @@ for (const [width, height] of [
       const room = () => {
         const n = document.querySelector('.sm-waits')
         if (!document.querySelector('.sm-bar')) return 'gone'
-        return !n ? 'none' : n.hidden ? 'none' : n.querySelector('[data-words="short"]') ? 'short' : 'words'
+        return !n ? 'none' : n.dataset.room
       }
       const frame = () => new Promise((r) => requestAnimationFrame(() => r()))
       const seen = []
@@ -56,9 +56,11 @@ for (const [width, height] of [
       }
       return seen.slice(2) // the first frames take the new width
     }, pad)
-  // The padding that hides the chip, then from there to an empty bar: the chip comes back as the room grows.
+  // The padding that steps the layouts aside, then from there to an empty bar: they come back as the room grows. The
+  // chip never goes (play3: on a full bar an Allow and a wrong turn's seconds went from the bar).
   let full = 0
-  while (full < 600 && (await roomAt(full)).at(-1) !== 'none') full += 20
+  while (full < 600 && (await roomAt(full)).at(-1) !== 'tight') full += 20
+  const none = []
   const pads = [...Array(full + 1).keys()]
   let flips = 0
   let first = null
@@ -66,14 +68,16 @@ for (const [width, height] of [
   for (const pad of pads.reverse()) {
     const seen = await roomAt(pad)
     if (errors.length || seen.includes('gone')) break
-    if (seen.some((r) => r !== 'none')) shown++
+    if (seen.some((r) => r !== 'tight')) shown++
+    if (seen.includes('none')) none.push(pad)
     if (seen.filter((r, i) => i > 0 && r !== seen[i - 1]).length > 1) {
       flips++
       first ??= `padding ${pad}: ${seen.join(' ')}`
     }
   }
-  expect(full > 0 && full < 600, `${at}: the chip gives way on a full bar (hidden from padding ${full})`)
-  expect(shown > full / 4, `${at}: the chip showed on ${shown} of ${full + 1} widths`)
+  expect(full > 0 && full < 600, `${at}: the layouts give way on a full bar (from padding ${full})`)
+  expect(shown > full / 4, `${at}: the layouts showed on ${shown} of ${full + 1} widths`)
+  expect(none.length === 0, `${at}: the chip shows at every width${none.length ? ` (gone at padding ${none[0]})` : ''}`)
   expect(flips === 0, `${at}: the chip settles at every width${first ? ` (first flip at ${first})` : ''}`)
   expect(errors.length === 0, `${at}: no page error${errors.length ? `: ${errors[0]}` : ''}`)
   await page.close()

@@ -13,6 +13,7 @@ import { CLOCK, clockLabel } from '../../../sim/systems/clock'
 import { rectPx } from '../../../sim/systems/desk'
 import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
+import type { Deal } from '../../../sim/systems/inbox/types'
 import { handsOnGame } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { StreamAlerts, useStreamAlerts } from '../../desk/Frame'
@@ -23,6 +24,7 @@ import { keyCap } from '../../KeyCap'
 import { keyedReply } from '../../say'
 import { act } from '../../store'
 import { DealLine } from '../inbox/DealLine'
+import { dealDone } from './dealDone'
 import { MailIcon } from '../inbox/MailIcon'
 import { waitingInvite } from './invite'
 import { InviteCard, InviteStrip, inviteShows } from './InviteCard'
@@ -176,21 +178,35 @@ const meterShown = (s: GameState): boolean => !s.guests.visit && (s.guests.meter
  * Whether any tag is on the frame's bottom edge: the windows on air along that edge then end above the tags, so a tag
  * lies over no footer, prompt or button (play-w3d: a sponsor's tag lay over the terminal's prompt footer).
  */
-export const edgeTagsShown = (s: GameState): boolean => s.inbox.deals.length > 0 || meterShown(s)
+export const edgeTagsShown = (s: GameState): boolean => s.inbox.deals.length > 0 || meterShown(s) || dealDone(s) !== null
 
-/** The tags on the frame's bottom edge: the mail's deals with their clocks, and the guest meter once it matters. */
+/**
+ * The tags on the frame's bottom edge: the mail's deals with their clocks, and the guest meter once it matters. An ad
+ * read being talked keeps its own tag out of the fold, whole, as the guest's email does (play3: "Read the ad" folded
+ * the row to "1 deal · Guest 31%", the read and its clock gone), and a deal just settled says so for a moment.
+ */
 function EdgeTags({ s }: { s: GameState }) {
   const g = s.guests
   const tags: ReactElement[] = []
-  for (const d of s.inbox.deals)
+  const reading = s.inbox.deals.find((d) => d.kind === 'adRead' && d.reading)
+  const others = s.inbox.deals.filter((d) => d !== reading)
+  for (const d of others)
     tags.push(
-      <span
-        key={`deal-${d.mail}`}
-        className={`sm-edge-tag deal ${d.kind}${d.kind === 'adRead' && d.reading ? ' reading' : ''}`}
-      >
+      <span key={`deal-${d.mail}`} className={`sm-edge-tag deal ${d.kind}`}>
         <DealLine s={s} deal={d} compact />
       </span>,
     )
+  const read = reading && (
+    <span key="read" className="sm-edge-tag deal adRead reading" data-edge-read>
+      <DealLine s={s} deal={reading} compact />
+    </span>
+  )
+  const settled = dealDone(s)
+  const done = settled && (
+    <span key="done" className={`sm-edge-tag done${settled.paid ? ' paid' : ' unpaid'}`} data-edge-done>
+      {settled.paid ? '✓' : '✕'} {settled.text}
+    </span>
+  )
   // The guest's email, folded from its card: in the meter's place, its own words never cut, never folded away.
   const invite = inviteShows(s)?.as === 'strip' ? <InviteStrip key="invite" s={s} /> : null
   if (!invite && meterShown(s)) {
@@ -212,12 +228,14 @@ function EdgeTags({ s }: { s: GameState }) {
       </span>,
     )
   }
-  const fold = useFold(`${s.desk.frame.w}|${tags.map((t) => t.key).join(',')}`)
-  if (tags.length === 0 && !invite) return null
+  const fold = useFold(`${s.desk.frame.w}|${read ? 'read,' : ''}${done ? 'done,' : ''}${tags.map((t) => t.key).join(',')}`)
+  if (tags.length === 0 && !invite && !read && !done) return null
   // One row (call.css): the windows on air along this edge end above one row only.
   return (
     <div className="sm-edge-tags" ref={fold.ref}>
-      {fold.folded ? <FoldTag s={s} open={fold.open} onClick={fold.toggle} /> : tags}
+      {read}
+      {done}
+      {tags.length > 0 && (fold.folded ? <FoldTag s={s} deals={others} open={fold.open} onClick={fold.toggle} /> : tags)}
       {invite}
       {fold.folded && fold.open && (
         <div className="sm-edge-tags-list" style={{ width: rectPx(s.desk.frame).width - 36 }} data-tags-list>
@@ -275,9 +293,8 @@ function useFold(key: string) {
  * The folded row: how many deals, the soonest clock among them, and the guest meter, as one tag that opens the list of
  * them. It glows while an ad read waits for its button, which is in the list.
  */
-function FoldTag({ s, open, onClick }: { s: GameState; open: boolean; onClick: () => void }) {
+function FoldTag({ s, deals, open, onClick }: { s: GameState; deals: Deal[]; open: boolean; onClick: () => void }) {
   const now = s.clock.sec
-  const deals = s.inbox.deals
   const clocks = deals.flatMap((d) =>
     d.kind === 'adRead' && !d.reading ? [d.due - now] : d.kind === 'onAir' && d.run === 0 ? [d.startBy - now] : [],
   )

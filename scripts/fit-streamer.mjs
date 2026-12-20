@@ -17,6 +17,9 @@ import { chromium } from 'playwright-core'
 
 const base = process.argv[2] ?? 'http://localhost:5421/'
 const SIZES = (process.argv[3] ?? '1280x720,1440x900,1920x1080').split(',').map((s) => s.split('x').map(Number))
+// FIT_SKIP=sizes leaves out the two longest walks (every pane kind at every size, the empty frame at every size), for a
+// quick look while building; a full run checks everything.
+const SKIP = new Set((process.env.FIT_SKIP ?? '').split(','))
 const URL_PART = `${base}?game=streamer&only=ui-live&fixture=lateRun&panes=all&seed=7`
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] })
 const problems = []
@@ -314,7 +317,7 @@ for (const [W, H] of SIZES) {
   await check('crowded: every pane at its smallest, prompts typed deep')
 
   // ---------- every pane kind at every size it may take, on air ----------
-  for (const [kind, [mw, mh]] of Object.entries(MIN)) {
+  for (const [kind, [mw, mh]] of SKIP.has('sizes') ? [] : Object.entries(MIN)) {
     for (let w = mw; w <= COLS; w++)
       for (let h = mh; h <= ROWS; h++) {
         await setDesk([0, 0, 12, 8], [{ tabs: [PANE_OF[kind]], rect: [0, 0, w, h] }])
@@ -323,7 +326,7 @@ for (const [W, H] of SIZES) {
   }
 
   // ---------- the empty frame at every size, on day 1 (it says the most then) ----------
-  for (let w = 4; w <= COLS; w++)
+  for (let w = 4; w <= (SKIP.has('sizes') ? 0 : COLS); w++)
     for (let h = 4; h <= ROWS; h++) {
       await setDesk([0, 0, w, h], [{ tabs: ['facecam'], rect: [w - 2, 0, 2, 2] }], 1)
       await settle()
@@ -343,7 +346,8 @@ for (const [W, H] of SIZES) {
     // Day 1's bar, a terminal asking: its key and as many of its words as fit, the build's name whole (verify-day1-w3h-r1).
     'day 1, a terminal asking': { viewers: 60, balance: 3_010, rate: { in: 14, out: 0 }, interest: 34, day: 1, sec: 120, waits: 'shown' },
     'chat leaving': { viewers: 8_000, balance: 0, rate: { in: 0, out: 0 }, interest: 0, deadSec: 3, day: 9, sec: 61, waits: 'shown' },
-    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 120, sec: 359, waits: 'room' },
+    // play3: on the fullest bar the chip went, Allow and all; the layouts step aside for it instead.
+    'the most of everything at once': { viewers: 374_999, balance: 9_999_999, rate: { in: 1999, out: 1998 }, credit: 999_999, interest: 0, deadSec: 1, silenceLoss: 99_999, day: 120, sec: 359, waits: 'shown' },
     // A long silence late in a run, with a guest's gifted credit: the fans figure must leave the project meter's stamp
     // count whole, not "✓…" (verify-silence-w3c-r1).
     'fans leaving late in a run, with gifted credit': { viewers: 88_400, balance: 31_250, rate: { in: 260, out: 900 }, credit: 15_000, interest: 30, silenceLoss: 10_640, day: 45, sec: 180 },
@@ -465,6 +469,67 @@ for (const [W, H] of SIZES) {
     const s = window.streamer.getState()
     s.inbox.deals = []
     s.guests.meter = 0
+  })
+
+  // ---------- nothing the player must act on hides behind a window ----------
+  // play3: "Read the ad" loaded its slogan into a Say box under the open inbox, and the strip folded the read away; an
+  // ask that came while the inbox lay over chat came and went unseen.
+  const OVER_CHAT = [[0, 0, 6, 8], [{ tabs: ['facecam'], rect: [4, 0, 2, 2] }, { tabs: ['term:1'], rect: [0, 4, 6, 4] }, { tabs: ['gacha'], rect: [6, 4, 3, 4] }, { tabs: ['chat'], rect: [9, 0, 3, 8] }, { tabs: ['inbox'], rect: [6, 1, 6, 7], focus: true }]]
+  await setDesk(...OVER_CHAT)
+  await page.evaluate((deal) => {
+    const s = window.streamer.getState()
+    Object.assign(s.clock, { day: 9, sec: 60 })
+    s.inbox.deals = [deal]
+    Object.assign(s.guests, { visit: null, meter: 60 })
+  }, DEALS[1])
+  await settle()
+  const go = await page.evaluate(() => {
+    const b = document.querySelector('.sm-edge-tags .sm-deal-go')?.getBoundingClientRect()
+    return b ? [b.left + b.width / 2, b.top + b.height / 2] : null
+  })
+  if (!go) problems.push({ at, state: 'read the ad', problem: "no Read the ad on the frame's edge" })
+  else {
+    await page.mouse.click(...go)
+    await settle()
+    for (const p of await page.evaluate(() => {
+      const out = []
+      const say = document.querySelector('[data-pane="chat"] [data-say]')
+      if (!say) return ['no Say box in chat']
+      const b = say.getBoundingClientRect()
+      const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+      if (hit?.closest('[data-pane]')?.dataset.pane !== 'chat') out.push(`the Say box is under ${hit?.closest('[data-pane]')?.dataset.pane ?? hit?.className}`)
+      if (!say.textContent.includes('JUICER')) out.push(`the Say box does not show the slogan: "${say.textContent.slice(0, 40)}"`)
+      const read = document.querySelector('[data-edge-read]')
+      if (!read) out.push("the frame's edge does not show the read")
+      else if (!/\d:\d\d/.test(read.querySelector('.left')?.textContent ?? '')) out.push("the read on the frame's edge shows no clock")
+      return out
+    }))
+      problems.push({ at, state: 'read the ad, the inbox over chat', problem: p })
+    await check('read the ad, the inbox over chat')
+  }
+  // An ask and a rainbow name in chat with the inbox over it: on the top bar with their keys.
+  await setDesk(...OVER_CHAT)
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    Object.assign(s.clock, { day: 9, sec: 60 })
+    s.inbox.deals = []
+    s.chat.asks = [{ id: 99001, kind: 'question', from: 'quietwaffle', hue: 2, text: 'what are you building', keywords: ['build'], replies: ['A game', 'Nothing', 'Ask later'], wrong: null, wants: null, betAt: 0, at: 50, until: 80, talk: 0, answer: 1, miss: 1 }]
+    s.chat.rainbow = { id: 99002, viewer: 'v', name: 'neonbagel', say: 'neon bagel', text: 'first time here', at: 50, until: 90, talk: 0 }
+  })
+  await settle()
+  for (const p of await page.evaluate(() => {
+    const out = []
+    const chip = (kind) => document.querySelector(`[data-cell="waits"] [data-wait="${kind}"]`)
+    if (!chip('chat')?.querySelector('kbd')) out.push('no chip with its key for the ask under the inbox')
+    if (!chip('rainbow')?.querySelector('kbd')) out.push('no chip with its key for the rainbow name under the inbox')
+    return out
+  }))
+    problems.push({ at, state: 'an ask and a rainbow name under the inbox', problem: p })
+  await check('an ask and a rainbow name under the inbox')
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    s.chat.asks = []
+    s.chat.rainbow = null
   })
 
   // ---------- private toasts, in each of the six places they go, and lower in a strip ----------

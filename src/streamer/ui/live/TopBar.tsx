@@ -1,6 +1,6 @@
 // The top bar (look.md section 9): 44 px of glass that nothing covers. Left to right: LIVE and the uptime, viewers,
-// interest with its 20 line and where it is heading, money and its rate, the build, the terminals waiting on you, the
-// minimized windows, the four layouts, the senses, and the clock.
+// interest with its 20 line and where it is heading, money and its rate, the build, the terminals waiting on you (and
+// chat's asks while its tray is out of sight), the minimized windows, the four layouts, the senses, and the clock.
 import { useEffect, useRef, useState } from 'react'
 import { WHY_TEXT } from '../../content/screens'
 import { AUDIENCE, floorOf, interestRate } from '../../sim/systems/audience'
@@ -20,7 +20,7 @@ import { toast } from '../toasts'
 import { MicBars } from './MicBars'
 import { SoundButton } from './SoundButton'
 import { FastChip, ProjectMeter } from './ProjectMeter'
-import { WaitingChips } from './Waiting'
+import { WaitingChips, anyWaits, useRoom } from './Waiting'
 import { NEAR_ZERO, WhyLine, useWhy } from './WhyLine'
 
 /** The line chat leaves at: below it the stream bleeds (economy.md), and the why line names Overlock. */
@@ -299,6 +299,11 @@ function Senses({ s }: { s: GameState }) {
 }
 
 export function TopBar({ s }: { s: GameState }) {
+  const nav = useRef<HTMLElement>(null)
+  const room = useRoom(nav)
+  // On a bar too full for the waiting chips' words, the minimized strip and the layouts step aside for them: their keys
+  // still work (Waiting.tsx useRoom).
+  const tight = room === 'tight' && anyWaits(s)
   return (
     <header className="sm-bar">
       <span className="sm-live-pill" data-cell="live">
@@ -314,9 +319,9 @@ export function TopBar({ s }: { s: GameState }) {
       <span className="sm-bar-sep" />
       <ProjectMeter s={s} />
       <span className="sm-bar-gap" />
-      <WaitingChips s={s} />
-      <Strip s={s} />
-      <Presets s={s} />
+      <WaitingChips s={s} room={room} nav={nav} />
+      {!tight && <Strip s={s} />}
+      {!tight && <Presets s={s} />}
       <span className="sm-bar-sep" />
       <Senses s={s} />
       <span className="sm-clock" data-cell="clock">
