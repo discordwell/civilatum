@@ -62,16 +62,23 @@ export function nextLine(r: TestResult, s: GameState): string | null {
   // A bug that holds the car for good keeps every goal out of reach until it is fixed.
   if (r.ended === 'held' || heldBy(s, cfg)) return T.fixFirst
   const ready = readyOf(s, open)
-  if (ready.length > 0) {
+  if (ready.length === 0) return notYet(s, open)
+  // A bug that showed and was not filed spoils its feature's stamp whether or not the goal was reached: it shows again
+  // next test (verify-playtest-w3k-r2: after a stand-still test on CAR GAME with "The car is the size of a building"
+  // on screen the report said "Touch the green pad to stamp Car.", and the pad stamps nothing while that bug shows).
+  const missed = r.missed.filter((b) => ready.includes(BUGS[b].feature))
+  const spoiled = ready.filter((f) => missed.some((b) => BUGS[b].feature === f))
+  const clean = ready.filter((f) => !spoiled.includes(f))
+  const toStamp = fill(T.toStamp, { how: howOf(cfg), features: names(clean) })
+  if (spoiled.length > 0) {
     // verify-playtest-w3k-r1: a new player's first report said "Car showed a bug, so no stamp." and not which bug, nor
     // that B files it.
     // Curly quotes: a bug's name may carry straight ones (Every trick is called "Kickflip").
-    const bugs = r.missed.filter((b) => ready.includes(BUGS[b].feature)).map((b) => `“${BUGS[b].name}”`)
-    if (r.goalReached && bugs.length > 0) return fill(T.showedBug, { features: names(ready), bugs: bugs.join(', ') })
-    if (r.goalReached) return fill(T.showed, { features: names(ready) })
-    return fill(T.toStamp, { how: howOf(cfg), features: names(ready) })
+    const bugs = missed.map((b) => `“${BUGS[b].name}”`).join(', ')
+    const line = fill(T.showedBug, { features: names(spoiled), bugs })
+    return r.goalReached || clean.length === 0 ? line : `${line} ${toStamp}`
   }
-  return notYet(s, open)
+  return r.goalReached ? fill(T.showed, { features: names(ready) }) : toStamp
 }
 
 /**

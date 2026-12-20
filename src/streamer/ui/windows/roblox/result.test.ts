@@ -128,6 +128,36 @@ describe('when it stamped nothing, the report says what would, or why nothing ca
     // verify-playtest-w3k-r1: it named neither the bug nor the key that files one.
     expect(nextLine(r, s)).toBe('Car showed a bug, so no stamp: “The horn never stops”. Press B when a bug shows to file it.')
   })
+
+  // verify-playtest-w3k-r2: a stand-still test and a quit at 3 s on CAR GAME, each with "The car is the size of a
+  // building" on screen, both said "Touch the green pad to stamp Car.": the pad stamps nothing while that bug shows.
+  it('the goal not reached and a bug of the feature showed, not reported: the bug and the key, not the goal', () => {
+    const huge = (x: GameState) => setBugs(x, ['hugeCar'], 'hidden')
+    const line =
+      'Car showed a bug, so no stamp: “The car is the size of a building”. Press B when a bug shows to file it.'
+    const still = filed(1, () => play(1, ['hugeCar'], 60, hold(NO_INPUT)), huge)
+    expect(still.r).toMatchObject({ ended: 'time', goalReached: false, missed: ['hugeCar'] })
+    expect(nextLine(still.r, still.s)).toBe(line)
+    const stopped = filed(1, () => {
+      const d = play(1, ['hugeCar'], 3, hold(NO_INPUT))
+      quit(d)
+      return d
+    }, huge)
+    expect(stopped.r).toMatchObject({ ended: 'quit', goalReached: false, missed: ['hugeCar'] })
+    expect(nextLine(stopped.r, stopped.s)).toBe(line)
+  })
+
+  it('a feature spoiled by a bug, others clean, the goal not reached: the bug for the one, the goal for the rest', () => {
+    const { s, r } = filed(3, () => play(3, ['hugeCar'], 10, hold(NO_INPUT)), (x) => {
+      setBugs(x, ['hugeCar'], 'hidden')
+      stamp(x, ['track', 'blockyWorld'])
+    })
+    expect(r).toMatchObject({ goalReached: false, missed: ['hugeCar'] })
+    expect(nextLine(r, s)).toBe(
+      'Car showed a bug, so no stamp: “The car is the size of a building”. Press B when a bug shows to file it. ' +
+        'Score 2,000 points to stamp Ramps and Air Tricks.',
+    )
+  })
 })
 
 /** A run built to `tier` and live, before any playtest. */
