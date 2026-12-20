@@ -65,7 +65,8 @@ export function nextLine(r: TestResult, s: GameState): string | null {
   if (ready.length > 0) {
     // verify-playtest-w3k-r1: a new player's first report said "Car showed a bug, so no stamp." and not which bug, nor
     // that B files it.
-    const bugs = r.missed.filter((b) => ready.includes(BUGS[b].feature)).map((b) => `"${BUGS[b].name}"`)
+    // Curly quotes: a bug's name may carry straight ones (Every trick is called "Kickflip").
+    const bugs = r.missed.filter((b) => ready.includes(BUGS[b].feature)).map((b) => `“${BUGS[b].name}”`)
     if (r.goalReached && bugs.length > 0) return fill(T.showedBug, { features: names(ready), bugs: bugs.join(', ') })
     if (r.goalReached) return fill(T.showed, { features: names(ready) })
     return fill(T.toStamp, { how: howOf(cfg), features: names(ready) })

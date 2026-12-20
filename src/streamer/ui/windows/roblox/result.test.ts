@@ -126,7 +126,7 @@ describe('when it stamped nothing, the report says what would, or why nothing ca
     expect(r.goalReached).toBe(true)
     expect(r.stamped).toEqual([])
     // verify-playtest-w3k-r1: it named neither the bug nor the key that files one.
-    expect(nextLine(r, s)).toBe('Car showed a bug, so no stamp: "The horn never stops". Press B when a bug shows to file it.')
+    expect(nextLine(r, s)).toBe('Car showed a bug, so no stamp: “The horn never stops”. Press B when a bug shows to file it.')
   })
 })
 
@@ -157,10 +157,10 @@ describe('before the drive, the window says the goal, its cap and what it stamps
   // verify-playtest-w3k-r1: Trail West promised its three stops over a filed stop card that holds the car at the first.
   it('a filed bug that holds the car before the goal: the goal, and that nothing stamps until it is fixed', () => {
     expect(goalLine(before(4, (x) => setBugs(x, ['stopEverySecond'], 'known')))).toBe(
-      'Make all 3 stops within 90 s. The filed bug "A stop card every second" holds the car, so nothing stamps until it is fixed.',
+      'Make all 3 stops within 90 s. The filed bug “A stop card every second” holds the car, so nothing stamps until it is fixed.',
     )
     expect(goalLine(before(6, (x) => setBugs(x, ['pauseSoftlock'], 'known')))).toBe(
-      'Reach the safe zone, 1,500 m, within 90 s. The filed bug "Pausing locks the game" holds the car, so nothing stamps until it is fixed.',
+      'Reach the safe zone, 1,500 m, within 90 s. The filed bug “Pausing locks the game” holds the car, so nothing stamps until it is fixed.',
     )
     // Hidden, it is not known to hold anything yet: the goal stands.
     expect(goalLine(before(4, (x) => setBugs(x, ['stopEverySecond'], 'hidden')))).toMatch(/^Make all 3 stops within 90 s to stamp /)
