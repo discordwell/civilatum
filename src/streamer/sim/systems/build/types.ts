@@ -54,6 +54,7 @@ export interface TestResult {
   distance: number // metres: from home on the highway, driven elsewhere
   falls: number // times the car fell off the map
   found: BugId[] // filed now: hidden until this playtest
+  missed: BugId[] // showed in it and not filed (B was not pressed in time): what kept a feature from its stamp
   stamped: FeatureId[]
   back: BugId[] // fixes that did not hold, seen again
   day: number

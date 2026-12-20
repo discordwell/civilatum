@@ -480,6 +480,7 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
     distance: r.distance,
     falls: r.stats.falls,
     found,
+    missed: showed.filter((x) => !x.found).map((x) => x.id),
     stamped,
     back,
     day: s.clock.day,

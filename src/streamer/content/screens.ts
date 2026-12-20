@@ -250,6 +250,7 @@ export const PLAYTEST_TEXT = {
     filed: '{n} bugs filed',
   },
   showed: '{features} showed a bug, so no stamp.',
+  showedBug: '{features} showed a bug, so no stamp: {bugs}. Press B when a bug shows to file it.',
   fixFirst: 'Fix the filed bugs, then test again.',
   building: 'Nothing to stamp yet: {feature} is {pct}% built.',
   allStamped: 'Every feature of {build} is stamped.',

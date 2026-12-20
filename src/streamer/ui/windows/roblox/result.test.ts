@@ -125,7 +125,8 @@ describe('when it stamped nothing, the report says what would, or why nothing ca
     const { s, r } = filed(1, () => play(1, ['hornStuck'], 60, botInput), (x) => setBugs(x, ['hornStuck'], 'hidden'))
     expect(r.goalReached).toBe(true)
     expect(r.stamped).toEqual([])
-    expect(nextLine(r, s)).toBe('Car showed a bug, so no stamp.')
+    // verify-playtest-w3k-r1: it named neither the bug nor the key that files one.
+    expect(nextLine(r, s)).toBe('Car showed a bug, so no stamp: "The horn never stops". Press B when a bug shows to file it.')
   })
 })
 
@@ -172,6 +173,10 @@ describe('before the drive, the window says the goal, its cap and what it stamps
     expect(goalLine(before(2))).toMatch(/^Drive one lap through the gates within 45 s to stamp /)
     expect(goalLine(before(3))).toMatch(/^Score 2,000 points within 60 s to stamp /)
     expect(goalLine(before(4))).toMatch(/^Make all 3 stops within 90 s to stamp /)
+    // verify-playtest-w3k-r1: "to stamp The Family and Supplies and Stops".
+    expect(goalLine(before(4, (x) => stamp(x, ['car', 'track', 'blockyWorld', 'ramps', 'tricks', 'longRoad'])))).toBe(
+      'Make all 3 stops within 90 s to stamp The Family plus Supplies and Stops.',
+    )
     expect(goalLine(before(6))).toMatch(/^Reach the safe zone, 1,500 m, within 90 s to stamp /)
     expect(goalLine(before(0))).toBeNull()
     expect(goalLine(before(1, (x) => stamp(x, ['car'])))).toBeNull()
@@ -204,7 +209,8 @@ describe('a playtest the stream ended under', () => {
     act(s, { type: 'clock/endStream' })
     const r = s.build.lastTest!
     expect(whyLine(r)).toBe('The stream ended 41 s into the test: it keeps what it had, as Esc would.')
-    const line = 'The stream ended during a playtest of Flip Lot: it kept what it had, as Esc would (Track and Checkpoints, Blocky World and 2 more stamped, 1 bug filed).'
+    // A name with its own "and" (Track and Checkpoints) is not joined by another.
+    const line = 'The stream ended during a playtest of Flip Lot: it kept what it had, as Esc would (Track and Checkpoints, Blocky World plus 2 more stamped, 1 bug filed).'
     expect(nightLine(s)).toBe(line)
     expect(happened(s)).toContain(line)
   })

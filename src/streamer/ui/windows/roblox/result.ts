@@ -17,11 +17,15 @@ const num = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+$
 /** Whole seconds of driving, as the countdown showed them. */
 const secs = (sec: number): number => Math.round(sec)
 
-/** "Car", "Car and Track", "Car, Track and 2 more". */
+/**
+ * "Car", "Car and Ramps", "Car, Ramps and 2 more"; "plus" where a name has its own "and" (verify-playtest-w3k-r1: "The
+ * Family and Supplies and Stops"): "The Family plus Supplies and Stops".
+ */
 function names(fs: readonly FeatureId[]): string {
   const n = fs.map((f) => FEATURES[f].name)
-  if (n.length <= 2) return n.join(' and ')
-  return `${n[0]}, ${n[1]} and ${n.length - 2} more`
+  const and = n.some((x) => x.includes(' and ')) ? ' plus ' : ' and '
+  if (n.length <= 2) return n.join(and)
+  return `${n[0]}, ${n[1]}${and}${n.length - 2} more`
 }
 
 /** Why the playtest ended, in one line. */
@@ -59,6 +63,10 @@ export function nextLine(r: TestResult, s: GameState): string | null {
   if (r.ended === 'held' || heldBy(s, cfg)) return T.fixFirst
   const ready = readyOf(s, open)
   if (ready.length > 0) {
+    // verify-playtest-w3k-r1: a new player's first report said "Car showed a bug, so no stamp." and not which bug, nor
+    // that B files it.
+    const bugs = r.missed.filter((b) => ready.includes(BUGS[b].feature)).map((b) => `"${BUGS[b].name}"`)
+    if (r.goalReached && bugs.length > 0) return fill(T.showedBug, { features: names(ready), bugs: bugs.join(', ') })
     if (r.goalReached) return fill(T.showed, { features: names(ready) })
     return fill(T.toStamp, { how: howOf(cfg), features: names(ready) })
   }
