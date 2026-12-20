@@ -1,33 +1,46 @@
 // Chat says a line that claims or asks something only while it holds (content/chat.ts LINE_NEEDS, chat/needs.ts).
 import { describe, expect, it } from 'vitest'
-import { ASKS, BURSTS, LINE_NEEDS, PLAYTEST_CHAT, SCENE_CHAT } from '../../../content/chat'
+import * as CONTENT from '../../../content/chat'
+import { ASKS, BURSTS, LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
 import { createGame, dispatch, step } from '../../core'
 import type { GameState } from '../../types'
 import { TICK_SEC } from '../../types'
-import { claudeWaits } from './needs'
+import { reachTier } from '../../testkit'
+import { ensureProject } from '../build'
+import { canSay, claudeWaits } from './needs'
 
 const WAITING = ["IT'S WAITING FOR U LOL", 'CLAUDE IS WAITING ON U'] // verbatim: chat.md, logs 12-09 03:18:51, 12-11 04:58:08
 
-/** Every line a pool, a burst or an ask can say, by where it is. */
-function everyLine(): Map<string, string[]> {
-  const out = new Map<string, string[]>()
-  const add = (where: string, text: string) => out.set(where, [...(out.get(where) ?? []), text])
-  for (const [scene, moods] of Object.entries({ ...SCENE_CHAT, ...PLAYTEST_CHAT }))
-    for (const [mood, lines] of Object.entries(moods)) for (const x of lines as readonly string[]) add(`${scene}.${mood}`, x)
-  for (const b of BURSTS) for (const x of b.tokens) add(`burst ${b.id}`, x)
-  for (const a of ASKS) add(`ask ${a.id}`, a.text)
+/**
+ * Every list of lines content/chat.ts holds, by where it is, but the bursts' tokens and the asks (a cue and an ask's
+ * want each choose among several).
+ */
+function everyPool(): Map<string, readonly string[]> {
+  const out = new Map<string, readonly string[]>()
+  const walk = (x: unknown, where: string): void => {
+    if (Array.isArray(x) && x.every((y) => typeof y === 'string')) out.set(where, x as readonly string[])
+    else if (Array.isArray(x)) x.forEach((y, i) => walk(y, `${where}[${i}]`))
+    else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) walk(v, `${where}.${k}`)
+  }
+  for (const [name, value] of Object.entries(CONTENT)) if (name !== 'BURSTS' && name !== 'ASKS') walk(value, name)
   return out
 }
 
-/** Day 2 live, money to spare, the code filling the stream, chat held bored (interest 40). */
-function boredAtTheCode(seed: number): GameState {
+/** Day 2 live with money to spare (day 1 streamed with nothing on). */
+function day2(seed: number): GameState {
   const s = createGame(seed)
   dispatch(s, { type: 'clock/goLive' })
   while (s.clock.phase === 'live') step(s, TICK_SEC)
   dispatch(s, { type: 'clock/nextDay' })
   dispatch(s, { type: 'clock/goLive' })
   s.money.balance = 1e6
+  return s
+}
+
+/** Day 2, the code filling the stream. */
+function boredAtTheCode(seed: number): GameState {
+  const s = day2(seed)
   dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
   dispatch(s, { type: 'desk/focus', pane: 'term:1' })
   return s
@@ -37,11 +50,11 @@ function boredAtTheCode(seed: number): GameState {
  * Play `sec` seconds with `hands` acting each tick; each line chat says, with whether Claude waited on the player as
  * chat drew it (chat runs before the agents in a tick, so it sees the state as it was before the tick).
  */
-function said(s: GameState, sec: number, hands: (s: GameState) => void): { text: string; waits: boolean }[] {
+function said(s: GameState, sec: number, hands: (s: GameState) => void, interest = 40): { text: string; waits: boolean }[] {
   const out: { text: string; waits: boolean }[] = []
   for (let i = 0; i < Math.round(sec / TICK_SEC) && s.clock.phase === 'live'; i++) {
     hands(s)
-    s.audience.interest = 40
+    s.audience.interest = interest
     const waits = claudeWaits(s)
     const last = s.chat.log.at(-1)?.id ?? -1
     step(s, TICK_SEC)
@@ -49,6 +62,20 @@ function said(s: GameState, sec: number, hands: (s: GameState) => void): { text:
   }
   return out
 }
+
+/** A ball a second by hand. */
+const spinning = (s: GameState): void => {
+  const last = s.gacha.machine.lastRelease
+  if (last === null || s.clock.sec - last >= 1) dispatch(s, { type: 'gacha/spin', count: 1 })
+}
+
+/** What chat said over 40 s at each of its moods (leaving, bored, fine, hyped) with `hands` at work. */
+function everyMood(s: GameState, hands: (s: GameState) => void): string[] {
+  return [15, 40, 60, 90].flatMap((at) => said(s, 40, hands, at).map((l) => l.text))
+}
+
+/** Lines in `texts` that need `need`. */
+const needing = (texts: string[], need: LineNeed): string[] => texts.filter((x) => LINE_NEEDS[x] === need)
 
 /** Keys that keep a job at work on terminal 1: a prompt typed and sent whenever none runs, every Allow card answered. */
 function working(s: GameState): void {
@@ -62,14 +89,18 @@ function working(s: GameState): void {
 }
 
 describe('what chat says needs to be true', () => {
-  it('names only lines that exist, and leaves every pool something to say whatever holds', () => {
-    const lines = everyLine()
-    const all = new Set([...lines.values()].flat())
-    for (const text of Object.keys(LINE_NEEDS)) expect(all.has(text), text).toBe(true)
-    for (const [where, pool] of lines) {
-      if (where.startsWith('ask ')) continue
-      expect(pool.filter((x) => !(x in LINE_NEEDS)).length, where).toBeGreaterThan(0)
-    }
+  it('names only lines that exist, and leaves every pool, cue and want something to say whatever holds', () => {
+    const pools = everyPool()
+    const said = new Set([...pools.values()].flat())
+    for (const b of BURSTS) b.tokens.forEach((x) => said.add(x))
+    for (const a of ASKS) said.add(a.text)
+    for (const text of Object.keys(LINE_NEEDS)) expect(said.has(text), text).toBe(true)
+    const free = (x: string): boolean => !Object.hasOwn(LINE_NEEDS, x)
+    for (const [where, pool] of pools) if (pool.length > 0) expect(pool.some(free), where).toBe(true)
+    for (const cue of new Set(BURSTS.flatMap((b) => b.cues)))
+      expect(BURSTS.some((b) => b.cues.includes(cue) && b.tokens.some(free)), `cue ${cue}`).toBe(true)
+    for (const want of new Set(ASKS.map((a) => a.wants ?? null)))
+      if (want !== 'bet') expect(ASKS.some((a) => (a.wants ?? null) === want && free(a.text)), `want ${want}`).toBe(true)
     for (const x of WAITING) expect(LINE_NEEDS[x]).toBe<LineNeed>('waits')
   })
 
@@ -105,5 +136,59 @@ describe('what chat says needs to be true', () => {
     for (let i = 0; i < 3000 && ask!.state !== 'asking'; i++) step(s, TICK_SEC)
     expect(ask!.state).toBe('asking')
     expect(claudeWaits(s)).toBe(true)
+  })
+
+  // play-first10 D8, play3-first: "MAX BET", "raise the bet", "bet more or leave", "why not bet bigger" at $20 with no
+  // bigger bet open; "SWARM IT" with no Swarm bought.
+  it('asks for a bigger bet only once one can be chosen', () => {
+    for (const seed of [1, 2]) {
+      const s = day2(seed)
+      dispatch(s, { type: 'desk/show', pane: 'gacha' })
+      expect(s.gacha.open, 'only the first bet is open on day 2').toBe(1)
+      expect(needing(everyMood(s, spinning), 'biggerBet'), `seed ${seed}`).toEqual([])
+      s.audience.fans = 60_000 // the second bet opens
+      const after = everyMood(s, spinning)
+      expect(s.gacha.open).toBe(2)
+      expect(needing(after, 'biggerBet').length, `seed ${seed}`).toBeGreaterThan(0)
+    }
+  })
+
+  it('asks to swarm only once the Swarm is bought', () => {
+    for (const seed of [1, 2]) {
+      const s = boredAtTheCode(seed)
+      expect(s.agents.cards).not.toContain('swarm')
+      expect(needing(everyMood(s, working), 'swarm'), `seed ${seed}`).toEqual([])
+      s.agents.cards.push('swarm')
+      expect(needing(everyMood(s, working), 'swarm').length, `seed ${seed}`).toBeGreaterThan(0)
+    }
+  })
+
+  it('asks for a ball only while the money pays one', () => {
+    for (const seed of [1, 2]) {
+      const s = day2(seed)
+      dispatch(s, { type: 'desk/show', pane: 'gacha' })
+      const broke = (x: GameState): void => {
+        x.money.balance = x.gacha.bet - 1 // what the stream earns goes as it comes
+        x.money.credit = 0
+      }
+      broke(s)
+      expect(canSay(s, 'SPIN')).toBe(false)
+      expect(needing(everyMood(s, broke), 'ball'), `seed ${seed}`).toEqual([])
+      s.money.balance = 1e6
+      expect(needing(everyMood(s, () => {}), 'ball').length, `seed ${seed}`).toBeGreaterThan(0)
+    }
+  })
+
+  it('asks to see the cars only once the build has one', () => {
+    for (const seed of [1, 2]) {
+      const s = day2(seed)
+      ensureProject(s) // the first work landed: the Roblox window shows the Baseplate
+      dispatch(s, { type: 'desk/show', pane: 'roblox' })
+      expect(s.build.tier).toBe(0)
+      expect(s.audience.share.roblox).toBeGreaterThan(0.5)
+      expect(needing(everyMood(s, () => {}), 'car'), `seed ${seed}`).toEqual([])
+      reachTier(s, 1)
+      expect(needing(everyMood(s, () => {}), 'car').length, `seed ${seed}`).toBeGreaterThan(0)
+    }
   })
 })

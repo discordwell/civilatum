@@ -4,6 +4,7 @@ import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
 import type { GameState } from '../../types'
 import { harnessOf, showingTurn, startCost, ticketFor } from '../agents/jobs'
+import { betsOpen } from '../gacha'
 import { canAfford } from '../money'
 
 /**
@@ -17,8 +18,15 @@ export function claudeWaits(s: GameState): boolean {
   })
 }
 
+/** A bet bigger than the one on the machine can be chosen (the fans opened it). */
+export const biggerBet = (s: GameState): boolean => betsOpen(s).some((b) => b > s.gacha.bet)
+
 const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   waits: claudeWaits,
+  biggerBet,
+  swarm: (s) => s.agents.cards.includes('swarm'),
+  ball: (s) => canAfford(s, s.gacha.bet, 'gacha'),
+  car: (s) => s.build.tier >= 1,
 }
 
 /** Whether chat can say `text` now. */

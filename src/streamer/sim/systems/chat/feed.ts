@@ -17,7 +17,7 @@ import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { SOURCES } from '../desk'
 import type { Source } from '../desk/types'
-import { sayable } from './needs'
+import { canSay, sayable } from './needs'
 import { CHAT } from './tuning'
 import type { Badge, ChatAlert, ChatLine, ChatMessage, ChatState, Paint } from './types'
 
@@ -184,10 +184,15 @@ function feedLine(s: GameState): void {
 
 // ---------- bursts and reactions ----------
 
-/** Chat bursts on a cue: one of the bursts written for it (BURSTS). */
+/**
+ * Chat bursts on a cue: one of the bursts written for it (BURSTS) that has a token chat can say now, with only those
+ * tokens (needs.ts: no SWARM IT before the Swarm is bought).
+ */
 export function startWave(s: GameState, cue: BurstCue, scale = 1): void {
-  const options = BURSTS.filter((b) => b.cues.includes(cue))
-  if (options.length > 0) wave(s, pick(s, options), scale)
+  const options = BURSTS.filter((b) => b.cues.includes(cue) && b.tokens.some((x) => canSay(s, x)))
+  if (options.length === 0) return
+  const b = pick(s, options)
+  wave(s, { tokens: sayable(s, b.tokens), repeat: b.repeat }, scale)
 }
 
 /** Many chatters post one of a burst's tokens within a few seconds; a bigger chat makes a bigger wave. */
@@ -199,7 +204,7 @@ export function wave(s: GameState, b: Pick<Burst, 'tokens' | 'repeat'>, scale = 
   if (c.waves.length > 4) c.waves.shift()
 }
 
-/** Chat answers something: `n` lines from `lines`, each after a moment. */
+/** Chat answers something: `n` lines from `lines` (those it can say now), each after a moment. */
 export function echo(
   s: GameState,
   lines: readonly string[],
@@ -209,9 +214,10 @@ export function echo(
   vars: Vars = {},
 ): void {
   const c = s.chat
-  for (let i = 0; i < n && lines.length > 0; i++) {
+  const pool = sayable(s, lines)
+  for (let i = 0; i < n && pool.length > 0; i++) {
     const at = s.clock.sec + randRange(s, CHAT.echoDelay[0], CHAT.echoDelay[1])
-    c.echoes.push({ at, text: fill(s, pick(s, lines), vars), from, paint })
+    c.echoes.push({ at, text: fill(s, pick(s, pool), vars), from, paint })
   }
   if (c.echoes.length > 60) c.echoes.splice(0, c.echoes.length - 60)
 }

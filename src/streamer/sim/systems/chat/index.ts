@@ -41,6 +41,7 @@ import { windowOf } from '../desk'
 import type { PaneId, Source } from '../desk/types'
 import { earn } from '../money'
 import { SENSES } from '../senses'
+import { biggerBet, canSay } from './needs'
 import { alertLine, buildOf, chatter, echo, fill, hueOf, notice, say, startWave, tickFeed } from './feed'
 import { answersAsk, matchWords, namesViewer } from './match'
 import { tickSilence } from './silence'
@@ -230,7 +231,8 @@ function demandWant(s: GameState): Want | null {
   const sh = s.audience.share
   if (sh.empty >= 0.5) return 'anything'
   const main = mainSource(s)
-  if (main === 'gacha' && s.audience.inputs.gacha.bet < 3 && chance(s, 0.25)) return 'bet'
+  // A bigger bet only where one can be chosen (needs.ts), asked after the dice are drawn as they always were.
+  if (main === 'gacha' && s.audience.inputs.gacha.bet < 3 && chance(s, 0.25) && biggerBet(s)) return 'bet'
   let best: Want | null = null
   let bestValue = sourceValue(s, main) * CHAT.demandEdge
   for (const [want, w] of Object.entries(WANT_SOURCE) as [Want, { src: Source; pane: PaneId }][]) {
@@ -253,9 +255,10 @@ function newAsk(s: GameState): void {
   const about = ABOUT[mainSource(s)] ?? 'any'
   const spending = s.money.rate.out > s.money.rate.in || s.audience.inputs.gacha.bet >= 2
   const fits = (d: AskDef): boolean =>
-    want
+    canSay(s, d.text) &&
+    (want
       ? d.kind === 'demand' && WANT_OF[d.wants ?? 'anything'] === want
-      : d.kind === 'question' && (d.about === about || d.about === 'any' || (spending && d.about === 'money'))
+      : d.kind === 'question' && (d.about === about || d.about === 'any' || (spending && d.about === 'money')))
   let options = ASKS.filter((d) => fits(d) && !c.asksSeen.includes(d.id))
   if (options.length === 0) options = ASKS.filter(fits)
   if (options.length === 0) return

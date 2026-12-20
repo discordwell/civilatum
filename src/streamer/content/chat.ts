@@ -267,8 +267,12 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * What a line needs to be true: the state the sim must be in for chat to say it (sim/systems/chat/needs.ts).
  * - waits: Claude waits on the player: a job stopped at an Allow card or a wrong turn, or a terminal idle with nothing
  *   running and the money to start a job.
+ * - biggerBet: a bet bigger than the one on the machine can be chosen.
+ * - swarm: the Swarm card is bought.
+ * - ball: the money pays a ball at the machine's bet.
+ * - car: the build has a car (CAR GAME and up).
  */
-export type LineNeed = 'waits'
+export type LineNeed = 'waits' | 'biggerBet' | 'swarm' | 'ball' | 'car'
 
 /**
  * Lines chat says only while what they claim or ask holds, keyed by the line's exact text wherever it appears (the
@@ -279,6 +283,35 @@ export type LineNeed = 'waits'
 export const LINE_NEEDS: Readonly<Record<string, LineNeed>> = {
   "IT'S WAITING FOR U LOL": 'waits',
   'CLAUDE IS WAITING ON U': 'waits',
+  // Chat demands only what the player can do (play-first10 D8, play3-first: "MAX BET", "raise the bet" and "SWARM IT"
+  // from day 1, with no bigger bet open and no Swarm bought). A demand for what is not bought yet is not made.
+  'BIG BET': 'biggerBet',
+  '@xqc BIG BET': 'biggerBet',
+  'MAX BET': 'biggerBet',
+  'why not bet bigger': 'biggerBet',
+  'raise the bet': 'biggerBet',
+  'bet more or leave': 'biggerBet',
+  'small bets Aware': 'biggerBet',
+  '@xqc raise it': 'biggerBet',
+  'SWARM IT': 'swarm',
+  '@xqc SWARM IT': 'swarm',
+  'JARVIS SWARM IT': 'swarm',
+  'FASTER SWARM IT': 'swarm',
+  'swarm every prompt': 'swarm',
+  'FASTER ZERG IT': 'swarm',
+  'ZERG IT': 'swarm',
+  'FASTER SPAWN SWARMS INSIDE THE SWARMS': 'swarm',
+  SPIN: 'ball',
+  '@xqc SPIN': 'ball',
+  'SPIN IT': 'ball',
+  'spin it FASTER': 'ball',
+  'he forgot to spin': 'ball',
+  'one more': 'ball',
+  '@xqc one more': 'ball',
+  'one more spin trust': 'ball',
+  'play gacha while it cooks': 'ball',
+  'SHOW THE CARS': 'car',
+  'show us driving': 'car',
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
