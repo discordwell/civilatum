@@ -47,7 +47,7 @@ function lives(profile: BotProfile, days: number, seed = 1): { mail: MailLife[];
 }
 
 /** The last stream day a mail may be answered on: its own, or the next when it came in the stream's last minute. */
-const lastDay = (m: MailLife): number => (m.at > CLOCK.liveSec - INBOX.lateSec ? m.day + 1 : m.day)
+const dueDay = (m: MailLife): number => (m.at > CLOCK.liveSec - INBOX.lateSec ? m.day + 1 : m.day)
 
 describe("the owner's intent: every email answered within a day", () => {
   it('no mail outlives its day: answered or lapsed by the end of its stream day, or the next for a late one', () => {
@@ -57,7 +57,7 @@ describe("the owner's intent: every email answered within a day", () => {
     for (const m of mail) {
       if (m.day >= s.clock.day && m.how === null) continue // still in its time on the last day played
       expect(m.how, `${m.def} from day ${m.day}`).toBe('lapsed')
-      expect(m.closedDay!, m.def).toBeLessThanOrEqual(lastDay(m))
+      expect(m.closedDay!, m.def).toBeLessThanOrEqual(dueDay(m))
       const own = MAIL_BY_ID[m.def]!.dueSec
       if (own !== undefined) expect(m.closedSec, m.def).toBeLessThanOrEqual(Math.max(0, m.at) + own + 0.2)
     }
@@ -72,7 +72,7 @@ describe("the owner's intent: every email answered within a day", () => {
     expect(lapsedByDay).toEqual([0, 0, 0])
     for (const m of mail.filter((x) => x.how !== null)) {
       expect(m.how, m.def).toBe('answered')
-      expect(m.closedDay!, m.def).toBeLessThanOrEqual(lastDay(m))
+      expect(m.closedDay!, m.def).toBeLessThanOrEqual(dueDay(m))
     }
   })
 })

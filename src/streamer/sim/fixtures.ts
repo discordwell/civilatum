@@ -13,7 +13,7 @@ import { TOTAL_POINTS, buildTo, setBugs, stamp } from './systems/build'
 import type { GameState } from './types'
 import { TICK_SEC } from './types'
 
-export const FIXTURES = ['fresh', 'bench', 'midRun', 'lateRun', 'summary', 'won', 'lost', 'floored', 'agents', 'playtest'] as const
+export const FIXTURES = ['fresh', 'bench', 'midRun', 'lateRun', 'summary', 'won', 'floored', 'agents', 'playtest'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 
 /** The expert, leaving whatever layout the fixture gave it. */
@@ -153,8 +153,6 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       step(s, TICK_SEC)
       return s
     }
-    // 'lost' is the old name of 'floored', kept until the sweep after wave 3i: nothing loses a run since 2026-12-19.
-    case 'lost':
     case 'floored':
       return flooredBench(seed)
     case 'agents':
