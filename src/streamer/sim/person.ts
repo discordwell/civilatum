@@ -97,6 +97,13 @@ export const PERSON = {
   /** A prompt waits 3 to 7 s after the last one, and for chat's interest at 30 or more (hands.mjs: 25 to 40). */
   promptGapSec: [3, 7] as const,
   promptMinInterest: 30,
+  /**
+   * A playtest waits for chat's interest at 50 or more, and for the first `mailOpenSec` of a stream: a drive takes the
+   * hands for a minute and a half and costs 20 to 50 interest (the hand's), so a person starts one on a warm stream, not
+   * a cold open. Without it the person drove its first minute away on a new build and the stream died (seed 4201,
+   * three terminals from day 2: day 4 dead at 97 s, interest 14).
+   */
+  playMinInterest: 50,
   /** Seconds between looks at what is on stream: broke goes to Overlock, a guest's call puts the code up (bot.ts's 5). */
   lookSec: 5,
   /**
@@ -249,6 +256,18 @@ export function makePerson(plan: PersonPlan): PersonState {
 /** A new stream: the clock starts again at 0, the hands start empty, and what it saw yesterday is gone. */
 export function resetPerson(p: PersonState, plan: PersonPlan): void {
   Object.assign(p, makePerson(plan))
+}
+
+/**
+ * Fast mode for the day, set on the bench (live it is a click the hands would have to find time for): on when the
+ * money in hand carries yesterday's tokens at fast mode's price, off when it does not. Only a style that wants it.
+ */
+export function personBench(s: GameState, style: CodeStyle): Action[] {
+  if (!style.fast) return []
+  const y = s.money.yesterday
+  const tokens = y ? y.spent.tokens + y.creditUsed : 0
+  const on = y !== null && s.money.balance + s.money.credit >= AGENTS.fastCost * tokens
+  return on === s.agents.fast ? [] : [{ type: 'agents/fast', on }]
 }
 
 /** The terminals it keeps open on `day`. */
@@ -511,7 +530,8 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
     // A playtest: to the Roblox window (on stream), Enter, and the drive to its end. Not on a guest's call it spends
     // coding (the hand's guest days: the code filling the frame, prompt after prompt).
     const coding = plan.codeOnCall && onCall(s)
-    if (code.playtest && !coding && !s.build.playtest && wantsPlaytest(s, bot.coder, code.playGap ?? 20)) {
+    const warm = now >= PERSON.mailOpenSec && s.audience.interest >= PERSON.playMinInterest
+    if (code.playtest && warm && !coding && !s.build.playtest && wantsPlaytest(s, bot.coder, code.playGap ?? 20)) {
       return { kind: 'playtest', steps: [{ sec: PERSON.pressSec, acts: [{ type: 'build/playtest' }], pane: 'roblox' }], thought: false, eyes: false, drive: { waited: 0 } }
     }
   }

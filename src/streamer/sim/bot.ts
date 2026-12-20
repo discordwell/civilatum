@@ -23,7 +23,7 @@ import { autoSpins, betsOpen } from './systems/gacha'
 import { incomeRate } from './systems/money'
 import { SLOT_TABLE } from '../gacha/engine'
 import { CLOCK } from './systems/clock'
-import { PERSON, PERSON_CODE, PERSON_PLAN, makePerson, personActions, resetPerson, terminalsOn } from './person'
+import { PERSON, PERSON_CODE, PERSON_PLAN, makePerson, personActions, personBench, resetPerson, terminalsOn } from './person'
 import type { PersonPlan, PersonState } from './person'
 import type { Action, GameState } from './types'
 import { TICK_SEC } from './types'
@@ -144,6 +144,15 @@ export const SHOPS = {
   weak: { keepSec: 0, wants: ['swarm', 'workers8', 'harness2', 'climbing', 'workers16', 'chestRig'] },
   /** The hand's purchases in play3-season, in its order: the Planner, Claude Auto-Spin, the Climbing Harness, the Tester. */
   person: { keepSec: 20, wants: ['planner', 'autoSpin', 'climbing', 'tester'] },
+  /**
+   * A person's best (build-person-w3m item 4): what makes each prompt do more, first. The Swarm and the Climbing Harness
+   * (more points a prompt, and more income, for the hands stay on the stream), the Chest Rig and the Conductor as soon as
+   * the build opens them (its terminals prompt themselves: the hands' limit falls from about 40% of the stream to 16%),
+   * then Claude Auto-Spin. The worker cap comes late: bought on day 2 or 3, before the Conductor opened, it spent the
+   * money and the runs went broke (seeds 270575650, 4201, 4202: published the same days, 8 to 9, but on $44k-$54k a
+   * day against $72k-$84k, with money holding the build 15-20% of the seconds and Overlock on stream).
+   */
+  personBest: { keepSec: 20, wants: ['swarm', 'climbing', 'chestRig', 'conductor', 'autoSpin', 'harness2', 'caching', 'workers8', 'racing', 'workers16'] },
 } satisfies Record<string, ShopPolicy>
 
 /**
@@ -259,6 +268,14 @@ export const PROFILES = {
    * answers asks and names by selecting or pointing (a click) and talking. Its hands no longer type Say lines or T.
    */
   personMic: { name: 'personMic', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], overlock: 'ordinary', mail: 'answer', code: PERSON_CODE, shop: SHOPS.person, person: PERSON_PLAN },
+  /**
+   * The person's take-off (build-person-w3m item 6): personMic's hands, microphone and camera, the pro's Overlock hand,
+   * and the levers that helped a person in item 4: the Swarm and the straps first, the Conductor as soon as it opens,
+   * four terminals from day 2 (one on day 1, as personMic), fast mode on any day the money in hand carries yesterday's
+   * tokens at its price (person.ts personBench), and its biggest swarm when the money carries it. Its home stays Gacha
+   * Gamblor: with Overlock as home, every prompt took the keys off the match and the run never published.
+   */
+  personBest: { name: 'personBest', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], overlock: 'pro', mail: 'answer', code: { ...PERSON_CODE, conduct: true, big: true, fast: true, thrift: CARRY_SEC }, shop: SHOPS.personBest, person: { ...PERSON_PLAN, terminals: [[1, 1], [2, 4]] } },
 } satisfies Record<string, BotProfile>
 
 /** The keys player's stream on Overlock, as the play-test's hands played it: no asks, no shout-outs, no code or shop. */
@@ -542,7 +559,10 @@ export function botActions(s: GameState, bot: Bot): Action[] {
   const code = bot.profile.code
   const plan = bot.profile.person
   const benchStyle = code && plan ? { ...code, terminals: terminalsOn(plan, s.clock.day) } : code
-  if (s.clock.phase === 'bench') return [...layout(s, bot), ...(benchStyle ? benchCode(s, benchStyle) : [])]
+  if (s.clock.phase === 'bench') {
+    const person = plan && benchStyle ? personBench(s, benchStyle) : []
+    return [...layout(s, bot), ...(benchStyle ? benchCode(s, benchStyle) : []), ...person]
+  }
   if (s.clock.phase !== 'live') return []
   if (bot.person) return personActions(s, bot)
   const first = [...layout(s, bot), ...hands(s, bot)]
