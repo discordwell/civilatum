@@ -15,7 +15,10 @@ export { IDLE_SEC }
  * (sim/systems/overlock/hand.ts) span about 5 to 29 kills a minute (the pro hand, the fastest the loop of looking and
  * acting allows with the facecam over the frame's corner), Overlock's scripted players read the state and kill 20 to
  * 52. A person's round-over card states the round's kills a minute (killsAMinute): once the owner's own round gives
- * his number, this is the one line that moves the game to him (build-aim-w3k: the climb with it at 15 and 30).
+ * his number, this is the one line that moves the game to him (build-aim-w3k: the climb with it at 15 and 30). A
+ * person's play reads by it at once. The season bots weigh Overlock by each hand's mean perf, OVERLOCK_PERF in
+ * sim/bot.ts, measured at this constant: when it moves, run scripts/balance/overlock-aim.ts and put the hands' line it
+ * prints there (hands.test.ts fails until then).
  * (user, 2026-12-19) "why? explain how this happened through game mechanics; this indicates that something is
  * probably untuned. I mean we could have issues where the scripted players are either like perfect aimbots or really,
  * really, really bad"
