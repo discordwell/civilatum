@@ -460,14 +460,17 @@
 }
 /* The playtest's clock (Hud.tsx TestClock), on every build: centred over the sky between the build's readout (--lane)
    and the cam corner, and on Last Exit under the mirror's label. It is the window's clock, not the build's, so it
-   wears the window's own plate, the same on every build. */
+   wears the window's own plate, the same on every build. A window too small to have that lane (at 4x3 cells, 371 px,
+   the cam corner alone is 228) gives it 10em right of the readout, over the cam corner's sky: there the lane came to
+   nothing, and the clock and its goal and held words stood in a 30 px column over the picture (verify-playtest-w3k-r1). */
 .bv-left {
+  --room: max(calc(100% - var(--cam-w) - 8px - var(--lane)), min(10em, calc(100% - var(--lane) - 8px)));
   position: absolute;
-  left: calc((var(--lane) + 100% - var(--cam-w) - 8px) / 2);
+  left: calc(var(--lane) + var(--room) / 2);
   top: 2.5%;
   transform: translateX(-50%);
   box-sizing: border-box;
-  max-width: calc(100% - var(--cam-w) - 8px - var(--lane));
+  max-width: var(--room);
   display: flex;
   align-items: baseline;
   gap: 0.3em;
@@ -513,9 +516,9 @@
 }
 .bv-lastExitBeta .bv-left,
 .bv-lastExit .bv-left {
-  left: calc(var(--mx) + var(--mw) / 2);
+  --room: max(var(--mw), min(10em, calc(100% - var(--mx) - 8px)));
+  left: calc(var(--mx) + var(--room) / 2);
   top: calc(16% + 1.8em);
-  max-width: var(--mw);
 }
 /* Trail West's route card is wider than the other readouts. */
 .bv-trailWest {
