@@ -15,7 +15,7 @@ const fill = (t: string, v: Record<string, string | number>): string =>
 /** What the way back says, and the key that takes it. */
 export interface WayBack {
   lead: string // what happened: the fans that left or came back, the money gone; empty when the climb says it all
-  climb: string | null // "12,000 of 31,973 fans back.": while the channel is under the critical audience
+  climb: string | null // "Fans: 12,000 of 31,973.": while the channel is under the critical audience
   climbWhy: string // what the critical audience is, for the climb's title
   way: string // "The way back: Overlock is free."
   key: string // Alt 3
@@ -77,5 +77,5 @@ export function benchBack(s: GameState): WayBack | null {
   return leads.length || climbing(fans) ? way(leads.join(' '), fans) : null
 }
 
-/** The whole line as text: "… 12,000 of 31,973 fans back. The way back: Overlock is free. Alt 3 puts it on stream." */
+/** The whole line as text: "… Fans: 12,000 of 31,973. The way back: Overlock is free. Alt 3 puts it on stream." */
 export const wayBackLine = (w: WayBack): string => [w.lead, w.climb, w.way, w.key, w.then].filter(Boolean).join(' ')

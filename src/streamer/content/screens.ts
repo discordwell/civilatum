@@ -378,7 +378,8 @@ export const WAY_BACK_TEXT = {
   broke: 'The money is gone: tokens and balls wait for chat to pay.', // the bench of a broke channel
   // How far the climb has come, wherever the way back is named (play3: from 20,000 fans to the critical audience the
   // bench went silent, and nothing said how far). The critical audience is money criticalFans(), read from the sim.
-  climb: '{fans} of {critical} fans back.',
+  // No "back": the floored bench said "2,000 of 31,973 fans back" with none come back (verify-desk-w3k-r1).
+  climb: 'Fans: {fans} of {critical}.',
   climbWhy: 'At {critical} fans a stream pays for code again: the critical audience.', // the climb's title
   came: '{fans} fans came back today.', // the night of a climbing day: the day's close less its open
   cameNone: 'No fans came back today.',

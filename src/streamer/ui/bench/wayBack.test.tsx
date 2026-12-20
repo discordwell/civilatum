@@ -42,7 +42,7 @@ function deadDay(): GameState {
 const KEY = altCap(3)
 
 /** How far the climb has come, as the night and the bench say it, against the sim's critical audience. */
-const climb = (fans: number): string => `${fmtInt(fans)} of ${fmtInt(criticalFans())} fans back. `
+const climb = (fans: number): string => `Fans: ${fmtInt(fans)} of ${fmtInt(criticalFans())}. `
 /** The climb when the channel is under the critical audience, else nothing. */
 const climbIf = (fans: number): string => (fans < criticalFans() ? climb(fans) : '')
 
@@ -146,6 +146,16 @@ describe('the way back on a bench that needs it', () => {
     }
     s.audience.fans = Math.ceil(critical) + 1
     expect(benchBack(s)).toBeNull()
+  })
+
+  // verify-desk-w3k-r1: the floored bench said "2,000 of 31,973 fans back" when no fan had come back yet.
+  it('a floored channel is told its fans against the critical audience, not that they came back', () => {
+    const s = bench()
+    s.audience.fans = 2_000
+    s.money.balance = 0
+    const line = wayBackLine(benchBack(s)!)
+    expect(line).toContain(`Fans: 2,000 of ${fmtInt(criticalFans())}.`)
+    expect(line).not.toMatch(/fans back/)
   })
 })
 
