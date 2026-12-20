@@ -22,7 +22,8 @@ interface Taken {
 }
 
 // fix-screens-w3i-r3: seeds 1-16. Since the money has to carry the lever's desk all day (levers.ts needOf), seeds
-// 1-12 name a lever on 11 benches, each the second terminal on day 3: the pool stays at 12 benches or more.
+// 1-12 name a lever on 11 benches, each the second terminal on day 3: the pool stays at 12 benches or more. 11 on
+// the merge of comeback and playtest (build-playtest-w3k, d5b7706: the careful bot's playtests end sooner).
 const SEEDS = Array.from({ length: 16 }, (_, i) => i + 1)
 const BENCHES = [3, 4, 5] // the bench of this day, after its stream days
 
@@ -57,7 +58,7 @@ describe('the lever the bench names, taken', () => {
   }, 600_000)
 
   it('brings the forecast sooner than the same day without it, on every seed', () => {
-    expect(taken.length).toBeGreaterThanOrEqual(12)
+    expect(taken.length).toBeGreaterThanOrEqual(11)
     for (const t of taken) expect(t.taken, `${t.where}, ${JSON.stringify(t)}`).toBeLessThan(t.not)
   })
 
