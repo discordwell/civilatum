@@ -162,6 +162,18 @@
   -webkit-mask-image: linear-gradient(transparent, #000 24px);
   mask-image: linear-gradient(transparent, #000 24px);
 }
+/* The log's lines in block flow, hung from the log's foot, so they can wrap around the facecam's float
+   (body.tsx useUnderCam): each line and the welcome a box of its own that keeps beside the float, not under it. */
+.tm-lines {
+  flex: none;
+}
+.tm-log-cam {
+  display: none;
+}
+.tm-lines > .tm-l,
+.tm-welcome {
+  display: flow-root;
+}
 .tm-l {
   flex: none;
   overflow-wrap: anywhere;

@@ -323,12 +323,17 @@ for (const [W, H] of SIZES) {
         const mid = body.x + body.width / 2
         if (meets(cam, { x: mid - body.width * fit.GACHA_DROP, y: body.y, width: 2 * body.width * fit.GACHA_DROP, height: body.height })) out.push("the facecam hides Gacha Gamblor's drop")
       }
-      if (kind === 'terminal')
+      if (kind === 'terminal') {
         for (const l of document.querySelectorAll(`[data-window="${under.id}"] .tm-l`)) {
           const b = board(l.getBoundingClientRect())
           const log = board(l.closest('.tm-log').getBoundingClientRect())
           if (b.y >= log.y - 0.5 && meets(b, cam)) out.push(`the facecam hides a log line: "${l.textContent.slice(0, 30)}"`)
         }
+        // verify-desk-w3k-r1: the log started under the cam across its whole width, the room beside the cam empty. It
+        // flows around the cam now (terminal body.tsx useUnderCam).
+        const log = board(document.querySelector(`[data-window="${under.id}"] .tm-log`).getBoundingClientRect())
+        if (log.width > cam.width + 120 && log.y >= cam.y + cam.height - 1) out.push('the log starts under the facecam, the room beside it empty')
+      }
       return out
     })
   const CAM_STATES = [

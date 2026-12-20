@@ -244,24 +244,67 @@ function Welcome({ s, t }: { s: GameState; t: Terminal }) {
 /** Before paint in the page; a server render (the tests) has no layout, and no warning. */
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
+/** Room kept between the facecam and the log's words, in px. */
+const CAM_GAP = 4
+
 /**
- * The log starts under the facecam where the cam lies over it (play3: a full-frame terminal's log lines ran under the
- * cam), so no line is hidden: the log box's top, as laid out, against the cam's bottom in the body's pixels.
+ * The log flows around the facecam where the cam lies over it, so no line is hidden (play3: a full-frame terminal's
+ * log lines ran under the cam) and the room beside the cam is used (verify-desk-w3k-r1: the log started under the cam
+ * across its whole width, and a full-frame terminal's top left stood empty): a float the cam's height on the cam's
+ * side, from its edge to the log's, where the cam lies in the log as laid out. The log hangs from its foot, so where
+ * its top lies turns on how its lines wrap beside the float: a few passes settle it, one read when nothing moved. It
+ * runs on each draw and again as the log's box changes size, as it does while a window glides to its new cells.
  */
 function useUnderCam(cover: Cover | null) {
-  const box = useRef<HTMLDivElement>(null)
   const log = useRef<HTMLDivElement>(null)
-  useBeforePaint(() => {
-    const b = box.current
+  const lines = useRef<HTMLDivElement>(null)
+  const cam = useRef<HTMLElement>(null)
+  const under = useRef(cover)
+  const [fit] = useState(() => () => {
+    const cover = under.current
     const l = log.current
-    const root = b?.closest<HTMLElement>('.sm-term')
-    if (!b || !l || !root) return
-    const k = root.getBoundingClientRect().height / (root.offsetHeight || 1) || 1
-    const top = (b.getBoundingClientRect().top - root.getBoundingClientRect().top) / k
-    const inset = cover ? Math.max(0, Math.ceil(cover.y + cover.h + 2 - top)) : 0
-    l.style.top = inset > 0 ? `${inset}px` : ''
+    const inner = lines.current
+    const f = cam.current
+    const root = l?.closest<HTMLElement>('.sm-term')
+    if (!l || !inner || !f || !root) return
+    if (!cover) {
+      f.style.display = ''
+      delete f.dataset.at
+      return
+    }
+    const R = root.getBoundingClientRect()
+    const k = R.height / (root.offsetHeight || 1) || 1
+    const L = l.getBoundingClientRect()
+    const pad = getComputedStyle(l)
+    const left = (L.left - R.left) / k + parseFloat(pad.paddingLeft)
+    const right = (L.left - R.left) / k + l.clientWidth - parseFloat(pad.paddingRight)
+    const foot = (L.top - R.top) / k + l.clientHeight - parseFloat(pad.paddingBottom) // the lines hang from here
+    const camTop = cover.y - CAM_GAP
+    const camFoot = Math.min(foot, cover.y + cover.h + CAM_GAP)
+    const onRight = cover.x + cover.w / 2 > (left + right) / 2
+    const width = Math.ceil(onRight ? right - cover.x + CAM_GAP : cover.x + cover.w + CAM_GAP - left)
+    for (let pass = 0; pass < 4; pass++) {
+      const top = foot - inner.offsetHeight
+      const y0 = Math.max(0, camTop - top)
+      const y1 = camFoot - top
+      const want = width > 0 && y1 > y0 ? `${onRight ? 'right' : 'left'} ${width} ${Math.floor(y0)} ${Math.ceil(y1 - y0)}` : ''
+      if (want === (f.dataset.at ?? '')) break
+      f.dataset.at = want
+      const [side, w, m, h] = want.split(' ')
+      Object.assign(f.style, want ? { display: 'block', cssFloat: side, width: `${w}px`, marginTop: `${m}px`, height: `${h}px` } : { display: '' })
+    }
   })
-  return { box, log }
+  useBeforePaint(() => {
+    under.current = cover
+    fit()
+  })
+  useEffect(() => {
+    if (!log.current || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(fit)
+    watch.observe(log.current)
+    return () => watch.disconnect()
+  }, [fit])
+  return { log, lines, cam }
 }
 
 function Log(p: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | null; cover: Cover | null }) {
@@ -270,22 +313,25 @@ function Log(p: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | 
   const held = heldText(s, t, state)
   const refs = useUnderCam(p.cover)
   return (
-    <div className={`tm-log-box${held ? ' held' : ''}`} ref={refs.box}>
+    <div className={`tm-log-box${held ? ' held' : ''}`}>
       {/* A wrong turn, a permission prompt and a moment's flash end the log, in its flow, so the log's last lines move
           up over them rather than under them (play3: a wrong turn's card, and a red $0.00, lay over the log's lines). */}
       <div className="tm-log" data-nofit ref={refs.log}>
-        {t.lines.length === 0 && <Welcome s={s} t={t} />}
-        {t.lines.map((l, i) => (
-          <LogLine key={i} l={l} />
-        ))}
-        {flash && (
-          <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
-            <b>{flash.head}</b>
-            {flash.line && <span>{flash.line}</span>}
-          </div>
-        )}
-        {state === 'steer' && <TurnCard t={t} />}
-        {state === 'ask' && <AskCard t={t} busy={busy} />}
+        <div className="tm-lines" ref={refs.lines}>
+          <i className="tm-log-cam" ref={refs.cam} aria-hidden />
+          {t.lines.length === 0 && <Welcome s={s} t={t} />}
+          {t.lines.map((l, i) => (
+            <LogLine key={i} l={l} />
+          ))}
+          {flash && (
+            <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
+              <b>{flash.head}</b>
+              {flash.line && <span>{flash.line}</span>}
+            </div>
+          )}
+          {state === 'steer' && <TurnCard t={t} />}
+          {state === 'ask' && <AskCard t={t} busy={busy} />}
+        </div>
       </div>
       {held && <span className={`tm-held ${state}`}>{held}</span>}
     </div>
