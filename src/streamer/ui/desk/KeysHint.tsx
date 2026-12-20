@@ -107,6 +107,20 @@ const subscribe = (l: () => void): (() => void) => {
 const DONE_MS = 2600
 
 /**
+ * How long the card floats beside the frame, in stream seconds, once something is on air: then it goes for the day
+ * (play3: it floated in the gap between the windows all day for a player who never put code beside a game). It comes
+ * back on a later run's day 1 until the lesson is done or closed.
+ */
+export const FLOAT_SEC = 60
+let floating: { day: number; seed: number; from: number } | null = null
+
+/** The floating card's time is up: it has floated FLOAT_SEC this stream. */
+function floatedOut(s: GameState): boolean {
+  if (!floating || floating.day !== s.clock.day || floating.seed !== s.seed) floating = { day: s.clock.day, seed: s.seed, from: s.clock.sec }
+  return s.clock.sec - floating.from > FLOAT_SEC
+}
+
+/**
  * The lesson's card. `inFrame`: drawn by the empty frame under its words, in the flow; otherwise it floats at
  * hintSpot(). Exactly one of the two draws it (hintInFrame).
  */
@@ -123,7 +137,7 @@ export function KeysHint({ s, inFrame = false }: { s: GameState; inFrame?: boole
   if (!shows) return null
   if (inFrame !== hintInFrame(s)) return null
   const at = inFrame ? null : hintSpot(s)
-  if (!inFrame && !at) return null
+  if (!inFrame && (!at || floatedOut(s))) return null
   return (
     <aside
       className={`sm-hint${at?.side ? ` ${at.side}` : ''}${inFrame ? ' in-frame' : ''}${done ? ' done' : ''}`}

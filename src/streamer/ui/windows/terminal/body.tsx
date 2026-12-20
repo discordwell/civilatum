@@ -3,7 +3,7 @@
 // The log scrolls in the mono face with the player's own words in it. The prompt line shows xQc's suggested prompt
 // with what the player has typed over it, after the spell chip. A wrong turn, a permission prompt and the funny moments
 // take the log's space in big type, so they read from across the desk. Everything the player does here is an action.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FEATURES } from '../../../builds'
 import { WRONG_TURNS } from '../../../content/coding'
@@ -26,6 +26,8 @@ import { Icon } from '../../icons'
 import { usePaneKeys } from '../../keys'
 import { PROJECT } from '../../panes'
 import { act, getState, useGame } from '../../store'
+import { camCover } from '../camCover'
+import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { FLASH_SEC, flashOf, installAgentsEvents, refusalOf } from './events'
 import { useTypingMode } from './typing'
@@ -239,26 +241,99 @@ function Welcome({ s, t }: { s: GameState; t: Terminal }) {
   )
 }
 
-function Log({ s, t, state, busy }: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | null }) {
+/** Before paint in the page; a server render (the tests) has no layout, and no warning. */
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+/** Room kept between the facecam and the log's words, in px. */
+const CAM_GAP = 4
+
+/**
+ * The log flows around the facecam where the cam lies over it, so no line is hidden (play3: a full-frame terminal's
+ * log lines ran under the cam) and the room beside the cam is used (verify-desk-w3k-r1: the log started under the cam
+ * across its whole width, and a full-frame terminal's top left stood empty): a float the cam's height on the cam's
+ * side, from its edge to the log's, where the cam lies in the log as laid out. The log hangs from its foot, so where
+ * its top lies turns on how its lines wrap beside the float: a few passes settle it, one read when nothing moved. It
+ * runs on each draw and again as the log's box changes size, as it does while a window glides to its new cells.
+ */
+function useUnderCam(cover: Cover | null) {
+  const log = useRef<HTMLDivElement>(null)
+  const lines = useRef<HTMLDivElement>(null)
+  const cam = useRef<HTMLElement>(null)
+  const under = useRef(cover)
+  const [fit] = useState(() => () => {
+    const cover = under.current
+    const l = log.current
+    const inner = lines.current
+    const f = cam.current
+    const root = l?.closest<HTMLElement>('.sm-term')
+    if (!l || !inner || !f || !root) return
+    if (!cover) {
+      f.style.display = ''
+      delete f.dataset.at
+      return
+    }
+    const R = root.getBoundingClientRect()
+    const k = R.height / (root.offsetHeight || 1) || 1
+    const L = l.getBoundingClientRect()
+    const pad = getComputedStyle(l)
+    const left = (L.left - R.left) / k + parseFloat(pad.paddingLeft)
+    const right = (L.left - R.left) / k + l.clientWidth - parseFloat(pad.paddingRight)
+    const foot = (L.top - R.top) / k + l.clientHeight - parseFloat(pad.paddingBottom) // the lines hang from here
+    const camTop = cover.y - CAM_GAP
+    const camFoot = Math.min(foot, cover.y + cover.h + CAM_GAP)
+    const onRight = cover.x + cover.w / 2 > (left + right) / 2
+    const width = Math.ceil(onRight ? right - cover.x + CAM_GAP : cover.x + cover.w + CAM_GAP - left)
+    for (let pass = 0; pass < 4; pass++) {
+      const top = foot - inner.offsetHeight
+      const y0 = Math.max(0, camTop - top)
+      const y1 = camFoot - top
+      const want = width > 0 && y1 > y0 ? `${onRight ? 'right' : 'left'} ${width} ${Math.floor(y0)} ${Math.ceil(y1 - y0)}` : ''
+      if (want === (f.dataset.at ?? '')) break
+      f.dataset.at = want
+      const [side, w, m, h] = want.split(' ')
+      Object.assign(f.style, want ? { display: 'block', cssFloat: side, width: `${w}px`, marginTop: `${m}px`, height: `${h}px` } : { display: '' })
+    }
+  })
+  useBeforePaint(() => {
+    under.current = cover
+    fit()
+  })
+  useEffect(() => {
+    if (!log.current || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(fit)
+    watch.observe(log.current)
+    return () => watch.disconnect()
+  }, [fit])
+  return { log, lines, cam }
+}
+
+function Log(p: { s: GameState; t: Terminal; state: TermState; busy: BusyNote | null; cover: Cover | null }) {
+  const { s, t, state, busy } = p
   const flash = flashOf(s, t.id)
   const held = heldText(s, t, state)
+  const refs = useUnderCam(p.cover)
   return (
     <div className={`tm-log-box${held ? ' held' : ''}`}>
-      <div className="tm-log" data-nofit>
-        {t.lines.length === 0 && <Welcome s={s} t={t} />}
-        {t.lines.map((l, i) => (
-          <LogLine key={i} l={l} />
-        ))}
-      </div>
-      {state === 'steer' && <TurnCard t={t} />}
-      {state === 'ask' && <AskCard t={t} busy={busy} />}
-      {held && <span className={`tm-held ${state}`}>{held}</span>}
-      {flash && (
-        <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
-          <b>{flash.head}</b>
-          {flash.line && <span>{flash.line}</span>}
+      {/* A wrong turn, a permission prompt and a moment's flash end the log, in its flow, so the log's last lines move
+          up over them rather than under them (play3: a wrong turn's card, and a red $0.00, lay over the log's lines). */}
+      <div className="tm-log" data-nofit ref={refs.log}>
+        <div className="tm-lines" ref={refs.lines}>
+          <i className="tm-log-cam" ref={refs.cam} aria-hidden />
+          {t.lines.length === 0 && <Welcome s={s} t={t} />}
+          {t.lines.map((l, i) => (
+            <LogLine key={i} l={l} />
+          ))}
+          {flash && (
+            <div key={flash.id} className={`tm-flash ${flash.tone}`} style={{ animationDuration: `${FLASH_SEC}s` }}>
+              <b>{flash.head}</b>
+              {flash.line && <span>{flash.line}</span>}
+            </div>
+          )}
+          {state === 'steer' && <TurnCard t={t} />}
+          {state === 'ask' && <AskCard t={t} busy={busy} />}
         </div>
-      )}
+      </div>
+      {held && <span className={`tm-held ${state}`}>{held}</span>}
     </div>
   )
 }
@@ -491,7 +566,7 @@ export default function TerminalBody({ pane, cells, onAir, focused }: BodyProps)
     >
       <Header s={s} t={t} state={state} />
       {/* In a compact terminal that asks, the card says it in short: the band's row would leave the card no room. */}
-      <Log s={s} t={t} state={state} busy={compact ? busy : null} />
+      <Log s={s} t={t} state={state} busy={compact ? busy : null} cover={camCover(s, pane)} />
       {busy && !(compact && state === 'ask') && <BusyBand note={busy} state={state} />}
       <Prompt
         s={s}

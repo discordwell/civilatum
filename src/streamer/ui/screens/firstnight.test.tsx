@@ -77,7 +77,7 @@ describe('day 1 and its pace', () => {
             said.wanting++
             expect(left, `${where}: as played, a new player can run a second terminal`).not.toBeNull()
             expect(bench, where).toMatch(/It needs \$[\d,]+ in hand so the money lasts the day: \$[\d,]+ short\./)
-            expect(bench, where).toMatch(/Chat earns it: the last stream made \$[\d,]+\./)
+            expect(bench, where).toMatch(/Chat earns it: the last stream earned \$[\d,]+\./)
           } else said.sooner++
         }
     expect(said.sooner).toBeGreaterThan(0)

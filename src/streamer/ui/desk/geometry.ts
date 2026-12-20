@@ -6,6 +6,7 @@ import { COLS, ROWS, onAir, rectPx } from '../../sim/systems/desk'
 import type { DeskAction, DeskState, DeskWindow, OnAir, PaneId, Rect, Zone } from '../../sim/systems/desk/types'
 import { GRID_PX } from '../../sim/systems/desk/tuning'
 import type { GameState } from '../../sim/types'
+import { fitCam } from './camFit'
 
 export interface Box {
   x: number
@@ -96,6 +97,21 @@ const FACE_GAP = 4
 export const TERM_HEAD_PX = 28
 
 /**
+ * How far the windows on air along the frame's bottom edge end above it, in stage px: the edge's tags and the guest's
+ * call strip lie there, measured as drawn. Desk sets it each time it draws, before its windows, so the facecam fits the
+ * play of the window under it as that window is drawn (verify-desk-w3k-r1: the cam moved to the bottom of a full-frame
+ * Overlock lay over its health, which sat 31 px higher than its cells said, above the edge's tags).
+ */
+let edgeLift = 0
+export function setEdgeLift(px: number): void {
+  edgeLift = px
+}
+
+/** How far window `w` ends above its cells' bottom: the edge's lift for a window on air along the frame's bottom. */
+export const liftOf = (d: DeskState, w: DeskWindow, air: OnAir = onAir(d)): number =>
+  w.rect.r + w.rect.h === d.frame.r + d.frame.h && (air.panes[w.active] ?? 0) > 0 ? edgeLift : 0
+
+/**
  * Where the facecam is drawn, in stage pixels: its cells, less the strip along its top where the title bar of a window
  * under it lies, so that bar shows whole and takes its clicks (play-w3d: the face covered Gacha Gamblor's title bar and
  * logo, and a click on that bar hit the face). Its cells, and so what is on air, stay the sim's. Filling the frame
@@ -123,7 +139,8 @@ export function faceBox(d: DeskState): Box | null {
   // (verify-tidyui-w3f) Over a terminal it starts under the terminal's header row too, and keeps its height, its
   // bottom moving down into the log, unless that would pass the terminal's foot.
   const height = b.y + b.height - top
-  return { ...b, y: top + head, height: Math.min(height, floor - top - head) }
+  // (play3) Then as big as it can be while it leaves the play of the window under it clear (camFit).
+  return fitCam(d, face, { ...b, y: top + head, height: Math.min(height, floor - top - head) }, (w) => liftOf(d, w))
 }
 
 /** The overlay column's inset from the frame's edges. */

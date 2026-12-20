@@ -262,8 +262,48 @@ export const WAIT_TEXT = {
   ask: 'Allow? 1 or 2',
   steer: 'Wrong turn {left}s',
   question: 'asks what next',
-  short: { ask: 'Allow?', steer: 'Steer', question: 'Asks' }, // on a bar with room for a key and one word
+  // On a bar with room for a key and one word. A wrong turn keeps its seconds (play3: they went with the chip). A
+  // question is "Next?", not "Asks", beside chat's Ask (verify-desk-w3k-r1: "Alt 4 Asks" sat beside "Alt 1 Ask").
+  short: { ask: 'Allow?', steer: 'Steer {left}s', question: 'Next?' },
   title: '{name} waits for you. {key} goes there.',
+  // Chat's tray under another window, or chat minimized (play3: an ask came and went under the open inbox): on the
+  // bar, an ask with chat's key, and a rainbow name with the shout-out's.
+  chatAsk: 'Chat asks',
+  chatAskShort: 'Ask',
+  chatAskTitle: 'An ask waits in chat. {key} goes there, then 1, 2 or 3 answers.',
+  rainbow: 'Shout out {name}',
+  rainbowShort: 'Shout',
+  // The key fills the Say box; Enter says it (verify-desk-w3k-r1: the title said the key shouted them out).
+  rainbowTitle: '{name} is new in chat. {key} puts a shout-out in the Say box, then ↵ says it.',
+} as const
+
+/** An ad read on the frame's edge while it is talked: whose, then how to talk it and its clock. */
+export const READ_TEXT = {
+  reading: '{sponsor} ad:',
+  aloud: 'say it or ',
+} as const
+
+/**
+ * Mail's own words beside the sim's (content/mail.ts is the mail's). A guest's invite asks before one Backspace says Not
+ * now (play3: one Backspace lost the visit), and the toast says who was turned down. A sponsor's timed deal the day
+ * cannot hold says so before Accept, and no "within N s" promises more than the stream has left today.
+ */
+export const MAIL_TEXT = {
+  declineAsk: '⌫ again says Not now to {name}.',
+  declined: 'You said Not now to {name}',
+  short: 'Needs {need} on stream; {left} left today.',
+  byEnd: 'within {left} s, when the stream ends',
+  held: '{n} new ↑', // mail that came while the arrows moved through the list, waiting above it
+  heldTitle: 'New mail waits above the list so no row moves under the arrows. Click, or ↑ from the top, shows it.',
+} as const
+
+/**
+ * The Say box while a line is typed and not sent: chat hears nothing of it until Enter (play3: the box read "Talking"
+ * beside the needle's "Nobody is talking"). The mouth says the line is not said yet, the key says what sends it.
+ */
+export const SAY_TEXT = {
+  unsaid: 'Unsaid',
+  enter: '↵ say it',
 } as const
 
 // ---------- the levers (ui/bench/levers.ts): a line at each control, and the advice under the pace ----------
@@ -312,7 +352,7 @@ export const LEVER_TEXT = {
   // 10 careful and average new players can afford no lever on day 2, and that is their first advice).
   sooner: 'Cheapest way to publish sooner:',
   wanting: 'Cheapest way to publish sooner, once you can pay for it:',
-  short: 'It needs {need} in hand so the money lasts the day: {missing} short. Chat earns it: the last stream made {earned}.',
+  short: 'It needs {need} in hand so the money lasts the day: {missing} short. Chat earns it: the last stream earned {earned}.',
   // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
   regular: 'Fast is on: in Regular a point costs {point}×, so the same money builds more.',
   maxed: 'No lever left brings it sooner. Keep a prompt in every terminal.',
@@ -329,13 +369,20 @@ export const LEVER_TEXT = {
  */
 export const WAY_BACK_TEXT = {
   fans: '{fans} fans left today.', // the night: the day's fans, open less close
-  kept: 'Nothing else was lost: your money and the build stay.',
+  // Shorter by four words since the climb's distance joined the night (its 45-word budget, screens.render.test).
+  kept: 'Your money and the build stay.',
   way: 'The way back: Overlock is free.',
   key: '{key} puts it on stream.',
   dead: '{fans} fans left with chat yesterday, and nothing else.', // the bench after a dead stream
   deadNone: 'Chat left yesterday. It cost nothing else.',
   broke: 'The money is gone: tokens and balls wait for chat to pay.', // the bench of a broke channel
-  down: 'Fans are down to {fans}, from {start}.', // the bench of a channel under half its first fans
+  // How far the climb has come, wherever the way back is named (play3: from 20,000 fans to the critical audience the
+  // bench went silent, and nothing said how far). The critical audience is money criticalFans(), read from the sim.
+  // No "back": the floored bench said "2,000 of 31,973 fans back" with none come back (verify-desk-w3k-r1).
+  climb: 'Fans: {fans} of {critical}.',
+  climbWhy: 'At {critical} fans a stream pays for code again: the critical audience.', // the climb's title
+  came: '{fans} fans came back today.', // the night of a climbing day: the day's close less its open
+  cameNone: 'No fans came back today.',
 } as const
 
 /** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */
@@ -348,9 +395,11 @@ export type TurnWhen =
   | 'silent'
   | 'bigSpend'
   | 'bestDay'
+  | 'betterDay'
   | 'ended'
   | 'brokeDown'
   | 'quiet'
+  | 'quietIdle'
 
 export const TURN_LINES: Record<TurnWhen, string> = {
   died: 'The agents kept working through it. Nobody was watching.',
@@ -360,11 +409,14 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   tierUp: '{build} came out. Chat said GOTY. Chat says that a lot.',
   silent: 'Chat asked if you were okay. {fans} fans left without an answer.', // (user, 2026-12-15) silence costs fans
   bigSpend: '{spent} on tokens. The guys were very busy. Some of them were working.',
-  bestDay: 'Best day yet: {peak} at the peak.',
+  bestDay: 'Best day yet: {peak} at the peak.', // the channel at its biggest: no close ever had more fans
+  // play3: "Best day yet" on a channel climbing back, which had once been far bigger.
+  betterDay: 'Up on yesterday: {peak} at the peak.',
   ended: 'You ended it early. Chat assumes you rage quit. Chat is right.',
   // verify-day1 nit (build-screens-w3i): a broke day that lost fans read "A normal day".
   brokeDown: 'No money, no tokens. Fans drifted off. Overlock is still free.',
   quiet: 'A normal day. Chat came, chat stayed, the guys cooked.',
+  quietIdle: 'A quiet day. Chat came, chat stayed. No agent ran.', // play3: "the guys cooked" on a day none ran
 }
 
 /** The clip of the day's caption by the moment's kind (audience moments carry these kinds). Others read "Moment". */

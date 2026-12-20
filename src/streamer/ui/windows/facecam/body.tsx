@@ -65,7 +65,8 @@ export default function FacecamBody({ cells }: BodyProps) {
           </span>
         )}
         {called !== null ? (
-          <span className="sm-face-says" data-callout>
+          // Two lines at most in a small cam, its tail cut there on purpose (facecam.css).
+          <span className="sm-face-says" data-callout data-nofit>
             {called}
           </span>
         ) : (

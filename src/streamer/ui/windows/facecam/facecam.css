@@ -3,6 +3,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  container: cam / size;
   background: radial-gradient(90% 80% at 50% 30%, #2d5157, #102429 70%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
@@ -134,10 +135,62 @@
   margin: 12px 14px 0 auto;
   font-size: var(--t-36);
 }
+/* A cam drawn small (camFit narrows it beside a game's play, or keeps it short): the bubble keeps to two short lines
+   across the top of the picture, over the hair and never the eyes (verify-desk-w3k-r1: at 104x156 beside Gacha Gamblor's drop "ONE MORE
+   BALL. ONE MORE" took four lines and hid the face), and the keys' hint gives the band to the bubble while it speaks. */
+@container cam (max-width: 180px) or (max-height: 120px) {
+  .sm-face-top {
+    left: 4px;
+    right: 4px;
+    top: 4px;
+    flex-wrap: nowrap;
+  }
+  .sm-face-top:has(.sm-face-says, .sm-face-dots) .sm-face-hint {
+    display: none;
+  }
+  .sm-face-says {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 0 0 0 auto;
+    /* The bubble's padding as a white border: a third line would show in padding, which the clamp does not clip. */
+    padding: 0;
+    border: solid #fff;
+    border-width: 2px 6px 3px;
+    border-radius: 9px 9px 9px 3px;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+  .sm-face-dots {
+    margin: 0 0 0 auto;
+    padding: 1px 6px 4px;
+    font-size: 12px;
+  }
+}
+/* A cam shrunk short (over a playtest it keeps to the sky): one line. */
+@container cam (max-height: 90px) {
+  .sm-face-says {
+    -webkit-line-clamp: 1;
+  }
+}
 /* The facecam part page draws each face in a sample of its window body. */
 .sm-face-sample {
   position: relative;
   margin: 0;
   overflow: hidden;
   border-radius: var(--sm-r-window);
+}
+/* Drawn small over a game's play (desk/camFit.ts, Win's .small and .tiny): the mood's word goes before it would lie
+   under the mic's bars, and the face keeps the room. The face itself shows the mood. */
+.sm-win.cam.small .sm-face-tag {
+  left: 5px;
+  bottom: 5px;
+}
+.sm-win.cam.small .sm-face-meter {
+  right: 5px;
+  bottom: 5px;
+}
+.sm-win.cam.tiny .sm-face-tag {
+  display: none;
 }
