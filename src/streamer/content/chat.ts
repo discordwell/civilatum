@@ -273,8 +273,10 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - car: the build has a car (CAR GAME and up).
  * - publish: the Publish key works now (10,000 points and every feature stamped), or the game is out.
  * - left: no game on stream is paused while the hands make a short trip (audience pausedGame): the game is left.
+ * - fast: fast mode is on.
+ * - gachaDown: Gacha Gamblor holds less of the stream than chat's "PUT THE GACHA UP" asks for (CHAT.demandShare).
  */
-export type LineNeed = 'waits' | 'biggerBet' | 'swarm' | 'ball' | 'car' | 'publish' | 'left'
+export type LineNeed = 'waits' | 'biggerBet' | 'swarm' | 'ball' | 'car' | 'publish' | 'left' | 'fast' | 'gachaDown'
 
 /**
  * Lines chat says only while what they claim or ask holds, keyed by the line's exact text wherever it appears (the
@@ -331,8 +333,20 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   'drop a ball buddy': 'ball',
   'press it yourself': 'ball',
   '@xqc click it yourself': 'ball',
+  // A donation's message read aloud asks the same (fix-busy-w3l-r2, the class of verify-busy-w3l-r2's big bet).
+  'one more spin. trust me.': 'ball',
+  'this is my lunch money. spin.': 'ball',
+  'jackpot or bust. no pressure.': 'ball',
   'SHOW THE CARS': 'car',
   'show us driving': 'car',
+  // At the Baseplate there are no wheels to fix (fix-busy-w3l-r2).
+  'I work in QA. I see the wheels. I feel the wheels. fix the wheels.': 'car',
+  // Regression (verify-busy-w3l-r2): "turn off fast mode" was read aloud while fast mode was off, the default (41-1,336
+  // times in four natural runs of a profile). Chat's real line on fast mode going on asks the same.
+  'turn off fast mode. love, your accountant': 'fast',
+  'DISABLE FAST MODE XQC': 'fast',
+  // Regression (verify-busy-w3l-r2): "put the gacha back up" was read aloud beside the machine on air.
+  'put the gacha back up, I am begging': 'gachaDown',
   // Regression (verify-busy-w3l-r1): at Last Exit 1.0 with 10,000 points and features still unstamped, chat said
   // "PUBLISH", "SHIP IT", "just publish it" and "publish or im out" 72-97 times a stream while the Publish key refused
   // with "N features still need a clean playtest"; a natural run sits there for a day (keys, seeds 3701-3702).
@@ -3379,9 +3393,10 @@ export const DONATIONS: readonly Donation[] = [
   },
   { id: 'eatGit', size: 'small', about: 'code', tts: 'what is a git and can I eat it', chat: ['LOL', 'Nerd'] },
   {
+    // About the code, where chat's own "PUT THE GACHA UP" is asked: on a gacha stream it is never said (LINE_NEEDS).
     id: 'gachaBack',
     size: 'small',
-    about: 'gacha',
+    about: 'code',
     tts: 'put the gacha back up, I am begging',
     chat: ['hesRight dono', 'GAMBA'],
   },

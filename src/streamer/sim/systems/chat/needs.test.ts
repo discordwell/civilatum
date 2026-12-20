@@ -83,11 +83,12 @@ function everyMood(s: GameState, hands: (s: GameState) => void): string[] {
   return [15, 40, 60, 90].flatMap((at) => said(s, 40, hands, at).map((l) => l.text))
 }
 
-/** The messages read aloud with `n` donations of `amount` dollars, a tick apart. */
-function readAloud(s: GameState, amount: number, n = 40): string[] {
+/** The messages read aloud with `n` donations of `amount` dollars, a tick apart, `hands` acting before each. */
+function readAloud(s: GameState, amount: number, n = 40, hands: (s: GameState) => void = () => {}): string[] {
   const out: string[] = []
   for (let i = 0; i < n; i++) {
     const last = s.chat.log.at(-1)?.id ?? -1
+    hands(s)
     earn(s, amount, 'donations')
     step(s, TICK_SEC)
     for (const l of s.chat.log) if (l.id > last && l.kind === 'alert' && l.alert === 'donation') out.push(l.message)
@@ -217,6 +218,56 @@ describe('what chat says needs to be true', () => {
       expect(s.gacha.open).toBe(2)
       expect(readAloud(s, 300).filter((x) => bigBet.test(x)).length, `seed ${seed}`).toBeGreaterThan(0)
     }
+  })
+
+  // verify-busy-w3l-r2: "turn off fast mode. love, your accountant" read aloud with fast mode off, the default (41-1,336
+  // times in four natural runs of a profile), and "put the gacha back up, I am begging" beside the machine on air. The
+  // spin and wheel demands are the same class, found reading every donation (fix-busy-w3l-r2).
+  it('reads no donation that demands what the player cannot do', () => {
+    const broke = (x: GameState): void => {
+      x.money.balance = 0 // a $5 donation pays no $20 ball
+      x.money.credit = 0
+    }
+    const cases: { demand: RegExp; amount: number; cannot: (s: GameState) => void; can: (s: GameState) => void }[] = [
+      {
+        demand: /^turn off fast mode/,
+        amount: 50,
+        cannot: (s) => dispatch(s, { type: 'desk/show', pane: 'overlock' }), // fast mode off, as a run starts
+        can: (s) => dispatch(s, { type: 'agents/fast', on: true }),
+      },
+      {
+        demand: /^put the gacha back up/,
+        amount: 10,
+        cannot: (s) => dispatch(s, { type: 'desk/show', pane: 'gacha' }),
+        can: (s) => dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' }), // the code fills the stream
+      },
+      {
+        demand: /\bspin\b|^jackpot or bust/,
+        amount: 5,
+        cannot: (s) => dispatch(s, { type: 'desk/show', pane: 'gacha' }),
+        can: (s) => void (s.money.balance = 1e6),
+      },
+      {
+        demand: /fix the wheels/,
+        amount: 50,
+        cannot: (s) => {
+          ensureProject(s) // the Baseplate: no car, no wheels
+          dispatch(s, { type: 'desk/show', pane: 'roblox' })
+        },
+        can: (s) => reachTier(s, 1),
+      },
+    ]
+    for (const c of cases)
+      for (const seed of [1, 2]) {
+        const s = day2(seed)
+        c.cannot(s)
+        const hands = c.amount === 5 ? broke : () => {}
+        const read = readAloud(s, c.amount, 120, hands)
+        expect(read.length, `${c.demand} seed ${seed}: every donation read aloud`).toBe(120)
+        expect(read.filter((x) => c.demand.test(x)), `${c.demand} seed ${seed}`).toEqual([])
+        c.can(s)
+        expect(readAloud(s, c.amount, 120).filter((x) => c.demand.test(x)).length, `${c.demand} seed ${seed}`).toBeGreaterThan(0)
+      }
   })
 
   it('asks to swarm only once the Swarm is bought', () => {

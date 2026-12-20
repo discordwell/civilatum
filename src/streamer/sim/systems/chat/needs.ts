@@ -11,6 +11,7 @@ import { pausedGame } from '../audience'
 import { publishable } from '../build'
 import { betsOpen } from '../gacha'
 import { canAfford } from '../money'
+import { CHAT } from './tuning'
 
 /**
  * Claude waits on the player: a job stopped at an Allow card or at a wrong turn to steer, or a terminal with nothing
@@ -37,6 +38,8 @@ const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   car: (s) => s.build.tier >= 1,
   publish: (s) => s.build.published || publishable(s),
   left: (s) => !(['gacha', 'overlock'] as const).some((g) => s.audience.share[g] > 0 && pausedGame(s, g)),
+  fast: (s) => s.agents.fast,
+  gachaDown: (s) => s.audience.share.gacha < CHAT.demandShare,
 }
 
 /** What `text` needs to be true: nothing for most lines. */
