@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createOverlock, step } from './engine'
 import { createBot } from './bot'
 import type { BotKind } from './bot'
-import { IDLE_SEC, makeReport } from './report'
+import { FULL_MARKS_KPM, IDLE_SEC, WINDOW_SEC, killsAMinute, makeReport, perfOf, roundHitRate, roundPlayedSec } from './report'
 import type { OverlockReport } from './report'
 
 /** Plays one round with a scripted player, reporting each second the way the view does. */
@@ -169,5 +169,51 @@ describe('what reads as idle', () => {
       expect(s.t - at, `seed ${seed}`).toBeGreaterThan(2.5)
       expect(s.player.stillSec, `seed ${seed}`).toBeCloseTo(still, 6)
     }
+  })
+})
+
+describe("a person's own number", () => {
+  // The round-over card states the round's kills a minute beside its hits, so a person's first round gives the number
+  // FULL_MARKS_KPM is set by (build-aim-w3k item 4).
+  it('is the round\'s kills x 60 / the seconds of it played: a whole round, one cut short, an endless match', () => {
+    const whole = play('casual', 7).s
+    expect(whole.phase).toBe('over')
+    expect(roundPlayedSec(whole)).toBeCloseTo(90, 1)
+    expect(killsAMinute(whole)).toBeCloseTo((whole.roundTotals.kills * 60) / 90, 1)
+    expect(whole.roundTotals.kills).toBeGreaterThan(10)
+    // The card stays up: the seconds played stop at the round's end, not at the clock.
+    const aim = whole.player.aim
+    const before = killsAMinute(whole)
+    for (let i = 0; i < 120; i++) step(whole, { aim, fire: false, cover: false, reload: false })
+    expect(killsAMinute(whole)).toBe(before)
+
+    // Cut short at 30 s of play (32 s with the intro): the 30 s count, not the 90 the round would have run.
+    const cut = play('casual', 7, 90, 32).s
+    expect(cut.phase).not.toBe('over')
+    expect(roundPlayedSec(cut)).toBeCloseTo(30, 1)
+    expect(killsAMinute(cut)).toBeCloseTo((cut.roundTotals.kills * 60) / roundPlayedSec(cut), 6)
+    expect(killsAMinute(cut)).toBeGreaterThan((cut.roundTotals.kills * 60) / 90)
+    const endless = play('casual', 7, 0, 62).s
+    expect(roundPlayedSec(endless)).toBeCloseTo(60, 1)
+    expect(killsAMinute(endless)).toBeCloseTo(endless.roundTotals.kills, 1)
+
+    // The intro counts nothing; the next round starts from nothing.
+    expect(killsAMinute(createOverlock({ seed: 1 }))).toBe(0)
+    step(whole, { aim, fire: true, cover: false, reload: false })
+    expect(whole.phase).toBe('intro')
+    expect(roundPlayedSec(whole)).toBe(0)
+    expect(killsAMinute(whole)).toBe(0)
+    expect(roundHitRate(whole)).toBeNull()
+  })
+
+  it('full marks to chat come at FULL_MARKS_KPM kills a minute, every shot a hit', () => {
+    const full = { sec: WINDOW_SEC, shots: 10, aimedShots: 10, aimTravel: 1, enemyUpSec: WINDOW_SEC, inputSec: WINDOW_SEC }
+    const at = (kpm: number, accuracy = 1): number =>
+      perfOf({ ...full, kills: (kpm * WINDOW_SEC) / 60, hits: 10 * accuracy, accuracy })
+    expect(at(FULL_MARKS_KPM)).toBe(1)
+    expect(at(2 * FULL_MARKS_KPM)).toBe(1)
+    expect(at(FULL_MARKS_KPM / 2)).toBeCloseTo(0.5, 9)
+    expect(at(FULL_MARKS_KPM, 0)).toBeCloseTo(0.5, 9)
+    expect(at(0)).toBe(0)
   })
 })

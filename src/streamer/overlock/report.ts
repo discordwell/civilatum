@@ -1,7 +1,7 @@
 // What Overlock tells the simulation, about once a second: the counts since the last report, and the evidence the
 // audience model needs (stream.md section 11) to tell good play from idling and from autopilot. Pure: the view calls
 // makeReport, and the simulation imports these types.
-import { BUCKET_SEC, FRAME_W, IDLE_SEC, timeLeft } from './engine'
+import { BUCKET_SEC, FRAME_W, IDLE_SEC, INTRO_SEC, timeLeft } from './engine'
 import type { MomentKind, OverlockMoment, OverlockState, Phase, Totals } from './engine'
 
 export type { MomentKind, OverlockMoment, Totals }
@@ -9,6 +9,17 @@ export type { MomentKind, OverlockMoment, Totals }
 /** The audience's window (stream.md 11). */
 export const WINDOW_SEC = 8
 export { IDLE_SEC }
+/**
+ * The kills a minute chat counts as full marks: perf (perfOf) rises with the window's kills to 1 at this rate, so at
+ * 22.5 three kills in WINDOW_SEC are full marks. Nobody has measured where a real person's aim sits: the hands
+ * (sim/systems/overlock/hand.ts) span about 5 to 40 kills a minute, Overlock's scripted players read the state and
+ * kill 20 to 52. A person's round-over card states the round's kills a minute (killsAMinute): once the owner's own
+ * round gives his number, this is the one line that moves the game to him (build-aim-w3k: the climb with it at 15 and
+ * 30). (user, 2026-12-19) "why? explain how this happened through game mechanics; this indicates that something is
+ * probably untuned. I mean we could have issues where the scripted players are either like perfect aimbots or really,
+ * really, really bad"
+ */
+export const FULL_MARKS_KPM = 22.5
 /** Autopilot is judged only over a window where the gang was out of cover at least this long. */
 export const JUDGE_UP_SEC = 3
 /** Under this much crosshair travel in the window, the aim is frozen: one spot held (stream.md 11: 10% of a width). */
@@ -65,7 +76,7 @@ export interface OverlockReport {
   moments: OverlockMoment[]
   /** Over the last WINDOW_SEC. */
   window: OverlockWindow
-  /** Skill over the window, 0..1: min(1, kills / 3) x (0.5 + 0.5 x accuracy) (stream.md 11). */
+  /** Skill over the window, 0..1: kills against FULL_MARKS_KPM's, times (0.5 + 0.5 x accuracy) (perfOf). */
   perf: number
   status: OverlockStatus
   /** Seconds since the player last played, the seconds the game held them left out (engine Player.stillSec). */
@@ -109,7 +120,27 @@ export function windowOf(s: OverlockState): OverlockWindow {
 }
 
 export function perfOf(w: OverlockWindow): number {
-  return Math.min(1, w.kills / 3) * (0.5 + 0.5 * w.accuracy)
+  return Math.min(1, (w.kills * 60) / (FULL_MARKS_KPM * WINDOW_SEC)) * (0.5 + 0.5 * w.accuracy)
+}
+
+/** Seconds of the current round played: from the end of its intro to now, or to the round's end once it is over. */
+export function roundPlayedSec(s: OverlockState): number {
+  return Math.max(0, (s.phase === 'over' ? s.phaseAt : s.t) - s.roundAt - INTRO_SEC)
+}
+
+/**
+ * The round's kills a minute: its kills x 60 / the seconds of it played, so a round cut short counts what was played;
+ * 0 before a second of play. What the round-over card shows, a person's own number to set FULL_MARKS_KPM by.
+ */
+export function killsAMinute(s: OverlockState): number {
+  const sec = roundPlayedSec(s)
+  return sec > 0 ? (s.roundTotals.kills * 60) / sec : 0
+}
+
+/** The round's hits over its shots, 0 to 1; null before its first shot. */
+export function roundHitRate(s: OverlockState): number | null {
+  const t = s.roundTotals
+  return t.shots > 0 ? t.hits / t.shots : null
 }
 
 export function statusOf(s: OverlockState, w: OverlockWindow, focused: boolean): OverlockStatus {

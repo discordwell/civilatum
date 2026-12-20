@@ -32,6 +32,7 @@ import {
 } from './engine'
 import type { Camera, Enemy, OverlockState, Spot } from './engine'
 import type { Fx } from './fx'
+import { killsAMinute, roundHitRate } from './report'
 
 /** A canvas's size: screen pixels, device pixels per screen pixel, and screen pixels per frame unit. */
 export interface Viewport {
@@ -1444,6 +1445,9 @@ function keycap(ctx: Ctx, x: number, y: number, key: string, u: number, color: s
   ctx.fillText(key, x, y + 1)
 }
 
+/** The results card's height in units: its four rows of numbers and the line under them. */
+const CARD_H = 290
+
 function drawResults(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, cv: Box | null): void {
   const W = vp.w
   const H = vp.h
@@ -1451,7 +1455,7 @@ function drawResults(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, cv: Bo
   ctx.fillStyle = `rgba(14, 8, 28, ${0.6 * smooth(Math.min(1, age / 0.3))})`
   ctx.fillRect(0, 0, W, H)
   const pw = Math.min(460 * u, W - 24)
-  const ph = Math.min(260 * u, H - 24)
+  const ph = Math.min(CARD_H * u, H - 24)
   let x = (W - pw) / 2
   let y = (H - ph) / 2
   if (cv && meets({ x, y, w: pw, h: ph }, cv)) {
@@ -1460,7 +1464,7 @@ function drawResults(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, cv: Bo
     else if (cv.x >= W - (cv.x + cv.w)) x = Math.max(12, Math.min(x, cv.x - pw - 8))
     else x = Math.min(W - pw - 12, Math.max(x, cv.x + cv.w + 8))
   }
-  const k = Math.min(pw / (460 * u), ph / (260 * u))
+  const k = Math.min(pw / (460 * u), ph / (CARD_H * u))
   const uu = u * k
   rr(ctx, x, y, pw, ph, 16 * uu)
   ctx.fillStyle = 'rgba(28, 18, 52, 0.94)'
@@ -1474,11 +1478,15 @@ function drawResults(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, cv: Bo
   const rankColor = rank === 'S' ? '#ff4fa3' : rank === 'A' ? '#ffd45e' : '#ffffff'
   text(ctx, rank, x + 70 * uu, y + 125 * uu, 96 * uu, rankColor, 'center', 900, true)
   text(ctx, s.score.toLocaleString('en-US'), x + 140 * uu, y + 78 * uu, 34 * uu, '#ffffff', 'left', 900)
-  const acc = t.shots ? Math.round((100 * t.hits) / t.shots) : 0
+  const acc = Math.round(100 * (roundHitRate(s) ?? 0))
+  // The round's kills a minute beside its hits: a person's own aim as a number (report.ts FULL_MARKS_KPM). (user,
+  // 2026-12-19) "we could have issues where the scripted players are either like perfect aimbots or really, really,
+  // really bad"
   const rows: [string, string][] = [
     ['Kills', `${t.kills}`],
     ['Headshots', `${t.headshots}`],
     ['Hits', `${acc}%`],
+    ['Kills/min', killsAMinute(s).toFixed(1)],
     ['Best ×', `${s.bestMult}`],
     ['Downs', `${t.deaths}`],
     ['Best', s.best.toLocaleString('en-US')],
