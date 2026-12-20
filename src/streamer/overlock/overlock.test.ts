@@ -6,7 +6,10 @@ import { FULL_MARKS_KPM, IDLE_SEC, WINDOW_SEC, killsAMinute, makeReport, perfOf 
 import { roundHitRate, roundPlayedSec } from './report'
 import type { OverlockReport } from './report'
 
-/** Plays one round with a scripted player, reporting each second the way the view does. */
+/**
+ * Plays one round with one of Overlock's scripted players (bot.ts: skilled, casual and novice are aimbots that read the
+ * state, nobody's hands; frozen, spray and idle are ways of not playing), reporting each second the way the view does.
+ */
 function play(kind: BotKind, seed: number, matchSec = 90, untilSec = Infinity) {
   const s = createOverlock({ seed, matchSec })
   const bot = createBot(kind, seed)
@@ -36,7 +39,7 @@ describe('Overlock', () => {
     expect(JSON.stringify(c)).not.toBe(JSON.stringify(a))
   })
 
-  it('a skilled player scores well and reads as active', () => {
+  it('the skilled aimbot scores well and reads as active', () => {
     for (const seed of [1, 2, 3]) {
       const { s, reports } = play('skilled', seed)
       const t = s.roundTotals
@@ -67,7 +70,7 @@ describe('Overlock', () => {
     }
   })
 
-  it('a struggling player who aims and misses still reads as active, not autopilot', () => {
+  it('the novice aimbot, aiming and missing most shots, still reads as active, not autopilot', () => {
     const { s, reports } = play('novice', 4)
     expect(s.roundTotals.hits / s.roundTotals.shots).toBeLessThan(0.5)
     expect(judged(reports).every((r) => r.status.kind === 'active')).toBe(true)
@@ -119,7 +122,7 @@ describe('Overlock', () => {
 // (play-w3f) Overlock read idle after 3 s without input: a player behind cover between squads, or pressing T to talk
 // with the mouse at rest, was "idle", and idle is worse than an empty frame on stream.
 describe('what reads as idle', () => {
-  /** A casual player for `playSec`, then `rest` until `untilSec`; the status of every report in the rest. */
+  /** The casual aimbot for `playSec`, then `rest` until `untilSec`; the status of every report in the rest. */
   function rests(rest: 'cover' | 'talk' | 'nothing', seed: number, playSec = 20, untilSec = 32): OverlockReport['status'][] {
     const s = createOverlock({ seed, matchSec: 0 })
     const bot = createBot('casual', seed)
