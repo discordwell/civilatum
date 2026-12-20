@@ -188,7 +188,7 @@ export const PLAYTEST_TEXT = {
   progress: {
     none: 'nothing to drive to',
     reach: '{have} of {need} m to the green pad',
-    lap: '{have} of {need} gates',
+    lap: '{have} of {need} gates before the finish',
     score: '{have} of {need} points',
     stops: '{have} of {need} stops, {distance} m from home',
     distance: '{have} of {need} m',

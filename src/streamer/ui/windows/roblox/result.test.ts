@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { DriveState, Tier } from '../../../builds'
 import { botInput } from '../../../builds/bot'
 import { quit } from '../../../builds/engine'
+import { gateText } from '../../../builds/hudText'
 import { keyDriver } from '../../../builds/keyDriver'
 import { playtestReport, reportBug } from '../../../builds/playtest'
 import { afterPacking, hold, play, type Script } from '../../../builds/testkit'
@@ -45,7 +46,20 @@ describe('the report says why the playtest ended', () => {
     const { r } = filed(2, drive(2, 80, (x) => ({ ...NO_INPUT, throttle: x.stats.respawns > 0 ? 0 : 1 })))
     expect(r.ended).toBe('time')
     expect(r.falls).toBe(1)
-    expect(whyLine(r)).toMatch(/^Out of time at 45 s: \d of \d+ gates\. You fell off the map once\.$/)
+    expect(whyLine(r)).toMatch(/^Out of time at 45 s: \d of 3 gates before the finish\. You fell off the map once\.$/)
+  })
+
+  // verify-playtest-w3k-r2: on Cone Rally the HUD counted "GATE 0/3" and the report "1 of 4 gates".
+  it('a lap not finished: the gates passed of those before the finish, as the HUD counts them', () => {
+    let hud = ''
+    const { r } = filed(2, () => {
+      const d = play(2, [], 80, botInput, { each: (x) => void (x.lap.passed >= 2 && quit(x)) })
+      hud = gateText(d)
+      return d
+    })
+    expect(r).toMatchObject({ ended: 'quit', goalReached: false })
+    expect(hud).toBe('2/3')
+    expect(whyLine(r)).toMatch(/^You stopped it at \d+ s: 2 of 3 gates before the finish\.$/)
   })
 
   it('the goal was reached: where and when, and the stamps', () => {

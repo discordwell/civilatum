@@ -118,9 +118,12 @@ export function clockText(s: DriveState): string {
 
 /** The gate counter: "2/3" on the lot, the checkpoint count on the highway. */
 export function gateText(s: DriveState): string {
-  if (configOf(s).world === 'lot') return `${s.lap.passed}/${s.gates.length - 1}`
+  if (configOf(s).world === 'lot') return `${s.lap.passed}/${lapGates(s)}`
   return `${s.lap.passed}`
 }
+
+/** The gates a lap passes before its finish on the lot (the finish ends the lap); every checkpoint on the highway. */
+const lapGates = (s: DriveState): number => (configOf(s).world === 'lot' ? s.gates.length - 1 : s.gates.length)
 
 
 /**
@@ -144,7 +147,7 @@ export const distanceFromHome = (s: DriveState): number => Math.max(0, Math.roun
 
 /**
  * How far the drive got toward its goal, in the goal's own unit, for the playtest's report: the metres of the way to
- * the green pad (the way less what is left of it), gates passed of the lap's (the finish counted), points of the
+ * the green pad (the way less what is left of it), gates passed of those before the lap's finish, points of the
  * target, stops reached, metres from home of the safe zone's. The Baseplate has no goal: nothing of nothing.
  */
 export function goalProgress(s: DriveState): GoalProgress {
@@ -159,8 +162,12 @@ export function goalProgress(s: DriveState): GoalProgress {
       const left = Math.hypot(at[0] - s.car.pos[0], at[2] - s.car.pos[2])
       return { have: s.goalReached ? need : Math.max(0, Math.min(need, Math.round(need - left))), need }
     }
-    case 'lap':
-      return { have: s.goalReached ? s.gates.length : s.lap.passed, need: s.gates.length }
+    case 'lap': {
+      // The gates before the finish, as the HUD's counter reads them (gateText; verify-playtest-w3k-r2: the HUD read
+      // "GATE 0/3" and the report "1 of 4 gates").
+      const need = lapGates(s)
+      return { have: s.goalReached ? need : s.lap.passed, need }
+    }
     case 'score':
       return { have: Math.round(s.score), need: goal.target }
     case 'stops':
