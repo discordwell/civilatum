@@ -191,7 +191,8 @@ export function AskCard({
         {front && (
           // Each reply wraps whole, in a narrow chat too (play-first10: cut with "…", the misreading one could not be
           // told from the others).
-          <ol className={`sm-ask-replies${keys ? '' : ' off'}`}>
+          // A press on a reply answers it and leaves the keys with the game being played (data-keeps-keys, desk Win).
+          <ol className={`sm-ask-replies${keys ? '' : ' off'}`} data-keeps-keys>
             {ask.replies.map((r, i) => (
               // The press answers, not the release (verify-day1-w3h: while chat lacked the keys, the press gave them
               // to it, the replies lost their "off" look and moved in the narrow strip, and a held click's release

@@ -3,13 +3,15 @@
 // a game on stream but only focuses chat, a terminal or the inbox, and nothing on screen said how those go on air or
 // come off). The words come from the key router itself, so they say what the key does, never a copy of the rule.
 import { useLayoutEffect, useRef, useState } from 'react'
-import { onAir } from '../../sim/systems/desk'
+import type { CSSProperties } from 'react'
+import { onAir, rectPx } from '../../sim/systems/desk'
 import { applyDeskAction } from '../../sim/systems/desk/layout'
 import type { DeskAction, DeskState, PaneId, Source } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
 import { shellKey, typingIn } from '../keys'
 import type { KeyPress } from '../keys'
 import { PANE_KEY, paneTitle } from '../panes'
+import { faceBox, meets } from './geometry'
 import './airhint.css'
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
@@ -88,6 +90,32 @@ export function zoneToMeet(s: GameState, pane: PaneId, source: Source, share: nu
   return taken >= share ? arrow : '↵'
 }
 
+/** The hint's right inset in the frame's outline (airhint.css): 18 px. */
+const RIGHT = 18
+
+/** The room the LIVE tag keeps at the frame's top-left (airhint.css max-width), and the facecam's title bar. */
+const LIVE_ROOM = 200
+const CAM_BAR = 28
+
+/**
+ * Where the hint sits: on the frame's top edge at its right. Where the facecam lies under that spot (play3: the hint lay
+ * over the facecam's title bar): left of the cam when its words fit there beside the LIVE tag, else just below the cam
+ * inside the frame, else (a cam as tall as the frame) under the cam's title bar. `width` is the hint's own, as drawn.
+ */
+function placeOf(s: GameState, width: number): CSSProperties | undefined {
+  const cam = faceBox(s.desk)
+  if (!cam) return undefined
+  const F = rectPx(s.desk.frame)
+  // The frame's outline lies 4 px outside its cells; the hint's top 12 px above the outline (airhint.css).
+  const outRight = F.x + F.width + 4
+  const outTop = F.y - 4
+  if (!meets(cam, { x: outRight - RIGHT - width, y: outTop - 12, width, height: 22 })) return undefined
+  if (cam.x - 8 - (F.x - 4 + LIVE_ROOM) >= width) return { right: outRight - cam.x + 8 }
+  const below = cam.y + cam.height + 6
+  if (below + 22 <= F.y + F.height) return { top: below - outTop }
+  return { top: cam.y + CAM_BAR + 4 - outTop }
+}
+
 export function AirHint({ s }: { s: GameState }) {
   const live = s.clock.phase === 'live'
   const keys = live ? airKeys(s) : []
@@ -99,16 +127,18 @@ export function AirHint({ s }: { s: GameState }) {
   // with your face"): measured as drawn, for these words in this frame.
   const said = JSON.stringify([keys, half, lone && s.desk.focus, s.desk.frame.w])
   const [tight, setTight] = useState<string | null>(null)
+  const [width, setWidth] = useState(0) // the hint's own width, its words whole, for where it goes (placeOf)
   const ref = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const el = ref.current
     const cut = el && [el, ...el.querySelectorAll<HTMLElement>('.w')].some((x) => x.scrollWidth > x.clientWidth + 1)
     if (cut && half && tight !== said) setTight(said)
+    if (el && Math.abs(el.scrollWidth - width) > 1) setWidth(el.scrollWidth)
   })
   const arrows = half !== null && tight !== said
   if (keys.length === 0 && !arrows) return null
   return (
-    <span className="sm-air-hint" ref={ref} data-air-hint>
+    <span className="sm-air-hint" ref={ref} style={placeOf(s, width)} data-air-hint>
       {keys.map(({ key, words }) => (
         <span key={key} className="k">
           <kbd className="sm-key">{`${ALT}${key}`}</kbd>

@@ -6,6 +6,7 @@ import { createGame, dispatch, step } from '../../../sim/core'
 import { deliver } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { TICK_SEC } from '../../../sim/types'
+import { fmtTimer } from '../../format'
 import { shellKey } from '../../keys'
 import { sayKey, sayLine } from '../../say'
 import { loadState } from '../../store'
@@ -39,9 +40,14 @@ describe("a deal's tag", () => {
     const s = dealOn('juicer-energy')
     dispatch(s, { type: 'inbox/adRead' })
     step(s, TICK_SEC)
-    expect(tag(s)).toMatch(/or\s+Alt 1\s+then type it/)
+    expect(tag(s)).toMatch(/say it or\s+Alt 1\s+then type it/)
     dispatch(s, { type: 'desk/focus', pane: 'chat' })
     expect(tag(s)).toMatch(/type it, then\s+↵/)
+    // verify-desk-w3k-r1: the tag read "JUICER Energy ad or type it, then ↵", an "or" with nothing before it.
+    expect(tag(s)).toMatch(/JUICER Energy ad:\s+say it or type it, then\s+↵/)
+    dispatch(s, { type: 'stream/senses', mic: 'off', camera: false })
+    expect(tag(s)).toMatch(/JUICER Energy ad:\s+type it, then\s+↵/)
+    dispatch(s, { type: 'stream/senses', mic: 'level', camera: false })
     dispatch(s, { type: 'desk/show', pane: 'gacha' })
     expect(tag(s)).toMatch(/T\s+while you play/)
   })
@@ -144,5 +150,40 @@ describe("an on-air deal's tag", () => {
     step(s, TICK_SEC)
     const deal = s.inbox.deals[0]!
     expect(deal.kind === 'onAir' && s.audience.share[deal.source] >= deal.share, `${said} -> ${tag(s)}`).toBe(true)
+  })
+})
+
+// Regression (play3): "Read the ad" loaded the slogan into a Say box under the open inbox, and nothing visible changed.
+describe('Read the ad', () => {
+  it('brings chat to the front with the keys, over the inbox, the slogan in its Say box', () => {
+    const s = dealOn('juicer-energy')
+    loadState(s)
+    dispatch(s, { type: 'desk/focus', pane: 'inbox' })
+    const z = (pane: string): number => s.desk.windows.find((w) => w.tabs.includes(pane as never))!.z
+    expect(z('inbox')).toBeGreaterThan(z('chat'))
+    startAdRead()
+    expect(s.desk.focus).toBe('chat')
+    expect(z('chat')).toBeGreaterThan(z('inbox'))
+    expect(sayLine(s).text).toBe(MAIL_BY_ID['juicer-energy']!.slogan)
+  })
+
+  it('leaves the keys with a game the hands play, where T talks the read', () => {
+    const s = dealOn('juicer-energy')
+    loadState(s)
+    dispatch(s, { type: 'desk/show', pane: 'gacha' })
+    expect(s.desk.focus).toBe('gacha')
+    startAdRead()
+    expect(s.desk.focus).toBe('gacha')
+    expect(tag(s)).toMatch(/T\s+while you play/)
+  })
+
+  it("keeps the read's clock on its tag while it is talked", () => {
+    const s = dealOn('juicer-energy')
+    loadState(s)
+    startAdRead()
+    step(s, TICK_SEC)
+    const d = s.inbox.deals[0]!
+    expect(d.kind === 'adRead' && d.reading).toBe(true)
+    expect(tag(s)).toContain(fmtTimer((d as { due: number }).due - s.clock.sec))
   })
 })

@@ -6,6 +6,7 @@
 // call-out's line as it is said.
 import { useEffect, useState } from 'react'
 import { REACTION_WORDS } from '../../content/chat'
+import { SAY_TEXT } from '../../content/screens'
 import { openLine } from '../../sim/systems/guests'
 import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
 import { keyCap } from '../KeyCap'
@@ -70,6 +71,8 @@ export function SayRow({ focused }: { focused: boolean }) {
   const chars = Math.min(v.say.chars, line.text.length)
   const air = live ? Math.max(0, v.say.airUntil - s.clock.sec) : 0
   const talking = live && v.talking
+  // A typed line is not said until Enter: the mouth says so, not "Talking" (play3).
+  const unsaid = chars > 0
   const full = chars >= line.text.length
   const called = chars === 0 ? calloutLine(s) : null
   const game = live && handsOnGame(s)
@@ -82,11 +85,11 @@ export function SayRow({ focused }: { focused: boolean }) {
   const micOff = v.config.mic === 'off'
   const gone = called === null ? shoutLapsed(s) : null
   return (
-    <div className={`sm-say${focused ? ' focus' : ''}${talking ? ' talking' : ''}`} data-say>
+    <div className={`sm-say${focused ? ' focus' : ''}${talking && !unsaid ? ' talking' : ''}`} data-say data-unsaid={unsaid || undefined}>
       <span className="sm-say-mouth">
         <MicBars level={micOff ? 0 : v.voice.level} talking={talking} bars={3} height={12} />
         {/* (verify-keysplay-w3e-r1) A call-out takes the row's width, on one line: the green bars say talking. */}
-        {called === null && (talking ? 'Talking' : 'Say')}
+        {called === null && (unsaid ? SAY_TEXT.unsaid : talking ? 'Talking' : 'Say')}
       </span>
       <span className="sm-say-line">
         {called !== null ? (
@@ -120,14 +123,16 @@ export function SayRow({ focused }: { focused: boolean }) {
           </span>
         )}
       </span>
-      {chars > 0 && <kbd className={`sm-key${full ? ' ready' : ''}`}>{full ? '↵ say it' : '↵'}</kbd>}
-      {air > 0 && <i className="sm-say-air" style={{ width: `${Math.min(100, (air / AIR_MAX) * 100)}%` }} />}
-      {/* One thing said at a time: during a call-out the face key's word would lie over the line (the face reacts). */}
-      {shout && called === null && (
-        <b key={shout.n} className={`sm-say-shout ${shout.mood}`}>
+      {/* The face key's word takes the Enter key's place for a moment, in the row's flow, so it lies over no typed
+          word (play3). One thing said at a time: during a call-out the face reacts and the row says the call-out. */}
+      {shout && called === null ? (
+        <b key={shout.n} className={`sm-say-shout ${shout.mood}`} data-say-shout>
           {shout.word}
         </b>
+      ) : (
+        unsaid && <kbd className={`sm-key${full ? ' ready' : ''}`}>{SAY_TEXT.enter}</kbd>
       )}
+      {air > 0 && <i className="sm-say-air" style={{ width: `${Math.min(100, (air / AIR_MAX) * 100)}%` }} />}
     </div>
   )
 }

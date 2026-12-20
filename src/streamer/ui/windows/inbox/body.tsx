@@ -4,8 +4,9 @@
 // Keys while it has focus: Up and Down move through the list, letters type the reply, Enter answers (sends the typed
 // reply, accepts, claims) and Backspace archives: two keys, two jobs, each shown on its button. Once a reply is begun,
 // Backspace edits it instead (keys.ts takeBack).
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { INBOX_TEXT } from '../../../content/mail'
+import { MAIL_TEXT } from '../../../content/screens'
 import type { MailChoice, MailDef } from '../../../content/mail'
 import { replyOf, timeLeft, unreadCount } from '../../../sim/systems/inbox'
 import type { Deal, Mail } from '../../../sim/systems/inbox/types'
@@ -19,8 +20,9 @@ import { stepAside } from './aside'
 import { DealLine } from './DealLine'
 import { MailIcon } from './MailIcon'
 import type { MailIconName } from './MailIcon'
-import { LABEL_TINT, archiveChoice, defOf, enterChoice, fill, initialOf, snippetOf, whenLabel } from './mailText'
-import { waitingList } from './open'
+import { askDecline, clearDecline, declineAsked, useDeclineAsk } from './decline'
+import { LABEL_TINT, archiveChoice, dayShort, defOf, dueWithin, enterChoice, fill, initialOf, snippetOf, whenLabel } from './mailText'
+import { steadyList, waitingList } from './open'
 import { installInboxEvents, refusalFor, refuseEnter } from './refusal'
 import type { Refusal } from './refusal'
 import './inbox.css'
@@ -156,7 +158,8 @@ function Reply(p: { text: string; typed: number; focused: boolean; enterSends: b
   )
 }
 
-function ChoiceButton({ m, d, c, i, focused }: { m: Mail; d: MailDef; c: MailChoice; i: number; focused: boolean }) {
+function ChoiceButton(p: { s: GameState; m: Mail; d: MailDef; c: MailChoice; i: number; focused: boolean }) {
+  const { s, m, d, c, i, focused } = p
   const untyped = c.verb === 'respond' && m.typed < (c.reply ?? '').length
   const primary = i === enterChoice(d)
   // Backspace archives only while no reply is begun; then it edits the reply.
@@ -165,7 +168,7 @@ function ChoiceButton({ m, d, c, i, focused }: { m: Mail; d: MailDef; c: MailCho
     <button
       className={`sm-mail-btn${primary ? ' primary' : ''}`}
       aria-disabled={untyped}
-      title={untyped ? 'Type the reply first' : fill(c.does, m)}
+      title={untyped ? 'Type the reply first' : dueWithin(fill(c.does, m), s)}
       onClick={() => {
         if (untyped) return act({ type: 'desk/focus', pane: 'inbox' })
         act({ type: 'inbox/choose', id: m.id, choice: i })
@@ -208,10 +211,13 @@ function Reading({ s, m, focused, onAir, refusal, back }: ReadingProps) {
   const reply = replyOf(d)
   const deal = s.inbox.deals.find((x) => x.mail === m.id)
   const refused = refusal && open ? refusalLine(refusal, m) : null
+  // A timed deal the day cannot hold says so before Accept (play3).
+  const short = open ? dayShort(s, d) : null
+  const asked = open && d.kind === 'invite' && declineAsked(s, m.id)
   const actions = (
     <div className="sm-mail-acts">
       {d.choices.map((c, i) => (
-        <ChoiceButton key={i} m={m} d={d} c={c} i={i} focused={focused} />
+        <ChoiceButton key={i} s={s} m={m} d={d} c={c} i={i} focused={focused} />
       ))}
     </div>
   )
@@ -257,6 +263,11 @@ function Reading({ s, m, focused, onAir, refusal, back }: ReadingProps) {
             </div>
           </div>
           {actions}
+          {asked && (
+            <p className="sm-mail-refused" role="status" data-decline-ask>
+              {MAIL_TEXT.declineAsk.replace('{name}', d.from.name)}
+            </p>
+          )}
         </div>
       ) : open ? (
         <>
@@ -270,13 +281,18 @@ function Reading({ s, m, focused, onAir, refusal, back }: ReadingProps) {
               refused={refused !== null && refusal!.why === 'untyped'}
             />
           )}
+          {short && (
+            <p className="sm-mail-refused" data-day-short>
+              {short}
+            </p>
+          )}
           {actions}
           {refused && (
             <p key={refusal!.n} className="sm-mail-refused" role="status">
               {refused}
             </p>
           )}
-          {d.kind === 'sponsor' && <p className="sm-mail-fine">{fill(d.choices[0]!.does, m)}</p>}
+          {d.kind === 'sponsor' && <p className="sm-mail-fine">{dueWithin(fill(d.choices[0]!.does, m), s)}</p>}
         </>
       ) : (
         <p className="sm-mail-outcome">{outcome(m, d)}</p>
@@ -321,6 +337,9 @@ export function inboxKey(
   }
   if (k.key === 'Backspace') {
     if (open.typed > 0) return false
+    // A guest's invite asks once: the second Backspace says Not now (decline.ts).
+    if (d.kind === 'invite' && !declineAsked(s, open.id)) return askDecline(s, open.id), true
+    clearDecline()
     go.take(archiveChoice(d))
     return true
   }
@@ -333,9 +352,19 @@ export function inboxKey(
 
 export default function InboxBody({ cells, onAir, focused }: BodyProps) {
   const s = useGame()
+  useDeclineAsk()
   const [folder, setFolder] = useState<Folder>('inbox')
-  const list = listOf(s, folder)
   const open = s.inbox.mail.find((m) => m.id === s.inbox.open) ?? null
+  // New mail waits above the list while the arrows move through it (open.ts steadyList).
+  const seen = useRef<{ folder: Folder; ids: Set<number> } | null>(null)
+  const [, reveal] = useState(0)
+  const steady = steadyList(listOf(s, folder), seen.current?.folder === folder ? seen.current.ids : null, focused, open?.id ?? null)
+  seen.current = { folder, ids: steady.seen }
+  const { list, held } = steady
+  const showAll = (): void => {
+    seen.current = null
+    reveal((n) => n + 1)
+  }
   // Under five columns one pane shows at a time: the open mail, or the list once its back arrow is pressed (the view's
   // own choice; opening a mail shows it again).
   const tiny = cells.w < 5
@@ -360,12 +389,21 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
     const at = list.findIndex((m) => m.id === open.id)
     act({ type: 'inbox/choose', id: open.id, choice })
     if (pending(open)) return // refused: the reply is not typed yet
-    const next = listOf(s, folder).filter((m) => m.id !== open.id)
+    const next = list.filter((m) => m.id !== open.id)
     const m = next[Math.min(Math.max(at, 0), next.length - 1)]
     if (m) act({ type: 'inbox/open', id: m.id })
   }
 
-  usePaneKeys('inbox', (k: KeyPress) => inboxKey(k, getState(), list, { openAt, take }))
+  usePaneKeys('inbox', (k: KeyPress) => {
+    // Up from the top row shows the mail waiting above it, and opens the newest.
+    if (k.key === 'ArrowUp' && held > 0 && list[0]?.id === open?.id) {
+      showAll()
+      const first = listOf(getState(), folder)[0]
+      if (first) act({ type: 'inbox/open', id: first.id })
+      return true
+    }
+    return inboxKey(k, getState(), list, { openAt, take })
+  })
 
   return (
     <div
@@ -396,7 +434,12 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
       <section className="sm-mail-list">
         <header>
           <b>{INBOX_TEXT.folders[folder]}</b>
-          {folder === 'inbox' && <span>{list.length} waiting</span>}
+          {folder === 'inbox' && <span>{list.length + held} waiting</span>}
+          {held > 0 && (
+            <button className="sm-mail-held" onClick={showAll} title={MAIL_TEXT.heldTitle} data-held={held}>
+              {MAIL_TEXT.held.replace('{n}', String(held))}
+            </button>
+          )}
         </header>
         {list.length === 0 ? (
           <p className="sm-mail-empty">{folder === 'inbox' ? INBOX_TEXT.empty : 'Nothing here.'}</p>

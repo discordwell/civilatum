@@ -690,11 +690,11 @@
 .sm-say-line > span .sm-rb {
   opacity: 0.6;
 }
+/* In the row's flow at its end, in the Enter key's place (SayRow): the line wraps beside it, nothing under it (play3:
+   "WE ARE SO BACK" lay over the typed words). */
 .sm-say-shout {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
+  position: relative;
+  flex: none;
   padding: 2px 8px;
   border-radius: var(--sm-r-pill);
   font-weight: 900;
@@ -703,10 +703,6 @@
   letter-spacing: 0.02em;
   animation: sm-say-shout 900ms var(--sm-ease, ease-out) both;
   pointer-events: none;
-}
-/* It covers the line under it: a soft edge of the row's own colour on its left. */
-.sm-say-shout {
-  box-shadow: -18px 0 10px -2px var(--sm-graphite-2);
 }
 .sm-say-shout.happy {
   color: #2a1400;
@@ -719,14 +715,14 @@
 @keyframes sm-say-shout {
   0% {
     opacity: 0;
-    transform: translateY(-50%) scale(0.7);
+    transform: scale(0.7);
   }
   15% {
     opacity: 1;
-    transform: translateY(-50%) scale(1.08);
+    transform: scale(1.08);
   }
   30% {
-    transform: translateY(-50%) scale(1);
+    transform: scale(1);
   }
   80% {
     opacity: 1;

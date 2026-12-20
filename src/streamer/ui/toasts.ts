@@ -1,6 +1,8 @@
 // Private toasts: notices for the player only (a refused drop, chat leaving, an email, a finished job). They draw
 // over the top of chat, never inside the frame (look.md section 9). At most two at a time, five seconds each.
 import { useSyncExternalStore } from 'react'
+import { MAIL_BY_ID } from '../content/mail'
+import { MAIL_TEXT } from '../content/screens'
 import type { GameEvent, GameState } from '../sim/types'
 import { fmtMoney } from './format'
 
@@ -90,6 +92,13 @@ export function toastFor(ev: GameEvent, s: GameState): ToastInput | null {
       return { title: 'Chat is leaving', detail: 'Win them back within 15 seconds.', tone: 'bad' }
     case 'money/refused':
       return { title: 'Not enough money', detail: `That costs ${fmtMoney(ev.amount)}.`, tone: 'bad' }
+    case 'inbox/chose': {
+      // A guest's invite turned down, by key or click: the screen says so (play3: one Backspace lost the visit unseen).
+      const d = MAIL_BY_ID[ev.def]
+      const c = d?.choices[ev.choice]
+      if (d?.kind !== 'invite' || c?.verb !== 'archive') return null
+      return { title: MAIL_TEXT.declined.replace('{name}', d.from.name), detail: c.does, tone: 'wait' }
+    }
     default:
       return null
   }

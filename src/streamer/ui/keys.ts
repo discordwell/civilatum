@@ -16,6 +16,7 @@ import type { PaneId, PresetSlot, Zone } from '../sim/systems/desk/types'
 import { handsOnGame } from '../sim/systems/senses'
 import type { Action, GameState } from '../sim/types'
 import { installAudio, toggleMute } from './audio/engine'
+import { presetActions } from './desk/fill'
 import { isGame, paneOfKey } from './panes'
 import { answerInvite } from './windows/call/invite'
 import { shoutOut } from './windows/chat/shout'
@@ -118,7 +119,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(k.code)?.[1]
   if (digit !== undefined) {
     const n = Number(digit)
-    if (k.shift) return n >= 1 && n <= 4 ? [{ type: 'desk/preset', slot: (n - 1) as PresetSlot }] : []
+    if (k.shift) return n >= 1 && n <= 4 ? presetActions(d, (n - 1) as PresetSlot) : []
     const pane = paneOfKey(n)
     const w = windowOf(d, pane)
     if (!w) return [] // not on this desk yet: the Roblox window before the first build, a terminal not opened

@@ -79,6 +79,16 @@
 .sm-win.cam .sm-win-bar {
   height: 28px;
 }
+/* Drawn small over a game's play (camFit): its name and key stay, the On-air pill and icon go, then the minimize. */
+.sm-win.cam.small .sm-win-bar {
+  gap: 6px;
+  padding: 0 4px 0 8px;
+}
+.sm-win.cam.small .sm-air,
+.sm-win.cam.small .sm-win-icon,
+.sm-win.cam.tiny .sm-win-btn {
+  display: none;
+}
 .sm-win.focus .sm-win-bar {
   color: var(--sm-text);
 }

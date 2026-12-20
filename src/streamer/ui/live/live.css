@@ -235,8 +235,9 @@
   font-size: var(--t-16);
 }
 
-/* Terminals waiting on you: the most urgent with its words and key, the rest counted. Amber, the wait color, not red. */
-/* On a full bar its words go, then the chip (Waiting.tsx useRoom). */
+/* Terminals waiting on you, each with its key and words. Amber, the wait color, not red. */
+/* On a full bar the words go to one word, one Alt leads the keys, then the strip and the layouts step aside
+   (Waiting.tsx useRoom). */
 .sm-waits {
   display: flex;
   gap: 3px;
@@ -260,8 +261,25 @@
   background: rgba(242, 193, 78, 0.1);
   box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.45);
 }
-.sm-wait.more {
-  padding: 0 6px;
+/* One Alt leads the keys, and the chips sit closer. */
+.sm-waits[data-look='keys'] {
+  align-items: center;
+}
+.sm-waits[data-look='keys'] .sm-wait {
+  gap: 4px;
+  padding: 0 6px 0 4px;
+}
+.sm-wait-alt {
+  margin-right: 1px;
+}
+/* Terminals waiting the same way share a chip: a button for each key, the word once. */
+.sm-wait-key {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
 .sm-wait:hover {
   background: rgba(242, 193, 78, 0.18);

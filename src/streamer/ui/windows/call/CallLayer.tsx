@@ -13,6 +13,7 @@ import { CLOCK, clockLabel } from '../../../sim/systems/clock'
 import { rectPx } from '../../../sim/systems/desk'
 import { GUESTS_TUNING, farewell, openLine } from '../../../sim/systems/guests'
 import { timeLeft } from '../../../sim/systems/inbox'
+import type { Deal } from '../../../sim/systems/inbox/types'
 import { handsOnGame } from '../../../sim/systems/senses'
 import type { GameState } from '../../../sim/types'
 import { StreamAlerts, useStreamAlerts } from '../../desk/Frame'
@@ -22,7 +23,8 @@ import { fmtTimer } from '../../format'
 import { keyCap } from '../../KeyCap'
 import { keyedReply } from '../../say'
 import { act } from '../../store'
-import { DealLine } from '../inbox/DealLine'
+import { DealLine, dealLeft } from '../inbox/DealLine'
+import { dealDone } from './dealDone'
 import { MailIcon } from '../inbox/MailIcon'
 import { waitingInvite } from './invite'
 import { InviteCard, InviteStrip, inviteShows } from './InviteCard'
@@ -176,21 +178,35 @@ const meterShown = (s: GameState): boolean => !s.guests.visit && (s.guests.meter
  * Whether any tag is on the frame's bottom edge: the windows on air along that edge then end above the tags, so a tag
  * lies over no footer, prompt or button (play-w3d: a sponsor's tag lay over the terminal's prompt footer).
  */
-export const edgeTagsShown = (s: GameState): boolean => s.inbox.deals.length > 0 || meterShown(s)
+export const edgeTagsShown = (s: GameState): boolean => s.inbox.deals.length > 0 || meterShown(s) || dealDone(s) !== null
 
-/** The tags on the frame's bottom edge: the mail's deals with their clocks, and the guest meter once it matters. */
-function EdgeTags({ s }: { s: GameState }) {
+/**
+ * The tags on the frame's bottom edge: the mail's deals with their clocks, and the guest meter once it matters. An ad
+ * read being talked keeps its own tag out of the fold, whole, as the guest's email does (play3: "Read the ad" folded
+ * the row to "1 deal · Guest 31%", the read and its clock gone), and a deal just settled says so for a moment.
+ */
+function EdgeTags({ s, onList }: { s: GameState; onList?: (px: number) => void }) {
   const g = s.guests
   const tags: ReactElement[] = []
-  for (const d of s.inbox.deals)
+  const reading = s.inbox.deals.find((d) => d.kind === 'adRead' && d.reading)
+  const others = s.inbox.deals.filter((d) => d !== reading)
+  for (const d of others)
     tags.push(
-      <span
-        key={`deal-${d.mail}`}
-        className={`sm-edge-tag deal ${d.kind}${d.kind === 'adRead' && d.reading ? ' reading' : ''}`}
-      >
+      <span key={`deal-${d.mail}`} className={`sm-edge-tag deal ${d.kind}`}>
         <DealLine s={s} deal={d} compact />
       </span>,
     )
+  const read = reading && (
+    <span key="read" className="sm-edge-tag deal adRead reading" data-edge-read>
+      <DealLine s={s} deal={reading} compact />
+    </span>
+  )
+  const settled = dealDone(s)
+  const done = settled && (
+    <span key="done" className={`sm-edge-tag done${settled.paid ? ' paid' : ' unpaid'}`} data-edge-done>
+      {settled.paid ? '✓' : '✕'} {settled.text}
+    </span>
+  )
   // The guest's email, folded from its card: in the meter's place, its own words never cut, never folded away.
   const invite = inviteShows(s)?.as === 'strip' ? <InviteStrip key="invite" s={s} /> : null
   if (!invite && meterShown(s)) {
@@ -212,20 +228,42 @@ function EdgeTags({ s }: { s: GameState }) {
       </span>,
     )
   }
-  const fold = useFold(`${s.desk.frame.w}|${tags.map((t) => t.key).join(',')}`)
-  if (tags.length === 0 && !invite) return null
+  const fold = useFold(`${s.desk.frame.w}|${read ? 'read,' : ''}${done ? 'done,' : ''}${tags.map((t) => t.key).join(',')}`)
+  const list = useListPx(fold.folded && fold.open, onList)
+  if (tags.length === 0 && !invite && !read && !done) return null
   // One row (call.css): the windows on air along this edge end above one row only.
   return (
     <div className="sm-edge-tags" ref={fold.ref}>
-      {fold.folded ? <FoldTag s={s} open={fold.open} onClick={fold.toggle} /> : tags}
+      {read}
+      {done}
+      {tags.length > 0 && (fold.folded ? <FoldTag s={s} deals={others} count={tags.length} short={!!read} open={fold.open} onClick={fold.toggle} /> : tags)}
       {invite}
       {fold.folded && fold.open && (
-        <div className="sm-edge-tags-list" style={{ width: rectPx(s.desk.frame).width - 36 }} data-tags-list>
+        <div className="sm-edge-tags-list" ref={list} style={{ width: rectPx(s.desk.frame).width - 36 }} data-tags-list>
           {tags}
         </div>
       )}
     </div>
   )
+}
+
+/**
+ * The open list's height above the row as drawn, in stage pixels, reported to the desk (`onList`): the windows on air
+ * along the frame's bottom edge end above it while it is open (play3: the open list lay over claude 1's prompt line
+ * and its Working and Shout row). 0 while it is closed.
+ */
+function useListPx(open: boolean, onList?: (px: number) => void) {
+  const scale = useStageScale()
+  const ref = useRef<HTMLDivElement>(null)
+  const was = useRef(0)
+  useLayoutEffect(() => {
+    const px = open && ref.current ? Math.ceil(ref.current.getBoundingClientRect().height / scale) + 6 : 0
+    if (px === was.current) return
+    was.current = px
+    onList?.(px)
+  })
+  useEffect(() => () => onList?.(0), [])
+  return ref
 }
 
 /** Any text in the row cut short: a tag, or words in it, narrower than what they hold. */
@@ -273,13 +311,12 @@ function useFold(key: string) {
 
 /**
  * The folded row: how many deals, the soonest clock among them, and the guest meter, as one tag that opens the list of
- * them. It glows while an ad read waits for its button, which is in the list.
+ * them (`short`: only how many, `count`). It glows while an ad read waits for its button, which is in the list.
  */
-function FoldTag({ s, open, onClick }: { s: GameState; open: boolean; onClick: () => void }) {
-  const now = s.clock.sec
-  const deals = s.inbox.deals
+function FoldTag(p: { s: GameState; deals: Deal[]; count: number; short: boolean; open: boolean; onClick: () => void }) {
+  const { s, deals, open, onClick } = p
   const clocks = deals.flatMap((d) =>
-    d.kind === 'adRead' && !d.reading ? [d.due - now] : d.kind === 'onAir' && d.run === 0 ? [d.startBy - now] : [],
+    (d.kind === 'adRead' && !d.reading) || (d.kind === 'onAir' && d.run === 0) ? [dealLeft(s, d)!] : [],
   )
   const waits = deals.some((d) => d.kind === 'adRead' && !d.reading)
   const meter = meterShown(s) && inviteShows(s)?.as !== 'strip'
@@ -295,7 +332,8 @@ function FoldTag({ s, open, onClick }: { s: GameState; open: boolean; onClick: (
       aria-expanded={open}
       data-tags-fold
     >
-      <span>{parts.join(' · ')}</span>
+      {/* Beside an ad read being talked, whose tag keeps its width, it is only how many more there are. */}
+      <span title={p.short ? parts.join(' · ') : undefined}>{p.short ? `+${p.count}` : parts.join(' · ')}</span>
       <i className="chev" aria-hidden="true" />
     </button>
   )
@@ -335,7 +373,8 @@ function useDrawn(onCall: boolean): Drawn {
   return drawn
 }
 
-export function CallLayer({ s, onStrip }: { s: GameState; onStrip?: (px: number) => void }) {
+export function CallLayer(p: { s: GameState; onStrip?: (px: number) => void; onList?: (px: number) => void }) {
+  const { s, onStrip } = p
   useMailToasts()
   const alerts = useStreamAlerts()
   const f = rectPx(s.desk.frame)
@@ -383,7 +422,7 @@ export function CallLayer({ s, onStrip }: { s: GameState; onStrip?: (px: number)
           <StreamAlerts alerts={alerts} />
         </div>
       )}
-      <EdgeTags s={s} />
+      <EdgeTags s={s} onList={p.onList} />
       <InviteCard s={s} frame={f} />
     </div>
   )

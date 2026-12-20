@@ -97,7 +97,8 @@ export function pegSpots(g: Geo): PegSpot[] {
 
 function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   c.beginPath()
-  c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2))
+  // A window squashed short (the bottom-edge list open, a guest's call strip) leaves a tile no height: radius 0, no throw.
+  c.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)))
 }
 
 /** A soft vertical glow rising from (x, base): a radial gradient stretched into a tall ellipse, feathered on all sides. */
