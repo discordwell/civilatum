@@ -93,7 +93,8 @@ describe('the night summary', () => {
     // The way back, and no count of dead streams toward an ending (user, 2026-12-19: "let's not have a time limit or
     // fail state").
     expect(dead.join(' ')).toMatch(/The way back: Overlock is free\./)
-    expect(dead.join(' ')).not.toMatch(/in a row|of 3/)
+    // "of 3" as a count of dead streams; the climb's "2,000 of 31,973 fans back" is not one.
+    expect(dead.join(' ')).not.toMatch(/in a row|of 3\b/)
     expect(dead.length, dead.join(' ')).toBeLessThanOrEqual(BUDGET)
   })
 })

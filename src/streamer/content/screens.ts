@@ -352,13 +352,19 @@ export const LEVER_TEXT = {
  */
 export const WAY_BACK_TEXT = {
   fans: '{fans} fans left today.', // the night: the day's fans, open less close
-  kept: 'Nothing else was lost: your money and the build stay.',
+  // Shorter by four words since the climb's distance joined the night (its 45-word budget, screens.render.test).
+  kept: 'Your money and the build stay.',
   way: 'The way back: Overlock is free.',
   key: '{key} puts it on stream.',
   dead: '{fans} fans left with chat yesterday, and nothing else.', // the bench after a dead stream
   deadNone: 'Chat left yesterday. It cost nothing else.',
   broke: 'The money is gone: tokens and balls wait for chat to pay.', // the bench of a broke channel
-  down: 'Fans are down to {fans}, from {start}.', // the bench of a channel under half its first fans
+  // How far the climb has come, wherever the way back is named (play3: from 20,000 fans to the critical audience the
+  // bench went silent, and nothing said how far). The critical audience is money criticalFans(), read from the sim.
+  climb: '{fans} of {critical} fans back.',
+  climbWhy: 'At {critical} fans a stream pays for code again: the critical audience.', // the climb's title
+  came: '{fans} fans came back today.', // the night of a climbing day: the day's close less its open
+  cameNone: 'No fans came back today.',
 } as const
 
 /** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */

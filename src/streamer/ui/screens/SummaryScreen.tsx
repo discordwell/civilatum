@@ -26,7 +26,7 @@ import { advice, leverLine, setupOf, wantingLine } from '../bench/levers'
 import { builtLine, forecast, paceSentence, paceWordText } from '../bench/pace'
 import type { PaceWord } from '../bench/pace'
 import { WayBackLine } from '../bench/Panels'
-import { deadNight } from '../bench/wayBack'
+import { nightBack } from '../bench/wayBack'
 import { amountOf, dayReceipt } from '../receipt'
 import type { DayReceipt } from '../receipt'
 import { act, useGame } from '../store'
@@ -301,9 +301,12 @@ function Progress({ s }: { s: GameState }) {
   )
 }
 
-/** The night of a dead stream: the fans that left, that nothing else was lost, and the way back. No count of them. */
-function DeadNight({ s }: { s: GameState }) {
-  const w = deadNight(s)
+/**
+ * The night of a dead stream (the fans that left, that nothing else was lost) or of a day that closed under the critical
+ * audience (the fans that came back), with how far the climb has come and the way back. No count of dead streams.
+ */
+function NightBack({ s }: { s: GameState }) {
+  const w = nightBack(s)
   return w && <WayBackLine w={w} className="sm-sum-back" />
 }
 
@@ -390,7 +393,7 @@ export function SummaryScreen() {
           </span>
         </header>
         <p className="sm-sum-turn">{turnLine(s)}</p>
-        <DeadNight s={s} />
+        <NightBack s={s} />
         <div className="sm-sum-grid">
           <Viewers s={s} />
           <Happened s={s} />

@@ -8,9 +8,8 @@ import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import { createGame, dispatch } from '../../sim/core'
 import type { Why } from '../../sim/systems/audience/why'
-import { AUDIENCE } from '../../sim/systems/audience'
 import { clockLabel } from '../../sim/systems/clock'
-import { isBroke } from '../../sim/systems/money'
+import { criticalFans, isBroke } from '../../sim/systems/money'
 import { act, goLive, newGame, playSec } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { TURN_LINES, WHY_TEXT } from '../../content/screens'
@@ -21,7 +20,7 @@ import { headline, turnLine } from '../screens/SummaryScreen'
 import { SummaryScreen } from '../screens/SummaryScreen'
 import { loadState } from '../store'
 import { PacePanel } from './Panels'
-import { benchBack, deadNight, wayBackLine } from './wayBack'
+import { benchBack, nightBack, wayBackLine } from './wayBack'
 
 const text = (html: string): string =>
   html
@@ -42,6 +41,11 @@ function deadDay(): GameState {
 
 const KEY = altCap(3)
 
+/** How far the climb has come, as the night and the bench say it, against the sim's critical audience. */
+const climb = (fans: number): string => `${fmtInt(fans)} of ${fmtInt(criticalFans())} fans back. `
+/** The climb when the channel is under the critical audience, else nothing. */
+const climbIf = (fans: number): string => (fans < criticalFans() ? climb(fans) : '')
+
 describe('a dead stream\'s night', () => {
   it('says chat left and when, the fans that left today, that nothing else was lost, and Overlock with its key', () => {
     const s = deadDay()
@@ -49,10 +53,10 @@ describe('a dead stream\'s night', () => {
     const left = Math.round(a.openFans - a.closeFans)
     expect(left).toBeGreaterThan(0)
     expect(headline(s)).toBe(`Chat left at ${clockLabel(s.clock.sec)}.`)
-    const w = deadNight(s)!
+    const w = nightBack(s)!
     expect(wayBackLine(w)).toBe(
-      `${fmtInt(left)} fans left today. Nothing else was lost: your money and the build stay. ` +
-        `The way back: Overlock is free. ${KEY} puts it on stream.`,
+      `${fmtInt(left)} fans left today. Your money and the build stay. ` +
+        `${climbIf(a.closeFans)}The way back: Overlock is free. ${KEY} puts it on stream.`,
     )
     loadState(s)
     const night = text(renderToStaticMarkup(<SummaryScreen />))
@@ -60,14 +64,15 @@ describe('a dead stream\'s night', () => {
     expect(night).toContain(`${fmtInt(left)} fans left today.`)
     expect(night).toContain(`The way back: Overlock is free. ${KEY} puts it on stream.`)
     // No count of dead streams, and no ending at the end of them.
-    expect(night).not.toMatch(/in a row|of 3|strike|streak|channel|season/i)
+    expect(night).not.toMatch(/in a row|of 3\b|strike|streak|channel|season/i)
   })
 
-  it('says nothing of it on a night chat stayed', () => {
+  it('says nothing of it on a night chat stayed, over the critical audience', () => {
     const s = newGame(5)
     playDay(s, makeBot(PROFILES.careful, 5))
     expect(s.clock.endedBy).not.toBe('dead')
-    expect(deadNight(s)).toBeNull()
+    expect(s.audience.today.closeFans).toBeGreaterThan(criticalFans())
+    expect(nightBack(s)).toBeNull()
   })
 
   it('the next bench says the same in one line, where the pace and the levers are', () => {
@@ -76,7 +81,8 @@ describe('a dead stream\'s night', () => {
     const left = Math.round(y.openFans - y.closeFans)
     dispatch(s, { type: 'clock/nextDay' })
     expect(wayBackLine(benchBack(s)!)).toBe(
-      `${fmtInt(left)} fans left with chat yesterday, and nothing else. The way back: Overlock is free. ${KEY} puts it on stream.`,
+      `${fmtInt(left)} fans left with chat yesterday, and nothing else. ${climbIf(s.audience.fans)}` +
+        `The way back: Overlock is free. ${KEY} puts it on stream.`,
     )
     const bench = renderToStaticMarkup(<PacePanel s={s} />)
     expect(bench.match(/data-way-back/g)).toHaveLength(1)
@@ -100,7 +106,8 @@ describe('the way back on a bench that needs it', () => {
     const s = bench()
     s.money.balance = 0
     expect(wayBackLine(benchBack(s)!)).toBe(
-      `The money is gone: tokens and balls wait for chat to pay. The way back: Overlock is free. ${KEY} puts it on stream.`,
+      `The money is gone: tokens and balls wait for chat to pay. ${climbIf(s.audience.fans)}` +
+        `The way back: Overlock is free. ${KEY} puts it on stream.`,
     )
     expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain('The money is gone')
   })
@@ -115,18 +122,50 @@ describe('the way back on a bench that needs it', () => {
     s.money.balance = 0
     expect(wayBackLine(benchBack(s)!)).toBe(
       `${fmtInt(left)} fans left with chat yesterday, and nothing else. The money is gone: tokens and balls wait for ` +
-        `chat to pay. The way back: Overlock is free. ${KEY} puts it on stream.`,
+        `chat to pay. ${climbIf(s.audience.fans)}The way back: Overlock is free. ${KEY} puts it on stream.`,
     )
     const bench = renderToStaticMarkup(<PacePanel s={s} />)
     expect(bench.match(/data-way-back/g)).toHaveLength(1)
   })
 
-  it('a channel under half its first fans is told how far down and the way back', () => {
+  it('a channel under the critical audience is told how far the climb has come, and the way back', () => {
     const s = bench()
     s.audience.fans = 12_345
-    expect(wayBackLine(benchBack(s)!)).toBe(
-      `Fans are down to 12,345, from ${fmtInt(AUDIENCE.startFans)}. The way back: Overlock is free. ${KEY} puts it on stream.`,
+    expect(wayBackLine(benchBack(s)!)).toBe(`${climb(12_345)}The way back: Overlock is free. ${KEY} puts it on stream.`)
+  })
+
+  // play3: the bench named the way back only under half the first fans (20,000) and went silent from there to the
+  // critical audience, where the comeback still pays and a stream does not yet pay for code.
+  it('keeps naming it from half the first fans up to the critical audience, and stops there', () => {
+    const s = bench()
+    const critical = criticalFans()
+    for (const fans of [20_001, 25_000, Math.floor(critical) - 1]) {
+      s.audience.fans = fans
+      expect(wayBackLine(benchBack(s)!)).toBe(`${climb(fans)}The way back: Overlock is free. ${KEY} puts it on stream.`)
+      expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain(climb(fans).trim())
+    }
+    s.audience.fans = Math.ceil(critical) + 1
+    expect(benchBack(s)).toBeNull()
+  })
+})
+
+describe('the night of a climbing day', () => {
+  // A channel floored by dead streams (as ?fixture=floored), then a day of Overlock played: the night says how many
+  // came back, how far the climb has come and the way back.
+  it('says how many came back today, how far the climb has come, and the way back', () => {
+    const s = newGame(5)
+    playDay(s, makeBot(PROFILES.careful, 5))
+    Object.assign(s.audience.today, { openFans: 9_000, closeFans: 12_000 })
+    s.audience.fans = 12_000
+    expect(wayBackLine(nightBack(s)!)).toBe(
+      `3,000 fans came back today. ${climb(12_000)}The way back: Overlock is free. ${KEY} puts it on stream.`,
     )
+    loadState(s)
+    const night = text(renderToStaticMarkup(<SummaryScreen />))
+    expect(night).toContain('3,000 fans came back today.')
+    expect(night).toContain(climb(12_000).trim())
+    Object.assign(s.audience.today, { openFans: 12_000, closeFans: 11_900 })
+    expect(nightBack(s)!.lead).toBe('No fans came back today.')
   })
 })
 

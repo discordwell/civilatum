@@ -136,7 +136,13 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
 export function WayBackLine({ w, className }: { w: WayBack; className: string }) {
   return (
     <p className={className} data-way-back>
-      {w.lead} <b>{w.way}</b> <kbd className="sm-key">{w.key}</kbd> {w.then}
+      {w.lead && `${w.lead} `}
+      {w.climb && (
+        <span data-climb title={w.climbWhy}>
+          {w.climb}{' '}
+        </span>
+      )}
+      <b>{w.way}</b> <kbd className="sm-key">{w.key}</kbd> {w.then}
     </p>
   )
 }

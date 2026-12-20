@@ -655,6 +655,31 @@ for (const [W, H] of SIZES) {
     s.chat.asks = []
     s.chat.rainbow = null
   })
+  // play3: a click on an ask's reply gave chat the keys, and Overlock read idle until Alt 3. The click answers it and
+  // the game being played keeps them.
+  await setDesk([0, 0, 9, 8], [{ tabs: ['facecam'], rect: [7, 0, 2, 2] }, { tabs: ['overlock'], rect: [0, 0, 9, 8], focus: true }, { tabs: ['chat'], rect: [9, 0, 3, 8] }])
+  await page.evaluate(() => {
+    const s = window.streamer.getState()
+    Object.assign(s.clock, { day: 9, sec: 60 })
+    s.chat.asks = [{ id: 99003, kind: 'question', from: 'quietwaffle', hue: 2, text: 'what are you building', keywords: ['build'], replies: ['A game', 'Nothing', 'Ask later'], wrong: null, wants: null, betAt: 0, at: 50, until: 80, talk: 0, answer: 1, miss: 1 }]
+  })
+  await settle()
+  {
+    const reply = await page.$('.sm-ask-replies li')
+    const out = []
+    if (!reply) out.push('no reply to click on the ask')
+    else {
+      await reply.click()
+      await settle()
+      const after = await page.evaluate(() => {
+        const s = window.streamer.getState()
+        return { focus: s.desk.focus, open: s.chat.asks.some((a) => a.id === 99003) }
+      })
+      if (after.open) out.push('the click on a reply did not answer the ask')
+      if (after.focus !== 'overlock') out.push(`the click on a reply gave the keys to ${after.focus}, not Overlock being played`)
+    }
+    for (const p of out) problems.push({ at, state: 'a click on an ask\'s reply while Overlock is played', problem: p })
+  }
 
   // ---------- private toasts, in each of the six places they go, and lower in a strip ----------
   const TOASTS = [
