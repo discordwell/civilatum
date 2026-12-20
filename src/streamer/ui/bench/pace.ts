@@ -190,9 +190,10 @@ export function paceSentence(s: GameState, f: Forecast): string {
   return f.day === null ? PACE_TEXT.none : fill(PACE_TEXT.sentence, { day: f.day })
 }
 
-/** With every point in: the features still to stamp. */
+/** With every point in: the features still to stamp, or that only Publish is left. */
 export function builtLine(s: GameState): string {
   const left = unstamped(s).length
+  if (left === 0) return PACE_TEXT.builtAll
   return left === 1 ? PACE_TEXT.builtOne : fill(PACE_TEXT.built, { left: `${left} features` })
 }
 

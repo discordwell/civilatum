@@ -10,7 +10,7 @@ import type { BuildDay } from '../../sim/systems/build/types'
 import { CLOCK } from '../../sim/systems/clock'
 import { newGame, nextDay, playSec, playStream } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
-import { STAMP_DAY, forecast, workBetween } from './pace'
+import { STAMP_DAY, builtLine, forecast, workBetween } from './pace'
 
 const ROON = 'roon' as const
 
@@ -109,9 +109,20 @@ describe('the forecast', () => {
   })
 
   it('says built once every point is in, with the stamps left to do', () => {
-    const f = forecast(bench(9, TOTAL_POINTS, 800))!
+    const s = bench(9, TOTAL_POINTS, 800)
+    const f = forecast(s)!
     expect(f.built).toBe(true)
     expect(f.day).toBe(9)
+    const all = FEATURE_IDS.length
+    expect(builtLine(s)).toBe(`Every point is in. Stamp the last ${all} features in playtests, then Publish.`)
+    stamp(s, FEATURE_IDS.slice(1))
+    expect(builtLine(s)).toBe('Every point is in. Stamp the last feature in a playtest, then Publish.')
+    // verify-playtest-w3k-r2: a test the stream ended under stamped the last features, and the night and the next
+    // bench said "Stamp the last 0 features in playtests, then Publish."
+    stamp(s, FEATURE_IDS)
+    expect(builtLine(s)).toBe(
+      'Every point is in and every feature is stamped. Publish on stream: P in the Roblox window.',
+    )
   })
 
   it('the night summary and the next bench forecast the same day', () => {

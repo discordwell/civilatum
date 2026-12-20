@@ -269,6 +269,9 @@ export const PACE_TEXT = {
   none: 'No pace yet: nothing is built.',
   built: 'Every point is in. Stamp the last {left} in playtests, then Publish.',
   builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
+  // verify-playtest-w3k-r2: a test the stream ended under stamped the last four features, and the night said "Stamp
+  // the last 0 features in playtests, then Publish."
+  builtAll: 'Every point is in and every feature is stamped. Publish on stream: P in the Roblox window.',
   yesterday: 'Yesterday: {from} to {to}.',
   sentence: 'At this pace: published on day {day}.',
   // The top bar's line under its build meter, and its tooltip: the day and its word (verify-screens-w3i-r1: the word
