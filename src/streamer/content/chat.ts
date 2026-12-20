@@ -263,6 +263,24 @@ export type GuestBeat = 'arrive' | 'visit' | 'answered' | 'missed' | 'leave'
 
 export type SessionBeat = 'opening' | 'closing' | 'deadStream'
 
+/**
+ * What a line needs to be true: the state the sim must be in for chat to say it (sim/systems/chat/needs.ts).
+ * - waits: Claude waits on the player: a job stopped at an Allow card or a wrong turn, or a terminal idle with nothing
+ *   running and the money to start a job.
+ */
+export type LineNeed = 'waits'
+
+/**
+ * Lines chat says only while what they claim or ask holds, keyed by the line's exact text wherever it appears (the
+ * scene pools, a burst's tokens, an ask's text). Every other line can be said any time. Regression (play-first10 D11,
+ * play3-first): "CLAUDE IS WAITING ON U" and "IT'S WAITING FOR U LOL" were drawn whenever chat was bored at the code,
+ * while claude 1 read Working; to a new player they read as a cue that he was holding up the build.
+ */
+export const LINE_NEEDS: Readonly<Record<string, LineNeed>> = {
+  "IT'S WAITING FOR U LOL": 'waits',
+  'CLAUDE IS WAITING ON U': 'waits',
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // What chat says about what is on stream, by mood. Shown at about 1 + viewers/8000 lines a second (stream.md 7).
 

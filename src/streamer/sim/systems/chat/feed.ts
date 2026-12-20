@@ -17,6 +17,7 @@ import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { SOURCES } from '../desk'
 import type { Source } from '../desk/types'
+import { sayable } from './needs'
 import { CHAT } from './tuning'
 import type { Badge, ChatAlert, ChatLine, ChatMessage, ChatState, Paint } from './types'
 
@@ -178,7 +179,7 @@ function feedLine(s: GameState): void {
   if (step >= 0 && chance(s, CHAT.silence.share)) {
     say(s, pick(s, SILENCE_CHAT.steps[step]!))
   } else if (s.audience.inputs.guests && chance(s, CHAT.guestShare)) say(s, fill(s, pick(s, GUEST_CHAT.visit)))
-  else say(s, fill(s, pick(s, scene(s, topic(s))[moodOf(s)])))
+  else say(s, fill(s, pick(s, sayable(s, scene(s, topic(s))[moodOf(s)]))))
 }
 
 // ---------- bursts and reactions ----------
