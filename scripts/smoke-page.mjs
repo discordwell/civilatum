@@ -6,8 +6,8 @@
 //   pnpm build:civilatum && node scripts/smoke-page.mjs dist civilatum
 //
 // For Streamer Mode it opens the page and presses Enter to go live, then the dev pages ?only=overlock and
-// ?fixture=midRun; every Streamer Mode address carries the senses' fakes, so no device is ever opened. For both games it
-// also opens ?game= naming the other game (a built page is one game and must still open its own), and fetches the
+// ?fixture=midRun; every Streamer Mode address carries the senses' fakes, so no device is ever opened. For both games
+// it also opens ?game= naming the other game (a built page is one game and must still open its own), and fetches the
 // og.png the page's link preview names. Chrome is muted.
 // A third argument picks the port (default 5491).
 import { createReadStream, existsSync, statSync } from 'node:fs'

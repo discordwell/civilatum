@@ -22,7 +22,7 @@ type Game = keyof typeof PAGES
 
 function builtGame(): Game {
   const named = process.env.VITE_GAME ?? 'civilatum'
-  if (named in PAGES) return named as Game
+  if (Object.hasOwn(PAGES, named)) return named as Game
   throw new Error(`VITE_GAME=${named}: a build is one of ${Object.keys(PAGES).join(', ')}`)
 }
 
@@ -48,7 +48,8 @@ function onePage(game: Game | null): Plugin {
       })
     },
     writeBundle() {
-      if (game && PAGES[game] !== 'index.html') renameSync(resolve(outDir, PAGES[game]), resolve(outDir, 'index.html'))
+      const page = game && PAGES[game]
+      if (page && page !== 'index.html') renameSync(resolve(outDir, page), resolve(outDir, 'index.html'))
     },
   }
 }

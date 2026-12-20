@@ -16,9 +16,13 @@ const out = process.argv[2] ?? fileURLToPath(new URL('../public/streamer/og.png'
 const W = 1200
 const H = 630
 
-const font = (pkg: string, file: string): string =>
-  readFileSync(fileURLToPath(new URL(`../node_modules/@fontsource-variable/${pkg}/files/${file}`, import.meta.url)))
-    .toString('base64')
+/** A font file of the game's, as a data URL for @font-face. */
+const font = (pkg: string, file: string): string => {
+  const path = fileURLToPath(new URL(`../node_modules/@fontsource-variable/${pkg}/files/${file}`, import.meta.url))
+  return `url(data:font/woff2;base64,${readFileSync(path).toString('base64')}) format('woff2-variations')`
+}
+const ARCHIVO = font('archivo', 'archivo-latin-standard-normal.woff2')
+const MARTIAN = font('martian-mono', 'martian-mono-latin-standard-normal.woff2')
 
 const face = renderToStaticMarkup(<XqcFace mood="happy" voice={{ talk: 0.8 }} at={0.6} label="" />)
 
@@ -29,12 +33,14 @@ const CHAT: readonly [string, string, string][] = [
   ['rainbow', 'quietwaffle', 'ship it'],
   ['#4fe0a4', 'juicebox_jim', '@xqc one more'],
 ]
+const chat = CHAT.map(([color, who, line]) => {
+  const name = color === 'rainbow' ? `class="who rainbow"` : `class="who" style="color:${color}"`
+  return `<p><span ${name}>${who}</span>: ${line}</p>`
+}).join('')
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-@font-face { font-family: 'Archivo Variable'; font-weight: 100 900; font-stretch: 62% 125%;
-  src: url(data:font/woff2;base64,${font('archivo', 'archivo-latin-standard-normal.woff2')}) format('woff2-variations'); }
-@font-face { font-family: 'Martian Mono Variable'; font-weight: 100 800; font-stretch: 75% 112.5%;
-  src: url(data:font/woff2;base64,${font('martian-mono', 'martian-mono-latin-standard-normal.woff2')}) format('woff2-variations'); }
+@font-face { font-family: 'Archivo Variable'; font-weight: 100 900; font-stretch: 62% 125%; src: ${ARCHIVO}; }
+@font-face { font-family: 'Martian Mono Variable'; font-weight: 100 800; font-stretch: 75% 112.5%; src: ${MARTIAN}; }
 * { box-sizing: border-box; margin: 0; }
 body { width: ${W}px; height: ${H}px; overflow: hidden; font-family: 'Archivo Variable', sans-serif; color: #e9eff0;
   background: radial-gradient(120% 120% at 30% 20%, #0b2a30 0%, #041014 60%, #02080a 100%); }
@@ -45,7 +51,8 @@ body { width: ${W}px; height: ${H}px; overflow: hidden; font-family: 'Archivo Va
 .live { position: absolute; top: 18px; left: 18px; display: flex; align-items: center; gap: 10px; height: 42px;
   padding: 0 16px 0 14px; border-radius: 10px; background: #ff3d4a; color: #fff; font-weight: 800; font-stretch: 112%;
   font-size: 22px; letter-spacing: .04em; box-shadow: 0 8px 24px -8px rgba(255,61,74,.9); }
-.live i { width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.25); }
+.live i { width: 11px; height: 11px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 4px rgba(255,255,255,.25); }
 .prompt { position: absolute; left: 18px; right: 18px; bottom: 18px; display: flex; align-items: center; gap: 14px;
   padding: 14px 16px; border-radius: 12px; background: rgba(13,22,26,.9); border: 1px solid rgba(214,236,240,.15);
   font-family: 'Martian Mono Variable', monospace; font-size: 19px; color: #e9eff0; }
@@ -71,10 +78,7 @@ h1 .mode { color: #ff3d4a; }
   <div class="side">
     <h1><span>Streamer</span><span class="mode">Mode</span></h1>
     <p class="what">You are xQc. <b>Vibe code a Roblox game live</b> and keep chat entertained.</p>
-    <div class="chat">${CHAT.map(
-      ([color, who, line]) =>
-        `<p><span class="who${color === 'rainbow' ? ' rainbow' : ''}"${color === 'rainbow' ? '' : ` style="color:${color}"`}>${who}</span>: ${line}</p>`,
-    ).join('')}</div>
+    <div class="chat">${chat}</div>
   </div>
 </div></body></html>`
 

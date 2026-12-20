@@ -26,8 +26,9 @@ export function startOver(): void {
 }
 
 /**
- * New run's question: Enter starts over and Escape keeps the run. Its keys are taken in the capture phase and stopped there while it asks, so the pause card's Escape does not also resume the stream and the
- * bench's Enter does not also go live.
+ * New run's question: Enter starts over and Escape keeps the run. Its keys are taken in the capture phase and stopped
+ * there while it asks, so the pause card's Escape does not also resume the stream and the bench's Enter does not also
+ * go live.
  */
 export function NewRunAsk({ day, onStartOver, onKeep }: { day: number; onStartOver(): void; onKeep(): void }) {
   const on = useRef({ onStartOver, onKeep })
