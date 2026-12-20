@@ -11,6 +11,7 @@ import { pausedGame } from '../audience'
 import { publishable } from '../build'
 import { betsOpen } from '../gacha'
 import { canAfford } from '../money'
+import { owns } from '../upgrades'
 import { CHAT } from './tuning'
 
 /**
@@ -40,6 +41,9 @@ const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   left: (s) => !(['gacha', 'overlock'] as const).some((g) => s.audience.share[g] > 0 && pausedGame(s, g)),
   fast: (s) => s.agents.fast,
   gachaDown: (s) => s.audience.share.gacha < CHAT.demandShare,
+  judge: (s) => s.agents.cards.includes('judge'),
+  tester: (s) => s.agents.cards.includes('tester'),
+  cubicles: (s) => owns(s, 'workers8'),
 }
 
 /** What `text` needs to be true: nothing for most lines. */

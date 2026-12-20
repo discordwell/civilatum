@@ -275,8 +275,22 @@ export type SessionBeat = 'opening' | 'closing' | 'deadStream'
  * - left: no game on stream is paused while the hands make a short trip (audience pausedGame): the game is left.
  * - fast: fast mode is on.
  * - gachaDown: Gacha Gamblor holds less of the stream than chat's "PUT THE GACHA UP" asks for (CHAT.demandShare).
+ * - judge, tester: that card is bought.
+ * - cubicles: The Cubicles is bought (the shop's workers8).
  */
-export type LineNeed = 'waits' | 'biggerBet' | 'swarm' | 'ball' | 'car' | 'publish' | 'left' | 'fast' | 'gachaDown'
+export type LineNeed =
+  | 'waits'
+  | 'biggerBet'
+  | 'swarm'
+  | 'ball'
+  | 'car'
+  | 'publish'
+  | 'left'
+  | 'fast'
+  | 'gachaDown'
+  | 'judge'
+  | 'tester'
+  | 'cubicles'
 
 /**
  * Lines chat says only while what they claim or ask holds, keyed by the line's exact text wherever it appears (the
@@ -314,6 +328,12 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   SWARMING: 'swarm',
   'u swarmed every prompt lol': 'swarm',
   'FASTER STOP SWARMING': 'swarm',
+  // Messages read aloud about a card or an upgrade the player may not own yet (verify-busy-w3l-r2): said once he does.
+  'for the swarm. send them to war.': 'swarm',
+  'promote the judge': 'judge',
+  'tell the judge im proud of him': 'judge',
+  'this one is for the tester card. give it a raise.': 'tester',
+  'for the sweatshop. fill every cubicle.': 'cubicles',
   SPIN: 'ball',
   '@xqc SPIN': 'ball',
   'SPIN IT': 'ball',

@@ -41,7 +41,7 @@ import { windowOf } from '../desk'
 import type { PaneId, Source } from '../desk/types'
 import { earn } from '../money'
 import { SENSES } from '../senses'
-import { biggerBet, canSay } from './needs'
+import { biggerBet, canSay, sayable } from './needs'
 import { alertLine, buildOf, chatter, echo, fill, hueOf, notice, say, startWave, tickFeed } from './feed'
 import { answersAsk, matchWords, namesViewer } from './match'
 import { tickSilence } from './silence'
@@ -472,7 +472,8 @@ function subAlerts(s: GameState): void {
   const months = randInt(s, 2, 80)
   const count = kind === 'giftBomb' ? pick(s, [1, 2, 3, 5, 5, 10, 20]) : kind === 'watchStreak' ? randInt(s, 3, 30) : 1
   const resub = kind === 'resub' || kind === 'primeRenew'
-  const message = resub && chance(s, 0.4) ? fill(s, pick(s, RESUB_MESSAGES), { months }) : ''
+  // Read aloud as a donation's message is: one that does not hold is not drawn (needs.ts), with the same one die.
+  const message = resub && chance(s, 0.4) ? fill(s, pick(s, sayable(s, RESUB_MESSAGES)), { months }) : ''
   alertLine(s, kind, name, { months, count }, 0, message)
   const beat = kind === 'giftBomb' ? 'giftBomb' : kind === 'gift' ? 'giftSmall' : resub ? 'resub' : 'sub'
   if (chance(s, 0.6)) echo(s, MONEY_CHAT[beat], 1, null, 'plain', { months, count })

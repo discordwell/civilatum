@@ -270,6 +270,47 @@ describe('what chat says needs to be true', () => {
       }
   })
 
+  // verify-busy-w3l-r2: "promote the judge", "this one is for the tester card. give it a raise.", "for the swarm. send
+  // them to war." and "for the sweatshop. fill every cubicle." went out without the card (or The Cubicles).
+  it('reads no message about a card or an upgrade before the player owns it', () => {
+    const owned: { text: RegExp; amount: number; buy: (s: GameState) => void }[] = [
+      { text: /^promote the judge$/, amount: 50, buy: (s) => void s.agents.cards.push('judge') },
+      { text: /the tester card/, amount: 50, buy: (s) => void s.agents.cards.push('tester') },
+      { text: /^for the swarm\./, amount: 300, buy: (s) => void s.agents.cards.push('swarm') },
+      { text: /every cubicle/, amount: 1000, buy: (s) => void s.mods.owned.push('workers8') },
+    ]
+    for (const o of owned)
+      for (const seed of [1, 2]) {
+        const s = boredAtTheCode(seed)
+        expect(readAloud(s, o.amount, 120).filter((x) => o.text.test(x)), `${o.text} seed ${seed}`).toEqual([])
+        o.buy(s)
+        expect(readAloud(s, o.amount, 120).filter((x) => o.text.test(x)).length, `${o.text} seed ${seed}`).toBeGreaterThan(0)
+      }
+
+    // The resub messages are read aloud too: an alert a tick, as many as the subs money would bring in a long day.
+    const resubs = (s: GameState, ticks: number): string[] => {
+      const out: string[] = []
+      for (let i = 0; i < ticks; i++) {
+        s.chat.subsNext = 0
+        s.chat.subAlertAt = -1e9
+        const last = s.chat.log.at(-1)?.id ?? -1
+        step(s, TICK_SEC)
+        for (const l of s.chat.log) if (l.id > last && l.kind === 'alert' && l.message) out.push(l.message)
+      }
+      return out
+    }
+    const judge = 'tell the judge im proud of him'
+    for (const seed of [1, 2]) {
+      const s = boredAtTheCode(seed)
+      s.money.today.income.subs = 1
+      const before = resubs(s, 2000)
+      expect(before.length, `seed ${seed}: resub messages read`).toBeGreaterThan(100)
+      expect(before.filter((x) => x === judge), `seed ${seed}`).toEqual([])
+      s.agents.cards.push('judge')
+      expect(resubs(s, 2000).filter((x) => x === judge).length, `seed ${seed}`).toBeGreaterThan(0)
+    }
+  })
+
   it('asks to swarm only once the Swarm is bought', () => {
     for (const seed of [1, 2]) {
       const s = boredAtTheCode(seed)
