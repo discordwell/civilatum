@@ -262,8 +262,9 @@ export const WAIT_TEXT = {
   ask: 'Allow? 1 or 2',
   steer: 'Wrong turn {left}s',
   question: 'asks what next',
-  // On a bar with room for a key and one word. A wrong turn keeps its seconds (play3: they went with the chip).
-  short: { ask: 'Allow?', steer: 'Steer {left}s', question: 'Asks' },
+  // On a bar with room for a key and one word. A wrong turn keeps its seconds (play3: they went with the chip). A
+  // question is "Next?", not "Asks", beside chat's Ask (verify-desk-w3k-r1: "Alt 4 Asks" sat beside "Alt 1 Ask").
+  short: { ask: 'Allow?', steer: 'Steer {left}s', question: 'Next?' },
   title: '{name} waits for you. {key} goes there.',
   // Chat's tray under another window, or chat minimized (play3: an ask came and went under the open inbox): on the
   // bar, an ask with chat's key, and a rainbow name with the shout-out's.
@@ -272,7 +273,8 @@ export const WAIT_TEXT = {
   chatAskTitle: 'An ask waits in chat. {key} goes there, then 1, 2 or 3 answers.',
   rainbow: 'Shout out {name}',
   rainbowShort: 'Shout',
-  rainbowTitle: '{name} is new in chat. {key} shouts them out.',
+  // The key fills the Say box; Enter says it (verify-desk-w3k-r1: the title said the key shouted them out).
+  rainbowTitle: '{name} is new in chat. {key} puts a shout-out in the Say box, then ↵ says it.',
 } as const
 
 /** An ad read on the frame's edge while it is talked: whose, then how to talk it and its clock. */
