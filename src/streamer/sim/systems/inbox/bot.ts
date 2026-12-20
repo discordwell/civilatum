@@ -29,7 +29,7 @@ const ANSWER_AFTER_SEC = 1.5
 const money = (k: string): boolean => k === 'payout' || k === 'sale' || k === 'tokens'
 
 /** The choice a sensible streamer takes on this mail, by index. */
-function pick(s: GameState, d: MailDef, policy: GuestPolicy): number {
+export function pick(s: GameState, d: MailDef, policy: GuestPolicy): number {
   const index = (verb: string): number => d.choices.findIndex((c) => c.verb === verb && !c.decoy)
   if (d.kind === 'invite') return policy === 'decline' ? index('archive') : index('accept')
   if (money(d.kind)) return Math.max(index('claim'), index('archive'))

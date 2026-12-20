@@ -23,6 +23,8 @@ import { autoSpins, betsOpen } from './systems/gacha'
 import { incomeRate } from './systems/money'
 import { SLOT_TABLE } from '../gacha/engine'
 import { CLOCK } from './systems/clock'
+import { PERSON, PERSON_CODE, PERSON_PLAN, makePerson, personActions, resetPerson, terminalsOn } from './person'
+import type { PersonPlan, PersonState } from './person'
 import type { Action, GameState } from './types'
 import { TICK_SEC } from './types'
 
@@ -61,6 +63,12 @@ export interface BotProfile {
   // The share of its income it will lose at Gacha Gamblor: it takes the biggest open bet whose expected loss at its
   // pace stays under that. Without it, it never changes the bet.
   bets?: number
+  /**
+   * One pair of hands (sim/person.ts): live, the person does everything above one thing at a time at a person's speed,
+   * and this plan says its terminals by day and what it does on a guest's call. Without it, the sketch: hands that click
+   * the machine while they type.
+   */
+  person?: PersonPlan
 }
 
 const TYPED = { form: 'short', mode: 'type' } as const
@@ -134,6 +142,8 @@ export const SHOPS = {
       'workers16'],
   },
   weak: { keepSec: 0, wants: ['swarm', 'workers8', 'harness2', 'climbing', 'workers16', 'chestRig'] },
+  /** The hand's purchases in play3-season, in its order: the Planner, Claude Auto-Spin, the Climbing Harness, the Tester. */
+  person: { keepSec: 20, wants: ['planner', 'autoSpin', 'climbing', 'tester'] },
 } satisfies Record<string, ShopPolicy>
 
 /**
@@ -231,6 +241,24 @@ export const PROFILES = {
    * can still brute-force it."
    */
   brute: { name: 'brute', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'practised', code: { ...CODE_STYLES.keys, terminals: 1, setup: false } },
+  /**
+   * A person at the keys, as play3-season's hand played (seed 270575650, published day 15): one pair of hands that does
+   * one thing at a time at a person's speed (sim/person.ts PERSON), no microphone or camera. Home is Gacha Gamblor:
+   * Space and X, T while the last line runs out, a Say line every 7 to 9 s, = to hold the grin and a swing. It sees
+   * asks, names, moments, wrong turns and prompts a moment after they show, unless its eyes are on a task, and answers
+   * each when its hands are free. Prompts, whole suggested lines in Mash, wait a few seconds after the last and for chat
+   * at 30; on a guest's call the code fills the frame and they go back to back. It plays each new build and drives it
+   * to the end, saying nothing (its hands are on it), answers its mail in a sitting, buys the hand's four things and
+   * opens the hand's terminals. Broke, it plays Overlock with the ordinary aim, the hand's: 8 px, 300 ms to react, 250
+   * ms between clicks (the hand's play3-season Overlock), about 8 kills a minute.
+   */
+  person: { name: 'person', mic: 'off', camera: false, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], overlock: 'ordinary', mail: 'answer', code: PERSON_CODE, shop: SHOPS.person, person: PERSON_PLAN },
+  /**
+   * The same hands with a microphone and a camera, which are not hands: it talks and shows its face while it types,
+   * drives and shoots, at PERSON.talkFree of the time while its hands play and PERSON.talkThought while they think, and
+   * answers asks and names by selecting or pointing (a click) and talking. Its hands no longer type Say lines or T.
+   */
+  personMic: { name: 'personMic', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], overlock: 'ordinary', mail: 'answer', code: PERSON_CODE, shop: SHOPS.person, person: PERSON_PLAN },
 } satisfies Record<string, BotProfile>
 
 /** The keys player's stream on Overlock, as the play-test's hands played it: no asks, no shout-outs, no code or shop. */
@@ -276,10 +304,11 @@ export interface Bot {
   shoutTo: string | null // keys: the rainbow name its next Say line goes to
   mail: MailBot | null
   coder: Coder // its hands on the terminals
+  person: PersonState | null // a profile with one pair of hands (sim/person.ts)
 }
 
 export function makeBot(profile: BotProfile, seed = 1): Bot {
-  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, nextBet: 0, overlock: null, chatSeen: [], chatDue: [], shoutTo: null, mail: profile.mail ? makeMailBot(profile.mail) : null, coder: makeCoder() }
+  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, nextBet: 0, overlock: null, chatSeen: [], chatDue: [], shoutTo: null, mail: profile.mail ? makeMailBot(profile.mail) : null, coder: makeCoder(), person: profile.person ? makePerson(profile.person) : null }
 }
 
 const GAMES: readonly Source[] = ['gacha', 'overlock', 'roblox']
@@ -511,8 +540,11 @@ function chat(s: GameState, bot: Bot): Action[] {
 /** The bot's actions now: on the bench, its layout and harnesses; live, its layout, hands, mouth, face, chat, mail and code. */
 export function botActions(s: GameState, bot: Bot): Action[] {
   const code = bot.profile.code
-  if (s.clock.phase === 'bench') return [...layout(s, bot), ...(code ? benchCode(s, code) : [])]
+  const plan = bot.profile.person
+  const benchStyle = code && plan ? { ...code, terminals: terminalsOn(plan, s.clock.day) } : code
+  if (s.clock.phase === 'bench') return [...layout(s, bot), ...(benchStyle ? benchCode(s, benchStyle) : [])]
   if (s.clock.phase !== 'live') return []
+  if (bot.person) return personActions(s, bot)
   const first = [...layout(s, bot), ...hands(s, bot)]
   const said = mouth(s, bot)
   const out = [...first, ...said, ...face(s, bot), ...chat(s, bot), ...(bot.mail ? mailActions(s, bot.mail) : [])]
@@ -557,9 +589,9 @@ export interface DayLog {
 
 /**
  * Play one day: from the summary on to the next bench if needed, set the layout, go live, play to the end. `watch`
- * sees the state after every tick.
+ * sees the state after every tick, and `sent` each live action as it goes to the sim (the state before it).
  */
-export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void): DayLog {
+export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void, sent?: (s: GameState, a: Action) => void): DayLog {
   if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
   if (s.clock.phase !== 'bench') throw new Error(`the bot cannot start a day from ${s.clock.phase}`)
   dispatch(s, { type: 'stream/senses', mic: bot.profile.mic, camera: bot.profile.camera })
@@ -570,10 +602,14 @@ export function playDay(s: GameState, bot: Bot, watch?: (s: GameState) => void):
   Object.assign(bot, { voiceUntil: 0, waitUntil: 0, faceUntil: 0, nextSwing: 0, yellUntil: 0, nextLook: 0, nextSpin: 0, nextBet: 0, due: [], chatDue: [], shoutTo: null })
   if (bot.mail) Object.assign(bot.mail, { nextLook: 0, working: null, answerAt: null })
   bot.coder = makeCoder()
+  if (bot.person && bot.profile.person) resetPerson(bot.person, bot.profile.person)
   dispatch(s, { type: 'clock/goLive' })
   const live = (): boolean => s.clock.phase === 'live'
   while (live()) {
-    for (const a of botActions(s, bot)) dispatch(s, a)
+    for (const a of botActions(s, bot)) {
+      sent?.(s, a)
+      dispatch(s, a)
+    }
     step(s, TICK_SEC)
     watch?.(s)
   }

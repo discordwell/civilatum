@@ -172,7 +172,7 @@ function crankPays(s: GameState, style: CodeStyle, keep: number): boolean {
 }
 
 /** The chip for a terminal's next job: FIX IT for known bugs, its biggest swarm while it can pay, else COOK IT. */
-function chipFor(s: GameState, t: Terminal, style: CodeStyle, keep: number): number {
+export function chipFor(s: GameState, t: Terminal, style: CodeStyle, keep: number): number {
   const hs = s.agents.harnesses
   if (style.spells === 'raw') return 0
   if (style.spells !== 'best') {
@@ -345,7 +345,7 @@ export function moneyHolds(s: GameState, c: Coder): boolean {
  * It plays the build when there is something to see: a tier it has not played, or a finished feature to stamp once
  * every bug it filed is fixed (a known blocker would only stop the run again).
  */
-function wantsPlaytest(s: GameState, c: Coder, gap: number): boolean {
+export function wantsPlaytest(s: GameState, c: Coder, gap: number): boolean {
   const b = s.build
   if (b.playtest || s.clock.sec - c.lastPlay < gap || b.points <= 0) return false
   // A playtest the stream ends before it is over files nothing: with too little of the day left, it waits.
