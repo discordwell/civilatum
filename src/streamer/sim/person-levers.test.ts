@@ -9,7 +9,9 @@ import { PROFILES, makeBot, playDay } from './bot'
 import { createGame, dispatch } from './core'
 import type { GameState } from './types'
 
-const SEED = 4201
+// A seed whose day-4 bench has a ticket with a known bug within the next day, so FIX IT gets a job (since the busy unit
+// landed, 4201's has none that day and its FIX IT arm is honestly 'not used').
+const SEED = 4203
 
 /** The person's benches of these days, as it plays its run to them. */
 function benches(days: number[]): Map<number, GameState> {

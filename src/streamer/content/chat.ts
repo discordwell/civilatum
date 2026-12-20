@@ -263,6 +263,135 @@ export type GuestBeat = 'arrive' | 'visit' | 'answered' | 'missed' | 'leave'
 
 export type SessionBeat = 'opening' | 'closing' | 'deadStream'
 
+/**
+ * What a line needs to be true: the state the sim must be in for chat to say it (sim/systems/chat/needs.ts).
+ * - waits: Claude waits on the player: a job stopped at an Allow card or a wrong turn, or a terminal idle with nothing
+ *   running and the money to start a job.
+ * - biggerBet: a bet bigger than the one on the machine can be chosen.
+ * - swarm: the Swarm card is bought.
+ * - ball: the money pays a ball at the machine's bet.
+ * - car: the build has a car (CAR GAME and up).
+ * - publish: the Publish key works now (10,000 points and every feature stamped), or the game is out.
+ * - left: no game on stream is paused while the hands make a short trip (audience pausedGame): the game is left.
+ * - fast: fast mode is on.
+ * - gachaDown: Gacha Gamblor holds less of the stream than chat's "PUT THE GACHA UP" asks for (CHAT.demandShare).
+ * - judge, tester: that card is bought.
+ * - cubicles: The Cubicles is bought (the shop's workers8).
+ */
+export type LineNeed =
+  | 'waits'
+  | 'biggerBet'
+  | 'swarm'
+  | 'ball'
+  | 'car'
+  | 'publish'
+  | 'left'
+  | 'fast'
+  | 'gachaDown'
+  | 'judge'
+  | 'tester'
+  | 'cubicles'
+
+/**
+ * Lines chat says only while what they claim or ask holds, keyed by the line's exact text wherever it appears (the
+ * scene pools, a burst's tokens, an ask's text, a donation's message read aloud); a line with two needs lists both.
+ * Every other line can be said any time. Regression (play-first10 D11, play3-first): "CLAUDE IS WAITING ON U" and
+ * "IT'S WAITING FOR U LOL" were drawn whenever chat was bored at the code, while claude 1 read Working; to a new player
+ * they read as a cue that he was holding up the build.
+ */
+export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>> = {
+  "IT'S WAITING FOR U LOL": 'waits',
+  'CLAUDE IS WAITING ON U': 'waits',
+  // Chat demands only what the player can do (play-first10 D8, play3-first: "MAX BET", "raise the bet" and "SWARM IT"
+  // from day 1, with no bigger bet open and no Swarm bought). A demand for what is not bought yet is not made.
+  'BIG BET': 'biggerBet',
+  '@xqc BIG BET': 'biggerBet',
+  'MAX BET': 'biggerBet',
+  'why not bet bigger': 'biggerBet',
+  'raise the bet': 'biggerBet',
+  'bet more or leave': 'biggerBet',
+  'small bets Aware': 'biggerBet',
+  '@xqc raise it': 'biggerBet',
+  // Regression (verify-busy-w3l-r2): the big donation's message was read aloud at $20 with no bigger bet open, beside
+  // the player's own "LITTLE BET, NOTHING CRAZY" (39-166 times in four natural runs of a profile).
+  'big bet. one ball. I want to see it.': 'biggerBet',
+  'SWARM IT': 'swarm',
+  '@xqc SWARM IT': 'swarm',
+  'JARVIS SWARM IT': 'swarm',
+  'FASTER SWARM IT': 'swarm',
+  'swarm every prompt': 'swarm',
+  'FASTER ZERG IT': 'swarm',
+  'ZERG IT': 'swarm',
+  'FASTER SPAWN SWARMS INSIDE THE SWARMS': 'swarm',
+  // Lines that say he swarms (verify-busy-w3l-r1: 18-27 a stream at the code with no Swarm bought).
+  SWARM: 'swarm',
+  SWARMING: 'swarm',
+  'u swarmed every prompt lol': 'swarm',
+  'FASTER STOP SWARMING': 'swarm',
+  // Messages read aloud about a card or an upgrade the player may not own yet (verify-busy-w3l-r2): said once he does.
+  'for the swarm. send them to war.': 'swarm',
+  'promote the judge': 'judge',
+  'tell the judge im proud of him': 'judge',
+  'this one is for the tester card. give it a raise.': 'tester',
+  'for the sweatshop. fill every cubicle.': 'cubicles',
+  SPIN: 'ball',
+  '@xqc SPIN': 'ball',
+  'SPIN IT': 'ball',
+  'spin it FASTER': 'ball',
+  'he forgot to spin': ['ball', 'left'],
+  'one more': 'ball',
+  '@xqc one more': 'ball',
+  'one more spin trust': 'ball',
+  'play gacha while it cooks': 'ball',
+  // Regression (verify-busy-w3l-r1): broke at the machine, with the line under the needle saying "No money for a ball",
+  // chat said "GAMBA" 77-101 times in 160 s. GAMBA asks for a spin wherever chat says it.
+  GAMBA: 'ball',
+  'GAMBA GAMBA GAMBA': 'ball',
+  'GAMBA??': 'ball',
+  'DROP ONE': 'ball',
+  'press the button': 'ball',
+  'drop a ball buddy': 'ball',
+  'press it yourself': 'ball',
+  '@xqc click it yourself': 'ball',
+  // A donation's message read aloud asks the same (fix-busy-w3l-r2, the class of verify-busy-w3l-r2's big bet).
+  'one more spin. trust me.': 'ball',
+  'this is my lunch money. spin.': 'ball',
+  'jackpot or bust. no pressure.': 'ball',
+  'SHOW THE CARS': 'car',
+  'show us driving': 'car',
+  // At the Baseplate there are no wheels to fix (fix-busy-w3l-r2).
+  'I work in QA. I see the wheels. I feel the wheels. fix the wheels.': 'car',
+  // Regression (verify-busy-w3l-r2): "turn off fast mode" was read aloud while fast mode was off, the default (41-1,336
+  // times in four natural runs of a profile). Chat's real line on fast mode going on asks the same.
+  'turn off fast mode. love, your accountant': 'fast',
+  'DISABLE FAST MODE XQC': 'fast',
+  // Regression (verify-busy-w3l-r2): "put the gacha back up" was read aloud beside the machine on air.
+  'put the gacha back up, I am begging': 'gachaDown',
+  // Regression (verify-busy-w3l-r1): at Last Exit 1.0 with 10,000 points and features still unstamped, chat said
+  // "PUBLISH", "SHIP IT", "just publish it" and "publish or im out" 72-97 times a stream while the Publish key refused
+  // with "N features still need a clean playtest"; a natural run sits there for a day (keys, seeds 3701-3702).
+  'PUBLISH IT': 'publish',
+  PUBLISH: 'publish',
+  'SHIP IT': 'publish',
+  '@xqc ship it': 'publish',
+  'just publish it': 'publish',
+  'publish or im out': 'publish',
+  'ship it now': 'publish',
+  'ship it': 'publish',
+  'ship the game. that is the whole message. ship it.': 'publish',
+  // Lines that call a game on stream idle or abandoned are not said while it is only paused by a short trip of the
+  // hands (verify-busy-w3l-r1: "idle slot machine", "the balls are on strike" through a 12 s prompt over a machine
+  // spun by hand). Chat's lines for a still game that are true of a pause stay ("SPIN", "its just sitting there", "he
+  // is typing in the other window LOL").
+  'idle slot machine Cinema': 'left',
+  'the balls are on strike': 'left',
+  'not even gambling Aware': 'left',
+  'idle gacha stream LOL': 'left',
+  'idle shooter Cinema': 'left',
+  'he left the shooter on and left Aware': 'left',
+  'AFK stream im out': 'left',
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // What chat says about what is on stream, by mood. Shown at about 1 + viewers/8000 lines a second (stream.md 7).
 
@@ -1814,7 +1943,7 @@ export const BURSTS: readonly Burst[] = [
     cues: ['slowAgents', 'workersOnBreak'],
   },
   { id: 'sleep', tokens: ['zzz', 'Wokege', 'Bedge', 'ResidentSleeper'], repeat: [1, 2], cues: ['bored', 'leaving'] },
-  { id: 'what', tokens: ['??', '???', 'HUH'], repeat: [1, 1], cues: ['deadAir', 'bored'] },
+  { id: 'what', tokens: ['??', '???', 'HUH'], repeat: [1, 1], cues: ['deadAir', 'bored', 'gachaIdle'] },
   { id: 'deadStream', tokens: ['dead stream'], repeat: [1, 1], cues: ['leaving'] },
   { id: 'salute', tokens: ['o7'], repeat: [1, 2], cues: ['leaving', 'death', 'streamEnd'] },
   { id: 'gambaDemand', tokens: ['GAMBA', 'SPIN'], repeat: [1, 2], cues: ['gachaIdle', 'bored'] },
@@ -1874,7 +2003,13 @@ export const BURSTS: readonly Burst[] = [
   },
 
   // Gacha Gamblor and Overlock.
-  { id: 'oooo', tokens: ['OOOO'], repeat: [1, 2], cues: ['bigWin', 'jackpot', 'tierUp', 'multikill', 'firstLook'] },
+  // A bet up also draws OOOO: the bigBet burst's GAMBA asks for a ball, which chat does not ask for broke (LINE_NEEDS).
+  {
+    id: 'oooo',
+    tokens: ['OOOO'],
+    repeat: [1, 2],
+    cues: ['bigWin', 'jackpot', 'tierUp', 'multikill', 'firstLook', 'betUp'],
+  },
   { id: 'maxwin', tokens: ['MAXWIN', 'OOOO MAXWIN'], repeat: [1, 2], cues: ['jackpot'] }, // OOOO MAXWIN verbatim (x32)
   { id: 'scream', tokens: ['SOYSCREAM'], repeat: [1, 2], cues: ['jackpot', 'bigWin'] },
   { id: 'bigBet', tokens: ['GAMBA'], repeat: [1, 2], cues: ['betUp'] },
@@ -3278,9 +3413,10 @@ export const DONATIONS: readonly Donation[] = [
   },
   { id: 'eatGit', size: 'small', about: 'code', tts: 'what is a git and can I eat it', chat: ['LOL', 'Nerd'] },
   {
+    // About the code, where chat's own "PUT THE GACHA UP" is asked: on a gacha stream it is never said (LINE_NEEDS).
     id: 'gachaBack',
     size: 'small',
-    about: 'gacha',
+    about: 'code',
     tts: 'put the gacha back up, I am begging',
     chat: ['hesRight dono', 'GAMBA'],
   },
@@ -3748,13 +3884,21 @@ export const GUEST_EVENT_CHAT = {
     'ur clip is everywhere @xqc',
     'the AI people are watching Aware',
     'someone tag the labs',
-    'call {guest} CALLIT', // adapted: research/chat.md, log 12-13 23:03:46, "call poteto CALLIT"
     '{guest} is watching the stream LOL',
     'generational prompter', // Lauren's own post about his prompting (research/twitter.md section 5), as chat's meme
     'clipped already LOL',
   ],
-  // The email is in.
-  invite: ['CHECK UR EMAIL', 'OPEN IT', 'is that {guest}???', 'OOOO the email', 'ACCEPT IT', 'NAHH no way, {guest}?'],
+  // The email is in. Accepting it is how the player calls the guest, so chat asks for the call here and not while the
+  // meter fills, when there is no one to call yet (verify-busy-w3l-r1).
+  invite: [
+    'CHECK UR EMAIL',
+    'OPEN IT',
+    'is that {guest}???',
+    'OOOO the email',
+    'ACCEPT IT',
+    'NAHH no way, {guest}?',
+    'call {guest} CALLIT', // adapted: research/chat.md, log 12-13 23:03:46, "call poteto CALLIT"
+  ],
   arrive: [
     '{GUEST} IN CHAT OOOO',
     'PagMan Super Overlord {guest}', // adapted: research/chat.md, log 12-13 23:25:39 (x4)

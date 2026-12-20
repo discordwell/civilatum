@@ -17,6 +17,7 @@ import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { SOURCES } from '../desk'
 import type { Source } from '../desk/types'
+import { canSay, sayable } from './needs'
 import { CHAT } from './tuning'
 import type { Badge, ChatAlert, ChatLine, ChatMessage, ChatState, Paint } from './types'
 
@@ -178,15 +179,20 @@ function feedLine(s: GameState): void {
   if (step >= 0 && chance(s, CHAT.silence.share)) {
     say(s, pick(s, SILENCE_CHAT.steps[step]!))
   } else if (s.audience.inputs.guests && chance(s, CHAT.guestShare)) say(s, fill(s, pick(s, GUEST_CHAT.visit)))
-  else say(s, fill(s, pick(s, scene(s, topic(s))[moodOf(s)])))
+  else say(s, fill(s, pick(s, sayable(s, scene(s, topic(s))[moodOf(s)]))))
 }
 
 // ---------- bursts and reactions ----------
 
-/** Chat bursts on a cue: one of the bursts written for it (BURSTS). */
+/**
+ * Chat bursts on a cue: one of the bursts written for it (BURSTS) that has a token chat can say now, with only those
+ * tokens (needs.ts: no SWARM IT before the Swarm is bought).
+ */
 export function startWave(s: GameState, cue: BurstCue, scale = 1): void {
-  const options = BURSTS.filter((b) => b.cues.includes(cue))
-  if (options.length > 0) wave(s, pick(s, options), scale)
+  const options = BURSTS.filter((b) => b.cues.includes(cue) && b.tokens.some((x) => canSay(s, x)))
+  if (options.length === 0) return
+  const b = pick(s, options)
+  wave(s, { tokens: sayable(s, b.tokens), repeat: b.repeat }, scale)
 }
 
 /** Many chatters post one of a burst's tokens within a few seconds; a bigger chat makes a bigger wave. */
@@ -198,7 +204,7 @@ export function wave(s: GameState, b: Pick<Burst, 'tokens' | 'repeat'>, scale = 
   if (c.waves.length > 4) c.waves.shift()
 }
 
-/** Chat answers something: `n` lines from `lines`, each after a moment. */
+/** Chat answers something: `n` lines from `lines` (those it can say now), each after a moment. */
 export function echo(
   s: GameState,
   lines: readonly string[],
@@ -208,9 +214,10 @@ export function echo(
   vars: Vars = {},
 ): void {
   const c = s.chat
-  for (let i = 0; i < n && lines.length > 0; i++) {
+  const pool = sayable(s, lines)
+  for (let i = 0; i < n && pool.length > 0; i++) {
     const at = s.clock.sec + randRange(s, CHAT.echoDelay[0], CHAT.echoDelay[1])
-    c.echoes.push({ at, text: fill(s, pick(s, lines), vars), from, paint })
+    c.echoes.push({ at, text: fill(s, pick(s, pool), vars), from, paint })
   }
   if (c.echoes.length > 60) c.echoes.splice(0, c.echoes.length - 60)
 }
@@ -236,18 +243,27 @@ export function tickFeed(s: GameState, dt: number): void {
   const now = s.clock.sec
   c.owed += lineRate(s) * dt
   for (; c.owed >= 1; c.owed -= 1) feedLine(s)
+  // A wave's tokens and a reaction's line hold when they show, not only when they were drawn (needs.ts): a wave started
+  // while the money paid a ball stops its GAMBA the moment it does not, and an echo that no longer holds is not said.
+  // A line left out draws the dice it would have said (its token, its repeats, its chatter): needs.ts, the dice.
   for (const w of c.waves) {
     w.owed += w.perSec * dt
+    const tokens = sayable(s, w.tokens)
     for (; w.owed >= 1 && w.left > 0; w.owed -= 1, w.left--) {
-      const token = pick(s, w.tokens)
-      say(s, Array.from({ length: randInt(s, w.repeat[0], w.repeat[1]) }, () => token).join(' '))
+      const token = pick(s, tokens.length > 0 ? tokens : w.tokens)
+      const line = Array.from({ length: randInt(s, w.repeat[0], w.repeat[1]) }, () => token).join(' ')
+      const from = chatter(s)
+      if (tokens.length > 0) say(s, line, from)
     }
   }
   c.waves = c.waves.filter((w) => w.left > 0)
   if (c.echoes.some((e) => e.at <= now)) {
     const due = c.echoes.filter((e) => e.at <= now).sort((a, b) => a.at - b.at)
     c.echoes = c.echoes.filter((e) => e.at > now)
-    for (const e of due) say(s, e.text, e.from ?? chatter(s), e.paint === 'plain' ? undefined : e.paint)
+    for (const e of due) {
+      const from = e.from ?? chatter(s)
+      if (canSay(s, e.text)) say(s, e.text, from, e.paint === 'plain' ? undefined : e.paint)
+    }
   }
   if (now >= c.nextWave) {
     c.nextWave = now + randRange(s, CHAT.waveEvery[0], CHAT.waveEvery[1])
