@@ -378,6 +378,50 @@ for (const [W, H] of SIZES) {
   await page.evaluate(() => window.streamer.act({ type: 'desk/preset', slot: 0 }))
   await settle()
 
+  // ---------- a layout picked on a run without every pane it names ----------
+  // verify-desk-w3k-r1: layout 3 on a new run (no game window before the first build, one terminal) went live with the
+  // frame's top five rows empty and a 350 px band between the frame and chat. The layout's key, pressed as a player
+  // presses it, on a desk without those panes.
+  const MISSING = [
+    ['layout 3 before the first build, one terminal', ['roblox', 'term:2', 'term:3', 'term:4'], 3],
+    ['layout 3 with the game window, one terminal', ['term:2', 'term:3', 'term:4'], 3],
+    ['layout 3 with the game window, two terminals', ['term:3', 'term:4'], 3],
+    ['layout 4, one terminal', ['term:2', 'term:3', 'term:4'], 4],
+  ]
+  for (const [name, gone, n] of MISSING) {
+    // The Start layout's desk, then the panes this run does not have taken off it.
+    await setDesk([0, 0, 6, 8], [
+      { tabs: ['term:1'], rect: [6, 0, 3, 4], focus: true },
+      { tabs: ['gacha'], rect: [6, 4, 3, 4] },
+      { tabs: ['chat'], rect: [9, 0, 3, 8] },
+      { tabs: ['facecam'], rect: [4, 0, 2, 2] },
+    ])
+    await page.evaluate((gone) => {
+      const d = window.streamer.getState().desk
+      d.windows = d.windows.filter((w) => !w.tabs.some((p) => gone.includes(p)))
+    }, gone)
+    await settle()
+    await page.keyboard.down('Alt')
+    await page.keyboard.down('Shift')
+    await page.keyboard.press(`Digit${n}`)
+    await page.keyboard.up('Shift')
+    await page.keyboard.up('Alt')
+    await settle()
+    const holes = await page.evaluate(() => {
+      const d = window.streamer.getState().desk
+      const shown = d.windows.filter((w) => !w.minimized)
+      const at = (w, c, r) => c >= w.rect.c && c < w.rect.c + w.rect.w && r >= w.rect.r && r < w.rect.r + w.rect.h
+      let empty = 0
+      for (let r = d.frame.r; r < d.frame.r + d.frame.h; r++)
+        for (let c = d.frame.c; c < d.frame.c + d.frame.w; c++) if (!shown.some((w) => w.tabs[0] !== 'facecam' && at(w, c, r))) empty++
+      const cols = [...Array(12).keys()].filter((c) => !shown.some((w) => c >= w.rect.c && c < w.rect.c + w.rect.w))
+      return { empty, cols, frame: d.frame.w }
+    })
+    if (holes.empty > 0) problems.push({ at, state: name, problem: `${holes.empty} cells of the ${holes.frame}-column frame show nothing` })
+    if (holes.cols.length > 0) problems.push({ at, state: name, problem: `desk columns ${holes.cols.join(', ')} are empty` })
+    await check(name)
+  }
+
   // ---------- crowded and expert desks, the whole frame or most of it on air ----------
   const CROWDED = {
     'every pane at its smallest': [[0, 0, 12, 8], [

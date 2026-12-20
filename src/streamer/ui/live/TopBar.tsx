@@ -8,6 +8,7 @@ import { stalledForMoney } from '../../sim/systems/agents/stall'
 import { clockLabel } from '../../sim/systems/clock'
 import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
+import { presetActions } from '../desk/fill'
 import { MINUS, fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
 import { Icon } from '../icons'
 import { KeyCap } from '../KeyCap'
@@ -15,7 +16,7 @@ import { iconOf, PANE_KEY, paneTitle } from '../panes'
 import { GearPanel } from '../senses/GearPanel'
 import { isFailed, useSenses } from '../senses/bridge'
 import type { SenseKind } from '../senses/bridge'
-import { act } from '../store'
+import { act, getState } from '../store'
 import { toast } from '../toasts'
 import { MicBars } from './MicBars'
 import { SoundButton } from './SoundButton'
@@ -211,7 +212,7 @@ function Presets({ s }: { s: GameState }) {
             onPointerUp={() => {
               if (held.current === -1) return
               window.clearTimeout(held.current)
-              if (layout) act({ type: 'desk/preset', slot })
+              if (layout) presetActions(getState().desk, slot).forEach(act)
             }}
             onPointerLeave={() => window.clearTimeout(held.current)}
             onContextMenu={(e) => {
