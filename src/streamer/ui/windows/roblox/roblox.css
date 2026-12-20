@@ -364,6 +364,45 @@
   }
 }
 
+/* A drive key pressed on autopilot: which key starts a playtest, big on the picture where the eye is, for 3 s. */
+.rb-start {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 38%;
+  max-width: 86%;
+  padding: 0.5em 0.9em;
+  border-radius: 9px;
+  transform: translate(-50%, -50%);
+  background: rgba(0, 150, 255, 0.94);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: clamp(13px, 5cqh, 22px);
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  opacity: 0;
+  animation: rb-start 3s ease-out;
+}
+.rb-start kbd {
+  font-family: 'Martian Mono Variable', ui-monospace, monospace;
+  font-size: 0.9em;
+  padding: 0 0.3em;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.22);
+}
+@keyframes rb-start {
+  0%,
+  85% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rb-start {
+    animation-timing-function: steps(1, end);
+  }
+}
+
 /* On autopilot: which key starts a playtest (body.tsx HowToPlay). A drive key pressed on autopilot flashes it. */
 .rb-how {
   max-width: 100%;

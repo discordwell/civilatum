@@ -35,14 +35,42 @@ const BUG_SAY = 'BUG. {bug}'
  * the road (its packing panel sat under the report and the dock, text poking out: play-w3d), drawn as a demo with none
  * of a live run's HUD, so a playtest that ended reads as over (play-w3f defect 6).
  */
-function Idle({ s }: { s: GameState }) {
+function Idle({ s, focused, nudge }: { s: GameState; focused: boolean; nudge: number }) {
   const [run, setRun] = useState(0)
   const tier = s.build.tier
   const input = useMemo(() => ({ tier, seed: 101 + run * 7919, bugs: [] }), [tier, run])
   return (
     <div className="rb-game idle" aria-hidden>
-      <BuildView input={input} bot demo onTheRoad keys={false} onReport={() => setRun((r) => r + 1)} />
+      <BuildView
+        input={input}
+        bot
+        demo
+        demoKey={<StartKey focused={focused} />}
+        onTheRoad
+        keys={false}
+        onReport={() => setRun((r) => r + 1)}
+      />
+      {nudge > 0 && (
+        <p key={nudge} className="rb-start">
+          Autopilot: <StartKey focused={focused} />
+        </p>
+      )}
     </div>
+  )
+}
+
+/**
+ * The key that starts a playtest, as the autopilot's tag and a drive key's nudge say it, where the eye is: on the
+ * picture, not under it (play3-first: W did nothing until Enter, and a new player held W for 28 s on "AUTOPILOT, Not a
+ * playtest" before reading the line over the dock).
+ */
+function StartKey({ focused }: { focused: boolean }) {
+  return (
+    <>
+      {!focused && <kbd>{keyCap('roblox')}</kbd>}
+      {!focused && ' then '}
+      <kbd>↵</kbd> starts a playtest
+    </>
   )
 }
 
@@ -350,7 +378,7 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
           cover={camCover(s, 'roblox')}
         />
       ) : (
-        <Idle s={s} />
+        <Idle s={s} focused={focused} nudge={nudge} />
       )}
       {!pt && <NewBuild s={s} />}
       {!pt && (
@@ -358,7 +386,8 @@ export default function RobloxBody({ cells, focused }: BodyProps) {
           {report && <Report s={s} r={report} />}
           {roomy && !report && <Checklist s={s} />}
           <Before s={s} report={report !== null} />
-          <HowToPlay tier={s.build.tier} focused={focused} nudge={nudge} />
+          {/* A small window has no room for it under a report: the AUTOPILOT tag and Play say the key. */}
+          {(roomy || !report) && <HowToPlay tier={s.build.tier} focused={focused} nudge={nudge} />}
           <Dock s={s} />
         </div>
       )}

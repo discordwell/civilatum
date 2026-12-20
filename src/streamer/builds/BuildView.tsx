@@ -3,7 +3,7 @@
 import '@fontsource-variable/archivo/standard.css'
 import '@fontsource-variable/archivo/standard-italic.css'
 import '@fontsource-variable/martian-mono/standard.css'
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react'
 import { botInput, botWantsReport } from './bot'
 import type { Camera } from './camera'
 import { DT } from './core'
@@ -50,6 +50,8 @@ export interface BuildViewProps {
    * the live HUD, distance and timer running, and the player steered on for a minute believing it was the playtest.)
    */
   demo?: boolean
+  /** Under the AUTOPILOT tag: the key that starts a playtest, where a new player's eye is (the Roblox window's). */
+  demoKey?: ReactNode
   /** The stream is paused: the drive stands still, takes no key or click, and tells the stream nothing meanwhile. */
   paused?: boolean
   /**
@@ -273,6 +275,7 @@ export const BuildView = forwardRef<BuildViewHandle, BuildViewProps>(function Bu
         <div className="bv-demo-tag">
           <b>AUTOPILOT</b>
           <small>Not a playtest</small>
+          {props.demoKey && <span className="bv-demo-key">{props.demoKey}</span>}
         </div>
       ) : (
         <Hud s={s} camera={cameraRef.current} canvas={canvasRef.current} onChoice={(c) => (edgesRef.current.choice = c)} />

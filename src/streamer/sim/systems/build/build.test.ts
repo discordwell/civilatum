@@ -4,6 +4,7 @@ import type { BugId, PlaytestReport } from '../../../builds'
 import { act, goLive, newGame, playSec } from '../../testkit'
 import type { GameEvent, GameState } from '../../types'
 import { drainOutbox } from '../../core'
+import { resuggest } from '../agents/jobs'
 import { windowOf } from '../desk'
 import {
   BUGS_OF,
@@ -296,5 +297,26 @@ describe('the bug table and the features agree', () => {
     buildTo(s, 300)
     setBugs(s, Object.keys(BUGS) as BugId[], 'hidden')
     expect(unfixedBugs(s).every((b) => BUGS[b].feature === 'car')).toBe(true)
+  })
+})
+
+// play3-season: a fix typed for a bug another job fixed meanwhile was refused with "Nothing left to build.", as if
+// the prompt had been about nothing.
+describe('a fix typed for a bug fixed meanwhile', () => {
+  it('says the bug is fixed already', () => {
+    const s = newGame()
+    buildTo(s, TOTAL_POINTS)
+    setBugs(s, ['hornStuck'], 'known')
+    goLive(s)
+    const t = s.agents.terminals[0]!
+    s.agents.everSent = true // past the run's opening line: the suggestion follows the ticket, the filed bug
+    t.event = null
+    resuggest(s, t)
+    expect(t.prompt.kind).toBe('fix')
+    for (const ch of t.prompt.text) act(s, { type: 'agents/key', term: t.id, key: ch })
+    setBugs(s, ['hornStuck'], 'fixed')
+    events(s)
+    act(s, { type: 'agents/send', term: t.id })
+    expect(events(s)).toContainEqual({ type: 'agents/refused', term: t.id, why: 'That bug is fixed already. Nothing left to build.' })
   })
 })

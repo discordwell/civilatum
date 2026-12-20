@@ -76,6 +76,12 @@
   font-stretch: 115%;
   letter-spacing: 0.14em;
 }
+.bv-demo-tag .bv-demo-key {
+  margin-top: 0.3em;
+  font-size: calc(var(--u) * 0.85);
+  font-weight: 750;
+  color: #fff;
+}
 .bv-demo-tag small {
   font-size: calc(var(--u) * 0.85);
   font-weight: 650;
