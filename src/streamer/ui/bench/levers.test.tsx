@@ -7,7 +7,7 @@ import type { Harness, SlotCard } from '../../sim/systems/agents/types'
 import { workerCap } from '../../sim/systems/upgrades'
 import { buildTo } from '../../sim/systems/build'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
-import { dispatch } from '../../sim/core'
+import { createGame, dispatch } from '../../sim/core'
 import { SENSES, notePromptKey } from '../../sim/systems/senses'
 import { act, goLive, newGame, playSec } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
@@ -15,6 +15,7 @@ import { gauges as measureGauges } from '../../sim/systems/agents/measure'
 import { capped, jobsTheCapRuns, paceRatio } from './hands'
 import {
   advice,
+  afford,
   cardLine,
   costlyLine,
   deskRate,
@@ -216,7 +217,7 @@ describe('the lever to pull', () => {
     const m = s.money.yesterday!
     const income = Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha
     const all = levers(s, setupOf(s))!
-    const carried = all.filter((l) => l.day! < f.day! && needOf(l, income) <= s.money.balance)
+    const carried = all.filter((l) => l.day! < f.day! && afford(l, income) <= s.money.balance)
     const tip = advice(s, setupOf(s))!
     expect(tip.lever).not.toBeNull()
     expect(tip.lever!.day).toBe(Math.min(...carried.map((l) => l.day!)))
@@ -258,6 +259,31 @@ describe('the lever to pull', () => {
     }
   })
 
+  // build-lever-w3q: "Income lost on the way is a cost to state, not a veto, unless the run goes broke for it." On person
+  // seed 5702's day-2 bench the soonest lever by the model was a second terminal, Fast and the Swarm; taken, its money ran
+  // out within two minutes, its first day built 519 points (1,302 with the money topped up), and the next bench said day
+  // 19 where it had said 10. A lever that adds typing is named only when the money in hand and the income it leaves
+  // carry its desk all day in its own mode.
+  it('names no lever that adds typing whose desk the money and the income it leaves cannot carry all day', () => {
+    const s = createGame(5702)
+    const bot = makeBot(PROFILES.person, 5702)
+    while (!(s.clock.phase === 'bench' && s.clock.day === 2)) {
+      if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
+      else playDay(s, bot)
+    }
+    const m = s.money.yesterday!
+    const income = Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha
+    const all = levers(s, setupOf(s))!
+    const fast = all.find((l) => l.id === 'terminal+fast+swarm')!
+    expect(fast.day!).toBeLessThan(forecast(s)!.day!)
+    expect(needOf(fast, income)).toBeLessThanOrEqual(s.money.balance) // the money rule alone carries it
+    expect(fast.burn - Math.max(0, income - fast.stream) + fast.price).toBeGreaterThan(s.money.balance)
+    const l = advice(s, setupOf(s))!.lever!
+    expect(l.id).not.toBe(fast.id)
+    expect(l.stream).toBeGreaterThan(0)
+    expect(l.price + l.burn - Math.max(0, income - l.stream)).toBeLessThanOrEqual(s.money.balance)
+  })
+
   // The brief (build-bench-w3o): "The bench never names ... Climbing on day 2". On the person's day 2, Builder + Builder
   // on one terminal, every lever left adds typing. verify-bench-w3o-r1: offered beside its cost ("Sooner, at a cost to
   // the stream: Buy the Swarm ..."), it made the person more points and less income on all 16 day-2 benches of seeds
@@ -284,6 +310,31 @@ describe('the lever to pull', () => {
       expect(panel).toContain('It adds prompts to type, and chat pays less while you type.')
       expect(panel).not.toContain('lever')
     }
+  })
+
+  // build-lever-w3q: "Income lost on the way is a cost to state, not a veto, unless the run goes broke for it." On person
+  // seed 5702's day-2 bench the soonest lever by the model was a second terminal, Fast and the Swarm; taken, its money ran
+  // out within two minutes, its first day built 519 points (1,302 with the money topped up), and the next bench said day
+  // 19 where it had said 10. A lever that adds typing is named only when the money in hand and the income it leaves
+  // carry its desk all day in its own mode.
+  it('names no lever that adds typing whose desk the money and the income it leaves cannot carry all day', () => {
+    const s = createGame(5702)
+    const bot = makeBot(PROFILES.person, 5702)
+    while (!(s.clock.phase === 'bench' && s.clock.day === 2)) {
+      if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
+      else playDay(s, bot)
+    }
+    const m = s.money.yesterday!
+    const income = Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha
+    const all = levers(s, setupOf(s))!
+    const fast = all.find((l) => l.id === 'terminal+fast+swarm')!
+    expect(fast.day!).toBeLessThan(forecast(s)!.day!)
+    expect(needOf(fast, income)).toBeLessThanOrEqual(s.money.balance) // the money rule alone carries it
+    expect(fast.burn - Math.max(0, income - fast.stream) + fast.price).toBeGreaterThan(s.money.balance)
+    const l = advice(s, setupOf(s))!.lever!
+    expect(l.id).not.toBe(fast.id)
+    expect(l.stream).toBeGreaterThan(0)
+    expect(l.price + l.burn - Math.max(0, income - l.stream)).toBeLessThanOrEqual(s.money.balance)
   })
 
   // The brief (build-bench-w3o): "The bench never names ... Climbing on day 2". verify-bench-w3o-r1: offered beside its
@@ -437,7 +488,7 @@ describe('the lever to pull', () => {
       act(s, { type: 'agents/open' }, { type: 'agents/open' })
       return s
     }
-    const s = bench(9_000)
+    const s = bench(60_000)
     expect(forecast(s)!.word).toBe('onTime')
     const tip = advice(s, setupOf(s))!
     expect(tip.costly).toBeNull()

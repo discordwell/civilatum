@@ -168,6 +168,9 @@ export interface Lever {
   // A stream day of the lever's desk at full tilt in Regular, every terminal running: what the money in hand and a
   // day's income carry before the lever is called affordable (needOf).
   carry: number
+  // The same in the lever's own mode (Fast when it turns Fast on): what a lever that adds typing must be carried for,
+  // with the income it leaves, or the run goes broke for it (afford).
+  burn: number
   buy: Bought[] // what is bought in the shop, in order
   // What its button does now: nothing while a part is left to buy (it opens that part's shop row), and then the rest at
   // once. A terminal or Fast pays only with what is bought, so neither is pulled before it (verify-bench-w3o-r3: the
@@ -407,6 +410,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       stream,
       daily: f.perDay * (pointsPerSec({ ...x, terms: Math.min(x.terms, from.terms) }) / base) * xc,
       carry: deskRate(regular) * measure(regular).costPerPoint * CLOCK.liveSec,
+      burn: deskRate(x) * xc * CLOCK.liveSec,
       buy: bought,
       act: bought.length > 0 ? [] : rest,
       rest,
@@ -498,6 +502,21 @@ export const needOf = (l: Lever, income: number): number =>
   l.price + Math.max(l.daily * (l.price + l.spent > 0 ? START.priced : START.free), l.daily - income, l.carry - income)
 
 /**
+ * What a lever needs in hand to be named, by `naming`: the money rule (needOf); and for a lever that adds typing under
+ * `any`, also that the run does not go broke for it (build-lever-w3q's brief: "Income lost on the way is a cost to
+ * state, not a veto, unless the run goes broke for it"): the money in hand and the income the lever leaves (a day's
+ * income less its cost to the stream) carry its desk all day at full tilt in its own mode. needOf carries it in Regular,
+ * and the person's day after "Open a second terminal, turn on Fast and buy the Swarm" ran its money out within two
+ * minutes: it built 519 points where the same desk with the money topped up built 1,302, and the next bench said day
+ * 19 where the lever had said 10 (person seed 5702, notes/build-lever-w3q.md).
+ */
+export function afford(l: Lever, income: number, naming: Naming = NAMING): number {
+  if (naming === 'paid') return needOf(l, Math.max(0, income - l.stream))
+  if (naming === 'keeps' || l.stream === 0) return needOf(l, income)
+  return Math.max(needOf(l, income), needOf({ ...l, carry: l.burn }, Math.max(0, income - l.stream)))
+}
+
+/**
  * Which levers the advice may name: only those that leave the stream as it is (`keeps`, wave 3o's rule); any that
  * brings the day sooner, with what it costs the stream said in its line (`any`); or any, the money rule weighing a
  * lever that costs the stream with the income it leaves (`paid`). scripts/balance/lever-publish.ts asks for each, to
@@ -542,7 +561,7 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
   const have = s.money.balance + s.money.credit
   const sooner = list.filter((l) => l.day !== null && l.day < at.day!)
   const keeps = naming === 'keeps' ? sooner.filter((l) => l.stream === 0) : sooner
-  const affordable = (l: Lever): boolean => needOf(l, naming === 'paid' ? Math.max(0, income - l.stream) : income) <= have
+  const affordable = (l: Lever): boolean => afford(l, income, naming) <= have
   // Of two on the same day, the one that leaves the stream as it is: what the other costs chat is a cost with nothing
   // bought by it (lever-to-publishing.md: on personMic's day-6 benches the Conductor's set beat Fast's by 1.6 days).
   const typed = (l: Lever): number => (l.stream > 0 ? 1 : 0)
@@ -556,14 +575,15 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
   const dear = naming === 'keeps' ? sooner.filter((l) => l.stream > 0) : []
   const costly = dear.length > 0 ? { kinds: kindsOf(s, dear), paid: dear.some(affordable) } : null
   // The one to save for: the one that needs the least money (under `keeps`, of those that keep the stream).
-  const least = [...keeps].sort((x, y) => needOf(x, income) - needOf(y, income) || x.day! - y.day! || y.pace - x.pace)[0]
+  const need = (l: Lever): number => afford(l, income, naming)
+  const least = [...keeps].sort((x, y) => need(x) - need(y) || x.day! - y.day! || y.pace - x.pace)[0]
   // No lever left, said only when the worker cap does not hold the desk: the cap is a lever the bench never names.
   const maxed = sooner.length === 0 && !capped(now)
   if ((naming === 'keeps' && at.word !== 'late') || !least) return { ...none, costly, maxed, needs }
   // Money is the limit: what earns it, and with Fast on the cheaper point (the brief of fix-screens-w3i-r3: "Where money
   // held the build back, give the other kind of advice: income ... or a cheaper point").
   const regular = now.fast ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
-  const wanting = { lever: least, need: needOf(least, income), have, earned: m ? earnedOf(m) : 0, regular }
+  const wanting = { lever: least, need: need(least), have, earned: m ? earnedOf(m) : 0, regular }
   return { ...none, wanting }
 }
 
