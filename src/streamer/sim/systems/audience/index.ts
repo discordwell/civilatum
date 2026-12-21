@@ -446,7 +446,8 @@ function notePause(s: GameState): void {
 /**
  * What the hands' games are worth while played, kept for when they pause (AudienceState.played): followed with a lag of
  * AUDIENCE.playedTau, so a trip holds a share of how the game was going and not of its last second (an Overlock
- * report's perf swings with the kills of its 8 s).
+ * report's perf swings with the kills of its 8 s). Not while the game is paused: on the return its measure still holds
+ * the trip (build-dip-w3o: a machine's rate rebuilding took what it was worth from 1.11 to 0.95 in 3 s back).
  */
 function notePlay(s: GameState, dt: number): void {
   const a = s.audience

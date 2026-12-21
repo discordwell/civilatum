@@ -97,7 +97,7 @@ export interface AudienceState {
   codeIdleSec: number // live seconds since code was last at work (inputs.codeCan); past AUDIENCE.codeGraceSec it is dull
   /**
    * What each game was worth the last tick the hands played it on today's stream (0 till they do): a paused game holds
-   * AUDIENCE.pausedShare of it (pausedGame).
+   * AUDIENCE.pausedShare of it on the trip, and all of it while the hands play it again after (pausedGame).
    */
   played: { gacha: number; overlock: number }
   /**
