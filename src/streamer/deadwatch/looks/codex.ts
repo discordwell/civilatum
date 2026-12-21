@@ -1383,7 +1383,7 @@ function overlay(c: CanvasRenderingContext2D, f: Frame) {
   for (let i = H.next === null ? 0 : 1; i < 3; i++) {
     const y = (H.next === null ? 25 + 20 * i : 9 + 24 * i) * u
     text(['LEFT', 'SCORE', 'KILLS'][i], 74 * u, y, 12, i ? '#bad1cf' : amber, 'left', 43 * u)
-    text([H.left, H.score, H.kills][i], 170 * u, y, 17, paper, 'right', 54 * u)
+    text([H.left, H.score.toLocaleString('en-US'), H.kills][i], 170 * u, y, 17, paper, 'right', 54 * u)
   }
   const hy = boxes.health.y + 6 * u
   const hp = H.hp <= 30 ? danger : mint

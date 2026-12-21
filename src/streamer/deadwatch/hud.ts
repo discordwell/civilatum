@@ -98,7 +98,9 @@ export function hear(m: HudMemory, s: DeadwatchState, events: readonly Deadwatch
         m.pops.push({ text: e.headshot ? `HEADSHOT +${e.points}` : `+${e.points}`, big: e.headshot, born: s.t, at: e.at })
         break
       case 'multikill':
-        m.banner = { text: e.count === 3 ? 'THREE DOWN' : e.count === 4 ? 'FOUR DOWN' : `${e.count} DOWN`, sub: `+${e.points}`, at: s.t, tone: 'good' }
+        // The third, the fifth, the tenth: said at each kill of a burst it was on screen most of a late round.
+        if (e.count !== 3 && e.count % 5 !== 0) break
+        m.banner = { text: e.count === 3 ? 'THREE DOWN' : e.count === 5 ? 'FIVE DOWN' : `${e.count} DOWN`, sub: `+${e.points}`, at: s.t, tone: 'good' }
         break
       case 'wave':
         m.banner = { text: `ROUND ${e.round}`, sub: '', at: s.t, tone: 'plain' }

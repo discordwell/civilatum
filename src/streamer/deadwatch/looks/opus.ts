@@ -286,20 +286,23 @@ void main() {
   vec3 base = vTint; float shine = 0., tight = 24., wet = 0.; vec3 self = vec3(0.);
   vec2 uv = abs(n.y) > .5 ? vPos.xz : abs(n.x) > .5 ? vPos.zy : vPos.xy;
   bool fine = uMirror < .5;
-  if (id == 0.) {
+  if (!fine && id != 7. && id != 9. && id != 13.) {
+    // What the wet floor shows of a thing needs its colour and its light, and none of its grain.
+    base = id == 0. && vPos.y < 1.42 ? vec3(.06, .14, .12) : vTint * .8;
+  } else if (id == 0.) {
     // Glazed tiles to shoulder height, a dark band, then plaster with what the roof has let in.
     float up = vPos.y, wear = fbm(uv * 1.7);
     if (up < 1.42) {
       vec2 t = vec2(uv.x * 5. + .5 * mod(floor(up * 7.), 2.), up * 7.);
       base = mix(vec3(.055, .13, .115), vec3(.075, .17, .14), hash(floor(t)));
       base = mix(base, vec3(.13, .11, .085), smoothstep(.55, .75, wear));
-      if (fine) base *= 1. - .75 * joint(t, .02);
+      base *= 1. - .75 * joint(t, .02);
       shine = .5 * (1. - smoothstep(.5, .7, wear)); tight = 60.;
     } else {
       base = vTint * mix(.5, 1., wear);
       float drip = fbm(vec2(uv.x * 3.1, up * .32 + 4.));
       base = mix(base, vec3(.09, .075, .055), smoothstep(.5, .72, drip) * .85);
-      if (fine) base *= .9 + .2 * noise(uv * 23.);
+      base *= .9 + .2 * noise(uv * 23.);
     }
     base = mix(vec3(.03, .035, .035), base, smoothstep(.0, .05, abs(up - 1.44)));
     base *= mix(.35, 1., smoothstep(0., .5, up));
@@ -318,7 +321,7 @@ void main() {
   else if (id == 3.) {
     float rust = fbm(uv * vec2(2.3, 3.7) + 11.);
     base = mix(base, vec3(.13, .055, .025), smoothstep(.52, .68, rust));
-    if (fine) base *= .92 + .16 * noise(uv * vec2(3., 60.));
+    base *= .92 + .16 * noise(uv * vec2(3., 60.));
     base *= mix(.35, 1., smoothstep(.3, .75, vPos.y)); shine = .55 * (1. - smoothstep(.45, .6, rust)); tight = 46.;
   } else if (id == 4.) { shine = 1.6; tight = 120.; base *= .6 + .8 * smoothstep(.4, .7, fbm(uv * 2.6)); }
   else if (id == 5.) { base *= .72 + .5 * noise(uv * vec2(2.5, 34.)); }

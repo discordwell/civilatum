@@ -52,7 +52,7 @@ export function createSound(shared?: () => Out | null, volume = 0.5): DeadwatchS
     const { pan, near } = from(s, g.x, g.z)
     const f = (g.kind === 'brute' ? 52 : g.kind === 'runner' ? 128 : 78) * (0.85 + 0.4 * g.look)
     const d = 0.5 + 0.7 * dice()
-    tone(o, { t, f, to: f * (0.7 + 0.5 * dice()), glide: d, a: 0.12, d, peak: 0.24 * near, type: 'sawtooth', lp: 420 + 500 * near, pan, vib: [5 + 4 * dice(), 0.35], send: 0.25 })
+    tone(o, { t, f, to: f * (0.7 + 0.5 * dice()), glide: d, a: 0.12, d, peak: 0.42 * near, type: 'sawtooth', lp: 420 + 500 * near, pan, vib: [5 + 4 * dice(), 0.35], send: 0.25 })
     noise(o, { t, a: 0.1, d: d * 0.8, peak: 0.1 * near, bp: 480 + 300 * g.look, q: 3, pan, send: 0.2 })
   }
 
@@ -102,8 +102,8 @@ export function createSound(shared?: () => Out | null, volume = 0.5): DeadwatchS
             tone(o, { t, f: 1500, d: 0.02, peak: 0.06, type: 'square' })
             break
           case 'reload':
-            noise(o, { t, d: 0.04, peak: 0.24, bp: 2200, q: 2 })
-            noise(o, { t: t + 0.32, d: 0.05, peak: 0.16, bp: 900, q: 2 })
+            noise(o, { t, d: 0.05, peak: 0.6, bp: 2200, q: 2 })
+            noise(o, { t: t + 0.32, d: 0.06, peak: 0.5, bp: 900, q: 2 })
             break
           case 'reloaded':
             noise(o, { t, d: 0.04, peak: 0.4, bp: 1900, q: 1.5 })
@@ -113,11 +113,12 @@ export function createSound(shared?: () => Out | null, volume = 0.5): DeadwatchS
             noise(o, { t, d: 0.08, peak: 0.12, bp: 1300, q: 1.2 })
             break
           case 'hit':
-            noise(o, { t, d: 0.07, peak: 0.34, lp: 900, lpTo: 260 })
-            bell(o, { t, f: ev.part === 'head' ? 1900 : 1250, ratio: 2.7, index: 0.6, d: 0.05, peak: 0.09 })
+            // Over the crack of the shot that made it, so the ear knows before the eye does.
+            noise(o, { t: t + 0.02, d: 0.09, peak: 0.8, lp: 1100, lpTo: 300 })
+            bell(o, { t: t + 0.02, f: ev.part === 'head' ? 1900 : 1250, ratio: 2.7, index: 0.6, d: 0.07, peak: 0.28 })
             break
           case 'kill':
-            noise(o, { t, d: 0.16, peak: 0.44, lp: 1200, lpTo: 180 })
+            noise(o, { t, d: 0.18, peak: 0.8, lp: 1300, lpTo: 180 })
             tone(o, { t, f: 150, to: 55, d: 0.2, peak: 0.3, type: 'triangle' })
             if (ev.headshot) {
               // The one sound that says head: a hollow crack and a short bright tick over it.
@@ -130,7 +131,7 @@ export function createSound(shared?: () => Out | null, volume = 0.5): DeadwatchS
             break
           case 'swing': {
             const { pan, near } = from(s, ev.at.x, ev.at.z)
-            noise(o, { t, a: 0.05, d: 0.22, peak: 0.24 * near, bp: 700, bpTo: 1700, q: 1.5, pan })
+            noise(o, { t, a: 0.05, d: 0.24, peak: 0.95 * near, bp: 700, bpTo: 1700, q: 1.5, pan })
             break
           }
           case 'hurt': {
@@ -153,8 +154,8 @@ export function createSound(shared?: () => Out | null, volume = 0.5): DeadwatchS
             tone(o, { t, f: 60, to: 180, glide: 0.25, d: 0.35, peak: 0.4 })
             break
           case 'pickup':
-            noise(o, { t, d: 0.05, peak: 0.3, bp: 1500, q: 2 })
-            noise(o, { t: t + 0.12, d: 0.05, peak: 0.34, bp: 1100, q: 2 })
+            noise(o, { t, d: 0.06, peak: 0.7, bp: 1500, q: 2 })
+            noise(o, { t: t + 0.12, d: 0.06, peak: 0.8, bp: 1100, q: 2 })
             break
           case 'wave':
             // A low bell with a sour partial: the next lot are coming.
@@ -165,7 +166,7 @@ export function createSound(shared?: () => Out | null, volume = 0.5): DeadwatchS
             ;[57, 60, 64].forEach((m) => mallet(o, { t, f: mtof(m), peak: 0.16, d: 1.4, send: 0.5 }))
             break
           case 'footstep':
-            noise(o, { t, d: 0.05, peak: ev.running ? 0.09 : 0.05, lp: 700 })
+            noise(o, { t, d: 0.05, peak: ev.running ? 0.3 : 0.18, lp: 700 })
             break
           default:
             break
