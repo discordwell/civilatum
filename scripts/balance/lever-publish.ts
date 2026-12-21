@@ -9,6 +9,7 @@
 // second it published, the income a stream day, the dead streams, the seconds a job waited for money, the next
 // bench's forecast, and what the bench's model said of the arm's desk on the bench (its day, and the typing it adds).
 //   npx tsx scripts/balance/lever-publish.ts <profile> <seeds> [days] [maxDays]   one JSON line a bench, to stdout
+//     ARMS=named: only taking none and the lever the bench names (levers.ts NAMING), to check the bench's own choice
 //   npx tsx scripts/balance/lever-publish.ts table <file.jsonl...>                 the table in Markdown
 import { readFileSync } from 'node:fs'
 import { PROFILES, makeBot, playDay } from '../../src/streamer/sim/bot'
@@ -20,7 +21,7 @@ import { earnedOf } from '../../src/streamer/sim/systems/money'
 import type { Action, GameState } from '../../src/streamer/sim/types'
 import { TICK_SEC } from '../../src/streamer/sim/types'
 import { setupOf, typingOf } from '../../src/streamer/ui/bench/hands'
-import { advice } from '../../src/streamer/ui/bench/levers'
+import { NAMING, advice } from '../../src/streamer/ui/bench/levers'
 import type { Lever, Naming } from '../../src/streamer/ui/bench/levers'
 import { forecast } from '../../src/streamer/ui/bench/pace'
 
@@ -154,11 +155,12 @@ function measure(name: string, seed: number, days: number[], maxDays: number): v
       any: advice(bench, from, 'any')?.lever ?? null,
       paid: advice(bench, from, 'paid')?.lever ?? null,
     }
+    const only = process.env.ARMS === 'named'
     const arms: { arm: string; kind: Run['kind']; acts: Action[] }[] = [
       { arm: 'none', kind: 'none', acts: [] },
-      ...singles(bench).map((x) => ({ ...x, kind: 'single' as const })),
+      ...(only ? [] : singles(bench).map((x) => ({ ...x, kind: 'single' as const }))),
     ]
-    for (const l of [named.keeps, named.any, named.paid])
+    for (const l of only ? [named[NAMING]] : [named.keeps, named.any, named.paid])
       if (l && !arms.some((x) => x.arm === l.id)) arms.push({ arm: l.id, kind: 'named', acts: taken(l) })
     const runs = arms.map((x) => run(bench, profile, seed, x.arm, x.kind, x.acts, maxDays))
     const out: Bench = {

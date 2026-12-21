@@ -145,14 +145,20 @@ export const IDLE_GACHA_TEXT = {
 
 /**
  * What the run is, said once before the first stream (play-first10: at ten minutes none of three new players could say
- * how the run is scored). The front card says who you are; this says what VIBESLOP is, the goal and the score, true of
+ * how the run is scored). Streamer Mode is its own page with no front screen (user, 2026-12-20: "each should be its own
+ * thing"), so nothing else says who you are: this says it first, then what VIBESLOP is, the goal and the score, true of
  * build.publishable (every point in and every feature stamped) and the clock's lines (CLOCK.earlyBy, lateFrom), which
- * the ending screen reads the same way. No day ends the run (user, 2026-12-19): "let's not have a time limit or fail
- * state. if you suck as a player or didn't realize the uprade menu existed you can still brute-force it."
+ * the ending screen reads the same way. Who you are and what pays: "premise is that you are xqc, the streamer, and you
+ * are trying to vibe code a Roblox game" and "You get money from audience engagement" (user, 2026-12-14); the money
+ * system pays from chat (subs, donations, sponsors) and the agents bill it. No day ends the run (user, 2026-12-19):
+ * "let's not have a time limit or fail state. if you suck as a player or didn't realize the uprade menu existed you can
+ * still brute-force it."
  */
 export const RUN_GOAL_TEXT = {
   title: 'The goal',
-  what: 'VIBESLOP is the Roblox game you vibe code on stream. Build it, stamp every feature in a playtest, then Publish.',
+  what:
+    'You are xQc, live on stream: keep chat entertained, because chat pays for the agents that code. VIBESLOP is the '
+    + 'Roblox game you vibe code on stream. Build it, stamp every feature in a playtest, then Publish.',
 } as const
 
 /**
@@ -280,8 +286,10 @@ export const PACE_TEXT = {
   tip: 'At this pace: published on day {day}, {word}.',
   shortNone: 'no pace yet: nothing built',
   next: '{left} points to {build}', // the same line on day 1, which has no pace yet
-  // The night summary of day 1: the forecast and, when it is Late, the lever the next bench names.
-  first: 'At this pace: day {day}.',
+  // The night summary of day 1: the day the run publishes if the next days go as this one did on this desk, with no
+  // word for it (build-lever-w3q: "Late" on the first night read as a verdict on a player who had not yet had a bench
+  // that weighs a lever), and then the lever the next bench names.
+  first: 'At today\'s pace, with the desk as it is: published on day {day}.',
 } as const
 
 // ---------- why interest falls (ui/live/WhyLine.tsx, from sim/systems/audience/why.ts) ----------
@@ -453,6 +461,9 @@ export const LEVER_TEXT = {
   // day 2).
   sooner: 'To publish sooner:',
   wanting: 'To publish sooner, once you can pay for it:',
+  // The first night says them of the next bench, in the bench's own header words ("Before the stream").
+  nightSooner: 'Before tomorrow\'s stream, to publish sooner:',
+  nightWanting: 'Before tomorrow\'s stream, once you can pay for it:',
   // Levers bring the day sooner and each adds typing: none is the advice or has a button (play3-season: the first lever
   // each morning, a terminal or Fast, made a keys stream worse each time; verify-bench-w3o-r1: the Swarm offered beside
   // its cost on day 2 made the person more points and less income on 16 of 16 benches). Each control says what it does
@@ -478,6 +489,9 @@ export const LEVER_TEXT = {
   needs: 'Day {day} needs about {x}× this pace.',
   needsClose: 'Day {day} needs a little more than this pace.',
   lever: '{says}: about day {day}, {sooner}, {why}.',
+  // After a lever that adds typing, in its own line (build-lever-w3q: the score is the day of publishing, and such a
+  // lever brought it sooner on nearly every bench measured; the income it costs is said, not a veto).
+  typingCost: 'It adds prompts to type, and chat pays less while you type.',
   soonerOne: '1 day sooner',
   soonerMany: '{n} days sooner',
   today: 'With today\'s changes: about day {day}.',

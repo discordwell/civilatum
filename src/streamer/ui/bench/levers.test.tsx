@@ -187,10 +187,12 @@ function personBench(): GameState {
   return s
 }
 
-// The bench names, for one pair of hands, the lever the money carries that brings the publish day soonest and leaves
-// the stream as it is; never a terminal or Fast, whose extra prompts take the hands off the stream.
-// play3-season: the first lever each morning (a third terminal, Fast, a fourth) made a keys stream worse each time;
-// fix-person-w3m-r2: the bench named a terminal or Fast first on 47 of 48 of the person's benches.
+// The bench names, for one pair of hands, the lever the money carries that brings the publish day soonest, whatever its
+// kind, and says what a lever that adds typing costs the stream (build-lever-w3q: measured to publishing, a terminal or
+// Fast brought the person's day sooner on nearly every bench, notes/lever-to-publishing.md). Wave 3o's rule, `keeps`,
+// named only a lever that adds no typing (play3-season: the first lever each morning made a keys stream worse each time;
+// fix-person-w3m-r2: the bench named a terminal or Fast first on 47 of 48 of the person's benches); it stays for the
+// measurement, and the tests of it ask for it by name.
 describe('the lever to pull', () => {
   // verify-bench-w3o-r1: a new run's strap was made one Builder, and the first night and day 2's bench then said "Fill
   // harness 1 from its COOK IT recipe", Builder + the tired Builder, which for one pair of hands made more points, income
@@ -206,10 +208,33 @@ describe('the lever to pull', () => {
     }
   })
 
-  it('is one that leaves the stream as it is, never a terminal or Fast, which add prompts to type', () => {
+  // build-lever-w3q: the score is the day of publishing, and a second terminal on day 2 brought the person's day 10 to
+  // 11 sooner (seeds 4201-4208), while wave 3o's rule named nothing there.
+  it('names the soonest lever the money carries, whatever its kind, and says when it adds typing', () => {
     const s = personBench()
     const f = forecast(s)!
+    const m = s.money.yesterday!
+    const income = Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha
+    const all = levers(s, setupOf(s))!
+    const carried = all.filter((l) => l.day! < f.day! && needOf(l, income) <= s.money.balance)
     const tip = advice(s, setupOf(s))!
+    expect(tip.lever).not.toBeNull()
+    expect(tip.lever!.day).toBe(Math.min(...carried.map((l) => l.day!)))
+    expect(tip.lever!.stream).toBeGreaterThan(0) // on this bench every lever left adds typing
+    expect(leverLine(tip.lever!)).toMatch(/ It adds prompts to type, and chat pays less while you type\.$/)
+    const panel = renderToStaticMarkup(<PacePanel s={s} />)
+    expect(panel).toContain(`data-lever="${tip.lever!.id}"`)
+    expect(text(panel)).toContain('It adds prompts to type, and chat pays less while you type.')
+    expect(text(panel)).not.toMatch(/would bring the day sooner/)
+    // A lever that adds no typing says nothing of it.
+    const keep = all.find((l) => l.stream === 0)!
+    expect(leverLine(keep)).not.toContain('prompts to type')
+  })
+
+  it('under wave 3o\'s rule, names one that leaves the stream as it is, never a terminal or Fast', () => {
+    const s = personBench()
+    const f = forecast(s)!
+    const tip = advice(s, setupOf(s), 'keeps')!
     expect(tip.lever).not.toBeNull()
     expect(tip.lever!.stream).toBe(0)
     expect(tip.lever!.day!).toBeLessThan(f.day!)
@@ -238,43 +263,62 @@ describe('the lever to pull', () => {
   // the stream: Buy the Swarm ..."), it made the person more points and less income on all 16 day-2 benches of seeds
   // 4601-4608; and with the money short, "once you can pay for it" named Fast or a terminal. Now none is named, under any
   // heading: the bench says that each adds typing, and what a day sooner needs.
-  it('names no Climbing on day 2, and no lever that costs the stream under any heading', () => {
+  // The first night and day 2 (build-lever-w3q): Builder + Builder on one terminal, every lever left adds typing. Wave 3o
+  // named none of them and said each adds typing; measured to publishing each brought the day sooner. Now the bench
+  // names one with its button and its cost, and with no money for any, the one that needs least and what earns it.
+  it('names a lever on day 2 that adds typing, with its button and its cost, or the one to save for', () => {
     for (const balance of [60_000, 0]) {
       const s = careful(2, 600, 600, balance, 30_000)
       s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
       const all = levers(s, setupOf(s))!
       expect(all.flatMap((l) => l.ids)).not.toContain('climbing')
-      expect(all.length).toBeGreaterThan(0)
       expect(all.every((l) => l.stream > 0)).toBe(true)
       const tip = advice(s, setupOf(s))!
+      expect(tip.costly).toBeNull()
+      const l = tip.lever ?? tip.wanting?.lever
+      expect(l, String(balance)).toBeTruthy()
+      expect(balance > 0 ? tip.lever : tip.wanting).not.toBeNull()
+      const panel = text(renderToStaticMarkup(<PacePanel s={s} />))
+      expect(panel).toContain(balance > 0 ? 'To publish sooner:' : 'To publish sooner, once you can pay for it:')
+      expect(panel).toContain(leverLine(l!))
+      expect(panel).toContain('It adds prompts to type, and chat pays less while you type.')
+      expect(panel).not.toContain('lever')
+    }
+  })
+
+  // The brief (build-bench-w3o): "The bench never names ... Climbing on day 2". verify-bench-w3o-r1: offered beside its
+  // cost ("Sooner, at a cost to the stream: Buy the Swarm ..."), it made the person more points and less income on all
+  // 16 day-2 benches of seeds 4601-4608. Under wave 3o's rule none is named, under any heading: the bench says that each
+  // adds typing, and what a day sooner needs.
+  it('under wave 3o\'s rule, names no lever on day 2 and says each adds typing', () => {
+    for (const balance of [60_000, 0]) {
+      const s = careful(2, 600, 600, balance, 30_000)
+      s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
+      const tip = advice(s, setupOf(s), 'keeps')!
       expect(tip).toMatchObject({ lever: null, wanting: null, maxed: false })
       // verify-bench-w3o-r2: "Each lever that brings it sooner ..." named no lever and said "lever", a word explained
       // nowhere; a broke player heard nothing of money. It names them, and with no money for one, that chat pays.
       expect(tip.costly).toEqual({ kinds: ['a second terminal', 'Fast', 'the Swarm'], paid: balance > 0 })
-      const panel = renderToStaticMarkup(<PacePanel s={s} />)
-      expect(panel).toContain(
+      expect(costlyLine(tip.costly!)).toBe(
         balance > 0
           ? 'A second terminal, Fast or the Swarm would bring the day sooner, but each adds prompts to type while chat waits.'
           : 'A second terminal, Fast or the Swarm would bring the day sooner once chat pays for them, but each adds prompts to type while chat waits.',
       )
-      expect(panel).not.toContain('lever')
-      expect(panel).toMatch(/Day \d+ needs/)
-      expect(panel).not.toContain('data-lever')
-      expect(panel).not.toContain('To publish sooner')
+      expect(tip.needs).not.toBeNull()
     }
     for (const x of [personBench(), careful(4, 1300, 400, 60_000), careful(3, 600, 300, 0)]) {
-      const a = advice(x, setupOf(x))!
+      const a = advice(x, setupOf(x), 'keeps')!
       for (const l of [a.lever, a.wanting?.lever]) if (l) expect(l.stream, l.id).toBe(0)
     }
   })
 
   it('buys in the shop and then names the recipe that puts the cards to work', () => {
     const s = personBench()
-    const l = advice(s, setupOf(s))!.lever!
+    const l = advice(s, setupOf(s), 'keeps')!.lever!
     expect(l.act).toEqual([]) // nothing free in it: its button goes to the shop
     expect(l.shop).toBe('[data-unlock="swarm"]')
     act(s, { type: 'agents/buy', id: 'swarm' }, { type: 'agents/buy', id: 'climbing' })
-    const next = advice(s, setupOf(s))!
+    const next = advice(s, setupOf(s), 'keeps')!
     expect(next.lever!.ids).toEqual(['fill'])
     expect(leverLine(next.lever!)).toMatch(/^Fill harness 1 from its COOK IT recipe: about day \d+/)
     act(s, ...next.lever!.act)
@@ -339,9 +383,9 @@ describe('the lever to pull', () => {
     ])
     act(s, ...fill.act)
     expect(s.agents.harnesses[0]).toMatchObject({ head: true, slots: ['planner', 'swarm', 'builder', 'tester'] })
-    // Short of the money it needs, Late, it is the one to save for, never "each adds prompts".
+    // Short of the money it needs, Late, it is the one to save for under wave 3o's rule, never "each adds prompts".
     const short = rig(21_000)
-    const want = advice(short, setupOf(short))!
+    const want = advice(short, setupOf(short), 'keeps')!
     expect(want.lever).toBeNull()
     expect(want.wanting?.lever.ids).toContain('conductor')
     expect(want.costly).toBeNull()
@@ -368,20 +412,43 @@ describe('the lever to pull', () => {
   // verify-bench-w3o-r2 (person 4701 day 4, On time, $17,207): the only lever the money carried was a terminal, which
   // adds typing; the Swarm, which keeps the stream, needed more. The panel said only what a day sooner needs. It names
   // the terminal with what it costs the stream, as no advice and with no button.
-  it('names, without advising it, a lever in reach that costs the stream when none that keeps it is', () => {
+  it('under wave 3o\'s rule, names without advising it a lever in reach that costs the stream when none that keeps it is', () => {
     const s = careful(7, 6000, 1300, 9_000, 60_000)
     s.agents.cards.push('planner', 'tester')
     s.agents.strap = 'climbing'
     s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'builder', 'tester'] }
     act(s, { type: 'agents/open' }, { type: 'agents/open' })
     expect(forecast(s)!.word).toBe('onTime')
-    const tip = advice(s, setupOf(s))!
+    const tip = advice(s, setupOf(s), 'keeps')!
     expect(tip.lever).toBeNull()
     expect(tip.costly).toMatchObject({ paid: true })
-    const panel = text(renderToStaticMarkup(<PacePanel s={s} />))
-    expect(panel).toContain(costlyLine(tip.costly!))
     expect(costlyLine(tip.costly!)).toMatch(/^(A fourth terminal|Fast).* would bring the day sooner, but (it|each) adds prompts to type while chat waits\.$/)
-    expect(panel).not.toContain('data-lever')
+  })
+
+  // verify-bench-w3o-r3: an On time bench (personBest 4872 d5) said Fast would bring the day sooner and not by how much;
+  // and on 10 of 52 On time benches it named Fast "once chat pays for it" and nothing of the Conductor out of reach. Now
+  // the lever in reach is named with its day, and with none in reach the one to save for, whatever the word.
+  it('on an On time bench names the lever in reach with its day, or the one to save for', () => {
+    const bench = (balance: number): GameState => {
+      const s = careful(7, 6000, 1300, balance, 60_000)
+      s.agents.cards.push('planner', 'tester')
+      s.agents.strap = 'climbing'
+      s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'builder', 'tester'] }
+      act(s, { type: 'agents/open' }, { type: 'agents/open' })
+      return s
+    }
+    const s = bench(9_000)
+    expect(forecast(s)!.word).toBe('onTime')
+    const tip = advice(s, setupOf(s))!
+    expect(tip.costly).toBeNull()
+    expect(tip.lever).not.toBeNull()
+    expect(leverLine(tip.lever!)).toMatch(/about day \d+, (1 day|\d+ days) sooner/)
+    const broke = bench(0)
+    expect(forecast(broke)!.word).toBe('onTime')
+    const want = advice(broke, setupOf(broke))!
+    expect(want.lever).toBeNull()
+    expect(want.wanting).not.toBeNull()
+    expect(text(renderToStaticMarkup(<PacePanel s={broke} />))).toContain('To publish sooner, once you can pay for it:')
   })
 
   // play3-holes: two terminals held on one Allow card for two days heard "No lever left brings it sooner. Keep a prompt

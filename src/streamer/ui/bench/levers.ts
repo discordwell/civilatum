@@ -498,28 +498,31 @@ export const needOf = (l: Lever, income: number): number =>
   l.price + Math.max(l.daily * (l.price + l.spent > 0 ? START.priced : START.free), l.daily - income, l.carry - income)
 
 /**
- * The advice under the forecast, whatever its word (user, 2026-12-19: "let's not have a time limit or fail state": the
- * score is the day, and an On time forecast with a lever that brings it sooner is not where the score wants it;
- * play3-season: "On time names no lever"). The advice is a lever that brings the publish day sooner, that the money
- * carries all day (needOf) and that leaves the stream as it is (no more typing), the soonest of them, then the cheaper.
- * play3-season's whole run on keys took the bench's first lever each morning, a terminal or Fast, and each made the
- * stream worse; the scripted person, each lever taken alone on the benches of days 2, 4 and 6, gained points and income
- * only from what makes each prompt do more (the Swarm, the Chest Rig), and points for income from a terminal or Fast
- * (fix-person-w3m-r2 item 4). So a lever that costs the stream is never the advice and has no button: offered beside
- * its cost as "Sooner, at a cost to the stream", the Swarm on day 2 made the person more points and less income on 16 of
- * 16 benches (verify-bench-w3o-r1, seeds 4601-4608). Under Late, the lever that keeps the stream and needs the least
- * money, with what it lacks; with no lever named, the ones that would bring it sooner by adding typing, by name with
- * that cost (costlyLine), and what one day sooner needs.
- */
-/**
  * Which levers the advice may name: only those that leave the stream as it is (`keeps`, wave 3o's rule); any that
  * brings the day sooner, with what it costs the stream said in its line (`any`); or any, the money rule weighing a
  * lever that costs the stream with the income it leaves (`paid`). scripts/balance/lever-publish.ts asks for each, to
  * measure each by the day the run then publishes.
+ *
+ * The bench names by `any`: the score is the day of publishing, and measured to the end (lever-publish.ts, seeds
+ * 4201-4208 and 5301-5308, notes/lever-to-publishing.md) a lever that adds typing brought the person's publishing day
+ * sooner on nearly every bench and never cost it a dead stream, while wave 3o's `keeps` named nothing on the first
+ * night and day 2, where a second terminal alone brought the day 10 to 11 days sooner. The income lost on the way is
+ * said in the line, not a veto (build-lever-w3q's brief).
  */
 export type Naming = 'keeps' | 'any' | 'paid'
-export const NAMING: Naming = 'keeps'
+export const NAMING: Naming = 'any'
 
+/**
+ * The advice under the forecast, whatever its word (user, 2026-12-19: "let's not have a time limit or fail state": the
+ * score is the day, and an On time forecast with a lever that brings it sooner is not where the score wants it;
+ * play3-season: "On time names no lever"). The advice is the lever the money carries all day (needOf) that brings the
+ * publish day soonest by the model, then the cheaper in the shop, the cheaper point and the faster; under `keeps` only
+ * one that adds no typing. A lever that adds typing says so in its line (leverLine). With none the money carries, the
+ * one of them that needs the least money, with what it lacks and what earns it, whatever the word (verify-bench-w3o-r3:
+ * an On time bench said Fast would bring the day sooner once chat pays for it, and nothing of the Conductor out of
+ * reach beside it); under `keeps`, the ones that would bring it sooner by adding typing, by name with that cost
+ * (costlyLine). And what one day sooner needs.
+ */
 export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advice | null {
   const f = forecast(s)
   const list = levers(s, from)
@@ -540,19 +543,23 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
   const sooner = list.filter((l) => l.day !== null && l.day < at.day!)
   const keeps = naming === 'keeps' ? sooner.filter((l) => l.stream === 0) : sooner
   const affordable = (l: Lever): boolean => needOf(l, naming === 'paid' ? Math.max(0, income - l.stream) : income) <= have
-  const lever = keeps.filter(affordable).sort((x, y) => x.day! - y.day! || x.price - y.price || x.cost - y.cost || y.pace - x.pace)[0] ?? null
+  // Of two on the same day, the one that leaves the stream as it is: what the other costs chat is a cost with nothing
+  // bought by it (lever-to-publishing.md: on personMic's day-6 benches the Conductor's set beat Fast's by 1.6 days).
+  const typed = (l: Lever): number => (l.stream > 0 ? 1 : 0)
+  const order = (x: Lever, y: Lever): number =>
+    x.day! - y.day! || typed(x) - typed(y) || x.price - y.price || x.cost - y.cost || y.pace - x.pace
+  const lever = keeps.filter(affordable).sort(order)[0] ?? null
   if (lever) return { ...none, lever }
   const needs = needsOf(s, at.day, f.perDay * ratio)
-  // With no lever named, the ones that would bring it sooner at a cost to the stream, by name and with that cost, and
-  // never as advice (verify-bench-w3o-r2: an On time bench with only such a lever in reach named nothing at all).
-  const dear = sooner.filter((l) => l.stream > 0)
+  // Under `keeps`, with no lever named, the ones that would bring it sooner at a cost to the stream, by name and with
+  // that cost, and never as advice (verify-bench-w3o-r2: an On time bench with only such a lever in reach named nothing).
+  const dear = naming === 'keeps' ? sooner.filter((l) => l.stream > 0) : []
   const costly = dear.length > 0 ? { kinds: kindsOf(s, dear), paid: dear.some(affordable) } : null
-  // The one to save for: of those that keep the stream, the one that needs the least money. Never one that costs the
-  // stream (verify-bench-w3o-r1: "once you can pay for it: Turn on Fast ... costs the stream" on keys 4622's day 4).
+  // The one to save for: the one that needs the least money (under `keeps`, of those that keep the stream).
   const least = [...keeps].sort((x, y) => needOf(x, income) - needOf(y, income) || x.day! - y.day! || y.pace - x.pace)[0]
   // No lever left, said only when the worker cap does not hold the desk: the cap is a lever the bench never names.
   const maxed = sooner.length === 0 && !capped(now)
-  if (at.word !== 'late' || !least) return { ...none, costly, maxed, needs }
+  if ((naming === 'keeps' && at.word !== 'late') || !least) return { ...none, costly, maxed, needs }
   // Money is the limit: what earns it, and with Fast on the cheaper point (the brief of fix-screens-w3i-r3: "Where money
   // held the build back, give the other kind of advice: income ... or a cheaper point").
   const regular = now.fast ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
@@ -673,9 +680,15 @@ export function wantingLine(w: Wanting): string {
 /** "1 day sooner", "3 days sooner". */
 const soonerText = (n: number): string => fill(n === 1 ? LEVER_TEXT.soonerOne : LEVER_TEXT.soonerMany, { n })
 
-/** A lever's line: what to do, the day it makes and how much sooner, and what it costs. */
-export const leverLine = (l: Lever): string =>
-  fill(LEVER_TEXT.lever, { says: l.says, day: l.day ?? '', sooner: soonerText(Math.max(1, l.sooner)), why: l.why })
+/**
+ * A lever's line: what to do, the day it makes and how much sooner, and what it costs; and when it adds typing, that it
+ * does and that chat pays less while you type (measured to publishing, the income of a stream day fell on every
+ * bench a lever that adds typing was taken on: notes/lever-to-publishing.md).
+ */
+export function leverLine(l: Lever): string {
+  const line = fill(LEVER_TEXT.lever, { says: l.says, day: l.day ?? '', sooner: soonerText(Math.max(1, l.sooner)), why: l.why })
+  return l.stream > 0 ? `${line} ${LEVER_TEXT.typingCost}` : line
+}
 
 /** What a day sooner needs, against this pace: "Day 9 needs about 1.3× this pace.", or "a little more" under 1.05×. */
 export function needsLine(n: Needs): string {

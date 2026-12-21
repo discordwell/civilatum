@@ -4,7 +4,7 @@
 // (user, 2026-12-19: "let's not have a time limit or fail state").
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { LEVER_TEXT } from '../../content/screens'
+import { LEVER_TEXT, PACE_TEXT } from '../../content/screens'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import { goLive, newGame, playSec } from '../../sim/testkit'
 import { PacePanel } from '../bench/Panels'
@@ -43,14 +43,17 @@ describe('day 1 and its pace', () => {
     const next = nextBench(s)
     const f = forecast(next)!
     expect(f.word).toBe('late') // a default first day publishes late at its pace
-    expect(night.line).toContain(`At this pace: day ${f.day}.`)
-    expect(night.line).not.toMatch(/season|never|past/i)
-    // The lever is the one the next bench's pace panel shows, or with none that keeps the stream, the same line it says.
+    // build-lever-w3q: the day at today's pace on this desk, with no word for it: the player has not yet had a bench that
+    // weighs a lever, and "Late" read as a verdict.
+    expect(night.line).toContain(PACE_TEXT.first.replace('{day}', String(f.day)))
+    expect(night.line).not.toMatch(/season|never|past|Late/i)
+    // The lever is the one the next bench's pace panel shows, said of tomorrow's bench.
     const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
     const lever = new RegExp(`(${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}) (.+?\\.)\\s`).exec(bench)
-    const said = lever ? `${lever[1]} ${lever[2]}` : COSTLY.exec(bench)![0]
+    const said = lever ? lever[2]! : COSTLY.exec(bench)![0]
     expect(bench).toContain(said)
     expect(night.line).toContain(said)
+    if (lever) expect(night.line).toContain(lever[1] === LEVER_TEXT.sooner ? LEVER_TEXT.nightSooner : LEVER_TEXT.nightWanting)
   })
 
   // land-day1-w3h: since money binds, most careful first days can afford no lever on day 2's bench, and the bench and the
@@ -73,8 +76,9 @@ describe('day 1 and its pace', () => {
           const where = `${profile.name} seed ${seed}${left === null ? '' : ` left with ${left} dollars`}`
           const night = firstNight(s)!.line
           const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
+          const heads = [LEVER_TEXT.sooner, LEVER_TEXT.wanting, LEVER_TEXT.nightSooner, LEVER_TEXT.nightWanting]
           for (const line of [night, bench]) {
-            expect(line, where).toMatch(new RegExp(`${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}|${COSTLY.source}`))
+            expect(line, where).toMatch(new RegExp(`${heads.join('|')}|${COSTLY.source}`))
             expect(line, where).not.toMatch(/season|never|past/i)
           }
           if (bench.includes(LEVER_TEXT.wanting)) {
