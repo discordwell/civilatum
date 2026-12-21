@@ -510,7 +510,15 @@ export const needOf = (l: Lever, income: number): number =>
  * money, with what it lacks; with no lever named, the ones that would bring it sooner by adding typing, by name with
  * that cost (costlyLine), and what one day sooner needs.
  */
-export function advice(s: GameState, from: Setup): Advice | null {
+/**
+ * Which levers the advice may name: only those that leave the stream as it is (`keeps`, wave 3o's rule), or any that
+ * brings the day sooner, with what it costs the stream said in its line (`any`). scripts/balance/lever-publish.ts asks
+ * for both, to measure each by the day the run then publishes.
+ */
+export type Naming = 'keeps' | 'any'
+export const NAMING: Naming = 'keeps'
+
+export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advice | null {
   const f = forecast(s)
   const list = levers(s, from)
   if (!f || !list) return null
@@ -527,7 +535,7 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const income = m ? Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha : 0
   const have = s.money.balance + s.money.credit
   const sooner = list.filter((l) => l.day !== null && l.day < at.day!)
-  const keeps = sooner.filter((l) => l.stream === 0)
+  const keeps = naming === 'any' ? sooner : sooner.filter((l) => l.stream === 0)
   const affordable = (l: Lever): boolean => needOf(l, income) <= have
   const lever = keeps.filter(affordable).sort((x, y) => x.day! - y.day! || x.price - y.price || x.cost - y.cost || y.pace - x.pace)[0] ?? null
   if (lever) return { ...none, lever }
