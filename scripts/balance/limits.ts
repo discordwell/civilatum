@@ -34,7 +34,14 @@ export interface Limits {
 }
 
 export const noLimits = (): Limits => ({
-  ...{ live: 0, hands: 0, moneyStop: 0, moneyFast: 0, moneyLean: 0, agents: 0, play: 0, interestSec: 0 },
+  live: 0,
+  hands: 0,
+  moneyStop: 0,
+  moneyFast: 0,
+  moneyLean: 0,
+  agents: 0,
+  play: 0,
+  interestSec: 0,
 })
 
 /** Seconds money was short: it stopped the build or the bot ran smaller for it (agents/bot.ts moneyHolds). */
