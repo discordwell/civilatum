@@ -56,7 +56,7 @@ function freshDay(s: GameState): AudienceDay {
   }
 }
 
-const noBack = (): GameBack => ({ pausedAt: null, holdSec: 0, goneAt: null, playSec: 0, level: 0 })
+const noBack = (): GameBack => ({ pausedAt: null, holdSec: 0, lagSec: 0, goneAt: null, playSec: 0, level: 0 })
 
 export const moodOf = (interest: number): MoodBand => (interest < 25 ? 0 : interest < 50 ? 1 : interest < 75 ? 2 : 3)
 
@@ -417,19 +417,23 @@ function tripPaused(s: GameState, src: 'gacha' | 'overlock'): boolean {
 }
 
 /**
- * The keys came straight back from a trip that paused the game, its hold is not used up (noteBack), and the hands play
- * it again. Until then what tells chat the hands play it still holds the trip (tuning resumeSec), so the pause goes on
- * rather than end in a cliff. Overlock: its report reads active play; or the keys came back AUDIENCE.resumeGraceSec ago
- * at most and it reads anything but autopilot (a report a second, which may still say "unfocused", and a hand that
- * takes a moment to find the match: it may say nothing was pressed). Gacha Gamblor: balls dropped by hand since, the
- * last within GACHA.handSec, and the machine busier than one ball makes it (AUDIENCE.resumeRate): the hands spin it
- * again, not once on their way past. A game the hands come back to and do not play is as it always was: idle, or on
- * autopilot judged on the seconds the keys were on it.
+ * The keys came straight back from a trip that paused the game, its hold is not used up, the game's measure still
+ * holds the trips (noteBack: GameBack.lagSec), and the hands play it again. Until then what tells chat the hands play
+ * it still holds the trip, so the pause goes on rather than end in a cliff, and no longer than it holds it: back from
+ * a flick of a second, the measure lags about a second, not resumeSec. Overlock: its report reads active play; or the
+ * keys came back AUDIENCE.resumeGraceSec ago at most and it reads anything but autopilot (a report a second, which may
+ * still say "unfocused", and a hand that takes a moment to find the match: it may say nothing was pressed). Gacha
+ * Gamblor: balls dropped by hand since, the last within GACHA.handSec, and the machine busier than one ball makes it
+ * (AUDIENCE.resumeRate): the hands spin it again, not once on their way past. A game the hands come back to and do not
+ * play is as it always was: idle, or on autopilot judged on the seconds the keys were on it.
+ * Regression (verify-dip-w3o-r2): the hold was resumeSec whatever the trip, so a second of chat between 8 s of a ball a
+ * second and 8 s of a ball every 2 s showed the full rate's worth through the slow 8 s: mean interest 41.30 -> 45.38
+ * over 120 s (seeds 4709-4716), where the same play with no flick was the same before and after.
  */
 function resumed(s: GameState, src: 'gacha' | 'overlock'): boolean {
   const b = s.audience.back[src]
   const at = b.pausedAt
-  if (at === null || b.holdSec <= 0 || s.desk.focus !== src) return false
+  if (at === null || b.holdSec <= 0 || b.lagSec <= 0 || s.desk.focus !== src) return false
   const i = s.audience.inputs
   const o = i.overlock
   if (src === 'overlock') return !o.autopilot && (s.clock.sec - at <= T.resumeGraceSec || (!o.idle && !o.away))
@@ -442,8 +446,9 @@ function resumed(s: GameState, src: 'gacha' | 'overlock'): boolean {
  * game's own measure had scored for AUDIENCE.resumeSec in that stretch (notePlay): what it was worth played is then
  * fresh, and the hold bridges the measure's lag back to it. A trip that does not arm one leaves what is left of the
  * last (an ask, a few seconds back, then a prompt: the prompt's return gets the rest). The keys back on the game use
- * the hold up. The keys off the game on no trip for longer than a trip takes to show (AUDIENCE.tripKeySec) end the way
- * back; the moments before it shows do not.
+ * the hold up. Each second paused the measure holds a second more of the trips, and each second it sees the keys back
+ * one less (GameBack.lagSec; Overlock's not while its last report still says "unfocused"). The keys off the game on no
+ * trip for longer than a trip takes to show (AUDIENCE.tripKeySec) end the way back; the moments before it shows do not.
  * Regression (verify-dip-w3o-r1): every trip re-armed a full hold, so a player who flicked to chat 2 s in every 5 and
  * never played kept a still Overlock at the worth of the play he had stopped: no stream died, where before every one
  * did (mean interest 4.85 -> 9.24 over 120 s, seeds 4601-4608); a Gacha Gamblor spun at half the rate gained 2.85 by
@@ -466,9 +471,11 @@ function noteBack(s: GameState, dt: number): void {
       b.playSec = 0
       b.pausedAt = now
       b.goneAt = null
+      b.lagSec = Math.min(T.resumeSec, b.lagSec + dt)
     } else if (s.desk.focus === g) {
       b.goneAt = null
       b.holdSec = Math.max(0, b.holdSec - dt)
+      if (g === 'gacha' || !s.audience.inputs.overlock.away) b.lagSec = Math.max(0, b.lagSec - dt)
     } else {
       b.pausedAt = null
       b.goneAt ??= now

@@ -111,8 +111,9 @@ export const AUDIENCE = {
    * second takes about 8 s to rebuild (gacha/engine RATE_TAU_SEC). Regression (verify-busy-w3l-r3): the pause ended on
    * the first tick the keys were back, so a stream at 45 to 58 typed over for 12 s fell to 19.5-29.3 within 7 s of
    * coming back to the practised hand's Overlock (6 of 7 seeds), and to 24.3 on Gacha Gamblor: coming back to the game
-   * was worth less than staying away. Chosen in build-dip-w3o. The seconds are the keys back on the game, and a trip
-   * earns them only after as many seconds of play the game's measure scored since the last trip (index.ts noteBack).
+   * was worth less than staying away. Chosen in build-dip-w3o. The seconds are the keys back on the game, a trip earns
+   * them only after as many seconds of play the game's measure scored since the last trip, and they last no longer than
+   * the trips the measure still holds: a second away, a second back (index.ts noteBack, GameBack.lagSec).
    */
   resumeSec: 8,
   /**

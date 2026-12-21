@@ -276,19 +276,31 @@ function onMatch(s: GameState, ol: OverlockHands, at: OnMatch, legacy: boolean):
 
 /**
  * How the hands are on the game between trips when they do not really play it: nothing pressed (still); a touch
- * (Gacha Gamblor: one ball the first tick back; Overlock: the mouse waved, nothing fired); or Gacha Gamblor spun at
- * half the rate, a ball every 2 s (slow).
+ * (Gacha Gamblor: one ball as the stretch starts; Overlock: the mouse waved, nothing fired); or Gacha Gamblor spun at
+ * half the rate, a ball every 2 s (slow; on Overlock a touch).
  */
 type Idle = 'still' | 'touch' | 'slow'
 
+/** A stretch of a cycle: the game played as the keys player plays it, sat on as `Idle`, or left for chat or a terminal. */
+interface Stretch {
+  what: 'play' | Idle | 'chat' | 'term'
+  sec: number
+}
+
+/** Over the 120 s of a cycle: its mean interest, a stream chat left counting 0 for its missing seconds. */
+interface Cheat {
+  mean: number
+  dead: boolean // chat left
+  away: number // seconds the keys were off the game
+  held: number // seconds the keys were on the game and it was paused (pausedGame)
+}
+
 /**
- * Day 2: the game played honestly for 60 s (the keys player's hands), then for 120 s the keys go to `where` for `gone`
- * s in every `every` (chat, nothing typed; or a terminal, a prompt key a tick) and sit on the game in between `how`.
- * The mean interest over the 120 s, a stream chat left counting 0 for its missing seconds, and whether chat left.
- * `legacy`: the game as cf53a015 had it, before the return's hold (AUDIENCE.resumeSec 0: no hold is ever armed) and
- * with its report (onMatch).
+ * Day 2: the game played honestly for 60 s (the keys player's hands), then for 120 s the stretches of `cycle` over and
+ * over: in chat nothing is typed, in a terminal a prompt key a tick. `legacy`: the game as cf53a015 had it, before the
+ * return's hold (AUDIENCE.resumeSec 0: no hold is ever armed) and with its report (onMatch).
  */
-function cheat(seed: number, game: Game, how: Idle, every: number, gone: number, where: 'chat' | 'term', legacy: boolean): { mean: number; dead: boolean } {
+function cheat(seed: number, game: Game, cycle: Stretch[], legacy: boolean): Cheat {
   const resumeSec = AUDIENCE.resumeSec
   if (legacy) AUDIENCE.resumeSec = 0
   try {
@@ -299,29 +311,46 @@ function cheat(seed: number, game: Game, how: Idle, every: number, gone: number,
     const ol = overlockHands('practised', seed)
     const term = s.agents.terminals[0]!
     const seen = new Set<number>()
+    const period = cycle.reduce((x, c) => x + c.sec, 0)
+    const stretchAt = (t: number): number => {
+      let u = t % period
+      for (let i = 0; i < cycle.length; i++) {
+        if (u < cycle[i]!.sec - 1e-9) return i
+        u -= cycle[i]!.sec
+      }
+      return cycle.length - 1
+    }
+    const out: Cheat = { mean: 0, dead: false, away: 0, held: 0 }
     let sum = 0
+    let was: number | null = null
     let wasAway = false
     while (s.clock.phase === 'live' && s.clock.sec < 180) {
       const t = s.clock.sec - 60
-      const away = t >= 0 && t % every < gone - 1e-9
-      if (away && !wasAway) dispatch(s, { type: 'desk/focus', pane: where === 'chat' ? 'chat' : `term:${term.id}` })
+      const at = t < 0 ? null : stretchAt(t)
+      const what = at === null ? 'play' : cycle[at]!.what
+      const first = at !== was
+      was = at
+      const away = what === 'chat' || what === 'term'
+      if (away && !wasAway) dispatch(s, { type: 'desk/focus', pane: what === 'chat' ? 'chat' : `term:${term.id}` })
       if (!away && wasAway) dispatch(s, { type: 'desk/show', pane: game })
-      const first = !away && wasAway
       wasAway = away
-      if (t < 0) play(s, game, 'keys', seen)
-      else if (away && where === 'term') {
+      if (what === 'play') play(s, game, 'keys', seen)
+      else if (what === 'term') {
         const q = term.prompt
         dispatch(s, q.at >= q.text.length ? { type: 'agents/send', term: term.id } : { type: 'agents/mash', term: term.id, keys: 1 })
       } else if (!away && game === 'gacha') {
         const last = s.gacha.machine.lastRelease
-        const ball = how === 'touch' ? first : how === 'slow' && (last === null || s.clock.sec - last >= 2 - 1e-9)
+        const ball = what === 'touch' ? first : what === 'slow' && (last === null || s.clock.sec - last >= 2 - 1e-9)
         if (ball) dispatch(s, { type: 'gacha/spin', count: 1 })
       }
-      if (game === 'overlock') onMatch(s, ol, t < 0 ? 'play' : away ? 'away' : how === 'touch' ? 'touch' : 'still', legacy)
+      if (game === 'overlock') onMatch(s, ol, away ? 'away' : what === 'slow' ? 'touch' : what, legacy)
       step(s, TICK_SEC)
-      if (t >= 0) sum += s.audience.interest
+      if (t < 0) continue
+      sum += s.audience.interest
+      if (away) out.away += TICK_SEC
+      else if (pausedGame(s, game)) out.held += TICK_SEC
     }
-    return { mean: sum / Math.round(120 / TICK_SEC), dead: s.clock.phase !== 'live' }
+    return { ...out, mean: sum / Math.round(120 / TICK_SEC), dead: s.clock.phase !== 'live' }
   } finally {
     AUDIENCE.resumeSec = resumeSec
   }
@@ -384,25 +413,53 @@ describe('the return is no way to cheat', () => {
   // which of them chat leaves by 180 s turns on a tenth of a point, so for those the mean is the measure.)
   it('pays a player who comes back without playing no more than before, within 2 points of interest', () => {
     const seeds = [1, 2, 3, 4, 5, 6, 7, 8]
-    const patterns: { game: Game; how: Idle; every: number; gone: number; where: 'chat' | 'term' }[] = [
-      ...(['gacha', 'overlock'] as const).flatMap((game) =>
-        (['still', 'touch'] as const).map((how) => ({ game, how, every: 19, gone: 1, where: 'chat' as const })),
-      ),
-      { game: 'gacha', how: 'touch', every: 20, gone: 18, where: 'term' },
-      { game: 'overlock', how: 'still', every: 5, gone: 2, where: 'chat' },
-      { game: 'overlock', how: 'still', every: 11, gone: 2, where: 'chat' },
-      { game: 'overlock', how: 'touch', every: 3, gone: 1, where: 'chat' },
-      { game: 'overlock', how: 'touch', every: 11, gone: 2, where: 'chat' },
-      { game: 'gacha', how: 'slow', every: 4, gone: 1, where: 'chat' },
-      { game: 'gacha', how: 'slow', every: 10, gone: 1, where: 'chat' },
+    const off = (where: 'chat' | 'term', gone: number, how: Idle, on: number): Stretch[] => [
+      { what: where, sec: gone },
+      { what: how, sec: on },
+    ]
+    const patterns: { game: Game; cycle: Stretch[] }[] = [
+      ...(['gacha', 'overlock'] as const).flatMap((game) => (['still', 'touch'] as const).map((how) => ({ game, cycle: off('chat', 1, how, 18) }))),
+      { game: 'gacha', cycle: off('term', 18, 'touch', 2) },
+      { game: 'overlock', cycle: off('chat', 2, 'still', 3) },
+      { game: 'overlock', cycle: off('chat', 2, 'still', 9) },
+      { game: 'overlock', cycle: off('chat', 1, 'touch', 2) },
+      { game: 'overlock', cycle: off('chat', 2, 'touch', 9) },
+      { game: 'gacha', cycle: off('chat', 1, 'slow', 3) },
+      { game: 'gacha', cycle: off('chat', 1, 'slow', 9) },
     ]
     for (const p of patterns) {
-      const at = `${p.game} ${p.how}, away to ${p.where} ${p.gone} s in every ${p.every}`
-      const now = seeds.map((seed) => cheat(seed, p.game, p.how, p.every, p.gone, p.where, false))
-      const was = seeds.map((seed) => cheat(seed, p.game, p.how, p.every, p.gone, p.where, true))
+      const at = `${p.game}: ${p.cycle.map((c) => `${c.what} ${c.sec} s`).join(', ')}`
+      const now = seeds.map((seed) => cheat(seed, p.game, p.cycle, false))
+      const was = seeds.map((seed) => cheat(seed, p.game, p.cycle, true))
       const mean = (runs: { mean: number }[]): number => runs.reduce((x, r) => x + r.mean, 0) / runs.length
       expect(mean(now), at).toBeLessThanOrEqual(mean(was) + 2)
-      if (p.how === 'still') was.forEach((r, i) => r.dead && expect(now[i]!.dead, `${at}, seed ${seeds[i]}`).toBe(true))
+      const still = p.cycle.every((c) => c.what === 'still' || c.what === 'chat' || c.what === 'term')
+      if (still) was.forEach((r, i) => r.dead && expect(now[i]!.dead, `${at}, seed ${seeds[i]}`).toBe(true))
+    }
+  })
+
+  // Regression (verify-dip-w3o-r2): the hold was resumeSec whatever the trip, so a second of chat after 8 s of play
+  // bought 8 s of the full rate's worth for a machine spun at half the rate after it (mean interest +3.27 on seeds
+  // 4701-4708, held 56 s of 120), where the same play with no flick earned the same before and after. Back from a
+  // flick, the measure lags as long as the flick: the game is held no longer.
+  it('holds a game no longer than the trips its measure still holds: a second away buys a second', () => {
+    const seeds = [4701, 4702, 4703, 4704, 4705, 4706, 4707, 4708]
+    const patterns: { game: Game; cycle: Stretch[] }[] = [
+      { game: 'gacha', cycle: [{ what: 'play', sec: 8 }, { what: 'chat', sec: 1 }, { what: 'slow', sec: 8 }] },
+      { game: 'gacha', cycle: [{ what: 'play', sec: 8 }, { what: 'chat', sec: 0.5 }, { what: 'slow', sec: 8 }] },
+      { game: 'gacha', cycle: [{ what: 'play', sec: 8 }, { what: 'chat', sec: 1 }, { what: 'touch', sec: 8 }] },
+      { game: 'overlock', cycle: [{ what: 'play', sec: 9 }, { what: 'chat', sec: 1 }, { what: 'touch', sec: 9 }] },
+      { game: 'overlock', cycle: [{ what: 'play', sec: 8 }, { what: 'chat', sec: 1 }, { what: 'still', sec: 10 }] },
+    ]
+    for (const p of patterns) {
+      const at = `${p.game}: ${p.cycle.map((c) => `${c.what} ${c.sec} s`).join(', ')}`
+      const now = seeds.map((seed) => cheat(seed, p.game, p.cycle, false))
+      const was = seeds.map((seed) => cheat(seed, p.game, p.cycle, true))
+      const mean = (runs: { mean: number }[]): number => runs.reduce((x, r) => x + r.mean, 0) / runs.length
+      expect(mean(now), at).toBeLessThanOrEqual(mean(was) + 1)
+      // Overlock's measure sees the keys back at its next report, up to a second after they are.
+      const returns = Math.ceil(120 / p.cycle.reduce((x, c) => x + c.sec, 0))
+      for (const [i, r] of now.entries()) expect(r.held, `${at}, seed ${seeds[i]}`).toBeLessThanOrEqual(r.away + returns * 1.05)
     }
   })
 })
