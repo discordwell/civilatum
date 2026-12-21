@@ -2,7 +2,6 @@
 // how the run is scored): day 1's bench says what VIBESLOP is, the goal and the score, with the clock's own lines;
 // later benches say the pace there instead. No day ends the run (user, 2026-12-19: "let's not have a time limit or fail
 // state"), so neither names a deadline.
-import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { RUN_GOAL_TEXT } from '../../content/screens'
@@ -36,14 +35,5 @@ describe("the run's goal", () => {
     nextDay(s)
     expect(renderToStaticMarkup(<RunGoal s={s} />)).toBe('')
     expect(text(renderToStaticMarkup(<Yesterday s={s} />))).toContain('Yesterday')
-  })
-
-  it('is on the front card: publish the game, scored by the day you publish, in the clock\'s lines, no deadline', () => {
-    // The front imports nothing from the game, so its words are checked here.
-    const front = readFileSync(new URL('../../../front/FrontScreen.tsx', import.meta.url), 'utf8')
-    const pitch = /pitch:\s*'(Publish[^']*)'(?:\s*\+\s*'([^']*)')?/.exec(front)?.slice(1).join('') ?? ''
-    expect(pitch).toContain('Publish your game')
-    expect(pitch).toContain(`early by day ${CLOCK.earlyBy}, on time by ${CLOCK.lateFrom - 1}, or late, whenever.`)
-    expect(pitch).not.toMatch(/season|last day|deadline/i)
   })
 })

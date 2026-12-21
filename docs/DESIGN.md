@@ -1,45 +1,33 @@
-# Legends of Vibe Coding: game design and build contract
+# Civilatum: game design and build contract
 
-The site holds two browser parody games behind one front screen that says "Legends of Vibe Coding": Civilatum and
-Streamer Mode. This page has the front screen, how the two games share one page, and Civilatum's design. Streamer Mode's
-design, its controls and what it does with the player's microphone and camera are in `docs/STREAMER.md`. Streamer Mode
-is on the branch `streamer/main` and has not been released.
+This repository holds two browser parody games, Civilatum and Streamer Mode. Each is a game of its own, on its own page
+at its own address: Civilatum at `discordwell.com/civilatum/`, Streamer Mode at `discordwell.com/streamer/`. This page
+has how the two are kept apart, and Civilatum's design. Streamer Mode's design, its controls and what it does with the
+player's microphone and camera are in `docs/STREAMER.md`. Streamer Mode is on the branch `streamer/main`.
 
-## The front screen
+## Two games, two pages
 
-(user, 2026-12-14) "Both games will stay under the same screen but the screen is going to say 'Legends of Vibe Coding'
-and you're going to choose between Civilatum and The Streamer". (user, 2026-12-14) "Now it's going to be Legends of Vibe
-Coding and you can choose between Civilatum and Streamer Mode, which is what we're going to call it."
+(user, 2026-12-20) "I had originally wanted civilatum and Streamer Mode to be under a single brand, because they're in
+the same repo and share a lot of DNA, but in retrospect I think each should be its own thing!" This replaced the front
+screen that offered both games; it is gone, and neither game links to the other.
 
-- The screen is `src/front/FrontScreen.tsx`. Its title is "Legends of Vibe Coding", and it shows two cards. Civilatum's
-  says "You play a Treasury CIO" and "One more turn. One more breach.", with the best score in days once there is one.
-  Streamer Mode's says "You play xQc" and "Go live. Keep chat. Ship the game by day 20.", with a "New" tag, or "Continue day N"
-  while a run is saved. Under it, **New run** (N) asks "Lose day N?" once: **Start over** (Enter) discards the saved
-  run and opens a new one, and **Keep it** (Esc) closes the question. The front reads only the save's day
-  (`src/front/streamerRun.ts`); the game checks the whole save when it opens.
-- 1 or Left picks Civilatum, 2 or Right picks Streamer Mode, and Enter opens the picked game. Pointing at a card or
-  focusing it picks it, and a click opens it. Keys do nothing for the screen's first 600 ms.
-- The pick is kept in `localStorage` under `legends/game`. A first visit picks Streamer Mode.
-- Both games link back to the front screen: Civilatum's title screen has "‹ Legends of Vibe Coding" over its
-  wordmark, and Streamer Mode has it on the pause card and in the bench's menu. The site's address with no query
-  always shows the front screen too.
-- There is no footer line (user, 2026-12-15: "we don't need the footer"). Civilatum's own title screen keeps its line,
-  "A parody. Everyone in it is fictional."
-
-## Two games on one page
-
-- `src/main.tsx` reads the address with `pickGame()` (`src/front/pick.ts`) and loads exactly one thing with `import()`:
-  the front screen, Civilatum (`src/civilatum.tsx`) or Streamer Mode (`src/streamer/index.tsx`). Each game is its own
-  chunk of the build, and each is its own page load, so neither one's keys, clock or sound can reach the other.
-- `?game=civilatum` and `?game=streamer` open a game, and any other `?game=` opens the front screen. An address with no
-  `game` but one of Civilatum's own parameters (`seed`, `realism`, `input`, `fixture`, `only`) opens Civilatum, so links
-  made before the front screen still work. Streamer Mode's dev pages need `?game=streamer`.
+- Each game has its own page at the repository's root, with its own title, description, link preview and loading
+  screen: Civilatum's is `index.html`, which starts `src/main.tsx`; Streamer Mode's is `streamer.html`, which starts
+  `src/streamer/main.tsx`. Each game's static files are in its own folder: `public/civilatum/` (the preview image) and
+  `public/streamer/` (the preview image, and the face tracker's model under `streamer/face/`).
+- A build is one game (`vite.config.ts`). `pnpm build` and `pnpm build:civilatum` build Civilatum, and
+  `pnpm build:streamer` builds Streamer Mode. A build starts from its game's page alone, so the other game's code is
+  not in it; it writes that page out as `dist/index.html` and copies only that game's `public/` folder. Nothing in a
+  built page reads `?game=`. `pnpm build` stays Civilatum's because `scripts/deploy.sh` on `main` runs it.
+  `scripts/smoke-page.mjs` serves a build under its subpath, opens it in headless Chrome and fails on any failed
+  request or error.
+- The dev server holds both: `?game=streamer` serves Streamer Mode's page, and any other address Civilatum's. Each
+  game reads its own parameters from there (`?seed=`, `?fixture=`, `?only=`).
 - The games share only modules that start nothing when imported: the 1440x900 Stage (`src/ui/kit/`), the typing rules
   (`src/ui/typing/model.ts`), parts of `src/ui/audio/` (the synth, the sounds and the music), and the dice
   (`src/sim/rng.ts`). Civilatum's `src/ui/store.ts`, `src/ui/audio/index.ts`, `src/ui/shell/` and `src/ui/screens/`
   start Civilatum when imported, so Streamer Mode never imports them. `src/streamer/ui/imports.test.ts` follows every
-  import from `src/streamer` and fails on a chain that reaches one. `src/front/imports.test.ts` keeps the front screen
-  to its own folder and React.
+  import from `src/streamer` and fails on a chain that reaches one.
 - Each game keeps its saves and settings in the visitor's `localStorage` under its own prefix: `civilatum/` and
   `streamer/`.
 

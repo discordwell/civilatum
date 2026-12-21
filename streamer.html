@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#051317" />
+    <title>Streamer Mode</title>
+    <meta name="description" content="You are xQc: vibe code a Roblox game live on stream and keep chat entertained, because chat pays for the agents." />
+    <!-- Link previews. The game is released at discordwell.com/streamer/; a preview image needs an absolute URL.
+         og.png is drawn by scripts/og-streamer.ts into public/streamer/. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Streamer Mode" />
+    <meta property="og:description" content="You are xQc: vibe code a Roblox game live on stream and keep chat entertained, because chat pays for the agents." />
+    <meta property="og:url" content="https://discordwell.com/streamer/" />
+    <meta property="og:image" content="https://discordwell.com/streamer/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://discordwell.com/streamer/og.png" />
+    <!-- The icon: an on-air light in the studio's petrol. -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='7' fill='%230a262c' stroke='%23ff3d4a' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ff3d4a'/%3E%3C/svg%3E" />
+    <style>
+      html, body { margin: 0; background: #02080a; }
+      /* Shown while the game downloads; React replaces it. System fonts only: the game's are not here yet. */
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 0 16px;
+        text-align: center;
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        background: radial-gradient(120% 120% at 30% 20%, #0b2a30 0%, #041014 60%, #02080a 100%);
+      }
+      .boot b { font-size: clamp(40px, 9vw, 88px); font-weight: 900; color: #e9eff0; }
+      .boot span { font-size: 15px; font-weight: 600; color: #a2b4b9; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot" role="status">
+        <b>Streamer Mode</b>
+        <span>Loading.</span>
+      </div>
+    </div>
+    <script type="module" src="/src/streamer/main.tsx"></script>
+  </body>
+</html>
