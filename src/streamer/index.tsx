@@ -1,4 +1,4 @@
-// Streamer Mode's entry. main.tsx loads this file only when Streamer Mode is the game chosen.
+// Streamer Mode's entry. Its own page, streamer.html, starts it through main.tsx beside this file.
 // `?game=streamer&only=<part>` draws one part alone, for building and checking it: any `part.tsx` under this folder is
 // a part, named by its folder path with `/` written as `-` (src/streamer/gacha/part.tsx is `only=gacha`).
 import { StrictMode } from 'react'
