@@ -479,12 +479,13 @@ Under the forecast, whatever its word, the pace panel names the lever, or set of
 publish day sooner: another terminal, fast mode, the Swarm, the Climbing Harness and the Chest Rig (a card or strap
 bought, then put to work by the harness's own recipe: "Buy the Swarm and the Climbing Harness, then fill harness 1 from
 its COOK IT recipe: about day 21, 12 days sooner, $15,000 in the shop."), or the recipe filled from the cards you own.
-It never names the worker cap, the second harness, or a strap whose new sleeves no card you own would fill. Of the levers
-that bring the day sooner and that the money carries, it names first one that leaves the stream as it is (no more
-typing), the soonest of those, then the cheaper; when every one costs the stream, the one that costs it least for each
-day it brings, with the cost in the same line ("Turn on Fast: about day 23, 10 days sooner, costs the stream about
-$4,600 a day: more prompts to type, a point costs 1.25×."). A set never carries a lever that adds no speed and saves no
-typing on top of the rest. The money it needs is the screens unit's rule: a day of a lever's tokens (the run's pace, sped
+It never names the worker cap, the second harness, the Climbing Harness on day 2, or a strap whose new sleeves no card
+you own would fill. The advice is a lever that brings the day sooner, that the money carries, and that leaves the stream
+as it is (no more typing), the soonest of those, then the cheaper. A lever that costs the stream is never the advice:
+when no lever keeps it, the one that costs it least for each day it brings is offered under "Sooner, at a cost to the
+stream:", with the cost in the same line ("Turn on Fast: about day 23, 10 days sooner, costs the stream about $4,600 a
+day: more prompts to type, a point costs 1.25×."). A set never carries a lever that adds no speed and saves no typing on
+top of the rest. The money it needs is the screens unit's rule: a day of a lever's tokens (the run's pace, sped
 up by what the lever does to each job, not by the jobs another terminal adds) within your balance and a day's income,
 its price on top; at the start of the day an eighth of a day of its tokens in hand for a free lever and half a day beside
 the price for one you buy; and your balance and a day's income carry the lever's desk all day at full tilt in Regular,

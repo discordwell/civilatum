@@ -1369,7 +1369,9 @@ What the table shows:
   (`publishable` in `sim/systems/build`), a playtest is refused only off stream or during another, and a new run
   starts with terminal 1, the COOK IT harness on the Builder card it owns and a worker cap of 4 (`MODS.baseWorkers`);
   the agents refuse only a card that is not owned. `brute.test.ts` holds day 1's desk unchanged through every day of
-  two runs that publish.
+  two runs that publish. Since a new run's strap is one Builder, not a Builder and a tired one (2026-12-21,
+  `build-bench-w3o`), `brute` publishes on days 27 to 29 on seeds 4101 to 4108 (27 to 30 before); no other profile's
+  run changed, since every other one fills its harness from COOK IT's recipe on each bench.
 - Every profile that codes meets its first guest on day 3. The best and the expert then meet one every third day,
   the keys and average players about as often, `brute` about every two and a half days, and the weak player and the
   one who never codes every second day.
