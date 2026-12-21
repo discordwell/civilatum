@@ -6,13 +6,14 @@
 // day-6 bench, which this test plays to.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
+import type { BotProfile } from '../../sim/bot'
 import { createGame, dispatch } from '../../sim/core'
 import type { Action, GameState } from '../../sim/types'
 import { advice, leverLine, setupOf } from './levers'
 import type { Lever, Setup } from './levers'
 
 /** A profile's own bench, as its run reaches it. */
-function bench(seed: number, day: number, profile = PROFILES.personMic): GameState {
+function bench(seed: number, day: number, profile: BotProfile = PROFILES.personMic): GameState {
   const s = createGame(seed)
   const bot = makeBot(profile, seed)
   while (!(s.clock.phase === 'bench' && s.clock.day === day)) {
