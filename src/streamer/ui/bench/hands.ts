@@ -31,10 +31,15 @@ export interface Setup {
   conductor: boolean
 }
 
-/** The desk as it stands: the first terminal's harness stands for what the terminals run. */
+/**
+ * The desk as it stands: the first terminal's harness stands for what the terminals run. A copy, never the live harness:
+ * a card moved in a sleeve changes that harness in place (agents/slot), and the desk the day opened with must not move
+ * with it (verify-bench-w3o-r1: the opening desk followed every card, so "With today's changes" never showed one).
+ */
 export function setupOf(s: GameState): Setup {
   const a = s.agents
-  const h = harnessOf(s, a.terminals[0]?.chip ?? 1)
+  const live = harnessOf(s, a.terminals[0]?.chip ?? 1)
+  const h = { ...live, slots: [...live.slots] }
   const conductor = h.head && a.cards.includes('conductor') && STRAPS[a.strap].head
   return { terms: a.terminals.length, fast: a.fast, cap: workerCap(s), price: tokenPrice(s), h, conductor }
 }
