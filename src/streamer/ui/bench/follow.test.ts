@@ -62,15 +62,17 @@ describe('the lever followed by its button and its shop rows', () => {
   let first: Lever
   let steps: Lever[]
   beforeAll(() => {
+    // With money for anything: the lever it names buys parts in the shop, turns on Fast and fills the strap.
     s = bench(4886, 6)
+    s.money.balance = 2_000_000
     from = setupOf(s)
     first = advice(s, from)!.lever!
     steps = follow(structuredClone(s), from)
   }, 120_000)
 
-  it('starts with a lever that buys parts and opens a terminal', () => {
+  it('starts with a lever that buys parts and turns on Fast', () => {
     expect(first.buy.length, leverLine(first)).toBeGreaterThan(0)
-    expect(first.ids, leverLine(first)).toContain('terminal')
+    expect(first.ids, leverLine(first)).toContain('fast')
   })
 
   it('ends on the desk its first line described, at the day it said', () => {
@@ -93,9 +95,9 @@ describe('the lever followed by its button and its shop rows', () => {
   it('says the steps in the order they are taken: what to buy, then what the button does', () => {
     const line = leverLine(first)
     const at = (part: RegExp): number => line.search(part)
-    expect(at(/^Buy the Chest Rig and the Conductor, then /), line).toBe(0)
-    expect(at(/open a fourth terminal/), line).toBeGreaterThan(at(/^Buy/))
-    expect(at(/fill harness 1/), line).toBeGreaterThan(at(/open a fourth terminal/))
+    expect(at(/^Buy .*the Chest Rig.* and .*, then /), line).toBe(0)
+    expect(at(/turn on Fast/), line).toBeGreaterThan(at(/^Buy/))
+    expect(at(/fill harness 1/), line).toBeGreaterThan(at(/turn on Fast/))
     expect(at(/head ring/), line).toBeGreaterThan(at(/fill harness 1/))
     for (const l of steps.slice(1)) expect(leverLine(l), leverLine(l)).toMatch(/fill harness 1/)
   })
