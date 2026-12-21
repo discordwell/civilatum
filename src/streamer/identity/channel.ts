@@ -49,8 +49,9 @@ const NICK_LEN = 16
 /**
  * What chat would type for `name` with no model to ask: two to four, at once, for any name. In order: the letters
  * without the digits, underscores and gamer-tag x's ("DarkSlayer"), the capitals of a name of words ("DS"), its words
- * or a shortening ("Slayer", "Dark", "Poki"), then, for a name too short or plain for those, the last letter held
- * ("Zzz") and "big" before it ("big Z"). Never the name itself, in any case, and never empty.
+ * or a shortening ("Slayer", "Dark", "Poki"), the start of a name with no word in it ("123"), then the last letter
+ * held ("Zzz") and "big" before it ("big Z"): of the name, or of its shortest shortening when the name is too long to
+ * carry them ("99999", "big 999" for twenty-five 9s). Never the name itself, in any case, and never empty.
  */
 export function localNicks(name: string): string[] {
   const core = coreWords(name)
@@ -65,18 +66,19 @@ export function localNicks(name: string): string[] {
   } else if (len(joined) >= 5) {
     out.push(cut(joined, 4))
     if (len(joined) >= 9) out.push(cut(joined, 7))
-  } else if (joined === '' && len(name) >= 5) {
-    out.push(cut(name, 3)) // all digits or symbols: the start, as chat shortens a number
+  } else if (len(joined) < 2 && len(name) >= 5) {
+    out.push(cut(name, 3)) // no word to go on (digits, symbols, emoji): the start, as chat shortens a number
   }
-  const last = lower(graphemes(name).at(-1) ?? '')
-  if (len(name) + 2 <= NICK_LEN) out.push(name + last + last)
-  if (len(name) + 4 <= NICK_LEN) out.push(`big ${name}`)
+  // Held and called big: the name, or for a name too long for "big" its shortest shortening.
+  const base = (len(name) + 4 <= NICK_LEN ? name : ([...out].sort((a, b) => len(a) - len(b))[0] ?? cut(name, 3))).trim()
+  const last = lower(graphemes(base).at(-1) ?? '')
+  out.push(base + last + last, `big ${base}`)
   if (len(name) >= 6) out.push(cut(name, 3)) // a long name of one word and nothing else to go on
   const seen = new Set([lower(name)])
   const kept: string[] = []
   for (const n of out) {
-    const nick = cut(n, NICK_LEN)
-    if (seen.has(lower(nick))) continue
+    const nick = cut(n, NICK_LEN).trim()
+    if (nick === '' || seen.has(lower(nick))) continue
     seen.add(lower(nick))
     kept.push(nick)
   }

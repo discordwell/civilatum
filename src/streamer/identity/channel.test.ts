@@ -72,6 +72,37 @@ describe('localNicks: what chat types for a name, with no server', () => {
   it('cuts an all-digit name as chat shortens a number', () => {
     expect(localNicks('1234567')[0]).toBe('123')
   })
+
+  // verify-name-w3r-r1: a name with no letter, 15 to 25 characters long, got one nickname ('9'.repeat(25) -> ['999'],
+  // fifteen emoji -> ['😂😂😂']): too long to be held or called big, it had only its start to go on.
+  it('gives a long name with no letter its start, held and called big', () => {
+    expect(localNicks('9'.repeat(25))).toEqual(['999', '99999', 'big 999'])
+    expect(localNicks('123456789012345')).toEqual(['123', '12333', 'big 123'])
+    expect(localNicks('😂'.repeat(15))).toEqual(['😂😂😂', '😂😂😂😂😂', 'big 😂😂😂'])
+    expect(localNicks('_-'.repeat(12) + '_')).toHaveLength(3)
+  })
+
+  it('gives two to four for any name the login takes, of any characters and length', () => {
+    const PARTS = ['a', 'Z', 'x', 'X', 'q', '1', '9', '0', '_', '-', '.', ' ', '!', '😂', '👨‍👩‍👧', 'ж', 'ゆ', 'é', 'Ä', '小']
+    let seed = 7
+    const dice = (n: number): number => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8) % n
+    for (let i = 0; i < 3000; i++) {
+      const pool = PARTS.slice(0, 2 + dice(PARTS.length - 1)) // some names from a few kinds of character, some from all
+      const raw = Array.from({ length: 1 + dice(25) }, () => pool[dice(pool.length)]!).join('')
+      const c = cleanName(raw)
+      if (!('name' in c) || c.name === '') continue
+      const nicks = localNicks(c.name)
+      expect(nicks.length, `${c.name} -> ${JSON.stringify(nicks)}`).toBeGreaterThanOrEqual(2)
+      expect(nicks.length).toBeLessThanOrEqual(4)
+      for (const n of nicks) {
+        expect(n.trim()).toBe(n)
+        expect(graphemes(n).length).toBeGreaterThanOrEqual(1)
+        expect(graphemes(n).length).toBeLessThanOrEqual(16)
+        expect(ci(n)).not.toBe(ci(c.name))
+      }
+      expect(new Set(nicks.map(ci)).size).toBe(nicks.length)
+    }
+  })
 })
 
 describe("the channel's forms", () => {
