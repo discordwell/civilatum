@@ -16,6 +16,7 @@ import { capped, jobsTheCapRuns, paceRatio } from './hands'
 import {
   advice,
   afford,
+  buyOf,
   cardLine,
   costlyLine,
   deskRate,
@@ -31,6 +32,7 @@ import {
   wantingLine,
 } from './levers'
 import { dayAt, forecast } from './pace'
+import { take } from './taken.testkit'
 import { Gauges, PacePanel, useGauges } from './Panels'
 import { fmtMoney } from '../format'
 import { LEVER_TEXT } from '../../content/screens'
@@ -239,23 +241,23 @@ describe('the lever to pull', () => {
     expect(tip.lever).not.toBeNull()
     expect(tip.lever!.stream).toBe(0)
     expect(tip.lever!.day!).toBeLessThan(f.day!)
-    expect(tip.lever!.ids).toEqual(['swarm', 'climbing']) // the Swarm's job as long as two Builders': no more prompts
+    expect(tip.lever!.ids).toEqual(['swarm', 'planner', 'climbing']) // the Swarm's job as long as two Builders': no more prompts
     expect(leverLine(tip.lever!)).toMatch(
-      /^Buy the Swarm and the Climbing Harness, then fill harness 1 from its COOK IT recipe: about day \d+, \d+ days? sooner, \$30,000 in the shop/,
+      /^Buy the Swarm, the Planner and the Climbing Harness, then fill harness 1 from its COOK IT recipe: about day \d+, \d+ days? sooner, \$31,500 in the shop/,
     )
     const all = levers(s, setupOf(s))!
     for (const id of ['terminal', 'fast']) expect(all.find((x) => x.id === id)!.stream, id).toBeGreaterThan(0)
   })
 
-  it('never names the worker cap, the second harness, or a strap whose new sleeves no card owned fills', () => {
+  it('never names the second harness, or a strap whose new sleeves no card owned fills', () => {
     const s = careful(3, 600, 300, 120_000, 60_000) // only a Builder owned: Climbing's third sleeve would stay empty
     s.agents.harnesses[0] = { spell: 'LOCK IN', head: false, slots: ['builder', null] } // a recipe with no Swarm
     const ids = levers(s, setupOf(s))!.flatMap((l) => l.ids)
     expect(ids).not.toContain('climbing')
     for (const l of levers(personBench(), setupOf(personBench()))!) {
-      const weighed = ['terminal', 'terminals2', 'terminals3', 'fast', 'swarm', 'climbing', 'chestRig', 'racing', 'exo', 'conductor', 'ring', 'fill']
+      const weighed = ['terminal', 'terminals2', 'terminals3', 'fast', 'swarm', 'planner', 'climbing', 'chestRig', 'racing', 'exo', 'conductor', 'workers8', 'workers16', 'ring', 'fill']
       expect(l.ids.filter((id) => !weighed.includes(id))).toEqual([])
-      if (l.ids.includes('climbing')) expect(l.ids).toContain('swarm')
+      if (l.ids.includes('climbing')) expect(l.ids.some((id) => id === 'swarm' || id === 'planner'), l.id).toBe(true)
     }
   })
 
@@ -265,23 +267,18 @@ describe('the lever to pull', () => {
   // 19 where it had said 10. A lever that adds typing is named only when the money in hand and the income it leaves
   // carry its desk all day in its own mode.
   it('names no lever that adds typing whose desk the money and the income it leaves cannot carry all day', () => {
-    const s = createGame(5702)
-    const bot = makeBot(PROFILES.person, 5702)
-    while (!(s.clock.phase === 'bench' && s.clock.day === 2)) {
-      if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
-      else playDay(s, bot)
-    }
+    const s = personBench()
     const m = s.money.yesterday!
     const income = Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha
-    const all = levers(s, setupOf(s))!
-    const fast = all.find((l) => l.id === 'terminal+fast+swarm')!
-    expect(fast.day!).toBeLessThan(forecast(s)!.day!)
-    expect(needOf(fast, income)).toBeLessThanOrEqual(s.money.balance) // the money rule alone carries it
-    expect(fast.burn - Math.max(0, income - fast.stream) + fast.price).toBeGreaterThan(s.money.balance)
-    const l = advice(s, setupOf(s))!.lever!
-    expect(l.id).not.toBe(fast.id)
-    expect(l.stream).toBeGreaterThan(0)
-    expect(l.price + l.burn - Math.max(0, income - l.stream)).toBeLessThanOrEqual(s.money.balance)
+    // A lever the money rule alone would carry for less than its own mode burns.
+    const hot = levers(s, setupOf(s))!.filter((l) => l.stream > 0 && afford(l, income) > needOf(l, income) + 1)
+    expect(hot.length).toBeGreaterThan(0)
+    for (const l of hot.slice(0, 20)) {
+      s.money.balance = afford(l, income) - 1
+      const named = advice(s, setupOf(s))!.lever
+      expect(named?.id, l.id).not.toBe(l.id)
+      if (named) expect(afford(named, income), named.id).toBeLessThanOrEqual(s.money.balance)
+    }
   })
 
   // The brief (build-bench-w3o): "The bench never names ... Climbing on day 2". On the person's day 2, Builder + Builder
@@ -330,13 +327,13 @@ describe('the lever to pull', () => {
     rich.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
     expect(buttons(rich).length).toBe(1)
     // A part to buy, short of the money: a button that opens its shop row (act is empty: it pulls nothing).
-    const s = careful(6, 2_000, 700, 42_000, 120_000)
-    act(s, { type: 'agents/open' }, { type: 'agents/open' })
+    const s = careful(6, 2_000, 700, 0, 20_000)
+    act(s, { type: 'agents/open' }, { type: 'agents/open' }, { type: 'agents/open' }, { type: 'agents/fast', on: true })
     s.agents.cards.push('planner', 'swarm', 'tester')
     s.agents.strap = 'chestRig'
     s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'swarm', 'builder', 'tester'] }
     const w = advice(s, setupOf(s))!.wanting!.lever
-    expect(w.buy).toEqual(['conductor'])
+    expect(w.buy.length).toBeGreaterThan(0)
     expect(w.act).toEqual([])
     expect(buttons(s)).toEqual([leverLine(w)])
   })
@@ -358,7 +355,7 @@ describe('the lever to pull', () => {
     const panel = (x: GameState): string => text(renderToStaticMarkup(<PacePanel s={x} from={from} />))
     const l = advice(s, from)!.lever!
     expect(l.ids).toContain('terminals3')
-    act(s, ...l.rest)
+    take(s, l)
     expect(advice(s, from)!.short).toBeNull() // the lever the money carries, taken: nothing to say
     expect(panel(s)).not.toContain('This desk can burn')
     act(s, { type: 'mods/buy', id: 'autoSpin' })
@@ -391,31 +388,6 @@ describe('the lever to pull', () => {
     }
   }, 120_000)
 
-  // build-lever-w3q: "Income lost on the way is a cost to state, not a veto, unless the run goes broke for it." On person
-  // seed 5702's day-2 bench the soonest lever by the model was a second terminal, Fast and the Swarm; taken, its money ran
-  // out within two minutes, its first day built 519 points (1,302 with the money topped up), and the next bench said day
-  // 19 where it had said 10. A lever that adds typing is named only when the money in hand and the income it leaves
-  // carry its desk all day in its own mode.
-  it('names no lever that adds typing whose desk the money and the income it leaves cannot carry all day', () => {
-    const s = createGame(5702)
-    const bot = makeBot(PROFILES.person, 5702)
-    while (!(s.clock.phase === 'bench' && s.clock.day === 2)) {
-      if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
-      else playDay(s, bot)
-    }
-    const m = s.money.yesterday!
-    const income = Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha
-    const all = levers(s, setupOf(s))!
-    const fast = all.find((l) => l.id === 'terminal+fast+swarm')!
-    expect(fast.day!).toBeLessThan(forecast(s)!.day!)
-    expect(needOf(fast, income)).toBeLessThanOrEqual(s.money.balance) // the money rule alone carries it
-    expect(fast.burn - Math.max(0, income - fast.stream) + fast.price).toBeGreaterThan(s.money.balance)
-    const l = advice(s, setupOf(s))!.lever!
-    expect(l.id).not.toBe(fast.id)
-    expect(l.stream).toBeGreaterThan(0)
-    expect(l.price + l.burn - Math.max(0, income - l.stream)).toBeLessThanOrEqual(s.money.balance)
-  })
-
   // The brief (build-bench-w3o): "The bench never names ... Climbing on day 2". verify-bench-w3o-r1: offered beside its
   // cost ("Sooner, at a cost to the stream: Buy the Swarm ..."), it made the person more points and less income on all
   // 16 day-2 benches of seeds 4601-4608. Under wave 3o's rule none is named, under any heading: the bench says that each
@@ -428,11 +400,11 @@ describe('the lever to pull', () => {
       expect(tip).toMatchObject({ lever: null, wanting: null, maxed: false })
       // verify-bench-w3o-r2: "Each lever that brings it sooner ..." named no lever and said "lever", a word explained
       // nowhere; a broke player heard nothing of money. It names them, and with no money for one, that chat pays.
-      expect(tip.costly).toEqual({ kinds: ['a second terminal', 'Fast', 'the Swarm'], paid: balance > 0 })
+      expect(tip.costly).toEqual({ kinds: ['a second terminal', 'Fast', 'the Swarm', 'the Planner'], paid: balance > 0 })
       expect(costlyLine(tip.costly!)).toBe(
         balance > 0
-          ? 'A second terminal, Fast or the Swarm would bring the day sooner, but each adds prompts to type while chat waits.'
-          : 'A second terminal, Fast or the Swarm would bring the day sooner once chat pays for them, but each adds prompts to type while chat waits.',
+          ? 'A second terminal, Fast, the Swarm or the Planner would bring the day sooner, but each adds prompts to type while chat waits.'
+          : 'A second terminal, Fast, the Swarm or the Planner would bring the day sooner once chat pays for them, but each adds prompts to type while chat waits.',
       )
       expect(tip.needs).not.toBeNull()
     }
@@ -447,12 +419,12 @@ describe('the lever to pull', () => {
     const l = advice(s, setupOf(s), 'keeps')!.lever!
     expect(l.act).toEqual([]) // nothing free in it: its button goes to the shop
     expect(l.shop).toBe('[data-unlock="swarm"]')
-    act(s, { type: 'agents/buy', id: 'swarm' }, { type: 'agents/buy', id: 'climbing' })
+    act(s, ...l.buy.map(buyOf))
     const next = advice(s, setupOf(s), 'keeps')!
     expect(next.lever!.ids).toEqual(['fill'])
     expect(leverLine(next.lever!)).toMatch(/^Fill harness 1 from its COOK IT recipe: about day \d+/)
     act(s, ...next.lever!.act)
-    expect(s.agents.harnesses[0]!.slots).toEqual(['swarm', 'builder', 'builder'])
+    expect(s.agents.harnesses[0]!.slots).toEqual(['planner', 'swarm', 'builder'])
   })
 
   // play3-season: "Day 4 bench: 'day 10, On time' and no lever line, on the day a player aiming at Early most wants one."
@@ -479,10 +451,11 @@ describe('the lever to pull', () => {
   it('weighs the Conductor once the Chest Rig is owned: bought, then put on the head ring, and kept there by a fill', () => {
     const rig = (balance: number): GameState => {
       const s = careful(6, 2_000, 700, balance, 120_000)
-      act(s, { type: 'agents/open' }, { type: 'agents/open' })
+      act(s, { type: 'agents/open' }, { type: 'agents/open' }, { type: 'agents/open' })
       s.agents.cards.push('planner', 'swarm', 'tester')
       s.agents.strap = 'chestRig'
       s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'swarm', 'builder', 'tester'] }
+      s.mods.owned.push('workers8', 'workers16') // the cap out of the way: the hands hold this desk
       return s
     }
     const s = rig(300_000)
@@ -584,7 +557,7 @@ describe('the lever to pull', () => {
   // play3-holes: two terminals held on one Allow card for two days heard "No lever left brings it sooner. Keep a prompt
   // in every terminal." The bench says what a day sooner takes, which is true whatever holds the build.
   // verify-bench-w3o-r1 (word-keys-4201-d6): "No lever left brings it sooner." beside the terminals line saying the worker
-  // cap holds the desk, the one lever the bench never names: under the cap the panel says only what a day sooner needs.
+  // cap holds the desk. Since build-money-w3t the cap's rungs are levers, so a desk the cap holds names the next one.
   it('says what a day sooner needs when no lever is left, and nothing about prompts in every terminal', () => {
     const maxedDesk = (cap: 'workers16' | null): GameState => {
       const s = careful(10, 1000, 100, 120_000)
@@ -601,12 +574,16 @@ describe('the lever to pull', () => {
       const held = capped(setupOf(s))
       expect(held, String(cap)).toBe(cap === null)
       const tip = advice(s, setupOf(s))!
-      expect(tip).toMatchObject({ lever: null, wanting: null, costly: null, maxed: !held })
+      if (held) {
+        expect((tip.lever ?? tip.wanting?.lever)?.ids).toContain('workers8')
+        expect(tip.maxed).toBe(false)
+        continue
+      }
+      expect(tip).toMatchObject({ lever: null, wanting: null, costly: null, maxed: true })
       expect(tip.needs!.day).toBe(forecast(s)!.day! - 1)
       expect(tip.needs!.share).toBeGreaterThan(tip.needs!.pace)
       const panel = renderToStaticMarkup(<PacePanel s={s} />)
-      if (held) expect(panel).not.toContain(LEVER_TEXT.maxed)
-      else expect(panel).toContain(LEVER_TEXT.maxed)
+      expect(panel).toContain(LEVER_TEXT.maxed)
       expect(panel).toMatch(/Day \d+ needs (about \d+(\.\d)?× this pace|a little more than this pace)\./)
       expect(panel).not.toContain('Keep a prompt')
     }

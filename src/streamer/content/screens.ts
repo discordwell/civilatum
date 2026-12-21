@@ -780,12 +780,12 @@ export const ENDING_SCREEN = {
  */
 export const RANKS: readonly { maxDay: number; rank: string }[] = [
   { maxDay: 3, rank: 'Prompt Godhood' }, // his phrase (prompts.md 4.37)
-  { maxDay: 4, rank: 'Generational Prompter' }, // a guest's word for him (twitter.md section 2)
-  { maxDay: 6, rank: 'Conductor at the Orchestra' }, // his post (prompts.md 3.1)
-  { maxDay: 8, rank: 'Mega Cook' },
-  { maxDay: 10, rank: 'Senior Swarmer' },
-  { maxDay: 13, rank: 'Rageprompter' }, // his word (prompts.md 3.2)
-  { maxDay: 16, rank: 'Neanderthal-Style Prompter' }, // his phrase (prompts.md 4.32)
+  { maxDay: 5, rank: 'Generational Prompter' }, // a guest's word for him (twitter.md section 2)
+  { maxDay: 7, rank: 'Conductor at the Orchestra' }, // his post (prompts.md 3.1); the last of Early (CLOCK.earlyBy)
+  { maxDay: 9, rank: 'Mega Cook' },
+  { maxDay: 12, rank: 'Senior Swarmer' },
+  { maxDay: 16, rank: 'Rageprompter' }, // his word (prompts.md 3.2); the last of On time (CLOCK.lateFrom)
+  { maxDay: 24, rank: 'Neanderthal-Style Prompter' }, // his phrase (prompts.md 4.32)
   { maxDay: Infinity, rank: 'Writer of Slop Prompts' }, // "My job is to write slop prompt" (prompts.md 4.31)
 ]
 

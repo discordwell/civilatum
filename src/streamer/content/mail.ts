@@ -635,7 +635,7 @@ export const MAILS: readonly MailDef[] = [
     body: 'Your agent clips are everywhere. One post called you a "generational prompter" and got 11 million views. '
       + 'People who build with AI want to drop by your stream.',
     choices: [
-      archive('Nothing. It hints at the guests: the meter on stream brings one, sooner while the game is behind.'),
+      archive('Nothing. It hints at the guests: the meter on stream brings one, sooner on a slow build.'),
     ],
   },
   // (user, 2026-12-14) "One will include getting Lauren and the OpenAI guy. It will give you a fuck ton of free tokens
@@ -1510,7 +1510,7 @@ export const VISIT_TEXT = {
   // build behind its pace, and code off the stream.
   meter: 'Guest',
   meterLine: '{name} drops by when this fills',
-  meterHow: 'Fills while you are live: faster while the game is behind and the code is off stream. The email comes '
+  meterHow: 'Fills while you are live: faster on a slow build and with the code off stream. The email comes '
     + 'only by {by}, so the visit fits before midnight.',
   // (play-w3d defect 10) A meter full too late for the visit to fit said only that the guest writes next stream.
   meterDue: '{name} writes next stream: too late today for a visit',
