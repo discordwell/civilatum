@@ -485,8 +485,9 @@ hands type, and each second typed costs the stream: Gacha Gamblor sits idle and 
 person 33 more seconds a day cost about a quarter of the day's income.
 
 Under the forecast, whatever its word, the pace panel names the lever, or set of levers pulled together, that brings the
-publish day soonest by the model and that the money carries: another terminal, fast mode, the Swarm, each strap in the
-shop (a card or strap bought, then put to work by the harness's own recipe), the recipe filled from the cards you own,
+publish day soonest by the model and that the money carries: another terminal, or two or three at once, fast mode, the
+Swarm, each strap in the shop, the one a strap needs bought with it (a card or strap bought, then put to work by the
+harness's own recipe), the recipe filled from the cards you own,
 and the Conductor on the head ring (COOK IT's recipe leaves the ring empty, so a fill keeps a Conductor that is on it).
 Of two on the same day, the one that leaves the stream as it is goes first, then the cheaper in the shop, the cheaper
 point and the faster. A lever that adds typing says what it costs in its line ("Buy the Swarm, then open a second
