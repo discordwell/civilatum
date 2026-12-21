@@ -208,7 +208,8 @@ describe('a person has one pair of hands', () => {
   it("times the gap between prompts from the last one's start, as hands.mjs did", () => {
     // 5, 10 and 8 on seeds 11, 12 and 13 (9, 10 and 8 before build-personfix-w3o, whose way back to Overlock moved a
     // broke day of seed 11); with the gap from the Enter, 1, 0 and 0 (notes/build-personfix-w3o/straight.ts).
-    for (const seed of [11, 12, 13]) expect(straight(play(PROFILES.person, seed, 4)), `seed ${seed}`).toBeGreaterThanOrEqual(3)
+    for (const seed of [11, 12, 13])
+      expect(straight(play(PROFILES.person, seed, 4)), `seed ${seed}`).toBeGreaterThanOrEqual(3)
   })
 
   // Regression (verify-person-w3m-r3): broke, the person's home is Overlock, and nothing brought the keys back to it
@@ -232,7 +233,8 @@ describe('a person has one pair of hands', () => {
             bot,
             (x) => {
               overlock = x.audience.share.overlock
-              if (overlock > PERSON.homeUpShare && x.desk.focus !== 'overlock' && personTask(bot) === null) away += TICK_SEC
+              const free = personTask(bot) === null
+              if (overlock > PERSON.homeUpShare && x.desk.focus !== 'overlock' && free) away += TICK_SEC
             },
             record(sent),
           )
