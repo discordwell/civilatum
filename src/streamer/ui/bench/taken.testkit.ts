@@ -11,14 +11,11 @@ import { forecast } from './pace'
 
 /**
  * What the lever's button and its shop rows do: the button's own actions, each part bought where it is sold, and then
- * the harness filled from its recipe, as the bench names it once nothing is left to buy.
+ * what puts it to work (the recipe, the Conductor on the head ring), as the bench names it once nothing is left to buy.
  */
 export function take(s: GameState, l: Lever): void {
-  const chip = s.agents.terminals[0]?.chip ?? 1
   const bought: Action[] = l.buy.map((id) => ({ type: 'agents/buy', id }))
-  const recipe: Action[] =
-    l.buy.length > 0 ? [{ type: 'agents/spell', harness: chip, spell: s.agents.harnesses[chip - 1]!.spell, preset: true }] : []
-  for (const a of [...l.act, ...bought, ...recipe]) dispatch(s, a)
+  for (const a of [...l.act, ...bought, ...(l.buy.length > 0 ? l.work : [])]) dispatch(s, a)
 }
 
 /** The careful player on the day the bench advised: it follows the advice and buys nothing else. */
@@ -59,13 +56,16 @@ export interface Made {
  * The next `days` stream days from a copy of `bench` with `l` taken (or nothing), played by `profile` as a player who
  * buys nothing more: its terminals as the lever left them, its harnesses refilled from their recipes each morning, as
  * scripts/balance/levers.ts arm() plays a lever (build-person-w3m item 4). A person's own bench refills COOK IT's recipe
- * every morning, so a card bought is put to work the way the bench's recipe puts it.
+ * every morning, so a card bought is put to work the way the bench's recipe puts it; and a Conductor on harness 1's
+ * head ring is put back on after the refill (COOK IT's recipe leaves the ring empty), as a player who put it there
+ * keeps it (fix-bench-w3o-r2: the refill took it off each morning, and the Conductor's arm played as no lever at all).
  */
 export function daysAfter(bench: GameState, profile: BotProfile, seed: number, l: Lever | null, days: number): Made {
   const s = structuredClone(bench)
   if (l) take(s, l)
   const n = s.agents.terminals.length
-  const style = profile.code ? { ...profile.code, terminals: n } : undefined
+  const conduct = profile.code?.conduct || s.agents.harnesses[0]!.head
+  const style = profile.code ? { ...profile.code, terminals: n, conduct } : undefined
   const kept: BotProfile = {
     ...profile,
     shop: undefined,

@@ -116,14 +116,20 @@ export const deskRate = (x: Setup): number => agentsRate(x)
 /**
  * The levers a person's bench names (build-bench-w3o, after the scripted person's lever table, fix-person-w3m-r2 item 4):
  * another terminal, fast mode, the Swarm, the Climbing Harness and the Chest Rig, each bought one put to work by its
- * harness's own recipe (a card in the binder builds nothing), and the recipe filled from the cards already owned. Not
- * the worker cap (a person never ran more agents than four), nor the second harness as it comes (its SWARM IT, and the
- * person's chip never picks it).
+ * harness's own recipe (a card in the binder builds nothing), the recipe filled from the cards already owned, and the
+ * Conductor on the head ring (verify-bench-w3o-r2: once the Chest Rig was owned, as the bench itself advised, the
+ * Conductor was on sale and never weighed; it made the person more points and more income on 18 of 18 benches, and the
+ * bench said "No lever left brings it sooner"). Not the worker cap (a person never ran more agents than four), nor the
+ * second harness as it comes (its SWARM IT, and the person's chip never picks it).
  */
-export type LeverId = 'terminal' | 'fast' | 'swarm' | 'climbing' | 'chestRig' | 'fill'
+export type LeverId = 'terminal' | 'fast' | Bought | 'ring' | 'fill'
 
-/** What a lever buys in the shop. */
-type Bought = Extract<UnlockId, 'swarm' | 'climbing' | 'chestRig'>
+/** What a lever buys in the shop: the Swarm, a strap, the Conductor. */
+type Bought = Extract<UnlockId, 'swarm' | 'climbing' | 'chestRig' | 'racing' | 'exo' | 'conductor'>
+
+/** A strap the shop sells, in its order. */
+const SOLD_STRAPS = ['climbing', 'chestRig', 'racing', 'exo'] as const
+const isStrap = (b: Bought): b is (typeof SOLD_STRAPS)[number] => (SOLD_STRAPS as readonly Bought[]).includes(b)
 
 /** One lever on its own: what to do and its price; a bought one also needs `needs` in the same set when not owned. */
 interface Move {
@@ -154,7 +160,8 @@ export interface Lever {
   // day's income carry before the lever is called affordable (needOf).
   carry: number
   buy: Bought[] // what is bought in the shop, in order
-  act: Action[] // what its button does now: the free parts, and the recipe once nothing is left to buy
+  act: Action[] // what its button does now: the free parts, and what puts the harness to work once nothing is left to buy
+  work: Action[] // what puts the harness to work: its recipe, and the Conductor on the head ring
   shop: string | null // the shop row of the first part to buy
 }
 
@@ -172,12 +179,36 @@ const sameHarness = (a: Harness, b: Harness): boolean => a.head === b.head && a.
 const STRAP_ORDER: readonly StrapId[] = ['lanyard', 'climbing', 'chestRig', 'racing', 'exo']
 const wider = (a: StrapId, b: StrapId): StrapId => (STRAP_ORDER.indexOf(b) > STRAP_ORDER.indexOf(a) ? b : a)
 
-/** The harness `h` filled from its spell's recipe with the cards owned and `bought`, on the strap they leave. */
-function filled(s: GameState, h: Harness, bought: readonly Bought[]): { h: Harness; strap: StrapId; cards: CardKind[] } {
+/** A harness as a set of levers leaves it, the strap and the cards it then has, and whether its recipe was filled. */
+interface Worked {
+  h: Harness
+  strap: StrapId
+  cards: CardKind[]
+  refill: boolean
+}
+
+/**
+ * Harness `h` as the levers of `set` leave it. A card or strap bought for a sleeve is put to work by the harness's own
+ * recipe, as is the fill; the Conductor goes on the head ring, and a Conductor already there stays (the recipe of COOK
+ * IT leaves the ring empty, SPELL_PRESETS, so a fill puts it back).
+ */
+function worked(s: GameState, h: Harness, set: readonly Move[]): Worked {
   const a = s.agents
-  const cards = [...a.cards, ...(bought.includes('swarm') ? (['swarm'] as const) : [])]
-  const strap = bought.reduce<StrapId>((x, b) => (b === 'swarm' ? x : wider(x, b)), a.strap)
-  return { h: presetHarness(h.spell, cards, strap), strap, cards }
+  const bought = set.flatMap((m) => (m.buy ? [m.buy] : []))
+  const cards = [...a.cards, ...bought.filter((b): b is 'swarm' | 'conductor' => b === 'swarm' || b === 'conductor')]
+  const strap = bought.reduce<StrapId>((x, b) => (isStrap(b) ? wider(x, b) : x), a.strap)
+  const refill = set.some((m) => m.id === 'fill') || bought.some((b) => b !== 'conductor')
+  const base = refill ? presetHarness(h.spell, cards, strap) : { ...h, slots: [...h.slots] }
+  const ring = base.head || h.head || set.some((m) => m.id === 'ring' || m.id === 'conductor')
+  return { h: { ...base, head: ring && STRAPS[strap].head && cards.includes('conductor') }, strap, cards, refill }
+}
+
+/** The actions that leave harness `chip` as `to` does: its recipe filled, then the Conductor on its head ring. */
+function workOf(chip: number, h: Harness, to: Worked): Action[] {
+  const out: Action[] = []
+  if (to.refill) out.push({ type: 'agents/spell', harness: chip, spell: h.spell, preset: true })
+  if (to.h.head && (to.refill || !h.head)) out.push({ type: 'agents/head', harness: chip, on: true })
+  return out
 }
 
 /** The levers the desk has left. */
@@ -192,11 +223,11 @@ function moves(s: GameState, now: Setup): Move[] {
   // The Swarm, where the harness's recipe has a sleeve for it.
   if (unlockStatus(s, 'swarm') === 'open' && SPELL_PRESETS[h.spell].cards.includes('swarm'))
     out.push({ id: 'swarm', price: price('swarm'), buy: 'swarm', needs: null })
-  // A strap, open now or once the one before it is bought in the same set. Not the Climbing Harness on day 2 (the brief
-  // of build-bench-w3o: "The bench never names ... Climbing on day 2"; fix-person-w3m-r2: no card for its sleeve).
-  // Bought with the Swarm it fills (Swarm, Builder, Builder: as long a job as two Builders), and the person's next
-  // three days still earned less on 5 of 7 seeds (4241-4244): the build reached its next playtests sooner.
-  for (const id of ['climbing', 'chestRig'] as const) {
+  // A strap, or the Conductor, open now or once the one before it is bought in the same set. Not the Climbing Harness
+  // on day 2 (the brief of build-bench-w3o: "The bench never names ... Climbing on day 2"; fix-person-w3m-r2: no card
+  // for its sleeve). Bought with the Swarm it fills (Swarm, Builder, Builder: as long a job as two Builders), and the
+  // person's next three days still earned less on 5 of 7 seeds (4241-4244): the build reached its next playtests sooner.
+  for (const id of [...SOLD_STRAPS, 'conductor'] as const) {
     if (id === 'climbing' && s.clock.day <= 2) continue
     const u = UNLOCKS.find((x) => x.id === id)!
     const status = unlockStatus(s, id)
@@ -205,7 +236,11 @@ function moves(s: GameState, now: Setup): Move[] {
     else if (status === 'locked' && s.build.tier >= u.tier && before && unlockStatus(s, before) === 'open')
       out.push({ id, price: u.price, buy: id, needs: before })
   }
-  if (!sameHarness(filled(s, h, []).h, h)) out.push({ id: 'fill', price: 0, buy: null, needs: null })
+  // The Conductor owned and off the ring of the harness the terminals run.
+  if (s.agents.cards.includes('conductor') && STRAPS[s.agents.strap].head && !h.head)
+    out.push({ id: 'ring', price: 0, buy: null, needs: null })
+  const fill: Move = { id: 'fill', price: 0, buy: null, needs: null }
+  if (!sameHarness(worked(s, h, [fill]).h, h)) out.push(fill)
   return out
 }
 
@@ -215,19 +250,26 @@ const and = (parts: string[]): string =>
 
 const upper = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 
-/** What to do, as one sentence: the free switches, what to buy, and the recipe that puts it to work. */
-function saysOf(s: GameState, now: Setup, set: Move[]): string {
+/** What to do, as one sentence: the free switches, what to buy, and the recipe and the ring that put it to work. */
+function saysOf(s: GameState, now: Setup, set: Move[], to: Worked | null): string {
   const L = LEVER_TEXT.levers
   const parts: string[] = []
   if (set.some((m) => m.id === 'terminal')) parts.push(fill(L.terminal, { nth: ORDINAL[now.terms] ?? 'another' }))
   if (set.some((m) => m.id === 'fast')) parts.push(L.fast)
   const bought = set.flatMap((m) => (m.buy ? [m.buy] : []))
   if (bought.length > 0) parts.push(fill(L.buy, { names: and(bought.map((b) => L.names[b])) }))
-  const said = upper(and(parts))
-  if (bought.length === 0 && !set.some((m) => m.id === 'fill')) return said
-  const chip = chipOf(s)!
-  const recipe = fill(L.recipe, { n: chip, spell: s.agents.harnesses[chip - 1]!.spell })
-  return parts.length === 0 ? upper(recipe) : `${said}, ${fill(L.then, { recipe })}`
+  const chip = chipOf(s)
+  const h = chip === null ? null : s.agents.harnesses[chip - 1]!
+  const recipe = to?.refill && h ? fill(L.recipe, { n: chip!, spell: h.spell }) : null
+  const ring =
+    to?.h.head && h && (to.refill || !h.head)
+      ? recipe
+        ? L.ringToo
+        : fill(bought.includes('conductor') ? L.ringIt : L.ring, { n: chip! })
+      : null
+  const work = [recipe, ring].filter((x): x is string => x !== null).join(' and ')
+  if (!work) return upper(and(parts))
+  return parts.length === 0 ? upper(work) : `${upper(and(parts))}, ${fill(L.then, { recipe: work })}`
 }
 
 /** Seconds a day more typed before chat pays less than it does: within the model's noise, the stream holds. */
@@ -252,15 +294,18 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   const L = LEVER_TEXT.levers
   const typedNow = typingOf(now, from, f.perDay)
   const income = streamIncome(s)
+  const h = chip === null ? null : s.agents.harnesses[chip - 1]!
+  /** The harness a set leaves, when it changes the harness: a purchase, the fill, the ring. */
+  const workedBy = (set: readonly Move[]): Worked | null =>
+    h && set.some((m) => m.buy || m.id === 'fill' || m.id === 'ring') ? worked(s, h, set) : null
   const pulled = (set: Move[]): Setup => {
     const x = { ...now }
     if (set.some((m) => m.id === 'terminal')) x.terms++
     if (set.some((m) => m.id === 'fast')) x.fast = true
-    const bought = set.flatMap((m) => (m.buy ? [m.buy] : []))
-    if (chip !== null && (bought.length > 0 || set.some((m) => m.id === 'fill'))) {
-      const to = filled(s, s.agents.harnesses[chip - 1]!, bought)
+    const to = workedBy(set)
+    if (to) {
       x.h = to.h
-      x.conductor = to.h.head && to.cards.includes('conductor') && STRAPS[to.strap].head
+      x.conductor = to.h.head
     }
     return x
   }
@@ -274,10 +319,9 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     // A strap whose new sleeves the recipe leaves empty: no card owned goes there (fix-person-w3m-r2: Climbing on day
     // 2, with only a Builder owned, was never used by a person, "no card owned for the new sleeve").
     const bought = set.flatMap((m) => (m.buy ? [m.buy] : []))
-    if (chip !== null && bought.some((b) => b !== 'swarm')) {
-      const to = filled(s, s.agents.harnesses[chip - 1]!, bought)
+    const to = workedBy(set)
+    if (to && bought.some(isStrap))
       if (to.h.slots.slice(STRAPS[s.agents.strap].slots).every((c) => c === null)) continue
-    }
     const x = pulled(set)
     const rate = pointsPerSec(x)
     if (rate <= rateNow * (1 + 1e-3)) continue
@@ -310,14 +354,11 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       ...(ids.includes('terminal') ? [{ type: 'agents/open' } as const] : []),
       ...(ids.includes('fast') ? [{ type: 'agents/fast', on: true } as const] : []),
     ]
-    const recipe: Action[] =
-      chip !== null && (bought.length > 0 || ids.includes('fill'))
-        ? [{ type: 'agents/spell', harness: chip, spell: s.agents.harnesses[chip - 1]!.spell, preset: true }]
-        : []
+    const work = to && chip !== null && h ? workOf(chip, h, to) : []
     out.push({
       ids,
       id: ids.join('+'),
-      says: saysOf(s, now, set),
+      says: saysOf(s, now, set, to),
       why: why.length > 0 ? why.join(', ') : L.samePoint,
       day,
       word: wordOf(day),
@@ -327,7 +368,8 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       daily: f.perDay * (pointsPerSec({ ...x, terms: now.terms }) / base) * xc,
       carry: deskRate(regular) * measure(regular).costPerPoint * CLOCK.liveSec,
       buy: bought,
-      act: bought.length > 0 ? free : [...free, ...recipe],
+      act: bought.length > 0 ? free : [...free, ...work],
+      work,
       shop: bought.length > 0 ? `[data-unlock="${bought[0]}"]` : null,
     })
   }

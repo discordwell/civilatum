@@ -223,7 +223,8 @@ describe('the lever to pull', () => {
     const ids = levers(s, setupOf(s))!.flatMap((l) => l.ids)
     expect(ids).not.toContain('climbing')
     for (const l of levers(personBench(), setupOf(personBench()))!) {
-      expect(l.ids.filter((id) => !['terminal', 'fast', 'swarm', 'climbing', 'chestRig', 'fill'].includes(id))).toEqual([])
+      const weighed = ['terminal', 'fast', 'swarm', 'climbing', 'chestRig', 'racing', 'exo', 'conductor', 'ring', 'fill']
+      expect(l.ids.filter((id) => !weighed.includes(id))).toEqual([])
       if (l.ids.includes('climbing')) expect(l.ids).toContain('swarm')
     }
   })
@@ -284,6 +285,55 @@ describe('the lever to pull', () => {
     expect(l!.sooner).toBe(forecast(s)!.day! - l!.day!)
   })
 
+  // verify-bench-w3o-r2 (v-person-4712-d4, the Chest Rig bought and filled as the bench advised, $25,720 in hand): the
+  // bench never weighed the Conductor, on sale beside it at $20,000, and said "Each lever that brings it sooner adds
+  // prompts to type while chat waits."; on keys 4743's day 9 "No lever left brings it sooner.". Taken, the Conductor
+  // made the person more points and more income on 18 of 18 benches (seeds 4771-4776). COOK IT's recipe leaves the head
+  // ring empty, so the lever puts it there.
+  it('weighs the Conductor once the Chest Rig is owned: bought, then put on the head ring, and kept there by a fill', () => {
+    const rig = (balance: number): GameState => {
+      const s = careful(6, 2_000, 700, balance, 60_000)
+      act(s, { type: 'agents/open' }, { type: 'agents/open' })
+      s.agents.cards.push('planner', 'swarm', 'tester')
+      s.agents.strap = 'chestRig'
+      s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'swarm', 'builder', 'tester'] }
+      return s
+    }
+    const s = rig(150_000)
+    const all = levers(s, setupOf(s))!
+    const c = all.find((l) => l.id === 'conductor')!
+    expect(c.stream).toBe(0) // it takes the typing off the hands
+    expect(c.day!).toBeLessThan(forecast(s)!.day!)
+    const tip = advice(s, setupOf(s))!
+    expect(tip.lever!.ids).toContain('conductor')
+    expect(tip.costly).toBe(false)
+    expect(tip.maxed).toBe(false)
+    expect(renderToStaticMarkup(<PacePanel s={s} />)).not.toContain('adds prompts to type')
+    expect(leverLine(c)).toMatch(/^Buy the Conductor, then put it on harness 1's head ring: about day \d+, \d+ days? sooner, \$20,000 in the shop/)
+    // Bought in the shop, the next lever is the ring, and its button puts the Conductor on it.
+    act(s, { type: 'agents/buy', id: 'conductor' })
+    const ring = advice(s, setupOf(s))!.lever!
+    expect(ring.ids).toContain('ring')
+    expect(leverLine(ring)).toMatch(/put the Conductor on harness 1's head ring/i)
+    act(s, ...ring.act)
+    expect(s.agents.harnesses[0]!.head).toBe(true)
+    // A fill of COOK IT's recipe (its ring is empty) keeps the Conductor on.
+    s.agents.harnesses[0]!.slots = ['builder', 'builder', null, null]
+    const fill = levers(s, setupOf(s))!.find((l) => l.id === 'fill')!
+    expect(fill.work).toEqual([
+      { type: 'agents/spell', harness: 1, spell: 'COOK IT', preset: true },
+      { type: 'agents/head', harness: 1, on: true },
+    ])
+    act(s, ...fill.act)
+    expect(s.agents.harnesses[0]).toMatchObject({ head: true, slots: ['planner', 'swarm', 'builder', 'tester'] })
+    // Short of the money it needs, Late, it is the one to save for, never "each adds prompts".
+    const short = rig(21_000)
+    const want = advice(short, setupOf(short))!
+    expect(want.lever).toBeNull()
+    expect(want.wanting?.lever.ids).toContain('conductor')
+    expect(want.costly).toBe(false)
+  })
+
   // play3-holes: two terminals held on one Allow card for two days heard "No lever left brings it sooner. Keep a prompt
   // in every terminal." The bench says what a day sooner takes, which is true whatever holds the build.
   // verify-bench-w3o-r1 (word-keys-4201-d6): "No lever left brings it sooner." beside the terminals line saying the worker
@@ -293,9 +343,9 @@ describe('the lever to pull', () => {
       const s = careful(10, 1000, 100, 60_000)
       for (let n = s.agents.terminals.length; n < AGENTS.maxTerminals; n++) act(s, { type: 'agents/open' })
       act(s, { type: 'agents/fast', on: true })
-      s.agents.cards.push('swarm', 'planner', 'tester')
+      s.agents.cards.push('swarm', 'planner', 'tester', 'conductor')
       s.agents.strap = 'chestRig'
-      s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'swarm', 'builder', 'tester'] }
+      s.agents.harnesses[0] = { spell: 'COOK IT', head: true, slots: ['planner', 'swarm', 'builder', 'tester'] }
       if (cap) s.mods.owned.push('workers8', cap)
       return s
     }

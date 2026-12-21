@@ -11,9 +11,14 @@
 // 2, 4 and 8 on seeds 4301-4312 and, from a copy of each bench, one day of every desk of 1 to 4 terminals, Regular or
 // Fast, and seven harnesses (its own, one Builder, the Swarm, the Climbing Harness, the Chest Rig and both with the
 // Swarm, each filled from its spell's recipe), the money topped up so that it never held a job: 2,279 desk-days on 72
-// benches, guest days left out (fit4.py). Against each bench's own desk the model is off by 16% of a day's points (rms
-// of the log), and of the desks that made 15% more or fewer points it has the direction of 99.6%. The old model, twice
-// the desk less a share for the hands, fitted to the same rows: 23%. Its error in days: notes/build-bench-w3o.md.
+// benches, guest days left out (fit4.py). And notes/fix-bench-w3o-r2/cgrid.ts did the same on seeds 4801-4808, days 4,
+// 5, 7 and 8, for the Chest Rig with and without the Conductor on its head ring and the Swarm, 3 and 4 terminals,
+// Regular or Fast: 1,342 desk-days more (cfit.py). Against each bench's own desk the model is off by 15% of a day's
+// points on the first rows and 17% on the second (rms of the log), and of the desks that made 15% more or fewer points
+// it has the direction of 99.7% and 99.2%. The Conductor made 1.22x the points of the same desk without it on the mean
+// (1.08x on three terminals in Regular, 1.38x in Fast); the model says 1.27x (verify-bench-w3o-r2: the model as first
+// fitted counted no hands at all for a Conductor and said 4.4x). Its error in days: notes/build-bench-w3o.md and
+// notes/fix-bench-w3o-r2.md.
 import { AGENTS, gauges } from '../../sim/systems/agents'
 import type { Gauges } from '../../sim/systems/agents/measure'
 import { STRAPS, harnessOf } from '../../sim/systems/agents'
@@ -45,13 +50,15 @@ export function setupOf(s: GameState): Setup {
 }
 
 /**
- * The model's numbers (fit4.py and income.py on the rows above):
+ * The model's numbers (cfit.py on both grids above; typing and stream from income.py on the first):
  * - The agents make no more than every terminal's jobs at the Speed gauge, and no more than the worker cap's agents
  *   can: the cap's agent-seconds a second over a point's, a point's agent-seconds read off the Cost gauge as its cost
  *   over what an agent-second costs on this desk. A person's terminals wait on the hands between jobs too; fitted, that
  *   wait is in the hands' limit, not here.
- * - `hands`: the hands feed at most this over the Hands gauge (seconds a point) points a second.
- * - `n`: how the two limits meet: (agents^-n + hands^-n)^(-1/n), a soft minimum; at 0.37 each weighs on the other long
+ * - `hands`: the hands feed at most this over (the Hands gauge plus `other`, seconds a point) points a second.
+ * - `other`: seconds a point the hands give the build whatever the harness: the first prompt of each terminal, the
+ *   playtests, the wait for a hand to come free. A Conductor takes the typing (its Hands gauge reads 0), not these.
+ * - `n`: how the two limits meet: (agents^-n + hands^-n)^(-1/n), a soft minimum; at 0.71 each weighs on the other long
  *   before it is reached, as one pair of hands does that also talks, spins and answers chat.
  * - `typing`: the hands' typing a day is this times the day's points times the Hands gauge (R² 0.85; the person types a
  *   prompt in 9.8 s against the gauge's 8.6 and its steers and answers).
@@ -59,7 +66,7 @@ export function setupOf(s: GameState): Setup {
  *   Gacha Gamblor sits idle and nobody talks while the hands type, so 33 more seconds a day cost a person a quarter of
  *   the day's income.
  */
-export const HANDS_MODEL = { hands: 0.8986, n: 0.3653, typing: 0.969, stream: 0.0078 } as const
+export const HANDS_MODEL = { hands: 1.0204, other: 0.0908, n: 0.7073, typing: 0.969, stream: 0.0078 } as const
 
 const measured = new Map<string, Gauges>()
 
@@ -96,14 +103,13 @@ export const jobsTheCapRuns = (x: Setup): number => capRate(x) / Math.max(measur
 
 /**
  * Points a second the desk makes for one pair of hands, in the gauges' points (a ratio of two desks is what the bench
- * uses): the agents' limit and the hands' limit, met softly. A Conductor prompts itself: no hands, so only the agents.
+ * uses): the agents' limit and the hands' limit, met softly. A Conductor prompts itself, so its Hands gauge reads 0, and
+ * the hands still give the build their other seconds a point (HANDS_MODEL.other).
  */
 export function pointsPerSec(x: Setup): number {
   const M = HANDS_MODEL
   const agents = agentsRate(x)
-  const H = measure(x).handsPer1000 / 1000
-  if (H <= 1e-9) return agents
-  const hands = M.hands / H
+  const hands = M.hands / (measure(x).handsPer1000 / 1000 + M.other)
   return (agents ** -M.n + hands ** -M.n) ** (-1 / M.n)
 }
 
