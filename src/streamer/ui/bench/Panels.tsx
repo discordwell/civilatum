@@ -429,6 +429,12 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
     <section className="bn-binder" data-binder aria-label="Your cards">
       <header>
         <h2>Your cards</h2>
+        {/* The strap's keys, on the binder's own line: at the mat's foot they sat under "Your cards" on a strap with two
+            tag lines (verify-bench-w3o-r1 and r2: 9 px at 1280, 11 px at 1600). */}
+        <p className="bn-keys">
+          <kbd className="sm-key">←→</kbd> sleeve <kbd className="sm-key">↑↓</kbd> card <kbd className="sm-key">⌫</kbd>
+          empty <kbd className="sm-key">Tab</kbd> strap <kbd className="sm-key">D</kbd> dry run
+        </p>
       </header>
       <div className="bn-binder-row">
         {CARD_ORDER.map((c) => {
