@@ -165,8 +165,14 @@ export interface Lever {
   // the player has started on is weighed on the same terms as the whole (verify-bench-w3o-r3).
   spent: number
   // Money a stream day less from chat, by the model: the hands type more prompts and chat waits (hands.ts). 0 when the
-  // lever leaves the hands typing no more than the desk the bench opened with.
+  // lever leaves the hands typing no more than the desk the bench opened with. The money rule's (afford) and the
+  // order's: what the line says is `typing`.
   stream: number
+  // Seconds a day the hands type on the lever's desk more than on the desk as it stands, by the model: what the line
+  // says the lever adds (leverLine). Not `stream`, which charges the lever with a terminal or Fast already pulled on this
+  // bench, so that the whole and what is left of a lever weigh the same: after "Turn on Fast" the Chest Rig, which then
+  // takes typing off the hands, was said to add it (verify-lever-w3q-r1, personMic seed 5205's day 4).
+  typing: number
   // A day of its tokens: the run's pace on the desk the bench opened with, sped up by what the lever does to each job,
   // at its price a point. Not by the jobs another terminal adds (fix-screens-w3i-r1, measure.ts: a second terminal took
   // 0.2x to 1.1x more money, not the 2x its speed would bill), nor by a terminal opened since the bench opened, so a
@@ -345,6 +351,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   const chip = chipOf(s)
   const L = LEVER_TEXT.levers
   const typedFrom = typingOf(from, from, f.perDay)
+  const typedNow = typingOf(now, from, f.perDay)
   const income = streamIncome(s)
   const spent = s.money.today.spent.upgrades
   const h = chip === null ? null : s.agents.harnesses[chip - 1]!
@@ -436,6 +443,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       price,
       spent,
       stream,
+      typing: typed - typedNow,
       daily: f.perDay * (pointsPerSec({ ...x, terms: Math.min(x.terms, from.terms) }) / base) * xc,
       carry: deskRate(regular) * measure(regular).costPerPoint * CLOCK.liveSec,
       burn: deskRate(x) * xc * CLOCK.liveSec,
@@ -730,14 +738,17 @@ export function wantingLine(w: Wanting): string {
 /** "1 day sooner", "3 days sooner". */
 const soonerText = (n: number): string => fill(n === 1 ? LEVER_TEXT.soonerOne : LEVER_TEXT.soonerMany, { n })
 
+/** Whether doing what a lever says leaves the hands more to type than the desk as it stands: what its line then says. */
+export const addsTyping = (l: Lever): boolean => l.typing > SAME_TYPING_SEC
+
 /**
- * A lever's line: what to do, the day it makes and how much sooner, and what it costs; and when it adds typing, that it
- * does and that chat pays less while you type (measured to publishing, the income of a stream day fell on every
- * bench a lever that adds typing was taken on: notes/lever-to-publishing.md).
+ * A lever's line: what to do, the day it makes and how much sooner, and what it costs; and when it adds typing to the
+ * desk as it stands, that it does and that chat pays less while you type (measured to publishing, the income of a
+ * stream day fell on every bench a lever that adds typing was taken on: notes/lever-to-publishing.md).
  */
 export function leverLine(l: Lever): string {
   const line = fill(LEVER_TEXT.lever, { says: l.says, day: l.day ?? '', sooner: soonerText(Math.max(1, l.sooner)), why: l.why })
-  return l.stream > 0 ? `${line} ${LEVER_TEXT.typingCost}` : line
+  return addsTyping(l) ? `${line} ${LEVER_TEXT.typingCost}` : line
 }
 
 /** What a day sooner needs, against this pace: "Day 9 needs about 1.3× this pace.", or "a little more" under 1.05×. */

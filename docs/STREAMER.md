@@ -487,22 +487,22 @@ person 33 more seconds a day cost about a quarter of the day's income.
 Under the forecast, whatever its word, the pace panel names the lever, or set of levers pulled together, that brings the
 publish day soonest by the model and that the money carries: another terminal, or two or three at once, fast mode, the
 Swarm, each strap in the shop, the one a strap needs bought with it (a card or strap bought, then put to work by the
-harness's own recipe), the recipe filled from the cards you own,
-and the Conductor on the head ring (COOK IT's recipe leaves the ring empty, so a fill keeps a Conductor that is on it).
-Of two on the same day, the one that leaves the stream as it is goes first, then the cheaper in the shop, the cheaper
-point and the faster. A lever that adds typing says what it costs in its line ("Buy the Swarm, then open a second
-terminal, turn on Fast and fill harness 1 from its COOK IT recipe: about day 11, 24 days sooner, $10,000 in the shop, a
-point costs 1.48×. It adds prompts to type, and chat pays less while you type."). The score is the day you publish, and
-measured to publishing (`scripts/balance/lever-publish.ts`; the table is `.drafts/streamer/notes/lever-to-publishing.md`)
-a terminal or Fast brought the scripted person's day sooner on nearly every bench, 10 to 15 days sooner on day 2, with
-no dead stream, while chat paid less each day on the way; until 2026-12-21 the bench named only a lever that adds no
-typing, and on the first night and day 2 it named none. The income lost is said, not a veto, unless the run would go
-broke for it: a lever that adds typing is named only when the money in hand and the income it leaves carry its desk all
-day at full tilt in its own mode (Fast when it turns Fast on). With the Conductor on, the hands no longer type each prompt, so
-another terminal or Fast keeps the stream too. It never names the worker cap, the second harness, the Climbing Harness
-on day 2, or a strap whose new sleeves no card you own would fill. With none left at all it says "No terminal, Fast,
-strap, Swarm or Conductor left brings it sooner." A set never carries a lever that adds no speed and saves no typing on
-top of the rest.
+harness's own recipe), the recipe filled from the cards you own, and the Conductor on the head ring (COOK IT's recipe
+leaves the ring empty, so a fill keeps a Conductor that is on it). Of two on the same day, the one that leaves the
+stream as it is goes first, then the cheaper in the shop, the cheaper point and the faster. A lever that leaves more to
+type than the desk as it stands says what it costs in its line ("Buy the Swarm, then open a second terminal, turn on
+Fast and fill harness 1 from its COOK IT recipe: about day 11, 24 days sooner, $10,000 in the shop, a point costs 1.48×.
+It adds prompts to type, and chat pays less while you type."). The score is the day you publish, and measured to
+publishing (`scripts/balance/lever-publish.ts`; the table is `.drafts/streamer/notes/lever-to-publishing.md`) a terminal
+or Fast brought the scripted person's day sooner on nearly every bench, 10 to 15 days sooner on day 2, with no dead
+stream, while chat paid less each day on the way; until 2026-12-21 the bench named only a lever that adds no typing, and
+on the first night and day 2 it named none. The income lost is said, not a veto, unless the run would go broke for it: a
+lever that adds typing is named only when the money in hand and the income it leaves carry its desk all day at full tilt
+in its own mode (Fast when it turns Fast on). With the Conductor on, the hands no longer type each prompt, so another
+terminal or Fast keeps the stream too. It never names the worker cap, the second harness, the Climbing Harness on day 2,
+or a strap whose new sleeves no card you own would fill. With none left at all it says "No terminal, Fast, strap, Swarm
+or Conductor left brings it sooner." A set never carries a lever that adds no speed and saves no typing on top of the
+rest.
 
 The line says the steps in the order they are taken: what to buy, then what its button does ("Buy the Chest Rig and the
 Conductor, then open a fourth terminal, fill harness 1 from its COOK IT recipe and put the Conductor on its head ring:
@@ -522,9 +522,10 @@ what it needs, how much is missing, and what the last stream earned, and with Fa
 left at all, or under the worker cap, it says what one day sooner needs, against this pace ("Day 9 needs about 1.3× this
 pace.", or "a little more than this pace"). For the person and the person with a microphone the lever named, taken
 alone, made more points over the next three days on at least three benches in four, and its line says the typing it
-adds whenever the model says it adds some (`ui/bench/levers.taken.test.ts`). A change made on the bench shows as "With
-today's changes: about day N", measured against the desk the day's bench opened with, which a reload keeps
-(`ui/bench/levers.ts`, `ui/bench/opening.ts`).
+adds whenever the model says its desk types more than the desk as it stands (`ui/bench/levers.taken.test.ts`): not of
+the Chest Rig once Fast is on, which then takes typing off the hands (`ui/bench/follow.test.ts`). A change made on the
+bench shows as "With today's changes: about day N", measured against the desk the day's bench opened with, which a
+reload keeps (`ui/bench/levers.ts`, `ui/bench/opening.ts`).
 
 The bench also names what holds the build that the pace does not say: a terminal held on an Allow card ("claude 1 waits
 on an Allow card: it builds nothing until you answer."), a guest whose invite lapsed yesterday, the empty sleeves of a

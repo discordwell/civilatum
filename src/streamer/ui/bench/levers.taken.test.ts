@@ -9,13 +9,13 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import type { BotProfile } from '../../sim/bot'
 import { createGame, dispatch } from '../../sim/core'
-import { advice, leverLine, setupOf } from './levers'
+import { addsTyping, advice, leverLine, setupOf } from './levers'
 import { daysAfter } from './taken.testkit'
 
 interface Taken {
   where: string
   line: string
-  stream: number
+  adds: boolean // the lever's desk types more than the desk as it stands, by the model
   dPoints: number
   dIncome: number
   said: number // the day the lever said
@@ -47,7 +47,7 @@ function play(profile: BotProfile, seed: number): Taken[] {
     out.push({
       where: `${profile.name} seed ${seed} day ${day}: ${l.id}`,
       line: leverLine(l),
-      stream: l.stream,
+      adds: addsTyping(l),
       dPoints: took.points - base.points,
       dIncome: took.income - base.income,
       said: l.day!,
@@ -79,10 +79,10 @@ describe('the lever the bench names, for one pair of hands', () => {
   // fell on every bench a lever that adds typing was taken on.
   it('says what a lever that adds typing costs the stream, and only of such a lever', () => {
     for (const t of taken) {
-      if (t.stream > 0) expect(t.line, t.where).toMatch(/It adds prompts to type, and chat pays less while you type\.$/)
+      if (t.adds) expect(t.line, t.where).toMatch(/It adds prompts to type, and chat pays less while you type\.$/)
       else expect(t.line, t.where).not.toContain('prompts to type')
     }
-    expect(taken.filter((t) => t.stream > 0 && t.dIncome < 0).length).toBeGreaterThan(taken.filter((t) => t.stream > 0).length / 2)
+    expect(taken.filter((t) => t.adds && t.dIncome < 0).length).toBeGreaterThan(taken.filter((t) => t.adds).length / 2)
   })
 
   // What the lever said against what came: the next bench's forecast after its day is played. One day of a person is a

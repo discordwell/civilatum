@@ -9,8 +9,10 @@ import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import type { BotProfile } from '../../sim/bot'
 import { createGame, dispatch } from '../../sim/core'
 import type { Action, GameState } from '../../sim/types'
-import { advice, leverLine, setupOf } from './levers'
+import { typingOf } from './hands'
+import { advice, leverLine, levers, setupOf } from './levers'
 import type { Lever, Setup } from './levers'
+import { forecast } from './pace'
 
 /** A profile's own bench, as its run reaches it. */
 function bench(seed: number, day: number, profile: BotProfile = PROFILES.personMic): GameState {
@@ -121,4 +123,30 @@ describe('any lever the bench names, followed to its end', () => {
       expect(tip?.today?.day).toBe(first.day)
     }, 120_000)
   }
+})
+
+// verify-lever-w3q-r1: on personMic seed 5205's day-4 bench the bench named "Turn on Fast"; once it was on, the bench
+// named the Chest Rig to save for and said "It adds prompts to type", though with Fast on the Chest Rig takes typing off
+// the hands (the model: 221 s a day with Fast, 151 s with Fast and the Chest Rig; the sim, a stream day: 161 s and
+// 123 s). The line charged the lever with the typing of the Fast already turned on, a cost the money rule weighs it
+// with so that the whole and the rest of a lever weigh the same, but not one it adds.
+describe('a lever followed one step: what its next line says of typing', () => {
+  it('says a lever adds prompts to type only when doing what it says leaves more to type than the desk as it stands', () => {
+    const s = bench(5205, 4)
+    const from = setupOf(s)
+    const first = advice(s, from)!.lever!
+    expect(first.id, leverLine(first)).toBe('fast')
+    for (const a of first.act) dispatch(s, a)
+    const tip = advice(s, from)!
+    const next = tip.lever ?? tip.wanting?.lever ?? null
+    expect(next?.ids, next ? leverLine(next) : 'none').toContain('chestRig')
+    expect(leverLine(next!)).not.toContain('prompts to type')
+    const perDay = forecast(s)!.perDay
+    const typed = (x: GameState): number => typingOf(setupOf(x), from, perDay)
+    for (const l of levers(s, from)!) {
+      const more = typed(described(s, l)) - typed(s)
+      if (leverLine(l).includes('It adds prompts to type')) expect(more, leverLine(l)).toBeGreaterThan(0)
+      else expect(more, leverLine(l)).toBeLessThanOrEqual(5)
+    }
+  }, 120_000)
 })
