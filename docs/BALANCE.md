@@ -1238,8 +1238,14 @@ and also while the bot kept out of fast mode because its balance and credit coul
 more of its biggest harness only when a terminal was free to start it, or ran a smaller harness than its biggest swarm,
 with room for it under the worker cap, because the money could not carry the swarm (`moneyHolds` in
 `sim/systems/agents/bot.ts`): money that is not there either way, but in the second two the build goes on, slower.
-Only the profiles that code with `CODE_STYLES` decide fast mode and their swarm live; the person profiles
-(`sim/person.ts`) never do, so for them short and stopped are the same seconds. On seeds 4101 to 4108 at 40 days
+The profiles that code with `CODE_STYLES` decide fast mode and their swarm live. Of the person profiles
+(`sim/person.ts`), `person` and `personMic` want neither, so for them short and stopped are the same seconds.
+`personBest` decides fast mode on its bench, on only when the money in hand carries yesterday's tokens at fast mode's
+price (about a day of them, where a `CODE_STYLES` profile asks its money to carry 30 seconds of its burn over its
+income), and its swarm at each prompt. On seeds 4201 to 4208 at 40 days (2026-12-20, `fix-personfix-w3o-r1`, the
+simulation of commit 35e27bfd) its bench never turned fast mode on (0 of 53 building days), and money was short a
+quarter of the stream or more on all 53: 82% of its live seconds (81% fast mode held back, 0% a smaller swarm), where
+it stopped the build 1.4%. On seeds 4101 to 4108 at 40 days
 (2026-12-20, `build-personfix-w3o`, the simulation of commit cf53a015), of the building days money was short a quarter
 of the stream on 31% for `best`, 38% for `expert`, 54% for `keys`, 39% for `average`, 27% for `careful` and 55% for
 `weak`, and stopped the build a quarter of the stream on 0%, 3%, 2%, 8%, 0% and 55%. Of those days' live seconds it
