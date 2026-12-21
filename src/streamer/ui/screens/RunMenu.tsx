@@ -82,9 +82,11 @@ export function NewRunButton({ day, onAsking }: { day: number; onAsking?(asking:
  */
 export function LogOutButton() {
   const { name } = useChannel()
+  // By a function, so that a name's $& or $$ is not read as a replacement pattern.
+  const label = LOGIN_TEXT.logOut.replace('{name}', () => name)
   return (
     <button className="sm-btn sm-logout" onClick={logOut}>
-      {LOGIN_TEXT.logOut.replace('{name}', name)}
+      {label}
     </button>
   )
 }
