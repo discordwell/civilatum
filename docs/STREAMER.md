@@ -13,7 +13,7 @@ game does with your microphone and camera. "Inside the code" is for a maintainer
 code keeps, the dev pages, the scripts, the tests, and where the numbers and the owner's decisions are. How the two
 games are kept apart, and Civilatum, are in `docs/DESIGN.md`. The bot's results for both games are in `docs/BALANCE.md`.
 
-The player is xQc, drawn as an original cartoon. The guests are four real people: three under their own handles, and
+The player is xQc, drawn as an original cartoon, on a channel named on the login (see "The channel's name"). The guests are four real people: three under their own handles, and
 Lauren as `Potoooooooo` (see "Guest events"). Simulated chat uses made-up handles. Real brand names appear as text only:
 Claude, Fable, Opus, Codex, Astra, Roblox, Twitch, OpenAI and Gmail (`src/streamer/content/mail.ts` keeps the list). The
 game draws no real logo (user, 2026-12-15): "Real brand names are fine in text. Don't need logos. We can make our own
@@ -29,6 +29,25 @@ that in your visuals: your visuals are clean and you can freely organize them." 
 spinning, shooting and moving windows. (user, 2026-12-14) "this is a game that you play by switching between tabs and
 yelling at your computer". A strong player can snowball: (user, 2026-12-14) "if you are incredibly good, you can get
 yourself on this super virtuous cycle and just absolutely take off and finish it very quickly."
+
+### The channel's name
+
+(user, 2026-12-21) "I'd like you to choose your channel name at the beginning (you are shown a login screen for
+Streamr.tv which looks remarkably like Twitch :) Your fans will mostly refer to you by that name; we make a single small
+haiku API call to get some likely nicknames in case somebody types in some random shit."
+
+A browser that has never chosen a name opens on the login of Streamr.tv, a made-up streaming site, before anything
+else. The channel name field has the keys: type a name and press Enter or **Log In**. An empty field is xQc, the name
+it suggests. A name is 1 to 25 characters a person sees; control characters, line breaks and characters that cannot be
+drawn are dropped, and braces are refused, with the reason beside the field. There is no password: its row is dots in a
+box, not a field.
+
+The name is this browser's, not the run's: a reload, a new run and a published one keep it, and **Log out of** the name
+in the bench's menu (⋯) brings the login back to choose another, with the run waiting behind it. Chat calls the channel
+by its name, and on about a quarter of its lines by a nickname (the same line the same way every time). Mail greets it by
+name, the inbox is its address, and the top bar shows it under LIVE. Played as xQc, every line reads as it always did.
+At login the game sends the name once to its own server, which asks a small model for likelier nicknames; until they
+come, and whenever the server cannot answer, the game uses nicknames it makes itself, and says nothing.
 
 ### A run
 
@@ -230,7 +249,7 @@ they'll say stuff in chat."
 
 ### The desk
 
-The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime, viewers, interest
+The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime over the channel's name, viewers, interest
 and where it is heading (with why, while it falls), money and its rate (or "Broke in 0:40" when the money would run out
 within a minute, never while jobs are on hold for money), the **Fast** switch, the build meter with the
 pace's day under it (on day 1, the points to the next build), a terminal waiting on you (an Allow?, a wrong turn or an
@@ -358,7 +377,7 @@ line in xQc's voice about what is on stream, and Enter says it. Before the first
 "Any key types:", since your own words are not what it says. While an ad read is talked, the line is the
 sponsor's slogan. Each character buys a moment of talk.
 
-**The inbox** (`Inbox`, `xqc@gmail.com`). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
+**The inbox** (`Inbox`, the channel's address: `xqc@gmail.com` for xQc). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
 Down move through the list, letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On
 a mail whose one answer is Archive, or a scam whose only other choice is its trap, Enter archives; a mail with a link
 worth clicking, such as the Morse code one, waits for the click or Backspace, and Enter there says so. An Enter the
@@ -649,7 +668,9 @@ What the microphone and camera capture is processed in your browser, and nothing
   files, so the usage metrics MediaPipe sends to Google are refused before they leave. The game passes on moods and
   poses only, and draws the cartoon, never your video. The camera's dev page, `?game=streamer&only=senses-camera`, is
   the one screen that shows your video.
-- **What is kept.** Everything kept stays in this browser's `localStorage`, and there is no server. Your resting face is
+- **What leaves the browser.** Only the channel name typed on the login, sent once to the game's own server to pick
+  nicknames (`nickname-server/`); the login says so. Nothing from the microphone or camera ever leaves.
+- **What is kept.** Everything kept stays in this browser's `localStorage`. Your resting face is
   kept as twenty numbers. The run's save (see "Saves and storage") keeps what the game made of your microphone and
   camera, never sound, a picture or a word you said. Its `senses` part holds every reading:
   - From the microphone: its last level, whether it heard talk or a yell, the stretch of talk under way, your talk in
@@ -677,7 +698,9 @@ Streamer Mode is its own page, `streamer.html` at the repository's root, which s
 `index.tsx`, the entry. `pnpm build:streamer` builds that page alone, with `public/streamer/` (the link preview and the
 face tracker's model), and `scripts/smoke-page.mjs` opens the build under `/streamer/` in headless Chrome (see
 `docs/DESIGN.md`, "Two games, two pages"). The dev server serves it at `?game=streamer`. Each side game has a pure,
-seeded engine with no DOM, plus a view. Each sense has a pure core, the browser code around it, and a fake.
+seeded engine with no DOM, plus a view. Each sense has a pure core, the browser code around it, and a fake. The
+game's one server, `nickname-server/` at the repository's root, answers the login's ask for nicknames; its README says
+how to run it, and `deploy/` has its systemd unit and Caddy route. The page plays whole without it.
 
 | Folder | What is there |
 |---|---|
@@ -687,6 +710,7 @@ seeded engine with no DOM, plus a view. Each sense has a pure core, the browser 
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `overlock/` | Overlock: the match engine, the report it sends the sim (`report.ts`), the bot, and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
+| `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
 | `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, agent lines, wrong turns, spells), `mail.ts` (mail and the guest roster), `screens.ts` (shop, summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |
 
 Streamer Mode shares a few store-free modules with Civilatum: the 1440x900 `Stage` (`src/ui/kit/Stage.tsx`), the typing
@@ -730,6 +754,8 @@ In the browser, `window.streamer` drives the running game:
 | `streamer.toast({ title, tone, detail, near })` | Show a private toast; `near`, a selector, draws it just above that element while it is drawn. |
 | `streamer.senses.say(text)` | With `?speech=fake`, the fake recognizer hears `text`. |
 | `streamer.senses.status()` | Each sense's phase and the sentence it shows. |
+| `streamer.channel.get()` | The channel: its name, its nicknames, where they came from, and whether one is chosen. |
+| `streamer.channel.set(name)` | Log in as `name` by the login's rule; a refused name returns `{ why }`. `streamer.channel.logOut()` logs out. |
 
 For scripts, `window.streamerAudio` plays a cue, mutes and reads the sound's levels. On the sound bench
 (`?game=streamer&only=ui-audio`), `window.streamerAudioCheck()` runs the offline level check.
@@ -753,6 +779,7 @@ under `civilatum/`.
 |---|---|
 | `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a run ends. |
 | `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`). |
+| `streamer/channel` | The channel's name (none while logged out) and the server's nicknames for each name asked for. Apart from the run: a new run keeps it. |
 | `streamer/typing` | **Type** or **Mash**. |
 | `streamer/muted` | The mute switch. |
 | `streamer/hint/onStream` | Day 1's keys hint has been done. |
@@ -776,9 +803,11 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 | `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, on its next bench. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
+| `&channel=<name>` | Logs in as `name` with no login screen. A dev page plays as xQc without it. |
 | `&voice=fake`, `&speech=fake`, `&camera=fake` | Puts each sense's scripted fake behind the bridge, so a script plays through the same path as a device. A variant after a colon picks what the fake browser does, such as `&camera=fake:refused`, `&voice=fake:denied` or `&speech=fake:no-api`. `ui/senses/fakes.ts` lists them all. |
 
-`?fixture=` and `?only=` make a dev page. A dev page never writes the save, the best scores or the preferences. It can
+`?fixture=` and `?only=` make a dev page. A dev page never writes the save, the best scores, the preferences or the
+channel, shows no login and never asks the nickname server. It can
 open your real microphone and camera without a click, though. Every fixture but `fresh` and `floored` has both switched
 on.
 The game on a dev page opens only the fakes as it loads, but whenever the switches are sent again (`stream/configured`),
@@ -827,6 +856,7 @@ judging to you, so its exit code says nothing.
 
 | Script | What it checks |
 |---|---|
+| `identity/login.check.mjs` | The first visit by real keys: the login first, a refused name, a name and Enter, chat, the top bar and the inbox using it, a reload, Log out. |
 | `scripts/fit-streamer.mjs` | Everything on the live screen fits where it is drawn, at 1280x720, 1440x900 and 1920x1080: the layouts, every pane at every size, the top bar at its longest, the toasts, the hint, and drags. |
 | `scripts/drive-events.mjs` | The guest events and the mail clocks, played by keys and clicks. |
 | `scripts/drive-mail.mjs` | A day of mail: arrival, the inbox keys, a sponsor's reply, a deal, a guest's email, the summary. |

@@ -6,6 +6,7 @@ import { createGame, dispatch } from '../../../sim/core'
 import { deliver } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { installKeys } from '../../keys'
+import { paneTitle } from '../../panes'
 import { Root } from '../../Root'
 import { loadState, startTicker, useGame } from '../../store'
 import InboxBody from './body'
@@ -39,7 +40,7 @@ function Window({ w, h }: { w: number; h: number }) {
       <section className={`sm-win${s.desk.focus === 'inbox' ? ' focus' : ''}`}>
         <header className="sm-win-bar">
           <span className="sm-win-title">
-            Inbox<small>xqc@gmail.com</small>
+            {paneTitle('inbox', s).title}<small>{paneTitle('inbox', s).sub}</small>
           </span>
         </header>
         <div className="sm-win-body">

@@ -39,6 +39,14 @@
   font-size: var(--t-14);
   font-weight: 600;
 }
+/* The channel the night is of, before its money and fans; a long name is cut short. */
+.sm-sum-channel {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sm-text);
+}
 .sm-sum-meta b {
   color: var(--sm-text);
   font-size: var(--t-24);

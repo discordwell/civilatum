@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { GUESTS, GUEST_PARTS, INBOX_TEXT, MAILS, MAIL_VARS, ROSTER, VISIT_TEXT } from './mail'
 import { TURN_LINES, UPGRADE_TEXT, WON_ENDINGS } from './screens'
 import { INBOX, scales } from '../sim/systems/inbox'
+import { CHANNEL_TOKENS } from '../identity/tokens'
 
 const words = (t: string): number => t.split(/\s+/).filter(Boolean).length
 
@@ -25,9 +26,10 @@ describe('the mail', () => {
 
   it('has unique ids, invented addresses and only the placeholders the inbox fills', () => {
     expect(new Set(MAILS.map((m) => m.id)).size).toBe(MAILS.length)
+    const fills = [...MAIL_VARS, ...CHANNEL_TOKENS] // the channel's name too, which mailText.fill puts in last
     for (const m of MAILS) {
       expect(m.from.address, m.id).toMatch(/\.example$/)
-      for (const [, v] of `${m.subject} ${m.body}`.matchAll(/\{(\w+)\}/g)) expect(MAIL_VARS, m.id).toContain(v)
+      for (const [, v] of `${m.subject} ${m.body}`.matchAll(/\{(\w+)\}/g)) expect(fills, m.id).toContain(v)
     }
   })
 

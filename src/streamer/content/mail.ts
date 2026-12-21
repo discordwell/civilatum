@@ -200,7 +200,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'juicer-energy', kind: 'sponsor', label: 'Sponsor', amount: 6000,
     from: { name: 'JUICER Energy', address: 'partners@juicer-energy.example' },
     subject: 'Paid read: one line, {pay}',
-    body: 'Hey xQc! Read our line on stream in the next 90 seconds. High energy, please. Tired energy is a different '
+    body: 'Hey {Ch}! Read our line on stream in the next 90 seconds. High energy, please. Tired energy is a different '
       + 'brand.',
     slogan: 'JUICER Energy. Juiced up. Locked in.',
     choices: [
@@ -438,7 +438,7 @@ export const MAILS: readonly MailDef[] = [
     // (user, 2026-12-19) "but you still have some name recognition with millenials and we'd like to do a shoot with
     // you using some of our products like bathtub stability bars and large button phones": the owner's sentence,
     // word for word, his spelling of "millenials" included.
-    body: 'hiii xQc!! ok so ur a washed streamer now (no hate, it happens to everyone ur age) but you still have some '
+    body: 'hiii {Ch}!! ok so ur a washed streamer now (no hate, it happens to everyone ur age) but you still have some '
       + 'name recognition with millenials and we\'d like to do a shoot with you using some of our products like '
       + 'bathtub stability bars and large button phones',
     choices: [
@@ -946,7 +946,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'scam-billion-tokens', kind: 'scam', label: 'Tokens',
     from: { name: 'Opus Rewards Center', address: 'rewards@0pus-tokens.example' },
     subject: 'You won 1,000,000,000 Opus tokens!!!',
-    body: 'Congratulations! Click to claim. Enter your card so we can verify you are the real xQc. Offer ends in 4 '
+    body: 'Congratulations! Click to claim. Enter your card so we can verify you are the real {Ch}. Offer ends in 4 '
       + 'minutes!!',
     tell: 'A zero in "0pus". Free tokens that want your card.',
     choices: [
@@ -1041,7 +1041,7 @@ export const MAIL_BY_ID: Readonly<Record<string, MailDef>> = Object.fromEntries(
 /** The inbox window's own words (design/look.md section 13; SPEC section 2 names the title and address). */
 export const INBOX_TEXT = {
   windowTitle: 'Inbox',
-  address: 'xqc@gmail.com',
+  address: '{chtag}@gmail.com',
   compose: 'Compose',
   folders: { inbox: 'Inbox', sponsors: 'Sponsors', deals: 'Deals', archive: 'Archive' },
   search: 'Search mail',

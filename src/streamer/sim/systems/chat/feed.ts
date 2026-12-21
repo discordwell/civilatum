@@ -12,6 +12,7 @@ import {
   SILENCE_CHAT,
 } from '../../../content/chat'
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
+import { CHANNEL_TOKENS } from '../../../identity/tokens'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
@@ -61,7 +62,10 @@ export interface Vars {
   day?: number
 }
 
-/** Fill a line's placeholders: {name}, {to}, {count}, {amount}, {months}, {day}; others get a plausible value. */
+/**
+ * Fill a line's placeholders: {name}, {to}, {count}, {amount}, {months}, {day}; others get a plausible value. The
+ * channel's tokens ({ch} and the rest) stay as they are: the sim never knows the name, and the view fills them.
+ */
 export function fill(s: GameState, text: string, vars: Vars = {}): string {
   if (!text.includes('{')) return text
   return text.replace(/\{(\w+)\}/g, (_, k: string) => {
@@ -83,7 +87,7 @@ export function fill(s: GameState, text: string, vars: Vars = {}): string {
       case 'trick':
         return pick(s, ['kickflip', 'barrel roll', 'double flip', 'wheelie'])
       default:
-        return k
+        return CHANNEL_TOKENS.has(k) ? `{${k}}` : k
     }
   })
 }
@@ -97,7 +101,8 @@ function push<L extends ChatLine>(s: GameState, line: L): L {
   return line
 }
 
-const mentions = (text: string): boolean => /@xqc\b/i.test(text)
+/** Does a line mention the channel: its name's token after an @, in any case (content/chat.ts), whatever the name. */
+const mentions = (text: string): boolean => /@\{ch\}/i.test(text)
 
 /** A viewer types a line. */
 export function say(s: GameState, text: string, from: string = chatter(s), paint?: Paint): ChatMessage {

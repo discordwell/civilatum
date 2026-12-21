@@ -1,4 +1,7 @@
 // What each pane is called on screen, its icon and its key (look.md section 4), and how fresh it still is to chat.
+import { INBOX_TEXT } from '../content/mail'
+import { fillChannel } from '../identity/channel'
+import { channel } from '../identity/record'
 import { KINDS, kindOf } from '../sim/systems/desk'
 import type { PaneId, PaneKind } from '../sim/systems/desk/types'
 import type { GameState } from '../sim/types'
@@ -67,7 +70,7 @@ export function paneTitle(pane: PaneId, s: GameState): { title: string; sub?: st
     case 'roblox':
       return { title: buildName(s), sub: PROJECT }
     case 'inbox':
-      return { title: 'Inbox', sub: 'xqc@gmail.com' }
+      return { title: INBOX_TEXT.windowTitle, sub: fillChannel(INBOX_TEXT.address, channel()) }
     case 'facecam':
       return { title: 'You' }
   }

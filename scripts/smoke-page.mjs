@@ -5,8 +5,10 @@
 //   pnpm build:streamer && node scripts/smoke-page.mjs dist streamer
 //   pnpm build:civilatum && node scripts/smoke-page.mjs dist civilatum
 //
-// For Streamer Mode it opens the page and presses Enter to go live, then the dev pages ?only=overlock and
-// ?fixture=midRun; every Streamer Mode address carries the senses' fakes, so no device is ever opened. For both games
+// For Streamer Mode it opens the page on its Streamr.tv login, presses Enter to log in as xQc and Enter again to go
+// live, then the dev pages ?only=overlock and ?fixture=midRun; every Streamer Mode address carries the senses' fakes,
+// so no device is ever opened. The login asks the game's nickname server (nickname-server/), which a static host has
+// not: that one request's failure is the game's to shrug off, and is no failure of the page. For both games
 // it also opens ?game= naming the other game (a built page is one game and must still open its own), and fetches the
 // og.png the page's link preview names. Chrome is muted.
 // A third argument picks the port (default 5491).
@@ -63,10 +65,11 @@ async function visit(query, check) {
   const before = problems.length
   const fail = (what) => problems.push(`${query || '(bare)'}: ${what}`)
   let title = ''
-  page.on('console', (m) => m.type() === 'error' && fail(`console error: ${m.text()}`))
+  const nicknames = (url) => /\/api\/nicknames$/.test(url ?? '')
+  page.on('console', (m) => m.type() === 'error' && !nicknames(m.location().url) && fail(`console error: ${m.text()}`))
   page.on('pageerror', (e) => fail(`page error: ${e.message}`))
-  page.on('requestfailed', (r) => fail(`request failed: ${r.url()} (${r.failure()?.errorText})`))
-  page.on('response', (r) => r.status() >= 400 && fail(`${r.status()}: ${r.url()}`))
+  page.on('requestfailed', (r) => !nicknames(r.url()) && fail(`request failed: ${r.url()} (${r.failure()?.errorText})`))
+  page.on('response', (r) => r.status() >= 400 && !nicknames(r.url()) && fail(`${r.status()}: ${r.url()}`))
   try {
     await page.goto(base + query, { waitUntil: 'networkidle' })
     await page.waitForFunction(() => !document.querySelector('#root > .boot'), null, { timeout: 15000 })
@@ -92,6 +95,10 @@ try {
   console.log(`${og.status === 200 ? 'ok  ' : 'FAIL'}  ${base}og.png`)
   if (game === 'streamer') {
     await visit(`?${FAKES}`, async (page, fail) => {
+      if (!(await page.locator('[data-login]').count())) return fail('opened without the login')
+      await page.keyboard.press('Enter')
+      await page.waitForFunction(() => window.streamer?.channel?.get().name === 'xQc', null, { timeout: 5000 })
+        .catch(() => fail('Enter did not log in as xQc'))
       if ((await phase(page)) !== 'bench') return fail(`opened on ${await phase(page)}, not the bench`)
       await page.waitForTimeout(1000)
       await page.keyboard.press('Enter')

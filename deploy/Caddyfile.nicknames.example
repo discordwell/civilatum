@@ -1,0 +1,14 @@
+# Streamer Mode's nickname server under the game's address: the game at example.com/streamer/ asks
+# api/nicknames relative to its page, which is example.com/streamer/api/nicknames. Installed beside the game's own
+# route, in a folder the main Caddyfile imports. Caddy matches the longer path first, so this wins over the game's
+# example.com/streamer/* for this one path. Caddy sets X-Forwarded-For, which the server reads for its limits.
+example.com/streamer/api/nicknames, www.example.com/streamer/api/nicknames {
+	request_body {
+		max_size 4KB
+	}
+	header {
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8791
+}
