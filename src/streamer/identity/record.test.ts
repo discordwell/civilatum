@@ -2,7 +2,18 @@
 // single small haiku API call to get some likely nicknames in case somebody types in some random shit"): the game never
 // waits for it, asks once a name, and any failure at all leaves its own nicknames and says nothing.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ASK_MS, CHANNEL_KEY, askServer, channel, logIn, logOut, loggedIn, reloadChannel } from './record'
+import {
+  ASK_MS,
+  CHANNEL_KEY,
+  askServer,
+  channel,
+  logIn,
+  logInForNewRun,
+  logOut,
+  loggedIn,
+  reloadChannel,
+  suggestedName,
+} from './record'
 import { localNicks } from './channel'
 
 const answer = (status: number, body: unknown): typeof fetch =>
@@ -85,11 +96,14 @@ describe("the channel this browser keeps, apart from the run", () => {
 
   const settle = (): Promise<void> => new Promise((ok) => setTimeout(ok, 0))
 
-  it('asks for a name first, and an empty field logs in as xQc', () => {
+  // (user, 2026-12-21) "Empty name should be Claudeus Maximus."
+  it('asks for a name first, and an empty field logs in as Claudeus Maximus', () => {
     expect(loggedIn()).toBe(false)
-    expect(logIn('   ')).toEqual({ name: 'xQc' })
+    expect(suggestedName()).toBe('')
+    expect(logIn('   ')).toEqual({ name: 'Claudeus Maximus' })
     expect(loggedIn()).toBe(true)
-    expect(channel().name).toBe('xQc')
+    expect(channel().name).toBe('Claudeus Maximus')
+    expect(channel().nicks).toContain('Claudeus')
   })
 
   it('refuses what the rule refuses, with the words for the field, and changes nothing', () => {
@@ -107,6 +121,21 @@ describe("the channel this browser keeps, apart from the run", () => {
     logOut()
     reloadChannel()
     expect(loggedIn()).toBe(false)
+    expect(suggestedName()).toBe('DarkSlayer')
+  })
+
+  // (user, 2026-12-21) "Name being the run's is fine; it should simply suggest the last name you used on a new run."
+  it('asks again for a new run, with the last name suggested, but never on a dev page', () => {
+    logIn('DarkSlayer')
+    logInForNewRun()
+    expect(loggedIn()).toBe(false)
+    expect(suggestedName()).toBe('DarkSlayer')
+    logIn('Pokimane')
+    logInForNewRun()
+    expect(suggestedName()).toBe('Pokimane')
+    at('?game=streamer&fixture=won')
+    logInForNewRun()
+    expect(loggedIn()).toBe(true)
   })
 
   it('plays on its own nicknames at once, and takes the server\'s when they come', async () => {
@@ -136,7 +165,7 @@ describe("the channel this browser keeps, apart from the run", () => {
     expect(asked).toEqual(['Pokimane', 'summit1g'])
   })
 
-  const at = (search: string): void => {
+  function at(search: string): void {
     vi.stubGlobal('location', { search, href: `http://localhost:5482/${search}` })
     reloadChannel()
   }
@@ -150,11 +179,11 @@ describe("the channel this browser keeps, apart from the run", () => {
     expect(asked).toEqual(['Dark Slayer'])
   })
 
-  it('plays a dev page as xQc, or its ?channel=, with no login, never reading, writing or asking', async () => {
-    store.set(CHANNEL_KEY, JSON.stringify({ name: 'Pokimane', server: {} }))
+  it('plays a dev page as the default name, or its ?channel=, with no login, never reading, writing or asking', async () => {
+    store.set(CHANNEL_KEY, JSON.stringify({ name: 'Pokimane', loggedIn: true, server: {} }))
     at('?game=streamer&fixture=bench')
     expect(loggedIn()).toBe(true)
-    expect(channel().name).toBe('xQc')
+    expect(channel().name).toBe('Claudeus Maximus')
     at('?game=streamer&only=ui-live&channel=summit1g')
     expect(channel().name).toBe('summit1g')
     logIn('shroud')
@@ -165,10 +194,10 @@ describe("the channel this browser keeps, apart from the run", () => {
   })
 
   it('reads back no more than the rule lets in from a hand-edited copy', () => {
-    store.set(CHANNEL_KEY, JSON.stringify({ name: 'x'.repeat(40), server: { a: ['<script>', 'ok'] } }))
+    store.set(CHANNEL_KEY, JSON.stringify({ name: 'x'.repeat(40), loggedIn: true, server: { a: ['<script>', 'ok'] } }))
     reloadChannel()
     expect(loggedIn()).toBe(false)
-    store.set(CHANNEL_KEY, JSON.stringify({ name: 'a', server: { a: ['<script>', 'ok'] } }))
+    store.set(CHANNEL_KEY, JSON.stringify({ name: 'a', loggedIn: true, server: { a: ['<script>', 'ok'] } }))
     reloadChannel()
     expect(channel()).toEqual({ name: 'a', nicks: ['ok'], from: 'server' })
     store.set(CHANNEL_KEY, '{not json')

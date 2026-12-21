@@ -1,7 +1,9 @@
-// The player's channel as this browser keeps it: apart from the run and its save, so a reload, a new run and a
-// published one never ask again (localStorage `streamer/channel`). It also keeps what the game's server answered for
-// each name, so one name is asked for once from this browser. A dev page (?fixture=, ?only=) plays as xQc, or as
-// ?channel=, and never reads or writes it.
+// The player's channel as this browser keeps it, beside the run's save (localStorage `streamer/channel`): the last name
+// used, and whether the run in progress has logged in. (user, 2026-12-21) "Name being the run's is fine; it should simply
+// suggest the last name you used on a new run": each new run opens on the login with that name in the field, and a reload
+// of a run in progress does not ask. It also keeps what the game's server answered for each name, so one name is asked
+// for once from this browser. A dev page (?fixture=, ?only=) plays as the default name, or as ?channel=, never opens on
+// the login and never reads or writes the record.
 import { useSyncExternalStore } from 'react'
 import { checkNicknames, cleanName } from '../../../nickname-server/rules.mjs'
 import { isDevSession, query } from '../ui/url'
@@ -12,8 +14,10 @@ export const CHANNEL_KEY = 'streamer/channel'
 
 /** What this browser keeps of the player. */
 export interface ChannelRecord {
-  /** The channel's name; null when logged out, and the login shows. */
+  /** The last name used; null in a browser that has never logged in. */
   name: string | null
+  /** Whether the run in progress has logged in. Until it has, the login shows. */
+  loggedIn: boolean
   /** The server's nicknames by lowercased name; null for a name asked for that brought none. */
   server: Record<string, string[] | null>
 }
@@ -52,7 +56,7 @@ function load(): ChannelRecord {
       const nicks = v === null ? null : checkNicknames(v, k)
       server[k] = nicks && nicks.length > 0 ? nicks : null
     }
-  return { name, server }
+  return { name, loggedIn: name !== null && r.loggedIn === true, server }
 }
 
 let rec: ChannelRecord | null = null
@@ -79,22 +83,26 @@ function record(): ChannelRecord {
   const asked = query().get('channel')
   const named = asked === null ? null : cleanName(asked)
   const given = named && 'name' in named ? named.name || DEFAULT_CHANNEL : null
-  if (isDevSession()) return (rec = { name: given ?? DEFAULT_CHANNEL, server: {} })
+  if (isDevSession()) return (rec = { name: given ?? DEFAULT_CHANNEL, loggedIn: true, server: {} })
   rec = load()
   if (given !== null) {
     rec.name = given
+    rec.loggedIn = true
     save()
     askOnce(given)
   }
   return rec
 }
 
-/** Has this browser chosen a channel? Until it has, the login comes before anything else. */
-export const loggedIn = (): boolean => record().name !== null
+/** Has this run logged in? Until it has, the login comes before anything else. */
+export const loggedIn = (): boolean => record().loggedIn
+
+/** What the login's field opens with: the last name used here, or nothing in a browser that has used none. */
+export const suggestedName = (): string => record().name ?? ''
 
 let cached: { version: number; channel: Channel } | null = null
 
-/** The channel as the views fill it: the name, or xQc while logged out, with the server's nicknames once they came. */
+/** The channel as the views fill it: the last name used, or the default, with the server's nicknames once they came. */
 export function channel(): Channel {
   const r = record()
   if (cached?.version === version) return cached.channel
@@ -106,25 +114,32 @@ export function channel(): Channel {
 }
 
 /**
- * Log in as `raw`, the field's text: an empty field is xQc, the suggestion. A name the rule refuses comes back with
+ * Log in as `raw`, the field's text: an empty field is DEFAULT_CHANNEL. A name the rule refuses comes back with
  * the words for the field, and nothing changes.
  */
 export function logIn(raw: string): { name: string } | { why: string } {
   const c = cleanName(raw)
   if ('why' in c) return c
   const name = c.name || DEFAULT_CHANNEL
-  record().name = name
+  const r = record()
+  r.name = name
+  r.loggedIn = true
   save()
   changed()
   askOnce(name)
   return { name }
 }
 
-/** Log out: the login comes back, and the run waits behind it as it is. */
+/** Log out: the login comes back with this name suggested, and the run waits behind it as it is. */
 export function logOut(): void {
-  record().name = null
+  record().loggedIn = false
   save()
   changed()
+}
+
+/** A new run logs in again, with the last name suggested. A dev page starts its new run at once. */
+export function logInForNewRun(): void {
+  if (!isDevSession()) logOut()
 }
 
 /**

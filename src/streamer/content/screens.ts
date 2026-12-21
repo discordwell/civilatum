@@ -156,8 +156,9 @@ export const IDLE_GACHA_TEXT = {
  */
 export const RUN_GOAL_TEXT = {
   title: 'The goal',
+  // (user, 2026-12-21) "I'd like you to choose your channel name at the beginning": the view fills {Ch} with it.
   what:
-    'You are xQc, live on stream: keep chat entertained, because chat pays for the agents that code. VIBESLOP is the '
+    'You are {Ch}, live on stream: keep chat entertained, because chat pays for the agents that code. VIBESLOP is the '
     + 'Roblox game you vibe code on stream. Build it, stamp every feature in a playtest, then Publish.',
 } as const
 

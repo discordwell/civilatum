@@ -10,7 +10,7 @@ import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { readBest, sensesClass } from '../save'
 import { newGame, useGame } from '../store'
-import { useChannel } from '../../identity/record'
+import { logInForNewRun, useChannel } from '../../identity/record'
 import { XqcFace } from '../../senses/avatar/XqcFace'
 import { GATES, useScreenKeys } from './useScreenKeys'
 import '../windows/facecam/facecam.css'
@@ -100,7 +100,10 @@ function Stats({ s }: { s: GameState }) {
 
 export function EndingScreen() {
   const s = useGame()
-  const again = (): void => newGame()
+  const again = (): void => {
+    newGame()
+    logInForNewRun()
+  }
   const ready = useScreenKeys((e) => {
     if (e.key === 'Enter') return again(), true
   }, GATES.ending)

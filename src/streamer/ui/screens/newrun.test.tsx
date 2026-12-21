@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fixtureState } from '../../sim/fixtures'
 import { readSave, saveGame } from '../save'
 import { getState, loadState } from '../store'
-import { logIn, reloadChannel } from '../../identity/record'
+import { logIn, loggedIn, reloadChannel, suggestedName } from '../../identity/record'
 import { LogOutButton, NewRunAsk, startOver } from './RunMenu'
 import { Paused } from './Screens'
 
@@ -51,11 +51,16 @@ describe('a new run', () => {
     loadState(s)
     saveGame(s)
     expect(readSave()).toMatchObject({ ok: true, info: { day: s.clock.day } })
+    vi.stubGlobal('fetch', async () => new Response('', { status: 404 }))
+    logIn('Pokimane')
     startOver()
     expect(getState()).not.toBe(s)
     expect(getState().clock.day).toBe(1)
     expect(getState().clock.phase).toBe('bench')
     expect(readSave()).toMatchObject({ ok: true, info: { day: 1, phase: 'bench' } })
+    // (user, 2026-12-21) "it should simply suggest the last name you used on a new run"
+    expect([loggedIn(), suggestedName()]).toEqual([false, 'Pokimane'])
+    reloadChannel()
   })
 })
 

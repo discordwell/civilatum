@@ -1,4 +1,4 @@
-// (user, 2026-12-15) "Twitch is the one paying us": a toast that calls money a payout names Twitch under it.
+// (user, 2026-12-21) "Yes, Streamr should be paying you!": a toast that calls money a payout names Streamr under it.
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -39,7 +39,7 @@ describe("a new mail's toast", () => {
 
 describe("a money mail's toast", () => {
   // Regression (verify-polish-w3e-r2): merch sold toasted "Payout: $7,500. Claim it." over "Merch Desk".
-  it('says Payout only for Twitch, and Sale for what was sold', () => {
+  it('says Payout only for Streamr, and Sale for what was sold', () => {
     const s = createGame(3)
     dispatch(s, { type: 'clock/goLive' })
     drainOutbox(s)
@@ -48,7 +48,7 @@ describe("a money mail's toast", () => {
     for (const m of money) {
       const t = mailToast({ type: 'inbox/arrived', id: 1, def: m.id, kind: m.kind, amount: m.amount }, s)!
       expect(t.detail!.split(' · ')[0], m.id).toBe(m.from.name)
-      if (/^Payout\b/.test(t.title)) expect(m.from.name, m.id).toMatch(/^Twitch\b/)
+      if (/^Payout\b/.test(t.title)) expect(m.from.name, m.id).toMatch(/^Streamr\b/)
       else expect(t.title, m.id).toMatch(/^Sale: \$[\d,]+\. Claim it\.$/)
     }
   })
@@ -85,7 +85,7 @@ describe("an older mail's toast", () => {
     const [older, newer] = showing().slice(-2)
     expect(older!.title).toMatch(/^Payout/)
     expect(older!.detail).not.toMatch(KEY)
-    expect(older!.detail).toMatch(/^Twitch Payouts · due\u00a0tonight$/)
+    expect(older!.detail).toMatch(/^Streamr Payouts · due\u00a0tonight$/)
     expect(newer!.detail).toMatch(KEY)
     dispatch(s, { type: 'desk/focus', pane: 'inbox' })
     raiseMailToast({ type: 'stream/deadAir' }, s)

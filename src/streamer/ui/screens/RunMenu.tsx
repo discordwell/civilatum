@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { LOGIN_TEXT } from '../../content/login'
 import { RUN_TEXT } from '../../content/screens'
-import { logOut, useChannel } from '../../identity/record'
+import { logInForNewRun, logOut, useChannel } from '../../identity/record'
 import { act, newGame } from '../store'
 import './screens.css'
 
@@ -21,10 +21,11 @@ export const NEW_RUN_TEXT = {
 
 export const newRunAsk = (day: number): string => `Lose day ${day}?`
 
-/** A new run: the save is forgotten, the devices close, and day 1's bench opens. */
+/** A new run: the save is forgotten, the devices close, and the login opens before day 1's bench (identity/record). */
 export function startOver(): void {
   act({ type: 'stream/senses', mic: 'off', camera: false })
   newGame()
+  logInForNewRun()
 }
 
 /**
@@ -78,7 +79,7 @@ export function NewRunButton({ day, onAsking }: { day: number; onAsking?(asking:
 
 /**
  * Log out of the channel: the Streamr.tv login comes back to choose another, and the run waits behind it as it is
- * (the name is the player's, kept apart from the run).
+ * (the name is kept apart from the run's save).
  */
 export function LogOutButton() {
   const { name } = useChannel()

@@ -11,6 +11,7 @@ import { cleanName, graphemes } from '../../../nickname-server/rules.mjs'
 import {
   CHANNEL_TOKEN,
   DEFAULT_CHANNEL,
+  REAL_CHANNEL,
   NICK_EVERY,
   calledBy,
   channelTag,
@@ -163,6 +164,15 @@ describe('how a line calls the channel', () => {
     expect(other).not.toEqual(said)
   })
 
+  // (user, 2026-12-21) "Empty name should be Claudeus Maximus": the default has a space, and a mention is one word
+  // (verify-name-w3r-r2: '@captain lagspike one more').
+  it('mentions a name with a space as one word', () => {
+    const d = localChannel(DEFAULT_CHANNEL)
+    expect(DEFAULT_CHANNEL).toBe('Claudeus Maximus')
+    expect(fillChannel('@{ch} hi {Ch}', d)).toBe('@claudeusmaximus hi Claudeus Maximus')
+    for (const k of keys.slice(0, 400)) expect(calledBy(d, k, true)).not.toMatch(/\s/)
+  })
+
   it('mentions with @ only by a nickname with no space in it', () => {
     for (const k of keys) expect(calledBy(c, k, true)).not.toBe('dark slayer')
     expect(fillChannel('@{ch} hello', { ...c, nicks: ['dark slayer'] }, keys.find((k) => calledBy(c, k, false) !== c.name)))
@@ -170,7 +180,7 @@ describe('how a line calls the channel', () => {
   })
 
   it('never calls xQc, the real channel, anything else, and mail and screens by the name', () => {
-    const x = localChannel(DEFAULT_CHANNEL)
+    const x = localChannel(REAL_CHANNEL)
     for (const k of keys.slice(0, 400)) expect(calledBy(x, k, false)).toBe('xQc')
     expect(calledBy(c, undefined, false)).toBe(c.name)
   })
@@ -203,7 +213,7 @@ function strings(v: unknown, out: string[] = [], seen = new Set<unknown>()): str
 
 describe('the game as xQc reads as it did before the name was chosen', () => {
   const all = strings([chat, mail, screens, titles, coding])
-  const xqc = localChannel(DEFAULT_CHANNEL)
+  const xqc = localChannel(REAL_CHANNEL)
 
   it('fills every token in the chat, mail, title and screen texts', () => {
     for (const t of all) expect(fillChannel(t, xqc, { seed: 1, id: 7 })).not.toMatch(CHANNEL_TOKEN)

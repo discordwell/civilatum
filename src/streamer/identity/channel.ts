@@ -10,8 +10,8 @@ import { CHANNEL_TOKENS } from './tokens'
 /** The real channel's name. Under it, typed in any case, every line reads as it did before a name could be chosen. */
 export const REAL_CHANNEL = 'xQc'
 
-/** The name the login suggests, and the one an empty field and every dev page play as: the real channel's. */
-export const DEFAULT_CHANNEL = REAL_CHANNEL
+/** What an empty field logs in as, and every dev page: (user, 2026-12-21) "Empty name should be Claudeus Maximus". */
+export const DEFAULT_CHANNEL = 'Claudeus Maximus'
 
 /** A channel as the views read it: its name and what chat calls it besides. */
 export interface Channel {
@@ -145,13 +145,14 @@ export const NICK_EVERY = 4
 
 /**
  * What a line calls the channel: its name, or for one line in NICK_EVERY a nickname, chosen by the line's own dice.
- * A mention (`@`) takes a nickname with no space in it, or the name. Playing as the real channel, xQc in any case,
+ * A mention (`@`) is one word: a nickname with no space in it, or the name with its spaces closed up. Playing as the real channel, xQc in any case,
  * every line reads as it always has, so it never takes a nickname.
  */
 export function calledBy(c: Channel, key: LineKey | undefined, mention: boolean): string {
-  if (!key || lower(c.name) === lower(REAL_CHANNEL) || lineHash(key, 0) % NICK_EVERY !== 0) return c.name
+  const name = mention ? c.name.replace(/\s+/gu, '') : c.name
+  if (!key || lower(c.name) === lower(REAL_CHANNEL) || lineHash(key, 0) % NICK_EVERY !== 0) return name
   const nicks = mention ? c.nicks.filter((n) => !/\s/u.test(n)) : c.nicks
-  return nicks.length === 0 ? c.name : nicks[lineHash(key, 1) % nicks.length]!
+  return nicks.length === 0 ? name : nicks[lineHash(key, 1) % nicks.length]!
 }
 
 /**

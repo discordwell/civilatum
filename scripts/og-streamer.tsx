@@ -31,7 +31,7 @@ const CHAT: readonly [string, string, string][] = [
   ['#ff8f3f', 'happymage', 'MAXWIN'],
   ['#8fc8ff', 'subagent_steve', 'is it done?'],
   ['rainbow', 'quietwaffle', 'ship it'],
-  ['#4fe0a4', 'juicebox_jim', '@xqc one more'],
+  ['#4fe0a4', 'juicebox_jim', '@claudeus one more'],
 ]
 const chat = CHAT.map(([color, who, line]) => {
   const name = color === 'rainbow' ? `class="who rainbow"` : `class="who" style="color:${color}"`
@@ -77,7 +77,7 @@ h1 .mode { color: #ff3d4a; }
   </div>
   <div class="side">
     <h1><span>Streamer</span><span class="mode">Mode</span></h1>
-    <p class="what">You are xQc. <b>Vibe code a Roblox game live</b> and keep chat entertained.</p>
+    <p class="what">You are the streamer. <b>Vibe code a Roblox game live</b> and keep chat entertained.</p>
     <div class="chat">${chat}</div>
   </div>
 </div></body></html>`

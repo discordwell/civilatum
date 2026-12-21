@@ -4,8 +4,9 @@
 //
 // Voice rules:
 // - Senders, brands and handles are invented, except the brands SPEC section 2 allows (Claude, Fable, Opus, Codex,
-//   Astra, Roblox, Twitch, OpenAI, Gmail) and the real people it names. Addresses use `.example`.
-// - (user, 2026-12-15) "Twitch is the one paying us": the platform payouts come from Twitch alone.
+//   Astra, Roblox, OpenAI, Gmail) and the real people it names. Addresses use `.example`.
+// - (user, 2026-12-21) "Yes, Streamr should be paying you!": the platform payouts come from the made-up site alone
+//   (login.ts SITE_BRAND). It was Twitch until then (user, 2026-12-15: "Twitch is the one paying us").
 // - xQc's replies are in his typed register: short, dropped apostrophes, caps for shouting. A reply he really said
 //   carries its source in a comment.
 // - A guest says only what research/twitter.md shows that person said to him on the call, or a neutral greeting
@@ -15,12 +16,13 @@
 // Every choice's `effects` is what the simulation does; `does` says the same in words, and a test checks that each
 // sum of money it names is in the effects. Placeholders in braces are filled when the mail arrives (MAIL_VARS).
 import type { Source } from '../sim/systems/desk/types'
+import { SITE_BRAND } from './login'
 
 /** A source a sponsor can ask for in the stream box. */
 export type DealSource = Extract<Source, 'gacha' | 'overlock' | 'terminal' | 'roblox'>
 
 export type MailKind =
-  | 'payout' // Twitch's pay for streaming, for a click (user, 2026-12-15) "Twitch is the one paying us"
+  | 'payout' // Streamr's pay for streaming, for a click (user, 2026-12-21) "Yes, Streamr should be paying you!"
   | 'sale' // money for something sold besides the stream (merch, the game's early access), for a click
   | 'sponsor' // money for a string attached
   | 'tokens' // promotional token credit
@@ -482,18 +484,19 @@ export const MAILS: readonly MailDef[] = [
   },
 
   // ---------- payouts: claim with one click ----------
-  // (user, 2026-12-15) "Twitch is the one paying us": every mail that pays for streaming comes from Twitch by name.
+  // (user, 2026-12-21) "Yes, Streamr should be paying you!": every mail that pays for streaming comes from it by name
+  // (before, user, 2026-12-15: "Twitch is the one paying us").
   // Money for anything else is a sale or a refund, and keeps its own sender.
   {
     id: 'twitch-payout', kind: 'payout', label: 'Money', amount: 3200,
-    from: { name: 'Twitch Payouts', address: 'payouts@twitch.example' },
+    from: { name: `${SITE_BRAND} Payouts`, address: `payouts@${SITE_BRAND.toLowerCase()}.example` },
     subject: 'Your payout is ready: {pay}',
     body: 'Subs, bits and ads for the period. Claim it before you spend it on swarms.',
     choices: [claimPay(3200)],
   },
   {
     id: 'milestone-bonus', kind: 'payout', label: 'Money', amount: 5000, trigger: 'tierUp', minTier: 2, dueSec: 60,
-    from: { name: 'Twitch Partners', address: 'partners@twitch.example' },
+    from: { name: `${SITE_BRAND} Partners`, address: `partners@${SITE_BRAND.toLowerCase()}.example` },
     subject: 'Milestone bonus: claim in 60 s',
     body: 'Your game reached {build}. Here is a bonus for the clips. It expires in 60 seconds, like most attention.',
     choices: [
@@ -507,21 +510,21 @@ export const MAILS: readonly MailDef[] = [
   {
     // "repopulate the sweatshop": his line from the 4.06M-view clip (prompts.md 1.6).
     id: 'clip-royalties', kind: 'payout', label: 'Money', amount: 2100,
-    from: { name: 'Twitch Clips', address: 'clips@twitch.example' },
+    from: { name: `${SITE_BRAND} Clips`, address: `clips@${SITE_BRAND.toLowerCase()}.example` },
     subject: 'Your clips earned {pay}',
     body: 'Top clip: "repopulate the sweatshop". 4 million views. You get a share. The clipper got a bigger share.',
     choices: [claimPay(2100)],
   },
   {
     id: 'vod-payout', kind: 'payout', label: 'Money', amount: 1800,
-    from: { name: 'Twitch Highlights', address: 'highlights@twitch.example' },
+    from: { name: `${SITE_BRAND} Highlights`, address: `highlights@${SITE_BRAND.toLowerCase()}.example` },
     subject: 'Highlights payout: {pay}',
     body: 'Your 9-hour stream became a 24-minute video. It did better than the stream.',
     choices: [claimPay(1800)],
   },
   {
     id: 'gift-sub-bonus', kind: 'payout', label: 'Money', amount: 2600, minDay: 2,
-    from: { name: 'Twitch Payouts', address: 'payouts@twitch.example' },
+    from: { name: `${SITE_BRAND} Payouts`, address: `payouts@${SITE_BRAND.toLowerCase()}.example` },
     subject: 'Gift sub bonus: {pay}',
     body: 'Chat gifted a pile of subs yesterday. Most went to people who only ever type FASTER. This is your cut.',
     choices: [claimPay(2600)],
@@ -660,7 +663,7 @@ export const MAILS: readonly MailDef[] = [
   {
     // The real "How to escape my owner" clip had 483K views (twitter.md section 3).
     id: 'clip-trending', kind: 'notice', label: 'Platform', minDay: 2,
-    from: { name: 'Twitch', address: 'clips@twitch.example' },
+    from: { name: SITE_BRAND, address: `clips@${SITE_BRAND.toLowerCase()}.example` },
     subject: 'A clip of your stream is trending',
     body: 'Title: "HOW TO ESCAPE MY OWNER". 480,000 views. Your agents have declined to comment.',
     choices: [archive()],
@@ -1066,7 +1069,7 @@ export const INBOX_TEXT = {
     arrived: 'New email',
     sponsorOffer: 'Sponsor offer: {amount}', // look.md section 14
     payout: 'Payout: {amount}. Claim it.',
-    // (user, 2026-12-15) "Twitch is the one paying us": merch and tips are sold, not paid out.
+    // (user, 2026-12-21) "Yes, Streamr should be paying you!": merch and tips are sold, not paid out.
     sale: 'Sale: {amount}. Claim it.',
     lapsed: 'Missed: {subject}',
     scammed: 'Scammed: {amount}',

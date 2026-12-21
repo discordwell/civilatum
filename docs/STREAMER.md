@@ -15,7 +15,7 @@ games are kept apart, and Civilatum, are in `docs/DESIGN.md`. The bot's results 
 
 The player is xQc, drawn as an original cartoon, on a channel named on the login (see "The channel's name"). The guests are four real people: three under their own handles, and
 Lauren as `Potoooooooo` (see "Guest events"). Simulated chat uses made-up handles. Real brand names appear as text only:
-Claude, Fable, Opus, Codex, Astra, Roblox, Twitch, OpenAI and Gmail (`src/streamer/content/mail.ts` keeps the list). The
+Claude, Fable, Opus, Codex, Astra, Roblox, OpenAI and Gmail (`src/streamer/content/mail.ts` keeps the list). The
 game draws no real logo (user, 2026-12-15): "Real brand names are fine in text. Don't need logos. We can make our own
 fake logos."
 
@@ -36,14 +36,14 @@ yourself on this super virtuous cycle and just absolutely take off and finish it
 Streamr.tv which looks remarkably like Twitch :) Your fans will mostly refer to you by that name; we make a single small
 haiku API call to get some likely nicknames in case somebody types in some random shit."
 
-A browser that has never chosen a name opens on the login of Streamr.tv, a made-up streaming site, before anything
-else. The channel name field has the keys: type a name and press Enter or **Log In**. An empty field is xQc, the name
-it suggests. A name is 1 to 25 characters a person sees; control characters, line breaks and characters that cannot be
-drawn are dropped, and braces are refused, with the reason beside the field. There is no password: its row is dots in a
-box, not a field.
+Every new run opens on the login of Streamr.tv, a made-up streaming site, before anything else. The channel name field
+has the keys, with the last name used in this browser in it, selected: Enter or **Log In** keeps it, and typing replaces
+it. An empty field is Claudeus Maximus. (user, 2026-12-21) "No password. Empty name should be Claudeus Maximus. Name
+being the run's is fine; it should simply suggest the last name you used on a new run." A name is 1 to 25 characters a person sees; control characters, line breaks and characters that cannot be
+drawn are dropped, and braces are refused, with the reason beside the field.
 
-The name is this browser's, not the run's: a reload, a new run and a published one keep it, and **Log out of** the name
-in the bench's menu (⋯) brings the login back to choose another, with the run waiting behind it. Chat calls the channel
+A reload of a run in progress does not ask again, and **Log out of** the name in the bench's menu (⋯) brings the login
+back to choose another, with the run waiting behind it. Chat calls the channel
 by its name, and on about a quarter of its lines by a nickname (the same line the same way every time). Mail greets it by
 name, the inbox is its address, and the top bar shows it under LIVE. Played as xQc, every line reads as it always did.
 At login the game sends the name once to its own server, which asks a small model for likelier nicknames; until they
@@ -121,8 +121,8 @@ The game saves itself. A reload or a closed tab brings the stream back paused at
 that was running. Your microphone and camera stay off until you turn them on again.
 
 **Starting over.** **New run**, on the pause card and in the bench's menu (⋯ beside the day; Esc or a click outside
-closes it), asks once, "Lose day N?", in the same words in both: **Start over** (Enter) discards the run and opens day
-1's bench, and **Keep it** (Esc) closes the question.
+closes it), asks once, "Lose day N?", in the same words in both: **Start over** (Enter) discards the run and opens the
+login, then day 1's bench, and **Keep it** (Esc) closes the question.
 
 A run ends when you press **Publish** in the Roblox window, and only then. The ending screen reads the day as Early, On
 time or Late, however late, with a rank for the day; a few feats of the run have endings of their own. It shows the
@@ -214,7 +214,7 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
 
 - **In.** Subs and bits, a steady trickle that grows with viewers and, more slowly, with interest. Donations, which
   grow faster than interest, so a hyped chat is rich. What a shout-out draws: gift subs, a donation, a raid, a hype
-  train. Mail: Twitch payouts, sales, sponsor deals, each paid in proportion to the viewers it comes to. Gacha
+  train. Mail: Streamr payouts, sales, sponsor deals, each paid in proportion to the viewers it comes to. Gacha
   Gamblor's payouts.
 - **Out.** Agents bill money for every worker-second they run. There are no tokens to buy ahead: xQc pays by the API.
   Fast mode works faster, costs more a second, and costs a little more a point. Gacha Gamblor's bets, the shop, and the
@@ -384,8 +384,9 @@ worth clicking, such as the Morse code one, waits for the click or Backspace, an
 mail turns down, such as a sponsor's before its reply is typed, shakes the reply and says why in the mail ("Type the
 reply first: 23 letters to go."). Once a reply is begun, Backspace edits it. With no mail open the list takes most of
 the window. The inbox opens off air over chat; once another window has the keys, it minimizes itself rather than hide
-chat, unless chat lies over it or it is on air, and Alt+9 brings it back where it was. Mail brings money (Twitch
-payouts, sales), token credit, sponsor deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." (user,
+chat, unless chat lies over it or it is on air, and Alt+9 brings it back where it was. Mail brings money (Streamr
+payouts, sales), token credit, sponsor deals, noise and scams. (user, 2026-12-21) "Yes, Streamr should be paying
+you!" (user,
 2026-12-19) "also offers do scale based on stream size. nonlinearly, but they do scale." What a mail pays grows faster
 than the stream: the sum it names is its written sum times the stream's viewers over 95,000 to the power 1.5, counting
 those watching when it came, or yesterday's average for the morning's mail (`INBOX.payViewers`, `INBOX.payPower`). A
@@ -803,7 +804,7 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 | `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, on its next bench. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
-| `&channel=<name>` | Logs in as `name` with no login screen. A dev page plays as xQc without it. |
+| `&channel=<name>` | Logs in as `name` with no login screen. A dev page plays as Claudeus Maximus without it. |
 | `&voice=fake`, `&speech=fake`, `&camera=fake` | Puts each sense's scripted fake behind the bridge, so a script plays through the same path as a device. A variant after a colon picks what the fake browser does, such as `&camera=fake:refused`, `&voice=fake:denied` or `&speech=fake:no-api`. `ui/senses/fakes.ts` lists them all. |
 
 `?fixture=` and `?only=` make a dev page. A dev page never writes the save, the best scores, the preferences or the
@@ -933,7 +934,7 @@ The decisions and where they are kept:
 | Silence never ends a stream: chat asks, fans leave. | `sim/systems/audience/tuning.ts`, `sim/systems/chat/silence.ts` |
 | Guest events, one guest at a time, as an incentive to build. | `content/mail.ts`, `sim/systems/guests/` |
 | Every mail is due within a day. | `sim/systems/inbox/index.ts` |
-| Twitch pays. | `content/mail.ts`, `content/pay.test.ts` |
+| Streamr pays. | `content/mail.ts`, `content/pay.test.ts` |
 | Only a big expression counts. | `sim/systems/senses/tuning.ts`, `senses/camera/expression.ts` |
 | Shout-outs are generous. | `sim/systems/chat/match.ts`, `sim/systems/chat/tuning.ts` |
 | Rainbow names are sayable. | `content/chat.ts`, `content/rainbowHeard.ts`, `ui/senses/bench/names.ts` |

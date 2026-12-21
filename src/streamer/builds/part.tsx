@@ -206,7 +206,7 @@ export default function BuildsPart() {
 
       <aside className="bp-panel" onClick={(e) => isTextBox(e.target) || handKeysBack()}>
         <h1>VIBESLOP builds</h1>
-        <p className="bp-sub">The Roblox game xQc is vibe coding, one build per tier.</p>
+        <p className="bp-sub">The Roblox game you are vibe coding, one build per tier.</p>
         <div className="bp-tiers" role="radiogroup" aria-label="Tier">
           {TIERS.map((t) => (
             <button

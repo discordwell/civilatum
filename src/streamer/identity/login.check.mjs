@@ -1,8 +1,8 @@
 // The first visit, played by real keys in headless Chrome (build-name-w3r): the Streamr.tv login comes before
 // anything else, with the channel name field holding the keys and no password field; a refused name is said beside
 // the field; a typed name and Enter log in, and within the stream's first minute chat, the top bar and the inbox call
-// the channel by it, with no token ever on screen; a reload does not ask again; Log out in the bench's menu brings the
-// login back, and the mouse logs in as well as the keys. The page asks the game's server once for nicknames; the dev server has none, so that answer fails and
+// the channel by it, with no token ever on screen; a reload does not ask again; New run and Log out in the bench's menu bring
+// the login back with the last name in the field, and the mouse logs in as well as the keys. The page asks the game's server once for nicknames; the dev server has none, so that answer fails and
 // the game says nothing. Screenshots of the login at three sizes go to the folder given. Exits 1 on a failure.
 //
 //   node node_modules/vite/bin/vite.js --port 5482 --strictPort &
@@ -19,6 +19,7 @@ if (!profile) {
 }
 const url = `${base}?game=streamer&seed=7&voice=fake&speech=fake&camera=fake`
 const NAME = 'xX_Dark_Slayer_69_Xx'
+const DEFAULT = 'Claudeus Maximus' // (user, 2026-12-21) "No password. Empty name should be Claudeus Maximus."
 const TOKEN = /\{(ch|Ch|CH|chtag|chemote)\}/
 const failures = []
 const check = (ok, what, seen) => {
@@ -57,7 +58,8 @@ try {
     ),
   )
   check(fields.length === 1 && fields[0] === 'text', 'one field, the channel name: no password field at all', fields)
-  check((await page.getAttribute('#lg-channel', 'placeholder')) === 'xQc', 'the field suggests xQc')
+  check((await page.getAttribute('#lg-channel', 'placeholder')) === DEFAULT, `the field suggests ${DEFAULT}`)
+  check(!/password|•/i.test(await page.locator('[data-login]').innerText()), 'nothing on the login speaks of a password')
   const privacy = await page.locator('.lg-privacy').innerText()
   check(/sent to the game's server to pick nicknames/.test(privacy), 'one line says the name goes to the server', privacy)
 
@@ -139,6 +141,7 @@ try {
   await page.getByRole('button', { name: `Log out of ${NAME}` }).click()
   await page.waitForSelector('[data-login]', { timeout: 5000 })
   check(await loginShows(), 'Log out in the bench\'s menu brings the login back')
+  check((await page.inputValue('#lg-channel')) === NAME, 'with the last name in the field')
   check((await phase()) === 'bench' && (await page.evaluate(() => window.streamer.getState().clock.day)) === 2,
     'and the run waits behind it as it was')
   // By mouse: a click in the field, a name, a click on Log In. This time a server answers, two seconds late, with a
@@ -147,7 +150,7 @@ try {
     await new Promise((ok) => setTimeout(ok, 2000))
     await route.fulfill({ json: { nicknames: ['Poki', 'poki', 'Pokimane', '<b>x</b>', 'see evil.com', 'Pokii'] } })
   })
-  await page.locator('#lg-channel').click()
+  await page.locator('#lg-channel').click({ clickCount: 3 })
   await page.keyboard.type('Pokimane')
   const t0 = Date.now()
   await page.locator('.lg-submit').click()
@@ -160,12 +163,25 @@ try {
   const got = await channel()
   check(got.from === 'server' && got.nicks.join() === 'Poki,Pokii', "then takes the server's, checked again", got)
   await page.unroute('**/api/nicknames')
-  await page.locator('.sm-runmenu-toggle').click()
-  await page.getByRole('button', { name: 'Log out of Pokimane' }).click()
-  await page.waitForSelector('[data-login]', { timeout: 5000 })
+  // A new run logs in again: Enter keeps the last name, and an emptied field is the default.
+  const newRun = async () => {
+    await page.locator('.sm-runmenu-toggle').click()
+    await page.getByRole('button', { name: 'New run' }).click()
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('[data-login]', { timeout: 5000 })
+  }
+  await newRun()
+  check((await page.inputValue('#lg-channel')) === 'Pokimane', 'a new run opens on the login with the last name in it')
+  await page.waitForTimeout(300)
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => !document.querySelector('[data-login]'), null, { timeout: 5000 })
-  check((await channel()).name === 'xQc', 'an empty field logs in as xQc', await channel())
+  check((await channel()).name === 'Pokimane', 'Enter keeps it', await channel())
+  check((await page.evaluate(() => window.streamer.getState().clock.day)) === 1, 'and the run is a new one, on day 1')
+  await newRun()
+  await page.keyboard.press('Backspace') // the name is selected, so one key empties the field
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => !document.querySelector('[data-login]'), null, { timeout: 5000 })
+  check((await channel()).name === DEFAULT, `an empty field logs in as ${DEFAULT}`, await channel())
   check(asks.length === 3, 'each new name is asked for once, and the first never again', asks.length)
   check(errors.length === 0, 'no page error', errors)
 } catch (e) {

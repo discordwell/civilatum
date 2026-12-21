@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
+import { fillChannel } from '../../identity/channel'
+import { channel } from '../../identity/record'
 import { BOOST_TEXT, DAY_RECEIPT, LAYOUT_TEXT, LEVER_TEXT, PACE_TEXT, RUN_GOAL_TEXT } from '../../content/screens'
 import { AGENTS, STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
@@ -238,7 +240,7 @@ export function RunGoal({ s }: { s: GameState }) {
   return (
     <section className="bn-panel bn-goal" aria-label={RUN_GOAL_TEXT.title} data-goal>
       <h2>{RUN_GOAL_TEXT.title}</h2>
-      <p>{RUN_GOAL_TEXT.what}</p>
+      <p>{fillChannel(RUN_GOAL_TEXT.what, channel())}</p>
       <p>{scaleLine()}</p>
     </section>
   )

@@ -5,7 +5,7 @@
 //   pnpm build:streamer && node scripts/smoke-page.mjs dist streamer
 //   pnpm build:civilatum && node scripts/smoke-page.mjs dist civilatum
 //
-// For Streamer Mode it opens the page on its Streamr.tv login, presses Enter to log in as xQc and Enter again to go
+// For Streamer Mode it opens the page on its Streamr.tv login, presses Enter to log in under the default name and Enter again to go
 // live, then the dev pages ?only=overlock and ?fixture=midRun; every Streamer Mode address carries the senses' fakes,
 // so no device is ever opened. The login asks the game's nickname server (nickname-server/), which a static host has
 // not: that one request's failure is the game's to shrug off, and is no failure of the page. For both games
@@ -97,8 +97,8 @@ try {
     await visit(`?${FAKES}`, async (page, fail) => {
       if (!(await page.locator('[data-login]').count())) return fail('opened without the login')
       await page.keyboard.press('Enter')
-      await page.waitForFunction(() => window.streamer?.channel?.get().name === 'xQc', null, { timeout: 5000 })
-        .catch(() => fail('Enter did not log in as xQc'))
+      await page.waitForFunction(() => window.streamer?.channel?.get().loggedIn, null, { timeout: 5000 })
+        .catch(() => fail('Enter did not log in'))
       if ((await phase(page)) !== 'bench') return fail(`opened on ${await phase(page)}, not the bench`)
       await page.waitForTimeout(1000)
       await page.keyboard.press('Enter')

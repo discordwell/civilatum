@@ -5,6 +5,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { RUN_GOAL_TEXT } from '../../content/screens'
+import { fillChannel, localChannel } from '../../identity/channel'
 import { CLOCK, paceOf } from '../../sim/systems/clock'
 import { newGame, nextDay, playStream } from '../../sim/testkit'
 import { RunGoal, Yesterday } from './Panels'
@@ -15,7 +16,7 @@ describe("the run's goal", () => {
   it("is on day 1's bench, with the score's lines and no last day", () => {
     const s = newGame(2)
     const said = text(renderToStaticMarkup(<RunGoal s={s} />))
-    expect(said).toContain(RUN_GOAL_TEXT.what)
+    expect(said).toContain(fillChannel(RUN_GOAL_TEXT.what, localChannel('xQc')))
     expect(said).toContain(
       `The day you publish is the score: Early by day ${CLOCK.earlyBy}, On time on days ${CLOCK.earlyBy + 1} to ` +
         `${CLOCK.lateFrom - 1}, Late after that. No day is too late.`,

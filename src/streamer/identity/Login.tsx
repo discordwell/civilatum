@@ -1,14 +1,15 @@
-// The login, before anything else of the game until this browser has chosen a channel (user, 2026-12-21: "I'd like
+// The login, before anything else of a run until it has a channel (user, 2026-12-21: "I'd like
 // you to choose your channel name at the beginning (you are shown a login screen for Streamr.tv which looks remarkably
 // like Twitch :)"). A made-up site's page: its nav, then the login card over it. The mark and every word are ours.
-// The channel name field has the keys from the start; Enter or the button logs in, and an empty field is xQc. No
-// password is taken: its row is dots drawn in a box, no input, so no password manager fills it and nothing reads it.
+// The channel name field has the keys from the start with the last name used in it, selected, so Enter keeps it and
+// typing replaces it: "it should simply suggest the last name you used on a new run" (user, 2026-12-21). An empty field
+// is DEFAULT_CHANNEL. Nothing about a password is drawn: "No password" (user, 2026-12-21).
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { cleanName } from '../../../nickname-server/rules.mjs'
 import { LOGIN_TEXT, SITE_NAME } from '../content/login'
 import { DEFAULT_CHANNEL } from './channel'
-import { logIn } from './record'
+import { logIn, suggestedName } from './record'
 import './login.css'
 
 const site = (t: string): string => t.replace('{site}', SITE_NAME)
@@ -59,10 +60,13 @@ function Backdrop() {
 }
 
 export function Login() {
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(suggestedName)
   const [shaking, setShaking] = useState(false)
   const field = useRef<HTMLInputElement>(null)
-  useEffect(() => field.current?.focus(), [])
+  useEffect(() => {
+    field.current?.focus()
+    field.current?.select()
+  }, [])
   const checked = cleanName(value)
   const why = 'why' in checked ? checked.why : null
 
@@ -113,13 +117,6 @@ export function Login() {
         <p id="lg-why" className="lg-why" aria-live="polite">
           {why ?? ''}
         </p>
-        <span className="lg-label dim" aria-hidden>
-          {LOGIN_TEXT.password}
-        </span>
-        <div className="lg-password" aria-hidden>
-          <span className="dots">••••••••••</span>
-          <span className="note">{LOGIN_TEXT.passwordNote}</span>
-        </div>
         <button type="submit" className="lg-submit">
           {LOGIN_TEXT.button}
           <kbd>↵</kbd>
