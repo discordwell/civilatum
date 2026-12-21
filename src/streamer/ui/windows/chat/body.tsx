@@ -13,6 +13,8 @@ import { keyCap } from '../../KeyCap'
 import { act, getState, onEvents, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { HUES, Line, Words } from './Line'
+import { fillChannel } from '../../../identity/channel'
+import { channel } from '../../../identity/record'
 import { shoutOut } from './shout'
 import { trayCards, trayStep } from './tray'
 import './chat.css'
@@ -173,7 +175,7 @@ export function AskCard({
       <TalkBar done={ask.talk / CHAT.answerTalkSec} />
       <div className="sm-ask-main">
         <div className="sm-ask-head">
-          <b style={{ color: HUES[ask.hue % HUES.length] }}>{ask.from}</b>
+          <b style={{ color: HUES[ask.hue % HUES.length] }}>{fillChannel(ask.from, channel())}</b>
           <span className={`sm-ask-kind ${ask.kind}`}>{KIND[ask.kind]}</span>
           {front && !keys && (
             <span className="sm-ask-keys" data-ask-keys>

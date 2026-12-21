@@ -2,7 +2,7 @@
 // anything else, with the channel name field holding the keys and no password field; a refused name is said beside
 // the field; a typed name and Enter log in, and within the stream's first minute chat, the top bar and the inbox call
 // the channel by it, with no token ever on screen; a reload does not ask again; Log out in the bench's menu brings the
-// login back. The page asks the game's server once for nicknames; the dev server has none, so that answer fails and
+// login back, and the mouse logs in as well as the keys. The page asks the game's server once for nicknames; the dev server has none, so that answer fails and
 // the game says nothing. Screenshots of the login at three sizes go to the folder given. Exits 1 on a failure.
 //
 //   node node_modules/vite/bin/vite.js --port 5482 --strictPort &
@@ -141,10 +141,19 @@ try {
   check(await loginShows(), 'Log out in the bench\'s menu brings the login back')
   check((await phase()) === 'bench' && (await page.evaluate(() => window.streamer.getState().clock.day)) === 2,
     'and the run waits behind it as it was')
+  // By mouse: a click in the field, a name, a click on Log In.
+  await page.locator('#lg-channel').click()
+  await page.keyboard.type('Pokimane')
+  await page.locator('.lg-submit').click()
+  await page.waitForFunction(() => !document.querySelector('[data-login]'), null, { timeout: 5000 })
+  check((await channel()).name === 'Pokimane', 'the mouse logs in too', await channel())
+  await page.locator('.sm-runmenu-toggle').click()
+  await page.getByRole('button', { name: 'Log out of Pokimane' }).click()
+  await page.waitForSelector('[data-login]', { timeout: 5000 })
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => !document.querySelector('[data-login]'), null, { timeout: 5000 })
   check((await channel()).name === 'xQc', 'an empty field logs in as xQc', await channel())
-  check(asks.length === 2, 'xQc is asked for once too, and the first name never again', asks.length)
+  check(asks.length === 3, 'each new name is asked for once, and the first never again', asks.length)
   check(errors.length === 0, 'no page error', errors)
 } catch (e) {
   failures.push(String(e).split('\n')[0])

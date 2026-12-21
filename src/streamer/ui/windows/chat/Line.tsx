@@ -132,6 +132,7 @@ function Alert({ line, at }: { line: ChatAlert; at: LineKey }) {
 
 /** One line of chat; `seed` is the run's, which with the line's id picks how the line calls the channel. */
 export const Line = memo(function Line({ line, seed }: { line: ChatLine; seed: number }) {
+  const channel = useChannel()
   const at = { seed, id: line.id }
   if (line.kind === 'notice') return <div className="sm-chat-notice">{line.text}</div>
   if (line.kind === 'alert') return <Alert line={line} at={at} />
@@ -141,7 +142,7 @@ export const Line = memo(function Line({ line, seed }: { line: ChatLine; seed: n
       {line.badge && <BadgeIcon badge={line.badge} hue={hue} />}
       {line.paint === 'guest' && <span className="sm-chat-guest">Guest</span>}
       <b className="u" style={line.paint === 'rainbow' ? undefined : { color: hue }}>
-        {line.from}
+        {fillChannel(line.from, channel) /* a handle made of the channel's, {chtag}watcher_2019 */}
       </b>
       <span className="colon">: </span>
       <Words text={line.text} at={at} />
