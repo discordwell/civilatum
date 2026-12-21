@@ -226,10 +226,11 @@ export function statusOf(w: OverlockWindow, focused: boolean, idleSec: number, n
 }
 
 /**
- * The match holds the player: down and counting back in, just back in (Player.invulnUntil), on the round's results card,
- * or counting in the next round. No shot is owed then. Regression (verify-dip-w3o-r3, seeds 4831 and 4889): a hand that
- * hid behind the wall at 11 hp and died read "not shooting" on the seconds before its death for all 3 s of the countdown
- * and after it, worth -0.30 and "shoot at them" under the needle while no shot could be fired: interest 38 -> 9.
+ * The match holds the player: down and counting back in, just back in (Player.invulnUntil), on the round's results
+ * card, or counting in the next round. No shot is owed then. Regression (verify-dip-w3o-r3, seeds 4831 and 4889): a
+ * hand that hid behind the wall at 11 hp and died read "not shooting" on the seconds before its death for all 3 s of
+ * the countdown and after it, worth -0.30 and "shoot at them" under the needle while no shot could be fired: interest
+ * 38 -> 9.
  */
 const held = (s: OverlockState): boolean => s.phase !== 'play' || s.t < s.player.invulnUntil
 
@@ -253,10 +254,10 @@ export const GLANCE_SEC = 1
 export const KEEP_SEC = 20
 /**
  * Back on the match, the hands have this many seconds of its play (the engine's stillness: a countdown does not use
- * them up) to touch it before it is measured on its every second: a person's moment to find the mouse (a hand a second late on the page, its first input up to half a second after: fix-back-w3p-r1). Until then
- * it reads what they left.
- * Regression (verify-back-w3p-r1): the report made the moment the keys came back judged the trip's stillness, idle,
- * and chat said "he's AFK" before the hand had moved (on the page with 0.8 s to find the mouse: 31.1 -> 27.5).
+ * them up) to touch it before it is measured on its every second: a person's moment to find the mouse (a hand a second
+ * late on the page, its first input up to half a second after: fix-back-w3p-r1). Until then it reads what they left.
+ * Regression (verify-back-w3p-r1): the report made the moment the keys came back judged the trip's stillness, idle, and
+ * chat said "he's AFK" before the hand had moved (on the page with 0.8 s to find the mouse: 31.1 -> 27.5).
  */
 export const REACT_SEC = 2
 /**
@@ -315,8 +316,8 @@ const aimedOn = (s: OverlockState, aimBack: { x: number; y: number } | null): bo
 /**
  * The keys are back on the match from time away and in the first window of it, with hands that were playing when they
  * left: any input in the PLAYING_SEC before it, and from a glance a shot in the IDLE_SEC before it (a glance leaves the
- * window as it was, so all a return from one lends is the audience's floor: fix-back-w3p-r1, a flicker to chat after 4 s
- * of waving the mouse bought it for the play after, +2.3 with 8 s, +1.7 with 6; with 3 s, an ask answered in a second
+ * window as it was, so all a return from one lends is the audience's floor: fix-back-w3p-r1, a flicker to chat after 4
+ * s of waving the mouse bought it for the play after, +2.3 with 8 s, +1.7 with 6; with 3 s, an ask answered in a second
  * lost the floor on 54 playing half seconds of 1,192, 27 with 6).
  */
 const backOf = (r: Pick<OverlockReport, 'returnAt' | 'tripBack' | 'stillAway' | 'shotAway'>, t: number): boolean =>
@@ -345,8 +346,9 @@ function keptOf(s: OverlockState, prev: OverlockReport | null): Bucket[] {
  * not up to a second later (OverlockView and the sim's headless player ask after every step): the moment the keys leave
  * the match or come back to it; the moment a glance becomes a trip; a death on a report that read autopilot, and during
  * a return each change of the match's phase and of whether it holds the player (a death, a respawn and the end of its
- * grace, the results card, the count-in); and back, the hands' first input, the end of their REACT_SEC to find the mouse, their first move (a shot, a reload, a duck, the crosshair
- * onto someone) and the end of their UP_BACK_SEC to make one.
+ * grace, the results card, the count-in); and back, the hands' first input, the end of their REACT_SEC to find the
+ * mouse, their first move (a shot, a reload, a duck, the crosshair onto someone) and the end of their UP_BACK_SEC to
+ * make one.
  */
 export function reportNow(s: OverlockState, prev: OverlockReport | null, focused: boolean): boolean {
   if (prev === null) return false

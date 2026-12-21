@@ -131,9 +131,9 @@ export const audienceSystem: System = {
     wear(s, dt)
     keepRate(s, dt)
     if (tripPaused(s, 'overlock') || s.overlock.last?.focused === false) a.paid.overlock = T.pausedShare * a.played.overlock
+    // What a trip of the hands paid Gacha Gamblor: only hands that left it (no ball since the keys did) have a return.
     const k = a.kept
-    const off = k.leftAt !== null && (s.gacha.handAt === null || s.gacha.handAt < k.leftAt)
-    if (tripPaused(s, 'gacha') || off) a.paid.gacha = T.pausedShare * a.played.gacha
+    if (k.leftAt !== null) a.paid.gacha = s.gacha.handAt === null || s.gacha.handAt < k.leftAt ? T.pausedShare * a.played.gacha : 0
     notePlay(s, dt)
 
     // The stream's entertainment, and interest moving toward where it settles.
@@ -407,7 +407,7 @@ export function onTrip(s: GameState): boolean {
  */
 export function pausedGame(s: GameState, src: Source): boolean {
   if (src === 'overlock') return tripPaused(s, src) || backPaused(s)
-  return src === 'gacha' && (tripPaused(s, src) || gachaBack(s))
+  return src === 'gacha' && tripPaused(s, src)
 }
 
 /**
@@ -442,15 +442,15 @@ function backWithin(s: GameState): boolean {
 }
 
 /**
- * Back from time away, Overlock stays paused at what leaving it paid (AudienceState.paid) while the hands play it
- * for the first WINDOW_SEC: its report reads active play with an input within PLAYING_SEC, and either measures
- * them on the window kept through a trip (OverlockReport lent: waiting for the hands, or they shoot, reload or duck, or
- * have not yet had UP_BACK_SEC of the gang out to) or they have fired since a glance. Its perf is the kills of 8 s,
- * which swing by a third from one second to the next whatever the hands do (on the practised hand's steady play with
- * no trip at all, 201 of 597 half seconds read under the paused worth; build-back-w3p). Hands that come back and do not
- * play it, only wave the mouse, or play it on autopilot, get what the report reads; so does a player who is down: what
- * the match did while the keys were away is its own cost (verify-back-w3p-r1: a hand that waved the mouse and died on
- * every trip was paid the floor through each countdown).
+ * Back from time away, Overlock stays paused at what leaving it paid (AudienceState.paid) while the hands play it for
+ * the first WINDOW_SEC: its report reads active play with an input within PLAYING_SEC and lends them the reading they
+ * left (OverlockReport lent: back from a trip or a glance they were playing at, and they shoot, reload, duck or find
+ * someone, or have not yet had UP_BACK_SEC of the gang out to; not while they have still to touch it). Its perf is the
+ * kills of 8 s, which swing by a third from one second to the next whatever the hands do (on the practised hand's
+ * steady play with no trip at all, 201 of 597 half seconds read under the paused worth; build-back-w3p). Hands that
+ * come back and do not play it, only wave the mouse, or play it on autopilot, get what the report reads; so does a
+ * player who is down: what the match did while the keys were away is its own cost (verify-back-w3p-r1: a hand that
+ * waved the mouse and died on every trip was paid the floor through each countdown).
  */
 function backPaused(s: GameState): boolean {
   const r = s.overlock.last
@@ -469,7 +469,9 @@ function tripPaused(s: GameState, src: 'gacha' | 'overlock'): boolean {
   const at = s.gacha.handAt
   const left = s.audience.kept.leftAt
   const now = s.clock.sec
-  return at !== null && now - at < OVERLOCK.awaySec && left !== null && now - left >= GLANCE_SEC - 1e-9 && onTrip(s)
+  // Hands that go on dropping balls never left it (the scripted players spin while they type): no glance to wait out.
+  const glanced = left !== null && (now - left >= GLANCE_SEC - 1e-9 || at! >= left)
+  return at !== null && now - at < OVERLOCK.awaySec && glanced && onTrip(s)
 }
 
 /**
@@ -498,9 +500,9 @@ function backLent(s: GameState): boolean {
 }
 
 /**
- * Back from a trip, the hands drop balls again in the rhythm of the measure (backLent, a ball since they came back): the
- * machine is worth no less than the trip paid (AudienceState.paid) while they do, as Overlock is (backPaused). The kept
- * rate runs down with the machine's own time constant while they find the key, so a hand a second late came back
+ * Back from a trip, the hands drop balls again in the rhythm of the measure (backLent, a ball since they came back):
+ * the machine is worth no less than the trip paid (AudienceState.paid) while they do, as Overlock is (backPaused). The
+ * kept rate runs down with the machine's own time constant while they find the key, so a hand a second late came back
  * under it (verify-back-w3p-r1's drivers, the hands 1 s late: 0.88 against 0.89 on 40 seeds of 40). What it was worth
  * played goes on following the play meanwhile: frozen, a ball after every 18 s of typing kept a machine nobody spun
  * paid as a spun one (fix-back-w3p-r1, gacha term 18, touch 2: 18.1 against 6.6 on cf53a015).
