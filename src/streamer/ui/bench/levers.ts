@@ -781,6 +781,14 @@ export function wantingLine(w: Wanting): string {
   return w.regular === null ? short : `${short} ${fill(LEVER_TEXT.regular, { point: times(w.regular, 2) })}`
 }
 
+/**
+ * The first night's: what the lever to save for needs and what earns it, without the shortfall or, with Fast on, the
+ * cheaper point in Regular, which the next bench says (verify-lever-w3q-r1: broke with Fast on, the first night was five
+ * dense sentences at 1280x720, and the Fast sentence a second thing to do on a night that names one).
+ */
+export const nightWantingLine = (w: Wanting): string =>
+  fill(LEVER_TEXT.nightShort, { need: fmtMoney(w.need), earned: fmtMoney(w.earned) })
+
 /** "This desk needs $40,000 in hand so the money lasts the day: $12,000 short." */
 export const shortLine = (x: { need: number; have: number }): string =>
   fill(LEVER_TEXT.deskShort, { need: fmtMoney(x.need), missing: fmtMoney(Math.max(1, x.need - x.have)) })

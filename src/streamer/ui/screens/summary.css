@@ -383,9 +383,10 @@
   gap: 12px;
   margin: 0;
 }
+/* The one thing to do next, at the pace line's size (verify-lever-w3q-r1: at 12 px it read as small print at 1280x720). */
 .sm-sum-progress .pace.first small {
-  font-size: var(--t-12);
-  line-height: 1.35;
+  font-size: var(--t-14);
+  line-height: 1.4;
   color: var(--sm-text-2);
 }
 

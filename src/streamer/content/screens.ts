@@ -480,6 +480,8 @@ export const LEVER_TEXT = {
   // verify-lever-w3q-r1: the bench's own lever, four terminals, then $28,000 in the shop: the money ran out at 190 s and
   // the stream died, and nothing on the bench had said the desk now outran the money.
   deskShort: 'This desk needs {need} in hand so the money lasts the day: {missing} short.',
+  // The first night's, of the lever to save for: the bench's words, less the shortfall and Fast's cheaper point.
+  nightShort: 'It needs {need} in hand so the money lasts the day. Chat earns it: the last stream earned {earned}.',
   // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
   regular: 'Fast is on: in Regular a point costs {point}×, so the same money builds more.',
   // play3-holes: "Keep a prompt in every terminal" beside two terminals held two days on one Allow card. Not said while
