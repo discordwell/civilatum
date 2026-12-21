@@ -1543,8 +1543,12 @@ s, Builder + Builder: `.drafts/streamer/notes/verify-teach-w3g-r2/terms-ratio.ts
 second, 1.85× at 8, 2.0× at 16, always for 2.0× the money. One pair of hands types for both terminals, and the slower
 it types the less the second adds for its money; and near the first playable build a new project's boosted points are a
 fixed sum that a second terminal does not double (with prompts sent at once, the agents made 1.99× the points and the
-build banked 1.89×: `.drafts/streamer/notes/fix-teach-w3g-r2/terms-why.ts`). So the terminals line says "about twice",
-and a lever's line "a point costs about the same".
+build banked 1.89×: `.drafts/streamer/notes/fix-teach-w3g-r2/terms-why.ts`). Those were the scripted typists. For one
+pair of hands that also talks, spins and answers chat (the scripted person) a second terminal made about 1.7× the
+points on day 2 and a third and fourth far less, and every extra second typed cost the stream income (2026-12-21,
+`build-bench-w3o`). So the terminals line says the bench model's figure for one pair of hands (`ui/bench/hands.ts`:
+about 1.6× for a second terminal on a new run's Builder + Builder) and the prompts it adds, and the bench names no lever
+that adds typing.
 
 ### Where the numbers came from
 

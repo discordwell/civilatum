@@ -385,6 +385,20 @@
   padding: 0 4px;
   font-size: var(--t-11);
 }
+/* What waits on the player that the pace does not say (notes.ts): an Allow card, a missed guest, empty sleeves. */
+.bn-pace-note {
+  margin-top: 4px;
+  padding-left: 8px;
+  border-left: 2px solid var(--sm-wait);
+  color: var(--sm-text);
+  font-size: var(--t-12);
+  line-height: 1.4;
+}
+.bn-pace-note .sm-key {
+  height: 16px;
+  padding: 0 4px;
+  font-size: var(--t-11);
+}
 .bn-pace-short {
   margin-top: 4px;
   color: var(--sm-text-2);
@@ -1195,7 +1209,7 @@
   }
 }
 .bn-keys {
-  margin-top: auto;
+  margin: 0;
   display: flex;
   align-items: center;
   gap: 6px;

@@ -6,8 +6,9 @@
 import { WAY_BACK_TEXT as W } from '../../content/screens'
 import { criticalFans, isBroke } from '../../sim/systems/money'
 import type { GameState } from '../../sim/types'
-import { fmtInt } from '../format'
+import { fmtInt, fmtMoney } from '../format'
 import { keyCap } from '../KeyCap'
+import { guestComing } from './notes'
 
 const fill = (t: string, v: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
@@ -29,12 +30,12 @@ export interface WayBack {
  */
 const climbing = (fans: number): boolean => fans < criticalFans()
 
-const climbOf = (fans: number): string | null =>
-  climbing(fans) ? fill(W.climb, { fans: fmtInt(fans), critical: fmtInt(criticalFans()) }) : null
+const climbOf = (fans: number, bench: boolean): string | null =>
+  climbing(fans) ? fill(bench ? W.climbBench : W.climb, { fans: fmtInt(fans), critical: fmtInt(criticalFans()) }) : null
 
-const way = (lead: string, fans: number): WayBack => ({
+const way = (lead: string, fans: number, bench = false): WayBack => ({
   lead,
-  climb: climbOf(fans),
+  climb: climbOf(fans, bench),
   climbWhy: fill(W.climbWhy, { critical: fmtInt(criticalFans()) }),
   way: W.way,
   key: keyCap('overlock'),
@@ -60,6 +61,18 @@ export function nightBack(s: GameState): WayBack | null {
 }
 
 /**
+ * A broke till's lead: the money is gone, and what waits for chat to pay. On a guest's day, only that the guest's token
+ * credit pays for code once the invite is accepted (play3-holes: the bench said the money was gone while the guest's
+ * credit paid $10,000 of the day's tokens, and code on stream did twice as well in fans as Overlock).
+ */
+function brokeLead(s: GameState): string {
+  const g = guestComing(s)
+  if (!g) return W.broke
+  const when = g.when === 'golive' ? W.guestGoLive : W.guestInbox
+  return fill(W.brokeGuest, { guest: g.guest, when, credit: fmtMoney(g.credit) })
+}
+
+/**
  * The bench's way back, in one line where the pace and the levers are: after a dead stream, on a broke till, both when
  * both hold (verify-screens-w3i-r4: the floored bench, $0 after a dead stream, said only the dead stream's line), or
  * else on a channel under the critical audience, with how far the climb has come. Null on a channel doing fine.
@@ -72,9 +85,9 @@ export function benchBack(s: GameState): WayBack | null {
     const left = Math.round(y.openFans - y.closeFans)
     leads.push(left > 0 ? fill(W.dead, { fans: fmtInt(left) }) : W.deadNone)
   }
-  if (isBroke(s)) leads.push(W.broke)
+  if (isBroke(s)) leads.push(brokeLead(s))
   // A channel only under the critical audience: the climb's distance is the whole lead.
-  return leads.length || climbing(fans) ? way(leads.join(' '), fans) : null
+  return leads.length || climbing(fans) ? way(leads.join(' '), fans, true) : null
 }
 
 /** The whole line as text: "… Fans: 12,000 of 31,973. The way back: Overlock is free. Alt 3 puts it on stream." */
