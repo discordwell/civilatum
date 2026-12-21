@@ -138,7 +138,8 @@ export const LAYOUT_TEXT = {
 export const IDLE_GACHA_TEXT = {
   ball: 'Gacha Gamblor needs {bet} a ball and you have {have}: on stream it would sit idle.',
   auto: 'Auto-Spin stops under {need} and you have {have}: Gacha Gamblor sits idle unless you drop the balls by hand.',
-  overlock: 'Overlock is free: Alt+3 puts it on stream.',
+  // The key as this machine's cap reads it (ui/KeyCap: ⌥3 on a Mac): "Alt+3" was wrong on a Mac.
+  overlock: 'Overlock is free: {key} puts it on stream.',
 } as const
 
 // ---------- the run's goal (ui/bench/Panels.tsx RunGoal): day 1's bench, before the first Go live ----------
@@ -408,6 +409,7 @@ export const LEVER_TEXT = {
   // verify-teach-w3g-r1: on a cap of 4 with a 3-agent stage, one terminal promised twice the points the cap ran.
   termsOneCapped: 'One job at a time. A second adds about {add}%: the worker cap of {cap} agents runs about {x} of these jobs at once.',
   termsCapped: '{n} terminals, and the worker cap of {cap} agents runs about {x} of their jobs at once: a {nth} adds about {add}%.',
+  termsFull: '{n} terminals, and the worker cap of {cap} agents runs about {x} of their jobs at once: a {nth} adds nothing.',
   cap: 'agents at once, all terminals together. A job that needs more waits; more agents, more money a second.',
   cards: {
     builder: '{sec} s at {points} pt/s and {money}/s',
@@ -497,6 +499,8 @@ export const WAY_BACK_TEXT = {
   // bench went silent, and nothing said how far). The critical audience is money criticalFans(), read from the sim.
   // No "back": the floored bench said "2,000 of 31,973 fans back" with none come back (verify-desk-w3k-r1).
   climb: 'Fans: {fans} of {critical}.',
+  // The bench has room to say what the number is (desk's nit: "Fans: 2,000 of 31,973." said so only on hover).
+  climbBench: 'Fans: {fans} of the {critical} a stream needs to pay for code.',
   climbWhy: 'At {critical} fans a stream pays for code again: the critical audience.', // the climb's title
   came: '{fans} fans came back today.', // the night of a climbing day: the day's close less its open
   cameNone: 'No fans came back today.',

@@ -45,6 +45,9 @@ const KEY = altCap(3)
 const climb = (fans: number): string => `Fans: ${fmtInt(fans)} of ${fmtInt(criticalFans())}. `
 /** The climb when the channel is under the critical audience, else nothing. */
 const climbIf = (fans: number): string => (fans < criticalFans() ? climb(fans) : '')
+/** The bench's climb, which says what the critical audience is. */
+const climbBench = (fans: number): string => `Fans: ${fmtInt(fans)} of the ${fmtInt(criticalFans())} a stream needs to pay for code. `
+const climbBenchIf = (fans: number): string => (fans < criticalFans() ? climbBench(fans) : '')
 
 describe('a dead stream\'s night', () => {
   it('says chat left and when, the fans that left today, that nothing else was lost, and Overlock with its key', () => {
@@ -81,7 +84,7 @@ describe('a dead stream\'s night', () => {
     const left = Math.round(y.openFans - y.closeFans)
     dispatch(s, { type: 'clock/nextDay' })
     expect(wayBackLine(benchBack(s)!)).toBe(
-      `${fmtInt(left)} fans left with chat yesterday, and nothing else. ${climbIf(s.audience.fans)}` +
+      `${fmtInt(left)} fans left with chat yesterday, and nothing else. ${climbBenchIf(s.audience.fans)}` +
         `The way back: Overlock is free. ${KEY} puts it on stream.`,
     )
     const bench = renderToStaticMarkup(<PacePanel s={s} />)
@@ -106,7 +109,7 @@ describe('the way back on a bench that needs it', () => {
     const s = bench()
     s.money.balance = 0
     expect(wayBackLine(benchBack(s)!)).toBe(
-      `The money is gone: tokens and balls wait for chat to pay. ${climbIf(s.audience.fans)}` +
+      `The money is gone: tokens and balls wait for chat to pay. ${climbBenchIf(s.audience.fans)}` +
         `The way back: Overlock is free. ${KEY} puts it on stream.`,
     )
     expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain('The money is gone')
@@ -122,7 +125,7 @@ describe('the way back on a bench that needs it', () => {
     s.money.balance = 0
     expect(wayBackLine(benchBack(s)!)).toBe(
       `${fmtInt(left)} fans left with chat yesterday, and nothing else. The money is gone: tokens and balls wait for ` +
-        `chat to pay. ${climbIf(s.audience.fans)}The way back: Overlock is free. ${KEY} puts it on stream.`,
+        `chat to pay. ${climbBenchIf(s.audience.fans)}The way back: Overlock is free. ${KEY} puts it on stream.`,
     )
     const bench = renderToStaticMarkup(<PacePanel s={s} />)
     expect(bench.match(/data-way-back/g)).toHaveLength(1)
@@ -131,7 +134,7 @@ describe('the way back on a bench that needs it', () => {
   it('a channel under the critical audience is told how far the climb has come, and the way back', () => {
     const s = bench()
     s.audience.fans = 12_345
-    expect(wayBackLine(benchBack(s)!)).toBe(`${climb(12_345)}The way back: Overlock is free. ${KEY} puts it on stream.`)
+    expect(wayBackLine(benchBack(s)!)).toBe(`${climbBench(12_345)}The way back: Overlock is free. ${KEY} puts it on stream.`)
   })
 
   // play3: the bench named the way back only under half the first fans (20,000) and went silent from there to the
@@ -141,8 +144,8 @@ describe('the way back on a bench that needs it', () => {
     const critical = criticalFans()
     for (const fans of [20_001, 25_000, Math.floor(critical) - 1]) {
       s.audience.fans = fans
-      expect(wayBackLine(benchBack(s)!)).toBe(`${climb(fans)}The way back: Overlock is free. ${KEY} puts it on stream.`)
-      expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain(climb(fans).trim())
+      expect(wayBackLine(benchBack(s)!)).toBe(`${climbBench(fans)}The way back: Overlock is free. ${KEY} puts it on stream.`)
+      expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain(climbBench(fans).trim())
     }
     s.audience.fans = Math.ceil(critical) + 1
     expect(benchBack(s)).toBeNull()
@@ -154,7 +157,7 @@ describe('the way back on a bench that needs it', () => {
     s.audience.fans = 2_000
     s.money.balance = 0
     const line = wayBackLine(benchBack(s)!)
-    expect(line).toContain(`Fans: 2,000 of ${fmtInt(criticalFans())}.`)
+    expect(line).toContain(`Fans: 2,000 of the ${fmtInt(criticalFans())} a stream needs to pay for code.`)
     expect(line).not.toMatch(/fans back/)
   })
 })

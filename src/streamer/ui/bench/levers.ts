@@ -25,6 +25,7 @@ import { earnedOf } from '../../sim/systems/money'
 import { owns, tokenPrice, workerCap } from '../../sim/systems/upgrades'
 import type { Action, GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
+import { keyCap } from '../KeyCap'
 import { agentsRate, capped, jobsTheCapRuns, measure, paceRatio, pointsPerSec, setupOf, streamShare, typingOf } from './hands'
 import type { Setup } from './hands'
 import { dayAt, forecast, wordOf } from './pace'
@@ -62,6 +63,7 @@ export function termsLine(s: GameState): string {
   const next = { ...x, terms: n + 1 }
   const more = paceRatio(next, x)
   const v = { n, cap: x.cap, more: times(more), add: pct(more - 1), x: times(jobsTheCapRuns(x)), nth: ORDINAL[n] ?? 'another' }
+  if (capped(next) && more < 1.005) return fill(LEVER_TEXT.termsFull, v)
   if (capped(next)) return fill(n === 1 ? LEVER_TEXT.termsOneCapped : LEVER_TEXT.termsCapped, v)
   return fill(n === 1 ? LEVER_TEXT.termsOne : LEVER_TEXT.terms, v)
 }
@@ -511,9 +513,10 @@ export function idleGachaLines(s: GameState): string[] | null {
   const have = s.money.balance
   const g = s.gacha
   const T = IDLE_GACHA_TEXT
-  if (have < g.bet) return [fill(T.ball, { bet: fmtMoney(g.bet), have: fmtMoney(have) }), T.overlock]
+  const overlock = fill(T.overlock, { key: keyCap('overlock') })
+  if (have < g.bet) return [fill(T.ball, { bet: fmtMoney(g.bet), have: fmtMoney(have) }), overlock]
   const need = autoSpinNeeds(s)
   if (g.auto && owns(s, 'autoSpin') && have < need)
-    return [fill(T.auto, { need: fmtMoney(need), have: fmtMoney(have) }), T.overlock]
+    return [fill(T.auto, { need: fmtMoney(need), have: fmtMoney(have) }), overlock]
   return null
 }

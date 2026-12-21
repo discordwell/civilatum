@@ -30,12 +30,12 @@ export interface WayBack {
  */
 const climbing = (fans: number): boolean => fans < criticalFans()
 
-const climbOf = (fans: number): string | null =>
-  climbing(fans) ? fill(W.climb, { fans: fmtInt(fans), critical: fmtInt(criticalFans()) }) : null
+const climbOf = (fans: number, bench: boolean): string | null =>
+  climbing(fans) ? fill(bench ? W.climbBench : W.climb, { fans: fmtInt(fans), critical: fmtInt(criticalFans()) }) : null
 
-const way = (lead: string, fans: number): WayBack => ({
+const way = (lead: string, fans: number, bench = false): WayBack => ({
   lead,
-  climb: climbOf(fans),
+  climb: climbOf(fans, bench),
   climbWhy: fill(W.climbWhy, { critical: fmtInt(criticalFans()) }),
   way: W.way,
   key: keyCap('overlock'),
@@ -87,7 +87,7 @@ export function benchBack(s: GameState): WayBack | null {
   }
   if (isBroke(s)) leads.push(brokeLead(s))
   // A channel only under the critical audience: the climb's distance is the whole lead.
-  return leads.length || climbing(fans) ? way(leads.join(' '), fans) : null
+  return leads.length || climbing(fans) ? way(leads.join(' '), fans, true) : null
 }
 
 /** The whole line as text: "… Fans: 12,000 of 31,973. The way back: Overlock is free. Alt 3 puts it on stream." */
