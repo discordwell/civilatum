@@ -1,0 +1,234 @@
+/* The Streamr.tv login (Login.tsx): a made-up streaming site, dark with a violet accent, its nav dimmed behind one
+   card. Drawn on the 1440x900 Stage like every screen, so it reads at any window the desk reads at. */
+.lg-root {
+  --lg-violet: #8f5bff;
+  --lg-violet-2: #7a45f0;
+  --lg-bg: #0e0e11;
+  --lg-card: #1a1a1f;
+  --lg-field: #0e0e11;
+  --lg-line: #3d3d45;
+  --lg-text: #efeff1;
+  --lg-text-2: #adadb8;
+  --lg-bad: #ff8f8f;
+  z-index: 3000;
+  background: var(--lg-bg);
+  color: var(--lg-text);
+  font-family: var(--sm-font);
+  overflow: hidden;
+}
+
+.lg-site {
+  position: absolute;
+  inset: 0;
+}
+.lg-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 56px;
+  padding: 0 18px;
+  background: #18181c;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.lg-mark {
+  flex: none;
+  color: var(--lg-violet);
+}
+.lg-wordmark {
+  font-size: 22px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.02em;
+}
+.lg-wordmark em {
+  color: var(--lg-violet);
+}
+.lg-nav-link {
+  color: var(--lg-text);
+  font-size: 17px;
+  font-weight: 650;
+}
+.lg-nav-search {
+  margin-left: auto;
+  margin-right: auto;
+  width: 380px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: #2a2a30;
+  color: var(--lg-text-2);
+  font-size: 15px;
+}
+.lg-nav-btn {
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: #2f2f35;
+  font-size: 14px;
+  font-weight: 650;
+}
+.lg-nav-btn.strong {
+  background: var(--lg-violet);
+}
+.lg-page {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  padding: 30px 40px;
+}
+.lg-tile {
+  height: 200px;
+  border-radius: 6px;
+  background: linear-gradient(160deg, #24242b, #17171b);
+}
+.lg-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.66);
+}
+
+.lg-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 440px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  padding: 30px 32px 26px;
+  border-radius: 8px;
+  background: var(--lg-card);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.7);
+}
+.lg-brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.lg-card h1 {
+  margin: 0 0 16px;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.lg-tabs {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--lg-line);
+}
+.lg-tab {
+  padding: 0 0 8px;
+  color: var(--lg-text-2);
+  font-size: 15px;
+  font-weight: 650;
+  cursor: default;
+}
+.lg-tab.on {
+  color: var(--lg-violet);
+  box-shadow: inset 0 -2px 0 var(--lg-violet);
+}
+.lg-label {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.lg-label.dim {
+  color: var(--lg-text-2);
+}
+.lg-input {
+  height: 40px;
+  padding: 0 12px;
+  border: 2px solid var(--lg-line);
+  border-radius: 6px;
+  outline: none;
+  background: var(--lg-field);
+  color: var(--lg-text);
+  font: 600 17px var(--sm-font);
+}
+.lg-input::placeholder {
+  color: #74747f;
+}
+.lg-input:focus {
+  border-color: var(--lg-violet);
+}
+.lg-input.bad,
+.lg-input.bad:focus {
+  border-color: var(--lg-bad);
+}
+.lg-input.shake {
+  animation: lg-shake 0.32s;
+}
+@keyframes lg-shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+.lg-why {
+  min-height: 20px;
+  margin: 4px 0 8px;
+  color: var(--lg-bad);
+  font-size: 14px;
+  font-weight: 600;
+}
+.lg-password {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  border: 2px dashed var(--lg-line);
+  border-radius: 6px;
+  color: var(--lg-text-2);
+  user-select: none;
+}
+.lg-password .dots {
+  letter-spacing: 0.12em;
+  font-size: 17px;
+}
+.lg-password .note {
+  font-size: 13px;
+}
+.lg-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 42px;
+  margin-top: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--lg-violet);
+  color: #fff;
+  font: 750 17px var(--sm-font);
+  cursor: pointer;
+}
+.lg-submit:hover {
+  background: var(--lg-violet-2);
+}
+.lg-submit kbd {
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.22);
+  font: 650 13px var(--sm-font);
+}
+.lg-hint {
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--lg-text-2);
+  font-size: 13px;
+}
+.lg-privacy {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--lg-line);
+  color: var(--lg-text-2);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}

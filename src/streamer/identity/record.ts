@@ -150,14 +150,14 @@ function askOnce(name: string): void {
 }
 
 /** One POST to the game's server for `name`'s nicknames, checked here again; [] for any failure at all. */
-export async function askServer(name: string, fetchFn: typeof fetch = globalThis.fetch): Promise<string[]> {
+export async function askServer(name: string, fetchFn: typeof fetch = globalThis.fetch, ms = ASK_MS): Promise<string[]> {
   try {
     const at = new URL(NICKNAMES_PATH, typeof location === 'undefined' ? 'http://localhost/' : location.href)
     const res = await fetchFn(at, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ name }),
-      signal: AbortSignal.timeout(ASK_MS),
+      signal: AbortSignal.timeout(ms),
     })
     if (!res.ok) return []
     const body = (await res.json()) as { nicknames?: unknown } | null
