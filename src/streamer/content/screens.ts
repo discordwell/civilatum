@@ -448,7 +448,11 @@ export const LEVER_TEXT = {
   regular: 'Fast is on: in Regular a point costs {point}×, so the same money builds more.',
   // play3-holes: "Keep a prompt in every terminal" beside two terminals held two days on one Allow card.
   maxed: 'No lever left brings it sooner.',
-  needs: 'Day {day} needs about {need}% of the build a stream day; this pace makes {pace}%.',
+  // As a multiple of the pace, not two shares of the build (verify-bench-w3o-r1: "Day 36 needs about 3% ...; this pace
+  // makes 2%" for 2.7555% against 2.7532%, and the pace counts agents' work where "Yesterday: 0% to 4%" beside it counts
+  // build points: a new project's boost and a guest's visit make the two differ).
+  needs: 'Day {day} needs about {x}× this pace.',
+  needsClose: 'Day {day} needs a little more than this pace.',
   lever: '{says}: about day {day}, {sooner}, {why}.',
   soonerOne: '1 day sooner',
   soonerMany: '{n} days sooner',

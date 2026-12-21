@@ -20,6 +20,7 @@ import {
   leverLine,
   levers,
   needOf,
+  needsLine,
   setupOf,
   speedLine,
   termsLine,
@@ -298,8 +299,16 @@ describe('the lever to pull', () => {
     expect(tip.needs!.share).toBeGreaterThan(tip.needs!.pace)
     const panel = renderToStaticMarkup(<PacePanel s={s} />)
     expect(panel).toContain('No lever left brings it sooner.')
-    expect(panel).toMatch(/Day \d+ needs about \d+% of the build a stream day; this pace makes \d+%\./)
+    expect(panel).toMatch(/Day \d+ needs (about \d+(\.\d)?× this pace|a little more than this pace)\./)
     expect(panel).not.toContain('Keep a prompt')
+  })
+
+  // verify-bench-w3o-r1 (person 4601's day 2): "Day 36 needs about 3% ...; this pace makes 2%" for 2.7555% against
+  // 2.7532%, rounded up against down; and its pace counted agents' work beside a "Yesterday" in build points.
+  it('says what a day sooner needs as a multiple of this pace, with no gap made by rounding', () => {
+    expect(needsLine({ day: 36, share: 0.027555, pace: 0.027532 })).toBe('Day 36 needs a little more than this pace.')
+    expect(needsLine({ day: 9, share: 0.14, pace: 0.11 })).toBe('Day 9 needs about 1.3× this pace.')
+    expect(needsLine({ day: 9, share: 0.22, pace: 0.11 })).toBe('Day 9 needs about 2× this pace.')
   })
 
   // land-day1-w3h: since money binds, most careful players can afford no lever on day 2's bench, and the bench said

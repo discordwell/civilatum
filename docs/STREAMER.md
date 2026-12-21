@@ -494,7 +494,7 @@ after a dead stream) is offered no lever. Its button pulls what it can and opens
 the parts are bought, the next line names the recipe, and its button fills it. If nothing you can afford brings the day
 sooner under a Late forecast, the panel names the one that keeps the stream and needs the least money, what it needs, how much is missing,
 and what the last stream earned, and with Fast on the cheaper point; otherwise, or when no lever is left at all, it says
-what one day sooner needs ("Day 9 needs about 14% of the build a stream day; this pace makes 11%."). For the person and
+what one day sooner needs, against this pace ("Day 9 needs about 1.3× this pace.", or "a little more than this pace"). For the person and
 the person with a microphone the lever named, taken alone, made more points over the next three days on every bench
 tested, and more points with no less income on at least three benches in four (`ui/bench/levers.taken.test.ts`). A
 change made on the bench shows as "With today's changes: about day N", measured against the desk the day's bench opened

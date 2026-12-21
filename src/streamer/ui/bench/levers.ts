@@ -500,9 +500,11 @@ const soonerText = (n: number): string => fill(n === 1 ? LEVER_TEXT.soonerOne : 
 export const leverLine = (l: Lever): string =>
   fill(LEVER_TEXT.lever, { says: l.says, day: l.day ?? '', sooner: soonerText(Math.max(1, l.sooner)), why: l.why })
 
-/** What a day sooner needs: "Day 9 needs about 14% of the build a stream day; this pace makes 11%." */
-export const needsLine = (n: Needs): string =>
-  fill(LEVER_TEXT.needs, { day: n.day, need: Math.ceil(100 * n.share), pace: Math.floor(100 * n.pace) })
+/** What a day sooner needs, against this pace: "Day 9 needs about 1.3× this pace.", or "a little more" under 1.05×. */
+export function needsLine(n: Needs): string {
+  const x = times(n.share / Math.max(n.pace, 1e-12))
+  return fill(+x <= 1 ? LEVER_TEXT.needsClose : LEVER_TEXT.needs, { day: n.day, x })
+}
 
 /** "With today's changes: about day 16.", and when later, the gauge that made it so. */
 export function todayLine(t: { day: number | null; later?: 'speed' | 'hands' | null }): string {
