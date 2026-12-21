@@ -334,16 +334,20 @@ so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the shop: Claude drops b
 your own hand, and it stops when money runs low. A toggles it.
 
 **Overlock.** A rooftop gallery shooter, and free. The mouse aims and the left button fires. Hold Space, S or Shift to
-duck behind the wall. R reloads. It keeps running when it loses focus. Left for a short trip of the hands (a prompt
-typed, an ask, a mail) it reads as paused, for 20 s at most; left longer, or for no trip, it reads idle. What chat sees of
-your play is measured on the seconds the keys were on the match: back from a trip and playing it again, you come back
-to the reading you left, and it moves only with what you do then (a trip's first second counts as a second on the
-match with nothing pressed). Come back and touch nothing, and it reads the match's every second, idle.
+duck behind the wall. R reloads. It keeps running when it loses focus. Keys off it for under a second are a glance: the
+match reads as if you sat at it touching nothing. Left longer for a short trip of the hands (a prompt typed, an ask, a
+mail) it reads as paused, for 20 s at most; left longer than that, or for no trip, it reads idle. What chat sees of
+your play is measured on the seconds the keys were on the match: back from a trip, the match waits up to 2 s of its
+play for your first touch (worth nothing yet, never idle), and while you shoot, reload, duck or put the crosshair on
+someone you come back to the reading you left, never worth less than the trip paid, and it moves only with what you
+do then. Come back and touch nothing, or only wave the mouse for a second of the gang out of cover, and it reads the
+match's every second, as before. A death in the trip is the match's doing: while down you are read on the match.
 (user, 2026-12-14) "if you're just sitting around in Overlock or if you're just playing on autopilot, people are just
 going to be so annoyed." Frozen aim, spraying and never shooting all read as autopilot; never shooting is not read while you are
 down, on the round's card or counting in, when no shot can be fired. Idle is a hand off the game for six seconds:
 aiming, shooting, holding cover and calling out with T are all play, and the wait to respawn counts for nothing either
-way. Gacha Gamblor's drop rate keeps through a trip the same way, once you drop balls again at the rate it read.
+way. Gacha Gamblor's drop rate keeps through a trip the same way: it waits 2 s for your first ball, and keeps while you
+drop balls at the rate it read, never worth less than the trip paid.
 
 **Chat.** The stream title is pinned at the top and the feed scrolls under it. Below the feed is the tray of what waits
 on you:

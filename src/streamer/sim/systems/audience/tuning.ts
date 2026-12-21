@@ -104,8 +104,6 @@ export const AUDIENCE = {
   pausedShare: 0.8,
   /** What a game was worth played follows its worth with this lag, for its pause (index.ts notePlay). */
   playedTau: 10,
-  /** The hands play Overlock while its report found an input this recently (index.ts backPaused). */
-  playingSec: 2,
   /**
    * A prompt key this recent, or the hands off Overlock this recently, means the keys in a terminal are on a trip, not
    * sitting there (index.ts onTrip). 6 s holds a person's pauses inside a prompt (verify-busy-w3l-r1: 1.5 s reading it

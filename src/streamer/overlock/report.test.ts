@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { DT, IDLE_SEC, step } from './engine'
 import type { OverlockState } from './engine'
-import { JUDGE_UP_SEC, makeReport, reportNow } from './report'
+import { GLANCE_SEC, JUDGE_UP_SEC, LULL_SEC, REACT_SEC, makeReport, reportNow, windowOf } from './report'
 import type { OverlockReport } from './report'
 import { overlockHands, playOverlock } from '../sim/systems/overlock/play'
 import type { HandsAt } from '../sim/systems/overlock/play'
@@ -32,31 +32,104 @@ describe("Overlock's report after the keys come back", () => {
     }
   })
 
-  it('reports the moment the keys move and the moment the hands first play the match again', () => {
+  it('reports the moment the keys move, the moment a glance becomes a trip, and the hands\' first input back', () => {
     const h = overlockHands('practised', 2)
     playOverlock(h, 30)
     const left = reportsOf(playOverlock(h, 0.05, 'away'))
-    expect(left.map((r) => r.focused)).toEqual([false])
+    expect(left.map((r) => [r.focused, r.trip])).toEqual([[false, false]])
+    // A glance is read as the match with nothing pressed; a trip begins at GLANCE_SEC, between the reports due.
+    const tripped = reportsOf(playOverlock(h, GLANCE_SEC, 'away')).find((r) => r.trip)!
+    expect(tripped.status).toEqual({ kind: 'idle', why: 'unfocused' })
+    expect(Math.abs(tripped.at - tripped.awayAt! - GLANCE_SEC)).toBeLessThan(0.05)
     playOverlock(h, 10, 'away')
     const back = reportsOf(playOverlock(h, 2))
     expect(back[0]!.focused).toBe(true)
-    expect(back[0]!.lent).toBe(false)
+    // The moment back reads what the hands left (verify-back-w3p-r1: it read the trip, idle, and chat said AFK).
+    expect(back[0]!.lent).toBe(true)
     // The first input back is reported at once, between the reports due once a second.
     const first = back.find((r) => r.playedBack)!
     expect(Math.abs(first.at - Math.round(first.at))).toBeGreaterThan(0.02)
   })
 
-  // A hand that comes back and presses nothing is measured on the match's every second: the trip was no play.
-  it('measures a hand that comes back and plays nothing on every second of the match, idle', () => {
+  // Regression (verify-back-w3p-r1, defect 1 and 3): the report made the moment the keys came back judged the trip's
+  // stillness, so a hand that took a moment to find the mouse read idle (-0.50) and chat said "he's AFK" (seed 4903:
+  // 37.5 -> 32.2 in a second). Now it reads what the hands left for REACT_SEC, and the match's every second after.
+  it('reads a hand that comes back and plays nothing as what it left for REACT_SEC, then on every second, idle', () => {
     for (let seed = 1; seed <= 4; seed++) {
       const reports = match(seed, [['play', 30], ['away', 12], ['still', 3]])
       const back = reports.filter((r) => r.at === 'still').map((r) => r.report)
-      expect(back.length, `seed ${seed}`).toBeGreaterThan(0)
-      for (const r of back) {
+      const wait = back.filter((r) => r.at - r.returnAt < REACT_SEC - 0.05 && r.phase === 'play')
+      const after = back.filter((r) => r.at - r.returnAt > REACT_SEC + 0.05 && r.phase === 'play')
+      expect(wait.length + after.length, `seed ${seed}`).toBeGreaterThan(1)
+      for (const r of wait) {
+        expect(r.lent, `seed ${seed} at ${(r.at - r.returnAt).toFixed(2)} s back`).toBe(true)
+        expect(r.status.kind, `seed ${seed} at ${(r.at - r.returnAt).toFixed(2)} s back`).not.toBe('idle')
+      }
+      for (const r of after) {
         expect(r.lent, `seed ${seed}`).toBe(false)
         expect(r.status, `seed ${seed}`).toEqual({ kind: 'idle', why: 'no-input' })
       }
     }
+  })
+
+  it('reads a hand a second late to the mouse as what it left, never idle, and lends it the window once it plays', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const reports = match(seed, [['play', 40], ['away', 12], ['still', 1], ['play', 3]])
+      const back = reports.filter((r) => r.at !== 'away').map((r) => r.report)
+      expect(back.length, `seed ${seed}`).toBeGreaterThan(2)
+      for (const r of back) expect(r.status.kind, `seed ${seed} at ${(r.at - r.returnAt).toFixed(2)} s back`).not.toBe('idle')
+      expect(back.some((r) => r.playedBack && r.lent), `seed ${seed}`).toBe(true)
+    }
+  })
+
+  // A glance is a second on the match with nothing pressed: flicking away and back reads as sitting still did.
+  // Regression (verify-back-w3p-r1, item 3): reported the moment the keys left, every half second in chat was a trip.
+  it('reads a glance away as the same seconds spent still on the match', () => {
+    for (let seed = 1; seed <= 4; seed++) {
+      const flick = match(seed, [['play', 30], ['away', 0.5], ['still', 0.5], ['away', 0.5], ['still', 2.5]])
+      const still = match(seed, [['play', 30], ['still', 4]])
+      const due = (rs: typeof flick) => new Map(rs.filter((r) => Math.abs(r.report.at - Math.round(r.report.at)) < 0.02).map((r) => [Math.round(r.report.at), r.report]))
+      const [a, b] = [due(flick), due(still)]
+      for (const t of [31, 32, 33]) {
+        expect(a.get(t)!.status, `seed ${seed} at ${t}`).toEqual(b.get(t)!.status)
+        expect(a.get(t)!.window.kills, `seed ${seed} at ${t}`).toBe(b.get(t)!.window.kills)
+        expect(a.get(t)!.window.enemyUpSec, `seed ${seed} at ${t}`).toBeCloseTo(b.get(t)!.window.enemyUpSec, 6)
+      }
+      expect(flick.some((r) => r.report.trip || r.report.status.kind === 'idle'), `seed ${seed}`).toBe(false)
+    }
+  })
+
+  // Regression (verify-back-w3p-r1, item 3): a hand that had been shooting got JUDGE_UP_SEC of the gang out for waving
+  // the mouse after a typed prompt, paid as play (+4 to +7 interest over cf53a015). A wave is no move: the lend ends
+  // after UP_BACK_SEC of the gang out, and the reading is the match's every second, as cf53a015 read it.
+  it('lends a hand that only waves the mouse after a trip no more than UP_BACK_SEC of the gang out', () => {
+    let lapsed = 0
+    for (let seed = 1; seed <= 8; seed++) {
+      const h = overlockHands('practised', seed)
+      playOverlock(h, 40)
+      playOverlock(h, 12, 'away')
+      const out: OverlockReport[] = []
+      const m = h.match
+      for (h.acc += 6; h.acc >= DT - 1e-9; h.acc -= DT) {
+        step(m, { aim: { x: m.player.aim.x + (Math.round(m.t / DT) % 2 ? 9 : -9), y: m.player.aim.y }, fire: false, cover: false, reload: false })
+        const due = m.t >= h.nextReportAt
+        if (!due && !reportNow(m, h.prev, true)) continue
+        h.prev = makeReport(m, h.prev, true)
+        if (due) h.nextReportAt += 1
+        out.push(h.prev)
+      }
+      for (const r of out.filter((x) => x.lent && x.playedBack && !x.held)) {
+        expect(r.actedBack, `seed ${seed}`).toBe(false)
+        expect(r.at - Math.max(r.playedAt!, r.freeAt), `seed ${seed}`).toBeLessThan(LULL_SEC)
+      }
+      const off = out.findIndex((r) => r.playedBack && !r.lent && r.phase === 'play')
+      if (off < 0) continue
+      lapsed++
+      // Once lapsed, a wave never lends it again, and the match reads it as cf53a015 did: not shooting.
+      expect(out.slice(off).some((r) => r.lent), `seed ${seed}`).toBe(false)
+      expect(out.slice(off).some((r) => r.status.kind === 'autopilot'), `seed ${seed}`).toBe(true)
+    }
+    expect(lapsed).toBeGreaterThanOrEqual(6)
   })
 
   // A trip's first second counts as seconds on the match with nothing pressed, so a hand that steps off the match for a
@@ -81,13 +154,14 @@ describe("Overlock's report after the keys come back", () => {
   })
 })
 
-/** Steps `m` with the hands out of cover waving the crosshair and never firing, reporting each second. */
-function wave(m: OverlockState, prev: OverlockReport | null, sec: number, out: OverlockReport[]): OverlockReport | null {
+/** Steps `m` with the hands out of cover waving the crosshair and never firing, reporting each second (and `now`). */
+function wave(m: OverlockState, prev: OverlockReport | null, sec: number, out: OverlockReport[], now = false): OverlockReport | null {
   let next = Math.ceil(m.t + 1e-9)
   for (let i = 0; i < Math.round(sec / DT); i++) {
     step(m, { aim: { x: m.player.aim.x + (i % 2 ? 9 : -9), y: m.player.aim.y }, fire: false, cover: false, reload: false })
-    if (m.t < next) continue
-    next += 1
+    const due = m.t >= next
+    if (!due && !(now && reportNow(m, prev, true))) continue
+    if (due) next += 1
     prev = makeReport(m, prev, true)
     out.push(prev)
   }
@@ -111,6 +185,48 @@ describe("Overlock's report while the match holds the player", () => {
       }
     }
     expect(down).toBeGreaterThan(5)
+  })
+
+  // Nit (verify-back-w3p-r1): no report was made at a death, so the audience read a report made alive for up to a
+  // second while down (7 to 16 ticks per 40 seeds read autopilot then; seed 4920's low).
+  it('reports the moment a player read on autopilot goes down', () => {
+    let deaths = 0
+    for (let seed = 1; seed <= 6; seed++) {
+      const h = overlockHands('practised', seed)
+      playOverlock(h, 15)
+      const reports: OverlockReport[] = []
+      wave(h.match, h.prev, 40, reports, true)
+      for (let i = 1; i < reports.length; i++) {
+        const [a, b] = [reports[i - 1]!, reports[i]!]
+        if (a.phase !== 'down' && b.phase === 'down' && a.status.kind === 'autopilot') {
+          deaths++
+          expect(b.span, `seed ${seed}: reported at the death, not up to a second later`).toBeLessThan(1 - 1e-6)
+          expect(b.status.kind, `seed ${seed}`).not.toBe('autopilot')
+        }
+      }
+    }
+    expect(deaths).toBeGreaterThan(2)
+  })
+
+  // Regression (verify-back-w3p-r1, defect 3): hands back from a trip that wait out the countdown of a death in it kept
+  // the trip's stillness and read idle (-0.50) for the whole countdown (68 to 255 ticks per 40 seeds; seed 4915: 30.7
+  // -> 27.1). Down is the match's doing: never idle for it, and read on the match's every second.
+  it('never reads a player down at the return idle, and reads the death on the match', () => {
+    let down = 0
+    for (let seed = 1; seed <= 40 && down < 4; seed++) {
+      const h = overlockHands('practised', seed)
+      playOverlock(h, 40)
+      playOverlock(h, 12, 'away')
+      if (h.match.phase !== 'down') continue
+      down++
+      const back = reportsOf(playOverlock(h, 2, 'still')).filter((r) => r.phase === 'down')
+      expect(back.length, `seed ${seed}`).toBeGreaterThan(0)
+      for (const r of back) {
+        expect(r.status.kind, `seed ${seed}`).toBe('active')
+        expect(r.window.kills, `seed ${seed}: the match's every second, the trip's in it`).toBe(windowOf(h.match).kills)
+      }
+    }
+    expect(down).toBeGreaterThanOrEqual(2)
   })
 
   it('still reads a hand that does nothing as idle, down or not', () => {

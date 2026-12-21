@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createOverlock, step } from './engine'
 import { createBot } from './bot'
 import type { BotKind } from './bot'
-import { FULL_MARKS_KPM, IDLE_SEC, WINDOW_SEC, killsAMinute, makeReport, perfOf } from './report'
+import { FULL_MARKS_KPM, GLANCE_SEC, IDLE_SEC, WINDOW_SEC, killsAMinute, makeReport, perfOf } from './report'
 import { roundHitRate, roundPlayedSec } from './report'
 import type { OverlockReport } from './report'
 
@@ -76,12 +76,16 @@ describe('Overlock', () => {
     expect(judged(reports).every((r) => r.status.kind === 'active')).toBe(true)
   })
 
-  it('an unfocused game reads as idle, whatever happens in it', () => {
+  // Its first GLANCE_SEC a glance, the match read as if the keys were on it (report.ts; verify-back-w3p-r1).
+  it('an unfocused game reads as idle once the keys have been off it a glance, whatever happens in it', () => {
     const s = createOverlock({ seed: 5 })
     const bot = createBot('skilled', 5)
     while (s.t < 12) step(s, bot.input(s))
     expect(makeReport(s, null, true).status.kind).toBe('active')
-    expect(makeReport(s, null, false).status).toEqual({ kind: 'idle', why: 'unfocused' })
+    const left = makeReport(s, null, false)
+    expect(left.status.kind).toBe('active')
+    while (s.t < 12 + GLANCE_SEC + 0.1) step(s, bot.input(s))
+    expect(makeReport(s, left, false).status).toEqual({ kind: 'idle', why: 'unfocused' })
   })
 
   it('runs a 90 second round to its end with every number sane, and a new round on a click', () => {

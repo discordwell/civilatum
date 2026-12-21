@@ -9,7 +9,7 @@ import type { Source } from '../desk/types'
 import { faceStats, holdFace, talkShare } from '../senses'
 import { AUDIENCE } from './tuning'
 import { RATE_TAU_SEC } from '../../../gacha/engine'
-import { GLANCE_SEC, WINDOW_SEC } from '../../../overlock/report'
+import { GLANCE_SEC, PLAYING_SEC, REACT_SEC, WINDOW_SEC } from '../../../overlock/report'
 import { GACHA } from '../gacha/tuning'
 import { OVERLOCK } from '../overlock/tuning'
 import { overlockStatus } from '../overlock'
@@ -83,7 +83,7 @@ export const audienceSystem: System = {
       codeIdleSec: T.codeGraceSec,
       played: { gacha: 0, overlock: 0 },
       kept: { rate: 0, machine: 0, leftAt: null, offAt: null, backRate: 0 },
-      overlockPaid: 0,
+      paid: { gacha: 0, overlock: 0 },
       tier: 0,
       guestsWere: false,
       deadSec: 0,
@@ -118,7 +118,7 @@ export const audienceSystem: System = {
     a.codeIdleSec = a.inputs.codeCan ? 0 : T.codeGraceSec
     a.played = { gacha: 0, overlock: 0 }
     a.kept = { rate: 0, machine: 0, leftAt: null, offAt: null, backRate: 0 }
-    a.overlockPaid = 0
+    a.paid = { gacha: 0, overlock: 0 }
     a.mood = moodOf(a.interest)
     seeFrame(s)
     a.today = freshDay(s)
@@ -130,7 +130,10 @@ export const audienceSystem: System = {
     a.codeIdleSec = a.inputs.codeCan ? 0 : a.codeIdleSec + dt
     wear(s, dt)
     keepRate(s, dt)
-    if (tripPaused(s, 'overlock')) a.overlockPaid = T.pausedShare * a.played.overlock
+    if (tripPaused(s, 'overlock') || s.overlock.last?.focused === false) a.paid.overlock = T.pausedShare * a.played.overlock
+    const k = a.kept
+    const off = k.leftAt !== null && (s.gacha.handAt === null || s.gacha.handAt < k.leftAt)
+    if (tripPaused(s, 'gacha') || off) a.paid.gacha = T.pausedShare * a.played.gacha
     notePlay(s, dt)
 
     // The stream's entertainment, and interest moving toward where it settles.
@@ -302,7 +305,8 @@ export function sourceValue(s: GameState, src: Source): number {
     case 'overlock': {
       const read = gameRead(s, src)
       if (tripPaused(s, src)) return Math.max(read, T.pausedShare * s.audience.played[src])
-      return src === 'overlock' && backPaused(s) ? Math.max(read, s.audience.overlockPaid) : read
+      if (src === 'gacha') return gachaBack(s) ? Math.max(read, s.audience.paid.gacha) : read
+      return backPaused(s) ? Math.max(read, s.audience.paid.overlock) : read
     }
     case 'chat':
       return T.chatValue
@@ -327,7 +331,7 @@ function gameRead(s: GameState, src: 'gacha' | 'overlock'): number {
   }
   const o = i.overlock
   if (o.idle) return T.overlockIdle
-  if (o.away) return T.overlockAway
+  if (o.away || overlockWaiting(s)) return T.overlockAway
   if (o.autopilot) return T.overlockAutopilot
   return (T.overlockBase + T.overlockSkill * o.perf) * (0.35 + 0.65 * n.overlock)
 }
@@ -403,7 +407,7 @@ export function onTrip(s: GameState): boolean {
  */
 export function pausedGame(s: GameState, src: Source): boolean {
   if (src === 'overlock') return tripPaused(s, src) || backPaused(s)
-  return src === 'gacha' && tripPaused(s, src)
+  return src === 'gacha' && (tripPaused(s, src) || gachaBack(s))
 }
 
 /**
@@ -419,47 +423,91 @@ export function overlockReturning(s: GameState): boolean {
   return stale || (!r.lent && r.backSec + (s.clock.sec - r.at) < 1)
 }
 
+/**
+ * Back from a trip, the hands have still to touch Overlock (its report's waiting: their REACT_SEC to find the mouse):
+ * a match nobody is at yet, worth AUDIENCE.overlockAway, neither idle nor autopilot, and it costs no more than that.
+ * Regression (verify-back-w3p-r1): read on its every second, the stillness of the trip made it idle (-0.50, "he's
+ * AFK") before a hand a second late had moved; paid the reading the hands left instead, a trip and then sitting still
+ * earned 3 to 6 points of interest over cf53a015 (fix-back-w3p-r1, return.test's play 9, chat 4, still 4: +5.8).
+ */
+function overlockWaiting(s: GameState): boolean {
+  const r = s.overlock.last
+  return r !== null && r.waiting === true && s.desk.focus === 'overlock' && s.clock.sec - r.at <= OVERLOCK.staleSec
+}
+
 /** The keys came back to Overlock under WINDOW_SEC ago by its report: its window may still hold the trip's other side. */
 function backWithin(s: GameState): boolean {
   const r = s.overlock.last
-  return r !== null && s.desk.focus === 'overlock' && r.backSec + (s.clock.sec - r.at) < WINDOW_SEC
+  return r !== null && s.desk.focus === 'overlock' && r.backSec + (s.clock.sec - r.at) <= WINDOW_SEC + 1e-9
 }
 
 /**
- * Back from a trip, Overlock stays paused at what the trip paid (AudienceState.overlockPaid) while the hands play it and
- * its report reads them on the window kept through the trip (OverlockReport lent: they played it again, and fired or
- * still have the gang's JUDGE_UP_SEC to), with active play and an input within AUDIENCE.playingSec, for the first
- * WINDOW_SEC back: its perf is the kills of 8 s, which swing by a third from one second to the next whatever the hands
- * do (on the practised hand's steady play with no trip at all, 201 of 597 half seconds read under the paused worth;
- * build-back-w3p). Hands that come back and do not play it, or play it on autopilot, get what the report reads.
+ * Back from time away, Overlock stays paused at what leaving it paid (AudienceState.paid) while the hands play it
+ * for the first WINDOW_SEC: its report reads active play with an input within PLAYING_SEC, and either measures
+ * them on the window kept through a trip (OverlockReport lent: waiting for the hands, or they shoot, reload or duck, or
+ * have not yet had UP_BACK_SEC of the gang out to) or they have fired since a glance. Its perf is the kills of 8 s,
+ * which swing by a third from one second to the next whatever the hands do (on the practised hand's steady play with
+ * no trip at all, 201 of 597 half seconds read under the paused worth; build-back-w3p). Hands that come back and do not
+ * play it, only wave the mouse, or play it on autopilot, get what the report reads; so does a player who is down: what
+ * the match did while the keys were away is its own cost (verify-back-w3p-r1: a hand that waved the mouse and died on
+ * every trip was paid the floor through each countdown).
  */
 function backPaused(s: GameState): boolean {
   const r = s.overlock.last
   if (r === null || s.desk.focus !== 'overlock' || s.audience.played.overlock <= 0) return false
-  return r.lent && overlockStatus(s).kind === 'active' && backWithin(s) && r.idleSec < T.playingSec
-}
-
-/** The trip pauses the game now (pausedGame). */
-function tripPaused(s: GameState, src: 'gacha' | 'overlock'): boolean {
-  if (src === 'overlock') return s.audience.inputs.overlock.away && onTrip(s)
-  const at = s.gacha.handAt
-  return at !== null && s.clock.sec - at < OVERLOCK.awaySec && onTrip(s)
+  if (r.phase === 'down' || r.waiting) return false
+  return r.lent && overlockStatus(s).kind === 'active' && backWithin(s) && r.idleSec < PLAYING_SEC
 }
 
 /**
- * Gacha Gamblor's drop rate as chat reads it (gameRead): the machine's own (inputs.gacha.rate), except back from a trip,
- * once the hands drop balls again in the rhythm of what it read when they came back (the last within half again the
- * gap that rate implies):
- * then the rate its measure kept through the trip (keepRate), so the hands come back to the reading they left. Hands
- * that come back and drop nothing, or drop a ball now and then, get the machine as it ran down.
+ * The trip pauses the game now (pausedGame). A glance is no trip: keys off a game for under GLANCE_SEC are seconds on
+ * it with nothing pressed (Overlock's report never says "unfocused" in one; verify-back-w3p-r1, a flick to chat between
+ * still seconds was paid the paused worth).
+ */
+function tripPaused(s: GameState, src: 'gacha' | 'overlock'): boolean {
+  if (src === 'overlock') return s.audience.inputs.overlock.away && onTrip(s)
+  const at = s.gacha.handAt
+  const left = s.audience.kept.leftAt
+  const now = s.clock.sec
+  return at !== null && now - at < OVERLOCK.awaySec && left !== null && now - left >= GLANCE_SEC - 1e-9 && onTrip(s)
+}
+
+/**
+ * Gacha Gamblor's drop rate as chat reads it (gameRead): the machine's own (inputs.gacha.rate), except back from a trip
+ * (keepRate's return): the rate its measure kept through the trip, so the hands come back to the reading they left.
  */
 export function gachaRate(s: GameState): number {
+  const lent = backLent(s)
+  return lent ? s.audience.inputs.gacha.rate + s.audience.kept.rate : s.audience.inputs.gacha.rate
+}
+
+/**
+ * The hands are back on Gacha Gamblor from a trip and its kept rate is theirs: before their first ball, for REACT_SEC
+ * (a person's moment to find the key; verify-back-w3p-r1, the machine read idle until then, -3.5 in 0.9 s); after it,
+ * while each ball keeps the rhythm of what the measure read when they came back (the next within half again the gap it
+ * implies). One ball late and the return is over (keepRate): hands that come back and drop a ball now and then get the
+ * machine as it ran down (verify-back-w3p-r1: a ball every 3 s was lent the kept rate for 1.5 s after each, +2.5).
+ */
+function backLent(s: GameState): boolean {
   const k = s.audience.kept
+  if (k.leftAt !== null || k.offAt === null) return false
+  const now = s.clock.sec
   const hand = s.gacha.handAt
-  const kept = s.audience.inputs.gacha.rate + k.rate
-  // In the measure's own rhythm: the last ball within half again the gap of the rate it read when the keys came back.
-  const lent = k.leftAt === null && k.offAt !== null && hand !== null && hand >= k.offAt && s.clock.sec - hand <= 1.5 / k.backRate
-  return lent ? kept : s.audience.inputs.gacha.rate
+  if (hand === null || hand < k.offAt) return now - k.offAt < REACT_SEC - 1e-9
+  return now - hand <= 1.5 / k.backRate
+}
+
+/**
+ * Back from a trip, the hands drop balls again in the rhythm of the measure (backLent, a ball since they came back): the
+ * machine is worth no less than the trip paid (AudienceState.paid) while they do, as Overlock is (backPaused). The kept
+ * rate runs down with the machine's own time constant while they find the key, so a hand a second late came back
+ * under it (verify-back-w3p-r1's drivers, the hands 1 s late: 0.88 against 0.89 on 40 seeds of 40). What it was worth
+ * played goes on following the play meanwhile: frozen, a ball after every 18 s of typing kept a machine nobody spun
+ * paid as a spun one (fix-back-w3p-r1, gacha term 18, touch 2: 18.1 against 6.6 on cf53a015).
+ */
+function gachaBack(s: GameState): boolean {
+  const k = s.audience.kept
+  return backLent(s) && s.gacha.handAt !== null && k.offAt !== null && s.gacha.handAt >= k.offAt
 }
 
 /**
@@ -468,7 +516,8 @@ export function gachaRate(s: GameState): number {
  * (a glance away is a second at the machine with nothing pressed) until the pause's grace ends; what is put back runs
  * down with the machine's own time constant on every other second, as the machine's rate does. The trip may be one
  * whose prompt has not had its first key yet (AUDIENCE.tripKeySec). A ball dropped by hand meanwhile means the hands
- * never left.
+ * never left. Back on it, the return lasts while its rate is lent (backLent) and is over for good the first tick it is
+ * not (offAt null).
  */
 function keepRate(s: GameState, dt: number): void {
   const k = s.audience.kept
@@ -482,6 +531,7 @@ function keepRate(s: GameState, dt: number): void {
     k.leftAt = null
     k.backRate = rate + k.rate
   }
+  if (!off && k.offAt !== null && !backLent(s)) k.offAt = null
   const hand = s.gacha.handAt
   const left = k.leftAt
   const reading = s.desk.focus.startsWith('term:') && left !== null && now - left <= T.tripKeySec
@@ -510,10 +560,17 @@ function notePlay(s: GameState, dt: number): void {
     const now = gameRead(s, g)
     a.played[g] = was === 0 ? now : was + (now - was) * Math.min(1, dt / T.playedTau)
   }
+  // A glance away is no play either (report.ts GLANCE_SEC): what the trip pays is what the hands played, not the glance
+  // (verify-back-w3p-r1 drivers: played ran down 1% in the glance, and a hand back on the machine a second late read
+  // under the paused worth of the leave on 40 seeds of 40), nor the moment back before the first ball. A ball dropped
+  // since the keys left means they never left.
   const hand = s.gacha.handAt
-  if (hand !== null && s.clock.sec - hand <= GACHA.handSec && gachaRate(s) >= T.gachaIdleRate && !pausedGame(s, 'gacha')) follow('gacha')
+  const since = s.audience.kept.leftAt ?? s.audience.kept.offAt
+  const atMachine = since === null || (hand !== null && hand >= since)
+  if (hand !== null && atMachine && s.clock.sec - hand <= GACHA.handSec && gachaRate(s) >= T.gachaIdleRate && !tripPaused(s, 'gacha')) follow('gacha')
   const o = i.overlock
-  if (!o.idle && !o.away && !o.autopilot && !pausedGame(s, 'overlock')) follow('overlock')
+  const glance = s.overlock.last?.focused === false
+  if (!o.idle && !o.away && !o.autopilot && !glance && !overlockWaiting(s) && !pausedGame(s, 'overlock')) follow('overlock')
 }
 
 /** The frame's content: each source's share times its value. */

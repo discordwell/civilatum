@@ -1,7 +1,7 @@
 // What Overlock tells the simulation, about once a second: the counts since the last report, and the evidence the
 // audience model needs (stream.md section 11) to tell good play from idling and from autopilot. Pure: the view calls
 // makeReport, and the simulation imports these types.
-import { BUCKETS, BUCKET_SEC, FRAME_W, IDLE_SEC, INTRO_SEC, timeLeft } from './engine'
+import { AIMED_RADIUS, BUCKETS, BUCKET_SEC, FRAME_W, IDLE_SEC, INTRO_SEC, RELOAD_SEC, cameraOf, enemyShape, exposed, timeLeft } from './engine'
 import type { Bucket, MomentKind, OverlockMoment, OverlockState, Phase, Totals } from './engine'
 
 export type { MomentKind, OverlockMoment, Totals }
@@ -92,22 +92,54 @@ export interface OverlockReport {
   status: OverlockStatus
   /** The half seconds the window keeps, settled by this report, oldest first: the evidence the next report goes on from. */
   kept: Bucket[]
-  /** Engine seconds the keys left the match, while they are elsewhere; null while they are on it. */
+  /** Engine seconds the keys left the match, while they are elsewhere (a glance or a trip); null while they are on it. */
   awayAt: number | null
-  /** Engine seconds the keys came back to the match, -Infinity if they never left it; null while they are elsewhere. */
-  backAt: number | null
-  /** The hands have played the match since the keys came back to it. */
+  /** The keys have been off the match for GLANCE_SEC or more: a trip, not a glance. */
+  trip: boolean
+  /** When the keys left: the engine's stillSec, and the seconds since the hands' last shot. */
+  stillAway: number
+  shotAway: number
+  /** The engine's stillSec when the trip began: the stillness the hands left with, the glance's second in it. */
+  stillLeft: number
+  /** Engine seconds the keys last came back to the match, -Infinity if they never left it. */
+  returnAt: number
+  /** And whether from a trip (else a glance), and the engine's stillSec then. */
+  tripBack: boolean
+  stillBack: number
+  /** The engine's own stillSec now: seconds since the last input, the seconds the game held the player left out. */
+  still: number
+  /** Back, the hands have played the match since (any input), and when they first did; null till then. */
   playedBack: boolean
-  /** And fired at it. */
-  firedBack: boolean
-  /** The window the keys left held a shot: the hands were shooting when they left. */
-  firedBefore: boolean
-  /** Seconds since the keys came back to the match, up to WINDOW_SEC (WINDOW_SEC when they never left it). */
+  playedAt: number | null
+  /** And shot, reloaded or ducked: more than a wave of the mouse. */
+  actedBack: boolean
+  /** Where the crosshair was at their first input back; null till then. */
+  aimBack: { x: number; y: number } | null
+  /**
+   * The crosshair is on someone out of cover now (aimingAt) and has moved there since the hands came back (AIM_MOVE),
+   * and engine seconds it last was; null if it has not been.
+   */
+  aiming: boolean
+  aimedAt: number | null
+  /**
+   * Back from a trip, the hands have not touched the match yet and have their REACT_SEC to (a countdown or the results
+   * card waiting for them): the reading is what they left, and the audience pays it as a match nobody is at yet.
+   */
+  waiting: boolean
+  /** Seconds since the keys came back, up to WINDOW_SEC; 0 while they are off the match. */
   backSec: number
-  /** The window is the kept one, the seconds the keys were on the match (makeReport): the hands play it since. */
+  /**
+   * The match is measured on the seconds the keys were on it and the stillness theirs: back, the hands are lent the
+   * reading they left (makeReport). The audience's floor after a return holds only while it is.
+   */
   lent: boolean
-  /** Seconds since the player last played, the seconds the game held them left out (engine Player.stillSec). */
+  /** The stillness the status judged: the seconds on the match since the hands last played while lent, else still. */
   idleSec: number
+  /** The match holds the player: down, just back in, the results card, the count-in (held). */
+  held: boolean
+  /** Engine seconds the match last let the player go (the end of a hold), -Infinity if it never held them; now while it does. */
+  freeAt: number
+  /** Whether the keys reach the match, as the view said; a glance and a trip are both false. */
   focused: boolean
   phase: Phase
   hp: number
@@ -201,12 +233,17 @@ export function statusOf(w: OverlockWindow, focused: boolean, idleSec: number, n
  */
 const held = (s: OverlockState): boolean => s.phase !== 'play' || s.t < s.player.invulnUntil
 
+
 const settled = (b: Bucket, t: number): boolean => b.at + BUCKET_SEC <= t + 1e-6
 
+
+/** Hands that took the match's input this recently are playing it. */
+export const PLAYING_SEC = 2
 /**
- * A trip's first second is a glance, not a trip: the window counts it as seconds on the match with nothing pressed, so
- * that flicking away cannot hold the measure still (build-back-w3p: a hand that waved the mouse between seconds of chat
- * kept the reading of the play before them).
+ * Keys off the match for under this long are a glance, not a trip: their seconds are the match's with nothing pressed,
+ * judged as if the keys were on it (never "unfocused", so nothing pauses it). Regression (verify-back-w3p-r1): reported
+ * the moment the keys left, half a second in chat with nothing typed was a trip paid the paused worth, and a flicker of
+ * them between still seconds earned 4.4 more interest than sitting still.
  */
 export const GLANCE_SEC = 1
 /**
@@ -214,87 +251,196 @@ export const GLANCE_SEC = 1
  * Overlock system's awaySec, after which a match the keys left reads idle on stream).
  */
 export const KEEP_SEC = 20
+/**
+ * Back on the match, the hands have this many seconds of its play (the engine's stillness: a countdown does not use
+ * them up) to touch it before it is measured on its every second: a person's moment to find the mouse (a hand a second late on the page, its first input up to half a second after: fix-back-w3p-r1). Until then
+ * it reads what they left.
+ * Regression (verify-back-w3p-r1): the report made the moment the keys came back judged the trip's stillness, idle,
+ * and chat said "he's AFK" before the hand had moved (on the page with 0.8 s to find the mouse: 31.1 -> 27.5).
+ */
+export const REACT_SEC = 2
+/**
+ * Back and playing, the hands keep the reading they left while they shoot, reload, duck or move the crosshair onto
+ * someone, and for this long of the gang out of cover (and LULL_SEC of the clock) since they came into play or last
+ * found someone: the hands of sim/systems/overlock/hand.ts do one of the four within it on 95 returns in 100
+ * (notes/fix-back-w3p-r1.md). A wave of the mouse is no play: the waver of verify-back-w3p-r1 is lent no more than it.
+ */
+export const UP_BACK_SEC = 1
+export const LULL_SEC = 2.5
+/**
+ * A crosshair moved at least this far since the hands came back is going somewhere: one left resting on the man the
+ * hands were shooting when they left, and waved there, has found nobody.
+ */
+export const AIM_MOVE = 0.05 * FRAME_W
+
+/** The gang's seconds out of cover since engine seconds `from` (a half second that straddles it, pro rata). */
+function upSince(s: OverlockState, from: number): number {
+  let up = 0
+  for (const b of s.buckets) {
+    const after = Math.min(BUCKET_SEC, b.at + BUCKET_SEC - from)
+    if (after > 1e-9) up += (b.up * after) / BUCKET_SEC
+  }
+  return up
+}
+
+/**
+ * The crosshair is on someone out of cover: within AIMED_RADIUS of their height from their middle, the engine's own
+ * test of a shot fired at someone (engine aimedAt). A hand back on the match finds a target before it fires.
+ */
+export function aimingAt(s: OverlockState): boolean {
+  const cam = cameraOf(s)
+  const aim = s.player.aim
+  return s.enemies.some((e) => {
+    if (!exposed(e)) return false
+    const sh = enemyShape(cam, e, s.t)
+    const tall = sh.body.y1 - sh.head.y0
+    return Math.hypot(aim.x - (sh.body.x0 + sh.body.x1) / 2, aim.y - (sh.head.y0 + sh.body.y1) / 2) < AIMED_RADIUS * tall
+  })
+}
+
+/**
+ * The hands shot, started a reload, hold the cover key or clicked the results card on to a new round since engine
+ * seconds `from`: more than a wave of the mouse.
+ */
+const acted = (s: OverlockState, before: Totals, from: number): boolean =>
+  s.totals.shots > before.shots ||
+  s.player.coverHeld ||
+  s.roundAt >= from - 1e-9 ||
+  (s.player.reloadUntil !== null && s.player.reloadUntil - RELOAD_SEC >= from - 1e-9)
+
+/** The crosshair has moved AIM_MOVE from `aimBack` onto someone out of cover. */
+const aimedOn = (s: OverlockState, aimBack: { x: number; y: number } | null): boolean =>
+  aimBack !== null && Math.hypot(s.player.aim.x - aimBack.x, s.player.aim.y - aimBack.y) >= AIM_MOVE && aimingAt(s)
+
+/**
+ * The keys are back on the match from time away and in the first window of it, with hands that were playing when they
+ * left: any input in the PLAYING_SEC before it, and from a glance a shot in the IDLE_SEC before it (a glance leaves the
+ * window as it was, so all a return from one lends is the audience's floor: fix-back-w3p-r1, a flicker to chat after 4 s
+ * of waving the mouse bought it for the play after, +2.3 with 8 s, +1.7 with 6; with 3 s, an ask answered in a second
+ * lost the floor on 54 playing half seconds of 1,192, 27 with 6).
+ */
+const backOf = (r: Pick<OverlockReport, 'returnAt' | 'tripBack' | 'stillAway' | 'shotAway'>, t: number): boolean =>
+  t - r.returnAt < WINDOW_SEC && r.stillAway < PLAYING_SEC - 1e-9 && (r.tripBack || r.shotAway < IDLE_SEC)
 
 /**
  * The half seconds the keys were on the match, kept across reports: the engine holds only the last WINDOW_SEC of the
- * match, and a trip of the hands can outlast it. A report knows where the keys are at itself and at the report before
- * (one is made the moment they move: reportNow). A half second settled between two reports that both found them
- * elsewhere counts only if it took input, or lies in the trip's first GLANCE_SEC or past its KEEP_SEC.
+ * match, and a trip of the hands can outlast it. A report knows where the keys were at the report before (one is made
+ * the moment they move and the moment a glance becomes a trip: reportNow). A half second settled since a report on a
+ * trip counts only if it took input, began in the glance, or lies past the trip's KEEP_SEC.
  */
-function keptOf(s: OverlockState, prev: OverlockReport | null, focused: boolean, awayAt: number | null): Bucket[] {
-  const was = prev ? prev.focused : focused
+function keptOf(s: OverlockState, prev: OverlockReport | null): Bucket[] {
   const from = prev?.at ?? -Infinity
-  const glance = (b: Bucket): boolean => awayAt !== null && b.at < awayAt + GLANCE_SEC - 1e-9
+  const away = prev?.trip ? prev.awayAt! : null
   const kept = [...(prev?.kept ?? [])]
   for (const b of s.buckets) {
     if (!settled(b, s.t) || settled(b, from)) continue
-    // A glance's gang out of cover is no evidence that the hands do not shoot: they were away.
-    if (was || b.input > 0) kept.push({ ...b })
-    else if (glance(b)) kept.push({ ...b, up: 0 })
-    else if (awayAt !== null && b.at >= awayAt + KEEP_SEC - 1e-9) kept.push({ ...b })
+    const tripped = away !== null && b.at >= away + GLANCE_SEC - 1e-9 && b.at < away + KEEP_SEC - 1e-9
+    if (!tripped || b.input > 0) kept.push({ ...b })
   }
   return kept.slice(-BUCKETS)
 }
 
-/** Took the hands' input since the report before: the engine's stillness started again, or a half second of it. */
-function inputSince(s: OverlockState, prev: OverlockReport): boolean {
-  if (s.player.stillSec < prev.idleSec - 1e-9) return true
-  return s.buckets.some((b) => b.at + BUCKET_SEC > prev.at + 1e-9 && b.input > 0)
-}
-
 /**
- * When to report between the reports due once a second: the moment the keys leave the match or come back to it, and the
- * moment the hands first play it again after coming back, so that what the simulation reads changes when they do, not
- * up to a second later (OverlockView and the sim's headless player ask after every step).
+ * When to report between the reports due once a second, so that what the simulation reads changes when the hands do,
+ * not up to a second later (OverlockView and the sim's headless player ask after every step): the moment the keys leave
+ * the match or come back to it; the moment a glance becomes a trip; a death on a report that read autopilot, and during
+ * a return each change of the match's phase and of whether it holds the player (a death, a respawn and the end of its
+ * grace, the results card, the count-in); and back, the hands' first input, the end of their REACT_SEC to find the mouse, their first move (a shot, a reload, a duck, the crosshair
+ * onto someone) and the end of their UP_BACK_SEC to make one.
  */
 export function reportNow(s: OverlockState, prev: OverlockReport | null, focused: boolean): boolean {
   if (prev === null) return false
   if (prev.focused !== focused) return true
-  return focused && !prev.playedBack && prev.backAt !== null && s.player.stillSec === 0
+  if (!focused) return !prev.trip && prev.awayAt !== null && s.t - prev.awayAt >= GLANCE_SEC - 1e-9
+  const back = backOf(prev, s.t)
+  // A change of phase or of hold matters to a report that read autopilot (no one is read so while the match holds
+  // them) and to a return under way (its clocks run from the end of a hold). Elsewhere it waits for the next report:
+  // a report at every death and respawn moved the best scripted player's publishing a day later on 2 seeds of 5.
+  if ((held(s) !== prev.held || s.phase !== prev.phase) && (back || (held(s) && prev.status.kind === 'autopilot'))) return true
+  if (!back) return false
+  if (!prev.playedBack) return s.player.stillSec === 0 || (prev.lent && s.player.stillSec - prev.stillBack >= REACT_SEC - 1e-9)
+  if (!prev.lent || prev.actedBack) return false
+  if (acted(s, prev.totals, prev.returnAt) || aimedOn(s, prev.aimBack) !== prev.aiming) return true
+  const from = Math.max(prev.playedAt!, prev.freeAt, prev.aimedAt ?? -Infinity)
+  return upSince(s, from) >= UP_BACK_SEC - 1e-9 || s.t - from >= LULL_SEC - 1e-9
 }
 
 /**
  * The report for now. `prev` is the last report this view sent (null for the first), so the counts are the change
  * since then; `focused` is whether the player's keys reach Overlock, which only the view knows.
- * Back from a trip, once the hands play the match again, it is measured only on the seconds the keys were on it: the
- * window is the last WINDOW_SEC of them (kept), so the hands come back to the reading they left and it moves only with
- * what they do then, until the window holds only seconds since they came back. Hands that come back and play nothing
- * are measured on the match's every second, as they always were: the trip's seconds were no play.
+ * Back from time away, the match is measured only on the seconds the keys were on it (lent: the window the last
+ * WINDOW_SEC of them, the stillness theirs), so the hands come back to the reading they left and it moves only with
+ * what they do then: from the moment the keys land until they touch it or REACT_SEC of the match's play goes by, and
+ * once they play it while they shoot, reload, duck or find someone, or have not yet had UP_BACK_SEC of the gang out
+ * to. Hands that come back and sit, or only wave the mouse, are measured on the match's every second, as they always
+ * were: the trip was no play, and its seconds count against them (cf53a015). Autopilot is judged only on what the hands
+ * did since they came into play (a return, a respawn, a round's start: statusOf).
  * Regression (verify-busy-w3l-r3): back from a 12 s prompt, the window was the trip's seconds (the gang out of cover,
  * no shot, the aim still), so the reports read autopilot for 3 to 4 s while the hand played: "Overlock looks like
  * autopilot" under the needle, a call-out (T) saying nothing, chat saying "wake up", and the stream worth less than an
  * empty frame. Regression (build-back-w3p): its perf was the trip's too, no kills while the keys were away, so the
  * stream sank in the seconds after the return until the window refilled, which three rounds of a timed hold in the
- * audience failed to paper over.
+ * audience failed to paper over. Regression (verify-back-w3p-r1): before the hands' first input the report judged the
+ * trip (idle, -0.50, "he's AFK"); a hand that had been shooting got 3 s of the gang out for waving the mouse.
  */
 export function makeReport(s: OverlockState, prev: OverlockReport | null, focused: boolean): OverlockReport {
   const before = prev?.totals ?? { kills: 0, headshots: 0, shots: 0, hits: 0, damageTaken: 0, deaths: 0 }
-  const awayAt = focused ? null : prev && !prev.focused ? prev.awayAt : s.t
-  const kept = keptOf(s, prev, focused, awayAt ?? prev?.awayAt ?? null)
-  const backAt = !focused ? null : !prev ? -Infinity : prev.focused ? prev.backAt : s.t
-  const playedBack = focused && prev !== null && ((prev.focused && prev.playedBack) || inputSince(s, prev))
-  const firedBack = focused && backAt !== null && ((prev?.focused === true && prev.firedBack) || s.totals.shots > before.shots)
-  // Hands that were shooting when they left get JUDGE_UP_SEC of the gang out to fire again before the lend ends, as
-  // any hand that comes into play does; hands that were only waving the mouse get none (build-back-w3p: a flicker to
-  // chat between seconds of waving, never firing, was paid as play: +2.2 to +2.7 interest over cf53a015).
-  const firedBefore = focused && backAt !== null && (prev?.focused === true ? prev.firedBefore : kept.some((b) => b.shots > 0))
-  const upBack = backAt === null ? 0 : s.buckets.reduce((x, b) => x + (b.at + BUCKET_SEC > backAt + 1e-9 ? b.up : 0), 0)
-  const lent = focused && backAt !== null && playedBack && s.t - backAt < WINDOW_SEC && (firedBack || (firedBefore && upBack < JUDGE_UP_SEC))
+  const leaving = !focused && (prev === null || prev.focused)
+  const awayAt = focused ? null : leaving ? s.t : prev!.awayAt
+  const trip = awayAt !== null && s.t - awayAt >= GLANCE_SEC - 1e-9
+  const stillAway = leaving ? s.player.stillSec : (prev?.stillAway ?? Infinity)
+  const shotAway = leaving ? s.t - s.player.firedAt : (prev?.shotAway ?? Infinity)
+  const stillLeft = trip && !prev?.trip ? s.player.stillSec : (prev?.stillLeft ?? 0)
+  const returning = focused && prev !== null && !prev.focused
+  const returnAt = returning ? s.t : (prev?.returnAt ?? -Infinity)
+  const tripBack = returning ? prev.trip : (prev?.tripBack ?? false)
+  const stillBack = returning ? s.player.stillSec : (prev?.stillBack ?? 0)
+  const back = focused && backOf({ returnAt, tripBack, stillAway, shotAway }, s.t)
+  const kept = keptOf(s, prev)
+  // The same return as the report before, on this side of it.
+  const same = back && prev !== null && prev.focused && prev.returnAt === returnAt
+  const inputSince = (from: number): boolean => s.buckets.some((b) => b.at + BUCKET_SEC > from + 1e-9 && b.input > 0)
+  const playedBack = back && ((same && prev.playedBack) || (same && s.player.stillSec < prev.still - 1e-9) || inputSince(Math.max(prev?.at ?? -Infinity, returnAt)))
+  const playedAt = !playedBack ? null : same && prev.playedAt !== null ? prev.playedAt : s.t
+  const aimBack = !playedBack ? null : same && prev.aimBack !== null ? prev.aimBack : { ...s.player.aim }
+  const actedBack = playedBack && ((same && prev.actedBack) || acted(s, before, returnAt))
+  const aiming = playedBack && aimedOn(s, aimBack)
+  // On someone now, or until now (the report made the moment the crosshair leaves them).
+  const aimedAt = aiming || (same && prev.aiming) ? s.t : same && playedBack ? prev.aimedAt : null
+  const waiting = back && !playedBack && s.player.stillSec - stillBack < REACT_SEC - 1e-9
+  // The gang's seconds out of cover count against the hands from the later of their first input back, the end of a
+  // hold and the last time the crosshair found someone: a hand a second late to the mouse, or back in from a death in
+  // the trip, is not owed a shot before it can fire (seed 4908: respawned as the keys came back, read not shooting
+  // through the respawn's grace).
+  const freeAt = held(s) || prev?.held ? s.t : (prev?.freeAt ?? -Infinity)
+  const from = Math.max(playedAt ?? Infinity, freeAt)
+  const aimFrom = Math.max(from, aimedAt ?? -Infinity)
+  // Lent until the hands' time to make a move is up; once it is, only a move lends it again (a death after it re-arms
+  // nothing: verify-back-w3p-r1's waver, who died with the mouse waving, was lent the window again after each respawn).
+  // A first input after REACT_SEC still gets its time: a person slow to the mouse is no waver.
+  const waved = !same || prev.lent || !prev.playedBack
+  const lent = back && (waiting || (playedBack && (actedBack || (waved && upSince(s, aimFrom) < UP_BACK_SEC - 1e-9 && s.t - aimFrom < LULL_SEC - 1e-9))))
   const last = s.buckets[s.buckets.length - 1]
   const open = last && !settled(last, s.t) ? [last] : []
   const secOf = (bs: Bucket[]): number => bs.reduce((x, b) => x + (settled(b, s.t) ? BUCKET_SEC : s.t - b.at), 0)
   const onMatch = [...kept, ...open].slice(-BUCKETS)
-  const every = s.buckets.filter((b) => b.at + BUCKET_SEC > s.t - WINDOW_SEC + 1e-9)
-  // Hands back on the match and playing it are judged on the seconds they were on it while the window still holds a
-  // trip: its seconds are no evidence of how they play (verify-busy-w3l-r3). Its perf is theirs only once lent.
-  const back = focused && backAt !== null && playedBack && s.t - backAt < WINDOW_SEC
-  const judged = back ? onMatch : every
-  const w = lent ? sumOf(onMatch, secOf(onMatch)) : windowOf(s)
-  const wJudged = back ? sumOf(onMatch, secOf(onMatch)) : w
-  // Not shooting is judged on this round's seconds (statusOf): build-back-w3p, a hand back on a new round read "not
-  // shooting" on the old one's last seconds before a trip.
-  const fresh = judged.filter((b) => b.at + BUCKET_SEC > s.roundAt + 1e-9)
-  const since = prev?.at ?? -1
+  // A player down from a shot taken while the keys were away reads as the match's every second until the hands make a
+  // move: the death is what the match did, its own cost (verify-back-w3p-r1: a hand that died on every trip was read on
+  // its kills from before it through each countdown). A round that ended meanwhile is no one's fault: the results card
+  // and the next count-in read what the hands left.
+  const w = lent && (actedBack || s.phase !== 'down') ? sumOf(onMatch, secOf(onMatch)) : windowOf(s)
+  // The trip's seconds the engine counted still are not the hands' stillness on the match.
+  const tripStill = tripBack ? stillBack - stillLeft : 0
+  const idleSec = lent && !playedBack ? s.player.stillSec - tripStill : s.player.stillSec
+  // Autopilot is judged only on seconds since the hands came into play. Not shooting: this round's (build-back-w3p: a
+  // hand back on a new round read "not shooting" on the old one's last seconds before a trip). While lent, every rule
+  // on their seconds since they played it again: the trip's other side, its glance and their moment to find the mouse
+  // are no evidence of how they aim or shoot (verify-back-w3p-r1: not shooting on the seconds before the trip, seed
+  // 4925, 52.5 -> 41.8; a frozen aim on the glance and the wait, seed 4902).
+  const judged = lent ? onMatch : s.buckets.filter((b) => b.at + BUCKET_SEC > s.t - WINDOW_SEC + 1e-9)
+  const since = Math.max(s.roundAt, lent ? from : -Infinity)
+  const fresh = judged.filter((b) => b.at + BUCKET_SEC > since + 1e-9)
+  const wFresh = fresh.length === judged.length ? w : sumOf(fresh, secOf(fresh))
   return {
     at: s.t,
     span: prev ? s.t - prev.at : s.t,
@@ -304,19 +450,32 @@ export function makeReport(s: OverlockState, prev: OverlockReport | null, focuse
     hits: s.totals.hits - before.hits,
     damageTaken: s.totals.damageTaken - before.damageTaken,
     deaths: s.totals.deaths - before.deaths,
-    moments: s.moments.filter((m) => m.at > since),
+    moments: s.moments.filter((m) => m.at > (prev?.at ?? -1)),
     window: w,
     perf: perfOf(w),
-    status: statusOf(wJudged, focused, s.player.stillSec, held(s) ? 'held' : 'play', fresh.length === judged.length ? wJudged : sumOf(fresh, secOf(fresh))),
+    status: statusOf(lent ? wFresh : w, !trip, idleSec, held(s) ? 'held' : 'play', wFresh),
     kept,
     awayAt,
-    backAt,
+    trip,
+    stillAway,
+    shotAway,
+    stillLeft,
+    returnAt,
+    tripBack,
+    stillBack,
+    still: s.player.stillSec,
     playedBack,
-    firedBack,
-    firedBefore,
-    backSec: backAt === null ? 0 : Math.min(WINDOW_SEC, s.t - backAt),
+    playedAt,
+    actedBack,
+    aimBack,
+    aiming,
+    aimedAt,
+    waiting: waiting && tripBack,
+    backSec: !focused ? 0 : Math.min(WINDOW_SEC, s.t - returnAt),
     lent,
-    idleSec: s.player.stillSec,
+    idleSec,
+    held: held(s),
+    freeAt,
     focused,
     phase: s.phase,
     hp: Math.round(s.player.hp),

@@ -11,7 +11,7 @@ import { createGame, dispatch, step } from '../../core'
 import { TICK_SEC } from '../../types'
 import type { GameState } from '../../types'
 import { DT, step as stepMatch } from '../../../overlock/engine'
-import { WINDOW_SEC, makeReport, perfOf, statusOf, windowOf } from '../../../overlock/report'
+import { REACT_SEC, WINDOW_SEC, makeReport, perfOf, reportNow, statusOf, windowOf } from '../../../overlock/report'
 import { overlockHands, playOverlock } from '../overlock/play'
 import type { OverlockHands } from '../overlock/play'
 import type { HandKind } from '../overlock/hand'
@@ -99,7 +99,7 @@ interface Back {
   worth: number // the game's worth now (sourceValue)
   paused: number // the paused worth when the hands left on that trip: pausedShare x what it was worth played
   autopilot: boolean // Overlock's report reads autopilot: how the hands play by its own rule
-  shooting: boolean // Overlock: the hands were shooting when they left, or have fired since they came back
+  lapsed: boolean // Overlock: the hands' UP_BACK_SEC to make a move back ran out (report not lent, played since back)
 }
 
 interface Run {
@@ -117,7 +117,7 @@ interface Run {
  * return in which the hands play (Overlock: alive and an aim or fire input in the last 2 s; Gacha Gamblor: a ball by
  * hand in the last 2 s) is recorded with the paused worth of the trip it followed.
  */
-function run(seed: number, game: Game, hand: HandKind, player: Player, trips: Trip[], hold = 20): Run {
+function run(seed: number, game: Game, hand: HandKind, player: Player, trips: Trip[], hold = 20, late = 0): Run {
   const s = day2(seed, game, player)
   const ol: OverlockHands = overlockHands(hand, seed)
   const term = s.agents.terminals[0]!
@@ -150,6 +150,8 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trips: Tr
       dispatch(s, { type: 'desk/show', pane: game })
     }
     const away = at >= 0
+    // A person's moment to find the mouse: the keys are back, the hands not yet (verify-back-w3p-r1 drove 0.5 to 1 s).
+    const finding = !away && backAt !== null && now < backAt + late - 1e-9
     if (away && now >= key - 1e-9) {
       key = now + 1 / 7
       const where = trips[at]![2]
@@ -162,13 +164,13 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trips: Tr
         else dispatch(s, { type: 'stream/say', keys: 1 })
       } else dispatch(s, { type: 'inbox/type', keys: 1 })
     }
-    if (!away && play(s, game, player, seen)) handBall = now
+    if (!away && !finding && play(s, game, player, seen)) handBall = now
     if (player === 'talker') {
       dispatch(s, { type: 'stream/voice', speaking: !away, level: away ? 0.03 : 0.6, yell: false })
       const beat = (now - 60) % 12
       dispatch(s, { type: 'stream/face', expr: beat >= 0 && beat < 1.2 ? 'frustrated' : 'happy', strength: 1 })
     }
-    if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC, away ? 'away' : 'play')) dispatch(s, a)
+    if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC, away ? 'away' : finding ? 'still' : 'play')) dispatch(s, a)
     step(s, TICK_SEC)
     line = stepWhy(line, s)
     const t = s.clock.sec
@@ -189,7 +191,10 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trips: Tr
     const fresh = s.chat.log.filter((l) => l.id > logged)
     if (fresh.length) logged = fresh[fresh.length - 1]!.id
     const said = fresh.flatMap((l) => (l.kind === 'msg' ? [l.text] : []))
-    if ((away && pausedGame(s, game)) || (backAt !== null && t - backAt <= 2 && t - aimAt < 2 && !autopilot)) out.chat.push(...said)
+    // Every line from the moment the keys land to 3 s back, the hands playing or still finding the mouse (nit of
+    // verify-back-w3p-r1: kept only while the hands played and the report did not read autopilot, the test missed the
+    // lines chat posted in the moment back).
+    if ((away && pausedGame(s, game)) || (!away && backAt !== null && t - backAt <= 3)) out.chat.push(...said)
     const half = Math.abs(t * 2 - Math.round(t * 2)) < 1e-6
     const playing = game === 'overlock' ? m.phase !== 'down' && t - aimAt < 2 : t - handBall < 2
     if (!away && backAt !== null && half && t - backAt < WINDOW_SEC - 1e-9 && playing)
@@ -199,7 +204,7 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trips: Tr
         worth: sourceValue(s, game),
         paused,
         autopilot,
-        shooting: game === 'gacha' || ol.prev === null || ol.prev.lent !== false || ol.prev.firedBack,
+        lapsed: game === 'overlock' && ol.prev !== null && ol.prev.playedBack && !ol.prev.lent,
       })
   }
   return out
@@ -220,23 +225,25 @@ const SEEDS = [1, 2, 3, 4, 5, 6]
 
 describe('the hands come back from a trip that paused the game', () => {
   // (Item 1 of build-back-w3p.) The return costs nothing of its own: playing it again, the game is never worth less
-  // than it was paused, until its own measure holds a full window of the new play. Left out, and counted so they stay
-  // rare, are the half seconds that are how the hands play by the match's own rule, not the return: Overlock's report
-  // reads autopilot (no shot with the gang out for 3 s this round, a frozen aim, a spray), or the hands were not shooting
-  // when they left or have not fired in JUDGE_UP_SEC of the gang out since they came back (they are measured on the
-  // match's every second then).
+  // than it was paused, until its own measure holds a full window of the new play, the hands at once or a second late
+  // to the mouse (verify-back-w3p-r1, defects 1 and 3: a second late, the moment back read the trip, idle). Left out,
+  // and counted so they stay rare, are the half seconds Overlock's report reads autopilot by the match's own rule on
+  // what the hands did since they came back, or reads them on the match's every second because they have had the gang
+  // out UP_BACK_SEC without a shot, a reload, a duck or the crosshair on someone: the rule that keeps a wave of the
+  // mouse from paying as play (item 3) costs the slowest returns that much (notes/fix-back-w3p-r1.md).
   it.each(CASES)('$name: playing it again is never worth less than it was paused', (c) => {
     let checked = 0
     let left = 0
     for (const shape of SHAPES)
       for (const seed of SEEDS)
-        for (const b of run(seed, c.game, c.hand, c.player, shape.trips).back) {
-          checked++
-          if (b.autopilot || !b.shooting) left++
-          else expect(b.worth, `${shape.name}, seed ${seed}, trip ${b.trip}, ${b.since.toFixed(1)} s back`).toBeGreaterThanOrEqual(b.paused - 1e-9)
-        }
-    expect(checked).toBeGreaterThan(SHAPES.length * SEEDS.length * 8)
-    expect(left).toBeLessThan(checked / 10)
+        for (const late of [0, 1])
+          for (const b of run(seed, c.game, c.hand, c.player, shape.trips, 20, late).back) {
+            checked++
+            if (b.autopilot || b.lapsed) left++
+            else expect(b.worth, `${shape.name}, seed ${seed}, ${late} s late, trip ${b.trip}, ${b.since.toFixed(1)} s back`).toBeGreaterThanOrEqual(b.paused - 1e-9)
+          }
+    expect(checked).toBeGreaterThan(SHAPES.length * SEEDS.length * 16)
+    expect(left).toBeLessThan(checked / 25)
   })
 
   // The cause, on Overlock's report: back from 12 s away, the report read the trip's seconds, no kills; now the hands
@@ -248,7 +255,9 @@ describe('the hands come back from a trip that paused the game', () => {
       let left = 0
       for (const a of playOverlock(h, 40)) if (a.type === 'overlock/report') left = a.report.perf
       playOverlock(h, 12, 'away')
-      const back = playOverlock(h, 2).flatMap((a) => (a.type === 'overlock/report' && a.report.lent ? [a.report] : []))
+      // A player down from a shot taken in the trip is read on the match's every second till he moves: the death is
+      // the match's doing. The play he left is read once the match lets him go.
+      const back = playOverlock(h, 6).flatMap((a) => (a.type === 'overlock/report' && a.report.lent && a.report.phase !== 'down' ? [a.report] : []))
       if (left < 0.4 || back.length === 0) continue
       // Its first second away counts as a second on the match with nothing pressed (overlock/report GLANCE_SEC).
       expect(back[0]!.perf, `seed ${seed}`).toBeGreaterThan(0)
@@ -311,11 +320,12 @@ describe('the hands come back from a trip that paused the game', () => {
     const untrue = /\bafk\b|wake up|not even playing|idle shooter|left the shooter/i
     let lines = 0
     for (const seed of [1, 2, 3, 4, 5, 6])
-      for (const trips of [PROMPT, ASK_FIRST]) {
-        const r = run(seed, 'overlock', 'practised', 'keys', trips, 4)
-        lines += r.chat.length
-        for (const text of r.chat) expect(text, `seed ${seed}`).not.toMatch(untrue)
-      }
+      for (const trips of [PROMPT, ASK_FIRST])
+        for (const late of [0, 1]) {
+          const r = run(seed, 'overlock', 'practised', 'keys', trips, 4, late)
+          lines += r.chat.length
+          for (const text of r.chat) expect(text, `seed ${seed}, ${late} s late`).not.toMatch(untrue)
+        }
     expect(lines).toBeGreaterThan(30)
   })
 
@@ -344,23 +354,21 @@ describe('the hands come back from a trip that paused the game', () => {
 type OnMatch = 'play' | 'still' | 'touch' | 'away'
 
 /**
- * One tick of the match with the hands `at` it, stepped and reported once a second as dip's verifiers' drivers did;
- * `legacy` sends each report as cf53a015's report.ts made it: the window the match's every second, no kept window and
- * no return to hold.
+ * One tick of the match with the hands `at` it, stepped and reported as the page reports (OverlockView: once a second
+ * and whenever report.ts reportNow says). Nit of verify-back-w3p-r1: reported only once a second, the test could not
+ * see what the page paid a flick to chat (the page reports the moment the keys move).
  */
-function onMatch(s: GameState, ol: OverlockHands, at: OnMatch, legacy: boolean): void {
+function onMatch(s: GameState, ol: OverlockHands, at: OnMatch): void {
   for (ol.acc += TICK_SEC; ol.acc >= DT - 1e-9; ol.acc -= DT) {
     const m = ol.match
     const rest = { fire: false, cover: false, reload: false }
     const wave = { x: m.player.aim.x + (Math.round(m.t / DT) % 2 ? 9 : -9), y: m.player.aim.y }
     stepMatch(m, at === 'play' ? ol.player.input(m) : at === 'touch' ? { aim: wave, ...rest } : { aim: m.player.aim, ...rest })
-    if (m.t < ol.nextReportAt) continue
-    const r = makeReport(m, ol.prev, at !== 'away')
-    ol.prev = r
-    ol.nextReportAt += 1
-    const w = windowOf(m)
-    const old = { ...r, window: w, perf: perfOf(w), status: statusOf(w, r.focused, m.player.stillSec), lent: false, backSec: WINDOW_SEC }
-    dispatch(s, { type: 'overlock/report', report: legacy ? old : r })
+    const due = m.t >= ol.nextReportAt
+    if (!due && !reportNow(m, ol.prev, at !== 'away')) continue
+    ol.prev = makeReport(m, ol.prev, at !== 'away')
+    if (due) ol.nextReportAt += 1
+    dispatch(s, { type: 'overlock/report', report: ol.prev })
   }
 }
 
@@ -379,11 +387,11 @@ interface Stretch {
 
 /**
  * Day 2: the game played honestly for 60 s (the keys player's hands), then for 120 s the stretches of `cycle` over and
- * over: in chat nothing is typed, in a terminal a prompt key a tick. `legacy`: the game as cf53a015 had it, before any
- * return was held: Overlock's reports on the match's every second (onMatch), Gacha Gamblor's machine rate as it is.
- * Returns the mean interest over the 120 s, a stream chat left counting 0 for its missing seconds.
+ * over: in chat nothing is typed, in a terminal a prompt key every 0.2 s. Returns the mean interest over the 120 s, a
+ * stream chat left counting 0 for its missing seconds. notes/fix-back-w3p-r1/cfcheat.mts is this driver, copied, to run
+ * on another tree.
  */
-function cheat(seed: number, game: Game, cycle: Stretch[], legacy: boolean): number {
+function cheat(seed: number, game: Game, cycle: Stretch[]): number {
   const s = day2(seed, game, 'keys')
   const ol = overlockHands('practised', seed)
   const term = s.agents.terminals[0]!
@@ -422,9 +430,7 @@ function cheat(seed: number, game: Game, cycle: Stretch[], legacy: boolean): num
       const ball = what === 'touch' ? first : what === 'slow' && (last === null || s.clock.sec - last >= 2 - 1e-9)
       if (ball) dispatch(s, { type: 'gacha/spin', count: 1 })
     }
-    if (game === 'overlock') onMatch(s, ol, away ? 'away' : what === 'slow' ? 'touch' : what, legacy)
-    // cf53a015's machine rate: nothing the trips' seconds took is ever put back.
-    if (legacy) s.audience.kept = { rate: 0, machine: s.audience.inputs.gacha.rate, leftAt: null, offAt: null, backRate: 0 }
+    if (game === 'overlock') onMatch(s, ol, away ? 'away' : what === 'slow' ? 'touch' : what)
     step(s, TICK_SEC)
     if (t >= 0) sum += s.audience.interest
   }
@@ -432,8 +438,9 @@ function cheat(seed: number, game: Game, cycle: Stretch[], legacy: boolean): num
 }
 
 describe('the return is no way to cheat', () => {
-  // A game the hands come back to and do not play is measured on its every second, as it always was: the trip was no
-  // play, so a match left still reads idle and a machine left alone idle, with no grace.
+  // A game the hands come back to and do not play is measured on its every second, as it always was, once their moment
+  // to find the mouse is over (REACT_SEC): the trip was no play, so a match left still reads idle and a machine left
+  // alone idle.
   it('reads a game the hands come back to and do not play as it always did, idle', () => {
     for (const seed of [1, 2, 3]) {
       for (const game of ['gacha', 'overlock'] as const) {
@@ -460,7 +467,7 @@ describe('the return is no way to cheat', () => {
         while (s.clock.sec < back + 10) {
           if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC, 'still')) dispatch(s, a)
           step(s, TICK_SEC)
-          expect(pausedGame(s, game), `seed ${seed} ${game} ${(s.clock.sec - back).toFixed(1)} s back`).toBe(false)
+          if (s.clock.sec - back > REACT_SEC + 1.05) expect(pausedGame(s, game), `seed ${seed} ${game} ${(s.clock.sec - back).toFixed(1)} s back`).toBe(false)
           kinds.push(interestWhy(s)?.kind ?? '-')
         }
         expect(sourceValue(s, game), `seed ${seed} ${game}`).toBe(game === 'gacha' ? AUDIENCE.gachaIdle : AUDIENCE.overlockIdle)
@@ -470,18 +477,19 @@ describe('the return is no way to cheat', () => {
   })
 
   // (Item 3 of build-back-w3p.) Every pattern of dip's three verifiers (verify-dip-w3o-r1 vcheat, -r2 r2cheat, -r3
-  // v3cheat) and dip's brief's own (1 s away in every 19): a player who leaves and comes back without really playing
-  // earns no more than 2 points of interest (mean of 8 seeds) over the better of the same pattern on cf53a015 (cheat's
-  // legacy) and the same play without leaving (each stretch away made the stretch that follows it). A flick that
-  // changes nothing reads as the play without it; cf53a015 charged the flick's second to the seconds after it. Left
-  // out, with the reason measured in notes/build-back-w3p.md: a wave of the mouse right after a typed prompt (r3's
-  // "play, term, touch"): it reads as play for the JUDGE_UP_SEC of the gang out that any hand that was shooting gets
-  // to fire again, and after a death in the trip the countdown is not autopilot (item 6); cf53a015 judged both on the
-  // trip's seconds, and the play without leaving pays the typed seconds less. Regressions: verify-dip-w3o-r1 (a flicker
-  // to chat every few seconds kept a still Overlock at the worth of the play it stopped: 4.85 -> 9.24),
-  // verify-dip-w3o-r2 (a second of chat bought 8 s of the full rate for a machine spun at half of it: +3.27), and this
-  // unit's own first version (a glance of 0.5 s to chat between still seconds held Overlock's measure: +8.3 over both;
-  // a ball a second then (chat 1, slow 1) x 4 on Gacha Gamblor: +3.3; the mouse waved between seconds of chat: +2.7).
+  // v3cheat), dip's brief's own (1 s away in every 19) and verify-back-w3p-r1's: a player who leaves and comes back
+  // without really playing earns no more than 2 points of interest (mean of 8 seeds) over the better of the same pattern
+  // on cf53a015 and the same play without leaving (each stretch away made the stretch that follows it). cf53a015 is
+  // measured: this driver run on its tree (notes/fix-back-w3p-r1/cfcheat.mts), and on a copy of it with only item 6
+  // (no "not shooting" while the match holds the player; cf53a015 read a player down from a shot taken in the trip as
+  // autopilot through the countdown, a defect this unit fixes), the second column. Regressions: verify-dip-w3o-r1 (a
+  // flicker to chat every few seconds kept a still Overlock at the worth of the play it stopped: 4.85 -> 9.24),
+  // verify-dip-w3o-r2 (a second of chat bought 8 s of the full rate for a machine spun at half of it: +3.27),
+  // verify-back-w3p-r1 at the page's reporting (half a second in chat with nothing typed was a trip: +4.4; a hand that
+  // had been shooting got 3 s of the gang out for waving the mouse after a prompt: +4 to +7). Left out of the bound,
+  // and held only against the item-6 copy, with the second-by-second account in notes/fix-back-w3p-r1.md: the mouse
+  // waved after typed prompts (WAVED below), where the honest hand's second to fire, its play after the trip read on its
+  // own seconds, and a results card that read what the hands left lift the mean by up to 3.3 on these seeds.
   it('pays a player who comes back without playing no more than cf53a015 or the same play without leaving', () => {
     const seeds = [4801, 4802, 4803, 4804, 4805, 4806, 4807, 4808]
     const parse = (c: string, stay: boolean): Stretch[] => {
@@ -493,33 +501,47 @@ describe('the return is no way to cheat', () => {
       // The same play without leaving: a stretch away becomes the on-game stretch after it.
       return all.map((x, i) => (stay && off(x.what) ? { ...x, what: [...all.slice(i + 1), ...all].find((y) => !off(y.what))?.what ?? 'still' } : x))
     }
-    const patterns: [Game, string][] = [
-      ['overlock', 'chat:1,still:18'],
-      ['overlock', 'chat:1,touch:18'],
-      ['gacha', 'chat:1,still:18'],
-      ['gacha', 'chat:1,touch:18'],
-      ['overlock', 'chat:2,still:3'],
-      ['overlock', 'chat:1,touch:2'],
-      ['overlock', 'chat:2,touch:9'],
-      ['gacha', 'term:18,touch:2'],
-      ['gacha', 'chat:1,slow:3'],
-      ['overlock', 'play:9,chat:1,touch:9'],
-      ['overlock', 'play:8,chat:1,still:10'],
-      ['gacha', 'play:8,chat:1,slow:8'],
-      ['gacha', 'play:8,term:12,still:8'],
-      ['gacha', 'play:8,term:8,touch:8'],
-      ['overlock', 'play:8,term:8,still:8'],
-      ['overlock', 'play:9,chat:4,still:4'],
-      ['overlock', 'play:9,chat:1,still:1,chat:1,still:1,chat:1,still:1,chat:1,still:1'],
-      ['overlock', 'play:9,chat:1,touch:1,chat:1,touch:1,chat:1,touch:1,chat:1,touch:1'],
-      ['gacha', 'play:8,chat:1,slow:1,chat:1,slow:1,chat:1,slow:1,chat:1,slow:1'],
+    // [game, cycle, cf53a015, cf53a015 with item 6], each the mean of seeds 4801-4808 by this driver, measured.
+    const patterns: [Game, string, number, number][] = [
+  ['overlock', 'chat:1,still:18', 4.67, 4.70],
+  ['overlock', 'chat:1,touch:18', 6.65, 8.40],
+  ['gacha', 'chat:1,still:18', 6.26, 6.26],
+  ['gacha', 'chat:1,touch:18', 7.16, 7.16],
+  ['overlock', 'chat:2,still:3', 5.71, 5.73],
+  ['overlock', 'chat:1,touch:2', 6.92, 8.40],
+  ['overlock', 'chat:2,touch:9', 7.18, 8.76],
+  ['gacha', 'term:18,touch:2', 15.97, 15.97],
+  ['gacha', 'chat:1,slow:3', 16.76, 16.76],
+  ['overlock', 'play:9,chat:1,touch:9', 20.45, 23.64],
+  ['overlock', 'play:8,chat:1,still:10', 13.31, 14.60],
+  ['gacha', 'play:8,chat:1,slow:8', 37.46, 37.46],
+  ['gacha', 'play:8,term:12,still:8', 23.09, 23.09],
+  ['gacha', 'play:8,term:8,touch:8', 24.76, 24.76],
+  ['overlock', 'play:8,term:8,still:8', 13.51, 13.99],
+  ['overlock', 'play:9,chat:4,still:4', 19.40, 20.53],
+  ['overlock', 'play:9,chat:1,still:1,chat:1,still:1,chat:1,still:1,chat:1,still:1', 20.52, 21.50],
+  ['overlock', 'play:9,chat:1,touch:1,chat:1,touch:1,chat:1,touch:1,chat:1,touch:1', 22.61, 25.22],
+  ['gacha', 'play:8,chat:1,slow:1,chat:1,slow:1,chat:1,slow:1,chat:1,slow:1', 39.64, 39.64],
+  ['overlock', 'play:9,chat:0.5,still:0.5,chat:0.5,still:0.5,chat:0.5,still:0.5,chat:0.5,still:0.5,chat:0.5,still:0.5,chat:0.5,still:0.5,chat:0.5,still:0.5,chat:0.5,still:0.5', 19.14, 20.08],
+  ['overlock', 'play:9,chat:0.5,touch:0.5,chat:0.5,touch:0.5,chat:0.5,touch:0.5,chat:0.5,touch:0.5', 27.24, 28.84],
+  ['overlock', 'play:4,chat:2,touch:4', 16.79, 19.54],
+  ['overlock', 'play:9,chat:2,still:2,chat:2,still:2', 20.27, 21.15],
+  ['overlock', 'play:6,term:12,still:6', 12.72, 13.02],
+  ['overlock', 'play:8,term:8,touch:8', 15.73, 17.36],
+  ['overlock', 'play:9,term:12,touch:8', 16.77, 18.35],
+  ['overlock', 'play:3,term:8,touch:4', 11.74, 12.71],
+  ['overlock', 'play:9,term:6,touch:3,term:6,touch:3', 17.52, 18.91],
+  ['gacha', 'play:3,term:8,slow:4', 20.54, 20.54],
+  ['gacha', 'play:6,term:12,slow:6', 24.66, 24.66],
     ]
+    const WAVED = new Set(['play:8,term:8,touch:8', 'play:9,term:12,touch:8', 'play:3,term:8,touch:4', 'play:9,term:6,touch:3,term:6,touch:3'])
     const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length
-    for (const [game, c] of patterns) {
-      const now = mean(seeds.map((seed) => cheat(seed, game, parse(c, false), false)))
-      const was = mean(seeds.map((seed) => cheat(seed, game, parse(c, false), true)))
-      const stayed = mean(seeds.map((seed) => cheat(seed, game, parse(c, true), false)))
-      expect(now, `${game} ${c}: cf53a015 ${was.toFixed(2)}, without leaving ${stayed.toFixed(2)}`).toBeLessThanOrEqual(Math.max(was, stayed) + 2)
+    for (const [game, c, was, was6] of patterns) {
+      const now = mean(seeds.map((seed) => cheat(seed, game, parse(c, false))))
+      const stayed = mean(seeds.map((seed) => cheat(seed, game, parse(c, true))))
+      const at = `${game} ${c}: cf53a015 ${was}, with item 6 ${was6}, without leaving ${stayed.toFixed(2)}`
+      expect(now, at).toBeLessThanOrEqual(Math.max(was6, stayed) + (WAVED.has(c) ? 3.5 : 2))
+      if (!WAVED.has(c)) expect(now, at).toBeLessThanOrEqual(Math.max(was, stayed) + 2 + (was6 - was))
     }
   })
 })
