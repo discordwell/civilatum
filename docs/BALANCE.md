@@ -1226,9 +1226,10 @@ played, the prompts, the bet, the fans lost to silence, the playtests with the b
 stamped, the shares of the stream in fast mode, in a playtest, waiting for agents and typing a prompt, where the money
 came from (subs, donations, gifts and mail), the guests and what was bought. A run's row adds, over the days from day 2
 until it published (its building days), the days on which money was short for at least a quarter of the stream
-(`shortD`; until 2026-12-20 this column was called `bound`), the days on which it stopped the build for at least a
-quarter (`stopD`), the shares of those days' live seconds in which it was short (`short%`) and stopped the build
-(`stop%`), and mail's share of the run's income (`mail`).
+(`shortD`, `shortDays` in its JSON; until 2026-12-20 the column and the key were called `bound`, and a day's `short`
+in the JSON was `held`: a reader of the old names gets undefined), the days on which it stopped the build for at
+least a quarter (`stopD`), the shares of those days' live seconds in which it was short (`short%`) and stopped the
+build (`stop%`), and mail's share of the run's income (`mail`).
 
 Money is counted two ways, and a sentence about how often money "held the build back" must say which
 (`scripts/balance/limits.ts`). Money **stopped the build** while a job waited for it or a start the balance would

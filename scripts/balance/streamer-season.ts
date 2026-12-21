@@ -25,6 +25,8 @@
 // agents did (every terminal busy), and a playtest ran; the share money was short; mean interest; and per run the day it published,
 // income and token cost a day, money in hand each night in days of the run's mean income, and money left at the end.
 // Its JSON goes to $SEASON_LIMITS_JSON when it is set ($SEASON_JSON is unchanged by it).
+// Two of $SEASON_JSON's keys were renamed in build-personfix-w3o (commit aa0a0c68), and a reader of the old names gets
+// undefined: a run's `bound` is `shortDays`, and a day's `held` is `short`.
 import { writeFileSync } from 'node:fs'
 import { PROFILES, makeBot, playDay } from '../../src/streamer/sim/bot'
 import type { BotProfile } from '../../src/streamer/sim/bot'
