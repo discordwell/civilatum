@@ -6,9 +6,11 @@
 import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from './bot'
 import type { BotProfile } from './bot'
-import { createGame } from './core'
+import { createGame, dispatch } from './core'
 import { fixtureState } from './fixtures'
 import { PERSON, personTask } from './person'
+import { moneyHolds } from './systems/agents/bot'
+import { AGENTS } from './systems/agents/tuning'
 import { onCall } from './systems/guests'
 import { handsOnGame } from './systems/senses'
 import type { PaneId } from './systems/desk/types'
@@ -245,6 +247,38 @@ describe('a person has one pair of hands', () => {
         }
       }
     }
+  })
+
+  // Regression (verify-personfix-w3o-r1): money short (agents/bot.ts moneyHolds, the season script's `short`) counts
+  // fast mode a profile wants and its money cannot carry, but only codeActions wrote it. personBest's bench leaves fast
+  // mode off while the money in hand does not carry yesterday's tokens at its price (personBench), which on seeds
+  // 4601-4608 was every building day, and its money short was only its money stopped (1.4% of its live seconds).
+  it("counts as money short the fast mode personBest's money keeps it out of, and only that", () => {
+    const seed = 4201
+    const s = createGame(seed)
+    const bot = makeBot(PROFILES.personBest, seed)
+    const under = (x: GameState): boolean => {
+      const y = x.money.yesterday
+      return y !== null && x.money.balance + x.money.credit < AGENTS.fastCost * (y.spent.tokens + y.creditUsed)
+    }
+    let kept = 0 // ticks in Regular with the money under the bench's bar
+    for (let d = 0; d < 3; d++) {
+      playDay(s, bot, (x) => {
+        if (x.agents.fast || !under(x)) return
+        kept++
+        expect(moneyHolds(x, bot.coder), `day ${x.clock.day} at ${x.clock.sec.toFixed(1)} s`).toBe(true)
+      })
+    }
+    expect(kept).toBeGreaterThan(0)
+    // Given the money on the bench, it streams in fast mode and nothing counts it as held out of it.
+    dispatch(s, { type: 'clock/nextDay' })
+    s.money.balance += 1e7
+    let held = 0
+    playDay(s, bot, (x) => {
+      expect(x.agents.fast).toBe(true)
+      if (bot.coder.heldFast) held++
+    })
+    expect(held).toBe(0)
   })
 
   it('the check finds a second pair of hands', () => {

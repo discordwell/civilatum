@@ -166,7 +166,7 @@ function wantsFast(s: GameState, style: CodeStyle, keep: number): boolean {
 }
 
 /** Whether the balance carries its biggest swarm on top of what runs now (false when it owns none). */
-function crankPays(s: GameState, style: CodeStyle, keep: number): boolean {
+export function crankPays(s: GameState, style: CodeStyle, keep: number): boolean {
   const h = s.agents.harnesses.find((x) => x.spell === 'CRANK IT')
   return h !== undefined && affords(s, style, s.agents.burn.perSec + harnessBurn(s, h), keep)
 }

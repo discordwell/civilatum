@@ -8,8 +8,10 @@
 // - money was short (`moneyShort`): stopped, or the bot ran smaller than it wanted for want of money, keeping out of
 //   fast mode (`moneyFast`: Coder.heldFast) or running a smaller harness than its biggest swarm (`moneyLean`:
 //   Coder.lean). This is agents/bot.ts moneyHolds(), second for second; the season script's money-short days
-//   (`shortDays`, the column `bound` until build-personfix-w3o) count the days it held a quarter of the stream. Only
-//   the sketch profiles' codeActions sets heldFast and lean: for the person profiles (sim/person.ts) short is stop.
+//   (`shortDays`, the column `bound` until build-personfix-w3o) count the days it held a quarter of the stream. The
+//   sketch profiles' codeActions sets heldFast and lean, and sim/person.ts by the person's own rules (fast mode from
+//   its bench, the swarm at each prompt): for person and personMic, whose style wants neither, short is stop; for
+//   personBest it is not (fix-personfix-w3o-r1).
 import { harnessOf, startCost, ticketFor } from '../../src/streamer/sim/systems/agents/jobs'
 import type { Coder } from '../../src/streamer/sim/systems/agents/bot'
 import { canAfford } from '../../src/streamer/sim/systems/money'
