@@ -282,7 +282,9 @@ describe("the owner's intent", () => {
       let refused = 0
       let income = 0
       let mail = 0
-      const held: number[] = [] // each day's share of the stream in which money held the build back
+      // Each day's share of the stream in which money was short: it stopped the build, or kept the bot out of fast mode
+      // or its biggest swarm (moneyHolds; scripts/balance/limits.ts's moneyShort, not its narrower moneyStop).
+      const held: number[] = []
       for (let d = 0; d < days && (s.clock.phase === 'bench' || s.clock.phase === 'summary'); d++) {
         let ticks = 0
         let holds = 0
@@ -298,19 +300,23 @@ describe("the owner's intent", () => {
         income += m.subs + m.donations + m.gifts + m.payouts + m.sponsors + credit
         mail += m.payouts + m.sponsors + credit
       }
-      // Days 2 until it published (the season script's `bound`): on which money held it back a quarter of the stream.
+      // Days 2 until it published on which money was short a quarter of the stream: the season script's shortD (its
+      // column `bound` until build-personfix-w3o).
       const building = held.slice(1, s.clock.phase === 'won' ? s.clock.score!.day - 1 : undefined)
       const bound = [building.filter((h) => h >= 0.25).length, building.length] as const
       return { s, refused, mail: mail / income, bound, heldSome: building.filter((h) => h > 0).length }
     }
     // (user, 2026-12-14) "money is your primary limit". Regression (play-w3f): over 8 seeds the seconds a job waited
     // for money were 0 on every day for the best, expert, keys and average players. From day 2 until they publish,
-    // money holds back the expert, keys and average players' build on some day of every run: a job waits for it, or
-    // they hold back from fast mode or their biggest swarm because the balance cannot carry it. Over seeds 201-215
-    // fix-money-w3g-r1 counted 40 of 74 such days for the expert, 60 of 102 for the keys player and 113 of 169 for the
-    // average one, but that count held fast mode back for one more biggest swarm than a free terminal could start,
-    // money that was there (verify-money-w3g-r2). Counting only money that is not there (fix-money-w3g-r2), seeds 721-735:
-    // 24 of 74, 48 of 104 and 67 of 172; here (seeds below) 3 of 10, 5 of 14 and 16 of 35. Days 2 and 4 bind; a guest's
+    // money is short for the expert, keys and average players' build on some day of every run: a job waits for it, or
+    // they hold back from fast mode or their biggest swarm because the balance cannot carry it (moneyHolds; every
+    // count of days below is of this measure, the season script's shortD). Money that stops the build outright, a job
+    // waiting or a start it cannot pay (the season script's stopD and stop%), is far rarer (docs/BALANCE.md,
+    // Streamer Mode, "Reproduce"). Over seeds 201-215 fix-money-w3g-r1 counted 40 of 74 such days for the expert, 60 of
+    // 102 for the keys player and 113 of 169 for the average one, but that count held fast mode back for one more
+    // biggest swarm than a free terminal could start, money that was there (verify-money-w3g-r2). Counting only money
+    // that is not there (fix-money-w3g-r2), seeds 721-735: 24 of 74, 48 of 104 and 67 of 172; here (seeds below) 3 of
+    // 10, 5 of 14 and 16 of 35. Days 2 and 4 bind; a guest's
     // day (the rush, the credit) never does, and late in a run the income outgrows what the bot's hands can spend.
     // The quarter of a stream is a magnitude, so it is asked of the pool; each run is asked the direction, that money
     // held it back on some day. Regression (fix-rules-w3i-r1): asked of each run, it failed on the expert's seed 1 when
@@ -361,7 +367,7 @@ describe("the owner's intent", () => {
     // day 18 on seed 1; with a beginner's hands on days 18 to 20 (fix-money-w3g-r1). The floor is the earliest day any
     // of those seeds measured.
     const weak = season(PROFILES.weak, 1, CAP)
-    // The terminal says no to fast mode and swarms it cannot pay for, and money holds it back on most building days.
+    // The terminal says no to fast mode and swarms it cannot pay for, and money is short on most building days.
     // Regression (fix-rules-w3i-r1): this asked for over 100 refusals. A job held for money now waits for 30 s of its
     // burn (AGENTS.resumeSec), and a terminal holding one starts nothing else, so a weak streamer is refused less and
     // waits more: on seeds 1201-1216, 165 refusals a run and 2,557 s waited, against 480 and 2,063 on main 7dadefc.
