@@ -4,6 +4,7 @@
 // name: content keeps the tokens, the sim stores them as text, and a view fills them when it draws. Civilatum has no
 // name and no login (user, 2026-12-21: "For civilatus your name isn't important").
 import { graphemes } from '../../../nickname-server/rules.mjs'
+import { SITE_NAME } from '../content/login'
 import { CHANNEL_TOKENS } from './tokens'
 
 /** The name the login suggests, and the one an empty field and every dev page play as: the real channel's. */
@@ -84,14 +85,15 @@ export function localNicks(name: string): string[] {
 
 /**
  * The name as a chat handle or a mail's local part: lowercase letters and digits of any script, with _ for anything
- * between them. "xQc" is "xqc", "Dark Slayer" is "dark_slayer"; a name of no letter or digit is "streamr".
+ * between them. "xQc" is "xqc", "Dark Slayer" is "dark_slayer"; a name of no letter or digit takes the site's
+ * ("streamr" for Streamr.tv).
  */
 export function channelTag(name: string): string {
   const t = lower(name)
     .replace(/[^\p{L}\p{N}_]+/gu, '_')
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '')
-  return t === '' ? 'streamr' : t
+  return t === '' ? lower(SITE_NAME.split('.')[0]!) : t
 }
 
 /**
