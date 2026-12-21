@@ -282,12 +282,18 @@ export function makeReport(s: OverlockState, prev: OverlockReport | null, focuse
   const lent = focused && backAt !== null && playedBack && s.t - backAt < WINDOW_SEC && (firedBack || (firedBefore && upBack < JUDGE_UP_SEC))
   const last = s.buckets[s.buckets.length - 1]
   const open = last && !settled(last, s.t) ? [last] : []
-  const counted = lent ? [...kept, ...open].slice(-BUCKETS) : s.buckets.filter((b) => b.at + BUCKET_SEC > s.t - WINDOW_SEC + 1e-9)
   const secOf = (bs: Bucket[]): number => bs.reduce((x, b) => x + (settled(b, s.t) ? BUCKET_SEC : s.t - b.at), 0)
-  const w = lent ? sumOf(counted, secOf(counted)) : windowOf(s)
+  const onMatch = [...kept, ...open].slice(-BUCKETS)
+  const every = s.buckets.filter((b) => b.at + BUCKET_SEC > s.t - WINDOW_SEC + 1e-9)
+  // Hands back on the match and playing it are judged on the seconds they were on it while the window still holds a
+  // trip: its seconds are no evidence of how they play (verify-busy-w3l-r3). Its perf is theirs only once lent.
+  const back = focused && backAt !== null && playedBack && s.t - backAt < WINDOW_SEC
+  const judged = back ? onMatch : every
+  const w = lent ? sumOf(onMatch, secOf(onMatch)) : windowOf(s)
+  const wJudged = back ? sumOf(onMatch, secOf(onMatch)) : w
   // Not shooting is judged on this round's seconds (statusOf): build-back-w3p, a hand back on a new round read "not
   // shooting" on the old one's last seconds before a trip.
-  const fresh = counted.filter((b) => b.at + BUCKET_SEC > s.roundAt + 1e-9)
+  const fresh = judged.filter((b) => b.at + BUCKET_SEC > s.roundAt + 1e-9)
   const since = prev?.at ?? -1
   return {
     at: s.t,
@@ -301,7 +307,7 @@ export function makeReport(s: OverlockState, prev: OverlockReport | null, focuse
     moments: s.moments.filter((m) => m.at > since),
     window: w,
     perf: perfOf(w),
-    status: statusOf(w, focused, s.player.stillSec, held(s) ? 'held' : 'play', fresh.length === counted.length ? w : sumOf(fresh, secOf(fresh))),
+    status: statusOf(wJudged, focused, s.player.stillSec, held(s) ? 'held' : 'play', fresh.length === judged.length ? wJudged : sumOf(fresh, secOf(fresh))),
     kept,
     awayAt,
     backAt,

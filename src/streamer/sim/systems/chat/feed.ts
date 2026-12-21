@@ -15,6 +15,7 @@ import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/
 import { chance, pick, rand, randInt, randRange } from '../../rng'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
+import { pausedGame } from '../audience'
 import { SOURCES } from '../desk'
 import type { Source } from '../desk/types'
 import { canSay, sayable } from './needs'
@@ -143,6 +144,17 @@ function topic(s: GameState): Source {
   return 'empty'
 }
 
+/**
+ * Overlock's idle lines that are true of a match a short trip of the hands has paused (audience pausedGame): the keys
+ * are typing a prompt, answering chat or a mail, so none may call him AFK, idle or asleep (verify-busy-w3l-r3, seen on
+ * the page during the trip and in the column 2 s after the return: "he's AFK"). "he is typing in the other window LOL"
+ * stays, as does what the match does meanwhile ("they are shooting u").
+ */
+const UNTRUE_ON_A_TRIP = /afk|wake|not even playing|idle|left the shooter|wokege/i
+const OVERLOCK_PAUSED = Object.fromEntries(
+  Object.entries(SCENE_CHAT.overlockIdle).map(([mood, lines]) => [mood, lines.filter((l) => !UNTRUE_ON_A_TRIP.test(l))]),
+) as unknown as ByMood
+
 /** Chat's lines for a source as it is played now: an idle machine, Overlock on autopilot, a build being playtested. */
 function scene(s: GameState, src: Source): ByMood {
   const i = s.audience.inputs
@@ -152,6 +164,7 @@ function scene(s: GameState, src: Source): ByMood {
     case 'gacha':
       return i.gacha.rate < 0.1 ? SCENE_CHAT.gachaIdle : i.gacha.auto ? SCENE_CHAT.gachaAuto : SCENE_CHAT.gacha
     case 'overlock':
+      if (pausedGame(s, 'overlock') && s.desk.focus !== 'overlock') return OVERLOCK_PAUSED
       if (i.overlock.idle || i.overlock.away) return SCENE_CHAT.overlockIdle
       if (i.overlock.autopilot) return SCENE_CHAT.overlockAutopilot
       return i.overlock.perf >= 0.5 ? SCENE_CHAT.overlockGood : SCENE_CHAT.overlockBad

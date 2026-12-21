@@ -104,6 +104,8 @@ interface Back {
 
 interface Run {
   back: Back[]
+  /** Chat's lines posted while a trip paused the game, or in the 2 s back while the hands played it. */
+  chat: string[]
   /** Each tick from the first trip on: the line's words, whether the game is paused, its worth, the face, the match. */
   shown: { words: string | null; paused: boolean; worth: number; expr: string; phase: string; autopilot: boolean }[]
 }
@@ -120,7 +122,8 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trips: Tr
   const ol: OverlockHands = overlockHands(hand, seed)
   const term = s.agents.terminals[0]!
   const seen = new Set<number>()
-  const out: Run = { back: [], shown: [] }
+  const out: Run = { back: [], chat: [], shown: [] }
+  let logged = s.chat.log.length ? s.chat.log[s.chat.log.length - 1]!.id : -1
   const end = trips[trips.length - 1]![0] + trips[trips.length - 1]![1] + hold
   let cur = -1
   let key = 0
@@ -183,6 +186,10 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trips: Tr
         phase: m.phase,
         autopilot,
       })
+    const fresh = s.chat.log.filter((l) => l.id > logged)
+    if (fresh.length) logged = fresh[fresh.length - 1]!.id
+    const said = fresh.flatMap((l) => (l.kind === 'msg' ? [l.text] : []))
+    if ((away && pausedGame(s, game)) || (backAt !== null && t - backAt <= 2 && t - aimAt < 2 && !autopilot)) out.chat.push(...said)
     const half = Math.abs(t * 2 - Math.round(t * 2)) < 1e-6
     const playing = game === 'overlock' ? m.phase !== 'down' && t - aimAt < 2 : t - handBall < 2
     if (!away && backAt !== null && half && t - backAt < WINDOW_SEC - 1e-9 && playing)
@@ -294,6 +301,22 @@ describe('the hands come back from a trip that paused the game', () => {
         })
       }
     }
+  })
+
+  // (Item 5 of build-back-w3p.) Chat never calls the player AFK, idle or asleep while a trip with its keys pauses the
+  // match, nor in the seconds back while he plays it. Regression (verify-busy-w3l-r3, verify-dip-w3o-r1..r3): chat's
+  // overlockIdle scene ("he's AFK", "AFK", "wake up", "hes not even playing") ran through every trip, 160 such lines in
+  // 16 trips, and still stood in the column 2 s after the return.
+  it("never calls a player AFK, idle or asleep while a trip pauses the match, nor while he plays it again", () => {
+    const untrue = /\bafk\b|wake up|not even playing|idle shooter|left the shooter/i
+    let lines = 0
+    for (const seed of [1, 2, 3, 4, 5, 6])
+      for (const trips of [PROMPT, ASK_FIRST]) {
+        const r = run(seed, 'overlock', 'practised', 'keys', trips, 4)
+        lines += r.chat.length
+        for (const text of r.chat) expect(text, `seed ${seed}`).not.toMatch(untrue)
+      }
+    expect(lines).toBeGreaterThan(30)
   })
 
   // (Item 6 of build-back-w3p.) Down is not autopilot. Regression (verify-dip-w3o-r3, seeds 4831 and 4889, the talker's
