@@ -22,7 +22,7 @@ import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { BUILDS, PROJECT } from '../panes'
-import { advice, costlyLine, leverLine, setupOf, wantingLine } from '../bench/levers'
+import { advice, costlyLine, leverLine, nightWantingLine, setupOf } from '../bench/levers'
 import { builtLine, forecast, paceSentence, paceWordText } from '../bench/pace'
 import type { PaceWord } from '../bench/pace'
 import { WayBackLine } from '../bench/Panels'
@@ -340,9 +340,9 @@ export function firstNight(
   const pace = f.built ? builtLine(next) : f.day === null ? PACE_TEXT.none : fill(PACE_TEXT.first, { day: f.day })
   const tip = advice(next, setupOf(next))
   const how = tip?.lever
-    ? `${LEVER_TEXT.sooner} ${leverLine(tip.lever)}`
+    ? `${LEVER_TEXT.nightSooner} ${leverLine(tip.lever)}`
     : tip?.wanting
-      ? `${LEVER_TEXT.wanting} ${leverLine(tip.wanting.lever)} ${wantingLine(tip.wanting)}`
+      ? `${LEVER_TEXT.nightWanting} ${leverLine(tip.wanting.lever)} ${nightWantingLine(tip.wanting)}`
       : tip?.costly
         ? costlyLine(tip.costly)
         : tip?.maxed
@@ -361,9 +361,9 @@ function FirstPace({ s }: { s: GameState }) {
   if (!said) return null
   return (
     <div className={`pace first ${said.word ?? 'none'}`} data-pace="first">
+      {/* No word: the first night's day is the desk of a player who has not yet had a bench that weighs a lever. */}
       <p>
         <span>{said.pace}</span>
-        {said.word && <em>{paceWordText(said.word)}</em>}
       </p>
       {said.how && <small>{said.how}</small>}
     </div>

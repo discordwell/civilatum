@@ -30,6 +30,7 @@ import { keyCap } from '../KeyCap'
 import { agentsRate, capped, jobsTheCapRuns, measure, paceRatio, pointsPerSec, setupOf, streamShare, typingOf } from './hands'
 import type { Setup } from './hands'
 import { dayAt, forecast, wordOf } from './pace'
+import { GAUGE_PLACES } from './view'
 import type { PaceWord } from './pace'
 
 export { setupOf }
@@ -122,7 +123,7 @@ export const deskRate = (x: Setup): number => agentsRate(x)
  * bench said "No lever left brings it sooner"). Not the worker cap (a person never ran more agents than four), nor the
  * second harness as it comes (its SWARM IT, and the person's chip never picks it).
  */
-export type LeverId = 'terminal' | 'fast' | Bought | 'ring' | 'fill'
+export type LeverId = 'terminal' | 'terminals2' | 'terminals3' | 'fast' | Bought | 'ring' | 'fill'
 
 /** What a lever buys in the shop: the Swarm, a strap, the Conductor. */
 type Bought = Extract<UnlockId, 'swarm' | 'climbing' | 'chestRig' | 'racing' | 'exo' | 'conductor'>
@@ -131,13 +132,20 @@ type Bought = Extract<UnlockId, 'swarm' | 'climbing' | 'chestRig' | 'racing' | '
 const SOLD_STRAPS = ['climbing', 'chestRig', 'racing', 'exo'] as const
 const isStrap = (b: Bought): b is (typeof SOLD_STRAPS)[number] => (SOLD_STRAPS as readonly Bought[]).includes(b)
 
-/** One lever on its own: what to do and its price; a bought one also needs `needs` in the same set when not owned. */
+/**
+ * One lever on its own: what to do and its price; a bought one also needs `needs` in the same set when not owned; one
+ * that opens terminals, how many (`open`).
+ */
 interface Move {
   id: LeverId
   price: number
   buy: Bought | null
   needs: Bought | null
+  open?: number
 }
+
+/** The terminals a set opens. */
+const opens = (set: readonly Move[]): number => set.reduce((n, m) => n + (m.open ?? 0), 0)
 
 /** A lever to pull: one move, or several pulled together, with the forecast they make. */
 export interface Lever {
@@ -148,19 +156,41 @@ export interface Lever {
   day: number | null // the forecast with it
   word: PaceWord | null
   sooner: number // stream days sooner than the desk as it stands
+  // The model's points a day against the desk the bench opened with, and what a point costs on the lever's desk: of two
+  // levers on the same day at the same price, the cheaper point and then the faster is named.
+  pace: number
+  cost: number
   price: number // paid now
+  // What the shop has already taken today, on this bench: needOf weighs it with the price, so what is left of a lever
+  // the player has started on is weighed on the same terms as the whole (verify-bench-w3o-r3).
+  spent: number
   // Money a stream day less from chat, by the model: the hands type more prompts and chat waits (hands.ts). 0 when the
-  // lever leaves the hands typing no more than they do now; the bench names no lever over 0 (advice).
+  // lever leaves the hands typing no more than the desk the bench opened with. The money rule's (afford) and the
+  // order's: what the line says is `typing`.
   stream: number
-  // A day of its tokens: the run's pace on the desk as it stands, sped up by what the lever does to each job, at its
-  // price a point. Not by the jobs another terminal adds (fix-screens-w3i-r1, measure.ts: a second terminal took 0.2x
-  // to 1.1x more money, not the 2x its speed would bill): the screens unit's money rule, kept (needOf).
+  // Seconds a day the hands type on the lever's desk more than on the desk as it stands, by the model: what the line
+  // says the lever adds (leverLine). Not `stream`, which charges the lever with a terminal or Fast already pulled on this
+  // bench, so that the whole and what is left of a lever weigh the same: after "Turn on Fast" the Chest Rig, which then
+  // takes typing off the hands, was said to add it (verify-lever-w3q-r1, personMic seed 5205's day 4).
+  typing: number
+  // A day of its tokens: the run's pace on the desk the bench opened with, sped up by what the lever does to each job,
+  // at its price a point. Not by the jobs another terminal adds (fix-screens-w3i-r1, measure.ts: a second terminal took
+  // 0.2x to 1.1x more money, not the 2x its speed would bill), nor by a terminal opened since the bench opened, so a
+  // lever's need does not grow as its own terminal is opened: the screens unit's money rule, kept (needOf).
   daily: number
   // A stream day of the lever's desk at full tilt in Regular, every terminal running: what the money in hand and a
   // day's income carry before the lever is called affordable (needOf).
   carry: number
+  // The same in the lever's own mode (Fast when it turns Fast on): what a lever that adds typing must be carried for,
+  // with the income it leaves, or the run goes broke for it (afford).
+  burn: number
   buy: Bought[] // what is bought in the shop, in order
-  act: Action[] // what its button does now: the free parts, and what puts the harness to work once nothing is left to buy
+  // What its button does now: nothing while a part is left to buy (it opens that part's shop row), and then the rest at
+  // once. A terminal or Fast pays only with what is bought, so neither is pulled before it (verify-bench-w3o-r3: the
+  // button opened the fourth terminal and turned on Fast, the money then carried the Conductor no more, and the player
+  // was left with the parts that add typing).
+  act: Action[]
+  rest: Action[] // what the button does once nothing is left to buy: the terminal, Fast, the recipe, the head ring
   work: Action[] // what puts the harness to work: its recipe, and the Conductor on the head ring
   shop: string | null // the shop row of the first part to buy
 }
@@ -187,17 +217,23 @@ interface Worked {
   refill: boolean
 }
 
+/** A purchase that goes into a sleeve, so the recipe that puts it to work comes with it: the Swarm and every strap. */
+const fills = (b: Bought): boolean => b !== 'conductor'
+
 /**
  * Harness `h` as the levers of `set` leave it. A card or strap bought for a sleeve is put to work by the harness's own
  * recipe, as is the fill; the Conductor goes on the head ring, and a Conductor already there stays (the recipe of COOK
- * IT leaves the ring empty, SPELL_PRESETS, so a fill puts it back).
+ * IT leaves the ring empty, SPELL_PRESETS, so a fill puts it back). The Conductor bought alone fills nothing, and a set
+ * may fill beside it: the rest of a lever whose strap is bought and whose sleeves are still empty is its Conductor and
+ * the fill (verify-bench-w3o-r3: the steps said only "Buy the Conductor, then put it on harness 1's head ring", and the
+ * sleeves the first line said it would fill stayed empty).
  */
 function worked(s: GameState, h: Harness, set: readonly Move[]): Worked {
   const a = s.agents
   const bought = set.flatMap((m) => (m.buy ? [m.buy] : []))
   const cards = [...a.cards, ...bought.filter((b): b is 'swarm' | 'conductor' => b === 'swarm' || b === 'conductor')]
   const strap = bought.reduce<StrapId>((x, b) => (isStrap(b) ? wider(x, b) : x), a.strap)
-  const refill = set.some((m) => m.id === 'fill') || bought.some((b) => b !== 'conductor')
+  const refill = set.some((m) => m.id === 'fill') || bought.some(fills)
   const base = refill ? presetHarness(h.spell, cards, strap) : { ...h, slots: [...h.slots] }
   const ring = base.head || h.head || set.some((m) => m.id === 'ring' || m.id === 'conductor')
   return { h: { ...base, head: ring && STRAPS[strap].head && cards.includes('conductor') }, strap, cards, refill }
@@ -214,7 +250,11 @@ function workOf(chip: number, h: Harness, to: Worked): Action[] {
 /** The levers the desk has left. */
 function moves(s: GameState, now: Setup): Move[] {
   const out: Move[] = []
-  if (now.terms < AGENTS.maxTerminals) out.push({ id: 'terminal', price: 0, buy: null, needs: null })
+  // One more terminal, or two or three at once: a lever that opened one would otherwise leave another to be named next,
+  // a desk the first line never described (build-lever-w3q item 1). A set holds one of them at most.
+  const ids = ['terminal', 'terminals2', 'terminals3'] as const
+  for (let k = 1; now.terms + k <= AGENTS.maxTerminals && k <= ids.length; k++)
+    out.push({ id: ids[k - 1]!, price: 0, buy: null, needs: null, open: k })
   if (!now.fast) out.push({ id: 'fast', price: 0, buy: null, needs: null })
   const chip = chipOf(s)
   if (chip === null) return out
@@ -227,14 +267,24 @@ function moves(s: GameState, now: Setup): Move[] {
   // on day 2 (the brief of build-bench-w3o: "The bench never names ... Climbing on day 2"; fix-person-w3m-r2: no card
   // for its sleeve). Bought with the Swarm it fills (Swarm, Builder, Builder: as long a job as two Builders), and the
   // person's next three days still earned less on 5 of 7 seeds (4241-4244): the build reached its next playtests sooner.
+  // A part whose prerequisite is open, or is itself weighed here, so bought in the same set (the order of SOLD_STRAPS
+  // puts each before the one that needs it): everything a step could open later is weighed now.
+  const weighed = new Set<Bought>()
   for (const id of [...SOLD_STRAPS, 'conductor'] as const) {
     if (id === 'climbing' && s.clock.day <= 2) continue
     const u = UNLOCKS.find((x) => x.id === id)!
     const status = unlockStatus(s, id)
     const before = u.needs as Bought | null
     if (status === 'open') out.push({ id, price: u.price, buy: id, needs: null })
-    else if (status === 'locked' && s.build.tier >= u.tier && before && unlockStatus(s, before) === 'open')
+    else if (
+      status === 'locked' &&
+      s.build.tier >= u.tier &&
+      before &&
+      (unlockStatus(s, before) === 'open' || weighed.has(before))
+    )
       out.push({ id, price: u.price, buy: id, needs: before })
+    else continue
+    weighed.add(id)
   }
   // The Conductor owned and off the ring of the harness the terminals run.
   if (s.agents.cards.includes('conductor') && STRAPS[s.agents.strap].head && !h.head)
@@ -250,27 +300,30 @@ const and = (parts: string[]): string =>
 
 const upper = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 
-/** What to do, as one sentence: the free switches, what to buy, and the recipe and the ring that put it to work. */
+/**
+ * What to do, as one sentence, in the order it is done: what to buy, one shop row at a time, and then what the button
+ * does at once, the terminal, Fast, the recipe and the ring (Lever.rest). verify-bench-w3o-r3: the line began "Open a
+ * fourth terminal and buy ...", and the button did open it first.
+ */
 function saysOf(s: GameState, now: Setup, set: Move[], to: Worked | null): string {
   const L = LEVER_TEXT.levers
-  const parts: string[] = []
-  if (set.some((m) => m.id === 'terminal')) parts.push(fill(L.terminal, { nth: ORDINAL[now.terms] ?? 'another' }))
-  if (set.some((m) => m.id === 'fast')) parts.push(L.fast)
   const bought = set.flatMap((m) => (m.buy ? [m.buy] : []))
-  if (bought.length > 0) parts.push(fill(L.buy, { names: and(bought.map((b) => L.names[b])) }))
   const chip = chipOf(s)
   const h = chip === null ? null : s.agents.harnesses[chip - 1]!
+  const free: string[] = []
+  const k = opens(set)
+  if (k === 1) free.push(fill(L.terminal, { nth: ORDINAL[now.terms] ?? 'another' }))
+  else if (k > 1) free.push(fill(L.terminals, { nths: and(ORDINAL.slice(now.terms, now.terms + k)) }))
+  if (set.some((m) => m.id === 'fast')) free.push(L.fast)
   const recipe = to?.refill && h ? fill(L.recipe, { n: chip!, spell: h.spell }) : null
-  // A Conductor already on the ring stays there through the fill (workOf puts it back): nothing to say of it.
-  const ring =
-    to?.h.head && h && !h.head
-      ? recipe
-        ? L.ringToo
-        : fill(bought.includes('conductor') ? L.ringIt : L.ring, { n: chip! })
-      : null
-  const work = [recipe, ring].filter((x): x is string => x !== null).join(' and ')
-  if (!work) return upper(and(parts))
-  return parts.length === 0 ? upper(work) : `${upper(and(parts))}, ${fill(L.then, { recipe: work })}`
+  if (recipe) free.push(recipe)
+  // A Conductor already on the ring stays there through the fill (workOf puts it back): nothing to say of it. "It" only
+  // straight after "Buy the Conductor".
+  if (to?.h.head && h && !h.head)
+    free.push(recipe ? L.ringToo : fill(free.length === 0 && bought.includes('conductor') ? L.ringIt : L.ring, { n: chip! }))
+  if (bought.length === 0) return upper(and(free))
+  const buy = upper(fill(L.buy, { names: and(bought.map((b) => L.names[b])) }))
+  return free.length === 0 ? buy : `${buy}, ${fill(L.then, { recipe: and(free) })}`
 }
 
 /** Seconds a day more typed before chat pays less than it does: within the model's noise, the stream holds. */
@@ -282,6 +335,10 @@ const SAME_TYPING_SEC = 5
  * weighed one at a time, the levers missed a pair that did far more together. A set is kept only when it makes this
  * desk faster, and only when each of its levers adds speed or saves typing on top of the rest. Null when there is no
  * forecast.
+ *
+ * A lever is the desk it leads to: its day, the typing it adds and its day of tokens are read off that desk against the
+ * one the bench opened with, never off how far along it the player is, so what is left of a lever once a part is bought
+ * makes the same day at the same cost as the whole did (verify-bench-w3o-r3).
  */
 export function levers(s: GameState, from: Setup): Lever[] | null {
   const f = forecast(s)
@@ -295,13 +352,22 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   const L = LEVER_TEXT.levers
   const typedNow = typingOf(now, from, f.perDay)
   const income = streamIncome(s)
+  const spent = s.money.today.spent.upgrades
   const h = chip === null ? null : s.agents.harnesses[chip - 1]!
+  // A sleeve left empty that the recipe fills: a strap bought on this bench, its sleeves not filled yet. Every change to
+  // the harness then fills them, as the strap bought with it did (worked: a strap's purchase fills), so what is left of a
+  // lever is weighed against the same levers the whole was, and none that leaves a sleeve empty comes in between
+  // (verify-bench-w3o-r3: with the Chest Rig bought and its sleeve empty, "Buy the Conductor, then put it on harness 1's
+  // head ring" took the place of the fill the first line had said).
+  const fillMove = all.find((m) => m.id === 'fill')
+  const gaps =
+    !!h && !!fillMove && worked(s, h, [fillMove]).h.slots.some((c, i) => c !== null && h.slots[i] === null)
   /** The harness a set leaves, when it changes the harness: a purchase, the fill, the ring. */
   const workedBy = (set: readonly Move[]): Worked | null =>
     h && set.some((m) => m.buy || m.id === 'fill' || m.id === 'ring') ? worked(s, h, set) : null
   const pulled = (set: Move[]): Setup => {
     const x = { ...now }
-    if (set.some((m) => m.id === 'terminal')) x.terms++
+    x.terms += opens(set)
     if (set.some((m) => m.id === 'fast')) x.fast = true
     const to = workedBy(set)
     if (to) {
@@ -314,9 +380,12 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   for (let bits = 1; bits < 1 << all.length; bits++) {
     const set = all.filter((_, i) => bits & (1 << i))
     const ids = set.map((m) => m.id)
-    // A bought strap that needs the one before it, without it; or a fill beside a purchase (the purchase fills).
+    // A bought strap that needs the one before it, without it; two moves that open terminals; or a fill beside a
+    // purchase that fills by itself.
     if (set.some((m) => m.needs && !ids.includes(m.needs))) continue
-    if (ids.includes('fill') && set.some((m) => m.buy)) continue
+    if (set.filter((m) => m.open).length > 1) continue
+    if (ids.includes('fill') && set.some((m) => m.buy && fills(m.buy))) continue
+    if (gaps && !workedBy(set)?.refill && set.some((m) => m.buy || m.id === 'ring')) continue
     // A strap whose new sleeves the recipe leaves empty: no card owned goes there (fix-person-w3m-r2: Climbing on day
     // 2, with only a Builder owned, was never used by a person, "no card owned for the new sleeve").
     const bought = set.flatMap((m) => (m.buy ? [m.buy] : []))
@@ -336,12 +405,6 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     if (set.length > 1 && set.some(idle)) continue
     const ratio = rate / base
     const day = dayAt(s, f.perDay * ratio)
-    // The typing it adds a day: over the desk as it stands, and a terminal's or Fast's over the rest of the set, so a
-    // terminal pulled beside the Chest Rig counts as what it is, more prompts to type, and is never named.
-    const bare = set.filter((m) => m.id !== 'terminal' && m.id !== 'fast')
-    const more = Math.max(typed - typedNow, bare.length < set.length ? typed - typingOf(pulled(bare), from, f.perDay) : 0)
-    // Costly by the typing, whatever chat paid yesterday (a dead stream's $0 is no licence to type more).
-    const stream = more > SAME_TYPING_SEC ? Math.max(1, Math.round(income * (1 - streamShare(more)))) : 0
     const price = set.reduce((a, m) => a + m.price, 0)
     const xc = measure(x).costPerPoint
     const cpp = measure(now).costPerPoint
@@ -350,12 +413,12 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       ...(price > 0 ? [fill(L.shop, { price: fmtMoney(price) })] : []),
       ...(Math.abs(point - 1) >= 0.02 ? [fill(L.point, { point: times(point, 2) })] : []),
     ]
-    const regular = { ...x, fast: false }
     const free: Action[] = [
-      ...(ids.includes('terminal') ? [{ type: 'agents/open' } as const] : []),
+      ...Array.from({ length: opens(set) }, () => ({ type: 'agents/open' }) as const),
       ...(ids.includes('fast') ? [{ type: 'agents/fast', on: true } as const] : []),
     ]
     const work = to && chip !== null && h ? workOf(chip, h, to) : []
+    const rest = [...free, ...work]
     out.push({
       ids,
       id: ids.join('+'),
@@ -364,17 +427,49 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       day,
       word: wordOf(day),
       sooner: at !== null && day !== null ? at - day : 0,
+      pace: ratio,
+      cost: xc,
       price,
-      stream,
-      daily: f.perDay * (pointsPerSec({ ...x, terms: now.terms }) / base) * xc,
-      carry: deskRate(regular) * measure(regular).costPerPoint * CLOCK.liveSec,
+      spent,
+      ...billOf(x, from, f.perDay, income),
+      typing: typed - typedNow,
       buy: bought,
-      act: bought.length > 0 ? free : [...free, ...work],
+      act: bought.length > 0 ? [] : rest,
+      rest,
       work,
       shop: bought.length > 0 ? `[data-unlock="${bought[0]}"]` : null,
     })
   }
   return out
+}
+
+/** What a desk bills by the bench's money rule (needOf, afford): a lever's desk, or the desk as it stands. */
+type Bill = Pick<Lever, 'stream' | 'daily' | 'carry' | 'burn'>
+
+/**
+ * What desk `x` bills, against the desk `from` the bench opened with (whose pace is `perDay` agents' points a day), with
+ * `income` the last stream's from chat. Every figure reads `x` and the opening only, so the whole of a lever and what is
+ * left of it once a part is bought or a terminal is open bill the same.
+ */
+function billOf(x: Setup, from: Setup, perDay: number, income: number): Bill {
+  const typed = typingOf(x, from, perDay)
+  // The typing it adds a day: over the desk the bench opened with, and the terminals' and Fast's over the same desk
+  // with the bench's opening terminals and mode, so a terminal pulled beside the Chest Rig counts as what it is, more
+  // prompts to type. Both read the lever's desk and the opening only, so what is left of a lever once a terminal is
+  // open costs what the whole did (measured against the desk as it stands, Fast beside four open terminals would read
+  // cheaper than in the whole set that opened them, and could be named next, past the desk the first line described).
+  const bare = { ...x, terms: from.terms, fast: from.fast }
+  const more = Math.max(typed - typingOf(from, from, perDay), typed - typingOf(bare, from, perDay))
+  const xc = measure(x).costPerPoint
+  const regular = { ...x, fast: false }
+  const base = Math.max(pointsPerSec(from), 1e-12)
+  return {
+    // Costly by the typing, whatever chat paid yesterday (a dead stream's $0 is no licence to type more).
+    stream: more > SAME_TYPING_SEC ? Math.max(1, Math.round(income * (1 - streamShare(more)))) : 0,
+    daily: perDay * (pointsPerSec({ ...x, terms: Math.min(x.terms, from.terms) }) / base) * xc,
+    carry: deskRate(regular) * measure(regular).costPerPoint * CLOCK.liveSec,
+    burn: deskRate(x) * xc * CLOCK.liveSec,
+  }
 }
 
 /** What the last stream earned from chat (subs, donations, sponsors, mail): what more typing takes a share of. */
@@ -406,7 +501,7 @@ export interface Advice {
    * The forecast with the changes made on this bench, when they changed it, and the gauge that made it later. `stopped`:
    * today's strap has no Builder, so it builds nothing at all.
    */
-  today: { day: number | null; word: PaceWord | null; later: LaterBy | null; stopped: boolean } | null
+  today: { day: number | null; word: PaceWord | null; later: LaterBy | null; sooner: LaterBy | null; stopped: boolean } | null
   /**
    * The lever, or set of levers, the money carries that brings the publish day soonest for one pair of hands and leaves
    * the stream as it is: the bench's advice.
@@ -424,7 +519,15 @@ export interface Advice {
   maxed: boolean
   /** No lever named: what a day one day sooner takes, against what the run makes. */
   needs: Needs | null
+  /**
+   * The changes made on this bench (the desk, the shop) leave a desk the money in hand and a day's income no longer
+   * carry all day, by the rule a lever is named by, where the desk the bench opened with was carried: what it needs.
+   */
+  short: { need: number; have: number } | null
 }
+
+/** A desk's bill with what is paid for it in the shop, now and already today: what the money rule weighs. */
+type Priced = Bill & Pick<Lever, 'price' | 'spent'>
 
 /** The share of a day's tokens a lever needs in hand at the open (needOf): with a price, and free. */
 const START = { priced: 1 / 2, free: 1 / 8 }
@@ -442,7 +545,11 @@ const START = { priced: 1 / 2, free: 1 / 8 }
  * tokens beside it (verify-teach-w3g-r1 sent a careful player with $17,705 to a $15,000 worker cap, and the next day's
  * jobs starved at $1). A free lever leaves the money in hand as it is, and keeps an eighth (START). verify-screens-w3i-r2:
  * at half a day, the bench told careful players who buy nothing, on 8 of 15 day 1 nights, that a free second terminal
- * was $5,451 short, while opened anyway it came sooner on 15 of 16 such benches and waited 0 s for money on 14.
+ * was $5,451 short, while opened anyway it came sooner on 15 of 16 such benches and waited 0 s for money on 14. What
+ * the shop took on this bench already counts as a price paid (Lever.spent): the money in hand at the open is down by
+ * it all the same, and so a lever weighs the same once a part of it is bought as it did whole (verify-bench-w3o-r3:
+ * with the Chest Rig bought, the Conductor alone needed $50,588 at $46,037 after the whole set had needed $53,420 at
+ * $54,037, and the bench stopped naming it).
  *
  * The end of the day: the money in hand and a day's income carry the lever's desk all day at full tilt in Regular, its
  * cheapest mode, every terminal running (Lever.carry). Where they cannot, money is the limit (user, 2026-12-14: "money
@@ -450,24 +557,56 @@ const START = { priced: 1 / 2, free: 1 / 8 }
  * careful player with $13,684 and Fast on was told a second terminal was affordable; opened, its jobs waited 135 s for
  * money, and the publish day came 2 days later.
  */
-export const needOf = (l: Lever, income: number): number =>
-  l.price + Math.max(l.daily * (l.price > 0 ? START.priced : START.free), l.daily - income, l.carry - income)
+export const needOf = (l: Priced, income: number, start = true): number =>
+  l.price +
+  Math.max(
+    start ? l.daily * (l.price + l.spent > 0 ? START.priced : START.free) : -Infinity,
+    l.daily - income,
+    l.carry - income,
+  )
+
+/**
+ * What a lever needs in hand to be named, by `naming`: the money rule (needOf); and for a lever that adds typing under
+ * `any`, also that the run does not go broke for it (build-lever-w3q's brief: "Income lost on the way is a cost to
+ * state, not a veto, unless the run goes broke for it"): the money in hand and the income the lever leaves (a day's
+ * income less its cost to the stream) carry its desk all day at full tilt in its own mode. needOf carries it in Regular,
+ * and the person's day after "Open a second terminal, turn on Fast and buy the Swarm" ran its money out within two
+ * minutes: it built 519 points where the same desk with the money topped up built 1,302, and the next bench said day
+ * 19 where the lever had said 10 (person seed 5702, notes/build-lever-w3q.md).
+ */
+export function afford(l: Priced, income: number, naming: Naming = NAMING, start = true): number {
+  if (naming === 'paid') return needOf(l, Math.max(0, income - l.stream), start)
+  if (naming === 'keeps' || l.stream === 0) return needOf(l, income, start)
+  return Math.max(needOf(l, income, start), needOf({ ...l, carry: l.burn }, Math.max(0, income - l.stream), start))
+}
+
+/**
+ * Which levers the advice may name: only those that leave the stream as it is (`keeps`, wave 3o's rule); any that
+ * brings the day sooner, with what it costs the stream said in its line (`any`); or any, the money rule weighing a
+ * lever that costs the stream with the income it leaves (`paid`). scripts/balance/lever-publish.ts asks for each, to
+ * measure each by the day the run then publishes.
+ *
+ * The bench names by `any`: the score is the day of publishing, and measured to the end (lever-publish.ts, seeds
+ * 4201-4208 and 5301-5308, notes/lever-to-publishing.md) a lever that adds typing brought the person's publishing day
+ * sooner on nearly every bench and never cost it a dead stream, while wave 3o's `keeps` named nothing on the first
+ * night and day 2, where a second terminal alone brought the day 10 to 11 days sooner. The income lost on the way is
+ * said in the line, not a veto, unless the run goes broke for it (build-lever-w3q's brief; afford).
+ */
+export type Naming = 'keeps' | 'any' | 'paid'
+export const NAMING: Naming = 'any'
 
 /**
  * The advice under the forecast, whatever its word (user, 2026-12-19: "let's not have a time limit or fail state": the
  * score is the day, and an On time forecast with a lever that brings it sooner is not where the score wants it;
- * play3-season: "On time names no lever"). The advice is a lever that brings the publish day sooner, that the money
- * carries all day (needOf) and that leaves the stream as it is (no more typing), the soonest of them, then the cheaper.
- * play3-season's whole run on keys took the bench's first lever each morning, a terminal or Fast, and each made the
- * stream worse; the scripted person, each lever taken alone on the benches of days 2, 4 and 6, gained points and income
- * only from what makes each prompt do more (the Swarm, the Chest Rig), and points for income from a terminal or Fast
- * (fix-person-w3m-r2 item 4). So a lever that costs the stream is never the advice and has no button: offered beside
- * its cost as "Sooner, at a cost to the stream", the Swarm on day 2 made the person more points and less income on 16 of
- * 16 benches (verify-bench-w3o-r1, seeds 4601-4608). Under Late, the lever that keeps the stream and needs the least
- * money, with what it lacks; with no lever named, the ones that would bring it sooner by adding typing, by name with
- * that cost (costlyLine), and what one day sooner needs.
+ * play3-season: "On time names no lever"). The advice is the lever the money carries all day (needOf) that brings the
+ * publish day soonest by the model, then the cheaper in the shop, the cheaper point and the faster; under `keeps` only
+ * one that adds no typing. A lever that adds typing says so in its line (leverLine). With none the money carries, the
+ * one of them that needs the least money, with what it lacks and what earns it, whatever the word (verify-bench-w3o-r3:
+ * an On time bench said Fast would bring the day sooner once chat pays for it, and nothing of the Conductor out of
+ * reach beside it); under `keeps`, the ones that would bring it sooner by adding typing, by name with that cost
+ * (costlyLine). And what one day sooner needs.
  */
-export function advice(s: GameState, from: Setup): Advice | null {
+export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advice | null {
   const f = forecast(s)
   const list = levers(s, from)
   if (!f || !list) return null
@@ -476,34 +615,69 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const changed = Math.abs(ratio - 1) > 1e-3
   const todayDay = changed ? dayAt(s, f.perDay * ratio) : null
   const later = changed && todayDay !== null && f.day !== null && todayDay > f.day ? laterBy(now, from) : null
-  const today = changed ? { day: todayDay, word: wordOf(todayDay), later, stopped: !runnable(now.h) } : null
+  const soonerBy = changed && todayDay !== null && f.day !== null && todayDay < f.day ? unseen(now, from) : null
+  const today = changed ? { day: todayDay, word: wordOf(todayDay), later, sooner: soonerBy, stopped: !runnable(now.h) } : null
   const at = today ?? f
-  const none = { today, lever: null, wanting: null, costly: null, maxed: false, needs: null }
-  if (at.day === null) return none
   const m = s.money.yesterday
   const income = m ? Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha : 0
   const have = s.money.balance + s.money.credit
+  const short = shortOf(s, from, income, have, naming)
+  const none = { today, lever: null, wanting: null, costly: null, maxed: false, needs: null, short }
+  if (at.day === null) return none
   const sooner = list.filter((l) => l.day !== null && l.day < at.day!)
-  const keeps = sooner.filter((l) => l.stream === 0)
-  const affordable = (l: Lever): boolean => needOf(l, income) <= have
-  const lever = keeps.filter(affordable).sort((x, y) => x.day! - y.day! || x.price - y.price)[0] ?? null
+  const keeps = naming === 'keeps' ? sooner.filter((l) => l.stream === 0) : sooner
+  const affordable = (l: Lever): boolean => afford(l, income, naming) <= have
+  // Of two on the same day, the one that leaves the stream as it is: what the other costs chat is a cost with nothing
+  // bought by it (lever-to-publishing.md: on personMic's day-6 benches the Conductor's set beat Fast's by 1.6 days).
+  const typed = (l: Lever): number => (l.stream > 0 ? 1 : 0)
+  const order = (x: Lever, y: Lever): number =>
+    x.day! - y.day! || typed(x) - typed(y) || x.price - y.price || x.cost - y.cost || y.pace - x.pace
+  const lever = keeps.filter(affordable).sort(order)[0] ?? null
   if (lever) return { ...none, lever }
   const needs = needsOf(s, at.day, f.perDay * ratio)
-  // With no lever named, the ones that would bring it sooner at a cost to the stream, by name and with that cost, and
-  // never as advice (verify-bench-w3o-r2: an On time bench with only such a lever in reach named nothing at all).
-  const dear = sooner.filter((l) => l.stream > 0)
+  // Under `keeps`, with no lever named, the ones that would bring it sooner at a cost to the stream, by name and with
+  // that cost, and never as advice (verify-bench-w3o-r2: an On time bench with only such a lever in reach named nothing).
+  const dear = naming === 'keeps' ? sooner.filter((l) => l.stream > 0) : []
   const costly = dear.length > 0 ? { kinds: kindsOf(s, dear), paid: dear.some(affordable) } : null
-  // The one to save for: of those that keep the stream, the one that needs the least money. Never one that costs the
-  // stream (verify-bench-w3o-r1: "once you can pay for it: Turn on Fast ... costs the stream" on keys 4622's day 4).
-  const least = [...keeps].sort((x, y) => needOf(x, income) - needOf(y, income) || x.day! - y.day!)[0]
+  // The one to save for: the one that needs the least money (under `keeps`, of those that keep the stream).
+  const need = (l: Lever): number => afford(l, income, naming)
+  const least = [...keeps].sort((x, y) => need(x) - need(y) || x.day! - y.day! || y.pace - x.pace)[0]
   // No lever left, said only when the worker cap does not hold the desk: the cap is a lever the bench never names.
   const maxed = sooner.length === 0 && !capped(now)
-  if (at.word !== 'late' || !least) return { ...none, costly, maxed, needs }
+  if ((naming === 'keeps' && at.word !== 'late') || !least) return { ...none, costly, maxed, needs }
   // Money is the limit: what earns it, and with Fast on the cheaper point (the brief of fix-screens-w3i-r3: "Where money
   // held the build back, give the other kind of advice: income ... or a cheaper point").
   const regular = now.fast ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
-  const wanting = { lever: least, need: needOf(least, income), have, earned: m ? earnedOf(m) : 0, regular }
+  const wanting = { lever: least, need: need(least), have, earned: m ? earnedOf(m) : 0, regular }
   return { ...none, wanting }
+}
+
+/**
+ * Whether a terminal opened or Fast turned on at this bench left a desk the money cannot run all day, once the shop has
+ * taken what it took: today's desk weighed by the end of the day of the rule a lever is named by (afford: the money in
+ * hand and a day's income carry the desk all day at full tilt), where the desk the bench opened with was carried by the
+ * money it opened with. verify-lever-w3q-r1: on personMic seed 5206's day 2 the bench named the second, third and
+ * fourth terminals with $37,475 in hand; the shop then took $28,000 (Auto-Spin, the Planner, the Tester), four
+ * terminals ran the money to $2, jobs waited for it, and the stream died at 199 s, and nothing on the bench had said
+ * so. Measured on the person's and personMic's own benches (seeds 5201-5208, days 2-12), the bench's lever taken and
+ * then their own shop (notes/fix-lever-w3q-r1/shopshort.ts): said on 16 benches, whose jobs then waited 139 s a day for
+ * money on the mean (the dead stream among them), and on none of the other 118, whose jobs waited 0 s. Their own shop
+ * alone: said on none of 176. Not for a purchase alone, nor with the start of the day's share
+ * (START): a careful player's purchases on its one terminal were called short on 12 of 88 benches (46 with START), and
+ * its jobs then waited 3 s a day: at full tilt a terminal runs more jobs than one pair of hands sends it, and only more
+ * terminals or Fast bring the desk near that.
+ */
+function shortOf(s: GameState, from: Setup, income: number, have: number, naming: Naming): Advice['short'] {
+  const f = forecast(s)
+  if (!f) return null
+  const now = setupOf(s)
+  if (now.terms <= from.terms && (!now.fast || from.fast)) return null
+  const spent = s.money.today.spent.upgrades
+  const bill = (x: Setup): number =>
+    afford({ ...billOf(x, from, f.perDay, income), price: 0, spent }, income, naming, false)
+  if (bill(from) > have + spent) return null
+  const need = bill(now)
+  return need > have ? { need, have } : null
 }
 
 /**
@@ -514,13 +688,15 @@ export function advice(s: GameState, from: Setup): Advice | null {
  */
 function kindsOf(s: GameState, sooner: readonly Lever[]): string[] {
   const L = LEVER_TEXT.levers
-  const alone = sooner.filter((l) => l.ids.length === 1)
-  const ids = [...new Set((alone.length > 0 ? alone : sooner).flatMap((l) => l.ids))]
+  // One more terminal stands for the rest: "a second terminal", not "the second and third terminals" beside it.
+  const one = sooner.filter((l) => !l.ids.some((id) => id === 'terminals2' || id === 'terminals3'))
+  const alone = one.filter((l) => l.ids.length === 1)
+  const ids = [...new Set((alone.length > 0 ? alone : one).flatMap((l) => l.ids))]
   const chip = chipOf(s)
   const spell = chip === null ? '' : s.agents.harnesses[chip - 1]!.spell
   const terms = s.agents.terminals.length
   return ids.map((id) =>
-    id === 'terminal'
+    id === 'terminal' || id === 'terminals2' || id === 'terminals3'
       ? fill(L.terminal, { nth: ORDINAL[terms] ?? 'another' }).replace(/^open /, '')
       : id === 'fast'
         ? LEVER_TEXT.kinds.fast
@@ -558,6 +734,31 @@ function laterBy(now: Setup, from: Setup): LaterBy | null {
 }
 
 /**
+ * The gauge that made today's desk faster, when only the harness changed and no gauge, as printed, reads better than
+ * the opening desk's: the change is under what the gauges print, and it still crossed a whole day
+ * (verify-bench-w3o-r3: every gauge read the same or worse and the day came one sooner). Null when a printed gauge
+ * shows it, or when a terminal, Fast, the worker cap or the price changed too (each shows where it is set).
+ */
+function unseen(now: Setup, from: Setup): LaterBy | null {
+  if (now.terms !== from.terms || now.fast !== from.fast || now.cap !== from.cap || now.price !== from.price) return null
+  const [a, b] = [measure(now), measure(from)]
+  const P = GAUGE_PLACES
+  const r = (x: number, places: number): number => +x.toFixed(places)
+  const seen =
+    r(a.perSec, P.speed) > r(b.perSec, P.speed) ||
+    r(a.costPerPoint, P.cost) < r(b.costPerPoint, P.cost) ||
+    r(a.handsPer1000, P.hands) < r(b.handsPer1000, P.hands)
+  if (seen) return null
+  const better: [LaterBy, number][] = [
+    ['speed', a.perSec / Math.max(b.perSec, 1e-9)],
+    ['hands', b.handsPer1000 / Math.max(a.handsPer1000, 1e-9)],
+    ['cost', capped(now) ? b.costPerPoint / Math.max(a.costPerPoint, 1e-9) : 1],
+  ]
+  const best = better.sort((x, y) => y[1] - x[1])[0]!
+  return best[1] > 1 ? best[0] : null
+}
+
+/**
  * The build's share a stream day that publishes one day sooner than `day`, against the share the run makes now (`perDay`
  * agents' points a day): what the day needs. Null when no pace gets there (the stamps alone take the days left).
  */
@@ -591,12 +792,33 @@ export function wantingLine(w: Wanting): string {
   return w.regular === null ? short : `${short} ${fill(LEVER_TEXT.regular, { point: times(w.regular, 2) })}`
 }
 
+/**
+ * The first night's: what the lever to save for needs and what earns it, without the shortfall or, with Fast on, the
+ * cheaper point in Regular, which the next bench says (verify-lever-w3q-r1: broke with Fast on, the first night was five
+ * dense sentences at 1280x720, and the Fast sentence a second thing to do on a night that names one).
+ */
+export const nightWantingLine = (w: Wanting): string =>
+  fill(LEVER_TEXT.nightShort, { need: fmtMoney(w.need), earned: fmtMoney(w.earned) })
+
+/** "This desk needs $40,000 in hand so the money lasts the day: $12,000 short." */
+export const shortLine = (x: { need: number; have: number }): string =>
+  fill(LEVER_TEXT.deskShort, { need: fmtMoney(x.need), missing: fmtMoney(Math.max(1, x.need - x.have)) })
+
 /** "1 day sooner", "3 days sooner". */
 const soonerText = (n: number): string => fill(n === 1 ? LEVER_TEXT.soonerOne : LEVER_TEXT.soonerMany, { n })
 
-/** A lever's line: what to do, the day it makes and how much sooner, and what it costs. */
-export const leverLine = (l: Lever): string =>
-  fill(LEVER_TEXT.lever, { says: l.says, day: l.day ?? '', sooner: soonerText(Math.max(1, l.sooner)), why: l.why })
+/** Whether doing what a lever says leaves the hands more to type than the desk as it stands: what its line then says. */
+export const addsTyping = (l: Lever): boolean => l.typing > SAME_TYPING_SEC
+
+/**
+ * A lever's line: what to do, the day it makes and how much sooner, and what it costs; and when it adds typing to the
+ * desk as it stands, that it does and that chat pays less while you type (measured to publishing, the income of a
+ * stream day fell on every bench a lever that adds typing was taken on: notes/lever-to-publishing.md).
+ */
+export function leverLine(l: Lever): string {
+  const line = fill(LEVER_TEXT.lever, { says: l.says, day: l.day ?? '', sooner: soonerText(Math.max(1, l.sooner)), why: l.why })
+  return addsTyping(l) ? `${line} ${LEVER_TEXT.typingCost}` : line
+}
 
 /** What a day sooner needs, against this pace: "Day 9 needs about 1.3× this pace.", or "a little more" under 1.05×. */
 export function needsLine(n: Needs): string {
@@ -608,10 +830,16 @@ export function needsLine(n: Needs): string {
  * "With today's changes: about day 16.", and when later, the gauge that made it so. With no day: a strap with no Builder
  * (verify-bench-w3o-r1: a run 475 points in, its harness emptied, heard "still nothing built"), or nothing built yet.
  */
-export function todayLine(t: { day: number | null; later?: LaterBy | null; stopped?: boolean }): string {
+export function todayLine(t: {
+  day: number | null
+  later?: LaterBy | null
+  sooner?: LaterBy | null
+  stopped?: boolean
+}): string {
   if (t.day === null) return t.stopped ? LEVER_TEXT.todayStopped : LEVER_TEXT.todayNone
   const line = fill(LEVER_TEXT.today, { day: fmtInt(t.day) })
-  return t.later ? `${line} ${LEVER_TEXT.later[t.later]}` : line
+  if (t.later) return `${line} ${LEVER_TEXT.later[t.later]}`
+  return t.sooner ? `${line} ${LEVER_TEXT.soonerBy[t.sooner]}` : line
 }
 
 // ---------- a layout the money cannot run ----------

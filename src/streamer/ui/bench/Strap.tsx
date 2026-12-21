@@ -120,7 +120,8 @@ export function Strap({ s, h, index, sel, over, dry, onPick, onGrab }: StrapProp
   const times = dry > 0 ? dryTimes(h) : []
   // Five sleeves and more take the binder's small cards; whatever still overflows the mat draws smaller, whole.
   const compact = h.slots.length >= 5
-  const needed = (ring ? 118 : 0) + h.slots.length * (compact ? 124 : 162) + (h.slots.length - 1) * 22
+  // The head ring and its gap to the first sleeve (bench.css .bn-headring), each sleeve, and the rings between them.
+  const needed = (ring ? 130 : 0) + h.slots.length * (compact ? 124 : 162) + (h.slots.length - 1) * 22
   const zoom = Math.min(1, MAT_WIDTH / needed)
   return (
     <div className={`bn-rig${compact ? ' compact' : ''}`} style={{ zoom } as CSSProperties} data-slots={h.slots.length}>
