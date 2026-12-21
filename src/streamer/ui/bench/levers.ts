@@ -653,23 +653,26 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
 }
 
 /**
- * Whether the bench's own changes left a desk the money cannot run all day: today's desk weighed by the end of the day
- * of the rule a lever is named by (afford: the money in hand and a day's income carry the desk all day at full tilt),
- * against the desk the bench opened with and the money it opened with. verify-lever-w3q-r1: on personMic seed 5206's
- * day 2 the bench named the second, third and fourth terminals with $37,475 in hand; the shop then took $28,000
- * (Auto-Spin, the Planner, the Tester), four terminals ran the money to $2, jobs waited for it, and the stream died at
- * 199 s, and nothing on the bench had said so. Not the start of the day's share (START), which keeps a lever's first
- * jobs fed before the income comes in: weighed with it, a careful player's every purchase on one terminal was called
- * short on 46 of 88 benches (seeds 5201-5208), whose jobs then waited 2 s a day for money on the mean. Null when
- * nothing changed, or when the opening desk was not carried either (the bench says what the money needs there).
+ * Whether a terminal opened or Fast turned on at this bench left a desk the money cannot run all day, once the shop has
+ * taken what it took: today's desk weighed by the end of the day of the rule a lever is named by (afford: the money in
+ * hand and a day's income carry the desk all day at full tilt), where the desk the bench opened with was carried by the
+ * money it opened with. verify-lever-w3q-r1: on personMic seed 5206's day 2 the bench named the second, third and
+ * fourth terminals with $37,475 in hand; the shop then took $28,000 (Auto-Spin, the Planner, the Tester), four
+ * terminals ran the money to $2, jobs waited for it, and the stream died at 199 s, and nothing on the bench had said
+ * so. Measured on the person's and personMic's own benches (seeds 5201-5208, days 2-12), the bench's lever taken and
+ * then their own shop (notes/fix-lever-w3q-r1/shopshort.ts): said on 16 benches, whose jobs then waited 139 s a day for
+ * money on the mean (the dead stream among them), and on none of the other 118, whose jobs waited 0 s. Their own shop
+ * alone: said on none of 176. Not for a purchase alone, nor with the start of the day's share
+ * (START): a careful player's purchases on its one terminal were called short on 12 of 88 benches (46 with START), and
+ * its jobs then waited 3 s a day: at full tilt a terminal runs more jobs than one pair of hands sends it, and only more
+ * terminals or Fast bring the desk near that.
  */
 function shortOf(s: GameState, from: Setup, income: number, have: number, naming: Naming): Advice['short'] {
   const f = forecast(s)
   if (!f) return null
   const now = setupOf(s)
+  if (now.terms <= from.terms && (!now.fast || from.fast)) return null
   const spent = s.money.today.spent.upgrades
-  if (spent <= 0 && Math.abs(paceRatio(now, from) - 1) <= 1e-3 && now.terms === from.terms && now.fast === from.fast)
-    return null
   const bill = (x: Setup): number =>
     afford({ ...billOf(x, from, f.perDay, income), price: 0, spent }, income, naming, false)
   if (bill(from) > have + spent) return null

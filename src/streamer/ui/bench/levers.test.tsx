@@ -344,8 +344,9 @@ describe('the lever to pull', () => {
   // verify-lever-w3q-r1: on personMic seed 5206's day 2 the bench named the second, third and fourth terminals with
   // $37,475 in hand; the person's own shop then spent the money (Auto-Spin among it), four terminals ran it to $2 at about
   // 190 s, jobs waited for money, and the stream died at 199 s. Nothing on the bench had said the desk now outran the
-  // money. The desk the bench's changes leave is weighed by the end of the day of the rule a lever is named by; not by
-  // its start-of-day share, which called a careful player's every purchase short (46 of 88 benches, 2 s waited a day).
+  // money. A desk grown at the bench (terminals, Fast) is weighed, after the shop, by the end of the day of the rule a
+  // lever is named by; not a purchase alone, nor by the start-of-day share, which called a careful player's purchases on
+  // one terminal short (12 and 46 of 88 benches, whose jobs then waited 2 to 3 s a day for money).
   it('says when the changes made on the bench leave a desk the money no longer carries all day', () => {
     const s = createGame(5206)
     const bot = makeBot(PROFILES.personMic, 5206)
@@ -370,17 +371,24 @@ describe('the lever to pull', () => {
     expect(s.agents.terminals.length).toBe(from.terms)
     expect(advice(s, from)!.short).toBeNull()
     expect(panel(s)).not.toContain('This desk needs')
-    // A careful player's own purchases on one terminal, the desk as it opened: its jobs waited 0 s for money that day.
+    // A careful player's own purchases on its one terminal, the desk as it opened: its jobs waited 0 s for money on
+    // both days (shopshort.ts).
     const c = createGame(5201)
     const careful = makeBot(PROFILES.careful, 5201)
-    while (!(c.clock.phase === 'bench' && c.clock.day === 2)) {
-      if (c.clock.phase === 'summary') dispatch(c, { type: 'clock/nextDay' })
-      else playDay(c, careful)
+    for (const [day, ids] of [
+      [2, ['planner', 'climbing', 'tester']],
+      [7, ['chestRig']],
+    ] as const) {
+      while (!(c.clock.phase === 'bench' && c.clock.day === day)) {
+        if (c.clock.phase === 'summary') dispatch(c, { type: 'clock/nextDay' })
+        else playDay(c, careful)
+      }
+      const b = structuredClone(c)
+      const opened = setupOf(b)
+      for (const id of ids) act(b, { type: 'agents/buy', id })
+      expect(b.money.today.spent.upgrades, `day ${day}`).toBeGreaterThan(0)
+      expect(advice(b, opened)!.short, `day ${day}`).toBeNull()
     }
-    const opened = setupOf(c)
-    for (const id of ['planner', 'climbing', 'tester'] as const) act(c, { type: 'agents/buy', id })
-    expect(c.money.today.spent.upgrades).toBeGreaterThan(0)
-    expect(advice(c, opened)!.short).toBeNull()
   }, 120_000)
 
   // build-lever-w3q: "Income lost on the way is a cost to state, not a veto, unless the run goes broke for it." On person
