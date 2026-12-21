@@ -131,9 +131,7 @@ export const audienceSystem: System = {
     wear(s, dt)
     keepRate(s, dt)
     if (tripPaused(s, 'overlock') || s.overlock.last?.focused === false) a.paid.overlock = T.pausedShare * a.played.overlock
-    // What a trip of the hands paid Gacha Gamblor: only hands that left it (no ball since the keys did) have a return.
-    const k = a.kept
-    if (k.leftAt !== null) a.paid.gacha = s.gacha.handAt === null || s.gacha.handAt < k.leftAt ? T.pausedShare * a.played.gacha : 0
+    if (a.kept.leftAt !== null) a.paid.gacha = gachaTrip(s) ? T.pausedShare * a.played.gacha : 0
     notePlay(s, dt)
 
     // The stream's entertainment, and interest moving toward where it settles.
@@ -507,21 +505,39 @@ function backLent(s: GameState): boolean {
  * kept rate runs down with the machine's own time constant while they find the key, so a hand a second late came back
  * under it (verify-back-w3p-r1's drivers, the hands 1 s late: 0.88 against 0.89 on 40 seeds of 40). What it was worth
  * played goes on following the play meanwhile: frozen, a ball after every 18 s of typing kept a machine nobody spun
- * paid as a spun one (fix-back-w3p-r1, gacha term 18, touch 2: 18.1 against 6.6 on cf53a015).
+ * paid as a spun one (fix-back-w3p-r1, gacha term 18, touch 2: 18.1 against 6.6 on cf53a015). Only a trip that kept the
+ * machine on stream has a return (gachaTrip): back from a playtest, with nothing paused, there is no floor.
  */
 function gachaBack(s: GameState): boolean {
   const k = s.audience.kept
+  if (s.audience.paid.gacha <= 0) return false
   return backLent(s) && s.gacha.handAt !== null && k.offAt !== null && s.gacha.handAt >= k.offAt
+}
+
+/**
+ * The hands are off Gacha Gamblor on a trip that leaves it on stream, its first second included: no ball since the keys
+ * left, the last within the pause's grace, and the keys on a trip (onTrip) or in a terminal whose prompt has not had
+ * its first key yet (AUDIENCE.tripKeySec). Keys gone to a playtest, or a machine off the stream, are on none.
+ * Regression (fix-back-w3p-r1, the season's scripted players): the first ball after every playtest was paid the
+ * return's floor, 0.85 where the machine read 0.45, for up to 50 s: its rate had run down to 0.03, so any ball kept
+ * that rhythm. Four profiles published up to two days off.
+ */
+function gachaTrip(s: GameState): boolean {
+  const left = s.audience.kept.leftAt
+  const hand = s.gacha.handAt
+  if (left === null || hand === null || hand >= left || s.audience.share.gacha <= 0) return false
+  const now = s.clock.sec
+  const reading = s.desk.focus.startsWith('term:') && now - left <= T.tripKeySec
+  return now - hand < OVERLOCK.awaySec && (onTrip(s) || reading)
 }
 
 /**
  * The measure of Gacha Gamblor's play counts only the seconds the keys were on it (gachaRate): while the hands are on a
  * trip with the machine on stream, what its own rate loses each second is put back, from the trip's first GLANCE_SEC
  * (a glance away is a second at the machine with nothing pressed) until the pause's grace ends; what is put back runs
- * down with the machine's own time constant on every other second, as the machine's rate does. The trip may be one
- * whose prompt has not had its first key yet (AUDIENCE.tripKeySec). A ball dropped by hand meanwhile means the hands
- * never left. Back on it, the return lasts while its rate is lent (backLent) and is over for good the first tick it is
- * not (offAt null).
+ * down with the machine's own time constant on every other second, as the machine's rate does. A ball dropped by hand
+ * meanwhile means the hands never left (gachaTrip). Back on it, the return lasts while its rate is lent (backLent) and
+ * is over for good the first tick it is not (offAt null).
  */
 function keepRate(s: GameState, dt: number): void {
   const k = s.audience.kept
@@ -536,17 +552,7 @@ function keepRate(s: GameState, dt: number): void {
     k.backRate = rate + k.rate
   }
   if (!off && k.offAt !== null && !backLent(s)) k.offAt = null
-  const hand = s.gacha.handAt
-  const left = k.leftAt
-  const reading = s.desk.focus.startsWith('term:') && left !== null && now - left <= T.tripKeySec
-  const away =
-    left !== null &&
-    now - left >= GLANCE_SEC - 1e-9 &&
-    hand !== null &&
-    hand < left &&
-    now - hand < OVERLOCK.awaySec &&
-    s.audience.share.gacha > 0 &&
-    (onTrip(s) || reading)
+  const away = k.leftAt !== null && now - k.leftAt >= GLANCE_SEC - 1e-9 && gachaTrip(s)
   k.rate = away ? k.rate + k.machine - rate : k.rate * Math.exp(-dt / RATE_TAU_SEC)
   k.machine = rate
 }
@@ -564,14 +570,14 @@ function notePlay(s: GameState, dt: number): void {
     const now = gameRead(s, g)
     a.played[g] = was === 0 ? now : was + (now - was) * Math.min(1, dt / T.playedTau)
   }
-  // A glance away is no play either (report.ts GLANCE_SEC): what the trip pays is what the hands played, not the glance
+  // A trip's glance is no play either (report.ts GLANCE_SEC): what the trip pays is what the hands played, not the glance
   // (verify-back-w3p-r1 drivers: played ran down 1% in the glance, and a hand back on the machine a second late read
-  // under the paused worth of the leave on 40 seeds of 40), nor the moment back before the first ball. A ball dropped
-  // since the keys left means they never left.
+  // under the paused worth of the leave on 40 seeds of 40), nor is the moment back before the first ball.
   const hand = s.gacha.handAt
-  const since = s.audience.kept.leftAt ?? s.audience.kept.offAt
-  const atMachine = since === null || (hand !== null && hand >= since)
-  if (hand !== null && atMachine && s.clock.sec - hand <= GACHA.handSec && gachaRate(s) >= T.gachaIdleRate && !tripPaused(s, 'gacha')) follow('gacha')
+  const { offAt } = a.kept
+  const finding = a.paid.gacha > 0 && offAt !== null && hand !== null && hand < offAt
+  const spun = hand !== null && s.clock.sec - hand <= GACHA.handSec && gachaRate(s) >= T.gachaIdleRate
+  if (spun && !finding && !gachaTrip(s) && !tripPaused(s, 'gacha')) follow('gacha')
   const o = i.overlock
   const glance = s.overlock.last?.focused === false
   if (!o.idle && !o.away && !o.autopilot && !glance && !overlockWaiting(s) && !pausedGame(s, 'overlock')) follow('overlock')

@@ -473,6 +473,31 @@ function cheat(seed: number, game: Game, cycle: Stretch[]): number {
 }
 
 describe('the return is no way to cheat', () => {
+  // Regression (fix-back-w3p-r1, seasons of the scripted players on 4101-4108): the return's floor was given to hands
+  // back from anywhere. After a playtest, Gacha Gamblor off the stream and nothing paused, the first ball was worth 0.85
+  // where the machine read 0.45, for up to 50 s, and four profiles published up to two days off.
+  it('gives no floor to a machine the stream left: only a trip that kept it on stream has a return', () => {
+    for (const seed of [1, 2, 3]) {
+      const s = day2(seed, 'gacha', 'keys')
+      const seen = new Set<number>()
+      const until = (sec: number, spin: boolean): void => {
+        while (s.clock.sec < sec) {
+          if (spin) play(s, 'gacha', 'keys', seen)
+          step(s, TICK_SEC)
+        }
+      }
+      until(60, true)
+      const paused = AUDIENCE.pausedShare * s.audience.played.gacha
+      dispatch(s, { type: 'desk/show', pane: 'overlock' })
+      until(74, false)
+      dispatch(s, { type: 'desk/show', pane: 'gacha' })
+      until(74.5, true)
+      expect(pausedGame(s, 'gacha'), `seed ${seed}`).toBe(false)
+      expect(sourceValue(s, 'gacha'), `seed ${seed}: a machine just started again`).toBeGreaterThan(0)
+      expect(sourceValue(s, 'gacha'), `seed ${seed}: its own reading, not what a trip would have paid`).toBeLessThan(0.75 * paused)
+    }
+  })
+
   // A game the hands come back to and do not play is measured on its every second, as it always was, once their moment
   // to find the mouse is over (REACT_SEC): the trip was no play, so a match left still reads idle and a machine left
   // alone idle.
