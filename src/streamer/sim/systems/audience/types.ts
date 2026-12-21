@@ -85,6 +85,29 @@ export interface AudienceDay {
   silenceFans: number // fans who left during today's silences (AUDIENCE.silenceFansSec)
 }
 
+/**
+ * A game's way back from the hands' trips. A trip that takes the hands from play the game's measure has seen arms a
+ * hold of at most AUDIENCE.resumeSec: while the keys are back and the hands play it again, the game stays paused at
+ * what it was worth played until its measure has caught up (index.ts resumed).
+ */
+export interface GameBack {
+  /** The clock sec a trip last paused the game, kept while the keys come straight back to it; null otherwise. */
+  pausedAt: number | null
+  /** Seconds of the hold left: the keys back on the game use them up; a trip that arms one sets AUDIENCE.resumeSec. */
+  holdSec: number
+  /**
+   * Seconds of the trips the game's own measure still holds: each second a trip pauses the game adds one, up to
+   * AUDIENCE.resumeSec (the measure's window), and each second the measure sees the keys back takes one off.
+   */
+  lagSec: number
+  /** The clock sec the keys left the game on no trip that pauses it; null while they are on it or on such a trip. */
+  goneAt: number | null
+  /** Seconds the game's own measure has scored the hands' play on it (index.ts notePlay) since a trip ended. */
+  playSec: number
+  /** What the game was worth played (AudienceState.played) when the trip that armed the hold took the hands from it. */
+  level: number
+}
+
 export interface AudienceState {
   interest: number // 0..100
   viewers: number
@@ -97,9 +120,11 @@ export interface AudienceState {
   codeIdleSec: number // live seconds since code was last at work (inputs.codeCan); past AUDIENCE.codeGraceSec it is dull
   /**
    * What each game was worth the last tick the hands played it on today's stream (0 till they do): a paused game holds
-   * AUDIENCE.pausedShare of it (pausedGame).
+   * AUDIENCE.pausedShare of it on the trip (pausedGame).
    */
   played: { gacha: number; overlock: number }
+  /** Each game's way back from the hands' trips (index.ts resumed). */
+  back: { gacha: GameBack; overlock: GameBack }
   tier: number // the tier the game window's novelty last reset at
   guestsWere: boolean // the guests were in chat last tick: their leaving refreshes code
   deadSec: number // seconds at interest 0; 15 end the stream

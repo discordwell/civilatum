@@ -88,7 +88,13 @@ export interface OverlockReport {
   window: OverlockWindow
   /** Skill over the window, 0..1: kills against FULL_MARKS_KPM's, times (0.5 + 0.5 x accuracy) (perfOf). */
   perf: number
+  /** How the play reads, judged on the window's seconds outside `away` (statusOf). */
   status: OverlockStatus
+  /**
+   * The stretches of the window, in engine seconds, in which the keys were elsewhere as far as the reports know: each
+   * from the last report that found them on the match to the first that found them back. Oldest first.
+   */
+  away: [number, number][]
   /** Seconds since the player last played, the seconds the game held them left out (engine Player.stillSec). */
   idleSec: number
   focused: boolean
@@ -101,12 +107,17 @@ export interface OverlockReport {
   totals: Totals
 }
 
-export function windowOf(s: OverlockState): OverlockWindow {
+/**
+ * The last WINDOW_SEC seconds, leaving out each half second that touches a stretch in `away` and took no input: the
+ * keys were elsewhere then. A half second with input was played, whenever in the stretch the keys came back.
+ */
+export function windowOf(s: OverlockState, away: readonly (readonly [number, number])[] = []): OverlockWindow {
   const from = s.t - WINDOW_SEC
   const w = { kills: 0, shots: 0, aimed: 0, hits: 0, travel: 0, up: 0, input: 0 }
   let start = s.t
   for (const b of s.buckets) {
     if (b.at + BUCKET_SEC <= from + 1e-9) continue
+    if (b.input === 0 && away.some(([f, t]) => b.at < t && b.at + BUCKET_SEC > f)) continue
     start = Math.min(start, b.at)
     w.kills += b.kills
     w.shots += b.shots
@@ -165,12 +176,30 @@ export function statusOf(s: OverlockState, w: OverlockWindow, focused: boolean):
 }
 
 /**
+ * The stretches the keys were elsewhere, with the seconds since `prev`: the keys away now, or away at `prev` (back in
+ * between), count the whole of them, since they left or came back somewhere between two reports.
+ */
+function awayOf(s: OverlockState, prev: OverlockReport | null, focused: boolean): [number, number][] {
+  const kept = (prev?.away ?? []).filter(([, to]) => to > s.t - WINDOW_SEC)
+  if (focused && (prev === null || prev.focused)) return kept
+  const from = prev?.at ?? 0
+  const last = kept[kept.length - 1]
+  return last && last[1] >= from ? [...kept.slice(0, -1), [last[0], s.t]] : [...kept, [from, s.t]]
+}
+
+/**
  * The report for now. `prev` is the last report this view sent (null for the first), so the counts are the change
  * since then; `focused` is whether the player's keys reach Overlock, which only the view knows.
+ * The play is judged only on the seconds the keys were on the match: seconds they were elsewhere are no evidence of how
+ * the hands play. Regression (verify-busy-w3l-r3): back from a 12 s prompt, the window was the trip's seconds (the gang
+ * out of cover, no shot, the aim still), so the reports read autopilot for 3 to 4 s while the hand played: "Overlock
+ * looks like autopilot" under the needle, a call-out (T) saying nothing, chat saying "wake up", and the stream worth
+ * less than an empty frame. Perf still counts the whole window: chat saw no kills while the keys were away.
  */
 export function makeReport(s: OverlockState, prev: OverlockReport | null, focused: boolean): OverlockReport {
   const before = prev?.totals ?? { kills: 0, headshots: 0, shots: 0, hits: 0, damageTaken: 0, deaths: 0 }
   const w = windowOf(s)
+  const away = awayOf(s, prev, focused)
   const since = prev?.at ?? -1
   return {
     at: s.t,
@@ -184,7 +213,8 @@ export function makeReport(s: OverlockState, prev: OverlockReport | null, focuse
     moments: s.moments.filter((m) => m.at > since),
     window: w,
     perf: perfOf(w),
-    status: statusOf(s, w, focused),
+    status: statusOf(s, away.length > 0 ? windowOf(s, away) : w, focused),
+    away,
     idleSec: s.player.stillSec,
     focused,
     phase: s.phase,

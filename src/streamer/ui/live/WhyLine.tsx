@@ -177,22 +177,36 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
  * (audience why.ts names them only as the screen shows them). Such a line goes at once, with no hold (play3-first:
  * "Your face reads bored" beside a facecam labelled Happy, and it stayed while the player grinned). build-busy-w3l.
  * So does a line that calls a game idle or on autopilot once a short trip of the hands pauses it (verify-busy-w3l-r1:
- * "Overlock looks like autopilot" held 0.7-2.4 s into a trip, the match already paused).
+ * "Overlock looks like autopilot" held 0.7-2.4 s into a trip, the match already paused), or once the hands play it
+ * again (senses handsPlaying), and a line about typing once the keys are out of the terminal (verify-dip-w3o-r1:
+ * "Overlock looks like autopilot" held 3-4 s over a report that read active play again; "Nobody talks while you type"
+ * up to 3 s after the keys were back on the game).
  */
 function belied(s: GameState, said: WhySaid): boolean {
   const T = WHY_TEXT
   const idleWords = (g: 'gacha' | 'overlock'): string[] =>
     [T.idle, T.idleAway, T.autopilot, T.typing].map((t) => fill(t, { game: nameOf(s, g) }))
-  if ((['gacha', 'overlock'] as const).some((g) => pausedGame(s, g) && idleWords(g).includes(said.words))) return true
+  const played = (g: 'gacha' | 'overlock'): boolean => pausedGame(s, g) || (handsOnGame(s) === g && handsPlaying(s))
+  if ((['gacha', 'overlock'] as const).some((g) => played(g) && idleWords(g).includes(said.words))) return true
+  const typing = [T.typingQuiet, ...(['gacha', 'overlock'] as const).map((g) => fill(T.typing, { game: nameOf(s, g) }))]
+  if (typing.includes(said.words) && !s.desk.focus.startsWith('term:')) return true
   if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking
 }
 
-/** One step of the line: the audience's reason (held up while a line is up), worded, then held. */
+/**
+ * One step of the line: the audience's reason (held up while a line is up), worded, then held. A line dropped for being
+ * untrue gives way at once to the reason that stands now, if that one is true: the needle does not fall with no line
+ * while it settles (verify-dip-w3o-r2: "Nobody talks while you type" went as the keys came back to Gacha Gamblor, and
+ * interest fell 2.3 a second for 1.5 s under an empty line).
+ */
 export function stepWhy(prev: Held | null, s: GameState): Held {
-  const was = prev?.said && belied(s, prev.said) ? null : prev
+  const dropped = !!prev?.said && belied(s, prev.said)
+  const was = dropped ? null : prev
   const w = interestWhy(s, !!was?.said)
-  return holdWhy(was, w ? whySaid(s, w) : null, s.clock.sec)
+  const said = w ? whySaid(s, w) : null
+  if (dropped && said && !belied(s, said)) return { said, key: keyOf(said), since: s.clock.sec, next: null }
+  return holdWhy(was, said, s.clock.sec)
 }
 
 /** The line to show now, held: null while there is nothing to say. */
