@@ -136,6 +136,34 @@ describe("the channel this browser keeps, apart from the run", () => {
     expect(asked).toEqual(['Pokimane', 'summit1g'])
   })
 
+  const at = (search: string): void => {
+    vi.stubGlobal('location', { search, href: `http://localhost:5482/${search}` })
+    reloadChannel()
+  }
+
+  it('logs in from the address, ?channel=<name>, with no login screen, and keeps it', async () => {
+    at('?game=streamer&channel=Dark%20Slayer')
+    expect(loggedIn()).toBe(true)
+    expect(channel().name).toBe('Dark Slayer')
+    expect(JSON.parse(store.get(CHANNEL_KEY)!).name).toBe('Dark Slayer')
+    await settle()
+    expect(asked).toEqual(['Dark Slayer'])
+  })
+
+  it('plays a dev page as xQc, or its ?channel=, with no login, never reading, writing or asking', async () => {
+    store.set(CHANNEL_KEY, JSON.stringify({ name: 'Pokimane', server: {} }))
+    at('?game=streamer&fixture=bench')
+    expect(loggedIn()).toBe(true)
+    expect(channel().name).toBe('xQc')
+    at('?game=streamer&only=ui-live&channel=summit1g')
+    expect(channel().name).toBe('summit1g')
+    logIn('shroud')
+    logOut()
+    await settle()
+    expect(JSON.parse(store.get(CHANNEL_KEY)!).name).toBe('Pokimane')
+    expect(asked).toEqual([])
+  })
+
   it('reads back no more than the rule lets in from a hand-edited copy', () => {
     store.set(CHANNEL_KEY, JSON.stringify({ name: 'x'.repeat(40), server: { a: ['<script>', 'ok'] } }))
     reloadChannel()
