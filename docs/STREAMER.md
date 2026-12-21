@@ -335,9 +335,9 @@ duck behind the wall. R reloads. It keeps running when it loses focus. Left for 
 typed, an ask, a mail) it reads as paused, for 20 s at most; left longer, or for no trip, it reads idle. What chat sees of
 your play is measured on the seconds the keys were on the match: back from a trip and playing it again, you come back
 to the reading you left, and it moves only with what you do then (a trip's first second counts as a second on the
-match with nothing pressed). Come back and touch nothing, and it reads the match's every second, idle. (user,
-2026-12-14) "if you're just sitting around in Overlock or if you're just playing on autopilot, people are just going to
-be so annoyed." Frozen aim, spraying and never shooting all read as autopilot; never shooting is not read while you are
+match with nothing pressed). Come back and touch nothing, and it reads the match's every second, idle.
+(user, 2026-12-14) "if you're just sitting around in Overlock or if you're just playing on autopilot, people are just
+going to be so annoyed." Frozen aim, spraying and never shooting all read as autopilot; never shooting is not read while you are
 down, on the round's card or counting in, when no shot can be fired. Idle is a hand off the game for six seconds:
 aiming, shooting, holding cover and calling out with T are all play, and the wait to respawn counts for nothing either
 way. Gacha Gamblor's drop rate keeps through a trip the same way, once you drop balls again at the rate it read.

@@ -407,13 +407,6 @@ export function pausedGame(s: GameState, src: Source): boolean {
 }
 
 /**
- * Back from a trip, Overlock stays paused while the hands play it (its report reads active play and an input within
- * AUDIENCE.playingSec), until the report's window holds only seconds since they came back (OverlockReport freshSec):
- * its perf is the kills of those 8 s, which swing by a third from one second to the next whatever the hands do, and
- * what it was worth played is how it was going (notePlay). Hands that come back and do not play it, or play it on
- * autopilot, get what the report reads.
- */
-/**
  * The hands may be playing Overlock though its report cannot say so yet: the trip's pause holds it, or the keys came
  * back to it under a second ago and its report has not seen the hands since (senses handsPlaying: a call-out pressed
  * the moment the keys come back is heard; verify-busy-w3l-r3).
@@ -432,6 +425,14 @@ function backWithin(s: GameState): boolean {
   return r !== null && s.desk.focus === 'overlock' && r.backSec + (s.clock.sec - r.at) < WINDOW_SEC
 }
 
+/**
+ * Back from a trip, Overlock stays paused at what the trip paid (AudienceState.overlockPaid) while the hands play it and
+ * its report reads them on the window kept through the trip (OverlockReport lent: they played it again, and fired or
+ * still have the gang's JUDGE_UP_SEC to), with active play and an input within AUDIENCE.playingSec, for the first
+ * WINDOW_SEC back: its perf is the kills of 8 s, which swing by a third from one second to the next whatever the hands
+ * do (on the practised hand's steady play with no trip at all, 201 of 597 half seconds read under the paused worth;
+ * build-back-w3p). Hands that come back and do not play it, or play it on autopilot, get what the report reads.
+ */
 function backPaused(s: GameState): boolean {
   const r = s.overlock.last
   if (r === null || s.desk.focus !== 'overlock' || s.audience.played.overlock <= 0) return false

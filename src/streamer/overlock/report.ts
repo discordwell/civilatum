@@ -272,7 +272,7 @@ export function makeReport(s: OverlockState, prev: OverlockReport | null, focuse
   const awayAt = focused ? null : prev && !prev.focused ? prev.awayAt : s.t
   const kept = keptOf(s, prev, focused, awayAt ?? prev?.awayAt ?? null)
   const backAt = !focused ? null : !prev ? -Infinity : prev.focused ? prev.backAt : s.t
-  const playedBack = focused && prev !== null && (prev.focused ? prev.playedBack : false) || (prev !== null && focused && inputSince(s, prev))
+  const playedBack = focused && prev !== null && ((prev.focused && prev.playedBack) || inputSince(s, prev))
   const firedBack = focused && backAt !== null && ((prev?.focused === true && prev.firedBack) || s.totals.shots > before.shots)
   // Hands that were shooting when they left get JUDGE_UP_SEC of the gang out to fire again before the lend ends, as
   // any hand that comes into play does; hands that were only waving the mouse get none (build-back-w3p: a flicker to
