@@ -457,10 +457,10 @@ The dry run lists the stages, which add up to it, then what a job averages waiti
 prompt, on a Judge's redos and on the Conductor's next ticket, and the total with those waits.
 
 **The levers.** Each control that sets the pace says, in one line under it, what it does to speed and to money, with the
-numbers the simulation runs on: **Fast** or **Regular** (its speed and its money a second), **Type** or **Mash** (the
-same prompt either way: you type its letters, or any key types the next one), the terminal count (what one more makes
-for one pair of hands and the prompts it adds, "A second makes about 1.5× the points for one pair of hands, and 1.5×
-the prompts to type", or how much the worker cap lets it add), the worker cap, and each card on the strap (its seconds
+numbers the simulation runs on: **Fast** or **Regular** (its speed and its money a second), **Type** or **Mash** (any key
+types in Mash; typed keys while you talk fill the two-track combo, chat's HOW, twice as fast as mashed ones), the
+terminal count (what one more makes for one pair of hands and the prompts it adds, "A second makes about 1.6× the
+points for one pair of hands, and 1.6× the prompts to type", or how much the worker cap lets it add), the worker cap, and each card on the strap (its seconds
 and money a second, and what it does to the cards after it; the money is what its stage bills on that strap, the 10% to
 coordinate included when the strap has more than one stage or a swarm, and a Swarm's is a multiple of the next card's).
 
