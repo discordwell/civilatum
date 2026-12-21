@@ -107,7 +107,10 @@ export function restLine(s: GameState): string {
 
 /**
  * What the tags on a strap's cards mean, for the ones it shows: a line each under the gauges (play-w3d: "Tired" sat on
- * a card and nothing said what it was). The numbers are the ones the jobs run on.
+ * a card and nothing said what it was). The numbers are the ones the jobs run on. Tired says what the second Builder
+ * buys too: one prompt runs both, so a new run's Builder + Builder makes more points a prompt than one Builder
+ * (play3-season saw only the tag's cost; verify-bench-w3o-r1 and fix-bench-w3o-r1: for one pair of hands it made more
+ * points, income and money than one Builder over a new run's first three days, on 8 of 8 seeds).
  */
 export function tagNotes(s: GameState, h: Harness): { tag: string; says: string }[] {
   const stages = compile(h)
@@ -116,8 +119,10 @@ export function tagNotes(s: GameState, h: Harness): { tag: string; says: string 
     out.push({
       tag: 'Tired',
       says:
-        `a Builder straight after a Builder makes ${pct(1 - AGENTS.tired)}% fewer points and ` +
-        `${pct(AGENTS.tiredTurn - 1)}% more wrong turns. ${restLine(s)}`,
+        // No longer than it was before "no extra prompt" joined it: one line at the mat's width at 1280, or the bench
+        // keys under it go under the binder (fix-bench-w3o-r1, measured on the page).
+        `right after a Builder: ${pct(1 - AGENTS.tired)}% fewer points, ` +
+        `${pct(AGENTS.tiredTurn - 1)}% more wrong turns, no extra prompt. ${restLine(s)}`,
     })
   if (stages.some((st) => st.kind === 'build' && st.planned))
     out.push({

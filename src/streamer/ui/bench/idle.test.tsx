@@ -7,6 +7,7 @@ import { onAir } from '../../sim/systems/desk'
 import type { PresetSlot } from '../../sim/systems/desk/types'
 import { newGame } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
+import { keyCap } from '../KeyCap'
 import { idleGachaLines } from './levers'
 import { Rail } from './Panels'
 import { SECTIONS } from './sections'
@@ -28,7 +29,8 @@ describe('a Gacha layout the money cannot run', () => {
     const s = bench(12)
     const lines = idleGachaLines(s)!
     expect(lines[0]).toBe(`Gacha Gamblor needs $${s.gacha.bet} a ball and you have $12: on stream it would sit idle.`)
-    expect(lines[1]).toContain('Overlock is free')
+    // On a Mac the cap reads ⌥3, not "Alt+3" (the line spelled the key out before it read this machine's cap).
+    expect(lines[1]).toBe(`Overlock is free: ${keyCap('overlock')} puts it on stream.`)
     expect(renderToStaticMarkup(<Rail s={s} sections={SECTIONS} />)).toContain('Overlock is free')
   })
 

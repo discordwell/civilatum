@@ -18,9 +18,21 @@ import { amountOf, dayReceipt } from '../receipt'
 import { act, getState, refusedSave } from '../store'
 import type { Refused } from '../store'
 import { Card } from './Card'
-import { advice, capLine, idleGachaLines, leverLine, setupOf, termsLine, todayLine, wantingLine } from './levers'
+import {
+  advice,
+  capLine,
+  costlyLine,
+  idleGachaLines,
+  leverLine,
+  needsLine,
+  setupOf,
+  termsLine,
+  todayLine,
+  wantingLine,
+} from './levers'
 import type { Lever, Setup } from './levers'
 import { forecast, paceDayLine, paceWordText, scaleLine } from './pace'
+import { benchNotes } from './notes'
 import { benchBack } from './wayBack'
 import type { WayBack } from './wayBack'
 import type { BenchSection } from './sections'
@@ -95,7 +107,9 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
   const was = b ? Math.max(0, s.build.points - b.points) : s.build.points
   const tip = advice(s, from)
   const lever = tip?.lever ?? tip?.wanting?.lever ?? null
+  const head = tip?.lever ? LEVER_TEXT.sooner : LEVER_TEXT.wanting
   const back = benchBack(s)
+  const notes = benchNotes(s)
   return (
     <section className={`bn-panel bn-pace ${f.word ?? 'none'}`} aria-label="The pace" data-pace={f.word ?? 'none'}>
       <h2>
@@ -104,6 +118,17 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
       </h2>
       <p className="bn-pace-day">{paceDayLine(s, f)}</p>
       {back && <WayBackLine w={back} className="bn-pace-back" />}
+      {notes.map((n) => (
+        <p key={n.id} className="bn-pace-note" data-note={n.id}>
+          {n.text}
+          {n.key && (
+            <>
+              {' '}
+              <kbd className="sm-key">{n.key}</kbd> {n.then}
+            </>
+          )}
+        </p>
+      ))}
       <p className="bn-pace-scale">
         {!f.built && `${scaleLine()} `}
         <span>{fillIn(PACE_TEXT.yesterday, { from: pct(was), to: pct(s.build.points) })}</span>
@@ -115,7 +140,7 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
       )}
       {lever && (
         <div className={`bn-pace-lever${tip?.wanting ? ' wanting' : ''}`} data-lever={lever.id}>
-          <small>{tip?.lever ? LEVER_TEXT.sooner : LEVER_TEXT.wanting}</small>
+          <small>{head}</small>
           <LeverButton lever={lever} />
           {tip?.wanting && (
             <p className="bn-pace-short" data-short>
@@ -124,9 +149,16 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
           )}
         </div>
       )}
-      {tip?.maxed && (
-        <p className="bn-pace-short" data-maxed>
-          {LEVER_TEXT.maxed}
+      {(tip?.maxed || tip?.costly || tip?.needs) && (
+        <p
+          className="bn-pace-short"
+          data-maxed={tip.maxed || undefined}
+          data-costly={tip.costly ? true : undefined}
+          data-needs={tip.needs ? '' : undefined}
+        >
+          {[tip.maxed ? LEVER_TEXT.maxed : '', tip.costly ? costlyLine(tip.costly) : '', tip.needs ? needsLine(tip.needs) : '']
+            .filter(Boolean)
+            .join(' ')}
         </p>
       )}
     </section>
@@ -408,6 +440,12 @@ export function Binder({ s, onGrab }: { s: GameState; onGrab(e: ReactPointerEven
     <section className="bn-binder" data-binder aria-label="Your cards">
       <header>
         <h2>Your cards</h2>
+        {/* The strap's keys, on the binder's own line: at the mat's foot they sat under "Your cards" on a strap with two
+            tag lines (verify-bench-w3o-r1 and r2: 9 px at 1280, 11 px at 1600). */}
+        <p className="bn-keys">
+          <kbd className="sm-key">←→</kbd> sleeve <kbd className="sm-key">↑↓</kbd> card <kbd className="sm-key">⌫</kbd>
+          empty <kbd className="sm-key">Tab</kbd> strap <kbd className="sm-key">D</kbd> dry run
+        </p>
       </header>
       <div className="bn-binder-row">
         {CARD_ORDER.map((c) => {

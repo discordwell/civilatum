@@ -70,7 +70,10 @@ function SpellTag({ s, h, index }: { s: GameState; h: Harness; index: number }) 
           <button
             className="bn-menu-fill"
             onClick={() => {
+              // A Conductor on the head ring stays there: COOK IT's recipe leaves the ring empty (fix-bench-w3o-r2).
+              const ring = h.head
               act({ type: 'agents/spell', harness: index + 1, spell: h.spell, preset: true })
+              if (ring) act({ type: 'agents/head', harness: index + 1, on: true })
               setOpen(false)
             }}
           >

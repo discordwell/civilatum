@@ -11,7 +11,7 @@ import { SummaryScreen } from '../screens/SummaryScreen'
 import { loadState } from '../store'
 import { BenchScreen } from './BenchScreen'
 import { advice } from './levers'
-import { OPENING_KEY, openingOf } from './opening'
+import { OPENING_KEY, openingOf, todayRatio } from './opening'
 import { PacePanel } from './Panels'
 
 const text = (html: string): string =>
@@ -80,6 +80,23 @@ describe('the pace on screen', () => {
     const meter = text(renderToStaticMarkup(<ProjectMeter s={s} />))
     expect(meter).toContain(`at this pace: day ${today.day}, `)
     expect(before).not.toContain(`day ${today.day}`)
+  })
+
+  // verify-bench-w3o-r1: the desk the bench opened with held the live harness, so a card moved in a sleeve moved it too.
+  // One ArrowDown made all four gauges worse and the panel still said yesterday's day, with no "With today's changes";
+  // only a reload (a copy from storage) showed it. A preset fill, Fast or a terminal did show.
+  it('a card moved in a sleeve reaches today\'s forecast in the same session', () => {
+    const s = bench(3, 600, 300)
+    s.agents.harnesses[0]!.slots = ['builder', 'builder']
+    const from = openingOf(s) // the bench opens; BenchScreen keeps this object for the session
+    act(s, { type: 'agents/slot', harness: 1, slot: 1, card: null })
+    expect(from.h.slots).toEqual(['builder', 'builder'])
+    expect(todayRatio(s)).not.toBeCloseTo(1, 3)
+    const today = advice(s, from)!.today!
+    expect(today).not.toBeNull()
+    expect(text(renderToStaticMarkup(<PacePanel s={s} from={from} />))).toContain(
+      `With today's changes: about day ${today.day}.`,
+    )
   })
 
   // verify-teach-w3g-r2: reloaded after a lever, the bench took the lever's desk for yesterday's: no "today's changes",

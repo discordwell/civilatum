@@ -256,10 +256,6 @@ export function BenchScreen({ sections = SECTIONS }: { sections?: readonly Bench
         <Receipts s={s} index={hi} />
         <TagKey s={s} h={h} />
         <DryRun h={h} dry={dry} fast={s.agents.fast} g={m.g} onRun={() => setDry((d) => d + 1)} />
-        <p className="bn-keys">
-          <kbd className="sm-key">←→</kbd> sleeve <kbd className="sm-key">↑↓</kbd> card <kbd className="sm-key">⌫</kbd>
-          empty <kbd className="sm-key">Tab</kbd> strap <kbd className="sm-key">D</kbd> dry run
-        </p>
       </main>
 
       <Rail s={s} sections={sections} />
