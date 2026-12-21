@@ -1,8 +1,10 @@
 // The player's channel: the name chosen on the login (user, 2026-12-21: "I'd like you to choose your channel name at
 // the beginning ... Your fans will mostly refer to you by that name"), the nicknames chat types for it, and the tokens
 // the game's texts carry where the channel's name goes. Pure: no storage, no React. The simulation never reads the
-// name: content keeps the tokens, the sim stores them as text, and a view fills them when it draws.
+// name: content keeps the tokens, the sim stores them as text, and a view fills them when it draws. Civilatum has no
+// name and no login (user, 2026-12-21: "For civilatus your name isn't important").
 import { graphemes } from '../../../nickname-server/rules.mjs'
+import { CHANNEL_TOKENS } from './tokens'
 
 /** The name the login suggests, and the one an empty field and every dev page play as: the real channel's. */
 export const DEFAULT_CHANNEL = 'xQc'
@@ -107,10 +109,10 @@ export function emotePrefix(name: string): string {
  * The tokens a text carries where the channel goes. {ch}, {Ch} and {CH} are what chat calls you, lowercased (as chat
  * types a name), as written and in capitals; {chtag} is the name as a handle; {chemote} the emote prefix.
  */
-export const CHANNEL_TOKEN = /\{(ch|Ch|CH|chtag|chemote)\}/g
+export const CHANNEL_TOKEN = new RegExp(`\\{(${[...CHANNEL_TOKENS].join('|')})\\}`, 'g')
 
 /** Does this text carry the channel? */
-export const hasChannel = (text: string): boolean => /\{(ch|Ch|CH|chtag|chemote)\}/.test(text)
+export const hasChannel = (text: string): boolean => new RegExp(CHANNEL_TOKEN.source).test(text)
 
 /** Which line of a run: the run's seed and the line's id, so a replay and a test see the same words. */
 export interface LineKey {
