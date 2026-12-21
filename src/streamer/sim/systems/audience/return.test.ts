@@ -9,7 +9,7 @@ import { createGame, dispatch, step } from '../../core'
 import { TICK_SEC } from '../../types'
 import type { GameState } from '../../types'
 import { DT, step as stepMatch } from '../../../overlock/engine'
-import { makeReport } from '../../../overlock/report'
+import { makeReport, statusOf } from '../../../overlock/report'
 import { overlockHands, playOverlock } from '../overlock/play'
 import type { OverlockHands } from '../overlock/play'
 import type { HandKind } from '../overlock/hand'
@@ -142,6 +142,10 @@ function standing(n: number, game: Game, hand: HandKind, player: Player): number
   return seeds
 }
 
+/**
+ * Gacha Gamblor's case is a guard: on these seeds its stream held 30 before the hold too (cf53a015), and what held its
+ * return's regression is "playing it again is never worth less than it was paused" below.
+ */
 const CASES: { name: string; game: Game; hand: HandKind; player: Player }[] = [
   { name: "Overlock, the practised hand, a keys player", game: 'overlock', hand: 'practised', player: 'keys' },
   { name: 'Overlock, the ordinary hand, a player who talks', game: 'overlock', hand: 'ordinary', player: 'talker' },
@@ -217,61 +221,79 @@ describe('the hands come back from a trip that paused the game', () => {
   })
 })
 
+/** What the hands do on Overlock for a tick: play it, sit still on it, wave the mouse and fire nothing, or be away. */
+type OnMatch = 'play' | 'still' | 'touch' | 'away'
+
 /**
- * The hands on `game` without playing it for one tick: nothing pressed (still), or a touch (Gacha Gamblor: one ball the
- * first tick back; Overlock: the mouse waved, nothing fired).
+ * One tick of the match with the hands `at` it, stepped and reported as OverlockView does (playOverlock, for a person's
+ * hands, who click the round card themselves); `legacy` sends each report as cf53a015's report.ts judged it, on the
+ * whole window, before the seconds the keys were away were left out of the judging.
  */
-function idleHands(s: GameState, game: Game, ol: OverlockHands, how: 'still' | 'touch', first: boolean): void {
-  if (game === 'gacha') {
-    if (how === 'touch' && first) dispatch(s, { type: 'gacha/spin', count: 1 })
-    return
-  }
-  if (how === 'still') {
-    for (const a of playOverlock(ol, TICK_SEC, 'still')) dispatch(s, a)
-    return
-  }
+function onMatch(s: GameState, ol: OverlockHands, at: OnMatch, legacy: boolean): void {
   for (ol.acc += TICK_SEC; ol.acc >= DT - 1e-9; ol.acc -= DT) {
     const m = ol.match
-    stepMatch(m, { aim: { x: m.player.aim.x + (Math.round(m.t / DT) % 2 ? 9 : -9), y: m.player.aim.y }, fire: false, cover: false, reload: false })
+    const rest = { fire: false, cover: false, reload: false }
+    const wave = { x: m.player.aim.x + (Math.round(m.t / DT) % 2 ? 9 : -9), y: m.player.aim.y }
+    stepMatch(m, at === 'play' ? ol.player.input(m) : at === 'touch' ? { aim: wave, ...rest } : { aim: m.player.aim, ...rest })
     if (m.t < ol.nextReportAt) continue
-    ol.prev = makeReport(m, ol.prev, true)
+    const r = makeReport(m, ol.prev, at !== 'away')
+    ol.prev = r
     ol.nextReportAt += 1
-    dispatch(s, { type: 'overlock/report', report: ol.prev })
+    dispatch(s, { type: 'overlock/report', report: legacy ? { ...r, status: statusOf(m, r.window, r.focused) } : r })
   }
 }
 
 /**
- * Day 2: the game played honestly for 60 s (the keys player's hands), then for 120 s the hands are away `gone` s in
- * every `every` (in chat, nothing typed) and on the game in between without playing it (`how`). The mean interest over
- * the 120 s, a stream chat left counting 0 for its missing seconds.
+ * How the hands are on the game between trips when they do not really play it: nothing pressed (still); a touch
+ * (Gacha Gamblor: one ball the first tick back; Overlock: the mouse waved, nothing fired); or Gacha Gamblor spun at
+ * half the rate, a ball every 2 s (slow).
  */
-function cheat(seed: number, game: Game, how: 'still' | 'touch', every: number, gone: number): number {
-  const s = afterDay1(seed)
-  dispatch(s, { type: 'clock/nextDay' })
-  dispatch(s, { type: 'clock/goLive' })
-  dispatch(s, { type: 'desk/show', pane: game })
-  const ol = overlockHands('practised', seed)
-  const seen = new Set<number>()
-  let sum = 0
-  let wasAway = false
-  let first = false
-  while (s.clock.phase === 'live' && s.clock.sec < 180) {
-    const t = s.clock.sec - 60
-    const away = t >= 0 && t % every < gone
-    if (away && !wasAway) dispatch(s, { type: 'desk/focus', pane: 'chat' })
-    if (!away && wasAway) dispatch(s, { type: 'desk/show', pane: game })
-    first = !away && wasAway
-    wasAway = away
-    if (t < 0) {
-      play(s, game, 'keys', seen)
-      if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC)) dispatch(s, a)
-    } else if (away) {
-      if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC, 'away')) dispatch(s, a)
-    } else idleHands(s, game, ol, how, first)
-    step(s, TICK_SEC)
-    if (t >= 0) sum += s.audience.interest
+type Idle = 'still' | 'touch' | 'slow'
+
+/**
+ * Day 2: the game played honestly for 60 s (the keys player's hands), then for 120 s the keys go to `where` for `gone`
+ * s in every `every` (chat, nothing typed; or a terminal, a prompt key a tick) and sit on the game in between `how`.
+ * The mean interest over the 120 s, a stream chat left counting 0 for its missing seconds, and whether chat left.
+ * `legacy`: the game as cf53a015 had it, before the return's hold (AUDIENCE.resumeSec 0: no hold is ever armed) and
+ * with its report (onMatch).
+ */
+function cheat(seed: number, game: Game, how: Idle, every: number, gone: number, where: 'chat' | 'term', legacy: boolean): { mean: number; dead: boolean } {
+  const resumeSec = AUDIENCE.resumeSec
+  if (legacy) AUDIENCE.resumeSec = 0
+  try {
+    const s = afterDay1(seed)
+    dispatch(s, { type: 'clock/nextDay' })
+    dispatch(s, { type: 'clock/goLive' })
+    dispatch(s, { type: 'desk/show', pane: game })
+    const ol = overlockHands('practised', seed)
+    const term = s.agents.terminals[0]!
+    const seen = new Set<number>()
+    let sum = 0
+    let wasAway = false
+    while (s.clock.phase === 'live' && s.clock.sec < 180) {
+      const t = s.clock.sec - 60
+      const away = t >= 0 && t % every < gone - 1e-9
+      if (away && !wasAway) dispatch(s, { type: 'desk/focus', pane: where === 'chat' ? 'chat' : `term:${term.id}` })
+      if (!away && wasAway) dispatch(s, { type: 'desk/show', pane: game })
+      const first = !away && wasAway
+      wasAway = away
+      if (t < 0) play(s, game, 'keys', seen)
+      else if (away && where === 'term') {
+        const q = term.prompt
+        dispatch(s, q.at >= q.text.length ? { type: 'agents/send', term: term.id } : { type: 'agents/mash', term: term.id, keys: 1 })
+      } else if (!away && game === 'gacha') {
+        const last = s.gacha.machine.lastRelease
+        const ball = how === 'touch' ? first : how === 'slow' && (last === null || s.clock.sec - last >= 2 - 1e-9)
+        if (ball) dispatch(s, { type: 'gacha/spin', count: 1 })
+      }
+      if (game === 'overlock') onMatch(s, ol, t < 0 ? 'play' : away ? 'away' : how === 'touch' ? 'touch' : 'still', legacy)
+      step(s, TICK_SEC)
+      if (t >= 0) sum += s.audience.interest
+    }
+    return { mean: sum / Math.round(120 / TICK_SEC), dead: s.clock.phase !== 'live' }
+  } finally {
+    AUDIENCE.resumeSec = resumeSec
   }
-  return sum / Math.round(120 / TICK_SEC)
 }
 
 describe('the return is no way to cheat', () => {
@@ -320,26 +342,36 @@ describe('the return is no way to cheat', () => {
     }
   })
 
-  // The brief's own measure: a player who leaves every 19 s for a moment and never really plays earns no more than with
-  // the return held as it was before (AUDIENCE.resumeSec 0: the pause ends the tick the keys are back), within 2 points
-  // of interest on the mean of 8 seeds; and nor does busy's verifier's tap (18 s away in every 20, back for one ball).
+  // The brief's own measure: a player who leaves every 19 s for a moment and never really plays earns no more than on
+  // the code before the return's hold (cf53a015: cheat's legacy), within 2 points of interest on the mean of 8 seeds;
+  // nor does busy's verifier's tap (18 s typed in every 20, back for one ball). Regression (verify-dip-w3o-r1): every
+  // trip re-armed the hold, so flicking to chat every few seconds kept a game the hands did not play at the worth of
+  // the play they had stopped: a still Overlock with 2 s of chat in every 5 never died, where every stream died
+  // before (4.85 -> 9.24); a Gacha Gamblor spun at half the rate gained 2.85 by the flick, where it gained nothing.
+  // And a stream of hands that press nothing, which chat left before the hold, chat leaves still. (A hand that waves the
+  // mouse on the round's results card reads active play, before and now: such a stream hovers at interest 0 to 3, and
+  // which of them chat leaves by 180 s turns on a tenth of a point, so for those the mean is the measure.)
   it('pays a player who comes back without playing no more than before, within 2 points of interest', () => {
     const seeds = [1, 2, 3, 4, 5, 6, 7, 8]
-    const mean = (f: (seed: number) => number): number => seeds.reduce((x, seed) => x + f(seed), 0) / seeds.length
-    const patterns = [
-      ...(['gacha', 'overlock'] as const).flatMap((game) => (['still', 'touch'] as const).map((how) => ({ game, how, every: 19, gone: 1 }))),
-      { game: 'gacha' as const, how: 'touch' as const, every: 20, gone: 18 },
+    const patterns: { game: Game; how: Idle; every: number; gone: number; where: 'chat' | 'term' }[] = [
+      ...(['gacha', 'overlock'] as const).flatMap((game) =>
+        (['still', 'touch'] as const).map((how) => ({ game, how, every: 19, gone: 1, where: 'chat' as const })),
+      ),
+      { game: 'gacha', how: 'touch', every: 20, gone: 18, where: 'term' },
+      { game: 'overlock', how: 'still', every: 5, gone: 2, where: 'chat' },
+      { game: 'overlock', how: 'still', every: 11, gone: 2, where: 'chat' },
+      { game: 'overlock', how: 'touch', every: 3, gone: 1, where: 'chat' },
+      { game: 'overlock', how: 'touch', every: 11, gone: 2, where: 'chat' },
+      { game: 'gacha', how: 'slow', every: 4, gone: 1, where: 'chat' },
+      { game: 'gacha', how: 'slow', every: 10, gone: 1, where: 'chat' },
     ]
-    const resumeSec = AUDIENCE.resumeSec
     for (const p of patterns) {
-      const now = mean((seed) => cheat(seed, p.game, p.how, p.every, p.gone))
-      AUDIENCE.resumeSec = 0
-      try {
-        const was = mean((seed) => cheat(seed, p.game, p.how, p.every, p.gone))
-        expect(now, `${p.game} ${p.how}, away ${p.gone} s in every ${p.every}`).toBeLessThanOrEqual(was + 2)
-      } finally {
-        AUDIENCE.resumeSec = resumeSec
-      }
+      const at = `${p.game} ${p.how}, away to ${p.where} ${p.gone} s in every ${p.every}`
+      const now = seeds.map((seed) => cheat(seed, p.game, p.how, p.every, p.gone, p.where, false))
+      const was = seeds.map((seed) => cheat(seed, p.game, p.how, p.every, p.gone, p.where, true))
+      const mean = (runs: { mean: number }[]): number => runs.reduce((x, r) => x + r.mean, 0) / runs.length
+      expect(mean(now), at).toBeLessThanOrEqual(mean(was) + 2)
+      if (p.how === 'still') was.forEach((r, i) => r.dead && expect(now[i]!.dead, `${at}, seed ${seeds[i]}`).toBe(true))
     }
   })
 })

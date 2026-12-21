@@ -85,6 +85,22 @@ export interface AudienceDay {
   silenceFans: number // fans who left during today's silences (AUDIENCE.silenceFansSec)
 }
 
+/**
+ * A game's way back from the hands' trips. A trip that takes the hands from play the game's measure has seen arms a
+ * hold of AUDIENCE.resumeSec: while the keys are back and the hands play it again, the game stays paused at what it
+ * was worth played until its measure has caught up (index.ts resumed).
+ */
+export interface GameBack {
+  /** The clock sec a trip last paused the game, kept while the keys come straight back to it; null otherwise. */
+  pausedAt: number | null
+  /** Seconds of the hold left: the keys back on the game use it up; a trip that arms one fills it. */
+  holdSec: number
+  /** Seconds the game's own measure has scored the hands' play (index.ts notePlay) since a trip ended. */
+  playSec: number
+  /** What the game was worth played (AudienceState.played) when the trip that armed the hold took the hands from it. */
+  level: number
+}
+
 export interface AudienceState {
   interest: number // 0..100
   viewers: number
@@ -97,14 +113,11 @@ export interface AudienceState {
   codeIdleSec: number // live seconds since code was last at work (inputs.codeCan); past AUDIENCE.codeGraceSec it is dull
   /**
    * What each game was worth the last tick the hands played it on today's stream (0 till they do): a paused game holds
-   * AUDIENCE.pausedShare of it on the trip, and all of it while the hands play it again after (pausedGame).
+   * AUDIENCE.pausedShare of it on the trip (pausedGame).
    */
   played: { gacha: number; overlock: number }
-  /**
-   * The clock sec each game was last paused by a trip of the hands, kept while the keys come straight back to it (null
-   * otherwise): for AUDIENCE.resumeSec from here the game is still paused while the hands play it again (pausedGame).
-   */
-  pausedAt: { gacha: number | null; overlock: number | null }
+  /** Each game's way back from the hands' trips (index.ts resumed). */
+  back: { gacha: GameBack; overlock: GameBack }
   tier: number // the tier the game window's novelty last reset at
   guestsWere: boolean // the guests were in chat last tick: their leaving refreshes code
   deadSec: number // seconds at interest 0; 15 end the stream
