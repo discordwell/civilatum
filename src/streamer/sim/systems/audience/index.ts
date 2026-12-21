@@ -464,7 +464,8 @@ function noteBack(s: GameState, dt: number): void {
   for (const g of ['gacha', 'overlock'] as const) {
     const b = s.audience.back[g]
     if (tripPaused(s, g)) {
-      if (b.playSec >= T.resumeSec) {
+      // playSec is summed from ticks: 80 of 0.1 s add up to 7.9999999 (verify-dip-w3o-r2).
+      if (b.playSec >= T.resumeSec - 1e-6) {
         b.holdSec = T.resumeSec
         b.level = s.audience.played[g]
       }
