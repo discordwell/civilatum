@@ -145,11 +145,11 @@ describe('what each sleeve says', () => {
     expect(tagNotes(fresh, harness('PSBB')).map((n) => n.tag)).toEqual(['Tired', 'Planned', '×3'])
     const html = renderToStaticMarkup(<TagKey s={fresh} h={harness('BB')} />)
     expect(html).toContain('Tired')
-    expect(html).toContain('a Builder straight after a Builder makes 25% fewer points and 30% more wrong turns, for no extra prompt.')
+    expect(html).toContain('right after a Builder: 25% fewer points, 30% more wrong turns, no extra prompt.')
     const s = fixtureState('bench')
     s.agents.harnesses[0]!.slots = ['builder', 'builder']
     loadState(s)
-    expect(renderToStaticMarkup(<BenchScreen sections={[]} />)).toContain('straight after a Builder')
+    expect(renderToStaticMarkup(<BenchScreen sections={[]} />)).toContain('right after a Builder: 25% fewer points')
   })
 
   // Regression (play-first10): day 1's note said "A Planner, Tester or Judge between them rests it" to a player who

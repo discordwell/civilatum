@@ -119,8 +119,10 @@ export function tagNotes(s: GameState, h: Harness): { tag: string; says: string 
     out.push({
       tag: 'Tired',
       says:
-        `a Builder straight after a Builder makes ${pct(1 - AGENTS.tired)}% fewer points and ` +
-        `${pct(AGENTS.tiredTurn - 1)}% more wrong turns, for no extra prompt. ${restLine(s)}`,
+        // No longer than it was before "no extra prompt" joined it: one line at the mat's width at 1280, or the bench
+        // keys under it go under the binder (fix-bench-w3o-r1, measured on the page).
+        `right after a Builder: ${pct(1 - AGENTS.tired)}% fewer points, ` +
+        `${pct(AGENTS.tiredTurn - 1)}% more wrong turns, no extra prompt. ${restLine(s)}`,
     })
   if (stages.some((st) => st.kind === 'build' && st.planned))
     out.push({
