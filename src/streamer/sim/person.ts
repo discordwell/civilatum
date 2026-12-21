@@ -13,7 +13,7 @@ import { MAIL_BY_ID } from '../content/mail'
 import { chance, randRange } from './rng'
 import type { Bot } from './bot'
 import { CHAT } from './systems/chat/tuning'
-import { chipFor, startedPlaytest, wantsPlaytest } from './systems/agents/bot'
+import { chipFor, crankPays, startedPlaytest, wantsPlaytest } from './systems/agents/bot'
 import type { CodeStyle } from './systems/agents/bot'
 import { harnessOf, showingTurn, ticketFor } from './systems/agents/jobs'
 import { RAW } from './systems/agents/cards'
@@ -319,10 +319,28 @@ export function resetPerson(p: PersonState, plan: PersonPlan): void {
  */
 export function personBench(s: GameState, style: CodeStyle): Action[] {
   if (!style.fast) return []
-  const y = s.money.yesterday
-  const tokens = y ? y.spent.tokens + y.creditUsed : 0
-  const on = y !== null && s.money.balance + s.money.credit >= AGENTS.fastCost * tokens
+  const on = carriesFast(s)
   return on === s.agents.fast ? [] : [{ type: 'agents/fast', on }]
+}
+
+/** personBench's bar: the money in hand carries yesterday's tokens at fast mode's price. Day 1 has no yesterday. */
+function carriesFast(s: GameState): boolean {
+  const y = s.money.yesterday
+  return y !== null && s.money.balance + s.money.credit >= AGENTS.fastCost * (y.spent.tokens + y.creditUsed)
+}
+
+/**
+ * What money holds back, written where codeActions writes it for the sketch profiles (agents/bot.ts moneyHolds reads
+ * it, and the season script's money short with it). Fast mode the bench left off because the money in hand did not
+ * carry it, while that is still so: once the day's money clears the bar it is not money that keeps it in Regular. And
+ * a terminal kept off its biggest swarm for want of money (promptTask), until the money carries the swarm. Regression
+ * (verify-personfix-w3o-r1): the person wrote neither, so personBest's money short was only its money stopped, though
+ * its bench kept it out of fast mode for want of money on every building day of seeds 4601-4608.
+ */
+function noteMoney(s: GameState, bot: Bot, code: CodeStyle): void {
+  const c = bot.coder
+  c.heldFast = code.fast && !s.agents.fast && s.money.yesterday !== null && !carriesFast(s)
+  if (code.big && crankPays(s, code, 0)) c.lean = {}
 }
 
 /** The terminals it keeps open on `day`. */
@@ -635,6 +653,10 @@ function promptTask(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan, co
   const keep = keepOf(s, bot)
   const chip = chipFor(s, t, code, keep)
   const owned = chip === 0 || harnessOf(s, chip) !== RAW
+  // Smaller than it would run with money no object, and the same keeping nothing: money chose it (codeActions' test).
+  const lean = chip !== chipFor(s, t, { ...code, thrift: undefined }, 0) && chip === chipFor(s, t, code, 0)
+  if (lean) bot.coder.lean[t.id] = chip
+  else delete bot.coder.lean[t.id]
   const want = Math.min(code.chars, t.prompt.text.length)
   const letters = Math.max(AGENTS.minChars, want) - t.prompt.at
   // The gap runs from now, as the hands take the prompt up (hands.mjs's last.prompt = now).
@@ -718,6 +740,13 @@ function homePress(s: GameState, bot: Bot, p: PersonState): Task | null {
   const prof = bot.profile
   const keys = keysPlayer(bot)
   const home = homePane(p)
+  // Overlock at home: the keys go back to it (Alt+3) once a task has taken them, as a spin's pane brings them back to
+  // Gacha Gamblor; hands.mjs pressed the home key after every task (its step 9). Regression (verify-person-w3m-r3):
+  // Overlock has no step of its own (T needs the keys there already, = and - work from any window), so after the go-live
+  // mail, a refused prompt's Enter or a shout-out the keys stayed away, Overlock idled on stream and a broke person's
+  // stream died: from the floor, seed 4502, dead at 46 s with Overlock played 0 s.
+  if (home === 'overlock' && s.desk.focus !== 'overlock')
+    return { kind: 'press', steps: [{ sec: PERSON.switchSec, acts: [switchTo('overlock')] }], thought: false, eyes: false }
   const opts: { at: number; step: Step; then: () => void }[] = []
   const press = (acts: Action[], pane?: PaneId): Step => ({ sec: PERSON.pressSec, acts, pane })
   if (keys && prof.swingEverySec && p.swingBack > 0)
@@ -889,6 +918,7 @@ export function personActions(s: GameState, bot: Bot): Action[] {
   const p = bot.person!
   const now = s.clock.sec
   const out: Action[] = []
+  if (prof.code) noteMoney(s, bot, prof.code)
   if (now >= p.nextLook) {
     p.nextLook = now + PERSON.lookSec
     p.home = plan.codeOnCall && prof.code && onCall(s) ? 'code' : prof.overlock && s.money.balance < s.gacha.bet ? 'overlock' : 'gacha'

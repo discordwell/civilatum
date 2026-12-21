@@ -1220,15 +1220,39 @@ as `playing`.
 
 A day's row has how the day ended, the build points in all and those made today, the build, interest, viewers and fans,
 what was earned, the tokens, Gacha Gamblor's net, the upgrades, the balance, the workers running against the cap, the
-seconds a job waited for money, the share of the stream in which money held the build back, the job starts the balance
-turned down, the T call-outs, the seconds Claude Auto-Spin played, the prompts, the bet, the fans lost to silence, the
-playtests with the bugs filed and fixed and the features stamped, the shares of the stream in fast mode, in a playtest,
-waiting for agents and typing a prompt, where the money came from (subs, donations, gifts and mail), the guests and what
-was bought. A run's row adds the days from day 2 until it published on which money held the build back for at least a
-quarter of the stream (`bound`), and mail's share of the run's income (`mail`). Money holds the build back while a
-job waits for it, while a start the balance would refuse waits on a free terminal, and while the bot keeps out of fast
-mode because its balance and credit could not carry the jobs that run now, plus one more of its biggest harness only
-when a terminal is free to start it: money that is not there. Over those days it adds the days a job waited for money
+seconds a job waited for money, the shares of the stream in which money was short and in which it stopped the build
+(`short` and `stop`, below), the job starts the balance turned down, the T call-outs, the seconds Claude Auto-Spin
+played, the prompts, the bet, the fans lost to silence, the playtests with the bugs filed and fixed and the features
+stamped, the shares of the stream in fast mode, in a playtest, waiting for agents and typing a prompt, where the money
+came from (subs, donations, gifts and mail), the guests and what was bought. A run's row adds, over the days from day 2
+until it published (its building days), the days on which money was short for at least a quarter of the stream
+(`shortD`, `shortDays` in its JSON; until 2026-12-20 the column and the key were called `bound`, and a day's `short`
+in the JSON was `held`: a reader of the old names gets undefined), the days on which it stopped the build for at
+least a quarter (`stopD`), the shares of those days' live seconds in which it was short (`short%`) and stopped the
+build (`stop%`), and mail's share of the run's income (`mail`).
+
+Money is counted two ways, and a sentence about how often money "held the build back" must say which
+(`scripts/balance/limits.ts`). Money **stopped the build** while a job waited for it or a start the balance would
+refuse waited on a free terminal: nothing ran there that could have. Money was **short** while it stopped the build,
+and also while the bot kept out of fast mode because its balance and credit could not carry the jobs that ran, plus one
+more of its biggest harness only when a terminal was free to start it, or ran a smaller harness than its biggest swarm,
+with room for it under the worker cap, because the money could not carry the swarm (`moneyHolds` in
+`sim/systems/agents/bot.ts`): money that is not there either way, but in the second two the build goes on, slower.
+The profiles that code with `CODE_STYLES` decide fast mode and their swarm live. Of the person profiles
+(`sim/person.ts`), `person` and `personMic` want neither, so for them short and stopped are the same seconds.
+`personBest` decides fast mode on its bench, on only when the money in hand carries yesterday's tokens at fast mode's
+price (about a day of them, where a `CODE_STYLES` profile asks its money to carry 30 seconds of its burn over its
+income), and its swarm at each prompt. On seeds 4201 to 4208 at 40 days (2026-12-20, `fix-personfix-w3o-r1`, the
+simulation of commit 35e27bfd) its bench never turned fast mode on (0 of 53 building days), and money was short a
+quarter of the stream or more on all 53: 82% of its live seconds (81% fast mode held back, 0% a smaller swarm), where
+it stopped the build 1.4%. On seeds 4101 to 4108 at 40 days
+(2026-12-20, `build-personfix-w3o`, the simulation of commit cf53a015), of the building days money was short a quarter
+of the stream on 31% for `best`, 38% for `expert`, 54% for `keys`, 39% for `average`, 27% for `careful` and 55% for
+`weak`, and stopped the build a quarter of the stream on 0%, 3%, 2%, 8%, 0% and 55%. Of those days' live seconds it
+was short 26%, 29%, 34%, 28%, 19% and 41%, and stopped the build 0.6%, 1.2%, 3.2%, 5.1%, 0.5% and 41%: nearly all of
+the difference is fast mode the bot wanted and could not pay for (25%, 28%, 31%, 22%, 14% and 0% of the seconds), and
+a little a smaller swarm (at most 4%, `careful`). The weak streamer wants fast mode whatever its money says, so its
+money stops the build instead. Over those days the run's row adds the days a job waited for money
 or a start was refused (`waitd`), the seconds jobs waited for money (`waits`) and the starts refused (`refd`); then the
 money in hand at the end in days of the run's mean daily income (`left`), the same at the end of its last building day
 (`lb`) and the tick its build had every point (`atB`), and the live seconds from that tick until it published (`tail`).
@@ -1257,17 +1281,17 @@ npx tsx scripts/balance/streamer-options.ts 41,42,43,44,45,46 average,keys,best 
   lose audience each time and you do have to play deadwatch to build up a critical audience again. but you can do that"
 - (user, 2026-12-19) "you can pretty much always recover your run, at least for now"
 
-So money limits the player, and the day a run publishes follows from how well it streams. From day 2 until it
-publishes, money should be what holds back the expert, keys and average players' build on most days (the season
-script's `bound`), and what a player earns should come mostly from the audience (mail at most about a third, the
-script's `mail`). Publishing by `CLOCK.earlyBy` is early, and from `CLOCK.lateFrom` it is late: the best publishes early
-on at least 4 seeds in 5 and never later than day 7, the expert and the keys player on time, and the average and careful
-players late. Nothing loses a run, and the weak player always publishes: both are the owner's calls of 2026-12-19,
-above. No day is the last and no number of dead streams ends a run; a player who buys nothing and changes nothing still
-publishes (`brute`). A dead stream costs fans, and a channel dead streams took to the floor of fans climbs back by
-playing Overlock ("The way back", below). Every player meets the first guest by day 3, a player on pace one about every
-third day after that, and one who is not coding one about every second day. Silence must hurt a streamer who is silent
-for minutes and be a rounding error for one who pauses for breath.
+So money limits the player, and the day a run publishes follows from how well it streams. From day 2 until it publishes,
+money should be what holds back the expert, keys and average players' build on most days (money short, the season
+script's `shortD`, once called `bound`), and what a player earns should come mostly from the audience (mail at most
+about a third, the script's `mail`). Publishing by `CLOCK.earlyBy` is early, and from `CLOCK.lateFrom` it is late: the
+best publishes early on at least 4 seeds in 5 and never later than day 7, the expert and the keys player on time, and
+the average and careful players late. Nothing loses a run, and the weak player always publishes: both are the owner's
+calls of 2026-12-19, above. No day is the last and no number of dead streams ends a run; a player who buys nothing and
+changes nothing still publishes (`brute`). A dead stream costs fans, and a channel dead streams took to the floor of
+fans climbs back by playing Overlock ("The way back", below). Every player meets the first guest by day 3, a player on
+pace one about every third day after that, and one who is not coding one about every second day. Silence must hurt a
+streamer who is silent for minutes and be a rounding error for one who pauses for breath.
 
 ### The profiles
 
@@ -1294,15 +1318,17 @@ talks through the Say box, and calls out with T while a playtest or Overlock has
 The code of `streamer/rules` (2026-12-19, `fix-rules-w3i-r1`, commit b71cbf2: the rules unit with the offers unit's
 mail curve merged in, and the best buying prompt caching after the Swarm). The six profiles that code played seeds 1001
 to 1016 with the script's cap at 40 days, and `brute` and the three that never publish played seeds 1001 to 1008 with
-the cap at 60. "Published" is the day of publishing, with the number of seeds in brackets. "Bound" counts the days from
-day 2 until it published on which money held the build back for at least a quarter of the stream, of all those days;
+the cap at 60. "Published" is the day of publishing, with the number of seeds in brackets. "Short" counts the days from
+day 2 until it published on which money was short for at least a quarter of the stream (the season script's `shortD`,
+then called `bound`: money that stopped the build, or kept the bot out of fast mode or its biggest swarm), of all
+those days;
 "Waited" the days of those on which a job waited for money or a start was refused. "Left" is the money in hand at the
 win in days of the run's mean daily income, "At 10,000" the same the tick its build had every point, and "Tail" the
 live seconds from that tick to publishing (the median of each). "Mail" is the range of mail's share of a run's income.
 The money and the fans are medians over the runs. "Earned" leaves out Gacha Gamblor's payouts, and "Tokens" includes
 gifted credit.
 
-| Profile | Outcomes | Published | Bound | Waited | Left | At 10,000 | Tail | Mail | Guest events a run | Earned | Tokens | Fans at the end |
+| Profile | Outcomes | Published | Short | Waited | Left | At 10,000 | Tail | Mail | Guest events a run | Earned | Tokens | Fans at the end |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `best` | 15 early, 1 on time | day 6 (15), day 7 (1) | 17 of 65 | 0 of 65 | 1.6 | 0.1 | 278 s | 14-23% | 2 | $648k | $345k | 155k |
 | `expert` | 14 on time, 2 early | day 6 (2), day 7 (14) | 15 of 78 | 4 of 78 | 1.3 | 0.7 | 314 s | 14-22% | 2 | $630k | $348k | 152k |
@@ -1320,14 +1346,16 @@ What the table shows:
 - Money binds a run's first building days and lets go late. No profile keeps income in hand live: past a floor of ten
   of the machine's balls, a bot keeps only what its next purchase on the bench needs (the price and 20 s of income),
   and steps up to fast mode or its biggest swarm whenever its money carries the step for 30 s (`CARRY_SEC`). Counting
-  only money that is not there, it held back the keys player on 12 of 16 day 2s and 10 of 16 day 4s, the average on
-  16 and 11, the expert on 6 and 2 and the best on 7 and 0. A guest's day (day 3 for every profile that codes: the
-  rush, the credit) is held back on at most two seeds in 16. Later, the income of a growing channel outgrows what the
-  bot's hands and terminals can spend, and money holds it back on 23% (expert) to 59% (best) of days 5 on. In all, 17
-  of 65 building days for the best, 15 of 78 for the expert, 49 of 107 for the keys player and 80 of 175 for the
-  average one. On seeds 1201 to 1216 the same code held back the expert on 28 of 80 (35%), the keys player on 49% and
-  the average on 47%, where the main line before this unit (7dadefc) held them on 25%, 42% and 42%, and the money
-  verifier measured 28%, 50% and 42% (`verify-money-w3g-r3`). The count fix-money-w3g-r1 printed (40 of 74 for the
+  only money that is not there, money was short (a quarter of the stream, the measure of the table's "Short") for the
+  keys player on 12 of 16 day 2s and 10 of 16 day 4s, the average on 16 and 11, the expert on 6 and 2 and the best on
+  7 and 0. A guest's day (day 3 for every profile that codes: the rush, the credit) is short on at most two seeds in
+  16. Later, the income of a growing channel outgrows what the bot's hands and terminals can spend, and money is short
+  on 23% (expert) to 59% (best) of days 5 on. In all, 17 of 65 building days for the best, 15 of 78 for the expert, 49
+  of 107 for the keys player and 80 of 175 for the average one. On seeds 1201 to 1216 the same code was short for the
+  expert on 28 of 80 (35%), the keys player on 49% and the average on 47%, where the main line before this unit
+  (7dadefc) was on 25%, 42% and 42%, and the money verifier measured 28%, 50% and 42% (`verify-money-w3g-r3`). Money
+  that stopped the build outright is much rarer ("Reproduce": on seeds 4101 to 4108, 0.5% to 5% of the building
+  seconds for every profile but the weak one). The count fix-money-w3g-r1 printed (40 of 74 for the
   expert, 113 of 169 for the average) kept fast mode back for one more biggest swarm than a free terminal could
   start, money that was there.
 - A job waiting for money, or a start refused, is most common on the average player's day 2 (16 of 16 seeds, a mean
@@ -1582,9 +1610,10 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   money could buy. A worker makes half as many points again (`AGENTS.pointsPerSec`) and a worker-second costs more
   (`AGENTS.workerSec`), so the same hands could spend half as much again a second while a point costs about the same.
   A profile that kept money in hand on the bench kept it live too (`CodeStyle.reserve`, gone since the next pass but
-  one). From day 2 until it published, money held back the expert on 30 of 30 such days, the keys player on 37 of 43 and the average one on 73
-  of 74 (seeds 1 to 6), where it held back the keys player on at most half and the expert on few. The careful player
-  now publishes, on days 17 and 18.
+  one). From day 2 until it published, money was short (as counted then, which also counted fast mode held back for a
+  swarm no terminal could start) for the expert on 30 of 30 such days, the keys player on 37 of 43 and the average one
+  on 73 of 74 (seeds 1 to 6), where it was short for the keys player on at most half and the expert on few. The
+  careful player now publishes, on days 17 and 18.
 
 - **Guests reach players on pace** (2026-12-18, `build-money-w3g`). Over 8 seeds the best met no guest, the expert
   and keys player one, on day 6 or 7, and the average player two. The guest meter now fills at
@@ -1626,18 +1655,18 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   65.
 
 - **Money that is not there** (2026-12-18, `fix-money-w3g-r2`). The bot's fast-mode check counted one more of its
-  biggest harness than the jobs that ran, even with no terminal free to start it, so `bound` counted money that was
-  there (on a held day the expert had the cash for fast mode and kept out of it), real waits were rare, and the
-  expert and keys player left money idle. Now it counts the extra harness only when a terminal is free to start it
-  (`wantsFast` in `sim/systems/agents/bot.ts`). The keys player buys the Swarm and a second harness first, so its
-  income, not its hands, holds it back on days 2 and 4 (with the Planner, strap and Tester first it ran 1.5 to 1.9
-  agents of 4 in fast mode for 64 to 82% of the stream); the careful player keeps the old quality-first order, so the
-  average and careful players no longer play alike from day 2. The expert swaps between talking and typing (it goes
-  quiet for each prompt, started in a pause; only the best, `twoTracks`, talks through it): talking while it typed, it
-  published Early on 11 of 30 unseen seeds. The average talks and reacts at 0.55, and the worker-second went from $33
-  to $32 (`AGENTS.workerSec`) to keep the paces. A start the balance turns down with nothing that would start it now
-  says that Overlock is free (`BROKE_WAY_BACK` in `sim/systems/agents/jobs.ts`), and so does a job put on hold for
-  money (by hand, broke at go-live with jobs running, the hold line was all the screen said). What holds back fewer
+  biggest harness than the jobs that ran, even with no terminal free to start it, so `bound` (money short, today's
+  `shortD`) counted money that was there (on a held day the expert had the cash for fast mode and kept out of it), real
+  waits were rare, and the expert and keys player left money idle. Now it counts the extra harness only when a terminal
+  is free to start it (`wantsFast` in `sim/systems/agents/bot.ts`). The keys player buys the Swarm and a second harness
+  first, so its income, not its hands, holds it back on days 2 and 4 (with the Planner, strap and Tester first it ran
+  1.5 to 1.9 agents of 4 in fast mode for 64 to 82% of the stream); the careful player keeps the old quality-first
+  order, so the average and careful players no longer play alike from day 2. The expert swaps between talking and typing
+  (it goes quiet for each prompt, started in a pause; only the best, `twoTracks`, talks through it): talking while it
+  typed, it published Early on 11 of 30 unseen seeds. The average talks and reacts at 0.55, and the worker-second went
+  from $33 to $32 (`AGENTS.workerSec`) to keep the paces. A start the balance turns down with nothing that would start
+  it now says that Overlock is free (`BROKE_WAY_BACK` in `sim/systems/agents/jobs.ts`), and so does a job put on hold
+  for money (by hand, broke at go-live with jobs running, the hold line was all the screen said). What holds back fewer
   days than the old count said is the honest count: money binds a run's first building days, a guest's day never, and
   late income outgrows what the bots' hands can spend.
 
@@ -1655,8 +1684,8 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   waited a day). A new profile, `brute`, never shops or changes the desk, and publishes on day 28 or 29. Against the
   same seeds on the code before (cda8ac0, seeds 1001 to 1016), the paces held: `best` 11 of 16 early either way,
   `expert` and `keys` on time, `average` 13.3 days on average either way, `careful` 13.4 against 12.7, `weak` 19.1
-  either way. Money holds the best back on more of its building days (26 of 69, against 15; which of the two changes
-  moved it was not measured), the expert on 23 of 80 against 25, and the keys player on 57 of 110 against 51.
+  either way. Money is short (`shortD`) for the best on more of its building days (26 of 69, against 15; which of the two
+  changes moved it was not measured), the expert on 23 of 80 against 25, and the keys player on 57 of 110 against 51.
   `bot.test.ts`'s check that the expert outgrows the keys player now asserts the interest on each seed and the fans on
   the pool's mean: one shout-out's raid brought the keys player 6,288 fans on seed 5's day 3, and the old per-seed check
   of fans failed on seeds 10 and 14 of the code before as well.
@@ -1714,13 +1743,13 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   and still playing on day 60.
 - **The best buys prompt caching first** (2026-12-19, `fix-rules-w3i-r1`). With the rules and offers units together,
   the best published Early on 28 of seeds 1301 to 1340 and on 3 of `bot.test.ts`'s seeds 7 to 11: the stamps of its
-  last build ran a playtest past day 6's midnight, after money held its days 4 and 5 back (held for 70 to 98% of
+  last build ran a playtest past day 6's midnight, after money was short on its days 4 and 5 (for 70 to 98% of
   those streams). Its list put prompt caching (a quarter off every token, $25,000) after workers16 and the Tester, so
   it never owned it before it published. Right after the Swarm, it is Early on 106 of 112 seeds (7 to 14, 1001 to
   1016, 1201 to 1216, 1301 to 1372) and never later than day 7; after workers8, on 34 of 40. No price or income
-  changed. `bot.test.ts`'s pace test now asks each run for the direction (money held it back on some building day; the
-  weak player is refused and held back on most) and keeps the quarter-of-a-stream share for the pool: the expert's
-  seed 1 had no day held a quarter of its stream (19%, 20% and 18% on days 2, 4 and 5), and on seeds 1201 to 1216
+  changed. `bot.test.ts`'s pace test now asks each run for the direction (money short on some building day; the weak
+  player is refused and short on most) and keeps the quarter-of-a-stream share for the pool: the expert's seed 1 had
+  no day short a quarter of its stream (19%, 20% and 18% on days 2, 4 and 5), and on seeds 1201 to 1216
   three expert runs of the main line before had none either.
 
 ### Balance tests
@@ -1730,12 +1759,12 @@ seed. Assert a magnitude on the mean over a pool of seeds, with the bound outsid
 `src/streamer/builds/camera.test.ts` is one: it checks every tick of every seed, and it bounds the mean of each seed's
 longest blocked run. So are the guest gifts' check in `sim/systems/guests/intent.test.ts` (the mean of eight seeds,
 where its pools ran 178 to 211 points against a bound of 100) and the pace test in `sim/bot.test.ts`, which asks money
-to hold back the expert, keys and average players for some of the stream on some day of every run, and for a quarter of
-the stream on more than 15% of their days together (on its seeds, 2 of 10, 6 of 15 and 13 of 32 on commit b71cbf2). The
-way back is checked the same way: `sim/recover.test.ts` asks every climb from the floor to live each day, close higher
-each night and get there, with the skilled hand ahead of the casual one each night, on every seed, and bounds the days
-only on the mean of four seeds (casual 2 to 4, where each seed took 3; novice at most 8, where each took 4 or 5).
-`sim/systems/money/money.test.ts` bounds the critical audience's income on the mean of eight seeds (within 15% of one
-agent's price), and its direction on each. `sim/brute.test.ts` asks the brute-force player to publish on two seeds with
-day 1's desk unchanged every day, and `sim/longrun.test.ts` plays runs that never publish to day 45 and day 60, asks
-that nothing ends them, and bills and builds on day 120 by day 6's rules.
+to be short (`moneyHolds`, not only stopping the build) for the expert, keys and average players for some of the stream
+on some day of every run, and for a quarter of the stream on more than 15% of their days together (on its seeds, 2 of
+10, 6 of 15 and 13 of 32 on commit b71cbf2). The way back is checked the same way: `sim/recover.test.ts` asks every
+climb from the floor to live each day, close higher each night and get there, with the skilled hand ahead of the casual
+one each night, on every seed, and bounds the days only on the mean of four seeds (casual 2 to 4, where each seed took
+3; novice at most 8, where each took 4 or 5). `sim/systems/money/money.test.ts` bounds the critical audience's income on
+the mean of eight seeds (within 15% of one agent's price), and its direction on each. `sim/brute.test.ts` asks the
+brute-force player to publish on two seeds with day 1's desk unchanged every day, and `sim/longrun.test.ts` plays runs
+that never publish to day 45 and day 60, asks that nothing ends them, and bills and builds on day 120 by day 6's rules.
