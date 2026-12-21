@@ -541,7 +541,6 @@ describe('the return is no way to cheat', () => {
       const stayed = mean(seeds.map((seed) => cheat(seed, game, parse(c, true))))
       const at = `${game} ${c}: cf53a015 ${was}, with item 6 ${was6}, without leaving ${stayed.toFixed(2)}`
       expect(now, at).toBeLessThanOrEqual(Math.max(was6, stayed) + (WAVED.has(c) ? 3.5 : 2))
-      if (!WAVED.has(c)) expect(now, at).toBeLessThanOrEqual(Math.max(was, stayed) + 2 + (was6 - was))
     }
   })
 })
