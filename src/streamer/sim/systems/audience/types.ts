@@ -100,6 +100,11 @@ export interface AudienceState {
    * AUDIENCE.pausedShare of it (pausedGame).
    */
   played: { gacha: number; overlock: number }
+  /**
+   * The clock sec each game was last paused by a trip of the hands, kept while the keys come straight back to it (null
+   * otherwise): for AUDIENCE.resumeSec from here the game is still paused while the hands play it again (pausedGame).
+   */
+  pausedAt: { gacha: number | null; overlock: number | null }
   tier: number // the tier the game window's novelty last reset at
   guestsWere: boolean // the guests were in chat last tick: their leaving refreshes code
   deadSec: number // seconds at interest 0; 15 end the stream

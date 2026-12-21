@@ -79,6 +79,7 @@ export const audienceSystem: System = {
       codeOpen: 1,
       codeIdleSec: T.codeGraceSec,
       played: { gacha: 0, overlock: 0 },
+      pausedAt: { gacha: null, overlock: null },
       tier: 0,
       guestsWere: false,
       deadSec: 0,
@@ -112,6 +113,7 @@ export const audienceSystem: System = {
     a.codeOpen = a.novelty.code
     a.codeIdleSec = a.inputs.codeCan ? 0 : T.codeGraceSec
     a.played = { gacha: 0, overlock: 0 }
+    a.pausedAt = { gacha: null, overlock: null }
     a.mood = moodOf(a.interest)
     seeFrame(s)
     a.today = freshDay(s)
@@ -122,6 +124,7 @@ export const audienceSystem: System = {
     seeFrame(s)
     a.codeIdleSec = a.inputs.codeCan ? 0 : a.codeIdleSec + dt
     wear(s, dt)
+    notePause(s)
     notePlay(s, dt)
 
     // The stream's entertainment, and interest moving toward where it settles.
@@ -290,17 +293,24 @@ export function sourceValue(s: GameState, src: Source): number {
       return i.playtesting ? Math.max(built, T.gameLook * Math.min(1, n.look)) : built
     }
     case 'gacha': {
-      const paused = pausedGame(s, 'gacha') ? T.pausedShare * a.played.gacha : null
+      const paused = pausedWorth(s, 'gacha')
       if (i.gacha.rate < T.gachaIdleRate) return paused ?? T.gachaIdle
       const spin = 1 - Math.exp(-i.gacha.rate / T.gachaRateScale)
       const spun = T.gachaTop * spin * (1 + T.gachaBetBonus * i.gacha.bet) * (0.7 + 0.3 * n.gacha) * (i.gacha.auto ? T.gachaAuto : 1)
       return paused === null ? spun : Math.max(spun, paused)
     }
-    case 'overlock':
-      if (i.overlock.idle) return T.overlockIdle
-      if (i.overlock.away) return pausedGame(s, 'overlock') ? T.pausedShare * a.played.overlock : T.overlockAway
-      if (i.overlock.autopilot) return T.overlockAutopilot
-      return (T.overlockBase + T.overlockSkill * i.overlock.perf) * (0.35 + 0.65 * n.overlock)
+    case 'overlock': {
+      const o = i.overlock
+      const read = o.idle
+        ? T.overlockIdle
+        : o.away
+          ? T.overlockAway
+          : o.autopilot
+            ? T.overlockAutopilot
+            : (T.overlockBase + T.overlockSkill * o.perf) * (0.35 + 0.65 * n.overlock)
+      const paused = pausedWorth(s, 'overlock')
+      return paused === null ? read : Math.max(read, paused)
+    }
     case 'chat':
       return T.chatValue
     case 'inbox':
@@ -372,6 +382,8 @@ export function onTrip(s: GameState): boolean {
  * from the last ball); Overlock: the Overlock system's away, its reports "unfocused" for under OVERLOCK.awaySec. After
  * the grace, or with the keys on no trip, the game is as it always was: a machine running down and then idle, an
  * Overlock nobody is at worth nothing and then idle. A game the hands did not play today has nothing to pause.
+ * Back on it, the game stays paused while the hands play it again (resumed), at all of what it was worth played, until
+ * its own measure of play has caught up with the return.
  * Regression (play3-first, its one major): with Gacha Gamblor on stream, 12 s of a prompt typed took interest from
  * 48.8 to 18.6, because a machine nobody spins was an abandoned game at once, while the same 12 s with the code on
  * stream gained 3; a keys player who did as the screen said spent about a third of day 1 under 20. (user, 2026-12-14)
@@ -379,10 +391,56 @@ export function onTrip(s: GameState): boolean {
  * annoyed": a trip is not sitting around, and the grace is short.
  */
 export function pausedGame(s: GameState, src: Source): boolean {
+  if (src !== 'gacha' && src !== 'overlock') return false
+  return tripPaused(s, src) || resumed(s, src)
+}
+
+/**
+ * At least what a paused game is worth (pausedGame): AUDIENCE.pausedShare of what it was worth played while the trip
+ * lasts, and all of it once the hands play it again (they do; only its measure lags); null while it is not paused.
+ */
+function pausedWorth(s: GameState, src: 'gacha' | 'overlock'): number | null {
+  if (tripPaused(s, src)) return T.pausedShare * s.audience.played[src]
+  return resumed(s, src) ? s.audience.played[src] : null
+}
+
+/** The trip itself pauses the game now: the keys away on a short trip, within the grace (pausedGame). */
+function tripPaused(s: GameState, src: 'gacha' | 'overlock'): boolean {
   if (src === 'overlock') return s.audience.inputs.overlock.away && onTrip(s)
-  if (src !== 'gacha') return false
   const at = s.gacha.handAt
   return at !== null && s.clock.sec - at < OVERLOCK.awaySec && onTrip(s)
+}
+
+/**
+ * The keys came straight back from a trip that paused the game, AUDIENCE.resumeSec ago at most, and the hands play it
+ * again. Until then what tells chat the hands play it still holds the trip (tuning resumeSec), so the pause goes on
+ * rather than end in a cliff. Overlock: its report reads active play; or the keys came back AUDIENCE.resumeGraceSec ago
+ * at most and it reads anything but autopilot (a report a second, which may still say "unfocused", and a hand that
+ * takes a moment to find the match: it may say nothing was pressed). Gacha Gamblor: balls dropped by hand since, the
+ * last within GACHA.handSec, and the machine busier than one ball makes it (AUDIENCE.resumeRate): the hands spin it
+ * again, not once on their way past. A game the hands come back to and do not play is as it always was: idle, or on
+ * autopilot judged on the seconds the keys were on it.
+ */
+function resumed(s: GameState, src: 'gacha' | 'overlock'): boolean {
+  const at = s.audience.pausedAt[src]
+  if (at === null || s.desk.focus !== src || s.clock.sec - at > T.resumeSec) return false
+  const i = s.audience.inputs
+  const o = i.overlock
+  if (src === 'overlock') return !o.autopilot && (s.clock.sec - at <= T.resumeGraceSec || (!o.idle && !o.away))
+  const hand = s.gacha.handAt
+  return hand !== null && hand >= at && s.clock.sec - hand <= GACHA.handSec && i.gacha.rate >= T.resumeRate
+}
+
+/**
+ * Note when a trip last paused each game, for its return (resumed): kept while the keys come straight back to it, and
+ * dropped when the pause ends with the keys elsewhere (the grace run out, or a stay in a terminal typing nothing).
+ */
+function notePause(s: GameState): void {
+  const at = s.audience.pausedAt
+  for (const g of ['gacha', 'overlock'] as const) {
+    if (tripPaused(s, g)) at[g] = s.clock.sec
+    else if (s.desk.focus !== g) at[g] = null
+  }
 }
 
 /**
@@ -396,9 +454,10 @@ function notePlay(s: GameState, dt: number): void {
   const p = a.played
   const follow = (was: number, now: number): number => (was === 0 ? now : was + (now - was) * Math.min(1, dt / T.playedTau))
   const hand = s.gacha.handAt
-  if (hand !== null && s.clock.sec - hand <= GACHA.handSec && i.gacha.rate >= T.gachaIdleRate && !onTrip(s))
+  if (hand !== null && s.clock.sec - hand <= GACHA.handSec && i.gacha.rate >= T.gachaIdleRate && !pausedGame(s, 'gacha'))
     p.gacha = follow(p.gacha, sourceValue(s, 'gacha'))
-  if (!i.overlock.idle && !i.overlock.away && !i.overlock.autopilot) p.overlock = follow(p.overlock, sourceValue(s, 'overlock'))
+  const o = i.overlock
+  if (!o.idle && !o.away && !o.autopilot && !pausedGame(s, 'overlock')) p.overlock = follow(p.overlock, sourceValue(s, 'overlock'))
 }
 
 /** The frame's content: each source's share times its value. */

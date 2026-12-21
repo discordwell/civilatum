@@ -104,6 +104,30 @@ export const AUDIENCE = {
   /** What a game was worth played follows its worth with this lag, for its pause (index.ts notePlay). */
   playedTau: 10,
   /**
+   * Back from a trip that paused it, a game the hands play again stays paused for this long at most (index.ts
+   * pausedGame): what tells chat the hands play it still holds the trip for about as long. Overlock's perf is the kills
+   * of the report's 8 s window (overlock/report WINDOW_SEC); Gacha Gamblor's drop rate is a 4 s average that a ball a
+   * second takes about 8 s to rebuild (gacha/engine RATE_TAU_SEC). Regression (verify-busy-w3l-r3): the pause ended on
+   * the first tick the keys were back, so a stream at 45 to 58 typed over for 12 s fell to 19.5-29.3 within 7 s of
+   * coming back to the practised hand's Overlock (6 of 7 seeds), and to 24.3 on Gacha Gamblor: coming back to the game
+   * was worth less than staying away. Chosen in build-dip-w3o.
+   */
+  resumeSec: 8,
+  /**
+   * The first seconds back from such a trip Overlock stays paused whether or not its report reads play yet (index.ts
+   * resumed): it reports once a second, and a hand takes a moment to find the match. Past them a match the hands do not
+   * play is idle, as it always was. Regression (build-dip-w3o, seed 3905): the practised hand came back to a match with
+   * nobody in sight and waited, its first report read idle, and interest fell 31.8 -> 27.8 in a second.
+   */
+  resumeGraceSec: 2,
+  /**
+   * Gacha Gamblor back from such a trip stays paused only while its drop rate is at least this: two balls by hand, where
+   * one adds 0.25 (1 / gacha/engine RATE_TAU_SEC). A player who drops one ball on his way past is not spinning it again
+   * (verify-busy-w3l-r3 day.ts "tap": 18 s typed, 2 s back and one ball, all day: with one ball enough the stream gained
+   * 2.2 points of interest a day over the build before the return held, 3.4 with the played worth set high first).
+   */
+  resumeRate: 0.4,
+  /**
    * A prompt key this recent, or the hands off Overlock this recently, means the keys in a terminal are on a trip, not
    * sitting there (index.ts onTrip). 6 s holds a person's pauses inside a prompt (verify-busy-w3l-r1: 1.5 s reading it
    * first, 4 s reading back what he typed, a key every 3.5 s), where 3 s let each pause read as the game left.
