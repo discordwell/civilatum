@@ -1,8 +1,8 @@
 // What Overlock tells the simulation, about once a second: the counts since the last report, and the evidence the
 // audience model needs (stream.md section 11) to tell good play from idling and from autopilot. Pure: the view calls
 // makeReport, and the simulation imports these types.
-import { BUCKET_SEC, FRAME_W, IDLE_SEC, INTRO_SEC, timeLeft } from './engine'
-import type { MomentKind, OverlockMoment, OverlockState, Phase, Totals } from './engine'
+import { BUCKETS, BUCKET_SEC, FRAME_W, IDLE_SEC, INTRO_SEC, timeLeft } from './engine'
+import type { Bucket, MomentKind, OverlockMoment, OverlockState, Phase, Totals } from './engine'
 
 export type { MomentKind, OverlockMoment, Totals }
 
@@ -52,7 +52,7 @@ export type OverlockStatus =
   | { kind: 'idle'; why: IdleWhy }
   | { kind: 'autopilot'; why: AutopilotWhy }
 
-/** The last WINDOW_SEC seconds, summed. */
+/** The last WINDOW_SEC seconds the keys were on the match, summed (windowOf). */
 export interface OverlockWindow {
   /** Seconds the window covers: less than WINDOW_SEC in the first seconds of a session. */
   sec: number
@@ -84,17 +84,28 @@ export interface OverlockReport {
   damageTaken: number
   deaths: number
   moments: OverlockMoment[]
-  /** Over the last WINDOW_SEC. */
+  /** Over the last WINDOW_SEC seconds the keys were on the match (windowOf). */
   window: OverlockWindow
   /** Skill over the window, 0..1: kills against FULL_MARKS_KPM's, times (0.5 + 0.5 x accuracy) (perfOf). */
   perf: number
-  /** How the play reads, judged on the window's seconds outside `away` (statusOf). */
+  /** How the play reads, judged on the window and idleSec (statusOf). */
   status: OverlockStatus
-  /**
-   * The stretches of the window, in engine seconds, in which the keys were elsewhere as far as the reports know: each
-   * from the last report that found them on the match to the first that found them back. Oldest first.
-   */
-  away: [number, number][]
+  /** The half seconds the window keeps, settled by this report, oldest first: the evidence the next report goes on from. */
+  kept: Bucket[]
+  /** Engine seconds the keys left the match, while they are elsewhere; null while they are on it. */
+  awayAt: number | null
+  /** Engine seconds the keys came back to the match, -Infinity if they never left it; null while they are elsewhere. */
+  backAt: number | null
+  /** The hands have played the match since the keys came back to it. */
+  playedBack: boolean
+  /** And fired at it. */
+  firedBack: boolean
+  /** The window the keys left held a shot: the hands were shooting when they left. */
+  firedBefore: boolean
+  /** Seconds since the keys came back to the match, up to WINDOW_SEC (WINDOW_SEC when they never left it). */
+  backSec: number
+  /** The window is the kept one, the seconds the keys were on the match (makeReport): the hands play it since. */
+  lent: boolean
   /** Seconds since the player last played, the seconds the game held them left out (engine Player.stillSec). */
   idleSec: number
   focused: boolean
@@ -107,18 +118,10 @@ export interface OverlockReport {
   totals: Totals
 }
 
-/**
- * The last WINDOW_SEC seconds, leaving out each half second that touches a stretch in `away` and took no input: the
- * keys were elsewhere then. A half second with input was played, whenever in the stretch the keys came back.
- */
-export function windowOf(s: OverlockState, away: readonly (readonly [number, number])[] = []): OverlockWindow {
-  const from = s.t - WINDOW_SEC
+/** The sums of `buckets`, oldest first, the newest `sec` seconds of play they cover. */
+function sumOf(buckets: readonly Bucket[], sec: number): OverlockWindow {
   const w = { kills: 0, shots: 0, aimed: 0, hits: 0, travel: 0, up: 0, input: 0 }
-  let start = s.t
-  for (const b of s.buckets) {
-    if (b.at + BUCKET_SEC <= from + 1e-9) continue
-    if (b.input === 0 && away.some(([f, t]) => b.at < t && b.at + BUCKET_SEC > f)) continue
-    start = Math.min(start, b.at)
+  for (const b of buckets) {
     w.kills += b.kills
     w.shots += b.shots
     w.aimed += b.aimed
@@ -128,7 +131,7 @@ export function windowOf(s: OverlockState, away: readonly (readonly [number, num
     w.input += b.input
   }
   return {
-    sec: Math.max(0, s.t - Math.max(start, from)),
+    sec,
     kills: w.kills,
     shots: w.shots,
     aimedShots: w.aimed,
@@ -138,6 +141,13 @@ export function windowOf(s: OverlockState, away: readonly (readonly [number, num
     enemyUpSec: w.up,
     inputSec: w.input,
   }
+}
+
+/** The last WINDOW_SEC seconds of the match, every one counted: what the window is while the keys never leave it. */
+export function windowOf(s: OverlockState): OverlockWindow {
+  const from = s.t - WINDOW_SEC
+  const kept = s.buckets.filter((b) => b.at + BUCKET_SEC > from + 1e-9)
+  return sumOf(kept, Math.max(0, s.t - Math.max(kept[0]?.at ?? s.t, from)))
 }
 
 export function perfOf(w: OverlockWindow): number {
@@ -164,42 +174,120 @@ export function roundHitRate(s: OverlockState): number | null {
   return t.shots > 0 ? t.hits / t.shots : null
 }
 
-export function statusOf(s: OverlockState, w: OverlockWindow, focused: boolean): OverlockStatus {
+/**
+ * How the play reads: idle with the keys elsewhere or the hands still for IDLE_SEC; else judged once the gang was out
+ * of cover for JUDGE_UP_SEC: a frozen aim or spraying over the window `w`; not one shot over `fresh`, the window's
+ * seconds of this round, and never while the match holds the player (`now` 'held': held), when no shot is owed. A
+ * round played before a trip that outlasted its end is no evidence that the hands do not shoot now; a frozen aim or a
+ * spray carries across a death as it is, and the crosshair moves while down.
+ */
+export function statusOf(w: OverlockWindow, focused: boolean, idleSec: number, now: 'play' | 'held' = 'play', fresh = w): OverlockStatus {
   if (!focused) return { kind: 'idle', why: 'unfocused' }
-  if (s.player.stillSec >= IDLE_SEC - 1e-9) return { kind: 'idle', why: 'no-input' }
-  if (w.enemyUpSec < JUDGE_UP_SEC) return { kind: 'active' }
-  if (w.aimTravel * FRAME_W < FROZEN_TRAVEL) return { kind: 'autopilot', why: 'frozen-aim' }
-  if (w.shots === 0) return { kind: 'autopilot', why: 'not-shooting' }
-  const sprayed = w.kills <= 2 && w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
-  if (sprayed) return { kind: 'autopilot', why: 'spraying' }
+  if (idleSec >= IDLE_SEC - 1e-9) return { kind: 'idle', why: 'no-input' }
+  if (w.enemyUpSec >= JUDGE_UP_SEC) {
+    if (w.aimTravel * FRAME_W < FROZEN_TRAVEL) return { kind: 'autopilot', why: 'frozen-aim' }
+    const sprayed = w.kills <= 2 && w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
+    if (sprayed) return { kind: 'autopilot', why: 'spraying' }
+  }
+  if (now === 'play' && fresh.enemyUpSec >= JUDGE_UP_SEC && fresh.shots === 0) return { kind: 'autopilot', why: 'not-shooting' }
   return { kind: 'active' }
 }
 
 /**
- * The stretches the keys were elsewhere, with the seconds since `prev`: the keys away now, or away at `prev` (back in
- * between), count the whole of them, since they left or came back somewhere between two reports.
+ * The match holds the player: down and counting back in, just back in (Player.invulnUntil), on the round's results card,
+ * or counting in the next round. No shot is owed then. Regression (verify-dip-w3o-r3, seeds 4831 and 4889): a hand that
+ * hid behind the wall at 11 hp and died read "not shooting" on the seconds before its death for all 3 s of the countdown
+ * and after it, worth -0.30 and "shoot at them" under the needle while no shot could be fired: interest 38 -> 9.
  */
-function awayOf(s: OverlockState, prev: OverlockReport | null, focused: boolean): [number, number][] {
-  const kept = (prev?.away ?? []).filter(([, to]) => to > s.t - WINDOW_SEC)
-  if (focused && (prev === null || prev.focused)) return kept
-  const from = prev?.at ?? 0
-  const last = kept[kept.length - 1]
-  return last && last[1] >= from ? [...kept.slice(0, -1), [last[0], s.t]] : [...kept, [from, s.t]]
+const held = (s: OverlockState): boolean => s.phase !== 'play' || s.t < s.player.invulnUntil
+
+const settled = (b: Bucket, t: number): boolean => b.at + BUCKET_SEC <= t + 1e-6
+
+/**
+ * A trip's first second is a glance, not a trip: the window counts it as seconds on the match with nothing pressed, so
+ * that flicking away cannot hold the measure still (build-back-w3p: a hand that waved the mouse between seconds of chat
+ * kept the reading of the play before them).
+ */
+export const GLANCE_SEC = 1
+/**
+ * Past this long away the trip is over as far as the window goes: the match was left, and its seconds count (with the
+ * Overlock system's awaySec, after which a match the keys left reads idle on stream).
+ */
+export const KEEP_SEC = 20
+
+/**
+ * The half seconds the keys were on the match, kept across reports: the engine holds only the last WINDOW_SEC of the
+ * match, and a trip of the hands can outlast it. A report knows where the keys are at itself and at the report before
+ * (one is made the moment they move: reportNow). A half second settled between two reports that both found them
+ * elsewhere counts only if it took input, or lies in the trip's first GLANCE_SEC or past its KEEP_SEC.
+ */
+function keptOf(s: OverlockState, prev: OverlockReport | null, focused: boolean, awayAt: number | null): Bucket[] {
+  const was = prev ? prev.focused : focused
+  const from = prev?.at ?? -Infinity
+  const glance = (b: Bucket): boolean => awayAt !== null && b.at < awayAt + GLANCE_SEC - 1e-9
+  const kept = [...(prev?.kept ?? [])]
+  for (const b of s.buckets) {
+    if (!settled(b, s.t) || settled(b, from)) continue
+    // A glance's gang out of cover is no evidence that the hands do not shoot: they were away.
+    if (was || b.input > 0) kept.push({ ...b })
+    else if (glance(b)) kept.push({ ...b, up: 0 })
+    else if (awayAt !== null && b.at >= awayAt + KEEP_SEC - 1e-9) kept.push({ ...b })
+  }
+  return kept.slice(-BUCKETS)
+}
+
+/** Took the hands' input since the report before: the engine's stillness started again, or a half second of it. */
+function inputSince(s: OverlockState, prev: OverlockReport): boolean {
+  if (s.player.stillSec < prev.idleSec - 1e-9) return true
+  return s.buckets.some((b) => b.at + BUCKET_SEC > prev.at + 1e-9 && b.input > 0)
+}
+
+/**
+ * When to report between the reports due once a second: the moment the keys leave the match or come back to it, and the
+ * moment the hands first play it again after coming back, so that what the simulation reads changes when they do, not
+ * up to a second later (OverlockView and the sim's headless player ask after every step).
+ */
+export function reportNow(s: OverlockState, prev: OverlockReport | null, focused: boolean): boolean {
+  if (prev === null) return false
+  if (prev.focused !== focused) return true
+  return focused && !prev.playedBack && prev.backAt !== null && s.player.stillSec === 0
 }
 
 /**
  * The report for now. `prev` is the last report this view sent (null for the first), so the counts are the change
  * since then; `focused` is whether the player's keys reach Overlock, which only the view knows.
- * The play is judged only on the seconds the keys were on the match: seconds they were elsewhere are no evidence of how
- * the hands play. Regression (verify-busy-w3l-r3): back from a 12 s prompt, the window was the trip's seconds (the gang
- * out of cover, no shot, the aim still), so the reports read autopilot for 3 to 4 s while the hand played: "Overlock
- * looks like autopilot" under the needle, a call-out (T) saying nothing, chat saying "wake up", and the stream worth
- * less than an empty frame. Perf still counts the whole window: chat saw no kills while the keys were away.
+ * Back from a trip, once the hands play the match again, it is measured only on the seconds the keys were on it: the
+ * window is the last WINDOW_SEC of them (kept), so the hands come back to the reading they left and it moves only with
+ * what they do then, until the window holds only seconds since they came back. Hands that come back and play nothing
+ * are measured on the match's every second, as they always were: the trip's seconds were no play.
+ * Regression (verify-busy-w3l-r3): back from a 12 s prompt, the window was the trip's seconds (the gang out of cover,
+ * no shot, the aim still), so the reports read autopilot for 3 to 4 s while the hand played: "Overlock looks like
+ * autopilot" under the needle, a call-out (T) saying nothing, chat saying "wake up", and the stream worth less than an
+ * empty frame. Regression (build-back-w3p): its perf was the trip's too, no kills while the keys were away, so the
+ * stream sank in the seconds after the return until the window refilled, which three rounds of a timed hold in the
+ * audience failed to paper over.
  */
 export function makeReport(s: OverlockState, prev: OverlockReport | null, focused: boolean): OverlockReport {
   const before = prev?.totals ?? { kills: 0, headshots: 0, shots: 0, hits: 0, damageTaken: 0, deaths: 0 }
-  const w = windowOf(s)
-  const away = awayOf(s, prev, focused)
+  const awayAt = focused ? null : prev && !prev.focused ? prev.awayAt : s.t
+  const kept = keptOf(s, prev, focused, awayAt ?? prev?.awayAt ?? null)
+  const backAt = !focused ? null : !prev ? -Infinity : prev.focused ? prev.backAt : s.t
+  const playedBack = focused && prev !== null && (prev.focused ? prev.playedBack : false) || (prev !== null && focused && inputSince(s, prev))
+  const firedBack = focused && backAt !== null && ((prev?.focused === true && prev.firedBack) || s.totals.shots > before.shots)
+  // Hands that were shooting when they left get JUDGE_UP_SEC of the gang out to fire again before the lend ends, as
+  // any hand that comes into play does; hands that were only waving the mouse get none (build-back-w3p: a flicker to
+  // chat between seconds of waving, never firing, was paid as play: +2.2 to +2.7 interest over cf53a015).
+  const firedBefore = focused && backAt !== null && (prev?.focused === true ? prev.firedBefore : kept.some((b) => b.shots > 0))
+  const upBack = backAt === null ? 0 : s.buckets.reduce((x, b) => x + (b.at + BUCKET_SEC > backAt + 1e-9 ? b.up : 0), 0)
+  const lent = focused && backAt !== null && playedBack && s.t - backAt < WINDOW_SEC && (firedBack || (firedBefore && upBack < JUDGE_UP_SEC))
+  const last = s.buckets[s.buckets.length - 1]
+  const open = last && !settled(last, s.t) ? [last] : []
+  const counted = lent ? [...kept, ...open].slice(-BUCKETS) : s.buckets.filter((b) => b.at + BUCKET_SEC > s.t - WINDOW_SEC + 1e-9)
+  const secOf = (bs: Bucket[]): number => bs.reduce((x, b) => x + (settled(b, s.t) ? BUCKET_SEC : s.t - b.at), 0)
+  const w = lent ? sumOf(counted, secOf(counted)) : windowOf(s)
+  // Not shooting is judged on this round's seconds (statusOf): build-back-w3p, a hand back on a new round read "not
+  // shooting" on the old one's last seconds before a trip.
+  const fresh = counted.filter((b) => b.at + BUCKET_SEC > s.roundAt + 1e-9)
   const since = prev?.at ?? -1
   return {
     at: s.t,
@@ -213,8 +301,15 @@ export function makeReport(s: OverlockState, prev: OverlockReport | null, focuse
     moments: s.moments.filter((m) => m.at > since),
     window: w,
     perf: perfOf(w),
-    status: statusOf(s, away.length > 0 ? windowOf(s, away) : w, focused),
-    away,
+    status: statusOf(w, focused, s.player.stillSec, held(s) ? 'held' : 'play', fresh.length === counted.length ? w : sumOf(fresh, secOf(fresh))),
+    kept,
+    awayAt,
+    backAt,
+    playedBack,
+    firedBack,
+    firedBefore,
+    backSec: backAt === null ? 0 : Math.min(WINDOW_SEC, s.t - backAt),
+    lent,
     idleSec: s.player.stillSec,
     focused,
     phase: s.phase,
@@ -224,4 +319,3 @@ export function makeReport(s: OverlockState, prev: OverlockReport | null, focuse
     totals: { ...s.totals },
   }
 }
-

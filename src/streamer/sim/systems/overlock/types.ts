@@ -4,8 +4,12 @@
 import type { OverlockReport, OverlockStatus } from '../../../overlock/report'
 
 export interface OverlockSimState {
-  /** The last report this stream, at clock sec; null before the first. */
-  last: { at: number; perf: number; status: OverlockStatus } | null
+  /**
+   * The last report this stream, at clock sec; null before the first. With its idle seconds, how long the keys have been
+   * back on the match, whether the hands have played it since, and whether its window is the one kept through their
+   * trip (OverlockReport idleSec, backSec, playedBack, lent).
+   */
+  last: { at: number; perf: number; status: OverlockStatus; idleSec: number; backSec: number; playedBack: boolean; lent: boolean } | null
   /** Clock sec the reports began to say the keys are elsewhere ("unfocused"); null while they do not. */
   awayFrom: number | null
   /** Clock sec before which Overlock raises no new moment (OVERLOCK.momentGapSec after the last). */

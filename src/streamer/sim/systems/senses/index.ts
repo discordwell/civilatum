@@ -3,7 +3,7 @@
 // two-track combo (talking while typing). What they are worth to chat is the audience system's business.
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit, pushSpan, spanShare } from '../../util'
-import { pausedGame } from '../audience'
+import { overlockReturning } from '../audience'
 import { handPlaying } from '../gacha'
 import { openLine } from '../guests'
 import { overlockStatus } from '../overlock'
@@ -209,15 +209,15 @@ export function handsOnGame(s: GameState): HandsGame | null {
  * nothing happening in the game it says nothing (verify-keysplay-w3e-r1: T mashed on a playtest's pack screen, never
  * packing or driving, held chat better than driving and calling out). Overlock: its report reads active play, neither
  * idle nor autopilot (verify-keysplay-w3e-r3: T earned talk while the aim sat frozen; the owner's "if you're just
- * playing on autopilot, people are just going to be so annoyed" above); or the keys are back on a match a trip paused,
- * and the pause holds (audience pausedGame) while its report catches up (verify-busy-w3l-r3: a T pressed the moment the
- * keys came back said nothing, the last report still "unfocused"). Gacha Gamblor: a ball dropped by hand lately;
+ * playing on autopilot, people are just going to be so annoyed" above); or a trip's pause holds it, or the keys came
+ * back to it a moment ago and its report has not seen the hands yet (audience overlockReturning; verify-busy-w3l-r3: a
+ * T pressed the moment the keys came back said nothing, the last report still "unfocused"). Gacha Gamblor: a ball dropped by hand lately;
  * auto-spin's balls are not the hands. A playtest: the build took the player's input within SENSES.playedSec
  * (stream/played).
  */
 export function handsPlaying(s: GameState): boolean {
   const game = handsOnGame(s)
-  if (game === 'overlock') return overlockStatus(s).kind === 'active' || pausedGame(s, 'overlock')
+  if (game === 'overlock') return overlockStatus(s).kind === 'active' || overlockReturning(s)
   if (game === 'gacha') return handPlaying(s)
   return game === 'roblox' && s.clock.sec - s.senses.playedAt <= SENSES.playedSec
 }

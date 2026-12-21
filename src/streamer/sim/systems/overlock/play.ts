@@ -5,7 +5,7 @@ import { createBot } from '../../../overlock/bot'
 import type { BotKind } from '../../../overlock/bot'
 import { DT, RESTART_AFTER, createOverlock, step } from '../../../overlock/engine'
 import type { OverlockInput, OverlockState } from '../../../overlock/engine'
-import { makeReport } from '../../../overlock/report'
+import { makeReport, reportNow } from '../../../overlock/report'
 import type { OverlockReport } from '../../../overlock/report'
 import type { Action } from '../../types'
 import { createHand, isHand } from './hand'
@@ -46,9 +46,11 @@ export function playOverlock(h: OverlockHands, dt: number, at: HandsAt = 'play')
     // A person's hands click the card themselves, when they get to it (hand.ts).
     const again = at === 'play' && m.phase === 'over' && h.player.kind !== 'idle' && !isHand(h.player.kind) && m.t - m.phaseAt >= RESTART_AFTER
     step(m, again ? { ...input, fire: true } : input)
-    if (m.t < h.nextReportAt) continue
-    h.prev = makeReport(m, h.prev, at !== 'away')
-    h.nextReportAt += 1
+    const focused = at !== 'away'
+    const due = m.t >= h.nextReportAt
+    if (!due && !reportNow(m, h.prev, focused)) continue
+    h.prev = makeReport(m, h.prev, focused)
+    if (due) h.nextReportAt += 1
     out.push({ type: 'overlock/report', report: h.prev })
   }
   return out
