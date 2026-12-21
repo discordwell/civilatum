@@ -42,17 +42,17 @@ const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s
  * A careful player's bench (play-w3f): day `day`, one terminal in Regular, `made` points yesterday at `points` (no
  * faster than yesterday on the days before it, so yesterday is the pace), the money and a day's income of a first week.
  */
-function careful(day: number, points: number, made: number, balance = 30_000, subs = 8_000): GameState {
+function careful(day: number, points: number, made: number, balance = 60_000, subs = 16_000): GameState {
   const s = newGame(3)
   buildTo(s, points)
   s.clock.day = day
   s.build.yesterday = { points: made, filed: 0, fixed: 0, stamped: 0, playtests: 0, testSec: 0, tierFrom: 2, tierTo: 2 }
   const zero = { subs: 0, donations: 0, gifts: 0, sponsors: 0, payouts: 0, gacha: 0, mail: 0 }
   s.money.yesterday = {
-    openBalance: balance - 6_000,
+    openBalance: balance - 12_000,
     closeBalance: balance,
     income: { ...zero, subs } as typeof s.money.today.income,
-    spent: { tokens: 2_000, gacha: 0, upgrades: 0 } as typeof s.money.today.spent,
+    spent: { tokens: 4_000, gacha: 0, upgrades: 0 } as typeof s.money.today.spent,
     creditUsed: 0,
     donations: 0,
   } as typeof s.money.today
@@ -183,7 +183,7 @@ describe('one figure for a job\'s seconds', () => {
 // A person's bench on day 2 (fix-person-w3m-r2's lever table): one terminal running COOK IT as two Builders, the first
 // build reached so the Swarm and the Climbing Harness are for sale, the money of a first week.
 function personBench(): GameState {
-  const s = careful(3, 600, 300, 60_000, 30_000)
+  const s = careful(3, 600, 300, 120_000, 60_000)
   s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
   return s
 }
@@ -241,14 +241,14 @@ describe('the lever to pull', () => {
     expect(tip.lever!.day!).toBeLessThan(f.day!)
     expect(tip.lever!.ids).toEqual(['swarm', 'climbing']) // the Swarm's job as long as two Builders': no more prompts
     expect(leverLine(tip.lever!)).toMatch(
-      /^Buy the Swarm and the Climbing Harness, then fill harness 1 from its COOK IT recipe: about day \d+, \d+ days? sooner, \$15,000 in the shop/,
+      /^Buy the Swarm and the Climbing Harness, then fill harness 1 from its COOK IT recipe: about day \d+, \d+ days? sooner, \$30,000 in the shop/,
     )
     const all = levers(s, setupOf(s))!
     for (const id of ['terminal', 'fast']) expect(all.find((x) => x.id === id)!.stream, id).toBeGreaterThan(0)
   })
 
   it('never names the worker cap, the second harness, or a strap whose new sleeves no card owned fills', () => {
-    const s = careful(3, 600, 300, 60_000, 30_000) // only a Builder owned: Climbing's third sleeve would stay empty
+    const s = careful(3, 600, 300, 120_000, 60_000) // only a Builder owned: Climbing's third sleeve would stay empty
     s.agents.harnesses[0] = { spell: 'LOCK IN', head: false, slots: ['builder', null] } // a recipe with no Swarm
     const ids = levers(s, setupOf(s))!.flatMap((l) => l.ids)
     expect(ids).not.toContain('climbing')
@@ -293,8 +293,8 @@ describe('the lever to pull', () => {
   // named none of them and said each adds typing; measured to publishing each brought the day sooner. Now the bench
   // names one with its button and its cost, and with no money for any, the one that needs least and what earns it.
   it('names a lever on day 2 that adds typing, with its button and its cost, or the one to save for', () => {
-    for (const balance of [60_000, 0]) {
-      const s = careful(2, 600, 600, balance, 30_000)
+    for (const balance of [120_000, 0]) {
+      const s = careful(2, 600, 600, balance, 60_000)
       s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
       const all = levers(s, setupOf(s))!
       expect(all.flatMap((l) => l.ids)).not.toContain('climbing')
@@ -305,7 +305,7 @@ describe('the lever to pull', () => {
       expect(l, String(balance)).toBeTruthy()
       expect(balance > 0 ? tip.lever : tip.wanting).not.toBeNull()
       const panel = text(renderToStaticMarkup(<PacePanel s={s} />))
-      expect(panel).toContain(balance > 0 ? 'To publish sooner:' : 'To publish sooner, once you can pay for it:')
+      expect(panel).toContain(balance > 0 ? LEVER_TEXT.sooner : LEVER_TEXT.wanting)
       expect(panel).toContain(leverLine(l!))
       expect(panel).toContain('It adds prompts to type, and chat pays less while you type.')
       expect(panel).not.toContain('lever')
@@ -319,18 +319,18 @@ describe('the lever to pull', () => {
     const decode = (h: string): string => h.replace(/&#x27;/g, "'").replace(/&amp;/g, '&')
     const buttons = (s: GameState): string[] =>
       [...renderToStaticMarkup(<PacePanel s={s} />).matchAll(/<button class="bn-lever-go[^"]*">([^<]*)</g)].map((m) => decode(m[1]!))
-    const broke = careful(2, 600, 600, 0, 30_000)
+    const broke = careful(2, 600, 600, 0, 60_000)
     broke.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
     const want = advice(broke, setupOf(broke))!.wanting!.lever
     expect(want.buy).toEqual([])
     expect(want.act.length).toBeGreaterThan(0) // pulled, it would open the terminal now
     expect(buttons(broke)).toEqual([])
     expect(decode(text(renderToStaticMarkup(<PacePanel s={broke} />)))).toContain(leverLine(want))
-    const rich = careful(2, 600, 600, 60_000, 30_000)
+    const rich = careful(2, 600, 600, 120_000, 60_000)
     rich.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
     expect(buttons(rich).length).toBe(1)
     // A part to buy, short of the money: a button that opens its shop row (act is empty: it pulls nothing).
-    const s = careful(6, 2_000, 700, 21_000, 60_000)
+    const s = careful(6, 2_000, 700, 42_000, 120_000)
     act(s, { type: 'agents/open' }, { type: 'agents/open' })
     s.agents.cards.push('planner', 'swarm', 'tester')
     s.agents.strap = 'chestRig'
@@ -360,17 +360,17 @@ describe('the lever to pull', () => {
     expect(l.ids).toContain('terminals3')
     act(s, ...l.rest)
     expect(advice(s, from)!.short).toBeNull() // the lever the money carries, taken: nothing to say
-    expect(panel(s)).not.toContain('This desk needs')
+    expect(panel(s)).not.toContain('This desk can burn')
     act(s, { type: 'mods/buy', id: 'autoSpin' })
     const short = advice(s, from)!.short!
     expect(short.have).toBe(s.money.balance + s.money.credit)
     expect(short.need).toBeGreaterThan(short.have)
-    expect(panel(s)).toContain(`This desk needs ${fmtMoney(short.need)} in hand so the money lasts the day: `)
+    expect(panel(s)).toContain(`This desk can burn more than you have tonight: ${fmtMoney(short.need)} in hand lasts it to midnight, `)
     // The same purchase with the one terminal the bench opened with: the money still carries that desk.
     for (const t of s.agents.terminals.slice(from.terms)) act(s, { type: 'agents/close', term: t.id })
     expect(s.agents.terminals.length).toBe(from.terms)
     expect(advice(s, from)!.short).toBeNull()
-    expect(panel(s)).not.toContain('This desk needs')
+    expect(panel(s)).not.toContain('This desk can burn')
     // A careful player's own purchases on its one terminal, the desk as it opened: its jobs waited 0 s for money on
     // both days (shopshort.ts).
     const c = createGame(5201)
@@ -421,8 +421,8 @@ describe('the lever to pull', () => {
   // 16 day-2 benches of seeds 4601-4608. Under wave 3o's rule none is named, under any heading: the bench says that each
   // adds typing, and what a day sooner needs.
   it('under wave 3o\'s rule, names no lever on day 2 and says each adds typing', () => {
-    for (const balance of [60_000, 0]) {
-      const s = careful(2, 600, 600, balance, 30_000)
+    for (const balance of [120_000, 0]) {
+      const s = careful(2, 600, 600, balance, 60_000)
       s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
       const tip = advice(s, setupOf(s), 'keeps')!
       expect(tip).toMatchObject({ lever: null, wanting: null, maxed: false })
@@ -436,7 +436,7 @@ describe('the lever to pull', () => {
       )
       expect(tip.needs).not.toBeNull()
     }
-    for (const x of [personBench(), careful(4, 1300, 400, 60_000), careful(3, 600, 300, 0)]) {
+    for (const x of [personBench(), careful(4, 1300, 400, 120_000), careful(3, 600, 300, 0)]) {
       const a = advice(x, setupOf(x), 'keeps')!
       for (const l of [a.lever, a.wanting?.lever]) if (l) expect(l.stream, l.id).toBe(0)
     }
@@ -458,7 +458,7 @@ describe('the lever to pull', () => {
   // play3-season: "Day 4 bench: 'day 10, On time' and no lever line, on the day a player aiming at Early most wants one."
   // The person's desk of days 4 to 6 (three terminals, the Climbing Harness with a Planner and a Tester), On time.
   it('names a lever under an On time forecast too, and how many days sooner it makes it', () => {
-    const s = careful(7, 6000, 1300, 200_000, 60_000)
+    const s = careful(7, 6000, 1300, 400_000, 120_000)
     s.agents.cards.push('planner', 'tester')
     s.agents.strap = 'climbing'
     s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'builder', 'tester'] }
@@ -478,14 +478,14 @@ describe('the lever to pull', () => {
   // ring empty, so the lever puts it there.
   it('weighs the Conductor once the Chest Rig is owned: bought, then put on the head ring, and kept there by a fill', () => {
     const rig = (balance: number): GameState => {
-      const s = careful(6, 2_000, 700, balance, 60_000)
+      const s = careful(6, 2_000, 700, balance, 120_000)
       act(s, { type: 'agents/open' }, { type: 'agents/open' })
       s.agents.cards.push('planner', 'swarm', 'tester')
       s.agents.strap = 'chestRig'
       s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'swarm', 'builder', 'tester'] }
       return s
     }
-    const s = rig(150_000)
+    const s = rig(300_000)
     const all = levers(s, setupOf(s))!
     const c = all.find((l) => l.id === 'conductor')!
     expect(c.stream).toBe(0) // it takes the typing off the hands
@@ -495,7 +495,7 @@ describe('the lever to pull', () => {
     expect(tip.costly).toBeNull()
     expect(tip.maxed).toBe(false)
     expect(renderToStaticMarkup(<PacePanel s={s} />)).not.toContain('adds prompts to type')
-    expect(leverLine(c)).toMatch(/^Buy the Conductor, then put it on harness 1's head ring: about day \d+, \d+ days? sooner, \$20,000 in the shop/)
+    expect(leverLine(c)).toMatch(/^Buy the Conductor, then put it on harness 1's head ring: about day \d+, \d+ days? sooner, \$40,000 in the shop/)
     // Bought in the shop, the next lever is the ring, and its button puts the Conductor on it.
     act(s, { type: 'agents/buy', id: 'conductor' })
     const ring = advice(s, setupOf(s))!.lever!
@@ -514,7 +514,7 @@ describe('the lever to pull', () => {
     act(s, ...fill.act)
     expect(s.agents.harnesses[0]).toMatchObject({ head: true, slots: ['planner', 'swarm', 'builder', 'tester'] })
     // Short of the money it needs, Late, it is the one to save for under wave 3o's rule, never "each adds prompts".
-    const short = rig(21_000)
+    const short = rig(42_000)
     const want = advice(short, setupOf(short), 'keeps')!
     expect(want.lever).toBeNull()
     expect(want.wanting?.lever.ids).toContain('conductor')
@@ -525,7 +525,7 @@ describe('the lever to pull', () => {
   // a Swarm put in made the day later, and the line named no gauge: Hands read 0 both ways and Speed was better. Under
   // the cap a point that takes more agent time is fewer points, and the line says so.
   it('names Cost when the worker cap makes a change later', () => {
-    const s = careful(6, 2_000, 700, 150_000, 60_000)
+    const s = careful(6, 2_000, 700, 300_000, 120_000)
     act(s, { type: 'agents/open' }, { type: 'agents/open' })
     s.agents.cards.push('planner', 'swarm', 'tester', 'conductor')
     s.agents.strap = 'chestRig'
@@ -543,7 +543,7 @@ describe('the lever to pull', () => {
   // adds typing; the Swarm, which keeps the stream, needed more. The panel said only what a day sooner needs. It names
   // the terminal with what it costs the stream, as no advice and with no button.
   it('under wave 3o\'s rule, names without advising it a lever in reach that costs the stream when none that keeps it is', () => {
-    const s = careful(7, 6000, 1300, 9_000, 60_000)
+    const s = careful(7, 6000, 1300, 18_000, 120_000)
     s.agents.cards.push('planner', 'tester')
     s.agents.strap = 'climbing'
     s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'builder', 'tester'] }
@@ -560,14 +560,14 @@ describe('the lever to pull', () => {
   // the lever in reach is named with its day, and with none in reach the one to save for, whatever the word.
   it('on an On time bench names the lever in reach with its day, or the one to save for', () => {
     const bench = (balance: number): GameState => {
-      const s = careful(7, 6000, 1300, balance, 60_000)
+      const s = careful(7, 6000, 1300, balance, 120_000)
       s.agents.cards.push('planner', 'tester')
       s.agents.strap = 'climbing'
       s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'builder', 'tester'] }
       act(s, { type: 'agents/open' }, { type: 'agents/open' })
       return s
     }
-    const s = bench(60_000)
+    const s = bench(120_000)
     expect(forecast(s)!.word).toBe('onTime')
     const tip = advice(s, setupOf(s))!
     expect(tip.costly).toBeNull()
@@ -578,7 +578,7 @@ describe('the lever to pull', () => {
     const want = advice(broke, setupOf(broke))!
     expect(want.lever).toBeNull()
     expect(want.wanting).not.toBeNull()
-    expect(text(renderToStaticMarkup(<PacePanel s={broke} />))).toContain('To publish sooner, once you can pay for it:')
+    expect(text(renderToStaticMarkup(<PacePanel s={broke} />))).toContain(LEVER_TEXT.wanting)
   })
 
   // play3-holes: two terminals held on one Allow card for two days heard "No lever left brings it sooner. Keep a prompt
@@ -587,7 +587,7 @@ describe('the lever to pull', () => {
   // cap holds the desk, the one lever the bench never names: under the cap the panel says only what a day sooner needs.
   it('says what a day sooner needs when no lever is left, and nothing about prompts in every terminal', () => {
     const maxedDesk = (cap: 'workers16' | null): GameState => {
-      const s = careful(10, 1000, 100, 60_000)
+      const s = careful(10, 1000, 100, 120_000)
       for (let n = s.agents.terminals.length; n < AGENTS.maxTerminals; n++) act(s, { type: 'agents/open' })
       act(s, { type: 'agents/fast', on: true })
       s.agents.cards.push('swarm', 'planner', 'tester', 'conductor')
@@ -651,8 +651,8 @@ describe('the lever to pull', () => {
     expect(w.earned).toBe(1_234)
     const line = wantingLine(w)
     const need = fmtMoney(w.need)
-    expect(line).toContain(`It needs ${need} in hand so the money lasts the day: ${need} short.`)
-    expect(line).toContain(`the last stream earned ${fmtMoney(1_234)}.`)
+    expect(line).toContain(`Running it till midnight takes ${need} in hand, ${need} more than you have.`)
+    expect(line).toContain(`the last stream made ${fmtMoney(1_234)}.`)
     expect(line).not.toContain('Regular')
   })
 
@@ -661,25 +661,25 @@ describe('the lever to pull', () => {
   // (user, 2026-12-14: "money is your primary limit"): the bench says what it needs and the cheaper point.
   it('calls a lever affordable only when the money and a day\'s income run its desk all day in Regular', () => {
     const fastBench = (balance: number): GameState => {
-      const s = careful(3, 600, 300, balance, 8_000)
+      const s = careful(3, 600, 300, balance, 16_000)
       act(s, { type: 'agents/fast', on: true })
       return s
     }
     const terminal = (s: GameState) => levers(s, setupOf(s))!.find((l) => l.id === 'terminal')!
     const l = terminal(fastBench(0))
-    const need = needOf(l, 8_000)
-    expect(need).toBe(Math.max(l.daily / 8, l.daily - 8_000, l.carry - 8_000))
+    const need = needOf(l, 16_000)
+    expect(need).toBe(Math.max(l.daily / 8, l.daily - 16_000, l.carry - 16_000))
     const short = fastBench(need - 1)
     const tip = advice(short, setupOf(short))!
     expect(tip.lever?.ids ?? []).not.toContain('terminal')
     const point = +(AGENTS.fastSpeed / AGENTS.fastCost).toFixed(2)
     if (tip.wanting?.lever.id === 'terminal') {
       const line = wantingLine(tip.wanting)
-      expect(line).toContain(`It needs ${fmtMoney(need)} in hand so the money lasts the day: $1 short.`)
-      expect(line).toContain(`Fast is on: in Regular a point costs ${point}×, so the same money builds more.`)
+      expect(line).toContain(`Running it till midnight takes ${fmtMoney(need)} in hand, $1 more than you have.`)
+      expect(line).toContain(`in Regular a point costs ${point}×, so the same money builds more.`)
     }
     const enough = fastBench(need)
-    expect(levers(enough, setupOf(enough))!.some((x) => x.id === 'terminal' && needOf(x, 8_000) <= need)).toBe(true)
+    expect(levers(enough, setupOf(enough))!.some((x) => x.id === 'terminal' && needOf(x, 16_000) <= need)).toBe(true)
   })
 
   // Found while fixing verify-teach-w3g-r1: a careful player with $17,705 was sent to a $15,000 worker cap; the day's
@@ -689,7 +689,7 @@ describe('the lever to pull', () => {
     const bought = levers(rich, setupOf(rich))!.filter((l) => l.price > 0)
     expect(bought.length).toBeGreaterThan(0)
     for (const l of bought) expect(needOf(l, 1e9)).toBeGreaterThanOrEqual(l.price + l.daily / 2)
-    const least = Math.min(...bought.map((l) => needOf(l, 30_000)))
+    const least = Math.min(...bought.map((l) => needOf(l, 60_000)))
     const thin = personBench()
     thin.money.balance = least - 1
     const after = advice(thin, setupOf(thin))!
@@ -697,7 +697,7 @@ describe('the lever to pull', () => {
   })
 
   it('every lever it offers makes the forecast sooner than the desk as it stands', () => {
-    for (const s of [personBench(), careful(4, 1300, 400, 60_000)]) {
+    for (const s of [personBench(), careful(4, 1300, 400, 120_000)]) {
       const f = forecast(s)!
       for (const l of levers(s, setupOf(s))!) expect(l.day ?? Infinity, l.id).toBeLessThan(f.day ?? Infinity)
     }
@@ -716,11 +716,11 @@ describe('the lever to pull', () => {
     dispatch(s, { type: 'clock/nextDay' })
     Object.assign(s.money.yesterday!, { creditUsed: 0 })
     s.money.yesterday!.spent.tokens = 0
-    s.money.balance = 196
+    s.money.balance = 392
     expect(forecast(s)!.word).toBe('late')
     const tip = advice(s, setupOf(s))!
     expect(tip.lever).toBeNull()
-    expect(tip.wanting!.need).toBeGreaterThan(196)
+    expect(tip.wanting!.need).toBeGreaterThan(392)
   })
 })
 
@@ -763,7 +763,7 @@ describe('one model behind every number on the bench', () => {
   // same change on a bench whose forecast sits where 1.3% more pace crosses a day: the gauges or the line must say why.
   it('a day sooner shows in a printed gauge, or the line names the gauge', () => {
     const bench = (made: number): GameState => {
-      const s = careful(7, 4_000, made, 200_000, 60_000)
+      const s = careful(7, 4_000, made, 400_000, 120_000)
       s.agents.cards.push('planner', 'tester', 'judge')
       s.agents.strap = 'climbing'
       s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'builder', 'tester'] }
@@ -805,7 +805,7 @@ describe('one model behind every number on the bench', () => {
   })
 
   it('the Planner on three terminals: if the forecast comes later, the Hands gauge is said to be why', () => {
-    const s = careful(3, 600, 300, 60_000, 30_000)
+    const s = careful(3, 600, 300, 120_000, 60_000)
     s.agents.cards.push('planner')
     s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
     act(s, { type: 'agents/open' }, { type: 'agents/open' })

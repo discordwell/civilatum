@@ -258,7 +258,7 @@ describe('a job', () => {
   it('costs a quarter less a worker-second with prompt caching bought in the shop', () => {
     const tokens = (caching: boolean): number => {
       const s = newGame()
-      s.money.balance = 50_000
+      s.money.balance = 200_000
       if (caching) act(s, { type: 'mods/buy', id: 'caching' })
       goLive(s)
       prompt(s)
@@ -286,6 +286,7 @@ describe('a job', () => {
 describe('the worker cap', () => {
   it('limits agents across all terminals: a job that would pass it waits in its terminal', () => {
     const s = newGame()
+    s.money.balance = 1_000_000
     equip(s, ['SWARM IT'], 4)
     act(s, { type: 'agents/open' })
     goLive(s)
@@ -307,7 +308,7 @@ describe('the worker cap', () => {
         if (ask?.state === 'asking') act(x, { type: 'agents/answer', term: t.id, allow: !ask.risky })
       }
     }
-    playUntil(s, () => s.agents.terminals[1]!.job?.held === 3, answering, 60)
+    playUntil(s, () => s.agents.terminals[1]!.job?.held === 3, answering, 2 * AGENTS.stageSec.build)
     expect(s.agents.terminals[1]!.job!.held).toBe(3)
   })
 
@@ -357,8 +358,8 @@ describe('the worker cap', () => {
     expect(t1.job!.wait).toBe('agents')
     expect(t1.lines.at(-1)?.text).toBe('Waiting for a free agent. This step needs 8 and 7 of 8 are on something.')
     // The Conductors keep prompting; the swarm holds the line, and the others wait behind it and say so. The last of
-    // the three running stages ends within a stage's 40 s and the Conductors' answers to their permission prompts.
-    const ev = playUntil(s, () => t1.job?.held === 8, undefined, 70)
+    // the three running stages ends within a stage's seconds and the Conductors' answers to their permission prompts.
+    const ev = playUntil(s, () => t1.job?.held === 8, undefined, 2 * AGENTS.stageSec.build)
     expect(t1.job?.held).toBe(8)
     const said = (t: Terminal): boolean => t.lines.some((l) => /in line behind terminal 1/.test(l.text))
     const behind = s.agents.terminals.filter((t) => t.id !== 1 && said(t))
@@ -611,7 +612,9 @@ describe('money', () => {
 describe('a Conductor in the head ring', () => {
   it('takes the next ticket on its own after the first prompt, at power 0.85, until stopped', () => {
     const s = newGame()
+    s.money.balance = 1_000_000
     equip(s, ['LET HIM COOK'])
+    act(s, { type: 'agents/fast', on: true }) // two of its jobs in Regular run past midnight
     goLive(s)
     prompt(s)
     expect(s.agents.terminals[0]!.auto).toBe(true)

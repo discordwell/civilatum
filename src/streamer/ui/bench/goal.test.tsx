@@ -18,8 +18,8 @@ describe("the run's goal", () => {
     const said = text(renderToStaticMarkup(<RunGoal s={s} />))
     expect(said).toContain(fillChannel(RUN_GOAL_TEXT.what, localChannel('xQc')))
     expect(said).toContain(
-      `The day you publish is the score: Early by day ${CLOCK.earlyBy}, On time on days ${CLOCK.earlyBy + 1} to ` +
-        `${CLOCK.lateFrom - 1}, Late after that. No day is too late.`,
+      `Your score is the day it comes out: Early by day ${CLOCK.earlyBy}, On time by day ${CLOCK.lateFrom - 1}, ` +
+        'fashionably late after. No day is too late.',
     )
     expect(said).not.toMatch(/season|last day|deadline|ends after/i)
     expect(paceOf(CLOCK.earlyBy)).toBe('early')

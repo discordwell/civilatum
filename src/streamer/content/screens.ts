@@ -320,7 +320,7 @@ export const WHY_TEXT = {
   asks: 'Questions go unanswered',
   // The money gone or interest near 0: the line names Deadwatch, free (user, 2026-12-19: "you do have to play deadwatch
   // to build up a critical audience again").
-  noMoney: 'All the money is burned',
+  noMoney: 'You burned it all',
   nearZero: 'Chat is nearly gone',
   codeWaits: 'Code waits for money', // hands on Deadwatch, the code on hold for money above the broke line
   floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest

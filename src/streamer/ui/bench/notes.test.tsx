@@ -36,9 +36,9 @@ describe('a guest day at $0', () => {
     s.guests.invite = 'due'
     const guest = s.guests.next
     const line = wayBackLine(benchBack(s)!)
-    expect(line).toContain(`${guest}'s invite comes when you go live: accepted, it brings $10,000 of token credit for code.`)
+    expect(line).toContain(`${guest}'s invite comes when you go live: accepted, it brings $20,000 of token credit for code.`)
     expect(line).not.toContain('tokens and balls wait for chat to pay')
-    expect(line).not.toContain('The money is gone') // verify-bench-w3o-r1: it opened "The money is gone, but ..."
+    expect(line).not.toMatch(/burned it all|money is gone/) // verify-bench-w3o-r1: it opened "The money is gone, but ..."
     expect(line).toContain('The way back: Deadwatch is free.')
     expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain(`${guest}'s invite comes when you go live`)
   })
@@ -52,11 +52,11 @@ describe('a guest day at $0', () => {
     const live = structuredClone(s)
     live.clock.phase = 'bench' // the same mail seen from a bench, as an invite that came overnight is
     live.money.balance = 0
-    expect(wayBackLine(benchBack(live)!)).toContain("invite waits in the inbox: accepted, it brings $10,000 of token credit")
+    expect(wayBackLine(benchBack(live)!)).toContain("invite waits in the inbox: accepted, it brings $20,000 of token credit")
     const none = benchOf(3)
     none.money.balance = 0
     none.guests.invite = 'none'
-    expect(wayBackLine(benchBack(none)!)).toContain('The money is gone: tokens and balls wait for chat to pay.')
+    expect(wayBackLine(benchBack(none)!)).toContain('You burned it all.')
   })
 })
 

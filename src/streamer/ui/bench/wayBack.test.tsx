@@ -109,10 +109,10 @@ describe('the way back on a bench that needs it', () => {
     const s = bench()
     s.money.balance = 0
     expect(wayBackLine(benchBack(s)!)).toBe(
-      `The money is gone: tokens and balls wait for chat to pay. ${climbBenchIf(s.audience.fans)}` +
+      `You burned it all. Chat pays again once you are live: tokens and balls wait for it. ${climbBenchIf(s.audience.fans)}` +
         `The way back: Deadwatch is free. ${KEY} puts it on stream.`,
     )
-    expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain('The money is gone')
+    expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain('You burned it all')
   })
 
   // verify-screens-w3i-r4: the floored bench ($0 after a dead stream) said only the dead stream's line, nothing beside
@@ -124,8 +124,8 @@ describe('the way back on a bench that needs it', () => {
     dispatch(s, { type: 'clock/nextDay' })
     s.money.balance = 0
     expect(wayBackLine(benchBack(s)!)).toBe(
-      `${fmtInt(left)} fans left with chat yesterday, and nothing else. The money is gone: tokens and balls wait for ` +
-        `chat to pay. ${climbBenchIf(s.audience.fans)}The way back: Deadwatch is free. ${KEY} puts it on stream.`,
+      `${fmtInt(left)} fans left with chat yesterday, and nothing else. You burned it all. Chat pays again once ` +
+        `you are live: tokens and balls wait for it. ${climbBenchIf(s.audience.fans)}The way back: Deadwatch is free. ${KEY} puts it on stream.`,
     )
     const bench = renderToStaticMarkup(<PacePanel s={s} />)
     expect(bench.match(/data-way-back/g)).toHaveLength(1)
@@ -198,7 +198,7 @@ describe('live, the line under the needle', () => {
     s.audience.interest = 60
     expect(whySaid(s, quiet).fix).not.toBe(WHY_TEXT.fix.free)
     s.money.balance = 0
-    expect(whySaid(s, quiet)).toEqual({ words: 'The money is gone', keys: [KEY], fix: 'Deadwatch is free' })
+    expect(whySaid(s, quiet)).toEqual({ words: 'You burned it all', keys: [KEY], fix: 'Deadwatch is free' })
   })
 
   it('names Deadwatch when interest is near 0 on a day a stream can die', () => {

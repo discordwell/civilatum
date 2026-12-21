@@ -968,7 +968,7 @@ function resolvePass(s: GameState, t: Terminal, job: Job, st: Stage, n: number):
   }
 }
 
-/** A Judge: each landed wrong turn caught goes back for a 10 s redo; the job's work gets polish (harness.md 3). */
+/** A Judge: each landed wrong turn caught goes back for a redo (AGENTS.stageSec); the job's work gets polish (harness.md 3). */
 function judge(s: GameState, t: Terminal, job: Job, n: number): void {
   const caught = job.pending.filter(() => chance(s, 1 - T.judgeMiss ** n))
   job.pending = []
@@ -980,8 +980,8 @@ function judge(s: GameState, t: Terminal, job: Job, n: number): void {
   }
   const verdict = WRONG_TURNS.find((w) => w.id === caught[0]!.turn)?.judge
   print(t, verdict ?? failure('judge-back', featureVars(job.feature)), 'banner')
-  print(t, 'Sending it back. 10 s redo, one builder.', 'reply')
   const sec = T.stageSec.redo
+  print(t, `Sending it back. ${Math.round(sec / speedOf(s))} s redo, one builder.`, 'reply')
   const redos = caught.map((c): Stage => ({ kind: 'redo', agents: 1, sec, planned: false, tired: 0, restore: c }))
   job.stages.splice(job.stage + 1, 0, ...redos)
   agentMoment(s, t, 'judge', -1, 2)
