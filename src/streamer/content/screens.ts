@@ -488,6 +488,8 @@ export const LEVER_TEXT = {
   later: {
     speed: 'Later: each job builds slower (Speed).',
     hands: 'Later: more prompts to type for the same points (Hands).',
+    // fix-bench-w3o-r2: under the worker cap a costlier point is fewer points a second, and the line named no gauge.
+    cost: 'Later: each point takes more agent time, and the worker cap holds the agents (Cost).',
   },
 } as const
 

@@ -405,7 +405,7 @@ export interface Advice {
    * The forecast with the changes made on this bench, when they changed it, and the gauge that made it later. `stopped`:
    * today's strap has no Builder, so it builds nothing at all.
    */
-  today: { day: number | null; word: PaceWord | null; later: 'speed' | 'hands' | null; stopped: boolean } | null
+  today: { day: number | null; word: PaceWord | null; later: LaterBy | null; stopped: boolean } | null
   /**
    * The lever, or set of levers, the money carries that brings the publish day soonest for one pair of hands and leaves
    * the stream as it is: the bench's advice.
@@ -537,12 +537,23 @@ export function costlyLine(c: { kinds: string[]; paid: boolean }): string {
   return fill(c.paid ? LEVER_TEXT.costly : LEVER_TEXT.costlyUnpaid, { kinds: upper(kinds), each, them: k.length < 2 ? 'it' : 'them' })
 }
 
-/** Which gauge made today's desk slower than the opening one: Speed, or Hands (more prompts for the same points). */
-function laterBy(now: Setup, from: Setup): 'speed' | 'hands' | null {
+/** A gauge that can make the day later: Speed, Hands (more prompts for the same points), or Cost under the worker cap. */
+export type LaterBy = 'speed' | 'hands' | 'cost'
+
+/**
+ * Which gauge made today's desk slower than the opening one: the first that got worse by more than half a percent, or
+ * failing that, the first that got worse at all. Cost counts only while the worker cap holds the desk: the cap's
+ * agents make fewer points when each costs more agent time (hands.ts capRate). fix-bench-w3o-r2: with a Conductor on
+ * and the cap of 4, a Swarm put in made the day later and the line named no gauge (Hands read 0 both ways).
+ */
+function laterBy(now: Setup, from: Setup): LaterBy | null {
   const [a, b] = [measure(now), measure(from)]
-  if (a.handsPer1000 > b.handsPer1000 * 1.005) return 'hands'
-  if (a.perSec < b.perSec * 0.995) return 'speed'
-  return null
+  const worse: [LaterBy, number][] = [
+    ['hands', a.handsPer1000 / Math.max(b.handsPer1000, 1e-9)],
+    ['speed', b.perSec / Math.max(a.perSec, 1e-9)],
+    ['cost', capped(now) ? a.costPerPoint / Math.max(b.costPerPoint, 1e-9) : 1],
+  ]
+  return (worse.find(([, x]) => x > 1.005) ?? worse.find(([, x]) => x > 1))?.[0] ?? null
 }
 
 /**
@@ -596,7 +607,7 @@ export function needsLine(n: Needs): string {
  * "With today's changes: about day 16.", and when later, the gauge that made it so. With no day: a strap with no Builder
  * (verify-bench-w3o-r1: a run 475 points in, its harness emptied, heard "still nothing built"), or nothing built yet.
  */
-export function todayLine(t: { day: number | null; later?: 'speed' | 'hands' | null; stopped?: boolean }): string {
+export function todayLine(t: { day: number | null; later?: LaterBy | null; stopped?: boolean }): string {
   if (t.day === null) return t.stopped ? LEVER_TEXT.todayStopped : LEVER_TEXT.todayNone
   const line = fill(LEVER_TEXT.today, { day: fmtInt(t.day) })
   return t.later ? `${line} ${LEVER_TEXT.later[t.later]}` : line

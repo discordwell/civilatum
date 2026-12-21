@@ -346,6 +346,24 @@ describe('the lever to pull', () => {
     expect(want.costly).toBeNull()
   })
 
+  // fix-bench-w3o-r2 (gaugecheck.ts on the catalogue's Conductor benches): with the Conductor on and the worker cap of 4,
+  // a Swarm put in made the day later, and the line named no gauge: Hands read 0 both ways and Speed was better. Under
+  // the cap a point that takes more agent time is fewer points, and the line says so.
+  it('names Cost when the worker cap makes a change later', () => {
+    const s = careful(6, 2_000, 700, 150_000, 60_000)
+    act(s, { type: 'agents/open' }, { type: 'agents/open' })
+    s.agents.cards.push('planner', 'swarm', 'tester', 'conductor')
+    s.agents.strap = 'chestRig'
+    s.agents.harnesses[0] = { spell: 'COOK IT', head: true, slots: ['planner', 'builder', 'tester', 'builder'] }
+    const from = setupOf(s)
+    s.agents.harnesses[0]!.slots = ['swarm', 'builder', 'swarm', 'builder']
+    const today = advice(s, from)!.today!
+    expect(today.day!).toBeGreaterThan(forecast(s)!.day!)
+    expect(capped(setupOf(s))).toBe(true)
+    expect(today.later).toBe('cost')
+    expect(todayLine(today)).toMatch(/Later: each point takes more agent time, and the worker cap holds the agents \(Cost\)\.$/)
+  })
+
   // verify-bench-w3o-r2 (person 4701 day 4, On time, $17,207): the only lever the money carried was a terminal, which
   // adds typing; the Swarm, which keeps the stream, needed more. The panel said only what a day sooner needs. It names
   // the terminal with what it costs the stream, as no advice and with no button.
