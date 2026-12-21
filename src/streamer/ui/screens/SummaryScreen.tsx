@@ -379,7 +379,7 @@ function Pace({ s }: { s: GameState }) {
   return (
     <p className={`pace ${f.word ?? 'none'}`} data-pace={f.word ?? 'none'}>
       <span>{paceSentence(s, f)}</span>
-      {f.word && <em>{paceWordText(f.word)}</em>}
+      {paceWordText(f.word) && <em>{paceWordText(f.word)}</em>}
     </p>
   )
 }

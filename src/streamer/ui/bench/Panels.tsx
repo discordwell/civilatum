@@ -101,8 +101,8 @@ export function GoalNote({ s }: { s: GameState }) {
 /**
  * Where the run is heading at yesterday's pace, and the score's lines it reads against (play-w3f: a careful new player
  * made 2% of the game a day for three days and nothing said the pace was behind). It informs: Late has no end (user,
- * 2026-12-19: "let's not have a time limit or fail state"), so no colour of it is an alarm, and under a Late forecast
- * it names the cheapest way to publish sooner, or what that way still needs. Nothing on day 1, which has no yesterday.
+ * 2026-12-19: "let's not have a time limit or fail state"), so no colour of it is an alarm and a day past On time has no
+ * word, and it names the way to publish sooner, or what that way still needs. Nothing on day 1, which has no yesterday.
  */
 export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup }) {
   const f = forecast(s)
@@ -118,7 +118,7 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
     <section className={`bn-panel bn-pace ${f.word ?? 'none'}`} aria-label="The pace" data-pace={f.word ?? 'none'}>
       <h2>
         {PACE_TEXT.title}
-        {f.word && <span className="bn-pace-word">{paceWordText(f.word)}</span>}
+        {paceWordText(f.word) && <span className="bn-pace-word">{paceWordText(f.word)}</span>}
       </h2>
       <p className="bn-pace-day">{paceDayLine(s, f)}</p>
       {back && <WayBackLine w={back} className="bn-pace-back" />}

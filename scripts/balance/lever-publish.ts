@@ -27,7 +27,7 @@ import { earnedOf } from '../../src/streamer/sim/systems/money'
 import type { Action, GameState } from '../../src/streamer/sim/types'
 import { TICK_SEC } from '../../src/streamer/sim/types'
 import { setupOf, typingOf } from '../../src/streamer/ui/bench/hands'
-import { NAMING, advice } from '../../src/streamer/ui/bench/levers'
+import { NAMING, advice, buyOf } from '../../src/streamer/ui/bench/levers'
 import type { Lever, Naming } from '../../src/streamer/ui/bench/levers'
 import { forecast } from '../../src/streamer/ui/bench/pace'
 
@@ -94,7 +94,7 @@ function singles(s: GameState): { arm: string; acts: Action[] }[] {
 }
 
 /** A lever the bench names, as its shop rows and its button take it: each part bought, then the rest at once. */
-const taken = (l: Lever): Action[] => [...l.buy.map((id) => ({ type: 'agents/buy', id }) as Action), ...l.rest]
+const taken = (l: Lever): Action[] => [...l.buy.map(buyOf), ...l.rest]
 
 /** The bench's model on the arm's desk: the day it prints and the typing it adds a day over the bench's own desk. */
 function said(bench: GameState, s: GameState): { said: number | null; typing: number | null } {

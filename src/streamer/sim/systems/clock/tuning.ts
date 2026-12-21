@@ -17,6 +17,6 @@ export const CLOCK = {
    * of the last build, and a fix that does not hold can push the last one past midnight. The expert publishes on
    * days 7 and 8, the keys player on 8 to 10, the average keys-only player on 13 and 14.
    */
-  earlyBy: 6,
-  lateFrom: 11,
+  earlyBy: 7,
+  lateFrom: 16,
 }

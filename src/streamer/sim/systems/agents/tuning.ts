@@ -11,7 +11,7 @@ export const AGENTS = {
    * keeps its workers busy twice as long (a lone builder 40 s regular, 20 s fast), so an expert's terminals are not
    * waiting on its typing. The play-test (notes/play-w3d) had the expert bot typing-bound with 0.7 of 4 agents busy.
    */
-  stageSec: { plan: 6, build: 40, test: 6, judge: 5, redo: 20 } as Record<StageKind, number>,
+  stageSec: { plan: 12, build: 80, test: 12, judge: 10, redo: 40 } as Record<StageKind, number>,
   /** Worker-seconds a second, per agent. */
   rate: { plan: 0.75, build: 1, test: 0.5, judge: 0.75, redo: 1 } as Record<StageKind, number>,
   /**
@@ -87,7 +87,7 @@ export const AGENTS = {
   turnLoss: 0.5,
   /** A ramble (a prompt past 60 characters) is a clearer brief: up to half the wrong turns. */
   rambleTurn: 0.5,
-  askChance: 0.5,
+  askChance: 0.7,
   riskyShare: 0.2,
   explodeChance: 0.5,
   explodeLoss: 0.3,
@@ -164,7 +164,7 @@ export const AGENTS = {
    * 8 at $32 (709-716), the average on days 12 to 14 at each. At $32 on seeds 721-735: best day 6 on 11 of 15, expert
    * day 7 on 14, keys days 8 to 10, average days 13 to 15.
    */
-  workerSec: 32,
+  workerSec: 64,
   /** Any harness but one lone agent pays 10% to coordinate: no workflow is cheaper per point than a lone agent. */
   overhead: 1.1,
   /**
@@ -205,7 +205,7 @@ export const AGENTS = {
   /** A stage waiting this long for agents in fast mode is a moment (the PC is screaming). */
   capMomentSec: 5,
   /** A burn record counts from this much a minute. */
-  burnRecordMin: 600,
+  burnRecordMin: 1200,
   burnTau: 60,
 }
 

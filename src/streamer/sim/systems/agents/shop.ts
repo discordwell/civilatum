@@ -56,44 +56,44 @@ export const UNLOCKS: readonly Unlock[] = [
   {
     id: 'climbing', kind: 'strap', name: 'Climbing Harness',
     blurb: 'Three sleeves.',
-    price: 5_000, tier: 1, needs: null,
+    price: 10_000, tier: 1, needs: null,
   },
   {
     id: 'harness2', kind: 'harness', name: 'Second harness',
     blurb: 'Another spell: SWARM IT.',
-    price: 2_500, tier: 1, needs: null,
+    price: 5_000, tier: 1, needs: null,
   },
   {
     id: 'judge', kind: 'card', name: 'Judge',
     blurb: 'Grades the work. Sends junk back.',
-    price: 6_000, tier: 2, needs: null,
+    price: 12_000, tier: 2, needs: null,
   },
   {
     id: 'swarm', kind: 'card', name: 'Swarm',
     blurb: 'The next card runs as three.',
-    price: 10_000, tier: 1, needs: null,
+    price: 20_000, tier: 1, needs: null,
   },
   {
     id: 'chestRig', kind: 'strap', name: 'Chest Rig',
     blurb: 'Four sleeves and a head ring.',
-    price: 8_000, tier: 2, needs: 'climbing',
+    price: 16_000, tier: 2, needs: 'climbing',
   },
   {
     id: 'conductor', kind: 'card', name: 'Conductor',
     blurb: 'Takes the next ticket. Forever.',
-    price: 20_000, tier: 2, needs: 'chestRig',
+    price: 40_000, tier: 2, needs: 'chestRig',
   },
   {
     id: 'racing', kind: 'strap', name: 'Racing Harness',
     blurb: 'Five sleeves.',
-    price: 20_000, tier: 3, needs: 'chestRig',
+    price: 40_000, tier: 3, needs: 'chestRig',
   },
   {
     id: 'harness3', kind: 'harness', name: 'Third harness',
     blurb: 'A third spell: FIX IT.',
-    price: 8_000, tier: 3, needs: 'harness2',
+    price: 16_000, tier: 3, needs: 'harness2',
   },
-  { id: 'exo', kind: 'strap', name: 'Exo Rig', blurb: 'Six sleeves.', price: 45_000, tier: 4, needs: 'racing' },
+  { id: 'exo', kind: 'strap', name: 'Exo Rig', blurb: 'Six sleeves.', price: 90_000, tier: 4, needs: 'racing' },
 ]
 
 const STRAP_ORDER: readonly StrapId[] = ['lanyard', 'climbing', 'chestRig', 'racing', 'exo']

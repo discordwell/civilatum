@@ -1,6 +1,6 @@
 /** Every number money runs on (economy.md). */
 export const MONEY = {
-  startMoney: 12_000,
+  startMoney: 24_000,
   // (user, 2026-12-14) "For streamer mode you have a lot of money, like you are making a lot more money." Subs and
   // donations were raised 2.5 and 2.1 times (build-economy-w3e, 2026-12-16), so that what a stream earns, not the
   // fixed sums mail pays ($2,000 to $25,000 a mail), is what a decent streamer lives on: before, mail was most of
@@ -16,7 +16,7 @@ export const MONEY = {
    * what they keep, so a better stream earns more a viewer again: at 25 subs pay 35% of the top rate, at 90 92%.
    * At 1 (and donations at 2.5) the average published only 0.7 day later and the best lost Early seeds (101-108).
    */
-  subPer1k: 0.85,
+  subPer1k: 1.7,
   subPower: 0.75,
   /**
    * Donations a second per 50,000 viewers at interest 100; they go with interest^donoPower: a hyped chat is rich. Each
@@ -27,7 +27,7 @@ export const MONEY = {
   donoPer50k: 0.575,
   donoPower: 2.25,
   /** Donation sizes and their shares: a mean of about $108 (it was $50 with sizes $5 to $1,000). */
-  donoSizes: [10, 25, 50, 100, 250, 500, 1000, 2500],
+  donoSizes: [20, 50, 100, 200, 500, 1000, 2000, 5000],
   donoWeights: [0.292, 0.25, 0.18, 0.12, 0.08, 0.05, 0.025, 0.003],
   /** Broke: under the smallest Gacha bet. A state, never an ending: Deadwatch is free. */
   brokeUnder: 20,

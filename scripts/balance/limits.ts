@@ -7,7 +7,8 @@
 //   Nothing ran there that could have.
 // - money was short (`moneyShort`): stopped, or the bot ran smaller than it wanted for want of money, keeping out of
 //   fast mode (`moneyFast`: Coder.heldFast) or running a smaller harness than its biggest swarm (`moneyLean`:
-//   Coder.lean). This is agents/bot.ts moneyHolds(), second for second; the season script's money-short days
+//   Coder.lean), or, for a player who follows the bench, the lever the bench named costs more than there is
+//   (`moneyLever`: Coder.heldLever, build-money-w3t). This is agents/bot.ts moneyHolds(), second for second; the season script's money-short days
 //   (`shortDays`, the column `bound` until build-personfix-w3o) count the days it held a quarter of the stream. The
 //   sketch profiles' codeActions sets heldFast and lean, and sim/person.ts by the person's own rules (fast mode from
 //   its bench, the swarm at each prompt): for person and personMic, whose style wants neither, short is stop; for
@@ -27,6 +28,8 @@ export interface Limits {
   moneyFast: number
   /** Neither, but a terminal ran a smaller harness than the biggest swarm it wanted, for want of money (Coder.lean). */
   moneyLean: number
+  /** None of these, but the lever the bench named for a player who follows it needs more than there is (Coder.heldLever). */
+  moneyLever: number
   /** Every terminal had a job, none of them waiting for money: more terminals or agents would have built more. */
   agents: number
   play: number // a playtest ran
@@ -39,13 +42,14 @@ export const noLimits = (): Limits => ({
   moneyStop: 0,
   moneyFast: 0,
   moneyLean: 0,
+  moneyLever: 0,
   agents: 0,
   play: 0,
   interestSec: 0,
 })
 
 /** Seconds money was short: it stopped the build or the bot ran smaller for it (agents/bot.ts moneyHolds). */
-export const moneyShort = (l: Limits): number => l.moneyStop + l.moneyFast + l.moneyLean
+export const moneyShort = (l: Limits): number => l.moneyStop + l.moneyFast + l.moneyLean + l.moneyLever
 
 export function addLimits(into: Limits, x: Limits): void {
   for (const k of Object.keys(into) as (keyof Limits)[]) into[k] += x[k]
@@ -74,6 +78,7 @@ export function tickLimits(l: Limits, s: GameState, coder: Coder, dt: number): v
   if (stop) l.moneyStop += dt
   else if (coder.heldFast) l.moneyFast += dt
   else if (lean) l.moneyLean += dt
+  else if (coder.heldLever) l.moneyLever += dt
   if (ts.every((t) => t.job !== null || t.auto) && !ts.some((t) => t.job?.wait === 'money')) l.agents += dt
 }
 

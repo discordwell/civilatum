@@ -9,11 +9,11 @@ import type { UpgradeId } from './types'
  * 6 or 7 (scripts/balance/streamer-season.ts).
  */
 export const UPGRADES: Record<UpgradeId, { price: number; after?: UpgradeId; workers?: number }> = {
-  autoSpin: { price: 20_000 },
-  workers8: { price: 15_000, workers: 8 },
-  workers16: { price: 30_000, after: 'workers8', workers: 16 },
-  workers32: { price: 60_000, after: 'workers16', workers: 32 },
-  caching: { price: 25_000 },
+  autoSpin: { price: 40_000 },
+  workers8: { price: 30_000, workers: 8 },
+  workers16: { price: 60_000, after: 'workers8', workers: 16 },
+  workers32: { price: 120_000, after: 'workers16', workers: 32 },
+  caching: { price: 50_000 },
 }
 
 export const MODS = {

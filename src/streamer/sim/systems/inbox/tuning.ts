@@ -39,7 +39,7 @@ export const INBOX = {
    * published on day 13 (ui/bench/pace.season.test.ts): both cut the early days' pay. Only pay scales: a scam takes
    * what it says, and a fan's gift and a refund are what they are.
    */
-  payViewers: 95_000,
+  payViewers: 60_000,
   payPower: 1.5,
   payMin: 5,
   payKinds: ['sponsor', 'payout', 'sale', 'tokens'] as readonly MailKind[],

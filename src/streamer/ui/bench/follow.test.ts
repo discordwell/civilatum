@@ -8,9 +8,9 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import type { BotProfile } from '../../sim/bot'
 import { createGame, dispatch } from '../../sim/core'
-import type { Action, GameState } from '../../sim/types'
+import type { GameState } from '../../sim/types'
 import { typingOf } from './hands'
-import { advice, leverLine, levers, setupOf } from './levers'
+import { advice, buyOf, leverLine, levers, setupOf } from './levers'
 import type { Lever, Setup } from './levers'
 import { forecast } from './pace'
 
@@ -29,7 +29,7 @@ function bench(seed: number, day: number, profile: BotProfile = PROFILES.personM
 /** The desk a lever's line describes: what it names bought, the terminal and Fast it names, and the harness put to work. */
 function described(s0: GameState, l: Lever): GameState {
   const s = structuredClone(s0)
-  for (const id of l.buy) dispatch(s, { type: 'agents/buy', id })
+  for (const id of l.buy) dispatch(s, buyOf(id))
   const opened = l.ids.includes('terminal') ? 1 : l.ids.includes('terminals2') ? 2 : l.ids.includes('terminals3') ? 3 : 0
   for (let i = 0; i < opened; i++) dispatch(s, { type: 'agents/open' })
   if (l.ids.includes('fast')) dispatch(s, { type: 'agents/fast', on: true })
@@ -43,7 +43,7 @@ function follow(s: GameState, from: Setup): Lever[] {
   for (let l = advice(s, from)?.lever; l && steps.length < 8; l = advice(s, from)?.lever) {
     steps.push(l)
     for (const a of l.act) dispatch(s, a)
-    if (l.buy.length > 0) dispatch(s, { type: 'agents/buy', id: l.buy[0]! } as Action)
+    if (l.buy.length > 0) dispatch(s, buyOf(l.buy[0]!))
   }
   return steps
 }
