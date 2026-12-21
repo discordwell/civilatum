@@ -36,8 +36,8 @@
   gap: 12px;
 }
 
-/* Starting over and the way back to the front screen (play-w3f): on the pause card under its buttons, and in the
-   bench header's small menu. New run asks once before it loses the run. */
+/* Starting over (play-w3f): on the pause card under its buttons, and in the bench header's small menu. New run asks
+   once before it loses the run. */
 .sm-run-row {
   flex-wrap: wrap;
   align-items: center;
@@ -60,17 +60,6 @@
 .sm-btn.sm-newrun-go {
   color: #fff;
   background: var(--sm-live);
-}
-.sm-front-link {
-  white-space: nowrap;
-  color: var(--sm-text-2);
-  font-size: var(--t-14);
-  font-weight: 600;
-  text-decoration: none;
-}
-.sm-front-link:hover {
-  color: var(--sm-text);
-  text-decoration: underline;
 }
 .sm-runmenu {
   position: relative;

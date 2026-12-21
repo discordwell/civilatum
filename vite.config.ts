@@ -1,15 +1,65 @@
-import { readFileSync, rmSync } from 'node:fs'
+import { readFileSync, renameSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 /**
- * Streamer Mode's camera sense runs MediaPipe's wasm from our own site, never from a CDN. This copies the two files
- * its module worker loads out of node_modules into the build at streamer/face/, beside the face model in
- * public/streamer/face/, and serves them at the same path from the dev server.
+ * (user, 2026-12-20) "I had originally wanted civilatum and Streamer Mode to be under a single brand, because they're
+ * in the same repo and share a lot of DNA, but in retrospect I think each should be its own thing!"
+ *
+ * So the two games are two pages, and a build is one of them. Each game has its own page and its own static files:
+ * Civilatum is index.html with public/civilatum/, released at discordwell.com/civilatum/; Streamer Mode is
+ * streamer.html with public/streamer/, released at discordwell.com/streamer/. A build starts from its game's page
+ * alone, so the other game's code is never in it, and nothing in a built page reads ?game=.
+ *   pnpm build:streamer    Streamer Mode
+ *   pnpm build:civilatum   Civilatum
+ *   pnpm build             Civilatum too: scripts/deploy.sh on main runs it
+ * The dev server holds both: ?game=streamer serves Streamer Mode's page, and any other address Civilatum's.
  */
-function faceTrackerWasm(): Plugin {
+const PAGES = { civilatum: 'index.html', streamer: 'streamer.html' } as const
+type Game = keyof typeof PAGES
+
+function builtGame(): Game {
+  const named = process.env.VITE_GAME ?? 'civilatum'
+  if (Object.hasOwn(PAGES, named)) return named as Game
+  throw new Error(`VITE_GAME=${named}: a build is one of ${Object.keys(PAGES).join(', ')}`)
+}
+
+const root = fileURLToPath(new URL('.', import.meta.url))
+
+/**
+ * The page a build takes is written out as index.html, so each game's address serves it as its index, and its script
+ * is assets/index-*.js, which scripts/deploy.sh on main checks the live page for.
+ */
+function onePage(game: Game | null): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'one-page',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir)
+    },
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const url = new URL(req.url ?? '/', 'http://dev')
+        if (/^\/(index\.html)?$/.test(url.pathname) && url.searchParams.get('game') === 'streamer')
+          req.url = `/${PAGES.streamer}${url.search}`
+        next()
+      })
+    },
+    writeBundle() {
+      const page = game && PAGES[game]
+      if (page && page !== 'index.html') renameSync(resolve(outDir, page), resolve(outDir, 'index.html'))
+    },
+  }
+}
+
+/**
+ * Streamer Mode's camera sense runs MediaPipe's wasm from our own site, never from a CDN. This copies the two files
+ * its module worker loads out of node_modules into Streamer Mode's build at streamer/face/, beside the face model in
+ * public/streamer/streamer/face/, and serves them at the same path from the dev server.
+ */
+function faceTrackerWasm(game: Game | null): Plugin {
   const dir = fileURLToPath(new URL('./node_modules/@mediapipe/tasks-vision/wasm/', import.meta.url))
   const files = ['vision_wasm_module_internal.js', 'vision_wasm_module_internal.wasm']
   return {
@@ -23,62 +73,24 @@ function faceTrackerWasm(): Plugin {
       })
     },
     generateBundle() {
+      if (game !== 'streamer') return
       for (const f of files)
         this.emitFile({ type: 'asset', fileName: `streamer/face/${f}`, source: readFileSync(dir + f) })
     },
   }
 }
 
-/**
- * A build of one game (VITE_GAME, see src/front/pick.ts ONLY_GAME) gets that game's own page: its title, its
- * description and its link preview, with nothing of the shared front screen. (user, 2026-12-20) "each should be its
- * own thing". Streamer Mode has no preview image of its own yet, so its page names none and Civilatum's is left out.
- */
-const PAGES: Record<string, { title: string; about: string; url: string; image: boolean }> = {
-  streamer: {
-    title: 'Streamer Mode',
-    about:
-      'You are xQc, vibe coding a Roblox game live on stream. Keep chat entertained, because chat pays for the agents. Publish VIBESLOP.',
-    url: 'https://discordwell.com/streamer/',
-    image: false,
-  },
-  civilatum: {
-    title: 'Civilatum',
-    about:
-      'You are a government CIO whose bureau is being hacked while your agents build a strategy game. One more turn. One more breach.',
-    url: 'https://discordwell.com/civilatum/',
-    image: true,
-  },
-}
-
-function gamePage(): Plugin {
-  const page = PAGES[process.env.VITE_GAME ?? '']
-  let outDir = 'dist'
+export default defineConfig(({ command }) => {
+  const game = command === 'build' ? builtGame() : null // the dev server holds both
   return {
-    name: 'one-game-page',
-    configResolved(config) {
-      outDir = resolve(config.root, config.build.outDir)
-    },
-    transformIndexHtml(html) {
-      if (!page) return html
-      let out = html
-        .replaceAll('Legends of Vibe Coding', page.title)
-        .replace(/(<meta name="description" content=")[^"]*"/, `$1${page.about}"`)
-        .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${page.about}"`)
-        .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${page.url}"`)
-      if (!page.image) out = out.replace(/\s*<meta property="og:image[^>]*>/g, '').replace('summary_large_image', 'summary')
-      return out
-    },
-    closeBundle() {
-      if (page && !page.image) rmSync(resolve(outDir, 'og.png'), { force: true }) // public/ is copied whole
-    },
+    // base './' so the build runs from any subpath, e.g. discordwell.com/streamer/
+    base: './',
+    // public/<game>/ is copied whole to the root of that game's build. The dev server serves Streamer Mode's: only
+    // its camera fetches a file of them while playing (Civilatum's og.png is read by link previews alone).
+    publicDir: `public/${game ?? 'streamer'}`,
+    ...(game && { build: { rollupOptions: { input: { index: resolve(root, PAGES[game]) } } } }),
+    plugins: [react(), onePage(game), faceTrackerWasm(game)],
+    // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
+    server: { fs: { strict: false } },
   }
-}
-
-// base './' so the build runs from any subpath, e.g. discordwell.com/civilatum/
-export default defineConfig({
-  base: './',
-  plugins: [react(), faceTrackerWasm(), gamePage()],
-  // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
-  server: { fs: { strict: false } },
 })

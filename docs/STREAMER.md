@@ -1,16 +1,17 @@
 # Streamer Mode: game design and build contract
 
-Streamer Mode is the second game on the site, beside Civilatum, behind the front screen "Legends of Vibe Coding". You
-are the streamer xQc, live. You vibe code a Roblox game called VIBESLOP with Claude agents, and you keep chat
-entertained while they work. Chat's interest brings viewers, viewers bring money, and money buys agent time. **Score:
-the stream day and the clock time you publish VIBESLOP. Lower is better.**
+Streamer Mode is a game of its own, on its own page at `discordwell.com/streamer/`. Civilatum shares its repository and
+is a page of its own too, at `discordwell.com/civilatum/`. You are the streamer xQc, live. You vibe code a Roblox game
+called VIBESLOP with Claude agents, and you keep chat entertained while they work. Chat's interest brings viewers,
+viewers bring money, and money buys agent time. **Score: the stream day and the clock time you publish VIBESLOP. Lower
+is better.**
 
-Streamer Mode is on the branch `streamer/main`. It has not been released.
+Streamer Mode is on the branch `streamer/main`.
 
 This page has two parts. "Playing" is for a player: how a run goes, what each window does, the keys, and what the
 game does with your microphone and camera. "Inside the code" is for a maintainer: where each part lives, the rules the
-code keeps, the dev pages, the scripts, the tests, and where the numbers and the owner's decisions are. The front screen
-and Civilatum are in `docs/DESIGN.md`. The bot's results for both games are in `docs/BALANCE.md`.
+code keeps, the dev pages, the scripts, the tests, and where the numbers and the owner's decisions are. How the two
+games are kept apart, and Civilatum, are in `docs/DESIGN.md`. The bot's results for both games are in `docs/BALANCE.md`.
 
 The player is xQc, drawn as an original cartoon. The guests are four real people: three under their own handles, and
 Lauren as `Potoooooooo` (see "Guest events"). Simulated chat uses made-up handles. Real brand names appear as text only:
@@ -50,8 +51,7 @@ existed you can still brute-force it." Each day has three phases.
    last stream is in none: none is lit, a line says the stream opens with the desk as you left it, and 1 to 4 pick one.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
-   Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, start a new run, or
-   go back to the front screen.
+   Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, or start a new run.
 3. **The summary.** It says how the stream ended, with one line about the day. Its panels show the viewers and fans you
    won or lost, what happened (with the clip of the day), and the day's receipt. Under them are the build's progress,
    the pace, and the meter that brings the next guest. Enter goes to the next bench.
@@ -98,11 +98,9 @@ waits for money".
 The game saves itself. A reload or a closed tab brings the stream back paused at the second it left, with the playtest
 that was running. Your microphone and camera stay off until you turn them on again.
 
-**Starting over and switching games.** While a run is saved, the front screen's Streamer Mode card says "Continue
-day N", and Enter continues it. **New run** under the card (N), on the pause card and in the bench's menu (⋯ beside
-the day; Esc or a click outside closes it) asks once, "Lose day N?", in the same words everywhere: **Start over** (Enter) discards the run and opens day
-1's bench, and **Keep it** (Esc) closes the question. The pause card and the bench's menu also link back to the front
-screen, "‹ Legends of Vibe Coding". Your run is saved as it would be for a closed tab.
+**Starting over.** **New run**, on the pause card and in the bench's menu (⋯ beside the day; Esc or a click outside
+closes it), asks once, "Lose day N?", in the same words in both: **Start over** (Enter) discards the run and opens day
+1's bench, and **Keep it** (Esc) closes the question.
 
 A run ends when you press **Publish** in the Roblox window, and only then. The ending screen reads the day as Early, On
 time or Late, however late, with a rank for the day; a few feats of the run have endings of their own. It shows the
@@ -627,9 +625,11 @@ Paths in this part are under `src/streamer/` unless they start with `src/`, `scr
 
 ### Code layout
 
-`src/main.tsx` loads Streamer Mode with `import()` only when the address asks for it (see `docs/DESIGN.md`, "The front
-screen"). `index.tsx` is its entry. Each side game has a pure, seeded engine with no DOM, plus a view. Each sense has a
-pure core, the browser code around it, and a fake.
+Streamer Mode is its own page, `streamer.html` at the repository's root, which starts `main.tsx` and through it
+`index.tsx`, the entry. `pnpm build:streamer` builds that page alone, with `public/streamer/` (the link preview and the
+face tracker's model), and `scripts/smoke-page.mjs` opens the build under `/streamer/` in headless Chrome (see
+`docs/DESIGN.md`, "Two games, two pages"). The dev server serves it at `?game=streamer`. Each side game has a pure,
+seeded engine with no DOM, plus a view. Each sense has a pure core, the browser code around it, and a fake.
 
 | Folder | What is there |
 |---|---|
@@ -698,8 +698,8 @@ These let a new part arrive without edits to the shell:
 
 ### Saves and storage
 
-Streamer Mode keeps everything in the visitor's `localStorage`, under the `streamer/` prefix. The front screen keeps the
-last game picked under `legends/game`, and Civilatum keeps its own under `civilatum/`.
+Streamer Mode keeps everything in the visitor's `localStorage`, under the `streamer/` prefix. Civilatum keeps its own
+under `civilatum/`.
 
 | Key | What is there |
 |---|---|
@@ -723,7 +723,7 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 
 | Query | What it does |
 |---|---|
-| `?game=streamer` | Streamer Mode. The front screen's card links here. |
+| `?game=streamer` | Streamer Mode's page; without it the dev server serves Civilatum's. A built Streamer Mode is this page alone, so there the rest follow the address directly, as `?only=overlock`. |
 | `&seed=<n>` | Pins the run's dice. |
 | `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, on its next bench. |
 | `&only=<part>` | Draws one part alone (below). |
@@ -842,14 +842,14 @@ dated comment that quotes the owner, such as `// (user, 2026-12-14) "This is str
 change the code around it, and change it only when the owner asks. Find them all with:
 
 ```
-grep -rnE '\((user|owner),? 2026-12-1' src/streamer src/front
+grep -rnE '\((user|owner),? 2026-12-' src/streamer vite.config.ts
 ```
 
 The decisions and where they are kept:
 
 | Decision | Where |
 |---|---|
-| The front screen says "Legends of Vibe Coding" and offers both games, with no footer. | `src/front/FrontScreen.tsx` |
+| Each game is its own thing (2026-12-20): Streamer Mode is its own page at its own address, with no front screen and no link to Civilatum. | `streamer.html`, `vite.config.ts` |
 | "This is streaming." in the empty frame, which starts as the left half. | `sim/systems/desk/tuning.ts`, `ui/desk/Frame.tsx` |
 | The project is VIBESLOP. | `ui/panes.ts` |
 | Silence never ends a stream: chat asks, fans leave. | `sim/systems/audience/tuning.ts`, `sim/systems/chat/silence.ts` |
