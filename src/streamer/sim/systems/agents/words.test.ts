@@ -150,6 +150,8 @@ describe('a working line', () => {
   // the two banners sat in its view as one line twice.
   it('numbers a job\'s build stages, so no banner shows twice in one job', () => {
     const s = newGame(9001)
+    // Two build stages a job: COOK IT's recipe with only a Builder owned (a new run's strap is one Builder).
+    act(s, { type: 'agents/spell', harness: 1, spell: 'COOK IT', preset: true })
     goLive(s)
     const banners = new Map<number, string[]>()
     const seen = new WeakSet<Line>()
