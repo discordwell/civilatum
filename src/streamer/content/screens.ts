@@ -398,8 +398,10 @@ export const SAY_TEXT = {
  */
 export const LEVER_TEXT = {
   fast: 'Fast: {speed}× the speed, {cost}× the money a second',
-  // play3-season: "Sooner prompts, same price" had one right answer and said nothing of what Type gives.
-  typing: 'Type: you type its letters. Mash: any key types the next one. The same prompt either way',
+  // play3-season: "Sooner prompts, same price" had one right answer and said nothing of what Type gives: talking while
+  // typed keys go in fills the two-track combo (chat's HOW) at twice the rate of mashed ones (sim/systems/senses,
+  // SENSES.twoTrackUp). verify-bench-w3o-r1: kept as short as the old line, or Go live and the harness tabs wrap.
+  typing: 'Mash: any key types. Typing while you talk wows chat 2× sooner',
   // play3-season: the line said "about twice the points", and for the scripted person, who types every prompt, a second
   // terminal made 1.7× the points on day 2 and a third and fourth far less (ui/bench/hands.ts): the model's figure.
   termsOne: 'One job at a time. A second makes about {more}× the points for one pair of hands, and {more}× the prompts to type.',

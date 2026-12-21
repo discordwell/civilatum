@@ -8,7 +8,8 @@ import { workerCap } from '../../sim/systems/upgrades'
 import { buildTo } from '../../sim/systems/build'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import { dispatch } from '../../sim/core'
-import { act, goLive, newGame } from '../../sim/testkit'
+import { SENSES, notePromptKey } from '../../sim/systems/senses'
+import { act, goLive, newGame, playSec } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { gauges as measureGauges } from '../../sim/systems/agents/measure'
 import { jobsTheCapRuns, paceRatio } from './hands'
@@ -79,8 +80,23 @@ describe('a line at each control', () => {
   })
 
   // play3-season: "Mash: ... Sooner prompts, same price" had one right answer and said nothing of what Type gives.
-  it('Type and Mash say what each does: the same prompt either way', () => {
-    expect(typingLine()).toBe('Type: you type its letters. Mash: any key types the next one. The same prompt either way')
+  // verify-bench-w3o-r1: the longer line that replaced it wrapped Go live and the harness tabs onto two lines.
+  it('Type and Mash say what each does, in no more letters than the line the header was laid out for', () => {
+    expect(typingLine()).toBe('Mash: any key types. Typing while you talk wows chat 2× sooner')
+    expect(typingLine().length).toBeLessThanOrEqual('Mash: any key types the next letter. Sooner prompts, same price'.length)
+    // What it says of the sim: talking while typed keys go in fills the two-track combo twice as fast as mashed ones.
+    const combo = (mash: boolean): number => {
+      const s = newGame(3)
+      act(s, { type: 'stream/senses', mic: 'level', camera: false })
+      goLive(s)
+      playSec(s, SENSES.talkHoldSec + 2, (x) => {
+        act(x, { type: 'stream/voice', speaking: true, level: 0.6, yell: false })
+        notePromptKey(x, { mash, words: ['make', 'the', 'cars', 'fly'] })
+      })
+      return s.senses.twoTrack.combo
+    }
+    expect(combo(false)).toBeGreaterThan(0)
+    expect(combo(false) / combo(true)).toBeCloseTo(2, 1)
   })
 
   // verify-teach-w3g-r1: on the careful day-3 bench (cap 4, COOK IT = Planner + Swarm + Builder, 3 agents), one
