@@ -99,43 +99,47 @@ export function gauges(h: Harness, o: GaugeOpts = {}): Gauges {
       } else if (st.kind === 'build') {
         const pq = Math.min(1, T.polishBase + T.polishPower * power + (st.planned ? T.planPolish : 0))
         const turnP = T.turnChance * (st.planned ? T.planTurn : 1) * (st.tired > 0 ? T.tiredTurn : 1)
-        let pass = 0
-        for (let i = 0; i < n; i++) {
-          const strength = T.tired ** st.tired * (st.planned ? T.planPoints : 1) * agentShare(i)
-          // A boost counts every point the pass makes, its wrong turns' losses and their redos too, as land() does.
-          let u = T.pointsPerSec * st.sec * power * strength * boost
-          if (rand(d) < turnP) {
-            if (rand(d) < seeTurn) {
-              u *= 1 - T.steerLoss
-              hands += 4
-              moments++
-            } else {
-              pending.push({ points: u * T.turnLoss, q: pq, bug: T.turnBug })
-              feel += T.turnBug
-              u *= 1 - T.turnLoss
+        // The stage's passes (AGENTS.passSec), each with its own wrong turns, bugs and permission prompt.
+        for (let at = 0; at < st.sec; at += T.passSec) {
+          const passSec = Math.min(T.passSec, st.sec - at)
+          let pass = 0
+          for (let i = 0; i < n; i++) {
+            const strength = T.tired ** st.tired * (st.planned ? T.planPoints : 1) * agentShare(i)
+            // A boost counts every point the pass makes, its wrong turns' losses and their redos too, as land() does.
+            let u = T.pointsPerSec * passSec * power * strength * boost
+            if (rand(d) < turnP) {
+              if (rand(d) < seeTurn) {
+                u *= 1 - T.steerLoss
+                hands += 4
+                moments++
+              } else {
+                pending.push({ points: u * T.turnLoss, q: pq, bug: T.turnBug })
+                feel += T.turnBug
+                u *= 1 - T.turnLoss
+              }
+            }
+            pass += u
+          }
+          const lambda = pass * T.bugsPerPoint * (st.planned ? T.planBugs : 1) * (n > 1 ? T.swarmBugs : 1)
+          logic += lambda * T.logicShare
+          feel += lambda * (1 - T.logicShare)
+          if (rand(d) < T.askChance) {
+            sec += permSec
+            askSec += permSec
+            if (!auto) hands += 1
+            const risky = rand(d) < T.riskyShare
+            if (rand(d) >= permRight) {
+              if (risky && rand(d) < T.explodeChance) {
+                pass *= 1 - T.explodeLoss
+                feel += T.explodeBug
+                moments++
+              } else if (!risky) logic += T.denyBug
             }
           }
-          pass += u
-        }
-        const lambda = pass * T.bugsPerPoint * (st.planned ? T.planBugs : 1) * (n > 1 ? T.swarmBugs : 1)
-        logic += lambda * T.logicShare
-        feel += lambda * (1 - T.logicShare)
-        if (rand(d) < T.askChance) {
-          sec += permSec
-          askSec += permSec
-          if (!auto) hands += 1
-          const risky = rand(d) < T.riskyShare
-          if (rand(d) >= permRight) {
-            if (risky && rand(d) < T.explodeChance) {
-              pass *= 1 - T.explodeLoss
-              feel += T.explodeBug
-              moments++
-            } else if (!risky) logic += T.denyBug
-          }
+          made += pass
+          q += pq * pass
         }
         spend('build', n, st.sec)
-        made += pass
-        q += pq * pass
       }
     }
     points += made

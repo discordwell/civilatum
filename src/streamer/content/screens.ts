@@ -543,6 +543,9 @@ export const BENCH_NOTE_TEXT = {
   // play3-holes: after the Chest Rig the gauges and the forecast stood still and nothing said its sleeves were empty.
   sleevesOne: 'Sleeve {sleeves} of the {strap} is empty on {spell}: drag a card in, or fill it from the strap\'s tag.',
   sleevesMany: 'Sleeves {sleeves} of the {strap} are empty on {spell}: drag cards in, or fill them from the strap\'s tag.',
+  // Every point in: what the money is for now (ui/bench/notes.ts betToBurn).
+  burn: 'The build needs no more tokens. Burn it on the show: Gacha Gamblor takes {bet} a ball now.',
+  burnKey: 'goes there live, then ] raises the bet.',
   // play3-holes: day 30 at 0 points said only "No pace yet: nothing is built."
   start: 'Nothing is built until a prompt goes out.',
   startKey: 'goes to a terminal: type its prompt and send it.',

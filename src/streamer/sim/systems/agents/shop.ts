@@ -41,6 +41,8 @@ export interface Unlock {
  * the second) and the Conductor at the second (was the third), so a player with the money can put many workers on
  * one prompt from day 2 and stop typing every prompt from day 3; the best profile does both, and publishes on day 6
  * where it published on day 7 with them a tier later. Tuned with scripts/balance/streamer-season.ts.
+ * Doubled with every other dollar (build-money-w3t, 2026-12-21), but for the Planner and the Tester at $1,500: the second
+ * bench has something to buy on whatever a first day leaves.
  */
 export const UNLOCKS: readonly Unlock[] = [
   {

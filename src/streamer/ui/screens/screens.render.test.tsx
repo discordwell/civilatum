@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import { createGame } from '../../sim/core'
 import { fixtureState } from '../../sim/fixtures'
+import { CLOCK } from '../../sim/systems/clock'
 import { SILENCE_TEXT, TURN_LINES, WON_ENDINGS } from '../../content/screens'
 import type { GameState } from '../../sim/types'
 import { PhaseScreen } from '../App'
@@ -135,17 +136,17 @@ describe('the endings', () => {
 
   it('end a published run early, on time or late, each with words of its kind', () => {
     expect(endingKind(won(3))).toBe('early')
-    expect(endingKind(won(7))).toBe('onTime')
-    expect(endingKind(won(12))).toBe('late')
+    expect(endingKind(won(CLOCK.earlyBy + 1))).toBe('onTime')
+    expect(endingKind(won(CLOCK.lateFrom))).toBe('late')
     expect(WON_ENDINGS.filter((e) => e.when === 'early')).toContain(pickEnding(won(3)))
-    expect(WON_ENDINGS.filter((e) => e.when === 'late')).toContain(pickEnding(won(12)))
+    expect(WON_ENDINGS.filter((e) => e.when === 'late')).toContain(pickEnding(won(CLOCK.lateFrom)))
     expect(draw(won(3))).toContain('Published on day 3 at 6:28 PM')
   })
 
   // (user, 2026-12-19) "let's not have a time limit or fail state": a run goes on until it publishes, so a game
   // published on day 37 or 120 is late and nothing more, with a rank and no word of a season.
-  it('end a run published long after day 10 as a late publish, with a rank', () => {
-    for (const day of [11, 21, 37, 120]) {
+  it('end a run published long after On time as a late publish, with a rank', () => {
+    for (const day of [CLOCK.lateFrom, CLOCK.lateFrom + 10, 37, 120]) {
       expect(endingKind(won(day))).toBe('late')
       const said = draw(won(day)).replace(/<[^>]+>/g, ' ')
       expect(said).toContain(`Published on day ${day} at 6:28 PM`)
@@ -155,7 +156,7 @@ describe('the endings', () => {
   })
 
   it('keep to 45 words outside the score panel', () => {
-    for (const s of [won(3), won(7), won(12), won(120)]) {
+    for (const s of [won(3), won(CLOCK.earlyBy + 1), won(CLOCK.lateFrom), won(120)]) {
       const words = wordsOutsidePanels(renderToStaticMarkup((loadState(s), <EndingScreen />)))
       expect(words.length, words.join(' ')).toBeLessThanOrEqual(BUDGET)
     }

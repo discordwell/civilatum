@@ -148,6 +148,49 @@ describe('a job', () => {
     expect(s.money.tokens).toBeCloseTo(receipt.cost, 6)
   })
 
+  /** Terminal 1's one-Builder job from the first tick, every permission prompt answered, the build read each tick. */
+  const oneStage = (s: GameState): { at: number; made: number }[] => {
+    s.agents.harnesses[0] = harness('B')
+    goLive(s)
+    prompt(s)
+    const t = s.agents.terminals[0]!
+    const out: { at: number; made: number }[] = []
+    playUntil(s, () => !t.job, (x) => {
+      const ask = t.job?.pass?.ask
+      if (ask?.state === 'asking') act(x, { type: 'agents/answer', term: 1, allow: !ask.risky })
+      const was = out.reduce((a, o) => a + o.made, 0)
+      if (x.build.points > was && t.job) out.push({ at: t.job.done, made: x.build.points - was })
+    })
+    return out
+  }
+
+  // build-money-w3t: one Enter works three times as long as it did, and the build must not stand still for it.
+  it('lands its points every pass, so a big job moves the build as it goes', () => {
+    const passes = AGENTS.stageSec.build / AGENTS.passSec
+    expect(passes).toBeGreaterThanOrEqual(2)
+    const landed = oneStage(newGame(5))
+    expect(landed.length).toBe(passes - 1) // and the last as the job ends
+    landed.forEach((x, i) => expect(x.at).toBeCloseTo((i + 1) * AGENTS.passSec, 0))
+  })
+
+  it('a job saved before the passes existed lands its stage whole', () => {
+    const s = newGame(5)
+    s.agents.harnesses[0] = harness('B')
+    goLive(s)
+    prompt(s)
+    playSec(s, 1)
+    const job = s.agents.terminals[0]!.job!
+    delete job.pass!.from
+    delete job.pass!.to
+    Object.assign(job.pass!, { ask: null, turns: [] })
+    job.stages[0]!.sec = 40
+    playSec(s, 30)
+    expect(s.build.points).toBe(0)
+    playSec(s, 12)
+    expect(s.build.points).toBeGreaterThan(0)
+    expect(s.agents.terminals[0]!.job).toBeNull()
+  })
+
   it('a new project builds faster until the first playable build, and the part past it counts as it is', () => {
     const s = newGame()
     const line = TIERS[1]!.points
@@ -370,6 +413,7 @@ describe('the worker cap', () => {
   // verify-project-w2-r1: every job and every stage read "Waiting for a free agent" for a tick with the cap empty.
   it('a job waits for agents only when the cap is full, never as a stage starts', () => {
     const s = newGame(3)
+    s.money.balance = 1_000_000
     equip(s, ['COOK IT'], 4)
     goLive(s)
     prompt(s)

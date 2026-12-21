@@ -38,6 +38,8 @@ export const INBOX = {
    * (sim/bot.test.ts), and through 100,000 viewers the average's third night on seed 6 forecast day 25 for a run that
    * published on day 13 (ui/bench/pace.season.test.ts): both cut the early days' pay. Only pay scales: a scam takes
    * what it says, and a fan's gift and a refund are what they are.
+   * Through 60,000 viewers since build-money-w3t (2026-12-21; it was 95,000): the same curve at twice the pay at every
+   * size ((95 / 60)^1.5 is 1.99), as every other dollar doubled with the price of agent time.
    */
   payViewers: 60_000,
   payPower: 1.5,

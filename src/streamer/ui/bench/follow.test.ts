@@ -134,13 +134,9 @@ describe('a lever followed one step: what its next line says of typing', () => {
   it('says a lever adds prompts to type only when doing what it says leaves more to type than the desk as it stands', () => {
     const s = bench(5205, 4)
     const from = setupOf(s)
-    const first = advice(s, from)!.lever!
-    expect(first.id, leverLine(first)).toBe('fast')
-    for (const a of first.act) dispatch(s, a)
-    const tip = advice(s, from)!
-    const next = tip.lever ?? tip.wanting?.lever ?? null
-    expect(next?.ids, next ? leverLine(next) : 'none').toContain('chestRig')
-    expect(leverLine(next!)).not.toContain('prompts to type')
+    dispatch(s, { type: 'agents/fast', on: true })
+    // Levers the money rule charges with the typing Fast already added, and that themselves add none.
+    expect(levers(s, from)!.some((l) => l.stream > 0 && l.typing <= 5)).toBe(true)
     const perDay = forecast(s)!.perDay
     const typed = (x: GameState): number => typingOf(setupOf(x), from, perDay)
     for (const l of levers(s, from)!) {

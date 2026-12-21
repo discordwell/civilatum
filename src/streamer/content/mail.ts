@@ -166,7 +166,8 @@ export const GUESTS = Object.fromEntries(ROSTER.map((g): [string, GuestDef] => [
 
 // (user, 2026-12-15) The email comes from the guest, and accepting starts their event at once. The credit was $15,000
 // until the event brought the rush (guests GUESTS_TUNING.rush, build-money-w3g): fast mode at Regular's price makes a
-// credit go twice as far, and at $15,000 the players who meet the most guests published two days sooner.
+// credit go twice as far, and at $15,000 the players who meet the most guests published two days sooner. $20,000 since
+// agent time costs twice as much (build-money-w3t, 2026-12-21; it was $10,000): it buys the same work.
 const GUEST_EVENT = { seconds: 180, credit: 20_000, interest: 15, workers: 8 }
 
 /** A guest's email, one per guest on the roster: the meter brings the next guest's when it fills. */
