@@ -431,8 +431,10 @@ export const LEVER_TEXT = {
     samePoint: 'a point costs about the same',
     point: 'a point costs {point}×',
     shop: '{price} in the shop',
-    // play3-season: a third terminal, Fast and a fourth each made a keys stream worse, and the bench never said so.
-    stream: 'costs the stream about {money} a day: more prompts to type',
+    // play3-season: a third terminal, Fast and a fourth each made a keys stream worse, and the bench never said so. No sum:
+    // the model's dollars a day were 0.4 to 3.2 times what the person lost over the next three days (build-bench-w3o,
+    // item1all on 4201-4208), so the line says what the cost is, not a number that is often wrong.
+    stream: 'costs the stream: more prompts to type while chat waits',
   },
   // Under the forecast, whatever its word (play3-season: "On time names no lever"): the lever the money carries that
   // brings the day soonest for one pair of hands, or, when none is affordable, the one that needs least, with what it

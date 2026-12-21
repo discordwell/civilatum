@@ -135,7 +135,7 @@ export interface Lever {
   ids: LeverId[]
   id: string // the ids joined by '+': 'terminal', 'swarm+climbing'
   says: string // what to do: "Buy the Swarm and the Climbing Harness, then fill harness 1 from its COOK IT recipe"
-  why: string // what it costs: "$15,000 in the shop", "costs the stream about $9,000 a day: more prompts to type"
+  why: string // what it costs: "$15,000 in the shop", "costs the stream: more prompts to type while chat waits"
   day: number | null // the forecast with it
   word: PaceWord | null
   sooner: number // stream days sooner than the desk as it stands
@@ -300,7 +300,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     const point = xc / cpp
     const why = [
       ...(price > 0 ? [fill(L.shop, { price: fmtMoney(price) })] : []),
-      ...(stream > 0 ? [fill(L.stream, { money: fmtMoney(roundTo(stream)) })] : []),
+      ...(stream > 0 ? [L.stream] : []),
       ...(Math.abs(point - 1) >= 0.02 ? [fill(L.point, { point: times(point, 2) })] : []),
     ]
     const regular = { ...x, fast: false }
@@ -331,9 +331,6 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   }
   return out
 }
-
-/** A stream cost to the nearest hundred, or thousand from $10,000: "about". */
-const roundTo = (x: number): number => (x >= 10_000 ? Math.round(x / 1000) * 1000 : Math.max(100, Math.round(x / 100) * 100))
 
 /** What the last stream earned from chat (subs, donations, sponsors, mail): what more typing takes a share of. */
 function streamIncome(s: GameState): number {

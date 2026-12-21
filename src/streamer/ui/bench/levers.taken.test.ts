@@ -76,7 +76,7 @@ describe('the lever the bench names, for one pair of hands', () => {
   })
 
   it('says what it costs the stream in the same line whenever the model says it costs any', () => {
-    for (const t of taken.filter((x) => x.stream > 0)) expect(t.line, t.where).toMatch(/costs the stream about \$[\d,]+ a day/)
+    for (const t of taken.filter((x) => x.stream > 0)) expect(t.line, t.where).toMatch(/costs the stream: more prompts to type while chat waits/)
   })
 
   // What the lever said against what came: the next bench's forecast after its day is played. One day of a person is a

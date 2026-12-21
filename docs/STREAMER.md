@@ -73,9 +73,9 @@ changes" day, and the summary and the next bench name the same day. A day that e
 project's boosted points count as the work the agents did for them, so a fast day 1 does not promise a fast day 2. Day
 1's stream has no forecast: its own minutes swing it by tens, so the top bar says how many points the next build needs
 instead ("246 points to CAR GAME (1)"). Day 1's night gives the forecast with its word and, on the line under it, the
-lever the next bench names ("At this pace: day 22." and "To publish sooner: Open a second terminal: about day 14, 8
-days sooner, costs the stream about $4,200 a day: more prompts to type."). A new player who spent everything on day 1 is
-told what that lever lacks instead. With every point in, the line counts the features still to stamp instead. `ui/bench/pace.ts` holds the
+lever the next bench names ("At this pace: day 22." and "To publish sooner: Buy the Swarm, then fill harness 1 from
+its COOK IT recipe: about day 15, 7 days sooner, $10,000 in the shop."), or, when every lever costs the stream, the one
+it offers beside its cost. A new player who spent everything on day 1 is told what the lever lacks instead. With every point in, the line counts the features still to stamp instead. `ui/bench/pace.ts` holds the
 forecast.
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day's stream
@@ -483,8 +483,9 @@ It never names the worker cap, the second harness, the Climbing Harness on day 2
 you own would fill. The advice is a lever that brings the day sooner, that the money carries, and that leaves the stream
 as it is (no more typing), the soonest of those, then the cheaper. A lever that costs the stream is never the advice:
 when no lever keeps it, the one that costs it least for each day it brings is offered under "Sooner, at a cost to the
-stream:", with the cost in the same line ("Turn on Fast: about day 23, 10 days sooner, costs the stream about $4,600 a
-day: more prompts to type, a point costs 1.25×."). A set never carries a lever that adds no speed and saves no typing on
+stream:", with the cost in the same line ("Turn on Fast: about day 23, 10 days sooner, costs the stream: more prompts to
+type while chat waits, a point costs 1.25×."); no sum, since the model's dollars were 0.4 to 3.2 times what the person
+lost over the next three days. A set never carries a lever that adds no speed and saves no typing on
 top of the rest. The money it needs is the screens unit's rule: a day of a lever's tokens (the run's pace, sped
 up by what the lever does to each job, not by the jobs another terminal adds) within your balance and a day's income,
 its price on top; at the start of the day an eighth of a day of its tokens in hand for a free lever and half a day beside

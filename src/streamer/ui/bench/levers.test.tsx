@@ -187,7 +187,7 @@ describe('the lever to pull', () => {
     for (const id of ['terminal', 'fast']) {
       const l = all.find((x) => x.id === id)!
       expect(l.stream, id).toBeGreaterThan(0)
-      expect(leverLine(l), id).toMatch(/costs the stream about \$[\d,]+ a day: more prompts to type/)
+      expect(leverLine(l), id).toMatch(/costs the stream: more prompts to type while chat waits/)
     }
   })
 
@@ -214,7 +214,7 @@ describe('the lever to pull', () => {
     expect(tip.dear!.stream).toBeGreaterThan(0)
     const panel = renderToStaticMarkup(<PacePanel s={s} />)
     expect(panel).toContain('Sooner, at a cost to the stream:')
-    expect(panel).toMatch(/costs the stream about \$[\d,]+ a day: more prompts to type/)
+    expect(panel).toMatch(/costs the stream: more prompts to type while chat waits/)
     expect(panel).not.toContain('To publish sooner:')
     for (const x of [personBench(), careful(4, 1300, 400, 60_000)]) {
       const a = advice(x, setupOf(x))!
@@ -245,7 +245,7 @@ describe('the lever to pull', () => {
     expect(l).not.toBeNull()
     expect(leverLine(l!)).toMatch(/about day \d+, (1 day|\d+ days) sooner/)
     expect(l!.sooner).toBe(forecast(s)!.day! - l!.day!)
-    if (!tip.lever) expect(leverLine(l!)).toMatch(/costs the stream about/)
+    if (!tip.lever) expect(leverLine(l!)).toMatch(/costs the stream: more prompts to type/)
   })
 
   // play3-holes: two terminals held on one Allow card for two days heard "No lever left brings it sooner. Keep a prompt
