@@ -496,7 +496,8 @@ export const WAY_BACK_TEXT = {
   deadNone: 'Chat left yesterday. It cost nothing else.',
   broke: 'The money is gone: tokens and balls wait for chat to pay.', // the bench of a broke channel
   // play3-holes: on a guest day at $0 the bench said the money was gone, and the guest's credit paid $10,000 of tokens.
-  brokeGuest: 'The money is gone, but {guest}\'s invite {when}: accepted, it brings {credit} of token credit for code.',
+  // verify-bench-w3o-r1: it still opened "The money is gone, but ...": the guest's credit is said alone.
+  brokeGuest: '{guest}\'s invite {when}: accepted, it brings {credit} of token credit for code.',
   guestGoLive: 'comes when you go live',
   guestInbox: 'waits in the inbox',
   // How far the climb has come, wherever the way back is named (play3: from 20,000 fans to the critical audience the

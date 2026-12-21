@@ -36,8 +36,9 @@ describe('a guest day at $0', () => {
     s.guests.invite = 'due'
     const guest = s.guests.next
     const line = wayBackLine(benchBack(s)!)
-    expect(line).toContain(`The money is gone, but ${guest}'s invite comes when you go live: accepted, it brings $10,000 of token credit for code.`)
+    expect(line).toContain(`${guest}'s invite comes when you go live: accepted, it brings $10,000 of token credit for code.`)
     expect(line).not.toContain('tokens and balls wait for chat to pay')
+    expect(line).not.toContain('The money is gone') // verify-bench-w3o-r1: it opened "The money is gone, but ..."
     expect(line).toContain('The way back: Overlock is free.')
     expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain(`${guest}'s invite comes when you go live`)
   })

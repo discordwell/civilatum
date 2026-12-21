@@ -61,9 +61,9 @@ export function nightBack(s: GameState): WayBack | null {
 }
 
 /**
- * A broke till's lead: the money is gone, and what waits for chat to pay. On a guest's day the guest's token credit
- * pays for code once the invite is accepted (play3-holes: the bench said the money was gone while the guest's credit
- * paid $10,000 of the day's tokens, and code on stream did twice as well in fans as Overlock).
+ * A broke till's lead: the money is gone, and what waits for chat to pay. On a guest's day, only that the guest's token
+ * credit pays for code once the invite is accepted (play3-holes: the bench said the money was gone while the guest's
+ * credit paid $10,000 of the day's tokens, and code on stream did twice as well in fans as Overlock).
  */
 function brokeLead(s: GameState): string {
   const g = guestComing(s)
