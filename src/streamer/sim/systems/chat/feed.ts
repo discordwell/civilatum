@@ -16,6 +16,7 @@ import { chance, pick, rand, randInt, randRange } from '../../rng'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
 import { pausedGame } from '../audience'
+import { PLAYING_SEC } from '../../../overlock/report'
 import { SOURCES } from '../desk'
 import type { Source } from '../desk/types'
 import { canSay, sayable } from './needs'
@@ -151,9 +152,15 @@ function topic(s: GameState): Source {
  * stays, as does what the match does meanwhile ("they are shooting u").
  */
 const UNTRUE_ON_A_TRIP = /afk|wake|not even playing|idle|left the shooter|wokege/i
-const OVERLOCK_PAUSED = Object.fromEntries(
-  Object.entries(SCENE_CHAT.overlockIdle).map(([mood, lines]) => [mood, lines.filter((l) => !UNTRUE_ON_A_TRIP.test(l))]),
-) as unknown as ByMood
+const withoutAfk = (lines: ByMood, untrue: RegExp): ByMood =>
+  Object.fromEntries(Object.entries(lines).map(([mood, ls]) => [mood, ls.filter((l) => !untrue.test(l))])) as unknown as ByMood
+const OVERLOCK_PAUSED = withoutAfk(SCENE_CHAT.overlockIdle, UNTRUE_ON_A_TRIP)
+/**
+ * Overlock's autopilot lines that are true of hands that move the mouse: not shooting, a frozen aim or a spray, never
+ * AFK or asleep. Regression (verify-back-w3p-r1): back from a trip, a hand that had not fired yet read "not shooting"
+ * for a moment, and chat said "wake up" and "@xqc wake up" to a player who was aiming.
+ */
+const OVERLOCK_AWAKE = withoutAfk(SCENE_CHAT.overlockAutopilot, /afk|wake|zzz|wokege/i)
 
 /** Chat's lines for a source as it is played now: an idle machine, Overlock on autopilot, a build being playtested. */
 function scene(s: GameState, src: Source): ByMood {
@@ -166,7 +173,7 @@ function scene(s: GameState, src: Source): ByMood {
     case 'overlock':
       if (pausedGame(s, 'overlock') && s.desk.focus !== 'overlock') return OVERLOCK_PAUSED
       if (i.overlock.idle || i.overlock.away) return SCENE_CHAT.overlockIdle
-      if (i.overlock.autopilot) return SCENE_CHAT.overlockAutopilot
+      if (i.overlock.autopilot) return (s.overlock.last?.idleSec ?? Infinity) < PLAYING_SEC ? OVERLOCK_AWAKE : SCENE_CHAT.overlockAutopilot
       return i.overlock.perf >= 0.5 ? SCENE_CHAT.overlockGood : SCENE_CHAT.overlockBad
     case 'roblox':
       return i.playtesting ? PLAYTEST_CHAT[buildOf(s)] : SCENE_CHAT.gameIdle
