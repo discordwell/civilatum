@@ -98,7 +98,8 @@ export const AUDIENCE = {
   overlockAway: 0, // the keys off the match a moment and on no trip (index.ts onTrip): worth nothing yet
   /**
    * A game paused while the hands are on a short trip (index.ts pausedGame) is worth this share of what it was worth
-   * played, for no longer than OVERLOCK.awaySec. Chosen in build-busy-w3l with notes/build-busy-w3l/trip.ts.
+   * played, for no longer than OVERLOCK.awaySec; back on it and played again, all of it (resumeSec). Chosen in
+   * build-busy-w3l with notes/build-busy-w3l/trip.ts.
    */
   pausedShare: 0.8,
   /** What a game was worth played follows its worth with this lag, for its pause (index.ts notePlay). */
