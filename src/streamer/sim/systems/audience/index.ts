@@ -83,6 +83,7 @@ export const audienceSystem: System = {
       codeIdleSec: T.codeGraceSec,
       played: { gacha: 0, overlock: 0 },
       kept: { rate: 0, machine: 0, leftAt: null, offAt: null, backRate: 0 },
+      overlockPaid: 0,
       tier: 0,
       guestsWere: false,
       deadSec: 0,
@@ -117,6 +118,7 @@ export const audienceSystem: System = {
     a.codeIdleSec = a.inputs.codeCan ? 0 : T.codeGraceSec
     a.played = { gacha: 0, overlock: 0 }
     a.kept = { rate: 0, machine: 0, leftAt: null, offAt: null, backRate: 0 }
+    a.overlockPaid = 0
     a.mood = moodOf(a.interest)
     seeFrame(s)
     a.today = freshDay(s)
@@ -128,6 +130,7 @@ export const audienceSystem: System = {
     a.codeIdleSec = a.inputs.codeCan ? 0 : a.codeIdleSec + dt
     wear(s, dt)
     keepRate(s, dt)
+    if (tripPaused(s, 'overlock')) a.overlockPaid = T.pausedShare * a.played.overlock
     notePlay(s, dt)
 
     // The stream's entertainment, and interest moving toward where it settles.
@@ -298,7 +301,8 @@ export function sourceValue(s: GameState, src: Source): number {
     case 'gacha':
     case 'overlock': {
       const read = gameRead(s, src)
-      return pausedGame(s, src) ? Math.max(read, T.pausedShare * s.audience.played[src]) : read
+      if (tripPaused(s, src)) return Math.max(read, T.pausedShare * s.audience.played[src])
+      return src === 'overlock' && backPaused(s) ? Math.max(read, s.audience.overlockPaid) : read
     }
     case 'chat':
       return T.chatValue
@@ -495,9 +499,7 @@ function keepRate(s: GameState, dt: number): void {
 /**
  * What the hands' games are worth while played, kept for when they pause (AudienceState.played): their own measure
  * (gameRead) followed with a lag of AUDIENCE.playedTau, so a trip holds a share of how the game was going and not of
- * its last second (an Overlock report's perf swings with the kills of its 8 s). Not while paused, nor back on Overlock
- * from a trip before the hands play it again or while its report reads the window kept through the trip (backWithin):
- * what the trip left is what it was worth until its window is the hands' new play.
+ * its last second (an Overlock report's perf swings with the kills of its 8 s). Not while paused.
  */
 function notePlay(s: GameState, dt: number): void {
   const a = s.audience
@@ -510,9 +512,7 @@ function notePlay(s: GameState, dt: number): void {
   const hand = s.gacha.handAt
   if (hand !== null && s.clock.sec - hand <= GACHA.handSec && gachaRate(s) >= T.gachaIdleRate && !pausedGame(s, 'gacha')) follow('gacha')
   const o = i.overlock
-  const r = s.overlock.last
-  const held = backWithin(s) && r !== null && (r.lent || !r.playedBack)
-  if (!o.idle && !o.away && !o.autopilot && !pausedGame(s, 'overlock') && !held) follow('overlock')
+  if (!o.idle && !o.away && !o.autopilot && !pausedGame(s, 'overlock')) follow('overlock')
 }
 
 /** The frame's content: each source's share times its value. */

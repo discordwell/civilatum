@@ -107,6 +107,8 @@ export interface AudienceState {
    * off it (null till they leave it today); `backRate` the rate the measure read when they last came back.
    */
   kept: { rate: number; machine: number; leftAt: number | null; offAt: number | null; backRate: number }
+  /** What Overlock was worth paused on the last tick a trip paused it: the return's floor (index.ts backPaused). */
+  overlockPaid: number
   tier: number // the tier the game window's novelty last reset at
   guestsWere: boolean // the guests were in chat last tick: their leaving refreshes code
   deadSec: number // seconds at interest 0; 15 end the stream
