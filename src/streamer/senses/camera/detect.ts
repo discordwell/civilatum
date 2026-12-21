@@ -24,7 +24,7 @@ export type FromWorker =
   /** A request the network guard refused (offline.ts): MediaPipe's usage metrics. */
   | { type: 'blocked'; url: string }
 
-/** The face model, MediaPipe's face_landmarker.task, kept in public/streamer/face/. */
+/** The face model, MediaPipe's face_landmarker.task, kept in public/streamer/streamer/face/. */
 export const MODEL_FILE = 'face_landmarker.task'
 
 /** Starts the landmarker on the GPU, or on the CPU where WebGL in a worker is not available. */

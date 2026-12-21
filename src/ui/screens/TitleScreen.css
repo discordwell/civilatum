@@ -8,22 +8,6 @@
 
 .sc-title > .sc-back { position: absolute; inset: 0; z-index: 0; }
 
-/* The way back to the front screen: small, in the empty first row over the wordmark. */
-.sc-front-link {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: center;
-  justify-self: start;
-  color: rgba(214, 200, 226, 0.7);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.sc-front-link:hover {
-  color: #fff;
-  text-decoration: underline;
-}
-
 /* ---------- wordmark ---------- */
 .sc-title-head { grid-column: 2; grid-row: 2; }
 .sc-wordmark {

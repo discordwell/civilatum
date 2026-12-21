@@ -110,11 +110,10 @@ export const SUMMARY_MAIL_TEXT = {
 
 /**
  * The run menu (play-w3f: a saved run could not be started over). New run's question and its buttons are worded once,
- * with the front screen's, in src/front/streamerRun.ts (NEW_RUN_TEXT).
+ * beside their one user, in ui/screens/RunMenu.tsx (NEW_RUN_TEXT).
  */
 export const RUN_TEXT = {
   menu: 'Run menu',
-  front: '‹ Legends of Vibe Coding',
 } as const
 
 /** P in the Roblox window asks once before it publishes, since publishing ends the run (play-w3f: mouse-only). */
