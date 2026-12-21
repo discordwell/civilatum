@@ -410,7 +410,9 @@ export const LEVER_TEXT = {
   // verify-teach-w3g-r1: on a cap of 4 with a 3-agent stage, one terminal promised twice the points the cap ran.
   termsOneCapped: 'One job at a time. A second adds about {add}%: the worker cap of {cap} agents runs about {x} of these jobs at once.',
   termsCapped: '{n} terminals, and the worker cap of {cap} agents runs about {x} of their jobs at once: a {nth} adds about {add}%.',
-  termsFull: '{n} terminals, and the worker cap of {cap} agents runs about {x} of their jobs at once: a {nth} adds nothing.',
+  // verify-bench-w3o-r1: "a third adds nothing" beside "Open a third terminal and buy the Chest Rig" read as a
+  // contradiction; the line is of the strap as it stands (a bigger strap's longer jobs leave the cap room).
+  termsFull: '{n} terminals, and the worker cap of {cap} agents runs about {x} of their jobs at once: on this strap a {nth} adds nothing.',
   cap: 'agents at once, all terminals together. A job that needs more waits; more agents, more money a second.',
   cards: {
     builder: '{sec} s at {points} pt/s and {money}/s',
@@ -446,7 +448,9 @@ export const LEVER_TEXT = {
   short: 'It needs {need} in hand so the money lasts the day: {missing} short. Chat earns it: the last stream earned {earned}.',
   // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
   regular: 'Fast is on: in Regular a point costs {point}×, so the same money builds more.',
-  // play3-holes: "Keep a prompt in every terminal" beside two terminals held two days on one Allow card.
+  // play3-holes: "Keep a prompt in every terminal" beside two terminals held two days on one Allow card. Not said while
+  // the worker cap holds the desk, which the bench names no lever for (verify-bench-w3o-r1: it read as untrue beside the
+  // terminals line saying the cap holds them).
   maxed: 'No lever left brings it sooner.',
   // As a multiple of the pace, not two shares of the build (verify-bench-w3o-r1: "Day 36 needs about 3% ...; this pace
   // makes 2%" for 2.7555% against 2.7532%, and the pace counts agents' work where "Yesterday: 0% to 4%" beside it counts

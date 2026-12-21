@@ -12,7 +12,7 @@ import { SENSES, notePromptKey } from '../../sim/systems/senses'
 import { act, goLive, newGame, playSec } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { gauges as measureGauges } from '../../sim/systems/agents/measure'
-import { jobsTheCapRuns, paceRatio } from './hands'
+import { capped, jobsTheCapRuns, paceRatio } from './hands'
 import {
   advice,
   cardLine,
@@ -116,7 +116,7 @@ describe('a line at each control', () => {
     expect(runs).toBeLessThan(2) // the cap's 4 agents run less than two of these 3-agent jobs
     expect(one).toBe(`One job at a time. A second adds about ${add}%: the worker cap of 4 agents runs about ${runs} of these jobs at once.`)
     act(s, { type: 'agents/open' })
-    expect(termsLine(s)).toMatch(new RegExp(`^2 terminals, and the worker cap of 4 agents runs about ${runs} of their jobs at once: a third adds (about \\d+%|nothing)\\.$`))
+    expect(termsLine(s)).toMatch(new RegExp(`^2 terminals, and the worker cap of 4 agents runs about ${runs} of their jobs at once: (a third adds about \\d+%|on this strap a third adds nothing)\\.$`))
     // What the money must carry counts the second terminal the same way: the cap's jobs, not two.
     expect(deskRate(setupOf(s)) / deskRate(from)).toBeCloseTo(jobsTheCapRuns(from))
   })
@@ -286,21 +286,33 @@ describe('the lever to pull', () => {
 
   // play3-holes: two terminals held on one Allow card for two days heard "No lever left brings it sooner. Keep a prompt
   // in every terminal." The bench says what a day sooner takes, which is true whatever holds the build.
+  // verify-bench-w3o-r1 (word-keys-4201-d6): "No lever left brings it sooner." beside the terminals line saying the worker
+  // cap holds the desk, the one lever the bench never names: under the cap the panel says only what a day sooner needs.
   it('says what a day sooner needs when no lever is left, and nothing about prompts in every terminal', () => {
-    const s = careful(10, 1000, 100, 60_000)
-    for (let n = s.agents.terminals.length; n < AGENTS.maxTerminals; n++) act(s, { type: 'agents/open' })
-    act(s, { type: 'agents/fast', on: true })
-    s.agents.cards.push('swarm', 'planner', 'tester')
-    s.agents.strap = 'chestRig'
-    s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'swarm', 'builder', 'tester'] }
-    const tip = advice(s, setupOf(s))!
-    expect(tip).toMatchObject({ lever: null, wanting: null, maxed: true })
-    expect(tip.needs!.day).toBe(forecast(s)!.day! - 1)
-    expect(tip.needs!.share).toBeGreaterThan(tip.needs!.pace)
-    const panel = renderToStaticMarkup(<PacePanel s={s} />)
-    expect(panel).toContain('No lever left brings it sooner.')
-    expect(panel).toMatch(/Day \d+ needs (about \d+(\.\d)?× this pace|a little more than this pace)\./)
-    expect(panel).not.toContain('Keep a prompt')
+    const maxedDesk = (cap: 'workers16' | null): GameState => {
+      const s = careful(10, 1000, 100, 60_000)
+      for (let n = s.agents.terminals.length; n < AGENTS.maxTerminals; n++) act(s, { type: 'agents/open' })
+      act(s, { type: 'agents/fast', on: true })
+      s.agents.cards.push('swarm', 'planner', 'tester')
+      s.agents.strap = 'chestRig'
+      s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'swarm', 'builder', 'tester'] }
+      if (cap) s.mods.owned.push('workers8', cap)
+      return s
+    }
+    for (const cap of ['workers16', null] as const) {
+      const s = maxedDesk(cap)
+      const held = capped(setupOf(s))
+      expect(held, String(cap)).toBe(cap === null)
+      const tip = advice(s, setupOf(s))!
+      expect(tip).toMatchObject({ lever: null, wanting: null, costly: false, maxed: !held })
+      expect(tip.needs!.day).toBe(forecast(s)!.day! - 1)
+      expect(tip.needs!.share).toBeGreaterThan(tip.needs!.pace)
+      const panel = renderToStaticMarkup(<PacePanel s={s} />)
+      if (held) expect(panel).not.toContain('No lever left brings it sooner.')
+      else expect(panel).toContain('No lever left brings it sooner.')
+      expect(panel).toMatch(/Day \d+ needs (about \d+(\.\d)?× this pace|a little more than this pace)\./)
+      expect(panel).not.toContain('Keep a prompt')
+    }
   })
 
   // verify-bench-w3o-r1 (nobuilder.ts, person 4601's day 2, 475 points built): harness 1 emptied on the bench, today's

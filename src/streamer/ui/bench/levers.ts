@@ -447,7 +447,9 @@ export function advice(s: GameState, from: Setup): Advice | null {
   // The one to save for: of those that keep the stream, the one that needs the least money. Never one that costs the
   // stream (verify-bench-w3o-r1: "once you can pay for it: Turn on Fast ... costs the stream" on keys 4622's day 4).
   const least = [...keeps].sort((x, y) => needOf(x, income) - needOf(y, income) || x.day! - y.day!)[0]
-  if (at.word !== 'late' || !least) return { ...none, costly, maxed: sooner.length === 0, needs }
+  // No lever left, said only when the worker cap does not hold the desk: the cap is a lever the bench never names.
+  const maxed = sooner.length === 0 && !capped(now)
+  if (at.word !== 'late' || !least) return { ...none, costly, maxed, needs }
   // Money is the limit: what earns it, and with Fast on the cheaper point (the brief of fix-screens-w3i-r3: "Where money
   // held the build back, give the other kind of advice: income ... or a cheaper point").
   const regular = now.fast ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
