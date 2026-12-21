@@ -332,6 +332,7 @@ describe('the lever to pull', () => {
     // A fill of COOK IT's recipe (its ring is empty) keeps the Conductor on.
     s.agents.harnesses[0]!.slots = ['builder', 'builder', null, null]
     const fill = levers(s, setupOf(s))!.find((l) => l.id === 'fill')!
+    expect(leverLine(fill)).toMatch(/^Fill harness 1 from its COOK IT recipe: about day/) // nothing of a ring kept
     expect(fill.work).toEqual([
       { type: 'agents/spell', harness: 1, spell: 'COOK IT', preset: true },
       { type: 'agents/head', harness: 1, on: true },

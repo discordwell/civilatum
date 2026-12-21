@@ -261,8 +261,9 @@ function saysOf(s: GameState, now: Setup, set: Move[], to: Worked | null): strin
   const chip = chipOf(s)
   const h = chip === null ? null : s.agents.harnesses[chip - 1]!
   const recipe = to?.refill && h ? fill(L.recipe, { n: chip!, spell: h.spell }) : null
+  // A Conductor already on the ring stays there through the fill (workOf puts it back): nothing to say of it.
   const ring =
-    to?.h.head && h && (to.refill || !h.head)
+    to?.h.head && h && !h.head
       ? recipe
         ? L.ringToo
         : fill(bought.includes('conductor') ? L.ringIt : L.ring, { n: chip! })
