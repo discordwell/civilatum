@@ -1,4 +1,4 @@
-// Regression (play3): the facecam lay over the play: Deadwatch's gang and HUD, a playtest's course ahead, Gacha
+// Regression (play3): the facecam lay over the play: Deadwatch's targets and HUD, a playtest's course ahead, Gacha
 // Gamblor's drop and a full-frame terminal's log. It now shrinks in its corner until the window under it is clear.
 import { describe, expect, it } from 'vitest'
 import { dispatch } from '../../sim/core'
@@ -35,7 +35,7 @@ function camOver(s: GameState) {
 
 describe('the facecam over the play', () => {
   it.each(['fill', 'left', 'right', 'top', 'bottom', 'tl', 'tr', 'bl', 'br'] as const)(
-    'Deadwatch at %s: no part of the gang, nor the HUD, under it',
+    'Deadwatch at %s: neither the level the dead walk at, nor the HUD, under it',
     (zone) => {
       const s = onAir('deadwatch', zone)
       const { under, body, local } = camOver(s)
@@ -44,7 +44,7 @@ describe('the facecam over the play', () => {
     },
   )
 
-  it('Deadwatch filling a 6-column frame: the cam keeps its size, in the room above the arena', () => {
+  it('Deadwatch filling a 6-column frame: the cam keeps its size, in the room over the dead', () => {
     const { cam } = camOver(onAir('deadwatch', 'fill'))
     expect(cam.width).toBe(228)
   })
@@ -86,11 +86,11 @@ describe('the facecam over the play', () => {
 })
 
 // Regression (verify-desk-w3k-r1): moved by the player over a full-frame Deadwatch, the cam shrank in its corner and still
-// covered the score and kills (top left), the health (bottom left) or the cylinder (bottom right), and in the middle the
-// gang. Where its corner cannot be cleared it slides off the play, inside the frame.
+// covered the score and kills (top left), the health (bottom left) or the gun (bottom right), and in the middle the
+// targets. Where its corner cannot be cleared it slides off the play, inside the frame.
 describe('the facecam moved over a full-frame Deadwatch', () => {
   const corners = { 'top left': [0, 0], 'bottom left': [0, 6], 'bottom right': [4, 6], middle: [2, 3] } as const
-  it.each(Object.keys(corners) as (keyof typeof corners)[])('at the %s: no part of the gang, nor the HUD, under it, on air', (where) => {
+  it.each(Object.keys(corners) as (keyof typeof corners)[])('at the %s: neither the level the dead walk at, nor the HUD, under it, on air', (where) => {
     const s = onAir('deadwatch', 'fill')
     const face = windowOf(s.desk, 'facecam')!
     const [c, r] = corners[where]

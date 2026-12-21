@@ -352,11 +352,33 @@ share. Bigger bets open as your fans grow and stay open. (user, 2026-12-14) "eve
 so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the shop: Claude drops balls for you, worth less to chat than
 your own hand, and it stops when money runs low. A toggles it.
 
-**Deadwatch.** A rooftop gallery shooter, and free. The mouse aims and the left button fires. Hold Space, S or Shift to
-duck behind the wall. R reloads. It keeps running when it loses focus, and it reads idle then. (user, 2026-12-14) "if
-you're just sitting around in Overlock or if you're just playing on autopilot, people are just going to be so annoyed."
-Frozen aim, spraying and never shooting all read as autopilot. Idle is a hand off the game for six seconds: aiming,
-shooting, holding cover and calling out with T are all play, and the wait to respawn counts for nothing either way.
+**Deadwatch.** A basic first-person shooter, and free. (user, 2026-12-21) "It should behave more like an actual
+first-person shooter"; "maybe it looks kind of like Call of Duty Zombies. But really I was thinking just like a basic
+first-person shooter." You hold a shut tram depot against waves of the dead, who climb in through the holes in its walls
+and find their way to you. A round is a number of them, not a clock, so a slow player stays in the easy ones; each round
+brings more, faster. A click takes the mouse, and Esc gives it back:
+
+| Key | In Deadwatch |
+|---|---|
+| W, A, S, D | Walk. Shift runs. |
+| Mouse, left button | Turn the view, and shoot: a pull is a shot. |
+| Left, Right, Up, Down, Space | Turn the view and shoot with no mouse. |
+| R | Reload. |
+| Q | Swap guns, once you carry the shotgun a big one drops. |
+| [ and ] | The mouse's speed, remembered in this browser. |
+| T, `=`, `-`, Alt+digit, Tab | The desk's own, as everywhere. |
+
+A shot to the head drops a walker, and three to the body do. They swing before they hurt, and a step back in time costs
+nothing. Out of health you are down for three seconds, then up again with the near ones thrown back; only the shotgun is
+lost. A cleared round shows its scoreboard: kills, headshots, hits, kills a minute, times down, score. The match runs on
+when it loses focus, and it reads idle then. (user, 2026-12-14) "if you're just sitting around in Overlock or if you're
+just playing on autopilot, people are just going to be so annoyed." Six seconds in which your hands change nothing are
+idle, and a key held into a wall or a weight on the button changes nothing. A frozen aim, shots at nobody or next to none
+of them hits, shooting while spinning on the spot, and never firing at the dead in front of you read as autopilot. Turning,
+walking, shooting and calling out with T are all play, and the seconds on the floor and between rounds count for nothing
+either way.
+
+It is drawn twice from one art brief, and `?look=codex` (the one players get) or `?look=opus` on any page picks one.
 
 **Chat.** The stream title is pinned at the top and the feed scrolls under it. Below the feed is the tray of what waits
 on you:
@@ -610,7 +632,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+S | Start a typed shout-out to the rainbow name in chat: its line goes in the Say box and chat takes your keys. Type or mash it, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
 | Backspace, Alt+Backspace | While you type: take back a key, or a word. |
-| Esc | Pause or resume. |
+| Esc | Pause or resume. While Deadwatch has the mouse, the first Esc gives the mouse back. |
 | Alt+Shift+M | Mute every sound, on every screen. |
 
 A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there. One press says one
@@ -709,7 +731,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the grid, frame and windows, `windows/<kind>/body.tsx` each window's body, `live/` the top bar, `bench/` the bench and its sections, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | The driving engine of VIBESLOP's builds, its WebGL renderer, the build ladder (`ladder.ts`), the named bugs (`bugs.ts`) and the bots that drive it. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
-| `deadwatch/` | Deadwatch: the match engine, the report it sends the sim (`report.ts`), the bot, and the view. |
+| `deadwatch/` | Deadwatch: the place (`map.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the two looks that draw it (`looks/`, behind `look.ts`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
 | `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
 | `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, agent lines, wrong turns, spells), `mail.ts` (mail and the guest roster), `screens.ts` (shop, summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |

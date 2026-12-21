@@ -1,13 +1,15 @@
 // What Deadwatch tells the simulation, about once a second: the counts since the last report, and the evidence the
 // audience model needs (stream.md section 11) to tell good play from idling and from autopilot. Pure: the view calls
 // makeReport, and the simulation imports these types.
-import { BUCKET_SEC, FRAME_W, IDLE_SEC, INTRO_SEC, timeLeft } from './engine'
+import { BUCKET_SEC, IDLE_SEC, nextWaveIn } from './engine'
 import type { MomentKind, DeadwatchMoment, DeadwatchState, Phase, Totals } from './engine'
 
 export type { MomentKind, DeadwatchMoment, Totals }
 
 /** The audience's window (stream.md 11). */
 export const WINDOW_SEC = 8
+/** One width of the view, in radians (look.ts fovFor): how far the view turned is counted in them. */
+export const VIEW_RAD = (76 * Math.PI) / 180
 export { IDLE_SEC }
 /**
  * The kills a minute chat counts as full marks: perf (perfOf) rises with the window's kills to 1 at this rate, so at
@@ -32,11 +34,18 @@ export { IDLE_SEC }
 export const FULL_MARKS_KPM = 22.5
 /** Autopilot is judged only over a window where the gang was out of cover at least this long. */
 export const JUDGE_UP_SEC = 3
+/** Someone to shoot for this long since the last shot (engine Player.owedSec): not shooting. */
+export const SHOT_OWED_SEC = 7
 /** Under this much crosshair travel in the window, the aim is frozen: one spot held (stream.md 11: 10% of a width). */
-export const FROZEN_TRAVEL = 0.1 * FRAME_W
+export const FROZEN_TRAVEL = 0.1
 /** At least this many shots, fewer than SPRAY_AIMED of them aimed at anyone, and at most two lucky kills: spraying. */
 export const SPRAY_SHOTS = 6
-export const SPRAY_AIMED = 0.5
+export const SPRAY_AIMED = 0.3
+/** Or this many shots with no more than SPRAY_HITS of them hits, however near they passed: a crowd is no aim. */
+export const SPRAY_MANY = 10
+export const SPRAY_HITS = 0.1
+/** Or shooting while the view turns this many times round, all one way. */
+export const SPIN_TURNS = 2.2
 
 export type IdleWhy = 'no-input' | 'unfocused'
 /**
@@ -65,7 +74,9 @@ export interface DeadwatchWindow {
   accuracy: number
   /** How far the crosshair travelled, in widths of the frame. */
   aimTravel: number
-  /** Seconds at least one enemy was out of cover. */
+  /** Times round the view turned, left taken from right. */
+  spin: number
+  /** Seconds there was someone to shoot (engine owed). */
   enemyUpSec: number
   /** Seconds with any input. */
   inputSec: number
@@ -95,6 +106,9 @@ export interface DeadwatchReport {
    * from the last report that found them on the match to the first that found them back. Oldest first.
    */
   away: [number, number][]
+  /** The engine's count of seconds a shot is owed (Player.owedSec), and how many of them ran while the keys were away. */
+  owedSec: number
+  owedAway: number
   /** Seconds since the player last played, the seconds the game held them left out (engine Player.stillSec). */
   idleSec: number
   focused: boolean
@@ -113,7 +127,7 @@ export interface DeadwatchReport {
  */
 export function windowOf(s: DeadwatchState, away: readonly (readonly [number, number])[] = []): DeadwatchWindow {
   const from = s.t - WINDOW_SEC
-  const w = { kills: 0, shots: 0, aimed: 0, hits: 0, travel: 0, up: 0, input: 0 }
+  const w = { kills: 0, shots: 0, aimed: 0, hits: 0, travel: 0, spin: 0, up: 0, input: 0 }
   let start = s.t
   for (const b of s.buckets) {
     if (b.at + BUCKET_SEC <= from + 1e-9) continue
@@ -124,6 +138,7 @@ export function windowOf(s: DeadwatchState, away: readonly (readonly [number, nu
     w.aimed += b.aimed
     w.hits += b.hits
     w.travel += b.travel
+    w.spin += b.spin
     w.up += b.up
     w.input += b.input
   }
@@ -134,7 +149,8 @@ export function windowOf(s: DeadwatchState, away: readonly (readonly [number, nu
     aimedShots: w.aimed,
     hits: w.hits,
     accuracy: w.shots > 0 ? w.hits / w.shots : 1,
-    aimTravel: w.travel / FRAME_W,
+    aimTravel: w.travel / VIEW_RAD,
+    spin: Math.abs(w.spin) / (2 * Math.PI),
     enemyUpSec: w.up,
     inputSec: w.input,
   }
@@ -146,7 +162,7 @@ export function perfOf(w: DeadwatchWindow): number {
 
 /** Seconds of the current round played: from the end of its intro to now, or to the round's end once it is over. */
 export function roundPlayedSec(s: DeadwatchState): number {
-  return Math.max(0, (s.phase === 'over' ? s.phaseAt : s.t) - s.roundAt - INTRO_SEC)
+  return s.phase === 'intro' ? 0 : Math.max(0, (s.phase === 'over' ? s.phaseAt : s.t) - s.roundAt)
 }
 
 /**
@@ -164,14 +180,15 @@ export function roundHitRate(s: DeadwatchState): number | null {
   return t.shots > 0 ? t.hits / t.shots : null
 }
 
-export function statusOf(s: DeadwatchState, w: DeadwatchWindow, focused: boolean): DeadwatchStatus {
+export function statusOf(s: DeadwatchState, w: DeadwatchWindow, focused: boolean, owedSec = s.player.owedSec): DeadwatchStatus {
   if (!focused) return { kind: 'idle', why: 'unfocused' }
   if (s.player.stillSec >= IDLE_SEC - 1e-9) return { kind: 'idle', why: 'no-input' }
-  if (w.enemyUpSec < JUDGE_UP_SEC) return { kind: 'active' }
-  if (w.aimTravel * FRAME_W < FROZEN_TRAVEL) return { kind: 'autopilot', why: 'frozen-aim' }
-  if (w.shots === 0) return { kind: 'autopilot', why: 'not-shooting' }
-  const sprayed = w.kills <= 2 && w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
-  if (sprayed) return { kind: 'autopilot', why: 'spraying' }
+  if (w.enemyUpSec >= JUDGE_UP_SEC && w.aimTravel < FROZEN_TRAVEL) return { kind: 'autopilot', why: 'frozen-aim' }
+  const wild = w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
+  const missing = w.shots >= SPRAY_MANY && w.hits <= SPRAY_HITS * w.shots
+  const spinning = w.shots >= SPRAY_SHOTS && w.spin >= SPIN_TURNS
+  if (w.kills <= 2 && (wild || missing || spinning)) return { kind: 'autopilot', why: 'spraying' }
+  if (owedSec >= SHOT_OWED_SEC) return { kind: 'autopilot', why: 'not-shooting' }
   return { kind: 'active' }
 }
 
@@ -201,6 +218,11 @@ export function makeReport(s: DeadwatchState, prev: DeadwatchReport | null, focu
   const w = windowOf(s)
   const away = awayOf(s, prev, focused)
   const since = prev?.at ?? -1
+  // No shot is owed for the seconds the keys were elsewhere; a shot wipes the count, and those seconds with it.
+  const owedSec = s.player.owedSec
+  const shot = prev !== null && owedSec < prev.owedSec
+  const off = !focused || (prev !== null && !prev.focused)
+  const owedAway = (shot ? 0 : (prev?.owedAway ?? 0)) + (off ? owedSec - (shot ? 0 : (prev?.owedSec ?? 0)) : 0)
   return {
     at: s.t,
     span: prev ? s.t - prev.at : s.t,
@@ -213,14 +235,16 @@ export function makeReport(s: DeadwatchState, prev: DeadwatchReport | null, focu
     moments: s.moments.filter((m) => m.at > since),
     window: w,
     perf: perfOf(w),
-    status: statusOf(s, away.length > 0 ? windowOf(s, away) : w, focused),
+    status: statusOf(s, away.length > 0 ? windowOf(s, away) : w, focused, owedSec - owedAway),
     away,
+    owedSec,
+    owedAway,
     idleSec: s.player.stillSec,
     focused,
     phase: s.phase,
     hp: Math.round(s.player.hp),
     score: s.score,
-    timeLeft: timeLeft(s),
+    timeLeft: nextWaveIn(s),
     totals: { ...s.totals },
   }
 }

@@ -39,12 +39,12 @@ const callOut = (s: GameState) => {
 }
 
 /**
- * Hands that play `game`, a tick at a time: Deadwatch's skilled scripted player and its reports, a ball by hand every
+ * Hands that play `game`, a tick at a time: a sharp hand on Deadwatch and its reports, a ball by hand every
  * 2 s, a playtest taking a drive key (the Roblox window's stream/played).
  */
 function playing(game: HandsGame, seed = 1): (s: GameState) => void {
   if (game === 'deadwatch') {
-    const hands = deadwatchHands('skilled', seed)
+    const hands = deadwatchHands('sharp', seed)
     return (s) => {
       for (const a of playDeadwatch(hands, TICK_SEC)) dispatch(s, a)
     }

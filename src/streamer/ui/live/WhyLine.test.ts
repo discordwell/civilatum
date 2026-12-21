@@ -241,7 +241,7 @@ describe('the line under the needle', () => {
 })
 
 describe('the line under the needle on Deadwatch', () => {
-  /** Day 2, Deadwatch filling the frame with the keys on it, played by one of the match's scripted players. */
+  /** Day 2, Deadwatch filling the frame with the keys on it, left to one of the ways of not playing. */
   function deadwatch(kind: BotKind): GameState {
     const s = newGame(4)
     s.clock.day = 2
@@ -284,7 +284,7 @@ describe('the line under the needle on Deadwatch', () => {
       h = stepWhy(h, s)
     }
     expect(h!.said?.words).toBe('Deadwatch looks like autopilot')
-    hands = deadwatchHands('skilled', 4)
+    hands = deadwatchHands('sharp', 4)
     let active = 0
     for (let i = 0; i < 100; i++) {
       for (const a of playDeadwatch(hands, TICK_SEC)) act(s, a)

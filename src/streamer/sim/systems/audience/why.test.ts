@@ -157,7 +157,7 @@ describe('why interest falls', () => {
       const s = fixtureState('floored', seed)
       // Deadwatch on stream, played, with T now and then and no face: chat sits low and the line has its say all day.
       const quiet = { talk: 0.4, grin: false, code: undefined, shop: undefined }
-      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'deadwatch', deadwatch: 'novice' }, seed)
+      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'deadwatch', deadwatch: 'ordinary' }, seed)
       let lines = 0
       playDay(s, bot, (x) => {
         const why = interestWhy(x)
@@ -179,7 +179,7 @@ describe('why interest falls', () => {
       const s = fixtureState('floored', seed)
       s.money.balance = 1000
       const quiet = { talk: 0.4, grin: false, code: undefined, shop: undefined }
-      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'deadwatch', deadwatch: 'novice' }, seed)
+      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'deadwatch', deadwatch: 'ordinary' }, seed)
       let better = 0
       playDay(s, bot, (x) => {
         const why = interestWhy(x)

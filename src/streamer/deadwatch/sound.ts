@@ -1,153 +1,181 @@
-// Deadwatch's sounds, synthesized from the store-free primitives in src/ui/audio/synth.ts: a punchy six-shooter, brass
-// tinks on a hit, a padlock springing open on a headshot, and the gang's rising lock-on beeps, panned to each one.
+// Deadwatch's sounds, synthesized from the store-free primitives in src/ui/audio/synth.ts: a flat pistol crack and a
+// shotgun's boom with the hall's slap after them, the wet knock of a hit, and the dead: low throats and dragging feet,
+// panned and dimmed by where they are, so one behind you is heard before it is seen.
 import { bell, mallet, mtof, noise, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
-import { cameraOf, project } from './engine'
+import { wrap } from './engine'
 import type { DeadwatchEvent, DeadwatchState } from './engine'
 
 export interface DeadwatchSound {
   /** Opens the audio; browsers allow it only from a click or a key press, so the view calls it from one. */
   unlock(): void
-  play(events: DeadwatchEvent[], s: DeadwatchState): void
-  /** The gang's lock-on beeps: level 1, 2, 3 as the shot comes closer; x in frame units, for the pan. */
-  ticks(list: { level: number; x: number }[]): void
-  /** The round's last seconds, 5 to 1: a beat each, the last one higher. */
-  countdown(sec: number): void
+  /** One step's events, and the throats of the dead near the player. */
+  play(events: readonly DeadwatchEvent[], s: DeadwatchState): void
   dispose(): void
 }
 
-const pan = (x: number) => Math.max(-0.8, Math.min(0.8, x / 900))
+/**
+ * Where the sounds go: the desk's games bus behind its one mute and its limiter (ui/audio/engine.ts gameOut), or an
+ * audio context of its own when nobody hands one over (the part page).
+ */
+export function createSound(shared?: () => Out | null, volume = 0.5): DeadwatchSound {
+  let own: AudioContext | null = null
+  let ownOut: Out | null = null
+  /** Engine seconds before which no more throats, so a crowd is a murmur and not a wall. */
+  let nextGroan = 0
+  const dice = (): number => Math.random()
 
-export function createSound(volume = 0.5): DeadwatchSound {
-  let ctx: AudioContext | null = null
-  let out: Out | null = null
+  /** The desk's bus with this game's own level before it, made again if the desk opens another context. */
+  let desk: { dest: AudioNode; out: Out } | null = null
+  const outNow = (): Out | null => {
+    if (!shared) return own?.state === 'running' ? ownOut : null
+    const o = shared()
+    if (o && desk?.dest !== o.dest) {
+      const level = o.ctx.createGain()
+      level.gain.value = volume
+      level.connect(o.dest)
+      desk = { dest: o.dest, out: { ctx: o.ctx, dest: level } }
+    }
+    return o && desk!.out
+  }
 
-  const now = () => ctx!.currentTime + 0.005
+  /** Where a point sounds from: left to right, and how loud over the distance. */
+  const from = (s: DeadwatchState, x: number, z: number): { pan: number; near: number } => {
+    const p = s.player
+    const d = Math.hypot(x - p.x, z - p.z)
+    return { pan: 0.85 * Math.sin(wrap(Math.atan2(x - p.x, -(z - p.z)) - p.yaw)), near: 1 / (1 + 0.035 * d * d) }
+  }
 
-  const shot = (o: Out, t: number) => {
-    noise(o, { t, d: 0.13, peak: 0.5, hp: 250, lp: 7000, lpTo: 700 })
-    tone(o, { t, f: 150, to: 42, glide: 0.11, d: 0.16, a: 0.001, peak: 0.6 })
-    tone(o, { t, f: 2600, to: 800, d: 0.03, a: 0.001, peak: 0.08, type: 'square' })
+  const groan = (o: Out, t: number, s: DeadwatchState): void => {
+    const g = s.ghouls[Math.floor(dice() * s.ghouls.length)]
+    if (!g) return
+    const { pan, near } = from(s, g.x, g.z)
+    const f = (g.kind === 'brute' ? 52 : g.kind === 'runner' ? 128 : 78) * (0.85 + 0.4 * g.look)
+    const d = 0.5 + 0.7 * dice()
+    tone(o, { t, f, to: f * (0.7 + 0.5 * dice()), glide: d, a: 0.12, d, peak: 0.24 * near, type: 'sawtooth', lp: 420 + 500 * near, pan, vib: [5 + 4 * dice(), 0.35], send: 0.25 })
+    noise(o, { t, a: 0.1, d: d * 0.8, peak: 0.1 * near, bp: 480 + 300 * g.look, q: 3, pan, send: 0.2 })
   }
 
   return {
     unlock() {
-      if (!ctx) {
-        ctx = new AudioContext()
-        const master = ctx.createGain()
+      if (shared) return
+      if (!own) {
+        own = new AudioContext()
+        const master = own.createGain()
         master.gain.value = volume
-        const comp = ctx.createDynamicsCompressor()
+        const comp = own.createDynamicsCompressor()
         comp.threshold.value = -14
         comp.ratio.value = 4
         master.connect(comp)
-        comp.connect(ctx.destination)
-        out = { ctx, dest: master }
+        comp.connect(own.destination)
+        ownOut = { ctx: own, dest: master }
       }
       // Closed while it wakes (the window went in the same press): nothing is left to wake.
-      if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
+      if (own.state === 'suspended') void own.resume().catch(() => {})
     },
     play(events, s) {
-      if (!ctx || !out || ctx.state !== 'running') return
-      const o = out
-      const t = now()
-      const cam = cameraOf(s)
+      const o = outNow()
+      if (!o) return
+      const t = o.ctx.currentTime + 0.005
+      if (s.t >= nextGroan || nextGroan - s.t > 5) {
+        nextGroan = s.t + Math.max(0.35, 2.4 - 0.18 * s.ghouls.length) * (0.6 + 0.8 * dice())
+        groan(o, t, s)
+      }
       for (const ev of events) {
         switch (ev.type) {
           case 'shot':
-            shot(o, t)
-            if (ev.hit.kind === 'shield') {
-              bell(o, { t: t + 0.02, f: 3100, ratio: 2, index: 0.8, d: 0.12, peak: 0.16, pan: pan(ev.aim.x) })
-            } else if (ev.hit.kind === 'cover' || ev.hit.kind === 'floor' || ev.hit.kind === 'wall') {
-              noise(o, { t: t + 0.03, d: 0.06, peak: 0.16, bp: 1800, q: 1.4, pan: pan(ev.aim.x) })
+            if (ev.gun === 'pistol') {
+              noise(o, { t, d: 0.09, peak: 0.55, hp: 300, lp: 9000, lpTo: 900 })
+              tone(o, { t, f: 190, to: 48, glide: 0.08, d: 0.13, a: 0.001, peak: 0.6 })
+              noise(o, { t: t + 0.05, d: 0.32, peak: 0.1, lp: 1600, lpTo: 300, send: 0.4 })
+            } else {
+              noise(o, { t, d: 0.2, peak: 0.7, hp: 120, lp: 6000, lpTo: 300 })
+              tone(o, { t, f: 120, to: 32, glide: 0.16, d: 0.28, a: 0.001, peak: 0.8 })
+              noise(o, { t: t + 0.06, d: 0.55, peak: 0.16, lp: 1100, lpTo: 200, send: 0.5 })
+              noise(o, { t: t + 0.34, d: 0.05, peak: 0.22, bp: 1700, q: 2 })
+              noise(o, { t: t + 0.46, d: 0.05, peak: 0.24, bp: 1200, q: 2 })
             }
+            if (ev.hits.every((h) => h.kind === 'solid')) noise(o, { t: t + 0.03, d: 0.07, peak: 0.12, bp: 2300, q: 1.6 })
             break
           case 'dry':
             noise(o, { t, d: 0.02, peak: 0.25, hp: 3000 })
-            tone(o, { t, f: 1700, d: 0.02, peak: 0.06, type: 'square' })
+            tone(o, { t, f: 1500, d: 0.02, peak: 0.06, type: 'square' })
             break
           case 'reload':
-            noise(o, { t, d: 0.03, peak: 0.3, bp: 2600, q: 2 })
-            noise(o, { t: t + 0.2, d: 0.45, peak: 0.12, bp: 900, bpTo: 3200, q: 3 })
+            noise(o, { t, d: 0.04, peak: 0.24, bp: 2200, q: 2 })
+            noise(o, { t: t + 0.32, d: 0.05, peak: 0.16, bp: 900, q: 2 })
             break
           case 'reloaded':
-            noise(o, { t, d: 0.04, peak: 0.45, bp: 1900, q: 1.5 })
-            tone(o, { t, f: 620, to: 400, d: 0.06, peak: 0.12, type: 'triangle' })
+            noise(o, { t, d: 0.04, peak: 0.4, bp: 1900, q: 1.5 })
+            tone(o, { t, f: 520, to: 340, d: 0.05, peak: 0.1, type: 'triangle' })
+            break
+          case 'swap':
+            noise(o, { t, d: 0.08, peak: 0.12, bp: 1300, q: 1.2 })
             break
           case 'hit':
-            bell(o, { t, f: ev.part === 'head' ? 2200 : 1500, ratio: 3.1, index: 1.1, d: 0.14, peak: 0.2 })
-            noise(o, { t, d: 0.04, peak: 0.25, lp: 1400 })
+            noise(o, { t, d: 0.07, peak: 0.34, lp: 900, lpTo: 260 })
+            bell(o, { t, f: ev.part === 'head' ? 1900 : 1250, ratio: 2.7, index: 0.6, d: 0.05, peak: 0.09 })
             break
           case 'kill':
-            noise(o, { t, d: 0.24, peak: 0.42, bp: 1100, bpTo: 260, q: 1.2 })
-            tone(o, { t, f: 330, to: 70, d: 0.26, peak: 0.3, type: 'sawtooth', lp: 1400 })
+            noise(o, { t, d: 0.16, peak: 0.44, lp: 1200, lpTo: 180 })
+            tone(o, { t, f: 150, to: 55, d: 0.2, peak: 0.3, type: 'triangle' })
             if (ev.headshot) {
-              // The padlock springs open: two bright notes going up.
-              bell(o, { t: t + 0.02, f: mtof(88), ratio: 3.5, index: 1.2, d: 0.3, peak: 0.17, send: 0.2 })
-              bell(o, { t: t + 0.09, f: mtof(93), ratio: 3.5, index: 1.2, d: 0.4, peak: 0.17, send: 0.2 })
+              // The one sound that says head: a hollow crack and a short bright tick over it.
+              noise(o, { t, d: 0.05, peak: 0.4, bp: 2600, q: 1.1 })
+              bell(o, { t: t + 0.015, f: 2350, ratio: 1.5, index: 0.5, d: 0.14, peak: 0.16, send: 0.15 })
             }
             break
           case 'multikill':
-            ;[84, 88, 91, 96]
-              .slice(0, Math.min(4, ev.count))
-              .forEach((m, i) => mallet(o, { t: t + 0.12 + i * 0.07, f: mtof(m), peak: 0.22, send: 0.3 }))
+            ;[60, 63, 67].forEach((m, i) => mallet(o, { t: t + 0.1 + i * 0.06, f: mtof(m), peak: 0.2, send: 0.3 }))
             break
-          case 'enemyFire': {
-            const p = pan(project(cam, ev.from.x, ev.from.y, ev.from.z).x)
-            tone(o, { t, f: 900, to: 170, glide: 0.13, d: 0.15, peak: 0.2, type: 'sawtooth', lp: 2600, pan: p })
-            noise(o, { t, d: 0.08, peak: 0.2, bp: 1500, pan: p })
-            if (ev.hurt) {
-              tone(o, { t: t + 0.04, f: 95, to: 48, d: 0.28, peak: 0.6 })
-              noise(o, { t: t + 0.04, d: 0.2, peak: 0.35, lp: 600 })
-            } else if (s.player.cover >= 0.5) {
-              // Spent on your wall: a ricochet.
-              bell(o, { t: t + 0.05, f: 2700, ratio: 2.2, index: 0.9, d: 0.25, peak: 0.13, pan: p })
-            }
+          case 'swing': {
+            const { pan, near } = from(s, ev.at.x, ev.at.z)
+            noise(o, { t, a: 0.05, d: 0.22, peak: 0.24 * near, bp: 700, bpTo: 1700, q: 1.5, pan })
+            break
+          }
+          case 'hurt': {
+            const pan = 0.7 * Math.sin(wrap(ev.from - s.player.yaw))
+            tone(o, { t, f: 110, to: 46, d: 0.22, peak: 0.6, pan })
+            noise(o, { t, d: 0.13, peak: 0.4, lp: 800, pan })
+            if (ev.part === 'head') bell(o, { t, f: 3100, ratio: 1.01, index: 0.2, d: 0.7, peak: 0.05, pan })
+            break
+          }
+          case 'spawn': {
+            if (ev.kind !== 'brute') break
+            tone(o, { t, f: 70, to: 44, hold: 0.4, a: 0.1, d: 0.9, peak: 0.4, type: 'sawtooth', lp: 360, vib: [6, 0.4], send: 0.4 })
             break
           }
           case 'death':
-            tone(o, { t, f: 240, to: 60, d: 0.7, peak: 0.3, type: 'sawtooth', lp: 900 })
+            tone(o, { t, f: 160, to: 38, d: 1, peak: 0.4, type: 'sawtooth', lp: 600 })
             break
           case 'respawn':
-            mallet(o, { t, f: mtof(72), peak: 0.2 })
-            mallet(o, { t: t + 0.1, f: mtof(79), peak: 0.2 })
+            noise(o, { t, d: 0.4, peak: 0.4, lp: 500, lpTo: 2600, a: 0.02 })
+            tone(o, { t, f: 60, to: 180, glide: 0.25, d: 0.35, peak: 0.4 })
             break
-          case 'cover':
-            noise(o, { t, d: 0.09, peak: 0.07, lp: 900 })
+          case 'pickup':
+            noise(o, { t, d: 0.05, peak: 0.3, bp: 1500, q: 2 })
+            noise(o, { t: t + 0.12, d: 0.05, peak: 0.34, bp: 1100, q: 2 })
             break
-          case 'spawn':
-            if (ev.kind !== 'deadbolt') break
-            tone(o, { t, f: 82, hold: 0.25, d: 0.45, peak: 0.25, type: 'sawtooth', lp: 520 })
+          case 'wave':
+            // A low bell with a sour partial: the next lot are coming.
+            bell(o, { t, f: mtof(38), ratio: 2.76, index: 1.6, d: 2.6, peak: 0.3, send: 0.6 })
+            tone(o, { t, f: mtof(26), a: 0.4, d: 2.2, peak: 0.22, type: 'sawtooth', lp: 240 })
             break
-          case 'phase':
-            if (ev.phase === 'play') {
-              mallet(o, { t, f: mtof(79), peak: 0.22 })
-              mallet(o, { t: t + 0.09, f: mtof(84), peak: 0.22 })
-            } else if (ev.phase === 'over') {
-              ;[72, 76, 79, 84].forEach((m, i) => mallet(o, { t: t + i * 0.1, f: mtof(m), peak: 0.22, send: 0.3 }))
-            }
+          case 'cleared':
+            ;[57, 60, 64].forEach((m) => mallet(o, { t, f: mtof(m), peak: 0.16, d: 1.4, send: 0.5 }))
+            break
+          case 'footstep':
+            noise(o, { t, d: 0.05, peak: ev.running ? 0.09 : 0.05, lp: 700 })
             break
           default:
             break
         }
       }
     },
-    ticks(list) {
-      if (!ctx || !out || ctx.state !== 'running') return
-      const t = now()
-      for (const k of list) {
-        const f = [880, 1175, 1568][k.level - 1] ?? 1568
-        const last = k.level === 3
-        tone(out, { t, f, d: last ? 0.09 : 0.05, peak: last ? 0.1 : 0.06, type: 'square', lp: 4000, pan: pan(k.x) })
-      }
-    },
-    countdown(sec) {
-      if (!ctx || !out || ctx.state !== 'running') return
-      mallet(out, { t: now(), f: mtof(sec === 1 ? 84 : 77), peak: 0.2 })
-    },
     dispose() {
-      void ctx?.close().catch(() => {})
-      ctx = null
-      out = null
+      void own?.close().catch(() => {})
+      own = null
+      ownOut = null
     },
   }
 }

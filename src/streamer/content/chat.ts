@@ -761,6 +761,8 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'clip that',
       'peak content',
       'back to his roots',
+      'they keep coming and he keeps clicking',
+      'the dead should be scared of HIM',
     ],
     fine: [
       'EZ',
@@ -776,6 +778,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'AURA',
       'ok he can aim',
       'warming up',
+      'headshots only',
     ],
     bored: ['ok and', 'shooter again', 'is the game done yet', 'FASTER', 'mid', 'Wokege', 'zzz', '@{ch} play the game'],
     leaving: ['o7', 'aim cant save this', 'nice shot still leaving', 'im out', 'Aware'],
@@ -796,10 +799,10 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     ],
     fine: [
       'LOL',
-      'use cover',
+      'watch ur back',
       'he forgot to reload',
       'skill issue',
-      'peek left',
+      'behind you',
       'aim assist where',
       'LO',
       'HUH',
@@ -812,7 +815,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
 
   deadwatchIdle: {
     hyped: ['AFK?', '??', 'he is typing in the other window LOL', 'he left deadwatch running', 'HELLO'],
-    fine: ['AFK?', 'wake up', 'hes not even playing', 'they are shooting u', 'hello??', '??', '@{ch} AFK?'],
+    fine: ['AFK?', 'wake up', 'hes not even playing', 'they are eating u', 'hello??', '??', '@{ch} AFK?'],
     bored: [
       "he's AFK", // stream.md section 17's chat line
       'AFK',
@@ -1002,7 +1005,7 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
     cold: ['ok that was clean', 'finally', 'EZ', 'OOOO'],
   },
   deadwatchDeath: {
-    warm: ['LOL', 'LO', 'OMEGALUL', 'use cover', 'o7', 'diff', 'he forgot to lean', 'Classic'],
+    warm: ['LOL', 'LO', 'OMEGALUL', 'behind you', 'o7', 'diff', 'they ate him', 'Classic'],
     cold: ['o7', 'Classic', 'Aware', 'LOL'],
   },
   reacted: {
@@ -2300,8 +2303,8 @@ export const ASKS: readonly AskDef[] = [
     kind: 'question',
     about: 'deadwatch',
     text: 'do u ever reload',
-    keywords: ['reload', 'six', 'ammo'],
-    replies: ['six in the mag chat, I count', "reload the game? it's loading chat", 'I reload when I feel it'],
+    keywords: ['reload', 'ten', 'ammo'],
+    replies: ['ten in the mag chat, I count', "reload the game? it's loading chat", 'I reload when I feel it'],
     wrong: 1,
   },
   {
@@ -3398,7 +3401,7 @@ export const DONATIONS: readonly Donation[] = [
   },
   { id: 'seatbelt', size: 'small', about: 'game', tts: 'grandma deserves a seatbelt', chat: ['hesRight dono', 'LOL'] },
   { id: 'lunchMoney', size: 'small', about: 'gacha', tts: 'this is my lunch money. spin.', chat: ['GAMBA', 'Aware'] },
-  { id: 'peekLeft', size: 'small', about: 'deadwatch', tts: 'peek left', chat: ['hesRight', 'LOL'] },
+  { id: 'behindYou', size: 'small', about: 'deadwatch', tts: 'behind you', chat: ['hesRight', 'LOL'] },
   {
     id: 'reload',
     size: 'small',
@@ -3701,7 +3704,7 @@ export const SAY_LINES: Readonly<Record<SayScene, readonly string[]>> = {
   ],
   deadwatch: [
     'chat watch this. watch this. WATCH THIS',
-    'he peeked me. he PEEKED me chat',
+    'behind me. they are BEHIND me chat',
     'aim is a choice and today I chose aim',
     'chat I was pro. I was literally pro at this',
     'reload reload reload, okay, back in',
@@ -3768,13 +3771,13 @@ export const CALLOUT_LINES: Readonly<Record<'roblox' | 'deadwatch' | 'gacha', re
   ],
   deadwatch: [
     'watch this. WATCH THIS',
-    'he PEEKED me chat',
+    'BEHIND me BEHIND me',
     'one tap. ONE TAP',
     'reload reload reload',
     'nobody touches me chat',
     'they are LAGGING',
     'I was pro at this. PRO',
-    'GET DOWN GET DOWN',
+    'STAY DOWN STAY DOWN',
   ],
   gacha: [
     'come on come on COME ON',

@@ -1,0 +1,247 @@
+// What the HUD says: every number and every word on the shooter's picture, worked out here once so both looks say the
+// same true things and a test can read them. A look decides only how they are drawn. The memory holds what outlasts the
+// step it happened in: the mark on the crosshair, the points floating up, the banner. Pure.
+import { DOWN_SEC, GUNS, MAX_HP, lookAlong, nextWaveIn, waveLeft, wrap } from './engine'
+import type { DeadwatchEvent, DeadwatchState, Part, Point3 } from './engine'
+import { killsAMinute, roundHitRate } from './report'
+
+/** A box in the picture's pixels. */
+export interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export interface Hud {
+  round: number
+  /** The dead left in this wave, in the building or still to come; 0 between waves. */
+  left: number
+  score: number
+  kills: number
+  hp: number
+  /** The last blow: seconds ago, where from (radians right of straight ahead), and what it hit. Null when it has faded. */
+  hurt: { age: number; from: number; part: Part } | null
+  gun: { name: string; ammo: number; mag: number; spare: number | null; reload: number | null }
+  /** The mark on the crosshair for the last hit. */
+  mark: { kind: 'body' | 'head' | 'kill'; age: number } | null
+  /** Points floating up from where they were earned. */
+  pops: { text: string; big: boolean; age: number; at: Point3 }[]
+  banner: { text: string; sub: string; age: number; tone: 'good' | 'bad' | 'plain' } | null
+  /** Down: seconds until up again. */
+  down: number | null
+  /** Between waves, and in the count-in: what comes and when. */
+  next: string | null
+  /** The round's scoreboard, while the wave is cleared and the next is on its way. */
+  card: { title: string; rows: { label: string; value: string }[] } | null
+  /** One of the dead is close and out of sight: radians right of straight ahead. */
+  behind: number | null
+  /** What to press, while the player still needs telling; `keys` are drawn as key caps. */
+  keys: { keys: string[]; words: string }[]
+  /** The one line in the middle of the picture when the player's hands are not on the game. */
+  ask: string | null
+  /** One small line, always there while the mouse is taken: how to give it back, and how fast it turns the view. */
+  note: string | null
+  /** What lies over the picture and hides it (the desk's facecam): no word goes under it. */
+  cover: Box | null
+}
+
+/** What the view knows and the match does not. */
+export interface Hands {
+  /** The keys reach the match. */
+  focused: boolean
+  /** The mouse is taken: moving it turns the view. */
+  locked: boolean
+  /** A script is playing: nothing to say about keys. */
+  scripted: boolean
+  /** How fast the mouse turns the view (controls.ts MOUSE_SPEED). */
+  mouseSpeed: number
+  cover: Box | null
+}
+
+export interface HudMemory {
+  mark: { kind: 'body' | 'head' | 'kill'; at: number } | null
+  pops: { text: string; big: boolean; born: number; at: Point3 }[]
+  banner: { text: string; sub: string; at: number; tone: 'good' | 'bad' | 'plain' } | null
+  /** What the player has shown they know: each key line goes once it has been done enough. */
+  walked: number
+  turned: number
+  shots: number
+  reloads: number
+}
+
+export const createHudMemory = (): HudMemory => ({ mark: null, pops: [], banner: null, walked: 0, turned: 0, shots: 0, reloads: 0 })
+
+const MARK_SEC = 0.22
+const POP_SEC = 0.9
+const BANNER_SEC = 1.6
+const HURT_SEC = 1
+
+/** Takes in one step's events. */
+export function hear(m: HudMemory, s: DeadwatchState, events: readonly DeadwatchEvent[]): void {
+  for (const e of events) {
+    switch (e.type) {
+      case 'shot':
+        m.shots++
+        break
+      case 'reload':
+        m.reloads++
+        break
+      case 'footstep':
+        m.walked++
+        break
+      case 'hit':
+        m.mark = { kind: e.part, at: s.t }
+        break
+      case 'kill':
+        m.mark = { kind: 'kill', at: s.t }
+        m.pops.push({ text: e.headshot ? `HEADSHOT +${e.points}` : `+${e.points}`, big: e.headshot, born: s.t, at: e.at })
+        break
+      case 'multikill':
+        m.banner = { text: e.count === 3 ? 'THREE DOWN' : e.count === 4 ? 'FOUR DOWN' : `${e.count} DOWN`, sub: `+${e.points}`, at: s.t, tone: 'good' }
+        break
+      case 'wave':
+        m.banner = { text: `ROUND ${e.round}`, sub: '', at: s.t, tone: 'plain' }
+        break
+      case 'spawn':
+        if (e.kind === 'brute') m.banner = { text: 'A BIG ONE', sub: 'it carries a shotgun', at: s.t, tone: 'bad' }
+        break
+      case 'pickup':
+        m.banner = { text: 'SHOTGUN', sub: 'Q swaps guns', at: s.t, tone: 'good' }
+        break
+      case 'respawn':
+        m.banner = { text: 'BACK UP', sub: '', at: s.t, tone: 'good' }
+        break
+      case 'death':
+        m.banner = null
+        break
+      default:
+        break
+    }
+  }
+  m.pops = m.pops.filter((p) => s.t - p.born < POP_SEC).slice(-8)
+}
+
+/** Closer than this and out of sight, a ghoul is worth a warning. */
+const BEHIND_M = 3.5
+
+function behindOf(s: DeadwatchState): number | null {
+  const p = s.player
+  let near = BEHIND_M
+  let at: number | null = null
+  for (const g of s.ghouls) {
+    const dx = g.x - p.x
+    const dz = g.z - p.z
+    const d = Math.hypot(dx, dz)
+    if (d >= near || !g.clear) continue
+    const from = wrap(Math.atan2(dx, -dz) - p.yaw)
+    if (Math.abs(from) < 0.75) continue
+    near = d
+    at = from
+  }
+  return at
+}
+
+function cardOf(s: DeadwatchState): Hud['card'] {
+  if (s.phase !== 'over') return null
+  const t = s.roundTotals
+  const rate = roundHitRate(s)
+  return {
+    title: `ROUND ${s.round} CLEARED`,
+    rows: [
+      { label: 'Kills', value: `${t.kills}` },
+      { label: 'Headshots', value: `${t.headshots}` },
+      { label: 'Hits', value: rate === null ? '0%' : `${Math.round(100 * rate)}%` },
+      { label: 'Kills a minute', value: killsAMinute(s).toFixed(1) },
+      { label: 'Times down', value: `${t.deaths}` },
+      { label: 'Score', value: s.score.toLocaleString('en-US') },
+    ],
+  }
+}
+
+/** The key lines a player still needs: how to play first, then the ones a moment calls for. */
+function keysOf(s: DeadwatchState, m: HudMemory, h: Hands): Hud['keys'] {
+  if (h.scripted || !h.focused) return []
+  const out: Hud['keys'] = []
+  const p = s.player
+  if (m.walked < 6) out.push({ keys: ['W', 'A', 'S', 'D'], words: 'walk' })
+  if (m.walked < 6) out.push({ keys: ['Shift'], words: 'run' })
+  if (m.shots < 4) {
+    if (h.locked) out.push({ keys: ['Click'], words: 'shoot' })
+    else out.push({ keys: ['←', '→'], words: 'turn' }, { keys: ['Space'], words: 'shoot' })
+  }
+  const low = p.mag[p.gun] <= 3 && p.reloadUntil === null && (p.gun === 'pistol' || p.shells > 0)
+  if (m.reloads < 3 && (m.shots < 4 || low)) out.push({ keys: ['R'], words: 'reload' })
+  return out
+}
+
+export function hudOf(s: DeadwatchState, m: HudMemory, h: Hands, now = s.t): Hud {
+  const p = s.player
+  const g = GUNS[p.gun]
+  const banner = m.banner && now - m.banner.at < BANNER_SEC ? { ...m.banner, age: now - m.banner.at } : null
+  const hurtAge = now - p.lastHurtAt
+  const coming = nextWaveIn(s)
+  return {
+    round: s.round,
+    left: s.phase === 'over' || s.phase === 'intro' ? 0 : waveLeft(s),
+    score: s.score,
+    kills: s.totals.kills,
+    hp: Math.ceil(p.hp),
+    hurt: hurtAge < HURT_SEC ? { age: hurtAge, from: wrap(p.hurtFrom - p.yaw), part: p.hurtPart } : null,
+    gun: {
+      name: g.name,
+      ammo: p.mag[p.gun],
+      mag: g.mag,
+      spare: p.gun === 'shotgun' ? p.shells : null,
+      reload: p.reloadUntil === null ? null : Math.max(0, Math.min(1, 1 - (p.reloadUntil - now) / g.reload)),
+    },
+    mark: m.mark && now - m.mark.at < MARK_SEC ? { kind: m.mark.kind, age: now - m.mark.at } : null,
+    pops: m.pops.map((x) => ({ text: x.text, big: x.big, age: now - x.born, at: x.at })),
+    banner,
+    down: s.phase === 'down' ? Math.max(0, s.phaseAt + DOWN_SEC - now) : null,
+    next: coming === null ? null : `Round ${s.phase === 'intro' ? s.round : s.round + 1} in ${Math.ceil(coming)}`,
+    card: cardOf(s),
+    behind: s.phase === 'play' ? behindOf(s) : null,
+    keys: keysOf(s, m, h),
+    ask: h.scripted ? null : !h.focused ? 'Click to play' : null,
+    note: h.scripted || !h.focused ? null : h.locked ? `Esc frees the mouse   [ ] mouse speed ${h.mouseSpeed.toFixed(1)}` : 'Click to aim with the mouse',
+    cover: h.cover,
+  }
+}
+
+export const healthShare = (hud: Hud): number => hud.hp / MAX_HP
+
+/** The HUD's size for a picture's: 1 at 960 x 540, no smaller than its words can be read and no bigger than they need. */
+export const hudUnit = (w: number, h: number): number => Math.max(0.62, Math.min(1.3, Math.min(w / 700, h / 540)))
+
+/**
+ * Where the HUD's three corners are, in the picture's pixels: the round and the score top left, the health bottom left,
+ * the gun bottom right. A look draws each inside its box, and the desk keeps the facecam off them (ui/desk/camFit.ts).
+ */
+export function hudBoxes(w: number, h: number): { round: Box; health: Box; gun: Box } {
+  const u = hudUnit(w, h)
+  return {
+    round: { x: 0, y: 0, w: 190 * u, h: 92 * u },
+    health: { x: 0, y: h - 58 * u, w: 210 * u, h: 58 * u },
+    gun: { x: w - 180 * u, y: h - 70 * u, w: 180 * u, h: 70 * u },
+  }
+}
+
+/** Where a point of the place is in the picture, in pixels, or null when it is behind the eye. */
+export function toPicture(
+  eye: { x: number; y: number; z: number; yaw: number; pitch: number; fovY: number },
+  p: Point3,
+  w: number,
+  h: number,
+): { x: number; y: number; depth: number } | null {
+  const f = lookAlong(eye.yaw, eye.pitch)
+  const right = { x: Math.cos(eye.yaw), z: Math.sin(eye.yaw) }
+  const up = { x: -Math.sin(eye.yaw) * Math.sin(eye.pitch), y: Math.cos(eye.pitch), z: Math.cos(eye.yaw) * Math.sin(eye.pitch) }
+  const dx = p.x - eye.x
+  const dy = p.y - eye.y
+  const dz = p.z - eye.z
+  const depth = dx * f.x + dy * f.y + dz * f.z
+  if (depth < 0.05) return null
+  const k = h / 2 / Math.tan(eye.fovY / 2) / depth
+  return { x: w / 2 + (dx * right.x + dz * right.z) * k, y: h / 2 - (dx * up.x + dy * up.y + dz * up.z) * k, depth }
+}

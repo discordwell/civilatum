@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, step } from '../../core'
 import { TICK_SEC } from '../../types'
 import type { GameState } from '../../types'
-import { DT, step as stepMatch } from '../../../deadwatch/engine'
+import { DT, STILL, step as stepMatch } from '../../../deadwatch/engine'
 import { makeReport, statusOf } from '../../../deadwatch/report'
 import { deadwatchHands, playDeadwatch } from '../deadwatch/play'
 import type { DeadwatchHands } from '../deadwatch/play'
@@ -255,16 +255,14 @@ describe('the hands come back from a trip that paused the game', () => {
 type OnMatch = 'play' | 'still' | 'touch' | 'away'
 
 /**
- * One tick of the match with the hands `at` it, stepped and reported as DeadwatchView does (playDeadwatch, for a
- * person's hands, who click the round card themselves); `legacy` sends each report as cf53a015's report.ts judged it,
+ * One tick of the match with the hands `at` it, stepped and reported as DeadwatchView does (playDeadwatch); `legacy` sends each report as cf53a015's report.ts judged it,
  * on the whole window, before the seconds the keys were away were left out of the judging.
  */
 function onMatch(s: GameState, ol: DeadwatchHands, at: OnMatch, legacy: boolean): void {
   for (ol.acc += TICK_SEC; ol.acc >= DT - 1e-9; ol.acc -= DT) {
     const m = ol.match
-    const rest = { fire: false, cover: false, reload: false }
-    const wave = { x: m.player.aim.x + (Math.round(m.t / DT) % 2 ? 9 : -9), y: m.player.aim.y }
-    stepMatch(m, at === 'play' ? ol.player.input(m) : at === 'touch' ? { aim: wave, ...rest } : { aim: m.player.aim, ...rest })
+    const wave = { ...STILL, turn: { yaw: Math.round(m.t / DT) % 2 ? 0.01 : -0.01, pitch: 0 } }
+    stepMatch(m, at === 'play' ? ol.player.input(m) : at === 'touch' ? wave : STILL)
     if (m.t < ol.nextReportAt) continue
     const r = makeReport(m, ol.prev, at !== 'away')
     ol.prev = r

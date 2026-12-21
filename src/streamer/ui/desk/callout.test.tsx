@@ -7,9 +7,9 @@ import { ROSTER } from '../../content/mail'
 import { GUESTS_TUNING, openLine, startVisit } from '../../sim/systems/guests'
 import { keyedReply } from '../say'
 import { createGame, dispatch, step } from '../../sim/core'
-import type { BotKind } from '../../deadwatch/bot'
 import { deadwatchStatus } from '../../sim/systems/deadwatch'
 import { deadwatchHands, playDeadwatch } from '../../sim/systems/deadwatch/play'
+import type { DeadwatchPlayer } from '../../sim/systems/deadwatch/play'
 import { SENSES } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
 import { TICK_SEC } from '../../sim/types'
@@ -18,10 +18,10 @@ import FacecamBody from '../windows/facecam/body'
 import { SayRow } from './SayRow'
 
 /**
- * Deadwatch has the keys; `playing`, its scripted skilled player has played it for 2 s and plays on as time runs.
- * `kind` picks another of Deadwatch's scripted players.
+ * Deadwatch has the keys; `playing`, a sharp hand has played it for 2 s and plays on as time runs. `kind` picks
+ * another of Deadwatch's scripted players.
  */
-function inDeadwatch(playing = true, kind: BotKind = 'skilled'): { s: GameState; run: (sec: number) => void } {
+function inDeadwatch(playing = true, kind: DeadwatchPlayer = 'sharp'): { s: GameState; run: (sec: number) => void } {
   const s = createGame(4)
   dispatch(s, { type: 'stream/senses', mic: 'off', camera: false })
   dispatch(s, { type: 'clock/goLive' })

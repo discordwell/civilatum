@@ -16,9 +16,7 @@ const smile: Script = (s) => act(s, { type: 'stream/face', expr: 'happy' })
 
 /**
  * Someone at Deadwatch: the real match, reporting as the window does, played by a person's hands (hand.ts: careless
- * about 5 kills a minute up to pro about 29, the honest top) or by one of Deadwatch's scripted players
- * (deadwatch/bot.ts: skilled, casual and novice are aimbots that read the state, an upper bound; frozen, spray and idle
- * are ways of not playing).
+ * about 4 kills a minute up to pro about 32) or left to one of the ways of not playing (deadwatch/bot.ts).
  */
 function playing(kind: DeadwatchPlayer, seed = 5): Script {
   const hands = deadwatchHands(kind, seed)
@@ -50,12 +48,11 @@ function avgInterest(s: GameState, sec: number, script: Script): number {
   return sum / n
 }
 
-// The report's plumbing, driven by the skilled aimbot where a test needs a steady stream of kills (an upper bound, not
-// a person: no balance number here rests on it).
+// The report's plumbing, driven by the pro's hand where a test needs a steady stream of kills.
 describe('reports', () => {
   it('turn into what the audience reads: skill while played, idle with no input, autopilot for a frozen aim', () => {
     const s = live()
-    playSec(s, 20, playing('skilled'))
+    playSec(s, 20, playing('pro'))
     expect(deadwatchStatus(s).kind).toBe('active')
     expect(s.audience.inputs.deadwatch.perf).toBeGreaterThan(0.7)
     const idle = live()
@@ -68,7 +65,7 @@ describe('reports', () => {
 
   it('read as idle once they stop coming: the last good second is not held forever', () => {
     const s = live()
-    playSec(s, 10, playing('skilled'))
+    playSec(s, 10, playing('pro'))
     expect(s.audience.inputs.deadwatch.idle).toBe(false)
     playSec(s, 3)
     expect(s.audience.inputs.deadwatch.idle).toBe(true)
@@ -83,11 +80,13 @@ describe('reports', () => {
 
   it('raise chat\'s moments for kills and deaths, at most one every few seconds', () => {
     const s = live()
-    const events = playSec(s, 120, playing('skilled'))
+    const events = playSec(s, 120, playing('pro'))
     const kinds = events.flatMap((e) => (e.type === 'audience/moment' && e.kind !== 'donation' ? [e.kind] : []))
-    expect(new Set(kinds)).toEqual(new Set(['headshot', 'multikill']))
+    expect(kinds).toContain('headshot')
+    expect(kinds).toContain('multikill')
+    expect(['headshot', 'multikill', 'death']).toEqual(expect.arrayContaining(kinds))
     const t = s.deadwatch.today
-    expect(t.kills).toBeGreaterThan(60)
+    expect(t.kills).toBeGreaterThan(35)
     expect(kinds.length).toBeGreaterThan(8)
     expect(kinds.length).toBeLessThanOrEqual(120 / 6 + 1)
   })
@@ -103,8 +102,7 @@ describe('reports', () => {
 
 describe("the owner's intent", () => {
   // (user, 2026-12-14) "You can play OverLock, Which is like a basic shooting game. It does not cost money."
-  // Played well: the pro hand, about 29 kills a minute, the fastest honest one (fix-aim-w3k-r1, seed 5: interest 66.6;
-  // the sharp hand, about 25, 63.1; the practised, about 15, 52.3; the skilled aimbot 69.5).
+  // Played well: the pro hand, about 32 kills a minute, the fastest honest one.
   it('Deadwatch played well is free entertainment', () => {
     const played = live({ day: 2 })
     const empty = live({ day: 2, deadwatch: false })
@@ -138,10 +136,8 @@ describe("the owner's intent", () => {
   })
 
   // (user, 2026-12-14) "So playing Overlock is like your recovery mode"
-  // Every hand from careless (about 5 kills a minute) to pro (about 29) lives to midnight with more viewers than it
-  // opened with and money for the machine; the pro closes at interest 58.1 from 30 (fix-aim-w3k-r1, seed 5: careless
-  // 37.1, ordinary 35.5, good 44.0, practised 40.5, sharp 52.6; the skilled aimbot 60.2). Over days from the floor:
-  // recover.test.ts.
+  // Every hand from careless (about 4 kills a minute) to pro (about 32) lives to midnight with more viewers than it
+  // opened with and money for the machine. Over days from the floor: recover.test.ts.
   it('a broke player can recover on Deadwatch, where the dead machine loses the stream', () => {
     const broke = (s: GameState): GameState => {
       s.money.balance = 0

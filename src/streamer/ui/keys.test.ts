@@ -267,7 +267,7 @@ describe('keys only: the mouth and the face (SPEC 6, item 1)', () => {
     expect(s.senses.talking).toBe(true)
 
     alt(s, 'Digit3')
-    const hands = deadwatchHands('skilled', 1)
+    const hands = deadwatchHands('sharp', 1)
     for (let i = 0; i < 20; i++) {
       for (const a of playDeadwatch(hands, TICK_SEC)) dispatch(s, a)
       step(s, TICK_SEC)

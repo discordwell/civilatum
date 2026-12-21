@@ -1,9 +1,9 @@
 // A report judges the play only on the seconds the keys were on the match. Regression (verify-busy-w3l-r3): back from
-// a 12 s prompt, the 8 s window was the trip's seconds (the gang out of cover, no shot, the aim still), so the reports
+// a 12 s prompt, the 8 s window was the trip's seconds (someone to shoot, no shot, the aim still), so the reports
 // read autopilot for 3 to 4 s while the hand played: "Deadwatch looks like autopilot" under the needle, a call-out saying
 // nothing, chat saying "wake up", and the stream worth less than an empty frame.
 import { describe, expect, it } from 'vitest'
-import { DT, step } from './engine'
+import { DT, STILL, step } from './engine'
 import { JUDGE_UP_SEC, WINDOW_SEC, makeReport } from './report'
 import type { DeadwatchReport } from './report'
 import { deadwatchHands, playDeadwatch } from '../sim/systems/deadwatch/play'
@@ -34,13 +34,13 @@ describe("Deadwatch's report after the keys come back", () => {
   // and waves the mouse in between, never firing, is judged on the waving, as it always was.
   it('still judges a hand that flicks away and back and never fires', () => {
     const h = deadwatchHands('practised', 3)
-    reportsOf(playDeadwatch(h, 40)) // a while of honest play, the gang out
+    reportsOf(playDeadwatch(h, 40)) // a while of honest play
     const read: string[] = []
     for (let i = 0; i < 10; i++) {
       reportsOf(playDeadwatch(h, 1, 'away'))
       for (h.acc += 3; h.acc >= DT - 1e-9; h.acc -= DT) {
         const m = h.match
-        step(m, { aim: { x: m.player.aim.x + (Math.round(m.t / DT) % 2 ? 9 : -9), y: m.player.aim.y }, fire: false, cover: false, reload: false })
+        step(m, { ...STILL, turn: { yaw: Math.round(m.t / DT) % 2 ? 0.02 : -0.02, pitch: 0 } })
         if (m.t < h.nextReportAt) continue
         h.prev = makeReport(m, h.prev, true)
         h.nextReportAt += 1
