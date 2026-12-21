@@ -194,11 +194,19 @@ function belied(s: GameState, said: WhySaid): boolean {
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking
 }
 
-/** One step of the line: the audience's reason (held up while a line is up), worded, then held. */
+/**
+ * One step of the line: the audience's reason (held up while a line is up), worded, then held. A line dropped for being
+ * untrue gives way at once to the reason that stands now, if that one is true: the needle does not fall with no line
+ * while it settles (verify-dip-w3o-r2: "Nobody talks while you type" went as the keys came back to Gacha Gamblor, and
+ * interest fell 2.3 a second for 1.5 s under an empty line).
+ */
 export function stepWhy(prev: Held | null, s: GameState): Held {
-  const was = prev?.said && belied(s, prev.said) ? null : prev
+  const dropped = !!prev?.said && belied(s, prev.said)
+  const was = dropped ? null : prev
   const w = interestWhy(s, !!was?.said)
-  return holdWhy(was, w ? whySaid(s, w) : null, s.clock.sec)
+  const said = w ? whySaid(s, w) : null
+  if (dropped && said && !belied(s, said)) return { said, key: keyOf(said), since: s.clock.sec, next: null }
+  return holdWhy(was, said, s.clock.sec)
 }
 
 /** The line to show now, held: null while there is nothing to say. */

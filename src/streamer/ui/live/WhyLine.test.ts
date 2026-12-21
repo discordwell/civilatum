@@ -318,4 +318,24 @@ describe('the line under the needle after a prompt', () => {
       expect(typing, `${(i * TICK_SEC).toFixed(1)} s back`).not.toContain(h.said?.words)
     }
   })
+
+  // verify-dip-w3o-r2: the typing line went as the keys came back, and the needle fell 2.3 a second for 1.5 s under an
+  // empty line while the next reason settled.
+  it('puts the reason that stands in its place at once, so the needle never falls under an empty line', () => {
+    const s = typingOverGacha()
+    let h = null as ReturnType<typeof holdWhy> | null
+    for (let i = 0; i < 250; i++) {
+      const q = s.agents.terminals[0]!.prompt
+      act(s, q.at >= q.text.length ? { type: 'agents/send', term: 1 } : { type: 'agents/mash', term: 1, keys: 1 })
+      playSec(s, TICK_SEC)
+      h = stepWhy(h, s)
+    }
+    act(s, { type: 'desk/show', pane: 'gacha' })
+    for (let i = 0; i < 30; i++) {
+      playSec(s, TICK_SEC, spin)
+      h = stepWhy(h, s)
+      const w = interestWhy(s, false)
+      if (w) expect(h.said, `${(i * TICK_SEC).toFixed(1)} s back: ${w.kind}`).not.toBeNull()
+    }
+  })
 })
