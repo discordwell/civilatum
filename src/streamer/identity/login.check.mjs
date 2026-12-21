@@ -141,12 +141,25 @@ try {
   check(await loginShows(), 'Log out in the bench\'s menu brings the login back')
   check((await phase()) === 'bench' && (await page.evaluate(() => window.streamer.getState().clock.day)) === 2,
     'and the run waits behind it as it was')
-  // By mouse: a click in the field, a name, a click on Log In.
+  // By mouse: a click in the field, a name, a click on Log In. This time a server answers, two seconds late, with a
+  // list the browser must check again: the game goes on at once on its own nicknames and takes the checked ones after.
+  await page.route('**/api/nicknames', async (route) => {
+    await new Promise((ok) => setTimeout(ok, 2000))
+    await route.fulfill({ json: { nicknames: ['Poki', 'poki', 'Pokimane', '<b>x</b>', 'see evil.com', 'Pokii'] } })
+  })
   await page.locator('#lg-channel').click()
   await page.keyboard.type('Pokimane')
+  const t0 = Date.now()
   await page.locator('.lg-submit').click()
   await page.waitForFunction(() => !document.querySelector('[data-login]'), null, { timeout: 5000 })
+  check(Date.now() - t0 < 1000, 'the run does not wait for the server', Date.now() - t0)
   check((await channel()).name === 'Pokimane', 'the mouse logs in too', await channel())
+  check((await channel()).from === 'local', 'it plays on its own nicknames until the answer comes', await channel())
+  await page.waitForFunction(() => window.streamer.channel.get().from === 'server', null, { timeout: 6000 })
+    .catch(() => {})
+  const got = await channel()
+  check(got.from === 'server' && got.nicks.join() === 'Poki,Pokii', "then takes the server's, checked again", got)
+  await page.unroute('**/api/nicknames')
   await page.locator('.sm-runmenu-toggle').click()
   await page.getByRole('button', { name: 'Log out of Pokimane' }).click()
   await page.waitForSelector('[data-login]', { timeout: 5000 })
