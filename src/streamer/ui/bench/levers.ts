@@ -30,6 +30,7 @@ import { keyCap } from '../KeyCap'
 import { agentsRate, capped, jobsTheCapRuns, measure, paceRatio, pointsPerSec, setupOf, streamShare, typingOf } from './hands'
 import type { Setup } from './hands'
 import { dayAt, forecast, wordOf } from './pace'
+import { GAUGE_PLACES } from './view'
 import type { PaceWord } from './pace'
 
 export { setupOf }
@@ -445,7 +446,7 @@ export interface Advice {
    * The forecast with the changes made on this bench, when they changed it, and the gauge that made it later. `stopped`:
    * today's strap has no Builder, so it builds nothing at all.
    */
-  today: { day: number | null; word: PaceWord | null; later: LaterBy | null; stopped: boolean } | null
+  today: { day: number | null; word: PaceWord | null; later: LaterBy | null; sooner: LaterBy | null; stopped: boolean } | null
   /**
    * The lever, or set of levers, the money carries that brings the publish day soonest for one pair of hands and leaves
    * the stream as it is: the bench's advice.
@@ -527,7 +528,8 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
   const changed = Math.abs(ratio - 1) > 1e-3
   const todayDay = changed ? dayAt(s, f.perDay * ratio) : null
   const later = changed && todayDay !== null && f.day !== null && todayDay > f.day ? laterBy(now, from) : null
-  const today = changed ? { day: todayDay, word: wordOf(todayDay), later, stopped: !runnable(now.h) } : null
+  const soonerBy = changed && todayDay !== null && f.day !== null && todayDay < f.day ? unseen(now, from) : null
+  const today = changed ? { day: todayDay, word: wordOf(todayDay), later, sooner: soonerBy, stopped: !runnable(now.h) } : null
   const at = today ?? f
   const none = { today, lever: null, wanting: null, costly: null, maxed: false, needs: null }
   if (at.day === null) return none
@@ -609,6 +611,31 @@ function laterBy(now: Setup, from: Setup): LaterBy | null {
 }
 
 /**
+ * The gauge that made today's desk faster, when only the harness changed and no gauge, as printed, reads better than
+ * the opening desk's: the change is under what the gauges print, and it still crossed a whole day
+ * (verify-bench-w3o-r3: every gauge read the same or worse and the day came one sooner). Null when a printed gauge
+ * shows it, or when a terminal, Fast, the worker cap or the price changed too (each shows where it is set).
+ */
+function unseen(now: Setup, from: Setup): LaterBy | null {
+  if (now.terms !== from.terms || now.fast !== from.fast || now.cap !== from.cap || now.price !== from.price) return null
+  const [a, b] = [measure(now), measure(from)]
+  const P = GAUGE_PLACES
+  const r = (x: number, places: number): number => +x.toFixed(places)
+  const seen =
+    r(a.perSec, P.speed) > r(b.perSec, P.speed) ||
+    r(a.costPerPoint, P.cost) < r(b.costPerPoint, P.cost) ||
+    r(a.handsPer1000, P.hands) < r(b.handsPer1000, P.hands)
+  if (seen) return null
+  const better: [LaterBy, number][] = [
+    ['speed', a.perSec / Math.max(b.perSec, 1e-9)],
+    ['hands', b.handsPer1000 / Math.max(a.handsPer1000, 1e-9)],
+    ['cost', capped(now) ? b.costPerPoint / Math.max(a.costPerPoint, 1e-9) : 1],
+  ]
+  const best = better.sort((x, y) => y[1] - x[1])[0]!
+  return best[1] > 1 ? best[0] : null
+}
+
+/**
  * The build's share a stream day that publishes one day sooner than `day`, against the share the run makes now (`perDay`
  * agents' points a day): what the day needs. Null when no pace gets there (the stamps alone take the days left).
  */
@@ -659,10 +686,16 @@ export function needsLine(n: Needs): string {
  * "With today's changes: about day 16.", and when later, the gauge that made it so. With no day: a strap with no Builder
  * (verify-bench-w3o-r1: a run 475 points in, its harness emptied, heard "still nothing built"), or nothing built yet.
  */
-export function todayLine(t: { day: number | null; later?: LaterBy | null; stopped?: boolean }): string {
+export function todayLine(t: {
+  day: number | null
+  later?: LaterBy | null
+  sooner?: LaterBy | null
+  stopped?: boolean
+}): string {
   if (t.day === null) return t.stopped ? LEVER_TEXT.todayStopped : LEVER_TEXT.todayNone
   const line = fill(LEVER_TEXT.today, { day: fmtInt(t.day) })
-  return t.later ? `${line} ${LEVER_TEXT.later[t.later]}` : line
+  if (t.later) return `${line} ${LEVER_TEXT.later[t.later]}`
+  return t.sooner ? `${line} ${LEVER_TEXT.soonerBy[t.sooner]}` : line
 }
 
 // ---------- a layout the money cannot run ----------

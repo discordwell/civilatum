@@ -26,6 +26,24 @@ export interface Sleeve {
   note: string | null
 }
 
+/**
+ * The four gauges as the bench prints them (Panels Gauges), and the decimals each keeps. Speed keeps two
+ * (verify-bench-w3o-r3: at one decimal a Planner, Judge and Builder read "1.0 pts/s" as before, every other gauge the
+ * same or worse, while the day came one sooner on 0.994 -> 1.012 pts/s).
+ */
+export const GAUGE_PLACES = { speed: 2, cost: 2, bugs: 1, hands: 0 } as const
+export function gaugeText(
+  g: Pick<Gauges, 'perSec' | 'costPerPoint' | 'bugsPer1000' | 'handsPer1000'>,
+): Record<keyof typeof GAUGE_PLACES, string> {
+  const P = GAUGE_PLACES
+  return {
+    speed: `${g.perSec.toFixed(P.speed)} pts/s`,
+    cost: `$${g.costPerPoint.toFixed(P.cost)} a point`,
+    bugs: `${g.bugsPer1000.toFixed(P.bugs)} per 1k pts`,
+    hands: `${g.handsPer1000.toFixed(P.hands)} s per 1k pts`,
+  }
+}
+
 /** compile() makes one stage per card that is neither empty nor a Swarm, in order: the k-th such sleeve is stage k. */
 export function sleeves(h: Harness): Sleeve[] {
   const stages = compile(h)

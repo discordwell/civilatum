@@ -491,6 +491,13 @@ export const LEVER_TEXT = {
     // fix-bench-w3o-r2: under the worker cap a costlier point is fewer points a second, and the line named no gauge.
     cost: 'Later: each point takes more agent time, and the worker cap holds the agents (Cost).',
   },
+  // verify-bench-w3o-r3: every gauge as printed read the same or worse and the day came one sooner. Said only then: the
+  // change is under what the gauges print.
+  soonerBy: {
+    speed: 'Sooner: each job builds a little faster (Speed).',
+    hands: 'Sooner: a little less typing for the same points (Hands).',
+    cost: 'Sooner: each point takes a little less agent time, and the worker cap holds the agents (Cost).',
+  },
 } as const
 
 /**

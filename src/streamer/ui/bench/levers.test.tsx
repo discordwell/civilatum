@@ -29,8 +29,8 @@ import {
   typingLine,
   wantingLine,
 } from './levers'
-import { forecast } from './pace'
-import { PacePanel } from './Panels'
+import { dayAt, forecast } from './pace'
+import { Gauges, PacePanel, useGauges } from './Panels'
 import { fmtMoney } from '../format'
 import { LEVER_TEXT } from '../../content/screens'
 import { jobTime } from './view'
@@ -559,6 +559,52 @@ describe('one model behind every number on the bench', () => {
           }
         expect(pairs).toBeGreaterThan(100)
       }
+  })
+
+  // verify-bench-w3o-r3: on person seed 4885's day-6 bench, Planner, Builder, Tester made Planner, Judge, Builder read
+  // "1.0 pts/s" both ways (0.994 -> 1.012), Cost and Bugs worse and Hands the same, and the day came one sooner. Here the
+  // same change on a bench whose forecast sits where 1.3% more pace crosses a day: the gauges or the line must say why.
+  it('a day sooner shows in a printed gauge, or the line names the gauge', () => {
+    const bench = (made: number): GameState => {
+      const s = careful(7, 4_000, made, 200_000, 60_000)
+      s.agents.cards.push('planner', 'tester', 'judge')
+      s.agents.strap = 'climbing'
+      s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'builder', 'tester'] }
+      return s
+    }
+    const changed = (s: GameState): GameState => {
+      const x = structuredClone(s)
+      x.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'judge', 'builder'] }
+      return x
+    }
+    const shown = (s: GameState): { speed: number; cost: number; hands: number } => {
+      const h = s.agents.harnesses[0]!
+      function Shown() {
+        return <Gauges s={s} h={h} m={useGauges(s, h)} />
+      }
+      const html = text(renderToStaticMarkup(<Shown />))
+      return {
+        speed: Number(/Speed ([\d.]+) pts\/s/.exec(html)![1]),
+        cost: Number(/Cost \$([\d.]+) a point/.exec(html)![1]),
+        hands: Number(/Hands ([\d.]+) s per 1k pts/.exec(html)![1]),
+      }
+    }
+    // The bench whose forecast is one day later than the changed desk's: yesterday's points, stepped up to the edge.
+    let made = 700
+    for (; made < 3_000; made += 2) {
+      const s = bench(made)
+      const f = forecast(s)!
+      if (dayAt(s, f.perDay * paceRatio(setupOf(changed(s)), setupOf(s)))! < f.day!) break
+    }
+    const s = bench(made)
+    const from = setupOf(s)
+    const x = changed(s)
+    const today = advice(x, from)!.today!
+    expect(today.day, `made ${made}`).toBe(forecast(s)!.day! - 1)
+    const [was, now] = [shown(s), shown(x)]
+    const seen = now.speed > was.speed || now.cost < was.cost || now.hands < was.hands
+    const said = /Sooner: .*\((Speed|Cost|Hands)\)/.test(text(renderToStaticMarkup(<PacePanel s={x} from={from} />)))
+    expect(seen || said, JSON.stringify({ was, now, line: todayLine(today) })).toBe(true)
   })
 
   it('the Planner on three terminals: if the forecast comes later, the Hands gauge is said to be why', () => {

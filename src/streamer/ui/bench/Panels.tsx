@@ -40,6 +40,7 @@ import {
   BENCH_SWITCH_KEYS,
   CARD_ORDER,
   cardStatus,
+  gaugeText,
   goals,
   jobTime,
   layoutNow,
@@ -344,19 +345,20 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
         <p>No Builder on this strap: it cannot run.</p>
       </div>
     )
+  const shown = gaugeText(g)
   const meters: Meter[] = [
-    { label: 'Speed', value: `${g.perSec.toFixed(1)} pts/s`, of: g.perSec / raw.perSec, better: 'more' },
+    { label: 'Speed', value: shown.speed, of: g.perSec / raw.perSec, better: 'more' },
     {
       label: 'Cost',
-      value: `$${g.costPerPoint.toFixed(2)} a point`,
+      value: shown.cost,
       of: g.costPerPoint / raw.costPerPoint,
       better: 'less',
       tag: boostTag(s),
     },
-    { label: 'Bugs', value: `${g.bugsPer1000.toFixed(1)} per 1k pts`, of: g.bugsPer1000 / raw.bugsPer1000, better: 'less' },
+    { label: 'Bugs', value: shown.bugs, of: g.bugsPer1000 / raw.bugsPer1000, better: 'less' },
     {
       label: 'Hands',
-      value: `${Math.round(g.handsPer1000)} s per 1k pts`,
+      value: shown.hands,
       of: g.handsPer1000 / Math.max(raw.handsPer1000, 1e-9),
       better: 'less',
     },
