@@ -153,6 +153,18 @@ describe('how a line calls the channel', () => {
     for (const k of keys.slice(0, 400)) expect(calledBy(x, k, false)).toBe('xQc')
     expect(calledBy(c, undefined, false)).toBe(c.name)
   })
+
+  // verify-name-w3r-r1: 'xqc' or 'XQC' typed in took nicknames on a quarter of the lines ('xqccc', 'big XQC'), which
+  // read as typos for the real channel's name.
+  it('takes xQc typed in any case for the real channel', () => {
+    for (const name of ['xqc', 'XQC', 'Xqc']) {
+      const x = localChannel(name)
+      for (const k of keys.slice(0, 400)) {
+        expect(calledBy(x, k, false)).toBe(name)
+        expect(fillChannel('@{ch} hi {Ch}', x, k)).toBe(`@xqc hi ${name}`)
+      }
+    }
+  })
 })
 
 /** Every string the content modules export, keys included. */
