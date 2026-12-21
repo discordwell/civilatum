@@ -526,7 +526,7 @@ export function afford(l: Lever, income: number, naming: Naming = NAMING): numbe
  * 4201-4208 and 5301-5308, notes/lever-to-publishing.md) a lever that adds typing brought the person's publishing day
  * sooner on nearly every bench and never cost it a dead stream, while wave 3o's `keeps` named nothing on the first
  * night and day 2, where a second terminal alone brought the day 10 to 11 days sooner. The income lost on the way is
- * said in the line, not a veto (build-lever-w3q's brief).
+ * said in the line, not a veto, unless the run goes broke for it (build-lever-w3q's brief; afford).
  */
 export type Naming = 'keeps' | 'any' | 'paid'
 export const NAMING: Naming = 'any'

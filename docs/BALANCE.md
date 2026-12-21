@@ -1547,8 +1547,12 @@ build banked 1.89×: `.drafts/streamer/notes/fix-teach-w3g-r2/terms-why.ts`). Th
 pair of hands that also talks, spins and answers chat (the scripted person) a second terminal made about 1.7× the
 points on day 2 and a third and fourth far less, and every extra second typed cost the stream income (2026-12-21,
 `build-bench-w3o`). So the terminals line says the bench model's figure for one pair of hands (`ui/bench/hands.ts`:
-about 1.6× for a second terminal on a new run's Builder + Builder) and the prompts it adds, and the bench names no lever
-that adds typing.
+about 1.6× for a second terminal on a new run's Builder + Builder) and the prompts it adds. Measured to publishing,
+though, the typing is a cost and not a loss (2026-12-21, `build-lever-w3q`, `scripts/balance/lever-publish.ts`, the
+table in `.drafts/streamer/notes/lever-to-publishing.md`): taken on the person's day-2 bench and kept, a second terminal
+brought its publishing day about 10 to 11 days sooner, a third 13 to 14, Fast 6 to 7, with no dead stream, while a
+stream day's income fell from about $210,000 on one terminal to $64,000 to $145,000. So the bench names a lever that
+adds typing when it is the soonest the money carries, and says what it costs.
 
 ### Where the numbers came from
 
