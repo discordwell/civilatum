@@ -424,8 +424,9 @@ function tripPaused(s: GameState, src: 'gacha' | 'overlock'): boolean {
  * keys came back AUDIENCE.resumeGraceSec ago at most and it reads anything but autopilot (a report a second, which may
  * still say "unfocused", and a hand that takes a moment to find the match: it may say nothing was pressed). Gacha
  * Gamblor: balls dropped by hand since, the last within GACHA.handSec, and the machine busier than one ball makes it
- * (AUDIENCE.resumeRate): the hands spin it again, not once on their way past. A game the hands come back to and do not
- * play is as it always was: idle, or on autopilot judged on the seconds the keys were on it.
+ * (AUDIENCE.resumeRate): the hands spin it again, not once on their way past; in the grace one ball is enough, since
+ * the second cannot have come yet. A game the hands come back to and do not play is as it always was: idle, or on
+ * autopilot judged on the seconds the keys were on it.
  * Regression (verify-dip-w3o-r2): the hold was resumeSec whatever the trip, so a second of chat between 8 s of a ball a
  * second and 8 s of a ball every 2 s showed the full rate's worth through the slow 8 s: mean interest 41.30 -> 45.38
  * over 120 s (seeds 4709-4716), where the same play with no flick was the same before and after.
@@ -438,7 +439,8 @@ function resumed(s: GameState, src: 'gacha' | 'overlock'): boolean {
   const o = i.overlock
   if (src === 'overlock') return !o.autopilot && (s.clock.sec - at <= T.resumeGraceSec || (!o.idle && !o.away))
   const hand = s.gacha.handAt
-  return hand !== null && hand >= at && s.clock.sec - hand <= GACHA.handSec && i.gacha.rate >= T.resumeRate
+  const busy = i.gacha.rate >= T.resumeRate || s.clock.sec - at <= T.resumeGraceSec
+  return hand !== null && hand >= at && s.clock.sec - hand <= GACHA.handSec && busy
 }
 
 /**

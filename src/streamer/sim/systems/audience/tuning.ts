@@ -120,7 +120,10 @@ export const AUDIENCE = {
    * The first seconds back from such a trip Overlock stays paused whether or not its report reads play yet (index.ts
    * resumed): it reports once a second, and a hand takes a moment to find the match. Past them a match the hands do not
    * play is idle, as it always was. Regression (build-dip-w3o, seed 3905): the practised hand came back to a match with
-   * nobody in sight and waited, its first report read idle, and interest fell 31.8 -> 27.8 in a second.
+   * nobody in sight and waited, its first report read idle, and interest fell 31.8 -> 27.8 in a second. Gacha Gamblor's
+   * first ball back is enough for as long, before a second can follow (resumeRate). Regression (fix-dip-w3o-r2): after
+   * a 12 s prompt one ball read 0.24 to 0.27, under resumeRate, so for the second before the next ball the machine was
+   * worth 0.40 to 0.45 against the 0.87 it was worth paused (verify seed 4730, day 3).
    */
   resumeGraceSec: 2,
   /**

@@ -182,10 +182,9 @@ describe('the hands come back from a trip that paused the game', () => {
     expect(seeds).toHaveLength(8)
     for (const seed of seeds) {
       const r = run(seed, c.game, c.hand, c.player, 'prompt', A_PERSON)
-      // Paused for the hold's seconds back, Gacha Gamblor from its second ball (AUDIENCE.resumeRate), and never worth
-      // less than it was paused while they last.
-      expect(r.held, `seed ${seed}`).toBeGreaterThanOrEqual(AUDIENCE.resumeSec - 1.5)
-      const back = r.back.slice(Math.round((c.game === 'gacha' ? 1.5 : 0) / TICK_SEC), Math.round(AUDIENCE.resumeSec / TICK_SEC))
+      // Paused for the hold's seconds back, and never worth less than it was paused while they last.
+      expect(r.held, `seed ${seed}`).toBeGreaterThanOrEqual(AUDIENCE.resumeSec - 0.2)
+      const back = r.back.slice(0, Math.round(AUDIENCE.resumeSec / TICK_SEC))
       expect(Math.min(...back), `seed ${seed}`).toBeGreaterThanOrEqual(r.away - 1e-9)
     }
   })
@@ -195,9 +194,9 @@ describe('the hands come back from a trip that paused the game', () => {
   it.each(CASES.filter((c) => c.player === 'keys'))('$name: playing it again is never worth less than it was paused', (c) => {
     for (const seed of standing(8, c.game, c.hand, c.player)) {
       const r = run(seed, c.game, c.hand, c.player, 'prompt')
-      // Over the 8 s Overlock's window and Gacha Gamblor's rate take to forget the trip; for the machine from its second
-      // ball (a ball a second), since one ball alone is no return to it (AUDIENCE.resumeRate).
-      const back = r.back.slice(Math.round((c.game === 'gacha' ? 1.5 : 0) / TICK_SEC), Math.round(8 / TICK_SEC))
+      // Over the 8 s Overlock's window and Gacha Gamblor's rate take to forget the trip, from the first tick back: one
+      // ball is a return to the machine until a second can follow (AUDIENCE.resumeGraceSec).
+      const back = r.back.slice(0, Math.round(8 / TICK_SEC))
       expect(back.length, `seed ${seed}`).toBeGreaterThan(60)
       expect(Math.min(...back), `seed ${seed}`).toBeGreaterThanOrEqual(r.away - 1e-9)
     }
