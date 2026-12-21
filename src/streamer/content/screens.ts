@@ -453,17 +453,25 @@ export const LEVER_TEXT = {
   // day 2).
   sooner: 'To publish sooner:',
   wanting: 'To publish sooner, once you can pay for it:',
-  // Levers bring it sooner and each adds typing: none is named (play3-season: the first lever each morning, a terminal
-  // or Fast, made a keys stream worse each time; verify-bench-w3o-r1: the Swarm offered beside its cost on day 2 made
-  // the person more points and less income on 16 of 16 benches). Each control says what it does under it.
-  costly: 'Each lever that brings it sooner adds prompts to type while chat waits.',
+  // Levers bring the day sooner and each adds typing: none is the advice or has a button (play3-season: the first lever
+  // each morning, a terminal or Fast, made a keys stream worse each time; verify-bench-w3o-r1: the Swarm offered beside
+  // its cost on day 2 made the person more points and less income on 16 of 16 benches). Each control says what it does
+  // under it.
+  // verify-bench-w3o-r2: "Each lever that brings it sooner ..." said "lever", explained nowhere, and a broke new player's
+  // first night heard nothing of money: the line names them, and when the money cannot carry one, that chat pays.
+  costly: '{kinds} would bring the day sooner, but {each} prompts to type while chat waits.',
+  costlyUnpaid: '{kinds} would bring the day sooner once chat pays for {them}, but {each} prompts to type while chat waits.',
+  costlyEach: 'each adds',
+  costlyIt: 'it adds',
+  kinds: { fast: 'Fast', fill: 'the {spell} recipe', ring: 'the Conductor on the ring' },
   short: 'It needs {need} in hand so the money lasts the day: {missing} short. Chat earns it: the last stream earned {earned}.',
   // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
   regular: 'Fast is on: in Regular a point costs {point}×, so the same money builds more.',
   // play3-holes: "Keep a prompt in every terminal" beside two terminals held two days on one Allow card. Not said while
   // the worker cap holds the desk, which the bench names no lever for (verify-bench-w3o-r1: it read as untrue beside the
   // terminals line saying the cap holds them).
-  maxed: 'No lever left brings it sooner.',
+  // verify-bench-w3o-r2: "No lever left" beside a Conductor on sale. Each of these is weighed, alone and together.
+  maxed: 'No terminal, Fast, strap, Swarm or Conductor left brings it sooner.',
   // As a multiple of the pace, not two shares of the build (verify-bench-w3o-r1: "Day 36 needs about 3% ...; this pace
   // makes 2%" for 2.7555% against 2.7532%, and the pace counts agents' work where "Yesterday: 0% to 4%" beside it counts
   // build points: a new project's boost and a guest's visit make the two differ).

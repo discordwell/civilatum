@@ -18,7 +18,18 @@ import { amountOf, dayReceipt } from '../receipt'
 import { act, getState, refusedSave } from '../store'
 import type { Refused } from '../store'
 import { Card } from './Card'
-import { advice, capLine, idleGachaLines, leverLine, needsLine, setupOf, termsLine, todayLine, wantingLine } from './levers'
+import {
+  advice,
+  capLine,
+  costlyLine,
+  idleGachaLines,
+  leverLine,
+  needsLine,
+  setupOf,
+  termsLine,
+  todayLine,
+  wantingLine,
+} from './levers'
 import type { Lever, Setup } from './levers'
 import { forecast, paceDayLine, paceWordText, scaleLine } from './pace'
 import { benchNotes } from './notes'
@@ -142,10 +153,10 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
         <p
           className="bn-pace-short"
           data-maxed={tip.maxed || undefined}
-          data-costly={tip.costly || undefined}
+          data-costly={tip.costly ? true : undefined}
           data-needs={tip.needs ? '' : undefined}
         >
-          {[tip.maxed ? LEVER_TEXT.maxed : '', tip.costly ? LEVER_TEXT.costly : '', tip.needs ? needsLine(tip.needs) : '']
+          {[tip.maxed ? LEVER_TEXT.maxed : '', tip.costly ? costlyLine(tip.costly) : '', tip.needs ? needsLine(tip.needs) : '']
             .filter(Boolean)
             .join(' ')}
         </p>

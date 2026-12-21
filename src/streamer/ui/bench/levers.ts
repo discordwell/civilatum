@@ -414,10 +414,11 @@ export interface Advice {
   /** Late, and no lever that keeps the stream is affordable: the one of them that needs the least, and what it lacks. */
   wanting: Wanting | null
   /**
-   * Levers bring the day sooner, and every one of them adds prompts to type while chat waits: none is named (each
-   * control says what it does at the control).
+   * No lever named, and levers that bring the day sooner by adding prompts to type while chat waits: never advice, and
+   * the line says which they are and what they cost the stream (costlyLine). `paid`: the money in hand and a day's
+   * income carry one of them.
    */
-  costly: boolean
+  costly: { kinds: string[]; paid: boolean } | null
   /** No lever left on the desk brings it sooner at all. */
   maxed: boolean
   /** No lever named: what a day one day sooner takes, against what the run makes. */
@@ -459,11 +460,11 @@ export const needOf = (l: Lever, income: number): number =>
  * play3-season's whole run on keys took the bench's first lever each morning, a terminal or Fast, and each made the
  * stream worse; the scripted person, each lever taken alone on the benches of days 2, 4 and 6, gained points and income
  * only from what makes each prompt do more (the Swarm, the Chest Rig), and points for income from a terminal or Fast
- * (fix-person-w3m-r2 item 4). So a lever that costs the stream is never named, under any heading: offered beside its
- * cost as "Sooner, at a cost to the stream", the Swarm on day 2 made the person more points and less income on 16 of 16
- * benches (verify-bench-w3o-r1, seeds 4601-4608). Under Late, the lever that keeps the stream and needs the least money,
- * with what it lacks; with no lever named, that every lever adds typing (when one would bring it sooner) and what one
- * day sooner needs.
+ * (fix-person-w3m-r2 item 4). So a lever that costs the stream is never the advice and has no button: offered beside
+ * its cost as "Sooner, at a cost to the stream", the Swarm on day 2 made the person more points and less income on 16 of
+ * 16 benches (verify-bench-w3o-r1, seeds 4601-4608). Under Late, the lever that keeps the stream and needs the least
+ * money, with what it lacks; with no lever named, the ones that would bring it sooner by adding typing, by name with
+ * that cost (costlyLine), and what one day sooner needs.
  */
 export function advice(s: GameState, from: Setup): Advice | null {
   const f = forecast(s)
@@ -476,7 +477,7 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const later = changed && todayDay !== null && f.day !== null && todayDay > f.day ? laterBy(now, from) : null
   const today = changed ? { day: todayDay, word: wordOf(todayDay), later, stopped: !runnable(now.h) } : null
   const at = today ?? f
-  const none = { today, lever: null, wanting: null, costly: false, maxed: false, needs: null }
+  const none = { today, lever: null, wanting: null, costly: null, maxed: false, needs: null }
   if (at.day === null) return none
   const m = s.money.yesterday
   const income = m ? Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha : 0
@@ -487,7 +488,10 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const lever = keeps.filter(affordable).sort((x, y) => x.day! - y.day! || x.price - y.price)[0] ?? null
   if (lever) return { ...none, lever }
   const needs = needsOf(s, at.day, f.perDay * ratio)
-  const costly = sooner.length > 0 && keeps.length === 0
+  // With no lever named, the ones that would bring it sooner at a cost to the stream, by name and with that cost, and
+  // never as advice (verify-bench-w3o-r2: an On time bench with only such a lever in reach named nothing at all).
+  const dear = sooner.filter((l) => l.stream > 0)
+  const costly = dear.length > 0 ? { kinds: kindsOf(s, dear), paid: dear.some(affordable) } : null
   // The one to save for: of those that keep the stream, the one that needs the least money. Never one that costs the
   // stream (verify-bench-w3o-r1: "once you can pay for it: Turn on Fast ... costs the stream" on keys 4622's day 4).
   const least = [...keeps].sort((x, y) => needOf(x, income) - needOf(y, income) || x.day! - y.day!)[0]
@@ -499,6 +503,38 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const regular = now.fast ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
   const wanting = { lever: least, need: needOf(least, income), have, earned: m ? earnedOf(m) : 0, regular }
   return { ...none, wanting }
+}
+
+/**
+ * What the levers are, by name, for the line that says they add typing: each that brings the day sooner on its own, in
+ * the order the bench weighs them ("a third terminal", "Fast", "the Swarm"); with none on its own, the parts of the
+ * sets that do (play3-season and verify-bench-w3o-r2: "Each lever that brings it sooner ..." said "lever", a word the
+ * bench explains nowhere).
+ */
+function kindsOf(s: GameState, sooner: readonly Lever[]): string[] {
+  const L = LEVER_TEXT.levers
+  const alone = sooner.filter((l) => l.ids.length === 1)
+  const ids = [...new Set((alone.length > 0 ? alone : sooner).flatMap((l) => l.ids))]
+  const chip = chipOf(s)
+  const spell = chip === null ? '' : s.agents.harnesses[chip - 1]!.spell
+  const terms = s.agents.terminals.length
+  return ids.map((id) =>
+    id === 'terminal'
+      ? fill(L.terminal, { nth: ORDINAL[terms] ?? 'another' }).replace(/^open /, '')
+      : id === 'fast'
+        ? LEVER_TEXT.kinds.fast
+        : id === 'fill' || id === 'ring'
+          ? fill(LEVER_TEXT.kinds[id], { spell })
+          : L.names[id],
+  )
+}
+
+/** "A third terminal, Fast or the Swarm would bring the day sooner, but each adds prompts to type while chat waits." */
+export function costlyLine(c: { kinds: string[]; paid: boolean }): string {
+  const k = c.kinds
+  const kinds = k.length < 2 ? k.join('') : `${k.slice(0, -1).join(', ')} or ${k[k.length - 1]}`
+  const each = k.length < 2 ? LEVER_TEXT.costlyIt : LEVER_TEXT.costlyEach
+  return fill(c.paid ? LEVER_TEXT.costly : LEVER_TEXT.costlyUnpaid, { kinds: upper(kinds), each, them: k.length < 2 ? 'it' : 'them' })
 }
 
 /** Which gauge made today's desk slower than the opening one: Speed, or Hands (more prompts for the same points). */

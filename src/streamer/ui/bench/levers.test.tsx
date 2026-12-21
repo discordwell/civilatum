@@ -16,6 +16,7 @@ import { capped, jobsTheCapRuns, paceRatio } from './hands'
 import {
   advice,
   cardLine,
+  costlyLine,
   deskRate,
   leverLine,
   levers,
@@ -31,7 +32,10 @@ import {
 import { forecast } from './pace'
 import { PacePanel } from './Panels'
 import { fmtMoney } from '../format'
+import { LEVER_TEXT } from '../../content/screens'
 import { jobTime } from './view'
+
+const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
 /**
  * A careful player's bench (play-w3f): day `day`, one terminal in Regular, `made` points yesterday at `points` (no
@@ -243,9 +247,17 @@ describe('the lever to pull', () => {
       expect(all.length).toBeGreaterThan(0)
       expect(all.every((l) => l.stream > 0)).toBe(true)
       const tip = advice(s, setupOf(s))!
-      expect(tip).toMatchObject({ lever: null, wanting: null, costly: true, maxed: false })
+      expect(tip).toMatchObject({ lever: null, wanting: null, maxed: false })
+      // verify-bench-w3o-r2: "Each lever that brings it sooner ..." named no lever and said "lever", a word explained
+      // nowhere; a broke player heard nothing of money. It names them, and with no money for one, that chat pays.
+      expect(tip.costly).toEqual({ kinds: ['a second terminal', 'Fast', 'the Swarm'], paid: balance > 0 })
       const panel = renderToStaticMarkup(<PacePanel s={s} />)
-      expect(panel).toContain('Each lever that brings it sooner adds prompts to type while chat waits.')
+      expect(panel).toContain(
+        balance > 0
+          ? 'A second terminal, Fast or the Swarm would bring the day sooner, but each adds prompts to type while chat waits.'
+          : 'A second terminal, Fast or the Swarm would bring the day sooner once chat pays for them, but each adds prompts to type while chat waits.',
+      )
+      expect(panel).not.toContain('lever')
       expect(panel).toMatch(/Day \d+ needs/)
       expect(panel).not.toContain('data-lever')
       expect(panel).not.toContain('To publish sooner')
@@ -306,7 +318,7 @@ describe('the lever to pull', () => {
     expect(c.day!).toBeLessThan(forecast(s)!.day!)
     const tip = advice(s, setupOf(s))!
     expect(tip.lever!.ids).toContain('conductor')
-    expect(tip.costly).toBe(false)
+    expect(tip.costly).toBeNull()
     expect(tip.maxed).toBe(false)
     expect(renderToStaticMarkup(<PacePanel s={s} />)).not.toContain('adds prompts to type')
     expect(leverLine(c)).toMatch(/^Buy the Conductor, then put it on harness 1's head ring: about day \d+, \d+ days? sooner, \$20,000 in the shop/)
@@ -331,7 +343,26 @@ describe('the lever to pull', () => {
     const want = advice(short, setupOf(short))!
     expect(want.lever).toBeNull()
     expect(want.wanting?.lever.ids).toContain('conductor')
-    expect(want.costly).toBe(false)
+    expect(want.costly).toBeNull()
+  })
+
+  // verify-bench-w3o-r2 (person 4701 day 4, On time, $17,207): the only lever the money carried was a terminal, which
+  // adds typing; the Swarm, which keeps the stream, needed more. The panel said only what a day sooner needs. It names
+  // the terminal with what it costs the stream, as no advice and with no button.
+  it('names, without advising it, a lever in reach that costs the stream when none that keeps it is', () => {
+    const s = careful(7, 6000, 1300, 9_000, 60_000)
+    s.agents.cards.push('planner', 'tester')
+    s.agents.strap = 'climbing'
+    s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'builder', 'tester'] }
+    act(s, { type: 'agents/open' }, { type: 'agents/open' })
+    expect(forecast(s)!.word).toBe('onTime')
+    const tip = advice(s, setupOf(s))!
+    expect(tip.lever).toBeNull()
+    expect(tip.costly).toMatchObject({ paid: true })
+    const panel = text(renderToStaticMarkup(<PacePanel s={s} />))
+    expect(panel).toContain(costlyLine(tip.costly!))
+    expect(costlyLine(tip.costly!)).toMatch(/^(A fourth terminal|Fast).* would bring the day sooner, but (it|each) adds prompts to type while chat waits\.$/)
+    expect(panel).not.toContain('data-lever')
   })
 
   // play3-holes: two terminals held on one Allow card for two days heard "No lever left brings it sooner. Keep a prompt
@@ -354,12 +385,12 @@ describe('the lever to pull', () => {
       const held = capped(setupOf(s))
       expect(held, String(cap)).toBe(cap === null)
       const tip = advice(s, setupOf(s))!
-      expect(tip).toMatchObject({ lever: null, wanting: null, costly: false, maxed: !held })
+      expect(tip).toMatchObject({ lever: null, wanting: null, costly: null, maxed: !held })
       expect(tip.needs!.day).toBe(forecast(s)!.day! - 1)
       expect(tip.needs!.share).toBeGreaterThan(tip.needs!.pace)
       const panel = renderToStaticMarkup(<PacePanel s={s} />)
-      if (held) expect(panel).not.toContain('No lever left brings it sooner.')
-      else expect(panel).toContain('No lever left brings it sooner.')
+      if (held) expect(panel).not.toContain(LEVER_TEXT.maxed)
+      else expect(panel).toContain(LEVER_TEXT.maxed)
       expect(panel).toMatch(/Day \d+ needs (about \d+(\.\d)?× this pace|a little more than this pace)\./)
       expect(panel).not.toContain('Keep a prompt')
     }

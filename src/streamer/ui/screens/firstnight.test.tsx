@@ -14,6 +14,8 @@ import { ProjectMeter } from '../live/ProjectMeter'
 import { firstNight, nextBench } from './SummaryScreen'
 
 const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+// The line that names the levers that each add typing (LEVER_TEXT.costly, costlyUnpaid), whatever they are.
+const COSTLY = /[A-Z][^.]*? would bring the day sooner(, but| once chat pays for (them|it), but) (each|it) adds prompts to type while chat waits\./
 
 describe('day 1 and its pace', () => {
   it('live, the build meter says how far the next build is, never a forecast', () => {
@@ -46,7 +48,7 @@ describe('day 1 and its pace', () => {
     // The lever is the one the next bench's pace panel shows, or with none that keeps the stream, the same line it says.
     const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
     const lever = new RegExp(`(${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}) (.+?\\.)\\s`).exec(bench)
-    const said = lever ? `${lever[1]} ${lever[2]}` : LEVER_TEXT.costly
+    const said = lever ? `${lever[1]} ${lever[2]}` : COSTLY.exec(bench)![0]
     expect(bench).toContain(said)
     expect(night.line).toContain(said)
   })
@@ -72,14 +74,14 @@ describe('day 1 and its pace', () => {
           const night = firstNight(s)!.line
           const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
           for (const line of [night, bench]) {
-            expect(line, where).toMatch(new RegExp(`${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}|${LEVER_TEXT.costly}`))
+            expect(line, where).toMatch(new RegExp(`${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}|${COSTLY.source}`))
             expect(line, where).not.toMatch(/season|never|past/i)
           }
           if (bench.includes(LEVER_TEXT.wanting)) {
             said.wanting++
             expect(bench, where).toMatch(/It needs \$[\d,]+ in hand so the money lasts the day: \$[\d,]+ short\./)
             expect(bench, where).toMatch(/Chat earns it: the last stream earned \$[\d,]+\./)
-          } else if (bench.includes(LEVER_TEXT.costly)) {
+          } else if (COSTLY.test(bench)) {
             said.costly++
             expect(bench, where).toMatch(/Day \d+ needs/)
           } else said.sooner++
