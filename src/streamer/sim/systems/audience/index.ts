@@ -439,13 +439,14 @@ function resumed(s: GameState, src: 'gacha' | 'overlock'): boolean {
 
 /**
  * Each game's way back (GameBack). A trip that pauses the game arms its hold only when it took the hands from play the
- * game's own measure had seen for AUDIENCE.resumeSec in that stretch (notePlay): what it was worth played is then
- * fresh, and the hold bridges the measure's lag back to it. A trip that does not arm one
- * leaves what is left of the last (an ask, a few seconds back, then a prompt: the prompt's return gets the rest). The keys back on the game use the hold up; the keys elsewhere past a
- * trip's grace end the way back, and gone with no trip at all drop the hold too. Regression (verify-dip-w3o-r1): every trip re-armed a full hold, so a player who flicked to chat 2 s
- * in every 5 and never played kept a still Overlock at the worth of the play he had stopped: no stream died, where
- * before every one did (mean interest 4.85 -> 9.24 over 120 s, seeds 4601-4608); a Gacha Gamblor spun at half the
- * rate gained 2.85 by flicking to chat, where the flick gained nothing before.
+ * game's own measure had scored for AUDIENCE.resumeSec in that stretch (notePlay): what it was worth played is then
+ * fresh, and the hold bridges the measure's lag back to it. A trip that does not arm one leaves what is left of the
+ * last (an ask, a few seconds back, then a prompt: the prompt's return gets the rest). The keys back on the game use
+ * the hold up; the keys elsewhere past a trip's grace end the way back, and gone with no trip at all drop the hold too.
+ * Regression (verify-dip-w3o-r1): every trip re-armed a full hold, so a player who flicked to chat 2 s in every 5 and
+ * never played kept a still Overlock at the worth of the play he had stopped: no stream died, where before every one
+ * did (mean interest 4.85 -> 9.24 over 120 s, seeds 4601-4608); a Gacha Gamblor spun at half the rate gained 2.85 by
+ * flicking to chat, where the flick gained nothing before.
  */
 function noteBack(s: GameState, dt: number): void {
   for (const g of ['gacha', 'overlock'] as const) {
@@ -467,10 +468,10 @@ function noteBack(s: GameState, dt: number): void {
 
 /**
  * What the hands' games are worth while played, kept for when they pause (AudienceState.played): their own measure
- * (gameRead) followed with a lag of AUDIENCE.playedTau, so a trip holds a share of how the game was going and not of its
- * last second (an Overlock report's perf swings with the kills of its 8 s). Not on a trip, and the measure, never the
- * hold, after one: a return's hold shows the worth of the play the trip took the hands from (GameBack.level), and what
- * the hands do after it is followed as before, so it is no memory a player can keep by leaving again and again
+ * (gameRead) followed with a lag of AUDIENCE.playedTau, so a trip holds a share of how the game was going and not of
+ * its last second (an Overlock report's perf swings with the kills of its 8 s). Not on a trip, and the measure, never
+ * the hold, after one: a return's hold shows the worth of the play the trip took the hands from (GameBack.level), and
+ * what the hands do after it is followed as before, so it is no memory a player can keep by leaving again and again
  * (verify-dip-w3o-r1). The seconds the measure scores the hands' play count toward the hold the next trip arms
  * (GameBack.playSec): balls dropped by hand; for Overlock, active play with kills in its window, since a hand that only
  * waves the mouse where nobody is out of cover, or on the round's results card, reads active too.

@@ -346,9 +346,9 @@ describe('the return is no way to cheat', () => {
   // the code before the return's hold (cf53a015: cheat's legacy), within 2 points of interest on the mean of 8 seeds;
   // nor does busy's verifier's tap (18 s typed in every 20, back for one ball). Regression (verify-dip-w3o-r1): every
   // trip re-armed the hold, so flicking to chat every few seconds kept a game the hands did not play at the worth of
-  // the play they had stopped: a still Overlock with 2 s of chat in every 5 never died, where every stream died
-  // before (4.85 -> 9.24); a Gacha Gamblor spun at half the rate gained 2.85 by the flick, where it gained nothing.
-  // And a stream of hands that press nothing, which chat left before the hold, chat leaves still. (A hand that waves the
+  // the play they had stopped: a still Overlock with 2 s of chat in every 5 never died, where every stream died before
+  // (4.85 -> 9.24); a Gacha Gamblor spun at half the rate gained 2.85 by the flick, where it gained nothing. And a
+  // stream of hands that press nothing, which chat left before the hold, chat leaves still. (A hand that waves the
   // mouse on the round's results card reads active play, before and now: such a stream hovers at interest 0 to 3, and
   // which of them chat leaves by 180 s turns on a tenth of a point, so for those the mean is the measure.)
   it('pays a player who comes back without playing no more than before, within 2 points of interest', () => {
