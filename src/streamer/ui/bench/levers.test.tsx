@@ -324,6 +324,7 @@ describe('the lever to pull', () => {
     const today = advice(s, from)!.today!
     expect(today.day).toBeNull()
     expect(todayLine(today)).toBe("With today's changes: nothing more is built. The strap has no Builder.")
+    expect(termsLine(s)).toBe('The strap has no Builder: no terminal builds until one is in a sleeve.') // was "about 0×"
     expect(renderToStaticMarkup(<PacePanel s={s} from={from} />)).toContain('nothing more is built')
     const none = careful(3, 0, 0)
     const was = setupOf(none)

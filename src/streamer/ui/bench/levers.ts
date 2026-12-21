@@ -60,6 +60,8 @@ export const typingLine = (): string => LEVER_TEXT.typing
 export function termsLine(s: GameState): string {
   const x = setupOf(s)
   const n = x.terms
+  // fix-bench-w3o-r1: a strap emptied on the bench said "A second makes about 0× the points".
+  if (!runnable(x.h)) return LEVER_TEXT.termsStopped
   if (n >= AGENTS.maxTerminals) return fill(LEVER_TEXT.termsMax, { n })
   const next = { ...x, terms: n + 1 }
   const more = paceRatio(next, x)

@@ -407,6 +407,7 @@ export const LEVER_TEXT = {
   termsOne: 'One job at a time. A second makes about {more}× the points for one pair of hands, and {more}× the prompts to type.',
   terms: '{n} jobs at a time. A {nth} makes about {more}× the points for one pair of hands, and {more}× the prompts.',
   termsMax: '{n} jobs at a time: every terminal the desk holds.',
+  termsStopped: 'The strap has no Builder: no terminal builds until one is in a sleeve.',
   // verify-teach-w3g-r1: on a cap of 4 with a 3-agent stage, one terminal promised twice the points the cap ran.
   termsOneCapped: 'One job at a time. A second adds about {add}%: the worker cap of {cap} agents runs about {x} of these jobs at once.',
   termsCapped: '{n} terminals, and the worker cap of {cap} agents runs about {x} of their jobs at once: a {nth} adds about {add}%.',
