@@ -293,7 +293,8 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     // they cost the stream said beside them").
     const bare = set.filter((m) => m.id !== 'terminal' && m.id !== 'fast')
     const more = Math.max(typed - typedNow, bare.length < set.length ? typed - typingOf(pulled(bare), from, f.perDay) : 0)
-    const stream = more > SAME_TYPING_SEC ? Math.round(income * (1 - streamShare(more))) : 0
+    // Costly by the typing, whatever chat paid yesterday (a dead stream's $0 is no licence to type more).
+    const stream = more > SAME_TYPING_SEC ? Math.max(1, Math.round(income * (1 - streamShare(more)))) : 0
     const price = set.reduce((a, m) => a + m.price, 0)
     const xc = measure(x).costPerPoint
     const cpp = measure(now).costPerPoint
