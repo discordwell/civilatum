@@ -76,8 +76,8 @@ function missedNote(s: GameState): BenchNote | null {
 
 /**
  * Sleeves of a bought strap left empty on the harness the terminals run, while a card owned would go in them: the
- * recipe of its spell fills more of them. A new run's Lanyard holds one Builder and an empty sleeve on purpose (a
- * second Builder there is tired), so only a strap bought in the shop is told.
+ * recipe of its spell fills more of them. Only a strap bought in the shop is told: a new run's Lanyard comes full
+ * (Builder + Builder), and a Lanyard sleeve emptied on the bench is the player's own choice.
  */
 function sleevesNote(s: GameState): BenchNote | null {
   const a = s.agents
