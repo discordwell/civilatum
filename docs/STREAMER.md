@@ -528,9 +528,9 @@ the model says its desk types more than the desk as it stands (`ui/bench/levers.
 once Fast is on, which then takes typing off the hands (`ui/bench/follow.test.ts`). A change made on the bench shows as
 "With today's changes: about day N", measured against the desk the day's bench opened with, which a reload keeps
 (`ui/bench/levers.ts`, `ui/bench/opening.ts`). When the changes made on the bench, at the desk or in the shop, leave a
-desk the money in hand and a day's income no longer carry all day by the rule a lever is named by, where the desk the
-bench opened with was carried, the panel says so ("This desk needs $22,572 in hand so the money lasts the day: $5,097
-short.").
+desk the money in hand and a day's income no longer carry all day at full tilt (the end-of-day part of the rule a lever
+is named by), where the desk the bench opened with was carried, the panel says so ("This desk needs $22,572 in hand so
+the money lasts the day: $5,097 short.").
 
 The bench also names what holds the build that the pace does not say: a terminal held on an Allow card ("claude 1 waits
 on an Allow card: it builds nothing until you answer."), a guest whose invite lapsed yesterday, the empty sleeves of a

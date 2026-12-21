@@ -557,8 +557,13 @@ const START = { priced: 1 / 2, free: 1 / 8 }
  * careful player with $13,684 and Fast on was told a second terminal was affordable; opened, its jobs waited 135 s for
  * money, and the publish day came 2 days later.
  */
-export const needOf = (l: Priced, income: number): number =>
-  l.price + Math.max(l.daily * (l.price + l.spent > 0 ? START.priced : START.free), l.daily - income, l.carry - income)
+export const needOf = (l: Priced, income: number, start = true): number =>
+  l.price +
+  Math.max(
+    start ? l.daily * (l.price + l.spent > 0 ? START.priced : START.free) : -Infinity,
+    l.daily - income,
+    l.carry - income,
+  )
 
 /**
  * What a lever needs in hand to be named, by `naming`: the money rule (needOf); and for a lever that adds typing under
@@ -569,10 +574,10 @@ export const needOf = (l: Priced, income: number): number =>
  * minutes: it built 519 points where the same desk with the money topped up built 1,302, and the next bench said day
  * 19 where the lever had said 10 (person seed 5702, notes/build-lever-w3q.md).
  */
-export function afford(l: Priced, income: number, naming: Naming = NAMING): number {
-  if (naming === 'paid') return needOf(l, Math.max(0, income - l.stream))
-  if (naming === 'keeps' || l.stream === 0) return needOf(l, income)
-  return Math.max(needOf(l, income), needOf({ ...l, carry: l.burn }, Math.max(0, income - l.stream)))
+export function afford(l: Priced, income: number, naming: Naming = NAMING, start = true): number {
+  if (naming === 'paid') return needOf(l, Math.max(0, income - l.stream), start)
+  if (naming === 'keeps' || l.stream === 0) return needOf(l, income, start)
+  return Math.max(needOf(l, income, start), needOf({ ...l, carry: l.burn }, Math.max(0, income - l.stream), start))
 }
 
 /**
@@ -648,12 +653,15 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
 }
 
 /**
- * Whether the bench's own changes left a desk the money cannot run all day: today's desk weighed by the rule a lever is
- * named by (afford), what the shop took today counted as a price paid, against the desk the bench opened with and the
- * money it opened with. verify-lever-w3q-r1: on personMic seed 5206's day 2 the bench named the second, third and
- * fourth terminals with $37,475 in hand; the shop then took $28,000 (Auto-Spin, the Planner, the Tester), four terminals
- * ran the money to $2, jobs waited for it, and the stream died at 199 s, and nothing on the bench had said so. Null
- * when nothing changed, or when the opening desk was not carried either (the bench says what the money needs there).
+ * Whether the bench's own changes left a desk the money cannot run all day: today's desk weighed by the end of the day
+ * of the rule a lever is named by (afford: the money in hand and a day's income carry the desk all day at full tilt),
+ * against the desk the bench opened with and the money it opened with. verify-lever-w3q-r1: on personMic seed 5206's
+ * day 2 the bench named the second, third and fourth terminals with $37,475 in hand; the shop then took $28,000
+ * (Auto-Spin, the Planner, the Tester), four terminals ran the money to $2, jobs waited for it, and the stream died at
+ * 199 s, and nothing on the bench had said so. Not the start of the day's share (START), which keeps a lever's first
+ * jobs fed before the income comes in: weighed with it, a careful player's every purchase on one terminal was called
+ * short on 46 of 88 benches (seeds 5201-5208), whose jobs then waited 2 s a day for money on the mean. Null when
+ * nothing changed, or when the opening desk was not carried either (the bench says what the money needs there).
  */
 function shortOf(s: GameState, from: Setup, income: number, have: number, naming: Naming): Advice['short'] {
   const f = forecast(s)
@@ -662,10 +670,10 @@ function shortOf(s: GameState, from: Setup, income: number, have: number, naming
   const spent = s.money.today.spent.upgrades
   if (spent <= 0 && Math.abs(paceRatio(now, from) - 1) <= 1e-3 && now.terms === from.terms && now.fast === from.fast)
     return null
-  const bill = (x: Setup, paid: number): number =>
-    afford({ ...billOf(x, from, f.perDay, income), price: 0, spent: paid }, income, naming)
-  if (bill(from, 0) > have + spent) return null
-  const need = bill(now, spent)
+  const bill = (x: Setup): number =>
+    afford({ ...billOf(x, from, f.perDay, income), price: 0, spent }, income, naming, false)
+  if (bill(from) > have + spent) return null
+  const need = bill(now)
   return need > have ? { need, have } : null
 }
 
