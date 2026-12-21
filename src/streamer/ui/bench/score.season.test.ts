@@ -28,7 +28,8 @@ function run(profile: BotProfile, seed: number, cap = 40): Run {
   const s = createGame(seed)
   const bot = makeBot(profile, seed, benchAdviser)
   const out: Run = { day: null, broke: 0, build: noLimits(), saving: 0, benches: 0 }
-  for (let d = 1; d <= cap && s.clock.phase !== 'won'; d++) {
+  const won = (): boolean => s.clock.phase === 'won'
+  for (let d = 1; d <= cap && !won(); d++) {
     if (d > 1 && isBroke(s)) out.broke++
     const l = noLimits()
     playDay(s, bot, (x) => tickLimits(l, x, bot.coder, TICK_SEC))
@@ -36,9 +37,9 @@ function run(profile: BotProfile, seed: number, cap = 40): Run {
       out.benches++
       if (bot.person!.saving !== null) out.saving++
     }
-    if (d > 1 && s.clock.phase !== 'won') addLimits(out.build, l)
+    if (d > 1 && !won()) addLimits(out.build, l)
   }
-  out.day = s.clock.phase === 'won' ? s.clock.score!.day : null
+  out.day = won() ? s.clock.score!.day : null
   return out
 }
 
