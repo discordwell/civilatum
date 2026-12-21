@@ -47,10 +47,11 @@ describe('building a harness with the keys', () => {
     buildTo(s, 300) // CAR GAME (1): the first cards can be bought
     for (const id of ['planner', 'tester', 'climbing'] as const) expect(grant(s, id)).toBe(true)
     const h = s.agents.harnesses[0]!
-    expect(h.slots).toEqual(['builder', 'builder', null])
+    expect(h.slots).toEqual(['builder', null, null]) // a new run's one Builder, widened by the Climbing Harness
     let at: BenchAt = { harness: 0, sleeve: 0 }
     at = press(s, at, 'ArrowDown') // builder -> planner
-    at = press(s, at, 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowDown') // empty -> builder -> planner -> tester
+    at = press(s, at, 'ArrowRight', 'ArrowDown') // empty -> builder
+    at = press(s, at, 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowDown') // empty -> builder -> planner -> tester
     expect(h.slots).toEqual(['planner', 'builder', 'tester'])
     expect(compile(h).map((st) => [st.kind, st.planned])).toEqual([
       ['plan', false],

@@ -45,7 +45,7 @@ describe('day 1 and its pace', () => {
     expect(night.line).not.toMatch(/season|never|past/i)
     // The lever is the one the next bench's pace panel shows.
     const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
-    const lever = /(Cheapest way to publish sooner(?:, once you can pay for it)?:) (.+?\.)\s/.exec(bench)
+    const lever = new RegExp(`(${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}) (.+?\\.)\\s`).exec(bench)
     expect(lever).not.toBeNull()
     expect(night.line).toContain(`${lever![1]} ${lever![2]}`)
   })

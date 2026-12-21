@@ -398,19 +398,16 @@ export const SAY_TEXT = {
  */
 export const LEVER_TEXT = {
   fast: 'Fast: {speed}× the speed, {cost}× the money a second',
-  typing: 'Mash: any key types the next letter. Sooner prompts, same price',
-  // verify-teach-w3g-r2: "twice the points ... A point costs the same" measured 1.8 to 2.0× the points for 2.0× the
-  // money in play (one pair of hands types for both; near the first build the new project's boost does not double),
-  // while the levers' model counts exactly 2× (docs/BALANCE.md, the pace forecast).
-  termsOne:
-    'One job at a time. A second terminal runs another beside it: about twice the points, for twice the money a second.',
-  terms: '{n} jobs at a time: about {n}× the points, for {n}× the money a second.',
-  termsOneCapped:
-    'One job at a time. A second terminal adds about {more}%: the worker cap of {cap} agents runs one {peak}-agent ' +
-    'stage at a time.',
-  termsCapped:
-    'The worker cap of {cap} agents runs {fed} of these jobs at a time. The rest wait: {n} terminals make {x}× ' +
-    'one\'s points.',
+  // play3-season: "Sooner prompts, same price" had one right answer and said nothing of what Type gives.
+  typing: 'Type: you type its letters. Mash: any key types the next one. The same prompt either way',
+  // play3-season: the line said "about twice the points", and for the scripted person, who types every prompt, a second
+  // terminal made 1.7× the points on day 2 and a third and fourth far less (ui/bench/hands.ts): the model's figure.
+  termsOne: 'One job at a time. A second makes about {more}× the points for one pair of hands, and {more}× the prompts to type.',
+  terms: '{n} jobs at a time. A {nth} makes about {more}× the points for one pair of hands, and {more}× the prompts.',
+  termsMax: '{n} jobs at a time: every terminal the desk holds.',
+  // verify-teach-w3g-r1: on a cap of 4 with a 3-agent stage, one terminal promised twice the points the cap ran.
+  termsOneCapped: 'One job at a time. A second adds about {add}%: the worker cap of {cap} agents runs about {x} of these jobs at once.',
+  termsCapped: '{n} terminals, and the worker cap of {cap} agents runs about {x} of their jobs at once: a {nth} adds about {add}%.',
   cap: 'agents at once, all terminals together. A job that needs more waits; more agents, more money a second.',
   cards: {
     builder: '{sec} s at {points} pt/s and {money}/s',
@@ -420,28 +417,61 @@ export const LEVER_TEXT = {
     swarm: 'Runs the next card as {n}: {points}× its points for {money}× its money',
     conductor: 'Prompts itself: no typing, {money}× the money',
   },
-  // Clauses: the bench joins the levers it names together ("Open a second terminal and turn on Fast").
+  // Clauses: the bench joins the levers it names into one sentence ("Buy the Swarm and the Climbing Harness, then fill
+  // harness 1 from its COOK IT recipe"). A card or strap bought builds nothing until a sleeve holds it.
   levers: {
     terminal: 'open a {nth} terminal',
     fast: 'turn on Fast',
-    swarm: 'buy the Swarm for SWARM IT',
-    cap: 'raise the worker cap to {cap}',
+    buy: 'buy {names}',
+    names: { swarm: 'the Swarm', climbing: 'the Climbing Harness', chestRig: 'the Chest Rig' },
+    recipe: 'fill harness {n} from its {spell} recipe',
+    then: 'then {recipe}',
     samePoint: 'a point costs about the same',
     point: 'a point costs {point}×',
     shop: '{price} in the shop',
+    // play3-season: a third terminal, Fast and a fourth each made a keys stream worse, and the bench never said so.
+    stream: 'costs the stream about {money} a day: more prompts to type',
   },
-  // Under a Late forecast: the cheapest lever the player can afford that brings the publish day sooner, or, when none
-  // is affordable, the cheapest that would, with what it needs and what earns it (land-day1-w3h: money binds, so 9 of
-  // 10 careful and average new players can afford no lever on day 2, and that is their first advice).
-  sooner: 'Cheapest way to publish sooner:',
-  wanting: 'Cheapest way to publish sooner, once you can pay for it:',
+  // Under the forecast, whatever its word (play3-season: "On time names no lever"): the lever the money carries that
+  // brings the day soonest for one pair of hands, or, when none is affordable, the one that needs least, with what it
+  // needs and what earns it (land-day1-w3h: money binds, so most new players can afford no lever on day 2).
+  sooner: 'To publish sooner:',
+  wanting: 'To publish sooner, once you can pay for it:',
   short: 'It needs {need} in hand so the money lasts the day: {missing} short. Chat earns it: the last stream earned {earned}.',
   // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
   regular: 'Fast is on: in Regular a point costs {point}×, so the same money builds more.',
-  maxed: 'No lever left brings it sooner. Keep a prompt in every terminal.',
-  lever: '{says}: about day {day}, {why}.',
+  // play3-holes: "Keep a prompt in every terminal" beside two terminals held two days on one Allow card.
+  maxed: 'No lever left brings it sooner.',
+  needs: 'Day {day} needs about {need}% of the build a stream day; this pace makes {pace}%.',
+  lever: '{says}: about day {day}, {sooner}, {why}.',
+  soonerOne: '1 day sooner',
+  soonerMany: '{n} days sooner',
   today: 'With today\'s changes: about day {day}.',
   todayNone: 'With today\'s changes: still nothing built.',
+  // play3-season: the Planner made Speed, Cost and Bugs better and the forecast three days later, and nothing said why.
+  later: {
+    speed: 'Later: each job builds slower (Speed).',
+    hands: 'Later: more prompts to type for the same points (Hands).',
+  },
+} as const
+
+/**
+ * What waits for the player on the bench that the pace and its lever do not say (ui/bench/notes.ts; play3-holes): a
+ * terminal held on an Allow card, a guest missed yesterday, a bought strap's empty sleeves, a run with nothing built.
+ */
+export const BENCH_NOTE_TEXT = {
+  // play3-holes: two days on one Allow card built nothing and the bench said "Keep a prompt in every terminal".
+  allowOne: '{names} waits on an Allow card: it builds nothing until you answer.',
+  allowMany: '{names} wait on Allow cards: they build nothing until you answer.',
+  allowKey: 'goes there live, then 1 or 2.',
+  // play3-holes: a lapsed invite was "6 emails went unanswered" and nothing more.
+  missed: '{guest}\'s invite lapsed yesterday. The guest meter is at {meter}%: {next} writes when it fills.',
+  // play3-holes: after the Chest Rig the gauges and the forecast stood still and nothing said its sleeves were empty.
+  sleevesOne: 'Sleeve {sleeves} of the {strap} is empty on {spell}: drag a card in, or fill it from the strap\'s tag.',
+  sleevesMany: 'Sleeves {sleeves} of the {strap} are empty on {spell}: drag cards in, or fill them from the strap\'s tag.',
+  // play3-holes: day 30 at 0 points said only "No pace yet: nothing is built."
+  start: 'Nothing is built until a prompt goes out.',
+  startKey: 'goes to a terminal: type its prompt and send it.',
 } as const
 
 /**
@@ -459,6 +489,10 @@ export const WAY_BACK_TEXT = {
   dead: '{fans} fans left with chat yesterday, and nothing else.', // the bench after a dead stream
   deadNone: 'Chat left yesterday. It cost nothing else.',
   broke: 'The money is gone: tokens and balls wait for chat to pay.', // the bench of a broke channel
+  // play3-holes: on a guest day at $0 the bench said the money was gone, and the guest's credit paid $10,000 of tokens.
+  brokeGuest: 'The money is gone, but {guest}\'s invite {when}: accepted, it brings {credit} of token credit for code.',
+  guestGoLive: 'comes when you go live',
+  guestInbox: 'waits in the inbox',
   // How far the climb has come, wherever the way back is named (play3: from 20,000 fans to the critical audience the
   // bench went silent, and nothing said how far). The critical audience is money criticalFans(), read from the sim.
   // No "back": the floored bench said "2,000 of 31,973 fans back" with none come back (verify-desk-w3k-r1).
