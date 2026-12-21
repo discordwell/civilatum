@@ -303,6 +303,22 @@ describe('the lever to pull', () => {
     expect(panel).not.toContain('Keep a prompt')
   })
 
+  // verify-bench-w3o-r1 (nobuilder.ts, person 4601's day 2, 475 points built): harness 1 emptied on the bench, today's
+  // line said "With today's changes: still nothing built." beside the gauges' "No Builder on this strap".
+  it('says today\'s strap builds nothing when it has no Builder, not that nothing is built', () => {
+    const s = careful(3, 600, 300)
+    const from = setupOf(s)
+    act(s, { type: 'agents/slot', harness: 1, slot: 0, card: null }, { type: 'agents/slot', harness: 1, slot: 1, card: null })
+    const today = advice(s, from)!.today!
+    expect(today.day).toBeNull()
+    expect(todayLine(today)).toBe("With today's changes: nothing more is built. The strap has no Builder.")
+    expect(renderToStaticMarkup(<PacePanel s={s} from={from} />)).toContain('nothing more is built')
+    const none = careful(3, 0, 0)
+    const was = setupOf(none)
+    act(none, { type: 'agents/open' })
+    expect(todayLine(advice(none, was)?.today ?? { day: null })).toBe("With today's changes: still nothing built.")
+  })
+
   // verify-bench-w3o-r1 (person 4601's day 2): "Day 36 needs about 3% ...; this pace makes 2%" for 2.7555% against
   // 2.7532%, rounded up against down; and its pace counted agents' work beside a "Yesterday" in build points.
   it('says what a day sooner needs as a multiple of this pace, with no gap made by rounding', () => {

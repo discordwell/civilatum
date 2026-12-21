@@ -13,6 +13,7 @@ import {
   UNLOCKS,
   coordinated,
   presetHarness,
+  runnable,
   unlockStatus,
 } from '../../sim/systems/agents'
 import type { UnlockId } from '../../sim/systems/agents'
@@ -356,8 +357,11 @@ export interface Needs {
 
 /** What the bench says under the pace: today's changes, and the lever to pull. */
 export interface Advice {
-  /** The forecast with the changes made on this bench, when they changed it, and the gauge that made it later. */
-  today: { day: number | null; word: PaceWord | null; later: 'speed' | 'hands' | null } | null
+  /**
+   * The forecast with the changes made on this bench, when they changed it, and the gauge that made it later. `stopped`:
+   * today's strap has no Builder, so it builds nothing at all.
+   */
+  today: { day: number | null; word: PaceWord | null; later: 'speed' | 'hands' | null; stopped: boolean } | null
   /**
    * The lever, or set of levers, the money carries that brings the publish day soonest for one pair of hands and leaves
    * the stream as it is: the bench's advice.
@@ -426,7 +430,7 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const changed = Math.abs(ratio - 1) > 1e-3
   const todayDay = changed ? dayAt(s, f.perDay * ratio) : null
   const later = changed && todayDay !== null && f.day !== null && todayDay > f.day ? laterBy(now, from) : null
-  const today = changed ? { day: todayDay, word: wordOf(todayDay), later } : null
+  const today = changed ? { day: todayDay, word: wordOf(todayDay), later, stopped: !runnable(now.h) } : null
   const at = today ?? f
   const none = { today, lever: null, wanting: null, costly: false, maxed: false, needs: null }
   if (at.day === null) return none
@@ -506,9 +510,12 @@ export function needsLine(n: Needs): string {
   return fill(+x <= 1 ? LEVER_TEXT.needsClose : LEVER_TEXT.needs, { day: n.day, x })
 }
 
-/** "With today's changes: about day 16.", and when later, the gauge that made it so. */
-export function todayLine(t: { day: number | null; later?: 'speed' | 'hands' | null }): string {
-  if (t.day === null) return LEVER_TEXT.todayNone
+/**
+ * "With today's changes: about day 16.", and when later, the gauge that made it so. With no day: a strap with no Builder
+ * (verify-bench-w3o-r1: a run 475 points in, its harness emptied, heard "still nothing built"), or nothing built yet.
+ */
+export function todayLine(t: { day: number | null; later?: 'speed' | 'hands' | null; stopped?: boolean }): string {
+  if (t.day === null) return t.stopped ? LEVER_TEXT.todayStopped : LEVER_TEXT.todayNone
   const line = fill(LEVER_TEXT.today, { day: fmtInt(t.day) })
   return t.later ? `${line} ${LEVER_TEXT.later[t.later]}` : line
 }

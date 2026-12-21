@@ -458,6 +458,8 @@ export const LEVER_TEXT = {
   soonerMany: '{n} days sooner',
   today: 'With today\'s changes: about day {day}.',
   todayNone: 'With today\'s changes: still nothing built.',
+  // verify-bench-w3o-r1: a run 475 points in with its strap emptied heard "still nothing built".
+  todayStopped: 'With today\'s changes: nothing more is built. The strap has no Builder.',
   // play3-season: the Planner made Speed, Cost and Bugs better and the forecast three days later, and nothing said why.
   later: {
     speed: 'Later: each job builds slower (Speed).',
