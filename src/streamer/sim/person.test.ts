@@ -11,6 +11,7 @@ import { fixtureState } from './fixtures'
 import { PERSON, personTask } from './person'
 import { moneyHolds } from './systems/agents/bot'
 import { AGENTS } from './systems/agents/tuning'
+import { AUDIENCE } from './systems/audience/tuning'
 import { onCall } from './systems/guests'
 import { handsOnGame } from './systems/senses'
 import type { PaneId } from './systems/desk/types'
@@ -228,21 +229,25 @@ describe('a person has one pair of hands', () => {
         const bot = makeBot(PROFILES[name], seed)
         for (let d = 0; d < 3; d++) {
           let away = 0 // seconds with Overlock filling the frame, the keys elsewhere and the hands free
-          let overlock = 0
+          // Of the dead chat that ends a stream (AUDIENCE.deadSec at interest 0), the seconds Overlock filled the
+          // frame. Regression (verify-personfix-w3o-r1): read at the last tick only, a stream that died on Gacha Gamblor
+          // counted when the money ran out in its last second and Overlock went up.
+          let deadOnOverlock = 0
           const sent: Sent[] = []
           const log = playDay(
             s,
             bot,
             (x) => {
-              overlock = x.audience.share.overlock
+              const up = x.audience.share.overlock > PERSON.homeUpShare
+              deadOnOverlock = x.audience.deadSec > 0 ? deadOnOverlock + (up ? TICK_SEC : 0) : 0
               const free = personTask(bot) === null
-              if (overlock > PERSON.homeUpShare && x.desk.focus !== 'overlock' && free) away += TICK_SEC
+              if (up && x.desk.focus !== 'overlock' && free) away += TICK_SEC
             },
             record(sent),
           )
           const day = `${name} ${seed}: day ${log.day}`
           expect(away, `${day}: free hands off Overlock`).toBe(0)
-          expect(log.endedBy === 'dead' && overlock > PERSON.homeUpShare, `${day} dead on Overlock`).toBe(false)
+          expect(log.endedBy === 'dead' && deadOnOverlock > AUDIENCE.deadSec / 2, `${day} dead on Overlock`).toBe(false)
           expect(problems([sent]), day).toEqual([]) // the way back is one pair of hands too
         }
       }
