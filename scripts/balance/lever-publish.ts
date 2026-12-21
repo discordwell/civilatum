@@ -8,10 +8,16 @@
 // the lever's own included (its schedule of terminals is itself made of levers this weighs). Per arm: the day and
 // second it published, the income a stream day, the dead streams, the seconds a job waited for money, the next
 // bench's forecast, and what the bench's model said of the arm's desk on the bench (its day, and the typing it adds).
+//   npx tsx scripts/balance/lever-publish.ts all <seeds> [days]   the one command: person and personMic on each seed, 3
+//     processes at a time, their lines to $LEVER_PUBLISH_OUT (default: a folder in the system's temporary directory),
+//     then the table (notes/lever-to-publishing.md was made by it)
 //   npx tsx scripts/balance/lever-publish.ts <profile> <seeds> [days] [maxDays]   one JSON line a bench, to stdout
 //     ARMS=named: only taking none and the lever the bench names (levers.ts NAMING), to check the bench's own choice
 //   npx tsx scripts/balance/lever-publish.ts table <file.jsonl...>                 the table in Markdown
-import { readFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { PROFILES, makeBot, playDay } from '../../src/streamer/sim/bot'
 import type { BotProfile } from '../../src/streamer/sim/bot'
 import { createGame, dispatch } from '../../src/streamer/sim/core'
@@ -252,6 +258,12 @@ function table(benches: Bench[]): void {
   console.log('| rule | profile | day | benches | named | sooner | later | d day | d income a day | d dead | d waited s | next - said, within 2 |')
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|')
   for (const rule of ['keeps', 'any', 'paid'] as const) {
+    // A rule whose lever was not played on some bench (ARMS=named plays only the bench's own rule's) is left out.
+    const missing = benches.filter((b) => b.named[rule] && !b.runs.some((r) => r.arm === b.named[rule])).length
+    if (missing > 0) {
+      console.log(`| ${rule} | (its lever not played on ${missing} benches) | | | | | | | | | | |`)
+      continue
+    }
     const by = new Map<string, Bench[]>()
     for (const b of benches) if (rule in b.named) by.set(`${b.profile}|${b.day}`, [...(by.get(`${b.profile}|${b.day}`) ?? []), b])
     for (const [key, bs] of by) {
@@ -274,8 +286,40 @@ function table(benches: Bench[]): void {
   }
 }
 
+const readBenches = (f: string): Bench[] =>
+  readFileSync(f, 'utf8').split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l) as Bench)
+
+/** Person and personMic on each seed, 3 processes at a time (this script per profile and seed), then the table. */
+async function all(seeds: string[], days: string): Promise<void> {
+  const out = process.env.LEVER_PUBLISH_OUT ?? mkdtempSync(join(tmpdir(), 'lever-publish-'))
+  mkdirSync(out, { recursive: true })
+  const jobs = ['person', 'personMic'].flatMap((p) => seeds.map((seed) => [p, seed] as const))
+  const cli = resolve('node_modules/tsx/dist/cli.mjs')
+  const self = new URL(import.meta.url).pathname
+  let next = 0
+  const run = (): Promise<void> =>
+    new Promise((done, fail) => {
+      const job = jobs[next++]
+      if (!job) return done()
+      const [p, seed] = job
+      const lines: Buffer[] = []
+      const child = spawn(process.execPath, [cli, self, p, seed, days], { stdio: ['ignore', 'pipe', 'inherit'] })
+      child.stdout.on('data', (b: Buffer) => lines.push(b))
+      child.on('exit', (code) => {
+        if (code !== 0) return fail(new Error(`${p} ${seed} exited ${code}`))
+        writeFileSync(join(out, `${p}-${seed}.jsonl`), Buffer.concat(lines))
+        run().then(done, fail)
+      })
+    })
+  await Promise.all([run(), run(), run()])
+  console.log(`lines in ${out}\n`)
+  table(readdirSync(out).filter((f) => f.endsWith('.jsonl')).flatMap((f) => readBenches(join(out, f))))
+}
+
 if (process.argv[2] === 'table') {
-  table(process.argv.slice(3).flatMap((f) => readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Bench)))
+  table(process.argv.slice(3).flatMap(readBenches))
+} else if (process.argv[2] === 'all') {
+  await all((process.argv[3] ?? '4201,4202,4203,4204,4205,4206,4207,4208').split(','), process.argv[4] ?? '1,2,4,6')
 } else {
   const name = process.argv[2] ?? 'person'
   const seeds = (process.argv[3] ?? '4201').split(',').map(Number)
