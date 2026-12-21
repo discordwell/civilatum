@@ -93,9 +93,11 @@ export interface AudienceDay {
 export interface GameBack {
   /** The clock sec a trip last paused the game, kept while the keys come straight back to it; null otherwise. */
   pausedAt: number | null
-  /** Seconds of the hold left: the keys back on the game use it up; a trip that arms one fills it. */
+  /** Seconds of the hold left: the keys back on the game use them up; a trip that arms one sets AUDIENCE.resumeSec. */
   holdSec: number
-  /** Seconds the game's own measure has scored the hands' play (index.ts notePlay) since a trip ended. */
+  /** The clock sec the keys left the game on no trip that pauses it; null while they are on it or on such a trip. */
+  goneAt: number | null
+  /** Seconds the game's own measure has scored the hands' play on it (index.ts notePlay) since a trip ended. */
   playSec: number
   /** What the game was worth played (AudienceState.played) when the trip that armed the hold took the hands from it. */
   level: number

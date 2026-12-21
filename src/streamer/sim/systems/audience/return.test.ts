@@ -31,6 +31,16 @@ type Trip = 'prompt' | 'none'
 const TRIP_SEC = 12
 const BACK_SEC = 20
 
+/** When the keys leave the game on day 2 (`at`), and how long after they land in the terminal the first letter comes. */
+interface Timing {
+  at: number
+  firstKey: number
+}
+/** The trip on Overlock's report beat, the first letter typed on the tick the keys land. */
+const ON_BEAT: Timing = { at: 60, firstKey: 0 }
+/** A person's prompt: the keys land between two Overlock reports, and the first letter comes a moment later. */
+const A_PERSON: Timing = { at: 60.5, firstKey: 0.4 }
+
 /** Day 1 as in pause.test: Gacha Gamblor spun a ball a second and called out; kept per seed, a copy for each run. */
 const day1 = new Map<number, GameState>()
 function afterDay1(seed: number): GameState {
@@ -81,10 +91,11 @@ interface Run {
   low: number // the lowest interest in the BACK_SEC after the hands come back
   away: number // the game's worth on the last tick of the trip: what it was worth paused
   back: number[] // its worth each tick after the hands come back
+  held: number // seconds the game stayed paused after the hands came back (pausedGame)
   shown: Shown[] // from the trip's start to the end
 }
 
-function run(seed: number, game: Game, hand: HandKind, player: Player, trip: Trip): Run {
+function run(seed: number, game: Game, hand: HandKind, player: Player, trip: Trip, timing = ON_BEAT): Run {
   const s = afterDay1(seed)
   dispatch(s, { type: 'clock/nextDay' })
   dispatch(s, { type: 'clock/goLive' })
@@ -93,15 +104,16 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trip: Tri
   const ol: OverlockHands = overlockHands(hand, seed)
   const term = s.agents.terminals[0]!
   const seen = new Set<number>()
-  const out: Run = { open: 0, low: 100, away: 0, back: [], shown: [] }
+  const out: Run = { open: 0, low: 100, away: 0, back: [], held: 0, shown: [] }
   let from: number | null = null
   let back: number | null = null
   let key = 0
   let line: ReturnType<typeof stepWhy> | null = null
   while (s.clock.phase === 'live' && (back === null || s.clock.sec < back + BACK_SEC)) {
     const now = s.clock.sec
-    if (from === null && now >= 60) {
+    if (from === null && now >= timing.at - 1e-9) {
       from = now
+      key = now + timing.firstKey
       out.open = s.audience.interest
       if (trip === 'prompt') dispatch(s, { type: 'desk/focus', pane: `term:${term.id}` })
     }
@@ -111,7 +123,7 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trip: Tri
       out.away = sourceValue(s, game)
       if (trip === 'prompt') dispatch(s, { type: 'desk/show', pane: game })
     }
-    if (away && now >= key) {
+    if (away && now >= key - 1e-9) {
       key = now + 1 / 7
       const p = term.prompt
       dispatch(s, p.at >= p.text.length ? { type: 'agents/send', term: term.id } : { type: 'agents/mash', term: term.id, keys: 1 })
@@ -128,6 +140,7 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trip: Tri
     if (back !== null) {
       out.low = Math.min(out.low, s.audience.interest)
       out.back.push(sourceValue(s, game))
+      if (pausedGame(s, game)) out.held += TICK_SEC
     }
     if (from !== null)
       out.shown.push({ words: line.said?.words ?? null, paused: pausedGame(s, game), worth: sourceValue(s, game), expr: s.senses.expr })
@@ -136,9 +149,10 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trip: Tri
 }
 
 /** The first `n` seeds from 1 whose stream stands at 45 or more when the trip starts. */
-function standing(n: number, game: Game, hand: HandKind, player: Player): number[] {
+function standing(n: number, game: Game, hand: HandKind, player: Player, timing = ON_BEAT): number[] {
   const seeds: number[] = []
-  for (let seed = 1; seeds.length < n && seed <= 60; seed++) if (run(seed, game, hand, player, 'none').open >= 45) seeds.push(seed)
+  for (let seed = 1; seeds.length < n && seed <= 60; seed++)
+    if (run(seed, game, hand, player, 'none', timing).open >= 45) seeds.push(seed)
   return seeds
 }
 
@@ -157,6 +171,23 @@ describe('the hands come back from a trip that paused the game', () => {
     const seeds = standing(8, c.game, c.hand, c.player)
     expect(seeds).toHaveLength(8)
     for (const seed of seeds) expect(run(seed, c.game, c.hand, c.player, 'prompt').low, `seed ${seed}`).toBeGreaterThanOrEqual(30)
+  })
+
+  // Regression (verify-dip-w3o-r2): the way back ended on every tick the keys were off the game before the trip showed,
+  // so a prompt whose first letter came a moment after the keys landed, or whose keys left between two Overlock reports,
+  // armed no hold at all: on the page 0 of 10 returns held, and in the sim 31 of 55 practised keys streams at 45 or more
+  // went under 30 in the 20 s back (held 0 s on 96 of 96 seeds), where a letter on the focus tick held 8 s.
+  it.each(CASES)("$name: a person's prompt, the first letter a moment after the keys land, gets the same return", (c) => {
+    const seeds = standing(8, c.game, c.hand, c.player, A_PERSON)
+    expect(seeds).toHaveLength(8)
+    for (const seed of seeds) {
+      const r = run(seed, c.game, c.hand, c.player, 'prompt', A_PERSON)
+      // Paused for the hold's seconds back, Gacha Gamblor from its second ball (AUDIENCE.resumeRate), and never worth
+      // less than it was paused while they last.
+      expect(r.held, `seed ${seed}`).toBeGreaterThanOrEqual(AUDIENCE.resumeSec - 1.5)
+      const back = r.back.slice(Math.round((c.game === 'gacha' ? 1.5 : 0) / TICK_SEC), Math.round(AUDIENCE.resumeSec / TICK_SEC))
+      expect(Math.min(...back), `seed ${seed}`).toBeGreaterThanOrEqual(r.away - 1e-9)
+    }
   })
 
   // The cause: coming back to the game and playing it was worth less than staying away (Gacha Gamblor 0.89 paused, then
