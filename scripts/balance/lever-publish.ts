@@ -152,12 +152,13 @@ function measure(name: string, seed: number, days: number[], maxDays: number): v
     const named: Record<Naming, Lever | null> = {
       keeps: advice(bench, from, 'keeps')?.lever ?? null,
       any: advice(bench, from, 'any')?.lever ?? null,
+      paid: advice(bench, from, 'paid')?.lever ?? null,
     }
     const arms: { arm: string; kind: Run['kind']; acts: Action[] }[] = [
       { arm: 'none', kind: 'none', acts: [] },
       ...singles(bench).map((x) => ({ ...x, kind: 'single' as const })),
     ]
-    for (const l of [named.keeps, named.any])
+    for (const l of [named.keeps, named.any, named.paid])
       if (l && !arms.some((x) => x.arm === l.id)) arms.push({ arm: l.id, kind: 'named', acts: taken(l) })
     const runs = arms.map((x) => run(bench, profile, seed, x.arm, x.kind, x.acts, maxDays))
     const out: Bench = {
@@ -168,7 +169,7 @@ function measure(name: string, seed: number, days: number[], maxDays: number): v
       terminals: bench.agents.terminals.length,
       owned: owned(bench),
       forecast: forecast(bench)?.day ?? null,
-      named: { keeps: named.keeps?.id ?? null, any: named.any?.id ?? null },
+      named: { keeps: named.keeps?.id ?? null, any: named.any?.id ?? null, paid: named.paid?.id ?? null },
       runs,
     }
     console.log(JSON.stringify(out))
@@ -232,7 +233,7 @@ function table(benches: Bench[]): void {
     )
   }
   console.log('\nWhat each rule names, by profile and day (a lever id, or "-" for none).\n')
-  for (const rule of ['keeps', 'any'] as const) {
+  for (const rule of ['keeps', 'any', 'paid'] as const) {
     const named = new Map<string, Record<string, number>>()
     for (const b of benches) {
       const key = `${b.profile} day ${b.day}`
@@ -242,6 +243,32 @@ function table(benches: Bench[]): void {
       named.set(key, m)
     }
     console.log(`- ${rule}: ${[...named].map(([key, m]) => `${key}: ${Object.entries(m).map(([l, n]) => `${l} x${n}`).join(', ')}`).join('; ')}`)
+  }
+  // Each rule as a player who takes what it names: on every bench, the named lever's run against taking none (a bench
+  // that names nothing counts as taking none).
+  console.log('\nEach rule taken: the lever it names on each bench, against taking none (none named counts as none taken).\n')
+  console.log('| rule | profile | day | benches | named | sooner | later | d day | d income a day | d dead | d waited s | next - said, within 2 |')
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|---|')
+  for (const rule of ['keeps', 'any', 'paid'] as const) {
+    const by = new Map<string, Bench[]>()
+    for (const b of benches) if (rule in b.named) by.set(`${b.profile}|${b.day}`, [...(by.get(`${b.profile}|${b.day}`) ?? []), b])
+    for (const [key, bs] of by) {
+      const [p, d] = key.split('|')
+      const rows = bs.map((b) => {
+        const base = b.runs.find((r) => r.kind === 'none')!
+        const id = b.named[rule]
+        const r = id ? (b.runs.find((x) => x.arm === id) ?? null) : base
+        return { base, r, named: !!id }
+      })
+      const dd = rows.filter((x) => x.r && x.r.published !== null && x.base.published !== null).map((x) => x.r!.published! - x.base.published!)
+      const named = rows.filter((x) => x.named && x.r)
+      const off = named.filter((x) => x.r!.next !== null && x.r!.said !== null).map((x) => Math.abs(x.r!.next! - x.r!.said!) <= 2)
+      console.log(
+        `| ${rule} | ${p} | ${d} | ${bs.length} | ${named.length} | ${dd.filter((x) => x < 0).length} | ${dd.filter((x) => x > 0).length} | ${f1(mean(dd))} | ` +
+          `${k(mean(rows.filter((x) => x.r).map((x) => x.r!.income - x.base.income)))} | ${f1(mean(rows.filter((x) => x.r).map((x) => x.r!.dead - x.base.dead)))} | ` +
+          `${Math.round(mean(rows.filter((x) => x.r).map((x) => x.r!.wait - x.base.wait)))} | ${off.filter(Boolean).length}/${off.length} |`,
+      )
+    }
   }
 }
 

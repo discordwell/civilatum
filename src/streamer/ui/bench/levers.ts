@@ -512,11 +512,12 @@ export const needOf = (l: Lever, income: number): number =>
  * that cost (costlyLine), and what one day sooner needs.
  */
 /**
- * Which levers the advice may name: only those that leave the stream as it is (`keeps`, wave 3o's rule), or any that
- * brings the day sooner, with what it costs the stream said in its line (`any`). scripts/balance/lever-publish.ts asks
- * for both, to measure each by the day the run then publishes.
+ * Which levers the advice may name: only those that leave the stream as it is (`keeps`, wave 3o's rule); any that
+ * brings the day sooner, with what it costs the stream said in its line (`any`); or any, the money rule weighing a
+ * lever that costs the stream with the income it leaves (`paid`). scripts/balance/lever-publish.ts asks for each, to
+ * measure each by the day the run then publishes.
  */
-export type Naming = 'keeps' | 'any'
+export type Naming = 'keeps' | 'any' | 'paid'
 export const NAMING: Naming = 'keeps'
 
 export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advice | null {
@@ -537,8 +538,8 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
   const income = m ? Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha : 0
   const have = s.money.balance + s.money.credit
   const sooner = list.filter((l) => l.day !== null && l.day < at.day!)
-  const keeps = naming === 'any' ? sooner : sooner.filter((l) => l.stream === 0)
-  const affordable = (l: Lever): boolean => needOf(l, income) <= have
+  const keeps = naming === 'keeps' ? sooner.filter((l) => l.stream === 0) : sooner
+  const affordable = (l: Lever): boolean => needOf(l, naming === 'paid' ? Math.max(0, income - l.stream) : income) <= have
   const lever = keeps.filter(affordable).sort((x, y) => x.day! - y.day! || x.price - y.price || x.cost - y.cost || y.pace - x.pace)[0] ?? null
   if (lever) return { ...none, lever }
   const needs = needsOf(s, at.day, f.perDay * ratio)
