@@ -121,12 +121,13 @@ export const AUDIENCE = {
    */
   resumeGraceSec: 2,
   /**
-   * Gacha Gamblor back from such a trip stays paused only while its drop rate is at least this: two balls by hand, where
-   * one adds 0.25 (1 / gacha/engine RATE_TAU_SEC). A player who drops one ball on his way past is not spinning it again
+   * Gacha Gamblor back from such a trip stays paused only while its drop rate is at least this: more than one ball can
+   * make it, since one adds 0.25 (1 / gacha/engine RATE_TAU_SEC) to what a long trip left (0.01 to 0.05); two balls a
+   * second apart read 0.35 to 0.45. A player who drops one ball on his way past is not spinning it again
    * (verify-busy-w3l-r3 day.ts "tap": 18 s typed, 2 s back and one ball, all day: with one ball enough the stream gained
    * 2.2 points of interest a day over the build before the return held, 3.4 with the played worth set high first).
    */
-  resumeRate: 0.4,
+  resumeRate: 0.3,
   /**
    * A prompt key this recent, or the hands off Overlock this recently, means the keys in a terminal are on a trip, not
    * sitting there (index.ts onTrip). 6 s holds a person's pauses inside a prompt (verify-busy-w3l-r1: 1.5 s reading it
