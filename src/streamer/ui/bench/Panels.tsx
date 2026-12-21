@@ -26,6 +26,7 @@ import {
   leverLine,
   needsLine,
   setupOf,
+  shortLine,
   termsLine,
   todayLine,
   wantingLine,
@@ -137,6 +138,11 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
       {tip?.today && (
         <p className={`bn-pace-today ${tip.today.word ?? 'none'}`} data-today={tip.today.word ?? 'none'}>
           {todayLine(tip.today)}
+        </p>
+      )}
+      {tip?.short && (
+        <p className="bn-pace-short" data-desk-short>
+          {shortLine(tip.short)}
         </p>
       )}
       {lever && (

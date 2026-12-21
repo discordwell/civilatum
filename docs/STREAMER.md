@@ -494,39 +494,43 @@ type than the desk as it stands says what it costs in its line ("Buy the Swarm, 
 Fast and fill harness 1 from its COOK IT recipe: about day 11, 24 days sooner, $10,000 in the shop, a point costs 1.48×.
 It adds prompts to type, and chat pays less while you type."). The score is the day you publish, and measured to
 publishing (`scripts/balance/lever-publish.ts`; the table is `.drafts/streamer/notes/lever-to-publishing.md`) a terminal
-or Fast brought the scripted person's day sooner on nearly every bench, 10 to 15 days sooner on day 2, with no dead
-stream, while chat paid less each day on the way; until 2026-12-21 the bench named only a lever that adds no typing, and
-on the first night and day 2 it named none. The income lost is said, not a veto, unless the run would go broke for it: a
-lever that adds typing is named only when the money in hand and the income it leaves carry its desk all day at full tilt
-in its own mode (Fast when it turns Fast on). With the Conductor on, the hands no longer type each prompt, so another
-terminal or Fast keeps the stream too. It never names the worker cap, the second harness, the Climbing Harness on day 2,
-or a strap whose new sleeves no card you own would fill. With none left at all it says "No terminal, Fast, strap, Swarm
-or Conductor left brings it sooner." A set never carries a lever that adds no speed and saves no typing on top of the
-rest.
+or Fast brought the scripted person's day sooner on nearly every bench, 10 to 15 days sooner on day 2, while chat paid
+less each day on the way; until 2026-12-21 the bench named only a lever that adds no typing, and on the first night and
+day 2 it named none. On unseen seeds one named lever of 42 was followed by a dead stream (personMic seed 5206's day 2:
+the second, third and fourth terminals, then $28,000 spent in the shop on the same bench). The income lost is said, not
+a veto, unless the run would go broke for it: a lever that adds typing is named only when the money in hand and the
+income it leaves carry its desk all day at full tilt in its own mode (Fast when it turns Fast on). With the Conductor
+on, the hands no longer type each prompt, so another terminal or Fast keeps the stream too. It never names the worker
+cap, the second harness, the Climbing Harness on day 2, or a strap whose new sleeves no card you own would fill. With
+none left at all it says "No terminal, Fast, strap, Swarm or Conductor left brings it sooner." A set never carries a
+lever that adds no speed and saves no typing on top of the rest.
 
 The line says the steps in the order they are taken: what to buy, then what its button does ("Buy the Chest Rig and the
 Conductor, then open a fourth terminal, fill harness 1 from its COOK IT recipe and put the Conductor on its head ring:
 about day 9, 3 days sooner, $28,000 in the shop, a point costs 1.2×."). While a part is left to buy, the button pulls
-nothing and opens that part's shop row; once everything is bought, the button does the rest at once. A lever is
-weighed by the desk it leads to against the desk the day's bench opened with, so what is left of it once a part is
-bought makes the same day for the same money, and following the button and the shop rows ends on the desk the first
-line described, with "With today's changes" at the day it said (`ui/bench/follow.test.ts`). The money it needs is the
-screens unit's rule: a day of a lever's tokens (the run's pace, sped up by what the lever does to each job, not by the
-jobs another terminal adds) within your balance and a day's income, its price on top; at the start of the day an eighth
-of a day of its tokens in hand for a free lever and half a day beside the price for one you buy (what the shop has
-already taken on this bench counts as a price paid); and your balance and a day's income carry the lever's desk all day
-at full tilt in Regular, every terminal running. Where they cannot, money is the limit, and a channel whose money cannot
-pay its own pace (broke after a dead stream) is offered no lever. If nothing you can afford brings the day sooner, the
-panel names, whatever the word, the one that needs the least money ("To publish sooner, once you can pay for it:"),
-what it needs, how much is missing, and what the last stream earned, and with Fast on the cheaper point. That one pulls
-nothing: with a part to buy, its button opens the part's shop row, and with none it is a line, not a button. When no
-lever is left at all, or under the worker cap, it says what one day sooner needs, against this pace ("Day 9 needs about 1.3× this
-pace.", or "a little more than this pace"). For the person and the person with a microphone the lever named, taken
-alone, made more points over the next three days on at least three benches in four, and its line says the typing it
-adds whenever the model says its desk types more than the desk as it stands (`ui/bench/levers.taken.test.ts`): not of
-the Chest Rig once Fast is on, which then takes typing off the hands (`ui/bench/follow.test.ts`). A change made on the
-bench shows as "With today's changes: about day N", measured against the desk the day's bench opened with, which a
-reload keeps (`ui/bench/levers.ts`, `ui/bench/opening.ts`).
+nothing and opens that part's shop row; once everything is bought, the button does the rest at once. A lever is weighed
+by the desk it leads to against the desk the day's bench opened with, so what is left of it once a part is bought makes
+the same day for the same money, and following the button and the shop rows ends on the desk the first line described,
+with "With today's changes" at the day it said (`ui/bench/follow.test.ts`). The money it needs is the screens unit's
+rule: a day of a lever's tokens (the run's pace, sped up by what the lever does to each job, not by the jobs another
+terminal adds) within your balance and a day's income, its price on top; at the start of the day an eighth of a day of
+its tokens in hand for a free lever and half a day beside the price for one you buy (what the shop has already taken on
+this bench counts as a price paid); and your balance and a day's income carry the lever's desk all day at full tilt in
+Regular, every terminal running. Where they cannot, money is the limit, and a channel whose money cannot pay its own
+pace (broke after a dead stream) is offered no lever. If nothing you can afford brings the day sooner, the panel names,
+whatever the word, the one that needs the least money ("To publish sooner, once you can pay for it:"), what it needs,
+how much is missing, and what the last stream earned, and with Fast on the cheaper point. That one pulls nothing: with a
+part to buy, its button opens the part's shop row, and with none it is a line, not a button. When no lever is left at
+all, or under the worker cap, it says what one day sooner needs, against this pace ("Day 9 needs about 1.3× this pace.",
+or "a little more than this pace"). For the person and the person with a microphone the lever named, taken alone, made
+more points over the next three days on at least three benches in four, and its line says the typing it adds whenever
+the model says its desk types more than the desk as it stands (`ui/bench/levers.taken.test.ts`): not of the Chest Rig
+once Fast is on, which then takes typing off the hands (`ui/bench/follow.test.ts`). A change made on the bench shows as
+"With today's changes: about day N", measured against the desk the day's bench opened with, which a reload keeps
+(`ui/bench/levers.ts`, `ui/bench/opening.ts`). When the changes made on the bench, at the desk or in the shop, leave a
+desk the money in hand and a day's income no longer carry all day by the rule a lever is named by, where the desk the
+bench opened with was carried, the panel says so ("This desk needs $22,572 in hand so the money lasts the day: $5,097
+short.").
 
 The bench also names what holds the build that the pace does not say: a terminal held on an Allow card ("claude 1 waits
 on an Allow card: it builds nothing until you answer."), a guest whose invite lapsed yesterday, the empty sleeves of a

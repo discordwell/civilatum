@@ -350,7 +350,6 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   const all = moves(s, now)
   const chip = chipOf(s)
   const L = LEVER_TEXT.levers
-  const typedFrom = typingOf(from, from, f.perDay)
   const typedNow = typingOf(now, from, f.perDay)
   const income = streamIncome(s)
   const spent = s.money.today.spent.upgrades
@@ -406,15 +405,6 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     if (set.length > 1 && set.some(idle)) continue
     const ratio = rate / base
     const day = dayAt(s, f.perDay * ratio)
-    // The typing it adds a day: over the desk the bench opened with, and the terminals' and Fast's over the same desk
-    // with the bench's opening terminals and mode, so a terminal pulled beside the Chest Rig counts as what it is, more
-    // prompts to type. Both read the lever's desk and the opening only, so what is left of a lever once a terminal is
-    // open costs what the whole did (measured against the desk as it stands, Fast beside four open terminals would read
-    // cheaper than in the whole set that opened them, and could be named next, past the desk the first line described).
-    const bare = { ...x, terms: from.terms, fast: from.fast }
-    const more = Math.max(typed - typedFrom, typed - typingOf(bare, from, f.perDay))
-    // Costly by the typing, whatever chat paid yesterday (a dead stream's $0 is no licence to type more).
-    const stream = more > SAME_TYPING_SEC ? Math.max(1, Math.round(income * (1 - streamShare(more)))) : 0
     const price = set.reduce((a, m) => a + m.price, 0)
     const xc = measure(x).costPerPoint
     const cpp = measure(now).costPerPoint
@@ -423,7 +413,6 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       ...(price > 0 ? [fill(L.shop, { price: fmtMoney(price) })] : []),
       ...(Math.abs(point - 1) >= 0.02 ? [fill(L.point, { point: times(point, 2) })] : []),
     ]
-    const regular = { ...x, fast: false }
     const free: Action[] = [
       ...Array.from({ length: opens(set) }, () => ({ type: 'agents/open' }) as const),
       ...(ids.includes('fast') ? [{ type: 'agents/fast', on: true } as const] : []),
@@ -442,11 +431,8 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
       cost: xc,
       price,
       spent,
-      stream,
+      ...billOf(x, from, f.perDay, income),
       typing: typed - typedNow,
-      daily: f.perDay * (pointsPerSec({ ...x, terms: Math.min(x.terms, from.terms) }) / base) * xc,
-      carry: deskRate(regular) * measure(regular).costPerPoint * CLOCK.liveSec,
-      burn: deskRate(x) * xc * CLOCK.liveSec,
       buy: bought,
       act: bought.length > 0 ? [] : rest,
       rest,
@@ -455,6 +441,35 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     })
   }
   return out
+}
+
+/** What a desk bills by the bench's money rule (needOf, afford): a lever's desk, or the desk as it stands. */
+type Bill = Pick<Lever, 'stream' | 'daily' | 'carry' | 'burn'>
+
+/**
+ * What desk `x` bills, against the desk `from` the bench opened with (whose pace is `perDay` agents' points a day), with
+ * `income` the last stream's from chat. Every figure reads `x` and the opening only, so the whole of a lever and what is
+ * left of it once a part is bought or a terminal is open bill the same.
+ */
+function billOf(x: Setup, from: Setup, perDay: number, income: number): Bill {
+  const typed = typingOf(x, from, perDay)
+  // The typing it adds a day: over the desk the bench opened with, and the terminals' and Fast's over the same desk
+  // with the bench's opening terminals and mode, so a terminal pulled beside the Chest Rig counts as what it is, more
+  // prompts to type. Both read the lever's desk and the opening only, so what is left of a lever once a terminal is
+  // open costs what the whole did (measured against the desk as it stands, Fast beside four open terminals would read
+  // cheaper than in the whole set that opened them, and could be named next, past the desk the first line described).
+  const bare = { ...x, terms: from.terms, fast: from.fast }
+  const more = Math.max(typed - typingOf(from, from, perDay), typed - typingOf(bare, from, perDay))
+  const xc = measure(x).costPerPoint
+  const regular = { ...x, fast: false }
+  const base = Math.max(pointsPerSec(from), 1e-12)
+  return {
+    // Costly by the typing, whatever chat paid yesterday (a dead stream's $0 is no licence to type more).
+    stream: more > SAME_TYPING_SEC ? Math.max(1, Math.round(income * (1 - streamShare(more)))) : 0,
+    daily: perDay * (pointsPerSec({ ...x, terms: Math.min(x.terms, from.terms) }) / base) * xc,
+    carry: deskRate(regular) * measure(regular).costPerPoint * CLOCK.liveSec,
+    burn: deskRate(x) * xc * CLOCK.liveSec,
+  }
 }
 
 /** What the last stream earned from chat (subs, donations, sponsors, mail): what more typing takes a share of. */
@@ -504,7 +519,15 @@ export interface Advice {
   maxed: boolean
   /** No lever named: what a day one day sooner takes, against what the run makes. */
   needs: Needs | null
+  /**
+   * The changes made on this bench (the desk, the shop) leave a desk the money in hand and a day's income no longer
+   * carry all day, by the rule a lever is named by, where the desk the bench opened with was carried: what it needs.
+   */
+  short: { need: number; have: number } | null
 }
+
+/** A desk's bill with what is paid for it in the shop, now and already today: what the money rule weighs. */
+type Priced = Bill & Pick<Lever, 'price' | 'spent'>
 
 /** The share of a day's tokens a lever needs in hand at the open (needOf): with a price, and free. */
 const START = { priced: 1 / 2, free: 1 / 8 }
@@ -534,7 +557,7 @@ const START = { priced: 1 / 2, free: 1 / 8 }
  * careful player with $13,684 and Fast on was told a second terminal was affordable; opened, its jobs waited 135 s for
  * money, and the publish day came 2 days later.
  */
-export const needOf = (l: Lever, income: number): number =>
+export const needOf = (l: Priced, income: number): number =>
   l.price + Math.max(l.daily * (l.price + l.spent > 0 ? START.priced : START.free), l.daily - income, l.carry - income)
 
 /**
@@ -546,7 +569,7 @@ export const needOf = (l: Lever, income: number): number =>
  * minutes: it built 519 points where the same desk with the money topped up built 1,302, and the next bench said day
  * 19 where the lever had said 10 (person seed 5702, notes/build-lever-w3q.md).
  */
-export function afford(l: Lever, income: number, naming: Naming = NAMING): number {
+export function afford(l: Priced, income: number, naming: Naming = NAMING): number {
   if (naming === 'paid') return needOf(l, Math.max(0, income - l.stream))
   if (naming === 'keeps' || l.stream === 0) return needOf(l, income)
   return Math.max(needOf(l, income), needOf({ ...l, carry: l.burn }, Math.max(0, income - l.stream)))
@@ -590,11 +613,12 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
   const soonerBy = changed && todayDay !== null && f.day !== null && todayDay < f.day ? unseen(now, from) : null
   const today = changed ? { day: todayDay, word: wordOf(todayDay), later, sooner: soonerBy, stopped: !runnable(now.h) } : null
   const at = today ?? f
-  const none = { today, lever: null, wanting: null, costly: null, maxed: false, needs: null }
-  if (at.day === null) return none
   const m = s.money.yesterday
   const income = m ? Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha : 0
   const have = s.money.balance + s.money.credit
+  const short = shortOf(s, from, income, have, naming)
+  const none = { today, lever: null, wanting: null, costly: null, maxed: false, needs: null, short }
+  if (at.day === null) return none
   const sooner = list.filter((l) => l.day !== null && l.day < at.day!)
   const keeps = naming === 'keeps' ? sooner.filter((l) => l.stream === 0) : sooner
   const affordable = (l: Lever): boolean => afford(l, income, naming) <= have
@@ -621,6 +645,28 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
   const regular = now.fast ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
   const wanting = { lever: least, need: need(least), have, earned: m ? earnedOf(m) : 0, regular }
   return { ...none, wanting }
+}
+
+/**
+ * Whether the bench's own changes left a desk the money cannot run all day: today's desk weighed by the rule a lever is
+ * named by (afford), what the shop took today counted as a price paid, against the desk the bench opened with and the
+ * money it opened with. verify-lever-w3q-r1: on personMic seed 5206's day 2 the bench named the second, third and
+ * fourth terminals with $37,475 in hand; the shop then took $28,000 (Auto-Spin, the Planner, the Tester), four terminals
+ * ran the money to $2, jobs waited for it, and the stream died at 199 s, and nothing on the bench had said so. Null
+ * when nothing changed, or when the opening desk was not carried either (the bench says what the money needs there).
+ */
+function shortOf(s: GameState, from: Setup, income: number, have: number, naming: Naming): Advice['short'] {
+  const f = forecast(s)
+  if (!f) return null
+  const now = setupOf(s)
+  const spent = s.money.today.spent.upgrades
+  if (spent <= 0 && Math.abs(paceRatio(now, from) - 1) <= 1e-3 && now.terms === from.terms && now.fast === from.fast)
+    return null
+  const bill = (x: Setup, paid: number): number =>
+    afford({ ...billOf(x, from, f.perDay, income), price: 0, spent: paid }, income, naming)
+  if (bill(from, 0) > have + spent) return null
+  const need = bill(now, spent)
+  return need > have ? { need, have } : null
 }
 
 /**
@@ -734,6 +780,10 @@ export function wantingLine(w: Wanting): string {
   })
   return w.regular === null ? short : `${short} ${fill(LEVER_TEXT.regular, { point: times(w.regular, 2) })}`
 }
+
+/** "This desk needs $40,000 in hand so the money lasts the day: $12,000 short." */
+export const shortLine = (x: { need: number; have: number }): string =>
+  fill(LEVER_TEXT.deskShort, { need: fmtMoney(x.need), missing: fmtMoney(Math.max(1, x.need - x.have)) })
 
 /** "1 day sooner", "3 days sooner". */
 const soonerText = (n: number): string => fill(n === 1 ? LEVER_TEXT.soonerOne : LEVER_TEXT.soonerMany, { n })

@@ -341,6 +341,36 @@ describe('the lever to pull', () => {
     expect(buttons(s)).toEqual([leverLine(w)])
   })
 
+  // verify-lever-w3q-r1: on personMic seed 5206's day 2 the bench named the second, third and fourth terminals with
+  // $37,475 in hand; the person's own shop then spent the money (Auto-Spin among it), four terminals ran it to $2 at about
+  // 190 s, jobs waited for money, and the stream died at 199 s. Nothing on the bench had said the desk now outran the
+  // money. The desk the bench's changes leave is weighed by the rule a lever is named by.
+  it('says when the changes made on the bench leave a desk the money no longer carries all day', () => {
+    const s = createGame(5206)
+    const bot = makeBot(PROFILES.personMic, 5206)
+    while (!(s.clock.phase === 'bench' && s.clock.day === 2)) {
+      if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
+      else playDay(s, bot)
+    }
+    const from = setupOf(s)
+    const panel = (x: GameState): string => text(renderToStaticMarkup(<PacePanel s={x} from={from} />))
+    const l = advice(s, from)!.lever!
+    expect(l.ids).toContain('terminals3')
+    act(s, ...l.rest)
+    expect(advice(s, from)!.short).toBeNull() // the lever the money carries, taken: nothing to say
+    expect(panel(s)).not.toContain('This desk needs')
+    act(s, { type: 'mods/buy', id: 'autoSpin' })
+    const short = advice(s, from)!.short!
+    expect(short.have).toBe(s.money.balance + s.money.credit)
+    expect(short.need).toBeGreaterThan(short.have)
+    expect(panel(s)).toContain(`This desk needs ${fmtMoney(short.need)} in hand so the money lasts the day: `)
+    // The same purchase with the one terminal the bench opened with: the money still carries that desk.
+    for (const t of s.agents.terminals.slice(from.terms)) act(s, { type: 'agents/close', term: t.id })
+    expect(s.agents.terminals.length).toBe(from.terms)
+    expect(advice(s, from)!.short).toBeNull()
+    expect(panel(s)).not.toContain('This desk needs')
+  }, 120_000)
+
   // build-lever-w3q: "Income lost on the way is a cost to state, not a veto, unless the run goes broke for it." On person
   // seed 5702's day-2 bench the soonest lever by the model was a second terminal, Fast and the Swarm; taken, its money ran
   // out within two minutes, its first day built 519 points (1,302 with the money topped up), and the next bench said day
