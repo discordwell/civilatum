@@ -99,7 +99,7 @@ describe('a line at each control', () => {
     expect(runs).toBeLessThan(2) // the cap's 4 agents run less than two of these 3-agent jobs
     expect(one).toBe(`One job at a time. A second adds about ${add}%: the worker cap of 4 agents runs about ${runs} of these jobs at once.`)
     act(s, { type: 'agents/open' })
-    expect(termsLine(s)).toMatch(new RegExp(`^2 terminals, and the worker cap of 4 agents runs about ${runs} of their jobs at once: a third adds about \\d+%\\.$`))
+    expect(termsLine(s)).toMatch(new RegExp(`^2 terminals, and the worker cap of 4 agents runs about ${runs} of their jobs at once: a third adds (about \\d+%|nothing)\\.$`))
     // What the money must carry counts the second terminal the same way: the cap's jobs, not two.
     expect(deskRate(setupOf(s)) / deskRate(from)).toBeCloseTo(jobsTheCapRuns(from))
   })
@@ -202,6 +202,26 @@ describe('the lever to pull', () => {
     }
   })
 
+  // The brief (build-bench-w3o): "The bench never names ... Climbing on day 2". On the person's day 2, Builder + Builder
+  // on one terminal, every lever left adds typing: the advice is none of them, and the cheapest of them for the stream
+  // is offered beside its cost.
+  it('names no Climbing on day 2, and never a lever that costs the stream as the advice', () => {
+    const s = careful(2, 600, 600, 60_000, 30_000)
+    s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
+    expect(levers(s, setupOf(s))!.flatMap((l) => l.ids)).not.toContain('climbing')
+    const tip = advice(s, setupOf(s))!
+    expect(tip.lever).toBeNull()
+    expect(tip.dear!.stream).toBeGreaterThan(0)
+    const panel = renderToStaticMarkup(<PacePanel s={s} />)
+    expect(panel).toContain('Sooner, at a cost to the stream:')
+    expect(panel).toMatch(/costs the stream about \$[\d,]+ a day: more prompts to type/)
+    expect(panel).not.toContain('To publish sooner:')
+    for (const x of [personBench(), careful(4, 1300, 400, 60_000)]) {
+      const a = advice(x, setupOf(x))!
+      if (a.lever) expect(a.lever.stream, a.lever.id).toBe(0)
+    }
+  })
+
   it('buys in the shop and then names the recipe that puts the cards to work', () => {
     const s = personBench()
     const l = advice(s, setupOf(s))!.lever!
@@ -221,9 +241,11 @@ describe('the lever to pull', () => {
     s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
     expect(forecast(s)!.word).toBe('onTime')
     const tip = advice(s, setupOf(s))!
-    expect(tip.lever).not.toBeNull()
-    expect(leverLine(tip.lever!)).toMatch(/about day \d+, (1 day|\d+ days) sooner/)
-    expect(tip.lever!.sooner).toBe(forecast(s)!.day! - tip.lever!.day!)
+    const l = tip.lever ?? tip.dear // the advice, or the one that costs the stream, said beside its cost
+    expect(l).not.toBeNull()
+    expect(leverLine(l!)).toMatch(/about day \d+, (1 day|\d+ days) sooner/)
+    expect(l!.sooner).toBe(forecast(s)!.day! - l!.day!)
+    if (!tip.lever) expect(leverLine(l!)).toMatch(/costs the stream about/)
   })
 
   // play3-holes: two terminals held on one Allow card for two days heard "No lever left brings it sooner. Keep a prompt

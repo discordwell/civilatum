@@ -343,7 +343,9 @@ export function firstNight(
     ? `${LEVER_TEXT.sooner} ${leverLine(tip.lever)}`
     : tip?.wanting
       ? `${LEVER_TEXT.wanting} ${leverLine(tip.wanting.lever)} ${wantingLine(tip.wanting)}`
-      : tip?.maxed
+      : tip?.dear
+        ? `${LEVER_TEXT.dear} ${leverLine(tip.dear)}`
+        : tip?.maxed
         ? LEVER_TEXT.maxed
         : ''
   return { pace, how, line: how ? `${pace} ${how}` : pace, word: f.word }

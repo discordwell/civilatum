@@ -439,6 +439,9 @@ export const LEVER_TEXT = {
   // needs and what earns it (land-day1-w3h: money binds, so most new players can afford no lever on day 2).
   sooner: 'To publish sooner:',
   wanting: 'To publish sooner, once you can pay for it:',
+  // No lever keeps the stream as it is: the one that costs it least, beside its cost, never as the advice (play3-season:
+  // the first lever each morning, a terminal or Fast, made a keys stream worse each time).
+  dear: 'Sooner, at a cost to the stream:',
   short: 'It needs {need} in hand so the money lasts the day: {missing} short. Chat earns it: the last stream earned {earned}.',
   // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
   regular: 'Fast is on: in Regular a point costs {point}×, so the same money builds more.',

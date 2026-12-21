@@ -18,6 +18,8 @@ interface Taken {
   stream: number
   dPoints: number
   dIncome: number
+  said: number // the day the lever said
+  next: number | null // the next bench's forecast, the lever taken and its day played
 }
 
 const PERSONS: BotProfile[] = [PROFILES.person, PROFILES.personMic]
@@ -25,6 +27,8 @@ const PERSONS: BotProfile[] = [PROFILES.person, PROFILES.personMic]
 const SEEDS = [4241, 4242, 4243, 4244]
 const DAYS = [2, 4, 6]
 const HORIZON = 3
+// Measured on seeds 4201-4208 (notes/build-bench-w3o.md, item 2).
+const LANDS_WITHIN = 2
 
 function play(profile: BotProfile, seed: number): Taken[] {
   const s = createGame(seed)
@@ -46,6 +50,8 @@ function play(profile: BotProfile, seed: number): Taken[] {
       stream: l.stream,
       dPoints: took.points - base.points,
       dIncome: took.income - base.income,
+      said: l.day!,
+      next: took.next,
     })
   }
   return out
@@ -69,5 +75,13 @@ describe('the lever the bench names, for one pair of hands', () => {
 
   it('says what it costs the stream in the same line whenever the model says it costs any', () => {
     for (const t of taken.filter((x) => x.stream > 0)) expect(t.line, t.where).toMatch(/costs the stream about \$[\d,]+ a day/)
+  })
+
+  // What the lever said against what came: the next bench's forecast after its day is played. One day of a person is a
+  // noisy sample (a guest, a playtest, a purchase's first day), so this holds the pool's mean, not each bench.
+  it('lands near the day it said, on the pool\'s mean', () => {
+    const read = taken.filter((t) => t.next !== null)
+    const off = read.reduce((a, t) => a + (t.next! - t.said), 0) / read.length
+    expect(Math.abs(off), JSON.stringify(read.map((t) => [t.where, t.said, t.next]))).toBeLessThanOrEqual(LANDS_WITHIN)
   })
 })

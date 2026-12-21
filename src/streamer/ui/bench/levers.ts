@@ -189,8 +189,12 @@ function moves(s: GameState, now: Setup): Move[] {
   // The Swarm, where the harness's recipe has a sleeve for it.
   if (unlockStatus(s, 'swarm') === 'open' && SPELL_PRESETS[h.spell].cards.includes('swarm'))
     out.push({ id: 'swarm', price: price('swarm'), buy: 'swarm', needs: null })
-  // A strap, open now or once the one before it is bought in the same set.
+  // A strap, open now or once the one before it is bought in the same set. Not the Climbing Harness on day 2 (the brief
+  // of build-bench-w3o: "The bench never names ... Climbing on day 2"; fix-person-w3m-r2: no card for its sleeve).
+  // Bought with the Swarm it fills (Swarm, Builder, Builder: as long a job as two Builders), and the person's next
+  // three days still earned less on 5 of 7 seeds (4241-4244): the build reached its next playtests sooner.
   for (const id of ['climbing', 'chestRig'] as const) {
+    if (id === 'climbing' && s.clock.day <= 2) continue
     const u = UNLOCKS.find((x) => x.id === id)!
     const status = unlockStatus(s, id)
     const before = u.needs as Bought | null
@@ -230,7 +234,8 @@ const SAME_TYPING_SEC = 5
  * Every lever the desk has left, and every set of them pulled together, each with the forecast it would make for one
  * pair of hands, measured from `from` (the desk as the bench opened, whose pace yesterday was). verify-teach-w3g-r1:
  * weighed one at a time, the levers missed a pair that did far more together. A set is kept only when it makes this
- * desk faster, and only when each of its levers adds speed on top of the rest. Null when there is no forecast.
+ * desk faster, and only when each of its levers adds speed or saves typing on top of the rest. Null when there is no
+ * forecast.
  */
 export function levers(s: GameState, from: Setup): Lever[] | null {
   const f = forecast(s)
@@ -357,9 +362,17 @@ export interface Needs {
 export interface Advice {
   /** The forecast with the changes made on this bench, when they changed it, and the gauge that made it later. */
   today: { day: number | null; word: PaceWord | null; later: 'speed' | 'hands' | null } | null
-  /** The lever, or set of levers, the money carries that brings the publish day soonest for one pair of hands. */
+  /**
+   * The lever, or set of levers, the money carries that brings the publish day soonest for one pair of hands and leaves
+   * the stream as it is: the bench's advice.
+   */
   lever: Lever | null
-  /** Late, and nothing the money carries brings it sooner: the lever that needs the least, and what it lacks. */
+  /**
+   * No such lever: the one the money carries that brings the day sooner and costs the stream the least for each day it
+   * brings, offered beside its cost, not as the advice.
+   */
+  dear: Lever | null
+  /** Late, and no lever that keeps the stream is affordable: the one that needs the least, and what it lacks. */
   wanting: Wanting | null
   /** No lever left on the desk brings it sooner at all. */
   maxed: boolean
@@ -397,14 +410,14 @@ export const needOf = (l: Lever, income: number): number =>
 /**
  * The advice under the forecast, whatever its word (user, 2026-12-19: "let's not have a time limit or fail state": the
  * score is the day, and an On time forecast with a lever that brings it sooner is not where the score wants it;
- * play3-season: "On time names no lever"). Of the levers that bring the publish day sooner and that the money carries
- * all day (needOf), first those that leave the stream as it is, the soonest of them, then the cheaper; when every one
- * costs the stream, the one that costs it least for each day it brings, said with its cost. play3-season's whole run on
- * keys took the bench's first lever each morning, a terminal or Fast, and each made the stream worse; the scripted
- * person, each lever taken alone on the benches of days 2, 4 and 6, gained points and income only from what makes each
- * prompt do more (the Swarm, the Chest Rig), and points for income from a terminal or Fast (fix-person-w3m-r2 item 4).
- * When nothing affordable brings it sooner: under Late the lever that needs the least money and what it lacks; else, or
- * when no lever is left, what a day sooner takes.
+ * play3-season: "On time names no lever"). The advice is a lever that brings the publish day sooner, that the money
+ * carries all day (needOf) and that leaves the stream as it is (no more typing), the soonest of them, then the cheaper.
+ * play3-season's whole run on keys took the bench's first lever each morning, a terminal or Fast, and each made the
+ * stream worse; the scripted person, each lever taken alone on the benches of days 2, 4 and 6, gained points and income
+ * only from what makes each prompt do more (the Swarm, the Chest Rig), and points for income from a terminal or Fast
+ * (fix-person-w3m-r2 item 4). So a lever that costs the stream is never the advice: with none that keeps it, the one
+ * that costs it least for each day it brings is offered beside its cost (Advice.dear). Under Late, the lever that keeps
+ * the stream and needs the least money, with what it lacks; and with no lever named, what one day sooner needs.
  */
 export function advice(s: GameState, from: Setup): Advice | null {
   const f = forecast(s)
@@ -417,28 +430,31 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const later = changed && todayDay !== null && f.day !== null && todayDay > f.day ? laterBy(now, from) : null
   const today = changed ? { day: todayDay, word: wordOf(todayDay), later } : null
   const at = today ?? f
-  const none = { today, lever: null, wanting: null, maxed: false, needs: null }
+  const none = { today, lever: null, dear: null, wanting: null, maxed: false, needs: null }
   if (at.day === null) return none
   const m = s.money.yesterday
   const income = m ? Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha : 0
   const have = s.money.balance + s.money.credit
   const sooner = list.filter((l) => l.day !== null && l.day < at.day!)
-  const affordable = sooner.filter((l) => needOf(l, income) <= have)
-  const kept = affordable.filter((l) => l.stream === 0).sort((x, y) => x.day! - y.day! || x.price - y.price)
-  const dear = affordable
-    .filter((l) => l.stream > 0)
-    .sort((x, y) => x.stream / x.sooner - y.stream / y.sooner || x.day! - y.day!)
-  const lever = kept[0] ?? dear[0] ?? null
+  const keeps = sooner.filter((l) => l.stream === 0)
+  const affordable = (l: Lever): boolean => needOf(l, income) <= have
+  const lever = keeps.filter(affordable).sort((x, y) => x.day! - y.day! || x.price - y.price)[0] ?? null
   if (lever) return { ...none, lever }
+  const dear =
+    sooner
+      .filter((l) => l.stream > 0 && affordable(l))
+      .sort((x, y) => x.stream / x.sooner - y.stream / y.sooner || x.day! - y.day!)[0] ?? null
   const needs = needsOf(s, at.day, f.perDay * ratio)
-  if (sooner.length === 0) return { ...none, maxed: true, needs }
-  if (at.word !== 'late') return { ...none, needs }
-  const least = [...sooner].sort((x, y) => needOf(x, income) - needOf(y, income) || x.day! - y.day!)[0]!
+  // The one to save for: of those that keep the stream, else of all, the one that needs the least money.
+  const leastOf = (ls: Lever[]): Lever | undefined =>
+    [...ls].sort((x, y) => needOf(x, income) - needOf(y, income) || x.day! - y.day!)[0]
+  const least = dear ? leastOf(keeps) : (leastOf(keeps) ?? leastOf(sooner))
+  if (at.word !== 'late' || !least) return { ...none, dear, maxed: sooner.length === 0, needs }
   // Money is the limit: what earns it, and with Fast on the cheaper point (the brief of fix-screens-w3i-r3: "Where money
   // held the build back, give the other kind of advice: income ... or a cheaper point").
   const regular = now.fast ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
   const wanting = { lever: least, need: needOf(least, income), have, earned: m ? earnedOf(m) : 0, regular }
-  return { ...none, wanting }
+  return { ...none, dear, wanting }
 }
 
 /** Which gauge made today's desk slower than the opening one: Speed, or Hands (more prompts for the same points). */

@@ -95,7 +95,8 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
   const b = s.build.yesterday
   const was = b ? Math.max(0, s.build.points - b.points) : s.build.points
   const tip = advice(s, from)
-  const lever = tip?.lever ?? tip?.wanting?.lever ?? null
+  const lever = tip?.lever ?? tip?.wanting?.lever ?? tip?.dear ?? null
+  const head = tip?.lever ? LEVER_TEXT.sooner : tip?.wanting ? LEVER_TEXT.wanting : LEVER_TEXT.dear
   const back = benchBack(s)
   const notes = benchNotes(s)
   return (
@@ -127,8 +128,8 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
         </p>
       )}
       {lever && (
-        <div className={`bn-pace-lever${tip?.wanting ? ' wanting' : ''}`} data-lever={lever.id}>
-          <small>{tip?.lever ? LEVER_TEXT.sooner : LEVER_TEXT.wanting}</small>
+        <div className={`bn-pace-lever${tip?.wanting ? ' wanting' : tip?.lever ? '' : ' dear'}`} data-lever={lever.id}>
+          <small>{head}</small>
           <LeverButton lever={lever} />
           {tip?.wanting && (
             <p className="bn-pace-short" data-short>
