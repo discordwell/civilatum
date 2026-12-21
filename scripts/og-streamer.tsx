@@ -77,7 +77,7 @@ h1 .mode { color: #ff3d4a; }
   </div>
   <div class="side">
     <h1><span>Streamer</span><span class="mode">Mode</span></h1>
-    <p class="what">You are the streamer. <b>Vibe code a Roblox game live</b> and keep chat entertained.</p>
+    <p class="what"><b>Vibe code a Roblox game live</b> and keep chat entertained.</p>
     <div class="chat">${chat}</div>
   </div>
 </div></body></html>`
