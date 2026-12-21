@@ -142,7 +142,7 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
       {lever && (
         <div className={`bn-pace-lever${tip?.wanting ? ' wanting' : ''}`} data-lever={lever.id}>
           <small>{head}</small>
-          <LeverButton lever={lever} />
+          <LeverButton lever={lever} wanting={!!tip?.wanting} />
           {tip?.wanting && (
             <p className="bn-pace-short" data-short>
               {wantingLine(tip.wanting)}
@@ -202,14 +202,21 @@ export function pickOnBench(slot: PresetSlot): void {
   showTerminals(s, terminalsLeftOut(s, layout)).forEach(act)
 }
 
-/** The lever to pull: a button that pulls what it can, and takes you to the shop row of a part that is bought. */
-function LeverButton({ lever }: { lever: Lever }) {
+/**
+ * The lever to pull: a button that pulls what it can, and takes you to the shop row of a part that is bought. One the
+ * money cannot carry yet (`wanting`) pulls nothing: with a part to buy, its button only opens that part's shop row; with
+ * none, it is a line and not a button (verify-lever-w3q-r1: "Open a third terminal" to save for, "$12,663 short", opened
+ * the terminal at a click).
+ */
+function LeverButton({ lever, wanting }: { lever: Lever; wanting: boolean }) {
+  const word = lever.word ?? 'none'
+  if (wanting && !lever.shop) return <p className={`bn-lever-go wait ${word}`}>{leverLine(lever)}</p>
   const pull = (): void => {
-    openOnBench(lever.act)
+    openOnBench(lever.act) // nothing while a part is left to buy
     if (lever.shop) railJump('shop', lever.shop)
   }
   return (
-    <button className={`bn-lever-go ${lever.word ?? 'none'}`} onClick={pull}>
+    <button className={`bn-lever-go ${word}`} onClick={pull}>
       {leverLine(lever)}
     </button>
   )

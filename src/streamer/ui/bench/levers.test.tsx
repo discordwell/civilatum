@@ -312,6 +312,35 @@ describe('the lever to pull', () => {
     }
   })
 
+  // verify-lever-w3q-r1: "Open a third terminal" to save for, "$12,663 short", opened the terminal at a click: the
+  // button pulled what its line said the money could not carry yet. Now such a lever with nothing to buy is a line and
+  // not a button; one with a part to buy keeps a button, which opens that part's shop row and pulls nothing.
+  it('gives a lever the money cannot carry yet no button that pulls it', () => {
+    const decode = (h: string): string => h.replace(/&#x27;/g, "'").replace(/&amp;/g, '&')
+    const buttons = (s: GameState): string[] =>
+      [...renderToStaticMarkup(<PacePanel s={s} />).matchAll(/<button class="bn-lever-go[^"]*">([^<]*)</g)].map((m) => decode(m[1]!))
+    const broke = careful(2, 600, 600, 0, 30_000)
+    broke.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
+    const want = advice(broke, setupOf(broke))!.wanting!.lever
+    expect(want.buy).toEqual([])
+    expect(want.act.length).toBeGreaterThan(0) // pulled, it would open the terminal now
+    expect(buttons(broke)).toEqual([])
+    expect(decode(text(renderToStaticMarkup(<PacePanel s={broke} />)))).toContain(leverLine(want))
+    const rich = careful(2, 600, 600, 60_000, 30_000)
+    rich.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
+    expect(buttons(rich).length).toBe(1)
+    // A part to buy, short of the money: a button that opens its shop row (act is empty: it pulls nothing).
+    const s = careful(6, 2_000, 700, 21_000, 60_000)
+    act(s, { type: 'agents/open' }, { type: 'agents/open' })
+    s.agents.cards.push('planner', 'swarm', 'tester')
+    s.agents.strap = 'chestRig'
+    s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'swarm', 'builder', 'tester'] }
+    const w = advice(s, setupOf(s))!.wanting!.lever
+    expect(w.buy).toEqual(['conductor'])
+    expect(w.act).toEqual([])
+    expect(buttons(s)).toEqual([leverLine(w)])
+  })
+
   // build-lever-w3q: "Income lost on the way is a cost to state, not a veto, unless the run goes broke for it." On person
   // seed 5702's day-2 bench the soonest lever by the model was a second terminal, Fast and the Swarm; taken, its money ran
   // out within two minutes, its first day built 519 points (1,302 with the money topped up), and the next bench said day

@@ -518,8 +518,9 @@ already taken on this bench counts as a price paid); and your balance and a day'
 at full tilt in Regular, every terminal running. Where they cannot, money is the limit, and a channel whose money cannot
 pay its own pace (broke after a dead stream) is offered no lever. If nothing you can afford brings the day sooner, the
 panel names, whatever the word, the one that needs the least money ("To publish sooner, once you can pay for it:"),
-what it needs, how much is missing, and what the last stream earned, and with Fast on the cheaper point; when no lever is
-left at all, or under the worker cap, it says what one day sooner needs, against this pace ("Day 9 needs about 1.3× this
+what it needs, how much is missing, and what the last stream earned, and with Fast on the cheaper point. That one pulls
+nothing: with a part to buy, its button opens the part's shop row, and with none it is a line, not a button. When no
+lever is left at all, or under the worker cap, it says what one day sooner needs, against this pace ("Day 9 needs about 1.3× this
 pace.", or "a little more than this pace"). For the person and the person with a microphone the lever named, taken
 alone, made more points over the next three days on at least three benches in four, and its line says the typing it
 adds whenever the model says its desk types more than the desk as it stands (`ui/bench/levers.taken.test.ts`): not of

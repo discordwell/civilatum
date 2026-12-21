@@ -369,6 +369,14 @@
 .bn-lever-go.late:hover {
   background: rgba(125, 151, 168, 0.2);
 }
+/* A lever with nothing to buy that the money cannot run yet: a line to save for, not a button (Panels LeverButton). */
+p.bn-lever-go.wait,
+p.bn-lever-go.wait:hover {
+  padding: 0;
+  font-weight: 600;
+  background: none;
+  box-shadow: none;
+}
 /* A lever the money cannot run yet: what it needs, how much is missing, and that chat earns it. */
 /* The way back on a broke or far-down channel's bench, or after a dead stream (wayBack.ts): one plain line. */
 .bn-pace-back {
