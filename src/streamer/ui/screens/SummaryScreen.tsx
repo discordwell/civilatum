@@ -343,8 +343,8 @@ export function firstNight(
     ? `${LEVER_TEXT.sooner} ${leverLine(tip.lever)}`
     : tip?.wanting
       ? `${LEVER_TEXT.wanting} ${leverLine(tip.wanting.lever)} ${wantingLine(tip.wanting)}`
-      : tip?.dear
-        ? `${LEVER_TEXT.dear} ${leverLine(tip.dear)}`
+      : tip?.costly
+        ? LEVER_TEXT.costly
         : tip?.maxed
         ? LEVER_TEXT.maxed
         : ''

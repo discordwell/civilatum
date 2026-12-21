@@ -95,8 +95,8 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
   const b = s.build.yesterday
   const was = b ? Math.max(0, s.build.points - b.points) : s.build.points
   const tip = advice(s, from)
-  const lever = tip?.lever ?? tip?.wanting?.lever ?? tip?.dear ?? null
-  const head = tip?.lever ? LEVER_TEXT.sooner : tip?.wanting ? LEVER_TEXT.wanting : LEVER_TEXT.dear
+  const lever = tip?.lever ?? tip?.wanting?.lever ?? null
+  const head = tip?.lever ? LEVER_TEXT.sooner : LEVER_TEXT.wanting
   const back = benchBack(s)
   const notes = benchNotes(s)
   return (
@@ -128,7 +128,7 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
         </p>
       )}
       {lever && (
-        <div className={`bn-pace-lever${tip?.wanting ? ' wanting' : tip?.lever ? '' : ' dear'}`} data-lever={lever.id}>
+        <div className={`bn-pace-lever${tip?.wanting ? ' wanting' : ''}`} data-lever={lever.id}>
           <small>{head}</small>
           <LeverButton lever={lever} />
           {tip?.wanting && (
@@ -138,9 +138,16 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
           )}
         </div>
       )}
-      {(tip?.maxed || tip?.needs) && (
-        <p className="bn-pace-short" data-maxed={tip.maxed || undefined} data-needs={tip.needs ? '' : undefined}>
-          {[tip.maxed ? LEVER_TEXT.maxed : '', tip.needs ? needsLine(tip.needs) : ''].filter(Boolean).join(' ')}
+      {(tip?.maxed || tip?.costly || tip?.needs) && (
+        <p
+          className="bn-pace-short"
+          data-maxed={tip.maxed || undefined}
+          data-costly={tip.costly || undefined}
+          data-needs={tip.needs ? '' : undefined}
+        >
+          {[tip.maxed ? LEVER_TEXT.maxed : '', tip.costly ? LEVER_TEXT.costly : '', tip.needs ? needsLine(tip.needs) : '']
+            .filter(Boolean)
+            .join(' ')}
         </p>
       )}
     </section>

@@ -75,8 +75,10 @@ describe('the lever the bench names, for one pair of hands', () => {
     expect(both.length / taken.length, JSON.stringify(taken, null, 1)).toBeGreaterThanOrEqual(0.75)
   })
 
-  it('says what it costs the stream in the same line whenever the model says it costs any', () => {
-    for (const t of taken.filter((x) => x.stream > 0)) expect(t.line, t.where).toMatch(/costs the stream: more prompts to type while chat waits/)
+  // verify-bench-w3o-r1: the lever offered beside its cost ("Sooner, at a cost to the stream") made more points and less
+  // income on every one of its 16 benches. None is named now, under any heading.
+  it('never names a lever that adds typing, by the model', () => {
+    for (const t of taken) expect(t.stream, t.where).toBe(0)
   })
 
   // What the lever said against what came: the next bench's forecast after its day is played. One day of a person is a

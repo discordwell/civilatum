@@ -430,19 +430,17 @@ export const LEVER_TEXT = {
     samePoint: 'a point costs about the same',
     point: 'a point costs {point}×',
     shop: '{price} in the shop',
-    // play3-season: a third terminal, Fast and a fourth each made a keys stream worse, and the bench never said so. No sum:
-    // the model's dollars a day were 0.4 to 3.2 times what the person lost over the next three days (build-bench-w3o,
-    // item1all on 4201-4208), so the line says what the cost is, not a number that is often wrong.
-    stream: 'costs the stream: more prompts to type while chat waits',
   },
   // Under the forecast, whatever its word (play3-season: "On time names no lever"): the lever the money carries that
-  // brings the day soonest for one pair of hands, or, when none is affordable, the one that needs least, with what it
-  // needs and what earns it (land-day1-w3h: money binds, so most new players can afford no lever on day 2).
+  // brings the day soonest for one pair of hands and keeps the stream, or, when none is affordable, the one that needs
+  // least, with what it needs and what earns it (land-day1-w3h: money binds, so most new players can afford no lever on
+  // day 2).
   sooner: 'To publish sooner:',
   wanting: 'To publish sooner, once you can pay for it:',
-  // No lever keeps the stream as it is: the one that costs it least, beside its cost, never as the advice (play3-season:
-  // the first lever each morning, a terminal or Fast, made a keys stream worse each time).
-  dear: 'Sooner, at a cost to the stream:',
+  // Levers bring it sooner and each adds typing: none is named (play3-season: the first lever each morning, a terminal
+  // or Fast, made a keys stream worse each time; verify-bench-w3o-r1: the Swarm offered beside its cost on day 2 made
+  // the person more points and less income on 16 of 16 benches). Each control says what it does under it.
+  costly: 'Each lever that brings it sooner adds prompts to type while chat waits.',
   short: 'It needs {need} in hand so the money lasts the day: {missing} short. Chat earns it: the last stream earned {earned}.',
   // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
   regular: 'Fast is on: in Regular a point costs {point}×, so the same money builds more.',

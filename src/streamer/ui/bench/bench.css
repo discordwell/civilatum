@@ -369,14 +369,6 @@
 .bn-lever-go.late:hover {
   background: rgba(125, 151, 168, 0.2);
 }
-/* A lever that costs the stream, offered beside its cost and never as the advice: the wait colour, not the go colour. */
-.bn-pace-lever.dear .bn-lever-go {
-  background: rgba(242, 193, 78, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.45);
-}
-.bn-pace-lever.dear .bn-lever-go:hover {
-  background: rgba(242, 193, 78, 0.16);
-}
 /* A lever the money cannot run yet: what it needs, how much is missing, and that chat earns it. */
 /* The way back on a broke or far-down channel's bench, or after a dead stream (wayBack.ts): one plain line. */
 .bn-pace-back {

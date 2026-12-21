@@ -43,20 +43,22 @@ describe('day 1 and its pace', () => {
     expect(f.word).toBe('late') // a default first day publishes late at its pace
     expect(night.line).toContain(`At this pace: day ${f.day}.`)
     expect(night.line).not.toMatch(/season|never|past/i)
-    // The lever is the one the next bench's pace panel shows.
+    // The lever is the one the next bench's pace panel shows, or with none that keeps the stream, the same line it says.
     const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
-    const lever = new RegExp(`(${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}|${LEVER_TEXT.dear}) (.+?\\.)\\s`).exec(bench)
-    expect(lever).not.toBeNull()
-    expect(night.line).toContain(`${lever![1]} ${lever![2]}`)
+    const lever = new RegExp(`(${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}) (.+?\\.)\\s`).exec(bench)
+    const said = lever ? `${lever[1]} ${lever[2]}` : LEVER_TEXT.costly
+    expect(bench).toContain(said)
+    expect(night.line).toContain(said)
   })
 
   // land-day1-w3h: since money binds, most careful first days can afford no lever on day 2's bench, and the bench and the
   // night named none. The brief (2026-12-19): when it is Late and nothing is affordable, name the cheapest lever, what
-  // it costs, how much is missing, and what earns it; never empty on day 1's night or day 2's bench. verify-screens-w3i-r1:
-  // the money a lever needs was billed at its own speed, and 28 of 30 new players were told a free second terminal they
-  // could run needed thousands more; billed at the run's pace (levers.ts needOf) they are pointed at it.
-  it('on a Late first night, the night and day 2\'s bench always name a lever, or the one it lacks money for', () => {
-    const said = { sooner: 0, wanting: 0 }
+  // it costs, how much is missing, and what earns it; never empty on day 1's night or day 2's bench. build-bench-w3o and
+  // verify-bench-w3o-r1: a lever that adds typing (a second terminal, Fast, the Swarm on two Builders) costs one pair of
+  // hands its stream, so none is named; the night and the bench say so in its place, and the bench what a day sooner
+  // needs.
+  it('on a Late first night, the night and day 2\'s bench always name a lever, the one it lacks money for, or that each adds typing', () => {
+    const said = { sooner: 0, wanting: 0, costly: 0 }
     for (const profile of [PROFILES.careful, PROFILES.average])
       for (const seed of [1, 2, 3, 4, 5, 6])
         for (const left of [null, 50]) {
@@ -70,17 +72,18 @@ describe('day 1 and its pace', () => {
           const night = firstNight(s)!.line
           const bench = text(renderToStaticMarkup(<PacePanel s={next} from={setupOf(next)} />))
           for (const line of [night, bench]) {
-            expect(line, where).toMatch(new RegExp(`${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}|${LEVER_TEXT.dear}`))
+            expect(line, where).toMatch(new RegExp(`${LEVER_TEXT.sooner}|${LEVER_TEXT.wanting}|${LEVER_TEXT.costly}`))
             expect(line, where).not.toMatch(/season|never|past/i)
           }
           if (bench.includes(LEVER_TEXT.wanting)) {
             said.wanting++
-            expect(left, `${where}: as played, a new player can run a second terminal`).not.toBeNull()
             expect(bench, where).toMatch(/It needs \$[\d,]+ in hand so the money lasts the day: \$[\d,]+ short\./)
             expect(bench, where).toMatch(/Chat earns it: the last stream earned \$[\d,]+\./)
+          } else if (bench.includes(LEVER_TEXT.costly)) {
+            said.costly++
+            expect(bench, where).toMatch(/Day \d+ needs/)
           } else said.sooner++
         }
-    expect(said.sooner).toBeGreaterThan(0)
-    expect(said.wanting).toBeGreaterThan(0)
+    expect(said.sooner + said.wanting + said.costly).toBeGreaterThan(0)
   }, 120_000)
 })

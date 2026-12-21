@@ -135,13 +135,13 @@ export interface Lever {
   ids: LeverId[]
   id: string // the ids joined by '+': 'terminal', 'swarm+climbing'
   says: string // what to do: "Buy the Swarm and the Climbing Harness, then fill harness 1 from its COOK IT recipe"
-  why: string // what it costs: "$15,000 in the shop", "costs the stream: more prompts to type while chat waits"
+  why: string // what it costs: "$15,000 in the shop", "a point costs 0.93×"
   day: number | null // the forecast with it
   word: PaceWord | null
   sooner: number // stream days sooner than the desk as it stands
   price: number // paid now
   // Money a stream day less from chat, by the model: the hands type more prompts and chat waits (hands.ts). 0 when the
-  // lever leaves the hands typing no more than they do now.
+  // lever leaves the hands typing no more than they do now; the bench names no lever over 0 (advice).
   stream: number
   // A day of its tokens: the run's pace on the desk as it stands, sped up by what the lever does to each job, at its
   // price a point. Not by the jobs another terminal adds (fix-screens-w3i-r1, measure.ts: a second terminal took 0.2x
@@ -289,8 +289,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     const ratio = rate / base
     const day = dayAt(s, f.perDay * ratio)
     // The typing it adds a day: over the desk as it stands, and a terminal's or Fast's over the rest of the set, so a
-    // terminal named beside the Chest Rig is said with what it costs (the brief: "a terminal or Fast only with what
-    // they cost the stream said beside them").
+    // terminal pulled beside the Chest Rig counts as what it is, more prompts to type, and is never named.
     const bare = set.filter((m) => m.id !== 'terminal' && m.id !== 'fast')
     const more = Math.max(typed - typedNow, bare.length < set.length ? typed - typingOf(pulled(bare), from, f.perDay) : 0)
     // Costly by the typing, whatever chat paid yesterday (a dead stream's $0 is no licence to type more).
@@ -301,7 +300,6 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     const point = xc / cpp
     const why = [
       ...(price > 0 ? [fill(L.shop, { price: fmtMoney(price) })] : []),
-      ...(stream > 0 ? [L.stream] : []),
       ...(Math.abs(point - 1) >= 0.02 ? [fill(L.point, { point: times(point, 2) })] : []),
     ]
     const regular = { ...x, fast: false }
@@ -365,13 +363,13 @@ export interface Advice {
    * the stream as it is: the bench's advice.
    */
   lever: Lever | null
-  /**
-   * No such lever: the one the money carries that brings the day sooner and costs the stream the least for each day it
-   * brings, offered beside its cost, not as the advice.
-   */
-  dear: Lever | null
-  /** Late, and no lever that keeps the stream is affordable: the one that needs the least, and what it lacks. */
+  /** Late, and no lever that keeps the stream is affordable: the one of them that needs the least, and what it lacks. */
   wanting: Wanting | null
+  /**
+   * Levers bring the day sooner, and every one of them adds prompts to type while chat waits: none is named (each
+   * control says what it does at the control).
+   */
+  costly: boolean
   /** No lever left on the desk brings it sooner at all. */
   maxed: boolean
   /** No lever named: what a day one day sooner takes, against what the run makes. */
@@ -388,7 +386,7 @@ const START = { priced: 1 / 2, free: 1 / 8 }
  * (Lever.daily): the money has to pay for the points the desk makes now before a lever can add any. Where the money
  * cannot pay the run's own pace (a stream that died with $196 left), no lever can add speed, and none is called
  * affordable. The rule is the screens unit's, kept as it was (build-bench-w3o's brief): what a lever costs the stream
- * is said in its line, not taken off the day's income here.
+ * is not taken off the day's income here (a lever that costs it is never named: advice).
  *
  * The start of the day: a lever with a price is paid from the money in hand at the open, and keeps half a day of its
  * tokens beside it (verify-teach-w3g-r1 sent a careful player with $17,705 to a $15,000 worker cap, and the next day's
@@ -413,9 +411,11 @@ export const needOf = (l: Lever, income: number): number =>
  * play3-season's whole run on keys took the bench's first lever each morning, a terminal or Fast, and each made the
  * stream worse; the scripted person, each lever taken alone on the benches of days 2, 4 and 6, gained points and income
  * only from what makes each prompt do more (the Swarm, the Chest Rig), and points for income from a terminal or Fast
- * (fix-person-w3m-r2 item 4). So a lever that costs the stream is never the advice: with none that keeps it, the one
- * that costs it least for each day it brings is offered beside its cost (Advice.dear). Under Late, the lever that keeps
- * the stream and needs the least money, with what it lacks; and with no lever named, what one day sooner needs.
+ * (fix-person-w3m-r2 item 4). So a lever that costs the stream is never named, under any heading: offered beside its
+ * cost as "Sooner, at a cost to the stream", the Swarm on day 2 made the person more points and less income on 16 of 16
+ * benches (verify-bench-w3o-r1, seeds 4601-4608). Under Late, the lever that keeps the stream and needs the least money,
+ * with what it lacks; with no lever named, that every lever adds typing (when one would bring it sooner) and what one
+ * day sooner needs.
  */
 export function advice(s: GameState, from: Setup): Advice | null {
   const f = forecast(s)
@@ -428,7 +428,7 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const later = changed && todayDay !== null && f.day !== null && todayDay > f.day ? laterBy(now, from) : null
   const today = changed ? { day: todayDay, word: wordOf(todayDay), later } : null
   const at = today ?? f
-  const none = { today, lever: null, dear: null, wanting: null, maxed: false, needs: null }
+  const none = { today, lever: null, wanting: null, costly: false, maxed: false, needs: null }
   if (at.day === null) return none
   const m = s.money.yesterday
   const income = m ? Object.values(m.income).reduce((x, y) => x + y, 0) - m.spent.gacha : 0
@@ -438,21 +438,17 @@ export function advice(s: GameState, from: Setup): Advice | null {
   const affordable = (l: Lever): boolean => needOf(l, income) <= have
   const lever = keeps.filter(affordable).sort((x, y) => x.day! - y.day! || x.price - y.price)[0] ?? null
   if (lever) return { ...none, lever }
-  const dear =
-    sooner
-      .filter((l) => l.stream > 0 && affordable(l))
-      .sort((x, y) => x.stream / x.sooner - y.stream / y.sooner || x.day! - y.day!)[0] ?? null
   const needs = needsOf(s, at.day, f.perDay * ratio)
-  // The one to save for: of those that keep the stream, else of all, the one that needs the least money.
-  const leastOf = (ls: Lever[]): Lever | undefined =>
-    [...ls].sort((x, y) => needOf(x, income) - needOf(y, income) || x.day! - y.day!)[0]
-  const least = dear ? leastOf(keeps) : (leastOf(keeps) ?? leastOf(sooner))
-  if (at.word !== 'late' || !least) return { ...none, dear, maxed: sooner.length === 0, needs }
+  const costly = sooner.length > 0 && keeps.length === 0
+  // The one to save for: of those that keep the stream, the one that needs the least money. Never one that costs the
+  // stream (verify-bench-w3o-r1: "once you can pay for it: Turn on Fast ... costs the stream" on keys 4622's day 4).
+  const least = [...keeps].sort((x, y) => needOf(x, income) - needOf(y, income) || x.day! - y.day!)[0]
+  if (at.word !== 'late' || !least) return { ...none, costly, maxed: sooner.length === 0, needs }
   // Money is the limit: what earns it, and with Fast on the cheaper point (the brief of fix-screens-w3i-r3: "Where money
   // held the build back, give the other kind of advice: income ... or a cheaper point").
   const regular = now.fast ? measure({ ...now, fast: false }).costPerPoint / measure(now).costPerPoint : null
   const wanting = { lever: least, need: needOf(least, income), have, earned: m ? earnedOf(m) : 0, regular }
-  return { ...none, dear, wanting }
+  return { ...none, wanting }
 }
 
 /** Which gauge made today's desk slower than the opening one: Speed, or Hands (more prompts for the same points). */

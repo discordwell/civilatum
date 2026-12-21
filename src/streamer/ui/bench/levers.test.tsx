@@ -167,11 +167,11 @@ function personBench(): GameState {
 }
 
 // The bench names, for one pair of hands, the lever the money carries that brings the publish day soonest and leaves
-// the stream as it is; a terminal or Fast, whose extra prompts take the hands off the stream, only with that cost said.
+// the stream as it is; never a terminal or Fast, whose extra prompts take the hands off the stream.
 // play3-season: the first lever each morning (a third terminal, Fast, a fourth) made a keys stream worse each time;
 // fix-person-w3m-r2: the bench named a terminal or Fast first on 47 of 48 of the person's benches.
 describe('the lever to pull', () => {
-  it('is one that leaves the stream as it is, before a terminal or Fast, which say what they cost the stream', () => {
+  it('is one that leaves the stream as it is, never a terminal or Fast, which add prompts to type', () => {
     const s = personBench()
     const f = forecast(s)!
     const tip = advice(s, setupOf(s))!
@@ -182,13 +182,8 @@ describe('the lever to pull', () => {
     expect(leverLine(tip.lever!)).toMatch(
       /^Buy the Swarm and the Climbing Harness, then fill harness 1 from its COOK IT recipe: about day \d+, \d+ days? sooner, \$15,000 in the shop/,
     )
-    expect(leverLine(tip.lever!)).not.toContain('costs the stream')
     const all = levers(s, setupOf(s))!
-    for (const id of ['terminal', 'fast']) {
-      const l = all.find((x) => x.id === id)!
-      expect(l.stream, id).toBeGreaterThan(0)
-      expect(leverLine(l), id).toMatch(/costs the stream: more prompts to type while chat waits/)
-    }
+    for (const id of ['terminal', 'fast']) expect(all.find((x) => x.id === id)!.stream, id).toBeGreaterThan(0)
   })
 
   it('never names the worker cap, the second harness, or a strap whose new sleeves no card owned fills', () => {
@@ -203,22 +198,29 @@ describe('the lever to pull', () => {
   })
 
   // The brief (build-bench-w3o): "The bench never names ... Climbing on day 2". On the person's day 2, Builder + Builder
-  // on one terminal, every lever left adds typing: the advice is none of them, and the cheapest of them for the stream
-  // is offered beside its cost.
-  it('names no Climbing on day 2, and never a lever that costs the stream as the advice', () => {
-    const s = careful(2, 600, 600, 60_000, 30_000)
-    s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
-    expect(levers(s, setupOf(s))!.flatMap((l) => l.ids)).not.toContain('climbing')
-    const tip = advice(s, setupOf(s))!
-    expect(tip.lever).toBeNull()
-    expect(tip.dear!.stream).toBeGreaterThan(0)
-    const panel = renderToStaticMarkup(<PacePanel s={s} />)
-    expect(panel).toContain('Sooner, at a cost to the stream:')
-    expect(panel).toMatch(/costs the stream: more prompts to type while chat waits/)
-    expect(panel).not.toContain('To publish sooner:')
-    for (const x of [personBench(), careful(4, 1300, 400, 60_000)]) {
+  // on one terminal, every lever left adds typing. verify-bench-w3o-r1: offered beside its cost ("Sooner, at a cost to
+  // the stream: Buy the Swarm ..."), it made the person more points and less income on all 16 day-2 benches of seeds
+  // 4601-4608; and with the money short, "once you can pay for it" named Fast or a terminal. Now none is named, under any
+  // heading: the bench says that each adds typing, and what a day sooner needs.
+  it('names no Climbing on day 2, and no lever that costs the stream under any heading', () => {
+    for (const balance of [60_000, 0]) {
+      const s = careful(2, 600, 600, balance, 30_000)
+      s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
+      const all = levers(s, setupOf(s))!
+      expect(all.flatMap((l) => l.ids)).not.toContain('climbing')
+      expect(all.length).toBeGreaterThan(0)
+      expect(all.every((l) => l.stream > 0)).toBe(true)
+      const tip = advice(s, setupOf(s))!
+      expect(tip).toMatchObject({ lever: null, wanting: null, costly: true, maxed: false })
+      const panel = renderToStaticMarkup(<PacePanel s={s} />)
+      expect(panel).toContain('Each lever that brings it sooner adds prompts to type while chat waits.')
+      expect(panel).toMatch(/Day \d+ needs/)
+      expect(panel).not.toContain('data-lever')
+      expect(panel).not.toContain('To publish sooner')
+    }
+    for (const x of [personBench(), careful(4, 1300, 400, 60_000), careful(3, 600, 300, 0)]) {
       const a = advice(x, setupOf(x))!
-      if (a.lever) expect(a.lever.stream, a.lever.id).toBe(0)
+      for (const l of [a.lever, a.wanting?.lever]) if (l) expect(l.stream, l.id).toBe(0)
     }
   })
 
@@ -236,16 +238,19 @@ describe('the lever to pull', () => {
   })
 
   // play3-season: "Day 4 bench: 'day 10, On time' and no lever line, on the day a player aiming at Early most wants one."
+  // The person's desk of days 4 to 6 (three terminals, the Climbing Harness with a Planner and a Tester), On time.
   it('names a lever under an On time forecast too, and how many days sooner it makes it', () => {
     const s = careful(7, 6000, 1300, 200_000, 60_000)
-    s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['builder', 'builder'] }
+    s.agents.cards.push('planner', 'tester')
+    s.agents.strap = 'climbing'
+    s.agents.harnesses[0] = { spell: 'COOK IT', head: false, slots: ['planner', 'builder', 'tester'] }
+    act(s, { type: 'agents/open' }, { type: 'agents/open' })
     expect(forecast(s)!.word).toBe('onTime')
-    const tip = advice(s, setupOf(s))!
-    const l = tip.lever ?? tip.dear // the advice, or the one that costs the stream, said beside its cost
+    const l = advice(s, setupOf(s))!.lever
     expect(l).not.toBeNull()
+    expect(l!.stream).toBe(0)
     expect(leverLine(l!)).toMatch(/about day \d+, (1 day|\d+ days) sooner/)
     expect(l!.sooner).toBe(forecast(s)!.day! - l!.day!)
-    if (!tip.lever) expect(leverLine(l!)).toMatch(/costs the stream: more prompts to type/)
   })
 
   // play3-holes: two terminals held on one Allow card for two days heard "No lever left brings it sooner. Keep a prompt
