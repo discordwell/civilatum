@@ -435,6 +435,7 @@ export const LEVER_TEXT = {
   // harness 1 from its COOK IT recipe"). A card or strap bought builds nothing until a sleeve holds it.
   levers: {
     terminal: 'open a {nth} terminal',
+    terminals: 'open the {nths} terminals',
     fast: 'turn on Fast',
     buy: 'buy {names}',
     names: {

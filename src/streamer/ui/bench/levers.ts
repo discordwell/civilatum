@@ -123,7 +123,7 @@ export const deskRate = (x: Setup): number => agentsRate(x)
  * bench said "No lever left brings it sooner"). Not the worker cap (a person never ran more agents than four), nor the
  * second harness as it comes (its SWARM IT, and the person's chip never picks it).
  */
-export type LeverId = 'terminal' | 'fast' | Bought | 'ring' | 'fill'
+export type LeverId = 'terminal' | 'terminals2' | 'terminals3' | 'fast' | Bought | 'ring' | 'fill'
 
 /** What a lever buys in the shop: the Swarm, a strap, the Conductor. */
 type Bought = Extract<UnlockId, 'swarm' | 'climbing' | 'chestRig' | 'racing' | 'exo' | 'conductor'>
@@ -132,13 +132,20 @@ type Bought = Extract<UnlockId, 'swarm' | 'climbing' | 'chestRig' | 'racing' | '
 const SOLD_STRAPS = ['climbing', 'chestRig', 'racing', 'exo'] as const
 const isStrap = (b: Bought): b is (typeof SOLD_STRAPS)[number] => (SOLD_STRAPS as readonly Bought[]).includes(b)
 
-/** One lever on its own: what to do and its price; a bought one also needs `needs` in the same set when not owned. */
+/**
+ * One lever on its own: what to do and its price; a bought one also needs `needs` in the same set when not owned; one
+ * that opens terminals, how many (`open`).
+ */
 interface Move {
   id: LeverId
   price: number
   buy: Bought | null
   needs: Bought | null
+  open?: number
 }
+
+/** The terminals a set opens. */
+const opens = (set: readonly Move[]): number => set.reduce((n, m) => n + (m.open ?? 0), 0)
 
 /** A lever to pull: one move, or several pulled together, with the forecast they make. */
 export interface Lever {
@@ -237,7 +244,11 @@ function workOf(chip: number, h: Harness, to: Worked): Action[] {
 /** The levers the desk has left. */
 function moves(s: GameState, now: Setup): Move[] {
   const out: Move[] = []
-  if (now.terms < AGENTS.maxTerminals) out.push({ id: 'terminal', price: 0, buy: null, needs: null })
+  // One more terminal, or two or three at once: a lever that opened one would otherwise leave another to be named next,
+  // a desk the first line never described (build-lever-w3q item 1). A set holds one of them at most.
+  const ids = ['terminal', 'terminals2', 'terminals3'] as const
+  for (let k = 1; now.terms + k <= AGENTS.maxTerminals && k <= ids.length; k++)
+    out.push({ id: ids[k - 1]!, price: 0, buy: null, needs: null, open: k })
   if (!now.fast) out.push({ id: 'fast', price: 0, buy: null, needs: null })
   const chip = chipOf(s)
   if (chip === null) return out
@@ -250,14 +261,24 @@ function moves(s: GameState, now: Setup): Move[] {
   // on day 2 (the brief of build-bench-w3o: "The bench never names ... Climbing on day 2"; fix-person-w3m-r2: no card
   // for its sleeve). Bought with the Swarm it fills (Swarm, Builder, Builder: as long a job as two Builders), and the
   // person's next three days still earned less on 5 of 7 seeds (4241-4244): the build reached its next playtests sooner.
+  // A part whose prerequisite is open, or is itself weighed here, so bought in the same set (the order of SOLD_STRAPS
+  // puts each before the one that needs it): everything a step could open later is weighed now.
+  const weighed = new Set<Bought>()
   for (const id of [...SOLD_STRAPS, 'conductor'] as const) {
     if (id === 'climbing' && s.clock.day <= 2) continue
     const u = UNLOCKS.find((x) => x.id === id)!
     const status = unlockStatus(s, id)
     const before = u.needs as Bought | null
     if (status === 'open') out.push({ id, price: u.price, buy: id, needs: null })
-    else if (status === 'locked' && s.build.tier >= u.tier && before && unlockStatus(s, before) === 'open')
+    else if (
+      status === 'locked' &&
+      s.build.tier >= u.tier &&
+      before &&
+      (unlockStatus(s, before) === 'open' || weighed.has(before))
+    )
       out.push({ id, price: u.price, buy: id, needs: before })
+    else continue
+    weighed.add(id)
   }
   // The Conductor owned and off the ring of the harness the terminals run.
   if (s.agents.cards.includes('conductor') && STRAPS[s.agents.strap].head && !h.head)
@@ -284,7 +305,9 @@ function saysOf(s: GameState, now: Setup, set: Move[], to: Worked | null): strin
   const chip = chipOf(s)
   const h = chip === null ? null : s.agents.harnesses[chip - 1]!
   const free: string[] = []
-  if (set.some((m) => m.id === 'terminal')) free.push(fill(L.terminal, { nth: ORDINAL[now.terms] ?? 'another' }))
+  const k = opens(set)
+  if (k === 1) free.push(fill(L.terminal, { nth: ORDINAL[now.terms] ?? 'another' }))
+  else if (k > 1) free.push(fill(L.terminals, { nths: and(ORDINAL.slice(now.terms, now.terms + k)) }))
   if (set.some((m) => m.id === 'fast')) free.push(L.fast)
   const recipe = to?.refill && h ? fill(L.recipe, { n: chip!, spell: h.spell }) : null
   if (recipe) free.push(recipe)
@@ -338,7 +361,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     h && set.some((m) => m.buy || m.id === 'fill' || m.id === 'ring') ? worked(s, h, set) : null
   const pulled = (set: Move[]): Setup => {
     const x = { ...now }
-    if (set.some((m) => m.id === 'terminal')) x.terms++
+    x.terms += opens(set)
     if (set.some((m) => m.id === 'fast')) x.fast = true
     const to = workedBy(set)
     if (to) {
@@ -351,8 +374,10 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
   for (let bits = 1; bits < 1 << all.length; bits++) {
     const set = all.filter((_, i) => bits & (1 << i))
     const ids = set.map((m) => m.id)
-    // A bought strap that needs the one before it, without it; or a fill beside a purchase that fills by itself.
+    // A bought strap that needs the one before it, without it; two moves that open terminals; or a fill beside a
+    // purchase that fills by itself.
     if (set.some((m) => m.needs && !ids.includes(m.needs))) continue
+    if (set.filter((m) => m.open).length > 1) continue
     if (ids.includes('fill') && set.some((m) => m.buy && fills(m.buy))) continue
     if (gaps && !workedBy(set)?.refill && set.some((m) => m.buy || m.id === 'ring')) continue
     // A strap whose new sleeves the recipe leaves empty: no card owned goes there (fix-person-w3m-r2: Climbing on day
@@ -376,7 +401,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     const day = dayAt(s, f.perDay * ratio)
     // The typing it adds a day: over the desk the bench opened with, and a terminal's or Fast's over the rest of the
     // set, so a terminal pulled beside the Chest Rig counts as what it is, more prompts to type.
-    const bare = set.filter((m) => m.id !== 'terminal' && m.id !== 'fast')
+    const bare = set.filter((m) => !m.open && m.id !== 'fast')
     const more = Math.max(typed - typedFrom, bare.length < set.length ? typed - typingOf(pulled(bare), from, f.perDay) : 0)
     // Costly by the typing, whatever chat paid yesterday (a dead stream's $0 is no licence to type more).
     const stream = more > SAME_TYPING_SEC ? Math.max(1, Math.round(income * (1 - streamShare(more)))) : 0
@@ -390,7 +415,7 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     ]
     const regular = { ...x, fast: false }
     const free: Action[] = [
-      ...(ids.includes('terminal') ? [{ type: 'agents/open' } as const] : []),
+      ...Array.from({ length: opens(set) }, () => ({ type: 'agents/open' }) as const),
       ...(ids.includes('fast') ? [{ type: 'agents/fast', on: true } as const] : []),
     ]
     const work = to && chip !== null && h ? workOf(chip, h, to) : []
@@ -595,13 +620,15 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
  */
 function kindsOf(s: GameState, sooner: readonly Lever[]): string[] {
   const L = LEVER_TEXT.levers
-  const alone = sooner.filter((l) => l.ids.length === 1)
-  const ids = [...new Set((alone.length > 0 ? alone : sooner).flatMap((l) => l.ids))]
+  // One more terminal stands for the rest: "a second terminal", not "the second and third terminals" beside it.
+  const one = sooner.filter((l) => !l.ids.some((id) => id === 'terminals2' || id === 'terminals3'))
+  const alone = one.filter((l) => l.ids.length === 1)
+  const ids = [...new Set((alone.length > 0 ? alone : one).flatMap((l) => l.ids))]
   const chip = chipOf(s)
   const spell = chip === null ? '' : s.agents.harnesses[chip - 1]!.spell
   const terms = s.agents.terminals.length
   return ids.map((id) =>
-    id === 'terminal'
+    id === 'terminal' || id === 'terminals2' || id === 'terminals3'
       ? fill(L.terminal, { nth: ORDINAL[terms] ?? 'another' }).replace(/^open /, '')
       : id === 'fast'
         ? LEVER_TEXT.kinds.fast

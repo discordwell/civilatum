@@ -253,7 +253,7 @@ describe('the lever to pull', () => {
     const ids = levers(s, setupOf(s))!.flatMap((l) => l.ids)
     expect(ids).not.toContain('climbing')
     for (const l of levers(personBench(), setupOf(personBench()))!) {
-      const weighed = ['terminal', 'fast', 'swarm', 'climbing', 'chestRig', 'racing', 'exo', 'conductor', 'ring', 'fill']
+      const weighed = ['terminal', 'terminals2', 'terminals3', 'fast', 'swarm', 'climbing', 'chestRig', 'racing', 'exo', 'conductor', 'ring', 'fill']
       expect(l.ids.filter((id) => !weighed.includes(id))).toEqual([])
       if (l.ids.includes('climbing')) expect(l.ids).toContain('swarm')
     }
