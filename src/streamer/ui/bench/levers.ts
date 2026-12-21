@@ -399,10 +399,13 @@ export function levers(s: GameState, from: Setup): Lever[] | null {
     if (set.length > 1 && set.some(idle)) continue
     const ratio = rate / base
     const day = dayAt(s, f.perDay * ratio)
-    // The typing it adds a day: over the desk the bench opened with, and a terminal's or Fast's over the rest of the
-    // set, so a terminal pulled beside the Chest Rig counts as what it is, more prompts to type.
-    const bare = set.filter((m) => !m.open && m.id !== 'fast')
-    const more = Math.max(typed - typedFrom, bare.length < set.length ? typed - typingOf(pulled(bare), from, f.perDay) : 0)
+    // The typing it adds a day: over the desk the bench opened with, and the terminals' and Fast's over the same desk
+    // with the bench's opening terminals and mode, so a terminal pulled beside the Chest Rig counts as what it is, more
+    // prompts to type. Both read the lever's desk and the opening only, so what is left of a lever once a terminal is
+    // open costs what the whole did (measured against the desk as it stands, Fast beside four open terminals would read
+    // cheaper than in the whole set that opened them, and could be named next, past the desk the first line described).
+    const bare = { ...x, terms: from.terms, fast: from.fast }
+    const more = Math.max(typed - typedFrom, typed - typingOf(bare, from, f.perDay))
     // Costly by the typing, whatever chat paid yesterday (a dead stream's $0 is no licence to type more).
     const stream = more > SAME_TYPING_SEC ? Math.max(1, Math.round(income * (1 - streamShare(more)))) : 0
     const price = set.reduce((a, m) => a + m.price, 0)

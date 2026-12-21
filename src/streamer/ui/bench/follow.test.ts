@@ -11,10 +11,10 @@ import type { Action, GameState } from '../../sim/types'
 import { advice, leverLine, setupOf } from './levers'
 import type { Lever, Setup } from './levers'
 
-/** A personMic's own bench, as its run reaches it. */
-function bench(seed: number, day: number): GameState {
+/** A profile's own bench, as its run reaches it. */
+function bench(seed: number, day: number, profile = PROFILES.personMic): GameState {
   const s = createGame(seed)
-  const bot = makeBot(PROFILES.personMic, seed)
+  const bot = makeBot(profile, seed)
   while (!(s.clock.phase === 'bench' && s.clock.day === day)) {
     if (s.clock.phase === 'won') throw new Error(`seed ${seed} published before day ${day}`)
     if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
@@ -27,7 +27,8 @@ function bench(seed: number, day: number): GameState {
 function described(s0: GameState, l: Lever): GameState {
   const s = structuredClone(s0)
   for (const id of l.buy) dispatch(s, { type: 'agents/buy', id })
-  if (l.ids.includes('terminal')) dispatch(s, { type: 'agents/open' })
+  const opened = l.ids.includes('terminal') ? 1 : l.ids.includes('terminals2') ? 2 : l.ids.includes('terminals3') ? 3 : 0
+  for (let i = 0; i < opened; i++) dispatch(s, { type: 'agents/open' })
   if (l.ids.includes('fast')) dispatch(s, { type: 'agents/fast', on: true })
   for (const a of l.work) dispatch(s, a)
   return s
@@ -95,4 +96,28 @@ describe('the lever followed by its button and its shop rows', () => {
     expect(at(/head ring/), line).toBeGreaterThan(at(/fill harness 1/))
     for (const l of steps.slice(1)) expect(leverLine(l), leverLine(l)).toMatch(/fill harness 1/)
   })
+})
+
+// The same on other benches, whatever kind of lever the first line names: on person seed 4201's day-2 bench, "Open the
+// second, third and fourth terminals" (build-lever-w3q: a lever may open more than one, so that one opened never leaves
+// another to be named next, a desk the first line did not describe).
+describe('any lever the bench names, followed to its end', () => {
+  for (const [name, seed, day] of [
+    ['person', 4201, 2],
+    ['personMic', 4201, 4],
+    ['person', 4501, 8],
+  ] as const) {
+    it(`${name} seed ${seed} day ${day}: ends on the first line's desk, at its day, with no lever left to pull`, () => {
+      const s = bench(seed, day, PROFILES[name])
+      const from = setupOf(s)
+      const first = advice(s, from)!.lever!
+      expect(first, name).toBeTruthy()
+      const end = structuredClone(s)
+      const steps = follow(end, from)
+      expect(deskOf(end), steps.map(leverLine).join('\n')).toEqual(deskOf(described(s, first)))
+      const tip = advice(end, from)
+      expect(tip?.lever ?? null, steps.map(leverLine).join('\n')).toBeNull()
+      expect(tip?.today?.day).toBe(first.day)
+    }, 120_000)
+  }
 })
