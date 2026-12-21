@@ -10,6 +10,7 @@ import { act, goLive, newGame, nextDay, playSec, playUntil, reachTier } from '..
 import type { Script } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { TICK_SEC } from '../../sim/types'
+import { overlockStatus } from '../../sim/systems/overlock'
 import { overlockHands, playOverlock } from '../../sim/systems/overlock/play'
 import type { BotKind } from '../../overlock/bot'
 import { WHY_TEXT } from '../../content/screens'
@@ -266,5 +267,55 @@ describe('the line under the needle on Overlock', () => {
     }
     const idle = overlock('idle')
     expect(whySaid(idle, interestWhy(idle)!)).toEqual({ words: 'Overlock sits idle', keys: [], fix: WHY_TEXT.fix.shoot })
+  })
+
+  // verify-dip-w3o-r1: the line's hold kept "Overlock looks like autopilot" up 3-4 s over reports that read active play
+  // again (seeds 4609, 4620, 4625, after a death that followed a trip).
+  it('drops a line that calls the match autopilot the moment its report reads play again', () => {
+    const s = newGame(4)
+    s.clock.day = 2
+    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
+    goLive(s)
+    let hands = overlockHands('frozen', 4)
+    let h = null as ReturnType<typeof holdWhy> | null
+    for (let i = 0; i < 200; i++) {
+      for (const a of playOverlock(hands, TICK_SEC)) act(s, a)
+      playSec(s, TICK_SEC)
+      h = stepWhy(h, s)
+    }
+    expect(h!.said?.words).toBe('Overlock looks like autopilot')
+    hands = overlockHands('skilled', 4)
+    let active = 0
+    for (let i = 0; i < 100; i++) {
+      for (const a of playOverlock(hands, TICK_SEC)) act(s, a)
+      playSec(s, TICK_SEC)
+      h = stepWhy(h, s)
+      if (overlockStatus(s).kind !== 'active') continue
+      active++
+      expect(h.said?.words, `${s.clock.sec.toFixed(1)} s`).not.toBe('Overlock looks like autopilot')
+    }
+    expect(active).toBeGreaterThan(50)
+  })
+})
+
+// verify-dip-w3o-r1: "Nobody talks while you type" stayed up to 3 s after the keys were back on the game.
+describe('the line under the needle after a prompt', () => {
+  it('drops a line about typing the moment the keys leave the terminal', () => {
+    const s = typingOverGacha()
+    let h = null as ReturnType<typeof holdWhy> | null
+    for (let i = 0; i < 250; i++) {
+      const q = s.agents.terminals[0]!.prompt
+      act(s, q.at >= q.text.length ? { type: 'agents/send', term: 1 } : { type: 'agents/mash', term: 1, keys: 1 })
+      playSec(s, TICK_SEC)
+      h = stepWhy(h, s)
+    }
+    const typing = [WHY_TEXT.typingQuiet, 'Gacha Gamblor idle while you type']
+    expect(typing).toContain(h!.said?.words)
+    act(s, { type: 'desk/show', pane: 'gacha' }) // Alt+2: the keys are back on the machine
+    for (let i = 0; i < 60; i++) {
+      playSec(s, TICK_SEC, spin)
+      h = stepWhy(h, s)
+      expect(typing, `${(i * TICK_SEC).toFixed(1)} s back`).not.toContain(h.said?.words)
+    }
   })
 })
