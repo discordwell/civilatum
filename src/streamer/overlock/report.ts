@@ -315,13 +315,14 @@ const aimedOn = (s: OverlockState, aimBack: { x: number; y: number } | null): bo
 
 /**
  * The keys are back on the match from time away and in the first window of it, with hands that were playing when they
- * left: any input in the PLAYING_SEC before it, and from a glance a shot in the IDLE_SEC before it (a glance leaves the
+ * left: any input in the PLAYING_SEC before it, a glance's second on the match aside (a Say line, a second to find the
+ * mouse and then a prompt is still play: 273 of 481 playing half seconds under the floor without it), and from a glance a shot in the IDLE_SEC before it (a glance leaves the
  * window as it was, so all a return from one lends is the audience's floor: fix-back-w3p-r1, a flicker to chat after 4
  * s of waving the mouse bought it for the play after, +2.3 with 8 s, +1.7 with 6; with 3 s, an ask answered in a second
  * lost the floor on 54 playing half seconds of 1,192, 27 with 6).
  */
 const backOf = (r: Pick<OverlockReport, 'returnAt' | 'tripBack' | 'stillAway' | 'shotAway'>, t: number): boolean =>
-  t - r.returnAt < WINDOW_SEC && r.stillAway < PLAYING_SEC - 1e-9 && (r.tripBack || r.shotAway < IDLE_SEC)
+  t - r.returnAt < WINDOW_SEC && r.stillAway < PLAYING_SEC + GLANCE_SEC - 1e-9 && (r.tripBack || r.shotAway < IDLE_SEC)
 
 /**
  * The half seconds the keys were on the match, kept across reports: the engine holds only the last WINDOW_SEC of the
@@ -390,7 +391,11 @@ export function makeReport(s: OverlockState, prev: OverlockReport | null, focuse
   const leaving = !focused && (prev === null || prev.focused)
   const awayAt = focused ? null : leaving ? s.t : prev!.awayAt
   const trip = awayAt !== null && s.t - awayAt >= GLANCE_SEC - 1e-9
-  const stillAway = leaving ? s.player.stillSec : (prev?.stillAway ?? Infinity)
+  // The stillness on the match: keys that leave again while the hands have still to touch it after a trip left it
+  // with the stillness they had on it, the trip's seconds not in it (fix-back-w3p-r1: a Say line, a second to find the
+  // mouse and then a prompt read as hands that were not playing, 273 of 481 playing half seconds under the floor).
+  const onMatchStill = prev !== null && prev.waiting ? s.player.stillSec - (prev.stillBack - prev.stillLeft) : s.player.stillSec
+  const stillAway = leaving ? onMatchStill : (prev?.stillAway ?? Infinity)
   const shotAway = leaving ? s.t - s.player.firedAt : (prev?.shotAway ?? Infinity)
   const stillLeft = trip && !prev?.trip ? s.player.stillSec : (prev?.stillLeft ?? 0)
   const returning = focused && prev !== null && !prev.focused
