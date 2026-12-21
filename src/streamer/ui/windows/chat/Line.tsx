@@ -3,6 +3,9 @@
 import { memo } from 'react'
 import type { ReactNode } from 'react'
 import { EMOTES } from '../../../content/chat'
+import { fillChannel } from '../../../identity/channel'
+import type { LineKey } from '../../../identity/channel'
+import { useChannel } from '../../../identity/record'
 import type { Badge, ChatAlert, ChatLine } from '../../../sim/systems/chat/types'
 import { fmtMoney } from '../../format'
 
@@ -69,22 +72,29 @@ function BadgeIcon({ badge, hue }: { badge: Badge; hue: string }) {
   }
 }
 
-/** The message's words, with each emote word drawn as a tinted chip. Emotes are words here, never the real images. */
-export function Words({ text }: { text: string }) {
+/**
+ * The message's words, with each emote word drawn as a tinted chip. Emotes are words here, never the real images. The
+ * channel's tokens are filled with the player's channel as they are drawn (identity/channel.ts): `at`, the run and the
+ * line, lets a line call it by a nickname, the same line the same way every time. An emote is known by its word as
+ * written, so the channel's own ({chemote}L) is one whatever the name.
+ */
+export function Words({ text, at }: { text: string; at?: LineKey }) {
+  const channel = useChannel()
   const parts = text.split(/(\s+)/)
   const out: ReactNode[] = []
   let plain = ''
   parts.forEach((p, i) => {
     const mood = EMOTES[p]
+    const shown = fillChannel(p, channel, at)
     if (mood === undefined) {
-      plain += p
+      plain += shown
       return
     }
     if (plain) out.push(plain)
     plain = ''
     out.push(
       <i key={i} className="sm-em" data-m={mood}>
-        {p}
+        {shown}
       </i>,
     )
   })
@@ -106,22 +116,25 @@ const ALERT_GEM: Record<ChatAlert['alert'], string> = {
   hypeTrain: '⚡',
 }
 
-function Alert({ line }: { line: ChatAlert }) {
+function Alert({ line, at }: { line: ChatAlert; at: LineKey }) {
+  const channel = useChannel()
   return (
     <div className="sm-chat-alert" data-alert={line.alert}>
       <i className="gem">{ALERT_GEM[line.alert]}</i>
       <span className="what">
-        {line.text}
+        {fillChannel(line.text, channel, at)}
         {line.amount > 0 && line.alert !== 'donation' && <b className="amt">+{fmtMoney(line.amount)}</b>}
       </span>
-      {line.message && <q>{line.message}</q>}
+      {line.message && <q>{fillChannel(line.message, channel, at)}</q>}
     </div>
   )
 }
 
-export const Line = memo(function Line({ line }: { line: ChatLine }) {
+/** One line of chat; `seed` is the run's, which with the line's id picks how the line calls the channel. */
+export const Line = memo(function Line({ line, seed }: { line: ChatLine; seed: number }) {
+  const at = { seed, id: line.id }
   if (line.kind === 'notice') return <div className="sm-chat-notice">{line.text}</div>
-  if (line.kind === 'alert') return <Alert line={line} />
+  if (line.kind === 'alert') return <Alert line={line} at={at} />
   const hue = HUES[line.hue % HUES.length]!
   return (
     <div className="sm-chat-msg" data-paint={line.paint}>
@@ -131,7 +144,7 @@ export const Line = memo(function Line({ line }: { line: ChatLine }) {
         {line.from}
       </b>
       <span className="colon">: </span>
-      <Words text={line.text} />
+      <Words text={line.text} at={at} />
     </div>
   )
 })

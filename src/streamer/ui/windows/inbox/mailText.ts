@@ -2,6 +2,8 @@
 // initial and colour, and which choice Enter and Backspace take. Shared by the inbox window, its toasts and the call
 // layer's deal tags.
 import { MAIL_BY_ID } from '../../../content/mail'
+import { fillChannel } from '../../../identity/channel'
+import { channel } from '../../../identity/record'
 import type { MailDef, MailLabel, MailVerb } from '../../../content/mail'
 import { MAIL_TEXT } from '../../../content/screens'
 import { CLOCK, clockLabel } from '../../../sim/systems/clock'
@@ -12,7 +14,10 @@ import { BUILDS } from '../../panes'
 
 export const defOf = (m: Mail): MailDef => MAIL_BY_ID[m.def]!
 
-/** A mail's subject or body with its placeholders filled. */
+/**
+ * A mail's subject or body with its placeholders filled, and the channel's name where it is greeted ("Hey {Ch}!"): mail
+ * is written to the channel by its name, never a nickname, and the name goes in last, so it is never read for braces.
+ */
 export function fill(text: string, m: Mail): string {
   const v = m.vars
   const values: Record<string, string> = {
@@ -24,7 +29,10 @@ export function fill(text: string, m: Mail): string {
     inboxSec: String(v.inboxSec),
     pay: fmtMoney(v.pay),
   }
-  return text.replace(/\{(\w+)\}/g, (all, k: string) => values[k] ?? all)
+  return fillChannel(
+    text.replace(/\{(\w+)\}/g, (all, k: string) => values[k] ?? all),
+    channel(),
+  )
 }
 
 /** Stream seconds left today while live; a whole day before the stream. Every deal not done by then is missed. */

@@ -1,4 +1,4 @@
-// The inbox window (look.md section 13): light, clean webmail for xqc@gmail.com inside the dark desk. It should read
+// The inbox window (look.md section 13): light, clean webmail for the channel's address inside the dark desk. It should read
 // as a webmail at a glance without anyone's logo or a copy of a real layout. Folders on the left, the list, the open
 // mail. Every rule is the sim's: opening, typing a reply and choosing are actions; this only draws and sends them.
 // Keys while it has focus: Up and Down move through the list, letters type the reply, Enter answers (sends the typed
@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from 'react'
 import { INBOX_TEXT } from '../../../content/mail'
 import { MAIL_TEXT } from '../../../content/screens'
 import type { MailChoice, MailDef } from '../../../content/mail'
+import { channelInitial, fillChannel } from '../../../identity/channel'
+import { useChannel } from '../../../identity/record'
 import { replyOf, timeLeft, unreadCount } from '../../../sim/systems/inbox'
 import type { Deal, Mail } from '../../../sim/systems/inbox/types'
 import type { GameState } from '../../../sim/types'
@@ -352,6 +354,8 @@ export function inboxKey(
 
 export default function InboxBody({ cells, onAir, focused }: BodyProps) {
   const s = useGame()
+  const channel = useChannel()
+  const address = fillChannel(INBOX_TEXT.address, channel)
   useDeclineAsk()
   const [folder, setFolder] = useState<Folder>('inbox')
   const open = s.inbox.mail.find((m) => m.id === s.inbox.open) ?? null
@@ -411,9 +415,9 @@ export default function InboxBody({ cells, onAir, focused }: BodyProps) {
       data-inbox
     >
       <nav className="sm-mail-nav" aria-label="Folders">
-        <div className="sm-mail-me" title={INBOX_TEXT.address}>
-          <span className="sm-mail-av me">x</span>
-          <span className="addr">{INBOX_TEXT.address}</span>
+        <div className="sm-mail-me" title={address}>
+          <span className="sm-mail-av me">{channelInitial(channel.name)}</span>
+          <span className="addr">{address}</span>
         </div>
         {FOLDERS.map((f) => {
           const n = countOf(s, f.id)

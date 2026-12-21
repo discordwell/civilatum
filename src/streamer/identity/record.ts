@@ -1,0 +1,207 @@
+// The player's channel as this browser keeps it: apart from the run and its save, so a reload, a new run and a
+// published one never ask again (localStorage `streamer/channel`). It also keeps what the game's server answered for
+// each name, so one name is asked for once from this browser. A dev page (?fixture=, ?only=) plays as xQc, or as
+// ?channel=, and never reads or writes it.
+import { useSyncExternalStore } from 'react'
+import { checkNicknames, cleanName } from '../../../nickname-server/rules.mjs'
+import { isDevSession, query } from '../ui/url'
+import { DEFAULT_CHANNEL, localNicks } from './channel'
+import type { Channel } from './channel'
+
+export const CHANNEL_KEY = 'streamer/channel'
+
+/** What this browser keeps of the player. */
+export interface ChannelRecord {
+  /** The channel's name; null when logged out, and the login shows. */
+  name: string | null
+  /** The server's nicknames by lowercased name; null for a name asked for that brought none. */
+  server: Record<string, string[] | null>
+}
+
+/** The address the game asks for nicknames, relative to its own page (deploy/Caddyfile.nicknames.example). */
+export const NICKNAMES_PATH = 'api/nicknames'
+/** How long the game waits for the server before it keeps its own nicknames for good. */
+export const ASK_MS = 4000
+/** Names whose answers are kept; the oldest goes first. */
+const KEEP_NAMES = 40
+
+const key = (name: string): string => name.toLocaleLowerCase('en')
+
+function storage(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage
+  } catch {
+    return null
+  }
+}
+
+/** The kept record, checked again as it is read: a hand-edited or older copy can hold anything. */
+function load(): ChannelRecord {
+  let raw: unknown = null
+  try {
+    raw = JSON.parse(storage()?.getItem(CHANNEL_KEY) ?? 'null')
+  } catch {
+    raw = null
+  }
+  const r = (raw ?? {}) as Partial<Record<keyof ChannelRecord, unknown>>
+  const cleaned = typeof r.name === 'string' ? cleanName(r.name) : null
+  const name = cleaned && 'name' in cleaned && cleaned.name !== '' ? cleaned.name : null
+  const server: ChannelRecord['server'] = {}
+  if (r.server && typeof r.server === 'object')
+    for (const [k, v] of Object.entries(r.server as Record<string, unknown>)) {
+      const nicks = v === null ? null : checkNicknames(v, k)
+      server[k] = nicks && nicks.length > 0 ? nicks : null
+    }
+  return { name, server }
+}
+
+let rec: ChannelRecord | null = null
+let version = 0
+const subs = new Set<() => void>()
+
+function save(): void {
+  if (isDevSession() || !rec) return
+  try {
+    storage()?.setItem(CHANNEL_KEY, JSON.stringify(rec))
+  } catch {
+    // storage blocked or full: the name lasts this session
+  }
+}
+
+function changed(): void {
+  version++
+  for (const l of subs) l()
+}
+
+/** The record, read once a page. ?channel=<name> logs in as that name without the screen. */
+function record(): ChannelRecord {
+  if (rec) return rec
+  const asked = query().get('channel')
+  const named = asked === null ? null : cleanName(asked)
+  const given = named && 'name' in named ? named.name || DEFAULT_CHANNEL : null
+  if (isDevSession()) return (rec = { name: given ?? DEFAULT_CHANNEL, server: {} })
+  rec = load()
+  if (given !== null) {
+    rec.name = given
+    save()
+    askOnce(given)
+  }
+  return rec
+}
+
+/** Has this browser chosen a channel? Until it has, the login comes before anything else. */
+export const loggedIn = (): boolean => record().name !== null
+
+let cached: { version: number; channel: Channel } | null = null
+
+/** The channel as the views fill it: the name, or xQc while logged out, with the server's nicknames once they came. */
+export function channel(): Channel {
+  const r = record()
+  if (cached?.version === version) return cached.channel
+  const name = r.name ?? DEFAULT_CHANNEL
+  const server = r.server[key(name)]
+  const c: Channel = server ? { name, nicks: server, from: 'server' } : { name, nicks: localNicks(name), from: 'local' }
+  cached = { version, channel: c }
+  return c
+}
+
+/**
+ * Log in as `raw`, the field's text: an empty field is xQc, the suggestion. A name the rule refuses comes back with
+ * the words for the field, and nothing changes.
+ */
+export function logIn(raw: string): { name: string } | { why: string } {
+  const c = cleanName(raw)
+  if ('why' in c) return c
+  const name = c.name || DEFAULT_CHANNEL
+  record().name = name
+  save()
+  changed()
+  askOnce(name)
+  return { name }
+}
+
+/** Log out: the login comes back, and the run waits behind it as it is. */
+export function logOut(): void {
+  record().name = null
+  save()
+  changed()
+}
+
+/**
+ * Ask the game's server for likelier nicknames, once a name from this browser: it is marked asked before the request,
+ * so a page closed mid-ask does not ask again. The game never waits: the local nicknames stand until an answer that
+ * passes the check replaces them, and any failure leaves them standing and says nothing.
+ */
+function askOnce(name: string): void {
+  if (isDevSession()) return
+  const r = record()
+  const k = key(name)
+  if (k in r.server) return
+  r.server[k] = null
+  const names = Object.keys(r.server)
+  for (const old of names.slice(0, Math.max(0, names.length - KEEP_NAMES))) delete r.server[old]
+  save()
+  void askServer(name).then((nicks) => {
+    if (nicks.length === 0 || !(k in r.server)) return
+    r.server[k] = nicks
+    save()
+    changed()
+  })
+}
+
+/** One POST to the game's server for `name`'s nicknames, checked here again; [] for any failure at all. */
+export async function askServer(name: string, fetchFn: typeof fetch = globalThis.fetch): Promise<string[]> {
+  try {
+    const at = new URL(NICKNAMES_PATH, typeof location === 'undefined' ? 'http://localhost/' : location.href)
+    const res = await fetchFn(at, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name }),
+      signal: AbortSignal.timeout(ASK_MS),
+    })
+    if (!res.ok) return []
+    const body = (await res.json()) as { nicknames?: unknown } | null
+    return checkNicknames(body?.nicknames, name)
+  } catch {
+    return []
+  }
+}
+
+const subscribe = (l: () => void): (() => void) => {
+  subs.add(l)
+  return () => void subs.delete(l)
+}
+
+/** The channel, re-rendering the caller when it changes (a login, a log out, the server's nicknames). */
+export function useChannel(): Channel {
+  useSyncExternalStore(subscribe, () => version, () => version)
+  return channel()
+}
+
+/** Whether a channel is chosen, re-rendering the caller when that changes. */
+export function useLoggedIn(): boolean {
+  useSyncExternalStore(subscribe, () => version, () => version)
+  return loggedIn()
+}
+
+/** For tests: forget the page's copy, so the next read takes storage and the address again. */
+export function reloadChannel(): void {
+  rec = null
+  cached = null
+  changed()
+}
+
+/**
+ * window.streamer.channel, for scripts: what the views fill with, whether a channel is chosen, logging in as a name
+ * (the login's own rule and answer) and out.
+ */
+export function installChannelApi(): void {
+  if (typeof window === 'undefined') return
+  const w = window as unknown as { streamer?: Record<string, unknown> }
+  w.streamer ??= {}
+  w.streamer.channel = {
+    get: (): Channel & { loggedIn: boolean } => ({ ...channel(), loggedIn: loggedIn() }),
+    set: logIn,
+    logOut,
+  }
+}

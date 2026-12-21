@@ -31,6 +31,7 @@ import { nightLine } from '../windows/roblox/result'
 import { amountOf, dayReceipt } from '../receipt'
 import type { DayReceipt } from '../receipt'
 import { act, useGame } from '../store'
+import { useChannel } from '../../identity/record'
 import { XqcFace } from '../../senses/avatar/XqcFace'
 import { GATES, useScreenKeys } from './useScreenKeys'
 import '../windows/facecam/facecam.css'
@@ -385,6 +386,7 @@ function Pace({ s }: { s: GameState }) {
 
 export function SummaryScreen() {
   const s = useGame()
+  const channel = useChannel()
   const next = (): void => act({ type: 'clock/nextDay' })
   const ready = useScreenKeys((e) => {
     if (e.key === 'Enter') return next(), true
@@ -398,6 +400,9 @@ export function SummaryScreen() {
             <p className={`sm-sum-ended${s.clock.endedBy === 'dead' ? ' dead' : ''}`}>{headline(s)}</p>
           </div>
           <span className="sm-sum-meta" data-panel>
+            <span className="sm-sum-channel" title={channel.name}>
+              {channel.name}
+            </span>
             <b>{fmtMoney(s.money.balance)}</b>
             <span>{fmtInt(s.audience.fans)} fans</span>
           </span>

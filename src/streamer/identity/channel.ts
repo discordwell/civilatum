@@ -1,0 +1,174 @@
+// The player's channel: the name chosen on the login (user, 2026-12-21: "I'd like you to choose your channel name at
+// the beginning ... Your fans will mostly refer to you by that name"), the nicknames chat types for it, and the tokens
+// the game's texts carry where the channel's name goes. Pure: no storage, no React. The simulation never reads the
+// name: content keeps the tokens, the sim stores them as text, and a view fills them when it draws.
+import { graphemes } from '../../../nickname-server/rules.mjs'
+
+/** The name the login suggests, and the one an empty field and every dev page play as: the real channel's. */
+export const DEFAULT_CHANNEL = 'xQc'
+
+/** A channel as the views read it: its name and what chat calls it besides. */
+export interface Channel {
+  name: string
+  /** Two to six things chat types for the name; never the name itself. */
+  nicks: readonly string[]
+  /** Where the nicknames came from: the pure guess below, or the game's server. */
+  from: 'local' | 'server'
+}
+
+const lower = (s: string): string => s.toLocaleLowerCase('en')
+const upper = (s: string): string => s.toLocaleUpperCase('en')
+
+/** The name's words: split at anything not a letter or digit, at a lower-to-upper turn, and between letters and digits. */
+function words(name: string): string[] {
+  return name
+    .split(/[^\p{L}\p{N}]+/u)
+    .flatMap((p) => p.split(/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/u))
+    .filter(Boolean)
+}
+
+/**
+ * The words chat would say: those with letters, less one-letter crumbs and the x and X a gamer tag is wrapped in
+ * (xX_..._Xx), unless nothing else is left.
+ */
+function coreWords(name: string): string[] {
+  const lettered = words(name).filter((w) => /\p{L}/u.test(w))
+  const kept = lettered.filter((w) => graphemes(w).length > 1 && !/^[xX]{1,2}$/.test(w))
+  return kept.length > 0 ? kept : lettered
+}
+
+const cut = (s: string, n: number): string => graphemes(s).slice(0, n).join('')
+const len = (s: string): number => graphemes(s).length
+
+/** The longest a nickname is (the server's limit too). */
+const NICK_LEN = 16
+
+/**
+ * What chat would type for `name` with no model to ask: two to four, at once, for any name. In order: the letters
+ * without the digits, underscores and gamer-tag x's ("DarkSlayer"), the capitals of a name of words ("DS"), its words
+ * or a shortening ("Slayer", "Dark", "Poki"), then, for a name too short or plain for those, the last letter held
+ * ("Zzz") and "big" before it ("big Z"). Never the name itself, in any case, and never empty.
+ */
+export function localNicks(name: string): string[] {
+  const core = coreWords(name)
+  const joined = core.join('')
+  const out: string[] = []
+  if (len(joined) >= 2) out.push(joined)
+  const initials = core.map((w) => upper(graphemes(w)[0]!)).join('')
+  if (core.length >= 2 && len(initials) <= 4) out.push(initials)
+  if (core.length >= 2) {
+    out.push([...core].sort((a, b) => len(b) - len(a))[0]!)
+    out.push(core[0]!)
+  } else if (len(joined) >= 5) {
+    out.push(cut(joined, 4))
+    if (len(joined) >= 9) out.push(cut(joined, 7))
+  } else if (joined === '' && len(name) >= 5) {
+    out.push(cut(name, 3)) // all digits or symbols: the start, as chat shortens a number
+  }
+  const last = lower(graphemes(name).at(-1) ?? '')
+  if (len(name) + 2 <= NICK_LEN) out.push(name + last + last)
+  if (len(name) + 4 <= NICK_LEN) out.push(`big ${name}`)
+  if (len(name) >= 6) out.push(cut(name, 3)) // a long name of one word and nothing else to go on
+  const seen = new Set([lower(name)])
+  const kept: string[] = []
+  for (const n of out) {
+    const nick = cut(n, NICK_LEN)
+    if (seen.has(lower(nick))) continue
+    seen.add(lower(nick))
+    kept.push(nick)
+  }
+  return kept.slice(0, 4)
+}
+
+/**
+ * The name as a chat handle or a mail's local part: lowercase letters and digits of any script, with _ for anything
+ * between them. "xQc" is "xqc", "Dark Slayer" is "dark_slayer"; a name of no letter or digit is "streamr".
+ */
+export function channelTag(name: string): string {
+  const t = lower(name)
+    .replace(/[^\p{L}\p{N}_]+/gu, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '')
+  return t === '' ? 'streamr' : t
+}
+
+/**
+ * The channel's emote prefix, as xqcL is xQc's love emote: the name's letters and digits in lowercase when they are
+ * eight or fewer, else its longest word cut to eight, else its first character (an emoji name's emoji).
+ */
+export function emotePrefix(name: string): string {
+  const plain = lower(name).replace(/[^\p{L}\p{N}]+/gu, '')
+  if (plain !== '' && len(plain) <= 8) return plain
+  const longest = [...coreWords(name)].sort((a, b) => len(b) - len(a))[0]
+  return longest ? cut(lower(longest), 8) : (graphemes(name)[0] ?? 'stream')
+}
+
+/**
+ * The tokens a text carries where the channel goes. {ch}, {Ch} and {CH} are what chat calls you, lowercased (as chat
+ * types a name), as written and in capitals; {chtag} is the name as a handle; {chemote} the emote prefix.
+ */
+export const CHANNEL_TOKEN = /\{(ch|Ch|CH|chtag|chemote)\}/g
+
+/** Does this text carry the channel? */
+export const hasChannel = (text: string): boolean => /\{(ch|Ch|CH|chtag|chemote)\}/.test(text)
+
+/** Which line of a run: the run's seed and the line's id, so a replay and a test see the same words. */
+export interface LineKey {
+  seed: number
+  id: number
+}
+
+/** A line's own dice, the same for the same run and line every time. */
+function lineHash(k: LineKey, salt: number): number {
+  let h = Math.imul(k.seed ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(k.id + salt, 0xc2b2ae35)
+  h ^= h >>> 16
+  h = Math.imul(h, 0x7feb352d)
+  h ^= h >>> 15
+  return h >>> 0
+}
+
+/** One line in NICK_EVERY calls the channel by a nickname (a quarter: the brief asked for a fifth to a third). */
+export const NICK_EVERY = 4
+
+/**
+ * What a line calls the channel: its name, or for one line in NICK_EVERY a nickname, chosen by the line's own dice.
+ * A mention (`@`) takes a nickname with no space in it, or the name. Playing as the real channel, xQc, every line
+ * reads as it always has, so it never takes a nickname.
+ */
+export function calledBy(c: Channel, key: LineKey | undefined, mention: boolean): string {
+  if (!key || c.name === DEFAULT_CHANNEL || lineHash(key, 0) % NICK_EVERY !== 0) return c.name
+  const nicks = mention ? c.nicks.filter((n) => !/\s/u.test(n)) : c.nicks
+  return nicks.length === 0 ? c.name : nicks[lineHash(key, 1) % nicks.length]!
+}
+
+/**
+ * Fill a text's channel tokens. A line with a key may call the channel by a nickname (calledBy); without one (mail, a
+ * screen) it is the name. Other braces are left for the text's own fill, and run before this one: a name is never
+ * read again for braces (the login refuses them anyway).
+ */
+export function fillChannel(text: string, c: Channel, key?: LineKey): string {
+  if (!text.includes('{')) return text
+  const said = calledBy(c, key, false)
+  const mentioned = calledBy(c, key, true)
+  return text.replace(CHANNEL_TOKEN, (_, t: string, at: number) => {
+    const as = text[at - 1] === '@' ? mentioned : said
+    switch (t) {
+      case 'ch':
+        return lower(as)
+      case 'CH':
+        return upper(as)
+      case 'Ch':
+        return as
+      case 'chtag':
+        return channelTag(c.name)
+      default:
+        return emotePrefix(c.name)
+    }
+  })
+}
+
+/** The letter on the channel's own avatar (the inbox's): its name's first, lowercased as the address is. */
+export const channelInitial = (name: string): string => graphemes(lower(name))[0] ?? '?'
+
+/** A channel with the nicknames guessed here. */
+export const localChannel = (name: string): Channel => ({ name, nicks: localNicks(name), from: 'local' })
