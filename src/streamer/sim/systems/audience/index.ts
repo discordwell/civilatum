@@ -492,7 +492,9 @@ export function gachaRate(s: GameState): number {
  */
 function backLent(s: GameState): boolean {
   const k = s.audience.kept
-  if (k.leftAt !== null || k.offAt === null) return false
+  // Where the keys are now, not where keepRate last saw them: the line redraws the moment they land, before the next
+  // tick (fix-back-w3p-r1, on the page: "Gacha Gamblor sits idle" from the return to the first ball).
+  if (s.desk.focus !== 'gacha' || k.offAt === null) return false
   const now = s.clock.sec
   const hand = s.gacha.handAt
   if (hand === null || hand < k.offAt) return now - k.offAt < REACT_SEC - 1e-9

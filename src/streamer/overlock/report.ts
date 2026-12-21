@@ -234,9 +234,7 @@ export function statusOf(w: OverlockWindow, focused: boolean, idleSec: number, n
  */
 const held = (s: OverlockState): boolean => s.phase !== 'play' || s.t < s.player.invulnUntil
 
-
 const settled = (b: Bucket, t: number): boolean => b.at + BUCKET_SEC <= t + 1e-6
-
 
 /** Hands that took the match's input this recently are playing it. */
 export const PLAYING_SEC = 2

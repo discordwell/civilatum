@@ -312,6 +312,41 @@ describe('the hands come back from a trip that paused the game', () => {
     }
   })
 
+  // Nit of verify-back-w3p-r1, seen again on the built page: the line is redrawn the moment the keys land, before the
+  // sim's next tick, and read the machine as it had run down on the trip, so "Gacha Gamblor sits idle" took the line and
+  // held it until the first ball, 0.8 s later.
+  it('never calls Gacha Gamblor idle while a player back from a prompt finds the key', () => {
+    const idle = WHY_TEXT.idle.replace('{game}', 'Gacha Gamblor')
+    for (const seed of [1, 2, 3, 4]) {
+      const s = day2(seed, 'gacha', 'keys')
+      const seen = new Set<number>()
+      const term = s.agents.terminals[0]!
+      let line: ReturnType<typeof stepWhy> | null = null
+      const tick = (): void => {
+        step(s, TICK_SEC)
+        line = stepWhy(line, s)
+      }
+      while (s.clock.sec < 60) {
+        play(s, 'gacha', 'keys', seen)
+        tick()
+      }
+      dispatch(s, { type: 'desk/focus', pane: `term:${term.id}` })
+      while (s.clock.sec < 72) {
+        const q = term.prompt
+        dispatch(s, q.at >= q.text.length ? { type: 'agents/send', term: term.id } : { type: 'agents/mash', term: term.id, keys: 1 })
+        tick()
+      }
+      dispatch(s, { type: 'desk/show', pane: 'gacha' })
+      line = stepWhy(line, s) // the redraw of the key press itself
+      for (let i = 0; i <= 10; i++) {
+        const at = `seed ${seed}, ${(i * TICK_SEC).toFixed(1)} s back`
+        expect(line!.said?.words, at).not.toBe(idle)
+        expect(sourceValue(s, 'gacha'), at).toBeGreaterThan(0)
+        tick()
+      }
+    }
+  })
+
   // (Item 5 of build-back-w3p.) Chat never calls the player AFK, idle or asleep while a trip with its keys pauses the
   // match, nor in the seconds back while he plays it. Regression (verify-busy-w3l-r3, verify-dip-w3o-r1..r3): chat's
   // overlockIdle scene ("he's AFK", "AFK", "wake up", "hes not even playing") ran through every trip, 160 such lines in
