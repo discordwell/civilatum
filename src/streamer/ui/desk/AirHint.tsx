@@ -57,7 +57,7 @@ export function airKeys(s: GameState): AirKey[] {
 
 /**
  * The arrows that put the focused window in half the stream, or null when no half fits it (verify-keysplay-w3e-r1:
- * Inbox, Overlock and the Roblox window are too wide for the 6-column frame's left half, so ←→ only said "too small").
+ * Inbox, Deadwatch and the Roblox window are too wide for the 6-column frame's left half, so ←→ only said "too small").
  * Each is tried on a copy of the desk, so the rule stays the desk's.
  */
 export function halfArrows(s: GameState): '←→' | '↑↓' | null {
@@ -77,9 +77,9 @@ function pressed(s: GameState, code: string): GameState {
 
 /**
  * The Alt key that, pressed after `pane`'s own key, gives `source` at least `share` of the stream: the half the
- * frame's hint offers then (halfArrows), else filling the frame (verify-playfix-w3g-r1: a short deal's tag told an
- * Overlock player "Alt+3 then Alt+Left", and the 6-column frame's left half is too narrow for Overlock). Each press is
- * tried on a copy of the desk, so the rule stays the desk's.
+ * frame's hint offers then (halfArrows), else filling the frame (verify-playfix-w3g-r1: a short deal's tag told a
+ * Deadwatch player "Alt+3 then Alt+Left", and the 6-column frame's left half is too narrow for Deadwatch). Each press
+ * is tried on a copy of the desk, so the rule stays the desk's.
  */
 export function zoneToMeet(s: GameState, pane: PaneId, source: Source, share: number): '←' | '↑' | '↵' {
   const after = pressed(s, `Digit${PANE_KEY[pane]}`)

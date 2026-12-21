@@ -6,7 +6,7 @@
 //   pnpm build:civilatum && node scripts/smoke-page.mjs dist civilatum
 //
 // For Streamer Mode it opens the page on its Streamr.tv login, presses Enter to log in under the default name and Enter again to go
-// live, then the dev pages ?only=overlock and ?fixture=midRun; every Streamer Mode address carries the senses' fakes,
+// live, then the dev pages ?only=deadwatch and ?fixture=midRun; every Streamer Mode address carries the senses' fakes,
 // so no device is ever opened. The login asks the game's nickname server (nickname-server/), which a static host has
 // not: that one request's failure is the game's to shrug off, and is no failure of the page. For both games
 // it also opens ?game= naming the other game (a built page is one game and must still open its own), and fetches the
@@ -106,7 +106,7 @@ try {
         .catch(() => fail('Enter did not go live'))
       await page.waitForTimeout(3000) // a few seconds of the stream itself
     })
-    await visit(`?only=overlock&${FAKES}`)
+    await visit(`?only=deadwatch&${FAKES}`)
     await visit(`?fixture=midRun&${FAKES}`, async (page, fail) => {
       if ((await phase(page)) !== 'live') fail(`midRun opened on ${await phase(page)}, not live`)
     })

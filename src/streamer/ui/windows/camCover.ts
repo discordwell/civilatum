@@ -1,7 +1,7 @@
 // Where the facecam covers a window's body, in the body's own pixels: look.md 3's "pass the covered rect to the
 // window as a safe-area inset, so apps can move their controls around a facecam the player has put anywhere". The
 // facecam draws over every window, so whatever of it overlaps the body is hidden from the player and from viewers.
-// Gacha Gamblor's, Overlock's and the playtest's bodies use it.
+// Gacha Gamblor's, Deadwatch's and the playtest's bodies use it.
 import { rectPx, windowOf } from '../../sim/systems/desk'
 import type { PaneId } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'

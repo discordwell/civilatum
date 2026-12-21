@@ -1,4 +1,4 @@
-// Gacha Gamblor and Overlock on the real desk, with a real mouse and keyboard: exits 1 on any failed check.
+// Gacha Gamblor and Deadwatch on the real desk, with a real mouse and keyboard: exits 1 on any failed check.
 //
 //   npx vite build && python3 -m http.server 5443 -d dist --bind 127.0.0.1 &   (plain `vite` answers 403 for fonts)
 //   node src/streamer/ui/windows/gacha/desk.check.mjs http://127.0.0.1:5443/
@@ -45,33 +45,33 @@ await page.locator('[data-pane="gacha"] .gg-spin').click()
 await page.waitForTimeout(150)
 check('the Spin button spins from another pane', (await balls()) === n + 1)
 
-// Overlock: Alt+3 puts it on air with the keyboard; it reports play; Alt+4 takes the keyboard back and it reads idle.
+// Deadwatch: Alt+3 puts it on air with the keyboard; it reports play; Alt+4 takes the keyboard back and it reads idle.
 await page.keyboard.press('Alt+3')
 await page.waitForTimeout(400)
 const o = await sim(() => ({ focus: window.streamer.getState().desk.focus, active: document.activeElement?.getAttribute('aria-label') }))
-check('Alt+3 gives Overlock the desk focus and the keyboard', o.focus === 'overlock' && o.active === 'Overlock', o)
-const ob = await body('overlock')
+check('Alt+3 gives Deadwatch the desk focus and the keyboard', o.focus === 'deadwatch' && o.active === 'Deadwatch', o)
+const ob = await body('deadwatch')
 for (let i = 0; i < 30; i++) {
   await page.mouse.move(ob.x + ob.width * (0.3 + 0.4 * Math.sin(i / 3)), ob.y + ob.height * 0.45)
   if (i % 5 === 0) await page.mouse.down(), await page.mouse.up()
   await page.waitForTimeout(100)
 }
-const played = await sim(() => window.streamer.getState().overlock.last)
+const played = await sim(() => window.streamer.getState().deadwatch.last)
 check('the match reports to the sim, read as someone playing', played?.status.kind !== 'idle', played)
 await page.keyboard.press('Alt+4')
 await page.waitForTimeout(3500)
-const away = await sim(() => ({ active: document.activeElement?.getAttribute('aria-label'), inputs: window.streamer.getState().audience.inputs.overlock }))
-check('Alt+4 takes the keyboard back and Overlock reads idle', away.active !== 'Overlock' && away.inputs.idle, away)
+const away = await sim(() => ({ active: document.activeElement?.getAttribute('aria-label'), inputs: window.streamer.getState().audience.inputs.deadwatch }))
+check('Alt+4 takes the keyboard back and Deadwatch reads idle', away.active !== 'Deadwatch' && away.inputs.idle, away)
 
 // Minimised, the match pauses (no reports); restored, it carries on reporting.
-const id = await sim(() => window.streamer.getState().desk.windows.find((w) => w.tabs.includes('overlock')).id)
+const id = await sim(() => window.streamer.getState().desk.windows.find((w) => w.tabs.includes('deadwatch')).id)
 await sim((w) => window.streamer.act({ type: 'desk/minimize', window: w }), id)
-const before = await sim(() => window.streamer.getState().overlock.last.at)
+const before = await sim(() => window.streamer.getState().deadwatch.last.at)
 await page.waitForTimeout(2000)
-check('a minimised Overlock sends no reports', (await sim(() => window.streamer.getState().overlock.last.at)) === before)
-await sim(() => window.streamer.act({ type: 'desk/focus', pane: 'overlock' }))
+check('a minimised Deadwatch sends no reports', (await sim(() => window.streamer.getState().deadwatch.last.at)) === before)
+await sim(() => window.streamer.act({ type: 'desk/focus', pane: 'deadwatch' }))
 await page.waitForTimeout(1600)
-check('restored, it reports again', (await sim(() => window.streamer.getState().overlock.last.at)) > before)
+check('restored, it reports again', (await sim(() => window.streamer.getState().deadwatch.last.at)) > before)
 
 check('no page errors', errors.length === 0, errors)
 await browser.close()

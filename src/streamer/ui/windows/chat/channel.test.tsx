@@ -47,13 +47,13 @@ describe('a chat line under a chosen name', () => {
   })
 
   it("draws an ask's asker and words with the name, as its line in the feed reads", () => {
-    const ask = { id: 9, from: '{chtag}watcher_2019', hue: 0, text: '@{Ch} PLAY OVERLOCK', replies: ['a', 'b', 'c'] } as unknown as Ask
+    const ask = { id: 9, from: '{chtag}watcher_2019', hue: 0, text: '@{Ch} PLAY DEADWATCH', replies: ['a', 'b', 'c'] } as unknown as Ask
     const card = renderToStaticMarkup(
       AskCard({ ask: { ...ask, at: 0, until: 15, kind: 'question' } as Ask, now: 1, front: true, selected: false, more: 0, keys: false, seed: 4 }),
     )
     const line = renderToStaticMarkup(<Line line={msg({ id: 9, from: ask.from, text: ask.text })} seed={4} />)
     expect(text(card)).toContain('darkslayerwatcher_2019')
-    const said = (h: string): string => text(h).match(/@\S+ PLAY OVERLOCK/)![0]
+    const said = (h: string): string => text(h).match(/@\S+ PLAY DEADWATCH/)![0]
     expect(said(card)).toBe(said(line))
     expect(card).not.toMatch(/\{(ch|Ch|CH|chtag|chemote)\}/)
   })

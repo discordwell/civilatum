@@ -308,9 +308,9 @@ export interface JobOrder {
  * Code is on now, which is what chat watches when a terminal is on stream: code being written or asked for (codeAtWork
  * or codeTyped). A terminal with no job and nothing being typed into it is no code, whatever the money: chat sees
  * nothing happen. Regressions: (play3-climb) with no money and the job refused, a terminal on stream still counted as
- * fresh code, and a floored channel climbed 2,000 to 5,033 fans in a day on it where played Overlock gave +712;
+ * fresh code, and a floored channel climbed 2,000 to 5,033 fans in a day on it where played Deadwatch gave +712;
  * (verify-comeback-w3j-r1) with a start the money could pay, a terminal with no job and nothing typed was fresh code,
- * and from the floor with $1,000 in hand it won +6,000 fans a day where Overlock won +2,100 to +2,900.
+ * and from the floor with $1,000 in hand it won +6,000 fans a day where Deadwatch won +2,100 to +2,900.
  * (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again".
  */
 export const canCode = (s: GameState): boolean => codeAtWork(s) || codeTyped(s)
@@ -347,8 +347,8 @@ export function codeTyped(s: GameState): boolean {
   return a.terminals.some((t) => !t.job && t.prompt.at > 0 && startPaid(s, t))
 }
 
-/** What a refused start says when nothing on the terminal would start it: Overlock costs nothing (SPEC 3). */
-export const BROKE_WAY_BACK = 'Overlock is free: play it on stream while the money comes back.'
+/** What a refused start says when nothing on the terminal would start it: Deadwatch costs nothing (SPEC 3). */
+export const BROKE_WAY_BACK = 'Deadwatch is free: play it on stream while the money comes back.'
 
 /**
  * When jobs on hold for money start again, and the two ways to keep what comes in meanwhile: Regular mode's lower bill
@@ -383,8 +383,8 @@ function cannotStart(s: GameState, job: Job, need: number): { line: string; shor
   const dear = [fast ? 'Fast mode' : null, n > 1 ? `${n} agents` : null].filter((x) => x !== null).join(' with ')
   const verb = !fast && n > 1 ? 'need' : 'needs' // "9 agents need", "Fast mode with 9 agents needs"
   const head = `${dear || 'This job'} ${verb} ${money(need)} to start; you have ${money(have)}.`
-  // Nothing here starts it: the free way back is Overlock (verify-money-w3g-r2: broke at go-live, nothing on screen
-  // but chat's odd "@xQc PLAY OVERLOCK" said so).
+  // Nothing here starts it: the free way back is Deadwatch (verify-money-w3g-r2: broke at go-live, nothing on screen
+  // but chat's odd "@xQc PLAY DEADWATCH" said so).
   const then = fits ? `${fits[1]} ${money(fits[3])}.` : `The guys are staring at you. ${BROKE_WAY_BACK}`
   const short = `Needs ${money(need)}, you have ${money(have)}${fits ? ` · ${fits[2]}: ${money(fits[3])}` : ''}`
   return { line: `${head} ${then}`, short }
@@ -665,7 +665,7 @@ export function tickJobs(s: GameState, dt: number): void {
   }
   // Jobs on hold for money start again only once the balance carries every job that would then burn for
   // AGENTS.resumeSec; till then what comes in stays in hand. Regression (verify-money-w3g-r3): held jobs restarted at 2 s
-  // of burn and took each dollar as it came, so a broke player on Overlock ended the day with $59 of $1,823 earned.
+  // of burn and took each dollar as it came, so a broke player on Deadwatch ended the day with $59 of $1,823 earned.
   // (user, 2026-12-19) "you can pretty much always recover your run"
   const burning = progressing.reduce((x, p) => x + p.burn, 0)
   const resume = burning * T.resumeSec
@@ -710,7 +710,7 @@ function waitFor(s: GameState, t: Terminal, job: Job, why: 'agents' | 'money', d
       else print(t, failure('no-agent', { need: w.need, busy }), 'error')
     } else {
       // A job on hold names the free way back too (fix-money-w3g-r2: broke at go-live with jobs running, the hold line
-      // was all the screen said, and nothing pointed to Overlock), and when it starts again, and what keeps the money.
+      // was all the screen said, and nothing pointed to Deadwatch), and when it starts again, and what keeps the money.
       print(t, `${failure('broke')} ${holdLine(s, resume)} ${BROKE_WAY_BACK}`, 'error')
       // The first terminal to stall says it on stream: the guys are staring at you.
       const others = s.agents.terminals.some((o) => o !== t && o.job?.wait === 'money')

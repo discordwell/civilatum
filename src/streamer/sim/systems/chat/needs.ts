@@ -38,7 +38,7 @@ const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   ball: (s) => canAfford(s, s.gacha.bet, 'gacha'),
   car: (s) => s.build.tier >= 1,
   publish: (s) => s.build.published || publishable(s),
-  left: (s) => !(['gacha', 'overlock'] as const).some((g) => s.audience.share[g] > 0 && pausedGame(s, g)),
+  left: (s) => !(['gacha', 'deadwatch'] as const).some((g) => s.audience.share[g] > 0 && pausedGame(s, g)),
   fast: (s) => s.agents.fast,
   gachaDown: (s) => s.audience.share.gacha < CHAT.demandShare,
   judge: (s) => s.agents.cards.includes('judge'),

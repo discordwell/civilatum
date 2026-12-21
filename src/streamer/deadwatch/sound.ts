@@ -1,14 +1,14 @@
-// Overlock's sounds, synthesized from the store-free primitives in src/ui/audio/synth.ts: a punchy six-shooter, brass
+// Deadwatch's sounds, synthesized from the store-free primitives in src/ui/audio/synth.ts: a punchy six-shooter, brass
 // tinks on a hit, a padlock springing open on a headshot, and the gang's rising lock-on beeps, panned to each one.
 import { bell, mallet, mtof, noise, tone } from '../../ui/audio/synth'
 import type { Out } from '../../ui/audio/synth'
 import { cameraOf, project } from './engine'
-import type { OverlockEvent, OverlockState } from './engine'
+import type { DeadwatchEvent, DeadwatchState } from './engine'
 
-export interface OverlockSound {
+export interface DeadwatchSound {
   /** Opens the audio; browsers allow it only from a click or a key press, so the view calls it from one. */
   unlock(): void
-  play(events: OverlockEvent[], s: OverlockState): void
+  play(events: DeadwatchEvent[], s: DeadwatchState): void
   /** The gang's lock-on beeps: level 1, 2, 3 as the shot comes closer; x in frame units, for the pan. */
   ticks(list: { level: number; x: number }[]): void
   /** The round's last seconds, 5 to 1: a beat each, the last one higher. */
@@ -18,7 +18,7 @@ export interface OverlockSound {
 
 const pan = (x: number) => Math.max(-0.8, Math.min(0.8, x / 900))
 
-export function createSound(volume = 0.5): OverlockSound {
+export function createSound(volume = 0.5): DeadwatchSound {
   let ctx: AudioContext | null = null
   let out: Out | null = null
 

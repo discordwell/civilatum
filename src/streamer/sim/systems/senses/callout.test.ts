@@ -1,7 +1,7 @@
-// The keys player's mouth while a game has the keys: T calls out (play-w3d defect 2). A playtest, Overlock and Gacha
+// The keys player's mouth while a game has the keys: T calls out (play-w3d defect 2). A playtest, Deadwatch and Gacha
 // Gamblor take every key, so the Say box, which needs chat's focus, is out of reach there.
 // (user, 2026-12-14) "if you're playing and you're engaging and you're responding, you still have to talk and respond
-// to people in the chat"; "if you're just sitting around in Overlock or if you're just playing on autopilot, people
+// to people in the chat"; "if you're just sitting around in Deadwatch or if you're just playing on autopilot, people
 // are just going to be so annoyed".
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, drainOutbox, step } from '../../core'
@@ -12,8 +12,8 @@ import { ROSTER } from '../../../content/mail'
 import { autoPlaying } from '../gacha'
 import { GUESTS_TUNING, startVisit } from '../guests'
 import { AUDIENCE } from '../audience'
-import { overlockHands, playOverlock } from '../overlock/play'
-import { IDLE_SEC } from '../../../overlock/report'
+import { deadwatchHands, playDeadwatch } from '../deadwatch/play'
+import { IDLE_SEC } from '../../../deadwatch/report'
 import { talkShare } from '.'
 import { SENSES, handsOnGame, handsPlaying } from '.'
 import type { HandsGame } from './types'
@@ -39,14 +39,14 @@ const callOut = (s: GameState) => {
 }
 
 /**
- * Hands that play `game`, a tick at a time: Overlock's skilled scripted player and its reports, a ball by hand every
+ * Hands that play `game`, a tick at a time: Deadwatch's skilled scripted player and its reports, a ball by hand every
  * 2 s, a playtest taking a drive key (the Roblox window's stream/played).
  */
 function playing(game: HandsGame, seed = 1): (s: GameState) => void {
-  if (game === 'overlock') {
-    const hands = overlockHands('skilled', seed)
+  if (game === 'deadwatch') {
+    const hands = deadwatchHands('skilled', seed)
     return (s) => {
-      for (const a of playOverlock(hands, TICK_SEC)) dispatch(s, a)
+      for (const a of playDeadwatch(hands, TICK_SEC)) dispatch(s, a)
     }
   }
   if (game === 'gacha')
@@ -57,14 +57,14 @@ function playing(game: HandsGame, seed = 1): (s: GameState) => void {
 }
 
 describe('a call-out (T)', () => {
-  it('is a line only while a game has the keys: Overlock, Gacha Gamblor, or the Roblox window in a playtest', () => {
+  it('is a line only while a game has the keys: Deadwatch, Gacha Gamblor, or the Roblox window in a playtest', () => {
     const s = live()
     dispatch(s, { type: 'desk/focus', pane: 'chat' })
     expect(handsOnGame(s)).toBe(null)
     expect(callOut(s)).toBeUndefined()
     expect(s.senses.say.airUntil).toBe(0)
 
-    for (const pane of ['gacha', 'overlock'] as const) {
+    for (const pane of ['gacha', 'deadwatch'] as const) {
       dispatch(s, { type: 'desk/show', pane })
       tick(s, 2, playing(pane))
       expect(callOut(s)).toEqual({ type: 'stream/calledOut', game: pane, until: s.clock.sec + SENSES.calloutSec })
@@ -81,8 +81,8 @@ describe('a call-out (T)', () => {
 
   it('is one line a press: pressing faster banks nothing, and the air runs out 3 s after the last press', () => {
     const s = live()
-    dispatch(s, { type: 'desk/show', pane: 'overlock' })
-    const hands = playing('overlock')
+    dispatch(s, { type: 'desk/show', pane: 'deadwatch' })
+    const hands = playing('deadwatch')
     tick(s, 2, hands)
     for (let i = 0; i < 5; i++) {
       dispatch(s, { type: 'stream/callout' })
@@ -116,10 +116,10 @@ describe('a call-out (T)', () => {
 })
 
 // (verify-keysplay-w3e-r1) T mashed on a playtest's pack screen, never packing or driving, held interest at 57.9 with
-// no chat asking and no fans leaving, above a player who drove and called out (55.2); in Overlock, never aiming or
+// no chat asking and no fans leaving, above a player who drove and called out (55.2); in Deadwatch, never aiming or
 // shooting, it kept every fan. With nothing happening in the game, a call-out says nothing.
 describe('a call-out with nothing happening in the game', () => {
-  it('says nothing until the hands play: a playtest no key has driven, Overlock with no input, a machine nobody spins', () => {
+  it('says nothing until the hands play: a playtest no key has driven, Deadwatch with no input, a machine nobody spins', () => {
     const s = live()
     dispatch(s, { type: 'build/playtest' })
     dispatch(s, { type: 'desk/focus', pane: 'roblox' })
@@ -131,13 +131,13 @@ describe('a call-out with nothing happening in the game', () => {
     tick(s, SENSES.playedSec + 0.5) // hands off the keys since
     expect(callOut(s)).toBeUndefined()
 
-    dispatch(s, { type: 'desk/show', pane: 'overlock' })
+    dispatch(s, { type: 'desk/show', pane: 'deadwatch' })
     expect(callOut(s)).toBeUndefined() // no report: nobody plays it
-    const idle = overlockHands('idle', 1)
+    const idle = deadwatchHands('idle', 1)
     tick(s, IDLE_SEC + 3, (x) => {
-      for (const a of playOverlock(idle, TICK_SEC)) dispatch(x, a)
+      for (const a of playDeadwatch(idle, TICK_SEC)) dispatch(x, a)
     })
-    expect(s.overlock.last).not.toBe(null)
+    expect(s.deadwatch.last).not.toBe(null)
     expect(callOut(s)).toBeUndefined()
 
     dispatch(s, { type: 'desk/show', pane: 'gacha' })
@@ -153,7 +153,7 @@ describe('a call-out with nothing happening in the game', () => {
   it('leaves silence silent: T mashed four times a second with the game idle is the same as no T', () => {
     for (const [fixture, pane] of [
       ['playtest', 'roblox'],
-      ['midRun', 'overlock'],
+      ['midRun', 'deadwatch'],
     ] as const) {
       const stage = fixtureState(fixture, 7)
       const run = (mash: boolean) => {
@@ -165,7 +165,7 @@ describe('a call-out with nothing happening in the game', () => {
         tick(s, 60, (x) => {
           if (mash && Math.round((x.clock.sec - from) * 10) % 2 === 0) dispatch(x, { type: 'stream/callout' })
         })
-        // Idle Overlock is worse than an empty frame, and chat may leave before the minute is up: the clock stops there.
+        // Idle Deadwatch is worse than an empty frame, and chat may leave before the minute is up: the clock stops there.
         const sec = s.clock.sec - from
         return { sec, silent: s.senses.silentSec, fans: s.audience.today.silenceFans, interest: s.audience.interest }
       }
@@ -235,7 +235,7 @@ describe('T with a guest on call', () => {
   }
 
   it('answers the open line from any game that has the keys, playing or not, and is heard', () => {
-    for (const pane of ['roblox', 'overlock', 'gacha'] as const) {
+    for (const pane of ['roblox', 'deadwatch', 'gacha'] as const) {
       const s = live()
       if (pane === 'roblox') dispatch(s, { type: 'build/playtest' })
       dispatch(s, pane === 'roblox' ? { type: 'desk/focus', pane } : { type: 'desk/show', pane })
@@ -254,11 +254,11 @@ describe('T with a guest on call', () => {
 
   it('is a call-out about the game again once the line is answered, and talks only while the hands play', () => {
     const s = live()
-    dispatch(s, { type: 'desk/show', pane: 'overlock' })
+    dispatch(s, { type: 'desk/show', pane: 'deadwatch' })
     onCall(s)
     dispatch(s, { type: 'stream/callout' })
     expect(callOut(s)).toBeUndefined() // no line open, nobody playing: says nothing
-    tick(s, 2, playing('overlock'))
-    expect(callOut(s)).toEqual({ type: 'stream/calledOut', game: 'overlock', until: s.clock.sec + SENSES.calloutSec })
+    tick(s, 2, playing('deadwatch'))
+    expect(callOut(s)).toEqual({ type: 'stream/calledOut', game: 'deadwatch', until: s.clock.sec + SENSES.calloutSec })
   })
 })

@@ -25,7 +25,7 @@ const NEVER = new Set([
   'what',
   // the game's own words
   'spin', 'jackpot', 'agent', 'prompt', 'island', 'car', 'grandma', 'potato', 'poteto', 'swarm', 'code', 'game',
-  'gacha', 'overlock', 'ball', 'bet', 'claude', 'roblox', 'build', 'bug', 'juice', 'cook', 'stream',
+  'gacha', 'deadwatch', 'ball', 'bet', 'claude', 'roblox', 'build', 'bug', 'juice', 'cook', 'stream',
 ])
 
 /** What a streamer says all day, beyond the game's own lines: no rainbow name's word may be one letter off. */

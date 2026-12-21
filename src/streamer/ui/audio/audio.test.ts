@@ -34,7 +34,7 @@ describe('the desk', () => {
     const s = live()
     dispatch(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 4, h: 4 } })
     drainOutbox(s)
-    expect(moment(s, [{ id: 'toastBad' }], { type: 'desk/air', pane: 'overlock', zone: 'left' })).toEqual(['refuse'])
+    expect(moment(s, [{ id: 'toastBad' }], { type: 'desk/air', pane: 'deadwatch', zone: 'left' })).toEqual(['refuse'])
   })
 
   it('chimes a toast that has no sound of its own', () => {

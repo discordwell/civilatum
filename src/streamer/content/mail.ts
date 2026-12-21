@@ -19,7 +19,7 @@ import type { Source } from '../sim/systems/desk/types'
 import { SITE_BRAND } from './login'
 
 /** A source a sponsor can ask for in the stream box. */
-export type DealSource = Extract<Source, 'gacha' | 'overlock' | 'terminal' | 'roblox'>
+export type DealSource = Extract<Source, 'gacha' | 'deadwatch' | 'terminal' | 'roblox'>
 
 export type MailKind =
   | 'payout' // Streamr's pay for streaming, for a click (user, 2026-12-21) "Yes, Streamr should be paying you!"
@@ -265,13 +265,13 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'hypergrip', kind: 'sponsor', label: 'Sponsor', amount: 4500,
     from: { name: 'HyperGrip Mice', address: 'aim@hypergrip.example' },
-    subject: 'Aim sponsor: play Overlock, {pay}',
-    body: 'Play Overlock on stream for 60 seconds with our crosshair on. Half the box or more. Please hit something.',
+    subject: 'Aim sponsor: play Deadwatch, {pay}',
+    body: 'Play Deadwatch on stream for 60 seconds with our crosshair on. Half the box or more. Please hit something.',
     choices: [
       {
         verb: 'respond', label: 'Accept', reply: 'i hit everything. watch',
-        does: 'Within 2 minutes, keep Overlock at half the stream box or more for 60 s in a row: pays {pay}.',
-        effects: [{ do: 'onAir', source: 'overlock', share: 0.5, seconds: 60, withinSec: 120, pays: 4500 }],
+        does: 'Within 2 minutes, keep Deadwatch at half the stream box or more for 60 s in a row: pays {pay}.',
+        effects: [{ do: 'onAir', source: 'deadwatch', share: 0.5, seconds: 60, withinSec: 120, pays: 4500 }],
       },
       archive(),
     ],
@@ -279,15 +279,15 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'gridfall-exclusive', kind: 'sponsor', label: 'Sponsor', amount: 8000, minDay: 2,
     from: { name: 'Gridfall', address: 'bd@gridfall.example' },
-    subject: 'Exclusive: no Overlock today, {pay}',
-    body: 'We make a shooter too. Keep Overlock off your stream until midnight and {pay} is yours. Gridfall comes out '
+    subject: 'Exclusive: no Deadwatch today, {pay}',
+    body: 'We make a shooter too. Keep Deadwatch off your stream until midnight and {pay} is yours. Gridfall comes out '
       + 'soon. Ish.',
     choices: [
       {
-        verb: 'respond', label: 'Accept', reply: 'fine. no fucking overlock. i have gacha',
-        does: 'Pays {pay} at midnight if Overlock never shows in the stream box again today. The free game that '
+        verb: 'respond', label: 'Accept', reply: 'fine. no fucking deadwatch. i have gacha',
+        does: 'Pays {pay} at midnight if Deadwatch never shows in the stream box again today. The free game that '
           + 'brings you back from broke is gone until then.',
-        effects: [{ do: 'offAir', source: 'overlock', pays: 8000 }],
+        effects: [{ do: 'offAir', source: 'deadwatch', pays: 8000 }],
       },
       archive(),
     ],

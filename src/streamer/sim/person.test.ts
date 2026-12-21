@@ -48,7 +48,7 @@ function play(profile: BotProfile, seed: number, days: number): Sent[][] {
 }
 
 /** Sent by the game or the devices, not the hands: the microphone, the camera, a playtest's moments and report. */
-const NOT_HANDS = new Set<Action['type']>(['stream/voice', 'stream/face', 'build/moment', 'build/report', 'overlock/report', 'stream/senses'])
+const NOT_HANDS = new Set<Action['type']>(['stream/voice', 'stream/face', 'build/moment', 'build/report', 'deadwatch/report', 'stream/senses'])
 
 /** Where the keys must be for this action, or null when it is a chord or a click that works from any window. */
 function needs(x: Sent, chord: boolean): string | null {
@@ -123,8 +123,8 @@ function problems(days: Sent[][]): string[] {
     const typed: Record<string, number[]> = {}
     day.forEach((x, i) => {
       const a = x.a
-      if (a.type === 'overlock/report' && a.report.focused && x.focus !== 'overlock')
-        out.push(`${x.t.toFixed(1)}: Overlock played with the keys in ${x.focus}`)
+      if (a.type === 'deadwatch/report' && a.report.focused && x.focus !== 'deadwatch')
+        out.push(`${x.t.toFixed(1)}: Deadwatch played with the keys in ${x.focus}`)
       if (NOT_HANDS.has(a.type)) return
       const chord = chordHalf(day, i)
       const pane = needs(x, chord)
@@ -209,46 +209,46 @@ describe('a person has one pair of hands', () => {
   // Regression (verify-person-w3m-r2): PERSON.promptGapSec was credited to hands.mjs, but the person timed the gap from
   // the Enter (3 to 7 s after it, so never straight on to the next terminal); hands.mjs times it from the prompt's start.
   it("times the gap between prompts from the last one's start, as hands.mjs did", () => {
-    // 5, 10 and 8 on seeds 11, 12 and 13 (9, 10 and 8 before build-personfix-w3o, whose way back to Overlock moved a
+    // 5, 10 and 8 on seeds 11, 12 and 13 (9, 10 and 8 before build-personfix-w3o, whose way back to Deadwatch moved a
     // broke day of seed 11); with the gap from the Enter (notes/fix-personfix-w3o-r1/d1-gap-from-enter.patch), 0, 1
     // and 0. Counted by notes/build-personfix-w3o/straight.ts.
     for (const seed of [11, 12, 13])
       expect(straight(play(PROFILES.person, seed, 4)), `seed ${seed}`).toBeGreaterThanOrEqual(3)
   })
 
-  // Regression (verify-person-w3m-r3): broke, the person's home is Overlock, and nothing brought the keys back to it
+  // Regression (verify-person-w3m-r3): broke, the person's home is Deadwatch, and nothing brought the keys back to it
   // once a task took them (the go-live mail, a refused prompt's Enter, a shout-out): its hands rested with the keys in
-  // chat, the inbox or a terminal while Overlock idled on stream, and chat left. From the floor on cf53a015, seeds
-  // 4501-4503 over three days, they rested off Overlock on day 12 of every seed (2 to 26 s for person, 4 to 32 s for
+  // chat, the inbox or a terminal while Deadwatch idled on stream, and chat left. From the floor on cf53a015, seeds
+  // 4501-4503 over three days, they rested off Deadwatch on day 12 of every seed (2 to 26 s for person, 4 to 32 s for
   // personMic; 85 s on personMic's 4502 day 13), and seed 4502 had two of person's streams and one of personMic's end
-  // dead with Overlock filling the frame. (user, 2026-12-19) "you do have to play deadwatch to build up a critical
+  // dead with Deadwatch filling the frame. (user, 2026-12-19) "you do have to play deadwatch to build up a critical
   // audience again. but you can do that"
-  it('broke, it plays the Overlock it puts on stream: from the floor, no stream dies of an idle Overlock', () => {
+  it('broke, it plays the Deadwatch it puts on stream: from the floor, no stream dies of an idle Deadwatch', () => {
     for (const name of ['person', 'personMic'] as const) {
       for (const seed of [4501, 4502, 4503]) {
         const s = fixtureState('floored', seed)
         const bot = makeBot(PROFILES[name], seed)
         for (let d = 0; d < 3; d++) {
-          let away = 0 // seconds with Overlock filling the frame, the keys elsewhere and the hands free
-          // Of the dead chat that ends a stream (AUDIENCE.deadSec at interest 0), the seconds Overlock filled the
+          let away = 0 // seconds with Deadwatch filling the frame, the keys elsewhere and the hands free
+          // Of the dead chat that ends a stream (AUDIENCE.deadSec at interest 0), the seconds Deadwatch filled the
           // frame. Regression (verify-personfix-w3o-r1): read at the last tick only, a stream that died on Gacha Gamblor
-          // counted when the money ran out in its last second and Overlock went up.
-          let deadOnOverlock = 0
+          // counted when the money ran out in its last second and Deadwatch went up.
+          let deadOnDeadwatch = 0
           const sent: Sent[] = []
           const log = playDay(
             s,
             bot,
             (x) => {
-              const up = x.audience.share.overlock > PERSON.homeUpShare
-              deadOnOverlock = x.audience.deadSec > 0 ? deadOnOverlock + (up ? TICK_SEC : 0) : 0
+              const up = x.audience.share.deadwatch > PERSON.homeUpShare
+              deadOnDeadwatch = x.audience.deadSec > 0 ? deadOnDeadwatch + (up ? TICK_SEC : 0) : 0
               const free = personTask(bot) === null
-              if (up && x.desk.focus !== 'overlock' && free) away += TICK_SEC
+              if (up && x.desk.focus !== 'deadwatch' && free) away += TICK_SEC
             },
             record(sent),
           )
           const day = `${name} ${seed}: day ${log.day}`
-          expect(away, `${day}: free hands off Overlock`).toBe(0)
-          expect(log.endedBy === 'dead' && deadOnOverlock > AUDIENCE.deadSec / 2, `${day} dead on Overlock`).toBe(false)
+          expect(away, `${day}: free hands off Deadwatch`).toBe(0)
+          expect(log.endedBy === 'dead' && deadOnDeadwatch > AUDIENCE.deadSec / 2, `${day} dead on Deadwatch`).toBe(false)
           expect(problems([sent]), day).toEqual([]) // the way back is one pair of hands too
         }
       }

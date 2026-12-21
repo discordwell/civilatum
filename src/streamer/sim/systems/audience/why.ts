@@ -23,7 +23,7 @@ import {
 
 /**
  * What holds the stream back most, as one thing the player can change:
- * - idle: a game sits on stream worth less than an empty frame (Gacha Gamblor with no ball dropping, Overlock idle or
+ * - idle: a game sits on stream worth less than an empty frame (Gacha Gamblor with no ball dropping, Deadwatch idle or
  *   on autopilot). Nothing else counts until it goes: a stream's content under 0 takes its target to 0 whatever else.
  * - empty: half the frame or more shows nothing worth watching.
  * - quiet: the talk factor sits near its silent value, and nobody talks now.
@@ -75,10 +75,10 @@ const SHORT = 0.85
  * balance pays one, idle while it does not; code fresh only while a job is at work or a prompt the money can start is
  * being typed (worthOnAir).
  * Regression (play3-climb): on the floor, with $22 to $104 and every start refused, "Code would hold chat better" was
- * the most shown line of the day, 100 to 240 s of 360, and sent the player away from Overlock to a terminal that said
- * "Overlock is free". (verify-comeback-w3j-r1) With $465 to $1,402 in hand and the terminal idle, it was the most shown
- * line on the climb's stream days 2 to 6, for a terminal where nothing happened. (user, 2026-12-19) "you do have to
- * play deadwatch to build up a critical audience again".
+ * the most shown line of the day, 100 to 240 s of 360, and sent the player away from Deadwatch to a terminal that said
+ * "Deadwatch is free". (verify-comeback-w3j-r1) With $465 to $1,402 in hand and the terminal idle, it was the most
+ * shown line on the climb's stream days 2 to 6, for a terminal where nothing happened. (user, 2026-12-19) "you do have
+ * to play deadwatch to build up a critical audience again".
  */
 function worth(s: GameState, src: Source): number {
   if (src !== 'gacha') return worthOnAir(s, src)
@@ -99,7 +99,7 @@ function talkWith(s: GameState, src: Source): number {
   return keysMove && s.senses.config.mic === 'off' ? T.talkSilent : talkFactor(s)
 }
 
-const PANE_OF: Partial<Record<Source, PaneId>> = { gacha: 'gacha', overlock: 'overlock', roblox: 'roblox', terminal: 'term:1' }
+const PANE_OF: Partial<Record<Source, PaneId>> = { gacha: 'gacha', deadwatch: 'deadwatch', roblox: 'roblox', terminal: 'term:1' }
 
 function mainSource(s: GameState): Source {
   const sh = s.audience.share
@@ -143,8 +143,8 @@ export function interestWhy(s: GameState, up = false): Why | null {
 
   // A game worth less than nothing on stream, or a match nobody is at: the worst on air first. A game paused while the
   // hands are on a short trip is neither (index.ts pausedGame): the line never calls it idle.
-  const idle = (['gacha', 'overlock'] as const)
-    .filter((g) => sh[g] > 0 && !pausedGame(s, g) && (sourceValue(s, g) < 0 || (g === 'overlock' && a.inputs.overlock.away)))
+  const idle = (['gacha', 'deadwatch'] as const)
+    .filter((g) => sh[g] > 0 && !pausedGame(s, g) && (sourceValue(s, g) < 0 || (g === 'deadwatch' && a.inputs.deadwatch.away)))
     .sort((x, y) => sh[y] * sourceValue(s, y) - sh[x] * sourceValue(s, x))[0]
   if (idle) return why('idle', idle, idle === 'gacha' && s.money.balance < s.gacha.bet)
   if (sh.empty + sh.other >= 0.5) return why('empty', main)

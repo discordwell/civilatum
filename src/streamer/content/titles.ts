@@ -72,7 +72,7 @@ const STAGE_TITLES: Title[] = [
   { stage: 'middle', text: '🎰LIVE🎰GAMBA🎰WHILE THEY COOK🎰DONT WATCH THE CODE🎰PULL UP🎰' },
   // "I want to know who's failing and who needs to be fired" (research/prompts.md 2.25).
   { stage: 'middle', text: '🏢LIVE🏢ALERT🏢BOARD MEETING🏢WHO IS FAILING🏢WHO IS FIRED🏢' },
-  { stage: 'middle', text: '🔫LIVE🔫OVERLOCK🔫GACHA🔫CODE OFF STREAM🔫CHAT IS HERE🔫FOR NOW🔫' },
+  { stage: 'middle', text: '🔫LIVE🔫DEADWATCH🔫GACHA🔫CODE OFF STREAM🔫CHAT IS HERE🔫FOR NOW🔫' },
   { stage: 'playtest', text: '🏎️LIVE🏎️PLAYTEST🏎️THE GAME IS A GAME NOW🏎️COME DRIVE🏎️BUGS ARE CONTENT🏎️' },
   { stage: 'playtest', text: '🐞LIVE🐞BUG HUNT🐞IF IT FLIES WE FIX IT🐞PULL UP🐞' },
   { stage: 'playtest', text: '🎬LIVE🎬ABSOLUTE CINEMA🎬PLAYTEST🎬NOBODY TOUCH ANYTHING🎬' },
@@ -80,7 +80,7 @@ const STAGE_TITLES: Title[] = [
 
 const EVENT_TITLES: Title[] = [
   { event: 'afterDeadStream', text: '🔁LIVE🔁WE ARE BACK🔁CHAT CAME BACK🔁RIGHT??🔁HELLO??🔁' },
-  { event: 'broke', text: '🪙LIVE🪙ALERT🪙NO MONEY🪙OVERLOCK ARC🪙FREE CONTENT🪙PULL UP🪙' },
+  { event: 'broke', text: '🪙LIVE🪙ALERT🪙NO MONEY🪙DEADWATCH ARC🪙FREE CONTENT🪙PULL UP🪙' },
 ]
 
 export const stageOfTier = (tier: number): TitleStage => (tier <= 1 ? 'novelty' : tier <= 4 ? 'middle' : 'playtest')

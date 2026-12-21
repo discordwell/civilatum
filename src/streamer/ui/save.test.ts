@@ -192,7 +192,7 @@ describe('the run\'s save', () => {
 // (three dead streams in a row) or its season (the end of day 20). Their saves, stamped with their shape, go on.
 // (user, 2026-12-19) "you can pretty much always recover your run, at least for now". Item 7 of build-back-w3p:
 // saves written by each build's own code (notes/build-back-w3p/mksave.mts on a git archive of the commit: day 1 on Gacha
-// Gamblor, day 2 live with Overlock played and a prompt typed, saved live at 60 s), kept in old-saves/: 3fc6d2a is the
+// Gamblor, day 2 live with Deadwatch played and a prompt typed, saved live at 60 s), kept in old-saves/: 3fc6d2a is the
 // build at discordwell.com/streamer/ when this was written; then f2e1bd5 (busy: the audience's `played`), 0eebed2,
 // 5a7fe9ca and 320a9736 (dip: its `back`). Regression: each was refused as old by the build after it, and a new run
 // started.

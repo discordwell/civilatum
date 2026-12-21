@@ -30,6 +30,13 @@ function storage(): Storage | null {
   }
 }
 
+/**
+ * A save written before the free shooter was named Deadwatch (user, 2026-12-21: "go ahead and rename it as
+ * Deadwatch!"), read as the code has it since: the old name, as a key, an id or a word at any depth, becomes the new.
+ */
+const deadwatchNamed = (raw: string): string =>
+  raw.replace(/overlock/gi, (w) => (w === 'OVERLOCK' ? 'DEADWATCH' : w[0] === 'O' ? 'Deadwatch' : 'deadwatch'))
+
 function readRaw(key: string): unknown {
   let raw: string | null | undefined
   try {
@@ -39,7 +46,7 @@ function readRaw(key: string): unknown {
   }
   if (!raw) return null
   try {
-    return JSON.parse(raw) as unknown
+    return JSON.parse(deadwatchNamed(raw)) as unknown
   } catch {
     return undefined // present but unreadable
   }

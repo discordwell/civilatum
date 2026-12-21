@@ -30,7 +30,7 @@ import {
   traceShot,
   wallTopY,
 } from './engine'
-import type { Camera, Enemy, OverlockState, Spot } from './engine'
+import type { Camera, Enemy, DeadwatchState, Spot } from './engine'
 import type { Fx } from './fx'
 import { killsAMinute, roundHitRate } from './report'
 
@@ -124,7 +124,7 @@ const C = {
 
 /** The painter keeps the sky, which never moves, as a picture redrawn only when the canvas changes size. */
 export interface Painter {
-  draw(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport, opts: DrawOpts): void
+  draw(ctx: Ctx, s: DeadwatchState, fx: Fx, vp: Viewport, opts: DrawOpts): void
 }
 
 export function createPainter(): Painter {
@@ -246,7 +246,7 @@ function drawSky(ctx: Ctx, vp: Viewport): void {
 
 // ---- The scene ----
 
-function drawScene(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport): void {
+function drawScene(ctx: Ctx, s: DeadwatchState, fx: Fx, vp: Viewport): void {
   const cam = cameraOf(s)
   const shakeX = (Math.sin(s.t * 91) + Math.sin(s.t * 57)) * fx.shake * 0.5
   const shakeY = (Math.cos(s.t * 83) + Math.sin(s.t * 41)) * fx.shake * 0.5
@@ -277,7 +277,7 @@ function drawScene(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport): void {
  * While you are down, the wall hides the gang, so each lock-on shows as a red mark on the wall's top edge, above where
  * it is, filling as its shot comes: stay down while there are marks, come up when they are gone.
  */
-function drawThreats(ctx: Ctx, s: OverlockState, cam: Camera): void {
+function drawThreats(ctx: Ctx, s: DeadwatchState, cam: Camera): void {
   const a = clamp((s.player.cover - 0.4) / 0.4, 0, 1)
   if (a <= 0) return
   const y = wallTopY(cam)
@@ -313,8 +313,8 @@ function drawThreats(ctx: Ctx, s: OverlockState, cam: Camera): void {
   ctx.globalAlpha = 1
 }
 
-function drawBackdrop(ctx: Ctx, s: OverlockState, cam: Camera, e: ReturnType<typeof extents>): void {
-  // A neon sign on the next roof, the game's own: OVERLOCK beside a padlock, flickering now and then. It stands left
+function drawBackdrop(ctx: Ctx, s: DeadwatchState, cam: Camera, e: ReturnType<typeof extents>): void {
+  // A neon sign on the next roof, the game's own: DEADWATCH beside a padlock, flickering now and then. It stands left
   // of the two pillars' line of sight, which used to cut its last letter (verify:overlock:r1, "OVERLOC").
   const sign = { x0: -20, x1: -10, y0: 5.2, y1: 8.4, z: 46 }
   const a = project(cam, sign.x0, sign.y1, sign.z)
@@ -335,14 +335,14 @@ function drawBackdrop(ctx: Ctx, s: OverlockState, cam: Camera, e: ReturnType<typ
   ctx.font = `900 100px ${FONT}`
   ctx.fontStretch = 'expanded'
   // As big as the board allows, leaving room for the padlock on its left.
-  const fs = Math.min((b.y - a.y) * 0.5, (100 * (b.x - a.x) * 0.7) / ctx.measureText('OVERLOCK').width)
+  const fs = Math.min((b.y - a.y) * 0.5, (100 * (b.x - a.x) * 0.7) / ctx.measureText('DEADWATCH').width)
   ctx.font = `900 ${fs}px ${FONT}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.shadowColor = '#ff4fa3'
   ctx.shadowBlur = 16
   ctx.fillStyle = `rgba(255, 120, 190, ${flicker})`
-  ctx.fillText('OVERLOCK', cx + (b.x - a.x) * 0.08, cy)
+  ctx.fillText('DEADWATCH', cx + (b.x - a.x) * 0.08, cy)
   ctx.restore()
   padlockIcon(ctx, a.x + (b.x - a.x) * 0.09, cy, fs * 0.5, `rgba(90, 240, 220, ${flicker === 1 ? 1 : 0.5})`)
 
@@ -616,7 +616,7 @@ const SUITS = {
   deadbolt: { suit: '#6e2140', suitHi: '#9a345c', lock: ['#d58a43', '#7c4519'], shackle: '#b9c1cc' },
 }
 
-function drawEnemy(ctx: Ctx, s: OverlockState, cam: Camera, en: Enemy): void {
+function drawEnemy(ctx: Ctx, s: DeadwatchState, cam: Camera, en: Enemy): void {
   const k = KINDS[en.kind]
   const dying = en.diedAt !== null ? s.t - en.diedAt : -1
   const at = en.diedAt ?? s.t
@@ -839,7 +839,7 @@ function padlockIcon(ctx: Ctx, x: number, y: number, r: number, color: string): 
 
 // ---- Effects ----
 
-function drawTracers(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport): void {
+function drawTracers(ctx: Ctx, s: DeadwatchState, fx: Fx, vp: Viewport): void {
   const m = gunPose(s, vp).muzzle
   ctx.lineCap = 'round'
   for (const t of fx.tracers) {
@@ -953,7 +953,7 @@ export interface GunPose {
   muzzle: { x: number; y: number }
 }
 
-export function gunPose(s: OverlockState, vp: Viewport): GunPose {
+export function gunPose(s: DeadwatchState, vp: Viewport): GunPose {
   const e = extents(vp)
   const scale = ((e.y1 - e.y0) / FRAME_H) * 0.68
   const pl = s.player
@@ -973,7 +973,7 @@ export function gunPose(s: OverlockState, vp: Viewport): GunPose {
 }
 
 /** Kestrel's six-shooter, seen from behind her right hand: six lights on its back show the rounds left. */
-function drawGun(ctx: Ctx, s: OverlockState, vp: Viewport): void {
+function drawGun(ctx: Ctx, s: DeadwatchState, vp: Viewport): void {
   const g = gunPose(s, vp)
   const pl = s.player
   const P = (pts: number[][]) => poly(ctx, pts.map(([x, y]) => ({ x: x!, y: y! })))
@@ -1093,7 +1093,7 @@ function drawGun(ctx: Ctx, s: OverlockState, vp: Viewport): void {
 
 // ---- The HUD, in screen pixels ----
 
-function drawOverlays(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport, opts: DrawOpts): void {
+function drawOverlays(ctx: Ctx, s: DeadwatchState, fx: Fx, vp: Viewport, opts: DrawOpts): void {
   const d = vp.dpr
   ctx.setTransform(d, 0, 0, d, 0, 0)
   const W = vp.w
@@ -1251,7 +1251,7 @@ function duckHint(ctx: Ctx, x: number, y: number, u: number, blink: boolean): vo
   ctx.fillText(label, x0 + kw + gap, y + 1)
 }
 
-function drawCrosshair(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport, u: number): void {
+function drawCrosshair(ctx: Ctx, s: DeadwatchState, fx: Fx, vp: Viewport, u: number): void {
   const pl = s.player
   const p = toScreen(vp, pl.aim.x, pl.aim.y)
   const canFire = s.phase === 'play' && pl.cover <= FIRE_COVER_MAX && pl.reloadUntil === null && pl.ammo > 0
@@ -1315,7 +1315,7 @@ function drawCrosshair(ctx: Ctx, s: OverlockState, fx: Fx, vp: Viewport, u: numb
 
 const MULT_COLORS = ['#ffffff', '#ffffff', '#3ff0d8', '#ffd45e', '#ff9d3d', '#ff4fa3']
 
-function drawHud(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, compact: boolean, cv: Box | null): void {
+function drawHud(ctx: Ctx, s: DeadwatchState, vp: Viewport, u: number, compact: boolean, cv: Box | null): void {
   const W = vp.w
   const H = vp.h
   const pad = 14 * u
@@ -1448,7 +1448,7 @@ function keycap(ctx: Ctx, x: number, y: number, key: string, u: number, color: s
 /** The results card's height in units: its four rows of numbers and the line under them. */
 const CARD_H = 290
 
-function drawResults(ctx: Ctx, s: OverlockState, vp: Viewport, u: number, cv: Box | null): void {
+function drawResults(ctx: Ctx, s: DeadwatchState, vp: Viewport, u: number, cv: Box | null): void {
   const W = vp.w
   const H = vp.h
   const age = s.t - s.phaseAt

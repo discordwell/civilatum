@@ -18,8 +18,8 @@ export interface Box {
 /**
  * What a press on window `w` does with the keys: brings it up with them, unless it has them on top already. The facecam
  * takes no keys (the sim's focus passes over it), so a press on it asks for nothing; Win keeps the browser's focus
- * where it was too (verify-screens-w3i-r3: the facecam lies over Overlock's top-right corner, and a click there took
- * the keyboard from Overlock's game while the desk still said Overlock had the keys).
+ * where it was too (verify-screens-w3i-r3: the facecam lies over Deadwatch's top-right corner, and a click there took
+ * the keyboard from Deadwatch's game while the desk still said Deadwatch had the keys).
  */
 export function pressFocus(d: DeskState, w: DeskWindow): DeskAction | null {
   const face = (o: DeskWindow): boolean => o.tabs[0] === 'facecam'
@@ -100,7 +100,7 @@ export const TERM_HEAD_PX = 28
  * How far the windows on air along the frame's bottom edge end above it, in stage px: the edge's tags and the guest's
  * call strip lie there, measured as drawn. Desk sets it each time it draws, before its windows, so the facecam fits the
  * play of the window under it as that window is drawn (verify-desk-w3k-r1: the cam moved to the bottom of a full-frame
- * Overlock lay over its health, which sat 31 px higher than its cells said, above the edge's tags).
+ * Deadwatch lay over its health, which sat 31 px higher than its cells said, above the edge's tags).
  */
 let edgeLift = 0
 export function setEdgeLift(px: number): void {
@@ -211,8 +211,8 @@ function columnAt(d: DeskState, side: 'left' | 'right'): Column {
 }
 
 /** The games, whose header (logo, HUD) sits at their top left, under the title bar. */
-const GAMES = new Set(['gacha', 'overlock', 'roblox'])
-/** A game's header: Gacha Gamblor's logo at its largest, the build's HUD, Overlock's score. */
+const GAMES = new Set(['gacha', 'deadwatch', 'roblox'])
+/** A game's header: Gacha Gamblor's logo at its largest, the build's HUD, Deadwatch's score. */
 const HEADER = { width: 330, height: 96 }
 /** A game's footer, its HUD row along the bottom: Gacha Gamblor's Spin bar, the build's gauges and family row. */
 const FOOTER_PX = 110

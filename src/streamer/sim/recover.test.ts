@@ -1,9 +1,9 @@
 // The way back from the floor (user, 2026-12-19): "If you really run dead streams and burn yourself into poverty you
 // just lose audience each time and you do have to play deadwatch to build up a critical audience again. but you can do
-// that". A floored, broke channel (fixture 'floored') played on Overlock day by day until its fans reach the critical
+// that". A floored, broke channel (fixture 'floored') played on Deadwatch day by day until its fans reach the critical
 // audience (money criticalFans()): by a person's hands across the range a person could have, on the climbers' stream
-// (bot.ts CLIMBERS, systems/overlock/hand.ts: about 5 to 29 kills a minute), and by Overlock's scripted players,
-// aimbots that read the state (overlock/bot.ts), as the upper bound: on the keys player's stream, and the skilled one
+// (bot.ts CLIMBERS, systems/deadwatch/hand.ts: about 5 to 29 kills a minute), and by Deadwatch's scripted players,
+// aimbots that read the state (deadwatch/bot.ts), as the upper bound: on the keys player's stream, and the skilled one
 // on the climbers' too.
 import { describe, expect, it } from 'vitest'
 import { CLIMBERS, PROFILES, makeBot, playDay } from './bot'
@@ -19,23 +19,23 @@ type Kind = 'skilled' | 'casual' | 'novice' | 'idle' | 'silent' | 'autopilot' | 
 type Hand = 'practised' | 'sharp' | 'pro' | 'aimbot'
 
 /**
- * The keys player's stream with Overlock on air all day and this aim (skilled, casual, novice: the aimbots); silent
+ * The keys player's stream with Deadwatch on air all day and this aim (skilled, casual, novice: the aimbots); silent
  * plays with the casual aimbot and says nothing (an upper bound: even so it wins nothing back); autopilot holds the
- * aim frozen; absent leaves Overlock up and does nothing at all.
+ * aim frozen; absent leaves Deadwatch up and does nothing at all.
  * The hands: bot.ts CLIMBERS, and the practised ones on the climbers' stream; aimbot is the skilled aimbot on the
  * climbers' stream, so that the range from careless to it differs in the aim alone.
  */
 function climber(kind: Kind | Hand): BotProfile {
   if (kind === 'practised' || kind === 'sharp' || kind === 'pro') {
-    return { ...CLIMBERS.ordinary, name: kind, overlock: kind }
+    return { ...CLIMBERS.ordinary, name: kind, deadwatch: kind }
   }
-  if (kind === 'aimbot') return { ...CLIMBERS.ordinary, name: kind, overlock: 'skilled' }
-  const base: BotProfile = { ...PROFILES.keys, content: 'overlock', code: undefined, shop: undefined, mail: undefined }
-  if (kind === 'silent') return { ...base, overlock: 'casual', talk: 0, react: 0, answers: 0, shouts: 0, grin: false }
-  if (kind === 'autopilot') return { ...base, overlock: 'frozen' }
-  if (kind === 'absent') return { ...PROFILES.absent, content: 'overlock' }
+  if (kind === 'aimbot') return { ...CLIMBERS.ordinary, name: kind, deadwatch: 'skilled' }
+  const base: BotProfile = { ...PROFILES.keys, content: 'deadwatch', code: undefined, shop: undefined, mail: undefined }
+  if (kind === 'silent') return { ...base, deadwatch: 'casual', talk: 0, react: 0, answers: 0, shouts: 0, grin: false }
+  if (kind === 'autopilot') return { ...base, deadwatch: 'frozen' }
+  if (kind === 'absent') return { ...PROFILES.absent, content: 'deadwatch' }
   if (kind in CLIMBERS) return CLIMBERS[kind as keyof typeof CLIMBERS]
-  return { ...base, overlock: kind as 'skilled' | 'casual' | 'novice' | 'idle' }
+  return { ...base, deadwatch: kind as 'skilled' | 'casual' | 'novice' | 'idle' }
 }
 
 type Climb = { closes: number[]; ended: string[]; reached: number | null }
@@ -71,7 +71,7 @@ describe('the way back from the floor', () => {
     expect(CRIT).toBeLessThan(AUDIENCE.startFans)
   })
 
-  // The scripted aimbots, an upper bound: they read every gang member's place from the state (overlock/bot.ts; casual
+  // The scripted aimbots, an upper bound: they read every gang member's place from the state (deadwatch/bot.ts; casual
   // 41 kills a minute at 81% hits, novice 20, skilled 52). The direction on every seed, the days on the mean of the
   // pool (build-rules-w3i, seeds 1-4: casual 3 days on each, novice 4 or 5, skilled 3 with more fans each night;
   // build-comeback-w3j, seeds 1-4: casual, novice and skilled 3).
@@ -168,7 +168,7 @@ describe('the way back from the floor', () => {
   })
 
   // (user, 2026-12-19) the floor is not comfortable: what wins the fans back is play.
-  it('Overlock left idle, on autopilot, played in silence or with nobody there, wins nothing back', () => {
+  it('Deadwatch left idle, on autopilot, played in silence or with nobody there, wins nothing back', () => {
     for (const seed of SEEDS.slice(0, 2)) {
       for (const kind of ['idle', 'autopilot', 'silent', 'absent'] as const) {
         const c = climb(kind, seed, 8)

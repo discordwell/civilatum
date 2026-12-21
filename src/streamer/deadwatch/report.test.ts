@@ -1,26 +1,26 @@
 // A report judges the play only on the seconds the keys were on the match. Regression (verify-busy-w3l-r3): back from
 // a 12 s prompt, the 8 s window was the trip's seconds (the gang out of cover, no shot, the aim still), so the reports
-// read autopilot for 3 to 4 s while the hand played: "Overlock looks like autopilot" under the needle, a call-out saying
+// read autopilot for 3 to 4 s while the hand played: "Deadwatch looks like autopilot" under the needle, a call-out saying
 // nothing, chat saying "wake up", and the stream worth less than an empty frame.
 import { describe, expect, it } from 'vitest'
 import { DT, step } from './engine'
 import { JUDGE_UP_SEC, WINDOW_SEC, makeReport } from './report'
-import type { OverlockReport } from './report'
-import { overlockHands, playOverlock } from '../sim/systems/overlock/play'
-import type { HandsAt } from '../sim/systems/overlock/play'
+import type { DeadwatchReport } from './report'
+import { deadwatchHands, playDeadwatch } from '../sim/systems/deadwatch/play'
+import type { HandsAt } from '../sim/systems/deadwatch/play'
 
-const reportsOf = (actions: ReturnType<typeof playOverlock>): OverlockReport[] =>
-  actions.flatMap((a) => (a.type === 'overlock/report' ? [a.report] : []))
+const reportsOf = (actions: ReturnType<typeof playDeadwatch>): DeadwatchReport[] =>
+  actions.flatMap((a) => (a.type === 'deadwatch/report' ? [a.report] : []))
 
 /** The practised hand's match: `plan` says where the hands are for each stretch of seconds. */
-function match(seed: number, plan: [HandsAt, number][]): { at: HandsAt; report: OverlockReport }[] {
-  const h = overlockHands('practised', seed)
-  const out: { at: HandsAt; report: OverlockReport }[] = []
-  for (const [at, sec] of plan) for (const report of reportsOf(playOverlock(h, sec, at))) out.push({ at, report })
+function match(seed: number, plan: [HandsAt, number][]): { at: HandsAt; report: DeadwatchReport }[] {
+  const h = deadwatchHands('practised', seed)
+  const out: { at: HandsAt; report: DeadwatchReport }[] = []
+  for (const [at, sec] of plan) for (const report of reportsOf(playDeadwatch(h, sec, at))) out.push({ at, report })
   return out
 }
 
-describe("Overlock's report after the keys come back", () => {
+describe("Deadwatch's report after the keys come back", () => {
   it("does not read a hand back from a 12 s trip as autopilot on the trip's seconds", () => {
     for (let seed = 1; seed <= 8; seed++) {
       const reports = match(seed, [['play', 40], ['away', 12], ['play', JUDGE_UP_SEC]])
@@ -33,11 +33,11 @@ describe("Overlock's report after the keys come back", () => {
   // Only the half seconds with no input count as away: a hand that steps off the match for a moment every few seconds
   // and waves the mouse in between, never firing, is judged on the waving, as it always was.
   it('still judges a hand that flicks away and back and never fires', () => {
-    const h = overlockHands('practised', 3)
-    reportsOf(playOverlock(h, 40)) // a while of honest play, the gang out
+    const h = deadwatchHands('practised', 3)
+    reportsOf(playDeadwatch(h, 40)) // a while of honest play, the gang out
     const read: string[] = []
     for (let i = 0; i < 10; i++) {
-      reportsOf(playOverlock(h, 1, 'away'))
+      reportsOf(playDeadwatch(h, 1, 'away'))
       for (h.acc += 3; h.acc >= DT - 1e-9; h.acc -= DT) {
         const m = h.match
         step(m, { aim: { x: m.player.aim.x + (Math.round(m.t / DT) % 2 ? 9 : -9), y: m.player.aim.y }, fire: false, cover: false, reload: false })

@@ -324,6 +324,7 @@ export const HEARD: readonly Heard[] = [
   },
   {
     kind: 'talk',
+    // Recorded when the shooter was called Overlock: a transcript stays as it was heard.
     said: 'Overlock is so back, three kills already',
     plain: 'Overlock is so back three kills already',
     phrased: 'Overlock is so back three kills already',

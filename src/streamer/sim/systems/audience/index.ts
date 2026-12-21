@@ -9,7 +9,7 @@ import type { Source } from '../desk/types'
 import { faceStats, holdFace, talkShare } from '../senses'
 import { AUDIENCE } from './tuning'
 import { GACHA } from '../gacha/tuning'
-import { OVERLOCK } from '../overlock/tuning'
+import { DEADWATCH } from '../deadwatch/tuning'
 import { buildOfTier } from '../../../builds'
 import type { Tier } from '../../../builds'
 import type { AudienceDay, AudienceInputs, GameBack, MoodBand } from './types'
@@ -23,7 +23,7 @@ export const DEFAULT_INPUTS: AudienceInputs = {
   tier: 0,
   playtesting: false,
   gacha: { rate: 1, bet: 0, auto: false },
-  overlock: { perf: 0.5, autopilot: false, idle: false, away: false },
+  deadwatch: { perf: 0.5, autopilot: false, idle: false, away: false },
   asksAnswered: null,
   codeCan: false,
   codeTyping: false,
@@ -77,11 +77,11 @@ export const audienceSystem: System = {
       ent: 0,
       share: air.share,
       faceOnAir: air.faceOnAir,
-      novelty: { code: 1, game: 1, look: 1, gacha: 1, overlock: 1 },
+      novelty: { code: 1, game: 1, look: 1, gacha: 1, deadwatch: 1 },
       codeOpen: 1,
       codeIdleSec: T.codeGraceSec,
-      played: { gacha: 0, overlock: 0 },
-      back: { gacha: noBack(), overlock: noBack() },
+      played: { gacha: 0, deadwatch: 0 },
+      back: { gacha: noBack(), deadwatch: noBack() },
       tier: 0,
       guestsWere: false,
       deadSec: 0,
@@ -111,11 +111,11 @@ export const audienceSystem: System = {
     a.moments = []
     a.bursts = []
     a.novelty.gacha = 1
-    a.novelty.overlock = 1
+    a.novelty.deadwatch = 1
     a.codeOpen = a.novelty.code
     a.codeIdleSec = a.inputs.codeCan ? 0 : T.codeGraceSec
-    a.played = { gacha: 0, overlock: 0 }
-    a.back = { gacha: noBack(), overlock: noBack() }
+    a.played = { gacha: 0, deadwatch: 0 }
+    a.back = { gacha: noBack(), deadwatch: noBack() }
     a.mood = moodOf(a.interest)
     seeFrame(s)
     a.today = freshDay(s)
@@ -273,8 +273,8 @@ function wear(s: GameState, dt: number): void {
   }
   if (sh.gacha > 0) n.gacha = Math.max(T.gachaFloor, n.gacha * Math.exp((-sh.gacha * dt) / T.gachaWearSec))
   else n.gacha = Math.min(1, n.gacha + T.gachaRecoverPerSec * dt)
-  if (sh.overlock > 0) n.overlock = Math.max(T.overlockFloor, n.overlock * Math.exp((-sh.overlock * dt) / T.overlockWearSec))
-  else n.overlock = Math.min(1, n.overlock + T.overlockRecoverPerSec * dt)
+  if (sh.deadwatch > 0) n.deadwatch = Math.max(T.deadwatchFloor, n.deadwatch * Math.exp((-sh.deadwatch * dt) / T.deadwatchWearSec))
+  else n.deadwatch = Math.min(1, n.deadwatch + T.deadwatchRecoverPerSec * dt)
 }
 
 /** What one source on stream is worth a second at full share, now (stream.md 3). Chat's demands name the best. */
@@ -289,13 +289,13 @@ export function sourceValue(s: GameState, src: Source): number {
       // (user, 2026-12-20) "honestly if you move towards playtests when your game is actually getting good THIS IS
       // TOTALLY FINE AND GOOD EMERGENT GAMEPLAY". Measured (notes/build-busy-w3l.md, item 2): a late build (7,000
       // points and up) played well by a talking player settles chat above code with a job at work, and level with or
-      // above Overlock, at its first test and its third; past the third nothing wears further.
+      // above Deadwatch, at its first test and its third; past the third nothing wears further.
       const shown = T.gameBase + T.gameBuilt * i.progress ** 2 * (i.playtesting ? 1 : T.gameWatched)
       const built = shown * (0.5 + 0.5 * n.game)
       return i.playtesting ? Math.max(built, T.gameLook * Math.min(1, n.look)) : built
     }
     case 'gacha':
-    case 'overlock': {
+    case 'deadwatch': {
       const paused = pausedWorth(s, src)
       return paused === null ? gameRead(s, src) : Math.max(gameRead(s, src), paused)
     }
@@ -311,7 +311,7 @@ export function sourceValue(s: GameState, src: Source): number {
 }
 
 /** What a game is worth by its own measure of the hands' play now, a pause aside (sourceValue). */
-function gameRead(s: GameState, src: 'gacha' | 'overlock'): number {
+function gameRead(s: GameState, src: 'gacha' | 'deadwatch'): number {
   const n = s.audience.novelty
   const i = s.audience.inputs
   if (src === 'gacha') {
@@ -319,11 +319,11 @@ function gameRead(s: GameState, src: 'gacha' | 'overlock'): number {
     const spin = 1 - Math.exp(-i.gacha.rate / T.gachaRateScale)
     return T.gachaTop * spin * (1 + T.gachaBetBonus * i.gacha.bet) * (0.7 + 0.3 * n.gacha) * (i.gacha.auto ? T.gachaAuto : 1)
   }
-  const o = i.overlock
-  if (o.idle) return T.overlockIdle
-  if (o.away) return T.overlockAway
-  if (o.autopilot) return T.overlockAutopilot
-  return (T.overlockBase + T.overlockSkill * o.perf) * (0.35 + 0.65 * n.overlock)
+  const o = i.deadwatch
+  if (o.idle) return T.deadwatchIdle
+  if (o.away) return T.deadwatchAway
+  if (o.autopilot) return T.deadwatchAutopilot
+  return (T.deadwatchBase + T.deadwatchSkill * o.perf) * (0.35 + 0.65 * n.deadwatch)
 }
 
 /**
@@ -369,23 +369,24 @@ export function wantedOnAir(s: GameState, src: Source): number {
 /**
  * The keys are on a short trip of the hands: in chat (an ask, a Say line, a name) or the inbox (a mail read), or in a
  * terminal with a prompt key in the last AUDIENCE.tripKeySec (a prompt or a steer typed, with a person's pauses), or as
- * long since the hands left Overlock (the prompt read before the first key; Gacha Gamblor's machine running down covers
- * its first seconds). Keys that sit in a terminal typing nothing are not on one: there the agents work, not the hands.
+ * long since the hands left Deadwatch (the prompt read before the first key; Gacha Gamblor's machine running down
+ * covers its first seconds). Keys that sit in a terminal typing nothing are not on one: there the agents work, not the
+ * hands.
  */
 export function onTrip(s: GameState): boolean {
   const f = s.desk.focus
   if (f === 'chat' || f === 'inbox') return true
-  const since = Math.max(s.agents.lastKeyAt, s.overlock.awayFrom ?? -Infinity)
+  const since = Math.max(s.agents.lastKeyAt, s.deadwatch.awayFrom ?? -Infinity)
   return f.startsWith('term:') && s.clock.sec - since <= T.tripKeySec
 }
 
 /**
  * A game left on stream while the hands are on a short trip is paused, not dead: worth AUDIENCE.pausedShare of what it
- * was worth played (AudienceState.played), for as long as the trip lasts and no longer than OVERLOCK.awaySec from
+ * was worth played (AudienceState.played), for as long as the trip lasts and no longer than DEADWATCH.awaySec from
  * leaving it, the same grace for every game. Gacha Gamblor: a ball dropped by hand within that long (the grace runs
- * from the last ball); Overlock: the Overlock system's away, its reports "unfocused" for under OVERLOCK.awaySec. After
- * the grace, or with the keys on no trip, the game is as it always was: a machine running down and then idle, an
- * Overlock nobody is at worth nothing and then idle. A game the hands did not play today has nothing to pause.
+ * from the last ball); Deadwatch: the Deadwatch system's away, its reports "unfocused" for under DEADWATCH.awaySec.
+ * After the grace, or with the keys on no trip, the game is as it always was: a machine running down and then idle, a
+ * Deadwatch nobody is at worth nothing and then idle. A game the hands did not play today has nothing to pause.
  * Back on it, the game stays paused while the hands play it again (resumed), at all of what it was worth played, until
  * its own measure of play has caught up with the return.
  * Regression (play3-first, its one major): with Gacha Gamblor on stream, 12 s of a prompt typed took interest from
@@ -395,7 +396,7 @@ export function onTrip(s: GameState): boolean {
  * annoyed": a trip is not sitting around, and the grace is short.
  */
 export function pausedGame(s: GameState, src: Source): boolean {
-  if (src !== 'gacha' && src !== 'overlock') return false
+  if (src !== 'gacha' && src !== 'deadwatch') return false
   return tripPaused(s, src) || resumed(s, src)
 }
 
@@ -404,23 +405,23 @@ export function pausedGame(s: GameState, src: Source): boolean {
  * lasts, and all of what it was worth when the trip took the hands from it once they play it again (they do; only its
  * measure lags: GameBack.level); null while it is not paused.
  */
-function pausedWorth(s: GameState, src: 'gacha' | 'overlock'): number | null {
+function pausedWorth(s: GameState, src: 'gacha' | 'deadwatch'): number | null {
   if (tripPaused(s, src)) return T.pausedShare * s.audience.played[src]
   return resumed(s, src) ? s.audience.back[src].level : null
 }
 
 /** The trip itself pauses the game now: the keys away on a short trip, within the grace (pausedGame). */
-function tripPaused(s: GameState, src: 'gacha' | 'overlock'): boolean {
-  if (src === 'overlock') return s.audience.inputs.overlock.away && onTrip(s)
+function tripPaused(s: GameState, src: 'gacha' | 'deadwatch'): boolean {
+  if (src === 'deadwatch') return s.audience.inputs.deadwatch.away && onTrip(s)
   const at = s.gacha.handAt
-  return at !== null && s.clock.sec - at < OVERLOCK.awaySec && onTrip(s)
+  return at !== null && s.clock.sec - at < DEADWATCH.awaySec && onTrip(s)
 }
 
 /**
  * The keys came straight back from a trip that paused the game, its hold is not used up, the game's measure still
  * holds the trips (noteBack: GameBack.lagSec), and the hands play it again. Until then what tells chat the hands play
  * it still holds the trip, so the pause goes on rather than end in a cliff, and no longer than it holds it: back from
- * a flick of a second, the measure lags about a second, not resumeSec. Overlock: its report reads active play; or the
+ * a flick of a second, the measure lags about a second, not resumeSec. Deadwatch: its report reads active play; or the
  * keys came back AUDIENCE.resumeGraceSec ago at most and it reads anything but autopilot (a report a second, which may
  * still say "unfocused", and a hand that takes a moment to find the match: it may say nothing was pressed). Gacha
  * Gamblor: balls dropped by hand since, the last within GACHA.handSec, and the machine busier than one ball makes it
@@ -431,13 +432,13 @@ function tripPaused(s: GameState, src: 'gacha' | 'overlock'): boolean {
  * second and 8 s of a ball every 2 s showed the full rate's worth through the slow 8 s: mean interest 41.30 -> 45.38
  * over 120 s (seeds 4709-4716), where the same play with no flick was the same before and after.
  */
-function resumed(s: GameState, src: 'gacha' | 'overlock'): boolean {
+function resumed(s: GameState, src: 'gacha' | 'deadwatch'): boolean {
   const b = s.audience.back[src]
   const at = b.pausedAt
   if (at === null || b.holdSec <= 0 || b.lagSec <= 0 || s.desk.focus !== src) return false
   const i = s.audience.inputs
-  const o = i.overlock
-  if (src === 'overlock') return !o.autopilot && (s.clock.sec - at <= T.resumeGraceSec || (!o.idle && !o.away))
+  const o = i.deadwatch
+  if (src === 'deadwatch') return !o.autopilot && (s.clock.sec - at <= T.resumeGraceSec || (!o.idle && !o.away))
   const hand = s.gacha.handAt
   const busy = i.gacha.rate >= T.resumeRate || s.clock.sec - at <= T.resumeGraceSec
   return hand !== null && hand >= at && s.clock.sec - hand <= GACHA.handSec && busy
@@ -449,21 +450,21 @@ function resumed(s: GameState, src: 'gacha' | 'overlock'): boolean {
  * fresh, and the hold bridges the measure's lag back to it. A trip that does not arm one leaves what is left of the
  * last (an ask, a few seconds back, then a prompt: the prompt's return gets the rest). The keys back on the game use
  * the hold up. Each second paused the measure holds a second more of the trips, and each second it sees the keys back
- * one less (GameBack.lagSec; Overlock's not while its last report still says "unfocused"). The keys off the game on no
+ * one less (GameBack.lagSec; Deadwatch's not while its last report still says "unfocused"). The keys off the game on no
  * trip for longer than a trip takes to show (AUDIENCE.tripKeySec) end the way back; the moments before it shows do not.
  * Regression (verify-dip-w3o-r1): every trip re-armed a full hold, so a player who flicked to chat 2 s in every 5 and
- * never played kept a still Overlock at the worth of the play he had stopped: no stream died, where before every one
+ * never played kept a still Deadwatch at the worth of the play he had stopped: no stream died, where before every one
  * did (mean interest 4.85 -> 9.24 over 120 s, seeds 4601-4608); a Gacha Gamblor spun at half the rate gained 2.85 by
  * flicking to chat, where the flick gained nothing before.
  * Regression (verify-dip-w3o-r2): the way back ended on every tick the keys were off the game and onTrip was false,
  * which a person's prompt always has: the keys land in the terminal, the first letter follows a moment later, and
- * Overlock's first "unfocused" report up to a second later. So the trip found no play to arm a hold with and the hands
+ * Deadwatch's first "unfocused" report up to a second later. So the trip found no play to arm a hold with and the hands
  * came back to the old cliff: held 0 s on 96 of 96 seeds with the first letter 0.3 s late, and 31 of 55 practised
  * keys streams at 45 or more under 30 in the 20 s back, where the letter on the focus tick held 8 s.
  */
 function noteBack(s: GameState, dt: number): void {
   const now = s.clock.sec
-  for (const g of ['gacha', 'overlock'] as const) {
+  for (const g of ['gacha', 'deadwatch'] as const) {
     const b = s.audience.back[g]
     if (tripPaused(s, g)) {
       // playSec is summed from ticks: 80 of 0.1 s add up to 7.9999999 (verify-dip-w3o-r2).
@@ -478,7 +479,7 @@ function noteBack(s: GameState, dt: number): void {
     } else if (s.desk.focus === g) {
       b.goneAt = null
       b.holdSec = Math.max(0, b.holdSec - dt)
-      if (g === 'gacha' || !s.audience.inputs.overlock.away) b.lagSec = Math.max(0, b.lagSec - dt)
+      if (g === 'gacha' || !s.audience.inputs.deadwatch.away) b.lagSec = Math.max(0, b.lagSec - dt)
     } else {
       b.pausedAt = null
       b.goneAt ??= now
@@ -490,17 +491,17 @@ function noteBack(s: GameState, dt: number): void {
 /**
  * What the hands' games are worth while played, kept for when they pause (AudienceState.played): their own measure
  * (gameRead) followed with a lag of AUDIENCE.playedTau, so a trip holds a share of how the game was going and not of
- * its last second (an Overlock report's perf swings with the kills of its 8 s). Not on a trip, and the measure, never
+ * its last second (a Deadwatch report's perf swings with the kills of its 8 s). Not on a trip, and the measure, never
  * the hold, after one: a return's hold shows the worth of the play the trip took the hands from (GameBack.level), and
  * what the hands do after it is followed as before, so it is no memory a player can keep by leaving again and again
  * (verify-dip-w3o-r1). The seconds the measure scores the hands' play with the keys on the game count toward the hold
- * the next trip arms (GameBack.playSec): balls dropped by hand; for Overlock, active play with kills in its window,
+ * the next trip arms (GameBack.playSec): balls dropped by hand; for Deadwatch, active play with kills in its window,
  * since a hand that only waves the mouse where nobody is out of cover, or on the round's results card, reads active too.
  */
 function notePlay(s: GameState, dt: number): void {
   const a = s.audience
   const i = a.inputs
-  const follow = (g: 'gacha' | 'overlock', scored: boolean): void => {
+  const follow = (g: 'gacha' | 'deadwatch', scored: boolean): void => {
     const was = a.played[g]
     const now = gameRead(s, g)
     a.played[g] = was === 0 ? now : was + (now - was) * Math.min(1, dt / T.playedTau)
@@ -509,8 +510,8 @@ function notePlay(s: GameState, dt: number): void {
   const hand = s.gacha.handAt
   if (hand !== null && s.clock.sec - hand <= GACHA.handSec && i.gacha.rate >= T.gachaIdleRate && !tripPaused(s, 'gacha'))
     follow('gacha', true)
-  const o = i.overlock
-  if (!o.idle && !o.away && !o.autopilot && !tripPaused(s, 'overlock')) follow('overlock', o.perf > 0)
+  const o = i.deadwatch
+  if (!o.idle && !o.away && !o.autopilot && !tripPaused(s, 'deadwatch')) follow('deadwatch', o.perf > 0)
 }
 
 /** The frame's content: each source's share times its value. */
@@ -551,7 +552,7 @@ function leaveInSilence(s: GameState, dt: number): void {
  * worth watching. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again. but you can
  * do that": the people who left still know the name, and a played stream wins them back, more of them the more fans
  * there are to bring them and the better chat likes it, none while chat has all but left (interest under
- * AUDIENCE.comebackFrom), so an idle or autopiloted Overlock, a silent stream or an empty frame wins none back. How
+ * AUDIENCE.comebackFrom), so an idle or autopiloted Deadwatch, a silent stream or an empty frame wins none back. How
  * much chat likes it is the square root of how far interest is over that line: a rough hand that keeps chat in the
  * twenties climbs too, only slower (play3-climb, by hand in Chrome: a careless aim at interest 21, an ordinary one at
  * 25 to 28). Over AUDIENCE.startFans it is nothing: growth past that is the ordinary follow. Chosen in build-rules-w3i;

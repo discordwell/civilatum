@@ -9,8 +9,8 @@ import { windowOf } from './systems/desk'
 import { onCall } from './systems/guests'
 import { makeMailBot, mailActions } from './systems/inbox/bot'
 import type { GuestPolicy, MailBot } from './systems/inbox/bot'
-import { overlockHands, playOverlock } from './systems/overlock/play'
-import type { OverlockHands, OverlockPlayer } from './systems/overlock/play'
+import { deadwatchHands, playDeadwatch } from './systems/deadwatch/play'
+import type { DeadwatchHands, DeadwatchPlayer } from './systems/deadwatch/play'
 import { CARRY_SEC, benchCode, codeActions, makeCoder, startedPlaytest } from './systems/agents/bot'
 import type { CodeStyle, Coder } from './systems/agents/bot'
 import type { EndReason } from './systems/clock/types'
@@ -38,13 +38,13 @@ export interface BotProfile {
   react: number // the chance it reacts to a moment
   reactSec: number // how long that takes
   // What it keeps on air: one source, the best source every 10 s (auto), or whatever layout it was given (keep).
-  content: 'terminal' | 'gacha' | 'overlock' | 'auto' | 'keep'
+  content: 'terminal' | 'gacha' | 'deadwatch' | 'auto' | 'keep'
   answers: number // the chance it answers an ask in chat: a reply key, or (with a microphone) selecting it and talking
   shouts: number // the chance it shouts out a rainbow name: a Say line to it, or (microphone) pointing at it and talking
   spin: number // Gacha Gamblor drops a second while the machine is on stream: 0 never touches it
-  // How it plays Overlock while Overlock is on stream: one of Overlock's scripted players or a person's hands
-  // (systems/overlock/hand.ts); null leaves it sitting there.
-  overlock: OverlockPlayer | null
+  // How it plays Deadwatch while Deadwatch is on stream: one of Deadwatch's scripted players or a person's hands
+  // (systems/deadwatch/hand.ts); null leaves it sitting there.
+  deadwatch: DeadwatchPlayer | null
   mail?: GuestPolicy // reads its mail (systems/inbox/bot.ts), treating the guests this way; without it, never looks
   code?: CodeStyle // how it prompts, picks spells, playtests and publishes (systems/agents/bot.ts); none: hands off
   quiet?: { at: number; sec: number } // says nothing for `sec` from clock second `at` each day: a long think, a call
@@ -150,34 +150,34 @@ export const SHOPS = {
    * the build opens them (its terminals prompt themselves: the hands' limit falls from about 40% of the stream to 16%),
    * then Claude Auto-Spin. The worker cap comes late: bought on day 2 or 3, before the Conductor opened, it spent the
    * money and the runs went broke (seeds 270575650, 4201, 4202: published the same days, 8 to 9, but on $44k-$54k a
-   * day against $72k-$84k, with money holding the build 15-20% of the seconds and Overlock on stream).
+   * day against $72k-$84k, with money holding the build 15-20% of the seconds and Deadwatch on stream).
    */
   personBest: { keepSec: PERSON.shopKeepSec, wants: ['swarm', 'climbing', 'chestRig', 'conductor', 'autoSpin', 'harness2', 'caching', 'workers8', 'racing', 'workers16'] },
 } satisfies Record<string, ShopPolicy>
 
 /**
- * Each profile plays Overlock with a person's hand (systems/overlock/hand.ts), never with Overlock's scripted players,
- * the aimbots that read the state: weak an ordinary aim (about 8 kills a minute), average and careful a good one (9),
- * keys and brute a practised one (15), expert, best and nocode the pro's (29, the top; the expert's stream is the
- * best's, and with a sharp aim, 25, it streamed Gacha more and published Early on seed 10, build-aim-w3k). Only best
- * and expert choose Overlock in a run; the others go there when broke. (user, 2026-12-19) "we could have issues where
- * the scripted players are either like perfect aimbots or really, really, really bad".
+ * Each profile plays Deadwatch with a person's hand (systems/deadwatch/hand.ts), never with Deadwatch's scripted
+ * players, the aimbots that read the state: weak an ordinary aim (about 8 kills a minute), average and careful a good
+ * one (9), keys and brute a practised one (15), expert, best and nocode the pro's (29, the top; the expert's stream is
+ * the best's, and with a sharp aim, 25, it streamed Gacha more and published Early on seed 10, build-aim-w3k). Only
+ * best and expert choose Deadwatch in a run; the others go there when broke. (user, 2026-12-19) "we could have issues
+ * where the scripted players are either like perfect aimbots or really, really, really bad".
  */
 export const PROFILES = {
   /** Goes live with whatever the desk shows and does nothing at all: on an empty frame, chat leaves. */
-  absent: { name: 'absent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'keep', answers: 0, shouts: 0, spin: 0, overlock: null },
+  absent: { name: 'absent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'keep', answers: 0, shouts: 0, spin: 0, deadwatch: null },
   /** Puts the code on stream and says nothing: it lives to midnight while chat asks after it and fans leave. */
-  silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', answers: 0, shouts: 0, spin: 0, overlock: null, code: CODE_STYLES.shy },
+  silent: { name: 'silent', mic: 'off', camera: false, talk: 0, grin: false, swingEverySec: null, react: 0, reactSec: 1, content: 'terminal', answers: 0, shouts: 0, spin: 0, deadwatch: null, code: CODE_STYLES.shy },
   /**
    * No devices: mashes the Say box to keep talking, taps = to grin, keeps Gacha Gamblor on stream, and puts each
-   * playtest on stream while it drives it, calling out with T there and in Overlock, where the Say box is out of reach
+   * playtest on stream while it drives it, calling out with T there and in Deadwatch, where the Say box is out of reach
    * (as every profile without a microphone does). The engaged keyboard streamer the chat, silence and audience intent
    * tests rely on; its stream earns about two thirds of what the expert's does, and its hands type a prompt a third of
    * the time. Its money goes into agents a prompt (a Swarm on day 2's bench when it can), so its income, not its hands,
    * holds it back; it publishes on days 8 to 10 (seeds 721-735, fix-money-w3g-r2). It spends what it earns, as every
    * profile does. The average keys-only player is `average`.
    */
-  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'practised', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.keys },
+  keys: { name: 'keys', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, deadwatch: 'practised', code: { ...CODE_STYLES.keys, fast: true, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.keys },
   /**
    * The average keys-only player, as the play-test's first days by hand went (notes/play-w3d.md: 59% talking, fans
    * flat, a few prompts between Say lines): talks through the Say box a little over half the time, grins now and
@@ -193,7 +193,7 @@ export const PROFILES = {
    * dearer token (+9%: half a day), fewer steers, no Conductor nor more bets slowed it a day: a money-bound player
    * that waits for money meets guests sooner. One terminal is its hands: a few prompts between Say lines.
    */
-  average: { name: 'average', mic: 'off', camera: false, talk: 0.55, grin: false, swingEverySec: null, react: 0.55, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'good', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, share: 0.2, fast: true, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.keys, bets: 0.1 },
+  average: { name: 'average', mic: 'off', camera: false, talk: 0.55, grin: false, swingEverySec: null, react: 0.55, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, deadwatch: 'good', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, share: 0.2, fast: true, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.keys, bets: 0.1 },
   /**
    * A new player's careful first days, as the verifier played day 1 by hand (w3e-open economy, seed 61): the average
    * player's stream and keys, one terminal, a few prompts a day between Say lines with Gacha Gamblor on stream. It
@@ -204,7 +204,7 @@ export const PROFILES = {
    * (fix-money-w3g-r1): in Regular mode it ended its seasons with 11 days of income unspent ($720,000 on seed 101). It
    * publishes on days 12 to 14 (seeds 721-735, fix-money-w3g-r2; days 13 to 16 on seeds 101-108 before).
    */
-  careful: { name: 'careful', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, overlock: 'good', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, fast: true, big: true, thrift: CARRY_SEC }, shop: SHOPS.careful },
+  careful: { name: 'careful', mic: 'off', camera: false, talk: 0.6, grin: false, swingEverySec: null, react: 0.6, reactSec: 1.2, content: 'gacha', answers: 0.6, shouts: 0.5, spin: 0.8, deadwatch: 'good', mail: 'answer', code: { ...CODE_STYLES.keys, terminals: 1, fast: true, big: true, thrift: CARRY_SEC }, shop: SHOPS.careful },
   /**
    * Microphone and camera: talks most of the time, smiles with swings, reacts fast, keeps the best source on air. Its
    * stream is the best's; its hands are not: three terminals to the best's four, shorter prompts, no Planner and Tester
@@ -216,7 +216,7 @@ export const PROFILES = {
    * seeds (verify-money-w3g-r2); quiet while it types, on day 7 on 14 seeds of 15 and day 6 on one (seeds 721-735,
    * fix-money-w3g-r2).
    */
-  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'pro', code: { ...CODE_STYLES.expert, seeTurn: 0.4, permRight: 0.8, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.expert },
+  expert: { name: 'expert', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, deadwatch: 'pro', code: { ...CODE_STYLES.expert, seeTurn: 0.4, permRight: 0.8, big: true, conduct: true, thrift: CARRY_SEC }, shop: SHOPS.expert },
   /**
    * The best play the bot has: the expert's stream, talking while it types (two tracks), every card and upgrade that
    * speeds the build as soon as it pays, fast mode and the biggest swarm while the money holds, a Conductor that
@@ -225,12 +225,12 @@ export const PROFILES = {
    * type (hands()), so Claude would only take over spins it gets anyway. (user, 2026-12-14) "if you are incredibly good, you can get
    * yourself on this super virtuous cycle and just absolutely take off and finish it very quickly."
    */
-  best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, overlock: 'pro', mail: 'answer', code: CODE_STYLES.best, shop: SHOPS.best, bets: 0.15, codeOnCall: 0.8, twoTracks: true },
+  best: { name: 'best', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 1, deadwatch: 'pro', mail: 'answer', code: CODE_STYLES.best, shop: SHOPS.best, bets: 0.15, codeOnCall: 0.8, twoTracks: true },
   /**
    * The expert's stream with no code at all: the biggest channel, and a run that never publishes. Both hands are
    * free for Gacha Gamblor, two balls a second, and with nothing else to buy its income and savings go to the bets.
    */
-  nocode: { name: 'nocode', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 2, overlock: 'pro', mail: 'answer', bets: 1 },
+  nocode: { name: 'nocode', mic: 'level', camera: true, talk: 0.9, grin: true, swingEverySec: 12, react: 0.95, reactSec: 0.5, content: 'auto', answers: 0.95, shouts: 0.95, spin: 2, deadwatch: 'pro', mail: 'answer', bets: 1 },
   /**
    * Streams badly: no devices, talks half the time, reacts late, answers few asks and spins lazily, and codes in
    * fast mode and its biggest swarm whatever its money says, buying speed first and keeping nothing back. Its hands
@@ -241,15 +241,15 @@ export const PROFILES = {
    * published on every seed of 15 (201-215, days 17 to 20); with these, on days 18 to 20 there, and on 7 of 8 of
    * seeds 1-3 and 101-105.
    */
-  weak: { name: 'weak', mic: 'off', camera: false, talk: 0.5, grin: false, swingEverySec: null, react: 0.4, reactSec: 1.5, content: 'gacha', answers: 0.4, shouts: 0.3, spin: 0.5, overlock: 'ordinary', mail: 'answer', code: { ...CODE_STYLES.keys, share: 0.2, seeTurn: 0.2, permSec: 10, permRight: 0.75, fast: true, big: true }, shop: SHOPS.weak },
+  weak: { name: 'weak', mic: 'off', camera: false, talk: 0.5, grin: false, swingEverySec: null, react: 0.4, reactSec: 1.5, content: 'gacha', answers: 0.4, shouts: 0.3, spin: 0.5, deadwatch: 'ordinary', mail: 'answer', code: { ...CODE_STYLES.keys, share: 0.2, seeTurn: 0.2, permSec: 10, permRight: 0.75, fast: true, big: true }, shop: SHOPS.weak },
   /**
    * Brute force: the keys player's stream and hands on day 1's desk, kept as it is for the whole run. It buys nothing,
    * opens no second terminal, never touches a harness, a prompt's form, fast mode or the bet, and types prompt after
-   * prompt into the one terminal day 1 gave it, playtests each build and publishes. Broke, it plays Overlock till the
+   * prompt into the one terminal day 1 gave it, playtests each build and publishes. Broke, it plays Deadwatch till the
    * machine's bet is back. (user, 2026-12-19) "if you suck as a player or didn't realize the uprade menu existed you
    * can still brute-force it."
    */
-  brute: { name: 'brute', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, overlock: 'practised', code: { ...CODE_STYLES.keys, terminals: 1, setup: false } },
+  brute: { name: 'brute', mic: 'off', camera: false, talk: 0.85, grin: true, swingEverySec: null, react: 0.85, reactSec: 0.8, content: 'gacha', answers: 0.85, shouts: 0.85, spin: 1, deadwatch: 'practised', code: { ...CODE_STYLES.keys, terminals: 1, setup: false } },
   /**
    * A person at the keys, as play3-season's hand played (seed 270575650, published day 15): one pair of hands that does
    * one thing at a time at a person's speed (sim/person.ts PERSON), no microphone or camera. Home is Gacha Gamblor:
@@ -258,47 +258,47 @@ export const PROFILES = {
    * each when its hands are free. Prompts, whole suggested lines in Mash, wait a few seconds after the last and for chat
    * at 30; on a guest's call the code fills the frame and they go back to back. It plays each new build and drives it
    * to the end, saying nothing (its hands are on it), answers its mail in a sitting, buys the hand's four things and
-   * opens the hand's terminals. Broke, it plays Overlock with the ordinary aim, the hand's: 8 px, 300 ms to react, 250
-   * ms between clicks (the hand's play3-season Overlock), about 8 kills a minute.
+   * opens the hand's terminals. Broke, it plays Deadwatch with the ordinary aim, the hand's: 8 px, 300 ms to react, 250
+   * ms between clicks (the hand's play3-season Deadwatch), about 8 kills a minute.
    */
-  person: { name: 'person', mic: 'off', camera: false, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], overlock: 'ordinary', mail: 'answer', code: PERSON_CODE, shop: SHOPS.person, person: PERSON_PLAN },
+  person: { name: 'person', mic: 'off', camera: false, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: PERSON_CODE, shop: SHOPS.person, person: PERSON_PLAN },
   /**
    * The same hands with a microphone and a camera, which are not hands: it talks and shows its face while it types,
    * drives and shoots, at PERSON.talkFree of the time while its hands play and PERSON.talkThought while they think, and
    * answers asks and names by selecting or pointing (a click) and talking. Its hands no longer type Say lines or press
    * = and -, and press T only to answer a guest's line while a game has the keys (person.ts choose()).
    */
-  personMic: { name: 'personMic', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], overlock: 'ordinary', mail: 'answer', code: PERSON_CODE, shop: SHOPS.person, person: PERSON_PLAN },
+  personMic: { name: 'personMic', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'ordinary', mail: 'answer', code: PERSON_CODE, shop: SHOPS.person, person: PERSON_PLAN },
   /**
-   * The person's take-off (build-person-w3m item 6): personMic's hands, microphone and camera, the pro's Overlock hand,
-   * and the levers that helped a person in item 4: the Swarm and the straps first, the Conductor as soon as it opens,
-   * four terminals from day 2 (one on day 1, as personMic), fast mode on any day the money in hand carries yesterday's
-   * tokens at its price (person.ts personBench), and its biggest swarm when the money carries it. Its home stays Gacha
-   * Gamblor: with Overlock as home, every prompt took the keys off the match and the run never published.
+   * The person's take-off (build-person-w3m item 6): personMic's hands, microphone and camera, the pro's Deadwatch
+   * hand, and the levers that helped a person in item 4: the Swarm and the straps first, the Conductor as soon as it
+   * opens, four terminals from day 2 (one on day 1, as personMic), fast mode on any day the money in hand carries
+   * yesterday's tokens at its price (person.ts personBench), and its biggest swarm when the money carries it. Its home
+   * stays Gacha Gamblor: with Deadwatch as home, every prompt took the keys off the match and the run never published.
    */
-  personBest: { name: 'personBest', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], overlock: 'pro', mail: 'answer', code: { ...PERSON_CODE, conduct: true, big: true, fast: true, thrift: CARRY_SEC }, shop: SHOPS.personBest, person: { ...PERSON_PLAN, terminals: [[1, 1], [2, 4]] } },
+  personBest: { name: 'personBest', mic: 'level', camera: true, talk: PERSON.talkFree, grin: true, swingEverySec: PERSON.swingGapSec, react: 1, reactSec: PERSON.noticeSec, content: 'gacha', answers: 1, shouts: 1, spin: 1 / PERSON.spinGapSec[0], deadwatch: 'pro', mail: 'answer', code: { ...PERSON_CODE, conduct: true, big: true, fast: true, thrift: CARRY_SEC }, shop: SHOPS.personBest, person: { ...PERSON_PLAN, terminals: [[1, 1], [2, 4]] } },
 } satisfies Record<string, BotProfile>
 
-/** The keys player's stream on Overlock, as the play-test's hands played it: no asks, no shout-outs, no code or shop. */
+/** The keys player's stream on Deadwatch, as the play-test's hands played it: no asks, no shout-outs, no code or shop. */
 const CLIMBING: BotProfile = {
-  ...{ ...PROFILES.keys, content: 'overlock', swingEverySec: 14, answers: 0, shouts: 0 },
+  ...{ ...PROFILES.keys, content: 'deadwatch', swingEverySec: 14, answers: 0, shouts: 0 },
   ...{ code: undefined, shop: undefined, mail: undefined },
 }
 
 /**
- * The play-test's hands climbing from the floor (play3-climb kind D, in Chrome): Overlock on stream all day with a
- * careless, an ordinary or a good aim (systems/overlock/hand.ts), T every few seconds, = or - on a moment, a grin, and
+ * The play-test's hands climbing from the floor (play3-climb kind D, in Chrome): Deadwatch on stream all day with a
+ * careless, an ordinary or a good aim (systems/deadwatch/hand.ts), T every few seconds, = or - on a moment, a grin, and
  * a - every 14 s with = 2.5 s after (swings); no asks answered, no shout-outs. `gun` plays the ordinary aim and does
  * nothing else (no word, no face); `gunT` calls out
  * with T too. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again. but you can do
  * that"
  */
 export const CLIMBERS = {
-  careless: { ...CLIMBING, name: 'careless', overlock: 'careless' },
-  ordinary: { ...CLIMBING, name: 'ordinary', overlock: 'ordinary' },
-  good: { ...CLIMBING, name: 'good', overlock: 'good' },
-  gun: { ...CLIMBING, name: 'gun', overlock: 'ordinary', talk: 0, grin: false, swingEverySec: null, react: 0 },
-  gunT: { ...CLIMBING, name: 'gunT', overlock: 'ordinary', grin: false, swingEverySec: null, react: 0 },
+  careless: { ...CLIMBING, name: 'careless', deadwatch: 'careless' },
+  ordinary: { ...CLIMBING, name: 'ordinary', deadwatch: 'ordinary' },
+  good: { ...CLIMBING, name: 'good', deadwatch: 'good' },
+  gun: { ...CLIMBING, name: 'gun', deadwatch: 'ordinary', talk: 0, grin: false, swingEverySec: null, react: 0 },
+  gunT: { ...CLIMBING, name: 'gunT', deadwatch: 'ordinary', grin: false, swingEverySec: null, react: 0 },
 } satisfies Record<string, BotProfile>
 
 export interface Bot {
@@ -316,7 +316,7 @@ export interface Bot {
   nextLook: number // auto: when it next weighs what to put on air
   nextSpin: number // when it next drops a ball
   nextBet: number // when it next weighs its bet
-  overlock: OverlockHands | null // its Overlock match, from the first time it plays
+  deadwatch: DeadwatchHands | null // its Deadwatch match, from the first time it plays
   chatSeen: number[] // asks and rainbow names it has decided about
   chatDue: { at: number; id: number }[] // the ones it will answer, once it has read them
   shoutTo: string | null // keys: the rainbow name its next Say line goes to
@@ -326,11 +326,11 @@ export interface Bot {
 }
 
 export function makeBot(profile: BotProfile, seed = 1): Bot {
-  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, nextBet: 0, overlock: null, chatSeen: [], chatDue: [], shoutTo: null, mail: profile.mail ? makeMailBot(profile.mail) : null, coder: makeCoder(), person: profile.person ? makePerson(profile.person) : null }
+  return { profile, dice: { rng: seed | 0 }, speaking: false, voiceUntil: 0, waitUntil: 0, face: null, faceUntil: 0, nextSwing: 0, yellUntil: 0, seen: [], due: [], nextLook: 0, nextSpin: 0, nextBet: 0, deadwatch: null, chatSeen: [], chatDue: [], shoutTo: null, mail: profile.mail ? makeMailBot(profile.mail) : null, coder: makeCoder(), person: profile.person ? makePerson(profile.person) : null }
 }
 
-const GAMES: readonly Source[] = ['gacha', 'overlock', 'roblox']
-const PANE_OF: Partial<Record<Source, PaneId>> = { gacha: 'gacha', overlock: 'overlock', roblox: 'roblox', terminal: 'term:1' }
+const GAMES: readonly Source[] = ['gacha', 'deadwatch', 'roblox']
+const PANE_OF: Partial<Record<Source, PaneId>> = { gacha: 'gacha', deadwatch: 'deadwatch', roblox: 'roblox', terminal: 'term:1' }
 
 /**
  * What to put on air: the pane for a source, filling the frame. Games go on air with their key, which also gives them
@@ -356,12 +356,12 @@ function layout(s: GameState, bot: Bot): Action[] {
   if (live && s.clock.sec < bot.nextLook) return []
   bot.nextLook = s.clock.sec + (p.content === 'auto' ? 10 : 5)
   if (p.content === 'keep') return []
-  // Broke, the machine takes no bet: Overlock is free (SPEC 3), so one who plays it goes there until money is back.
-  if (p.content === 'gacha' && p.overlock && s.money.balance < s.gacha.bet) return putOnAir(s, 'overlock')
+  // Broke, the machine takes no bet: Deadwatch is free (SPEC 3), so one who plays it goes there until money is back.
+  if (p.content === 'gacha' && p.deadwatch && s.money.balance < s.gacha.bet) return putOnAir(s, 'deadwatch')
   // Its playtest goes on stream while it drives it: playtests are what chat watches near the end (SPEC 1, stage 3).
   if (p.content !== 'auto' && bot.coder.play) return putOnAir(s, 'roblox')
   if (p.content !== 'auto') return putOnAir(s, p.content)
-  const options = (['terminal', 'gacha', 'overlock', 'roblox'] as const).filter((x) => windowOf(s.desk, PANE_OF[x]!))
+  const options = (['terminal', 'gacha', 'deadwatch', 'roblox'] as const).filter((x) => windowOf(s.desk, PANE_OF[x]!))
   const value = (x: Source): number => worth(s, bot, x)
   const best = options.reduce<Source>((a, b) => (value(b) > value(a) ? b : a), options[0]!)
   const shown = mainSource(s)
@@ -370,12 +370,12 @@ function layout(s: GameState, bot: Bot): Action[] {
 }
 
 /**
- * How well each kind of Overlock player reads to chat, on average: the report's perf over a 360-s day of the engine,
- * the seconds it reads idle or autopilot at 0 (scripts/balance/overlock-aim.ts, seeds 1-8; the aimbots' over 200 s,
- * as landed before the hands). It follows from overlock/report.ts FULL_MARKS_KPM: when that moves, the hands' line is
- * the one the script prints. systems/overlock/hands.test.ts measures it again.
+ * How well each kind of Deadwatch player reads to chat, on average: the report's perf over a 360-s day of the engine,
+ * the seconds it reads idle or autopilot at 0 (scripts/balance/deadwatch-aim.ts, seeds 1-8; the aimbots' over 200 s,
+ * as landed before the hands). It follows from deadwatch/report.ts FULL_MARKS_KPM: when that moves, the hands' line is
+ * the one the script prints. systems/deadwatch/hands.test.ts measures it again.
  */
-export const OVERLOCK_PERF: Record<OverlockPlayer, number> = {
+export const DEADWATCH_PERF: Record<DeadwatchPlayer, number> = {
   ...{ skilled: 0.95, casual: 0.9, novice: 0.55, frozen: 0, spray: 0, idle: 0 },
   ...{ careless: 0.15, ordinary: 0.26, good: 0.32, practised: 0.49, sharp: 0.76, pro: 0.84 },
 }
@@ -387,8 +387,8 @@ function worth(s: GameState, bot: Bot, src: Source): number {
   const played =
     src === 'gacha' && p.spin > 0 && s.money.balance >= s.gacha.bet
       ? { ...i, gacha: { ...i.gacha, rate: p.spin, auto: false } }
-      : src === 'overlock' && p.overlock
-        ? { ...i, overlock: { perf: OVERLOCK_PERF[p.overlock], autopilot: false, idle: p.overlock === 'idle', away: false } }
+      : src === 'deadwatch' && p.deadwatch
+        ? { ...i, deadwatch: { perf: DEADWATCH_PERF[p.deadwatch], autopilot: false, idle: p.deadwatch === 'idle', away: false } }
         : null
   return played ? sourceValue({ ...s, audience: { ...s.audience, inputs: played } }, src) : worthOnAir(s, src)
 }
@@ -410,7 +410,7 @@ function betFor(s: GameState, bot: Bot): number {
 }
 
 /**
- * Its hands, on whichever game is on stream: a ball about every 1 / spin seconds, and its Overlock match. The bot's
+ * Its hands, on whichever game is on stream: a ball about every 1 / spin seconds, and its Deadwatch match. The bot's
  * hands are a sketch: it clicks the machine while it types or drives a playtest, which a person cannot (tidysim-w3f
  * tried without: the keys and average streams died by day 7 and the best lost its channel, a machine left idle on
  * stream costing more than an empty frame, so the stream's tuning rests on it). One that owns Claude Auto-Spin plays
@@ -432,9 +432,9 @@ function hands(s: GameState, bot: Bot): Action[] {
     bot.nextSpin = now + randRange(bot.dice, 0.8, 1.2) / p.spin
     out.push({ type: 'gacha/spin', count: 1 }) // a broke click is refused
   }
-  if (p.overlock && s.audience.share.overlock > 0) {
-    bot.overlock ??= overlockHands(p.overlock, bot.dice.rng)
-    out.push(...playOverlock(bot.overlock, TICK_SEC))
+  if (p.deadwatch && s.audience.share.deadwatch > 0) {
+    bot.deadwatch ??= deadwatchHands(p.deadwatch, bot.dice.rng)
+    out.push(...playDeadwatch(bot.deadwatch, TICK_SEC))
   }
   return out
 }
@@ -459,11 +459,11 @@ function mouth(s: GameState, bot: Bot): Action[] {
     return [{ type: 'stream/voice', speaking: bot.speaking || yell, level: yell ? 0.95 : bot.speaking ? 0.6 : 0.05, yell }]
   }
   const v = s.senses
-  // A playtest or Overlock has the keys, and the Say box (chat's) is out of reach: T calls out one short line about
+  // A playtest or Deadwatch has the keys, and the Say box (chat's) is out of reach: T calls out one short line about
   // the game, as the keys player does (keysplay-w3e). One press as the last line runs out, while its hands play.
   // Gacha Gamblor is left out: the bot's hands click it while they type (hands()), and it keeps the Say box there.
   const game = handsOnGame(s)
-  if (game === 'roblox' || game === 'overlock') {
+  if (game === 'roblox' || game === 'deadwatch') {
     if (now < bot.waitUntil || v.say.airUntil - now > 0.3 || !handsPlaying(s)) return []
     if (chance(bot.dice, p.talk)) return [{ type: 'stream/callout' }]
     bot.waitUntil = now + randRange(bot.dice, 1, 3) // its eyes on the road a moment

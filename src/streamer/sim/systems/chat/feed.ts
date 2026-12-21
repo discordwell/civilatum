@@ -148,7 +148,7 @@ function topic(s: GameState): Source {
   return 'empty'
 }
 
-/** Chat's lines for a source as it is played now: an idle machine, Overlock on autopilot, a build being playtested. */
+/** Chat's lines for a source as it is played now: an idle machine, Deadwatch on autopilot, a build being playtested. */
 function scene(s: GameState, src: Source): ByMood {
   const i = s.audience.inputs
   switch (src) {
@@ -156,10 +156,10 @@ function scene(s: GameState, src: Source): ByMood {
       return SCENE_CHAT.code
     case 'gacha':
       return i.gacha.rate < 0.1 ? SCENE_CHAT.gachaIdle : i.gacha.auto ? SCENE_CHAT.gachaAuto : SCENE_CHAT.gacha
-    case 'overlock':
-      if (i.overlock.idle || i.overlock.away) return SCENE_CHAT.overlockIdle
-      if (i.overlock.autopilot) return SCENE_CHAT.overlockAutopilot
-      return i.overlock.perf >= 0.5 ? SCENE_CHAT.overlockGood : SCENE_CHAT.overlockBad
+    case 'deadwatch':
+      if (i.deadwatch.idle || i.deadwatch.away) return SCENE_CHAT.deadwatchIdle
+      if (i.deadwatch.autopilot) return SCENE_CHAT.deadwatchAutopilot
+      return i.deadwatch.perf >= 0.5 ? SCENE_CHAT.deadwatchGood : SCENE_CHAT.deadwatchBad
     case 'roblox':
       return i.playtesting ? PLAYTEST_CHAT[buildOf(s)] : SCENE_CHAT.gameIdle
     case 'chat':

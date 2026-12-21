@@ -31,7 +31,7 @@ export interface TopicEntry {
   readonly weak: readonly string[]
 }
 
-/** The topic vocabulary, keyed by the game's topic id (a source on stream: 'gacha', 'overlock', ...). */
+/** The topic vocabulary, keyed by the game's topic id (a source on stream: 'gacha', 'deadwatch', ...). */
 export type TopicWords = Readonly<Record<string, TopicEntry>>
 
 /** Why the browser cannot listen on the device. */

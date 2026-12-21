@@ -325,7 +325,7 @@ describe("a sponsor's strings cost what they say", () => {
     playSec(broken, 100, talking)
     act(broken, { type: 'desk/show', pane: 'gacha' })
     playSec(broken, 30, talking) // started in time: 100 s < 120 s
-    act(broken, { type: 'desk/show', pane: 'overlock' })
+    act(broken, { type: 'desk/show', pane: 'deadwatch' })
     const events = playSec(broken, 1, talking)
     expect(events.some((e) => e.type === 'inbox/dealMissed')).toBe(true)
     expect(broken.money.today.income.sponsors).toBe(0)
@@ -345,7 +345,7 @@ describe("a sponsor's strings cost what they say", () => {
     expect(s.money.today.income.sponsors).toBe(payOf(s, id))
   })
 
-  it('an exclusive pays at midnight only if Overlock never shows again', () => {
+  it('an exclusive pays at midnight only if Deadwatch never shows again', () => {
     const clean = live()
     clean.clock.day = 2
     const id = arrive(clean, 'gridfall-exclusive')
@@ -356,7 +356,7 @@ describe("a sponsor's strings cost what they say", () => {
     const broken = live()
     broken.clock.day = 2
     respond(broken, arrive(broken, 'gridfall-exclusive'))
-    act(broken, { type: 'desk/show', pane: 'overlock' })
+    act(broken, { type: 'desk/show', pane: 'deadwatch' })
     playUntil(broken, () => false, talking)
     expect(broken.money.today.income.sponsors).toBe(0)
   })
@@ -449,9 +449,9 @@ describe('every mail has a clock', () => {
   })
 })
 
-// Regression (money-open-defects): Gridfall's "No Overlock on stream" was on offer while the broke line told the player
-// to put Overlock on stream. Overlock, the free game, is the way back from broke and from a channel far down.
-describe('the sponsor who wants Overlock off', () => {
+// Regression (money-open-defects): Gridfall's "No Deadwatch on stream" was on offer while the broke line told the
+// player to put Deadwatch on stream. Deadwatch, the free game, is the way back from broke and from a channel far down.
+describe('the sponsor who wants Deadwatch off', () => {
   const comes = (story: (s: GameState) => void): boolean => {
     const s = newGame(3)
     playStream(s)

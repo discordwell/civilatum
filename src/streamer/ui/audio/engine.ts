@@ -1,6 +1,6 @@
 // Streamer Mode's one audio engine: one AudioContext, one master with one mute, a limiter and a soft clip, and the
 // buses everything plays through: the desk's cues, the broadcast's alerts, the warning that chat is leaving, the side
-// games (Gacha Gamblor and Overlock play their own sounds into `gameOut()`), and the stream-room bed (the score from
+// games (Gacha Gamblor and Deadwatch play their own sounds into `gameOut()`), and the stream-room bed (the score from
 // src/ui/audio/music.ts and the studio's air). Nothing sounds before the player's first press or click, or while
 // muted. buildGraph() is shared with the offline level check, so the bench measures what the player hears.
 import { useSyncExternalStore } from 'react'
@@ -27,7 +27,7 @@ export interface Graph {
   out: AudioNode
   /** Where each kind of cue goes in. */
   buses: Record<Bus, AudioNode>
-  /** Gacha Gamblor's and Overlock's sounds. */
+  /** Gacha Gamblor's and Deadwatch's sounds. */
   games: GainNode
   /** The score's input, its lowpass (the room muffles as chat leaves), the ducking under stings, and its level. */
   music: AudioNode
@@ -42,7 +42,7 @@ export interface Graph {
 export const SFX_GAIN = 1.8
 /**
  * The side games' level against the cues. Gacha Gamblor's part page ran its sounds at 0.9 into a gentle compressor
- * and Overlock's at 0.5: this sits them with the desk's cues, so a peg run, a shot and a toast read at one loudness.
+ * and Deadwatch's at 0.5: this sits them with the desk's cues, so a peg run, a shot and a toast read at one loudness.
  */
 export const GAME_GAIN = 0.8
 /** The score sits well under everything: a stream's background music, not a game's soundtrack. */
@@ -252,7 +252,7 @@ function subscribe(l: () => void): () => void {
 }
 
 /**
- * Where Gacha Gamblor and Overlock play their sounds: the shared context and the games bus, behind the one mute and
+ * Where Gacha Gamblor and Deadwatch play their sounds: the shared context and the games bus, behind the one mute and
  * the one limiter. Null before the player's first press or click, and while muted; check it each time you play.
  */
 export function gameOut(): Out | null {

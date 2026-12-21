@@ -1,0 +1,92 @@
+// The Deadwatch system: reports in, the audience's inputs and chat's moments out. Played well, Deadwatch is free
+// entertainment; sat in front of or played on autopilot, chat is "so annoyed" (brief): the audience values idle
+// below an empty frame and autopilot below nothing, and this system only says which one the player is doing.
+import type { DeadwatchStatus } from '../../../deadwatch/report'
+import type { GameState, System } from '../../types'
+import { emit } from '../../util'
+import { feedAudience, openMoment } from '../audience'
+import { DEADWATCH } from './tuning'
+
+export { DEADWATCH }
+
+/** Nobody is playing: no report lately. */
+const IDLE: DeadwatchStatus = { kind: 'idle', why: 'no-input' }
+
+/** How the play reads now: the last report's status, or idle once it is stale. */
+export function deadwatchStatus(s: GameState): DeadwatchStatus {
+  const r = s.deadwatch.last
+  return r !== null && s.clock.sec - r.at <= DEADWATCH.staleSec ? r.status : IDLE
+}
+
+/**
+ * The keys are off the match on a short trip: its reports say "unfocused", for no longer than DEADWATCH.awaySec yet.
+ */
+function awayNow(s: GameState, status: DeadwatchStatus): boolean {
+  const from = s.deadwatch.awayFrom
+  return status.kind === 'idle' && status.why === 'unfocused' && from !== null && s.clock.sec - from < DEADWATCH.awaySec
+}
+
+function feed(s: GameState): void {
+  const status = deadwatchStatus(s)
+  const perf = status.kind === 'active' ? s.deadwatch.last!.perf : 0
+  const away = awayNow(s, status)
+  feedAudience(s, { deadwatch: { perf, autopilot: status.kind === 'autopilot', idle: status.kind === 'idle' && !away, away } })
+}
+
+export const deadwatchSystem: System = {
+  id: 'deadwatch',
+  init(s) {
+    s.deadwatch = {
+      last: null,
+      awayFrom: null,
+      momentUntil: 0,
+      reading: null,
+      today: { kills: 0, headshots: 0, deaths: 0, playSec: 0, autopilotSec: 0, idleSec: 0 },
+    }
+  },
+  // Nobody plays Deadwatch on the bench: the audience reads it as idle, not the spine's default half-good player.
+  onDayStart(s) {
+    s.deadwatch.today = { kills: 0, headshots: 0, deaths: 0, playSec: 0, autopilotSec: 0, idleSec: 0 }
+    feed(s)
+  },
+  onGoLive(s) {
+    s.deadwatch.last = null
+    s.deadwatch.awayFrom = null
+    s.deadwatch.momentUntil = 0
+    s.deadwatch.reading = null
+    feed(s)
+  },
+  tick(s, dt) {
+    feed(s)
+    const o = s.deadwatch
+    if (s.audience.share.deadwatch <= 0) {
+      o.reading = null
+      return
+    }
+    const status = deadwatchStatus(s)
+    if (status.kind === 'active') o.today.playSec += dt
+    else if (status.kind === 'autopilot') o.today.autopilotSec += dt
+    else o.today.idleSec += dt
+    if (status.kind !== o.reading) emit(s, { type: 'deadwatch/status', status })
+    o.reading = status.kind
+  },
+  handle(s, a) {
+    if (a.type !== 'deadwatch/report') return false
+    if (s.clock.phase !== 'live' || s.clock.paused) return true
+    const o = s.deadwatch
+    const r = a.report
+    o.last = { at: s.clock.sec, perf: r.perf, status: r.status }
+    o.awayFrom = r.status.kind === 'idle' && r.status.why === 'unfocused' ? (o.awayFrom ?? s.clock.sec) : null
+    o.today.kills += r.kills
+    o.today.headshots += r.headshots
+    o.today.deaths += r.deaths
+    // The biggest thing in this second, if chat is not still reacting to the last one.
+    const big = [...r.moments].sort((x, y) => y.size - x.size || x.valence - y.valence)[0]
+    if (big && s.clock.sec >= o.momentUntil) {
+      const seen = openMoment(s, { kind: big.kind, valence: big.valence, size: big.size, source: 'deadwatch' })
+      if (seen) o.momentUntil = s.clock.sec + DEADWATCH.momentGapSec
+    }
+    feed(s)
+    return true
+  },
+}

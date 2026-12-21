@@ -1,20 +1,20 @@
-// A person's hands on Overlock, for the sim's bot and tests: they see what the screen shows, react, move the mouse
+// A person's hands on Deadwatch, for the sim's bot and tests: they see what the screen shows, react, move the mouse
 // over a travel time and click with a miss, as the play-test's driver did in Chrome (play3-climb hand.mjs, driver v2:
 // the Padlock Gang found by their suits and red keyholes, a reaction time, a hand's travel, an aim error, a gap between
-// clicks, ducking on a red keyhole). Overlock's own scripted players (overlock/bot.ts) are aimbots: they read where
+// clicks, ducking on a red keyhole). Deadwatch's own scripted players (deadwatch/bot.ts) are aimbots: they read where
 // every head is from the state, behind cover and under the facecam, and whether a shot will reach it, and kill 20 to
 // 52 a minute. These kill 5 to 30: the careless, ordinary and good hands about 5, 8 and 9, as the play-test's runs did
 // (build-comeback-w3j calibrates them), and three practised hands about 15, 25 and 29 (build-aim-w3k), the last the
 // fastest the loop of looking and acting allows with the facecam over the frame's top right. Seeded: a hand's match
 // replays like any other.
-import { FRAME_H, MAG, RELOAD_SEC, cameraOf, enemyShape, exposed, fireIn, traceShot } from '../../../overlock/engine'
-import type { Box2, OverlockInput, OverlockState } from '../../../overlock/engine'
+import { FRAME_H, MAG, RELOAD_SEC, cameraOf, enemyShape, exposed, fireIn, traceShot } from '../../../deadwatch/engine'
+import type { Box2, DeadwatchInput, DeadwatchState } from '../../../deadwatch/engine'
 
 export type HandKind = 'careless' | 'ordinary' | 'good' | 'practised' | 'sharp' | 'pro'
 /** Slowest to fastest. */
 export const HAND_KINDS: readonly HandKind[] = ['careless', 'ordinary', 'good', 'practised', 'sharp', 'pro']
 
-/** Frame units in a CSS pixel of the play-test's screen (Overlock's canvas: 700 px for 1,600 units). */
+/** Frame units in a CSS pixel of the play-test's screen (Deadwatch's canvas: 700 px for 1,600 units). */
 const PX = 1600 / 700
 
 interface Aim {
@@ -107,9 +107,9 @@ export const EYES = {
 
 const underCam = (p: { x: number; y: number }): boolean => p.x >= EYES.camX && p.y <= EYES.camY
 
-export interface OverlockHand {
+export interface DeadwatchHand {
   readonly kind: HandKind
-  input(s: OverlockState): OverlockInput
+  input(s: DeadwatchState): DeadwatchInput
 }
 
 const center = (b: Box2) => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 })
@@ -134,7 +134,7 @@ function dice(seed: number): () => number {
 }
 
 /** The gang members in sight: a suit that shows, or a red keyhole over low cover; `heads`: or a padlock head. */
-function look(s: OverlockState, heads: boolean): Seen[] {
+function look(s: DeadwatchState, heads: boolean): Seen[] {
   const cam = cameraOf(s)
   const out: Seen[] = []
   for (const e of s.enemies) {
@@ -155,7 +155,7 @@ function look(s: OverlockState, heads: boolean): Seen[] {
   return out.sort((a, b) => a.near - b.near)
 }
 
-export function createHand(kind: HandKind, seed = 1): OverlockHand {
+export function createHand(kind: HandKind, seed = 1): DeadwatchHand {
   const k = HANDS[kind]
   const E = { ...EYES, ...k.eyes }
   const P = k.practised ? PRACTICE : null
@@ -192,7 +192,7 @@ export function createHand(kind: HandKind, seed = 1): OverlockHand {
   }
 
   /** One look at the screen and what the hand does about it. */
-  function decide(s: OverlockState): void {
+  function decide(s: DeadwatchState): void {
     const now = s.t
     const at = now + E.look // what it does starts once the look is taken in
     busyUntil = at
@@ -314,5 +314,5 @@ export function createHand(kind: HandKind, seed = 1): OverlockHand {
   }
 }
 
-/** Whether a scripted Overlock player is one of these hands. */
+/** Whether a scripted Deadwatch player is one of these hands. */
 export const isHand = (kind: string): kind is HandKind => (HAND_KINDS as readonly string[]).includes(kind)

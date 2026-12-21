@@ -9,7 +9,7 @@ export const kindOf = (p: PaneId): PaneKind => (p.startsWith('term:') ? 'termina
 const NAMES: Record<Exclude<PaneKind, 'terminal'>, string> = {
   chat: 'Chat',
   gacha: 'Gacha Gamblor',
-  overlock: 'Overlock',
+  deadwatch: 'Deadwatch',
   roblox: 'Roblox',
   inbox: 'Inbox',
   facecam: 'the facecam',
@@ -159,8 +159,8 @@ const clearFor = (d: DeskState, w: DeskWindow, at: Rect): boolean => inGrid(at) 
 /**
  * Off air, somewhere it covers nothing and nothing covers it: the first of `prefer` (where it came from, its home)
  * that is clear, else the first free spot at the size of one of them or its own, then at its minimum, else minimized.
- * A spot that meets the frame is not off air (verify-keysplay-w3e-r2: Overlock's home crosses a 7-column frame's last
- * column, and a window swapped in from minimized remembers cells inside the frame, so "take Overlock off air" left it
+ * A spot that meets the frame is not off air (verify-keysplay-w3e-r2: Deadwatch's home crosses a 7-column frame's last
+ * column, and a window swapped in from minimized remembers cells inside the frame, so "take Deadwatch off air" left it
  * on air). A spot with a window in it is not clear (play-w3d: Gacha and the inbox, pushed out of the frame, went home
  * over chat).
  */
@@ -436,7 +436,7 @@ function freeZone(d: DeskState, pane: PaneId): Zone {
 }
 
 /**
- * A game the primary's cells cannot hold goes on air where it fits whole (play-w3d: Overlock, four columns wide, took
+ * A game the primary's cells cannot hold goes on air where it fits whole (play-w3d: Deadwatch, four columns wide, took
  * Gacha Gamblor's three in a six-column frame and stuck out of it, its On-air pill outside the frame). With one other
  * window on air, the frame splits into two halves that fit them both: the other keeps its half if the game fits the
  * one beside it, else the two swap sides, else one goes above the other. Otherwise the game fills the frame and the
@@ -535,7 +535,7 @@ function show(d: DeskState, pane: PaneId): string | null {
   }
   focus(d, pane)
   if (took) {
-    // The rest of what lay in the primary's cells (verify-desk-w3e-r1: Gacha Gamblor took Overlock's top half over the
+    // The rest of what lay in the primary's cells (verify-desk-w3e-r1: Gacha Gamblor took Deadwatch's top half over the
     // code's top half and title bar). A window that lay over the primary, a picture in picture, stays over the game;
     // one under it or across the cells' edge gives way.
     const there = besides(d, g).filter((o) => o !== primary && overlap(o.rect, g.rect) > 0)
@@ -764,20 +764,20 @@ export function applyDeskAction(d: DeskState, a: DeskAction): string | null {
 const SOURCE_OF: Record<Exclude<PaneKind, 'facecam'>, Source> = {
   chat: 'chat',
   gacha: 'gacha',
-  overlock: 'overlock',
+  deadwatch: 'deadwatch',
   roblox: 'roblox',
   terminal: 'terminal',
   inbox: 'inbox',
 }
 
-export const SOURCES: readonly Source[] = ['gacha', 'overlock', 'chat', 'roblox', 'terminal', 'inbox', 'other', 'empty']
+export const SOURCES: readonly Source[] = ['gacha', 'deadwatch', 'chat', 'roblox', 'terminal', 'inbox', 'other', 'empty']
 
-export const noSources = (): Record<Source, number> => ({ gacha: 0, overlock: 0, chat: 0, roblox: 0, terminal: 0, inbox: 0, other: 0, empty: 0 })
+export const noSources = (): Record<Source, number> => ({ gacha: 0, deadwatch: 0, chat: 0, roblox: 0, terminal: 0, inbox: 0, other: 0, empty: 0 })
 
 /**
  * The composition chat sees (look.md 3): for each frame cell, the pane on top of it, the facecam above everything.
  * The facecam is an overlay over the broadcast, as a streamer's camera is: the cells it lies on count for what is
- * under them, so a game that takes half the frame is half, the face in its corner or not (play-w3f: Overlock in the
+ * under them, so a game that takes half the frame is half, the face in its corner or not (play-w3f: Deadwatch in the
  * frame's top half read 45%, and a sponsor's "half the box" was not met by half the box). Whether a pane is big enough
  * to watch goes by the cells of it that show. A frame the facecam fills is just chatting.
  */

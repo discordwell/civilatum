@@ -54,7 +54,7 @@ export function headline(s: GameState): string {
 
 /**
  * The money ran out today: the till closes broke, or under a minute of the day's income (verify-screens-w3i-r1: a day
- * on Overlock with jobs on hold for money took each dollar as it came and closed at $20-60, over the broke line, and
+ * on Deadwatch with jobs on hold for money took each dollar as it came and closed at $20-60, over the broke line, and
  * read "A normal day").
  */
 function moneyGone(s: GameState): boolean {

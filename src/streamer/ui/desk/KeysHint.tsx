@@ -22,7 +22,7 @@ export interface HintLine {
 /** The lesson's lines and whether what is on air now shows each done. */
 export function hintLines(s: GameState): HintLine[] {
   const share = onAir(s.desk).share
-  const game = share.gacha + share.overlock + share.roblox > 0
+  const game = share.gacha + share.deadwatch + share.roblox > 0
   return [
     { keys: [`${ALT}2`], words: 'Gacha on stream', done: game },
     { keys: [`${ALT}4`, `${ALT}←`], words: 'Code beside it', done: game && share.terminal > 0 },

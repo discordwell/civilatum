@@ -4,7 +4,7 @@
 //   npx tsx scripts/balance/streamer-person.ts [seeds] [profiles] [days]
 //   npx tsx scripts/balance/streamer-person.ts 270575650,4201,4202,4203,4204,4205,4206,4207,4208 person,personMic 30
 // Interest by what is on stream (the hand's ranges): Gacha Gamblor filling the frame with the hands at home; typing a
-// prompt or a steer with Gacha on stream; a guest's call; a playtest; Overlock. Each is the mean of the interest over
+// prompt or a steer with Gacha on stream; a guest's call; a playtest; Deadwatch. Each is the mean of the interest over
 // the live seconds in that state, with the 10th to 90th percentile.
 // A JSON of every run goes to $PERSON_JSON when it is set.
 import { writeFileSync } from 'node:fs'
@@ -38,16 +38,16 @@ const HAND = {
   moneyEnd: [21.5, 11.3, 35.7, 8.1, 12.6, 3.1, 22.0, 38.2, 29.3, 49.3, 54.1, 57.0, 83.9, 98.3],
   waited: { 6: 146 } as Record<number, number>,
   guests: [3, 7, 10, 13],
-  interest: 'Gacha 55-77 | typing 3-4 terminals 26-35 | guest day 50-97 (code filling the frame 50-72) | playtest -20 to -50 | Overlock at $0 10',
+  interest: 'Gacha 55-77 | typing 3-4 terminals 26-35 | guest day 50-97 (code filling the frame 50-72) | playtest -20 to -50 | Deadwatch at $0 10',
 }
 
-type Where = 'gacha' | 'typing' | 'call' | 'play' | 'overlock' | 'other'
-const WHERES: Where[] = ['gacha', 'typing', 'call', 'play', 'overlock']
+type Where = 'gacha' | 'typing' | 'call' | 'play' | 'deadwatch' | 'other'
+const WHERES: Where[] = ['gacha', 'typing', 'call', 'play', 'deadwatch']
 
 function where(s: GameState, kind: string | null): Where {
   if (s.build.playtest) return 'play'
   if (onCall(s)) return 'call'
-  if (s.audience.share.overlock > 0.5) return 'overlock'
+  if (s.audience.share.deadwatch > 0.5) return 'deadwatch'
   if (kind === 'prompt' || kind === 'steer') return 'typing'
   if (s.audience.share.gacha > 0.9) return 'gacha'
   return 'other'
@@ -180,7 +180,7 @@ for (const r of runs.filter((x) => x.seed === HAND.seed)) {
 }
 
 // Means a run, every seed.
-console.log('\nprofile    seed       published      income/d tokens/d  build%/bday  fans d10  fans end  money end  wait days  hands/mstop/agents/play%  interest: gacha | typing | call | play | overlock')
+console.log('\nprofile    seed       published      income/d tokens/d  build%/bday  fans d10  fans end  money end  wait days  hands/mstop/agents/play%  interest: gacha | typing | call | play | deadwatch')
 for (const r of runs) {
   const building = r.days.filter((d) => d.made > 0.5)
   const tot = noLimits()

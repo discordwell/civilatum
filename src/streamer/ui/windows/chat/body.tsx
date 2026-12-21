@@ -120,7 +120,7 @@ function TalkBar({ done }: { done: number }) {
 
 const WANTS: Record<Want, { label: string; key?: string }> = {
   gacha: { label: 'Gacha Gamblor on stream', key: `${ALT}2` },
-  overlock: { label: 'Overlock on stream', key: `${ALT}3` },
+  deadwatch: { label: 'Deadwatch on stream', key: `${ALT}3` },
   roblox: { label: 'the game on stream', key: `${ALT}8` },
   terminal: { label: 'the code on stream', key: `${ALT}↵` },
   cam: { label: 'your face filling the stream', key: `${ALT}0` },

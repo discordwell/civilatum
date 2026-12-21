@@ -93,6 +93,7 @@
   color: var(--sm-text-2);
   font-size: var(--t-11);
   font-weight: 650;
+  font-stretch: 72%; /* so the default, Claudeus Maximus, fits whole */
   line-height: 1.1;
   text-align: center;
 }

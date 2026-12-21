@@ -1,6 +1,7 @@
 // Pure matching for the speech sense: which on-screen name a transcript shouts out, and what the talk is about. No DOM,
 // no timers: time comes in as an argument. Reshaped from the measured prototype (.drafts/streamer/spikes/webspeech/
 // match.js); the numbers behind each rule are in .drafts/streamer/notes/spike-webspeech.md.
+import { oneDeadwatch } from '../../deadwatch/name'
 import type { SpokenName, TopicWords } from './types'
 
 const LEET: Readonly<Record<string, string>> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' }
@@ -29,7 +30,7 @@ const stripAccents = (s: string): string => s.normalize('NFD').replace(/[\u0300-
 
 /** Transcript text to plain lower-case word tokens: "What's up, Ñoño!" -> ['whats', 'up', 'nono']. */
 export function words(text: string): string[] {
-  return stripAccents(text.toLowerCase())
+  return stripAccents(oneDeadwatch(text).toLowerCase())
     .replace(/[^a-z0-9' ]+/g, ' ')
     .replace(/'/g, '')
     .split(' ')
@@ -288,7 +289,7 @@ export interface Phrase {
 }
 
 /** The game's own proper nouns. */
-export const GAME_PHRASES: readonly string[] = ['gacha', 'gamblor', 'overlock', 'claude', 'roblox']
+export const GAME_PHRASES: readonly string[] = ['gacha', 'gamblor', 'deadwatch', 'claude', 'roblox']
 /**
  * Boosts, measured in Chrome 158 (.drafts/streamer/notes/fix-speech-r1.md). Boosted 3, a phrase of several words made
  * the engine hold its interim results at that phrase's first word until the line settled, and the shout-out came with
@@ -326,8 +327,8 @@ export const DEFAULT_TOPICS: TopicWords = {
     weak: ['agent', 'agents', 'bug', 'bugs', 'build', 'script', 'terminal', 'deploy', 'harness', 'swarm', 'model',
       'tokens', 'compile', 'game', 'feature'],
   },
-  overlock: {
-    strong: ['overlock', 'headshot', 'sniper'],
+  deadwatch: {
+    strong: ['deadwatch', 'headshot', 'sniper'],
     weak: ['shoot', 'shot', 'aim', 'gun', 'reload', 'enemy', 'enemies', 'kill', 'kills', 'frag', 'spawn', 'map', 'ammo',
       'peek'],
   },

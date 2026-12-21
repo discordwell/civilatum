@@ -121,7 +121,7 @@ export const AGENTS = {
    * code to chat (canCode) when the money pays its start, with no grace after: a key now and then is not code being
    * written (fix-comeback-w3j-r1, measured building this rule: with the audience's 10 s grace after each key, a key
    * every 9 s into an idle terminal, never sent, held fresh code all day and won +6,000 fans from the floor with
-   * $1,000 in hand, where Overlock won +2,100 to +2,900). (user, 2026-12-19) "you do have to play deadwatch to build
+   * $1,000 in hand, where Deadwatch won +2,100 to +2,900). (user, 2026-12-19) "you do have to play deadwatch to build
    * up a critical audience again".
    */
   typingSec: 0.5,
@@ -130,7 +130,7 @@ export const AGENTS = {
    * one more: a prompt typed and taken back again and again, never sent, is not code being written. A minute: a
    * 300-letter ramble at 5 letters a second, a full-power prompt of 60 at 1. Without it (fix-comeback-w3j-r1) a key
    * every 1 to 2 s, the prompt taken back whenever it was full, won +2,200 to +2,700 fans from the floor with $1,000
-   * in hand, as much as Overlock; with it +1,100 to +1,540.
+   * in hand, as much as Deadwatch; with it +1,100 to +1,540.
    */
   typedCodePerJob: 60,
   /** A slam re-reads for 1 s per interrupt so far, up to 6; one interrupt fades every 20 s. */

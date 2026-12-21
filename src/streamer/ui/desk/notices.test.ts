@@ -27,11 +27,11 @@ function alt(s: GameState, code: string): string[] {
 }
 
 describe('a refused drop', () => {
-  // verify-core-r2: the toast read "That part of the frame is too small for overlock." and "... for term:1."
+  // verify-core-r2: the toast read "That part of the frame is too small for deadwatch." and "... for term:1."
   it('names the window by its title, never by its id', () => {
     const s = live()
     alt(s, 'Digit3')
-    expect(alt(s, 'ArrowLeft')).toEqual(['That part of the frame is too small for Overlock.'])
+    expect(alt(s, 'ArrowLeft')).toEqual(['That part of the frame is too small for Deadwatch.'])
     dispatch(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 4, h: 4 } })
     alt(s, 'Digit4')
     expect(alt(s, 'ArrowLeft')).toEqual(['That part of the frame is too small for claude 1.'])

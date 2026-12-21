@@ -14,14 +14,14 @@ export interface Rect {
 
 export type TermId = `term:${1 | 2 | 3 | 4}`
 /** One app instance. A pane is in exactly one window. */
-export type PaneId = 'chat' | 'gacha' | 'overlock' | 'roblox' | 'inbox' | 'facecam' | TermId
-export type PaneKind = 'chat' | 'gacha' | 'overlock' | 'roblox' | 'inbox' | 'facecam' | 'terminal'
+export type PaneId = 'chat' | 'gacha' | 'deadwatch' | 'roblox' | 'inbox' | 'facecam' | TermId
+export type PaneKind = 'chat' | 'gacha' | 'deadwatch' | 'roblox' | 'inbox' | 'facecam' | 'terminal'
 
 /**
  * What a frame cell shows viewers. The facecam is an overlay, not a source. 'other' is clutter: a pane with fewer
  * cells on air than its kind needs to be watched (a one-cell slot machine entertains nobody). 'empty' is dead pixels.
  */
-export type Source = 'gacha' | 'overlock' | 'chat' | 'roblox' | 'terminal' | 'inbox' | 'other' | 'empty'
+export type Source = 'gacha' | 'deadwatch' | 'chat' | 'roblox' | 'terminal' | 'inbox' | 'other' | 'empty'
 
 /** A stack of one or more panes shown as tabs. */
 export interface DeskWindow {

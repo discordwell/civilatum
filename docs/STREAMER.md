@@ -106,14 +106,14 @@ seconds while a new player reads the screen. After that it falls slowly at first
 pulled part of the way toward where yesterday closed. A dead stream costs fans and nothing else, and no number of them
 ends the run. (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience
 each time and you do have to play deadwatch to build up a critical audience again. but you can do that" Its night says
-when chat left, how many fans left that day, that nothing else was lost, and the way back: Overlock is free, and Alt+3
+when chat left, how many fans left that day, that nothing else was lost, and the way back: Deadwatch is free, and Alt+3
 puts it on stream. Its line about the day says the agents kept working through it only on a day one ran ("Nobody was
 watching. No agent was working either." on one none did). The next bench says it again in one line under the pace, and
 so does the bench of a channel whose money is gone (after a dead stream as well, the line says both) or whose fans are
 under half of where the run began. Live, with the money gone or interest under 20, the line under the interest needle
-says so and names Overlock ("Chat is nearly gone [Alt 3] Overlock is free"; `ui/bench/wayBack.ts`,
+says so and names Deadwatch ("Chat is nearly gone [Alt 3] Deadwatch is free"; `ui/bench/wayBack.ts`,
 `ui/live/WhyLine.tsx`). Day 1, whose floor keeps chat from leaving, keeps the reason's own fix
-under 20. With your hands already on Overlock and the money gone, the line sends you to nothing that costs money: "The
+under 20. With your hands already on Deadwatch and the money gone, the line sends you to nothing that costs money: "The
 money is gone [T] talks". It never sends them to code that is on hold for money either, whatever the interest: "Code
 waits for money".
 
@@ -130,10 +130,10 @@ score and the run's numbers, and Enter starts a new run.
 
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
 streams in a row end nothing. Each dead stream costs a fifth of the channel's fans at once (`AUDIENCE.deadStreamFans`),
-down to a floor of 2,000 (`AUDIENCE.fanFloor`), and money is not fined. The way back is Overlock, which is free. Under
+down to a floor of 2,000 (`AUDIENCE.fanFloor`), and money is not fined. The way back is Deadwatch, which is free. Under
 the 40,000 fans a channel starts with, a stream wins fans back only while chat's interest is over 25, chat's bored band
 (`AUDIENCE.comebackFrom`), and the further over, the faster (`comeback()` in `sim/systems/audience`). Talking alone does
-not get there: played by hand, Overlock with T called out held interest near 10 to 12, and the gun with nothing said 4
+not get there: played by hand, Deadwatch with T called out held interest near 10 to 12, and the gun with nothing said 4
 to 5, and neither won a fan back. Over 25 takes the play, the talk, reactions to the moments (= or −) and the face
 together. That climb leads to the critical audience, about 32,000 fans, where an ordinary stream's income pays one
 agent again; `docs/BALANCE.md`, "The way back", has it as measured.
@@ -150,7 +150,7 @@ stages. They come out of how each source is worth more or less to chat:
 
 1. **Early.** Code on stream is new to chat, so a terminal in the frame entertains. Code's freshness wears while it is
    on stream, and over the whole run. Off stream it comes back only to where that day began.
-2. **The long middle.** Code bores chat. You carry the stream with Gacha Gamblor, Overlock, your voice and your face,
+2. **The long middle.** Code bores chat. You carry the stream with Gacha Gamblor, Deadwatch, your voice and your face,
    while the agents work in windows off stream.
 3. **The end.** The build in the Roblox window is worth more the further VIBESLOP is built, more when you play it than
    when it drives itself, and fresh again at each new build. Publishing needs clean playtests, so the end of a run is
@@ -170,8 +170,8 @@ Interest runs from 0 to 100 on the top bar. It follows the stream's entertainmen
 entertainment is what the frame shows times how you engage, five factors multiplied together:
 
 - **Content.** Each source's share of the frame times what it is worth now. Gacha Gamblor is worth more the faster balls
-  drop and the bigger the bet, and a still machine is worth less than nothing. Overlock is worth your skill, and idle or
-  autopilot play is worse than an empty frame. Chat on stream is worth a little, the inbox less, and an empty frame
+  drop and the bigger the bet, and a still machine is worth less than nothing. Deadwatch is worth your skill, and idle
+  or autopilot play is worse than an empty frame. Chat on stream is worth a little, the inbox less, and an empty frame
   nothing. A window too small to watch counts as clutter. Every game wears while it stays on stream and comes back off
   it.
 - **Talk.** The share of the last few seconds you talked, up to a cap. Silence holds this factor at its floor and never
@@ -187,7 +187,7 @@ entertainment is what the frame shows times how you engage, five factors multipl
 While interest falls, sits on day 1's floor, or is stuck under 25, one line under the needle says what holds it back
 most and what to press: a game idle on stream ("Gacha Gamblor idle while you type", Alt+Enter puts the code there; over
 a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
-Overlock played but read as autopilot ("Overlock looks like autopilot", then "aim at them" for spraying, "move your
+Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "aim at them" for spraying, "move your
 aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, nobody talking (while you type with no
 microphone, Alt+1 and a Say line), a bored face, unanswered questions, or another source that would hold chat better
 than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). While
@@ -197,8 +197,8 @@ On day 1's floor the rate reads "floor 10". A line shows once its reason has las
 seconds, and changes only to a reason that lasts; while it is up, falling stays a reason until interest rises.
 `sim/systems/audience/why.ts` reads the reason off the factors above; `ui/live/WhyLine.tsx` words it.
 
-Moments are things viewers see happen: a Jackpot, a death in Overlock, a donation, a crash in a playtest, the first look
-at a new build. Each stays open for a reaction for 2.5 seconds (`AUDIENCE.reactSec`). A face change, a yell, an
+Moments are things viewers see happen: a Jackpot, a death in Deadwatch, a donation, a crash in a playtest, the first
+look at a new build. Each stays open for a reaction for 2.5 seconds (`AUDIENCE.reactSec`). A face change, a yell, an
 exclamation ("let's go", "no", "what") or a face key (= or -) reacts. A big moment nobody reacts to costs interest, and
 chat writes "no reaction??". The night summary counts the moments you reacted to and says how, by the senses you have
 on: "like a jackpot or a kill: = or - within 2.5 s".
@@ -226,11 +226,11 @@ running job waits when the money runs out, until the balance carries every job f
 that comes in till then stays yours, and PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held
 jobs wait for their 30 s. While jobs are on hold for money the top bar counts no "Broke in": the money already ran
 out for them, and they spend nothing till it is back. A start the balance turns down says what it needs, what you have, and the
-cheapest change that would start it now (Regular mode, one agent); when nothing would, it says that Overlock is free,
-as a job put on hold for money does. Going broke never ends the run, because Overlock is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
+cheapest change that would start it now (Regular mode, one agent); when nothing would, it says that Deadwatch is free,
+as a job put on hold for money does. Going broke never ends the run, because Deadwatch is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
 under PAID BY CREDIT, so its lines add up to NET. When the layout the bench will go live with
 puts Gacha Gamblor on stream and the money cannot drop a ball (or Claude Auto-Spin, owned and on, needs more than you
-have), "Go live with" says so, with the sums, and that Overlock is free.
+have), "Go live with" says so, with the sums, and that Deadwatch is free.
 
 No mail says you used fast mode or a swarm: any mail that can come to anyone is true for anyone.
 
@@ -352,7 +352,7 @@ share. Bigger bets open as your fans grow and stay open. (user, 2026-12-14) "eve
 so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the shop: Claude drops balls for you, worth less to chat than
 your own hand, and it stops when money runs low. A toggles it.
 
-**Overlock.** A rooftop gallery shooter, and free. The mouse aims and the left button fires. Hold Space, S or Shift to
+**Deadwatch.** A rooftop gallery shooter, and free. The mouse aims and the left button fires. Hold Space, S or Shift to
 duck behind the wall. R reloads. It keeps running when it loses focus, and it reads idle then. (user, 2026-12-14) "if
 you're just sitting around in Overlock or if you're just playing on autopilot, people are just going to be so annoyed."
 Frozen aim, spraying and never shooting all read as autopilot. Idle is a hand off the game for six seconds: aiming,
@@ -446,7 +446,7 @@ prompts. `roon` and `bcherny` were not on that call, so theirs are all neutral.
 **The facecam** (`You`). The cartoon xQc wearing your expression. (user, 2026-12-14) "You want to be able to see
 yourself because some of it is like funny XQC moments." It sits in the frame's top-right corner, drawn over every
 window but the title bars under it, and below a terminal's header row. It takes no keys: a click on it leaves them
-where they are, with the window under it (Overlock's top-right corner) or wherever they were. Gacha Gamblor's logo and its big-win banner
+where they are, with the window under it (Deadwatch's top-right corner) or wherever they were. Gacha Gamblor's logo and its big-win banner
 keep clear of it: the banner moves beside it, a little smaller if it must, or under it. Alt+0 makes it fill the frame
 and brings it back. With the camera on, your head's pose moves the cartoon and your mood sets its face. With the
 camera off, the face keys and an idle motion drive it. Your video is never drawn.
@@ -594,7 +594,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Key | What it does, live |
 |---|---|
 | Alt+1 | Focus chat, and with it the Say box. |
-| Alt+2, Alt+3, Alt+8 | Put Gacha Gamblor, Overlock or the Roblox window on stream, in the free part of the frame or in place of the game there. |
+| Alt+2, Alt+3, Alt+8 | Put Gacha Gamblor, Deadwatch or the Roblox window on stream, in the free part of the frame or in place of the game there. |
 | Alt+4 to Alt+7 | Focus terminal 1 to 4. |
 | Alt+9 | Open the inbox on the first mail still waiting, the newest. Again: minimize it. |
 | Alt+0 | The facecam fills the frame. Again: back to its corner. |
@@ -605,7 +605,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+Shift+1 to 4 | Apply a layout. |
 | Tab, Shift+Tab | The next or the previous window. |
 | `=`, `-` | Grin or rage. One press holds the face for 10 seconds, from any window. Then it rests neutral, and turns bored only ten seconds later, as a camera face does. |
-| T | One call-out line, while Gacha Gamblor, Overlock or a playtest has your keys and you are playing it. While a guest's line is open there, T answers it instead, playing or not. |
+| T | One call-out line, while Gacha Gamblor, Deadwatch or a playtest has your keys and you are playing it. While a guest's line is open there, T answers it instead, playing or not. |
 | P | In the Roblox window, once VIBESLOP is fully built: Publish. With every feature stamped it asks first; P again publishes. |
 | Alt+S | Start a typed shout-out to the rainbow name in chat: its line goes in the Say box and chat takes your keys. Type or mash it, and Enter shouts them out. |
 | Alt+Y, Alt+N | Accept or turn down a guest's email. |
@@ -615,7 +615,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 
 A game that has your keys takes every letter, so the Say box is out of reach. T is your mouth there. One press says one
 short line about the game, about as long as a shout, and it never banks. It counts only while your hands play: a ball
-dropped by hand lately, active play in Overlock, or input to the playtest. (user, 2026-12-14) "if you're playing and
+dropped by hand lately, active play in Deadwatch, or input to the playtest. (user, 2026-12-14) "if you're playing and
 you're engaging and you're responding, you still have to talk and respond to people in the chat". With a guest's line
 open, T is your reply to them: it answers the line and goes on the air whether or not your hands play.
 
@@ -709,7 +709,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the grid, frame and windows, `windows/<kind>/body.tsx` each window's body, `live/` the top bar, `bench/` the bench and its sections, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | The driving engine of VIBESLOP's builds, its WebGL renderer, the build ladder (`ladder.ts`), the named bugs (`bugs.ts`) and the bots that drive it. |
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
-| `overlock/` | Overlock: the match engine, the report it sends the sim (`report.ts`), the bot, and the view. |
+| `deadwatch/` | Deadwatch: the match engine, the report it sends the sim (`report.ts`), the bot, and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
 | `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
 | `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, agent lines, wrong turns, spells), `mail.ts` (mail and the guest roster), `screens.ts` (shop, summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |
@@ -733,8 +733,8 @@ them.
 - No `Math.random`, `Date`, timers or browser objects. All dice come from the run's seed, and the inbox, the agents'
   words and the Gacha machine keep dice of their own, so text and mail never move the game's dice. `sim/purity.test.ts`
   checks every sim file, and the side-game engines and content the sim imports, for these rules.
-- The fast games run at frame rate in their views and report to the sim through actions. Overlock sends
-  `overlock/report` about once a second. A playtest's drive runs in the Roblox window and sends `build/moment`,
+- The fast games run at frame rate in their views and report to the sim through actions. Deadwatch sends
+  `deadwatch/report` about once a second. A playtest's drive runs in the Roblox window and sends `build/moment`,
   `build/report` and `stream/played`. Gacha Gamblor is the other way round: `gacha/spin` charges the bet and the pure
   engine decides every ball at once, and the view replays the falls on the sim's clock.
 
@@ -799,7 +799,7 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 
 | Query | What it does |
 |---|---|
-| `?game=streamer` | Streamer Mode's page; without it the dev server serves Civilatum's. A built Streamer Mode is this page alone, so there the rest follow the address directly, as `?only=overlock`. |
+| `?game=streamer` | Streamer Mode's page; without it the dev server serves Civilatum's. A built Streamer Mode is this page alone, so there the rest follow the address directly, as `?only=deadwatch`. |
 | `&seed=<n>` | Pins the run's dice. |
 | `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, on its next bench. |
 | `&only=<part>` | Draws one part alone (below). |
@@ -816,7 +816,7 @@ it opens every device they have on. The `playtest` fixture sends them as it load
 `&fixture=bench&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.
 
 A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
-unknown name lists every part. The parts today are `builds`, `gacha`, `overlock`, `senses-avatar`, `senses-camera`,
+unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `senses-avatar`, `senses-camera`,
 `senses-speech`, `senses-voice`, `ui-audio`, `ui-bench`, `ui-bench-sections-gear`, `ui-bench-sections-shop`, `ui-live`,
 `ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,
 `ui-windows-roblox` and `ui-windows-terminal`. Each part reads parameters of its own, listed in the comment at the top
@@ -862,11 +862,11 @@ judging to you, so its exit code says nothing.
 | `scripts/drive-events.mjs` | The guest events and the mail clocks, played by keys and clicks. |
 | `scripts/drive-mail.mjs` | A day of mail: arrival, the inbox keys, a sponsor's reply, a deal, a guest's email, the summary. |
 | `scripts/shoot-mail.mjs` | Screenshots of the inbox, the call layer, the shop, the summary and the endings. |
-| `ui/windows/gacha/desk.check.mjs` | Gacha Gamblor and Overlock on the real desk, with a real mouse and keyboard. |
+| `ui/windows/gacha/desk.check.mjs` | Gacha Gamblor and Deadwatch on the real desk, with a real mouse and keyboard. |
 | `ui/windows/roblox/pack.check.mjs` | The packing panel by real clicks and keys. |
 | `ui/windows/call/strip.check.mjs` | The call docked along the frame's bottom edge: a real mouse moving step by step from its folded row reaches each reply, and a click answers. |
 | `ui/windows/chat/reply.check.mjs` | A chat ask's reply pressed and held 90 ms while another window has the keys answers it, in each layout at 1440x900 and 1280x720. |
-| `ui/desk/face.check.mjs` | A click on the facecam over Overlock's corner, and a press on its title bar, leave Overlock the keyboard; its title bar still carries it. |
+| `ui/desk/face.check.mjs` | A click on the facecam over Deadwatch's corner, and a press on its title bar, leave Deadwatch the keyboard; its title bar still carries it. |
 | `ui/live/waits.check.mjs` | The top bar's waiting chip on a bar of every width, a pixel at a time: it settles at each and the page never throws, at 1440x900 and 1280x720. |
 | `builds/keys.check.mjs`, `builds/layout.check.mjs`, `builds/shots.mjs` | The builds' part page: its keys, its HUD's layout, and screenshots of every build and bug. |
 | `ui/senses/bench/stream.mjs` | A stream played through the senses bridge, with the fakes or with recorded audio. |
@@ -911,7 +911,7 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter, the lines, the call's lift. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
 | `KINDS`, `PRESETS`, `DEFAULT_FRAME` | `sim/systems/desk/tuning.ts` | Each pane's smallest size and the cells it needs on air, the four layouts, the start frame. |
-| `OVERLOCK` | `sim/systems/overlock/tuning.ts` | How long a match can go without a report before it reads idle, and how often Overlock can open a moment. How the match judges idle play, frozen aim and spraying is in `overlock/report.ts`. |
+| `DEADWATCH` | `sim/systems/deadwatch/tuning.ts` | How long a match can go without a report before it reads idle, and how often Deadwatch can open a moment. How the match judges idle play, frozen aim and spraying is in `deadwatch/report.ts`. |
 
 ### The owner's decisions in the code
 

@@ -24,7 +24,7 @@ export const BUILDS = [
 const ICON: Record<PaneKind, IconName> = {
   chat: 'chat',
   gacha: 'gacha',
-  overlock: 'overlock',
+  deadwatch: 'deadwatch',
   terminal: 'term',
   roblox: 'play',
   inbox: 'mail',
@@ -35,7 +35,7 @@ const ICON: Record<PaneKind, IconName> = {
 export const PANE_KEY: Record<PaneId, number> = {
   chat: 1,
   gacha: 2,
-  overlock: 3,
+  deadwatch: 3,
   'term:1': 4,
   'term:2': 5,
   'term:3': 6,
@@ -63,8 +63,8 @@ export function paneTitle(pane: PaneId, s: GameState): { title: string; sub?: st
       return { title: 'Chat' }
     case 'gacha':
       return { title: 'Gacha Gamblor' }
-    case 'overlock':
-      return { title: 'Overlock' }
+    case 'deadwatch':
+      return { title: 'Deadwatch' }
     case 'terminal':
       return { title: `claude ${pane.slice(5)}`, sub: PROJECT }
     case 'roblox':
@@ -85,8 +85,8 @@ export function freshness(pane: PaneId, s: GameState): number | null {
   switch (kindOf(pane)) {
     case 'gacha':
       return n.gacha
-    case 'overlock':
-      return n.overlock
+    case 'deadwatch':
+      return n.deadwatch
     case 'terminal':
       return n.code
     case 'roblox':

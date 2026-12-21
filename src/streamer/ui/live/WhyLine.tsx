@@ -10,9 +10,9 @@ import type { Why } from '../../sim/systems/audience/why'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
 import { isBroke } from '../../sim/systems/money'
-import { overlockStatus } from '../../sim/systems/overlock'
+import { deadwatchStatus } from '../../sim/systems/deadwatch'
 import { handsOnGame, handsPlaying } from '../../sim/systems/senses'
-import type { AutopilotWhy } from '../../overlock/report'
+import type { AutopilotWhy } from '../../deadwatch/report'
 import type { GameState } from '../../sim/types'
 import { airKeys } from '../desk/AirHint'
 import { altCap } from '../KeyCap'
@@ -27,12 +27,12 @@ export interface WhySaid {
   fix: string
 }
 
-/** The needle's cold mark: interest under it is near 0, and the line names Overlock (TopBar LEAVING_LINE). */
+/** The needle's cold mark: interest under it is near 0, and the line names Deadwatch (TopBar LEAVING_LINE). */
 export const NEAR_ZERO = 20
 
-const PANE: Partial<Record<Source, PaneId>> = { gacha: 'gacha', overlock: 'overlock', roblox: 'roblox', terminal: 'term:1' }
+const PANE: Partial<Record<Source, PaneId>> = { gacha: 'gacha', deadwatch: 'deadwatch', roblox: 'roblox', terminal: 'term:1' }
 
-/** What the hands can do about each autopilot reading (overlock/report statusOf). */
+/** What the hands can do about each autopilot reading (deadwatch/report statusOf). */
 const AIM: Record<AutopilotWhy, string> = {
   spraying: WHY_TEXT.fix.aim,
   'frozen-aim': WHY_TEXT.fix.moveAim,
@@ -40,7 +40,7 @@ const AIM: Record<AutopilotWhy, string> = {
 }
 
 const nameOf = (s: GameState, src: Source): string =>
-  src === 'gacha' ? 'Gacha Gamblor' : src === 'overlock' ? 'Overlock' : src === 'roblox' ? BUILDS[s.build.tier]! : 'Code'
+  src === 'gacha' ? 'Gacha Gamblor' : src === 'deadwatch' ? 'Deadwatch' : src === 'roblox' ? BUILDS[s.build.tier]! : 'Code'
 
 /**
  * The reason in words, with the keys that act on it. A playtest the hands drive is the game's own ask (it stamps
@@ -58,24 +58,24 @@ export function whySaid(s: GameState, w: Why): WhySaid {
 }
 
 /**
- * With the money gone or interest near 0, the line names Overlock, free to play (user, 2026-12-19: "you do have to play
- * deadwatch to build up a critical audience again"), in place of the reason's own fix: both on one line ran 40-50 px
- * past the interest cell (fit-streamer.mjs). Not while a playtest drive has the hands (a key away would end it). Near 0
- * only where a stream can die: day 1's floor holds interest up, and there the reason's own fix is worth more
+ * With the money gone or interest near 0, the line names Deadwatch, free to play (user, 2026-12-19: "you do have to
+ * play deadwatch to build up a critical audience again"), in place of the reason's own fix: both on one line ran 40-50
+ * px past the interest cell (fit-streamer.mjs). Not while a playtest drive has the hands (a key away would end it).
+ * Near 0 only where a stream can die: day 1's floor holds interest up, and there the reason's own fix is worth more
  * (verify-screens-w3i-r1: "Chat is nearly gone" replaced "Gacha Gamblor idle while you type [Alt ↵] code on stream").
- * With the hands already on Overlock and the money gone, a reason whose fix costs money (the code, Gacha Gamblor) is
- * not true: the code waits for money (verify-screens-w3i-r1: "Code would hold chat better" while broke on Overlock),
+ * With the hands already on Deadwatch and the money gone, a reason whose fix costs money (the code, Gacha Gamblor) is
+ * not true: the code waits for money (verify-screens-w3i-r1: "Code would hold chat better" while broke on Deadwatch),
  * so the line says what the hands can do there. The code waits for money above the broke line too, when a job cannot
  * pay its next seconds (verify-screens-w3i-r2: "Code would hold chat better" for 6 s at $48-196, interest near 3, while
  * the terminal said "On hold: out of money"), and then the line says that. It says it at any interest
- * (verify-screens-w3i-r3: "Code would hold chat better" on Overlock at interest 20 and over, while the code was on
+ * (verify-screens-w3i-r3: "Code would hold chat better" on Deadwatch at interest 20 and over, while the code was on
  * hold for money): what the hands can do there does not wait for chat to be nearly gone.
  */
 function wayBack(s: GameState, w: Why, said: WhySaid): WhySaid {
   const broke = isBroke(s)
   const hands = handsOnGame(s)
   if (said.fix === WHY_TEXT.fix.free || hands === 'roblox') return said
-  if (hands === 'overlock') {
+  if (hands === 'deadwatch') {
     const costs = w.kind === 'empty' || (w.kind === 'better' && (w.source === 'terminal' || w.source === 'gacha'))
     const codeWaits = w.kind === 'better' && w.source === 'terminal' && stalledForMoney(s)
     if (!costs || !(broke || codeWaits)) return said
@@ -84,7 +84,7 @@ function wayBack(s: GameState, w: Why, said: WhySaid): WhySaid {
   }
   const low = s.audience.interest < NEAR_ZERO && floorOf(s) === 0
   if (!(broke || low)) return said
-  return { words: broke ? WHY_TEXT.noMoney : WHY_TEXT.nearZero, keys: [altCap(PANE_KEY.overlock)], fix: WHY_TEXT.fix.free }
+  return { words: broke ? WHY_TEXT.noMoney : WHY_TEXT.nearZero, keys: [altCap(PANE_KEY.deadwatch)], fix: WHY_TEXT.fix.free }
 }
 
 function sayWhy(s: GameState, w: Why): WhySaid {
@@ -96,10 +96,10 @@ function sayWhy(s: GameState, w: Why): WhySaid {
   const enter = w.hands === 'terminal' && airKeys(s).some((k) => k.key === '↵')
   // Alt+Enter fills the stream with the code when it is already in a half, else puts it on (AirHint airKeys).
   const code = s.audience.share.terminal > 0 ? F.fill : F.code
-  // A game that stops while the keys type: Gacha Gamblor spun by hand, Overlock played by hand. Claude Auto-Spin and
+  // A game that stops while the keys type: Gacha Gamblor spun by hand, Deadwatch played by hand. Claude Auto-Spin and
   // the autopilot play on (verify-day1-w3h-r1: "Gacha Gamblor idle while you type" over a ball a second).
   const i = s.audience.inputs
-  const stops = (w.main === 'gacha' && !i.gacha.auto) || (w.main === 'overlock' && !i.overlock.autopilot)
+  const stops = (w.main === 'gacha' && !i.gacha.auto) || (w.main === 'deadwatch' && !i.deadwatch.autopilot)
   // Typing with such a game on stream: the machine stops and nobody talks, whichever of the two the audience feels
   // first; measured, the code on stream loses least (content/screens.ts WHY_TEXT). Whatever the reason the audience
   // names first, unanswered questions or a face (= types in a terminal) included: the typing is what changed
@@ -109,12 +109,12 @@ function sayWhy(s: GameState, w: Why): WhySaid {
     return { words: fill(T.typing, { game: nameOf(s, w.main) }), keys: [altCap('↵')], fix: code }
   switch (w.kind) {
     case 'idle':
-      if (w.broke) return { words: T.broke, keys: [altCap(PANE_KEY.overlock)], fix: F.free }
+      if (w.broke) return { words: T.broke, keys: [altCap(PANE_KEY.deadwatch)], fix: F.free }
       if (w.hands === 'game' && w.source === 'gacha')
         return { words: fill(T.idle, { game: nameOf(s, 'gacha') }), keys: ['Space'], fix: F.spin }
       if (w.hands === 'game') {
         // Played, but read as autopilot: what the match judged, not "sits idle" (verify-screens-w3i-r4).
-        const o = overlockStatus(s)
+        const o = deadwatchStatus(s)
         if (o.kind === 'autopilot') return { words: fill(T.autopilot, { game: nameOf(s, w.source) }), keys: [], fix: AIM[o.why] }
         return { words: fill(T.idle, { game: nameOf(s, w.source) }), keys: [], fix: F.shoot }
       }
@@ -177,18 +177,18 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
  * (audience why.ts names them only as the screen shows them). Such a line goes at once, with no hold (play3-first:
  * "Your face reads bored" beside a facecam labelled Happy, and it stayed while the player grinned). build-busy-w3l.
  * So does a line that calls a game idle or on autopilot once a short trip of the hands pauses it (verify-busy-w3l-r1:
- * "Overlock looks like autopilot" held 0.7-2.4 s into a trip, the match already paused), or once the hands play it
+ * "Deadwatch looks like autopilot" held 0.7-2.4 s into a trip, the match already paused), or once the hands play it
  * again (senses handsPlaying), and a line about typing once the keys are out of the terminal (verify-dip-w3o-r1:
- * "Overlock looks like autopilot" held 3-4 s over a report that read active play again; "Nobody talks while you type"
+ * "Deadwatch looks like autopilot" held 3-4 s over a report that read active play again; "Nobody talks while you type"
  * up to 3 s after the keys were back on the game).
  */
 function belied(s: GameState, said: WhySaid): boolean {
   const T = WHY_TEXT
-  const idleWords = (g: 'gacha' | 'overlock'): string[] =>
+  const idleWords = (g: 'gacha' | 'deadwatch'): string[] =>
     [T.idle, T.idleAway, T.autopilot, T.typing].map((t) => fill(t, { game: nameOf(s, g) }))
-  const played = (g: 'gacha' | 'overlock'): boolean => pausedGame(s, g) || (handsOnGame(s) === g && handsPlaying(s))
-  if ((['gacha', 'overlock'] as const).some((g) => played(g) && idleWords(g).includes(said.words))) return true
-  const typing = [T.typingQuiet, ...(['gacha', 'overlock'] as const).map((g) => fill(T.typing, { game: nameOf(s, g) }))]
+  const played = (g: 'gacha' | 'deadwatch'): boolean => pausedGame(s, g) || (handsOnGame(s) === g && handsPlaying(s))
+  if ((['gacha', 'deadwatch'] as const).some((g) => played(g) && idleWords(g).includes(said.words))) return true
+  const typing = [T.typingQuiet, ...(['gacha', 'deadwatch'] as const).map((g) => fill(T.typing, { game: nameOf(s, g) }))]
   if (typing.includes(said.words) && !s.desk.focus.startsWith('term:')) return true
   if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking

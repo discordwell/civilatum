@@ -28,9 +28,9 @@ const errors = []
 // The desk's geometry (look.md section 2; sim/systems/desk/tuning.ts GRID_PX).
 const COLS = 12
 const ROWS = 8
-const MIN = { chat: [2, 3], gacha: [3, 3], overlock: [4, 3], terminal: [3, 2], roblox: [4, 3], inbox: [4, 4], facecam: [2, 2] }
-const PANE_OF = { chat: 'chat', gacha: 'gacha', overlock: 'overlock', terminal: 'term:1', roblox: 'roblox', inbox: 'inbox', facecam: 'facecam' }
-const ALL_PANES = ['chat', 'gacha', 'overlock', 'roblox', 'inbox', 'facecam', 'term:1', 'term:2', 'term:3', 'term:4']
+const MIN = { chat: [2, 3], gacha: [3, 3], deadwatch: [4, 3], terminal: [3, 2], roblox: [4, 3], inbox: [4, 4], facecam: [2, 2] }
+const PANE_OF = { chat: 'chat', gacha: 'gacha', deadwatch: 'deadwatch', terminal: 'term:1', roblox: 'roblox', inbox: 'inbox', facecam: 'facecam' }
+const ALL_PANES = ['chat', 'gacha', 'deadwatch', 'roblox', 'inbox', 'facecam', 'term:1', 'term:2', 'term:3', 'term:4']
 
 for (const [W, H] of SIZES) {
   const at = `${W}x${H}`
@@ -289,8 +289,9 @@ for (const [W, H] of SIZES) {
         problems.push({ at, state: 'layout 1, day 1', problem: 'no keys hint in the empty frame' })
     }
   // ---------- the facecam never over the play ----------
-  // play3: it lay over Overlock's gang and HUD, a playtest's course, Gacha Gamblor's banner and a full-frame terminal's
-  // log. Every layout key, and Alt+Enter on each window (Overlock in every zone too), then the window under the cam.
+  // play3: it lay over Deadwatch's gang and HUD, a playtest's course, Gacha Gamblor's banner and a full-frame
+  // terminal's log. Every layout key, and Alt+Enter on each window (Deadwatch in every zone too), then the window under
+  // the cam.
   /** What of the play under the cam it hides, as short lines (desk/camFit.ts has the games' play). */
   const underCamProblems = () =>
     page.evaluate(async () => {
@@ -312,7 +313,7 @@ for (const [W, H] of SIZES) {
       if (!meets(cam, body)) return out
       const local = { ...cam, x: cam.x - body.x, y: cam.y - body.y }
       const kind = under.active.startsWith('term:') ? 'terminal' : under.active
-      if (kind === 'overlock' && fit.overlockKeep(body.width, body.height).some((b) => meets(b, local))) out.push('the facecam hides Overlock\'s gang or HUD')
+      if (kind === 'deadwatch' && fit.deadwatchKeep(body.width, body.height).some((b) => meets(b, local))) out.push('the facecam hides Deadwatch\'s gang or HUD')
       if (kind === 'roblox' && local.y + local.height > body.height * fit.ROBLOX_SKY + 0.5) out.push(`the facecam reaches ${Math.round(((local.y + local.height) / body.height) * 100)}% down the playtest, below its sky`)
       if (kind === 'gacha') {
         for (const el of document.querySelectorAll(`[data-window="${under.id}"] .gg-head *`)) {
@@ -338,13 +339,13 @@ for (const [W, H] of SIZES) {
     })
   const CAM_STATES = [
     ...[0, 1, 2, 3].map((slot) => ({ name: `layout ${slot + 1}`, acts: [{ type: 'desk/preset', slot }] })),
-    ...['overlock', 'roblox', 'gacha', 'term:1', 'chat', 'inbox'].map((pane) => ({ name: `Alt+Enter on ${pane}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane, zone: 'fill' }] })),
-    ...['left', 'right', 'top', 'bottom', 'tl', 'tr', 'bl', 'br'].map((zone) => ({ name: `Overlock at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'term:1', zone: 'fill' }, { type: 'desk/air', pane: 'overlock', zone }] })),
+    ...['deadwatch', 'roblox', 'gacha', 'term:1', 'chat', 'inbox'].map((pane) => ({ name: `Alt+Enter on ${pane}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane, zone: 'fill' }] })),
+    ...['left', 'right', 'top', 'bottom', 'tl', 'tr', 'bl', 'br'].map((zone) => ({ name: `Deadwatch at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'term:1', zone: 'fill' }, { type: 'desk/air', pane: 'deadwatch', zone }] })),
     ...['top', 'left', 'tr'].map((zone) => ({ name: `the playtest at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'term:1', zone: 'fill' }, { type: 'desk/air', pane: 'roblox', zone }] })),
     ...['top', 'right'].map((zone) => ({ name: `claude 1 at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'gacha', zone: 'fill' }, { type: 'desk/air', pane: 'term:1', zone }] })),
-    // verify-desk-w3k-r1: moved by the player over a full-frame Overlock, the cam lay over the score, the health, the
+    // verify-desk-w3k-r1: moved by the player over a full-frame Deadwatch, the cam lay over the score, the health, the
     // cylinder or the gang. Window -1 is the facecam's.
-    ...[[0, 0], [0, 6], [4, 6], [2, 3]].map(([c, r]) => ({ name: `the facecam moved to ${c},${r} over Overlock filling the frame`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'overlock', zone: 'fill' }, { type: 'desk/place', window: -1, rect: { c, r, w: 2, h: 2 } }] })),
+    ...[[0, 0], [0, 6], [4, 6], [2, 3]].map(([c, r]) => ({ name: `the facecam moved to ${c},${r} over Deadwatch filling the frame`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'deadwatch', zone: 'fill' }, { type: 'desk/place', window: -1, rect: { c, r, w: 2, h: 2 } }] })),
   ]
   await page.evaluate(() => (window.streamer.getState().clock.day = 9))
   // A call-out in the facecam's bubble all along, its longest line (verify-desk-w3k-r1: in the cam shrunk beside Gacha
@@ -471,21 +472,21 @@ for (const [W, H] of SIZES) {
       { tabs: ['term:3'], rect: [6, 0, 3, 2] },
       { tabs: ['term:4'], rect: [9, 0, 3, 2] },
       { tabs: ['gacha'], rect: [0, 2, 3, 3] },
-      { tabs: ['overlock'], rect: [3, 2, 4, 3] },
+      { tabs: ['deadwatch'], rect: [3, 2, 4, 3] },
       { tabs: ['roblox'], rect: [7, 2, 4, 3] },
       { tabs: ['chat'], rect: [0, 5, 2, 3] },
       { tabs: ['inbox'], rect: [4, 4, 5, 4] },
       { tabs: ['facecam'], rect: [2, 5, 2, 2] },
     ]],
     'one stack of every pane': [[0, 0, 12, 8], [
-      { tabs: ['inbox', 'chat', 'gacha', 'overlock', 'roblox', 'term:1', 'term:2', 'term:3', 'term:4'], rect: [0, 0, 5, 4] },
+      { tabs: ['inbox', 'chat', 'gacha', 'deadwatch', 'roblox', 'term:1', 'term:2', 'term:3', 'term:4'], rect: [0, 0, 5, 4] },
       { tabs: ['facecam'], rect: [10, 0, 2, 2] },
     ]],
     'terminals stacked in a 3x2, chat at 2 columns': [[0, 0, 12, 8], [
       { tabs: ['term:1', 'term:2', 'term:3', 'term:4'], rect: [0, 0, 3, 2] },
       { tabs: ['chat', 'inbox'], rect: [3, 0, 5, 4] },
       { tabs: ['gacha'], rect: [0, 2, 3, 3] },
-      { tabs: ['overlock', 'roblox'], rect: [8, 0, 4, 3] },
+      { tabs: ['deadwatch', 'roblox'], rect: [8, 0, 4, 3] },
       { tabs: ['facecam'], rect: [10, 6, 2, 2] },
     ]],
     // look.md's day 9: a 7-column frame with three sources and the facecam, four terminals in view, narrow chat.
@@ -499,8 +500,8 @@ for (const [W, H] of SIZES) {
       { tabs: ['chat'], rect: [10, 0, 2, 8] },
       { tabs: ['facecam'], rect: [5, 0, 2, 2] },
     ]],
-    'expert: the inbox open over the terminals, Overlock and chat on air': [[0, 0, 6, 8], [
-      { tabs: ['overlock'], rect: [0, 0, 6, 5] },
+    'expert: the inbox open over the terminals, Deadwatch and chat on air': [[0, 0, 6, 8], [
+      { tabs: ['deadwatch'], rect: [0, 0, 6, 5] },
       { tabs: ['chat'], rect: [0, 5, 3, 3] },
       { tabs: ['gacha'], rect: [3, 5, 3, 3] },
       { tabs: ['term:1', 'term:2'], rect: [6, 0, 3, 4] },
@@ -599,8 +600,8 @@ for (const [W, H] of SIZES) {
       for (const [words, keys, fix] of [
         ['Gacha Gamblor idle while you type', ['Alt ↵'], 'code on stream'],
         ['Last Exit (beta) would hold chat better', ['Alt 8'], 'on stream'],
-        // Broke or near 0, the line names Overlock (WhyLine.tsx wayBack).
-        ['Chat is nearly gone', ['Alt 3'], 'Overlock is free'],
+        // Broke or near 0, the line names Deadwatch (WhyLine.tsx wayBack).
+        ['Chat is nearly gone', ['Alt 3'], 'Deadwatch is free'],
       ]) {
         const plain = cell.getBoundingClientRect().right
         cell.classList.add('why')
@@ -628,7 +629,7 @@ for (const [W, H] of SIZES) {
   // verify-desk-w3e-r1: a sponsor's deal and the guest meter wrapped into two rows, and the upper one lay over the
   // terminal's footer and Gacha Gamblor's Spin row, though the windows along that edge make room for one row only.
   const DEALS = [
-    { kind: 'onAir', mail: 991, def: 'hypergrip', pays: 4500, source: 'overlock', share: 0.5, seconds: 60, betLevel: 0, startBy: 9999, run: 0 },
+    { kind: 'onAir', mail: 991, def: 'hypergrip', pays: 4500, source: 'deadwatch', share: 0.5, seconds: 60, betLevel: 0, startBy: 9999, run: 0 },
     { kind: 'adRead', mail: 992, def: 'juicer-energy', pays: 6000, due: 9999, reading: false, progress: 0, interestOnRead: 0, mustLookHappy: false },
   ]
   // The four layouts, and frames of four and five columns with code filling them (play3: a deal's price cut to "$5…"),
@@ -758,9 +759,9 @@ for (const [W, H] of SIZES) {
     s.chat.asks = []
     s.chat.rainbow = null
   })
-  // play3: a click on an ask's reply gave chat the keys, and Overlock read idle until Alt 3. The click answers it and
+  // play3: a click on an ask's reply gave chat the keys, and Deadwatch read idle until Alt 3. The click answers it and
   // the game being played keeps them.
-  await setDesk([0, 0, 9, 8], [{ tabs: ['facecam'], rect: [7, 0, 2, 2] }, { tabs: ['overlock'], rect: [0, 0, 9, 8], focus: true }, { tabs: ['chat'], rect: [9, 0, 3, 8] }])
+  await setDesk([0, 0, 9, 8], [{ tabs: ['facecam'], rect: [7, 0, 2, 2] }, { tabs: ['deadwatch'], rect: [0, 0, 9, 8], focus: true }, { tabs: ['chat'], rect: [9, 0, 3, 8] }])
   await page.evaluate(() => {
     const s = window.streamer.getState()
     Object.assign(s.clock, { day: 9, sec: 60 })
@@ -779,9 +780,9 @@ for (const [W, H] of SIZES) {
         return { focus: s.desk.focus, open: s.chat.asks.some((a) => a.id === 99003) }
       })
       if (after.open) out.push('the click on a reply did not answer the ask')
-      if (after.focus !== 'overlock') out.push(`the click on a reply gave the keys to ${after.focus}, not Overlock being played`)
+      if (after.focus !== 'deadwatch') out.push(`the click on a reply gave the keys to ${after.focus}, not Deadwatch being played`)
     }
-    for (const p of out) problems.push({ at, state: 'a click on an ask\'s reply while Overlock is played', problem: p })
+    for (const p of out) problems.push({ at, state: 'a click on an ask\'s reply while Deadwatch is played', problem: p })
   }
   // play3: new mail at the top of the list moved the row under the arrows. It waits above the list instead, in the
   // header, while the inbox has the keys; at the inbox's narrowest width with the folders' column too.
@@ -860,7 +861,7 @@ for (const [W, H] of SIZES) {
   const DRAGS = [
     { name: 'claude 1 onto chat\'s title', from: ['term:1', 'middle'], to: ['chat', 'tabs'], marks: ['.sm-tab-target', '.sm-tab-target span'] },
     { name: 'Gacha Gamblor into the frame\'s top-left', from: ['gacha', 'left'], to: [76, 90], marks: ['.sm-landing', '[data-landing-say]'] },
-    { name: 'Overlock refused in the top-left', from: ['overlock', 'left'], to: [76, 90], marks: ['[data-landing-say]'], restore: 'overlock' },
+    { name: 'Deadwatch refused in the top-left', from: ['deadwatch', 'left'], to: [76, 90], marks: ['[data-landing-say]'], restore: 'deadwatch' },
     // Carried along the top row past chat's title, over the rest of its title bar: placed, never tabbed by accident.
     { name: 'claude 1 along the top row over chat\'s bar', from: ['term:1', 'middle'], to: ['chat', 'right'], marks: ['.sm-ghost'], absent: ['.sm-tab-target'] },
   ]

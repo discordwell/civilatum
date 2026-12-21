@@ -1,7 +1,7 @@
 // The way back after a dead stream, a broke till or a channel far down (user, 2026-12-19: "If you really run dead
 // streams and burn yourself into poverty you just lose audience each time and you do have to play deadwatch to build up
-// a critical audience again. but you can do that"). A dead stream costs the day's fans and nothing else, and Overlock
-// costs nothing to play, so the night and the bench say both, with Overlock's key, and how far the climb has come
+// a critical audience again. but you can do that"). A dead stream costs the day's fans and nothing else, and Deadwatch
+// costs nothing to play, so the night and the bench say both, with Deadwatch's key, and how far the climb has come
 // against the critical audience (money criticalFans()) while the channel is under it. Pure: the screens draw these.
 import { WAY_BACK_TEXT as W } from '../../content/screens'
 import { criticalFans, isBroke } from '../../sim/systems/money'
@@ -18,7 +18,7 @@ export interface WayBack {
   lead: string // what happened: the fans that left or came back, the money gone; empty when the climb says it all
   climb: string | null // "Fans: 12,000 of 31,973.": while the channel is under the critical audience
   climbWhy: string // what the critical audience is, for the climb's title
-  way: string // "The way back: Overlock is free."
+  way: string // "The way back: Deadwatch is free."
   key: string // Alt 3
   then: string // "puts it on stream."
 }
@@ -38,7 +38,7 @@ const way = (lead: string, fans: number, bench = false): WayBack => ({
   climb: climbOf(fans, bench),
   climbWhy: fill(W.climbWhy, { critical: fmtInt(criticalFans()) }),
   way: W.way,
-  key: keyCap('overlock'),
+  key: keyCap('deadwatch'),
   then: fill(W.key, { key: '' }).trim(),
 })
 
@@ -63,7 +63,7 @@ export function nightBack(s: GameState): WayBack | null {
 /**
  * A broke till's lead: the money is gone, and what waits for chat to pay. On a guest's day, only that the guest's token
  * credit pays for code once the invite is accepted (play3-holes: the bench said the money was gone while the guest's
- * credit paid $10,000 of the day's tokens, and code on stream did twice as well in fans as Overlock).
+ * credit paid $10,000 of the day's tokens, and code on stream did twice as well in fans as Deadwatch).
  */
 function brokeLead(s: GameState): string {
   const g = guestComing(s)
@@ -90,5 +90,5 @@ export function benchBack(s: GameState): WayBack | null {
   return leads.length || climbing(fans) ? way(leads.join(' '), fans, true) : null
 }
 
-/** The whole line as text: "… Fans: 12,000 of 31,973. The way back: Overlock is free. Alt 3 puts it on stream." */
+/** The whole line as text: "… Fans: 12,000 of 31,973. The way back: Deadwatch is free. Alt 3 puts it on stream." */
 export const wayBackLine = (w: WayBack): string => [w.lead, w.climb, w.way, w.key, w.then].filter(Boolean).join(' ')

@@ -418,8 +418,8 @@ describe('bugs', () => {
 describe('money', () => {
   // verify-project-w2-r1: the stall's line came twice, once as the error and once from the broke moment's script.
   // Regression (verify-money-w3g-r2 nit 8, by hand at go-live broke with jobs running, fix-money-w3g-r2): the hold
-  // line was all the screen said, and nothing on it pointed to Overlock, the free way back.
-  it('at $0 the terminal says it is broke once, and that Overlock is free', () => {
+  // line was all the screen said, and nothing on it pointed to Deadwatch, the free way back.
+  it('at $0 the terminal says it is broke once, and that Deadwatch is free', () => {
     const s = newGame(3)
     goLive(s)
     act(s, { type: 'agents/chip', term: 1, chip: 0 })
@@ -557,7 +557,7 @@ describe('money', () => {
   })
 
   // Regression (verify-money-w3g-r3, by hand from d4-broke-841): held jobs restarted at 2 s of burn and took each dollar
-  // as it came, so a broke player on Overlock earned $1,823 and ended the day with $59. (user, 2026-12-19) "you can
+  // as it came, so a broke player on Deadwatch earned $1,823 and ended the day with $59. (user, 2026-12-19) "you can
   // pretty much always recover your run"
   it('broke with jobs on hold, the money that comes in stays in hand until it carries them 30 s', () => {
     for (const seed of [1, 2, 3]) {

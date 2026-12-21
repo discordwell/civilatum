@@ -194,7 +194,7 @@ const eligible = (s: GameState, d: MailDef): boolean =>
   && (d.minTier ?? 0) <= s.audience.inputs.tier
   && (d.minFans ?? 0) <= s.audience.fans
   && (s.inbox.pulled[d.id] ?? 0) <= s.clock.day
-  && !(keepsOverlockOff(d) && overlockIsTheWayBack(s))
+  && !(keepsDeadwatchOff(d) && deadwatchIsTheWayBack(s))
   && !(namesSpend(d) && spentYesterday(s) < 1)
 
 /**
@@ -209,16 +209,16 @@ function spentYesterday(s: GameState): number {
   return y ? Math.round(y.spent.tokens + y.creditUsed) : 0
 }
 
-/** A deal that keeps Overlock off the stream. */
-const keepsOverlockOff = (d: MailDef): boolean =>
-  d.choices.some((c) => c.effects.some((e) => e.do === 'offAir' && e.source === 'overlock'))
+/** A deal that keeps Deadwatch off the stream. */
+const keepsDeadwatchOff = (d: MailDef): boolean =>
+  d.choices.some((c) => c.effects.some((e) => e.do === 'offAir' && e.source === 'deadwatch'))
 
 /**
- * Overlock, the free game, is the way back: the player is broke, a job waits for money, or the channel is far under
- * its peak. A sponsor who wants it off the stream does not write then (money-open-defects: Gridfall's "No Overlock on
- * stream" was on offer while the broke line told the player to put Overlock on stream).
+ * Deadwatch, the free game, is the way back: the player is broke, a job waits for money, or the channel is far under
+ * its peak. A sponsor who wants it off the stream does not write then (money-open-defects: Gridfall's "No Deadwatch on
+ * stream" was on offer while the broke line told the player to put Deadwatch on stream).
  */
-const overlockIsTheWayBack = (s: GameState): boolean =>
+const deadwatchIsTheWayBack = (s: GameState): boolean =>
   isBroke(s) || stalledForMoney(s) || s.audience.fans < s.inbox.peakFans * INBOX.farDown
 
 /**

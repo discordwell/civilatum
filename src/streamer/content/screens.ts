@@ -132,13 +132,13 @@ export const LAYOUT_TEXT = {
 
 /**
  * Under "Go live with" when the layout puts Gacha Gamblor on stream and the money cannot run it (play-w3f: a broke
- * player's Gacha layout went live idle, and nothing said money was why or that Overlock is free).
+ * player's Gacha layout went live idle, and nothing said money was why or that Deadwatch is free).
  */
 export const IDLE_GACHA_TEXT = {
   ball: 'Gacha Gamblor needs {bet} a ball and you have {have}: on stream it would sit idle.',
   auto: 'Auto-Spin stops under {need} and you have {have}: Gacha Gamblor sits idle unless you drop the balls by hand.',
   // The key as this machine's cap reads it (ui/KeyCap: ⌥3 on a Mac): "Alt+3" was wrong on a Mac.
-  overlock: 'Overlock is free: {key} puts it on stream.',
+  deadwatch: 'Deadwatch is free: {key} puts it on stream.',
 } as const
 
 // ---------- the run's goal (ui/bench/Panels.tsx RunGoal): day 1's bench, before the first Go live ----------
@@ -307,8 +307,8 @@ export const WHY_TEXT = {
   typingQuiet: 'Nobody talks while you type',
   idle: '{game} sits idle',
   idleAway: '{game} sits idle on stream',
-  // Overlock played but read as autopilot (overlock/report statusOf): chat says "wake up" (verify-screens-w3i-r4: shots
-  // swept with no aim read "Overlock sits idle move and shoot").
+  // Deadwatch played but read as autopilot (deadwatch/report statusOf): chat says "wake up" (verify-screens-w3i-r4:
+  // shots swept with no aim read "Deadwatch sits idle move and shoot").
   autopilot: '{game} looks like autopilot',
   broke: 'No money for a ball',
   empty: 'Nothing on stream',
@@ -316,11 +316,11 @@ export const WHY_TEXT = {
   bored: 'Your face reads bored',
   better: '{best} would hold chat better',
   asks: 'Questions go unanswered',
-  // The money gone or interest near 0: the line names Overlock, free (user, 2026-12-19: "you do have to play deadwatch
+  // The money gone or interest near 0: the line names Deadwatch, free (user, 2026-12-19: "you do have to play deadwatch
   // to build up a critical audience again").
   noMoney: 'The money is gone',
   nearZero: 'Chat is nearly gone',
-  codeWaits: 'Code waits for money', // hands on Overlock, the code on hold for money above the broke line
+  codeWaits: 'Code waits for money', // hands on Deadwatch, the code on hold for money above the broke line
   floor: 'floor {floor}', // where the rate reads while day 1's floor holds interest
   fix: {
     code: 'code on stream',
@@ -330,7 +330,7 @@ export const WHY_TEXT = {
     aim: 'aim at them', // autopilot: shots mostly nowhere near anyone
     moveAim: 'move your aim', // autopilot: the crosshair barely moved while the gang was up
     fire: 'shoot at them', // autopilot: not one shot while the gang was up
-    free: 'Overlock is free',
+    free: 'Deadwatch is free',
     play: 'play it',
     gacha: 'Gacha Gamblor on',
     callout: 'talks',
@@ -544,13 +544,13 @@ export const BENCH_NOTE_TEXT = {
  * The way back after a dead stream, on its night and on a broke or far-down channel's bench (user, 2026-12-19: "If you
  * really run dead streams and burn yourself into poverty you just lose audience each time and you do have to play
  * deadwatch to build up a critical audience again. but you can do that"). A dead stream costs fans and nothing else,
- * and Overlock costs nothing to play. No count of dead streams: none of them ends anything.
+ * and Deadwatch costs nothing to play. No count of dead streams: none of them ends anything.
  */
 export const WAY_BACK_TEXT = {
   fans: '{fans} fans left today.', // the night: the day's fans, open less close
   // Shorter by four words since the climb's distance joined the night (its 45-word budget, screens.render.test).
   kept: 'Your money and the build stay.',
-  way: 'The way back: Overlock is free.',
+  way: 'The way back: Deadwatch is free.',
   key: '{key} puts it on stream.',
   dead: '{fans} fans left with chat yesterday, and nothing else.', // the bench after a dead stream
   deadNone: 'Chat left yesterday. It cost nothing else.',
@@ -600,7 +600,7 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   betterDay: 'Up on yesterday: {peak} at the peak.',
   ended: 'You ended it early. Chat assumes you rage quit. Chat is right.',
   // verify-day1 nit (build-screens-w3i): a broke day that lost fans read "A normal day".
-  brokeDown: 'No money, no tokens. Fans drifted off. Overlock is still free.',
+  brokeDown: 'No money, no tokens. Fans drifted off. Deadwatch is still free.',
   quiet: 'A normal day. Chat came, chat stayed, the guys cooked.',
   quietIdle: 'A quiet day. Chat came, chat stayed. No agent ran.', // play3: "the guys cooked" on a day none ran
 }
@@ -617,7 +617,7 @@ export const CLIP_NAMES: Record<string, string> = {
   broke: 'Broke',
   multikill: 'Multikill',
   headshot: 'Headshot',
-  death: 'Died in Overlock',
+  death: 'Died in Deadwatch',
   donation: 'Big tip',
   rainbow: 'Shout-out',
   shoutout: 'Shout-out',

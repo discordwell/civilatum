@@ -8,7 +8,7 @@ address, built by its own command: Civilatum at `discordwell.com/civilatum/` (`p
   being hacked. On the home laptop a fleet of Claude agents is building your hex strategy game. Ship Civilatum 1.0 in
   as few in-game days as you can without getting fired. Your score is the number of days.
 - **Streamer Mode.** You are the streamer xQc, live. You vibe code a Roblox game called VIBESLOP with Claude agents
-  while you keep chat entertained: you talk, spin Gacha Gamblor, shoot in Overlock, answer chat and your inbox, and
+  while you keep chat entertained: you talk, spin Gacha Gamblor, shoot in Deadwatch, answer chat and your inbox, and
   arrange one crowded screen so that what is on stream is worth watching. Your microphone and camera can be part of how
   you play, and every sense also has keys. Publish VIBESLOP in as few stream days as you can. Streamer Mode is on the
   branch `streamer/main`.
@@ -139,7 +139,7 @@ somewhere else. Civilatum's image, `public/civilatum/og.png`, is its title scree
 | `writing/` | The writers' sources that `scripts/build-*.mjs` turn into `content/cards.ts`, `chatter.ts` and `work.ts`. |
 | `src/ui/` | Civilatum's React. `store.ts` is the only bridge to the sim. `shell/` is the stage, HUD and keys; `work/`, `home/`, `hallway/` and `screens/` are the views. `kit/`, `typing/model.ts` and parts of `audio/` are shared with Streamer Mode. |
 | `src/bot/` | Civilatum's headless player, used for balance and soak tests. |
-| `src/streamer/` | Streamer Mode: `sim/` (its simulation and bot), `ui/`, `builds/`, `gacha/`, `overlock/`, `senses/` and `content/`. |
+| `src/streamer/` | Streamer Mode: `sim/` (its simulation and bot), `ui/`, `builds/`, `gacha/`, `deadwatch/`, `senses/` and `content/`. |
 | `scripts/` | Content builders, balance traces, the browser checks, the smoke test of a build and Streamer Mode's preview image. |
 
 ## License

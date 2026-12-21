@@ -126,9 +126,9 @@ describe("the owner's intent", () => {
 
   // (user, 2026-12-14) "if you're playing and you're engaging and you're responding, you still have to talk and
   // respond to people in the chat". Regression (w3e-open keysplay and economy, tidysim-w3f): no bot made the T call-out,
-  // the keys player's mouth while a playtest or Overlock has the keys; the keys bots mashed the Say box there, which a
+  // the keys player's mouth while a playtest or Deadwatch has the keys; the keys bots mashed the Say box there, which a
   // player cannot reach, and drove their playtests off stream behind Gacha Gamblor.
-  it('a keys player shows its playtests and calls out with T while it drives them and while it plays Overlock', () => {
+  it('a keys player shows its playtests and calls out with T while it drives them and while it plays Deadwatch', () => {
     const s = fixtureState('bench', 4) // Flip Lot, its first look not yet played
     const said: { game: string; on: boolean }[] = []
     let saidInPlaytest = 0
@@ -145,15 +145,15 @@ describe("the owner's intent", () => {
     expect(inPlaytests.every((x) => x.on)).toBe(true) // the playtest is what the stream shows
     expect(saidInPlaytest).toBe(0)
 
-    // Broke, it plays Overlock (it is free) and calls out there.
+    // Broke, it plays Deadwatch (it is free) and calls out there.
     const broke = fixtureState('bench', 4)
-    const inOverlock: string[] = []
+    const inDeadwatch: string[] = []
     playDay(broke, makeBot({ ...PROFILES.keys, code: undefined }, 4), (x) => {
       x.money.balance = 0
-      for (const ev of x.outbox) if (ev.type === 'stream/calledOut') inOverlock.push(ev.game)
+      for (const ev of x.outbox) if (ev.type === 'stream/calledOut') inDeadwatch.push(ev.game)
       x.outbox.length = 0
     })
-    expect(inOverlock.filter((g) => g === 'overlock').length).toBeGreaterThan(20)
+    expect(inDeadwatch.filter((g) => g === 'deadwatch').length).toBeGreaterThan(20)
   }, 60_000)
 
   // Regression (play-w3f): a keys player's first playtest of CAR GAME (1) on stream took interest from 70 to 26, since
@@ -194,8 +194,8 @@ describe("the owner's intent", () => {
   // and you're responding, you still have to talk and respond to people in the chat." Regression (play-w3f): from a
   // broke day-6 state ($899, Claude Auto-Spin owned), the keys bot left an idle Gacha Gamblor on stream, its streams
   // died three days running, which then ended the run. Under Auto-Spin's floor Claude does not spin, and the bot left the
-  // machine to Claude while it typed. It clicks the machine itself then, and plays Overlock once it cannot pay a ball.
-  it('a bot that owns Auto-Spin spins by hand while it types if Claude cannot, and plays Overlock once broke', () => {
+  // machine to Claude while it typed. It clicks the machine itself then, and plays Deadwatch once it cannot pay a ball.
+  it('a bot that owns Auto-Spin spins by hand while it types if Claude cannot, and plays Deadwatch once broke', () => {
     const s = fixtureState('bench', 4)
     s.mods.owned.push('autoSpin')
     dispatch(s, { type: 'desk/show', pane: 'gacha' })
@@ -212,7 +212,7 @@ describe("the owner's intent", () => {
     expect(spinsWhileTyping(GACHA.autoFloor + 5_000)).toBe(false) // Claude spins it
     s.money.balance = GACHA.bets[0]! - 1 // not one ball
     bot.nextLook = 0
-    expect(botActions(s, bot)).toContainEqual({ type: 'desk/show', pane: 'overlock' })
+    expect(botActions(s, bot)).toContainEqual({ type: 'desk/show', pane: 'deadwatch' })
   })
 
   // (user, 2026-12-14) "Gacha Gamblor costs money." "Every time you can click a lot to be entertaining but it's more
@@ -386,15 +386,15 @@ describe("the owner's intent", () => {
   // train), and one lucky raid outweighs three days of the expert's edge in fans. Regression (build-rules-w3i): on seed
   // 5 the keys player's shout-outs brought 6,288 fans on day 3 to the expert's 2,616 and it closed day 3 with 63,015 fans
   // to 61,196, after a change that only moved the dice; before that change seeds 10 and 14 did the same.
-  // The expert here plays Overlock as it did until build-aim-w3k, with the skilled aimbot (overlock/bot.ts: 52 kills a
-  // minute, every gang member's place read from the state), an upper bound: its lead on every seed rested on it. With
+  // The expert here plays Deadwatch as it did until build-aim-w3k, with the skilled aimbot (deadwatch/bot.ts: 52 kills
+  // a minute, every gang member's place read from the state), an upper bound: its lead on every seed rested on it. With
   // a person's best hand (the pro's, PROFILES.expert now) it leads on the pool's mean of interest (227.3 to 224.0) and
   // ties on fans (58,526 to 58,151), but trails on seed 1, 222.2 to 225.8: it goes quiet while it types a prompt, and
   // talking through it (the best's twoTracks) it leads on every seed by 9 to 23 (build-aim-w3k engage.ts).
   it('more engagement grows a bigger channel: the expert (with the aimbot, an upper bound) outgrows the keys-only talker', () => {
     const fans = { keys: 0, expert: 0 }
     const pooled = { keys: 0, hands: 0 }
-    const aimbot: BotProfile = { ...PROFILES.expert, overlock: 'skilled' }
+    const aimbot: BotProfile = { ...PROFILES.expert, deadwatch: 'skilled' }
     for (const seed of SEEDS) {
       const keys = createGame(seed)
       const expert = createGame(seed)

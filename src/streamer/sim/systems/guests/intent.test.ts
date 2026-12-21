@@ -32,14 +32,14 @@ function chased(seed: number): GameState {
 
 /**
  * The most any other source could be worth now, played as well as the game allows: Gacha Gamblor at the top bet and
- * the chute's top speed, Overlock played perfectly, the build in a playtest, chat and the inbox.
+ * the chute's top speed, Deadwatch played perfectly, the build in a playtest, chat and the inbox.
  */
 function bestOther(s: GameState): number {
   const i = s.audience.inputs
   const as = (inputs: Partial<typeof i>): GameState => ({ ...s, audience: { ...s.audience, inputs: { ...i, ...inputs } } })
   return Math.max(
     sourceValue(as({ gacha: { rate: 1 / GAP_SEC, bet: GACHA.bets.length - 1, auto: false } }), 'gacha'),
-    sourceValue(as({ overlock: { perf: 1, autopilot: false, idle: false, away: false } }), 'overlock'),
+    sourceValue(as({ deadwatch: { perf: 1, autopilot: false, idle: false, away: false } }), 'deadwatch'),
     sourceValue(as({ playtesting: true, progress: 1 }), 'roblox'),
     sourceValue(s, 'chat'),
     sourceValue(s, 'inbox'),

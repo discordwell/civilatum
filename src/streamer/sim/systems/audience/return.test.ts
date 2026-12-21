@@ -1,28 +1,28 @@
 // The seconds after the hands come back from a trip that paused the game. Regression (verify-busy-w3l-r3, busy's open
 // defect): the pause ended on the first tick the keys were back, while what tells chat the hands play still held the
-// trip: Overlock's last report said "unfocused" for up to a second, then its 8 s window read the trip's seconds as
+// trip: Deadwatch's last report said "unfocused" for up to a second, then its 8 s window read the trip's seconds as
 // autopilot for 3 to 4 s; Gacha Gamblor's 4 s drop rate took seconds to rebuild. A stream at 45 to 58 typed over for
-// 12 s fell to 19.5-29.3 within 7 s of coming back to the practised hand's Overlock (6 of 7 seeds), and to 24.3 on
+// 12 s fell to 19.5-29.3 within 7 s of coming back to the practised hand's Deadwatch (6 of 7 seeds), and to 24.3 on
 // Gacha Gamblor: coming back to the game was worth less than staying away.
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, step } from '../../core'
 import { TICK_SEC } from '../../types'
 import type { GameState } from '../../types'
-import { DT, step as stepMatch } from '../../../overlock/engine'
-import { makeReport, statusOf } from '../../../overlock/report'
-import { overlockHands, playOverlock } from '../overlock/play'
-import type { OverlockHands } from '../overlock/play'
-import type { HandKind } from '../overlock/hand'
+import { DT, step as stepMatch } from '../../../deadwatch/engine'
+import { makeReport, statusOf } from '../../../deadwatch/report'
+import { deadwatchHands, playDeadwatch } from '../deadwatch/play'
+import type { DeadwatchHands } from '../deadwatch/play'
+import type { HandKind } from '../deadwatch/hand'
 import { AUDIENCE, pausedGame, sourceValue } from '.'
 import { WHY_TEXT } from '../../../content/screens'
 import { stepWhy } from '../../../ui/live/WhyLine'
 import { interestWhy } from './why'
 
-type Game = 'gacha' | 'overlock'
+type Game = 'gacha' | 'deadwatch'
 /**
  * keys: no microphone; T every 3 s and = or - on each moment while on the game. talker: a microphone (talking while on
  * the game, quiet while typing), the camera (a big grin, a big frustrated face 1.2 s in every 12) and each ask answered
- * a second after it opens: what holds the ordinary hand's Overlock at 45 and more (no keys player's does: 25 to 47).
+ * a second after it opens: what holds the ordinary hand's Deadwatch at 45 and more (no keys player's does: 25 to 47).
  */
 type Player = 'keys' | 'talker'
 /** Where the hands go after 60 s of play on day 2: a 12 s prompt typed (prompt), or nowhere (none, the baseline). */
@@ -36,9 +36,9 @@ interface Timing {
   at: number
   firstKey: number
 }
-/** The trip on Overlock's report beat, the first letter typed on the tick the keys land. */
+/** The trip on Deadwatch's report beat, the first letter typed on the tick the keys land. */
 const ON_BEAT: Timing = { at: 60, firstKey: 0 }
-/** A person's prompt: the keys land between two Overlock reports, and the first letter comes a moment later. */
+/** A person's prompt: the keys land between two Deadwatch reports, and the first letter comes a moment later. */
 const A_PERSON: Timing = { at: 60.5, firstKey: 0.4 }
 
 /** Day 1 as in pause.test: Gacha Gamblor spun a ball a second and called out; kept per seed, a copy for each run. */
@@ -101,7 +101,7 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trip: Tri
   dispatch(s, { type: 'clock/goLive' })
   if (player === 'talker') dispatch(s, { type: 'stream/senses', mic: 'level', camera: true })
   dispatch(s, { type: 'desk/show', pane: game })
-  const ol: OverlockHands = overlockHands(hand, seed)
+  const ol: DeadwatchHands = deadwatchHands(hand, seed)
   const term = s.agents.terminals[0]!
   const seen = new Set<number>()
   const out: Run = { open: 0, low: 100, away: 0, back: [], held: 0, shown: [] }
@@ -134,7 +134,7 @@ function run(seed: number, game: Game, hand: HandKind, player: Player, trip: Tri
       const beat = (now - 60) % 12
       dispatch(s, { type: 'stream/face', expr: beat >= 0 && beat < 1.2 ? 'frustrated' : 'happy', strength: 1 })
     }
-    if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC, away ? 'away' : 'play')) dispatch(s, a)
+    if (game === 'deadwatch') for (const a of playDeadwatch(ol, TICK_SEC, away ? 'away' : 'play')) dispatch(s, a)
     step(s, TICK_SEC)
     line = stepWhy(line, s)
     if (back !== null) {
@@ -161,8 +161,8 @@ function standing(n: number, game: Game, hand: HandKind, player: Player, timing 
  * return's regression is "playing it again is never worth less than it was paused" below.
  */
 const CASES: { name: string; game: Game; hand: HandKind; player: Player }[] = [
-  { name: "Overlock, the practised hand, a keys player", game: 'overlock', hand: 'practised', player: 'keys' },
-  { name: 'Overlock, the ordinary hand, a player who talks', game: 'overlock', hand: 'ordinary', player: 'talker' },
+  { name: "Deadwatch, the practised hand, a keys player", game: 'deadwatch', hand: 'practised', player: 'keys' },
+  { name: 'Deadwatch, the ordinary hand, a player who talks', game: 'deadwatch', hand: 'ordinary', player: 'talker' },
   { name: 'Gacha Gamblor, a keys player', game: 'gacha', hand: 'practised', player: 'keys' },
 ]
 
@@ -174,7 +174,7 @@ describe('the hands come back from a trip that paused the game', () => {
   })
 
   // Regression (verify-dip-w3o-r2): the way back ended on every tick the keys were off the game before the trip showed,
-  // so a prompt whose first letter came a moment after the keys landed, or whose keys left between two Overlock reports,
+  // so a prompt whose first letter came a moment after the keys landed, or whose keys left between two Deadwatch reports,
   // armed no hold at all: on the page 0 of 10 returns held, and in the sim 31 of 55 practised keys streams at 45 or more
   // went under 30 in the 20 s back (held 0 s on 96 of 96 seeds), where a letter on the focus tick held 8 s.
   it.each(CASES)("$name: a person's prompt, the first letter a moment after the keys land, gets the same return", (c) => {
@@ -190,11 +190,11 @@ describe('the hands come back from a trip that paused the game', () => {
   })
 
   // The cause: coming back to the game and playing it was worth less than staying away (Gacha Gamblor 0.89 paused, then
-  // 0.44, 0.40, 0.60, 0.74 while the drop rate rebuilt; Overlock 0.65 paused, then 0 and -0.30 for 4 s).
+  // 0.44, 0.40, 0.60, 0.74 while the drop rate rebuilt; Deadwatch 0.65 paused, then 0 and -0.30 for 4 s).
   it.each(CASES.filter((c) => c.player === 'keys'))('$name: playing it again is never worth less than it was paused', (c) => {
     for (const seed of standing(8, c.game, c.hand, c.player)) {
       const r = run(seed, c.game, c.hand, c.player, 'prompt')
-      // Over the 8 s Overlock's window and Gacha Gamblor's rate take to forget the trip, from the first tick back: one
+      // Over the 8 s Deadwatch's window and Gacha Gamblor's rate take to forget the trip, from the first tick back: one
       // ball is a return to the machine until a second can follow (AUDIENCE.resumeGraceSec).
       const back = r.back.slice(0, Math.round(8 / TICK_SEC))
       expect(back.length, `seed ${seed}`).toBeGreaterThan(60)
@@ -209,10 +209,10 @@ describe('the hands come back from a trip that paused the game', () => {
       const s = afterDay1(seed)
       dispatch(s, { type: 'clock/nextDay' })
       dispatch(s, { type: 'clock/goLive' })
-      dispatch(s, { type: 'desk/show', pane: 'overlock' })
-      const ol = overlockHands('practised', seed)
+      dispatch(s, { type: 'desk/show', pane: 'deadwatch' })
+      const ol = deadwatchHands('practised', seed)
       while (s.clock.sec < 60) {
-        for (const a of playOverlock(ol, TICK_SEC)) dispatch(s, a)
+        for (const a of playDeadwatch(ol, TICK_SEC)) dispatch(s, a)
         step(s, TICK_SEC)
       }
       dispatch(s, { type: 'desk/focus', pane: 'term:1' })
@@ -220,10 +220,10 @@ describe('the hands come back from a trip that paused the game', () => {
       while (s.clock.sec < 72) {
         const q = term.prompt
         dispatch(s, q.at >= q.text.length ? { type: 'agents/send', term: term.id } : { type: 'agents/mash', term: term.id, keys: 1 })
-        for (const a of playOverlock(ol, TICK_SEC, 'away')) dispatch(s, a)
+        for (const a of playDeadwatch(ol, TICK_SEC, 'away')) dispatch(s, a)
         step(s, TICK_SEC)
       }
-      dispatch(s, { type: 'desk/show', pane: 'overlock' })
+      dispatch(s, { type: 'desk/show', pane: 'deadwatch' })
       dispatch(s, { type: 'stream/callout' })
       expect(s.senses.say.airUntil, `seed ${seed}`).toBeGreaterThan(s.clock.sec)
     }
@@ -234,7 +234,7 @@ describe('the hands come back from a trip that paused the game', () => {
   it('says only what is true of the game and the face, every tick of the trip and of the return', () => {
     const fill = (t: string, g: string): string => t.replace('{game}', g)
     for (const c of CASES) {
-      const name = c.game === 'gacha' ? 'Gacha Gamblor' : 'Overlock'
+      const name = c.game === 'gacha' ? 'Gacha Gamblor' : 'Deadwatch'
       const idle = [WHY_TEXT.idle, WHY_TEXT.idleAway, WHY_TEXT.autopilot, WHY_TEXT.typing].map((t) => fill(t, name))
       for (const seed of [1, 2, 3]) {
         const r = run(seed, c.game, c.hand, c.player, 'prompt')
@@ -242,7 +242,7 @@ describe('the hands come back from a trip that paused the game', () => {
           const at = `${c.name}, seed ${seed}, ${(i * TICK_SEC).toFixed(1)} s from the trip`
           if (x.words && idle.includes(x.words)) {
             expect(x.paused, at).toBe(false)
-            expect(x.worth, at).toBeLessThanOrEqual(AUDIENCE.overlockAway)
+            expect(x.worth, at).toBeLessThanOrEqual(AUDIENCE.deadwatchAway)
           }
           if (x.words === WHY_TEXT.bored) expect(x.expr, at).toBe('bored')
         })
@@ -251,15 +251,15 @@ describe('the hands come back from a trip that paused the game', () => {
   })
 })
 
-/** What the hands do on Overlock for a tick: play it, sit still on it, wave the mouse and fire nothing, or be away. */
+/** What the hands do on Deadwatch for a tick: play it, sit still on it, wave the mouse and fire nothing, or be away. */
 type OnMatch = 'play' | 'still' | 'touch' | 'away'
 
 /**
- * One tick of the match with the hands `at` it, stepped and reported as OverlockView does (playOverlock, for a person's
- * hands, who click the round card themselves); `legacy` sends each report as cf53a015's report.ts judged it, on the
- * whole window, before the seconds the keys were away were left out of the judging.
+ * One tick of the match with the hands `at` it, stepped and reported as DeadwatchView does (playDeadwatch, for a
+ * person's hands, who click the round card themselves); `legacy` sends each report as cf53a015's report.ts judged it,
+ * on the whole window, before the seconds the keys were away were left out of the judging.
  */
-function onMatch(s: GameState, ol: OverlockHands, at: OnMatch, legacy: boolean): void {
+function onMatch(s: GameState, ol: DeadwatchHands, at: OnMatch, legacy: boolean): void {
   for (ol.acc += TICK_SEC; ol.acc >= DT - 1e-9; ol.acc -= DT) {
     const m = ol.match
     const rest = { fire: false, cover: false, reload: false }
@@ -269,14 +269,14 @@ function onMatch(s: GameState, ol: OverlockHands, at: OnMatch, legacy: boolean):
     const r = makeReport(m, ol.prev, at !== 'away')
     ol.prev = r
     ol.nextReportAt += 1
-    dispatch(s, { type: 'overlock/report', report: legacy ? { ...r, status: statusOf(m, r.window, r.focused) } : r })
+    dispatch(s, { type: 'deadwatch/report', report: legacy ? { ...r, status: statusOf(m, r.window, r.focused) } : r })
   }
 }
 
 /**
  * How the hands are on the game between trips when they do not really play it: nothing pressed (still); a touch
- * (Gacha Gamblor: one ball as the stretch starts; Overlock: the mouse waved, nothing fired); or Gacha Gamblor spun at
- * half the rate, a ball every 2 s (slow; on Overlock a touch).
+ * (Gacha Gamblor: one ball as the stretch starts; Deadwatch: the mouse waved, nothing fired); or Gacha Gamblor spun at
+ * half the rate, a ball every 2 s (slow; on Deadwatch a touch).
  */
 type Idle = 'still' | 'touch' | 'slow'
 
@@ -307,7 +307,7 @@ function cheat(seed: number, game: Game, cycle: Stretch[], legacy: boolean): Che
     dispatch(s, { type: 'clock/nextDay' })
     dispatch(s, { type: 'clock/goLive' })
     dispatch(s, { type: 'desk/show', pane: game })
-    const ol = overlockHands('practised', seed)
+    const ol = deadwatchHands('practised', seed)
     const term = s.agents.terminals[0]!
     const seen = new Set<number>()
     const period = cycle.reduce((x, c) => x + c.sec, 0)
@@ -342,7 +342,7 @@ function cheat(seed: number, game: Game, cycle: Stretch[], legacy: boolean): Che
         const ball = what === 'touch' ? first : what === 'slow' && (last === null || s.clock.sec - last >= 2 - 1e-9)
         if (ball) dispatch(s, { type: 'gacha/spin', count: 1 })
       }
-      if (game === 'overlock') onMatch(s, ol, away ? 'away' : what === 'slow' ? 'touch' : what, legacy)
+      if (game === 'deadwatch') onMatch(s, ol, away ? 'away' : what === 'slow' ? 'touch' : what, legacy)
       step(s, TICK_SEC)
       if (t < 0) continue
       sum += s.audience.interest
@@ -360,16 +360,16 @@ describe('the return is no way to cheat', () => {
   // does not play it is idle once the grace is over, as he always was.
   it('loses the paused worth for a game the hands come back to and do not play, and reads idle after the grace', () => {
     for (const seed of [1, 2, 3]) {
-      for (const game of ['gacha', 'overlock'] as const) {
+      for (const game of ['gacha', 'deadwatch'] as const) {
         const s = afterDay1(seed)
         dispatch(s, { type: 'clock/nextDay' })
         dispatch(s, { type: 'clock/goLive' })
         dispatch(s, { type: 'desk/show', pane: game })
-        const ol = overlockHands('practised', seed)
+        const ol = deadwatchHands('practised', seed)
         const seen = new Set<number>()
         while (s.clock.sec < 60) {
           play(s, game, 'keys', seen)
-          if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC)) dispatch(s, a)
+          if (game === 'deadwatch') for (const a of playDeadwatch(ol, TICK_SEC)) dispatch(s, a)
           step(s, TICK_SEC)
         }
         dispatch(s, { type: 'desk/focus', pane: 'term:1' })
@@ -377,7 +377,7 @@ describe('the return is no way to cheat', () => {
         while (s.clock.sec < 72) {
           const q = term.prompt
           dispatch(s, q.at >= q.text.length ? { type: 'agents/send', term: term.id } : { type: 'agents/mash', term: term.id, keys: 1 })
-          if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC, 'away')) dispatch(s, a)
+          if (game === 'deadwatch') for (const a of playDeadwatch(ol, TICK_SEC, 'away')) dispatch(s, a)
           step(s, TICK_SEC)
         }
         expect(pausedGame(s, game), `seed ${seed} ${game}: paused on the trip`).toBe(true)
@@ -386,16 +386,16 @@ describe('the return is no way to cheat', () => {
         const paused: boolean[] = []
         const kinds: string[] = []
         while (s.clock.sec < back + 10) {
-          if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC, 'still')) dispatch(s, a)
+          if (game === 'deadwatch') for (const a of playDeadwatch(ol, TICK_SEC, 'still')) dispatch(s, a)
           step(s, TICK_SEC)
           paused.push(pausedGame(s, game))
           kinds.push(interestWhy(s)?.kind ?? '-')
         }
-        // Overlock holds through its grace (its report a second, a hand finding the match); the machine not at all.
-        const grace = game === 'overlock' ? AUDIENCE.resumeGraceSec : 0
+        // Deadwatch holds through its grace (its report a second, a hand finding the match); the machine not at all.
+        const grace = game === 'deadwatch' ? AUDIENCE.resumeGraceSec : 0
         const after = paused.slice(Math.round((grace + 0.2) / TICK_SEC))
         expect(after.some((p) => p), `seed ${seed} ${game}`).toBe(false)
-        expect(sourceValue(s, game), `seed ${seed} ${game}`).toBe(game === 'gacha' ? AUDIENCE.gachaIdle : AUDIENCE.overlockIdle)
+        expect(sourceValue(s, game), `seed ${seed} ${game}`).toBe(game === 'gacha' ? AUDIENCE.gachaIdle : AUDIENCE.deadwatchIdle)
         expect(kinds.slice(-Math.round(3 / TICK_SEC)), `seed ${seed} ${game}`).toContain('idle')
       }
     }
@@ -405,7 +405,7 @@ describe('the return is no way to cheat', () => {
   // the code before the return's hold (cf53a015: cheat's legacy), within 2 points of interest on the mean of 8 seeds;
   // nor does busy's verifier's tap (18 s typed in every 20, back for one ball). Regression (verify-dip-w3o-r1): every
   // trip re-armed the hold, so flicking to chat every few seconds kept a game the hands did not play at the worth of
-  // the play they had stopped: a still Overlock with 2 s of chat in every 5 never died, where every stream died before
+  // the play they had stopped: a still Deadwatch with 2 s of chat in every 5 never died, where every stream died before
   // (4.85 -> 9.24); a Gacha Gamblor spun at half the rate gained 2.85 by the flick, where it gained nothing. And a
   // stream of hands that press nothing, which chat left before the hold, chat leaves still. (A hand that waves the
   // mouse on the round's results card reads active play, before and now: such a stream hovers at interest 0 to 3, and
@@ -417,12 +417,12 @@ describe('the return is no way to cheat', () => {
       { what: how, sec: on },
     ]
     const patterns: { game: Game; cycle: Stretch[] }[] = [
-      ...(['gacha', 'overlock'] as const).flatMap((game) => (['still', 'touch'] as const).map((how) => ({ game, cycle: off('chat', 1, how, 18) }))),
+      ...(['gacha', 'deadwatch'] as const).flatMap((game) => (['still', 'touch'] as const).map((how) => ({ game, cycle: off('chat', 1, how, 18) }))),
       { game: 'gacha', cycle: off('term', 18, 'touch', 2) },
-      { game: 'overlock', cycle: off('chat', 2, 'still', 3) },
-      { game: 'overlock', cycle: off('chat', 2, 'still', 9) },
-      { game: 'overlock', cycle: off('chat', 1, 'touch', 2) },
-      { game: 'overlock', cycle: off('chat', 2, 'touch', 9) },
+      { game: 'deadwatch', cycle: off('chat', 2, 'still', 3) },
+      { game: 'deadwatch', cycle: off('chat', 2, 'still', 9) },
+      { game: 'deadwatch', cycle: off('chat', 1, 'touch', 2) },
+      { game: 'deadwatch', cycle: off('chat', 2, 'touch', 9) },
       { game: 'gacha', cycle: off('chat', 1, 'slow', 3) },
       { game: 'gacha', cycle: off('chat', 1, 'slow', 9) },
     ]
@@ -447,8 +447,8 @@ describe('the return is no way to cheat', () => {
       { game: 'gacha', cycle: [{ what: 'play', sec: 8 }, { what: 'chat', sec: 1 }, { what: 'slow', sec: 8 }] },
       { game: 'gacha', cycle: [{ what: 'play', sec: 8 }, { what: 'chat', sec: 0.5 }, { what: 'slow', sec: 8 }] },
       { game: 'gacha', cycle: [{ what: 'play', sec: 8 }, { what: 'chat', sec: 1 }, { what: 'touch', sec: 8 }] },
-      { game: 'overlock', cycle: [{ what: 'play', sec: 9 }, { what: 'chat', sec: 1 }, { what: 'touch', sec: 9 }] },
-      { game: 'overlock', cycle: [{ what: 'play', sec: 8 }, { what: 'chat', sec: 1 }, { what: 'still', sec: 10 }] },
+      { game: 'deadwatch', cycle: [{ what: 'play', sec: 9 }, { what: 'chat', sec: 1 }, { what: 'touch', sec: 9 }] },
+      { game: 'deadwatch', cycle: [{ what: 'play', sec: 8 }, { what: 'chat', sec: 1 }, { what: 'still', sec: 10 }] },
     ]
     for (const p of patterns) {
       const at = `${p.game}: ${p.cycle.map((c) => `${c.what} ${c.sec} s`).join(', ')}`
@@ -456,7 +456,7 @@ describe('the return is no way to cheat', () => {
       const was = seeds.map((seed) => cheat(seed, p.game, p.cycle, true))
       const mean = (runs: { mean: number }[]): number => runs.reduce((x, r) => x + r.mean, 0) / runs.length
       expect(mean(now), at).toBeLessThanOrEqual(mean(was) + 1)
-      // Overlock's measure sees the keys back at its next report, up to a second after they are.
+      // Deadwatch's measure sees the keys back at its next report, up to a second after they are.
       const returns = Math.ceil(120 / p.cycle.reduce((x, c) => x + c.sec, 0))
       for (const [i, r] of now.entries()) expect(r.held, `${at}, seed ${seeds[i]}`).toBeLessThanOrEqual(r.away + returns * 1.05)
     }

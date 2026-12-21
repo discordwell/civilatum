@@ -10,9 +10,9 @@ import { act, goLive, newGame, nextDay, playSec, playUntil, reachTier } from '..
 import type { Script } from '../../sim/testkit'
 import type { GameState } from '../../sim/types'
 import { TICK_SEC } from '../../sim/types'
-import { overlockStatus } from '../../sim/systems/overlock'
-import { overlockHands, playOverlock } from '../../sim/systems/overlock/play'
-import type { BotKind } from '../../overlock/bot'
+import { deadwatchStatus } from '../../sim/systems/deadwatch'
+import { deadwatchHands, playDeadwatch } from '../../sim/systems/deadwatch/play'
+import type { BotKind } from '../../deadwatch/bot'
 import { WHY_TEXT } from '../../content/screens'
 import { altCap } from '../KeyCap'
 import { shellKey } from '../keys'
@@ -124,7 +124,7 @@ describe('the line under the needle', () => {
     const better = why('better', 'terminal')
     expect(whySaid(s, better)).toEqual({ words: 'Code would hold chat better', keys: [], fix: WHY_TEXT.fix.drive })
     const elsewhere = [why('asks', 'roblox'), why('empty', 'roblox'), why('idle', 'gacha'), why('idle', 'gacha', 'other', true),
-      why('idle', 'overlock'), why('quiet', 'roblox'), why('better', 'gacha'), why('better', 'overlock')]
+      why('idle', 'deadwatch'), why('quiet', 'roblox'), why('better', 'gacha'), why('better', 'deadwatch')]
     for (const w of elsewhere) expect(whySaid(s, w), `${w.kind} ${w.source}`).toMatchObject({ keys: [], fix: WHY_TEXT.fix.drive })
     // verify-day1-w3h-r3: a drive whose hands send no input named T, and T says nothing then. Driving, it does.
     expect(whySaid(s, why('quiet', 'roblox', 'game'))).toEqual({ words: WHY_TEXT.quiet, keys: [], fix: WHY_TEXT.fix.playFirst })
@@ -240,59 +240,59 @@ describe('the line under the needle', () => {
   })
 })
 
-describe('the line under the needle on Overlock', () => {
-  /** Day 2, Overlock filling the frame with the keys on it, played by one of the match's scripted players. */
-  function overlock(kind: BotKind): GameState {
+describe('the line under the needle on Deadwatch', () => {
+  /** Day 2, Deadwatch filling the frame with the keys on it, played by one of the match's scripted players. */
+  function deadwatch(kind: BotKind): GameState {
     const s = newGame(4)
     s.clock.day = 2
-    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
+    act(s, { type: 'desk/show', pane: 'deadwatch' }, { type: 'desk/focus', pane: 'deadwatch' })
     goLive(s)
-    const hands = overlockHands(kind, 4)
+    const hands = deadwatchHands(kind, 4)
     playSec(s, 20, (x) => {
-      for (const a of playOverlock(hands, TICK_SEC)) act(x, a)
+      for (const a of playDeadwatch(hands, TICK_SEC)) act(x, a)
     })
     return s
   }
 
-  // verify-screens-w3i-r4: shots swept across the match with no aim read "Overlock sits idle move and shoot".
+  // verify-screens-w3i-r4: shots swept across the match with no aim read "Deadwatch sits idle move and shoot".
   it('says play read as autopilot looks like it, and what the hands can do, not that it sits idle', () => {
     for (const [kind, fix] of [
       ['spray', WHY_TEXT.fix.aim],
       ['frozen', WHY_TEXT.fix.moveAim],
     ] as const) {
-      const s = overlock(kind)
+      const s = deadwatch(kind)
       const w = interestWhy(s)!
-      expect(w, kind).toMatchObject({ kind: 'idle', source: 'overlock', hands: 'game' })
-      expect(whySaid(s, w), kind).toEqual({ words: 'Overlock looks like autopilot', keys: [], fix })
+      expect(w, kind).toMatchObject({ kind: 'idle', source: 'deadwatch', hands: 'game' })
+      expect(whySaid(s, w), kind).toEqual({ words: 'Deadwatch looks like autopilot', keys: [], fix })
     }
-    const idle = overlock('idle')
-    expect(whySaid(idle, interestWhy(idle)!)).toEqual({ words: 'Overlock sits idle', keys: [], fix: WHY_TEXT.fix.shoot })
+    const idle = deadwatch('idle')
+    expect(whySaid(idle, interestWhy(idle)!)).toEqual({ words: 'Deadwatch sits idle', keys: [], fix: WHY_TEXT.fix.shoot })
   })
 
-  // verify-dip-w3o-r1: the line's hold kept "Overlock looks like autopilot" up 3-4 s over reports that read active play
-  // again (seeds 4609, 4620, 4625, after a death that followed a trip).
+  // verify-dip-w3o-r1: the line's hold kept "Deadwatch looks like autopilot" up 3-4 s over reports that read active
+  // play again (seeds 4609, 4620, 4625, after a death that followed a trip).
   it('drops a line that calls the match autopilot the moment its report reads play again', () => {
     const s = newGame(4)
     s.clock.day = 2
-    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
+    act(s, { type: 'desk/show', pane: 'deadwatch' }, { type: 'desk/focus', pane: 'deadwatch' })
     goLive(s)
-    let hands = overlockHands('frozen', 4)
+    let hands = deadwatchHands('frozen', 4)
     let h = null as ReturnType<typeof holdWhy> | null
     for (let i = 0; i < 200; i++) {
-      for (const a of playOverlock(hands, TICK_SEC)) act(s, a)
+      for (const a of playDeadwatch(hands, TICK_SEC)) act(s, a)
       playSec(s, TICK_SEC)
       h = stepWhy(h, s)
     }
-    expect(h!.said?.words).toBe('Overlock looks like autopilot')
-    hands = overlockHands('skilled', 4)
+    expect(h!.said?.words).toBe('Deadwatch looks like autopilot')
+    hands = deadwatchHands('skilled', 4)
     let active = 0
     for (let i = 0; i < 100; i++) {
-      for (const a of playOverlock(hands, TICK_SEC)) act(s, a)
+      for (const a of playDeadwatch(hands, TICK_SEC)) act(s, a)
       playSec(s, TICK_SEC)
       h = stepWhy(h, s)
-      if (overlockStatus(s).kind !== 'active') continue
+      if (deadwatchStatus(s).kind !== 'active') continue
       active++
-      expect(h.said?.words, `${s.clock.sec.toFixed(1)} s`).not.toBe('Overlock looks like autopilot')
+      expect(h.said?.words, `${s.clock.sec.toFixed(1)} s`).not.toBe('Deadwatch looks like autopilot')
     }
     expect(active).toBeGreaterThan(50)
   })
