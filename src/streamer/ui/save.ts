@@ -96,22 +96,9 @@ export function stateShape(s: unknown): string {
  */
 type ClockBeforeSweep = Omit<GameState['clock'], 'phase'> & { phase: string; lostBy?: unknown }
 
-let reference: { now: string; beforeSweep: string } | null = null
-/**
- * This build's shape, from a new run and a stream in the middle of a run, whose lists and records are filled in; and
- * the shape the builds before the sweep stamped on the same states, which differs by the clock's `lostBy` alone.
- */
-function referenceShapes(): { now: string; beforeSweep: string } {
-  if (!reference) {
-    const states = [createGame(1), fixtureState('midRun')]
-    const withLostBy = states.map((s) => ({ ...s, clock: { ...s.clock, lostBy: null } }))
-    reference = { now: stateShape(states), beforeSweep: stateShape(withLostBy) }
-  }
-  return reference
-}
-
+let reference: string | null = null
 /** This build's shape: a new run and a stream in the middle of a run, whose lists and records are filled in. */
-export const buildShape = (): string => referenceShapes().now
+export const buildShape = (): string => (reference ??= stateShape([createGame(1), fixtureState('midRun')]))
 
 /** The phases a run is saved in: every one it goes on from. A published run is over and has no save. */
 export type SavedPhase = 'bench' | 'live' | 'summary'
@@ -152,7 +139,7 @@ export function lendDrive(get: () => DriveState | null): () => void {
   }
 }
 
-/** Why a saved run was not carried on: another build's state shape, or a file that cannot be read or played. */
+/** Why a saved run was not carried on: a save version this build cannot read, or a file that cannot be read or played. */
 export type Refusal = 'old' | 'corrupt'
 
 export type SaveRead =
@@ -224,7 +211,7 @@ function drivable(d: unknown, pt: Playtest | null): d is DriveState {
  * left in the old lost phase (its channel lost to three dead streams in a row, or its season to the end of day 20) goes
  * on as the next day's bench, its money, fans, build and upgrades as they were: nothing ends a run but publishing now
  * (user, 2026-12-19: "let's not have a time limit or fail state"). False for one that cannot go on. The last build that
- * could lose (7dadefc) cleared its save at the loss and stamped another shape, refused as old like any other.
+ * could lose (7dadefc) cleared its save at the loss.
  */
 function fromBeforeSweep(st: GameState): boolean {
   const clock = st.clock as unknown as ClockBeforeSweep
@@ -238,6 +225,28 @@ function fromBeforeSweep(st: GameState): boolean {
   return (st.clock.phase as GameState['clock']['phase']) === 'bench' // nextDay moved it on from the summary
 }
 
+/** Every field `fresh` has that `saved` lacks, at any depth of the records both hold, filled in from `fresh`. */
+function fillLacking(saved: Record<string, unknown>, fresh: Record<string, unknown>): void {
+  for (const [k, v] of Object.entries(fresh)) {
+    const was = saved[k]
+    if (was === undefined) saved[k] = structuredClone(v)
+    else if (isObj(was) && isObj(v)) fillLacking(was, v)
+  }
+}
+
+/**
+ * A save another build stamped, made this build's: (user, 2026-12-19) "you can pretty much always recover your run, at
+ * least for now". Each field it lacks is filled in as a new run of its seed has it, at any depth; a field this build
+ * no longer has is left, unread. A save from before the sweep loses its lost phase too (fromBeforeSweep). Regression
+ * (build-back-w3p): the audience gained fields three times in a day (played, pausedAt, back), and each time every run
+ * saved by the build before, the live one included, was refused as old and a new run started.
+ */
+function fromOtherBuild(st: GameState): boolean {
+  if (!fromBeforeSweep(st)) return false
+  fillLacking(st as unknown as Record<string, unknown>, createGame(st.seed) as unknown as Record<string, unknown>)
+  return true
+}
+
 /** The saved run, or why there is none: nothing saved, saved by a build with another state shape, or unreadable. */
 export function readSave(): SaveRead {
   const raw = readRaw(SAVE_KEY)
@@ -247,15 +256,13 @@ export function readSave(): SaveRead {
     return { ok: false, reason, day }
   }
   if (!isObj(raw) || !isObj(raw.info) || !isObj(raw.state)) return refused('corrupt')
-  const shapes = referenceShapes()
-  const beforeSweep = raw.shape === shapes.beforeSweep
-  if (raw.version !== SAVE_VERSION || (raw.shape !== shapes.now && !beforeSweep)) return refused('old')
+  if (raw.version !== SAVE_VERSION) return refused('old')
   const { day, phase, savedAt } = raw.info
   if (typeof day !== 'number' || typeof phase !== 'string' || typeof savedAt !== 'number') return refused('corrupt')
   const state = raw.state as unknown as GameState
   if (!isObj(state.clock) || state.clock.phase !== phase || state.clock.day !== day) return refused('corrupt')
   try {
-    if (beforeSweep && !fromBeforeSweep(state)) return refused('corrupt')
+    if (raw.shape !== buildShape() && !fromOtherBuild(state)) return refused('corrupt')
   } catch {
     return refused('corrupt')
   }
