@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -119,10 +122,10 @@ describe('the run\'s save', () => {
     expect(s.senses.heard).toHaveLength(1) // the stream itself still hears them for its few seconds
   })
 
-  it('is refused when a build with another state shape wrote it', () => {
+  it('is refused when it is a save version this build cannot read', () => {
     saveGame(createGame(2))
-    const file = JSON.parse(store.getItem(SAVE_KEY)!) as { shape: string }
-    store.setItem(SAVE_KEY, JSON.stringify({ ...file, shape: 'deadbeef' }))
+    const file = JSON.parse(store.getItem(SAVE_KEY)!) as { version: number }
+    store.setItem(SAVE_KEY, JSON.stringify({ ...file, version: file.version + 1 }))
     expect(readSave()).toEqual({ ok: false, reason: 'old', day: 1 })
   })
 
@@ -187,6 +190,65 @@ describe('the run\'s save', () => {
 // (user, 2026-12-19) "let's not have a time limit or fail state." The builds before the sweep after wave 3i (to
 // 471535b) kept `lostBy` in the clock, and the builds before them ended a run in the phase 'lost': by its channel
 // (three dead streams in a row) or its season (the end of day 20). Their saves, stamped with their shape, go on.
+// (user, 2026-12-19) "you can pretty much always recover your run, at least for now". Item 7 of build-back-w3p:
+// saves written by each build's own code (notes/build-back-w3p/mksave.mts on a git archive of the commit: day 1 on Gacha
+// Gamblor, day 2 live with Overlock played and a prompt typed, saved live at 60 s), kept in old-saves/: 3fc6d2a is the
+// build at discordwell.com/streamer/ when this was written; then f2e1bd5 (busy: the audience's `played`), 0eebed2,
+// 5a7fe9ca and 320a9736 (dip: its `back`). Regression: each was refused as old by the build after it, and a new run
+// started.
+describe('a save from an earlier build', { timeout: 60_000 }, () => {
+  const dir = join(dirname(fileURLToPath(import.meta.url)), 'old-saves')
+  const kind = (x: unknown): string => (x === null ? 'null' : Array.isArray(x) ? 'array' : typeof x)
+  /** The key paths of the plain records in `v`, arrays and nulls not entered. */
+  const paths = (v: unknown, p = '', out: string[] = []): string[] => {
+    if (kind(v) !== 'object') return out
+    for (const [k, x] of Object.entries(v as object)) {
+      out.push(`${p}.${k}`)
+      paths(x, `${p}.${k}`, out)
+    }
+    return out
+  }
+  it.each(['3fc6d2a', 'f2e1bd5', '0eebed2', '5a7fe9ca', '320a9736'])('written by %s goes on where it was', (commit) => {
+    const raw = readFileSync(join(dir, `${commit}.json`), 'utf8')
+    const file = JSON.parse(raw) as { shape: string; state: GameState }
+    expect(file.shape).not.toBe(buildShape())
+    store.setItem(SAVE_KEY, raw)
+    const read = readSave()
+    expect(read.ok, commit).toBe(true)
+    if (!read.ok) return
+    expect(read.info).toMatchObject({ day: 2, phase: 'live' })
+    const s = read.state
+    expect(s.clock.sec).toBe(file.state.clock.sec)
+    expect(s.audience.fans).toBe(file.state.audience.fans)
+    expect(s.money.balance).toBe(file.state.money.balance)
+    // Every field a new run has, filled in where the save lacked it.
+    const have = new Set(paths(s))
+    for (const p of paths(createGame(s.seed))) expect(have.has(p), `${commit} lacks ${p}`).toBe(true)
+    // It plays on: a minute of Gacha Gamblor spun, with nothing broken.
+    dispatch(s, { type: 'desk/show', pane: 'gacha' })
+    const at = s.clock.sec
+    for (let i = 0; i < 600 && s.clock.phase === 'live'; i++) {
+      if (i % 10 === 0) dispatch(s, { type: 'gacha/spin', count: 1 })
+      step(s, TICK_SEC)
+    }
+    expect(s.clock.sec).toBeGreaterThan(at + 30)
+    expect(Number.isFinite(s.audience.interest) && Number.isFinite(s.money.balance)).toBe(true)
+    // And saved again, it is this build's own.
+    expect(saveGame(s)).toBe(true)
+    expect((JSON.parse(store.getItem(SAVE_KEY)!) as { shape: string }).shape).toBe(buildShape())
+  })
+
+  it('is still refused when it cannot be read or played', () => {
+    const raw = readFileSync(join(dir, '3fc6d2a.json'), 'utf8')
+    store.setItem(SAVE_KEY, raw.slice(0, raw.length / 2))
+    expect(readSave()).toEqual({ ok: false, reason: 'corrupt', day: null })
+    const file = JSON.parse(raw) as { state: { desk: { windows: unknown[] } } }
+    file.state.desk.windows = []
+    store.setItem(SAVE_KEY, JSON.stringify(file))
+    expect(readSave()).toEqual({ ok: false, reason: 'corrupt', day: 2 })
+  })
+})
+
 describe('a save from a build before the sweep', { timeout: 60_000 }, () => {
   let stamp: string | null = null
   /**
@@ -344,8 +406,8 @@ describe('the store', { timeout: 30_000 }, () => {
   it('says so where yesterday goes when it cannot carry on the saved run', async () => {
     const s = fixtureState('midRun')
     saveGame(s)
-    const file = JSON.parse(store.getItem(SAVE_KEY)!) as { shape: string }
-    store.setItem(SAVE_KEY, JSON.stringify({ ...file, shape: 'deadbeef' }))
+    const file = JSON.parse(store.getItem(SAVE_KEY)!) as { version: number }
+    store.setItem(SAVE_KEY, JSON.stringify({ ...file, version: file.version + 1 }))
     vi.resetModules()
     const { getState, refusedSave } = await import('./store')
     expect(getState().clock).toMatchObject({ phase: 'bench', day: 1 })
