@@ -313,7 +313,7 @@ function Live({ s }: { s: GameState }) {
         <span className="dot" />
         LIVE <span className="t">{fmtUptime(s.clock.sec)}</span>
       </span>
-      <span className="sm-live-name" title={name} data-channel>
+      <span className="sm-live-name" title={name} data-channel data-nofit>
         {name}
       </span>
     </span>
