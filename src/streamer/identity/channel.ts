@@ -96,12 +96,14 @@ export function localNicks(name: string): string[] {
  * ("streamr" for Streamr.tv).
  */
 export function channelTag(name: string): string {
-  const t = lower(name)
+  return handle(name) || handle(SITE_NAME.split('.')[0]!) || 'channel'
+}
+
+const handle = (s: string): string =>
+  lower(s)
     .replace(/[^\p{L}\p{N}_]+/gu, '_')
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '')
-  return t === '' ? lower(SITE_NAME.split('.')[0]!) : t
-}
 
 /**
  * The channel's emote prefix, as xqcL is xQc's love emote: the name's letters and digits in lowercase when they are

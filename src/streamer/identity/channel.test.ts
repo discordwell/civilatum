@@ -20,6 +20,7 @@ import {
   localChannel,
   localNicks,
 } from './channel'
+import { SITE_NAME } from '../content/login'
 import XQC_LINES from './xqc-lines.json'
 
 const ci = (s: string): string => s.toLocaleLowerCase('en')
@@ -123,10 +124,17 @@ describe("the channel's forms", () => {
     expect(channelTag('xQc')).toBe('xqc')
     expect(channelTag('Dark Slayer')).toBe('dark_slayer')
     expect(channelTag('xX_Dark_Slayer_69_Xx')).toBe('xx_dark_slayer_69_xx')
-    expect(channelTag('🔥')).toBe('streamr')
     expect(emotePrefix('xQc')).toBe('xqc')
     expect(emotePrefix('xX_Dark_Slayer_69_Xx')).toBe('slayer')
     expect(emotePrefix('🔥')).toBe('🔥')
+  })
+
+  // verify-name-w3r-r1: the test named 'streamr', so renaming the site (SITE_NAME, its one place) broke it.
+  it("gives a name with no letter or digit the site's handle, whatever the site is called", () => {
+    const tag = channelTag('🔥')
+    expect(tag).toMatch(/^[\p{Ll}\p{Lo}\p{N}]+(_[\p{Ll}\p{Lo}\p{N}]+)*$/u)
+    expect(ci(SITE_NAME).replace(/[^\p{L}\p{N}]+/gu, '')).toContain(tag.replace(/_/g, ''))
+    expect(channelTag('...')).toBe(tag)
   })
 
   it('fills each token: lowercased, as written, in capitals, the handle, the emote', () => {
