@@ -3,7 +3,7 @@
 // the game's texts carry where the channel's name goes. Pure: no storage, no React. The simulation never reads the
 // name: content keeps the tokens, the sim stores them as text, and a view fills them when it draws. Civilatum has no
 // name and no login (user, 2026-12-21: "For civilatus your name isn't important").
-import { graphemes } from '../../../nickname-server/rules.mjs'
+import { NICK_MAX, graphemes } from '../../../nickname-server/rules.mjs'
 import { SITE_NAME } from '../content/login'
 import { CHANNEL_TOKENS } from './tokens'
 
@@ -25,11 +25,15 @@ export interface Channel {
 const lower = (s: string): string => s.toLocaleLowerCase('en')
 const upper = (s: string): string => s.toLocaleUpperCase('en')
 
-/** The name's words: split at anything not a letter or digit, at a lower-to-upper turn, and between letters and digits. */
+/**
+ * The name's words: split at anything not a letter or digit, at a lower-to-upper turn, and between letters and digits,
+ * except where a digit stands for a letter after the first one ("S1mple", "n0thing"): that word stays whole.
+ */
 function words(name: string): string[] {
   return name
     .split(/[^\p{L}\p{N}]+/u)
-    .flatMap((p) => p.split(/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/u))
+    .flatMap((p) => (/^\p{L}\p{N}+\p{L}/u.test(p) ? [p] : p.split(/(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/u)))
+    .flatMap((p) => p.split(/(?<=\p{Ll})(?=\p{Lu})/u))
     .filter(Boolean)
 }
 
@@ -46,46 +50,44 @@ function coreWords(name: string): string[] {
 const cut = (s: string, n: number): string => graphemes(s).slice(0, n).join('')
 const len = (s: string): number => graphemes(s).length
 
-/** The longest a nickname is (the server's limit too). */
-const NICK_LEN = 16
-
 /**
- * What chat would type for `name` with no model to ask: two to four, at once, for any name. In order: the letters
- * without the digits, underscores and gamer-tag x's ("DarkSlayer"), the capitals of a name of words ("DS"), its words
- * or a shortening ("Slayer", "Dark", "Poki"), the start of a name with no word in it ("123"), then the last letter
- * held ("Zzz") and "big" before it ("big Z"): of the name, or of its shortest shortening when the name is too long to
- * carry them ("99999", "big 999" for twenty-five 9s). Never the name itself, in any case, and never empty.
+ * What chat would type for `name` with no model to ask: two to four, at once, for any name. In order: its words run
+ * together without the digits, underscores and gamer-tag x's ("DarkSlayer"), the capitals of a name of words ("DS"),
+ * its longest, first and last words ("Slayer", "Dark") or the start of one long word ("Poki"), the start of a name with
+ * no word in it ("123"), then the last letter held ("Zzz") and "big" before it ("big Z"): of the name, or of its
+ * shortest shortening when the name is too long to carry them ("99999", "big 999" for twenty-five 9s); and "lil" for a
+ * name that has only those two ("lil Poki"). Never the name itself in any case, never a cut of it at the length limit.
  */
 export function localNicks(name: string): string[] {
   const core = coreWords(name)
   const joined = core.join('')
   const out: string[] = []
-  if (len(joined) >= 2) out.push(joined)
-  const initials = core.map((w) => upper(graphemes(w)[0]!)).join('')
-  if (core.length >= 2 && len(initials) <= 4) out.push(initials)
+  if (len(joined) >= 2 && len(joined) <= NICK_MAX) out.push(joined)
   if (core.length >= 2) {
-    out.push([...core].sort((a, b) => len(b) - len(a))[0]!)
-    out.push(core[0]!)
-  } else if (len(joined) >= 5) {
-    out.push(cut(joined, 4))
-    if (len(joined) >= 9) out.push(cut(joined, 7))
+    const initials = core.map((w) => upper(graphemes(w)[0]!)).join('')
+    if (len(initials) <= 4) out.push(initials)
+    const said = core.filter((w) => len(w) >= 2) // a word said alone: no one-letter crumb
+    out.push(...[...said].sort((a, b) => len(b) - len(a)).slice(0, 1), ...said.slice(0, 1), ...said.slice(-1))
+  } else if (len(joined) >= 7) {
+    out.push(cut(joined, 4)) // a long word's start, with three or more left off: "Poki", not "Ninj"
   } else if (len(joined) < 2 && len(name) >= 5) {
     out.push(cut(name, 3)) // no word to go on (digits, symbols, emoji): the start, as chat shortens a number
   }
   // Held and called big: the name, or for a name too long for "big" its shortest shortening.
-  const base = (len(name) + 4 <= NICK_LEN ? name : ([...out].sort((a, b) => len(a) - len(b))[0] ?? cut(name, 3))).trim()
+  const base = (len(name) + 4 <= NICK_MAX ? name : ([...out].sort((a, b) => len(a) - len(b))[0] ?? cut(name, 3))).trim()
   const last = lower(graphemes(base).at(-1) ?? '')
   out.push(base + last + last, `big ${base}`)
-  if (len(name) >= 6) out.push(cut(name, 3)) // a long name of one word and nothing else to go on
   const seen = new Set([lower(name)])
   const kept: string[] = []
-  for (const n of out) {
-    const nick = cut(n, NICK_LEN).trim()
-    if (nick === '' || seen.has(lower(nick))) continue
+  const keep = (n: string): void => {
+    const nick = cut(n, NICK_MAX).trim()
+    if (nick === '' || seen.has(lower(nick)) || kept.length >= 4) return
     seen.add(lower(nick))
     kept.push(nick)
   }
-  return kept.slice(0, 4)
+  out.forEach(keep)
+  if (kept.length < 3) keep(`lil ${base}`)
+  return kept
 }
 
 /**

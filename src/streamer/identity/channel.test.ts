@@ -63,10 +63,23 @@ describe('localNicks: what chat types for a name, with no server', () => {
   })
 
   it('shortens one long word, and holds the last letter of a short one', () => {
-    expect(localNicks('Pokimane')[0]).toBe('Poki')
-    expect(localNicks('Pizza')).toContain('Pizz')
-    expect(localNicks('Z')).toEqual(['Zzz', 'big Z'])
-    expect(localNicks('🔥')).toEqual(['🔥🔥🔥', 'big 🔥'])
+    expect(localNicks('Pokimane')).toEqual(['Poki', 'Pokimaneee', 'big Pokimane'])
+    expect(localNicks('Pizza')).toEqual(['Pizzaaa', 'big Pizza', 'lil Pizza'])
+    expect(localNicks('Z')).toEqual(['Zzz', 'big Z', 'lil Z'])
+    expect(localNicks('🔥')).toEqual(['🔥🔥🔥', 'big 🔥', 'lil 🔥'])
+  })
+
+  // verify-name-w3r-r1: 'S1mple' gave 'mple' (its S dropped as a one-letter crumb), 'Scripted_Player' gave 'Scr' (a cut
+  // meant for one long word), and 'Poki' only 'Pokiii' and 'big Poki'.
+  it('reads a digit standing for a letter as part of its word, cuts no name of words, and gives a short name three', () => {
+    expect(localNicks('S1mple')).toEqual(['S1mpleee', 'big S1mple', 'lil S1mple'])
+    expect(localNicks('n0thing')).not.toContain('thing')
+    expect(localNicks('summit1g')).toEqual(['summit', 'summit1ggg', 'big summit1g'])
+    expect(localNicks('Scripted_Player')).toEqual(['ScriptedPlayer', 'SP', 'Scripted', 'Player'])
+    expect(localNicks('Poki')).toEqual(['Pokiii', 'big Poki', 'lil Poki'])
+    expect(localNicks('Ninja')).toEqual(['Ninjaaa', 'big Ninja', 'lil Ninja'])
+    expect(localNicks('a b')).toEqual(['ab', 'a bbb', 'big a b'])
+    expect(localNicks('abcdefghijklmnopqrstuvwxy')).toEqual(['abcd', 'abcddd', 'big abcd'])
   })
 
   it('cuts an all-digit name as chat shortens a number', () => {
