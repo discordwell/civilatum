@@ -1,0 +1,98 @@
+// The bench's lever followed to its end, as a player follows it on the page: its button, then the shop row it opens,
+// and the lever the bench names next, until it names none (verify-bench-w3o-r3, the defect the unit bench landed
+// with: from personMic's day-4 bench on seed 4886 the button opened a fourth terminal before anything was bought, what
+// was left of the lever then failed the money rule, the Conductor was never named again, and the day the first line
+// said was never reached). The sim has moved since (the unit dip landed): the same defect shows on the same seed's
+// day-6 bench, which this test plays to.
+import { beforeAll, describe, expect, it } from 'vitest'
+import { PROFILES, makeBot, playDay } from '../../sim/bot'
+import { createGame, dispatch } from '../../sim/core'
+import type { Action, GameState } from '../../sim/types'
+import { advice, leverLine, setupOf } from './levers'
+import type { Lever, Setup } from './levers'
+
+/** A personMic's own bench, as its run reaches it. */
+function bench(seed: number, day: number): GameState {
+  const s = createGame(seed)
+  const bot = makeBot(PROFILES.personMic, seed)
+  while (!(s.clock.phase === 'bench' && s.clock.day === day)) {
+    if (s.clock.phase === 'won') throw new Error(`seed ${seed} published before day ${day}`)
+    if (s.clock.phase === 'summary') dispatch(s, { type: 'clock/nextDay' })
+    else playDay(s, bot)
+  }
+  return s
+}
+
+/** The desk a lever's line describes: what it names bought, the terminal and Fast it names, and the harness put to work. */
+function described(s0: GameState, l: Lever): GameState {
+  const s = structuredClone(s0)
+  for (const id of l.buy) dispatch(s, { type: 'agents/buy', id })
+  if (l.ids.includes('terminal')) dispatch(s, { type: 'agents/open' })
+  if (l.ids.includes('fast')) dispatch(s, { type: 'agents/fast', on: true })
+  for (const a of l.work) dispatch(s, a)
+  return s
+}
+
+/** As the page does it: the lever's button, then the first part it names bought at the shop row the button opened. */
+function follow(s: GameState, from: Setup): Lever[] {
+  const steps: Lever[] = []
+  for (let l = advice(s, from)?.lever; l && steps.length < 8; l = advice(s, from)?.lever) {
+    steps.push(l)
+    for (const a of l.act) dispatch(s, a)
+    if (l.buy.length > 0) dispatch(s, { type: 'agents/buy', id: l.buy[0]! } as Action)
+  }
+  return steps
+}
+
+const deskOf = (s: GameState) => ({
+  terminals: s.agents.terminals.length,
+  fast: s.agents.fast,
+  strap: s.agents.strap,
+  cards: [...s.agents.cards].sort(),
+  harness: s.agents.harnesses[0],
+})
+
+describe('the lever followed by its button and its shop rows', () => {
+  let s: GameState
+  let from: Setup
+  let first: Lever
+  let steps: Lever[]
+  beforeAll(() => {
+    s = bench(4886, 6)
+    from = setupOf(s)
+    first = advice(s, from)!.lever!
+    steps = follow(structuredClone(s), from)
+  }, 120_000)
+
+  it('starts with a lever that buys parts and opens a terminal', () => {
+    expect(first.buy.length, leverLine(first)).toBeGreaterThan(0)
+    expect(first.ids, leverLine(first)).toContain('terminal')
+  })
+
+  it('ends on the desk its first line described, at the day it said', () => {
+    const end = structuredClone(s)
+    follow(end, from)
+    const said = described(s, first)
+    expect(deskOf(end), steps.map(leverLine).join('\n')).toEqual(deskOf(said))
+    expect(end.agents.harnesses[0]!.head).toBe(true)
+    const tip = advice(end, from)
+    expect(tip?.lever ?? null, steps.map(leverLine).join('\n')).toBeNull()
+    expect(tip?.today?.day).toBe(first.day)
+  })
+
+  it('pulls nothing free while a part is left to buy', () => {
+    for (const l of steps.filter((x) => x.buy.length > 0)) expect(l.act, leverLine(l)).toEqual([])
+  })
+
+  // verify-bench-w3o-r3: the line said "Open a fourth terminal and buy ..." and the button opened it first; and a line
+  // that said "then fill harness 1" was followed by steps that never filled.
+  it('says the steps in the order they are taken: what to buy, then what the button does', () => {
+    const line = leverLine(first)
+    const at = (part: RegExp): number => line.search(part)
+    expect(at(/^Buy the Chest Rig and the Conductor, then /), line).toBe(0)
+    expect(at(/open a fourth terminal/), line).toBeGreaterThan(at(/^Buy/))
+    expect(at(/fill harness 1/), line).toBeGreaterThan(at(/open a fourth terminal/))
+    expect(at(/head ring/), line).toBeGreaterThan(at(/fill harness 1/))
+    for (const l of steps.slice(1)) expect(leverLine(l), leverLine(l)).toMatch(/fill harness 1/)
+  })
+})
