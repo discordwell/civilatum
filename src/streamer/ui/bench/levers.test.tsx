@@ -171,6 +171,20 @@ function personBench(): GameState {
 // play3-season: the first lever each morning (a third terminal, Fast, a fourth) made a keys stream worse each time;
 // fix-person-w3m-r2: the bench named a terminal or Fast first on 47 of 48 of the person's benches.
 describe('the lever to pull', () => {
+  // verify-bench-w3o-r1: a new run's strap was made one Builder, and the first night and day 2's bench then said "Fill
+  // harness 1 from its COOK IT recipe", Builder + the tired Builder, which for one pair of hands made more points, income
+  // and money over the first three days on every seed. A new run starts on the strap its first advice would fill.
+  it('starts a new run on the strap its first advice would fill: no fill lever on its first benches', () => {
+    for (const seed of [4631, 4651, 4652]) {
+      const s = newGame(seed)
+      expect(s.agents.harnesses[0]!.slots, `seed ${seed}`).toEqual(['builder', 'builder'])
+      playDay(s, makeBot(PROFILES.brute, seed)) // a player who leaves the strap as it comes
+      dispatch(s, { type: 'clock/nextDay' })
+      expect(s.agents.harnesses[0]!.slots, `seed ${seed}`).toEqual(['builder', 'builder'])
+      expect(levers(s, setupOf(s))?.flatMap((l) => l.ids) ?? [], `seed ${seed}`).not.toContain('fill')
+    }
+  })
+
   it('is one that leaves the stream as it is, never a terminal or Fast, which add prompts to type', () => {
     const s = personBench()
     const f = forecast(s)!

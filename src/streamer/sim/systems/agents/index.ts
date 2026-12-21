@@ -129,9 +129,7 @@ export const agentsSystem: System = {
     const cards: CardKind[] = ['builder']
     s.agents = {
       terminals: [],
-      // One Builder, not COOK IT's recipe with what a new run owns (a Builder and a tired Builder after it): that strap
-      // is worse than one Builder on Speed, Cost and Bugs, and better only on Hands (play3-season, run 2's day 1).
-      harnesses: [{ spell: 'COOK IT', head: false, slots: ['builder', ...Array<null>(STRAPS.lanyard.slots - 1).fill(null)] }],
+      harnesses: [presetHarness('COOK IT', cards, 'lanyard')],
       cards,
       strap: 'lanyard',
       fast: false,

@@ -1369,9 +1369,7 @@ What the table shows:
   (`publishable` in `sim/systems/build`), a playtest is refused only off stream or during another, and a new run
   starts with terminal 1, the COOK IT harness on the Builder card it owns and a worker cap of 4 (`MODS.baseWorkers`);
   the agents refuse only a card that is not owned. `brute.test.ts` holds day 1's desk unchanged through every day of
-  two runs that publish. Since a new run's strap is one Builder, not a Builder and a tired one (2026-12-21,
-  `build-bench-w3o`), `brute` publishes on days 27 to 29 on seeds 4101 to 4108 (27 to 30 before); no other profile's
-  run changed, since every other one fills its harness from COOK IT's recipe on each bench.
+  two runs that publish.
 - Every profile that codes meets its first guest on day 3. The best and the expert then meet one every third day,
   the keys and average players about as often, `brute` about every two and a half days, and the weak player and the
   one who never codes every second day.
@@ -1521,8 +1519,8 @@ build banked 1.89×: `.drafts/streamer/notes/fix-teach-w3g-r2/terms-why.ts`). Th
 pair of hands that also talks, spins and answers chat (the scripted person) a second terminal made about 1.7× the
 points on day 2 and a third and fourth far less, and every extra second typed cost the stream income (2026-12-21,
 `build-bench-w3o`). So the terminals line says the bench model's figure for one pair of hands (`ui/bench/hands.ts`:
-about 1.5× for a second terminal on a new run's one Builder) and the prompts it adds, and a lever that adds typing says
-what it costs the stream.
+about 1.6× for a second terminal on a new run's Builder + Builder) and the prompts it adds, and the bench names no lever
+that adds typing.
 
 ### Where the numbers came from
 

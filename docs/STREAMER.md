@@ -445,8 +445,9 @@ can buy two more.
 | Swarm | The next card runs as three. Two in a row make nine. |
 | Conductor | Clips into the head ring. The terminal takes the next ticket by itself, forever. |
 
-Every harness needs a Builder. A new run's strap holds one Builder and an empty sleeve: a second Builder straight after
-it would be tired, worse on Speed, Cost and Bugs and better only on Hands. The bench says when a card does nothing where it sits, its gauges show what the
+Every harness needs a Builder. A new run's strap is COOK IT's recipe with the one card it owns: a Builder and a tired
+Builder after it, worse than one Builder on Speed, Cost and Bugs and better on Hands, since one prompt runs both; for one
+pair of hands that is the better strap (more points, income and money over the first three days). The bench says when a card does nothing where it sits, its gauges show what the
 arrangement will do, and **Dry run** (D) plays it through. On the bench, Left and Right pick a sleeve, Up, Down and
 Space cycle the cards that fit it, Backspace empties it, and Tab goes to the next harness.
 

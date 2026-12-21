@@ -143,8 +143,8 @@ describe('a job', () => {
     expect(receipt.feature).toBe('car')
     expect(receipt.points).toBeGreaterThan(20)
     expect(receipt.text).toMatch(/^COOK IT done \d+ s · Car \+\d+ \(\d+%\)/)
-    // A new run's COOK IT is one Builder: one build stage of one agent, nothing to coordinate.
-    expect(receipt.cost).toBeCloseTo(AGENTS.stageSec.build * AGENTS.workerSec, 0)
+    // COOK IT with only Builder cards is two Builders: two build stages of one agent, 10% to coordinate.
+    expect(receipt.cost).toBeCloseTo(2 * AGENTS.stageSec.build * AGENTS.workerSec * AGENTS.overhead, 0)
     expect(s.money.tokens).toBeCloseTo(receipt.cost, 6)
   })
 
@@ -533,8 +533,8 @@ describe('money', () => {
   it('a job needs 10 s of its burn to start; at $0 running jobs stall and resume when money carries them 30 s', () => {
     const s = newGame()
     goLive(s)
-    // The first harness's first stage, 10 s of it: a new run's one Builder, nothing to coordinate.
-    const start = AGENTS.workerSec * AGENTS.startGuardSec
+    // The first harness's first stage, 10 s of it, with 10% to coordinate.
+    const start = AGENTS.workerSec * AGENTS.overhead * AGENTS.startGuardSec
     s.money.balance = start - 10
     prompt(s)
     expect(s.agents.terminals[0]!.job).toBeNull()
