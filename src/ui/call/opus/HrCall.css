@@ -130,8 +130,10 @@
 .oc-causes.oc-picking li:not(.oc-on), .oc-causes.oc-past li { opacity: 0.36; }
 .oc-causes.oc-picking li:not(.oc-on) .oc-bar, .oc-causes.oc-past .oc-bar { background: #8d8577; }
 .oc-causes.oc-picking li:not(.oc-on) .oc-lost, .oc-causes.oc-past .oc-lost { color: #6f675a; }
-.oc-helps { display: flex; align-items: center; gap: 28px; height: 0; overflow: hidden; opacity: 0; color: var(--work-green); font-size: 24px; transition: height 0.4s var(--ease-out), opacity 0.4s; }
-.oc-helps.oc-on { height: 92px; opacity: 1; }
+.oc-helps { flex: none; display: grid; grid-template-columns: repeat(2, auto) 1fr; align-items: center; gap: 0 12px; height: 0; overflow: hidden; opacity: 0; transition: height 0.4s var(--ease-out), opacity 0.4s; }
+.oc-helps.oc-on { height: 104px; opacity: 1; }
+.oc-helps span { grid-column: 1 / 4; align-self: end; font-size: 25px; font-weight: 700; }
+.oc-helps b { width: calc(var(--early, 1) * 172px); height: 52px; padding: 0 16px; background: var(--work-green); color: #fff; font-size: 22px; line-height: 52px; white-space: nowrap; }
 
 /* the plan */
 .oc-goals { display: flex; flex-direction: column; gap: 10px; padding: 0; list-style: none; transition: opacity 0.25s; }
@@ -161,13 +163,15 @@
 @keyframes oc-wander { 30% { transform: translate(-10px, 4px); } 60% { transform: translate(8px, -3px); } }
 
 /* ---------- the chat ---------- */
-section.oc-ask { position: absolute; left: 1016px; top: 444px; width: 400px; height: 250px; display: flex; flex-direction: column; gap: 8px; animation: oc-row 0.35s 0.15s var(--ease-out) both; }
-section.oc-ask > * { flex: 1; min-height: 0; display: flex; align-items: center; gap: 12px; margin: 0; padding: 0 14px; border: 0; border-radius: 8px; font-size: 19px; font-weight: 600; line-height: 1.15; text-align: left; }
-section.oc-ask button { background: #f4f6fb; color: #17213a; }
-section.oc-ask button:hover { background: #fff; box-shadow: 0 0 0 3px var(--game-lamp); }
-section.oc-ask .oc-none { background: #2b3857; color: #fff; }
-section.oc-ask .oc-sent { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: #2f6fd6; color: #fff; opacity: 0.6; }
-section.oc-ask .oc-sent.oc-on { opacity: 1; }
+.oc-ask { position: absolute; left: 1016px; top: 444px; width: 400px; height: 250px; display: flex; flex-direction: column; gap: 8px; animation: oc-row 0.35s 0.15s var(--ease-out) both; }
+.oc-ask > * { flex: 1; min-height: 0; display: flex; align-items: center; gap: 12px; margin: 0; padding: 0 14px; border: 0; border-radius: 8px; font-size: 19px; font-weight: 600; line-height: 1.15; text-align: left; }
+.oc-ask button { background: #f4f6fb; color: #17213a; }
+.oc-ask button:hover { background: #fff; box-shadow: 0 0 0 3px var(--game-lamp); }
+.oc-ask .oc-none { background: #2b3857; color: #fff; }
+/* while she answers, Space is hers */
+.oc-listening .oc-none .k-kbd { opacity: 0.35; }
+.oc-ask .oc-sent { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: #2f6fd6; color: #fff; opacity: 0.7; }
+.oc-ask .oc-sent.oc-on { opacity: 1; }
 
 /* ---------- how they move ---------- */
 .oc-tag { font-family: var(--font-home); font-variation-settings: var(--home-casual); font-size: 17px; font-weight: 700; fill: #3b3112; }

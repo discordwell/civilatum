@@ -36,9 +36,13 @@ const Room = memo(function Room({ nth }: { nth: number }) {
       <rect y="444" width={ROOM_W} height="12" fill="#a5b3a2" />
       <rect y="456" width={ROOM_W} height="5" fill="#56665a" />
       {/* daylight across the wall, in the blinds' slats */}
-      <g fill="#f7e9b8" opacity="0.13">
+      <linearGradient id="oc-daylight">
+        <stop offset="0" stopColor="#f7e9b8" stopOpacity="0.26" />
+        <stop offset="1" stopColor="#f7e9b8" stopOpacity="0" />
+      </linearGradient>
+      <g fill="url(#oc-daylight)">
         {[0, 1, 2, 3, 4].map((i) => (
-          <path key={i} d={`M470 ${96 + i * 58} L860 ${36 + i * 58} V${66 + i * 58} L470 ${126 + i * 58} Z`} />
+          <path key={i} d={`M400 ${106 + i * 58} L850 ${38 + i * 58} V${66 + i * 58} L400 ${138 + i * 58} Z`} />
         ))}
       </g>
       <Window />

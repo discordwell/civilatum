@@ -61,7 +61,8 @@ function Handset() {
 function PalmBehind() {
   return (
     <svg className="op-palm" viewBox="0 0 380 690" overflow="visible" aria-hidden="true">
-      <path d="M70 700 C40 660 -30 640 -44 560 L360 470 C408 480 418 570 382 630 L340 720 H90 Z" fill={YOU.skinDark} />
+      <path d="M70 700 C24 672 -28 640 -30 560 C-30 530 -26 506 -18 486 L200 470 L240 700 Z" fill={YOU.skin} />
+      <path d="M200 470 H360 C404 480 412 570 380 630 L340 720 H220 Z" fill={YOU.skinDark} />
       <path d="M52 700 L22 990 H400 L372 690 C300 664 130 664 52 700 Z" fill={YOU.robe} />
       <path d="M40 688 C120 648 306 648 384 684 L392 742 C300 708 126 710 32 746 Z" fill={YOU.robeLight} />
     </svg>
@@ -71,9 +72,9 @@ function FingersInFront() {
   return (
     <svg className="op-fingers" viewBox="0 0 380 690" overflow="visible" aria-hidden="true">
       {/* the thumb on one side, the fingers' ends round the other */}
-      <path d="M2 668 C-44 640 -60 566 -40 504 C-26 456 -8 420 8 396 C22 376 48 388 42 412 C34 446 30 480 28 520 C26 570 18 624 2 668 Z" fill={YOU.skin} />
-      <path d="M13 402 C22 394 34 400 32 412" stroke={YOU.skinDark} strokeWidth="4" fill="none" strokeLinecap="round" />
-      <path d="M-22 520 C-16 500 -8 484 0 472" stroke={YOU.skinDark} strokeWidth="4" fill="none" strokeLinecap="round" />
+      <path d="M0 616 C-28 590 -34 532 -20 488 C-9 452 2 424 14 402 C27 384 50 394 44 418 C36 448 30 478 25 512 C21 552 13 590 0 616 Z" fill={YOU.skin} />
+      <path d="M19 407 C27 399 38 404 36 416" stroke={YOU.skinDark} strokeWidth="4" fill="none" strokeLinecap="round" />
+      <path d="M-6 520 C-2 502 4 486 10 474" stroke={YOU.skinDark} strokeWidth="4" fill="none" strokeLinecap="round" />
       {[402, 450, 498, 546].map((y, i) => (
         <g key={y}>
           <rect x={352 - (i === 3 ? -6 : 0)} y={y} width="48" height="40" rx="20" fill={YOU.skin} />

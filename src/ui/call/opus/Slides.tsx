@@ -3,12 +3,16 @@
 import { cx } from '../../kit'
 import type { Beat } from './acting'
 import type { CallScript } from '../script'
+import { WORK } from '../../../sim/systems/work'
 
 interface SlideProps {
   script: CallScript
   at: number | null // the row she is on
   beat: Beat
 }
+
+/** What a right answer puts back at the last minute, and at once: the two green bars are to scale. */
+const [LATE, PROMPT] = WORK.email.right
 
 export function CausesSlide({ script, at, beat }: SlideProps) {
   const worst = Math.max(1, ...script.causes.map((r) => r.points))
@@ -27,12 +31,8 @@ export function CausesSlide({ script, at, beat }: SlideProps) {
       </ul>
       <div className={cx('oc-helps', helps && 'oc-on')}>
         <span>What puts them back</span>
-        <b>
-          Answering <em>+</em>
-        </b>
-        <b>
-          Answering early <em>++</em>
-        </b>
+        <b>Answered</b>
+        <b style={{ ['--early' as string]: PROMPT / LATE }}>Answered early</b>
       </div>
     </Slide>
   )

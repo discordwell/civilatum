@@ -257,8 +257,8 @@ export function PatriceHands({ hands }: { hands: Hands }) {
 
 // Fingers from the thumb's side: index, middle, ring, little: where each starts on the palm, and how long it is.
 const FINGERS: readonly (readonly [x: number, len: number, lean: number])[] = [
-  [23, 60, 5],
-  [5, 68, 1],
+  [24, 60, 9],
+  [4, 68, -3],
   [-13, 58, -3],
   [-30, 42, -7],
 ]
@@ -276,7 +276,7 @@ function RaisedHand({ fingers, bend, thumb }: { fingers: 1 | 2 | 3; bend: boolea
           <g key={x} transform={`translate(${x} -70) rotate(${lean})`}>
             <g className={bend ? 'oc-quote' : undefined}>
               <rect x="-9.5" y={-len} width="19" height={len + 18} rx="9.5" fill={C.skin} />
-              <path d={`M-5 ${-len * 0.48} q5 3 10 0`} stroke={C.skinDark} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <path d={`M-9.5 ${-len * 0.8} V8 M-5 ${-len * 0.48} q5 3 10 0`} stroke={C.skinDark} strokeWidth="2.4" fill="none" strokeLinecap="round" />
             </g>
           </g>
         ) : null,

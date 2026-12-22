@@ -131,7 +131,7 @@ function Chat({ script, c }: { script: CallScript; c: CallView }) {
     c.ask(i)
   }
   return (
-    <section className="oc-ask" aria-label="Chat" onClick={(e) => c.talking || e.stopPropagation()}>
+    <section className={cx('oc-ask', c.talking && 'oc-listening')} aria-label="Chat" onClick={(e) => c.talking || e.stopPropagation()}>
       {script.questions.map((q, i) =>
         c.asked.has(i) ? (
           <p key={q.ask} className={cx('oc-sent', c.answering === i && 'oc-on')}>
