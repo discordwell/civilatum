@@ -164,7 +164,7 @@ export interface ReplyView {
 export function replyView(e: Email): ReplyView {
   const text = e.replyText
   const n = Math.min(text.length, Math.floor(e.replyTyped + 1e-6))
-  return { text, typed: text.slice(0, n), started: n > 0, complete: e.replyTyped >= text.length, share: text.length > 0 ? n / text.length : 1 }
+  return { text, typed: text.slice(0, n), started: n > 0, complete: !e.letter && e.replyTyped >= text.length, share: text.length > 0 ? n / text.length : 1 }
 }
 
 /**
@@ -329,6 +329,8 @@ export type WorkKeyResult = Action | { select: string | null; run?: CheckRun } |
 
 /** What Enter says when there is no email to answer and no call to take. */
 export const ENTER_NOTHING = 'Nothing to send. The inbox is empty and nobody is calling. Savor it.'
+/** A letter from Congress takes no typing (Letter.tsx). */
+export const LETTER_DIGITS = 'Congress wants a choice. Answer with 1, 2 or 3.'
 /** The same while you are called on in a meeting: someone is waiting, and Enter is not how you answer them. */
 export const ENTER_CALLED_ON = 'Nothing to send. You were called on, though: Space unmutes.'
 /** (user, 2026-11-30) A digit in the mail app while chat waits: chat is answered in Slacker. */
@@ -397,6 +399,7 @@ export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Em
   if (k.typing) {
     if (k.repeat) return 'eat' // holding a key down is not mashing
     if (!mail) return frontPingOpen(s, focus) ? { refuse: SLACKER_DIGITS } : 'deny'
+    if (sel?.letter) return { refuse: LETTER_DIGITS }
     if (sel) return { type: 'work/typeReply', emailId: sel.id, keys: 1 }
     return k.key === ' ' ? 'eat' : null
   }
@@ -406,6 +409,7 @@ export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Em
     const target = enterTarget(s, sel)
     if (target === 'join') return { type: 'work/joinMeeting', meetingId: live!.meeting.id }
     if (target === 'callIn') return k.settled ? { type: 'job/joinCall' } : 'eat' // not the second Enter of a reply just sent
+    if (mail && sel?.letter) return { refuse: LETTER_DIGITS }
     if (mail && sel) return k.settled ? { type: 'work/respond', emailId: sel.id } : 'eat' // finished, or the sim says to finish it
     if (live?.kind === 'callout') return { refuse: ENTER_CALLED_ON }
     return { refuse: mail ? ENTER_NOTHING : SLACKER_DIGITS }
@@ -423,6 +427,7 @@ export function routeWorkKey(s: GameState, focus: WorkFocus, sorted: readonly Em
 
   if (k.digit > 0) {
     if (k.repeat) return 'eat'
+    if (mail && sel?.letter && k.digit <= 3) return k.settled ? { type: 'work/letter', emailId: sel.id, choice: k.digit - 1 } : 'eat'
     if (mail) return s.work.pings.some((p) => p.state === 'open') && k.digit <= 3 ? { refuse: CHAT_IN_SLACKER } : k.digit <= 3 ? 'deny' : null
     const ping = frontPingOpen(s, focus)
     if (ping && k.digit <= ping.replies.length) return k.settled ? { type: 'work/ping', pingId: ping.id, reply: k.digit - 1 } : 'eat'

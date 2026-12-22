@@ -250,6 +250,7 @@ export class BotRng {
 
 // ---------- the player ----------
 
+const LETTER_READ = 1.4 // a question from Congress and its three answers, beside an ordinary email (37 words to 25)
 const RING = 128 // ticks of signal history: reaction times up to 12.7 s
 const LOOK_SLACK_SEC = 3 // a trip that has not landed this long after the map says it should (the sim refused it) is given up
 const MASH_TIMEOUT_SEC = 30 // typing that never gets there (the sim stopped taking keys) is given up after this
@@ -695,7 +696,23 @@ export class Player {
    * Read an email and work out what it wants (skill). A response is typed and sent at once; an email judged to want
    * Archive goes to `toArchive` instead, so the player archives a run of them in one action (archive()).
    */
+  /** One question of a letter from Congress: read it and its three answers, and pick one not struck out. */
+  private letter(e: Email): Task {
+    const l = e.letter!
+    const pick = (): number => {
+      const places = l.questions[l.at]!.order.map((answer, place) => ({ answer, place })).filter((x) => !l.struck.includes(x.place))
+      const slips = places.filter((x) => x.answer !== 0)
+      return slips.length > 0 && !this.rng.chance(this.skills.email) ? this.rng.pick(slips).place : places.find((x) => x.answer === 0)!.place
+    }
+    return {
+      label: 'letter',
+      valid: () => e.state === 'open' && this.s.work.emails.includes(e),
+      steps: [...this.toApp('mail'), { kind: 'read', sec: this.limits.read.email * LETTER_READ }, { kind: 'act', action: () => ({ type: 'work/letter', emailId: e.id, choice: pick() }) }],
+    }
+  }
+
   email(e: Email, toArchive: (emailId: string) => void): Task {
+    if (e.letter) return this.letter(e)
     const s = this.s
     let choice: EmailAction | null = null
     const decided = (): EmailAction => (choice ??= this.judgeEmail(e))

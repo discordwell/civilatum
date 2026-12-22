@@ -488,7 +488,7 @@ export const HEADLINES: FeedHeadlineDef[] = [
 
 /** Sent at heat 100. Posted to the feed by the clerk below. */
 export const CONGRESS_LETTERS: CongressLetterDef[] = [
-  { id: "v1-c1", text: "The Subcommittee on Information Stewardship and Related Matters requests all commits, branches, forks and 'horses' authored during the incident window. We are told the horses are sprites. Send those too." },
+  { id: "v1-c1", text: "The Subcommittee requests all commits, branches, forks and 'horses' authored during the incident window. We are told the horses are sprites. Send those too." },
   { id: "v1-c2", text: "A GitHub issue raising these concerns was closed by an automated agent citing a Code of Conduct. Please produce the Code of Conduct, and the agent, for questioning.", gate: "coc" },
   { id: "v1-c3", text: "Please define 'vibecoding' in plain language. Staff have proposed three definitions. Two of them are diets." },
   { id: "v1-c4", text: "Please identify every person paying for Claude usage on your CIO's behalf, including but not limited to persons residing on his floor." },

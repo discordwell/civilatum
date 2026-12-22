@@ -19,6 +19,7 @@ import { PopTag } from './PopTag'
 import { inputMode } from '../store'
 import { handOn, keyedOn, typedReply, typingRatio, useHands } from '../typing/hands'
 import { TypeAhead } from '../typing/TypeAhead'
+import { LetterCard } from './Letter'
 import './Inbox.css'
 
 interface InboxProps {
@@ -34,6 +35,7 @@ interface InboxProps {
   onType: (e: Email) => void
   onRespond: (e: Email) => void
   onArchive: (ids: string[]) => void
+  onAnswer: (e: Email, choice: number) => void // to Congress (Letter.tsx)
   memory: WorkMemory
   reply: ReplyView | null // the selected email's reply field
   mash: number
@@ -54,7 +56,7 @@ export function leftLabel(timeLeftSec: number): string {
   return min % 60 === 0 ? `${h} hr left` : `${h} hr ${min % 60} min left`
 }
 
-export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck, onClearChecks, onSort, onType, onRespond, onArchive, memory, reply, mash, enterTo, arming, next, raised, status, joke }: InboxProps) {
+export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck, onClearChecks, onSort, onType, onRespond, onArchive, onAnswer, memory, reply, mash, enterTo, arming, next, raised, status, joke }: InboxProps) {
   const open = sorted.filter((e) => e.state === 'open')
   const urgent = open.filter((e) => e.timeLeft * SIM_MIN_PER_SEC < 60).length
   const marked = open.filter((e) => checked.has(e.id)).map((e) => e.id)
@@ -194,6 +196,7 @@ export function Inbox({ s, sorted, selectedId, checked, sort, onSelect, onCheck,
               onType={onType}
               onRespond={onRespond}
               onArchive={onArchive}
+              onAnswer={onAnswer}
               mash={mash}
               enterTo={enterTo}
               batch={marked.length > 0}
@@ -235,12 +238,13 @@ interface RowProps {
   onType: (e: Email) => void
   onRespond: (e: Email) => void
   onArchive: (ids: string[]) => void
+  onAnswer: (e: Email, choice: number) => void // to Congress (Letter.tsx)
   mash: number
   enterTo: 'respond' | 'join' | 'callIn' | null
   batch: boolean // emails are checked: Backspace archives those, not this one alone
 }
 
-function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, onCheck, onType, onRespond, onArchive, mash, enterTo, batch }: RowProps) {
+function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, onCheck, onType, onRespond, onArchive, onAnswer, mash, enterTo, batch }: RowProps) {
   const isOpen = e.state === 'open'
   const tone = isOpen ? deadlineTone(e.timeLeft, e.timeTotal) : null
   const sel = selected && isOpen
@@ -250,7 +254,7 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
   const pop = memory.pops.get(`email:${e.id}`)
   return (
     <article
-      className={cx('wi-row', tone === 'bad' && 'wi-urgent', tone === 'warn' && 'wi-soon', sel && 'wi-sel', checked && isOpen && 'wi-checked', unread && isOpen && 'wi-unread', !isOpen && `wi-res wi-${e.state}`, hurry !== null && 'w-next')}
+      className={cx('wi-row', e.letter && 'wi-letter', tone === 'bad' && 'wi-urgent', tone === 'warn' && 'wi-soon', sel && 'wi-sel', checked && isOpen && 'wi-checked', unread && isOpen && 'wi-unread', !isOpen && `wi-res wi-${e.state}`, hurry !== null && 'w-next')}
       data-email={e.id}
       data-sel={sel ? '1' : undefined}
       style={style}
@@ -279,15 +283,18 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
       <div className="wi-main">
         <div className="wi-l1">
           <span className="wi-from">{e.fromName}</span>
+          {e.letter && <span className="wi-congress">Congress</span>}
           {e.urgency === 3 && (
             <span className="wi-imp" title="High importance">
               !
             </span>
           )}
-          {isOpen && <span className="wi-when">Due {fmtClock(dueAt(s.clock.minute, e.timeLeft))}</span>}
+          {isOpen && <span className={cx('wi-when', e.timeLeft <= 0 && 'cong-late')}>{e.timeLeft <= 0 ? 'Late' : `Due ${fmtClock(dueAt(s.clock.minute, e.timeLeft))}`}</span>}
         </div>
         <div className="wi-subj">{e.subject}</div>
-        {sel && (
+        {!isOpen && e.letter?.said && <p className="cong-end">{e.letter.said.text}</p>}
+        {sel && e.letter && <LetterCard e={e} s={s} onAnswer={onAnswer} />}
+        {sel && !e.letter && (
           <>
             <div className="wi-addr">
               <span className="wi-addr-k">From</span>
@@ -302,11 +309,11 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
         )}
         {isOpen && (
           <div className="wi-l3">
-            <DeadlineBar className="wi-deadline" timeLeft={e.timeLeft} timeTotal={e.timeTotal} label={leftLabel(e.timeLeft)} />
+            <DeadlineBar className="wi-deadline" timeLeft={e.timeLeft} timeTotal={e.timeTotal} label={e.letter && e.timeLeft <= 0 ? 'Late. It costs you until you answer.' : leftLabel(e.timeLeft)} />
           </div>
         )}
-        {sel && reply && <Compose s={s} e={e} reply={reply} mash={mash} onType={onType} />}
-        {sel && (
+        {sel && !e.letter && reply && <Compose s={s} e={e} reply={reply} mash={mash} onType={onType} />}
+        {sel && !e.letter && (
           <div className="wi-acts">
             {EMAIL_ACTIONS.map((a) => (
               <Button
@@ -323,7 +330,7 @@ function Row({ e, s, selected, checked, unread, memory, reply, hurry, onSelect, 
           </div>
         )}
       </div>
-      {!isOpen && <Stamp e={e} />}
+      {!isOpen && !e.letter && <Stamp e={e} />}
       {pop && <PopTag pop={pop} now={s.clock.elapsedSec} className="wi-pop" />}
     </article>
   )

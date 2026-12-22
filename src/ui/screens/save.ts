@@ -197,6 +197,13 @@ const saveShape = (): string => referenceOf().shape
  */
 const UPGRADES: Partial<Record<string, (s: GameState) => void>> = { '858047d1': beforePlans }
 
+/** Until 2026-12-22 the public took job security. HR has no words for that line of her record any more: it goes. */
+function withoutPublic(s: GameState): void {
+  for (const { lost } of s.job.record) delete (lost as Record<string, unknown>).public
+  const { plan } = s.job
+  if (plan) plan.findings = plan.findings.filter((f) => (f.cause as string) !== 'public')
+}
+
 function beforePlans(s: GameState): void {
   const { job } = s
   const wasOnPlan = job.boss.rung === JOB_TUNING.boss.rungs.length
@@ -269,7 +276,7 @@ export function readSave(): SaveRead {
   const raw = readRaw(SAVE_KEY)
   if (raw === null) return { ok: false, reason: 'none' }
   if (!isObj(raw)) return { ok: false, reason: 'corrupt' }
-  const upgrade = raw.shape === saveShape() ? () => {} : UPGRADES[String(raw.shape)]
+  const upgrade = raw.shape === saveShape() ? withoutPublic : UPGRADES[String(raw.shape)]
   if (raw.version !== SAVE_VERSION || !upgrade) return { ok: false, reason: 'old' }
   const info = readInfo(raw.info)
   const st = raw.state

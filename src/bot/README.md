@@ -69,7 +69,7 @@ The exploit probes each play the expert with one degenerate habit (`Profile.quir
 | `hybrid-auto` | Every agent autonomous once the reviewer agent is in, still re-prompted. |
 | `away-autonomy` | Long-running mode on before turning to work, off again on coming back. |
 | `recruiter` | Recruits every neighbour and regular it can, as early as it can. |
-| `lazy` | Turns to work only for a blazing glow or to stay Active, and ignores the neglect rule. |
+| `lazy` | Turns to work only for a blazing glow or to stay Active. |
 | `meeting-skipper` | Never joins a meeting. |
 | `email-ignorer` | Never answers an email (the deputy still answers some). |
 | `energy-drinker` | Keeps an energy-drink buzz going all day (two cans in the fridge, bought at the bodega). |
@@ -204,7 +204,7 @@ and the median day finished. The last line is the order in which the first seed 
 - **The code.** Sitting down at the locked work laptop shows its lock screen and texts a code to the phone
   (`WORK.presence.codeSec` later). The bot waits for the text, reads it a `reactionSec` after it lands, and types
   its four digits at `keysPerSec` (`work/codeDigit`, `Player.typeCode`). Its eyes do not count the lock screen as
-  time at work (nor does the sim's neglect clock).
+  time at work.
 - **Steering** (user, 2026-11-30). It reads a wrong turn off an agent's stream (`streamShowsTurn`), only in the first
   `prompt.watch` panes (one pair of eyes), a reaction and a pane's reading after it shows (`Player.seesTurn`); whether
   it takes the line for a wrong turn is `judgeTurn`, a roll of `skills.steer` once per wrong turn. Then it sends a

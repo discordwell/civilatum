@@ -18,6 +18,7 @@ import { JOB_TUNING as T } from './tuning'
 
 export { JOB_TUNING } from './tuning'
 export { reviewDay } from './review'
+export { bossTellsOfLetter, bossWantsLetter } from './boss'
 export { PLAN_AT, awayTakesGoal, callIn, covers, hrCall, hrWaits, passesReview, plansLeft, reviewAt } from './plan'
 export { otherPoints, shareOf, tipCause, worstOf } from './record'
 
@@ -150,28 +151,21 @@ export function heatStageFor(heat: number, current: number): number {
   return stage
 }
 
-/** True while today's home-laptop time is more than twice the work-laptop time: heat rises in work hours. */
-export function isNeglecting(s: GameState): boolean {
-  const t = s.job.today
-  return t.secAtHome >= T.neglectGraceSec && t.secAtHome > T.neglectRatio * t.secAtWork
-}
-
 function changeHeat(s: GameState, delta: number, reason: string): void {
   const before = s.job.heat
   s.job.heat = clamp(before + delta, 0, 100)
   const applied = s.job.heat - before
   if (Math.abs(delta) >= T.eventMinDelta && applied !== 0) emit(s, { type: 'heat', delta: applied, reason })
-  if (s.job.heat >= T.congressAt) congressionalLetter(s)
+  if (s.job.heat >= T.congressAt && !s.work.emails.some((e) => e.letter && e.state === 'open')) congressionalLetter(s) // one at a time
   syncStage(s)
 }
 
+/** It costs nothing by itself: it lands on your desk (work/letter.ts, by way of the feed that quotes it). */
 function congressionalLetter(s: GameState): void {
   s.job.today.letters += 1
   s.job.heat = T.congressHeatAfter
   emit(s, { type: 'heat', delta: T.congressHeatAfter - T.congressAt, reason: 'Congressional letter' })
   emit(s, { type: 'congressLetter' })
-  toast(s, `A letter from Congress rolled six levels down to you. Job security ${T.congressSecurity}.`, 'bad', 'work')
-  adjustSecurity(s, T.congressSecurity, LETTER_REASON, 'public')
 }
 
 function syncStage(s: GameState): void {
@@ -180,20 +174,23 @@ function syncStage(s: GameState): void {
   const rising = next > s.job.heatStage
   s.job.heatStage = next
   if (next > 0) s.job.heatKnown = true
-  emit(s, { type: 'heatStage', stage: next })
+  emit(s, { type: 'heatStage', stage: next, rising })
   const copy = HEAT_STAGES[next]?.toast
   if (rising && copy) toast(s, copy, 'bad', 'home')
 }
 
 const OFF_THE_PLAN: SummaryLine = { label: 'Off probation. HR closed your file', tone: 'good' }
 const REVIEW_REASON = 'Performance review: '
-const LETTER_REASON = 'Congressional letter'
+/** What a letter from Congress takes job security for (work/letter.ts). */
+export const LETTER_LATE = 'Congress is waiting'
+export const LETTER_WRONG = 'Wrong thing to say to Congress'
 
 /** What got you fired, from the change that took the last of your job security. */
 export function firedCause(s: GameState, reason: string): string {
   if (reason.startsWith(REVIEW_REASON))
     return `Fired by the nightly review: day ${s.clock.day} graded ${reason.slice(REVIEW_REASON.length)}, and the hit took the last of your job security.`
-  if (reason === LETTER_REASON) return `Fired over a letter from Congress to somebody else: it cost ${-T.congressSecurity} job security, and you had less than that left.`
+  if (reason === LETTER_LATE) return 'Fired over a letter from Congress to somebody else. It was still waiting for an answer, in your inbox.'
+  if (reason === LETTER_WRONG) return 'Fired over what you told Congress. It is on the record. For a while it was the record.'
   const where = isLookingAt(s, 'work') ? '' : ', while you were away from the work laptop'
   return `Job security ran out at ${fmtClock(s.clock.minute)} on day ${s.clock.day}${where}. The last of it went to: ${reason}.`
 }
@@ -253,11 +250,9 @@ export const jobSystem: System = {
     if (working) {
       if (isLookingAt(s, 'work')) t.secAtWork += dt
       else if (isLookingAt(s, 'home')) t.secAtHome += dt
-      if (isNeglecting(s)) adjustHeat(s, T.neglectHeatPerSec * dt, 'Neglecting the job')
     }
     if (s.mods.heatDecay > 0) changeHeat(s, -s.mods.heatDecay * dt, 'Cooling off')
     const seconds = secondsCrossed(s, dt)
-    if (working && seconds > 0 && s.job.heatStage > 0) drainSecurity(s, -T.stageSecurityDrainPerSec * s.job.heatStage * seconds, 'The internet is talking', 'public')
     const min = dt * SIM_MIN_PER_SEC
     const away = s.work.presence === 'away'
     if (away) recordThings(s, 'away', min)

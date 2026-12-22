@@ -4,7 +4,7 @@
 // owned upgrades explain the slots, accounts and long-running agent. The save check learns from it too (ui/screens/save.ts).
 import { createGame, dispatch, step } from './core'
 import type { Agent, Finding, GameState, GoalKind, ImprovementPlan, NodeState, PlanGoal } from './types'
-import { JOB_TUNING } from './systems/job'
+import { JOB_TUNING, adjustHeat } from './systems/job'
 import { callIn } from './systems/job/plan'
 import { BOSS_TEXTS } from '../content/boss'
 import { HACKER_GROUPS, SOC_SYSTEMS } from '../content/incident'
@@ -141,7 +141,7 @@ export const FIXTURES = [
   'busy', 'brief', 'summary', 'won', 'lost', 'hallway', 'room', 'street', 'lobby', 'roof', 'laundry',
   // The improvement plan (job/plan.ts): HR waiting at work, on the brief, and for the third time; her first meeting after
   // a wasted day 1, after a bad week of mail, and for a second plan; the third time
-  'called', 'calledBrief', 'calledThird', 'hrAway', 'hrMail', 'hrSecond', 'hrThird',
+  'letter', 'letterHome', 'called', 'calledBrief', 'calledThird', 'hrAway', 'hrMail', 'hrSecond', 'hrThird',
   // The plan on, at work and on the brief; her second meeting waiting at nine, or later that day; that meeting, passed and
   // failed, with all, some and none of the goals met; probation; your boss ringing at home and in the room
   'planOn', 'planBrief', 'reviewBrief', 'reviewToday', 'reviewAll', 'reviewSome', 'reviewNone', 'failAll', 'failSome', 'failNone',
@@ -330,6 +330,22 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
     case 'laundry':
       standAt(s, 'laundry/vending')
       break
+    case 'letter':
+    case 'letterHome': {
+      // An ordinary morning on day 8, and heat has just reached 100.
+      ordinaryDesk(s)
+      s.clock = { ...s.clock, day: 8, minute: 10 * 60 + 40, elapsedSec: 50 }
+      s.work.presence = 'active'
+      s.work.awaySec = 0
+      s.player.view = name === 'letter' ? 'work' : 'home'
+      s.player.x = spot(name === 'letter' ? 'room/desk' : 'room/bed').x
+      s.job.security = 97
+      s.job.heat = 99.9
+      s.job.heatStage = 4
+      adjustHeat(s, 1, 'Public commits')
+      step(s, TICK_SEC) // it lands
+      break
+    }
     case 'called':
       onAPlan(s, 1, 13 * 60 + 24, 20, plan({}))
       break

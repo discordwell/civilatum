@@ -38,10 +38,9 @@ export function jobNotes(s: GameState, review: Review): SummaryLine[] {
     tone: t.fumbled + t.missed > t.handled ? 'bad' : 'neutral',
   })
   if (t.secAtWork + t.secAtHome > 0) {
-    const neglected = t.secAtHome > JOB_TUNING.neglectRatio * t.secAtWork
     notes.push({
       label: `Work laptop ${gameDuration(t.secAtWork)}, Civilatum ${gameDuration(t.secAtHome)}`,
-      tone: neglected ? 'bad' : 'neutral',
+      tone: 'neutral',
     })
   }
   if (t.visibleCommits > 0) notes.push({ label: `${Math.round(t.visibleCommits)} public commits in work hours`, tone: 'neutral' })

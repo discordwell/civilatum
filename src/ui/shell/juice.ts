@@ -24,6 +24,8 @@ export function fxFor(ev: GameEvent): Fx | null {
       return { from: 'work', tone: 'bad', shake: 1 }
     case 'emailHandled':
       return ev.result === 'wrong' ? { from: 'work', tone: 'bad', shake: 1 } : null
+    case 'letterAnswered':
+      return ev.ok ? null : { from: 'work', tone: 'bad', shake: 2 }
     case 'pingHandled':
       return ev.good ? null : { from: 'work', tone: 'bad', shake: 1 }
     case 'phishClicked':
