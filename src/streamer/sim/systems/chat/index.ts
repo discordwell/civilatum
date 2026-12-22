@@ -585,6 +585,8 @@ const MOMENT_TABLE = new Map<string, MomentLines>([
       ['headshot', STREAM_MOMENT_CHAT.deadwatchHeadshot],
       ['multikill', STREAM_MOMENT_CHAT.deadwatchMultikill, 'multikill'],
       ['death', STREAM_MOMENT_CHAT.deadwatchDeath, 'death'],
+      ['victory', STREAM_MOMENT_CHAT.deadwatchVictory],
+      ['defeat', STREAM_MOMENT_CHAT.deadwatchDefeat, 'death'],
       ['twotrack', STREAM_MOMENT_CHAT.twoTrackFull, 'twoTrack'],
       ['tier', AGENT_MOMENT_CHAT.tierUp, 'tierUp'],
       ['tierup', AGENT_MOMENT_CHAT.tierUp, 'tierUp'],

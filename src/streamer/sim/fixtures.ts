@@ -13,7 +13,7 @@ import { TOTAL_POINTS, buildTo, setBugs, stamp } from './systems/build'
 import type { GameState } from './types'
 import { TICK_SEC } from './types'
 
-export const FIXTURES = ['fresh', 'bench', 'midRun', 'lateRun', 'summary', 'won', 'floored', 'agents', 'playtest'] as const
+export const FIXTURES = ['fresh', 'bench', 'midRun', 'lateRun', 'summary', 'won', 'floored', 'agents', 'playtest', 'victory', 'defeat'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 
 /** The expert, leaving whatever layout the fixture gave it. */
@@ -105,6 +105,18 @@ function playtestStage(seed: number): GameState {
 }
 
 /**
+ * Live with Deadwatch filling the frame and the keys on it, matches already won in a row. The window ends the match two
+ * seconds after the page opens (ui/windows/deadwatch/body.tsx), so its ending and the light with it can be seen at once.
+ */
+function deadwatchDay(seed: number, streak: number): GameState {
+  const s = midBench(seed)
+  playFor(s, { ...PROFILES.average, content: 'deadwatch' }, 40, seed)
+  dispatch(s, { type: 'desk/air', pane: 'deadwatch', zone: 'fill' })
+  s.deadwatch.streak = streak
+  return s
+}
+
+/**
  * The worst floor a run can reach, and the bench the way back starts from: dead stream after dead stream has taken
  * the channel down to AUDIENCE.fanFloor, and the money is gone on tokens. (user, 2026-12-19) "If you really run dead
  * streams and burn yourself into poverty you just lose audience each time and you do have to play deadwatch to build
@@ -159,5 +171,9 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       return agentsDay(seed)
     case 'playtest':
       return playtestStage(seed)
+    case 'victory':
+      return deadwatchDay(seed, 2)
+    case 'defeat':
+      return deadwatchDay(seed, 4)
   }
 }

@@ -8,6 +8,7 @@ import type { DeadwatchStatus } from '../../../deadwatch/report'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { feedAudience, openMoment } from '../audience'
+import { light } from '../lights'
 import { DEADWATCH } from './tuning'
 
 export { DEADWATCH }
@@ -52,6 +53,7 @@ export const deadwatchSystem: System = {
       awayFrom: null,
       airFrom: null,
       momentUntil: 0,
+      streak: 0,
       reading: null,
       today: { kills: 0, headshots: 0, deaths: 0, playSec: 0, autopilotSec: 0, idleSec: 0 },
     }
@@ -94,11 +96,16 @@ export const deadwatchSystem: System = {
     o.today.kills += r.kills
     o.today.headshots += r.headshots
     o.today.deaths += r.deaths
-    // The biggest thing in this second, if chat is not still reacting to the last one.
+    o.streak = r.streak
+    // The biggest thing in this second, if chat is not still reacting to the last one. A match won or lost never waits:
+    // its ending plays now, and the light with it.
     const big = [...r.moments].sort((x, y) => y.size - x.size || x.valence - y.valence)[0]
-    if (big && s.clock.sec >= o.momentUntil) {
+    const ends = big?.kind === 'victory' || big?.kind === 'defeat'
+    if (big && (ends || s.clock.sec >= o.momentUntil)) {
       const seen = openMoment(s, { kind: big.kind, valence: big.valence, size: big.size, source: 'deadwatch' })
       if (seen) o.momentUntil = s.clock.sec + DEADWATCH.momentGapSec
+      if (seen && big.kind === 'victory') light(s, 'happy', 'victory')
+      if (seen && big.kind === 'defeat') light(s, 'angry', 'defeat')
     }
     feed(s)
     return true

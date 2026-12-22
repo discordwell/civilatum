@@ -8,8 +8,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import '@fontsource-variable/archivo/wdth.css'
-import { DT, EYE, createDeadwatch, step } from './engine'
+import { DT, EYE, MATCH, createDeadwatch, downsLeft, step } from './engine'
 import type { DeadwatchEvent, DeadwatchInput, DeadwatchState } from './engine'
+import type { EndingPicture } from './ending/ending'
+import { makeEnding } from './ending/picture'
 import { makeReport, reportNow } from './report'
 import type { DeadwatchReport } from './report'
 import { Controls } from './controls'
@@ -35,8 +37,8 @@ export interface DeadwatchSession {
   hud: HudMemory
 }
 
-export function createSession(seed: number): DeadwatchSession {
-  return { match: createDeadwatch({ seed }), prev: null, nextReportAt: 1, hud: createHudMemory() }
+export function createSession(seed: number, streak = 0): DeadwatchSession {
+  return { match: createDeadwatch({ seed, streak }), prev: null, nextReportAt: 1, hud: createHudMemory() }
 }
 
 /** A scripted player: it answers a match with an input, as a person's hands do. */
@@ -116,6 +118,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<HTMLCanvasElement>(null)
   const hudRef = useRef<HTMLCanvasElement>(null)
+  const endingRef = useRef<HTMLCanvasElement>(null)
+  const wordsRef = useRef<HTMLCanvasElement>(null)
   const propsRef = useRef(props)
   propsRef.current = props
   const controls = useRef(new Controls())
@@ -196,7 +200,9 @@ export function DeadwatchView(props: DeadwatchViewProps) {
   useEffect(() => {
     const scene = sceneRef.current
     const hudCanvas = hudRef.current
-    if (!scene || !hudCanvas) return
+    const endingScene = endingRef.current
+    const endingWords = wordsRef.current
+    if (!scene || !hudCanvas || !endingScene || !endingWords) return
     void document.fonts?.load(`900 20px "Archivo Variable"`)
     if (propsRef.current.autoFocus) wrapRef.current?.focus({ preventScroll: true })
     const look: Look | null = LOOKS[lookId]({ scene, hud: hudCanvas })
@@ -206,6 +212,9 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       setCanvasNo((n) => n + 1)
     }
     scene.addEventListener('webglcontextlost', onLost)
+    endingScene.addEventListener('webglcontextlost', onLost)
+    /** Made once an ending may be near, so it does not catch on its first frame; undefined till then. */
+    let ending: EndingPicture | null | undefined
     const sound = soundRef.current
     let raf = 0
     let last = performance.now()
@@ -249,12 +258,14 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / (rect.width * rect.height)))
       const pw = Math.round(rect.width * dpr)
       const ph = Math.round(rect.height * dpr)
-      for (const c of [scene, hudCanvas])
+      for (const c of [scene, hudCanvas, endingScene, endingWords])
         if (c.width !== pw || c.height !== ph) {
           c.width = pw
           c.height = ph
         }
       const { match: s, hud } = runRef.current
+      if (ending === undefined && (s.ending || s.round === MATCH.rounds || downsLeft(s) === 1)) ending = makeEnding({ scene: endingScene, words: endingWords })
+      endingScene.style.display = endingWords.style.display = s.ending ? 'block' : 'none'
       const alpha = Math.min(1, acc / DT)
       const pl = s.player
       const ahead = p.bot ? { yaw: 0, pitch: 0 } : controls.current.ahead()
@@ -272,6 +283,11 @@ export function DeadwatchView(props: DeadwatchViewProps) {
       // page's.
       const k = rect.width / (wrapRef.current?.offsetWidth || rect.width)
       const cover = p.cover ? { x: p.cover.x * k, y: p.cover.y * k, w: p.cover.w * k, h: p.cover.h * k } : null
+      if (s.ending) {
+        const { won, streak, sec } = s.ending
+        ending?.draw({ won, streak, sec: Math.min(MATCH.endingSec, sec + alpha * DT), w: rect.width, h: rect.height, dpr, cover })
+        return
+      }
       const hands = { focused: focused(), locked: locked(), scripted: !!p.bot, mouseSpeed: controls.current.speed, cover }
       look.draw({
         ...{ s, events, alpha, now, dt: drawnAt < 0 ? 0 : Math.max(0, s.t - drawnAt), eye },
@@ -306,7 +322,9 @@ export function DeadwatchView(props: DeadwatchViewProps) {
     return () => {
       cancelAnimationFrame(raf)
       scene.removeEventListener('webglcontextlost', onLost)
+      endingScene.removeEventListener('webglcontextlost', onLost)
       look?.dispose()
+      ending?.dispose()
     }
   }, [lookId, canvasNo])
 
@@ -363,6 +381,8 @@ export function DeadwatchView(props: DeadwatchViewProps) {
     >
       <canvas key={`${lookId}${canvasNo}s`} ref={sceneRef} style={CANVAS_STYLE} />
       <canvas key={`${lookId}${canvasNo}h`} ref={hudRef} style={CANVAS_STYLE} />
+      <canvas key={`${lookId}${canvasNo}e`} ref={endingRef} style={CANVAS_STYLE} />
+      <canvas key={`${lookId}${canvasNo}w`} ref={wordsRef} style={CANVAS_STYLE} />
       {noPicture && <div style={NO_PICTURE_STYLE}>This browser cannot draw Deadwatch: it needs WebGL 2.</div>}
     </div>
   )

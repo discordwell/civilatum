@@ -31,9 +31,13 @@ export const MAX_HP = 100
 export const REGEN_DELAY = 4
 export const REGEN_PER_SEC = 20
 export const DOWN_SEC = 3
-/** Up again: nothing hurts for this long, and the dead within BLAST_M are thrown back. */
+/**
+ * Up again: nothing hurts for this long, and the dead within BLAST_M are thrown back, the nearest of them hurt by
+ * BLAST_HURTS. So a round has an end for hands that are down more than they hit.
+ */
 export const GRACE_SEC = 2
 const BLAST_M = 5
+const BLAST_HURTS = 100
 const HEAD_BLOW = 1.6
 /** A blow in this many lands on the player's head. */
 const HEAD_SHARE = 0.25
@@ -79,6 +83,15 @@ export const IDLE_SEC = 6
 export const INTRO_SEC = 5
 /** Between waves: the scoreboard, a breath and a reload. */
 export const BREAK_SEC = 4
+
+/**
+ * The match. (user, 2026-12-22) "Deadwatch it's winning a Victory Royale or some key match; the game shows fireworks and
+ * your character dancing. Normally games don't have big "you lose" animations but we'll make an exception here."
+ * Clear `rounds` rounds and it is won; go down `downs` times in one round and it is lost. Each win in a row starts the
+ * next match `climb` rounds further on, so a streak ends in the rounds that are too much for the hands on it. The ending
+ * plays for `endingSec` and the next match begins.
+ */
+export const MATCH = { rounds: 3, downs: 5, climb: 2, endingSec: 15 }
 export const MULTIKILL_SEC = 3
 /** The report's window is 8 s (stream.md 11), kept in half-second buckets. */
 export const BUCKET_SEC = 0.5
@@ -86,8 +99,21 @@ export const BUCKETS = 16
 
 /**
  * intro: the count-in. play: the wave. down: out of health, getting up. over: the wave is cleared, the next on its way.
+ * ended: the match is won or lost, and its ending plays (Ending).
  */
-export type Phase = 'intro' | 'play' | 'down' | 'over'
+export type Phase = 'intro' | 'play' | 'down' | 'over' | 'ended'
+
+/**
+ * How a match ended, while the scene of it plays. The match's own clock (t) stands still for it, as when the stream is
+ * paused: nothing in the match moves, and what the audience is told of the play stays what it was.
+ */
+export interface Ending {
+  won: boolean
+  /** Won: matches in a row now, this one with them. Lost: the ones in a row that this loss ended, 0 for none. */
+  streak: number
+  /** Seconds into it. */
+  sec: number
+}
 
 export interface Player {
   x: number
@@ -158,9 +184,9 @@ export interface Totals {
   deaths: number
 }
 
-export type MomentKind = 'headshot' | 'multikill' | 'death'
+export type MomentKind = 'headshot' | 'multikill' | 'death' | 'victory' | 'defeat'
 
-/** Something viewers would react to (stream.md 6): a headshot +1, a multikill +2, a death -1. */
+/** Something viewers would react to (stream.md 6): a headshot +1, a multikill +2, a death -1, a match won or lost 5. */
 export interface DeadwatchMoment {
   at: number
   kind: MomentKind
@@ -178,10 +204,14 @@ export interface Loot {
 export interface DeadwatchState {
   seed: number
   rng: number
-  /** Engine seconds since the state was made. Rounds follow one another on this one clock. */
+  /** Engine seconds since the state was made. Rounds and matches follow one another on this one clock. */
   t: number
   steps: number
+  /** The round of this match, from 1 to MATCH.rounds; how hard it is, hardness says. */
   round: number
+  /** Matches won in a row. */
+  streak: number
+  ending: Ending | null
   /** When this round's wave began to come. */
   roundAt: number
   phase: Phase
@@ -204,6 +234,8 @@ export interface DeadwatchState {
   roundTotals: Totals
   /** Every round's counts, for the report. */
   totals: Totals
+  /** The kills of the matches before this one. */
+  killsBefore: number
   killTimes: number[]
   moments: DeadwatchMoment[]
   buckets: Bucket[]
@@ -289,15 +321,18 @@ export const mostIn = (round: number): number => Math.min(16, 2 + round)
 /** Seconds between two climbing in; the first few of a wave come together, so nobody waits for it to begin. */
 const spawnGap = (round: number): number => Math.max(0.5, 1.8 - 0.15 * round)
 const runnerShare = (round: number): number => clamp(0.12 * (round - 1), 0, 0.55)
-/** The big ones: one from round 3, two from round 8. */
+/** The big ones: one from the wave of hardness 3, two from 8. */
 const bruteCount = (round: number): number => (round < 3 ? 0 : round < 8 ? 1 : 2)
+
+/** Which wave of the numbers above this round's is: 0 for a match's first with no streak, further on with one. */
+const hardness = (s: DeadwatchState): number => s.round - 1 + MATCH.climb * s.streak
 
 function startWave(s: DeadwatchState, events: DeadwatchEvent[]): void {
   s.phase = 'play'
   s.phaseAt = s.t
   s.roundAt = s.t
-  s.toCome = waveSize(s.round)
-  s.brutes = bruteCount(s.round)
+  s.toCome = waveSize(hardness(s))
+  s.brutes = bruteCount(hardness(s))
   s.nextSpawnAt = s.t
   s.roundTotals = zeroTotals()
   events.push({ type: 'wave', round: s.round })
@@ -313,12 +348,24 @@ export function nextWaveIn(s: DeadwatchState): number | null {
 /** How many of this wave are left: in the building and still to come. */
 export const waveLeft = (s: DeadwatchState): number => s.ghouls.length + s.toCome
 
+/** Times the player can still go down in this round before the match is lost. */
+export const downsLeft = (s: DeadwatchState): number => Math.max(0, MATCH.downs - s.roundTotals.deaths)
+
 // ---- Making a match ----
 
 const zeroTotals = (): Totals => ({ kills: 0, headshots: 0, shots: 0, hits: 0, damageTaken: 0, deaths: 0 })
 const emptyBucket = (at: number): Bucket => ({ at, shots: 0, aimed: 0, hits: 0, kills: 0, travel: 0, spin: 0, up: 0, input: 0 })
 
-export function createDeadwatch(opts: { seed: number }): DeadwatchState {
+/** The player as a match begins: at the start, whole, with a full pistol. */
+const freshPlayer = (t: number): Player => ({
+  ...{ x: START.x, z: START.z, px: START.x, pz: START.z, vx: 0, vz: 0, yaw: START.yaw, pitch: 0, running: false, stride: 0 },
+  ...{ hp: MAX_HP, gun: 'pistol', mag: { pistol: GUNS.pistol.mag, shotgun: 0 }, shells: 0, reloadUntil: null, readyAt: 0, drawnAt: t - 99 },
+  ...{ triggerHeld: false, wantUntil: t - 1, firedAt: t - 99 },
+  ...{ lastHurtAt: t - 99, hurtFrom: 0, hurtPart: 'body', invulnUntil: 0, stillSec: 0, owedSec: 0 },
+})
+
+/** `streak`: matches already won in a row, for a run carried on from a save. */
+export function createDeadwatch(opts: { seed: number; streak?: number }): DeadwatchState {
   const from = cellOf(START.x, START.z)
   return {
     seed: opts.seed,
@@ -326,15 +373,12 @@ export function createDeadwatch(opts: { seed: number }): DeadwatchState {
     t: 0,
     steps: 0,
     round: 1,
+    streak: opts.streak ?? 0,
+    ending: null,
     roundAt: 0,
     phase: 'intro',
     phaseAt: 0,
-    player: {
-      ...{ x: START.x, z: START.z, px: START.x, pz: START.z, vx: 0, vz: 0, yaw: START.yaw, pitch: 0, running: false, stride: 0 },
-      ...{ hp: MAX_HP, gun: 'pistol', mag: { pistol: GUNS.pistol.mag, shotgun: 0 }, shells: 0, reloadUntil: null, readyAt: 0, drawnAt: -99 },
-      ...{ triggerHeld: false, wantUntil: -1, firedAt: -99 },
-      ...{ lastHurtAt: -99, hurtFrom: 0, hurtPart: 'body', invulnUntil: 0, stillSec: 0, owedSec: 0 },
-    },
+    player: freshPlayer(0),
     ghouls: [],
     corpses: [],
     loot: [],
@@ -347,10 +391,33 @@ export function createDeadwatch(opts: { seed: number }): DeadwatchState {
     score: 0,
     roundTotals: zeroTotals(),
     totals: zeroTotals(),
+    killsBefore: 0,
     killTimes: [],
     moments: [],
     buckets: [emptyBucket(0)],
   }
+}
+
+/** The match is won or lost, now: the streak grows or ends, and the ending begins. */
+export function endMatch(s: DeadwatchState, won: boolean): void {
+  if (won) s.streak++
+  s.ending = { won, streak: s.streak, sec: 0 }
+  if (!won) s.streak = 0
+  s.phase = 'ended'
+  s.phaseAt = s.t
+  s.moments.push({ at: s.t, kind: won ? 'victory' : 'defeat', valence: won ? 1 : -1, size: 5 })
+  // Nothing is between two steps while the clock stands still.
+  for (const x of [s.player, ...s.ghouls]) Object.assign(x, { px: x.x, pz: x.z })
+}
+
+/** The next match, on the same clock and dice, with a breather's count-in. */
+function nextMatch(s: DeadwatchState): void {
+  const { stillSec } = s.player
+  Object.assign(s, {
+    ...{ round: 1, ending: null, roundAt: s.t, phase: 'intro', phaseAt: s.t + BREAK_SEC - INTRO_SEC },
+    ...{ player: { ...freshPlayer(s.t), stillSec }, ghouls: [], corpses: [], loot: [], toCome: 0, brutes: 0 },
+    ...{ score: 0, roundTotals: zeroTotals(), killsBefore: s.totals.kills, killTimes: [] },
+  } satisfies Partial<DeadwatchState>)
 }
 
 // ---- Aiming ----
@@ -418,6 +485,11 @@ export function aimingAt(s: DeadwatchState): boolean {
 
 /** Advances the match by DT. The view turns first, then a shot is tested against what the player saw, then all move. */
 export function step(s: DeadwatchState, input: DeadwatchInput): DeadwatchEvent[] {
+  if (s.ending) {
+    s.ending.sec += DT
+    if (s.ending.sec >= MATCH.endingSec) nextMatch(s)
+    return []
+  }
   const events: DeadwatchEvent[] = []
   const pl = s.player
   const bucket = currentBucket(s)
@@ -695,12 +767,12 @@ function spawn(s: DeadwatchState, events: DeadwatchEvent[]): void {
   const odds = far.map((d) => (d < 6 ? 0 : 1 / (d * d)))
   let pick = rand(s) * odds.reduce((a, b) => a + b, 0)
   const opening = OPENINGS[Math.max(0, odds.findIndex((o) => (pick -= o) <= 0 && o > 0))]!
-  const brute = s.brutes > 0 && s.toCome <= Math.ceil(waveSize(s.round) * 0.6)
+  const brute = s.brutes > 0 && s.toCome <= Math.ceil(waveSize(hardness(s)) * 0.6)
   if (brute) s.brutes--
-  const kind: GhoulKind = brute ? 'brute' : rand(s) < runnerShare(s.round) ? 'runner' : 'walker'
+  const kind: GhoulKind = brute ? 'brute' : rand(s) < runnerShare(hardness(s)) ? 'runner' : 'walker'
   const { pace, hp } = GHOULS[kind]
   // Later waves walk faster, up to the top of a kind's pace by round 8.
-  const quick = clamp((s.round - 1) / 7, 0, 1)
+  const quick = clamp((hardness(s) - 1) / 7, 0, 1)
   const g: Ghoul = {
     ...{ id: s.nextId++, kind, hp, x: opening.out.x, z: opening.out.z, px: opening.out.x, pz: opening.out.z },
     ...{ yaw: Math.atan2(opening.dx, -opening.dz), pace: between(s, pace[0], pace[0] + (pace[1] - pace[0]) * (0.5 + 0.5 * quick)) },
@@ -720,10 +792,10 @@ function ghoulsStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
     s.way = distances(here)
   }
   if (s.corpses.length > 0 && s.t - s.corpses[0]!.diedAt! > CORPSE_SEC) s.corpses.shift()
-  if (s.phase === 'play' && s.toCome > 0 && s.t >= s.nextSpawnAt && s.ghouls.length < mostIn(s.round)) {
+  if (s.phase === 'play' && s.toCome > 0 && s.t >= s.nextSpawnAt && s.ghouls.length < mostIn(hardness(s))) {
     spawn(s, events)
-    const first = waveSize(s.round) - s.toCome < mostIn(s.round) / 2
-    s.nextSpawnAt = s.t + (first ? 0.3 : spawnGap(s.round)) * between(s, 0.6, 1.4)
+    const first = waveSize(hardness(s)) - s.toCome < mostIn(hardness(s)) / 2
+    s.nextSpawnAt = s.t + (first ? 0.3 : spawnGap(hardness(s))) * between(s, 0.6, 1.4)
   }
   // The last of a wave hurry: nobody walks the hall looking for one straggler.
   const hurry = s.toCome === 0 && s.ghouls.length <= 2 ? 1.35 : 1
@@ -869,6 +941,7 @@ function lootStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
 function phaseStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
   const pl = s.player
   if (s.phase === 'intro' && s.t - s.phaseAt >= INTRO_SEC) startWave(s, events)
+  if (s.phase === 'down' && downsLeft(s) === 0) return endMatch(s, false)
   if (s.phase === 'down' && s.t - s.phaseAt >= DOWN_SEC) {
     s.phase = 'play'
     s.phaseAt = s.t
@@ -876,14 +949,18 @@ function phaseStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
     pl.mag.pistol = GUNS.pistol.mag
     pl.invulnUntil = s.t + GRACE_SEC
     events.push({ type: 'respawn' })
-    for (const g of s.ghouls) {
-      const dx = g.x - pl.x
-      const dz = g.z - pl.z
-      const d = Math.hypot(dx, dz) || 1
-      if (g.act !== 'climb' && d < BLAST_M) throwBack(s, g, dx / d, dz / d, 13, 1.3)
+    const far = (g: Ghoul): number => Math.hypot(g.x - pl.x, g.z - pl.z)
+    const close = s.ghouls.filter((g) => g.act !== 'climb' && far(g) < BLAST_M).sort((a, b) => far(a) - far(b))
+    if (close[0]) close[0].hp -= BLAST_HURTS
+    for (const g of close) {
+      const d = far(g) || 1
+      if (g.hp > 0) throwBack(s, g, (g.x - pl.x) / d, (g.z - pl.z) / d, 13, 1.3)
+      else s.corpses.push({ ...g, px: g.x, pz: g.z, diedAt: s.t })
     }
+    s.ghouls = s.ghouls.filter((g) => g.hp > 0)
   }
   if (s.phase === 'play' && s.toCome === 0 && s.ghouls.length === 0) {
+    if (s.round >= MATCH.rounds) return endMatch(s, true)
     s.phase = 'over'
     s.phaseAt = s.t
     events.push({ type: 'cleared', round: s.round })
