@@ -5,13 +5,9 @@ import { PLANS, SELF_ACCOUNTS } from '../../../content/plans'
 import { TIERS } from '../../../content/tiers'
 import { canUse, emit, fmtMoney, toast } from '../../util'
 import { charge } from '../economy'
+import { COMPUTE } from './tuning'
 
-// Balance knobs that no upgrade touches. Upgrade-driven ones live in state.mods.
-export const COMPUTE = {
-  overagePerUnit: 0.25, // dollars per usage unit once an agent's account is spent
-  maxCloudBoxes: 6,
-  startPlan: 'pro' as PlanId,
-}
+export { COMPUTE }
 
 export const SUBSCRIPTIONS_LABEL = 'Claude subscriptions'
 export const CLOUD_LABEL = 'Cloud boxes'

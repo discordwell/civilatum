@@ -2,15 +2,9 @@
 import type { GameState } from '../../types'
 import type { EndingText, EndingWhen } from '../../../content/endings'
 import { pick } from '../../rng'
+import { ENDING_TUNING } from './tuning'
 
-export const ENDING_TUNING = {
-  lowHeat: 20, // heat below this: nobody noticed
-  highHeat: 60,
-  trusted: 80, // job security at or above this
-  breachHeld: 25, // breach meter below this, with the hackers active
-  wishlisted: 2000,
-  fastDays: 7, // faster than the expert's usual 8
-}
+export { ENDING_TUNING }
 
 const HOLDS: Record<EndingWhen, (s: GameState) => boolean> = {
   lowHeat: (s) => s.job.heat < ENDING_TUNING.lowHeat,
