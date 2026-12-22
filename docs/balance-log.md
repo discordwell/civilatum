@@ -11,6 +11,19 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Civilatum, the letter from Congress matters
+
+- **What**: public commits heat 0.035 -> 0.05 a unit (`JOB_TUNING.commitHeatPerUnit`), and the letter at heat 100 costs 40 job
+  security, not 25 (`congressSecurity`).
+- **Why**: the balance pass on the easier workday: anybody who looks in at work every hour or so sat at 95 or more on nearly
+  every night from day 3, and heat, the one pressure left, cost about 5 points a day. (user, 2026-12-22) "as a game it works
+  better if there is somebody who can put you under pressure so it's not just like a Claude Code simulator."
+- **Expect** (the pass tried it, 24 seeds): the first letter around day 7 to 8, so the first week stays easy. The average player
+  gets 1.3 letters a game, has a worst night of 66 (was 97) and wins on day 12.3 (12.1); the expert wins on day 9.4 (9.0); the
+  laziest plan gets 3.3 letters; the beginner still wins 21 of 24. What the owner asked of the workday (`scripts/balance/pace.ts`)
+  stays within 2 points; being gone 10 to 3 every day gets harsher.
+- **What happened**:
+
 ## 2026-12-22: Deadwatch, a match that is won or lost
 
 - **What**: rounds without end -> matches (`MATCH` in `src/streamer/deadwatch/engine.ts`): three rounds win one, five times
