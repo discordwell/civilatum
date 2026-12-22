@@ -662,20 +662,10 @@ export function addPane(d: DeskState, pane: PaneId): void {
   fixFocus(d)
 }
 
-/** A pane goes away (a terminal whose run ended). The facecam and the run's first panes never do. */
-export function removePane(d: DeskState, pane: PaneId): void {
-  const w = windowOf(d, pane)
-  if (!w) return
-  w.tabs = w.tabs.filter((p) => p !== pane)
-  if (w.tabs.length === 0) d.windows = d.windows.filter((o) => o !== w)
-  else if (w.active === pane) w.active = w.tabs[0]!
-  fixFocus(d)
-}
-
-/** The desk a run starts with: the Start preset, the four presets in their slots, focus on the first terminal. */
+/** The desk a run starts with: the Start preset less the terminal, which comes later (agents AGENTS.firstDay). */
 export function defaultDesk(): DeskState {
-  const d: DeskState = { frame: { ...DEFAULT_FRAME }, windows: [], focus: 'term:1', presets: PRESETS.map((p) => structuredClone(p)), lastPreset: 0, nextZ: 1, nextId: 1 }
-  for (const lw of PRESETS[0]!.windows) {
+  const d: DeskState = { frame: { ...DEFAULT_FRAME }, windows: [], focus: 'chat', presets: PRESETS.map((p) => structuredClone(p)), lastPreset: 0, nextZ: 1, nextId: 1 }
+  for (const lw of PRESETS[0]!.windows.filter((w) => !w.tabs.includes('term:1'))) {
     d.windows.push({ id: d.nextId++, rect: { ...lw.rect }, tabs: [...lw.tabs], active: lw.active, z: 0, minimized: lw.minimized, home: null })
     raise(d, d.windows[d.windows.length - 1]!)
   }

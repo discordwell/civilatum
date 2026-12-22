@@ -323,7 +323,7 @@ function spontaneous(s: GameState): BurstCue | null {
     case 1:
       return sh.terminal >= 0.5 ? 'slowAgents' : 'bored'
     case 2:
-      return sh.gacha >= 0.5 ? 'betUp' : sh.terminal >= 0.5 ? 'swarm' : null
+      return sh.gacha >= 0.5 ? 'betUp' : sh.terminal >= 0.5 ? 'cooking' : null
     default:
       return chance(s, 0.5) ? 'hypeTrain' : 'bigWin'
   }

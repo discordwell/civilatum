@@ -19,12 +19,12 @@ export const MIN_READABLE_SCALE = 0.72
 
 /**
  * The screen for the run's phase. Publishing is the only end (user, 2026-12-19: "let's not have a time limit or fail
- * state"), so the ending is drawn for a published run alone (save.ts turns an older build's lost run into a bench).
+ * state"), so the ending is drawn for a published run alone.
  */
 export function PhaseScreen() {
   const s = useGame()
   switch (s.clock.phase) {
-    case 'bench':
+    case 'offline':
       return <Offline />
     case 'live':
       return (

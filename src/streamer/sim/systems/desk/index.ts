@@ -2,7 +2,7 @@
 // layout.ts; this wraps them as a system and says when the frame cut to something else.
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
-import { addPane as addTo, applyDeskAction, defaultDesk, onAir, removePane as removeFrom } from './layout'
+import { addPane as addTo, applyDeskAction, defaultDesk, onAir } from './layout'
 import type { DeskAction, PaneId } from './types'
 
 export { COLS, ROWS } from './types'
@@ -24,7 +24,7 @@ export const deskSystem: System = {
   },
   handle(s, a) {
     if (!isDesk(a)) return false
-    if (s.clock.phase !== 'bench' && s.clock.phase !== 'live') return true
+    if (s.clock.phase !== 'offline' && s.clock.phase !== 'live') return true
     const before = airKey(s)
     const refused = applyDeskAction(s.desk, a)
     if (refused) emit(s, { type: 'desk/refused', why: refused })
@@ -33,12 +33,7 @@ export const deskSystem: System = {
   },
 }
 
-/** A pane appears on the desk: the Roblox window with the first build, a terminal when the harness opens one. */
+/** A pane appears on the desk: the Roblox window with the first build, a terminal as it opens. */
 export function addPane(s: GameState, pane: PaneId): void {
   addTo(s.desk, pane)
-}
-
-/** A pane leaves the desk: a terminal whose run ended. */
-export function removePane(s: GameState, pane: PaneId): void {
-  removeFrom(s.desk, pane)
 }

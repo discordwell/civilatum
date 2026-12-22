@@ -91,8 +91,8 @@ export const GAME_SAMPLES: { name: string; sec: number; play: (o: Out, t: number
   { name: 'Gacha: near miss', sec: 1.4, play: (o, t) => gacha.nearMiss(o, t, 0) },
 ]
 
-/** The bed's score for `bars` bars, as live: a calm bench, or a stream at an interest and a time of day. */
-function drawMusic(g: Graph, interest: number, sec: number, phase: 'bench' | 'live', bars: number): number {
+/** The bed's score for `bars` bars, as live: calm off stream, or a stream at an interest and a time of day. */
+function drawMusic(g: Graph, interest: number, sec: number, phase: 'offline' | 'live', bars: number): number {
   const s = fixtureState('midRun')
   s.clock.phase = phase
   s.clock.sec = sec
@@ -129,7 +129,7 @@ export async function runAudioCheck(): Promise<AudioReport> {
     rows.push({ name: smp.name, group: 'game', ...st, problems: soloProblems(st) })
   }
   for (const [name, interest, sec, phase] of [
-    ['Bed: the bench, calm', 50, 0, 'bench'],
+    ['Bed: off stream, calm', 50, 0, 'offline'],
     ['Bed: a slow stream, noon', 30, 20, 'live'],
     ['Bed: a hyped stream, 9 PM', 92, 270, 'live'],
   ] as const) {

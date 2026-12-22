@@ -181,7 +181,7 @@ function Strip({ s }: { s: GameState }) {
   )
 }
 
-/** A layout as a 12x8 thumbnail: windows grey, the frame outlined red. The bench's layout picker draws these too. */
+/** A layout as a 12x8 thumbnail: windows grey, the frame outlined red. */
 export function Thumb({ layout }: { layout: DeskLayout }) {
   const shown = layout.windows.filter((w) => !w.minimized && !w.tabs.includes('facecam'))
   const f = layout.frame
@@ -199,7 +199,7 @@ function Presets({ s }: { s: GameState }) {
   const held = useRef(0)
   const save = (slot: PresetSlot): void => {
     act({ type: 'desk/preset', slot, save: true })
-    toast({ title: `Layout saved to ${slot + 1}`, detail: 'Go live with it from the bench.', tone: 'good' })
+    toast({ title: `Layout saved to ${slot + 1}`, tone: 'good' })
   }
   return (
     <nav className="sm-presets" aria-label="Layouts" data-cell="presets">
@@ -239,8 +239,7 @@ function Presets({ s }: { s: GameState }) {
 }
 
 /**
- * The microphone and the camera: each icon opens the gear check under it, the same controls the bench's gear section
- * has, so a sense can be turned on, off or calibrated mid-stream (SPEC 11).
+ * The microphone and the camera: each icon opens the gear check under it, so a sense can be turned on, off or calibrated mid-stream (SPEC 11).
  */
 function Senses({ s }: { s: GameState }) {
   const c = s.senses.config

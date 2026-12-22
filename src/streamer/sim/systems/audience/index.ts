@@ -416,7 +416,7 @@ function deadwatchWorth(s: GameState, perf: number): number {
  */
 const codeShows = (s: GameState): boolean => codeOn(s) || s.audience.codeIdleSec < T.codeGraceSec
 
-/** Code on now, with no grace: at work, or a prompt being typed (agents canCode). */
+/** Code on now, with no grace: at work, or a prompt being typed (agents codeAtWork, codeTyped). */
 const codeOn = (s: GameState): boolean => s.audience.inputs.codeCan || s.audience.inputs.codeTyping
 
 /**

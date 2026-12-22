@@ -2,7 +2,7 @@
 // is behind the pace that publishes by day 20 and the longer code has been off the stream. Full, it brings the next
 // guest's email; accepting it starts the event at once (the inbox calls startVisit()). For 180 s that one guest is on
 // call and in chat, code on stream is the best thing to show (the audience reads `guests`), a token credit arrives,
-// more agents may run and viewers rise a fifth; the guest's lines want answers in time, and each one left on read
+// Claude rushes (guestRush) and viewers rise a fifth; the guest's lines want answers in time, and each one left on read
 // costs interest and cuts the call short. The guests take turns, one event at a time.
 import { GUEST_EVENT_CHAT } from '../../../content/chat'
 import { GUESTS, GUEST_PARTS, ROSTER } from '../../../content/mail'
@@ -89,13 +89,10 @@ const byeOf = (s: GameState, guest: GuestId): GuestSaid => {
 }
 
 /**
- * The guest's rush: while a guest is on call every agent runs at fast mode's speed, and fast mode costs no more than
+ * The guest's rush: while a guest is on call Claude works at Fast's speed in every terminal, and Fast costs no more than
  * Regular. (user, 2026-12-15) "everyone is very interested in vibe coding while that event is active."
  */
 export const guestRush = (s: GameState): boolean => T.rush && s.guests.visit !== null
-
-/** Extra agents allowed to work while a guest is on call (economy.md: the swarm cap +8). */
-export const guestWorkers = (s: GameState): number => (s.guests.visit ? s.guests.workers : 0)
 
 export const guestsSystem: System = {
   id: 'guests',
@@ -112,7 +109,6 @@ export const guestsSystem: System = {
       said: perGuest(),
       offSec: 0,
       bye: null,
-      workers: 0,
       today: freshDay(0),
       yesterday: null,
     }
@@ -262,7 +258,6 @@ function endVisit(s: GameState): void {
   const g = s.guests
   const v = g.visit!
   g.visit = null
-  g.workers = 0
   g.bye = { at: s.clock.sec, guest: v.guest }
   feedAudience(s, { guests: false })
   dropLift(s, 'guests')
@@ -275,12 +270,12 @@ function endVisit(s: GameState): void {
 // ---------- for other systems ----------
 
 /**
- * A guest's email was accepted: their event starts now. It brings token credit, a jump in interest, more agents
- * allowed, a fifth more viewers while it lasts and a tenth more fans tonight. A second event never starts over one.
+ * A guest's email was accepted: their event starts now. It brings token credit, a jump in interest, the rush, a fifth
+ * more viewers while it lasts and a tenth more fans tonight. A second event never starts over one.
  */
 export function startVisit(
   s: GameState,
-  o: { guest: GuestId; seconds: number; credit: number; interest: number; workers: number },
+  o: { guest: GuestId; seconds: number; credit: number; interest: number },
 ): void {
   const g = s.guests
   if (s.clock.phase !== 'live' || g.visit) return
@@ -296,7 +291,6 @@ export function startVisit(
   g.meter = 0
   g.told = 0
   g.next = nextGuest(g)
-  g.workers = o.workers
   giftCredit(s, o.credit)
   bump(s, o.interest)
   feedAudience(s, { guests: true })

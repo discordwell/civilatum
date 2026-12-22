@@ -1,5 +1,5 @@
 /* The gear check: three senses as rows of smoked glass, each with a switch, a status line, and its controls. It fits
-   a 240 px column (the bench's rail) and grows to the room it has (the top bar's popover, its part page). */
+   a 240 px column and grows to the room it has (the top bar's popover, its part page). */
 .sm-gear {
   display: flex;
   flex-direction: column;
@@ -361,7 +361,7 @@
   padding: 0;
   list-style: none;
 }
-/* The note sits beside its button where the column is wide, and under it in the bench's rail. */
+/* The note sits beside its button where the column is wide, and under it in a narrow one. */
 .sm-gear-ways li {
   display: flex;
   flex-wrap: wrap;

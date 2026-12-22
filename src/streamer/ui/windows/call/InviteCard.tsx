@@ -101,7 +101,7 @@ function Card({ s, m, frame }: { s: GameState; m: Mail; frame: Box }) {
         <span className="what">
           <b>{g.id}</b>
           <span>{d.subject}</span>
-          <small>{INBOX_TEXT.grantCard.title}</small>
+          <small>{INBOX_TEXT.invite.title}</small>
         </span>
         <span className={`left${left < 15 ? ' late' : ''}`}>{fmtTimer(left)}</span>
       </div>

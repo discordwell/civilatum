@@ -4,7 +4,7 @@ export const GUESTS_TUNING = {
   // (user, 2026-12-15) "It's basically if you're playing the game and you're just dicking around and not finishing your
   // game because you feel like you're being punished for it. It's sort of an incentive to take some time and just
   // take advantage of it: go and make your own game." The meter fills with live time, faster the further the build is
-  // behind the pace that publishes by day 20, the longer code has been off the stream, and while the agents wait for
+  // behind the pace that publishes by day 20, the longer code has been off the stream, and while a job waits for
   // money: a player who cannot pay to code is not coding either. Every player meets the first event by day 3, a player
   // on pace one about every third day after, and one who never codes one about every second day. Regression
   // (play-w3f): at 0.034 a second, players who code met their first event on day 6 or 7 and the best met none: over 8
@@ -34,11 +34,9 @@ export const GUESTS_TUNING = {
 
   // ---- the event ----
   /**
-   * The rush: while a guest is on call every agent runs at fast mode's speed and fast mode costs no more than Regular
-   * (guests guestRush(), agents speedOf()). Regression (play-w3f, verify-tidysim-w3f-r1): the event's gifts were its
-   * token credit and 8 more agents, which build nothing for a player held back by its hands or by Regular mode (the
-   * careful profile, one terminal in Regular, gained 0 points on 2 seeds of 4), and little for one that keeps money
-   * in hand (the expert, 56 on the mean). The rush lifts both, and makes the credit go twice as far for the rest.
+   * The rush: while a guest is on call Claude works at Fast's speed in every terminal and Fast costs no more than
+   * Regular (guests guestRush(), agents speedOf()). Token credit alone builds nothing for a player held back by its
+   * hands, or by Regular; the rush lifts both, and makes the credit go twice as far for the rest.
    */
   rush: true,
   firstLineSec: 2,

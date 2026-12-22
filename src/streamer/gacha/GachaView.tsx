@@ -32,9 +32,11 @@ export interface GachaViewProps {
   onSpin: (count: SpinCount) => boolean | void
   /** Money in hand, when the parent wants the buttons to show what can't be paid. */
   money?: number
-  /** Auto-spin switched on (one ball a second, SPEC 10); leave it out while the upgrade isn't owned: no button. */
+  /** Auto-spin switched on (one ball a second); leave it out while it is not owned: no switch. */
   auto?: boolean
   onAuto?: (on: boolean) => void
+  /** Auto-spin for sale, while it is not owned and the money pays for it. */
+  sale?: { label: string; price: number; title: string; onBuy: () => void }
   /** The money auto-spin needs before it drops (a floor of its own, or the bet); the bet when left out. */
   autoNeeds?: number
   /**
@@ -525,6 +527,11 @@ export const GachaView = forwardRef<GachaViewHandle, GachaViewProps>(function Ga
           ×10 {size !== 'compact' && <small>{refusal?.count === 10 ? refusal.text : money(bet * 10)}</small>}
           {caps && <kbd className="gg-cap">X</kbd>}
         </button>
+        {props.sale && (
+          <button className="gg-auto" title={props.sale.title} {...press(props.sale.onBuy)}>
+            {props.sale.label} <small>{money(props.sale.price)}</small>
+          </button>
+        )}
         {auto !== undefined && (
           <button className={`gg-auto${auto ? ' gg-on' : ''}${starved ? ' gg-short' : ''}`} aria-pressed={auto} {...press(() => props.onAuto?.(!auto))}>
             Auto{auto && <small>{starved ? `Need ${money(autoNeeds)}` : '1/s'}</small>}

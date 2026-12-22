@@ -1,7 +1,7 @@
 // The first visit, played by real keys in headless Chrome (build-name-w3r): the Streamr.tv login comes before
 // anything else, with the channel name field holding the keys and no password field; a refused name is said beside
 // the field; a typed name and Enter log in, and within the stream's first minute chat, the top bar and the inbox call
-// the channel by it, with no token ever on screen; a reload does not ask again; New run and Log out in the bench's menu bring
+// the channel by it, with no token ever on screen; a reload does not ask again; New run and Log out on the pause card bring
 // the login back with the last name in the field, and the mouse logs in as well as the keys. The page asks the game's server once for nicknames; the dev server has none, so that answer fails and
 // the game says nothing. Screenshots of the login at three sizes go to the folder given. Exits 1 on a failure.
 //
@@ -49,7 +49,7 @@ try {
   await page.goto(url)
   await page.waitForSelector('[data-login]', { timeout: 20000 })
   check(await loginShows(), 'a browser that never chose a name opens on the login')
-  check(!(await page.evaluate(() => !!document.querySelector('.sm-bench-screen, .sm-bar'))), 'nothing of the game shows behind it')
+  check(!(await page.evaluate(() => !!document.querySelector('[data-setup], .sm-bar'))), 'nothing of the game shows behind it')
   const focus = await page.evaluate(() => document.activeElement?.id)
   check(focus === 'lg-channel', 'the channel name field has the keys', focus)
   const fields = await page.evaluate(() =>
@@ -88,7 +88,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-login]'), null, { timeout: 5000 })
   const c = await channel()
   check(c.loggedIn && c.name === NAME, 'Enter logs in as the typed name', c)
-  check((await phase()) === 'bench', 'the run opens on its first bench', await phase())
+  check((await phase()) === 'offline', 'the run opens before its first stream', await phase())
   await page.waitForTimeout(1500)
   check(asks.length === 1 && JSON.parse(asks[0].body).name === NAME, 'the page asked the server once, by POST', asks)
 
@@ -136,7 +136,7 @@ try {
   const sum = await page.locator('.sm-sum-channel').innerText()
   check(sum === NAME, 'the night names the channel', sum)
   await page.keyboard.press('Enter')
-  await page.waitForFunction(() => window.streamer.getState().clock.phase === 'bench', null, { timeout: 5000 })
+  await page.waitForFunction(() => window.streamer.getState().clock.phase === 'offline', null, { timeout: 5000 })
   await page.locator('.sm-runmenu-toggle').click()
   await page.getByRole('button', { name: `Log out of ${NAME}` }).click()
   await page.waitForSelector('[data-login]', { timeout: 5000 })

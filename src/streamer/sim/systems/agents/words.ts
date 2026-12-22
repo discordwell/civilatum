@@ -1,11 +1,9 @@
-// The terminals' words: the suggested prompt in xQc's voice, and what the agents print. Picked on the agents' own
+// The terminals' words: the suggested prompt in xQc's voice, and what Claude prints. Picked on the terminals' own
 // dice (state.agents.dice), so a line of text never moves a roll that matters.
 import { FEATURES } from '../../../builds'
 import type { BugId, FeatureId } from '../../../builds'
 import {
   ALLOW_REPLIES,
-  BUILDER_LINES,
-  CARD_LINES,
   DENY_REPLIES,
   DEPARTMENT_GUYS,
   EVENT_PROMPTS,
@@ -17,15 +15,13 @@ import {
   FIX_REPLIES,
   RUNG_PROMPTS,
   RUNG_REPLIES,
-  SPELL_PROMPTS,
-  START_REPLIES,
 } from '../../../content/coding'
 import type { CodingEvent, Form, Rung } from '../../../content/coding'
 import { chance, pick } from '../../rng'
 import type { GameState } from '../../types'
 import { bugsOf, complete, register } from '../build'
 import { AGENTS } from './tuning'
-import type { CardKind, LineKind, PromptKind, PromptLine, SpellWord, Stage, StageKind, Terminal } from './types'
+import type { LineKind, PromptKind, PromptLine, Terminal } from './types'
 
 const dice = (s: GameState) => s.agents.dice
 
@@ -40,9 +36,8 @@ export function featureVars(f: FeatureId): Record<string, string> {
 }
 
 /**
- * Prompt power from the characters typed (harness.md 4): Civilatum's curve with a 60-character full prompt, then a
- * ramble's bonus up to +25% at 300. A shout is worth most of a careful prompt; a ramble is cheaper per point and
- * costs the hands.
+ * Prompt power from the characters typed: Civilatum's curve with a 60-character full prompt, then a ramble's bonus up
+ * to +25% at 300. A shout is worth most of a careful prompt; a ramble is cheaper per point and costs the hands.
  */
 export function promptPower(chars: number): number {
   const x = Math.min(chars / AGENTS.fullChars, 1)
@@ -92,9 +87,9 @@ function choose<T extends { form: Form; text: string }>(
 
 /**
  * The suggestion for a terminal's next prompt, about `feature`: the kickoff, an event's answer, a known bug's fix, the
- * feature's first, more or finish line at its register, or a spell's cast now and then.
+ * feature's first, more or finish line at its register.
  */
-export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, spell: SpellWord | null): PromptLine {
+export function suggest(s: GameState, t: Terminal, feature: FeatureId | null): PromptLine {
   const form = t.form
   if (!s.agents.everSent) {
     const row = choose(s, t, EVENT_PROMPTS.filter((r) => r.event === 'kickoff'), form)!
@@ -122,14 +117,11 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
   const x = s.build.features[feature]
   const nearly = x.done >= 0.8 * FEATURES[feature].points && !complete(s, feature)
   const stage = x.done === 0 ? 'first' : nearly ? 'finish' : 'more'
-  if (spell && stage === 'more' && chance(dice(s), 1 / 3)) {
-    const casts = SPELL_PROMPTS.filter((r) => r.spell === spell && (r.rung === rung || r.rung === 'calm'))
-    const row = choose(s, t, casts, form)
-    if (row) return line(row.text, 'spell', row.rung, feature)
-  }
   const own = FEATURE_PROMPTS.filter((r) => r.feature === feature && r.stage === stage)
   const row =
-    choose(s, t, own.filter((r) => r.rung === rung), form) ?? (stage !== 'more' ? choose(s, t, own, form) : null)
+    stage === 'more' && chance(dice(s), 0.25)
+      ? null
+      : (choose(s, t, own.filter((r) => r.rung === rung), form) ?? (stage !== 'more' ? choose(s, t, own, form) : null))
   if (row) return line(row.text, stage, row.rung, feature)
   const ofRung = (r: Rung) => RUNG_PROMPTS.filter((x) => x.rung === r)
   const any = choose(s, t, ofRung(rung), form) ?? choose(s, t, ofRung('calm'), form)!
@@ -139,34 +131,14 @@ export function suggest(s: GameState, t: Terminal, feature: FeatureId | null, sp
 
 // ---------- what the terminal prints ----------
 
-const KIND_BANNER: Record<StageKind, string> = {
-  plan: 'PLAN',
-  build: 'BUILD',
-  test: 'TEST',
-  judge: 'JUDGE',
-  redo: 'BUILD (redo)',
-}
-
-/**
- * The banner as stage `i` of a job lights up, with the agents it got. A job's build stages are numbered when it has
- * more than one (verify-shell-w3e-r2: COOK IT's two BUILD banners read as one line twice); a swarm says how many. A
- * Tester's result and a Judge's verdict come at the end. The bench's dry run prints the same.
- */
-export function stageBanner(stages: readonly Stage[], i: number, agents: number): string {
-  const st = stages[i]!
-  const builds = stages.filter((x) => x.kind === 'build')
-  const nth = st.kind === 'build' && builds.length > 1 ? ` ${builds.indexOf(st) + 1}/${builds.length}` : ''
-  return `${KIND_BANNER[st.kind]}${nth}${agents > 1 && st.kind !== 'redo' ? ` x${agents}` : ''}`
-}
-
-/** A working line's look: the agent thinking aloud, or a tool call. */
+/** A working line's look: Claude thinking aloud, or a tool call. */
 export const workKind = (text: string): LineKind => (/^(Thinking|Plan:)/.test(text) ? 'think' : 'tool')
 
-export function print(t: Terminal, text: string, kind: LineKind, tag?: number): void {
+export function print(t: Terminal, text: string, kind: LineKind): void {
   // The same error twice in a row is said once: a terminal that cannot start does not scroll its complaint.
   const last = t.lines[t.lines.length - 1]
   if (kind === 'error' && last?.kind === 'error' && last.text === text) return
-  t.lines.push(tag === undefined ? { text, kind } : { text, kind, tag })
+  t.lines.push({ text, kind })
   if (t.lines.length > AGENTS.keepLines) t.lines.splice(0, t.lines.length - AGENTS.keepLines)
 }
 
@@ -196,44 +168,23 @@ export const holds = (t: Terminal, entry: string): boolean => heldAt(t, entry) >
 
 /**
  * One of `items` for a terminal to print: at random among those it does not hold among its kept lines (a terminal
- * filling the stream box shows them all), else among the older half, so lines come in no fixed order. `taken` are
- * items already picked for lines still to come. One draw of the agents' dice whatever the screen holds.
+ * filling the stream box shows them all), else among the older half, so lines come in no fixed order. One draw of the
+ * terminals' dice whatever the screen holds.
  */
-export function fresh<T>(
-  s: GameState,
-  t: Terminal,
-  items: readonly T[],
-  textOf: (x: T) => string,
-  taken: readonly T[] = [],
-): T {
-  const at = items.map((x) => (taken.includes(x) ? t.lines.length : heldAt(t, textOf(x))))
+export function fresh<T>(s: GameState, t: Terminal, items: readonly T[], textOf: (x: T) => string): T {
+  const at = items.map((x) => heldAt(t, textOf(x)))
   const unheld = items.filter((_, i) => at[i] === -1)
   if (unheld.length > 0) return pick(dice(s), unheld)
   const cut = [...at].sort((a, b) => a - b)[(items.length - 1) >> 1]!
   return pick(dice(s), items.filter((_, i) => at[i]! <= cut))
 }
 
-/**
- * A line from a list, filled; for a terminal, a fresh one. Regression (play-w3d, verify-shell-w3e-r1): one job's view
- * showed "Write(Workspace/Car/Body) ... as is tradition" 3 times, and then, once only the line shown longest ago was
- * picked, every job printed the car's 14 lines in the same order.
- */
-export function say(s: GameState, list: readonly string[], vars: Vars = {}, t?: Terminal): string {
-  return fill(t ? fresh(s, t, list, (x) => x) : pick(dice(s), list), vars)
-}
+/** A line from a list, filled: a fresh one for the terminal, so a job's view does not say one thing twice. */
+export const say = (s: GameState, list: readonly string[], vars: Vars, t: Terminal): string =>
+  fill(fresh(s, t, list, (x) => x), vars)
 
-/** A row of a list for a terminal: fresh against what it shows when there is one, else at random. One draw. */
-const rowFor = <T extends { text: string }>(s: GameState, rows: readonly T[], t?: Terminal): T =>
-  t ? fresh(s, t, rows, (r) => r.text) : pick(dice(s), rows)
-
-export function startReply(s: GameState, spell: SpellWord | null, first: CardKind, vars: Vars, t?: Terminal): string {
-  const bySpell = spell ? START_REPLIES.filter((r) => r.spell === spell) : []
-  const rows = bySpell.length > 0 ? bySpell : START_REPLIES.filter((r) => r.card === first)
-  return fill(rowFor(s, rows, t).text, vars)
-}
-
-export const rungReply = (s: GameState, rung: Rung, vars: Vars, t?: Terminal): string =>
-  fill(rowFor(s, RUNG_REPLIES.filter((r) => r.rung === rung), t).text, vars)
+export const rungReply = (s: GameState, rung: Rung, vars: Vars, t: Terminal): string =>
+  fill(fresh(s, t, RUNG_REPLIES.filter((r) => r.rung === rung), (r) => r.text).text, vars)
 
 /** A permission prompt as the terminal prints it. */
 export const askLine = (command: string): string => `? Allow: ${command}  [Y] [N]`
@@ -264,11 +215,6 @@ export function failure(id: string, vars: Vars = {}): string {
 export function fixReply(s: GameState, bug: BugId, held: boolean): string | null {
   const rows = FIX_REPLIES.filter((r) => r.bug === bug && r.held === held)
   return rows.length > 0 ? pick(dice(s), rows).text : null
-}
-
-/** A working line for the lit stage: the builder's on its feature, the other cards' own. */
-export function workLine(s: GameState, card: CardKind, f: FeatureId, vars: Vars, t?: Terminal): string {
-  return card === 'builder' ? say(s, BUILDER_LINES[f], vars, t) : say(s, CARD_LINES[card], vars, t)
 }
 
 /** Dollars as the terminals write them: '$1,240'. */

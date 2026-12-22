@@ -99,7 +99,7 @@ try {
       await page.keyboard.press('Enter')
       await page.waitForFunction(() => window.streamer?.channel?.get().loggedIn, null, { timeout: 5000 })
         .catch(() => fail('Enter did not log in'))
-      if ((await phase(page)) !== 'bench') return fail(`opened on ${await phase(page)}, not the bench`)
+      if ((await phase(page)) !== 'offline') return fail(`opened on ${await phase(page)}, not before the first stream`)
       await page.waitForTimeout(1000)
       await page.keyboard.press('Enter')
       await page.waitForFunction(() => window.streamer?.getState().clock.phase === 'live', null, { timeout: 5000 })

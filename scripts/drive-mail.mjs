@@ -30,7 +30,7 @@ await page.goto(`${base}?game=streamer&seed=31`)
 await page.waitForFunction(() => window.streamer, null, { timeout: 15000 })
 await page.evaluate(() => document.fonts.ready)
 await run(0.8)
-check(await S(() => window.streamer.getState().clock.phase === 'bench'), 'the run opens on the bench')
+check(await S(() => window.streamer.getState().clock.phase === 'offline'), 'the run opens on the bench')
 check(await S(() => window.streamer.getState().inbox.mail.length >= 2), 'mail waits from the morning')
 await page.keyboard.press('Enter')
 await run(0.3)
@@ -171,7 +171,7 @@ await shot('10-summary')
 await run(1.8)
 await page.keyboard.press('Enter')
 await run(0.5)
-check(await S(() => window.streamer.getState().clock.phase === 'bench'), 'Enter goes to the next bench')
+check(await S(() => window.streamer.getState().clock.phase === 'offline'), 'Enter goes to the next bench')
 
 // The ending, from the fixture the shell offers: publishing is the only one (user, 2026-12-19: "let's not have a time
 // limit or fail state").

@@ -26,7 +26,7 @@ const GROUPS: { title: string; ids: CueId[] }[] = [
 
 interface Bed {
   on: boolean
-  phase: 'bench' | 'live'
+  phase: 'offline' | 'live'
   interest: number
   sec: number
   day1: boolean
@@ -193,9 +193,9 @@ export default function AudioPart() {
               Play the bed
             </label>
             <div className="sa-row seg">
-              {(['bench', 'live'] as const).map((p) => (
+              {(['offline', 'live'] as const).map((p) => (
                 <button key={p} className={`sa-btn${bed.phase === p ? ' on' : ''}`} onClick={() => set({ phase: p })}>
-                  {p === 'bench' ? 'Bench' : 'Live'}
+                  {p === 'offline' ? 'Offline' : 'Live'}
                 </button>
               ))}
             </div>

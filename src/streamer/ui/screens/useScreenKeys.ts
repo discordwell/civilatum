@@ -1,4 +1,4 @@
-// Keys for the calm screens (bench, summary, endings). The live stream's router ignores every key outside the
+// Keys for the calm screens (summary, endings). The live stream's router ignores every key outside the
 // stream, so each screen listens for its own while it is mounted. A screen that opens mid-mash takes no key until
 // `minMs` after it opened and no key has gone down for `quietMs`, so the mash that ended the day cannot skip past it.
 // (Civilatum has the same rule in ui/screens/hooks.ts; that folder is Civilatum's, so this keeps its own.)
@@ -10,7 +10,6 @@ export interface KeyGate {
 }
 
 export const GATES = {
-  bench: { minMs: 600, quietMs: 700 },
   summary: { minMs: 1500, quietMs: 800 },
   ending: { minMs: 3000, quietMs: 1200 },
 } satisfies Record<string, KeyGate>

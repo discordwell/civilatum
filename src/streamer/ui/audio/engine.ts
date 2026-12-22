@@ -392,7 +392,7 @@ function frame(): void {
   const s = audition?.() ?? getState()
   const now = ctx.currentTime
   const bed = bedOf(s)
-  // The day's first bar starts fresh when the phase changes, so the bench's calm keys do not drag into the stream.
+  // The day's first bar starts fresh when the phase changes, so the calm keys do not drag into the stream.
   if (s.clock.phase !== lastPhase) {
     lastPhase = s.clock.phase
     music.params = null

@@ -6,7 +6,7 @@
 // optimize."
 //
 // `LEARNER` starts badly and learns: its hands get a little quicker over the first days, it makes a given mistake once
-// or twice and not every day, and each morning it does some of what the bench says. `STUCK` is the same person on its
+// or twice and not every day, and it finds the second terminal, Fast and the third one by one. `STUCK` is the same person on its
 // first day, every day. Every number here is a guess at such a person, not a measurement of one.
 import { chance, randInt } from './rng'
 import type { Dice } from './rng'
@@ -97,7 +97,6 @@ const firstDay = (): Slips => ({
   lost: [[0, 20, false], [110, 25, true], [230, 25, false]],
   binge: [165, 25],
   noMail: true,
-  wrongSleeve: false,
   noFace: false, // the line under the needle names = in its first minute
   noCallout: true,
   noTens: true,
@@ -105,8 +104,7 @@ const firstDay = (): Slips => ({
 })
 
 /**
- * What the learner gets wrong on a day. Its night at the machine, a night's money, is day 2's or day 3's; its cards go in
- * the wrong sleeves on the first bench or two that has any; mail is forgotten on day 1 and half the time on day 2; and it
+ * What the learner gets wrong on a day. Its night at the machine, a night's money, is day 2's or day 3's; mail is forgotten on day 1 and half the time on day 2; and it
  * goes on losing half a minute here and there until day 4, and one day in five after.
  */
 function learnerSlips(day: number, dice: Dice): Slips {
@@ -121,7 +119,6 @@ function learnerSlips(day: number, dice: Dice): Slips {
     lost,
     binge: day === 2 && chance(dice, 0.5) ? [90, 75] : day === 3 && chance(dice, 0.5) ? [90, 75] : null,
     noMail: day === 2 && chance(dice, 0.5),
-    wrongSleeve: early && chance(dice, 0.5),
     noFace: false,
     noCallout: false,
     noTens: day === 2,
@@ -131,17 +128,17 @@ function learnerSlips(day: number, dice: Dice): Slips {
 
 export const LEARNER: PersonPlan = {
   ...PERSON_PLAN,
-  terminals: [[1, 1]],
+  terminals: [[2, 1], [4, 2], [7, 3]],
   speeds,
   slips: learnerSlips,
-  // Some of what the bench says at first, most of it later.
-  follows: (day) => (day < 2 ? 0 : Math.min(0.9, 0.5 + 0.15 * (day - 2))),
+  listens: (day) => Math.min(0.9, 0.5 + 0.15 * (day - 2)),
+  fastFrom: 5,
 }
 
 export const STUCK: PersonPlan = {
   ...PERSON_PLAN,
-  terminals: [[1, 1]],
+  terminals: [[2, 1]],
   speeds: () => speeds(1),
   slips: () => firstDay(),
-  follows: () => 0,
+  listens: () => 0,
 }

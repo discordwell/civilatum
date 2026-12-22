@@ -2,12 +2,9 @@
 // the viewers and fans it won or lost, what happened, and the day's receipt. Under them the build's progress and,
 // once it means something, the meter that brings the next guest. Outside the panels it keeps to look.md's 45 words.
 import { tierAt } from '../../builds/ladder'
-import { useMemo } from 'react'
 import {
   CLIP_NAMES,
   DAY_RECEIPT,
-  LEVER_TEXT,
-  PACE_TEXT,
   SILENCE_TEXT,
   SUMMARY_MAIL_TEXT as LAPSED,
   SUMMARY_TEXT,
@@ -15,18 +12,13 @@ import {
 } from '../../content/screens'
 import type { TurnWhen } from '../../content/screens'
 import { AUDIENCE, dayAverages } from '../../sim/systems/audience'
-import { dispatch } from '../../sim/core'
+import { TOTAL_POINTS, unstamped } from '../../sim/systems/build'
 import { clockLabel } from '../../sim/systems/clock'
 import { earnedOf, isBroke } from '../../sim/systems/money'
 import { waiting } from '../../sim/systems/inbox'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { BUILDS, PROJECT } from '../panes'
-import { advice, costlyLine, leverLine, maxedLine, nightWantingLine, setupOf } from '../bench/levers'
-import { builtLine, forecast, paceSentence, paceWordText } from '../bench/pace'
-import type { PaceWord } from '../bench/pace'
-import { WayBackLine } from '../bench/Panels'
-import { nightBack } from '../bench/wayBack'
 import { nightLine } from '../windows/roblox/result'
 import { amountOf, dayReceipt } from '../receipt'
 import type { DayReceipt } from '../receipt'
@@ -34,6 +26,7 @@ import { act, useGame } from '../store'
 import { useChannel } from '../../identity/record'
 import { XqcFace } from '../../senses/avatar/XqcFace'
 import { GATES, useScreenKeys } from './useScreenKeys'
+import { WayBack } from './wayBack'
 import '../windows/facecam/facecam.css'
 import './summary.css'
 
@@ -69,7 +62,7 @@ export function turnLine(s: GameState): string {
   const tierUp = tierAt(s.audience.inputs.progress * 10_000) > tierAt(a.openProgress * 10_000)
   const up = s.audience.yesterday !== null && a.peakViewers > s.audience.yesterday.peakViewers * 1.05
   const cases: [TurnWhen, boolean][] = [
-    // verify-screens-w3i-r3: "The agents kept working through it" on a dead day no agent ran.
+    // verify-screens-w3i-r3: "Claude kept working through it" on a dead day with no job run.
     ['died', s.clock.endedBy === 'dead' && s.agents.today.cost > 0],
     ['diedIdle', s.clock.endedBy === 'dead'],
     ['guests', s.guests.today.visitSec > 0],
@@ -125,7 +118,7 @@ export function happened(s: GameState): string[] {
   return out.slice(0, 6)
 }
 
-/** The day's till slip (ui/receipt.ts), which the next bench's Yesterday shows too. */
+/** The day's till slip. */
 export const receipt = (s: GameState): DayReceipt => dayReceipt(s.money.today, s.clock.day)
 
 /** A day's samples as a smooth line and the area under it, in a w x h box. */
@@ -296,7 +289,7 @@ function Progress({ s }: { s: GameState }) {
           {from}% → {to}%
         </b>
       </div>
-      <Pace s={s} />
+      <Built s={s} />
       {buzz && (
         <div className="buzz">
           <span className="label">{fill(SUMMARY_TEXT.buzz, { name: g.next })}</span>
@@ -310,76 +303,12 @@ function Progress({ s }: { s: GameState }) {
   )
 }
 
-/**
- * The night of a dead stream (the fans that left, that nothing else was lost) or of a day that closed under the critical
- * audience (the fans that came back), with how far the climb has come and the way back. No count of dead streams.
- */
-function NightBack({ s }: { s: GameState }) {
-  const w = nightBack(s)
-  return w && <WayBackLine w={w} className="sm-sum-back" />
-}
-
-/** The state the next bench opens on: this one a night later, on a copy. */
-export function nextBench(s: GameState): GameState {
-  const n = structuredClone(s)
-  dispatch(n, { type: 'clock/nextDay' })
-  return n
-}
-
-/**
- * Day 1's night: the forecast and, in the same breath, the lever the next bench will name, as the next bench reads
- * them (play-first10: every first summary gave a red verdict, naming no lever, to a player who had done what the screen
- * offered). When no lever is affordable, the one that needs least and what it lacks: that is most new players' first
- * advice (land-day1-w3h), and it must not be empty. Late is no verdict: no day ends the run (user, 2026-12-19).
- */
-export function firstNight(
-  s: GameState,
-): { pace: string; how: string; line: string; word: PaceWord | null } | null {
-  const next = nextBench(s)
-  const f = forecast(next)
-  if (!f) return null
-  const pace = f.built ? builtLine(next) : f.day === null ? PACE_TEXT.none : fill(PACE_TEXT.first, { day: f.day })
-  const tip = advice(next, setupOf(next))
-  const how = tip?.lever
-    ? `${LEVER_TEXT.nightSooner} ${leverLine(tip.lever)}`
-    : tip?.wanting
-      ? `${LEVER_TEXT.nightWanting} ${leverLine(tip.wanting.lever)} ${nightWantingLine(tip.wanting)}`
-      : tip?.costly
-        ? costlyLine(tip.costly)
-        : maxedLine(tip?.maxed ?? null)
-  return { pace, how, line: how ? `${pace} ${how}` : pace, word: f.word }
-}
-
-/**
- * The forecast with its word, then the lever under it on a line of its own (verify-screens-w3i-r1: as one paragraph
- * beside the pill, the night's forecast read as a bill).
- */
-function FirstPace({ s }: { s: GameState }) {
-  const day = s.clock.day
-  const said = useMemo(() => firstNight(s), [s, day])
-  if (!said) return null
-  return (
-    <div className={`pace first ${said.word ?? 'none'}`} data-pace="first">
-      {/* No word: the first night's day is the desk of a player who has not yet had a bench that weighs a lever. */}
-      <p>
-        <span>{said.pace}</span>
-      </p>
-      {said.how && <small>{said.how}</small>}
-    </div>
-  )
-}
-
-/** Where the run is heading at today's pace (play-w3f), the same forecast as the next bench's. */
-function Pace({ s }: { s: GameState }) {
-  if (!s.build.yesterday) return <FirstPace s={s} />
-  const f = forecast(s)
-  if (!f) return null
-  return (
-    <p className={`pace ${f.word ?? 'none'}`} data-pace={f.word ?? 'none'}>
-      <span>{paceSentence(s, f)}</span>
-      {paceWordText(f.word) && <em>{paceWordText(f.word)}</em>}
-    </p>
-  )
+/** With every point in, what is left to do: the stamps, or only Publish. */
+function Built({ s }: { s: GameState }) {
+  if (s.build.points < TOTAL_POINTS) return null
+  const left = unstamped(s).length
+  const T = SUMMARY_TEXT
+  return <p className="built">{left === 0 ? T.builtAll : left === 1 ? T.builtOne : fill(T.built, { left: `${left} features` })}</p>
 }
 
 export function SummaryScreen() {
@@ -406,7 +335,7 @@ export function SummaryScreen() {
           </span>
         </header>
         <p className="sm-sum-turn">{turnLine(s)}</p>
-        <NightBack s={s} />
+        <WayBack s={s} />
         <div className="sm-sum-grid">
           <Viewers s={s} />
           <Happened s={s} />

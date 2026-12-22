@@ -36,7 +36,7 @@ export function waitingTerminals(s: GameState): Waiting[] {
     if (st === 'ask') out.push({ pane, why: 'ask', left: null })
     else if (st === 'steer') out.push({ pane, why: 'steer', left: Math.ceil(showingTurn(t.job)!.left) })
     // Idle, it asked its question (jobs.ts idle) and nobody has started the next prompt.
-    else if (st === 'idle' && !t.auto && t.idleSec >= AGENTS.idleAskSec && t.prompt.at === 0 && t.lines.at(-1)?.kind === 'ask')
+    else if (st === 'idle' && t.idleSec >= AGENTS.idleAskSec && t.prompt.at === 0 && t.lines.at(-1)?.kind === 'ask')
       out.push({ pane, why: 'question', left: null })
   }
   return out.sort((a, b) => RANK[a.why] - RANK[b.why])

@@ -126,7 +126,7 @@ export const inboxSystem: System = {
   handle(s, a) {
     if (!isInbox(a)) return false
     const phase = s.clock.phase
-    if (phase !== 'bench' && phase !== 'live') return true
+    if (phase !== 'offline' && phase !== 'live') return true
     const box = s.inbox
     switch (a.type) {
       case 'inbox/open': {

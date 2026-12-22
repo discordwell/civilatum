@@ -1,6 +1,5 @@
 // A day's till slip: what came in and went out, by kind, the zero lines left off, and the net. The night summary prints
-// it, and the next bench's Yesterday shows the same lines from the same function, so the two agree line for line
-// (play-w3d: the bench's Earned counted Gacha Gamblor's payouts and left out its bets, so it matched nothing).
+// it.
 import { DAY_RECEIPT } from '../content/screens'
 import type { Receipts } from '../sim/systems/money/types'
 import { fmtInt, fmtMoney } from './format'
@@ -52,7 +51,7 @@ export function dayReceipt(r: Receipts, day: number): DayReceipt {
     // -$22,258).
     { label: L.tokens, amount: -(r.spent.tokens + r.creditUsed) },
     { label: L.credit, amount: r.creditUsed },
-    { label: L.upgrades, amount: -r.spent.upgrades },
+    { label: L.autoSpin, amount: -r.spent.autoSpin },
     { label: L.scams, amount: -(r.spent.scams ?? 0) },
   ]
   // The lines add up to the net: what came in and went out is every change to the balance.

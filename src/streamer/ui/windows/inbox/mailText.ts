@@ -77,7 +77,7 @@ export const LABEL_TINT: Record<MailLabel, [string, string]> = {
   Fans: ['#ffe3ea', '#a3213f'],
   Billing: ['#dff3f1', '#0b6e6a'],
   Platform: ['#e7ecec', '#51605f'],
-  Agents: ['#e3f0ff', '#1f5b99'],
+  Claude: ['#e3f0ff', '#1f5b99'],
 }
 
 export const initialOf = (d: MailDef): string => (d.from.name.match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()
