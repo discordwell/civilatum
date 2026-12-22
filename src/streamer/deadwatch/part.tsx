@@ -30,7 +30,7 @@ import type { DeadwatchState, Point3 } from './engine'
 import { hear } from './hud'
 import { LOOKS, lookFromUrl } from './looks'
 import type { LookId } from './looks'
-import { killsAMinute, roundHitRate } from './report'
+import { SPRAY_ASTRAY, killsAMinute, roundHitRate } from './report'
 import type { DeadwatchReport } from './report'
 
 interface Turn {
@@ -270,6 +270,7 @@ function ReportPanel({ report, match }: { report: DeadwatchReport | null; match:
           {match && row('Hits (round)', hitRate === null ? '–' : `${Math.round(100 * hitRate)}%`)}
           {row('Skill (last 8 s)', report.perf.toFixed(2))}
           {row('Kills / shots / hits (8 s)', `${report.window.kills} / ${report.window.shots} / ${report.window.hits}`)}
+          {match && row('Shots gone astray', `${match.player.astray} (${SPRAY_ASTRAY} is spraying)`)}
           {row('View turned (8 s)', `${report.window.aimTravel.toFixed(2)} widths`)}
           {row('The dead in the clear (8 s)', `${report.window.enemyUpSec.toFixed(1)} s`)}
           {row('Idle for', `${report.idleSec.toFixed(1)} s`)}

@@ -11,6 +11,19 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Streamer Mode, clicking at nobody in Deadwatch
+
+- **What**: spraying is judged on a running count of shots gone astray (`SPRAY_ASTRAY` 8 and `ASTRAY_MOST` 10 in
+  `deadwatch/report.ts` and `engine.ts`; a shot at nobody with somebody there +1, a near miss -0.25, a hit -1) and
+  no longer on the shots of the last 8 seconds (under 30% of 6 near anyone, under 18% hits of 10, or 12 while spinning).
+  `SHOT_OWED_SEC` 7 -> 8: how long there may be somebody to shoot without a shot.
+- **Why**: a mouse waved about with a click a second read as play all the time and held chat almost as well as a careless
+  hand: interest 54 against 58 after 300 s, talking. And an honest hand with seven of the dead on it once fell without
+  firing for 7.2 s, and read as autopilot.
+- **Expect**: the same waver goes to 0, as if nobody sat there. The six hands score what they scored to the digit. Somebody
+  who sprayed and starts to aim is let go after two to four good shots (6 s for an ordinary hand, 13 s for a careless one).
+- **What happened**:
+
 ## 2026-12-22: Streamer Mode, Gacha Gamblor's big win turns the green light on
 
 - **What**: new. A Legendary or a Jackpot starts a 15 s show with the green light (`BIG_WIN_SEC` 15); the next Legendary's
