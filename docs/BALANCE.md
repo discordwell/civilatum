@@ -1381,16 +1381,16 @@ Now (`fix-money-w3t-r1`, seeds 6101 to 6116; `stuck` on 6101 to 6106):
 | player | runs | published, day | the word | income a day | tokens a day | hands / stopped / short / agents / playtests, % | left, days of income | mornings broke / with no money for a job | dead streams |
 |---|---|---|---|---|---|---|---|---|---|
 | `stuck` | 6 | 100.4 (91-105) | 5 Late, 1 still at it on day 110 | $10.0k | $6.8k | 1 / 71 / 71 / 25 / 2 | 0.7 | 0.3 / 30.5 | 4.0 |
-| `beginner` | 16 | 14.0 (13-16) | 16 On time | $29k | $30k | 22 / 28 / 44 / 20 / 11 | 1.8 | 0.0 / 1.9 | 0.4 |
-| `follower` | 16 | 9.0 (8-10) | 16 On time | $57k | $47k | 34 / 22 / 40 / 6 / 17 | 2.0 | 0.0 / 0.4 | 0.0 |
-| `followerMic` | 16 | 7.8 (7-9) | 5 Early, 11 On time | $84k | $61k | 33 / 6 / 34 / 9 / 22 | 2.1 | 0.0 / 0.2 | 0.0 |
+| `beginner` | 16 | 13.9 (13-16) | 16 On time | $28k | $30k | 22 / 27 / 43 / 20 / 11 | 1.7 | 0.0 / 1.8 | 0.4 |
+| `follower` | 16 | 8.9 (8-10) | 16 On time | $56k | $47k | 33 / 20 / 38 / 8 / 16 | 1.9 | 0.0 / 0.4 | 0.0 |
+| `followerMic` | 16 | 7.7 (7-9) | 6 Early, 10 On time | $83k | $62k | 32 / 5 / 36 / 8 / 21 | 1.9 | 0.0 / 0.2 | 0.0 |
 | `person` | 16 | 9.8 (9-10) | 16 On time | $69k | $48k | 26 / 3 / 3 / 52 / 20 | 2.7 | 0.0 / 0.1 | 0.0 |
 | `personMic` | 16 | 10.0 (10-10) | 16 On time | $128k | $49k | 19 / 0 / 0 / 57 / 19 | 5.7 | 0.0 / 0.0 | 0.0 |
 | `personBest` | 16 | 7.7 (7-9) | 8 Early, 8 On time | $127k | $73k | 11 / 9 / 96 / 56 / 18 | 1.4 | 0.0 / 0.2 | 0.0 |
 | `expert` | 16 | 6.2 (6-7) | 16 Early | $175k | $120k | 29 / 3 / 54 / 54 / 31 | 1.6 | 0.0 / 0.1 | 0.0 |
 | `best` | 16 | 6.1 (6-7) | 16 Early | $207k | $114k | 18 / 3 / 30 / 62 / 27 | 1.6 | 0.0 / 0.0 | 0.0 |
 
-On a second pool (seeds 6117 to 6132) the beginner published on day 14.4, `follower` on 8.9, `followerMic` on 7.6,
+On a second pool (seeds 6117 to 6132) the beginner published on day 14.4, `follower` on 8.8, `followerMic` on 7.8,
 `personBest` on 7.7 and `best` on 6.1. Before any of this (550a9694, seeds 4201 to 4208, Early by day 6 and On time by day
 10) they published on days 20.6, 12.8, 11.4, 8.2 and 6.0, and the hands held the build back for 57% of `follower`'s seconds.
 
@@ -1405,17 +1405,17 @@ of its price and at half again, and with hands half again as fast (typing, and t
 | player | as built | agent time x0.67 | agent time x1.5 | hands x1.5 |
 |---|---|---|---|---|
 | `follower`, before `fix-money-w3t-r1` | 8.91 | -0.77 | +0.30 | -0.87 |
-| `follower` | 8.58 | -0.88 | +1.19 | -0.29 |
+| `follower` | 8.50 | -0.62 | +1.27 | -0.11 |
 | `followerMic`, before | 7.53 | -0.70 | +1.00 | -0.88 |
-| `followerMic` | 7.37 | -0.58 | +1.09 | -0.49 |
+| `followerMic` | 7.25 | -0.41 | +1.21 | -0.35 |
 | `beginner`, before | 13.58 | -1.99 | +2.13 | 0.00 |
-| `beginner` | 13.65 | -1.15 | +1.62 | 0.00 |
+| `beginner` | 13.59 | -1.12 | +1.69 | 0.00 |
 
 A mean of 16 moves by about 0.2 of a day between pools. Money moves everybody's day more than their hands do; with a
-microphone it lets go near the end, short for 34% of the seconds over the run and 23% in its last third. Once a bench's own
-advice is taken, it still names something to save for, to burn it on, or what gets a job going again on 127 of
-`follower`'s 128 benches from day 2 on, 107 of `followerMic`'s 109 and 102 of 103 of the beginner's (its first 8 seeds);
-the others are mornings whose last points land that day. A run ends with 1.8 to 2 days of income in hand: what chat pays
+microphone it lets go near the end, short for 35% of the seconds over the run and 24% in its last third. Once a bench's own
+advice is taken, it still names something to save for, to burn it on, or what gets a job going again on 126 of
+`follower`'s 127 benches from day 2 on, 103 of `followerMic`'s 107 and 205 of the beginner's 207; the others are mornings
+whose last points land that day. A run ends with 1.7 to 2 days of income in hand: what chat pays
 through the last playtests, less what the balls of those days burn.
 
 **The lines.** On time is by day 16: the beginner who learns makes it on 32 of 32 runs, a day or more in hand on 29, and
