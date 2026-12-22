@@ -389,9 +389,9 @@ function layout(s: GameState, bot: Bot): Action[] {
   if (live && s.clock.sec < bot.nextLook) return []
   bot.nextLook = s.clock.sec + (p.content === 'auto' ? 10 : 5)
   if (p.content === 'keep') return []
-  // Broke, the machine takes no bet: Deadwatch is free (SPEC 3), so one who plays it goes there until money is back. One
-  // who reads the desk (it shops) goes there too while chat misses Deadwatch or the balls it can pay for bore chat, as the
-  // line under the needle and the bet itself say.
+  // Broke, the machine takes no bet: Deadwatch is free (SPEC 3), so one who plays it goes there until money is back.
+  // One who reads the desk (it shops) goes there too while chat misses Deadwatch or the balls it can pay for bore chat,
+  // as the line under the needle and the bet itself say.
   if (p.content === 'gacha' && p.deadwatch) {
     const bored = p.shop !== undefined && worth(s, bot, 'deadwatch') > 1.15 * worth(s, bot, 'gacha')
     if (s.money.balance < s.gacha.bet || (bored && !bot.coder.play)) return putOnAir(s, 'deadwatch')
@@ -435,8 +435,8 @@ function worth(s: GameState, bot: Bot, src: Source): number {
 const RETURN = Object.values(SLOT_TABLE).reduce((a, r) => a + r.chance * r.pays, 0)
 
 /**
- * What the stream brings in a second with balls of this bet on it, less what they lose. (user, 2026-12-21) "spending a lot
- * playing Gacha for a decently-sized audience works as a loop."
+ * What the stream brings in a second with balls of this bet on it, less what they lose. (user, 2026-12-21) "spending a
+ * lot playing Gacha for a decently-sized audience works as a loop."
  */
 function stakePays(s: GameState, bot: Bot, bet: number): number {
   const e = engagement(s)
@@ -447,8 +447,8 @@ function stakePays(s: GameState, bot: Bot, bet: number): number {
 
 /**
  * The bet for the machine, of those open that the money can stand. A player who codes takes the one that pays best
- * (stakePays), as the machine and the money's rate show it. One who never does has nothing else to buy, so its savings go to
- * the machine too, spread over what is left of the day: the biggest whose loss at its pace stays under its share.
+ * (stakePays), as the machine and the money's rate show it. One who never does has nothing else to buy, so its savings
+ * go to the machine too, spread over what is left of the day: the biggest whose loss at its pace stays under its share.
  */
 function betFor(s: GameState, bot: Bot): number {
   const p = bot.profile

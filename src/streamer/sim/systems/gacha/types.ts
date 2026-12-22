@@ -28,7 +28,7 @@ export type GachaAction =
 
 export type GachaEvent =
   | { type: 'gacha/unlocked'; bet: number } // the channel grew enough for a bigger bet
-  | { type: 'gacha/bigBall'; lost: number } // a ball that is a show for this channel landed: what it lost, 0 when it paid
+  | { type: 'gacha/bigBall'; lost: number } // a ball that is a show for this channel landed: what it lost, if anything
 
 export interface GachaTypes {
   slice: GachaState

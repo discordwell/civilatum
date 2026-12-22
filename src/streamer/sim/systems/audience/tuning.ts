@@ -60,10 +60,10 @@ export const AUDIENCE = {
   /**
    * A build chat has not seen played yet is a first look: while it is playtested on stream it is worth at least this
    * times its look novelty, which is fresh at each new build, held through its first laps and then worn over about a
-   * minute of playtesting it. So the first playtest of a build is worth watching (as much as fresh code, 1.25) and the next ones much less, while a late build's own worth (1.95 at the end) stays above it.
-   * Regression (play-w3f): an early build was worth 0.15 on stream, the worst content on the desk, and the first
-   * build's toast invites the player to play it for chat's first look; a keys player's first playtests took interest
-   * from 70 to 26.
+   * minute of playtesting it. So the first playtest of a build is worth watching (as much as fresh code, 1.25) and the
+   * next ones much less, while a late build's own worth (1.95 at the end) stays above it. Regression (play-w3f): an
+   * early build was worth 0.15 on stream, the worst content on the desk, and the first build's toast invites the player
+   * to play it for chat's first look; a keys player's first playtests took interest from 70 to 26.
    */
   gameLook: 1.25,
   gameLookWearSec: 60,
@@ -94,8 +94,8 @@ export const AUDIENCE = {
   gachaFloor: 0.7,
   gachaRecoverPerSec: 1 / 300,
   // ---- Deadwatch = (0.8 + 0.6 perf) x (0.35 + 0.65 novelty) x (1 + exciteLift x excitement). Free, and in ordinary
-  // hands (perf about 0.26) it keeps a stream alive without making it grow; the best hands (0.84) do better with it, and
-  // still not as well as big balls before a crowd. ----
+  // hands (perf about 0.26) it keeps a stream alive without making it grow; the best hands (0.84) do better with it,
+  // and still not as well as big balls before a crowd. ----
   deadwatchBase: 0.8,
   deadwatchSkill: 0.6,
   /**
@@ -106,7 +106,7 @@ export const AUDIENCE = {
   exciteLift: 0.8, // what a whole excitement adds to Deadwatch, as a share of what it is worth without
   exciteWearSec: 360, // played this long, a whole one is spent
   exciteAwaySec: 120, // off the stream for less than this builds none
-  exciteBuildSec: 420, // past it, this long builds a whole one, little of it in the first hours: a third after a stream day
+  exciteBuildSec: 420, // past it, this long builds a whole one, slowly at first: a third of it after a stream day
   exciteMissed: 0.4, // with this much built up, chat misses Deadwatch and the line under the needle says so
   /** Hands that play this long are back at it, and chat says so. */
   exciteHelloSec: 2,

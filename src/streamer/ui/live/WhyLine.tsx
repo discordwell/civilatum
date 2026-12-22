@@ -225,11 +225,11 @@ export function useWhy(s: GameState): WhySaid | null {
   return s.clock.phase === 'live' ? held.current.said : null
 }
 
-/** The Deadwatch excitement to show under the needle: what is left of it, while Deadwatch is on stream and was played there. */
+/** What is left of the Deadwatch excitement, to show under the needle once Deadwatch is played on stream; else null. */
 export function excitementShown(s: GameState): number | null {
   const e = s.audience.excitement
-  const on = s.clock.phase === 'live' && s.audience.share.deadwatch > 0 && e.offSec === 0 && e.backSec >= AUDIENCE.exciteHelloSec
-  return on && e.level > 0 ? e.level : null
+  const played = e.offSec === 0 && e.backSec >= AUDIENCE.exciteHelloSec
+  return s.clock.phase === 'live' && s.audience.share.deadwatch > 0 && played && e.level > 0 ? e.level : null
 }
 
 /**
@@ -239,12 +239,12 @@ export function excitementShown(s: GameState): number | null {
 export function ExcitementLine({ level }: { level: number }) {
   const hours = Math.ceil((level * AUDIENCE.exciteWearSec * CLOCK.minPerSec) / 60)
   return (
-    <span className="sm-why sm-excited" data-excited title="Chat missed it. Playing Deadwatch wears it off; a day or so of other things brings it back.">
+    <span className="sm-why sm-excited" data-excited title={WHY_TEXT.excitementTitle}>
       <span className="w">{WHY_TEXT.excitement}</span>
       <i className="sm-excited-bar">
         <b style={{ width: `${level * 100}%` }} />
       </i>
-      <span className="f">{hours}h left</span>
+      <span className="f">{WHY_TEXT.excitementLeft.replace('{hours}', String(hours))}</span>
     </span>
   )
 }

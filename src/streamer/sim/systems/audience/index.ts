@@ -284,7 +284,7 @@ function wear(s: GameState, dt: number): void {
   else n.deadwatch = Math.min(1, n.deadwatch + T.deadwatchRecoverPerSec * dt)
 }
 
-/** The hands are playing Deadwatch on stream now, as its report reads them: not paused, waiting, idle or on autopilot. */
+/** The hands play Deadwatch on stream now, as its report reads them: not paused, waiting, idle or on autopilot. */
 export function playsDeadwatch(s: GameState): boolean {
   const o = s.audience.inputs.deadwatch
   return s.audience.share.deadwatch > 0 && !o.idle && !o.away && !o.autopilot && !deadwatchWaiting(s)
@@ -292,8 +292,9 @@ export function playsDeadwatch(s: GameState): boolean {
 
 /**
  * The Deadwatch excitement: playing it on stream wears it, by its share of the frame, to nothing in about a stream day.
- * It builds only once Deadwatch has been off the stream a good while, and faster the longer it has been, so a player who
- * pops in and out earns next to none, and one who only plays Deadwatch has it once. On stream with nobody playing, it stands still.
+ * It builds only once Deadwatch has been off the stream a good while, and faster the longer it has been, so a player
+ * who pops in and out earns next to none, and one who only plays Deadwatch has it once. On stream with nobody playing,
+ * it stands still.
  */
 function excite(s: GameState, dt: number): void {
   const e = s.audience.excitement
@@ -303,7 +304,8 @@ function excite(s: GameState, dt: number): void {
     e.offSec = 0
     const was = e.backSec
     e.backSec += dt
-    if (was < T.exciteHelloSec && e.backSec >= T.exciteHelloSec && e.level > 0) emit(s, { type: 'audience/deadwatchBack' })
+    if (was < T.exciteHelloSec && e.backSec >= T.exciteHelloSec && e.level > 0)
+      emit(s, { type: 'audience/deadwatchBack' })
     e.level = Math.max(0, e.level - (share * dt) / T.exciteWearSec)
   } else if (share <= 0) {
     e.offSec += dt
@@ -382,7 +384,8 @@ function gameRead(s: GameState, src: 'gacha' | 'deadwatch'): number {
 /** What Deadwatch played this well is worth, with the excitement there is for it. */
 function deadwatchWorth(s: GameState, perf: number): number {
   const { novelty, excitement } = s.audience
-  return (T.deadwatchBase + T.deadwatchSkill * perf) * (0.35 + 0.65 * novelty.deadwatch) * (1 + T.exciteLift * excitement.level)
+  const played = (T.deadwatchBase + T.deadwatchSkill * perf) * (0.35 + 0.65 * novelty.deadwatch)
+  return played * (1 + T.exciteLift * excitement.level)
 }
 
 /**

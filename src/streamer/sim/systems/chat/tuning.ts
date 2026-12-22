@@ -13,9 +13,9 @@ export const CHAT = {
   hues: 14,
   /** Share of chatters drawn from the written handles; the rest are made from HANDLE_PARTS. */
   writtenHandles: 0.55,
-  /** A line this short is a chant and may repeat at once; a longer one about the show waits till it has left the log. */
+  /** A line this short is a chant and may repeat at once; a longer one about a game waits till it has left the log. */
   chantChars: 12,
-  /** With a whole Deadwatch excitement, this share of the lines about Deadwatch is about its return; less as it wears. */
+  /** With a whole Deadwatch excitement, this share of the lines about it is about its return; less as it wears. */
   excitedShare: 0.75,
   helloLines: 10, // chatters who say so at once as he comes back to a whole one
   reliefSec: 75, // of play since he came back, chat cannot believe it; then it asks for more

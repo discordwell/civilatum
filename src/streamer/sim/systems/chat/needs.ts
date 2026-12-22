@@ -30,7 +30,8 @@ export function claudeWaits(s: GameState): boolean {
 }
 
 /** A bet bigger than the one on the machine can be chosen (the fans opened it), and this one is not a show yet. */
-export const biggerBet = (s: GameState): boolean => stakeHeat(s) < GACHA.bigHeat && betsOpen(s).some((b) => b > s.gacha.bet)
+export const biggerBet = (s: GameState): boolean =>
+  stakeHeat(s) < GACHA.bigHeat && betsOpen(s).some((b) => b > s.gacha.bet)
 
 const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   waits: claudeWaits,

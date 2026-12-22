@@ -75,13 +75,12 @@ const SHORT = 0.85
 
 /**
  * What the games and the code would be worth on stream played by hand now: Gacha Gamblor at a ball a second while the
- * balance pays a show of them (GACHA.showBalls), idle while it does not; code fresh only while a job is at work or a prompt the money can start is
- * being typed (worthOnAir).
- * Regression (play3-climb): on the floor, with $22 to $104 and every start refused, "Code would hold chat better" was
- * the most shown line of the day, 100 to 240 s of 360, and sent the player away from Deadwatch to a terminal that said
- * "Deadwatch is free". (verify-comeback-w3j-r1) With $465 to $1,402 in hand and the terminal idle, it was the most
- * shown line on the climb's stream days 2 to 6, for a terminal where nothing happened. (user, 2026-12-19) "you do have
- * to play deadwatch to build up a critical audience again".
+ * balance pays a show of them (GACHA.showBalls), idle while it does not; code fresh only while a job is at work or a
+ * prompt the money can start is being typed (worthOnAir). Regression (play3-climb): on the floor, with $22 to $104 and
+ * every start refused, "Code would hold chat better" was the most shown line of the day, 100 to 240 s of 360, and sent
+ * the player away from Deadwatch to a terminal that said "Deadwatch is free". (verify-comeback-w3j-r1) With $465 to
+ * $1,402 in hand and the terminal idle, it was the most shown line on the climb's stream days 2 to 6, for a terminal
+ * where nothing happened. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again".
  */
 function worth(s: GameState, src: Source): number {
   if (src !== 'gacha') return worthOnAir(s, src)
@@ -91,7 +90,7 @@ function worth(s: GameState, src: Source): number {
   return sourceValue({ ...s, audience: { ...s.audience, inputs: played } }, 'gacha')
 }
 
-/** The next bet up, while the money pays enough balls at it to be a show and not a farewell; null when there is none. */
+/** The next bet up, while the money pays enough balls at it to be a show and not a farewell; else null. */
 function nextStake(s: GameState): number | null {
   const up = GACHA.bets.slice(0, s.gacha.open).find((b) => b > s.gacha.bet)
   return up !== undefined && s.money.balance >= up * GACHA.showBalls ? up : null
@@ -174,7 +173,9 @@ export function interestWhy(s: GameState, up = false): Why | null {
   if (raise !== null) options.push(['stake', 'gacha', stakeValue(s) / stakeValue(s, raise)])
   // Nobody is sent off an excited chat's Deadwatch, which is free, to burn money at the machine.
   const thrilled = main === 'deadwatch' && a.excitement.level >= T.exciteMissed
-  const sources = (Object.keys(PANE_OF) as Source[]).filter((x) => windowOf(s.desk, PANE_OF[x]!) && !(thrilled && x === 'gacha'))
+  const sources = (Object.keys(PANE_OF) as Source[]).filter(
+    (x) => windowOf(s.desk, PANE_OF[x]!) && !(thrilled && x === 'gacha'),
+  )
   const best = sources.reduce<Source | null>((b, x) => (b === null || worth(s, x) > worth(s, b) ? x : b), null)
   // What is on, with Gacha Gamblor spun by hand (Space is the fix for a machine running down), as it is talked over.
   const played = (e.content + sh.gacha * Math.max(0, worth(s, 'gacha') - sourceValue(s, 'gacha'))) * e.talk

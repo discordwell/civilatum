@@ -73,9 +73,11 @@ function landBalls(s: GameState): void {
     earn(s, d.payout, 'gacha')
     const heat = stakeHeat(s, d.bet)
     const moment = d.nearMiss ? NEAR_MISS.moment : SLOT_TABLE[d.slot].moment
-    const size = moment === 0 ? 0 : Math.abs(moment) + (heat >= GACHA.bigHeat ? 1 : heat < GACHA.smallHeat ? -1 : 0)
-    if (size > 0) openMoment(s, { kind: d.nearMiss ? 'near miss' : d.slot, valence: moment > 0 ? 1 : -1, size, source: 'gacha' })
-    if (heat >= GACHA.bigHeat && s.audience.share.gacha > 0) emit(s, { type: 'gacha/bigBall', lost: Math.max(0, d.bet - d.payout) })
+    const big = heat >= GACHA.bigHeat
+    const size = moment === 0 ? 0 : Math.abs(moment) + (big ? 1 : heat < GACHA.smallHeat ? -1 : 0)
+    const kind = d.nearMiss ? 'near miss' : d.slot
+    if (size > 0) openMoment(s, { kind, valence: moment > 0 ? 1 : -1, size, source: 'gacha' })
+    if (big && s.audience.share.gacha > 0) emit(s, { type: 'gacha/bigBall', lost: Math.max(0, d.bet - d.payout) })
   }
 }
 

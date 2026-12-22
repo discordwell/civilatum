@@ -327,9 +327,11 @@ export const WHY_TEXT = {
   better: '{best} would hold chat better',
   // (user, 2026-12-21) "if you play cheap balls your audience is less interested."
   stake: '{bet} a ball is small for {fans} fans',
-  // (user, 2026-12-21) "that's when the "Deadwatch excitement" buff wears off": the owner's name for it, under the needle
-  // while he plays and it lasts, and what chat feels before he does.
+  // (user, 2026-12-21) "that's when the "Deadwatch excitement" buff wears off": the owner's name for it, under the
+  // needle while he plays and it lasts, and what chat feels before he does.
   excitement: 'Deadwatch excitement',
+  excitementLeft: '{hours}h left', // stream hours of play
+  excitementTitle: 'Chat missed Deadwatch. Playing it wears this off, and a day or two without it brings it back.',
   missed: 'Chat misses Deadwatch',
   asks: 'Questions go unanswered',
   // The money gone or interest near 0: the line names Deadwatch, free (user, 2026-12-19: "you do have to play deadwatch

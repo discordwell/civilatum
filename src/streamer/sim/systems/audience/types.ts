@@ -49,8 +49,8 @@ export interface Novelty {
 }
 
 /**
- * The Deadwatch excitement (user, 2026-12-21): what chat has built up for its return, by index.ts excite(). Chat's lines
- * about it and the line under the needle read `level`; nothing else says how much is left.
+ * The Deadwatch excitement (user, 2026-12-21): what chat has built up for its return, by index.ts excite(). Chat's
+ * lines about it and the line under the needle read `level`; nothing else says how much is left.
  */
 export interface Excitement {
   level: number // 0..1: whole when a run starts, spent after AUDIENCE.exciteWearSec of play
@@ -144,7 +144,7 @@ export type AudienceEvent =
   | { type: 'audience/reacted'; id: number; matched: boolean; via: Via } // a reaction landed on a moment
   | { type: 'audience/missed'; id: number } // a big moment passed with no reaction: "no reaction??"
   | { type: 'audience/mood'; band: MoodBand }
-  | { type: 'audience/deadwatchBack' } // the hands are on Deadwatch again after a good while off it, and chat is excited
+  | { type: 'audience/deadwatchBack' } // the hands are on Deadwatch again after a good while, and chat is excited
   | { type: 'audience/zero' } // interest hit 0: 15 s to win chat back
 
 export interface AudienceTypes {

@@ -62,7 +62,10 @@ function Interest({ s }: { s: GameState }) {
   const floor = floorOf(s)
   const held = live && floor > 0 && rate === 0 && a.interest <= floor + 1e-6
   return (
-    <span className={`sm-bar-cell sm-interest${why || excited ? ' why' : ''}${leaving ? ' leaving' : ''}`} data-cell="interest">
+    <span
+      className={`sm-bar-cell sm-interest${why || excited !== null ? ' why' : ''}${leaving ? ' leaving' : ''}`}
+      data-cell="interest"
+    >
       {/* While chat leaves, the countdown takes the label's room: the bar says what it is. */}
       {!leaving && <span className="sm-bar-label">Interest</span>}
       <span className={`sm-interest-bar ${tone}`}>

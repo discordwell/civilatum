@@ -3913,10 +3913,10 @@ export const SILENCE_CHAT: {
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The Deadwatch excitement (audience excite()): what chat types while he is playing it again after a good while off it,
-// thick at first and thinner as it wears, and none once it is spent. (user, 2026-12-21) "well they should say other things
-// as well; when they stop saying them after about a day that's when the "Deadwatch excitement" buff wears off."
-// Drawn by feed.ts excitedLine: `relief` in his first minutes back, `more` once he has been at it a while, `fed` when little
-// of it is left.
+// thick at first and thinner as it wears, and none once it is spent. (user, 2026-12-21) "well they should say other
+// things as well; when they stop saying them after about a day that's when the "Deadwatch excitement" buff wears off."
+// Drawn by feed.ts excitedAside: `relief` in his first minutes back, `more` once he has been at it a while, `fed` when
+// little of it is left.
 
 export const DEADWATCH_BACK_CHAT: Readonly<Record<'relief' | 'pro' | 'old' | 'more' | 'fed', readonly string[]>> = {
   relief: [

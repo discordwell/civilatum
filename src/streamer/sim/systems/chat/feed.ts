@@ -58,6 +58,9 @@ export function chatter(s: GameState): string {
   return `${a}${b}_${randInt(s, 1, 9)}`
 }
 
+/** 612, 48k: a crowd as chat types it. */
+const inK = (n: number): string => (n < 1000 ? String(Math.round(n)) : `${Math.round(n / 1000)}k`)
+
 export interface Vars {
   name?: string
   to?: string
@@ -68,8 +71,8 @@ export interface Vars {
 }
 
 /**
- * Fill a line's placeholders: {name}, {to}, {count}, {amount}, {months}, {day}, {crowd}; others get a plausible value. The
- * channel's tokens ({ch} and the rest) stay as they are: the sim never knows the name, and the view fills them.
+ * Fill a line's placeholders: {name}, {to}, {count}, {amount}, {months}, {day}, {crowd}; others get a plausible value.
+ * The channel's tokens ({ch} and the rest) stay as they are: the sim never knows the name, and the view fills them.
  */
 export function fill(s: GameState, text: string, vars: Vars = {}): string {
   if (!text.includes('{')) return text
@@ -88,7 +91,7 @@ export function fill(s: GameState, text: string, vars: Vars = {}): string {
       case 'day':
         return String(vars.day ?? s.clock.day)
       case 'crowd':
-        return s.audience.viewers < 1000 ? String(Math.round(s.audience.viewers)) : `${Math.round(s.audience.viewers / 1000)}k`
+        return inK(s.audience.viewers)
       case 'points':
         return String(randInt(s, 100, 9000))
       case 'trick':
@@ -198,7 +201,7 @@ function scene(s: GameState, src: Source): ByMood {
   }
 }
 
-/** What chat says now about something other than the play on a source: its lines, and the share of the source's they are. */
+/** What chat says now about a source beside the play on it: the lines, and the share they are of the source's. */
 interface Aside {
   odds: number
   lines: readonly string[]
@@ -211,24 +214,25 @@ const backFromTrip = (s: GameState): boolean => {
 }
 
 /**
- * The Deadwatch excitement as chat says it, only while he really plays: relief in the first minutes back and never for a
- * return from a typed prompt, then asking for more, and content once little of it is left.
+ * The Deadwatch excitement as chat says it, only while he really plays: relief in the first minutes back and never for
+ * a return from a typed prompt, then asking for more, and content once little of it is left.
  */
 function excitedAside(s: GameState): Aside | null {
   const { level, backSec } = s.audience.excitement
   if (level <= 0 || !playsDeadwatch(s)) return null
   const { relief, pro, old, more, fed } = DEADWATCH_BACK_CHAT
-  const lines =
-    backSec < CHAT.reliefSec ? [...(backFromTrip(s) ? [] : relief), ...pro, ...old] : level < CHAT.fedUnder ? [...more, ...fed] : [...pro, ...old, ...more]
-  return { odds: CHAT.excitedShare * level, lines }
+  const odds = CHAT.excitedShare * level
+  if (backSec < CHAT.reliefSec) return { odds, lines: [...(backFromTrip(s) ? [] : relief), ...pro, ...old] }
+  return { odds, lines: level < CHAT.fedUnder ? [...more, ...fed] : [...pro, ...old, ...more] }
 }
 
 /** The size of the balls dropping, when it is worth a word: small for the channel, or big with a crowd to see it. */
 function stakeAside(s: GameState): Aside | null {
   if (s.audience.inputs.gacha.rate < 0.1) return null
+  const odds = CHAT.stakeShare
   const heat = stakeHeat(s)
-  if (heat < GACHA.smallHeat) return { odds: CHAT.stakeShare, lines: STAKE_CHAT.small }
-  return heat >= GACHA.bigHeat && s.audience.viewers >= CHAT.stakeCrowd ? { odds: CHAT.stakeShare, lines: STAKE_CHAT.big } : null
+  if (heat < GACHA.smallHeat) return { odds, lines: STAKE_CHAT.small }
+  return heat >= GACHA.bigHeat && s.audience.viewers >= CHAT.stakeCrowd ? { odds, lines: STAKE_CHAT.big } : null
 }
 
 export const buildOf = (s: GameState) => BUILD_BY_TIER[clamp(s.audience.inputs.tier, 0, BUILD_BY_TIER.length - 1)]!
@@ -237,8 +241,8 @@ export const buildOf = (s: GameState) => BUILD_BY_TIER[clamp(s.audience.inputs.t
 export const wonderStep = (c: ChatState): number => Math.min(c.asked, SILENCE_CHAT.steps.length) - 1
 
 /**
- * One of `lines` that nobody has typed lately: a whole sentence is one viewer's, and the same one twice on the screen reads
- * as a machine. A word or two is everybody's. Null when chat has just said what it draws.
+ * One of `lines` that nobody has typed lately: a whole sentence is one viewer's, and the same one twice on the screen
+ * reads as a machine. A word or two is everybody's. Null when chat has just said what it draws.
  */
 function unsaid(s: GameState, lines: readonly string[]): string | null {
   for (let i = 0; i < 3; i++) {

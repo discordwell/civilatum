@@ -14,25 +14,27 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 ## 2026-12-22: Streamer Mode, what the two games are worth to chat
 
 - **What**: Gacha Gamblor is worth what a ball costs for the channel that watches it, not a fifth more a bet
-  (`AUDIENCE.gachaTop` 1.6 and `gachaBetBonus` 0.2 gone). Now `gachaSmall` 0.6 to `gachaBig` 2.5, halfway at `gachaStake`
-  $2.50 a ball for every 1,000 fans and steep around it (`gachaStakePower` 2), and only with a crowd (`gachaCrowdFans` 40,000). Bets open at 5,000, 30,000 and 80,000
-  fans (`GACHA.betFans`, was 50,000, 80,000 and 150,000), and a new machine stands at $100 (`startBet`, was $20). What lands
-  is a size smaller a moment under `smallHeat` 0.2 and a size bigger from `bigHeat` 0.6. The high roller promo wants $500 a
-  ball, not $100. Deadwatch: `deadwatchBase` 0.45 -> 0.8, `deadwatchSkill` 1 -> 0.6, `deadwatchFloor` 0.35 -> 0.4,
-  `deadwatchWearSec` 180 -> 240, `deadwatchRecoverPerSec` 1/120 -> 1/300; and the Deadwatch excitement on top, up to
-  `exciteLift` 0.8 more, spent by a stream day of play (`exciteWearSec` 360), built again from four stream hours off the
-  stream (`exciteAwaySec` 120) over another 420 s (`exciteBuildSec`), slowly at first. The way back: `comebackRate` 0.008 ->
-  0.0065, and in full only for Deadwatch (`comebackElse` 0.5, `comebackGacha` 0.15).
-- **Why**: (user, 2026-12-21) "it works if you have money; if you play cheap balls your audience is less interested. So Gacha
-  is good when you have money and an audience", "Maybe we should buff the audience gain of Overlock, *especially* if you're
-  playing for the first time in a while", and "when they stop saying them after about a day that's when the "Deadwatch
-  excitement" buff wears off." A $20 ball a second held chat at 70 to 90 at any size of channel, for $2,000 a day, and it
-  brought a wrecked channel back faster than Deadwatch did.
-- **Expect**: spamming $20 is the dullest thing on the desk past a few thousand fans. A new channel's $100 ball is about what
-  $20 was, for $12,000 a day at a ball a second; $500 is a show there that earns about what it burns, and the bet has to
-  grow with the channel. Deadwatch in ordinary hands keeps a channel where it is and pays about half as much again as it
-  did; its first day back is the best free day there is. From the floor, Deadwatch takes three to four days and Gacha
-  Gamblor does not get there in a week. Whoever kept the cheap machine on all run, scripts included, is poorer.
+  (`AUDIENCE.gachaTop` 1.6 and `gachaBetBonus` 0.2 gone). Now `gachaSmall` 0.6 to `gachaBig` 2.5, halfway at
+  `gachaStake` $2.50 a ball for every 1,000 fans and steep around it (`gachaStakePower` 2), and only with a crowd
+  (`gachaCrowdFans` 40,000). Bets open at 5,000, 30,000 and 80,000 fans (`GACHA.betFans`, was 50,000, 80,000 and
+  150,000), and a new machine stands at $100 (`startBet`, was $20). What lands is a size smaller a moment under
+  `smallHeat` 0.2 and a size bigger from `bigHeat` 0.6. The high roller promo wants $500 a ball, not $100. Deadwatch:
+  `deadwatchBase` 0.45 -> 0.8, `deadwatchSkill` 1 -> 0.6, `deadwatchFloor` 0.35 -> 0.4, `deadwatchWearSec` 180 -> 240,
+  `deadwatchRecoverPerSec` 1/120 -> 1/300; and the Deadwatch excitement on top, up to `exciteLift` 0.8 more, spent by a
+  stream day of play (`exciteWearSec` 360), built again from four stream hours off the stream (`exciteAwaySec` 120) over
+  another 420 s (`exciteBuildSec`), slowly at first. The way back: `comebackRate` 0.008 -> 0.0065, and in full only for
+  Deadwatch (`comebackElse` 0.5, `comebackGacha` 0.15).
+- **Why**: (user, 2026-12-21) "it works if you have money; if you play cheap balls your audience is less interested. So
+  Gacha is good when you have money and an audience", "Maybe we should buff the audience gain of Overlock, *especially*
+  if you're playing for the first time in a while", and "when they stop saying them after about a day that's when the
+  "Deadwatch excitement" buff wears off." A $20 ball a second held chat at 70 to 90 at any size of channel, for $2,000 a
+  day, and it brought a wrecked channel back faster than Deadwatch did.
+- **Expect**: spamming $20 is the dullest thing on the desk past a few thousand fans. A new channel's $100 ball is about
+  what $20 was, for $12,000 a day at a ball a second; $500 is a show there that earns about what it burns, and the bet
+  has to grow with the channel. Deadwatch in ordinary hands keeps a channel where it is and pays about half as much
+  again as it did; its first day back is the best free day there is. From the floor, Deadwatch takes three to four days
+  and Gacha Gamblor does not get there in a week. Whoever kept the cheap machine on all run, scripts included, is
+  poorer.
 @@TABLE@@
 - **What happened**:
 
