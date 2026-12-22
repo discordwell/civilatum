@@ -47,8 +47,8 @@ trope that is understood fairly well. ... this is a game kind of feeling like Of
 - **A bureaucrat with a big title.** The title is Chief Information Officer, and it means what "vice president" means at a
   bank. One year there was no money for raises, so everybody got a title. The Bureau of Fiscal Continuity has more chiefs
   than chairs: the Chief of Staff has a staff of one, the General Counsel has been acting since 2021, and the department
-  has a CIO for every bureau. You applied for the job on a website. You have a supervisor, a timecard, a badge that expired
-  and an HR business partner.
+  has a CIO for every bureau, 61 of them. The first email of a run says so (`opening` in `content/work.ts`). You applied
+  for the job on a website. You have a supervisor, a timecard, a badge that expired and an HR business partner.
 - **Nobody above you is important either.** Harriet Tolliver, your boss, is an Associate Deputy Director: she has a boss,
   who has a boss. They are "upstairs". Nobody you deal with has been on television. The Secretary does not know your name,
   and neither does Congress.
@@ -56,6 +56,8 @@ trope that is understood fairly well. ... this is a game kind of feeling like Of
 - **Congress and the press are weather.** They happen to the bureau. A letter from Congress is addressed to somebody six
   levels up and reaches you forwarded nine times, with a cover sheet and a due date. A hearing is somebody else's: you make
   the binder.
+- **The internet still thinks you are important.** It has the title and draws the wrong conclusion. So does Congress, whose
+  letter to your Chief Information Officer got 61 replies.
 - **Office Space, not Succession.** What is at stake is a cover sheet, a room booking, a reply-all, the microwave. Nobody
   schemes and nobody is powerful. Everybody is tired, polite and covered by a form. No power plays, no corridors of power,
   no urgent calls from the top.
@@ -793,7 +795,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   message from their boss at every threshold, with the final one being a notification that they've been put on a
   performance improvement plan."
   - Four rungs (`JOB_TUNING.boss.rungs`): 60, 45, 30, and the plan at 20, day 1's floor, so a wasted day 1 ends on it.
-    Falling to or through a rung texts once, from Harriet Tolliver, Deputy Secretary (`content/boss.ts`); a fall past
+    Falling to or through a rung texts once, from Harriet Tolliver, Associate Deputy Director (`content/boss.ts`); a fall past
     several texts each, in order down, 8 s apart (`spacingSec`) so each shows on its own. The plan's does not wait: the
     ones still owed come with it, and it is the one that shows. A rung texts again only once security has climbed 10 back
     above it (`rearm`), so hovering never repeats it.
@@ -868,7 +870,8 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 - The player meets heat at stage 1. Until then neither the HUD nor the brief shows it (`job.heatKnown`, set once a
   run at the first stage up).
 - Heat stages at 20 / 40 / 60 / 80 drive the feed's snark tier, "heat" pings from the boss, and a security drain
-  of 0.01/s per stage in work hours. At 100: a congressional letter (security -25, heat back to 70).
+  of 0.01/s per stage in work hours. At 100: a congressional letter (security -25, heat back to 70). It is written to the top of
+  the department and rolls down to you.
 - Day end: a grade A-F from handled vs fumbled vs missed work. The breach counts once, through the SOC: a probe
   blocked or a system isolated is handled, a system that falls is missed; the meter itself does not move the
   grade. Salary $280 (x `salaryMult`) plus a bonus for A ($140) or B ($70). D costs 3 security, F costs 6 (on day

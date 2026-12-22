@@ -164,7 +164,7 @@ function congressionalLetter(s: GameState): void {
   s.job.heat = T.congressHeatAfter
   emit(s, { type: 'heat', delta: T.congressHeatAfter - T.congressAt, reason: 'Congressional letter' })
   emit(s, { type: 'congressLetter' })
-  toast(s, `A congressional letter arrived. Job security ${T.congressSecurity}.`, 'bad', 'work')
+  toast(s, `A letter from Congress rolled six levels down to you. Job security ${T.congressSecurity}.`, 'bad', 'work')
   adjustSecurity(s, T.congressSecurity, LETTER_REASON, 'public')
 }
 
@@ -187,7 +187,7 @@ const LETTER_REASON = 'Congressional letter'
 export function firedCause(s: GameState, reason: string): string {
   if (reason.startsWith(REVIEW_REASON))
     return `Fired by the nightly review: day ${s.clock.day} graded ${reason.slice(REVIEW_REASON.length)}, and the hit took the last of your job security.`
-  if (reason === LETTER_REASON) return `Fired over a congressional letter: it cost ${-T.congressSecurity} job security, and you had less than that left.`
+  if (reason === LETTER_REASON) return `Fired over a letter from Congress to somebody else: it cost ${-T.congressSecurity} job security, and you had less than that left.`
   const where = isLookingAt(s, 'work') ? '' : ', while you were away from the work laptop'
   return `Job security ran out at ${fmtClock(s.clock.minute)} on day ${s.clock.day}${where}. The last of it went to: ${reason}.`
 }
