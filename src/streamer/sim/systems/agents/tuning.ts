@@ -123,6 +123,8 @@ export const AGENTS = {
 
   // ---- terminals ----
   maxTerminals: 4,
+  /** The day a second one opens by itself, if the player has not opened it. */
+  secondOnDay: 3,
 
   // ---- the screen ----
   /** A working line every 1.4 to 2.8 s; quicker in Fast. */

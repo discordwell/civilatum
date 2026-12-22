@@ -10,7 +10,7 @@ import type { GuestId, GuestLine, GuestSaid } from '../../../content/mail'
 import { TIERS } from '../../../builds/ladder'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
-import { bump, dropLift, fanBonusTonight, feedAudience, liftViewers, openMoment } from '../audience'
+import { AUDIENCE, bump, dropLift, fanBonusTonight, feedAudience, liftViewers, openMoment } from '../audience'
 import { chatEcho } from '../chat'
 import { CLOCK } from '../clock'
 import { giftCredit } from '../money'
@@ -291,13 +291,15 @@ export function startVisit(
   g.meter = 0
   g.told = 0
   g.next = nextGuest(g)
-  giftCredit(s, o.credit)
+  // A smaller channel is brought less, by the root of its size: a stream nobody watches is no way to live off guests.
+  const credit = Math.round((o.credit * Math.min(1, Math.sqrt(s.audience.fans / AUDIENCE.startFans))) / 500) * 500
+  giftCredit(s, credit)
   bump(s, o.interest)
   feedAudience(s, { guests: true })
   liftViewers(s, 'guests', T.viewerLift)
   fanBonusTonight(s, T.fanBonus)
   openMoment(s, { kind: 'guests', valence: 1, size: T.arriveSize })
-  emit(s, { type: 'guests/arrive', guest: o.guest, seconds: o.seconds, credit: o.credit })
+  emit(s, { type: 'guests/arrive', guest: o.guest, seconds: o.seconds, credit })
   chatEcho(s, named(GUEST_EVENT_CHAT.arrive, o.guest), 4)
 }
 

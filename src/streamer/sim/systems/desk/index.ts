@@ -3,7 +3,7 @@
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { dayOne } from '../../dayOne'
-import { addPane as addTo, applyDeskAction, dayOneDesk, defaultDesk, onAir, windowOf } from './layout'
+import { addPane as addTo, applyDeskAction, dayOneDesk, defaultDesk, emptySpot, onAir, windowOf } from './layout'
 import type { DeskAction, PaneId } from './types'
 
 export { COLS, ROWS } from './types'
@@ -45,6 +45,30 @@ export function fillFace(s: GameState, fill: boolean): void {
   if (!w) return
   const filled = !w.minimized && w.rect.c === f.c && w.rect.r === f.r && w.rect.w === f.w && w.rect.h === f.h
   if (filled !== fill) applyDeskAction(s.desk, { type: 'desk/show', pane: 'facecam' })
+}
+
+/**
+ * Bring a pane's tab forward in its window, the keys left where they are. False when nobody could see it: its window is
+ * minimized, or the tab in front of it has the keys.
+ */
+export function bringForward(s: GameState, pane: PaneId): boolean {
+  const w = windowOf(s.desk, pane)
+  if (!w || w.minimized) return false
+  if (w.active !== pane && w.active === s.desk.focus) return false
+  w.active = pane
+  return true
+}
+
+/**
+ * Up from the strip into any empty part of the desk, places kept for windows on stream included, the keys left where they
+ * are: for something the player should see arrive. It stays in the strip when the desk is full.
+ */
+export function showArrival(s: GameState, pane: PaneId): void {
+  const w = windowOf(s.desk, pane)
+  const spot = w?.minimized ? emptySpot(s.desk, w) : null
+  if (!w || !spot) return
+  w.rect = spot
+  w.minimized = false
 }
 
 /** A pane appears on the desk: the Roblox window with the first build, a terminal as it opens. */

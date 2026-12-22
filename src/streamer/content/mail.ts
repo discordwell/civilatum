@@ -187,7 +187,7 @@ const inviteOf = (guest: GuestId): MailDef => ({
       // (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone is very
       // interested in vibe coding while that event is active."
       does: `The event starts now. For 180 s ${guest} is on call and in chat, code on stream beats anything else you `
-        + 'can show, $20,000 of token credit arrives, Claude works at Fast\'s speed for the Regular price and interest '
+        + 'can show, up to $20,000 of token credit arrives (less on a smaller channel), Claude works at Fast\'s speed for the Regular price and interest '
         + 'jumps 15. Their lines need answers.',
       effects: [{ do: 'guests', ...GUEST_EVENT }],
     },

@@ -34,7 +34,7 @@ import {
   riskWord,
   starsOf,
 } from '../build'
-import { KINDS, onAir } from '../desk'
+import { KINDS, bringForward, onAir } from '../desk'
 import { canAfford, charge } from '../money'
 import { guestRush } from '../guests'
 import { light } from '../lights'
@@ -131,7 +131,7 @@ export function agentMoment(
 /** The terminal goes down, or Claude shows off: the scene has it for AGENTS.sceneSec, and the light behind the game says how to feel. */
 function play(s: GameState, t: Terminal, kind: Scene['kind']): boolean {
   const a = s.agents
-  if (s.clock.phase !== 'live' || s.clock.sec < a.sceneFrom) return false
+  if (s.clock.phase !== 'live' || s.clock.sec < a.sceneFrom || !bringForward(s, `term:${t.id}`)) return false
   a.sceneFrom = s.clock.sec + T.sceneGapSec
   t.scene = { kind, pick: Math.floor(rand(a.dice) * CRASHES.length), left: T.sceneSec }
   const crash = kind === 'crash'

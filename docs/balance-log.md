@@ -11,6 +11,32 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Streamer Mode, after the balance pass: a second terminal on day 3, and guests who pay by the channel
+
+- **What**: a second terminal opens by itself as day 3 goes live (`AGENTS.secondOnDay` 3), if the player has not opened one. A
+  guest's credit is $20,000 times the root of fans / 40,000, never more than all of it (`guests/index.ts startVisit`).
+- **Why**: the pass found the ordinary player with 4 to 5 days of income in hand and one terminal to the end, because nothing
+  tells them of the +; and a stream that is silent, faceless and only types prompts publishing "On time", living off guests.
+- **Expect** (the pass tried both, with two terminals from day 2): average, day 12.7 -> 8.7, a day later with the second one on
+  day 3; the silent one that only prompts, 15.0 -> 20.7; everybody else within half a day. From the floor, a channel that stays
+  silent takes about 62 days, not 28; a beginner climbing back 23, not 22.
+- **Measured** (`streamer-money.ts` 4201-4203, faces on): average day 12.7 -> 9.3 with 2.2 days of income left (was 7.9);
+  beginner 12.3 -> 12.7; weak 10.3 -> 10.7; `quiet`, the silent one that only prompts, 15.0 -> 21.7.
+- **Left alone**: Claude's price rising with his speed (the pass's third idea). It would tighten money for the best players and
+  slow the weak and the beginner by two to three days.
+- **What happened**:
+
+## 2026-12-22: Streamer Mode, a crash and ONESHOT
+
+- **What**: new (`AGENTS` in `agents/tuning.ts`). A wrong turn nobody caught takes its terminal down half the time
+  (`crashChance`), a risky command that blows up always; three prompts in a row with nothing gone wrong are a ONESHOT
+  (`oneshotAfter`). Each has the terminal and the light for 15 s (`sceneSec`), at least 100 s apart (`sceneGapSec`). A crashed
+  terminal does no work and costs nothing.
+- **Why**: (user, 2026-12-22) "your system can crash with an error message that taunts you; if you do enough good prompts in a
+  row or something you can get an animation of the little claude code guy blowing smoke off his gun".
+- **Measured** (8 days, 3 seeds): a day of coding brings the expert 0.85 crashes and 1.0 ONESHOTs, the average player 0.8 and
+  0.5, the weak one 0.95 and 0.2.
+
 ## 2026-12-22: Civilatum, the letter from Congress matters
 
 - **What**: public commits heat 0.035 -> 0.05 a unit (`JOB_TUNING.commitHeatPerUnit`), and the letter at heat 100 costs 40 job
@@ -39,6 +65,9 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   hand 145 s at first and 220 s on average, the 15 s after it not counted. The light at each ending is a new swing in
   interest: about +26 for the right face held through it, -10 for no face, -32 for the wrong one (`LIGHTS`), and the
   season's scripts that pull no face now pay that -10 once a match.
+- **What happened**: (pass at b47bda25) as expected. The careless hand won 35 of 48 first matches; in two stream days
+  it wins about two and loses two or three, the ordinary and the good hand win three, the pro six and loses none. On
+  the page YOU LOSE with the angry face held took interest from 42 to 66.
 
 ## 2026-12-22: Streamer Mode, clicking at nobody in Deadwatch
 
@@ -51,7 +80,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   firing for 7.2 s, and read as autopilot.
 - **Expect**: the same waver goes to 0, as if nobody sat there. The six hands score what they scored to the digit. Somebody
   who sprayed and starts to aim is let go after two to four good shots (6 s for an ordinary hand, 13 s for a careless one).
-- **What happened**:
+- **What happened**: (pass at b47bda25) nothing that moves a run. The waver itself was not played again.
 
 ## 2026-12-22: Streamer Mode, Gacha Gamblor's big win turns the green light on
 
@@ -64,12 +93,21 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: a show or two in a stream spent at the machine. By the light's own numbers a happy face through it is worth
   up to 26 interest, no face costs about 10, and a furious one about 33. Bots make no faces, so their Gacha days read a
   little worse than before.
+- **What happened**: (pass at b47bda25) two big wins seen on the page took interest from 26 to 44 and from 22 to 51,
+  with the right face for most of it. The right face at every light (`streamer-players.ts` `reactions`) is worth about
+  a tenth more income (beginner $23k -> $25k a day, average $90k -> $103k), a third more to the weak player, and no
+  publishing day but the weak one's (11.8 -> 10.5).
 
 ## 2026-12-22: Streamer Mode, the harness is gone and day 1 has no code
 
 - **What**: one Claude a prompt, no cards, cap, caching or shop. `AGENTS.pointsPerSec` 1.5 -> 1.25, 1.25, 1.5, 2, 2.25, 2.5, 2.5 by the build reached; `workerSec` is `costPerSec`, still $72. `CLOCK.earlyBy` 7 -> 8, `lateFrom` 17 -> 18.
 - **Why**: (user, 2026-12-22) "yeah just drop the socketable harness thing", and "for the first day you aren't vibecoding at all". The straps and cards were what sped a run up, so Claude gets quicker by itself with every playable build.
 - **Expect**: about the same days. `streamer-money.ts`, seeds 4201 to 4204, before -> after: expert 6.0 -> 6.5, keys 8.0 -> 8.0, average 12.5 -> 13.0, beginner 13.3 -> 12.8, weak 16.3 -> 11.5. Money stops only the weak and the beginner now; the others end with days of income in hand.
+- **What happened**: (pass at b47bda25) the days held (seeds 4201 to 4204, fa48225a -> now, with faces: beginner 13.3
+  -> 12.3, average 12.5 -> 12.8, person 9.8 -> 9.0, keys 8.8 -> 8.3, expert 6.3 -> 6.5, best 6.0 -> 6.3, weak 16.0 ->
+  10.5). Two things nobody expected. Terminals became the one big lever, and they are free: the average player with a
+  second one publishes on day 8.7, not 12.7. And a player who only prompts, silent and faceless before 2,000 fans,
+  went from day 26 to day 15 on the guests' credit.
 
 ## 2026-12-22: Civilatum, a workday with room in it
 
@@ -219,7 +257,12 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   hands half again as fast -0.87 -> -0.11. On days: beginner 13.9 -> 13.9, `followerMic` 8.0 -> 7.7, `personBest` 7.4 ->
   7.7, best 5.9 -> 6.1; the player who never learns 92 -> 100. Brute force 23, weak 17, average 13, keys 8 (seeds 6101 to
   6104). The table is in the git history of `docs/BALANCE.md`.
-- **What happened**:
+- **What happened**: (pass at b47bda25) half true now. With two or more terminals money stops or slows the build
+  (person 1% of the time, average with four 31%, beginner 67%); with one terminal it never does (average 0%, 7.9 days
+  of income left). Money left at the end says little: much of it comes in after the last point, when only playtests
+  are left. When that point lands, one pair of hands has under a day of income in hand, the expert 1.4 to 2.3 days,
+  the average player with its one terminal 4 to 5. Price up to twice as high for the later builds moved nobody by more
+  than two days (three for the weak one).
 
 ## 2026-12-22: Streamer Mode, the Deadwatch excitement starts at the first shot
 
@@ -231,7 +274,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   $500 a ball.
 - **Expect**: nothing to move. The scripted players shoot from the first second (`streamer-season.ts`, seeds 1 and 2:
   expert publishes on day 6 and 6, keys 7 and 8, average 11 and 11, beginner 14 and 13, weak 16 and 15).
-- **What happened**:
+- **What happened**: (pass at b47bda25) not looked at by itself; no run showed anything of it.
 
 ## 2026-12-22: Streamer Mode, what the two games are worth to chat
 
@@ -281,7 +324,11 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   new game at all: the one that sets its bet takes the bet that pays best, and those that shop leave the machine for
   Deadwatch when chat would rather have it. None of the `person` hands does either, nor sees that chat misses
   Deadwatch: a person who acts on the screen should do better than they do.
-- **What happened**:
+- **What happened**: (pass at b47bda25) the games differ in money and not in days: the average player with only Gacha
+  Gamblor on stream earns $117k a day and with only Deadwatch $38k, and both publish on day 13. With one pair of hands
+  the mix is best: 7.7 days, against 9.7 with only Deadwatch and 11.3 with only code. From the floor a beginner is
+  back over the critical audience in 5 to 6 days and publishes on day 22. A beginner who keeps the biggest bet and
+  never plays Deadwatch had 56 dead streams in 60 days.
 
 ## 2026-12-22: Streamer Mode, money as the limit, and generous lines
 
@@ -299,7 +346,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   morning; everybody out three to four days sooner; a beginner who learns out around day 14, one who never learns around
   day 62. Money piles up in the last two days, when only playtests are left. The keys-only scripts that click and type at
   once (`keys`, `expert`) are Early now, which is not a person's pace.
-- **What happened**:
+- **What happened**: (pass at b47bda25) the beginner who learns is out on days 11 to 13, well inside On time; the one
+  who never learns has not published by day 60 (8,100 to 9,900 points). The lines are kind to anybody who tries.
 
 ## 2026-12-21: Deadwatch rebuilt as a first-person shooter
 
@@ -315,7 +363,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   shooter for all six), the climb from the floor takes as many days (careless 7.5 -> 8.0, ordinary 5.0 -> 4.9, good 4.5
   -> 4.1, practised 4, sharp and pro 3), and only `best` and `expert`, who play it in a season, can move at all.
   A beginner stays in the easy rounds, because a round is a number of the dead and not a clock.
-- **What happened**:
+- **What happened**: (pass at b47bda25) it holds a run up by itself: with only Deadwatch on stream the average player
+  publishes on day 13.0 and the best hands on 5.5, as with everything else on it.
 
 ## 2026-12-22: the log begins
 

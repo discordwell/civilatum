@@ -153,6 +153,19 @@ export function firstFree(d: DeskState, w: number, h: number, skip?: DeskWindow)
   return null
 }
 
+/** The first spot off the frame with no window in it now, whoever may come back to it, at the window's size or its least. */
+export function emptySpot(d: DeskState, w: DeskWindow): Rect | null {
+  const min = minOf(w.tabs)
+  for (const [ww, hh] of [[w.rect.w, w.rect.h], [min.w, min.h]] as const) {
+    for (let r = 0; r + hh <= ROWS; r++)
+      for (let c = 0; c + ww <= COLS; c++) {
+        const at = { c, r, w: ww, h: hh }
+        if (overlap(at, d.frame) === 0 && !d.windows.some((o) => o !== w && !o.minimized && overlap(at, o.rect) > 0)) return at
+      }
+  }
+  return null
+}
+
 /** `at` is off the frame and not taken: a window put there covers nothing and shows whole. */
 const clearFor = (d: DeskState, w: DeskWindow, at: Rect): boolean => inGrid(at) && overlap(at, d.frame) === 0 && !taken(d, at, w)
 
