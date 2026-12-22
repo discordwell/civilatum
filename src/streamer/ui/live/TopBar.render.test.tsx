@@ -54,7 +54,7 @@ it('prints no countdown to broke while the jobs are on hold for money', () => {
   expect(t.job).not.toBeNull()
   s.money.balance = 100
   s.money.rate = { in: 5, out: 60 }
-  expect(renderToStaticMarkup(<TopBar s={s} />)).toContain('Broke in')
+  expect(renderToStaticMarkup(<TopBar s={s} />)).toContain('Burned in')
   t.job!.wait = 'money'
-  expect(renderToStaticMarkup(<TopBar s={s} />)).not.toContain('Broke in')
+  expect(renderToStaticMarkup(<TopBar s={s} />)).not.toContain('Burned in')
 })

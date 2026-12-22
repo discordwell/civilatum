@@ -234,7 +234,7 @@ tonight and never more than that.
 Money never goes below $0. A job starts only if the balance covers its first 10 s (`AGENTS.startGuardSec`), and a
 running job waits when the money runs out, until the balance carries every job for 30 s (`AGENTS.resumeSec`): the money
 that comes in till then stays yours, and PAUSE IT keeps it all. A new prompt can start a job on its 10 s while held
-jobs wait for their 30 s. While jobs are on hold for money the top bar counts no "Broke in": the money already ran
+jobs wait for their 30 s. While jobs are on hold for money the top bar counts no "Burned in": the money already ran
 out for them, and they spend nothing till it is back. A start the balance turns down says what it needs, what you have, and the
 cheapest change that would start it now (Regular mode, one agent); when nothing would, it says that Deadwatch is free,
 as a job put on hold for money does. Going broke never ends the run, because Deadwatch is free. The day's receipt bills the whole token use under TOKENS and gives back what credit paid
@@ -260,7 +260,7 @@ they'll say stuff in chat."
 ### The desk
 
 The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime over the channel's name, viewers, interest
-and where it is heading (with why, while it falls), money and its rate (or "Broke in 0:40" when the money would run out
+and where it is heading (with why, while it falls), money and its rate (or "Burned in 0:40" when the money would run out
 within a minute, never while jobs are on hold for money), the **Fast** switch, the build meter with the
 pace's day under it (on day 1, the points to the next build), a terminal waiting on you (an Allow?, a wrong turn or an
 idle terminal's question) with its key while it waits, the most urgent first and the rest counted (on a fuller bar,
