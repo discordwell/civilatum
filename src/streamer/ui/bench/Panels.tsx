@@ -24,6 +24,7 @@ import {
   advice,
   capLine,
   costlyLine,
+  maxedLine,
   idleGachaLines,
   leverLine,
   needsLine,
@@ -165,7 +166,7 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
           data-costly={tip.costly ? true : undefined}
           data-needs={tip.needs ? '' : undefined}
         >
-          {[tip.maxed ? LEVER_TEXT.maxed : '', tip.costly ? costlyLine(tip.costly) : '', tip.needs ? needsLine(tip.needs) : '']
+          {[maxedLine(tip.maxed), tip.costly ? costlyLine(tip.costly) : '', tip.needs ? needsLine(tip.needs) : '']
             .filter(Boolean)
             .join(' ')}
         </p>
