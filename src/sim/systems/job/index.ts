@@ -142,6 +142,9 @@ export const jobSystem: System = {
       heatStage: 0,
       heatKnown: false,
       boss: freshBoss(),
+      losses: [],
+      plan: null,
+      call: null,
     }
   },
 

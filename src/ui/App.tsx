@@ -10,6 +10,7 @@ import { DemandPopup } from './hallway/DemandPopup'
 import { HomeScreen } from './home/HomeScreen'
 import { CloudTab } from './home/tabs/CloudTab'
 import { FeedTab } from './home/tabs/FeedTab'
+import { CallScene, PlanNote, PlanSheet } from './call/CallScene'
 import { ResearchTab } from './home/tabs/ResearchTab'
 import { Stage } from './kit'
 import { KitGallery } from './kit/KitGallery'
@@ -58,6 +59,10 @@ const PARTS: Record<string, { box: Box; render: () => JSX.Element }> = {
   ending: { box: 'stage', render: () => <EndingScreen /> },
   day: { box: 'stage', render: () => <DayScreen /> },
   pause: { box: 'stage', render: () => <PauseScreen /> },
+  // The improvement plan's call, your boss's, and the plan's two sheets (?only=call&fixture=hrAway&look=opus)
+  call: { box: 'stage', render: () => <CallScene /> },
+  plansheet: { box: 'stage', render: () => <PlanSheet /> },
+  plannote: { box: 'stage', render: () => <PlanNote /> },
   fanfare: { box: 'stage', render: () => <FanfarePart /> },
   kit: { box: 'raw', render: () => <KitGallery /> },
   'world-art': { box: 'raw', render: () => <WorldArtGallery /> },

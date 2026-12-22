@@ -3,7 +3,7 @@
 // the real content (systems, attacker, neighbours, upgrades) and stays consistent with the real systems: the
 // owned upgrades explain the slots, accounts and long-running agent; fixtures.test.ts ticks it.
 import { createGame } from './core'
-import type { Agent, GameState, NodeState } from './types'
+import type { Agent, Finding, GameState, ImprovementPlan, NodeState } from './types'
 import { BOSS_TEXTS } from '../content/boss'
 import { HACKER_GROUPS, SOC_SYSTEMS } from '../content/incident'
 import { SELF_ACCOUNTS } from '../content/plans'
@@ -23,7 +23,7 @@ export function busyState(seed = 7): GameState {
   s.clock = { day: 4, minute: 11 * 60 + 42, bedtime: 20 * 60 + 20, phase: 'day', paused: false, elapsedSec: 81 }
   s.player = { view: 'home', x: spot('room/bed').x, walk: 0, goTo: null, busy: null, homeTab: 'agents', focusAgentId: 'agent2' }
 
-  s.job = { security: 58, heat: 37, salaryPerDay: 260, today: { handled: 6, fumbled: 1, missed: 2, secAtWork: 31, secAtHome: 50, visibleCommits: 44, letters: 0, start: { security: 63, heat: 29, breach: 38 } }, lastGrade: 'C+', heatStage: 1, heatKnown: true, boss: { rung: 1, pips: 0, texts: [] } }
+  s.job = { security: 58, heat: 37, salaryPerDay: 260, today: { handled: 6, fumbled: 1, missed: 2, secAtWork: 31, secAtHome: 50, visibleCommits: 44, letters: 0, start: { security: 63, heat: 29, breach: 38 } }, lastGrade: 'C+', heatStage: 1, heatKnown: true, boss: { rung: 1, pips: 0, texts: [] }, losses: [], plan: null, call: null }
   // Your boss texted as you slipped under 60 on day 2, and again this morning; the phone keeps both (job/boss.ts).
   s.job.boss.texts = [
     { id: 9001, kind: 'noticed', text: BOSS_TEXTS.noticed.first[1]!, day: 2, minute: 10 * 60 + 52, sec: 56 },
@@ -132,7 +132,61 @@ export function busyState(seed = 7): GameState {
   return s
 }
 
-export type FixtureName = 'busy' | 'brief' | 'summary' | 'won' | 'lost' | 'hallway' | 'room' | 'street' | 'lobby' | 'roof' | 'laundry'
+export type FixtureName =
+  | 'busy' | 'brief' | 'summary' | 'won' | 'lost' | 'hallway' | 'room' | 'street' | 'lobby' | 'roof' | 'laundry'
+  // The improvement plan (job/plan.ts): HR waiting at work and on the brief, the call after a wasted day 1, after a bad
+  // week of mail, and for a second plan; the plan on, at work and on the brief; your boss ringing at home and in the room
+  | 'called' | 'calledBrief' | 'hrAway' | 'hrMail' | 'hrSecond' | 'planOn' | 'planBrief' | 'bossAway' | 'bossMeetings'
+
+const FELL_AWAY: Finding[] = [
+  { cause: 'away', points: 38, count: 220 },
+  { cause: 'mail', points: 19, count: 7 },
+  { cause: 'meetings', points: 7, count: 3 },
+]
+const FELL_MAIL: Finding[] = [
+  { cause: 'mail', points: 31, count: 13 },
+  { cause: 'systems', points: 12, count: 5 },
+  { cause: 'mistakes', points: 9, count: 6 },
+]
+const plan = (p: Partial<ImprovementPlan>): ImprovementPlan => ({
+  nth: 1,
+  stage: 'called',
+  day: 1,
+  dueDay: 4,
+  findings: FELL_AWAY,
+  goals: [
+    { kind: 'away', done: 0, need: 240, met: false },
+    { kind: 'mail', done: 0, need: 8, met: false },
+    { kind: 'meetings', done: 0, need: 2, met: false },
+  ],
+  ...p,
+})
+/** Down at the last rung on `day`, at the work laptop, with HR's plan. */
+function onAPlan(s: GameState, day: number, minute: number, security: number, p: ImprovementPlan): void {
+  s.clock.day = day
+  s.clock.minute = minute
+  s.clock.elapsedSec = (minute - 9 * 60) / 2
+  s.player.view = 'work'
+  s.player.x = spot('room/desk').x
+  s.work.presence = 'active'
+  s.work.awaySec = 0
+  s.job.security = security
+  s.job.boss.rung = 4
+  s.job.boss.pips = p.nth
+  s.job.plan = p
+  if (day > 1) return
+  // Day 1 is before the hackers and before anybody noticed.
+  s.job.heat = 4
+  s.job.heatStage = 0
+  s.job.heatKnown = false
+  s.incident.active = false
+}
+function toBrief(s: GameState): void {
+  s.clock.phase = 'brief'
+  s.clock.minute = 9 * 60
+  s.clock.elapsedSec = 0
+  s.job.lastGrade = 'F'
+}
 
 /** Stand at a spot, hands free. */
 function standAt(s: GameState, id: SpotId): void {
@@ -218,6 +272,53 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       break
     case 'laundry':
       standAt(s, 'laundry/vending')
+      break
+    case 'called':
+      onAPlan(s, 1, 13 * 60 + 24, 20, plan({}))
+      break
+    case 'calledBrief':
+      onAPlan(s, 2, 9 * 60, 20, plan({}))
+      toBrief(s)
+      break
+    case 'hrAway':
+      onAPlan(s, 2, 9 * 60, 20, plan({}))
+      s.job.call = { who: 'hr' }
+      break
+    case 'hrMail':
+      onAPlan(s, 6, 11 * 60 + 10, 20, plan({
+        day: 6,
+        dueDay: 9,
+        findings: FELL_MAIL,
+        goals: [
+          { kind: 'mail', done: 0, need: 8, met: false },
+          { kind: 'systems', done: 0, need: 3, met: false },
+          { kind: 'mistakes', done: 0, need: 5, met: false },
+        ],
+      }))
+      s.job.call = { who: 'hr' }
+      break
+    case 'hrSecond':
+      onAPlan(s, 9, 15 * 60, 20, plan({ nth: 2, day: 9, dueDay: 11, findings: FELL_MAIL.slice(0, 2) }))
+      s.job.call = { who: 'hr' }
+      break
+    case 'planOn':
+    case 'planBrief': {
+      const p = plan({ stage: 'on' })
+      p.goals = [{ ...p.goals[0]!, done: 240, met: true }, { ...p.goals[1]!, done: 5 }, { ...p.goals[2]!, done: 1 }]
+      onAPlan(s, 3, 12 * 60 + 30, 31, p)
+      if (name === 'planBrief') toBrief(s)
+      break
+    }
+    case 'bossAway':
+      s.clock.day = 1
+      s.job.security = 57
+      s.job.call = { who: 'boss', finding: { cause: 'away', points: 14, count: 130 } }
+      break
+    case 'bossMeetings':
+      s.player.view = 'room'
+      s.player.x = 50
+      s.job.security = 44
+      s.job.call = { who: 'boss', finding: { cause: 'meetings', points: 9, count: 2 } }
       break
     case 'busy':
       break

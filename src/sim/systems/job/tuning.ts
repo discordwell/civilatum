@@ -1,6 +1,6 @@
 // Every fixed number in the job rules (docs/DESIGN.md, "Job security, heat and snark"), in one table for the
 // balance pass. Numbers an upgrade can change live in state.mods instead: heatGain, heatDecay, salaryMult.
-import type { BossTextKind } from '../../types'
+import type { BossTextKind, GoalKind } from '../../types'
 
 export const JOB_TUNING = {
   startSecurity: 80,
@@ -26,6 +26,26 @@ export const JOB_TUNING = {
     offPip: 40, // climbing back to here takes you off the PIP, with one text: 20 above it
     keep: 12, // texts the phone keeps
     spacingSec: 8, // a fall past several rungs texts each, this far apart in the day, so each shows on its own
+  },
+
+  // The performance improvement plan (user, 2026-12-22): "they have a compressed time frame to make discrete changes and
+  // then it boosts them if they succeed. To survive the pip they actually have to get their work performance up from 20
+  // to 40." It starts at the last rung above and ends at offPip. Starting values, for the balance pass.
+  plan: {
+    days: [3, 2], // days after the one it is called on, by which plan of the run it is: due at 5 PM on the last. No more plans after these
+    changes: 3, // at most this many changes asked for
+    boost: 6, // job security each change made puts back
+    need: { away: 240, mail: 8, chat: 4, meetings: 2, mistakes: 5, systems: 3 } as Record<GoalKind, number>,
+    lookBackDays: 3, // HR's record goes back this many days, today included
+    findings: 3, // causes HR reads out, at most
+    findingShare: 0.08, // a cause that took less than this share of the points is not worth a line, unless it is the first
+  },
+  // Your boss calls instead of texting when job security falls this fast (user, 2026-12-22): "Hey what's going on?"
+  bossCall: {
+    drop: 15, // points lost...
+    inSec: 75, // ...in this many seconds of play
+    perDay: 1,
+    perRun: 3,
   },
 
   // Heat sources. Visible commits only count in work hours; the project marks which output is visible.
