@@ -1716,7 +1716,7 @@ export const FAILURE_REPLIES: FailureReply[] = [
     text: 'TEST {passed} passed, {failed} failed. The failures are real. The next builder fixes them first.',
   },
   { id: 'fix-failed', text: "The fix didn't hold: {bug} is back. Reopened." },
-  { id: 'judge-back', text: 'The Judge sent it back: {feature} scored 3/10. Redoing it, 10 s.' },
+  { id: 'judge-back', text: 'The Judge sent it back: {feature} scored 3/10.' },
   { id: 'exploded', text: 'That command dropped the map. Restoring from 40 s ago; 30% of this pass is lost.' },
   { id: 'slam', text: 'Another message mid-job. Re-reading from the top; {secs} s lost.' },
   { id: 'side-quest', text: 'Half this job went to a side quest. {feature} got the other half.' },
@@ -2691,7 +2691,7 @@ export const MOMENTS: MomentScript[] = [
     trigger: 'A Judge catches a landed wrong turn.',
     beats: [
       { t: 0, where: 'banner', text: 'JUDGE 2/10: seven wheels, none touch the ground.' },
-      { t: 1.5, where: 'terminal', text: 'Sending it back. 10 s redo, one builder.' },
+      { t: 1.5, where: 'terminal', text: 'Sending it back. One builder redoes it.' },
       { t: 2, where: 'banner', text: 'BUILD' },
       { t: 10, where: 'terminal', text: 'Redo done. Four wheels. All four touch the ground.' },
     ],
