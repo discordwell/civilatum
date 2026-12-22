@@ -24,6 +24,7 @@ export function Lesson({ s }: { s: GameState }) {
   let say: ReactNode = null
   let sub: ReactNode = null
   let act1: ReactNode = null
+  let long = false // two sentences to read: smaller, on two lines
   if (done) {
     say = "That's streaming."
     sub = 'The rest of the day is yours.'
@@ -37,14 +38,21 @@ export function Lesson({ s }: { s: GameState }) {
       </>
     )
   } else if (lesson === 'face') {
-    say = 'Make a face. A big one.'
-    sub = 'Thrilled, then furious. Bigger than feels right.'
-    act1 = (
-      <>
-        <Face on={i.faces.happy} k="=" word="Thrilled" expr="happy" camera={s.senses.config.camera} />
-        <Face on={i.faces.frustrated} k="-" word="Furious" expr="frustrated" camera={s.senses.config.camera} />
-      </>
-    )
+    const { step } = i.face
+    if (step === 'told') {
+      long = true
+      // (user, 2026-12-22) The owner's words, but for the capital.
+      say = "Look, people are watching your face in the corner of their phone. There's no such thing as hamming it up too much!"
+      sub = 'Just, uh, try not to be mad when you hit the Gacha Gamblor jackpot, or happy about losing your Deadwatch streak.'
+      act1 = (
+        <button className="d1-btn" onMouseDown={(e) => e.preventDefault()} onClick={() => act({ type: 'intro/read' })}>
+          Got it
+        </button>
+      )
+    } else {
+      say = step === 'happy' ? 'Green light: you are thrilled.' : 'Red light: you are furious.'
+      sub = 'Bigger than feels right.'
+    }
   } else if (lesson === 'superchat' && r) {
     say = <>{name} just paid you {fmtMoney(i.paid)}. Say the name.</>
     act1 = typed ? <TypeIt /> : null
@@ -62,7 +70,7 @@ export function Lesson({ s }: { s: GameState }) {
           ))}
         </span>
       </header>
-      <div className="d1-say" key={done ? 'done' : (lesson ?? 'beat')} role="status">
+      <div className={`d1-say${long ? ' long' : ''}`} key={done ? 'done' : `${lesson ?? 'beat'} ${i.face.step}`} role="status">
         {say && <h2>{say}</h2>}
         {sub && <p>{sub}</p>}
       </div>
@@ -86,23 +94,6 @@ function Game({ pane, name }: { pane: 'deadwatch' | 'gacha'; name: string }) {
     <button className="d1-btn" onMouseDown={(e) => e.preventDefault()} onClick={() => act({ type: 'desk/show', pane })}>
       <Icon name={pane} />
       {name}
-    </button>
-  )
-}
-
-interface FaceProps {
-  on: boolean
-  k: string
-  word: string
-  expr: 'happy' | 'frustrated'
-  camera: boolean
-}
-
-function Face({ on, k, word, expr, camera }: FaceProps) {
-  return (
-    <button className={`d1-btn${on ? ' on' : ''}`} disabled={camera} onMouseDown={(e) => e.preventDefault()} onClick={() => act({ type: 'stream/emote', expr })}>
-      {!camera && <kbd className="sm-key">{k}</kbd>}
-      {word}
     </button>
   )
 }

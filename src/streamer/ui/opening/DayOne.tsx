@@ -11,6 +11,7 @@ import { fmtInt, fmtMoney } from '../format'
 import { Icon } from '../icons'
 import { Senses } from '../live/TopBar'
 import { act } from '../store'
+import { FaceCheck } from './FaceCheck'
 import { Lesson } from './Lesson'
 import { SetUp } from './SetUp'
 import '../desk/desk.css'
@@ -30,7 +31,12 @@ export function DayOne({ s }: { s: GameState }) {
       <Bar s={s} />
       <Desk />
       {live ? (
-        <Lesson s={s} />
+        <>
+          <Lesson s={s} />
+          <div className="d1-over" style={{ left: b.x, top: b.y, width: b.width, height: b.height }}>
+            <FaceCheck s={s} />
+          </div>
+        </>
       ) : (
         <div className="d1-setup" style={{ left: b.x, top: b.y, width: b.width, height: b.height }}>
           <SetUp onReady={() => act({ type: 'clock/goLive' })} />

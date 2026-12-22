@@ -14,6 +14,7 @@ import { Icon } from '../icons'
 import { iconOf, paneTitle } from '../panes'
 import { act, useGame } from '../store'
 import { CallLayer, callInStrip, edgeTagsShown } from '../windows/call/CallLayer'
+import { Backlight } from './Backlight'
 import { FrameEmpty, FrameOutline } from './Frame'
 import { CALL_PX, TAGS_PX, faceBox, frameIsEmpty, inBox, liftOf, movedFrame, pressFocus, preview, resized, setEdgeLift, snapAt, tabTarget, zoneAt, zoneBoxes, ZONE_WORDS } from './geometry'
 import type { Edges } from './geometry'
@@ -304,6 +305,7 @@ export function Desk() {
         />
       ))}
       {carried && action && <MoveOverlay s={s} d={d} drag={carried} action={action} pv={pv} />}
+      <Backlight s={s} />
       <FrameOutline
         s={s}
         frame={frameShown}

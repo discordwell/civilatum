@@ -496,14 +496,15 @@
   z-index: 500;
   pointer-events: none;
   border-radius: var(--sm-r-frame);
-  box-shadow: 0 0 0 2px var(--sm-live), 0 0 0 7px rgba(255, 61, 74, 0.12), 0 0 40px rgba(255, 61, 74, 0.18);
+  /* White, not red: red round the stream means one thing, be angry (Backlight.tsx). */
+  box-shadow: 0 0 0 2px rgba(233, 239, 240, 0.72), 0 0 0 6px rgba(233, 239, 240, 0.08);
 }
 /* A broadcast cut: what is on air changed. Colour, not movement, so it stays under reduced motion. */
 .sm-frame.cut {
   box-shadow: 0 0 0 3px #fff, 0 0 0 9px rgba(255, 255, 255, 0.25), 0 0 50px rgba(255, 255, 255, 0.35);
 }
 .sm-frame.moving {
-  box-shadow: 0 0 0 2px var(--sm-live), 0 0 0 7px rgba(255, 61, 74, 0.22), 0 0 60px rgba(255, 61, 74, 0.3);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 7px rgba(255, 255, 255, 0.2);
 }
 .sm-frame .br {
   position: absolute;
@@ -1014,4 +1015,60 @@
   margin: 5px 0;
   border: 0;
   border-top: 1px solid var(--sm-line);
+}
+
+/* ---------- the light behind the game (Backlight.tsx) ---------- */
+/* Shadows of a see-through box fall outside it only: the light lands on what stands around the stream, never in it. */
+.sm-backlight {
+  --g: 56 255 140;
+  position: absolute;
+  z-index: 440;
+  pointer-events: none;
+  border-radius: 10px;
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+  mix-blend-mode: screen;
+}
+.sm-backlight.on {
+  opacity: 1;
+}
+.sm-backlight.angry {
+  --g: 255 34 44;
+}
+.sm-backlight i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.sm-backlight i:first-child {
+  /* No tight inner shadow: that is what would read as a ring. */
+  box-shadow: 0 0 80px 22px rgb(var(--g) / 0.4), 0 0 170px 70px rgb(var(--g) / 0.32), 0 0 340px 150px rgb(var(--g) / 0.24);
+  animation: sm-light-breathe 2.6s ease-in-out infinite alternate;
+}
+/* A television's light is never still: a second, looser spill drifts under the first. */
+.sm-backlight i:last-child {
+  box-shadow: -40px -14px 120px 30px rgb(var(--g) / 0.26), 46px 22px 150px 40px rgb(var(--g) / 0.24);
+  animation: sm-light-drift 1.7s ease-in-out infinite alternate;
+}
+.sm-backlight.angry i:first-child {
+  animation-duration: 0.9s;
+}
+@keyframes sm-light-breathe {
+  from {
+    opacity: 0.78;
+  }
+}
+@keyframes sm-light-drift {
+  from {
+    transform: translate(-10px, 6px);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate(12px, -8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-backlight i {
+    animation: none !important;
+  }
 }
