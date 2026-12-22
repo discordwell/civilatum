@@ -11,6 +11,28 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Streamer Mode, money really is the limit
+
+- **What**: an agent $64 -> $72 a second (`AGENTS.workerSec`); the pay stays. The bench asks for the money of the day the
+  hands would run and no quarter over (`MONEY_RULE.slack` 1.25 -> 1), and never for more than the points left cost. Jobs
+  that ran out of money go back to work one at a time, each once the balance carries it for 30 s, where all of them waited
+  for the sum of all. The bench names a lever that lands the last point an hour of stream sooner, not only a day, and
+  Prompt Caching while it pays for itself; in the last days, the bet the money lasts two hours or more at.
+- **Why**: (user, 2026-12-14) "money is your primary limit". A verifier turned the pay and then the hands: a third less pay
+  cost the player who follows the bench under a tenth of a day, and half again faster hands gained it more than a day. The
+  price and the pay had doubled together, so agent time had got no dearer at all; and the bench said there was nothing
+  left to buy on benches where Fast published nearly a day sooner.
+- **Expect**: a player who follows the bench burns it all most nights in the middle of the run and is a third of a day
+  sooner for it; the critical audience is 35,969 fans, was 31,973, so the way back from the floor is a little longer; one
+  terminal keeps working when the money runs thin, where all stood still. Early is as often as not for the best one pair of
+  hands. Whoever keeps their money at $100 a ball while the jobs wait for it is slower than before.
+- **Measured** (`streamer-money.ts ask 6101-6116 follower`, stream days to publishing; before is 13b8ed52):
+  `follower` 8.91 -> 8.58; with agent time at two thirds of the price -0.77 -> -0.88, at half again +0.30 -> +1.19, with
+  hands half again as fast -0.87 -> -0.29. On days: beginner 13.9 -> 14.0, `followerMic` 8.0 -> 7.8, `personBest` 7.4 ->
+  7.7, best 5.9 -> 6.1; the player who never learns 92 -> 100. Brute force 23, weak 17, average 13, keys 8 (seeds 6101 to
+  6104). The table is in `docs/BALANCE.md`, "Money as the limit, and the score's lines".
+- **What happened**:
+
 ## 2026-12-22: Streamer Mode, the Deadwatch excitement starts at the first shot
 
 - **What**: hands count as playing Deadwatch, for its excitement, once they have shot in the last eight seconds of the
