@@ -1236,7 +1236,8 @@ Money is counted two ways, and a sentence about how often money "held the build 
 refuse waited on a free terminal: nothing ran there that could have. Money was **short** while it stopped the build,
 and also while the bot kept out of fast mode because its balance and credit could not carry the jobs that ran, plus one
 more of its biggest harness only when a terminal was free to start it, or ran a smaller harness than its biggest swarm,
-with room for it under the worker cap, because the money could not carry the swarm (`moneyHolds` in
+with room for it under the worker cap, because the money could not carry the swarm, or, for a player who follows the
+bench, while the lever the bench named needs more than there is (`moneyHolds` in
 `sim/systems/agents/bot.ts`): money that is not there either way, but in the second two the build goes on, slower.
 The profiles that code with `CODE_STYLES` decide fast mode and their swarm live. Of the person profiles
 (`sim/person.ts`), `person` and `personMic` want neither, so for them short and stopped are the same seconds.
@@ -1353,8 +1354,8 @@ audience is 31,973 as before. What makes money the limit is the other half: a pr
 a third of the typing a point, and a bench that always has something bigger to burn it on (the worker cap's rungs and the
 Planner are levers now, and the money rule asks for the day the hands would run and not every terminal at full tilt).
 
-**Why three times the job, not two.** With everything else as it is now but the first bench's $24,000 (seeds 4201 to
-4206): at twice the job the beginner who learns published on day 16.3 and the player who follows the bench on day 9.5 with
+**Why three times the job, not two.** Measured on the way, with $24,000 on the first bench and a job of one long pass
+(seeds 4201 to 4206): at twice the job the beginner who learns published on day 16.3 and the player who follows the bench on day 9.5 with
 its hands holding the build back for 44% of its live seconds; at 2.5 times, days 15.3 and 9.3; at three times, days 13.5
 and 9.0 with 35%. A higher pay in place of a bigger job did little (day 15.5 at a fifth more): more money bought more
 prompts to type, and a worse stream.

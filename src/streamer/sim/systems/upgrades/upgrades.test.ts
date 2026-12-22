@@ -7,7 +7,7 @@ import { MODS, UPGRADES, betUnlocked, cannotBuy, modFlags, owns, tokenPrice, wor
 
 const rich = (): GameState => {
   const s = newGame(1)
-  s.money.balance = 200_000
+  s.money.balance = 400_000
   return s
 }
 
@@ -16,10 +16,10 @@ describe('buying', () => {
     const s = rich()
     act(s, { type: 'mods/buy', id: 'caching' })
     expect(owns(s, 'caching')).toBe(true)
-    expect(s.money.balance).toBe(200_000 - UPGRADES.caching.price)
+    expect(s.money.balance).toBe(400_000 - UPGRADES.caching.price)
     expect(s.money.today.spent.upgrades).toBe(UPGRADES.caching.price)
     act(s, { type: 'mods/buy', id: 'caching' })
-    expect(s.money.balance).toBe(200_000 - UPGRADES.caching.price)
+    expect(s.money.balance).toBe(400_000 - UPGRADES.caching.price)
   })
 
   it('sells only on the bench, only with the money, and the worker ladder one rung at a time', () => {
