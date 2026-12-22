@@ -32,9 +32,11 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   Whole games (12 seeds, 25 days): the expert wins on day 8.8 (was 9.0), the average player on 12.3 (was 11.8), both at 99-100. The
   beginner ends day 1 at 56 (was 58), is at 70 on days 2-3 (was 75), then at 96 and 99, and wins 7 of 12. Without the easy first
   day it was 45 and 65. Nine to five, office / Claude: average 33/60, 35/54, 38/53, 47/43 (was 26/67, 30/60, 33/58, 39/51).
-- **Found**: the six office upgrades (auto-reply, notetaker, deputy, SOC playbook, phish filter, cross-laptop alerts) act on what has
-  already run out, and nothing does: in a whole game the average player meets 153 emails and 72 chats, and 2 of them run out.
-  Bought first, they answer 0.2 messages and 2 callouts, and the win comes on day 14.8, not 12.1. Asked the owner what to do.
+- **Found**: six office upgrades are not worth their price. Auto-reply and the deputy only answer what has already run out, and in a
+  whole game the average player meets 153 emails and 72 chats, of which 2 run out. The notetaker answers half the times you are
+  called on, which a player who came to the meeting answers anyway. The phish filter, the SOC playbook and the cross-laptop alerts
+  save a few seconds each. Bought first, the six answer 0.2 messages and 2 callouts a game, and the win comes on day 14.8, not
+  12.1, at the same performance. Asked the owner what to do.
 - **What happened**:
 
 ## 2026-12-22: Civilatum, the pressure is the office, and its emergencies stay rare
