@@ -42,10 +42,15 @@ export const JOB_TUNING = {
     need: 0.75,
     mailHours: 3,
     // (user, 2026-12-22) "If you're on track to complete it, then you get the points and you immediately lose them again
-    // when you're off track." With a file open, the goals are what counts: a goal's own misses take nothing by themselves
-    // (job/index.ts), so three in four is enough, and a player who does the job and then some is bored by it.
-    hold: 8,
-    enough: { away: 60, mail: 3, chat: 2, meetings: 1, mistakes: 4, systems: 1 } as Record<GoalKind, number>, // fewer than this is too early to say: not on track yet
+    // when you're off track. ... Once you pass the 3 days Whatever your score is on the goal, that's just what you keep."
+    hold: 10, // two of the three are the twenty points from the line to 40
+    // "You only get the benefit once you've done a couple of meetings. After your first day it assesses if you're on track
+    // or off track." Fewer than this is too early to say, whatever the day (away: minutes, half a workday).
+    enough: { away: 240, mail: 5, chat: 4, meetings: 2, mistakes: 5, systems: 3 } as Record<GoalKind, number>,
+    // Up to the second meeting what is left undone takes nothing from somebody who looks in at work every so often (plan.ts
+    // covers): this many seconds of the workday without a look, three in-game hours, and it costs what it always did.
+    goneSec: 90,
+    lowAt: 10, // HR texts that it is going the wrong way: at 0 you are fired, second meeting or not
     lookBackDays: 3, // her record goes back this many days, today included
     // (user, 2026-12-22) "basically three main things and then other": the rest of the pie. Nobody is shown the threshold.
     slices: 3,

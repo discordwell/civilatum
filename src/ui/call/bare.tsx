@@ -1,6 +1,7 @@
 // The slides and the plan's sheet with nothing drawn: every word and number a look has to carry, for a look that has not
 // drawn one yet (../look.ts). Nothing here is the design.
 import { DECK, GOALS } from '../../content/hr'
+import { PLAN_AT } from '../../sim/systems/job'
 import type { PlanProps } from './look'
 import { goalNeed, goalNow, looksOn, tooEarly } from './script'
 import type { CallLine, CallScript } from './script'
@@ -41,8 +42,8 @@ export function BarePlan({ s, plan }: PlanProps) {
   return (
     <div style={{ background: '#fff', color: '#111', padding: 12 }}>
       <b>{plan.stage === 'probation' ? 'Probation' : 'Performance improvement plan'}</b>
-      <p>{plan.stage === 'called' ? 'HR is waiting on Conferral.' : `${Math.round(s.job.security)} now. HR looks ${looksOn(plan)}`}</p>
-      {plan.stage !== 'called' && <ul>{plan.goals.map((g) => <li key={g.kind}>{GOALS[g.kind].short}: {tooEarly(g) ? 'too early to say' : `${goalNow(g)}% of ${goalNeed}%`}{g.onTrack ? ', on track' : ''}</li>)}</ul>}
+      <p>{plan.stage === 'called' ? 'HR is waiting on Conferral.' : plan.stage === 'on' ? `${Math.round(s.job.security)} now. HR looks ${looksOn(plan)}` : `Every day has to end above ${PLAN_AT}, through ${looksOn(plan)}`}</p>
+      {plan.stage === 'on' && <ul>{plan.goals.map((g) => <li key={g.kind}>{GOALS[g.kind].short}: {tooEarly(g) ? 'too early to say' : `${goalNow(g)}% of ${goalNeed}%`}{g.onTrack ? ', on track' : ''}</li>)}</ul>}
     </div>
   )
 }

@@ -311,7 +311,7 @@ export function runGame(o: RunOptions): GameResult {
       else if (ev.type === 'bossText') ms.bossTexts.push({ day: s.clock.day, kind: ev.kind })
       else if (ev.type === 'callStarted' && ev.who === 'boss') ms.calls.push(s.clock.day)
       else if (ev.type === 'planCalled') ms.plans.push({ day: s.clock.day, sec, review: null, closed: null })
-      else if (ev.type === 'planReviewed') ms.plans.at(-1)!.review = { day: s.clock.day, passed: ev.passed, met: s.job.plan!.goals.filter((g) => g.onTrack).length, security: s.job.security }
+      else if (ev.type === 'planReviewed') ms.plans.at(-1)!.review = { day: s.clock.day, passed: ev.passed, met: ev.met, security: s.job.security }
       else if (ev.type === 'planClosed') ms.plans.at(-1)!.closed = s.clock.day
     }
     ms.mostRecruits = Math.max(ms.mostRecruits, recruitedCount(s))

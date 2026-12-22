@@ -5,7 +5,7 @@ import { BOSS_CALL, CAUSES, DECK, GOALS, PLAN_CALL, QUESTIONS, REVIEW_CALL, THIR
 import type { CallFacts, Met, PlanCallWords } from '../../content/hr'
 import { JOB_TUNING, PLAN_AT, otherPoints, passesReview, reviewAt, shareOf } from '../../sim/systems/job'
 import { pickQuiet } from '../../sim/rng'
-import type { Finding, GameState, GoalKind, ImprovementPlan, PlanGoal } from '../../sim/types'
+import type { Finding, GameState, GoalKind, ImprovementPlan, JobCause, PlanGoal } from '../../sim/types'
 import { fmtClock, weekdayOf } from '../../sim/util'
 
 const P = JOB_TUNING.plan
@@ -58,8 +58,8 @@ const percent = (share: number | null): number | null => (share === null ? null 
 /** The share of a goal so far as the plan's sheet and note show it: whole percent, rounded down, so 75 is on track. */
 export const goalNow = (g: PlanGoal): number | null => percent(shareOf(g.went))
 export const goalNeed = percent(P.need)!
-/** Whether there is enough of it yet to say. */
-export const tooEarly = (g: PlanGoal): boolean => g.went.all < P.enough[g.kind]
+/** Whether it is too early to say: her first day is not over, or there is not enough of it yet. */
+export const tooEarly = (g: PlanGoal): boolean => g.early
 
 /** "nine", "2:05": a time of the work day as people say it. */
 function timeOf(minute: number): string {
@@ -75,6 +75,15 @@ function agoOf(s: GameState, day: number): string {
   if (n <= 0) return 'this morning'
   if (n === 1) return 'yesterday morning'
   return n < 7 ? `on ${weekdayOf(day)}` : `${spoken(n)} days ago`
+}
+
+/** Since when her record has it: "yesterday", "since Monday". */
+function whenOf(s: GameState, cause: JobCause): string {
+  const days = s.job.record.filter((d) => d.lost[cause]).map((d) => d.day)
+  const first = days[0] ?? s.clock.day
+  if (first === s.clock.day) return 'today'
+  const name = first === s.clock.day - 1 ? 'yesterday' : weekdayOf(first)
+  return days.length === 1 && name === 'yesterday' ? name : `since ${name}`
 }
 
 function factsOf(s: GameState, plan: ImprovementPlan): CallFacts {
@@ -117,9 +126,10 @@ function planScript(s: GameState, plan: ImprovementPlan): CallScript {
   say(words.now, 'chart', 1)
   if (words.normally) say(words.normally, 'chart', 1)
   say(words.ask(f), 'chart', 2)
-  plan.findings.forEach(({ cause }, i) => {
+  plan.findings.forEach(({ cause, count }, i) => {
     const { main, also } = CAUSES[cause]
-    for (const line of i === 0 ? main : [also]) say(line, 'pie', i)
+    const facts = { count, when: whenOf(s, cause) }
+    for (const line of i === 0 ? [main[0](facts), main[1]] : [also(facts)]) say(line, 'pie', i)
   })
   const other = slices.findIndex((x) => x.other)
   if (other >= 0 && words.other) say(pickQuiet(s, words.other, plan.day + 1), 'pie', other)
@@ -228,7 +238,7 @@ export function bossScript(s: GameState, f: Finding): CallScript {
     who: 'boss',
     about: 'phone',
     nth: 0,
-    lines: [BOSS_CALL.open, seen(f), wants].map(line),
+    lines: [BOSS_CALL.open, seen({ count: f.count, when: 'today' }), wants].map(line),
     terms: null,
     questions: [],
     close: line(pickQuiet(s, BOSS_CALL.close, s.clock.day)),

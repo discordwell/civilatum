@@ -5,7 +5,7 @@
 import { useEffect, useRef } from 'react'
 import { GOALS } from '../../content/hr'
 import { JOB_TUNING, PLAN_AT, awayTakesGoal, hrWaits, reviewAt } from '../../sim/systems/job'
-import type { GameState, GoalKind, ImprovementPlan } from '../../sim/types'
+import type { GameState, GoalKind, ImprovementPlan, PlanGoal } from '../../sim/types'
 import { fmtClock, weekdayOf } from '../../sim/util'
 import { goalNeed, goalNow, tooEarly } from '../call/script'
 import { Meter, NumberPop, cx, signed } from '../kit'
@@ -28,12 +28,12 @@ export function SecurityCell({ s }: { s: GameState }) {
   const sec = s.job.security
   const { word, tone } = securityWord(sec)
   const { rows, away } = useChanges()
-  const plan = hrWaits(s) ? null : s.job.plan
+  const goals = hrWaits(s) ? [] : (s.job.plan?.goals ?? [])
   return (
     <JoltCell value={sec} min={1.5} upIs="good" className={cx('hud-meter-cell hud-security', `hud-sec-${tone}`)}>
       <span className="hud-label">
         <span>Job security</span>
-        {plan ? <GoalLights s={s} plan={plan} /> : <b className={cx('hud-word', `hud-word-${tone}`)}>{word}</b>}
+        {goals.length > 0 ? <GoalLights s={s} goals={goals} /> : <b className={cx('hud-word', `hud-word-${tone}`)}>{word}</b>}
       </span>
       <Meter value={sec / 100} tone={sec >= 40 ? 'good' : sec >= 20 ? 'warn' : 'alarm'} label="Job security" marks={planMarks(s)} />
       <span className="hud-sub">
@@ -103,18 +103,18 @@ function looksShort(s: GameState, plan: ImprovementPlan, gone: boolean): string 
 }
 
 /**
- * HR's goals as lights, lit while on track: (user, 2026-12-22) "If you're on track to complete it, then you get the points
- * and you immediately lose them again when you're off track." They are lost at the home laptop, where only this bar tells
- * you, so being available flickers for its last hour before it goes. With a file open they have the place of the meter's
- * word: how it stands is the mark on it.
+ * HR's goals as lights, up to her second meeting: faint while it is too early to say, lit on track, red off it. (user,
+ * 2026-12-22) "If you're on track to complete it, then you get the points and you immediately lose them again when you're
+ * off track." They are lost at the home laptop, where only this bar tells you, so being available flickers for its last
+ * hour before it goes. They have the place of the meter's word: how it stands is the mark on it.
  */
-function GoalLights({ s, plan }: { s: GameState; plan: ImprovementPlan }) {
+function GoalLights({ s, goals }: { s: GameState; goals: readonly PlanGoal[] }) {
   return (
-    <span className="sec-goals" role="img" aria-label={`${plan.goals.filter((g) => g.onTrack).length} of ${plan.goals.length} goals on track`}>
-      {plan.goals.map((g) => (
+    <span className="sec-goals" role="img" aria-label={`${goals.filter((g) => g.onTrack).length} of ${goals.length} goals on track`}>
+      {goals.map((g) => (
         <i
           key={`${g.kind} ${g.onTrack}`}
-          className={cx('sec-goal', g.onTrack && 'sec-lit', awayTakesGoal(s, g) && 'sec-going')}
+          className={cx('sec-goal', g.onTrack ? 'sec-lit' : !g.early && 'sec-off', awayTakesGoal(s, g) && 'sec-going')}
           title={`${GOALS[g.kind].short}: ${tooEarly(g) ? 'too early to say' : `${goalNow(g)}% of ${goalNeed}%${g.onTrack ? ', on track' : ''}`}`}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">

@@ -122,25 +122,28 @@ export interface DayRecord {
 }
 /**
  * (user, 2026-12-22) "be on time to 75% of your meetings. respond to 75% of your emails within 3 business hours. Be
- * available at least 75% of the workday ... If you're on track to complete it, then you get the points and you
- * immediately lose them again when you're off track. The idea is that you can't complete it early."
+ * available at least 75% of the workday ... The three goals are simply a means to boost your score ... You only get the
+ * benefit once you've done a couple of meetings. After your first day it assesses if you're on track or off track."
  */
 export interface PlanGoal {
   kind: GoalKind
   before: number | null // the share her record showed when she asked for it, 0..1; null: nothing to go by
   went: Tally // since her call
   texted: ('on' | 'off')[] // what HR has texted about it: each once
+  early: boolean // too early to say: her first day is not over, or there is not enough of it yet. Never on track while it is
   onTrack: boolean // JOB_TUNING.plan.need or better: it holds JOB_TUNING.plan.hold points of job security, which go the moment it is not
 }
 /**
  * The file HR has open on you.
- * called: job security fell to PLAN_AT, HR waits on Conferral, and until you call in it cannot fall further
- *   ("You can pause further declines until that starts").
+ * called: job security fell to PLAN_AT, HR waits on Conferral, and until you call in it cannot fall further ("You can
+ *   pause further declines until that starts").
  * on: her call is over. (user, 2026-12-22) "They schedule a meeting exactly 3 days from the unskippable one. ... At the
- *   meeting it literally is just: Are you at that 40% mark?" Nobody can fire you before it.
+ *   meeting it literally is just: Are you at that 40% mark?"
  * probation: you passed. (user, 2026-12-22) "you are on probation for another week. If you get down to 20 again at the
- *   end of any day, they will fire you." The goals go on.
- * Two files a run. A third time you are called in, and she fires you ("If somehow you get on a third one, they just fire you").
+ *   end of any day, they will fire you." The goals are over ("The three goals end once the pip is over ... Whatever your
+ *   score is on the goal, that's just what you keep"), so there are none.
+ * Two files a run. A third time you are called in, and she fires you ("If somehow you get on a third one, they just fire
+ * you"). At 0 you are fired on the spot, file or no file.
  */
 export interface ImprovementPlan {
   nth: number // 1 for the first of the run
@@ -149,7 +152,7 @@ export interface ImprovementPlan {
   since: { day: number; minute: number } | null // when her call was: the goals count from then, and the second meeting is JOB_TUNING.plan.reviewDays later to the minute
   until: number | null // probation: its last day
   findings: Finding[] // what took the most, biggest first: the slices of her pie, and the rest of it goes to Other. Set as the call starts
-  goals: PlanGoal[] // the biggest cause's first. Set as the call starts
+  goals: PlanGoal[] // the biggest cause's first. Set as the call starts; none on probation
 }
 /**
  * A call you are on. hr: a video conference, about the plan, the second meeting three days later (review), or the third
@@ -751,8 +754,8 @@ export type GameEvent =
   | { type: 'callStarted'; who: JobCall['who'] }
   | { type: 'callEnded'; who: JobCall['who'] }
   | { type: 'planCalled'; nth: number } // job security fell to it: HR is waiting on Conferral
-  | { type: 'planGoal'; kind: GoalKind; onTrack: boolean; points: number } // one of the plan's goals came on track or fell off it, and what that moved
-  | { type: 'planReviewed'; passed: boolean } // the second meeting is over: probation, or you are fired
+  | { type: 'planGoal'; kind: GoalKind; onTrack: boolean } // one of the plan's goals came on track or fell off it: the 'security' event after it says what that moved
+  | { type: 'planReviewed'; passed: boolean; met: number } // the second meeting is over: probation, or you are fired. met: the goals that were on track
   | { type: 'planClosed' } // the probation is over, and so is the file
   | { type: 'spotUsed'; spot: SpotId } // Up at a spot with nothing of the sim's behind it (the fridge, a shop's window, the mailboxes): the UI opens it
   | { type: 'hungry' }

@@ -53,20 +53,24 @@ export const DECK = {
 
 // ---------- the causes ----------
 
-/** What your boss can quote. */
+/** What HR and your boss can quote. */
 export interface CauseFacts {
   count: number // how many things it was (away: in-game minutes)
+  when: string // "today", "yesterday", "since Monday"
 }
+type Quote = (f: CauseFacts) => string
 
 export interface CauseWords {
   label: string // the game's own name for it: the night's biggest cost
   slice: string // HR's name for it, on the pie
+  // (user, 2026-12-22) "The pie chart is when they can get to be a little bit more specific. So the pie chart does need to
+  // be dynamically generated. But it can be simple.": how many it was and since when, from her record.
   /** The biggest slice: what people saw, and the one thing to know about it. */
-  main: [saw: string, know: string]
+  main: [saw: Quote, know: string]
   /** The second or third slice: one line. */
-  also: string
+  also: Quote
   /** Your boss on the phone: what she has seen, and what she wants. */
-  boss: [seen: (f: CauseFacts) => string, wants: string]
+  boss: [seen: Quote, wants: string]
   /** The game's morning tip the day after it cost the most: nine words at most. */
   tip: string
 }
@@ -93,10 +97,10 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Showing as Away',
     slice: 'Availability',
     main: [
-      "Mostly, it's that you weren't there. People go to find you, and there's a little gray dot.",
+      (f) => `Mostly, it's that you weren't there. About ${spokenSpan(f.count)} of it ${f.when}. People go to find you, and there's a little gray dot.`,
       "Nobody's saying don't get a coffee. But when you're gone most of an hour it turns gray, and then it's the only thing anybody can see.",
     ],
-    also: "Then there's the gray dot. If you're gone most of an hour it comes on, and I hear about it from people I've never met.",
+    also: (f) => `Then there's the gray dot. About ${spokenSpan(f.count)} of it ${f.when}. If you're gone most of an hour it comes on, and I hear about it from people I've never met.`,
     boss: [
       (f) => `You've been gone for ${spokenSpan(f.count)}. I can explain slow. I can't explain gone.`,
       "Get back to your desk. And look in more than once an hour, because that's when it tells on you.",
@@ -107,10 +111,10 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Missed mail',
     slice: 'Email',
     main: [
-      "Mostly, it's email. People write to you, and a few hours later they write to me, to ask if you're all right.",
+      (f) => `Mostly, it's email. ${N(f.count)} that nobody answered ${f.when}. People write to you, and then they write to me, to ask if you're all right.`,
       "They will wait a few hours. It's the urgent ones that won't, so I'd do those first. That's why they put 'urgent.'",
     ],
-    also: "Then email. People will wait a few hours for an answer. They won't wait for no answer.",
+    also: (f) => `Then email. ${N(f.count)} that nobody answered ${f.when}. People will wait a few hours for an answer. They won't wait for no answer.`,
     boss: [
       (f) => `People are writing to me because you're not writing to them. ${N(f.count)} so far today.`,
       "Start with whatever's been sitting there longest. If it isn't asking for anything, just file it.",
@@ -121,10 +125,10 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Missed chat',
     slice: 'Chat',
     main: [
-      "Mostly, it's chat. Somebody asks you a quick question, and then they sit there and watch the screen.",
+      (f) => `Mostly, it's chat. ${N(f.count)} that just sat there ${f.when}. Somebody asks you a quick question, and then they watch the screen.`,
       "On chat you've got most of an hour. After that they stop waiting, and they go and ask somebody who doesn't know.",
     ],
-    also: 'Then chat. People give that most of an hour, and then they stop asking you things. It feels nice, but it isn\'t good.',
+    also: (f) => `Then chat. ${N(f.count)} that just sat there ${f.when}. People give it most of an hour, and then they stop asking you things. It feels nice, but it isn't good.`,
     boss: [
       () => 'Somebody asked you a simple question on chat and it just sat there. I know, because then they asked me.',
       'Look at chat more. They give you most of an hour, and then they give up on you.',
@@ -135,10 +139,10 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Missed meetings',
     slice: 'Attendance',
     main: [
-      "Mostly, it's meetings. There's an empty square with your initials in it, and people have started saying good morning to it.",
+      (f) => `Mostly, it's meetings. ${N(f.count)} that you weren't really in ${f.when}. There's an empty square with your initials, and people have started saying good morning to it.`,
       "You don't have to contribute. Just join when it rings, and be somewhere nearby when they say your name.",
     ],
-    also: "Then meetings. You don't have to talk in them. You do have to be in them.",
+    also: (f) => `Then meetings. ${N(f.count)} that you weren't really in ${f.when}. You don't have to talk in them. You do have to be in them.`,
     boss: [
       (f) => (Math.round(f.count) === 1 ? 'You and I had a meeting today. I was in it.' : `You and I had ${spoken(f.count)} meetings today. I was in them.`),
       "You don't have to say anything smart. Be there when it rings, and be there when they say your name.",
@@ -149,10 +153,10 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Wrong calls',
     slice: 'Judgment',
     main: [
-      "Mostly, it's what you do send. I have a folder. I'm not going to read to you from the folder.",
+      (f) => `Mostly, it's what you do send. ${N(f.count)} that came back to me ${f.when}. I have a folder. I'm not going to read to you from the folder.`,
       "Look at who it's from before you answer. Some of it only wants filing, and some of it isn't from who it says it's from.",
     ],
-    also: "Then there's what you do send. Read it again first. Some of it doesn't want an answer, it wants filing.",
+    also: (f) => `Then there's what you do send. ${N(f.count)} that came back to me ${f.when}. Read it again first. Some of it doesn't want an answer, it wants filing.`,
     boss: [
       (f) => `What are you sending people? I've had ${many(f.count, 'one', spoken(f.count))} forwarded to me.`,
       "Read it before you answer it. If it isn't asking for anything, file it. If it's asking for gift cards, it isn't me.",
@@ -163,10 +167,10 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Systems down',
     slice: 'Security',
     main: [
-      "Mostly, it's the systems. Security flags something, nobody goes, and then a thing that was working isn't.",
+      (f) => `Mostly, it's the systems. ${N(f.count)} went down ${f.when}. Security flags something, nobody goes, and then a thing that was working isn't.`,
       "They tell me that if you go when it's flagged, it's a minute's work. If you go later, that's your afternoon.",
     ],
-    also: "Then security. If you go when they flag it, it's a minute. They'd like you to know they do flag it.",
+    also: (f) => `Then security. ${N(f.count)} went down ${f.when}. If you go when they flag it, it's a minute. They'd like you to know they do flag it.`,
     boss: [
       (f) => `Doug says we've lost ${spoken(f.count)} ${many(f.count, 'system', 'systems')} and nobody picked up. You're who picks up.`,
       "When he flags one, drop what you're doing and stay on it. It's quick then. It's a lot slower after.",
@@ -177,10 +181,10 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Public attention',
     slice: 'Visibility',
     main: [
-      "Mostly, it's the internet. People keep sending me a picture of everything you publish. It's very green, and it's very daytime.",
+      () => "Mostly, it's the internet. People keep sending me a picture of everything you publish. It's very green, and it's very daytime.",
       "What you do after five is yours. I'd just like more of it to be after five.",
     ],
-    also: "Then the internet has noticed you. There's no box for that, so I drew one. I'd publish things after five.",
+    also: () => "Then the internet has noticed you. There's no box for that, so I drew one. I'd publish things after five.",
     boss: [
       () => "My nephew sent me a chart of your commits. There's a mountain on it, and it's at two in the afternoon.",
       'Whatever that is, do it after five.',
@@ -191,8 +195,8 @@ export const CAUSES: Record<JobCause, CauseWords> = {
   review: {
     label: 'Bad reviews',
     slice: 'Reviews',
-    main: ["Mostly, it's how the days end.", 'That one fixes itself when the rest does.'],
-    also: 'And the days have been ending badly. That fixes itself when the rest does.',
+    main: [() => "Mostly, it's how the days end.", 'That one fixes itself when the rest does.'],
+    also: () => 'And the days have been ending badly. That fixes itself when the rest does.',
     boss: [() => 'Your name keeps coming up today, and never in a good sentence.', "Go to your desk and start answering things. Anything. I'd feel better."],
     tip: 'Bad grades cost you. Answer what comes in.',
   },
@@ -200,10 +204,10 @@ export const CAUSES: Record<JobCause, CauseWords> = {
     label: 'Automated assistant',
     slice: 'Automation',
     main: [
-      "Mostly, it's something called 'automated assistant.' It wrote to people. It signed your name.",
+      () => "Mostly, it's something called 'automated assistant.' It wrote to people. It signed your name.",
       "I don't know what it is, and I'd rather not. But I'd keep an eye on it.",
     ],
-    also: "Then there's a line that only says 'automated assistant.' I'd keep an eye on it.",
+    also: () => "Then there's a line that only says 'automated assistant.' I'd keep an eye on it.",
     boss: [() => 'Something with your name on it did something today, and it had better manners than you do.', 'Whatever it is, watch it. And answer your mail yourself.'],
     tip: 'Your agents cost you most. Watch them more closely.',
   },
@@ -276,6 +280,12 @@ export const GOALS: Record<GoalKind, GoalWords> = {
   },
 }
 
+/** Before her second meeting, on the way to being fired without it. */
+export const PLAN_LOW = [
+  "It's going the wrong way. I don't have to wait for the meeting, you know. Go and answer somebody.",
+  "I can see it from here, and it's nearly at the bottom. There isn't a meeting for the bottom. Go to your desk.",
+]
+
 /** Probation, at the line, while there is still some day left. */
 export const PROBATION_LOW = [
   "You're back down there. I look at it when the day ends, so you have until then.",
@@ -338,13 +348,14 @@ export const PLAN_CALL: [first: PlanCallWords, second: PlanCallWords] = [
     other: OTHER,
     goals: (f) => `So, ${spoken(f.goals)} things. This column is you. This column is what we need.`,
     enough: "You'll notice none of them is a hundred. Nobody here is at a hundred. Three out of four, and I don't write down the fourth.",
-    whileYouDo: "And it isn't something you do once. While you're doing it, you look good. When you stop, you stop looking good, and it's pretty much immediate.",
+    // (user, 2026-12-22) "After your first day it assesses if you're on track or off track."
+    whileYouDo: "I'll give you today. At five I start looking, and then while you're doing it, you look good. When you stop, you stop looking good, and it's pretty much immediate.",
     next: (f) => `Then we talk again, ${f.review}. I can't move it up. So if it's going well by ${f.between}, that's lovely, just let it keep going well.`,
     question: (f) => `And on ${f.reviewDay} there's only one question, which is whether you're up here. If you are, good. If you're not, it's a shorter call.`,
     boss: (f) => [
       "I don't want to hire again. It took eleven months and we got you.",
       'For the record, I argued for you. Briefly.',
-      `I can't do anything to you until ${f.reviewDay}. I checked.`,
+      `You don't have to wait for ${f.reviewDay}, by the way. I can do it before that. I checked.`,
     ],
     questions: "Any questions? You're still on mute, so put it in the chat.",
     close: "All right. I'll put you down as 'acknowledged.' Go answer somebody.",
@@ -361,7 +372,7 @@ export const PLAN_CALL: [first: PlanCallWords, second: PlanCallWords] = [
     other: null,
     goals: (f) => `Same idea, ${spoken(f.goals)} things. This is you, and this is what we need.`,
     enough: 'Three out of four. It was three out of four last time, too.',
-    whileYouDo: 'And you know how it goes. You do it, you look good. You stop, you don\'t.',
+    whileYouDo: "And you know how it goes. I start looking at five. You do it, you look good. You stop, you don't.",
     next: (f) => `${cap(spoken(f.days))} days again. ${cap(f.review)}. And after that it's the ${spoken(f.probation)} days again.`,
     question: () => "And if it ever happens again, we just do this again. That's what it's for.", // it is not
     boss: () => ["I told people you'd turned it around. They remember that I said that."],
@@ -394,7 +405,7 @@ export const REVIEW_CALL = {
   } satisfies Record<Met, Say>,
   // (user, 2026-12-22) "once you pass, by the way, you are on probation for another week. If you get down to 20 again at the
   // end of any day, they will fire you."
-  staying: (f: CallFacts) => `So you're staying. You're on probation for ${spoken(f.probation)} days. It's the same things, except that I don't call.`,
+  staying: (f: CallFacts) => `So you're staying. You're on probation for ${spoken(f.probation)} days. There's no list this time. It's just your job.`,
   line: "And if you're ever back down here when the day ends, that's it. I won't need slides for that.",
   bossPassed: ["Good. I'd just learned your name.", "I told them you'd turn it around. I said 'probably.'"],
   closePassed: "All right. I hope I never see you again. I mean that nicely.",

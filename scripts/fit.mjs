@@ -7,7 +7,7 @@
 // The states are set by hand through civ.getState(); the lock screen is reached with real keys.
 import { chromium } from 'playwright-core'
 import { BOSS_TEXTS } from '../src/content/boss'
-import { CAUSES, GOALS, PROBATION_LOW } from '../src/content/hr'
+import { CAUSES, GOALS, PLAN_LOW, PROBATION_LOW } from '../src/content/hr'
 
 const base = process.argv[2] ?? 'http://127.0.0.1:5391/'
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
@@ -78,7 +78,7 @@ const cutText = (page) =>
           awaySec,
           plan: {
             nth: 1, stage, day: 1, since: { day, minute: 540 }, until: stage === 'probation' ? day : null, findings: [],
-            goals: Object.keys(GOALS).slice(0, 3).map((kind, i) => ({ kind, before: 0.4, went: { ...went[i] }, onTrack: i === 0, texted: ['on', 'off'] })),
+            goals: Object.keys(GOALS).slice(0, 3).map((kind, i) => ({ kind, before: 0.4, went: { ...went[i] }, early: i === 2, onTrack: i === 0, texted: ['on', 'off'] })),
           },
         })
   for (let heatStage = 0; heatStage <= 4; heatStage++) states.push({ name: `heat stage ${heatStage}`, heatStage, heat: [0, 30, 55, 75, 99][heatStage] })
@@ -123,6 +123,7 @@ const cutText = (page) =>
     ...Object.values(BOSS_TEXTS).flatMap((t) => [t.first, t.again, t.third ?? []].flat()),
     ...Object.values(GOALS).flatMap((g) => [g.on, g.off]),
     ...Object.values(CAUSES).map((c) => c.tip),
+    ...PLAN_LOW,
     ...PROBATION_LOW,
   ]
   for (const text of lines) {

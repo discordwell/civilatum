@@ -7,7 +7,7 @@
 // (user, 2026-12-22) "If you're on a rapidly decreasing trajectory, I even think it would be fine to have a call from
 // your manager or from somebody where they're like, 'Hey what's going on?'" When it falls fast she rings instead.
 import { BOSS, BOSS_TEXTS } from '../../../content/boss'
-import { CAUSES, GOALS, PROBATION_LOW } from '../../../content/hr'
+import { CAUSES, GOALS, PLAN_LOW, PROBATION_LOW } from '../../../content/hr'
 import type { BossState, BossText, BossTextKind, Finding, GameState, PlanGoal, SummaryLine } from '../../types'
 import { pickQuiet } from '../../rng'
 import { emit } from '../../util'
@@ -45,7 +45,7 @@ export function bossReads(s: GameState, night = false): void {
     return
   }
   if (plan && !night) {
-    if (plan.stage === 'probation') sendLow(s)
+    sendLow(s, plan.stage === 'probation')
     sendGoalTexts(s, plan.goals)
   }
   if (plan?.stage === 'on') return
@@ -86,10 +86,11 @@ function sendGoalTexts(s: GameState, goals: PlanGoal[]): void {
   }
 }
 
-/** On probation and at the line, once a day: she looks when the day ends. */
-function sendLow(s: GameState): void {
-  if (Math.round(s.job.security) > PLAN_AT || justTexted(s) || s.job.boss.texts.some((t) => t.kind === 'low' && t.day === s.clock.day)) return
-  deliver(s, 'low', pickQuiet(s, PROBATION_LOW, s.nextId))
+/** HR texts, once a day, while there is still something to do about it: at the line on probation, or on the way to 0. */
+function sendLow(s: GameState, probation: boolean): void {
+  const line = probation ? PLAN_AT : JOB_TUNING.plan.lowAt
+  if (Math.round(s.job.security) > line || justTexted(s) || s.job.boss.texts.some((t) => t.kind === 'low' && t.day === s.clock.day)) return
+  deliver(s, 'low', pickQuiet(s, probation ? PROBATION_LOW : PLAN_LOW, s.nextId))
 }
 
 /** On a plan the brief shows the plan where the tip was, so the morning's tip comes from HR, on your phone: not while she talks. */

@@ -4,7 +4,8 @@
 // owned upgrades explain the slots, accounts and long-running agent. The save check learns from it too (ui/screens/save.ts).
 import { createGame, dispatch } from './core'
 import type { Agent, Finding, GameState, GoalKind, ImprovementPlan, NodeState, PlanGoal } from './types'
-import { callIn, isOnTrack } from './systems/job/plan'
+import { JOB_TUNING } from './systems/job'
+import { callIn } from './systems/job/plan'
 import { BOSS_TEXTS } from '../content/boss'
 import { HACKER_GROUPS, SOC_SYSTEMS } from '../content/incident'
 import { SELF_ACCOUNTS } from '../content/plans'
@@ -159,9 +160,9 @@ const FELL_MAIL: Finding[] = [
 ]
 const SMALL_THINGS = 4 // points that went to Other
 const goal = (kind: GoalKind, before: number, ok = 0, all = 0): PlanGoal => {
-  const g: PlanGoal = { kind, before, went: { ok, all }, onTrack: false, texted: [] }
-  const onTrack = isOnTrack(g)
-  return { ...g, onTrack, texted: onTrack ? ['on'] : [] }
+  const early = all < JOB_TUNING.plan.enough[kind]
+  const onTrack = !early && ok >= JOB_TUNING.plan.need * all
+  return { kind, before, went: { ok, all }, early, onTrack, texted: onTrack ? ['on'] : [] }
 }
 const plan = (p: Partial<ImprovementPlan>): ImprovementPlan => ({
   nth: 1,
@@ -354,7 +355,7 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       break
     case 'probation':
     case 'probationBrief':
-      onAPlan(s, 7, 14 * 60, 29, plan({ stage: 'probation', since: { day: 2, minute: 9 * 60 }, until: 11, goals: [goal('away', 0.41, 1900, 2400), goal('mail', 0.38, 34, 52), goal('meetings', 0.33, 10, 12)] }))
+      onAPlan(s, 7, 14 * 60, 29, plan({ stage: 'probation', since: { day: 2, minute: 9 * 60 }, until: 11, goals: [] }))
       if (name === 'probationBrief') toBrief(s)
       break
     case 'bossAway':
