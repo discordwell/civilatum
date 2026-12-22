@@ -80,6 +80,8 @@ export const INTRO_SEC = 5
 /** Between waves: the scoreboard, a breath and a reload. */
 export const BREAK_SEC = 4
 export const MULTIKILL_SEC = 3
+/** The count of shots gone astray stops here, so whoever starts to aim is not long in paying it off. */
+export const ASTRAY_MOST = 10
 /** The report's window is 8 s (stream.md 11), kept in half-second buckets. */
 export const BUCKET_SEC = 0.5
 export const BUCKETS = 16
@@ -129,6 +131,12 @@ export interface Player {
   stillSec: number
   /** Seconds of play with someone to shoot since the last shot (owed): what shows a player who never fires. */
   owedSec: number
+  /**
+   * How far the shots fired while a wave was on have gone astray: one up for a shot at nobody, half of one down for a
+   * miss near one of the dead in the clear (aimedWithin), one down for a hit; from 0 to ASTRAY_MOST. What shows a
+   * player who shoots at nobody, however slowly.
+   */
+  astray: number
 }
 
 /** What happened in one half second: the raw evidence the report sums over its 8 s window. */
@@ -136,13 +144,10 @@ export interface Bucket {
   at: number
   /** Shots fired while a wave was on. */
   shots: number
-  /** Shots fired at someone: passing near a ghoul in the clear (aimedWithin), hit or miss. */
-  aimed: number
   hits: number
   kills: number
-  /** Radians the view turned, all of it added up; and the same with left taken from right. */
+  /** Radians the view turned, all of it added up. */
   travel: number
-  spin: number
   /** Seconds of play with someone to shoot: a ghoul in the clear, in the picture or close by (owed). */
   up: number
   /** Seconds the hands did something that changed something. */
@@ -316,7 +321,7 @@ export const waveLeft = (s: DeadwatchState): number => s.ghouls.length + s.toCom
 // ---- Making a match ----
 
 const zeroTotals = (): Totals => ({ kills: 0, headshots: 0, shots: 0, hits: 0, damageTaken: 0, deaths: 0 })
-const emptyBucket = (at: number): Bucket => ({ at, shots: 0, aimed: 0, hits: 0, kills: 0, travel: 0, spin: 0, up: 0, input: 0 })
+const emptyBucket = (at: number): Bucket => ({ at, shots: 0, hits: 0, kills: 0, travel: 0, up: 0, input: 0 })
 
 export function createDeadwatch(opts: { seed: number }): DeadwatchState {
   const from = cellOf(START.x, START.z)
@@ -333,7 +338,7 @@ export function createDeadwatch(opts: { seed: number }): DeadwatchState {
       ...{ x: START.x, z: START.z, px: START.x, pz: START.z, vx: 0, vz: 0, yaw: START.yaw, pitch: 0, running: false, stride: 0 },
       ...{ hp: MAX_HP, gun: 'pistol', mag: { pistol: GUNS.pistol.mag, shotgun: 0 }, shells: 0, reloadUntil: null, readyAt: 0, drawnAt: -99 },
       ...{ triggerHeld: false, wantUntil: -1, firedAt: -99 },
-      ...{ lastHurtAt: -99, hurtFrom: 0, hurtPart: 'body', invulnUntil: 0, stillSec: 0, owedSec: 0 },
+      ...{ lastHurtAt: -99, hurtFrom: 0, hurtPart: 'body', invulnUntil: 0, stillSec: 0, owedSec: 0, astray: 0 },
     },
     ghouls: [],
     corpses: [],
@@ -427,7 +432,6 @@ export function step(s: DeadwatchState, input: DeadwatchInput): DeadwatchEvent[]
     pl.yaw = wrap(pl.yaw + input.turn.yaw)
     pl.pitch = clamp(pl.pitch + input.turn.pitch, -PITCH_MAX, PITCH_MAX)
     bucket.travel += turned
-    bucket.spin += input.turn.yaw
   }
   if (s.phase !== 'down') {
     if (shootStep(s, input, events, bucket)) acted = true
@@ -577,9 +581,7 @@ function fire(s: DeadwatchState, events: DeadwatchEvent[], bucket: Bucket): void
   pl.owedSec = 0
   s.roundTotals.shots++
   s.totals.shots++
-  // A shot at the wall between waves is nobody's autopilot: the evidence is of the waves.
-  if (s.phase === 'play') bucket.shots++
-  if (s.phase === 'play' && aimingAt(s)) bucket.aimed++
+  const near = aimingAt(s)
   const o = eyeOf(pl)
   const hits: ShotHit[] = []
   for (let i = 0; i < gun.pellets; i++) {
@@ -606,6 +608,11 @@ function fire(s: DeadwatchState, events: DeadwatchEvent[], bucket: Bucket): void
     s.roundTotals.hits++
     s.totals.hits++
     bucket.hits++
+  }
+  // A shot at the wall between waves is nobody's autopilot: the evidence is of the waves.
+  if (s.phase === 'play') {
+    bucket.shots++
+    pl.astray = clamp(pl.astray + (hurt.size > 0 ? -1 : near ? -0.5 : 1), 0, ASTRAY_MOST)
   }
   for (const [id, h] of hurt) landHit(s, id, h, events, bucket)
 }

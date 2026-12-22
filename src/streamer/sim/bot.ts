@@ -413,7 +413,7 @@ function layout(s: GameState, bot: Bot): Action[] {
  * script prints.
  */
 export const DEADWATCH_PERF: Record<DeadwatchPlayer, number> = {
-  ...{ idle: 0, wall: 0, weight: 0, frozen: 0, spin: 0, spinfire: 0, spray: 0, wander: 0 },
+  ...{ idle: 0, wall: 0, weight: 0, frozen: 0, spin: 0, spinfire: 0, spinclick: 0, wave: 0, spray: 0, wander: 0 },
   ...{ careless: 0.14, ordinary: 0.29, good: 0.32, practised: 0.49, sharp: 0.77, pro: 0.82 },
 }
 

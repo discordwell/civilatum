@@ -28,6 +28,7 @@ describe("what Deadwatch's report calls the play", () => {
     expect(cornered.filter((r) => r.status.kind !== 'active')).toEqual([])
   })
 
+  // Regression (verify-fps-w3s-r2): wave and spinclick, a click about once a second, read as play 77 to 100% of the time.
   // From 20 s in, with the wave on and the player up: the walk of the first ones in and the seconds on the floor are no
   // evidence either way.
   it.each(BOT_KINDS)('is hardly ever play when it is %s', (kind) => {

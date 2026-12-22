@@ -36,42 +36,26 @@ export const FROZEN_TRAVEL = 0.1
 /** And with less than this of any input: a player on the keys aims by side-stepping, and turns nothing. */
 export const PARKED_SEC = 1
 /**
- * Whoever hits this share of SPRAY_SHOTS shots or more was aiming, however little or much the view turned: down an
- * aisle the dead walk straight into the crosshair, and a player on the arrow keys looks round by holding one down.
+ * Whoever hits this share of AIMED_SHOTS shots or more was aiming, however little the view turned: down an aisle the
+ * dead walk straight into the crosshair.
  */
+export const AIMED_SHOTS = 6
 export const AIMED_HITS = 0.4
-/** At least this many shots, fewer than SPRAY_AIMED of them near anyone, and at most two lucky kills: spraying. */
-export const SPRAY_SHOTS = 6
-export const SPRAY_AIMED = 0.3
 /**
- * But not on fewer than SPRAY_MANY shots from a view that went to and fro this many widths: a hand after someone, and
- * missing. Regression (verify-fps-w3s-r1): backed into a corner and side-stepping, an honest hand put seven shots 0.5 to
- * 0.8 m wide of one at arm's length, near nobody by aimedWithin, and read as autopilot. In every such window of 3,000
- * honest matches the view had gone to and fro 2.8 widths or more; a spinner's and a side-stepper's never does
- * (notes/fix-fps-w3s-r1.md).
+ * Spraying: the shots have gone this far astray (Player.astray), each counted against the ones before it however long
+ * they took. Regression (verify-fps-w3s-r2): judged on the shots of WINDOW_SEC, a mouse waved to and fro with a click
+ * about once a second always read as play, and turning on the spot with one did for 52 to 90 seconds in 100: eight
+ * seconds hold six to nine such clicks, and an honest hand backed into a corner misses that many. No hand of
+ * sim/systems/deadwatch/hand.ts got past 6 in 4,000 matches; whoever clicks without looking, about one shot in four of
+ * his near anybody, is at 8 within a dozen shots (notes/fix-fps-w3s-r2.md).
  */
-export const FOLLOWING = 1.5
-/**
- * Or this many shots with under SPRAY_HITS of them hits and under MISS_AIMED of them near anyone: a crowd is no aim. An
- * honest hand that misses a crowd ten times running still shot at somebody each time (no window of his had under 90% of
- * its shots near anyone, no sprayer's over 73%: notes/build-fps-w3s, evidence.ts, 960 honest days).
- */
-export const SPRAY_MANY = 10
-export const SPRAY_HITS = 0.18
-export const MISS_AIMED = 0.8
-/**
- * Or this many shots while the view turns this many times round, all one way. A player on the arrow keys turns as much
- * looking for someone, but that takes most of the window, and leaves him eight shots at the most (keysonly.mjs).
- */
-export const SPIN_TURNS = 2.2
-export const SPIN_SHOTS = 12
+export const SPRAY_ASTRAY = 8
 
 export type IdleWhy = 'no-input' | 'unfocused'
 /**
  * Why play reads as autopilot:
  * - frozen-aim: the view barely turned with someone to shoot, whatever was fired (a lucky kill does not excuse it);
- * - spraying: shooting a lot at nobody, or hitting next to nothing, or spinning on the spot (two lucky kills do not
- *   excuse it);
+ * - spraying: shooting at nobody, whatever moves the view (a lucky kill or two does not excuse it);
  * - not-shooting: input, but not one shot at the dead in front of the player (walking about, waving the mouse).
  */
 export type AutopilotWhy = 'frozen-aim' | 'spraying' | 'not-shooting'
@@ -87,15 +71,11 @@ export interface DeadwatchWindow {
   sec: number
   kills: number
   shots: number
-  /** Shots that passed near one of the dead in the clear, hit or miss: the player was aiming at someone. */
-  aimedShots: number
   hits: number
   /** Hits over shots, or 1 with no shots. */
   accuracy: number
   /** How far the view turned, in widths of it. */
   aimTravel: number
-  /** Times round it turned, left taken from right. */
-  spin: number
   /** Seconds there was someone to shoot (engine owed). */
   enemyUpSec: number
   /** Seconds with any input. */
@@ -195,14 +175,12 @@ export interface DeadwatchReport {
 
 /** The sums of `buckets`, oldest first, the newest `sec` seconds of play they cover. */
 function sumOf(buckets: readonly Bucket[], sec: number): DeadwatchWindow {
-  const w = { kills: 0, shots: 0, aimed: 0, hits: 0, travel: 0, spin: 0, up: 0, input: 0 }
+  const w = { kills: 0, shots: 0, hits: 0, travel: 0, up: 0, input: 0 }
   for (const b of buckets) {
     w.kills += b.kills
     w.shots += b.shots
-    w.aimed += b.aimed
     w.hits += b.hits
     w.travel += b.travel
-    w.spin += b.spin
     w.up += b.up
     w.input += b.input
   }
@@ -210,11 +188,9 @@ function sumOf(buckets: readonly Bucket[], sec: number): DeadwatchWindow {
     sec,
     kills: w.kills,
     shots: w.shots,
-    aimedShots: w.aimed,
     hits: w.hits,
     accuracy: w.shots > 0 ? w.hits / w.shots : 1,
     aimTravel: w.travel / VIEW_RAD,
-    spin: Math.abs(w.spin) / (2 * Math.PI),
     enemyUpSec: w.up,
     inputSec: w.input,
   }
@@ -252,24 +228,21 @@ export function roundHitRate(s: DeadwatchState): number | null {
 }
 
 /**
- * How the play reads: idle with the keys elsewhere or the hands still for IDLE_SEC; else autopilot for a frozen aim or
- * spraying over the window `w`, or once a shot has been owed for SHOT_OWED_SEC. None is owed while the match holds the
- * player (held), but one owed before he went down still is: he who never fires is on the floor a third of the time, and
- * read as playing there he held a stream to midnight (build-fps-w3s). Honest hands never owe one that long.
+ * How the play reads: idle with the keys elsewhere or the hands still for IDLE_SEC; else autopilot for a frozen aim over
+ * the window `w`, for shots gone astray (spraying), or once a shot has been owed for SHOT_OWED_SEC. None is owed
+ * while the match holds the player (held), but one owed before he went down still is: he who never fires is on the
+ * floor a third of the time, and read as playing there he held a stream to midnight (build-fps-w3s). Honest hands never
+ * owe one that long.
  */
-export function statusOf(w: DeadwatchWindow, focused: boolean, idleSec: number, owedSec: number): DeadwatchStatus {
+export function statusOf(w: DeadwatchWindow, focused: boolean, idleSec: number, owedSec: number, astray: number): DeadwatchStatus {
   if (!focused) return { kind: 'idle', why: 'unfocused' }
   if (idleSec >= IDLE_SEC - 1e-9) return { kind: 'idle', why: 'no-input' }
   // A window cut short by a return has turned less: a hand shooting one who walks straight at it is not frozen.
   // Nor is one who let three walk into the crosshair and shot each: a parked aim never has every shot land.
-  const onTarget = (w.shots >= SPRAY_SHOTS && w.hits >= AIMED_HITS * w.shots) || (w.shots >= 2 && w.hits === w.shots)
+  const onTarget = (w.shots >= AIMED_SHOTS && w.hits >= AIMED_HITS * w.shots) || (w.shots >= 2 && w.hits === w.shots)
   const parked = w.aimTravel < FROZEN_TRAVEL * Math.min(1, w.sec / WINDOW_SEC) && w.inputSec < PARKED_SEC
   if (w.enemyUpSec >= JUDGE_UP_SEC && parked && !onTarget) return { kind: 'autopilot', why: 'frozen-aim' }
-  const following = w.shots < SPRAY_MANY && w.aimTravel - (w.spin * 2 * Math.PI) / VIEW_RAD >= FOLLOWING
-  const wild = w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots && !following
-  const missing = w.shots >= SPRAY_MANY && w.hits < SPRAY_HITS * w.shots && w.aimedShots < MISS_AIMED * w.shots
-  const spinning = w.shots >= SPIN_SHOTS && w.spin >= SPIN_TURNS
-  if (!onTarget && w.kills <= 2 && (wild || missing || spinning)) return { kind: 'autopilot', why: 'spraying' }
+  if (astray >= SPRAY_ASTRAY) return { kind: 'autopilot', why: 'spraying' }
   if (owedSec >= SHOT_OWED_SEC) return { kind: 'autopilot', why: 'not-shooting' }
   return { kind: 'active' }
 }
@@ -492,7 +465,7 @@ export function makeReport(s: DeadwatchState, prev: DeadwatchReport | null, focu
     moments: s.moments.filter((m) => m.at > (prev?.at ?? -1)),
     window: w,
     perf: perfOf(w),
-    status: statusOf(wJudged, !trip, idleSec, owedSec - owedAway * (lent ? 1 : TRIP_EXCUSED)),
+    status: statusOf(wJudged, !trip, idleSec, owedSec - owedAway * (lent ? 1 : TRIP_EXCUSED), s.player.astray),
     kept,
     awayAt,
     trip,
