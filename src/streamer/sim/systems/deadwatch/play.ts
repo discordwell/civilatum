@@ -5,7 +5,7 @@ import { createBot } from '../../../deadwatch/bot'
 import type { BotKind } from '../../../deadwatch/bot'
 import { DT, RESTART_AFTER, createDeadwatch, step } from '../../../deadwatch/engine'
 import type { DeadwatchInput, DeadwatchState } from '../../../deadwatch/engine'
-import { makeReport } from '../../../deadwatch/report'
+import { makeReport, reportNow } from '../../../deadwatch/report'
 import type { DeadwatchReport } from '../../../deadwatch/report'
 import type { Action } from '../../types'
 import { createHand, isHand } from './hand'
@@ -48,9 +48,11 @@ export function playDeadwatch(h: DeadwatchHands, dt: number, at: HandsAt = 'play
     // A person's hands click the card themselves, when they get to it (hand.ts).
     const again = at === 'play' && m.phase === 'over' && h.player.kind !== 'idle' && !isHand(h.player.kind) && m.t - m.phaseAt >= RESTART_AFTER
     step(m, again ? { ...input, fire: true } : input)
-    if (m.t < h.nextReportAt) continue
-    h.prev = makeReport(m, h.prev, at !== 'away')
-    h.nextReportAt += 1
+    const focused = at !== 'away'
+    const due = m.t >= h.nextReportAt
+    if (!due && !reportNow(m, h.prev, focused)) continue
+    h.prev = makeReport(m, h.prev, focused)
+    if (due) h.nextReportAt += 1
     out.push({ type: 'deadwatch/report', report: h.prev })
   }
   return out

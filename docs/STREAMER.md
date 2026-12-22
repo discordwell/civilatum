@@ -363,10 +363,20 @@ so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the shop: Claude drops b
 your own hand, and it stops when money runs low. A toggles it.
 
 **Deadwatch.** A rooftop gallery shooter, and free. The mouse aims and the left button fires. Hold Space, S or Shift to
-duck behind the wall. R reloads. It keeps running when it loses focus, and it reads idle then. (user, 2026-12-14) "if
-you're just sitting around in Overlock or if you're just playing on autopilot, people are just going to be so annoyed."
-Frozen aim, spraying and never shooting all read as autopilot. Idle is a hand off the game for six seconds: aiming,
-shooting, holding cover and calling out with T are all play, and the wait to respawn counts for nothing either way.
+duck behind the wall. R reloads. It keeps running when it loses focus. Keys off it for under a second are a glance: the
+match reads as if you sat at it touching nothing. Left longer for a short trip of the hands (a prompt typed, an ask, a
+mail) it reads as paused, for 20 s at most; left longer than that, or for no trip, it reads idle. What chat sees of
+your play is measured on the seconds the keys were on the match: back from a trip, the match waits up to 2 s of its
+play for your first touch (worth nothing yet, never idle), and while you shoot, reload, duck or put the crosshair on
+someone you come back to the reading you left, never worth less than the trip paid, and it moves only with what you
+do then. Come back and touch nothing, or only wave the mouse for a second of the gang out of cover, and it reads the
+match's every second, as before. A death in the trip is the match's doing: while down you are read on the match.
+(user, 2026-12-14) "if you're just sitting around in Overlock or if you're just playing on autopilot, people are just
+going to be so annoyed." Frozen aim, spraying and never shooting all read as autopilot; never shooting is not read while you are
+down, on the round's card or counting in, when no shot can be fired. Idle is a hand off the game for six seconds:
+aiming, shooting, holding cover and calling out with T are all play, and the wait to respawn counts for nothing either
+way. Gacha Gamblor's drop rate keeps through a trip the same way: it waits 2 s for your first ball, and keeps while you
+drop balls at the rate it read, never worth less than the trip paid.
 
 **Chat.** The stream title is pinned at the top and the feed scrolls under it. Below the feed is the tray of what waits
 on you:
@@ -801,12 +811,14 @@ under `civilatum/`.
 | `streamer/hint/onStream` | Day 1's keys hint has been done. |
 | `streamer/camera/resting-face` | The camera's resting face, twenty numbers. |
 
-A save of another shape is refused and a new run starts, and the bench says so. `ui/save.ts` fingerprints the state's
-shape, so a field change needs no `SAVE_VERSION` bump. A change of meaning does. One older shape is carried on: the
-builds up to commit 471535b kept a field in the clock for how a run was lost, always empty in them, and the loader drops
-it. A save of theirs left at one of the old endings, had one been written, would open as the next day's bench with its
-money, fans, build and upgrades as they were. None was: the last build that could lose cleared its save at the loss
-and stamped another shape, refused as old like any other. A dev page reads the save and never writes or clears it.
+(user, 2026-12-19) "you can pretty much always recover your run, at least for now". A save another build wrote goes
+on: `ui/save.ts` fingerprints the state's shape, and a save of another shape has each field it lacks filled in as a new
+run of its seed has it (`ui/old-saves/` keeps saves written by five earlier builds, the live one included, and
+`save.test.ts` plays each on). The builds up to commit 471535b kept a field in the clock for how a run was lost, always
+empty in them, and the loader drops it; a save of theirs left at one of the old endings would open as the next day's
+bench with its money, fans, build and upgrades as they were. A save of a `SAVE_VERSION` this build does not know (a
+change of meaning bumps it), or one that cannot be read or played, is refused and a new run starts, and the bench says
+so. A dev page reads the save and never writes or clears it.
 
 ### Dev pages
 

@@ -10,8 +10,8 @@ import { createGame, dispatch } from './core'
 import type { GameState } from './types'
 
 // A seed whose day-4 bench has a ticket with a known bug within the next day, so FIX IT gets a job (since the busy unit
-// landed, 4201's has none that day and its FIX IT arm is honestly 'not used').
-const SEED = 4203
+// landed, 4201's had none that day; since build-back-w3p moved the person's returns, 4203's has none and 4204's none).
+const SEED = 4202
 
 /** The person's benches of these days, as it plays its run to them. */
 function benches(days: number[]): Map<number, GameState> {

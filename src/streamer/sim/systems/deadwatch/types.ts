@@ -2,10 +2,27 @@
 // second through deadwatch/report. The system turns reports into what the audience reads (skill, autopilot, idle) and
 // into chat's moments (headshots, multikills, deaths). It never sees a frame of the match.
 import type { DeadwatchReport, DeadwatchStatus } from '../../../deadwatch/report'
+import type { Phase } from '../../../deadwatch/engine'
 
 export interface DeadwatchSimState {
-  /** The last report this stream, at clock sec; null before the first. */
-  last: { at: number; perf: number; status: DeadwatchStatus } | null
+  /**
+   * The last report this stream, at clock sec; null before the first. With its idle seconds, how long the keys have been
+   * back on the match, whether the hands have played it since, and whether its window is the one kept through their
+   * time away, whether the hands have still to touch it after a trip, whether the keys were on it, and the match's phase
+   * (DeadwatchReport idleSec, backSec, playedBack, lent, waiting, focused, phase).
+   */
+  last: {
+    at: number
+    perf: number
+    status: DeadwatchStatus
+    idleSec: number
+    backSec: number
+    playedBack: boolean
+    lent: boolean
+    waiting: boolean
+    focused: boolean
+    phase: Phase
+  } | null
   /** Clock sec the reports began to say the keys are elsewhere ("unfocused"); null while they do not. */
   awayFrom: number | null
   /** Clock sec before which Deadwatch raises no new moment (DEADWATCH.momentGapSec after the last). */

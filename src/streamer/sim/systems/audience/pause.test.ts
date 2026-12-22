@@ -10,6 +10,7 @@ import type { GameState } from '../../types'
 import { deadwatchHands, playDeadwatch } from '../deadwatch/play'
 import type { DeadwatchHands } from '../deadwatch/play'
 import { DEADWATCH } from '../deadwatch/tuning'
+import { GLANCE_SEC } from '../../../deadwatch/report'
 import { AUDIENCE, pausedGame, sourceValue } from '.'
 import { interestWhy } from './why'
 import { WHY_TEXT } from '../../../content/screens'
@@ -147,7 +148,9 @@ describe('a game left on stream while the hands are on a short trip', () => {
         const human = away(seed, game, 'human', 12)
         const steady = away(seed, game, 'prompt', 12)
         expect(human.kinds, `seed ${seed} ${game}`).not.toContain('idle')
-        if (game === 'deadwatch') expect(human.paused.every((p) => p), `seed ${seed} ${game}`).toBe(true)
+        // A trip's first GLANCE_SEC is a glance, a second on the match with nothing pressed (deadwatch/report); from then
+        // the match is paused through the person's pauses.
+        if (game === 'deadwatch') expect(human.paused.slice(Math.round(GLANCE_SEC / TICK_SEC)).every((p) => p), `seed ${seed} ${game}`).toBe(true)
         expect(human.end, `seed ${seed} ${game}`).toBeGreaterThan(steady.end - 1.5)
       }
     }
@@ -174,6 +177,9 @@ describe('a game left on stream while the hands are on a short trip', () => {
         dispatch(s, { type: 'agents/mash', term: 1, keys: 1 })
         step(s, TICK_SEC)
         h = stepWhy(h, s)
+        // Its first GLANCE_SEC the machine is read as it runs (a glance is no trip); from then the trip pauses it, and
+        // the line takes the idle reason back at once.
+        if (i < Math.round(GLANCE_SEC / TICK_SEC)) continue
         expect(pausedGame(s, 'gacha')).toBe(true)
         expect(h.said?.words, `seed ${seed} at ${s.clock.sec.toFixed(1)} s`).not.toBe(idle)
       }
