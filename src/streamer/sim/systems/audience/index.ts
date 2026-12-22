@@ -284,10 +284,15 @@ function wear(s: GameState, dt: number): void {
   else n.deadwatch = Math.min(1, n.deadwatch + T.deadwatchRecoverPerSec * dt)
 }
 
-/** The hands play Deadwatch on stream now, as its report reads them: not paused, waiting, idle or on autopilot. */
+/**
+ * The hands play Deadwatch on stream now, as its report reads them: they shot in its window, and are not paused, waiting,
+ * idle or on autopilot. The shot is asked for because a match just opened reads as active for the seconds before the
+ * report can call still hands idle.
+ */
 export function playsDeadwatch(s: GameState): boolean {
   const o = s.audience.inputs.deadwatch
-  return s.audience.share.deadwatch > 0 && !o.idle && !o.away && !o.autopilot && !deadwatchWaiting(s)
+  if (s.audience.share.deadwatch <= 0 || !s.deadwatch.last?.fired) return false
+  return !o.idle && !o.away && !o.autopilot && !deadwatchWaiting(s)
 }
 
 /**
@@ -303,13 +308,11 @@ function excite(s: GameState, dt: number): void {
   if (playsDeadwatch(s)) {
     if (e.offSec >= T.exciteAwaySec) {
       e.backSec = 0
-      e.left = false
+      e.left = e.level < T.exciteHello
+      if (!e.left) emit(s, { type: 'audience/deadwatchBack' })
     }
     e.offSec = 0
-    const was = e.backSec
     e.backSec += dt
-    if (was < T.exciteHelloSec && e.backSec >= T.exciteHelloSec && e.level > 0)
-      emit(s, { type: 'audience/deadwatchBack' })
     e.level = Math.max(0, e.level - (share * dt) / T.exciteWearSec)
   } else if (share <= 0) {
     e.offSec += dt
@@ -327,10 +330,25 @@ export function stakeHeat(s: GameState, bet: number = s.gacha.bet): number {
   return x / (1 + x)
 }
 
+/** How much of a show a ball of `bet` dollars is here, 0 to 1: big for the channel, and a crowd to see it. */
+export const stakeShow = (s: GameState, bet: number = s.gacha.bet): number =>
+  stakeHeat(s, bet) * Math.min(1, Math.sqrt(s.audience.fans / T.gachaCrowdFans))
+
 /** What a second of balls at this stake is worth to chat before their pace, novelty and whose hands drop them. */
-export function stakeValue(s: GameState, bet: number = s.gacha.bet): number {
-  const crowd = Math.min(1, Math.sqrt(s.audience.fans / T.gachaCrowdFans))
-  return T.gachaSmall + (T.gachaBig - T.gachaSmall) * stakeHeat(s, bet) * crowd
+export const stakeValue = (s: GameState, bet: number = s.gacha.bet): number =>
+  T.gachaSmall + (T.gachaBig - T.gachaSmall) * stakeShow(s, bet)
+
+/** What a ball is to the channel, in a word; wasted: the bet under it does about as much for this crowd. */
+export type StakeSize = 'small' | 'fair' | 'big' | 'wasted'
+
+/** The size of the ball on the machine to this channel, for the words that name it. */
+export function stakeSize(s: GameState): StakeSize {
+  const { bet } = s.gacha
+  const heat = stakeHeat(s, bet)
+  if (heat < GACHA.smallHeat) return 'small'
+  const under = GACHA.bets[GACHA.bets.indexOf(bet) - 1]
+  if (under !== undefined && stakeValue(s, under) > GACHA.wastedAt * stakeValue(s, bet)) return 'wasted'
+  return heat < GACHA.bigHeat ? 'fair' : 'big'
 }
 
 /** What one source on stream is worth a second at full share, now (stream.md 3). Chat's demands name the best. */

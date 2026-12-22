@@ -3912,9 +3912,11 @@ export const SILENCE_CHAT: {
 // thick at first and thinner as it wears, and none once it is spent. (user, 2026-12-21) "well they should say other
 // things as well; when they stop saying them after about a day that's when the "Deadwatch excitement" buff wears off."
 // Drawn by feed.ts excitedAside: `relief` in his first minute back, `more` once he has been at it a while, `fed` when
-// little of it is left.
+// little of it is left, and `aim` only while he plays well. The first line of `relief` opens the burst.
 
-export const DEADWATCH_BACK_CHAT: Readonly<Record<'relief' | 'pro' | 'old' | 'more' | 'fed', readonly string[]>> = {
+export const DEADWATCH_BACK_CHAT: Readonly<
+  Record<'relief' | 'pro' | 'aim' | 'old' | 'more' | 'fed', readonly string[]>
+> = {
   relief: [
     'Finally some Deadwatch!', // the owner's words (user, 2026-12-21), with the game's new name
     'DEADWATCH',
@@ -3941,27 +3943,41 @@ export const DEADWATCH_BACK_CHAT: Readonly<Record<'relief' | 'pro' | 'old' | 'mo
     'SOYSCREAM DEADWATCH',
     'telling my group chat rn',
     'about time',
+    'I had given up on this',
+    'ringing the bell for my whole house',
+    'did he misclick or is this happening',
+    'nobody say the word code',
+    'I leave for ONE day and he plays Deadwatch',
+    'my notifications said Deadwatch I ran',
+    'how long has it been',
+    'putting the big monitor on for this',
   ],
   pro: [
     'he did this for a LIVING',
     'they used to PAY him to do this',
     'this was his actual job',
     'once a pro always a pro',
-    'retired my ass',
-    'the hands remember',
-    'muscle memory',
     'he played this on a stage btw',
-    'somebody sign him again',
-    'call his old team',
-    'he could still go pro',
     'pro {ch} is back',
-    'washed allegations are OVER',
     'this is what he was built for',
     'pro player with a coding problem',
     'he quit being a pro to argue with a robot Aware',
+    'claude could never',
+    'somewhere his old coach is smiling',
+    'he had a jersey and everything',
+  ],
+  aim: [
+    'wait he can AIM??',
+    'since when is he good at a game',
+    'retired my ass',
+    'the hands remember',
+    'muscle memory',
+    'somebody sign him again',
+    'call his old team',
+    'he could still go pro',
+    'washed allegations are OVER',
     'look at that crosshair',
     'AURA',
-    'claude could never',
   ],
   old: [
     'new here? he was a pro at this',
@@ -3976,12 +3992,13 @@ export const DEADWATCH_BACK_CHAT: Readonly<Record<'relief' | 'pro' | 'old' | 'mo
     'you had to be there',
     'my little brother thinks he is a programmer',
     'explain it to the new guys chat',
-    'wait he can AIM??',
-    'since when is he good at a game',
     'I only knew the coding guy wtf',
     'who is this and where is the vibe coder',
     'first time seeing him play this HUH',
     'day one viewers stand up',
+    'my dad used to watch him play this',
+    'wait this is what he is famous for?',
+    'I followed for the shooter and stayed for the clankers',
   ],
   more: [
     'one more match',
@@ -3999,6 +4016,10 @@ export const DEADWATCH_BACK_CHAT: Readonly<Record<'relief' | 'pro' | 'old' | 'mo
     'do this every day pls',
     'again again again',
     'just one more ok',
+    'forget the game make this the job again',
+    'hide his alt key',
+    'nobody ask about the build',
+    'I am skipping dinner for this',
   ],
   fed: [
     'ok I got my fix',

@@ -8,8 +8,9 @@ export interface DeadwatchSimState {
   /**
    * The last report this stream, at clock sec; null before the first. With its idle seconds, how long the keys have been
    * back on the match, whether the hands have played it since, and whether its window is the one kept through their
-   * time away, whether the hands have still to touch it after a trip, whether the keys were on it, and the match's phase
-   * (DeadwatchReport idleSec, backSec, playedBack, lent, waiting, focused, phase).
+   * time away, whether the hands have still to touch it after a trip, whether the keys were on it, the match's phase, and
+   * whether the hands shot in the report's window (DeadwatchReport idleSec, backSec, playedBack, lent, waiting, focused,
+   * phase, window).
    */
   last: {
     at: number
@@ -22,6 +23,7 @@ export interface DeadwatchSimState {
     waiting: boolean
     focused: boolean
     phase: Phase
+    fired: boolean
   } | null
   /** Clock sec the reports began to say the keys are elsewhere ("unfocused"); null while they do not. */
   awayFrom: number | null

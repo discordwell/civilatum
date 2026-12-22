@@ -17,8 +17,8 @@ import type { AutopilotWhy } from '../../deadwatch/report'
 import type { GameState } from '../../sim/types'
 import { airKeys } from '../desk/AirHint'
 import { altCap } from '../KeyCap'
-import { fmtMoney } from '../format'
 import { BUILDS, PANE_KEY } from '../panes'
+import { stakeWords } from '../windows/gacha/stake'
 
 const fill = (t: string, v: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
@@ -134,10 +134,8 @@ function sayWhy(s: GameState, w: Why): WhySaid {
       return { words: T.quiet, keys: [altCap(PANE_KEY.chat)], fix: F.say }
     case 'bored':
       return camera ? { words: T.bored, keys: [], fix: F.bigFace } : { words: T.bored, keys: ['='], fix: F.grin }
-    case 'stake': {
-      const words = fill(T.stake, { bet: fmtMoney(s.gacha.bet), fans: `${Math.round(s.audience.fans / 1000)}k` })
-      return { words, keys: w.hands === 'game' ? [']'] : [altCap(PANE_KEY.gacha), ']'], fix: F.raise }
-    }
+    case 'stake':
+      return { words: stakeWords(s), keys: w.hands === 'game' ? [']'] : [altCap(PANE_KEY.gacha), ']'], fix: F.raise }
     case 'better': {
       // Deadwatch wins by the excitement chat has saved up for it: say that, not that it is the better source.
       if (w.source === 'deadwatch' && s.audience.excitement.level >= AUDIENCE.exciteMissed)
@@ -189,7 +187,9 @@ export function holdWhy(prev: Held | null, said: WhySaid | null, now: number): H
  * "Deadwatch looks like autopilot" held 0.7-2.4 s into a trip, the match already paused), or once the hands play it
  * again (senses handsPlaying), and a line about typing once the keys are out of the terminal (verify-dip-w3o-r1:
  * "Deadwatch looks like autopilot" held 3-4 s over a report that read active play again; "Nobody talks while you type"
- * up to 3 s after the keys were back on the game).
+ * up to 3 s after the keys were back on the game), one that waits for the end of a playtest the hands have left
+ * (look-games: "$100 a ball is small for 53k fans after the drive" with the hands on the machine), and one about a bet
+ * the player has changed since.
  */
 function belied(s: GameState, said: WhySaid): boolean {
   const T = WHY_TEXT
@@ -199,6 +199,8 @@ function belied(s: GameState, said: WhySaid): boolean {
   if ((['gacha', 'deadwatch'] as const).some((g) => played(g) && idleWords(g).includes(said.words))) return true
   const typing = [T.typingQuiet, ...(['gacha', 'deadwatch'] as const).map((g) => fill(T.typing, { game: nameOf(s, g) }))]
   if (typing.includes(said.words) && !s.desk.focus.startsWith('term:')) return true
+  if (said.fix === T.fix.drive && handsOnGame(s) !== 'roblox') return true
+  if (said.fix === T.fix.raise && said.words !== stakeWords(s)) return true
   if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'
   return (said.words === WHY_TEXT.quiet || said.words === WHY_TEXT.typingQuiet) && s.senses.talking
 }
@@ -228,8 +230,7 @@ export function useWhy(s: GameState): WhySaid | null {
 /** What is left of the Deadwatch excitement, to show under the needle once Deadwatch is played on stream; else null. */
 export function excitementShown(s: GameState): number | null {
   const e = s.audience.excitement
-  const played = e.offSec === 0 && e.backSec >= AUDIENCE.exciteHelloSec
-  return s.clock.phase === 'live' && s.audience.share.deadwatch > 0 && played && e.level > 0 ? e.level : null
+  return s.clock.phase === 'live' && s.audience.share.deadwatch > 0 && e.offSec === 0 && e.level > 0 ? e.level : null
 }
 
 /**

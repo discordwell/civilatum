@@ -18,6 +18,7 @@ import {
   interestTarget,
   pausedGame,
   sourceValue,
+  stakeSize,
   stakeValue,
   talkFactor,
   worthOnAir,
@@ -169,7 +170,9 @@ export function interestWhy(s: GameState, up = false): Why | null {
   if (talkShare(s) < 0.25 && !s.senses.talking) options.push(['quiet', main, talkFactor(s) / talkTop])
   if (s.senses.expr === 'bored') options.push(['bored', main, faceFactor(s) / faceTop])
   if (a.inputs.asksAnswered !== null && a.inputs.asksAnswered < 0.5) options.push(['asks', main, chatFactor(s) / (T.chatBase + T.chatGain)])
-  const raise = main === 'gacha' ? nextStake(s) : null
+  // Hands that drive a playtest cannot reach the bet, and a ball that is big for the channel is not called small.
+  const outgrown = main === 'gacha' && ['small', 'fair'].includes(stakeSize(s)) && handsOnGame(s) !== 'roblox'
+  const raise = outgrown ? nextStake(s) : null
   if (raise !== null) options.push(['stake', 'gacha', stakeValue(s) / stakeValue(s, raise)])
   // Nobody is sent off an excited chat's Deadwatch, which is free, to burn money at the machine.
   const thrilled = main === 'deadwatch' && a.excitement.level >= T.exciteMissed

@@ -613,13 +613,12 @@ const ON_EVENT: { [T in GameEvent['type']]?: (s: GameState, ev: Extract<GameEven
     if (ev.band < was && ev.band <= 1) startWave(s, ev.band === 0 ? 'leaving' : 'bored', ev.band === 0 ? 1.3 : 1)
     else if (ev.band === 3) startWave(s, 'hypeTrain')
   },
-  // A good while off Deadwatch and he is on it again: as many say so as there is excitement.
+  // A good while off Deadwatch and he is on it again: somebody says the owner's line that moment, before anybody else has
+  // a word on it, and as many answer as there is excitement.
   'audience/deadwatchBack': (s) => {
     const { level } = s.audience.excitement
-    const n = Math.round(CHAT.helloLines * level)
-    if (n === 0) return
-    echo(s, DEADWATCH_BACK_CHAT.relief.slice(0, 1), 1)
-    echo(s, DEADWATCH_BACK_CHAT.relief, n)
+    say(s, DEADWATCH_BACK_CHAT.relief[0]!)
+    echo(s, DEADWATCH_BACK_CHAT.relief, Math.round(CHAT.helloLines * level))
     startWave(s, 'deadwatchBack', level)
   },
   'gacha/bigBall': (s, ev) => {
