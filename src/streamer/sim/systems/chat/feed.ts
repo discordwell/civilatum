@@ -210,8 +210,8 @@ interface Aside {
 }
 
 /**
- * The Deadwatch excitement as chat says it, only while he really plays: relief in the first minutes back and never for
- * a return from a typed prompt, then asking for more, and content once little of it is left.
+ * The Deadwatch excitement as chat says it, only while he really plays: relief in his first minute back, until his keys
+ * first leave the match (a typed prompt is no comeback), then asking for more, and content once little of it is left.
  */
 function excitedAside(s: GameState): Aside | null {
   const { level, backSec, left } = s.audience.excitement
