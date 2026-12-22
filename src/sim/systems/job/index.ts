@@ -269,7 +269,7 @@ export const jobSystem: System = {
     summary.notes.push(...jobNotes(s, review))
     if (cost > 0) summary.notes.push({ label: `The review cost ${cost} job security`, tone: 'bad' })
     summary.notes.push(...nightTexts(s))
-    summary.notes.push(...planNotes(s))
+    summary.notes.unshift(...planNotes(s)) // first: a busy day's remarks run past the foot of the form
     summary.headlines.push(...jobHeadlines(s))
   },
 }

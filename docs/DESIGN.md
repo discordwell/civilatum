@@ -366,7 +366,8 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   shows the picked input mode's records; the ending and the share line name a typed run's mode "Standard (typed)".
 - A save carries `SAVE_VERSION` (4) and a hash of the shape of this build's reference states: a fresh game, the
   summary fixture with every list and nullable field filled in, and the hallway fixture. Any `GameState` change
-  retires old saves without a bump: "Your save is from another version of the game and can't be continued." A
+  retires old saves without a bump: "Your save is from another version of the game and can't be continued." The one
+  exception is the page live from 2026-12-06 to the improvement plan: `UPGRADES` in `save.ts` fills in what its saves lack. A
   save that matches must pass its info block, keep in every object each key all the references have (list items
   included; optional fields and the fridge's contents may be missing), and play 5 s on a copy. One that fails, or a
   Continue whose screens crash before its first day frame draws, is discarded: "Your save could not be read, so

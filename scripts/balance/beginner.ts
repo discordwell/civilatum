@@ -67,7 +67,7 @@ function report(name: string, games: GameResult[]): void {
   say(
     `plans ${plans.length}, second ones ${games.filter((g) => g.milestones.plans.length > 1).length}; passed ${passed.length}` +
       ` after ${range(passed.map((x) => x.over!.day - x.day))} days, ${mid(passed.map((x) => (x.over!.sec - x.sec) / 60))} real min;` +
-      ` changes made ${mid(plans.map((x) => x.made))} of 3; fired by the deadline ${why(/ran out at 5/)}, by a third fall ${why(/another one/)},` +
+      ` changes made ${mid(plans.map((x) => x.made))} of 3; fired by the deadline ${why(/^The improvement plan ran out/)}, by a third fall ${why(/another one/)},` +
       ` at zero ${why(/last of/)}; the boss rang ${games.reduce((t, g) => t + g.milestones.calls.length, 0)} times`,
   )
   const lost: Sums = {}
