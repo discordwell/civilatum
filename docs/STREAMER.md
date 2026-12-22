@@ -891,12 +891,13 @@ it opens every device they have on. The `playtest` fixture sends them as it load
 `&fixture=bench&voice=fake:denied` opens the real camera. Add `&voice=fake&camera=fake` to keep the real devices closed.
 
 A part is named by its folder with `/` written as `-`: `src/streamer/gacha/part.tsx` is `?game=streamer&only=gacha`. An
-unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `senses-avatar`, `senses-camera`,
-`senses-speech`, `senses-voice`, `ui-audio`, `ui-bench`, `ui-bench-sections-gear`, `ui-bench-sections-shop`, `ui-live`,
-`ui-screens`, `ui-senses-bench`, `ui-windows-call`, `ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`,
-`ui-windows-roblox` and `ui-windows-terminal`. Each part reads parameters of its own, listed in the comment at the top
-of its `part.tsx`. List them again with `find src/streamer -name part.tsx`. One part shows your video: `senses-camera`
-draws the live camera beside its readings, to tune the tracker by. The game never does.
+unknown name lists every part. The parts today are `builds`, `gacha`, `deadwatch`, `newmodel` (the cutscene that opens
+day 2), `senses-avatar`, `senses-camera`, `senses-speech`, `senses-voice`, `ui-audio`, `ui-bench`,
+`ui-bench-sections-gear`, `ui-bench-sections-shop`, `ui-live`, `ui-screens`, `ui-senses-bench`, `ui-windows-call`,
+`ui-windows-chat`, `ui-windows-facecam`, `ui-windows-inbox`, `ui-windows-roblox` and `ui-windows-terminal`. Each part
+reads parameters of its own, listed in the comment at the top of its `part.tsx`. List them again with `find src/streamer
+-name part.tsx`. One part shows your video: `senses-camera` draws the live camera beside its readings, to tune the
+tracker by. The game never does.
 
 ### Scripts and tests
 
