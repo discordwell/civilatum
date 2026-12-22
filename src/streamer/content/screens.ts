@@ -9,8 +9,8 @@
 
 export const AUTO_SPIN_TEXT = {
   // (user, 2026-12-14) "There actually is an upgrade that makes Claude auto-spin for you."
-  buy: 'Let Claude spin for you',
-  title: 'Claude Auto-Spin: Claude drops the balls while your hands are elsewhere. You talk about the balls.',
+  buy: 'Auto-Spin',
+  title: 'Claude drops the balls while your hands are elsewhere. You talk about the balls.',
 } as const
 
 // ---------- the night summary ----------
