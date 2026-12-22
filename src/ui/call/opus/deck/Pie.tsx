@@ -59,7 +59,9 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
         {/* every side before every top: a slice further back never stands in front of one that is nearer */}
         {back.map((w) => (
           <g key={w.i} className="dk-wedge" style={shift(w)}>
-            <path className="dk-hue" d={sideOf(w)} fill={lit(w) ? w.paint.dark : w.paint.paleDark} stroke={lit(w) ? w.paint.dark : w.paint.paleDark} strokeWidth="1.5" strokeLinejoin="round" />
+            {sidesOf(w).map((d) => (
+              <path key={d} className="dk-hue" d={d} fill={lit(w) ? w.paint.dark : w.paint.paleDark} stroke={lit(w) ? w.paint.dark : w.paint.paleDark} strokeWidth="1.5" strokeLinejoin="round" />
+            ))}
           </g>
         ))}
         {wedges.map((w) => (
@@ -79,8 +81,8 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
             <text
               className={`dk-onslice ${lit(wedges[0]) ? '' : 'dk-pale'}`}
               textAnchor="middle"
-              x={at(wedges[0].mid, whole ? 0 : 0.56)[0]}
-              y={at(wedges[0].mid, whole ? 0 : 0.56)[1] + 14}
+              x={nameAt(wedges[0])[0]}
+              y={nameAt(wedges[0])[1] + 14}
             >
               {wedges[0].label}
             </text>
@@ -108,11 +110,14 @@ export function PieSlide({ script, deck, n }: { script: CallScript; deck: DeckSt
   )
 }
 
+/** The middle of the biggest slice's name: further in on a wide slice, where there is room on both sides of it. */
+const nameAt = (w: Wedge): [x: number, y: number] => at(w.mid, w.share > 0.999 ? 0 : w.share > 0.45 ? 0.49 : 0.58)
+
 /** Where on a slice her mouse goes: under its name, or on it. */
 export function pieSpot(slices: CallScript['slices'], i: number): [x: number, y: number] {
   const w = wedgesOf(slices)[i]
   if (!w) return [PIE.x, PIE.y]
-  const [x, y] = at(w.mid, i === 0 ? 0.56 : 0.74)
+  const [x, y] = i === 0 ? nameAt(w) : at(w.mid, 0.74)
   return i === 0 ? [x + 20, y + 40] : [x - 10, y + 4]
 }
 
@@ -135,7 +140,7 @@ function topOf(w: Wedge): string {
   return `M${xy([PIE.x, PIE.y])} L${xy(at(w.from))} ${arc(w.from, w.to)} Z`
 }
 /** What of it is under its top: the outline of the slice, pulled down by the pie's depth. */
-function sideOf(w: Wedge): string {
+function sidesOf(w: Wedge): string[] {
   const d = PIE.deep
   const face = (deg: number) => `M${xy([PIE.x, PIE.y])} L${xy(at(deg))} L${xy(at(deg), d)} L${xy([PIE.x, PIE.y], d)} Z`
   const rim = (a: number, b: number) => `M${xy(at(a))} ${arc(a, b)} L${xy(at(b), d)} A${PIE.rx} ${PIE.ry} 0 0 0 ${xy(at((a + b) / 2), d)} A${PIE.rx} ${PIE.ry} 0 0 0 ${xy(at(a), d)} Z`
@@ -146,5 +151,5 @@ function sideOf(w: Wedge): string {
     const b = Math.min(w.to, 270 + turn)
     if (b > a) parts.push(rim(a, b))
   }
-  return parts.join(' ')
+  return parts
 }

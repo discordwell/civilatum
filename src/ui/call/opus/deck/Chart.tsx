@@ -56,7 +56,7 @@ export function ChartSlide({ script, deck, n, holdMs, watching }: { script: Call
             {bar.tone === 'today' && ask && <Line level={ask.level} from={PLOT.x[bars.indexOf(ask)]! + PLOT.w / 2} />}
           </ChartBar>
         ))}
-        {ringed !== null && bars[ringed] && <Ring key={ringed} x={PLOT.x[ringed]! + PLOT.dx / 2} y={topOf(bars[ringed]!.level) + 8} rx={98} ry={36} color={PEN} delay={deck.wasUp ? 0 : RISE_MS - 100} />}
+        {ringed !== null && bars[ringed] && <Ring key={ringed} x={PLOT.x[ringed]! + (PLOT.w + PLOT.dx) / 2} y={topOf(bars[ringed]!.level) + 8} rx={98} ry={36} color={PEN} delay={deck.wasUp ? 0 : RISE_MS - 100} />}
       </svg>
     </Slide>
   )
@@ -173,5 +173,5 @@ function When({ text, x, patched }: { text: string; x: number; patched: boolean 
 
 /** The pen marks of the last time she showed somebody this slide. It was you. */
 function LastTime({ ask, x }: { ask: Bar; x: number }) {
-  return <Ring x={x + PLOT.dx / 2 - 20} y={topOf(ask.level) + 22} rx={98} ry={36} color={PEN} old />
+  return <Ring x={x + (PLOT.w + PLOT.dx) / 2 - 14} y={topOf(ask.level) + 22} rx={98} ry={36} color={PEN} old />
 }

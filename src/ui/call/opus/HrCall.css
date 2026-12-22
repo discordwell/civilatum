@@ -62,7 +62,7 @@
 /* the inside of Patrice's picture, zoomed on her face as its tile gets smaller */
 .oc-zoom { transform: translate(720px, 427px) scale(var(--z)) translate(var(--cx), var(--cy)); transition: transform 0.5s var(--ease-out); }
 .oc { --z: 1; --cx: -720px; --cy: -427px; }
-.oc-share { --z: 1.32; --cx: -600px; --cy: -330px; }
+.oc-share { --z: 1.43; --cx: -600px; --cy: -316px; }
 .oc-chat { --z: 1.8; --cx: -600px; --cy: -250px; }
 .oc-boss { --z: 1.5; --cx: -600px; --cy: -262px; }
 
@@ -110,7 +110,7 @@
 }
 .oc-who { display: flex; align-items: baseline; gap: 10px; font-size: 18px; line-height: 24px; color: var(--work-call-dim); }
 .oc-who b { color: #8fd0ff; font-weight: 700; }
-.oc-words { margin-top: 4px; font-size: 33px; font-weight: 600; line-height: 41px; color: #fff; text-wrap: pretty; }
+.oc-words { margin-top: 4px; font-size: 33px; font-weight: 600; line-height: 41px; color: #fff; text-wrap: balance; }
 .oc-unsaid { opacity: 0; }
 .oc-go { position: absolute; right: 40px; bottom: 30px; opacity: 0.4; transition: opacity 0.2s; }
 .oc-go .k-kbd { height: 34px; padding: 0 14px; font-size: 16px; }

@@ -92,7 +92,7 @@ function spotOf(script: CallScript, { slide, at }: DeckState): [x: number, y: nu
     case 'results':
       return [560, 556]
     case 'next':
-      return [900, 520]
+      return [884, 372]
     case 'title':
       return [474, 400]
     case 'thanks':

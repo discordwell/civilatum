@@ -1,65 +1,71 @@
-/* The improvement plan on the morning brief (.pl-sheet, a sheet of paper in the tip's place, 316 wide) and in the work
-   laptop's corner (.pl-note, 248 x 240). See Plan.tsx. */
-.pl { font-family: var(--font-work); color: var(--work-ink-strong); }
-.pl.pl h2 { font-family: var(--font-work); font-style: normal; font-stretch: normal; font-weight: 750; line-height: 1.15; }
+/* The improvement plan on the morning brief (.pl-sheet, a printout of HR's slides in the tip's place, 316 wide and 390
+   tall at most) and in the work laptop's corner (.pl-note, 248 x 240). See Plan.tsx. */
+.pl { --pl-good: #2e7d32; --pl-bad: #c5281e; --pl-soft: #6d7788; --pl-title: "Trebuchet MS", "Public Sans Variable", "Segoe UI", sans-serif; font-family: var(--font-work); color: var(--work-ink-strong); }
+.pl.pl h2 { font-family: var(--pl-title); font-style: normal; font-stretch: normal; font-weight: 700; line-height: 1.15; }
 .pl ul { margin: 0; padding: 0; list-style: none; }
 
-.pl-sheet { padding: 13px 18px 10px; background: #fbfaf6; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12), 0 22px 40px rgba(10, 4, 18, 0.55); transform: rotate(-0.8deg); }
-.pl-sheet header { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 6px; border-bottom: 3px solid var(--work-navy); }
-.pl.pl-sheet h2 { font-size: 24px; color: var(--work-navy); }
-.pl-sheet header span { font-size: 12px; color: var(--work-grey); }
+.pl-sheet { position: relative; padding: 0 18px 12px; background: #fdfdfb; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12), 0 22px 40px rgba(10, 4, 18, 0.55); transform: rotate(-0.8deg); }
+.pl-sheet header { position: relative; height: 54px; margin: 0 -18px; }
+.pl-sheet header svg { position: absolute; inset: 0; width: 100%; height: 66px; }
+.pl-band { fill: #1557b0; }
+.pl-swoosh { fill: #ffa422; }
+.pl-calm .pl-band { fill: #51627f; }
+.pl-calm .pl-swoosh { fill: #c3cede; }
+.pl-sheet header h2 { position: absolute; left: 18px; top: 9px; font-size: 26px; color: #fff; text-shadow: 2px 2px 0 rgba(4, 17, 58, 0.45); white-space: nowrap; }
 
-/* the number, and where it has to be */
-.pl-target p { display: flex; align-items: center; gap: 14px; }
-.pl-target p b { font-size: 60px; font-weight: 850; line-height: 1; color: var(--work-red); font-variant-numeric: tabular-nums; }
-.pl-target p span { font-size: 17px; font-weight: 650; line-height: 1.15; }
-.pl-target p em { font-style: normal; font-size: 28px; line-height: 0.95; font-weight: 850; color: var(--work-green); }
-.pl-target > i { position: relative; display: block; height: 14px; margin-top: 9px; background: linear-gradient(90deg, var(--work-red) calc(var(--now) * 100%), #e6e0d2 0); }
-.pl-target > i::after { content: ""; position: absolute; top: -5px; bottom: -5px; left: calc(var(--pass) * 100% - 2px); width: 4px; background: var(--work-green); }
-.pl-sheet .pl-target { padding: 8px 0 13px; }
+/* how many: the first thing you look for */
+.pl-sum { display: flex; align-items: baseline; gap: 7px; padding: 15px 0 5px; font-size: 18px; font-weight: 600; }
+.pl-sum b { font-family: var(--pl-title); font-size: 28px; font-weight: 700; line-height: 1; }
 
-.pl li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; }
-.pl-box { width: 24px; height: 24px; color: var(--work-ink-strong); }
-.pl-ask { font-weight: 600; line-height: 1.2; }
-.pl li > b { color: var(--work-green); font-weight: 850; }
-.pl-count { font-style: normal; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pl-count small { font-size: 0.8em; font-weight: 600; color: var(--work-grey); }
-.pl-bar { grid-column: 2 / 4; height: 6px; margin-top: 5px; background: linear-gradient(90deg, var(--work-navy-2) calc(var(--v) * 100%), #ddd6c6 0); }
-.pl-met .pl-ask { color: var(--work-grey); font-weight: 500; }
-/* the whole of the change on its own lines, and how far it is under them */
-.pl-sheet li { padding: 7px 0; border-top: 1px solid var(--work-rule-soft); }
+.pl li { display: grid; column-gap: 10px; align-items: center; border-top: 1px solid var(--work-rule-soft); }
+.pl-met { color: var(--pl-good); }
+.pl-short { color: var(--pl-bad); }
+.pl-early { color: var(--pl-soft); }
+.pl-badge { display: block; }
+.pl-ask { color: var(--work-ink-strong); font-weight: 600; text-wrap: balance; }
+.pl-count { font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; text-align: right; }
+.pl li em { font-style: normal; font-weight: 700; white-space: nowrap; text-align: right; }
+/* the share so far, and the mark it has to pass */
+.pl-bar { position: relative; display: block; background: linear-gradient(currentColor, currentColor) 0 0 / var(--v) 100% no-repeat #e3ded2; }
+.pl-bar::after { content: ""; position: absolute; left: var(--need); top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--work-ink-strong); }
+
+.pl-sheet li { grid-template-columns: 26px minmax(0, 1fr) auto; row-gap: 3px; padding: 6px 0; }
+.pl-sheet .pl-badge { width: 26px; height: 26px; align-self: start; margin-top: 2px; }
 .pl-sheet .pl-ask { grid-column: 2 / 4; font-size: 16px; line-height: 1.16; }
-.pl-sheet .pl-met .pl-ask { grid-column: 2; }
-.pl-sheet .pl-bar { grid-column: 2; grid-row: 2; margin-top: 3px; }
-.pl-sheet .pl-count { grid-column: 3; grid-row: 2; margin-top: 3px; font-size: 17px; line-height: 1; }
-.pl-sheet .pl-box { align-self: start; }
-.pl-sheet li > b { font-size: 21px; }
+.pl-sheet .pl-count { grid-column: 3; grid-row: 2; font-size: 25px; }
+.pl-sheet .pl-bar { grid-column: 2; grid-row: 2; height: 9px; }
+/* the badge and the mark say it; in words only while there is nothing else to say */
+.pl-sheet li em { grid-column: 3; grid-row: 2; font-size: 15px; line-height: 25px; }
+.pl-sheet li:not(.pl-early) em { display: none; }
+
+.pl footer { color: var(--work-ink); }
+.pl-sheet footer { display: flex; align-items: baseline; justify-content: space-between; margin: 0 -18px -12px; padding: 9px 18px 11px; background: #e8f0fa; font-size: 16px; line-height: 1.2; white-space: nowrap; }
+.pl-sheet footer b { font-size: 17px; color: var(--work-ink-strong); }
+.pl-calm.pl-sheet footer { background: #edf0f4; }
+.pl-sheet footer.pl-now { background: var(--pl-bad); color: #fff; }
+.pl-sheet footer.pl-now b { color: #fff; }
 
 /* waiting for you */
 .pl-camera { position: relative; overflow: hidden; background: #1f2a40; --z: 1.7; --cx: -600px; --cy: -262px; }
 .pl-camera > svg { display: block; max-width: none; }
-.pl-camera i { position: absolute; left: 8px; top: 8px; padding: 2px 8px; background: var(--work-red); color: #fff; font-size: 13px; font-style: normal; font-weight: 700; }
-.pl-sheet .pl-camera { height: 214px; margin: -13px -18px 14px; }
+.pl-camera i { position: absolute; left: 8px; top: 8px; padding: 2px 9px; background: var(--work-red); color: #fff; font-size: 14px; font-style: normal; font-weight: 700; }
+.pl-sheet .pl-camera { height: 214px; margin: 0 -18px 14px; }
+.pl.pl-sheet.pl-called h2 { font-size: 25px; }
 .pl-sheet.pl-called p { margin: 8px 0 6px; font-size: 18px; line-height: 1.3; }
-.pl-called p b { color: var(--work-red); font-weight: 850; }
 
 /* the work laptop's corner: she blinks there, and no more, beside a day you are busy with */
 .pl-note .oc-breathe, .pl-note .oc-sway, .pl-note .oc-dangle { animation: none; }
 .pl-note { height: 100%; }
-.pl-note .k-govwin-body { padding: 8px 12px 8px; background: var(--work-paper); }
-.pl-note .pl-target p b { font-size: 38px; }
-.pl-note .pl-target p { gap: 8px; }
-.pl-note .pl-target p span { font-size: 13px; }
-.pl-note .pl-target p em { font-size: 19px; }
-.pl-note .pl-target > i { height: 9px; margin-top: 3px; }
-.pl-note ul { flex: 1; display: flex; flex-direction: column; margin-top: 9px; }
-.pl-note li { flex: 1; column-gap: 8px; border-top: 1px solid var(--work-rule-soft); align-content: center; }
-.pl-note li { grid-template-columns: 18px minmax(0, 1fr) auto; }
-.pl-note .pl-box { width: 18px; height: 18px; }
-.pl-note .pl-ask { font-size: 13px; white-space: nowrap; }
-.pl-note li > b, .pl-note .pl-count { font-size: 15px; }
-.pl-note .pl-bar { height: 4px; margin-top: 3px; }
+.pl-note .k-govwin-body { display: flex; flex-direction: column; padding: 2px 12px 0; background: var(--work-paper); }
+.pl-note ul { flex: 1; display: flex; flex-direction: column; }
+.pl-note li { flex: 1; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 3px; align-content: center; }
+.pl-note li:first-child { border-top: 0; }
+.pl-note .pl-badge { width: 20px; height: 20px; }
+.pl-note .pl-ask { font-size: 15px; line-height: 1.1; white-space: nowrap; }
+.pl-note .pl-count { font-size: 20px; }
+.pl-note .pl-bar { grid-column: 2; height: 7px; }
+.pl-note li em { font-size: 12px; }
+.pl-note footer { margin: 0 -12px; padding: 5px 12px 6px; background: var(--work-beige); font-size: 13px; line-height: 1.2; white-space: nowrap; }
 .pl-note .pl-called { display: flex; flex-direction: column; height: 100%; }
-.pl-note .pl-camera { flex: 1; min-height: 0; margin: -8px -12px 8px; }
-.pl.pl-note h2 { font-size: 17px; }
-.pl-note .pl-called p { font-size: 14px; }
+.pl-note .pl-camera { flex: 1; min-height: 0; margin: -2px -12px 8px; }
+.pl.pl-note h2 { margin-bottom: 8px; font-size: 18px; }
