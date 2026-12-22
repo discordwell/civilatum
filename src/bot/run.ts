@@ -5,6 +5,7 @@ import { TICK_SEC } from '../sim/types'
 import type { BossTextKind, Ending, GameEvent, GameState, Realism, View } from '../sim/types'
 import { TIERS } from '../content/tiers'
 import { headingTo } from '../sim/player'
+import { isLookingAt, isWorkHours } from '../sim/util'
 import { VIEW_IDS, inApartment, perView } from '../sim/world'
 import { NEIGHBOR_TUNING, friendshipToAsk, neighborDef, recruitedCount } from '../sim/systems/neighbors'
 import { efficiency } from '../sim/systems/agents'
@@ -51,7 +52,8 @@ export interface DayRecord {
   caught: number // wrong turns the orchestrator caught
   landed: number // wrong turns nobody caught
   slams: number // messages that found a working agent still re-reading the last one
-  securityBy: Record<string, number> // what moved job security today, by reason (but drains too small for an event)
+  securityBy: Record<string, number> // what moved job security today, by reason
+  idle: number // share of its work hours at the work laptop with nothing on it to do
 }
 
 /**
@@ -147,6 +149,8 @@ class DayTally {
   private turns = { steered: 0, caught: 0, landed: 0, slams: 0 }
   private securityBy: Record<string, number> = {}
   private signingIn = false
+  private atWork = 0
+  private idle = 0
   readonly views: Record<View, number> = perView()
 
   tick(s: GameState): void {
@@ -155,6 +159,10 @@ class DayTally {
     for (const a of s.agents.list) if (a.status === 'working' || a.status === 'drifting') this.activeSum += 1
     if (s.player.view === 'work' && this.lastView !== 'work') this.workReturns += 1
     this.lastView = s.player.view
+    if (isWorkHours(s) && isLookingAt(s, 'work')) {
+      this.atWork += 1
+      if (nothingToDo(s)) this.idle += 1
+    }
     const signingIn = s.work.signin !== null
     if (signingIn && !this.signingIn) this.signIns += 1
     this.signingIn = signingIn
@@ -203,7 +211,10 @@ class DayTally {
       efficiency: Math.round((efficiency(s.agents.outToday, s.agents.usedToday) ?? 0) * 100),
       ...this.turns,
       securityBy: this.securityBy,
+      idle: this.idle / Math.max(1, this.atWork),
     }
+    this.atWork = 0
+    this.idle = 0
     this.securityBy = {}
     this.turns = { steered: 0, caught: 0, landed: 0, slams: 0 }
     this.ticks = 0
@@ -230,6 +241,12 @@ function standing(s: GameState): { agreeAtOnce: number; shut: number } {
   }
   return { agreeAtOnce, shut }
 }
+
+/** At the work laptop with no mail, message, call or system wanting anything. */
+const nothingToDo = (s: GameState): boolean =>
+  ![...s.work.emails, ...s.work.pings].some((x) => x.state === 'open') &&
+  !s.work.meetings.some((m) => m.state === 'ringing' || m.callout) &&
+  !s.incident.nodes.some((n) => n.state === 'probed' || n.state === 'compromised')
 
 const facingHr = (s: GameState): boolean => s.job.plan !== null && s.job.plan.stage !== 'probation'
 

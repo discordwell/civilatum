@@ -12,7 +12,7 @@ import { median, type GameResult } from '../../src/bot/run'
 
 const seeds = Number(process.argv[2] ?? 30)
 const POOLS = [1, 101] // first seeds
-const what = (process.argv[3] ?? 'beginner,beginner-stuck,novice,slacker,afk,average,expert,burner,holes').split(',')
+const what = (process.argv[3] ?? 'beginner,beginner-stuck,novice,slacker,afk,average,expert,burner,desk,looks-in,holes').split(',')
 const players = what.filter(isProfileName)
 const HOLES = { security: [10, 20, 30], day: [2, 4, 7] }
 const HOLE_DAYS = 10 // a climb not finished in this many days is not one
@@ -75,6 +75,9 @@ function report(name: string, games: GameResult[]): void {
     `fired at the second meeting ${why(/second meeting/)}, on probation ${why(/^On probation/)}, the third time ${why(/a third time/)}, at zero ${why(/last of/)};` +
       ` the boss rang ${games.reduce((t, g) => t + g.milestones.calls.length, 0)} times`,
   )
+  const idle = games.flatMap((g) => g.days.filter((d) => d.day > 1 && d.share.work > 0.02).map((d) => d.idle))
+  const byDay = [2, 3, 4, 5, 8, 12].map((day) => `${day}: ${mid(games.flatMap((g) => g.days.filter((d) => d.day === day).map((d) => d.security)))}`)
+  say(`job security at bedtime by day ${byDay.join(', ')}; nothing to do for ${Math.round(100 * median(idle))}% of its time at the work laptop`)
   const lost: Sums = {}
   for (const g of fired) for (const d of g.days.slice(-2)) add(lost, d.securityBy, (v) => v < 0)
   if (fired.length) say(`what it lost in the last two days before the firing: ${shares(lost, 6)}`)

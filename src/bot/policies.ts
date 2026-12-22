@@ -185,6 +185,12 @@ export interface Quirks {
   killCards?: boolean // closes an agent that raises a decision card and opens a fresh one instead of deciding
   slam?: boolean // re-prompts every working agent as fast as it can (user, 2026-11-30: "slamming more prompts")
   burnJob?: boolean // off the work laptop until a plan is on, does the plan, and again while HR has a plan left
+  /**
+   * Never at the work laptop until HR's first call is over, and from then on one of the owner's two examples (user,
+   * 2026-12-22): at it all day ("just sitting on your work computer and not vibe coding, you get kind of bored"), or at
+   * home and "flicking back to their work computer every minute or so and ... responding to emails" (LOOK_IN).
+   */
+  afterHr?: 'desk' | 'looksIn'
   deliveryOnly?: boolean // never goes out for food: eats what the fridge starts with, then lives on Hungr
 }
 
@@ -443,6 +449,8 @@ export const PROFILES = {
   // resource, then even if somebody's like, 'Hey change your ways,' you're going to have a hard time completing the
   // game": it must not finish sooner than the expert.
   burner: { ...EXPERT, name: 'burner', blurb: 'the expert, spending job security down to an improvement plan for the free time, twice', quirks: { burnJob: true } },
+  desk: { ...AVERAGE, name: 'desk', blurb: "wastes the first day; after HR's call it sits at the work laptop and does nothing else", quirks: { afterHr: 'desk' } },
+  'looks-in': { ...AVERAGE, name: 'looks-in', blurb: "wastes the first day; after HR's call it looks in at work once a minute, for ten to twenty seconds", quirks: { afterHr: 'looksIn' } },
 
   // ---------- prompting like real programming (user, 2026-11-30): each is the expert with one habit changed ----------
   slammer: { ...EXPERT, name: 'slammer', blurb: 'the expert, re-prompting every working agent as fast as it can', quirks: { slam: true } },
@@ -487,6 +495,9 @@ const TIER0_DAY_SEC = (BASE_BEDTIME_MIN - DAY_START_MIN) / SIM_MIN_PER_SEC // th
 const ERRAND_SLACK_SEC = 15 // an errand is taken on only with this much of the day to spare after it
 const ERRAND_DETOUR_SEC = 6 // out of the apartment anyway, an errand this many seconds out of the way is done on the way
 
+/** One of the owner's players (Quirks.afterHr): this long at home, then this long at work, as much as there is to do. */
+const LOOK_IN = { everySec: 60, leastSec: 10, mostSec: 20 }
+
 type DemandOption = DemandDef['options'][number]
 /** What wants you on the work laptop's screen. */
 export type WorkItem = 'email' | 'ping' | 'meeting' | 'callout' | 'probe' | 'fallen' | 'restore'
@@ -496,6 +507,7 @@ export class PriorityPolicy implements Brain {
   readonly profile: Profile // a learner's own copy, which it changes overnight (beginner.ts)
   private tunnelUntil = -Infinity
   private callRolled = false
+  private cameToWork = 0
   private usageRanOut = false
   private ranOutYesterday = false
   private ranOutAtCap = Infinity // the day's usage cap when it last ran out: more than that, and it has been seen to
@@ -513,7 +525,7 @@ export class PriorityPolicy implements Brain {
   private readonly busyToday = { at: 0, working: 0, held: 0 }
 
   constructor(profile: Profile) {
-    this.profile = profile.quirks?.burnJob ? { ...profile } : profile // its own, to turn off the work laptop in
+    this.profile = profile.quirks?.burnJob || profile.quirks?.afterHr ? { ...profile } : profile // its own, to turn off a laptop in
   }
 
   onDayStart(p: Player): void {
@@ -538,6 +550,11 @@ export class PriorityPolicy implements Brain {
     if (!at || prof.idle) return null
     const s = p.s
     this.tallyBusy(p)
+    if (prof.quirks?.afterHr) {
+      const told = s.job.boss.pips > (hrWaits(s) ? 1 : 0)
+      prof.views = { work: told, home: !told || prof.quirks.afterHr === 'looksIn' }
+    }
+    if (at !== 'work') this.cameToWork = p.now
     if (prof.quirks?.burnJob) prof.views = { work: s.job.plan ? !hrWaits(s) : !plansLeft(s), home: true }
     if (prof.life.sleepAt !== null && s.clock.minute >= prof.life.sleepAt) return p.sleep()
     const knock = this.knockTask(p)
@@ -583,6 +600,9 @@ export class PriorityPolicy implements Brain {
     const inc = s.incident
 
     const q = prof.quirks ?? {}
+    const stayed = p.now - this.cameToWork
+    const looksIn = q.afterHr === 'looksIn' && isWorkHours(s)
+    if (looksIn && stayed >= LOOK_IN.mostSec && !inc.containing && !w.meetings.some((m) => m.callout)) return p.look('home')
     for (const m of w.meetings) {
       if (m.callout && this.sees(p, 'callout', calloutKey(m.id))) return p.task1('callout', { type: 'work/answerCallout', meetingId: m.id }, () => m.callout !== null)
     }
@@ -618,6 +638,7 @@ export class PriorityPolicy implements Brain {
       }
     }
     if (inc.containing) return null
+    if (looksIn) return stayed >= LOOK_IN.leastSec ? p.look('home') : null
 
     // Nothing on this screen. Eat, stock the fridge, run a short errand owed, or turn back to the agents.
     if (s.economy.hunger < prof.life.eatBelow) {
@@ -660,7 +681,9 @@ export class PriorityPolicy implements Brain {
     // The work laptop calls.
     const glow = p.workGlowSeen()
     const alerts = p.workAlertsSeen()
-    if (prof.views.work) {
+    const looksIn = prof.quirks?.afterHr === 'looksIn' && isWorkHours(s) // by the clock and the calendar, whatever the light says
+    if (looksIn && (p.now - p.lastOn.work >= LOOK_IN.everySec || this.meetingSoon(s))) return this.leaveHome(p)
+    if (prof.views.work && !looksIn) {
       const urgent = glow >= prof.attention.workGlowNow || (alerts & URGENT_WORK) !== 0 || this.meetingSoon(s)
       const presenceDue = isWorkHours(s) && !s.mods.autoPresence && p.now - p.lastOn.work >= prof.attention.presenceSec
       if ((urgent || presenceDue) && this.answersCall(p)) return this.leaveHome(p)
@@ -672,7 +695,7 @@ export class PriorityPolicy implements Brain {
       if (t) return tab === 'agents' ? t : p.tab('agents')
     }
 
-    if (prof.views.work && (glow >= prof.attention.workGlowSoon || (alerts & SOON_WORK) !== 0) && this.answersCall(p)) return this.leaveHome(p)
+    if (prof.views.work && !looksIn && (glow >= prof.attention.workGlowSoon || (alerts & SOON_WORK) !== 0) && this.answersCall(p)) return this.leaveHome(p)
 
     // Chores, each on its own tab.
     const chore = this.chore(p)
