@@ -75,7 +75,8 @@ const CLICK_KEEPS = 0.12
  * is twice the wait to get up again: a hand off the game that long has left it.
  */
 export const IDLE_SEC = 6
-export const INTRO_SEC = 2
+/** Long enough to read the keys and try them (hud.ts keysOf) before anybody comes. */
+export const INTRO_SEC = 5
 /** Between waves: the scoreboard, a breath and a reload. */
 export const BREAK_SEC = 4
 export const MULTIKILL_SEC = 3

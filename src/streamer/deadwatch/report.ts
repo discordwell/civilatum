@@ -44,11 +44,13 @@ export const AIMED_HITS = 0.4
 export const SPRAY_SHOTS = 6
 export const SPRAY_AIMED = 0.3
 /**
- * Or this many shots with under SPRAY_HITS of them hits, however near they passed: a crowd is no aim (360 days of
- * honest hands: never under 20%; a sprayer: 13% or less, nine times in ten).
+ * Or this many shots with under SPRAY_HITS of them hits and under MISS_AIMED of them near anyone: a crowd is no aim. An
+ * honest hand that misses a crowd ten times running still shot at somebody each time (no window of his had under 90% of
+ * its shots near anyone, no sprayer's over 73%: notes/build-fps-w3s, evidence.ts, 960 honest days).
  */
 export const SPRAY_MANY = 10
 export const SPRAY_HITS = 0.18
+export const MISS_AIMED = 0.8
 /**
  * Or this many shots while the view turns this many times round, all one way. A player on the arrow keys turns as much
  * looking for someone, but that takes most of the window, and leaves him eight shots at the most (keysonly.mjs).
@@ -251,11 +253,12 @@ export function statusOf(w: DeadwatchWindow, focused: boolean, idleSec: number, 
   if (!focused) return { kind: 'idle', why: 'unfocused' }
   if (idleSec >= IDLE_SEC - 1e-9) return { kind: 'idle', why: 'no-input' }
   // A window cut short by a return has turned less: a hand shooting one who walks straight at it is not frozen.
-  const onTarget = w.shots >= SPRAY_SHOTS && w.hits >= AIMED_HITS * w.shots
+  // Nor is one who let three walk into the crosshair and shot each: a parked aim never has every shot land.
+  const onTarget = (w.shots >= SPRAY_SHOTS && w.hits >= AIMED_HITS * w.shots) || (w.shots >= 2 && w.hits === w.shots)
   const parked = w.aimTravel < FROZEN_TRAVEL * Math.min(1, w.sec / WINDOW_SEC) && w.inputSec < PARKED_SEC
   if (w.enemyUpSec >= JUDGE_UP_SEC && parked && !onTarget) return { kind: 'autopilot', why: 'frozen-aim' }
   const wild = w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
-  const missing = w.shots >= SPRAY_MANY && w.hits < SPRAY_HITS * w.shots
+  const missing = w.shots >= SPRAY_MANY && w.hits < SPRAY_HITS * w.shots && w.aimedShots < MISS_AIMED * w.shots
   const spinning = w.shots >= SPIN_SHOTS && w.spin >= SPIN_TURNS
   if (!onTarget && w.kills <= 2 && (wild || missing || spinning)) return { kind: 'autopilot', why: 'spraying' }
   if (owedSec >= SHOT_OWED_SEC) return { kind: 'autopilot', why: 'not-shooting' }

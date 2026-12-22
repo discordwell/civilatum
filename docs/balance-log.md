@@ -85,7 +85,9 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   `src/streamer/deadwatch/`: the dead in `bodies.ts` (`GHOULS`), the guns, the player and the waves in `engine.ts`, and
   what reads as idle or autopilot in `report.ts`. Full marks stay at 22.5 kills a minute (`FULL_MARKS_KPM`). The
   scripted hands' perf (`DEADWATCH_PERF`), old -> new: careless 0.15 -> 0.14, ordinary 0.26 -> 0.29, good 0.32 ->
-  0.32, practised 0.49 -> 0.5, sharp 0.76 -> 0.78, pro 0.84 -> 0.83. The aimbots are gone.
+  0.32, practised 0.49 -> 0.49, sharp 0.76 -> 0.77, pro 0.84 -> 0.82. The aimbots are gone. The count-in before the
+  first round is 5 s, time to read the keys and try them (`INTRO_SEC`): a careless hand is down for the first time
+  about 22 s in, an ordinary one not in the first two minutes.
 - **Why**: the owner: "It should behave more like an actual first-person shooter."
 - **Expect**: chat holds as it did for each hand (300 s of it on stream, mean interest within 1.4 points of the old
   shooter for all six), the climb from the floor takes as many days (careless 7.5 -> 8.0, ordinary 5.0 -> 4.9, good 4.5
