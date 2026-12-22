@@ -74,12 +74,12 @@ function expire(s: GameState, p: Ping): void {
   if (chance(s, s.mods.autoReplyChance)) {
     p.state = 'done'
     settleAuto(s, WORK.gradeWeight.ping)
-    emit(s, { type: 'pingHandled', pingId: p.id, good: true })
+    emit(s, { type: 'pingHandled', pingId: p.id, good: true, auto: true })
     toast(s, `Auto-reply answered ${p.fromName}`, 'good', 'work')
     return
   }
   p.state = 'missed'
-  settleMissed(s, P.missed, REASON.pingMissed, WORK.gradeWeight.ping)
+  settleMissed(s, P.missed, REASON.pingMissed, 'chat', WORK.gradeWeight.ping)
   emit(s, { type: 'pingMissed', pingId: p.id })
   toast(s, `You left ${p.fromName} on read`, 'bad', 'work')
 }
@@ -105,13 +105,13 @@ export function replyToPing(s: GameState, pingId: string, reply: number): void {
   const share = shareLeft(p.timeLeft, p.timeTotal)
   p.state = choice.good ? 'done' : 'wrong'
   p.timeLeft = P.lingerSec
-  if (choice.good) settleRight(s, P.good, share, REASON.pingGood, WORK.gradeWeight.ping)
+  if (choice.good) settleRight(s, P.good, share, REASON.pingGood, 'chat', WORK.gradeWeight.ping)
   else {
-    settleWrong(s, P.bad, REASON.pingBad, WORK.gradeWeight.ping)
+    settleWrong(s, P.bad, REASON.pingBad, 'mistakes', WORK.gradeWeight.ping)
     if (choice.leak) adjustHeat(s, P.leakHeat, REASON.pingLeak)
     toast(s, `${p.fromName} did not love "${choice.text}"`, 'bad', 'work')
   }
-  emit(s, { type: 'pingHandled', pingId: p.id, good: choice.good })
+  emit(s, { type: 'pingHandled', pingId: p.id, good: choice.good, auto: false })
 }
 
 /** The content id of the Chief of Staff, the front office in person. */

@@ -3,8 +3,7 @@
 // never shows a laptop's detail. Out of your apartment you see neither laptop (world.md): their dots go dark.
 // (user, 2026-12-06) "We want to grow the UI as the player encounters components": public heat has no cell until the
 // internet has noticed you (heat stage 1), and until then the Civilatum cell takes its room.
-import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useRef } from 'react'
 import { FINAL_TIER } from '../../content/tiers'
 import { HUNGR, isHangry } from '../../sim/systems/economy'
 import { fmtClock, fmtMoney } from '../../sim/util'
@@ -18,52 +17,15 @@ import { useGame } from '../store'
 import { Cutaway } from '../world/Cutaway'
 import { openPhone } from '../world/phone'
 import { BossTextBanner } from './BossText'
+import { JoltCell } from './JoltCell'
 import { lookAt, setPaused } from './keys'
-import { clockParts, dayBar, heatWords, hungerWord, parDays, securityWord, sideGlow, TIER_WEIGHTS, tierView } from './model'
+import { clockParts, dayBar, heatWords, hungerWord, parDays, sideGlow, TIER_WEIGHTS, tierView } from './model'
 import type { GlowTone } from './model'
 import { toggleMute } from './mute'
+import { SecurityCell } from './SecurityCell'
 import './Hud.css'
 
 const PAR = parDays()
-
-/** Counts changes of at least `min` (smaller ones add up), so a cell can react once per real move. */
-function useJolt(value: number, min: number): { n: number; up: boolean } {
-  const base = useRef(value)
-  const [jolt, setJolt] = useState({ n: 0, up: true })
-  useEffect(() => {
-    const d = value - base.current
-    if (Math.abs(d) < min) return
-    base.current = value
-    setJolt((j) => ({ n: j.n + 1, up: d > 0 }))
-  }, [value, min])
-  return jolt
-}
-
-const SHAKE: Keyframe[] = [
-  { transform: 'none' },
-  { transform: 'translateX(-4px)' },
-  { transform: 'translateX(4px)' },
-  { transform: 'translateX(-2px)' },
-  { transform: 'translateX(1px)' },
-  { transform: 'none' },
-]
-
-/** A HUD cell that flashes when its number moves by `min`, and shakes when it moves the wrong way. */
-function JoltCell({ value, min, upIs, hype, className, children }: { value: number; min: number; upIs: 'good' | 'bad'; hype?: boolean; className?: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const jolt = useJolt(value, min)
-  const good = jolt.up === (upIs === 'good')
-  useEffect(() => {
-    if (jolt.n === 0 || good || !ref.current?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    ref.current.animate(SHAKE, { duration: 380, easing: 'linear' })
-  }, [jolt.n, good])
-  return (
-    <div ref={ref} className={cx('hud-cell', className)}>
-      {children}
-      {jolt.n > 0 && <i key={jolt.n} className={cx('hud-jolt', hype ? 'hud-jolt-hype' : good ? 'hud-jolt-good' : 'hud-jolt-bad')} aria-hidden="true" />}
-    </div>
-  )
-}
 
 const LOOKS: { view: View; label: string; key: string }[] = [
   { view: 'work', label: 'Work', key: 'ArrowLeft' },
@@ -80,7 +42,6 @@ export function Hud() {
   const evening = s.clock.minute >= WORK_END_MIN
   const net = s.economy.ledger.reduce((sum, l) => sum + l.amount, 0)
   const moneyText = fmtMoney(s.economy.money)
-  const sec = securityWord(s.job.security)
   const heat = heatWords(s.job.heatStage)
   const tier = tierView(s)
   const glow = { work: sideGlow(s, 'work'), home: sideGlow(s, 'home') }
@@ -136,19 +97,7 @@ export function Hud() {
 
         <HungerCell s={s} />
 
-        <JoltCell value={s.job.security} min={1.5} upIs="good" className={cx('hud-meter-cell hud-security', `hud-sec-${sec.tone}`)}>
-          <span className="hud-label">
-            <span>Job security</span>
-            <b className={cx('hud-word', `hud-word-${sec.tone}`)}>{sec.word}</b>
-          </span>
-          <Meter value={s.job.security / 100} tone={s.job.security >= 40 ? 'good' : s.job.security >= 20 ? 'warn' : 'alarm'} label="Job security" />
-          <span className="hud-sub">
-            <span className="hud-sub-num">
-              <NumberPop value={Math.round(s.job.security)} minDelta={1} at="below" />
-            </span>
-            {s.work.presence === 'away' ? <span className="hud-neg">You show as Away</span> : <span>Last review {s.job.lastGrade}</span>}
-          </span>
-        </JoltCell>
+        <SecurityCell s={s} />
 
         {s.job.heatKnown && (
           <JoltCell value={s.job.heat} min={2} upIs="bad" className={cx('hud-meter-cell hud-heat', heatArrives && 'hud-arrive')}>

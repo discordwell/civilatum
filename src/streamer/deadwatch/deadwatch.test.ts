@@ -21,6 +21,13 @@ describe("what Deadwatch's report calls the play", () => {
     }
   })
 
+  // Regression (verify-fps-w3s-r1): seven shots 0.5 to 0.8 m wide of the one at arm's length read as spraying.
+  it('is play in a hand backed into a corner, side-stepping and missing', () => {
+    const cornered = reports('good', 5831, 325).filter((r) => r.at > 305)
+    expect(cornered.some((r) => r.window.shots >= 6 && r.window.hits === 0)).toBe(true)
+    expect(cornered.filter((r) => r.status.kind !== 'active')).toEqual([])
+  })
+
   // From 20 s in, with the wave on and the player up: the walk of the first ones in and the seconds on the floor are no
   // evidence either way.
   it.each(BOT_KINDS)('is hardly ever play when it is %s', (kind) => {

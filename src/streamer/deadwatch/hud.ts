@@ -235,6 +235,22 @@ export function hudBoxes(w: number, h: number): { round: Box; health: Box; gun: 
   }
 }
 
+/**
+ * The boxes of labels, oldest first, each moved up off the newer ones it would lie over: what was just earned stays
+ * where it was earned.
+ */
+export function apart(boxes: readonly Box[]): Box[] {
+  const out: Box[] = []
+  for (const box of [...boxes].reverse()) {
+    let { y } = box
+    // Lowest first: a box moved up off one can only meet those above it.
+    for (const o of [...out].sort((a, b) => b.y - a.y))
+      if (box.x < o.x + o.w && o.x < box.x + box.w && y < o.y + o.h && o.y < y + box.h) y = o.y - box.h - 1
+    out.push({ ...box, y })
+  }
+  return out.reverse()
+}
+
 /** Where a point of the place is in the picture, in pixels, or null when it is behind the eye. */
 export function toPicture(
   eye: { x: number; y: number; z: number; yaw: number; pitch: number; fovY: number },

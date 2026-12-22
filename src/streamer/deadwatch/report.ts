@@ -44,6 +44,14 @@ export const AIMED_HITS = 0.4
 export const SPRAY_SHOTS = 6
 export const SPRAY_AIMED = 0.3
 /**
+ * But not on fewer than SPRAY_MANY shots from a view that went to and fro this many widths: a hand after someone, and
+ * missing. Regression (verify-fps-w3s-r1): backed into a corner and side-stepping, an honest hand put seven shots 0.5 to
+ * 0.8 m wide of one at arm's length, near nobody by aimedWithin, and read as autopilot. In every such window of 3,000
+ * honest matches the view had gone to and fro 2.8 widths or more; a spinner's and a side-stepper's never does
+ * (notes/fix-fps-w3s-r1.md).
+ */
+export const FOLLOWING = 1.5
+/**
  * Or this many shots with under SPRAY_HITS of them hits and under MISS_AIMED of them near anyone: a crowd is no aim. An
  * honest hand that misses a crowd ten times running still shot at somebody each time (no window of his had under 90% of
  * its shots near anyone, no sprayer's over 73%: notes/build-fps-w3s, evidence.ts, 960 honest days).
@@ -257,7 +265,8 @@ export function statusOf(w: DeadwatchWindow, focused: boolean, idleSec: number, 
   const onTarget = (w.shots >= SPRAY_SHOTS && w.hits >= AIMED_HITS * w.shots) || (w.shots >= 2 && w.hits === w.shots)
   const parked = w.aimTravel < FROZEN_TRAVEL * Math.min(1, w.sec / WINDOW_SEC) && w.inputSec < PARKED_SEC
   if (w.enemyUpSec >= JUDGE_UP_SEC && parked && !onTarget) return { kind: 'autopilot', why: 'frozen-aim' }
-  const wild = w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots
+  const following = w.shots < SPRAY_MANY && w.aimTravel - (w.spin * 2 * Math.PI) / VIEW_RAD >= FOLLOWING
+  const wild = w.shots >= SPRAY_SHOTS && w.aimedShots < SPRAY_AIMED * w.shots && !following
   const missing = w.shots >= SPRAY_MANY && w.hits < SPRAY_HITS * w.shots && w.aimedShots < MISS_AIMED * w.shots
   const spinning = w.shots >= SPIN_SHOTS && w.spin >= SPIN_TURNS
   if (!onTarget && w.kills <= 2 && (wild || missing || spinning)) return { kind: 'autopilot', why: 'spraying' }

@@ -1,0 +1,29 @@
+.sc-trophy { flex: none; fill: var(--game-lamp); }
+
+/* the ending's card, in the bottom right corner under the paperwork */
+.sc-ending > .sc-ach {
+  position: absolute;
+  right: 44px;
+  bottom: 40px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 430px;
+  padding: 14px 22px 15px 16px;
+  border-radius: var(--r-game-panel);
+  background: var(--game-night);
+  box-shadow: inset 0 0 0 1px var(--game-line), 0 16px 40px rgba(0, 0, 0, 0.55);
+  animation: sc-ach-in 0.55s 1.7s var(--ease-out) both; /* once the stamp has landed */
+}
+.sc-ach .sc-trophy { width: 46px; height: 46px; filter: drop-shadow(0 0 12px rgba(255, 181, 71, 0.5)); }
+.sc-ach span { display: flex; flex-direction: column; gap: 3px; }
+.sc-ach small { font-size: 12px; font-weight: 700; color: var(--game-dim); }
+.sc-ach b { font-size: 21px; font-weight: 870; font-style: italic; font-stretch: 110%; line-height: 1.05; color: var(--game-lamp); }
+.sc-ach em { font-size: 13px; font-weight: 600; font-style: normal; line-height: 1.3; color: var(--game-ink); }
+@keyframes sc-ach-in { from { opacity: 0; transform: translateY(110%); } }
+@media (prefers-reduced-motion: reduce) { .sc-ending > .sc-ach { animation: none; } }
+
+/* the title's, at the end of the line under the keys */
+.sc-trophies { grid-column: 2 / 4; grid-row: 9; justify-self: end; align-self: start; display: flex; gap: 16px; margin: -4px 0 0; padding: 0; list-style: none; }
+.sc-trophies li { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 750; font-style: italic; color: var(--game-dim); }
+.sc-trophies .sc-trophy { width: 17px; height: 17px; }

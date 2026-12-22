@@ -74,6 +74,8 @@ export interface DeadwatchViewProps {
   /** How fast the mouse turns the view (controls.ts MOUSE_SPEED), kept by the parent. */
   mouseSpeed?: number
   onMouseSpeed?: (speed: number) => void
+  /** Shift is held to run: until it is let go it is no part of a chord of the desk's. */
+  onRun?: () => void
   /** Hands over each new match, for a part page or a script to read. */
   onMatch?: (s: DeadwatchState) => void
   /** Each drawn frame's main-thread time in ms, stepping and drawing. */
@@ -346,6 +348,7 @@ export function DeadwatchView(props: DeadwatchViewProps) {
         } else {
           const speed = controls.current.speed
           if (!controls.current.keyDown(e.code, e.repeat)) return
+          if (controls.current.running) propsRef.current.onRun?.()
           if (controls.current.speed !== speed) propsRef.current.onMouseSpeed?.(controls.current.speed)
         }
         // The shooter's own keys stop here; everything else (the face keys, Option and a digit) goes on to the desk.

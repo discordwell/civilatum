@@ -398,7 +398,7 @@ brings more, faster. A click takes the mouse, and Esc gives it back:
 | R | Reload. |
 | Q | Swap guns, once you carry the shotgun a big one drops. |
 | [ and ] | The mouse's speed, remembered in this browser. |
-| T, `=`, `-`, Alt+digit, Tab | The desk's own, as everywhere. |
+| T, `=`, `-`, Tab, Alt and a key | The desk's own, as everywhere, running too: a Shift held to run is no part of Shift+Tab or Alt+Shift+1 until you let it go. Only Alt+Shift+M still mutes. |
 
 A shot to the head drops a walker, and three to the body do. They swing before they hurt, and a step back in time costs
 nothing. Out of health you are down for three seconds, then up again with the near ones thrown back; only the shotgun is

@@ -1,0 +1,60 @@
+/* Job security in the top bar (SecurityCell.tsx): the cell's own look is Hud.css's, as every cell's. */
+.hud-security .k-meter.k-game .k-meter-mark { top: -4px; bottom: 0; } /* short, so it stays clear of the line under it */
+.sec-looks { font-weight: 750; font-stretch: 92%; color: var(--game-lamp); }
+
+/* ---------- HR's goals: lit counts; an outline is how it goes so far ---------- */
+.sec-goals { display: flex; gap: 3px; margin: -3px 0 -2px; }
+.sec-goal { display: grid; place-items: center; width: 16px; height: 15px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255, 242, 220, 0.24); color: rgba(255, 242, 220, 0.42); }
+.sec-goal.sec-so-far { box-shadow: inset 0 0 0 1px rgba(67, 209, 143, 0.75); color: var(--meter-security); }
+.sec-goal.sec-off { box-shadow: inset 0 0 0 1px rgba(255, 90, 54, 0.75); color: #ff8466; }
+.sec-goal svg { width: 11px; height: 11px; fill: currentColor; }
+.sec-goal.sec-lit { background: var(--meter-security); box-shadow: 0 0 8px rgba(67, 209, 143, 0.55); color: var(--game-night); animation: sec-lit 0.5s var(--ease-snap); }
+.sec-goal.sec-going { animation: sec-going 0.7s ease-in-out infinite; }
+@keyframes sec-lit { 0% { transform: scale(1.8); } }
+@keyframes sec-going { 50% { background: rgba(67, 209, 143, 0.2); box-shadow: inset 0 0 0 1px var(--meter-security); color: var(--meter-security); } }
+
+/* ---------- being Away: a running total ---------- */
+.sec-away { font-weight: 700; color: var(--game-neg); }
+.sec-away b { display: inline-block; font-size: 12px; font-weight: 880; font-style: italic; font-stretch: 108%; line-height: 1; font-variant-numeric: tabular-nums; }
+.sec-away-back { animation: sec-back 2.6s linear forwards; }
+.sec-away-back b { transform-origin: 0 60%; animation: sec-back-num 0.5s var(--ease-snap); }
+@keyframes sec-back { 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sec-back-num { 0% { transform: scale(1.6); } }
+
+/* ---------- changes: they drop out of the bar's lower edge, the newest on top ---------- */
+/* The bar ends at 60 px and the first thing either laptop has for you starts at 100: two rows of 19 fit between. */
+.sec-changes { position: absolute; top: 100%; left: 4px; pointer-events: none; font-family: var(--font-game); }
+.sec-change {
+  position: absolute;
+  top: calc(var(--row) * 19px);
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  height: 17px;
+  padding: 0 7px;
+  border-radius: 3px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 17px;
+  white-space: nowrap;
+  color: #fff;
+  transform-origin: 0 0;
+  transition: top 0.18s var(--ease-out);
+  animation: sec-change var(--show) var(--ease-out) both;
+}
+.sec-change b { font-size: 14px; font-weight: 880; font-style: italic; font-stretch: 110%; font-variant-numeric: tabular-nums; }
+/* the pops' own colours at work (work/WorkScreen.css .wpop), so both say it is the same thing */
+.sec-good { background: #1e6b2a; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), 0 4px 12px rgba(0, 0, 0, 0.45); }
+.sec-bad { background: var(--work-red); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), 0 4px 12px rgba(0, 0, 0, 0.45); }
+.sec-big b { font-size: 16px; }
+@keyframes sec-change {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.8); }
+  6% { opacity: 1; transform: translateY(1px) scale(1.12); }
+  12% { transform: none; }
+  88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sec-change, .sec-goal, .sec-away-back, .sec-away-back b { animation: none !important; transition: none; }
+}

@@ -9,6 +9,7 @@ import type { DeadwatchSession } from '../../../deadwatch/DeadwatchView'
 import type { DeadwatchState } from '../../../deadwatch/engine'
 import type { GameState } from '../../../sim/types'
 import { gameOut } from '../../audio/engine'
+import { runShift } from '../../keys'
 import { act, useGame } from '../../store'
 import { isDevSession } from '../../url'
 import { camCover } from '../camCover'
@@ -71,6 +72,7 @@ export default function DeadwatchBody({ pane, focused }: BodyProps) {
         setSpeed(v)
         saveSpeed(v)
       }}
+      onRun={runShift}
       onReport={(report) => act({ type: 'deadwatch/report', report })}
     />
   )

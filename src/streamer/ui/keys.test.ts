@@ -7,7 +7,7 @@ import { TOTAL_POINTS, buildTo } from '../sim/systems/build'
 import { KINDS, addPane, kindOf } from '../sim/systems/desk'
 import type { PaneId, PaneKind } from '../sim/systems/desk/types'
 import type { GameState } from '../sim/types'
-import { publishKey, shellKey } from './keys'
+import { chordShift, publishKey, runShift, shellKey } from './keys'
 import type { KeyPress } from './keys'
 import { sayKey } from './say'
 import { loadState } from './store'
@@ -83,4 +83,41 @@ it.each(WINDOWS)('no key means one thing to $name and another to the desk', ({ n
   expect(window.length).toBeGreaterThan(1)
   expect(desk).toContain('Tab')
   expect(window.filter((c) => desk.includes(c) && c !== shared)).toEqual([])
+})
+
+// Shift runs in Deadwatch (deadwatch/controls.ts) and is part of the desk's chords (Shift+Tab, Alt+Shift+1). Regression
+// (verify-fps-w3s-r1): running, T, = and - did nothing, and Alt+1 loaded layout 1, which took Deadwatch off the stream.
+it('every key of the desk does while Deadwatch runs on Shift what it does without, and a chord made standing is a chord', () => {
+  const s = createGame(3)
+  dispatch(s, { type: 'clock/goLive' })
+  dispatch(s, { type: 'desk/focus', pane: 'deadwatch' })
+  const hands = new Controls()
+  /** A press as the page takes it: the router hears it first, then Deadwatch's view, then the router if it is the desk's. */
+  const press = (code: string, alt = false, shiftKey = false): ReturnType<typeof shellKey> => {
+    const e = { code, shiftKey }
+    chordShift(e)
+    if (!alt && hands.keyDown(code, false)) {
+      if (hands.running) runShift()
+      return null
+    }
+    return shellKey({ code, key: code, alt, shift: chordShift(e) }, s)
+  }
+  const chords: [string, boolean][] = [
+    ...['Tab', 'KeyT', 'Equal', 'Minus'].map((c): [string, boolean] => [c, false]),
+    ...[...'0123456789'].map((d): [string, boolean] => [`Digit${d}`, true]),
+    ...['KeyS', 'KeyM', 'Enter', 'Backspace', 'ArrowLeft'].map((c): [string, boolean] => [c, true]),
+  ]
+  const standing = chords.map(([code, alt]) => press(code, alt))
+  const layout = press('Digit1', true, true)
+  expect(layout).not.toEqual(press('Digit1', true))
+
+  press('ShiftLeft', false, true)
+  press('KeyW', false, true)
+  expect(chords.map(([code, alt]) => press(code, alt, true))).toEqual(standing)
+  // The keys went to chat with Alt+1 and Shift is still down: Alt+3 brings Deadwatch back, and loads no layout.
+  hands.letGo()
+  expect(press('Digit3', true, true)).toEqual(standing[chords.findIndex(([c]) => c === 'Digit3')])
+  // Let go and pressed again, it is a chord's once more.
+  press('ShiftLeft', false, true)
+  expect(press('Digit1', true, true)).toEqual(layout)
 })

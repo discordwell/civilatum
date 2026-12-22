@@ -10,7 +10,7 @@ import { isWorkHours } from '../sim/util'
 import { REALISM_RULES, canClose, currentCard, inWorkflow, sameTargetShare } from '../sim/systems/agents'
 import { COMPUTE, agentSlots, planPrice, selfAccountLimit, usageCap, usageLeft, usagePerSec } from '../sim/systems/compute'
 import { ECONOMY, fridgeRoom, isHangry } from '../sim/systems/economy'
-import { JOB_TUNING } from '../sim/systems/job'
+import { JOB_TUNING, hrWaits, plansLeft } from '../sim/systems/job'
 import { researchLeft, upgradeDef, upgradeStatus } from '../sim/systems/upgrades'
 import { NEIGHBOR_TUNING, canKnock, caller, errandSpotOf, friendshipOf, friendshipToAsk, offeredPitches, openErrand, recruitedCount, visiting, yourDoorFrom } from '../sim/systems/neighbors'
 import type { Caller } from '../sim/systems/neighbors'
@@ -20,7 +20,7 @@ import { NEIGHBORS, PEOPLE, REGULARS } from '../content/neighbors'
 import { deliveryWaits } from '../sim/player'
 import { ROOM_DOOR, SEAT_SPOT, YOUR_DOOR, inApartment, neighborSpot, placeOf, shopFor, spot, tripSec, whereOf } from '../sim/world'
 import type { Spot } from '../sim/world'
-import { ALERT, glowLevel, type Brain, type Human, type Player, type Step, type Task } from './player'
+import { ALERT, HR_KEY, calloutKey, glowLevel, type Brain, type Human, type Player, type Step, type Task } from './player'
 
 // ---------- build orders: research in the order a player wants it ----------
 
@@ -158,6 +158,11 @@ export interface Profile extends Human {
   autonomy: 'early' | 'mitigated' | 'hybrid' | false
   /** Degenerate habits the exploit probes play. Ordinary players have none. */
   quirks?: Quirks
+  /** Somebody on a first run (beginner.ts), making a beginner's mistakes. `learns`: the chance that one showing of what
+   * it did wrong sinks in, 0 for a player who never learns. */
+  beginner?: { learns: number }
+  /** The profile whose dice this one rolls (its own by default), so that two play the same game until they differ. */
+  dice?: string
 }
 
 export interface DropIns {
@@ -179,6 +184,13 @@ export interface Quirks {
   killBlocked?: boolean // closes an agent that asks permission and opens a fresh one instead of answering
   killCards?: boolean // closes an agent that raises a decision card and opens a fresh one instead of deciding
   slam?: boolean // re-prompts every working agent as fast as it can (user, 2026-11-30: "slamming more prompts")
+  burnJob?: boolean // off the work laptop until a plan is on, does the plan, and again while HR has a plan left
+  /**
+   * Never at the work laptop until HR's first call is over, and from then on one of the owner's two examples (user,
+   * 2026-12-22): at it all day ("just sitting on your work computer and not vibe coding, you get kind of bored"), or at
+   * home and "flicking back to their work computer every minute or so and ... responding to emails" (LOOK_IN).
+   */
+  afterHr?: 'desk' | 'looksIn'
   deliveryOnly?: boolean // never goes out for food: eats what the fridge starts with, then lives on Hungr
 }
 
@@ -249,6 +261,54 @@ const NOVICE: Profile = {
   autonomy: false,
 }
 
+// Somebody on a first run who is not good at video games and is trying (user, 2026-12-21: "somebody who's a noob being
+// able to try, make mistakes, and still recover"). These are its hands and habits on day 1; beginner.ts has the mistakes
+// it makes and what it learns from them. A measuring instrument: the game never reads it.
+const BEGINNER: Profile = {
+  name: 'beginner',
+  blurb: 'a first run: slow, misses things, loses an afternoon once, and learns from what the game shows',
+  limits: {
+    reactionSec: 1.2, // looks for where the thing is before moving; the novice takes 1
+    keysPerSec: 5.5, // mashes with a few fingers; the novice 7, the average player 9
+    actionGapSec: 0.6, // finds the button, then clicks it
+    read: {
+      email: 6.5, // 25 words (the median email, subject and sender with it) at an adult's 238 words a minute
+      ping: 6, // 28 words with the three replies at the same pace is 7 s; the last reply is skimmed
+      card: 22, // 115 words before you can choose is 29 s; the options are skimmed
+      permission: 4, // a shell command it has never seen
+      pitch: 5,
+      issue: 4,
+      pane: 2.5, // a raw terminal
+    },
+  },
+  // email: an ask looks like an FYI one time in three. phish and cards: what they are is news to it until it has met one
+  // (beginner.ts); these are the odds after that. steer 0: it does not know an agent can be corrected mid-run.
+  skills: {
+    email: 0.65, phish: 0.3, ping: 0.65, cards: [0.6, 0.5, 0.4],
+    permission: 0.5, pitch: 0.45, issue: 0.5, steer: 0,
+  },
+  views: { work: true, home: true },
+  idle: false,
+  prompt: {
+    quality: 0.45, pretype: false, watch: 1, workflows: false, maxAgents: 1, worthShare: 0.3, refactorAt: Infinity,
+  },
+  // Goes back to work when it blazes, or 45 s after leaving it, when it remembers; three calls in ten it does not hear.
+  attention: {
+    workGlowNow: 3, workGlowSoon: 3, homeGlowGo: 2, homeCheckSec: 20, presenceSec: 45,
+    tunnel: { chance: 0.3, sec: 25 }, neglectGuard: false,
+  },
+  cardPuntChance: 0.4,
+  spend: {
+    order: BUILD_ORDERS.cheapest, reserveDays: 0.5, maxResearch: 2, plans: false, cloud: 'never', overage: false,
+    recruits: 0,
+  },
+  life: { eatBelow: 20, stockTo: 2, sleepAt: null, sleepWhenSpent: false },
+  feed: { clearIssuesAt: 8, closeCallouts: true, calloutHeatMax: 40, screenshotHeatMax: 100 },
+  dropIns: { help: 0.3, whenQuiet: false, sureSec: Infinity, dayErrandSec: 0 },
+  autonomy: false,
+  beginner: { learns: 0.4 }, // a mistake shown once a day is made two or three times, one shown three times a day once
+}
+
 const HELPER_DROP_INS: DropIns = { ...EXPERT.dropIns, help: 1, whenQuiet: false, sureSec: Infinity }
 
 // The degenerate probes play as the expert except for the one thing each probes.
@@ -256,6 +316,16 @@ export const PROFILES = {
   expert: EXPERT,
   average: AVERAGE,
   novice: NOVICE,
+  beginner: BEGINNER,
+  // The same hands and, dice included, the same first day up to the first thing the beginner learns from a call; it plays
+  // that day again every day.
+  'beginner-stuck': {
+    ...BEGINNER,
+    name: 'beginner-stuck',
+    blurb: "the beginner's hands and first day, never learning: the same mistakes every day",
+    beginner: { learns: 0 },
+    dice: 'beginner',
+  },
   slacker: {
     ...EXPERT,
     name: 'slacker',
@@ -375,6 +445,13 @@ export const PROFILES = {
     quirks: { deliveryOnly: true },
   },
 
+  // (user, 2026-12-22) "if you burned all the way down to super low ... if you're just burning through it like a
+  // resource, then even if somebody's like, 'Hey change your ways,' you're going to have a hard time completing the
+  // game": it must not finish sooner than the expert.
+  burner: { ...EXPERT, name: 'burner', blurb: 'the expert, spending job security down to an improvement plan for the free time, twice', quirks: { burnJob: true } },
+  desk: { ...AVERAGE, name: 'desk', blurb: "wastes the first day; after HR's call it sits at the work laptop and does nothing else", quirks: { afterHr: 'desk' } },
+  'looks-in': { ...AVERAGE, name: 'looks-in', blurb: "wastes the first day; after HR's call it looks in at work once a minute, for ten to twenty seconds", quirks: { afterHr: 'looksIn' } },
+
   // ---------- prompting like real programming (user, 2026-11-30): each is the expert with one habit changed ----------
   slammer: { ...EXPERT, name: 'slammer', blurb: 'the expert, re-prompting every working agent as fast as it can', quirks: { slam: true } },
   nosteer: { ...EXPERT, name: 'nosteer', blurb: 'the expert, never steering an agent mid-run', skills: { ...EXPERT.skills, steer: 0 } },
@@ -418,13 +495,20 @@ const TIER0_DAY_SEC = (BASE_BEDTIME_MIN - DAY_START_MIN) / SIM_MIN_PER_SEC // th
 const ERRAND_SLACK_SEC = 15 // an errand is taken on only with this much of the day to spare after it
 const ERRAND_DETOUR_SEC = 6 // out of the apartment anyway, an errand this many seconds out of the way is done on the way
 
+/** One of the owner's players (Quirks.afterHr): a look at work every so often, as long as there is something to do there. */
+const LOOK_IN = { everySec: 60, leastSec: 10, mostSec: 20 }
+
 type DemandOption = DemandDef['options'][number]
+/** What wants you on the work laptop's screen. */
+export type WorkItem = 'email' | 'ping' | 'meeting' | 'callout' | 'probe' | 'fallen' | 'restore'
 
 /** One priority list for everyone, tuned per profile. Holds what a person remembers between moments. */
 export class PriorityPolicy implements Brain {
-  readonly profile: Profile
+  readonly profile: Profile // a learner's own copy, which it changes overnight (beginner.ts)
   private tunnelUntil = -Infinity
   private callRolled = false
+  private cameToWork = 0
+  private sinceLook = 0 // when its last look at work began
   private usageRanOut = false
   private ranOutYesterday = false
   private ranOutAtCap = Infinity // the day's usage cap when it last ran out: more than that, and it has been seen to
@@ -442,7 +526,7 @@ export class PriorityPolicy implements Brain {
   private readonly busyToday = { at: 0, working: 0, held: 0 }
 
   constructor(profile: Profile) {
-    this.profile = profile
+    this.profile = profile.quirks?.burnJob || profile.quirks?.afterHr ? { ...profile } : profile // its own, to turn off a laptop in
   }
 
   onDayStart(p: Player): void {
@@ -467,6 +551,13 @@ export class PriorityPolicy implements Brain {
     if (!at || prof.idle) return null
     const s = p.s
     this.tallyBusy(p)
+    if (prof.quirks?.afterHr) {
+      const told = s.job.boss.pips > (hrWaits(s) ? 1 : 0)
+      prof.views = { work: told, home: !told || prof.quirks.afterHr === 'looksIn' }
+    }
+    if (at !== 'work') this.cameToWork = p.now
+    else this.sinceLook = this.cameToWork
+    if (prof.quirks?.burnJob) prof.views = { work: s.job.plan ? !hrWaits(s) : !plansLeft(s), home: true }
     if (prof.life.sleepAt !== null && s.clock.minute >= prof.life.sleepAt) return p.sleep()
     const knock = this.knockTask(p)
     if (knock) return knock
@@ -496,6 +587,11 @@ export class PriorityPolicy implements Brain {
 
   // ---------- the work laptop ----------
 
+  /** Has this player taken in the thing on the work laptop's screen? A beginner takes longer to (beginner.ts). */
+  protected sees(p: Player, _kind: WorkItem, id: string): boolean {
+    return p.notices('work', id)
+  }
+
   private atWork(p: Player): Task | null {
     const s = p.s
     const prof = this.profile
@@ -506,40 +602,45 @@ export class PriorityPolicy implements Brain {
     const inc = s.incident
 
     const q = prof.quirks ?? {}
+    const stayed = p.now - this.cameToWork
+    const looksIn = q.afterHr === 'looksIn' && isWorkHours(s)
+    if (looksIn && stayed >= LOOK_IN.mostSec && !inc.containing && !w.meetings.some((m) => m.callout)) return p.look('home')
     for (const m of w.meetings) {
-      if (m.callout && p.noticesCallout(m.id)) return p.task1('callout', { type: 'work/answerCallout', meetingId: m.id }, () => m.callout !== null)
+      if (m.callout && this.sees(p, 'callout', calloutKey(m.id))) return p.task1('callout', { type: 'work/answerCallout', meetingId: m.id }, () => m.callout !== null)
     }
     for (const m of w.meetings) {
-      if (m.state === 'ringing' && !q.skipMeetings && p.notices('work', m.id)) return p.task1('join', { type: 'work/joinMeeting', meetingId: m.id }, () => m.state === 'ringing')
+      if (m.state === 'ringing' && !q.skipMeetings && this.sees(p, 'meeting', m.id)) return p.task1('join', { type: 'work/joinMeeting', meetingId: m.id }, () => m.state === 'ringing')
     }
     if (!inc.containing) {
       let probed = null
-      for (const n of inc.nodes) if (n.state === 'probed' && p.notices('work', n.id) && (!probed || n.timer < probed.timer)) probed = n
+      for (const n of inc.nodes) if (n.state === 'probed' && this.sees(p, 'probe', n.id) && (!probed || n.timer < probed.timer)) probed = n
       if (probed) return p.contain(probed.id)
     }
+    if (hrWaits(s) && isWorkHours(s) && p.notices('work', HR_KEY)) return p.task1('call in', { type: 'job/joinCall' }, () => hrWaits(s))
 
     // Mail and chat, whichever runs out first. (user, 2026-11-30) Mail read and judged to want Archive waits in
     // `toArchive` for one Archive of the lot, once nothing unread is left or one of them is about to run out.
     const toArchive = w.emails.filter((e) => e.state === 'open' && this.toArchive.has(e.id))
     let email: Email | null = null
-    for (const e of w.emails) if (e.state === 'open' && !q.ignoreEmail && !this.toArchive.has(e.id) && p.notices('work', e.id) && (!email || e.timeLeft < email.timeLeft)) email = e
+    for (const e of w.emails) if (e.state === 'open' && !q.ignoreEmail && !this.toArchive.has(e.id) && this.sees(p, 'email', e.id) && (!email || e.timeLeft < email.timeLeft)) email = e
     let ping = null
-    for (const x of w.pings) if (x.state === 'open' && p.notices('work', x.id) && (!ping || x.timeLeft < ping.timeLeft)) ping = x
+    for (const x of w.pings) if (x.state === 'open' && this.sees(p, 'ping', x.id) && (!ping || x.timeLeft < ping.timeLeft)) ping = x
     const itemLeft = Math.min(email?.timeLeft ?? Infinity, ping?.timeLeft ?? Infinity)
 
     if (!inc.containing && itemLeft > IMMINENT_SEC) {
-      for (const n of inc.nodes) if (n.state === 'compromised' && p.notices('work', n.id)) return p.contain(n.id)
+      for (const n of inc.nodes) if (n.state === 'compromised' && this.sees(p, 'fallen', n.id)) return p.contain(n.id)
     }
     if (ping && ping.timeLeft <= (email?.timeLeft ?? Infinity)) return p.ping(ping)
     if (toArchive.length > 0 && (!email || toArchive.some((e) => e.timeLeft <= IMMINENT_SEC))) return p.archive(toArchive)
     if (email) return p.email(email, (id) => this.toArchive.add(id))
     if (!inc.containing) {
-      for (const n of inc.nodes) if (n.state === 'compromised' && p.notices('work', n.id)) return p.contain(n.id)
+      for (const n of inc.nodes) if (n.state === 'compromised' && this.sees(p, 'fallen', n.id)) return p.contain(n.id)
       for (const n of inc.nodes) {
-        if (n.state === 'isolated' && n.timer <= 0 && p.notices('work', n.id)) return p.task1('restore', { type: 'incident/restore', nodeId: n.id }, () => n.state === 'isolated')
+        if (n.state === 'isolated' && n.timer <= 0 && this.sees(p, 'restore', n.id)) return p.task1('restore', { type: 'incident/restore', nodeId: n.id }, () => n.state === 'isolated')
       }
     }
     if (inc.containing) return null
+    if (looksIn) return stayed >= LOOK_IN.leastSec ? p.look('home') : null
 
     // Nothing on this screen. Eat, stock the fridge, run a short errand owed, or turn back to the agents.
     if (s.economy.hunger < prof.life.eatBelow) {
@@ -582,7 +683,9 @@ export class PriorityPolicy implements Brain {
     // The work laptop calls.
     const glow = p.workGlowSeen()
     const alerts = p.workAlertsSeen()
-    if (prof.views.work) {
+    const looksIn = prof.quirks?.afterHr === 'looksIn' && isWorkHours(s) // by the clock and the calendar, whatever the light says
+    if (looksIn && (p.now - this.sinceLook >= LOOK_IN.everySec || this.meetingSoon(s))) return this.leaveHome(p)
+    if (prof.views.work && !looksIn) {
       const urgent = glow >= prof.attention.workGlowNow || (alerts & URGENT_WORK) !== 0 || this.meetingSoon(s)
       const presenceDue = isWorkHours(s) && !s.mods.autoPresence && p.now - p.lastOn.work >= prof.attention.presenceSec
       if ((urgent || presenceDue) && this.answersCall(p)) return this.leaveHome(p)
@@ -594,7 +697,7 @@ export class PriorityPolicy implements Brain {
       if (t) return tab === 'agents' ? t : p.tab('agents')
     }
 
-    if (prof.views.work && (glow >= prof.attention.workGlowSoon || (alerts & SOON_WORK) !== 0) && this.answersCall(p)) return this.leaveHome(p)
+    if (prof.views.work && !looksIn && (glow >= prof.attention.workGlowSoon || (alerts & SOON_WORK) !== 0) && this.answersCall(p)) return this.leaveHome(p)
 
     // Chores, each on its own tab.
     const chore = this.chore(p)

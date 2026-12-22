@@ -89,7 +89,7 @@ const APPROVAL_REPLIES = new Map([
   ['hacker-proof-usb-stick', 'Denied. We have skull stickers at home.'],
   ['activate-forensics-retainer', 'Approved. Let them do forensics. That is the deal.'],
   ['soc-overtime-and-pizza', 'Approved. Make it two pizzas. Morale is a control.'],
-  ['claude-autoreply-all-cio-email', 'No. Delete the draft to the Secretary. All of it.'],
+  ['claude-autoreply-all-cio-email', 'No. Delete the reply-all. Then delete the draft of it.'],
   ['expense-claude-credits-civilatum', 'Withdrawn. I will cover that one myself. Quietly.'],
   ['reset-every-admin-password', 'Approved. Reset them all tonight. Kick them out.'],
   ['delete-civilatum-repo', 'No. Litigation hold. Nobody touches the repo.'],
