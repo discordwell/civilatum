@@ -108,8 +108,7 @@ export const AUDIENCE = {
   exciteAwaySec: 120, // off the stream for less than this builds none
   exciteBuildSec: 420, // past it, this long builds a whole one, slowly at first: a third of it after a stream day
   exciteMissed: 0.4, // with this much built up, chat misses Deadwatch and the line under the needle says so
-  /** Hands that play this long are back at it, and chat says so. */
-  exciteHelloSec: 2,
+  exciteHello: 0.1, // with less than this built up, his return is no news to chat
   deadwatchAutopilot: -0.3,
   deadwatchIdle: -0.5, // worse than an empty frame: leaving Deadwatch up while you type elsewhere, past DEADWATCH.awaySec
   deadwatchAway: 0, // the keys off the match a moment and on no trip (index.ts onTrip): worth nothing yet

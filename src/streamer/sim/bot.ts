@@ -408,13 +408,13 @@ function layout(s: GameState, bot: Bot): Action[] {
 
 /**
  * How well each kind of Deadwatch player reads to chat, on average: the report's perf over a 360-s day of the engine,
- * the seconds it reads idle or autopilot at 0 (scripts/balance/deadwatch-aim.ts, seeds 1-8; the aimbots' over 200 s,
- * as landed before the hands). It follows from deadwatch/report.ts FULL_MARKS_KPM: when that moves, the hands' line is
- * the one the script prints.
+ * the seconds it reads idle or autopilot at 0 (scripts/balance/deadwatch-aim.ts, seeds 1-40); the ways of not playing
+ * are worth nothing. It follows from deadwatch/report.ts FULL_MARKS_KPM: when that moves, the hands' line is the one the
+ * script prints.
  */
 export const DEADWATCH_PERF: Record<DeadwatchPlayer, number> = {
-  ...{ skilled: 0.95, casual: 0.9, novice: 0.55, frozen: 0, spray: 0, idle: 0 },
-  ...{ careless: 0.15, ordinary: 0.26, good: 0.32, practised: 0.49, sharp: 0.76, pro: 0.84 },
+  ...{ idle: 0, wall: 0, weight: 0, frozen: 0, spin: 0, spinfire: 0, spray: 0, wander: 0 },
+  ...{ careless: 0.14, ordinary: 0.29, good: 0.32, practised: 0.49, sharp: 0.77, pro: 0.82 },
 }
 
 /** What a source would be worth on air with the bot playing it: a game at the bot's own pace and skill. */

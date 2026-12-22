@@ -289,7 +289,7 @@ for (const [W, H] of SIZES) {
         problems.push({ at, state: 'layout 1, day 1', problem: 'no keys hint in the empty frame' })
     }
   // ---------- the facecam never over the play ----------
-  // play3: it lay over Deadwatch's gang and HUD, a playtest's course, Gacha Gamblor's banner and a full-frame
+  // play3: it lay over Deadwatch's targets and HUD, a playtest's course, Gacha Gamblor's banner and a full-frame
   // terminal's log. Every layout key, and Alt+Enter on each window (Deadwatch in every zone too), then the window under
   // the cam.
   /** What of the play under the cam it hides, as short lines (desk/camFit.ts has the games' play). */
@@ -313,7 +313,7 @@ for (const [W, H] of SIZES) {
       if (!meets(cam, body)) return out
       const local = { ...cam, x: cam.x - body.x, y: cam.y - body.y }
       const kind = under.active.startsWith('term:') ? 'terminal' : under.active
-      if (kind === 'deadwatch' && fit.deadwatchKeep(body.width, body.height).some((b) => meets(b, local))) out.push('the facecam hides Deadwatch\'s gang or HUD')
+      if (kind === 'deadwatch' && fit.deadwatchKeep(body.width, body.height).some((b) => meets(b, local))) out.push('the facecam hides Deadwatch\'s dead or HUD')
       if (kind === 'roblox' && local.y + local.height > body.height * fit.ROBLOX_SKY + 0.5) out.push(`the facecam reaches ${Math.round(((local.y + local.height) / body.height) * 100)}% down the playtest, below its sky`)
       if (kind === 'gacha') {
         for (const el of document.querySelectorAll(`[data-window="${under.id}"] .gg-head *`)) {
@@ -344,7 +344,7 @@ for (const [W, H] of SIZES) {
     ...['top', 'left', 'tr'].map((zone) => ({ name: `the playtest at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'term:1', zone: 'fill' }, { type: 'desk/air', pane: 'roblox', zone }] })),
     ...['top', 'right'].map((zone) => ({ name: `claude 1 at ${zone}`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'gacha', zone: 'fill' }, { type: 'desk/air', pane: 'term:1', zone }] })),
     // verify-desk-w3k-r1: moved by the player over a full-frame Deadwatch, the cam lay over the score, the health, the
-    // cylinder or the gang. Window -1 is the facecam's.
+    // gun or the dead. Window -1 is the facecam's.
     ...[[0, 0], [0, 6], [4, 6], [2, 3]].map(([c, r]) => ({ name: `the facecam moved to ${c},${r} over Deadwatch filling the frame`, acts: [{ type: 'desk/preset', slot: 0 }, { type: 'desk/air', pane: 'deadwatch', zone: 'fill' }, { type: 'desk/place', window: -1, rect: { c, r, w: 2, h: 2 } }] })),
   ]
   await page.evaluate(() => (window.streamer.getState().clock.day = 9))

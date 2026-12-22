@@ -176,6 +176,9 @@ const DEADWATCH_PAUSED = withoutAfk(SCENE_CHAT.deadwatchIdle, UNTRUE_ON_A_TRIP)
  */
 const DEADWATCH_AWAKE = withoutAfk(SCENE_CHAT.deadwatchAutopilot, /afk|wake|zzz|wokege/i)
 
+/** Deadwatch played well enough for chat to praise the aim. */
+const playsWell = (s: GameState): boolean => s.audience.inputs.deadwatch.perf >= 0.5
+
 /** Chat's lines for a source as it is played now: an idle machine, Deadwatch on autopilot, a build being playtested. */
 function scene(s: GameState, src: Source): ByMood {
   const i = s.audience.inputs
@@ -186,10 +189,11 @@ function scene(s: GameState, src: Source): ByMood {
       return i.gacha.rate < 0.1 ? SCENE_CHAT.gachaIdle : i.gacha.auto ? SCENE_CHAT.gachaAuto : SCENE_CHAT.gacha
     case 'deadwatch':
       if (pausedGame(s, 'deadwatch') && s.desk.focus !== 'deadwatch') return DEADWATCH_PAUSED
-      if (deadwatchStarting(s)) return SCENE_CHAT.justChatting
+      if (deadwatchStarting(s)) return SCENE_CHAT.deadwatchUp
       if (i.deadwatch.idle || i.deadwatch.away) return SCENE_CHAT.deadwatchIdle
       if (i.deadwatch.autopilot) return (s.deadwatch.last?.idleSec ?? Infinity) < PLAYING_SEC ? DEADWATCH_AWAKE : SCENE_CHAT.deadwatchAutopilot
-      return i.deadwatch.perf >= 0.5 ? SCENE_CHAT.deadwatchGood : SCENE_CHAT.deadwatchBad
+      if (!s.deadwatch.last?.fired) return SCENE_CHAT.deadwatchUp
+      return playsWell(s) ? SCENE_CHAT.deadwatchGood : SCENE_CHAT.deadwatchBad
     case 'roblox':
       return i.playtesting ? PLAYTEST_CHAT[buildOf(s)] : SCENE_CHAT.gameIdle
     case 'chat':
@@ -210,25 +214,28 @@ interface Aside {
 }
 
 /**
- * The Deadwatch excitement as chat says it, only while he really plays: relief in his first minute back, until his keys
- * first leave the match (a typed prompt is no comeback), then asking for more, and content once little of it is left.
+ * The Deadwatch excitement as chat says it, only while he really plays and once his return has been announced (offSec
+ * is 0 from there): relief in his first minute back, until his keys first leave the match (a typed prompt is no
+ * comeback), then asking for more, and content once little of it is left. The aim is praised only while it is good.
  */
 function excitedAside(s: GameState): Aside | null {
-  const { level, backSec, left } = s.audience.excitement
-  if (level <= 0 || !playsDeadwatch(s)) return null
-  const { relief, pro, old, more, fed } = DEADWATCH_BACK_CHAT
+  const { level, offSec, backSec, left } = s.audience.excitement
+  if (level <= 0 || offSec > 0 || !playsDeadwatch(s)) return null
+  const { relief, pro, aim, old, more, fed } = DEADWATCH_BACK_CHAT
   const odds = CHAT.excitedShare * level
-  if (backSec < CHAT.reliefSec) return { odds, lines: [...(left ? [] : relief), ...pro, ...old] }
-  return { odds, lines: level < CHAT.fedUnder ? [...more, ...fed] : [...pro, ...old, ...more] }
+  const first = backSec < CHAT.reliefSec
+  if (!first && level < CHAT.fedUnder) return { odds, lines: [...more, ...fed] }
+  return { odds, lines: [...pro, ...old, ...(playsWell(s) ? aim : []), ...(!first ? more : left ? [] : relief)] }
 }
 
-/** The size of the balls dropping, when it is worth a word: small for the channel, or big with a crowd to see it. */
+/** The size of the balls dropping, when it is worth a word: small for the channel, or big before a crowd having fun. */
 function stakeAside(s: GameState): Aside | null {
   if (s.audience.inputs.gacha.rate < 0.1) return null
   const odds = CHAT.stakeShare
   const heat = stakeHeat(s)
   if (heat < GACHA.smallHeat) return { odds, lines: STAKE_CHAT.small }
-  return heat >= GACHA.bigHeat && s.audience.viewers >= CHAT.stakeCrowd ? { odds, lines: STAKE_CHAT.big } : null
+  const gasps = heat >= GACHA.bigHeat && s.audience.viewers >= CHAT.stakeCrowd && s.audience.mood >= 2
+  return gasps ? { odds, lines: STAKE_CHAT.big } : null
 }
 
 export const buildOf = (s: GameState) => BUILD_BY_TIER[clamp(s.audience.inputs.tier, 0, BUILD_BY_TIER.length - 1)]!
@@ -237,13 +244,15 @@ export const buildOf = (s: GameState) => BUILD_BY_TIER[clamp(s.audience.inputs.t
 export const wonderStep = (c: ChatState): number => Math.min(c.asked, SILENCE_CHAT.steps.length) - 1
 
 /**
- * One of `lines` that nobody has typed lately: a whole sentence is one viewer's, and the same one twice on the screen
- * reads as a machine. A word or two is everybody's. Null when chat has just said what it draws.
+ * One of `lines` that nobody has typed lately or is about to: a sentence is one viewer's, and the same one twice on the
+ * screen reads as a machine. A single word is everybody's. Null when chat has said nearly all of them.
  */
-function unsaid(s: GameState, lines: readonly string[]): string | null {
-  for (let i = 0; i < 3; i++) {
-    const text = fill(s, pick(s, lines), { amount: s.gacha.bet })
-    if (text.length <= CHAT.chantChars || !s.chat.log.some((l) => l.text === text)) return text
+function unsaid(s: GameState, lines: readonly string[], vars: Vars): string | null {
+  const { log, echoes } = s.chat
+  for (let i = 0; i < 6; i++) {
+    const text = fill(s, pick(s, lines), vars)
+    if (!text.includes(' ')) return text
+    if (!log.some((l) => l.text === text) && !echoes.some((e) => e.text === text)) return text
   }
   return null
 }
@@ -257,7 +266,7 @@ function feedLine(s: GameState): void {
   else {
     const src = topic(s)
     const aside = src === 'deadwatch' ? excitedAside(s) : src === 'gacha' ? stakeAside(s) : null
-    const own = aside && chance(s, aside.odds) ? unsaid(s, aside.lines) : null
+    const own = aside && chance(s, aside.odds) ? unsaid(s, aside.lines, { amount: s.gacha.bet }) : null
     say(s, own ?? fill(s, pick(s, sayable(s, scene(s, src)[moodOf(s)]))))
   }
 }
@@ -284,7 +293,10 @@ export function wave(s: GameState, b: Pick<Burst, 'tokens' | 'repeat'>, scale = 
   if (c.waves.length > 4) c.waves.shift()
 }
 
-/** Chat answers something: `n` lines from `lines` (those it can say now), each after a moment. */
+/**
+ * Chat answers something: `n` lines from `lines` (those it can say now), each after a moment. It repeats a sentence only
+ * when it has nearly run out of them.
+ */
 export function echo(
   s: GameState,
   lines: readonly string[],
@@ -297,7 +309,7 @@ export function echo(
   const pool = sayable(s, lines)
   for (let i = 0; i < n && pool.length > 0; i++) {
     const at = s.clock.sec + randRange(s, CHAT.echoDelay[0], CHAT.echoDelay[1])
-    c.echoes.push({ at, text: fill(s, pick(s, pool), vars), from, paint })
+    c.echoes.push({ at, text: unsaid(s, pool, vars) ?? fill(s, pick(s, pool), vars), from, paint })
   }
   if (c.echoes.length > 60) c.echoes.splice(0, c.echoes.length - 60)
 }
