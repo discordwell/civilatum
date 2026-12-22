@@ -1,11 +1,11 @@
-// Over the live screen while paused. The bench, the night summary and the endings have screens of their own
-// (ui/bench/BenchScreen.tsx, SummaryScreen.tsx, EndingScreen.tsx).
+// Over the live screen while paused. The night summary and the ending have screens of their own (SummaryScreen.tsx,
+// EndingScreen.tsx).
 import { useState } from 'react'
 import { clockLabel } from '../../sim/systems/clock'
 import type { SensesConfig } from '../../sim/systems/senses/types'
 import type { GameState } from '../../sim/types'
 import { act, resumedFrom } from '../store'
-import { NewRunButton } from './RunMenu'
+import { LogOutButton, NewRunButton } from './RunMenu'
 import './screens.css'
 
 /** The devices a config has on, in words: 'microphone', 'camera', 'microphone and camera'; null for none. */
@@ -54,6 +54,7 @@ export function Paused({ s }: { s: GameState }) {
         </div>
         <div className="sm-row sm-run-row">
           <NewRunButton day={s.clock.day} onAsking={setAsking} />
+          {!asking && <LogOutButton />}
         </div>
       </div>
     </div>

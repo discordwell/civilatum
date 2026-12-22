@@ -6,7 +6,6 @@ import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, feedAudience, openMoment, stakeHeat } from '../audience'
 import { canAfford, charge, earn, isBroke } from '../money'
-import { owns } from '../upgrades'
 import { GACHA } from './tuning'
 
 export { GACHA }
@@ -21,15 +20,13 @@ export function nextBet(s: GameState): { bet: number; fans: number } | null {
 }
 
 /**
- * Claude Auto-Spin may drop now: bought in the shop, switched on, the machine on stream and money at least
- * GACHA.autoFloor (user, 2026-12-14: "There actually is an upgrade that makes Claude auto-spin for you."). The shop
- * only sells it; this rule is the whole of what it does. Regression (play-w3d): the shop kept the rule and Gacha kept
- * its own owned flag, nothing joined them, and the $8,000 upgrade dropped no ball.
+ * Claude Auto-Spin may drop now: bought, switched on, the machine on stream and money at least GACHA.autoFloor.
+ * (user, 2026-12-14) "There actually is an upgrade that makes Claude auto-spin for you."
  */
 export function autoSpins(s: GameState): boolean {
   const g = s.gacha
   const onStream = s.clock.phase === 'live' && s.audience.share.gacha > 0
-  return g.auto && owns(s, 'autoSpin') && onStream && s.money.balance >= autoSpinNeeds(s)
+  return g.autoOwned && g.auto && onStream && s.money.balance >= autoSpinNeeds(s)
 }
 
 /** The player dropped a ball by hand within GACHA.handSec: their hands are on the machine (a call-out reads it). */
@@ -109,12 +106,13 @@ export const gachaSystem: System = {
       machine: createMachine(s.seed ^ 0x5eed6ac4),
       bet: GACHA.startBet,
       open: earnedBets(AUDIENCE.startFans),
+      autoOwned: false,
       auto: true,
       handAt: null,
       broke: false,
     }
   },
-  // The machine on the bench is still: the audience reads it as no drops, not the spine's free ball a second.
+  // Off stream the machine is still: the audience reads it as no drops, not the spine's free ball a second.
   onDayStart(s) {
     openBets(s)
     feed(s)
@@ -149,7 +147,10 @@ export const gachaSystem: System = {
         if (betsOpen(s).includes(a.bet)) g.bet = a.bet
         return true
       case 'gacha/auto':
-        if (owns(s, 'autoSpin')) g.auto = a.on
+        if (g.autoOwned) g.auto = a.on
+        return true
+      case 'gacha/buyAuto':
+        if (!g.autoOwned) g.autoOwned = charge(s, GACHA.autoPrice, 'autoSpin')
         return true
       default:
         return false

@@ -14,23 +14,21 @@ import { chance, randRange } from './rng'
 import type { Dice } from './rng'
 import type { Bot } from './bot'
 import { CHAT } from './systems/chat/tuning'
-import { chipFor, crankPays, startedPlaytest, wantsPlaytest } from './systems/agents/bot'
+import { startedPlaytest, wantsPlaytest } from './systems/agents/bot'
 import type { CodeStyle } from './systems/agents/bot'
-import { harnessOf, showingTurn, ticketFor } from './systems/agents/jobs'
-import { RAW } from './systems/agents/cards'
+import { showingTurn, ticketFor } from './systems/agents/jobs'
 import { AGENTS } from './systems/agents/tuning'
 import type { Terminal } from './systems/agents/types'
 import { publishable } from './systems/build'
 import { onCall, openLine } from './systems/guests'
 import { pick } from './systems/inbox/bot'
 import { GACHA, betsOpen } from './systems/gacha'
-import { criticalFans } from './systems/money'
+import { criticalFans, incomeRate } from './systems/money'
 import { INBOX, replyOf, timeLeft, waiting } from './systems/inbox'
 import type { Mail } from './systems/inbox/types'
 import { deadwatchHands, playDeadwatch } from './systems/deadwatch/play'
 import { handsOnGame, handsPlaying } from './systems/senses'
 import type { Expr } from './systems/senses/types'
-import { savingFor } from './systems/upgrades/bot'
 import type { PaneId } from './systems/desk/types'
 import type { Action, GameState } from './types'
 import { TICK_SEC } from './types'
@@ -187,13 +185,6 @@ export const PERSON = {
   burstSec: [3, 7] as const,
   /** Talk this long after selecting an ask or pointing at a name (CHAT.answerTalkSec, CHAT.shoutTalkSec), plus a breath. */
   talkAfterClickSec: 0.3,
-  /**
-   * What a person keeps in hand after a purchase on the bench (SHOPS.person, SHOPS.personBest): this many seconds of the
-   * last stream's income, 1/18 of it (CLOCK.liveSec 360), the sketch profiles' choice (SHOPS best, expert, keys,
-   * careful). Not a number of the hand's: it kept $15.5k to $20.0k after its purchases (play3-season.md, days 2, 4 and
-   * 8) and bought on the days it chose; the person buys down its list as soon as the price and these seconds are there.
-   */
-  shopKeepSec: 20,
 } as const
 
 /** A person's speeds and habits: PERSON's numbers, or another person's where they differ (sim/beginner.ts). */
@@ -213,8 +204,6 @@ export interface Slips {
   binge: readonly [number, number] | null
   /** It never opens its mail, a guest's included. */
   noMail: boolean
-  /** On the bench it leaves the cards of harness 1 in the wrong sleeves. */
-  wrongSleeve: boolean
   /** It has not found = and -, T, X (ten balls) or the shout-out yet. */
   noFace: boolean
   noCallout: boolean
@@ -226,34 +215,31 @@ export interface Slips {
 export interface PersonPlan {
   /** Pairs of hands: one. The test gives it two, to show that its check finds the second. */
   pairs: number
-  /** Terminals it keeps open from each day on: [day, count], in order. A follower's are the bench's (`follows`). */
+  /** Terminals it keeps open from each day on: [day, count], in order. */
   terminals: readonly (readonly [number, number])[]
   /** On a guest's call it puts the code on stream filling the frame and types prompts back to back, as the hand did. */
   codeOnCall: boolean
-  /**
-   * It does what the bench tells it (bot.ts Adviser): on a morning, with this chance, it takes the lever the bench names,
-   * and the next, while the money carries them. It buys nothing else and sets nothing else up: day 1's desk stands until
-   * a lever changes it. Without it, the plan's terminals and the profile's shop list.
-   */
-  follows?: (day: number) => number
+  /** The chance, by day, that it takes the way back the night names while the channel is wrecked. Without it, always. */
+  listens?: (day: number) => number
+  /** The day it finds Fast; without it, its first. */
+  fastFrom?: number
   /** Its own speeds on a day, where they differ from PERSON's. */
   speeds?: (day: number) => Partial<Speeds>
   /** What it gets wrong on a day. */
   slips?: (day: number, dice: Dice) => Slips
 }
 
-/** The hand's plan: one terminal on day 1, three from day 2, four from day 9 (play3-season's benches). */
-export const PERSON_PLAN: PersonPlan = { pairs: 1, terminals: [[1, 1], [2, 3], [9, 4]], codeOnCall: true }
+/** The hand's plan: three terminals from the first day of coding, four from day 9 (play3-season). */
+export const PERSON_PLAN: PersonPlan = { pairs: 1, terminals: [[2, 3], [9, 4]], codeOnCall: true }
 
 /**
- * Its hands on the code: the whole suggested line in Mash, the short form, in Regular (the hand turned fast mode off
- * live on day 2 and hit a money wall with it on day 6; Regular is the ordinary play), the best chip for the ticket
- * (COOK IT's preset fills the Planner and the Tester it buys, the hand's harness), steers and permission prompts at its
- * own speed, each new build played and stamped, and publish. `terminals` is day 2's; `PersonPlan.terminals` sets them.
+ * Its hands on the code: the whole suggested line in Mash, in Regular (the hand turned Fast off live on day 2 and hit a
+ * money wall with it on day 6; Regular is the ordinary play), steers and permission prompts at its own speed, each new
+ * build played and stamped, and publish. `terminals` is day 2's; `PersonPlan.terminals` sets them.
  */
 export const PERSON_CODE: CodeStyle = {
-  ...{ terminals: 3, chars: AGENTS.fullChars, form: 'short', mode: 'mash', cps: PERSON.promptKeysPerSec, share: 1 },
-  ...{ seeTurn: 1, permSec: PERSON.allowReadSec, permRight: PERSON.right, spells: 'best', fast: false },
+  ...{ terminals: 3, chars: AGENTS.fullChars, mode: 'mash', cps: PERSON.promptKeysPerSec, share: 1 },
+  ...{ seeTurn: 1, permSec: PERSON.allowReadSec, permRight: PERSON.right, fast: false },
   ...{ playtest: true, publish: true },
 }
 
@@ -304,11 +290,9 @@ interface Seen {
 export interface PersonState {
   speed: Speeds // today's: PERSON's, or its plan's
   slips: Slips | null // today's
-  /** What the lever its bench named last needs in hand, when the money did not carry it: what a follower saves for. */
-  saving: number | null
   /**
-   * It read the bench's way back this morning ("The way back: Deadwatch is free", under the critical audience) and keeps
-   * Deadwatch on stream till the channel is over it. Regression (fix-money-w3t-r1): since fans come back in full only for
+   * It read the way back last night ("The way back: Deadwatch is free", under the critical audience) and keeps Deadwatch
+   * on stream till the channel is over it: since fans come back in full only for
    * Deadwatch, a floored person who put its first $100 into Gacha Gamblor took 5.4 days to climb where it took 3.
    */
   climbs: boolean
@@ -341,7 +325,6 @@ export function makePerson(plan: PersonPlan): PersonState {
   return {
     speed: PERSON,
     slips: null,
-    saving: null,
     climbs: false,
     hands: Array.from({ length: plan.pairs }, () => ({ free: 0, task: null })),
     seen: [],
@@ -370,45 +353,33 @@ export function makePerson(plan: PersonPlan): PersonState {
 
 /**
  * A new stream: the clock starts again at 0, the hands start empty, and what it saw yesterday is gone. Its speeds are
- * the day's; its slips, what it saves for and whether it climbs stand as the bench left them (bot.ts playDay).
+ * the day's; its slips and whether it climbs stand as the morning left them (bot.ts wakeUp).
  */
 export function resetPerson(p: PersonState, plan: PersonPlan, day: number): void {
-  const { slips, saving, climbs } = p
-  Object.assign(p, makePerson(plan), { speed: { ...PERSON, ...plan.speeds?.(day) }, slips, saving, climbs })
+  const { slips, climbs } = p
+  Object.assign(p, makePerson(plan), { speed: { ...PERSON, ...plan.speeds?.(day) }, slips, climbs })
 }
 
 /**
- * Fast mode for the day, set on the bench (live it is a click the hands would have to find time for): on when the
- * money in hand carries yesterday's tokens at fast mode's price, off when it does not. Only a style that wants it.
+ * Fast for the day, set before the stream (live it is a click the hands would have to find time for): on when the money
+ * in hand carries yesterday's tokens at Fast's price, off when it does not. Only a style that wants it.
  */
-export function personBench(s: GameState, style: CodeStyle): Action[] {
+export function personFast(s: GameState, style: CodeStyle, plan: PersonPlan): Action[] {
   if (!style.fast) return []
-  const on = carriesFast(s)
+  const on = s.clock.day >= (plan.fastFrom ?? 1) && carriesFast(s)
   return on === s.agents.fast ? [] : [{ type: 'agents/fast', on }]
 }
 
-/** personBench's bar: the money in hand carries yesterday's tokens at fast mode's price. Day 1 has no yesterday. */
+/** The money in hand carries yesterday's tokens at Fast's price. A day with no code before it has nothing to go by. */
 function carriesFast(s: GameState): boolean {
   const y = s.money.yesterday
-  return y !== null && s.money.balance + s.money.credit >= AGENTS.fastCost * (y.spent.tokens + y.creditUsed)
+  const spent = y ? y.spent.tokens + y.creditUsed : 0
+  return spent > 0 && s.money.balance + s.money.credit >= AGENTS.fastCost * spent
 }
 
-/**
- * What money holds back, written where codeActions writes it for the sketch profiles (agents/bot.ts moneyHolds reads
- * it, and the season script's money short with it). Fast mode the bench left off because the money in hand did not
- * carry it, while that is still so: once the day's money clears the bar it is not money that keeps it in Regular. And
- * a terminal kept off its biggest swarm for want of money (promptTask), until the money carries the swarm. And, for a
- * player who follows the bench, the lever the bench named and the money did not carry, until it does. Regression
- * (verify-personfix-w3o-r1): the person wrote neither, so personBest's money short was only its money stopped, though
- * its bench kept it out of fast mode for want of money on every building day of seeds 4601-4608.
- */
-function noteMoney(s: GameState, bot: Bot, code: CodeStyle): void {
-  const c = bot.coder
-  const saving = bot.person!.saving
-  c.heldLever = saving !== null && s.money.balance + s.money.credit < saving
-  c.heldFast = code.fast && !s.agents.fast && s.money.yesterday !== null && !carriesFast(s)
-  if (code.big && crankPays(s, code, 0)) c.lean = {}
-}
+/** Claude Auto-Spin, once its price leaves a third of a minute of income in hand. */
+export const buyAutoSpin = (s: GameState): Action[] =>
+  !s.gacha.autoOwned && s.money.balance >= GACHA.autoPrice + 20 * incomeRate(s) ? [{ type: 'gacha/buyAuto' }] : []
 
 /** The terminals it keeps open on `day`. */
 export function terminalsOn(plan: PersonPlan, day: number): number {
@@ -427,12 +398,12 @@ const termOf = (s: GameState, id: number): Terminal | undefined => s.agents.term
 
 function turnKey(t: Terminal): string | null {
   const turn = showingTurn(t.job)
-  return turn && t.prompt.kind === 'steer' ? `t:${t.job!.id}:${turn.agent}:${turn.id}` : null
+  return turn && t.prompt.kind === 'steer' ? `t:${t.job!.id}:${turn.at}:${turn.id}` : null
 }
 
 function permKey(t: Terminal): string | null {
-  const ask = t.job?.pass?.ask
-  return ask && ask.state === 'asking' && !t.job!.auto ? `p:${t.job!.id}:${ask.at}:${ask.command}` : null
+  const ask = t.job?.pass.ask
+  return ask && ask.state === 'asking' ? `p:${t.job!.id}:${ask.at}:${ask.command}` : null
 }
 
 const inviteOf = (s: GameState): Mail | null =>
@@ -446,7 +417,7 @@ function holds(s: GameState, g: Guard): boolean {
   switch (g.k) {
     case 'idle': {
       const t = termOf(s, g.term)
-      return !!t && !t.job && !t.auto
+      return !!t && !t.job
     }
     case 'turn': {
       const t = termOf(s, g.term)
@@ -634,7 +605,7 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
       drop(p, d.key)
       const t = s.agents.terminals.find((x) => permKey(x) === d.key)
       if (!t) continue
-      const ask = t.job!.pass!.ask!
+      const ask = t.job!.pass.ask!
       const allow = chance(bot.dice, p.speed.right) === !ask.risky
       const g: Guard = { k: 'perm', term: t.id, key: d.key }
       const pane = termPane(t.id)
@@ -718,10 +689,9 @@ function mash(p: PersonState, pane: PaneId, guard?: Guard): Step {
 }
 
 /** A prompt or a steer: to the terminal, a look (prompts), the letters one by one, Enter. */
-function typing(p: PersonState, kind: 'prompt' | 'steer', term: number, letters: number, g: Guard, look: boolean, chip?: number): Task {
+function typing(p: PersonState, kind: 'prompt' | 'steer', term: number, letters: number, g: Guard, look: boolean): Task {
   const pane = termPane(term)
   const steps: Step[] = []
-  if (chip !== undefined) steps.push({ sec: p.speed.pressSec, acts: [{ type: 'agents/chip', term, chip }], pane, guard: g })
   if (look) steps.push({ sec: p.speed.readPromptSec, acts: [], pane, guard: g })
   for (let i = 0; i < letters; i++)
     steps.push({ sec: 1 / p.speed.promptKeysPerSec, acts: [{ type: 'agents/mash', term, keys: 1 }], pane, guard: g })
@@ -735,28 +705,15 @@ function promptTask(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan, co
   if (!call && (now - p.lastPrompt < p.promptGap || s.audience.interest < p.speed.promptMinInterest)) return null
   const rested = (id: number): boolean => now - (bot.coder.sentAt[id] ?? -1e9) >= p.speed.refusedRestSec
   const t = s.agents.terminals.find(
-    (x) => !x.job && !x.auto && rested(x.id) && !taken(p, `idle:${x.id}`) && ticketFor(s, x) !== null,
+    (x) => !x.job && rested(x.id) && !taken(p, `idle:${x.id}`) && ticketFor(s, x) !== null,
   )
   if (!t) return null
-  const keep = keepOf(s, bot)
-  const chip = chipFor(s, t, code, keep)
-  const owned = chip === 0 || harnessOf(s, chip) !== RAW
-  // Smaller than it would run with money no object, and the same keeping nothing: money chose it (codeActions' test).
-  const lean = chip !== chipFor(s, t, { ...code, thrift: undefined }, 0) && chip === chipFor(s, t, code, 0)
-  if (lean) bot.coder.lean[t.id] = chip
-  else delete bot.coder.lean[t.id]
   const want = Math.min(code.chars, t.prompt.text.length)
   const letters = Math.max(AGENTS.minChars, want) - t.prompt.at
   // The gap runs from now, as the hands take the prompt up (hands.mjs's last.prompt = now).
   p.lastPrompt = now
   p.promptGap = randRange(bot.dice, p.speed.promptGapSec[0], p.speed.promptGapSec[1])
-  return typing(p, 'prompt', t.id, Math.max(0, letters), { k: 'idle', term: t.id }, true, chip !== t.chip && owned ? chip : undefined)
-}
-
-/** bot.ts keepOf: the machine's next ten balls, and the price of its next purchase while it saves for one. */
-function keepOf(s: GameState, bot: Bot): number {
-  const p = bot.profile
-  return 10 * s.gacha.bet + (p.shop ? savingFor(s, p.shop) : 0)
+  return typing(p, 'prompt', t.id, Math.max(0, letters), { k: 'idle', term: t.id }, true)
 }
 
 function sayTask(s: GameState, bot: Bot, p: PersonState): Task {
@@ -1013,7 +970,8 @@ export function personActions(s: GameState, bot: Bot): Action[] {
   const p = bot.person!
   const now = s.clock.sec
   const out: Action[] = []
-  if (prof.code) noteMoney(s, bot, prof.code)
+  if (prof.code) bot.coder.heldFast = prof.code.fast && !s.agents.fast && now > 0 && !carriesFast(s)
+  if (prof.autoSpin) out.push(...buyAutoSpin(s))
   if (now >= p.nextLook) {
     p.nextLook = now + p.speed.lookSec
     p.home = plan.codeOnCall && prof.code && onCall(s) ? 'code' : prof.deadwatch && (s.money.balance < s.gacha.bet || (p.climbs && s.audience.fans < criticalFans())) ? 'deadwatch' : 'gacha'

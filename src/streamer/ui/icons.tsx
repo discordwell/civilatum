@@ -50,6 +50,7 @@ const PATHS = {
     </>
   ),
   min: <path {...S} strokeWidth={1.5} d="M4 8h8" />,
+  plus: <path {...S} strokeWidth={1.5} d="M4 8h8M8 4v8" />,
   eye: (
     <>
       <path {...S} d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />

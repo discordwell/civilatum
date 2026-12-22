@@ -49,7 +49,7 @@ it('every screen draws every state a run passes through with no blank, NaN or un
     loadState(createGame(12))
     const bot = makeBot(PROFILES[profile], 12)
     for (let day = 1; day <= 2; day++) {
-      expect(wrong(drawn()), `${profile}'s bench, day ${day}`).toEqual([])
+      expect(wrong(drawn()), `before ${profile}'s stream, day ${day}`).toEqual([])
       act({ type: 'clock/goLive' })
       for (let i = 0; getState().clock.phase === 'live'; i++) {
         for (const a of botActions(getState(), bot)) act(a)

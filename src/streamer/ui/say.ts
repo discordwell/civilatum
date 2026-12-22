@@ -1,52 +1,33 @@
-// The Say box: the mouth for a player with no microphone (SPEC section 6, item 1; stream.md section 8). Mashing keys
-// fills a line in xQc's voice about what is on stream; Enter says it, and saying it keeps the air alive for
-// characters / 8 seconds. The characters live in the sim (senses.say.chars); which line is up is the screen's business,
-// kept here. A shout-out puts its own line in the box, addressed to the rainbow name, and Enter sends the name along.
-// While a guest's line is open, the box's next free line is the reply to it, addressed to `guest:<line id>`, and Enter
-// answers the guest. While a game has the keys the box is out of reach, and T calls out instead: the sim says when
-// (senses handsOnGame); the line it says is kept here, for the Say row and the face to show. With a guest's line open,
-// T sends the same reply the box would.
+// The Say box: the line at the bottom of chat, and the mouth for a player with no microphone. (user, 2026-12-22) "you
+// can type and it'll read your 'responses' live to you": the words are the player's own, really typed, and Enter has
+// them said out loud (ui/senses/typed.ts). While they are being typed they are the screen's, kept here; said, the
+// line keeps the air alive for its characters / 8 seconds (stream.md section 8) and the game hears each word. The box
+// offers a line where there is one worth saying: a shout-out's greeting, the reply to a guest's open line, the slogan
+// of the ad read being talked, the bug on screen in a playtest. Typed as offered, it is addressed where it belongs.
+// While a game has the keys the box is out of reach, and T calls out instead: the sim says when (senses handsOnGame);
+// the line it says is kept here, for the Say row and the face to show. With a guest's line open, T sends the same
+// reply the box would.
 import { useSyncExternalStore } from 'react'
-import { CALLOUT_LINES, SAY_LINES, SHOUTOUT_SAY } from '../content/chat'
+import { CALLOUT_LINES, SHOUTOUT_SAY } from '../content/chat'
 import { GUEST_PARTS, MAIL_BY_ID } from '../content/mail'
 import type { GuestLine } from '../content/mail'
-import type { SayScene } from '../content/chat'
-import type { Source } from '../sim/systems/desk/types'
 import { openLine } from '../sim/systems/guests'
 import { SENSES } from '../sim/systems/senses'
 import type { HandsGame } from '../sim/systems/senses/types'
 import type { Action, GameState } from '../sim/types'
+import { sample, sayTyped } from './senses/typed'
 import { onEvents } from './store'
 
-/** Characters one mashed key puts in the line: mashing about 9 keys a second fills 27, which buys 3.4 s of air. */
-export const MASH_CHARS = 3
+/** The longest line the box takes: about ten seconds of talking. */
+const MOST_CHARS = 140
 
 export interface SayLine {
   text: string
   to?: string // the rainbow name a shout-out is addressed to: the sim matches it as a name typed
 }
 
-/** The Say box's lines by what holds most of the frame. */
-const SCENE: Record<Source, SayScene> = {
-  terminal: 'code',
-  gacha: 'gacha',
-  deadwatch: 'deadwatch',
-  roblox: 'game',
-  chat: 'chatting',
-  inbox: 'inbox',
-  other: 'chatting',
-  empty: 'empty',
-}
-
-export function sayScene(s: GameState): SayScene {
-  const sh = s.audience.share
-  const main = (Object.keys(sh) as Source[]).reduce((a, b) => (sh[b] > sh[a] ? b : a))
-  return SCENE[main]
-}
-
-let index = 0
-let scene: SayScene = 'empty' // the scene the last key was mashed in
-let current: SayLine | null = null // the scene's line being mashed: it holds still until Enter, whatever goes on air
+let typed = '' // what the player has typed and not said yet
+let shouts = 0 // shout-outs offered so far: each takes the next greeting
 let prefilled: SayLine | null = null // a line the player asked for: a shout-out
 let ver = 0
 const subs = new Set<() => void>()
@@ -55,19 +36,12 @@ function changed(): void {
   for (const l of subs) l()
 }
 
-const lineOf = (sc: SayScene): SayLine => {
-  const pool = SAY_LINES[sc]
-  return { text: pool[index % pool.length]! }
-}
-
 /**
  * The line put in the box. A shout-out stays while the rainbow name it greets is in chat; once that viewer has left or
  * was shouted out some other way, the line is for no one and lapses.
  */
-function shoutUp(s?: GameState): SayLine | null {
-  const to = prefilled?.to
-  if (!prefilled || to === undefined || !s) return prefilled
-  return to === s.chat.rainbow?.name ? prefilled : null
+function shoutUp(s: GameState): SayLine | null {
+  return prefilled && prefilled.to === s.chat.rainbow?.name ? prefilled : null
 }
 
 /**
@@ -134,26 +108,30 @@ export const lastSaid = (s: GameState): string | null =>
   sent && sent.day === s.clock.day && Math.abs(s.clock.sec - sent.sec) <= 0.5 ? sent.text : null
 
 /**
- * The line the Say box is filling now: a shout-out the player asked for, the line being mashed, the reply to a guest's
- * open line, the slogan of the ad read being talked, the report of a bug on screen in a playtest, or the next one about
- * what is on stream. The slogan comes before the bug on purpose: an ad read is paid only if it is talked through before
- * it is due, while a bug stays on screen to report once the read is done.
+ * The line the Say box offers now, or null: a shout-out the player asked for, the reply to a guest's open line, the
+ * slogan of the ad read being talked, or the report of a bug on screen in a playtest. The slogan comes before the bug
+ * on purpose: an ad read is paid only if it is talked through before it is due, while a bug stays on screen to report
+ * once the read is done.
  */
-export function sayLine(s?: GameState): SayLine {
-  const held = s && s.senses.say.chars === 0 ? null : current // a line is being mashed only while some of it is
-  return shoutUp(s) ?? held ?? (s && (guestReply(s) ?? sloganUp(s))) ?? bugLine ?? lineOf(s ? sayScene(s) : scene)
+export const sayLine = (s: GameState): SayLine | null => shoutUp(s) ?? guestReply(s) ?? sloganUp(s) ?? bugLine
+
+/** What the player has typed and not said. */
+export const typedText = (): string => typed
+
+/** Take the typed line back to its first `to` characters. */
+export function cutTyped(to: number): void {
+  typed = typed.slice(0, to)
+  changed()
 }
 
 /** A shout-out's line for a rainbow name, in turn: "yo quietwaffle, welcome in brother". */
 export function shoutLine(name: string): string {
-  return SHOUTOUT_SAY[index % SHOUTOUT_SAY.length]!.replaceAll('{name}', name)
+  return SHOUTOUT_SAY[shouts++ % SHOUTOUT_SAY.length]!.replaceAll('{name}', name)
 }
 
-/** Chat's shout-out puts its line in the box; Enter then says it to that name. */
-export function prefillSay(text: string, to?: string): void {
-  const line = text.slice(0, SENSES.sayMaxChars)
-  prefilled = to === undefined ? { text: line } : { text: line, to }
-  current = null
+/** Chat's shout-out has the box offer its line: any words with the name in them greet it. */
+export function prefillSay(text: string, to: string): void {
+  prefilled = { text: text.slice(0, SENSES.sayMaxChars), to }
   changed()
 }
 
@@ -181,7 +159,11 @@ export function calloutLine(s: GameState): string | null {
 
 // Whoever sent it (the T key, a click, a script), the line follows the sim's event.
 onEvents((ev, s) => {
-  if (ev.type === 'stream/calledOut') noteCallout(s, ev.game, ev.until, ev.line)
+  if (ev.type === 'stream/calledOut') {
+    noteCallout(s, ev.game, ev.until, ev.line)
+    if (s.senses.config.mic === 'off') sample(callout!.text)
+  }
+  if (ev.type === 'clock/end') cutTyped(0)
   if (ev.type === 'chat/rainbowLeft' && prefilled?.to === ev.name) {
     lapsed = { name: ev.name, day: s.clock.day, sec: s.clock.sec }
     prefilled = null
@@ -189,8 +171,8 @@ onEvents((ev, s) => {
   }
 })
 
-/** The line, re-rendered when it changes. */
-export function useSayLine(s: GameState): SayLine {
+/** The line offered and the line typed, re-rendered when either changes. */
+export function useSayLine(s: GameState): { offer: SayLine | null; typed: string } {
   useSyncExternalStore(
     (l) => {
       subs.add(l)
@@ -199,41 +181,41 @@ export function useSayLine(s: GameState): SayLine {
     () => ver,
     () => ver,
   )
-  return sayLine(s)
+  return { offer: sayLine(s), typed }
 }
 
-/** Keys that mash the line: letters and the space. Digits stay free for chat's answers, = and - for the face. */
-const MASHES = /^[\p{L} ]$/u
+/** The same words, whatever their capitals and punctuation. */
+const same = (a: string, b: string): boolean => {
+  const words = (t: string): string => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  return words(a) === words(b)
+}
 
 /**
- * What a key does in the Say box: a letter or a space mashes the line, Enter says it. Null when the key is not the
- * Say box's. An empty list: the key is the box's but changes nothing (the line is already full).
+ * What a key does in the Say box: whatever it types goes in the line, but for = and -, which are the face's; Enter says
+ * the line. Null when the key is not the Say box's. An empty list: the key was the box's and sends nothing.
  */
 export function sayKey(key: string, s: GameState): Action[] | null {
   if (lapsed) {
     lapsed = null
     changed()
   }
-  scene = sayScene(s)
   prefilled = shoutUp(s)
-  const chars = s.senses.say.chars
-  if (chars === 0) current = null // a line left half said when a stream ended: start a fresh one
-  const line = sayLine(s)
   if (key === 'Enter') {
-    if (chars === 0) return []
-    if (prefilled) prefilled = null
-    else if (line.to === undefined && line !== bugLine) index++
-    sent = { text: line.text.slice(0, chars), day: s.clock.day, sec: s.clock.sec }
-    current = null
+    const text = typed.trim()
+    if (text === '') return []
+    const offer = sayLine(s)
+    sent = { text, day: s.clock.day, sec: s.clock.sec }
+    typed = ''
     changed()
-    return [line.to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to: line.to }]
+    sayTyped(text)
+    const to = offer && same(text, offer.text) ? offer.to : undefined
+    const enter: Action = to === undefined ? { type: 'stream/sayEnter' } : { type: 'stream/sayEnter', to }
+    return [{ type: 'stream/say', keys: text.length }, enter]
   }
-  if (!MASHES.test(key)) return null
-  if (chars >= line.text.length) return []
-  // Only the scene's line is held: a guest's reply is the sim's, and must lapse with the line it answers.
-  if (current === null && prefilled === null && line.to === undefined) {
-    current = line
+  if ([...key].length !== 1 || key === '=' || key === '-') return null
+  if (typed.length < MOST_CHARS && !(key === ' ' && typed === '')) {
+    typed += key
     changed()
   }
-  return [{ type: 'stream/say', keys: Math.min(MASH_CHARS, line.text.length - chars) }]
+  return []
 }

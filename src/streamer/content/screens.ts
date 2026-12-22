@@ -1,78 +1,23 @@
-// Streamer Mode's words for the shop, the night summary and the endings. Curated from the writers' draft
-// (.drafts/streamer/content/screens.ts, write-mail, 2026-12-14) by build-mail-w2, cut to what these screens use.
-// The bench's cards, straps, spells, gauges and stream titles stay in the draft for the units that draw them.
+// Streamer Mode's words for the night summary, the endings and the live screen's own lines. Curated from the writers'
+// draft (.drafts/streamer/content/screens.ts, write-mail, 2026-12-14), cut to what these screens use.
 //
 // Budgets (look.md: the calm screens keep to 45 words outside their panels): a turn line <= 14 words, an ending's
-// text <= 30 words, an upgrade's effect <= 24 words. A real line of xQc's carries its
+// text <= 30 words. A real line of xQc's carries its
 // source in a comment; everything else is ours, in his style. Placeholders in braces are filled by the screen.
 
-// ---------- the shop (the upgrades a bench section sells) ----------
+// ---------- Claude Auto-Spin (ui/windows/gacha/body.tsx) ----------
 
-/** The upgrades of economy.md's first version. Prices and rules are the simulation's (systems/upgrades). */
-export type UpgradeId = 'autoSpin' | 'workers8' | 'workers16' | 'workers32' | 'caching'
-
-export interface UpgradeText {
-  name: string
-  effect: string // exactly what it does, with the number the simulation uses
-  flavor: string
-}
-
-export const UPGRADE_TEXT: Record<UpgradeId, UpgradeText> = {
+export const AUTO_SPIN_TEXT = {
   // (user, 2026-12-14) "There actually is an upgrade that makes Claude auto-spin for you."
-  autoSpin: {
-    name: 'Claude Auto-Spin',
-    effect: 'On stream, Claude drops 1 ball a second at your bet while your hands are elsewhere. Stops under $1,000.',
-    flavor: 'Claude drops the balls. You talk about the balls. Chat says he\'s not even clicking.',
-  },
-  workers8: {
-    // "The cubicles need to be full." (prompts.md 1.6).
-    name: 'The Cubicles',
-    effect: 'Up to 8 agents working at once across all terminals, up from 4.',
-    flavor: 'The cubicles need to be full.',
-  },
-  workers16: {
-    // "i have a corporate warehouse, i have cubicles", verbatim caption (prompts.md 4.14).
-    name: 'The Warehouse',
-    effect: 'Up to 16 agents working at once across all terminals.',
-    flavor: 'i have a corporate warehouse, i have cubicles',
-  },
-  workers32: {
-    // "SWARM IT UNTIL THERE'S NO MORE FUCKING WATER IN THE LOCAL POND" (prompts.md 2.19).
-    name: 'The Local Pond',
-    effect: 'Up to 32 agents working at once across all terminals.',
-    flavor: 'Swarm it until there is no more water in the local pond.',
-  },
-  caching: {
-    name: 'Prompt Caching',
-    effect: 'Tokens cost 25% less, in fast mode and regular mode.',
-    flavor: 'It remembers every prompt you ever sent. Including the 3 AM ones.',
-  },
-}
-
-/** Gacha Gamblor's bets unlock with fans, free (economy.md); the shop lists them so the player knows what is next. */
-export const BET_TEXT = {
-  title: 'Bigger bets',
-  line: '{bet} unlocks at {fans} fans',
-  open: '{bet} unlocked',
-} as const
-
-export const SHOP_TEXT = {
-  title: 'Shop',
-  owned: 'Owned',
-  buy: 'Buy',
-  locked: 'Needs {name}',
-  short: '{price} · {amount} short',
-  live: 'Buy upgrades before the stream',
-  cap: 'Agents at once',
-  guests: '+8 while a guest is on call',
-  tech: 'Harness tech',
+  buy: 'Auto-Spin',
+  title: 'Claude drops the balls while your hands are elsewhere. You talk about the balls.',
 } as const
 
 // ---------- the night summary ----------
 
 export const SUMMARY_TEXT = {
   headline: { time: 'Stream over. 12 AM.', quit: 'You ended the stream at {clock}.', dead: 'Chat left at {clock}.' },
-  next: 'Next day',
+  next: 'Go live',
   viewers: 'Viewers',
   fans: 'Fans',
   guestFans: '{fans} of them came with {guest}', // the day's guests by name: one guest an event
@@ -81,6 +26,10 @@ export const SUMMARY_TEXT = {
   peak: 'peak {peak}',
   happened: 'What happened',
   build: 'Build',
+  // The last point is in: what is left to do.
+  built: 'Every point is in. Stamp the last {left} in playtests, then Publish.',
+  builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
+  builtAll: 'Every point is in and every feature is stamped. Publish on stream: P in the Roblox window.',
   buzz: 'Next guest: {name}', // (user, 2026-12-15) the guest meter, where the buzz meter was
   clip: 'Clip of the day',
   noClip: 'No reactions, no clip.',
@@ -92,11 +41,9 @@ export const SUMMARY_TEXT = {
     mail: '{n} new emails, {open} waiting',
     mailOne: '1 new email, {open} waiting',
     talk: '{talk}% talking, {deadAir} s dead air',
-    // play-w3f: "Reacted to 16 of 50 moments" never said what a moment is or which key reacts.
-    reacted: 'Reacted to {reacted} of {moments} moments, like a jackpot or a kill: {how} within {sec} s',
-    reactKeys: '= or -',
-    reactMic: 'a yell, = or -',
-    reactCamera: 'a big face, a yell, = or -',
+    lights: 'The right face for {nailed} of {cues} lights', // sim/systems/lights: the green and the red
+    lightOne: 'The right face for {nailed} of 1 light',
+    lessons: 'Streaming 101: passed',
   },
 } as const
 
@@ -106,82 +53,10 @@ export const SUMMARY_MAIL_TEXT = {
   lapsedOne: '1 email went unanswered',
 } as const
 
-// ---------- starting over (ui/screens/RunMenu.tsx): the pause card and the bench's menu ----------
-
-/**
- * The run menu (play-w3f: a saved run could not be started over). New run's question and its buttons are worded once,
- * beside their one user, in ui/screens/RunMenu.tsx (NEW_RUN_TEXT).
- */
-export const RUN_TEXT = {
-  menu: 'Run menu',
-} as const
-
 /** P in the Roblox window asks once before it publishes, since publishing ends the run (play-w3f: mouse-only). */
 export const PUBLISH_TEXT = {
   ask: 'Publish VIBESLOP now?',
   detail: 'It ends the run on day {day}. P again to publish.',
-} as const
-
-/**
- * Under "Go live with" when the desk is in none of the layouts: going live keeps the desk as it is (play-first10: day 2
- * opened on yesterday's hand-made desk while the bench lit layout 1).
- */
-export const LAYOUT_TEXT = {
-  none: 'You go live with the desk as you left it. 1 to 4 picks a layout.',
-} as const
-
-/**
- * Under "Go live with" when the layout puts Gacha Gamblor on stream and the money cannot run it (play-w3f: a broke
- * player's Gacha layout went live idle, and nothing said money was why or that Deadwatch is free).
- */
-export const IDLE_GACHA_TEXT = {
-  ball: 'Gacha Gamblor needs {bet} a ball and you have {have}: on stream it would sit idle.',
-  auto: 'Auto-Spin stops under {need} and you have {have}: Gacha Gamblor sits idle unless you drop the balls by hand.',
-  // The key as this machine's cap reads it (ui/KeyCap: ⌥3 on a Mac): "Alt+3" was wrong on a Mac.
-  deadwatch: 'Deadwatch is free: {key} puts it on stream.',
-} as const
-
-// ---------- the run's goal (ui/bench/Panels.tsx RunGoal): day 1's bench, before the first Go live ----------
-
-/**
- * What the run is, said once before the first stream (play-first10: at ten minutes none of three new players could say
- * how the run is scored). Streamer Mode is its own page with no front screen (user, 2026-12-20: "each should be its own
- * thing"), so nothing else says who you are: this says it first, then what VIBESLOP is, the goal and the score, true of
- * build.publishable (every point in and every feature stamped) and the clock's lines (CLOCK.earlyBy, lateFrom), which
- * the ending screen reads the same way. Who you are and what pays: "premise is that you are xqc, the streamer, and you
- * are trying to vibe code a Roblox game" and "You get money from audience engagement" (user, 2026-12-14); the money
- * system pays from chat (subs, donations, sponsors) and the agents bill it. No day ends the run (user, 2026-12-19):
- * "let's not have a time limit or fail state. if you suck as a player or didn't realize the uprade menu existed you can
- * still brute-force it."
- */
-export const RUN_GOAL_TEXT = {
-  title: 'The goal',
-  // (user, 2026-12-21) "I'd like you to choose your channel name at the beginning": the view fills {Ch} with it.
-  what:
-    'You are {Ch}, live on stream: keep chat entertained, because chat pays for the agents that code. VIBESLOP is the '
-    + 'Roblox game you vibe code on stream. Build it, stamp every feature in a playtest, then Publish.',
-} as const
-
-/**
- * The score in one light line, on day 1's goal and under every bench's pace, in the ending screen's words. The last word
- * has no end (user, 2026-12-19: "let's not have a time limit or fail state"), and nothing in it hurries anybody (user,
- * 2026-12-21): "fundamentally, it's sort of a more relaxed experience. You're role-playing as a millionaire, highly
- * successful streamer. It's going to be kind of fun. It's going to be kind of chill."
- */
-export const SCALE_TEXT =
-  'Your score is the day it comes out: {early} by day {earlyBy}, {onTime} by day {onTimeTo}, {late} after. No day is too late.'
-
-// ---------- the new project's boost (ui/bench/Panels.tsx Gauges) ----------
-
-/**
- * A new project's points count AGENTS.greenfield times until the first build (agents newProject). The Cost gauge says
- * so while it holds and, on the first bench after it ended, that it is over (play-first10: day 2's price a point read
- * three times day 1's with nothing said).
- */
-export const BOOST_TEXT = {
-  on: '{boost}× boost',
-  over: '{boost}× boost over',
-  ended: "The new project's {boost}× ended at {build}: a point counts once now.",
 } as const
 
 // ---------- a playtest's report (ui/windows/roblox/result.ts): the Roblox window's box after a playtest ----------
@@ -206,7 +81,7 @@ export const PLAYTEST_TEXT = {
   storm: 'The storm caught you: {progress}.',
   fuel: 'Out of gas: {progress}.',
   quit: 'You stopped it at {sec} s: {progress}.',
-  // A bug already filed held the car for good (play3-season: Trail West's stop card held the car at Dry Fork until
+  // A bug already filed held the car for good (play3-season: Trail West's stop held the car at Dry Fork until
   // the cap after its bug was filed): the test is done for this build.
   held: '{bug} held the car at {sec} s: {progress}. Done until it is fixed.',
   // The stream ended under the test (play3-season: tests cut at midnight filed nothing): it keeps what Esc would.
@@ -244,7 +119,7 @@ export const PLAYTEST_TEXT = {
   beforeNothing: '{how} within {cap} s. {why}',
   fixBefore: 'Nothing stamps until the filed bugs are fixed.',
   // A filed bug that holds the car before the goal (verify-playtest-w3k-r1: Trail West promised its three stops over a
-  // filed stop card that holds the car at the first).
+  // filed bug that holds the car at the first).
   heldBefore: 'The filed bug “{bug}” holds the car, so nothing stamps until it is fixed.',
   // A test that may run past midnight still starts (play3-season: two tests cut at midnight filed nothing, and a third
   // was skipped for fear of it).
@@ -262,37 +137,6 @@ export const PLAYTEST_TEXT = {
   fixFirst: 'Fix the filed bugs, then test again.',
   building: 'Nothing to stamp yet: {feature} is {pct}% built.',
   allStamped: 'Every feature of {build} is stamped.',
-} as const
-
-// ---------- the pace (ui/bench/pace.ts): the bench, the summary and the top bar's meter ----------
-
-/**
- * Where the run is heading at the last stream day's pace (play-w3f: a careful player made 2% of the game a day and
- * nothing said so). The words of a day are the ending screen's (ENDING_SCREEN.pace): Early, On time, Late, and Late has
- * no end (user, 2026-12-19: "let's not have a time limit or fail state"). It informs; nothing in it is a verdict.
- */
-export const PACE_TEXT = {
-  title: 'At this pace',
-  day: 'Published on day {day}.',
-  none: 'No pace yet: nothing is built.',
-  built: 'Every point is in. Stamp the last {left} in playtests, then Publish.',
-  builtOne: 'Every point is in. Stamp the last feature in a playtest, then Publish.',
-  // verify-playtest-w3k-r2: a test the stream ended under stamped the last four features, and the night said "Stamp
-  // the last 0 features in playtests, then Publish."
-  builtAll: 'Every point is in and every feature is stamped. Publish on stream: P in the Roblox window.',
-  yesterday: 'Yesterday: {from} to {to}.',
-  sentence: 'At this pace: published on day {day}.',
-  // The top bar's line under its build meter, and its tooltip: the day and its word (verify-screens-w3i-r1: the word
-  // was only the line's colour).
-  short: 'at this pace: day {day}, {word}',
-  shortDay: 'at this pace: day {day}', // past On time: the day alone, no word (user, 2026-12-21: "kind of chill")
-  tip: 'At this pace: published on day {day}, {word}.',
-  shortNone: 'no pace yet: nothing built',
-  next: '{left} points to {build}', // the same line on day 1, which has no pace yet
-  // The night summary of day 1: the day the run publishes if the next days go as this one did on this desk, with no
-  // word for it (build-lever-w3q: "Late" on the first night read as a verdict on a player who had not yet had a bench
-  // that weighs a lever), and then the lever the next bench names.
-  first: 'At today\'s pace it comes out on day {day}. Day 1 is for finding the buttons.',
 } as const
 
 /**
@@ -418,215 +262,26 @@ export const MAIL_TEXT = {
   heldTitle: 'New mail waits above the list so no row moves under the arrows. Click, or ↑ from the top, shows it.',
 } as const
 
-/**
- * The Say box while a line is typed and not sent: chat hears nothing of it until Enter (play3: the box read "Talking"
- * beside the needle's "Nobody is talking"). The mouth says the line is not said yet, the key says what sends it.
- */
+/** The Say box: what it says before a word is typed, and the key that has a typed line said. */
 export const SAY_TEXT = {
-  unsaid: 'Unsaid',
+  empty: 'Type to talk. CAPITALS to shout.',
   enter: '↵ say it',
 } as const
 
-// ---------- the levers (ui/bench/levers.ts): a line at each control, and the advice under the pace ----------
-
 /**
- * What each control on the bench does to speed and to money, in one line at the control (play-w3f: Fast and Regular,
- * Type and Mash had no word of explanation, and nothing said Fast and terminals were the levers of pace). The numbers
- * in braces are the simulation's, filled by the bench.
- */
-export const LEVER_TEXT = {
-  fast: 'Fast: {speed}× the speed, {cost}× the money a second',
-  // play3-season: "Sooner prompts, same price" had one right answer and said nothing of what Type gives: talking while
-  // typed keys go in fills the two-track combo (chat's HOW) at twice the rate of mashed ones (sim/systems/senses,
-  // SENSES.twoTrackUp). verify-bench-w3o-r1: kept as short as the old line, or Go live and the harness tabs wrap.
-  typing: 'Mash: any key types. Typing while you talk wows chat 2× sooner',
-  // play3-season: the line said "about twice the points", and for the scripted person, who types every prompt, a second
-  // terminal made 1.7× the points on day 2 and a third and fourth far less (ui/bench/hands.ts): the model's figure.
-  termsOne: 'One job at a time. A second makes about {more}× the points for one pair of hands, and {more}× the prompts to type.',
-  terms: '{n} jobs at a time. A {nth} makes about {more}× the points for one pair of hands, and {more}× the prompts.',
-  termsMax: '{n} jobs at a time: every terminal the desk holds.',
-  termsStopped: 'The strap has no Builder: no terminal builds until one is in a sleeve.',
-  // verify-teach-w3g-r1: on a cap of 4 with a 3-agent stage, one terminal promised twice the points the cap ran.
-  termsOneCapped: 'One job at a time. A second adds about {add}%: the worker cap of {cap} agents runs about {x} of these jobs at once.',
-  termsCapped: '{n} terminals, and the worker cap of {cap} agents runs about {x} of their jobs at once: a {nth} adds about {add}%.',
-  // verify-bench-w3o-r1: "a third adds nothing" beside "Open a third terminal and buy the Chest Rig" read as a
-  // contradiction; the line is of the strap as it stands (a bigger strap's longer jobs leave the cap room).
-  termsFull: '{n} terminals, and the worker cap of {cap} agents runs about {x} of their jobs at once: on this strap a {nth} adds nothing.',
-  cap: 'agents at once, all terminals together. A job that needs more waits; more agents, more money a second.',
-  cards: {
-    builder: '{sec} s at {points} pt/s and {money}/s',
-    planner: '{sec} s at {money}/s. Builders after it: +{more}% points',
-    tester: '{sec} s at {money}/s. Finds {found}% of logic bugs',
-    judge: '{sec} s at {money}/s. Sends {caught}% of wrong turns back',
-    swarm: 'Runs the next card as {n}: {points}× its points for {money}× its money',
-    conductor: 'Prompts itself: no typing, {money}× the money',
-  },
-  // Clauses: the bench joins the levers it names into one sentence ("Buy the Swarm and the Climbing Harness, then fill
-  // harness 1 from its COOK IT recipe"). A card or strap bought builds nothing until a sleeve holds it.
-  levers: {
-    terminal: 'open a {nth} terminal',
-    terminals: 'open the {nths} terminals',
-    fast: 'turn on Fast',
-    buy: 'buy {names}',
-    names: {
-      swarm: 'the Swarm',
-      planner: 'the Planner',
-      caching: 'Prompt Caching',
-      workers8: 'the Cubicles (8 agents at once)',
-      workers16: 'the Warehouse (16 agents at once)',
-      workers32: 'the Local Pond (32 agents at once)',
-      climbing: 'the Climbing Harness',
-      chestRig: 'the Chest Rig',
-      racing: 'the Racing Harness',
-      exo: 'the Exo Rig',
-      conductor: 'the Conductor',
-    },
-    recipe: 'fill harness {n} from its {spell} recipe',
-    // The Conductor works only on a head ring, and COOK IT's recipe leaves the ring empty (verify-bench-w3o-r2).
-    ring: 'put the Conductor on harness {n}\'s head ring',
-    ringIt: 'put it on harness {n}\'s head ring',
-    ringToo: 'put the Conductor on its head ring',
-    then: 'then {recipe}',
-    samePoint: 'a point costs about the same',
-    point: 'a point costs {point}×',
-    shop: '{price} in the shop',
-  },
-  // Under the forecast, whatever its word (play3-season: "On time names no lever"): the lever the money carries that
-  // brings the day soonest for one pair of hands and keeps the stream, or, when none is affordable, the one that needs
-  // least, with what it needs and what earns it (land-day1-w3h: money binds, so most new players can afford no lever on
-  // day 2).
-  sooner: 'To publish sooner:',
-  // Short of money is the edge of what you can burn tonight, with what to do about it, never ruin (user, 2026-12-21:
-  // "You're role-playing as a millionaire, highly successful streamer").
-  wanting: 'The next thing to burn money on:',
-  // The first night says them of the next bench, in the bench's own header words ("Before the stream").
-  nightSooner: 'Before tomorrow\'s stream, to publish sooner:',
-  nightWanting: 'The next thing to burn money on:',
-  // Levers bring the day sooner and each adds typing: none is the advice or has a button (play3-season: the first lever
-  // each morning, a terminal or Fast, made a keys stream worse each time; verify-bench-w3o-r1: the Swarm offered beside
-  // its cost on day 2 made the person more points and less income on 16 of 16 benches). Each control says what it does
-  // under it.
-  // verify-bench-w3o-r2: "Each lever that brings it sooner ..." said "lever", explained nowhere, and a broke new player's
-  // first night heard nothing of money: the line names them, and when the money cannot carry one, that chat pays.
-  costly: '{kinds} would bring the day sooner, but {each} prompts to type while chat waits.',
-  costlyUnpaid: '{kinds} would bring the day sooner once chat pays for {them}, but {each} prompts to type while chat waits.',
-  costlyEach: 'each adds',
-  costlyIt: 'it adds',
-  kinds: { fast: 'Fast', fill: 'the {spell} recipe', ring: 'the Conductor on the ring' },
-  // Read after a lever, Prompt Caching included, which runs nothing by itself.
-  short: 'With tokens till midnight that is {need} in hand, {missing} more than you have. Chat pays: the last stream made {earned}.',
-  // verify-lever-w3q-r1: the bench's own lever, four terminals, then $28,000 in the shop: the money ran out at 190 s and
-  // the stream died, and nothing on the bench had said the desk now outran the money.
-  deskShort: 'This desk can burn more than you have tonight: {need} in hand lasts it to midnight, {missing} more than there is.',
-  // The first night's, of the lever to save for: the bench's words, less the shortfall and Fast's cheaper point.
-  nightShort: 'With tokens till midnight that is {need} in hand. Chat pays: this stream made {earned}.',
-  // With Fast on and no lever the money can carry: the cheaper point (levers.ts needOf).
-  regular: 'Fast burns more than chat pays for: in Regular a point costs {point}×, so the same money builds more.',
-  // play3-holes: "Keep a prompt in every terminal" beside two terminals held two days on one Allow card. Not said while
-  // the worker cap holds the desk, which the bench names no lever for (verify-bench-w3o-r1: it read as untrue beside the
-  // terminals line saying the cap holds them).
-  // Said only of what is so (verify-money-w3t-r1: "Nothing left to buy or turn on" with Fast off and the Swarm on sale):
-  // every terminal open, Fast on and nothing on sale that builds faster; or the last points a few hours away.
-  maxed: 'Every terminal is open, Fast is on, and nothing in the shop builds much faster. This is what full burn looks like.',
-  close: 'The last points land before midnight at this pace.',
-  // As a multiple of the pace, not two shares of the build (verify-bench-w3o-r1: "Day 36 needs about 3% ...; this pace
-  // makes 2%" for 2.7555% against 2.7532%, and the pace counts agents' work where "Yesterday: 0% to 4%" beside it counts
-  // build points: a new project's boost and a guest's visit make the two differ).
-  needs: 'Day {day} needs about {x}× this pace.',
-  needsClose: 'Day {day} needs a little more than this pace.',
-  lever: '{says}: about day {day}, {sooner}, {why}.',
-  // Prompt Caching builds no faster: what it takes off the rest of the build's bill is more than its price.
-  saver: '{says}: {why}, and the rest of the build costs about {saves} less.',
-  // After a lever that adds typing, in its own line (build-lever-w3q: the score is the day of publishing, and such a
-  // lever brought it sooner on nearly every bench measured; the income it costs is said, not a veto).
-  typingCost: 'It adds prompts to type, and chat pays less while you type.',
-  soonerOne: '1 day sooner',
-  soonerMany: '{n} days sooner',
-  soonerHour: '1 hour sooner',
-  soonerHours: '{n} hours sooner',
-  today: 'With today\'s changes: about day {day}.',
-  todayNone: 'With today\'s changes: still nothing built.',
-  // verify-bench-w3o-r1: a run 475 points in with its strap emptied heard "still nothing built".
-  todayStopped: 'With today\'s changes: nothing more is built. The strap has no Builder.',
-  // play3-season: the Planner made Speed, Cost and Bugs better and the forecast three days later, and nothing said why.
-  later: {
-    speed: 'Later: each job builds slower (Speed).',
-    hands: 'Later: more prompts to type for the same points (Hands).',
-    // fix-bench-w3o-r2: under the worker cap a costlier point is fewer points a second, and the line named no gauge.
-    cost: 'Later: each point takes more agent time, and the worker cap holds the agents (Cost).',
-  },
-  // verify-bench-w3o-r3: every gauge as printed read the same or worse and the day came one sooner. Said only then: the
-  // change is under what the gauges print.
-  soonerBy: {
-    speed: 'Sooner: each job builds a little faster (Speed).',
-    hands: 'Sooner: a little less typing for the same points (Hands).',
-    cost: 'Sooner: each point takes a little less agent time, and the worker cap holds the agents (Cost).',
-  },
-} as const
-
-/**
- * What waits for the player on the bench that the pace and its lever do not say (ui/bench/notes.ts; play3-holes): a
- * terminal held on an Allow card, a guest missed yesterday, a bought strap's empty sleeves, a run with nothing built.
- */
-export const BENCH_NOTE_TEXT = {
-  // play3-holes: two days on one Allow card built nothing and the bench said "Keep a prompt in every terminal".
-  allowOne: '{names} waits on an Allow card: it builds nothing until you answer.',
-  allowMany: '{names} wait on Allow cards: they build nothing until you answer.',
-  allowKey: 'goes there live, then 1 or 2.',
-  // play3-holes: a lapsed invite was "6 emails went unanswered" and nothing more.
-  missed: '{guest}\'s invite lapsed yesterday. The guest meter is at {meter}%: {next} writes when it fills.',
-  // play3-holes: after the Chest Rig the gauges and the forecast stood still and nothing said its sleeves were empty.
-  sleevesOne: 'Sleeve {sleeves} of the {strap} is empty on {spell}: drag a card in, or fill it from the strap\'s tag.',
-  sleevesMany: 'Sleeves {sleeves} of the {strap} are empty on {spell}: drag cards in, or fill them from the strap\'s tag.',
-  // Every point in: what the money is for now (ui/bench/notes.ts burnNote). Fixes still take a prompt each
-  // (verify-money-w3t-r1: "The build needs no more tokens" stood beside four terminals asking for a fix).
-  burnBuilt: 'Only fixes still take tokens.',
-  burnLast: 'The last points cost about {bill}.',
-  burn: 'Burn the rest on the show: {have} is {hours} of {bet} balls.',
-  burnUp: 'The next thing to burn it on: {bet} a ball. {have} is about {n} of them.',
-  burnNext: 'The next thing to burn it on: {bet} a ball, which opens at {fans} fans. You have {now}.',
-  burnStream: 'a whole stream',
-  burnHours: 'about {n} hours',
-  burnKey: 'goes there live, then ] raises the bet.',
-  burnTens: 'goes there live, then X drops ten at once.',
-  // play3-holes: day 30 at 0 points said only "No pace yet: nothing is built."
-  start: 'Nothing is built until a prompt goes out.',
-  startKey: 'goes to a terminal: type its prompt and send it.',
-} as const
-
-/**
- * The way back after a dead stream, on its night and on a broke or far-down channel's bench (user, 2026-12-19: "If you
- * really run dead streams and burn yourself into poverty you just lose audience each time and you do have to play
- * deadwatch to build up a critical audience again. but you can do that"). A dead stream costs fans and nothing else,
- * and Deadwatch costs nothing to play. No count of dead streams: none of them ends anything.
+ * The way back, on the night of a dead stream and while the channel is far down (user, 2026-12-19: "If you really run
+ * dead streams and burn yourself into poverty you just lose audience each time and you do have to play deadwatch to build
+ * up a critical audience again. but you can do that"). A dead stream costs fans and nothing else, and Deadwatch costs
+ * nothing to play. No count of dead streams: none of them ends anything.
  */
 export const WAY_BACK_TEXT = {
   fans: '{fans} fans left today.', // the night: the day's fans, open less close
-  // Shorter by four words since the climb's distance joined the night (its 45-word budget, screens.render.test).
   kept: 'Your money and the build stay.',
   way: 'The way back: Deadwatch is free.',
   key: '{key} puts it on stream.',
-  dead: '{fans} fans left with chat yesterday, and nothing else.', // the bench after a dead stream
-  deadNone: 'Chat left yesterday. It cost nothing else.',
-  // The bench of a broke channel (user, 2026-12-21: "a millionaire, highly successful streamer"): spent, not ruined.
-  broke: 'You burned it all. Chat pays again once you are live: tokens and balls wait for it.',
-  // Something in hand, and not enough for a job: what gets the first terminal building again, and that chat pays for it.
-  dry: 'You burned through it: a prompt needs {need} in hand to start. Chat pays once you are live.',
-  dryThin: 'You burned nearly all of it: what is left keeps one terminal at work for {sec} s. Chat pays once you are live.',
-  dryFast: 'In Regular it lasts longer.',
-  dryOne: 'You burned through it, and a job stopped. It goes on at {need} in hand. Chat pays once you are live.',
-  dryMany: 'You burned through it, and {n} jobs stopped. One goes on at {need} in hand, all of them at {all}. Chat pays once you are live.',
-  // play3-holes: on a guest day at $0 the bench said the money was gone, and the guest's credit paid $10,000 of tokens.
-  // verify-bench-w3o-r1: it still opened "The money is gone, but ...": the guest's credit is said alone.
-  brokeGuest: '{guest}\'s invite {when}: accepted, it brings {credit} of token credit for code.',
-  guestGoLive: 'comes when you go live',
-  guestInbox: 'waits in the inbox',
-  // How far the climb has come, wherever the way back is named (play3: from 20,000 fans to the critical audience the
-  // bench went silent, and nothing said how far). The critical audience is money criticalFans(), read from the sim.
-  // No "back": the floored bench said "2,000 of 31,973 fans back" with none come back (verify-desk-w3k-r1).
+  // How far the climb has come, wherever the way back is named. The critical audience is money criticalFans(). No "back":
+  // it said "2,000 of 31,973 fans back" with none come back.
   climb: 'Fans: {fans} of {critical}.',
-  // The bench has room to say what the number is (desk's nit: "Fans: 2,000 of 31,973." said so only on hover).
-  climbBench: 'Fans: {fans} of the {critical} a stream needs to pay for code.',
   climbWhy: 'At {critical} fans a stream pays for code again: the critical audience.', // the climb's title
   came: '{fans} fans came back today.', // the night of a climbing day: the day's close less its open
   cameNone: 'No fans came back today.',
@@ -634,6 +289,7 @@ export const WAY_BACK_TEXT = {
 
 /** The one funny line under the summary's headline, by what defined the day. The first whose case holds. */
 export type TurnWhen =
+  | 'firstDay'
   | 'died'
   | 'diedIdle'
   | 'guests'
@@ -649,8 +305,9 @@ export type TurnWhen =
   | 'quietIdle'
 
 export const TURN_LINES: Record<TurnWhen, string> = {
-  died: 'The agents kept working through it. Nobody was watching.',
-  diedIdle: 'Nobody was watching. No agent was working either.', // a dead day no agent ran
+  firstDay: 'You played a game, pulled some faces and got paid for it. This is a real job.',
+  died: 'Claude kept working through it. Nobody was watching.',
+  diedIdle: 'Nobody was watching. Claude was not working either.', // a dead day with no job run
   guests: '{guest} dropped by. Chat watched code on purpose.',
   scammed: 'You paid {amount} to a stranger. The tell was right there.',
   tierUp: '{build} came out. Chat said GOTY. Chat says that a lot.',
@@ -663,7 +320,7 @@ export const TURN_LINES: Record<TurnWhen, string> = {
   // verify-day1 nit (build-screens-w3i): a broke day that lost fans read "A normal day".
   brokeDown: 'You burned it all, and some fans wandered off. Deadwatch is still free.',
   quiet: 'A normal day. Chat came, chat stayed, the guys cooked.',
-  quietIdle: 'A quiet day. Chat came, chat stayed. No agent ran.', // play3: "the guys cooked" on a day none ran
+  quietIdle: 'A quiet day. Chat came, chat stayed. Nobody mentioned the code.', // a day with no job run
 }
 
 /** The clip of the day's caption by the moment's kind (audience moments carry these kinds). Others read "Moment". */
@@ -694,13 +351,8 @@ export const CLIP_NAMES: Record<string, string> = {
   crash: 'Crash',
   goal: 'Goal',
   emptyBaseplate: 'Empty baseplate',
-  agent: 'Agent moment',
-  firstSwarm: 'First swarm',
-  firstConductor: 'First Conductor',
   steer: 'Steered',
-  judge: 'The Judge',
   explosion: 'It blew up',
-  sideQuest: 'Side quest',
   escapeOwner: 'How to escape my owner',
   burnRecord: 'Burn record',
   tierUp: 'New build',
@@ -708,7 +360,6 @@ export const CLIP_NAMES: Record<string, string> = {
   slam: 'Slam',
   pause: 'PAUSE IT',
   permission: 'Allow?',
-  agentCap: 'Agent cap',
   guests: 'A guest arrives',
   'two-track': 'HOW',
 }
@@ -725,14 +376,14 @@ export const DAY_RECEIPT = {
     gacha: 'GACHA, NET',
     tokens: 'TOKENS',
     credit: 'PAID BY CREDIT',
-    upgrades: 'UPGRADES',
+    autoSpin: 'CLAUDE AUTO-SPIN',
     scams: 'SCAMS',
     net: 'NET',
   },
   // How many tips came, beside TIPS (play-first10: "TIPS ×20" read as twenty times the money).
   tipCount: '({n})',
   footers: [
-    'THANK YOU FOR SWARMING',
+    'THANK YOU FOR PROMPTING',
     'NO REFUNDS ON SLOP',
     'IT\'S A WRITE-OFF', // his line (prompts.md 4.4)
     'MAKE NO MISTAKES', // his line (prompts.md 2.1)
@@ -777,19 +428,19 @@ export const WON_ENDINGS: readonly EndingText[] = [
     text: '{day} days and {spent} in tokens. The storm in Last Exit moves faster than development did.',
   },
   {
-    // His Notepad during the call, verbatim, screen (prompts.md 3.4).
+    // From his Notepad during the call, screen (prompts.md 3.4).
     title: 'The Avengers of AI', when: 'collab',
-    text: 'You shipped after the call. The Notepad is still open: SPELLS, ADMIN PANNEL, IS IT FUN with 21 question '
+    text: 'You shipped after the call. The Notepad is still open: ADMIN PANNEL, IS IT FUN with 21 question '
       + 'marks. It was fun.',
   },
   {
     // "Buddy, money is not my problem" (research/chat.md, Clip Arcade 3:44).
     title: 'Money Is Not My Problem', when: 'whale',
-    text: 'Shipped with {money} still in the bank. You could have swarmed harder. You will, next game.',
+    text: 'Shipped with {money} still in the bank. You could have prompted harder. You will, next game.',
   },
   {
     title: 'Ramen Launch', when: 'ramen',
-    text: 'Last Exit 1.0 is live and you have {money} left. The agents are on unpaid leave. They always were.',
+    text: 'Last Exit 1.0 is live and you have {money} left. Claude is on unpaid leave. He always was.',
   },
   {
     title: 'Main Character', when: 'mainCharacter',
@@ -804,7 +455,7 @@ export const WON_ENDINGS: readonly EndingText[] = [
   {
     // "once i'm done with this game, everybody's fired", verbatim as quoted by @RezAIT00 (twitter.md section 4).
     title: 'Everybody\'s Fired',
-    text: 'The game is out and, as promised, everybody is fired. The agents have not noticed. They are playing it.',
+    text: 'The game is out and, as promised, everybody is fired. Claude has not noticed. He is playing it.',
   },
 ]
 
@@ -828,13 +479,13 @@ export const ENDING_SCREEN = {
  * latest day: a run goes on until it publishes (user, 2026-12-19: "let's not have a time limit or fail state").
  */
 export const RANKS: readonly { maxDay: number; rank: string }[] = [
-  { maxDay: 3, rank: 'Prompt Godhood' }, // his phrase (prompts.md 4.37)
-  { maxDay: 5, rank: 'Generational Prompter' }, // a guest's word for him (twitter.md section 2)
-  { maxDay: 7, rank: 'Conductor at the Orchestra' }, // his post (prompts.md 3.1); the last of Early (CLOCK.earlyBy)
-  { maxDay: 9, rank: 'Mega Cook' },
-  { maxDay: 12, rank: 'Senior Swarmer' },
-  { maxDay: 16, rank: 'Rageprompter' }, // his word (prompts.md 3.2); the last of On time (CLOCK.lateFrom)
-  { maxDay: 24, rank: 'Neanderthal-Style Prompter' }, // his phrase (prompts.md 4.32)
+  { maxDay: 4, rank: 'Prompt Godhood' }, // his phrase (prompts.md 4.37)
+  { maxDay: 6, rank: 'Generational Prompter' }, // a guest's word for him (twitter.md section 2)
+  { maxDay: 8, rank: 'Absolute Cinema' }, // his verdict (prompts.md section 10); the last of Early (CLOCK.earlyBy)
+  { maxDay: 10, rank: 'Mega Cook' },
+  { maxDay: 13, rank: 'Senior Vibe Coder' },
+  { maxDay: 17, rank: 'Rageprompter' }, // his word (prompts.md 3.2); the last of On time (CLOCK.lateFrom)
+  { maxDay: 25, rank: 'Neanderthal-Style Prompter' }, // his phrase (prompts.md 4.32)
   { maxDay: Infinity, rank: 'Writer of Slop Prompts' }, // "My job is to write slop prompt" (prompts.md 4.31)
 ]
 

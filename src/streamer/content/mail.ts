@@ -28,15 +28,15 @@ export type MailKind =
   | 'tokens' // promotional token credit
   | 'teaser' // tier 2: what the guests want to see
   | 'invite' // the guests (SPEC section 7)
-  | 'notice' // platform and agent notices: noise
-  | 'bill' // receipts for what the agents already spent: noise, money is billed live (SPEC section 4); a refund pays
+  | 'notice' // notices from platforms and from Claude: noise
+  | 'bill' // receipts for what Claude already cost: noise, money is billed live; a refund pays
   | 'fan' // fan mail: noise, now and then a gift
   | 'hate' // noise
   | 'spam' // harmless junk: noise
   | 'scam' // a trap: the wrong choice costs money
 
 /** The chip on the list row (design/look.md section 13). */
-export type MailLabel = 'Sponsor' | 'Money' | 'Tokens' | 'Collab' | 'Fans' | 'Billing' | 'Platform' | 'Agents'
+export type MailLabel = 'Sponsor' | 'Money' | 'Tokens' | 'Collab' | 'Fans' | 'Billing' | 'Platform' | 'Claude'
 
 /** When a mail is sent. A mail with no trigger is in the random pool: one every 40 to 80 s live, 2 to 4 at dawn. */
 export type MailTrigger =
@@ -52,7 +52,7 @@ export type MailTrigger =
 
 export type MailVerb =
   | 'claim' // one click
-  | 'accept' // one click or Enter (the invite's grant card)
+  | 'accept' // one click or Enter (the invite)
   | 'respond' // mash `reply`, then send it (Civilatum's Respond)
   | 'archive' // Backspace
   | 'click' // a scam's link: one click
@@ -75,7 +75,7 @@ export type MailEffect =
     betLevel?: number // gacha only: at this bet level or higher (0 $20, 1 $100, 2 $500, 3 $2,500)
   }
   | { do: 'offAir'; source: DealSource; pays: number } // pays at midnight if `source` never shows again today
-  | { do: 'guests'; seconds: number; credit: number; interest: number; workers: number } // the mail's guest comes now
+  | { do: 'guests'; seconds: number; credit: number; interest: number } // the mail's guest comes now
   | { do: 'meter'; set: number } // the guests' meter falls to this
   | { do: 'moment'; kind: 'escapeOwner'; size: number } // a terminal's desktop notification
 
@@ -168,10 +168,10 @@ export const GUESTS = Object.fromEntries(ROSTER.map((g): [string, GuestDef] => [
 >
 
 // (user, 2026-12-15) The email comes from the guest, and accepting starts their event at once. The credit was $15,000
-// until the event brought the rush (guests GUESTS_TUNING.rush, build-money-w3g): fast mode at Regular's price makes a
+// until the event brought the rush (guests GUESTS_TUNING.rush): Fast at Regular's price makes a
 // credit go twice as far, and at $15,000 the players who meet the most guests published two days sooner. $20,000 since
 // agent time costs twice as much (build-money-w3t, 2026-12-21; it was $10,000): it buys the same work.
-const GUEST_EVENT = { seconds: 180, credit: 20_000, interest: 15, workers: 8 }
+const GUEST_EVENT = { seconds: 180, credit: 20_000, interest: 15 }
 
 /** A guest's email, one per guest on the roster: the meter brings the next guest's when it fills. */
 const inviteOf = (guest: GuestId): MailDef => ({
@@ -187,8 +187,8 @@ const inviteOf = (guest: GuestId): MailDef => ({
       // (user, 2026-12-15) "This is just an event where somebody well known goes onto your chat and everyone is very
       // interested in vibe coding while that event is active."
       does: `The event starts now. For 180 s ${guest} is on call and in chat, code on stream beats anything else you `
-        + 'can show, $20,000 of token credit arrives, every agent runs at fast speed for the Regular price, 8 more '
-        + 'agents may work and interest jumps 15. Their lines need answers.',
+        + 'can show, $20,000 of token credit arrives, Claude works at Fast\'s speed for the Regular price and interest '
+        + 'jumps 15. Their lines need answers.',
       effects: [{ do: 'guests', ...GUEST_EVENT }],
     },
     {
@@ -336,7 +336,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'mealprompt', kind: 'sponsor', label: 'Sponsor', amount: 3500,
     from: { name: 'MealPrompt', address: 'eat@mealprompt.example' },
     subject: 'Dinner sponsor: one read, {pay}',
-    body: 'Meals that cook themselves, for a man whose agents cook everything else. Read our line on stream within 90 '
+    body: 'Meals that cook themselves, for a man whose Claude cooks everything else. Read our line on stream within 90 '
       + 'seconds.',
     // "make no mistakes": his sign-off on day 1 prompts (prompts.md 2.1).
     slogan: 'MealPrompt. Dinner, make no mistakes.',
@@ -383,14 +383,14 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     id: 'saplings', kind: 'sponsor', label: 'Sponsor', amount: 3000, minTier: 2,
-    from: { name: 'Saplings for Swarms', address: 'grow@saplings.example' },
-    subject: 'One swarm, one tree: {pay}',
-    body: 'Somewhere a pond gets a little lower every time you swarm. Read our line within 90 seconds and we plant a '
+    from: { name: 'Saplings for Prompts', address: 'grow@saplings.example' },
+    subject: 'One prompt, one tree: {pay}',
+    body: 'Somewhere a pond gets a little lower every time you prompt. Read our line within 90 seconds and we plant a '
       + 'tree.',
-    slogan: 'Saplings for Swarms. One swarm, one tree.',
+    slogan: 'Saplings for Prompts. One prompt, one tree.',
     choices: [
       {
-        verb: 'respond', label: 'Accept', reply: 'SWARM IT. plant the tree',
+        verb: 'respond', label: 'Accept', reply: 'COOK IT. plant the tree',
         does: 'An ad read is due within 90 s. Reading it on stream pays {pay}.',
         effects: [{ do: 'adRead', withinSec: AD_SEC, pays: 3000 }],
       },
@@ -420,7 +420,7 @@ export const MAILS: readonly MailDef[] = [
     body: 'Run Gacha Gamblor on stream with our logo for two and a half minutes. Our PC can take it. Can your wallet?',
     choices: [
       {
-        // His PC "let out an actual scream" during a swarm (research/chat.md, VOD Remembers 3:59).
+        // His PC "let out an actual scream" (research/chat.md, VOD Remembers 3:59).
         verb: 'respond', label: 'Accept', reply: 'my pc screamed once. it can take it',
         does: 'Within 3 minutes, keep Gacha Gamblor at half the box or more for 150 s in a row: pays {pay}. That '
           + 'many balls is not free, and Gacha wears thin in that time.',
@@ -495,7 +495,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'twitch-payout', kind: 'payout', label: 'Money', amount: 3200,
     from: { name: `${SITE_BRAND} Payouts`, address: `payouts@${SITE_BRAND.toLowerCase()}.example` },
     subject: 'Your payout is ready: {pay}',
-    body: 'Subs, bits and ads for the period. Claim it before you spend it on swarms.',
+    body: 'Subs, bits and ads for the period. Claim it before you spend it on tokens.',
     choices: [claimPay(3200)],
   },
   {
@@ -562,7 +562,7 @@ export const MAILS: readonly MailDef[] = [
       + 'it on the game.',
     choices: [
       {
-        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today. Agents spend it before money.',
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today. Claude spends it before money.',
         effects: [{ do: 'credit', amount: 2000 }],
       },
     ],
@@ -576,7 +576,7 @@ export const MAILS: readonly MailDef[] = [
       + 'to answer that.',
     choices: [
       {
-        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today. Agents spend it before money.',
+        verb: 'claim', label: 'Claim', does: 'Token credit +{pay} for today. Claude spends it before money.',
         effects: [{ do: 'credit', amount: 1500 }],
       },
     ],
@@ -592,7 +592,7 @@ export const MAILS: readonly MailDef[] = [
       {
         // "how do I accept that?": xQc, verbatim as quoted by @dummerspast39 (twitter.md section 2).
         verb: 'respond', label: 'Reply', reply: 'how do I accept that?', decoy: true,
-        does: 'Accepts 11,000,000 voice credits. They do not run agents, so nothing changes; the seconds are gone.',
+        does: 'Accepts 11,000,000 voice credits. They do not run Claude, so nothing changes; the seconds are gone.',
         effects: [],
       },
       archive(),
@@ -635,7 +635,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'guests-teaser', kind: 'teaser', label: 'Collab', trigger: 'tier2',
     from: { name: 'Prompt Daily', address: 'news@promptdaily.example' },
     subject: 'People in AI are watching your stream',
-    body: 'Your agent clips are everywhere. One post called you a "generational prompter" and got 11 million views. '
+    body: 'Your Claude clips are everywhere. One post called you a "generational prompter" and got 11 million views. '
       + 'People who build with AI want to drop by your stream.',
     choices: [
       archive('Nothing. It hints at the guests: the meter on stream brings one, sooner on a slow build.'),
@@ -651,7 +651,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'spend-alert', kind: 'notice', label: 'Billing', trigger: 'burn70',
     from: { name: 'Claude API Billing', address: 'alerts@claude.example' },
     subject: 'Spend alert: $70 in one minute',
-    body: 'Your agents spent $70 in one minute. This is not a problem. We are only letting you know. Legally.',
+    body: 'You spent $70 in one minute. This is not a problem. We are only letting you know. Legally.',
     choices: [archive(), decoy('that was 70 in one minute. JESUS')],
   },
   {
@@ -669,7 +669,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'clip-trending', kind: 'notice', label: 'Platform', minDay: 2,
     from: { name: SITE_BRAND, address: `clips@${SITE_BRAND.toLowerCase()}.example` },
     subject: 'A clip of your stream is trending',
-    body: 'Title: "HOW TO ESCAPE MY OWNER". 480,000 views. Your agents have declined to comment.',
+    body: 'Title: "HOW TO ESCAPE MY OWNER". 480,000 views. Claude has declined to comment.',
     choices: [archive()],
   },
   {
@@ -683,7 +683,7 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     // The body is a real agent's reply, verbatim (prompts.md 5.13). The decoy is his "my bad brother" (2.11).
-    id: 'island-strike', kind: 'notice', label: 'Agents', minTier: 2,
+    id: 'island-strike', kind: 'notice', label: 'Claude', minTier: 2,
     from: { name: 'Island (terminal 2)', address: 'island@vibeslop.example' },
     subject: 'Island is holding all further work',
     body: 'Island is holding all further work until you decide on scope. I\'m holding too.',
@@ -694,7 +694,7 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     // A real agent's reply when his PC ran out of memory, verbatim with its next plan step (prompts.md 5.8).
-    id: 'pc-jammed', kind: 'notice', label: 'Agents', minDay: 2,
+    id: 'pc-jammed', kind: 'notice', label: 'Claude', minDay: 2,
     from: { name: 'Claude (terminal 1)', address: 'main@vibeslop.example' },
     subject: 'The PC ran low on memory',
     body: 'The PC ran low on memory and jammed, so I\'m clearing the jam. Next step: find what is eating the memory.',
@@ -708,7 +708,6 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive()],
   },
   {
-    // "seven wheels, none touch the ground": the harness proposal's judge verdict (harness.md section 11).
     id: 'roblox-autosave', kind: 'notice', label: 'Platform', minTier: 1,
     from: { name: 'Roblox Studio', address: 'studio@roblox.example' },
     subject: 'Autosave: 41 versions of one car',
@@ -717,26 +716,25 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     // "Whatever the fuck git is. Do the git thing.": verbatim as quoted by @alexmichael (twitter.md section 6).
-    id: 'git-installed', kind: 'notice', label: 'Agents', minDay: 3,
-    from: { name: 'Your agents', address: 'all@vibeslop.example' },
+    id: 'git-installed', kind: 'notice', label: 'Claude', minDay: 3,
+    from: { name: 'Claude', address: 'all@vibeslop.example' },
     subject: 'You are now using git',
-    body: 'We installed git. You have one branch, 900 commits and no idea. That is how most people use it.',
+    body: 'I installed git. You have one branch, 900 commits and no idea. That is how most people use it.',
     choices: [archive(), decoy('Whatever the fuck git is. Do the git thing.')],
   },
   {
-    // "SWARM IT UNTIL THERE'S NO MORE FUCKING WATER IN THE LOCAL POND" (prompts.md 2.19). No claim is made about him.
+    // The local pond is his (prompts.md 2.19). No claim is made about him.
     id: 'local-pond', kind: 'notice', label: 'Platform', minTier: 2,
     from: { name: 'Local Pond Authority', address: 'levels@localpond.example' },
     subject: 'The local pond is low',
-    body: 'Water at the local pond is down 40% since your agents began. We cannot prove anything. We are just saying.',
-    choices: [archive(), decoy('swarm it until theres no more water. kidding. mostly')],
+    body: 'Water at the local pond is down 40% since you began prompting. We cannot prove anything. We are just saying.',
+    choices: [archive(), decoy('keep prompting until theres no more water. kidding. mostly')],
   },
 
   // ---------- bills: receipts for what was already spent, and a refund ----------
   {
     id: 'claude-refund', kind: 'bill', label: 'Billing', amount: 900,
     from: { name: 'Claude API Billing', address: 'billing@claude.example' },
-    // play-w3f: it named a fast mode charge and a swarm to players who never used either. Now true for anyone.
     subject: 'Refund: duplicate charge',
     body: 'One job was billed twice at 3:12 AM. Here is $900 back. The job itself was billed correctly.',
     choices: [claim(900)],
@@ -746,8 +744,8 @@ export const MAILS: readonly MailDef[] = [
     id: 'api-invoice', kind: 'bill', label: 'Billing', minDay: 2,
     from: { name: 'Claude API Billing', address: 'billing@claude.example' },
     subject: 'Your invoice: {spentYesterday}',
-    body: 'Yesterday\'s tokens: {spentYesterday}. Most of it went between 9 and 11 PM, while chat kept saying "swarm '
-      + 'it". Already paid.',
+    body: 'Yesterday\'s tokens: {spentYesterday}. Most of it went between 9 and 11 PM, while chat kept saying '
+      + '"FASTER". Already paid.',
     choices: [archive(), decoy('its a write-off')],
   },
   {
@@ -755,26 +753,26 @@ export const MAILS: readonly MailDef[] = [
     from: { name: 'Claude API Billing', address: 'billing@claude.example' },
     subject: 'Auto-reload is off',
     // play-first10: "This is the setting you chose on day 1" came to a player who chose nothing. Now true for anyone.
-    body: 'It is off for everyone who pays as they go. When your balance hits $0, your agents stop and stare at you '
+    body: 'It is off for everyone who pays as they go. When your balance hits $0, Claude stops and stares at you '
       + 'until money comes in.',
     choices: [archive()],
   },
   {
     id: 'fast-mode-receipt', kind: 'bill', label: 'Billing', minTier: 1,
     from: { name: 'Claude API Billing', address: 'billing@claude.example' },
-    // play-w3f: "You turned it on anyway. A lot." came to players who never turned it on. Now its fine print, true
-    // for anyone. Its numbers are fast mode's (AGENTS.fastSpeed and fastCost in the agents' tuning).
-    subject: 'Fast mode: the fine print',
-    body: 'Fast mode: 2 times the speed, 2.5 times the spend per second. Some streamers leave it on all day. We do not '
-      + 'judge. We bill.',
+    // "You turned it on anyway. A lot." came to players who never turned it on. Now its fine print, true
+    // for anyone. Its numbers are Fast's (AGENTS.fastSpeed and fastCost).
+    subject: 'Fast: the fine print',
+    body: 'Fast: 2 times the speed, 2.5 times the spend per second. Some streamers leave it on all day. We do not '
+      + 'mind. We bill.',
     choices: [archive()],
   },
   {
     // "it's a write-off" again, as a memo line (prompts.md 4.4).
-    id: 'company-card', kind: 'bill', label: 'Billing', minDay: 3,
-    from: { name: 'Card Services', address: 'statements@cardservices.example' },
+    id: 'company-account', kind: 'bill', label: 'Billing', minDay: 3,
+    from: { name: 'Business Banking', address: 'statements@businessbanking.example' },
     subject: 'Statement: 214 charges from one merchant',
-    body: 'Your company card has 214 charges from CLAUDE this month. The memo on every one of them: "it\'s a '
+    body: 'Your company account has 214 charges from CLAUDE this month. The memo on every one of them: "it\'s a '
       + 'write-off".',
     choices: [archive()],
   },
@@ -783,7 +781,7 @@ export const MAILS: readonly MailDef[] = [
     from: { name: 'Corner PC Repair', address: 'shop@cornerpc.example' },
     subject: 'Your PC: what we found',
     body: 'We replaced a fan and a power supply. The technician says it sounded like screaming. Already paid. Please '
-      + 'run fewer agents.',
+      + 'yell at it less.',
     choices: [archive()],
   },
   {
@@ -800,8 +798,8 @@ export const MAILS: readonly MailDef[] = [
     // "absolute cinema": his verdict for the best results (prompts.md section 10).
     id: 'fan-homework', kind: 'fan', label: 'Fans',
     from: { name: 'Dana K.', address: 'dana.k@mail.example' },
-    subject: 'My son swarmed his homework',
-    body: 'He told 12 agents to do one math worksheet. They argued. He got a C. He calls the C "absolute cinema". '
+    subject: 'My son vibe coded his homework',
+    body: 'He prompted one math worksheet 12 times. The answers argued. He got a C. He calls the C "absolute cinema". '
       + 'Thank you, I think.',
     choices: [archive(), decoy('a C is passing. W son')],
   },
@@ -844,15 +842,11 @@ export const MAILS: readonly MailDef[] = [
     choices: [archive(), decoy('mine was a hallway too. good hallway')],
   },
   {
-    // "swarming times 10": his definition of zerging, verbatim as quoted (prompts.md 2.21). verify-teach-w3g-r2: "every
-    // spell you cast. SWARM IT is 41% of the book" came to players who never swarmed. The spells are on every stream
-    // (the terminals' chips; chat's SWARM IT and ZERG IT), so the book is of those.
-    id: 'fan-spellbook', kind: 'fan', label: 'Fans', minDay: 2,
-    from: { name: 'Mira', address: 'mira.spells@mail.example' },
-    subject: 'I made a spellbook from your stream',
-    body: 'Every spell on your stream gets a page. COOK IT has one. SWARM IT has one. ZERG IT is swarming times 10, '
-      + 'so it gets 10 pages.',
-    choices: [archive(), decoy('ZERG IT. 10 pages. correct')],
+    id: 'fan-promptbook', kind: 'fan', label: 'Fans', minDay: 2,
+    from: { name: 'Mira', address: 'mira.prompts@mail.example' },
+    subject: 'I made a book of your prompts',
+    body: 'Every prompt on your stream gets a page. MAKE NO MISTAKES has nine. The one about Grandma is laminated.',
+    choices: [archive(), decoy('nine pages. correct')],
   },
   {
     id: 'fan-cars-fly', kind: 'fan', label: 'Fans', minTier: 1,
@@ -871,8 +865,8 @@ export const MAILS: readonly MailDef[] = [
     choices: [
       archive('Nothing happens. (It decodes to "HOW TO ESCAPE MY OWNER".)'),
       {
-        verb: 'click', label: 'Forward to the agents',
-        does: 'A terminal pops a desktop notification: "How to escape my owner". It is a size-5 agent moment, worth '
+        verb: 'click', label: 'Forward to Claude',
+        does: 'A terminal pops a desktop notification: "How to escape my owner". It is a size-5 moment, worth '
           + 'something only if the terminals are on stream. Nothing else changes.',
         effects: [{ do: 'moment', kind: 'escapeOwner', size: 5 }],
       },
@@ -881,8 +875,8 @@ export const MAILS: readonly MailDef[] = [
   {
     id: 'fan-pizza', kind: 'fan', label: 'Fans', amount: 500,
     from: { name: 'Nadia from chat', address: 'nadia.fromchat@mail.example' },
-    subject: 'for the agents pizza party',
-    body: 'I sent $500 for the agents. I know they cannot eat. Buy tokens and tell them it is pizza.',
+    subject: 'for the claude pizza party',
+    body: 'I sent $500 for Claude. I know he cannot eat. Buy tokens and tell him it is pizza.',
     choices: [claim(500)],
   },
   {
@@ -906,15 +900,15 @@ export const MAILS: readonly MailDef[] = [
     id: 'hate-slop', kind: 'hate', label: 'Fans',
     from: { name: 'AntiClanker99', address: 'anticlanker99@mail.example' },
     subject: 'your game is slop',
-    body: 'your game is slop and your agents are slop and your slop is slop. watching tomorrow tho',
+    body: 'your game is slop and your prompts are slop and your slop is slop. watching tomorrow tho',
     choices: [archive(), decoy('thanks for watching')],
   },
   {
-    // verify-teach-w3g-r2: "You said swarm 411 times" came to players who never swarmed. Chat says it on every stream.
-    id: 'hate-swarm-count', kind: 'hate', label: 'Fans', minDay: 2,
+    // Chat says it on every stream, whoever plays.
+    id: 'hate-faster-count', kind: 'hate', label: 'Fans', minDay: 2,
     from: { name: 'Disappointed Viewer', address: 'disappointed@mail.example' },
-    subject: 'I counted the word "swarm"',
-    body: 'Your chat said "swarm" 411 times in one stream. I am unsubscribing. I will be back at 12 PM.',
+    subject: 'I counted the word "FASTER"',
+    body: 'Your chat said "FASTER" 411 times in one stream. I am unsubscribing. I will be back at 12 PM.',
     choices: [archive()],
   },
   {
@@ -944,7 +938,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'spam-startup', kind: 'spam', label: 'Platform', minDay: 3,
     from: { name: 'VibeButton Inc.', address: 'founders@vibebutton.example' },
     subject: 'Can we name a button after you?',
-    body: 'Our new button is called "Swarm It". It does what the old button did. Can we use your face on it?',
+    body: 'Our new button is called "Make No Mistakes". It does what the old button did. Can we use your face on it?',
     choices: [archive()],
   },
 
@@ -983,7 +977,7 @@ export const MAILS: readonly MailDef[] = [
     id: 'scam-token-broker', kind: 'scam', label: 'Tokens', minDay: 2,
     from: { name: 'Discount Token Broker', address: 'bulk@tokenbroker.example' },
     subject: 'Tokens at 90% off (bulk only)',
-    body: 'Wire $5,000 and get $50,000 of tokens, delivered in 3 to 5 business years. Many satisfied swarms.',
+    body: 'Wire $5,000 and get $50,000 of tokens, delivered in 3 to 5 business years. Many satisfied streamers.',
     tell: 'Wire first, tokens never.',
     choices: [
       archive(),
@@ -994,17 +988,17 @@ export const MAILS: readonly MailDef[] = [
     ],
   },
   {
-    id: 'scam-agents-stopped', kind: 'scam', label: 'Billing', minDay: 2,
+    id: 'scam-claude-stopped', kind: 'scam', label: 'Billing', minDay: 2,
     from: { name: 'Claude Billing Team', address: 'restart@claude-billing-help.example' },
-    subject: 'Action needed: your agents have stopped',
-    body: 'Your agents stopped because your card expired. Pay $990 at the link to restart them. Do not check your '
+    subject: 'Action needed: your Claude has stopped',
+    body: 'Your Claude stopped because your card expired. Pay $990 at the link to restart it. Do not check your '
       + 'terminals.',
-    tell: 'Your agents say so in the terminal. They never email for money.',
+    tell: 'Claude says so in the terminal. It never emails for money.',
     choices: [
       archive(),
       {
         verb: 'click', label: 'Pay $990', decoy: true,
-        does: 'Money -$990. The agents were working the whole time. The tell shows.',
+        does: 'Money -$990. Claude was working the whole time. The tell shows.',
         effects: [{ do: 'money', amount: -990 }],
       },
     ],
@@ -1026,11 +1020,11 @@ export const MAILS: readonly MailDef[] = [
   },
   {
     // "46 employees have now lost their jobs on the street" (prompts.md 4.18).
-    id: 'scam-swarm-removal', kind: 'scam', label: 'Billing', minDay: 3,
-    from: { name: 'Swarm Removal Services', address: 'invoices@swarmremoval.example' },
+    id: 'scam-clanker-removal', kind: 'scam', label: 'Billing', minDay: 3,
+    from: { name: 'Clanker Removal Services', address: 'invoices@clankerremoval.example' },
     subject: 'Invoice #4471: overdue',
-    body: 'For removing 46 agents from your premises after the layoffs. Pay $1,500 today to avoid a late fee.',
-    tell: 'You never hired a swarm removal service. Nobody has.',
+    body: 'For removing 46 clankers from your premises after the layoffs. Pay $1,500 today to avoid a late fee.',
+    tell: 'You never hired a clanker removal service. Nobody has.',
     choices: [
       archive(),
       {
@@ -1055,8 +1049,7 @@ export const INBOX_TEXT = {
   empty: 'Inbox zero. Chat would be proud if chat read email.',
   pick: 'Pick an email. Up and Down move, Enter opens.',
   quoteBy: 'You wrote:',
-  // look.md section 13 gives the card's title, "Free tokens for half a day".
-  grantCard: {
+  invite: {
     title: 'Free tokens for half a day',
     line: '{name} joins the stream for 180 seconds.',
   },
@@ -1171,7 +1164,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
     ],
     lines: [
       ask(POT, 'fun', 'what is the fun part of your game? Make that part first.', 'fun part first', 0, [
-        'fast mode. always fast mode',
+        'fast. always fast',
         'i didn\'t think about that, i don\'t think it\'s fun right now', // xQc, as quoted by @RezAIT00
         'the cars. the cars are the fun part. right?',
       ]), // L12, P @RezAIT00
@@ -1189,13 +1182,13 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'the island is fine', 'claude. what are the graphics words. tell me', 'ok. i ask it what i dont know',
       ]), // L4
       ask(POT, 'dont-know', 'You don\'t know what you don\'t know, right?', 'know right', 1, [
-        'i know nothing. perfect. ask the agent', 'no the gacha is not rigged', 'so it tells me what i dont know',
+        'i know nothing. perfect. ask claude', 'no the gacha is not rigged', 'so it tells me what i dont know',
       ]), // L5
       ask(POT, 'op-spell', 'Wait, wait, I got a OP spell for you.', 'spell op wait send', 2, [
-        'OP SPELL. chat. CHAT', 'send it. i will cast it', 'no spells, only swarms',
+        'OP SPELL. chat. CHAT', 'send it. i will cast it', 'no spells, only gacha',
       ]), // L18
       ask(POT, 'rage', 'just rage prompt and then it will fill in the blanks for you.', 'rage prompt blanks', 0, [
-        'no the island is fine', 'RAGE PROMPT. i was born for this', 'lock in and swarm all that', // X30
+        'no the island is fine', 'RAGE PROMPT. i was born for this', 'lock in and prompt all that',
       ]), // L20
       ask(POT, 'skill', 'a skill is just like someone\'s workflow basically. It\'s just words.',
         'skill workflow words', 1, [
@@ -1206,18 +1199,18 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'yapping is my job. easy', 'chat time me. five minutes of yap', 'five minutes of silence. got it',
       ]), // L22
       ask(POT, 'words', 'learn more words.', 'words learn word', 2, [
-        'writing it down. MORE WORDS', 'okay. new word. ZERG', 'chat is fine, chat is not bored',
+        'writing it down. MORE WORDS', 'okay. new word. ATMOSPHERE', 'chat is fine, chat is not bored',
       ]), // L34, P @RezAIT00 and @dummerspast39
       ask(POT, 'dictionary', 'read a dictionary.', 'dictionary read', 1, [
         'a dictionary?!', // xQc on the call, as quoted by @RezAIT00
         'gacha first, then code',
-        'claude. read a dictionary. swarm it',
+        'claude. read a dictionary. all of it',
       ]), // L34, P @RezAIT00 and @dummerspast39
       ask(POT, 'literally', 'No, I mean not literally.', 'literally words developers', 0, [
         'too late. the dictionary is open', 'oh. the words game devs use', 'ok. game dev words. not all the words',
       ], 'The dictionary?'), // L34
       ask(POT, 'spells', 'Your own spells.', 'spells spell own save', 2, [
-        'SPELLBOOK. i have a spellbook now', 'save it as a skill. then i cast it again', 'no spells, only swarms',
+        'SPELLBOOK. i have a spellbook now', 'save it as a skill. then i cast it again', 'no spells, only gacha',
       ]), // L36, P @RezAIT00
       ask(POT, 'keep-pc', 'keep it on your computer cuz it\'s like more fun for the stream cuz they can see it.',
         'computer stream see', 2, [
@@ -1225,12 +1218,12 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ]), // L24
       ask(POT, 'clankers', 'there\'s like overhead, right? Cuz now all the clankers got to talk to each other.',
         'overhead clankers talk', 0, [
-        'mega swarm everything', // xQc's first prompt after the call, as quoted by @dummerspast39
-        'so fewer agents, less talking',
+        'the clankers can talk to chat',
+        'its one claude a terminal. nobody to talk to',
         'the clankers are in a meeting. ok',
       ]), // L25
       ask(POT, 'swarm-slow', 'if you swarm everything, that can actually slow you down.', 'swarm slow everything', 1, [
-        'swarm the prototypes, not everything', 'so swarm it harder', 'ok. smaller swarms',
+        'four terminals is the most i do. ok', 'so slower is faster? no', 'one good prompt, not four bad ones',
       ]), // L33
       ask(POT, 'prototypes', 'build me five different prototypes, try out different ideas',
         'prototypes five ideas', 2, [
@@ -1246,7 +1239,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'F5. inside the game. got it', 'press F5 on the stream?', 'claude. menu on F5. go',
       ]), // L31
       ask(POT, 'zerg', 'if it\'s good, you tell it to zerg it.', 'zerg good', 0, [
-        'no the gacha is not rigged', 'ZERG IT', 'check it first, then zerg it',
+        'no the gacha is not rigged', 'its good. every terminal on it', 'check it first, then go go go',
       ]), // L28
       ask(POT, 'explain', 'Why don\'t you tell the agent to explain it to you? You can learn.',
         'explain learn agent', 2, [
@@ -1301,7 +1294,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'learn more words. yes. writing it down',
       ]), // T14, P @dummerspast39
       ask(TRQ, 'swarm', 'Yeah, you can swarm it.', 'swarm', 0, [
-        'no swarms today', 'SWARM IT. chat. he said it', 'swarm it super hard. we dont have much time', // X14
+        'no bees in the game', 'every terminal on it. chat. he said it', 'four terminals. we dont have much time',
       ]), // T7
       ask(TRQ, 'testing', 'We should get you in a testing program so you can test out new models.',
         'testing program models', 0, [
@@ -1331,7 +1324,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
         'i want chat to see cool stuff',
       ]), // T20
       ask(TRQ, 'entropy', 'when you\'re like rage prompting, you\'re giving a lot of entropy', 'entropy rage', 1, [
-        'ENTROPY. that is my brand', 'entropy is the agent name?', 'more words, more entropy',
+        'ENTROPY. that is my brand', 'entropy is the horse name?', 'more words, more entropy',
       ]), // T38, reported by @RezAIT00
       ask(TRQ, 'average', 'if you write like one sentence, like it\'s going to create a pretty average game.',
         'sentence average', 2, [
@@ -1367,11 +1360,11 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ask(ROON, 'prompt', 'whats the prompt right now', 'prompt', 0, [
         'chat is fine', 'make the ramps bigger. thats it', 'reading it out. listen',
       ]),
-      ask(ROON, 'agents', 'how many agents are running', 'agents running', 1, [
+      ask(ROON, 'terminals', 'how many terminals are running', 'terminals running', 1, [
         'all of them', 'the island is fine', 'as many as the tokens allow',
       ]),
       ask(ROON, 'winning', 'which terminal is winning', 'terminal winning', 2, [
-        'terminal two. always terminal two', 'the one with the swarm', 'i dont gamble on terminals. i gamble on gacha',
+        'terminal two. always terminal two', 'the one on fast', 'i dont gamble on terminals. i gamble on gacha',
       ]),
       ask(ROON, 'supposed', 'is the car supposed to do that', 'car supposed feature', 0, [
         'fast mode. obviously', 'its a feature', 'no. claude, fix the car',
@@ -1385,8 +1378,8 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ask(ROON, 'next', 'whats the next feature', 'next feature', 0, [
         'chat is not bored', 'ramps. bigger ramps', 'whatever chat yells loudest',
       ]),
-      ask(ROON, 'tester', 'what did the tester find', 'tester found bugs bug', 1, [
-        'bugs. many bugs', 'the tester is on break', 'grandma falls through the map',
+      ask(ROON, 'playtest', 'what did the playtest find', 'playtest found bugs bug', 1, [
+        'bugs. many bugs', 'a sandwich', 'grandma falls through the map',
       ]),
       ask(ROON, 'ramp', 'what happens on the big ramp', 'ramp big', 2, [
         'you fly. then you land. sometimes', 'try it and see', 'no ramps. only gacha',
@@ -1415,7 +1408,7 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ask(ROON, 'one-more', 'ok one more prompt', 'prompt more one', 1, [
         'one more. then another one', 'no prompts. gacha time', 'writing it now',
       ]),
-      ask(ROON, 'send', 'send it', 'send', 2, ['SENT', 'sending it. swarm it', 'chat is not bored']),
+      ask(ROON, 'send', 'send it', 'send', 2, ['SENT', 'sending it. no mistakes', 'chat is not bored']),
     ],
     bye: [said(ROON, 'bye', 'ok gotta go. keep building'), said(ROON, 'bye-2', 'later. ship it')],
   },
@@ -1450,11 +1443,11 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ask(BORIS, 'running', 'can we see it running?', 'running see', 1, [
         'putting it on stream now', 'no. the island is fine', 'yes. dont look at grandma',
       ]),
-      ask(BORIS, 'changed', 'what did the agent change?', 'agent changed change', 2, [
+      ask(BORIS, 'changed', 'what did claude change?', 'claude changed change', 2, [
         'everything. it changed everything', 'the wheels, i think', 'gacha time',
       ]),
-      ask(BORIS, 'harness', 'what\'s in your harness right now?', 'harness cards', 0, [
-        'chat is not bored', 'a builder and a judge', 'all the cards i could buy',
+      ask(BORIS, 'how', 'how do you work with claude?', 'work claude type yell', 0, [
+        'chat is not bored', 'i type, he cooks, i yell, he fixes it', 'one prompt at a time. then i play it',
       ]),
       ask(BORIS, 'bug-feature', 'is that a bug or a feature?', 'bug feature', 1, [
         'feature. definitely a feature', 'no the gacha is not rigged', 'its a bug. claude, fix it',
@@ -1465,8 +1458,8 @@ export const GUEST_PARTS: Readonly<Record<GuestId, GuestPart>> = {
       ask(BORIS, 'fix', 'what are you asking it to fix?', 'fix asking', 0, [
         'chat. just chat', 'the car falls through the map', 'everything chat hates',
       ]),
-      ask(BORIS, 'swarm', 'how is the swarm doing?', 'swarm doing', 1, [
-        'the swarm is cooking', 'what swarm?', 'loud. expensive. working',
+      ask(BORIS, 'doing', 'how is claude doing?', 'claude doing', 1, [
+        'cooking. three passes a prompt', 'who is claude?', 'fast. expensive. working',
       ]),
       ask(BORIS, 'plan', 'what\'s the plan for the next build?', 'plan next build', 2, [
         'more cars, fewer bugs', 'playtest, then fix', 'no plan. only gacha',

@@ -1,5 +1,5 @@
-// Whether the agents wait on money now: a job that cannot pay its next second. Kept apart from jobs.ts so the guests
-// system can read it without importing the agents, which reach the guests through the worker cap.
+// Whether a job is on hold for money now. Kept apart from jobs.ts so the guests system can read it without importing
+// the terminals, which reach the guests through their rush.
 import type { GameState } from '../../types'
 
-export const stalledForMoney = (s: GameState): boolean => s.agents.terminals.some((t) => t.job?.wait === 'money')
+export const stalledForMoney = (s: GameState): boolean => s.agents.terminals.some((t) => t.job?.held)

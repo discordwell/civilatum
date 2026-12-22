@@ -18,6 +18,8 @@ export interface ChannelRecord {
   name: string | null
   /** Whether the run in progress has logged in. Until it has, the login shows. */
   loggedIn: boolean
+  /** They have played here before today's run: the tutorial can be skipped. */
+  played: boolean
   /** The server's nicknames by lowercased name; null for a name asked for that brought none. */
   server: Record<string, string[] | null>
 }
@@ -56,7 +58,7 @@ function load(): ChannelRecord {
       const nicks = v === null ? null : checkNicknames(v, k)
       server[k] = nicks && nicks.length > 0 ? nicks : null
     }
-  return { name, loggedIn: name !== null && r.loggedIn === true, server }
+  return { name, loggedIn: name !== null && r.loggedIn === true, played: r.played === true || (r.played === undefined && name !== null), server }
 }
 
 let rec: ChannelRecord | null = null
@@ -83,7 +85,7 @@ function record(): ChannelRecord {
   const asked = query().get('channel')
   const named = asked === null ? null : cleanName(asked)
   const given = named && 'name' in named ? named.name || DEFAULT_CHANNEL : null
-  if (isDevSession()) return (rec = { name: given ?? DEFAULT_CHANNEL, loggedIn: true, server: {} })
+  if (isDevSession()) return (rec = { name: given ?? DEFAULT_CHANNEL, loggedIn: true, played: true, server: {} })
   rec = load()
   if (given !== null) {
     rec.name = given
@@ -92,6 +94,17 @@ function record(): ChannelRecord {
     askOnce(given)
   }
   return rec
+}
+
+/** (user, 2026-12-22) "if you've played before you have an option to skip the tutorial" */
+export const playedBefore = (): boolean => record().played
+
+/** Day 1 is over: from now on this browser may skip it. */
+export function rememberPlayed(): void {
+  const r = record()
+  if (r.played) return
+  r.played = true
+  save()
 }
 
 /** Has this run logged in? Until it has, the login comes before anything else. */

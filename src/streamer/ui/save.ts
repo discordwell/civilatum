@@ -30,13 +30,6 @@ function storage(): Storage | null {
   }
 }
 
-/**
- * A save written before the free shooter was named Deadwatch (user, 2026-12-21: "go ahead and rename it as
- * Deadwatch!"), read as the code has it since: the old name, as a key, an id or a word at any depth, becomes the new.
- */
-const deadwatchNamed = (raw: string): string =>
-  raw.replace(/overlock/gi, (w) => (w === 'OVERLOCK' ? 'DEADWATCH' : w[0] === 'O' ? 'Deadwatch' : 'deadwatch'))
-
 function readRaw(key: string): unknown {
   let raw: string | null | undefined
   try {
@@ -46,7 +39,7 @@ function readRaw(key: string): unknown {
   }
   if (!raw) return null
   try {
-    return JSON.parse(deadwatchNamed(raw)) as unknown
+    return JSON.parse(raw) as unknown
   } catch {
     return undefined // present but unreadable
   }
@@ -97,20 +90,14 @@ export function stateShape(s: unknown): string {
   return (h >>> 0).toString(16).padStart(8, '0')
 }
 
-/**
- * A clock as the builds before the sweep after wave 3i (to 471535b) kept it: with `lostBy`, how a run was lost, a field
- * always null in those builds and gone since (user, 2026-12-19: "let's not have a time limit or fail state").
- */
-type ClockBeforeSweep = Omit<GameState['clock'], 'phase'> & { phase: string; lostBy?: unknown }
-
 let reference: string | null = null
 /** This build's shape: a new run and a stream in the middle of a run, whose lists and records are filled in. */
 export const buildShape = (): string => (reference ??= stateShape([createGame(1), fixtureState('midRun')]))
 
 /** The phases a run is saved in: every one it goes on from. A published run is over and has no save. */
-export type SavedPhase = 'bench' | 'live' | 'summary'
+export type SavedPhase = 'offline' | 'live' | 'summary'
 
-const savedPhase = (p: string): p is SavedPhase => p === 'bench' || p === 'live' || p === 'summary'
+const savedPhase = (p: string): p is SavedPhase => p === 'offline' || p === 'live' || p === 'summary'
 
 /** How often the run is written at most while it changes: what a crash can lose. */
 export const SAVE_EVERY_MS = 2000
@@ -213,25 +200,6 @@ function drivable(d: unknown, pt: Playtest | null): d is DriveState {
   }
 }
 
-/**
- * A save the builds before the sweep after wave 3i stamped, made this build's: the clock's `lostBy` goes, and a run
- * left in the old lost phase (its channel lost to three dead streams in a row, or its season to the end of day 20) goes
- * on as the next day's bench, its money, fans, build and upgrades as they were: nothing ends a run but publishing now
- * (user, 2026-12-19: "let's not have a time limit or fail state"). False for one that cannot go on. The last build that
- * could lose (7dadefc) cleared its save at the loss.
- */
-function fromBeforeSweep(st: GameState): boolean {
-  const clock = st.clock as unknown as ClockBeforeSweep
-  delete clock.lostBy
-  if (clock.phase !== 'lost') return true
-  if (clock.score !== null) return false
-  st.clock.phase = 'summary'
-  dispatch(st, { type: 'clock/nextDay' })
-  st.pending = []
-  st.outbox = []
-  return (st.clock.phase as GameState['clock']['phase']) === 'bench' // nextDay moved it on from the summary
-}
-
 /** Every field `fresh` has that `saved` lacks, at any depth of the records both hold, filled in from `fresh`. */
 function fillLacking(saved: Record<string, unknown>, fresh: Record<string, unknown>): void {
   for (const [k, v] of Object.entries(fresh)) {
@@ -239,19 +207,6 @@ function fillLacking(saved: Record<string, unknown>, fresh: Record<string, unkno
     if (was === undefined) saved[k] = structuredClone(v)
     else if (isObj(was) && isObj(v)) fillLacking(was, v)
   }
-}
-
-/**
- * A save another build stamped, made this build's: (user, 2026-12-19) "you can pretty much always recover your run, at
- * least for now". Each field it lacks is filled in as a new run of its seed has it, at any depth; a field this build
- * no longer has is left, unread. A save from before the sweep loses its lost phase too (fromBeforeSweep). Regression
- * (build-back-w3p): the audience gained fields three times in a day (played, pausedAt, back), and each time every run
- * saved by the build before, the live one included, was refused as old and a new run started.
- */
-function fromOtherBuild(st: GameState): boolean {
-  if (!fromBeforeSweep(st)) return false
-  fillLacking(st as unknown as Record<string, unknown>, createGame(st.seed) as unknown as Record<string, unknown>)
-  return true
 }
 
 /** The saved run, or why there is none: nothing saved, saved by a build with another state shape, or unreadable. */
@@ -269,7 +224,10 @@ export function readSave(): SaveRead {
   const state = raw.state as unknown as GameState
   if (!isObj(state.clock) || state.clock.phase !== phase || state.clock.day !== day) return refused('corrupt')
   try {
-    if (raw.shape !== buildShape() && !fromOtherBuild(state)) return refused('corrupt')
+    // A run another build saved gets each field it lacks as a new run has it. (user, 2026-12-19) "you can pretty much
+    // always recover your run, at least for now".
+    if (raw.shape !== buildShape())
+      fillLacking(raw.state, createGame(state.seed) as unknown as Record<string, unknown>)
   } catch {
     return refused('corrupt')
   }
@@ -311,7 +269,7 @@ export function recordBest(s: GameState): boolean {
 
 /**
  * What the store calls after every publish: keep a win's score and forget the published run, the only way a run ends;
- * save at once when a day's phase changes (the bench, going live, the stream's end), and otherwise every SAVE_EVERY_MS.
+ * save at once when a day's phase changes (a new day, going live, the stream's end), and otherwise every SAVE_EVERY_MS.
  */
 export function persist(s: GameState, events: readonly GameEvent[], now = Date.now()): void {
   let due = now - lastSaveAt >= SAVE_EVERY_MS
@@ -320,7 +278,7 @@ export function persist(s: GameState, events: readonly GameEvent[], now = Date.n
       recordBest(s)
       return clearSave()
     }
-    if (ev.type === 'clock/bench' || ev.type === 'clock/live' || ev.type === 'clock/end') due = true
+    if (ev.type === 'clock/offline' || ev.type === 'clock/live' || ev.type === 'clock/end') due = true
   }
   if (due) saveGame(s, now)
 }

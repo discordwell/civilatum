@@ -1,7 +1,7 @@
 // The first visit, played by real keys in headless Chrome (build-name-w3r): the Streamr.tv login comes before
 // anything else, with the channel name field holding the keys and no password field; a refused name is said beside
 // the field; a typed name and Enter log in, and within the stream's first minute chat, the top bar and the inbox call
-// the channel by it, with no token ever on screen; a reload does not ask again; New run and Log out in the bench's menu bring
+// the channel by it, with no token ever on screen; a reload does not ask again; New run and Log out on the pause card bring
 // the login back with the last name in the field, and the mouse logs in as well as the keys. The page asks the game's server once for nicknames; the dev server has none, so that answer fails and
 // the game says nothing. Screenshots of the login at three sizes go to the folder given. Exits 1 on a failure.
 //
@@ -49,7 +49,7 @@ try {
   await page.goto(url)
   await page.waitForSelector('[data-login]', { timeout: 20000 })
   check(await loginShows(), 'a browser that never chose a name opens on the login')
-  check(!(await page.evaluate(() => !!document.querySelector('.sm-bench-screen, .sm-bar'))), 'nothing of the game shows behind it')
+  check(!(await page.evaluate(() => !!document.querySelector('[data-setup], .sm-bar'))), 'nothing of the game shows behind it')
   const focus = await page.evaluate(() => document.activeElement?.id)
   check(focus === 'lg-channel', 'the channel name field has the keys', focus)
   const fields = await page.evaluate(() =>
@@ -88,7 +88,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-login]'), null, { timeout: 5000 })
   const c = await channel()
   check(c.loggedIn && c.name === NAME, 'Enter logs in as the typed name', c)
-  check((await phase()) === 'bench', 'the run opens on its first bench', await phase())
+  check((await phase()) === 'offline', 'the run opens before its first stream', await phase())
   await page.waitForTimeout(1500)
   check(asks.length === 1 && JSON.parse(asks[0].body).name === NAME, 'the page asked the server once, by POST', asks)
 
@@ -136,13 +136,14 @@ try {
   const sum = await page.locator('.sm-sum-channel').innerText()
   check(sum === NAME, 'the night names the channel', sum)
   await page.keyboard.press('Enter')
-  await page.waitForFunction(() => window.streamer.getState().clock.phase === 'bench', null, { timeout: 5000 })
-  await page.locator('.sm-runmenu-toggle').click()
+  await page.waitForFunction(() => window.streamer.getState().clock.day === 2, null, { timeout: 5000 })
+  await page.evaluate(() => window.streamer.act({ type: 'clock/goLive' }))
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: `Log out of ${NAME}` }).click()
   await page.waitForSelector('[data-login]', { timeout: 5000 })
-  check(await loginShows(), 'Log out in the bench\'s menu brings the login back')
+  check(await loginShows(), 'Log out on the pause card brings the login back')
   check((await page.inputValue('#lg-channel')) === NAME, 'with the last name in the field')
-  check((await phase()) === 'bench' && (await page.evaluate(() => window.streamer.getState().clock.day)) === 2,
+  check((await phase()) === 'live' && (await page.evaluate(() => window.streamer.getState().clock.day)) === 2,
     'and the run waits behind it as it was')
   // By mouse: a click in the field, a name, a click on Log In. This time a server answers, two seconds late, with a
   // list the browser must check again: the game goes on at once on its own nicknames and takes the checked ones after.
@@ -165,7 +166,8 @@ try {
   await page.unroute('**/api/nicknames')
   // A new run logs in again: Enter keeps the last name, and an emptied field is the default.
   const newRun = async () => {
-    await page.locator('.sm-runmenu-toggle').click()
+    await page.evaluate(() => window.streamer.act({ type: 'clock/goLive' }))
+    if (!(await page.locator('.sm-paused').count())) await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'New run' }).click()
     await page.keyboard.press('Enter')
     await page.waitForSelector('[data-login]', { timeout: 5000 })

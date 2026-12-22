@@ -15,6 +15,7 @@ import type { BodyProps } from '../types'
 import { HUES, Line, Words } from './Line'
 import { fillChannel } from '../../../identity/channel'
 import { channel } from '../../../identity/record'
+import { typedText } from '../../say'
 import { shoutOut } from './shout'
 import { trayCards, trayStep } from './tray'
 import './chat.css'
@@ -35,7 +36,8 @@ export function chatKey(k: KeyPress): boolean {
   if (k.repeat) return false
   const digit = /^(?:Digit|Numpad)([1-3])$/.exec(k.code)?.[1]
   if (digit) {
-    if (getState().chat.asks.length === 0) return false
+    // Once a line is begun a digit is part of it.
+    if (getState().chat.asks.length === 0 || typedText() !== '') return false
     act({ type: 'chat/reply', option: Number(digit) - 1 })
     return true
   }
@@ -227,7 +229,7 @@ export function AskCard({
 function RainbowCard({ r, now, s, slim }: { r: Rainbow; now: number; s: GameState; slim: boolean }) {
   const mic = s.senses.config.mic
   const hint =
-    mic === 'speech' ? `or say “${r.say}”` : mic === 'level' ? 'or point here and talk' : 'then mash it, ↵'
+    mic === 'speech' ? `or say “${r.say}”` : mic === 'level' ? 'or point here and talk' : 'or type their name'
   const shout = (
     <button className="sm-shout" onClick={startShoutOut}>
       Shout out <kbd>{ALT}S</kbd>

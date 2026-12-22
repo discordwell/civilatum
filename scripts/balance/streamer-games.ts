@@ -19,11 +19,11 @@ const days = Number(process.argv[3] ?? 6)
 const mean = (xs: number[]): number => xs.reduce((a, x) => a + x, 0) / Math.max(1, xs.length)
 const k = (x: number): string => `${(x / 1000).toFixed(1)}k`
 
-const STREAM: BotProfile = { ...PROFILES.keys, code: undefined, shop: undefined, mail: undefined }
+const STREAM: BotProfile = { ...PROFILES.keys, code: undefined, mail: undefined }
 const gacha: BotProfile = { ...STREAM, content: 'gacha' }
 const deadwatch = (hand: DeadwatchPlayer): BotProfile => ({ ...STREAM, content: 'deadwatch', deadwatch: hand })
 
-/** A channel of this size on day 2's bench, this much money in hand and every bet open. */
+/** A channel of this size on day 2, before its stream, this much money in hand and every bet open. */
 function channel(seed: number, fans: number, money: number, bet = 20): GameState {
   const s = createGame(seed)
   s.clock.day = 2
@@ -86,7 +86,7 @@ for (const hand of ['careless', 'ordinary', 'good', 'practised', 'pro'] as const
 const idle: BotProfile = { ...STREAM, content: 'terminal' }
 run('Deadwatch, ordinary, every other day; an idle terminal between', (x) => channel(x, 40_000, 0), (d) => (d % 2 ? idle : deadwatch('ordinary')))
 
-console.log(`\nFrom the floor (2k fans), day after day; ${k(criticalFans())} fans pay for agents again`)
+console.log(`\nFrom the floor (2k fans), day after day; ${k(criticalFans())} fans pay for code again`)
 for (const hand of ['careless', 'ordinary', 'good'] as const)
   run(`Deadwatch, ${hand}, broke`, (x) => channel(x, 2_000, 0), () => deadwatch(hand))
 for (const bet of [20, 100]) run(`Gacha Gamblor, $${bet} a ball, $50k in hand`, (x) => channel(x, 2_000, 50_000, bet), () => gacha)

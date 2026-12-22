@@ -53,7 +53,6 @@ export interface GuestsState {
   said: Record<GuestId, number> // lines each guest has said this run: their next event goes on from there
   offSec: number // live seconds since code was last on stream
   bye: { at: number; guest: GuestId } | null // the call ended at this clock sec: the tile keeps the goodbye for byeSec
-  workers: number // extra agents allowed while a guest is on call
   today: GuestsDay
   yesterday: GuestsDay | null
 }

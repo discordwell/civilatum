@@ -9,7 +9,7 @@ export type Tier = 0 | 1 | 2 | 3 | 4 | 5 | 6
 /** One build per tier. */
 export type BuildId = 'baseplate' | 'carGame' | 'coneRally' | 'flipLot' | 'trailWest' | 'lastExitBeta' | 'lastExit'
 
-/** A feature, in the harness's terms: what a terminal builds, what holds bugs, what a playtest stamps. */
+/** A feature: what a terminal builds, what holds bugs, what a playtest stamps. */
 export type FeatureId =
   | 'car'
   | 'track'
@@ -95,7 +95,7 @@ export interface BugDef {
   /** What the found-bugs list and the fix ticket say. */
   name: string
   feature: FeatureId
-  /** Harness terms: tests can find logic bugs; only playing finds feel bugs. */
+  /** Broken rules, or a wrong feel. */
   kind: 'feel' | 'logic'
   severity: Severity
   /** 0..1, how big a stream moment one sighting is; 0.8 and up is a weight-4 gag. */
@@ -401,7 +401,7 @@ export interface VoiceLine {
   t: number
 }
 
-/** A stream moment, weighted 1..5 as in design/harness.md section 13. */
+/** A stream moment, weighted 1..5 1 a shrug, 5 a clip. */
 export type Moment =
   | { kind: 'gag'; t: number; bug: BugId; weight: number }
   | { kind: 'filed'; t: number; bug: BugId; weight: number }

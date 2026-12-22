@@ -1,4 +1,4 @@
-// The clock's slice and rules. The core runs the day's transitions (bench, live, summary) because they call every
+// The clock's slice and rules. The core runs the day's transitions (offline, live, summary) because they call every
 // system; this system keeps time while live, asks for the stream to end, and decides on that end whether the run goes
 // on or is won. Nothing loses a run (user, 2026-12-19): "let's not have a time limit or fail state."
 import type { GameState, System } from '../../types'
@@ -11,7 +11,7 @@ export { CLOCK }
 export const clockSystem: System = {
   id: 'clock',
   init(s) {
-    s.clock = { day: 1, phase: 'bench', sec: 0, paused: false, ending: null, endedBy: null, deadStreak: 0, score: null }
+    s.clock = { day: 1, phase: 'offline', sec: 0, paused: false, ending: null, endedBy: null, deadStreak: 0, score: null }
   },
   tick(s, dt) {
     s.clock.sec = Math.min(CLOCK.liveSec, s.clock.sec + dt)
@@ -49,6 +49,11 @@ export const clockSystem: System = {
 export function endStreamSoon(s: GameState, why: EndReason): void {
   if (s.clock.phase !== 'live') return
   if (s.clock.ending === null || why === 'won') s.clock.ending = why
+}
+
+/** Day 1 runs on to `sec` once its lessons are done. */
+export function jumpTo(s: GameState, sec: number): void {
+  s.clock.sec = Math.max(s.clock.sec, sec)
 }
 
 /** The build calls this the moment the game is published: the stream turns into the launch and the run is won. */

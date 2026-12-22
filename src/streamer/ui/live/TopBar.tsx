@@ -8,6 +8,7 @@ import { AUDIENCE, floorOf, interestRate } from '../../sim/systems/audience'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import { clockLabel } from '../../sim/systems/clock'
 import type { DeskLayout, PaneId, PresetSlot } from '../../sim/systems/desk/types'
+import { firstDesk } from '../../sim/dayOne'
 import type { GameState } from '../../sim/types'
 import { presetActions } from '../desk/fill'
 import { MINUS, fmtCompact, fmtInt, fmtMoney, fmtRate, fmtTimer, fmtUptime } from '../format'
@@ -51,16 +52,16 @@ function Interest({ s }: { s: GameState }) {
   const a = s.audience
   const live = s.clock.phase === 'live'
   const leaving = live && a.deadSec > 0
-  // Day 1's opening grace holds the needle where it opened, so the bar prints no fall while it runs (verify-day1-w3h:
+  // Day 2's opening grace holds the needle where it opened, so the bar prints no fall while it runs (verify-day1-w3h:
   // "-0.4/s" under a needle that never moved, the frame saying "Chat waits").
-  const grace = live && s.clock.day === 1 && s.clock.sec < AUDIENCE.day1GraceSec
+  const grace = live && firstDesk(s) && s.clock.sec < AUDIENCE.firstDeskGraceSec
   const rate = grace ? Math.max(0, interestRate(s)) : interestRate(s)
   const tone = a.interest >= 80 ? 'hot' : a.interest < LEAVING_LINE ? 'cold' : ''
   const why = useWhy(s)
   const excited = excitementShown(s)
   // Day 1's floor holds the needle: the rate says so where it would read "+0.0/s" (play-first10: five minutes at 10).
   const floor = floorOf(s)
-  const held = live && floor > 0 && rate === 0 && a.interest <= floor + 1e-6
+  const held = live && !grace && floor > 0 && rate === 0 && a.interest <= floor + 1e-6
   return (
     <span
       className={`sm-bar-cell sm-interest${why || excited !== null ? ' why' : ''}${leaving ? ' leaving' : ''}`}
@@ -181,7 +182,7 @@ function Strip({ s }: { s: GameState }) {
   )
 }
 
-/** A layout as a 12x8 thumbnail: windows grey, the frame outlined red. The bench's layout picker draws these too. */
+/** A layout as a 12x8 thumbnail: windows grey, the frame outlined red. */
 export function Thumb({ layout }: { layout: DeskLayout }) {
   const shown = layout.windows.filter((w) => !w.minimized && !w.tabs.includes('facecam'))
   const f = layout.frame
@@ -199,7 +200,7 @@ function Presets({ s }: { s: GameState }) {
   const held = useRef(0)
   const save = (slot: PresetSlot): void => {
     act({ type: 'desk/preset', slot, save: true })
-    toast({ title: `Layout saved to ${slot + 1}`, detail: 'Go live with it from the bench.', tone: 'good' })
+    toast({ title: `Layout saved to ${slot + 1}`, tone: 'good' })
   }
   return (
     <nav className="sm-presets" aria-label="Layouts" data-cell="presets">
@@ -239,10 +240,9 @@ function Presets({ s }: { s: GameState }) {
 }
 
 /**
- * The microphone and the camera: each icon opens the gear check under it, the same controls the bench's gear section
- * has, so a sense can be turned on, off or calibrated mid-stream (SPEC 11).
+ * The microphone and the camera: each icon opens the gear check under it, so a sense can be turned on, off or calibrated mid-stream (SPEC 11).
  */
-function Senses({ s }: { s: GameState }) {
+export function Senses({ s }: { s: GameState }) {
   const c = s.senses.config
   const live = s.clock.phase === 'live'
   const st = useSenses()
@@ -271,7 +271,7 @@ function Senses({ s }: { s: GameState }) {
     <span className="sm-senses" data-cell="senses" ref={box}>
       <button
         className={`sm-sense-btn${open === 'voice' ? ' open' : ''}${problem('voice')}`}
-        title={c.mic === 'off' ? 'Microphone off: talk with the Say box. Click for the gear check.' : 'Microphone'}
+        title={c.mic === 'off' ? 'Microphone off: type in chat to talk. Click to change it.' : 'Microphone'}
         aria-label="Microphone"
         aria-expanded={open === 'voice'}
         onClick={flip('voice')}
@@ -286,7 +286,7 @@ function Senses({ s }: { s: GameState }) {
       </button>
       <button
         className={`sm-sense-btn sm-cam${c.camera ? '' : ' off'}${open === 'camera' ? ' open' : ''}${problem('camera')}`}
-        title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages. Click for the gear check.'}
+        title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages. Click to change it.'}
         aria-label="Camera"
         aria-expanded={open === 'camera'}
         onClick={flip('camera')}

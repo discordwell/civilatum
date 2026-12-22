@@ -254,13 +254,13 @@ export const BUGS: Record<BugId, BugDef> = {
   },
   stopEverySecond: {
     id: 'stopEverySecond',
-    name: 'A stop card every second',
+    name: 'The same stop every second',
     feature: 'longRoad',
     kind: 'logic',
     severity: 'blocker',
     fun: 0.6,
     words: ['card', 'popup', 'pop up', 'stop', 'again', 'keeps opening'],
-    chat: ['the card is back', 'are we there yet (we are not)', 'popup simulator', 'close it CLOSE IT'],
+    chat: ['the question is back', 'are we there yet (we are not)', 'popup simulator', 'close it CLOSE IT'],
     shows: 'after you answer a stop card it opens again every second, so the car never leaves the stop',
   },
   riverFloor: {

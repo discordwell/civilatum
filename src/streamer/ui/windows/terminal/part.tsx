@@ -35,7 +35,7 @@ function playUntil(s: GameState, done: (s: GameState) => boolean, bot = false): 
 function setUp(scene: Scene): void {
   const s = getState()
   drainOutbox(s) // what the fixture's earlier days raised is old news: no flashes or toasts for it
-  if (s.clock.phase === 'bench') act({ type: 'clock/goLive' })
+  if (s.clock.phase === 'offline') act({ type: 'clock/goLive' })
   while (s.agents.terminals.length < 4) act({ type: 'agents/open' })
   const terms = s.agents.terminals
   switch (scene) {
@@ -43,16 +43,16 @@ function setUp(scene: Scene): void {
       playUntil(s, (x) => x.agents.terminals.some((t) => showingTurn(t.job)), true)
       break
     case 'ask':
-      playUntil(s, (x) => x.agents.terminals.some((t) => t.job?.pass?.ask?.state === 'asking'), true)
+      playUntil(s, (x) => x.agents.terminals.some((t) => t.job?.pass.ask?.state === 'asking'), true)
       break
     case 'flash':
-      // The expert plays until it steers a wrong turn, or something else flashes: STEERED, SENT BACK, BOOM.
+      // The expert plays until it steers a wrong turn, or something else flashes: STEERED, BOOM.
       playUntil(s, (x) => x.agents.terminals.some((t) => flashOf(x, t.id)), true)
       break
     case 'broke':
       s.money.balance = 0
       s.money.credit = 0
-      playUntil(s, (x) => x.agents.terminals.some((t) => t.job?.wait === 'money'))
+      playUntil(s, (x) => x.agents.terminals.some((t) => t.job?.held))
       break
     case 'kickoff':
       // The run's very first prompt, half typed: the next letter boxed, the power meter filling.
@@ -66,7 +66,7 @@ function setUp(scene: Scene): void {
       break
   }
   // Whatever the scene found goes in the first, biggest-but-one slot.
-  const busy = terms.find((t) => showingTurn(t.job) || t.job?.pass?.ask?.state === 'asking' || flashOf(s, t.id))
+  const busy = terms.find((t) => showingTurn(t.job) || t.job?.pass.ask?.state === 'asking' || flashOf(s, t.id))
   s.desk.focus = `term:${scene === 'kickoff' ? 4 : (busy?.id ?? 1)}` as GameState['desk']['focus']
   refresh()
 }

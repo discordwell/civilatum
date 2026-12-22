@@ -1,10 +1,10 @@
-// The build: VIBESLOP itself (SPEC 5, harness.md 2 and 12, builds.md 3 and 4). Build points fill fifteen features in
-// tier bands, each feature carries polish and named bugs, playtests of the current tier's build find the bugs that
-// testers cannot and stamp features clean, and publishing needs a stamp on every feature at the last tier.
+// The build: VIBESLOP itself (builds.md 3 and 4). Build points fill fifteen features in
+// tier bands, each feature carries polish and named bugs, playtests of the current tier's build find the bugs
+// and stamp features clean, and publishing needs a stamp on every feature at the last tier.
 import type { BugId, EndReason, FeatureId, GoalProgress, Moment as DriveMoment, PlaytestReport, Tier } from '../../../builds'
 
 /**
- * Where a named bug stands. absent: never switched on. hidden: on, nobody knows. known: found (a Tester, a playtest),
+ * Where a named bug stands. absent: never switched on. hidden: on, nobody knows. known: found in a playtest,
  * waiting for a fix; it still shows in a playtest. fixed: off again.
  */
 export type BugStatus = 'absent' | 'hidden' | 'known' | 'fixed'
@@ -12,7 +12,7 @@ export type BugStatus = 'absent' | 'hidden' | 'known' | 'fixed'
 export interface FeatureState {
   done: number // build points, 0..the feature's points
   polishSum: number // points x polish of the work that built it: polish is polishSum / done
-  /** Expected hidden bugs from the harnesses' rates, less every bug found. The game shows it only as a word. */
+  /** Expected hidden bugs from the work's rates, less every bug found. The game shows it only as a word. */
   riskEst: number
   stamped: boolean // a clean playtest at 100% with nothing known; anything found on it later takes the stamp away
   /** Clock seconds today of wrong turns landed and bugs filed: the last 120 s pick the prompt's register. */
@@ -63,11 +63,10 @@ export interface TestResult {
 
 export interface BuildDay {
   points: number
-  filed: number // bugs found and filed (testers and playtests)
+  filed: number // bugs found and filed
   fixed: number
   stamped: number
   playtests: number
-  testSec: number // live seconds a playtest was running: the stamping the day did (the pace forecast evens it out)
   tierFrom: Tier
   tierTo: Tier
 }
@@ -84,9 +83,6 @@ export interface BuildState {
   played: Tier[] // tiers whose build has been playtested: the first playtest of a tier is its first look
   published: boolean
   today: BuildDay
-  yesterday: BuildDay | null
-  testSec: number // live seconds of playtests over the run (BuildDay.testSec, every day's)
-  testPoints: number // build points that landed while a playtest ran, over the run: how far building goes on meanwhile
 }
 
 export type BuildAction =

@@ -1,0 +1,240 @@
+/* Day 1: the desk with two things on it. The windows drop their chrome: no keys, pills or grips to read on the first day. */
+.d1 .sm-key-cap,
+.d1 .sm-win-bar .sm-key,
+.d1 .sm-win-btn,
+.d1 .sm-air,
+.d1 .sm-frame-size,
+.d1 .sm-frame-tag,
+.d1 .sm-edge,
+.d1 [data-air-hint] {
+  display: none;
+}
+.d1-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 20px;
+  z-index: 2000;
+  font-size: var(--t-16);
+}
+.d1-name {
+  font-size: var(--t-24);
+  font-stretch: var(--sm-wide);
+  font-weight: 750;
+}
+.d1-off {
+  color: var(--sm-text-3);
+}
+.d1-fact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sm-text-2);
+  font-weight: 600;
+}
+.d1-fact .sm-interest-bar {
+  width: 180px;
+}
+.d1-in {
+  animation: d1-in 500ms ease-out;
+}
+.d1-link {
+  color: var(--sm-text-2);
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  border: 1px solid var(--sm-line-2);
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+.d1-link:hover {
+  color: var(--sm-text);
+  border-color: var(--sm-text-3);
+}
+.d1-setup {
+  position: absolute;
+  z-index: 60;
+}
+.d1-lesson {
+  position: absolute;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr;
+  column-gap: 24px;
+  padding: 12px 20px 12px 22px;
+  border-radius: var(--sm-r-window);
+  background: var(--sm-porcelain);
+  color: var(--sm-ink);
+}
+.d1-lesson header {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--t-12);
+  color: var(--sm-ink-2);
+}
+.d1-steps {
+  display: flex;
+  gap: 5px;
+}
+.d1-steps i {
+  width: 22px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--sm-porcelain-line);
+}
+.d1-steps i.done {
+  background: var(--sm-ink-accent);
+}
+.d1-steps i.now {
+  background: var(--sm-live);
+}
+.d1-say {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+  white-space: nowrap;
+  animation: d1-in 350ms ease-out;
+}
+.d1-say h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.d1-say p {
+  margin: 0;
+  font-size: var(--t-16);
+  color: var(--sm-ink-2);
+}
+.d1-say mark {
+  color: #7a2bd6;
+  background: none;
+}
+.d1-do {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.d1-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sm-ink);
+  color: #fff;
+  font: inherit;
+  font-size: var(--t-18);
+  font-weight: 700;
+  cursor: pointer;
+}
+.d1-btn:hover {
+  background: #26393a;
+}
+.d1-btn.on {
+  background: #1f8f63;
+}
+.d1-btn:disabled {
+  cursor: default;
+}
+@keyframes d1-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Offline, the stream window is a window: the red is for being on air. */
+.d1[data-live='false'] .sm-frame {
+  display: none;
+}
+
+.d1-say.long {
+  display: block;
+  white-space: normal;
+}
+.d1-say.long h2 {
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+.d1-say.long p {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+/* Over the stream window: only what the face lesson shows. */
+.d1-over {
+  position: absolute;
+  z-index: 450;
+  pointer-events: none;
+}
+.d1-face {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px 30px 20px;
+  border-radius: 18px;
+  background: rgba(5, 14, 16, 0.78);
+  color: #fff;
+}
+.d1-face b {
+  font-size: 40px;
+  font-stretch: var(--sm-wide);
+  font-weight: 800;
+  line-height: 1;
+}
+.d1-face.right b {
+  color: var(--sm-good);
+}
+.d1-face-bar {
+  position: relative;
+  width: 420px;
+  height: 18px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.d1-face-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 9px;
+  background: #46e08c;
+  transition: width 90ms linear;
+}
+.d1-face.angry .d1-face-bar i {
+  background: #ff4b55;
+}
+.d1-face-bar u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #fff;
+}
+.d1-face-key {
+  font-size: 20px;
+}
+.d1-face-key .sm-key {
+  margin-left: 6px;
+  font-size: 24px;
+  padding: 4px 16px;
+  background: #fff;
+  color: #10181a;
+  border-color: #fff;
+}

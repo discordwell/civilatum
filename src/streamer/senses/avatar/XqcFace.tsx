@@ -24,7 +24,7 @@ export type XqcFaceProps = {
 }
 
 /** A pose reader that throws or returns junk must never take the facecam down: it reads as "no pose". */
-function readPose(feed: PoseFeed | undefined): PoseInput | null {
+export function readPose(feed: PoseFeed | undefined): PoseInput | null {
   if (feed === undefined) return null
   if (typeof feed !== 'function') return feed
   try {
@@ -80,8 +80,10 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       }
     }
     const fit = () => {
-      const w = root.getBoundingClientRect().width
-      root.setAttribute('viewBox', w > 0 && w < TIGHT_BELOW_PX ? TIGHT : WIDE)
+      const { width: w, height: h } = root.getBoundingClientRect()
+      // A window wider than the framing shows more room, never less of the face.
+      const wide = h > 0 && w / h > 220 / 183 ? `${120 - (183 * w) / h / 2} -6 ${(183 * w) / h} 183` : WIDE
+      root.setAttribute('viewBox', w > 0 && w < TIGHT_BELOW_PX ? TIGHT : wide)
     }
     fit()
     const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
@@ -122,17 +124,21 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       style={{ display: 'block', width: '100%', height: '100%' }}
     >
       <defs>
-        <radialGradient id={`${id}-room`} cx="50%" cy="28%" r="85%">
+        <radialGradient id={`${id}-room`} gradientUnits="userSpaceOnUse" cx="120" cy="56" r="190">
           <stop offset="0" stopColor="#2d5157" />
           <stop offset=".7" stopColor="#102429" />
           <stop offset="1" stopColor="#0a1a1e" />
         </radialGradient>
         <radialGradient id={`${id}-glowA`}>
-          <stop offset="0" stopColor="#b36bff" stopOpacity=".55" />
+          <stop offset="0" stopColor="#b36bff" stopOpacity=".47" />
+          <stop offset=".25" stopColor="#b36bff" stopOpacity=".39" />
+          <stop offset=".6" stopColor="#b36bff" stopOpacity=".12" />
           <stop offset="1" stopColor="#b36bff" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}-glowB`}>
-          <stop offset="0" stopColor="#4fd6e8" stopOpacity=".45" />
+          <stop offset="0" stopColor="#4fd6e8" stopOpacity=".37" />
+          <stop offset=".25" stopColor="#4fd6e8" stopOpacity=".29" />
+          <stop offset=".6" stopColor="#4fd6e8" stopOpacity=".12" />
           <stop offset="1" stopColor="#4fd6e8" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`${id}-chair`} x1="0" y1="0" x2="0" y2="1">
@@ -193,9 +199,9 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
       </defs>
 
       {/* The room: a dark studio with the RGB setup glowing behind. */}
-      <rect x="0" y="0" width="240" height="200" fill={u('room')} />
-      <circle cx="10" cy="30" r="80" fill={u('glowA')} />
-      <circle cx="236" cy="24" r="84" fill={u('glowB')} />
+      <rect x="-300" y="-20" width="840" height="240" fill={u('room')} />
+      <circle cx="4" cy="26" r="104" fill={u('glowA')} />
+      <circle cx="242" cy="20" r="110" fill={u('glowB')} />
 
       {/* The gaming chair: what is left when nobody is in view. */}
       <g {...a('chair')}>
@@ -264,7 +270,7 @@ export function XqcFace({ pose, mood = 'neutral', voice, at, className, label = 
               <path {...a('teeth-top')} fill="#fffdf8" />
               <path {...a('teeth-bottom')} fill="#f1ebe1" />
             </g>
-            <path {...a('mouth-line')} fill="none" stroke="#6a2229" strokeWidth="2.3" strokeLinejoin="round" />
+            <path {...a('mouth-line')} fill="none" stroke="#7a3a2e" strokeWidth="1.9" strokeLinejoin="round" />
             <path {...a('creases')} fill="none" stroke="#c78a68" strokeWidth="1.6" strokeLinecap="round" />
             <g transform="translate(95 96)">
               <path {...a('tearL')} d="M0-3C1.8-.5 2.4 1 2.4 2A2.4 2.4 0 0 1-2.4 2C-2.4 1-1.8-.5 0-3Z" fill="#8fd8ff" stroke="#fff" strokeWidth=".6" />

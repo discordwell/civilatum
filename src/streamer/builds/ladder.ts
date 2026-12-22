@@ -35,7 +35,7 @@ export function tierAt(points: number): Tier {
   return t
 }
 
-/** The harness's 15 features, rewritten for driving (builds.md 2.4). Points add up to 10,000. */
+/** The game's 15 features (builds.md 2.4). Points add up to 10,000. */
 export const FEATURES: Record<FeatureId, FeatureDef> = {
   car: { id: 'car', name: 'Car', department: 'Cars', points: 300, tier: 1 },
   track: { id: 'track', name: 'Track and Checkpoints', department: 'Main', points: 400, tier: 2 },
