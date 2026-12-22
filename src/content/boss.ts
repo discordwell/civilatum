@@ -6,8 +6,11 @@
 import type { BossTextKind, HrTextKind } from '../sim/types'
 import type { BossLinesDef } from './types'
 
-/** Your boss: the Deputy Secretary the bureau's mail already names (content/work.ts), on her own phone this time. */
-export const BOSS = { name: 'Harriet Tolliver', title: 'Deputy Secretary', initials: 'HT' }
+/**
+ * Your boss, whom the bureau's mail already names (content/work.ts), on her own phone this time. (user, 2026-12-22) "the
+ * player is more just like a bureaucrat ... Office Space, rather than, say, Succession": she has a boss, who has a boss.
+ */
+export const BOSS = { name: 'Harriet Tolliver', title: 'Associate Deputy Director', initials: 'HT' }
 
 export const BOSS_TEXTS: Record<Exclude<BossTextKind, HrTextKind>, BossLinesDef> = {
   noticed: {
@@ -16,7 +19,7 @@ export const BOSS_TEXTS: Record<Exclude<BossTextKind, HrTextKind>, BossLinesDef>
       'Saw your status. Bold choice.',
       'Noticed some things today. Probably nothing. Writing them down anyway.',
       'Friendly reminder: the work laptop counts as work.',
-      'The Secretary asked who our CIO is. I said you, tentatively.',
+      'My boss asked which CIO you are. I said ours, tentatively.',
     ],
     again: [
       'Remember the plan? The plan remembers you.',

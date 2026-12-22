@@ -206,7 +206,7 @@ function PersonnelForm({ ending, verdict, s, landed }: { ending: Ending; verdict
         </div>
         <div className="sc-wide">
           <dt>Position</dt>
-          <dd>{ending.rank || (won ? 'Chief Information Officer' : 'Chief Information Officer (former)')}</dd>
+          <dd>{ending.rank || (won ? 'Chief Information Officer' : 'Chief Information Officer (60 remain)')}</dd>
         </div>
         <div className="sc-wide sc-remarks">
           <dt>Remarks</dt>

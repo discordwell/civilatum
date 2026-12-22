@@ -4,9 +4,9 @@ Two parody browser games about vibe coding, in one repository. Each is a game of
 address, built by its own command: Civilatum at `discordwell.com/civilatum/` (`pnpm build`), Streamer Mode at
 `discordwell.com/streamer/` (`pnpm build:streamer`).
 
-- **Civilatum.** You are a government CIO working from home between two laptops. On the work laptop your bureau is
-  being hacked. On the home laptop a fleet of Claude agents is building your hex strategy game. Ship Civilatum 1.0 in
-  as few in-game days as you can without getting fired. Your score is the number of days.
+- **Civilatum.** You are a bureaucrat with a big title, working from home between two laptops. On the work laptop your
+  bureau is being hacked. On the home laptop a fleet of Claude agents is building your hex strategy game. Ship
+  Civilatum 1.0 in as few in-game days as you can without getting fired. Your score is the number of days.
 - **Streamer Mode.** You are the streamer xQc, live. You vibe code a Roblox game called VIBESLOP with Claude agents
   while you keep chat entertained: you talk, spin Gacha Gamblor, shoot in Deadwatch, answer chat and your inbox, and
   arrange one crowded screen so that what is on stream is worth watching. Your microphone and camera can be part of how

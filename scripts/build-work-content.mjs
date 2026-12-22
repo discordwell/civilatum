@@ -89,7 +89,7 @@ const APPROVAL_REPLIES = new Map([
   ['hacker-proof-usb-stick', 'Denied. We have skull stickers at home.'],
   ['activate-forensics-retainer', 'Approved. Let them do forensics. That is the deal.'],
   ['soc-overtime-and-pizza', 'Approved. Make it two pizzas. Morale is a control.'],
-  ['claude-autoreply-all-cio-email', 'No. Delete the draft to the Secretary. All of it.'],
+  ['claude-autoreply-all-cio-email', 'No. Delete the reply-all. Then delete the draft of it.'],
   ['expense-claude-credits-civilatum', 'Withdrawn. I will cover that one myself. Quietly.'],
   ['reset-every-admin-password', 'Approved. Reset them all tonight. Kick them out.'],
   ['delete-civilatum-repo', 'No. Litigation hold. Nobody touches the repo.'],
@@ -245,7 +245,7 @@ export function curate(emailDraft, pingDraft, cast) {
 
   for (const [i, e] of emails.entries()) {
     const where = `emails[${i}] ${e?.id}`
-    if (!only(e, where, ['id', 'from', 'subject', 'body', 'kind', 'correct', 'replyText', 'urgency', 'minDay', 'tags', 'heatMin', 'tell'])) continue
+    if (!only(e, where, ['id', 'from', 'subject', 'body', 'kind', 'correct', 'replyText', 'urgency', 'minDay', 'tags', 'heatMin', 'tell', 'opening'])) continue
     ident(e.id, where)
     if (only(e.from, `${where} from`, ['name', 'address'])) {
       text(e.from.name, where, 'from.name', LEN.fromName)
@@ -274,6 +274,11 @@ export function curate(emailDraft, pingDraft, cast) {
     else if (e.tell !== undefined) bad(where, `a ${e.kind} email has a tell (phish only)`)
     if (tokens(e, where) && !e.tags?.includes('incident')) bad(where, 'names the attacker but is not tagged incident (it could arrive before the breach)')
   }
+
+  // The run's first email (sim work/emails deliver) says who you are, so it has to be able to arrive on day 1.
+  const opening = emails.filter((e) => e?.opening !== undefined)
+  if (opening.length !== 1 || opening[0].opening !== true) bad('emails', `${opening.length} are marked opening (want one, set to true)`)
+  else if (opening[0].minDay !== 1 || opening[0].heatMin !== undefined || opening[0].tags?.includes('incident')) bad(opening[0].id, 'is the opening email but cannot arrive on day 1')
 
   for (const [i, p] of pings.entries()) {
     const where = `pings[${i}] ${p?.id}`
@@ -362,6 +367,7 @@ const renderEmail = (e) =>
     ['tags', `[${e.tags.map(q).join(', ')}]`],
     ['heatMin', e.heatMin],
     ['tell', e.tell === undefined ? undefined : q(e.tell)],
+    ['opening', e.opening],
   ])
 const renderPing = (p) =>
   fields([

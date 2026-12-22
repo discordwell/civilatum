@@ -1,6 +1,19 @@
 {
   "emails": [
     {
+      "id": "title-in-place-of-a-raise",
+      "from": { "name": "Office of Human Capital", "address": "ohc@treasury.example" },
+      "subject": "Your title, in place of a raise",
+      "body": "There was no money for raises in 2022, so everybody got a title instead. Yours is Chief Information Officer. The Department now has 61 of them. Please confirm that you still have yours.",
+      "kind": "reply",
+      "correct": "reply",
+      "replyText": "Confirmed. Still have the title. Still no raise.",
+      "urgency": 1,
+      "minDay": 1,
+      "tags": ["hr"],
+      "opening": true
+    },
+    {
       "id": "fy27-it-spend-plan",
       "from": { "name": "Ned Calloway, Budget Office", "address": "ned.calloway@treasury.example" },
       "subject": "FY27 IT spend plan due COB Friday",
@@ -62,7 +75,7 @@
     },
     {
       "id": "four-hour-screen-share",
-      "from": { "name": "Harriet Tolliver, Deputy Secretary", "address": "harriet.tolliver@treasury.example" },
+      "from": { "name": "Harriet Tolliver, Associate Deputy Director", "address": "harriet.tolliver@treasury.example" },
       "subject": "Your 4-hour screen share",
       "body": "You shared your screen in yesterday's 10am. It showed a frozen spreadsheet for four hours. Several attendees found it restful.",
       "kind": "reply",
@@ -75,8 +88,8 @@
     {
       "id": "qfr-how-much-cobol",
       "from": { "name": "Maribel Ashgrove, Legislative Affairs", "address": "maribel.ashgrove@treasury.example" },
-      "subject": "QFR: how many systems still run COBOL?",
-      "body": "Appropriations staff ask how many Department systems still run COBOL. A ballpark is fine.",
+      "subject": "FW: FW: FW: how many systems run COBOL?",
+      "body": "Somebody in Congress asked upstairs. It has been forwarded nine times and stopped at you. Please use the cover sheet. A ballpark is fine.",
       "kind": "reply",
       "correct": "reply",
       "replyText": "Ballpark: all of the important ones.",
@@ -158,9 +171,9 @@
     },
     {
       "id": "are-we-hacked-y-n",
-      "from": { "name": "Harriet Tolliver, Deputy Secretary", "address": "harriet.tolliver@treasury.example" },
+      "from": { "name": "Harriet Tolliver, Associate Deputy Director", "address": "harriet.tolliver@treasury.example" },
       "subject": "Are we hacked? Y/N",
-      "body": "The Secretary wants a one-word answer. 'Arguably' does not count as one word for these purposes.",
+      "body": "My boss wants one word to give his boss. 'Arguably' does not count as one word for these purposes.",
       "kind": "reply",
       "correct": "reply",
       "replyText": "Y.",
@@ -170,7 +183,7 @@
     },
     {
       "id": "status-says-vibing",
-      "from": { "name": "Harriet Tolliver, Deputy Secretary", "address": "harriet.tolliver@treasury.example" },
+      "from": { "name": "Harriet Tolliver, Associate Deputy Director", "address": "harriet.tolliver@treasury.example" },
       "subject": "Why does your chat status say 'vibing'?",
       "body": "The Bureau is offline. Your status says 'vibing.' One sentence, please.",
       "kind": "reply",
@@ -194,7 +207,7 @@
     },
     {
       "id": "commits-during-the-bridge",
-      "from": { "name": "Harriet Tolliver, Deputy Secretary", "address": "harriet.tolliver@treasury.example" },
+      "from": { "name": "Harriet Tolliver, Associate Deputy Director", "address": "harriet.tolliver@treasury.example" },
       "subject": "31 commits during the 3am bridge?",
       "body": "You were unreachable during the 3am bridge. Your GitHub, however, was extremely reachable.",
       "kind": "reply",
@@ -244,7 +257,7 @@
     },
     {
       "id": "did-your-robot-close-the-issue",
-      "from": { "name": "Harriet Tolliver, Deputy Secretary", "address": "harriet.tolliver@treasury.example" },
+      "from": { "name": "Harriet Tolliver, Associate Deputy Director", "address": "harriet.tolliver@treasury.example" },
       "subject": "Did your robot close a GitHub issue about us?",
       "body": "Someone filed 'The Treasury is being hacked and you are vibecoding a game.' Your AI closed it, citing the Code of Conduct.",
       "kind": "reply",
@@ -257,7 +270,7 @@
     },
     {
       "id": "boss-mother-read-the-article",
-      "from": { "name": "Harriet Tolliver, Deputy Secretary", "address": "harriet.tolliver@treasury.example" },
+      "from": { "name": "Harriet Tolliver, Associate Deputy Director", "address": "harriet.tolliver@treasury.example" },
       "subject": "Why is your video game in the news?",
       "body": "My mother sent me the article. My MOTHER.",
       "kind": "reply",
@@ -307,13 +320,13 @@
       "tags": ["incident"]
     },
     {
-      "id": "invitation-to-testify",
+      "id": "hearing-binder-41-tabs",
       "from": { "name": "Maribel Ashgrove, Legislative Affairs", "address": "maribel.ashgrove@treasury.example" },
-      "subject": "Invitation to testify Thursday (non-optional)",
-      "body": "The Subcommittee on Digital Stewardship and Spreadsheet Integrity invites you to testify Thursday. The invitation is subpoena-shaped. Bring the incident timeline and, separately, your GitHub.",
+      "subject": "Hearing Thursday: you are making the binder",
+      "body": "The Subcommittee on Digital Stewardship and Spreadsheet Integrity has invited somebody six levels above you. He will need a binder. Forty-one tabs, please. Your GitHub is Tab 12.",
       "kind": "reply",
       "correct": "reply",
-      "replyText": "Honored to accept the invitation I cannot decline.",
+      "replyText": "On it. Forty-one tabs. Please do not let him open it.",
       "urgency": 3,
       "minDay": 7,
       "heatMin": 3,
@@ -322,8 +335,8 @@
     {
       "id": "define-vibe-coding-for-record",
       "from": { "name": "Maribel Ashgrove, Legislative Affairs", "address": "maribel.ashgrove@treasury.example" },
-      "subject": "Prep: define 'vibe coding' for the record",
-      "body": "Members will ask you to define 'vibe coding.' Do not use the word 'vibes' in the definition.",
+      "subject": "Binder, Tab 9: define 'vibe coding'",
+      "body": "Tab 9 is a definition of 'vibe coding.' So far it says 'see Tab 9.' Do not use the word 'vibes' in the definition.",
       "kind": "reply",
       "correct": "reply",
       "replyText": "Delegated development under ambient supervision.",
@@ -335,8 +348,8 @@
     {
       "id": "witness-prep-not-the-machines",
       "from": { "name": "Morton Vail, Office of General Counsel", "address": "morton.vail@treasury.example" },
-      "subject": "Witness prep: do not say 'the machines'",
-      "body": "Counsel advises against saying 'the machines are doing the work' under oath. Or near an oath.",
+      "subject": "Your binder: take out 'the machines'",
+      "body": "Your binder has the witness say 'the machines are doing the work.' Counsel advises against that under oath. Or near an oath.",
       "kind": "reply",
       "correct": "reply",
       "replyText": "Understood. The work will be described as having been done.",
@@ -349,7 +362,7 @@
       "id": "who-pays-for-your-claude-credits",
       "from": { "name": "Subcommittee Staff, Digital Stewardship", "address": "staff@stewardship-subcommittee.house.example" },
       "subject": "Member question: who pays for your Claude credits?",
-      "body": "A Member would like this answered in writing. One sentence.",
+      "body": "We wrote to somebody six levels above you. His office sent us you. A Member would like this answered in writing. One sentence.",
       "kind": "reply",
       "correct": "reply",
       "replyText": "I do. Personally. That's why I eat rice now.",
@@ -360,9 +373,9 @@
     },
     {
       "id": "anything-else-before-hearing",
-      "from": { "name": "Harriet Tolliver, Deputy Secretary", "address": "harriet.tolliver@treasury.example" },
-      "subject": "Anything else I should know before Thursday?",
-      "body": "Before the hearing, is there anything else I should know? Wonders, cavalry, anything at all.",
+      "from": { "name": "Harriet Tolliver, Associate Deputy Director", "address": "harriet.tolliver@treasury.example" },
+      "subject": "Anything else he should know before Thursday?",
+      "body": "My boss's boss is reading your binder on the train. Is there anything it leaves out? Wonders, cavalry, anything at all.",
       "kind": "reply",
       "correct": "reply",
       "replyText": "Nothing further. The Hanging Gardens are on schedule.",
@@ -521,7 +534,7 @@
       "id": "claude-autoreply-all-cio-email",
       "from": { "name": "Tucker Pomeroy, IT Intern", "address": "tucker.pomeroy@treasury.example" },
       "subject": "Approve: let Claude auto-reply to all CIO email",
-      "body": "it would save you hours. it already drafted a reply to the Secretary. it just says 'lol'",
+      "body": "it would save you hours. it already drafted a reply-all to the whole bureau. it just says 'lol'",
       "kind": "approval",
       "correct": "deny",
       "urgency": 2,
@@ -929,8 +942,8 @@
     {
       "id": "phish-testimony-prep-exe",
       "from": { "name": "Subcommittee Clerk", "address": "clerk@house-stewardship-hearings.example" },
-      "subject": "Hearing prep: open Testimony_Prep.pdf.exe",
-      "body": "Please run the attached template to pre-load your answers. Your antivirus may object; it is not on the committee.",
+      "subject": "Hearing prep: open Binder_Tabs.pdf.exe",
+      "body": "Please run the attached template to number your binder tabs. Your antivirus may object; it is not on the committee.",
       "kind": "phish",
       "correct": "report",
       "tell": "A .pdf.exe is not a PDF.",
@@ -954,7 +967,7 @@
     },
     {
       "id": "phish-boss-new-number",
-      "from": { "name": "Harriet Tolliver, Deputy Secretary", "address": "harriet.tolliver@treasury.example.co" },
+      "from": { "name": "Harriet Tolliver, Associate Deputy Director", "address": "harriet.tolliver@treasury.example.co" },
       "subject": "Urgent: call me at this new number",
       "body": "My phone is compromised. Call 555-0199 and read me your MFA code.",
       "kind": "phish",

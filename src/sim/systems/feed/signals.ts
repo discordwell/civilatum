@@ -63,7 +63,7 @@ export function onWorkEvent(s: GameState, ev: GameEvent): void {
       return signalPost(s, 'public')
     case 'congressLetter': {
       const letter = pickContent(s, CONGRESS_LETTERS, [() => true])
-      if (letter) tag(s, addPost(s, { ...CONGRESS_CLERK, text: `LETTER TO THE CIO: ${fill(s, letter.text)}`, category: 'radar', about: 'press' }))
+      if (letter) tag(s, addPost(s, { ...CONGRESS_CLERK, text: `LETTER TO THE TREASURY (FW: FW: FW: THE CIO): ${fill(s, letter.text)}`, category: 'radar', about: 'press' }))
       return
     }
     default:
