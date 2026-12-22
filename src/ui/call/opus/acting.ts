@@ -1,6 +1,6 @@
 // How a person on a call acts what she says, worked out from the words themselves, so a changed line is still acted:
 // the mouth follows the letters being said, the eyes and the hands follow the sentence.
-import type { CallScript } from '../script'
+import type { CallScript, SlideName } from '../script'
 import type { CallView } from '../useCall'
 
 export type Viseme = 'rest' | 'shut' | 'small' | 'wide' | 'open' | 'round' | 'bite'
@@ -33,52 +33,43 @@ export function visemeOf(text: string, said: string, talking: boolean): Viseme {
   return 'small'
 }
 
-/** What a line is for, from its place in the script. */
-export type Beat = 'greet' | 'frame' | 'share' | 'cause' | 'helps' | 'changes' | 'first' | 'due' | 'stakes' | 'boss' | 'questions' | 'close'
+/** What a line is for: her last ones by their place in the call, the rest by the slide they are said over. */
+export type Beat = 'greet' | 'boss' | 'questions' | 'close' | SlideName
 
 export function beatOf(script: CallScript, c: CallView): Beat {
   if (c.stage === 'close') return 'close'
   if (c.line.who === 'boss') return 'boss'
-  if (c.stage === 'questions' || c.index === script.lines.length - 1) return 'questions'
-  const boss = script.lines.findIndex((l) => l.who === 'boss')
-  if (c.index === boss - 1) return 'stakes'
-  if (c.index === boss - 2) return 'due'
-  if (c.line.slide === 'plan') return c.line.at === null ? 'changes' : 'first'
-  if (c.line.slide === 'causes') return c.line.at !== null ? 'cause' : script.lines[c.index - 1]?.slide === 'causes' ? 'helps' : 'share'
-  return c.index === 0 ? 'greet' : 'frame'
+  if (c.stage === 'questions' || (script.questions.length > 0 && c.index === script.lines.length - 1)) return 'questions'
+  return c.line.slide ?? 'greet'
 }
-
-const MOODS: Partial<Record<Beat, Mood>> = { greet: 'warm', helps: 'warm', close: 'warm', due: 'grave', stakes: 'grave' }
 
 /** Patrice, `said` letters into the line. */
 export function actPatrice(script: CallScript, c: CallView): Acting {
   const beat = beatOf(script, c)
-  const mood = MOODS[beat] ?? 'flat'
+  const bad = script.passed === false || script.about === 'third'
+  const mood: Mood = bad ? 'grave' : beat === 'greet' || beat === 'close' || (beat === 'results' && script.passed) ? 'warm' : 'flat'
   const firstSentence = !/[.?!] /.test(c.said)
   // Somebody else's words, in quotes: 'acknowledged', 'automated assistant'. An apostrophe has a letter before it.
   const quoting = c.talking && /(^|\s)'[^']*$/.test(c.said)
   if (quoting) return { gaze: 'you', mood, hands: 'quotes' }
   const you: Acting = { gaze: 'you', mood, hands: 'folded' }
   switch (beat) {
-    case 'frame':
-      return { ...you, gaze: firstSentence && c.talking ? 'form' : 'you' }
-    case 'share':
-    case 'cause':
+    case 'title':
+      return { ...you, gaze: firstSentence ? 'you' : 'slide' }
+    case 'chart':
+      return { ...you, gaze: c.held ? 'slide' : c.line.text.length < 40 || !firstSentence ? 'over' : 'slide' }
+    case 'pie':
+    case 'results':
       return { ...you, gaze: firstSentence && c.talking ? 'slide' : 'you' }
-    case 'changes':
-      return { ...you, hands: firstSentence ? fingers(script.goals.length) : 'folded' }
-    case 'first':
-    case 'due':
-      return { ...you, hands: firstSentence ? 1 : 'folded', gaze: beat === 'due' && !firstSentence ? 'over' : 'you' }
-    case 'stakes':
-      return { ...you, gaze: 'over' }
+    case 'goals':
+      return { ...you, hands: c.line.at === null && firstSentence && c.said.length < 24 ? fingers(script.goals.length) : 'folded' }
     case 'boss':
       return { ...you, gaze: 'slide' }
     case 'questions':
       return { ...you, gaze: c.talking ? 'you' : 'over' }
     case 'close':
       // "I'll put you down as" ... and then the word itself, which gets the air quotes.
-      return c.talking && !firstSentence && !/\s'/.test(c.said) ? { gaze: 'form', mood, hands: 'writing' } : you
+      return c.talking && !firstSentence && !/\s'/.test(c.said) && /put you down/.test(c.line.text) ? { gaze: 'form', mood, hands: 'writing' } : you
     default:
       return you
   }

@@ -13,7 +13,7 @@ import { FINAL_TIER, TIERS } from '../../content/tiers'
 import { ECONOMY } from '../../sim/systems/economy'
 import { INCIDENT_TUNING } from '../../sim/systems/incident'
 import { HR, HR_MEETING } from '../../content/hr'
-import { JOB_TUNING, hrWaits } from '../../sim/systems/job'
+import { JOB_TUNING, PLAN_AT, hrCall } from '../../sim/systems/job'
 import { WORK } from '../../sim/systems/work'
 import { DAY_START_MIN, WORK_END_MIN } from '../../sim/types'
 import type { Meeting } from '../../sim/types'
@@ -34,10 +34,10 @@ import './BriefScreen.css'
 const MEETING_STATE: Partial<Record<Meeting['state'], string>> = { ringing: 'Ringing', joined: 'Joined', skipped: 'Skipped', over: 'Over' }
 
 /** HR's call as the calendar shows it: first thing, before anything else on it. */
-const HR_SLOT: Meeting = {
-  id: 'hr', contentId: 'hr', title: HR_MEETING, organizer: HR.name, startMin: DAY_START_MIN, endMin: DAY_START_MIN + 30,
+const hrSlot = (about: keyof typeof HR_MEETING): Meeting => ({
+  id: 'hr', contentId: 'hr', title: HR_MEETING[about], organizer: HR.name, startMin: DAY_START_MIN, endMin: DAY_START_MIN + 30,
   state: 'ringing', ringLeft: 0, callout: null, calloutsLeft: 0, pendingCallouts: [], nextCalloutIn: 0, silent: false,
-}
+})
 
 export function BriefScreen() {
   const s = useGame()
@@ -48,7 +48,7 @@ export function BriefScreen() {
     setSaved(saveGame(getState()))
   }, [s.seed, s.clock.day])
 
-  const waits = hrWaits(s)
+  const waits = hrCall(s) // her first call for as long as she waits, or her second one at nine
   const clockIn = () => {
     initAudio()
     sfx('send', 'work')
@@ -88,7 +88,7 @@ export function BriefScreen() {
           )}
         </header>
 
-        <MeetingCalendar meetings={waits ? [HR_SLOT, ...s.work.meetings] : s.work.meetings} now={s.clock.minute} day={s.clock.day} />
+        <MeetingCalendar meetings={waits ? [hrSlot(waits), ...s.work.meetings] : s.work.meetings} now={s.clock.minute} day={s.clock.day} />
 
         <section className="sc-brief-status" aria-label="Status">
           <StatusRows />
@@ -150,7 +150,7 @@ function MeetingCalendar({ meetings, now, day }: { meetings: Meeting[]; now: num
         ))}
         <div className="sc-cal-lanes">
           {layoutMeetings(meetings).map(({ meeting: m, col, cols }) => {
-            const tag = m === HR_SLOT ? 'Waiting' : MEETING_STATE[m.state]
+            const tag = m.id === 'hr' ? 'Waiting' : MEETING_STATE[m.state]
             const short = m.endMin - m.startMin <= 30
             return (
               <div
@@ -199,7 +199,7 @@ function StatusRows() {
           <b className={`k-tone-${secTone}`}>{securityWord(sec)}</b>
           <em className="sc-num">{Math.round(sec)}</em>
         </div>
-        <Meter world="game" value={sec / 100} tone={secTone} size="lg" label="Job security" marks={s.job.plan ? PLAN_MARKS : undefined} />
+        <Meter world="game" value={sec / 100} tone={secTone} size="lg" label="Job security" marks={!s.job.plan ? undefined : s.job.plan.stage === 'probation' ? PROBATION_MARKS : PLAN_MARKS} />
       </div>
 
       {s.job.heatKnown && (
@@ -264,7 +264,8 @@ const HEAT_MARKS = JOB_TUNING.stageAt.map((h, i, all) => ({
   at: h / JOB_TUNING.congressAt,
   ...(i === all.length - 1 ? { label: heatWord(i + 1), tone: 'alarm' as const } : {}),
 }))
-const PLAN_MARKS = [{ at: JOB_TUNING.boss.offPip / 100, label: String(JOB_TUNING.boss.offPip) }]
+const PLAN_MARKS = [{ at: JOB_TUNING.plan.pass / 100, label: String(JOB_TUNING.plan.pass) }]
+const PROBATION_MARKS = [{ at: PLAN_AT / 100, label: String(PLAN_AT), tone: 'bad' as const }]
 const BREACH_MARKS = [{ at: (INCIDENT_TUNING.publicStage * INCIDENT_TUNING.breachPerStage) / 100, label: 'Public' }]
 
 /** Yesterday's grade, stamped on an index card under a one-word label, as the tip's post-it has; before the first

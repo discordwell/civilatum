@@ -5,23 +5,23 @@
 // somebody talking to you."
 import { useEffect, useMemo, useState } from 'react'
 import { BOSS } from '../../../content/boss'
-import { HR, NO_QUESTIONS } from '../../../content/hr'
+import { DECK, HR, NO_QUESTIONS } from '../../../content/hr'
 import { sfx } from '../../audio'
 import { Kbd, cx } from '../../kit'
 import type { CallProps } from '../look'
-import { useSmoothCall } from './useSmoothCall'
+import { useCall } from '../useCall'
 import type { CallView } from '../useCall'
 import type { CallScript } from '../script'
-import { actPatrice, beatOf, visemeOf } from './acting'
+import { actPatrice, visemeOf } from './acting'
 import { Caption } from './Caption'
 import { HarrietVideo } from './Harriet'
 import { PatriceVideo } from './PatriceRoom'
-import { CausesSlide, PlanSlide } from './Slides'
+import { BareSlide } from '../bare'
 import { YouVideo } from './You'
 import './HrCall.css'
 
 export function HrCall({ script, onEnd }: CallProps) {
-  const c = useSmoothCall(script, onEnd)
+  const c = useCall(script, onEnd)
   const { gaze, mood, hands } = actPatrice(script, c)
   const acting = useMemo(() => ({ gaze, mood, hands }), [gaze, mood, hands])
   const joining = c.stage === 'joining'
@@ -29,7 +29,6 @@ export function HrCall({ script, onEnd }: CallProps) {
   const asking = c.stage === 'questions'
   const slide = joining ? null : c.line.slide
   const viseme = visemeOf(c.line.text, c.said, c.talking)
-  const beat = beatOf(script, c)
   const layout = joining ? 'join' : asking ? 'chat' : slide === null ? 'solo' : boss ? 'boss' : 'share'
   return (
     <div className={cx('oc', `oc-${layout}`, !c.ready && 'oc-keys-wait')} onClick={c.next} role="dialog" aria-label={`Video call with ${HR.name}, ${HR.title}`}>
@@ -56,8 +55,10 @@ export function HrCall({ script, onEnd }: CallProps) {
 
       {slide !== null && (
         <section className="oc-shared">
-          <p>{HR.first} is sharing: cio_plan_FINAL_v2</p>
-          {slide === 'causes' ? <CausesSlide script={script} at={c.line.at} beat={beat} /> : <PlanSlide script={script} at={c.line.at} beat={beat} />}
+          <p>
+            {HR.first} is sharing: {DECK.file}
+          </p>
+          <BareSlide script={script} line={c.line} />
         </section>
       )}
       {asking && <Chat script={script} c={c} />}
@@ -78,7 +79,7 @@ function Bar({ script, skip }: { script: CallScript; skip: (() => void) | null }
       <p className="oc-class">Unclassified // For official use only</p>
       <div className="oc-meta">
         <b>Conferral</b>
-        <span>Supportive conversation{script.nth > 1 ? `, no. ${script.nth}` : ''}</span>
+        <span>{DECK.subtitle}{script.nth > 1 ? `, no. ${script.nth}` : ''}</span>
         <span className="oc-rec">Recording</span>
         <Elapsed />
         {skip && (

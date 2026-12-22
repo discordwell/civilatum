@@ -1,147 +1,257 @@
-// What is said on a call, from the state: the improvement plan's video conference (HR reads out what took your job
-// security in this run and what she wants changed) and your boss ringing your phone. The words are in content/hr.ts;
-// the numbers in them are the rules' own, in in-game time, so a changed rule changes what they say. Pure.
-import { BOSS_CALL, CAUSES, GOALS, HR_CALL, QUESTIONS, spoken } from '../../content/hr'
-import type { CauseFacts, PlanFacts } from '../../content/hr'
-import { INCIDENT_TUNING } from '../../sim/systems/incident'
-import { JOB_TUNING } from '../../sim/systems/job'
-import { WORK } from '../../sim/systems/work'
+// What is said on a call and what is on HR's slides while it is said, from the state: her first meeting (how it has gone,
+// and what she needs), her second (is the bar up there?), the third time, and your boss ringing your phone. The words are
+// in content/hr.ts. Pure.
+import { BOSS_CALL, CAUSES, DECK, GOALS, PLAN_CALL, QUESTIONS, REVIEW_CALL, THIRD_CALL, THIRD_TIME_QUESTION, spoken } from '../../content/hr'
+import type { CallFacts, Met, PlanCallWords } from '../../content/hr'
+import { JOB_TUNING, PLAN_AT, otherPoints, passesReview, reviewAt, shareOf } from '../../sim/systems/job'
 import { pickQuiet } from '../../sim/rng'
-import { SIM_MIN_PER_SEC } from '../../sim/types'
-import type { Finding, GameState, GoalKind, ImprovementPlan, JobCause } from '../../sim/types'
-import { weekdayOf } from '../../sim/util'
+import type { Finding, GameState, GoalKind, ImprovementPlan, PlanGoal } from '../../sim/types'
+import { fmtClock, weekdayOf } from '../../sim/util'
+
+const P = JOB_TUNING.plan
 
 export type Speaker = 'hr' | 'boss'
-/** What Patrice shares on her screen while a line is said: the causes with their points, the plan, or nothing. */
-export type Slide = 'causes' | 'plan' | null
+export type SlideName = keyof typeof DECK.titles
 export interface CallLine {
   who: Speaker
   text: string
-  slide: Slide
-  at: number | null // the row of the slide it is about
+  slide: SlideName | null // what she is sharing while it is said, or her face
+  /** The thing on the slide it is about: a bar, a slice, a row. The chart's bars come one by one, up to this one. */
+  at: number | null
+  hold?: number // ms before you can go on: the bar that says whether you are fired goes up in it
 }
-export interface CauseRow { cause: JobCause; label: string; points: number }
-export interface GoalRow { kind: GoalKind; ask: string; points: number }
+/** A bar of her chart. It has no number on it (user, 2026-12-22: "You don't say the numbers, 80 and 20"). */
+export interface Bar {
+  level: number // 0..1 of the chart's height
+  tone: 'then' | 'now' | 'ask' | 'today' // green, red, yellow (user, 2026-12-22), and today's, which is whichever it reaches
+  label: string
+  when: string // "Monday"
+}
+/** A slice of her pie, biggest first, Other last. No number on it either. */
+export interface Slice { label: string; share: number; other: boolean }
+/** (user, 2026-12-22) "they can say the percentages that you get and that you need." */
+export interface GoalRow {
+  kind: GoalKind
+  ask: string
+  you: number | null // percent; null: nothing to go by
+  need: number // percent
+  met: boolean | null // at the second meeting
+}
 export interface Question { ask: string; answer: string }
 export interface CallScript {
   who: Speaker // who called: HR's video conference, or your boss on the phone
+  about: 'plan' | 'review' | 'third' | 'phone'
   nth: number // which plan of the run; 0 on the phone
-  lines: CallLine[] // in order. HR's last one asks for questions
-  questions: Question[] // to put in the chat, any of them, in any order; none on the phone
+  lines: CallLine[] // in order
+  terms: number | null // the line the skip button goes to: what she needs, or the bar. Null: nothing to skip to
+  questions: Question[] // to put in the chat after the last line, any of them, in any order; none but at her first meeting
   close: CallLine
-  causes: CauseRow[] // worst first
+  bars: Bar[]
+  slices: Slice[]
   goals: GoalRow[]
-  start: number
-  now: number
-  pass: number
-  due: string // "Thursday"
+  review: { day: string; time: string } | null // the second meeting, as her calendar slide has it
+  passed: boolean | null // at the second meeting
 }
 
-const WORK_HOUR_SEC = 60 / SIM_MIN_PER_SEC
+const percent = (share: number | null): number | null => (share === null ? null : Math.floor(share * 100 + 1e-9))
 
-function factsOf(s: GameState, f: Finding): CauseFacts {
-  const [late, prompt] = WORK.email.right
-  const clocks = Object.values(WORK.email.secByUrgency).map((sec) => sec * s.mods.emailTimeMult * SIM_MIN_PER_SEC)
+/** The share of a goal so far as the plan's sheet and note show it: whole percent, rounded down, so 75 is on track. */
+export const goalNow = (g: PlanGoal): number | null => percent(shareOf(g.went))
+export const goalNeed = percent(P.need)!
+/** Whether there is enough of it yet to say. */
+export const tooEarly = (g: PlanGoal): boolean => g.went.all < P.enough[g.kind]
+
+/** "nine", "2:05": a time of the work day as people say it. */
+function timeOf(minute: number): string {
+  const h = Math.floor(minute / 60) % 12 || 12
+  const m = Math.floor(minute % 60)
+  return m === 0 ? spoken(h) : `${h}:${String(m).padStart(2, '0')}`
+}
+const dayAndTime = (at: { day: number; minute: number }): { day: string; time: string } => ({ day: weekdayOf(at.day), time: timeOf(at.minute) })
+
+/** When a day was, seen from today: "this morning", "yesterday morning", "on Monday", "nine days ago". */
+function agoOf(s: GameState, day: number): string {
+  const n = s.clock.day - day
+  if (n <= 0) return 'this morning'
+  if (n === 1) return 'yesterday morning'
+  return n < 7 ? `on ${weekdayOf(day)}` : `${spoken(n)} days ago`
+}
+
+function factsOf(s: GameState, plan: ImprovementPlan): CallFacts {
+  const at = reviewAt(plan) ?? { day: s.clock.day + P.reviewDays, minute: s.clock.minute }
+  const { day, time } = dayAndTime(at)
+  const topic = (g: PlanGoal | undefined): string | null => (g ? GOALS[g.kind].topic : null)
   return {
-    points: f.points,
-    count: f.count,
-    graceMin: s.mods.awayGraceSec * SIM_MIN_PER_SEC,
-    hourOfAway: (WORK.presence.awayDrainPerSec * WORK_HOUR_SEC) / ((late + prompt) / 2),
-    warningMin: INCIDENT_TUNING.probeWindowSec * SIM_MIN_PER_SEC,
-    mailMin: [Math.min(...clocks), Math.max(...clocks)],
+    ago: agoOf(s, s.job.from.day),
+    review: `${day} at ${time}`,
+    reviewDay: day,
+    between: weekdayOf(at.day - 1),
+    goals: plan.goals.length,
+    days: P.reviewDays,
+    probation: P.probationDays,
+    met: topic(plan.goals.find((g) => g.onTrack)),
+    unmet: topic(plan.goals.find((g) => !g.onTrack)),
   }
 }
 
-/** The day a plan is due, as HR says it. */
-export function dueDay(plan: ImprovementPlan): string {
-  return weekdayOf(plan.dueDay)
-}
-
-/** One change on the plan, as HR wrote it down. */
-export function askOf(kind: GoalKind, need: number): string {
-  return GOALS[kind].ask(need)
-}
-
-export function hrScript(s: GameState, plan: ImprovementPlan): CallScript {
-  const words = HR_CALL[plan.nth > 1 ? 1 : 0]
-  const [late, prompt] = WORK.email.right
-  const facts: PlanFacts = {
-    start: JOB_TUNING.startSecurity,
-    now: Math.round(s.job.security),
-    pass: JOB_TUNING.boss.offPip,
-    changes: plan.goals.length,
-    boost: JOB_TUNING.plan.boost,
-    early: prompt / late,
-    due: dueDay(plan),
-  }
+/** Collects lines: `say` for HR, `boss` for Harriet's one. */
+function talk(): { lines: CallLine[]; say: (text: string, slide?: SlideName | null, at?: number | null, hold?: number) => void; boss: (text: string, slide: SlideName | null, at?: number | null) => void } {
   const lines: CallLine[] = []
-  const hr = (text: string, slide: Slide = null, at: number | null = null) => void lines.push({ who: 'hr', text, slide, at })
-  hr(pickQuiet(s, words.open, plan.day))
-  hr(words.frame)
-  hr(words.share(facts), 'causes')
-  plan.findings.forEach((f, i) => {
-    const w = CAUSES[f.cause]
-    const about = factsOf(s, f)
-    for (const say of i === 0 ? w.main : [w.also]) hr(say(about), 'causes', i)
+  return {
+    lines,
+    say: (text, slide = null, at = null, hold) => void lines.push({ who: 'hr', text, slide, at, ...(hold ? { hold } : {}) }),
+    boss: (text, slide, at = null) => void lines.push({ who: 'boss', text, slide, at }),
+  }
+}
+const last = (text: string, slide: SlideName | null = null): CallLine => ({ who: 'hr', text, slide, at: null })
+
+function planScript(s: GameState, plan: ImprovementPlan): CallScript {
+  const words: PlanCallWords = PLAN_CALL[plan.nth > 1 ? 1 : 0]
+  const f = factsOf(s, plan)
+  const { lines, say } = talk()
+  const slices = slicesOf(s, plan.findings)
+
+  say(pickQuiet(s, words.open, plan.day))
+  say(words.title, 'title')
+  say(words.then(f), 'chart', 0)
+  say(words.now, 'chart', 1)
+  if (words.normally) say(words.normally, 'chart', 1)
+  say(words.ask(f), 'chart', 2)
+  plan.findings.forEach(({ cause }, i) => {
+    const { main, also } = CAUSES[cause]
+    for (const line of i === 0 ? main : [also]) say(line, 'pie', i)
   })
-  hr(words.helps(facts), 'causes')
-  hr(words.changes(facts), 'plan')
-  if (plan.goals.length > 1) hr(words.first, 'plan', 0)
-  hr(words.due(facts), 'plan')
-  hr(words.stakes, 'plan')
-  lines.push({ who: 'boss', text: pickQuiet(s, words.harriet, plan.day), slide: 'plan', at: null })
-  hr(words.questions, 'plan')
-  // One question about each cause she read out, then the ones anybody would ask, three in all.
-  const byCause = plan.findings.flatMap((f) => QUESTIONS.filter((q) => q.about === f.cause).map((q) => ({ q, f })))
-  const anybody = QUESTIONS.filter((q) => q.about === null).map((q) => ({ q, f: plan.findings[0]! }))
-  const questions = [...byCause.slice(0, 2), ...anybody].slice(0, 3).map(({ q, f }) => ({ ask: q.ask, answer: q.answer(factsOf(s, f)) }))
+  const other = slices.findIndex((x) => x.other)
+  if (other >= 0 && words.other) say(pickQuiet(s, words.other, plan.day + 1), 'pie', other)
+  const terms = lines.length
+  say(words.goals(f), 'goals')
+  say(words.enough, 'goals')
+  say(words.whileYouDo, 'goals', 0)
+  say(words.next(f), 'next')
+  if (plan.nth > 1) say(words.question(f), 'next')
+  else say(words.question(f), 'chart', 2)
+  const { slide, at: bar } = lines.at(-1)!
+  lines.push({ who: 'boss', text: pickQuiet(s, words.boss(f), plan.day), slide, at: bar })
+  say(words.questions, slide, bar)
+
+  const mine = plan.findings.flatMap((x) => QUESTIONS.filter((q) => q.about === x.cause))
+  const anybody = QUESTIONS.filter((q) => q.about === null)
+  const asked = plan.nth > 1 ? [...mine.slice(0, 1), THIRD_TIME_QUESTION, ...anybody] : [...mine.slice(0, 2), ...anybody]
+  const at = reviewAt(plan) ?? { day: s.clock.day + P.reviewDays, minute: s.clock.minute }
   return {
     who: 'hr',
+    about: 'plan',
     nth: plan.nth,
     lines,
-    questions,
-    close: { who: 'hr', text: words.close, slide: null, at: null },
-    causes: plan.findings.map((f) => ({ cause: f.cause, label: CAUSES[f.cause].label, points: Math.round(f.points) })),
-    goals: plan.goals.map((g) => ({ kind: g.kind, ask: askOf(g.kind, g.need), points: JOB_TUNING.plan.boost })),
-    start: facts.start,
-    now: facts.now,
-    pass: facts.pass,
-    due: facts.due,
+    terms,
+    questions: asked.slice(0, 3).map((q) => ({ ask: q.ask, answer: q.answer(f) })),
+    close: last(words.close),
+    bars: [
+      { level: s.job.from.security / 100, tone: 'then', label: DECK.bars.then, when: weekdayOf(s.job.from.day) },
+      { level: s.job.security / 100, tone: 'now', label: DECK.bars.now, when: 'Today' },
+      { level: P.pass / 100, tone: 'ask', label: DECK.bars.ask, when: f.reviewDay },
+    ],
+    slices,
+    goals: plan.goals.map((g) => ({ kind: g.kind, ask: GOALS[g.kind].ask, you: percent(g.before), need: goalNeed, met: null })),
+    review: dayAndTime(at),
+    passed: null,
   }
+}
+
+function slicesOf(s: GameState, findings: readonly Finding[]): Slice[] {
+  const other = otherPoints(s, findings)
+  const total = findings.reduce((sum, x) => sum + x.points, other)
+  if (total <= 0) return [{ label: DECK.other, share: 1, other: true }]
+  const named = findings.map((x) => ({ label: CAUSES[x.cause].slice, share: x.points / total, other: false }))
+  return other > 0 ? [...named, { label: DECK.other, share: other / total, other: true }] : named
+}
+
+/** How long the last bar takes to go up, and to be looked at: you wait for it. */
+const TODAY_HOLD_MS = 3200
+
+function reviewScript(s: GameState, plan: ImprovementPlan): CallScript {
+  const W = REVIEW_CALL
+  const f = factsOf(s, plan)
+  const { lines, say, boss } = talk()
+  const passed = passesReview(s)
+  const on = plan.goals.filter((g) => g.onTrack).length
+  const met: Met = on === plan.goals.length ? 'all' : on > 0 ? 'some' : 'none'
+  say(pickQuiet(s, W.open(f), plan.day))
+  say(W.before, 'chart', 0)
+  say(W.ask, 'chart', 1)
+  const terms = lines.length
+  say(W.today, 'chart', 2, TODAY_HOLD_MS)
+  say((passed ? W.passed : W.failed)[met](f), 'results')
+  if (passed) {
+    say(W.staying(f), 'results')
+    say(W.line, 'chart', 0)
+    boss(pickQuiet(s, W.bossPassed, plan.day), 'chart', 0)
+  } else {
+    say(W.fired)
+    boss(pickQuiet(s, W.bossFailed, plan.day), null)
+  }
+  return {
+    who: 'hr',
+    about: 'review',
+    nth: plan.nth,
+    lines,
+    terms,
+    questions: [],
+    close: last(passed ? W.closePassed : W.closeFailed),
+    bars: [
+      { level: PLAN_AT / 100, tone: 'now', label: DECK.bars.before, when: weekdayOf(plan.since?.day ?? plan.day) },
+      { level: P.pass / 100, tone: 'ask', label: DECK.bars.asked, when: f.reviewDay },
+      { level: s.job.security / 100, tone: 'today', label: DECK.bars.today, when: 'Today' },
+    ],
+    slices: [],
+    goals: plan.goals.map((g) => ({ kind: g.kind, ask: GOALS[g.kind].ask, you: goalNow(g), need: goalNeed, met: g.onTrack })),
+    review: null,
+    passed,
+  }
+}
+
+function thirdScript(s: GameState, plan: ImprovementPlan): CallScript {
+  const W = THIRD_CALL
+  const { lines, say, boss } = talk()
+  say(W.open)
+  say(W.slides, 'thanks')
+  say(W.lie, 'thanks')
+  say(W.truth, 'thanks')
+  boss(pickQuiet(s, W.boss, plan.day), 'thanks')
+  return { who: 'hr', about: 'third', nth: plan.nth, lines, terms: null, questions: [], close: last(W.close, 'thanks'), bars: [], slices: [], goals: [], review: null, passed: null }
 }
 
 export function bossScript(s: GameState, f: Finding): CallScript {
-  const about = factsOf(s, f)
   const line = (text: string): CallLine => ({ who: 'boss', text, slide: null, at: null })
+  const [seen, wants] = CAUSES[f.cause].boss
   return {
     who: 'boss',
+    about: 'phone',
     nth: 0,
-    lines: [BOSS_CALL.open, ...CAUSES[f.cause].boss.map((say) => say(about))].map(line),
+    lines: [BOSS_CALL.open, seen(f), wants].map(line),
+    terms: null,
     questions: [],
     close: line(pickQuiet(s, BOSS_CALL.close, s.clock.day)),
-    causes: [],
+    bars: [],
+    slices: [],
     goals: [],
-    start: JOB_TUNING.startSecurity,
-    now: Math.round(s.job.security),
-    pass: JOB_TUNING.boss.offPip,
-    due: '',
+    review: null,
+    passed: null,
   }
 }
 
 /** The call you are on, if any. */
 export function scriptOf(s: GameState): CallScript | null {
-  const call = s.job.call
+  const { call, plan } = s.job
   if (!call) return null
   if (call.who === 'boss') return bossScript(s, call.finding)
-  return s.job.plan ? hrScript(s, s.job.plan) : null
+  if (!plan) return null
+  return call.about === 'plan' ? planScript(s, plan) : call.about === 'review' ? reviewScript(s, plan) : thirdScript(s, plan)
 }
 
-/** "2 h 10 min" of a goal counted in in-game minutes, "3" of one that counts things. */
-export function progressOf(kind: GoalKind, n: number): string {
-  if (kind !== 'away') return spokenDigits(n)
-  const h = Math.floor(n / 60)
-  const m = Math.floor(n % 60)
-  return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`
+/** When HR looks next, as the plan's sheet has it: "Friday, 9:00 AM", or the last day of probation: "Thursday". */
+export function looksOn(plan: ImprovementPlan): string | null {
+  const at = reviewAt(plan)
+  if (at) return `${weekdayOf(at.day)}, ${fmtClock(at.minute)}`
+  return plan.until === null ? null : weekdayOf(plan.until)
 }
-const spokenDigits = (n: number): string => String(Math.floor(n))
-export { spoken }

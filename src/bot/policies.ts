@@ -594,7 +594,7 @@ export class PriorityPolicy implements Brain {
       for (const n of inc.nodes) if (n.state === 'probed' && this.sees(p, 'probe', n.id) && (!probed || n.timer < probed.timer)) probed = n
       if (probed) return p.contain(probed.id)
     }
-    if (hrWaits(s) && p.notices('work', HR_KEY)) return p.task1('call in', { type: 'job/joinCall' }, () => hrWaits(s))
+    if (hrWaits(s) && isWorkHours(s) && p.notices('work', HR_KEY)) return p.task1('call in', { type: 'job/joinCall' }, () => hrWaits(s))
 
     // Mail and chat, whichever runs out first. (user, 2026-11-30) Mail read and judged to want Archive waits in
     // `toArchive` for one Archive of the lot, once nothing unread is left or one of them is about to run out.

@@ -1,6 +1,8 @@
 // Ending screens. Owner: project-upgrades. Every list is safe to pick from at random; an entry with
 // `when` is preferred while its condition holds (see pickEnding in sim/systems/project/endings.ts).
 
+import type { Achievement } from '../sim/types'
+
 /** A condition the run must meet for an ending to be the preferred pick. */
 export type EndingWhen =
   | 'lowHeat' // the internet barely noticed
@@ -13,7 +15,7 @@ export type EndingWhen =
   | 'offRails' // your agents went off the rails at least once
   | 'cloud' // cloud boxes are on tonight's bill
 
-export interface EndingText { title: string; text: string; when?: EndingWhen }
+export interface EndingText { title: string; text: string; when?: EndingWhen; achievement?: Achievement }
 
 export const WON_ENDINGS: EndingText[] = [
   { title: 'The Machines Did the Work', text: 'Civilatum 1.0 is live and the bureau is back online. The press release thanks "the team": 41 agents and a mouse jiggler.' },

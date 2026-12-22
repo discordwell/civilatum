@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FINAL_TIER } from '../../content/tiers'
 import { HUNGR, isHangry } from '../../sim/systems/economy'
-import { JOB_TUNING, hrWaits } from '../../sim/systems/job'
+import { JOB_TUNING, PLAN_AT, hrWaits, reviewAt } from '../../sim/systems/job'
 import { fmtClock, fmtMoney, weekdayOf } from '../../sim/util'
 import { headingTo } from '../../sim/player'
 import { inApartment } from '../../sim/world'
@@ -142,7 +142,7 @@ export function Hud() {
             <span>Job security</span>
             <b className={cx('hud-word', `hud-word-${sec.tone}`)}>{sec.word}</b>
           </span>
-          <Meter value={s.job.security / 100} tone={s.job.security >= 40 ? 'good' : s.job.security >= 20 ? 'warn' : 'alarm'} label="Job security" marks={s.job.plan ? PLAN_MARK : undefined} />
+          <Meter value={s.job.security / 100} tone={s.job.security >= 40 ? 'good' : s.job.security >= 20 ? 'warn' : 'alarm'} label="Job security" marks={planMarks(s)} />
           <span className="hud-sub">
             <span className="hud-sub-num">
               <NumberPop value={Math.round(s.job.security)} minDelta={1} at="below" />
@@ -209,17 +209,22 @@ export function Hud() {
   )
 }
 
-const PLAN_MARK = [{ at: JOB_TUNING.boss.offPip / 100 }]
+const PASS_MARK = [{ at: JOB_TUNING.plan.pass / 100 }]
+const PROBATION_MARK = [{ at: PLAN_AT / 100, tone: 'bad' as const }]
+/** Where job security has to be with a file open: up to here at HR's second meeting, and above here every night of probation. */
+const planMarks = (s: GameState) => (!s.job.plan ? undefined : s.job.plan.stage === 'probation' ? PROBATION_MARK : PASS_MARK)
 
 /**
- * The line under job security: showing as Away, else the last review. (user, 2026-12-22) "To survive the pip they
- * actually have to get their work performance up from 20 to 40.": on an improvement plan, where it has to be and by when.
+ * The line under job security: showing as Away, else the last review. With HR's file open, when she looks: the second
+ * meeting (where it has to be is the mark on the meter), or the end of probation.
  */
 function SecurityNote({ s }: { s: GameState }) {
   const plan = s.job.plan
   if (hrWaits(s)) return <span className="hud-neg">HR is waiting</span> // over Away, which costs nothing until you call in
   if (s.work.presence === 'away') return <span className="hud-neg">You show as Away</span>
-  if (plan) return <b className="hud-plan">{JOB_TUNING.boss.offPip} by {weekdayOf(plan.dueDay)}</b>
+  const at = plan && reviewAt(plan)
+  if (at) return <b className="hud-plan">{JOB_TUNING.plan.pass} by {weekdayOf(at.day)}</b>
+  if (plan?.until) return <b className="hud-plan">Probation to {weekdayOf(plan.until)}</b>
   return <span>Last review {s.job.lastGrade}</span>
 }
 

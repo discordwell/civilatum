@@ -6,7 +6,7 @@ import { BOSS } from '../../../content/boss'
 import { Kbd, cx } from '../../kit'
 import { YOU } from '../../world/Avatar'
 import type { CallProps } from '../look'
-import { useSmoothCall } from './useSmoothCall'
+import { useCall } from '../useCall'
 import { visemeOf } from './acting'
 import { Caption } from './Caption'
 import { HarrietVideo } from './Harriet'
@@ -14,7 +14,7 @@ import './HrCall.css'
 import './PhoneCall.css'
 
 export function PhoneCall({ script, onEnd }: CallProps) {
-  const c = useSmoothCall(script, onEnd)
+  const c = useCall(script, onEnd)
   const ringing = c.stage === 'ringing'
   // What she wants is the last thing she says before she goes: she leans on that one.
   const pressing = c.stage === 'lines' && c.index === script.lines.length - 1

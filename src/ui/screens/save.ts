@@ -114,7 +114,7 @@ interface PathRule {
 type Rules = Map<string, PathRule>
 
 // Objects that map ids to values (food id -> count, a cause -> what it took) rather than holding fields.
-const MAPS = new Set(['.economy.fridge', '.job.losses[].by'])
+const MAPS = new Set(['.economy.fridge', '.job.record[].lost', '.job.record[].went'])
 
 /** Learn the rules from one reference value. A key that holds undefined is absent, as it is after JSON. */
 function learn(rules: Rules, v: unknown, path = ''): void {
@@ -149,7 +149,7 @@ function keepsRules(rules: Rules, saved: unknown, path = ''): boolean {
 function filledFixture(): GameState {
   const s = fixtureState('summary')
   const loss: Loss = { points: 1, count: 1 }
-  s.job.losses = [{ day: 4, by: Object.fromEntries(Object.keys(CAUSES).map((cause) => [cause, loss])) }]
+  s.job.record = [{ day: 4, lost: Object.fromEntries(Object.keys(CAUSES).map((cause) => [cause, loss])), went: { away: { ok: 1, all: 2 } } }]
   s.job.plan = fixtureState('planOn').job.plan
   s.job.boss.lately = [58]
   s.job.boss.calls = [2]
@@ -200,7 +200,7 @@ const UPGRADES: Partial<Record<string, (s: GameState) => void>> = { '858047d1': 
 function beforePlans(s: GameState): void {
   const { job } = s
   const wasOnPlan = job.boss.rung === JOB_TUNING.boss.rungs.length
-  Object.assign(job, { losses: [], plan: null, call: null })
+  Object.assign(job, { record: [], from: { day: 1, security: JOB_TUNING.startSecurity }, plan: null, call: null })
   Object.assign(job.boss, { lately: [], calls: [] })
   for (const m of s.work.meetings) m.silent = false
   if (!wasOnPlan) return
@@ -208,7 +208,7 @@ function beforePlans(s: GameState): void {
   // HR reads her record out on the call, and that build kept none: she has all of it down to being Away, which costs
   // most players the most.
   const points = JOB_TUNING.startSecurity - job.security
-  job.losses = [{ day: s.clock.day, by: { away: { points, count: (points / WORK.presence.awayDrainPerSec) * SIM_MIN_PER_SEC } } }]
+  job.record = [{ day: s.clock.day, lost: { away: { points, count: (points / WORK.presence.awayDrainPerSec) * SIM_MIN_PER_SEC } }, went: {} }]
 }
 
 /**

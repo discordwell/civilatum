@@ -1,6 +1,6 @@
 // The job: security (zero = fired), heat (the public noticing), the snark stages heat drives, the congressional
 // letter at heat 100, and the day-end review with its pay. See docs/DESIGN.md, "Job security, heat and snark".
-import type { GameState, JobCause, JobState, PlanGoal, System } from '../../types'
+import type { GameState, JobCause, JobState, PlanGoal, SummaryLine, System } from '../../types'
 import { SIM_MIN_PER_SEC } from '../../types'
 import { FIRED_ENDINGS } from '../../../content/endings'
 import type { EndingText } from '../../../content/endings'
@@ -9,22 +9,23 @@ import { PLAN_ENDINGS } from '../../../content/hr'
 import { canUse, clamp, emit, endGame, fmtClock, isLookingAt, isWorkHours, toast } from '../../util'
 import { earn } from '../economy'
 import { pickEnding } from '../project/endings'
-import { bossReads, freshBoss, nightTexts, noteSecond, planNotes, sendMorningTip, sendSignOff } from './boss'
-import { causeOf, lossesToday, recordPoints, recordThings } from './causes'
-import { PLAN_AT, callIn, callPlan, changesMade, hangUp, passesPlan, plansLeft, tickAtDesk } from './plan'
+import { bossReads, calledOn, freshBoss, nightTexts, noteSecond, sendGoalText, sendMorningTip } from './boss'
+import { PLAN_AT, callIn, callPlan, countsSince, covers, hrCall, moveGoal, passesReview, planNotes, planStarts, probationStarts } from './plan'
+import { causeOf, changesOf, recordChange, recordPoints, recordThings, recordToday } from './record'
+import type { Change } from './record'
 import { jobHeadlines, jobNotes, reviewDay } from './review'
 import { JOB_TUNING as T } from './tuning'
 
 export { JOB_TUNING } from './tuning'
 export { reviewDay } from './review'
-export { callIn, hrWaits, plansLeft } from './plan'
-export { tipCause, worstOf } from './causes'
+export { PLAN_AT, callIn, hrCall, hrWaits, passesReview, plansLeft, reviewAt } from './plan'
+export { otherPoints, shareOf, tipCause, worstOf } from './record'
 
 /**
  * The lowest job security can go now. With HR waiting it cannot fall at all (user, 2026-12-22: "You can pause further
- * declines until that starts"). Off a plan it cannot fall past the rung that brings one. (user, 2026-11-29) "a bit of a
- * grace period on the first day is fine but if you're not doing your job, you get fired. ... maybe just for the first
- * day": on day 1, never under JOB_TUNING.firstDayFloor. On a plan, from day 2: 0.
+ * declines until that starts"). With no file open it cannot fall past the rung that opens one. (user, 2026-11-29) "a bit
+ * of a grace period on the first day is fine but if you're not doing your job, you get fired. ... maybe just for the
+ * first day": on day 1, never under JOB_TUNING.firstDayFloor. With a file open, from day 2: 0.
  */
 export function securityFloor(s: GameState): number {
   const now = s.job.security
@@ -33,27 +34,42 @@ export function securityFloor(s: GameState): number {
 }
 
 /**
- * Change job security. `cause` is the line of HR's record a loss goes on (job/causes.ts); a gain names what it was for.
- * Reasons show up in toasts and the day summary. Falling to PLAN_AT brings a plan, and with none left a firing; climbing
- * back closes it; 0 is a firing. A change smaller than JOB_TUNING.eventMinDelta (a per-tick drain) raises no 'security'
- * event.
+ * Change job security. `cause` is the line of HR's record a loss goes on (job/record.ts); a gain names what it was for.
+ * Reasons show up in toasts and the day summary. Falling to PLAN_AT opens a file, or gets you called in the third time.
+ * What a goal on that file measures takes nothing here: the goal has it (moveGoal). 0 is a firing, but not before HR's
+ * second meeting. A change smaller than JOB_TUNING.eventMinDelta (a per-tick drain) raises no 'security' event.
  */
 export function adjustSecurity(s: GameState, delta: number, reason: string, cause: JobCause): void {
   if (!Number.isFinite(delta)) return // a bad number from another unit must not poison the slice
+  if (delta < 0 && covers(s, cause)) return
+  move(s, delta, reason, cause)
+}
+
+function move(s: GameState, delta: number, reason: string, cause: JobCause): void {
   const before = s.job.security
   s.job.security = clamp(before + delta, securityFloor(s), 100)
   const applied = s.job.security - before
   if (applied < 0) recordPoints(s, cause, -applied)
   if (Math.abs(delta) >= T.eventMinDelta && applied !== 0) emit(s, { type: 'security', delta: applied, reason })
-  if (s.job.security <= 0) return fire(s, firedCause(s, reason))
-  if (s.job.plan) {
-    if (!passesPlan(s.job.security)) return
-    s.job.plan = null
-    emit(s, { type: 'planOver', passed: true })
-  } else if (delta < 0 && s.job.security <= PLAN_AT) {
-    if (plansLeft(s)) callPlan(s)
-    else if (s.clock.day > 1) fire(s, `Job security fell to ${PLAN_AT} again on day ${s.clock.day}, after ${s.job.boss.pips} improvement plans. HR does not have another one.`, PLAN_ENDINGS)
-  }
+  if (s.job.security <= 0 && s.job.plan?.stage !== 'on') return fire(s, firedCause(s, reason))
+  if (!s.job.plan && delta < 0 && s.job.security <= PLAN_AT) callPlan(s)
+}
+
+/**
+ * One more thing on HR's record, and on the goal that measures it. (user, 2026-12-22) "If you're on track to complete it,
+ * then you get the points and you immediately lose them again when you're off track."
+ */
+function count(s: GameState, c: Change, sinceHerCall: boolean): void {
+  recordChange(s, c)
+  const moved = sinceHerCall ? moveGoal(s, c) : null
+  if (moved) hold(s, moved)
+}
+
+function hold(s: GameState, g: PlanGoal): void {
+  const points = g.onTrack ? T.plan.hold : -T.plan.hold
+  emit(s, { type: 'planGoal', kind: g.kind, onTrack: g.onTrack, points })
+  sendGoalText(s, g)
+  move(s, points, g.onTrack ? 'On track' : 'Off track', g.kind)
 }
 
 /**
@@ -61,25 +77,47 @@ export function adjustSecurity(s: GameState, delta: number, reason: string, caus
  * PLAN_AT up as every plan is. Your boss has texted about it already.
  */
 export function resumeOldPlan(s: GameState): void {
-  s.job.boss.pips = Math.min(s.job.boss.pips, T.plan.days.length) - 1 // callPlan counts it again
+  s.job.boss.pips = Math.min(s.job.boss.pips, T.plan.count) - 1 // callPlan counts it again
   s.job.security = Math.max(s.job.security, PLAN_AT)
   callPlan(s)
 }
 
-/** HR signs off a change you made: the points go back on that moment, and she says so on your phone. */
-function signOff(s: GameState, { kind }: PlanGoal): void {
-  emit(s, { type: 'planGoal', kind, points: T.plan.boost })
-  sendSignOff(s, kind)
-  adjustSecurity(s, T.plan.boost, 'HR signed off a change', kind)
+/** Somebody hangs up, and what the call was about comes true. */
+function hangUp(s: GameState): void {
+  const { call, plan } = s.job
+  if (!call) return
+  s.job.call = null
+  emit(s, { type: 'callEnded', who: call.who })
+  if (call.who === 'boss' || !plan) return
+  switch (call.about) {
+    case 'plan':
+      return planStarts(s, plan)
+    case 'review': {
+      // (user, 2026-12-22) "whether or not you do [the goals], the question of whether you're fired is entirely dependent
+      // on whether you're at 40%."
+      const passed = passesReview(s)
+      emit(s, { type: 'planReviewed', passed })
+      if (passed) return probationStarts(s, plan)
+      return fire(s, `HR's second meeting, day ${s.clock.day}: job security had to be ${T.plan.pass} by then, and it was ${Math.round(s.job.security)}.`, PLAN_ENDINGS.review)
+    }
+    case 'third':
+      return fire(s, `Job security fell to ${PLAN_AT} a third time, on day ${plan.day}. There are only ever ${T.plan.count} improvement plans.`, PLAN_ENDINGS.third)
+  }
 }
 
-/** 5 PM on the plan's last day, and job security is still under what it asked for. */
-function planRunsOut(s: GameState): void {
-  const plan = s.job.plan
-  if (!plan || s.clock.day < plan.dueDay) return
-  emit(s, { type: 'planOver', passed: false })
-  const cause = `The improvement plan ran out at 5:00 PM on day ${s.clock.day}. Job security had to be ${T.boss.offPip} by then, and it was ${Math.round(s.job.security)}.`
-  fire(s, cause, PLAN_ENDINGS)
+/** The end of a day on probation. (user, 2026-12-22) "If you get down to 20 again at the end of any day, they will fire you." */
+function endOfProbationDay(s: GameState): boolean {
+  const { plan } = s.job
+  if (plan?.stage !== 'probation' || s.ending) return false
+  if (Math.round(s.job.security) <= PLAN_AT) {
+    fire(s, `On probation, and job security ended day ${s.clock.day} at ${Math.round(s.job.security)}. It had to end every day above ${PLAN_AT}.`, PLAN_ENDINGS.probation)
+    return false
+  }
+  if (s.clock.day < plan.until!) return false
+  s.job.plan = null
+  s.job.from = { day: s.clock.day, security: s.job.security }
+  emit(s, { type: 'planClosed' })
+  return true
 }
 
 /**
@@ -141,6 +179,7 @@ function syncStage(s: GameState): void {
   if (rising && copy) toast(s, copy, 'bad', 'home')
 }
 
+const OFF_THE_PLAN: SummaryLine = { label: 'Off probation. HR closed your file', tone: 'good' }
 const REVIEW_REASON = 'Performance review: '
 const LETTER_REASON = 'Congressional letter'
 
@@ -160,6 +199,7 @@ function fire(s: GameState, cause: string, endings: readonly EndingText[] = FIRE
   // The same rule the win path uses: a story whose condition holds, else one that needs none.
   const e = pickEnding(s, endings)
   endGame(s, 'fired', e.title, e.text, '', cause)
+  if (e.achievement) s.ending!.achievement = e.achievement
 }
 
 function freshToday(s: GameState): JobState['today'] {
@@ -187,7 +227,8 @@ export const jobSystem: System = {
       heatStage: 0,
       heatKnown: false,
       boss: freshBoss(),
-      losses: [],
+      record: [],
+      from: { day: 1, security: T.startSecurity },
       plan: null,
       call: null,
     }
@@ -197,7 +238,7 @@ export const jobSystem: System = {
     if (s.clock.day > 1) changeHeat(s, -T.overnightHeatDecay, 'A night off the feed')
     s.job.today = freshToday(s)
     s.job.boss.lately = []
-    lossesToday(s)
+    recordToday(s)
   },
 
   tick(s, dt) {
@@ -210,16 +251,21 @@ export const jobSystem: System = {
     }
     if (s.mods.heatDecay > 0) changeHeat(s, -s.mods.heatDecay * dt, 'Cooling off')
     if (working && s.job.heatStage > 0) adjustSecurity(s, -T.stageSecurityDrainPerSec * s.job.heatStage * dt, 'The internet is talking about you', 'public')
-    if (s.work.presence === 'away') recordThings(s, 'away', dt * SIM_MIN_PER_SEC)
-    for (const goal of tickAtDesk(s, dt)) signOff(s, goal)
+    const min = dt * SIM_MIN_PER_SEC
+    const away = s.work.presence === 'away'
+    if (away) recordThings(s, 'away', min)
+    if (working) count(s, { kind: 'away', ok: away ? 0 : min, all: min }, true)
     if (Math.floor(s.clock.elapsedSec) > Math.floor(s.clock.elapsedSec - dt)) noteSecond(s)
-    if (s.clock.phase === 'day') bossReads(s)
+    if (s.clock.phase !== 'day') return
+    bossReads(s)
+    // Her second meeting comes at its minute, wherever you are; not while your name is up in another one.
+    if (hrCall(s) === 'review' && !calledOn(s)) callIn(s)
   },
 
   handle(s, a) {
     switch (a.type) {
       case 'job/joinCall': // from the brief it is core's: it starts the day
-        if (canUse(s, 'work')) callIn(s)
+        if (canUse(s, 'work') && isWorkHours(s)) callIn(s) // HR is nine to five
         return true
       case 'job/endCall':
         hangUp(s)
@@ -232,9 +278,8 @@ export const jobSystem: System = {
   onEvent(s, ev) {
     const cause = causeOf(ev)
     if (cause) recordThings(s, cause)
-    for (const goal of changesMade(s, ev)) signOff(s, goal)
+    for (const c of changesOf(s, ev)) count(s, c, !('waited' in ev) || countsSince(s, ev.waited))
     if (ev.type === 'dayStart') sendMorningTip(s)
-    if (ev.type === 'workHoursEnd') planRunsOut(s)
     if (ev.type !== 'output' || !ev.visible || !(Number.isFinite(ev.units) && ev.units > 0)) return
     // The project sends the visible share of work-hours output (commitVisibility already applied).
     s.job.today.visibleCommits += ev.units
@@ -268,8 +313,9 @@ export const jobSystem: System = {
     const cost = Math.round(before - s.job.security)
     summary.notes.push(...jobNotes(s, review))
     if (cost > 0) summary.notes.push({ label: `The review cost ${cost} job security`, tone: 'bad' })
-    summary.notes.push(...nightTexts(s))
-    summary.notes.unshift(...planNotes(s)) // first: a busy day's remarks run past the foot of the form
+    const closed = endOfProbationDay(s)
+    summary.notes.push(...nightTexts(s, closed))
+    summary.notes.unshift(...(closed ? [OFF_THE_PLAN] : planNotes(s))) // first: a busy day's remarks run past the foot of the form
     summary.headlines.push(...jobHeadlines(s))
   },
 }

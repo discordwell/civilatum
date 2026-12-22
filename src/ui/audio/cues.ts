@@ -83,16 +83,18 @@ function eventCues(ev: GameEvent, s: GameState, mem: CueMemory): Cue[] {
     case 'bossText':
       return [cue('bossText')]
 
-    // (user, 2026-12-22) The calls: your boss's rings the phone in your pocket, HR's is Conferral's. A change signed off
-    // is good news twice, the phone and a chime.
+    // (user, 2026-12-22) The calls: your boss's rings the phone in your pocket, HR's is Conferral's. A goal on track is a
+    // chime, and one that falls off it is the sound of a wrong answer.
     case 'callStarted':
       return [ev.who === 'boss' ? cue('bossText') : cue('meetingJoin', undefined, 'center')]
     case 'callEnded':
       return [cue('close', undefined, 'center')]
     case 'planGoal':
-      return [cue('decisionRight', undefined, 'center')]
-    case 'planOver':
+      return [cue(ev.onTrack ? 'decisionRight' : 'decisionWrong', undefined, 'center')]
+    case 'planReviewed':
       return ev.passed ? [cue('recruited', undefined, 'center')] : []
+    case 'planClosed':
+      return [cue('recruited', undefined, 'center')]
 
     // the breach
     case 'incidentStarted':

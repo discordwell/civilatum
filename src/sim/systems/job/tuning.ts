@@ -23,23 +23,33 @@ export const JOB_TUNING = {
       { kind: 'pip', at: 20 },
     ] as const satisfies readonly { kind: BossTextKind; at: number }[],
     rearm: 10, // a rung texts again only once job security has climbed this far back above it
-    offPip: 40, // climbing back to here takes you off the PIP, with one text: 20 above it
     keep: 12, // texts the phone keeps
     spacingSec: 8, // a fall past several rungs texts each, this far apart in the day, so each shows on its own
   },
 
-  // The performance improvement plan (user, 2026-12-22): "they have a compressed time frame to make discrete changes and
-  // then it boosts them if they succeed. To survive the pip they actually have to get their work performance up from 20
-  // to 40." It starts at the last rung above and ends at offPip. Two changes made are the twenty points, if you hold your
-  // ground otherwise; the third is room for a mistake. What was tried: docs/balance-log.md, 2026-12-22.
+  // The performance improvement plan (user, 2026-12-22). It starts at the last rung above. "They schedule a meeting
+  // exactly 3 days from the unskippable one. ... At the meeting it literally is just: Are you at that 40% mark? ... So
+  // once you pass, by the way, you are on probation for another week. If you get down to 20 again at the end of any day,
+  // they will fire you. After that you can go on another pip. ... If somehow you get on a third one, they just fire you."
   plan: {
-    days: [4, 3], // days after the one it is called on, by which plan of the run it is: due at 5 PM on the last. No more plans after these
-    changes: 3, // at most this many changes asked for
-    boost: 10, // job security each change made puts back
-    need: { away: 240, mail: 8, chat: 4, meetings: 2, mistakes: 5, systems: 3 } as Record<GoalKind, number>,
-    lookBackDays: 3, // HR's record goes back this many days, today included
-    findings: 3, // causes HR reads out, at most
-    findingShare: 0.08, // a cause that took less than this share of the points is not worth a line, unless it is the first
+    pass: 40, // what the second meeting looks at, by the number on the screen
+    reviewDays: 3, // the second meeting is this many days after the first, to the minute
+    probationDays: 7, // nights on probation, the second meeting's own the first
+    count: 2, // plans in a run. The call after that fires you
+    // (user, 2026-12-22) "be on time to 75% of your meetings. respond to 75% of your emails within 3 business hours. Be
+    // available at least 75% of the workday"
+    goals: 3,
+    need: 0.75,
+    mailHours: 3,
+    // (user, 2026-12-22) "If you're on track to complete it, then you get the points and you immediately lose them again
+    // when you're off track." With a file open, the goals are what counts: a goal's own misses take nothing by themselves
+    // (job/index.ts), so three in four is enough, and a player who does the job and then some is bored by it.
+    hold: 8,
+    enough: { away: 60, mail: 3, chat: 2, meetings: 1, mistakes: 4, systems: 1 } as Record<GoalKind, number>, // fewer than this is too early to say: not on track yet
+    lookBackDays: 3, // her record goes back this many days, today included
+    // (user, 2026-12-22) "basically three main things and then other": the rest of the pie. Nobody is shown the threshold.
+    slices: 3,
+    sliceShare: 0.1, // a cause that took less than this share of it is Other, unless it is the first
   },
   // Your boss calls instead of texting when job security falls this fast (user, 2026-12-22): "Hey what's going on?"
   bossCall: {

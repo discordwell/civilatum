@@ -1,15 +1,17 @@
-// The performance improvement plan (job.plan). (user, 2026-12-22) "they have a compressed time frame to make discrete
-// changes and then it boosts them if they succeed. To survive the pip they actually have to get their work performance
-// up from 20 to 40. ... It absolutely should force a restart and this is also, I think, good gameplay matching reality."
-//   none --job security falls to PLAN_AT--> called --the call--> on --back at PASS_AT--> none
-//                                             |                   |--5 PM on dueDay--> fired
-//                                             '--back at PASS_AT--> none
-// This file is the plan itself: when it starts, its call, its changes. What it does to job security, and the firings,
-// are job/index.ts's.
-import type { Finding, GameEvent, GameState, GoalKind, ImprovementPlan, PlanGoal } from '../../types'
-import { SIM_MIN_PER_SEC } from '../../types'
-import { emit, isWorkHours } from '../../util'
-import { findingsOf } from './causes'
+// The file HR has open on you (job.plan). (user, 2026-12-22) "They schedule a meeting exactly 3 days from the unskippable
+// one. ... At the meeting it literally is just: Are you at that 40% mark? ... So once you pass, by the way, you are on
+// probation for another week. If you get down to 20 again at the end of any day, they will fire you. After that you can go
+// on another pip. Which is exactly the same thing. They will say 7 days again. If somehow you get on a third one, they
+// just fire you."
+//   none --job security falls to PLAN_AT--> called --her call--> on --three days on, her second call--> 40? probation : fired
+//   probation --the end of a day at PLAN_AT or under--> fired;  --the end of its last day--> none
+//   none --PLAN_AT a third time--> called --her call, a short one--> fired
+// This file is the file itself: when it starts, its calls, its goals. What it does to job security, and the firings, are
+// job/index.ts's.
+import type { GameState, GoalKind, ImprovementPlan, PlanGoal, SummaryLine } from '../../types'
+import { emit, fmtClock, weekdayOf } from '../../util'
+import { addTo, findingsOf, shareOnRecord } from './record'
+import type { Change } from './record'
 import { JOB_TUNING } from './tuning'
 
 const P = JOB_TUNING.plan
@@ -17,109 +19,115 @@ const P = JOB_TUNING.plan
 /** Job security at which HR calls: your boss's last rung. The fall that gets there stops there. */
 export const PLAN_AT = JOB_TUNING.boss.rungs.find((r) => r.kind === 'pip')!.at
 
-/** Out of the plan, by the number on the screen: 39.6 reads 40, and is. */
-export const passesPlan = (security: number): boolean => Math.round(security) >= JOB_TUNING.boss.offPip
+/** Whether the second meeting goes well, by the number on the screen: 39.6 reads 40, and is. */
+export const passesReview = (s: GameState): boolean => Math.round(s.job.security) >= P.pass
 
 /** HR waits on Conferral. Until you call in job security cannot fall ("You can pause further declines until that starts"). */
 export const hrWaits = (s: GameState): boolean => s.job.plan?.stage === 'called'
 
 /** Whether HR has a plan left to give in this run. */
-export const plansLeft = (s: GameState): boolean => s.job.boss.pips < P.days.length
+export const plansLeft = (s: GameState): boolean => s.job.boss.pips < P.count
 
 export function callPlan(s: GameState): void {
   const nth = (s.job.boss.pips += 1)
-  const day = s.clock.day
-  s.job.plan = { nth, stage: 'called', day, dueDay: day + P.days[Math.min(nth, P.days.length) - 1]!, findings: [], goals: [] }
+  s.job.plan = { nth, stage: 'called', day: s.clock.day, since: null, until: null, findings: [], goals: [] }
   emit(s, { type: 'planCalled', nth })
 }
 
-// ---------- the call ----------
+// ---------- her calls ----------
 
-/** You call in to HR, who has her findings and the changes she wants ready. The day stands still from here (core.ts). */
-export function callIn(s: GameState): void {
+/** The second meeting: exactly three days after the first. Null before the first, and after the second. */
+export function reviewAt(plan: ImprovementPlan): { day: number; minute: number } | null {
+  return plan.stage === 'on' && plan.since ? { day: plan.since.day + P.reviewDays, minute: plan.since.minute } : null
+}
+
+/** What HR has to say to you now: her first call for as long as she waits, her second from its minute on. */
+export function hrCall(s: GameState): 'plan' | 'review' | 'third' | null {
   const plan = s.job.plan
-  if (!plan || plan.stage !== 'called' || s.job.call) return
-  plan.findings = findingsOf(s)
-  plan.goals = goalsFor(s, plan.findings)
-  s.job.call = { who: 'hr' }
+  if (!plan) return null
+  if (plan.stage === 'called') return plan.nth > P.count ? 'third' : 'plan'
+  const at = reviewAt(plan)
+  return at && (s.clock.day > at.day || (s.clock.day === at.day && s.clock.minute >= at.minute)) ? 'review' : null
+}
+
+/** The call starts, if she has one for you. The day stands still from here (core.ts). */
+export function callIn(s: GameState): void {
+  const about = hrCall(s)
+  const plan = s.job.plan
+  if (!about || !plan || s.job.call) return
+  if (about === 'plan') {
+    plan.findings = findingsOf(s)
+    plan.goals = goalsFor(s, plan)
+  }
+  s.job.call = { who: 'hr', about }
   emit(s, { type: 'callStarted', who: 'hr' })
 }
 
-/** Somebody hangs up. After HR's call the plan is on. */
-export function hangUp(s: GameState): void {
-  const call = s.job.call
-  if (!call) return
-  s.job.call = null
-  if (call.who === 'hr' && s.job.plan) s.job.plan.stage = 'on'
-  emit(s, { type: 'callEnded', who: call.who })
+/** The first call is over: the goals count from this minute, and the second meeting is in the calendar. */
+export function planStarts(s: GameState, plan: ImprovementPlan): void {
+  plan.stage = 'on'
+  plan.since = { day: s.clock.day, minute: s.clock.minute }
 }
 
-// ---------- the changes ----------
+/** You passed: the same goals for a week, and she looks at the end of each day. Tonight is the first of them. */
+export function probationStarts(s: GameState, plan: ImprovementPlan): void {
+  plan.stage = 'probation'
+  plan.until = s.clock.day + P.probationDays - 1
+}
 
-const isGoal = (cause: string): cause is GoalKind => cause in P.need
-/** What she asks for when the findings name too few things you can change. */
-const ANYBODY: readonly GoalKind[] = ['away', 'mail', 'chat', 'meetings']
+// ---------- the goals ----------
 
-/** The changes she asks for: what cost the most first, of what you can do something about. */
-function goalsFor(s: GameState, findings: readonly Finding[]): PlanGoal[] {
+/** With a file open its goals are what counts: what one of them measures takes nothing by itself, nor does a bad night. */
+export const covers = (s: GameState, cause: string): boolean => {
+  const plan = s.job.plan
+  return !!plan && plan.stage !== 'called' && (cause === 'review' || plan.goals.some((g) => g.kind === cause))
+}
+
+const isGoal = (cause: string): cause is GoalKind => cause in P.enough
+/** What she asks for when the slices name too few things you can change. */
+const ANYBODY: readonly GoalKind[] = ['away', 'mail', 'meetings', 'chat']
+
+/** What she asks for: what cost the most first, of what you can do something about. */
+function goalsFor(s: GameState, { findings }: ImprovementPlan): PlanGoal[] {
   // Showing as Away is nothing to change with the jiggler on, unless that is what cost you.
   const rest = ANYBODY.filter((k) => k !== 'away' || !s.mods.autoPresence)
   const kinds = new Set([...findings.map((f) => f.cause).filter(isGoal), ...rest])
-  return [...kinds].slice(0, P.changes).map((kind) => ({ kind, done: 0, need: P.need[kind], met: false }))
+  return [...kinds].slice(0, P.goals).map((kind) => ({ kind, before: shareOnRecord(s, kind), went: { ok: 0, all: 0 }, onTrack: false, texted: [] }))
 }
 
-/** The changes still to make while the plan is on. */
-function open(plan: ImprovementPlan | null): PlanGoal[] {
-  return plan?.stage === 'on' ? plan.goals.filter((g) => !g.met) : []
+const measuring = (plan: ImprovementPlan | null): boolean => plan !== null && plan.stage !== 'called'
+
+/** Three in four or better so far, and enough of it to say. */
+export function isOnTrack({ kind, went }: PlanGoal): boolean {
+  return went.all >= P.enough[kind] && went.ok >= P.need * went.all
 }
 
-/**
- * What an event does for a change: one more towards it, start over (the ones that ask for things in a row), or nothing.
- * Only what you did yourself counts: not your deputy, the auto-reply or the notetaker.
- */
-function counts(s: GameState, kind: GoalKind, ev: GameEvent): 1 | 'over' | 0 {
-  const mailRight = ev.type === 'emailHandled' && ev.by === 'you' && ev.result === 'right'
-  const chatRight = ev.type === 'pingHandled' && ev.good && !ev.auto
-  switch (kind) {
-    case 'away':
-      return 0 // time, not things: tickAtDesk
-    case 'mail':
-      return mailRight ? 1 : 0
-    case 'chat':
-      return chatRight ? 1 : 0
-    case 'meetings':
-      if (ev.type === 'meetingSkipped' || ev.type === 'calloutMissed') return 'over'
-      return ev.type === 'meetingOver' && !s.work.meetings.find((m) => m.id === ev.meetingId)?.silent ? 1 : 0
-    case 'mistakes':
-      if ((ev.type === 'emailHandled' && ev.by === 'you' && ev.result === 'wrong') || (ev.type === 'pingHandled' && !ev.good)) return 'over'
-      return mailRight || chatRight ? 1 : 0
-    case 'systems': // a probe stopped, not a fallen system isolated
-      return ev.type === 'nodeContained' && s.incident.nodes.find((n) => n.id === ev.nodeId)?.state === 'ok' ? 1 : 0
-  }
+/** What landed before her call is not hers to count: only mail waits long enough for that to matter. */
+export function countsSince(s: GameState, waited: number): boolean {
+  const since = s.job.plan?.since
+  return !since || s.clock.day > since.day || s.clock.minute - waited >= since.minute
 }
 
-/** Move the changes on by an event. Returns the ones it finished. */
-export function changesMade(s: GameState, ev: GameEvent): PlanGoal[] {
-  return open(s.job.plan).filter((g) => {
-    const n = counts(s, g.kind, ev)
-    if (n !== 0) g.done = n === 'over' ? 0 : g.done + n
-    return finish(g)
-  })
+/** One more thing on the goal it is about. Returns the goal when that put it on track or off it. */
+export function moveGoal(s: GameState, c: Change): PlanGoal | null {
+  const plan = s.job.plan
+  const g = measuring(plan) ? plan!.goals.find((x) => x.kind === c.kind) : undefined
+  if (!g) return null
+  addTo(g.went, c)
+  const onTrack = isOnTrack(g)
+  if (onTrack === g.onTrack) return null
+  g.onTrack = onTrack
+  return g
 }
 
-/** Work hours at your desk, in a row: showing as Away starts them over. Returns the change it finished, if it did. */
-export function tickAtDesk(s: GameState, dt: number): PlanGoal[] {
-  if (!isWorkHours(s)) return []
-  return open(s.job.plan).filter((g) => {
-    if (g.kind !== 'away') return false
-    g.done = s.work.presence === 'away' ? 0 : g.done + dt * SIM_MIN_PER_SEC
-    return finish(g)
-  })
-}
-
-function finish(g: PlanGoal): boolean {
-  if (g.done < g.need - 1e-6) return false
-  g.done = g.need
-  g.met = true
-  return true
+/** The night's line about the file: how the goals stand, and when she looks. */
+export function planNotes(s: GameState): SummaryLine[] {
+  const plan = s.job.plan
+  if (!plan) return []
+  if (plan.stage === 'called') return [{ label: plan.nth > P.count ? 'HR wants a word' : 'Put on a performance improvement plan', tone: 'bad' }]
+  const good = plan.goals.filter((g) => g.onTrack).length
+  const how = `${good} of ${plan.goals.length} on track`
+  const at = reviewAt(plan)
+  const when = at ? `HR looks on ${weekdayOf(at.day)}, ${fmtClock(at.minute)}` : `On probation through ${weekdayOf(plan.until!)}`
+  return [{ label: `Improvement plan: ${how}. ${when}`, tone: good === plan.goals.length ? 'good' : good === 0 ? 'bad' : 'neutral' }]
 }

@@ -198,7 +198,7 @@ function canTakeHere(s: GameState, a: Action): boolean {
     case 'clock/sleep':
       return atBed(s)
     case 'job/joinCall':
-      return canUse(s, 'work') && hrWaits(s)
+      return canUse(s, 'work') && hrWaits(s) && isWorkHours(s)
     case 'job/endCall':
       return s.job.call !== null
     default:

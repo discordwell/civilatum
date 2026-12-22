@@ -7,17 +7,18 @@
 // (user, 2026-12-22) "If you're on a rapidly decreasing trajectory, I even think it would be fine to have a call from
 // your manager or from somebody where they're like, 'Hey what's going on?'" When it falls fast she rings instead.
 import { BOSS, BOSS_TEXTS } from '../../../content/boss'
-import { CAUSES, GOALS } from '../../../content/hr'
-import type { BossState, BossText, BossTextKind, GameState, GoalKind, SummaryLine } from '../../types'
+import { CAUSES, GOALS, PROBATION_LOW } from '../../../content/hr'
+import type { BossState, BossText, BossTextKind, GameState, PlanGoal, SummaryLine } from '../../types'
 import { pickQuiet } from '../../rng'
-import { emit, weekdayOf } from '../../util'
-import { tipCause, worstOf } from './causes'
+import { emit } from '../../util'
+import { tipCause, worstOf } from './record'
 import { JOB_TUNING } from './tuning'
 
 const B = JOB_TUNING.boss
 const CALL = JOB_TUNING.bossCall
 const RUNGS = B.rungs
 const LAST = RUNGS.length - 1 // the plan's rung
+const PLAN_AT = RUNGS[LAST]!.at
 
 export function freshBoss(): BossState {
   return { rung: 0, pips: 0, lately: [], calls: [], texts: [] }
@@ -30,22 +31,22 @@ const rearmAt = (index: number): number => RUNGS[index]!.at + B.rearm
  * Each rung security falls to or through texts once, in order down. A big loss that passes several rungs texts each of
  * them, one at a time: in the day the next waits B.spacingSec after the last, so each shows on the phone on its own
  * (ui/shell/BossText). A plan does not wait: every text she still owed comes with the plan's, which is the one that
- * shows. Climbing back past a rung's rearm level lets it text again, in silence, except the plan's: coming off it is one
- * text. Runs each tick of the day (job tick), and once at night after the review (`night`), when the texts come all
- * together: the night's summary quotes them, and a plan the review brings is that night's.
+ * shows. Climbing back past a rung's rearm level lets it text again, in silence. While a plan is on she leaves you to
+ * HR; on probation the rungs above the line are hers again. Runs each tick of the day (job tick), and once at night
+ * after the review (`night`), when the texts come all together: the night's summary quotes them, and a plan the review
+ * brings is that night's.
  */
 export function bossReads(s: GameState, night = false): void {
   const b = s.job.boss
   const sec = s.job.security
-  if (s.job.plan) {
+  const stage = s.job.plan?.stage
+  if (stage === 'called') {
     while (b.rung <= LAST) sendText(s, RUNGS[b.rung++]!.kind)
     return
   }
-  if (b.rung > LAST) {
-    if (!night && justTexted(s)) return
-    b.rung = LAST
-    sendText(s, 'offPip')
-  }
+  if (stage === 'on') return
+  b.rung = Math.min(b.rung, LAST)
+  if (stage === 'probation' && !night) sendLow(s)
   while (b.rung < LAST && sec <= RUNGS[b.rung]!.at) {
     if (!night && calledOn(s)) return // somebody is waiting for your answer: she can wait too
     if (!night && fallingFast(s)) return ring(s)
@@ -65,19 +66,28 @@ function justTexted(s: GameState): boolean {
 function sendText(s: GameState, kind: keyof typeof BOSS_TEXTS): void {
   const b = s.job.boss
   const before = s.job.plan || kind === 'offPip' ? b.pips - 1 : b.pips // plans before the one it is about
-  const lines = BOSS_TEXTS[kind]
+  const { first, again, third } = BOSS_TEXTS[kind]
   // The run's dice pick the words without moving: a text changes nothing else that happens (the same game, same day).
-  deliver(s, kind, pickQuiet(s, before > 0 ? lines.again : lines.first, s.nextId))
+  deliver(s, kind, pickQuiet(s, before > 1 && third ? third : before > 0 ? again : first, s.nextId))
 }
 
-/** HR signs a change off, on your phone too. */
-export function sendSignOff(s: GameState, kind: GoalKind): void {
-  deliver(s, 'hr', GOALS[kind].signedOff)
+/** HR texts the first time a goal comes on track, and the first time it falls off. */
+export function sendGoalText(s: GameState, g: PlanGoal): void {
+  const about = g.onTrack ? 'on' : 'off'
+  if (g.texted.includes(about)) return
+  g.texted.push(about)
+  deliver(s, 'hr', GOALS[g.kind][about])
+}
+
+/** On probation and at the line, once a day: she looks when the day ends. */
+function sendLow(s: GameState): void {
+  if (Math.round(s.job.security) > PLAN_AT || s.job.boss.texts.some((t) => t.kind === 'low' && t.day === s.clock.day)) return
+  deliver(s, 'low', pickQuiet(s, PROBATION_LOW, s.nextId))
 }
 
 /** On a plan the brief shows the plan where the tip was, so the morning's tip comes from HR, on your phone. */
 export function sendMorningTip(s: GameState): void {
-  const cause = s.job.plan?.stage === 'on' ? tipCause(s) : null
+  const cause = s.job.plan && s.job.plan.stage !== 'called' ? tipCause(s) : null
   if (cause) deliver(s, 'hr', CAUSES[cause].tip)
 }
 
@@ -99,7 +109,7 @@ export function noteSecond(s: GameState): void {
 }
 
 /** Your name was just called in a meeting. */
-const calledOn = (s: GameState): boolean => s.work.meetings.some((m) => m.callout)
+export const calledOn = (s: GameState): boolean => s.work.meetings.some((m) => m.callout)
 
 /** It fell this fast, and she has a call left for today and for this run. */
 function fallingFast(s: GameState): boolean {
@@ -122,30 +132,14 @@ function ring(s: GameState): void {
 /**
  * The boss reads the review's hit at night, unless it fired you (the surprise): what she texts goes in the night's
  * notes, quoted, since the phone shows nothing over the summary. A wasted day 1 that the review takes to the floor so
- * ends on the plan that night, not at 9:00 the next morning.
+ * ends on the plan that night, not at 9:00 the next morning. `closed`: HR closed your file tonight, and she says so.
  */
-export function nightTexts(s: GameState): SummaryLine[] {
+export function nightTexts(s: GameState, closed: boolean): SummaryLine[] {
   if (s.ending) return []
   const first = s.nextId
+  if (closed) sendText(s, 'offPip')
   bossReads(s, true)
   return s.job.boss.texts
     .filter((t) => t.id >= first)
     .map((t): SummaryLine => ({ label: `${BOSS.name} texted: \u201c${t.text}\u201d`, tone: t.kind === 'offPip' ? 'good' : 'bad' }))
-}
-
-/** The night's report card remembers the plan: put on it today, taken off it today, or how far it has come. */
-export function planNotes(s: GameState): SummaryLine[] {
-  const today = s.job.boss.texts.filter((t) => t.day === s.clock.day)
-  const notes: SummaryLine[] = []
-  if (today.some((t) => t.kind === 'pip')) notes.push({ label: 'Put on a performance improvement plan', tone: 'bad' })
-  if (today.some((t) => t.kind === 'offPip')) notes.push({ label: 'Off the performance improvement plan', tone: 'good' })
-  const plan = s.job.plan
-  if (plan?.stage === 'on') {
-    const made = plan.goals.filter((g) => g.met).length
-    notes.push({
-      label: `Improvement plan: ${made} of ${plan.goals.length} changes made. ${B.offPip} by 5 PM ${weekdayOf(plan.dueDay)}`,
-      tone: made > 0 ? 'neutral' : 'bad',
-    })
-  }
-  return notes
 }

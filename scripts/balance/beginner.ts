@@ -62,13 +62,18 @@ function report(name: string, games: GameResult[]): void {
       ` ${mid(back.map((t) => (t.out!.sec - t.sec) / 60))} real min; out of ${climbs.length}/${spells.length} in all`,
   )
   const plans = games.flatMap((g) => g.milestones.plans)
-  const passed = plans.filter((x) => x.over?.passed)
+  const held = plans.flatMap((x) => (x.review ? [{ ...x.review, waited: x.review.day - x.day }] : []))
+  const passed = held.filter((x) => x.passed)
   const why = (r: RegExp) => fired.filter((g) => r.test(g.cause)).length
+  const byMet = [3, 2, 1, 0].map((k) => `${k} met ${passed.filter((x) => x.met === k).length}/${held.filter((x) => x.met === k).length}`)
   say(
-    `plans ${plans.length}, second ones ${games.filter((g) => g.milestones.plans.length > 1).length}; passed ${passed.length}` +
-      ` after ${range(passed.map((x) => x.over!.day - x.day))} days, ${mid(passed.map((x) => (x.over!.sec - x.sec) / 60))} real min;` +
-      ` changes made ${mid(plans.map((x) => x.made))} of 3; fired by the deadline ${why(/^The improvement plan ran out/)}, by a third fall ${why(/another one/)},` +
-      ` at zero ${why(/last of/)}; the boss rang ${games.reduce((t, g) => t + g.milestones.calls.length, 0)} times`,
+    `plans ${plans.length}, second ones ${games.filter((g) => g.milestones.plans.length > 1).length}, third calls ${why(/a third time/)};` +
+      ` second meetings ${held.length}, passed ${passed.length} (${byMet.join(', ')}) at ${mid(held.map((x) => x.security))} job security;` +
+      ` probation seen through ${plans.filter((x) => x.closed !== null).length}/${passed.length}`,
+  )
+  say(
+    `fired at the second meeting ${why(/second meeting/)}, on probation ${why(/^On probation/)}, the third time ${why(/a third time/)}, at zero ${why(/last of/)};` +
+      ` the boss rang ${games.reduce((t, g) => t + g.milestones.calls.length, 0)} times`,
   )
   const lost: Sums = {}
   for (const g of fired) for (const d of g.days.slice(-2)) add(lost, d.securityBy, (v) => v < 0)

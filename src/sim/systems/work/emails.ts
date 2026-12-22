@@ -12,6 +12,7 @@
 //                            compounding while Away)
 // The phish filter (mods.phishFilter) quarantines some phish before they reach the inbox.
 import type { Email, EmailAction, EmailHand, EmailKind, GameState } from '../../types'
+import { SIM_MIN_PER_SEC } from '../../types'
 import type { EmailDef } from '../../../content/types'
 import { EMAILS } from '../../../content/work'
 import { DECOY_REPLIES } from '../../../content/work-decoys'
@@ -71,6 +72,9 @@ function deliver(s: GameState): void {
   emit(s, { type: 'emailArrived', emailId: email.id, urgency: email.urgency })
 }
 
+/** In-game minutes since it landed. */
+const waitedMin = (e: Email): number => (e.timeTotal - Math.max(0, e.timeLeft)) * SIM_MIN_PER_SEC
+
 function close(s: GameState, e: Email, state: Exclude<Email['state'], 'open'>, handled: Email['handled'] = null): void {
   e.state = state
   e.handled = handled
@@ -91,11 +95,12 @@ function phishClicked(s: GameState, e: Email, who: string): void {
  * "Emails should have a longer timer and can be batched").
  */
 function expire(s: GameState, e: Email): void {
+  const waited = waitedMin(e)
   if (chance(s, s.mods.autoReplyChance)) {
     const action = EMAIL_WANTS[e.kind]
     close(s, e, 'done', { by: 'auto', action })
     settleAuto(s, WORK.gradeWeight.email)
-    emit(s, { type: 'emailHandled', emailId: e.id, action, by: 'auto', result: 'right' })
+    emit(s, { type: 'emailHandled', emailId: e.id, action, by: 'auto', result: 'right', waited })
     toast(s, `Auto-reply handled "${e.subject}"`, 'good', 'work')
     return
   }
@@ -106,7 +111,7 @@ function expire(s: GameState, e: Email): void {
   }
   close(s, e, 'missed')
   settleMissed(s, W.missedPerUrgency * e.urgency, REASON.emailMissed, 'mail', WORK.gradeWeight.email)
-  emit(s, { type: 'emailMissed', emailId: e.id })
+  emit(s, { type: 'emailMissed', emailId: e.id, waited })
   toast(s, `Missed: "${e.subject}"`, 'bad', 'work')
 }
 
@@ -117,6 +122,7 @@ function expire(s: GameState, e: Email): void {
 function settle(s: GameState, e: Email, action: EmailAction, by: Exclude<EmailHand, 'auto'>): void {
   const wanted = EMAIL_WANTS[e.kind]
   const share = shareLeft(e.timeLeft, e.timeTotal) // before close() starts the linger clock
+  const waited = waitedMin(e)
   const clicked = e.kind === 'phish' && action === 'respond'
   const result = action === wanted ? 'right' : clicked || action === 'archive' ? 'wrong' : 'unneeded'
   close(s, e, result === 'wrong' ? 'wrong' : 'done', { by, action })
@@ -124,7 +130,7 @@ function settle(s: GameState, e: Email, action: EmailAction, by: Exclude<EmailHa
   if (result === 'right') settleRight(s, W.right, share, yours ? REASON.emailRight : REASON.emailDelegated, 'mail', WORK.gradeWeight.email, yours)
   else if (result === 'wrong') settleWrong(s, W.wrong, yours ? REASON.emailWrong : REASON.deputyPhished, 'mistakes', WORK.gradeWeight.email, yours)
   else s.work.missStreak = 0 // you were there: a streak of misses ends, and nothing else moves
-  emit(s, { type: 'emailHandled', emailId: e.id, action, by, result })
+  emit(s, { type: 'emailHandled', emailId: e.id, action, by, result, waited })
   if (clicked) phishClicked(s, e, by === 'deputy' ? 'Your deputy' : 'You')
   else if (result === 'wrong') toast(s, `Wrong call on "${e.subject}". ${wantedLine(e.kind)}`, 'bad', 'work')
   else if (by === 'deputy') toast(s, `Your deputy answered "${e.subject}"`, 'good', 'work')

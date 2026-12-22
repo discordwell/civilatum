@@ -2,6 +2,7 @@
 // Join bar; a call you sit in is a slim bar over the strip; being called on is the loudest thing on the screen.
 import type { CSSProperties } from 'react'
 import { HR, HR_MEETING } from '../../content/hr'
+import { hrCall } from '../../sim/systems/job'
 import { WORK } from '../../sim/systems/work'
 import type { GameState, Meeting } from '../../sim/types'
 import { fmtClock, weekdayOf } from '../../sim/util'
@@ -34,7 +35,7 @@ export function Conferral({ s, live, enterTo, jolt, next, pops, onJoin, onAnswer
       <Calendar s={s} joined={joined} pop={latestPop(pops, 'call:')} />
       {live?.kind === 'ringing' && <RingingBar s={s} m={live.meeting} enter={enterTo === 'join'} hurry={hurry} onJoin={onJoin} />}
       {live?.kind === 'callout' && <CalloutBar key={jolt} s={s} m={live.meeting} callout={live.meeting.callout} hurry={hurry} onAnswer={onAnswer} />}
-      {hrOnBar(s) && <HrBar enter={enterTo === 'callIn'} onCallIn={onCallIn} />}
+      {hrOnBar(s) && <HrBar about={hrCall(s) ?? 'plan'} enter={enterTo === 'callIn'} onCallIn={onCallIn} />}
     </>
   )
 }
@@ -148,7 +149,7 @@ function RingingBar({ s, m, enter, hurry, onJoin }: { s: GameState; m: Meeting; 
  * (user, 2026-12-22) "It's a video conference and you have to call in": HR's call waits here for as long as you leave it.
  * It has no clock and does not flash: nothing counts against you until you call in.
  */
-function HrBar({ enter, onCallIn }: { enter: boolean; onCallIn: () => void }) {
+function HrBar({ about, enter, onCallIn }: { about: keyof typeof HR_MEETING; enter: boolean; onCallIn: () => void }) {
   return (
     <section className="wc-bar wc-held" role="alertdialog" aria-label={`HR is waiting: ${HR.name}`}>
       <span className="wc-face" aria-hidden="true">
@@ -156,7 +157,7 @@ function HrBar({ enter, onCallIn }: { enter: boolean; onCallIn: () => void }) {
       </span>
       <div className="wc-meta">
         <span>HR is waiting, {CALL_APP}</span>
-        <b>{HR_MEETING}</b>
+        <b>{HR_MEETING[about]}</b>
         <span>
           {HR.name}, {HR.title}
         </span>

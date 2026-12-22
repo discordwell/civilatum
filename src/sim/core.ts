@@ -11,7 +11,7 @@ import { economySystem } from './systems/economy'
 import { computeSystem } from './systems/compute'
 import { projectSystem } from './systems/project'
 import { agentsSystem } from './systems/agents'
-import { callIn, hrWaits, jobSystem } from './systems/job'
+import { callIn, hrCall, jobSystem } from './systems/job'
 import { workSystem } from './systems/work'
 import { incidentSystem } from './systems/incident'
 import { neighborsSystem } from './systems/neighbors'
@@ -136,11 +136,11 @@ const sideOf = (v: GameState['player']['view']): 'work' | 'home' | 'room' => (v 
 
 function handleCore(s: GameState, a: Action): boolean {
   switch (a.type) {
-    // With HR waiting the day starts on her call, at 9:00, whichever of the two you press.
+    // With HR waiting, or her second meeting at nine, the day starts on her call, whichever of the two you press.
     case 'clock/startDay':
     case 'job/joinCall':
       if (s.clock.phase !== 'brief') return a.type === 'clock/startDay'
-      if (a.type === 'job/joinCall' && !hrWaits(s)) return true
+      if (a.type === 'job/joinCall' && !hrCall(s)) return true
       s.clock.phase = 'day'
       emit(s, { type: 'dayStart', day: s.clock.day })
       callIn(s)

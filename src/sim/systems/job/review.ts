@@ -5,7 +5,7 @@ import type { HeadlineDef } from '../../../content/types'
 import { CAUSES } from '../../../content/hr'
 import { clamp } from '../../util'
 import { pickHeadline } from '../feed/content'
-import { worstOf } from './causes'
+import { worstOf } from './record'
 import { JOB_TUNING } from './tuning'
 
 export interface Review {

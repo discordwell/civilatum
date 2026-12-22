@@ -91,9 +91,10 @@ function calloutTimedOut(s: GameState, m: Meeting): void {
     toast(s, `Your AI notetaker answered for you: "${bluff}"`, 'good', 'work')
     return
   }
+  const first = !m.silent
   m.silent = true
   settleMissed(s, M.calloutMissed, REASON.calloutMissed, 'meetings', WORK.gradeWeight.callout)
-  emit(s, { type: 'calloutMissed', meetingId: m.id })
+  emit(s, { type: 'calloutMissed', meetingId: m.id, first })
   toast(s, `Called on in "${m.title}". You said nothing.`, 'bad', 'work')
 }
 

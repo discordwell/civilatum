@@ -9,7 +9,7 @@ import type { BossLinesDef } from './types'
 /** Your boss: the Deputy Secretary the bureau's mail already names (content/work.ts), on her own phone this time. */
 export const BOSS = { name: 'Harriet Tolliver', title: 'Deputy Secretary', initials: 'HT' }
 
-export const BOSS_TEXTS: Record<Exclude<BossTextKind, 'hr'>, BossLinesDef> = {
+export const BOSS_TEXTS: Record<Exclude<BossTextKind, 'hr' | 'low'>, BossLinesDef> = {
   noticed: {
     first: [
       'Quick check-in. IT says your laptop has been idle since breakfast.',
@@ -60,6 +60,11 @@ export const BOSS_TEXTS: Record<Exclude<BossTextKind, 'hr'>, BossLinesDef> = {
     again: [
       'Performance improvement plan, round two. HR is back on Conferral. Call in.',
       'Back on a performance improvement plan. HR kept the link. Call in on Conferral.',
+    ],
+    // (user, 2026-12-22) "If somehow you get on a third one, they just fire you."
+    third: [
+      'Patrice is on Conferral for you. She says it will be quick. Call in.',
+      'HR wants a quick chat on Conferral. No slides this time. Call in.',
     ],
   },
   offPip: {

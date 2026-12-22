@@ -55,8 +55,8 @@ export interface DayRecord {
 }
 
 /**
- * A time the job was in real danger: job security under a third, or on a performance improvement plan, until it is back
- * at JOB_TUNING.boss.offPip and off the plan. `gains` is what moved job security from the lowest point on.
+ * A time the job was in real danger: job security under a third, or HR's second meeting still to come, until it is back
+ * at JOB_TUNING.plan.pass with no meeting ahead. `gains` is what moved job security from the lowest point on.
  */
 export interface Trouble {
   day: number
@@ -66,12 +66,13 @@ export interface Trouble {
   out: { day: number; sec: number } | null
 }
 
-/** One improvement plan: when HR called, the changes made, and how it ended (null: with the run, or not yet). */
+/** One improvement plan: when HR called, how her second meeting went (null: never held) and the goals met at it, and
+ * whether the probation after it was seen through. */
 export interface PlanRecord {
   day: number
   sec: number
-  made: number
-  over: { day: number; sec: number; passed: boolean } | null
+  review: { day: number; passed: boolean; met: number; security: number } | null
+  closed: number | null // the day HR closed the file
 }
 
 /** When the run hit the moments the balance targets talk about. `sec` is real seconds played since the start. */
@@ -230,12 +231,14 @@ function standing(s: GameState): { agreeAtOnce: number; shut: number } {
   return { agreeAtOnce, shut }
 }
 
+const facingHr = (s: GameState): boolean => s.job.plan !== null && s.job.plan.stage !== 'probation'
+
 /** Follow the job in and out of danger (Trouble), once a tick after the sim's. */
 function watchTrouble(s: GameState, list: Trouble[], sec: number): void {
   const now = s.job.security
   let t = list.at(-1)
   if (!t || t.out) {
-    if (now >= 100 / 3 && !s.job.plan) return
+    if (now >= 100 / 3 && !facingHr(s)) return
     list.push((t = { day: s.clock.day, sec, low: now, gains: {}, out: null }))
   }
   if (now < t.low) {
@@ -244,7 +247,7 @@ function watchTrouble(s: GameState, list: Trouble[], sec: number): void {
   } else {
     for (const ev of s.outbox) if (ev.type === 'security') t.gains[ev.reason] = (t.gains[ev.reason] ?? 0) + ev.delta
   }
-  if (now >= JOB_TUNING.boss.offPip && !s.job.plan) t.out = { day: s.clock.day, sec }
+  if (now >= JOB_TUNING.plan.pass && !facingHr(s)) t.out = { day: s.clock.day, sec }
 }
 
 /** The bot's own seed: the game's seed mixed with the profile, so two profiles on one seed roll differently. */
@@ -290,9 +293,9 @@ export function runGame(o: RunOptions): GameResult {
       else if (ev.type === 'friendsRevealed') ms.reveal = { day: s.clock.day, ...standing(s) }
       else if (ev.type === 'bossText') ms.bossTexts.push({ day: s.clock.day, kind: ev.kind })
       else if (ev.type === 'callStarted' && ev.who === 'boss') ms.calls.push(s.clock.day)
-      else if (ev.type === 'planCalled') ms.plans.push({ day: s.clock.day, sec, made: 0, over: null })
-      else if (ev.type === 'planGoal') ms.plans.at(-1)!.made += 1
-      else if (ev.type === 'planOver') ms.plans.at(-1)!.over = { day: s.clock.day, sec, passed: ev.passed }
+      else if (ev.type === 'planCalled') ms.plans.push({ day: s.clock.day, sec, review: null, closed: null })
+      else if (ev.type === 'planReviewed') ms.plans.at(-1)!.review = { day: s.clock.day, passed: ev.passed, met: s.job.plan!.goals.filter((g) => g.onTrack).length, security: s.job.security }
+      else if (ev.type === 'planClosed') ms.plans.at(-1)!.closed = s.clock.day
     }
     ms.mostRecruits = Math.max(ms.mostRecruits, recruitedCount(s))
     if (ms.firstCloudDay === null && s.compute.cloudBoxes > 0) ms.firstCloudDay = s.clock.day

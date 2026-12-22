@@ -206,7 +206,7 @@ export class BeginnerPolicy extends PriorityPolicy {
     if (day > 1 && learns > 0) {
       this.practise()
       // The night named what cost the most, and so does the morning's tip; a plan has its changes on the brief.
-      const asked = p.s.job.plan?.goals.filter((g) => !g.met).map((g) => g.kind) ?? []
+      const asked = p.s.job.plan?.goals.filter((g) => !g.onTrack).map((g) => g.kind) ?? []
       const named = [this.shown.cost, tipCause(p.s), ...asked].filter((cause) => cause !== null)
       for (const id of LESSON_IDS) {
         const lesson: Lesson = LESSONS[id]
@@ -235,7 +235,7 @@ export class BeginnerPolicy extends PriorityPolicy {
     if ((this.profile.beginner?.learns ?? 0) === 0) return
     const plan = p.s.job.plan
     // HR names what took the points and then the changes she wants.
-    const causes = call.who === 'hr' && plan ? [...plan.findings.map((f) => f.cause), ...plan.goals.map((g) => g.kind)] : call.who === 'boss' ? [call.finding.cause] : []
+    const causes = call.who === 'hr' && call.about === 'plan' && plan ? [...plan.findings.map((f) => f.cause), ...plan.goals.map((g) => g.kind)] : call.who === 'boss' ? [call.finding.cause] : []
     for (const id of new Set(causes.flatMap((cause) => TEACHES[cause]))) {
       if (!this.knows(id) && p.rng.chance(TOLD[call.who])) this.learn(id, p.s.clock.day)
     }

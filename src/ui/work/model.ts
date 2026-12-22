@@ -3,6 +3,7 @@
 import { DAY_START_MIN, SIM_MIN_PER_SEC, WORK_END_MIN } from '../../sim/types'
 import type { Action, Email, EmailAction, GameState, Meeting, Ping } from '../../sim/types'
 import { hrWaits } from '../../sim/systems/job'
+import { isWorkHours } from '../../sim/util'
 
 // ---------- inbox ----------
 
@@ -223,7 +224,7 @@ export function liveMeeting(meetings: readonly Meeting[]): LiveMeeting | null {
 /** HR's call has the call bar: she waits for you to call in, and for a call that rings or asks you something. */
 export function hrOnBar(s: GameState): boolean {
   const live = liveMeeting(s.work.meetings)
-  return hrWaits(s) && (live === null || live.kind === 'joined')
+  return hrWaits(s) && isWorkHours(s) && (live === null || live.kind === 'joined')
 }
 
 /** The next meeting still to come today, or null. */
