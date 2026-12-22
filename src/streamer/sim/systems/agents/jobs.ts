@@ -117,7 +117,7 @@ export function agentMoment(
   valence: 1 | -1,
   size: number,
   script?: string,
-): boolean {
+): void {
   let seen = false
   if (t) {
     const cells = onAir(s.desk).panes[`term:${t.id}`] ?? 0
@@ -126,7 +126,6 @@ export function agentMoment(
   } else seen = openMoment(s, { kind, valence, size })
   emit(s, { type: 'agents/moment', kind, term: t?.id ?? null, seen })
   if (script && t) t.script = { id: script, t: 0, beat: 0 }
-  return seen
 }
 
 /** The terminal goes down, or Claude shows off: the scene has it for AGENTS.sceneSec, and the light behind the game says how to feel. */
@@ -136,7 +135,8 @@ function play(s: GameState, t: Terminal, kind: Scene['kind']): boolean {
   a.sceneFrom = s.clock.sec + T.sceneGapSec
   t.scene = { kind, pick: Math.floor(rand(a.dice) * CRASHES.length), left: T.sceneSec }
   const crash = kind === 'crash'
-  if (agentMoment(s, t, kind, crash ? -1 : 1, 4)) light(s, crash ? 'angry' : 'happy', kind)
+  agentMoment(s, t, kind, crash ? -1 : 1, 4)
+  light(s, crash ? 'angry' : 'happy', kind) // on stream or not: they always see his face
   return true
 }
 
