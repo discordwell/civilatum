@@ -10,6 +10,7 @@ import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { readBest, sensesClass } from '../save'
 import { newGame, useGame } from '../store'
+import { logInForNewRun, useChannel } from '../../identity/record'
 import { XqcFace } from '../../senses/avatar/XqcFace'
 import { GATES, useScreenKeys } from './useScreenKeys'
 import '../windows/facecam/facecam.css'
@@ -99,17 +100,22 @@ function Stats({ s }: { s: GameState }) {
 
 export function EndingScreen() {
   const s = useGame()
-  const again = (): void => newGame()
+  const again = (): void => {
+    newGame()
+    logInForNewRun()
+  }
   const ready = useScreenKeys((e) => {
     if (e.key === 'Enter') return again(), true
   }, GATES.ending)
   const kind = endingKind(s)
   const ending = pickEnding(s)
+  const { name } = useChannel()
   return (
     <div className="sm-screen sm-end won" data-ending={kind}>
       <div className="sm-end-light" aria-hidden="true" />
       <figure className="sm-end-face">
-        <XqcFace mood="happy" label="xQc" />
+        <XqcFace mood="happy" label={name} />
+        <figcaption className="sm-end-name">{name}</figcaption>
       </figure>
       <div className="sm-end-words">
         <p className="sm-end-kicker">

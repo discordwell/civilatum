@@ -67,6 +67,9 @@ export function setupOf(s: GameState): Setup {
  *   the day's income.
  */
 export const HANDS_MODEL = { hands: 1.0204, other: 0.0908, n: 0.7073, typing: 0.969, stream: 0.0078 } as const
+// Fitted again, after a retune, by one command: npx tsx scripts/balance/bench-fit.ts (it plays the grid of desks and
+// prints this line with its errors).
+export type HandsModel = { [K in keyof typeof HANDS_MODEL]: number }
 
 const measured = new Map<string, Gauges>()
 
@@ -106,8 +109,7 @@ export const jobsTheCapRuns = (x: Setup): number => capRate(x) / Math.max(measur
  * uses): the agents' limit and the hands' limit, met softly. A Conductor prompts itself, so its Hands gauge reads 0, and
  * the hands still give the build their other seconds a point (HANDS_MODEL.other).
  */
-export function pointsPerSec(x: Setup): number {
-  const M = HANDS_MODEL
+export function pointsPerSec(x: Setup, M: HandsModel = HANDS_MODEL): number {
   const agents = agentsRate(x)
   const hands = M.hands / (measure(x).handsPer1000 / 1000 + M.other)
   return (agents ** -M.n + hands ** -M.n) ** (-1 / M.n)

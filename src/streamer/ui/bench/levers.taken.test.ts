@@ -1,21 +1,21 @@
-// The lever the bench names helps one pair of hands (build-bench-w3o item 1). play3-season's whole run on keys took the
-// bench's first lever each morning, a third terminal, Fast, a fourth, and each made the stream worse; the scripted person
-// (sim/person.ts) took each lever alone on the benches of days 2, 4 and 6 and only what makes a prompt do more (the
-// Swarm, the Chest Rig) gained both points and income, while the bench named a terminal or Fast first on 47 of 48
-// benches (fix-person-w3m-r2 item 4). Here the person and personMic play to the benches of days 2, 4 and 6; on each, the
-// lever the bench names is taken and no other, against taking none, over the next three days, each played by the same
-// player buying nothing more (taken.testkit daysAfter, as scripts/balance/levers.ts plays a lever).
+// The lever the bench names helps one pair of hands (build-bench-w3o item 1, build-lever-w3q item 5). The score is the
+// day of publishing; measured to the end (scripts/balance/lever-publish.ts, notes/lever-to-publishing.md) the lever the
+// bench names brought the person's publishing day sooner on every bench it named one, and one that adds typing costs the
+// stream income on the way, which its line says. Here the person and personMic play to the benches of days 2, 4 and 6;
+// on each, the lever the bench names is taken and no other, against taking none, over the next three days, each played
+// by the same player buying nothing more (taken.testkit daysAfter, as scripts/balance/levers.ts plays a lever): a
+// cheaper look than playing to publishing, which the script does.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
 import type { BotProfile } from '../../sim/bot'
 import { createGame, dispatch } from '../../sim/core'
-import { advice, leverLine, setupOf } from './levers'
+import { addsTyping, advice, leverLine, setupOf } from './levers'
 import { daysAfter } from './taken.testkit'
 
 interface Taken {
   where: string
   line: string
-  stream: number
+  adds: boolean // the lever's desk types more than the desk as it stands, by the model
   dPoints: number
   dIncome: number
   said: number // the day the lever said
@@ -47,7 +47,7 @@ function play(profile: BotProfile, seed: number): Taken[] {
     out.push({
       where: `${profile.name} seed ${seed} day ${day}: ${l.id}`,
       line: leverLine(l),
-      stream: l.stream,
+      adds: addsTyping(l),
       dPoints: took.points - base.points,
       dIncome: took.income - base.income,
       said: l.day!,
@@ -63,22 +63,26 @@ describe('the lever the bench names, for one pair of hands', () => {
     taken = PERSONS.flatMap((p) => SEEDS.flatMap((seed) => play(p, seed)))
   }, 900_000)
 
-  it('builds more over the next three days than taking none, on every bench that names one', () => {
-    // A bench names a lever only when one keeps the stream and the money carries it: on day 2, Builder + Builder on one
-    // terminal, none does (every lever adds typing), so the pool is mostly the benches of days 4 and 6.
-    expect(taken.length).toBeGreaterThanOrEqual(10)
-    for (const t of taken) expect(t.dPoints, `${t.where}: ${JSON.stringify(t)}`).toBeGreaterThan(0)
+  it('names one on the first night\'s bench, day 2, whenever the money carries one', () => {
+    expect(taken.filter((t) => t.where.includes('day 2')).length).toBeGreaterThanOrEqual(PERSONS.length * SEEDS.length * 0.75)
   })
 
-  it('leaves the person with more points and no less income on at least 3 benches in 4', () => {
-    const both = taken.filter((t) => t.dPoints > 0 && t.dIncome >= 0)
-    expect(both.length / taken.length, JSON.stringify(taken, null, 1)).toBeGreaterThanOrEqual(0.75)
+  // A lever's first days can run short of money (lever-to-publishing.md: the person's day after Fast and a second
+  // terminal ran its money to a few hundred dollars and built less than the days after it), so this holds the pool.
+  it('builds more over the next three days than taking none, on at least 3 benches in 4', () => {
+    expect(taken.length).toBeGreaterThanOrEqual(24)
+    const more = taken.filter((t) => t.dPoints > 0)
+    expect(more.length / taken.length, JSON.stringify(taken, null, 1)).toBeGreaterThanOrEqual(0.75)
   })
 
-  // verify-bench-w3o-r1: the lever offered beside its cost ("Sooner, at a cost to the stream") made more points and less
-  // income on every one of its 16 benches. None is named now, under any heading.
-  it('never names a lever that adds typing, by the model', () => {
-    for (const t of taken) expect(t.stream, t.where).toBe(0)
+  // build-lever-w3q: income lost on the way is a cost to say, not a veto. Measured to publishing, a stream day's income
+  // fell on every bench a lever that adds typing was taken on.
+  it('says what a lever that adds typing costs the stream, and only of such a lever', () => {
+    for (const t of taken) {
+      if (t.adds) expect(t.line, t.where).toMatch(/It adds prompts to type, and chat pays less while you type\.$/)
+      else expect(t.line, t.where).not.toContain('prompts to type')
+    }
+    expect(taken.filter((t) => t.adds && t.dIncome < 0).length).toBeGreaterThan(taken.filter((t) => t.adds).length / 2)
   })
 
   // What the lever said against what came: the next bench's forecast after its day is played. One day of a person is a

@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fixtureState } from '../../sim/fixtures'
 import { readSave, saveGame } from '../save'
 import { getState, loadState } from '../store'
-import { NewRunAsk, startOver } from './RunMenu'
+import { logIn, loggedIn, reloadChannel, suggestedName } from '../../identity/record'
+import { LogOutButton, NewRunAsk, startOver } from './RunMenu'
 import { Paused } from './Screens'
 
 function memoryStorage(): Storage {
@@ -50,10 +51,34 @@ describe('a new run', () => {
     loadState(s)
     saveGame(s)
     expect(readSave()).toMatchObject({ ok: true, info: { day: s.clock.day } })
+    vi.stubGlobal('fetch', async () => new Response('', { status: 404 }))
+    logIn('Pokimane')
     startOver()
     expect(getState()).not.toBe(s)
     expect(getState().clock.day).toBe(1)
     expect(getState().clock.phase).toBe('bench')
     expect(readSave()).toMatchObject({ ok: true, info: { day: 1, phase: 'bench' } })
+    // (user, 2026-12-21) "it should simply suggest the last name you used on a new run"
+    expect([loggedIn(), suggestedName()]).toEqual([false, 'Pokimane'])
+    reloadChannel()
+  })
+})
+
+const ENTITY: Record<string, string> = { amp: '&', '#x27': "'", quot: '"', lt: '<', gt: '>' }
+
+describe('log out', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', async () => new Response('', { status: 404 }))
+    reloadChannel()
+  })
+  afterEach(() => reloadChannel())
+
+  // verify-name-w3r-r1: the label was filled by a string replacement, which reads $ patterns in the name: '$&' showed
+  // 'Log out of {name}', 'Mo$$' 'Log out of Mo$', and 'a$`b' 'Log out of aLog out of b'.
+  it.each(['$&', 'Mo$$', 'a$`b', "a$'b", '$1'])('names the channel %s as it was typed', (name) => {
+    expect(logIn(name)).toEqual({ name })
+    const html = renderToStaticMarkup(<LogOutButton />)
+    const drawn = text(html).replace(/&(amp|#x27|quot|lt|gt);/g, (_, e: string) => ENTITY[e]!)
+    expect(drawn.trim()).toBe(`Log out of ${name}`)
   })
 })

@@ -28,6 +28,22 @@
   background: radial-gradient(90% 80% at 50% 30%, #2d5157, #102429 70%);
   box-shadow: 0 0 0 3px var(--sm-live), 0 0 0 10px rgba(255, 61, 74, 0.12), 0 40px 90px -30px rgba(0, 0, 0, 0.8);
 }
+/* The channel's name on the face, as a stream's overlay puts it on the camera. */
+.sm-end-name {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  max-width: calc(100% - 36px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: var(--sm-r-control);
+  background: rgba(6, 15, 18, 0.78);
+  color: var(--sm-text);
+  font-size: var(--t-18);
+  font-weight: 700;
+}
 .sm-end.won .sm-end-face {
   box-shadow: 0 0 0 3px var(--sm-hype-2), 0 0 0 10px rgba(255, 209, 92, 0.14), 0 0 80px rgba(255, 209, 92, 0.25),
     0 40px 90px -30px rgba(0, 0, 0, 0.8);

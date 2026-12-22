@@ -6,10 +6,9 @@ import { TIERS } from '../../../content/tiers'
 import { canUse, emit, toast } from '../../util'
 import { spend } from '../economy'
 import { recordCommits } from '../project'
+import { RESEARCH_TUNING } from './tuning'
 
-export const RESEARCH_TUNING = {
-  maxActive: 3, // upgrades in research at once
-}
+export { RESEARCH_TUNING }
 
 export const BASE_MODS: Mods = {
   agentBaseRate: 1,

@@ -2,7 +2,9 @@
 // is; the bench keeps it in a small menu in its header. New run asks once, since it loses the run. Streamer Mode is its
 // own page (the owner, 2026-12-20: "each should be its own thing"), so neither place links to another game or a front.
 import { useEffect, useRef, useState } from 'react'
+import { LOGIN_TEXT } from '../../content/login'
 import { RUN_TEXT } from '../../content/screens'
+import { logInForNewRun, logOut, useChannel } from '../../identity/record'
 import { act, newGame } from '../store'
 import './screens.css'
 
@@ -19,10 +21,11 @@ export const NEW_RUN_TEXT = {
 
 export const newRunAsk = (day: number): string => `Lose day ${day}?`
 
-/** A new run: the save is forgotten, the devices close, and day 1's bench opens. */
+/** A new run: the save is forgotten, the devices close, and the login opens before day 1's bench (identity/record). */
 export function startOver(): void {
   act({ type: 'stream/senses', mic: 'off', camera: false })
   newGame()
+  logInForNewRun()
 }
 
 /**
@@ -75,7 +78,22 @@ export function NewRunButton({ day, onAsking }: { day: number; onAsking?(asking:
 }
 
 /**
- * The bench's run menu: a small button in its header that opens New run. Esc and a press outside it close it, as the
+ * Log out of the channel: the Streamr.tv login comes back to choose another, and the run waits behind it as it is
+ * (the name is kept apart from the run's save).
+ */
+export function LogOutButton() {
+  const { name } = useChannel()
+  // By a function, so that a name's $& or $$ is not read as a replacement pattern.
+  const label = LOGIN_TEXT.logOut.replace('{name}', () => name)
+  return (
+    <button className="sm-btn sm-logout" onClick={logOut}>
+      {label}
+    </button>
+  )
+}
+
+/**
+ * The bench's run menu: a small button in its header that opens New run and Log out. Esc and a press outside it close it, as the
  * top bar's gear check does (play-first10: only a second click on ⋯ closed it). An Esc New run's question took (it
  * answers "Keep it") leaves the menu open.
  */
@@ -111,6 +129,7 @@ export function RunMenu({ day, onAsking }: { day: number; onAsking?(asking: bool
       {open && (
         <div className="sm-runmenu-pop" role="menu">
           <NewRunButton day={day} onAsking={onAsking} />
+          <LogOutButton />
         </div>
       )}
     </div>

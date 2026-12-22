@@ -45,3 +45,10 @@ describe("the bridge's mapping from senses to the sim's actions", () => {
     expect(namesOnScreen(s)).toEqual([{ id: '7', display: 'quietwaffle', say: 'quiet waffle', rainbow: true }])
   })
 })
+
+describe('the shooter said aloud', () => {
+  // (user, 2026-12-21) "we should just preemptively match "dead * watch" to Deadwatch"
+  it('is one word, so it answers an ask about Deadwatch', () => {
+    expect(heardAction('ok Dead Watch after this', true)).toMatchObject({ words: ['ok', 'deadwatch', 'after', 'this'] })
+  })
+})

@@ -3,6 +3,7 @@
 // chat's asks while its tray is out of sight), the minimized windows, the four layouts, the senses, and the clock.
 import { useEffect, useRef, useState } from 'react'
 import { WHY_TEXT } from '../../content/screens'
+import { useChannel } from '../../identity/record'
 import { AUDIENCE, floorOf, interestRate } from '../../sim/systems/audience'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import { clockLabel } from '../../sim/systems/clock'
@@ -299,6 +300,26 @@ function Senses({ s }: { s: GameState }) {
   )
 }
 
+/**
+ * LIVE, the uptime, and under them the channel's name, as a streaming site heads its player (user, 2026-12-21: "I'd
+ * like you to choose your channel name at the beginning"). The name takes the pill's width and no more, cut short
+ * with an ellipsis, so a long one never moves the bar.
+ */
+function Live({ s }: { s: GameState }) {
+  const { name } = useChannel()
+  return (
+    <span className="sm-live" data-cell="live">
+      <span className="sm-live-pill">
+        <span className="dot" />
+        LIVE <span className="t">{fmtUptime(s.clock.sec)}</span>
+      </span>
+      <span className="sm-live-name" title={name} data-channel data-nofit>
+        {name}
+      </span>
+    </span>
+  )
+}
+
 export function TopBar({ s }: { s: GameState }) {
   const nav = useRef<HTMLElement>(null)
   const room = useRoom(nav)
@@ -307,10 +328,7 @@ export function TopBar({ s }: { s: GameState }) {
   const waits = anyWaits(s)
   return (
     <header className="sm-bar">
-      <span className="sm-live-pill" data-cell="live">
-        <span className="dot" />
-        LIVE <span className="t">{fmtUptime(s.clock.sec)}</span>
-      </span>
+      <Live s={s} />
       <Viewers s={s} />
       <span className="sm-bar-sep" />
       <Interest s={s} />

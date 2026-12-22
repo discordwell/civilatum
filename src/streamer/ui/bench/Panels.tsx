@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { TIERS } from '../../builds'
+import { fillChannel } from '../../identity/channel'
+import { channel } from '../../identity/record'
 import { BOOST_TEXT, DAY_RECEIPT, LAYOUT_TEXT, LEVER_TEXT, PACE_TEXT, RUN_GOAL_TEXT } from '../../content/screens'
 import { AGENTS, STRAPS, UNLOCKS, compile, gauges, lockLabel, newProject, peakAgents, RAW } from '../../sim/systems/agents'
 import type { CardKind, Harness } from '../../sim/systems/agents/types'
@@ -26,6 +28,7 @@ import {
   leverLine,
   needsLine,
   setupOf,
+  shortLine,
   termsLine,
   todayLine,
   wantingLine,
@@ -40,6 +43,7 @@ import {
   BENCH_SWITCH_KEYS,
   CARD_ORDER,
   cardStatus,
+  gaugeText,
   goals,
   jobTime,
   layoutNow,
@@ -138,10 +142,15 @@ export function PacePanel({ s, from = setupOf(s) }: { s: GameState; from?: Setup
           {todayLine(tip.today)}
         </p>
       )}
+      {tip?.short && (
+        <p className="bn-pace-short" data-desk-short>
+          {shortLine(tip.short)}
+        </p>
+      )}
       {lever && (
         <div className={`bn-pace-lever${tip?.wanting ? ' wanting' : ''}`} data-lever={lever.id}>
           <small>{head}</small>
-          <LeverButton lever={lever} />
+          <LeverButton lever={lever} wanting={!!tip?.wanting} />
           {tip?.wanting && (
             <p className="bn-pace-short" data-short>
               {wantingLine(tip.wanting)}
@@ -201,14 +210,21 @@ export function pickOnBench(slot: PresetSlot): void {
   showTerminals(s, terminalsLeftOut(s, layout)).forEach(act)
 }
 
-/** The lever to pull: a button that pulls what it can, and takes you to the shop row of a part that is bought. */
-function LeverButton({ lever }: { lever: Lever }) {
+/**
+ * The lever to pull: a button that pulls what it can, and takes you to the shop row of a part that is bought. One the
+ * money cannot carry yet (`wanting`) pulls nothing: with a part to buy, its button only opens that part's shop row; with
+ * none, it is a line and not a button (verify-lever-w3q-r1: "Open a third terminal" to save for, "$12,663 short", opened
+ * the terminal at a click).
+ */
+function LeverButton({ lever, wanting }: { lever: Lever; wanting: boolean }) {
+  const word = lever.word ?? 'none'
+  if (wanting && !lever.shop) return <p className={`bn-lever-go wait ${word}`}>{leverLine(lever)}</p>
   const pull = (): void => {
-    openOnBench(lever.act)
+    openOnBench(lever.act) // nothing while a part is left to buy
     if (lever.shop) railJump('shop', lever.shop)
   }
   return (
-    <button className={`bn-lever-go ${lever.word ?? 'none'}`} onClick={pull}>
+    <button className={`bn-lever-go ${word}`} onClick={pull}>
       {leverLine(lever)}
     </button>
   )
@@ -224,7 +240,7 @@ export function RunGoal({ s }: { s: GameState }) {
   return (
     <section className="bn-panel bn-goal" aria-label={RUN_GOAL_TEXT.title} data-goal>
       <h2>{RUN_GOAL_TEXT.title}</h2>
-      <p>{RUN_GOAL_TEXT.what}</p>
+      <p>{fillChannel(RUN_GOAL_TEXT.what, channel())}</p>
       <p>{scaleLine()}</p>
     </section>
   )
@@ -344,19 +360,20 @@ export function Gauges({ s, h, m }: { s: GameState; h: Harness; m: Measured }) {
         <p>No Builder on this strap: it cannot run.</p>
       </div>
     )
+  const shown = gaugeText(g)
   const meters: Meter[] = [
-    { label: 'Speed', value: `${g.perSec.toFixed(1)} pts/s`, of: g.perSec / raw.perSec, better: 'more' },
+    { label: 'Speed', value: shown.speed, of: g.perSec / raw.perSec, better: 'more' },
     {
       label: 'Cost',
-      value: `$${g.costPerPoint.toFixed(2)} a point`,
+      value: shown.cost,
       of: g.costPerPoint / raw.costPerPoint,
       better: 'less',
       tag: boostTag(s),
     },
-    { label: 'Bugs', value: `${g.bugsPer1000.toFixed(1)} per 1k pts`, of: g.bugsPer1000 / raw.bugsPer1000, better: 'less' },
+    { label: 'Bugs', value: shown.bugs, of: g.bugsPer1000 / raw.bugsPer1000, better: 'less' },
     {
       label: 'Hands',
-      value: `${Math.round(g.handsPer1000)} s per 1k pts`,
+      value: shown.hands,
       of: g.handsPer1000 / Math.max(raw.handsPer1000, 1e-9),
       better: 'less',
     },

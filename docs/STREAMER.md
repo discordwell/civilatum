@@ -13,9 +13,9 @@ game does with your microphone and camera. "Inside the code" is for a maintainer
 code keeps, the dev pages, the scripts, the tests, and where the numbers and the owner's decisions are. How the two
 games are kept apart, and Civilatum, are in `docs/DESIGN.md`. The bot's results for both games are in `docs/BALANCE.md`.
 
-The player is xQc, drawn as an original cartoon. The guests are four real people: three under their own handles, and
+The player is xQc, drawn as an original cartoon, on a channel named on the login (see "The channel's name"). The guests are four real people: three under their own handles, and
 Lauren as `Potoooooooo` (see "Guest events"). Simulated chat uses made-up handles. Real brand names appear as text only:
-Claude, Fable, Opus, Codex, Astra, Roblox, Twitch, OpenAI and Gmail (`src/streamer/content/mail.ts` keeps the list). The
+Claude, Fable, Opus, Codex, Astra, Roblox, OpenAI and Gmail (`src/streamer/content/mail.ts` keeps the list). The
 game draws no real logo (user, 2026-12-15): "Real brand names are fine in text. Don't need logos. We can make our own
 fake logos."
 
@@ -29,6 +29,25 @@ that in your visuals: your visuals are clean and you can freely organize them." 
 spinning, shooting and moving windows. (user, 2026-12-14) "this is a game that you play by switching between tabs and
 yelling at your computer". A strong player can snowball: (user, 2026-12-14) "if you are incredibly good, you can get
 yourself on this super virtuous cycle and just absolutely take off and finish it very quickly."
+
+### The channel's name
+
+(user, 2026-12-21) "I'd like you to choose your channel name at the beginning (you are shown a login screen for
+Streamr.tv which looks remarkably like Twitch :) Your fans will mostly refer to you by that name; we make a single small
+haiku API call to get some likely nicknames in case somebody types in some random shit."
+
+Every new run opens on the login of Streamr.tv, a made-up streaming site, before anything else. The channel name field
+has the keys, with the last name used in this browser in it, selected: Enter or **Log In** keeps it, and typing replaces
+it. An empty field is Claudeus Maximus. (user, 2026-12-21) "No password. Empty name should be Claudeus Maximus. Name
+being the run's is fine; it should simply suggest the last name you used on a new run." A name is 1 to 25 characters a person sees; control characters, line breaks and characters that cannot be
+drawn are dropped, and braces are refused, with the reason beside the field.
+
+A reload of a run in progress does not ask again, and **Log out of** the name in the bench's menu (⋯) brings the login
+back to choose another, with the run waiting behind it. Chat calls the channel
+by its name, and on about a quarter of its lines by a nickname (the same line the same way every time). Mail greets it by
+name, the inbox is its address, and the top bar shows it under LIVE. Played as xQc, every line reads as it always did.
+At login the game sends the name once to its own server, which asks a small model for likelier nicknames; until they
+come, and whenever the server cannot answer, the game uses nicknames it makes itself, and says nothing.
 
 ### A run
 
@@ -72,13 +91,13 @@ Fast turned on, a part bought, on the bench or live), so the top bar starts the 
 changes" day, and the summary and the next bench name the same day. A day that ended early counts as a whole day. A new
 project's boosted points count as the work the agents did for them, so a fast day 1 does not promise a fast day 2. Day
 1's stream has no forecast: its own minutes swing it by tens, so the top bar says how many points the next build needs
-instead ("246 points to CAR GAME (1)"). Day 1's night gives the forecast with its word and, on the line under it, what
-the next bench says under its forecast. On a new run's Builder + Builder every lever that brings the day sooner adds
-prompts to type, so it names them and that cost ("At this pace: day 33." and "A second terminal, Fast or the Swarm would
-bring the day sooner, but each adds prompts to type while chat waits."); a player who spent everything hears that chat pays
-for them ("... would bring the day sooner once chat pays for them, but each adds prompts to type while chat waits."). When a
-lever keeps the stream, the night names it as the bench does. With every point in, the line counts the features still
-to stamp instead. `ui/bench/pace.ts` holds the
+instead ("246 points to CAR GAME (1)"). Day 1's night gives the day at today's pace with the desk as it is, with no
+Early, On time or Late word, since the player has not yet had a bench that weighs a lever ("At today's pace, with the
+desk as it is: published on day 35."), and on the line under it the lever the next bench names, as it names it
+("Before tomorrow's stream, to publish sooner: Open a second terminal: about day 17, 8 days sooner, a point costs about
+the same. It adds prompts to type, and chat pays less while you type."); a player who cannot pay for one hears the one
+to save for, what it needs and what earns it ("Before tomorrow's stream, once you can pay for it: ..."). With every
+point in, the line counts the features still to stamp instead. `ui/bench/pace.ts` holds the
 forecast.
 
 A stream also ends when chat leaves: interest that stays at 0 for 15 seconds ends it, and the rest of that day's stream
@@ -102,8 +121,8 @@ The game saves itself. A reload or a closed tab brings the stream back paused at
 that was running. Your microphone and camera stay off until you turn them on again.
 
 **Starting over.** **New run**, on the pause card and in the bench's menu (⋯ beside the day; Esc or a click outside
-closes it), asks once, "Lose day N?", in the same words in both: **Start over** (Enter) discards the run and opens day
-1's bench, and **Keep it** (Esc) closes the question.
+closes it), asks once, "Lose day N?", in the same words in both: **Start over** (Enter) discards the run and opens the
+login, then day 1's bench, and **Keep it** (Esc) closes the question.
 
 A run ends when you press **Publish** in the Roblox window, and only then. The ending screen reads the day as Early, On
 time or Late, however late, with a rank for the day; a few feats of the run have endings of their own. It shows the
@@ -195,7 +214,7 @@ only lasts as long as you keep your audience's attention ..." A run starts with 
 
 - **In.** Subs and bits, a steady trickle that grows with viewers and, more slowly, with interest. Donations, which
   grow faster than interest, so a hyped chat is rich. What a shout-out draws: gift subs, a donation, a raid, a hype
-  train. Mail: Twitch payouts, sales, sponsor deals, each paid in proportion to the viewers it comes to. Gacha
+  train. Mail: Streamr payouts, sales, sponsor deals, each paid in proportion to the viewers it comes to. Gacha
   Gamblor's payouts.
 - **Out.** Agents bill money for every worker-second they run. There are no tokens to buy ahead: xQc pays by the API.
   Fast mode works faster, costs more a second, and costs a little more a point. Gacha Gamblor's bets, the shop, and the
@@ -230,7 +249,7 @@ they'll say stuff in chat."
 
 ### The desk
 
-The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime, viewers, interest
+The live screen is one desk under a top bar. The top bar shows, left to right: LIVE and the uptime over the channel's name, viewers, interest
 and where it is heading (with why, while it falls), money and its rate (or "Broke in 0:40" when the money would run out
 within a minute, never while jobs are on hold for money), the **Fast** switch, the build meter with the
 pace's day under it (on day 1, the points to the next build), a terminal waiting on you (an Allow?, a wrong turn or an
@@ -368,15 +387,16 @@ line in xQc's voice about what is on stream, and Enter says it. Before the first
 "Any key types:", since your own words are not what it says. While an ad read is talked, the line is the
 sponsor's slogan. Each character buys a moment of talk.
 
-**The inbox** (`Inbox`, `xqc@gmail.com`). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
+**The inbox** (`Inbox`, the channel's address: `xqc@gmail.com` for xQc). Light webmail inside the dark desk, read as Gmail without Gmail's logo. Up and
 Down move through the list, letters type a reply, Enter answers, and Backspace archives. Enter never follows a link. On
 a mail whose one answer is Archive, or a scam whose only other choice is its trap, Enter archives; a mail with a link
 worth clicking, such as the Morse code one, waits for the click or Backspace, and Enter there says so. An Enter the
 mail turns down, such as a sponsor's before its reply is typed, shakes the reply and says why in the mail ("Type the
 reply first: 23 letters to go."). Once a reply is begun, Backspace edits it. With no mail open the list takes most of
 the window. The inbox opens off air over chat; once another window has the keys, it minimizes itself rather than hide
-chat, unless chat lies over it or it is on air, and Alt+9 brings it back where it was. Mail brings money (Twitch
-payouts, sales), token credit, sponsor deals, noise and scams. (user, 2026-12-15) "Twitch is the one paying us." (user,
+chat, unless chat lies over it or it is on air, and Alt+9 brings it back where it was. Mail brings money (Streamr
+payouts, sales), token credit, sponsor deals, noise and scams. (user, 2026-12-21) "Yes, Streamr should be paying
+you!" (user,
 2026-12-19) "also offers do scale based on stream size. nonlinearly, but they do scale." What a mail pays grows faster
 than the stream: the sum it names is its written sum times the stream's viewers over 95,000 to the power 1.5, counting
 those watching when it came, or yesterday's average for the morning's mail (`INBOX.payViewers`, `INBOX.payPower`). A
@@ -488,40 +508,59 @@ playtests), and the two limits meet softly. A Conductor takes the typing (its Ha
 on the person's desks it made 1.22× the points of the same desk without it (1.08× on three terminals in Regular, 1.38×
 in Fast), and the model says 1.27×. It rises with Speed and falls with Cost and Hands, so a change
 that makes every gauge better never makes the forecast later; when a change makes it later, the line says which gauge
-did it ("Later: more prompts to type for the same points (Hands).", or Speed, or under the worker cap Cost). The same model says how many seconds a day the
+did it ("Later: more prompts to type for the same points (Hands).", or Speed, or under the worker cap Cost). Speed
+prints two decimals; when a change of the strap alone makes the day sooner and no gauge, as printed, reads better, the
+line names the gauge that did it ("Sooner: each job builds a little faster (Speed)."). The same model says how many seconds a day the
 hands type, and each second typed costs the stream: Gacha Gamblor sits idle and nobody talks while you type, so for the
 person 33 more seconds a day cost about a quarter of the day's income.
 
 Under the forecast, whatever its word, the pace panel names the lever, or set of levers pulled together, that brings the
-publish day sooner: another terminal, fast mode, the Swarm, each strap in the shop (a card or strap bought, then put to
-work by the harness's own recipe: "Buy the Swarm and the Climbing Harness, then fill harness 1 from its COOK IT recipe:
-about day 21, 12 days sooner, $15,000 in the shop."), the recipe filled from the cards you own, and the Conductor on
-the head ring ("Open a fourth terminal and buy the Conductor, then put it on harness 1's head ring: about day 10, 2 days
-sooner, $20,000 in the shop, a point costs 1.28×."; COOK IT's recipe leaves the ring empty, so a fill keeps a Conductor
-that is on it). With the Conductor on, the hands no longer type each prompt, so another terminal or Fast keeps the
-stream too, and money is what limits them.
-It never names the worker cap, the second harness, the Climbing Harness on day 2, or a strap whose new sleeves no card
-you own would fill. The advice is a lever that brings the day sooner, that the money carries, and that leaves the stream
-as it is (no more typing), the soonest of those, then the cheaper. A lever that costs the stream is never the advice and
-gets no button: offered beside its cost, the Swarm on two Builders on day 2 made the person more points and less income
-on 16 of 16 benches. When every lever that brings the day sooner adds typing, the panel says which and what they cost
-("A second terminal, Fast or the Swarm would bring the day sooner, but each adds prompts to type while chat waits.") and what
-a day sooner needs; each control says what it does under it. With none left at all it says "No terminal, Fast, strap,
-Swarm or Conductor left brings it sooner." A set never carries a lever that adds no speed and saves no typing on top of
-the rest. The money it needs is the screens unit's rule: a day of a lever's tokens (the run's pace, sped
-up by what the lever does to each job, not by the jobs another terminal adds) within your balance and a day's income,
-its price on top; at the start of the day an eighth of a day of its tokens in hand for a free lever and half a day beside
-the price for one you buy; and your balance and a day's income carry the lever's desk all day at full tilt in Regular,
-every terminal running. Where they cannot, money is the limit, and a channel whose money cannot pay its own pace (broke
-after a dead stream) is offered no lever. Its button pulls what it can and opens the shop row of a part you buy; once
-the parts are bought, the next line names the recipe, and its button fills it. If nothing you can afford brings the day
-sooner under a Late forecast, the panel names the one that keeps the stream and needs the least money, what it needs, how much is missing,
-and what the last stream earned, and with Fast on the cheaper point; otherwise, or when no lever is left at all, it says
-what one day sooner needs, against this pace ("Day 9 needs about 1.3× this pace.", or "a little more than this pace"). For the person and
-the person with a microphone the lever named, taken alone, made more points over the next three days on every bench
-tested, and more points with no less income on at least three benches in four (`ui/bench/levers.taken.test.ts`). A
-change made on the bench shows as "With today's changes: about day N", measured against the desk the day's bench opened
-with, which a reload keeps (`ui/bench/levers.ts`, `ui/bench/opening.ts`).
+publish day soonest by the model and that the money carries: another terminal, or two or three at once, fast mode, the
+Swarm, each strap in the shop, the one a strap needs bought with it (a card or strap bought, then put to work by the
+harness's own recipe), the recipe filled from the cards you own, and the Conductor on the head ring (COOK IT's recipe
+leaves the ring empty, so a fill keeps a Conductor that is on it). Of two on the same day, the one that leaves the
+stream as it is goes first, then the cheaper in the shop, the cheaper point and the faster. A lever that leaves more to
+type than the desk as it stands says what it costs in its line ("Buy the Swarm, then open a second terminal, turn on
+Fast and fill harness 1 from its COOK IT recipe: about day 11, 24 days sooner, $10,000 in the shop, a point costs 1.48×.
+It adds prompts to type, and chat pays less while you type."). The score is the day you publish, and measured to
+publishing (`scripts/balance/lever-publish.ts`; the table is `.drafts/streamer/notes/lever-to-publishing.md`) a terminal
+or Fast brought the scripted person's day sooner on nearly every bench, 10 to 15 days sooner on day 2, while chat paid
+less each day on the way; until 2026-12-21 the bench named only a lever that adds no typing, and on the first night and
+day 2 it named none. On unseen seeds one named lever of 42 was followed by a dead stream (personMic seed 5206's day 2:
+the second, third and fourth terminals, then $28,000 spent in the shop on the same bench). The income lost is said, not
+a veto, unless the run would go broke for it: a lever that adds typing is named only when the money in hand and the
+income it leaves carry its desk all day at full tilt in its own mode (Fast when it turns Fast on). With the Conductor
+on, the hands no longer type each prompt, so another terminal or Fast keeps the stream too. It never names the worker
+cap, the second harness, the Climbing Harness on day 2, or a strap whose new sleeves no card you own would fill. With
+none left at all it says "No terminal, Fast, strap, Swarm or Conductor left brings it sooner." A set never carries a
+lever that adds no speed and saves no typing on top of the rest.
+
+The line says the steps in the order they are taken: what to buy, then what its button does ("Buy the Chest Rig and the
+Conductor, then open a fourth terminal, fill harness 1 from its COOK IT recipe and put the Conductor on its head ring:
+about day 9, 3 days sooner, $28,000 in the shop, a point costs 1.2×."). While a part is left to buy, the button pulls
+nothing and opens that part's shop row; once everything is bought, the button does the rest at once. A lever is weighed
+by the desk it leads to against the desk the day's bench opened with, so what is left of it once a part is bought makes
+the same day for the same money, and following the button and the shop rows ends on the desk the first line described,
+with "With today's changes" at the day it said (`ui/bench/follow.test.ts`). The money it needs is the screens unit's
+rule: a day of a lever's tokens (the run's pace, sped up by what the lever does to each job, not by the jobs another
+terminal adds) within your balance and a day's income, its price on top; at the start of the day an eighth of a day of
+its tokens in hand for a free lever and half a day beside the price for one you buy (what the shop has already taken on
+this bench counts as a price paid); and your balance and a day's income carry the lever's desk all day at full tilt in
+Regular, every terminal running. Where they cannot, money is the limit, and a channel whose money cannot pay its own
+pace (broke after a dead stream) is offered no lever. If nothing you can afford brings the day sooner, the panel names,
+whatever the word, the one that needs the least money ("To publish sooner, once you can pay for it:"), what it needs,
+how much is missing, and what the last stream earned, and with Fast on the cheaper point. That one pulls nothing: with a
+part to buy, its button opens the part's shop row, and with none it is a line, not a button. When no lever is left at
+all, or under the worker cap, it says what one day sooner needs, against this pace ("Day 9 needs about 1.3× this pace.",
+or "a little more than this pace"). For the person and the person with a microphone the lever named, taken alone, made
+more points over the next three days on at least three benches in four, and its line says the typing it adds whenever
+the model says its desk types more than the desk as it stands (`ui/bench/levers.taken.test.ts`): not of the Chest Rig
+once Fast is on, which then takes typing off the hands (`ui/bench/follow.test.ts`). A change made on the bench shows as
+"With today's changes: about day N", measured against the desk the day's bench opened with, which a reload keeps
+(`ui/bench/levers.ts`, `ui/bench/opening.ts`). When a terminal opened or Fast turned on at the bench, with what the
+shop has taken since, leaves a desk the money in hand and a day's income no longer carry all day at full tilt (the
+end-of-day part of the rule a lever is named by), where the desk the bench opened with was carried, the panel says so
+("This desk needs $22,572 in hand so the money lasts the day: $5,097 short.").
 
 The bench also names what holds the build that the pace does not say: a terminal held on an Allow card ("claude 1 waits
 on an Allow card: it builds nothing until you answer."), a guest whose invite lapsed yesterday, the empty sleeves of a
@@ -640,7 +679,9 @@ What the microphone and camera capture is processed in your browser, and nothing
   files, so the usage metrics MediaPipe sends to Google are refused before they leave. The game passes on moods and
   poses only, and draws the cartoon, never your video. The camera's dev page, `?game=streamer&only=senses-camera`, is
   the one screen that shows your video.
-- **What is kept.** Everything kept stays in this browser's `localStorage`, and there is no server. Your resting face is
+- **What leaves the browser.** Only the channel name typed on the login, sent once to the game's own server to pick
+  nicknames (`nickname-server/`); the login says so. Nothing from the microphone or camera ever leaves.
+- **What is kept.** Everything kept stays in this browser's `localStorage`. Your resting face is
   kept as twenty numbers. The run's save (see "Saves and storage") keeps what the game made of your microphone and
   camera, never sound, a picture or a word you said. Its `senses` part holds every reading:
   - From the microphone: its last level, whether it heard talk or a yell, the stretch of talk under way, your talk in
@@ -668,7 +709,9 @@ Streamer Mode is its own page, `streamer.html` at the repository's root, which s
 `index.tsx`, the entry. `pnpm build:streamer` builds that page alone, with `public/streamer/` (the link preview and the
 face tracker's model), and `scripts/smoke-page.mjs` opens the build under `/streamer/` in headless Chrome (see
 `docs/DESIGN.md`, "Two games, two pages"). The dev server serves it at `?game=streamer`. Each side game has a pure,
-seeded engine with no DOM, plus a view. Each sense has a pure core, the browser code around it, and a fake.
+seeded engine with no DOM, plus a view. Each sense has a pure core, the browser code around it, and a fake. The
+game's one server, `nickname-server/` at the repository's root, answers the login's ask for nicknames; its README says
+how to run it, and `deploy/` has its systemd unit and Caddy route. The page plays whole without it.
 
 | Folder | What is there |
 |---|---|
@@ -678,6 +721,7 @@ seeded engine with no DOM, plus a view. Each sense has a pure core, the browser 
 | `gacha/` | Gacha Gamblor: the machine (`engine.ts`), the board and its ball paths (`board.ts`), and the view. |
 | `deadwatch/` | Deadwatch: the match engine, the report it sends the sim (`report.ts`), the bot, and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face). Each has a fake for scripts. |
+| `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
 | `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, agent lines, wrong turns, spells), `mail.ts` (mail and the guest roster), `screens.ts` (shop, summary and endings), `titles.ts`, and `rainbowHeard.ts` (what the recognizer heard of each rainbow name). |
 
 Streamer Mode shares a few store-free modules with Civilatum: the 1440x900 `Stage` (`src/ui/kit/Stage.tsx`), the typing
@@ -721,6 +765,8 @@ In the browser, `window.streamer` drives the running game:
 | `streamer.toast({ title, tone, detail, near })` | Show a private toast; `near`, a selector, draws it just above that element while it is drawn. |
 | `streamer.senses.say(text)` | With `?speech=fake`, the fake recognizer hears `text`. |
 | `streamer.senses.status()` | Each sense's phase and the sentence it shows. |
+| `streamer.channel.get()` | The channel: its name, its nicknames, where they came from, and whether one is chosen. |
+| `streamer.channel.set(name)` | Log in as `name` by the login's rule; a refused name returns `{ why }`. `streamer.channel.logOut()` logs out. |
 
 For scripts, `window.streamerAudio` plays a cue, mutes and reads the sound's levels. On the sound bench
 (`?game=streamer&only=ui-audio`), `window.streamerAudioCheck()` runs the offline level check.
@@ -744,6 +790,7 @@ under `civilatum/`.
 |---|---|
 | `streamer/save` | The whole `GameState`, dice and clocks included, and a running playtest's drive. That includes the `senses` slice with the camera's last read (`camera`), and without the words recognized (`heard` is saved empty): "Privacy" lists all it holds. Written every couple of seconds while it changes and when the page is hidden or closed. Cleared when a run ends. |
 | `streamer/best` | The best score for each senses class (`keys`, `mic`, `micCamera`). |
+| `streamer/channel` | The channel's name (none while logged out) and the server's nicknames for each name asked for. Apart from the run: a new run keeps it. |
 | `streamer/typing` | **Type** or **Mash**. |
 | `streamer/muted` | The mute switch. |
 | `streamer/hint/onStream` | Day 1's keys hint has been done. |
@@ -769,9 +816,11 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 | `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `bench`, `midRun`, `lateRun`, `summary`, `won`, `floored`, `agents`, `playtest`. The bot plays each from a new game, so the rules can reach it. `floored` is a channel dead streams took to the floor of fans, broke, on its next bench. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
+| `&channel=<name>` | Logs in as `name` with no login screen. A dev page plays as Claudeus Maximus without it. |
 | `&voice=fake`, `&speech=fake`, `&camera=fake` | Puts each sense's scripted fake behind the bridge, so a script plays through the same path as a device. A variant after a colon picks what the fake browser does, such as `&camera=fake:refused`, `&voice=fake:denied` or `&speech=fake:no-api`. `ui/senses/fakes.ts` lists them all. |
 
-`?fixture=` and `?only=` make a dev page. A dev page never writes the save, the best scores or the preferences. It can
+`?fixture=` and `?only=` make a dev page. A dev page never writes the save, the best scores, the preferences or the
+channel, shows no login and never asks the nickname server. It can
 open your real microphone and camera without a click, though. Every fixture but `fresh` and `floored` has both switched
 on.
 The game on a dev page opens only the fakes as it loads, but whenever the switches are sent again (`stream/configured`),
@@ -820,6 +869,7 @@ judging to you, so its exit code says nothing.
 
 | Script | What it checks |
 |---|---|
+| `identity/login.check.mjs` | The first visit by real keys: the login first, a refused name, a name and Enter, chat, the top bar and the inbox using it, a reload, Log out. |
 | `scripts/fit-streamer.mjs` | Everything on the live screen fits where it is drawn, at 1280x720, 1440x900 and 1920x1080: the layouts, every pane at every size, the top bar at its longest, the toasts, the hint, and drags. |
 | `scripts/drive-events.mjs` | The guest events and the mail clocks, played by keys and clicks. |
 | `scripts/drive-mail.mjs` | A day of mail: arrival, the inbox keys, a sponsor's reply, a deal, a guest's email, the summary. |
@@ -896,7 +946,7 @@ The decisions and where they are kept:
 | Silence never ends a stream: chat asks, fans leave. | `sim/systems/audience/tuning.ts`, `sim/systems/chat/silence.ts` |
 | Guest events, one guest at a time, as an incentive to build. | `content/mail.ts`, `sim/systems/guests/` |
 | Every mail is due within a day. | `sim/systems/inbox/index.ts` |
-| Twitch pays. | `content/mail.ts`, `content/pay.test.ts` |
+| Streamr pays. | `content/mail.ts`, `content/pay.test.ts` |
 | Only a big expression counts. | `sim/systems/senses/tuning.ts`, `senses/camera/expression.ts` |
 | Shout-outs are generous. | `sim/systems/chat/match.ts`, `sim/systems/chat/tuning.ts` |
 | Rainbow names are sayable. | `content/chat.ts`, `content/rainbowHeard.ts`, `ui/senses/bench/names.ts` |

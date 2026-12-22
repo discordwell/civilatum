@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { oneDeadwatch } from '../../deadwatch/name'
 import { NAMES, TALK, TEMPLATES } from './corpus'
 import { HEARD } from './heard.fixture'
 import {
@@ -227,6 +228,14 @@ describe('phrases', () => {
 })
 
 describe('the topic', () => {
+  // (user, 2026-12-21) "we should just preemptively match "dead * watch" to Deadwatch"
+  it('hears Deadwatch however the engine writes it', () => {
+    for (const said of ['dead watch', 'Dead Watch', 'dead-watch', 'Deadwatch', 'dead, watch', 'dead uh watch'])
+      expect(topicOf(words(`finally some ${said}`), DEFAULT_TOPICS), said).toBe('deadwatch')
+    for (const said of ['he is dead and I was going to watch it', 'deadline watch', 'dead watches', 'watch the dead'])
+      expect(oneDeadwatch(said), said).toBe(said)
+  })
+
   it('names the topic of a line from its keywords', () => {
     expect(topicOf(words('okay one more spin on the gacha, I need that legendary'), DEFAULT_TOPICS)).toBe('gacha')
     expect(topicOf(words('headshot, did you see that headshot'), DEFAULT_TOPICS)).toBe('deadwatch')

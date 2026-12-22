@@ -18,11 +18,16 @@
 //   handle names the guest who came instead (GUEST_EVENT_CHAT), and its comment says "adapted".
 // - Nothing from research/prompts.md section 12's "do not use" list appears.
 // - Placeholders the sim fills: {name} a handle, {months}, {count}, {amount} in dollars, {day}.
+// - The channel's name is a token, which the sim keeps as text and only a view fills (identity/channel.ts): {ch} is what
+//   chat calls the channel in lowercase, {Ch} as written, {CH} in capitals, {chtag} the name as a handle, {chemote} its
+//   emote prefix. (user, 2026-12-21) "I'd like you to choose your channel name at the beginning ... Your fans will
+//   mostly refer to you by that name". With the name xQc each line reads as it was written; a real line keeps its
+//   words, and only the channel's name in it is the token.
 // - Pure data: no imports but types, so the sim may read it (sim/purity.test.ts).
 import type { BugId, BuildId } from '../builds/types'
 
 /** The measured shape of his chat (research/chat.md, "How a message looks"). Shares are of messages sent. */
-export const SHAPE_TARGET = { oneToken: 0.46, medianChars: 9, caps: 0.28, tagsXqc: 0.049, questions: 0.04 } as const
+export const SHAPE_TARGET = { oneToken: 0.46, medianChars: 9, caps: 0.28, tagsChannel: 0.049, questions: 0.04 } as const
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Types
@@ -305,18 +310,18 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   // Chat demands only what the player can do (play-first10 D8, play3-first: "MAX BET", "raise the bet" and "SWARM IT"
   // from day 1, with no bigger bet open and no Swarm bought). A demand for what is not bought yet is not made.
   'BIG BET': 'biggerBet',
-  '@xqc BIG BET': 'biggerBet',
+  '@{ch} BIG BET': 'biggerBet',
   'MAX BET': 'biggerBet',
   'why not bet bigger': 'biggerBet',
   'raise the bet': 'biggerBet',
   'bet more or leave': 'biggerBet',
   'small bets Aware': 'biggerBet',
-  '@xqc raise it': 'biggerBet',
+  '@{ch} raise it': 'biggerBet',
   // Regression (verify-busy-w3l-r2): the big donation's message was read aloud at $20 with no bigger bet open, beside
   // the player's own "LITTLE BET, NOTHING CRAZY" (39-166 times in four natural runs of a profile).
   'big bet. one ball. I want to see it.': 'biggerBet',
   'SWARM IT': 'swarm',
-  '@xqc SWARM IT': 'swarm',
+  '@{ch} SWARM IT': 'swarm',
   'JARVIS SWARM IT': 'swarm',
   'FASTER SWARM IT': 'swarm',
   'swarm every prompt': 'swarm',
@@ -335,12 +340,12 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   'this one is for the tester card. give it a raise.': 'tester',
   'for the sweatshop. fill every cubicle.': 'cubicles',
   SPIN: 'ball',
-  '@xqc SPIN': 'ball',
+  '@{ch} SPIN': 'ball',
   'SPIN IT': 'ball',
   'spin it FASTER': 'ball',
   'he forgot to spin': ['ball', 'left'],
   'one more': 'ball',
-  '@xqc one more': 'ball',
+  '@{ch} one more': 'ball',
   'one more spin trust': 'ball',
   'play gacha while it cooks': 'ball',
   // Regression (verify-busy-w3l-r1): broke at the machine, with the line under the needle saying "No money for a ball",
@@ -352,7 +357,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   'press the button': 'ball',
   'drop a ball buddy': 'ball',
   'press it yourself': 'ball',
-  '@xqc click it yourself': 'ball',
+  '@{ch} click it yourself': 'ball',
   // A donation's message read aloud asks the same (fix-busy-w3l-r2, the class of verify-busy-w3l-r2's big bet).
   'one more spin. trust me.': 'ball',
   'this is my lunch money. spin.': 'ball',
@@ -364,7 +369,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   // Regression (verify-busy-w3l-r2): "turn off fast mode" was read aloud while fast mode was off, the default (41-1,336
   // times in four natural runs of a profile). Chat's real line on fast mode going on asks the same.
   'turn off fast mode. love, your accountant': 'fast',
-  'DISABLE FAST MODE XQC': 'fast',
+  'DISABLE FAST MODE {CH}': 'fast',
   // Regression (verify-busy-w3l-r2): "put the gacha back up" was read aloud beside the machine on air.
   'put the gacha back up, I am begging': 'gachaDown',
   // Regression (verify-busy-w3l-r1): at Last Exit 1.0 with 10,000 points and features still unstamped, chat said
@@ -373,7 +378,7 @@ export const LINE_NEEDS: Readonly<Record<string, LineNeed | readonly LineNeed[]>
   'PUBLISH IT': 'publish',
   PUBLISH: 'publish',
   'SHIP IT': 'publish',
-  '@xqc ship it': 'publish',
+  '@{ch} ship it': 'publish',
   'just publish it': 'publish',
   'publish or im out': 'publish',
   'ship it now': 'publish',
@@ -409,10 +414,10 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'show us something',
       'PaceMan',
       'BAND',
-      '@xqc screen??',
+      '@{ch} screen??',
       'clauding',
       '??',
-      'xqcL',
+      '{chemote}L',
     ],
     fine: [
       'black screen??',
@@ -424,11 +429,11 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'PUT THE GACHA UP',
       '"This is streaming." OMEGALUL',
       'what are we watching',
-      '@xqc screen',
+      '@{ch} screen',
       'box',
       'modCheck',
       'Concerned',
-      '@xqc u are live',
+      '@{ch} u are live',
       'Wokege',
       'FASTER',
     ],
@@ -445,7 +450,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'turn on the screen buddy',
       'Bedge',
       'modCheck',
-      '@xqc hello??',
+      '@{ch} hello??',
     ],
     leaving: [
       'o7',
@@ -463,7 +468,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
 
   justChatting: {
     hyped: [
-      'xqcL',
+      '{chemote}L',
       'WW',
       'LOL',
       'LO',
@@ -476,7 +481,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'hesRight',
       'BAND',
       'dancin',
-      '@xqc LOL',
+      '@{ch} LOL',
     ],
     fine: [
       'mhm',
@@ -492,7 +497,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'what is he talking about',
       'LO',
       'Clueless',
-      '@xqc true',
+      '@{ch} true',
     ],
     bored: [
       'bro just talking in fucking circles', // verbatim: chat.md, log 12-10 04:08:07
@@ -506,7 +511,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'podcast',
       'zzz',
       'Bedge',
-      '@xqc play something',
+      '@{ch} play something',
     ],
     leaving: [
       'o7',
@@ -541,7 +546,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'JARVIS',
       'BAND',
       'clanker',
-      '@xqc SWARM IT',
+      '@{ch} SWARM IT',
       'This is peak fucking content', // verbatim: research/chat.md, log 12-12 05:28:51
       'CEO POV', // verbatim: research/prompts.md section 6 (chat on his screen)
       'AI COMPANY CEO', // verbatim: research/prompts.md section 6 (chat on his screen)
@@ -554,7 +559,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'clauding',
       'mhm',
       'make no mistakes',
-      'tell claude to make no mistakes @xqc', // verbatim: chat.md, log 12-10 02:08:40
+      'tell claude to make no mistakes @{ch}', // verbatim: chat.md, log 12-10 02:08:40
       'what is it doing',
       'how many agents is that',
       'the guys are working',
@@ -567,7 +572,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'grek',
       'HUH',
       'Clueless',
-      '@xqc what is it doing',
+      '@{ch} what is it doing',
       'is it done?',
       'context is the bottleneck did u just realise', // verbatim: research/prompts.md section 6 (chat on his screen)
       'swarm every prompt', // verbatim: research/prompts.md section 6 (chat on his screen)
@@ -597,7 +602,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'Pointless',
       'Wokege',
       'Bedge',
-      '@xqc FASTER',
+      '@{ch} FASTER',
       'is it done yet?',
       'SLOW AF', // verbatim: research/prompts.md section 6 (chat on his screen)
       'ResidentSleeper',
@@ -612,7 +617,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     leaving: [
       'o7',
       'leave it and go do something else now', // verbatim: chat.md, log 12-09 01:35:05 (x2)
-      '@xqc this game isnt worth it, its just too boring', // verbatim: chat.md, log 12-14 01:55:27 (x3)
+      '@{ch} this game isnt worth it, its just too boring', // verbatim: chat.md, log 12-14 01:55:27 (x3)
       'im out',
       'unwatchable',
       'ResidentSleeper',
@@ -641,7 +646,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'LETS GO',
       'PepeLaugh',
       'MONKA',
-      '@xqc BIG BET',
+      '@{ch} BIG BET',
     ],
     fine: [
       'GAMBA',
@@ -658,7 +663,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'PepeLaugh',
       'Copege',
       'MAXWIN',
-      '@xqc one more',
+      '@{ch} one more',
     ],
     bored: [
       'raise the bet',
@@ -672,7 +677,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'small bets Aware',
       'zzz',
       'GAMBA',
-      '@xqc raise it',
+      '@{ch} raise it',
       '??',
       'Copege',
       'SAJ',
@@ -697,7 +702,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'drop a ball buddy',
       'its just sitting there',
       'HUH',
-      '@xqc SPIN',
+      '@{ch} SPIN',
       'GAMBA',
     ],
     bored: ['SPIN', 'FASTER', 'GAMBA', 'idle slot machine Cinema', 'Wokege', 'the balls are on strike'],
@@ -731,7 +736,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'FASTER',
       'Wokege',
       'Aware',
-      '@xqc click it yourself',
+      '@{ch} click it yourself',
     ],
     leaving: ['o7', 'even the gambling is AI now', 'clanker stream', 'im out'],
   },
@@ -750,7 +755,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'clean',
       'DIFF',
       'BAND',
-      '@xqc EZ',
+      '@{ch} EZ',
       'he is cracked',
       'how is he hitting these',
       'clip that',
@@ -772,7 +777,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'ok he can aim',
       'warming up',
     ],
-    bored: ['ok and', 'shooter again', 'is the game done yet', 'FASTER', 'mid', 'Wokege', 'zzz', '@xqc play the game'],
+    bored: ['ok and', 'shooter again', 'is the game done yet', 'FASTER', 'mid', 'Wokege', 'zzz', '@{ch} play the game'],
     leaving: ['o7', 'aim cant save this', 'nice shot still leaving', 'im out', 'Aware'],
   },
 
@@ -799,7 +804,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'LO',
       'HUH',
       'Concerned',
-      '@xqc reload',
+      '@{ch} reload',
     ],
     bored: ['aim is cooked', 'uninstall', 'FASTER', 'Wokege', 'painful', 'retired', 'sadE', 'LO'],
     leaving: ['o7', 'unwatchable aim', 'im out', 'retired fr', 'Aware'],
@@ -807,7 +812,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
 
   deadwatchIdle: {
     hyped: ['AFK?', '??', 'he is typing in the other window LOL', 'he left deadwatch running', 'HELLO'],
-    fine: ['AFK?', 'wake up', 'hes not even playing', 'they are shooting u', 'hello??', '??', '@xqc AFK?'],
+    fine: ['AFK?', 'wake up', 'hes not even playing', 'they are shooting u', 'hello??', '??', '@{ch} AFK?'],
     bored: [
       "he's AFK", // stream.md section 17's chat line
       'AFK',
@@ -828,7 +833,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
   deadwatchAutopilot: {
     hyped: ['is he even aiming', 'spray and pray LOL', 'LOL', 'aimbot when', 'NAHH'],
     fine: ['AFK?', 'wake up', 'hes not looking', 'spraying the ceiling', 'autopilot andy', 'HUH', 'Sus'],
-    bored: ['wake up', 'not even trying', 'zzz', 'FASTER', 'npc gameplay', 'Wokege', '@xqc wake up'],
+    bored: ['wake up', 'not even trying', 'zzz', 'FASTER', 'npc gameplay', 'Wokege', '@{ch} wake up'],
     leaving: ['o7', 'autopilot stream', 'clicking off', 'bro is an NPC'],
   },
 
@@ -851,7 +856,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'thats the game?',
       'HUH',
       'mhm',
-      '@xqc play it',
+      '@{ch} play it',
       'Clueless',
     ],
     bored: ['its just a menu', 'play it or close it', 'FASTER', 'loading screen Cinema', 'Wokege'],
@@ -878,7 +883,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'HUH',
       'archive it',
       'unsubscribe LOL',
-      '@xqc read it',
+      '@{ch} read it',
       'Sus',
     ],
     bored: ['FASTER', 'inbox stream Wokege', 'archive all', 'nobody cares about emails', 'zzz'],
@@ -904,7 +909,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
       'clean your screen',
       'what is this window',
       '???',
-      '@xqc zoom in',
+      '@{ch} zoom in',
       'Concerned',
     ],
     leaving: ['o7', 'unwatchable layout', 'cant see shit im out', 'clicking off'],
@@ -980,7 +985,7 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
       'one peg',
       'Degloved',
       'HE WAS SO CLOSE',
-      '@xqc it touched it',
+      '@{ch} it touched it',
     ],
     cold: ['of course', 'Classic', 'LOL', 'rigged'],
   },
@@ -1011,7 +1016,7 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
       'he didnt even see it',
       '??',
       'did he miss that',
-      '@xqc did u see that',
+      '@{ch} did u see that',
     ],
     cold: ['no reaction??', 'he is not even watching', 'Wokege', 'npc', '??'],
   },
@@ -1034,9 +1039,9 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
   },
   fastMode: {
     warm: [
-      '-1k per second LO @xQc', // verbatim: chat.md, log 12-09 01:42:50
-      "it's the fast mode that's using credits xqc", // verbatim: chat.md, log 12-09 03:02:27 (x3)
-      'DISABLE FAST MODE XQC', // verbatim: research/timeline.md, chat on his screen
+      '-1k per second LO @{Ch}', // verbatim: chat.md, log 12-09 01:42:50
+      "it's the fast mode that's using credits {ch}", // verbatim: chat.md, log 12-09 03:02:27 (x3)
+      'DISABLE FAST MODE {CH}', // verbatim: research/timeline.md, chat on his screen
       'BRO UR RICH', // verbatim: research/timeline.md, chat on his screen
       'FAST MODE OOOO',
       'WePaid',
@@ -1054,7 +1059,7 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
       'stop being a brokie', // chat's word for saving on tokens (research/prompts.md section 6, reported)
       'deadwatch time',
       'LOL',
-      '@xqc ur broke LOL',
+      '@{ch} ur broke LOL',
     ],
     cold: ['Aware', 'broke stream', 'LOL', 'its over'],
   },
@@ -1103,7 +1108,7 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
       'it went rogue LOL',
       'nobody asked',
       'JARVIS NO',
-      '@xqc STEER IT',
+      '@{ch} STEER IT',
       'TELL IT', // verbatim: research/prompts.md section 6 (chat on his screen)
     ],
     cold: ['HUH', 'useless', 'Pointless', 'of course', 'why?'],
@@ -1152,7 +1157,7 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
       'LOL LOL LOL',
       'FASTER STOP SWARMING', // verbatim: chat.md, log 12-12 22:15:59 (x57)
       'CLIP IT',
-      '@xqc LOOK',
+      '@{ch} LOOK',
       'WAIT WTF WAIT WTF', // verbatim: research/prompts.md section 6 (chat on his screen)
     ],
     cold: ['Aware', 'Classic', 'there it goes', 'LOL'],
@@ -1208,7 +1213,7 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
       'WePaid',
       'Pointless no money no work boss',
       'LOL',
-      '@xqc ur broke',
+      '@{ch} ur broke',
       'weekly reset 99%', // verbatim: research/prompts.md section 6 (chat on his screen)
     ],
     cold: ['Aware', 'broke stream', 'brokie', 'its over'],
@@ -1224,7 +1229,7 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
       'they are playtesting LOL',
       'LOL',
       'on my tokens',
-      '@xqc they are on break',
+      '@{ch} they are on break',
       'ai playing', // verbatim: research/prompts.md section 6 (chat on his screen)
     ],
     cold: ['same', 'Pointless', 'they are bored too', 'relatable'],
@@ -1240,7 +1245,7 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
       'CLIP IT',
       'MONKA',
       'they know',
-      '@xqc READ THE NOTIFICATION',
+      '@{ch} READ THE NOTIFICATION',
     ],
     cold: ['Aware', 'relatable', 'me too buddy', 'same'],
   },
@@ -1262,7 +1267,7 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
       'he apologized LOL',
       'Classic',
       'redemption arc',
-      'xqcL',
+      '{chemote}L',
       'my bad brother', // his, verbatim as quoted: "I was rude to you. my bad brother" (research/prompts.md 2.11)
       'hug it out',
       'W',
@@ -1311,7 +1316,7 @@ export const AGENT_MOMENT_CHAT: Readonly<Record<AgentMoment, MomentChat>> = {
       'TOKEN TERRORIST', // from the verbatim "TOKEN TERRORIST OMEGALUL" spam, chat.md, log 12-10 04:07:53
       'NAHH',
       'sunk cost fallacy bruh', // verbatim: chat.md, log 12-12 01:29:55
-      '@xqc check the bill',
+      '@{ch} check the bill',
     ],
     cold: ['Aware', 'and for what', 'WePaid', 'sunk cost'],
   },
@@ -1393,7 +1398,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'LO',
       'HUH',
       'Classic',
-      '@xqc go to the flag',
+      '@{ch} go to the flag',
       'cops perhaps', // verbatim: research/prompts.md section 6 (chat on his screen)
     ],
     bored: ['its grey', 'FASTER', 'grey box stream', 'ok its a car. and?', 'Wokege', 'zzz'],
@@ -1410,7 +1415,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'ok progress',
       'mobile game graphics LOL',
     ],
-    goal: ['NEW RECORD', 'lap time OOOO', 'EZ', 'GATE 3/3', 'speedrunner xqc', 'WW'],
+    goal: ['NEW RECORD', 'lap time OOOO', 'EZ', 'GATE 3/3', 'speedrunner {ch}', 'WW'],
     hyped: ['GO GO GO', 'SEND IT', 'gate 2 OOOO', 'take the inside line', 'drift it', 'EZ', 'LOL', 'OOOO', 'GOTY'],
     fine: [
       'hit the gate',
@@ -1420,7 +1425,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'cut the corner',
       'LO',
       'Classic',
-      '@xqc brake',
+      '@{ch} brake',
       'is that a record?',
     ],
     bored: ['its a parking lot', 'FASTER', 'cones again', 'Wokege', 'mid', 'zzz'],
@@ -1458,7 +1463,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'LO',
       'land on the wheels buddy',
       'Cinema',
-      '@xqc do a flip',
+      '@{ch} do a flip',
       'did he land it?',
     ],
     bored: ['another flip', 'ok we get it', 'FASTER', 'same ramp again', 'Wokege', 'zzz'],
@@ -1495,7 +1500,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'LO',
       'pick 2',
       'Concerned',
-      '@xqc take the detour',
+      '@{ch} take the detour',
       'where is the dog?',
     ],
     bored: ['its just a road', 'FASTER', 'are we there yet', 'Wokege', 'long road', 'zzz'],
@@ -1537,7 +1542,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'tape fixes everything',
       'LO',
       'Concerned',
-      '@xqc pack the gas',
+      '@{ch} pack the gas',
       // verbatim: research/prompts.md section 6 (chat on his screen)
       'WHAT ABOUT TURRETS, AND YOU NEED TO BUY CAR PROTECTION',
     ],
@@ -1560,7 +1565,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'NAHH',
       'GOTY',
     ],
-    fine: ['mhm', 'nice weather', 'the kid talks LOL', 'polish it', 'LO', 'almost done', 'Cinema', '@xqc ship it'],
+    fine: ['mhm', 'nice weather', 'the kid talks LOL', 'polish it', 'LO', 'almost done', 'Cinema', '@{ch} ship it'],
     bored: ['just publish it', 'FASTER', 'stop testing', 'Wokege', 'zzz'],
     leaving: ['o7', 'publish or im out', 'im out', 'Aware'],
   },
@@ -1672,7 +1677,7 @@ export const PLAYTEST_MOMENT_CHAT: Readonly<Record<PlaytestMoment, MomentChat>> 
       'NAHH',
       'from zero lines of code',
       'BAND',
-      'xqcL',
+      '{chemote}L',
     ],
     cold: ['wait he shipped it?', 'OOOO', 'ok respect'],
   },
@@ -1702,7 +1707,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'make no mistakes btw',
     'WHEELS',
     'NAHH',
-    '@xqc THE WHEELS',
+    '@{ch} THE WHEELS',
   ],
   hornStuck: [
     'HONK',
@@ -1712,7 +1717,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'Pointless honk boss',
     'the horn is the main character',
     'LOL',
-    '@xqc the horn',
+    '@{ch} the horn',
   ],
   steerInverted: [
     'left is right',
@@ -1824,7 +1829,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'NAHH',
     'go back for her',
     'LOL',
-    '@xqc GRANDMA',
+    '@{ch} GRANDMA',
   ],
   fuelBackwards: [
     'infinite gas',
@@ -1840,7 +1845,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'THE DOG IS DRIVING',
     'dog has a license?',
     'W dog',
-    'better driver than xqc',
+    'better driver than {ch}',
     'LOL',
     'dad in the back LOL',
     'NAHH',
@@ -1859,7 +1864,7 @@ export const BUG_CHAT: Readonly<Record<BugId, readonly string[]>> = {
     'fog of war LOL',
     'Concerned',
     'MONKA',
-    '@xqc FOG',
+    '@{ch} FOG',
   ],
   familyInTrunk: [
     'THEY ARE IN THE TRUNK',
@@ -2028,7 +2033,7 @@ export const BURSTS: readonly Burst[] = [
   // Talking, viewers and money.
   { id: 'how', tokens: ['HOW'], repeat: [1, 2], cues: ['twoTrack'] },
   { id: 'ww', tokens: ['WW', 'W'], repeat: [1, 2], cues: ['shoutout', 'giftBomb', 'guestsLeave'] },
-  { id: 'love', tokens: ['xqcL'], repeat: [1, 2], cues: ['giftBomb', 'shoutout'] },
+  { id: 'love', tokens: ['{chemote}L'], repeat: [1, 2], cues: ['giftBomb', 'shoutout'] },
   { id: 'band', tokens: ['BAND'], repeat: [1, 2], cues: ['hypeTrain', 'raid', 'jackpot'] },
   { id: 'raid', tokens: ['RAID OOOO', 'welcome raiders'], repeat: [1, 1], cues: ['raid'] },
   { id: 'ignored', tokens: ['NAHH', 'SAJ'], repeat: [1, 1], cues: ['rainbowIgnored'] },
@@ -2086,7 +2091,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'screenPls',
     kind: 'demand',
     about: 'empty',
-    text: '@xqc screen',
+    text: '@{ch} screen',
     keywords: ['screen', 'one sec', 'there'],
     wants: 'anything',
     replies: ['one second chat', 'scream? okay AAAAAA', "it's coming, it's coming"],
@@ -2107,7 +2112,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'oddsLegendary',
     kind: 'question',
     about: 'gacha',
-    text: '@xqc odds on legendary??',
+    text: '@{ch} odds on legendary??',
     keywords: ['legendary', 'odds', 'percent', 'one percent'],
     replies: [
       "legend? yeah chat, I'm a legend",
@@ -2133,7 +2138,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'downToday',
     kind: 'question',
     about: 'gacha',
-    text: '@xqc how much are u down today',
+    text: '@{ch} how much are u down today',
     keywords: ['down', 'up', 'lost', 'money', 'grand'],
     replies: ['we are up. emotionally', "down a couple grand, it's fine", 'down? chat the servers are not down'],
     wrong: 2,
@@ -2142,7 +2147,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'rigged',
     kind: 'question',
     about: 'gacha',
-    text: '@xqc is this machine rigged',
+    text: '@{ch} is this machine rigged',
     keywords: ['rigged', 'fair', 'luck', 'unlucky'],
     replies: [
       'rigged? the car is rigged to explode, yes',
@@ -2263,7 +2268,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'sens',
     kind: 'question',
     about: 'deadwatch',
-    text: '@xqc whats ur sens',
+    text: '@{ch} whats ur sens',
     keywords: ['sens', 'sensitivity', 'dpi', 'mouse'],
     replies: ['low sens chat, arm aimer', 'sense? chat I have no sense, I bought a swarm', 'same sens since forever'],
     wrong: 1,
@@ -2272,7 +2277,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'wasPro',
     kind: 'question',
     about: 'deadwatch',
-    text: '@xqc were u actually pro',
+    text: '@{ch} were u actually pro',
     keywords: ['pro', 'overwatch', 'tank'],
     replies: [
       'I was pro chat, main tank, look it up',
@@ -2287,7 +2292,7 @@ export const ASKS: readonly AskDef[] = [
     about: 'deadwatch',
     text: 'why deadwatch',
     keywords: ['free', 'money', 'broke', 'tokens', 'save'],
-    replies: ["over lock? we're unlocked chat", "it's free chat, the tokens are not", 'saving money for the swarm'],
+    replies: ["dead watch? mine still ticks chat", "it's free chat, the tokens are not", 'saving money for the swarm'],
     wrong: 0,
   },
   {
@@ -2303,13 +2308,13 @@ export const ASKS: readonly AskDef[] = [
     id: 'playDeadwatch',
     kind: 'demand',
     about: 'any',
-    text: '@xQc PLAY DEADWATCH',
+    text: '@{Ch} PLAY DEADWATCH',
     keywords: ['deadwatch', 'later', 'shoot'],
     wants: 'deadwatch',
     replies: [
       'deadwatch after this chat',
       'I shoot later, the guys need me',
-      "overlook? chat I don't overlook anything",
+      "deck watch? chat I'm not on a boat",
     ],
     wrong: 2,
   },
@@ -2329,7 +2334,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'building',
     kind: 'question',
     about: 'code',
-    text: '@xqc what are you building',
+    text: '@{ch} what are you building',
     keywords: ['car', 'driving', 'roblox', 'game'],
     replies: [
       'a Roblox car game chat, driving',
@@ -2439,7 +2444,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'judgeOn',
     kind: 'question',
     about: 'code',
-    text: '@xqc is the judge on',
+    text: '@{ch} is the judge on',
     keywords: ['judge', 'review', 'yes'],
     replies: [
       'judge is on chat, nobody ships slop',
@@ -2452,7 +2457,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'promptsDeep',
     kind: 'question',
     about: 'code',
-    text: '@xqc how many prompts deep are we',
+    text: '@{ch} how many prompts deep are we',
     keywords: ['prompts', 'deep', 'hundred', 'many'],
     replies: [
       'too many chat. way too many',
@@ -2524,7 +2529,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'releaseDate',
     kind: 'question',
     about: 'game',
-    text: '@xqc release date??',
+    text: '@{ch} release date??',
     keywords: ['release', 'date', 'soon', 'publish', 'week'],
     replies: ['soon chat. soon soon', "when it's fun chat", 'release? I release the agents chat, yes'],
     wrong: 2,
@@ -2533,7 +2538,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'canWePlay',
     kind: 'question',
     about: 'game',
-    text: '@xqc can we play it',
+    text: '@{ch} can we play it',
     keywords: ['play', 'beta', 'link', 'soon'],
     replies: ["play? I'm playing chat, look", 'closed beta for chat soon, trust', "when it's done you all play"],
     wrong: 0,
@@ -2555,7 +2560,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'onRoblox',
     kind: 'question',
     about: 'game',
-    text: '@xqc is it on roblox yet',
+    text: '@{ch} is it on roblox yet',
     keywords: ['roblox', 'not yet', 'publish', 'live'],
     replies: [
       "not yet chat, when it's clean",
@@ -2648,7 +2653,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'howAreYou',
     kind: 'question',
     about: 'any',
-    text: 'how are u xqc',
+    text: 'how are u {ch}',
     keywords: ['good', 'great', 'fine', 'tired'],
     replies: ["good chat, cooking", 'who? who is you chat', 'tired but cooking'],
     wrong: 1,
@@ -2666,7 +2671,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'didYouSleep',
     kind: 'question',
     about: 'any',
-    text: '@xqc did u sleep',
+    text: '@{ch} did u sleep',
     keywords: ['sleep', 'slept', 'hours', 'no'],
     replies: [
       'sheep? no sheep in the game chat. yet',
@@ -2692,7 +2697,7 @@ export const ASKS: readonly AskDef[] = [
     id: 'readChat',
     kind: 'question',
     about: 'any',
-    text: '@xqc can u read chat',
+    text: '@{ch} can u read chat',
     keywords: ['read', 'chat', 'yes', 'reading'],
     replies: ['I read everything chat', "I'm reading chat right now, hi", 'red? the car is red chat, yes'],
     wrong: 2,
@@ -2774,7 +2779,7 @@ export const ASK_OUTCOME_CHAT: Readonly<Record<AskOutcome, readonly string[]>> =
   ],
   missed: [
     'read my message', // verbatim: research/chat.md, log 12-10 02:19:10
-    '@xQc READ MY LOGS I BEG PLEASE', // verbatim: research/chat.md, log 12-10 02:37:35
+    '@{Ch} READ MY LOGS I BEG PLEASE', // verbatim: research/chat.md, log 12-10 02:37:35
     'ignored',
     'he never reads chat',
     'SAJ',
@@ -2858,7 +2863,7 @@ export const HANDLES: readonly string[] = [
   'tokensmasher',
   'fastmode_frank',
   'brokie_no_more',
-  'xqcwatcher_2019',
+  '{chtag}watcher_2019',
   'fivegifted',
   'tts_enjoyer',
   'donogoblin',
@@ -3041,7 +3046,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['ok then. maple out'],
     chatShouted: ['W maple', 'syrup gang'],
     chatIgnored: ['maple set o7'],
-    pasta: 'My dad asked what xQc does for a living. I said he yells at robots until they build a car. Dad said same.',
+    pasta: 'My dad asked what {Ch} does for a living. I said he yells at robots until they build a car. Dad said same.',
   },
   {
     id: 'gentleTornado',
@@ -3162,7 +3167,7 @@ export const RAINBOW_VIEWERS: readonly RainbowViewer[] = [
     ignored: ['ok going back to my nap'],
     chatShouted: ['W hippo', 'hippo woke up'],
     chatIgnored: ['hippo fell asleep o7'],
-    pasta: 'I am a lazy hippo. I let the agents do everything. I am basically xQc. Swarm it. Nap time.',
+    pasta: 'I am a lazy hippo. I let the agents do everything. I am basically {Ch}. Swarm it. Nap time.',
   },
   {
     id: 'turboLlama',
@@ -3258,7 +3263,7 @@ export const RAINBOW_CHAT: Readonly<Record<RainbowBeat, readonly string[]>> = {
     'W',
     'HUH',
   ],
-  shouted: ['W shoutout', 'say my name next', 'mhm', 'he reads chat OOOO', 'xqcL', 'WW', 'me next', 'OOOO'],
+  shouted: ['W shoutout', 'say my name next', 'mhm', 'he reads chat OOOO', '{chemote}L', 'WW', 'me next', 'OOOO'],
   ignored: [
     'he ignored the rainbow guy NAHH',
     'not even a shoutout',
@@ -3273,7 +3278,7 @@ export const RAINBOW_CHAT: Readonly<Record<RainbowBeat, readonly string[]>> = {
 
 /** What chat does with each outcome a shout-out can draw (stream.md section 7). */
 export const SHOUTOUT_CHAT: Readonly<Record<ShoutOutcome, readonly string[]>> = {
-  giftSubs: ['GIFTED OOOO', 'WW GIFTER', 'xqcL', 'thank you king', 'i got one OOOO', 'who got one', 'W'],
+  giftSubs: ['GIFTED OOOO', 'WW GIFTER', '{chemote}L', 'thank you king', 'i got one OOOO', 'who got one', 'W'],
   donation: ['DONO OOOO', 'NAHH', 'big dono', 'W', 'OOOO', 'he paid for the shoutout LOL'],
   raid: ['RAID OOOO', 'welcome raiders', 'hi raiders waga', 'where are they from LOL', 'BAND', 'hi new people'],
   hypeTrain: ['HYPE TRAIN', 'BAND', 'OOOO', 'choo choo', 'LEVEL 2', 'BAND BAND BAND'],
@@ -3338,7 +3343,7 @@ export const RESUB_MESSAGES: readonly string[] = [
   'can you tell claude im his real owner',
   'i have been a sub longer than the agents have had jobs',
   'every month i resub, every month the map gets bigger',
-  'xqc please play the game you made, just once',
+  '{ch} please play the game you made, just once',
   'tell the judge im proud of him',
   '{months} months. no shoutout. ever. its fine',
   'stop pinching pennies on tokens buddy',
@@ -3403,7 +3408,7 @@ export const DONATIONS: readonly Donation[] = [
   },
   { id: 'scaryVoice', size: 'small', about: 'any', tts: 'say swarm it in your scariest voice', chat: ['DO IT', 'LOL'] },
   { id: 'dogDrives', size: 'small', about: 'game', tts: 'the dog should drive', chat: ['hesRight dono', 'W dog'] },
-  { id: 'firstDono', size: 'small', about: 'any', tts: 'first dono ever, please say my name', chat: ['xqcL', 'W'] },
+  { id: 'firstDono', size: 'small', about: 'any', tts: 'first dono ever, please say my name', chat: ['{chemote}L', 'W'] },
   {
     id: 'codingClass',
     size: 'small',
@@ -3554,10 +3559,10 @@ export const DONATIONS: readonly Donation[] = [
 
 /** Chat around money events. */
 export const MONEY_CHAT: Readonly<Record<MoneyBeat, readonly string[]>> = {
-  sub: ['xqcL', 'W', 'welcome to the jungle', 'WW', 'xqcLL', 'new sub OOOO'],
-  resub: ['{months} months OOOO', 'OG', 'xqcL', 'W', 'veteran', 'respect'],
-  giftSmall: ['W gifter', 'xqcL', 'thank you king', 'gifted OOOO', 'W'],
-  giftBomb: ['GIFT BOMB', 'WW GIFTER', 'OOOO', 'i got one', 'who got one', 'BAND', '{count} OOOO', 'xqcL xqcL xqcL'],
+  sub: ['{chemote}L', 'W', 'welcome to the jungle', 'WW', '{chemote}LL', 'new sub OOOO'],
+  resub: ['{months} months OOOO', 'OG', '{chemote}L', 'W', 'veteran', 'respect'],
+  giftSmall: ['W gifter', '{chemote}L', 'thank you king', 'gifted OOOO', 'W'],
+  giftBomb: ['GIFT BOMB', 'WW GIFTER', 'OOOO', 'i got one', 'who got one', 'BAND', '{count} OOOO', '{chemote}L {chemote}L {chemote}L'],
   donation: [
     'hesRight dono', // verbatim: research/chat.md, log 12-09 00:32:26 ("the most common form")
     'Nerd thanks dono', // verbatim: research/chat.md, log 12-09 02:04:39
@@ -3617,7 +3622,7 @@ export const GUEST_CHAT: Readonly<Record<GuestBeat, readonly string[]>> = {
     'WW OVERLORDS',
     'come back tomorrow',
     'class dismissed',
-    'xqcL',
+    '{chemote}L',
     'W',
   ],
 }
@@ -3631,12 +3636,12 @@ export const SESSION_CHAT: Readonly<Record<SessionBeat, readonly string[]>> = {
     'waga chat',
     'what are we cooking today',
     'clauding ITS TIME',
-    'hi xqc',
+    'hi {ch}',
     'first',
     'gacha first or code first HUH',
     'LETS GO',
     'is the game done',
-    'xqcL',
+    '{chemote}L',
   ],
   closing: [
     'o7',
@@ -3647,7 +3652,7 @@ export const SESSION_CHAT: Readonly<Record<SessionBeat, readonly string[]>> = {
     'peak',
     // His day 3 outro, verbatim as quoted in a fan recap (research/chat.md, "Lines others typed out from clips").
     "and remember, don't use your brain. use AI. bye.",
-    'xqcL',
+    '{chemote}L',
   ],
   deadStream: ['o7', 'dead stream', 'chat left', 'LOL', 'Aware', 'and he is gone'],
 }
@@ -3813,7 +3818,8 @@ export const EMOTES: Readonly<Record<string, EmoteMood>> = {
   OOOO: 'hype', BAND: 'hype', SOYSCREAM: 'hype', MAXWIN: 'hype', GAMBA: 'hype', PagMan: 'hype', POGGERS: 'hype',
   AURA: 'hype', EZ: 'hype', Clap: 'hype', WW: 'hype', W: 'hype', Banger: 'hype', GOTY: 'hype', Cinema: 'hype',
   dancin: 'hype', LETHIMCOOK: 'hype', SWARMING: 'hype', clauding: 'hype', JARVIS: 'hype',
-  xqcL: 'love', xqcLL: 'love', waga: 'love', aga: 'love', agahi: 'love',
+  // The channel's own love emote (xqcL as xQc), by the emote prefix of the name the player chose (build-name-w3r).
+  '{chemote}L': 'love', '{chemote}LL': 'love', waga: 'love', aga: 'love', agahi: 'love',
   SAJ: 'sad', sadE: 'sad', Sadeg: 'sad', o7: 'sad', Aware: 'sad', Bedge: 'sad', Wokege: 'sad', Pointless: 'sad',
   Cooked: 'sad', ResidentSleeper: 'sad',
   HUH: 'think', mhm: 'think', hesRight: 'think', Classic: 'think', Clueless: 'think', Copege: 'think',
@@ -3855,14 +3861,14 @@ export const SILENCE_CHAT: {
 } = {
   steps: [
     // About 20 s: chat notices.
-    ['are you ok?', 'you ok?', '@xqc are you ok', 'u good?', 'xqc?', '??', 'Concerned', 'hmm', 'he is thinking'],
+    ['are you ok?', 'you ok?', '@{ch} are you ok', 'u good?', '{ch}?', '??', 'Concerned', 'hmm', 'he is thinking'],
     // About 30 s: chat checks its own sound first.
-    ['mic muted?', 'MUTED', 'ur muted', '@xqc MIC', 'MIC', 'muted?', 'no audio?', 'is it my audio or his', 'modCheck'],
+    ['mic muted?', 'MUTED', 'ur muted', '@{ch} MIC', 'MIC', 'muted?', 'no audio?', 'is it my audio or his', 'modCheck'],
     // About 45 s: chat decides he walked off.
     ['is he afk', 'AFK?', 'he left', 'bathroom break', 'he went to get food', 'he is just staring', 'Bedge', 'Wokege'],
     // A minute and on: chat calls out, and asks again every so often while it lasts.
     [
-      'hello??', 'HELLO??', 'HELLO', 'xqc??', '@xqc HELLO??', 'say something', 'someone check on him', 'blink twice',
+      'hello??', 'HELLO??', 'HELLO', '{ch}??', '@{ch} HELLO??', 'say something', 'someone check on him', 'blink twice',
       'is he actually ok', 'did he die', 'Aware', 'FASTER',
     ],
   ],
@@ -3881,7 +3887,7 @@ export const GUEST_EVENT_CHAT = {
   // As the meter passes the half and three quarters: someone is about to drop by.
   meter: [
     'vibe coding stream is getting clipped', // stream.md section 13's chat line
-    'ur clip is everywhere @xqc',
+    'ur clip is everywhere @{ch}',
     'the AI people are watching Aware',
     'someone tag the labs',
     '{guest} is watching the stream LOL',

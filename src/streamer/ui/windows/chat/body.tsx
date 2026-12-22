@@ -13,6 +13,8 @@ import { keyCap } from '../../KeyCap'
 import { act, getState, onEvents, useGame } from '../../store'
 import type { BodyProps } from '../types'
 import { HUES, Line, Words } from './Line'
+import { fillChannel } from '../../../identity/channel'
+import { channel } from '../../../identity/record'
 import { shoutOut } from './shout'
 import { trayCards, trayStep } from './tray'
 import './chat.css'
@@ -140,6 +142,7 @@ export function AskCard({
   selected,
   more,
   keys,
+  seed = 0,
 }: {
   ask: Ask
   now: number
@@ -147,6 +150,8 @@ export function AskCard({
   selected: boolean
   more: number
   keys: boolean
+  /** The run's seed: with the ask's id (its line's) it calls the channel as its line in the feed does. */
+  seed?: number
 }) {
   const want = ask.wants ? WANTS[ask.wants] : null
   return (
@@ -170,7 +175,7 @@ export function AskCard({
       <TalkBar done={ask.talk / CHAT.answerTalkSec} />
       <div className="sm-ask-main">
         <div className="sm-ask-head">
-          <b style={{ color: HUES[ask.hue % HUES.length] }}>{ask.from}</b>
+          <b style={{ color: HUES[ask.hue % HUES.length] }}>{fillChannel(ask.from, channel())}</b>
           <span className={`sm-ask-kind ${ask.kind}`}>{KIND[ask.kind]}</span>
           {front && !keys && (
             <span className="sm-ask-keys" data-ask-keys>
@@ -180,7 +185,7 @@ export function AskCard({
         </div>
         {/* Clamped to two lines on purpose (data-nofit): the whole ask is in the feed once it closes. */}
         <div className="sm-ask-text" data-nofit>
-          <Words text={ask.text} />
+          <Words text={ask.text} at={{ seed, id: ask.id }} />
         </div>
         {want && (
           <div className="sm-ask-want">
@@ -245,7 +250,7 @@ function RainbowCard({ r, now, s, slim }: { r: Rainbow; now: number; s: GameStat
         {!slim && (
           <>
             <div className="sm-ask-text" data-nofit>
-              <Words text={r.text} />
+              <Words text={r.text} at={{ seed: s.seed, id: r.id }} />
             </div>
             <div className="sm-rainbow-act">
               {shout}
@@ -308,7 +313,7 @@ export default function ChatBody({ cells, focused }: BodyProps) {
       )}
       <div className="sm-chat-log" data-nofit onPointerEnter={hold} onPointerLeave={letGo}>
         {shown.map((l) => (
-          <Line key={l.id} line={l} />
+          <Line key={l.id} line={l} seed={s.seed} />
         ))}
         {frozen && (
           <button className="sm-chat-paused" onClick={letGo}>
@@ -335,6 +340,7 @@ export default function ChatBody({ cells, focused }: BodyProps) {
                 selected={x.id === c.selected}
                 more={x === front ? hidden : 0}
                 keys={focused}
+                seed={s.seed}
               />
             ),
           )}

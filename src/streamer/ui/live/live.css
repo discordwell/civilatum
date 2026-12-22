@@ -77,12 +77,32 @@
   line-height: 1.25; /* at 1 the glyphs stand a pixel out of their box once the stage scales */
 }
 
+/* LIVE over the channel's name. The name adds no width: it takes the pill's and an ellipsis. */
+.sm-live {
+  flex: none;
+  display: grid;
+  justify-items: stretch;
+  align-content: center;
+  row-gap: 2px;
+}
+.sm-live-name {
+  contain: inline-size;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sm-text-2);
+  font-size: var(--t-11);
+  font-weight: 650;
+  font-stretch: 72%; /* so the default, Claudeus Maximus, fits whole */
+  line-height: 1.1;
+  text-align: center;
+}
 .sm-live-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   flex: none;
-  height: 26px;
+  height: 22px;
   padding: 0 10px 0 9px;
   border-radius: var(--sm-r-control);
   background: var(--sm-live);

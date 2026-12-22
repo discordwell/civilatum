@@ -1,5 +1,6 @@
 // What each sense's event becomes in the game: pure, and no rule. What counts (a big face, a name said, a yell) is
 // decided by the sim's tuning or the sense's own, so a bot and a test reach the same thresholds the player does.
+import { oneDeadwatch } from '../../deadwatch/name'
 import type { PoseInput } from '../../senses/avatar/types'
 import type { FacePose } from '../../senses/camera/types'
 import type { SpokenName } from '../../senses/speech/types'
@@ -29,7 +30,7 @@ export const voiceAction = (r: VoiceReading): SensesAction => ({
 
 /** A caption as the words the sim matches names and exclamations in. Null for an empty interim caption. */
 export function heardAction(text: string, final: boolean): SensesAction | null {
-  const words = text.split(/\s+/).filter((w) => w.length > 0)
+  const words = oneDeadwatch(text).split(/\s+/).filter((w) => w.length > 0)
   return words.length === 0 ? null : { type: 'stream/heard', words, final }
 }
 

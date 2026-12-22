@@ -1,0 +1,31 @@
+# Streamer Mode's nickname server (nickname-server/README.md) as a systemd service on the site's machine.
+# Copy nickname-server/ to /opt/streamer-nicknames, put the key in /etc/streamer-nicknames.env as one line
+#   ANTHROPIC_API_KEY=...
+# owned by root and mode 600, then:
+#   sudo cp deploy/nickname-server.service.example /etc/systemd/system/streamer-nicknames.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now streamer-nicknames
+[Unit]
+Description=Streamer Mode nickname server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/streamer-nicknames
+ExecStart=/usr/bin/node /opt/streamer-nicknames/server.mjs
+EnvironmentFile=/etc/streamer-nicknames.env
+Environment=NICKS_HOST=127.0.0.1
+Environment=NICKS_PORT=8791
+Environment=NICKS_ORIGIN=https://discordwell.com,https://www.discordwell.com
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

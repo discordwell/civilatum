@@ -324,9 +324,10 @@ export const HEARD: readonly Heard[] = [
   },
   {
     kind: 'talk',
-    said: 'Deadwatch is so back, three kills already',
-    plain: 'Deadwatch is so back three kills already',
-    phrased: 'Deadwatch is so back three kills already',
+    // Recorded when the shooter was called Overlock: a transcript stays as it was heard.
+    said: 'Overlock is so back, three kills already',
+    plain: 'Overlock is so back three kills already',
+    phrased: 'Overlock is so back three kills already',
   },
   {
     kind: 'name',
