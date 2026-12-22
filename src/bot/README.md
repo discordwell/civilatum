@@ -76,6 +76,8 @@ The exploit probes each play the expert with one degenerate habit (`Profile.quir
 | `burner` | Spends job security down to an improvement plan for the free time, does the plan, and does it again while HR has a plan left (user, 2026-12-22: "if you're just burning through it like a resource"). It must not ship sooner than the expert. |
 | `desk` | Wastes the first day; after HR's call it sits at the work laptop and does nothing else (user, 2026-12-22: "you get kind of bored"). It should pass with room to spare. |
 | `looks-in` | Wastes the first day; after HR's call it looks in at work once a minute for ten to twenty seconds (user, 2026-12-22: "flicking back to their work computer every minute or so"). It should be able to climb out. |
+| `two-sittings` | The expert at work from 11:30 to 12:30 and from 3:00 to 4:00 and never else, with no office research: the least an office takes. It wins, a little later than the expert. |
+| `two-sittings-average` | The same two sittings with the average player's hands. It should be in real trouble: staying away for hours has to cost the job. |
 | `delivery-only` | Never goes out for food: eats what the fridge starts with, then lives on Hungr, ordering whenever it is hangry (the hunger targets in `docs/BALANCE.md` measure the expert against it). |
 
 ### The beginner
