@@ -43,28 +43,39 @@ export function beatOf(script: CallScript, c: CallView): Beat {
   return c.line.slide ?? 'greet'
 }
 
-/** Patrice, `said` letters into the line. */
-export function actPatrice(script: CallScript, c: CallView): Acting {
+/** Whether the last bar of her second meeting has gone up: until then nobody's face says how it ends. */
+function settled(script: CallScript, c: CallView): boolean {
+  if (script.about !== 'review' || c.stage === 'close') return true
+  return c.index === script.terms ? !c.talking && !c.held : c.index > script.terms!
+}
+
+/** Patrice, `said` letters into the line. `moving`: something on her slide is, and she looks at it until it stops. */
+export function actPatrice(script: CallScript, c: CallView, moving: boolean): Acting {
   const beat = beatOf(script, c)
-  const bad = script.passed === false || script.about === 'third'
-  const mood: Mood = bad ? 'grave' : beat === 'greet' || beat === 'close' || (beat === 'results' && script.passed) ? 'warm' : 'flat'
+  const known = settled(script, c)
+  const bad = script.about === 'third' || (known && script.passed === false)
+  const good = known && script.passed === true
+  const mood: Mood = bad ? 'grave' : beat === 'greet' || beat === 'close' || good ? 'warm' : 'flat'
   const firstSentence = !/[.?!] /.test(c.said)
-  // Somebody else's words, in quotes: 'acknowledged', 'automated assistant'. An apostrophe has a letter before it.
-  const quoting = c.talking && /(^|\s)'[^']*$/.test(c.said)
-  if (quoting) return { gaze: 'you', mood, hands: 'quotes' }
   const you: Acting = { gaze: 'you', mood, hands: 'folded' }
+  // Somebody else's words, in quotes: 'acknowledged', 'automated assistant'. An apostrophe has a letter before it.
+  if (c.talking && /(^|\s)'[^']*$/.test(c.said)) return { ...you, hands: 'quotes' }
+  // The goals: "So, three things", on her fingers, and then the columns as she names them.
+  if (beat === 'goals' && c.talking && script.lines[c.index - 1]?.slide !== 'goals')
+    return firstSentence ? { ...you, hands: fingers(script.goals.length) } : { ...you, gaze: 'slide' }
+  if (moving && beat !== 'title' && beat !== 'questions') return { ...you, gaze: 'slide' }
   switch (beat) {
-    case 'title':
-      return { ...you, gaze: firstSentence ? 'you' : 'slide' }
+    case 'title': {
+      // "I made some slides", at the end of it: she has a look at them herself.
+      const lastSentence = !firstSentence && !/[.?!] /.test(c.line.text.slice(c.said.length))
+      return { ...you, gaze: c.talking && lastSentence ? 'slide' : 'you' }
+    }
     case 'chart':
-      return { ...you, gaze: c.held ? 'slide' : c.line.text.length < 40 || !firstSentence ? 'over' : 'slide' }
-    case 'pie':
-    case 'results':
-      return { ...you, gaze: firstSentence && c.talking ? 'slide' : 'you' }
-    case 'goals':
-      return { ...you, hands: c.line.at === null && firstSentence && c.said.length < 24 ? fingers(script.goals.length) : 'folded' }
+      // What a bar means, she says to you, over her glasses.
+      return { ...you, gaze: c.line.at === null || (c.talking && firstSentence && c.said.length < 24) ? 'you' : 'over' }
     case 'boss':
-      return { ...you, gaze: 'slide' }
+      // Harriet's one line: Patrice looks at her slide for it, or with nothing up, at the form.
+      return { ...you, gaze: c.line.slide ? 'slide' : 'form' }
     case 'questions':
       return { ...you, gaze: c.talking ? 'you' : 'over' }
     case 'close':
@@ -75,3 +86,17 @@ export function actPatrice(script: CallScript, c: CallView): Acting {
   }
 }
 const fingers = (n: number): Hands => (n >= 3 ? 3 : n === 2 ? 2 : 1)
+
+/**
+ * You, on camera. listening; caught: she has seen the bed; typing: a question going into the chat; watching: today's
+ * bar; relieved, or sunk: where it stopped.
+ */
+export type YouDo = 'listening' | 'caught' | 'typing' | 'watching' | 'relieved' | 'sunk'
+export function youDo(script: CallScript, c: CallView): YouDo {
+  if (c.stage === 'questions' && !c.talking) return 'typing'
+  if (/\bbed\b/.test(c.said)) return 'caught'
+  if (script.about === 'third') return c.stage !== 'joining' && c.index > 0 ? 'sunk' : 'listening'
+  if (script.about !== 'review' || c.stage === 'joining' || c.index < script.terms!) return 'listening'
+  if (!settled(script, c)) return 'watching'
+  return script.passed ? 'relieved' : 'sunk'
+}

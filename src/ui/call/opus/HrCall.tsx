@@ -1,41 +1,57 @@
 // The improvement plan's video conference, over the whole board. What you see first is the point of each part of it:
 // joining, yourself; then her, talking to you; then, once she shares, the slide with her beside it. Whoever speaks has
-// the big tile. The words stand in one band that never moves.
+// the big tile. The words stand in one band that never moves, with room for three rows, and no slide goes under it.
 // (user, 2026-12-22) "It's a video conference and you have to call in and then when you click, this is just like
 // somebody talking to you."
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BOSS } from '../../../content/boss'
-import { DECK, HR, NO_QUESTIONS } from '../../../content/hr'
+import { DECK, HR, HR_MEETING, NO_QUESTIONS } from '../../../content/hr'
 import { sfx } from '../../audio'
 import { Kbd, cx } from '../../kit'
 import type { CallProps } from '../look'
 import { useCall } from '../useCall'
 import type { CallView } from '../useCall'
 import type { CallScript } from '../script'
-import { actPatrice, visemeOf } from './acting'
+import { actPatrice, visemeOf, youDo } from './acting'
 import { Caption } from './Caption'
+import { Deck } from './deck/Deck'
+import { deckOf, useMoving } from './deck/cues'
 import { HarrietVideo } from './Harriet'
 import { PatriceVideo } from './PatriceRoom'
-import { BareSlide } from '../bare'
 import { YouVideo } from './You'
 import './HrCall.css'
 
 export function HrCall({ script, onEnd }: CallProps) {
   const c = useCall(script, onEnd)
-  const { gaze, mood, hands } = actPatrice(script, c)
-  const acting = useMemo(() => ({ gaze, mood, hands }), [gaze, mood, hands])
   const joining = c.stage === 'joining'
+  const deck = joining ? null : deckOf(script, c)
+  const moving = useMoving(deck, c)
+  const { gaze, mood, hands } = actPatrice(script, c, moving)
+  const acting = useMemo(() => ({ gaze, mood, hands }), [gaze, mood, hands])
   const boss = !joining && c.line.who === 'boss'
   const asking = c.stage === 'questions'
-  const slide = joining ? null : c.line.slide
   const viseme = visemeOf(c.line.text, c.said, c.talking)
-  const layout = joining ? 'join' : asking ? 'chat' : slide === null ? 'solo' : boss ? 'boss' : 'share'
+  const stopped = useStopped(deck !== null)
+  // She stops sharing to let you go, and then there is only her face.
+  const close = stopped && script.passed === false
+  const layout = joining ? 'join' : asking ? 'chat' : deck === null ? 'solo' : boss ? 'boss' : 'share'
+  // Today's bar at her second meeting, from her first word about it until it stops.
+  const watching = c.line.hold !== undefined && (c.talking || c.held)
   return (
-    <div className={cx('oc', `oc-${layout}`, !c.ready && 'oc-keys-wait')} onClick={c.next} role="dialog" aria-label={`Video call with ${HR.name}, ${HR.title}`}>
+    <div
+      className={cx('oc', `oc-${layout}`, watching && 'oc-watch', close && 'oc-close', c.held && 'oc-held', !c.ready && 'oc-keys-wait')}
+      onClick={c.next}
+      role="dialog"
+      aria-label={`Video call with ${HR.name}, ${HR.title}`}
+    >
       <Bar script={script} skip={c.skip} />
 
       <div className={cx('oc-tile oc-patrice', !joining && !boss && c.talking && 'oc-speaking')}>
-        {!joining && <PatriceVideo acting={acting} viseme={boss ? 'rest' : viseme} nth={script.nth} />}
+        {/* Drawn afresh once she stops sharing: her picture is twice the size then, and a moving drawing keeps the grain
+            it started with. */}
+        {!joining && (
+          <PatriceVideo key={stopped ? 'after' : 'before'} acting={acting} viseme={boss ? 'rest' : viseme} nth={script.nth} />
+        )}
         <Plate name={HR.first} />
       </div>
       <div className={cx('oc-tile oc-harriet', boss && c.talking && 'oc-speaking')}>
@@ -49,53 +65,74 @@ export function HrCall({ script, onEnd }: CallProps) {
         <Plate name={BOSS.name.split(' ')[0]!} />
       </div>
       <div className="oc-tile oc-you">
-        <YouVideo doing={asking && !c.talking ? 'typing' : /\bbed\b/.test(c.said) ? 'caught' : 'listening'} />
+        <YouVideo doing={youDo(script, c)} />
         <Plate name="You" muted />
       </div>
 
-      {slide !== null && (
+      {deck !== null && (
         <section className="oc-shared">
           <p>
+            <SharedIcon />
             {HR.first} is sharing: {DECK.file}
           </p>
-          <BareSlide script={script} line={c.line} />
+          <Deck script={script} c={c} deck={deck} watching={watching} />
         </section>
       )}
+      {stopped && <p className="oc-stopped">{HR.first} has stopped sharing</p>}
       {asking && <Chat script={script} c={c} />}
 
       {joining ? (
         <Caption who="Conferral" title="" text="Joining. Your camera is on." said="Joining. Your camera is on." />
       ) : (
-        <Caption who={boss ? BOSS.name : HR.name} title={boss ? BOSS.title : HR.title} text={c.line.text} said={c.said} go={asking && !c.talking ? null : c.talking ? 'talking' : 'waiting'} />
+        <Caption
+          who={boss ? BOSS.name : HR.name}
+          title={boss ? BOSS.title : HR.title}
+          text={c.line.text}
+          said={c.said}
+          go={c.talking ? 'talking' : asking || c.held ? null : 'waiting'}
+        />
       )}
     </div>
   )
+}
+
+/** She was sharing, and now she is not. */
+function useStopped(sharing: boolean): boolean {
+  const was = useRef(false)
+  if (sharing) was.current = true
+  return was.current && !sharing
 }
 
 /** The conference's own bar: which call this is, that it is on the record, and the way straight to the terms. */
 function Bar({ script, skip }: { script: CallScript; skip: (() => void) | null }) {
   return (
     <header className="oc-top">
+      <b>Conferral</b>
+      <span>{script.about === 'phone' ? '' : HR_MEETING[script.about]}</span>
       <p className="oc-class">Unclassified // For official use only</p>
-      <div className="oc-meta">
-        <b>Conferral</b>
-        <span>{DECK.subtitle}{script.nth > 1 ? `, no. ${script.nth}` : ''}</span>
-        <span className="oc-rec">Recording</span>
-        <Elapsed />
-        {skip && (
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => {
-              e.stopPropagation()
-              skip()
-            }}
-          >
-            Skip to the plan <Kbd k="Escape" size="sm" />
-          </button>
-        )}
-      </div>
+      <span className="oc-rec">Recording</span>
+      <Elapsed />
+      {skip && (
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.stopPropagation()
+            skip()
+          }}
+        >
+          Skip <Kbd k="Escape" size="sm" />
+        </button>
+      )}
     </header>
+  )
+}
+
+function SharedIcon() {
+  return (
+    <svg viewBox="0 0 20 16" aria-hidden="true">
+      <path d="M1.5 1.5 h17 v11 h-17 Z M7 15 h6 M10 10 V4.6 M7.4 7 L10 4.4 L12.6 7" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   )
 }
 

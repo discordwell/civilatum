@@ -218,7 +218,7 @@ function Body() {
         <circle cx="54" cy="362" r="9" />
       </g>
       {/* a badge that says she may */}
-      <g transform="translate(-134 262) rotate(-3)">
+      <g transform="translate(-134 232) rotate(-3)">
         <rect x="-5" y="-8" width="10" height="14" rx="2" fill="#a9b0bc" />
         <rect x="-32" y="2" width="64" height="44" rx="5" fill="#f4f6fa" />
         <rect x="-32" y="2" width="64" height="13" rx="5" fill="#1b2f55" />
@@ -242,10 +242,10 @@ export function PatriceHands({ hands }: { hands: Hands }) {
   const up = hands === 'quotes' ? 'both' : typeof hands === 'number' ? 'one' : 'none'
   return (
     <g>
-      <g className="oc-arm" style={{ transform: up === 'none' ? 'translate(-214px, 640px) rotate(20deg)' : 'translate(-206px, 176px) rotate(-6deg)' }}>
+      <g className="oc-arm" style={{ transform: up === 'none' ? 'translate(-214px, 640px) rotate(20deg)' : 'translate(-166px, 182px) rotate(-5deg)' }}>
         <RaisedHand fingers={hands === 'quotes' ? 2 : typeof hands === 'number' ? hands : 1} bend={hands === 'quotes'} thumb={1} />
       </g>
-      <g className="oc-arm" style={{ transform: up === 'both' ? 'translate(206px, 176px) rotate(6deg)' : 'translate(214px, 640px) rotate(-20deg)' }}>
+      <g className="oc-arm" style={{ transform: up === 'both' ? 'translate(166px, 182px) rotate(5deg)' : 'translate(214px, 640px) rotate(-20deg)' }}>
         <RaisedHand fingers={2} bend thumb={-1} />
       </g>
       <g className="oc-arm" style={{ transform: up === 'none' ? 'translate(0px, 352px)' : 'translate(0px, 430px)' }}>
