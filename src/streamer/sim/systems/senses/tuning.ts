@@ -25,7 +25,7 @@ export const SENSES = {
   sayMaxChars: 60,
   /** Air queued ahead of now, at most. Talking takes the hands: you cannot bank a minute of it. */
   airQueueMaxSec: 8,
-  // (play-w3d defect 2) A keys player whose keys a game holds (a playtest, Overlock, Gacha Gamblor) cannot reach the
+  // (play-w3d defect 2) A keys player whose keys a game holds (a playtest, Deadwatch, Gacha Gamblor) cannot reach the
   // Say box. A call-out is their mouth there: one press, one short line, about as long as it takes to shout one. It
   // never banks, so a press about every 3 s talks as much as a streamer who talks most of the time (the talk factor
   // tops out at three quarters of the time), and one who never presses is silent.
@@ -54,9 +54,9 @@ export const SENSES = {
   // (play-w3f defect 1) "Keyboard players get the same two states from keys" (SPEC 6), and big expressions rewarded, not a
   // key pressed every few seconds. Measured with notes/build-playfix-w3g/face.ts (4 seeds, days 1-2, the keys bot's
   // play under each face): a keys player who presses = or - at each moment it sees, and only then, scores a face of
-  // 0.93 / 0.72 / 0.92 with Gacha Gamblor / code / Overlock on stream at 4 s a press, 0.99 / 0.78 / 0.97 at 8 s, 1.00 /
-  // 0.82 / 0.99 at 10 s. A camera player who shows a big face for 3 s at every moment scores 0.89 / 0.67 / 0.88, one who
-  // mugs (a big grin always, a scowl every 12 s) 1.16 in all three. At 8 s the reacting keys player sits above the
+  // 0.93 / 0.72 / 0.92 with Gacha Gamblor / code / Deadwatch on stream at 4 s a press, 0.99 / 0.78 / 0.97 at 8 s, 1.00
+  // / 0.82 / 0.99 at 10 s. A camera player who shows a big face for 3 s at every moment scores 0.89 / 0.67 / 0.88, one
+  // who mugs (a big grin always, a scowl every 12 s) 1.16 in all three. At 8 s the reacting keys player sits above the
   // reacting camera player and its interest within 1-7% of the mugger's on the games (61 / 61 against 66 / 60), and one
   // press covers a 5 s ad read said smiling. On code, where moments come every 8 s or so and not every 3 s, the hold
   // is what the face is made of: a keys player who presses = once every 15 s scores 0.88 at 8 s a press, 14.5% under

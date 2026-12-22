@@ -1,4 +1,4 @@
-// Regression (play3): the facecam lay over the play: Overlock's gang and HUD, a playtest's course ahead, Gacha
+// Regression (play3): the facecam lay over the play: Deadwatch's gang and HUD, a playtest's course ahead, Gacha
 // Gamblor's drop and a full-frame terminal's log. It now shrinks in its corner until the window under it is clear.
 import { describe, expect, it } from 'vitest'
 import { dispatch } from '../../sim/core'
@@ -6,7 +6,7 @@ import { fixtureState } from '../../sim/fixtures'
 import { rectPx, windowOf } from '../../sim/systems/desk'
 import type { PaneId, Zone } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
-import { CAM_MIN_SCALE, GACHA_DROP, ROBLOX_SKY, overlockKeep, underCam } from './camFit'
+import { CAM_MIN_SCALE, GACHA_DROP, ROBLOX_SKY, deadwatchKeep, underCam } from './camFit'
 import { faceBox, meets } from './geometry'
 
 const BAR = 32
@@ -35,17 +35,17 @@ function camOver(s: GameState) {
 
 describe('the facecam over the play', () => {
   it.each(['fill', 'left', 'right', 'top', 'bottom', 'tl', 'tr', 'bl', 'br'] as const)(
-    'Overlock at %s: no part of the gang, nor the HUD, under it',
+    'Deadwatch at %s: no part of the gang, nor the HUD, under it',
     (zone) => {
-      const s = onAir('overlock', zone)
+      const s = onAir('deadwatch', zone)
       const { under, body, local } = camOver(s)
-      if (under.active !== 'overlock') return // the zone is too small for it: refused
-      expect(overlockKeep(body.width, body.height).some((b) => meets(b, local))).toBe(false)
+      if (under.active !== 'deadwatch') return // the zone is too small for it: refused
+      expect(deadwatchKeep(body.width, body.height).some((b) => meets(b, local))).toBe(false)
     },
   )
 
-  it('Overlock filling a 6-column frame: the cam keeps its size, in the room above the arena', () => {
-    const { cam } = camOver(onAir('overlock', 'fill'))
+  it('Deadwatch filling a 6-column frame: the cam keeps its size, in the room above the arena', () => {
+    const { cam } = camOver(onAir('deadwatch', 'fill'))
     expect(cam.width).toBe(228)
   })
 
@@ -79,25 +79,25 @@ describe('the facecam over the play', () => {
     const s = onAir('chat', 'fill')
     expect(camOver(s).cam.width).toBe(228)
     for (const zone of ['top', 'tr', 'right'] as const) {
-      const { cam } = camOver(onAir('overlock', zone))
+      const { cam } = camOver(onAir('deadwatch', zone))
       expect(cam.width).toBeGreaterThanOrEqual(Math.round(228 * CAM_MIN_SCALE))
     }
   })
 })
 
-// Regression (verify-desk-w3k-r1): moved by the player over a full-frame Overlock, the cam shrank in its corner and still
+// Regression (verify-desk-w3k-r1): moved by the player over a full-frame Deadwatch, the cam shrank in its corner and still
 // covered the score and kills (top left), the health (bottom left) or the cylinder (bottom right), and in the middle the
 // gang. Where its corner cannot be cleared it slides off the play, inside the frame.
-describe('the facecam moved over a full-frame Overlock', () => {
+describe('the facecam moved over a full-frame Deadwatch', () => {
   const corners = { 'top left': [0, 0], 'bottom left': [0, 6], 'bottom right': [4, 6], middle: [2, 3] } as const
   it.each(Object.keys(corners) as (keyof typeof corners)[])('at the %s: no part of the gang, nor the HUD, under it, on air', (where) => {
-    const s = onAir('overlock', 'fill')
+    const s = onAir('deadwatch', 'fill')
     const face = windowOf(s.desk, 'facecam')!
     const [c, r] = corners[where]
     face.rect = { c, r, w: 2, h: 2 }
     const { under, body, local, cam } = camOver(s)
-    expect(under.active).toBe('overlock')
-    expect(overlockKeep(body.width, body.height).some((b) => meets(b, local))).toBe(false)
+    expect(under.active).toBe('deadwatch')
+    expect(deadwatchKeep(body.width, body.height).some((b) => meets(b, local))).toBe(false)
     const F = rectPx(s.desk.frame)
     expect(cam.x >= F.x && cam.y >= F.y && cam.x + cam.width <= F.x + F.width && cam.y + cam.height <= F.y + F.height).toBe(true)
     expect(cam.width).toBeGreaterThanOrEqual(Math.round(rectPx(face.rect).width * CAM_MIN_SCALE))

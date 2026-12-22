@@ -83,10 +83,11 @@ export function Win({ s, w, box, z, focused, onAirCells, carried, resizing, lift
       data-window={w.id}
       data-pane={pane}
       // A press on a control that answers in place (an ask's reply, data-keeps-keys) leaves the keys where they are, with
-      // the game being played (play3: a click on a reply gave chat the keys, and Overlock read idle until Alt 3).
+      // the game being played (play3: a click on a reply gave chat the keys, and Deadwatch read idle until Alt 3).
       onPointerDownCapture={(e) => keepsKeys(e.target) || h.onDown(w)}
       // The facecam takes no keys: a press on it, its title bar included, leaves the browser's focus where it was, so a
-      // game under it keeps the keyboard (verify-screens-w3i-r3: a click on it over Overlock's corner took Overlock's).
+      // game under it keeps the keyboard (verify-screens-w3i-r3: a click on it over Deadwatch's corner took
+      // Deadwatch's).
       onMouseDown={face ? (e) => e.preventDefault() : undefined}
     >
       <section

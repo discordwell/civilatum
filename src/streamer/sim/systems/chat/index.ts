@@ -199,14 +199,14 @@ function micTalking(s: GameState): boolean {
 /** The source a demand names, and the pane that shows it. */
 const WANT_SOURCE: Partial<Record<Want, { src: Source; pane: PaneId }>> = {
   gacha: { src: 'gacha', pane: 'gacha' },
-  overlock: { src: 'overlock', pane: 'overlock' },
+  deadwatch: { src: 'deadwatch', pane: 'deadwatch' },
   roblox: { src: 'roblox', pane: 'roblox' },
   terminal: { src: 'terminal', pane: 'term:1' },
 }
 const WANT_OF: Record<AskWants, Want> = {
   gacha: 'gacha',
   bet: 'bet',
-  overlock: 'overlock',
+  deadwatch: 'deadwatch',
   game: 'roblox',
   code: 'terminal',
   cam: 'cam',
@@ -215,7 +215,7 @@ const WANT_OF: Record<AskWants, Want> = {
 /** What a question is about, from the source with most of the frame. */
 const ABOUT: Partial<Record<Source, AskDef['about']>> = {
   gacha: 'gacha',
-  overlock: 'overlock',
+  deadwatch: 'deadwatch',
   terminal: 'code',
   roblox: 'game',
   empty: 'empty',
@@ -559,9 +559,9 @@ const MOMENT_TABLE = new Map<string, MomentLines>([
       ['nearmiss', STREAM_MOMENT_CHAT.gachaNearMiss, 'nearMiss'],
       ['bigloss', STREAM_MOMENT_CHAT.gachaBigLoss, 'bigLoss'],
       ['betup', STREAM_MOMENT_CHAT.gachaBetUp, 'betUp'],
-      ['headshot', STREAM_MOMENT_CHAT.overlockHeadshot],
-      ['multikill', STREAM_MOMENT_CHAT.overlockMultikill, 'multikill'],
-      ['death', STREAM_MOMENT_CHAT.overlockDeath, 'death'],
+      ['headshot', STREAM_MOMENT_CHAT.deadwatchHeadshot],
+      ['multikill', STREAM_MOMENT_CHAT.deadwatchMultikill, 'multikill'],
+      ['death', STREAM_MOMENT_CHAT.deadwatchDeath, 'death'],
       ['twotrack', STREAM_MOMENT_CHAT.twoTrackFull, 'twoTrack'],
       ['tier', AGENT_MOMENT_CHAT.tierUp, 'tierUp'],
       ['tierup', AGENT_MOMENT_CHAT.tierUp, 'tierUp'],

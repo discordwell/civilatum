@@ -11,7 +11,7 @@ export const KINDS: Record<
 > = {
   chat: { min: { w: 2, h: 3 }, watchMin: 6, game: false },
   gacha: { min: { w: 3, h: 3 }, watchMin: 6, game: true },
-  overlock: { min: { w: 4, h: 3 }, watchMin: 9, game: true },
+  deadwatch: { min: { w: 4, h: 3 }, watchMin: 9, game: true },
   terminal: { min: { w: 3, h: 2 }, watchMin: 6, game: false },
   roblox: { min: { w: 4, h: 3 }, watchMin: 9, game: true },
   // Four columns: there it shows the list or the open mail, one at a time (verify-desk-w3e-r2: needing five, it opened
@@ -24,7 +24,7 @@ export const KINDS: Record<
 export const PANE_HOME: Record<PaneId, Rect> = {
   chat: { c: 9, r: 0, w: 3, h: 8 },
   gacha: { c: 6, r: 4, w: 3, h: 4 },
-  overlock: { c: 6, r: 2, w: 5, h: 4 }, // starts minimized; restored here
+  deadwatch: { c: 6, r: 2, w: 5, h: 4 }, // starts minimized; restored here
   roblox: { c: 6, r: 2, w: 4, h: 3 }, // appears with the first build, at the first free spot or minimized
   inbox: { c: 6, r: 1, w: 6, h: 7 }, // starts minimized; opens here
   facecam: { c: 4, r: 0, w: 2, h: 2 }, // pinned in the frame's top-right corner, the one every window can spare
@@ -51,7 +51,7 @@ export const PRESETS: DeskLayout[] = [
       { tabs: ['term:1'], active: 'term:1', rect: PANE_HOME['term:1'], minimized: false },
       { tabs: ['gacha'], active: 'gacha', rect: PANE_HOME.gacha, minimized: false },
       { tabs: ['chat'], active: 'chat', rect: PANE_HOME.chat, minimized: false },
-      { tabs: ['overlock'], active: 'overlock', rect: PANE_HOME.overlock, minimized: true },
+      { tabs: ['deadwatch'], active: 'deadwatch', rect: PANE_HOME.deadwatch, minimized: true },
       { tabs: ['inbox'], active: 'inbox', rect: PANE_HOME.inbox, minimized: true },
     ],
   },
@@ -64,7 +64,7 @@ export const PRESETS: DeskLayout[] = [
       { tabs: ['term:1'], active: 'term:1', rect: { c: 0, r: 0, w: 3, h: 8 }, minimized: false },
       { tabs: ['gacha'], active: 'gacha', rect: { c: 3, r: 0, w: 3, h: 8 }, minimized: false },
       { tabs: ['chat'], active: 'chat', rect: { c: 9, r: 0, w: 3, h: 8 }, minimized: false },
-      { tabs: ['overlock'], active: 'overlock', rect: PANE_HOME.overlock, minimized: true },
+      { tabs: ['deadwatch'], active: 'deadwatch', rect: PANE_HOME.deadwatch, minimized: true },
       { tabs: ['inbox'], active: 'inbox', rect: PANE_HOME.inbox, minimized: true },
     ],
   },
@@ -81,7 +81,7 @@ export const PRESETS: DeskLayout[] = [
       { tabs: ['term:3'], active: 'term:3', rect: { c: 7, r: 3, w: 3, h: 3 }, minimized: false },
       { tabs: ['term:4'], active: 'term:4', rect: { c: 7, r: 6, w: 3, h: 2 }, minimized: false },
       { tabs: ['chat'], active: 'chat', rect: { c: 10, r: 0, w: 2, h: 8 }, minimized: false },
-      { tabs: ['overlock'], active: 'overlock', rect: PANE_HOME.overlock, minimized: true },
+      { tabs: ['deadwatch'], active: 'deadwatch', rect: PANE_HOME.deadwatch, minimized: true },
       { tabs: ['inbox'], active: 'inbox', rect: PANE_HOME.inbox, minimized: true },
     ],
   },
@@ -95,7 +95,7 @@ export const PRESETS: DeskLayout[] = [
       { tabs: ['term:1'], active: 'term:1', rect: { c: 8, r: 0, w: 4, h: 2 }, minimized: false },
       { tabs: ['term:2'], active: 'term:2', rect: { c: 8, r: 2, w: 4, h: 2 }, minimized: false },
       { tabs: ['chat'], active: 'chat', rect: { c: 8, r: 4, w: 4, h: 4 }, minimized: false },
-      { tabs: ['overlock'], active: 'overlock', rect: PANE_HOME.overlock, minimized: true },
+      { tabs: ['deadwatch'], active: 'deadwatch', rect: PANE_HOME.deadwatch, minimized: true },
       { tabs: ['inbox'], active: 'inbox', rect: PANE_HOME.inbox, minimized: true },
     ],
   },

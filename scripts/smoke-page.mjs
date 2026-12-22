@@ -5,7 +5,7 @@
 //   pnpm build:streamer && node scripts/smoke-page.mjs dist streamer
 //   pnpm build:civilatum && node scripts/smoke-page.mjs dist civilatum
 //
-// For Streamer Mode it opens the page and presses Enter to go live, then the dev pages ?only=overlock and
+// For Streamer Mode it opens the page and presses Enter to go live, then the dev pages ?only=deadwatch and
 // ?fixture=midRun; every Streamer Mode address carries the senses' fakes, so no device is ever opened. For both games
 // it also opens ?game= naming the other game (a built page is one game and must still open its own), and fetches the
 // og.png the page's link preview names. Chrome is muted.
@@ -99,7 +99,7 @@ try {
         .catch(() => fail('Enter did not go live'))
       await page.waitForTimeout(3000) // a few seconds of the stream itself
     })
-    await visit(`?only=overlock&${FAKES}`)
+    await visit(`?only=deadwatch&${FAKES}`)
     await visit(`?fixture=midRun&${FAKES}`, async (page, fail) => {
       if ((await phase(page)) !== 'live') fail(`midRun opened on ${await phase(page)}, not live`)
     })

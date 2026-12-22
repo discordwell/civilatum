@@ -1,4 +1,4 @@
-// Overlock's view: draws a match on a canvas that fills its parent, takes the mouse and keys while it has focus, steps
+// Deadwatch's view: draws a match on a canvas that fills its parent, takes the mouse and keys while it has focus, steps
 // the engine at a fixed rate whatever the display does, and reports to its parent about once a second.
 //
 // Controls: the mouse aims and the left button fires; Space, S or Shift held ducks behind the wall; R reloads; T (the
@@ -7,46 +7,46 @@
 import { useEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import '@fontsource-variable/archivo/wdth.css'
-import { DT, createOverlock, step } from './engine'
-import type { OverlockInput, OverlockState } from './engine'
+import { DT, createDeadwatch, step } from './engine'
+import type { DeadwatchInput, DeadwatchState } from './engine'
 import { makeReport, reportNow } from './report'
-import type { OverlockReport } from './report'
+import type { DeadwatchReport } from './report'
 import { applyEvents, countdown, createFx, lockTicks, tickFx } from './fx'
 import type { Fx } from './fx'
 import { createPainter, toFrame, viewportFor } from './render'
 import type { Box, Viewport } from './render'
 import { createSound } from './sound'
-import type { OverlockBot } from './bot'
+import type { DeadwatchBot } from './bot'
 
 /**
  * A match and where its reporting stands. The view makes its own from `seed` and `matchSec`; a parent that must keep
  * the match while the view is gone (the desk, while the window is minimised) makes one with createSession and passes
  * it, and the view carries on from it when it mounts again.
  */
-export interface OverlockSession {
-  match: OverlockState
+export interface DeadwatchSession {
+  match: DeadwatchState
   /** The last report sent, so the next one counts only what happened since. */
-  prev: OverlockReport | null
+  prev: DeadwatchReport | null
   nextReportAt: number
   fx: Fx
 }
 
-export function createSession(seed: number, matchSec = 90): OverlockSession {
-  return { match: createOverlock({ seed, matchSec }), prev: null, nextReportAt: 1, fx: createFx() }
+export function createSession(seed: number, matchSec = 90): DeadwatchSession {
+  return { match: createDeadwatch({ seed, matchSec }), prev: null, nextReportAt: 1, fx: createFx() }
 }
 
-export interface OverlockViewProps {
+export interface DeadwatchViewProps {
   seed: number
   /** Seconds a round lasts after its intro; 0 plays forever. Default 90. */
   matchSec?: number
   /** A match kept by the parent; it overrides `seed` and `matchSec`. */
-  session?: OverlockSession
+  session?: DeadwatchSession
   /** About once a second of play: what happened since the last report. */
-  onReport?: (r: OverlockReport) => void
+  onReport?: (r: DeadwatchReport) => void
   /** Stops the clock, for a minimised window. Nothing is reported while paused. */
   paused?: boolean
   /** A scripted player in place of the person at the mouse. */
-  bot?: OverlockBot | null
+  bot?: DeadwatchBot | null
   /** Default true. */
   sound?: boolean
   /** Offer pointer lock on click. Off by default: on the desk the same mouse moves windows. */
@@ -63,7 +63,7 @@ export interface OverlockViewProps {
   /** What covers the game (the desk's facecam), in the view's pixels, so its words keep clear; see DrawOpts. */
   cover?: Box | null
   /** Hands over each new match, for a part page or a script to read. */
-  onMatch?: (s: OverlockState) => void
+  onMatch?: (s: DeadwatchState) => void
   /** Each frame's main-thread time in ms, stepping and drawing. */
   onFrame?: (ms: number) => void
 }
@@ -86,7 +86,7 @@ const WRAP_STYLE: CSSProperties = {
 }
 const CANVAS_STYLE: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }
 
-export function OverlockView(props: OverlockViewProps) {
+export function DeadwatchView(props: DeadwatchViewProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const propsRef = useRef(props)
@@ -105,7 +105,7 @@ export function OverlockView(props: OverlockViewProps) {
 
   const { seed, matchSec = 90 } = props
   // A new seed or round length is a new match, unless the parent keeps the match.
-  const own = useRef<OverlockSession | null>(null)
+  const own = useRef<DeadwatchSession | null>(null)
   if (!props.session && (own.current === null || own.current.match.seed !== seed || own.current.match.matchSec !== matchSec))
     own.current = createSession(seed, matchSec)
   const session = props.session ?? own.current!
@@ -136,7 +136,7 @@ export function OverlockView(props: OverlockViewProps) {
       return document.activeElement === wrapRef.current && document.hasFocus()
     }
 
-    const personInput = (): OverlockInput => {
+    const personInput = (): DeadwatchInput => {
       const inp = input.current
       const click = inp.clicks.shift()
       const reload = inp.reload
@@ -235,7 +235,7 @@ export function OverlockView(props: OverlockViewProps) {
     <div
       ref={wrapRef}
       tabIndex={0}
-      aria-label="Overlock"
+      aria-label="Deadwatch"
       style={WRAP_STYLE}
       onPointerMove={(e) => (locked() ? nudgeAim(e.movementX, e.movementY) : aimAt(e.clientX, e.clientY))}
       onPointerDown={(e) => {
@@ -256,7 +256,7 @@ export function OverlockView(props: OverlockViewProps) {
         if (COVER_KEYS.has(e.code)) input.current.held.add(e.code)
         else if (e.code === 'KeyR') input.current.reload = true
         else return
-        // Overlock's own keys stop here; everything else (the face keys, Alt+digit) goes on to the desk.
+        // Deadwatch's own keys stop here; everything else (the face keys, Alt+digit) goes on to the desk.
         e.preventDefault()
         e.stopPropagation()
       }}

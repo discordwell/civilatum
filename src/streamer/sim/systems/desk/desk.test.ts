@@ -85,15 +85,15 @@ describe('putting things on air', () => {
     expect(air.share.gacha).toBe(0.5)
   })
 
-  // (play-w3f) Alt+3 put Overlock in the frame's top half under the facecam, and the share read 45%: a sponsor's "half
+  // (play-w3f) Alt+3 put Deadwatch in the frame's top half under the facecam, and the share read 45%: a sponsor's "half
   // the box or more" was not met by half the box.
   it('counts a game that takes half the frame as half, the facecam over it or not', () => {
     const s = newGame()
-    act(s, { type: 'desk/air', pane: 'term:1', zone: 'bottom' }, { type: 'desk/show', pane: 'overlock' })
-    const r = rectOf(s, 'overlock')
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'bottom' }, { type: 'desk/show', pane: 'deadwatch' })
+    const r = rectOf(s, 'deadwatch')
     expect(r.w * r.h).toBe((s.desk.frame.w * s.desk.frame.h) / 2)
-    expect(overlapsAny(s, 'overlock')).toContain('facecam')
-    expect(shares(s).overlock).toBe(0.5)
+    expect(overlapsAny(s, 'deadwatch')).toContain('facecam')
+    expect(shares(s).deadwatch).toBe(0.5)
     expect(shares(s).terminal).toBe(0.5)
   })
 
@@ -115,9 +115,9 @@ describe('putting things on air', () => {
 
   it('takes a window off air even when its home lies in the frame (verify-keysplay-w3e-r2)', () => {
     const s = newGame()
-    act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 7, h: 8 } }) // Overlock's home, 6,2, crosses its last column
-    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/air', pane: 'overlock', zone: 'off' })
-    expect(onAir(s.desk).panes.overlock ?? 0).toBe(0)
+    act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 7, h: 8 } }) // Deadwatch's home, 6,2, crosses its last column
+    act(s, { type: 'desk/show', pane: 'deadwatch' }, { type: 'desk/air', pane: 'deadwatch', zone: 'off' })
+    expect(onAir(s.desk).panes.deadwatch ?? 0).toBe(0)
     expect(deskProblems(s.desk)).toEqual([])
   })
 
@@ -130,12 +130,12 @@ describe('putting things on air', () => {
 
   it('swaps games through the primary slot: the old one minimizes if the new one was minimized', () => {
     const s = newGame()
-    act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/show', pane: 'overlock' })
-    expect(shares(s).overlock).toBe(1)
+    act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/show', pane: 'deadwatch' })
+    expect(shares(s).deadwatch).toBe(1)
     expect(windowOf(s.desk, 'gacha')!.minimized).toBe(true)
     act(s, { type: 'desk/show', pane: 'gacha' })
     expect(shares(s).gacha).toBe(1)
-    expect(windowOf(s.desk, 'overlock')!.minimized).toBe(true)
+    expect(windowOf(s.desk, 'deadwatch')!.minimized).toBe(true)
   })
 
   it('sends the primary to where the new game was when that was visible and nothing else is there', () => {
@@ -163,16 +163,16 @@ describe('putting things on air', () => {
     expect(overlapsAny(s, 'gacha')).toEqual([])
   })
 
-  // play-w3d: Alt+2, Alt+4, Alt+Left, Alt+3 put Overlock (four columns) in Gacha's three, across the frame's right
+  // play-w3d: Alt+2, Alt+4, Alt+Left, Alt+3 put Deadwatch (four columns) in Gacha's three, across the frame's right
   // edge, with a second On-air pill outside the frame.
   it('puts a game too wide for the primary slot wholly inside the frame, beside the code', () => {
     const s = newGame()
     act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/focus', pane: 'term:1' })
-    act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' }, { type: 'desk/show', pane: 'overlock' })
-    expect(inside(s, 'overlock')).toBe(true)
-    expect(rectOf(s, 'overlock')).toEqual(zoneRect(s.desk.frame, 'top'))
+    act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' }, { type: 'desk/show', pane: 'deadwatch' })
+    expect(inside(s, 'deadwatch')).toBe(true)
+    expect(rectOf(s, 'deadwatch')).toEqual(zoneRect(s.desk.frame, 'top'))
     expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'bottom'))
-    expect(windowOf(s.desk, 'gacha')!.minimized).toBe(true) // it was the primary, and Overlock came from the strip
+    expect(windowOf(s.desk, 'gacha')!.minimized).toBe(true) // it was the primary, and Deadwatch came from the strip
     act(s, { type: 'desk/show', pane: 'gacha' })
     expect(rectOf(s, 'gacha')).toEqual(zoneRect(s.desk.frame, 'top'))
     expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'bottom'))
@@ -190,11 +190,11 @@ describe('putting things on air', () => {
     expect(windowOf(s.desk, 'chat')!.minimized).toBe(false)
   })
 
-  // play-w3d: Gacha dropped on the terminal sent the terminal to the cells Gacha left, under Overlock.
+  // play-w3d: Gacha dropped on the terminal sent the terminal to the cells Gacha left, under Deadwatch.
   it('swaps a dropped window with the one under it into a free spot when a third window holds the cells it left', () => {
     const s = newGame()
     act(s, { type: 'desk/minimize', window: windowOf(s.desk, 'chat')!.id })
-    act(s, { type: 'desk/restore', pane: 'overlock' }) // at its place, over the terminal's and Gacha's middle rows
+    act(s, { type: 'desk/restore', pane: 'deadwatch' }) // at its place, over the terminal's and Gacha's middle rows
     act(s, { type: 'desk/place', window: windowOf(s.desk, 'gacha')!.id, rect: { c: 6, r: 0, w: 3, h: 4 } })
     expect(rectOf(s, 'gacha')).toEqual({ c: 6, r: 0, w: 3, h: 4 })
     expect(overlapsAny(s, 'term:1')).toEqual([])
@@ -204,8 +204,8 @@ describe('putting things on air', () => {
     const s = newGame()
     act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 7, h: 8 } }) // halves of 4 and 3 columns
     act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' }, { type: 'desk/air', pane: 'gacha', zone: 'right' })
-    act(s, { type: 'desk/show', pane: 'overlock' })
-    expect(rectOf(s, 'overlock')).toEqual(zoneRect(s.desk.frame, 'left'))
+    act(s, { type: 'desk/show', pane: 'deadwatch' })
+    expect(rectOf(s, 'deadwatch')).toEqual(zoneRect(s.desk.frame, 'left'))
     expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'right'))
   })
 
@@ -225,12 +225,12 @@ describe('putting things on air', () => {
       const s = newGame()
       addPane(s, 'roblox')
       const dice = { rng: seed }
-      const panes: PaneId[] = ['gacha', 'overlock', 'roblox', 'term:1', 'chat', 'inbox']
+      const panes: PaneId[] = ['gacha', 'deadwatch', 'roblox', 'term:1', 'chat', 'inbox']
       const zones: Zone[] = ['fill', 'left', 'right', 'top', 'bottom', 'tl', 'tr', 'bl', 'br']
       act(s, { type: 'desk/frame', rect: pick(dice, [{ c: 0, r: 0, w: 6, h: 8 }, { c: 0, r: 0, w: 7, h: 8 }, { c: 0, r: 0, w: 4, h: 6 }, { c: 2, r: 1, w: 8, h: 6 }]) })
       for (let i = 0; i < 10; i++) {
         act(s, { type: 'desk/air', pane: pick(dice, panes), zone: pick(dice, zones) })
-        const game = pick(dice, ['gacha', 'overlock', 'roblox'] as const)
+        const game = pick(dice, ['gacha', 'deadwatch', 'roblox'] as const)
         act(s, { type: 'desk/show', pane: game })
         if (!inside(s, game)) throw new Error(`seed ${seed}: ${game} at ${JSON.stringify(rectOf(s, game))} in ${JSON.stringify(s.desk.frame)}`)
         expect(deskProblems(s.desk)).toEqual([])
@@ -238,15 +238,15 @@ describe('putting things on air', () => {
     }
   })
 
-  // verify-desk-w3e-r1: after Overlock took the top half, the day-1 lesson's Alt+4, Alt+Left laid the code over
-  // Overlock's left half and its title bar, and Alt+2 then laid Gacha Gamblor over the code's top half.
+  // verify-desk-w3e-r1: after Deadwatch took the top half, the day-1 lesson's Alt+4, Alt+Left laid the code over
+  // Deadwatch's left half and its title bar, and Alt+2 then laid Gacha Gamblor over the code's top half.
   it('moves the code to a half after a game took the top half without hiding either', () => {
     const s = newGame()
     act(s, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/air', pane: 'term:1', zone: 'left' })
-    act(s, { type: 'desk/show', pane: 'overlock' }) // Overlock top, code bottom
+    act(s, { type: 'desk/show', pane: 'deadwatch' }) // Deadwatch top, code bottom
     act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' })
     expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'left'))
-    expect(onAir(s.desk).panes.overlock ?? 0).toBe(0) // four columns wide: no room beside the code
+    expect(onAir(s.desk).panes.deadwatch ?? 0).toBe(0) // four columns wide: no room beside the code
     expect(overlapsAny(s, 'term:1')).toEqual([])
     act(s, { type: 'desk/show', pane: 'gacha' })
     expect(rectOf(s, 'gacha')).toEqual(zoneRect(s.desk.frame, 'right'))
@@ -258,26 +258,27 @@ describe('putting things on air', () => {
     act(s, { type: 'desk/air', pane: 'gacha', zone: 'top' }, { type: 'desk/air', pane: 'term:1', zone: 'bottom' })
     act(s, { type: 'desk/air', pane: 'term:1', zone: 'left' })
     expect(rectOf(s, 'gacha')).toEqual(zoneRect(s.desk.frame, 'right'))
-    // verify-desk-w3e-r1 (a drag): chat dropped in the right half while Overlock held the bottom half and code the top.
+    // verify-desk-w3e-r1 (a drag): chat dropped in the right half while Deadwatch held the bottom half and code the
+    // top.
     const t = newGame()
-    act(t, { type: 'desk/air', pane: 'term:1', zone: 'top' }, { type: 'desk/air', pane: 'overlock', zone: 'bottom' })
+    act(t, { type: 'desk/air', pane: 'term:1', zone: 'top' }, { type: 'desk/air', pane: 'deadwatch', zone: 'bottom' })
     act(t, { type: 'desk/air', pane: 'chat', zone: 'right' })
     expect(rectOf(t, 'chat')).toEqual(zoneRect(t.desk.frame, 'right'))
     expect(rectOf(t, 'term:1')).toEqual(zoneRect(t.desk.frame, 'left'))
-    expect(onAir(t.desk).panes.overlock ?? 0).toBe(0)
+    expect(onAir(t.desk).panes.deadwatch ?? 0).toBe(0)
   })
 
   it('makes a window across the cells a game takes give way, and keeps a picture in picture over the game', () => {
     const s = newGame()
-    act(s, { type: 'desk/air', pane: 'overlock', zone: 'top' })
+    act(s, { type: 'desk/air', pane: 'deadwatch', zone: 'top' })
     act(s, { type: 'desk/resize', window: windowOf(s.desk, 'term:1')!.id, rect: { c: 0, r: 0, w: 3, h: 8 } })
     act(s, { type: 'desk/show', pane: 'gacha' })
     expect(rectOf(s, 'gacha')).toEqual(zoneRect(s.desk.frame, 'top'))
     expect(rectOf(s, 'term:1')).toEqual(zoneRect(s.desk.frame, 'bl'))
     const t = newGame()
     act(t, { type: 'desk/show', pane: 'gacha' }, { type: 'desk/air', pane: 'term:1', zone: 'br' })
-    act(t, { type: 'desk/show', pane: 'overlock' })
-    expect(rectOf(t, 'overlock')).toEqual(t.desk.frame)
+    act(t, { type: 'desk/show', pane: 'deadwatch' })
+    expect(rectOf(t, 'deadwatch')).toEqual(t.desk.frame)
     expect(rectOf(t, 'term:1')).toEqual(zoneRect(t.desk.frame, 'br'))
     expect(onAir(t.desk).panes['term:1']).toBe(12)
   })
@@ -291,7 +292,7 @@ describe('putting things on air', () => {
       const zones: (Zone | 'off')[] = ['fill', 'left', 'right', 'top', 'bottom', 'off']
       for (let i = 0; i < 30; i++) {
         const pane = pick(dice, s.desk.windows.flatMap((w) => w.tabs).filter((p) => p !== 'facecam'))
-        const a: DeskAction = randInt(dice, 0, 1) ? { type: 'desk/show', pane: pick(dice, ['gacha', 'overlock', 'roblox'] as const) } : { type: 'desk/air', pane, zone: pick(dice, zones) }
+        const a: DeskAction = randInt(dice, 0, 1) ? { type: 'desk/show', pane: pick(dice, ['gacha', 'deadwatch', 'roblox'] as const) } : { type: 'desk/air', pane, zone: pick(dice, zones) }
         act(s, a)
         const F = s.desk.frame
         const shown = s.desk.windows.filter((w) => !w.minimized && w.active !== 'facecam')
@@ -323,9 +324,9 @@ describe('putting things on air', () => {
   it('swaps a game already on air in a smaller slot with the primary', () => {
     const s = newGame()
     act(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 8, h: 8 } })
-    act(s, { type: 'desk/air', pane: 'gacha', zone: 'left' }, { type: 'desk/air', pane: 'overlock', zone: 'br' })
-    act(s, { type: 'desk/show', pane: 'overlock' })
-    expect(rectOf(s, 'overlock')).toEqual(zoneRect(s.desk.frame, 'left'))
+    act(s, { type: 'desk/air', pane: 'gacha', zone: 'left' }, { type: 'desk/air', pane: 'deadwatch', zone: 'br' })
+    act(s, { type: 'desk/show', pane: 'deadwatch' })
+    expect(rectOf(s, 'deadwatch')).toEqual(zoneRect(s.desk.frame, 'left'))
     expect(rectOf(s, 'gacha')).toEqual(zoneRect(s.desk.frame, 'br'))
   })
 })
@@ -513,7 +514,7 @@ describe('the invariants', () => {
       act(s, a)
       const problems = deskProblems(s.desk)
       if (problems.length) throw new Error(`after ${JSON.stringify(a)} (step ${i}): ${problems.join('; ')}`)
-      expect(panes().sort()).toEqual(['chat', 'facecam', 'gacha', 'inbox', 'overlock', 'roblox', 'term:1', 'term:2'])
+      expect(panes().sort()).toEqual(['chat', 'deadwatch', 'facecam', 'gacha', 'inbox', 'roblox', 'term:1', 'term:2'])
       const air = onAir(s.desk)
       expect(Object.values(air.share).reduce((x, y) => x + y, 0)).toBeCloseTo(1)
     }

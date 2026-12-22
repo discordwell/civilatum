@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { createOverlock, step } from './engine'
+import { createDeadwatch, step } from './engine'
 import { createBot } from './bot'
 import type { BotKind } from './bot'
 import { FULL_MARKS_KPM, GLANCE_SEC, IDLE_SEC, WINDOW_SEC, killsAMinute, makeReport, perfOf } from './report'
 import { roundHitRate, roundPlayedSec } from './report'
-import type { OverlockReport } from './report'
+import type { DeadwatchReport } from './report'
 
 /**
- * Plays one round with one of Overlock's scripted players (bot.ts: skilled, casual and novice are aimbots that read the
- * state, nobody's hands; frozen, spray and idle are ways of not playing), reporting each second the way the view does.
+ * Plays one round with one of Deadwatch's scripted players (bot.ts: skilled, casual and novice are aimbots that read
+ * the state, nobody's hands; frozen, spray and idle are ways of not playing), reporting each second the way the view
+ * does.
  */
 function play(kind: BotKind, seed: number, matchSec = 90, untilSec = Infinity) {
-  const s = createOverlock({ seed, matchSec })
+  const s = createDeadwatch({ seed, matchSec })
   const bot = createBot(kind, seed)
-  const reports: OverlockReport[] = []
-  let prev: OverlockReport | null = null
+  const reports: DeadwatchReport[] = []
+  let prev: DeadwatchReport | null = null
   let next = 1
   while (s.phase !== 'over' && s.t < untilSec) {
     step(s, bot.input(s))
@@ -28,9 +29,9 @@ function play(kind: BotKind, seed: number, matchSec = 90, untilSec = Infinity) {
 }
 
 /** Reports from the stretch where the gang is out and the round is on: what the audience judges. */
-const judged = (reports: OverlockReport[]) => reports.filter((r) => r.at >= 10 && r.phase === 'play')
+const judged = (reports: DeadwatchReport[]) => reports.filter((r) => r.at >= 10 && r.phase === 'play')
 
-describe('Overlock', () => {
+describe('Deadwatch', () => {
   it('replays a match exactly from its seed and inputs', () => {
     const a = play('skilled', 41, 90, 40).s
     const b = play('skilled', 41, 90, 40).s
@@ -78,7 +79,7 @@ describe('Overlock', () => {
 
   // Its first GLANCE_SEC a glance, the match read as if the keys were on it (report.ts; verify-back-w3p-r1).
   it('an unfocused game reads as idle once the keys have been off it a glance, whatever happens in it', () => {
-    const s = createOverlock({ seed: 5 })
+    const s = createDeadwatch({ seed: 5 })
     const bot = createBot('skilled', 5)
     while (s.t < 12) step(s, bot.input(s))
     expect(makeReport(s, null, true).status.kind).toBe('active')
@@ -123,16 +124,16 @@ describe('Overlock', () => {
   })
 })
 
-// (play-w3f) Overlock read idle after 3 s without input: a player behind cover between squads, or pressing T to talk
+// (play-w3f) Deadwatch read idle after 3 s without input: a player behind cover between squads, or pressing T to talk
 // with the mouse at rest, was "idle", and idle is worse than an empty frame on stream.
 describe('what reads as idle', () => {
   /** The casual aimbot for `playSec`, then `rest` until `untilSec`; the status of every report in the rest. */
-  function rests(rest: 'cover' | 'talk' | 'nothing', seed: number, playSec = 20, untilSec = 32): OverlockReport['status'][] {
-    const s = createOverlock({ seed, matchSec: 0 })
+  function rests(rest: 'cover' | 'talk' | 'nothing', seed: number, playSec = 20, untilSec = 32): DeadwatchReport['status'][] {
+    const s = createDeadwatch({ seed, matchSec: 0 })
     const bot = createBot('casual', seed)
-    let prev: OverlockReport | null = null
+    let prev: DeadwatchReport | null = null
     let next = 1
-    const out: OverlockReport['status'][] = []
+    const out: DeadwatchReport['status'][] = []
     let aim = { x: 0, y: -40 }
     let talkAt = -99
     while (s.t < untilSec) {
@@ -167,7 +168,7 @@ describe('what reads as idle', () => {
 
   it("a respawn's wait is no lull of the player's: the still seconds stand while the player is down", () => {
     for (const seed of [1, 2, 3]) {
-      const s = createOverlock({ seed, matchSec: 0 })
+      const s = createDeadwatch({ seed, matchSec: 0 })
       const bot = createBot('idle', seed)
       while (s.t < 60 && s.phase !== 'down') step(s, bot.input(s))
       expect(s.phase, `seed ${seed}`).toBe('down')
@@ -206,7 +207,7 @@ describe("a person's own number", () => {
     expect(killsAMinute(endless)).toBeCloseTo(endless.roundTotals.kills, 1)
 
     // The intro counts nothing; the next round starts from nothing.
-    expect(killsAMinute(createOverlock({ seed: 1 }))).toBe(0)
+    expect(killsAMinute(createDeadwatch({ seed: 1 }))).toBe(0)
     step(whole, { aim, fire: true, cover: false, reload: false })
     expect(whole.phase).toBe('intro')
     expect(roundPlayedSec(whole)).toBe(0)

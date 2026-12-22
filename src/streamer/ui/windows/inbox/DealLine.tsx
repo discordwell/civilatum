@@ -15,7 +15,7 @@ import { act, getState } from '../../store'
 
 export const SOURCE_NAME: Record<DealSource, string> = {
   gacha: 'Gacha Gamblor',
-  overlock: 'Overlock',
+  deadwatch: 'Deadwatch',
   terminal: 'A terminal',
   roblox: 'The game',
 }
@@ -45,7 +45,7 @@ export function startAdRead(): void {
 }
 
 /** The pane whose key puts a deal's source where the stream is: a game's own window, or the first terminal. */
-const PANE_OF: Record<DealSource, PaneId> = { gacha: 'gacha', overlock: 'overlock', terminal: 'term:1', roblox: 'roblox' }
+const PANE_OF: Record<DealSource, PaneId> = { gacha: 'gacha', deadwatch: 'deadwatch', terminal: 'term:1', roblox: 'roblox' }
 
 /**
  * What meets a deal that is short (play-w3f: the tracker read "45% (needs 50%)" and nothing more): the source's key,

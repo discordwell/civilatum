@@ -1,21 +1,21 @@
-// A person's hands on Overlock across the range a person could have (build-aim-w3k): the play-test's careless,
+// A person's hands on Deadwatch across the range a person could have (build-aim-w3k): the play-test's careless,
 // ordinary and good hands (about 5, 8 and 9 kills a minute) and three practised ones (about 15, 25 and 29, the last the
 // fastest the loop of looking and acting allows). (user, 2026-12-19) "we could have issues where the scripted players
 // are either like perfect aimbots or really, really, really bad": the hands see only what the screen shows.
 import { describe, expect, it } from 'vitest'
-import { step } from '../../../overlock/engine'
-import { makeReport } from '../../../overlock/report'
-import type { OverlockReport } from '../../../overlock/report'
-import { OVERLOCK_PERF } from '../../bot'
+import { step } from '../../../deadwatch/engine'
+import { makeReport } from '../../../deadwatch/report'
+import type { DeadwatchReport } from '../../../deadwatch/report'
+import { DEADWATCH_PERF } from '../../bot'
 import { EYES, HAND_KINDS } from './hand'
 import type { HandKind } from './hand'
-import { overlockHands } from './play'
+import { deadwatchHands } from './play'
 
 /** A 360-s stream day of the engine with this hand, reported each second as the sim's bot does it. */
 function day(kind: HandKind, seed: number, sec = 360) {
-  const h = overlockHands(kind, seed)
+  const h = deadwatchHands(kind, seed)
   const m = h.match
-  let prev: OverlockReport | null = null
+  let prev: DeadwatchReport | null = null
   let next = 1
   let perf = 0
   let reports = 0
@@ -58,11 +58,11 @@ describe("a person's hands across the range", () => {
     expect(kpm('sharp')).toBeLessThan(25 * 1.15)
     expect(kpm('pro')).toBeGreaterThan(kpm('sharp'))
     expect(kpm('pro')).toBeLessThan(33)
-    // The season bots weigh Overlock by OVERLOCK_PERF: each hand's own mean perf as the reports say it.
+    // The season bots weigh Deadwatch by DEADWATCH_PERF: each hand's own mean perf as the reports say it.
     for (const h of HAND_KINDS) {
       const perf = mean(runs[h].map((r) => r.perf))
-      expect(perf, h).toBeGreaterThan(OVERLOCK_PERF[h] * 0.85)
-      expect(perf, h).toBeLessThan(OVERLOCK_PERF[h] * 1.15)
+      expect(perf, h).toBeGreaterThan(DEADWATCH_PERF[h] * 0.85)
+      expect(perf, h).toBeLessThan(DEADWATCH_PERF[h] * 1.15)
     }
   }, 120_000)
 

@@ -2,7 +2,7 @@
 // left, and Accept and Not now with their keys, which work from any window. Private, like the toasts: the stream does
 // not see it. After its first seconds it folds into a slim strip on the frame's bottom edge, where the guest meter's
 // tag was (verify-keysplay-w3e-r3: for up to 60 s the card lay over the top-left readout of the game being played,
-// the build's distance and timer, Overlock's score). The inbox's own card stands in for both while the inbox shows
+// the build's distance and timer, Deadwatch's score). The inbox's own card stands in for both while the inbox shows
 // that email.
 import { GUESTS, INBOX_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import { rectPx, windowOf } from '../../../sim/systems/desk'

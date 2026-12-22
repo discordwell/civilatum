@@ -24,7 +24,7 @@ const PATHS = {
       <circle cx="8" cy="8" r="1.6" fill="currentColor" />
     </>
   ),
-  overlock: (
+  deadwatch: (
     <>
       <circle {...S} cx="8" cy="8" r="5" />
       <path {...S} d="M8 1v3.5M8 11.5V15M1 8h3.5M11.5 8H15" />

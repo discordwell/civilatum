@@ -1,4 +1,4 @@
-// Overlock's part page, ?game=streamer&only=overlock: one window of Overlock for a person to play and a script to
+// Deadwatch's part page, ?game=streamer&only=deadwatch: one window of Deadwatch for a person to play and a script to
 // drive, with its live report beside it.
 //
 // URL parameters:
@@ -12,24 +12,24 @@
 //   lock=1            offer pointer lock on click (optional; the crosshair follows the cursor without it)
 //   panel=0           hide the report panel
 //
-// For scripts, window.__overlock has state(), reports(), frames() (main-thread ms per frame) and targets(): for each
+// For scripts, window.__deadwatch has state(), reports(), frames() (main-thread ms per frame) and targets(): for each
 // enemy a click would hit now, the page point (client pixels) to move the real mouse to, on its head if it can be.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { OverlockView } from './OverlockView'
+import { DeadwatchView } from './DeadwatchView'
 import { BOT_KINDS, createBot } from './bot'
 import type { BotKind } from './bot'
 import { cameraOf, enemyShape, exposed, traceShot } from './engine'
-import type { OverlockState } from './engine'
+import type { DeadwatchState } from './engine'
 import { toScreen, viewportFor } from './render'
 import { killsAMinute, roundHitRate } from './report'
-import type { OverlockReport } from './report'
+import type { DeadwatchReport } from './report'
 
 declare global {
   interface Window {
-    __overlock?: {
-      state: () => OverlockState | null
-      reports: () => OverlockReport[]
+    __deadwatch?: {
+      state: () => DeadwatchState | null
+      reports: () => DeadwatchReport[]
       frames: () => number[]
       targets: () => { id: number; kind: string; part: 'head' | 'body'; x: number; y: number }[]
     }
@@ -91,7 +91,7 @@ const STATUS_PILL: CSSProperties = {
   marginBottom: 8,
 }
 
-export default function OverlockPart() {
+export default function DeadwatchPart() {
   const params = useMemo(() => new URLSearchParams(location.search), [])
   const seed = num(params, 'seed', 7)
   const w = Math.max(200, num(params, 'w', 960))
@@ -103,17 +103,17 @@ export default function OverlockPart() {
   const bot = useMemo(() => (script ? createBot(script, seed) : null), [script, seed])
   const showPanel = params.get('panel') !== '0'
 
-  const [report, setReport] = useState<OverlockReport | null>(null)
-  const reports = useRef<OverlockReport[]>([])
+  const [report, setReport] = useState<DeadwatchReport | null>(null)
+  const reports = useRef<DeadwatchReport[]>([])
   const frames = useRef<number[]>([])
-  const match = useRef<OverlockState | null>(null)
+  const match = useRef<DeadwatchState | null>(null)
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    document.title = 'Overlock'
+    document.title = 'Deadwatch'
     document.body.style.margin = '0'
     document.body.style.background = '#0b0816'
-    window.__overlock = {
+    window.__deadwatch = {
       state: () => match.current,
       reports: () => reports.current.slice(),
       frames: () => frames.current.slice(),
@@ -151,14 +151,14 @@ export default function OverlockPart() {
       <div style={{ display: 'flex', flexDirection: side ? 'row' : 'column', gap: 16, alignItems: 'flex-start' }}>
         <div style={WINDOW}>
           <div style={TITLE_BAR}>
-            <span style={{ fontWeight: 800 }}>Overlock</span>
+            <span style={{ fontWeight: 800 }}>Deadwatch</span>
             <span style={{ color: '#6d8187' }}>
               seed {seed} · {w}×{h}
               {script ? ` · script: ${script}` : ''}
             </span>
           </div>
           <div ref={box} style={{ width: w, height: h }}>
-            <OverlockView
+            <DeadwatchView
               seed={seed}
               matchSec={matchSec}
               bot={bot}
@@ -185,8 +185,8 @@ export default function OverlockPart() {
 }
 
 interface PanelProps {
-  report: OverlockReport | null
-  match: OverlockState | null
+  report: DeadwatchReport | null
+  match: DeadwatchState | null
   width: number
 }
 

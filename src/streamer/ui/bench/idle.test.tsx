@@ -1,5 +1,5 @@
 // A broke player's Gacha layout (play-w3f): it went live idle, and only the board's small print said why. The bench's
-// "Go live with" says so before going live, with the sums, and that Overlock is free.
+// "Go live with" says so before going live, with the sums, and that Deadwatch is free.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { dispatch } from '../../sim/core'
@@ -25,13 +25,13 @@ function bench(balance: number, gacha = true): GameState {
 }
 
 describe('a Gacha layout the money cannot run', () => {
-  it('says the bet and the balance, and that Overlock is free, when no ball can drop', () => {
+  it('says the bet and the balance, and that Deadwatch is free, when no ball can drop', () => {
     const s = bench(12)
     const lines = idleGachaLines(s)!
     expect(lines[0]).toBe(`Gacha Gamblor needs $${s.gacha.bet} a ball and you have $12: on stream it would sit idle.`)
     // On a Mac the cap reads ⌥3, not "Alt+3" (the line spelled the key out before it read this machine's cap).
-    expect(lines[1]).toBe(`Overlock is free: ${keyCap('overlock')} puts it on stream.`)
-    expect(renderToStaticMarkup(<Rail s={s} sections={SECTIONS} />)).toContain('Overlock is free')
+    expect(lines[1]).toBe(`Deadwatch is free: ${keyCap('deadwatch')} puts it on stream.`)
+    expect(renderToStaticMarkup(<Rail s={s} sections={SECTIONS} />)).toContain('Deadwatch is free')
   })
 
   it('says Auto-Spin stops, when it is owned and on and the money is under its floor', () => {

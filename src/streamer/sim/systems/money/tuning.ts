@@ -29,7 +29,7 @@ export const MONEY = {
   /** Donation sizes and their shares: a mean of about $108 (it was $50 with sizes $5 to $1,000). */
   donoSizes: [10, 25, 50, 100, 250, 500, 1000, 2500],
   donoWeights: [0.292, 0.25, 0.18, 0.12, 0.08, 0.05, 0.025, 0.003],
-  /** Broke: under the smallest Gacha bet. A state, never an ending: Overlock is free. */
+  /** Broke: under the smallest Gacha bet. A state, never an ending: Deadwatch is free. */
   brokeUnder: 20,
   /** The HUD's income and burn rates are averaged over about this long. */
   rateTauSec: 5,

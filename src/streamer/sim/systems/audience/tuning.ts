@@ -85,34 +85,34 @@ export const AUDIENCE = {
   gachaFloor: 0.7,
   gachaRecoverPerSec: 1 / 300,
   /**
-   * overlock = (0.45 + 1.0 perf) (0.35 + 0.65 novelty): a game being played reads to chat before the kills do, and
+   * deadwatch = (0.45 + 1.0 perf) (0.35 + 0.65 novelty): a game being played reads to chat before the kills do, and
    * a perfect aim is worth what it was (1.45). Regression (build-comeback-w3j, the play-test's hands in the sim): at
-   * (0.25 + 1.2 perf) a worn Overlock by a person's ordinary aim (perf 0.27) was worth 0.33, just chatting's 0.3, and
+   * (0.25 + 1.2 perf) a worn Deadwatch by a person's ordinary aim (perf 0.27) was worth 0.33, just chatting's 0.3, and
    * from a broke bench a refused terminal or chat kept as many fans as playing it. Bending perf instead (perf to the
    * power 0.6) lifted the scripted skilled hand's stream too and moved the expert's seed 10 to Early.
    */
-  overlockBase: 0.45,
-  overlockSkill: 1.0,
-  overlockAutopilot: -0.3,
-  overlockIdle: -0.5, // worse than an empty frame: leaving Overlock up while you type elsewhere, past OVERLOCK.awaySec
-  overlockAway: 0, // the keys off the match a moment and on no trip (index.ts onTrip): worth nothing yet
+  deadwatchBase: 0.45,
+  deadwatchSkill: 1.0,
+  deadwatchAutopilot: -0.3,
+  deadwatchIdle: -0.5, // worse than an empty frame: leaving Deadwatch up while you type elsewhere, past DEADWATCH.awaySec
+  deadwatchAway: 0, // the keys off the match a moment and on no trip (index.ts onTrip): worth nothing yet
   /**
    * A game paused while the hands are on a short trip (index.ts pausedGame) is worth this share of what it was worth
-   * played, for no longer than OVERLOCK.awaySec; back on it, what its own measure reads, which left the trip out. Chosen in
+   * played, for no longer than DEADWATCH.awaySec; back on it, what its own measure reads, which left the trip out. Chosen in
    * build-busy-w3l with notes/build-busy-w3l/trip.ts.
    */
   pausedShare: 0.8,
   /** What a game was worth played follows its worth with this lag, for its pause (index.ts notePlay). */
   playedTau: 10,
   /**
-   * A prompt key this recent, or the hands off Overlock this recently, means the keys in a terminal are on a trip, not
+   * A prompt key this recent, or the hands off Deadwatch this recently, means the keys in a terminal are on a trip, not
    * sitting there (index.ts onTrip). 6 s holds a person's pauses inside a prompt (verify-busy-w3l-r1: 1.5 s reading it
    * first, 4 s reading back what he typed, a key every 3.5 s), where 3 s let each pause read as the game left.
    */
   tripKeySec: 6,
-  overlockWearSec: 180,
-  overlockFloor: 0.35,
-  overlockRecoverPerSec: 1 / 120,
+  deadwatchWearSec: 180,
+  deadwatchFloor: 0.35,
+  deadwatchRecoverPerSec: 1 / 120,
   adRead: 0.6, // content during an ad read
   adReadGrin: 0.9, // while you grin through it
 
@@ -165,13 +165,13 @@ export const AUDIENCE = {
   /**
    * The comeback (audience comeback()): under startFans, this share of the fans a second, times what is left to win
    * back (1 - fans / startFans), times how much chat likes the stream over comebackFrom, where chat has all but left.
-   * From the floor (fanFloor, broke), Overlock played with the play-test's keys (T, = and - on a moment, a grin and
+   * From the floor (fanFloor, broke), Deadwatch played with the play-test's keys (T, = and - on a moment, a grin and
    * swings; no asks) reaches the critical audience (money criticalFans()) in 5 stream days with an ordinary person's
-   * aim, 4 or 5 with a good one's and 6 to 8 with a careless one's, gaining every day (systems/overlock/hand.ts,
+   * aim, 4 or 5 with a good one's and 6 to 8 with a careless one's, gaining every day (systems/deadwatch/hand.ts,
    * calibrated on the play-test's days; seeds 1-8); the scripted casual, novice and skilled hands in 3; idle,
    * autopiloted, silent or absent, never (recover.test.ts). Just chatting (interest about 20) and the gun alone win
    * none back; the gun and T with no face win a little in each day's opening minute (2,000 to 2,100-2,500 in 8 days). (user, 2026-12-19) "you do have to play deadwatch to
-   * build up a critical audience again. but you can do that". Chosen in build-comeback-w3j with overlockBase; it was
+   * build up a critical audience again. but you can do that". Chosen in build-comeback-w3j with deadwatchBase; it was
    * 0.006 over 25, where the person's ordinary aim climbed about 14 days and a careless one never (play3-climb).
    */
   comebackRate: 0.008,

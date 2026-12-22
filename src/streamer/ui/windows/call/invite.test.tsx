@@ -84,7 +84,7 @@ describe("the guest's email while a game has the keys", () => {
   it('keeps clear of the facecam and of the stream alerts over the window being played', () => {
     for (const fixture of ['playtest', 'midRun'] as const) {
       const s = fixtureState(fixture, 7)
-      dispatch(s, { type: 'desk/show', pane: fixture === 'playtest' ? 'roblox' : 'overlock' })
+      dispatch(s, { type: 'desk/show', pane: fixture === 'playtest' ? 'roblox' : 'deadwatch' })
       const at = inviteSpot(s)
       const card = { x: at.x, y: at.y, width: at.width, height: 108 }
       expect(meets(card, alertsBox(s.desk)), fixture).toBe(false)
@@ -94,7 +94,7 @@ describe("the guest's email while a game has the keys", () => {
   })
 
   // verify-keysplay-w3e-r3: for up to 60 s the card lay over the top-left readout of the game being played (the
-  // build's distance and timer, Overlock's score).
+  // build's distance and timer, Deadwatch's score).
   it("folds after its first seconds into a strip on the frame's bottom edge, still answered by Alt+Y", () => {
     const s = invitedWhilePlaying()
     expect(draw(s)).toContain('data-invite="invite-')

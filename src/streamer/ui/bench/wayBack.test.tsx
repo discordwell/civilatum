@@ -1,8 +1,8 @@
 // A dead stream's night and the bench after it (user, 2026-12-19: "If you really run dead streams and burn yourself into
 // poverty you just lose audience each time and you do have to play deadwatch to build up a critical audience again.
 // but you can do that"): the night says chat left and when, the fans that left, that nothing else was lost, and the way
-// back with Overlock's key; a broke or far-down bench says the same in one line; live, the line under the needle names
-// Overlock when the money is gone or interest is near 0. Nothing counts dead streams toward anything.
+// back with Deadwatch's key; a broke or far-down bench says the same in one line; live, the line under the needle names
+// Deadwatch when the money is gone or interest is near 0. Nothing counts dead streams toward anything.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { PROFILES, makeBot, playDay } from '../../sim/bot'
@@ -50,7 +50,7 @@ const climbBench = (fans: number): string => `Fans: ${fmtInt(fans)} of the ${fmt
 const climbBenchIf = (fans: number): string => (fans < criticalFans() ? climbBench(fans) : '')
 
 describe('a dead stream\'s night', () => {
-  it('says chat left and when, the fans that left today, that nothing else was lost, and Overlock with its key', () => {
+  it('says chat left and when, the fans that left today, that nothing else was lost, and Deadwatch with its key', () => {
     const s = deadDay()
     const a = s.audience.today
     const left = Math.round(a.openFans - a.closeFans)
@@ -59,13 +59,13 @@ describe('a dead stream\'s night', () => {
     const w = nightBack(s)!
     expect(wayBackLine(w)).toBe(
       `${fmtInt(left)} fans left today. Your money and the build stay. ` +
-        `${climbIf(a.closeFans)}The way back: Overlock is free. ${KEY} puts it on stream.`,
+        `${climbIf(a.closeFans)}The way back: Deadwatch is free. ${KEY} puts it on stream.`,
     )
     loadState(s)
     const night = text(renderToStaticMarkup(<SummaryScreen />))
     expect(night).toContain(`Chat left at ${clockLabel(s.clock.sec)}.`)
     expect(night).toContain(`${fmtInt(left)} fans left today.`)
-    expect(night).toContain(`The way back: Overlock is free. ${KEY} puts it on stream.`)
+    expect(night).toContain(`The way back: Deadwatch is free. ${KEY} puts it on stream.`)
     // No count of dead streams, and no ending at the end of them.
     expect(night).not.toMatch(/in a row|of 3\b|strike|streak|channel|season/i)
   })
@@ -85,7 +85,7 @@ describe('a dead stream\'s night', () => {
     dispatch(s, { type: 'clock/nextDay' })
     expect(wayBackLine(benchBack(s)!)).toBe(
       `${fmtInt(left)} fans left with chat yesterday, and nothing else. ${climbBenchIf(s.audience.fans)}` +
-        `The way back: Overlock is free. ${KEY} puts it on stream.`,
+        `The way back: Deadwatch is free. ${KEY} puts it on stream.`,
     )
     const bench = renderToStaticMarkup(<PacePanel s={s} />)
     expect(bench.match(/data-way-back/g)).toHaveLength(1)
@@ -110,7 +110,7 @@ describe('the way back on a bench that needs it', () => {
     s.money.balance = 0
     expect(wayBackLine(benchBack(s)!)).toBe(
       `The money is gone: tokens and balls wait for chat to pay. ${climbBenchIf(s.audience.fans)}` +
-        `The way back: Overlock is free. ${KEY} puts it on stream.`,
+        `The way back: Deadwatch is free. ${KEY} puts it on stream.`,
     )
     expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain('The money is gone')
   })
@@ -125,7 +125,7 @@ describe('the way back on a bench that needs it', () => {
     s.money.balance = 0
     expect(wayBackLine(benchBack(s)!)).toBe(
       `${fmtInt(left)} fans left with chat yesterday, and nothing else. The money is gone: tokens and balls wait for ` +
-        `chat to pay. ${climbBenchIf(s.audience.fans)}The way back: Overlock is free. ${KEY} puts it on stream.`,
+        `chat to pay. ${climbBenchIf(s.audience.fans)}The way back: Deadwatch is free. ${KEY} puts it on stream.`,
     )
     const bench = renderToStaticMarkup(<PacePanel s={s} />)
     expect(bench.match(/data-way-back/g)).toHaveLength(1)
@@ -134,7 +134,7 @@ describe('the way back on a bench that needs it', () => {
   it('a channel under the critical audience is told how far the climb has come, and the way back', () => {
     const s = bench()
     s.audience.fans = 12_345
-    expect(wayBackLine(benchBack(s)!)).toBe(`${climbBench(12_345)}The way back: Overlock is free. ${KEY} puts it on stream.`)
+    expect(wayBackLine(benchBack(s)!)).toBe(`${climbBench(12_345)}The way back: Deadwatch is free. ${KEY} puts it on stream.`)
   })
 
   // play3: the bench named the way back only under half the first fans (20,000) and went silent from there to the
@@ -144,7 +144,7 @@ describe('the way back on a bench that needs it', () => {
     const critical = criticalFans()
     for (const fans of [20_001, 25_000, Math.floor(critical) - 1]) {
       s.audience.fans = fans
-      expect(wayBackLine(benchBack(s)!)).toBe(`${climbBench(fans)}The way back: Overlock is free. ${KEY} puts it on stream.`)
+      expect(wayBackLine(benchBack(s)!)).toBe(`${climbBench(fans)}The way back: Deadwatch is free. ${KEY} puts it on stream.`)
       expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain(climbBench(fans).trim())
     }
     s.audience.fans = Math.ceil(critical) + 1
@@ -163,7 +163,7 @@ describe('the way back on a bench that needs it', () => {
 })
 
 describe('the night of a climbing day', () => {
-  // A channel floored by dead streams (as ?fixture=floored), then a day of Overlock played: the night says how many
+  // A channel floored by dead streams (as ?fixture=floored), then a day of Deadwatch played: the night says how many
   // came back, how far the climb has come and the way back.
   it('says how many came back today, how far the climb has come, and the way back', () => {
     const s = newGame(5)
@@ -171,7 +171,7 @@ describe('the night of a climbing day', () => {
     Object.assign(s.audience.today, { openFans: 9_000, closeFans: 12_000 })
     s.audience.fans = 12_000
     expect(wayBackLine(nightBack(s)!)).toBe(
-      `3,000 fans came back today. ${climb(12_000)}The way back: Overlock is free. ${KEY} puts it on stream.`,
+      `3,000 fans came back today. ${climb(12_000)}The way back: Deadwatch is free. ${KEY} puts it on stream.`,
     )
     loadState(s)
     const night = text(renderToStaticMarkup(<SummaryScreen />))
@@ -193,23 +193,23 @@ describe('live, the line under the needle', () => {
     return s
   }
 
-  it('names Overlock, free, with its key, when the money is gone', () => {
+  it('names Deadwatch, free, with its key, when the money is gone', () => {
     const s = live()
     s.audience.interest = 60
     expect(whySaid(s, quiet).fix).not.toBe(WHY_TEXT.fix.free)
     s.money.balance = 0
-    expect(whySaid(s, quiet)).toEqual({ words: 'The money is gone', keys: [KEY], fix: 'Overlock is free' })
+    expect(whySaid(s, quiet)).toEqual({ words: 'The money is gone', keys: [KEY], fix: 'Deadwatch is free' })
   })
 
-  it('names Overlock when interest is near 0 on a day a stream can die', () => {
+  it('names Deadwatch when interest is near 0 on a day a stream can die', () => {
     const s = live()
     s.audience.interest = NEAR_ZERO - 1
     s.clock.day = 2
-    expect(whySaid(s, quiet)).toEqual({ words: 'Chat is nearly gone', keys: [KEY], fix: 'Overlock is free' })
+    expect(whySaid(s, quiet)).toEqual({ words: 'Chat is nearly gone', keys: [KEY], fix: 'Deadwatch is free' })
   })
 
   // verify-screens-w3i-r1: on day 1 the floor holds interest up and the stream cannot die, yet from 99 s the line read
-  // "Chat is nearly gone [Alt 3] Overlock is free" in place of the typist's own fix, with money in hand.
+  // "Chat is nearly gone [Alt 3] Deadwatch is free" in place of the typist's own fix, with money in hand.
   it('keeps the reason\'s own fix near 0 on day 1, where the floor holds and money is in hand', () => {
     const s = live()
     s.audience.interest = NEAR_ZERO - 1
@@ -219,14 +219,14 @@ describe('live, the line under the needle', () => {
     expect(whySaid(s, quiet).fix).toBe(WHY_TEXT.fix.free) // the money gone is real on any day
   })
 
-  // verify-screens-w3i-r1: broke at interest 7 with the hands on Overlock, the line said "Code would hold chat better
+  // verify-screens-w3i-r1: broke at interest 7 with the hands on Deadwatch, the line said "Code would hold chat better
   // [Alt 4][Alt ↵] on stream" while the code was on hold for money.
-  it('sends hands already on Overlock to nothing that costs money while the money is gone', () => {
+  it('sends hands already on Deadwatch to nothing that costs money while the money is gone', () => {
     const s = live()
-    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
+    act(s, { type: 'desk/show', pane: 'deadwatch' }, { type: 'desk/focus', pane: 'deadwatch' })
     s.clock.day = 2
     s.audience.interest = 7
-    const code: Why = { kind: 'better', source: 'terminal', main: 'overlock', hands: 'game', broke: false, floor: null }
+    const code: Why = { kind: 'better', source: 'terminal', main: 'deadwatch', hands: 'game', broke: false, floor: null }
     expect(whySaid(s, code).words).toBe('Code would hold chat better') // with money, the code is a true fix
     s.money.balance = 0
     const said = whySaid(s, code)
@@ -237,19 +237,19 @@ describe('live, the line under the needle', () => {
     expect(whySaid(s, gacha).words).toBe(WHY_TEXT.noMoney)
   })
 
-  // verify-screens-w3i-r2: on Overlock with $48-196 (over the broke line) and interest near 3, the line said "Code would
+  // verify-screens-w3i-r2: on Deadwatch with $48-196 (over the broke line) and interest near 3, the line said "Code would
   // hold chat better [Alt 4][Alt ↵] on stream" for 6 s while the terminal said "On hold: out of money".
-  it('sends hands on Overlock to no code that waits for money, over the broke line too', () => {
+  it('sends hands on Deadwatch to no code that waits for money, over the broke line too', () => {
     const s = live()
     const t = s.agents.terminals[0]!
     act(s, { type: 'agents/mash', term: t.id, keys: 40 }, { type: 'agents/send', term: t.id })
     expect(t.job).not.toBeNull()
-    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
+    act(s, { type: 'desk/show', pane: 'deadwatch' }, { type: 'desk/focus', pane: 'deadwatch' })
     s.clock.day = 2
     s.audience.interest = 3
     s.money.balance = 150
     expect(isBroke(s)).toBe(false)
-    const code: Why = { kind: 'better', source: 'terminal', main: 'overlock', hands: 'game', broke: false, floor: null }
+    const code: Why = { kind: 'better', source: 'terminal', main: 'deadwatch', hands: 'game', broke: false, floor: null }
     expect(whySaid(s, code).words).toBe('Code would hold chat better') // the job runs: the code is a true fix
     t.job!.wait = 'money'
     const said = whySaid(s, code)
@@ -258,16 +258,16 @@ describe('live, the line under the needle', () => {
     expect([WHY_TEXT.fix.callout, WHY_TEXT.fix.shoot]).toContain(said.fix)
   })
 
-  // verify-screens-w3i-r3: on Overlock with interest at 20 and over, the line said "Code would hold chat better" while
+  // verify-screens-w3i-r3: on Deadwatch with interest at 20 and over, the line said "Code would hold chat better" while
   // the code was on hold for money: the check waited for interest near 0.
-  it('sends hands on Overlock to no code that waits for money, at any interest', () => {
+  it('sends hands on Deadwatch to no code that waits for money, at any interest', () => {
     const s = live()
     const t = s.agents.terminals[0]!
     act(s, { type: 'agents/mash', term: t.id, keys: 40 }, { type: 'agents/send', term: t.id })
-    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
+    act(s, { type: 'desk/show', pane: 'deadwatch' }, { type: 'desk/focus', pane: 'deadwatch' })
     s.clock.day = 2
     s.money.balance = 150
-    const code: Why = { kind: 'better', source: 'terminal', main: 'overlock', hands: 'game', broke: false, floor: null }
+    const code: Why = { kind: 'better', source: 'terminal', main: 'deadwatch', hands: 'game', broke: false, floor: null }
     for (const interest of [NEAR_ZERO, 45, 90]) {
       s.audience.interest = interest
       t.job!.wait = null
@@ -284,8 +284,8 @@ describe('live, the line under the needle', () => {
     s.money.balance = 0
     const idle: Why = { kind: 'idle', source: 'gacha', main: 'gacha', hands: 'game', broke: true, floor: null }
     expect(whySaid(s, idle)).toEqual({ words: WHY_TEXT.broke, keys: [KEY], fix: WHY_TEXT.fix.free })
-    act(s, { type: 'desk/show', pane: 'overlock' }, { type: 'desk/focus', pane: 'overlock' })
-    expect(whySaid(s, { ...quiet, source: 'overlock', main: 'overlock' }).words).toBe(WHY_TEXT.quiet)
+    act(s, { type: 'desk/show', pane: 'deadwatch' }, { type: 'desk/focus', pane: 'deadwatch' })
+    expect(whySaid(s, { ...quiet, source: 'deadwatch', main: 'deadwatch' }).words).toBe(WHY_TEXT.quiet)
   })
 })
 
@@ -299,7 +299,7 @@ describe('the night of a broke day that lost fans', () => {
     expect(turnLine(s)).not.toBe(TURN_LINES.quiet)
   })
 
-  // verify-screens-w3i-r1: the line looked only at the closing balance, under $20; a day on Overlock with jobs on hold
+  // verify-screens-w3i-r1: the line looked only at the closing balance, under $20; a day on Deadwatch with jobs on hold
   // for money takes each dollar as it comes and closes a little over it.
   it('is not called a normal day when the till closes over the broke line with under a minute of income left', () => {
     const s = newGame(5)

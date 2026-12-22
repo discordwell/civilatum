@@ -7,9 +7,9 @@ import { ROSTER } from '../../content/mail'
 import { GUESTS_TUNING, openLine, startVisit } from '../../sim/systems/guests'
 import { keyedReply } from '../say'
 import { createGame, dispatch, step } from '../../sim/core'
-import type { BotKind } from '../../overlock/bot'
-import { overlockStatus } from '../../sim/systems/overlock'
-import { overlockHands, playOverlock } from '../../sim/systems/overlock/play'
+import type { BotKind } from '../../deadwatch/bot'
+import { deadwatchStatus } from '../../sim/systems/deadwatch'
+import { deadwatchHands, playDeadwatch } from '../../sim/systems/deadwatch/play'
 import { SENSES } from '../../sim/systems/senses'
 import type { GameState } from '../../sim/types'
 import { TICK_SEC } from '../../sim/types'
@@ -18,18 +18,18 @@ import FacecamBody from '../windows/facecam/body'
 import { SayRow } from './SayRow'
 
 /**
- * Overlock has the keys; `playing`, its scripted skilled player has played it for 2 s and plays on as time runs. `kind`
- * picks another of Overlock's scripted players.
+ * Deadwatch has the keys; `playing`, its scripted skilled player has played it for 2 s and plays on as time runs.
+ * `kind` picks another of Deadwatch's scripted players.
  */
-function inOverlock(playing = true, kind: BotKind = 'skilled'): { s: GameState; run: (sec: number) => void } {
+function inDeadwatch(playing = true, kind: BotKind = 'skilled'): { s: GameState; run: (sec: number) => void } {
   const s = createGame(4)
   dispatch(s, { type: 'stream/senses', mic: 'off', camera: false })
   dispatch(s, { type: 'clock/goLive' })
-  dispatch(s, { type: 'desk/show', pane: 'overlock' })
-  const hands = overlockHands(kind, 1)
+  dispatch(s, { type: 'desk/show', pane: 'deadwatch' })
+  const hands = deadwatchHands(kind, 1)
   const run = (sec: number): void => {
     for (let i = 0; i < Math.round(sec / TICK_SEC); i++) {
-      if (playing) for (const a of playOverlock(hands, TICK_SEC)) dispatch(s, a)
+      if (playing) for (const a of playDeadwatch(hands, TICK_SEC)) dispatch(s, a)
       step(s, TICK_SEC)
     }
   }
@@ -43,7 +43,7 @@ const face = (): string => renderToStaticMarkup(<FacecamBody pane="facecam" cell
 
 describe('a call-out on screen', () => {
   it('the Say row says T talks while a game has the keys, and chat\'s key elsewhere', () => {
-    const { s } = inOverlock()
+    const { s } = inDeadwatch()
     expect(say()).toContain('data-callout-hint')
     expect(say()).toContain('to talk while you play')
     dispatch(s, { type: 'desk/focus', pane: 'chat' })
@@ -51,9 +51,9 @@ describe('a call-out on screen', () => {
   })
 
   it('the Say row and the face say the line while it is on the air, and stop when it runs out', () => {
-    const { run } = inOverlock()
+    const { run } = inDeadwatch()
     act({ type: 'stream/callout' })
-    const said = (x: string): boolean => CALLOUT_LINES.overlock.some((l) => x.includes(l))
+    const said = (x: string): boolean => CALLOUT_LINES.deadwatch.some((l) => x.includes(l))
     expect(said(say())).toBe(true)
     expect(face()).toContain('data-callout')
     expect(said(face())).toBe(true)
@@ -63,7 +63,7 @@ describe('a call-out on screen', () => {
   })
 
   it('the face says which key talks once a keys player in a game has gone quiet', () => {
-    const { run } = inOverlock()
+    const { run } = inDeadwatch()
     run(6)
     expect(face()).toMatch(/<kbd class="sm-key">T<\/kbd> talk/)
   })
@@ -71,24 +71,24 @@ describe('a call-out on screen', () => {
   // (verify-keysplay-w3e-r1) A call-out is about what the hands do: with the game idle, T says nothing, and the row
   // says so instead of offering it.
   it('with nothing happening in the game the Say row says T waits for play, and a press shows no line', () => {
-    inOverlock(false).run(SENSES.calloutSec + 1) // the last test's line is off the air
+    inDeadwatch(false).run(SENSES.calloutSec + 1) // the last test's line is off the air
     expect(say()).toContain('talks once you play')
     act({ type: 'stream/callout' })
-    expect(CALLOUT_LINES.overlock.some((l) => say().includes(l) || face().includes(l))).toBe(false)
+    expect(CALLOUT_LINES.deadwatch.some((l) => say().includes(l) || face().includes(l))).toBe(false)
   })
 
   // (verify-keysplay-w3e-r3) Autopilot is not play: with the aim frozen or the gun sprayed at nothing, T put a line on
   // the air and earned talk all the same.
-  it('on Overlock autopilot T puts no line on the air and the Say row says T waits for play', () => {
+  it('on Deadwatch autopilot T puts no line on the air and the Say row says T waits for play', () => {
     for (const kind of ['frozen', 'spray'] as const) {
-      const x = inOverlock(true, kind)
+      const x = inDeadwatch(true, kind)
       x.run(SENSES.calloutSec + 4)
-      expect(overlockStatus(x.s).kind, kind).toBe('autopilot')
+      expect(deadwatchStatus(x.s).kind, kind).toBe('autopilot')
       const air = x.s.senses.say.airUntil
       act({ type: 'stream/callout' })
       expect(x.s.senses.say.airUntil, kind).toBe(air)
       expect(say(), kind).toContain('talks once you play')
-      expect(CALLOUT_LINES.overlock.some((l) => say().includes(l)), kind).toBe(false)
+      expect(CALLOUT_LINES.deadwatch.some((l) => say().includes(l)), kind).toBe(false)
     }
   })
 })
@@ -96,7 +96,7 @@ describe('a call-out on screen', () => {
 // (play-w3f defect 3) With a guest's line open in a game, T is the reply: the row says so, then says the reply.
 describe('T with a guest on call, on screen', () => {
   it('the Say row says T answers the guest, then shows the reply it sent while it is on the air', () => {
-    const { s, run } = inOverlock(false)
+    const { s, run } = inDeadwatch(false)
     run(10) // past any call-out an earlier test left on the air (the line on screen is the module's)
     startVisit(s, { guest: ROSTER[0].id, seconds: 180, credit: 0, interest: 0, workers: 0 })
     run(GUESTS_TUNING.firstLineSec + 0.2)

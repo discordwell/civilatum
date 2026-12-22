@@ -1,10 +1,10 @@
-// What Overlock tells the simulation, about once a second: the counts since the last report, and the evidence the
+// What Deadwatch tells the simulation, about once a second: the counts since the last report, and the evidence the
 // audience model needs (stream.md section 11) to tell good play from idling and from autopilot. Pure: the view calls
 // makeReport, and the simulation imports these types.
 import { AIMED_RADIUS, BUCKETS, BUCKET_SEC, FRAME_W, IDLE_SEC, INTRO_SEC, RELOAD_SEC, cameraOf, enemyShape, exposed, timeLeft } from './engine'
-import type { Bucket, MomentKind, OverlockMoment, OverlockState, Phase, Totals } from './engine'
+import type { Bucket, MomentKind, DeadwatchMoment, DeadwatchState, Phase, Totals } from './engine'
 
-export type { MomentKind, OverlockMoment, Totals }
+export type { MomentKind, DeadwatchMoment, Totals }
 
 /** The audience's window (stream.md 11). */
 export const WINDOW_SEC = 8
@@ -12,12 +12,12 @@ export { IDLE_SEC }
 /**
  * The kills a minute chat counts as full marks: perf (perfOf) rises with the window's kills to 1 at this rate, so at
  * 22.5 three kills in WINDOW_SEC are full marks. Nobody has measured where a real person's aim sits: the hands
- * (sim/systems/overlock/hand.ts) span about 5 to 29 kills a minute (the pro hand, the fastest the loop of looking and
- * acting allows with the facecam over the frame's corner), Overlock's scripted players read the state and kill 20 to
+ * (sim/systems/deadwatch/hand.ts) span about 5 to 29 kills a minute (the pro hand, the fastest the loop of looking and
+ * acting allows with the facecam over the frame's corner), Deadwatch's scripted players read the state and kill 20 to
  * 52. A person's round-over card states the round's kills a minute (killsAMinute): once the owner's own round gives
  * his number, this is the line that moves the game to him (build-aim-w3k: the climb with it at 15 and 30). A
- * person's play reads by it at once. The season bots weigh Overlock by each hand's mean perf, OVERLOCK_PERF in
- * sim/bot.ts, measured at this constant: when it moves, run scripts/balance/overlock-aim.ts and put the hands' line it
+ * person's play reads by it at once. The season bots weigh Deadwatch by each hand's mean perf, DEADWATCH_PERF in
+ * sim/bot.ts, measured at this constant: when it moves, run scripts/balance/deadwatch-aim.ts and put the hands' line it
  * prints there (hands.test.ts fails until then). The fixtures the expert bot plays move with it: at 15 with that line,
  * the 'agents' fixture (sim/fixtures.ts) reaches day 6 with no job running (agents/fixtures.test.ts fails; the rest of
  * the suite passes). Where it can go (fix-aim-w3k-r1, the climb from the floor, seeds
@@ -47,13 +47,13 @@ export type IdleWhy = 'no-input' | 'unfocused'
  */
 export type AutopilotWhy = 'frozen-aim' | 'spraying' | 'not-shooting'
 
-export type OverlockStatus =
+export type DeadwatchStatus =
   | { kind: 'active' }
   | { kind: 'idle'; why: IdleWhy }
   | { kind: 'autopilot'; why: AutopilotWhy }
 
 /** The last WINDOW_SEC seconds the keys were on the match, summed (windowOf). */
-export interface OverlockWindow {
+export interface DeadwatchWindow {
   /** Seconds the window covers: less than WINDOW_SEC in the first seconds of a session. */
   sec: number
   kills: number
@@ -71,7 +71,7 @@ export interface OverlockWindow {
   inputSec: number
 }
 
-export interface OverlockReport {
+export interface DeadwatchReport {
   /** Engine seconds at this report. */
   at: number
   /** Seconds since the previous report. */
@@ -83,13 +83,13 @@ export interface OverlockReport {
   hits: number
   damageTaken: number
   deaths: number
-  moments: OverlockMoment[]
+  moments: DeadwatchMoment[]
   /** Over the last WINDOW_SEC seconds the keys were on the match (windowOf). */
-  window: OverlockWindow
+  window: DeadwatchWindow
   /** Skill over the window, 0..1: kills against FULL_MARKS_KPM's, times (0.5 + 0.5 x accuracy) (perfOf). */
   perf: number
   /** How the play reads, judged on the window and idleSec (statusOf). */
-  status: OverlockStatus
+  status: DeadwatchStatus
   /** The half seconds the window keeps, settled by this report, oldest first: the evidence the next report goes on from. */
   kept: Bucket[]
   /** Engine seconds the keys left the match, while they are elsewhere (a glance or a trip); null while they are on it. */
@@ -151,7 +151,7 @@ export interface OverlockReport {
 }
 
 /** The sums of `buckets`, oldest first, the newest `sec` seconds of play they cover. */
-function sumOf(buckets: readonly Bucket[], sec: number): OverlockWindow {
+function sumOf(buckets: readonly Bucket[], sec: number): DeadwatchWindow {
   const w = { kills: 0, shots: 0, aimed: 0, hits: 0, travel: 0, up: 0, input: 0 }
   for (const b of buckets) {
     w.kills += b.kills
@@ -176,18 +176,18 @@ function sumOf(buckets: readonly Bucket[], sec: number): OverlockWindow {
 }
 
 /** The last WINDOW_SEC seconds of the match, every one counted: what the window is while the keys never leave it. */
-export function windowOf(s: OverlockState): OverlockWindow {
+export function windowOf(s: DeadwatchState): DeadwatchWindow {
   const from = s.t - WINDOW_SEC
   const kept = s.buckets.filter((b) => b.at + BUCKET_SEC > from + 1e-9)
   return sumOf(kept, Math.max(0, s.t - Math.max(kept[0]?.at ?? s.t, from)))
 }
 
-export function perfOf(w: OverlockWindow): number {
+export function perfOf(w: DeadwatchWindow): number {
   return Math.min(1, (w.kills * 60) / (FULL_MARKS_KPM * WINDOW_SEC)) * (0.5 + 0.5 * w.accuracy)
 }
 
 /** Seconds of the current round played: from the end of its intro to now, or to the round's end once it is over. */
-export function roundPlayedSec(s: OverlockState): number {
+export function roundPlayedSec(s: DeadwatchState): number {
   return Math.max(0, (s.phase === 'over' ? s.phaseAt : s.t) - s.roundAt - INTRO_SEC)
 }
 
@@ -195,13 +195,13 @@ export function roundPlayedSec(s: OverlockState): number {
  * The round's kills a minute: its kills x 60 / the seconds of it played, so a round cut short counts what was played;
  * 0 before a second of play. What the round-over card shows, a person's own number to set FULL_MARKS_KPM by.
  */
-export function killsAMinute(s: OverlockState): number {
+export function killsAMinute(s: DeadwatchState): number {
   const sec = roundPlayedSec(s)
   return sec > 0 ? (s.roundTotals.kills * 60) / sec : 0
 }
 
 /** The round's hits over its shots, 0 to 1; null before its first shot. */
-export function roundHitRate(s: OverlockState): number | null {
+export function roundHitRate(s: DeadwatchState): number | null {
   const t = s.roundTotals
   return t.shots > 0 ? t.hits / t.shots : null
 }
@@ -213,7 +213,7 @@ export function roundHitRate(s: OverlockState): number | null {
  * round played before a trip that outlasted its end is no evidence that the hands do not shoot now; a frozen aim or a
  * spray carries across a death as it is, and the crosshair moves while down.
  */
-export function statusOf(w: OverlockWindow, focused: boolean, idleSec: number, now: 'play' | 'held' = 'play', fresh = w): OverlockStatus {
+export function statusOf(w: DeadwatchWindow, focused: boolean, idleSec: number, now: 'play' | 'held' = 'play', fresh = w): DeadwatchStatus {
   if (!focused) return { kind: 'idle', why: 'unfocused' }
   if (idleSec >= IDLE_SEC - 1e-9) return { kind: 'idle', why: 'no-input' }
   if (w.enemyUpSec >= JUDGE_UP_SEC) {
@@ -232,7 +232,7 @@ export function statusOf(w: OverlockWindow, focused: boolean, idleSec: number, n
  * the countdown and after it, worth -0.30 and "shoot at them" under the needle while no shot could be fired: interest
  * 38 -> 9.
  */
-const held = (s: OverlockState): boolean => s.phase !== 'play' || s.t < s.player.invulnUntil
+const held = (s: DeadwatchState): boolean => s.phase !== 'play' || s.t < s.player.invulnUntil
 
 const settled = (b: Bucket, t: number): boolean => b.at + BUCKET_SEC <= t + 1e-6
 
@@ -247,7 +247,7 @@ export const PLAYING_SEC = 2
 export const GLANCE_SEC = 1
 /**
  * Past this long away the trip is over as far as the window goes: the match was left, and its seconds count (with the
- * Overlock system's awaySec, after which a match the keys left reads idle on stream).
+ * Deadwatch system's awaySec, after which a match the keys left reads idle on stream).
  */
 export const KEEP_SEC = 20
 /**
@@ -261,7 +261,7 @@ export const REACT_SEC = 2
 /**
  * Back and playing, the hands keep the reading they left while they shoot, reload, duck or move the crosshair onto
  * someone, and for this long of the gang out of cover (and LULL_SEC of the clock) since they came into play or last
- * found someone: the hands of sim/systems/overlock/hand.ts do one of the four within it on 95 returns in 100
+ * found someone: the hands of sim/systems/deadwatch/hand.ts do one of the four within it on 95 returns in 100
  * (notes/fix-back-w3p-r1.md). A wave of the mouse is no play: the waver of verify-back-w3p-r1 is lent no more than it.
  */
 export const UP_BACK_SEC = 1
@@ -273,7 +273,7 @@ export const LULL_SEC = 2.5
 export const AIM_MOVE = 0.05 * FRAME_W
 
 /** The gang's seconds out of cover since engine seconds `from` (a half second that straddles it, pro rata). */
-function upSince(s: OverlockState, from: number): number {
+function upSince(s: DeadwatchState, from: number): number {
   let up = 0
   for (const b of s.buckets) {
     const after = Math.min(BUCKET_SEC, b.at + BUCKET_SEC - from)
@@ -286,7 +286,7 @@ function upSince(s: OverlockState, from: number): number {
  * The crosshair is on someone out of cover: within AIMED_RADIUS of their height from their middle, the engine's own
  * test of a shot fired at someone (engine aimedAt). A hand back on the match finds a target before it fires.
  */
-export function aimingAt(s: OverlockState): boolean {
+export function aimingAt(s: DeadwatchState): boolean {
   const cam = cameraOf(s)
   const aim = s.player.aim
   return s.enemies.some((e) => {
@@ -301,14 +301,14 @@ export function aimingAt(s: OverlockState): boolean {
  * The hands shot, started a reload, hold the cover key or clicked the results card on to a new round since engine
  * seconds `from`: more than a wave of the mouse.
  */
-const acted = (s: OverlockState, before: Totals, from: number): boolean =>
+const acted = (s: DeadwatchState, before: Totals, from: number): boolean =>
   s.totals.shots > before.shots ||
   s.player.coverHeld ||
   s.roundAt >= from - 1e-9 ||
   (s.player.reloadUntil !== null && s.player.reloadUntil - RELOAD_SEC >= from - 1e-9)
 
 /** The crosshair has moved AIM_MOVE from `aimBack` onto someone out of cover. */
-const aimedOn = (s: OverlockState, aimBack: { x: number; y: number } | null): boolean =>
+const aimedOn = (s: DeadwatchState, aimBack: { x: number; y: number } | null): boolean =>
   aimBack !== null && Math.hypot(s.player.aim.x - aimBack.x, s.player.aim.y - aimBack.y) >= AIM_MOVE && aimingAt(s)
 
 /**
@@ -319,7 +319,7 @@ const aimedOn = (s: OverlockState, aimBack: { x: number; y: number } | null): bo
  * s of waving the mouse bought it for the play after, +2.3 with 8 s, +1.7 with 6; with 3 s, an ask answered in a second
  * lost the floor on 54 playing half seconds of 1,192, 27 with 6).
  */
-const backOf = (r: Pick<OverlockReport, 'returnAt' | 'tripBack' | 'stillAway' | 'shotAway'>, t: number): boolean =>
+const backOf = (r: Pick<DeadwatchReport, 'returnAt' | 'tripBack' | 'stillAway' | 'shotAway'>, t: number): boolean =>
   t - r.returnAt < WINDOW_SEC && r.stillAway < PLAYING_SEC + GLANCE_SEC - 1e-9 && (r.tripBack || r.shotAway < IDLE_SEC)
 
 /**
@@ -328,7 +328,7 @@ const backOf = (r: Pick<OverlockReport, 'returnAt' | 'tripBack' | 'stillAway' | 
  * the moment they move and the moment a glance becomes a trip: reportNow). A half second settled since a report on a
  * trip counts only if it took input, began in the glance, or lies past the trip's KEEP_SEC.
  */
-function keptOf(s: OverlockState, prev: OverlockReport | null): Bucket[] {
+function keptOf(s: DeadwatchState, prev: DeadwatchReport | null): Bucket[] {
   const from = prev?.at ?? -Infinity
   const away = prev?.trip ? prev.awayAt! : null
   const kept = [...(prev?.kept ?? [])]
@@ -342,14 +342,14 @@ function keptOf(s: OverlockState, prev: OverlockReport | null): Bucket[] {
 
 /**
  * When to report between the reports due once a second, so that what the simulation reads changes when the hands do,
- * not up to a second later (OverlockView and the sim's headless player ask after every step): the moment the keys leave
- * the match or come back to it; the moment a glance becomes a trip; a death on a report that read autopilot, and during
- * a return each change of the match's phase and of whether it holds the player (a death, a respawn and the end of its
- * grace, the results card, the count-in); and back, the hands' first input, the end of their REACT_SEC to find the
- * mouse, their first move (a shot, a reload, a duck, the crosshair onto someone) and the end of their UP_BACK_SEC to
- * make one.
+ * not up to a second later (DeadwatchView and the sim's headless player ask after every step): the moment the keys
+ * leave the match or come back to it; the moment a glance becomes a trip; a death on a report that read autopilot, and
+ * during a return each change of the match's phase and of whether it holds the player (a death, a respawn and the end
+ * of its grace, the results card, the count-in); and back, the hands' first input, the end of their REACT_SEC to find
+ * the mouse, their first move (a shot, a reload, a duck, the crosshair onto someone) and the end of their UP_BACK_SEC
+ * to make one.
  */
-export function reportNow(s: OverlockState, prev: OverlockReport | null, focused: boolean): boolean {
+export function reportNow(s: DeadwatchState, prev: DeadwatchReport | null, focused: boolean): boolean {
   if (prev === null) return false
   if (prev.focused !== focused) return true
   if (!focused) return !prev.trip && prev.awayAt !== null && s.t - prev.awayAt >= GLANCE_SEC - 1e-9
@@ -368,7 +368,7 @@ export function reportNow(s: OverlockState, prev: OverlockReport | null, focused
 
 /**
  * The report for now. `prev` is the last report this view sent (null for the first), so the counts are the change
- * since then; `focused` is whether the player's keys reach Overlock, which only the view knows.
+ * since then; `focused` is whether the player's keys reach Deadwatch, which only the view knows.
  * Back from time away, the match is measured only on the seconds the keys were on it (lent: the window the last
  * WINDOW_SEC of them, the stillness theirs), so the hands come back to the reading they left and it moves only with
  * what they do then: from the moment the keys land until they touch it or REACT_SEC of the match's play goes by, and
@@ -377,14 +377,14 @@ export function reportNow(s: OverlockState, prev: OverlockReport | null, focused
  * were: the trip was no play, and its seconds count against them (cf53a015). Autopilot is judged only on what the hands
  * did since they came into play (a return, a respawn, a round's start: statusOf).
  * Regression (verify-busy-w3l-r3): back from a 12 s prompt, the window was the trip's seconds (the gang out of cover,
- * no shot, the aim still), so the reports read autopilot for 3 to 4 s while the hand played: "Overlock looks like
+ * no shot, the aim still), so the reports read autopilot for 3 to 4 s while the hand played: "Deadwatch looks like
  * autopilot" under the needle, a call-out (T) saying nothing, chat saying "wake up", and the stream worth less than an
  * empty frame. Regression (build-back-w3p): its perf was the trip's too, no kills while the keys were away, so the
  * stream sank in the seconds after the return until the window refilled, which three rounds of a timed hold in the
  * audience failed to paper over. Regression (verify-back-w3p-r1): before the hands' first input the report judged the
  * trip (idle, -0.50, "he's AFK"); a hand that had been shooting got 3 s of the gang out for waving the mouse.
  */
-export function makeReport(s: OverlockState, prev: OverlockReport | null, focused: boolean): OverlockReport {
+export function makeReport(s: DeadwatchState, prev: DeadwatchReport | null, focused: boolean): DeadwatchReport {
   const before = prev?.totals ?? { kills: 0, headshots: 0, shots: 0, hits: 0, damageTaken: 0, deaths: 0 }
   const leaving = !focused && (prev === null || prev.focused)
   const awayAt = focused ? null : leaving ? s.t : prev!.awayAt

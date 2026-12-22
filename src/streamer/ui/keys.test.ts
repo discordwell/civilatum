@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, step } from '../sim/core'
 import { addPane, onAir, windowOf } from '../sim/systems/desk'
-import { overlockHands, playOverlock } from '../sim/systems/overlock/play'
+import { deadwatchHands, playDeadwatch } from '../sim/systems/deadwatch/play'
 import { playUntil } from '../sim/testkit'
 import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
@@ -254,7 +254,7 @@ describe('keys only: the mouth and the face (SPEC 6, item 1)', () => {
     expect(s.senses.expr).toBe('frustrated')
   })
 
-  // play-w3d defect 2: in a playtest every key went to the build and Overlock took the mouse, so a player with no
+  // play-w3d defect 2: in a playtest every key went to the build and Deadwatch took the mouse, so a player with no
   // microphone could not talk at all there.
   it('talk with T while a game has the keys, a press a line, and type T as a letter anywhere else', () => {
     const s = live()
@@ -267,9 +267,9 @@ describe('keys only: the mouth and the face (SPEC 6, item 1)', () => {
     expect(s.senses.talking).toBe(true)
 
     alt(s, 'Digit3')
-    const hands = overlockHands('skilled', 1)
+    const hands = deadwatchHands('skilled', 1)
     for (let i = 0; i < 20; i++) {
-      for (const a of playOverlock(hands, TICK_SEC)) dispatch(s, a)
+      for (const a of playDeadwatch(hands, TICK_SEC)) dispatch(s, a)
       step(s, TICK_SEC)
     }
     const air = s.senses.say.airUntil

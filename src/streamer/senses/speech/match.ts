@@ -288,7 +288,7 @@ export interface Phrase {
 }
 
 /** The game's own proper nouns. */
-export const GAME_PHRASES: readonly string[] = ['gacha', 'gamblor', 'overlock', 'claude', 'roblox']
+export const GAME_PHRASES: readonly string[] = ['gacha', 'gamblor', 'deadwatch', 'claude', 'roblox']
 /**
  * Boosts, measured in Chrome 158 (.drafts/streamer/notes/fix-speech-r1.md). Boosted 3, a phrase of several words made
  * the engine hold its interim results at that phrase's first word until the line settled, and the shout-out came with
@@ -326,8 +326,8 @@ export const DEFAULT_TOPICS: TopicWords = {
     weak: ['agent', 'agents', 'bug', 'bugs', 'build', 'script', 'terminal', 'deploy', 'harness', 'swarm', 'model',
       'tokens', 'compile', 'game', 'feature'],
   },
-  overlock: {
-    strong: ['overlock', 'headshot', 'sniper'],
+  deadwatch: {
+    strong: ['deadwatch', 'headshot', 'sniper'],
     weak: ['shoot', 'shot', 'aim', 'gun', 'reload', 'enemy', 'enemies', 'kill', 'kills', 'frag', 'spawn', 'map', 'ammo',
       'peek'],
   },

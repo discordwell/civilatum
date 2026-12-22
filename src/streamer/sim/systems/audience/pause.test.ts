@@ -1,16 +1,16 @@
 // A game left on stream while the hands are on a short trip is paused, not dead (audience pausedGame). Regression
 // (play3-first, its one major): with Gacha Gamblor on stream, 12 s of a prompt typed took interest from 48.8 to 18.6,
 // because a machine nobody spins was an abandoned game at once, while the same 12 s with the code on stream gained 3;
-// a keys player who did as the screen said spent about a third of day 1 under 20. Overlock's away (a paused match,
+// a keys player who did as the screen said spent about a third of day 1 under 20. Deadwatch's away (a paused match,
 // worth nothing) took 45 to 15 in the same 12 s.
 import { describe, expect, it } from 'vitest'
 import { createGame, dispatch, step } from '../../core'
 import { TICK_SEC } from '../../types'
 import type { GameState } from '../../types'
-import { overlockHands, playOverlock } from '../overlock/play'
-import type { OverlockHands } from '../overlock/play'
-import { OVERLOCK } from '../overlock/tuning'
-import { GLANCE_SEC } from '../../../overlock/report'
+import { deadwatchHands, playDeadwatch } from '../deadwatch/play'
+import type { DeadwatchHands } from '../deadwatch/play'
+import { DEADWATCH } from '../deadwatch/tuning'
+import { GLANCE_SEC } from '../../../deadwatch/report'
 import { AUDIENCE, pausedGame, sourceValue } from '.'
 import { interestWhy } from './why'
 import { WHY_TEXT } from '../../../content/screens'
@@ -18,7 +18,7 @@ import { stepWhy, whySaid } from '../../../ui/live/WhyLine'
 
 const fill = (t: string, v: Record<string, string>): string => t.replace(/\{(\w+)\}/g, (a, k: string) => v[k] ?? a)
 
-type Game = 'gacha' | 'overlock'
+type Game = 'gacha' | 'deadwatch'
 /**
  * Where the hands go: a prompt typed (7 keys a second, sent when full, the next one typed), the same typed as a person
  * does (1.5 s reading it first, 4 s typing, 4 s reading it back, then typing on), chat, or nowhere.
@@ -26,12 +26,12 @@ type Game = 'gacha' | 'overlock'
 type Trip = 'prompt' | 'human' | 'ask' | 'still'
 
 /** A keys player's hands on `game`: a ball a second or the practised hand's match, T every 3 s, = at each moment. */
-function playing(s: GameState, game: Game, ol: OverlockHands, seen: Set<number>): void {
+function playing(s: GameState, game: Game, ol: DeadwatchHands, seen: Set<number>): void {
   const now = s.clock.sec
   if (game === 'gacha') {
     const last = s.gacha.machine.lastRelease
     if (last === null || now - last >= 1) dispatch(s, { type: 'gacha/spin', count: 1 })
-  } else for (const a of playOverlock(ol, TICK_SEC)) dispatch(s, a)
+  } else for (const a of playDeadwatch(ol, TICK_SEC)) dispatch(s, a)
   if (Math.round(now * 10) % 30 === 0) dispatch(s, { type: 'stream/callout' })
   for (const m of s.audience.moments) {
     if (seen.has(m.id)) continue
@@ -65,7 +65,7 @@ function away(seed: number, game: Game, trip: Trip, sec: number, at?: number): A
   dispatch(s, { type: 'clock/nextDay' })
   dispatch(s, { type: 'clock/goLive' })
   dispatch(s, { type: 'desk/show', pane: game })
-  const ol = overlockHands('practised', seed)
+  const ol = deadwatchHands('practised', seed)
   const seen = new Set<number>()
   while (s.clock.sec < 60) {
     playing(s, game, ol, seen)
@@ -81,7 +81,7 @@ function away(seed: number, game: Game, trip: Trip, sec: number, at?: number): A
   const from = s.clock.sec
   const typing = (t: number): boolean => trip === 'prompt' || (trip === 'human' && ((t >= 1.5 && t < 5.5) || t >= 9.5))
   for (const until = s.clock.sec + sec; s.clock.sec < until - TICK_SEC / 2; ) {
-    if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC, trip === 'still' ? 'still' : 'away')) dispatch(s, a)
+    if (game === 'deadwatch') for (const a of playDeadwatch(ol, TICK_SEC, trip === 'still' ? 'still' : 'away')) dispatch(s, a)
     if (typing(s.clock.sec - from) && s.clock.sec >= key) {
       key = s.clock.sec + 1 / 7
       const p = term.prompt
@@ -112,10 +112,10 @@ describe('a game left on stream while the hands are on a short trip', () => {
     expect(ends.reduce((x, y) => x + y) / ends.length).toBeGreaterThan(10)
   })
 
-  it('holds Overlock as well: a stream that its play keeps at 45 or more keeps 30 through a 12 s prompt or an ask', () => {
+  it('holds Deadwatch as well: a stream that its play keeps at 45 or more keeps 30 through a 12 s prompt or an ask', () => {
     for (const seed of [1, 2, 6, 7, 8]) {
       for (const trip of ['prompt', 'ask'] as const) {
-        const a = away(seed, 'overlock', trip, 12)
+        const a = away(seed, 'deadwatch', trip, 12)
         expect(a.open, `seed ${seed}: the practised hand's stream is healthy`).toBeGreaterThanOrEqual(45)
         expect(a.end, `seed ${seed}, ${trip}`).toBeGreaterThanOrEqual(30)
       }
@@ -124,7 +124,7 @@ describe('a game left on stream while the hands are on a short trip', () => {
 
   it('never reads idle on the line under the needle while it is paused, and does once the grace is over', () => {
     for (const seed of [1, 2, 3]) {
-      for (const game of ['gacha', 'overlock'] as const) {
+      for (const game of ['gacha', 'deadwatch'] as const) {
         const a = away(seed, game, 'prompt', 30, 45)
         a.kinds.forEach((k, i) => {
           if (!a.paused[i]) return
@@ -141,22 +141,22 @@ describe('a game left on stream while the hands are on a short trip', () => {
   })
 
   // verify-busy-w3l-r1: a key every 3 s or less kept the trip, so a person reading the prompt before typing or reading
-  // back what he typed broke the pause each time: the line read idle and Overlock's practised hand fell 46.8 -> 30.3.
+  // back what he typed broke the pause each time: the line read idle and Deadwatch's practised hand fell 46.8 -> 30.3.
   it("holds through a person's pauses inside a prompt as through steady typing", () => {
     for (const seed of [1, 2, 6]) {
-      for (const game of ['gacha', 'overlock'] as const) {
+      for (const game of ['gacha', 'deadwatch'] as const) {
         const human = away(seed, game, 'human', 12)
         const steady = away(seed, game, 'prompt', 12)
         expect(human.kinds, `seed ${seed} ${game}`).not.toContain('idle')
-        // A trip's first GLANCE_SEC is a glance, a second on the match with nothing pressed (overlock/report); from then
+        // A trip's first GLANCE_SEC is a glance, a second on the match with nothing pressed (deadwatch/report); from then
         // the match is paused through the person's pauses.
-        if (game === 'overlock') expect(human.paused.slice(Math.round(GLANCE_SEC / TICK_SEC)).every((p) => p), `seed ${seed} ${game}`).toBe(true)
+        if (game === 'deadwatch') expect(human.paused.slice(Math.round(GLANCE_SEC / TICK_SEC)).every((p) => p), `seed ${seed} ${game}`).toBe(true)
         expect(human.end, `seed ${seed} ${game}`).toBeGreaterThan(steady.end - 1.5)
       }
     }
   })
 
-  // verify-busy-w3l-r1: "Overlock looks like autopilot" held 0.7-2.4 s into a trip, the match already paused: the
+  // verify-busy-w3l-r1: "Deadwatch looks like autopilot" held 0.7-2.4 s into a trip, the match already paused: the
   // line's hold kept a reason the trip had made untrue.
   it('takes back a held line that calls the game idle the moment a short trip pauses it', () => {
     const idle = fill(WHY_TEXT.idle, { game: 'Gacha Gamblor' })
@@ -199,7 +199,7 @@ describe('a game left on stream while the hands are on a short trip', () => {
     expect(pausedGame(s, 'gacha')).toBe(false) // in a terminal 4 s, and nothing typed
     dispatch(s, { type: 'agents/mash', term: 1, keys: 1 })
     expect(pausedGame(s, 'gacha')).toBe(true)
-    for (let i = 0; i < Math.round(OVERLOCK.awaySec / TICK_SEC); i++) {
+    for (let i = 0; i < Math.round(DEADWATCH.awaySec / TICK_SEC); i++) {
       dispatch(s, { type: 'agents/mash', term: 1, keys: 1 })
       step(s, TICK_SEC)
     }
@@ -208,7 +208,7 @@ describe('a game left on stream while the hands are on a short trip', () => {
   })
 
   // Nothing rewards leaving a game: what is paused is a share of what the hands made of it, so a game the hands never
-  // played (never spun, an Overlock nobody plays) has nothing to pause, and a stream of it typed over all day is the
+  // played (never spun, a Deadwatch nobody plays) has nothing to pause, and a stream of it typed over all day is the
   // stream it was before pauses (the share at 0).
   it('gives a game the hands never played nothing: a day typed over it is the day it was without pauses', () => {
     const day = (seed: number, game: Game): number => {
@@ -216,9 +216,9 @@ describe('a game left on stream while the hands are on a short trip', () => {
       dispatch(s, { type: 'clock/goLive' })
       dispatch(s, { type: 'desk/show', pane: game })
       dispatch(s, { type: 'desk/focus', pane: 'term:1' })
-      const ol = overlockHands('practised', seed)
+      const ol = deadwatchHands('practised', seed)
       while (s.clock.phase === 'live') {
-        if (game === 'overlock') for (const a of playOverlock(ol, TICK_SEC, 'away')) dispatch(s, a)
+        if (game === 'deadwatch') for (const a of playDeadwatch(ol, TICK_SEC, 'away')) dispatch(s, a)
         if (Math.round(s.clock.sec * 10) % 2 === 0) dispatch(s, { type: 'agents/mash', term: 1, keys: 1 })
         if (s.agents.terminals[0]!.prompt.at >= s.agents.terminals[0]!.prompt.text.length)
           dispatch(s, { type: 'agents/send', term: 1 })
@@ -228,7 +228,7 @@ describe('a game left on stream while the hands are on a short trip', () => {
     }
     const share = AUDIENCE.pausedShare
     for (const seed of [1, 2]) {
-      for (const game of ['gacha', 'overlock'] as const) {
+      for (const game of ['gacha', 'deadwatch'] as const) {
         const now = day(seed, game)
         AUDIENCE.pausedShare = 0
         try {

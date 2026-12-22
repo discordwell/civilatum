@@ -1,6 +1,6 @@
-// Overlock's engine: a first-person gallery shooter (stream.md section 11). It is pure and seeded: no DOM, no timers,
+// Deadwatch's engine: a first-person gallery shooter (stream.md section 11). It is pure and seeded: no DOM, no timers,
 // no Math.random. The same seed and the same inputs give the same match, step for step, so a test can replay one and a
-// bot can play one with no browser. The view (OverlockView.tsx) steps it at DT and draws it; the simulation reads only
+// bot can play one with no browser. The view (DeadwatchView.tsx) steps it at DT and draws it; the simulation reads only
 // the report (report.ts).
 //
 // The world: you crouch behind a low wall on a rooftop. The Padlock Gang hides behind crates, barriers and pillars,
@@ -50,7 +50,7 @@ export const smooth = (u: number): number => u * u * (3 - 2 * u)
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v)
 const lerp = (a: number, b: number, u: number): number => a + (b - a) * u
 
-export function cameraOf(s: OverlockState): Camera {
+export function cameraOf(s: DeadwatchState): Camera {
   return { x: 0, y: lerp(EYE_STAND, EYE_COVER, smooth(s.player.cover)) }
 }
 
@@ -232,14 +232,14 @@ export interface Totals {
 export type MomentKind = 'headshot' | 'multikill' | 'death'
 
 /** Something viewers would react to (stream.md 6): a headshot +1, a multikill +2, a death -1. */
-export interface OverlockMoment {
+export interface DeadwatchMoment {
   at: number
   kind: MomentKind
   valence: 1 | -1
   size: number
 }
 
-export interface OverlockState {
+export interface DeadwatchState {
   seed: number
   rng: number
   /** Engine seconds since the state was made. Rounds follow one another on this one clock. */
@@ -273,11 +273,11 @@ export interface OverlockState {
   totals: Totals
   best: number
   killTimes: number[]
-  moments: OverlockMoment[]
+  moments: DeadwatchMoment[]
   buckets: Bucket[]
 }
 
-export interface OverlockInput {
+export interface DeadwatchInput {
   /** Where the crosshair is, in frame units from the frame's centre, y down. */
   aim: { x: number; y: number }
   /** The trigger was pulled this step. */
@@ -306,7 +306,7 @@ export type ShotHit =
   | { kind: 'floor'; at: Point3 }
   | { kind: 'sky' }
 
-export type OverlockEvent =
+export type DeadwatchEvent =
   | { type: 'shot'; aim: { x: number; y: number }; hit: ShotHit }
   | { type: 'dry' }
   | { type: 'reload' }
@@ -323,21 +323,21 @@ export type OverlockEvent =
 
 // ---- Dice: mulberry32 with its state in the match, so a match replays from its seed ----
 
-function rand(s: OverlockState): number {
+function rand(s: DeadwatchState): number {
   s.rng = (s.rng + 0x6d2b79f5) | 0
   let t = s.rng
   t = Math.imul(t ^ (t >>> 15), t | 1)
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
-const between = (s: OverlockState, lo: number, hi: number): number => lo + rand(s) * (hi - lo)
+const between = (s: DeadwatchState, lo: number, hi: number): number => lo + rand(s) * (hi - lo)
 
 // ---- Making a match ----
 
 const zeroTotals = (): Totals => ({ kills: 0, headshots: 0, shots: 0, hits: 0, damageTaken: 0, deaths: 0 })
 
-export function createOverlock(opts: { seed: number; matchSec?: number }): OverlockState {
-  const s: OverlockState = {
+export function createDeadwatch(opts: { seed: number; matchSec?: number }): DeadwatchState {
+  const s: DeadwatchState = {
     seed: opts.seed,
     rng: opts.seed | 0,
     t: 0,
@@ -389,7 +389,7 @@ function freshPlayer(t: number): Player {
 
 const emptyBucket = (at: number): Bucket => ({ at, shots: 0, aimed: 0, hits: 0, kills: 0, travel: 0, up: 0, input: 0 })
 
-function startRound(s: OverlockState): void {
+function startRound(s: DeadwatchState): void {
   const aim = s.player.aim
   const stillSec = s.player.stillSec
   s.round++
@@ -421,13 +421,13 @@ export function rankOf(score: number, matchSec = 90): 'S' | 'A' | 'B' | 'C' | 'D
 }
 
 /** Seconds of play left in this round, or null in an endless match. */
-export function timeLeft(s: OverlockState): number | null {
+export function timeLeft(s: DeadwatchState): number | null {
   if (s.matchSec <= 0) return null
   return Math.max(0, s.matchSec - Math.max(0, s.t - s.roundAt - INTRO_SEC))
 }
 
 /** How far into the round's difficulty ramp: 0 at the start, 1 at the end (or after 90 s of an endless match). */
-function pace(s: OverlockState): number {
+function pace(s: DeadwatchState): number {
   const played = Math.max(0, s.t - s.roundAt - INTRO_SEC)
   return clamp01(played / (s.matchSec > 0 ? s.matchSec : 90))
 }
@@ -565,7 +565,7 @@ function unproject(cam: Camera, aim: { x: number; y: number }, z: number): Point
 }
 
 /** What a shot at this crosshair would hit now: the nearest thing under it. */
-export function traceShot(s: OverlockState, aim: { x: number; y: number }): ShotHit {
+export function traceShot(s: DeadwatchState, aim: { x: number; y: number }): ShotHit {
   const cam = cameraOf(s)
   if (aim.y >= wallTopY(cam)) return { kind: 'wall', at: unproject(cam, aim, WALL.z) }
   type Cand = { z: number; hit: () => ShotHit | null }
@@ -615,7 +615,7 @@ export function traceShot(s: OverlockState, aim: { x: number; y: number }): Shot
 export const AIMED_RADIUS = 0.75
 
 /** Was a shot at this crosshair meant for someone? A struggling player's misses are; a sprayer's are not. */
-function aimedAt(s: OverlockState, aim: { x: number; y: number }): boolean {
+function aimedAt(s: DeadwatchState, aim: { x: number; y: number }): boolean {
   const cam = cameraOf(s)
   return s.enemies.some((e) => {
     if (!exposed(e)) return false
@@ -634,13 +634,13 @@ function hiddenPlace(sp: Spot): Place {
   return { x: (sp.x * z) / sp.z, z, crouch: sp.h < LOW_COVER ? 1 : 0 }
 }
 
-function sidePlace(s: OverlockState, sp: Spot): Place {
+function sidePlace(s: DeadwatchState, sp: Spot): Place {
   // Spots near the edge of the frame are stepped out of toward the middle, so nobody shoots from off screen.
   const dir = Math.abs(sp.x) > 3 ? -Math.sign(sp.x) : rand(s) < 0.5 ? -1 : 1
   return { x: sp.x + dir * (sp.w / 2 + 0.55), z: sp.z + sp.d / 2, crouch: 0 }
 }
 
-function peekPlace(s: OverlockState, e: Enemy, sp: Spot): Place {
+function peekPlace(s: DeadwatchState, e: Enemy, sp: Spot): Place {
   // Popping up over low cover shows only the chest and head: the headshot is the point of it.
   if (sp.h < LOW_COVER && rand(s) < (e.kind === 'pin' ? 0.25 : 0.6)) return { ...hiddenPlace(sp), crouch: 0 }
   return sidePlace(s, sp)
@@ -659,19 +659,19 @@ function dist(a: Place, b: Place): number {
 }
 
 /** A free spot near this one in depth, for a run between cover; null if none. */
-function nearSpot(s: OverlockState, from: number): number | null {
+function nearSpot(s: DeadwatchState, from: number): number | null {
   const z = SPOTS[from]!.z
   const free = SPOTS.map((_, i) => i).filter((i) => i !== from && s.claims[i] === null && Math.abs(SPOTS[i]!.z - z) < 6)
   return free.length ? free[Math.floor(rand(s) * free.length)]! : null
 }
 
-function claim(s: OverlockState, e: Enemy, spot: number | null): void {
+function claim(s: DeadwatchState, e: Enemy, spot: number | null): void {
   if (e.spot !== null && s.claims[e.spot] === e.id) s.claims[e.spot] = null
   e.spot = spot
   if (spot !== null) s.claims[spot] = e.id
 }
 
-function windupOf(s: OverlockState, e: Enemy): number {
+function windupOf(s: DeadwatchState, e: Enemy): number {
   // The lock-on shortens a little as the round goes on.
   return KINDS[e.kind].windup * lerp(1.08, 0.88, pace(s))
 }
@@ -681,7 +681,7 @@ function windupOf(s: OverlockState, e: Enemy): number {
  * duck back or run for other cover. After a stagger (`resume`) it sometimes locks on again where it stands.
  */
 function planCycle(
-  s: OverlockState,
+  s: DeadwatchState,
   e: Enemy,
   t: number,
   from: Place,
@@ -728,7 +728,7 @@ function planCycle(
  * The gang comes in squads, the members a beat apart, so their lock-ons overlap: the player has to choose whom to shoot
  * first and when to duck. A squad is called when the last one is nearly gone, or when it has had long enough.
  */
-function callSquad(s: OverlockState): void {
+function callSquad(s: DeadwatchState): void {
   const p = pace(s)
   const alive = s.enemies.filter((e) => e.diedAt === null).length
   const room = Math.min(maxAlive(s) - alive, SPOTS.filter((_, i) => s.claims[i] === null).length)
@@ -750,7 +750,7 @@ function callSquad(s: OverlockState): void {
   s.squadDue = at + lerp(6, 4, p)
 }
 
-function spawn(s: OverlockState, kind: EnemyKind, events: OverlockEvent[]): void {
+function spawn(s: DeadwatchState, kind: EnemyKind, events: DeadwatchEvent[]): void {
   const free = SPOTS.map((_, i) => i).filter((i) => s.claims[i] === null)
   if (kind !== 'deadbolt' && free.length === 0) return
   const e: Enemy = {
@@ -785,7 +785,7 @@ function spawn(s: OverlockState, kind: EnemyKind, events: OverlockEvent[]): void
   events.push({ type: 'spawn', id: e.id, kind })
 }
 
-function maxAlive(s: OverlockState): number {
+function maxAlive(s: DeadwatchState): number {
   const p = pace(s)
   return p < 0.15 ? 2 : p < 0.45 ? 3 : p < 0.75 ? 4 : 5
 }
@@ -796,8 +796,8 @@ const sameAim = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5
 
 /** Advances the match by DT. Shots are tested first, against what the player saw at the end of the last step. */
-export function step(s: OverlockState, input: OverlockInput): OverlockEvent[] {
-  const events: OverlockEvent[] = []
+export function step(s: DeadwatchState, input: DeadwatchInput): DeadwatchEvent[] {
+  const events: DeadwatchEvent[] = []
   const pl = s.player
   const moved = !sameAim(input.aim, pl.aim)
   const travel = Math.hypot(input.aim.x - pl.aim.x, input.aim.y - pl.aim.y)
@@ -829,7 +829,7 @@ export function step(s: OverlockState, input: OverlockInput): OverlockEvent[] {
   return events
 }
 
-function currentBucket(s: OverlockState): Bucket {
+function currentBucket(s: DeadwatchState): Bucket {
   const at = Math.floor(s.t / BUCKET_SEC + 1e-9) * BUCKET_SEC
   let b = s.buckets[s.buckets.length - 1]!
   if (b.at < at - 1e-9) {
@@ -840,7 +840,7 @@ function currentBucket(s: OverlockState): Bucket {
   return b
 }
 
-function playerStep(s: OverlockState, input: OverlockInput, events: OverlockEvent[], bucket: Bucket): void {
+function playerStep(s: DeadwatchState, input: DeadwatchInput, events: DeadwatchEvent[], bucket: Bucket): void {
   const pl = s.player
   const alive = s.phase === 'intro' || s.phase === 'play'
   if (input.cover !== pl.coverHeld && alive) events.push({ type: 'cover', down: input.cover })
@@ -879,13 +879,13 @@ function playerStep(s: OverlockState, input: OverlockInput, events: OverlockEven
   }
 }
 
-function missed(s: OverlockState): void {
+function missed(s: DeadwatchState): void {
   // A miss drops the multiplier one level, not to nothing: one slip should not erase a good run.
   s.streak = Math.max(0, (s.mult - 2) * HITS_PER_MULT)
   s.mult = 1 + Math.floor(s.streak / HITS_PER_MULT)
 }
 
-function landHit(s: OverlockState, id: number, part: Part, at: Point3, events: OverlockEvent[], bucket: Bucket): void {
+function landHit(s: DeadwatchState, id: number, part: Part, at: Point3, events: DeadwatchEvent[], bucket: Bucket): void {
   const e = s.enemies.find((x) => x.id === id)!
   s.roundTotals.hits++
   s.totals.hits++
@@ -932,7 +932,7 @@ function landHit(s: OverlockState, id: number, part: Part, at: Point3, events: O
   }
 }
 
-function enemiesStep(s: OverlockState, events: OverlockEvent[], bucket: Bucket): void {
+function enemiesStep(s: DeadwatchState, events: DeadwatchEvent[], bucket: Bucket): void {
   const pl = s.player
   const live = s.phase === 'play' || s.phase === 'down'
   // The dead fall for a moment, then leave the state.
@@ -969,7 +969,7 @@ function enemyMuzzle(e: Enemy, at: Place): Point3 {
   return { x: at.x - 0.12, y: KINDS[e.kind].height * (1 - CROUCH_SQUASH * at.crouch) * 0.55, z: at.z - 0.3 }
 }
 
-function hurt(s: OverlockState, damage: number, events: OverlockEvent[]): void {
+function hurt(s: DeadwatchState, damage: number, events: DeadwatchEvent[]): void {
   const pl = s.player
   pl.hp = Math.max(0, pl.hp - damage)
   pl.lastHurtAt = s.t
@@ -993,7 +993,7 @@ function hurt(s: OverlockState, damage: number, events: OverlockEvent[]): void {
   }
 }
 
-function phaseStep(s: OverlockState, events: OverlockEvent[]): void {
+function phaseStep(s: DeadwatchState, events: DeadwatchEvent[]): void {
   const pl = s.player
   if (s.phase === 'intro' && s.t - s.phaseAt >= INTRO_SEC) {
     s.phase = 'play'

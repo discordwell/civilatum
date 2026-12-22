@@ -3,10 +3,10 @@
 // two-track combo (talking while typing). What they are worth to chat is the audience system's business.
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit, pushSpan, spanShare } from '../../util'
-import { overlockReturning } from '../audience'
+import { deadwatchReturning } from '../audience'
 import { handPlaying } from '../gacha'
 import { openLine } from '../guests'
-import { overlockStatus } from '../overlock'
+import { deadwatchStatus } from '../deadwatch'
 import { soundKey } from './sound'
 import { SENSES } from './tuning'
 import type { CameraRead, Expr, HandsGame, SensesAction, SensesState, TalkTick, Valence, Via } from './types'
@@ -125,7 +125,7 @@ export const sensesSystem: System = {
       if (a.sense === 'camera') v.gear = { excited: false, angry: false }
       emit(s, { type: 'stream/calibrating', sense: a.sense })
     }
-    // A paused stream takes no play, as Overlock and Gacha Gamblor take none (verify-playfix-w3g-r1: words said in a
+    // A paused stream takes no play, as Deadwatch and Gacha Gamblor take none (verify-playfix-w3g-r1: words said in a
     // pause went back into `heard` and filed a playtest's bugs, and STREAMER.md says the words go when it pauses).
     if (s.clock.phase !== 'live' || s.clock.paused) return true
     switch (a.type) {
@@ -188,11 +188,11 @@ export const sensesSystem: System = {
 }
 
 /**
- * The game that has the player's keys, or null: Overlock or Gacha Gamblor while its window has focus, the Roblox
+ * The game that has the player's keys, or null: Deadwatch or Gacha Gamblor while its window has focus, the Roblox
  * window while it has focus and a playtest runs (between playtests its one key is Enter). There every key is the
  * game's and the Say box, which needs chat's focus, is out of reach, so a call-out (T) is the keys player's mouth.
  * (user, 2026-12-14) "if you're playing and you're engaging and you're responding, you still have to talk and respond
- * to people in the chat"; "if you're just sitting around in Overlock or if you're just playing on autopilot, people
+ * to people in the chat"; "if you're just sitting around in Deadwatch or if you're just playing on autopilot, people
  * are just going to be so annoyed". So a call-out is a press each time, never a held key or an idle one: one press is
  * one line of SENSES.calloutSec on the air, from the press, and a press while a line is on the air starts the next
  * from then instead of banking. What it is worth is hearTalk's to say: the same as a Say line's air. While a guest's
@@ -200,24 +200,24 @@ export const sensesSystem: System = {
  */
 export function handsOnGame(s: GameState): HandsGame | null {
   const p = s.desk.focus
-  if (p === 'gacha' || p === 'overlock') return p
+  if (p === 'gacha' || p === 'deadwatch') return p
   return p === 'roblox' && s.build.playtest !== null ? 'roblox' : null
 }
 
 /**
  * Are the hands playing the game that has the keys? A call-out is a line about what they are doing there, so with
  * nothing happening in the game it says nothing (verify-keysplay-w3e-r1: T mashed on a playtest's pack screen, never
- * packing or driving, held chat better than driving and calling out). Overlock: its report reads active play, neither
+ * packing or driving, held chat better than driving and calling out). Deadwatch: its report reads active play, neither
  * idle nor autopilot (verify-keysplay-w3e-r3: T earned talk while the aim sat frozen; the owner's "if you're just
  * playing on autopilot, people are just going to be so annoyed" above); or a trip's pause holds it, or the keys came
- * back to it a moment ago and its report has not seen the hands yet (audience overlockReturning; verify-busy-w3l-r3: a
+ * back to it a moment ago and its report has not seen the hands yet (audience deadwatchReturning; verify-busy-w3l-r3: a
  * T pressed the moment the keys came back said nothing, the last report still "unfocused"). Gacha Gamblor: a ball dropped by hand lately;
  * auto-spin's balls are not the hands. A playtest: the build took the player's input within SENSES.playedSec
  * (stream/played).
  */
 export function handsPlaying(s: GameState): boolean {
   const game = handsOnGame(s)
-  if (game === 'overlock') return overlockStatus(s).kind === 'active' || overlockReturning(s)
+  if (game === 'deadwatch') return deadwatchStatus(s).kind === 'active' || deadwatchReturning(s)
   if (game === 'gacha') return handPlaying(s)
   return game === 'roblox' && s.clock.sec - s.senses.playedAt <= SENSES.playedSec
 }

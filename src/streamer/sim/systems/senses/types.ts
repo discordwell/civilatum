@@ -22,7 +22,7 @@ export type Valence = 1 | -1 | 0
 export type Calibrated = 'voice' | 'camera'
 
 /** A game that takes the player's keys while its window has focus: what a call-out is about. */
-export type HandsGame = 'gacha' | 'overlock' | 'roblox'
+export type HandsGame = 'gacha' | 'deadwatch' | 'roblox'
 
 /** The camera's last read, and whether its happy or frustrated face is big and held long enough to count. */
 export interface CameraRead {
@@ -100,7 +100,7 @@ export type SensesAction =
   // reply to it
   | { type: 'stream/callout' }
   // The playtest took the player's input just now (a drive key while driving, a pack move, a stop card's answer, Enter on
-  // the title): the Roblox window sends it about twice a second while they play. Overlock and Gacha Gamblor need none:
+  // the title): the Roblox window sends it about twice a second while they play. Deadwatch and Gacha Gamblor need none:
   // their reports and hand spins say it.
   | { type: 'stream/played' }
 

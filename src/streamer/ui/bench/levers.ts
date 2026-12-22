@@ -618,7 +618,7 @@ export function todayLine(t: { day: number | null; later?: LaterBy | null; stopp
 
 /**
  * The layout the bench goes live with puts Gacha Gamblor on stream and the money cannot run it: no ball by hand, or
- * Auto-Spin (owned and on) stops under what there is. Why, with the sums, and that Overlock is free; null when the
+ * Auto-Spin (owned and on) stops under what there is. Why, with the sums, and that Deadwatch is free; null when the
  * machine can run (play-w3f: a broke player's Gacha layout went live idle and only the board's small print said why).
  */
 export function idleGachaLines(s: GameState): string[] | null {
@@ -626,10 +626,10 @@ export function idleGachaLines(s: GameState): string[] | null {
   const have = s.money.balance
   const g = s.gacha
   const T = IDLE_GACHA_TEXT
-  const overlock = fill(T.overlock, { key: keyCap('overlock') })
-  if (have < g.bet) return [fill(T.ball, { bet: fmtMoney(g.bet), have: fmtMoney(have) }), overlock]
+  const deadwatch = fill(T.deadwatch, { key: keyCap('deadwatch') })
+  if (have < g.bet) return [fill(T.ball, { bet: fmtMoney(g.bet), have: fmtMoney(have) }), deadwatch]
   const need = autoSpinNeeds(s)
   if (g.auto && owns(s, 'autoSpin') && have < need)
-    return [fill(T.auto, { need: fmtMoney(need), have: fmtMoney(have) }), overlock]
+    return [fill(T.auto, { need: fmtMoney(need), have: fmtMoney(have) }), deadwatch]
   return null
 }

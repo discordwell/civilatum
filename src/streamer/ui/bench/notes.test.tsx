@@ -27,7 +27,7 @@ function benchOf(day: number, seed = 4131): GameState {
 
 describe('a guest day at $0', () => {
   // play3-holes (d3-broke-keys-4131/4132: day 3's bench, the money set to $0, the first guest's invite due): the bench
-  // said "The money is gone: tokens and balls wait for chat to pay." and named Overlock; the guest's credit paid
+  // said "The money is gone: tokens and balls wait for chat to pay." and named Deadwatch; the guest's credit paid
   // $10,000 of the day's tokens, and code on stream did twice as well in fans and nine times in points.
   it('says the guest brings token credit, not that tokens wait for chat, and still names the way back', () => {
     const s = benchOf(3)
@@ -39,7 +39,7 @@ describe('a guest day at $0', () => {
     expect(line).toContain(`${guest}'s invite comes when you go live: accepted, it brings $10,000 of token credit for code.`)
     expect(line).not.toContain('tokens and balls wait for chat to pay')
     expect(line).not.toContain('The money is gone') // verify-bench-w3o-r1: it opened "The money is gone, but ..."
-    expect(line).toContain('The way back: Overlock is free.')
+    expect(line).toContain('The way back: Deadwatch is free.')
     expect(text(renderToStaticMarkup(<PacePanel s={s} />))).toContain(`${guest}'s invite comes when you go live`)
   })
 

@@ -17,7 +17,7 @@ export function useAudio(mute: boolean, level: number): Out | null {
     master.gain.value = level
     master.connect(comp)
     comp.connect(ctx.destination)
-    // A press that wakes the audio can also close the window it plays for (Alt+3 puts Overlock in Gacha Gamblor's
+    // A press that wakes the audio can also close the window it plays for (Alt+3 puts Deadwatch in Gacha Gamblor's
     // slot): the wake then rejects, as nothing is left to wake (verify-keysplay-w3e-r1: "AudioContext is closed").
     const wake = () => void ctx.resume().catch(() => {})
     window.addEventListener('pointerdown', wake, { capture: true })

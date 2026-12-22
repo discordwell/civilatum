@@ -17,8 +17,8 @@
 // refused), waits (seconds waited for money over them), refd (starts refused), left (money at the end in days of the run's mean daily income), lb (the same at the end of its last
 // building day), atB (the same the tick the build reached 10,000 points) and tail (live seconds from that tick to
 // publishing: the last playtests, which money does not speed). ol live and ol $: the share of the run's live seconds
-// with Overlock on stream, and the share of the run's income earned in those seconds (build-aim-w3k: what rested on
-// the bots' Overlock aim).
+// with Deadwatch on stream, and the share of the run's income earned in those seconds (build-aim-w3k: what rested on
+// the bots' Deadwatch aim).
 // After them, what limits the build (build-person-w3m, scripts/balance/limits.ts), for every profile: by day and over
 // the run, the shares of all the live seconds (day 1 and the day it published included) in which the hands held a
 // ready ticket back (a free terminal, the money there, the hands elsewhere), money stopped the build (as above), the
@@ -91,11 +91,11 @@ interface Day {
   prompts: number
   bet: number // the Gacha Gamblor bet at the day's end
   refused: number // job starts the balance turned down
-  callouts: number // T call-outs: a keys player's lines while a playtest or Overlock has the keys
+  callouts: number // T call-outs: a keys player's lines while a playtest or Deadwatch has the keys
   autoSpins: number // seconds Claude Auto-Spin was dropping the balls
   stage3: string // playtests / bugs filed / fixed / features stamped (of 15), today
   live: number // live seconds
-  olSec: number // of those, the seconds with Overlock on stream
+  olSec: number // of those, the seconds with Deadwatch on stream
   olEarned: number // income earned in those seconds
   use: string // shares of the stream: fast mode on / a playtest on / some job waiting for agents / typing a prompt
 }
@@ -137,7 +137,8 @@ interface Run {
   atBuilt: number
   // Live seconds from the last point to publishing (or the cap).
   tail: number
-  // The share of the live seconds to publishing (or the cap) with Overlock on stream, and of the income earned in them.
+  // The share of the live seconds to publishing (or the cap) with Deadwatch on stream, and of the income earned in
+  // them.
   olLive: number
   olIncome: number
   ended: Record<string, number>
@@ -207,7 +208,7 @@ function play(name: string, seed: number): Run {
       }
       liveSec += 0.1
       const nowEarned = earnedOf(x.money.today)
-      if (x.audience.share.overlock > 0) {
+      if (x.audience.share.deadwatch > 0) {
         olSec += 0.1
         if (lastEarned !== null && nowEarned >= lastEarned) olEarned += nowEarned - lastEarned
       }

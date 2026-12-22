@@ -1,19 +1,19 @@
-// Scripted players for Overlock: the part page's `script=` mode and the tests' players. Each reads the match state and
+// Scripted players for Deadwatch: the part page's `script=` mode and the tests' players. Each reads the match state and
 // answers with an input. skilled, casual and novice are aimbots: they read where every gang member is from the state,
 // behind cover and under the desk's facecam, trace each shot before they fire, and kill about 52, 41 and 20 a minute
 // with 99%, 81% and 39% hits, nearly every kill a headshot and almost no deaths (build-aim-w3k handperf.ts). No
-// person plays like that: the sim's bots play Overlock with a person's hands (sim/systems/overlock/hand.ts), and these
-// stay for the part page and as an upper bound in tests. frozen, spray and idle are the ways of not playing. They are
-// seeded, so a bot's match replays like any other.
+// person plays like that: the sim's bots play Deadwatch with a person's hands (sim/systems/deadwatch/hand.ts), and
+// these stay for the part page and as an upper bound in tests. frozen, spray and idle are the ways of not playing. They
+// are seeded, so a bot's match replays like any other.
 import { DT, MAG, SPOTS, cameraOf, enemyShape, exposed, fireIn, project, traceShot } from './engine'
-import type { Box2, Enemy, OverlockInput, OverlockState } from './engine'
+import type { Box2, Enemy, DeadwatchInput, DeadwatchState } from './engine'
 
 export type BotKind = 'skilled' | 'casual' | 'novice' | 'frozen' | 'spray' | 'idle'
 export const BOT_KINDS: readonly BotKind[] = ['skilled', 'casual', 'novice', 'frozen', 'spray', 'idle']
 
-export interface OverlockBot {
+export interface DeadwatchBot {
   readonly kind: BotKind
-  input(s: OverlockState): OverlockInput
+  input(s: DeadwatchState): DeadwatchInput
 }
 
 function dice(seed: number): () => number {
@@ -26,7 +26,7 @@ function dice(seed: number): () => number {
   }
 }
 
-export function createBot(kind: BotKind, seed = 1): OverlockBot {
+export function createBot(kind: BotKind, seed = 1): DeadwatchBot {
   if (kind === 'skilled' || kind === 'casual' || kind === 'novice') return player(kind, seed)
   const r = dice(seed)
   let aim = { x: 0, y: -40 }
@@ -85,7 +85,7 @@ const SKILLS: Record<Player, Skill> = {
  * shoots at the head with some error, takes whoever is about to fire first, ducks for a shot it cannot stop, reloads
  * behind the wall, and keeps the crosshair on the cover where the next one will come out.
  */
-function player(kind: Player, seed: number): OverlockBot {
+function player(kind: Player, seed: number): DeadwatchBot {
   const k = SKILLS[kind]
   const r = dice(seed)
   const seen = new Map<number, number>()
@@ -103,7 +103,7 @@ function player(kind: Player, seed: number): OverlockBot {
   drawMiss()
 
   /** Where to shoot this enemy now, if any of it is in the clear: the head first. */
-  const markOn = (s: OverlockState, e: Enemy): { x: number; y: number } | null => {
+  const markOn = (s: DeadwatchState, e: Enemy): { x: number; y: number } | null => {
     const sh = enemyShape(cameraOf(s), e, s.t)
     for (const p of [center(sh.head), center(sh.body)]) {
       const h = traceShot(s, p)

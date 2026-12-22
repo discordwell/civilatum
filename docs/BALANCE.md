@@ -1289,7 +1289,7 @@ best publishes early on at least 4 seeds in 5 and never later than day 7, the ex
 the average and careful players late. Nothing loses a run, and the weak player always publishes: both are the owner's
 calls of 2026-12-19, above. No day is the last and no number of dead streams ends a run; a player who buys nothing and
 changes nothing still publishes (`brute`). A dead stream costs fans, and a channel dead streams took to the floor of
-fans climbs back by playing Overlock ("The way back", below). Every player meets the first guest by day 3, a player on
+fans climbs back by playing Deadwatch ("The way back", below). Every player meets the first guest by day 3, a player on
 pace one about every third day after that, and one who is not coding one about every second day. Silence must hurt a
 streamer who is silent for minutes and be a rounding error for one who pauses for breath.
 
@@ -1298,7 +1298,7 @@ streamer who is silent for minutes and be a rounding error for one who pauses fo
 A profile is a rough person, not a strategy (`PROFILES` in `src/streamer/sim/bot.ts`). Each one combines how it streams,
 a coding style (`CODE_STYLES`), what it buys on the bench (`SHOPS`) and how it reads mail. The bot reads the state the
 way a player reads the screen, and it has its own dice, so it never moves the game's. A profile with no microphone
-talks through the Say box, and calls out with T while a playtest or Overlock has its keys.
+talks through the Say box, and calls out with T while a playtest or Deadwatch has its keys.
 
 | Profile | Devices | How it plays |
 |---|---|---|
@@ -1411,7 +1411,7 @@ What the table shows:
 ### The way back
 
 (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience each time and
-you do have to play deadwatch to build up a critical audience again. but you can do that." Deadwatch is Overlock.
+you do have to play deadwatch to build up a critical audience again. but you can do that." Deadwatch is Deadwatch.
 
 - **What a dead stream costs.** A fifth of the fans, at once, every time (`AUDIENCE.deadStreamFans` 0.2), taken before
   the day's close is recorded, so the summary's `openFans - closeFans` is the whole loss. Nothing else: money is not
@@ -1428,15 +1428,15 @@ you do have to play deadwatch to build up a critical audience again. but you can
 - **The comeback.** Under the 40,000 a channel starts with, a played stream wins fans back: each live second,
   `AUDIENCE.comebackRate` (0.006) of the fans, times what is left to win back (1 - fans / 40,000), times the square
   root of how far interest is over chat's bored band (25, `AUDIENCE.comebackFrom`) out of the 75 above it
-  (`comeback()` in `sim/systems/audience`). Nothing while chat is bored, so an idle or autopiloted Overlock, a silent
+  (`comeback()` in `sim/systems/audience`). Nothing while chat is bored, so an idle or autopiloted Deadwatch, a silent
   stream and an empty frame win nothing. The square root lets a rough hand that keeps chat just past bored climb too,
   only slower.
 
 From the floor, broke (fixture `floored`: the absent streamer's channel on its next bench with $0), with the keys
-player's stream and Overlock on stream all day, the days to the critical audience on seeds 1001 to 1008
+player's stream and Deadwatch on stream all day, the days to the critical audience on seeds 1001 to 1008
 (`.drafts/streamer/notes/build-rules-w3i/recover.ts`; every row the same again on commit b71cbf2, `fix-rules-w3i-r1`):
 
-| Overlock played | Interest | Days to 31,973 fans | Fans each night (seed 1001) |
+| Deadwatch played | Interest | Days to 31,973 fans | Fans each night (seed 1001) |
 |---|---|---|---|
 | skilled aim | 63 to 66 | 3 on all 8 | 7,821, 21,763, 34,727 |
 | casual aim (the keys player's) | 60 to 63 | 3 on all 8 | 7,433, 19,991, 33,186 |
@@ -1447,12 +1447,12 @@ player's stream and Overlock on stream all day, the days to the critical audienc
 | casual aim, saying nothing | 11 | never: 2,000 every night | |
 | the keys player itself, coding | 62 to 75 | 3 on all 8 | 7,767, 24,921, 37,640 |
 
-The keys player that codes from the floor plays Overlock while it cannot pay a ball, makes no points on day 1 (it
+The keys player that codes from the floor plays Deadwatch while it cannot pay a ball, makes no points on day 1 (it
 spends $574 on tokens), 209 on day 2 and 491 on day 3, where a new run's day 1 makes about 900 (seed 841,
 verify-money-w3g-r3): coding before the critical audience is possible and slow.
 
 By hand in Chrome (2026-12-19, `build-rules-w3i`, `.drafts/streamer/notes/build-rules-w3i/hand.mjs`): playwright-core
-drives the built game through the keyboard and mouse, aims Overlock at what the screen shows with 8 px of error, calls
+drives the built game through the keyboard and mouse, aims Deadwatch at what the screen shows with 8 px of error, calls
 out with T every 2.2 s and grins with = every 3.5 s, with the fake voice, speech and camera. From `floored` with $1,
 three runs of three days each lived to midnight every day, and every night closed with more fans than it opened:
 
@@ -1469,12 +1469,12 @@ and closed each night higher, from 2,003 fans to 4,117, 5,944 and 5,951 in three
 from the floor all the way to the critical audience; the bot's rows above put it at three days for a hand that holds
 chat as well as its casual aim, and seven for its novice aim with a person's chat habits. Headless Chrome draws the desk
 at 7 to 13 frames a second with the windows' blur on, so the driver takes the blur off (38 to 61 frames). This unit's
-first hand runs, which died, played Overlock at 10 frames, clicked the facecam, which sits over Overlock's corner and
+first hand runs, which died, played Deadwatch at 10 frames, clicked the facecam, which sits over Deadwatch's corner and
 takes its keys, and never started the next round. The fakes keep the real microphone, the on-device speech engine and
 the camera's face reading out of this check.
 
 From the verifier's saves of seed 841 (`verify-money-w3g-r3`, stamped with the rules unit's save shape; 2026-12-19,
-commit c9ee677), a day of Overlock by the same hand lived to midnight with money in hand each time: day 4's bench,
+commit c9ee677), a day of Deadwatch by the same hand lived to midnight with money in hand each time: day 4's bench,
 broke, from $787 to $7,252; day 2, broke, from $24 to $3,978; and day 2's bench with a fast job running from $10,639 to
 $13,696. On day 4 no job was held for money: its two fast jobs sat all day at the agents' permission prompts, which the
 hand never answered, so that run says nothing of the hold (the money verifier's hand, which answered them, had seen the
@@ -1665,7 +1665,7 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   (it goes quiet for each prompt, started in a pause; only the best, `twoTracks`, talks through it): talking while it
   typed, it published Early on 11 of 30 unseen seeds. The average talks and reacts at 0.55, and the worker-second went
   from $33 to $32 (`AGENTS.workerSec`) to keep the paces. A start the balance turns down with nothing that would start
-  it now says that Overlock is free (`BROKE_WAY_BACK` in `sim/systems/agents/jobs.ts`), and so does a job put on hold
+  it now says that Deadwatch is free (`BROKE_WAY_BACK` in `sim/systems/agents/jobs.ts`), and so does a job put on hold
   for money (by hand, broke at go-live with jobs running, the hold line was all the screen said). What holds back fewer
   days than the old count said is the honest count: money binds a run's first building days, a guest's day never, and
   late income outgrows what the bots' hands can spend.
@@ -1676,7 +1676,7 @@ changed has the before and the after, and the unit's notes are in `.drafts/strea
   dead stream costs a fifth of the fans at once (`AUDIENCE.deadStreamFans`), down to the floor (`AUDIENCE.fanFloor`),
   and a played stream under the starting fans wins fans back (`AUDIENCE.comebackRate`, "The way back"). Jobs held for
   money wait for 30 s of their burn (`AGENTS.resumeSec`, was 2 s), so what comes in while they wait stays in hand: by
-  hand from a broke day-4 bench with jobs running, a player on Overlock earned $1,823 and ended the day with $59, the
+  hand from a broke day-4 bench with jobs running, a player on Deadwatch earned $1,823 and ended the day with $59, the
   held jobs taking it back every 2 s (verify-money-w3g-r3); by hand from a broke day-2 bench on this code, the job held
   from the fourth second while the money rose untouched from $41 to $2,594, then ran and finished, and the day ended
   with $4,577 (`verify-rules-w3i-r2`, "The way back"). The bench shopper keeps live what the next bench needs to buy

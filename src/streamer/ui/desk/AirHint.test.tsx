@@ -101,7 +101,7 @@ describe('the on-air words', () => {
     expect(said(s)).toEqual(['⌫ take claude 1 off air'])
   })
 
-  // verify-keysplay-w3e-r1: "⌥←→ half" was offered for the inbox, Overlock and the Roblox window, too wide for the
+  // verify-keysplay-w3e-r1: "⌥←→ half" was offered for the inbox, Deadwatch and the Roblox window, too wide for the
   // 6-column frame's left half: the arrows only said "That part of the frame is too small".
   it('offer only the arrows that put the focused window in half the stream', () => {
     const s = live()
@@ -115,7 +115,7 @@ describe('the on-air words', () => {
     expect(held(s, 'inbox')).toBeGreaterThan(0.3)
   })
 
-  // verify-keysplay-w3e-r2: in the 7-column frame Overlock's home crosses the frame's last column, and the build
+  // verify-keysplay-w3e-r2: in the 7-column frame Deadwatch's home crosses the frame's last column, and the build
   // swapped in from minimized remembered cells inside the frame: "take X off air" left X on air, and the words then
   // said to fill the stream with it again.
   it('take a window off air when they say so, in the 7-column frame too', () => {

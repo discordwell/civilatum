@@ -10,7 +10,7 @@ import { audienceSystem } from './systems/audience'
 import { moneySystem } from './systems/money'
 import { chatSystem } from './systems/chat'
 import { gachaSystem } from './systems/gacha'
-import { overlockSystem } from './systems/overlock'
+import { deadwatchSystem } from './systems/deadwatch'
 import { inboxSystem } from './systems/inbox'
 import { guestsSystem } from './systems/guests'
 import { modsSystem } from './systems/upgrades'
@@ -24,7 +24,7 @@ export const SAVE_VERSION = 1
 // Order matters. The clock first: it keeps time and decides how a stream's end leaves the run. The desk before the
 // audience, which reads what is on air; the senses before the audience, which reads the mouth and face; the audience
 // before money, which earns from this tick's viewers and interest. Chat after the senses (it matches the words just
-// heard) and before the audience (the share of asks answered is part of this tick's S). Gacha Gamblor and Overlock
+// heard) and before the audience (the share of asks answered is part of this tick's S). Gacha Gamblor and Deadwatch
 // before the audience, which reads their play. The build before the agents, whose first prompt reads it; both before
 // the audience, which reads the build's progress and their moments. Gacha, the agents and the inbox before money, whose
 // day closes after the last balls bank and the midnight deals pay, and which folds this tick's token bill into its rates.
@@ -34,7 +34,7 @@ export const SYSTEMS: System[] = [
   sensesSystem,
   chatSystem,
   gachaSystem,
-  overlockSystem,
+  deadwatchSystem,
   buildSystem,
   agentsSystem,
   audienceSystem,

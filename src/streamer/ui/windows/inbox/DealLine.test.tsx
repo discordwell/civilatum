@@ -108,29 +108,29 @@ describe('the Say box during an ad read', () => {
   })
 })
 
-// (play-w3f) The tracker read "Overlock at 45% (needs 50%)" with Overlock in the frame's top half under the facecam,
+// (play-w3f) The tracker read "Deadwatch at 45% (needs 50%)" with Deadwatch in the frame's top half under the facecam,
 // and said nothing of how to close the gap.
 describe("an on-air deal's tag", () => {
   it('counts half the frame as half, the facecam over it, and says how to meet it while it is short', () => {
     const s = dealOn('hypergrip')
     dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'bottom' })
-    dispatch(s, { type: 'desk/show', pane: 'overlock' })
+    dispatch(s, { type: 'desk/show', pane: 'deadwatch' })
     step(s, TICK_SEC)
-    expect(tag(s)).toContain('Overlock at 50% (needs 50%)')
+    expect(tag(s)).toContain('Deadwatch at 50% (needs 50%)')
     expect(tag(s)).not.toContain('takes half')
     step(s, 1)
     expect(s.inbox.deals[0]!.kind === 'onAir' && s.inbox.deals[0]!.run).toBeGreaterThan(0.9)
     dispatch(s, { type: 'desk/air', pane: 'term:1', zone: 'fill' })
     step(s, TICK_SEC)
-    expect(tag(s)).toContain('Overlock at 0% (needs 50%)')
+    expect(tag(s)).toContain('Deadwatch at 0% (needs 50%)')
     expect(tag(s)).toMatch(/(⌥|Alt )3 then (⌥|Alt )↑ takes half/)
   })
 
   // Regression (verify-playfix-w3g-r1): the tag always said "then Alt+Left", and the 6-column frame's left half is too
-  // narrow for Overlock: the game refused the key the tag named. The keys named now are the frame hint's, and they work.
+  // narrow for Deadwatch: the game refused the key the tag named. The keys named now are the frame hint's, and they work.
   it.each([
-    ['hypergrip', 'Overlock', 'fill'],
-    ['hypergrip', 'Overlock', 'left'],
+    ['hypergrip', 'Deadwatch', 'fill'],
+    ['hypergrip', 'Deadwatch', 'left'],
     ['throne-seat', 'Gacha Gamblor', 'fill'],
     ['throne-seat', 'Gacha Gamblor', 'right'],
     ['keykrush', 'A terminal', 'off'],

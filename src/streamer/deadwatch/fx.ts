@@ -1,7 +1,7 @@
 // The view's effects: sparks, dust, tracers, score pop-ups, shake and flashes. They come from the engine's events and
 // change nothing in the match, so they live here, beside the drawing, and may use their own loose dice.
 import { cameraOf, enemyShape, fireIn, project, timeLeft, wallTopY } from './engine'
-import type { OverlockEvent, OverlockState, Point3 } from './engine'
+import type { DeadwatchEvent, DeadwatchState, Point3 } from './engine'
 
 export interface Particle {
   x: number
@@ -122,12 +122,12 @@ function burst(
   }
 }
 
-function at(s: OverlockState, p: Point3): { x: number; y: number; s: number } {
+function at(s: DeadwatchState, p: Point3): { x: number; y: number; s: number } {
   return project(cameraOf(s), p.x, p.y, p.z)
 }
 
 /** Turns one step's events into effects. */
-export function applyEvents(fx: Fx, s: OverlockState, events: OverlockEvent[]): void {
+export function applyEvents(fx: Fx, s: DeadwatchState, events: DeadwatchEvent[]): void {
   for (const ev of events) {
     switch (ev.type) {
       case 'shot': {
@@ -220,7 +220,7 @@ export function applyEvents(fx: Fx, s: OverlockState, events: OverlockEvent[]): 
  * The closing seconds: a FINAL 10 banner as the clock reaches ten, then a beat each second from five. Returns the
  * second just reached while it is five or under, for the sound; null otherwise.
  */
-export function countdown(fx: Fx, s: OverlockState): number | null {
+export function countdown(fx: Fx, s: DeadwatchState): number | null {
   const left = timeLeft(s)
   const sec = left === null || s.phase === 'over' ? null : Math.ceil(left)
   const was = fx.lastSec
@@ -231,7 +231,7 @@ export function countdown(fx: Fx, s: OverlockState): number | null {
 }
 
 /** Lock-on ticks to play: each enemy ticks as its shot comes 1.0, 0.55 and 0.2 s away. Returns how close each is. */
-export function lockTicks(fx: Fx, s: OverlockState): { id: number; level: number; x: number }[] {
+export function lockTicks(fx: Fx, s: DeadwatchState): { id: number; level: number; x: number }[] {
   const out: { id: number; level: number; x: number }[] = []
   const marks = [1, 0.55, 0.2]
   const live = new Set<number>()

@@ -44,8 +44,8 @@ export type ByMood = Readonly<Record<Mood, readonly string[]>>
  * - 'code': the terminals ('terminal').
  * - 'gacha', 'gachaIdle', 'gachaAuto': Gacha Gamblor dropping by hand, sitting with no drops for a few seconds, or
  *   spinning on the auto-spin upgrade.
- * - 'overlockGood', 'overlockBad', 'overlockIdle', 'overlockAutopilot': Overlock played well (perf about 0.5 and up),
- *   played badly, left idle on stream, or sprayed on autopilot (stream.md section 11).
+ * - 'deadwatchGood', 'deadwatchBad', 'deadwatchIdle', 'deadwatchAutopilot': Deadwatch played well (perf about 0.5 and
+ *   up), played badly, left idle on stream, or sprayed on autopilot (stream.md section 11).
  * - 'gameIdle': the Roblox window on stream with no playtest running. A playtest uses PLAYTEST_CHAT instead.
  * - 'inbox': the inbox ('other').
  * - 'clutter': any other 'other': the harness board, settings, or a window too small to watch.
@@ -57,10 +57,10 @@ export type Scene =
   | 'gacha'
   | 'gachaIdle'
   | 'gachaAuto'
-  | 'overlockGood'
-  | 'overlockBad'
-  | 'overlockIdle'
-  | 'overlockAutopilot'
+  | 'deadwatchGood'
+  | 'deadwatchBad'
+  | 'deadwatchIdle'
+  | 'deadwatchAutopilot'
   | 'gameIdle'
   | 'inbox'
   | 'clutter'
@@ -80,9 +80,9 @@ export type StreamMoment =
   | 'gachaBigLoss' // a big bet gone, or the money with it
   | 'gachaNearMiss' // a ball grazes the Jackpot slot
   | 'gachaBetUp'
-  | 'overlockHeadshot'
-  | 'overlockMultikill'
-  | 'overlockDeath'
+  | 'deadwatchHeadshot'
+  | 'deadwatchMultikill'
+  | 'deadwatchDeath'
   | 'reacted' // he reacted to a moment in its window
   | 'reactionMissed' // a size 3+ moment went by with no reaction
   | 'twoTrackFull' // talking while typing reached full combo
@@ -190,13 +190,13 @@ export interface Burst {
 }
 
 /** What a demand wants on stream, or 'bet' to raise the bet, or 'anything' for an empty box (stream.md section 7). */
-export type AskWants = 'gacha' | 'bet' | 'overlock' | 'game' | 'code' | 'cam' | 'anything'
+export type AskWants = 'gacha' | 'bet' | 'deadwatch' | 'game' | 'code' | 'cam' | 'anything'
 
 /**
  * When an ask can come up: while that is on stream ('game' is the Roblox window), 'money' while spending shows (fast
  * mode, the burn meter, a big bet), or 'any' time.
  */
-export type AskAbout = 'empty' | 'gacha' | 'overlock' | 'code' | 'game' | 'money' | 'any'
+export type AskAbout = 'empty' | 'gacha' | 'deadwatch' | 'code' | 'game' | 'money' | 'any'
 
 /**
  * An ask: a highlighted message aimed at xQc with a 15 s clock (stream.md section 7).
@@ -736,7 +736,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     leaving: ['o7', 'even the gambling is AI now', 'clanker stream', 'im out'],
   },
 
-  overlockGood: {
+  deadwatchGood: {
     hyped: [
       'EZ Clap',
       'OOOO',
@@ -776,7 +776,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     leaving: ['o7', 'aim cant save this', 'nice shot still leaving', 'im out', 'Aware'],
   },
 
-  overlockBad: {
+  deadwatchBad: {
     hyped: [
       'LOL',
       'LO',
@@ -805,8 +805,8 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     leaving: ['o7', 'unwatchable aim', 'im out', 'retired fr', 'Aware'],
   },
 
-  overlockIdle: {
-    hyped: ['AFK?', '??', 'he is typing in the other window LOL', 'he left overlock running', 'HELLO'],
+  deadwatchIdle: {
+    hyped: ['AFK?', '??', 'he is typing in the other window LOL', 'he left deadwatch running', 'HELLO'],
     fine: ['AFK?', 'wake up', 'hes not even playing', 'they are shooting u', 'hello??', '??', '@xqc AFK?'],
     bored: [
       "he's AFK", // stream.md section 17's chat line
@@ -825,7 +825,7 @@ export const SCENE_CHAT: Readonly<Record<Scene, ByMood>> = {
     ],
   },
 
-  overlockAutopilot: {
+  deadwatchAutopilot: {
     hyped: ['is he even aiming', 'spray and pray LOL', 'LOL', 'aimbot when', 'NAHH'],
     fine: ['AFK?', 'wake up', 'hes not looking', 'spraying the ceiling', 'autopilot andy', 'HUH', 'Sus'],
     bored: ['wake up', 'not even trying', 'zzz', 'FASTER', 'npc gameplay', 'Wokege', '@xqc wake up'],
@@ -988,15 +988,15 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
     warm: ['BIG BET', 'OOOO', 'GAMBA', 'he is serious now', 'MONKA', 'ALL IN', 'here we go'],
     cold: ['desperate', 'Aware', 'tilt bet LOL', 'MONKA'],
   },
-  overlockHeadshot: {
+  deadwatchHeadshot: {
     warm: ['HEADSHOT', 'clean', 'OOOO', 'EZ', 'one tap', 'BOOM'],
     cold: ['ok', 'mhm', 'one headshot', 'EZ'],
   },
-  overlockMultikill: {
+  deadwatchMultikill: {
     warm: ['OOOO', 'TRIPLE', 'EZ Clap', 'WW', 'former pro btw', 'AURA', 'he still has it', 'NAHH', 'DIFF'],
     cold: ['ok that was clean', 'finally', 'EZ', 'OOOO'],
   },
-  overlockDeath: {
+  deadwatchDeath: {
     warm: ['LOL', 'LO', 'OMEGALUL', 'use cover', 'o7', 'diff', 'he forgot to lean', 'Classic'],
     cold: ['o7', 'Classic', 'Aware', 'LOL'],
   },
@@ -1052,7 +1052,7 @@ export const STREAM_MOMENT_CHAT: Readonly<Record<StreamMoment, MomentChat>> = {
       'he is broke LOL',
       'brokie',
       'stop being a brokie', // chat's word for saving on tokens (research/prompts.md section 6, reported)
-      'overlock time',
+      'deadwatch time',
       'LOL',
       '@xqc ur broke LOL',
     ],
@@ -2002,7 +2002,7 @@ export const BURSTS: readonly Burst[] = [
     cues: ['workersOnBreak'],
   },
 
-  // Gacha Gamblor and Overlock.
+  // Gacha Gamblor and Deadwatch.
   // A bet up also draws OOOO: the bigBet burst's GAMBA asks for a ball, which chat does not ask for broke (LINE_NEEDS).
   {
     id: 'oooo',
@@ -2249,11 +2249,11 @@ export const ASKS: readonly AskDef[] = [
     wrong: 2,
   },
 
-  // Overlock.
+  // Deadwatch.
   {
     id: 'rank',
     kind: 'question',
-    about: 'overlock',
+    about: 'deadwatch',
     text: 'what rank are u in this',
     keywords: ['rank', 'diamond', 'top'],
     replies: ['rank the agents? the judge is number one', 'rank? diamond, chat', 'top of the server, obviously'],
@@ -2262,7 +2262,7 @@ export const ASKS: readonly AskDef[] = [
   {
     id: 'sens',
     kind: 'question',
-    about: 'overlock',
+    about: 'deadwatch',
     text: '@xqc whats ur sens',
     keywords: ['sens', 'sensitivity', 'dpi', 'mouse'],
     replies: ['low sens chat, arm aimer', 'sense? chat I have no sense, I bought a swarm', 'same sens since forever'],
@@ -2271,7 +2271,7 @@ export const ASKS: readonly AskDef[] = [
   {
     id: 'wasPro',
     kind: 'question',
-    about: 'overlock',
+    about: 'deadwatch',
     text: '@xqc were u actually pro',
     keywords: ['pro', 'overwatch', 'tank'],
     replies: [
@@ -2282,10 +2282,10 @@ export const ASKS: readonly AskDef[] = [
     wrong: 2,
   },
   {
-    id: 'whyOverlock',
+    id: 'whyDeadwatch',
     kind: 'question',
-    about: 'overlock',
-    text: 'why overlock',
+    about: 'deadwatch',
+    text: 'why deadwatch',
     keywords: ['free', 'money', 'broke', 'tokens', 'save'],
     replies: ["over lock? we're unlocked chat", "it's free chat, the tokens are not", 'saving money for the swarm'],
     wrong: 0,
@@ -2293,21 +2293,21 @@ export const ASKS: readonly AskDef[] = [
   {
     id: 'reload',
     kind: 'question',
-    about: 'overlock',
+    about: 'deadwatch',
     text: 'do u ever reload',
     keywords: ['reload', 'six', 'ammo'],
     replies: ['six in the mag chat, I count', "reload the game? it's loading chat", 'I reload when I feel it'],
     wrong: 1,
   },
   {
-    id: 'playOverlock',
+    id: 'playDeadwatch',
     kind: 'demand',
     about: 'any',
-    text: '@xQc PLAY OVERLOCK',
-    keywords: ['overlock', 'later', 'shoot'],
-    wants: 'overlock',
+    text: '@xQc PLAY DEADWATCH',
+    keywords: ['deadwatch', 'later', 'shoot'],
+    wants: 'deadwatch',
     replies: [
-      'overlock after this chat',
+      'deadwatch after this chat',
       'I shoot later, the guys need me',
       "overlook? chat I don't overlook anything",
     ],
@@ -2318,8 +2318,8 @@ export const ASKS: readonly AskDef[] = [
     kind: 'demand',
     about: 'any',
     text: 'shoot something',
-    keywords: ['shoot', 'overlock', 'later'],
-    wants: 'overlock',
+    keywords: ['shoot', 'deadwatch', 'later'],
+    wants: 'deadwatch',
     replies: ["shoot? chat I'm not shooting a video", 'in a minute chat', 'after this prompt I shoot'],
     wrong: 0,
   },
@@ -2842,7 +2842,7 @@ export const HANDLES: readonly string[] = [
   'juicebox_jim',
   'gachagremlin',
   'pluckyplinker',
-  'overlock_andy',
+  'deadwatch_andy',
   'headshot_hank',
   'reload_rita',
   'coverpeeker',
@@ -3393,11 +3393,11 @@ export const DONATIONS: readonly Donation[] = [
   },
   { id: 'seatbelt', size: 'small', about: 'game', tts: 'grandma deserves a seatbelt', chat: ['hesRight dono', 'LOL'] },
   { id: 'lunchMoney', size: 'small', about: 'gacha', tts: 'this is my lunch money. spin.', chat: ['GAMBA', 'Aware'] },
-  { id: 'peekLeft', size: 'small', about: 'overlock', tts: 'peek left', chat: ['hesRight', 'LOL'] },
+  { id: 'peekLeft', size: 'small', about: 'deadwatch', tts: 'peek left', chat: ['hesRight', 'LOL'] },
   {
     id: 'reload',
     size: 'small',
-    about: 'overlock',
+    about: 'deadwatch',
     tts: 'reload. you have one bullet.',
     chat: ['LOL', 'he never reloads'],
   },
@@ -3658,7 +3658,7 @@ export const SESSION_CHAT: Readonly<Record<SessionBeat, readonly string[]>> = {
 // words, the agents as a company, money bluffs). None is a quote. Each fits one 60-character Say line.
 
 /** What is on stream, at the grain the Say box changes its lines. */
-export type SayScene = 'empty' | 'code' | 'gacha' | 'overlock' | 'game' | 'chatting' | 'inbox'
+export type SayScene = 'empty' | 'code' | 'gacha' | 'deadwatch' | 'game' | 'chatting' | 'inbox'
 
 export const SAY_LINES: Readonly<Record<SayScene, readonly string[]>> = {
   empty: [
@@ -3694,7 +3694,7 @@ export const SAY_LINES: Readonly<Record<SayScene, readonly string[]>> = {
     'chat this is research. this is for the game',
     'that one was close. that one was SO close chat',
   ],
-  overlock: [
+  deadwatch: [
     'chat watch this. watch this. WATCH THIS',
     'he peeked me. he PEEKED me chat',
     'aim is a choice and today I chose aim',
@@ -3748,7 +3748,7 @@ export const SHOUTOUT_SAY: readonly string[] = [
  * What xQc calls out while a game has his keys and he presses T (a call-out: three seconds of air). In his manner, as
  * the Say lines are; short enough to read at a glance while playing. Keyed by the game his hands are on.
  */
-export const CALLOUT_LINES: Readonly<Record<'roblox' | 'overlock' | 'gacha', readonly string[]>> = {
+export const CALLOUT_LINES: Readonly<Record<'roblox' | 'deadwatch' | 'gacha', readonly string[]>> = {
   roblox: [
     'LOOK AT THE CAR CHAT',
     'GO GO GO GO GO',
@@ -3761,7 +3761,7 @@ export const CALLOUT_LINES: Readonly<Record<'roblox' | 'overlock' | 'gacha', rea
     'is this fun? be HONEST',
     'clip that. CLIP THAT',
   ],
-  overlock: [
+  deadwatch: [
     'watch this. WATCH THIS',
     'he PEEKED me chat',
     'one tap. ONE TAP',

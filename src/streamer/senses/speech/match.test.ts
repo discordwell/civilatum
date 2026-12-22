@@ -209,11 +209,11 @@ describe('spoken forms', () => {
 describe('phrases', () => {
   it('passes the names on screen, except names that are everyday words, and the game’s own names', () => {
     const texts = phrasesFor(NAMES).map((p) => p.text)
-    expect(texts).toEqual(expect.arrayContaining(['glitch wizard', 'zix quinn', 'kwazzle bop', 'gacha', 'overlock']))
+    expect(texts).toEqual(expect.arrayContaining(['glitch wizard', 'zix quinn', 'kwazzle bop', 'gacha', 'deadwatch']))
     expect(texts).not.toContain('shadow')
     const onScreen: SpokenName[] = [{ id: 'moonDad', display: 'MoonDad', say: 'moon dad' }]
     const onScreenPhrases = phrasesFor(onScreen).map((p) => p.text)
-    expect(onScreenPhrases).toEqual(['moon dad', 'gacha', 'gamblor', 'overlock', 'claude', 'roblox'])
+    expect(onScreenPhrases).toEqual(['moon dad', 'gacha', 'gamblor', 'deadwatch', 'claude', 'roblox'])
   })
 
   it('boosts a name of several words at most 2, so the engine does not hold its interims at the first word', () => {
@@ -229,7 +229,7 @@ describe('phrases', () => {
 describe('the topic', () => {
   it('names the topic of a line from its keywords', () => {
     expect(topicOf(words('okay one more spin on the gacha, I need that legendary'), DEFAULT_TOPICS)).toBe('gacha')
-    expect(topicOf(words('headshot, did you see that headshot'), DEFAULT_TOPICS)).toBe('overlock')
+    expect(topicOf(words('headshot, did you see that headshot'), DEFAULT_TOPICS)).toBe('deadwatch')
     expect(topicOf(words('why does the Roblox script keep crashing'), DEFAULT_TOPICS)).toBe('vibecoding')
     expect(topicOf(words('I am so sleepy, I need a coffee'), DEFAULT_TOPICS)).toBeNull()
   })

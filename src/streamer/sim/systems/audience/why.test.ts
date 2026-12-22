@@ -150,14 +150,14 @@ describe('why interest falls', () => {
 
   // Regression (play3-climb): on the floor, with $22 to $104 and every start refused ("This job needs $352 to start"),
   // "Code would hold chat better [Alt 4][Alt ↵] on stream" was the most shown line of every day, 100 to 240 s of 360,
-  // while the terminal, the night and the bench said "Overlock is free". (user, 2026-12-19) "you do have to play
+  // while the terminal, the night and the bench said "Deadwatch is free". (user, 2026-12-19) "you do have to play
   // deadwatch to build up a critical audience again"
   it('never names code that cannot run, nor a Gacha Gamblor the money cannot spin, as what would do better', () => {
     for (const seed of [1, 2, 3]) {
       const s = fixtureState('floored', seed)
-      // Overlock on stream, played, with T now and then and no face: chat sits low and the line has its say all day.
+      // Deadwatch on stream, played, with T now and then and no face: chat sits low and the line has its say all day.
       const quiet = { talk: 0.4, grin: false, code: undefined, shop: undefined }
-      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'overlock', overlock: 'novice' }, seed)
+      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'deadwatch', deadwatch: 'novice' }, seed)
       let lines = 0
       playDay(s, bot, (x) => {
         const why = interestWhy(x)
@@ -173,13 +173,13 @@ describe('why interest falls', () => {
 
   // Regression (verify-comeback-w3j-r1): with $465 to $1,402 in hand and the terminal idle, "Code would hold chat
   // better" was the most shown line on the climb's stream days 2 to 6, for a terminal where nothing happened; a player
-  // who followed it and typed the prompt gained less than on Overlock.
+  // who followed it and typed the prompt gained less than on Deadwatch.
   it('never names a terminal where nothing is happening, whatever the money', () => {
     for (const seed of [1, 2, 3]) {
       const s = fixtureState('floored', seed)
       s.money.balance = 1000
       const quiet = { talk: 0.4, grin: false, code: undefined, shop: undefined }
-      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'overlock', overlock: 'novice' }, seed)
+      const bot = makeBot({ ...PROFILES.keys, ...quiet, content: 'deadwatch', deadwatch: 'novice' }, seed)
       let better = 0
       playDay(s, bot, (x) => {
         const why = interestWhy(x)

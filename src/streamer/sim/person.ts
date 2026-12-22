@@ -24,7 +24,7 @@ import { onCall, openLine } from './systems/guests'
 import { pick } from './systems/inbox/bot'
 import { INBOX, replyOf, timeLeft, waiting } from './systems/inbox'
 import type { Mail } from './systems/inbox/types'
-import { overlockHands, playOverlock } from './systems/overlock/play'
+import { deadwatchHands, playDeadwatch } from './systems/deadwatch/play'
 import { handsOnGame, handsPlaying } from './systems/senses'
 import type { Expr } from './systems/senses/types'
 import { savingFor } from './systems/upgrades/bot'
@@ -139,7 +139,7 @@ export const PERSON = {
   playMinInterest: 50,
   /** Seconds after a playtest before the next: agents/bot.ts's default (CodeStyle.playGap: a breath, a look at chat). */
   playGapSec: 20,
-  /** Seconds between looks at what is on stream: broke goes to Overlock, a guest's call puts the code up (bot.ts's 5). */
+  /** Seconds between looks at what is on stream: broke goes to Deadwatch, a guest's call puts the code up (bot.ts's 5). */
   lookSec: 5,
   /** Home is up when it fills more than this share of the frame (audience.share; a game shown whole fills all of it). */
   homeUpShare: 0.9,
@@ -259,7 +259,7 @@ export interface PersonState {
   hands: Hands[]
   seen: string[] // what it has looked at: moments, asks, names, turns, prompts, emails, lines
   due: Seen[]
-  home: 'gacha' | 'overlock' | 'code'
+  home: 'gacha' | 'deadwatch' | 'code'
   nextLook: number
   lastPrompt: number // clock sec the hands took up its last prompt
   promptGap: number
@@ -270,7 +270,7 @@ export interface PersonState {
   nextGrin: number
   nextSwing: number
   swingBack: number // keys: the = that ends a swing, due then
-  steps: number // hand steps taken this tick (Overlock's aim pauses for them)
+  steps: number // hand steps taken this tick (Deadwatch's aim pauses for them)
   // The microphone and camera.
   speaking: boolean
   voiceUntil: number
@@ -348,13 +348,13 @@ export function terminalsOn(plan: PersonPlan, day: number): number {
   return plan.terminals.reduce((n, [d, k]) => (day >= d ? k : n), 1)
 }
 
-const isGamePane = (p: PaneId): boolean => p === 'gacha' || p === 'overlock' || p === 'roblox'
+const isGamePane = (p: PaneId): boolean => p === 'gacha' || p === 'deadwatch' || p === 'roblox'
 const termPane = (id: number): PaneId => `term:${id}` as PaneId
 
 /** The key that moves the keys to `pane`: a game's key shows it too (Alt+2, 3, 8), the others only focus. */
 const switchTo = (pane: PaneId): Action => (isGamePane(pane) ? { type: 'desk/show', pane } : { type: 'desk/focus', pane })
 
-const homePane = (p: PersonState): PaneId | null => (p.home === 'gacha' ? 'gacha' : p.home === 'overlock' ? 'overlock' : null)
+const homePane = (p: PersonState): PaneId | null => (p.home === 'gacha' ? 'gacha' : p.home === 'deadwatch' ? 'deadwatch' : null)
 
 const termOf = (s: GameState, id: number): Terminal | undefined => s.agents.terminals.find((t) => t.id === id)
 
@@ -617,8 +617,8 @@ function choose(s: GameState, bot: Bot, p: PersonState, plan: PersonPlan): Task 
       return { kind: 'ad', steps: [{ sec: PERSON.clickSec, acts: [{ type: 'inbox/adRead' }] }], thought: false, eyes: false }
   }
   // The Say line when it is due, before a prompt: the person's order, not hands.mjs's (PERSON.promptGapSec says why).
-  // Not from Overlock: there the hands stay on the game and T is the mouth (the hand's climbs, play3-climb kind D).
-  if (keysPlayer(bot) && p.home !== 'overlock' && now >= p.nextSay && bot.profile.talk > 0) return sayTask(s, bot, p)
+  // Not from Deadwatch: there the hands stay on the game and T is the mouth (the hand's climbs, play3-climb kind D).
+  if (keysPlayer(bot) && p.home !== 'deadwatch' && now >= p.nextSay && bot.profile.talk > 0) return sayTask(s, bot, p)
   // A prompt.
   const prompt = code ? promptTask(s, bot, p, plan, code) : null
   if (prompt) return prompt
@@ -714,7 +714,7 @@ function mailTask(s: GameState, bot: Bot, p: PersonState): Task | null {
   return steps.length > 0 ? { kind: 'mail', steps, thought: true, eyes: true } : null
 }
 
-/** Home on stream: Gacha Gamblor, Overlock when broke, the code filling the frame on a guest's call. */
+/** Home on stream: Gacha Gamblor, Deadwatch when broke, the code filling the frame on a guest's call. */
 function placeTask(s: GameState, p: PersonState): Task | null {
   const sh = s.audience.share
   if (p.home === 'code') {
@@ -730,7 +730,7 @@ function placeTask(s: GameState, p: PersonState): Task | null {
     }
   }
   const pane = homePane(p)!
-  if (sh[p.home === 'gacha' ? 'gacha' : 'overlock'] > PERSON.homeUpShare) return null
+  if (sh[p.home === 'gacha' ? 'gacha' : 'deadwatch'] > PERSON.homeUpShare) return null
   return { kind: 'place', steps: [{ sec: PERSON.switchSec, acts: [{ type: 'desk/show', pane }] }], thought: false, eyes: false }
 }
 
@@ -740,13 +740,13 @@ function homePress(s: GameState, bot: Bot, p: PersonState): Task | null {
   const prof = bot.profile
   const keys = keysPlayer(bot)
   const home = homePane(p)
-  // Overlock at home: the keys go back to it (Alt+3) once a task has taken them, as a spin's pane brings them back to
+  // Deadwatch at home: the keys go back to it (Alt+3) once a task has taken them, as a spin's pane brings them back to
   // Gacha Gamblor; hands.mjs pressed the home key after every task (its step 9). Regression (verify-person-w3m-r3):
-  // Overlock has no step of its own (T needs the keys there already, = and - work from any window), so after the go-live
-  // mail, a refused prompt's Enter or a shout-out the keys stayed away, Overlock idled on stream and a broke person's
-  // stream died: from the floor, seed 4502, dead at 46 s with Overlock played 0 s.
-  if (home === 'overlock' && s.desk.focus !== 'overlock')
-    return { kind: 'press', steps: [{ sec: PERSON.switchSec, acts: [switchTo('overlock')] }], thought: false, eyes: false }
+  // Deadwatch has no step of its own (T needs the keys there already, = and - work from any window), so after the go-live
+  // mail, a refused prompt's Enter or a shout-out the keys stayed away, Deadwatch idled on stream and a broke person's
+  // stream died: from the floor, seed 4502, dead at 46 s with Deadwatch played 0 s.
+  if (home === 'deadwatch' && s.desk.focus !== 'deadwatch')
+    return { kind: 'press', steps: [{ sec: PERSON.switchSec, acts: [switchTo('deadwatch')] }], thought: false, eyes: false }
   const opts: { at: number; step: Step; then: () => void }[] = []
   const press = (acts: Action[], pane?: PaneId): Step => ({ sec: PERSON.pressSec, acts, pane })
   if (keys && prof.swingEverySec && p.swingBack > 0)
@@ -909,8 +909,8 @@ function face(s: GameState, bot: Bot, p: PersonState): Action[] {
 // ---------- the whole person ----------
 
 /**
- * Its actions this tick, live: what it sees, what its hands do (one task at a time per pair), its Overlock aim when
- * Overlock has the keys, and its microphone and camera.
+ * Its actions this tick, live: what it sees, what its hands do (one task at a time per pair), its Deadwatch aim when
+ * Deadwatch has the keys, and its microphone and camera.
  */
 export function personActions(s: GameState, bot: Bot): Action[] {
   const prof = bot.profile
@@ -921,23 +921,23 @@ export function personActions(s: GameState, bot: Bot): Action[] {
   if (prof.code) noteMoney(s, bot, prof.code)
   if (now >= p.nextLook) {
     p.nextLook = now + PERSON.lookSec
-    p.home = plan.codeOnCall && prof.code && onCall(s) ? 'code' : prof.overlock && s.money.balance < s.gacha.bet ? 'overlock' : 'gacha'
+    p.home = plan.codeOnCall && prof.code && onCall(s) ? 'code' : prof.deadwatch && s.money.balance < s.gacha.bet ? 'deadwatch' : 'gacha'
   }
   look(s, bot, p)
   const wasThinking = thinking(p)
   p.steps = 0
   handsTick(s, bot, p, plan, out)
   if (thinking(p) && !wasThinking) p.thinkFace = chance(bot.dice, PERSON.faceThought)
-  // Overlock: the aim plays while the keys are there and the hands do nothing else; still for a press there; away while
-  // the keys are elsewhere (its reports say unfocused).
-  if (prof.overlock && s.audience.share.overlock > 0) {
-    bot.overlock ??= overlockHands(prof.overlock, bot.dice.rng)
+  // Deadwatch: the aim plays while the keys are there and the hands do nothing else; still for a press there; away
+  // while the keys are elsewhere (its reports say unfocused).
+  if (prof.deadwatch && s.audience.share.deadwatch > 0) {
+    bot.deadwatch ??= deadwatchHands(prof.deadwatch, bot.dice.rng)
     const idle = p.hands.every((h) => !h.task) && p.steps === 0
     // Where the keys are once this tick's keys have gone out (a switch among them moves them).
     const moved = out.filter((a) => a.type === 'desk/focus' || a.type === 'desk/show').at(-1)
     const focus = moved && (moved.type === 'desk/focus' || moved.type === 'desk/show') ? moved.pane : s.desk.focus
-    const at = focus !== 'overlock' ? 'away' : idle ? 'play' : 'still'
-    out.push(...playOverlock(bot.overlock, TICK_SEC, at))
+    const at = focus !== 'deadwatch' ? 'away' : idle ? 'play' : 'still'
+    out.push(...playDeadwatch(bot.deadwatch, TICK_SEC, at))
   }
   out.push(...mouth(s, bot, p), ...face(s, bot, p))
   return out

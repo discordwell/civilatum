@@ -71,7 +71,7 @@ describe('the window bodies', () => {
   })
 
   it('are a labelled placeholder for a kind with no body yet', () => {
-    const missing = (['chat', 'gacha', 'overlock', 'terminal', 'roblox', 'inbox'] as const).find((k) => !BODIES[k])
+    const missing = (['chat', 'gacha', 'deadwatch', 'terminal', 'roblox', 'inbox'] as const).find((k) => !BODIES[k])
     if (!missing) return
     expect(bodyFor(missing)).toBe(Placeholder)
   })

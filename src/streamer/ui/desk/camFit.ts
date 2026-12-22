@@ -1,11 +1,11 @@
 // How big the facecam is drawn over the window on air under it, so it hides none of that window's play (play3: the
-// facecam lay over Overlock's gang, the course ahead in a playtest, Gacha Gamblor's drop and a full-frame terminal's
+// facecam lay over Deadwatch's gang, the course ahead in a playtest, Gacha Gamblor's drop and a full-frame terminal's
 // log). The cam keeps its cells (what is on air is the sim's) and the corner of them nearest the frame's corner; it
-// shrinks, its shape kept, until it clears what the game under it needs seen: in Overlock every place the gang can
+// shrinks, its shape kept, until it clears what the game under it needs seen: in Deadwatch every place the gang can
 // stand, run or walk, and the HUD's corners; in a playtest the course, everything below the sky band; in Gacha Gamblor
 // the board's middle, where the balls drop; over a terminal it takes at most half the log's height, and the terminal
 // starts its log under it (terminal body). Pure, so it is tested and the fit script reads the same numbers.
-import { EYE_COVER, EYE_STAND, FOCAL, FRAME_H, FRAME_W, HORIZON_Y, KINDS, SPOTS } from '../../overlock/engine'
+import { EYE_COVER, EYE_STAND, FOCAL, FRAME_H, FRAME_W, HORIZON_Y, KINDS, SPOTS } from '../../deadwatch/engine'
 import { kindOf, rectPx } from '../../sim/systems/desk'
 import type { DeskState, DeskWindow, Rect } from '../../sim/systems/desk/types'
 import type { Box } from './geometry'
@@ -16,7 +16,7 @@ const BAR = 32
 /** The smallest the cam is drawn, as a share of its size: under this its face is too small to read. */
 export const CAM_MIN_SCALE = 0.4
 
-/** A rect in Overlock's frame units: x from the frame's centre, y down from it (overlock/engine project). */
+/** A rect in Deadwatch's frame units: x from the frame's centre, y down from it (deadwatch/engine project). */
 export interface FrameRect {
   x0: number
   y0: number
@@ -46,12 +46,12 @@ const span = (a: FrameRect, b: FrameRect): FrameRect => ({
 })
 
 /**
- * Every part of Overlock's frame the gang can be in (engine planCycle, spawn): beside, behind and over each spot's
+ * Every part of Deadwatch's frame the gang can be in (engine planCycle, spawn): beside, behind and over each spot's
  * cover, the run between two spots less than 6 m apart in depth, a Pin's sprint in from the roof's side to its spot,
  * and the Deadbolt's walk up the middle from 26 m to 11 m. Each as the box from one end to the other, tallest kind
  * that can be there. Read from the engine, so it follows the arena if the arena changes.
  */
-export function overlockPlay(): FrameRect[] {
+export function deadwatchPlay(): FrameRect[] {
   // Only Latches and Pins take cover; the Deadbolt walks the middle in the open (engine spawn).
   const tall = Math.max(KINDS.latch.height, KINDS.pin.height)
   const pin = KINDS.pin.height
@@ -89,9 +89,9 @@ export function overlockPlay(): FrameRect[] {
 
 let play: FrameRect[] | null = null
 
-/** Overlock's play and HUD corners in a body of `w` x `h` px, as boxes in the body's pixels (render.ts drawHud). */
-export function overlockKeep(w: number, h: number): Box[] {
-  play ??= overlockPlay()
+/** Deadwatch's play and HUD corners in a body of `w` x `h` px, as boxes in the body's pixels (render.ts drawHud). */
+export function deadwatchKeep(w: number, h: number): Box[] {
+  play ??= deadwatchPlay()
   const k = Math.min(w / FRAME_W, h / FRAME_H)
   const u = Math.max(0.62, Math.min(1.3, Math.min(w / 960, h / 540)))
   const PAD = 10
@@ -132,8 +132,8 @@ export function clearOf(w: DeskWindow, lift = 0): (cam: Box) => boolean {
   const local = (cam: Box): Box => ({ x: cam.x - body.x, y: cam.y - body.y, width: cam.width, height: cam.height })
   const off = (cam: Box): boolean => !meets(cam, body)
   switch (kindOf(w.active)) {
-    case 'overlock': {
-      const keep = overlockKeep(body.width, body.height)
+    case 'deadwatch': {
+      const keep = deadwatchKeep(body.width, body.height)
       return (cam) => off(cam) || !keep.some((b) => meets(b, local(cam)))
     }
     case 'roblox':
@@ -171,10 +171,10 @@ const SLIDE = 12
 const fits = new Map<string, Box>()
 
 /**
- * Where the cam goes when no box in its own corner leaves the play clear, as when a player puts it on Overlock's
+ * Where the cam goes when no box in its own corner leaves the play clear, as when a player puts it on Deadwatch's
  * score, health or cylinder, or in the middle of the gang: the biggest box of its shape, down to CAM_MIN_SCALE, clear
  * somewhere over the window under it inside the frame, so still on air, the nearest its corner. Null when there is
- * none (verify-desk-w3k-r1: moved over a full-frame Overlock it shrank to 91x66 in its corner and still covered the
+ * none (verify-desk-w3k-r1: moved over a full-frame Deadwatch it shrank to 91x66 in its corner and still covered the
  * score and kills, and in the middle it lay over the gang on half the ticks).
  */
 function slide(d: DeskState, under: DeskWindow, lift: number, base: Box, at: (w: number, h: number) => Box, clear: (cam: Box) => boolean): Box | null {

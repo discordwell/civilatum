@@ -30,7 +30,7 @@ export interface SayLine {
 const SCENE: Record<Source, SayScene> = {
   terminal: 'code',
   gacha: 'gacha',
-  overlock: 'overlock',
+  deadwatch: 'deadwatch',
   roblox: 'game',
   chat: 'chatting',
   inbox: 'inbox',

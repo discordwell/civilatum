@@ -24,7 +24,7 @@ import { FastChip, ProjectMeter } from './ProjectMeter'
 import { WaitingChips, anyWaits, showsPresets, showsStrip, useRoom } from './Waiting'
 import { NEAR_ZERO, WhyLine, useWhy } from './WhyLine'
 
-/** The line chat leaves at: below it the stream bleeds (economy.md), and the why line names Overlock. */
+/** The line chat leaves at: below it the stream bleeds (economy.md), and the why line names Deadwatch. */
 export const LEAVING_LINE = NEAR_ZERO
 /** "Broke in" shows when the money would run out within this long at the current burn. */
 const BROKE_WARN_SEC = 60

@@ -111,7 +111,7 @@ export function shellKey(k: KeyPress, s: GameState): Action[] | null {
     // (stream.md 8) = grins and - rages, from any window: a tap holds the face for SENSES.emoteSec.
     if (k.code === 'Equal' && !k.shift) return [{ type: 'stream/emote', expr: 'happy' }]
     if (k.code === 'Minus' && !k.shift) return [{ type: 'stream/emote', expr: 'frustrated' }]
-    // (play-w3d defect 2) A playtest, Overlock or Gacha Gamblor holds every key, so the Say box is out of reach: T is
+    // (play-w3d defect 2) A playtest, Deadwatch or Gacha Gamblor holds every key, so the Say box is out of reach: T is
     // the mouth there, a line a press. Anywhere else T is a letter for the pane.
     if (k.code === 'KeyT' && !k.shift && handsOnGame(s)) return [{ type: 'stream/callout' }]
     return null

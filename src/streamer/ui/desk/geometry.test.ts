@@ -68,7 +68,7 @@ describe('a landing preview', () => {
   it('says why a drop would be refused', () => {
     const s = createGame(5)
     dispatch(s, { type: 'desk/frame', rect: { c: 0, r: 0, w: 4, h: 4 } })
-    expect(preview(s, { type: 'desk/air', pane: 'overlock', zone: 'tl' }).refused).toMatch(/too small/)
+    expect(preview(s, { type: 'desk/air', pane: 'deadwatch', zone: 'tl' }).refused).toMatch(/too small/)
     expect(preview(s, { type: 'desk/air', pane: 'gacha', zone: 'fill' }).refused).toBeNull()
   })
 })
@@ -121,22 +121,22 @@ describe('the facecam as drawn', () => {
 })
 
 describe('a press on a window', () => {
-  // verify-screens-w3i-r3: the facecam lies over Overlock's top-right corner, and a click on it took the keyboard from
-  // Overlock. The browser's focus is checked on the real desk (face.check.mjs); here, the desk's.
+  // verify-screens-w3i-r3: the facecam lies over Deadwatch's top-right corner, and a click on it took the keyboard from
+  // Deadwatch. The browser's focus is checked on the real desk (face.check.mjs); here, the desk's.
   it('leaves the keys where they are when it lands on the facecam, and brings up any other window with them', () => {
     const s = createGame(5)
     dispatch(s, { type: 'clock/goLive' })
-    dispatch(s, { type: 'desk/show', pane: 'overlock' })
-    dispatch(s, { type: 'desk/focus', pane: 'overlock' })
-    expect(s.desk.focus).toBe('overlock')
-    const press = (pane: 'facecam' | 'overlock' | 'term:1'): void => {
+    dispatch(s, { type: 'desk/show', pane: 'deadwatch' })
+    dispatch(s, { type: 'desk/focus', pane: 'deadwatch' })
+    expect(s.desk.focus).toBe('deadwatch')
+    const press = (pane: 'facecam' | 'deadwatch' | 'term:1'): void => {
       const a = pressFocus(s.desk, windowOf(s.desk, pane)!)
       if (a) dispatch(s, a)
     }
     press('facecam')
-    expect(s.desk.focus).toBe('overlock')
-    press('overlock')
-    expect(s.desk.focus).toBe('overlock')
+    expect(s.desk.focus).toBe('deadwatch')
+    press('deadwatch')
+    expect(s.desk.focus).toBe('deadwatch')
     press('term:1')
     expect(s.desk.focus).toBe('term:1')
     press('facecam')

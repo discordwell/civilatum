@@ -471,7 +471,7 @@ soundtracks from Commons, loud, 14 dB quieter, and through a small room.
 | game music, talking (SuperTux, Hedgewars, Frozen Bubble, Pixel Dungeon, MOTORSLICE) | 0, 0, 18, 71, 0% | 0, 0, 0, 5, 0% |
 | the same, 14 dB quieter | 0, 35, 9, 61, 0% | 0, 4, 0, 7, 0% |
 | the same through a small room | 0, 7, 13, 70, 0% | 0, 0, 3, 4, 0% |
-| Gacha Gamblor (loud, quiet), Overlock, Gacha Gamblor in a room, talking | 6, 6, 0, 6% | 0, 3, 0, 0% |
+| Gacha Gamblor (loud, quiet), Deadwatch, Gacha Gamblor in a room, talking | 6, 6, 0, 6% | 0, 3, 0, 0% |
 | real typing, talking (five stretches) | 0 to 3% | 0% |
 | calibrated, then 35 s of quiet talk, then normal talk: false yells | 1 | 0 |
 | yells caught calibrated (two voices) | 4/5, 3/5 | 5/5, 5/5 |
@@ -498,7 +498,7 @@ real keyboards from Commons. The synthetic voices are `say`, the real ones Libri
 | Civilatum's score, talking (calm, busy, fire, evening) | 10, 36, 16, 7% | 0, 0, 0, 5% |
 | Gacha Gamblor's sounds alone, talking | 0% | 6% |
 | Gacha Gamblor over the score, talking | 54% | 27% |
-| Overlock's shots, talking | 0% | 0% |
+| Deadwatch's shots, talking | 0% | 0% |
 | synth lead with vibrato, talking | 98% | 8% |
 | real typing, talking (Keychron, keyboard noise, laptop, computer, Model M) | 0, 0, 3, 3, 7% | 0, 0, 0, 0, 0% |
 | 14 `say` voices, talking / talk-start median | 91.5% / 79 ms | 87% / 90 ms |

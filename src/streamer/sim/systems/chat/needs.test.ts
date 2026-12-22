@@ -232,7 +232,7 @@ describe('what chat says needs to be true', () => {
       {
         demand: /^turn off fast mode/,
         amount: 50,
-        cannot: (s) => dispatch(s, { type: 'desk/show', pane: 'overlock' }), // fast mode off, as a run starts
+        cannot: (s) => dispatch(s, { type: 'desk/show', pane: 'deadwatch' }), // fast mode off, as a run starts
         can: (s) => dispatch(s, { type: 'agents/fast', on: true }),
       },
       {
