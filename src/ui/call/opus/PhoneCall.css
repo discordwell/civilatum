@@ -5,12 +5,15 @@
   inset: 0;
   z-index: var(--z-modal);
   overflow: hidden;
-  background: rgba(16, 11, 24, 0.8);
   font-family: var(--font-work);
   user-select: none;
-  animation: op-dim 0.35s ease-out both;
 }
-@keyframes op-dim { from { background: rgba(16, 11, 24, 0); } }
+/* the day goes dark: all of it a little, and where her words stand, all but gone */
+.op::before, .op::after { content: ""; position: absolute; inset: 0; background: rgba(16, 11, 24, 0.68); animation: op-dim 0.35s ease-out both; }
+.op::after { background: radial-gradient(1000px 560px at 940px 400px, rgba(16, 11, 24, 0.94) 48%, rgba(16, 11, 24, 0)); opacity: 0; animation: none; transition: opacity 0.35s; }
+.op-talking::after { opacity: 1; }
+.op > * { z-index: 1; }
+@keyframes op-dim { from { opacity: 0; } }
 .op-hand { position: absolute; left: 530px; top: 118px; width: 380px; height: 690px; transition: left 0.45s var(--ease-out); }
 .op-ringing .op-hand { animation: op-rise 0.4s var(--ease-out) both, op-buzz 2.2s 0.4s linear infinite; }
 .op-talking .op-hand { left: 150px; }

@@ -62,8 +62,8 @@
 .oc-zoom { transform: translate(720px, 427px) scale(var(--z)) translate(var(--cx), var(--cy)); transition: transform 0.5s var(--ease-out); }
 .oc { --z: 1; --cx: -720px; --cy: -427px; }
 .oc-share { --z: 1.333; --cx: -600px; --cy: -336px; }
-.oc-chat { --z: 1.94; --cx: -600px; --cy: -262px; }
-.oc-boss { --z: 1.96; --cx: -600px; --cy: -318px; }
+.oc-chat { --z: 1.8; --cx: -600px; --cy: -258px; }
+.oc-boss { --z: 1.75; --cx: -600px; --cy: -290px; }
 
 .oc-patrice { left: 0; top: var(--oc-bar); width: 1440px; height: calc(900px - var(--oc-bar)); border-radius: 0; z-index: 1; }
 .oc-harriet { left: 1180px; top: 70px; width: 236px; height: 142px; }

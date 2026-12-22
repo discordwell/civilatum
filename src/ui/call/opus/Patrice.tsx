@@ -171,7 +171,7 @@ function Glasses({ drop }: { drop: number }) {
     <g className="oc-ease" style={shift(0, drop)}>
       {[-1, 1].map((side) => (
         <g key={side} transform={`translate(${side * 47} 5) scale(${side} 1)`}>
-          <path d="M44 -28 L62 -30" stroke={C.frameDark} strokeWidth="8" strokeLinecap="round" />
+          <path d="M44 -28 L52 -29" stroke={C.frameDark} strokeWidth="8" strokeLinecap="round" />
           <path d={LENS} fill="#fff" fillOpacity="0.13" />
           <path d={side < 0 ? 'M22 -26 L36 -30 L10 28 L-6 28 Z' : 'M-8 -27 L6 -28 L-16 24 L-26 17 Z'} fill="#fff" opacity="0.2" />
           <path d={LENS} fill="none" stroke={C.frame} strokeWidth="8.5" strokeLinejoin="round" />
