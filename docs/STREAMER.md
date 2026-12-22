@@ -134,12 +134,12 @@ score and the run's numbers, and Enter starts a new run.
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
 streams in a row end nothing. Each dead stream costs a fifth of the channel's fans at once (`AUDIENCE.deadStreamFans`),
 down to a floor of 2,000 (`AUDIENCE.fanFloor`), and money is not fined. The way back is Deadwatch, which is free. Under
-the 40,000 fans a channel starts with, a stream wins fans back only while chat's interest is over 25, chat's bored band
-(`AUDIENCE.comebackFrom`), and the further over, the faster (`comeback()` in `sim/systems/audience`). Talking alone does
-not get there: played by hand, Deadwatch with T called out held interest near 10 to 12, and the gun with nothing said 4
-to 5, and neither won a fan back. Over 25 takes the play, the talk, reactions to the moments (= or −) and the face
-together. That climb leads to the critical audience, about 32,000 fans, where an ordinary stream's income pays one
-agent again; `docs/BALANCE.md`, "The way back", has it as measured.
+the 40,000 fans a channel starts with, the people who left come back to a stream chat likes well enough
+(`AUDIENCE.comebackFrom`), and the better it likes it, the faster (`comeback()` in `sim/systems/audience`): nearly all
+of them for Deadwatch, half as many for anything else, and hardly any for a slot machine. It takes the play and the talk
+together: Deadwatch left idle or on autopilot, or a silent stream, wins none back, and talking alone does not either.
+That climb leads to the critical audience, about 32,000 fans, where an ordinary stream's income pays one agent again;
+`docs/BALANCE.md`, "The way back", has it as measured.
 
 The best score is kept for each class of senses you played with: keys only, microphone, or microphone and camera.
 
@@ -172,11 +172,12 @@ A guest event is the exception: while a guest is on call, code on stream is the 
 Interest runs from 0 to 100 on the top bar. It follows the stream's entertainment, a few seconds behind. The
 entertainment is what the frame shows times how you engage, five factors multiplied together:
 
-- **Content.** Each source's share of the frame times what it is worth now. Gacha Gamblor is worth more the faster balls
-  drop and the bigger the bet, and a still machine is worth less than nothing. Deadwatch is worth your skill, and idle
-  or autopilot play is worse than an empty frame. Chat on stream is worth a little, the inbox less, and an empty frame
-  nothing. A window too small to watch counts as clutter. Every game wears while it stays on stream and comes back off
-  it.
+- **Content.** Each source's share of the frame times what it is worth now. Gacha Gamblor is worth what a ball costs,
+  for the channel that watches it: $20 is a show to two thousand fans and pocket change to a hundred thousand, and a
+  show needs a crowd ("The two games" below). A still machine is worth less than nothing. Deadwatch is worth your skill
+  and chat's excitement to see it back, and idle or autopilot play is worse than an empty frame. Chat on stream is worth
+  a little, the inbox less, and an empty frame nothing. A window too small to watch counts as clutter. Every game wears
+  while it stays on stream and comes back off it.
 - **Talk.** The share of the last few seconds you talked, up to a cap. Silence holds this factor at its floor and never
   takes it to zero.
 - **Face.** Looking happy most of the time scores best, and swings to frustrated and back add more. (user, 2026-12-14)
@@ -192,13 +193,16 @@ most and what to press: a game idle on stream ("Gacha Gamblor idle while you typ
 a 12-second prompt that loses 3 to 8 interest where the idle machine loses 15, and taking the machine off loses 18),
 Deadwatch played but read as autopilot ("Deadwatch looks like autopilot", then "aim at them" for spraying, "move your
 aim" for a frozen aim, "shoot at them" for no shots), nothing on stream, nobody talking (while you type with no
-microphone, Alt+1 and a Say line), a bored face, unanswered questions, or another source that would hold chat better
-than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). While
-you drive a playtest, a line whose key would take your hands to another window names no key and says "after the
-drive"; T and the face keys stay. Day 1's first 30 seconds, while interest is held, it says nothing.
-On day 1's floor the rate reads "floor 10". A line shows once its reason has lasted 1.5 seconds, holds at least 4
-seconds, and changes only to a reason that lasts; while it is up, falling stays a reason until interest rises.
-`sim/systems/audience/why.ts` reads the reason off the factors above; `ui/live/WhyLine.tsx` words it.
+microphone, Alt+1 and a Say line), a bored face, unanswered questions, balls that are small for the channel (the next
+bet is `]` away and the money can stand it), Deadwatch that chat misses, or another source that would hold chat better
+than what is on played by hand, counting the talk the move costs (keys moved into a terminal cannot call out). While you
+drive a playtest, a line whose key would take your hands to another window names no key and says "after the drive"; T
+and the face keys stay. Day 1's first 30 seconds, while interest is held, it says nothing. On day 1's floor the rate
+reads "floor 10". A line shows once its reason has lasted 1.5 seconds, holds at least 4 seconds, and changes only to a
+reason that lasts; while it is up, falling stays a reason until interest rises. With no such reason, the same place says
+why the stream does well while you play Deadwatch to an excited chat: "Deadwatch excitement", a bar of what is left of
+it, and how many stream hours of play that is. `sim/systems/audience/why.ts` reads the reason off the factors above;
+`ui/live/WhyLine.tsx` words it.
 
 Moments are things viewers see happen: a Jackpot, a death in Deadwatch, a donation, a crash in a playtest, the first
 look at a new build. Each stays open for a reaction for 2.5 seconds (`AUDIENCE.reactSec`). A face change, a yell, an
@@ -358,9 +362,25 @@ it, and Enter is done.
 ten, and [ and ] step the bet; while the window has focus, Spin, ×10 and Auto show their keys. A click on the board
 spins only when the window already has focus, so a click to focus never spends. The board pays back less than it takes,
 on average. Its odds are dealt from a shuffled deck of tickets, so each deck's worth of drops holds every bin's exact
-share. Bigger bets open as your fans grow and stay open. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
+share. Bigger bets open as your fans grow and stay open; a new channel can already bet $500 a ball, and its machine
+starts at $100. The bet says what it is to this chat ("bores chat", "chat wants more", "chat loves it"), and the edge
+under it lights up with it. (user, 2026-12-14) "everyone just kind of loves [Gacha Gamblor]
 so [Gacha Gamblor] is fine." **Claude Auto-Spin** is in the shop: Claude drops balls for you, worth less to chat than
 your own hand, and it stops when money runs low. A toggles it.
+
+**The two games.** (user, 2026-12-21) "it works if you have money; if you play cheap balls your audience is less
+interested. So Gacha is good when you have money and an audience, because spending a lot playing Gacha for a
+decently-sized audience works as a loop." A ball's size is its price against the channel's fans (`stakeHeat()` in
+`sim/systems/audience`, `AUDIENCE.gachaStake`). Small balls hold chat under fresh code and under Deadwatch in ordinary
+hands; big ones before a decent crowd, talked over, are among the best things on stream and bring in about what they
+burn. What lands goes with it: a small ball's near miss or Epic passes without a moment, a big one's is a size bigger,
+and a big chat groans at what each ball lost. Deadwatch is free, and "*especially* if you're playing for the first time
+in a while" chat is thrilled: **the Deadwatch excitement**. It is whole when a run starts, playing Deadwatch on stream
+wears it to nothing in about a stream day, and it builds again only once Deadwatch has been off the stream for four
+stream hours, slowly at first and whole after a day and a half, so popping in and out earns next to none. (user,
+2026-12-21) "when they stop saying them after about a day that's when the "Deadwatch excitement" buff wears off": chat's
+lines about it (`DEADWATCH_BACK_CHAT`) come as thick as there is excitement left, and only while you really play. Off
+the stream, chat asks for Deadwatch.
 
 **Deadwatch.** A basic first-person shooter, and free. (user, 2026-12-21) "It should behave more like an actual
 first-person shooter"; "maybe it looks kind of like Call of Duty Zombies. But really I was thinking just like a basic

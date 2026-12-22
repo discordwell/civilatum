@@ -7,9 +7,10 @@ import { LINE_NEEDS } from '../../../content/chat'
 import type { LineNeed } from '../../../content/chat'
 import type { GameState } from '../../types'
 import { harnessOf, showingTurn, startCost, ticketFor } from '../agents/jobs'
-import { pausedGame } from '../audience'
+import { pausedGame, stakeHeat } from '../audience'
 import { publishable } from '../build'
 import { betsOpen } from '../gacha'
+import { GACHA } from '../gacha/tuning'
 import { canAfford } from '../money'
 import { owns } from '../upgrades'
 import { CHAT } from './tuning'
@@ -28,8 +29,9 @@ export function claudeWaits(s: GameState): boolean {
   })
 }
 
-/** A bet bigger than the one on the machine can be chosen (the fans opened it). */
-export const biggerBet = (s: GameState): boolean => betsOpen(s).some((b) => b > s.gacha.bet)
+/** A bet bigger than the one on the machine can be chosen (the fans opened it), and this one is not a show yet. */
+export const biggerBet = (s: GameState): boolean =>
+  stakeHeat(s) < GACHA.bigHeat && betsOpen(s).some((b) => b > s.gacha.bet)
 
 const HOLDS: Record<LineNeed, (s: GameState) => boolean> = {
   waits: claudeWaits,
