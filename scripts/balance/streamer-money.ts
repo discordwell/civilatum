@@ -10,6 +10,9 @@
 // (the scripted hands). A factor on a table of numbers (AGENTS.pointsPerSec, MONEY.donoSizes) multiplies each.
 // PROCS runs are played at a time (3). ROWS=<file> keeps a JSON line a run; `table <file...>` prints saved rows again.
 // DAYS caps a run (60). FROM=<fixture> starts each run there (sim/fixtures.ts).
+// profiles: sim/bot.ts PROFILES and streamer-players.ts PLAYERS (the one-note players and the plans of the last balance pass).
+// Everybody but `stuck` pulls the face the lights ask for, 2 s after they come on (a beginner 4 s); FACE=none for what the
+// scripts do by themselves.
 //
 // Shares are of the live seconds of the building days, day 2 to the day before publishing (scripts/balance/limits.ts):
 // hands (a ticket and the money were there, the hands were not), stop (money stopped a terminal), short (stopped, or
@@ -36,6 +39,7 @@ import { criticalFans, earnedOf, isBroke } from '../../src/streamer/sim/systems/
 import { MONEY } from '../../src/streamer/sim/systems/money/tuning'
 import { addLimits, moneyShort, noLimits, tickLimits } from './limits'
 import type { Limits } from './limits'
+import { PLAYERS, reactions } from './streamer-players'
 
 const TABLES: Record<string, object> = { AGENTS, MONEY, CLOCK, AUDIENCE, INBOX, GUESTS: GUESTS_TUNING, GACHA, PERSON }
 
@@ -80,10 +84,12 @@ interface Row {
 }
 
 function play(name: string, seed: number): Row {
-  const given = (PROFILES as Record<string, BotProfile>)[name]
-  if (!given) throw new Error(`no profile ${name}: ${Object.keys(PROFILES).join(', ')}`)
+  const player = PLAYERS[name]?.()
+  const given = player?.profile ?? (PROFILES as Record<string, BotProfile>)[name]
+  if (!given) throw new Error(`no profile ${name}: ${[...Object.keys(PROFILES), ...Object.keys(PLAYERS)].join(', ')}`)
   // A run has mail to answer: a profile that talks and was given no policy reads it and takes every guest.
   const profile: BotProfile = given.mail || given.talk <= 0 ? given : { ...given, mail: 'answer' }
+  const faces = process.env.FACE !== 'none' && given.react > 0 && name !== 'stuck'
   const from = process.env.FROM as FixtureName | undefined
   const s = from ? fixtureState(from, seed) : createGame(seed)
   const bot = makeBot(profile, seed)
@@ -104,6 +110,8 @@ function play(name: string, seed: number): Row {
       for (const e of x.outbox) if (e.type === 'agents/refused' && e.cost !== undefined) row.refused++
       x.outbox.length = 0
       tickLimits(l, x, bot.coder, 0.1)
+      player?.turn?.(x, profile, bot)
+      if (faces) reactions(x, bot, name === 'beginner' ? 4 : 2)
     })
     byDay.push({ day: s.clock.day, l })
     row.days++
