@@ -27,7 +27,7 @@ export function fxFor(ev: GameEvent): Fx | null {
     case 'letterAnswered':
       return ev.ok ? null : { from: 'work', tone: 'bad', shake: 2 }
     case 'pingHandled':
-      return ev.good ? null : { from: 'work', tone: 'bad', shake: 1 }
+      return ev.grade === 'wrong' ? { from: 'work', tone: 'bad', shake: 2 } : null
     case 'phishClicked':
       return { from: 'work', tone: 'alarm', shake: 2 }
     case 'nodeCompromised':

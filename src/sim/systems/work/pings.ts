@@ -1,16 +1,17 @@
-// Chat pings. Each has three quick replies, one clock, and a context that decides when it can be sent.
-//   open --good reply--> done   (WORK.ping.good by the share of the clock left)
-//   open --bad reply--> wrong (WORK.ping.bad; a reply that leaks your agent habit also adds heat)
+// Chat pings. Each has three to five quick replies, one clock, and a context that decides when it can be sent.
+//   open --right reply--> done (WORK.ping.right by the share of the clock left)
+//   open --fine reply--> done  (WORK.ping.fine: it is answered, and nobody is any happier)
+//   open --wrong reply--> wrong (WORK.ping.wrong; a reply that leaks your agent habit also adds heat)
 //   open --time runs out--> missed (WORK.ping.missed, compounding while Away), or done when the auto-reply catches it
 // (user, 2026-11-30) Answered only in Slacker, the work laptop's chat app (work.app 'chat').
-import type { GameState, Ping } from '../../types'
+import type { GameState, Ping, PingReply } from '../../types'
 import type { PingDef } from '../../../content/types'
 import { PINGS } from '../../../content/work'
 import { chance, shuffled } from '../../rng'
 import { emit, newId, toast } from '../../util'
 import { adjustHeat } from '../job'
 import { WORK } from './tuning'
-import { REASON, fillText, nextGap, person, pickContent, settleAuto, settleMissed, settleRight, settleWrong, shareLeft, weightedPick, workArrives } from './shared'
+import { REASON, fillText, nextGap, pileSpeed, person, pickContent, settleAuto, settleMissed, settleRight, settleWrong, shareLeft, weightedPick, workArrives } from './shared'
 
 const P = WORK.ping
 type Context = PingDef['context']
@@ -38,6 +39,14 @@ function contextOdds(s: GameState, urgency: Urgency): (readonly [Context, number
   return keep.some(([, w]) => w > 0) ? keep : live
 }
 
+/** Its answers, each with its grade, in the writers' order. */
+export const repliesOf = (def: PingDef): PingReply[] => [
+  ...def.right.map((text) => ({ text, grade: 'right' as const })),
+  ...(def.fine ?? []).map((text) => ({ text, grade: 'fine' as const })),
+  ...(def.wrong ?? []).map((text) => ({ text, grade: 'wrong' as const })),
+  ...(def.leaks ?? []).map((text) => ({ text, grade: 'wrong' as const, leak: true as const })),
+]
+
 // The next ping's urgency is drawn when the last one lands (nextPingUrgency), so delivery keeps it.
 function deliver(s: GameState): void {
   const context = weightedPick(s, contextOdds(s, s.work.nextPingUrgency))
@@ -51,7 +60,7 @@ function deliver(s: GameState): void {
     fromName: from.name,
     fromRole: from.role,
     text: fillText(s, def.text),
-    replies: shuffled(s, def.replies).map((r) => ({ text: fillText(s, r.text), good: r.good, ...(r.leak ? { leak: true } : {}) })),
+    replies: shuffled(s, repliesOf(def)).map((r) => ({ ...r, text: fillText(s, r.text) })),
     timeLeft: time,
     timeTotal: time,
     state: 'open',
@@ -74,7 +83,7 @@ function expire(s: GameState, p: Ping): void {
   if (chance(s, s.mods.autoReplyChance)) {
     p.state = 'done'
     settleAuto(s, WORK.gradeWeight.ping)
-    emit(s, { type: 'pingHandled', pingId: p.id, good: true, auto: true })
+    emit(s, { type: 'pingHandled', pingId: p.id, grade: 'right', auto: true })
     toast(s, `Auto-reply answered ${p.fromName}`, 'good', 'work')
     return
   }
@@ -91,7 +100,7 @@ export function tickPings(s: GameState, dt: number): void {
     if (p.state === 'open' && p.timeLeft <= 0) expire(s, p)
   }
   w.pings = w.pings.filter((p) => p.state === 'open' || p.timeLeft > 0)
-  w.nextPingIn -= dt * (w.presence === 'away' ? P.awaySpeedup : 1)
+  w.nextPingIn -= dt * (w.presence === 'away' ? P.awaySpeedup : pileSpeed(s))
   if (w.nextPingIn <= 0) {
     if (workArrives(s)) deliver(s)
     scheduleNextPing(s, nextGap(s, P.gapSec))
@@ -103,15 +112,16 @@ export function replyToPing(s: GameState, pingId: string, reply: number): void {
   const choice = p?.replies[reply]
   if (!p || !choice) return
   const share = shareLeft(p.timeLeft, p.timeTotal)
-  p.state = choice.good ? 'done' : 'wrong'
+  const { grade } = choice
+  p.state = grade === 'wrong' ? 'wrong' : 'done'
   p.timeLeft = P.lingerSec
-  if (choice.good) settleRight(s, P.good, share, REASON.pingGood, 'chat', WORK.gradeWeight.ping)
+  if (grade !== 'wrong') settleRight(s, P[grade], share, REASON.pingGood, 'chat', WORK.gradeWeight.ping)
   else {
-    settleWrong(s, P.bad, REASON.pingBad, 'mistakes', WORK.gradeWeight.ping)
+    settleWrong(s, P.wrong, REASON.pingBad, 'mistakes', WORK.gradeWeight.ping)
     if (choice.leak) adjustHeat(s, P.leakHeat, REASON.pingLeak)
     toast(s, `${p.fromName} did not love "${choice.text}"`, 'bad', 'work')
   }
-  emit(s, { type: 'pingHandled', pingId: p.id, good: choice.good, auto: false })
+  emit(s, { type: 'pingHandled', pingId: p.id, grade, auto: false })
 }
 
 /** The content id of the Chief of Staff, the front office in person. */

@@ -82,6 +82,14 @@ export function bossTellsOfLetter(s: GameState, by: string): void {
   deliver(s, 'letter', pickQuiet(s, s.job.today.letters > 1 || s.job.boss.pips > 0 ? again : first, s.nextId).replace('{by}', by))
 }
 
+/** Your phone's own calendar, while you are not at the work laptop to see the other one. Once a meeting, and never on top of her. */
+export function calendarReminds(s: GameState, text: string): void {
+  const last = s.job.boss.texts.find((t) => t.kind === 'calendar')
+  if ((last?.text === text && last.day === s.clock.day) || justTexted(s)) return
+  s.job.boss.texts = s.job.boss.texts.filter((t) => t !== last)
+  deliver(s, 'calendar', text)
+}
+
 /** It is late, and she asks after it: the day it falls due, and every morning after. */
 export function bossWantsLetter(s: GameState): void {
   sendText(s, 'letterLate')

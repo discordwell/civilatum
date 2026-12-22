@@ -18,6 +18,11 @@ type Reward = readonly [late: number, prompt: number]
 export const WORK = {
   loadGrowthPerDay: 0.05, // work arriving grows about 5% a day, compounding...
   maxLoadGrowth: 1.5, // ...up to this many times day 1's load
+  // (user, 2026-12-22) "if you're checking in hourly then you *should* be coming back to some backlog. If you check in less
+  // frequently you get more backlog! So when you go online it should feel a bit frenetic; you do have to deal with things that
+  // have come up during your time away." Nobody needs you while you are there: mail and chat come this much slower at the desk,
+  // and this much faster the moment you leave it. Once you show as Away, faster still (awaySpeedup, below).
+  pile: { here: 0.4, gone: 1.8 },
   afterHoursSlowdown: 4, // after 5 PM mail and pings arrive this many times more slowly
 
   email: {
@@ -59,9 +64,12 @@ export const WORK = {
     secByUrgency: { 1: 100, 2: 80, 3: 60 } as Record<Urgency, number>, // two hours or more: over a lunch, not over a day
     urgencyOdds: { 1: 1, 2: 2, 3: 1.5 } as Record<Urgency, number>,
     awaySpeedup: 3, // while you show Away they come three times as fast: people have started to look for you
-    good: [1, 2.5] as Reward,
-    leakHeat: 2, // a bad reply that gives away your agent habit
-    bad: -1.5,
+    right: [1, 2.5] as Reward,
+    fine: [0, 0] as Reward, // reasonable, or only funny
+    leakHeat: 2, // a wrong reply that gives away your agent habit
+    // (user, 2026-12-22) "there are currently ones that are obviously wrong and you should absolutely take a big hit for just
+    // slopping out a response". Was -1.5, when two answers in three were wrong and some of those were reasonable.
+    wrong: -6,
     missed: -2, // was -1.3, with pings a fifth rarer
     lingerSec: 3,
     // Relative odds of each kind of ping, among the kinds that fit the moment. `heat` is per heat stage.
@@ -85,11 +93,15 @@ export const WORK = {
     slotMin: 30, // meetings start on the half hour
     gapMin: 30, // at least this long between one meeting's end and the next one's start
     ringSec: 20,
-    skipped: -2.5,
+    // (user, 2026-12-22) "I trust that 'being in office for meetings' is still a thing?" At -2.5 and -2 somebody who never
+    // joined one sat at 99, so it was not. They are in the calendar from nine, and your phone says so ten minutes before.
+    skipped: -8,
+    skippedFirstDay: -2.5, // nobody has told you yet what that ringing is
+    remindMin: 10,
     calloutsByDuration: { 30: [1, 1], 60: [1, 2] } as Record<30 | 60, Range>,
     calloutSec: 12,
     calloutAnswered: [1, 2.5] as Reward,
-    calloutMissed: -2,
+    calloutMissed: -4,
     minCalloutGapSec: 1.5,
   },
 

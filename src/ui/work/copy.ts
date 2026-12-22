@@ -102,7 +102,7 @@ export const SLACKER = {
   plan: 'FedRAMP Moderate (pending)',
   search: 'Search Treasury OCIO (discoverable)',
   channels: ['all-hands-mandatory-ish', 'incident-bridge', 'records-retention', 'cafeteria-feedback', 'random-but-approved'],
-  composer: 'Replies are on 1, 2 and 3',
+  composer: 'Replies are on the number keys',
   caughtUp: 'You are all caught up.',
   caughtUpSub: 'Enjoy it. Someone is typing.',
   suggested: 'Suggested replies',

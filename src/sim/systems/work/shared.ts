@@ -92,6 +92,9 @@ export function workLoad(s: GameState): number {
   return s.mods.workLoad * Math.min(WORK.maxLoadGrowth, Math.pow(1 + WORK.loadGrowthPerDay, s.clock.day - 1))
 }
 
+/** How fast mail and chat come: slower while you are at the work laptop, faster while you are not, in work hours (WORK.pile). */
+export const pileSpeed = (s: GameState): number => (!isWorkHours(s) ? 1 : isLookingAt(s, 'work') ? WORK.pile.here : WORK.pile.gone)
+
 /** Seconds until the next arrival: a draw from `gap`, shortened by the work load, stretched after hours. */
 export function nextGap(s: GameState, gap: readonly [number, number]): number {
   const afterHours = isWorkHours(s) ? 1 : WORK.afterHoursSlowdown

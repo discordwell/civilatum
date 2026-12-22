@@ -4,6 +4,7 @@ import { BUILD_ORDERS } from '../bot/policies'
 import { createGame } from '../sim/core'
 import { fill } from '../sim/systems/feed/content'
 import { addAlert, incidentToast } from '../sim/systems/incident/alerts'
+import { repliesOf } from '../sim/systems/work/pings'
 import { fillText } from '../sim/systems/work/shared'
 import { pressKey } from '../ui/typing/model'
 import { PROMPTS, RESEARCH_LINES } from './chatter'
@@ -27,7 +28,7 @@ it('every blank a text carries is one the game fills', () => {
     ...ISSUES.flatMap((i) => [i.title, i.body, i.closingComment]).map((t) => fill(s, t)),
     ...[...HEADLINES, ...CONGRESS_LETTERS].map((h) => fill(s, h.text)),
     ...EMAILS.flatMap((e) => [e.from.name, e.from.address, e.subject, e.body, reply(e), e.tell ?? '']).map(filled),
-    ...PINGS.flatMap((p) => [p.text, ...p.replies.map((r) => r.text)]).map(filled),
+    ...PINGS.flatMap((p) => [p.text, ...repliesOf(p).map((r) => r.text)]).map(filled),
     ...MEETINGS.flatMap((m) => [m.title, ...m.callouts.flatMap((c) => [c.question, c.bluff])]).map(filled),
     ...RESEARCH_LINES.map((l) => l.replaceAll('{name}', '')),
   ]

@@ -7,7 +7,7 @@
 // The beginner's hands (somebody slow, who gets one email in three wrong) and the average player's, on each kind of day. Away
 // from the desk they build the game at home, as a player does. The first two columns of shares answer "how much time is the
 // sample player spending in office vs. on claude" (user, 2026-12-22).
-//   npx tsx scripts/balance/pace.ts [seeds] [days] [hands: beginner,average] [TABLE.key=value ...]
+//   npx tsx scripts/balance/pace.ts [seeds] [days] [hands: beginner,average] [only the days whose name has this] [TABLE.key=value ...]
 // TABLE: JOB, WORK, INCIDENT (their tuning.ts), as in WORK.meeting.skipped=-6: tried without editing anything.
 import { runGame } from '../../src/bot/run'
 import { PROFILES, type Profile } from '../../src/bot/policies'
@@ -15,12 +15,11 @@ import { isLookingAt, isWorkHours } from '../../src/sim/util'
 import type { GameState } from '../../src/sim/types'
 import { INCIDENT_TUNING } from '../../src/sim/systems/incident/tuning'
 import { JOB_TUNING } from '../../src/sim/systems/job/tuning'
-import { workSilent } from '../../src/sim/systems/work'
 import { WORK } from '../../src/sim/systems/work/tuning'
 
 const args = process.argv.slice(2)
 const turned = args.filter((a) => a.includes('='))
-const [seeds, days, hands] = args.filter((a) => !a.includes('='))
+const [seeds, days, hands, only = ''] = args.filter((a) => !a.includes('='))
 const SEEDS = Number(seeds ?? 24)
 const DAYS = Number(days ?? 4)
 const HANDS = (hands ?? 'beginner,average').split(',') as (keyof typeof PROFILES)[]
@@ -39,12 +38,14 @@ const at = (h: number, m = 0): number => h * 60 + m
 type Trip = readonly [from: number, to: number]
 /**
  * Work hours spent off the work laptop: on trips, or for `every` minutes at a time between looks that last until nothing is
- * waiting. `deaf`: not back for a meeting that rings. Nobody hears one once they show as Away, when the laptop is locked.
+ * waiting. `deaf`: not back for a meeting that rings, though the phone says so ten minutes before.
+ * `skips`: never joins one, there or not.
  */
-interface Day { name: string; trips?: readonly Trip[]; every?: number; deaf?: true }
+interface Day { name: string; trips?: readonly Trip[]; every?: number; deaf?: true; skips?: true }
 const KINDS: Day[] = [
   { name: 'at the desk all day' },
   { name: 'looks in every hour', every: 60 },
+  { name: 'hourly, but joins no meeting', every: 60, deaf: true, skips: true },
   { name: 'looks in every 90 min', every: 90 },
   { name: 'looks in every 2 hours', every: 120 },
   { name: 'looks in every 3 hours', every: 180 },
@@ -73,7 +74,7 @@ if (turned.length) console.log(`with ${turned.join(' ')}`)
 for (const name of HANDS) {
   console.log(`\n== ${name}'s hands, ${SEEDS} seeds: job security at bedtime by day (it starts at ${JOB_TUNING.startSecurity})`)
   console.log(`${''.padEnd(31)}${Array.from({ length: DAYS }, (_, i) => `day ${i + 1}`.padStart(7)).join('')}   fired   HR | nine to five: office, Claude | busy | points lost a day | back at the desk: waiting (late), s to clear`)
-  for (const kind of KINDS) {
+  for (const kind of KINDS.filter((k) => k.name.includes(only))) {
     const byDay: number[][] = Array.from({ length: DAYS }, () => [])
     let fired = 0
     let hr = 0
@@ -92,12 +93,13 @@ for (const name of HANDS) {
         if (!s || !isWorkHours(s)) return false
         const off = kind.every ? out : (kind.trips ?? []).some(([a, b]) => s.clock.minute >= a && s.clock.minute < b)
         if (!off) return false
-        const called = s.work.meetings.some((m) => (m.state === 'ringing' && !workSilent(s)) || (m.state === 'joined' && m.callout))
+        const called = s.work.meetings.some((m) => m.state === 'ringing' || (m.state === 'joined' && m.callout))
         return kind.deaf || !called
       }
       const base: Profile = PROFILES[name]
       const profile: Profile = {
         ...structuredClone(base),
+        quirks: { ...base.quirks, ...(kind.skips ? { skipMeetings: true } : {}) },
         // The desk never looks home in work hours; away never looks back but for a meeting.
         views: { get work() { return !away() }, get home() { return !s || !isWorkHours(s) || away() } },
       }

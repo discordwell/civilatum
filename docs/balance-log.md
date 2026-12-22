@@ -11,6 +11,32 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Civilatum, a pile when you come back, meetings that count, and answers that are only fine
+
+- **What**: `WORK.pile` is new: mail and chat come at 0.4 of their pace while you are at the work laptop, 1.8 while you are not. A
+  skipped meeting -2.5 -> -8 (still -2.5 on day 1), a missed callout -2 -> -4, and the phone says so ten minutes before one. Chat:
+  69 questions regraded from right or wrong to 109 right, 85 fine (0) and 74 wrong; 3 to 5 answers each; a wrong one -1.5 -> -6.
+- **Why**: (user, 2026-12-22) "if you're checking in hourly then you *should* be coming back to some backlog. If you check in less
+  frequently you get more backlog!"; "I trust that 'being in office for meetings' is still a thing?" (somebody who never joined
+  one sat at 99); "if it's something reasonable either make it correct or neutral".
+- **Expect**: a small rush each time you sit down, bigger the longer you were gone, and a quiet desk once it is cleared.
+- **Measured** (`pace.ts`, 10 seeds; average hands / the beginner's):
+
+  | Looks in every | Waiting when back | Of it late | Seconds to clear | Performance |
+  |---|---|---|---|---|
+  | hour | 2.7 / 2.7 (was 1.8 / 1.9) | 0 / 0 | 11 / 24 (was 8 / 21) | 98-100 / 93-99, over 14 days |
+  | 2 hours | 4.9 / 5.0 (was 3.4 / 3.7) | 0.3 / 0.3 | 19 / 36 | 98-100 / 90-98 |
+  | 4 hours | 6.8 / 8.2 (was 5.0 / 7.1) | 1.2 / 2.0 | 27 / 59 | 98-99 / 67-83 |
+  | hour, but joins no meeting | 3.1 / 3.2 | 0 / 0 | 14 / 30 | 93-96 / 45-76, HR in 5 of 10 |
+
+  Whole games (12 seeds, 25 days): the expert wins on day 8.8 (was 9.0), the average player on 12.3 (was 11.8), both at 99-100. The
+  beginner ends day 1 at 56 (was 58), is at 70 on days 2-3 (was 75), then at 96 and 99, and wins 7 of 12. Without the easy first
+  day it was 45 and 65. Nine to five, office / Claude: average 33/60, 35/54, 38/53, 47/43 (was 26/67, 30/60, 33/58, 39/51).
+- **Found**: the six office upgrades (auto-reply, notetaker, deputy, SOC playbook, phish filter, cross-laptop alerts) act on what has
+  already run out, and nothing does: in a whole game the average player meets 153 emails and 72 chats, and 2 of them run out.
+  Bought first, they answer 0.2 messages and 2 callouts, and the win comes on day 14.8, not 12.1. Asked the owner what to do.
+- **What happened**:
+
 ## 2026-12-22: Civilatum, the pressure is the office, and its emergencies stay rare
 
 - **What**: nothing the public does takes job security any more. Gone: the drain of 0.01 a second a heat stage, the letter's hit, and

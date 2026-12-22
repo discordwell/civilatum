@@ -2,7 +2,7 @@
 // unmounts while you look elsewhere). View state only: which email is open, which are checked, what you picked.
 // The sim holds every rule and every number; nothing here changes the game.
 import type { GameState } from '../../sim/types'
-import type { CheckTrail, InboxSort, Shown } from './model'
+import type { CheckTrail, InboxSort, Shown, Slip } from './model'
 
 /** A pop over an item you just dealt with: how fast you were. */
 export interface Pop {
@@ -31,6 +31,8 @@ export interface WorkMemory {
   holdLeft: Map<string, number> // node id -> seconds a probe had left when you started containing it
   pops: Map<string, Pop> // 'email:<id>' | 'ping:<id>' | 'call:<meetingId>' | 'node:<id>' -> its pop
   notice: NoticeState // the Agency Notice, where you left it
+  leftAt: { day: number; minute: number } | null // when you last got up from the desktop
+  slip: Slip | null // the pink slip about your last time away (WhileOut.tsx)
 }
 
 /** Where you are in the Agency Notice's endless chain. Kept here so a glance away does not reset it. */
@@ -46,7 +48,7 @@ const memories = new WeakMap<GameState, WorkMemory>()
 export function memoryOf(s: GameState): WorkMemory {
   let m = memories.get(s)
   if (!m) {
-    m = { picked: { id: null, at: -Infinity }, focus: { id: null, at: -Infinity }, sortKeys: new Map(), sort: 'due', checked: new Set(), trail: null, typedAt: -Infinity, preview: null, read: new Set(), chosen: new Map(), holdLeft: new Map(), pops: new Map(), notice: { index: 0, checked: false, page: -1 } }
+    m = { picked: { id: null, at: -Infinity }, focus: { id: null, at: -Infinity }, sortKeys: new Map(), sort: 'due', checked: new Set(), trail: null, typedAt: -Infinity, preview: null, read: new Set(), chosen: new Map(), holdLeft: new Map(), pops: new Map(), notice: { index: 0, checked: false, page: -1 }, leftAt: null, slip: null }
     memories.set(s, m)
   }
   return m

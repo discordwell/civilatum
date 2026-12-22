@@ -1,7 +1,7 @@
 // Slacker: the work laptop's chat app. (user, 2026-11-30) "Office messages should be more noticeable. Maybe like a
 // second tab, 'Slacker' (slack reference) that you have to switch to." It takes the mail app's place when you switch
 // to it (Tab, or its taskbar button). Each waiting ping is a direct message with its own clock; the one in front gets
-// three suggested replies on 1-3. From the mail app you cannot answer: its dock in the corner (SlackerDock) shows the
+// three to five suggested replies on the digits. From the mail app you cannot answer: its dock in the corner (SlackerDock) shows the
 // unread count and a brief preview of each new message, and its taskbar button carries the badge.
 // The look nods to a well-known team chat app (a dark sidebar of channels and DMs, a white message pane, a composer)
 // without its logo, colours or name: the mark is a hammock, the sidebar agency green.
@@ -131,7 +131,7 @@ function Conversation({ s, p, chosen, arming, onAnswer }: { s: GameState; p: Pin
       <div className="sk-head">
         <b>{p.fromName}</b>
         <small>{p.fromRole}</small>
-        {isOpen ? <CountdownRing world="gov" timeLeft={p.timeLeft} timeTotal={p.timeTotal} size={42} /> : <span className="sk-verdict">{verdict(p, chosen)}</span>}
+        {isOpen ? <CountdownRing world="gov" timeLeft={p.timeLeft} timeTotal={p.timeTotal} size={42} /> : <span className={cx('sk-verdict', chosen !== undefined && p.replies[chosen]?.grade === 'fine' && 'sk-shrug')}>{verdict(p, chosen)}</span>}
       </div>
       <div className="sk-msgs">
         <Message who={p.fromName} at={fmtClock(arrivedAt(s.clock.minute, isOpen ? p.timeLeft : 0, isOpen ? p.timeTotal : 0))}>
@@ -149,7 +149,7 @@ function Conversation({ s, p, chosen, arming, onAnswer }: { s: GameState; p: Pin
           <button
             key={i}
             type="button"
-            className={cx('sk-reply', !isOpen && chosen === i && (p.state === 'done' ? 'sk-reply-right' : 'sk-reply-wrong'))}
+            className={cx('sk-reply', !isOpen && chosen === i && `sk-reply-${r.grade}`)}
             disabled={!isOpen}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => isOpen && onAnswer(p.id, i)}
@@ -184,7 +184,8 @@ function Message({ who, at, mine, children }: { who: string; at?: string; mine?:
 function verdict(p: Ping, chosen: number | undefined): string {
   if (p.state === 'missed') return 'Left on read'
   if (p.state === 'wrong') return 'Seen. Typing… stopped.'
-  return chosen === undefined ? 'Auto-replied' : 'Seen ✓'
+  if (chosen === undefined) return 'Auto-replied'
+  return p.replies[chosen]?.grade === 'fine' ? 'Reacted with a shrug' : 'Seen ✓'
 }
 
 /** One line about the ping you just dealt with, while the next one is already in front. */
@@ -196,7 +197,9 @@ function Receipt({ p, chosen }: { p: Ping; chosen: number | undefined }) {
         ? `${p.fromName} did not love that`
         : chosen === undefined
           ? `Auto-reply answered ${p.fromName}`
-          : `${p.fromName}: seen`
+          : p.replies[chosen]?.grade === 'fine'
+            ? `${p.fromName} reacted with a shrug`
+            : `${p.fromName}: seen`
   return <span className={`sk-receipt sk-r-${p.state}`}>{text}</span>
 }
 

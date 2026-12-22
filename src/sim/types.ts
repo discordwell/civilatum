@@ -169,7 +169,7 @@ export type JobCall = { who: 'hr'; about: 'plan' | 'review' | 'third' } | { who:
  * hr: how a goal is going, or what cost you the most yesterday.
  */
 export type HrTextKind = 'low' | 'gone' | 'hr'
-export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip' | 'letter' | 'letterLate' | HrTextKind
+export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip' | 'letter' | 'letterLate' | 'calendar' | HrTextKind
 export interface BossText {
   id: number
   kind: BossTextKind
@@ -225,7 +225,8 @@ export interface Letter {
 }
 /** (user, 2026-11-30) Chat lives in its own app, Slacker: the work laptop shows mail or chat, one at a time. */
 export type WorkApp = 'mail' | 'chat'
-export interface PingReply { text: string; good: boolean; leak?: boolean } // leak: a bad reply that gives away your agent habit (adds heat)
+export type ReplyGrade = 'right' | 'fine' | 'wrong'
+export interface PingReply { text: string; grade: ReplyGrade; leak?: true } // leak: a wrong one that gives away your agent habit (adds heat)
 export interface Ping {
   id: string
   contentId: string
@@ -727,7 +728,7 @@ export type GameEvent =
   | { type: 'emailMissed'; emailId: string; waited: number }
   | { type: 'phishClicked'; emailId: string }
   | { type: 'pingArrived'; pingId: string }
-  | { type: 'pingHandled'; pingId: string; good: boolean; auto: boolean } // auto: the auto-reply, not you
+  | { type: 'pingHandled'; pingId: string; grade: ReplyGrade; auto: boolean } // auto: the auto-reply, not you
   | { type: 'pingMissed'; pingId: string }
   | { type: 'meetingRinging'; meetingId: string }
   | { type: 'meetingJoined'; meetingId: string }

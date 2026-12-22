@@ -8,7 +8,8 @@ import type { MeetingDef } from '../../../content/types'
 import { MEETINGS } from '../../../content/work'
 import { chance, pick, randInt, shuffled } from '../../rng'
 import { SIM_MIN_PER_SEC } from '../../types'
-import { emit, newId, toast } from '../../util'
+import { emit, fmtClock, isLookingAt, newId, toast } from '../../util'
+import { calendarReminds } from '../job'
 import { WORK } from './tuning'
 import { REASON, fillText, person, pickContent, settleAuto, settleMissed, settleRight, shareLeft, workArrives } from './shared'
 
@@ -118,6 +119,7 @@ export function tickMeetings(s: GameState, dt: number): void {
   for (const m of s.work.meetings) {
     switch (m.state) {
       case 'scheduled':
+        if (s.clock.minute >= m.startMin - M.remindMin && !isLookingAt(s, 'work')) calendarReminds(s, `Meeting at ${fmtClock(m.startMin)}, on the work laptop. ${m.title}`)
         if (s.clock.minute >= m.startMin) {
           m.state = 'ringing'
           m.ringLeft = M.ringSec
@@ -129,7 +131,7 @@ export function tickMeetings(s: GameState, dt: number): void {
         if (m.ringLeft <= 0) {
           m.state = 'skipped'
           m.ringLeft = 0
-          settleMissed(s, M.skipped, REASON.meetingSkipped, 'meetings', WORK.gradeWeight.meetingSkipped)
+          settleMissed(s, s.clock.day === 1 ? M.skippedFirstDay : M.skipped, REASON.meetingSkipped, 'meetings', WORK.gradeWeight.meetingSkipped)
           emit(s, { type: 'meetingSkipped', meetingId: m.id })
           toast(s, `You skipped "${m.title}". ${m.organizer} noticed.`, 'bad', 'work')
         }

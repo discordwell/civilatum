@@ -42,7 +42,7 @@ export function busyState(seed = 7): GameState {
     { id: 'e4', contentId: 'sample-4', fromName: 'Cafeteria', fromAddress: 'cafeteria@treasury.example', subject: 'Taco Thursday is now Wednesday', body: 'Due to the cyber incident, Taco Thursday will be held on Wednesday, in person only.', kind: 'fyi', replyText: 'Noted. Wednesday is the new Thursday. Updating my calendar and my worldview.', replyTyped: 0, urgency: 1, timeLeft: 120, timeTotal: 150, state: 'open', handled: null },
   ]
   s.work.pings = [
-    { id: 'p1', contentId: 'sample-p1', fromName: 'Brannigan Holt', fromRole: 'Chief of Staff', text: 'you there? upstairs wants a breach update in 5', replies: [{ text: 'On it, drafting now', good: true }, { text: 'lol', good: false }, { text: 'Which breach?', good: false }], timeLeft: 11, timeTotal: 25, state: 'open' },
+    { id: 'p1', contentId: 'sample-p1', fromName: 'Brannigan Holt', fromRole: 'Chief of Staff', text: 'you there? upstairs wants a breach update in 5', replies: [{ text: 'On it, drafting now', grade: 'right' }, { text: 'lol', grade: 'wrong' }, { text: 'Which breach?', grade: 'fine' }], timeLeft: 11, timeTotal: 25, state: 'open' },
   ]
   s.work.meetings = [
     { id: 'm1', contentId: 'sample-m1', title: 'Daily Incident Sync (Optional) (Mandatory)', organizer: 'Brannigan Holt', startMin: 9 * 60 + 30, endMin: 10 * 60, state: 'over', ringLeft: 0, callout: null, calloutsLeft: 0, pendingCallouts: [], nextCalloutIn: 0 },

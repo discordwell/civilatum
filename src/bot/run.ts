@@ -319,7 +319,7 @@ export function runGame(o: RunOptions): GameResult {
       else if (ev.type === 'congressLetter') ms.congressDays.push(s.clock.day)
       else if (ev.type === 'neighborRecruited') ms.recruitDays.push(s.clock.day)
       else if (ev.type === 'friendsRevealed') ms.reveal = { day: s.clock.day, ...standing(s) }
-      else if (ev.type === 'bossText') ms.bossTexts.push({ day: s.clock.day, kind: ev.kind })
+      else if (ev.type === 'bossText' && ev.kind !== 'calendar') ms.bossTexts.push({ day: s.clock.day, kind: ev.kind })
       else if (ev.type === 'callStarted' && ev.who === 'boss') ms.calls.push(s.clock.day)
       else if (ev.type === 'planCalled') ms.plans.push({ day: s.clock.day, sec, review: null, closed: null })
       else if (ev.type === 'planReviewed') ms.plans.at(-1)!.review = { day: s.clock.day, passed: ev.passed, met: ev.met, security: s.job.security }
