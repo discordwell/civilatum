@@ -60,6 +60,7 @@ function byName(ev: AnyEvent, s: GameState): Cue[] {
 
 /** The cues one sim event makes. */
 export function cuesFor(ev: AnyEvent, s: GameState): Cue[] {
+  if (ev.type === 'agents/moment' && (ev.kind === 'crash' || ev.kind === 'oneshot')) return [{ id: ev.kind }]
   if (!KNOWN.has(ev.type.split('/')[0]!)) return byName(ev, s)
   switch (ev.type) {
     case 'desk/cut':
