@@ -32,7 +32,7 @@ import { amountOf, dayReceipt } from '../receipt'
 import type { DayReceipt } from '../receipt'
 import { act, useGame } from '../store'
 import { useChannel } from '../../identity/record'
-import { XqcFace } from '../../senses/avatar/XqcFace'
+import { YouFace } from '../senses/YouFace'
 import { GATES, useScreenKeys } from './useScreenKeys'
 import '../windows/facecam/facecam.css'
 import './summary.css'
@@ -244,7 +244,7 @@ function Happened({ s }: { s: GameState }) {
       </ul>
       <figure className="sm-sum-clip">
         <span className="cam">
-          <XqcFace mood={!clip ? 'bored' : clip.expr === 'away' ? 'neutral' : clip.expr} label="The clip of the day" />
+          <YouFace mood={!clip ? 'bored' : clip.expr === 'away' ? 'neutral' : clip.expr} label="The clip of the day" />
         </span>
         <figcaption>
           <span>{SUMMARY_TEXT.clip}</span>

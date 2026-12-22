@@ -271,7 +271,7 @@ export function Senses({ s }: { s: GameState }) {
     <span className="sm-senses" data-cell="senses" ref={box}>
       <button
         className={`sm-sense-btn${open === 'voice' ? ' open' : ''}${problem('voice')}`}
-        title={c.mic === 'off' ? 'Microphone off: talk with the Say box. Click for the gear check.' : 'Microphone'}
+        title={c.mic === 'off' ? 'Microphone off: type in chat to talk. Click to change it.' : 'Microphone'}
         aria-label="Microphone"
         aria-expanded={open === 'voice'}
         onClick={flip('voice')}
@@ -286,7 +286,7 @@ export function Senses({ s }: { s: GameState }) {
       </button>
       <button
         className={`sm-sense-btn sm-cam${c.camera ? '' : ' off'}${open === 'camera' ? ' open' : ''}${problem('camera')}`}
-        title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages. Click for the gear check.'}
+        title={c.camera ? 'Camera on' : 'Camera off: = grins, - rages. Click to change it.'}
         aria-label="Camera"
         aria-expanded={open === 'camera'}
         onClick={flip('camera')}
