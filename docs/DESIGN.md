@@ -132,7 +132,7 @@ and the stairwell between places, and the route finder. Positions are in paces f
   Cross-laptop alerts reach you anywhere, like a phone.
 - How far things are from the desk: a neighbour's door 1.9 to 3.5 s; the roof's chess table 6.4 s; the lobby
   couch 6.7 s; the vending machine 7.2 s; the bodega 10 s, and 10.3 s back to the desk with the sit. A bodega run
-  there and back is under the 25 s Away grace only if you do not linger at the window.
+  there and back is under the 45 s Away grace, with time to choose at the window.
 
 #### The world as drawn
 
@@ -324,7 +324,7 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
     walking and reacting got 9 times the real time, so a typed day was easier at everything but typing.
   - `scripts/balance/typing-pace.ts` measures the inputs and prints both numbers again.
   - The drawn walk, doors and stairs follow the slower tick (`world/body.ts tickMs`, `WorldView`).
-  - On-screen durations ("locks after 25 s away", a timer's seconds) are in-game seconds, each 1.66 real ones typed.
+  - On-screen durations ("locks after 45 s away", a timer's seconds) are in-game seconds, each 1.66 real ones typed.
 - **Setting off on the press** (`ui/ticks.ts`, store `quicken`): the sim moves you only at its ticks, 0.17 real s
   apart typing the words (0.1 mashing). A walk or a trip you set off (an arrow, a click on a spot, a laptop's edge
   tab) takes the next tick at once when it is further off than a mashing tick, which mashing it never is; the sim
@@ -631,21 +631,29 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 
 #### The job (work laptop)
 
+- **The pace** (user, 2026-12-22): "it needs to be at a pace where you *can* get away with sneaking off to vibecode or for
+  lunch. so, like, when you come back to your desk it *absolutely* should feel like everything is on fire but that's because
+  it's been building up for a long time. with normal play if you're sitting at your work desk the whole day it shouldn't be
+  *that* hard to get to 100 work performance." So little comes in, its clocks are long, and what you leave stacks up in
+  front of you. `scripts/balance/pace.ts` plays the days he names with a slow reader's hands. At the desk all day they have
+  something to do half the time and end day 1 at about 93 and day 2 at about 98; two trips of an hour and a half cost
+  nothing; two of two and a half hours hold them near 80; five hours in one go bring them back to about fourteen things
+  waiting, and doing that every day gets them fired within the week; never coming to work gets anybody fired on day 2.
 - **Email** (user, 2026-11-30): "email has a few too many options. Approve/deny/reply/archive/phish = confusing. Respond
-  or archive. Responding to something you should have archived costs little but time." Arrives every 19-35 s in work
-  hours (rarely after). Each email has a kind (`ask`, `fyi`, `phish`) and one of two actions: **Respond** (mash-type the
+  or archive. Responding to something you should have archived costs little but time." Arrives every 28-46 s in work
+  hours (rarely after), and 2.5 times as fast while you show Away: whoever got no answer writes again. Each email has a kind (`ask`, `fyi`, `phish`) and one of two actions: **Respond** (mash-type the
   canned reply, or type it in type mode, then Enter) or **Archive**. An ask (what the writers drafted as reply, approve
   or deny mail) wants a response; an FYI and a phish want Archive. Every email has a reply text to type, its own for an
   ask (an approval's reply makes the drafts' call: "Approved. Renew it as is.") and a decoy from
   `content/work-decoys.ts` for the others, so typing never tells you the kind. A decoy never ends in a question or hands
   over a secret, and a phish's reads as a busy person's ordinary reply. Respond needs the whole text typed.
-  - Right (Respond to an ask, Archive an FYI or a phish): security +0.3 to +0.9 by the share of its clock left.
+  - Right (Respond to an ask, Archive an FYI or a phish): security +1 to +3 by the share of its clock left.
   - A response to an FYI costs nothing and earns nothing: only the time it took to type (the stamp says "Sent",
     in grey).
   - A response to a phish is engaging with it: a wrong call (-1.5) that emits `phishClicked`, which feeds the breach
     (from day 2: day 1 stays quiet, so there it only costs job security), and the toast names the phish's tell.
   - Archiving an ask is a wrong call: -1.5, and the toast and stamp say "It wanted a response."
-  - Time limit by urgency: 65 / 90 / 120 s (two to four in-game hours; was 35 / 50 / 75 s), so mail can collect and
+  - Time limit by urgency: 120 / 160 / 200 s (four to nearly seven in-game hours), so mail can collect and
     be dealt with in a sitting (user, 2026-11-30: "Emails should have a longer timer and can be batched"). Missed:
     -1.25 x urgency (was -0.5: few emails run out now, so each costs more).
   - **Your deputy** answers `mods.delegationsPerDay` emails a day on its own (1, 3 with Delegate to Deputy): in work
@@ -682,11 +690,11 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
     front takes 1-3. From the mail app a digit says "Chat is in Slacker. Tab switches."
   - Its look nods to a well-known team chat app (a dark sidebar of channels and direct messages, a white message
     pane, a composer) without its logo, colours or name: the sidebar is agency green and the mark a hammock.
-- **Pings.** Every 42-75 s (was 35-62 s: each now costs a switch there and back), 21-31 s to answer with one of three
-  quick replies (+3 s for the switch). Good +0.25 to +0.75 by the clock left, bad -1.5, missed -2. A bad reply that
+- **Pings.** Every 58-96 s, the first of the day after 45 s, and 60-100 s (two hours or more) to answer with one of three
+  quick replies. Good +1 to +2.5 by the clock left, bad -1.5, missed -2. A bad reply that
   gives away your agent habit (`leak`) also adds heat +2.
-- **Presence.** After `awayGraceSec` (25) without looking at the work laptop in work hours you show Away: pings
-  come 50% faster, some are "you there?", and security drains 0.2/s. The mouse jiggler keeps you showing Active,
+- **Presence.** After `awayGraceSec` (45, an hour and a half) without looking at the work laptop in work hours you show Away: pings
+  come three times as fast, some are "you there?", and security drains 0.2/s. The mouse jiggler keeps you showing Active,
   which stops all three, but it answers nothing (see below).
 - **The lock** (user, 2026-11-27): "The alerts that you get on your work computer are better: they're easier and
   you don't have to parse anything. But [the feed] has the advantage that you don't have to get up and get back
@@ -712,25 +720,25 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
     press cannot answer a ping unread. The lock screen says what to do with almost no words: a padlock, four
     boxes, the phone. Its clock sits bottom left, clear of the toasts that land top left. Inside the grace, coming back costs only the walk.
   - Everything else about Away is unchanged: the drain, the compounding misses, the faster pings.
-- **Meetings.** 2-3 per day, shown at the brief. A meeting rings for 12 s: join or it is skipped (-2.5). While
-  joined, each callout gives you 7 s to be on the work laptop and click the bluff (+0.25 to +0.75 by the clock
+- **Meetings.** 2-3 per day, shown at the brief. A meeting rings for 20 s: join or it is skipped (-2.5). While
+  joined, each callout gives you 12 s to be on the work laptop and click the bluff (+1 to +2.5 by the clock
   left; missed: -2). You are free to look away between callouts. Incident meetings are booked only once the
   hackers are in, heat meetings once the internet has noticed you (heat stage 1).
-- Work load grows 15% per day **up to 3 times day 1's** (balance rule: late days are frantic, but the growth
+- Work load grows 5% per day **up to 1.5 times day 1's** (balance rule: late days are busier, but the growth
   stops where a full-time job is still doable; uncapped, even the dutiful player was fired by day 22).
   `mods.workLoad` 0 means no work arrives at all (no mail, pings or
   meetings); scripts and tests use it to hold the work laptop still.
 - **Response time is the grade** (user, 2026-11-27): when something is going on you have a certain amount of
   time to respond, and faster is better. Away for 5 in-game minutes: nothing happens. Away for an hour: a
   problem (you show Away, items start timing out). Away for a whole day while something is happening: you are
-  probably fired. So rewards scale with how much of the timer was left (right answer: security +0.3 to +0.9),
+  probably fired. So rewards scale with how much of the timer was left (right answer: security +1 to +3),
   and neglect compounds: each item missed in a row while Away costs 35% more than the last (25% until the longer
   mail clocks of 2026-11-30, which leave fewer misses in a day away).
 - How the sim does it: a right answer counts in the grade from half an item (at the buzzer) to a whole one (at
   once), and so does a probe blocked on the SOC. Handling anything (or joining a meeting) ends a streak of misses;
-  a miss while you are at the work laptop, or off it for less than the grace, costs its base price. With the 25 s
-  Away grace, 5 in-game minutes away costs nothing, an hour away costs a few points (the Away drain plus whatever
-  times out), and a whole day away gets you fired. The compounding is uncapped. Away means off the work laptop
+  a miss while you are at the work laptop, or off it for less than the grace, costs its base price. With the 45 s
+  Away grace and the clocks above, lunch costs nothing, an afternoon away costs what it takes a day to win back (the
+  Away drain plus whatever times out), and a whole day away gets you fired. The compounding is uncapped. Away means off the work laptop
   past the grace, whatever the status dot shows: the mouse jiggler keeps the dot green and stops the Away drain,
   but it hides a day away, it does not make one safe (playtest fix: with the compounding keyed on the dot, a whole
   work day away under the breach cost the jiggler's owner about 20 security of 100). A player who never looks at
@@ -742,13 +750,13 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
 - Sixteen systems. Day 1 is quiet. The breach starts on day 2 around 10:00.
 - The SOC console is on the work laptop from day 1, all clear at 0%, though the brief shows the breach only once
   the hackers are in (user, 2026-12-07: "Security console can stay live. That is fine.").
-- Every 28-45 s (faster by stage, and 20% faster for every day after day 2: balance rule, so the SOC stays a
-  live threat late) an `ok` system becomes `probed` with 22 s on the clock, then `compromised`.
+- Every 48-78 s (faster by stage, and 6% faster for every day after day 2: balance rule, so the SOC stays a
+  live threat late) an `ok` system becomes `probed` with 60 s on the clock, then `compromised`.
   `incident/contain` on a probed system takes 1.5 s, on a compromised one 4 s, and you must stay on the work
   laptop for it. A contained compromised system is `isolated` (offline) and can be restored after 40 s. Each
   isolated system costs 0.01 job security per second in work hours (`securityPerIsolatedSec`), as its tile, the
   restore button and the SOC's status bar say.
-- Breach meter: +0.07/s per compromised system, -0.1/s while none are. Stage = breach / 20. Stage 2 makes it
+- Breach meter: +0.1/s per compromised system, -0.1/s while none are. Stage = breach / 20. Stage 2 makes it
   public (heat +10), and it goes public anyway at 11:00 two days after the hackers arrive (day 4): someone always
   talks, so even a player who contains everything meets the breach commentary. Each compromised system drains security 0.012/s. **Breach 100 ends the run.** A whole day
   of ignoring the SOC takes the meter past 50; the next morning ends the run.

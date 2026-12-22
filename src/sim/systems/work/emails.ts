@@ -1,7 +1,7 @@
 // The inbox. An email is open until someone acts on it or its clock runs out, then lingers briefly and drops.
 // (user, 2026-11-30) "Approve/deny/reply/archive/phish = confusing. Respond or archive. Responding to something you
 // should have archived costs little but time." Two actions; what an email wants follows from its kind (EMAIL_WANTS):
-//   ask   --respond--> done    (+0.3 to +0.9 security by the share of the clock left, handled)
+//   ask   --respond--> done    (WORK.email.right security by the share of the clock left, handled)
 //   ask   --archive--> wrong   (-1.5, fumbled: it wanted a response)
 //   fyi   --archive--> done    (rewarded like any right call)
 //   fyi   --respond--> done    (no cost and no credit: only the time it took to type)
@@ -143,7 +143,7 @@ export function tickEmails(s: GameState, dt: number): void {
     if (e.state === 'open' && e.timeLeft <= 0) expire(s, e)
   }
   w.emails = w.emails.filter((e) => e.state === 'open' || e.timeLeft > 0)
-  w.nextEmailIn -= dt
+  w.nextEmailIn -= dt * (w.presence === 'away' ? W.awaySpeedup : 1)
   if (w.nextEmailIn <= 0) {
     if (workArrives(s)) deliver(s)
     w.nextEmailIn = nextGap(s, W.gapSec)

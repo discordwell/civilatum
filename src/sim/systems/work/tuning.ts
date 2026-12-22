@@ -9,18 +9,25 @@ type Ramp = readonly [base: number, top: number]
 /** A reward that scales with the share of an item's clock left when you answered: [at the buzzer, at once]. */
 type Reward = readonly [late: number, prompt: number]
 
+// (user, 2026-12-22) "it needs to be at a pace where you *can* get away with sneaking off to vibecode or for lunch. so, like,
+// when you come back to your desk it *absolutely* should feel like everything is on fire but that's because it's been
+// building up for a long time. with normal play if you're sitting at your work desk the whole day it shouldn't be *that*
+// hard to get to 100 work performance." So: little enough comes in that the desk leaves half a slow reader's day free,
+// clocks long enough that what you leave piles up in front of you instead of running out while you are at lunch, and a
+// right answer worth a day's climb. scripts/balance/pace.ts measures exactly those four things.
 export const WORK = {
-  loadGrowthPerDay: 0.15, // work arriving grows about 15% a day, compounding...
-  maxLoadGrowth: 3, // ...up to this many times day 1's load: late days are frantic, but a full-time job stays doable
+  loadGrowthPerDay: 0.05, // work arriving grows about 5% a day, compounding...
+  maxLoadGrowth: 1.5, // ...up to this many times day 1's load
   afterHoursSlowdown: 4, // after 5 PM mail and pings arrive this many times more slowly
 
   email: {
     firstInSec: 6,
-    gapSec: [19, 35] as Range, // a little rarer than before Respond (2026-11-30): an approval now takes typing too
-    // (user, 2026-11-30) "Emails should have a longer timer and can be batched." Two to four in-game hours (was 70 to
-    // 150 minutes), so mail can collect and be dealt with in a sitting; the reward still scales with the clock left.
-    secByUrgency: { 1: 120, 2: 90, 3: 65 } as Record<Urgency, number>,
-    right: [0.3, 0.9] as Reward,
+    gapSec: [28, 46] as Range,
+    // (user, 2026-11-30) "Emails should have a longer timer and can be batched." Four to nearly seven in-game hours, so
+    // mail collects and can be dealt with in a sitting; the reward still scales with the clock left.
+    secByUrgency: { 1: 200, 2: 160, 3: 120 } as Record<Urgency, number>,
+    awaySpeedup: 2.5, // while you show Away it comes this much faster: whoever got no answer writes again, and copies others
+    right: [1, 3] as Reward,
     wrong: -1.5,
     // With long clocks few emails run out in a day away, so each one that does costs more (was -0.5): the user's rule
     // of 2026-11-27 (a work day away gets you fired) holds on fewer, dearer misses.
@@ -29,15 +36,14 @@ export const WORK = {
   },
 
   ping: {
-    firstInSec: 16,
+    firstInSec: 45, // the day's first mail is read before anybody writes in Slacker
     // (user, 2026-11-30) "Office messages should be more noticeable. Maybe like a second tab, 'Slacker' ... that you
-    // have to switch to." Each message now costs a switch there and back, so they come rarer (was 35-62 s) and weigh
-    // more (missed below), and their clocks allow for the switch (+3 s each).
-    gapSec: [42, 75] as Range,
-    secByUrgency: { 1: 31, 2: 26, 3: 21 } as Record<Urgency, number>,
+    // have to switch to." Each message costs a switch there and back, so they come rarer than mail and weigh more.
+    gapSec: [58, 96] as Range,
+    secByUrgency: { 1: 100, 2: 80, 3: 60 } as Record<Urgency, number>, // two hours or more: over a lunch, not over a day
     urgencyOdds: { 1: 1, 2: 2, 3: 1.5 } as Record<Urgency, number>,
-    awaySpeedup: 1.5, // pings come 50% faster while you show Away
-    good: [0.25, 0.75] as Reward,
+    awaySpeedup: 3, // while you show Away they come three times as fast: people have started to look for you
+    good: [1, 2.5] as Reward,
     leakHeat: 2, // a bad reply that gives away your agent habit
     bad: -1.5,
     missed: -2, // was -1.3, with pings a fifth rarer
@@ -58,15 +64,15 @@ export const WORK = {
 
   meeting: {
     perDay: [2, 3] as Range,
-    firstStartMin: 9 * 60 + 30,
+    firstStartMin: 10 * 60 + 30, // the first hour and a half is for the inbox
     lastEndMin: 17 * 60,
     slotMin: 30, // meetings start on the half hour
     gapMin: 30, // at least this long between one meeting's end and the next one's start
-    ringSec: 12,
+    ringSec: 20,
     skipped: -2.5,
-    calloutsByDuration: { 30: [1, 2], 60: [2, 3] } as Record<30 | 60, Range>,
-    calloutSec: 7,
-    calloutAnswered: [0.25, 0.75] as Reward,
+    calloutsByDuration: { 30: [1, 1], 60: [1, 2] } as Record<30 | 60, Range>,
+    calloutSec: 12,
+    calloutAnswered: [1, 2.5] as Reward,
     calloutMissed: -2,
     minCalloutGapSec: 1.5,
   },

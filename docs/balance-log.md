@@ -11,6 +11,38 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-22: Civilatum, a workday with room in it
+
+- **What** (`WORK` in `work/tuning.ts` unless named): mail every 19-35 -> 28-46 s, its clocks 65/90/120 -> 120/160/200 s, a
+  right answer +0.3-0.9 -> +1-3; chat every 42-75 -> 58-96 s, 21/26/31 -> 60/80/100 s to answer, +0.25-0.75 -> +1-2.5, the
+  first of the day after 45 s (was 16); a meeting rings 20 s (was 12), no earlier than 10:30, with one or two callouts (was
+  one to three) of 12 s (was 7), +0.25-0.75 -> +1-2.5; growth 15% a day to 3x -> 5% to 1.5x; Away after 45 s (was 25,
+  `BASE_MODS.awayGraceSec`), and then chat comes 3x as fast (was 1.5x) and mail 2.5x (was 1x). The breach
+  (`INCIDENT_TUNING`): a probe every 28-45 -> 48-78 s, 22 -> 60 s before it falls, 20% -> 6% faster a day, a fallen system
+  adds 0.1 a second (was 0.07).
+- **Why**: (user, 2026-12-22) "it felt super overwhelming! it needs to be at a pace where you *can* get away with sneaking off
+  to vibecode or for lunch. ... when you come back to your desk it *absolutely* should feel like everything is on fire but
+  that's because it's been building up for a long time. with normal play if you're sitting at your work desk the whole day it
+  shouldn't be *that* hard to get to 100 work performance."
+- **Measured** (`scripts/balance/pace.ts`, the beginner's hands with nothing learned, 16 seeds; job security at the end of days
+  1, 2 and 4, from 80):
+
+  | The day | Before | Now |
+  |---|---|---|
+  | At the desk all day | 78, 74, 60 | 93, 98, 99 |
+  | Lunch, an hour | 75, 68, 41 | 93, 98, 99 |
+  | Two trips of 90 minutes | 68, 48, 42 | 93, 99, 99 |
+  | Two trips of 150 minutes | not measured | 84, 82, 75 |
+  | Gone 10 to 3 | 23, 9, fired; back to 7 things waiting | 43, 25, 18; back to 14 |
+  | Never at work | 21, fired | 22, fired |
+
+  At the desk that player had something waiting 76% of the time before, 53% now; the average player 42% before, 28% now.
+- **Expect**: the job stops being a threat to anybody who looks in every hour or so, and the internet (heat) becomes the
+  bigger one for whoever lives at the home laptop. The expert still wins on day 9, the average player on day 12.5 (was 14),
+  the novice is no longer fired by day 34 at the latest, and the beginner who learns now wins, around day 25 (was: no wins
+  in 40 days).
+- **What happened**:
+
 ## 2026-12-22: Civilatum, the plan's goals, her second meeting and the probation
 
 - **What**: the three changes at 10 points each and the deadline of the entry below are gone. HR asks for three goals, a

@@ -1,6 +1,6 @@
 // Today's calendar, set at the morning brief.
 //   scheduled --startMin--> ringing --join--> joined --endMin, no callout up--> over
-//                           ringing --ringSec runs out--> skipped (-6, compounding while Away)
+//                           ringing --ringSec runs out--> skipped (WORK.meeting.skipped, compounding while Away)
 // While joined your name comes up `calloutsLeft` more times, spread over what is left of the meeting.
 // Each callout gives you calloutSec on the work laptop to click the bluff; between callouts you are free.
 import type { GameState, Meeting } from '../../types'
