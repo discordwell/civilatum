@@ -4,11 +4,12 @@
 // costs nothing to play, so the night and the bench say both, with Deadwatch's key, and how far the climb has come
 // against the critical audience (money criticalFans()) while the channel is under it. Pure: the screens draw these.
 import { WAY_BACK_TEXT as W } from '../../content/screens'
+import { goOnCost, outOfTokens } from '../../sim/systems/agents'
 import { criticalFans, isBroke } from '../../sim/systems/money'
 import type { GameState } from '../../sim/types'
 import { fmtInt, fmtMoney } from '../format'
 import { keyCap } from '../KeyCap'
-import { guestComing } from './notes'
+import { and, guestComing } from './notes'
 
 const fill = (t: string, v: Record<string, string | number>): string =>
   t.replace(/\{(\w+)\}/g, (a, k: string) => String(v[k] ?? a))
@@ -67,9 +68,18 @@ export function nightBack(s: GameState): WayBack | null {
  */
 function brokeLead(s: GameState): string {
   const g = guestComing(s)
-  if (!g) return W.broke
+  if (!g) return isBroke(s) ? W.broke : dryLead(s)
   const when = g.when === 'golive' ? W.guestGoLive : W.guestInbox
   return fill(W.brokeGuest, { guest: g.guest, when, credit: fmtMoney(g.credit) })
+}
+
+/** Money for a ball and none for tokens: which jobs stopped, and what gets the first back to work. */
+function dryLead(s: GameState): string {
+  const held = s.agents.terminals.filter((t) => t.job?.wait === 'money')
+  const { first, all } = goOnCost(s)
+  const names = and(held.map((t) => `claude ${t.id}`))
+  const v = { need: fmtMoney(first), all: fmtMoney(all), have: fmtMoney(s.money.balance), names }
+  return fill(held.length === 0 ? W.dry : held.length === 1 ? W.dryOne : W.dryMany, v)
 }
 
 /**
@@ -85,7 +95,7 @@ export function benchBack(s: GameState): WayBack | null {
     const left = Math.round(y.openFans - y.closeFans)
     leads.push(left > 0 ? fill(W.dead, { fans: fmtInt(left) }) : W.deadNone)
   }
-  if (isBroke(s)) leads.push(brokeLead(s))
+  if (isBroke(s) || outOfTokens(s)) leads.push(brokeLead(s))
   // A channel only under the critical audience: the climb's distance is the whole lead.
   return leads.length || climbing(fans) ? way(leads.join(' '), fans, true) : null
 }

@@ -12,6 +12,7 @@ import {
   STRAPS,
   UNLOCKS,
   coordinated,
+  outOfTokens,
   presetHarness,
   runnable,
   unlockStatus,
@@ -678,7 +679,10 @@ export function advice(s: GameState, from: Setup, naming: Naming = NAMING): Advi
   const have = s.money.balance + s.money.credit
   const short = shortOf(s, from, income, have, naming)
   const none = { today, lever: null, wanting: null, costly: null, maxed: false, needs: null, short }
-  if (at.day === null) return none
+  // Nothing can start or go on for want of money: there is nothing to burn yet, and the way back says what there is to do
+  // (wayBack.ts benchBack). Regression (verify-money-w3t-r1): three jobs on hold, $685 in hand, and the bench said the
+  // next thing to burn money on was a fourth terminal.
+  if (at.day === null || outOfTokens(s)) return none
   const sooner = list.filter((l) => l.day !== null && l.day < at.day!)
   const keeps = naming === 'keeps' ? sooner.filter((l) => l.stream === 0) : sooner
   const affordable = (l: Lever): boolean => afford(l, income, naming) <= have
