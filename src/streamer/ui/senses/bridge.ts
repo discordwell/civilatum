@@ -86,7 +86,7 @@ function giveUp(kind: SenseKind, phase: 'refused' | 'unavailable' | 'failed', sa
 
 /** What the keyboard does instead, for each sense that will not start. */
 export const INSTEAD: Record<SenseKind, string> = {
-  voice: 'Talk with the Say box instead: mash keys into it and press Enter.',
+  voice: 'Type in chat instead: a voice reads it out.',
   speech: 'The microphone still works as a meter: point at a name and talk to shout it out.',
   camera: 'Your face is on the keys instead: = grins, - rages.',
 }

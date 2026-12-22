@@ -418,12 +418,9 @@ export const MAIL_TEXT = {
   heldTitle: 'New mail waits above the list so no row moves under the arrows. Click, or ↑ from the top, shows it.',
 } as const
 
-/**
- * The Say box while a line is typed and not sent: chat hears nothing of it until Enter (play3: the box read "Talking"
- * beside the needle's "Nobody is talking"). The mouth says the line is not said yet, the key says what sends it.
- */
+/** The Say box: what it says before a word is typed, and the key that has a typed line said. */
 export const SAY_TEXT = {
-  unsaid: 'Unsaid',
+  empty: 'Type to talk. CAPITALS to shout.',
   enter: '↵ say it',
 } as const
 

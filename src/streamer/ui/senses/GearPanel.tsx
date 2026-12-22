@@ -4,7 +4,8 @@
 // (stream/senses, stream/calibrate): the bridge follows the sim, so a script turns a sense on the way this button does.
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { XqcFace } from '../../senses/avatar/XqcFace'
+import { VOICES, voiceCharacter } from '../../senses/tts/cast'
+import { CAST } from '../../senses/vtuber/cast'
 import { SENSES } from '../../sim/systems/senses'
 import type { Calibration } from '../../senses/voice/types'
 import type { Mic, SensesAction, SensesConfig } from '../../sim/systems/senses/types'
@@ -22,6 +23,9 @@ import {
   voiceReading,
 } from './bridge'
 import type { SenseKind, SenseStatus } from './bridge'
+import { YouFace } from './YouFace'
+import { sample } from './typed'
+import { along, setYou, useYou } from './you'
 import './gear.css'
 
 /** SPEC 6: shown before any device is opened, "in these words or shorter". */
@@ -62,11 +66,10 @@ function Switch({ on, label, onFlip, disabled }: { on: boolean; label: string; o
 const KEYS_INSTEAD: Record<SenseKind, ReactNode> = {
   voice: (
     <>
-      Keys instead: <kbd className="sm-key">{keyCap('chat')}</kbd> opens the Say box. Mash keys into it and{' '}
-      <kbd className="sm-key">↵</kbd> says the line.
+      <kbd className="sm-key">{keyCap('chat')}</kbd>, type, <kbd className="sm-key">↵</kbd>: a voice reads it out.
     </>
   ),
-  speech: <>Without it, point at a rainbow name and talk to shout it out, or type the name into the Say box.</>,
+  speech: <>Without it, point at a rainbow name and talk to shout it out, or type it in chat.</>,
   camera: (
     <>
       Keys instead: <kbd className="sm-key">=</kbd> grins and <kbd className="sm-key">-</kbd> rages, from any window.
@@ -220,7 +223,7 @@ export function waysOn(config: SensesConfig, speechOffered: boolean): WayOn[] {
       label: 'Use the keys',
       note: (
         <>
-          The microphone goes off. <kbd className="sm-key">{keyCap('chat')}</kbd> opens the Say box.
+          The microphone goes off. <kbd className="sm-key">{keyCap('chat')}</kbd> and type: a voice reads it out.
         </>
       ),
       action: mic('off'),
@@ -307,7 +310,7 @@ function CameraExtras({ s, status }: { s: GameState; status: SenseStatus }) {
     <div className="sm-gear-extras">
       <div className="sm-gear-cam">
         <span className="sm-gear-cartoon">
-          <XqcFace pose={cameraPose} mood={mood} label="What chat sees" />
+          <YouFace pose={cameraPose} mood={mood} label="What chat sees" />
         </span>
         <div className="sm-gear-faces">
           <p className="sm-gear-note">
@@ -332,7 +335,7 @@ function CameraExtras({ s, status }: { s: GameState; status: SenseStatus }) {
   )
 }
 
-const MIC = (
+export const MIC = (
   <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
     <rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
     <path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -378,7 +381,7 @@ export function GearPanel({ focus }: { focus?: SenseKind }) {
         focus={focus === 'voice'}
         onFlip={() => set(micOn ? 'off' : 'level', c.camera)}
       >
-        {micOn && <VoiceExtras config={c} speechOffered={!isFailed(st.speech)} />}
+        {micOn ? <VoiceExtras config={c} speechOffered={!isFailed(st.speech)} /> : <VoiceFlip />}
       </Row>
       <Row
         kind="speech"
@@ -400,10 +403,50 @@ export function GearPanel({ focus }: { focus?: SenseKind }) {
         focus={focus === 'camera'}
         onFlip={() => set(c.mic, !c.camera)}
       >
+        <FaceFlip />
         {c.camera && <CameraExtras s={s} status={st.camera} />}
       </Row>
     </div>
   )
+}
+
+/** One of several, flipped through with arrows. */
+function Flip({ name, value, onFlip }: { name: string; value: string; onFlip: (by: -1 | 1) => void }) {
+  return (
+    <div className="sm-gear-flip" data-flip={name}>
+      <span>{name}</span>
+      <button aria-label={`${name}: the one before`} onClick={() => onFlip(-1)}>
+        ‹
+      </button>
+      <b>{value}</b>
+      <button aria-label={`${name}: the next one`} onClick={() => onFlip(1)}>
+        ›
+      </button>
+    </div>
+  )
+}
+
+/** The voice that reads what you type, as picked while setting up. */
+function VoiceFlip() {
+  const { voice } = useYou()
+  const flip = (by: -1 | 1): void => {
+    const v = along(VOICES, voice, by)
+    setYou({ voice: v.id })
+    sample(v.line, v.id)
+  }
+  return <Flip name="Your voice" value={voiceCharacter(voice).name} onFlip={flip} />
+}
+
+/** Yourself, or one of the VTubers. A webcam that is on moves whichever it is. */
+const LOOKS = [{ id: 'webcam', name: 'Yourself' }, ...CAST]
+function FaceFlip() {
+  const { see, vtuber } = useYou()
+  const at = see === 'webcam' ? 'webcam' : vtuber
+  const flip = (by: -1 | 1): void => {
+    const { id } = along(LOOKS, at, by)
+    setYou(id === 'webcam' ? { see: 'webcam' } : { see: 'vtuber', vtuber: id })
+  }
+  return <Flip name="You look like" value={LOOKS.find((l) => l.id === at)!.name} onFlip={flip} />
 }
 
 /** Speech while it is off: what turning it on does. */

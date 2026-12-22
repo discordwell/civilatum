@@ -737,9 +737,10 @@
   color: var(--sm-bad);
   font-weight: 700;
 }
-/* Before the first key: the box mashes its own line, and says so (desk/SayRow.tsx). */
-.sm-say-line .sm-say-mash {
-  margin-right: 4px;
-  color: var(--sm-text-2);
-  font-weight: 650;
+/* The line being said: what the voice has got to is bright (desk/SayRow.tsx). */
+.sm-say-line .sm-say-saying b {
+  color: var(--sm-good);
+}
+.sm-say-line .sm-say-typed {
+  white-space: pre-wrap;
 }
