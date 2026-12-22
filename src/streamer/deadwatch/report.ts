@@ -45,9 +45,9 @@ export const AIMED_HITS = 0.4
  * Spraying: the shots have gone this far astray (Player.astray), each counted against the ones before it however long
  * they took. Regression (verify-fps-w3s-r2): judged on the shots of WINDOW_SEC, a mouse waved to and fro with a click
  * about once a second always read as play, and turning on the spot with one did for 52 to 90 seconds in 100: eight
- * seconds hold six to nine such clicks, and an honest hand backed into a corner misses that many. No hand of
- * sim/systems/deadwatch/hand.ts got past 6 in 4,000 matches; whoever clicks without looking, about one shot in four of
- * his near anybody, is at 8 within a dozen shots (notes/fix-fps-w3s-r2.md).
+ * seconds hold six to nine such clicks, and an honest hand backed into a corner misses that many. No honest player got
+ * past 6 in 4,000 matches, on the mouse or on the keys; whoever clicks without looking, about one shot in four of his
+ * near anybody, is at 8 in about fifteen shots (notes/fix-fps-w3s-r2.md).
  */
 export const SPRAY_ASTRAY = 8
 
