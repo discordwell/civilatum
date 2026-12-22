@@ -2,11 +2,14 @@
 // engine, charges bets, banks payouts as balls land and runs auto-spin, as the simulation will.
 //
 // URL: seed=<n> (default 1), size=<w>x<h> or fill (default 520x620), auto=off|on|none (default off: owned, off),
-// money=<dollars> (default 20000), bet=<dollars> (default 100), mute=1. Keys while the board has focus: Space spins,
+// money=<dollars> (default 20000), bet=<dollars> (default 100), mute=1, cam=0 (no facecam over the corner),
+// win=legendary|jackpot (a big win a second after loading), at=<sec> (with win: that second of it, held still). Keys while the board has focus: Space spins,
 // X spins ×10, A switches auto-spin, [ and ] change the bet. `window.gacha` holds a snapshot and `spin(count)`.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAudio } from './audio'
-import { autoDue, createMachine, dropRate, land, spin } from './engine'
+import { BIG_WIN_SEC, bigWinOf, earnsShow, isBig, showOn } from './bigwin'
+import type { BigSlot, BigWin } from './bigwin'
+import { autoDue, createMachine, dropRate, land, rig, spin } from './engine'
 import { SLOT_LOOK } from './draw'
 import { GachaView } from './GachaView'
 import type { DropRate, GachaDrop, Slot, SpinCount } from './types'
@@ -24,6 +27,9 @@ interface Params {
   money: number
   bet: number
   mute: boolean
+  cam: boolean
+  win: BigSlot | null
+  at: number | null
 }
 
 function readParams(search: string): Params {
@@ -43,6 +49,9 @@ function readParams(search: string): Params {
     money: num('money', 20_000),
     bet: BETS.includes(bet) ? bet : 100,
     mute: q.get('mute') === '1',
+    cam: q.get('cam') !== '0',
+    win: q.get('win') === 'jackpot' ? 'jackpot' : q.get('win') === 'legendary' ? 'legendary' : null,
+    at: q.has('at') ? Math.max(0, Math.min(BIG_WIN_SEC - 0.01, num('at', 0))) : null,
   }
 }
 
@@ -63,8 +72,18 @@ export default function GachaPart() {
   const q = useMemo(() => readParams(location.search), [])
   const audio = useAudio(q.mute, 0.9)
   const t0 = useRef(performance.now())
-  const clock = useMemo(() => () => (performance.now() - t0.current) / 1000, [])
+  const clock = useMemo(
+    () => () => {
+      const now = (performance.now() - t0.current) / 1000
+      const w = bigWinRef.current
+      return w && q.at !== null ? w.at + q.at : now
+    },
+    [q],
+  )
   const machine = useRef(createMachine(q.seed))
+  const [bigWin, setBigWin] = useState<BigWin | null>(null)
+  const bigWinRef = useRef(bigWin)
+  bigWinRef.current = bigWin
   const wallet = useRef(q.money)
   const tally = useRef<Tally>({ spent: 0, won: 0, drops: 0, landed: 0, best: null, last: null, jackpots: 0 })
   const [bet, setBet] = useState(q.bet)
@@ -110,6 +129,7 @@ export default function GachaPart() {
           t.landed++
           t.last = d.slot
           if (d.slot === 'jackpot') t.jackpots++
+          if (isBig(d.slot) && earnsShow(bigWinRef.current, d.slot, now)) setBigWin(bigWinOf(d, d.slot, now))
           if (t.best === null || RANK.indexOf(d.slot) > RANK.indexOf(t.best)) t.best = d.slot
         }
         setDrops([...m.balls])
@@ -122,6 +142,12 @@ export default function GachaPart() {
     }, 50)
     return () => clearInterval(id)
   }, [clock])
+
+  useEffect(() => {
+    if (!q.win || machine.current.nextId > 1) return // once, though React's StrictMode runs this twice
+    rig(machine.current, q.win, q.bet, clock() + 0.2)
+    setDrops([...machine.current.balls])
+  }, [q, clock])
 
   // A snapshot for scripts that drive the page.
   useEffect(() => {
@@ -152,6 +178,7 @@ export default function GachaPart() {
       <div className="ggp-window" style={box} data-testid="gacha-window">
         <GachaView
           drops={drops}
+          show={showOn(bigWin, clock()) ? bigWin : null}
           clock={clock}
           bet={bet}
           bets={BETS}
@@ -161,6 +188,7 @@ export default function GachaPart() {
           auto={auto}
           onAuto={setAuto}
           audio={audio}
+          cover={q.cam ? undefined : null}
         />
       </div>
       <aside className="ggp-side" aria-label="Pretend wallet">
@@ -191,6 +219,8 @@ export default function GachaPart() {
           Space spins, X spins ×10, A switches auto-spin, [ and ] change the bet, while the board has focus.
           <br />
           <code>?seed=7&amp;size=440x300&amp;auto=on&amp;money=5000&amp;bet=500&amp;mute=1</code>
+          <br />
+          <code>?win=jackpot</code> or <code>?win=legendary</code> plays a big win at once
         </p>
       </aside>
     </div>

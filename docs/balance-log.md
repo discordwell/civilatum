@@ -21,8 +21,20 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   hand: interest 54 against 58 after 300 s, talking. And an honest hand with seven of the dead on it once fell without
   firing for 7.2 s, and read as autopilot.
 - **Expect**: the same waver goes to 0, as if nobody sat there. The six hands score what they scored to the digit. Somebody
-  who sprayed and starts to aim is let go after two to five good shots (5 s for an ordinary hand, 10 s for a careless one).
+  who sprayed and starts to aim is let go after two to four good shots (6 s for an ordinary hand, 13 s for a careless one).
 - **What happened**:
+
+## 2026-12-22: Streamer Mode, Gacha Gamblor's big win turns the green light on
+
+- **What**: new. A Legendary or a Jackpot starts a 15 s show with the green light (`BIG_WIN_SEC` 15); the next Legendary's
+  waits 120 s after one ends (`REST_SEC`), the Jackpot never waits. While one plays the machine reads as a ball a second
+  at least (`GACHA.bigWinRate` 1).
+- **Why**: (user, 2026-12-22) "Gamblor is easy; there's a ~15-second long big win animation". At a ball a second a
+  Legendary lands about every 110 s, and a show that never stops is no event. Without the rate, chat called the machine
+  idle while it rained coins, because his hands were off it.
+- **Expect**: a show or two in a stream spent at the machine. By the light's own numbers a happy face through it is worth
+  up to 26 interest, no face costs about 10, and a furious one about 33. Bots make no faces, so their Gacha days read a
+  little worse than before.
 
 ## 2026-12-22: Streamer Mode, the harness is gone and day 1 has no code
 

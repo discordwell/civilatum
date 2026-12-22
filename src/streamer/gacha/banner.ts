@@ -1,6 +1,7 @@
-// Where a big win's banner ("Legendary!", "JACKPOT") sits on the board. It centres 40% down the board, unless what
-// covers the view (the desk's facecam) reaches it: then it moves beside the cover, a little smaller if it must, or
-// under it (play-first10: with Gacha on the frame's top half, the facecam hid the right of "Legendary!").
+// Where the short banner of a Legendary without a show ("Legendary!") sits on the board. It centres 40% down the
+// board, unless what covers the view (the desk's facecam) reaches it: then it moves beside the cover, a little
+// smaller if it must, or under it (play-first10: with Gacha on the frame's top half, the facecam hid the right of
+// "Legendary!").
 import type { Cover } from './GachaView'
 
 /** Clear space kept between the banner and the cover or the board's edge. */

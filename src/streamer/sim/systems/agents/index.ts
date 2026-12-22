@@ -61,6 +61,7 @@ function openTerminal(s: GameState): void {
     idleSec: 0,
     script: null,
     event: null,
+    scene: null,
   }
   resuggest(s, t)
   a.terminals.push(t)
@@ -78,6 +79,8 @@ export const agentsSystem: System = {
       burn: { perSec: 0, minute: 0, spent: 0, record: 0 },
       lastKeyAt: -1e9,
       everSent: false,
+      clean: 0,
+      sceneFrom: 0,
       dice: { rng: (s.seed ^ 0x5bd1e995) | 0 },
       today: freshDay(),
     }
@@ -94,7 +97,9 @@ export const agentsSystem: System = {
     const a = s.agents
     a.lastKeyAt = -1e9
     a.burn = { ...a.burn, perSec: 0, minute: 0, spent: 0 }
+    a.sceneFrom = 0
     for (const t of a.terminals) {
+      t.scene = null
       t.interrupts = 0
       t.fade = 0
       t.lineLeft = 0
@@ -136,6 +141,9 @@ export const agentsSystem: System = {
 /** What chat sees of the code now: at work (with the audience's grace after), or a prompt being typed (none after). */
 const feedCode = (s: GameState): void => feedAudience(s, { codeCan: codeAtWork(s), codeTyping: codeTyped(s) })
 
+/** Crashed: it takes no keys until it is back up. */
+const down = (t: Terminal): boolean => t.scene?.kind === 'crash'
+
 function refuse(s: GameState, term: number | null, why: string): void {
   emit(s, { type: 'agents/refused', term, why })
 }
@@ -147,7 +155,7 @@ function act(s: GameState, a: AgentsAction): void {
     case 'agents/key':
     case 'agents/mash': {
       const t = termOf(s, a.term)
-      if (!t || !live) return
+      if (!t || !live || down(t)) return
       const p = t.prompt
       if (a.type === 'agents/key') {
         const r = pressKey(p.text, p.at, a.key)
@@ -170,7 +178,7 @@ function act(s: GameState, a: AgentsAction): void {
     }
     case 'agents/send': {
       const t = termOf(s, a.term)
-      if (t && live) send(s, t)
+      if (t && live && !down(t)) send(s, t)
       return
     }
     case 'agents/form': {
@@ -182,7 +190,7 @@ function act(s: GameState, a: AgentsAction): void {
     }
     case 'agents/answer': {
       const t = termOf(s, a.term)
-      if (t?.job?.pass.ask?.state === 'asking' && live) answer(s, t, a.allow)
+      if (t?.job?.pass.ask?.state === 'asking' && live && !down(t)) answer(s, t, a.allow)
       return
     }
     case 'agents/fast':

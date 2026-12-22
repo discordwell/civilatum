@@ -112,6 +112,12 @@ export function spin(m: GachaMachine, bet: number, count: number, now: number): 
   return { cost: bet * count, drops }
 }
 
+/** A free ball of a chosen slot, leaving the chute at `at`: for a page that is there to show the win. */
+export function rig(m: GachaMachine, slot: Slot, bet: number, at: number): void {
+  m.balls.push({ id: m.nextId++, bet, slot, payout: bet * SLOT_TABLE[slot].pays, nearMiss: false, pathId: roll(m), releaseAt: at, landsAt: at + FALL_SEC })
+  m.lastRelease = at
+}
+
 /** The balls that have landed by `now`, in order, taken off the board. The caller banks their payouts. */
 export function land(m: GachaMachine, now: number): GachaDrop[] {
   const landed: GachaDrop[] = []

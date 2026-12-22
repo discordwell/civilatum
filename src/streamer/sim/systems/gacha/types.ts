@@ -1,6 +1,7 @@
 // Gacha Gamblor in the sim (stream.md 10, SPEC 9): the machine lives in the state, a spin is an action that charges
 // the bet and lets the engine decide every ball at once, and each ball banks its payout when it lands. The window
 // replays the falls the engine decided; it decides nothing.
+import type { BigWin } from '../../../gacha/bigwin'
 import type { GachaMachine } from '../../../gacha/types'
 
 export interface GachaState {
@@ -15,6 +16,8 @@ export interface GachaState {
   auto: boolean
   /** When the player last dropped a ball by hand this stream, at clock sec; null before the first. */
   handAt: number | null
+  /** Today's last big win: it plays for BIG_WIN_SEC, and the next Legendary's waits until it has rested. */
+  bigWin: BigWin | null
   /** He spent himself broke at the machine and chat saw it; clears when the money comes back. */
   broke: boolean
 }
