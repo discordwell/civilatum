@@ -1432,20 +1432,20 @@ you do have to play deadwatch to build up a critical audience again. but you can
   stream and an empty frame win nothing. The square root lets a rough hand that keeps chat just past bored climb too,
   only slower.
 
-From the floor, broke (fixture `floored`: the absent streamer's channel on its next bench with $0), with the keys
-player's stream and Deadwatch on stream all day, the days to the critical audience on seeds 1001 to 1008
-(`.drafts/streamer/notes/build-rules-w3i/recover.ts`; every row the same again on commit b71cbf2, `fix-rules-w3i-r1`):
+From the floor, broke (fixture `floored`: the absent streamer's channel on its next bench with $0), Deadwatch on stream
+all day by a person's hands (`sim/systems/deadwatch/hand.ts`) on the climbers' stream (`sim/bot.ts` `CLIMBERS`), the
+days to the critical audience on seeds 1 to 8 (`.drafts/streamer/notes/build-fps-w3s/climb.ts`; the first-person
+shooter of 2026-12-21, and in brackets the shooter before it):
 
-| Deadwatch played | Interest | Days to 31,973 fans | Fans each night (seed 1001) |
+| Deadwatch played by | Interest | Mean days to 31,973 fans | Fans each night (seed 1) |
 |---|---|---|---|
-| skilled aim | 63 to 66 | 3 on all 8 | 7,821, 21,763, 34,727 |
-| casual aim (the keys player's) | 60 to 63 | 3 on all 8 | 7,433, 19,991, 33,186 |
-| novice aim | 44 to 48 | 4 on 6, 5 on 2 | 5,126, 11,929, 22,228, 31,372, 36,312 |
-| casual aim, no chat replies, talking 70% (a person's hands) | 47 to 48 | 4 on all 8 | 5,648, 13,477, 24,685, 33,275 |
-| novice aim, no chat replies, talking 70% | 33 to 36 | 6 on 1, 7 on 7 | 3,487, 6,015, 9,823, 15,025, 21,955, 28,051, 32,515 |
-| left idle | 5 to 8, dead at 25 s | never: 2,000 every night | |
-| casual aim, saying nothing | 11 | never: 2,000 every night | |
-| the keys player itself, coding | 62 to 75 | 3 on all 8 | 7,767, 24,921, 37,640 |
+| a careless hand, 4 kills a minute | 26 to 30 | 8.1 (7.5) | 3,918, 6,902, 11,692, 16,866, 22,609, 27,716, 30,843, 32,872 |
+| an ordinary one, 8 | 32 to 40 | 4.9 (5.0) | 5,004, 11,892, 21,696, 30,391, 35,429 |
+| a good one, 9 | 33 to 40 | 4.1 (4.5) | 5,312, 12,116, 23,395, 32,217 |
+| a practised one, 14 | 38 to 44 | 4.0 (4.0) | 6,623, 17,612, 30,157, 36,575 |
+| a sharp one, 27 | 50 to 55 | 3.0 (3.0) | 8,909, 25,386, 36,432 |
+| a pro's, 32 | 52 to 58 | 3.0 (3.0) | 9,277, 26,694, 37,133 |
+| nobody: left idle | 6 to 10, dead at 28 s | never: 2,000 every night | |
 
 The keys player that codes from the floor plays Deadwatch while it cannot pay a ball, makes no points on day 1 (it
 spends $574 on tokens), 209 on day 2 and 491 on day 3, where a new run's day 1 makes about 900 (seed 841,
@@ -1462,16 +1462,14 @@ three runs of three days each lived to midnight every day, and every night close
 | 8 | 2,003 to 2,695; 2,713 to 3,557; 3,578 to 4,371 | 26 to 27 | $170, $393, $715 |
 | 9 | 2,003 to 2,573; 2,588 to 3,852; 3,869 to 5,382 | 26 to 29 | $166, $937, $1,324 |
 
-Such a hand kills about a third of what the novice bot kills and keeps chat at the edge of bored (interest 22 to 29,
-against the novice bot's 44 to 48), so it climbs slower than any row above; the square root in the comeback is what lets
-it climb at all. The verifier's own hand (`verify-rules-w3i-r1`, seeds 1201 to 1203) lived to midnight on all nine days
-and closed each night higher, from 2,003 fans to 4,117, 5,944 and 5,951 in three days. Nobody has yet played by hand
-from the floor all the way to the critical audience; the bot's rows above put it at three days for a hand that holds
-chat as well as its casual aim, and seven for its novice aim with a person's chat habits. Headless Chrome draws the desk
-at 7 to 13 frames a second with the windows' blur on, so the driver takes the blur off (38 to 61 frames). This unit's
-first hand runs, which died, played Deadwatch at 10 frames, clicked the facecam, which sits over Deadwatch's corner and
-takes its keys, and never started the next round. The fakes keep the real microphone, the on-device speech engine and
-the camera's face reading out of this check.
+That was on the shooter before this one. The square root in the comeback is what lets a hand that keeps chat at the
+edge of bored climb at all. The verifier's own hand (`verify-rules-w3i-r1`, seeds 1201 to 1203) lived to midnight on
+all nine days and closed each night higher, from 2,003 fans to 4,117, 5,944 and 5,951 in three days. Nobody has yet
+played by hand from the floor all the way to the critical audience; the hands' rows above put it at three to eight
+days. Headless Chrome draws the desk at 7 to 13 frames a second with the windows' blur on, so the driver takes the blur
+off (38 to 61 frames). This unit's first hand runs, which died, played Deadwatch at 10 frames, clicked the facecam,
+which sits over Deadwatch's corner and takes its keys, and never started the next round. The fakes keep the real
+microphone, the on-device speech engine and the camera's face reading out of this check.
 
 From the verifier's saves of seed 841 (`verify-money-w3g-r3`, stamped with the rules unit's save shape; 2026-12-19,
 commit c9ee677), a day of Deadwatch by the same hand lived to midnight with money in hand each time: day 4's bench,
@@ -1767,9 +1765,9 @@ where its pools ran 178 to 211 points against a bound of 100) and the pace test 
 to be short (`moneyHolds`, not only stopping the build) for the expert, keys and average players for some of the stream
 on some day of every run, and for a quarter of the stream on more than 15% of their days together (on its seeds, 2 of
 10, 6 of 15 and 13 of 32 on commit b71cbf2). The way back is checked the same way: `sim/recover.test.ts` asks every
-climb from the floor to live each day, close higher each night and get there, with the skilled hand ahead of the casual
-one each night, on every seed, and bounds the days only on the mean of four seeds (casual 2 to 4, where each seed took
-3; novice at most 8, where each took 4 or 5). `sim/systems/money/money.test.ts` bounds the critical audience's income on
-the mean of eight seeds (within 15% of one agent's price), and its direction on each. `sim/brute.test.ts` asks the
-brute-force player to publish on two seeds with day 1's desk unchanged every day, and `sim/longrun.test.ts` plays runs
-that never publish to day 45 and day 60, asks that nothing ends them, and bills and builds on day 120 by day 6's rules.
+climb from the floor to live each day, close higher each night and get there, and bounds the days only on the mean of
+eight seeds (careless at most 10, ordinary 4 to 6, good 3 to 5, and never longer for a better hand).
+`sim/systems/money/money.test.ts` bounds the critical audience's income on the mean of eight seeds (within 15% of one
+agent's price), and its direction on each. `sim/brute.test.ts` asks the brute-force player to publish on two seeds with
+day 1's desk unchanged every day, and `sim/longrun.test.ts` plays runs that never publish to day 45 and day 60, asks
+that nothing ends them, and bills and builds on day 120 by day 6's rules.
