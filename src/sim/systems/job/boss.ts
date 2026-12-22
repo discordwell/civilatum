@@ -7,11 +7,11 @@
 // (user, 2026-12-22) "If you're on a rapidly decreasing trajectory, I even think it would be fine to have a call from
 // your manager or from somebody where they're like, 'Hey what's going on?'" When it falls fast she rings instead.
 import { BOSS, BOSS_TEXTS } from '../../../content/boss'
-import { GOALS } from '../../../content/hr'
+import { CAUSES, GOALS } from '../../../content/hr'
 import type { BossState, BossText, BossTextKind, GameState, GoalKind, SummaryLine } from '../../types'
 import { pickQuiet } from '../../rng'
 import { emit, weekdayOf } from '../../util'
-import { worstOf } from './causes'
+import { tipCause, worstOf } from './causes'
 import { JOB_TUNING } from './tuning'
 
 const B = JOB_TUNING.boss
@@ -72,7 +72,13 @@ function sendText(s: GameState, kind: keyof typeof BOSS_TEXTS): void {
 
 /** HR signs a change off, on your phone too. */
 export function sendSignOff(s: GameState, kind: GoalKind): void {
-  deliver(s, 'signedOff', GOALS[kind].signedOff)
+  deliver(s, 'hr', GOALS[kind].signedOff)
+}
+
+/** On a plan the brief shows the plan where the tip was, so the morning's tip comes from HR, on your phone. */
+export function sendMorningTip(s: GameState): void {
+  const cause = s.job.plan?.stage === 'on' ? tipCause(s) : null
+  if (cause) deliver(s, 'hr', CAUSES[cause].tip)
 }
 
 function deliver(s: GameState, kind: BossTextKind, text: string): void {

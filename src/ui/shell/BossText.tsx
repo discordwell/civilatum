@@ -25,8 +25,8 @@ export function bossNotice(s: GameState): BossText | null {
   return age >= 0 && age < SHOW_SEC ? t : null
 }
 
-/** Who a text is from: your boss, but for the changes HR signs off (user, 2026-12-22). */
-export const senderOf = (t: BossText): typeof BOSS | typeof HR => (t.kind === 'signedOff' ? HR : BOSS)
+/** Who a text is from: your boss, or on an improvement plan HR (user, 2026-12-22). */
+export const senderOf = (t: BossText): typeof BOSS | typeof HR => (t.kind === 'hr' ? HR : BOSS)
 
 export function BossTextBanner() {
   const s = useGame()

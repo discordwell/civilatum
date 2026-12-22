@@ -9,7 +9,7 @@ import type { BossLinesDef } from './types'
 /** Your boss: the Deputy Secretary the bureau's mail already names (content/work.ts), on her own phone this time. */
 export const BOSS = { name: 'Harriet Tolliver', title: 'Deputy Secretary', initials: 'HT' }
 
-export const BOSS_TEXTS: Record<Exclude<BossTextKind, 'signedOff'>, BossLinesDef> = {
+export const BOSS_TEXTS: Record<Exclude<BossTextKind, 'hr'>, BossLinesDef> = {
   noticed: {
     first: [
       'Quick check-in. IT says your laptop has been idle since breakfast.',

@@ -66,6 +66,9 @@
   .day-view > .vp, .day-toasts { transition: none; }
 }
 
+/* A call (ui/call) lies over everything, somebody knocking included, and takes every click: the day stands still under it. */
+.day-call { position: absolute; z-index: calc(var(--z-modal) + 5); inset: 0; }
+
 /* Paused: both laptops, the toasts, the neighbour at the door and a text from your boss are hidden, not dimmed. A
    pause that left an email or a decision card readable would be free thinking time, the strongest habit the balance
    bot found. */

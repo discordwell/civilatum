@@ -9,7 +9,7 @@ import { PLAN_ENDINGS } from '../../../content/hr'
 import { canUse, clamp, emit, endGame, fmtClock, isLookingAt, isWorkHours, toast } from '../../util'
 import { earn } from '../economy'
 import { pickEnding } from '../project/endings'
-import { bossReads, freshBoss, nightTexts, noteSecond, planNotes, sendSignOff } from './boss'
+import { bossReads, freshBoss, nightTexts, noteSecond, planNotes, sendMorningTip, sendSignOff } from './boss'
 import { causeOf, lossesToday, recordPoints, recordThings } from './causes'
 import { PLAN_AT, callIn, callPlan, changesMade, hangUp, passesPlan, plansLeft, tickAtDesk } from './plan'
 import { jobHeadlines, jobNotes, reviewDay } from './review'
@@ -50,7 +50,7 @@ export function adjustSecurity(s: GameState, delta: number, reason: string, caus
     if (!passesPlan(s.job.security)) return
     s.job.plan = null
     emit(s, { type: 'planOver', passed: true })
-  } else if (s.job.security <= PLAN_AT) {
+  } else if (delta < 0 && s.job.security <= PLAN_AT) {
     if (plansLeft(s)) callPlan(s)
     else if (s.clock.day > 1) fire(s, `Job security fell to ${PLAN_AT} again on day ${s.clock.day}, after ${s.job.boss.pips} improvement plans. HR does not have another one.`, PLAN_ENDINGS)
   }
@@ -233,6 +233,7 @@ export const jobSystem: System = {
     const cause = causeOf(ev)
     if (cause) recordThings(s, cause)
     for (const goal of changesMade(s, ev)) signOff(s, goal)
+    if (ev.type === 'dayStart') sendMorningTip(s)
     if (ev.type === 'workHoursEnd') planRunsOut(s)
     if (ev.type !== 'output' || !ev.visible || !(Number.isFinite(ev.units) && ev.units > 0)) return
     // The project sends the visible share of work-hours output (commitVisibility already applied).

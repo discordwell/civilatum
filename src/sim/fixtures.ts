@@ -174,6 +174,7 @@ function onAPlan(s: GameState, day: number, minute: number, security: number, p:
   s.job.boss.rung = 4
   s.job.boss.pips = p.nth
   s.job.plan = p
+  s.job.losses = [{ day: p.day, by: Object.fromEntries(p.findings.map((f) => [f.cause, { points: f.points, count: f.count }])) }]
   if (day > 1) return
   // Day 1 is before the hackers and before anybody noticed.
   s.job.heat = 4

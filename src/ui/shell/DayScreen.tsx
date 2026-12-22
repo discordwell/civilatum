@@ -55,7 +55,11 @@ export function DayScreen() {
         <DemandPopup />
       </div>
       {juice.fanfare !== null && <Fanfare tier={juice.fanfare} onDone={juice.dismissFanfare} />}
-      <CallScene />
+      {s.job.call && (
+        <div className="day-call">
+          <CallScene />
+        </div>
+      )}
       {s.clock.paused && <PauseScreen />}
     </div>
   )

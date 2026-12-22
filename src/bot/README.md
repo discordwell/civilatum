@@ -37,7 +37,7 @@ it never shifts the sim's random stream. A 20-game, 40-day batch takes about 2-5
 | `average` | Slower and less accurate. Waits for agents to stop before prompting, and steers less (`skills.steer` 0.6). Hands the agents it does not watch to the orchestrator. Sometimes tunnel-visions on the home laptop. `balanced` build order. Helps with about half the drop-ins, whenever it hears them, any errand the day still has room for; ignores the rest. Recruits as the expert does, once the reveal has fired. |
 | `novice` | Slow, often wrong, short prompts, punts cards, buys the cheapest research, never upgrades a plan. Ignores every drop-in. |
 | `beginner` | Somebody on a first run who is trying: slower than the novice, misses things, opens the wrong thing, loses an afternoon once, and learns from what the game shows (see "The beginner"). |
-| `beginner-stuck` | The beginner's hands and, dice included, its first day, over and over: it learns nothing. |
+| `beginner-stuck` | The beginner's hands and, dice included, its first day, over and over: it learns nothing, and hangs up on whoever calls. |
 | `slacker` | The expert, but it never looks at the work laptop. It rushes the mouse jiggler, then work automation. |
 | `dutiful` | The expert, but it never looks at the home laptop. |
 | `afk` | Does nothing. |
@@ -73,6 +73,7 @@ The exploit probes each play the expert with one degenerate habit (`Profile.quir
 | `meeting-skipper` | Never joins a meeting. |
 | `email-ignorer` | Never answers an email (the deputy still answers some). |
 | `energy-drinker` | Keeps an energy-drink buzz going all day (two cans in the fridge, bought at the bodega). |
+| `burner` | Spends job security down to an improvement plan for the free time, does the plan, and does it again while HR has a plan left (user, 2026-12-22: "if you're just burning through it like a resource"). It must not ship sooner than the expert. |
 | `delivery-only` | Never goes out for food: eats what the fridge starts with, then lives on Hungr, ordering whenever it is hangry (the hunger targets in `docs/BALANCE.md` measure the expert against it). |
 
 ### The beginner
@@ -91,12 +92,18 @@ npx tsx scripts/balance/security-trace.ts beginner 5 8       # one game: what mo
 `beginner.ts` has its mistakes and its lessons. Each lesson names what the game shows (a toast, the lock screen, the
 boss's text, the night's numbers, the brief's tip) and what the player does differently from the next morning. One
 showing sinks in with the chance `Profile.beginner.learns`, at most three count a day. Practice makes its hands 7%
-quicker a day, down to 60% of day 1's times. In trouble (under 40, or on a performance improvement plan) a beginner who
-has learned to put the job first stays at the work laptop but for a 10 s look at the agents now and then. "Trouble" in
-the table is job security under a third or a plan, until it is back at 40 and off the plan (`run.ts` `Trouble`).
+quicker a day, down to 60% of day 1's times. In trouble (under 60, where every morning's tip is about the job, or on a
+performance improvement plan) a beginner who has learned to put the job first stays at the work laptop but for a 10 s look
+at the agents now and then. "Trouble" in the table is job security under a third or a plan, until it is back at 40 and off
+the plan (`run.ts` `Trouble`).
 
-Its numbers are estimates, not measurements of people, and three of them decide the result: its reading and mashing
-speed, `learns`, and whether it leaves an inbox that is not empty to look at the agents (`PULL_SEC`, `SPARE_ABOVE`).
+On HR's call and your boss's (user, 2026-12-22: "a good chance to explain game mechanics that the player might have been
+missing") it learns at once what the causes they name have to teach (`TEACHES`), each lesson with the chance `TOLD`: 0.7
+from HR, 0.5 from your boss. Those are guesses, and the result leans on them: `docs/balance-log.md` has it for other values.
+
+Its numbers are estimates, not measurements of people, and four of them decide the result: its reading and mashing
+speed, `learns`, `TOLD`, and whether it leaves an inbox that is not empty to look at the agents (`PULL_SEC`,
+`WORRIED_BELOW`).
 
 Food (user, 2026-12-06): every profile eats from the fridge below its `life.eatBelow` (plus 20 once it is up
 anyway), the biggest thing that still fits under 100. Only the bodega stocks the fridge, so it fills it there, to

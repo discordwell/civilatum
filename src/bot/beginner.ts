@@ -35,7 +35,7 @@ const DAY_ONE_SLIPS: Slips = {
 const OVERLOOK_SEC = 15
 // It is there to build a game: at work with more in the inbox than it will ever clear, it looks in on the agents once
 // in so long all the same, unless something on the screen is about to run out. Once it has learned to put the job first
-// it does so only with job security to spare (SPARE_ABOVE).
+// it does so only with job security to spare (WORRIED_BELOW).
 const PULL_SEC = 40
 const PULL_SPARE_SEC = 15
 const WRONG_OPEN_SEC = 2.5 // reading the wrong screen before noticing that it is the wrong one
@@ -52,14 +52,14 @@ const MOST_SHOWINGS = 3
 // Somebody explains it, with the clock stopped (user, 2026-12-22: "This is kind of a good chance to explain game mechanics
 // that the player might have been missing"): the chance that each lesson of a cause she names sinks in. Your boss gives
 // it one line.
-const TOLD: Record<JobCall['who'], number> = { hr: 0.7, boss: 0.5 }
+export const TOLD: Record<JobCall['who'], number> = { hr: 0.7, boss: 0.5 }
 // A day of practice: it reads and reacts 7% quicker (down to 60% of day 1's times), mashes 6% faster (up to half as
 // fast again) and opens the wrong thing 15% less.
 const PRACTICE = { read: 0.93, floor: 0.6, keys: 1.06, keysCap: 1.5, slips: 0.85 }
-// Job security under this is what the brief calls low and the plan's way out. Under it a player who has learned to put
-// the job first stays at the work laptop through work hours, but for a look at the agents: 10 s, once in 40.
-const WORRIED_BELOW = JOB_TUNING.boss.offPip
-const SPARE_ABOVE = JOB_TUNING.boss.rungs[0].at // the boss has nothing to text about
+// Under this your boss has something to text about and every morning's tip is about the job (job/causes.ts tipCause).
+// Under it a player who has learned to put the job first stays at the work laptop through work hours, but for a look at
+// the agents: 10 s, once in 40.
+const WORRIED_BELOW = JOB_TUNING.boss.rungs[0].at
 const WORRIED_LOOK = { sec: 10, everySec: 40 }
 
 /** What the game showed today, and how often. */
@@ -155,7 +155,7 @@ const LESSON_IDS = Object.keys(LESSONS) as LessonId[]
 
 /** What there is to learn from being told that a cause is costing you the job: on a call, by the night, by the tip. */
 const TEACHES: Record<JobCause, readonly LessonId[]> = {
-  away: ['lock', 'jobFirst'],
+  away: ['lock', 'jobFirst', 'afternoon'], // "You've shown as Away for three hours. Get back to your desk"
   mail: ['jobFirst'],
   chat: ['chat'],
   meetings: ['meetings'],
@@ -177,7 +177,6 @@ export class BeginnerPolicy extends PriorityPolicy {
   private lost: { at: Profile['views']; from: number } | null = null
   private shown = nothing()
   private morningSecurity = 0
-  private worriedBelow = WORRIED_BELOW
   private looksIn = true // worried, it still looks in on the agents
   private satDownHome = 0
 
@@ -196,7 +195,6 @@ export class BeginnerPolicy extends PriorityPolicy {
    * has nothing to text about. */
   tryHardest(day: number): void {
     for (const id of LESSON_IDS) if (!this.knows(id)) this.learn(id, day)
-    this.worriedBelow = JOB_TUNING.boss.rungs[0].at
     this.looksIn = false
   }
 
@@ -207,11 +205,12 @@ export class BeginnerPolicy extends PriorityPolicy {
     const learns = this.profile.beginner?.learns ?? 0
     if (day > 1 && learns > 0) {
       this.practise()
-      // On a plan the brief shows the plan where the tip was.
-      const named = [this.shown.cost, p.s.job.plan ? null : tipCause(p.s)]
+      // The night named what cost the most, and so does the morning's tip; a plan has its changes on the brief.
+      const asked = p.s.job.plan?.goals.filter((g) => !g.met).map((g) => g.kind) ?? []
+      const named = [this.shown.cost, tipCause(p.s), ...asked].filter((cause) => cause !== null)
       for (const id of LESSON_IDS) {
         const lesson: Lesson = LESSONS[id]
-        const told = named.filter((cause) => cause && TEACHES[cause].includes(id)).length
+        const told = named.filter((cause) => TEACHES[cause].includes(id)).length
         const times = Math.max(0, Math.min(MOST_SHOWINGS, lesson.shown(this.shown, p.s) + told))
         if (!this.knows(id) && p.rng.chance(1 - (1 - learns) ** times)) this.learn(id, day)
       }
@@ -234,7 +233,9 @@ export class BeginnerPolicy extends PriorityPolicy {
   /** What it is told on a call it does from that moment on. */
   onCall(call: JobCall, p: Player): void {
     if ((this.profile.beginner?.learns ?? 0) === 0) return
-    const causes = call.who === 'hr' ? p.s.job.plan!.findings.map((f) => f.cause) : [call.finding.cause]
+    const plan = p.s.job.plan
+    // HR names what took the points and then the changes she wants.
+    const causes = call.who === 'hr' && plan ? [...plan.findings.map((f) => f.cause), ...plan.goals.map((g) => g.kind)] : call.who === 'boss' ? [call.finding.cause] : []
     for (const id of new Set(causes.flatMap((cause) => TEACHES[cause]))) {
       if (!this.knows(id) && p.rng.chance(TOLD[call.who])) this.learn(id, p.s.clock.day)
     }
@@ -326,7 +327,7 @@ export class BeginnerPolicy extends PriorityPolicy {
     if (p.at !== 'home') this.satDownHome = p.now
     if (!isWorkHours(s)) return { work: true, home: true }
     if (this.lost && s.clock.minute >= this.lost.from) return this.lost.at
-    const worried = this.knows('jobFirst') && (s.job.plan !== null || s.job.security < this.worriedBelow)
+    const worried = this.knows('jobFirst') && (s.job.plan !== null || s.job.security < WORRIED_BELOW)
     if (!worried) return { work: true, home: true }
     const due = p.now - p.lastOn.home >= WORRIED_LOOK.everySec
     const look = p.at === 'home' ? p.now - this.satDownHome < WORRIED_LOOK.sec : due
@@ -337,7 +338,7 @@ export class BeginnerPolicy extends PriorityPolicy {
   private pulledHome(p: Player): boolean {
     const w = p.s.work
     if (p.at !== 'work' || !this.profile.views.home || p.now - p.lastOn.home < PULL_SEC) return false
-    if (this.knows('jobFirst') && p.s.job.security < SPARE_ABOVE) return false
+    if (this.knows('jobFirst') && p.s.job.security < WORRIED_BELOW) return false
     if (w.meetings.some((m) => m.state === 'ringing' || m.callout) || p.s.incident.containing) return false
     return ![...w.emails, ...w.pings].some((x) => x.state === 'open' && x.timeLeft < PULL_SPARE_SEC)
   }

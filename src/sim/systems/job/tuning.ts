@@ -30,11 +30,12 @@ export const JOB_TUNING = {
 
   // The performance improvement plan (user, 2026-12-22): "they have a compressed time frame to make discrete changes and
   // then it boosts them if they succeed. To survive the pip they actually have to get their work performance up from 20
-  // to 40." It starts at the last rung above and ends at offPip. Starting values, for the balance pass.
+  // to 40." It starts at the last rung above and ends at offPip. Two changes made are the twenty points, if you hold your
+  // ground otherwise; the third is room for a mistake. What was tried: docs/balance-log.md, 2026-12-22.
   plan: {
-    days: [3, 2], // days after the one it is called on, by which plan of the run it is: due at 5 PM on the last. No more plans after these
+    days: [4, 3], // days after the one it is called on, by which plan of the run it is: due at 5 PM on the last. No more plans after these
     changes: 3, // at most this many changes asked for
-    boost: 6, // job security each change made puts back
+    boost: 10, // job security each change made puts back
     need: { away: 240, mail: 8, chat: 4, meetings: 2, mistakes: 5, systems: 3 } as Record<GoalKind, number>,
     lookBackDays: 3, // HR's record goes back this many days, today included
     findings: 3, // causes HR reads out, at most

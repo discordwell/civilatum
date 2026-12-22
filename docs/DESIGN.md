@@ -204,7 +204,8 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
     move back against the run unchecks what that run checked (Shift+Up takes back a Shift+Down too far) and never
     checks anything, so an email that arrives inside the run is not checked by stepping onto it.
   - In the mail app: letters and space type the selected email's reply; Enter sends a finished reply (Respond), else
-    joins a ringing meeting, else sends the unfinished reply so the sim says "Finish typing the reply first.";
+    joins a ringing meeting, else calls in to HR if she is waiting and no reply is started, else sends the unfinished
+    reply so the sim says "Finish typing the reply first.";
     Backspace or Delete archives the checked emails, else the selected one, once no letter has been typed for 600 ms.
     An email that comes up by itself (the one before ran out, was taken or archived) takes Backspace and Enter only
     after 600 ms on screen (`work/model SHOWN_ARM_MS`), as a card at home does: one that came up while Slacker was in
@@ -214,12 +215,15 @@ screen. At a laptop that laptop's screen is the view and the world is not drawn 
     one you are writing go by plain Backspace. A digit with chat waiting says "Chat is in Slacker. Tab switches."
   - In Slacker: 1-3 answer the conversation in front. It stays in front until answered or run out, so a new message
     waits in the list; one that comes up by itself takes digits after 600 ms, and its reply caps light then. Enter
-    joins a ringing meeting (else it says the replies are on the digits); a letter says the same while a conversation
+    joins a ringing meeting, or calls in to a waiting HR (else it says the replies are on the digits); a letter says the same while a conversation
     is in front, else buzzes, and Backspace says archiving is in mail. The work laptop's one-line replies (a refused
     key, a desktop joke) show there as a Slackerbot note "Only visible to you", where the mail app has its status bar.
     Each line stays in the app it was said in: Tab leaves it behind.
   - Either app: Space unmutes you when you are called on in a meeting; with nothing to send while you are called
     on, Enter says "Nothing to send. You were called on, though: Space unmutes."
+- On a call from HR or your boss (`ui/call/useCall.ts`) the keys are the call's: Space or Enter finishes a line and goes to
+  the next, 1 to 3 put a question in the chat, Esc skips to the plan's terms. They act once you have stopped typing for a
+  moment, and for 300 ms after you hang up they do nothing in the day.
 - Letters and space are typing: mashing, or in type mode the next letter of the text (see "Type mode" below). Enter
   sends the prompt at home. Tab cycles focus between the terminals at
   home (Shift+Tab goes back). With a decision card up, Tab puts it off ("decide later") and moves on; Enter on that
@@ -389,7 +393,9 @@ leave `ui/typing/hands.ts`, the drawing `ui/typing/TypeAhead.tsx`.
   - The brief: the day, tonight's bedtime, the saved notice (an icon and a word), the calendar, the meters the
     player has met so far, money and how fed you are ("Fed 80%": "Hunger 80" read as nearly starving), yesterday's
     grade as a stamp on a card labelled "Grade" (a dashed "?" before the first review), one tip of at most nine
-    words, and Clock in. Day 1's tip is the lock; a hangry morning's tip says typing is slow.
+    words, and Clock in. Day 1's tip is the lock; a hangry morning's tip says typing is slow. (user, 2026-12-22) "I do
+    think the game should provide you tips" until you start doing well: after a C or worse, or with job security under 60,
+    the tip is about what cost the most yesterday, before anything else. On an improvement plan the plan has its place.
   - The brief's meters grow with the run (user, 2026-12-06: "We want to grow the UI as the player encounters
     components; we don't need to show public heat and breach initially. Just job security & Civilatum."). Day 1 has
     job security and Civilatum. Public heat joins once the internet has noticed you (heat stage 1, `job.heatKnown`,
@@ -720,7 +726,7 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   past the grace, whatever the status dot shows: the mouse jiggler keeps the dot green and stops the Away drain,
   but it hides a day away, it does not make one safe (playtest fix: with the compounding keyed on the dot, a whole
   work day away under the breach cost the jiggler's owner about 20 security of 100). A player who never looks at
-  the work laptop ends day 1 at the floor, on a performance improvement plan, and is fired on day 2, jiggler or
+  the work laptop ends day 1 on HR's improvement plan and is fired on day 2, once her call is over, jiggler or
   not (see "Job security, heat and snark").
 
 #### The breach (work laptop, SOC panel)
@@ -752,33 +758,57 @@ Each agent is a terminal pane. Status: `idle | working | drifting | blocked | de
   you're not doing your job, you get fired. ... maybe just for the first day". On day 1 nothing takes security below
   `JOB_TUNING.firstDayFloor`, 20 (`job/index.ts securityFloor`): not the Away drain, misses, phishing, the breach, a
   letter or the nightly review. The losses still happen and the HUD's meter shows them down to 20. From day 2 every
-  rule fires you as before. At 20, a player who wasted day 1 and spends day 2 away again is fired before noon; one
-  who works day 2 is safe (docs/BALANCE.md, "The first day and your boss").
+  rule fires you as before. A wasted day 1 ends on HR's improvement plan (below), with day 2 starting on her call.
+- **Every loss has a cause.** `adjustSecurity` takes one (`JobCause`), so nothing can take the job without going on HR's
+  record: the compiler asks. `job.losses` keeps, for today and the two days before it (`JOB_TUNING.plan.lookBackDays`),
+  the points each cause really took, after any floor, and how many things took them: mails and messages missed, meetings
+  skipped or silent, wrong calls, systems fallen, and for being Away the in-game minutes (`job/causes.ts`). The night
+  names the biggest ("Showing as Away cost you 16") on any day that lost ground, and the next morning's tip is about it.
 - **Your boss texts you** (user, 2026-11-29): "so let's make the threats less of an unmistakeable thing. When I got
   fired it was a fucking surprise, ..., so it gets to be a bit of a surprise for the player as well. They get a text
   message from their boss at every threshold, with the final one being a notification that they've been put on a
-  performance improvement plan." The only warning. No meter, colour or sound in the HUD says the job is going
-  badly beyond the security meter and "You show as Away".
-  - Four rungs (`JOB_TUNING.boss.rungs`): 60, 45, 30, and the performance improvement plan (PIP) at 20, day 1's
-    floor, so a wasted day 1 ends on it. Falling to or through a rung texts once, from Harriet Tolliver, Deputy
-    Secretary (`content/boss.ts`); a fall past several texts each, in order down, 8 s apart (`spacingSec`) so each
-    shows on its own. A rung texts again only once
-    security has climbed 10 back above it (`rearm`), so hovering never repeats it. Nothing texts below the PIP: the
-    firing that follows is the surprise.
-  - The PIP is state (`job.boss`, `onPip`): it shows in the night's notes ("Put on", "Still on", "Off the
-    performance improvement plan"), and climbing back to 40 (`offPip`) takes you off it with one text. After a PIP,
-    the boss's texts use their `again` lines, which know.
-  - The words: several one-line variants per rung (a dozen words at most, deadpan), picked with the run's dice
-    without moving them (`rng pickQuiet`), so a text changes nothing else in the game.
-  - The boss reads security each tick of the day (`job/boss.ts bossReads`), and once more at night after the
-    review, unless it fired you. Her texts that night come together and the summary quotes them ("Harriet Tolliver
-    texted: ..."), so a wasted day 1 that the review takes to the floor ends on the PIP that night.
+  performance improvement plan."
+  - Four rungs (`JOB_TUNING.boss.rungs`): 60, 45, 30, and the plan at 20, day 1's floor, so a wasted day 1 ends on it.
+    Falling to or through a rung texts once, from Harriet Tolliver, Deputy Secretary (`content/boss.ts`); a fall past
+    several texts each, in order down, 8 s apart (`spacingSec`) so each shows on its own. The plan's does not wait: the
+    ones still owed come with it, and it is the one that shows. A rung texts again only once security has climbed 10 back
+    above it (`rearm`), so hovering never repeats it.
+  - After a plan, her texts use their `again` lines, which know. The words are picked with the run's dice without moving
+    them (`rng pickQuiet`), so a text changes nothing else in the game.
+  - She reads security each tick of the day (`job/boss.ts bossReads`), and once more at night after the review, unless it
+    fired you. Her texts that night come together and the summary quotes them ("Harriet Tolliver texted: ...").
   - Drawn (`ui/shell/BossText`): your phone's notification drops into the HUD's band over the heat and Civilatum
     cells (inside the HUD's grid, from the heat column's line to the buttons', so no column change moves it onto job
     security), wherever you are (either laptop, anywhere in the building, mid-walk, in a shop or a conversation), with
     a pocket buzz (`bossText` sound), and slides back up after 6 s of play. It sits outside the view, so it covers no
     prompt, doorway bubble, shop, knock band or laptop work, and it takes no click. Paused, it hides with the
-    laptops. The phone (P) keeps her last three texts, each with its day and time, under Hungr.
+    laptops. The phone (P) keeps her last three texts and HR's, each with its day and time, under Hungr.
+- **She rings when it falls fast** (user, 2026-12-22): "If you're on a rapidly decreasing trajectory, I even think it
+  would be fine to have a call from your manager or from somebody where they're like, 'Hey what's going on?'" A fall of
+  `JOB_TUNING.bossCall.drop` within `inSec` seconds of play that goes through a rung above the plan's brings her call in
+  place of the texts: today's worst cause, what she wants, and she hangs up. Once a day and three times a run at most,
+  never on a plan, and not while your name is up in a meeting.
+- **The improvement plan** (user, 2026-12-22): "It's a video conference and you have to call in ... You can pause further
+  declines until that starts. This is kind of a good chance to explain game mechanics that the player might have been
+  missing"; "they have a compressed time frame to make discrete changes and then it boosts them if they succeed. To
+  survive the pip they actually have to get their work performance up from 20 to 40. ... It absolutely should force a
+  restart and this is also, I think, good gameplay matching reality." (`job/plan.ts`, numbers in `JOB_TUNING.plan`.)
+  - **Called.** The fall that reaches 20 stops at 20, however big the hit, and HR waits on Conferral. Until you call in
+    job security cannot fall. The deadline counts from that day.
+  - **The call** (`job/joinCall`): from the work laptop's call bar (Enter there too, while no reply is started), or from
+    the next morning's brief, where it is on the calendar at 9:00 and the big button is Call in. The day cannot start
+    without it, so the hold lasts one night at most. Patrice Ommundsen reads out what took the most over the last three
+    days, up to three causes, each in in-game time and points (`content/hr.ts`, `ui/call/script.ts`), and asks for three
+    changes. While anybody is on a call the day stands still and no action lands but hanging up (`core.ts`): the arrows
+    let go, a trip under way goes on after, rings and callout clocks hold.
+  - **The changes** come from the causes you can do something about, filled up from away, mail, chat and meetings. Only what
+    you do yourself counts. The moment one is made she signs it off on your phone and its boost goes back on.
+  - **The end.** 40 on the meter (39.6 reads 40, and is) closes the file at any time. 5 PM on the last day under 40 is a
+    firing, and so is 0. A second fall to 20 brings a second, shorter plan; a third is a firing on the spot. Each firing
+    says which it was.
+  - **Seen**: the plan hangs in the work laptop's corner and on the brief in the tip's place; the HUD's job security has a
+    mark at 40 and says "HR is waiting", then "40 by Thursday". With the tip's place taken, the morning's tip comes from
+    Patrice on your phone.
 - Heat 0..100 is the public noticing. It rises with visible commits in work hours (+0.035 per unit, x1.6 while
   the breach is active), with neglect (looking at the home laptop more than twice as long as the work laptop
   during work hours: +0.03/s), with a public breach, with some off-the-rails incidents, with closing a callout

@@ -140,10 +140,10 @@ export type JobCall = { who: 'hr' } | { who: 'boss'; finding: Finding }
 
 /**
  * What a text from your boss is about: falling through one of the rungs of job security (JOB_TUNING.boss.rungs, top
- * down; the last puts you on a performance improvement plan), or climbing back off the plan. signedOff is from HR: one
- * of the plan's changes made.
+ * down; the last puts you on a performance improvement plan), or climbing back off the plan. hr is from HR while you are
+ * on one: a change signed off, or what cost you the most yesterday.
  */
-export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip' | 'signedOff'
+export type BossTextKind = 'noticed' | 'concerned' | 'talk' | 'pip' | 'offPip' | 'hr'
 export interface BossText {
   id: number
   kind: BossTextKind
