@@ -5,6 +5,8 @@ import {
   BURSTS,
   BUILD_BY_TIER,
   DEADWATCH_BACK_CHAT,
+  DEADWATCH_LOST_CHAT,
+  DEADWATCH_WON_CHAT,
   GUEST_CHAT,
   HANDLES,
   HANDLE_PARTS,
@@ -190,6 +192,9 @@ function scene(s: GameState, src: Source): ByMood {
     case 'gacha':
       return i.gacha.rate < 0.1 ? SCENE_CHAT.gachaIdle : i.gacha.auto ? SCENE_CHAT.gachaAuto : SCENE_CHAT.gacha
     case 'deadwatch':
+      // The match has ended and its scene is on: there is nothing to shoot.
+      if (s.lights.on?.cue === 'victory') return DEADWATCH_WON_CHAT
+      if (s.lights.on?.cue === 'defeat') return DEADWATCH_LOST_CHAT
       if (pausedGame(s, 'deadwatch') && s.desk.focus !== 'deadwatch') return DEADWATCH_PAUSED
       if (deadwatchStarting(s)) return SCENE_CHAT.deadwatchUp
       if (i.deadwatch.idle || i.deadwatch.away) return SCENE_CHAT.deadwatchIdle
